@@ -15,7 +15,7 @@ A browser 3D simulation of **real, present-day Prague**. It is a sandbox with in
 
 ## Commands
 - In `web/`: `npm run dev`, `npm run build`, `npm run test`, `npm run e2e`, `npm run lint`, `npm run perf`.
-- In `pipeline/`: `uv run pp.py build --area pilot [--stage NAME]`, `uv run pp.py stats`, `uv run pp.py inspect <layer> --sample 5`, `uv run python -m pytest`.
+- In `pipeline/`: `uv run pp.py build --area pilot [--stage NAME]`, `uv run pp.py stats --area pilot`, `uv run pp.py inspect <layer> --area pilot --sample 5`, `uv run python -m pytest` (add `-m data` for invariants on built data).
 
 ## Directory map
 | Path | Contents |
@@ -55,7 +55,7 @@ A browser 3D simulation of **real, present-day Prague**. It is a sandbox with in
 - **Determinism:** use the seeded RNG from `core/rng.ts`. Never use `Math.random()` in `sim/`.
 - **i18n:** every UI string goes through i18n keys (`en.json`, `cs.json`). Czech proper names stay in Czech in both languages.
 - **Accessibility:** everything reachable by keyboard; aria labels; colour-blind-safe lens palettes; a reduced-motion option.
-- **Python:** `ruff` formatting; type hints. Each stage reads `data/build/<prev>` and writes `data/build/<stage>`; it is idempotent and logs counts.
+- **Python:** `ruff` formatting; type hints. Each stage reads `data/build/<area>/<prev>` and writes `data/build/<area>/<stage>`; it is idempotent and logs counts.
 - **Commits:** small and scoped, message prefix by area (`web:`, `pipeline:`, `data:`, `docs:`, `claude:`).
 
 ## Skills and agents (use them; they exist to save tokens)

@@ -8,11 +8,11 @@ description: Work on the Python data pipeline (pipeline/), which turns open Prag
 ## Golden rules
 - **Never open raw or intermediate data** in `data/raw/` or `data/build/`. Permissions deny it anyway. Use these instead:
   - `uv run pp.py stats`: counts, bounding boxes and per-district population sums for every layer.
-  - `uv run pp.py inspect <layer> --sample 5`: a few rows as a compact table.
-  - `pipeline/tests/fixtures/`: a tiny bbox (about 300 × 300 m around Old Town Square) for tests.
+  - `uv run pp.py inspect <layer> --area A --sample 5 [--columns a,b] [--sort col]`: a few rows as a compact table (also for CSV tables such as `zsj_check`). Ad-hoc Python that opens `data/build` is blocked; extend `pp inspect` instead.
+  - Unit tests build **synthetic** inputs in-test (no third-party data is committed). The `fixture` area (the one ZSJ under Old Town Square, ~0.3 km²) is the fast real-data smoke build.
 - Output formats are defined in `docs/schemas.md`. **Update it in the same change** whenever an output changes.
 - Every new source needs four things:
-  1. a `fetch/<source>.py` with a cached download and a checksum
+  1. an entry in `fetch/sources.py` (URL, pinned version) fetched with `fetch.common.ensure` (cached in `data/raw/<source>/MANIFEST.json`; pin immutable files with `pp fetch --area A --record-checksums`, which writes `fetch/checksums.json`)
   2. a licence line in `ATTRIBUTION.md`
   3. a row in `docs/ARCHITECTURE.md` §5 if it is new
   4. if it is ODbL or share-alike, a note in `LICENSES.md`
@@ -21,13 +21,23 @@ description: Work on the Python data pipeline (pipeline/), which turns open Prag
 ```python
 STAGE = "03_buildings"
 DEPENDS = ["01_boundaries", "02_terrain"]
-def run(ctx: Context) -> StageReport:   # ctx.area, ctx.paths, ctx.log, ctx.crs (EPSG:5514)
-    ...                                  # read ctx.paths.build(dep), write ctx.paths.build(STAGE)
-    return StageReport(counts={...}, warnings=[...])
+def fetch(ctx) -> ...                   # optional: ensure() the stage's sources (`pp fetch`)
+def run(ctx: Context) -> StageReport:   # ctx.area, ctx.paths, ctx.log, ctx.crs (EPSG:5514), ctx.warn()
+    ...                                  # read ctx.paths.build(dep), write ctx.out(STAGE)
+    return StageReport(counts={...}, outputs={file: io.write_*(...)})
+def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
 ```
-- Each stage is idempotent and deterministic (fixed seeds) and logs its counts. It writes only inside `data/build/<STAGE>/`.
+- Each stage is idempotent and deterministic (fixed seeds) and logs its counts. The runner empties and rewrites `data/build/<area>/<STAGE>/` and writes `report.json` (counts, warnings, input sha256s, output content hashes).
+- Shared readers of earlier outputs live in normal modules (`boundaries.py`, `terrain.load_dem`), because stage modules start with digits and are only imported via importlib.
 - Work in EPSG:5514. Convert to the runtime local frame (`LOCAL_PROJ`, a Transverse Mercator centred on Old Town Square with true-north axes) only in `14_pack`. `LOCAL_PROJ` lives in `areas.py` and must match `web/src/core/coords.ts`; a test checks this.
-- Areas: `pilot` (Praha 1, 2 and the river corridor of 3/5/7/8), `city` (all 57 municipal districts), `fixture`.
+- Areas are unions of **whole ZSJ** (built in 01, rules in `areas.Area`): `pilot` = MČ Praha 1 + 2 plus ZSJ of Praha 3/5/7/8 whose representative point is in the pilot bbox (94 ZSJ, 22.7 km²); `city` = all 958 ZSJ; `fixture` = the ZSJ under Old Town Square.
+
+## Source notes (verified 2026-11-28)
+- **RÚIAN VFR** (`OB_554782_UKSH`, monthly): no VFR driver in pyogrio's GDAL, but its GML driver reads it. Select the polygon with `sql="SELECT ..., OriginalniHranice FROM StavebniObjekty"` (the default geometry is the definition point). A full Prague read takes ~45 s. Boundaries come from the small RÚIAN Shapefile instead.
+- **DMR 4G**: LZW GeoTIFF per SM5 sheet, georeferenced only by `.tfw` (pixel centres). `tifffile` needs `imagecodecs` for LZW (allowed by Smart App Control).
+- **IPR Budovy 3D**: Shapefile faces (`TYP` Stena/Strecha/Zakladova deska/Detail, `ID_BUD`) per SM5 sheet; ArcGIS item ids are random, so `pp fetch-index` regenerates `fetch/sm5_sheets.json` (owner-checked). Pilot = 16 sheets, ~1.2 GB.
+- **OSM**: Geofabrik `praha` extract, read with the committed `buildings/osmconf.ini` (`:` becomes `_` in tag columns). `ref:ruian:building` gives exact SO joins.
+- **ČSÚ SLDB 2021**: ukaz 3162 = usual residents, `uzemi_cis` 47 = ZSJ, 44 = MČ (rows with blank `pohlavi_cis`). 3 of 958 ZSJ straddle MČ boundaries, so 09 allocates on (ZSJ × MČ) cells (IPF + max-flow controlled rounding).
 
 ## Stages (planned order)
 | Stage | Output |
@@ -48,7 +58,7 @@ def run(ctx: Context) -> StageReport:   # ctx.area, ctx.paths, ctx.log, ctx.crs 
 | 14_pack | `.bin.gz` tiles plus `index.json`, written to `web/public/data/` |
 
 ## Invariants (pytest must enforce)
-- Population per ZSJ and per municipal district equals the ČSÚ totals exactly (after scaling).
+- Population per ZSJ and per municipal district fully inside the area equals the ČSÚ totals exactly (`tests/test_data_invariants.py`, run with `-m data`).
 - No building has height ≤ 0. Footprints are valid polygons (`make_valid`). IDs are stable across runs.
 - The drivable graph is one strongly connected component after pruning; GTFS stops snap to within 30 m of the network.
 - Tile sizes stay within budget (`pp stats` prints them): ≤ 20 MB initial load, ≤ 250 MB total.
@@ -58,6 +68,8 @@ def run(ctx: Context) -> StageReport:   # ctx.area, ctx.paths, ctx.log, ctx.crs 
 uv run pp.py build --area fixture                      # fast end-to-end smoke
 uv run pp.py build --area pilot --stage 03_buildings   # one stage (dependencies must exist)
 uv run pp.py stats --area pilot
-uv run python -m pytest -q
+uv run python -m pytest -q                             # unit tests (data tests skip if nothing is built)
+uv run python -m pytest -m data -q                     # invariants on data/build
+uv run pp.py fetch --area pilot --record-checksums     # pin sha256 of new immutable downloads
 ```
 Heavy or long jobs: run them in the background, then report only `pp stats` deltas.

@@ -2,7 +2,7 @@
 
 The single reference for every file that crosses the pipeline → web boundary. **Update it in the same change as the code.** Claude reads this instead of opening data files.
 
-Status: **draft (M0)**. Fields marked _TBD_ are fixed during the milestone that builds them.
+Status: **draft (M0); pipeline intermediates for stages 01, 02, 03 and 09 added in M1**. Fields marked _TBD_ are fixed during the milestone that builds them.
 
 ## Conventions
 - Runtime coordinates are local metres in a Transverse Mercator projection centred on the origin (Old Town Square, WGS84 50.08750 N, 14.42120 E): `+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs`. Grid north equals true north at the origin; the scale error is negligible within Prague. `x = east`, `z = -north`, `y = up`. The pipeline converts from EPSG:5514 in `14_pack`.
@@ -71,6 +71,55 @@ _TBD (M1)_: for each municipal district (57) and cadastral area (112): id, names
 - `transit.bin.gz` _TBD (M4)_: routes, shapes, stops, trips for representative weekday, Saturday and Sunday.
 - `macro_flows.bin.gz` _TBD (M4)_: 24 × edgeCount, flow (u16 veh/h) and speed (u8 km/h).
 - Flood, air and noise rasters _TBD (M6/M7)_.
+
+## Pipeline intermediates (`data/build/<area>/<stage>/`, EPSG:5514)
+Each stage directory holds `report.json`: stage, area, finished, seconds, counts, warnings, inputs (raw file → sha256 prefix) and outputs (file or `gpkg:layer` → content hash; equal hashes mean identical content). Read them with `pp stats` / `pp inspect <layer> --area A [--columns a,b] [--sort col]`, never directly. Codes are zero-padded strings (ZSJ, MČ and KÚ have 6 digits).
+
+**01_boundaries** writes `boundaries.gpkg`. Every layer holds all of Prague; flags mark the area.
+
+| layer | columns |
+|---|---|
+| `momc` (57 MČ) | kod, nazev, in_area, complete (≥ 99.9 % of the MČ inside the area) |
+| `ku` (112) | kod, nazev, in_area |
+| `zsj` (958) | kod, nazev, ku_kod, momc_kod (majority by area), momc_share, n_momc (MČ holding ≥ 1 %), in_area |
+| `sop` (22 správní obvody) | kod, nazev |
+| `area` | one polygon, the union of whole ZSJ: name, n_zsj |
+
+It also writes `zsj_momc.csv` (zsj, momc, overlap_m2, share).
+
+**02_terrain** writes `dem5.npy` and `dem10.npy` (float32, row 0 = north), plus `dem.json`:
+- `grids.{dem5,dem10}` = origin_e, origin_n (outer west/north edges), cell, shape
+- crs, vertical_datum (Bpv), sheets
+- cell centre: `e = origin_e + (c+0.5)·cell`, `n = origin_n − (r+0.5)·cell`
+- source: ČÚZK DMR 4G. Over the Vltava it gives the interpolated river bed, not the water surface.
+
+**03_buildings** writes `buildings.gpkg`, layer `buildings`: one 2D (Multi)Polygon per building, sorted by building_id.
+
+| column | meaning |
+|---|---|
+| building_id | u32, stable: IPR `ID_BUD`, or 2³¹ \| crc31(`ruian:<SO kód>`) for buildings without IPR 3D |
+| source | `ipr3d` (IPR Budovy 3D, model 2020) or `ruian` (SO with no IPR building, mostly built after 2020) |
+| ipr_id, footprint_from | IPR ID_BUD; footprint from `base` slabs, projected `roof` faces, or the `ruian` polygon |
+| base_elev | m Bpv (IPR base slab, else DEM) |
+| eave_h, ridge_h | m above base (IPR roof faces; for `ruian` buildings: floors × 3.2 m, + 3.5 m if pitched) |
+| height_source, estimate | `ipr3d` / `floors` / `default`; estimate = true for every `ruian` building (the UI must say so) |
+| roof_shape, roof_shape_name, roof_source | 0 unknown, 1 flat, 2 gabled, 3 hipped, 4 pyramidal, 5 mansard, 6 shed, 7 dome, 8 complex; from `ipr3d` faces, `podlaznosti` or `osm` |
+| floors, floors_ruian, floors_ipr, floors_total_ipr | best floor count; RÚIAN PocetPodlazi; IPR Podlažnosti (above ground / total) |
+| roof_code_ipr, new_building_ipr | IPR Podlažnosti `strecha` (1 pitched, 3 flat, 4 atypical, 5 dome) and `nova_budova` |
+| flats, floor_area, built_area | sums over the building's RÚIAN SO |
+| completion_year, construction_code, use_code, heating_code, elevator_code, so_type_code | from the primary SO (largest overlap); names in `codes.csv` |
+| residential | use is bytový / rodinný dům / k bydlení, or flats > 0 |
+| so_count, so_kods, primary_so | matched RÚIAN SO (`;`-separated kódy) |
+| momc_kod, zsj_kod, ku_kod | MČ from the SO's MomcKod (else spatial); ZSJ and KÚ from the building's representative point |
+| osm_id, name, wikidata, osm_building, start_date, heritage, architect, osm_roof_shape, osm_building_levels, osm_height | best OSM match (by `ref:ruian:building`, else ≥ 50 % overlap). **ODbL** |
+| footprint_m2 | footprint area |
+
+The same file has layer `roof_faces`: PolygonZ (absolute Z, Bpv) with building_id, slope_deg, aspect_deg (downslope, clockwise from grid north) and area_m2. The stage also writes `codes.csv` (list, kod, nazev, popis, zkraceny_nazev, zacatek_platnosti, konec_platnosti): the ČÚZK code lists for the code columns.
+
+**09_population** writes three tables:
+- `population.csv`: building_id, population (persons, int), zsj_kod, momc_kod, weight_source (`flats`, `floor_area`, `residential_volume`, `any_volume`, `none`)
+- `zsj_check.csv`: zsj, census, allocated, diff, buildings, weight_source. **diff must be 0 everywhere.**
+- `momc_check.csv`: momc, name, complete, census, allocated, diff (enforced only where complete)
 
 ## Curated YAML
 Schemas are defined in `.claude/skills/curate-facts/SKILL.md`.

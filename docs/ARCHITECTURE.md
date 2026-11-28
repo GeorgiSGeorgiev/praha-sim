@@ -87,13 +87,15 @@ Claude handles `npm install`, `uv sync` and `npx playwright install chromium`.
 ## 5. Data sources (all free; licences in §9)
 | Need | Source |
 |---|---|
-| Roads, POIs, land use, sports grounds, pools, shops… | OpenStreetMap (Geofabrik CZ / BBBike Praha extract), **ODbL** |
-| 3D buildings and bridges (≤0.5 m, CityGML), DEM, orthophoto, land use, flood zones, trees | **IPR Praha Geoportal open data**, CC BY ("data base © IPR Praha") |
+| Roads, POIs, land use, sports grounds, pools, shops… | OpenStreetMap (Geofabrik `praha` extract, cut to the city boundary; dated monthly files), **ODbL** |
+| 3D buildings and bridges (≤0.5 m, CityGML), DEM, orthophoto, land use, flood zones, trees | **IPR Praha Geoportal open data**, CC BY ("data base © IPR Praha"). M1 reads **Budovy 3D** as Shapefile faces per SM5 sheet (ArcGIS items owned by `opendatapraha`), not CityGML (no GDAL CityGML driver here). |
+| Floors and roof type per building part | **IPR Podlažnosti** (2026, whole city, CC BY): fills buildings newer than the 2020 3D model |
+| Terrain | **ČÚZK DMR 4G** (5 m grid, Bpv, GeoTIFF per SM5 sheet, CC BY 4.0); IPR's 1 m DTM (2 GB single file) is kept for the later flood corridor if 5 m is not enough |
 | Photorealistic textured mesh (oblique aerial imagery) | IPR. **Not yet open data:** it is planned as OBJ per map sheet, and parts are free on request. We check its licence before any use (§7A.4). |
 | Historical orthophotos (1938, 1945, 1953, 1966, 1975, 1988) | IPR WMS archive. Used offline as a "built by year" signal in the era classifier; check the terms. |
 | Building attributes | **ČÚZK RÚIAN**. Fields: completion date (filled mostly for newer buildings), floors, flats, **construction type** (identifies prefab panel buildings), use, **heating type** (for winter smog), elevator. The full attribute set is required only for numbered buildings. |
 | Building dates, styles, architects, heritage IDs | **Wikidata (CC0)**, joined via OSM `wikidata=` tags. The NPÚ heritage catalogue as a reference. Archiweb.cz for modern architecture, as a reference only (no copying). |
-| Population | ČSÚ census 2021 by ZSJ, plus annual totals by municipal district |
+| Population | ČSÚ census 2021 open data: usual residents per ZSJ (`sldb2021_obyv_byt_cob_zsj`) and per městská část (`sldb2021_pohlavi`); annual district totals later |
 | Public transport | PID GTFS, regenerated daily; Golemio API for live data (each user's own key) |
 | Parking | TSK paid-parking zones, and Golemio live occupancy where sensors exist (P+R and some garages) |
 | Traffic, noise, air | TSK traffic report (calibration). Prague strategic noise maps (check availability). ČHMÚ air-quality stations. |

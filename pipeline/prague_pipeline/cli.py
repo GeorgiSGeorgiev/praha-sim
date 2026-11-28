@@ -1,37 +1,83 @@
-"""`pp` command-line entry point: build / stats / inspect / validate-curated."""
+"""`pp` command-line entry point: build / stats / inspect / fetch / fetch-index / validate-curated."""
 
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 
-from .areas import AREAS, DATA_BUILD, LOCAL_PROJ, ORIGIN_LAT, ORIGIN_LON, wgs84_to_local
+from .areas import AREAS, LOCAL_PROJ, ORIGIN_LAT, ORIGIN_LON, wgs84_to_local
+from .context import Context
 from .curated import validate_dir
-from .stages import STAGES
+
+
+def _ctx(args: argparse.Namespace) -> Context:
+    return Context.for_area(args.area)
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
-    if not STAGES:
-        print(f"[pp] area={args.area}: no stages implemented yet (they arrive in M1). Nothing to do.")
-        return 0
-    print("[pp] stage runner not implemented yet")
-    return 1
+    from .runner import build
+    from .stages import STAGES, topo_order
+
+    build(_ctx(args), STAGES, topo_order(STAGES), args.stage)
+    return 0
+
+
+def _cmd_fetch(args: argparse.Namespace) -> int:
+    from .fetch import common
+    from .stages import STAGES, topo_order
+
+    common.RECORD_CHECKSUMS = args.record_checksums
+    ctx = _ctx(args)
+    for name in topo_order(STAGES):
+        fetch = getattr(STAGES[name], "fetch", None)
+        if fetch:
+            fetch(ctx)
+    print(f"[pp] fetched {len(ctx.inputs)} file(s) for area={args.area}")
+    for w in ctx.warnings:
+        print(f"  ! {w}")
+    return 0
+
+
+def _cmd_fetch_index(_: argparse.Namespace) -> int:
+    from .fetch.sheets import INDEX, build_index, write_index
+
+    rows = build_index()
+    write_index(rows)
+    print(f"[pp] {INDEX.name}: {len(rows)} sheets, {sum(1 for r in rows if r['ipr3d_item'])} with IPR 3D")
+    return 0
 
 
 def _cmd_stats(args: argparse.Namespace) -> int:
-    area = AREAS[args.area]
+    from .runner import load_report
+    from .stages import STAGES, topo_order
+
+    ctx = _ctx(args)
+    area = ctx.area
     print(f"area      : {area.name} — {area.description}")
-    print(f"bbox wgs84: {area.bbox}")
     print(f"origin    : {ORIGIN_LAT}, {ORIGIN_LON}  -> local {wgs84_to_local(ORIGIN_LON, ORIGIN_LAT)}")
     print(f"local proj: {LOCAL_PROJ}")
-    built = sorted(p.name for p in DATA_BUILD.glob("*") if p.is_dir()) if DATA_BUILD.exists() else []
-    print(f"built     : {', '.join(built) if built else '(nothing built yet)'}")
+    for name in topo_order(STAGES):
+        rep = load_report(ctx, name)
+        if rep is None:
+            print(f"\n{name}: (not built)")
+            continue
+        print(f"\n{name}: {rep['seconds']} s, finished {rep['finished']}, {len(rep['warnings'])} warning(s)")
+        for k, v in rep["counts"].items():
+            print(f"  {k:<28} {v}")
+        for w in rep["warnings"][:10]:
+            print(f"  ! {w}")
+        extra = getattr(STAGES[name], "stats", None)
+        if extra:
+            for line in extra(ctx):
+                print(f"  {line}")
     return 0
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
-    print(f"[pp] inspect '{args.layer}': no layers exist yet (arrives with M1 stages).")
-    return 0
+    from .peek import inspect_layer
+
+    return inspect_layer(_ctx(args), args.layer, args.sample)
 
 
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
@@ -43,20 +89,34 @@ def _cmd_validate_curated(_: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S"
+    )
+    logging.getLogger("pyogrio").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="pp", description="Praha Sim data pipeline")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    areas = sorted(AREAS)
 
-    b = sub.add_parser("build", help="run pipeline stages")
-    b.add_argument("--area", choices=sorted(AREAS), default="fixture")
+    b = sub.add_parser("build", help="run pipeline stages (fetching missing sources)")
+    b.add_argument("--area", choices=areas, default="fixture")
     b.add_argument("--stage", help="run only this stage (dependencies must already exist)")
     b.set_defaults(func=_cmd_build)
 
-    s = sub.add_parser("stats", help="summary of areas and built layers (use instead of opening data)")
-    s.add_argument("--area", choices=sorted(AREAS), default="pilot")
+    f = sub.add_parser("fetch", help="download the sources the stages need for an area")
+    f.add_argument("--area", choices=areas, default="fixture")
+    f.add_argument("--record-checksums", action="store_true", help="pin sha256 of new immutable files")
+    f.set_defaults(func=_cmd_fetch)
+
+    fi = sub.add_parser("fetch-index", help="regenerate fetch/sm5_sheets.json (network)")
+    fi.set_defaults(func=_cmd_fetch_index)
+
+    s = sub.add_parser("stats", help="summary of built layers (use instead of opening data)")
+    s.add_argument("--area", choices=areas, default="pilot")
     s.set_defaults(func=_cmd_stats)
 
-    i = sub.add_parser("inspect", help="print a few rows of a built layer")
+    i = sub.add_parser("inspect", help="print a few rows of a built layer or table")
     i.add_argument("layer")
+    i.add_argument("--area", choices=areas, default="fixture")
     i.add_argument("--sample", type=int, default=5)
     i.set_defaults(func=_cmd_inspect)
 

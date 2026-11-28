@@ -1,0 +1,106 @@
+"""Every external source, its pinned version and URL, in one place.
+
+The CI cache key for data/raw is the hash of this file plus fetch/*.json, so bumping a version here
+re-downloads only that source. Licences and credits: ATTRIBUTION.md. Verified 2026-11-28.
+"""
+
+from __future__ import annotations
+
+import calendar
+import datetime as dt
+
+from .common import Remote
+
+# --- ČÚZK RÚIAN (CC BY 4.0, credit "ČÚZK, <year>") -------------------------------------------------
+PRAHA_OBEC = "554782"
+RUIAN_SHP = Remote(
+    f"https://services.cuzk.gov.cz/shp/obec/epsg-5514/{PRAHA_OBEC}.zip",
+    f"ruian_shp_{PRAHA_OBEC}.zip",
+    pinned=False,  # rolling file, no version in the URL
+)
+RUIAN_VFR_DATE = "20261031"  # monthly "úplná kompletní" file with building TEA (UKSH)
+RUIAN_VFR_URL = "https://vdp.cuzk.gov.cz/vymenny_format/soucasna/{date}_OB_{obec}_UKSH.xml.zip"
+RUIAN_CIS_URL = "https://services.cuzk.gov.cz/sestavy/cis/{name}.zip"
+RUIAN_CODE_LISTS = (
+    "CE_DRUH_KONSTRUKCE",
+    "CE_ZPUSOB_VYUZITI_OBJEKTU",
+    "CE_ZPUSOB_VYTAPENI",
+    "CS_TYP_STAVEBNIHO_OBJEKTU",
+    "CE_VYBAVENI_VYTAHEM",
+)
+
+# --- ČÚZK DMR 4G, 5 m terrain per SM5 sheet (CC BY 4.0) ------------------------------------------
+DMR4G_URL = "https://openzu.cuzk.gov.cz/opendata/DMR4G-TIFF/epsg-5514/{code}.zip"
+
+# --- IPR Praha (CC BY 4.0, "data base © IPR Praha") ----------------------------------------------
+ARCGIS_ITEM_URL = "https://www.arcgis.com/sharing/rest/content/items/{item}/data"
+IPR_ARCGIS_OWNER = "opendatapraha"  # only items owned by this account are accepted (fetch-index)
+IPR_SHEET_GRID = "https://gs-pub.praha.eu/arcgis/rest/services/map/klad_listu/MapServer/2/query"
+IPR_FLOORS = Remote(  # "Podlažnosti" (floors per building part), whole city
+    "https://mp.iprpraha.cz/portal/sharing/rest/content/items/5bd5b32174014ffca2fe4bb58ef9b9c2/data",
+    "ipr_podlaznosti.zip",
+    pinned=False,
+)
+
+# --- OpenStreetMap via Geofabrik (ODbL 1.0, "© OpenStreetMap contributors") ----------------------
+OSM_DATE = "261101"  # Geofabrik keeps 1st-of-month extracts for ~3 months, then use `latest`
+OSM_BASE = "https://download.geofabrik.de/europe/czech-republic/praha/"
+
+# --- ČSÚ census 2021 (CC BY 4.0, "ČSÚ, SLDB 2021, upraveno") -------------------------------------
+CSU_ZSJ = Remote(
+    "https://csu.gov.cz/docs/107508/91765d52-c844-dfb1-b086-91b8f1d6e758/"
+    "sldb2021_obyv_byt_cob_zsj.csv?version=1.0",
+    "sldb2021_obyv_byt_cob_zsj.csv",
+)
+CSU_MOMC = Remote(
+    "https://csu.gov.cz/docs/107508/79c509a0-261c-b4dd-d58d-c05955a24a2c/sldb2021_pohlavi.csv?version=1.0",
+    "sldb2021_pohlavi.csv",
+)
+
+
+def _month_ends_after(date: str, today: dt.date) -> list[str]:
+    y, m = int(date[:4]), int(date[4:6])
+    out: list[str] = []
+    for _ in range(12):
+        m += 1
+        if m > 12:
+            y, m = y + 1, 1
+        end = dt.date(y, m, calendar.monthrange(y, m)[1])
+        if end > today:
+            break
+        out.append(end.strftime("%Y%m%d"))
+    return out
+
+
+def ruian_vfr(today: dt.date | None = None) -> list[Remote]:
+    """Pinned month-end file first, then newer month-ends (older files leave the server)."""
+    dates = [RUIAN_VFR_DATE, *_month_ends_after(RUIAN_VFR_DATE, today or dt.date.today())]
+    return [
+        Remote(RUIAN_VFR_URL.format(date=d, obec=PRAHA_OBEC), f"{d}_OB_{PRAHA_OBEC}_UKSH.xml.zip")
+        for d in dates
+    ]
+
+
+def ruian_code_list(name: str) -> Remote:
+    return Remote(RUIAN_CIS_URL.format(name=name), f"{name}.zip", pinned=False)
+
+
+def dmr4g(code: str) -> Remote:
+    return Remote(DMR4G_URL.format(code=code), f"{code}.zip")
+
+
+def ipr_3d(sheet: str, item: str, size: int | None) -> Remote:
+    return Remote(ARCGIS_ITEM_URL.format(item=item), f"BD3_{sheet}_shp.zip", size=size)
+
+
+def osm() -> list[Remote]:
+    pinned = f"praha-{OSM_DATE}.osm.pbf"
+    return [
+        Remote(OSM_BASE + pinned, pinned, md5_url=OSM_BASE + pinned + ".md5"),
+        Remote(
+            OSM_BASE + "praha-latest.osm.pbf",
+            "praha-latest.osm.pbf",
+            pinned=False,
+            md5_url=OSM_BASE + "praha-latest.osm.pbf.md5",
+        ),
+    ]

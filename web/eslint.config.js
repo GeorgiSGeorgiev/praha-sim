@@ -10,6 +10,11 @@ export default defineConfig(
   tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.browser } } },
   {
+    // Node-side scripts and configs (test tooling, Vite/Playwright configs).
+    files: ['tests/**/*.{ts,mjs,js}', '*.config.{ts,js,mjs}'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     // Simulation code runs in a worker: no rendering/UI imports, deterministic RNG only (CLAUDE.md rule 6).
     files: ['src/sim/**/*.ts'],
     rules: {

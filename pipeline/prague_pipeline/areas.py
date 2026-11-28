@@ -29,24 +29,33 @@ WEB_DATA = REPO_ROOT / "web" / "public" / "data"
 
 @dataclass(frozen=True)
 class Area:
+    """An area is a union of whole ZSJ (built in 01_boundaries), so census totals stay exact.
+
+    ZSJ are included if their MČ is in `districts`, or if their MČ is in `corridor` (or `corridor`
+    is ("*",)) and their representative point lies inside `bbox` (WGS84 min_lon, min_lat, max_lon,
+    max_lat). With neither set, every ZSJ of the city is included.
+    """
+
     name: str
     description: str
-    # WGS84 bbox (min_lon, min_lat, max_lon, max_lat); refined to real district polygons in M1.
     bbox: tuple[float, float, float, float]
     districts: tuple[str, ...] = ()
+    corridor: tuple[str, ...] = ()
 
 
 AREAS: dict[str, Area] = {
     "fixture": Area(
         "fixture",
-        "~300 x 300 m around Old Town Square, for fast tests",
+        "ZSJ around Old Town Square (~300 x 300 m bbox), for fast end-to-end builds",
         (14.4191, 50.0862, 14.4233, 50.0889),
+        corridor=("*",),
     ),
     "pilot": Area(
         "pilot",
-        "Praha 1 + Praha 2 + Vltava corridor of Praha 3/5/7/8 (polygon built in M1)",
+        "Praha 1 + Praha 2 + ZSJ of Praha 3/5/7/8 inside the pilot bbox (Vltava corridor)",
         (14.385, 50.060, 14.460, 50.110),
         ("Praha 1", "Praha 2"),
+        ("Praha 3", "Praha 5", "Praha 7", "Praha 8"),
     ),
     "city": Area("city", "All 57 municipal districts of Prague", (14.224, 49.942, 14.707, 50.177)),
 }

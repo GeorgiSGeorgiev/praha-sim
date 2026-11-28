@@ -109,4 +109,4 @@ def build_index() -> list[dict]:  # pragma: no cover - network
 
 def write_index(rows: list[dict], path: Path = INDEX) -> None:
     lines = ",\n".join("  " + json.dumps(r, ensure_ascii=False, sort_keys=True) for r in rows)
-    path.write_text("[\n" + lines + "\n]\n", encoding="utf-8")
+    path.write_text("[\n" + lines + "\n]\n", encoding="utf-8", newline="\n")

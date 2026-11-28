@@ -87,7 +87,8 @@ def load_checksums() -> dict[str, str]:
 
 
 def _save_checksums(data: dict[str, str]) -> None:
-    CHECKSUMS.write_text(json.dumps(dict(sorted(data.items())), indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(dict(sorted(data.items())), indent=2) + "\n"
+    CHECKSUMS.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _load_manifest(d: Path) -> dict:
@@ -96,7 +97,8 @@ def _load_manifest(d: Path) -> dict:
 
 
 def _save_manifest(d: Path, data: dict) -> None:
-    (d / MANIFEST).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    text = json.dumps(data, indent=2, sort_keys=True) + "\n"
+    (d / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
 
 
 def _cached_sha(path: Path, entry: dict | None) -> str | None:

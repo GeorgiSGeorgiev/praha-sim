@@ -30,22 +30,34 @@ def _geom_summary(g) -> str:
     return f"{t} ({g.x:.1f}, {g.y:.1f})" if t == "Point" else t
 
 
-def inspect_layer(ctx: Context, layer: str, sample: int) -> int:
+def inspect_layer(
+    ctx: Context, layer: str, sample: int, columns: list[str] | None = None, sort: str | None = None
+) -> int:
+    """Print `sample` rows (optionally only `columns`, sorted descending by `sort`)."""
     kind, path = _find(ctx, layer)
     if kind is None:
         print(f"[pp] no layer or table '{layer}' built for area={ctx.area.name}")
         return 1
     if kind == "gpkg":
-        info = pyogrio.read_info(path, layer=layer)
-        n = info["features"]
-        df = pyogrio.read_dataframe(path, layer=layer, max_features=sample)
-        geom = df.geometry.name
-        df[geom] = [_geom_summary(g) for g in df.geometry]
+        n = pyogrio.read_info(path, layer=layer)["features"]
+        want_geom = not columns or "geometry" in columns
+        attrs = [c for c in columns if c != "geometry"] if columns else None
+        df = pyogrio.read_dataframe(
+            path, layer=layer, columns=attrs, read_geometry=want_geom, max_features=None if sort else sample
+        )
+        if want_geom:
+            df["geometry"] = [_geom_summary(g) for g in df.geometry]
         df = pd.DataFrame(df)
     else:
-        full = pd.read_csv(path)
-        n, df = len(full), full.head(sample)
-    print(f"{layer} ({path.parent.name}/{path.name}): {n} rows; first {min(sample, n)}:")
+        df = pd.read_csv(path)
+        n = len(df)
+        if columns:
+            df = df[columns]
+    if sort:
+        df = df.sort_values(sort, ascending=False, kind="stable")
+    df = df.head(sample)
+    order = f", sorted by {sort} desc" if sort else ""
+    print(f"{layer} ({path.parent.name}/{path.name}): {n} rows; {len(df)} shown{order}:")
     with pd.option_context("display.max_columns", 40, "display.width", 200, "display.max_colwidth", 30):
         print(df.to_string(index=False))
     return 0

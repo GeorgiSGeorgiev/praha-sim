@@ -77,7 +77,8 @@ def _cmd_stats(args: argparse.Namespace) -> int:
 def _cmd_inspect(args: argparse.Namespace) -> int:
     from .peek import inspect_layer
 
-    return inspect_layer(_ctx(args), args.layer, args.sample)
+    cols = [c.strip() for c in args.columns.split(",")] if args.columns else None
+    return inspect_layer(_ctx(args), args.layer, args.sample, cols, args.sort)
 
 
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
@@ -93,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S"
     )
     logging.getLogger("pyogrio").setLevel(logging.WARNING)
+    for stream in (sys.stdout, sys.stderr):  # Czech names on a cp1252 Windows console
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(prog="pp", description="Praha Sim data pipeline")
     sub = parser.add_subparsers(dest="cmd", required=True)
     areas = sorted(AREAS)
@@ -118,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("layer")
     i.add_argument("--area", choices=areas, default="fixture")
     i.add_argument("--sample", type=int, default=5)
+    i.add_argument("--columns", help="comma-separated columns to show")
+    i.add_argument("--sort", help="sort descending by this column before sampling")
     i.set_defaults(func=_cmd_inspect)
 
     v = sub.add_parser("validate-curated", help="check data/curated/*.yaml against the curate-facts rules")

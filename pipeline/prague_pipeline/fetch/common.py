@@ -21,6 +21,7 @@ from ..context import Context
 CHECKSUMS = Path(__file__).with_name("checksums.json")
 MANIFEST = "MANIFEST.json"
 RECORD_CHECKSUMS = False  # set by `pp fetch --record-checksums`
+RETRY_WAITS = (5, 15, 30, 60, 0)  # seconds after each failed attempt (the last attempt does not wait)
 _CHUNK = 1 << 20
 
 
@@ -48,7 +49,7 @@ def _requests_transport(url: str, dest: Path) -> None:
     import requests
 
     last: Exception | None = None
-    for attempt in range(3):
+    for wait in RETRY_WAITS:
         try:
             with requests.get(url, stream=True, timeout=(30, 300), allow_redirects=True) as r:
                 if r.status_code in (404, 410):
@@ -60,10 +61,11 @@ def _requests_transport(url: str, dest: Path) -> None:
             return
         except NotFound:
             raise
-        except Exception as e:  # network hiccup: retry with backoff
+        except Exception as e:  # network or DNS hiccup: retry with growing waits
             last = e
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"download failed after retries: {url}: {last}")
+            if wait:
+                time.sleep(wait)
+    raise RuntimeError(f"download failed after {len(RETRY_WAITS)} attempts: {url}: {last}")
 
 
 def sha256_file(path: Path) -> str:

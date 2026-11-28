@@ -1,0 +1,14 @@
+{
+  "app.title": "Praha Sim",
+  "app.tagline": "Skutečná současná Praha jako simulace města",
+  "status.m0": "Raná fáze vývoje: zástupná scéna. Skutečná data Prahy přibudou v dalších etapách.",
+  "hud.localTime": "Pražský čas",
+  "hud.sun": "Slunce",
+  "hud.altitude": "výška",
+  "hud.azimuth": "azimut",
+  "hud.language": "Jazyk",
+  "hud.notAffiliated": "Nekomerční fanouškovský projekt. Bez vazby na Cities: Skylines.",
+  "hud.sources": "Data a licence",
+  "hud.sourcesBody": "Zatím nejsou načtena žádná mapová data. Licence a uvedení zdrojů: LICENSES.md a ATTRIBUTION.md v repozitáři projektu.",
+  "controls.hint": "Tažením posun · pravým tlačítkem otáčení · kolečkem přiblížení"
+}

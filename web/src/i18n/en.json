@@ -1,0 +1,14 @@
+{
+  "app.title": "Praha Sim",
+  "app.tagline": "Real present-day Prague as a city simulation",
+  "status.m0": "Early development: placeholder scene. Real Prague data arrives in the next milestones.",
+  "hud.localTime": "Prague time",
+  "hud.sun": "Sun",
+  "hud.altitude": "altitude",
+  "hud.azimuth": "azimuth",
+  "hud.language": "Language",
+  "hud.notAffiliated": "Non-commercial fan project. Not affiliated with Cities: Skylines.",
+  "hud.sources": "Data & licences",
+  "hud.sourcesBody": "No map data is loaded yet. Licences and attributions: LICENSES.md and ATTRIBUTION.md in the project repository.",
+  "controls.hint": "Drag to pan · right-drag to rotate · wheel to zoom"
+}

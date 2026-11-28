@@ -1,0 +1,111 @@
+:root {
+  --panel-bg: rgba(16, 22, 34, 0.78);
+  --panel-fg: #f2f4f8;
+  --muted: #b8c2d6;
+  --accent: #e4b34a;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  color: var(--panel-fg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1026;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.panel {
+  position: fixed;
+  background: var(--panel-bg);
+  border-radius: 10px;
+  padding: 10px 14px;
+  backdrop-filter: blur(4px);
+}
+
+.top-left {
+  top: 12px;
+  left: 12px;
+  max-width: 420px;
+}
+
+.top-right {
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.bottom {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 2px 0 6px;
+  color: var(--muted);
+}
+
+.status {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.label {
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+select {
+  font: inherit;
+  padding: 2px 6px;
+}
+
+a,
+summary {
+  color: var(--panel-fg);
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

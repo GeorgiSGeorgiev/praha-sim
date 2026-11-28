@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npm install*)",
+      "Bash(npm ci*)",
+      "Bash(npx vitest*)",
+      "Bash(npx playwright*)",
+      "Bash(npx tsc*)",
+      "Bash(uv run *)",
+      "Bash(uv sync*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "PowerShell(npm run *)",
+      "PowerShell(npm install*)",
+      "PowerShell(npm ci*)",
+      "PowerShell(npx vitest*)",
+      "PowerShell(npx playwright*)",
+      "PowerShell(npx tsc*)",
+      "PowerShell(uv run *)",
+      "PowerShell(uv sync*)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)"
+    ],
+    "deny": [
+      "Read(./data/raw/**)",
+      "Read(./data/build/**)",
+      "Read(./web/public/data/**)",
+      "Read(./web/node_modules/**)",
+      "Read(./node_modules/**)",
+      "Read(./web/dist/**)",
+      "Read(./dist/**)",
+      "Read(./pipeline/.venv/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Formatting edited file"
+          }
+        ]
+      }
+    ]
+  }
+}

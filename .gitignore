@@ -1,0 +1,29 @@
+# Data (never commit raw or generated data)
+data/raw/
+data/build/
+web/public/data/
+
+# Node / web
+node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+*.tsbuildinfo
+THIRD_PARTY_NOTICES
+
+# Python
+pipeline/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local Claude settings (personal)
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,41 @@
+[project]
+name = "prague-pipeline"
+version = "0.0.1"
+description = "Praha Sim data pipeline: open Prague data -> compact runtime tiles"
+requires-python = ">=3.11"
+license = "PolyForm-Noncommercial-1.0.0"
+dependencies = [
+  "numpy>=2.0",
+  "pyproj>=3.7",
+  "pyyaml>=6.0",
+  "shapely>=2.0",
+  "geopandas>=1.0",
+  "pyogrio>=0.10",
+  "tifffile>=2025.1",
+  "python-igraph>=0.11",
+  "gtfs-kit>=10.0",
+  "requests>=2.32",
+]
+
+[project.scripts]
+pp = "prague_pipeline.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["prague_pipeline"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

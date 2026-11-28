@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4173;
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  reporter: [['list']],
+  use: { baseURL: `http://localhost:${PORT}` },
+  webServer: {
+    command: `npm run preview -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: true,
+    timeout: 60_000,
+  },
+  projects: [
+    {
+      name: 'chromium',
+      // Software WebGL so tests also run on CI machines without a GPU.
+      // On Windows use the installed (signed) Edge: Smart App Control may block Playwright's own Chromium.
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env.PW_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : undefined),
+        launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
+      },
+    },
+  ],
+});

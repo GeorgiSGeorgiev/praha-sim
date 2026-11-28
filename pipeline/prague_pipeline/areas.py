@@ -1,0 +1,69 @@
+"""Areas, coordinate frames and paths shared by all stages.
+
+Keep ORIGIN and LOCAL_PROJ identical to web/src/core/coords.ts (tests/test_areas.py checks this).
+Processing CRS is EPSG:5514 (S-JTSK / Krovak East-North, native for IPR + ČÚZK data).
+The runtime frame is a Transverse Mercator centred on Old Town Square with true-north axes;
+scene axes are x = east, z = -north.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from pyproj import Transformer
+
+ORIGIN_LAT = 50.0875
+ORIGIN_LON = 14.4212
+LOCAL_PROJ = "+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs"
+PROCESSING_CRS = "EPSG:5514"
+TILE_SIZE = 1000
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DATA_RAW = REPO_ROOT / "data" / "raw"
+DATA_BUILD = REPO_ROOT / "data" / "build"
+DATA_CURATED = REPO_ROOT / "data" / "curated"
+WEB_DATA = REPO_ROOT / "web" / "public" / "data"
+
+
+@dataclass(frozen=True)
+class Area:
+    name: str
+    description: str
+    # WGS84 bbox (min_lon, min_lat, max_lon, max_lat); refined to real district polygons in M1.
+    bbox: tuple[float, float, float, float]
+    districts: tuple[str, ...] = ()
+
+
+AREAS: dict[str, Area] = {
+    "fixture": Area(
+        "fixture",
+        "~300 x 300 m around Old Town Square, for fast tests",
+        (14.4191, 50.0862, 14.4233, 50.0889),
+    ),
+    "pilot": Area(
+        "pilot",
+        "Praha 1 + Praha 2 + Vltava corridor of Praha 3/5/7/8 (polygon built in M1)",
+        (14.385, 50.060, 14.460, 50.110),
+        ("Praha 1", "Praha 2"),
+    ),
+    "city": Area("city", "All 57 municipal districts of Prague", (14.224, 49.942, 14.707, 50.177)),
+}
+
+
+@lru_cache(maxsize=4)
+def _transformer(src: str, dst: str) -> Transformer:
+    return Transformer.from_crs(src, dst, always_xy=True)
+
+
+def wgs84_to_local(lon: float, lat: float) -> tuple[float, float]:
+    """WGS84 -> runtime frame, returned as scene (x, z) with z = -north."""
+    e, n = _transformer("EPSG:4326", LOCAL_PROJ).transform(lon, lat)
+    return e, -n
+
+
+def krovak_to_local(e: float, n: float) -> tuple[float, float]:
+    """EPSG:5514 -> runtime frame, returned as scene (x, z) with z = -north."""
+    x, y = _transformer(PROCESSING_CRS, LOCAL_PROJ).transform(e, n)
+    return x, -y

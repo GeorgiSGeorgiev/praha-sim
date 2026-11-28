@@ -9,6 +9,7 @@ A browser 3D simulation of **real, present-day Prague**. It is a sandbox with in
 - `web/`: TypeScript (strict), Vite, Three.js (WebGL2), Preact + @preact/signals, Web Workers, Vitest, Playwright.
 - `pipeline/`: Python ≥3.11 via **uv** (geopandas, shapely 2, pyproj, pyogrio/GDAL, tifffile, igraph, gtfs-kit, ruff, pytest).
 - **Windows note:** Smart App Control on the dev PC blocks some unsigned native binaries (the `osmium` and `rasterio` wheels, generated `*.exe` launchers; probably also Playwright's own Chromium, which was not tested). So: read OSM `.pbf` through pyogrio's GDAL OSM driver, read GeoTIFF with `tifffile`, run `uv run pp.py` and `uv run python -m pytest` (not `pp`/`pytest`), and run e2e tests in the installed Edge. Before adding a native dependency, check that `uv run python -c "import X"` works.
+- If `node`/`npm`/`uv`/`gh` are "not recognized", the session started before they were installed: ask the user to restart the Claude app (until then the format hook does nothing). Always run `npm run lint` before committing; CI is the backstop.
 - Never write project files with PowerShell 5.1 `Set-Content`/`Out-File`: they add a UTF-8 BOM that breaks TOML/JSON tooling. Use the Write/Edit tools.
 - Hosting: GitHub Pages via `.github/workflows/deploy.yml`. Generated data is built in CI and **never committed**.
 

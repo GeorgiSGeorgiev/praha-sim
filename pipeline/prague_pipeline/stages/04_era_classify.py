@@ -124,7 +124,9 @@ def run(ctx: Context) -> StageReport:
     b, feat, ev, table, priors, ku, typo = P.b, P.feat, P.ev, P.table, P.priors, P.ku, P.typo
     pairs, party, comp, by_code, priors_rec = P.pairs, P.party, P.comp, P.by_code, P.priors_rec
     items = P.items
-    (era_i, conf, why, struct_i, post), _ctx_like, post1 = B.with_context(ku, feat, ev, table, priors, P.nb)
+    ((era_i, conf, why, struct_i, post), _ctx_like, post1), priors = B.calibrated(
+        ku, feat, ev, table, priors, P.nb
+    )
     era_map = np.array(S.CODES)[era_i]  # most likely era
     eras = np.array(S.CODES)[S.ambiguous_draw(post, b["building_id"].to_numpy())]  # rendered era
     struct = np.array(S.CODES)[struct_i]

@@ -237,3 +237,44 @@ def evaluate(
     lab["correct"] = L.correct(lab, era, st, table.years)
     lab["correct_drawn"] = L.correct(lab, drawn, st, table.years)
     return lab
+
+
+CALIBRATION_ALPHA = 0.5  # damping: each pass moves the prior half-way (in log space) toward the target
+CALIBRATION_PASSES = 3
+
+
+def calibrated(
+    ku,
+    feat,
+    e,
+    table,
+    priors,
+    nb,
+    weights=None,
+    alpha=CALIBRATION_ALPHA,
+    passes=CALIBRATION_PASSES,
+    **term_kw,
+):
+    """with_context() after a damped prior-shift correction per KÚ.
+
+    The tuned scorer over-assigns eras that look alike to it (e.g. interwar in the historic core).
+    Each pass multiplies a KÚ's prior by (target share / classified share) ** alpha, where the target
+    is the researched district share; direct evidence (dates, styles) still decides its buildings,
+    the prior only tips the undecided ones. Returns (with_context result, calibrated priors)."""
+    cur = {k: dict(v) for k, v in priors.items()}
+    res = with_context(ku, feat, e, table, cur, nb, weights, **term_kw)
+    for _ in range(passes):
+        post = res[0][4]
+        for k, target in priors.items():
+            m = ku == k
+            if not m.any():
+                continue
+            share = post[m].mean(axis=0)
+            new = {}
+            for i, code in enumerate(S.CODES):
+                t = target.get(code, 0.0) + 0.003
+                new[code] = cur[k].get(code, 0.0) * ((t / (share[i] + 0.003)) ** alpha) + 1e-6
+            tot = sum(new.values())
+            cur[k] = {c: v / tot for c, v in new.items()}
+        res = with_context(ku, feat, e, table, cur, nb, weights, **term_kw)
+    return res, cur

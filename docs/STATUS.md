@@ -28,7 +28,7 @@ Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era
 - **Tests:** pipeline 98 unit + data tests (facade records, era accuracy floor 0.60, 85 % target as xfail); web 37 unit; e2e 6/6 in Edge, including the era lens.
 
 ## Next steps (M2b part 2, in order)
-1. **User review of the era lens** (below). Then optionally add a damped calibration toward the district priors.
+1. Done: a damped calibration toward the district shares (interwar Staré Město 13 → 8 %, Nové Město 26 → 16 %; accuracy unchanged at 64.3 %).
 2. `05_facade_params`: edge roles from `04/adjacency.csv` (street / courtyard / party / exposed), floors and storeys, bays from frontage, ground floor from POIs, corners, ornament, palette colours → section 2 fields 7–25, plus section 3 edges.
 3. Worker per-edge attributes and a 10-texel record texture; LOD1 facade shader (window grid, relief, night lights), tiered by graphics level.
 4. perf-check and a first visual-benchmark pass, then part 3 (kits, notable overrides, benchmark loop).

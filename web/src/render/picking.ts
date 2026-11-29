@@ -1,0 +1,67 @@
+// Building picking (three-mesh-bvh accelerated raycast on each tile's building mesh) and the
+// selection highlight (a flag in the building record texture, so it costs no extra draw call).
+import * as THREE from 'three';
+import type { TileManager } from './tiles/tile-manager';
+import type { TileView } from './tiles/tile-view';
+
+export interface Selection {
+  tx: number;
+  tz: number;
+  id: number;
+}
+
+const FLAG_SELECTED = 1;
+
+export class Picker {
+  private readonly ray = new THREE.Raycaster();
+  private readonly ndc = new THREE.Vector2();
+  private readonly meshes: THREE.Mesh[] = [];
+  selected: Selection | null = null;
+
+  constructor(
+    private readonly tiles: TileManager,
+    private readonly camera: THREE.PerspectiveCamera,
+  ) {
+    (this.ray as THREE.Raycaster & { firstHitOnly: boolean }).firstHitOnly = true;
+    this.ray.far = 20000;
+  }
+
+  /** Building under normalised device coordinates (x, y in [-1, 1]), or null. */
+  pick(x: number, y: number): Selection | null {
+    this.ndc.set(x, y);
+    this.ray.setFromCamera(this.ndc, this.camera);
+    this.meshes.length = 0;
+    for (const v of this.tiles.views()) if (v.buildings) this.meshes.push(v.buildings);
+    const hit = this.ray.intersectObjects(this.meshes, false)[0];
+    if (!hit || !hit.face) return null;
+    const view = hit.object.userData.tile as TileView;
+    const attr = (hit.object as THREE.Mesh).geometry.getAttribute('aBuilding');
+    const index = attr.getX(hit.face.a);
+    const id = view.info.id[index];
+    return id === undefined ? null : { tx: view.tx, tz: view.tz, id };
+  }
+
+  select(sel: Selection | null): void {
+    this.apply(this.selected, 0);
+    this.selected = sel;
+    this.apply(sel, FLAG_SELECTED);
+  }
+
+  /** Re-apply the highlight when a tile is (re)loaded at another LOD. */
+  onTile(view: TileView): void {
+    const s = this.selected;
+    if (s && s.tx === view.tx && s.tz === view.tz) view.setFlag(view.indexOf(s.id), FLAG_SELECTED);
+  }
+
+  /** Tile holding a building id among the loaded views (for search results that carry an id). */
+  find(id: number): Selection | null {
+    for (const v of this.tiles.views()) if (v.indexOf(id) >= 0) return { tx: v.tx, tz: v.tz, id };
+    return null;
+  }
+
+  private apply(s: Selection | null, flag: number): void {
+    if (!s) return;
+    const v = this.tiles.view(s.tx, s.tz);
+    if (v) v.setFlag(v.indexOf(s.id), flag);
+  }
+}

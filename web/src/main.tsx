@@ -55,6 +55,9 @@ async function start(): Promise<void> {
     look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, false),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
+    lens: () => app.interaction.lens(),
+    // building under a client point, without selecting it (lets tests find a clickable building)
+    probe: (x: number, y: number) => app.interaction.pickAt(x, y),
     // full handle for profiling, only with ?debug=1
     app: new URLSearchParams(window.location.search).get('debug') === '1' ? app : undefined,
   };

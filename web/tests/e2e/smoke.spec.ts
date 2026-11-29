@@ -26,7 +26,7 @@ test('loads the pilot data without console errors and switches language', async 
   expect(stats.calls).toBeGreaterThan(10);
   expect(stats.calls).toBeLessThan(500);
 
-  await page.getByRole('combobox').selectOption('cs');
+  await page.getByLabel('Language').selectOption('cs');
   await expect(page.getByText('Skutečná současná Praha jako simulace města')).toBeVisible();
 
   expect(errors).toEqual([]);

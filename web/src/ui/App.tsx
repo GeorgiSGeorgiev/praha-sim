@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Signal } from '@preact/signals';
-import { lang, setLang, t, type I18nKey, type Lang } from '../i18n';
+import { lang, t } from '../i18n';
 import type { Catalog, DataIndex } from '../data/catalog';
+import { frameDistance, KIND, type SearchEntry } from '../data/search';
 import type { Tier } from '../core/tier';
 import type { AppHandle } from '../render/app';
+import { LENSES, type LensId } from '../render/lens';
+import type { Selection } from '../render/picking';
+import { InfoPanel } from './InfoPanel';
+import { LensPanel } from './LensPanel';
+import { Minimap } from './Minimap';
+import { Search } from './Search';
+import { Settings } from './Settings';
 import { TimeControl } from './TimeControl';
 
 export interface AppState {
@@ -34,44 +42,104 @@ function useTileProgress(app: AppHandle | null): { loaded: number; total: number
 
 export function App({ state, tier }: Props) {
   const st = state.value;
-  const progress = useTileProgress(st.app);
+  const app = st.app;
+  const progress = useTileProgress(app);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [lens, setLensState] = useState<LensId>('normal');
+  const [announce, setAnnounce] = useState('');
+
+  useEffect(() => {
+    if (!app) return;
+    setLensState(app.interaction.lens());
+    app.interaction.onSelect((s) => {
+      setSelection(s);
+      setAnnounce(s ? t('announce.selected').replace('{name}', t('info.building')) : t('announce.cleared'));
+    });
+  }, [app]);
+
+  const setLens = (id: LensId) => {
+    app?.interaction.setLens(id);
+    setLensState(id);
+    setAnnounce(t('announce.lens').replace('{name}', t(LENSES[id].label)));
+    const u = new URL(window.location.href);
+    if (id === 'normal') u.searchParams.delete('lens');
+    else u.searchParams.set('lens', id);
+    window.history.replaceState(null, '', u);
+  };
+
+  const onSearch = (e: SearchEntry) => {
+    if (!app) return;
+    const s = app.state();
+    app.look(e[2], e[3], frameDistance(e[1]), s.heading, Math.max(s.pitch, 35), true);
+    const id = e[5];
+    if (e[1] === KIND.poi && id) {
+      // select the building once its tile is loaded near the new view
+      const t0 = performance.now();
+      const tryPick = () => {
+        const sel = app.interaction.find(id);
+        if (sel) app.interaction.select(sel);
+        else if (performance.now() - t0 < 15000) window.setTimeout(tryPick, 400);
+      };
+      window.setTimeout(tryPick, 600);
+    }
+  };
+
   let status: string;
   if (st.phase === 'nodata') status = t('status.noData');
-  else if (!st.app || !progress.ready)
+  else if (!app || !progress.ready)
     status = t('status.loading')
       .replace('{n}', String(progress.loaded))
       .replace('{total}', String(progress.total || '…'));
   else status = t('status.ready');
 
+  const view = selection && app ? app.tiles.view(selection.tx, selection.tz) : null;
+  const idx = view && selection ? view.indexOf(selection.id) : -1;
+  const useClass = view && idx >= 0 ? (view.info.useClass[idx] ?? null) : null;
+
   return (
     <>
-      <header class="panel top-left">
-        <h1>{t('app.title')}</h1>
-        <p class="tagline">{t('app.tagline')}</p>
-        <p class="status" role="status" aria-live="polite">
-          {status}
-        </p>
-      </header>
+      <a class="skip" href="#scene" onClick={() => document.getElementById('scene')?.focus()}>
+        {t('a11y.skip')}
+      </a>
+      <div class="sr-only" aria-live="polite" role="status">
+        {announce}
+      </div>
+      <div class="column left">
+        <header class="panel">
+          <h1>{t('app.title')}</h1>
+          <p class="tagline">{t('app.tagline')}</p>
+          <p class="status" role="status" aria-live="polite">
+            {status}
+          </p>
+        </header>
+        {st.catalog && <Search catalog={st.catalog} onPick={onSearch} />}
+        {app && <LensPanel lens={lens} onChange={setLens} />}
+      </div>
 
       <section class="panel top-right" aria-label={t('hud.timePanel')}>
-        {st.app && <TimeControl app={st.app} />}
-        <label class="lang">
-          <span class="label">{t('hud.language')}</span>
-          <select
-            value={lang.value}
-            onChange={(e) => setLang((e.currentTarget as HTMLSelectElement).value as Lang)}
-          >
-            <option value="en">English</option>
-            <option value="cs">Čeština</option>
-          </select>
-        </label>
-        <span class="label small">
-          {t('hud.tier')}: {t(`tier.${tier.name}` as I18nKey)}
-        </span>
+        {app && <TimeControl app={app} />}
+        <Settings app={app} tier={tier} lang={lang.value} />
       </section>
 
+      {app && st.catalog && selection && (
+        <InfoPanel
+          selection={selection}
+          useClass={useClass}
+          catalog={st.catalog}
+          onClose={() => {
+            app.interaction.select(null);
+            setSelection(null);
+            document.getElementById('scene')?.focus();
+          }}
+        />
+      )}
+
+      {app && st.catalog && <Minimap app={app} catalog={st.catalog} />}
+
       <footer class="panel bottom">
-        <span id="controls-hint">{t('controls.hint')}</span>
+        <span id="controls-hint">
+          {t('controls.hint')} · {t('controls.pick')}
+        </span>
         <span>{t('hud.notAffiliated')}</span>
         <details>
           <summary>{t('hud.sources')}</summary>

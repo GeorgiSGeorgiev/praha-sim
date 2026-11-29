@@ -6,6 +6,8 @@ import { sunAt, type SunState } from '../core/sun';
 import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
+import { createInteraction, type Interaction } from './interaction';
+import { isLensId } from './lens';
 import { dataTexture, shared } from './materials';
 import { Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes } from './style';
@@ -40,6 +42,12 @@ export interface AppHandle {
   isReady(): boolean;
   onFrame(cb: () => void): void;
   onTile(cb: (v: TileView) => void): void;
+  readonly interaction: Interaction;
+  /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */
+  viewFootprint(): [number, number][];
+  target(): { x: number; z: number };
+  /** Move the view target to (x, z) keeping distance and orientation. */
+  moveTarget(x: number, z: number): void;
   dispose(): void;
 }
 
@@ -121,9 +129,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let lastSunUpdate = -Infinity;
   let ready = false;
   const frameCbs: (() => void)[] = [];
+  const interaction = createInteraction(canvas, tiles, rig.camera, palette);
+  if (isLensId(url.lens)) interaction.setLens(url.lens);
   tiles.onShadowsChanged = () => env.invalidateShadows();
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
+    interaction.onTile(v);
     for (const cb of tileCbs) cb(v);
   };
   const tileCbs: ((v: TileView) => void)[] = [];
@@ -160,7 +171,41 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     return a[Math.min(n - 1, Math.floor(p * n))]!;
   }
 
+  const ray = new THREE.Raycaster();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
+  const ndc = new THREE.Vector2();
+  const corners: [number, number][] = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  function viewFootprint(): [number, number][] {
+    ground.constant = -rig.controls.target.y;
+    return corners.map(([x, y]) => {
+      ndc.set(x, y);
+      ray.setFromCamera(ndc, rig.camera);
+      if (!ray.ray.intersectPlane(ground, hit) || hit.distanceTo(rig.camera.position) > 12000) {
+        hit.copy(ray.ray.direction).setY(0).normalize().multiplyScalar(8000).add(rig.camera.position);
+      }
+      return [hit.x, hit.z];
+    });
+  }
+
   return {
+    viewFootprint,
+    target: () => ({ x: rig.controls.target.x, z: rig.controls.target.z }),
+    moveTarget: (x, z) => {
+      const t = rig.controls.target;
+      const dx = x - t.x;
+      const dz = z - t.z;
+      t.x += dx;
+      t.z += dz;
+      rig.camera.position.x += dx;
+      rig.camera.position.z += dz;
+      scheduleUrl();
+    },
     clock,
     tiles,
     rig,
@@ -188,10 +233,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     isReady: () => ready,
     onFrame: (cb) => frameCbs.push(cb),
     onTile: (cb) => tileCbs.push(cb),
+    interaction,
     dispose() {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       rig.dispose();
+      interaction.dispose();
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
       renderer.dispose();

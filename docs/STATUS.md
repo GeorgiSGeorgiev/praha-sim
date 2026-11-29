@@ -2,51 +2,53 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M1 — Pilot pipeline (part 1 of 2 done)
-Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, buildings, roads, land use, POIs, population) and `pp stats` matches the ČSÚ ZSJ totals exactly.
+## Current milestone: M2 — Renderer v1 (not started)
+Done when (ARCHITECTURE §11): 60 fps on Medium in the pilot. Scope: massing, LOD2 roofs, orthophoto roof colours, roads, river, parks, trees, camera, sun and time, picking and info panel, lenses, search, minimap, accessibility basics.
+- **M1 closed 2026-11-29.** `uv run pp.py build --area pilot` runs all seven stages cleanly, and the population matches ČSÚ exactly.
 - Live: https://georgisgeorgiev.github.io/praha-sim/ · Repo: https://github.com/GeorgiSGeorgiev/praha-sim
-- M1 part 1 pushed 2026-11-29. CI run 46204715279 is green (pipeline, web, data, deploy). CI's pilot build matches local: 17,192 buildings, population exact.
+- M1 part 2 commits are local only (part 1 is pushed; CI was green).
 
-## Done in M1 part 1 (2026-11-28/29)
-- Framework (`pipeline/prague_pipeline/`):
-  - `context.py`, `runner.py`, `stages/__init__.py` (importlib discovery, topological order)
-  - per-area build dirs `data/build/<area>/<stage>/` with `report.json` (counts, warnings, input sha256s, output content hashes)
-  - `pp build|fetch|fetch-index|stats|inspect --columns --sort`
-- Fetch (`fetch/`):
-  - `sources.py` holds every URL and version.
-  - `common.ensure` caches to `data/raw/<source>/MANIFEST.json`.
-  - `checksums.json` pins 36 immutable files.
-  - `sm5_sheets.json` lists 132 SM5 sheets with IPR 3D item IDs (owner-checked).
-- Stages:
-  - `01_boundaries`: RÚIAN SHP → MČ, KÚ, ZSJ. Areas are unions of whole ZSJ. Pilot = 94 ZSJ, 22.7 km², Praha 1 and 2 complete.
-  - `02_terrain`: ČÚZK DMR 4G → 5 m and 10 m grids. Pilot range 161.6–356.7 m; the minimum is the interpolated river bed.
-  - `03_buildings`: IPR Budovy 3D + RÚIAN VFR (read via the GML driver) + IPR Podlažnosti + OSM.
-    - Pilot: 17,192 buildings; 477 of them come from RÚIAN with estimated heights.
-    - 121k roof faces; 99.9 % of SO matched.
-    - IPR base vs DEM: 0.53 m median.
-  - `09_population`: **pilot 185,842 = ČSÚ 185,842, 0 of 94 ZSJ mismatched; Praha 1 (22,967) and Praha 2 (45,405) exact.** Uses IPF + max-flow controlled rounding for ZSJ that straddle MČ.
-- Tests: 47 unit tests (synthetic inputs only), plus `-m data` invariants (exact population, valid buildings, unique IDs, determinism). ruff is clean.
-- CI: new `data` job (builds the pilot, prints stats, runs data tests) with `data/raw` in actions/cache.
-- Docs: `schemas.md` (pipeline intermediates), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
+## M1 result (pilot = 94 whole ZSJ, 22.7 km²; Praha 1 + 2 complete)
+- **01_boundaries**: 57 MČ, 112 KÚ, 958 ZSJ (RÚIAN SHP).
+- **02_terrain**: DMR 4G, 5 m and 10 m grids, 161.6–356.7 m.
+- **03_buildings**: 17,192 buildings (IPR 3D + RÚIAN + IPR floors + OSM). 477 have estimated heights; 121k roof faces.
+- **06_roads**: one SCC with 11,479 edges and 9,103 nodes (area + 1 km, 736 km).
+  - 197 of 6,117 in-area edges pruned.
+  - 785 signal nodes; 1,273 edges carry tram tracks.
+  - Also render `ways` (25.8k) and `rail` (tram 186 km, metro 62 km).
+- **07_landuse**: IPR current land use (12,871 polygons, 98.9 % ground coverage, 36 unknown) + 7,369 OSM polygons (493 named).
+- **08_pois**: 9,019 POIs in 21 categories (749 duplicates merged, 90 % linked to a building, 385 PT stops).
+- **09_population**: **185,842 = ČSÚ, 0 of 94 ZSJ mismatched; Praha 1 (22,967) and Praha 2 (45,405) exact.**
+- Tests: 74 pass (18 of them `-m data`: exact population, one SCC, valid geometry, unique IDs, identical rebuilds). ruff clean.
+- Docs: `schemas.md` (all intermediates + class/category ids), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
 
 ## Next steps (in order)
-1. M1 part 2: `06_roads`:
-   - OSM drivable graph, lanes, speed and truck rules
-   - one strongly connected component (invariant)
-2. M1 part 2: `07_landuse` and `08_pois` (OSM + IPR land use), then close M1.
-3. Before M2: `14_pack` (tiles + `districts.json`, local frame) can start once the renderer needs data.
+1. **You:** push the M1 part 2 commits. CI's `data` job then fetches the new sources once (IPR land use and the OSM layers it already caches).
+2. **`14_pack`, the bridge to M2**:
+   - local-frame transform (`krovak_to_local`)
+   - 1 km tiles with the header and section layout in `schemas.md`
+   - `index.json` + `districts.json`
+   - tile size budget (≤ 20 MB initial, ≤ 250 MB total)
+   - CI uploads `web/public/data`
+3. M2 renderer:
+   - massing and LOD2 roofs from `roof_faces`
+   - roads/rail from `ways`/`rail`
+   - ground from `landuse`, water, camera and sun
+   - then picking, info panel and lenses
+4. Orthophoto roof colours (IPR orthophoto, licence check) and trees (IPR, licence check) during M2.
 
 ## Blockers / decisions for you
-- ZSJ 342068 (in the pilot) has no ČSÚ 2021 row, probably because it was created after the census. It counts as 0 residents.
-- 477 pilot buildings are missing from the 2020 IPR 3D model, so their heights are estimated from floors (`estimate = true`). The UI must show them as estimates.
+- Push the M1 part 2 commits (`main` is ahead of `origin/main`)?
+- ZSJ 342068 (pilot) has no ČSÚ 2021 row (probably created after the census), so it counts as 0 residents.
+- 477 pilot buildings come from RÚIAN with estimated heights (`estimate = true`). The UI must show them as estimates.
+- Roads use the Czech urban default of 50 km/h where OSM has no `maxspeed` (40 % of edges); these are flagged `speed_source = default`.
+- Not done in M1, deferred to later milestones:
+  - turn restrictions (M4)
+  - the Prague truck-ban zone (curated fact, M5)
+  - IPR trees and orthophoto (M2)
 - Optional: the copyright holder in `LICENSE` is "The Praha Sim authors".
-- Smart App Control: `imagecodecs` (needed for LZW GeoTIFF) imports fine, as do the existing workarounds (see CLAUDE.md).
 
 ## Latest perf / benchmark
-- Pipeline (dev PC):
-  - pilot 03_buildings: 82 s (45 s of it reading the Prague VFR)
-  - pilot 01/02/09: under 7 s each
-- CI `data` job:
-  - 14 min with a cold cache (03 took 751 s including downloads)
-  - `data/raw` is now cached under key `raw-v1-8b48f44f…`
+- Full pilot build on the dev PC: about 2.5 min with cached sources. 03 takes 98 s (45 s of that reads the VFR); the other stages take under 30 s each.
+- CI `data` job: 14 min with a cold cache, so expect less with a warm one.
 - Renderer: n/a (placeholder scene).

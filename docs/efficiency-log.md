@@ -49,3 +49,24 @@ Track whether that actually happens.
 - Setup change applied:
   - The prague-data skill has source notes, per-area build dirs, the new commands and the "extend `pp inspect`" rule.
   - CLAUDE.md now says to stop and ask on network-wide failures instead of looping, and that PowerShell redirection writes UTF-16 logs.
+
+### 2026-11-29 — M1 part 2 + close — 06_roads, 07_landuse, 08_pois
+- Outcome: done. **M1 closed.** The pilot builds all 7 stages cleanly, and the population is still exact (185,842 = ČSÚ). 74 tests pass (18 data invariants) and ruff is clean. The part 2 commits are local; pushing waits for the user's OK.
+- Main session tokens / cost: n/a (copy it from the app's usage view or run the `explain-usage` skill).
+- Subagents: none. The IPR land-use dataset was found with two GET calls to the ArcGIS search API (owner `opendatapraha`) instead of a research agent.
+- Files read (approx.): about 10 source files and 0 data files. OSM tag distributions came from summary probes; land-use gaps from `pp inspect --where`, which was added for this.
+- Rework:
+  - (1) The first road-pruning design (clip, then SCC) lost 36 % of edges in the fixture. Changed to SCC over the read extent, then clip, then SCC again: 3 % lost in the pilot.
+  - (2) Unit tests caught the graph splitter dropping closed loops.
+  - (3) 2,043 IPR polygons came out "unknown". Cause: the codes `ZHB`/`ZHV` (courtyards) were missing from the code list I had sampled; found with `inspect --where`.
+  - (4) pandas 3 returns read-only arrays from `to_numpy()`, which broke the in-place `&=`.
+  - (5) The format hook's `ruff --fix` removed an import that was briefly unused between two edits.
+  - (6) A scripted replace hit a line the formatter had already wrapped.
+- Helped:
+  - the fixture area, for fast iteration (5–8 s per stage)
+  - content-hash determinism tests (they proved the shared OSM refactor left 03 unchanged)
+  - the existing fetch/manifest design, which absorbed a paged ArcGIS source through a custom transport
+- Hurt / missing:
+  - Editing with scripts collides with the auto-formatter. Prefer the Edit tool on reformatted files.
+  - The column name `class` is a Python keyword, which breaks `pandas.query`.
+- Setup change applied: prague-data skill notes (shared `osmconf.ini`, topology from shared vertices, IPR land-use paging, road pruning).

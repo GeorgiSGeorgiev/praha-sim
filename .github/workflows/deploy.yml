@@ -38,8 +38,6 @@ jobs:
     defaults:
       run:
         working-directory: pipeline
-    env:
-      RAW_KEY: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json') }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
@@ -49,7 +47,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: ${{ env.RAW_KEY }}
+          # hashFiles() is only allowed inside steps, not in job-level env
+          key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json') }}
           restore-keys: raw-v1-
       - name: Build pilot (01, 02, 03, 09)
         run: uv run pp.py build --area pilot
@@ -58,7 +57,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/raw
-          key: ${{ env.RAW_KEY }}
+          key: ${{ steps.raw.outputs.cache-primary-key }}
       - run: uv run pp.py stats --area pilot
       - name: Data invariants (population exact, valid buildings, determinism)
         run: uv run python -m pytest -m data -q

@@ -115,3 +115,22 @@ Track whether that actually happens.
 - Setup change proposed:
   - Applied: the curate-facts skill now has the M2b schemas and the free-only rule; the fact-researcher may write the per-era guide files.
   - Proposed: a `pp inspect --count-by <col>` option, to cut the counting loops.
+
+### 2026-11-29 — M2b part 2 — 05_facade_params, section 3 edges, LOD1 facade shader
+- Outcome: done — facades render with data-driven window grids; first benchmark score is 3.05 (gate 4.0, which needs part 3).
+- Main session tokens / cost: n/a.
+- Subagents:
+  - test-runner × 9 (perf, A/B profiling, e2e), about 200k tokens.
+  - visual-reviewer × 1, 56k tokens.
+- Files read (approx.): 25. Data checked only via `pp stats`/`inspect` and the browser.
+- Rework:
+  - The first shader doubled frame time. Bisected with profiling modes (no code / vertex only / fetch only / varyings only) down to `flat` varyings on ANGLE/D3D11.
+  - The detail-fade threshold first hid all windows at benchmark distance.
+  - E14 "green" roofs had made every new flat roof green.
+- Helped:
+  - A/B perf runs on the same machine, including a baseline worktree at the pre-part-2 commit.
+  - The perf runner's new `--query` option.
+- Hurt / missing:
+  - Inline heredocs with backticks or `\n` broke shell edits again (scratch script files work).
+  - Screenshots get overwritten by each tier's run.
+- Setup change proposed: the perf-check skill should say "avoid `flat` varyings (ANGLE)" and "run `--shots` on a single tier". Not applied yet.

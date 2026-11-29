@@ -6,7 +6,7 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 Done when (ARCHITECTURE §11): 60 fps on Medium in the pilot. Scope: massing, LOD2 roofs, orthophoto roof colours, roads, river, parks, trees, camera, sun and time, picking and info panel, lenses, search, minimap, accessibility basics.
 - **M1 closed 2026-11-29.** `uv run pp.py build --area pilot` runs all seven stages cleanly, and the population matches ČSÚ exactly.
 - Live: https://georgisgeorgiev.github.io/praha-sim/ · Repo: https://github.com/GeorgiSGeorgiev/praha-sim
-- M1 part 2 commits are local only (part 1 is pushed; CI was green).
+- All M1 commits are pushed; CI run 46247480119 (13dd841) is green: pipeline, data, web, deploy.
 
 ## M1 result (pilot = 94 whole ZSJ, 22.7 km²; Praha 1 + 2 complete)
 - **01_boundaries**: 57 MČ, 112 KÚ, 958 ZSJ (RÚIAN SHP).
@@ -23,7 +23,7 @@ Done when (ARCHITECTURE §11): 60 fps on Medium in the pilot. Scope: massing, LO
 - Docs: `schemas.md` (all intermediates + class/category ids), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
 
 ## Next steps (in order)
-1. **You:** push the M1 part 2 commits. CI's `data` job then fetches the new sources once (IPR land use and the OSM layers it already caches).
+1. **M2 plan** (plan mode, fresh session), starting with `14_pack`.
 2. **`14_pack`, the bridge to M2**:
    - local-frame transform (`krovak_to_local`)
    - 1 km tiles with the header and section layout in `schemas.md`
@@ -38,7 +38,6 @@ Done when (ARCHITECTURE §11): 60 fps on Medium in the pilot. Scope: massing, LO
 4. Orthophoto roof colours (IPR orthophoto, licence check) and trees (IPR, licence check) during M2.
 
 ## Blockers / decisions for you
-- Push the M1 part 2 commits (`main` is ahead of `origin/main`)?
 - ZSJ 342068 (pilot) has no ČSÚ 2021 row (probably created after the census), so it counts as 0 residents.
 - 477 pilot buildings come from RÚIAN with estimated heights (`estimate = true`). The UI must show them as estimates.
 - Roads use the Czech urban default of 50 km/h where OSM has no `maxspeed` (40 % of edges); these are flagged `speed_source = default`.

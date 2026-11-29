@@ -11,7 +11,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import shapely
-from pyproj import Transformer
 
 from ..boundaries import area_bbox, area_polygon, layer
 from ..buildings import inputs, ipr3d, merge
@@ -39,12 +38,6 @@ IPR_ROOF = {3: "flat", 1: "gabled", 4: "complex", 5: "dome"}  # Podlažnosti `st
 
 def fetch(ctx: Context) -> dict:
     return inputs.fetch(ctx, area_bbox(ctx, READ_MARGIN))
-
-
-def _wgs84_bbox(bbox):
-    t = Transformer.from_crs("EPSG:5514", "EPSG:4326", always_xy=True)
-    lon, lat = t.transform([bbox[0], bbox[0], bbox[2], bbox[2]], [bbox[1], bbox[3], bbox[1], bbox[3]])
-    return (min(lon), min(lat), max(lon), max(lat))
 
 
 def _codes(paths: dict) -> pd.DataFrame:
@@ -89,7 +82,7 @@ def run(ctx: Context) -> StageReport:
         picked = np.where(fi >= 0, vals[np.maximum(fi, 0)], np.nan) if len(floors) else np.nan
         bld[f"{col}_ipr"] = pd.Series(picked, index=bld.index, dtype=float).round().astype("Int64")
 
-    osm = inputs.read_osm_buildings(got["osm"], _wgs84_bbox(bbox))
+    osm = inputs.read_osm_buildings(got["osm"], bbox)
     so_to_b = dict(zip(so["kod"].astype(int), m["b"].to_numpy(), strict=True))
     oi = merge.osm_match(bld, osm, so_to_b)
     for col in ("osm_id", *inputs.OSM_TAGS):

@@ -13,6 +13,7 @@ import pandas as pd
 import pyogrio
 import shapely
 
+from .. import osm
 from ..context import Context
 from ..fetch.common import ensure
 from ..fetch.sheets import sheets_for_bbox
@@ -20,13 +21,10 @@ from ..fetch.sources import (
     IPR_FLOORS,
     RUIAN_CODE_LISTS,
     ipr_3d,
-    osm,
     ruian_code_list,
     ruian_vfr,
 )
 from ..geom import polygonal
-
-OSMCONF = Path(__file__).with_name("osmconf.ini")
 
 
 def fold(s: object) -> str:
@@ -62,7 +60,7 @@ def fetch(ctx: Context, bbox: tuple[float, float, float, float]) -> dict[str, ob
         "ipr_floors": ensure(ctx, "ipr_floors", IPR_FLOORS),
         "ruian_vfr": ensure(ctx, "ruian_vfr", ruian_vfr()),
         "ruian_cis": {n: ensure(ctx, "ruian_cis", ruian_code_list(n)) for n in RUIAN_CODE_LISTS},
-        "osm": ensure(ctx, "osm", osm()),
+        "osm": osm.fetch(ctx),
     }
 
 
@@ -175,13 +173,9 @@ OSM_TAGS = (
 )
 
 
-def read_osm_buildings(path: Path, bbox_wgs84) -> gpd.GeoDataFrame:
-    pyogrio.set_gdal_config_options({"OSM_CONFIG_FILE": str(OSMCONF), "OGR_INTERLEAVED_READING": "YES"})
-    df = pyogrio.read_dataframe(path, layer="multipolygons", bbox=bbox_wgs84, where="building IS NOT NULL")
-    df = df.set_crs("EPSG:4326", allow_override=True).to_crs("EPSG:5514")
-    df["osm_id"] = np.where(
-        df["osm_way_id"].notna(), "w" + df["osm_way_id"].astype(str), "r" + df["osm_id"].astype(str)
-    )
+def read_osm_buildings(path: Path, bbox) -> gpd.GeoDataFrame:
+    """OSM building polygons in the EPSG:5514 bbox (shared OSM config, see osm.py)."""
+    df = osm.read(path, "multipolygons", bbox, where="building IS NOT NULL")
     keep = ["osm_id", *[c for c in OSM_TAGS if c in df.columns]]
     out = gpd.GeoDataFrame(df[keep], geometry=polygonal(df.geometry.to_numpy()), crs="EPSG:5514")
     return out[~out.geometry.is_empty].sort_values("osm_id").reset_index(drop=True)

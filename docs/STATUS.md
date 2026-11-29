@@ -38,7 +38,7 @@ Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, b
 4. Before M2: `14_pack` (tiles + `districts.json`, local frame) can start once the renderer needs data.
 
 ## Blockers / decisions for you
-- Push the M1 commits (12 ahead of `origin/main` after the session-close commit)? Nothing has been pushed.
+- Push the M1 commits (`main` is ahead of `origin/main`)? Nothing has been pushed.
 - ZSJ 342068 (in the pilot) has no ČSÚ 2021 row, probably because it was created after the census. It counts as 0 residents.
 - 477 pilot buildings are missing from the 2020 IPR 3D model, so their heights are estimated from floors (`estimate = true`). The UI must show them as estimates.
 - Optional: the copyright holder in `LICENSE` is "The Praha Sim authors".

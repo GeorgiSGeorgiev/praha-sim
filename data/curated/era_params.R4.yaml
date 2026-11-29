@@ -1,0 +1,298 @@
+# Batch R4: E11-E14 and T01-T08. Numbers are typical ranges (estimates). Verified 2026-11-29.
+- id: e11-early-panel
+  code: E11
+  name: { cs: "Raný panel (1955-70)", en: "Early panel (1955-70)" }
+  years: [1955, 1970]
+  variants:
+    - { key: g-series, name: { cs: "Soustava G (G40, G57), loggie", en: "G series (G40, G57), loggias" } }
+    - { key: t-series, name: { cs: "Soustava T (T06B, T08B), velký rozpon", en: "T series (T06B, T08B), large span" } }
+  floors: [4, 8]
+  storey_h: [2.7, 3.0]
+  ground_h: [2.7, 3.2]
+  bay_w: [2.4, 3.6]
+  window: { w: [1.2, 1.8], h: [1.2, 1.5], shape: rect }
+  wall_material: concrete
+  roof: { shapes: [flat], material: bitumen, dormers: none }
+  ground_floor: [residential, plain]
+  corner: [none]
+  ornament: [0, 1]
+  details: [panel_joint, loggia, balcony_continuous, ribbon_window]
+  estimate: true
+  note: "Module 3.6 m (G57) and 6 m span (T08B) are sourced; floors, storey height and window sizes have no direct source."
+  sources:
+    - { url: "https://www.estav.cz/cz/5773.konstrukcni-soustavy-panelovych-domu-jejich-vyvoj-a-typy-pudorysy", title: "estav.cz, Konstrukční soustavy panelových domů", accessed: 2026-11-29 }
+    - { url: "https://cnn.iprima.cz/experimentalni-sidliste-invalidovna-historie", title: "Invalidovna estate history", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e12-panel-estates
+  code: E12
+  name: { cs: "Zralá panelová sídliště (1970-92)", en: "Mature panel estates (1970-92)" }
+  years: [1970, 1992]
+  variants:
+    - { key: eta-t08b, name: { cs: "VVÚ-ETA a T08B", en: "VVU-ETA and T08B" } }
+    - { key: larsen-nielsen, name: { cs: "Larsen-Nielsen", en: "Larsen-Nielsen" } }
+    - { key: late-op, name: { cs: "OP 1.11 a pozdní soustavy", en: "OP 1.11 and late systems" } }
+  floors: [8, 13]
+  storey_h: [2.7, 2.9]
+  ground_h: [2.7, 3.3]
+  bay_w: [2.4, 3.6]
+  window: { w: [1.1, 1.5], h: [1.3, 1.5], shape: rect }
+  wall_material: concrete
+  roof: { shapes: [flat], material: bitumen, dormers: none }
+  ground_floor: [residential, plain, lobby]
+  corner: [none]
+  ornament: [0, 1]
+  details: [panel_joint, loggia, balcony_continuous, canopy]
+  estimate: true
+  note: "Systems and years are sourced (estav.cz, ARCHIP); floors, heights and window sizes are rough typical values without a direct source."
+  sources:
+    - { url: "https://www.estav.cz/cz/5773.konstrukcni-soustavy-panelovych-domu-jejich-vyvoj-a-typy-pudorysy", title: "estav.cz, Konstrukční soustavy panelových domů", accessed: 2026-11-29 }
+    - { url: "https://www.archip.eu/wp-content/uploads/2024/05/ARCHIP_MA2020_Shovikova-Yelyzaveta_BOOKLET.pdf", title: "ARCHIP booklet, Bohnice", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e13-socialist-modernism
+  code: E13
+  name: { cs: "Socialistický modernismus a brutalismus", en: "Socialist modernism and brutalism" }
+  years: [1958, 1989]
+  variants:
+    - { key: metal-clad, name: { cs: "Kovový nebo keramický plášť (Kotva, InterContinental)", en: "Metal or ceramic skin (Kotva, InterContinental)" } }
+    - { key: glazed-slab, name: { cs: "Zasklený objem (Federální shromáždění)", en: "Glazed volume (Federal Assembly)" } }
+  floors: [5, 12]
+  storey_h: [3.3, 4.5]
+  ground_h: [4.0, 6.0]
+  bay_w: [3.0, 7.0]
+  window: { w: [1.5, 3.0], h: [1.2, 2.5], shape: ribbon }
+  wall_material: metal
+  roof: { shapes: [flat], material: bitumen, dormers: none }
+  ground_floor: [lobby, shopfront]
+  corner: [chamfer, rounded, none]
+  ornament: [0, 1]
+  details: [curtain_wall, ribbon_window, canopy, balcony_continuous]
+  estimate: true
+  note: "Mostly curated individually. Ranges are guesses informed by Kotva (14.2 m span), InterContinental (9 floors); no per-building heights found."
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-obchodni-dum-kotva/", title: "Prague City Tourism, Kotva", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/en/architecture-1958-89-intercontinental-hotel/", title: "Prague City Tourism, InterContinental", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/cs/architektura-1958-89-narodni-shromazdeni/", title: "Prague City Tourism, National Assembly", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-post-1990
+  code: E14
+  name: { cs: "Po roce 1990 a současnost", en: "Post-1990 and contemporary" }
+  years: [1990, 2026]
+  variants:
+    - { key: office, name: { cs: "Kancelář, prosklená fasáda", en: "Office, curtain wall" } }
+    - { key: residential, name: { cs: "Developerské bydlení", en: "Developer housing" } }
+    - { key: retail, name: { cs: "Obchodní centrum", en: "Retail, mall" } }
+    - { key: conversion, name: { cs: "Přestavba za historickou fasádou", en: "Conversion behind a historic shell" } }
+  floors: [4, 10]
+  storey_h: [3.0, 4.2]
+  ground_h: [3.8, 6.0]
+  bay_w: [1.2, 3.0]
+  window: { w: [1.2, 3.0], h: [1.5, 2.8], shape: curtain }
+  wall_material: glass
+  roof: { shapes: [flat], material: green, dormers: none }
+  ground_floor: [lobby, shopfront]
+  corner: [rounded, none]
+  ornament: [0, 1]
+  details: [curtain_wall, ribbon_window, canopy, balcony_continuous, loggia]
+  estimate: true
+  note: "Variants are sourced by project (Zlatý Anděl glass raster, Masaryčka bronze fins, Palladium kept an 1857-61 barracks facade); floor and height ranges are typical guesses."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/zlaty-andel", title: "Archiweb, Zlatý Anděl", accessed: 2026-11-29 }
+    - { url: "https://www.archiweb.cz/en/b/florentinum", title: "Archiweb, Florentinum", accessed: 2026-11-29 }
+    - { url: "https://www.palladiumpraha.cz/en/history/", title: "Palladium, history", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t01-worship
+  code: T01
+  name: { cs: "Sakrální stavby", en: "Worship" }
+  years: [1100, 2026]
+  variants:
+    - { key: historic-stone, name: { cs: "Kámen nebo omítka, věž", en: "Stone or plaster, tower" } }
+    - { key: modern-plain, name: { cs: "Moderní jednoduchá", en: "Modern, plain" } }
+  floors: [1, 2]
+  storey_h: [8.0, 14.0]
+  ground_h: [8.0, 14.0]
+  bay_w: [4.0, 6.0]
+  window: { w: [0.9, 1.8], h: [3.0, 6.0], shape: arched }
+  wall_material: stone
+  roof: { shapes: [gabled, hipped, dome], material: slate, dormers: none }
+  ground_floor: [portal, plain]
+  corner: [none]
+  ornament: [2, 6]
+  details: [portal, cornice, pilaster, window_surround]
+  estimate: true
+  note: "No quantitative source; heights and window sizes are generic. Check against NPÚ records per church."
+  sources:
+    - { url: "https://www.staletapraha.cz/artkey/pha-201701-0004.php", title: "Staletá Praha (general architecture reference)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t02-school
+  code: T02
+  name: { cs: "Školy", en: "Schools" }
+  years: [1850, 2026]
+  variants:
+    - { key: historicist-block, name: { cs: "Historizující blok", en: "Historicist block" } }
+    - { key: socialist-pavilion, name: { cs: "Typizovaný pavilon", en: "Typified pavilion" } }
+  floors: [2, 4]
+  storey_h: [3.5, 4.5]
+  ground_h: [3.8, 4.5]
+  bay_w: [2.6, 3.6]
+  window: { w: [1.4, 1.8], h: [1.8, 2.4], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [hipped, flat], material: tile, dormers: none }
+  ground_floor: [portal, plain]
+  corner: [none, chamfer]
+  ornament: [0, 4]
+  details: [cornice, string_course, window_surround, ribbon_window]
+  estimate: true
+  note: "Qualitative eras sourced (Novinky, Spáčková thesis); sizes are estimates."
+  sources:
+    - { url: "https://www.novinky.cz/veda-skoly/451019-skola-vcera-a-dnes.html", title: "Novinky, Škola včera a dnes", accessed: 2026-11-29 }
+    - { url: "https://theses.cz/id/k9y1wv/Spackova_Architektura_zakladnich_skol_na_prazskych_sidlis.pdf", title: "Spáčková, Architektura základních škol na pražských sídlištích", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t03-hospital
+  code: T03
+  name: { cs: "Nemocnice", en: "Hospitals" }
+  years: [1880, 2026]
+  variants:
+    - { key: pavilion, name: { cs: "Pavilonový areál", en: "Pavilion complex" } }
+    - { key: monoblock, name: { cs: "Monoblok", en: "Monoblock" } }
+  floors: [2, 6]
+  storey_h: [3.3, 4.0]
+  ground_h: [3.5, 4.5]
+  bay_w: [2.8, 3.6]
+  window: { w: [1.2, 1.8], h: [1.5, 2.2], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [flat, hipped], material: bitumen, dormers: none }
+  ground_floor: [lobby, plain]
+  corner: [none]
+  ornament: [0, 2]
+  details: [ribbon_window, canopy, balcony_continuous]
+  estimate: true
+  note: "Pavilion principle sourced (CVUT/Staletá Praha lead); dimensions are generic estimates."
+  sources:
+    - { url: "https://www.staletapraha.cz/artkey/pha-201701-0004.php", title: "Staletá Praha 2017/1, hospital buildings", accessed: 2026-11-29 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/regiony/nejvetsi-prazska-nemocnice-zacinala-ve-valecnem-provizoriu-294909", title: "CT24, Motol hospital history", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t04-garage
+  code: T04
+  name: { cs: "Garáže", en: "Garages" }
+  years: [1920, 2026]
+  variants:
+    - { key: row, name: { cs: "Řada garáží", en: "Garage row" } }
+  floors: [1, 1]
+  storey_h: [2.6, 3.2]
+  ground_h: [2.6, 3.2]
+  bay_w: [3.0, 3.6]
+  window: { w: [0.8, 1.2], h: [0.4, 0.6], shape: rect }
+  wall_material: concrete
+  roof: { shapes: [flat, shed], material: bitumen, dormers: none }
+  ground_floor: [garage]
+  corner: [none]
+  ornament: [0, 0]
+  details: [panel_joint]
+  estimate: true
+  note: "No source; generic garage dimensions. Mark any exceptions through RÚIAN usage if available."
+  sources:
+    - { url: "https://www.praha3.cz/aktualne-z-trojky/zpravy/case:detailPdf/itemId:1185896/cgId:15623", title: "Praha 3 (general context only)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t05-hut-shed
+  code: T05
+  name: { cs: "Chaty a kůlny", en: "Huts and sheds" }
+  years: [1900, 2026]
+  variants:
+    - { key: timber, name: { cs: "Dřevěná", en: "Timber" } }
+    - { key: plaster, name: { cs: "Zděná, omítaná", en: "Masonry, plastered" } }
+  floors: [1, 1]
+  storey_h: [2.2, 3.0]
+  ground_h: [2.2, 3.0]
+  bay_w: [1.5, 3.0]
+  window: { w: [0.5, 1.0], h: [0.5, 1.0], shape: square }
+  wall_material: timber
+  roof: { shapes: [gabled, shed], material: bitumen, dormers: none }
+  ground_floor: [plain]
+  corner: [none]
+  ornament: [0, 1]
+  details: [chimney]
+  estimate: true
+  note: "No source; generic small buildings."
+  sources:
+    - { url: "https://www.praha3.cz/aktualne-z-trojky/zpravy/case:detailPdf/itemId:1185896/cgId:15623", title: "Praha 3 (general context only)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t06-kiosk-pavilion
+  code: T06
+  name: { cs: "Kiosky a malé pavilony", en: "Kiosks and small pavilions" }
+  years: [1900, 2026]
+  variants:
+    - { key: metal-glass, name: { cs: "Kov a sklo", en: "Metal and glass" } }
+  floors: [1, 1]
+  storey_h: [2.4, 3.0]
+  ground_h: [2.4, 3.0]
+  bay_w: [1.2, 2.4]
+  window: { w: [1.0, 2.0], h: [0.8, 1.4], shape: panel }
+  wall_material: metal
+  roof: { shapes: [flat], material: sheet, dormers: none }
+  ground_floor: [shopfront]
+  corner: [none]
+  ornament: [0, 1]
+  details: [canopy, shopfront]
+  estimate: true
+  note: "No source; generic."
+  sources:
+    - { url: "https://www.kunsthallepraha.org/en/building", title: "Kunsthalle Praha (generic reference for small structures)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t07-transport-building
+  code: T07
+  name: { cs: "Dopravní stavby", en: "Transport buildings" }
+  years: [1845, 2026]
+  variants:
+    - { key: station-hall, name: { cs: "Nádražní hala", en: "Station hall" } }
+    - { key: metro-entrance, name: { cs: "Vestibul metra", en: "Metro entrance" } }
+  floors: [1, 3]
+  storey_h: [4.0, 8.0]
+  ground_h: [4.0, 8.0]
+  bay_w: [3.0, 6.0]
+  window: { w: [1.5, 3.0], h: [2.5, 5.0], shape: arched }
+  wall_material: stone
+  roof: { shapes: [gabled, flat], material: glass, dormers: none }
+  ground_floor: [portal, lobby]
+  corner: [none]
+  ornament: [0, 5]
+  details: [canopy, portal, arcade]
+  estimate: true
+  note: "Metro entrances (since 1974) are small glass or concrete pavilions; no direct dimensional source."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/masarycka", title: "Archiweb, Masaryčka (Masaryk station area context)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: t08-technical-utility
+  code: T08
+  name: { cs: "Technické a provozní stavby", en: "Technical and utility buildings" }
+  years: [1880, 2026]
+  variants:
+    - { key: brick-box, name: { cs: "Cihlová hala nebo trafostanice", en: "Brick hall or substation" } }
+    - { key: concrete-box, name: { cs: "Betonová nebo kovová budova", en: "Concrete or metal box" } }
+  floors: [1, 2]
+  storey_h: [4.0, 10.0]
+  ground_h: [4.0, 10.0]
+  bay_w: [3.0, 6.0]
+  window: { w: [0.8, 1.6], h: [1.5, 3.0], shape: arched }
+  wall_material: brick
+  roof: { shapes: [gabled, flat], material: bitumen, dormers: none }
+  ground_floor: [plain]
+  corner: [none]
+  ornament: [0, 2]
+  details: [brick_banding, chimney]
+  estimate: true
+  note: "Conversion example: Zenger substation became Kunsthalle Praha. Dimensions are estimates."
+  sources:
+    - { url: "https://www.kunsthallepraha.org/en/building", title: "Kunsthalle Praha, building history", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low

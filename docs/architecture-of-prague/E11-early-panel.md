@@ -1,3 +1,16 @@
-# E11 — Early panel buildings (1955–70)
-
-_Status: to be researched in M2b batch R4. Follow the template in [../architecture-of-prague.md](../architecture-of-prague.md)._
+# E11 — Early panel (1955–70)
+- Where: no pilot KÚ is dominated by it. In the pilot it is mostly single blocks and small groups: the Invalidovna experimental estate in Karlín (1959–67, a competition of 1958, team led by Josef Polák) is the biggest known case. Elsewhere in the city: early estates at the edge (Pankrác-type, Petřiny, Lehovec, Břevnov-Ládví), all outside the pilot. No source gives shares per KÚ; use 0–3 % in the pilot KÚ (confidence low, estimate).
+- How it changed existing districts: it filled bombed or cleared plots (proluky) and replaced old blocks in Karlín, Žižkov and Nusle. No source lists the system per infill house. The only pilot system stated by a source is Invalidovna (panels about 6 m long, so a large-span T-type). Others are unknown; do not claim G57 or T06B in a specific KÚ.
+- Massing: 4–5 floors for G40/G57 (3.6 m transverse span); T06B/T07B/T08B from 1962, T08B with a 6 m span, usually 4–8 floors, with some point blocks and "sandwich" slabs at Invalidovna. Storey height 2.7–3.0 m (estimate, no source). Slab and point-block plans; infill blocks sit on the street line.
+- Facade: plain concrete or plastered panels, grey-white when original. G40 had horizontal joints hidden by profiled strips; G57 has no covered joints. T-series: 300 mm slag-pumice or ceramic outer panels on steel T-brackets. Window: 1.2–1.8 w × 1.2–1.5 h m, bay width 2.4–3.6 m (3.6 m is the G57 module).
+- Ground floor: plain, residential, sometimes a shop strip; no plinth feature.
+- Corners / special elements: none; loggias in G57 (two of three flats per section, as two loggia strips and three window strips per facade).
+- Roof: flat, bitumen, a small parapet or none; no dormers.
+- Ornament: 0–1. Variation between houses is low.
+- Renovation states seen today: original grey (some), insulated and recoloured (most), see `era_palettes.R4.yaml` ids `e11-wall-original` and `e11-wall-insulated`. Insulation since about 2000, often with new windows and enclosed loggias.
+- Style variants (keys in era_params): `g-series` (G40/G57, small span, loggias), `t-series` (T06B/T08B, large span, ribbon-like bays).
+- Real exceptions (curated): Invalidovna sandwich houses and Hotel Olympik (1971, red-orange facade, Karlín).
+- Kit modules: panel_joint, loggia, balcony_continuous, ribbon_window, canopy.
+- Recognise in data: footprint a plain rectangle 10–14 m deep (estimate), 4–8 floors, flat roof, completion year in the census bins 1960 and 1970, mostly isolated or in a gap between older blocks.
+- Reference photos: not collected (links only, to add from Commons: Invalidovna housing, with author and licence).
+- Sources: estav.cz, "Konstrukční soustavy panelových domů" https://www.estav.cz/cz/5773.konstrukcni-soustavy-panelovych-domu-jejich-vyvoj-a-typy-pudorysy ; CNN Prima, Invalidovna https://cnn.iprima.cz/experimentalni-sidliste-invalidovna-historie ; estav.cz on colours https://www.estav.cz/cz/7905.prebarvene-panelaky-jak-se-stavime-k-nove-barevnosti-sidlist

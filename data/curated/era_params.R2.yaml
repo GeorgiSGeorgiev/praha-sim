@@ -1,0 +1,93 @@
+# Batch R2: era parameters for E05-E07. All numbers are typical ranges (estimates).
+- id: e05-historicist
+  code: E05
+  name: { cs: "Historizující činžovní domy", en: "Historicist tenements" }
+  years: [1860, 1914]
+  variants:
+    - { key: rich, name: { cs: "Bohatá (Vinohrady, hlavní třídy)", en: "Rich (Vinohrady, main streets)" } }
+    - { key: plain, name: { cs: "Prostá (Žižkov, Nusle, Karlín)", en: "Plain (Žižkov, Nusle, Karlín)" } }
+  floors: [3, 6]
+  storey_h: [3.2, 3.8]
+  ground_h: [3.8, 4.8]
+  bay_w: [2.4, 3.2]
+  window: { w: [1.0, 1.3], h: [1.8, 2.4], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [hipped, mansard, gabled], material: tile, dormers: few }
+  ground_floor: [shopfront, portal, plain]
+  corner: [oriel, turret, chamfer]
+  ornament: [1, 6]
+  details: [cornice, string_course, window_surround, pediment_triangular, pediment_segmental, rustication, pilaster, balcony_iron, oriel, dormer, attic_storey, portal, shopfront, chimney]
+  estimate: true
+  note: >-
+    No source found with measured storey heights or bay widths; ranges are typical values from general knowledge
+    of Prague tenements and need checking against IPR heights. Floors: Zizkov pavlac houses mostly five-storey
+    (estav.cz); older ones 2-3. Rich variant ornament about 4-6, plain about 1-3. Estimated frontage (not a schema
+    field): Vinohrady 18-30 m (6-9 bays), Zizkov 12-20 m (4-6 bays), no source. Roof material tile vs slate is
+    unverified. Exposed fire walls: causes sourced, no frequency found.
+  sources:
+    - { url: "https://www.estav.cz/cz/14498", title: "eStav: pavlačové domy na Žižkově", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/aktivity/vinohrady-noblesni-ctvrt-s-eleganci-ve-stuku", title: "Kudy z nudy: Vinohrady", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/aktivity/zizkov-ctvrt-piva-poezie-a-pavlacovych-pribehu", title: "Kudy z nudy: Žižkov", accessed: 2026-11-29 }
+    - { url: "https://www.archiweb.cz/en/n/home/asanace-z-prelomu-19-a-20-stoleti-zasadne-zmenila-tvar-prahy", title: "Archiweb: sanitation of Prague", accessed: 2026-11-29 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPMTILHXJFJMOOS/text", title: "Heritage zone Vinohrady, Žižkov, Vršovice", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+
+- id: e06-art-nouveau
+  code: E06
+  name: { cs: "Secese", en: "Art Nouveau" }
+  years: [1895, 1915]
+  variants:
+    - { key: floral, name: { cs: "Floreální secese", en: "Floral Art Nouveau" } }
+    - { key: geometric, name: { cs: "Geometrická secese", en: "Geometric Art Nouveau" } }
+  floors: [4, 6]
+  storey_h: [3.2, 3.8]
+  ground_h: [3.8, 4.8]
+  bay_w: [2.4, 3.4]
+  window: { w: [1.0, 1.4], h: [1.8, 2.4], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [mansard, hipped, complex], material: slate, dormers: few }
+  ground_floor: [shopfront, portal, plain]
+  corner: [oriel, turret, rounded, chamfer]
+  ornament: [3, 7]
+  details: [stucco_floral, mosaic, sgraffito, balcony_iron, oriel, turret, loggia, cornice, window_surround, shopfront, portal, attic_storey, dormer]
+  estimate: true
+  note: >-
+    Variants: floral ornament about 5-7, geometric about 3-5 (late secese, Vienna influence; the Olbrich link comes
+    from a search summary). Dimensions are estimates without a measured source. Josefov survey (59 of 64 rental
+    houses, all but one built 1900-1915) seen only in a search summary of an NPU paper. Roof material slate is a
+    guess.
+  sources:
+    - { url: "https://www.archiweb.cz/en/n/home/asanace-z-prelomu-19-a-20-stoleti-zasadne-zmenila-tvar-prahy", title: "Archiweb: sanitation of Prague", accessed: 2026-11-29 }
+    - { url: "https://www.novinky.cz/clanek/cestovani-prazska-secese-styl-kterym-mesto-rozkvetlo-40392531", title: "Novinky: Pražská secese", accessed: 2026-11-29 }
+    - { url: "https://zpp.npu.cz/pdfs/zpp/2018/05/02.pdf", title: "NPÚ Zprávy památkové péče 2018/5 (Josefov survey; not opened)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+
+- id: e07-cubism
+  code: E07
+  name: { cs: "Kubismus a rondokubismus", en: "Cubism and Rondocubism" }
+  years: [1911, 1925]
+  variants:
+    - { key: cubist, name: { cs: "Kubismus", en: "Cubist" } }
+    - { key: rondocubist, name: { cs: "Rondokubismus", en: "Rondocubist" } }
+  floors: [4, 6]
+  storey_h: [3.2, 3.8]
+  ground_h: [4.0, 5.0]
+  bay_w: [2.4, 3.4]
+  window: { w: [1.0, 1.4], h: [1.8, 2.4], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [mansard, hipped], material: tile, dormers: few }
+  ground_floor: [shopfront, portal, arcade]
+  corner: [chamfer, oriel]
+  ornament: [3, 6]
+  details: [window_surround, pilaster, oriel, cornice, attic_storey, portal, shopfront, arcade]
+  estimate: true
+  note: >-
+    Fallback only: cubist buildings are curated individually (notable_buildings). Dimensions are guesses.
+    Rondocubist palaces on Na Poříčí and Jungmannova are larger than this range.
+  sources:
+    - { url: "https://www.estav.cz/cz/9079.kubismus-v-prazske-architekture", title: "eStav: Kubismus v pražské architektuře", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/en/2024/03/20/pragues-cubist-architecture-is-like-no-other-in-the-world", title: "Prague.eu: Prague cubist architecture", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low

@@ -1,3 +1,16 @@
 # E12 — Mature panel estates (1970–92)
-
-_Status: to be researched in M2b batch R4. Follow the template in [../architecture-of-prague.md](../architecture-of-prague.md)._
+- Where: mostly the big estates outside the pilot: Jižní Město (VVÚ-ETA and Larsen-Nielsen), Bohnice (VVÚ-ETA, Larsen-Nielsen, T08B, 1972–80), Lehovec, Invalidovna-like sites, Stodůlky, Nový Barrandov (OP 1.11, late 1980s). In the pilot only as gap infills and small groups in Žižkov (e.g. around Olšanské náměstí, Kubelíkova, Lupáčova/Rokycanova/Jeseniova per local news), Karlín, Nusle, Smíchov and Holešovice. No source gives per-KÚ shares; use 1–4 % in the pilot KÚ (low confidence).
+- How it changed existing districts: in the pilot it replaced decayed 19th-century blocks and filled clearing sites; the system per house is mostly unknown.
+- Massing: 8–13 floors typical, 15 for towers (estimate); storey 2.7–2.9 m; plan depth 11–13 m; slab and point blocks, courtyard-free rows. Small-span systems use 3 or 4 modules (VVÚ-ETA, Larsen-Nielsen, OP 1.11); T08B has a 6 m span. Systems from 1968, in use after 1972: HKS 70, B 70, NKS G, BA NKS, PS 69.
+- Facade: exposed concrete panels or panels with a thin facing. Panel joints form a visible grid. Window 1.1–1.5 w × 1.3–1.5 h m, bay width 2.4–3.6 m (module multiples; 3.6 and 6 m spans). OP 1.11 has no window lintel; OP 1.31 has odd-shaped loggias.
+- Ground floor: plain or residential, sometimes a service or shop strip in an attached block.
+- Corners / special elements: loggias or balconies as stacked strips; stair and lift core as a vertical shaft; no corners.
+- Roof: flat, bitumen, with a roof-top plant box; no dormers.
+- Ornament: 0–1; some estates have colour or relief panels (low confidence).
+- Renovation states seen today: original grey, insulated and recoloured (the usual state; Jižní Město analysis found about 70 % of owners followed recommended colour scales, about 20 % chose own designs). Colours fade, so repainting is expected. Plzeň and Praha 11 guidance: at most two or three colours per building.
+- Style variants: `eta-t08b` (VVÚ-ETA, T08B), `larsen-nielsen`, `late-op` (OP 1.11 and later 1980s).
+- Real exceptions (curated): none yet in the pilot; to add from IPR or district sources.
+- Kit modules: panel_joint, loggia, balcony_continuous, canopy, ribbon_window.
+- Recognise in data: floors ≥ 8, flat roof, RÚIAN year in the 1970/1980/1990 bins, rectangular footprint 11–13 m deep and 3-4 module repeating length.
+- Reference photos: links only, to add from Commons with author and licence.
+- Sources: estav.cz https://www.estav.cz/cz/5773.konstrukcni-soustavy-panelovych-domu-jejich-vyvoj-a-typy-pudorysy ; https://www.estav.cz/cz/7905.prebarvene-panelaky-jak-se-stavime-k-nove-barevnosti-sidlist ; ARCHIP booklet https://www.archip.eu/wp-content/uploads/2024/05/ARCHIP_MA2020_Shovikova-Yelyzaveta_BOOKLET.pdf ; Deník 2008 https://prazsky.denik.cz/zpravy_region/panelaky20080818.html ; Praha 3 (Olšanské náměstí) https://www.praha3.cz/aktualne-z-trojky/zpravy/case:detailPdf/itemId:1185896/cgId:15623

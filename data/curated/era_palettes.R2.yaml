@@ -1,0 +1,107 @@
+# Batch R2: palettes for E05-E07. Colours are sRGB approximations of typical pastel plaster and stone tones.
+# No source found that names historicist or Art Nouveau facade colours for Prague, so all are low confidence.
+# No KU-specific palettes: no source showed a Vinohrady vs Zizkov colour difference.
+- id: e05-wall
+  code: E05
+  name: { cs: "Historizující omítky", en: "Historicist plaster walls" }
+  part: wall
+  colors: ["#E3D3A8", "#D9B98A", "#CFC8B8", "#E2B9A0", "#B9C4B0"]
+  weights: [3, 2, 2, 1, 1]
+  variation: wide
+  estimate: true
+  note: Typical present-day pastel facades (cream, ochre, grey, pink, pale green). Not taken from a named source.
+  sources:
+    - { url: "https://m.praha.eu/documents/d/pamatky/metodicky_material_pro_obnovu_fasad_doc_940877", title: "Prague facade restoration methodology (Girsa, Holeček), colour chapter not read", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e05-trim
+  code: E05
+  name: { cs: "Historizující lišty a štuk", en: "Historicist trim and stucco" }
+  part: trim
+  colors: ["#F2ECDD", "#E8E0CC", "#C9C2B0"]
+  weights: [3, 2, 1]
+  variation: medium
+  estimate: true
+  note: Trim lighter than wall, in imitation stone tones.
+  sources:
+    - { url: "https://m.praha.eu/documents/d/pamatky/metodicky_material_pro_obnovu_fasad_doc_940877", title: "Prague facade restoration methodology (Girsa, Holeček)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e05-roof
+  code: E05
+  name: { cs: "Historizující střechy", en: "Historicist roofs" }
+  part: roof
+  colors: ["#A5503A", "#8E4A3B", "#5C6168"]
+  weights: [3, 2, 2]
+  variation: narrow
+  estimate: true
+  note: Red-brown clay tile and dark grey slate or sheet.
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/vinohrady-noblesni-ctvrt-s-eleganci-ve-stuku", title: "Kudy z nudy: Vinohrady (no colours stated)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e06-wall
+  code: E06
+  name: { cs: "Secesní omítky", en: "Art Nouveau plaster walls" }
+  part: wall
+  colors: ["#E6D9B0", "#DDB98C", "#C7CCB4", "#D8C7BE", "#B8C7CE"]
+  weights: [3, 2, 2, 1, 1]
+  variation: wide
+  estimate: true
+  note: Pastel, frequently multi-coloured with contrasting trim. Green and gold are named in a source only for railings and details.
+  sources:
+    - { url: "https://www.novinky.cz/clanek/cestovani-prazska-secese-styl-kterym-mesto-rozkvetlo-40392531", title: "Novinky: Pražská secese (green, gold)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e06-trim
+  code: E06
+  name: { cs: "Secesní lišty a ornament", en: "Art Nouveau trim and ornament" }
+  part: trim
+  colors: ["#F0E9D6", "#6E8F6A", "#C8A24A"]
+  weights: [3, 1, 1]
+  variation: wide
+  estimate: true
+  note: Light stucco, green ironwork, gilded details (the last two from the Novinky article).
+  sources:
+    - { url: "https://www.novinky.cz/clanek/cestovani-prazska-secese-styl-kterym-mesto-rozkvetlo-40392531", title: "Novinky: Pražská secese", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e06-roof
+  code: E06
+  name: { cs: "Secesní střechy", en: "Art Nouveau roofs" }
+  part: roof
+  colors: ["#5C6168", "#A5503A", "#4F7F6A"]
+  weights: [3, 2, 1]
+  variation: medium
+  estimate: true
+  note: Slate and tile, with green copper on towers (weights guessed).
+  sources:
+    - { url: "https://www.novinky.cz/clanek/cestovani-prazska-secese-styl-kterym-mesto-rozkvetlo-40392531", title: "Novinky: Pražská secese", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e07-wall
+  code: E07
+  name: { cs: "Kubistické omítky", en: "Cubist plaster walls" }
+  part: wall
+  colors: ["#DAD2BE", "#CFC6B2", "#E3D3A8"]
+  weights: [2, 2, 1]
+  variation: narrow
+  estimate: true
+  note: Guess from restored examples; no colour source.
+  sources:
+    - { url: "https://www.estav.cz/cz/9079.kubismus-v-prazske-architekture", title: "eStav: Kubismus v pražské architektuře (no colours)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+- id: e07-roof
+  code: E07
+  name: { cs: "Kubistické střechy", en: "Cubist roofs" }
+  part: roof
+  colors: ["#A5503A", "#5C6168"]
+  weights: [2, 1]
+  variation: narrow
+  estimate: true
+  note: Guess; no source.
+  sources:
+    - { url: "https://www.estav.cz/cz/9079.kubismus-v-prazske-architekture", title: "eStav: Kubismus v pražské architektuře (no colours)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low

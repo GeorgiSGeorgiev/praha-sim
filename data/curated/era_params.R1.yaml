@@ -1,0 +1,120 @@
+# Batch R1: eras E01-E04. All numbers are typical ranges (estimate: true). See docs/architecture-of-prague/E0x-*.md.
+- id: e01-romanesque-gothic
+  code: E01
+  name: { cs: "Románská a gotická architektura", en: "Romanesque / Gothic" }
+  years: [1100, 1500]
+  variants:
+    - { key: visible, name: { cs: "Viditelné gotické průčelí", en: "Visible Gothic facade" } }
+    - { key: tower, name: { cs: "Věžový dům", en: "Tower house" } }
+  floors: [2, 4]
+  storey_h: [3.0, 3.8]
+  ground_h: [3.5, 4.8]
+  bay_w: [2.2, 3.6]
+  window: { w: [0.6, 1.0], h: [0.9, 1.6], shape: lancet }
+  wall_material: plaster
+  roof: { shapes: [gabled, hipped], material: tile, dormers: none }
+  ground_floor: [arcade, portal, plain]
+  corner: [none]
+  ornament: [1, 4]
+  details: [arcade, portal, string_course, house_sign, chimney, shutter]
+  frontage_m: [6, 10]               # medieval Staré Město plot width, early 14th c. (Kašička 1993); facade era is rarely E01
+  share_note: "Visible E01 facades are rare (about 1-3 % in Staré Město); the structure is Gothic much more often than the look."
+  note: "Numbers are ranges from general knowledge of Prague Gothic houses; only the 6-10 m plot width has a source (a snippet of Kašička 1993). Storey and window values are not measured."
+  sources:
+    - { url: "https://digilib.phil.muni.cz/sites/default/files/pdf/140056.pdf", title: "Kašička, Půdorysné změny struktury Starého Města pražského ve fázi gotiky (plot widths, snippet)", accessed: 2026-11-29 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/1977/01/17.pdf", title: "Staletá Praha 1977: Gothic-Renaissance plans under Baroque fronts (snippet)", accessed: 2026-11-29 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2022/02/06.pdf", title: "Kovář, Musílek: Houses with tower, Rytířská 400-403 (title and abstract only)", accessed: 2026-11-29 }
+    - { url: "https://whc.unesco.org/en/list/616/", title: "UNESCO: Historic Centre of Prague", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+
+- id: e02-renaissance
+  code: E02
+  name: { cs: "Renesanční architektura", en: "Renaissance" }
+  years: [1540, 1620]
+  variants:
+    - { key: sgraffito, name: { cs: "Sgrafitové průčelí se štítem", en: "Sgraffito front with gable" } }
+    - { key: plain, name: { cs: "Prostý renesanční dům", en: "Plain Renaissance house" } }
+  floors: [2, 3]
+  storey_h: [3.2, 4.0]
+  ground_h: [3.6, 4.6]
+  bay_w: [2.4, 3.6]
+  window: { w: [0.9, 1.2], h: [1.3, 1.8], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [gabled, hipped], material: tile, dormers: few }
+  ground_floor: [portal, arcade, plain]
+  corner: [none]
+  ornament: [3, 6]
+  details: [sgraffito, gable_volute, arcade, portal, window_surround, string_course, attic_storey, house_sign, chimney]
+  share_note: "Visible Renaissance facades about 2-6 % of Staré Město and Malá Strana; most gables were lost in Baroque rebuilding."
+  note: "Qualitative facts are sourced (sgraffito, gables, 1541 fire, U Minuty phases). Dimensions and shares are estimates from general knowledge; no count of surviving facades was found."
+  sources:
+    - { url: "http://prague.eu/cs/objekt/mista/1736/dum-u-minuty", title: "Dům U Minuty (Renaissance sgraffito, phases)", accessed: 2026-11-29 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2018/02/03.pdf", title: "Staletá Praha 2018: Renaissance gables lost on Malá Strana and Hradčany (snippet)", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/cs/tajemstvi-vetknuta-do-domovnich-znameni/", title: "Prague house signs", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+
+- id: e03-baroque
+  code: E03
+  name: { cs: "Barokní měšťanské domy a paláce", en: "Baroque burgher houses and palaces" }
+  years: [1620, 1780]
+  variants:
+    - { key: burgher, name: { cs: "Barokní měšťanský dům", en: "Baroque burgher house" } }
+    - { key: palace, name: { cs: "Barokní palác", en: "Baroque palace" } }
+  floors: [2, 4]
+  storey_h: [3.2, 5.0]              # burgher 3.2-3.8; palace 4.0-5.5 (piano nobile). Use the variant.
+  ground_h: [3.6, 5.5]
+  bay_w: [2.6, 4.8]                 # burgher 2.6-3.4; palace 3.4-4.8
+  window: { w: [1.0, 1.4], h: [1.7, 2.4], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [hipped, mansard, gabled], material: tile, dormers: few }
+  ground_floor: [portal, shopfront, arcade, plain]
+  corner: [none, chamfer]
+  ornament: [3, 7]
+  details: [cornice, window_surround, pilaster, pediment_segmental, pediment_triangular, rustication, portal, dormer, stucco_floral, arcade, house_sign, chimney, balcony_iron]
+  variant_params:
+    burgher: { storey_h: [3.2, 3.8], ground_h: [3.6, 4.5], bay_w: [2.6, 3.4], frontage_m: [9, 15], bays: [3, 5], ornament: [3, 4] }
+    palace: { storey_h: [4.0, 5.5], ground_h: [4.5, 5.5], bay_w: [3.4, 4.8], frontage_m: [25, 60], bays: [7, 15], ornament: [5, 7] }
+  share_note: "Visible Baroque share (estimates): Malá Strana 50-60 %, Hradčany 55-65 %, Staré Město 25-35 %, Nové Město 8-12 %. The structure behind is often Gothic or Renaissance."
+  note: "Qualitative facts are sourced (refacing over older cores, 1541 rebuild, palaces merging plots, 260+ surviving house signs). Dimensions, shares and variant ranges are estimates from general knowledge; no measured sample or bay count source was found."
+  sources:
+    - { url: "https://www.staletapraha.cz/pdfs/pha/1977/01/17.pdf", title: "Staletá Praha 1977: Baroque fronts over Gothic-Renaissance plans (snippet)", accessed: 2026-11-29 }
+    - { url: "https://pragitecture.eu/nostic-palace/", title: "Nostic Palace (palace example, dates)", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/cs/tajemstvi-vetknuta-do-domovnich-znameni/", title: "Prague house signs (numbering 1770, 260+ survive)", accessed: 2026-11-29 }
+    - { url: "https://www.praha1.cz/mestska-cast/o-mestske-casti/zajimave-objekty-a-pamatky/prazska-pamatkova-rezervace-ppr/", title: "Praha 1: Prague Monument Reservation (building ages)", accessed: 2026-11-29 }
+    - { url: "https://whc.unesco.org/en/list/616/", title: "UNESCO: Historic Centre of Prague (roofscape)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+
+- id: e04-classicism-empire
+  code: E04
+  name: { cs: "Klasicismus a empír", en: "Classicism / Empire" }
+  years: [1780, 1860]
+  variants:
+    - { key: plain, name: { cs: "Prosté klasicistní průčelí", en: "Plain Classicist front" } }
+    - { key: pedimented, name: { cs: "Klasicistní dům s tympanonem", en: "Pedimented Classicist house" } }
+  floors: [2, 4]
+  storey_h: [3.2, 4.0]
+  ground_h: [3.4, 4.4]
+  bay_w: [2.6, 3.4]
+  window: { w: [1.0, 1.3], h: [1.5, 2.0], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [hipped, gabled], material: tile, dormers: none }
+  ground_floor: [plain, portal, residential, shopfront]
+  corner: [none, chamfer]
+  ornament: [1, 4]
+  details: [cornice, string_course, sill, pediment_triangular, pilaster, window_surround, balcony_iron, portal, chimney]
+  frontage_m: [10, 16]
+  share_note: "Visible Classicist share (estimates): Karlín 8-15 %, Nové Město 10-15 %, Staré Město 12-18 %, Malá Strana and Hradčany 8-12 %."
+  note: "Sourced: Karlín planned 1816-17 as a grid, a protected 1837 neoclassical corner building, a 1815 three-axis classicist refacing in Nové Město, iron balconies standardised in the 1830s. Dimensions and shares are estimates; no source gives measured bays."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/rekonstrukce-a-rozsireni-bytu-v-kulturni-pamatce-v-praze-karline", title: "Archiweb: neoclassical Karlín corner building, 1837", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/aktivity/karlin-mesto-v-meste-s-delnickou-dusi", title: "Kudy z nudy: Karlín (grid, founding)", accessed: 2026-11-29 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2024/01/02.pdf", title: "Staletá Praha: Soukenická 1091/II classicist refacing 1815 (snippet)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true

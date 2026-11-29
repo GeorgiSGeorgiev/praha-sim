@@ -91,8 +91,8 @@ def check_era_params(rec: dict) -> list[str]:
     _code(rec, out)
     _range(rec, "years", 900, 2100, out)
     _range(rec, "floors", 0, 80, out)
-    _range(rec, "storey_h", 2.0, 8.0, out)
-    _range(rec, "ground_h", 2.0, 12.0, out)
+    _range(rec, "storey_h", 2.0, 20.0, out)  # halls and naves count as one storey
+    _range(rec, "ground_h", 2.0, 20.0, out)
     _range(rec, "bay_w", 1.0, 15.0, out)
     _range(rec, "ornament", 0, 7, out)
     win = rec.get("window")

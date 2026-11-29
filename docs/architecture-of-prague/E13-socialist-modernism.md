@@ -1,3 +1,17 @@
-# E13 — Socialist modernism and brutalism
-
-_Status: to be researched in M2b batch R4. Follow the template in [../architecture-of-prague.md](../architecture-of-prague.md)._
+# E13 — Socialist modernism and brutalism (1958–89)
+- Where: single large public and commercial buildings, mostly in Nové Město, Staré Město and Karlín-Holešovice edges: Kotva (Old Town, Náměstí Republiky), Federal Assembly (Nové Město, Wenceslas Square), Hotel InterContinental (Josefov), Nová scéna (Nové Město), Máj (Národní třída, Nové Město). Expect fewer than 1 % of buildings; model these individually in `notable_buildings.yaml`, not through the generic rule.
+- How it changed existing districts: they were inserted next to or on top of historic buildings. The Federal Assembly is a new volume above the 1937 stock exchange, carried on a separate load-bearing structure (Vierendeel trusses, "house above a house"). Kotva fills an irregular plot with a stepped honeycomb plan.
+- Massing: Kotva on a hexagonal module with a 14.2 m span and a central support, set-back upper levels and terraces (1970–75, Věra and Vladimír Machonin; Swedish contractor SIAB). InterContinental: 9 floors in monolithic reinforced concrete (1968–74, Karel Filsak with Bubeníček, Švec, Gebert; Louda named by Staletá Praha). Federal Assembly 1966–74, Karel Prager with Albrecht and Kadeřábek. Floor-to-floor 3.3–4.5 m (low confidence).
+- Facade: dark pre-rusted or anodised metal sheets (Kotva), ceramic and metal (InterContinental), large glazed structural facade (Federal Assembly, described as the first of its kind in the Czech lands). Colours dark brown to grey, glass blue-grey.
+- Ground floor: lobby, shopfront; recessed at ground level with pilotis in several cases (low confidence).
+- Corners: rounded or chamfered where the plot demands; no ornament.
+- Roof: flat, bitumen; terraces on set-backs; a few plant volumes.
+- Ornament: 0–1 (form-based, not decoration).
+- Renovation states: Kotva was declared a cultural monument in 2019 (sources disagree on the exact status process; see the notes in the YAML), InterContinental was renovated in 2021–25 (now Fairmont Golden Prague). Federal Assembly now belongs to the National Museum.
+- Variants: `metal-clad` (Kotva, InterContinental) and `glazed-slab` (Federal Assembly, Nová scéna).
+- Real exceptions: all of them; nothing here is an ordinary rule.
+- Kit modules: curtain_wall, ribbon_window, canopy, balcony_continuous.
+- Recognise in data: large footprint (> 1500 m²), 5–12 floors, flat roof, year in the 1970/1980 bins.
+- Not verified: Máj details (architects, year), Nová scéna facade (glass cubes), Kotva floor count.
+- Reference photos: links only, to add from Commons.
+- Sources: https://prague.eu/cs/architektura-1958-89-obchodni-dum-kotva/ ; https://prague.eu/en/architecture-1958-89-intercontinental-hotel/ ; https://prague.eu/cs/architektura-1958-89-narodni-shromazdeni/ ; https://zpp.npu.cz/en/artkey/zpp-201401-0004_hotel-intercontinental-in-prague-history-and-the-present-in-terms-of-heritage-preservation.php ; https://archiweb.cz/en/n/home/obchodni-dum-kotva-se-stal-pamatkou-rizeni-jeste-pokracuje

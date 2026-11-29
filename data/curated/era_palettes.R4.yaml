@@ -1,0 +1,194 @@
+# Batch R4 palettes, E11-E14. sRGB values are approximations (estimate). Verified 2026-11-29.
+# No source names exact panel colours; sources say original panels were dull grey and that insulated houses use
+# a few (2-3) colours, often in bands. The hex values below are our own approximations.
+- id: e11-wall-original
+  code: E11
+  variant: original
+  part: wall
+  colors: ["#B9B6AE", "#A8A59E", "#C9C6BD"]
+  weights: [3, 2, 2]
+  variation: narrow
+  estimate: true
+  note: "Original untreated panel grey; the sources describe it as dull grey but give no shade."
+  sources: &estav7905
+    - { url: "https://www.estav.cz/cz/7905.prebarvene-panelaky-jak-se-stavime-k-nove-barevnosti-sidlist", title: "estav.cz, Přebarvené paneláky", accessed: 2026-11-29 }
+  name: { cs: "E11 stěna, původní stav", en: "E11 wall, original" }
+  verified: 2026-11-29
+  confidence: low
+- id: e11-wall-insulated
+  code: E11
+  variant: insulated
+  part: wall
+  colors: ["#E7DDB0", "#E3BE97", "#DDAA98", "#B7CDA8", "#A9BDCC", "#ECE8DC"]
+  weights: [3, 2, 2, 1, 1, 3]
+  variation: wide
+  estimate: true
+  note: "Typical pastel scheme guessed from the general practice described; a block uses 2-3 of these colours, often as bands."
+  sources: *estav7905
+  name: { cs: "E11 stěna, zateplený a přebarvený", en: "E11 wall, insulated and recoloured" }
+  verified: 2026-11-29
+  confidence: low
+- id: e11-trim
+  code: E11
+  part: trim
+  colors: ["#8F8C86", "#7C5A4C", "#C4C0B6"]
+  variation: medium
+  estimate: true
+  note: "Accent band and loggia colour; approximate."
+  sources: *estav7905
+  name: { cs: "E11 lišty a akcenty", en: "E11 trim and accents" }
+  verified: 2026-11-29
+  confidence: low
+- id: e11-roof
+  code: E11
+  part: roof
+  colors: ["#4D4D4D", "#5E5B57"]
+  variation: narrow
+  estimate: true
+  note: "Flat bitumen roofs are dark grey; approximate."
+  sources: *estav7905
+  name: { cs: "E11 střecha", en: "E11 roof" }
+  verified: 2026-11-29
+  confidence: low
+- id: e12-wall-original
+  code: E12
+  variant: original
+  part: wall
+  colors: ["#B4B1A9", "#A09D96", "#C2BFB6"]
+  weights: [3, 2, 2]
+  variation: narrow
+  estimate: true
+  note: "Original grey concrete panels, as for E11."
+  sources: *estav7905
+  name: { cs: "E12 stěna, původní stav", en: "E12 wall, original" }
+  verified: 2026-11-29
+  confidence: low
+- id: e12-wall-insulated
+  code: E12
+  variant: insulated
+  part: wall
+  colors: ["#E8D79A", "#E6B98A", "#DDA08F", "#A8C79B", "#9DB4C8", "#EEEAE0", "#C97B63"]
+  weights: [3, 3, 2, 2, 2, 3, 1]
+  variation: wide
+  estimate: true
+  note: "Jižní Město analysis (Praha 11) found about 70 % of owners followed recommended colour scales and about 20 % kept their own, brighter designs. Hex values are our own approximation."
+  sources: *estav7905
+  name: { cs: "E12 stěna, zateplený a přebarvený", en: "E12 wall, insulated and recoloured" }
+  verified: 2026-11-29
+  confidence: low
+- id: e12-trim
+  code: E12
+  part: trim
+  colors: ["#8A8680", "#7A5548", "#B9B4A8"]
+  variation: medium
+  estimate: true
+  note: "Accent bands, balcony and loggia infill; approximate."
+  sources: *estav7905
+  name: { cs: "E12 lišty a akcenty", en: "E12 trim and accents" }
+  verified: 2026-11-29
+  confidence: low
+- id: e12-roof
+  code: E12
+  part: roof
+  colors: ["#4A4A4A", "#5B5853"]
+  variation: narrow
+  estimate: true
+  note: "Flat bitumen roofs; approximate."
+  sources: *estav7905
+  name: { cs: "E12 střecha", en: "E12 roof" }
+  verified: 2026-11-29
+  confidence: low
+- id: e13-wall
+  code: E13
+  part: wall
+  colors: ["#4A3F38", "#6B5B4E", "#7C8084", "#B8C0C6"]
+  weights: [2, 2, 2, 1]
+  variation: wide
+  estimate: true
+  note: "Kotva has a dark pre-rusted or anodised metal skin; InterContinental ceramic and metal; the Federal Assembly is mostly glass. Colours approximate; curate per building."
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-obchodni-dum-kotva/", title: "Prague City Tourism, Kotva", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/en/architecture-1958-89-intercontinental-hotel/", title: "Prague City Tourism, InterContinental", accessed: 2026-11-29 }
+  name: { cs: "E13 stěna", en: "E13 wall" }
+  verified: 2026-11-29
+  confidence: low
+- id: e13-roof
+  code: E13
+  part: roof
+  colors: ["#555555", "#6A6762"]
+  variation: narrow
+  estimate: true
+  note: "Flat roofs with terraces; approximate."
+  sources:
+    - { url: "https://prague.eu/cs/architektura-1958-89-obchodni-dum-kotva/", title: "Prague City Tourism, Kotva", accessed: 2026-11-29 }
+  name: { cs: "E13 střecha", en: "E13 roof" }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-wall-office
+  code: E14
+  variant: office
+  part: wall
+  colors: ["#8FB0C4", "#6F8FA5", "#B9CAD3", "#C7B28A"]
+  weights: [3, 2, 2, 1]
+  variation: wide
+  estimate: true
+  note: "Blue-green glass and bronze accents (Masaryčka has bronze-coloured fins, Zlatý Anděl blue glass with white cloud prints). Approximate."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/zlaty-andel", title: "Archiweb, Zlatý Anděl", accessed: 2026-11-29 }
+    - { url: "https://www.archiweb.cz/en/b/masarycka", title: "Archiweb, Masaryčka", accessed: 2026-11-29 }
+  name: { cs: "E14 stěna, kanceláře", en: "E14 wall, office" }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-wall-residential
+  code: E14
+  variant: residential
+  part: wall
+  colors: ["#EFEBE2", "#D8D4CA", "#B9B4A9", "#9C7A5F"]
+  weights: [4, 3, 2, 1]
+  variation: medium
+  estimate: true
+  note: "White and light grey plaster with timber or metal accents; typical of developer housing but no direct source for Prague Marina colours."
+  sources:
+    - { url: "https://www.chapmantaylor.com/projects/prague-marina", title: "Chapman Taylor, Prague Marina", accessed: 2026-11-29 }
+  name: { cs: "E14 stěna, bydlení", en: "E14 wall, residential" }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-wall-retail
+  code: E14
+  variant: retail
+  part: wall
+  colors: ["#CFC8B8", "#A59F94", "#8A8F94"]
+  variation: medium
+  estimate: true
+  note: "Mall outer walls (Palladium keeps a restored historic barracks facade in light stone-plaster tones). Approximate."
+  sources:
+    - { url: "https://www.palladiumpraha.cz/en/history/", title: "Palladium, history", accessed: 2026-11-29 }
+  name: { cs: "E14 stěna, obchodní centra", en: "E14 wall, retail" }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-wall-conversion
+  code: E14
+  variant: conversion
+  part: wall
+  colors: ["#C9B99C", "#B3A68C", "#9B8B78"]
+  variation: medium
+  estimate: true
+  note: "Colours follow the historic shell being converted; approximate."
+  sources:
+    - { url: "https://www.palladiumpraha.cz/en/history/", title: "Palladium, history", accessed: 2026-11-29 }
+  name: { cs: "E14 stěna, přestavby", en: "E14 wall, conversion" }
+  verified: 2026-11-29
+  confidence: low
+- id: e14-roof
+  code: E14
+  part: roof
+  colors: ["#6B6B6B", "#7F8A6A"]
+  weights: [3, 1]
+  variation: narrow
+  estimate: true
+  note: "Flat roofs in gravel or green; approximate."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/florentinum", title: "Archiweb, Florentinum", accessed: 2026-11-29 }
+  name: { cs: "E14 střecha", en: "E14 roof" }
+  verified: 2026-11-29
+  confidence: low

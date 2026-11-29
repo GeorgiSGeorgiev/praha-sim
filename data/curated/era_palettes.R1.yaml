@@ -1,0 +1,156 @@
+# Batch R1: palettes for E01-E04. Colours are sRGB approximations of typical restored fronts (estimate: true).
+# No source shows a measurable KÚ difference, so there are no KÚ-specific palettes in this batch.
+# Common note: the colour names come from observation of present-day restored fronts; historic paint-research reports were not found online.
+- id: e01-wall
+  code: E01
+  part: wall
+  colors: ["#EDE6D3", "#D8C9A3", "#BDB5A4"]
+  weights: [3, 2, 1]
+  variation: medium
+  name: { cs: "Gotické zdi: bílá, okrová, kamenná šeď", en: "Gothic walls: whitewash, ochre, stone grey" }
+  sources: &src_e
+    - { url: "https://www.praha1.cz/mestska-cast/o-mestske-casti/zajimave-objekty-a-pamatky/prazska-pamatkova-rezervace-ppr/", title: "Praha 1: Prague Monument Reservation (context only)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based; no colour survey source found."
+- id: e01-trim
+  code: E01
+  part: trim
+  colors: ["#B9B3A5", "#8F8B80"]
+  weights: [2, 1]
+  variation: narrow
+  name: { cs: "Gotický kamenný detail", en: "Gothic stone trim" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Stone portals and frames in natural grey sandstone; observation-based."
+- id: e01-roof
+  code: E01
+  part: roof
+  colors: ["#A5503A", "#8C4332", "#74402F"]
+  weights: [3, 2, 1]
+  variation: medium
+  name: { cs: "Bobrovka, červenohnědá", en: "Plain clay tile, red-brown" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Plain tile (bobrovka) is the usual historic covering in the Reservation; colours observed, not surveyed."
+
+- id: e02-wall
+  code: E02
+  part: wall
+  colors: ["#E6DFCB", "#CFC7B1", "#B8B2A2", "#DDBF8F"]
+  weights: [3, 2, 2, 1]
+  variation: medium
+  name: { cs: "Renesance: bílá, šedá sgrafita, krémová", en: "Renaissance: off-white, grey sgraffito, cream" }
+  sources:
+    - { url: "http://prague.eu/cs/objekt/mista/1736/dum-u-minuty", title: "Dům U Minuty (sgraffito)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Sgraffito reads as dark grey on pale plaster; this palette is for the base colour, the pattern comes from the sgraffito detail."
+- id: e02-trim
+  code: E02
+  part: trim
+  colors: ["#F2EEE2", "#B9B3A5"]
+  weights: [2, 1]
+  variation: narrow
+  name: { cs: "Světlé šambrány", en: "Pale surrounds" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based."
+- id: e02-roof
+  code: E02
+  part: roof
+  colors: ["#A5503A", "#8C4332", "#74402F"]
+  weights: [3, 2, 1]
+  variation: medium
+  name: { cs: "Bobrovka, červenohnědá", en: "Plain clay tile, red-brown" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based."
+
+- id: e03-wall
+  code: E03
+  part: wall
+  colors: ["#E9D9B5", "#D9B88A", "#E0B79A", "#D6C9A0", "#C9D1B8", "#EDE7DA"]
+  weights: [3, 3, 2, 2, 1, 2]
+  variation: wide
+  name: { cs: "Baroko: okrová, žlutá, lososová, zelenošedá, bílá", en: "Baroque: ochre, yellow, salmon, grey-green, off-white" }
+  sources:
+    - { url: "https://pragitecture.eu/nostic-palace/", title: "Nostic Palace (example)", accessed: 2026-11-29 }
+    - { url: "https://www.praha1.cz/mestska-cast/o-mestske-casti/zajimave-objekty-a-pamatky/prazska-pamatkova-rezervace-ppr/", title: "Praha 1: Prague Monument Reservation (context)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "From observation of restored fronts; colour history of Prague facades was not found in free sources, and one source says an original Malá Strana facade had brown and beige tones unlike today."
+- id: e03-trim
+  code: E03
+  part: trim
+  colors: ["#F4F1E8", "#D8D4C8", "#C2BDB0"]
+  weights: [4, 2, 1]
+  variation: narrow
+  name: { cs: "Bílé a světle šedé šambrány a římsy", en: "White and light grey surrounds and cornices" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based."
+- id: e03-roof
+  code: E03
+  part: roof
+  colors: ["#A5503A", "#8C4332", "#74402F", "#6FA390", "#4A4F55"]
+  weights: [6, 4, 2, 1, 1]
+  variation: medium
+  name: { cs: "Bobrovka, patinovaná měď, břidlice", en: "Plain tile, weathered copper, slate" }
+  sources:
+    - { url: "https://whc.unesco.org/en/list/616/", title: "UNESCO: Historic Centre of Prague (roofscape as a key value)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Red-brown tile dominates; copper (green) and slate only on a few roofs. Shares are guesses and need a roof-colour check on orthophotos."
+
+- id: e04-wall
+  code: E04
+  part: wall
+  colors: ["#EFE3B8", "#E8DDC6", "#D8D6CC", "#E3CF9C"]
+  weights: [3, 3, 2, 2]
+  variation: medium
+  name: { cs: "Klasicismus: světle žlutá, krémová, šedobílá", en: "Classicism: pale yellow, cream, grey-white" }
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/rekonstrukce-a-rozsireni-bytu-v-kulturni-pamatce-v-praze-karline", title: "Archiweb: Karlín neoclassical building (context)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based; no colour survey source found."
+- id: e04-trim
+  code: E04
+  part: trim
+  colors: ["#F5F2EA", "#D9D6CC"]
+  weights: [3, 1]
+  variation: narrow
+  name: { cs: "Bílé římsy a šambrány", en: "White cornices and surrounds" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Observation-based."
+- id: e04-roof
+  code: E04
+  part: roof
+  colors: ["#A5503A", "#8C4332", "#5E6368", "#74402F"]
+  weights: [5, 3, 1, 1]
+  variation: medium
+  name: { cs: "Bobrovka, plech a břidlice", en: "Plain tile, sheet and slate" }
+  sources: *src_e
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Tile dominates; dark grey is sheet or slate on a minority. Observation-based."

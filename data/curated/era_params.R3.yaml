@@ -1,0 +1,112 @@
+- id: e08-interwar
+  code: E08
+  name: { cs: "Meziválečný funkcionalismus, vily a zahradní čtvrti", en: "Interwar functionalism, villas and garden suburbs" }
+  years: [1918, 1945]
+  variants:
+    - { key: functionalist, name: { cs: "Funkcionalistický činžovní dům", en: "Functionalist apartment block" } }
+    - { key: moderate, name: { cs: "Umírněná moderna, art deco", en: "Moderate / traditionalist interwar" } }
+    - { key: villa, name: { cs: "Vila a rodinný dům", en: "Villa" } }
+  floors: [3, 7]
+  storey_h: [2.9, 3.3]
+  ground_h: [3.3, 4.2]
+  bay_w: [2.2, 3.2]
+  window: { w: [1.4, 2.6], h: [1.2, 1.7], shape: ribbon }
+  wall_material: plaster
+  roof: { shapes: [flat, hipped], material: bitumen, dormers: none }
+  ground_floor: [shopfront, lobby, plain]
+  corner: [rounded, chamfer, none]
+  ornament: [0, 3]
+  details: [ribbon_window, balcony_continuous, canopy, attic_storey, string_course, shopfront, loggia]
+  estimate: true
+  confidence: low
+  note: "Ranges are typical values from architectural reasoning plus the Molochov (Letná) example; no source gave measured storey heights or window sizes. Ceramic tile cladding (ceramic_tile) is a frequent wall option on functionalist blocks but the schema allows one material, so plaster is the default. The moderate variant uses hipped tile roofs."
+  sources:
+    - { url: "https://archiweb.cz/en/b/obytny-soubor-molochov-jednotne-reseni-bloku-obytnych-domu-v-praze-na-letne", title: "Archiweb: Residential complex Molochov", accessed: 2026-11-29 }
+    - { url: "https://www.archiweb.cz/en/b/vlastni-rodinny-dum--2", title: "Archiweb: Own family house (Linhart)", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+    - { url: "https://www.archiweb.cz/en/b/vily-bubenec", title: "Archiweb: Villas Bubeneč (plot size only)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e09-village-family
+  code: E09
+  name: { cs: "Vesnická jádra a rodinné domy", en: "Village cores and family houses" }
+  years: [1800, 1990]
+  variants:
+    - { key: village, name: { cs: "Vesnický dům", en: "Village house" } }
+    - { key: family_house, name: { cs: "Rodinný dům", en: "Family house" } }
+  floors: [1, 3]
+  storey_h: [2.6, 3.2]
+  ground_h: [2.6, 3.4]
+  bay_w: [2.4, 3.6]
+  window: { w: [0.8, 1.2], h: [1.1, 1.6], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [gabled, hipped], material: tile, dormers: few }
+  ground_floor: [residential, garage, plain]
+  corner: [none, oriel]
+  ornament: [0, 3]
+  details: [shutter, chimney, dormer, sill, half_timber]
+  estimate: true
+  confidence: low
+  note: "No free source with measured values was found; ranges are generic for small houses. Plot size near 1000 m2 is from the Bubeneč villa page. Rare in the pilot."
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/vily-bubenec", title: "Archiweb: Villas Bubeneč (plot size only)", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e10-sorela
+  code: E10
+  name: { cs: "Sorela a raný poválečný stav", en: "Sorela and early post-war" }
+  years: [1948, 1960]
+  variants:
+    - { key: sorela, name: { cs: "Sorela, ozdobná", en: "Sorela, ornamental" } }
+    - { key: early_postwar, name: { cs: "Raná poválečná, prostá", en: "Early post-war, plain" } }
+  floors: [4, 7]
+  storey_h: [3.0, 3.4]
+  ground_h: [3.6, 4.6]
+  bay_w: [2.6, 3.4]
+  window: { w: [1.0, 1.3], h: [1.6, 2.0], shape: rect }
+  wall_material: plaster
+  roof: { shapes: [hipped, mansard], material: tile, dormers: few }
+  ground_floor: [arcade, portal, shopfront, plain]
+  corner: [chamfer, none]
+  ornament: [2, 5]
+  details: [cornice, rustication, pilaster, portal, arcade, attic_storey, window_surround]
+  estimate: true
+  confidence: low
+  note: "Sources only give general traits (symmetry, classicising motifs, equal-height blocks, Podbaba tower 1954, 16 floors). Dimensions are estimates. Letná is named as an early building site of the period, but no pilot building was individually verified."
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/urban-architecture/a-socialist-realist-architecture", title: "VisitCzechia: Socialist Realist architecture", accessed: 2026-11-29 }
+    - { url: "https://dspace.cuni.cz/handle/20.500.11956/187832", title: "Kurz: Socialist city visions, Prague 1948-1956 (thesis)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e15-historic-industrial
+  code: E15
+  name: { cs: "Historická průmyslová architektura", en: "Historic industrial" }
+  years: [1850, 1930]
+  variants:
+    - { key: hall, name: { cs: "Výrobní hala", en: "Factory hall" } }
+    - { key: multistorey, name: { cs: "Patrová továrna", en: "Multistorey factory" } }
+    - { key: converted, name: { cs: "Přestavěný objekt (loft, kanceláře)", en: "Converted building" } }
+  floors: [1, 5]
+  storey_h: [3.5, 5.0]
+  ground_h: [4.0, 6.0]
+  bay_w: [3.0, 5.0]
+  window: { w: [1.2, 2.0], h: [1.8, 3.2], shape: segmental }
+  wall_material: brick
+  roof: { shapes: [gabled, sawtooth, shed], material: bitumen, dormers: none }
+  ground_floor: [plain, portal]
+  corner: [none]
+  ornament: [0, 3]
+  details: [brick_banding, sawtooth_roof, chimney, string_course, sill, canopy]
+  estimate: true
+  confidence: low
+  note: "Site facts (dates, survivals) come from cited pages, but brick colour, window sizes and storey heights were not found in free sources and are generic estimates. Pražská tržnice (1893-95, Art Nouveau and neo-Renaissance features) and the port (Art Nouveau) are curated exceptions."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/holesovicky-pristav/", title: "Prague.eu: Holešovický přístav", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/ceska-nej/prumysl/elektrarna-holesovice", title: "Kudy z nudy: Elektrárna Holešovice", accessed: 2026-11-29 }
+    - { url: "https://wikiwand.com/cs/articles/Hole%C5%A1ovick%C3%A1_tr%C5%BEnice", title: "Pražská tržnice (facts: 1893-95, protected 1993)", accessed: 2026-11-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Ringhofferovy_závody", title: "Ringhofferovy závody (surviving monuments, facts only)", accessed: 2026-11-29 }
+    - { url: "https://cs.wikipedia.org/wiki/Pivovar_Staropramen", title: "Pivovar Staropramen (dates, facts only)", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/aktivity/karlin-mesto-v-meste-s-delnickou-dusi", title: "Kudy z nudy: Karlín", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/cs/objevujte/corso-karlin/", title: "Prague.eu: Corso Karlín", accessed: 2026-11-29 }
+  verified: 2026-11-29

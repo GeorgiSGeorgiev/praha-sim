@@ -1,0 +1,168 @@
+- id: e08-wall
+  name: { cs: "E08 fasáda", en: "E08 walls" }
+  code: E08
+  part: wall
+  colors: ["#F2EEE4", "#E6DFCC", "#D8D5CC", "#C9B79C"]
+  weights: [4, 3, 2, 1]
+  variation: medium
+  estimate: true
+  confidence: low
+  note: "Whites, creams and pale greys are typical of functionalism; no source named colours. Many blocks are repainted pastels today."
+  sources:
+    - { url: "https://archiweb.cz/en/b/obytny-soubor-molochov-jednotne-reseni-bloku-obytnych-domu-v-praze-na-letne", title: "Archiweb: Molochov", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e08-trim
+  name: { cs: "E08 detaily", en: "E08 trim" }
+  code: E08
+  part: trim
+  colors: ["#FFFFFF", "#8A8F94", "#3E4A52"]
+  weights: [3, 2, 1]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Frames, balcony rails and canopies; guess from the style, no named source."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e08-roof
+  name: { cs: "E08 střecha", en: "E08 roof" }
+  code: E08
+  part: roof
+  colors: ["#6B6A68", "#7B6F66", "#A5513A"]
+  weights: [4, 2, 2]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Flat bitumen or gravel in grey; the red-brown tile is for the moderate variant."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e08-ground-floor
+  name: { cs: "E08 parter", en: "E08 ground floor" }
+  code: E08
+  part: ground_floor
+  colors: ["#CFC8B8", "#6F8C7A", "#B9B2A4"]
+  weights: [2, 1, 2]
+  variation: medium
+  estimate: true
+  confidence: low
+  note: "Tile plinths and shop glazing; Molochov balcony parts were planned in green mosaic (Archiweb), hence the green option."
+  sources:
+    - { url: "https://archiweb.cz/en/b/obytny-soubor-molochov-jednotne-reseni-bloku-obytnych-domu-v-praze-na-letne", title: "Archiweb: Molochov", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e09-wall
+  name: { cs: "E09 fasáda", en: "E09 walls" }
+  code: E09
+  part: wall
+  colors: ["#F0E8D6", "#E3CFA0", "#D9A7A0", "#B8C8C0"]
+  weights: [3, 3, 1, 1]
+  variation: wide
+  estimate: true
+  confidence: low
+  note: "Pastel plasters typical of small houses; neighbours differ freely. No named source."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e09-roof
+  name: { cs: "E09 střecha", en: "E09 roof" }
+  code: E09
+  part: roof
+  colors: ["#A8553C", "#8C4A38", "#5E5A58"]
+  weights: [4, 2, 1]
+  variation: medium
+  estimate: true
+  confidence: low
+  note: "Red-brown ceramic tile dominates; concrete or slate in grey occurs."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/baba-colony/", title: "Prague.eu: Baba Colony", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e10-wall
+  name: { cs: "E10 fasáda", en: "E10 walls" }
+  code: E10
+  part: wall
+  colors: ["#E8D9A8", "#E2C98E", "#EDE6D4", "#C9C3B4"]
+  weights: [3, 2, 2, 1]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Ochre and cream plasters; ensembles are uniform. Guess from style traits; no colour named in the sources."
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/urban-architecture/a-socialist-realist-architecture", title: "VisitCzechia: Socialist Realist architecture", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e10-trim
+  name: { cs: "E10 detaily", en: "E10 trim" }
+  code: E10
+  part: trim
+  colors: ["#F4F0E6", "#B9AE98"]
+  weights: [3, 1]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Light render or stone for pilasters, cornices and rusticated base."
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/urban-architecture/a-socialist-realist-architecture", title: "VisitCzechia: Socialist Realist architecture", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e10-roof
+  name: { cs: "E10 střecha", en: "E10 roof" }
+  code: E10
+  part: roof
+  colors: ["#9A4E3A", "#6E7474", "#7A5A48"]
+  weights: [3, 2, 1]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Red-brown tile or grey sheet on steep hipped roofs; guess."
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/urban-architecture/a-socialist-realist-architecture", title: "VisitCzechia: Socialist Realist architecture", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e15-wall
+  name: { cs: "E15 fasáda", en: "E15 walls" }
+  code: E15
+  part: wall
+  colors: ["#B5683F", "#9C4F36", "#C9A56A", "#7A4A3A"]
+  weights: [4, 3, 2, 1]
+  variation: medium
+  estimate: true
+  confidence: low
+  note: "Exposed brick in red-brown and yellow-brown; no source named brick colours. Converted buildings are often cleaned or painted."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/holesovicky-pristav/", title: "Prague.eu: Holešovický přístav", accessed: 2026-11-29 }
+    - { url: "https://prague.eu/cs/objevujte/corso-karlin/", title: "Prague.eu: Corso Karlín", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e15-trim
+  name: { cs: "E15 detaily", en: "E15 trim" }
+  code: E15
+  part: trim
+  colors: ["#D6C7A8", "#3D3F42", "#6A6E72"]
+  weights: [2, 2, 1]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Stone or lighter brick bands; dark steel window frames (steel frames are an assumption; conversions often black)."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/corso-karlin/", title: "Prague.eu: Corso Karlín", accessed: 2026-11-29 }
+  verified: 2026-11-29
+
+- id: e15-roof
+  name: { cs: "E15 střecha", en: "E15 roof" }
+  code: E15
+  part: roof
+  colors: ["#5D6064", "#7A5A46", "#8C8F8E"]
+  weights: [4, 2, 2]
+  variation: narrow
+  estimate: true
+  confidence: low
+  note: "Bitumen and sheet on halls and sawtooth roofs; some tile."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/holesovicky-pristav/", title: "Prague.eu: Holešovický přístav", accessed: 2026-11-29 }
+  verified: 2026-11-29

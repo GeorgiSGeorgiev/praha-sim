@@ -1,0 +1,219 @@
+# District style priors per cadastral area (KÚ). Shares are expert estimates of today's FACADE era mix,
+# derived from heritage status and development history. The ČSÚ construction-period tables could not
+# be processed in this session, so every record is estimate: true and no share is a counted value.
+- id: ku-727008
+  ku: "727008"
+  name: { cs: "Josefov", en: "Josefov" }
+  district: "Praha 1"
+  era_shares: { E01: 0.03, E02: 0.03, E03: 0.07, E04: 0.04, E05: 0.45, E06: 0.25, E07: 0.03, E08: 0.04, E10: 0.03, E14: 0.03 }
+  wealth: mixed
+  heritage_reserve: true
+  notes:
+    en: "The poor Jewish quarter was cleared around 1900. Most of it was rebuilt as historicist and Art Nouveau blocks, with a few older synagogues and Baroque houses kept."
+    cs: "Chudou židovskou čtvrť kolem roku 1900 zbourali. Většinu zastavěly činžovní domy historismu a secese, zůstalo jen pár starších synagog a barokních domů."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26585", title: "Praha 1: Pražská památková rezervace", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/pamatky/management_plan_ochrany_svetoveho_3069761", title: "Management plan of the Historic Centre of Prague (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: medium
+  estimate: true
+- id: ku-727024
+  ku: "727024"
+  name: { cs: "Staré Město", en: "Old Town" }
+  district: "Praha 1"
+  era_shares: { E01: 0.05, E02: 0.05, E03: 0.25, E04: 0.08, E05: 0.33, E06: 0.10, E07: 0.02, E08: 0.05, E10: 0.02, E14: 0.05 }
+  wealth: rich
+  heritage_reserve: true
+  notes:
+    en: "Medieval cores sit behind mostly Baroque and 19th-century facades. Slum clearance and rebuilding around 1900 added many historicist and Art Nouveau houses, plus a few modern infills."
+    cs: "Za převážně barokními a 19. stoletím upravenými fasádami jsou středověká jádra. Asanace a přestavby kolem roku 1900 přidaly mnoho domů historismu a secese a občas moderní vloženou stavbu."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26585", title: "Praha 1: Pražská památková rezervace", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/pamatky/management_plan_ochrany_svetoveho_3069761", title: "Management plan of the Historic Centre of Prague (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: medium
+  estimate: true
+- id: ku-727091
+  ku: "727091"
+  name: { cs: "Malá Strana", en: "Lesser Town" }
+  district: "Praha 1"
+  era_shares: { E01: 0.05, E02: 0.12, E03: 0.45, E04: 0.10, E05: 0.15, E06: 0.03, E08: 0.04, E10: 0.03, E14: 0.03 }
+  wealth: rich
+  heritage_reserve: true
+  notes:
+    en: "Rebuilt after the 1541 fire and again in the Baroque period, so palaces and houses with Baroque looks dominate. Few 19th-century infills; little modern building because of protection."
+    cs: "Po požáru 1541 a znovu v baroku se přestavělo, proto převládají paláce a domy s barokním vzhledem. Přibylo jen málo činžáků z 19. století a nových staveb je kvůli ochraně málo."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26585", title: "Praha 1: Pražská památková rezervace", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/pamatky/management_plan_ochrany_svetoveho_3069761", title: "Management plan of the Historic Centre of Prague (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: medium
+  estimate: true
+- id: ku-727121
+  ku: "727121"
+  name: { cs: "Hradčany", en: "Hradčany" }
+  district: "Praha 1"
+  era_shares: { E01: 0.05, E02: 0.15, E03: 0.45, E04: 0.12, E05: 0.10, E08: 0.05, E09: 0.05, E14: 0.03 }
+  wealth: rich
+  heritage_reserve: true
+  notes:
+    en: "The castle district was burnt in 1541 and rebuilt in Renaissance and Baroque style. Small cottage rows (Nový Svět) and a few villas and later infills fill the gaps."
+    cs: "Hradní čtvrť vyhořela roku 1541 a byla obnovena v renesanci a baroku. Mezery vyplňují malé domky (Nový Svět), několik vil a pozdější vložené stavby."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26585", title: "Praha 1: Pražská památková rezervace", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/pamatky/management_plan_ochrany_svetoveho_3069761", title: "Management plan of the Historic Centre of Prague (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Shares are judged from the heritage character only; no building-count source was processed."
+- id: ku-727181
+  ku: "727181"
+  name: { cs: "Nové Město", en: "New Town" }
+  district: "Praha 1, Praha 2"
+  era_shares: { E01: 0.02, E03: 0.06, E04: 0.04, E05: 0.55, E06: 0.12, E07: 0.02, E08: 0.06, E10: 0.03, E13: 0.03, E14: 0.07 }
+  wealth: mixed
+  heritage_reserve: true
+  notes:
+    en: "Medieval grid, rebuilt almost entirely in the 19th and early 20th century as tenements. Cubist and interwar houses are scattered, with modern offices and a few socialist-era blocks."
+    cs: "Středověká síť ulic, téměř celá přestavěná v 19. a na počátku 20. století na činžovní domy. Roztroušeny jsou kubistické a meziválečné domy, moderní kanceláře a pár staveb z éry socialismu."
+  sources:
+    - { url: "https://www.praha1.cz/?p=25471", title: "Praha 1: Pražská památková rezervace, nemovité kulturní památky", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/pamatky/management_plan_ochrany_svetoveho_3069761", title: "Management plan of the Historic Centre of Prague (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: medium
+  estimate: true
+- id: ku-727164
+  ku: "727164"
+  name: { cs: "Vinohrady", en: "Vinohrady" }
+  district: "Praha 2, Praha 3, Praha 10"
+  era_shares: { E05: 0.60, E06: 0.12, E07: 0.01, E08: 0.12, E09: 0.02, E10: 0.03, E11: 0.03, E13: 0.01, E14: 0.06 }
+  wealth: rich
+  heritage_reserve: false
+  notes:
+    en: "A 19th-century residential suburb built as dense tenements (mostly 1870-1914), with interwar infills and villas near Havlíčkovy sady. It is a heritage zone, not part of the main reserve."
+    cs: "Obytné předměstí z 19. století se zástavbou činžáků (hlavně 1870-1914), s meziválečnými vložkami a vilami u Havlíčkových sadů. Je to památková zóna, ne část hlavní rezervace."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+    - { url: "https://eba.praha.eu/documents/d/pamatky/kapitola2_zpravy_praha_2_doc_pdf_1014039", title: "Praha.eu heritage report, Praha 2", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Heritage-zone coverage of the whole KÚ not checked; the main reserve reaches only parts of Vinohrady per Kudy z nudy, so heritage_reserve is false."
+- id: ku-727300
+  ku: "727300"
+  name: { cs: "Vyšehrad", en: "Vyšehrad" }
+  district: "Praha 2"
+  era_shares: { E01: 0.03, E03: 0.08, E04: 0.05, E05: 0.30, E06: 0.12, E08: 0.12, E09: 0.10, E10: 0.05, E13: 0.05, E14: 0.10 }
+  wealth: mixed
+  heritage_reserve: true
+  notes:
+    en: "A fortified rock with Baroque fortifications, a church and a cemetery. The town below was rebuilt in the late 1800s with tenements and interwar villas. A small area, so shares are rough."
+    cs: "Opevněná skála s barokním opevněním, kostelem a hřbitovem. Zástavba pod ní se přestavěla koncem 19. století na činžáky a meziválečné vily. Území je malé, podíly jsou hrubé."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+    - { url: "https://eba.praha.eu/documents/d/pamatky/kapitola2_zpravy_praha_2_doc_pdf_1014039", title: "Praha.eu heritage report, Praha 2", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Small KÚ; one source links Vyšehrad to the reserve, but exact coverage is not checked."
+- id: ku-727415
+  ku: "727415"
+  name: { cs: "Žižkov", en: "Žižkov" }
+  district: "Praha 3"
+  era_shares: { E04: 0.03, E05: 0.55, E06: 0.06, E08: 0.10, E09: 0.05, E10: 0.05, E11: 0.03, E12: 0.02, E13: 0.02, E14: 0.07, E15: 0.02 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "A working-class suburb that grew fast from the 1870s as plain tenements. Later slum clearance and war damage left interwar and post-war infills; the 1980s TV tower area and new offices came last."
+    cs: "Dělnické předměstí, které od 70. let 19. století rychle rostlo ze strohých činžáků. Pozdější asanace a válečné škody nechaly místo meziválečným a poválečným stavbám, nakonec přišla televizní věž a nové kanceláře."
+  sources:
+    - { url: "https://bezpecnostniprupravadeti.praha.eu/documents/d/pamatky/kapitola3_zpravy_praha_3_doc_pdf_1014041", title: "Praha.eu heritage report, Praha 3", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Judged from general development history; the heritage-zone borders were not read."
+- id: ku-728161
+  ku: "728161"
+  name: { cs: "Nusle", en: "Nusle" }
+  district: "Praha 2, Praha 4"
+  era_shares: { E04: 0.04, E05: 0.35, E06: 0.06, E07: 0.02, E08: 0.17, E09: 0.08, E10: 0.06, E11: 0.05, E12: 0.04, E13: 0.03, E14: 0.08, E15: 0.02 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "A former village and factory suburb below Vyšehrad, filled in with tenements around 1900 and with interwar functionalist blocks. Post-war and panel infills and new housing appear in the south."
+    cs: "Bývalá ves a průmyslové předměstí pod Vyšehradem, vyplněné činžáky kolem 1900 a meziválečnými funkcionalistickými bloky. Na jihu přibyly poválečné a panelové vložky a novější bydlení."
+  sources:
+    - { url: "https://eba.praha.eu/documents/d/pamatky/kapitola2_zpravy_praha_2_doc_pdf_1014039", title: "Praha.eu heritage report, Praha 2", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Judged from general development history, not counted."
+- id: ku-729051
+  ku: "729051"
+  name: { cs: "Smíchov", en: "Smíchov" }
+  district: "Praha 5"
+  era_shares: { E03: 0.03, E04: 0.04, E05: 0.40, E06: 0.06, E08: 0.10, E09: 0.06, E10: 0.04, E11: 0.03, E12: 0.03, E13: 0.02, E14: 0.15, E15: 0.04 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "An industrial and residential suburb of tenements from 1860-1914, with villas on the slopes. Brownfield redevelopment since the 1990s (Anděl, Nový Smíchov, riverfront) added a large post-1990 share."
+    cs: "Průmyslové a obytné předměstí s činžáky z let 1860-1914 a vilami na svazích. Přestavby brownfieldů od 90. let (Anděl, Nový Smíchov, nábřeží) přidaly velký podíl novostaveb."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Large KÚ with hills and village parts; shares are rough."
+- id: ku-730106
+  ku: "730106"
+  name: { cs: "Bubeneč", en: "Bubeneč" }
+  district: "Praha 6, Praha 7"
+  era_shares: { E03: 0.02, E04: 0.03, E05: 0.15, E06: 0.10, E07: 0.01, E08: 0.35, E09: 0.12, E10: 0.05, E11: 0.02, E13: 0.03, E14: 0.10, E15: 0.02 }
+  wealth: rich
+  heritage_reserve: false
+  notes:
+    en: "A villa and diplomatic quarter next to Stromovka, with late-19th-century tenements near the Vltava and many interwar functionalist villas. Embassies and newer apartment blocks were added after 1990."
+    cs: "Vilová a diplomatická čtvrť u Stromovky s činžáky z konce 19. století u Vltavy a mnoha meziválečnými funkcionalistickými vilami. Po roce 1990 přibyly ambasády a novější bytové domy."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Judged from general character; zone coverage unchecked."
+- id: ku-730122
+  ku: "730122"
+  name: { cs: "Holešovice", en: "Holešovice" }
+  district: "Praha 7"
+  era_shares: { E04: 0.03, E05: 0.35, E06: 0.05, E08: 0.15, E09: 0.04, E10: 0.06, E11: 0.04, E12: 0.03, E13: 0.03, E14: 0.12, E15: 0.10 }
+  wealth: plain
+  heritage_reserve: false
+  notes:
+    en: "A former port and industrial district with worker tenements from the 1880s-1910s and interwar blocks. Old factories, the Výstaviště and the port zone are being redeveloped into post-1990 housing and offices."
+    cs: "Bývalý přístavní a průmyslový obvod s dělnickými činžáky z 80. let 19. století až z doby kolem 1910 a meziválečnými bloky. Staré továrny a přístav se přestavují na nové bydlení a kanceláře."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/mestska-pamatkova-rezervace-praha", title: "Kudy z nudy: Městská památková rezervace Praha", accessed: 2026-11-29 }
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Judged from development history, not counted."
+- id: ku-730955
+  ku: "730955"
+  name: { cs: "Karlín", en: "Karlín" }
+  district: "Praha 8"
+  era_shares: { E04: 0.05, E05: 0.50, E06: 0.04, E08: 0.08, E10: 0.03, E13: 0.02, E14: 0.20, E15: 0.08 }
+  wealth: mixed
+  heritage_reserve: false
+  notes:
+    en: "A 19th-century factory and tenement town with a planned grid. The 2002 flood and later regeneration brought many offices and housing blocks beside the surviving historicist streets and old factory halls."
+    cs: "Továrnické město z 19. století s plánovanou uliční sítí. Povodeň 2002 a pozdější obnova přinesly mnoho kanceláří a bytových domů vedle zachovaných historizujících ulic a starých továrních hal."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/koncepce_pece_o_pamatkovy_fond_rtf_536198", title: "Koncepce péče o památkový fond (Praha.eu)", accessed: 2026-11-29 }
+  verified: 2026-11-29
+  confidence: low
+  estimate: true
+  note: "Post-1990 share is a judgement; a census-period count would replace it."

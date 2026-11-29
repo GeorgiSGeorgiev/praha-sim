@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -195,6 +196,8 @@ def test_tile_fixture_is_current():
     mtf = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mtf)
     blob = mtf.build()
-    assert (FIXTURES / "tile_fixture.bin.gz").read_bytes() == blob, "run tests/fixtures/make_tile_fixture.py"
+    # compare the decompressed container: gzip bytes differ between zlib builds (Windows vs Linux)
+    committed = gzip.decompress((FIXTURES / "tile_fixture.bin.gz").read_bytes())
+    assert committed == gzip.decompress(blob), "run tests/fixtures/make_tile_fixture.py"
     want = json.loads((FIXTURES / "tile_fixture.json").read_text(encoding="utf-8"))
     assert mtf.expected(blob) == want

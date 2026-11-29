@@ -65,3 +65,24 @@ def test_landuse_covers_area_with_valid_classes(area):
     assert (lu["kind"] == "unknown").mean() < 0.01
     o = _layer(area, "07_landuse", "landuse.gpkg", "osm_landuse")
     assert o["class_id"].isin(list(CLASSES)).all() and _valid_geoms(o.geometry.to_numpy())
+
+
+@area_params("08_pois")
+def test_pois_unique_inside_area_with_valid_categories(area):
+    from prague_pipeline.pois import CATEGORY_ID
+
+    p = _layer(area, "08_pois", "pois.gpkg", "pois")
+    a = _layer(area, "01_boundaries", "boundaries.gpkg", "area").geometry.iloc[0]
+    assert p["poi_id"].is_unique and p["osm_id"].is_unique
+    assert p["category_id"].isin(list(CATEGORY_ID.values())).all()
+    assert shapely.within(p.geometry.to_numpy(), a).all()
+
+
+@area_params("07_landuse")
+def test_landuse_rebuild_is_identical(area, tmp_path):
+    _rebuild_identical(area, "07_landuse", ["01_boundaries"], tmp_path)
+
+
+@area_params("08_pois")
+def test_pois_rebuild_is_identical(area, tmp_path):
+    _rebuild_identical(area, "08_pois", ["01_boundaries", "03_buildings"], tmp_path)

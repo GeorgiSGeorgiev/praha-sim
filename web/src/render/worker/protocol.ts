@@ -2,6 +2,7 @@
 import type { SerializedBVH } from 'three-mesh-bvh';
 import type { BuildingMesh } from './massing';
 import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
+import type { TreeInstances } from './trees';
 
 export interface TileRequest {
   id: number;
@@ -37,6 +38,7 @@ export interface TilePayload {
   roads: MeshBuffers | null;
   bridges: MeshBuffers | null;
   water: MeshBuffers | null;
+  trees: TreeInstances | null;
   /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
   bvh: SerializedBVH | null;
   ms: number;
@@ -63,6 +65,10 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   mesh(t.roads);
   mesh(t.bridges);
   mesh(t.water);
+  if (t.trees) {
+    add(t.trees.matrices);
+    add(t.trees.colors);
+  }
   if (t.bvh) {
     for (const r of t.bvh.roots) out.add(r as ArrayBuffer);
     add(t.bvh.index as ArrayBufferView | null);

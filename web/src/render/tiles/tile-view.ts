@@ -19,6 +19,40 @@ const TILE = 1000;
 const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
 const water = waterMaterial();
+const treeMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+let treeGeometry: THREE.BufferGeometry | null = null;
+
+/** Unit-height low-poly tree (trunk + crown, 26 triangles), shared by every tile. */
+function sharedTreeGeometry(): THREE.BufferGeometry {
+  if (treeGeometry) return treeGeometry;
+  const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.35, 5, 1, true)
+    .translate(0, 0.175, 0)
+    .toNonIndexed();
+  const crown = new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.75, 1).translate(0, 0.62, 0).toNonIndexed();
+  const paint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
+    const n = g.getAttribute('position').count;
+    const c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.set(rgb, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    g.deleteAttribute('uv');
+  };
+  paint(trunk, [0.25, 0.18, 0.12]);
+  paint(crown, [0.2, 0.33, 0.13]);
+  const pos = new Float32Array([
+    ...trunk.getAttribute('position').array,
+    ...crown.getAttribute('position').array,
+  ]);
+  const nrm = new Float32Array([
+    ...trunk.getAttribute('normal').array,
+    ...crown.getAttribute('normal').array,
+  ]);
+  const col = new Float32Array([...trunk.getAttribute('color').array, ...crown.getAttribute('color').array]);
+  treeGeometry = new THREE.BufferGeometry();
+  treeGeometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  treeGeometry.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  treeGeometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return treeGeometry;
+}
 
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
@@ -49,6 +83,7 @@ export class TileView {
   readonly grid: TerrainGrid;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
+  readonly trees: THREE.InstancedMesh | null = null;
   private readonly casters: THREE.Mesh[] = [];
   private readonly receivers: THREE.Mesh[] = [];
   private readonly classes: Uint8Array;
@@ -106,6 +141,17 @@ export class TileView {
       this.receivers.push(b);
       b.name = 'bridges';
       this.group.add(b);
+    }
+
+    if (p.trees) {
+      const t = new THREE.InstancedMesh(sharedTreeGeometry(), treeMaterial, p.trees.count);
+      t.instanceMatrix = new THREE.InstancedBufferAttribute(p.trees.matrices, 16);
+      t.instanceColor = new THREE.InstancedBufferAttribute(p.trees.colors, 3);
+      t.computeBoundingSphere();
+      t.name = 'trees';
+      this.casters.push(t);
+      this.group.add(t);
+      this.trees = t;
     }
 
     const n = p.info.count;
@@ -228,7 +274,9 @@ export class TileView {
 
   dispose(): void {
     this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
+      if (o === this.trees) {
+        (o as THREE.InstancedMesh).dispose(); // keeps the shared geometry
+      } else if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;
         g.boundsTree = undefined;
         g.dispose();

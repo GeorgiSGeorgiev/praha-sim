@@ -7,6 +7,7 @@ import { buildRibbons } from './ribbons';
 import { terrainGrid, terrainMesh } from './terrain-mesh';
 import { buildWater } from './water-mesh';
 import { buildBvh } from './bvh';
+import { buildTrees } from './trees';
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
@@ -40,6 +41,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     roads: ribbons.ground,
     bridges: ribbons.bridges,
     water: buildWater(tile),
+    trees: tile.lod === 0 ? buildTrees(tile, grid) : null, // trees near the camera only
     bvh,
     ms: performance.now() - t0,
   };

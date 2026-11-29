@@ -59,6 +59,12 @@ export interface TileWater {
   level: Uint16Array;
 }
 
+export interface TileTrees {
+  xz: Uint16Array;
+  height: Uint8Array; // half metres
+  flags: Uint8Array; // bit0 conifer, bit1 estimated
+}
+
 export interface Tile {
   tx: number;
   tz: number;
@@ -69,6 +75,7 @@ export interface Tile {
   buildings: TileBuildings;
   lines: TileLines;
   water: TileWater;
+  trees: TileTrees;
 }
 
 function sec(c: Container, id: number): TypedArray[] {
@@ -85,6 +92,7 @@ export function parseTile(c: Container): Tile {
   const b = sec(c, SEC.buildings);
   const l = sec(c, SEC.lines);
   const w = sec(c, SEC.water);
+  const tr = c.sections.get(SEC.trees) ?? [new Uint16Array(0), new Uint8Array(0), new Uint8Array(0)];
   return {
     tx: meta[0] as number,
     tz: meta[1] as number,
@@ -130,6 +138,7 @@ export function parseTile(c: Container): Tile {
       xz: w[2] as Uint16Array,
       level: w[3] as Uint16Array,
     },
+    trees: { xz: tr[0] as Uint16Array, height: tr[1] as Uint8Array, flags: tr[2] as Uint8Array },
   };
 }
 

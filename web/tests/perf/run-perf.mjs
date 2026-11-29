@@ -1,0 +1,180 @@
+// Performance benchmark (perf-check skill): fixed viewpoints × tiers, real GPU, Edge on Windows.
+// Usage (in web/, after `npm run build`): npm run perf [-- --tiers medium,low --throttle 4 --shots]
+//   --throttle N  CPU slow-down via CDP (a rough stand-in for weaker laptops; the GPU is not throttled)
+//   --shots       also save a screenshot per viewpoint to test-results/benchmark/<id>.png
+//   --headless    no window (frame-time percentiles are unreliable headless); --only <id> one viewpoint
+// Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chromium } from '@playwright/test';
+
+const arg = (name, def) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i < 0 ? def : (process.argv[i + 1] ?? true);
+};
+const tiers = String(arg('tiers', 'medium')).split(',');
+const throttle = Number(arg('throttle', 1));
+const shots = process.argv.includes('--shots');
+// Headed by default on Windows: headless rAF pacing is irregular, so its p95 is meaningless.
+// A window opens for a few minutes. --headless forces headless (frame times then only indicative).
+const headed =
+  process.argv.includes('--headed') || (process.platform === 'win32' && !process.argv.includes('--headless'));
+const only = arg('only', null);
+const PORT = 4174;
+const BASE = `http://127.0.0.1:${PORT}/`;
+const MEASURE_MS = 5000;
+const { viewpoints } = JSON.parse(readFileSync(new URL('./viewpoints.json', import.meta.url), 'utf8'));
+
+const server = spawn(
+  'npx',
+  ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
+  {
+    shell: true,
+    stdio: 'ignore',
+  },
+);
+const stop = () => {
+  if (process.platform === 'win32')
+    spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: true });
+  else server.kill();
+};
+let up = false;
+for (let i = 0; i < 120 && !up; i++) {
+  try {
+    up = (await fetch(BASE)).ok;
+  } catch {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+if (!up) {
+  stop();
+  throw new Error(`preview server did not start on ${BASE} (is port ${PORT} taken? run npm run build first)`);
+}
+
+const browser = await chromium.launch({
+  channel: process.platform === 'win32' ? 'msedge' : undefined,
+  headless: !headed,
+  args: [
+    '--ignore-gpu-blocklist',
+    '--disable-renderer-backgrounding',
+    '--disable-background-timer-throttling',
+    '--disable-features=CalculateNativeWinOcclusion',
+  ],
+});
+const results = [];
+try {
+  for (const tier of tiers) {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    let bytes = 0;
+    page.on('response', async (r) => {
+      const len = Number(r.headers()['content-length'] ?? 0);
+      if (len) bytes += len;
+      else {
+        try {
+          bytes += (await r.body()).length;
+        } catch {
+          /* redirects or aborted */
+        }
+      }
+    });
+    if (throttle > 1) {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+    }
+    await page.goto(`${BASE}?tier=${tier}&pause=1`);
+    await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
+    const initialBytes = bytes;
+    const gpu = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
+    });
+    for (const vp of viewpoints) {
+      if (only && vp.id !== only) continue;
+      const placed = await page.evaluate(async (v) => {
+        const p = window.__praha;
+        const [h, m] = v.t.split(':').map(Number);
+        p.setTimeOfDay(h + m / 60);
+        if (!v.place) {
+          const s = p.state();
+          p.look(s.x, s.z - 2000, v.distance, v.heading, v.pitch);
+          return true;
+        }
+        const e = await p.find(v.place, v.kind);
+        if (!e) return false;
+        p.look(e.x, e.z, v.distance, v.heading, v.pitch);
+        return true;
+      }, vp);
+      if (!placed) {
+        results.push({ id: vp.id, tier, skipped: 'place not in the search index' });
+        continue;
+      }
+      await page.waitForTimeout(400);
+      await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 });
+      await page.waitForTimeout(1500);
+      const m = await page.evaluate(
+        (ms) =>
+          new Promise((resolve) => {
+            const d = [];
+            let last = performance.now();
+            const t0 = last;
+            const step = (now) => {
+              d.push(now - last);
+              last = now;
+              if (now - t0 < ms) requestAnimationFrame(step);
+              else {
+                d.sort((a, b) => a - b);
+                const s = window.__praha.stats();
+                const total = d.reduce((a, b) => a + b, 0);
+                resolve({
+                  mean: total / d.length,
+                  p50: d[Math.floor(d.length * 0.5)],
+                  p95: d[Math.floor(d.length * 0.95)],
+                  frames: d.length,
+                  calls: s.calls,
+                  tris: s.triangles,
+                  byLod: s.tiles.byLod,
+                  heapMB: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null,
+                });
+              }
+            };
+            requestAnimationFrame(step);
+          }),
+        MEASURE_MS,
+      );
+      if (shots) {
+        mkdirSync('test-results/benchmark', { recursive: true });
+        await page.screenshot({ path: `test-results/benchmark/${vp.id}.png` });
+      }
+      results.push({ id: vp.id, tier, ...m });
+    }
+    results.push({ id: '_session', tier, gpu, throttle, initialMB: initialBytes / 1048576, errors });
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  stop();
+}
+
+mkdirSync('test-results/perf', { recursive: true });
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+writeFileSync(`test-results/perf/${stamp}.json`, JSON.stringify(results, null, 2));
+const f = (v, d = 1) => (v === null || v === undefined ? '–' : Number(v).toFixed(d));
+console.log('| viewpoint | tier | p95 ms | mean ms | draws | tris | lod0/1/2 | heap MB |');
+console.log('|---|---|---|---|---|---|---|---|');
+for (const r of results) {
+  if (r.id === '_session') continue;
+  if (r.skipped) console.log(`| ${r.id} | ${r.tier} | skipped: ${r.skipped} |||||| `);
+  else
+    console.log(
+      `| ${r.id} | ${r.tier} | ${f(r.p95)} | ${f(r.mean)} | ${r.calls} | ${(r.tris / 1e6).toFixed(2)} M | ${r.byLod.join('/')} | ${f(r.heapMB, 0)} |`,
+    );
+}
+for (const s of results.filter((r) => r.id === '_session')) {
+  console.log(
+    `\n${s.tier}: GPU ${s.gpu}; CPU throttle ${s.throttle}×; initial download ${f(s.initialMB)} MB; page errors ${s.errors.length}`,
+  );
+}

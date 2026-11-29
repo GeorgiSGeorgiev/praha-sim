@@ -8,13 +8,39 @@ export interface Tier {
   shadowMapSize: number; // 0 = no shadows
   shadowExtent: number; // metres around the view target covered by the shadow map
   lod0Distance: number; // metres; tiles nearer than this load LOD 0
+  antialias: boolean;
+  physicalSky: boolean; // three's scattering Sky shader (~3 ms/frame on integrated GPUs)
   workers: number;
 }
 
 export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
-  low: { name: 'low', maxPixelRatio: 1, shadowMapSize: 0, shadowExtent: 0, lod0Distance: 900 },
-  medium: { name: 'medium', maxPixelRatio: 1.5, shadowMapSize: 2048, shadowExtent: 700, lod0Distance: 1500 },
-  high: { name: 'high', maxPixelRatio: 2, shadowMapSize: 4096, shadowExtent: 1100, lod0Distance: 2200 },
+  low: {
+    name: 'low',
+    maxPixelRatio: 1,
+    shadowMapSize: 0,
+    shadowExtent: 0,
+    lod0Distance: 700,
+    antialias: false,
+    physicalSky: false,
+  },
+  medium: {
+    name: 'medium',
+    maxPixelRatio: 1.5,
+    shadowMapSize: 2048,
+    shadowExtent: 600,
+    lod0Distance: 1000,
+    antialias: false,
+    physicalSky: false,
+  },
+  high: {
+    name: 'high',
+    maxPixelRatio: 2,
+    shadowMapSize: 4096,
+    shadowExtent: 1000,
+    lod0Distance: 1600,
+    antialias: true,
+    physicalSky: true,
+  },
 };
 
 export function isTierName(s: string | null | undefined): s is TierName {

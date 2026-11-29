@@ -12,8 +12,8 @@
     "e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "perf": "node -e \"console.log('perf benchmark arrives in M2 (see perf-check skill)')\"",
-    "bench:visual": "node -e \"console.log('visual benchmark arrives in M2b (see perf-check skill)')\""
+    "perf": "node tests/perf/run-perf.mjs",
+    "bench:visual": "node tests/perf/run-perf.mjs --shots"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",

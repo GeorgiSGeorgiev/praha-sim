@@ -20,6 +20,7 @@ export interface FrameStats {
   textures: number;
   frameMsP50: number;
   frameMsP95: number;
+  shadowRenders: number;
   tiles: TileStats;
 }
 
@@ -48,7 +49,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const index = catalog.index;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: tier.name !== 'low',
+    antialias: tier.antialias,
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
@@ -57,18 +58,23 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   renderer.info.autoReset = false;
   if (tier.shadowMapSize > 0) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
   const scene = new THREE.Scene();
-  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent);
-  const palette = {
-    value: dataTexture(paletteBytes(GROUND_NATURAL), 256, 1, THREE.RGBAFormat) as THREE.Texture,
-  };
+  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, tier.physicalSky);
+  const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
 
   const pool = new MeshPool(tier.workers);
-  const tiles = new TileManager(catalog, pool, palette, tier.shadowMapSize > 0, tier.lod0Distance);
+  const tiles = new TileManager(
+    catalog,
+    pool,
+    palette,
+    tier.shadowMapSize > 0,
+    tier.lod0Distance,
+    tier.shadowExtent * 1.1,
+  );
   scene.add(tiles.root);
 
   // context ground beyond the packed tiles, below them so it never z-fights
@@ -115,7 +121,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let lastSunUpdate = -Infinity;
   let ready = false;
   const frameCbs: (() => void)[] = [];
+  tiles.onShadowsChanged = () => env.invalidateShadows();
   tiles.onTileAdded = (v) => {
+    env.invalidateShadows();
     for (const cb of tileCbs) cb(v);
   };
   const tileCbs: ((v: TileView) => void)[] = [];
@@ -133,7 +141,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       lastSunUpdate = clock.time;
     }
     rig.update(dt);
-    tiles.update(rig.camera, now);
+    tiles.update(rig.camera, rig.controls.target, now);
     env.follow(rig.controls.target);
     renderer.info.reset();
     renderer.render(scene, rig.camera);
@@ -174,6 +182,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       textures: renderer.info.memory.textures,
       frameMsP50: percentile(0.5),
       frameMsP95: percentile(0.95),
+      shadowRenders: env.shadowRenders,
       tiles: tiles.stats(),
     }),
     isReady: () => ready,

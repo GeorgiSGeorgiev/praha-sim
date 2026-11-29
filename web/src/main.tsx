@@ -18,6 +18,10 @@ const tier = chooseTier(
   navigator.hardwareConcurrency || 4,
   /Mobi|Android/i.test(navigator.userAgent),
 );
+// developer overrides for profiling: ?aa=0|1&shadow=<map size>
+const dev = new URLSearchParams(window.location.search);
+if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';
+if (dev.has('shadow')) tier.shadowMapSize = Number(dev.get('shadow')) || 0;
 const state = signal<AppState>({ phase: 'loading', app: null, index: null, error: null });
 render(<App state={state} tier={tier} />, uiRoot);
 
@@ -34,12 +38,25 @@ async function start(): Promise<void> {
   const { createApp } = await import('./render/app');
   const app = createApp(canvas, catalog, tier, url);
   state.value = { phase: 'running', app, index, error: null, catalog };
-  // read-only hooks for the e2e and perf scripts
+  // hooks for the e2e and perf scripts (read state, look up a named place, move the camera)
   (window as unknown as { __praha: unknown }).__praha = {
     ready: () => app.isReady(),
+    idle: () => app.tiles.idle,
     stats: () => app.stats(),
     state: () => app.state(),
     tier: tier.name,
+    find: async (name: string, kind?: number) => {
+      const s = await catalog.global<{ entries: [string, number, number, number, number, number][] }>(
+        'search',
+      );
+      const e = s.entries.find((r) => r[0] === name && (kind === undefined || r[1] === kind));
+      return e ? { name: e[0], kind: e[1], x: e[2], z: e[3] } : null;
+    },
+    look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
+      app.look(x, z, distance, heading, pitch, false),
+    setTimeOfDay: (h: number) => app.setTimeOfDay(h),
+    // full handle for profiling, only with ?debug=1
+    app: new URLSearchParams(window.location.search).get('debug') === '1' ? app : undefined,
   };
 }
 

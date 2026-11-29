@@ -4,7 +4,6 @@ import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import {
   buildingMaterial,
   dataTexture,
-  groundMaterial,
   lineMaterial,
   RECORD_WIDTH,
   TEXELS_PER_BUILDING,
@@ -21,8 +20,10 @@ const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
 const water = waterMaterial();
 
+/** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
-  value: THREE.Texture;
+  bytes: Uint8Array;
+  version: number;
 }
 
 function geometry(m: MeshBuffers, uvName = 'uv'): THREE.BufferGeometry {
@@ -48,11 +49,16 @@ export class TileView {
   readonly grid: TerrainGrid;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
+  private readonly casters: THREE.Mesh[] = [];
+  private readonly receivers: THREE.Mesh[] = [];
+  private readonly classes: Uint8Array;
+  private readonly ground: THREE.DataTexture;
+  private groundVersion = -1;
   private readonly textures: THREE.Texture[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly lensValues: Uint8Array;
 
-  constructor(p: TilePayload, palette: GroundPalette, shadows: boolean) {
+  constructor(p: TilePayload, palette: GroundPalette) {
     this.tx = p.tx;
     this.tz = p.tz;
     this.lod = p.lod;
@@ -63,32 +69,41 @@ export class TileView {
     this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
     this.group.name = `tile ${this.key} lod ${p.lod}`;
 
-    const classes = dataTexture(p.landuse.data, p.landuse.size, p.landuse.size, THREE.RedFormat);
-    this.textures.push(classes);
-    const gm = groundMaterial(classes, palette);
+    this.classes = p.landuse.data;
+    const size = p.landuse.size;
+    this.ground = new THREE.DataTexture(new Uint8Array(size * size * 4), size, size, THREE.RGBAFormat);
+    this.ground.colorSpace = THREE.SRGBColorSpace;
+    this.ground.magFilter = THREE.LinearFilter;
+    this.ground.minFilter = THREE.LinearMipmapLinearFilter;
+    this.ground.generateMipmaps = true;
+    this.ground.anisotropy = 4;
+    this.paintGround(palette);
+    this.textures.push(this.ground);
+    const gm = new THREE.MeshLambertMaterial({ map: this.ground });
     this.materials.push(gm);
-    const terrain = new THREE.Mesh(geometry(p.terrain, 'aGround'), gm);
-    terrain.receiveShadow = shadows;
+    const terrain = new THREE.Mesh(geometry(p.terrain), gm);
+    this.receivers.push(terrain);
     terrain.name = 'terrain';
     this.group.add(terrain);
 
     if (p.water) {
       const w = new THREE.Mesh(geometry(p.water), water);
       w.name = 'water';
-      w.receiveShadow = shadows;
+      this.receivers.push(w);
       this.group.add(w);
     }
     if (p.roads) {
       const r = new THREE.Mesh(geometry(p.roads), lineGround);
       r.renderOrder = 1;
-      r.receiveShadow = shadows;
+      this.receivers.push(r);
       r.name = 'roads';
       this.group.add(r);
     }
     if (p.bridges) {
       const b = new THREE.Mesh(geometry(p.bridges), lineSolid);
-      b.castShadow = shadows && p.lod === 0;
-      b.receiveShadow = shadows;
+      b.castShadow = false;
+      this.casters.push(b);
+      this.receivers.push(b);
       b.name = 'bridges';
       this.group.add(b);
     }
@@ -121,13 +136,43 @@ export class TileView {
       const bm = buildingMaterial(this.records);
       this.materials.push(bm);
       const mesh = new THREE.Mesh(g, bm);
-      mesh.castShadow = shadows && p.lod === 0;
-      mesh.receiveShadow = shadows;
+      mesh.castShadow = false;
+      this.casters.push(mesh);
+      this.receivers.push(mesh);
       mesh.name = 'buildings';
       mesh.userData.tile = this;
       this.group.add(mesh);
       this.buildings = mesh;
     }
+  }
+
+  /** Only tiles near the view target cast shadows (the shadow map covers a few hundred metres). */
+  castShadows(on: boolean): boolean {
+    let changed = false;
+    for (const m of this.casters) {
+      if (m.castShadow !== on) changed = true;
+      m.castShadow = on;
+    }
+    // receiving is a uniform branch per object: far tiles skip the shadow-map lookups entirely
+    for (const m of this.receivers) m.receiveShadow = on;
+    return changed;
+  }
+
+  /** Bake the ground colours (class raster -> RGBA) for the current palette; mipmapped on upload. */
+  paintGround(palette: GroundPalette): void {
+    if (palette.version === this.groundVersion) return;
+    this.groundVersion = palette.version;
+    const out = this.ground.image.data as Uint8Array;
+    const pal = palette.bytes;
+    const cls = this.classes;
+    for (let i = 0, o = 0; i < cls.length; i++, o += 4) {
+      const c = cls[i]! * 4;
+      out[o] = pal[c]!;
+      out[o + 1] = pal[c + 1]!;
+      out[o + 2] = pal[c + 2]!;
+      out[o + 3] = 255;
+    }
+    this.ground.needsUpdate = true;
   }
 
   indexOf(id: number): number {

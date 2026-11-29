@@ -5,7 +5,7 @@ These viewpoints are the quality gate for the "Prague look" (ARCHITECTURE §7A.6
 **Gate:** an average of at least 4.0 and no viewpoint below 3. It must pass before M4, and again before scaling citywide.
 
 ## Viewpoints
-Camera bookmarks are added in M2. `cam` = x, y, z, yaw, pitch in local metres and degrees.
+Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relative to a named place, which is looked up in the packed search index (street or POI name), with a distance, heading and pitch. No coordinates are hard-coded. The pilot covers ids 1–8, 12–14, 20, 21 and 25 (plus `overview`); the others wait for the citywide scale-up (M9). Manual bookmarks: `?cam=x,y,z,heading,pitch&t=hh:mm&pause=1`.
 
 | # | id | Place | Eras covered | cam |
 |---|---|---|---|---|

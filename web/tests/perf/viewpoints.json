@@ -1,0 +1,123 @@
+{
+  "_comment": "Perf and visual-benchmark viewpoints inside the pilot. A place is looked up by exact name in search.json.gz (kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI); the camera looks at it from `distance` m with compass `heading` and `pitch` degrees. `overview` uses the area centre. Ids match docs/visual-benchmark.md.",
+  "viewpoints": [
+    { "id": "overview", "place": null, "distance": 5500, "heading": 330, "pitch": 48, "t": "12:00" },
+    {
+      "id": "old-town-square",
+      "place": "Staroměstské náměstí",
+      "kind": 3,
+      "distance": 380,
+      "heading": 40,
+      "pitch": 30,
+      "t": "14:00"
+    },
+    {
+      "id": "nerudova",
+      "place": "Nerudova",
+      "kind": 3,
+      "distance": 320,
+      "heading": 290,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "parizska",
+      "place": "Pařížská",
+      "kind": 3,
+      "distance": 320,
+      "heading": 340,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "wenceslas",
+      "place": "Václavské náměstí",
+      "kind": 3,
+      "distance": 450,
+      "heading": 135,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "narodni",
+      "place": "Národní",
+      "kind": 3,
+      "distance": 380,
+      "heading": 270,
+      "pitch": 26,
+      "t": "14:00"
+    },
+    {
+      "id": "manesova",
+      "place": "Mánesova",
+      "kind": 3,
+      "distance": 380,
+      "heading": 100,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "seifertova",
+      "place": "Seifertova",
+      "kind": 3,
+      "distance": 380,
+      "heading": 80,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "krizikova",
+      "place": "Křižíkova",
+      "kind": 3,
+      "distance": 400,
+      "heading": 80,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "letna",
+      "place": "Letenské náměstí",
+      "kind": 3,
+      "distance": 400,
+      "heading": 20,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "andel",
+      "place": "Plzeňská",
+      "kind": 3,
+      "distance": 450,
+      "heading": 250,
+      "pitch": 28,
+      "t": "14:00"
+    },
+    {
+      "id": "vysehrad-cubist",
+      "place": "Libušina",
+      "kind": 3,
+      "distance": 350,
+      "heading": 180,
+      "pitch": 26,
+      "t": "14:00"
+    },
+    {
+      "id": "castle-panorama",
+      "place": "Karlův most",
+      "kind": 3,
+      "distance": 1100,
+      "heading": 290,
+      "pitch": 12,
+      "t": "15:00"
+    },
+    {
+      "id": "night-old-town",
+      "place": "Staroměstské náměstí",
+      "kind": 3,
+      "distance": 450,
+      "heading": 40,
+      "pitch": 30,
+      "t": "22:00"
+    }
+  ]
+}

@@ -101,3 +101,53 @@ describe('ribbons and water', () => {
     expect(w.position[1]).toBeCloseTo(6.25, 5);
   });
 });
+
+describe('party walls', () => {
+  // two 10 × 10 m buildings sharing the edge x = 10 (lattice: q = (m + 500) * 32); roofMin 12 m and 20 m
+  const q = (m: number) => (m + 500) * 32;
+  const sq = (x0: number) => [x0, 0, x0 + 10, 0, x0 + 10, 10, x0, 10].map(q);
+  const tile = {
+    buildings: {
+      count: 2,
+      id: new Uint32Array([1, 2]),
+      flags: new Uint8Array([32, 32]),
+      roofShape: new Uint8Array(2),
+      useClass: new Uint8Array(2),
+      floors: new Uint8Array(2),
+      population: new Uint16Array(2),
+      flats: new Uint16Array(2),
+      wallBottom: new Uint16Array([0, 0]),
+      roofMin: new Uint16Array([1200, 2000]),
+      eave: new Uint16Array([1200, 2000]),
+      ridge: new Uint16Array([1200, 2000]),
+      rings: new Uint16Array([1, 1]),
+      hole: new Uint8Array([0, 0]),
+      ringVerts: new Uint16Array([4, 4]),
+      xz: new Uint16Array([...sq(0), ...sq(10)]),
+      faces: new Uint16Array(2),
+      faceRings: new Uint16Array(0),
+      faceRingVerts: new Uint16Array(0),
+      faceXzy: new Uint16Array(0),
+    },
+  } as unknown as Tile;
+
+  it('drops the shared wall of the lower building and starts the taller one above it', () => {
+    const m = buildBuildings(tile);
+    const walls: { b: number; minY: number; x: number }[] = [];
+    for (let t = 0; t < m.index.length / 3; t++) {
+      const v = m.index[3 * t]!;
+      if (m.kind[v] !== KIND.wall) continue;
+      let minY = Infinity;
+      let allX10 = true;
+      for (let k = 0; k < 3; k++) {
+        const w = m.index[3 * t + k]!;
+        minY = Math.min(minY, m.position[3 * w + 1]!);
+        if (Math.abs(m.position[3 * w]! - 10) > 1e-3) allX10 = false;
+      }
+      if (allX10) walls.push({ b: m.building[v]!, minY, x: 10 });
+    }
+    // only building 2 (index 1) keeps a wall on x = 10, and only above building 1's roof (12 m)
+    expect(walls.length).toBe(2);
+    expect(walls.every((w) => w.b === 1 && Math.abs(w.minY - 12) < 1e-4)).toBe(true);
+  });
+});

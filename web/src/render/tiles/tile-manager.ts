@@ -34,6 +34,7 @@ export class TileManager {
   private readonly frustum = new THREE.Frustum();
   private readonly m = new THREE.Matrix4();
   onTileAdded: (view: TileView) => void = () => {};
+  onShadowsChanged: () => void = () => {};
   onError: (err: Error) => void = (e) => console.error(e);
   limits: [number, number];
 
@@ -43,6 +44,7 @@ export class TileManager {
     private readonly palette: GroundPalette,
     private readonly shadows: boolean,
     lod0Distance: number,
+    private readonly shadowExtent = 0,
   ) {
     const T = catalog.index.tileSize;
     this.limits = [lod0Distance, catalog.index.lodDistances[1]];
@@ -72,10 +74,17 @@ export class TileManager {
   }
 
   /** Call every frame; does real work every UPDATE_MS. */
-  update(camera: THREE.PerspectiveCamera, now: number): void {
+  update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
     const p = camera.position;
+    if (this.shadows) {
+      for (const s of this.slots.values()) {
+        if (!s.view) continue;
+        const d = distanceToBox(target.x, s.box.minY, target.z, s.box);
+        if (s.view.castShadows(d < this.shadowExtent)) this.onShadowsChanged();
+      }
+    }
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
     const queue: { slot: Slot; score: number }[] = [];
@@ -103,7 +112,8 @@ export class TileManager {
       .request(this.catalog.tileUrl(tx, tz, lod), tx, tz, lod)
       .then((payload) => {
         s.loading = null;
-        const view = new TileView(payload, this.palette, this.shadows);
+        const view = new TileView(payload, this.palette);
+        view.castShadows(false);
         this.lastBuildMs = payload.ms;
         if (s.view) s.view.dispose();
         s.view = view;
@@ -121,6 +131,11 @@ export class TileManager {
     for (const s of this.slots.values())
       if (s.loading !== null || !s.view || s.view.lod !== s.want) return false;
     return true;
+  }
+
+  /** Re-bake every loaded tile's ground after a palette change (lens switch). */
+  repaintGround(): void {
+    for (const s of this.slots.values()) s.view?.paintGround(this.palette);
   }
 
   views(): TileView[] {

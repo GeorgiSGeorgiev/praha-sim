@@ -11,7 +11,15 @@ npm run build && npm run perf          # Playwright: fixed viewpoints × tiers �
 npm run bench:visual                   # screenshots → web/test-results/benchmark/<viewpoint>.png
 npm run e2e -- --grep popin            # LOD-window pan test (must be 0 pop-ins)
 ```
-Viewpoints and the scoring rubric live in `docs/visual-benchmark.md`, which is the single list. Bookmarks use URL state (`?cam=x,y,z,yaw,pitch&t=hh:mm&weather=...`).
+Viewpoints and the scoring rubric live in `docs/visual-benchmark.md`, which is the single list.
+- The perf script reads `web/tests/perf/viewpoints.json`. It finds each place by name in `search.json.gz`, so no coordinates are hard-coded.
+- Manual bookmarks use URL state: `?cam=x,y,z,heading,pitch&t=hh:mm&pause=1&tier=low|medium|high` (`aa=0|1` and `shadow=<size>` are profiling overrides).
+
+**Measuring correctly (learned in M2):**
+- On Windows, `npm run perf` runs **headed** Edge. Headless rAF pacing is irregular, so its p95 is meaningless. A window opens for a few minutes.
+- Edge renders on the dev PC's **Intel UHD 630**, not the RTX 2070. Check the GPU line the script prints, and record it with the results.
+- A frame-time p95 at the display interval (~15.2 ms) means vsync is held. ~30 ms means frames are dropped.
+- Profile by toggling scene parts on a debug page (`?debug=1` exposes `__praha.app`).
 
 ## Budgets (fail the check if exceeded)
 | Metric | Low | Medium | High |

@@ -5,7 +5,7 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 ## Current milestone: M1 — Pilot pipeline (part 1 of 2 done)
 Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, buildings, roads, land use, POIs, population) and `pp stats` matches the ČSÚ ZSJ totals exactly.
 - Live: https://georgisgeorgiev.github.io/praha-sim/ · Repo: https://github.com/GeorgiSGeorgiev/praha-sim
-- **M1 commits are local only, not pushed yet.**
+- M1 part 1 pushed 2026-11-29. CI run 46204715279 is green (pipeline, web, data, deploy). CI's pilot build matches local: 17,192 buildings, population exact.
 
 ## Done in M1 part 1 (2026-11-28/29)
 - Framework (`pipeline/prague_pipeline/`):
@@ -30,15 +30,13 @@ Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, b
 - Docs: `schemas.md` (pipeline intermediates), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
 
 ## Next steps (in order)
-1. **You:** decide whether to push. The first CI `data` run downloads about 1.5 GB (cold cache), then reuses it. Check that the job is green.
-2. M1 part 2: `06_roads`:
+1. M1 part 2: `06_roads`:
    - OSM drivable graph, lanes, speed and truck rules
    - one strongly connected component (invariant)
-3. M1 part 2: `07_landuse` and `08_pois` (OSM + IPR land use), then close M1.
-4. Before M2: `14_pack` (tiles + `districts.json`, local frame) can start once the renderer needs data.
+2. M1 part 2: `07_landuse` and `08_pois` (OSM + IPR land use), then close M1.
+3. Before M2: `14_pack` (tiles + `districts.json`, local frame) can start once the renderer needs data.
 
 ## Blockers / decisions for you
-- Push the M1 commits (`main` is ahead of `origin/main`)? Nothing has been pushed.
 - ZSJ 342068 (in the pilot) has no ČSÚ 2021 row, probably because it was created after the census. It counts as 0 residents.
 - 477 pilot buildings are missing from the 2020 IPR 3D model, so their heights are estimated from floors (`estimate = true`). The UI must show them as estimates.
 - Optional: the copyright holder in `LICENSE` is "The Praha Sim authors".
@@ -48,4 +46,7 @@ Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, b
 - Pipeline (dev PC):
   - pilot 03_buildings: 82 s (45 s of it reading the Prague VFR)
   - pilot 01/02/09: under 7 s each
+- CI `data` job:
+  - 14 min with a cold cache (03 took 751 s including downloads)
+  - `data/raw` is now cached under key `raw-v1-8b48f44f…`
 - Renderer: n/a (placeholder scene).

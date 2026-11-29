@@ -15,6 +15,7 @@ const arg = (name, def) => {
 const tiers = String(arg('tiers', 'medium')).split(',');
 const throttle = Number(arg('throttle', 1));
 const shots = process.argv.includes('--shots');
+const query = String(arg('query', '')); // extra URL parameters, e.g. --query facade=0
 // Headed by default on Windows: headless rAF pacing is irregular, so its p95 is meaningless.
 // A window opens for a few minutes. --headless forces headless (frame times then only indicative).
 const headed =
@@ -84,7 +85,7 @@ try {
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
     }
-    await page.goto(`${BASE}?tier=${tier}&pause=1`);
+    await page.goto(`${BASE}?tier=${tier}&pause=1${query ? `&${query}` : ''}`);
     await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
     const initialBytes = bytes;
     const gpu = await page.evaluate(() => {

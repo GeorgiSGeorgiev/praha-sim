@@ -1,3 +1,5 @@
+// No `flat` varyings: on Windows (ANGLE → D3D11) they force every indexed draw to be rewritten,
+// which cost 2× frame time on the UHD 630. All vertices of a wall share the same values anyway.
 // LOD1 facade shader (M2b part 2): windows, ground floors and relief drawn on the massing walls
 // from each building's facade record (tile section 2) and its wall's edge record (section 3).
 // Every number comes from the record: floors, storey heights, bay width, ground-floor type, ornament,
@@ -23,30 +25,37 @@ export const WINDOW = {
 export const FACADE_VERTEX_DECL = /* glsl */ `
 attribute vec4 aEdge;
 attribute float aEdgeLen;
-flat varying vec4 vFac0; // floors, ground-floor height, storey height, plinth (m)
-flat varying vec4 vFac1; // era, ornament, window shape, typology
-flat varying vec4 vFac2; // bay width (m), ground-floor type, flags, seed
-flat varying vec3 vTrim;
-flat varying vec4 vEdge; // role | corner << 3, bays, ground-floor type, entrance bay + 1
-flat varying float vEdgeLen;
-flat varying float vKind;
+varying vec4 vFac0; // floors, ground-floor height, storey height, plinth (m)
+varying vec4 vFac1; // era, ornament, window shape, typology
+varying vec4 vFac2; // bay width (m), ground-floor type, flags, seed
+varying vec3 vTrim;
+varying vec4 vEdge; // role | corner << 3, bays, ground-floor type, entrance bay + 1
+varying float vEdgeLen;
+varying float vKind;
 varying vec2 vUV;
 `;
 
 /** Runs after `bi`, `kind` and the base colour are known; may replace `base` with record colours. */
 export const FACADE_VERTEX_MAIN = (tpb: number) => /* glsl */ `
+// 4 fetches for every vertex (era, colours, plinth, window shape); 4 more only for windowed walls
 vec4 r2 = texelFetch(uRecords, recordTexel(${tpb} * bi + 2), 0) * 255.0;
-vec4 r3 = texelFetch(uRecords, recordTexel(${tpb} * bi + 3), 0) * 255.0;
-vec4 r4 = texelFetch(uRecords, recordTexel(${tpb} * bi + 4), 0) * 255.0;
-vec4 r5 = texelFetch(uRecords, recordTexel(${tpb} * bi + 5), 0) * 255.0;
 vec4 r6 = texelFetch(uRecords, recordTexel(${tpb} * bi + 6), 0) * 255.0;
 vec4 r7 = texelFetch(uRecords, recordTexel(${tpb} * bi + 7), 0) * 255.0;
 vec4 r8 = texelFetch(uRecords, recordTexel(${tpb} * bi + 8), 0) * 255.0;
-vec4 r9 = texelFetch(uRecords, recordTexel(${tpb} * bi + 9), 0) * 255.0;
-vFac0 = vec4(r3.w, r4.x * 0.1, r4.y * 0.1, r8.y * 0.1);
-vFac1 = vec4(r2.x, r5.y, r8.z, r2.z);
-vFac2 = vec4(r4.z * 0.1, r4.w, r3.y, r9.x + r9.y * 256.0);
-vTrim = srgb2lin(vec3(r6.w, r7.x, r7.y) / 255.0);
+vFac0 = vec4(1.0, 3.0, 3.0, r8.y * 0.1);
+vFac1 = vec4(r2.x, 0.0, r8.z, r2.z);
+vFac2 = vec4(3.0, 0.0, 0.0, 0.0);
+vTrim = vec3(0.0);
+if (kind == 0 && aEdge.y > 0.5 && uLens < 0.5) {
+  vec4 r3 = texelFetch(uRecords, recordTexel(${tpb} * bi + 3), 0) * 255.0;
+  vec4 r4 = texelFetch(uRecords, recordTexel(${tpb} * bi + 4), 0) * 255.0;
+  vec4 r5 = texelFetch(uRecords, recordTexel(${tpb} * bi + 5), 0) * 255.0;
+  vec4 r9 = texelFetch(uRecords, recordTexel(${tpb} * bi + 9), 0) * 255.0;
+  vFac0.xyz = vec3(r3.w, r4.x * 0.1, r4.y * 0.1);
+  vFac1.y = r5.y;
+  vFac2 = vec4(r4.z * 0.1, r4.w, r3.y, r9.x + r9.y * 256.0);
+  vTrim = srgb2lin(vec3(r6.w, r7.x, r7.y) / 255.0);
+}
 vEdge = aEdge;
 vEdgeLen = aEdgeLen;
 vKind = float(kind);
@@ -59,14 +68,23 @@ export const FACADE_FRAGMENT_DECL = /* glsl */ `
 uniform float uNight;
 uniform float uLens;
 uniform float uDetail;
-flat varying vec4 vFac0;
-flat varying vec4 vFac1;
-flat varying vec4 vFac2;
-flat varying vec3 vTrim;
-flat varying vec4 vEdge;
-flat varying float vEdgeLen;
-flat varying float vKind;
+uniform float uFacade;
+varying vec4 vFac0;
+varying vec4 vFac1;
+varying vec4 vFac2;
+varying vec3 vTrim;
+varying vec4 vEdge;
+varying float vEdgeLen;
+varying float vKind;
 varying vec2 vUV;
+
+float facGlass(int shape) {
+  if (shape == 8) return 0.75;
+  if (shape == 6) return 0.38;
+  if (shape == 9) return 0.42;
+  if (shape == 5) return 0.18;
+  return 0.26;
+}
 
 float facHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 
@@ -79,7 +97,7 @@ float facBox(vec2 p, vec2 lo, vec2 hi, vec2 fw) {
 vec3 facadeShade(vec3 wall, out vec3 glow) {
   glow = vec3(0.0);
   int kind = int(vKind + 0.5);
-  if (uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
+  if (uFacade < 0.5 || uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
   vec2 fw = max(fwidth(vUV), vec2(1e-4));
   float pix = max(fw.x, fw.y);
   float y = vUV.y - vFac0.w;
@@ -90,6 +108,13 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     // gables, party and fire walls: blank plaster with faint weathering
     return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w)));
   }
+  int shape = int(vFac1.z + 0.5);
+  if (pix > 1.1) {
+    // far away: average wall and glass colour only (the detailed path fades to the same value)
+    float g = facGlass(shape);
+    glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
+    return mix(wall, vec3(0.08, 0.10, 0.12), g * 0.85);
+  }
   float floors = max(vFac0.x, 1.0);
   float gfH = max(vFac0.y, 2.2);
   float stH = max(vFac0.z, 2.2);
@@ -97,7 +122,6 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   if (y > top + 0.05) return wall; // attic or roof wall above the last storey
   int era = int(vFac1.x + 0.5);
   float orn = role == 2 ? 0.0 : vFac1.y; // courtyard sides stay plain
-  int shape = int(vFac1.z + 0.5);
   float detail = 1.0 - smoothstep(0.35, 1.1, pix); // windows stay legible to ~1 m per pixel
   float fine = 1.0 - smoothstep(0.08, 0.28, pix); // surrounds, joints, rustication fade first
 
@@ -166,9 +190,9 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
 
   float lit = step(h, 0.36) * uNight;
   glow = win * lit * vec3(1.0, 0.76, 0.42) * (shopfront ? 1.1 : 0.7);
-  float gr = clamp(ww * wh / (bw * fh), 0.0, 0.9);
+  float gr = facGlass(shape);
   vec3 avg = mix(wall, vec3(0.08, 0.10, 0.12), gr * 0.85);
-  glow *= mix(gr, 1.0, detail);
+  glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * uNight), glow, detail);
   return mix(avg, col, detail);
 }
 `;

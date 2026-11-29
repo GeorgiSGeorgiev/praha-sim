@@ -11,7 +11,20 @@ export const shared = {
   uLensPalette: { value: null as THREE.Texture | null },
   uNight: { value: 0 }, // 0 day … 1 night (window lights)
   uDetail: { value: 1 }, // facade detail: 0 low, 1 medium, 2 high (graphics tier)
+  uFacade: { value: 1 }, // 0 = facade shading off (profiling override ?facade=0)
 };
+
+let detailOverride: number | null = null;
+
+/** Profiling override: ?facade=0 turns the facade shader off, 1/2 force a detail level. */
+export function facadeOverride(level: number): void {
+  detailOverride = level;
+  shared.uFacade.value = level > 0 ? 1 : 0;
+}
+
+export function detailLevel(tierLevel: number): number {
+  return detailOverride !== null && detailOverride > 0 ? detailOverride - 1 : tierLevel;
+}
 
 const SRGB = 'vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }';
 
@@ -24,6 +37,7 @@ export function buildingMaterial(records: THREE.DataTexture): THREE.MeshLambertM
     s.uniforms.uLensPalette = shared.uLensPalette;
     s.uniforms.uNight = shared.uNight;
     s.uniforms.uDetail = shared.uDetail;
+    s.uniforms.uFacade = shared.uFacade;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -49,10 +63,6 @@ vec4 roofRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi + 1)
 int kind = int(aKind + 0.5);
 vec3 base = (kind == 1 || kind == 3) ? roofRec.rgb : wallRec.rgb;
 ${FACADE_VERTEX_MAIN(TEXELS_PER_BUILDING)}
-if (uLens > 0.5) {
-  int v = int(roofRec.a * 255.0 + 0.5);
-  base = texelFetch(uLensPalette, ivec2(v, 0), 0).rgb;
-}
 // soft ground contact: walls darken towards their foot
 float ao = (kind == 0 || kind == 2) ? mix(0.72, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
 vBColor = srgb2lin(base) * ao;
@@ -76,7 +86,7 @@ ${FACADE_FRAGMENT_DECL}`,
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-building-v2';
+  m.customProgramCacheKey = () => 'praha-building-v3';
   return m;
 }
 

@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { facadeOverride } from './render/materials';
 import { signal } from '@preact/signals';
 import './styles.css';
 import { App, type AppState } from './ui/App';
@@ -18,10 +19,11 @@ const tier = chooseTier(
   navigator.hardwareConcurrency || 4,
   /Mobi|Android/i.test(navigator.userAgent),
 );
-// developer overrides for profiling: ?aa=0|1&shadow=<map size>
+// developer overrides for profiling: ?aa=0|1&shadow=<map size>&facade=0|1|2 (facade detail level)
 const dev = new URLSearchParams(window.location.search);
 if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';
 if (dev.has('shadow')) tier.shadowMapSize = Number(dev.get('shadow')) || 0;
+if (dev.has('facade')) facadeOverride(Number(dev.get('facade')));
 const state = signal<AppState>({ phase: 'loading', app: null, index: null, error: null });
 render(<App state={state} tier={tier} />, uiRoot);
 

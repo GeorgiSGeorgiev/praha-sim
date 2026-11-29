@@ -8,7 +8,7 @@ import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { createInteraction, type Interaction } from './interaction';
 import { isLensId } from './lens';
-import { dataTexture, shared } from './materials';
+import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes } from './style';
 import { MeshPool } from './tiles/mesh-pool';
@@ -73,7 +73,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, tier.physicalSky);
   const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
-  shared.uDetail.value = tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2;
+  shared.uDetail.value = detailLevel(tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2);
 
   const pool = new MeshPool(tier.workers);
   const tiles = new TileManager(

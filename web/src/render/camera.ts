@@ -21,6 +21,7 @@ interface Flight {
   from: { target: THREE.Vector3; pos: THREE.Vector3 };
   to: { target: THREE.Vector3; pos: THREE.Vector3 };
   t: number;
+  start: number; // performance.now() at take-off: the flight is wall-clock timed, not frame-counted
   dur: number;
 }
 
@@ -107,6 +108,7 @@ export class CameraRig {
       from: { target: this.controls.target.clone(), pos: this.camera.position.clone() },
       to: { target, pos },
       t: 0,
+      start: performance.now(),
       dur: 1.4,
     };
   }
@@ -178,11 +180,16 @@ export class CameraRig {
     this.camera.position.copy(c.target).add(offset);
   }
 
+  /** True while a fly-to animation runs. */
+  get flying(): boolean {
+    return this.flight !== null;
+  }
+
   update(dt: number): void {
     const c = this.controls;
     if (this.flight) {
       const f = this.flight;
-      f.t = Math.min(f.t + dt / f.dur, 1);
+      f.t = Math.min((performance.now() - f.start) / 1000 / f.dur, 1);
       const e = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2;
       c.target.lerpVectors(f.from.target, f.to.target, e);
       this.camera.position.lerpVectors(f.from.pos, f.to.pos, e);

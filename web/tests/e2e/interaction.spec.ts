@@ -83,7 +83,16 @@ test.describe('interaction', () => {
     await page.keyboard.type('Nerudova');
     await expect(page.getByRole('option').first()).toBeVisible();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(2500);
+    // the fly-to is wall-clock timed (1.4 s, instant with reduced motion): wait until it has landed
+    await page.waitForFunction(
+      (b) => {
+        const p = (window as unknown as { __praha: Praha & { flying(): boolean } }).__praha;
+        const s = p.state();
+        return !p.flying() && Math.hypot(s.x - b.x, s.z - b.z) > 200;
+      },
+      before,
+      { timeout: 60_000 },
+    );
     const after = await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.state());
     expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(200);
   });

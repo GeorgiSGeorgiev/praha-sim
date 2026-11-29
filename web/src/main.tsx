@@ -56,6 +56,7 @@ async function start(): Promise<void> {
       app.look(x, z, distance, heading, pitch, false),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     lens: () => app.interaction.lens(),
+    flying: () => app.rig.flying,
     // building under a client point, without selecting it (lets tests find a clickable building)
     probe: (x: number, y: number) => app.interaction.pickAt(x, y),
     // full handle for profiling, only with ?debug=1

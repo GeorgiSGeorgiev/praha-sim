@@ -71,3 +71,23 @@ def test_every_packed_building_has_a_facade_record_with_an_era(area):
             rec = s[SEC_FACADE][0].reshape(-1, RECORD_BYTES) if n else np.zeros((0, RECORD_BYTES))
             assert rec.shape[0] == n
             assert ((rec[:, 0] >= 1) & (rec[:, 0] <= 15)).all(), "every building needs an era"
+
+
+@params
+def test_edge_section_matches_the_footprints_and_party_walls_have_no_windows(area):
+    from prague_pipeline.pack.facade_pack import EDGE_BYTES
+    from prague_pipeline.pack.tiles import SEC_EDGES
+
+    out, idx = _index(area)
+    roles = np.zeros(8, dtype=np.int64)
+    for t in idx["tiles"]:
+        for lod in t["lods"]:
+            _, s = decode_container((out / "tiles" / str(lod) / f"{t['tx']}_{t['tz']}.bin.gz").read_bytes())
+            verts = len(s[SEC_BUILDINGS][14]) // 2
+            e = s[SEC_EDGES][0].reshape(-1, EDGE_BYTES) if verts else np.zeros((0, EDGE_BYTES), np.uint8)
+            assert e.shape[0] == verts
+            role = e[:, 0] & 7
+            assert (e[role == 4, 1] == 0).all(), "party walls must stay blank"
+            assert ((role >= 1) & (role <= 4)).all()
+            roles += np.bincount(role, minlength=8)
+    assert roles[1] > 0 and roles[4] > 0  # streets and party walls both occur

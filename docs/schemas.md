@@ -31,7 +31,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 0 | meta | i32 `[tx, tz, lod, baseElev]` · f32 `[boxX, boxZ, step (1/32), tileSize]` |
 | 1 | buildings | see below |
 | 2 | facadeRecords | u8 rec[32·N] (Facade record, below) |
-| 3 | facadeEdges | _reserved for M2b_ (per footprint edge: role, frontage, bays; same edge order as the footprint rings) |
+| 3 | facadeEdges | u8 edge[4·V]: per footprint vertex (the edge to the next vertex of its ring, same order as section 1 `xz`): role (bits 0–2: 1 street, 2 courtyard, 3 open, 4 party) \| corner (bit 3), bays, ground-floor type (street edges only), entrance bay + 1 (0 = none) |
 | 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
 | 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
 | 6 | trees | u16 xz[2T] Δ2 · u8 height[T] (½ m) · u8 flags[T] (bit0 conifer, bit1 estimated); LOD 0 only |
@@ -130,7 +130,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - Missing values are `null`. Loaded on demand by the info panel.
 
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
-One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records. A zero field means "not set yet". Part 1 fills offsets 0–6 and 28; `05_facade_params` (part 2) fills the rest.
+One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–25; offset 26 holds the window shape id (`WINDOW_SHAPES` order + 1) until the part-3 kit set id takes the u16.
 
 | offset | type | field |
 |---|---|---|
@@ -156,6 +156,10 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 25 | u8 | plinth height, dm (part 2) |
 | 26 | u16 | kit module set id (part 3) |
 | 28 | u32 | seed (crc32 of `facade:<building_id>`) |
+
+**05_facade_params** writes, in `data/build/<area>/05_facade_params/`:
+- `facade.csv`: building_id, floors, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, their record ids, prominent (fronts a main road or square), wall, trim, roof (#RRGGBB; era × district palettes, estimates).
+- `edges.csv`: one row per footprint edge in EPSG:5514 (building_id, ring, edge, x0, y0, x1, y1, length, role, bays, corner). 14_pack maps each packed (possibly simplified) edge to the nearest original edge of the same building, and recomputes bays from the packed length and the building's bay width.
 
 **04_era_classify** writes, in `data/build/<area>/04_era_classify/`:
 - `era.csv`: building_id, era (rendered: the most likely era, or a seeded draw among eras with p ≥ 0.15 when the winner has p < 0.6), era_map (most likely), era_id, variant, variant_id, typology, typology_id, confidence, evidence (the top contributing terms, `;`-separated), structure_era, infill, roof_mod, renovation, block (shared-wall component), party_share, wd_qid, wd_link (`osm_tag` / `spatial`), notable_id, label_id, plus ku, floors, footprint_m2 and roof_shape for diagnostics.

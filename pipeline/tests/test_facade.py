@@ -1,0 +1,114 @@
+"""Unit tests for 05_facade_params pieces: edge roles, floors and bays, palettes."""
+
+from __future__ import annotations
+
+import numpy as np
+import shapely
+
+from prague_pipeline.facade import edges as E
+from prague_pipeline.facade import params as F
+from prague_pipeline.facade.palettes import Palettes
+
+
+def _row_of_two():
+    """Two 10 x 12 m houses sharing the wall x = 10, with a street south of them (y < 0)."""
+    a = shapely.box(0, 0, 10, 12)
+    b = shapely.box(10, 0, 20, 12)
+    street = shapely.box(-50, -20, 70, -1)
+    return np.array([a, b], dtype=object), street
+
+
+def test_shared_wall_is_party_and_street_side_is_street():
+    fp, street = _row_of_two()
+    seg = E.segments(fp)
+    role = E.roles(seg, fp, street)
+    for b in (0, 1):
+        s = seg[seg["row"] == b]
+        r = role[s.index]
+        south = s[(s["y0"] == 0) & (s["y1"] == 0)].index
+        shared = s[(s["x0"] == 10) & (s["x1"] == 10)].index
+        assert (role[south] == E.STREET).all()
+        assert (role[shared] == E.PARTY).all()
+        assert E.PARTY in r and E.STREET in r
+
+
+def test_courtyard_inside_a_closed_block():
+    ring = shapely.box(0, 0, 40, 40).difference(shapely.box(10, 10, 30, 30))
+    fp = np.array([ring], dtype=object)
+    seg = E.segments(fp)
+    role = E.roles(seg, fp, shapely.box(-30, -30, 70, -2))
+    inner = seg[(seg["x0"].between(10, 30)) & (seg["y0"].between(10, 30)) & (seg["x1"].between(10, 30))].index
+    assert len(inner) == 4
+    assert (role[inner] == E.COURTYARD).all()
+
+
+def test_outward_normals_point_away_from_the_building():
+    fp = np.array([shapely.box(0, 0, 10, 10)], dtype=object)
+    seg = E.segments(fp)
+    mx = (seg["x0"] + seg["x1"]) / 2 + seg["nx"]
+    my = (seg["y0"] + seg["y1"]) / 2 + seg["ny"]
+    assert not shapely.contains_xy(fp[0], mx.to_numpy(), my.to_numpy()).any()
+
+
+def _row(**kw):
+    base = {
+        "building_id": 1,
+        "era": "E05",
+        "typology": "",
+        "floors": 5.0,
+        "eave_h": 19.0,
+        "roof_shape": "hipped",
+        "residential": True,
+        "shops": 0,
+        "street_m": 20.0,
+        "street_corners": 0,
+        "arc": False,
+        "chamfer": False,
+    }
+    return base | kw
+
+
+E05 = {
+    "storey_h": [3.2, 3.8],
+    "ground_h": [3.8, 4.8],
+    "bay_w": [2.4, 3.2],
+    "ornament": [1, 6],
+    "window": {"shape": "rect"},
+    "roof": {"material": "tile", "dormers": "few"},
+    "ground_floor": ["shopfront", "portal", "plain"],
+    "corner": ["oriel", "turret", "chamfer"],
+}
+
+
+def test_storeys_follow_the_real_eave_height():
+    p = F.building(_row(), E05, "rich", False, None)
+    assert p["floors"] == 5
+    assert abs(p["ground_h"] + 4 * p["storey_h"] - 19.0) < 0.05
+    assert 2.4 <= p["bay_w"] <= 3.2
+
+
+def test_shops_make_a_shopfront_and_a_long_tenement_front_a_portal():
+    assert F.building(_row(shops=2), E05, "mixed", False, None)["ground_floor"] == "shopfront"
+    assert F.building(_row(), E05, "mixed", False, None)["ground_floor"] == "portal"
+    assert F.building(_row(street_m=6.0), E05, "mixed", False, None)["ground_floor"] != "portal"
+
+
+def test_ornament_stays_inside_the_era_range():
+    for w in ("rich", "mixed", "plain"):
+        for bid in range(50):
+            o = F.building(_row(building_id=bid), E05, w, True, None)["ornament"]
+            assert 1 <= o <= 6
+
+
+def test_flat_roof_never_gets_tiles():
+    p = F.building(_row(roof_shape="flat"), E05, "mixed", False, None)
+    assert p["roof_material"] == "bitumen" and p["dormers"] == 0
+
+
+def test_narrow_palettes_give_one_colour_per_block():
+    pal = Palettes(
+        [{"code": "E12", "part": "wall", "colors": ["#E0C060", "#80A0C0", "#C08080"], "variation": "narrow"}]
+    )
+    cols = {pal.pick("E12", "wall", "1", None, b, block=7) for b in range(20)}
+    hues = {tuple(round(c / 16) for c in col) for col in cols}
+    assert len(hues) == 1  # one base colour (lightness jitter only)

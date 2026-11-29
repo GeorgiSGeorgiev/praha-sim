@@ -2,43 +2,131 @@
 
 The single reference for every file that crosses the pipeline → web boundary. **Update it in the same change as the code.** Claude reads this instead of opening data files.
 
-Status: **draft (M0); pipeline intermediates for stages 01–03 and 06–09 added in M1**. Fields marked _TBD_ are fixed during the milestone that builds them.
+Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for stages 01–03 and 06–09 were added in M1. Fields marked _TBD_ are fixed during the milestone that builds them.
 
 ## Conventions
-- Runtime coordinates are local metres in a Transverse Mercator projection centred on the origin (Old Town Square, WGS84 50.08750 N, 14.42120 E): `+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs`. Grid north equals true north at the origin; the scale error is negligible within Prague. `x = east`, `z = -north`, `y = up`. The pipeline converts from EPSG:5514 in `14_pack`.
-- Tiles are 1000 × 1000 m on a grid anchored at the origin. Tile `(tx, tz)` covers `x ∈ [tx·1000, (tx+1)·1000)`, `z ∈ [tz·1000, (tz+1)·1000)`.
-- Within a tile, positions are quantized to `uint16` (step = 1000 / 65535 ≈ 1.5 cm) relative to the tile's minimum corner. Heights are `uint16` decimetres above the tile's base elevation.
-- Binary files are little-endian, gzip-compressed (`.bin.gz`), and decompressed in the browser with `DecompressionStream('gzip')`.
-- Every binary file starts with: `magic u32 'PRGS'`, `version u16`, `kind u16`, `sectionCount u16`, `reserved u16`, then a section table (`id u16, offset u32, length u32`).
+- **Scene frame:**
+  - Horizontal: local metres in a Transverse Mercator projection centred on the origin (Old Town Square, WGS84 50.08750 N, 14.42120 E): `+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs`. Grid north equals true north at the origin.
+  - Axes: `x = east`, `z = -north`, and **`y` = elevation in metres Bpv** (absolute). Camera bookmarks use the same frame.
+  - The pipeline converts from EPSG:5514 in `14_pack` (`pack/frame.py`). Because z points south, a ring that is counter-clockwise in (east, north) is clockwise in (x, z). Consumers must compute orientation themselves (signed area) and never rely on it.
+- **Tiles:** 1000 × 1000 m on a grid anchored at the origin. Tile `(tx, tz)` covers `x ∈ [1000·tx, 1000·(tx+1))` and `z ∈ [1000·tz, 1000·(tz+1))`. Each tile has three LOD files.
+- **Quantization:**
+  - Positions are `u16` steps of **1/32 m** from the tile's box origin `(1000·tx − 500, 1000·tz − 500)`. The box spans 2000 m (64,000 steps), so features may overhang the tile by up to 500 m.
+  - All tiles share one global lattice, so a vertex shared by two tiles decodes to the same value: `x = boxX + q / 32`.
+  - Heights are `u16` **centimetres** above the tile's integer-metre `baseElev`: `y = baseElev + q / 100`.
+- **Compression:** files are little-endian and gzip-compressed (mtime 0, so deterministic). The browser decompresses with `DecompressionStream('gzip')`, but only when the bytes start with the gzip magic `1f 8b`. A server may already have removed the gzip layer via `Content-Encoding`.
+
+## Binary container (`pack/binfmt.py`, `web/src/data/decode.ts`)
+- **Header** (12 bytes): `magic 'PRGS'` (4 bytes), `version u16` = 1, `kind u16` (1 = tile), `sectionCount u16`, `reserved u16`.
+- **Section table:** `id u16, offset u32, length u32` (10 bytes each), followed by sections that each start on a 4-byte boundary.
+- **Section:** `arrayCount u32`, then for each array:
+  - an 8-byte array header: `dtype u8` (1 u8, 2 u16, 3 u32, 4 i16, 5 i32, 6 f32), `flags u8`, `stride u8`, `reserved u8`, `count u32`;
+  - `count` elements, padded to 4 bytes.
+- **Delta coding:** `flags` bit 0 means the array is delta-coded. Element `i` stores `(v[i] − v[i − stride]) mod 2^bits`, so decoding is a running sum per component.
+- The tables below list each section's arrays in order. "Δs" means delta-coded with stride s.
+
+## Tile sections (`tiles/{lod}/{tx}_{tz}.bin.gz`)
+| id | section | arrays (in order) |
+|---|---|---|
+| 0 | meta | i32 `[tx, tz, lod, baseElev]` · f32 `[boxX, boxZ, step (1/32), tileSize]` |
+| 1 | buildings | see below |
+| 2 | facadeRecords | _reserved for M2b_ (32-byte records, below) |
+| 3 | facadeEdges | _reserved for M2b_ (per footprint edge: role, frontage, bays; same edge order as the footprint rings) |
+| 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
+| 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
+| 6 | trees | _M2 part 2_ |
+| 7 | pois | _reserved_ (POIs are in `search.json.gz` and `attrs/`) |
+| 8 | terrain | u32 `[n, cell_cm]` · u16 h[(n+2)²] Δ1 (cm) |
+| 9 | water | u16 polyRings[P] · u16 ringVerts[R] · u16 xz[2V] Δ2 · u16 level[P] (cm) |
+
+**Terrain:**
+- A LOD with cell size c has n = 1000/c + 1 vertices per side: c = 10 m at LOD 0, 20 m at LOD 1, 50 m at LOD 2.
+- The grid includes a one-cell border, so it holds `(n+2)²` samples. Sample (i, j), for i, j ∈ [−1, n], sits at `x = 1000·tx + i·c`, `z = 1000·tz + j·c`, stored row-major over j, then i.
+- Heights are bilinear from DMR 4G 5 m. Terrain inside water pieces is carved 1 m below the water level.
+
+**Lines:**
+- Classes. Roads (kind 0): 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 unclassified/road, 7 residential, 8 living_street, 9 service, 10 pedestrian, 11 footway, 12 cycleway, 13 path, 14 steps, 15 track, 16 other. `_link` maps to its base class. Rail (kind 1): 1 rail, 2 tram, 3 subway, 4 light_rail, 5 funicular, 6 narrow_gauge, 7 monorail.
+- Tunnels and `area=yes` ways are left out.
+- Lines are densified to the LOD's terrain cell. Each segment belongs to the tile holding its midpoint, so a run reaches at most one cell past the tile edge.
+- Ground-level lines carry no heights: the renderer drapes them on the tile's terrain triangles.
+- Bridge heights are interpolated (inverse distance) between the land ends of each connected bridge group, at least 0.5 m above the DEM.
+- Kept per LOD. Roads: LOD 0 all, LOD 1 class ≤ 8, LOD 2 class ≤ 4. Rail: LOD 0 and 1 all, LOD 2 `rail` only.
+- Simplification tolerance: 0 / 1 / 4 m.
+
+**Water:**
+- Polygons come from IPR and OSM water, dissolved and clipped to the tile square. A polygon's first ring is its exterior; the rest are holes.
+- Each piece has one level: the 10th percentile of the DEM inside it. DMR 4G interpolates across the river, so this is an approximation, and weirs can show as steps at tile edges.
+
+**Buildings (section 1).** Records are in building-id order. Buildings are assigned to the tile holding their representative point.
+
+| # | array | meaning |
+|---|---|---|
+| 0 | u32 id[N] | `building_id` (03_buildings) |
+| 1 | u8 flags[N] | bit0 height estimate (RÚIAN), bit1 residential, bit2 has roof faces at this LOD, bit3 heritage, bit4 named, bit5 cap (flat cap over the footprint at roofMin) |
+| 2 | u8 roofShape[N] | 03 roof shape id |
+| 3 | u8 useClass[N] | 0 unknown, 1 residential, 2 commercial, 3 civic, 4 industrial, 5 transport, 6 mixed, 7 other (`pack/classes.py`) |
+| 4 | u8 floors[N] | |
+| 5 | u16 population[N] | 09 allocation (always an estimate in the UI) |
+| 6 | u16 flats[N] | |
+| 7–10 | u16 wallBottom, roofMin, eave, ridge [N] | cm above baseElev |
+| 11 | u16 rings[N] | footprint ring count per building |
+| 12 | u8 hole[R] | 0 = exterior (starts a polygon), 1 = hole of the preceding exterior |
+| 13 | u16 ringVerts[R] | open rings (no closing vertex) |
+| 14 | u16 xz[2V] Δ2 | footprint vertices |
+| 15 | u16 faces[N] | roof faces per building |
+| 16 | u16 faceRings[F] | rings per face (first = exterior) |
+| 17 | u16 faceRingVerts[FR] | |
+| 18 | u16 xzy[3FV] Δ3 | roof-face vertices (x, z lattice; y cm) |
+
+- **Walls are not stored.** The renderer builds them in three parts:
+  - footprint edges, extruded from `wallBottom` (the lowest DEM under the footprint or `base_elev`, minus a 0.5 m skirt) up to `roofMin` (the lowest roof-face vertex at this LOD, or the eave if there are no faces);
+  - a wall under every roof-face edge used by only one face of the building (exact match on quantized values), down to `roofMin`;
+  - a cap at `roofMin` when bit5 is set.
+- **LOD 0:** full footprints and all roof faces.
+- **LOD 1:** footprints simplified 0.5 m; buildings < 15 m² dropped; roof faces < 4 m² dropped, and holes < 25 m² inside faces filled.
+- **LOD 2:** footprints simplified 2 m; buildings < 60 m² dropped; no faces; `roofMin` = (roofMin + ridge)/2 (flat prisms).
+- **Indexing:** the per-building order is the hook for M2b. Building index i at a LOD addresses the same building in every per-building array, and the renderer's building record texture uses it too. Attributes are keyed by building id, never by index, because LODs drop buildings.
 
 ## `web/public/data/index.json`
 ```jsonc
 {
-  "version": 1,
-  "generated": "2026-11-28T00:00:00Z",
-  "area": "pilot",
-  "origin": { "lat": 50.0875, "lon": 14.4212, "epsg5514": [/* E, N */] },
-  "tiles": [{ "tx": 0, "tz": 0, "lods": [0, 1, 2], "bytes": [0, 0, 0] }],
-  "globals": {
-    "districts": "districts.json",
-    "network": "network.bin.gz",
-    "transit": "transit.bin.gz",
-    "macroFlows": "macro_flows.bin.gz"
-  },
-  "attribution": ["© OpenStreetMap contributors (ODbL)", "data base © IPR Praha (CC BY)", "ČÚZK", "ČSÚ", "PID/ROPID"]
+  "version": 1, "format": 1, "area": "pilot",
+  "origin": { "lat": 50.0875, "lon": 14.4212, "epsg5514": [E, N] },
+  "tileSize": 1000, "lodDistances": [1500, 6000],
+  "bounds": { "minX", "minZ", "maxX", "maxZ" },          // area polygon, scene metres
+  "elevation": { "min", "max" },
+  "start": { "x", "z", "distance", "heading", "pitch" }, // heading: compass degrees of the view
+  "tiles": [{ "tx", "tz", "lods": [0,1,2], "bytes": [b0,b1,b2], "buildings": [n0,n1,n2],
+              "minY", "maxY", "groundMinY", "attrBytes" }],
+  "tilePath": "tiles/{lod}/{tx}_{tz}.bin.gz", "attrPath": "attrs/{tx}_{tz}.json.gz",
+  "globals": { "districts": "districts.json", "codes": "codes.json", "search": "search.json.gz" },
+  "attribution": ["© OpenStreetMap contributors (ODbL)", "data base © IPR Praha (CC BY 4.0)", …],
+  "content": "<hash of all tiles>"
 }
 ```
 
-## Tile sections (`tiles/{lod}/{tx}_{tz}.bin.gz`)
-| id | Section | Content (_TBD in M1/M2_) |
-|---|---|---|
-| 1 | buildings | count, ring offsets, quantized footprint vertices, base elev, eave height, ridge height, roof shape id, building id (u32), use class, population (u16), facade record index |
-| 2 | facadeRecords | 32-byte records, see below |
-| 3 | facadeEdges | per footprint edge: role (street/courtyard/party/exposed_party), frontage length, bay count |
-| 4 | roads | polylines with width, lanes, class, surface, bridge/tunnel, tram flag |
-| 5 | landuse | polygons with class (park, water, forest, parking, cemetery, sports, industrial…) |
-| 6 | trees | points with species group and height |
-| 7 | pois | points with category id and reference to the curated id or OSM id |
+## `districts.json`
+`{ version, censusYear, area: { rings, zsj }, momc: [...], ku: [...], zsj: [...], water: [ring…] }`
+- MČ and KÚ entries: kod, name, complete (≥ 99.9 % inside the area), areaKm2, areaPopulation (sum of the area's ZSJ), label [x, z], rings (simplified 5 m).
+- MČ entries also have `censusPopulation` when the census row is known.
+- ZSJ entries: kod, name, ku, momc, population (census), label.
+- Rings are flat `[x0, z0, x1, z1, …]` arrays, rounded to 0.1 m.
+- `water` holds the bodies ≥ 0.5 ha, simplified 10 m, for the minimap.
+
+## `search.json.gz`
+`{ version, fields: [name, kind, x, z, category, building], entries: [[…], …] }`
+- kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI.
+- Streets are grouped by name. Same-name ways more than 250 m apart become separate entries, each placed on its own line.
+- POIs: category = 08 category id, building = the containing building id (0 = none). **ODbL** for streets and POIs.
+
+## `codes.json`
+`{ use, construction, heating, elevator, soType }`: each maps a RÚIAN code (as a string) to its Czech name from 03's `codes.csv`.
+
+## `attrs/{tx}_{tz}.json.gz`
+`{ version, fields, rows }`: one row per building of the tile, in LOD 0 order.
+- Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois.
+- `pois` holds `[name, category]` pairs.
+- Missing values are `null`. Loaded on demand by the info panel.
 
 ## Facade record (32 bytes, draft; fixed in M2b)
 | offset | type | field |
@@ -62,9 +150,6 @@ Status: **draft (M0); pipeline intermediates for stages 01–03 and 06–09 adde
 | 22 | u16 | kit module set id |
 | 24 | u32 | seed |
 | 28 | u32 | building id |
-
-## `districts.json`
-_TBD (M1)_: for each municipal district (57) and cadastral area (112): id, names (cs/en), polygon (simplified, local metres), population and year, area, and links to the `districts_econ.yaml` metrics.
 
 ## Simulation globals
 - `network.bin.gz` _TBD (M4)_: nodes, edges (length, lanes, speed, class, hgv flags, zone ids), turn restrictions, signals.
@@ -156,6 +241,8 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 - `population.csv`: building_id, population (persons, int), zsj_kod, momc_kod, weight_source (`flats`, `floor_area`, `residential_volume`, `any_volume`, `none`)
 - `zsj_check.csv`: zsj, census, allocated, diff, buildings, weight_source. **diff must be 0 everywhere.**
 - `momc_check.csv`: momc, name, complete, census, allocated, diff (enforced only where complete)
+
+**14_pack** writes `out/`, which holds the runtime files described above (index, districts, codes, search, tiles and attrs). Its report counts include bytes per LOD, the initial-load estimate and the water levels. `pp publish --area A` copies `out/` to `web/public/data/`, which is never committed.
 
 ## Curated YAML
 Schemas are defined in `.claude/skills/curate-facts/SKILL.md`.

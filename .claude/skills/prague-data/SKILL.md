@@ -40,6 +40,10 @@ def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
 - **OSM (all stages)**: `osm.read()` with the shared `prague_pipeline/osmconf.ini`; add a tag there before using it. GDAL gives no node ids, so 06 rebuilds topology from shared vertices (1e-7°).
 - **IPR land use** (`Současný stav využití území`): ArcGIS feature service, paged query per area bbox (`fetch/arcgis.py`), cached as GeoJSON; code names come from the layer metadata. `ZHB`/`ZHV` = courtyards and grounds (garden).
 - **06_roads** prunes to one strongly connected component over the read extent, clips to area + 1 km and prunes again (pilot: 3 % of in-area edges lost).
+- **14_pack** (M2): the encoders live in `pack/` (binfmt, frame, rings, buildings_pack, lines, water, ground, terrain_tiles, meta, tiles).
+  - After any change to the format, run `uv run python tests/fixtures/make_tile_fixture.py`. The web decoder test reads that fixture.
+  - Then run `pp build --area pilot --stage 14_pack` (~45 s) and `pp publish --area pilot`.
+  - Footways get render widths from `lines.DEFAULT_WIDTH`, because 06 estimates widths from lanes, which only suits drivable ways.
 - **ČSÚ SLDB 2021**: ukaz 3162 = usual residents, `uzemi_cis` 47 = ZSJ, 44 = MČ (rows with blank `pohlavi_cis`). 3 of 958 ZSJ straddle MČ boundaries, so 09 allocates on (ZSJ × MČ) cells (IPF + max-flow controlled rounding).
 
 ## Stages (planned order)
@@ -71,6 +75,7 @@ def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
 uv run pp.py build --area fixture                      # fast end-to-end smoke
 uv run pp.py build --area pilot --stage 03_buildings   # one stage (dependencies must exist)
 uv run pp.py stats --area pilot
+uv run pp.py publish --area pilot                      # copy 14_pack output to web/public/data
 uv run python -m pytest -q                             # unit tests (data tests skip if nothing is built)
 uv run python -m pytest -m data -q                     # invariants on data/build
 uv run pp.py fetch --area pilot --record-checksums     # pin sha256 of new immutable downloads

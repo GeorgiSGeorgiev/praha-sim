@@ -37,6 +37,9 @@ def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
 - **DMR 4G**: LZW GeoTIFF per SM5 sheet, georeferenced only by `.tfw` (pixel centres). `tifffile` needs `imagecodecs` for LZW (allowed by Smart App Control).
 - **IPR Budovy 3D**: Shapefile faces (`TYP` Stena/Strecha/Zakladova deska/Detail, `ID_BUD`) per SM5 sheet; ArcGIS item ids are random, so `pp fetch-index` regenerates `fetch/sm5_sheets.json` (owner-checked). Pilot = 16 sheets, ~1.2 GB.
 - **OSM**: Geofabrik `praha` extract, read with the committed `buildings/osmconf.ini` (`:` becomes `_` in tag columns). `ref:ruian:building` gives exact SO joins.
+- **OSM (all stages)**: `osm.read()` with the shared `prague_pipeline/osmconf.ini`; add a tag there before using it. GDAL gives no node ids, so 06 rebuilds topology from shared vertices (1e-7°).
+- **IPR land use** (`Současný stav využití území`): ArcGIS feature service, paged query per area bbox (`fetch/arcgis.py`), cached as GeoJSON; code names come from the layer metadata. `ZHB`/`ZHV` = courtyards and grounds (garden).
+- **06_roads** prunes to one strongly connected component over the read extent, clips to area + 1 km and prunes again (pilot: 3 % of in-area edges lost).
 - **ČSÚ SLDB 2021**: ukaz 3162 = usual residents, `uzemi_cis` 47 = ZSJ, 44 = MČ (rows with blank `pohlavi_cis`). 3 of 958 ZSJ straddle MČ boundaries, so 09 allocates on (ZSJ × MČ) cells (IPF + max-flow controlled rounding).
 
 ## Stages (planned order)
@@ -47,9 +50,9 @@ def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
 | 03_buildings | IPR 3D + RÚIAN attributes + OSM tags merged per footprint |
 | 04_era_classify | Era, style, confidence and layering flags (see the `facade-kit` skill) |
 | 05_facade_params | Per-edge roles, floors, bays, colours, ornament (32-byte record) |
-| 06_roads | Simulation graph with lanes, speed, truck restrictions, tram tracks |
-| 07_landuse | Land use |
-| 08_pois | Points of interest |
+| 06_roads | Simulation graph (one SCC) with lanes, speed, truck restrictions, signals, tram flag; render ways and rail |
+| 07_landuse | IPR current land use (full coverage) + OSM land use, shared class ids |
+| 08_pois | OSM POIs in 21 categories, de-duplicated, linked to buildings |
 | 09_population | Flats × household size, scaled to ZSJ totals |
 | 10_transit | Compacted GTFS |
 | 11_demand_assignment | Hourly macro flows |

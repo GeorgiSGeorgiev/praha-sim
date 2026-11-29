@@ -154,6 +154,9 @@ def run(ctx: Context) -> StageReport:
     keep = valid & inside
     dropped_invalid = int((~valid & inside).sum())
     bld, rep, base_from_dem, dem_z = bld[keep].copy(), rep[keep], base_from_dem[keep], dem_z[keep]
+    # datum check (IPR slab vs DEM), computed while rows still line up with dem_z (bld is re-sorted below)
+    slab = (bld["source"].to_numpy() == "ipr3d") & ~base_from_dem
+    dem_diff = np.abs(bld["base_elev"].to_numpy(dtype=float)[slab] - dem_z[slab])
     for name, col in (("zsj", "zsj_kod"), ("ku", "ku_kod"), ("momc", "momc_spatial")):
         bld[col] = merge.spatial_keys(rep, layer(ctx, name))
     bld["momc_kod"] = bld["momc_ruian"].where(bld["momc_ruian"].notna(), bld["momc_spatial"])
@@ -224,8 +227,6 @@ def run(ctx: Context) -> StageReport:
     report.outputs["codes.csv"] = write_csv(codes, out / "codes.csv")
     if bld["building_id"].duplicated().any():
         raise RuntimeError("building ids are not unique")
-    ip = bld["source"] == "ipr3d"
-    slab = ip.to_numpy() & ~base_from_dem
     report.counts = {
         "buildings": len(bld),
         "by_source": bld["source"].value_counts().sort_index().to_dict(),
@@ -239,10 +240,9 @@ def run(ctx: Context) -> StageReport:
         "flats": int(bld["flats"].sum()),
         "roof_shapes": bld["roof_shape_name"].value_counts().sort_index().to_dict(),
         "ridge_h_p50_p95_max": [round(float(np.percentile(bld["ridge_h"], q)), 1) for q in (50, 95, 100)],
-        "base_minus_dem_median_abs_m": round(
-            float(np.nanmedian(np.abs(bld["base_elev"][slab] - dem_z[slab]))), 2
-        )
-        if slab.any()
+        "base_minus_dem_median_abs_m": round(float(np.nanmedian(dem_diff)), 2) if len(dem_diff) else None,
+        "base_minus_dem_p95_abs_m": round(float(np.nanpercentile(dem_diff, 95)), 2)
+        if len(dem_diff)
         else None,
         "roof_faces": len(roof_faces),
     }

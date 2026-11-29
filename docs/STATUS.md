@@ -2,48 +2,47 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2b — Prague look (not started)
+## Current milestone: M2b — Prague look (part 1 of 3 done; paused for user review)
 Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
-- **M2 closed 2026-11-29.** CI run 46272877464 is green (pipeline, data, web, deploy). The live site loads all 50 pilot tiles with no console errors: https://georgisgeorgiev.github.io/praha-sim/
+- Plan: part 1 = research + classifier + era lens (done); part 2 = `05_facade_params` + LOD1 shader facades; part 3 = LOD0 kits + notable tier + benchmark loop.
+- User decisions (2026-11-29): push at the end of each part; pause for review after each part; CC0 ambientCG textures OK (~6 × 1K); report the era accuracy honestly if it misses 85 %; **everything must be free**.
 
-## M2 result (Renderer v1)
-- **`14_pack` + `pp publish`** (`pipeline/prague_pipeline/pack/`):
-  - 50 tiles × 3 LODs, plus districts, search, codes and per-tile attrs; 10.7 MB total, ~4.5 MB initial.
-  - Format in `docs/schemas.md`; a synthetic fixture is shared with the web decoder test.
-- **Renderer** (`web/src/render/`):
-  - mesh workers build walls, LOD2 roofs, upper walls, party-wall clipping, draped roads/rail, bridge decks, water, terrain with skirts, trees and picking BVHs;
-  - per-tile LOD with hysteresis; on-demand shadows; ground baked to mipmapped textures; gradient sky on Low/Medium.
-- **M2b hooks:** a per-building record texture (2 texels now) plus `aBuilding`, `aKind` and wall UVs `aFacade`. Sections 2 and 3 are reserved for facade records and edges. `partyTops()` in `massing.ts` matches shared footprint edges.
-- **Interaction:**
-  - info panel with visible estimate badges (RÚIAN heights, all residents);
-  - population and land-use lenses with colour-blind-safe palettes and legends;
-  - search; minimap; skip link, live announcements, reduced motion, text size; en/cs.
-- **Trees:** 12,767 from OSM (2,510 mapped nodes, 5,376 along tree rows) plus 4,881 woodland-fill estimates in IPR forest/trees polygons. Drawn on LOD 0 tiles only.
-- **Tests:** pipeline unit + `-m data` (pack invariants); 35 web unit tests; 5 e2e tests (loads, info panel by mouse and keyboard, lens, search).
+## M2b part 1 result (2026-11-29)
+- **Research:**
+  - The guide is split into `docs/architecture-of-prague.md` plus one file per era in `docs/architecture-of-prague/`.
+  - Curated: `district_style_priors.yaml` (13 pilot KÚ), `era_params.R1–R4.yaml`, `era_palettes.R1–R4.yaml`, `notable_buildings.yaml` (68), `wikidata_styles.yaml` (57), `era_labels.yaml` (149).
+  - **All numbers and colours are low-confidence typical values:** free sources gave almost no measured bay widths, storey heights or colours. Many notable-building facts are marked "from memory, low confidence" and need a spot-check.
+- **`04_era_classify`** (`pipeline/prague_pipeline/era/`): a transparent log-score.
+  - Terms: district prior, Wikidata style/dates (CC0, matched by OSM tag or heritage point), OSM dates, RÚIAN exact years and census periods, construction type, floors, roof, a neighbour context pass, and "missing from the 2020 IPR model".
+  - Weights are tuned on the training split (`python -m prague_pipeline.era.tune`).
+  - Outputs: era, variant, typology, confidence, evidence, structure era, infill, roof_mod, renovation.
+- **Held-out accuracy: 64.2 %** (1,392 test labels, each scored with its own source hidden; target 85 %, missed).
+  - Facade (style) labels 55 %, date labels 67 %.
+  - Errors are mostly neighbouring eras: Art Nouveau vs historicism, Classicism vs historicism/Baroque.
+  - Details: `pp stats` and `04_era_classify/accuracy.json`.
+- **Pack and web:**
+  - Tile section 2 holds the 32-byte facade record (era fields filled), and attrs carry the era fields (`docs/schemas.md`).
+  - Era lens: `?lens=era`, 10 colour-blind-safe groups, pale = low confidence.
+  - Info-panel era lines with an estimate badge, evidence and layering, and "facade drawn from era rules".
+  - **RÚIAN census-period years are now shown as periods** (1919/1945/… were placeholders).
+- **Tests:** pipeline 98 unit + data tests (facade records, era accuracy floor 0.60, 85 % target as xfail); web 37 unit; e2e 6/6 in Edge, including the era lens.
 
-## Next steps (M2b, in order)
-1. Era research: `docs/architecture-of-prague.md` sections and `district_style_priors.yaml` (`fact-researcher` + `curate-facts`).
-2. `04_era_classify` with a labelled sample of ≥ 300 buildings (target ≥ 85 %), plus an era lens using `render/lens.ts`.
-3. `05_facade_params`: edge roles (start from the `partyTops` matching), bays and floors, then pack sections 2 and 3.
-4. LOD1 shader facades using the record texture (more texels per building), then LOD0 kits.
-5. Visual benchmark: `npm run bench:visual` plus `visual-reviewer`, and fill in the score history.
+## Next steps (M2b part 2, in order)
+1. **User review of the era lens** (below). Then optionally add a damped calibration toward the district priors.
+2. `05_facade_params`: edge roles from `04/adjacency.csv` (street / courtyard / party / exposed), floors and storeys, bays from frontage, ground floor from POIs, corners, ornament, palette colours → section 2 fields 7–25, plus section 3 edges.
+3. Worker per-edge attributes and a 10-texel record texture; LOD1 facade shader (window grid, relief, night lights), tiered by graphics level.
+4. perf-check and a first visual-benchmark pass, then part 3 (kits, notable overrides, benchmark loop).
 
 ## Blockers / decisions for you
-- **Orthophoto roof colours are blocked.** The IPR colour orthophoto page says "all rights reserved", and the data-provision rules (geoportalpraha.cz/backend/getdokument/1/en) could not be read. Roofs keep shape-based default colours.
-  - Option: email IPR (hribal@ipr.praha.eu or info@geoportalpraha.cz) to ask whether a non-commercial project may publish one median roof colour per building, derived from the WMS, under CC BY "data base © IPR Praha".
-  - Details are in the session notes.
-- **IPR tree points** ("Sdílená data o zeleni", 323k points, no height or crown fields) state no licence on the layer. OSM trees are used until IPR confirms CC BY.
-- **Perf gap on a weaker-than-target GPU** (`npm run perf`, headed Edge, Intel UHD 630; Iris Xe was not available):
-  - Medium holds vsync (p95 15.2 ms) at 10 of 14 viewpoints. Old Town Square, Pařížská, Národní and night-old-town are borderline (mean 16.4–17.4 ms).
-  - Low holds vsync at all 14. Draw calls are 31–136 (budget 500).
-  - Medium has no MSAA (High has it). Please check on an Iris Xe machine if you have one.
-- Petřín's slopes are IPR "park", not woods, so they get no woodland-fill trees.
-- Carried over from M1:
-  - ZSJ 342068 has no census row (counts as 0 residents);
-  - 477 buildings have estimated heights (the UI marks them);
-  - 40 % of roads use the 50 km/h default speed;
-  - the water level is one per tile piece, so weirs show as steps.
+- **Era lens review:**
+  - Interwar (E08) looks over-assigned: about 26 % in Nové Město and 13 % in Staré Město, against researched shares of 6 % and 5 %. Holešovice and Smíchov may genuinely be high, since their RÚIAN 1920–45 bins are large.
+  - Should the classifier be pulled toward the (low-confidence) district shares?
+- **Accuracy:** 64 % vs the 85 % target. Better labels would help most (sourced facade labels for ordinary tenements).
+- **Orthophoto roof colours and the historical orthophotos (1938–88): blocked**, because no open licence is stated ("© IPR, all rights reserved"). Contact hribal@ipr.praha.eu if you want to ask.
+- IPR tree points: licence unconfirmed; OSM trees are used.
+- **Perf gap on the UHD 630:** Medium is borderline at 4 of 14 viewpoints (Old Town Square, Pařížská, Národní, night-old-town).
+- Carried over: ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed; weirs show as water steps.
 
 ## Latest perf / benchmark
-- Perf (2026-11-29, UHD 630, Medium): p95 15.2–30.0 ms, mean 14.6–17.4 ms, draws 31–136, initial 4.5 MB. Low: p95 ≤ 15.3 ms everywhere.
-- Visual benchmark: not scored yet (M2b).
+- Perf (2026-11-29, UHD 630, Medium): p95 15.2–30.0 ms, mean 14.6–17.4 ms, draws 31–136, initial 4.7 MB. Not re-run in part 1 (shaders unchanged).
+- Visual benchmark: not scored yet (part 2).

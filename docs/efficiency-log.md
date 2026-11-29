@@ -91,3 +91,27 @@ Track whether that actually happens.
   - Heredocs with quotes broke in the Bash tool twice; writing a script file first works.
   - The perf-check skill didn't say which GPU Playwright uses, or that headless timing is unreliable (now documented).
 - Setup change applied: perf-check skill notes (headed runs, GPU check, debug overrides); prague-data skill notes for `14_pack`; a memory note about the dev-PC GPUs.
+
+### 2026-11-29 — M2b part 1 — era research, 04_era_classify, era lens
+- Outcome: partial — part 1 done and tested; the held-out era accuracy is 64.2 %, against an 85 % target (reported honestly, per the user's decision).
+- Main session tokens / cost: n/a (one usage-limit pause mid-part).
+- Subagents:
+  - fact-researcher × 7, 755,071 tokens. By batch: R1 80k, R2 75k, R3 63k, R4 71k, R5 48k, R6 169k, R7 249k.
+  - test-runner × 1, 16k.
+- Files read (approx.): 45. Large reads avoided via `pp stats` and `pp inspect --where` counts; reading data/build directly was blocked as intended.
+- Rework:
+  - The date likelihood was first written backwards (share of the interval instead of share of the era), which hid minority eras; fixed and retuned.
+  - E09 was a catch-all until a size/use definition term was added.
+  - Wikidata inception dates on institutions (school founding years) needed a "building-like item" filter.
+  - Leaks between held-out labels and neighbours sharing one SO, OSM way or Wikidata item needed a per-label context.
+- Helped:
+  - Measuring the RÚIAN year distribution first, which found the census-period placeholders.
+  - The parallel research batches writing separate `.R1–R4` part files.
+  - The tuner script, which runs on the train split only.
+- Hurt / missing:
+  - Free sources have almost no measured facade numbers or colours, so the research output is low confidence.
+  - Inline heredocs with quotes or Czech text broke the Bash tool again; script files work.
+  - `pp inspect` cannot aggregate, so counts needed loops.
+- Setup change proposed:
+  - Applied: the curate-facts skill now has the M2b schemas and the free-only rule; the fact-researcher may write the per-era guide files.
+  - Proposed: a `pp inspect --count-by <col>` option, to cut the counting loops.

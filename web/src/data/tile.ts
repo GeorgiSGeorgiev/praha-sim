@@ -1,0 +1,139 @@
+// Typed view of a decoded tile (section layout: docs/schemas.md, "Tile sections").
+import type { Container, TypedArray } from './decode';
+
+export const SEC = { meta: 0, buildings: 1, lines: 4, landuse: 5, trees: 6, terrain: 8, water: 9 } as const;
+export const QSCALE = 32; // lattice steps per metre
+export const QMARGIN = 500; // box origin = tile corner - margin
+export const TILE = 1000;
+
+export const BFLAG = {
+  heightEstimate: 1,
+  residential: 2,
+  roofFaces: 4,
+  heritage: 8,
+  named: 16,
+  cap: 32,
+} as const;
+export const LFLAG = { bridge: 1, heights: 2, drivable: 4 } as const;
+export const LINE_KIND = { road: 0, rail: 1 } as const;
+export const OUTSIDE_CLASS = 255;
+
+export interface TileBuildings {
+  count: number;
+  id: Uint32Array;
+  flags: Uint8Array;
+  roofShape: Uint8Array;
+  useClass: Uint8Array;
+  floors: Uint8Array;
+  population: Uint16Array;
+  flats: Uint16Array;
+  wallBottom: Uint16Array; // cm above base
+  roofMin: Uint16Array;
+  eave: Uint16Array;
+  ridge: Uint16Array;
+  rings: Uint16Array; // rings per building
+  hole: Uint8Array; // per ring
+  ringVerts: Uint16Array; // per ring
+  xz: Uint16Array; // lattice
+  faces: Uint16Array; // faces per building
+  faceRings: Uint16Array; // rings per face
+  faceRingVerts: Uint16Array; // per face ring
+  faceXzy: Uint16Array;
+}
+
+export interface TileLines {
+  count: number;
+  kind: Uint8Array;
+  cls: Uint8Array;
+  flags: Uint8Array;
+  width: Uint8Array; // quarter metres
+  vertCount: Uint16Array;
+  xz: Uint16Array;
+  heights: Uint16Array; // cm, concatenated for lines with LFLAG.heights
+}
+
+export interface TileWater {
+  polyRings: Uint16Array;
+  ringVerts: Uint16Array;
+  xz: Uint16Array;
+  level: Uint16Array;
+}
+
+export interface Tile {
+  tx: number;
+  tz: number;
+  lod: number;
+  base: number; // integer metres Bpv
+  terrain: { n: number; cell: number; h: Uint16Array };
+  landuse: { size: number; data: Uint8Array };
+  buildings: TileBuildings;
+  lines: TileLines;
+  water: TileWater;
+}
+
+function sec(c: Container, id: number): TypedArray[] {
+  const s = c.sections.get(id);
+  if (!s) throw new Error(`tile: missing section ${id}`);
+  return s;
+}
+
+export function parseTile(c: Container): Tile {
+  const meta = sec(c, SEC.meta)[0] as Int32Array;
+  const t = sec(c, SEC.terrain);
+  const tm = t[0] as Uint32Array;
+  const lu = sec(c, SEC.landuse);
+  const b = sec(c, SEC.buildings);
+  const l = sec(c, SEC.lines);
+  const w = sec(c, SEC.water);
+  return {
+    tx: meta[0] as number,
+    tz: meta[1] as number,
+    lod: meta[2] as number,
+    base: meta[3] as number,
+    terrain: { n: tm[0] as number, cell: (tm[1] as number) / 100, h: t[1] as Uint16Array },
+    landuse: { size: (lu[0] as Uint32Array)[0] as number, data: lu[1] as Uint8Array },
+    buildings: {
+      count: b[0]!.length,
+      id: b[0] as Uint32Array,
+      flags: b[1] as Uint8Array,
+      roofShape: b[2] as Uint8Array,
+      useClass: b[3] as Uint8Array,
+      floors: b[4] as Uint8Array,
+      population: b[5] as Uint16Array,
+      flats: b[6] as Uint16Array,
+      wallBottom: b[7] as Uint16Array,
+      roofMin: b[8] as Uint16Array,
+      eave: b[9] as Uint16Array,
+      ridge: b[10] as Uint16Array,
+      rings: b[11] as Uint16Array,
+      hole: b[12] as Uint8Array,
+      ringVerts: b[13] as Uint16Array,
+      xz: b[14] as Uint16Array,
+      faces: b[15] as Uint16Array,
+      faceRings: b[16] as Uint16Array,
+      faceRingVerts: b[17] as Uint16Array,
+      faceXzy: b[18] as Uint16Array,
+    },
+    lines: {
+      count: l[0]!.length,
+      kind: l[0] as Uint8Array,
+      cls: l[1] as Uint8Array,
+      flags: l[2] as Uint8Array,
+      width: l[3] as Uint8Array,
+      vertCount: l[4] as Uint16Array,
+      xz: l[5] as Uint16Array,
+      heights: l[6] as Uint16Array,
+    },
+    water: {
+      polyRings: w[0] as Uint16Array,
+      ringVerts: w[1] as Uint16Array,
+      xz: w[2] as Uint16Array,
+      level: w[3] as Uint16Array,
+    },
+  };
+}
+
+/** Lattice step -> metres relative to the tile's minimum corner (x or z). */
+export function qToLocal(q: number): number {
+  return q / QSCALE - QMARGIN;
+}

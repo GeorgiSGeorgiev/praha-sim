@@ -34,8 +34,10 @@ from prague_pipeline.pack.tiles import (
     SEC_LINES,
     SEC_META,
     SEC_TERRAIN,
+    SEC_TREES,
     SEC_WATER,
     _lines_section,
+    _trees_section,
     _water_section,
 )
 
@@ -109,6 +111,7 @@ def build() -> bytes:
         SEC_TERRAIN: [Arr(np.array([n, 50000], np.uint32)), Arr(quantize_h(terrain, BASE), delta=1)],
         SEC_LANDUSE: [Arr(np.array([8], np.uint32)), Arr(raster.reshape(-1))],
         SEC_WATER: _water_section(water, TX, TZ, BASE),
+        SEC_TREES: _trees_section(np.array([[50.0, -950.0, 12.5, 2], [60.0, -940.0, 18.0, 1]]), TX, TZ, LOD),
         SEC_LINES: _lines_section(lines, TX, TZ, BASE),
         SEC_BUILDINGS: bp.encode(prep, np.array([0, 1]), LOD, TX, TZ, BASE),
     }

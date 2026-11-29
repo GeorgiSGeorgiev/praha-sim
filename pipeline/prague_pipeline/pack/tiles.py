@@ -18,7 +18,8 @@ from .rings import ring_table
 from .terrain_tiles import LOD_CELL, tile_terrain
 
 LODS = (0, 1, 2)
-SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 8, 9
+SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TREES, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 6, 8, 9
+TREE_LODS = (0,)  # trees are drawn near the camera only (LOD 0 tiles)
 
 
 @dataclass
@@ -30,6 +31,7 @@ class Inputs:
     water: dict[tuple[int, int], list[tuple[object, float]]]
     lines: dict[int, dict[tuple[int, int], list[TileLine]]]  # lod -> tile -> lines
     rows_by_tile: dict[tuple[int, int], np.ndarray]
+    trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 4): x, z, height m, flags
 
 
 def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
@@ -53,6 +55,17 @@ def _lines_section(lines: list[TileLine], tx: int, tz: int, base: int) -> list[A
         Arr(np.array([len(ln.xz) for ln in lines], np.uint16)),
         Arr(quantize_xz(xz, tx, tz).reshape(-1), delta=2),
         Arr(quantize_h(np.concatenate(hs), base) if hs else np.empty(0, np.uint16), delta=1),
+    ]
+
+
+def _trees_section(t: np.ndarray | None, tx: int, tz: int, lod: int) -> list[Arr]:
+    """u16 xz Δ2 · u8 height (½ m) · u8 flags (bit0 conifer, bit1 estimated height or position)."""
+    if t is None or not len(t) or lod not in TREE_LODS:
+        return [Arr(np.empty(0, np.uint16), delta=2), Arr(np.empty(0, np.uint8)), Arr(np.empty(0, np.uint8))]
+    return [
+        Arr(quantize_xz(t[:, :2], tx, tz).reshape(-1), delta=2),
+        Arr(np.clip(np.rint(t[:, 2] * 2), 1, 255).astype(np.uint8)),
+        Arr(t[:, 3].astype(np.uint8)),
     ]
 
 
@@ -99,6 +112,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
                 Arr(quantize_h(h, base), delta=1),
             ],
             SEC_WATER: _water_section(water_here, tx, tz, base),
+            SEC_TREES: _trees_section((inp.trees or {}).get((tx, tz)), tx, tz, lod),
             SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base),
         }

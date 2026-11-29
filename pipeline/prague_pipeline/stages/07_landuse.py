@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pyogrio
 import shapely
 
-from .. import osm
+from .. import osm, trees
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..fetch.arcgis import paged_transport
@@ -105,7 +106,20 @@ def run(ctx: Context) -> StageReport:
     o["area_m2"] = o.geometry.area.round(1)
     o = o.sort_values("osm_id").reset_index(drop=True)
 
+    bbox = area_bbox(ctx, CLIP_BUFFER)
+    pts = osm.read(got["osm"], "points", bbox, where="natural = 'tree'")
+    pts = pts[shapely.within(pts.geometry.to_numpy(), clip)]
+    rows = osm.read(got["osm"], "lines", bbox, where="natural = 'tree_row'")
+    rows = rows[shapely.intersects(rows.geometry.to_numpy(), clip)]
+    rows = rows.assign(geometry=shapely.intersection(rows.geometry.to_numpy(), clip))
+    mapped = trees.from_osm(pts, rows)
+    ground_ipr = ipr[ipr["ground"] & ipr["class_id"].isin(trees.WOOD_CLASSES)]
+    taken = mapped[["x", "y"]].to_numpy() if len(mapped) else np.empty((0, 2))
+    fill = trees.wood_fill(shapely.get_parts(ground_ipr.geometry.to_numpy()), taken)
+    tr = trees.to_frame(pd.concat([mapped, fill], ignore_index=True))
+
     rep = StageReport()
+    rep.outputs[f"{GPKG}:trees"] = write_layer(tr, out / GPKG, "trees")
     rep.outputs[f"{GPKG}:landuse"] = write_layer(ipr, out / GPKG, "landuse")
     rep.outputs[f"{GPKG}:osm_landuse"] = write_layer(o, out / GPKG, "osm_landuse")
     ground = ipr[ipr["ground"]]
@@ -120,5 +134,7 @@ def run(ctx: Context) -> StageReport:
         "osm_polygons": len(o),
         "osm_by_class": o["kind"].value_counts().sort_index().to_dict(),
         "osm_named": int(o["name"].notna().sum()),
+        "trees_by_source": tr["source"].value_counts().sort_index().to_dict(),
+        "trees_estimated_height_share": round(float(tr["estimate"].mean()), 3) if len(tr) else 0.0,
     }
     return rep

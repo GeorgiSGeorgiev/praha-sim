@@ -122,6 +122,26 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
 
+    tr = meta.scene_frame(read_layer(lgpkg, "trees"))
+    if len(tr):
+        tx_, tz_ = (
+            np.floor(shapely.get_x(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
+            np.floor(shapely.get_y(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
+        )
+        flags = tr["kind"].to_numpy(dtype=int) | np.where(tr["estimate"].astype(bool), 2, 0)
+        arr = np.column_stack(
+            [
+                shapely.get_x(tr.geometry.to_numpy()),
+                shapely.get_y(tr.geometry.to_numpy()),
+                tr["height_m"],
+                flags,
+            ]
+        )
+        inp.trees = {}
+        for key in set(zip(tx_.tolist(), tz_.tolist(), strict=True)):
+            sel = (tx_ == key[0]) & (tz_ == key[1])
+            inp.trees[key] = arr[sel]
+
     pois = meta.scene_frame(read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois"))
     attr_rows = meta.attrs_rows(bld, pop, meta.pois_by_building(pois))
     infos = []
@@ -215,6 +235,7 @@ def run(ctx: Context) -> StageReport:
         "roof_faces": len(prep.faces),
         "lines_lod": [sum(len(v) for v in per_lod[lod].values()) for lod in LODS],
         "bridge_groups": len(bh.ends),
+        "trees": len(tr),
         "water_bodies": len(wb),
         "water_pieces": sum(len(v) for v in pieces.values()),
         "water_levels_m": sorted({round(lv, 1) for v in pieces.values() for g, lv in v if g.area > 20000}),

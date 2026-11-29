@@ -1,0 +1,130 @@
+"""Trees for rendering (07_landuse layer `trees`). Every output row is OSM-derived (ODbL) or estimated.
+
+Sources, in order:
+1. OSM `natural=tree` nodes. Tag heights are used where present; otherwise the height is estimated.
+2. OSM `natural=tree_row` lines, sampled every ROW_SPACING m (estimated positions and heights).
+3. A deterministic jittered grid inside wooded land use (IPR ground classes forest/trees, which are
+   not tree surveys), marked `estimate`. It stands in for woods until a licensed tree inventory is
+   available (the IPR "vegetační prvky" layer's licence is unconfirmed; see docs/STATUS.md).
+
+Heights are estimated per leaf type with a seeded ±20 % variation. All estimates are flagged.
+"""
+
+from __future__ import annotations
+
+import zlib
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import shapely
+
+ROW_SPACING = 8.0
+WOOD_SPACING = 13.0
+WOOD_CLASSES = {16, 17}  # forest, trees
+DEFAULT_H = {"broadleaved": 12.0, "needleleaved": 15.0, None: 11.0}
+KIND = {"broadleaved": 0, "needleleaved": 1}
+SOURCES = ("osm_node", "osm_row", "wood_fill")
+
+
+def _num(v) -> float:
+    try:
+        return float(str(v).replace("m", "").replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def _jitter(keys: np.ndarray) -> np.ndarray:
+    """Deterministic factor in [0.8, 1.2] from string keys."""
+    return np.array([0.8 + 0.4 * ((zlib.crc32(k.encode()) % 1000) / 999) for k in keys])
+
+
+def from_osm(points: pd.DataFrame, lines: pd.DataFrame) -> pd.DataFrame:
+    """points/lines: OSM rows (EPSG:5514) already filtered to natural=tree / natural=tree_row."""
+    rows = []
+    if len(points):
+        h = points["height"].map(_num).to_numpy() if "height" in points else np.full(len(points), np.nan)
+        leaf = points["leaf_type"].where(points["leaf_type"].isin(KIND)) if "leaf_type" in points else None
+        leaf = leaf.to_numpy(dtype=object) if leaf is not None else np.full(len(points), None)
+        est = ~np.isfinite(h) | (h <= 1) | (h > 45)
+        base = np.array([DEFAULT_H.get(x, DEFAULT_H[None]) for x in leaf])
+        keys = points["osm_id"].astype(str).to_numpy()
+        rows.append(
+            pd.DataFrame(
+                {
+                    "x": shapely.get_x(points.geometry.to_numpy()),
+                    "y": shapely.get_y(points.geometry.to_numpy()),
+                    "height_m": np.where(est, base * _jitter(keys), h),
+                    "leaf": leaf,
+                    "estimate": est,
+                    "source": "osm_node",
+                    "osm_id": keys,
+                }
+            )
+        )
+    for oid, g in zip(lines.get("osm_id", []), lines.geometry, strict=False):
+        if g is None or g.is_empty:
+            continue
+        n = max(int(g.length // ROW_SPACING), 1)
+        pts = shapely.line_interpolate_point(g, np.linspace(0, g.length, n + 1))
+        keys = np.array([f"{oid}:{i}" for i in range(len(pts))])
+        rows.append(
+            pd.DataFrame(
+                {
+                    "x": shapely.get_x(pts),
+                    "y": shapely.get_y(pts),
+                    "height_m": DEFAULT_H[None] * _jitter(keys),
+                    "leaf": None,
+                    "estimate": True,
+                    "source": "osm_row",
+                    "osm_id": str(oid),
+                }
+            )
+        )
+    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+
+
+def wood_fill(woods: np.ndarray, taken: np.ndarray) -> pd.DataFrame:
+    """Jittered grid points inside wooded polygons, skipping points within 6 m of mapped trees."""
+    out = []
+    tree = shapely.STRtree(shapely.points(taken)) if len(taken) else None
+    for i, poly in enumerate(woods):
+        minx, miny, maxx, maxy = poly.bounds
+        gx, gy = np.meshgrid(np.arange(minx, maxx, WOOD_SPACING), np.arange(miny, maxy, WOOD_SPACING))
+        gx, gy = gx.ravel(), gy.ravel()
+        if not len(gx):
+            continue
+        keys = np.array([f"wood{i}:{a:.0f}:{b:.0f}" for a, b in zip(gx, gy, strict=True)])
+        jx = (_jitter(keys) - 1.0) * WOOD_SPACING * 1.2
+        jy = (_jitter(np.char.add(keys, "y")) - 1.0) * WOOD_SPACING * 1.2
+        x, y = gx + jx, gy + jy
+        inside = shapely.contains_xy(poly, x, y)
+        x, y, keys = x[inside], y[inside], keys[inside]
+        if tree is not None and len(x):
+            near = tree.query(shapely.points(x, y), predicate="dwithin", distance=6.0)
+            keep = np.ones(len(x), dtype=bool)
+            keep[np.unique(near[0])] = False
+            x, y, keys = x[keep], y[keep], keys[keep]
+        out.append(
+            pd.DataFrame(
+                {
+                    "x": x,
+                    "y": y,
+                    "height_m": 14.0 * _jitter(keys),
+                    "leaf": None,
+                    "estimate": True,
+                    "source": "wood_fill",
+                    "osm_id": None,
+                }
+            )
+        )
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def to_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
+    df = df.round({"height_m": 1}).sort_values(["source", "x", "y"], kind="stable").reset_index(drop=True)
+    df["kind"] = df["leaf"].map(KIND).fillna(0).astype(int)
+    geom = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
+    return gpd.GeoDataFrame(
+        df[["height_m", "kind", "estimate", "source", "osm_id"]], geometry=geom, crs="EPSG:5514"
+    )

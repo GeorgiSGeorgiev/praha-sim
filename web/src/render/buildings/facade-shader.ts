@@ -179,8 +179,12 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
       col = mix(col, vTrim, frame * fine);
     }
   }
-  if (y > top - 0.55) col = mix(col, vTrim, orn > 0.5 ? 0.85 : 0.4); // cornice band
-  else if (y > top - 0.7) col *= 0.78; // its shadow
+  // ground-floor band on street fronts: its own tone, so shops and portals read as a base
+  if (ground && role == 1) col = mix(col, vTrim * 0.82, shopfront ? 0.55 : 0.3);
+  // cornice: a band of trim colour under the eave with a strong shadow below it (bolder on ornate eras)
+  float cw = orn >= 3.0 ? 0.9 : 0.6;
+  if (y > top - cw) col = mix(col, vTrim, orn > 0.5 ? 0.9 : 0.45);
+  else if (y > top - cw - 0.25) col *= 0.62;
 
   float h = facHash(vec3(vFac2.w, bi, fi));
   vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);

@@ -78,4 +78,10 @@ class Palettes:
             base = _rgb(ROOF_BY_MATERIAL[material])
             j = 1 + (2 * _hash("roofj", building) - 1) * 0.05
             return tuple(int(max(0, min(255, round(v * j)))) for v in base)
-        return self.pick(code, "roof", ku, None, building, block)
+        r, g, b = self.pick(code, "roof", ku, None, building, block)
+        # clay and slate roofs weather unevenly: per-building darkening and a drift towards brown
+        w = 0.72 + 0.28 * _hash("weather", building)
+        t = 0.45 * _hash("brown", building)
+        brown = (112, 78, 62)
+        mix = [(1 - t) * c + t * bc for c, bc in zip((r, g, b), brown, strict=True)]
+        return tuple(int(max(0, min(255, round(c * w)))) for c in mix)

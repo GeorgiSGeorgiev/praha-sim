@@ -48,3 +48,4 @@ Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relati
 ## Score history
 | date | build | avg | lowest (id: score) | notes |
 |---|---|---|---|---|
+| 2026-11-29 | M2b part 2 (LOD1 shader facades, Medium, UHD 630) | 3.05 | vysehrad-cubist: 2.3 | Window grids, party walls and night lights work. Weak: uniform terracotta roofs, ground floors like upper floors, no cornices/dormers, flat grey modern blocks, cubist villas not identified. After scoring: roof weathering, ground-floor band and bolder cornice added (not re-scored). |

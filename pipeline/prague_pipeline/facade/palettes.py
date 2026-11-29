@@ -1,0 +1,81 @@
+"""Wall, trim and roof colours from data/curated/era_palettes*.yaml (era × district, seeded).
+
+The research gives each palette a variation width. `wide` (historic streets) picks per building;
+`narrow` (one panel estate, one developer block) picks per wall-joined block, so neighbours share
+a colour as they do in reality; `medium` picks per building with a smaller lightness jitter.
+All palettes are estimates (the IPR orthophoto that would give real roof colours is not licensed).
+"""
+
+from __future__ import annotations
+
+import zlib
+
+FALLBACK = {"wall": "#D8D0C0", "trim": "#EFEBE2", "roof": "#8E5B47", "ground_floor": "#B9B2A6"}
+ROOF_BY_MATERIAL = {"bitumen": "#77777A", "copper": "#5E8B78", "glass": "#8FA3AE", "green": "#6E8B57"}
+JITTER = {"wide": 0.07, "medium": 0.04, "narrow": 0.015}
+
+
+def _hash(*parts: object) -> float:
+    return (zlib.crc32(":".join(map(str, parts)).encode()) % 100000) / 100000.0
+
+
+def _rgb(h: str) -> tuple[int, int, int]:
+    return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
+
+
+class Palettes:
+    def __init__(self, records: list[dict]):
+        self.recs = records
+
+    def find(self, code: str, part: str, ku: str, variant: str | None) -> dict | None:
+        cands = [r for r in self.recs if r.get("code") == code and r.get("part") == part]
+        if not cands:
+            return None
+
+        def score(r: dict) -> int:
+            s = 0
+            if r.get("ku"):
+                if ku not in r["ku"]:
+                    return -1
+                s += 4
+            rv = r.get("variant") or next(
+                (k for k in ("insulated", "original") if k in r.get("id", "")), None
+            )
+            if rv:
+                if variant and rv == variant:
+                    s += 2
+                elif rv == "original":
+                    s += 0
+                else:
+                    s -= 1
+            return s
+
+        best = max(cands, key=score)
+        return best if score(best) >= 0 else None
+
+    def pick(self, code: str, part: str, ku: str, variant: str | None, building: int, block: int) -> tuple:
+        """sRGB bytes for one building."""
+        r = self.find(code, part, ku, variant)
+        if r is None:
+            return _rgb(FALLBACK[part])
+        var = r.get("variation", "medium")
+        key = block if var == "narrow" else building
+        cols = r["colors"]
+        w = r.get("weights") or [1] * len(cols)
+        u = _hash(code, part, key) * sum(w)
+        acc = 0.0
+        choice = cols[-1]
+        for c, wi in zip(cols, w, strict=True):
+            acc += wi
+            if u < acc:
+                choice = c
+                break
+        j = 1 + (2 * _hash("jitter", part, building) - 1) * JITTER.get(var, 0.04)
+        return tuple(int(max(0, min(255, round(v * j)))) for v in _rgb(choice))
+
+    def roof(self, code: str, material: str, ku: str, building: int, block: int) -> tuple:
+        if material in ROOF_BY_MATERIAL:
+            base = _rgb(ROOF_BY_MATERIAL[material])
+            j = 1 + (2 * _hash("roofj", building) - 1) * 0.05
+            return tuple(int(max(0, min(255, round(v * j)))) for v in base)
+        return self.pick(code, "roof", ku, None, building, block)

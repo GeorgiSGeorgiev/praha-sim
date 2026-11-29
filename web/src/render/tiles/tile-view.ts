@@ -10,6 +10,7 @@ import {
   waterMaterial,
 } from '../materials';
 import { roofColor, wallColor } from '../style';
+import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
 
@@ -162,6 +163,10 @@ export class TileView {
       const w = wallColor(id);
       const r = roofColor(id, p.info.roofShape[i]!);
       rec.set([w[0], w[1], w[2], 0, r[0], r[1], r[2], 0], i * TEXELS_PER_BUILDING * 4);
+      rec.set(
+        p.info.facade.subarray(i * FACADE_BYTES, (i + 1) * FACADE_BYTES),
+        (i * TEXELS_PER_BUILDING + 2) * 4,
+      );
     }
     this.records = dataTexture(rec, RECORD_WIDTH, rows, THREE.RGBAFormat);
     this.textures.push(this.records);
@@ -175,6 +180,8 @@ export class TileView {
       g.setAttribute('aFacade', new THREE.BufferAttribute(m.uv, 2));
       g.setAttribute('aBuilding', new THREE.BufferAttribute(m.building, 1));
       g.setAttribute('aKind', new THREE.BufferAttribute(m.kind, 1));
+      g.setAttribute('aEdge', new THREE.BufferAttribute(m.edge, 4));
+      g.setAttribute('aEdgeLen', new THREE.BufferAttribute(m.edgeLen, 1));
       g.setIndex(new THREE.BufferAttribute(m.index, 1));
       g.computeBoundingSphere();
       g.computeBoundingBox();

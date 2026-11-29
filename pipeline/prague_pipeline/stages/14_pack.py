@@ -33,6 +33,7 @@ DEPENDS = [
     "02_terrain",
     "03_buildings",
     "04_era_classify",
+    "05_facade_params",
     "06_roads",
     "07_landuse",
     "08_pois",
@@ -128,6 +129,14 @@ def run(ctx: Context) -> StageReport:
     )
 
     inp.facade = facade_pack.records(prep.b, era)
+    fdir = ctx.paths.build("05_facade_params")
+    fac = pd.read_csv(fdir / "facade.csv")
+    facade_pack.fill_params(inp.facade, prep.b, fac)
+    edges = pd.read_csv(fdir / "edges.csv")
+    for a in ("0", "1"):
+        pts = to_scene(shapely.points(edges[f"x{a}"].to_numpy(), edges[f"y{a}"].to_numpy()))
+        edges[f"sx{a}"], edges[f"sz{a}"] = shapely.get_x(pts), shapely.get_y(pts)
+    inp.edges = facade_pack.EdgeLookup(edges, fac)
     tr = meta.scene_frame(read_layer(lgpkg, "trees"))
     if len(tr):
         tx_, tz_ = (

@@ -7,14 +7,22 @@ import { BFLAG, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { Grow } from './grow';
 
 export const KIND = { wall: 0, roof: 1, upper: 2, cap: 3 } as const;
+/** Edge role for walls under roof faces (gables, steps): not a footprint edge (section 3 has 1–4). */
+export const ROLE_GABLE = 5;
+export const EDGE_BYTES = 4;
+const NO_EDGES = new Uint8Array(0);
 const CAP_DROP = 0.15; // cap under real roof faces sits this far below roofMin to avoid z-fighting
 
 export interface BuildingMesh {
   position: Float32Array;
   normal: Int8Array;
-  uv: Float32Array; // walls: (metres along ring, metres above wall bottom); roofs: (x, z)
+  uv: Float32Array; // walls: (metres along the edge, metres above wall bottom); roofs: (x, z)
   building: Uint16Array; // tile-local building index
   kind: Uint8Array;
+  /** Per vertex, EDGE_BYTES: tile section 3 record of the wall's footprint edge (zeros elsewhere). */
+  edge: Uint8Array;
+  /** Per vertex: length of the wall's edge in metres (0 for roofs and caps). */
+  edgeLen: Float32Array;
   index: Uint32Array;
 }
 
@@ -24,7 +32,22 @@ class Out {
   uv = new Grow(Float32Array, 1 << 15);
   bld = new Grow(Uint16Array, 1 << 14);
   kind = new Grow(Uint8Array, 1 << 14);
+  edge = new Grow(Uint8Array, 1 << 16);
+  elen = new Grow(Float32Array, 1 << 14);
   idx = new Grow(Uint32Array, 1 << 16);
+  /** Edge record and length stamped on every vertex emitted until changed. */
+  e0 = 0;
+  e1 = 0;
+  e2 = 0;
+  e3 = 0;
+  len = 0;
+  setEdge(e0: number, e1: number, e2: number, e3: number, len: number) {
+    this.e0 = e0;
+    this.e1 = e1;
+    this.e2 = e2;
+    this.e3 = e3;
+    this.len = len;
+  }
   get vcount(): number {
     return this.bld.length;
   }
@@ -45,6 +68,9 @@ class Out {
     this.uv.push2(u, v);
     this.bld.push1(b);
     this.kind.push1(k);
+    this.edge.push2(this.e0, this.e1);
+    this.edge.push2(this.e2, this.e3);
+    this.elen.push1(this.len);
   }
   tri(a: number, b: number, c: number) {
     this.idx.push3(a, b, c);
@@ -56,6 +82,8 @@ class Out {
       uv: this.uv.take(),
       building: this.bld.take(),
       kind: this.kind.take(),
+      edge: this.edge.take(),
+      edgeLen: this.elen.take(),
       index: this.idx.take(),
     };
   }
@@ -191,6 +219,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
   const B = tile.buildings;
   const o = new Out();
   const party = partyTops(tile);
+  const E = tile.buildings.edges ?? NO_EDGES;
   let ring = 0;
   let vq = 0; // footprint vertex cursor (pairs)
   let face = 0;
@@ -228,14 +257,17 @@ export function buildBuildings(tile: Tile): BuildingMesh {
       if (hole) polyHoles.push(polyXz.length / 2);
       for (let i = 0; i < n; i++) polyXz.push(xs[i]!, zs[i]!);
       const side = (signedArea(xs, zs) > 0 ? 1 : -1) * (hole ? -1 : 1);
-      let u = 0;
       const v0 = vq - n;
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
         const bottom = Math.max(yb, party[v0 + i]!);
-        wallQuad(o, xs[i]!, zs[i]!, xs[j]!, zs[j]!, bottom, yr, yr, side, u, yb, b, KIND.wall);
-        u += Math.hypot(xs[j]! - xs[i]!, zs[j]! - zs[i]!);
+        const len = Math.hypot(xs[j]! - xs[i]!, zs[j]! - zs[i]!);
+        const e = (v0 + i) * EDGE_BYTES;
+        if (E.length) o.setEdge(E[e]!, E[e + 1]!, E[e + 2]!, E[e + 3]!, len);
+        else o.setEdge(0, 0, 0, 0, len);
+        wallQuad(o, xs[i]!, zs[i]!, xs[j]!, zs[j]!, bottom, yr, yr, side, 0, yb, b, KIND.wall);
       }
+      o.setEdge(0, 0, 0, 0, 0);
     }
     flushCap();
     // roof faces and upper walls ------------------------------------------------------------
@@ -299,6 +331,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
     }
     for (let e = 0; e < ed.length; e += 8) {
       if (ed[e + 7] !== 1) continue;
+      o.setEdge(ROLE_GABLE, 0, 0, 0, Math.hypot(ed[e + 3]! - ed[e]!, ed[e + 4]! - ed[e + 1]!));
       wallQuad(
         o,
         ed[e]!,
@@ -315,6 +348,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
         KIND.upper,
       );
     }
+    o.setEdge(0, 0, 0, 0, 0);
   }
   return o.take();
 }

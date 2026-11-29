@@ -67,6 +67,7 @@ def prepare(bld: pd.DataFrame, roof_faces: pd.DataFrame, population: pd.DataFram
             "fp": fp,
             "area": shapely.area(fp),
             "wall_bottom": wall_bottom,
+            "base_abs": base,
             "eave_abs": base + b["eave_h"].to_numpy(dtype=float),
             "ridge_abs": base + b["ridge_h"].to_numpy(dtype=float),
             "roof_shape": b["roof_shape"].to_numpy(dtype=int),
@@ -120,7 +121,9 @@ def heights_for(p: Prepared, rows: np.ndarray, lod: int) -> np.ndarray:
     return np.concatenate(vals) if vals else np.empty(0)
 
 
-def encode(p: Prepared, rows: np.ndarray, lod: int, tx: int, tz: int, base: int) -> list[Arr]:
+def encode(
+    p: Prepared, rows: np.ndarray, lod: int, tx: int, tz: int, base: int, extra: dict | None = None
+) -> list[Arr]:
     b = p.b.iloc[rows]
     fps = b["fp"].to_numpy()
     if LOD_SIMPLIFY[lod]:
@@ -129,6 +132,8 @@ def encode(p: Prepared, rows: np.ndarray, lod: int, tx: int, tz: int, base: int)
     parts, part_owner = polygons(fps)
     fp_tab, kept = ring_table(parts, tx, tz)
     part_owner = part_owner[kept]
+    if extra is not None:  # the packed rings, for the facade edge section (pack/facade_pack.py)
+        extra["fp_tab"] = fp_tab
     rings_per_b = np.bincount(
         np.repeat(part_owner, fp_tab.poly_rings.astype(int)), minlength=len(rows)
     ).astype(np.uint16)
@@ -159,6 +164,9 @@ def encode(p: Prepared, rows: np.ndarray, lod: int, tx: int, tz: int, base: int)
         roof_min = (roof_min + ridge) / 2
     roof_min = np.maximum(roof_min, b["wall_bottom"].to_numpy() + 1.0)
     flags = flags | np.where(cap, FLAG_CAP, 0)
+
+    if extra is not None:
+        extra["rings_per_b"] = rings_per_b
 
     def u16(v):
         return np.asarray(v, dtype=np.uint16)

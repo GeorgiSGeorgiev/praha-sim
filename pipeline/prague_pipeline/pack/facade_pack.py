@@ -69,3 +69,102 @@ def records(b: pd.DataFrame, era: pd.DataFrame | None) -> np.ndarray:
     rec[:, OFF["flags"]] = flags
     rec[:, OFF["renovation"]] = e["renovation"].map(RENOVATION).fillna(0).astype(int).to_numpy()
     return rec
+
+
+# --- facade parameters (05_facade_params) -----------------------------------------------------------
+def _dm(v: np.ndarray) -> np.ndarray:
+    return np.clip(np.round(np.nan_to_num(v.astype(float)) * 10), 0, 255).astype(np.uint8)
+
+
+def fill_params(rec: np.ndarray, b: pd.DataFrame, fac: pd.DataFrame | None) -> None:
+    """Fill offsets 7–27 from facade.csv (in place). Plinth = ground level above the wall foot."""
+    if fac is None:
+        return
+    f = fac.set_index("building_id").reindex(b["building_id"].to_numpy())
+    rec[:, OFF["floors"]] = f["floors"].fillna(0).clip(0, 255).astype(int).to_numpy()
+    rec[:, OFF["ground_h_dm"]] = _dm(f["ground_h"].to_numpy())
+    rec[:, OFF["storey_h_dm"]] = _dm(f["storey_h"].to_numpy())
+    rec[:, OFF["bay_w_dm"]] = _dm(f["bay_w"].to_numpy())
+    rec[:, OFF["ground_floor"]] = f["ground_floor_id"].fillna(0).astype(int).to_numpy()
+    rec[:, OFF["corner"]] = f["corner_id"].fillna(0).astype(int).to_numpy()
+    rec[:, OFF["ornament"]] = f["ornament"].fillna(0).astype(int).to_numpy()
+    rec[:, OFF["roof_material"]] = f["roof_material_id"].fillna(0).astype(int).to_numpy()
+    attic = f["attic"].fillna(0).astype(int).to_numpy()
+    rec[:, OFF["attic_dormers"]] = (attic << 4) | f["dormers"].fillna(0).astype(int).to_numpy()
+    for name, col in (("wall_rgb", "wall"), ("trim_rgb", "trim"), ("roof_rgb", "roof")):
+        h = f[col].fillna("#000000").astype(str)
+        for k in range(3):
+            rec[:, OFF[name] + k] = h.str[1 + 2 * k : 3 + 2 * k].apply(lambda s: int(s, 16)).to_numpy()
+    rec[:, OFF["plinth_dm"]] = _dm((b["base_abs"] - b["wall_bottom"]).to_numpy())
+    rec[:, OFF["kit"]] = (
+        f["window_id"].fillna(0).astype(int).to_numpy()
+    )  # low byte: window shape (until part 3)
+
+
+# --- facade edges (tile section 3) --------------------------------------------------------------------
+EDGE_BYTES = 4
+
+
+class EdgeLookup:
+    """Original footprint edges (05 edges.csv, scene frame) grouped by building id."""
+
+    def __init__(self, edges: pd.DataFrame, fac: pd.DataFrame):
+        e = edges.sort_values(["building_id", "ring", "edge"]).reset_index(drop=True)
+        self.ids = e["building_id"].to_numpy(dtype=np.int64)
+        self.mid = np.column_stack([(e["sx0"] + e["sx1"]) / 2, (e["sz0"] + e["sz1"]) / 2])
+        self.p0 = e[["sx0", "sz0"]].to_numpy()
+        self.p1 = e[["sx1", "sz1"]].to_numpy()
+        self.role = e["role"].to_numpy(dtype=np.uint8)
+        self.corner = e["corner"].to_numpy(dtype=np.uint8)
+        f = fac.set_index("building_id")
+        self.bay_w = f["bay_w"]
+        self.gf = f["ground_floor_id"]
+        self.portal = f["ground_floor"] == "portal"
+
+    def of(self, bid: int) -> slice:
+        lo, hi = np.searchsorted(self.ids, [bid, bid + 1])
+        return slice(int(lo), int(hi))
+
+
+def _seg_dist(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    ab = b - a
+    t = np.clip(((p - a) * ab).sum(axis=1) / np.maximum((ab * ab).sum(axis=1), 1e-9), 0, 1)
+    return np.hypot(*(a + ab * t[:, None] - p).T)
+
+
+def edge_section(extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: float) -> np.ndarray:
+    """EDGE_BYTES per packed footprint vertex (the edge from it to the next vertex of its ring):
+    [role | corner << 3, bays, ground-floor id (street edges only), entrance bay + 1 (0 = none)]."""
+    tab = extra["fp_tab"]
+    xz = tab.xz.astype(float) / 32.0 + np.array([ox, oz])
+    out = np.zeros((len(xz), EDGE_BYTES), dtype=np.uint8)
+    ring_verts = tab.ring_verts.astype(int)
+    ring_start = np.r_[0, np.cumsum(ring_verts)]
+    ring = 0
+    for bi, nr in enumerate(extra["rings_per_b"].astype(int)):
+        bid = int(ids[bi])
+        sl = look.of(bid)
+        bay_w = float(look.bay_w.get(bid, 3.0) or 3.0)
+        best_len, best_v = 0.0, -1
+        for _ in range(nr):
+            s, n = ring_start[ring], ring_verts[ring]
+            a = xz[s : s + n]
+            b = np.roll(a, -1, axis=0)
+            if sl.stop > sl.start:
+                for k in range(n):
+                    m = (a[k] + b[k]) / 2
+                    d = _seg_dist(np.repeat(m[None], sl.stop - sl.start, 0), look.p0[sl], look.p1[sl])
+                    j = sl.start + int(np.argmin(d))
+                    role = int(look.role[j])
+                    length = float(np.hypot(*(b[k] - a[k])))
+                    bays = max(1, round(length / bay_w)) if role in (1, 2, 3) and length >= 0.6 * bay_w else 0
+                    out[s + k, 0] = role | (int(look.corner[j]) << 3)
+                    out[s + k, 1] = min(bays, 255)
+                    if role == 1:
+                        out[s + k, 2] = int(look.gf.get(bid, 0) or 0)
+                        if length > best_len and bays:
+                            best_len, best_v = length, s + k
+            ring += 1
+        if best_v >= 0 and bool(look.portal.get(bid, False)):
+            out[best_v, 3] = out[best_v, 1] // 2 + 1
+    return out.reshape(-1)

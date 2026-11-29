@@ -73,6 +73,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, tier.physicalSky);
   const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
+  shared.uDetail.value = tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2;
 
   const pool = new MeshPool(tier.workers);
   const tiles = new TileManager(

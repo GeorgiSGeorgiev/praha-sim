@@ -1,0 +1,174 @@
+// LOD1 facade shader (M2b part 2): windows, ground floors and relief drawn on the massing walls
+// from each building's facade record (tile section 2) and its wall's edge record (section 3).
+// Every number comes from the record: floors, storey heights, bay width, ground-floor type, ornament,
+// window shape, colours. The shader only turns them into pixels. Far away the detail fades into
+// the average wall/glass colour, so the window grid never shimmers.
+//
+// Record texels (RGBA8, TEXELS_PER_BUILDING per building): 0 = hashed wall rgb + flags, 1 = roof rgb +
+// lens value, 2..9 = the 32-byte facade record (docs/schemas.md).
+
+/** Window shape ids (pipeline era/codes.py WINDOW_SHAPES order + 1). */
+export const WINDOW = {
+  rect: 1,
+  segmental: 2,
+  arched: 3,
+  lancet: 4,
+  square: 5,
+  ribbon: 6,
+  panel: 7,
+  curtain: 8,
+  multipane: 9,
+};
+
+export const FACADE_VERTEX_DECL = /* glsl */ `
+attribute vec4 aEdge;
+attribute float aEdgeLen;
+flat varying vec4 vFac0; // floors, ground-floor height, storey height, plinth (m)
+flat varying vec4 vFac1; // era, ornament, window shape, typology
+flat varying vec4 vFac2; // bay width (m), ground-floor type, flags, seed
+flat varying vec3 vTrim;
+flat varying vec4 vEdge; // role | corner << 3, bays, ground-floor type, entrance bay + 1
+flat varying float vEdgeLen;
+flat varying float vKind;
+varying vec2 vUV;
+`;
+
+/** Runs after `bi`, `kind` and the base colour are known; may replace `base` with record colours. */
+export const FACADE_VERTEX_MAIN = (tpb: number) => /* glsl */ `
+vec4 r2 = texelFetch(uRecords, recordTexel(${tpb} * bi + 2), 0) * 255.0;
+vec4 r3 = texelFetch(uRecords, recordTexel(${tpb} * bi + 3), 0) * 255.0;
+vec4 r4 = texelFetch(uRecords, recordTexel(${tpb} * bi + 4), 0) * 255.0;
+vec4 r5 = texelFetch(uRecords, recordTexel(${tpb} * bi + 5), 0) * 255.0;
+vec4 r6 = texelFetch(uRecords, recordTexel(${tpb} * bi + 6), 0) * 255.0;
+vec4 r7 = texelFetch(uRecords, recordTexel(${tpb} * bi + 7), 0) * 255.0;
+vec4 r8 = texelFetch(uRecords, recordTexel(${tpb} * bi + 8), 0) * 255.0;
+vec4 r9 = texelFetch(uRecords, recordTexel(${tpb} * bi + 9), 0) * 255.0;
+vFac0 = vec4(r3.w, r4.x * 0.1, r4.y * 0.1, r8.y * 0.1);
+vFac1 = vec4(r2.x, r5.y, r8.z, r2.z);
+vFac2 = vec4(r4.z * 0.1, r4.w, r3.y, r9.x + r9.y * 256.0);
+vTrim = srgb2lin(vec3(r6.w, r7.x, r7.y) / 255.0);
+vEdge = aEdge;
+vEdgeLen = aEdgeLen;
+vKind = float(kind);
+vUV = aFacade;
+bool hasFacade = r2.x > 0.5 && (r6.x + r6.y + r6.z) > 0.5;
+if (hasFacade) base = (kind == 1 || kind == 3) ? vec3(r7.z, r7.w, r8.x) / 255.0 : r6.xyz / 255.0;
+`;
+
+export const FACADE_FRAGMENT_DECL = /* glsl */ `
+uniform float uNight;
+uniform float uLens;
+uniform float uDetail;
+flat varying vec4 vFac0;
+flat varying vec4 vFac1;
+flat varying vec4 vFac2;
+flat varying vec3 vTrim;
+flat varying vec4 vEdge;
+flat varying float vEdgeLen;
+flat varying float vKind;
+varying vec2 vUV;
+
+float facHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+
+// anti-aliased rectangle coverage of p in [lo, hi]
+float facBox(vec2 p, vec2 lo, vec2 hi, vec2 fw) {
+  vec2 a = smoothstep(lo - fw, lo + fw, p) * (1.0 - smoothstep(hi - fw, hi + fw, p));
+  return a.x * a.y;
+}
+
+vec3 facadeShade(vec3 wall, out vec3 glow) {
+  glow = vec3(0.0);
+  int kind = int(vKind + 0.5);
+  if (uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
+  vec2 fw = max(fwidth(vUV), vec2(1e-4));
+  float pix = max(fw.x, fw.y);
+  float y = vUV.y - vFac0.w;
+  if (y < 0.0) return wall * 0.72; // plinth below the ground floor level
+  int role = int(vEdge.x + 0.5) - (int(vEdge.x + 0.5) / 8) * 8;
+  float bays = vEdge.y;
+  if (kind == 2 || role == 4 || role == 0 || bays < 0.5) {
+    // gables, party and fire walls: blank plaster with faint weathering
+    return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w)));
+  }
+  float floors = max(vFac0.x, 1.0);
+  float gfH = max(vFac0.y, 2.2);
+  float stH = max(vFac0.z, 2.2);
+  float top = gfH + (floors - 1.0) * stH;
+  if (y > top + 0.05) return wall; // attic or roof wall above the last storey
+  int era = int(vFac1.x + 0.5);
+  float orn = role == 2 ? 0.0 : vFac1.y; // courtyard sides stay plain
+  int shape = int(vFac1.z + 0.5);
+  float detail = 1.0 - smoothstep(0.35, 1.1, pix); // windows stay legible to ~1 m per pixel
+  float fine = 1.0 - smoothstep(0.08, 0.28, pix); // surrounds, joints, rustication fade first
+
+  bool ground = y < gfH;
+  float fi = ground ? 0.0 : 1.0 + floor((y - gfH) / stH);
+  float fy = ground ? y : mod(y - gfH, stH);
+  float fh = ground ? gfH : stH;
+  float bw = vEdgeLen / bays;
+  float bx = vUV.x / bw;
+  float bi = floor(bx);
+  float lx = (bx - bi) * bw;
+
+  float ww;
+  float wh;
+  float sill;
+  if (shape == 6) { ww = bw * 0.94; wh = fh * 0.42; sill = fh * 0.32; }
+  else if (shape == 8) { ww = bw - 0.10; wh = fh - 0.30; sill = 0.15; }
+  else if (shape == 7) { ww = bw * 0.50; wh = fh * 0.48; sill = fh * 0.32; }
+  else if (shape == 9) { ww = bw * 0.72; wh = fh * 0.62; sill = fh * 0.22; }
+  else if (shape == 4) { ww = bw * 0.42; wh = fh * 0.70; sill = fh * 0.18; }
+  else if (shape == 5) { ww = bw * 0.45; wh = ww; sill = fh * 0.40; }
+  else { ww = min(bw * 0.5, 1.35); wh = fh * 0.56; sill = fh * 0.30; }
+  int gf = int(vEdge.z + 0.5);
+  bool shopfront = ground && role == 1 && (gf == 2 || gf == 7);
+  bool portal = ground && role == 1 && vEdge.w > 0.5 && abs(bi - (vEdge.w - 1.0)) < 0.5;
+  if (ground && !shopfront) { sill = max(sill, 0.9); wh = min(wh, gfH - sill - 0.5); }
+  if (shopfront) { ww = bw * 0.82; sill = 0.35; wh = gfH - 0.9; }
+  if (portal) { ww = min(bw * 0.8, 2.8); sill = 0.0; wh = gfH - 0.35; }
+
+  vec2 p = vec2(lx - bw * 0.5, fy);
+  vec2 lo = vec2(-ww * 0.5, sill);
+  vec2 hi = vec2(ww * 0.5, sill + wh);
+  float win = facBox(p, lo, hi, fw);
+  if ((shape == 3 || shape == 4 || shape == 2 || portal) && !shopfront) {
+    float r = shape == 2 ? ww : ww * 0.5;
+    vec2 c = vec2(0.0, sill + wh - r * (shape == 2 ? 0.25 : 1.0));
+    if (p.y > c.y) win *= 1.0 - smoothstep(-fw.y, fw.y, length(p - c) - r);
+  }
+
+  vec3 col = wall;
+  if (uDetail > 0.5 && fine > 0.01) {
+    if (era == 11 || era == 12) { // panel joints
+      float j = min(min(lx, bw - lx), min(fy, fh - fy));
+      col *= 1.0 - 0.28 * fine * (1.0 - smoothstep(0.02, 0.02 + 1.5 * pix, j));
+    }
+    if (ground && orn >= 4.0 && (era == 5 || era == 6 || era == 10)) { // rusticated ground floor
+      float g = abs(fract(y / 0.45) - 0.5) * 0.45;
+      col *= 1.0 - 0.14 * fine * (1.0 - smoothstep(0.015, 0.015 + fw.y, g));
+    }
+    if (orn >= 2.0 && !ground && abs(y - gfH - 0.12) < 0.12) col = mix(col, vTrim, 0.8 * fine); // string course
+    float sur = (orn >= 2.0 && !shopfront && !portal) ? 0.08 + 0.025 * orn : 0.0;
+    if (sur > 0.0) {
+      vec2 hi2 = hi + vec2(sur, sur * (orn >= 5.0 ? 2.4 : 1.0));
+      float frame = clamp(facBox(p, lo - vec2(sur, sur * 0.6), hi2, fw) - win, 0.0, 1.0);
+      col = mix(col, vTrim, frame * fine);
+    }
+  }
+  if (y > top - 0.55) col = mix(col, vTrim, orn > 0.5 ? 0.85 : 0.4); // cornice band
+  else if (y > top - 0.7) col *= 0.78; // its shadow
+
+  float h = facHash(vec3(vFac2.w, bi, fi));
+  vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);
+  if (shopfront) glass = vec3(0.10, 0.11, 0.11);
+  if (portal) glass = vec3(0.13, 0.085, 0.06);
+  col = mix(col, glass, win);
+
+  float lit = step(h, 0.36) * uNight;
+  glow = win * lit * vec3(1.0, 0.76, 0.42) * (shopfront ? 1.1 : 0.7);
+  float gr = clamp(ww * wh / (bw * fh), 0.0, 0.9);
+  vec3 avg = mix(wall, vec3(0.08, 0.10, 0.12), gr * 0.85);
+  glow *= mix(gr, 1.0, detail);
+  return mix(avg, col, detail);
+}
+`;

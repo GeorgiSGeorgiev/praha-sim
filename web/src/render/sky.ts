@@ -1,6 +1,7 @@
 // Sky (three's physical Sky shader on High, a cheap gradient otherwise), sun + hemisphere light, fog,
 // and a shadow camera that follows the view target and re-renders only on change.
 import * as THREE from 'three';
+import { shared } from './materials';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { SunState } from '../core/sun';
 import { GradientSky } from './gradient-sky';
@@ -59,6 +60,7 @@ export class Environment {
   setSun(st: SunState): void {
     this.sunDir.set(st.dir[0], st.dir[1], st.dir[2]).normalize();
     const day = THREE.MathUtils.clamp((st.altitudeDeg + 6) / 18, 0, 1); // fades through civil twilight
+    shared.uNight.value = 1 - day;
     const low = THREE.MathUtils.clamp(st.altitudeDeg / 25, 0, 1);
     if (this.sky instanceof GradientSky) {
       this.fog.color.copy(this.sky.setSun(this.sunDir, day, low));

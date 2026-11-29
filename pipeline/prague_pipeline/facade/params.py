@@ -1,0 +1,139 @@
+"""Per-building facade parameters from real data plus the researched era ranges (era_params).
+
+Real data sets the composition (floors, eave height, frontage, shops, shared walls, roof shape);
+the era supplies the vocabulary and the typical ranges. Where a value is free within an era range
+(bay width, ornament), it is placed by district wealth and street prominence, plus a small seeded
+offset, never outside the range the research gives.
+"""
+
+from __future__ import annotations
+
+import math
+import zlib
+
+from ..era import codes as C
+
+SHOP_CATEGORIES = {4, 15, 16, 17, 21}  # 08_pois: pharmacy, food_drink, shop_food, shop, bank
+PORTAL_ERAS = {"E03", "E04", "E05", "E06", "E07", "E10"}
+PORTAL_MIN_FRONTAGE_M = 12.0
+ORNATE_CORNER_ERAS = {"E05", "E06"}
+DORMERS = {"none": 0, "few": 1, "many": 2}
+WEALTH_POS = {"rich": 0.8, "mixed": 0.5, "plain": 0.2}
+GREEN_ROOF_SHARE = 0.2  # estimate
+
+
+def _u(*parts: object) -> float:
+    return (zlib.crc32(":".join(map(str, parts)).encode()) % 10000) / 10000.0
+
+
+def _mid(r: list[float], t: float = 0.5) -> float:
+    return r[0] + (r[1] - r[0]) * t
+
+
+def code_id(values: tuple[str, ...], v: str | None) -> int:
+    return values.index(v) + 1 if v in values else 0
+
+
+def era_record(params: dict[str, dict], era: str, typology: str, variant: str | None) -> dict:
+    """The era's parameters, with typology dimensions (churches, garages…) and variant ranges on top."""
+    p = dict(params.get(era) or {})
+    if typology and typology in params:
+        t = params[typology]
+        for k in ("floors", "storey_h", "ground_h", "bay_w", "window", "ground_floor", "ornament"):
+            if k in t:
+                p[k] = t[k]
+    vp = (p.get("variant_params") or {}).get(variant) if variant else None
+    if isinstance(vp, dict):
+        p.update(
+            {k: v for k, v in vp.items() if k in ("floors", "storey_h", "ground_h", "bay_w", "ornament")}
+        )
+    return p
+
+
+def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | None) -> dict:
+    """Facade parameters for one building. `row` keys: building_id, era, typology, floors, eave_h,
+    roof_shape, residential, shops, street_m, block."""
+    bid = row["building_id"]
+    ov = override or {}
+    eave = max(float(row["eave_h"] or 0.0), 2.0)
+    shops = row["shops"] > 0
+    gh = _mid(p.get("ground_h", [3.5, 4.0]), 0.85 if shops else 0.4)
+    st_mid = _mid(p.get("storey_h", [3.0, 3.4]))
+    floors = row["floors"] if row["floors"] and not math.isnan(row["floors"]) else None
+    if ov.get("floors"):
+        floors = int(ov["floors"])
+    if not floors:
+        floors = max(1, round((eave - gh) / st_mid) + 1)
+    floors = int(min(floors, 60))
+    if floors == 1:
+        gh, storey = eave, eave
+    else:
+        gh = min(gh, eave * 0.5)
+        storey = (eave - gh) / (floors - 1)
+        lo, hi = p.get("storey_h", [2.6, 4.5])
+        storey = min(max(storey, lo * 0.85), hi * 1.25)
+    bay_w = float(ov.get("bay_w") or _mid(p.get("bay_w", [2.6, 3.4]), 0.35 + 0.3 * _u("bay", bid)))
+
+    orn_lo, orn_hi = p.get("ornament", [1, 4])
+    t = WEALTH_POS.get(wealth, 0.5) + (0.15 if prominent else -0.1) + (_u("orn", bid) - 0.5) * 0.3
+    ornament = int(ov.get("ornament", round(orn_lo + (orn_hi - orn_lo) * min(max(t, 0.0), 1.0))))
+
+    gf_options = p.get("ground_floor") or ["plain"]
+    if ov.get("ground_floor"):
+        ground = ov["ground_floor"]
+    elif row["typology"] == "T04":
+        ground = "garage"
+    elif shops:
+        ground = "shopfront"
+    elif row["era"] in PORTAL_ERAS and row["residential"] and row["street_m"] >= PORTAL_MIN_FRONTAGE_M:
+        ground = "portal"
+    elif "lobby" in gf_options and not row["residential"]:
+        ground = "lobby"
+    else:
+        ground = "residential" if row["residential"] and "residential" in gf_options else "plain"
+
+    corners = p.get("corner") or ["none"]
+    corner = ov.get("corner") or "none"
+    if not ov.get("corner") and row["street_corners"] > 0:
+        if row["era"] in ORNATE_CORNER_ERAS and ornament >= 4 and _u("corner", bid) < 0.45:
+            corner = "turret" if "turret" in corners and floors >= 5 and _u("tur", bid) < 0.3 else "oriel"
+        elif "rounded" in corners and row["roof_shape"] == "flat" and row["era"] in {"E08", "E13", "E14"}:
+            corner = "rounded" if row["arc"] else "none"
+        elif "chamfer" in corners and row["chamfer"]:
+            corner = "chamfer"
+
+    roof_shape = row["roof_shape"]
+    material = ov.get("roof_material") or (p.get("roof") or {}).get("material", "tile")
+    if roof_shape == "flat" and material in ("tile", "slate"):
+        material = "bitumen"
+    if roof_shape == "dome":
+        material = "copper"
+    if material == "green" and _u("green", bid) >= GREEN_ROOF_SHARE:
+        material = "bitumen"  # green roofs exist on new buildings, but most flat roofs are bitumen or gravel
+    dormers = (
+        DORMERS.get((p.get("roof") or {}).get("dormers", "none"), 0) if roof_shape not in ("flat",) else 0
+    )
+    attic = 1 if roof_shape == "mansard" else 0
+    return {
+        "floors": floors,
+        "ground_h": round(gh, 2),
+        "storey_h": round(storey, 2),
+        "bay_w": round(bay_w, 2),
+        "ground_floor": ground,
+        "corner": corner,
+        "ornament": max(0, min(7, ornament)),
+        "roof_material": material,
+        "dormers": dormers,
+        "attic": attic,
+        "window": ov.get("window") or (p.get("window") or {}).get("shape", "rect"),
+    }
+
+
+def ids(fp: dict) -> dict:
+    """Record ids for the categorical fields (0 = unset)."""
+    return {
+        "ground_floor_id": code_id(C.GROUND_FLOORS, fp["ground_floor"]),
+        "corner_id": code_id(C.CORNERS, fp["corner"]),
+        "roof_material_id": code_id(C.ROOF_MATERIALS, fp["roof_material"]),
+        "window_id": code_id(C.WINDOW_SHAPES, fp["window"]),
+    }

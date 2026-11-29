@@ -1,13 +1,16 @@
 // Materials: Lambert (cheap on integrated GPUs, keeps fog and shadows) with small shader injections.
 import * as THREE from 'three';
+import { FACADE_FRAGMENT_DECL, FACADE_VERTEX_DECL, FACADE_VERTEX_MAIN } from './buildings/facade-shader';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
-export const TEXELS_PER_BUILDING = 2; // [wall rgb + flags], [roof rgb + lens value]; M2b appends facade texels
+export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
 
-/** Uniforms shared by every building material (lens mode, palette, time of day hooks). */
+/** Uniforms shared by every building material (lens mode, palette, night, detail level). */
 export const shared = {
   uLens: { value: 0 },
   uLensPalette: { value: null as THREE.Texture | null },
+  uNight: { value: 0 }, // 0 day … 1 night (window lights)
+  uDetail: { value: 1 }, // facade detail: 0 low, 1 medium, 2 high (graphics tier)
 };
 
 const SRGB = 'vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }';
@@ -19,6 +22,8 @@ export function buildingMaterial(records: THREE.DataTexture): THREE.MeshLambertM
     s.uniforms.uRecords = uRecords;
     s.uniforms.uLens = shared.uLens;
     s.uniforms.uLensPalette = shared.uLensPalette;
+    s.uniforms.uNight = shared.uNight;
+    s.uniforms.uDetail = shared.uDetail;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -31,6 +36,7 @@ uniform sampler2D uLensPalette;
 uniform float uLens;
 varying vec3 vBColor;
 varying float vSel;
+${FACADE_VERTEX_DECL}
 ${SRGB}
 ivec2 recordTexel(int t) { return ivec2(t % ${RECORD_WIDTH}, t / ${RECORD_WIDTH}); }`,
       )
@@ -42,6 +48,7 @@ vec4 wallRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi), 0)
 vec4 roofRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi + 1), 0);
 int kind = int(aKind + 0.5);
 vec3 base = (kind == 1 || kind == 3) ? roofRec.rgb : wallRec.rgb;
+${FACADE_VERTEX_MAIN(TEXELS_PER_BUILDING)}
 if (uLens > 0.5) {
   int v = int(roofRec.a * 255.0 + 0.5);
   base = texelFetch(uLensPalette, ivec2(v, 0), 0).rgb;
@@ -56,19 +63,20 @@ vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);`,
         '#include <common>',
         `#include <common>
 varying vec3 vBColor;
-varying float vSel;`,
+varying float vSel;
+${FACADE_FRAGMENT_DECL}`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
-        'vec4 diffuseColor = vec4( vBColor, opacity );',
+        'vec3 facadeGlow;\nvec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );',
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02);`,
+totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-building-v1';
+  m.customProgramCacheKey = () => 'praha-building-v2';
   return m;
 }
 

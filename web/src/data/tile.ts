@@ -5,6 +5,7 @@ export const SEC = {
   meta: 0,
   buildings: 1,
   facade: 2,
+  edges: 3,
   lines: 4,
   landuse: 5,
   trees: 6,
@@ -62,6 +63,8 @@ export interface TileBuildings {
   faceXzy: Uint16Array;
   /** FACADE_BYTES per building; all zero when the tile has no section 2 (older data). */
   facade: Uint8Array;
+  /** 4 bytes per footprint vertex (section 3: role | corner << 3, bays, ground floor, entrance bay + 1); empty when absent. */
+  edges: Uint8Array;
 }
 
 export interface TileLines {
@@ -116,6 +119,7 @@ export function parseTile(c: Container): Tile {
   const l = sec(c, SEC.lines);
   const w = sec(c, SEC.water);
   const fa = c.sections.get(SEC.facade)?.[0] as Uint8Array | undefined;
+  const ed = c.sections.get(SEC.edges)?.[0] as Uint8Array | undefined;
   const tr = c.sections.get(SEC.trees) ?? [new Uint16Array(0), new Uint8Array(0), new Uint8Array(0)];
   return {
     tx: meta[0] as number,
@@ -146,6 +150,7 @@ export function parseTile(c: Container): Tile {
       faceRingVerts: b[17] as Uint16Array,
       faceXzy: b[18] as Uint16Array,
       facade: fa ?? new Uint8Array(b[0]!.length * FACADE_BYTES),
+      edges: ed ?? new Uint8Array(0),
     },
     lines: {
       count: l[0]!.length,

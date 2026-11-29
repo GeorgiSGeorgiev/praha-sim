@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('loads the pilot data without console errors and switches language', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());

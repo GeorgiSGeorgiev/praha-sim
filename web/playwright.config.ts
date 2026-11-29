@@ -5,6 +5,8 @@ const PORT = 4173;
 export default defineConfig({
   testDir: 'tests/e2e',
   reporter: [['list']],
+  // SwiftShader renders on the CPU: parallel tests on a 2-core CI runner starve each other
+  workers: process.env.CI ? 1 : undefined,
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: `npm run preview -- --port ${PORT} --strictPort`,

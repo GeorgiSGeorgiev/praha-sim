@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from .areas import AREAS, DATA_CURATED
+from .curated_types import CHECKS
 
 REQUIRED = ("id", "name", "sources", "verified")
 
@@ -50,4 +51,9 @@ def validate_dir(directory: Path = DATA_CURATED) -> list[str]:
             problems.append(f"{path.name}: top level must be a list of records")
             continue
         problems.extend(validate_records(data, path.name))
+        check = CHECKS.get(path.name)
+        if check:
+            for i, rec in enumerate(data):
+                if isinstance(rec, dict):
+                    problems.extend(f"{path.name}[{i}] ({rec.get('id', f'#{i}')}): {p}" for p in check(rec))
     return problems

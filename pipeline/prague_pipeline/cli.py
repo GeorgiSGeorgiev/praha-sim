@@ -1,4 +1,4 @@
-"""`pp` command-line entry point: build / stats / inspect / fetch / fetch-index / validate-curated."""
+"""`pp` command-line entry point: build, stats, inspect, publish, fetch, fetch-index, validate-curated."""
 
 from __future__ import annotations
 
@@ -81,6 +81,24 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return inspect_layer(_ctx(args), args.layer, args.sample, cols, args.sort, args.where)
 
 
+def _cmd_publish(args: argparse.Namespace) -> int:
+    import shutil
+
+    from .areas import WEB_DATA
+
+    src = _ctx(args).paths.build("14_pack") / "out"
+    if not (src / "index.json").exists():
+        print(f"[pp] 14_pack is not built for area={args.area}")
+        return 1
+    if WEB_DATA.exists():
+        shutil.rmtree(WEB_DATA)
+    shutil.copytree(src, WEB_DATA)
+    files = [p for p in WEB_DATA.rglob("*") if p.is_file()]
+    size = sum(p.stat().st_size for p in files)
+    print(f"[pp] published area={args.area}: {len(files)} files, {size / 1e6:.1f} MB -> {WEB_DATA}")
+    return 0
+
+
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
     problems = validate_dir()
     for p in problems:
@@ -126,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--sort", help="sort descending by this column before sampling")
     i.add_argument("--where", help="pandas query filter, e.g. \"class == 'unknown'\"")
     i.set_defaults(func=_cmd_inspect)
+
+    pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
+    pb.add_argument("--area", choices=areas, default="pilot")
+    pb.set_defaults(func=_cmd_publish)
 
     v = sub.add_parser("validate-curated", help="check data/curated/*.yaml against the curate-facts rules")
     v.set_defaults(func=_cmd_validate_curated)

@@ -1,0 +1,131 @@
+"""Assembles one tile file per (tile, LOD) from the prepared layers (section layout: docs/schemas.md)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import shapely
+
+from ..areas import TILE_SIZE
+from ..terrain import Grid
+from . import buildings_pack as bp
+from .binfmt import Arr, encode_container, gzip_bytes
+from .frame import QSCALE, base_elev, box_origin, quantize_h, quantize_xz
+from .ground import Layer, tile_raster
+from .lines import TileLine
+from .rings import ring_table
+from .terrain_tiles import LOD_CELL, tile_terrain
+
+LODS = (0, 1, 2)
+SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 8, 9
+
+
+@dataclass
+class Inputs:
+    dem: Grid
+    buildings: bp.Prepared
+    ipr: Layer
+    osm: Layer
+    water: dict[tuple[int, int], list[tuple[object, float]]]
+    lines: dict[int, dict[tuple[int, int], list[TileLine]]]  # lod -> tile -> lines
+    rows_by_tile: dict[tuple[int, int], np.ndarray]
+
+
+def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
+    out = []
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            out.extend(inp.water.get((tx + dx, tz + dz), []))
+    return out
+
+
+def _lines_section(lines: list[TileLine], tx: int, tz: int, base: int) -> list[Arr]:
+    if not lines:
+        return [Arr(np.empty(0, np.uint8))] * 4 + [Arr(np.empty(0, np.uint16))] * 3
+    xz = np.concatenate([ln.xz for ln in lines])
+    hs = [ln.h for ln in lines if ln.h is not None]
+    return [
+        Arr(np.array([ln.kind for ln in lines], np.uint8)),
+        Arr(np.array([ln.cls for ln in lines], np.uint8)),
+        Arr(np.array([ln.flags for ln in lines], np.uint8)),
+        Arr(np.array([min(round(ln.width_m * 4), 255) for ln in lines], np.uint8)),
+        Arr(np.array([len(ln.xz) for ln in lines], np.uint16)),
+        Arr(quantize_xz(xz, tx, tz).reshape(-1), delta=2),
+        Arr(quantize_h(np.concatenate(hs), base) if hs else np.empty(0, np.uint16), delta=1),
+    ]
+
+
+def _water_section(pieces: list[tuple[object, float]], tx: int, tz: int, base: int) -> list[Arr]:
+    if not pieces:
+        return [Arr(np.empty(0, np.uint16))] * 4
+    polys = np.array([p for p, _ in pieces], dtype=object)
+    tab, kept = ring_table(polys, tx, tz)
+    levels = np.array([pieces[i][1] for i in kept])
+    return [
+        Arr(tab.poly_rings),
+        Arr(tab.ring_verts),
+        Arr(tab.xz.reshape(-1), delta=2),
+        Arr(quantize_h(levels, base)),
+    ]
+
+
+def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
+    """Returns {lod: gzip bytes} and summary info for index.json."""
+    water_here = inp.water.get((tx, tz), [])
+    near = _near_water(inp, tx, tz)
+    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near) for lod in LODS}
+    rows = inp.rows_by_tile.get((tx, tz), np.empty(0, dtype=np.int64))
+    rows_lod = {lod: bp.select(inp.buildings, rows, lod) for lod in LODS}
+    elev = [terrain[lod][0] for lod in LODS]
+    elev.append(bp.heights_for(inp.buildings, rows_lod[0], 0))
+    elev.append(np.array([lv for _, lv in water_here]))
+    for lod in LODS:
+        hs = [ln.h for ln in inp.lines[lod].get((tx, tz), []) if ln.h is not None]
+        elev.extend(hs)
+    allh = np.concatenate([e for e in elev if len(e)])
+    base = base_elev(allh)
+    ox, oz = box_origin(tx, tz)
+    out: dict[int, bytes] = {}
+    for lod in LODS:
+        h, n = terrain[lod]
+        sections = {
+            SEC_META: [
+                Arr(np.array([tx, tz, lod, base], np.int32)),
+                Arr(np.array([ox, oz, 1.0 / QSCALE, TILE_SIZE], np.float32)),
+            ],
+            SEC_TERRAIN: [
+                Arr(np.array([n, round(LOD_CELL[lod] * 100)], np.uint32)),
+                Arr(quantize_h(h, base), delta=1),
+            ],
+            SEC_WATER: _water_section(water_here, tx, tz, base),
+            SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
+            SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base),
+        }
+        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm)
+        sections[SEC_LANDUSE] = [Arr(np.array([raster.shape[0]], np.uint32)), Arr(raster.reshape(-1))]
+        out[lod] = gzip_bytes(encode_container(sections))
+    t0 = terrain[0][0]
+    info = {
+        "tx": tx,
+        "tz": tz,
+        "lods": list(LODS),
+        "bytes": [len(out[lod]) for lod in LODS],
+        "buildings": [int(len(rows_lod[lod])) for lod in LODS],
+        "minY": round(float(np.nanmin(allh)), 1),
+        "maxY": round(float(np.nanmax(allh)), 1),
+        "groundMinY": round(float(t0.min()), 1),
+    }
+    return out, info
+
+
+def tiles_for_area(area_scene, buffer_m: float) -> list[tuple[int, int]]:
+    g = shapely.buffer(area_scene, buffer_m)
+    minx, minz, maxx, maxz = shapely.bounds(g)
+    out = []
+    for tx in range(int(np.floor(minx / TILE_SIZE)), int(np.floor(maxx / TILE_SIZE)) + 1):
+        for tz in range(int(np.floor(minz / TILE_SIZE)), int(np.floor(maxz / TILE_SIZE)) + 1):
+            sq = shapely.box(tx * TILE_SIZE, tz * TILE_SIZE, (tx + 1) * TILE_SIZE, (tz + 1) * TILE_SIZE)
+            if shapely.intersects(sq, g):
+                out.append((tx, tz))
+    return out

@@ -1,0 +1,239 @@
+"""14_pack: everything the web renderer loads, in the scene frame (formats: docs/schemas.md).
+
+Writes `out/` inside the stage directory: index.json, districts.json, codes.json, search.json.gz,
+tiles/{lod}/{tx}_{tz}.bin.gz and attrs/{tx}_{tz}.json.gz. `pp publish --area A` copies `out/` to
+web/public/data, so building another area never overwrites the published data by accident.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
+from ..boundaries import area_polygon, layer
+from ..context import Context, StageReport
+from ..io import read_layer, write_json
+from ..pack import buildings_pack as bp
+from ..pack import lines as ln
+from ..pack import meta, water
+from ..pack.frame import scene_to_krovak, to_scene
+from ..pack.ground import Layer
+from ..pack.tiles import LODS, Inputs, build_tile, tiles_for_area
+from ..terrain import load_dem
+
+STAGE = "14_pack"
+DEPENDS = [
+    "01_boundaries",
+    "02_terrain",
+    "03_buildings",
+    "06_roads",
+    "07_landuse",
+    "08_pois",
+    "09_population",
+]
+TILE_BUFFER = 300.0  # metres of terrain/ground around the area
+LOD_DISTANCES = [1500, 6000]
+INITIAL_BUDGET = 20 * 1024 * 1024
+TOTAL_BUDGET = 250 * 1024 * 1024
+ATTRIBUTION = [
+    "© OpenStreetMap contributors (ODbL)",
+    "data base © IPR Praha (CC BY 4.0)",
+    "ČÚZK: RÚIAN, DMR 4G (CC BY 4.0)",
+    "ČSÚ: SLDB 2021",
+]
+START = {"x": 0.0, "z": 0.0, "distance": 1400.0, "heading": 250.0, "pitch": 38.0}  # Old Town Square
+
+
+def _write_bytes(path, data: bytes) -> str:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def _initial_tiles(infos: list[dict]) -> int:
+    """Bytes the default view loads: LOD by distance from the start target, like the renderer."""
+    total = 0
+    for t in infos:
+        cx, cz = (t["tx"] + 0.5) * TILE_SIZE, (t["tz"] + 0.5) * TILE_SIZE
+        d = max(np.hypot(cx - START["x"], cz - START["z"]) - TILE_SIZE / 2, 0)
+        lod = 0 if d < LOD_DISTANCES[0] else 1 if d < LOD_DISTANCES[1] else 2
+        total += t["bytes"][lod]
+    return total
+
+
+def run(ctx: Context) -> StageReport:
+    out = ctx.out(STAGE) / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    rep = StageReport()
+    dem = load_dem(ctx, "dem5")
+
+    bgpkg = ctx.paths.build("03_buildings") / "buildings.gpkg"
+    bld = read_layer(bgpkg, "buildings")
+    faces = read_layer(bgpkg, "roof_faces")
+    pop = pd.read_csv(
+        ctx.paths.build("09_population") / "population.csv", dtype={"zsj_kod": str, "momc_kod": str}
+    )
+    prep = bp.prepare(bld, faces, pop, dem)
+    ctx.log.info(
+        "[%s] %s: %d buildings, %d roof faces prepared", ctx.area.name, STAGE, len(prep.b), len(prep.faces)
+    )
+
+    lgpkg = ctx.paths.build("07_landuse") / "landuse.gpkg"
+    ipr = read_layer(lgpkg, "landuse")
+    ipr = ipr[ipr["ground"].astype(bool)]
+    osm = read_layer(lgpkg, "osm_landuse")
+    ipr_scene = to_scene(ipr.geometry.to_numpy())
+    osm_scene = to_scene(osm.geometry.to_numpy())
+    wb = water.bodies(
+        ipr_scene[ipr["class_id"].to_numpy() == water.WATER_CLASS],
+        osm_scene[osm["class_id"].to_numpy() == water.WATER_CLASS],
+    )
+    pieces = water.split_by_tiles(wb, dem)
+
+    rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
+    ways = meta.scene_frame(read_layer(rgpkg, "ways"))
+    rail = meta.scene_frame(read_layer(rgpkg, "rail"))
+    lines = ln.prepare(ways, rail)
+    bh = ln.bridge_heights(lines, dem)
+    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem) for lod in LODS}
+
+    area_scene = to_scene(np.array([area_polygon(ctx)], dtype=object))[0]
+    tiles = tiles_for_area(area_scene, TILE_BUFFER)
+    keyed = list(zip(prep.b["tx"], prep.b["tz"], strict=True))
+    rows_by_tile: dict[tuple[int, int], list[int]] = {}
+    for i, k in enumerate(keyed):
+        rows_by_tile.setdefault((int(k[0]), int(k[1])), []).append(i)
+    missing = set(rows_by_tile) - set(tiles)
+    if missing:
+        raise RuntimeError(f"buildings fall in tiles outside the packed set: {sorted(missing)[:5]}")
+    inp = Inputs(
+        dem,
+        prep,
+        Layer(ipr_scene, ipr["class_id"].to_numpy()),
+        Layer(osm_scene, osm["class_id"].to_numpy()),
+        pieces,
+        per_lod,
+        {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
+    )
+
+    pois = meta.scene_frame(read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois"))
+    attr_rows = meta.attrs_rows(bld, pop, meta.pois_by_building(pois))
+    infos = []
+    hashes = hashlib.sha256()
+    for tx, tz in tiles:
+        files, info = build_tile(inp, tx, tz)
+        for lod, data in files.items():
+            h = _write_bytes(out / "tiles" / str(lod) / f"{tx}_{tz}.bin.gz", data)
+            hashes.update(h.encode())
+        rows = inp.rows_by_tile.get((tx, tz), np.empty(0, np.int64))
+        ids = prep.b["building_id"].to_numpy()[rows]
+        attrs = meta.attrs_file([attr_rows[int(b)] for b in ids])
+        info["attrBytes"] = len(attrs)
+        hashes.update(_write_bytes(out / "attrs" / f"{tx}_{tz}.json.gz", attrs).encode())
+        infos.append(info)
+        ctx.log.info(
+            "[%s] tile %d,%d: %s bytes, %s buildings", ctx.area.name, tx, tz, info["bytes"], info["buildings"]
+        )
+
+    # globals ------------------------------------------------------------------------------------
+    momc = meta.scene_frame(layer(ctx, "momc"))
+    ku = meta.scene_frame(layer(ctx, "ku"))
+    zsj = meta.scene_frame(layer(ctx, "zsj"))
+    momc = momc[momc["in_area"].astype(bool)]
+    ku = ku[ku["in_area"].astype(bool)]
+    zc = pd.read_csv(ctx.paths.build("09_population") / "zsj_check.csv", dtype={"zsj": str})
+    mc = pd.read_csv(ctx.paths.build("09_population") / "momc_check.csv", dtype={"momc": str})
+    dist = meta.districts(
+        area_scene,
+        momc,
+        ku,
+        zsj,
+        dict(zip(zc["zsj"], zc["census"], strict=True)),
+        dict(zip(mc["momc"], mc["census"], strict=True)),
+        [p for p in wb if p.area >= 5000],
+    )
+    rep.outputs["districts.json"] = write_json(dist, out / "districts.json")
+    codes = pd.read_csv(ctx.paths.build("03_buildings") / "codes.csv", dtype={"kod": str})
+    codes["kod"] = pd.to_numeric(codes["kod"], errors="coerce")
+    codes = codes[codes["kod"].notna()]
+    rep.outputs["codes.json"] = write_json(meta.codes_json(codes), out / "codes.json")
+    search = meta.search_index(dist, ways, pois)
+    rep.outputs["search.json.gz"] = _write_bytes(out / "search.json.gz", search)
+
+    minx, minz, maxx, maxz = shapely.bounds(area_scene)
+    e0, n0 = scene_to_krovak(np.array([0.0]), np.array([0.0]))
+    index = {
+        "version": 1,
+        "format": 1,
+        "area": ctx.area.name,
+        "origin": {
+            "lat": ORIGIN_LAT,
+            "lon": ORIGIN_LON,
+            "epsg5514": [round(float(e0[0]), 2), round(float(n0[0]), 2)],
+        },
+        "tileSize": TILE_SIZE,
+        "lodDistances": LOD_DISTANCES,
+        "bounds": {
+            "minX": round(minx, 1),
+            "minZ": round(minz, 1),
+            "maxX": round(maxx, 1),
+            "maxZ": round(maxz, 1),
+        },
+        "elevation": {
+            "min": min(t["groundMinY"] for t in infos),
+            "max": max(t["maxY"] for t in infos),
+        },
+        "start": START,
+        "tiles": infos,
+        "tilePath": "tiles/{lod}/{tx}_{tz}.bin.gz",
+        "attrPath": "attrs/{tx}_{tz}.json.gz",
+        "globals": {"districts": "districts.json", "codes": "codes.json", "search": "search.json.gz"},
+        "attribution": ATTRIBUTION,
+        "content": hashes.hexdigest()[:16],
+    }
+    rep.outputs["index.json"] = write_json(index, out / "index.json")
+    rep.outputs["tiles"] = hashes.hexdigest()[:16]
+
+    by_lod = [sum(t["bytes"][lod] for t in infos) for lod in LODS]
+    globals_bytes = sum((out / f).stat().st_size for f in ("index.json", "districts.json", "codes.json"))
+    total = sum(by_lod) + sum(t["attrBytes"] for t in infos) + globals_bytes + len(search)
+    initial = _initial_tiles(infos) + globals_bytes
+    packed0 = sum(t["buildings"][0] for t in infos)
+    if packed0 != len(prep.b):
+        raise RuntimeError(f"LOD0 packs {packed0} buildings, expected {len(prep.b)}")
+    if initial > INITIAL_BUDGET or total > TOTAL_BUDGET:
+        ctx.warn(f"size budget exceeded: initial {initial / 1e6:.1f} MB, total {total / 1e6:.1f} MB")
+    rep.counts = {
+        "tiles": len(tiles),
+        "buildings_lod": [sum(t["buildings"][lod] for t in infos) for lod in LODS],
+        "roof_faces": len(prep.faces),
+        "lines_lod": [sum(len(v) for v in per_lod[lod].values()) for lod in LODS],
+        "bridge_groups": len(bh.ends),
+        "water_bodies": len(wb),
+        "water_pieces": sum(len(v) for v in pieces.values()),
+        "water_levels_m": sorted({round(lv, 1) for v in pieces.values() for g, lv in v if g.area > 20000}),
+        "search_entries": len(json.loads(gzip.decompress(search))["entries"]),
+        "bytes_by_lod": by_lod,
+        "bytes_attrs": sum(t["attrBytes"] for t in infos),
+        "bytes_total": total,
+        "bytes_initial_estimate": initial,
+    }
+    return rep
+
+
+def stats(ctx: Context) -> list[str]:
+    p = ctx.paths.build(STAGE) / "out" / "index.json"
+    if not p.exists():
+        return []
+    idx = json.loads(p.read_text(encoding="utf-8"))
+    by_lod = [sum(t["bytes"][lod] for t in idx["tiles"]) for lod in LODS]
+    return [
+        "SIZE  " + " · ".join(f"LOD{lod} {b / 1e6:.1f} MB" for lod, b in zip(LODS, by_lod, strict=True)),
+        f"BUDGET initial ≤ {INITIAL_BUDGET / 2**20:.0f} MiB, total ≤ {TOTAL_BUDGET / 2**20:.0f} MiB",
+    ]

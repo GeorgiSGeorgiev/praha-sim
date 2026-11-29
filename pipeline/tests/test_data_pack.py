@@ -1,0 +1,58 @@
+"""Invariants on built 14_pack output (run with -m data; skipped when 14_pack is not built)."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pyogrio
+import pytest
+from helpers import area_params
+
+from prague_pipeline.areas import DATA_BUILD
+from prague_pipeline.pack.binfmt import decode_container
+from prague_pipeline.pack.tiles import SEC_BUILDINGS, SEC_LANDUSE, SEC_META, SEC_TERRAIN
+
+pytestmark = pytest.mark.data
+params = area_params("14_pack")
+MIB = 1024 * 1024
+
+
+def _index(area):
+    out = DATA_BUILD / area / "14_pack" / "out"
+    return out, json.loads((out / "index.json").read_text(encoding="utf-8"))
+
+
+@params
+def test_every_building_is_packed_exactly_once_at_lod0(area):
+    out, idx = _index(area)
+    ids = []
+    for t in idx["tiles"]:
+        _, s = decode_container((out / "tiles" / "0" / f"{t['tx']}_{t['tz']}.bin.gz").read_bytes())
+        meta = s[SEC_META][0]
+        assert list(meta[:3]) == [t["tx"], t["tz"], 0]
+        ids.append(s[SEC_BUILDINGS][0])
+    ids = np.concatenate(ids)
+    n = pyogrio.read_info(DATA_BUILD / area / "03_buildings" / "buildings.gpkg", layer="buildings")[
+        "features"
+    ]
+    assert len(ids) == n and len(np.unique(ids)) == n
+
+
+@params
+def test_tiles_decode_with_consistent_grids(area):
+    out, idx = _index(area)
+    for t in idx["tiles"]:
+        for lod in t["lods"]:
+            _, s = decode_container((out / "tiles" / str(lod) / f"{t['tx']}_{t['tz']}.bin.gz").read_bytes())
+            n, _cell = s[SEC_TERRAIN][0]
+            assert len(s[SEC_TERRAIN][1]) == (n + 2) ** 2
+            size = s[SEC_LANDUSE][0][0]
+            assert len(s[SEC_LANDUSE][1]) == size * size
+
+
+@params
+def test_size_budgets(area):
+    rep = json.loads((DATA_BUILD / area / "14_pack" / "report.json").read_text(encoding="utf-8"))
+    assert rep["counts"]["bytes_initial_estimate"] <= 20 * MIB
+    assert rep["counts"]["bytes_total"] <= 250 * MIB

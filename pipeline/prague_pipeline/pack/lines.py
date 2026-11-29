@@ -1,0 +1,209 @@
+"""Roads and rail as per-tile polylines (scene frame), with render classes, widths and bridge heights.
+
+Lines are simplified per LOD and densified to that LOD's terrain cell. Each segment belongs to
+the tile holding its midpoint, so a run can reach at most one cell past the tile edge, which the
+bordered terrain grid still covers. Ground-level lines carry no heights: the renderer drapes them
+on the tile's own terrain triangles. Bridge lines carry explicit heights, interpolated (inverse
+distance) between the land ends of their connected bridge group and kept above the DEM.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from ..areas import TILE_SIZE
+from ..terrain import Grid
+from .terrain_tiles import LOD_CELL, sample_dem
+
+KIND_ROAD, KIND_RAIL = 0, 1
+FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
+
+ROAD_CLASS = {
+    "motorway": 1, "trunk": 2, "primary": 3, "secondary": 4, "tertiary": 5,
+    "unclassified": 6, "road": 6, "residential": 7, "living_street": 8, "service": 9,
+    "pedestrian": 10, "footway": 11, "sidewalk": 11, "crossing": 11, "cycleway": 12,
+    "path": 13, "bridleway": 13, "steps": 14, "track": 15,
+}  # fmt: skip
+OTHER_ROAD = 16
+SKIP_HIGHWAY = {"corridor", "elevator", "platform", "bus_stop", "proposed", "construction", "abandoned"}
+RAIL_CLASS = {
+    "rail": 1,
+    "tram": 2,
+    "subway": 3,
+    "light_rail": 4,
+    "funicular": 5,
+    "narrow_gauge": 6,
+    "monorail": 7,
+}
+# metres, used when OSM has no width tag (06 estimates widths from lanes, which suits drivable ways only)
+DEFAULT_WIDTH = {10: 6.0, 11: 2.0, 12: 2.0, 13: 1.5, 14: 2.5, 15: 3.0, OTHER_ROAD: 2.0}
+RAIL_WIDTH = {1: 3.2, 2: 2.6, 3: 3.2, 4: 2.6, 5: 2.2, 6: 2.0, 7: 2.0}
+LOD_SIMPLIFY = {0: 0.0, 1: 1.0, 2: 4.0}
+LOD_MAX_ROAD = {0: 99, 1: 8, 2: 4}  # highest road class kept per LOD
+LOD_RAIL = {0: set(RAIL_CLASS.values()), 1: set(RAIL_CLASS.values()), 2: {1}}
+BRIDGE_CLEARANCE = 0.5  # m above the DEM at least, and above the land ends
+
+
+def road_class(highway: str) -> int:
+    base = highway[:-5] if isinstance(highway, str) and highway.endswith("_link") else highway
+    return ROAD_CLASS.get(base, OTHER_ROAD)
+
+
+def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
+    """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge."""
+    w = ways[~ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
+    w = w[~w["highway"].isin(SKIP_HIGHWAY)]
+    cls = w["highway"].map(road_class).to_numpy()
+    tagged = ~w["width_estimate"].astype(bool).to_numpy()
+    drivable = w["drivable"].astype(bool).to_numpy()
+    width = w["width_m"].to_numpy(dtype=float)
+    fallback = np.array([DEFAULT_WIDTH.get(c, 2.0) for c in cls])
+    width = np.where(tagged | drivable, width, fallback)
+    roads = pd.DataFrame(
+        {
+            "geometry": w.geometry.to_numpy(),
+            "kind": KIND_ROAD,
+            "cls": cls,
+            "bridge": w["bridge"].astype(bool).to_numpy(),
+            "drivable": drivable,
+            "width_m": np.clip(width, 1.0, 40.0),
+        }
+    )
+    r = rail[~rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
+    rcls = r["railway"].map(RAIL_CLASS).to_numpy()
+    rails = pd.DataFrame(
+        {
+            "geometry": r.geometry.to_numpy(),
+            "kind": KIND_RAIL,
+            "cls": rcls,
+            "bridge": r["bridge"].astype(bool).to_numpy(),
+            "drivable": False,
+            "width_m": [RAIL_WIDTH[c] for c in rcls],
+        }
+    )
+    out = pd.concat([roads, rails], ignore_index=True)
+    out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
+    return out
+
+
+@dataclass
+class BridgeHeights:
+    """Inverse-distance interpolation between the land ends of each connected bridge group."""
+
+    group: np.ndarray  # per line row: group id or -1
+    ends: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)  # gid -> (xz, h)
+
+    def heights(self, row: int, xz: np.ndarray, dem: Grid) -> np.ndarray:
+        pts, hs = self.ends[int(self.group[row])]
+        d = np.sqrt(((xz[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))
+        d = np.maximum(d, 0.01)
+        w = 1.0 / d
+        h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
+        ground = sample_dem(dem, xz[:, 0], xz[:, 1])
+        return np.maximum(h, ground + BRIDGE_CLEARANCE)
+
+
+def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
+    rows = np.flatnonzero(lines["bridge"].to_numpy())
+    group = np.full(len(lines), -1, dtype=np.int64)
+    if not len(rows):
+        return BridgeHeights(group)
+    geoms = lines["geometry"].to_numpy()[rows]
+    a = shapely.get_point(geoms, 0)
+    b = shapely.get_point(geoms, -1)
+    key = lambda p: (round(p.x, 1), round(p.y, 1))  # noqa: E731
+    parent = list(range(len(rows)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    owner: dict[tuple[float, float], int] = {}
+    degree: dict[tuple[float, float], int] = {}
+    for i, (pa, pb) in enumerate(zip(a, b, strict=True)):
+        for p in (pa, pb):
+            k = key(p)
+            degree[k] = degree.get(k, 0) + 1
+            if k in owner:
+                parent[find(i)] = find(owner[k])
+            else:
+                owner[k] = i
+    roots = np.array([find(i) for i in range(len(rows))])
+    out = BridgeHeights(group)
+    for gid, root in enumerate(np.unique(roots)):
+        members = np.flatnonzero(roots == root)
+        group[rows[members]] = gid
+        keys = {key(p) for m in members for p in (a[m], b[m])}
+        terminals = [k for k in keys if degree[k] == 1] or sorted(keys)
+        pts = np.array(sorted(terminals), dtype=float)
+        hs = sample_dem(dem, pts[:, 0], pts[:, 1]) + BRIDGE_CLEARANCE
+        out.ends[gid] = (pts, hs)
+    return out
+
+
+def _densify(coords: np.ndarray, step: float) -> np.ndarray:
+    seg = np.diff(coords, axis=0)
+    length = np.hypot(seg[:, 0], seg[:, 1])
+    parts = np.maximum(np.ceil(length / step), 1).astype(int)
+    t = np.concatenate([np.arange(p) / p for p in parts])
+    idx = np.repeat(np.arange(len(seg)), parts)
+    dense = coords[idx] + seg[idx] * t[:, None]
+    return np.vstack([dense, coords[-1:]])
+
+
+@dataclass
+class TileLine:
+    kind: int
+    cls: int
+    flags: int
+    width_m: float
+    xz: np.ndarray  # (k, 2) scene metres
+    h: np.ndarray | None  # (k,) metres Bpv for bridges
+
+
+def tile_lines(
+    lines: pd.DataFrame, lod: int, bh: BridgeHeights, dem: Grid
+) -> dict[tuple[int, int], list[TileLine]]:
+    cell = LOD_CELL[lod]
+    keep = ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod])) | (
+        (lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod]))
+    )
+    sub = lines[keep]
+    geoms = sub["geometry"].to_numpy()
+    if LOD_SIMPLIFY[lod]:
+        geoms = shapely.simplify(geoms, LOD_SIMPLIFY[lod])
+    out: dict[tuple[int, int], list[TileLine]] = {}
+    for row, g, kind, cls, bridge, drivable, width in zip(
+        sub.index, geoms, sub["kind"], sub["cls"], sub["bridge"], sub["drivable"], sub["width_m"], strict=True
+    ):
+        coords = np.asarray(g.coords)[:, :2]
+        if len(coords) < 2:
+            continue
+        dense = _densify(coords, cell)
+        heights = bh.heights(row, dense, dem) if bridge else None
+        mid = (dense[:-1] + dense[1:]) / 2
+        txs = np.floor(mid[:, 0] / TILE_SIZE).astype(int)
+        tzs = np.floor(mid[:, 1] / TILE_SIZE).astype(int)
+        cut = np.flatnonzero((txs[1:] != txs[:-1]) | (tzs[1:] != tzs[:-1])) + 1
+        starts = np.concatenate([[0], cut])
+        stops = np.concatenate([cut, [len(mid)]])
+        flags = (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0) | (FLAG_DRIVABLE if drivable else 0)
+        for s, e in zip(starts, stops, strict=True):
+            t = (int(txs[s]), int(tzs[s]))
+            out.setdefault(t, []).append(
+                TileLine(
+                    int(kind),
+                    int(cls),
+                    flags,
+                    float(width),
+                    dense[s : e + 1],
+                    heights[s : e + 1] if heights is not None else None,
+                )
+            )
+    return out

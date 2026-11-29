@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
 import type { Selection } from '../render/picking';
+import { EraInfo, yearText } from './EraInfo';
 
 interface Districts {
   momc: { kod: string; name: string }[];
@@ -95,6 +96,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
         </button>
       </header>
       {!rec && <p>{t('info.loading')}</p>}
+      {rec && <EraInfo rec={rec} />}
       {rec && (
         <dl>
           <Row label="info.use">
@@ -111,7 +113,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
               `roof.${['unknown', 'flat', 'gabled', 'hipped', 'pyramidal', 'mansard', 'shed', 'dome', 'complex'].indexOf(String(rec.roof))}` as I18nKey,
             )}
           </Row>
-          <Row label="info.year">{typeof rec.year === 'number' ? rec.year : t('info.notRecorded')}</Row>
+          <Row label="info.year">{yearText(rec) ?? t('info.notRecorded')}</Row>
           <Row label="info.flats">{fmt(rec.flats)}</Row>
           <Row label="info.residents">
             {fmt(rec.population)} <Estimate why="info.residentsEstimate" />

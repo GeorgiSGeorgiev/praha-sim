@@ -76,6 +76,18 @@ test.describe('interaction', () => {
     await expect(page.getByTestId('legend')).toBeHidden();
   });
 
+  test('the era lens shows its legend and the info panel names the era as an estimate', async ({ page }) => {
+    await ready(page, '?pause=1&lens=era&cam=-250,330,330,35,32');
+    expect(await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.lens())).toBe('era');
+    await expect(page.getByTestId('legend')).toContainText('Baroque');
+    const pt = await buildingPoint(page);
+    await page.mouse.click(pt.x, pt.y);
+    const era = page.getByTestId('era-info');
+    await expect(era).toBeVisible({ timeout: 30_000 });
+    await expect(era.locator('.estimate')).toBeVisible();
+    await expect(era).toContainText('not from the real facade');
+  });
+
   test('search moves the view to a street', async ({ page }) => {
     await ready(page, '?pause=1');
     const before = await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.state());

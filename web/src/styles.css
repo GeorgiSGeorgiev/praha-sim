@@ -357,3 +357,15 @@ button[aria-pressed='true'] {
   margin-left: 4px;
   padding: 0 8px;
 }
+
+/* era lines in the info panel */
+.era-info {
+  margin: 0 0 0.5rem;
+}
+.era-info .era-line {
+  margin: 0 0 0.2rem;
+}
+.era-flags {
+  margin: 0.2rem 0;
+  padding-left: 1.1rem;
+}

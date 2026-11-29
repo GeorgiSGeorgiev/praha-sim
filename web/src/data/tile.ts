@@ -1,7 +1,28 @@
 // Typed view of a decoded tile (section layout: docs/schemas.md, "Tile sections").
 import type { Container, TypedArray } from './decode';
 
-export const SEC = { meta: 0, buildings: 1, lines: 4, landuse: 5, trees: 6, terrain: 8, water: 9 } as const;
+export const SEC = {
+  meta: 0,
+  buildings: 1,
+  facade: 2,
+  lines: 4,
+  landuse: 5,
+  trees: 6,
+  terrain: 8,
+  water: 9,
+} as const;
+/** Facade record (section 2): 32 bytes per building, in section-1 order (docs/schemas.md). */
+export const FACADE_BYTES = 32;
+export const FREC = {
+  era: 0,
+  variant: 1,
+  typology: 2,
+  confidence: 3,
+  structureEra: 4,
+  flags: 5,
+  renovation: 6,
+} as const;
+export const FFLAG = { roofMod: 1, infill: 2, notable: 4, heritage: 8, noDirect: 16 } as const;
 export const QSCALE = 32; // lattice steps per metre
 export const QMARGIN = 500; // box origin = tile corner - margin
 export const TILE = 1000;
@@ -39,6 +60,8 @@ export interface TileBuildings {
   faceRings: Uint16Array; // rings per face
   faceRingVerts: Uint16Array; // per face ring
   faceXzy: Uint16Array;
+  /** FACADE_BYTES per building; all zero when the tile has no section 2 (older data). */
+  facade: Uint8Array;
 }
 
 export interface TileLines {
@@ -92,6 +115,7 @@ export function parseTile(c: Container): Tile {
   const b = sec(c, SEC.buildings);
   const l = sec(c, SEC.lines);
   const w = sec(c, SEC.water);
+  const fa = c.sections.get(SEC.facade)?.[0] as Uint8Array | undefined;
   const tr = c.sections.get(SEC.trees) ?? [new Uint16Array(0), new Uint8Array(0), new Uint8Array(0)];
   return {
     tx: meta[0] as number,
@@ -121,6 +145,7 @@ export function parseTile(c: Container): Tile {
       faceRings: b[16] as Uint16Array,
       faceRingVerts: b[17] as Uint16Array,
       faceXzy: b[18] as Uint16Array,
+      facade: fa ?? new Uint8Array(b[0]!.length * FACADE_BYTES),
     },
     lines: {
       count: l[0]!.length,

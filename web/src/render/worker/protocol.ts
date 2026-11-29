@@ -23,6 +23,8 @@ export interface BuildingInfo {
   flats: Uint16Array;
   eave: Uint16Array; // cm above base
   ridge: Uint16Array;
+  /** Facade records (FACADE_BYTES per building, data/tile.ts FREC). */
+  facade: Uint8Array;
 }
 
 export interface TilePayload {

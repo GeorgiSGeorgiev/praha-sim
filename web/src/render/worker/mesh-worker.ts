@@ -37,6 +37,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
       flats: B.flats,
       eave: B.eave,
       ridge: B.ridge,
+      facade: B.facade,
     },
     roads: ribbons.ground,
     bridges: ribbons.bridges,

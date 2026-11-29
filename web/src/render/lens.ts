@@ -2,11 +2,12 @@
 // looked up in a palette in the shader). Palettes are colour-blind safe (viridis, Okabe–Ito).
 // The M2b era lens plugs in here as one more entry.
 import type { I18nKey } from '../i18n';
+import { FACADE_BYTES, FREC } from '../data/tile';
 import { GROUND_NATURAL } from './style';
 import type { BuildingInfo } from './worker/protocol';
 
-export type LensId = 'normal' | 'population' | 'landuse';
-export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse'];
+export type LensId = 'normal' | 'population' | 'landuse' | 'era';
+export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era'];
 
 export interface LegendItem {
   color: string;
@@ -81,6 +82,48 @@ export function populationBin(p: number): number {
   return b;
 }
 
+// Era lens: 10 era groups (Okabe–Ito plus Tol's wine and brown), in date order. Buildings whose era
+// rests on weak evidence (confidence < 50 %) are drawn in a paler tint of the same colour.
+export const ERA_GROUPS: { eras: number[]; color: string; label: I18nKey }[] = [
+  { eras: [1, 2], color: '#882255', label: 'legend.era.medieval' },
+  { eras: [3], color: '#CC79A7', label: 'legend.era.baroque' },
+  { eras: [4], color: '#E69F00', label: 'legend.era.classicism' },
+  { eras: [5], color: '#F0E442', label: 'legend.era.historicism' },
+  { eras: [6, 7], color: '#009E73', label: 'legend.era.artNouveau' },
+  { eras: [8], color: '#56B4E9', label: 'legend.era.interwar' },
+  { eras: [9], color: '#999999', label: 'legend.era.village' },
+  { eras: [10, 11, 12, 13], color: '#0072B2', label: 'legend.era.socialist' },
+  { eras: [14], color: '#3b3b3b', label: 'legend.era.contemporary' },
+  { eras: [15], color: '#8C510A', label: 'legend.era.industrial' },
+];
+const ERA_UNKNOWN = 40;
+const LOW_CONFIDENCE = 50;
+const GROUP_OF = new Uint8Array(16).fill(255);
+ERA_GROUPS.forEach((g, i) => g.eras.forEach((e) => (GROUP_OF[e] = i)));
+
+function pale(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) =>
+    Math.round(c + (255 - c) * 0.55)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${mix(n >> 16)}${mix((n >> 8) & 255)}${mix(n & 255)}`;
+}
+
+const ERA_PALETTE: Record<number, string> = { [ERA_UNKNOWN]: '#dddddd' };
+ERA_GROUPS.forEach((g, i) => {
+  ERA_PALETTE[2 * i] = g.color;
+  ERA_PALETTE[2 * i + 1] = pale(g.color);
+});
+
+/** Palette index for the era lens: 2 × group (+1 when confidence is low); ERA_UNKNOWN when unset. */
+export function eraLensValue(facade: Uint8Array, i: number): number {
+  const era = facade[i * FACADE_BYTES + FREC.era]!;
+  const g = GROUP_OF[era] ?? 255;
+  if (g === 255) return ERA_UNKNOWN;
+  return 2 * g + (facade[i * FACADE_BYTES + FREC.confidence]! < LOW_CONFIDENCE ? 1 : 0);
+}
+
 export const LENSES: Record<LensId, Lens> = {
   normal: {
     id: 'normal',
@@ -127,8 +170,20 @@ export const LENSES: Record<LensId, Lens> = {
     ],
     note: 'legend.landuseNote',
   },
+  era: {
+    id: 'era',
+    label: 'lens.era',
+    ground: GROUND_MUTED,
+    building: (info, i) => eraLensValue(info.facade, i),
+    buildingPalette: ERA_PALETTE,
+    legend: [
+      ...ERA_GROUPS.map((g) => ({ color: g.color, label: g.label })),
+      { color: pale('#777777'), label: 'legend.era.lowConfidence' },
+    ],
+    note: 'legend.eraNote',
+  },
 };
 
 export function isLensId(s: string | null): s is LensId {
-  return s === 'normal' || s === 'population' || s === 'landuse';
+  return s === 'normal' || s === 'population' || s === 'landuse' || s === 'era';
 }

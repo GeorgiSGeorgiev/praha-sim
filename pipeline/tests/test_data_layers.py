@@ -52,3 +52,16 @@ def test_roads_rebuild_is_identical(area, tmp_path):
 def _valid_geoms(geoms):
     g = np.asarray(geoms)
     return shapely.is_valid(g).all() and not shapely.is_empty(g).any()
+
+
+@area_params("07_landuse")
+def test_landuse_covers_area_with_valid_classes(area):
+    from prague_pipeline.landuse import CLASSES
+
+    lu = _layer(area, "07_landuse", "landuse.gpkg", "landuse")
+    rep = json.loads((DATA_BUILD / area / "07_landuse" / "report.json").read_text(encoding="utf-8"))["counts"]
+    assert rep["ipr_ground_coverage_of_area"] >= 0.95
+    assert lu["class_id"].isin(list(CLASSES)).all() and _valid_geoms(lu.geometry.to_numpy())
+    assert (lu["kind"] == "unknown").mean() < 0.01
+    o = _layer(area, "07_landuse", "landuse.gpkg", "osm_landuse")
+    assert o["class_id"].isin(list(CLASSES)).all() and _valid_geoms(o.geometry.to_numpy())

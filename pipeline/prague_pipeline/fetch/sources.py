@@ -42,6 +42,11 @@ IPR_FLOORS = Remote(  # "Podlažnosti" (floors per building part), whole city
     pinned=False,
 )
 
+IPR_LANDUSE_LAYER = (  # "Současný stav využití území" (ÚAP), whole city, ~180k polygons, CC BY
+    "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/URK_CUR_URK_SS_VYUZITIZAKL_P/FeatureServer/0"
+)
+IPR_LANDUSE_FIELDS = ["objectid", "kod", "zastupna_funkce", "verej_pristup", "forma"]
+
 # --- OpenStreetMap via Geofabrik (ODbL 1.0, "© OpenStreetMap contributors") ----------------------
 OSM_DATE = "261101"  # Geofabrik keeps 1st-of-month extracts for ~3 months, then use `latest`
 OSM_BASE = "https://download.geofabrik.de/europe/czech-republic/praha/"
@@ -104,3 +109,17 @@ def osm() -> list[Remote]:
             md5_url=OSM_BASE + "praha-latest.osm.pbf.md5",
         ),
     ]
+
+
+def ipr_landuse(bbox_5514: tuple[float, float, float, float]) -> tuple[Remote, Remote]:
+    """(paged GeoJSON query for the bbox, layer metadata with the land-use code names)."""
+    import hashlib
+
+    from .arcgis import query_url
+
+    url = query_url(IPR_LANDUSE_LAYER, bbox_5514, IPR_LANDUSE_FIELDS)
+    tag = hashlib.sha1(url.encode()).hexdigest()[:10]
+    return (
+        Remote(url, f"ssvu_{tag}.geojson", pinned=False),
+        Remote(f"{IPR_LANDUSE_LAYER}?f=json", "ssvu_layer.json", pinned=False),
+    )

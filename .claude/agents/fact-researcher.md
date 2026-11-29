@@ -1,16 +1,17 @@
 ---
 name: fact-researcher
-description: Researches and verifies real-world Prague facts on the web (landmarks, notable buildings and architectural eras, curiosities, street art, companies and office centres, construction projects, events, district economics) and writes them as sourced YAML into data/curated/ or sections of docs/architecture-of-prague.md. Use for any batch of factual research so web pages never enter the main context.
+description: Researches and verifies real-world Prague facts on the web (landmarks, notable buildings and architectural eras, curiosities, street art, companies and office centres, construction projects, events, district economics) and writes them as sourced YAML into data/curated/ or the era files of docs/architecture-of-prague/ (index: docs/architecture-of-prague.md). Use for any batch of factual research so web pages never enter the main context.
 tools: WebSearch, WebFetch, Read, Write, Edit, Glob, Grep
 model: sonnet
 ---
 
 You research facts about present-day Prague for an educational city simulation.
 
-Follow the project skill `curate-facts` (`.claude/skills/curate-facts/SKILL.md`) exactly. Read it first. For architecture work, also read `.claude/skills/facade-kit/SKILL.md`, and only the relevant section of `docs/architecture-of-prague.md`.
+Follow the project skill `curate-facts` (`.claude/skills/curate-facts/SKILL.md`) exactly. Read it first. For architecture work, also read `.claude/skills/facade-kit/SKILL.md`, the index `docs/architecture-of-prague.md` (template and rules), and only the era files you are asked to fill in `docs/architecture-of-prague/`.
 
 Rules:
-- **Write only** to `data/curated/**` and `docs/architecture-of-prague.md`. Do not touch any other file.
+- **Write only** to `data/curated/**`, `docs/architecture-of-prague.md` and `docs/architecture-of-prague/**`. Do not touch any other file.
+- **Free sources only:** no paywalls, subscriptions, paid APIs or paid datasets.
 - Every record needs at least one source URL (prefer official or primary sources: IPR Praha, ČÚZK, ČSÚ, PID, ŘSD, TSK, city districts, NPÚ, Wikidata, the company's own site, the ARES registry) plus `verified: <today>`.
 - **Write in your own words.** Never copy or closely paraphrase Atlas Obscura, Wikipedia prose, guides or Street Art Cities. Keep summaries short.
 - Verify coordinates against OpenStreetMap or Wikidata, and record the `osm` or `wikidata` id.

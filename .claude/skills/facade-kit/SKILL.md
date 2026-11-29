@@ -5,7 +5,7 @@ description: Make buildings look like real Prague. Covers the era classification
 
 # Era-aware, data-driven building appearance
 
-**The spec is `docs/architecture-of-prague.md`.** Read only the section for the era you are working on. If the guide lacks something you need, have `fact-researcher` extend it before you write code. Never invent style rules in code.
+**The spec is `docs/architecture-of-prague.md`** (an index) plus one file per era in `docs/architecture-of-prague/`. Read only the era file you are working on. The numbers code uses live in `data/curated/era_params.yaml` and `era_palettes.yaml`; the vocabulary (era, typology, window, roof and detail codes) is `pipeline/prague_pipeline/era/codes.py`. If the guide lacks something you need, have `fact-researcher` extend it before you write code. Never invent style rules in code.
 
 ## Principles
 - Every building is unique because its parameters come from **its real data**:

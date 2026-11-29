@@ -526,7 +526,7 @@ Written carefully and honestly. It is not legal advice; any commercial use would
 
    | Agent | Model | Tools | Role |
    |---|---|---|---|
-   | `fact-researcher` | Sonnet | WebSearch, WebFetch, Write only to `data/curated/**` and `docs/architecture-of-prague.md` | Batch research; returns only YAML or doc sections |
+   | `fact-researcher` | Sonnet | WebSearch, WebFetch, Write only to `data/curated/**` and `docs/architecture-of-prague*` | Batch research; returns only YAML or doc sections |
    | `gis-pipeline` | Sonnet | | `pipeline/**` |
    | `test-runner` | Haiku | | Runs tests and benchmarks; returns only failures and summary tables |
    | `perf-reviewer` | Sonnet | read-only | Hot-loop and draw-call review of `render/` and `sim/` diffs |

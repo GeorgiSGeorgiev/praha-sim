@@ -34,7 +34,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 3 | facadeEdges | _reserved for M2b_ (per footprint edge: role, frontage, bays; same edge order as the footprint rings) |
 | 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
 | 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
-| 6 | trees | _M2 part 2_ |
+| 6 | trees | u16 xz[2T] Δ2 · u8 height[T] (½ m) · u8 flags[T] (bit0 conifer, bit1 estimated); LOD 0 only |
 | 7 | pois | _reserved_ (POIs are in `search.json.gz` and `attrs/`) |
 | 8 | terrain | u32 `[n, cell_cm]` · u16 h[(n+2)²] Δ1 (cm) |
 | 9 | water | u16 polyRings[P] · u16 ringVerts[R] · u16 xz[2V] Δ2 · u16 level[P] (cm) |
@@ -230,6 +230,7 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 | layer | columns |
 |---|---|
 | `landuse` | IPR "Současný stav využití území", which covers the whole area. Columns: ipr_id, kind, class_id, ipr_code (e.g. `BD`, `RPU`, `VPN`), ipr_name, access (`public`, `public_restricted`, `closed`, `purpose`, `private`, `unknown`), overlay (IPR `forma`: bridge, tunnel, underground level…; null = ground level), ground, area_m2 |
+| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), estimate, source (`osm_node`, `osm_row` = points every 8 m along `natural=tree_row`, `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. **ODbL** / estimates |
 | `osm_landuse` | OSM polygons: osm_id, kind, class_id, tag (`key=value` that matched), name, wikidata, access, area_m2. **ODbL** |
 
 **08_pois** writes `pois.gpkg`, layer `pois`: Points (node, or a polygon's representative point) inside the area. **ODbL**.

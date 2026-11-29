@@ -2,52 +2,48 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2 — Renderer v1 (not started)
-Done when (ARCHITECTURE §11): 60 fps on Medium in the pilot. Scope: massing, LOD2 roofs, orthophoto roof colours, roads, river, parks, trees, camera, sun and time, picking and info panel, lenses, search, minimap, accessibility basics.
-- **M1 closed 2026-11-29.** `uv run pp.py build --area pilot` runs all seven stages cleanly, and the population matches ČSÚ exactly.
-- Live: https://georgisgeorgiev.github.io/praha-sim/ · Repo: https://github.com/GeorgiSGeorgiev/praha-sim
-- All M1 commits are pushed; CI run 46247480119 (13dd841) is green: pipeline, data, web, deploy.
+## Current milestone: M2b — Prague look (not started)
+Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
+- **M2 closed 2026-11-29.** CI run 46272877464 is green (pipeline, data, web, deploy). The live site loads all 50 pilot tiles with no console errors: https://georgisgeorgiev.github.io/praha-sim/
 
-## M1 result (pilot = 94 whole ZSJ, 22.7 km²; Praha 1 + 2 complete)
-- **01_boundaries**: 57 MČ, 112 KÚ, 958 ZSJ (RÚIAN SHP).
-- **02_terrain**: DMR 4G, 5 m and 10 m grids, 161.6–356.7 m.
-- **03_buildings**: 17,192 buildings (IPR 3D + RÚIAN + IPR floors + OSM). 477 have estimated heights; 121k roof faces.
-- **06_roads**: one SCC with 11,479 edges and 9,103 nodes (area + 1 km, 736 km).
-  - 197 of 6,117 in-area edges pruned.
-  - 785 signal nodes; 1,273 edges carry tram tracks.
-  - Also render `ways` (25.8k) and `rail` (tram 186 km, metro 62 km).
-- **07_landuse**: IPR current land use (12,871 polygons, 98.9 % ground coverage, 36 unknown) + 7,369 OSM polygons (493 named).
-- **08_pois**: 9,019 POIs in 21 categories (749 duplicates merged, 90 % linked to a building, 385 PT stops).
-- **09_population**: **185,842 = ČSÚ, 0 of 94 ZSJ mismatched; Praha 1 (22,967) and Praha 2 (45,405) exact.**
-- Tests: 74 pass (18 of them `-m data`: exact population, one SCC, valid geometry, unique IDs, identical rebuilds). ruff clean.
-- Docs: `schemas.md` (all intermediates + class/category ids), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
+## M2 result (Renderer v1)
+- **`14_pack` + `pp publish`** (`pipeline/prague_pipeline/pack/`):
+  - 50 tiles × 3 LODs, plus districts, search, codes and per-tile attrs; 10.7 MB total, ~4.5 MB initial.
+  - Format in `docs/schemas.md`; a synthetic fixture is shared with the web decoder test.
+- **Renderer** (`web/src/render/`):
+  - mesh workers build walls, LOD2 roofs, upper walls, party-wall clipping, draped roads/rail, bridge decks, water, terrain with skirts, trees and picking BVHs;
+  - per-tile LOD with hysteresis; on-demand shadows; ground baked to mipmapped textures; gradient sky on Low/Medium.
+- **M2b hooks:** a per-building record texture (2 texels now) plus `aBuilding`, `aKind` and wall UVs `aFacade`. Sections 2 and 3 are reserved for facade records and edges. `partyTops()` in `massing.ts` matches shared footprint edges.
+- **Interaction:**
+  - info panel with visible estimate badges (RÚIAN heights, all residents);
+  - population and land-use lenses with colour-blind-safe palettes and legends;
+  - search; minimap; skip link, live announcements, reduced motion, text size; en/cs.
+- **Trees:** 12,767 from OSM (2,510 mapped nodes, 5,376 along tree rows) plus 4,881 woodland-fill estimates in IPR forest/trees polygons. Drawn on LOD 0 tiles only.
+- **Tests:** pipeline unit + `-m data` (pack invariants); 35 web unit tests; 5 e2e tests (loads, info panel by mouse and keyboard, lens, search).
 
-## Next steps (in order)
-1. **M2 plan** (plan mode, fresh session), starting with `14_pack`.
-2. **`14_pack`, the bridge to M2**:
-   - local-frame transform (`krovak_to_local`)
-   - 1 km tiles with the header and section layout in `schemas.md`
-   - `index.json` + `districts.json`
-   - tile size budget (≤ 20 MB initial, ≤ 250 MB total)
-   - CI uploads `web/public/data`
-3. M2 renderer:
-   - massing and LOD2 roofs from `roof_faces`
-   - roads/rail from `ways`/`rail`
-   - ground from `landuse`, water, camera and sun
-   - then picking, info panel and lenses
-4. Orthophoto roof colours (IPR orthophoto, licence check) and trees (IPR, licence check) during M2.
+## Next steps (M2b, in order)
+1. Era research: `docs/architecture-of-prague.md` sections and `district_style_priors.yaml` (`fact-researcher` + `curate-facts`).
+2. `04_era_classify` with a labelled sample of ≥ 300 buildings (target ≥ 85 %), plus an era lens using `render/lens.ts`.
+3. `05_facade_params`: edge roles (start from the `partyTops` matching), bays and floors, then pack sections 2 and 3.
+4. LOD1 shader facades using the record texture (more texels per building), then LOD0 kits.
+5. Visual benchmark: `npm run bench:visual` plus `visual-reviewer`, and fill in the score history.
 
 ## Blockers / decisions for you
-- ZSJ 342068 (pilot) has no ČSÚ 2021 row (probably created after the census), so it counts as 0 residents.
-- 477 pilot buildings come from RÚIAN with estimated heights (`estimate = true`). The UI must show them as estimates.
-- Roads use the Czech urban default of 50 km/h where OSM has no `maxspeed` (40 % of edges); these are flagged `speed_source = default`.
-- Not done in M1, deferred to later milestones:
-  - turn restrictions (M4)
-  - the Prague truck-ban zone (curated fact, M5)
-  - IPR trees and orthophoto (M2)
-- Optional: the copyright holder in `LICENSE` is "The Praha Sim authors".
+- **Orthophoto roof colours are blocked.** The IPR colour orthophoto page says "all rights reserved", and the data-provision rules (geoportalpraha.cz/backend/getdokument/1/en) could not be read. Roofs keep shape-based default colours.
+  - Option: email IPR (hribal@ipr.praha.eu or info@geoportalpraha.cz) to ask whether a non-commercial project may publish one median roof colour per building, derived from the WMS, under CC BY "data base © IPR Praha".
+  - Details are in the session notes.
+- **IPR tree points** ("Sdílená data o zeleni", 323k points, no height or crown fields) state no licence on the layer. OSM trees are used until IPR confirms CC BY.
+- **Perf gap on a weaker-than-target GPU** (`npm run perf`, headed Edge, Intel UHD 630; Iris Xe was not available):
+  - Medium holds vsync (p95 15.2 ms) at 10 of 14 viewpoints. Old Town Square, Pařížská, Národní and night-old-town are borderline (mean 16.4–17.4 ms).
+  - Low holds vsync at all 14. Draw calls are 31–136 (budget 500).
+  - Medium has no MSAA (High has it). Please check on an Iris Xe machine if you have one.
+- Petřín's slopes are IPR "park", not woods, so they get no woodland-fill trees.
+- Carried over from M1:
+  - ZSJ 342068 has no census row (counts as 0 residents);
+  - 477 buildings have estimated heights (the UI marks them);
+  - 40 % of roads use the 50 km/h default speed;
+  - the water level is one per tile piece, so weirs show as steps.
 
 ## Latest perf / benchmark
-- Full pilot build on the dev PC: about 2.5 min with cached sources. 03 takes 98 s (45 s of that reads the VFR); the other stages take under 30 s each.
-- CI `data` job: 14 min with a cold cache, so expect less with a warm one.
-- Renderer: n/a (placeholder scene).
+- Perf (2026-11-29, UHD 630, Medium): p95 15.2–30.0 ms, mean 14.6–17.4 ms, draws 31–136, initial 4.5 MB. Low: p95 ≤ 15.3 ms everywhere.
+- Visual benchmark: not scored yet (M2b).

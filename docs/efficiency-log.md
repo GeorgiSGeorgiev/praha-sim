@@ -70,3 +70,24 @@ Track whether that actually happens.
   - Editing with scripts collides with the auto-formatter. Prefer the Edit tool on reformatted files.
   - The column name `class` is a Python keyword, which breaks `pandas.query`.
 - Setup change applied: prague-data skill notes (shared `osmconf.ini`, topology from shared vertices, IPR land-use paging, road pruning).
+
+### 2026-11-29 — M2 — Renderer v1 (14_pack, renderer, interaction, trees)
+- Outcome: done. **M2 closed.** CI is green and the live site loads the pilot. Medium holds 60 fps at 10 of 14 viewpoints on an Intel UHD 630 (weaker than the Iris Xe target); Low holds it at all 14. The orthophoto roof colours are blocked on their licence.
+- Main session tokens / cost: n/a. The session hit the usage limit once and was resumed (copy the figure from the app's usage view).
+- Subagents: fact-researcher × 1 (43.9k tokens; licences of the IPR trees and orthophoto).
+- Files read (approx.): about 30 source/doc files and 0 data files. Pipeline output was checked with `pp stats`/`pp inspect`; rendering with Playwright screenshots.
+- Rework:
+  - (1) A whole Bash command was denied because it ended with `ls data/build`, so a CLI edit inside it never landed.
+  - (2) `renderer.shadowMap.autoUpdate=false` silently disabled shadows (the per-light `shadow.autoUpdate` is the right switch). The first "improvement" was measured without shadows.
+  - (3) Headless Edge rAF pacing made p95 meaningless, so perf now runs headed.
+  - (4) The fixture test compared gzip bytes, which differ between zlib builds on Windows and Linux (CI red).
+  - (5) The search e2e waited a fixed 2.5 s while the fly-to was frame-counted (CI red under SwiftShader); the fly-to is now wall-clock timed.
+  - (6) Trees on LOD1 tiles cost 4 viewpoints; they are now LOD 0 only.
+- Helped:
+  - the synthetic tile fixture shared between Python and TS (the format was right the first time);
+  - profiling by toggling scene parts on a `?debug=1` page;
+  - placing viewpoints by named place through the search index (no coordinates from memory).
+- Hurt / missing:
+  - Heredocs with quotes broke in the Bash tool twice; writing a script file first works.
+  - The perf-check skill didn't say which GPU Playwright uses, or that headless timing is unreliable (now documented).
+- Setup change applied: perf-check skill notes (headed runs, GPU check, debug overrides); prague-data skill notes for `14_pack`; a memory note about the dev-PC GPUs.

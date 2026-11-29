@@ -51,7 +51,8 @@ def validate_dir(directory: Path = DATA_CURATED) -> list[str]:
             problems.append(f"{path.name}: top level must be a list of records")
             continue
         problems.extend(validate_records(data, path.name))
-        check = CHECKS.get(path.name)
+        # research batches may write parts such as era_params.R1.yaml; they are checked as era_params.yaml
+        check = CHECKS.get(path.name.split(".")[0] + ".yaml")
         if check:
             for i, rec in enumerate(data):
                 if isinstance(rec, dict):

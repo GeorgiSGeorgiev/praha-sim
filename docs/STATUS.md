@@ -2,39 +2,50 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M1 — Pilot pipeline (not started)
-**M0 closed 2026-11-28.**
-- Live: https://georgisgeorgiev.github.io/praha-sim/
-- Repo: https://github.com/GeorgiSGeorgiev/praha-sim (public; CI and Pages deploy are green)
+## Current milestone: M1 — Pilot pipeline (part 1 of 2 done)
+Done when (ARCHITECTURE §11): pipeline v1 for the pilot (boundaries, terrain, buildings, roads, land use, POIs, population) and `pp stats` matches the ČSÚ ZSJ totals exactly.
+- Live: https://georgisgeorgiev.github.io/praha-sim/ · Repo: https://github.com/GeorgiSGeorgiev/praha-sim
+- **M1 commits are local only, not pushed yet.**
 
-## Done in M0 (2026-11-28)
-- Plan approved and copied to `docs/ARCHITECTURE.md`.
-- Claude setup created first:
-  - `CLAUDE.md`
-  - `.claude/settings.json` (read denies, allow-list, format hook)
-  - 6 skills, 5 agents
-- Docs: `STATUS`, `schemas` (tile and facade record draft), `visual-benchmark` (25 viewpoints and rubric), `architecture-of-prague` (skeleton plus verified facts), `efficiency-log`.
-- Licences: `LICENSE` (PolyForm Noncommercial 1.0.0), `LICENSES.md`, `ATTRIBUTION.md`, `README.md`.
-- `web/`: Vite + TypeScript + Three.js + Preact.
-  - The placeholder scene uses the real Prague sun and has an en/cs toggle.
-  - Core: `coords.ts` (local Transverse Mercator; matches pyproj to < 1 cm), `rng.ts`, `sun.ts`.
-- `pipeline/`: uv project on Python 3.11.
-  - `pp.py` CLI with `stats`, `build`/`inspect` stubs and `validate-curated`.
-  - `areas.py` defines the frame and areas.
-- CI (`.github/workflows/deploy.yml`) runs pipeline tests → web lint, tests, build and e2e (Chromium on Linux) → Pages deploy (on `main`).
-- Commits use the GitHub no-reply email: repo-local `git config user.email`; the global config is unchanged.
+## Done in M1 part 1 (2026-11-28/29)
+- Framework (`pipeline/prague_pipeline/`):
+  - `context.py`, `runner.py`, `stages/__init__.py` (importlib discovery, topological order)
+  - per-area build dirs `data/build/<area>/<stage>/` with `report.json` (counts, warnings, input sha256s, output content hashes)
+  - `pp build|fetch|fetch-index|stats|inspect --columns --sort`
+- Fetch (`fetch/`):
+  - `sources.py` holds every URL and version.
+  - `common.ensure` caches to `data/raw/<source>/MANIFEST.json`.
+  - `checksums.json` pins 36 immutable files.
+  - `sm5_sheets.json` lists 132 SM5 sheets with IPR 3D item IDs (owner-checked).
+- Stages:
+  - `01_boundaries`: RÚIAN SHP → MČ, KÚ, ZSJ. Areas are unions of whole ZSJ. Pilot = 94 ZSJ, 22.7 km², Praha 1 and 2 complete.
+  - `02_terrain`: ČÚZK DMR 4G → 5 m and 10 m grids. Pilot range 161.6–356.7 m; the minimum is the interpolated river bed.
+  - `03_buildings`: IPR Budovy 3D + RÚIAN VFR (read via the GML driver) + IPR Podlažnosti + OSM.
+    - Pilot: 17,192 buildings; 477 of them come from RÚIAN with estimated heights.
+    - 121k roof faces; 99.9 % of SO matched.
+    - IPR base vs DEM: 0.53 m median.
+  - `09_population`: **pilot 185,842 = ČSÚ 185,842, 0 of 94 ZSJ mismatched; Praha 1 (22,967) and Praha 2 (45,405) exact.** Uses IPF + max-flow controlled rounding for ZSJ that straddle MČ.
+- Tests: 47 unit tests (synthetic inputs only), plus `-m data` invariants (exact population, valid buildings, unique IDs, determinism). ruff is clean.
+- CI: new `data` job (builds the pilot, prints stats, runs data tests) with `data/raw` in actions/cache.
+- Docs: `schemas.md` (pipeline intermediates), `ATTRIBUTION.md`, ARCHITECTURE §5, the prague-data skill.
 
 ## Next steps (in order)
-1. **You:** restart the Claude desktop app once. This session started before Node, gh and uv were installed, so they aren't on its PATH and the format hook can't run.
-2. **M1** in a fresh session (plan mode first):
-   - pilot pipeline stages 01_boundaries, 02_terrain, 03_buildings, 09_population
-   - fixture area first
-   - OSM `.pbf` read through pyogrio (GDAL); DEM read with tifffile
-   - CI: cache the raw downloads and build data in the pipeline job
+1. **You:** decide whether to push. The first CI `data` run downloads about 1.5 GB (cold cache), then reuses it. Check that the job is green.
+2. M1 part 2: `06_roads`:
+   - OSM drivable graph, lanes, speed and truck rules
+   - one strongly connected component (invariant)
+3. M1 part 2: `07_landuse` and `08_pois` (OSM + IPR land use), then close M1.
+4. Before M2: `14_pack` (tiles + `districts.json`, local frame) can start once the renderer needs data.
 
 ## Blockers / decisions for you
-- Optional: the copyright holder in `LICENSE` is "The Praha Sim authors"; change it if you want your own name there.
-- Windows **Smart App Control** blocks some native binaries (osmium, rasterio, `*.exe` launchers; probably also Playwright's Chromium, which was not tested). Workarounds are applied (see CLAUDE.md). If more libraries get blocked in M1, run the pipeline in WSL2 or rely on CI (Linux). Keep Smart App Control on: it cannot be turned back on without reinstalling Windows.
+- Push the M1 commits (12 ahead of `origin/main` after the session-close commit)? Nothing has been pushed.
+- ZSJ 342068 (in the pilot) has no ČSÚ 2021 row, probably because it was created after the census. It counts as 0 residents.
+- 477 pilot buildings are missing from the 2020 IPR 3D model, so their heights are estimated from floors (`estimate = true`). The UI must show them as estimates.
+- Optional: the copyright holder in `LICENSE` is "The Praha Sim authors".
+- Smart App Control: `imagecodecs` (needed for LZW GeoTIFF) imports fine, as do the existing workarounds (see CLAUDE.md).
 
 ## Latest perf / benchmark
-- n/a (placeholder scene only). Build warns that the main chunk is over 500 kB (Three.js); code-splitting comes in M2.
+- Pipeline (dev PC):
+  - pilot 03_buildings: 82 s (45 s of it reading the Prague VFR)
+  - pilot 01/02/09: under 7 s each
+- Renderer: n/a (placeholder scene).

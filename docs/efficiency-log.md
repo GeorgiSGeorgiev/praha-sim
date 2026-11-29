@@ -24,3 +24,28 @@ Track whether that actually happens.
 - Hurt / missing: the plan did not foresee Smart App Control or WebGL software rendering on Windows. The first estimate of tool versions was wrong (Node 26, TS 6, Vite 8, ESLint 10 are current).
 - Setup change applied: added Windows/Smart App Control and BOM notes to CLAUDE.md, and switched the docs to `uv run pp.py` and `python -m pytest`.
 - Publish step (same day): repo created and pushed. The first CI run failed at ESLint (`process` undefined in `tests/e2e/screenshot.mjs`), costing one extra CI round-trip. Root cause: the session started before winget installed Node, gh and uv, so the format hook could never run (its `node` command was not on PATH) and never reported the error. The earlier pipe-test passed only because PATH was set by hand. Lesson: test a hook the way the harness runs it, and restart the app after installing tools. Setup change: CLAUDE.md now says this, and ESLint gives Node globals to test scripts and configs.
+
+### 2026-11-28/29 — M1 part 1 — Pipeline framework and stages 01, 02, 03, 09
+- Outcome: done for part 1. The pilot builds end to end. **`pp stats`: 185,842 residents = ČSÚ 2021, 0 of 94 ZSJ mismatched, Praha 1 and Praha 2 exact.** 47 unit tests and 6 data tests pass, and ruff is clean. The CI data job is written but not run yet (nothing pushed). Roads, land use and POIs remain for M1 part 2.
+- Main session tokens / cost: n/a (copy it from the app's usage view or run the `explain-usage` skill).
+- Subagents: Explore × 3, verifying source URLs and licences in plan mode (RÚIAN 114,760; ČSÚ + OSM 131,111; IPR + DEM 176,624 = 422,495 subagent tokens). The project's `fact-researcher` could not be used: plan mode allows only Explore agents.
+- Files read (approx.): about 25 source and doc files, 0 data files. Schemas were learned through `pyogrio.read_info` probes and `pp inspect`. An ad-hoc Python read of `data/build` was blocked by the classifier, so `pp inspect` gained `--columns`/`--sort` instead.
+- Rework:
+  - (1) A `sed` replacement with `"\n"` put literal newlines into 4 Python files. Repaired with the Edit tool.
+  - (2) `Path.write_text` wrote CRLF on Windows (git warned). All writers now pass `newline="\n"`.
+  - (3) A unit test caught the OSM join matching the same OSM polygon twice (by reference and by overlap).
+  - (4) The 03 datum check compared re-sorted rows against an unsorted DEM array: 33.9 m instead of 0.53 m. The wrong number was noticed in `pp stats`; the data itself was unaffected.
+  - (5) **The dev PC lost DNS** (every host, including github.com) for a long stretch. That caused 3 failed background builds, and then a fetch retry loop (25 × attempts) that was too aggressive; the user stopped it.
+  - (6) Logging problems on Windows: the cp1252 console could not print Czech names, and PowerShell `*>` wrote a UTF-16 log.
+- Helped:
+  - Verifying every URL and licence before coding, which turned up: BBBike `Praha` does not exist, while Geofabrik has a Prague-only extract; GDAL's GML driver reads RÚIAN VFR; IPR ArcGIS item IDs are random, so a sheet index was needed.
+  - The time-boxed VFR spike on a 382 KB municipality file.
+  - The `fixture` area as a 1-minute end-to-end smoke build.
+  - `pp stats` as the only window into the data.
+- Hurt / missing:
+  - The skill expected committed fixtures under `tests/fixtures`. Synthetic in-test inputs are safer for licences.
+  - Nothing told me to stop on a whole-network failure.
+  - Plan mode forbids the project agents.
+- Setup change applied:
+  - The prague-data skill has source notes, per-area build dirs, the new commands and the "extend `pp inspect`" rule.
+  - CLAUDE.md now says to stop and ask on network-wide failures instead of looping, and that PowerShell redirection writes UTF-16 logs.

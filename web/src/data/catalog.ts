@@ -1,0 +1,93 @@
+// Runtime data catalogue: index.json, global files and lazily loaded per-tile attributes.
+import { fetchJson } from './decode';
+
+export interface TileEntry {
+  tx: number;
+  tz: number;
+  lods: number[];
+  bytes: number[];
+  buildings: number[];
+  minY: number;
+  maxY: number;
+  groundMinY: number;
+  attrBytes: number;
+}
+
+export interface DataIndex {
+  version: number;
+  format: number;
+  area: string;
+  tileSize: number;
+  lodDistances: [number, number];
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
+  elevation: { min: number; max: number };
+  start: { x: number; z: number; distance: number; heading: number; pitch: number };
+  tiles: TileEntry[];
+  tilePath: string;
+  attrPath: string;
+  globals: { districts: string; codes: string; search: string };
+  attribution: string[];
+  content: string;
+}
+
+export interface AttrTable {
+  version: number;
+  fields: string[];
+  rows: unknown[][];
+}
+
+export type BuildingAttrs = Record<string, unknown>;
+
+export class Catalog {
+  readonly base: string;
+  index!: DataIndex;
+  private attrs = new Map<string, Promise<Map<number, BuildingAttrs>>>();
+  private globals = new Map<string, Promise<unknown>>();
+
+  constructor(base = 'data/') {
+    this.base = base;
+  }
+
+  async load(): Promise<DataIndex> {
+    this.index = await fetchJson<DataIndex>(this.base + 'index.json');
+    return this.index;
+  }
+
+  tileUrl(tx: number, tz: number, lod: number): string {
+    const p = this.index.tilePath
+      .replace('{lod}', String(lod))
+      .replace('{tx}', String(tx))
+      .replace('{tz}', String(tz));
+    // absolute URL, because workers resolve relative URLs against their own script location
+    return new URL(this.base + p, document.baseURI).href;
+  }
+
+  global<T>(name: keyof DataIndex['globals']): Promise<T> {
+    let p = this.globals.get(name);
+    if (!p) {
+      p = fetchJson<T>(this.base + this.index.globals[name]);
+      this.globals.set(name, p);
+    }
+    return p as Promise<T>;
+  }
+
+  /** Attribute rows of one tile, keyed by building id (fetched once, on first use). */
+  tileAttrs(tx: number, tz: number): Promise<Map<number, BuildingAttrs>> {
+    const key = `${tx}_${tz}`;
+    let p = this.attrs.get(key);
+    if (!p) {
+      const url = this.base + this.index.attrPath.replace('{tx}', String(tx)).replace('{tz}', String(tz));
+      p = fetchJson<AttrTable>(url).then((t) => {
+        const out = new Map<number, BuildingAttrs>();
+        for (const row of t.rows) {
+          const rec: BuildingAttrs = {};
+          t.fields.forEach((f, i) => (rec[f] = row[i]));
+          out.set(rec.id as number, rec);
+        }
+        return out;
+      });
+      this.attrs.set(key, p);
+    }
+    return p;
+  }
+}

@@ -1,0 +1,227 @@
+// Camera rig: MapControls with bounds, a minimum height above the loaded terrain, keyboard control
+// (only while the canvas has focus) and fly-to (instant when reduced motion is on).
+import * as THREE from 'three';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import type { CamState } from '../core/url-state';
+
+const DEG = Math.PI / 180;
+const MIN_DISTANCE = 30;
+const MAX_DISTANCE = 6000;
+const MIN_CLEARANCE = 12; // metres above terrain
+const BOUNDS_MARGIN = 300;
+
+export interface Bounds {
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
+interface Flight {
+  from: { target: THREE.Vector3; pos: THREE.Vector3 };
+  to: { target: THREE.Vector3; pos: THREE.Vector3 };
+  t: number;
+  dur: number;
+}
+
+export class CameraRig {
+  readonly camera: THREE.PerspectiveCamera;
+  readonly controls: MapControls;
+  reducedMotion = false;
+  private readonly keys = new Set<string>();
+  private flight: Flight | null = null;
+  private readonly tmp = new THREE.Vector3();
+  private readonly tmp2 = new THREE.Vector3();
+  private readonly spherical = new THREE.Spherical();
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly bounds: Bounds,
+    private readonly groundAt: (x: number, z: number) => number,
+    private readonly fallbackGround: number,
+  ) {
+    this.camera = new THREE.PerspectiveCamera(50, 1, 2, 40000);
+    this.controls = new MapControls(this.camera, canvas);
+    const c = this.controls;
+    c.enableDamping = true;
+    c.dampingFactor = 0.12;
+    c.screenSpacePanning = false;
+    c.minDistance = MIN_DISTANCE;
+    c.maxDistance = MAX_DISTANCE;
+    c.maxPolarAngle = 86 * DEG;
+    c.zoomToCursor = true;
+    canvas.addEventListener('keydown', this.onKey);
+    canvas.addEventListener('keyup', this.onKeyUp);
+    canvas.addEventListener('blur', () => this.keys.clear());
+  }
+
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+    this.controls.enableDamping = !on;
+  }
+
+  private ground(x: number, z: number): number {
+    const h = this.groundAt(x, z);
+    return Number.isFinite(h) ? h : this.fallbackGround;
+  }
+
+  /** Place the camera looking at (x, z) on the ground from `distance` with heading/pitch in degrees. */
+  look(x: number, z: number, distance: number, heading: number, pitch: number, animate = false): void {
+    const target = new THREE.Vector3(x, this.ground(x, z), z);
+    const p = pitch * DEG;
+    const h = heading * DEG;
+    // view direction (compass heading h: 0 = north = -z, 90 = east = +x); camera sits behind the target
+    const dir = new THREE.Vector3(Math.sin(h) * Math.cos(p), -Math.sin(p), -Math.cos(h) * Math.cos(p));
+    const pos = target.clone().addScaledVector(dir, -distance);
+    this.moveTo(target, pos, animate);
+  }
+
+  /** Apply a URL bookmark (camera position + heading + pitch). */
+  fromState(s: CamState): void {
+    const p = Math.max(s.pitch, 5) * DEG;
+    const h = s.heading * DEG;
+    const dir = new THREE.Vector3(Math.sin(h) * Math.cos(p), -Math.sin(p), -Math.cos(h) * Math.cos(p));
+    const pos = new THREE.Vector3(s.x, s.y, s.z);
+    const g = this.ground(s.x, s.z);
+    const dist = Math.max((s.y - g) / Math.sin(p), MIN_DISTANCE);
+    this.moveTo(pos.clone().addScaledVector(dir, dist), pos, false);
+  }
+
+  state(): CamState {
+    const c = this.camera.position;
+    const d = this.tmp.subVectors(this.controls.target, c).normalize();
+    const heading = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
+    const pitch = -Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) / DEG;
+    return { x: c.x, y: c.y, z: c.z, heading, pitch };
+  }
+
+  private moveTo(target: THREE.Vector3, pos: THREE.Vector3, animate: boolean): void {
+    if (!animate || this.reducedMotion) {
+      this.flight = null;
+      this.controls.target.copy(target);
+      this.camera.position.copy(pos);
+      this.controls.update();
+      return;
+    }
+    this.flight = {
+      from: { target: this.controls.target.clone(), pos: this.camera.position.clone() },
+      to: { target, pos },
+      t: 0,
+      dur: 1.4,
+    };
+  }
+
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const handled = [
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'w',
+      'a',
+      's',
+      'd',
+      'q',
+      'e',
+      'r',
+      'f',
+      '+',
+      '=',
+      '-',
+      'PageUp',
+      'PageDown',
+    ];
+    if (handled.includes(k)) {
+      this.keys.add(k);
+      e.preventDefault();
+    }
+  };
+
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    this.keys.delete(k);
+  };
+
+  private applyKeys(dt: number): void {
+    if (!this.keys.size) return;
+    const c = this.controls;
+    const offset = this.tmp.subVectors(this.camera.position, c.target);
+    const dist = offset.length();
+    const has = (...ks: string[]) => ks.some((k) => this.keys.has(k));
+    // pan on the ground plane, speed proportional to distance
+    const fwd = this.tmp2.set(-offset.x, 0, -offset.z).normalize();
+    const speed = dist * 0.9 * dt;
+    const ahead = (has('ArrowUp', 'w') ? 1 : 0) - (has('ArrowDown', 's') ? 1 : 0);
+    const right = (has('ArrowRight', 'd') ? 1 : 0) - (has('ArrowLeft', 'a') ? 1 : 0);
+    const px = ahead * fwd.x - right * fwd.z;
+    const pz = ahead * fwd.z + right * fwd.x;
+    if (px || pz) {
+      const l = Math.hypot(px, pz);
+      c.target.x += (px / l) * speed;
+      c.target.z += (pz / l) * speed;
+      this.camera.position.x += (px / l) * speed;
+      this.camera.position.z += (pz / l) * speed;
+    }
+    // rotate (Q/E), tilt (R/F), zoom (+/-, PageUp/PageDown)
+    this.spherical.setFromVector3(offset);
+    if (has('q')) this.spherical.theta += 1.2 * dt;
+    if (has('e')) this.spherical.theta -= 1.2 * dt;
+    if (has('r')) this.spherical.phi -= 0.8 * dt;
+    if (has('f')) this.spherical.phi += 0.8 * dt;
+    if (has('+', '=', 'PageUp')) this.spherical.radius *= 1 - 1.5 * dt;
+    if (has('-', 'PageDown')) this.spherical.radius *= 1 + 1.5 * dt;
+    this.spherical.phi = THREE.MathUtils.clamp(this.spherical.phi, 0.05, c.maxPolarAngle);
+    this.spherical.radius = THREE.MathUtils.clamp(this.spherical.radius, MIN_DISTANCE, MAX_DISTANCE);
+    offset.setFromSpherical(this.spherical);
+    this.camera.position.copy(c.target).add(offset);
+  }
+
+  update(dt: number): void {
+    const c = this.controls;
+    if (this.flight) {
+      const f = this.flight;
+      f.t = Math.min(f.t + dt / f.dur, 1);
+      const e = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2;
+      c.target.lerpVectors(f.from.target, f.to.target, e);
+      this.camera.position.lerpVectors(f.from.pos, f.to.pos, e);
+      // arc up mid-flight so long jumps don't skim the roofs
+      this.camera.position.y +=
+        Math.sin(Math.PI * e) * Math.min(f.from.pos.distanceTo(f.to.pos) * 0.25, 1500);
+      if (f.t >= 1) this.flight = null;
+    } else {
+      this.applyKeys(dt);
+    }
+    c.update();
+    // bounds: keep the target over the area (+ margin), keep the target on the ground
+    const b = this.bounds;
+    const tx = THREE.MathUtils.clamp(c.target.x, b.minX - BOUNDS_MARGIN, b.maxX + BOUNDS_MARGIN);
+    const tz = THREE.MathUtils.clamp(c.target.z, b.minZ - BOUNDS_MARGIN, b.maxZ + BOUNDS_MARGIN);
+    const dx = tx - c.target.x;
+    const dz = tz - c.target.z;
+    const gy = this.ground(tx, tz);
+    const dy = this.flight ? 0 : (gy - c.target.y) * 0.25;
+    if (dx || dz || dy) {
+      c.target.x += dx;
+      c.target.z += dz;
+      c.target.y += dy;
+      this.camera.position.x += dx;
+      this.camera.position.z += dz;
+      this.camera.position.y += dy;
+    }
+    const floor = this.ground(this.camera.position.x, this.camera.position.z) + MIN_CLEARANCE;
+    if (this.camera.position.y < floor) this.camera.position.y = floor;
+  }
+
+  resize(w: number, h: number): void {
+    this.camera.aspect = w / Math.max(h, 1);
+    this.camera.updateProjectionMatrix();
+  }
+
+  dispose(): void {
+    this.canvas.removeEventListener('keydown', this.onKey);
+    this.canvas.removeEventListener('keyup', this.onKeyUp);
+    this.controls.dispose();
+  }
+}

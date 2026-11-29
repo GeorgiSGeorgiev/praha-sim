@@ -1,0 +1,72 @@
+// Messages between the main thread and the mesh workers (all buffers are transferred, not copied).
+import type { SerializedBVH } from 'three-mesh-bvh';
+import type { BuildingMesh } from './massing';
+import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
+
+export interface TileRequest {
+  id: number;
+  url: string;
+  tx: number;
+  tz: number;
+  lod: number;
+}
+
+export interface BuildingInfo {
+  count: number;
+  id: Uint32Array;
+  flags: Uint8Array;
+  roofShape: Uint8Array;
+  useClass: Uint8Array;
+  floors: Uint8Array;
+  population: Uint16Array;
+  flats: Uint16Array;
+  eave: Uint16Array; // cm above base
+  ridge: Uint16Array;
+}
+
+export interface TilePayload {
+  tx: number;
+  tz: number;
+  lod: number;
+  base: number;
+  grid: TerrainGrid;
+  terrain: MeshBuffers;
+  landuse: { size: number; data: Uint8Array };
+  buildings: BuildingMesh | null;
+  info: BuildingInfo;
+  roads: MeshBuffers | null;
+  bridges: MeshBuffers | null;
+  water: MeshBuffers | null;
+  /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
+  bvh: SerializedBVH | null;
+  ms: number;
+}
+
+export type TileResponse =
+  { id: number; ok: true; tile: TilePayload } | { id: number; ok: false; error: string };
+
+/** Collect every ArrayBuffer of a payload for postMessage transfer. */
+export function transferables(t: TilePayload): ArrayBuffer[] {
+  const out = new Set<ArrayBuffer>();
+  const add = (a: ArrayBufferView | undefined | null) => {
+    if (a) out.add(a.buffer as ArrayBuffer);
+  };
+  const mesh = (m: MeshBuffers | BuildingMesh | null) => {
+    if (!m) return;
+    for (const v of Object.values(m)) add(v as ArrayBufferView);
+  };
+  add(t.grid.h);
+  mesh(t.terrain);
+  add(t.landuse.data);
+  mesh(t.buildings);
+  for (const [k, v] of Object.entries(t.info)) if (k !== 'count') add(v as ArrayBufferView);
+  mesh(t.roads);
+  mesh(t.bridges);
+  mesh(t.water);
+  if (t.bvh) {
+    for (const r of t.bvh.roots) out.add(r as ArrayBuffer);
+    add(t.bvh.index as ArrayBufferView | null);
+    add(t.bvh.indirectBuffer as ArrayBufferView | null);
+  }
+  return [...out];
+}

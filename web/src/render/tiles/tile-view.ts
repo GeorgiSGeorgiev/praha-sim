@@ -1,0 +1,196 @@
+// Three.js objects for one decoded tile at one LOD (built from a worker payload).
+import * as THREE from 'three';
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
+import {
+  buildingMaterial,
+  dataTexture,
+  groundMaterial,
+  lineMaterial,
+  RECORD_WIDTH,
+  TEXELS_PER_BUILDING,
+  waterMaterial,
+} from '../materials';
+import { roofColor, wallColor } from '../style';
+import type { BuildingInfo, TilePayload } from '../worker/protocol';
+import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
+
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const TILE = 1000;
+const lineGround = lineMaterial(true);
+const lineSolid = lineMaterial(false);
+const water = waterMaterial();
+
+export interface GroundPalette {
+  value: THREE.Texture;
+}
+
+function geometry(m: MeshBuffers, uvName = 'uv'): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+  if (m.uv) g.setAttribute(uvName, new THREE.BufferAttribute(m.uv, 2));
+  if (m.color) g.setAttribute('color', new THREE.BufferAttribute(m.color, 3, true));
+  g.setIndex(new THREE.BufferAttribute(m.index, 1));
+  g.computeBoundingSphere();
+  g.computeBoundingBox();
+  return g;
+}
+
+export class TileView {
+  readonly key: string;
+  readonly tx: number;
+  readonly tz: number;
+  readonly lod: number;
+  readonly base: number;
+  readonly group = new THREE.Group();
+  readonly info: BuildingInfo;
+  readonly grid: TerrainGrid;
+  readonly records: THREE.DataTexture;
+  readonly buildings: THREE.Mesh | null = null;
+  private readonly textures: THREE.Texture[] = [];
+  private readonly materials: THREE.Material[] = [];
+  private readonly lensValues: Uint8Array;
+
+  constructor(p: TilePayload, palette: GroundPalette, shadows: boolean) {
+    this.tx = p.tx;
+    this.tz = p.tz;
+    this.lod = p.lod;
+    this.base = p.base;
+    this.key = `${p.tx}_${p.tz}`;
+    this.info = p.info;
+    this.grid = p.grid;
+    this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
+    this.group.name = `tile ${this.key} lod ${p.lod}`;
+
+    const classes = dataTexture(p.landuse.data, p.landuse.size, p.landuse.size, THREE.RedFormat);
+    this.textures.push(classes);
+    const gm = groundMaterial(classes, palette);
+    this.materials.push(gm);
+    const terrain = new THREE.Mesh(geometry(p.terrain, 'aGround'), gm);
+    terrain.receiveShadow = shadows;
+    terrain.name = 'terrain';
+    this.group.add(terrain);
+
+    if (p.water) {
+      const w = new THREE.Mesh(geometry(p.water), water);
+      w.name = 'water';
+      w.receiveShadow = shadows;
+      this.group.add(w);
+    }
+    if (p.roads) {
+      const r = new THREE.Mesh(geometry(p.roads), lineGround);
+      r.renderOrder = 1;
+      r.receiveShadow = shadows;
+      r.name = 'roads';
+      this.group.add(r);
+    }
+    if (p.bridges) {
+      const b = new THREE.Mesh(geometry(p.bridges), lineSolid);
+      b.castShadow = shadows && p.lod === 0;
+      b.receiveShadow = shadows;
+      b.name = 'bridges';
+      this.group.add(b);
+    }
+
+    const n = p.info.count;
+    const rows = Math.max(1, Math.ceil((n * TEXELS_PER_BUILDING) / RECORD_WIDTH));
+    const rec = new Uint8Array(RECORD_WIDTH * rows * 4);
+    for (let i = 0; i < n; i++) {
+      const id = p.info.id[i]!;
+      const w = wallColor(id);
+      const r = roofColor(id, p.info.roofShape[i]!);
+      rec.set([w[0], w[1], w[2], 0, r[0], r[1], r[2], 0], i * TEXELS_PER_BUILDING * 4);
+    }
+    this.records = dataTexture(rec, RECORD_WIDTH, rows, THREE.RGBAFormat);
+    this.textures.push(this.records);
+    this.lensValues = new Uint8Array(n);
+
+    if (p.buildings) {
+      const m = p.buildings;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3, true));
+      g.setAttribute('aFacade', new THREE.BufferAttribute(m.uv, 2));
+      g.setAttribute('aBuilding', new THREE.BufferAttribute(m.building, 1));
+      g.setAttribute('aKind', new THREE.BufferAttribute(m.kind, 1));
+      g.setIndex(new THREE.BufferAttribute(m.index, 1));
+      g.computeBoundingSphere();
+      g.computeBoundingBox();
+      if (p.bvh) g.boundsTree = MeshBVH.deserialize(p.bvh, g, { setIndex: false });
+      const bm = buildingMaterial(this.records);
+      this.materials.push(bm);
+      const mesh = new THREE.Mesh(g, bm);
+      mesh.castShadow = shadows && p.lod === 0;
+      mesh.receiveShadow = shadows;
+      mesh.name = 'buildings';
+      mesh.userData.tile = this;
+      this.group.add(mesh);
+      this.buildings = mesh;
+    }
+  }
+
+  indexOf(id: number): number {
+    const ids = this.info.id;
+    let lo = 0;
+    let hi = ids.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const v = ids[mid]!;
+      if (v === id) return mid;
+      if (v < id) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return -1;
+  }
+
+  /** Set the flag byte (wall texel alpha) of one building; bit 0 = selected. */
+  setFlag(index: number, value: number): void {
+    if (index < 0) return;
+    (this.records.image.data as Uint8Array)[index * TEXELS_PER_BUILDING * 4 + 3] = value;
+    this.records.needsUpdate = true;
+  }
+
+  /** Write lens values (0..255, palette index) into the roof texel alpha of every building. */
+  setLens(values: (info: BuildingInfo, i: number) => number): void {
+    const d = this.records.image.data as Uint8Array;
+    for (let i = 0; i < this.info.count; i++) {
+      const v = values(this.info, i);
+      this.lensValues[i] = v;
+      d[(i * TEXELS_PER_BUILDING + 1) * 4 + 3] = v;
+    }
+    this.records.needsUpdate = true;
+  }
+
+  /** Terrain height (m Bpv) at scene (x, z), or NaN outside this tile. */
+  heightAt(x: number, z: number): number {
+    const lx = x - this.tx * TILE;
+    const lz = z - this.tz * TILE;
+    if (lx < 0 || lz < 0 || lx > TILE || lz > TILE) return NaN;
+    const g = this.grid;
+    const w = g.n + 2;
+    const fx = Math.min(lx / g.cell + 1, w - 1.0001);
+    const fz = Math.min(lz / g.cell + 1, w - 1.0001);
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const u = fx - i;
+    const v = fz - j;
+    const h = g.h;
+    const a = h[j * w + i]! * (1 - u) + h[j * w + i + 1]! * u;
+    const b = h[(j + 1) * w + i]! * (1 - u) + h[(j + 1) * w + i + 1]! * u;
+    return this.base + a * (1 - v) + b * v;
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        const g = o.geometry as THREE.BufferGeometry;
+        g.boundsTree = undefined;
+        g.dispose();
+      }
+    });
+    for (const t of this.textures) t.dispose();
+    for (const m of this.materials) m.dispose();
+    this.group.removeFromParent();
+  }
+}

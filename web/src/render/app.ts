@@ -1,0 +1,191 @@
+// Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
+import * as THREE from 'three';
+import type { Catalog } from '../data/catalog';
+import { GameClock, type Speed } from '../core/clock';
+import { sunAt, type SunState } from '../core/sun';
+import type { Tier } from '../core/tier';
+import { writeCam, type CamState, type UrlState } from '../core/url-state';
+import { CameraRig } from './camera';
+import { dataTexture, shared } from './materials';
+import { Environment } from './sky';
+import { GROUND_NATURAL, paletteBytes } from './style';
+import { MeshPool } from './tiles/mesh-pool';
+import { TileManager, type TileStats } from './tiles/tile-manager';
+import type { TileView } from './tiles/tile-view';
+
+export interface FrameStats {
+  calls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  frameMsP50: number;
+  frameMsP95: number;
+  tiles: TileStats;
+}
+
+export interface AppHandle {
+  readonly clock: GameClock;
+  readonly tiles: TileManager;
+  readonly rig: CameraRig;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  sun(): SunState;
+  setSpeed(s: Speed): void;
+  setTimeOfDay(hours: number): void;
+  state(): CamState;
+  look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
+  setReducedMotion(on: boolean): void;
+  stats(): FrameStats;
+  isReady(): boolean;
+  onFrame(cb: () => void): void;
+  onTile(cb: (v: TileView) => void): void;
+  dispose(): void;
+}
+
+const FRAME_SAMPLES = 240;
+
+export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tier, url: UrlState): AppHandle {
+  const index = catalog.index;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: tier.name !== 'low',
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.85;
+  renderer.info.autoReset = false;
+  if (tier.shadowMapSize > 0) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
+
+  const scene = new THREE.Scene();
+  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent);
+  const palette = {
+    value: dataTexture(paletteBytes(GROUND_NATURAL), 256, 1, THREE.RGBAFormat) as THREE.Texture,
+  };
+  shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
+
+  const pool = new MeshPool(tier.workers);
+  const tiles = new TileManager(catalog, pool, palette, tier.shadowMapSize > 0, tier.lod0Distance);
+  scene.add(tiles.root);
+
+  // context ground beyond the packed tiles, below them so it never z-fights
+  const b = index.bounds;
+  const far = new THREE.Mesh(
+    new THREE.PlaneGeometry(60000, 60000),
+    new THREE.MeshLambertMaterial({ color: 0x7d8572 }),
+  );
+  far.rotation.x = -Math.PI / 2;
+  far.position.set((b.minX + b.maxX) / 2, index.elevation.min - 6, (b.minZ + b.maxZ) / 2);
+  far.name = 'context-ground';
+  scene.add(far);
+
+  const fallbackGround = index.elevation.min + 25;
+  const rig = new CameraRig(canvas, b, (x, z) => tiles.heightAt(x, z), fallbackGround);
+  const s = index.start;
+  if (url.cam) rig.fromState(url.cam);
+  else rig.look(s.x, s.z, s.distance, s.heading, s.pitch);
+  rig.controls.addEventListener('end', () => scheduleUrl());
+
+  const clock = new GameClock(Date.now(), url.paused ? 0 : 1);
+  if (url.hours !== null) clock.setTimeOfDay(url.hours);
+  let sun = sunAt(clock.date);
+  env.setSun(sun);
+
+  let urlTimer = 0;
+  function scheduleUrl(): void {
+    window.clearTimeout(urlTimer);
+    urlTimer = window.setTimeout(() => writeCam(rig.state()), 600);
+  }
+
+  function resize(): void {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    rig.resize(w, h);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const frameMs = new Float32Array(FRAME_SAMPLES);
+  let frameCount = 0;
+  let last = performance.now();
+  let lastSunUpdate = -Infinity;
+  let ready = false;
+  const frameCbs: (() => void)[] = [];
+  tiles.onTileAdded = (v) => {
+    for (const cb of tileCbs) cb(v);
+  };
+  const tileCbs: ((v: TileView) => void)[] = [];
+
+  let raf = 0;
+  const loop = (now: number): void => {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min((now - last) / 1000, 0.25);
+    frameMs[frameCount++ % FRAME_SAMPLES] = now - last;
+    last = now;
+    clock.tick(dt * 1000);
+    if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) {
+      sun = sunAt(clock.date);
+      env.setSun(sun);
+      lastSunUpdate = clock.time;
+    }
+    rig.update(dt);
+    tiles.update(rig.camera, now);
+    env.follow(rig.controls.target);
+    renderer.info.reset();
+    renderer.render(scene, rig.camera);
+    if (!ready && tiles.idle) {
+      ready = true;
+      document.documentElement.dataset.ready = '1';
+    }
+    for (const cb of frameCbs) cb();
+  };
+  raf = requestAnimationFrame(loop);
+
+  function percentile(p: number): number {
+    const n = Math.min(frameCount, FRAME_SAMPLES);
+    if (!n) return 0;
+    const a = Array.from(frameMs.subarray(0, n)).sort((x, y) => x - y);
+    return a[Math.min(n - 1, Math.floor(p * n))]!;
+  }
+
+  return {
+    clock,
+    tiles,
+    rig,
+    renderer,
+    scene,
+    sun: () => sun,
+    setSpeed: (sp) => (clock.speed = sp),
+    setTimeOfDay: (h) => {
+      clock.setTimeOfDay(h);
+      lastSunUpdate = -Infinity;
+    },
+    state: () => rig.state(),
+    look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
+    setReducedMotion: (on) => rig.setReducedMotion(on),
+    stats: () => ({
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      frameMsP50: percentile(0.5),
+      frameMsP95: percentile(0.95),
+      tiles: tiles.stats(),
+    }),
+    isReady: () => ready,
+    onFrame: (cb) => frameCbs.push(cb),
+    onTile: (cb) => tileCbs.push(cb),
+    dispose() {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      rig.dispose();
+      pool.dispose();
+      for (const v of tiles.views()) v.dispose();
+      renderer.dispose();
+    },
+  };
+}

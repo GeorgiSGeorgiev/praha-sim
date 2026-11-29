@@ -1,0 +1,131 @@
+// Terrain grid -> mesh buffers (tile-local coordinates), plus an exact height sampler for draping.
+// Positions are relative to the tile corner (x, z) and the tile base elevation (y).
+import type { Tile } from '../../data/tile';
+
+export interface MeshBuffers {
+  position: Float32Array;
+  normal: Float32Array;
+  uv?: Float32Array;
+  color?: Uint8Array;
+  index: Uint32Array;
+}
+
+export interface TerrainGrid {
+  n: number; // vertices per side (without border)
+  cell: number; // metres
+  h: Float32Array; // (n+2)^2 heights, metres above base, row-major over z then x, border included
+}
+
+export function terrainGrid(tile: Tile): TerrainGrid {
+  const src = tile.terrain.h;
+  const h = new Float32Array(src.length);
+  for (let i = 0; i < src.length; i++) h[i] = (src[i] as number) / 100;
+  return { n: tile.terrain.n, cell: tile.terrain.cell, h };
+}
+
+/**
+ * Height (m above base) at tile-local (x, z) on the same triangles the mesh uses: each cell is split
+ * along the diagonal from (i, j) to (i+1, j+1). Points beyond the bordered grid are clamped.
+ */
+export function heightAt(g: TerrainGrid, x: number, z: number): number {
+  const w = g.n + 2;
+  let fx = x / g.cell + 1; // +1: border column
+  let fz = z / g.cell + 1;
+  fx = Math.min(Math.max(fx, 0), w - 1.000001);
+  fz = Math.min(Math.max(fz, 0), w - 1.000001);
+  const i = Math.floor(fx);
+  const j = Math.floor(fz);
+  const u = fx - i;
+  const v = fz - j;
+  const h00 = g.h[j * w + i] as number;
+  const h11 = g.h[(j + 1) * w + i + 1] as number;
+  if (u >= v) {
+    const h10 = g.h[j * w + i + 1] as number;
+    return h00 + u * (h10 - h00) + v * (h11 - h10);
+  }
+  const h01 = g.h[(j + 1) * w + i] as number;
+  return h00 + v * (h01 - h00) + u * (h11 - h01);
+}
+
+/** n×n grid mesh with border-aware normals and skirts (depth = one cell) to hide LOD cracks. */
+export function terrainMesh(g: TerrainGrid): MeshBuffers {
+  const { n, cell, h } = g;
+  const w = n + 2;
+  const skirt = 4 * (n - 1);
+  const vcount = n * n + 2 * skirt;
+  const position = new Float32Array(vcount * 3);
+  const normal = new Float32Array(vcount * 3);
+  const uv = new Float32Array(vcount * 2);
+  const size = (n - 1) * cell;
+  const at = (i: number, j: number) => h[(j + 1) * w + (i + 1)] as number; // i, j in [-1, n]
+  let v = 0;
+  const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => {
+    position[v * 3] = x;
+    position[v * 3 + 1] = y;
+    position[v * 3 + 2] = z;
+    normal[v * 3] = nx;
+    normal[v * 3 + 1] = ny;
+    normal[v * 3 + 2] = nz;
+    uv[v * 2] = x / size;
+    uv[v * 2 + 1] = z / size;
+    v++;
+  };
+  const nrm = (i: number, j: number): [number, number, number] => {
+    const dx = (at(i + 1, j) - at(i - 1, j)) / (2 * cell);
+    const dz = (at(i, j + 1) - at(i, j - 1)) / (2 * cell);
+    const l = Math.hypot(dx, 1, dz);
+    return [-dx / l, 1 / l, -dz / l];
+  };
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const [nx, ny, nz] = nrm(i, j);
+      put(i * cell, at(i, j), j * cell, nx, ny, nz);
+    }
+  }
+  const quads = (n - 1) * (n - 1) + skirt;
+  const index = new Uint32Array(quads * 6);
+  let k = 0;
+  // CCW seen from above (+y): with x right and z towards the viewer, (a, c, b) is counter-clockwise
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const a = j * n + i;
+      const b = a + 1;
+      const c = a + n;
+      const d = c + 1;
+      index[k++] = a;
+      index[k++] = d;
+      index[k++] = b;
+      index[k++] = a;
+      index[k++] = c;
+      index[k++] = d;
+    }
+  }
+  // skirts: walk the boundary, duplicate each vertex lowered by one cell
+  const ring: number[] = [];
+  for (let i = 0; i < n - 1; i++) ring.push(i); // north edge (z = 0), west -> east
+  for (let j = 0; j < n - 1; j++) ring.push(j * n + n - 1); // east edge
+  for (let i = n - 1; i > 0; i--) ring.push((n - 1) * n + i); // south edge
+  for (let j = n - 1; j > 0; j--) ring.push(j * n); // west edge
+  const top0 = v;
+  for (const r of ring) {
+    put(position[r * 3]!, position[r * 3 + 1]!, position[r * 3 + 2]!, 0, 1, 0);
+  }
+  const bot0 = v;
+  for (const r of ring) {
+    put(position[r * 3]!, position[r * 3 + 1]! - cell, position[r * 3 + 2]!, 0, 1, 0);
+  }
+  for (let s = 0; s < ring.length; s++) {
+    const t0 = top0 + s;
+    const t1 = top0 + ((s + 1) % ring.length);
+    const b0 = bot0 + s;
+    const b1 = bot0 + ((s + 1) % ring.length);
+    // the ring runs clockwise seen from above, so (t0, t1, b0) faces outwards
+    index[k++] = t0;
+    index[k++] = t1;
+    index[k++] = b0;
+    index[k++] = t1;
+    index[k++] = b1;
+    index[k++] = b0;
+  }
+  return { position, normal, uv, index };
+}

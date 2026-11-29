@@ -1,14 +1,25 @@
 {
   "app.title": "Praha Sim",
   "app.tagline": "Real present-day Prague as a city simulation",
-  "status.m0": "Early development: placeholder scene. Real Prague data arrives in the next milestones.",
+  "status.loading": "Loading the pilot area: {n} of {total} tiles…",
+  "status.ready": "Pilot area: Praha 1, Praha 2 and the Vltava corridor.",
+  "status.noData": "No map data found. Build it with the pipeline (pp build, pp publish).",
+  "hud.timePanel": "Time and settings",
   "hud.localTime": "Prague time",
   "hud.sun": "Sun",
   "hud.altitude": "altitude",
   "hud.azimuth": "azimuth",
   "hud.language": "Language",
+  "hud.tier": "Graphics",
+  "tier.low": "Low",
+  "tier.medium": "Medium",
+  "tier.high": "High",
+  "time.slider": "Time of day",
+  "time.speed": "Simulation speed",
+  "time.pause": "Pause",
   "hud.notAffiliated": "Non-commercial fan project. Not affiliated with Cities: Skylines.",
   "hud.sources": "Data & licences",
-  "hud.sourcesBody": "No map data is loaded yet. Licences and attributions: LICENSES.md and ATTRIBUTION.md in the project repository.",
-  "controls.hint": "Drag to pan · right-drag to rotate · wheel to zoom"
+  "hud.sourcesBody": "Map data comes from these open sources. Full licences and attributions: LICENSES.md and ATTRIBUTION.md in the project repository.",
+  "canvas.label": "3D view of Prague",
+  "controls.hint": "Drag to pan · right-drag to rotate · wheel to zoom · keyboard (click the map first): arrows/WASD move, Q/E rotate, R/F tilt, +/− zoom"
 }

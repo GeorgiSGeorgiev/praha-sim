@@ -1,14 +1,25 @@
 {
   "app.title": "Praha Sim",
   "app.tagline": "Skutečná současná Praha jako simulace města",
-  "status.m0": "Raná fáze vývoje: zástupná scéna. Skutečná data Prahy přibudou v dalších etapách.",
+  "status.loading": "Načítání pilotního území: {n} z {total} dlaždic…",
+  "status.ready": "Pilotní území: Praha 1, Praha 2 a koridor Vltavy.",
+  "status.noData": "Mapová data nebyla nalezena. Vytvořte je pipeline (pp build, pp publish).",
+  "hud.timePanel": "Čas a nastavení",
   "hud.localTime": "Pražský čas",
   "hud.sun": "Slunce",
   "hud.altitude": "výška",
   "hud.azimuth": "azimut",
   "hud.language": "Jazyk",
+  "hud.tier": "Grafika",
+  "tier.low": "Nízká",
+  "tier.medium": "Střední",
+  "tier.high": "Vysoká",
+  "time.slider": "Denní doba",
+  "time.speed": "Rychlost simulace",
+  "time.pause": "Pauza",
   "hud.notAffiliated": "Nekomerční fanouškovský projekt. Bez vazby na Cities: Skylines.",
   "hud.sources": "Data a licence",
-  "hud.sourcesBody": "Zatím nejsou načtena žádná mapová data. Licence a uvedení zdrojů: LICENSES.md a ATTRIBUTION.md v repozitáři projektu.",
-  "controls.hint": "Tažením posun · pravým tlačítkem otáčení · kolečkem přiblížení"
+  "hud.sourcesBody": "Mapová data pocházejí z těchto otevřených zdrojů. Úplné licence a uvedení zdrojů: LICENSES.md a ATTRIBUTION.md v repozitáři projektu.",
+  "canvas.label": "3D pohled na Prahu",
+  "controls.hint": "Tažením posun · pravým tlačítkem otáčení · kolečkem přiblížení · klávesnice (nejprve klikněte do mapy): šipky/WASD posun, Q/E otáčení, R/F náklon, +/− přiblížení"
 }

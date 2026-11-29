@@ -17,14 +17,17 @@
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
+    "earcut": "^3.2.4",
     "preact": "^11.2.0",
     "suncalc": "^2.1.4",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
+    "@types/earcut": "^3.0.0",
     "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "eslint": "^10.16.0",

@@ -11,6 +11,7 @@ import pandas as pd
 import shapely
 from shapely.ops import nearest_points
 
+from ..era.dates import ruian_interval
 from .binfmt import gzip_bytes
 from .frame import to_scene
 
@@ -155,6 +156,8 @@ ATTR_FIELDS = [
     "floorsRuian", "floorsIpr", "flats", "floorArea", "footprint", "baseElev", "eave", "ridge",
     "heightSource", "estimate", "roof", "roofSource", "population", "weightSource", "momc", "ku",
     "zsj", "osm", "wikidata", "heritage", "architect", "startDate", "osmBuilding", "pois",
+    "yearPeriod", "era", "eraLikely", "variant", "typology", "confidence", "evidence", "structureEra",
+    "infill", "roofMod", "renovation", "notable", "wdQid",
 ]  # fmt: skip
 
 
@@ -187,7 +190,11 @@ def attrs_rows(bld: pd.DataFrame, pop: pd.DataFrame, pois_by_building: dict) -> 
         "roof": "roof_shape_name",
         "roofSource": "roof_source", "momc": "momc_kod", "ku": "ku_kod", "zsj": "zsj_kod", "osm": "osm_id",
         "wikidata": "wikidata", "heritage": "heritage", "architect": "architect", "startDate": "start_date",
-        "osmBuilding": "osm_building",
+        "osmBuilding": "osm_building", "era": "era", "eraLikely": "era_map", "variant": "variant",
+        "typology": "typology", "confidence": "confidence", "evidence": "evidence",
+        "structureEra": "structure_era", "infill": "infill", "roofMod": "roof_mod",
+        "renovation": "renovation",
+        "notable": "notable_id", "wdQid": "wd_qid",
     }  # fmt: skip
     data = {k: bld[c].to_numpy(dtype=object) if c in bld else [None] * len(bld) for k, c in cols.items()}
     ids = bld["building_id"].to_numpy(dtype=np.int64)
@@ -202,6 +209,9 @@ def attrs_rows(bld: pd.DataFrame, pop: pd.DataFrame, pois_by_building: dict) -> 
                 row.append(_clean(popv[i]))
             elif f == "weightSource":
                 row.append(_clean(wsrc[i]))
+            elif f == "yearPeriod":
+                iv = ruian_interval(_clean(data["year"][i]))
+                row.append([iv[0], iv[1]] if iv and iv[2] else None)
             elif f == "pois":
                 row.append(pois_by_building.get(int(bid), []))
             else:

@@ -123,3 +123,9 @@ def ipr_landuse(bbox_5514: tuple[float, float, float, float]) -> tuple[Remote, R
         Remote(url, f"ssvu_{tag}.geojson", pinned=False),
         Remote(f"{IPR_LANDUSE_LAYER}?f=json", "ssvu_layer.json", pinned=False),
     )
+
+
+# --- Wikidata (CC0), free public SPARQL endpoint: items with coordinates in the area box ---------
+# Query and transport: fetch/wikidata.py (bump its VERSION when the query changes). Listed here so the
+# CI cache key for data/raw changes and the new download is cached.
+WIKIDATA_QUERY = "fetch/wikidata.py VERSION 1"

@@ -30,7 +30,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 |---|---|---|
 | 0 | meta | i32 `[tx, tz, lod, baseElev]` · f32 `[boxX, boxZ, step (1/32), tileSize]` |
 | 1 | buildings | see below |
-| 2 | facadeRecords | _reserved for M2b_ (32-byte records, below) |
+| 2 | facadeRecords | u8 rec[32·N] (Facade record, below) |
 | 3 | facadeEdges | _reserved for M2b_ (per footprint edge: role, frontage, bays; same edge order as the footprint rings) |
 | 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
 | 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
@@ -124,32 +124,44 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 
 ## `attrs/{tx}_{tz}.json.gz`
 `{ version, fields, rows }`: one row per building of the tile, in LOD 0 order.
-- Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois.
+- Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois, yearPeriod, era, eraLikely, variant, typology, confidence, evidence, structureEra, infill, roofMod, renovation, notable, wdQid.
+- `yearPeriod` is `[lo, hi]` when the RÚIAN year is a census-period placeholder (1919, 1945, 1960 … 2011; lo = 900 for "up to 1919"), else null. The UI must then show the period, not the year.
 - `pois` holds `[name, category]` pairs.
 - Missing values are `null`. Loaded on demand by the info panel.
 
-## Facade record (32 bytes, draft; fixed in M2b)
+## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
+One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records. A zero field means "not set yet". Part 1 fills offsets 0–6 and 28; `05_facade_params` (part 2) fills the rest.
+
 | offset | type | field |
 |---|---|---|
-| 0 | u8 | era (E01–E15, T*) |
-| 1 | u8 | style_variant |
-| 2 | u8 | floors above ground |
-| 3 | u8 | ground floor height (dm) |
-| 4 | u8 | typical storey height (dm) |
-| 5 | u8 | bay width (dm) |
-| 6 | u8 | ground floor type (shop, portal, arcade, garage, plain, residential) |
-| 7 | u8 | corner type (none, oriel, turret, rounded, chamfer) |
-| 8 | u8×3 | wall colour (sRGB) |
-| 11 | u8×3 | trim colour |
-| 14 | u8×3 | roof colour (from the orthophoto) |
-| 17 | u8 | ornament level 0–7 |
-| 18 | u8 | renovation (none, restored, insulated_recoloured) |
-| 19 | u8 | flags (bit0 roof_mod, bit1 infill, bit2 notable_override, bit3 heritage) |
-| 20 | u8 | confidence 0–100 |
-| 21 | u8 | facade_era (if it differs from structure era) |
-| 22 | u16 | kit module set id |
-| 24 | u32 | seed |
-| 28 | u32 | building id |
+| 0 | u8 | era: the rendered facade era, 1–15 = E01–E15 (`era/codes.py` `ERA_ID`), 0 unknown |
+| 1 | u8 | style variant: 1-based index into `era_params.yaml` `variants` of that era |
+| 2 | u8 | typology: 1–8 = T01–T08, 0 none |
+| 3 | u8 | confidence 0–100 (posterior of the most likely era) |
+| 4 | u8 | structure era (from dates), same ids as `era` |
+| 5 | u8 | flags: bit0 roof_mod (estimate), bit1 infill, bit2 notable override, bit3 heritage, bit4 no direct evidence (prior, shape and context only) |
+| 6 | u8 | renovation: 0 none, 1 restored, 2 insulated_recoloured (estimate) |
+| 7 | u8 | floors above ground (part 2) |
+| 8 | u8 | ground-floor height, dm (part 2) |
+| 9 | u8 | typical storey height, dm (part 2) |
+| 10 | u8 | bay width, dm (part 2) |
+| 11 | u8 | ground-floor type (part 2; `GROUND_FLOORS` order) |
+| 12 | u8 | corner type (part 2; `CORNERS` order) |
+| 13 | u8 | ornament 0–7 (part 2) |
+| 14 | u8 | roof material (part 2; `ROOF_MATERIALS` order) |
+| 15 | u8 | attic floors (high nibble) and dormer style (low nibble) (part 2) |
+| 16 | u8×3 | wall colour, sRGB (part 2; era × district palette) |
+| 19 | u8×3 | trim colour, sRGB (part 2) |
+| 22 | u8×3 | roof colour, sRGB (part 2; orthophoto blocked, so palette) |
+| 25 | u8 | plinth height, dm (part 2) |
+| 26 | u16 | kit module set id (part 3) |
+| 28 | u32 | seed (crc32 of `facade:<building_id>`) |
+
+**04_era_classify** writes, in `data/build/<area>/04_era_classify/`:
+- `era.csv`: building_id, era (rendered: the most likely era, or a seeded draw among eras with p ≥ 0.15 when the winner has p < 0.6), era_map (most likely), era_id, variant, variant_id, typology, typology_id, confidence, evidence (the top contributing terms, `;`-separated), structure_era, infill, roof_mod, renovation, block (shared-wall component), party_share, wd_qid, wd_link (`osm_tag` / `spatial`), notable_id, label_id, plus ku, floors, footprint_m2 and roof_shape for diagnostics.
+- `labels.csv`: the labelled set with held-out predictions (family, kind, era or lo/hi, test, pred_era, pred_drawn, pred_structure, correct, correct_drawn, diagnostics).
+- `adjacency.csv`: building_id, neighbour_id, shared_m (shared walls within 0.3 m; reused by 05).
+- `accuracy.json`: test and train summaries (overall, by kind, by source, by KÚ, top errors), weights, split.
 
 ## Simulation globals
 - `network.bin.gz` _TBD (M4)_: nodes, edges (length, lanes, speed, class, hgv flags, zone ids), turn restrictions, signals.

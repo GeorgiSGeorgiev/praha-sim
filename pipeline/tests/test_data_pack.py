@@ -56,3 +56,18 @@ def test_size_budgets(area):
     rep = json.loads((DATA_BUILD / area / "14_pack" / "report.json").read_text(encoding="utf-8"))
     assert rep["counts"]["bytes_initial_estimate"] <= 20 * MIB
     assert rep["counts"]["bytes_total"] <= 250 * MIB
+
+
+@params
+def test_every_packed_building_has_a_facade_record_with_an_era(area):
+    from prague_pipeline.pack.facade_pack import RECORD_BYTES
+    from prague_pipeline.pack.tiles import SEC_FACADE
+
+    out, idx = _index(area)
+    for t in idx["tiles"]:
+        for lod in t["lods"]:
+            _, s = decode_container((out / "tiles" / str(lod) / f"{t['tx']}_{t['tz']}.bin.gz").read_bytes())
+            n = len(s[SEC_BUILDINGS][0])
+            rec = s[SEC_FACADE][0].reshape(-1, RECORD_BYTES) if n else np.zeros((0, RECORD_BYTES))
+            assert rec.shape[0] == n
+            assert ((rec[:, 0] >= 1) & (rec[:, 0] <= 15)).all(), "every building needs an era"

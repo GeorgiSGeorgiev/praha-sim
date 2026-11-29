@@ -221,6 +221,10 @@ def evaluate(
 
     rows = lab["row"].to_numpy()
     hide = {fam: (lab["family"] == fam).to_numpy() for fam in lab["family"].unique()}
+    # curated labels were researched from Wikidata items: hide the Wikidata evidence with them
+    cur = (lab["family"] == "curated").to_numpy()
+    for fam in ("wd_style", "wd_date"):
+        hide[fam] = hide.get(fam, np.zeros(len(lab), dtype=bool)) | cur
     sub_e = e.iloc[rows].reset_index(drop=True)
     sub_f = feat.iloc[rows].reset_index(drop=True)
     ctx = held_out_context(lab, nb, post, keys or {}) if nb is not None else None

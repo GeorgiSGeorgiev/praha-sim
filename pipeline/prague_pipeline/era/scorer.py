@@ -25,24 +25,24 @@ EPS = 1e-4
 WEIGHTS: dict[str, float] = {
     "override": 8.0,
     "curated": 8.0,
-    "wd_style": 4.0,
+    "wd_style": 2.0,
     "wd_date": 3.0,
     "osm_date": 4.0,
     "ruian_exact": 4.0,
-    "ruian_period": 4.0,
-    "construction": 3.0,
-    "storey": 0.0,
-    "floors": 3.0,
-    "roof": 2.0,
-    "party": 0.0,
-    "context": 1.0,
+    "ruian_period": 3.0,
+    "construction": 2.0,
+    "storey": 0.25,
+    "floors": 2.0,
+    "roof": 3.0,
+    "party": 1.5,
+    "context": 4.0,
     "definition": 1.0,
     "model_new": 3.0,
 }
 DATE_MARGIN = 5  # years of tolerance around an era's range
-LEAK_BEFORE = 0.08  # chance a dated structure carries a later facade (refaced older house)
+LEAK_BEFORE = 0.02  # chance a dated structure carries a later facade (refaced older house)
 LEAK_AFTER = 0.01  # chance of an older-looking facade on a newer structure (historicising copy)
-PERIOD_NOISE = 0.1  # chance a RÚIAN census-period year is wrong (placeholder entered for an old house)
+PERIOD_NOISE = 0.15  # chance a RÚIAN census-period year is wrong (placeholder entered for an old house)
 
 
 @dataclass

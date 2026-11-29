@@ -19,6 +19,7 @@ from .terrain_tiles import LOD_CELL, tile_terrain
 
 LODS = (0, 1, 2)
 SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TREES, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 6, 8, 9
+SEC_FACADE = 2
 TREE_LODS = (0,)  # trees are drawn near the camera only (LOD 0 tiles)
 
 
@@ -32,6 +33,7 @@ class Inputs:
     lines: dict[int, dict[tuple[int, int], list[TileLine]]]  # lod -> tile -> lines
     rows_by_tile: dict[tuple[int, int], np.ndarray]
     trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 4): x, z, height m, flags
+    facade: np.ndarray | None = None  # (len(buildings.b), 32) uint8 facade records
 
 
 def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
@@ -117,6 +119,8 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base),
         }
         raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm)
+        if inp.facade is not None:
+            sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]
         sections[SEC_LANDUSE] = [Arr(np.array([raster.shape[0]], np.uint32)), Arr(raster.reshape(-1))]
         out[lod] = gzip_bytes(encode_container(sections))
     t0 = terrain[0][0]

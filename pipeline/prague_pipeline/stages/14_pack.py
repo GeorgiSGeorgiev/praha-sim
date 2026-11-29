@@ -20,8 +20,8 @@ from ..boundaries import area_polygon, layer
 from ..context import Context, StageReport
 from ..io import read_layer, write_json
 from ..pack import buildings_pack as bp
+from ..pack import facade_pack, meta, water
 from ..pack import lines as ln
-from ..pack import meta, water
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer
 from ..pack.tiles import LODS, Inputs, build_tile, tiles_for_area
@@ -32,6 +32,7 @@ DEPENDS = [
     "01_boundaries",
     "02_terrain",
     "03_buildings",
+    "04_era_classify",
     "06_roads",
     "07_landuse",
     "08_pois",
@@ -80,6 +81,10 @@ def run(ctx: Context) -> StageReport:
         ctx.paths.build("09_population") / "population.csv", dtype={"zsj_kod": str, "momc_kod": str}
     )
     prep = bp.prepare(bld, faces, pop, dem)
+    era = pd.read_csv(ctx.paths.build("04_era_classify") / "era.csv")
+    bld = bld.merge(
+        era.drop(columns=["ku", "floors", "footprint_m2", "roof_shape"]), on="building_id", how="left"
+    )
     ctx.log.info(
         "[%s] %s: %d buildings, %d roof faces prepared", ctx.area.name, STAGE, len(prep.b), len(prep.faces)
     )
@@ -122,6 +127,7 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
 
+    inp.facade = facade_pack.records(prep.b, era)
     tr = meta.scene_frame(read_layer(lgpkg, "trees"))
     if len(tr):
         tx_, tz_ = (

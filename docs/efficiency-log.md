@@ -133,4 +133,4 @@ Track whether that actually happens.
 - Hurt / missing:
   - Inline heredocs with backticks or `\n` broke shell edits again (scratch script files work).
   - Screenshots get overwritten by each tier's run.
-- Setup change proposed: the perf-check skill should say "avoid `flat` varyings (ANGLE)" and "run `--shots` on a single tier". Not applied yet.
+- Setup change applied: the perf-check skill gained lessons on `flat` varyings (ANGLE), single-tier `--shots` and A/B `--query` runs.

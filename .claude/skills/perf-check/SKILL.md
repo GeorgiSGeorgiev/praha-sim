@@ -38,3 +38,8 @@ Followed by at most 5 lines naming regressions and their likely cause (file or s
 
 ## Visual scoring
 After `bench:visual`, ask the `visual-reviewer` agent to score each screenshot against the rubric and the relevant `docs/architecture-of-prague.md` section. Record the scores in `docs/visual-benchmark.md` (history table).
+
+## Lessons (M2b)
+- Never use `flat` varyings in building shaders: on Windows, ANGLE (D3D11) rewrites every indexed draw for them, which doubled the frame time on the UHD 630. Values that are constant per quad interpolate exactly anyway.
+- `--shots` writes one PNG per viewpoint and each tier overwrites the last, so take benchmark screenshots with a single tier (`--tiers medium --shots`).
+- A/B profiling: `npm run perf -- --tiers medium --query facade=0` (facade off) vs `facade=2`; compare means, since p95 is quantised to vsync steps.

@@ -1,0 +1,54 @@
+"""-m data invariants for 06_roads, 07_landuse and 08_pois (skipped when not built)."""
+
+import importlib
+import json
+import shutil
+
+import numpy as np
+import pyogrio
+import pytest
+import shapely
+from helpers import area_params
+
+from prague_pipeline.areas import DATA_BUILD, DATA_RAW
+from prague_pipeline.context import Context
+from prague_pipeline.roads.graph import strong_component
+from prague_pipeline.runner import run_stage
+
+pytestmark = pytest.mark.data
+
+
+def _layer(area, stage, gpkg, layer, **kw):
+    return pyogrio.read_dataframe(DATA_BUILD / area / stage / gpkg, layer=layer, **kw)
+
+
+@area_params("06_roads")
+def test_road_graph_is_one_strongly_connected_component(area):
+    e = _layer(area, "06_roads", "roads.gpkg", "edges", read_geometry=False)
+    n = _layer(area, "06_roads", "roads.gpkg", "nodes", read_geometry=False)
+    mask, comps = strong_component(e["u"].to_numpy(), e["v"].to_numpy(), e["oneway"].to_numpy())
+    assert mask.all() and comps == 1
+    assert e["edge_id"].is_unique and n["node_id"].is_unique
+    assert set(e["u"]) | set(e["v"]) == set(n["node_id"])
+    assert (e["length_m"] > 0).all() and (e["speed_mps"] > 0).all() and (e["lanes_fwd"] >= 1).all()
+    assert e["oneway"].isin([0, 1]).all()
+
+
+def _rebuild_identical(area, stage, deps, tmp_path):
+    mod = importlib.import_module(f"prague_pipeline.stages.{stage}")
+    for dep in deps:
+        shutil.copytree(DATA_BUILD / area / dep, tmp_path / area / dep)
+    run_stage(Context.for_area(area, raw_root=DATA_RAW, build_root=tmp_path), stage, mod)
+    old = json.loads((DATA_BUILD / area / stage / "report.json").read_text(encoding="utf-8"))["outputs"]
+    new = json.loads((tmp_path / area / stage / "report.json").read_text(encoding="utf-8"))["outputs"]
+    assert new == old
+
+
+@area_params("06_roads")
+def test_roads_rebuild_is_identical(area, tmp_path):
+    _rebuild_identical(area, "06_roads", ["01_boundaries"], tmp_path)
+
+
+def _valid_geoms(geoms):
+    g = np.asarray(geoms)
+    return shapely.is_valid(g).all() and not shapely.is_empty(g).any()

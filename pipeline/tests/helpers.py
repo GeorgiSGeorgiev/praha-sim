@@ -14,3 +14,20 @@ def krovak(lon: float, lat: float) -> tuple[float, float]:
 
 def square(e: float, n: float, size: float):
     return box(e, n, e + size, n + size)
+
+
+def built_areas(stage: str) -> list[str]:
+    """Areas (PP_AREAS or all) whose `stage` has been built; used by the -m data tests."""
+    import os
+
+    from prague_pipeline.areas import AREAS, DATA_BUILD
+
+    names = os.environ["PP_AREAS"].split(",") if os.environ.get("PP_AREAS") else sorted(AREAS)
+    return [a for a in names if (DATA_BUILD / a / stage / "report.json").exists()]
+
+
+def area_params(stage: str):
+    import pytest
+
+    areas = built_areas(stage)
+    return pytest.mark.parametrize("area", areas or [pytest.param(None, marks=pytest.mark.skip("not built"))])

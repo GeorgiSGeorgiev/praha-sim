@@ -31,9 +31,15 @@ def _geom_summary(g) -> str:
 
 
 def inspect_layer(
-    ctx: Context, layer: str, sample: int, columns: list[str] | None = None, sort: str | None = None
+    ctx: Context,
+    layer: str,
+    sample: int,
+    columns: list[str] | None = None,
+    sort: str | None = None,
+    where: str | None = None,
 ) -> int:
-    """Print `sample` rows (optionally only `columns`, sorted descending by `sort`)."""
+    """Print `sample` rows (optionally only `columns`, filtered by a pandas `where` query, sorted
+    descending by `sort`). `--where` reads the whole layer, so use it with --columns on big layers."""
     kind, path = _find(ctx, layer)
     if kind is None:
         print(f"[pp] no layer or table '{layer}' built for area={ctx.area.name}")
@@ -42,8 +48,9 @@ def inspect_layer(
         n = pyogrio.read_info(path, layer=layer)["features"]
         want_geom = not columns or "geometry" in columns
         attrs = [c for c in columns if c != "geometry"] if columns else None
+        whole = bool(sort or where)
         df = pyogrio.read_dataframe(
-            path, layer=layer, columns=attrs, read_geometry=want_geom, max_features=None if sort else sample
+            path, layer=layer, columns=attrs, read_geometry=want_geom, max_features=None if whole else sample
         )
         if want_geom:
             df["geometry"] = [_geom_summary(g) for g in df.geometry]
@@ -53,11 +60,16 @@ def inspect_layer(
         n = len(df)
         if columns:
             df = df[columns]
+    matched = n
+    if where:
+        df = df.query(where)
+        matched = len(df)
     if sort:
         df = df.sort_values(sort, ascending=False, kind="stable")
     df = df.head(sample)
     order = f", sorted by {sort} desc" if sort else ""
-    print(f"{layer} ({path.parent.name}/{path.name}): {n} rows; {len(df)} shown{order}:")
+    filt = f", {matched} match {where!r}" if where else ""
+    print(f"{layer} ({path.parent.name}/{path.name}): {n} rows{filt}; {len(df)} shown{order}:")
     with pd.option_context("display.max_columns", 40, "display.width", 200, "display.max_colwidth", 30):
         print(df.to_string(index=False))
     return 0

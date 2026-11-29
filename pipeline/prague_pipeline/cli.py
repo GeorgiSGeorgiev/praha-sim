@@ -78,7 +78,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     from .peek import inspect_layer
 
     cols = [c.strip() for c in args.columns.split(",")] if args.columns else None
-    return inspect_layer(_ctx(args), args.layer, args.sample, cols, args.sort)
+    return inspect_layer(_ctx(args), args.layer, args.sample, cols, args.sort, args.where)
 
 
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
@@ -124,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--sample", type=int, default=5)
     i.add_argument("--columns", help="comma-separated columns to show")
     i.add_argument("--sort", help="sort descending by this column before sampling")
+    i.add_argument("--where", help="pandas query filter, e.g. \"class == 'unknown'\"")
     i.set_defaults(func=_cmd_inspect)
 
     v = sub.add_parser("validate-curated", help="check data/curated/*.yaml against the curate-facts rules")

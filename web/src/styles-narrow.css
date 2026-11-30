@@ -1,0 +1,93 @@
+/* Layout for narrow and short windows and touch screens (loaded after styles.css). */
+.panel-toggle {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  h1 {
+    font-size: 18px;
+  }
+  .panel {
+    padding: 8px 10px;
+  }
+  .column.left {
+    top: 8px;
+    left: 8px;
+    width: calc(100vw - 72px);
+    gap: 6px;
+  }
+  .tagline {
+    display: none;
+  }
+  /* the time and settings panel opens over the map from a button in the corner */
+  .panel-toggle {
+    display: block;
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    font-size: 1.1em;
+    min-width: 44px;
+    min-height: 44px;
+    color: inherit;
+  }
+  .panel-toggle .toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .top-right {
+    display: none;
+    top: 60px;
+    right: 8px;
+    left: 8px;
+    z-index: 2;
+  }
+  .top-right.open {
+    display: grid;
+  }
+  .minimap {
+    right: 8px;
+    bottom: 56px;
+    padding: 4px;
+  }
+  .minimap canvas {
+    width: 120px;
+    height: 120px;
+  }
+  .info {
+    top: auto;
+    bottom: 56px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 42vh;
+    min-height: 0;
+    z-index: 2;
+  }
+  .bottom {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 4px 12px;
+  }
+}
+
+/* touch screens: the mouse and keyboard hint does not apply */
+@media (pointer: coarse) {
+  #controls-hint {
+    display: none;
+  }
+}
+
+/* short windows (landscape phones): no minimap, compact footer */
+@media (max-height: 520px) {
+  .minimap {
+    display: none;
+  }
+  .info {
+    max-height: calc(100vh - 80px);
+  }
+}

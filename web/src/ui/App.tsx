@@ -47,6 +47,8 @@ export function App({ state, tier }: Props) {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lens, setLensState] = useState<LensId>('normal');
   const [announce, setAnnounce] = useState('');
+  // narrow screens fold the time and settings panel behind a button (styles.css, max-width 720px)
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (!app) return;
@@ -116,7 +118,20 @@ export function App({ state, tier }: Props) {
         {app && <LensPanel lens={lens} onChange={setLens} />}
       </div>
 
-      <section class="panel top-right" aria-label={t('hud.timePanel')}>
+      <button
+        type="button"
+        class="panel panel-toggle"
+        aria-expanded={settingsOpen}
+        aria-controls="time-panel"
+        onClick={() => setSettingsOpen((v) => !v)}
+      >
+        {settingsOpen ? '×' : '☰'} <span class="toggle-label">{t('hud.timePanel')}</span>
+      </button>
+      <section
+        id="time-panel"
+        class={`panel top-right${settingsOpen ? ' open' : ''}`}
+        aria-label={t('hud.timePanel')}
+      >
         {app && <TimeControl app={app} />}
         <Settings app={app} tier={tier} lang={lang.value} />
       </section>

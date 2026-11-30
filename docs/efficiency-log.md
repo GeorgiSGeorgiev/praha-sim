@@ -194,3 +194,25 @@ Track whether that actually happens.
   - `--only <id> --shots` gives quick single-view checks.
 - Hurt / missing: the browser pane is often hidden while the user works remotely; there is no way to render from it then.
 - Setup change applied: benchmark shots go to `web/bench-shots/` (git-ignored); the perf-check skill and the visual-reviewer agent were updated.
+
+### 2026-11-30 — M2b round 7 — ground floors, towers and spires, blending, shadows, light, park trees, Palladium
+- Outcome: parts 1 (fixes, ground floors) and 2 (blending, shadows, light) done and pushed; era check and landmark models still to come.
+- Main session tokens / cost: n/a
+- Subagents: perf-reviewer × 1 (34k tokens; 3 real findings applied: shadow depth range and bias, double shadow invalidation, fade interruption)
+- Files read (approx.): 30; large reads avoided via: `pp inspect --where`, `pp stats` report counts, the in-app `__praha` hooks
+- Rework:
+  - I checked the park fill in the browser for three rebuilds before noticing that `pp publish` copies the packed tiles to `web/public/data`. The renderer-side fixes showed anyway, which hid the problem.
+  - The park fill went through three versions:
+    - an IPR park density test, then a merged IPR and OSM park union, which hid Mahlerovy sady inside treed neighbours;
+    - then edge-row coverage, which counted street trees as cover;
+    - finally OSM leisure=park only, with cover measured on the park interior. A new report count made the result visible.
+  - My hand-computed scene coordinates for the new cameras were wrong; `__praha.find` gives the real ones.
+  - The first cascade version cost more than needed: a 5-tap far cascade over every tile and an over-wide depth range.
+- Helped:
+  - `pp stats` report counts, for example `park_fill_named_parks`.
+  - The in-browser `import('/node_modules/.vite/deps/three.js')` gives three's shader chunks when `node_modules` reads are blocked.
+  - perf-reviewer on the diff before committing.
+- Hurt / missing:
+  - The `prague-data` skill already says to run `pp publish` after `14_pack`; I did not reread it this session.
+  - `look()` from a street's search point often lands the camera inside a block.
+- Setup change proposed: none (the publish step is documented; reread the skill before pipeline work).

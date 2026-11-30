@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { capitalizeFirst } from './text';
 import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import { buildIndex, search, type SearchEntry, type SearchIndex } from '../data/search';
@@ -94,7 +95,7 @@ export function Search({ catalog, onPick }: Props) {
                 choose(e);
               }}
             >
-              {e[0]} <span class="label">· {label(e)}</span>
+              {capitalizeFirst(e[0])} <span class="label">· {label(e)}</span>
             </li>
           ))}
         </ul>

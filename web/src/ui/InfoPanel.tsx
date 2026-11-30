@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { capitalizeFirst } from './text';
 import { t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
 import type { Selection } from '../render/picking';
@@ -73,7 +74,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
     v === null || v === undefined ? '–' : (codes?.[list][String(v)] ?? String(v));
   const place = (k: unknown) => (typeof k === 'string' ? (names?.get(k) ?? k) : '–');
   const title = rec
-    ? (rec.name as string | null) ||
+    ? (rec.name ? capitalizeFirst(rec.name as string) : null) ||
       (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
     : t('info.building');
   const pois = (rec?.pois as [string | null, number][] | undefined) ?? [];
@@ -133,7 +134,8 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
           <ul class="pois">
             {pois.slice(0, 8).map(([name, cat], i) => (
               <li key={i}>
-                {name ?? t(`poi.${cat}` as I18nKey)} <span class="label">· {t(`poi.${cat}` as I18nKey)}</span>
+                {name ? capitalizeFirst(name) : t(`poi.${cat}` as I18nKey)}{' '}
+                <span class="label">· {t(`poi.${cat}` as I18nKey)}</span>
               </li>
             ))}
           </ul>

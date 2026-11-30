@@ -74,3 +74,13 @@ describe('URL state and tiers', () => {
     expect(chooseTier(null, null, 16, false).workers).toBe(3);
   });
 });
+
+import { capitalizeFirst } from '../../src/ui/text';
+
+describe('capitalizeFirst', () => {
+  it('capitalises Czech names for headings and keeps the rest', () => {
+    expect(capitalizeFirst('svatý Mikuláš')).toBe('Svatý Mikuláš');
+    expect(capitalizeFirst('člun')).toBe('Člun');
+    expect(capitalizeFirst('')).toBe('');
+  });
+});

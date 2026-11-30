@@ -13,7 +13,9 @@ const SUN_STEP = 0.004; // radians (~0.23°) of sun movement before the shadow m
 export class Environment {
   readonly sky: Sky | GradientSky;
   readonly sun = new THREE.DirectionalLight(0xffffff, 2.5);
-  readonly hemi = new THREE.HemisphereLight(0xdde8ff, 0x6b6550, 0.6);
+  readonly hemi = new THREE.HemisphereLight(0xdde8ff, 0x8a8270, 0.6);
+  /** Unshadowed fill from the sky opposite the sun: shaded faces keep their form and colour. */
+  readonly fill = new THREE.DirectionalLight(0xc8d8ff, 0.4);
   readonly fog: THREE.Fog;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
   private readonly shadowSunDir = new THREE.Vector3(0, -1, 0);
@@ -39,7 +41,7 @@ export class Environment {
     }
     this.fog = new THREE.Fog(this.fogDay.getHex(), 2500, 14000);
     scene.fog = this.fog;
-    scene.add(this.sky, this.sun, this.sun.target, this.hemi);
+    scene.add(this.sky, this.sun, this.sun.target, this.hemi, this.fill, this.fill.target);
     this.extent = shadowExtent;
     if (shadowMapSize > 0) {
       this.sun.castShadow = true;
@@ -67,9 +69,15 @@ export class Environment {
     } else {
       this.sky.material.uniforms.sunPosition!.value.copy(this.sunDir);
     }
-    this.sun.intensity = 2.6 * THREE.MathUtils.clamp(st.altitudeDeg / 6, 0, 1);
-    this.sun.color.setRGB(1, 0.82 + 0.18 * low, 0.66 + 0.34 * low);
-    this.hemi.intensity = 0.12 + 0.75 * day;
+    // A low sun is a weaker beam (long path through the air) and the sky carries more of the light,
+    // so shaded faces are not black: in Prague's winter the noon sun stays below ~17°.
+    const rise = THREE.MathUtils.clamp(st.altitudeDeg / 6, 0, 1);
+    const high = THREE.MathUtils.clamp(st.altitudeDeg / 45, 0, 1);
+    this.sun.intensity = (1.5 + 1.1 * high) * rise;
+    this.sun.color.setRGB(1, 0.86 + 0.14 * low, 0.74 + 0.26 * low);
+    this.hemi.intensity = 0.15 + (1.25 - 0.35 * high) * day;
+    this.fill.intensity = 0.45 * day;
+    this.fill.position.set(-this.sunDir.x, 0.6, -this.sunDir.z);
     if (!(this.sky instanceof GradientSky)) this.fog.color.lerpColors(this.fogNight, this.fogDay, day);
   }
 

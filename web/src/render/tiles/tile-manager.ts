@@ -1,19 +1,25 @@
 // Keeps one TileView per tile at the LOD the camera needs; loads through the worker pool and swaps
-// a tile only once its new LOD is ready, so nothing ever disappears while refining.
+// a tile only once its new LOD is ready, so nothing ever disappears while refining. The swap is a
+// dithered cross-fade (render/fade.ts): old and new LOD share the pixels for FADE_MS, and a tile
+// appearing for the first time dissolves in the same way.
 import * as THREE from 'three';
 import type { Catalog, TileEntry } from '../../data/catalog';
-import { desiredLod, distanceToBox, type Box } from './lod';
+import { fadeEase, fadeOut } from '../fade';
+import { desiredLod, distanceToBox, farDistanceToBox, type Box } from './lod';
 import type { MeshPool } from './mesh-pool';
 import { TileView, type GroundPalette } from './tile-view';
 
 const UPDATE_MS = 250;
-const TREE_NEAR_M = 400; // tiles nearer than this (box distance) draw the full tree geometry
+const FADE_MS = 700;
 
 interface Slot {
   entry: TileEntry;
   box: Box;
   bounds: THREE.Box3;
   view: TileView | null;
+  /** The previous LOD while the new one fades in, and when that fade started (ms). */
+  prev: TileView | null;
+  fadeStart: number;
   loading: number | null; // LOD being loaded
   want: number;
   dist: number;
@@ -32,6 +38,7 @@ export interface TileStats {
 export class TileManager {
   readonly root = new THREE.Group();
   private readonly slots = new Map<string, Slot>();
+  private readonly fading = new Set<Slot>();
   private last = -Infinity;
   private lastBuildMs = 0;
   private readonly frustum = new THREE.Frustum();
@@ -71,6 +78,8 @@ export class TileManager {
           new THREE.Vector3(box.maxX, box.maxY, box.maxZ),
         ),
         view: null,
+        prev: null,
+        fadeStart: 0,
         loading: null,
         want: 2,
         dist: Infinity,
@@ -96,9 +105,14 @@ export class TileManager {
     const queue: { slot: Slot; score: number }[] = [];
     for (const s of this.slots.values()) {
       s.dist = distanceToBox(p.x, p.y, p.z, s.box);
-      s.view?.setTreeDetail(s.dist < TREE_NEAR_M, s.dist < this.treeRadius);
+      if (s.view) {
+        const far = farDistanceToBox(p.x, p.y, p.z, s.box);
+        s.view.setTreeDetail(s.dist, far, this.treeRadius);
+        s.prev?.setTreeDetail(s.dist, far, this.treeRadius);
+      }
       s.want = desiredLod(s.dist, s.view ? s.view.lod : null, this.limits);
-      if (s.loading !== null) continue;
+      // a slot changes LOD again only once its cross-fade has finished, so no fade is cut short
+      if (s.loading !== null || s.prev) continue;
       if (s.view && s.view.lod === s.want) continue;
       // empty tiles first, then visible ones, nearest first
       const visible = this.frustum.intersectsBox(s.bounds);
@@ -120,10 +134,17 @@ export class TileManager {
       .then((payload) => {
         s.loading = null;
         const view = new TileView(payload, this.palette);
-        view.castShadows(false);
+        // the new LOD takes over the shadow state at once, so shaded pixels stay shaded while fading
+        if (view.castShadows(s.view?.isCasting ?? false)) this.onShadowsChanged();
         this.lastBuildMs = payload.ms;
-        if (s.view) s.view.dispose();
+        // a fade still running ends here: its outgoing tile goes, the current one becomes outgoing
+        s.prev?.dispose();
+        s.prev = s.view;
         s.view = view;
+        s.fadeStart = performance.now();
+        view.setFade(0);
+        s.prev?.setFade(fadeOut(0));
+        this.fading.add(s);
         this.root.add(view.group);
         this.onTileAdded(view);
       })
@@ -133,10 +154,28 @@ export class TileManager {
       });
   }
 
+  /** Call every frame: advances the cross-fades (only tiles that are fading are touched). */
+  tick(now: number): void {
+    if (this.fading.size === 0) return;
+    for (const s of this.fading) {
+      const f = fadeEase((now - s.fadeStart) / FADE_MS);
+      if (f >= 1) {
+        s.view?.setFade(1);
+        // the outgoing LOD cast nearly the same shadows: no extra shadow re-render here
+        s.prev?.dispose();
+        s.prev = null;
+        this.fading.delete(s);
+        continue;
+      }
+      s.view?.setFade(f);
+      s.prev?.setFade(fadeOut(f));
+    }
+  }
+
   /** True once every tile shows the LOD it wants and nothing is loading. */
   get idle(): boolean {
     for (const s of this.slots.values())
-      if (s.loading !== null || !s.view || s.view.lod !== s.want) return false;
+      if (s.loading !== null || !s.view || s.view.lod !== s.want || s.prev) return false;
     return true;
   }
 

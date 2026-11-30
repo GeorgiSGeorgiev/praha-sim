@@ -73,8 +73,28 @@ export const GROUND_NATURAL: Record<number, string> = {
   27: '#b6a688',
   28: '#999990',
   29: '#a39d8a',
+  30: '#3f5a30', // tree canopy in far tiles (pack/ground.py); recoloured by season below
   255: '#8b917d',
 };
+
+/** Ground class of tree canopy painted under crowns in far tiles. */
+export const CANOPY_CLASS = 30;
+// a far crown mass by season: a mix of conifers and broadleaves (spring paler, autumn warm, winter
+// grey-brown twigs over green conifers)
+const CANOPY_BY_SEASON: Record<string, string> = {
+  winter: '#5a5848',
+  spring: '#4f7134',
+  summer: '#3f5a30',
+  autumn: '#6c5a2c',
+};
+
+/** Set the canopy colour for a season; true when it changed (the ground palette must be rebuilt). */
+export function setCanopySeason(season: string): boolean {
+  const c = CANOPY_BY_SEASON[season] ?? CANOPY_BY_SEASON.summer!;
+  if (GROUND_NATURAL[CANOPY_CLASS] === c) return false;
+  GROUND_NATURAL[CANOPY_CLASS] = c;
+  return true;
+}
 
 /** 256-entry RGBA palette (sRGB bytes) for a class -> colour map; missing ids fall back to grey. */
 export function paletteBytes(map: Record<number, string>, fallback = '#a0a0a0'): Uint8Array {

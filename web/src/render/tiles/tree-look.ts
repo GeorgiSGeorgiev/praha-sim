@@ -5,10 +5,13 @@
 // bare in winter: a smaller grey-brown twig crown with see-through gaps.
 import * as THREE from 'three';
 import { seasonIndex, type Season } from '../../core/season';
+import { FADE_FRAGMENT_DECL, type FadeUniform } from '../fade';
 
 const uSeason = { value: 2 };
 /** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
 export const uTreeRadius = { value: 2500 };
+/** Per-tree distance band (m) over which the near model dissolves into the far one. */
+export const TREE_SWAP: readonly [number, number] = [300, 450];
 
 export function setTreeSeason(s: Season): void {
   uSeason.value = seasonIndex(s);
@@ -16,7 +19,6 @@ export function setTreeSeason(s: Season): void {
 
 let geometry: THREE.BufferGeometry | null = null;
 let farGeometry: THREE.BufferGeometry | null = null;
-let material: THREE.MeshLambertMaterial | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
 
 /** Concatenate parts, each painted with one vertex colour (trunk brown, crown green marker). */
@@ -124,14 +126,25 @@ if (crown) {
   transformed = c + (transformed - c) * (0.84 + 0.32 * j);
 }
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-vTreeFade = 1.0 - smoothstep(0.7 * uTreeRadius, uTreeRadius, distance(treeRoot.xyz, cameraPosition));
+float treeDist = distance(treeRoot.xyz, cameraPosition);
+vTreeFade = 1.0 - smoothstep(0.7 * uTreeRadius, uTreeRadius, treeDist);
+// near model -> far model: 0 near, 1 far, dissolved per tree with complementary dither (TREE_SWAP)
+vTreeSwap = smoothstep(${TREE_SWAP[0].toFixed(1)}, ${TREE_SWAP[1].toFixed(1)}, treeDist);
 if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.82, 0.9, 0.82);
 `;
 
 const FRAGMENT_TWIGS = /* glsl */ `
 #include <clipping_planes_fragment>
-// far trees dissolve (ordered noise), so the draw distance has no edge
-if (vTreeFade < 0.999 && vTreeFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+// far trees dissolve (ordered noise), so the draw distance has no edge; the near and far models
+// share the pixels of the swap band; the whole tile cross-fades when it changes LOD
+float treeN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+if (vTreeFade < 0.999 && vTreeFade <= treeN) discard;
+#ifdef TREE_NEAR
+if (treeN >= 1.0 - vTreeSwap) discard;
+#else
+if (treeN < 1.0 - vTreeSwap) discard;
+#endif
+if (fadeDiscard()) discard;
 if (vTwig > 0.5) {
   // see-through twig crown: fixed gaps in crown space, dropped once they are smaller than a pixel
   vec3 cell = floor(vTreeLocal * 15.0);
@@ -141,17 +154,22 @@ if (vTwig > 0.5) {
 }
 `;
 
-/** One material for every tile's trees; the season is a shared uniform. */
-export function treeMaterial(): THREE.MeshLambertMaterial {
-  if (material) return material;
-  material = new THREE.MeshLambertMaterial({ vertexColors: true });
+/**
+ * Tree material for one tile and model: `near` for the full model, otherwise the far one. Programs
+ * are shared (two variants); the instance only carries the tile's fade uniform.
+ */
+export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (near) material.defines = { TREE_NEAR: '' };
   material.onBeforeCompile = (s) => {
     s.uniforms.uSeason = uSeason;
     s.uniforms.uTreeRadius = uTreeRadius;
+    s.uniforms.uFade = uFade;
     const vary = `varying float vTwig;
 varying vec3 vTreeLocal;
 varying vec3 vTreeColor;
-varying float vTreeFade;`;
+varying float vTreeFade;
+varying float vTreeSwap;`;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -166,12 +184,13 @@ ${vary}`,
       .replace(
         '#include <common>',
         `#include <common>
+${FADE_FRAGMENT_DECL}
 ${vary}`,
       )
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => 'praha-tree-v3';
+  material.customProgramCacheKey = () => (near ? 'praha-tree-v4-near' : 'praha-tree-v4-far');
   return material;
 }
 

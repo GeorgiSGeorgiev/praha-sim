@@ -12,7 +12,7 @@ import { createInteraction, type Interaction } from './interaction';
 import { isLensId } from './lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
-import { GROUND_NATURAL, paletteBytes } from './style';
+import { GROUND_NATURAL, paletteBytes, setCanopySeason } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager, type TileStats } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
@@ -65,8 +65,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
+  // Khronos PBR Neutral keeps the hue and saturation of plaster, roof tiles and grass (ACES
+  // desaturated and darkened them)
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false;
   if (tier.shadowMapSize > 0) {
     renderer.shadowMap.enabled = true;
@@ -88,7 +90,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     palette,
     tier.shadowMapSize > 0,
     tier.lod0Distance,
-    tier.shadowExtent * 1.1,
+    (env.shadows?.reach ?? 0) * 1.05,
     tier.kitRadius,
     tier.treeRadius,
   );
@@ -141,7 +143,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let ready = false;
   const frameCbs: (() => void)[] = [];
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
-  if (isLensId(url.lens)) interaction.setLens(url.lens);
+  setCanopySeason(clock.season);
+  interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   tiles.onShadowsChanged = () => env.invalidateShadows();
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
@@ -155,6 +158,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     sun = sunAt(clock.date);
     env.setSun(sun);
     setTreeSeason(clock.season);
+    // the far canopy follows the season; the palette is rebuilt only when it changed
+    if (setCanopySeason(clock.season)) interaction.setLens(interaction.lens());
     lastSunUpdate = clock.time;
   }
 
@@ -168,6 +173,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
     tiles.update(rig.camera, rig.controls.target, now);
+    tiles.tick(now);
     env.follow(rig.controls.target);
     renderer.info.reset();
     renderer.render(scene, rig.camera);

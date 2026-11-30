@@ -13,7 +13,8 @@ import { roofColor, wallColor } from '../style';
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { KitView } from './kit-view';
-import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial } from './tree-look';
+import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
+import { addFade, type FadeUniform } from '../fade';
 import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -52,6 +53,14 @@ export class TileView {
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
   readonly trees: THREE.InstancedMesh | null = null;
+  /** The full tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
+  readonly treesNear: THREE.InstancedMesh | null = null;
+  /** Cross-fade state (render/fade.ts): 1 = steady. */
+  readonly uFade: FadeUniform = { value: 1 };
+  private fading = false;
+  /** Meshes whose material has a separate FADE variant: [mesh, steady, fade variant factory]. */
+  private readonly fadeable: [THREE.Mesh, THREE.Material, () => THREE.Material][] = [];
+  private readonly fadeMats = new Map<THREE.Mesh, THREE.Material>();
   readonly kits: KitView | null = null;
   private readonly casters: THREE.Mesh[] = [];
   private readonly receivers: THREE.Mesh[] = [];
@@ -86,18 +95,25 @@ export class TileView {
     const gm = new THREE.MeshLambertMaterial({ map: this.ground });
     this.materials.push(gm);
     const terrain = new THREE.Mesh(geometry(p.terrain), gm);
+    this.fadeable.push([
+      terrain,
+      gm,
+      () => addFade(new THREE.MeshLambertMaterial({ map: this.ground }), this.uFade, 'ground'),
+    ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
     this.group.add(terrain);
 
     if (p.water) {
       const w = new THREE.Mesh(geometry(p.water), water);
+      this.fadeable.push([w, water, () => addFade(waterMaterial(), this.uFade, 'water')]);
       w.name = 'water';
       this.receivers.push(w);
       this.group.add(w);
     }
     if (p.roads) {
       const r = new THREE.Mesh(geometry(p.roads), lineGround);
+      this.fadeable.push([r, lineGround, () => addFade(lineMaterial(true), this.uFade, 'line')]);
       r.renderOrder = 1;
       this.receivers.push(r);
       r.name = 'roads';
@@ -105,6 +121,7 @@ export class TileView {
     }
     if (p.bridges) {
       const b = new THREE.Mesh(geometry(p.bridges), lineSolid);
+      this.fadeable.push([b, lineSolid, () => addFade(lineMaterial(false), this.uFade, 'line')]);
       b.castShadow = false;
       this.casters.push(b);
       this.receivers.push(b);
@@ -113,15 +130,25 @@ export class TileView {
     }
 
     if (p.trees) {
-      const t = new THREE.InstancedMesh(treeGeometryFar(), treeMaterial(), p.trees.count);
-      t.instanceMatrix = new THREE.InstancedBufferAttribute(p.trees.matrices, 16);
-      t.instanceColor = new THREE.InstancedBufferAttribute(p.trees.colors, 3);
-      t.customDepthMaterial = treeDepthMaterial();
-      t.computeBoundingSphere();
-      t.name = 'trees';
-      this.casters.push(t);
-      this.group.add(t);
-      this.trees = t;
+      const matrices = new THREE.InstancedBufferAttribute(p.trees.matrices, 16);
+      const colors = new THREE.InstancedBufferAttribute(p.trees.colors, 3);
+      const make = (near: boolean) => {
+        const m = treeMaterial(near, this.uFade);
+        this.materials.push(m);
+        const t = new THREE.InstancedMesh(near ? treeGeometry() : treeGeometryFar(), m, p.trees!.count);
+        t.instanceMatrix = matrices;
+        t.instanceColor = colors;
+        t.customDepthMaterial = treeDepthMaterial();
+        t.computeBoundingSphere();
+        t.name = near ? 'trees near' : 'trees';
+        this.group.add(t);
+        return t;
+      };
+      this.trees = make(false);
+      this.treesNear = make(true);
+      this.treesNear.visible = false;
+      // only the cheap model casts: the swap does not show in a shadow, and it halves tree passes
+      this.casters.push(this.trees);
     }
 
     const n = p.info.count;
@@ -158,6 +185,7 @@ export class TileView {
       const bm = buildingMaterial(this.records);
       this.materials.push(bm);
       const mesh = new THREE.Mesh(g, bm);
+      this.fadeable.push([mesh, bm, () => addFade(buildingMaterial(this.records), this.uFade, 'bld')]);
       mesh.castShadow = false;
       this.casters.push(mesh);
       this.receivers.push(mesh);
@@ -166,7 +194,7 @@ export class TileView {
       this.group.add(mesh);
       this.buildings = mesh;
       if (p.kits && p.kits.index.length) {
-        const km = buildingMaterial(this.records, true);
+        const km = addFade(buildingMaterial(this.records, true), this.uFade, 'kit');
         this.materials.push(km);
         this.kits = new KitView(p.kits, km, p.tx * TILE, p.tz * TILE);
         this.receivers.push(this.kits.mesh);
@@ -175,15 +203,42 @@ export class TileView {
     }
   }
 
-  /** Full tree geometry near the camera, the cheap one elsewhere; none beyond the draw distance. */
-  setTreeDetail(near: boolean, visible = true): void {
-    if (!this.trees) return;
-    this.trees.visible = visible;
-    const g = near ? treeGeometry() : treeGeometryFar();
-    if (this.trees.geometry !== g) this.trees.geometry = g;
+  /**
+   * Which tree models to draw for the camera's nearest and farthest distance to the tile: the full
+   * one while any tree may be inside the swap band's far edge, the cheap one while any may be
+   * beyond its near edge (the shader dissolves one into the other per tree), none past the radius.
+   */
+  setTreeDetail(minDist: number, maxDist: number, radius: number): void {
+    if (!this.trees || !this.treesNear) return;
+    this.treesNear.visible = minDist < TREE_SWAP[1];
+    this.trees.visible = maxDist > TREE_SWAP[0] && minDist < radius;
+  }
+
+  /**
+   * Cross-fade value (render/fade.ts): 1 steady, f in [0, 1) incoming, -1 - f outgoing. Meshes swap
+   * to their FADE material variants while fading, so steady tiles keep early depth testing.
+   */
+  setFade(v: number): void {
+    this.uFade.value = v;
+    const fading = v < 0.999;
+    if (fading === this.fading) return;
+    this.fading = fading;
+    for (const [mesh, steady, make] of this.fadeable) {
+      let fm = this.fadeMats.get(mesh);
+      if (fading && !fm) {
+        fm = make();
+        this.fadeMats.set(mesh, fm);
+        this.materials.push(fm);
+      }
+      mesh.material = fading ? fm! : steady;
+    }
   }
 
   /** Only tiles near the view target cast shadows (the shadow map covers a few hundred metres). */
+  get isCasting(): boolean {
+    return this.casters.some((m) => m.castShadow);
+  }
+
   castShadows(on: boolean): boolean {
     let changed = false;
     for (const m of this.casters) {
@@ -265,7 +320,7 @@ export class TileView {
 
   dispose(): void {
     this.group.traverse((o) => {
-      if (o === this.trees) {
+      if (o === this.trees || o === this.treesNear) {
         (o as THREE.InstancedMesh).dispose(); // keeps the shared geometry
       } else if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;

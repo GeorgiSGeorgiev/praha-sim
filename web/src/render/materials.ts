@@ -58,6 +58,51 @@ function patchShadowEdges(): void {
 patchShadowEdges();
 
 /**
+ * Two shadow cascades (render/shadows.ts): the sun's own map near the view target and a wider,
+ * coarser one carried by a dark copy of the sun (directional light 1, which adds no light). The sun's
+ * loop iteration samples both and blends exactly: inside the near map its shadow, over the near map's
+ * edge fade the far one, beyond it the far one (which fades out at its own edge). The dark light's
+ * iteration skips shadow sampling. Single-map setups keep three's line.
+ */
+function patchShadowCascades(): void {
+  const chunk = THREE.ShaderChunk.lights_fragment_begin;
+  if (chunk.includes('praha cascades')) return;
+  const line =
+    'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  if (!chunk.includes(line) || !THREE.ShaderChunk.shadowmap_pars_fragment.includes('shadowEdgeFade')) return;
+  const cascade = `// praha cascades
+#if NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
+#if UNROLLED_LOOP_INDEX == 0
+if ( directLight.visible && receiveShadow ) {
+  float w0 = shadowEdgeFade( vDirectionalShadowCoord[ 0 ] );
+  float sh0 = w0 > 0.0 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;
+  float sh1 = w0 < 0.999 ? farShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] ) : 1.0;
+  directLight.color *= sh0 - ( 1.0 - w0 ) * ( 1.0 - sh1 );
+}
+#endif
+#else
+${line}
+#endif`;
+  THREE.ShaderChunk.lights_fragment_begin = chunk.replace(line, cascade);
+  // the far cascade: one hardware-filtered tap (2 × 2 PCF) instead of five, it is seen from afar
+  THREE.ShaderChunk.shadowmap_pars_fragment += `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
+float farShadow( sampler2DShadow shadowMap, float shadowIntensity, float shadowBias, vec4 shadowCoord ) {
+  shadowCoord.xyz /= shadowCoord.w;
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+  shadowCoord.z -= shadowBias;
+  #else
+  shadowCoord.z += shadowBias;
+  #endif
+  if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;
+  return mix( 1.0, texture( shadowMap, shadowCoord.xyz ), shadowIntensity * shadowEdgeFade( shadowCoord ) );
+}
+#endif
+`;
+}
+patchShadowCascades();
+
+/**
  * Building material for one tile's record texture. `kit` makes the LOD0 kit variant: each kit band
  * dissolves in (ordered dither) over the outer part of its radius, so pieces never pop. Only that
  * variant has a `discard`, so the walls keep early depth testing.

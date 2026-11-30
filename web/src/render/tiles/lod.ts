@@ -17,6 +17,14 @@ export function distanceToBox(x: number, y: number, z: number, b: Box): number {
   return Math.hypot(dx, dy, dz);
 }
 
+/** Distance from a point to the farthest corner of an axis-aligned box. */
+export function farDistanceToBox(x: number, y: number, z: number, b: Box): number {
+  const dx = Math.max(x - b.minX, b.maxX - x);
+  const dy = Math.max(y - b.minY, b.maxY - y);
+  const dz = Math.max(z - b.minZ, b.maxZ - z);
+  return Math.hypot(dx, dy, dz);
+}
+
 /**
  * Finer LODs switch in as soon as the tile is within their distance; coarser LODs only once the
  * tile is `hysteresis` beyond the current LOD's limit, so a camera resting at a boundary never flickers.

@@ -13,6 +13,11 @@ export interface TileRequest {
   lod: number;
 }
 
+/** Landmark clip circles, sent once to each worker before any tile: [id, x, z, r, y]*. */
+export interface ClipsMessage {
+  clips: Float64Array | null;
+}
+
 export interface BuildingInfo {
   count: number;
   id: Uint32Array;

@@ -1,0 +1,80 @@
+// landmarks.json (pipeline pack/landmarks.py, docs/schemas.md "Landmarks"): sourced dimensions of
+// the recognisable landmarks, turned into our own parametric models by render/landmarks/.
+
+/** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute. */
+export interface LandmarkPart {
+  name?: string;
+  x: number;
+  z: number;
+  /** Absolute elevation where the part starts: the ground, or the eave of the building it rises out of. */
+  y0: number;
+  /** Clip radius when the part rises out of a building. */
+  r?: number;
+  plan: string;
+  w: number;
+  d: number;
+  /** Compass bearing (degrees) of the plan's front. */
+  az: number;
+  roof: string;
+  bodyTop?: number;
+  roofTop?: number;
+  lanternTop?: number;
+  gallery?: number;
+  waist?: number;
+  turrets?: number;
+  turretTop?: number;
+  passage?: [number, number];
+  platforms?: [number, number][];
+  tubes?: Record<string, number | string>[];
+  pods?: Record<string, number | string>[];
+  /** Other numbers of the record, by their curated key (top_width_m …). */
+  extra?: Record<string, number>;
+  fromGround?: boolean;
+  /** Role of the part in a special generator (tube, pods, antenna, base, fred, ginger, medusa). */
+  role?: string;
+  /** Height above ground where a part set on the structure starts (an oriel, a dome). */
+  bottom?: number;
+  /** Lattice taper: [height above ground, width across flats]. */
+  profile?: [number, number][];
+  turretBottom?: number;
+  turretD?: number;
+  /** [count, base, top, diameter] of small spires round the foot of the spire. */
+  spirelets?: [number, number | null, number, number];
+  /** Stages above the body: [sides, width across, from, to] (m above ground); the last carries the roof. */
+  stages?: [number, number, number, number][];
+  /** Drum under a dome: [sides, width across]. */
+  drum?: [number, number];
+}
+
+export interface Landmark {
+  id: string;
+  kind: string;
+  name: { cs?: string; en?: string } | null;
+  x: number;
+  z: number;
+  ground: number;
+  height: number | null;
+  colours: { wall?: string; roof?: string; trim?: string };
+  materials: Record<string, string>;
+  window: string | null;
+  estimate: boolean;
+  parts: LandmarkPart[];
+  /** Building the model answers picking for: [id, tx, tz]. */
+  pick: [number, number, number];
+}
+
+export interface LandmarkFile {
+  version: number;
+  landmarks: Landmark[];
+  /** Building id -> clip circles [x, z, r, y] (render/worker/landmark-clip.ts). */
+  clips: Record<string, number[][]>;
+}
+
+/** Flat [id, x, z, r, y]* list for the mesh workers. */
+export function clipList(f: LandmarkFile | null): Float64Array | null {
+  if (!f) return null;
+  const out: number[] = [];
+  for (const [id, circles] of Object.entries(f.clips))
+    for (const c of circles) out.push(Number(id), ...c.slice(0, 4));
+  return new Float64Array(out);
+}

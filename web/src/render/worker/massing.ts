@@ -5,6 +5,7 @@
 import earcut from 'earcut';
 import { BFLAG, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { EDGE_BYTES, KIND, Out, ROLE_GABLE, type BuildingMesh } from './mesh-out';
+import { landmarkFinish, type Clips } from './landmark-clip';
 import { partyTops } from './party';
 import { steepFace, upperBays, upperRole, VERTICAL_NY } from './steep';
 
@@ -102,7 +103,7 @@ function fillPolygon(
   }
 }
 
-export function buildBuildings(tile: Tile): BuildingMesh {
+export function buildBuildings(tile: Tile, clips: Clips = new Map()): BuildingMesh {
   const B = tile.buildings;
   const o = new Out();
   const party = partyTops(tile);
@@ -115,6 +116,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
   const edges = new Map<string, number>();
   const ed: number[] = []; // per edge: x0, z0, y0, x1, z1, y1, side, count
   for (let b = 0; b < B.count; b++) {
+    const t0 = o.idx.length;
     const yb = B.wallBottom[b]! / 100;
     const yr = B.roofMin[b]! / 100;
     const hasFaces = (B.flags[b]! & BFLAG.roofFaces) !== 0;
@@ -245,6 +247,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
       );
     }
     o.setEdge(0, 0, 0, 0, 0);
+    landmarkFinish(o, t0, B.flags[b]!, B.id[b]!, clips, tile.tx, tile.tz, tile.base);
   }
   return o.take();
 }

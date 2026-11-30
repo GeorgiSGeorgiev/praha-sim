@@ -35,6 +35,10 @@ export const BFLAG = {
   heritage: 8,
   named: 16,
   cap: 32,
+  /** A landmark model replaces the building (render/landmarks): no massing, no kits. */
+  landmarkHide: 64,
+  /** A landmark part rises out of the building: massing faces inside the part are dropped. */
+  landmarkClip: 128,
 } as const;
 export const LFLAG = { bridge: 1, heights: 2, drivable: 4 } as const;
 export const LINE_KIND = { road: 0, rail: 1 } as const;

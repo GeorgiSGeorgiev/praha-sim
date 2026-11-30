@@ -25,7 +25,7 @@ export interface DataIndex {
   tiles: TileEntry[];
   tilePath: string;
   attrPath: string;
-  globals: { districts: string; codes: string; search: string };
+  globals: { districts: string; codes: string; search: string; landmarks?: string };
   attribution: string[];
   content: string;
 }
@@ -65,7 +65,8 @@ export class Catalog {
   global<T>(name: keyof DataIndex['globals']): Promise<T> {
     let p = this.globals.get(name);
     if (!p) {
-      p = fetchJson<T>(this.base + this.index.globals[name]);
+      const file = this.index.globals[name];
+      p = file ? fetchJson<T>(this.base + file) : Promise.reject(new Error(`no global ${name}`));
       this.globals.set(name, p);
     }
     return p as Promise<T>;

@@ -1,7 +1,7 @@
 // LOD0 kits for one tile (M2b part 3): walks every building with a facade record, its windowed
 // footprint edges (section 3) and its LOD2 roof faces, and emits the era's kit pieces. Pieces are
 // self-authored low-poly geometry; nothing is modelled on a specific real facade.
-import { QMARGIN, QSCALE, type Tile } from '../../../data/tile';
+import { BFLAG, QMARGIN, QSCALE, type Tile } from '../../../data/tile';
 import { EDGE_BYTES } from '../mesh-out';
 import { CORNER, ROLE, emptyRecord, readRecord } from './facade-rec';
 import { CELLS, CELL_M, KitOut, type KitMesh } from './kit-out';
@@ -50,7 +50,12 @@ export function buildKits(tile: Tile): KitMesh | null {
     readRecord(B.facade, b, r);
     const nRings = B.rings[b]!;
     const nFaces = B.faces[b]!;
-    if (r.era === 0 || (r.kit === 0 && r.dormers === 0 && r.extra === 0 && r.corner < CORNER.oriel)) {
+    const landmark = (B.flags[b]! & (BFLAG.landmarkHide | BFLAG.landmarkClip)) !== 0; // own model, no era kits
+    if (
+      landmark ||
+      r.era === 0 ||
+      (r.kit === 0 && r.dormers === 0 && r.extra === 0 && r.corner < CORNER.oriel)
+    ) {
       // skip the building but keep the cursors in step
       for (let k = 0; k < nRings; k++, ring++) vq += B.ringVerts[ring]!;
       for (let f = 0; f < nFaces; f++, face++)

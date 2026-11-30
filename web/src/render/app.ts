@@ -9,6 +9,8 @@ import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { createInteraction, type Interaction } from './interaction';
+import { LandmarkLayer } from './landmarks/landmark-layer';
+import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
@@ -83,7 +85,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   shared.uKitRadius.value.set(tier.kitRadius[0], tier.kitRadius[1], tier.kitRadius[2]);
   uTreeRadius.value = tier.treeRadius;
 
-  const pool = new MeshPool(tier.workers);
+  // landmark models: the workers need their clip circles before meshing any tile
+  const landmarkFile: Promise<LandmarkFile | null> = index.globals.landmarks
+    ? catalog.global<LandmarkFile>('landmarks').catch((err) => {
+        console.warn('landmarks.json not loaded', err);
+        return null;
+      })
+    : Promise.resolve(null);
+  const pool = new MeshPool(tier.workers, landmarkFile.then(clipList));
   const tiles = new TileManager(
     catalog,
     pool,
@@ -145,6 +154,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
   setCanopySeason(clock.season);
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
+  let landmarks: LandmarkLayer | null = null;
+  let disposed = false;
+  void landmarkFile.then((f) => {
+    if (!f || disposed) return;
+    landmarks = new LandmarkLayer(f);
+    for (const m of landmarks.meshes) scene.add(m);
+    interaction.setLandmarks(landmarks);
+  });
   tiles.onShadowsChanged = () => env.invalidateShadows();
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
@@ -261,6 +278,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     onTile: (cb) => tileCbs.push(cb),
     interaction,
     dispose() {
+      disposed = true;
+      landmarks?.dispose();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       rig.dispose();

@@ -81,7 +81,7 @@ export function EraInfo({ rec }: { rec: BuildingAttrs }) {
           <li>{t(`info.renovation.${rec.renovation}` as I18nKey)}</li>
         )}
       </ul>
-      <p class="small">{t('info.facadeNote')}</p>
+      <p class="small">{t(rec.landmark != null ? 'info.landmarkNote' : 'info.facadeNote')}</p>
     </div>
   );
 }

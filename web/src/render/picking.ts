@@ -1,6 +1,7 @@
 // Building picking (three-mesh-bvh accelerated raycast on each tile's building mesh) and the
 // selection highlight (a flag in the building record texture, so it costs no extra draw call).
 import * as THREE from 'three';
+import type { LandmarkLayer } from './landmarks/landmark-layer';
 import type { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 
@@ -17,6 +18,8 @@ export class Picker {
   private readonly ndc = new THREE.Vector2();
   private readonly meshes: THREE.Mesh[] = [];
   selected: Selection | null = null;
+  /** Landmark models (loaded after the tiles start): picked as their building. */
+  landmarks: LandmarkLayer | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -32,8 +35,11 @@ export class Picker {
     this.ray.setFromCamera(this.ndc, this.camera);
     this.meshes.length = 0;
     for (const v of this.tiles.views()) if (v.buildings) this.meshes.push(v.buildings);
+    if (this.landmarks) this.meshes.push(...this.landmarks.meshes);
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
     if (!hit || !hit.face) return null;
+    const lm = this.landmarks?.at(hit.object, hit.face.a);
+    if (lm) return { id: lm.pick[0], tx: lm.pick[1], tz: lm.pick[2] };
     const view = hit.object.userData.tile as TileView;
     const attr = (hit.object as THREE.Mesh).geometry.getAttribute('aBuilding');
     const index = attr.getX(hit.face.a);
@@ -45,6 +51,7 @@ export class Picker {
     this.apply(this.selected, 0);
     this.selected = sel;
     this.apply(sel, FLAG_SELECTED);
+    this.landmarks?.highlight(sel ? sel.id : null);
   }
 
   /** Re-apply the highlight when a tile is (re)loaded at another LOD. */

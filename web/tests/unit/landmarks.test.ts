@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { BFLAG } from '../../src/data/tile';
+import { frame, Geom, type Rgb } from '../../src/render/landmarks/geom';
+import { buildLandmark } from '../../src/render/landmarks/kinds';
+import type { Landmark } from '../../src/render/landmarks/types';
+import { clipsFrom, landmarkFinish } from '../../src/render/worker/landmark-clip';
+import { Out } from '../../src/render/worker/mesh-out';
+
+const GREY: Rgb = [0.5, 0.5, 0.5];
+
+/** Every normal points away from the vertical axis through (cx, cz), or up at the top. */
+function outward(g: Geom, cx: number, cz: number): boolean {
+  const geo = g.build();
+  const p = geo.getAttribute('position');
+  const n = geo.getAttribute('normal');
+  for (let t = 0; t < p.count; t += 3) {
+    const mx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3 - cx;
+    const mz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3 - cz;
+    const dot = n.getX(t) * mx + n.getZ(t) * mz;
+    if (dot < -1e-6 || (Math.abs(mx) + Math.abs(mz) < 1e-6 && n.getY(t) < 0)) return false;
+  }
+  return true;
+}
+
+describe('landmark geometry', () => {
+  it('winds prisms, pyramids and domes outward for any azimuth', () => {
+    for (const az of [0, 37, 90, 200]) {
+      const g = new Geom();
+      const f = frame(10, -5, az);
+      g.lathe(
+        f,
+        8,
+        6,
+        6,
+        [
+          [1, 0],
+          [1, 10],
+          [0, 15],
+        ],
+        GREY,
+      );
+      g.lathe(
+        f,
+        4,
+        8,
+        4,
+        [
+          [1, 20],
+          [1, 22],
+        ],
+        GREY,
+      );
+      expect(outward(g, 10, -5)).toBe(true);
+    }
+  });
+
+  it('places the front of a frame along its compass bearing', () => {
+    const east = frame(0, 0, 90);
+    expect(east.fx).toBeCloseTo(1);
+    expect(east.fz).toBeCloseTo(0);
+    const north = frame(0, 0, 0);
+    expect(north.fz).toBeCloseTo(-1); // scene z = -north
+  });
+
+  it('builds every kind without degenerate output', () => {
+    const base: Omit<Landmark, 'kind' | 'parts'> = {
+      id: 't',
+      name: null,
+      x: 0,
+      z: 0,
+      ground: 200,
+      height: 60,
+      colours: {},
+      materials: {},
+      window: null,
+      estimate: true,
+      pick: [1, 0, 0],
+    };
+    const part = {
+      x: 0,
+      z: 0,
+      y0: 200,
+      plan: 'square',
+      w: 10,
+      d: 10,
+      az: 30,
+      roof: 'spire',
+      bodyTop: 40,
+      roofTop: 60,
+      turrets: 4,
+      gallery: 38,
+      passage: [5, 7] as [number, number],
+    };
+    for (const kind of [
+      'lattice-tower',
+      'gate-tower',
+      'church-towers',
+      'dome-building',
+      'tv-tower',
+      'dancing-house',
+    ]) {
+      const G = { main: new Geom(), near: new Geom(), far: new Geom() };
+      buildLandmark(G, {
+        ...base,
+        kind,
+        parts: [
+          {
+            ...part,
+            plan: kind === 'lattice-tower' ? 'octagon' : 'square',
+            role: kind === 'tv-tower' ? 'tube' : 'fred',
+          },
+        ],
+      });
+      const g = G.main;
+      expect(g.triangles + G.near.triangles).toBeGreaterThan(20);
+      const pos = g.build().getAttribute('position');
+      for (let i = 0; i < pos.count; i++) expect(Number.isFinite(pos.getY(i))).toBe(true);
+    }
+  });
+});
+
+describe('landmark clipping in the worker', () => {
+  function square(o: Out, y: number): void {
+    const v = o.vcount;
+    for (const [x, z] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ])
+      o.vert(x!, y, z!, 0, 1, 0, 0, 0, 0, 1);
+    o.tri(v, v + 1, v + 2);
+    o.tri(v, v + 2, v + 3);
+  }
+
+  it('drops a hidden building and clips faces inside a circle above its base', () => {
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230]));
+    const o = new Out();
+    square(o, 10); // at absolute 210: below the clip base, kept
+    square(o, 40); // at 240, inside the circle: dropped
+    landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(6);
+    landmarkFinish(o, 0, BFLAG.landmarkHide, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(0);
+  });
+});

@@ -1,6 +1,7 @@
 // Pointer/keyboard picking, selection and lenses, wired to the canvas.
 import type * as THREE from 'three';
 import { shared } from './materials';
+import type { LandmarkLayer } from './landmarks/landmark-layer';
 import { LENSES, type LensId } from './lens';
 import { Picker, type Selection } from './picking';
 import { paletteBytes } from './style';
@@ -20,6 +21,7 @@ export interface Interaction {
   lens(): LensId;
   onSelect(cb: (sel: Selection | null) => void): void;
   onTile(v: TileView): void;
+  setLandmarks(layer: LandmarkLayer): void;
   dispose(): void;
 }
 
@@ -101,6 +103,10 @@ export function createInteraction(
       v.paintGround(palette);
       applyLens(v);
       picker.onTile(v);
+    },
+    setLandmarks(layer) {
+      picker.landmarks = layer;
+      layer.highlight(picker.selected ? picker.selected.id : null);
     },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown);

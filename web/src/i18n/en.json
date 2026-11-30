@@ -187,6 +187,7 @@
   "info.renovation.insulated_recoloured": "Insulated and recoloured",
   "info.notable": "Hand-checked notable building",
   "info.facadeNote": "The facade is drawn from the rules for its era, not from the real facade.",
+  "info.landmarkNote": "The towers, spires and domes of this landmark are our own model, built from published dimensions; some sizes are estimates. It is not a copy of the real building.",
   "info.yearPeriod": "between {lo} and {hi} (census period in RÚIAN)",
   "info.yearUpTo": "by {hi} (census period in RÚIAN)",
   "info.yearRebuilt": "{y} in RÚIAN, probably the approval of a reconstruction (the building is older)",

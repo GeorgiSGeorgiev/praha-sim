@@ -1,5 +1,5 @@
 // A small pool of mesh workers; requests resolve with transferred tile payloads.
-import type { TilePayload, TileRequest, TileResponse } from '../worker/protocol';
+import type { ClipsMessage, TilePayload, TileRequest, TileResponse } from '../worker/protocol';
 
 interface Pending {
   resolve: (t: TilePayload) => void;
@@ -12,8 +12,10 @@ export class MeshPool {
   private readonly pending = new Map<number, Pending>();
   private readonly owner = new Map<number, number>();
   private nextId = 1;
+  /** Requests wait for the landmark clips, so no tile is meshed before the workers have them. */
+  private readonly ready: Promise<void>;
 
-  constructor(size: number) {
+  constructor(size: number, clips: Promise<Float64Array | null> = Promise.resolve(null)) {
     for (let i = 0; i < size; i++) {
       const w = new Worker(new URL('../worker/mesh-worker.ts', import.meta.url), { type: 'module' });
       w.onmessage = (ev: MessageEvent<TileResponse>) => this.done(ev.data);
@@ -21,6 +23,9 @@ export class MeshPool {
       this.workers.push(w);
       this.busy.push(0);
     }
+    this.ready = clips.then((c) => {
+      for (const w of this.workers) w.postMessage({ clips: c } satisfies ClipsMessage);
+    });
   }
 
   get inFlight(): number {
@@ -40,7 +45,7 @@ export class MeshPool {
     const msg: TileRequest = { id, url, tx, tz, lod };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.workers[wi]!.postMessage(msg);
+      void this.ready.then(() => this.workers[wi]!.postMessage(msg));
     });
   }
 

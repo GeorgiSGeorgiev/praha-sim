@@ -187,6 +187,7 @@
   "info.renovation.insulated_recoloured": "Zateplený a přebarvený",
   "info.notable": "Ručně ověřená významná budova",
   "info.facadeNote": "Fasáda je kreslená podle pravidel svého období, ne podle skutečné fasády.",
+  "info.landmarkNote": "Věže, špice a kopule této dominanty jsou náš vlastní model sestavený z publikovaných rozměrů; některé rozměry jsou odhady. Není to kopie skutečné stavby.",
   "info.yearPeriod": "mezi {lo} a {hi} (období sčítání v RÚIAN)",
   "info.yearUpTo": "do {hi} (období sčítání v RÚIAN)",
   "info.yearRebuilt": "{y} podle RÚIAN, nejspíš kolaudace rekonstrukce (budova je starší)",

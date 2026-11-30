@@ -2,20 +2,29 @@
 import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile } from '../../data/tile';
 import { buildBuildings } from './massing';
-import { transferables, type TilePayload, type TileRequest, type TileResponse } from './protocol';
+import {
+  transferables,
+  type ClipsMessage,
+  type TilePayload,
+  type TileRequest,
+  type TileResponse,
+} from './protocol';
 import { buildRibbons } from './ribbons';
 import { terrainGrid, terrainMesh } from './terrain-mesh';
 import { buildWater } from './water-mesh';
 import { buildBvh } from './bvh';
 import { buildTrees } from './trees';
 import { buildKits } from './kits';
+import { clipsFrom, type Clips } from './landmark-clip';
+
+let clips: Clips = new Map();
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
   const tile = parseTile(decodeContainer(await fetchBinary(req.url)));
   const grid = terrainGrid(tile);
   const B = tile.buildings;
-  const buildings = B.count ? buildBuildings(tile) : null;
+  const buildings = B.count ? buildBuildings(tile, clips) : null;
   const ribbons = buildRibbons(tile, grid);
   const bvh = buildings && buildings.index.length ? buildBvh(buildings) : null;
   return {
@@ -50,7 +59,11 @@ async function build(req: TileRequest): Promise<TilePayload> {
   };
 }
 
-self.onmessage = async (ev: MessageEvent<TileRequest>) => {
+self.onmessage = async (ev: MessageEvent<TileRequest | ClipsMessage>) => {
+  if ('clips' in ev.data) {
+    clips = clipsFrom(ev.data.clips);
+    return;
+  }
   const req = ev.data;
   try {
     const tile = await build(req);

@@ -148,6 +148,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   };
   const tileCbs: ((v: TileView) => void)[] = [];
 
+  /** Sun, light and tree season from the clock (every 30 game seconds, and at once on a change). */
+  function updateSun(): void {
+    sun = sunAt(clock.date);
+    env.setSun(sun);
+    setTreeSeason(clock.season);
+    lastSunUpdate = clock.time;
+  }
+
   let raf = 0;
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
@@ -155,12 +163,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     frameMs[frameCount++ % FRAME_SAMPLES] = now - last;
     last = now;
     clock.tick(dt * 1000);
-    if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) {
-      sun = sunAt(clock.date);
-      env.setSun(sun);
-      setTreeSeason(clock.season);
-      lastSunUpdate = clock.time;
-    }
+    if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
     tiles.update(rig.camera, rig.controls.target, now);
     env.follow(rig.controls.target);
@@ -225,11 +228,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     setSpeed: (sp) => (clock.speed = sp),
     setTimeOfDay: (h) => {
       clock.setTimeOfDay(h);
-      lastSunUpdate = -Infinity;
+      updateSun();
     },
     setSeason: (se) => {
       clock.setSeason(se);
-      lastSunUpdate = -Infinity;
+      updateSun();
       env.invalidateShadows();
     },
     state: () => rig.state(),

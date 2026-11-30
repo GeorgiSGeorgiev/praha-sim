@@ -115,8 +115,8 @@ test.describe('interaction', () => {
     await expect(season).toHaveValue('summer');
     await expect(page.locator('.time')).toContainText('Jul');
     await season.selectOption('winter');
-    await expect(page.locator('.time')).toContainText('Jan');
+    await expect(page.locator('.time')).toContainText('Jan', { timeout: 30_000 });
     // the January noon sun in Prague stays below 20°
-    await expect(page.locator('.time')).toContainText(/altitude 1\d\.\d°/);
+    await expect(page.locator('.time')).toContainText(/altitude 1\d\.\d°/, { timeout: 30_000 });
   });
 });

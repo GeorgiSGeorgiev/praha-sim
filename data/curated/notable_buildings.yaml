@@ -12,9 +12,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2332231", title: "Wikidata Q2332231", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/255771323", title: "OpenStreetMap way 255771323", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Founded 1338; the wing on the east side was lost in 1945 and is not rebuilt. Footprint is the surviving block."
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_radnice", title: "cs.wikipedia Staroměstská radnice (facts: founded 1338, Gothic, east wing burnt 1945)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Founding year 1338 and Gothic style checked 2026-11-30 (cs.wikipedia). The east wing was lost in 1945 and is not rebuilt; footprint is the surviving block. Colours approximate."
   estimate: true
   image: null
   era: E01
@@ -33,16 +34,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1453427", title: "Wikidata Q1453427", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/379512802", title: "OpenStreetMap way 379512802", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Build span from general knowledge (14th century to the 1511 tower); confirm in NPÚ. Colours approximate."
+    - { url: "https://cs.wikipedia.org/wiki/Týnský_chrám", title: "cs.wikipedia Týnský chrám (facts: c. 1350-1510, towers 1466 and 1511, Gothic)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: church built about 1350 to 1510, south tower finished 1511 (cs.wikipedia); Wikidata gives inception 1380 and architect Peter Parler. The Parler workshop attribution is the commonly cited one; an earlier draft named Matthias of Arras (known for St Vitus), which was removed as unconfirmed. Colours approximate."
   estimate: true
   image: null
   era: E01
   style_variant: church-twin-tower
   typology: T01
-  built: [1380, 1511]
-  architect: null
+  built: [1350, 1511]
+  architect: "Peter Parler workshop (attributed)"
   facade_notes: { en: "Dark weathered sandstone, steep slate roof, two slim towers with four small corner turrets each, lancet windows and a tall openwork gable on the west front.", cs: "Tmavý zvětralý pískovec, strmá břidlicová střecha, dvě štíhlé věže s malými nárožními věžičkami, lancetová okna a vysoký prolamovaný štít západního průčelí." }
   override: { era: E01, wall: "#8F8A7E", roof: "#4B4B52", wall_material: stone, roof_material: slate, window: lancet, ornament: 6, details: [turret, window_surround, portal, pilaster] }
 
@@ -54,9 +56,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q27017", title: "Wikidata Q27017", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/127987", title: "OpenStreetMap relation 127987", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architect from general knowledge (designed by Dientzenhofer, executed by Lurago); confirm in NPÚ."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Kinských", title: "cs.wikipedia Palác Kinských (facts: 1755-1765, Dientzenhofer design, Lurago execution, Rococo)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Years 1755-1765, architects (design K. I. Dientzenhofer, execution A. Lurago) and Rococo style confirmed 2026-11-30 (cs.wikipedia; Wikidata inception 1755 and architect Dientzenhofer). Rococo sits in E03 here."
   estimate: true
   image: null
   era: E03
@@ -71,13 +74,14 @@
   name: { cs: "Dům U Kamenného zvonu", en: "House at the Stone Bell" }
   location: { lat: 50.08787, lon: 14.42211, osm: "relation/10437481", wikidata: "Q27185" }
   district: "Praha 1"
-  summary: { en: "Corner house beside the Kinský Palace, a 14th-century tower house whose Gothic look was recovered by restoration in the later 20th century.", cs: "Nárožní dům vedle paláce Kinských, ve 14. století věžový měšťanský dům, jehož gotický vzhled byl obnoven restaurací ve 2. polovině 20. století." }
+  summary: { en: "Corner house beside the Kinský Palace, a 13th-century Gothic burgher house whose medieval look was recovered by restoration in 1975-1987.", cs: "Nárožní dům vedle paláce Kinských, gotický měšťanský dům z 13. století, jehož středověký vzhled byl obnoven restaurací v letech 1975-1987." }
   sources:
     - { url: "https://www.wikidata.org/wiki/Q27185", title: "Wikidata Q27185", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/10437481", title: "OpenStreetMap relation 10437481", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Century and restoration period from general knowledge; confirm in NPÚ."
+    - { url: "https://cs.wikipedia.org/wiki/Dům_U_Kamenného_zvonu", title: "cs.wikipedia Dům U Kamenného zvonu (facts: 13th century, restored 1975-1987)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: cs.wikipedia gives origin in the second half of the 13th century and a restoration (regotization) 1975-1987; Wikidata inception 1300. Early Gothic. built kept at 1300 (Wikidata). Colours approximate."
   estimate: true
   image: null
   era: E01
@@ -96,9 +100,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2595999", title: "Wikidata Q2595999", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27859115", title: "OpenStreetMap way 27859115", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architect from general knowledge; confirm in NPÚ."
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svatého_Mikuláše_(Staré_Město)", title: "cs.wikipedia Kostel svatého Mikuláše (Staré Město) (facts: 1732-1737, K. I. Dientzenhofer, Baroque)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Years 1732-1737 and architect confirmed 2026-11-30 (cs.wikipedia; Wikidata inception 1727 and architect Dientzenhofer). Colours approximate."
   estimate: true
   image: null
   era: E03
@@ -117,15 +122,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q26957", title: "Wikidata Q26957", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27859033", title: "OpenStreetMap way 27859033", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://cs.wikipedia.org/wiki/Dům_U_Minuty", title: "cs.wikipedia Dům U Minuty (facts: late Gothic house early 15th c., sgraffito before 1600 and before 1615)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: medium
-  note: "Year of the sgraffito (about 1611) from general knowledge; the house itself is older."
+  note: "Corrected 2026-11-30: the house is a late Gothic building of the early 15th century, with sgraffito made in two stages (before 1600 and before 1615), so the visible Renaissance look dates to about 1600-1615. built is set to 1600 (approximate, the look not the house); Wikidata inception 1500 is a rough value."
   estimate: true
   image: null
   era: E02
   style_variant: sgraffito
   typology: null
-  built: 1611
+  built: 1600
   architect: null
   facade_notes: { en: "Plaster front fully decorated with incised figural and ornamental sgraffito in grey and off-white; small regular windows; ground floor open to the square.", cs: "Omítkové průčelí celé pokryté rytým figurálním a ornamentálním sgrafitem v šedé a špinavě bílé; malá pravidelná okna; přízemí otevřené do náměstí." }
   override: { era: E02, wall: "#BDB8AE", trim: "#E7E3DA", wall_material: plaster, window: rect, ornament: 6, details: [sgraffito, window_surround, cornice] }
@@ -134,21 +140,22 @@
   name: { cs: "Štorchův dům", en: "Storch House" }
   location: { lat: 50.08709, lon: 14.42211, osm: "way/34114711", wikidata: "Q27188" }
   district: "Praha 1"
-  summary: { en: "Late 19th-century house on the square with a painted front showing national themes.", cs: "Dům z konce 19. století na náměstí s malovaným průčelím s národními náměty." }
+  summary: { en: "Late 19th-century house on the square, built for a publisher, with a painted front showing national themes designed by Mikoláš Aleš.", cs: "Dům z konce 19. století na náměstí, postavený pro nakladatele, s malovaným průčelím s národními náměty podle návrhu Mikoláše Alše." }
   sources:
-    - { url: "https://www.wikidata.org/wiki/Q27188", title: "Wikidata Q27188", accessed: 2026-11-29 }
+    - { url: "https://www.wikidata.org/wiki/Q27188", title: "Wikidata Q27188 (inception 1890)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/34114711", title: "OpenStreetMap way 34114711", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year (1897) and the painter attribution (Mikoláš Aleš) are from memory; not checked against a source."
+    - { url: "https://cs.wikipedia.org/wiki/Štorchův_dům", title: "cs.wikipedia Štorchův dům (facts: 1896-1897, Friedrich Ohmann, painting by Aleš designs, Vladislav Gothic style)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Corrected 2026-11-30 from cs.wikipedia: built 1896-1897, architect Friedrich Ohmann, front painted after designs by Mikoláš Aleš, style is neo-Gothic (Vladislav/Jagiellonian Gothic), not neo-Renaissance as noted before. Wikidata gives inception 1890 (conflict, wikipedia used). Rebuilt after a 1945 fire. Era stays E05 (historicism)."
   estimate: true
   image: null
   era: E05
   style_variant: rich
   typology: null
-  built: 1897
-  architect: null
-  facade_notes: { en: "Neo-Renaissance front in cream plaster with a large painted figure panel above the ground floor and a decorated gable.", cs: "Novorenesanční průčelí v krémové omítce s velkým malovaným figurálním polem nad přízemím a zdobeným štítem." }
+  built: [1896, 1897]
+  architect: "Friedrich Ohmann"
+  facade_notes: { en: "Neo-Gothic (late Gothic revival) front in cream plaster with a large painted figure panel above the ground floor and a decorated gable.", cs: "Novogotické (pozdně gotizující) průčelí v krémové omítce s velkým malovaným figurálním polem nad přízemím a zdobeným štítem." }
   override: { era: E05, wall_material: plaster, window: rect, ornament: 6, details: [window_surround, cornice, gable_volute] }
 
 # ---------- Josefov, Pařížská ----------
@@ -160,9 +167,9 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q443107", title: "Wikidata Q443107", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27376006", title: "OpenStreetMap way 27376006", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "OSM start_date 1270. Stepped gables have no entry in the kit vocabulary; approximated by brick_banding."
+  verified: 2026-11-30
+  confidence: high
+  note: "Year 1270 confirmed 2026-11-30 (Wikidata inception 1270; cs.wikipedia: second half of the 13th century, early Gothic). Stepped gables have no entry in the kit vocabulary; approximated by brick_banding."
   estimate: true
   image: null
   era: E01
@@ -181,9 +188,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q990003", title: "Wikidata Q990003", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/28517451", title: "OpenStreetMap way 28517451", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Architects from the OSM architect tag (Ullmann, Niklas); year 1868 from general knowledge."
+    - { url: "https://cs.wikipedia.org/wiki/Španělská_synagoga", title: "cs.wikipedia Španělská synagoga (facts: completed 1868, Ullmann design, Niklas interiors 1882-1893, Moorish Revival)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: building completed 1868 to a design by Ullmann; Niklas did the interior decoration (1882-1893); Moorish Revival (Wikidata agrees on inception 1868 and both architects). A functionalist annex of 1935 is not modelled."
   estimate: true
   image: null
   era: E05
@@ -202,15 +210,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1130137", title: "Wikidata Q1130137", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/30123527", title: "OpenStreetMap way 30123527", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "OSM start_date 1881; build span and architects from general knowledge."
+    - { url: "https://cs.wikipedia.org/wiki/Rudolfinum", title: "cs.wikipedia Rudolfinum (facts: 1876-1881, Zítek and Schulz, neo-Renaissance)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: construction 1876-1881 (was 1876-1884); architects Zítek and Schulz and neo-Renaissance style confirmed (cs.wikipedia; Wikidata inception 1876, same architects; OSM start_date 1881)."
   estimate: true
   image: null
   era: E05
   style_variant: rich
   typology: null
-  built: [1876, 1884]
+  built: [1876, 1881]
   architect: "Josef Zítek, Josef Schulz"
   facade_notes: { en: "Pale sandstone front with rusticated base, pilasters, rhythmic arched windows, a heavy cornice and a balustrade crowned by statues of composers and artists.", cs: "Světlé pískovcové průčelí s bosovaným soklem, pilastry, rytmem obloukových oken, mohutnou římsou a balustrádou se sochami skladatelů a umělců." }
   override: { era: E05, wall: "#CDBF9F", wall_material: stone, window: arched, ornament: 6, details: [rustication, pilaster, cornice, string_course, window_surround, attic_storey] }
@@ -223,9 +232,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1349747", title: "Wikidata Q1349747", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/30825119", title: "OpenStreetMap way 30825119", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates and architect (Josef Schulz) from memory; not checked."
+    - { url: "https://cs.wikipedia.org/wiki/Uměleckoprůmyslové_museum_v_Praze", title: "cs.wikipedia Uměleckoprůmyslové museum v Praze (facts: 1897-1900, Josef Schulz, neo-Renaissance)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Built 1897-1900, architect Josef Schulz, neo-Renaissance: confirmed 2026-11-30 (cs.wikipedia). Wikidata inception 1885 refers to the museum institution/earlier date and was not used."
   estimate: true
   image: null
   era: E05
@@ -244,9 +254,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2334312", title: "Wikidata Q2334312", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27124435", title: "OpenStreetMap way 27124435", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architects from general knowledge; confirm in NPÚ. Colours approximate."
+    - { url: "https://cs.wikipedia.org/wiki/Obecní_dům", title: "cs.wikipedia Obecní dům (facts: 1905-1912, Balšánek and Polívka, Art Nouveau)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Construction 1905-1912 (opened 16 Dec 1912) and architects Balšánek and Polívka confirmed 2026-11-30 (cs.wikipedia; Wikidata inception 1912, Art Nouveau). Colours approximate."
   estimate: true
   image: null
   era: E06
@@ -268,7 +279,7 @@
     - { url: "https://prague.eu/cs/objevujte/parizska-ulice/", title: "prague.eu Pařížská ulice", accessed: 2026-11-29 }
   verified: 2026-11-29
   confidence: low
-  note: "Year and architect from Wikidata. Style is not verified for this house: the street is described as historicist with Secession decoration; E05 is the alternative."
+  note: "Year and architect from Wikidata. Style is not verified for this house: the street is described as historicist with Secession decoration; E05 is the alternative. Re-checked 2026-11-30: no NPÚ/Wikipedia entry for this house found, still unconfirmed."
   estimate: true
   image: null
   era: E06
@@ -290,7 +301,7 @@
     - { url: "https://prague.eu/cs/objevujte/parizska-ulice/", title: "prague.eu Pařížská ulice", accessed: 2026-11-29 }
   verified: 2026-11-29
   confidence: low
-  note: "Year and architect from Wikidata; style not verified for this house (E05 is the alternative)."
+  note: "Year and architect from Wikidata; style not verified for this house (E05 is the alternative). Re-checked 2026-11-30: no NPÚ/Wikipedia entry found, still unconfirmed."
   estimate: true
   image: null
   era: E06
@@ -312,7 +323,7 @@
     - { url: "https://prague.eu/cs/objevujte/parizska-ulice/", title: "prague.eu Pařížská ulice", accessed: 2026-11-29 }
   verified: 2026-11-29
   confidence: low
-  note: "Year and architect from Wikidata; style not verified for this house (E05 is the alternative)."
+  note: "Year and architect from Wikidata; style not verified for this house (E05 is the alternative). Re-checked 2026-11-30: no NPÚ/Wikipedia entry found, still unconfirmed."
   estimate: true
   image: null
   era: E06
@@ -331,15 +342,16 @@
   sources:
     - { url: "https://www.openstreetmap.org/way/30123520", title: "OpenStreetMap way 30123520 (name Fairmont Golden Prague, Pařížská 30)", accessed: 2026-11-29 }
     - { url: "https://nominatim.openstreetmap.org/search?q=InterContinental+Praha,+Pařížská&format=json", title: "Nominatim search", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Opening year 1974 and architects (Karel Filsak, Karel Bubeníček, Jaroslav Švec) from memory only; no Wikidata id found. OSM now names the building Fairmont Golden Prague."
+    - { url: "https://cs.wikipedia.org/wiki/Hotel_InterContinental_Praha", title: "cs.wikipedia Hotel InterContinental Praha (facts: 1968-1974, Filsak, Bubeníček, Švec, Brutalist; reopened as Fairmont after 2021-2023 reconstruction)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30 (cs.wikipedia): built 1968-1974, architects Filsak, Bubeníček, Švec (Epsilon atelier), Brutalist; no Wikidata id found. A 2021-2023 reconstruction (TaK Architects) may have changed the facade, so the override look is the 1970s one and unverified for today."
   estimate: true
   image: null
   era: E13
   style_variant: hotel-slab
   typology: null
-  built: 1974
+  built: [1968, 1974]
   architect: "Karel Filsak, Karel Bubeníček, Jaroslav Švec"
   facade_notes: { en: "Concrete frame with horizontal bands of balconies and windows, stepping back towards the river; seven levels in OSM.", cs: "Betonový skelet s vodorovnými pásy balkonů a oken, ustupující směrem k řece; v OSM sedm podlaží." }
   override: { era: E13, wall_material: concrete, window: ribbon, ornament: 1, details: [balcony_continuous, ribbon_window] }
@@ -375,9 +387,10 @@
     - { url: "https://www.wikidata.org/wiki/Q3507490", title: "Wikidata Q3507490", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/546134551", title: "OpenStreetMap way 546134551", accessed: 2026-11-29 }
     - { url: "https://www.palladiumpraha.cz/en/history/", title: "Palladium Praha: history", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://en.wikipedia.org/wiki/Palladium_(Prague)", title: "en.wikipedia Palladium (Prague) (fact: opened October 2007, barracks facade kept)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: medium
-  note: "Opened 25 Oct 2007 (Czech sources). Retained front is the 1850s Gothic Revival barracks (E05); the new-build parts are E14. Era set to E14 per the brief; the front strip could be tagged E05. Architect not found."
+  note: "Opened Oct 2007 (en.wikipedia, Palladium site). Retained front is the Jiří z Poděbrad (Josef) barracks, built in the 1850s (Palladium site timeline 1853-1859; a Palladium newsletter says 1857-1861); the new-build parts are E14. Era set to E14 per the brief; the front strip could be tagged E05. Re-checked 2026-11-30: architect still not found."
   estimate: true
   image: null
   era: E14
@@ -392,21 +405,22 @@
   name: { cs: "Palác Myslbek", en: "Myslbek Palace" }
   location: { lat: 50.08601, lon: 14.42508, osm: "relation/12549503", wikidata: "Q12043595" }
   district: "Praha 1"
-  summary: { en: "Commercial palace on Na Příkopě from the mid-1990s with a modern front by a French architect and a passage through the block.", cs: "Obchodní palác na Příkopech z poloviny 90. let s moderním průčelím francouzského architekta a průchodem blokem." }
+  summary: { en: "Commercial palace on Na Příkopě from the mid-1990s with a modern stone and glass front and a passage through the block.", cs: "Obchodní palác na Příkopech z poloviny 90. let s moderním kamenným a prosklenými průčelím a průchodem blokem." }
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12043595", title: "Wikidata Q12043595", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/12549503", title: "OpenStreetMap relation 12549503", accessed: 2026-11-29 }
     - { url: "https://english.radio.cz/node/8789075", title: "Radio Prague: Myslbek", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year 1996 from an MIT Libraries record only; the facade is credited to Claude Parent. Czech architects not found."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Myslbek", title: "cs.wikipedia Palác Myslbek (facts: work began Nov 1995, opened 1996, Hölzel and Kerel, Modern)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: construction began Nov 1995, opened 1996; Wikidata and cs.wikipedia name Zdeněk Hölzel and Jan Kerel; cs.wikipedia mentions the AHK studio. The facade credit to Claude Parent (earlier record) was not re-confirmed in these sources, so it is dropped from architect."
   estimate: true
   image: null
   era: E14
   style_variant: retail
   typology: null
-  built: 1996
-  architect: "Claude Parent (facade) with Czech architects"
+  built: [1995, 1996]
+  architect: "Zdeněk Hölzel, Jan Kerel"
   facade_notes: { en: "Six-storey stone-clad block with a modern glazed and stone front towards Na Příkopě, large shop windows at street level.", cs: "Šestipodlažní kamenem obložený blok s moderním prosklenou a kamenným průčelím k Příkopům a velkými výlohami v přízemí." }
   override: { era: E14, wall_material: stone, window: curtain, ornament: 2, ground_floor: shopfront, details: [shopfront, curtain_wall] }
 
@@ -419,15 +433,16 @@
     - { url: "https://www.wikidata.org/wiki/Q30342922", title: "Wikidata Q30342922", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/3679169", title: "OpenStreetMap relation 3679169", accessed: 2026-11-29 }
     - { url: "https://mapamatky.cz/en/seznam-mapamatek/florentinum-2/", title: "mapamatky.cz Florentinum", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Completion 2013 per mapamatky.cz; other sources say spring 2014."
+    - { url: "https://cs.wikipedia.org/wiki/Florentinum", title: "cs.wikipedia Florentinum (facts: construction 2012-2014, approved Oct 2013, Jakub Cigler Architekti)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30 (cs.wikipedia): construction March 2012 to 2013/14, occupancy approved Oct 2013, first tenants Jan 2014; architect Jakub Cigler Architekti (Cigler Marani). built set to 2012-2014."
   estimate: true
   image: null
   era: E14
   style_variant: office
   typology: null
-  built: 2013
+  built: [2012, 2014]
   architect: "Cigler Marani Architects"
   facade_notes: { en: "Stone-clad and glazed office blocks with regular window grids, set back top floors and a ground floor of lobbies and shops.", cs: "Kamenem obložené a prosklené kancelářské bloky s pravidelnou mřížkou oken, ustupujícími horními podlažími a přízemím s lobby a obchody." }
   override: { era: E14, wall_material: stone, window: curtain, ornament: 1, ground_floor: lobby, details: [curtain_wall, canopy] }
@@ -440,9 +455,10 @@
   sources:
     - { url: "https://www.archiweb.cz/en/b/masarycka", title: "archiweb: Masaryčka", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/1097388765", title: "OpenStreetMap way 1097388765", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://www.zaha-hadid.com/?p=11941", title: "Zaha Hadid Architects Masaryčka project page (2016-2023; archiweb: completion 8.2020-7.2023)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: low
-  note: "No wikidata id verified (Q123335379 'Masaryk Centre 1' may be this complex, unchecked). OSM has two outlines (ways 1097388765 and 1097388766); the other is the second block at lon 14.43417."
+  note: "Completion 2020-2023 re-confirmed 2026-11-30 (archiweb, ZHA). Still no wikidata id verified (Q123335379 'Masaryk Centre 1' may be this complex, unchecked). OSM has two outlines (ways 1097388765 and 1097388766); the other is the second block at lon 14.43417."
   estimate: true
   image: null
   era: E14
@@ -461,13 +477,14 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2717859", title: "Wikidata Q2717859", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/927500645", title: "OpenStreetMap way 927500645", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architect from general knowledge; confirm in NPÚ. Wikidata Q31833276 is a different house with the same name in Hradčany."
+    - { url: "https://cs.wikipedia.org/wiki/Dům_U_Černé_Matky_Boží", title: "cs.wikipedia Dům U Černé Matky Boží (facts: 1911-1912, Josef Gočár, Cubism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1911-1912 by Josef Gočár, Cubism (cs.wikipedia; Wikidata inception 1912, architect Gočár, style cubism). style_variant corrected from geometric (an E06 variant) to cubist. Wikidata Q31833276 is a different house with the same name in Hradčany."
   estimate: true
   image: null
   era: E07
-  style_variant: geometric
+  style_variant: cubist
   typology: null
   built: [1911, 1912]
   architect: "Josef Gočár"
@@ -482,9 +499,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q39470496", title: "Wikidata Q39470496", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/188824307", title: "OpenStreetMap way 188824307 (start_date 1901, architect Josef Fanta)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Start 1901 and architect from OSM tags; end year 1909 from general knowledge."
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavní_nádraží", title: "cs.wikipedia Praha hlavní nádraží (facts: Fanta building 1901-1909; 1970s terminal 1972-1979)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1901-1909 to the winning design of Josef Fanta (cs.wikipedia Praha hlavní nádraží; OSM start_date 1901; Wikidata architect Fanta, Art Nouveau)."
   estimate: true
   image: null
   era: E06
@@ -503,16 +521,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q751174", title: "Wikidata Q751174", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/4257415", title: "OpenStreetMap relation 4257415 (start_date 1974)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year 1974 from the OSM tag; architect list (Danda, Šrámková, Bočan, Kales) from memory, not checked. Above-ground volume is small."
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavní_nádraží", title: "cs.wikipedia Praha hlavní nádraží (facts: terminal hall 1972-1979 after a competition; Danda, Bočan, Trnková, A. and J. Šrámek)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Corrected 2026-11-30 (cs.wikipedia): terminal built 1972-1979 (OSM tag says 1974), architects Josef Danda, Jan Bočan, Julie Trnková, Alena and Jan Šrámek (Josef Kales from the earlier record not confirmed, dropped). Wikidata Q751174 inception 1871 refers to the station as a whole. Above-ground volume is small."
   estimate: true
   image: null
   era: E13
   style_variant: concrete-hall
   typology: T07
-  built: 1974
-  architect: "Josef Danda, Alena Šrámková, Jan Bočan, Josef Kales"
+  built: [1972, 1979]
+  architect: "Josef Danda, Jan Bočan, Julie Trnková, Alena Šrámková, Jan Šrámek"
   facade_notes: { en: "Low concrete and dark-glass hall in modular grids with a flat roof and cantilevered canopies.", cs: "Nízká betonová hala s tmavým sklem v modulové mřížce, plochou střechou a vysunutými stříškami." }
   override: { era: E13, wall_material: concrete, roof_material: bitumen, window: curtain, ornament: 0, ground_floor: lobby, details: [canopy, curtain_wall] }
 
@@ -546,16 +565,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q11992878", title: "Wikidata Q11992878", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/29169732", title: "OpenStreetMap way 29169732", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Wikidata gives 1967-1974 for the new part (P580/P582); architect from memory (Karel Prager). OSM has two unnamed outlines nearby (ways 29169731, 29169732); the chosen one is closest to the Wikidata point, about 20 m."
+    - { url: "https://cs.wikipedia.org/wiki/Nová_budova_Národního_muzea", title: "cs.wikipedia Nová budova Národního muzea (facts: Stock Exchange 1936-1937 by Rössler; parliament extension 1968-1973 by Prager, Kadeřábek, Albrecht)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Corrected 2026-11-30: parliament extension built 1968-1973 by Karel Prager, Jiří Kadeřábek and Jiří Albrecht (cs.wikipedia; Wikidata lists the same architects plus Rössler for the 1930s Stock Exchange it incorporates). Style label varies (brutalist/constructivist categories); E13 kept. Location note: OSM has two unnamed outlines nearby (ways 29169731, 29169732); the chosen one is closest to the Wikidata point, about 20 m."
   estimate: true
   image: null
   era: E13
   style_variant: ribbon-block
   typology: null
-  built: [1967, 1974]
-  architect: "Karel Prager"
+  built: [1968, 1973]
+  architect: "Karel Prager, Jiří Kadeřábek, Jiří Albrecht"
   facade_notes: { en: "Long horizontal block of concrete frame and dark glazing with continuous window bands, raised on a podium.", cs: "Dlouhý vodorovný blok z betonového skeletu a tmavého zasklení se souvislými okenními pásy na podiu." }
   override: { era: E13, wall_material: concrete, window: ribbon, ornament: 1, ground_floor: lobby, details: [ribbon_window, curtain_wall] }
 
@@ -567,16 +587,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q3272106", title: "Wikidata Q3272106", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/4465742", title: "OpenStreetMap relation 4465742 (start_date 1908)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architect from general knowledge; OSM start 1908. Concrete frame behind a plastered front."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Lucerna", title: "cs.wikipedia Palác Lucerna (facts: 1907-1921, Havel, Bechyně skeleton, Polívka probable author of Vodičkova facade, Art Nouveau)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1907-1921 (cs.wikipedia; Wikidata inception 1907, architects Havel, Bechyně, Hnídek, Art Nouveau). Skeleton designed by Stanislav Bechyně; Osvald Polívka is only the 'very probable' author of the Vodičkova facade. Concrete frame behind a plastered front."
   estimate: true
   image: null
   era: E06
   style_variant: passage
   typology: null
   built: [1907, 1921]
-  architect: "Vácslav Havel"
+  architect: "Vácslav Havel, Stanislav Bechyně (structure)"
   facade_notes: { en: "Plastered front with Secession ornament towards Štěpánská and Vodičkova, glazed passages through the block and a ground floor of shops under a canopy.", cs: "Omítnuté průčelí se secesní výzdobou ke Štěpánské a Vodičkově, prosklené pasáže blokem a přízemí s obchody pod stříškou." }
   override: { era: E06, wall_material: plaster, window: rect, ornament: 5, ground_floor: arcade, details: [canopy, shopfront, stucco_floral, cornice] }
 
@@ -588,16 +609,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12043589", title: "Wikidata Q12043589", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/31776858", title: "OpenStreetMap way 31776858", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architect from general knowledge; confirm."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Koruna", title: "cs.wikipedia Palác Koruna (facts: 1911-1912, permit Apr 1912, approved for use Mar 1914, Pfeifer and Blecha, late Art Nouveau)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: construction 1911-1912 per the infobox, use approved March 1914 (built range kept 1911-1914); architect Antonín Pfeifer (spelling in cs.wikipedia and Wikidata; Wikidata inception 1913), built by Matěj Blecha's firm; late Art Nouveau."
   estimate: true
   image: null
   era: E06
   style_variant: corner-tower
   typology: null
   built: [1911, 1914]
-  architect: "Antonín Pfeiffer"
+  architect: "Antonín Pfeifer"
   facade_notes: { en: "Stone and plaster corner building with a tall turreted corner, large shop windows and Secession reliefs; ten levels in OSM.", cs: "Nárožní budova z kamene a omítky s vysokým věžovitým nárožím, velkými výlohami a secesními reliéfy; v OSM deset podlaží." }
   override: { era: E06, wall_material: stone, window: rect, ornament: 5, corner: turret, ground_floor: shopfront, details: [turret, shopfront, window_surround, stucco_floral] }
 
@@ -609,15 +631,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q11062857", title: "Wikidata Q11062857", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27909064", title: "OpenStreetMap way 27909064", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates and architect (Ludvík Kysela) from memory; the building was later extended. Check NPÚ."
+    - { url: "https://modernism-in-architecture.org/buildings/department-store-obchodni-dum-bata", title: "Baťa Prague (1928), modernism-in-architecture.org", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: Wikidata inception 1928, architect Ludvík Kysela, style functionalism; a modernism-in-architecture.org record dates the design 1927 and says Josef Gočár reworked Kysela's design. Build years kept as [1927, 1928] (end year from Wikidata). The building was later extended."
   estimate: true
   image: null
   era: E08
   style_variant: functionalist
   typology: null
-  built: [1927, 1929]
+  built: [1927, 1928]
   architect: "Ludvík Kysela"
   facade_notes: { en: "Steel-and-glass skeleton with large glazed shopfront bands and slim piers, plain flat roof.", cs: "Ocelový skelet s velkými prosklenými pásy výloh a štíhlými pilíři, plochá střecha bez ozdob." }
   override: { era: E08, wall_material: glass, window: ribbon, ornament: 1, ground_floor: shopfront, details: [shopfront, ribbon_window] }
@@ -630,15 +653,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q21032317", title: "Wikidata Q21032317", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27850912", title: "OpenStreetMap way 27850912 (start_date 1896)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "1896 from the OSM tag; that Wiehl lived in his own design and the decorators (Aleš, Fanta) are from memory."
+    - { url: "https://cs.wikipedia.org/wiki/Wiehlův_dům_(Praha)", title: "cs.wikipedia Wiehlův dům (Praha) (facts: 1894-1896, Wiehl, decoration by Aleš and Fanta, neo-Renaissance)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1894-1896, designed by Antonín Wiehl himself, painted decoration after Mikoláš Aleš and ornament by Josef Fanta, neo-Renaissance (cs.wikipedia; Wikidata architect Wiehl; OSM start_date 1896)."
   estimate: true
   image: null
   era: E05
   style_variant: rich
   typology: null
-  built: 1896
+  built: [1894, 1896]
   architect: "Antonín Wiehl"
   facade_notes: { en: "Czech neo-Renaissance front with painted figure panels, sgraffito, gables and a corner turret above shop windows; five levels.", cs: "České novorenesanční průčelí s malovanými figurálními poli, sgrafity, štíty a nárožní věžičkou nad výlohami; pět podlaží." }
   override: { era: E05, wall_material: plaster, window: rect, ornament: 7, corner: turret, details: [sgraffito, turret, gable_volute, window_surround, shopfront] }
@@ -651,15 +675,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q9294080", title: "Wikidata Q9294080", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27851381", title: "OpenStreetMap way 27851381", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates and architect (Antonín Tenzer) from memory. E10 chosen; E13 is conceivable."
+    - { url: "https://cs.wikipedia.org/wiki/Hotel_Jalta", title: "cs.wikipedia Hotel Jalta (facts: 1956-1958, opened 1 June 1958, Antonín Tenzer, socialist realism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: built 1956-1958 (opened 1 June 1958), architect Antonín Tenzer, socialist realism (cs.wikipedia; Wikidata inception 1958, same architect and style). E10 (1948-1960) fits."
   estimate: true
   image: null
   era: E10
   style_variant: hotel
   typology: null
-  built: [1954, 1958]
+  built: [1956, 1958]
   architect: "Antonín Tenzer"
   facade_notes: { en: "Stone-clad base with a plain plastered upper block of regular window grids and a stepped top; eight levels in OSM.", cs: "Kamenem obložený sokl s hladkým omítnutým horním blokem s pravidelnou mřížkou oken a ustupující vrchní částí; v OSM osm podlaží." }
   override: { era: E10, wall_material: plaster, window: rect, ornament: 2, ground_floor: portal, details: [cornice, string_course, canopy] }
@@ -672,15 +697,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12043614", title: "Wikidata Q12043614 (description: 1927-28, L. Kysela and J. Jarolím)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27917151", title: "OpenStreetMap way 27917151", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Alfa", title: "cs.wikipedia Palác U Stýblů / Alfa (facts: 1928-1929, Kysela and Jan Jarolím, functionalism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: second architect is Jan Jarolím (not Jaroslav), per cs.wikipedia and Wikidata. Years: Wikidata description 1927-28, cs.wikipedia 1928-1929, so built is [1927, 1929]. Functionalism confirmed."
   estimate: true
   image: null
   era: E08
   style_variant: functionalist
   typology: null
-  built: [1927, 1928]
-  architect: "Ludvík Kysela, Jaroslav Jarolím"
+  built: [1927, 1929]
+  architect: "Ludvík Kysela, Jan Jarolím"
   facade_notes: { en: "Stone- or plaster-clad frame with horizontal window bands, a glazed ground-floor shopfront and an entrance into a pedestrian passage.", cs: "Kamenem nebo omítkou obložený skelet s vodorovnými pásy oken, prosklenými výlohami v přízemí a vstupem do pěší pasáže." }
   override: { era: E08, wall_material: plaster, window: ribbon, ornament: 2, ground_floor: arcade, details: [ribbon_window, shopfront] }
 
@@ -692,16 +719,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q38037088", title: "Wikidata Q38037088", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/38559", title: "OpenStreetMap relation 38559", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architects from general knowledge; confirm in NPÚ."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Adria", title: "cs.wikipedia Palác Adria (facts: 1922-1925, Josef Zasche with Pavel Janák, Rondocubism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1922-1925, Josef Zasche with Pavel Janák, Rondocubism (cs.wikipedia; Wikidata inception 1924, same architects and style). era E07 and style_variant rondocubist are right."
   estimate: true
   image: null
   era: E07
   style_variant: rondocubist
   typology: null
   built: [1922, 1925]
-  architect: "Pavel Janák, Josef Zasche"
+  architect: "Josef Zasche, Pavel Janák"
   facade_notes: { en: "Heavy stone-clad block with rounded and angular rondocubist ornament, an arcade at street level and shop windows; sculptural reliefs.", cs: "Mohutný kamenem obložený blok s oblými a hranatými rondokubistickými ornamenty, arkádou v přízemí a výlohami; sochařské reliéfy." }
   override: { era: E07, wall_material: stone, window: rect, ornament: 6, ground_floor: arcade, details: [arcade, window_surround, string_course, cornice] }
 
@@ -714,9 +742,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q23042822", title: "Wikidata Q23042822", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/7649971", title: "OpenStreetMap way 7649971", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Dates and architects from general knowledge; confirm in NPÚ. Wikidata Q23042822 may denote the building in a broader sense."
+    - { url: "https://cs.wikipedia.org/wiki/Národní_divadlo", title: "cs.wikipedia Národní divadlo (facts: 1868-1883, Zítek, rebuilt after 1881 fire by Schulz, neo-Renaissance)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1868-1883 (opened 1881, burnt Aug 1881, rebuilt 1881-1883); Zítek designed it, Schulz led the rebuilding; neo-Renaissance (cs.wikipedia; Wikidata architect Zítek)."
   estimate: true
   image: null
   era: E05
@@ -735,9 +764,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q732697", title: "Wikidata Q732697", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/27247992", title: "OpenStreetMap way 27247992", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates (1977-1983) and architect (Karel Prager) from memory; check."
+    - { url: "https://cs.wikipedia.org/wiki/Nová_scéna_Národního_divadla", title: "cs.wikipedia Nová scéna Národního divadla (facts: 1977-1983, opened 19 Nov 1983, Karel Prager)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1977-1983 (opened 19 Nov 1983) by Karel Prager (cs.wikipedia). The article calls the style postmodern but notes it is also called brutalist; E13 kept (1958-1989)."
   estimate: true
   image: null
   era: E13
@@ -756,16 +786,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2008713", title: "Wikidata Q2008713", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/25921716", title: "OpenStreetMap way 25921716", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year 1975 and architects (Masák, Rajniš, Šrámek) from memory; the front has been refurbished since, so present colours are uncertain."
+    - { url: "https://cs.wikipedia.org/wiki/Obchodní_dům_Máj", title: "cs.wikipedia Obchodní dům Máj (facts: 1972-1975, Eisler, Masák, Rajniš of SIAL; reopened after reconstruction 24 June 2024)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Corrected 2026-11-30: built 1972-1975 by John Eisler, Miroslav Masák and Martin Rajniš (SIAL); Jan Šrámek was wrong (Wikidata lists the same three). The building was reconstructed and reopened in June 2024, so the present facade and colours may differ from the 1970s override."
   estimate: true
   image: null
   era: E13
   style_variant: retail
   typology: null
-  built: [1973, 1975]
-  architect: "Miroslav Masák, Martin Rajniš, Jan Šrámek"
+  built: [1972, 1975]
+  architect: "John Eisler, Miroslav Masák, Martin Rajniš"
   facade_notes: { en: "Rectangular block with a curtain-wall skin of glass and metal panels in a strict grid, glazed ground floor.", cs: "Kvádr s pláštěm ze skla a kovových panelů v přísné mřížce a prosklené přízemí." }
   override: { era: E13, wall_material: metal, window: curtain, ornament: 0, ground_floor: shopfront, details: [curtain_wall, panel_joint] }
 
@@ -773,22 +804,23 @@
   name: { cs: "Topičův dům", en: "Topič House (Topičův salon)" }
   location: { lat: 50.08173, lon: 14.41549, osm: "way/395230750", wikidata: "Q12059397" }
   district: "Praha 1"
-  summary: { en: "House at Národní 9 with a gallery salon, a 1890s building of the Topič publishers.", cs: "Dům na Národní 9 s výstavním salonem, budova nakladatele Topiče z 90. let 19. století." }
+  summary: { en: "House at Národní 9 with a gallery salon, an Art Nouveau building of 1902-1906 for the Topič publishers.", cs: "Dům na Národní 9 s výstavním salonem, secesní budova z let 1902-1906 pro nakladatele Topiče." }
   sources:
-    - { url: "https://www.wikidata.org/wiki/Q12059397", title: "Wikidata Q12059397", accessed: 2026-11-29 }
+    - { url: "https://www.wikidata.org/wiki/Q12059397", title: "Wikidata Q12059397 (inception 1906, architect Osvald Polívka, Art Nouveau)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/395230750", title: "OpenStreetMap way 395230750", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year, architect (Osvald Polívka) and Secession look from memory; not checked. Era E05/E06 uncertain."
+    - { url: "https://cs.wikipedia.org/wiki/Topičův_dům", title: "cs.wikipedia Topičův dům (facts: current building 1902-1906, Osvald Polívka, Art Nouveau)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: the present building dates from 1902-1906 (not 1894) and is Art Nouveau (cs.wikipedia; Wikidata agrees on 1906, Polívka, Art Nouveau). era changed E05 to E06; style_variant set to floral (assumed from E06 variants, not checked against photos)."
   estimate: true
   image: null
-  era: E05
-  style_variant: rich
+  era: E06
+  style_variant: floral
   typology: null
-  built: 1894
+  built: [1902, 1906]
   architect: "Osvald Polívka"
-  facade_notes: { en: "Corner building with a plastered historicist front and Secession elements, a shopfront ground floor and a decorated gallery storey.", cs: "Nárožní budova s omítnutým historizujícím průčelím se secesními prvky, přízemím s výlohami a zdobeným galerijním patrem." }
-  override: { era: E05, wall_material: plaster, window: rect, ornament: 5, ground_floor: shopfront, details: [window_surround, cornice, shopfront] }
+  facade_notes: { en: "Corner building with a plastered Art Nouveau front, a shopfront ground floor and a decorated gallery storey.", cs: "Nárožní budova s omítnutým secesním průčelím, přízemím s výlohami a zdobeným galerijním patrem." }
+  override: { era: E06, wall_material: plaster, window: rect, ornament: 5, ground_floor: shopfront, details: [window_surround, cornice, shopfront, stucco_floral] }
 
 # ---------- Karlín ----------
 - id: invalidovna
@@ -799,9 +831,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2982877", title: "Wikidata Q2982877", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/23106", title: "OpenStreetMap relation 23106 (start_date 1737)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://cs.wikipedia.org/wiki/Invalidovna", title: "cs.wikipedia Invalidovna (disambiguation entry: Karlín, Baroque, built 1731-1737, modelled on Paris Invalides)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: medium
-  note: "1737 from the OSM tag. The architect is not recorded here; the design is usually attributed to a Dientzenhofer-circle architect and needs a check."
+  note: "Years 1731-1737 and Baroque style confirmed 2026-11-30 (cs.wikipedia disambiguation entry; OSM 1737). Wikidata P84 lists J. B. Fischer von Erlach, Joseph Emanuel Fischer von Erlach and K. I. Dientzenhofer, but the attribution is not confirmed by a second source, so architect stays null."
   estimate: true
   image: null
   era: E03
@@ -821,16 +854,17 @@
     - { url: "https://www.wikidata.org/wiki/Q1734009", title: "Wikidata Q1734009", accessed: 2026-11-29 }
     - { url: "https://nominatim.openstreetmap.org/search?q=Hudební+divadlo+Karlín,+Praha&format=json", title: "Nominatim (theatre node 354692393)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/36736440", title: "OpenStreetMap way 36736440 (unnamed outline at the theatre)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Outline chosen by proximity (about 15 m) to the OSM theatre node and the Wikidata point. Built year (about 1881) and style are from memory and not set."
+    - { url: "https://cs.wikipedia.org/wiki/Hudební_divadlo_Karlín", title: "cs.wikipedia Hudební divadlo Karlín (facts: opened 1881 as Théâtre Variété, Otto Ehlen, neo-Renaissance)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: opened 27 Aug 1881 as a variety theatre, architect Otto Ehlen (Wikidata agrees), neo-Renaissance, altered 1897. Outline chosen by proximity (about 15 m) to the OSM theatre node and the Wikidata point, so the location stays medium."
   estimate: true
   image: null
   era: E05
   style_variant: rich
   typology: null
-  built: null
-  architect: null
+  built: 1881
+  architect: "Otto Ehlen"
   facade_notes: { en: "Historicist plastered front with a central entrance, pilasters and a high cornice facing Křižíkova.", cs: "Historizující omítnuté průčelí se středním vstupem, pilastry a vysokou římsou směrem ke Křižíkově ulici." }
   override: { era: E05, wall_material: plaster, window: arched, ornament: 4, details: [pilaster, cornice, window_surround] }
 
@@ -838,20 +872,21 @@
   name: { cs: "Corso Karlín", en: "Corso Karlín" }
   location: { lat: 50.09181, lon: 14.45147, osm: "way/49340950", wikidata: "Q63975334" }
   district: "Praha 8"
-  summary: { en: "Contemporary office and residential block in Karlín.", cs: "Současný kancelářský a obytný blok v Karlíně." }
+  summary: { en: "Office building in Karlín converted in 2001 from a late 19th-century factory hall, designed by Ricardo Bofill.", cs: "Kancelářská budova v Karlíně přestavěná v roce 2001 z továrního sálu z konce 19. století podle Ricarda Bofilla." }
   sources:
-    - { url: "https://www.wikidata.org/wiki/Q63975334", title: "Wikidata Q63975334", accessed: 2026-11-29 }
+    - { url: "https://www.wikidata.org/wiki/Q63975334", title: "Wikidata Q63975334 (architect Ricardo Bofill)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/49340950", title: "OpenStreetMap way 49340950", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "No date or architect verified; look from memory of typical Karlín offices. Neighbouring outlines: Corso Court (way 433842411), Corso IIa (way 49340948)."
+    - { url: "https://cs.wikipedia.org/wiki/Corso_Karlín", title: "cs.wikipedia Corso Karlín (facts: former boiler factory hall, reconstruction finished 2001, Ricardo Bofill)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: reconstruction finished 2001 by Ricardo Bofill (cs.wikipedia, Wikidata); the original is a late 19th-century factory hall, so E15/conversion is arguable but the visible look is the 2001 conversion. The facade look (override) is not verified from photos. Neighbouring outlines: Corso Court (way 433842411), Corso IIa (way 49340948)."
   estimate: true
   image: null
   era: E14
   style_variant: office
   typology: null
-  built: null
-  architect: null
+  built: 2001
+  architect: "Ricardo Bofill"
   facade_notes: { en: "Modern block with a regular grid of windows in plaster and glass and a glazed ground floor.", cs: "Moderní blok s pravidelnou mřížkou oken v omítce a skle a prosklenému přízemí." }
   override: { era: E14, wall_material: plaster, window: curtain, ornament: 1, ground_floor: lobby, details: [curtain_wall] }
 
@@ -863,16 +898,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q56649258", title: "Wikidata Q56649258", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/49340944", title: "OpenStreetMap way 49340944", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Date and architect not verified."
+    - { url: "https://cs.wikipedia.org/wiki/Forum_Karlín", title: "cs.wikipedia Forum Karlín (facts: construction from 2011, opened 2014, design by Ricardo Bofill office)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: construction began 2011, opened 2014 (cs.wikipedia); design by the Ricardo Bofill office. The facade look (override) is not verified from photos."
   estimate: true
   image: null
   era: E14
   style_variant: venue
   typology: null
-  built: null
-  architect: null
+  built: [2011, 2014]
+  architect: "Ricardo Bofill (Taller de Arquitectura)"
   facade_notes: { en: "Large glazed hall with a plain plastered body and a canopy over the entrance.", cs: "Velký prosklený sál s hladkým omítnutým tělesem a stříškou nad vchodem." }
   override: { era: E14, wall_material: glass, window: curtain, ornament: 0, ground_floor: lobby, details: [canopy, curtain_wall] }
 
@@ -884,15 +920,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q28838028", title: "Wikidata Q28838028", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/446647602", title: "OpenStreetMap way 446647602 (start_date 1848)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Era E04 is a guess from the 1848 date; the barracks may look historicist (E05). Check a photo."
+    - { url: "https://cs.wikipedia.org/wiki/Karlínská_kasárna", title: "cs.wikipedia Karlínská kasárna (facts: built 1846-1849, Classicist, builder Vojtěch Lanna the elder)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1846-1849 (work started spring 1845), Classicist, five storeys, builder Vojtěch Lanna the elder, no architect named (cs.wikipedia; Wikidata start 1848, Neoclassical). E04 is right; style_variant is a descriptive label, not an E04 variant key."
   estimate: true
   image: null
   era: E04
   style_variant: barracks
   typology: null
-  built: 1848
+  built: [1846, 1849]
   architect: null
   facade_notes: { en: "Long plain plastered block of three to four levels with regular windows and a restrained cornice.", cs: "Dlouhý hladký omítnutý blok o třech až čtyřech podlažích s pravidelnými okny a střídmou římsou." }
   override: { era: E04, wall_material: plaster, window: rect, ornament: 1, details: [cornice, string_course] }
@@ -905,16 +942,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q3503833", title: "Wikidata Q3503833", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/28552886", title: "OpenStreetMap way 28552886 (start_date 1863, architect Vojtěch Ignác Ullmann)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Year and architect from OSM tags."
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svatého_Cyrila_a_Metoděje_(Karlín)", title: "cs.wikipedia Kostel sv. Cyrila a Metoděje (Karlín) (facts: 1854-1863, Carl Roesner design, Ullmann completed plans, neo-Romanesque)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1854-1863 (consecrated 18 Oct 1863); original design by Carl Roesner, plans completed by Vojtěch Ignác Ullmann (cs.wikipedia; Wikidata architect Roesner); neo-Romanesque."
   estimate: true
   image: null
   era: E05
   style_variant: church-neoromanesque
   typology: T01
-  built: 1863
-  architect: "Vojtěch Ignác Ullmann"
+  built: [1854, 1863]
+  architect: "Carl Roesner, Vojtěch Ignác Ullmann"
   facade_notes: { en: "Neo-Romanesque church with a plastered and stone front, round-arched windows and a corbel-table frieze, a tall west tower under a pyramidal roof.", cs: "Novoromanský kostel s omítnutým a kamenným průčelím, půlkruhově zakončenými okny, obloučkovým vlysem a vysokou západní věží s jehlancovou střechou." }
   override: { era: E05, wall_material: plaster, roof_material: slate, window: arched, ornament: 4, details: [portal, string_course, window_surround] }
 
@@ -927,16 +965,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q496259", title: "Wikidata Q496259", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/18088834", title: "OpenStreetMap relation 18088834 (start_date 1928)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Architects Oldřich Tyl and Josef Fuchs, and 1925 start, from general knowledge."
+    - { url: "https://cs.wikipedia.org/wiki/Veletržní_palác", title: "cs.wikipedia Veletržní palác (facts: 1925-1928, Fuchs and Tyl, functionalism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1925-1928 by Josef Fuchs and Oldřich Tyl (competition winners), functionalism (cs.wikipedia; Wikidata agrees)."
   estimate: true
   image: null
   era: E08
   style_variant: functionalist
   typology: null
   built: [1925, 1928]
-  architect: "Oldřich Tyl, Josef Fuchs"
+  architect: "Josef Fuchs, Oldřich Tyl"
   facade_notes: { en: "Very large block with a pale plastered front, horizontal glazed bands and a recessed glass-roofed central hall; flat roof.", cs: "Velmi rozlehlý blok se světlým omítnutým průčelím, vodorovnými prosklenými pásy a ustoupenou středovou halou se skleněnou střechou; plochá střecha." }
   override: { era: E08, wall: "#DDD8CC", wall_material: plaster, roof_material: bitumen, window: ribbon, ornament: 1, ground_floor: lobby, details: [ribbon_window, canopy] }
 
@@ -948,16 +987,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12047455", title: "Wikidata Q12047455", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/9113424", title: "OpenStreetMap way 9113424", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "1891 and architects (František Prášil, Bedřich Münzberger) from memory. Era E15 is the alternative for the iron hall; the decorated entrance part is historicist."
+    - { url: "https://cs.wikipedia.org/wiki/Průmyslový_palác", title: "cs.wikipedia Průmyslový palác (facts: 1891, architect Münzberger, engineer Prášil, historicism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1891 for the Jubilee Exhibition; architect Bedřich Münzberger, structural engineer František Prášil; historicism with steel frame (cs.wikipedia; Wikidata inception 1891, Münzberger). Era E15 is the alternative for the iron hall. A 2022-2025 reconstruction is mentioned, so current colours may differ."
   estimate: true
   image: null
   era: E05
   style_variant: exhibition-hall
   typology: null
   built: 1891
-  architect: "František Prášil, Bedřich Münzberger"
+  architect: "Bedřich Münzberger (architect), František Prášil (engineer)"
   facade_notes: { en: "Large iron-and-glass hall with a decorated brick-and-plaster entrance pavilion and a tall glazed barrel roof.", cs: "Velká železná a skleněná hala se zdobeným cihlovo-omítnutým vstupním pavilonem a vysokou prosklenou valenou střechou." }
   override: { era: E05, wall_material: metal, roof_material: glass, window: arched, ornament: 4, details: [portal, pilaster] }
 
@@ -969,15 +1009,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q3333173", title: "Wikidata Q3333173", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/5389879", title: "OpenStreetMap relation 5389879", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates (1929-1932) and architect (Jan Zázvorka) from memory."
+    - { url: "https://cs.wikipedia.org/wiki/Národní_památník_na_Vítkově", title: "cs.wikipedia Národní památník na Vítkově (facts: 1929-1933, Jan Zázvorka, functionalism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: built 1929-1933 (rough structure finished 1933), architect Jan Zázvorka the Elder, functionalism (cs.wikipedia; Wikidata inception 1929, Zázvorka)."
   estimate: true
   image: null
   era: E08
   style_variant: monumental
   typology: null
-  built: [1929, 1932]
+  built: [1929, 1933]
   architect: "Jan Zázvorka"
   facade_notes: { en: "Massive block clad in pale stone with few windows, a plain cornice and a wide entrance portal.", cs: "Mohutný blok obložený světlým kamenem s několika okny, hladkou římsou a širokým vstupním portálem." }
   override: { era: E08, wall_material: stone, window: rect, ornament: 1, ground_floor: portal, details: [portal, cornice] }
@@ -990,16 +1031,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1413217", title: "Wikidata Q1413217", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/457404360", title: "OpenStreetMap way 457404360 (start_date 1991)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Start date from OSM; architects (Václav Aulický, Alois Špaček) and construction span from memory. Not a building in the strict sense; treat as a landmark."
+    - { url: "https://cs.wikipedia.org/wiki/Žižkovský_vysílač", title: "cs.wikipedia Žižkovský vysílač (facts: 1985-1992, Václav Aulický, hi-tech steel-concrete)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: built 1985-1992 (trial operation Mar 1991, public Feb 1992); architect Václav Aulický only, structural engineers Jiří Kozák and Alex Bém; Alois Špaček was not confirmed and is dropped (Wikidata lists Aulický alone). Completion straddles the E13/E14 boundary; E13 kept. Not a building in the strict sense; treat as a landmark."
   estimate: true
   image: null
   era: E13
   style_variant: tower
   typology: T08
   built: [1985, 1992]
-  architect: "Václav Aulický, Alois Špaček"
+  architect: "Václav Aulický"
   facade_notes: { en: "Three slim concrete shafts with steel-and-glass pods, grey-white finish; no ordinary facade.", cs: "Tři štíhlé betonové dříky s ocelovo-skleněnými kabinami, šedobílý povrch; bez běžného průčelí." }
   override: { era: E13, wall: "#B9B9B6", wall_material: concrete, window: panel, ornament: 0 }
 
@@ -1012,9 +1054,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q5579128", title: "Wikidata Q5579128 (inception 2000, architect Jean Nouvel)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/30636703", title: "OpenStreetMap way 30636703", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://cs.wikipedia.org/wiki/Zlatý_Anděl", title: "cs.wikipedia Zlatý Anděl (facts: 1999-2000, Jean Nouvel, ten floors)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: low
-  note: "The OSM outline is the nearest to the Wikidata point (50.07177, 14.40364) but has only 3 levels; it may be a podium, not the whole tower. Check on openstreetmap.org."
+  note: "Built 1999-2000, Jean Nouvel, ten floors (cs.wikipedia Zlatý Anděl, checked 2026-11-30; Wikidata inception 2000). The OSM outline is the nearest to the Wikidata point (50.07177, 14.40364) but has only 3 levels; it may be a podium, not the whole tower. Location still unconfirmed."
   estimate: true
   image: null
   era: E14
@@ -1033,9 +1076,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q16895986", title: "Wikidata Q16895986", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/382843342", title: "OpenStreetMap way 382843342 (start_date 2001)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://cs.wikipedia.org/wiki/Nový_Smíchov", title: "cs.wikipedia Nový Smíchov (facts: built 1999-2001, opened 2001)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: medium
-  note: "Year from the OSM tag; architect not found."
+  note: "Opened 2001 (construction 1999-2001, developer Delcis; cs.wikipedia Nový Smíchov, checked 2026-11-30). Architect still not found."
   estimate: true
   image: null
   era: E14
@@ -1055,13 +1099,14 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q23210476", title: "Wikidata Q23210476 (inception 1913, style Q42934 Cubism, architect Q3099642)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/49810678", title: "OpenStreetMap way 49810678", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Architect name resolved from Q3099642 by memory (Josef Chochol); coordinates from OSM and Wikidata agree (about 5 m)."
+    - { url: "https://cs.wikipedia.org/wiki/Kovařovicova_vila", title: "cs.wikipedia Kovařovicova vila (facts: 1912-1913, Josef Chochol, Cubism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1912-1913 by Josef Chochol, Cubism (cs.wikipedia Kovařovicova vila; Wikidata inception 1913, architect Chochol, cubism). style_variant corrected from geometric (an E06 variant) to cubist. Coordinates from OSM and Wikidata agree (about 5 m)."
   estimate: true
   image: null
   era: E07
-  style_variant: geometric
+  style_variant: cubist
   typology: null
   built: [1912, 1913]
   architect: "Josef Chochol"
@@ -1076,13 +1121,14 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q61728635", title: "Wikidata Q61728635 (architect Q3099642)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/49810771", title: "OpenStreetMap way 49810771 (start_date 1913-05-14)", accessed: 2026-11-29 }
-  verified: 2026-11-29
+    - { url: "https://pragitecture.eu/?p=125", title: "pragitecture Rašínovo nábřeží 47/8 (Chochol triple house, 1913-14)", accessed: 2026-11-30 }
+  verified: 2026-11-30
   confidence: medium
-  note: "OSM has two adjacent outlines (ways 49810771 and 49810757); end year 1914 and house numbers from memory. Nominatim puts number 10 at 50.06489, 14.41569."
+  note: "Checked 2026-11-30: built 1913-1914 by Josef Chochol (Wikidata architect; pragitecture.eu / Staletá Praha: three houses joined as one, čp. 42, 47, 71, orientation numbers 6, 8, 10). style_variant corrected from geometric to cubist. OSM has two adjacent outlines (ways 49810771 and 49810757). Shops at ground floor (override) not verified."
   estimate: true
   image: null
   era: E07
-  style_variant: geometric
+  style_variant: cubist
   typology: null
   built: [1913, 1914]
   architect: "Josef Chochol"
@@ -1097,13 +1143,13 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q38193180", title: "Wikidata Q38193180 (inception 1914, architect Q3099642)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/49810614", title: "OpenStreetMap way 49810614", accessed: 2026-11-29 }
-  verified: 2026-11-29
+  verified: 2026-11-30
   confidence: medium
-  note: "Nominatim house node for Neklanova 30 at 50.06639, 14.42104; the outline is the nearest. Start year 1913 and the corner shape from memory."
+  note: "Wikidata: inception 1914, architect Chochol, cubism (checked 2026-11-30); start year 1913 and the corner shape are not confirmed. style_variant corrected from geometric to cubist. Nominatim house node for Neklanova 30 at 50.06639, 14.42104; the outline is the nearest."
   estimate: true
   image: null
   era: E07
-  style_variant: geometric
+  style_variant: cubist
   typology: null
   built: [1913, 1914]
   architect: "Josef Chochol"
@@ -1119,15 +1165,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q244816", title: "Wikidata Q244816", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/6751056", title: "OpenStreetMap relation 6751056 (start_date 1996)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Year from the OSM tag; the architects (Vlado Milunić, Frank Gehry) and start 1992 from general knowledge."
+    - { url: "https://cs.wikipedia.org/wiki/Tančící_dům", title: "cs.wikipedia Tančící dům (facts: 1994-1996, Milunić and Gehry)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30 (cs.wikipedia Tančící dům): construction 1994-1996 (foundation stone 3 Sep 1994, opened 20 Jun 1996), architects Vlado Milunić and Frank Gehry; Wikidata: deconstructivism. Earlier start 1992 was the design phase."
   estimate: true
   image: null
   era: E14
   style_variant: sculptural
   typology: null
-  built: [1992, 1996]
+  built: [1994, 1996]
   architect: "Vlado Milunić, Frank Gehry"
   facade_notes: { en: "Pale plaster front with undulating window bands and curved glass bays; one tower is a glazed cylinder with a wire-mesh roof crown.", cs: "Světlé omítnuté průčelí s vlnícími se okenními pásy a zakřivenými skleněnými arkýři; jedna věž je prosklený válec se zakončením z drátěného pletiva." }
   override: { era: E14, wall: "#E4E1DA", wall_material: plaster, window: rect, ornament: 2, corner: rounded, details: [oriel] }
@@ -1141,16 +1188,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q5949", title: "Wikidata Q5949 (inception 1344)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/1568419039", title: "OpenStreetMap way 1568419039", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Completion 1929 and the architect names are from general knowledge (Matthias of Arras, Peter Parler, later Josef Mocker, Kamil Hilbert). Wikidata lists three architects."
+    - { url: "https://cs.wikipedia.org/wiki/Katedrála_svatého_Víta,_Václava_a_Vojtěcha", title: "cs.wikipedia Katedrála sv. Víta (facts: begun 1344, completed 1929, architects in order, neo-Gothic west part)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: foundation 1344, completed 1929; architects in order Matthias of Arras, Peter Parler, Josef Kranner (design of the west part), Josef Mocker, Kamil Hilbert (cs.wikipedia; Wikidata lists Arras, Parler, Mocker). The western part and facade are neo-Gothic, the rest Gothic."
   estimate: true
   image: null
   era: E01
   style_variant: cathedral
   typology: T01
   built: [1344, 1929]
-  architect: "Matthias of Arras, Peter Parler, Josef Mocker, Kamil Hilbert"
+  architect: "Matthias of Arras, Peter Parler, Josef Kranner, Josef Mocker, Kamil Hilbert"
   facade_notes: { en: "Dark, weathered grey stone with buttresses, pinnacles and flying arches, a steep roof and a Baroque tower cap with a copper-covered lantern.", cs: "Tmavý zvětralý šedý kámen s opěráky, fiálami a létacími oblouky, strmá střecha a barokní helmice věže s měděnou lucernou." }
   override: { era: E01, wall: "#8A8780", roof: "#5A5A5E", wall_material: stone, roof_material: slate, window: lancet, ornament: 7, details: [pilaster, window_surround, portal] }
 
@@ -1162,16 +1210,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2340793", title: "Wikidata Q2340793", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/6311645", title: "OpenStreetMap relation 6311645", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Build span (12th c.-1500s) from general knowledge. The outer look is mixed Gothic with Renaissance windows."
+    - { url: "https://cs.wikipedia.org/wiki/Starý_královský_palác", title: "cs.wikipedia Starý královský palác (facts: Romanesque after 1135, Gothic 14th c., Vladislav Hall 1490-1502 by Benedikt Rejt)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: stone Romanesque palace after 1135, 14th-century Gothic rebuilds (Charles IV), Vladislav Hall 1490-1502 by Benedikt Rejt (Ried), Terezian wing c. 1755 in front of the south facade. built set to the main span 1135-1502. The outer look (override) is still a rough guess."
   estimate: true
   image: null
   era: E01
   style_variant: palace
   typology: null
-  built: [1100, 1500]
-  architect: null
+  built: [1135, 1502]
+  architect: "Benedikt Rejt (Vladislav Hall)"
   facade_notes: { en: "Long plain plastered and stone block with large Gothic windows on the south and a steep roof with a row of dormers.", cs: "Dlouhý hladký omítnutý a kamenný blok s velkými gotickými okny na jižní straně a strmou střechou s řadou vikýřů." }
   override: { era: E01, wall: "#C9BDA6", wall_material: plaster, roof_material: tile, window: lancet, ornament: 3, details: [window_surround, dormer] }
 
@@ -1183,16 +1232,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2047086", title: "Wikidata Q2047086", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/3367881", title: "OpenStreetMap relation 3367881", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Wikidata lists style Q236122 (appears to be Renaissance, unchecked) and architect Q1042267; visible era chosen as Baroque from memory. Not the Lobkowicz Palace in Malá Strana (Q1282847, way 30324625)."
+    - { url: "https://cs.wikipedia.org/wiki/Lobkovický_palác_(Pražský_hrad)", title: "cs.wikipedia Lobkovický palác (Pražský hrad) (facts: Renaissance origin, Baroque rebuild 1651-1668 by Carlo Lurago)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: Renaissance origin (16th c.), Baroque rebuild 1651-1668 led by Carlo Lurago (cs.wikipedia; Wikidata architect Carlo Lurago, style Renaissance). Visible era E03 is the Baroque rebuild. Not the Lobkowicz Palace in Malá Strana (Q1282847, way 30324625)."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
-  built: [1650, 1670]
-  architect: null
+  built: [1651, 1668]
+  architect: "Carlo Lurago"
   facade_notes: { en: "Plastered Baroque front with giant pilasters and a high attic, regular windows and a tall roof.", cs: "Omítnuté barokní průčelí s velkými pilastry a vysokou atikou, pravidelnými okny a vysokou střechou." }
   override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 4, details: [pilaster, cornice, window_surround] }
 
@@ -1204,15 +1254,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q898695", title: "Wikidata Q898695 (style Renaissance, inception c. 1600)", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/15317893", title: "OpenStreetMap relation 15317893", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Build years (1545-1563) and architect from general knowledge. Colours approximate."
+    - { url: "https://cs.wikipedia.org/wiki/Schwarzenberský_palác_(Praha)", title: "cs.wikipedia Schwarzenberský palác (Praha) (facts: 1545-1567, Agostino Galli, Renaissance with sgraffito)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Corrected 2026-11-30: built 1545-1567 (was 1563), architect Agostino Galli (Augustin Vlach), Renaissance with sgraffito (cs.wikipedia; Wikidata: Renaissance, c. 1600 as a rough inception). Colours approximate."
   estimate: true
   image: null
   era: E02
   style_variant: sgraffito
   typology: null
-  built: [1545, 1563]
+  built: [1545, 1567]
   architect: "Agostino Galli"
   facade_notes: { en: "Fully covered with diamond-pattern sgraffito in grey and white, small regular windows, a stepped gable above the cornice and a plain roof.", cs: "Zcela pokryté diamantovým sgrafitem v šedé a bílé, malá pravidelná okna, schodovitý štít nad římsou a hladká střecha." }
   override: { era: E02, wall: "#B9B5AB", trim: "#E4E0D6", wall_material: plaster, roof_material: tile, window: rect, ornament: 6, details: [sgraffito, cornice, gable_volute] }
@@ -1225,15 +1276,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q2034292", title: "Wikidata Q2034292", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/2403951", title: "OpenStreetMap relation 2403951", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: medium
-  note: "Build span (from 1668) and architect (Francesco Caratti) from general knowledge; later rebuilt in the 1930s."
+    - { url: "https://cs.wikipedia.org/wiki/Černínský_palác", title: "cs.wikipedia Černínský palác (facts: after 1664, Caratti, extension 1720 by Kaňka, rebuilt 1928-1934 by Pavel Janák)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: commissioned after 1664, main architect Francesco Caratti (Bernini only sketched, 1666), later architects Maderna, Rossi, Alliprandi, extension 1720 by F. M. Kaňka; partly rebuilt 1928-1934 by Pavel Janák (Wikidata inception 1700, architect Caratti). built start moved to 1664."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
-  built: [1668, 1720]
+  built: [1664, 1720]
   architect: "Francesco Caratti"
   facade_notes: { en: "Very long front of about 30 giant half-columns over a rusticated base, with a plain plastered wall behind and a flat or low roof.", cs: "Velmi dlouhé průčelí s asi třiceti obřími polosloupy nad bosovaným soklem, za nimi hladká omítnutá stěna a plochá nebo nízká střecha." }
   override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 5, details: [pilaster, rustication, cornice, window_surround] }
@@ -1246,16 +1298,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1064659", title: "Wikidata Q1064659", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/42743295", title: "OpenStreetMap way 42743295", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates (1626 onwards, front about 1720) and the Dientzenhofer attribution of the front are from memory. OSM also has way 28550218 (Q22262465) at the same place."
+    - { url: "https://cs.wikipedia.org/wiki/Loreta_(Praha)", title: "cs.wikipedia Loreta (Praha) (facts: begun 1626, complex to first half of 18th c., front by K. and K. I. Dientzenhofer, chime 1694, Baroque)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: begun 1626 (Loreto chapel), whole complex into the first half of the 18th century; front facade by Kryštof Dientzenhofer, completed by Kilián Ignác Dientzenhofer; chime 1694 (Wikidata inception 1626, architect G. B. Orsi). OSM also has way 28550218 (Q22262465) at the same place."
   estimate: true
   image: null
   era: E03
   style_variant: church-complex
   typology: T01
   built: [1626, 1750]
-  architect: "Christoph Dientzenhofer (front, attribution unchecked)"
+  architect: "Christoph Dientzenhofer, Kilian Ignaz Dientzenhofer (front)"
   facade_notes: { en: "Pale plastered Baroque front with pilasters and statues, a tall clock tower in ochre and white, and a low cloister wall around the Santa Casa.", cs: "Světlé omítnuté barokní průčelí s pilastry a sochami, vysoká hodinová věž v okrových a bílých tónech a nízké ambity kolem Santa Casy." }
   override: { era: E03, wall: "#E3D6B4", trim: "#F2EEE2", wall_material: plaster, roof_material: tile, window: arched, ornament: 6, details: [pilaster, cornice, window_surround, pediment_segmental] }
 
@@ -1267,16 +1320,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q569877", title: "Wikidata Q569877", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/73471", title: "OpenStreetMap relation 73471", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Dates (1623-1630) and architects (Andrea Spezza, Giovanni Pieroni) from memory."
+    - { url: "https://cs.wikipedia.org/wiki/Valdštejnský_palác", title: "cs.wikipedia Valdštejnský palác (facts: 1623-1630, Spezza, Pieroni, Sebregondi, early Baroque)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1623-1630; Andrea Spezza, Giovanni Pieroni (now thought the likelier designer) and Nicolò Sebregondi (interiors); early Baroque (cs.wikipedia; Wikidata inception 1623, Spezza and Pieroni)."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
   built: [1623, 1630]
-  architect: "Andrea Spezza, Giovanni Pieroni"
+  architect: "Andrea Spezza, Giovanni Pieroni, Nicolò Sebregondi"
   facade_notes: { en: "Long plain plastered street fronts with simple window frames and a high roof, grouped round courtyards.", cs: "Dlouhá hladká omítnutá uliční průčelí s jednoduchými ostěními oken a vysokou střechou, seskupená kolem nádvoří." }
   override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [window_surround, cornice, dormer] }
 
@@ -1288,9 +1342,10 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1437065", title: "Wikidata Q1437065", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/1568419057", title: "OpenStreetMap way 1568419057", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Founded about 920; the Baroque front is from the 17th century (from memory). Colours approximate."
+    - { url: "https://cs.wikipedia.org/wiki/Bazilika_svatého_Jiří", title: "cs.wikipedia Bazilika svatého Jiří (facts: founded c. 920, Romanesque rebuild after 1142 fire, Baroque facade second half of 17th c.)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: founded about 920, Romanesque rebuild after the 1142 fire, Baroque facade in the second half of the 17th century (cs.wikipedia; Wikidata style Romanesque). The facade colour is not given in the source, so the red/white colours stay an approximation."
   estimate: true
   image: null
   era: E03
@@ -1310,16 +1365,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q9166380", title: "Wikidata Q9166380", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/86177", title: "OpenStreetMap relation 86177", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Years (1713-1714) and architect (Giovanni Santini) and sculptor from memory."
+    - { url: "https://cs.wikipedia.org/wiki/Morzinský_palác", title: "cs.wikipedia Morzinský palác (facts: 1713-1714, Santini-Aichel plans, sculptures by F. M. Brokoff, High Baroque)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Checked 2026-11-30: built 1713-1714 to plans attributed to Jan Blažej Santini-Aichel, sculpture by F. M. Brokoff, High Baroque (cs.wikipedia; Wikidata inception 1713, Santini)."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
   built: [1713, 1714]
-  architect: "Giovanni Santini-Aichel"
+  architect: "Jan Blažej Santini-Aichel"
   facade_notes: { en: "Pale plastered front with a sculpted portal, balcony above it, rusticated ground floor and pilastered upper floors.", cs: "Světlé omítnuté průčelí s plasticky zdobeným portálem, balkonem nad ním, bosovaným přízemím a pilastry v patrech." }
   override: { era: E03, wall_material: plaster, window: rect, ornament: 6, ground_floor: portal, details: [portal, balcony_iron, rustication, pilaster, window_surround] }
 
@@ -1331,16 +1387,17 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12029860", title: "Wikidata Q12029860", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/182671143", title: "OpenStreetMap way 182671143", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Years (1721-1726), architect and the Italian embassy use from memory."
+    - { url: "https://cs.wikipedia.org/wiki/Kolovratský_palác_(Praha,_Nerudova)", title: "cs.wikipedia Kolovratský palác (Praha, Nerudova) (facts: 1716-1721, Santini, Italian embassy, Nerudova 20)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Corrected 2026-11-30: the Nerudova palace (Nerudova 214/20, also called Kolovrat or Thun-Hohenstein palace) was built 1716-1721 to a design by Jan Blažej Santini, executed by Lurago and Scotti; High Baroque; Italian embassy since 1924 (cs.wikipedia; Wikidata inception 1710, Santini). Not the Toskánský palác at Hradčany square, which is also called Thun-Hohenstein."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
-  built: [1721, 1726]
-  architect: "Giovanni Santini-Aichel"
+  built: [1716, 1721]
+  architect: "Jan Blažej Santini-Aichel"
   facade_notes: { en: "Plastered front with a large sculpted portal, balcony, pilasters and window pediments in light colours.", cs: "Omítnuté průčelí s velkým plasticky zdobeným portálem, balkonem, pilastry a frontony oken ve světlých barvách." }
   override: { era: E03, wall_material: plaster, window: rect, ornament: 6, ground_floor: portal, details: [portal, balcony_iron, pilaster, pediment_segmental, window_surround] }
 
@@ -1348,13 +1405,14 @@
   name: { cs: "Bretfeldský palác", en: "Bretfeld Palace" }
   location: { lat: 50.08826, lon: 14.39817, osm: "relation/2432483", wikidata: "Q11335864" }
   district: "Praha 1"
-  summary: { en: "Rococo palace on Nerudova, once a venue of aristocratic salons.", cs: "Rokokový palác v Nerudově ulici, někdejší dějiště aristokratických salonů." }
+  summary: { en: "Baroque palace on Nerudova remodelled in 1765 with rocaille decoration, once a venue of aristocratic salons.", cs: "Barokní palác v Nerudově ulici přestavěný roku 1765 s rokajovou výzdobou, někdejší dějiště aristokratických salonů." }
   sources:
     - { url: "https://www.wikidata.org/wiki/Q11335864", title: "Wikidata Q11335864", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/2432483", title: "OpenStreetMap relation 2432483", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year (1765) and the Rococo style from memory; not checked."
+    - { url: "https://cs.wikipedia.org/wiki/Bretfeldský_palác", title: "cs.wikipedia Bretfeldský palác (facts: layout c. 1659, remodelled 1765, Baroque with rocaille cartouches)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: layout from about 1659, remodelled 1765 after Josef Bretfeld bought it, probably by Jan Josef Wirch (not firmly documented); cs.wikipedia lists the style as Baroque with rocaille details, not purely Rococo. Wikidata inception 1765. Architect left null."
   estimate: true
   image: null
   era: E03
@@ -1375,7 +1433,7 @@
     - { url: "https://www.openstreetmap.org/way/182671142", title: "OpenStreetMap way 182671142", accessed: 2026-11-29 }
   verified: 2026-11-29
   confidence: low
-  note: "Era and look from the street's general character only; no date source found."
+  note: "Era and look from the street's general character only. Re-checked 2026-11-30: no encyclopedic source found (cs.wikipedia page missing); only commercial/hotel pages mention a Gothic origin, Renaissance rebuild and Baroque adaptation, with the present extent from 1723, which are not used. Unconfirmed."
   estimate: true
   image: null
   era: E03
@@ -1394,15 +1452,16 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q31833623", title: "Wikidata Q31833623", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/182671141", title: "OpenStreetMap way 182671141", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Era and look are guessed from the street's general character; no date source found."
+    - { url: "https://cs.wikipedia.org/wiki/Dům_U_Dvou_slunců", title: "cs.wikipedia Dům U Dvou slunců (facts: Nerudova 47, Renaissance/Baroque double house, joined c. 1600, Baroque rebuild 1673-1690, Neruda lived there 1845-1857)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: double burgher house (čp. 233/III, Nerudova 47) of two houses joined about 1600 and rebuilt in the Baroque style 1673-1690, protected since 1958; Neruda lived here 1845-1857. Visible era E03 fits. Facade details (override) not verified."
   estimate: true
   image: null
   era: E03
   style_variant: burgher
   typology: null
-  built: null
+  built: [1673, 1690]
   architect: null
   facade_notes: { en: "Narrow plastered house with a painted sign, simple window frames and a hipped roof.", cs: "Úzký omítnutý dům s malovaným znamením, jednoduchými ostěními oken a valbovou střechou." }
   override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [house_sign, window_surround] }
@@ -1411,22 +1470,23 @@
   name: { cs: "Lichtenštejnský palác (Malostranské náměstí)", en: "Liechtenstein Palace (Malostranské náměstí)" }
   location: { lat: 50.08807, lon: 14.40177, osm: "relation/86175", wikidata: "Q12033471" }
   district: "Praha 1"
-  summary: { en: "Large palace on Malostranské náměstí, an early Baroque building now used by the music academy.", cs: "Rozsáhlý palác na Malostranském náměstí, raně barokní stavba využívaná hudební fakultou." }
+  summary: { en: "Large palace on Malostranské náměstí made of merged houses, with a classicist front of 1791, now used by the music academy.", cs: "Rozsáhlý palác na Malostranském náměstí vzniklý spojením domů, s klasicistním průčelím z roku 1791, dnes využívaný hudební fakultou." }
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12033471", title: "Wikidata Q12033471", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/86175", title: "OpenStreetMap relation 86175 (start_date 1623, architect Matyáš Hummel)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "Year and architect from the OSM tags; note the OSM start_date is likely the first phase only."
+    - { url: "https://cs.wikipedia.org/wiki/Lichtenštejnský_palác_(Malostranské_náměstí)", title: "cs.wikipedia Lichtenštejnský palác (Malostranské náměstí) (facts: after 1623, Baroque remodel 1670s Aichbauer, Classicist rebuild 1791 Hummel)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30 (cs.wikipedia Lichtenštejnský palác, Malostranské náměstí): five houses merged after 1623, Baroque remodel in the 1670s by Jan Jiří Aichbauer, Classicist rebuild 1791 by Matyáš Hummel, corner section 1825; the visible facade is therefore classicist. Era changed E03 to E04 (visible facade), variant plain; the override look is still a guess. Reconstructed 1991 for HAMU."
   estimate: true
   image: null
-  era: E03
-  style_variant: palace
+  era: E04
+  style_variant: plain
   typology: null
-  built: 1623
-  architect: "Matyáš Hummel"
+  built: 1791
+  architect: "Matyáš Hummel (1791 facade), Jan Jiří Aichbauer (1670s remodel)"
   facade_notes: { en: "Wide plastered front with regular window rows, a central portal and a plain cornice under a high roof.", cs: "Široké omítnuté průčelí s pravidelnými řadami oken, středním portálem a hladkou římsou pod vysokou střechou." }
-  override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 4, ground_floor: portal, details: [portal, cornice, window_surround] }
+  override: { era: E04, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, ground_floor: portal, details: [portal, cornice, window_surround] }
 
 - id: smiricky-palace
   name: { cs: "Palác Smiřických", en: "Smiřický Palace" }
@@ -1436,15 +1496,83 @@
   sources:
     - { url: "https://www.wikidata.org/wiki/Q12043608", title: "Wikidata Q12043608", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/relation/74161", title: "OpenStreetMap relation 74161 (start_date 1573)", accessed: 2026-11-29 }
-  verified: 2026-11-29
-  confidence: low
-  note: "1573 from the OSM tag; the visible Baroque era is assumed from the 1650s rebuilding (memory)."
+    - { url: "https://cs.wikipedia.org/wiki/Palác_Smiřických", title: "cs.wikipedia Palác Smiřických (facts: 1572-1573 origin, 1603 and 1612 rebuilds, Baroque remodel 1764-65 by Josef Jäger, reconstruction 1993-1996)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Checked 2026-11-30: Renaissance origin 1572-1573, rebuilt 1603 and 1612, enlarged and Baroque-modified 1764-65 (Josef Jäger), reconstructed 1993-1996 for parliament. The earlier '1650s rebuilding' guess was wrong; visible era E03 rests on the 1764-65 Baroque remodel. Facade look (override) unverified."
   estimate: true
   image: null
   era: E03
   style_variant: palace
   typology: null
   built: 1573
-  architect: null
+  architect: "Josef Jäger (1764-65 remodel)"
   facade_notes: { en: "Plastered front with pilasters, window surrounds and a cornice under a high roof, facing the square.", cs: "Omítnuté průčelí s pilastry, ostěními oken a římsou pod vysokou střechou obrácené do náměstí." }
   override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 4, details: [pilaster, window_surround, cornice] }
+
+# ---------- Cubism and rondocubism additions (2026-11-30) ----------
+- id: dum-diamant
+  name: { cs: "Dům Diamant", en: "Diamant House" }
+  location: { lat: 50.07935, lon: 14.41994, osm: "way/30167527", wikidata: "Q19826116" }
+  district: "Praha 1"
+  summary: { en: "Cubist apartment and commercial house at the corner of Spálená and Lazarská, with a faceted corner and sharp window frames.", cs: "Kubistický činžovní a obchodní dům na rohu Spálené a Lazarské s fasetovaným nárožím a ostře lomenými rámy oken." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q19826116", title: "Wikidata Q19826116 (inception 1913, architects Králíček and Blecha, style cubism)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/30167527", title: "OpenStreetMap way 30167527 (wikidata Q19826116)", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Dům_Diamant", title: "cs.wikipedia Dům Diamant (facts: Lazarská 1, 1912-1913, Emil Králíček, Cubism)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Built 1912-1913 by Emil Králíček (reworking an earlier design by Friedrich Ohmann), built by Matěj Blecha's firm; one author disputes the attribution (cs.wikipedia). OSM outline centre agrees with the Wikidata point within about 5 m; OSM shows only 3 levels. Facade look and details below are generic cubist guesses, not checked against photos."
+  estimate: true
+  image: null
+  era: E07
+  style_variant: cubist
+  typology: null
+  built: [1912, 1913]
+  architect: "Emil Králíček"
+  facade_notes: { en: "Plastered corner house with faceted, prismatic corner and window surrounds, shopfronts at street level.", cs: "Omítnutý nárožní dům s fasetovaným hranolovým nárožím a ostěními oken a výlohami v přízemí." }
+  override: { era: E07, wall_material: plaster, window: rect, ornament: 5, corner: chamfer, ground_floor: shopfront, details: [oriel, window_surround, cornice, shopfront] }
+
+- id: vila-tychonova-4
+  name: { cs: "Gočárova vila, Tychonova 4", en: "Gočár villa, Tychonova 4" }
+  location: { lat: 50.09472, lon: 14.40399, osm: "way/186153419", wikidata: "Q31825089" }
+  district: "Praha 6"
+  summary: { en: "Cubist villa by Josef Gočár in Hradčany, built 1911-1913.", cs: "Kubistická vila Josefa Gočára na Hradčanech z let 1911-1913." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q31825089", title: "Wikidata Q31825089 (inception 1913, architect Gočár, style cubism)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/186153419", title: "OpenStreetMap way 186153419 (wikidata Q31825089)", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Vila_Tychonova_4", title: "cs.wikipedia Vila Tychonova 4 (facts: Tychonova 269/4, 1911-1913, Gočár, Cubism and Art Nouveau)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: low
+  note: "Facts checked 2026-11-30. OSM has two outlines tagged with this Wikidata id (ways 186153419 and 186153422); the first is within about 5 m of the Wikidata point. The facade description and details are generic cubist guesses, not verified; cs.wikipedia also mentions Art Nouveau (moderna) elements. Neighbour Tychonova 6 (Q31825341, 1912) has no OSM way with that id, so it is not added."
+  estimate: true
+  image: null
+  era: E07
+  style_variant: cubist
+  typology: null
+  built: [1911, 1913]
+  architect: "Josef Gočár"
+  facade_notes: { en: "Compact plastered villa with faceted cubist surfaces and angular window frames.", cs: "Kompaktní omítnutá vila s fasetovanými kubistickými plochami a hranatými rámy oken." }
+  override: { era: E07, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [window_surround, cornice] }
+
+- id: legiobanka
+  name: { cs: "Legiobanka (Palác Archa)", en: "Legiobanka (Bank of the Czechoslovak Legions, Archa Palace)" }
+  location: { lat: 50.08930, lon: 14.43371, osm: "way/36745952", wikidata: "Q50605520" }
+  district: "Praha 1"
+  summary: { en: "Rondocubist bank palace on Na Poříčí, the prototype of the style, with sculpted figures over the entrance.", cs: "Rondokubistický bankovní palác na Poříčí, vzor tohoto slohu, se sochami nad vchodem." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q50605520", title: "Wikidata Q50605520 (inception 1923, architect Gočár, style Rondocubism)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/36745952", title: "OpenStreetMap way 36745952 (wikidata Q50605520, 6 levels)", accessed: 2026-11-30 }
+    - { url: "https://english.radio.cz/node/8151565", title: "Radio Prague: Legiobanka, under the sign of Rondocubism", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Built 1921-1923 to a design by Josef Gočár (search results from Radio Prague and others; Wikidata inception 1923). OSM outline centre is about 40 m from the Wikidata point; the OSM outline is used. Facade details are partly from the sources (arcade, sculpted entrance) and otherwise generic."
+  estimate: true
+  image: null
+  era: E07
+  style_variant: rondocubist
+  typology: null
+  built: [1921, 1923]
+  architect: "Josef Gočár"
+  facade_notes: { en: "Massive stone-clad block with an arcade at street level, a sculpted entrance with legionnaire figures and rounded and angular rondocubist ornament.", cs: "Mohutný kamenem obložený blok s arkádou v přízemí, sochařsky zdobeným vchodem s postavami legionářů a oblými i hranatými rondokubistickými ornamenty." }
+  override: { era: E07, wall_material: stone, window: rect, ornament: 6, ground_floor: arcade, details: [arcade, portal, string_course, cornice, window_surround] }

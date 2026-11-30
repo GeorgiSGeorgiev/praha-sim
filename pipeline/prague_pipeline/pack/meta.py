@@ -167,7 +167,7 @@ ATTR_FIELDS = [
     "heightSource", "estimate", "roof", "roofSource", "population", "weightSource", "momc", "ku",
     "zsj", "osm", "wikidata", "heritage", "architect", "startDate", "osmBuilding", "pois",
     "yearPeriod", "era", "eraLikely", "variant", "typology", "confidence", "evidence", "structureEra",
-    "infill", "roofMod", "renovation", "notable", "wdQid",
+    "infill", "roofMod", "renovation", "notable", "wdQid", "landmark",
 ]  # fmt: skip
 
 
@@ -204,7 +204,7 @@ def attrs_rows(bld: pd.DataFrame, pop: pd.DataFrame, pois_by_building: dict) -> 
         "typology": "typology", "confidence": "confidence", "evidence": "evidence",
         "structureEra": "structure_era", "infill": "infill", "roofMod": "roof_mod",
         "renovation": "renovation",
-        "notable": "notable_id", "wdQid": "wd_qid",
+        "notable": "notable_id", "wdQid": "wd_qid", "landmark": "landmark_id",
     }  # fmt: skip
     data = {k: bld[c].to_numpy(dtype=object) if c in bld else [None] * len(bld) for k, c in cols.items()}
     ids = bld["building_id"].to_numpy(dtype=np.int64)

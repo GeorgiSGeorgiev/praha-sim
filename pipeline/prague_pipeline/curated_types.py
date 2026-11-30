@@ -180,6 +180,61 @@ def check_era_labels(rec: dict) -> list[str]:
     return out
 
 
+LANDMARK_KINDS = {
+    "lattice-tower", "tv-tower", "gate-tower", "town-hall-tower", "dancing-house", "church-towers",
+    "dome-building", "roof-landmark",
+}  # fmt: skip
+LANDMARK_PLANS = {"square", "rect", "octagon", "circle"}
+LANDMARK_ROOFS = {"pyramid", "hipped", "spire", "helmet", "onion", "dome", "tented", "flat", "cap"}
+
+
+def _number(v) -> bool:
+    """A plain number, or {value: n} carrying a source index, estimate: true or measured: osm."""
+    if isinstance(v, dict):
+        ok = isinstance(v.get("value"), int | float) and not isinstance(v.get("value"), bool)
+        return ok and ("source" in v or v.get("estimate") is True or "measured" in v)
+    return isinstance(v, int | float) and not isinstance(v, bool)
+
+
+def _measure(v) -> bool:
+    """A sized value: a number as in _number, or lists and mappings of them (notes allowed)."""
+    if isinstance(v, list):
+        return all(_measure(x) for x in v)
+    if isinstance(v, dict) and "value" not in v:
+        inner = [x for k, x in v.items() if not isinstance(x, str) and k != "height_m" or isinstance(x, dict)]
+        return all(_measure(x) for x in inner) and bool(inner)
+    return _number(v)
+
+
+def check_landmark_models(rec: dict) -> list[str]:
+    out: list[str] = []
+    _one_of(rec, "kind", tuple(sorted(LANDMARK_KINDS)), out)
+    loc = rec.get("location")
+    if not isinstance(loc, dict) or loc.get("lat") is None or loc.get("lon") is None:
+        out.append("'location' needs lat/lon")
+    if "height_m" in rec and not _number(rec["height_m"]):
+        out.append("'height_m' must be a number with a source, estimate or measurement")
+    parts = rec.get("parts")
+    if not isinstance(parts, list) or not parts:
+        out.append("'parts' must be a non-empty list")
+        return out
+    for j, p in enumerate(parts):
+        if not isinstance(p, dict):
+            out.append(f"parts[{j}] is not a mapping")
+            continue
+        if p.get("plan") is not None and p["plan"] not in LANDMARK_PLANS:
+            out.append(f"parts[{j}].plan {p['plan']!r} is not one of {sorted(LANDMARK_PLANS)}")
+        if p.get("roof") is not None and p["roof"] not in LANDMARK_ROOFS:
+            out.append(f"parts[{j}].roof {p['roof']!r} is not one of {sorted(LANDMARK_ROOFS)}")
+        for k, v in p.items():
+            if k.endswith("_m") and not _measure(v):
+                out.append(f"parts[{j}].{k} must be a number with a source, estimate or measurement")
+    for k, v in (rec.get("colours") or {}).items():
+        if k != "estimate" and not (isinstance(v, str) and HEX.match(v)):
+            out.append(f"'colours.{k}' must be #RRGGBB")
+    return out
+
+
 CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "district_style_priors.yaml": check_district_style_priors,
     "era_params.yaml": check_era_params,
@@ -187,4 +242,5 @@ CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "wikidata_styles.yaml": check_wikidata_styles,
     "notable_buildings.yaml": check_notable_buildings,
     "era_labels.yaml": check_era_labels,
+    "landmark_models.yaml": check_landmark_models,
 }

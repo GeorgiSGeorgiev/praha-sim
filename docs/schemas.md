@@ -63,7 +63,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | # | array | meaning |
 |---|---|---|
 | 0 | u32 id[N] | `building_id` (03_buildings) |
-| 1 | u8 flags[N] | bit0 height estimate (RÚIAN), bit1 residential, bit2 has roof faces at this LOD, bit3 heritage, bit4 named, bit5 cap (flat cap over the footprint at roofMin) |
+| 1 | u8 flags[N] | bit0 height estimate (RÚIAN), bit1 residential, bit2 has roof faces at this LOD, bit3 heritage, bit4 named, bit5 cap (flat cap over the footprint at roofMin), bit6 landmark hide (a landmark model replaces the building: no massing, no kits), bit7 landmark clip (a landmark part rises out of it: massing faces inside the part's clip circle above its base are dropped, no kits) |
 | 2 | u8 roofShape[N] | 03 roof shape id |
 | 3 | u8 useClass[N] | 0 unknown, 1 residential, 2 commercial, 3 civic, 4 industrial, 5 transport, 6 mixed, 7 other (`pack/classes.py`) |
 | 4 | u8 floors[N] | |
@@ -101,7 +101,8 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
   "tiles": [{ "tx", "tz", "lods": [0,1,2], "bytes": [b0,b1,b2], "buildings": [n0,n1,n2],
               "minY", "maxY", "groundMinY", "attrBytes" }],
   "tilePath": "tiles/{lod}/{tx}_{tz}.bin.gz", "attrPath": "attrs/{tx}_{tz}.json.gz",
-  "globals": { "districts": "districts.json", "codes": "codes.json", "search": "search.json.gz" },
+  "globals": { "districts": "districts.json", "codes": "codes.json", "search": "search.json.gz",
+               "landmarks": "landmarks.json" },
   "attribution": ["© OpenStreetMap contributors (ODbL)", "data base © IPR Praha (CC BY 4.0)", …],
   "content": "<hash of all tiles>"
 }
@@ -126,10 +127,18 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 
 ## `attrs/{tx}_{tz}.json.gz`
 `{ version, fields, rows }`: one row per building of the tile, in LOD 0 order.
-- Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois, yearPeriod, era, eraLikely, variant, typology, confidence, evidence, structureEra, infill, roofMod, renovation, notable, wdQid.
+- Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois, yearPeriod, era, eraLikely, variant, typology, confidence, evidence, structureEra, infill, roofMod, renovation, notable, wdQid, landmark.
+- `landmark` is the id of the landmark model that replaces or clips the building (`landmarks.json`), else null; the info panel then says the shape is a landmark model, not drawn from the era rules.
 - `yearPeriod` is `[lo, hi]` when the RÚIAN year is a census-period placeholder (1919, 1945, 1960 … 2011; lo = 900 for "up to 1919"), else null. The UI must then show the period, not the year.
 - `pois` holds `[name, category, kind]` triples, places mapped as areas first (largest first), then the rest by category and name; `kind` labels a few OSM subtypes (`mall`, `department_store`) and is null otherwise. A building without a name takes the name of the largest named place mapped as an area in it.
 - Missing values are `null`. Loaded on demand by the info panel.
+
+## `landmarks.json` (`pack/landmarks.py`, `web/src/render/landmarks/`)
+`{ version, landmarks: [...], clips: { "<building id>": [[x, z, r, y], …] } }`, from `data/curated/landmark_models*.yaml`.
+- Landmark: id (= the notable id when one exists), kind (`lattice-tower`, `tv-tower`, `gate-tower`, `town-hall-tower`, `dancing-house`, `church-towers`, `dome-building`, `roof-landmark`), name {cs, en}, x, z (scene), ground (absolute m, lowest base of its buildings), height (m above ground), colours {wall, roof, trim} (sRGB, estimates), materials, window, estimate (any number of the record is an estimate), parts, pick `[building id, tx, tz]` (the building the model answers picking for).
+- Part: name, x, z, y0 (absolute start: the ground, or the eave of the building it rises out of), r (clip radius, when it clips), plan (`square`, `rect`, `octagon`, `circle`), w, d (plan across flats, m), az (compass bearing of the plan's front), roof (`pyramid`, `spire`, `helmet`, `onion`, `dome`, `tented`, `flat`, `cap`), and when known bodyTop, roofTop, lanternTop, gallery, waist, turrets, turretTop (m above ground), passage `[width, height]`, platforms `[[height, width], …]`, tubes, pods, extra (other numbers by their curated key), fromGround.
+- Building handling: a replace kind (lattice, TV and gate towers) hides the matched building; any building with ≥ 60 % of its footprint inside a part's circle (half the plan diagonal + 1 m) is hidden; for the other kinds, buildings the circle only overlaps are clipped above the part's base (`clips`, y = base − 0.3 m), and the part starts at the eave of the one it overlaps most (or at the ground with `from_ground`).
+- The web draws every model in one mesh, always at full detail (no level changes, so nothing pops).
 
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
 One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–27.

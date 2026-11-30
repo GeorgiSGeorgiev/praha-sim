@@ -18,9 +18,10 @@ import shapely
 from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
 from ..boundaries import area_polygon, layer
 from ..context import Context, StageReport
+from ..era.build import load_curated
 from ..io import read_layer, write_json
 from ..pack import buildings_pack as bp
-from ..pack import facade_pack, meta, water
+from ..pack import facade_pack, landmarks, meta, water
 from ..pack import lines as ln
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer
@@ -128,6 +129,18 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
 
+    # landmarks: own parametric models replace or clip the generic massing (pack/landmarks.py)
+    row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
+    notable_rows: dict[str, list[int]] = {}
+    for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
+        if isinstance(nid, str) and bid in row_of.index:
+            notable_rows.setdefault(nid, []).append(int(row_of[bid]))
+    lm_json, lm_flags, lm_owner = landmarks.build(load_curated("landmark_models"), prep.b, notable_rows)
+    prep.b["flags"] = prep.b["flags"].to_numpy() | lm_flags
+    rep.counts["landmarks"] = len(lm_json["landmarks"])
+    rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
+    rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
+
     inp.facade = facade_pack.records(prep.b, era)
     fdir = ctx.paths.build("05_facade_params")
     fac = pd.read_csv(fdir / "facade.csv")
@@ -165,6 +178,7 @@ def run(ctx: Context) -> StageReport:
     if "name" in named:
         area_names = named["building_id"].map(meta.area_poi_names(pois))
         named["name"] = named["name"].where(named["name"].notna(), area_names)
+    named["landmark_id"] = named["building_id"].map(lm_owner)
     attr_rows = meta.attrs_rows(named, pop, meta.pois_by_building(pois))
     infos = []
     hashes = hashlib.sha256()
@@ -207,6 +221,7 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["codes.json"] = write_json(meta.codes_json(codes), out / "codes.json")
     search = meta.search_index(dist, ways, pois)
     rep.outputs["search.json.gz"] = _write_bytes(out / "search.json.gz", search)
+    rep.outputs["landmarks.json"] = write_json(lm_json, out / "landmarks.json")
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)
     e0, n0 = scene_to_krovak(np.array([0.0]), np.array([0.0]))
@@ -235,7 +250,12 @@ def run(ctx: Context) -> StageReport:
         "tiles": infos,
         "tilePath": "tiles/{lod}/{tx}_{tz}.bin.gz",
         "attrPath": "attrs/{tx}_{tz}.json.gz",
-        "globals": {"districts": "districts.json", "codes": "codes.json", "search": "search.json.gz"},
+        "globals": {
+            "districts": "districts.json",
+            "codes": "codes.json",
+            "search": "search.json.gz",
+            "landmarks": "landmarks.json",
+        },
         "attribution": ATTRIBUTION,
         "content": hashes.hexdigest()[:16],
     }

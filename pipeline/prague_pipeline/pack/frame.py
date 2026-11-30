@@ -90,3 +90,17 @@ def quantize_h(y: np.ndarray, base: int) -> np.ndarray:
 def base_elev(values: np.ndarray) -> int:
     """Integer-metre base for a tile: 1 m below the lowest elevation it stores."""
     return int(np.floor(np.nanmin(values))) - 1
+
+
+@lru_cache(maxsize=1)
+def _wgs_to_krovak() -> Transformer:
+    return Transformer.from_crs("EPSG:4326", "EPSG:5514", always_xy=True)
+
+
+def wgs84_to_scene(lon: float, lat: float) -> tuple[float, float]:
+    """A WGS84 point in the scene frame by the same path as the OSM data (WGS84 -> EPSG:5514 with
+    the EPSG datum shift -> scene). Going to LOCAL_PROJ directly skips the S-JTSK datum shift and
+    lands about 100 m away from the IPR and OSM geometry."""
+    e, n = _wgs_to_krovak().transform(lon, lat)
+    x, z = krovak_to_scene(np.array([e]), np.array([n]))
+    return float(x[0]), float(z[0])

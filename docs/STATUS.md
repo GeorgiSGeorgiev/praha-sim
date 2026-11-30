@@ -2,51 +2,47 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2b — Prague look (parts 1–2 of 3 done; paused for user review)
+## Current milestone: M2b — Prague look (parts 1–3 done; visual gate NOT met; paused for user review)
 Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
-- Plan: part 1 = research + classifier + era lens (done); part 2 = `05_facade_params` + LOD1 shader facades (done); part 3 = LOD0 kits + notable tier + benchmark loop.
-- User decisions (2026-11-29): push at the end of each part; pause for review after each part; CC0 ambientCG textures OK (~6 × 1K); report the era accuracy honestly if it misses 85 %; calibrate toward district shares (done); **everything must be free**.
+- User decisions (2026-11-29/30): push at the end of each part; pause after each part; CC0 ambientCG textures allowed (none used yet); report misses honestly; **everything must be free**; IPR tree points approved (2026-11-30).
 
-## Part 1 (research, classifier, era lens), in short
-- The guide is split per era (`docs/architecture-of-prague/`) with curated priors, params, palettes, 68 notable buildings, a Wikidata style map and 149 labels. All of it is low confidence, because free sources hold few measured facade numbers.
-- `04_era_classify`: held-out era accuracy is **64.3 %**, against a target of 85 %. A damped per-KÚ calibration toward the researched shares brings interwar in Staré Město from 13 % to 8 % and in Nové Město from 26 % to 16 %.
-- Era lens at `?lens=era`; info-panel era lines; RÚIAN census-period years are shown as periods.
+## Parts 1–2, in short
+- Era classifier `04_era_classify` (held-out accuracy 64.3 % vs target 85 %), era lens, `05_facade_params` (edge roles, floors, bays, ground floors, corners, palettes), LOD1 facade shader. Details: git log and `docs/schemas.md`.
 
-## Part 2 result (2026-11-29)
-- **`05_facade_params`** (`pipeline/prague_pipeline/facade/`):
-  - Edge roles, as a share of wall length: party 33 %, open 26 %, courtyard 21 %, street 20 %.
-  - Floors and storey heights come from the real eave height; bays come from real frontage ÷ era bay width.
-  - Ground floors: 3,872 shopfronts from OSM shops, 2,956 portals, plus garages and lobbies.
-  - Also corners (oriels and turrets on rich corners, chamfers, rounded), ornament by wealth and prominence, and era × district palette colours. Green roofs are a 20 % estimate.
-- **Pack:** section 2 now holds all record fields; section 3 holds 4 bytes per footprint edge, mapped onto simplified LOD edges. The initial download is 5.0 MB.
-- **LOD1 facade shader** (`web/src/render/buildings/facade-shader.ts`):
-  - window grid by floors × bays, with shapes by era (rect, arched, ribbon, curtain, panel, lancet…)
-  - shopfronts and portals, a ground-floor band, surrounds, cornice, panel joints, rustication
-  - blank party walls (exposed fire walls above lower neighbours), night window lights
-  - a distance fade, and tiers (Low skips fine detail)
-- **Perf lesson:** `flat` varyings doubled the frame time on Windows (ANGLE/D3D11 rewrites indexed draws). With them removed, Medium mean is 13.9–23.0 ms on the UHD 630, which is +0.6–3.6 ms over the build without facades. Profile with `?facade=0|1|2` and `npm run perf -- --query …`.
-- **First visual benchmark: 3.05 / 5** (gate 4.0; lowest: vysehrad-cubist 2.3).
-  - Afterwards I added roof weathering, a ground-floor band and a bolder cornice (not re-scored).
-- **Tests:** pipeline 113 + data tests (section 3 invariants, party walls blank); web 37 unit.
+## Part 3 result (2026-11-30)
+- **LOD0 kits** (`web/src/render/worker/kits/`, `render/tiles/kit-view.ts`):
+  - Self-authored low-poly pieces: cornices, string courses, sills, hoods, pediments, cubist prism hoods, pilasters, iron balconies, panel loggias, continuous balconies, shop fascias, canopies, corner oriels and turrets (windowed by the shader), dormers on real LOD2 roof faces, and ridge chimneys.
+  - Built in the mesh worker for LOD0 tiles. Bucketed by 125 m cell and band (mid or near), then drawn as merged ranges within the tier radii: Low 150/0, Medium 300/120, High 500/250 m. `?kits=mid,near` overrides the radii.
+  - Which pieces a building gets comes from the era's researched detail list, gated by ornament (record byte 27, plus byte 26 bits for chimney and canopy). Counts: cornice 9,041, dormers 8,315, chimneys 7,923, balconies 2,527.
+- **User requests (2026-11-30):**
+  - Low-sun lighting: a weaker beam, more sky light and an unshadowed fill opposite the sun. The sun position is correct; the noon sun in December stays at about 17°.
+  - Shadow edges fade out, so the shadow square no longer shows and shadows no longer pop.
+  - Place names are capitalised.
+  - **47,469 real tree positions** from IPR "Sdílená data o zeleni" (CC BY 4.0) fill the parks.
+- **Also:**
+  - The lens colours, lost in the part-2 perf fix, are restored.
+  - Window glass reflects the sky.
+  - Roof age spread: fresh, weathered, old.
+  - A stone ground-floor base on street fronts, and cubist facets at distance.
+- **Notable buildings:** fact-checked; 58 of 66 confirmed with sources and 3 cubist buildings added. One researcher claim was corrected by hand (Týn architect).
+- **Benchmark:** rounds 2–4 scored 3.1 → 3.13 → 3.06, against a gate of 4.0. **The gate is not met** (see `docs/visual-benchmark.md`). The camera column is filled, 4 near shots were added and the Anděl camera is fixed.
+- **Tests:** pipeline 115 unit + 33 data (incl. kit bits); web 41 unit (incl. kit winding, sill alignment, cell ranges); e2e 6/6.
 
-## Next steps (M2b part 3, in order)
-1. **User review of the new look** (live site after the push).
-2. LOD0 kits: cornice and string-course sweeps, window surrounds and pediments, dormers, balconies and oriels, shopfront frames, panel loggias. BatchedMesh with tier-radius activation; CC0 ambientCG textures (ask before each download set).
-3. Notable tier: check the 68 overrides (many "from memory") and add a cubist override set for Vyšehrad.
-4. Visual fixes from the review:
-   - era materials (E14 curtain-wall glass, E08 ceramic tiles)
-   - per-plot variation in historic streets
-   - fewer flat grey modern boxes on Wenceslas Square and Národní
-5. Benchmark loop to ≥ 4.0 (up to 4 rounds), a final perf check, STATUS, close M2b.
+## Next steps (in order)
+1. **User review** of the live site: kits up close (e.g. Pařížská, Mánesova), parks, lighting both ways.
+2. Cubist villas: check in the era lens that the Vyšehrad cubist houses are E07 and in frame (the reviewer could not see them), then strengthen the facets.
+3. Perf on the UHD 630: Medium means are 16–26 ms. Cull trees per cell by distance (47k IPR trees), since kits cost about 1–3 ms.
+4. Ground floors: portals and arched doors from the kit, shop rhythm per plot.
+5. Variety: neighbour-aware palette and bay jitter in historic streets; ribbon or curtain variants for grey modern blocks.
+6. Then decide with the user whether to keep iterating M2b or move on to M3 with the gate waived.
 
 ## Blockers / decisions for you
-- **Visual target:** a score of 4/5 likely needs part 3 kits plus better colour data. Without the orthophoto, facade and roof colours remain estimates.
-- **Accuracy:** 64 % vs the 85 % target. Sourced facade labels for ordinary tenements would help most.
-- **Orthophoto roof colours and historical orthophotos (1938–88): blocked**, because no open licence is stated. Contact hribal@ipr.praha.eu if you want to ask.
-- IPR tree points: licence unconfirmed; OSM trees are used.
-- **UHD 630:** Medium does not hold 60 fps at the dense viewpoints (mean 20–23 ms at Old Town Square, Pařížská, Národní, night). Iris Xe is untested.
-- Carried over: ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed; weirs show as water steps.
+- **Visual gate:** 3.06–3.13 after 4 rounds. Should M2b continue, or should M3 start with the gate waived?
+- **Accuracy:** 64 % vs the 85 % target (unchanged).
+- **Orthophoto roof colours: blocked**, because no open licence is stated (ask hribal@ipr.praha.eu if wanted).
+- **UHD 630:** Medium does not hold 60 fps at dense viewpoints. Iris Xe is untested.
+- Carried over: ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed.
 
 ## Latest perf / benchmark
-- Perf (2026-11-29, UHD 630, Medium): mean 13.9–23.0 ms, draws 31–136, tris ≤ 1.16 M, initial 5.0 MB. Low: mean 13.3–20.3 ms.
-- Visual benchmark: 3.05 (2026-11-29, part 2), with the score history in `docs/visual-benchmark.md`.
+- Perf (2026-11-30, UHD 630): Medium mean 15.7–26.2 ms, draws ≤ 136, tris ≤ 1.56 M; Low mean 14.7–21.4 ms; initial download 5.2 MB.
+- Visual benchmark: 3.06 (2026-11-30, round 4), with the history in `docs/visual-benchmark.md`.

@@ -134,3 +134,27 @@ Track whether that actually happens.
   - Inline heredocs with backticks or `\n` broke shell edits again (scratch script files work).
   - Screenshots get overwritten by each tier's run.
 - Setup change applied: the perf-check skill gained lessons on `flat` varyings (ANGLE), single-tier `--shots` and A/B `--query` runs.
+
+### 2026-11-30 — M2b part 3 — LOD0 kits, notable check, benchmark loop, plus four user requests
+- Outcome: partial — kits, lighting, shadow fade, name capitals, IPR trees and the notable check are done; the visual gate (4.0) is not met after 4 rounds (3.06–3.13).
+- Main session tokens / cost: n/a (one 5-hour usage limit was hit mid-part; resumed after the reset).
+- Subagents:
+  - fact-researcher × 2: notable check 196k tokens; tree datasets 35k tokens.
+  - test-runner × 3: e2e, perf and bench, about 71k tokens.
+  - visual-reviewer × 3, about 188k tokens.
+- Files read (approx.): 30. Generated data was checked via `pp stats`, data tests and the browser. Two direct reads of tiles were blocked, as intended.
+- Rework:
+  - **Forgot `pp.py publish`:** the preview served old tiles, so the kits looked missing.
+  - A TS string with an escaped newline broke the dev server for one reload.
+  - Kit radius 450 m cost up to 8.5 ms for sub-pixel pieces, so it was reduced to 300 m.
+  - Dark kit colours went near-black through srgb2lin.
+- Helped:
+  - The kit unit tests (winding, sill alignment with the shader windows, cell ranges).
+  - The kit-count stats in 05.
+  - A/B perf with `--query kits=0`.
+  - The ArcGIS layer metadata gave the coded values (kod_vp 71 = Strom).
+- Hurt / missing:
+  - Street-level cameras are hard to place blind; ended up inside buildings several times.
+  - Reviewer scores drift between rounds (stricter in round 4).
+  - The researcher made one wrong attribution (Týn), so spot checks remain needed.
+- Setup change proposed: none. The prague-data skill already says to run `pp publish --area pilot` after 14_pack; I missed it.

@@ -97,6 +97,25 @@ def test_a_low_wing_floor_count_on_a_tall_body_is_replaced_by_storeys_from_the_b
     assert q["floors"] == 5 and not q["floors_raised"]
 
 
+def test_churches_are_tall_halls_not_storey_grids():
+    t01 = E05 | {"storey_h": [8.0, 14.0], "ground_h": [8.0, 14.0], "bay_w": [4.0, 6.0]}
+    t01["window"] = {"shape": "arched"}
+    p = F.building(_row(era="E01", typology="T01", floors=5.0, eave_h=18.0), t01, "mixed", False, None)
+    assert p["floors"] <= 2 and p["storey_h"] >= 8.0
+    assert p["window"] == "lancet"
+    q = F.building(_row(era="E03", typology="T01", floors=5.0, eave_h=18.0), t01, "mixed", False, None)
+    assert q["window"] == "arched"
+
+
+def test_typology_dimensions_win_over_era_variants():
+    params = {
+        "E03": {"storey_h": [3.2, 4.0], "variant_params": {"high": {"storey_h": [3.6, 4.6]}}},
+        "T01": {"storey_h": [8.0, 14.0]},
+    }
+    assert F.era_record(params, "E03", "T01", "high")["storey_h"] == [8.0, 14.0]
+    assert F.era_record(params, "E03", "", "high")["storey_h"] == [3.6, 4.6]
+
+
 def test_shops_make_a_shopfront_and_a_long_tenement_front_a_portal():
     assert F.building(_row(shops=2), E05, "mixed", False, None)["ground_floor"] == "shopfront"
     assert F.building(_row(), E05, "mixed", False, None)["ground_floor"] == "portal"

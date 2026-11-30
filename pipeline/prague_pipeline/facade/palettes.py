@@ -23,6 +23,11 @@ def _rgb(h: str) -> tuple[int, int, int]:
     return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
 
 
+# roof looks (sRGB) and the cumulative share of each (estimates, no source for Prague shares)
+ROOF_AGES = [(205, 110, 62), (176, 72, 52), (130, 58, 45), (120, 82, 62), (108, 97, 90)]
+ROOF_AGE_EDGES = [0.2, 0.42, 0.58, 0.82, 1.01]
+
+
 class Palettes:
     def __init__(self, records: list[dict]):
         self.recs = records
@@ -80,10 +85,12 @@ class Palettes:
             return tuple(int(max(0, min(255, round(v * j)))) for v in base)
         r, g, b = self.pick(code, "roof", ku, None, building, block)
         # clay and slate roofs weather unevenly (estimate): per building, a mild darkening plus a drift
-        # towards one of three ages: freshly re-tiled orange, weathered brown, or old grey-brown
-        w = 0.84 + 0.16 * _hash("weather", building)
+        # towards one of five looks: freshly re-tiled orange, brick red, dark red-brown, weathered
+        # brown, or old grey-brown, so neighbouring roofs differ the way they do from Petřín
+        w = 0.82 + 0.18 * _hash("weather", building)
         u = _hash("age", building)
-        target = (198, 104, 66) if u < 0.25 else (118, 82, 64) if u < 0.75 else (104, 94, 88)
-        t = (0.2 + 0.25 * _hash("drift", building)) if u < 0.25 else 0.45 * _hash("drift", building)
+        k = next(i for i, edge in enumerate(ROOF_AGE_EDGES) if u < edge)
+        target = ROOF_AGES[k]
+        t = 0.3 + 0.4 * _hash("drift", building)
         mix = [(1 - t) * c + t * tc for c, tc in zip((r, g, b), target, strict=True)]
         return tuple(int(max(0, min(255, round(c * w)))) for c in mix)

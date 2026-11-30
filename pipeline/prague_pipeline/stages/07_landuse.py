@@ -24,7 +24,7 @@ from ..io import read_json, write_layer
 from ..landuse import CLASS_ID, OSM_WHERE, ipr_class, osm_classes
 
 STAGE = "07_landuse"
-DEPENDS = ["01_boundaries"]
+DEPENDS = ["01_boundaries", "03_buildings"]
 GPKG = "landuse.gpkg"
 CLIP_BUFFER = 100.0
 ACCESS = {
@@ -124,7 +124,11 @@ def run(ctx: Context) -> StageReport:
     ground_ipr = ipr[ipr["ground"] & ipr["class_id"].isin(trees.WOOD_CLASSES)]
     taken = mapped[["x", "y"]].to_numpy() if len(mapped) else np.empty((0, 2))
     fill = trees.wood_fill(shapely.get_parts(ground_ipr.geometry.to_numpy()), taken)
-    tr = trees.to_frame(pd.concat([mapped, fill], ignore_index=True))
+    fp = pyogrio.read_dataframe(
+        ctx.paths.build("03_buildings") / "buildings.gpkg", layer="buildings", columns=[]
+    ).geometry.to_numpy()
+    cleared, clear_counts = trees.clear_buildings(pd.concat([mapped, fill], ignore_index=True), fp)
+    tr = trees.to_frame(cleared)
 
     rep = StageReport()
     rep.outputs[f"{GPKG}:trees"] = write_layer(tr, out / GPKG, "trees")
@@ -134,6 +138,7 @@ def run(ctx: Context) -> StageReport:
     covered = shapely.area(shapely.intersection(shapely.union_all(ground.geometry.to_numpy()), poly))
     by_class = ground.assign(km2=ground.geometry.area / 1e6).groupby("kind")["km2"].sum().sort_values()
     rep.counts = {
+        "trees_clear_of_buildings": clear_counts,
         "ipr_polygons": len(ipr),
         "ipr_overlay_polygons": int((~ipr["ground"]).sum()),
         "ipr_unknown_class": int((ipr["kind"] == "unknown").sum()),

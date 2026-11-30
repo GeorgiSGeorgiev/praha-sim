@@ -80,7 +80,7 @@ def test_pois_unique_inside_area_with_valid_categories(area):
 
 @area_params("07_landuse")
 def test_landuse_rebuild_is_identical(area, tmp_path):
-    _rebuild_identical(area, "07_landuse", ["01_boundaries"], tmp_path)
+    _rebuild_identical(area, "07_landuse", ["01_boundaries", "03_buildings"], tmp_path)
 
 
 @area_params("08_pois")

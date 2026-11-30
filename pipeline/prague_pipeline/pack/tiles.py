@@ -20,7 +20,7 @@ from .terrain_tiles import LOD_CELL, tile_terrain
 LODS = (0, 1, 2)
 SEC_META, SEC_BUILDINGS, SEC_LINES, SEC_LANDUSE, SEC_TREES, SEC_TERRAIN, SEC_WATER = 0, 1, 4, 5, 6, 8, 9
 SEC_FACADE, SEC_EDGES = 2, 3
-TREE_LODS = (0,)  # trees are drawn near the camera only (LOD 0 tiles)
+TREE_LODS = (0, 1)  # trees in LOD 0 and 1 tiles: parks stay visible from afar (the renderer fades them)
 
 
 @dataclass
@@ -62,7 +62,7 @@ def _lines_section(lines: list[TileLine], tx: int, tz: int, base: int) -> list[A
 
 
 def _trees_section(t: np.ndarray | None, tx: int, tz: int, lod: int) -> list[Arr]:
-    """u16 xz Δ2 · u8 height (½ m) · u8 flags (bit0 conifer, bit1 estimated height or position)."""
+    """u16 xz Δ2 · u8 height (½ m) · u8 flags (bit0 conifer, bit1 estimated, bit2 fruit tree)."""
     if t is None or not len(t) or lod not in TREE_LODS:
         return [Arr(np.empty(0, np.uint16), delta=2), Arr(np.empty(0, np.uint8)), Arr(np.empty(0, np.uint8))]
     return [

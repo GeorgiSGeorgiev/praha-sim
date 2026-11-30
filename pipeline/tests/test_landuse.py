@@ -71,3 +71,25 @@ def test_paged_transport_collects_all_pages(tmp_path, monkeypatch):
     arcgis.paged_transport(url, dest)
     data = json.loads(dest.read_text(encoding="utf-8"))
     assert [f["properties"]["i"] for f in data["features"]] == [0, 1, 2] and len(calls) == 3
+
+
+def test_trees_keep_their_crowns_out_of_buildings():
+    import numpy as np
+
+    from prague_pipeline import trees
+
+    house = box(0, 0, 10, 10)
+    df = pd.DataFrame(
+        {
+            "x": [5.0, 12.0, 10.5, 40.0],  # inside, 2 m from the wall, 0.5 m from it, far away
+            "y": [5.0, 5.0, 5.0, 5.0],
+            "height_m": [12.0, 12.0, 12.0, 12.0],
+            "leaf": ["broadleaved"] * 4,
+        }
+    )
+    out, counts = trees.clear_buildings(df, np.array([house], dtype=object))
+    assert counts == {"inside": 1, "shrunk": 1, "squeezed_out": 1}
+    assert out["x"].tolist() == [12.0, 40.0]
+    # the tree next to the wall now has a crown radius that just reaches it
+    assert abs(out["height_m"].iloc[0] * trees.CROWN_R[0] - 2.0) < 1e-6
+    assert out["height_m"].iloc[1] == 12.0

@@ -31,6 +31,9 @@ STREET_TREE_FACTOR = 0.7  # estimate: street trees are pruned and younger than p
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
 IPR_FRUIT = 3  # kod_drevin 3: fruit trees (blossom in spring in the renderer)
+# crown radius as a share of tree height; keep in sync with web/src/render/worker/trees.ts
+CROWN_R = {0: 0.25, 1: 0.19}  # broadleaf, conifer
+MIN_CLEAR_H = 3.5  # m: a tree squeezed below this next to a wall is dropped
 
 
 def _num(v) -> float:
@@ -176,3 +179,29 @@ def to_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(
         df[["height_m", "kind", "fruit", "estimate", "source", "osm_id"]], geometry=geom, crs="EPSG:5514"
     )
+
+
+def clear_buildings(df: pd.DataFrame, footprints: np.ndarray) -> tuple[pd.DataFrame, dict]:
+    """Keep crowns out of buildings: trees inside a footprint are dropped, trees whose crown would
+    reach a wall are made smaller (real trees there are pruned or lean away), and the ones that would
+    end up below MIN_CLEAR_H are dropped. `df` needs x, y, height_m, leaf; footprints in EPSG:5514."""
+    if not len(df) or not len(footprints):
+        return df, {"inside": 0, "shrunk": 0, "squeezed_out": 0}
+    pts = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
+    tree = shapely.STRtree(footprints)
+    idx, dist = tree.query_nearest(pts, return_distance=True, all_matches=False)
+    d = np.full(len(df), np.inf)
+    d[idx[0]] = dist
+    kind = df["leaf"].map(KIND).fillna(0).astype(int).to_numpy()
+    k = np.where(kind == 1, CROWN_R[1], CROWN_R[0])
+    h = df["height_m"].to_numpy(dtype=float)
+    fit = np.minimum(h, d / k)
+    inside = d <= 0.0
+    squeezed = ~inside & (fit < MIN_CLEAR_H)
+    shrunk = ~inside & ~squeezed & (fit < h - 1e-6)
+    out = df.assign(height_m=fit)[~inside & ~squeezed].reset_index(drop=True)
+    return out, {
+        "inside": int(inside.sum()),
+        "shrunk": int(shrunk.sum()),
+        "squeezed_out": int(squeezed.sum()),
+    }

@@ -51,19 +51,32 @@ def code_id(values: tuple[str, ...], v: str | None) -> int:
 
 
 def era_record(params: dict[str, dict], era: str, typology: str, variant: str | None) -> dict:
-    """The era's parameters, with typology dimensions (churches, garages…) and variant ranges on top."""
+    """The era's parameters, with variant ranges on top and typology dimensions (churches, garages…)
+    on top of those: a Baroque church is a hall first, whatever its era variant's storeys."""
     p = dict(params.get(era) or {})
-    if typology and typology in params:
-        t = params[typology]
-        for k in ("floors", "storey_h", "ground_h", "bay_w", "window", "ground_floor", "ornament", "details"):
-            if k in t:
-                p[k] = t[k]
     vp = (p.get("variant_params") or {}).get(variant) if variant else None
     if isinstance(vp, dict):
         p.update(
             {k: v for k, v in vp.items() if k in ("floors", "storey_h", "ground_h", "bay_w", "ornament")}
         )
+    if typology and typology in params:
+        t = params[typology]
+        for k in ("floors", "storey_h", "ground_h", "bay_w", "window", "ground_floor", "ornament", "details"):
+            if k in t:
+                p[k] = t[k]
     return p
+
+
+HALL_STOREY_M = 6.0  # typologies whose storeys are at least this tall are single-volume halls
+GOTHIC_ERAS = {"E01"}
+
+
+def window_shape(p: dict, era: str, typology: str) -> str:
+    """Window shape from the parameters; worship buildings of the Gothic era get lancets."""
+    shape = (p.get("window") or {}).get("shape", "rect")
+    if typology == "T01" and era in GOTHIC_ERAS:
+        return "lancet"
+    return shape
 
 
 PITCH_ALLOW_M = 5.0  # a pitched roof's height above the eave allowed for when the eave is unreliable
@@ -91,6 +104,8 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
     gh = _mid(p.get("ground_h", [3.5, 4.0]), 0.85 if shops else 0.4)
     st_mid = _mid(p.get("storey_h", [3.0, 3.4]))
     floors = row["floors"] if row["floors"] and not math.isnan(row["floors"]) else None
+    if p.get("storey_h", [3.0])[0] >= HALL_STOREY_M:
+        floors = None  # halls (churches): the data floor count is not a storey grid of the facade
     body = main_body_height(eave, row.get("ridge_h"), row.get("roof_shape"))
     raised = False
     if floors and body > eave + 4.0 and floors * p.get("storey_h", [2.6, 4.5])[1] < 0.6 * body:
@@ -164,7 +179,7 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         "roof_material": material,
         "dormers": dormers,
         "attic": attic,
-        "window": ov.get("window") or (p.get("window") or {}).get("shape", "rect"),
+        "window": ov.get("window") or window_shape(p, row["era"], row["typology"]),
         **kits(details, ornament, bool(row["residential"]), bid, roof_shape),
     }
 

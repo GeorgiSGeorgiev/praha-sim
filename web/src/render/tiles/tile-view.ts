@@ -13,6 +13,7 @@ import { roofColor, wallColor } from '../style';
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { KitView } from './kit-view';
+import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial } from './tree-look';
 import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -21,44 +22,6 @@ const TILE = 1000;
 const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
 const water = waterMaterial();
-const treeMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-let treeGeometry: THREE.BufferGeometry | null = null;
-
-/** Unit-height low-poly tree (trunk + crown, 26 triangles), shared by every tile. */
-function sharedTreeGeometry(): THREE.BufferGeometry {
-  if (treeGeometry) return treeGeometry;
-  const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.35, 5, 1, true)
-    .translate(0, 0.175, 0)
-    .toNonIndexed();
-  const crown = new THREE.IcosahedronGeometry(0.5, 0)
-    .scale(0.72, 0.7, 0.72)
-    .translate(0, 0.63, 0)
-    .toNonIndexed();
-  const paint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
-    const n = g.getAttribute('position').count;
-    const c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.set(rgb, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    g.deleteAttribute('uv');
-  };
-  paint(trunk, [0.25, 0.18, 0.12]);
-  paint(crown, [0.2, 0.33, 0.13]);
-  const pos = new Float32Array([
-    ...trunk.getAttribute('position').array,
-    ...crown.getAttribute('position').array,
-  ]);
-  const nrm = new Float32Array([
-    ...trunk.getAttribute('normal').array,
-    ...crown.getAttribute('normal').array,
-  ]);
-  const col = new Float32Array([...trunk.getAttribute('color').array, ...crown.getAttribute('color').array]);
-  treeGeometry = new THREE.BufferGeometry();
-  treeGeometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  treeGeometry.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  treeGeometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return treeGeometry;
-}
-
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
   bytes: Uint8Array;
@@ -150,9 +113,10 @@ export class TileView {
     }
 
     if (p.trees) {
-      const t = new THREE.InstancedMesh(sharedTreeGeometry(), treeMaterial, p.trees.count);
+      const t = new THREE.InstancedMesh(treeGeometryFar(), treeMaterial(), p.trees.count);
       t.instanceMatrix = new THREE.InstancedBufferAttribute(p.trees.matrices, 16);
       t.instanceColor = new THREE.InstancedBufferAttribute(p.trees.colors, 3);
+      t.customDepthMaterial = treeDepthMaterial();
       t.computeBoundingSphere();
       t.name = 'trees';
       this.casters.push(t);
@@ -202,11 +166,20 @@ export class TileView {
       this.group.add(mesh);
       this.buildings = mesh;
       if (p.kits && p.kits.index.length) {
-        this.kits = new KitView(p.kits, bm, p.tx * TILE, p.tz * TILE);
+        const km = buildingMaterial(this.records, true);
+        this.materials.push(km);
+        this.kits = new KitView(p.kits, km, p.tx * TILE, p.tz * TILE);
         this.receivers.push(this.kits.mesh);
         this.group.add(this.kits.mesh);
       }
     }
+  }
+
+  /** Full tree geometry near the camera, the cheap one elsewhere (geometry swap, no rebuild). */
+  setTreeDetail(near: boolean): void {
+    if (!this.trees) return;
+    const g = near ? treeGeometry() : treeGeometryFar();
+    if (this.trees.geometry !== g) this.trees.geometry = g;
   }
 
   /** Only tiles near the view target cast shadows (the shadow map covers a few hundred metres). */

@@ -1,14 +1,19 @@
 // Output buffers for LOD0 kit pieces. The vertex layout matches BuildingMesh, so kits draw with the
 // tile's building material (same record texture). Triangles are bucketed by cell (CELLS × CELLS per
-// tile) and band (0 = mid radius: cornices, balconies, dormers…; 1 = near radius: sills, hoods,
+// tile) and band (0 = far radius: silhouette pieces such as cornices, dormers, chimneys, oriels and
+// shop fascias; 1 = mid radius: balconies, loggias, string courses; 2 = near radius: sills, hoods,
 // pilasters), so the main thread can draw only the cells near the camera with a few draw ranges.
+// The band also rides in the kind byte (kind + 16 · band) so the kit material fades each band out
+// towards its own radius.
 import { Grow } from '../grow';
 import type { BuildingMesh } from '../massing';
 
 export const CELLS = 8;
 export const CELL_M = 1000 / CELLS;
-export const BANDS = 2;
-export const BAND = { mid: 0, near: 1 } as const;
+export const BANDS = 3;
+export const BAND = { far: 0, mid: 1, near: 2 } as const;
+/** The kind byte of a kit vertex is kind + KIND_BAND · band. */
+export const KIND_BAND = 16;
 
 export interface KitMesh extends BuildingMesh {
   /** Per (cell, band) in row-major cell order: [first index, index count]; cell = cz * CELLS + cx. */
@@ -37,7 +42,7 @@ export class KitOut {
   /** Current building, cell, band, kind and the wall-y origin used for the facade uv. */
   b = 0;
   cell = 0;
-  band: number = BAND.mid;
+  band: number = BAND.far;
   k = 4;
   yb = 0;
   /** Edge record for kind-0 pieces (oriel faces get windows from the facade shader). */
@@ -64,7 +69,7 @@ export class KitOut {
     this.nrm.push3(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127));
     this.uv.push2(u, v);
     this.bld.push1(this.b);
-    this.kind.push1(this.k);
+    this.kind.push1(this.k + KIND_BAND * this.band);
     this.edge.push2(this.e[0], this.e[1]);
     this.edge.push2(this.e[2], this.e[3]);
     this.elen.push1(this.eLen);

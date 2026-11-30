@@ -98,7 +98,12 @@ try {
       const placed = await page.evaluate(async (v) => {
         const p = window.__praha;
         const [h, m] = v.t.split(':').map(Number);
+        if (v.season) p.setSeason(v.season);
         p.setTimeOfDay(h + m / 60);
+        if (v.at) {
+          p.look(v.at[0], v.at[1], v.distance, v.heading, v.pitch);
+          return true;
+        }
         if (!v.place) {
           const s = p.state();
           p.look(s.x, s.z - 2000, v.distance, v.heading, v.pitch);

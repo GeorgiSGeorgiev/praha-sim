@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { decodeContainer, maybeGunzip } from '../../src/data/decode';
 import { parseTile, type Tile } from '../../src/data/tile';
-import { buildBuildings, KIND } from '../../src/render/worker/massing';
+import { buildBuildings, EDGE_BYTES, KIND, ROLE_UPPER } from '../../src/render/worker/massing';
 import { heightAt, terrainGrid, terrainMesh } from '../../src/render/worker/terrain-mesh';
 import { buildRibbons, offsets } from '../../src/render/worker/ribbons';
 import { buildWater } from '../../src/render/worker/water-mesh';
@@ -41,11 +41,12 @@ describe('massing', () => {
       const k = m.kind[m.index[3 * t]!]!;
       kinds.set(k, (kinds.get(k) ?? 0) + 1);
     }
-    // courtyard building: 8 footprint walls, 4 roof faces, 4 upper walls into the yard (eave edges
-    // sit at roofMin and add nothing); hut: 4 walls and a 2-triangle cap
-    expect(kinds.get(KIND.wall)).toBe((8 + 4) * 2);
+    // courtyard building: 8 footprint walls, 4 roof faces, 4 tall level-topped upper walls into the
+    // yard, drawn as windowed facades (eave edges sit at roofMin and add nothing); hut: 4 walls and a
+    // 2-triangle cap
+    expect(kinds.get(KIND.wall)).toBe((8 + 4 + 4) * 2);
     expect(kinds.get(KIND.roof)).toBe(8);
-    expect(kinds.get(KIND.upper)).toBe(8);
+    expect(kinds.get(KIND.upper)).toBeUndefined();
     expect(kinds.get(KIND.cap)).toBe(2);
     // every triangle's winding agrees with its stored vertex normal
     for (let t = 0; t < tris; t++) {
@@ -54,13 +55,17 @@ describe('massing', () => {
       const dot = g[0] * m.normal[3 * v]! + g[1] * m.normal[3 * v + 1]! + g[2] * m.normal[3 * v + 2]!;
       expect(dot).toBeGreaterThan(0);
     }
-    // upper walls face the courtyard centre (local x 120, z 1000 - 885 = 115)
+    // upper facades face the courtyard centre (local x 120, z 1000 - 885 = 115) and have bays
+    let upper = 0;
     for (let t = 0; t < tris; t++) {
       const v = m.index[3 * t]!;
-      if (m.kind[v] !== KIND.upper) continue;
+      if (m.edge[v * EDGE_BYTES] !== ROLE_UPPER) continue;
+      upper++;
+      expect(m.edge[v * EDGE_BYTES + 1]).toBeGreaterThan(0);
       const toYard = [120 - m.position[3 * v]!, 115 - m.position[3 * v + 2]!];
       expect(toYard[0]! * m.normal[3 * v]! + toYard[1]! * m.normal[3 * v + 2]!).toBeGreaterThan(0);
     }
+    expect(upper).toBe(8);
     // outer walls of the courtyard building face away from it
     const v0 = m.index[0]!;
     expect(m.building[v0]).toBe(0);

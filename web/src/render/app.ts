@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { Catalog } from '../data/catalog';
 import { GameClock, type Speed } from '../core/clock';
 import { sunAt, type SunState } from '../core/sun';
+import { isSeason, type Season } from '../core/season';
+import { setTreeSeason } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
@@ -35,6 +37,8 @@ export interface AppHandle {
   sun(): SunState;
   setSpeed(s: Speed): void;
   setTimeOfDay(hours: number): void;
+  /** Move the date to a representative day of the season (sun and trees follow). */
+  setSeason(s: Season): void;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   setReducedMotion(on: boolean): void;
@@ -74,6 +78,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
   shared.uDetail.value = detailLevel(tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2);
+  shared.uKitRadius.value.set(tier.kitRadius[0], tier.kitRadius[1], tier.kitRadius[2]);
 
   const pool = new MeshPool(tier.workers);
   const tiles = new TileManager(
@@ -106,9 +111,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   rig.controls.addEventListener('end', () => scheduleUrl());
 
   const clock = new GameClock(Date.now(), url.paused ? 0 : 1);
+  if (isSeason(url.season)) clock.setSeason(url.season);
   if (url.hours !== null) clock.setTimeOfDay(url.hours);
   let sun = sunAt(clock.date);
   env.setSun(sun);
+  setTreeSeason(clock.season);
 
   let urlTimer = 0;
   function scheduleUrl(): void {
@@ -151,6 +158,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) {
       sun = sunAt(clock.date);
       env.setSun(sun);
+      setTreeSeason(clock.season);
       lastSunUpdate = clock.time;
     }
     rig.update(dt);
@@ -218,6 +226,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     setTimeOfDay: (h) => {
       clock.setTimeOfDay(h);
       lastSunUpdate = -Infinity;
+    },
+    setSeason: (se) => {
+      clock.setSeason(se);
+      lastSunUpdate = -Infinity;
+      env.invalidateShadows();
     },
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),

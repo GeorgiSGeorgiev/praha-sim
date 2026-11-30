@@ -1,5 +1,5 @@
 {
-  "_comment": "Perf and visual-benchmark viewpoints inside the pilot. A place is looked up by exact name in search.json.gz (kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI); the camera looks at it from `distance` m with compass `heading` and `pitch` degrees. `overview` uses the area centre. Ids match docs/visual-benchmark.md.",
+  "_comment": "Perf and visual-benchmark viewpoints inside the pilot. A place is looked up by exact name in search.json.gz (kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI); the camera looks at it from `distance` m with compass `heading` and `pitch` degrees. `overview` uses the area centre. `at: [x, z]` (scene metres) looks at a point instead of a place; `season` sets the season before the time. Ids match docs/visual-benchmark.md.",
   "viewpoints": [
     {
       "id": "overview",
@@ -101,12 +101,12 @@
     },
     {
       "id": "vysehrad-cubist",
-      "place": "Libušina",
-      "kind": 3,
-      "distance": 350,
+      "at": [-150, 2330],
+      "distance": 360,
       "heading": 180,
-      "pitch": 26,
-      "t": "14:00"
+      "pitch": 30,
+      "t": "14:00",
+      "note": "Kovařovic villa, Chochol triple house and Neklanova 30 (all E07) in one frame"
     },
     {
       "id": "castle-panorama",
@@ -155,12 +155,32 @@
     },
     {
       "id": "vysehrad-cubist-near",
-      "place": "Neklanova",
+      "at": [51, 2270],
+      "distance": 70,
+      "heading": 225,
+      "pitch": 14,
+      "t": "14:00",
+      "note": "cubist corner house in Neklanova (E07)"
+    },
+    {
+      "id": "karlovo-autumn",
+      "place": "Karlovo náměstí",
       "kind": 3,
-      "distance": 90,
-      "heading": 200,
-      "pitch": 35,
-      "t": "14:00"
+      "distance": 260,
+      "heading": 160,
+      "pitch": 30,
+      "t": "14:00",
+      "season": "autumn"
+    },
+    {
+      "id": "karlovo-winter",
+      "place": "Karlovo náměstí",
+      "kind": 3,
+      "distance": 260,
+      "heading": 160,
+      "pitch": 30,
+      "t": "12:00",
+      "season": "winter"
     }
   ]
 }

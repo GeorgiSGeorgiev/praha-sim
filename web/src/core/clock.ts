@@ -1,5 +1,6 @@
 // Game clock: 1 game day = 24 real minutes at 1× (60 game seconds per real second).
 // Time is kept as epoch milliseconds so the real calendar (sun, later holidays) applies directly.
+import { SEASON_DAY, seasonOfMonth, type Season } from './season';
 
 export const SPEEDS = [0, 1, 4, 16] as const;
 export type Speed = (typeof SPEEDS)[number];
@@ -38,20 +39,42 @@ export class GameClock {
   get hours(): number {
     return pragueParts(this.time).hours;
   }
+
+  /** Meteorological season of the current Prague date. */
+  get season(): Season {
+    return seasonOfMonth(pragueParts(this.time).month);
+  }
+
+  /** Move to the season's representative day of the current Prague year, keeping the time of day. */
+  setSeason(s: Season): void {
+    const now = pragueParts(this.time);
+    const [m, d] = SEASON_DAY[s];
+    this.time = Date.UTC(now.year, m - 1, d, 11, 0, 0);
+    this.setTimeOfDay(now.hours);
+  }
 }
 
-/** Prague local hours for an epoch time (handles CET/CEST through Intl). */
-export function pragueParts(epochMs: number): { hours: number } {
-  const f = new Intl.DateTimeFormat('en-GB', {
-    timeZone: PRAGUE,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  });
-  const p = f.formatToParts(new Date(epochMs));
+const PRAGUE_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: PRAGUE,
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Prague local date and hours for an epoch time (handles CET/CEST through Intl). */
+export function pragueParts(epochMs: number): { year: number; month: number; day: number; hours: number } {
+  const p = PRAGUE_FORMAT.formatToParts(new Date(epochMs));
   const get = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
-  return { hours: get('hour') + get('minute') / 60 + get('second') / 3600 + (epochMs % 1000) / 3_600_000 };
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+    hours: get('hour') + get('minute') / 60 + get('second') / 3600 + (epochMs % 1000) / 3_600_000,
+  };
 }
 
 /** Parse "hh:mm" to fractional hours (null if malformed). */

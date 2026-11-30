@@ -109,7 +109,7 @@ function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth
   const aR = a0 + (hd + 0.5) / slope;
   if (aR + 0.4 > depth) return;
   const half = w / 2;
-  o.band = BAND.mid;
+  o.band = BAND.far;
   // front wall (wall colour) with its gable, and the glass
   o.k = K.wall;
   o.at(0, f, u - half, yF, a0);
@@ -161,7 +161,7 @@ export function chimneys(o: KitOut, r: FacadeRec, ridge: Ridge): void {
   fr.nx = -fr.tz;
   fr.nz = fr.tx;
   const count = ridge.len > 12 && kitHash(r.seed, 11) < 0.6 ? 2 : 1;
-  o.band = BAND.mid;
+  o.band = BAND.far;
   for (let k = 0; k < count; k++) {
     const t = count === 1 ? 0.3 + 0.4 * kitHash(r.seed, 12) : k === 0 ? 0.22 : 0.78;
     const u = t * ridge.len;

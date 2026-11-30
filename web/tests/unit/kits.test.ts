@@ -6,7 +6,7 @@ import { decodeContainer, maybeGunzip } from '../../src/data/decode';
 import { FACADE_BYTES, parseTile, type Tile } from '../../src/data/tile';
 import { KIT_KIND } from '../../src/render/buildings/facade-shader';
 import { buildKits } from '../../src/render/worker/kits';
-import { BANDS, CELLS } from '../../src/render/worker/kits/kit-out';
+import { BANDS, CELLS, KIND_BAND } from '../../src/render/worker/kits/kit-out';
 import { windowRect } from '../../src/render/worker/kits/facade-rec';
 import { KitView } from '../../src/render/tiles/kit-view';
 
@@ -46,7 +46,7 @@ describe('LOD0 kits', () => {
       if (k.ranges[2 * i + 1]!) bands.add(i % BANDS);
     }
     expect(sum).toBe(k.index.length);
-    expect(bands).toEqual(new Set([0, 1]));
+    expect(bands).toEqual(new Set([0, 1, 2]));
     const p = k.position;
     for (let t = 0; t < tris; t++) {
       const [a, b, c] = [k.index[3 * t]!, k.index[3 * t + 1]!, k.index[3 * t + 2]!];
@@ -56,7 +56,9 @@ describe('LOD0 kits', () => {
       const dot = g[0]! * k.normal[3 * a]! + g[1]! * k.normal[3 * a + 1]! + g[2]! * k.normal[3 * a + 2]!;
       expect(dot).toBeGreaterThanOrEqual(0);
     }
-    const kinds = new Set(k.kind);
+    const kinds = new Set(Array.from(k.kind, (v) => v % KIND_BAND));
+    const kindBands = new Set(Array.from(k.kind, (v) => Math.floor(v / KIND_BAND)));
+    expect(kindBands.size).toBe(BANDS); // far, mid and near pieces all occur
     expect(kinds.has(KIT_KIND.trim)).toBe(true); // cornice, sills
     expect(kinds.has(KIT_KIND.metal)).toBe(true); // balconies, fascia
     expect(kinds.has(0)).toBe(true); // oriel faces carry shader windows
@@ -78,9 +80,9 @@ describe('LOD0 kits', () => {
   it('draws only the cells within the radius, merging neighbours into few ranges', async () => {
     const k = buildKits(await tileWithFacade())!;
     const view = new KitView(k, new THREE.MeshBasicMaterial(), 0, 0);
-    view.update(-1e5, -1e5, 300, 100);
+    view.update(-1e5, 0, -1e5, [300, 200, 100]);
     expect(view.mesh.visible).toBe(false);
-    view.update(500, 500, 2000, 2000);
+    view.update(500, 0, 500, [2000, 2000, 2000]);
     expect(view.mesh.visible).toBe(true);
     const total = view.mesh.geometry.groups.reduce((a, g) => a + g.count, 0);
     expect(total).toBe(k.index.length);

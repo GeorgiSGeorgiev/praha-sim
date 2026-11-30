@@ -108,4 +108,15 @@ test.describe('interaction', () => {
     const after = await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.state());
     expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(200);
   });
+
+  test('the season picker moves the date and the sun', async ({ page }) => {
+    await ready(page, '?pause=1&t=12:00&season=summer');
+    const season = page.getByRole('combobox', { name: 'Season' });
+    await expect(season).toHaveValue('summer');
+    await expect(page.locator('.time')).toContainText('Jul');
+    await season.selectOption('winter');
+    await expect(page.locator('.time')).toContainText('Jan');
+    // the January noon sun in Prague stays below 20°
+    await expect(page.locator('.time')).toContainText(/altitude 1\d\.\d°/);
+  });
 });

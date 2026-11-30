@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { lang, t } from '../i18n';
+import { lang, t, type I18nKey } from '../i18n';
 import { SPEEDS, type Speed } from '../core/clock';
+import { SEASONS, type Season } from '../core/season';
 import type { AppHandle } from '../render/app';
 
-/** Prague time, sun position, time-of-day slider and speed buttons (all keyboard reachable). */
+/** Prague time, sun position, time-of-day slider, season and speed buttons (all keyboard reachable). */
 export function TimeControl({ app }: { app: AppHandle }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -54,6 +55,22 @@ export function TimeControl({ app }: { app: AppHandle }) {
           </button>
         ))}
       </div>
+      <label class="small season">
+        <span class="label">{t('time.season')}</span>{' '}
+        <select
+          value={app.clock.season}
+          onChange={(e) => {
+            app.setSeason((e.currentTarget as HTMLSelectElement).value as Season);
+            setTick((n) => n + 1);
+          }}
+        >
+          {SEASONS.map((s) => (
+            <option key={s} value={s}>
+              {t(`season.${s}` as I18nKey)}
+            </option>
+          ))}
+        </select>
+      </label>
       <div class="small">
         <span class="label">{t('hud.sun')}</span> {t('hud.altitude')} {sun.altitudeDeg.toFixed(1)}° ·{' '}
         {t('hud.azimuth')} {sun.azimuthDeg.toFixed(0)}°

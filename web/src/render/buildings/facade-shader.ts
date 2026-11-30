@@ -131,7 +131,10 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   }
   if (uFacade < 0.5 || uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
   vec2 fw = max(fwidth(vUV), vec2(1e-4));
-  float pix = max(fw.x, fw.y);
+  // vertical metres per pixel decide how much detail shows; at grazing angles only the horizontal
+  // footprint grows, so windows blur sideways into floor bands instead of vanishing
+  float pix = fw.y;
+  float pixMax = max(fw.x, fw.y);
   float y = vUV.y - vFac0.w;
   if (y < 0.0) return wall * 0.72; // plinth below the ground floor level
   int role = int(vEdge.x + 0.5) - (int(vEdge.x + 0.5) / 8) * 8;
@@ -141,7 +144,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w)));
   }
   int shape = int(vFac1.z + 0.5);
-  if (pix > 1.1) {
+  if (pix > 1.1 || pixMax > 2.5) { // far, or so oblique that floor bands would be sub-pixel anyway
     // far away: average wall and glass colour only (the detailed path fades to the same value)
     float g = facGlass(shape);
     glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
@@ -151,11 +154,13 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float gfH = max(vFac0.y, 2.2);
   float stH = max(vFac0.z, 2.2);
   float top = gfH + (floors - 1.0) * stH;
-  if (y > top + 0.05) return wall; // attic or roof wall above the last storey
+  // attic or roof wall above the last storey; upper facades (role 6: stepped volumes and facades
+  // modelled as roof faces) keep the storey grid, their volumes rise above the recorded eave
+  if (y > top + 0.05 && role != 6) return wall;
   int era = int(vFac1.x + 0.5);
   float orn = role == 2 ? 0.0 : vFac1.y; // courtyard sides stay plain
   float detail = 1.0 - smoothstep(0.35, 1.1, pix); // windows stay legible to ~1 m per pixel
-  float fine = 1.0 - smoothstep(0.08, 0.28, pix); // surrounds, joints, rustication fade first
+  float fine = 1.0 - smoothstep(0.08, 0.28, pixMax); // surrounds, joints, rustication fade first
 
   bool ground = y < gfH;
   float fi = ground ? 0.0 : 1.0 + floor((y - gfH) / stH);
@@ -186,11 +191,15 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   vec2 p = vec2(lx - bw * 0.5, fy);
   vec2 lo = vec2(-ww * 0.5, sill);
   vec2 hi = vec2(ww * 0.5, sill + wh);
-  float win = facBox(p, lo, hi, fw);
+  // horizontal coverage blends to the bay's glass share once a pixel spans a good part of a bay
+  float sx = smoothstep(0.25, 0.8, fw.x / bw);
+  float wx = smoothstep(lo.x - fw.x, lo.x + fw.x, p.x) * (1.0 - smoothstep(hi.x - fw.x, hi.x + fw.x, p.x));
+  float wy = smoothstep(lo.y - fw.y, lo.y + fw.y, p.y) * (1.0 - smoothstep(hi.y - fw.y, hi.y + fw.y, p.y));
+  float win = mix(wx, ww / bw, sx) * wy;
   if ((shape == 3 || shape == 4 || shape == 2 || portal) && !shopfront) {
     float r = shape == 2 ? ww : ww * 0.5;
     vec2 c = vec2(0.0, sill + wh - r * (shape == 2 ? 0.25 : 1.0));
-    if (p.y > c.y) win *= 1.0 - smoothstep(-fw.y, fw.y, length(p - c) - r);
+    if (p.y > c.y) win *= 1.0 - (1.0 - sx) * smoothstep(-fw.y, fw.y, length(p - c) - r);
   }
 
   vec3 col = wall;
@@ -203,7 +212,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     float tri = 0.0;
     if (ty > 0.0 && ty < 0.6) tri = step(abs(p.x), hw * (1.0 - ty / 0.6));
     if (by > 0.0 && by < 0.45) tri = max(tri, step(abs(p.x), hw * (1.0 - by / 0.45)));
-    col *= mix(1.0, p.x < 0.0 ? 1.18 : 0.76, tri * detail);
+    col *= mix(1.0, p.x < 0.0 ? 1.18 : 0.76, tri * detail * (1.0 - sx));
   }
   if (uDetail > 0.5 && fine > 0.01) {
     if (era == 11 || era == 12) { // panel joints

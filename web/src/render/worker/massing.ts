@@ -3,12 +3,20 @@
 // corner; y above the tile base) with per-vertex building index, surface kind and wall UVs. The
 // wall UVs and the building index are the hooks for the M2b facade shader.
 import earcut from 'earcut';
-import { BFLAG, QMARGIN, QSCALE, type Tile } from '../../data/tile';
+import { BFLAG, FACADE_BYTES, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { Grow } from './grow';
+import { partyTops } from './party';
 
 export const KIND = { wall: 0, roof: 1, upper: 2, cap: 3 } as const;
 /** Edge role for walls under roof faces (gables, steps): not a footprint edge (section 3 has 1–4). */
 export const ROLE_GABLE = 5;
+/**
+ * Edge role for windowed walls that are not footprint edges: tall level-topped walls under roof
+ * edges (stepped buildings) and near-vertical LOD2 roof faces (facades modelled as roof faces).
+ */
+export const ROLE_UPPER = 6;
+const VERTICAL_NY = 0.26; // roof faces steeper than ~75° are walls
+const UPPER_MIN_H = 2.4; // metres: lower upper walls are parapets and steps, left blank
 export const EDGE_BYTES = 4;
 const NO_EDGES = new Uint8Array(0);
 const CAP_DROP = 0.15; // cap under real roof faces sits this far below roofMin to avoid z-fighting
@@ -91,6 +99,77 @@ class Out {
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
 
+/** Window bays on a synthetic facade `len` metres long, from the building's record bay width. */
+function upperBays(facade: Uint8Array, b: number, len: number): number {
+  const bw = facade[b * FACADE_BYTES + 10]! / 10 || 3;
+  return len >= 0.6 * bw ? Math.max(1, Math.round(len / bw)) : 0;
+}
+
+/**
+ * A near-vertical roof face drawn as a windowed wall: triangulated in its own plane (u along the
+ * face, y up), facing away from the footprint centre (cx, cz); wall UVs run from the wall bottom yb.
+ */
+function facadeFace(
+  o: Out,
+  xz: number[],
+  ys: number[],
+  holes: number[],
+  nx: number,
+  nz: number,
+  cx: number,
+  cz: number,
+  yb: number,
+  b: number,
+  bays: (len: number) => number,
+): void {
+  const hl = Math.hypot(nx, nz) || 1;
+  let ox = nx / hl;
+  let oz = nz / hl;
+  const n = ys.length;
+  let mx = 0;
+  let mz = 0;
+  for (let i = 0; i < n; i++) {
+    mx += xz[2 * i]! / n;
+    mz += xz[2 * i + 1]! / n;
+  }
+  if ((mx - cx) * ox + (mz - cz) * oz < 0) {
+    ox = -ox;
+    oz = -oz;
+  }
+  // u runs along the face to the right as seen from outside (camera right = view dir × up)
+  const tx = oz;
+  const tz = -ox;
+  const uv: number[] = new Array(2 * n);
+  let umin = Infinity;
+  let umax = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const u = xz[2 * i]! * tx + xz[2 * i + 1]! * tz;
+    uv[2 * i] = u;
+    uv[2 * i + 1] = ys[i]!;
+    umin = Math.min(umin, u);
+    umax = Math.max(umax, u);
+  }
+  const tris = earcut(uv, holes, 2);
+  if (!tris.length) return;
+  const len = umax - umin;
+  o.setEdge(ROLE_UPPER, bays(len), 0, 0, len);
+  const v0 = o.vcount;
+  for (let i = 0; i < n; i++)
+    o.vert(xz[2 * i]!, ys[i]!, xz[2 * i + 1]!, ox, 0, oz, uv[2 * i]! - umin, ys[i]! - yb, b, KIND.wall);
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = tris[t]!;
+    const c = tris[t + 1]!;
+    const d = tris[t + 2]!;
+    // counter-clockwise in (u, y) = counter-clockwise seen from outside = front facing
+    const cross =
+      (uv[2 * c]! - uv[2 * a]!) * (uv[2 * d + 1]! - uv[2 * a + 1]!) -
+      (uv[2 * c + 1]! - uv[2 * a + 1]!) * (uv[2 * d]! - uv[2 * a]!);
+    if (cross > 0) o.tri(v0 + a, v0 + c, v0 + d);
+    else o.tri(v0 + a, v0 + d, v0 + c);
+  }
+  o.setEdge(0, 0, 0, 0, 0);
+}
+
 /** Signed area in (x, z); positive for counter-clockwise with x right and z down. */
 function signedArea(xs: number[], zs: number[]): number {
   let a = 0;
@@ -170,51 +249,6 @@ function fillPolygon(
   }
 }
 
-/**
- * Party walls: for every footprint edge (indexed by its first vertex), the highest roofMin (m above
- * base) of the *other* buildings in the tile that share that exact edge, or -Infinity. A wall is only
- * built above its neighbours, so walls between adjoining buildings cost nothing. M2b's facade edge
- * roles (party / exposed party) start from the same matching.
- */
-export function partyTops(tile: Tile): Float32Array {
-  const B = tile.buildings;
-  const nv = B.xz.length / 2;
-  const owner = new Map<string, number[]>(); // edge key -> [building, roofMin, building, roofMin, ...]
-  const keys: string[] = new Array(nv);
-  const bOf = new Uint32Array(nv);
-  let ring = 0;
-  let v = 0;
-  for (let b = 0; b < B.count; b++) {
-    const top = B.roofMin[b]! / 100;
-    for (let r = 0; r < B.rings[b]!; r++, ring++) {
-      const n = B.ringVerts[ring]!;
-      for (let i = 0; i < n; i++) {
-        const a = v + i;
-        const c = v + ((i + 1) % n);
-        const ka = B.xz[2 * a]! * 65536 + B.xz[2 * a + 1]!;
-        const kc = B.xz[2 * c]! * 65536 + B.xz[2 * c + 1]!;
-        const key = ka < kc ? `${ka},${kc}` : `${kc},${ka}`;
-        keys[a] = key;
-        bOf[a] = b;
-        const list = owner.get(key);
-        if (list) list.push(b, top);
-        else owner.set(key, [b, top]);
-      }
-      v += n;
-    }
-  }
-  const out = new Float32Array(nv).fill(-Infinity);
-  for (let a = 0; a < nv; a++) {
-    const list = owner.get(keys[a]!)!;
-    if (list.length < 4) continue;
-    let best = -Infinity;
-    for (let k = 0; k < list.length; k += 2)
-      if (list[k] !== bOf[a] && list[k + 1]! > best) best = list[k + 1]!;
-    out[a] = best;
-  }
-  return out;
-}
-
 export function buildBuildings(tile: Tile): BuildingMesh {
   const B = tile.buildings;
   const o = new Out();
@@ -244,6 +278,8 @@ export function buildBuildings(tile: Tile): BuildingMesh {
       polyHoles = [];
     };
     const nRings = B.rings[b]!;
+    let cx = 0;
+    let cz = 0;
     for (let r = 0; r < nRings; r++, ring++) {
       const n = B.ringVerts[ring]!;
       const hole = B.hole[ring]! === 1;
@@ -253,6 +289,12 @@ export function buildBuildings(tile: Tile): BuildingMesh {
       for (let i = 0; i < n; i++, vq++) {
         xs[i] = q2m(B.xz[2 * vq]!);
         zs[i] = q2m(B.xz[2 * vq + 1]!);
+      }
+      if (r === 0) {
+        for (let i = 0; i < n; i++) {
+          cx += xs[i]! / n;
+          cz += zs[i]! / n;
+        }
       }
       if (hole) polyHoles.push(polyXz.length / 2);
       for (let i = 0; i < n; i++) polyXz.push(xs[i]!, zs[i]!);
@@ -327,11 +369,18 @@ export function buildBuildings(tile: Tile): BuildingMesh {
       }
       const l = Math.hypot(nx, ny, nz) || 1;
       const flip = ny < 0 ? -1 : 1;
-      fillPolygon(o, xz, ys, holes, (flip * ny) / l, (flip * nx) / l, (flip * nz) / l, b, KIND.roof);
+      if (Math.abs(ny) / l < VERTICAL_NY && Math.hypot(nx, nz) > 0)
+        facadeFace(o, xz, ys, holes, nx, nz, cx, cz, yb, b, (len) => upperBays(B.facade, b, len));
+      else fillPolygon(o, xz, ys, holes, (flip * ny) / l, (flip * nx) / l, (flip * nz) / l, b, KIND.roof);
     }
     for (let e = 0; e < ed.length; e += 8) {
       if (ed[e + 7] !== 1) continue;
-      o.setEdge(ROLE_GABLE, 0, 0, 0, Math.hypot(ed[e + 3]! - ed[e]!, ed[e + 4]! - ed[e + 1]!));
+      const len = Math.hypot(ed[e + 3]! - ed[e]!, ed[e + 4]! - ed[e + 1]!);
+      // a tall wall with a level top is a facade of a higher volume; sloped tops are gables
+      const level = Math.abs(ed[e + 2]! - ed[e + 5]!) < 0.6;
+      const facade = level && Math.min(ed[e + 2]!, ed[e + 5]!) - yr > UPPER_MIN_H;
+      if (facade) o.setEdge(ROLE_UPPER, upperBays(B.facade, b, len), 0, 0, len);
+      else o.setEdge(ROLE_GABLE, 0, 0, 0, len);
       wallQuad(
         o,
         ed[e]!,
@@ -345,7 +394,7 @@ export function buildBuildings(tile: Tile): BuildingMesh {
         0,
         yb,
         b,
-        KIND.upper,
+        facade ? KIND.wall : KIND.upper,
       );
     }
     o.setEdge(0, 0, 0, 0, 0);

@@ -48,7 +48,7 @@ export function oriel(o: KitOut, r: FacadeRec, f: Frame, bw: number, lv: Levels)
   const a = -dep;
   const b = w - dep;
   const c = -(w - dep);
-  o.band = BAND.mid;
+  o.band = BAND.far;
   face(o, f, a, dep, b, dep, y0, y1, f.nx, f.nz, true); // front (along the edge)
   face(o, f, a, c, a, dep, y0, y1, -f.tx, -f.tz, true); // front on the previous edge's street
   face(o, f, b, 0, b, dep, y0, y1, f.tx, f.tz, false);
@@ -81,7 +81,7 @@ export function turret(o: KitOut, r: FacadeRec, f: Frame, lv: Levels): void {
   const y0 = lv.gfTop;
   const y1 = lv.eave + 0.7 * r.storeyH;
   if (lv.eave - y0 < 3) return;
-  o.band = BAND.mid;
+  o.band = BAND.far;
   const pts: [number, number][] = [];
   for (let i = 0; i < 8; i++) {
     const t = ((i + 0.5) / 8) * Math.PI * 2;

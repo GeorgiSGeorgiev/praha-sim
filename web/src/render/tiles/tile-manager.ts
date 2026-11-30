@@ -7,6 +7,7 @@ import type { MeshPool } from './mesh-pool';
 import { TileView, type GroundPalette } from './tile-view';
 
 const UPDATE_MS = 250;
+const TREE_NEAR_M = 300; // tiles nearer than this (box distance) draw the full tree geometry
 
 interface Slot {
   entry: TileEntry;
@@ -47,7 +48,7 @@ export class TileManager {
     private readonly shadows: boolean,
     lod0Distance: number,
     private readonly shadowExtent = 0,
-    private readonly kitRadius: [number, number] = [0, 0],
+    private readonly kitRadius: readonly number[] = [0, 0, 0],
   ) {
     const T = catalog.index.tileSize;
     this.limits = [lod0Distance, catalog.index.lodDistances[1]];
@@ -81,7 +82,7 @@ export class TileManager {
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
     const p = camera.position;
-    for (const s of this.slots.values()) s.view?.kits?.update(p.x, p.z, this.kitRadius[0], this.kitRadius[1]);
+    for (const s of this.slots.values()) s.view?.kits?.update(p.x, p.y - s.view.base, p.z, this.kitRadius);
     if (this.shadows) {
       for (const s of this.slots.values()) {
         if (!s.view) continue;
@@ -94,6 +95,7 @@ export class TileManager {
     const queue: { slot: Slot; score: number }[] = [];
     for (const s of this.slots.values()) {
       s.dist = distanceToBox(p.x, p.y, p.z, s.box);
+      s.view?.setTreeDetail(s.dist < TREE_NEAR_M);
       s.want = desiredLod(s.dist, s.view ? s.view.lod : null, this.limits);
       if (s.loading !== null) continue;
       if (s.view && s.view.lod === s.want) continue;

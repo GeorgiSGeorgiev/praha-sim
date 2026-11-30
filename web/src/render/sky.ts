@@ -70,13 +70,14 @@ export class Environment {
       this.sky.material.uniforms.sunPosition!.value.copy(this.sunDir);
     }
     // A low sun is a weaker beam (long path through the air) and the sky carries more of the light,
-    // so shaded faces are not black: in Prague's winter the noon sun stays below ~17°.
+    // so shaded faces are not black (in Prague's winter the noon sun stays below ~17°); the beam
+    // still dominates enough for shadows to read.
     const rise = THREE.MathUtils.clamp(st.altitudeDeg / 6, 0, 1);
     const high = THREE.MathUtils.clamp(st.altitudeDeg / 45, 0, 1);
-    this.sun.intensity = (1.5 + 1.1 * high) * rise;
+    this.sun.intensity = (2.0 + 1.0 * high) * rise;
     this.sun.color.setRGB(1, 0.86 + 0.14 * low, 0.74 + 0.26 * low);
-    this.hemi.intensity = 0.15 + (1.25 - 0.35 * high) * day;
-    this.fill.intensity = 0.45 * day;
+    this.hemi.intensity = 0.12 + (1.0 - 0.3 * high) * day;
+    this.fill.intensity = 0.32 * day;
     this.fill.position.set(-this.sunDir.x, 0.6, -this.sunDir.z);
     if (!(this.sky instanceof GradientSky)) this.fog.color.lerpColors(this.fogNight, this.fogDay, day);
   }

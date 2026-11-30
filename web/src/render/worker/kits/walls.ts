@@ -57,7 +57,7 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
     const d = (0.22 + 0.075 * orn) * (court ? 0.5 : 1);
     const u0 = e.extendStart ? -d : 0;
     const u1 = e.extendEnd ? len + d : len;
-    o.band = BAND.mid;
+    o.band = BAND.far;
     o.k = K.trim;
     o.box(f, u0, u1, lv.eave - 0.24, lv.eave, 0, d);
     o.box(
@@ -77,17 +77,18 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
   }
   // shopfront fascia and entrance canopy -----------------------------------------------------------
   if (street && e.ground === GROUND.shopfront && len > 3) {
-    o.band = BAND.mid;
+    o.band = BAND.far;
     o.k = K.trim;
     o.box(f, 0.25, len - 0.25, lv.gfTop - 0.5, lv.gfTop - 0.14, 0, 0.12);
   }
   if (street && r.extra & KIT_EXTRA.canopy && (e.ground === GROUND.lobby || e.ground === GROUND.shopfront)) {
     const c = e.entrance >= 0 ? (e.entrance + 0.5) * bw : len / 2;
     const half = Math.min(2.5, len / 2 - 0.3);
-    o.band = BAND.mid;
+    o.band = BAND.far;
     o.k = K.trim;
     o.box(f, c - half, c + half, lv.gfTop - 0.4, lv.gfTop - 0.22, 0, 1.6);
   }
+  groundFloor(o, r, e, lv, bw);
   if (r.floors < 2) return;
   const loggia = r.kit & KIT.loggia;
   const panel = r.era === 11 || r.era === 12;
@@ -120,8 +121,13 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
         o.band = BAND.near;
         o.k = K.trim;
         if (r.era === CUBIST) {
-          prism(o, f, c, half + 0.25, wTop + 0.08, 0.55, 0.28); // crystalline hood
-          prism(o, f, c, half + 0.15, fy + win.sill - 0.42, 0.4, 0.2); // and a faceted apron below
+          // crystalline hood and a faceted pyramid panel under the sill: strong light and shade at
+          // any sun angle, so the cubist front reads from the street (mid band: seen to ~300 m)
+          o.band = BAND.mid;
+          prism(o, f, c, half + 0.35, wTop + 0.06, 0.6, 0.4);
+          const ph = Math.min(0.55, (win.sill - 0.15) / 2);
+          if (ph > 0.2)
+            pyramid(o, f, c, fy + win.sill - 0.1 - ph, Math.min(half + 0.2, bw / 2 - 0.1), ph, 0.32);
         } else if (r.kit & KIT.pediment && fl === 1 && street)
           pediment(o, f, c, half + 0.3, hy, (k & 1) === 0 ? 0.5 : 0.32);
         else o.box(f, c - half - 0.16, c + half + 0.16, hy, hy + 0.13, 0, 0.12);
@@ -193,6 +199,86 @@ function pediment(o: KitOut, f: Frame, c: number, half: number, y: number, h: nu
  * Cubist prism: a horizontal wedge whose ridge stands `depth` out from the wall at mid height, with
  * pyramidal ends, so the light breaks on four facets like the crystalline reliefs of Prague cubism.
  */
+/**
+ * Ground-floor rhythm on street fronts: piers between shop windows, and a stone frame (jambs and an
+ * arch ring) round the carriage portal the shader draws in the entrance bay. Mid band.
+ */
+function groundFloor(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, bw: number): void {
+  if (e.role !== ROLE.street || r.groundH < 2.6) return;
+  const { f } = e;
+  o.band = BAND.mid;
+  o.k = K.trim;
+  if (e.ground === GROUND.shopfront || e.ground === GROUND.lobby) {
+    const pw = Math.min(0.32, bw * 0.16);
+    for (let k = 0; k <= e.bays; k++) {
+      const u = k * bw;
+      o.box(f, Math.max(0, u - pw), Math.min(e.len, u + pw), lv.y0, lv.gfTop - 0.5, 0, 0.1);
+    }
+  }
+  if (e.entrance < 0 || r.era > 7) return; // portals: historic tenements up to cubism
+  const c = (e.entrance + 0.5) * bw;
+  const ww = Math.min(bw * 0.8, 2.8);
+  const rad = ww / 2;
+  const top = lv.y0 + r.groundH - 0.35; // shader: sill 0, height ground floor - 0.35
+  const spring = top - rad;
+  if (spring - lv.y0 < 1.2) return;
+  const t = 0.32; // frame width
+  o.box(f, c - rad - t, c - rad, lv.y0, spring, 0, 0.14);
+  o.box(f, c + rad, c + rad + t, lv.y0, spring, 0, 0.14);
+  const SEG = 6;
+  for (let k = 0; k < SEG; k++) {
+    const a0 = Math.PI * (1 - k / SEG);
+    const a1 = Math.PI * (1 - (k + 1) / SEG);
+    const ci0 = Math.cos(a0);
+    const si0 = Math.sin(a0);
+    const ci1 = Math.cos(a1);
+    const si1 = Math.sin(a1);
+    // front face of the ring segment
+    o.at(0, f, c + ci0 * rad, spring + si0 * rad, 0.14);
+    o.at(1, f, c + ci1 * rad, spring + si1 * rad, 0.14);
+    o.at(2, f, c + ci1 * (rad + t), spring + si1 * (rad + t), 0.14);
+    o.at(3, f, c + ci0 * (rad + t), spring + si0 * (rad + t), 0.14);
+    o.poly(4, f.nx, 0, f.nz);
+    // outer rim
+    const cm = Math.cos((a0 + a1) / 2);
+    const sm = Math.sin((a0 + a1) / 2);
+    o.at(0, f, c + ci0 * (rad + t), spring + si0 * (rad + t), 0);
+    o.at(1, f, c + ci1 * (rad + t), spring + si1 * (rad + t), 0);
+    o.at(2, f, c + ci1 * (rad + t), spring + si1 * (rad + t), 0.14);
+    o.at(3, f, c + ci0 * (rad + t), spring + si0 * (rad + t), 0.14);
+    o.poly(4, f.tx * cm, sm, f.tz * cm);
+  }
+  // keystone
+  o.box(f, c - 0.22, c + 0.22, top - 0.05, top + t + 0.15, 0, 0.2);
+}
+
+/** Flat four-sided pyramid on the wall: base centre (c, y), half sizes hw × hh, apex `depth` out. */
+function pyramid(o: KitOut, f: Frame, c: number, y: number, hw: number, hh: number, depth: number): void {
+  const pts: [number, number][] = [
+    [c - hw, y - hh],
+    [c + hw, y - hh],
+    [c + hw, y + hh],
+    [c - hw, y + hh],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const [u0, y0] = pts[i]!;
+    const [u1, y1] = pts[(i + 1) % 4]!;
+    o.at(0, f, u0, y0, 0);
+    o.at(1, f, u1, y1, 0);
+    o.at(2, f, c, y, depth);
+    // outward normal of the facet: towards the facet's base edge and out of the wall
+    const mu = (u0 + u1) / 2 - c;
+    const my = (y0 + y1) / 2 - y;
+    const ml = Math.hypot(mu, my) || 1;
+    const run = ml;
+    const nl = Math.hypot(depth, run);
+    const nu = ((mu / ml) * depth) / nl;
+    const ny = ((my / ml) * depth) / nl;
+    const nd = run / nl;
+    o.poly(3, f.tx * nu + f.nx * nd, ny, f.tz * nu + f.nz * nd);
+  }
+}
+
 function prism(o: KitOut, f: Frame, c: number, half: number, y: number, h: number, depth: number): void {
   const ym = y + h / 2;
   const inset = Math.min(half * 0.45, h * 0.8);

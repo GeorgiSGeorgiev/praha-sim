@@ -38,10 +38,11 @@ export function buildTrees(tile: Tile, g: TerrainGrid): TreeInstances | null {
     matrices[o + 13] = y;
     matrices[o + 14] = z;
     matrices[o + 15] = 1;
-    const k = 0.85 + 0.3 * f;
-    colors[i * 3] = (conifer ? 0.7 : 0.95) * k;
-    colors[i * 3 + 1] = k;
-    colors[i * 3 + 2] = (conifer ? 0.85 : 0.8) * k;
+    // instance data for the season shader (render/tiles/tree-look.ts): tint, flags / 8, seeded value
+    const q = Math.sin(x * 39.3468 + z * 11.135) * 24634.6345;
+    colors[i * 3] = 0.85 + 0.3 * f;
+    colors[i * 3 + 1] = (T.flags[i]! & 7) / 8;
+    colors[i * 3 + 2] = q - Math.floor(q);
   }
   return { count: n, matrices, colors };
 }

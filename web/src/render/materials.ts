@@ -17,6 +17,7 @@ export const shared = {
   uNight: { value: 0 }, // 0 day … 1 night (window lights)
   uDetail: { value: 1 }, // facade detail: 0 low, 1 medium, 2 high (graphics tier)
   uFacade: { value: 1 }, // 0 = facade shading off (profiling override ?facade=0)
+  uKitRadius: { value: new THREE.Vector3() }, // LOD0 kit radius per band (far, mid, near), metres
 };
 
 let detailOverride: number | null = null;
@@ -55,10 +56,17 @@ function patchShadowEdges(): void {
 }
 patchShadowEdges();
 
-export function buildingMaterial(records: THREE.DataTexture): THREE.MeshLambertMaterial {
+/**
+ * Building material for one tile's record texture. `kit` makes the LOD0 kit variant: each kit band
+ * dissolves in (ordered dither) over the outer part of its radius, so pieces never pop. Only that
+ * variant has a `discard`, so the walls keep early depth testing.
+ */
+export function buildingMaterial(records: THREE.DataTexture, kit = false): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const uRecords = { value: records };
+  if (kit) m.defines = { KIT_FADE: '' };
   m.onBeforeCompile = (s) => {
+    s.uniforms.uKitRadius = shared.uKitRadius;
     s.uniforms.uRecords = uRecords;
     s.uniforms.uLens = shared.uLens;
     s.uniforms.uLensPalette = shared.uLensPalette;
@@ -75,8 +83,10 @@ attribute vec2 aFacade;
 uniform sampler2D uRecords;
 uniform sampler2D uLensPalette;
 uniform float uLens;
+uniform vec3 uKitRadius;
 varying vec3 vBColor;
 varying float vSel;
+varying float vKitFade;
 ${FACADE_VERTEX_DECL}
 ${SRGB}
 ivec2 recordTexel(int t) { return ivec2(t % ${RECORD_WIDTH}, t / ${RECORD_WIDTH}); }`,
@@ -87,10 +97,16 @@ ivec2 recordTexel(int t) { return ivec2(t % ${RECORD_WIDTH}, t / ${RECORD_WIDTH}
 int bi = int(aBuilding + 0.5);
 vec4 wallRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi), 0);
 vec4 roofRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi + 1), 0);
-int kind = int(aKind + 0.5);
+int kindRaw = int(aKind + 0.5);
+int kind = kindRaw - (kindRaw / 16) * 16; // kits carry their band in kind + 16 · band
 vec3 base = (kind == 1 || kind == 3) ? roofRec.rgb : wallRec.rgb;
 ${FACADE_VERTEX_MAIN(TEXELS_PER_BUILDING)}
 ${KIT_VERTEX_MAIN}
+#ifdef KIT_FADE
+int kitBand = kindRaw / 16;
+float kitR = kitBand == 0 ? uKitRadius.x : kitBand == 1 ? uKitRadius.y : uKitRadius.z;
+vKitFade = 1.0 - smoothstep(0.72 * kitR, 0.97 * kitR, distance(facWp, cameraPosition));
+#endif
 if (uLens > 0.5) {
   int lv = int(roofRec.a * 255.0 + 0.5);
   base = texelFetch(uLensPalette, ivec2(lv, 0), 0).rgb;
@@ -106,11 +122,16 @@ vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);`,
         `#include <common>
 varying vec3 vBColor;
 varying float vSel;
+varying float vKitFade;
 ${FACADE_FRAGMENT_DECL}`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
-        'vec3 facadeGlow;\nvec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );',
+        `#ifdef KIT_FADE
+if (vKitFade < 0.999 && vKitFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+#endif
+vec3 facadeGlow;
+vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -118,7 +139,7 @@ ${FACADE_FRAGMENT_DECL}`,
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-building-v4';
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v1' : 'praha-building-v5');
   return m;
 }
 

@@ -8,8 +8,11 @@ export interface Tier {
   shadowMapSize: number; // 0 = no shadows
   shadowExtent: number; // metres around the view target covered by the shadow map
   lod0Distance: number; // metres; tiles nearer than this load LOD 0
-  /** LOD0 kit radii in metres from the camera: [mid band (cornices, dormers…), near band (sills, hoods)]. */
-  kitRadius: [number, number];
+  /**
+   * LOD0 kit radii in metres (3D) from the camera, per band: [far (cornices, dormers, chimneys, shop
+   * fascias), mid (balconies, loggias), near (sills, hoods, pilasters)]; 0 turns a band off.
+   */
+  kitRadius: [number, number, number];
   antialias: boolean;
   physicalSky: boolean; // three's scattering Sky shader (~3 ms/frame on integrated GPUs)
   workers: number;
@@ -22,7 +25,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 0,
     shadowExtent: 0,
     lod0Distance: 700,
-    kitRadius: [150, 0],
+    kitRadius: [260, 130, 0],
     antialias: false,
     physicalSky: false,
   },
@@ -32,7 +35,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 2048,
     shadowExtent: 600,
     lod0Distance: 1000,
-    kitRadius: [300, 120],
+    kitRadius: [500, 280, 140],
     antialias: false,
     physicalSky: false,
   },
@@ -42,7 +45,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowMapSize: 4096,
     shadowExtent: 1000,
     lod0Distance: 1600,
-    kitRadius: [500, 250],
+    kitRadius: [800, 450, 250],
     antialias: true,
     physicalSky: true,
   },

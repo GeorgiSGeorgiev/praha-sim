@@ -1,7 +1,10 @@
-// LOD0 kit mesh of one tile: drawn with the tile's building material, only for the cells within the
-// tier's kit radii of the camera (mid band: cornices, balconies, dormers…; near band: sills, hoods,
-// pilasters). Active cells become a few contiguous draw ranges (geometry groups), updated with the
-// tile manager's 250 ms tick and a hysteresis, so nothing is rebuilt per frame.
+// LOD0 kit mesh of one tile: drawn with the tile's kit material (the building material plus a
+// distance fade), only for the cells within the tier's kit radii of the camera (far band: cornices,
+// dormers, chimneys, oriels, shop fascias; mid band: balconies, loggias; near band: sills, hoods,
+// pilasters). Distances are 3D, so a camera high above sees fewer pieces than one at street level.
+// Active cells become a few contiguous draw ranges (geometry groups), updated with the tile
+// manager's 250 ms tick and a hysteresis, so nothing is rebuilt per frame. Cells switch on before
+// their pieces are visible: the material dissolves each band in over the outer part of its radius.
 import * as THREE from 'three';
 import { BANDS, CELLS, CELL_M, type KitMesh } from '../worker/kits/kit-out';
 
@@ -11,7 +14,9 @@ const MARGIN = 40; // buildings reach a little beyond their cell
 export class KitView {
   readonly mesh: THREE.Mesh;
   private readonly ranges: Uint32Array;
-  private readonly active = new Uint8Array(CELLS * CELLS); // 0 off, 1 mid, 2 mid + near
+  private readonly active = new Uint8Array(CELLS * CELLS); // number of bands on: 0 off … 3 all
+  private readonly y0: number;
+  private readonly y1: number;
   private readonly next = new Uint8Array(CELLS * CELLS);
 
   constructor(
@@ -31,6 +36,8 @@ export class KitView {
     g.setIndex(new THREE.BufferAttribute(k.index, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
+    this.y0 = g.boundingBox!.min.y;
+    this.y1 = g.boundingBox!.max.y;
     this.ranges = k.ranges;
     // a material array makes three draw each geometry group (one draw call per group)
     this.mesh = new THREE.Mesh(g, [material]);
@@ -46,9 +53,13 @@ export class KitView {
     return this.mesh.visible ? n : 0;
   }
 
-  /** Recompute the active cells for a camera at scene (x, z); radii in metres (near 0 = none). */
-  update(x: number, z: number, mid: number, near: number): void {
+  /**
+   * Recompute the active cells for a camera at tile-local height `y` above the tile base and scene
+   * (x, z); `radii` per band in metres (0 = band off), largest first.
+   */
+  update(x: number, y: number, z: number, radii: readonly number[]): void {
     let changed = false;
+    const dy = Math.max(this.y0 - y, 0, y - this.y1);
     for (let cj = 0; cj < CELLS; cj++) {
       for (let ci = 0; ci < CELLS; ci++) {
         const c = cj * CELLS + ci;
@@ -56,12 +67,15 @@ export class KitView {
         const minZ = this.oz + cj * CELL_M - MARGIN;
         const dx = Math.max(minX - x, 0, x - (minX + CELL_M + 2 * MARGIN));
         const dz = Math.max(minZ - z, 0, z - (minZ + CELL_M + 2 * MARGIN));
-        const d = Math.hypot(dx, dz);
+        const d = Math.hypot(dx, dy, dz);
         const cur = this.active[c]!;
-        // switch on inside the radius, off only beyond radius × hysteresis
-        const wantMid = d < mid || (cur >= 1 && d < mid * HYSTERESIS);
-        const wantNear = near > 0 && (d < near || (cur === 2 && d < near * HYSTERESIS));
-        const v = wantMid ? (wantNear ? 2 : 1) : 0;
+        // a band switches on inside its radius, off only beyond radius × hysteresis
+        let v = 0;
+        for (let band = 0; band < BANDS; band++) {
+          const r = radii[band] ?? 0;
+          if (r > 0 && (d < r || (cur > band && d < r * HYSTERESIS))) v = band + 1;
+          else break;
+        }
         this.next[c] = v;
         if (v !== cur) changed = true;
       }
@@ -79,7 +93,7 @@ export class KitView {
         const s = this.ranges[i]!;
         const n = this.ranges[i + 1]!;
         if (!n) continue;
-        const on = band === 0 ? a >= 1 : a === 2;
+        const on = a > band;
         if (on && s === end) end = s + n;
         else if (on) {
           if (end > start) g.addGroup(start, end - start, 0);

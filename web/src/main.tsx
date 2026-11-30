@@ -2,11 +2,13 @@ import { render } from 'preact';
 import { facadeOverride } from './render/materials';
 import { signal } from '@preact/signals';
 import './styles.css';
+import './styles-narrow.css';
 import { App, type AppState } from './ui/App';
 import { lang } from './i18n';
 import { Catalog } from './data/catalog';
 import { chooseTier } from './core/tier';
 import { parseUrlState } from './core/url-state';
+import type { Season } from './core/season';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const uiRoot = document.getElementById('ui') as HTMLElement;
@@ -20,14 +22,14 @@ const tier = chooseTier(
   /Mobi|Android/i.test(navigator.userAgent),
 );
 // developer overrides for profiling: ?aa=0|1&shadow=<map size>&facade=0|1|2 (facade detail level)
-// &kits=<mid>,<near> (LOD0 kit radii in metres; kits=0 turns them off)
+// &kits=<far>,<mid>,<near> (LOD0 kit radii in metres; kits=0 turns them off)
 const dev = new URLSearchParams(window.location.search);
 if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';
 if (dev.has('shadow')) tier.shadowMapSize = Number(dev.get('shadow')) || 0;
 if (dev.has('facade')) facadeOverride(Number(dev.get('facade')));
 if (dev.has('kits')) {
-  const [mid, near] = (dev.get('kits') ?? '0').split(',').map(Number);
-  tier.kitRadius = [mid || 0, near || 0];
+  const [far, mid, near] = (dev.get('kits') ?? '0').split(',').map(Number);
+  tier.kitRadius = [far || 0, mid || 0, near || 0];
 }
 const state = signal<AppState>({ phase: 'loading', app: null, index: null, error: null });
 render(<App state={state} tier={tier} />, uiRoot);
@@ -62,6 +64,7 @@ async function start(): Promise<void> {
     look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, false),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
+    setSeason: (s: Season) => app.setSeason(s),
     lens: () => app.interaction.lens(),
     flying: () => app.rig.flying,
     // building under a client point, without selecting it (lets tests find a clickable building)

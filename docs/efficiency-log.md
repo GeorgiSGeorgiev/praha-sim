@@ -178,3 +178,19 @@ Track whether that actually happens.
   - Search does not index notable buildings by name, and the info panel does not say when a building is a curated notable.
   - Benchmark shots live in `test-results/`, which Playwright clears.
 - Setup change proposed: write benchmark shots outside `test-results/` (for example `web/bench-shots/`, git-ignored). Not applied this session.
+
+### 2026-11-30 — M2b round 6 — polish (tree fade and distance, trees out of buildings, black buildings, churches, spring, weak points)
+- Outcome: done for the requests; visual gate still not met (2.95).
+- Main session tokens / cost: n/a
+- Subagents: visual-reviewer × 1 (scores only)
+- Files read (approx.): 25; large reads avoided via: `pp inspect --where` for single rows, the in-app info panel, the `probe` hook
+- Rework:
+  - The pipeline rebuild started before the church edit had landed, so I had to rebuild twice.
+  - Era variants overrode the typology hall dimensions, which made the church a 9-floor grid. Found with `pp inspect`.
+  - The data test copied only `01_boundaries` for the 07 rebuild check.
+  - The hidden browser pane froze rendering, so screenshots were stale. I switched to headed perf shots.
+- Helped:
+  - `pp inspect <layer> --where` is fast and allowed.
+  - `--only <id> --shots` gives quick single-view checks.
+- Hurt / missing: the browser pane is often hidden while the user works remotely; there is no way to render from it then.
+- Setup change applied: benchmark shots go to `web/bench-shots/` (git-ignored); the perf-check skill and the visual-reviewer agent were updated.

@@ -2,14 +2,11 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2b — Prague look (closed after round 5; visual gate NOT met; paused for user review)
+## Current milestone: M2b — Prague look (round 6 polish done; visual gate NOT met; paused for user review)
 Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
 - User decisions (2026-11-29/30): push at the end of each part; pause after each part; CC0 ambientCG textures allowed (none used yet); report misses honestly; **everything must be free**; IPR tree points approved; "one last M2b round" (2026-11-30).
 
-## Parts 1–3, in short
-- Era classifier (held-out accuracy 64.3 % vs target 85 %), era lens, facade parameters, LOD1 facade shader, LOD0 kits, 47,469 IPR trees, low-sun lighting. Details: git log, `docs/schemas.md`.
-
-## Round 5 (2026-11-30): final M2b round + user requests
+## Round 5 (2026-11-30): final M2b round + user requests (parts 1–3: git log, `docs/schemas.md`)
 - **Light:** stronger sun against sky and fill, so shadows read (`render/sky.ts`).
 - **Kits:**
   - Three bands with 3D distance from the camera: far (cornices, dormers, chimneys, oriels, shop fascias), mid (balconies, loggias, string courses, cubist panels, portals, shop piers), near (sills, hoods, pilasters). Radii: Low 260/130/0, Medium 500/280/140, High 800/450/250 m.
@@ -30,19 +27,33 @@ Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era
 - **Phone layout:** the time and settings panel folds behind a ☰ button below 720 px; smaller minimap; the info panel docks at the bottom; no mouse hint on touch screens (`styles-narrow.css`).
 - **Tests:** pipeline 116 unit + 33 data; web 41 unit; e2e 7/7 (new: season picker).
 
+## Round 6 polish (2026-11-30, user requests)
+- **Trees:**
+  - Packed into LOD1 tiles too, so they no longer pop at the LOD switch. They are drawn to 1.5/2.5/4 km (Low/Medium/High) and dissolve over the outer 30 % (`tree-look.ts`, `uTreeRadius`).
+  - Crowns are narrower (0.5 × height) and irregular.
+  - `07_landuse` drops trees inside footprints (3,701), shrinks those whose crown would reach a wall (914) and drops the ones squeezed below 3.5 m (327).
+- **Churches:** typology dimensions now win over era variants (`era_record`). Hall typologies ignore the data floor count. Gothic churches get lancets. The shader draws a single tall storey as one window row (no ground-floor band).
+- **Black buildings:**
+  - Faces steeper than about 66° are walls (was 75°).
+  - Cubist facets are shallower and wall-coloured.
+  - Curtain-wall and dormer glass are lighter.
+  - St. Ignác was black from far away because of its slate roof over a 9-floor apartment-style window grid; it is now a hall.
+- **Variety:** roof colour spread of five looks per building (`palettes.py`); shed or gabled dormers and dormer width per building; shop sign bands in muted colours, shared by the shader and the kit fascia.
+- **Spring:** several greens plus a few white- and pink-flowering trees. Autumn is softer, with yellow-green and brown.
+
 ## Next steps (in order)
 1. **User review** of the live site: seasons, kits fading in, windows on the big blocks, phone layout.
 2. Decide: move on to M3 with the visual gate waived (recommended; 5 rounds stayed at about 3.0–3.1) or keep polishing.
-3. If polishing: per-building roof colour and slate or copper share; facade and dormer variety per plot; ground floors (signage bands, shutters); smaller, noisier tree crowns; tone down near-black curtain-wall towers; a stronger cubist roof and plaster.
+3. If polishing: ground floors first (shop glazing, recessed doors, arcades; blank on residential streets), then a distinct cubist module (roof, two-tone plaster), facade variety per plot, ribbon windows with mullions on modern slabs, glass with frames up close.
 4. Perf on the UHD 630: Medium is still 16–30 ms. Candidates: per-cell tree culling, fewer shadow casters, a cheaper facade path on Low.
 
 ## Blockers / decisions for you
-- **Visual gate:** 3.03 after round 5 (rounds: 3.05, 3.1, 3.13, 3.06, 3.03). Move to M3 with the gate waived?
+- **Visual gate:** 2.95 after round 6 (rounds: 3.05, 3.1, 3.13, 3.06, 3.03, 2.95). Move to M3 with the gate waived?
 - **Accuracy:** 64 % vs the 85 % target (unchanged).
 - **Orthophoto roof colours: blocked**, because no open licence is stated.
 - **UHD 630:** Medium does not hold 60 fps. Low holds 30 fps everywhere.
 - Carried over: ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed.
 
 ## Latest perf / benchmark
-- Perf (2026-11-30, UHD 630, 1920×1080): Medium mean 16.2–29.9 ms, p95 ≤ 40 ms, draws ≤ 159, tris ≤ 1.7 M; Low mean 14.1–24.4 ms, p95 ≤ 26.8 ms; initial download 5.1 MB.
-- Visual benchmark: 3.03 (2026-11-30, round 5), with the history in `docs/visual-benchmark.md`.
+- Perf (2026-11-30, round 6, UHD 630, 1920×1080): Medium mean 14.9–29.8 ms (one 51 ms hitch on parizska-near, p95 30.6), draws ≤ 168, tris ≤ 1.84 M; Low mean 14.9–24.3 ms, p95 ≤ 30.1 ms.
+- Visual benchmark: 2.95 (2026-11-30, round 6), with the history in `docs/visual-benchmark.md`.

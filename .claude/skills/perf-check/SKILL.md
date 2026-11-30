@@ -8,7 +8,7 @@ description: Measure rendering and simulation performance and capture the visual
 ## Commands (run in `web/`, or delegate to the `test-runner` agent)
 ```
 npm run build && npm run perf          # Playwright: fixed viewpoints × tiers → perf table (JSON + markdown)
-npm run bench:visual                   # screenshots → web/test-results/benchmark/<viewpoint>.png
+npm run bench:visual                   # screenshots → web/bench-shots/<viewpoint>.png
 npm run e2e -- --grep popin            # LOD-window pan test (must be 0 pop-ins)
 ```
 Viewpoints and the scoring rubric live in `docs/visual-benchmark.md`, which is the single list.

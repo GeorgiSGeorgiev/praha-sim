@@ -7,7 +7,7 @@ model: sonnet
 
 You judge how believable the rendered Prague looks. You never edit files.
 
-Inputs: screenshot paths (usually `web/test-results/benchmark/*.png`). Read `docs/visual-benchmark.md` (viewpoints and rubric) and, for each viewpoint, only the matching era files in `docs/architecture-of-prague/` (index: `docs/architecture-of-prague.md`).
+Inputs: screenshot paths (usually `web/bench-shots/*.png`). Read `docs/visual-benchmark.md` (viewpoints and rubric) and, for each viewpoint, only the matching era files in `docs/architecture-of-prague/` (index: `docs/architecture-of-prague.md`).
 
 For each screenshot, score 1–5 on:
 - massing and height

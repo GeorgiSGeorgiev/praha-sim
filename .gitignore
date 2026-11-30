@@ -7,6 +7,7 @@ web/public/data/
 node_modules/
 web/dist/
 web/test-results/
+web/bench-shots/
 web/playwright-report/
 web/blob-report/
 *.tsbuildinfo

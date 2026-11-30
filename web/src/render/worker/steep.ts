@@ -1,5 +1,5 @@
-// Steep LOD2 roof faces: facades modelled as roof faces (towers, mansard fronts, stepped volumes)
-// become windowed walls; spires and tower helmets that narrow to a point stay roofs.
+// Steep LOD2 roof faces: near-vertical ones (facades modelled as roof faces: towers, stepped
+// volumes) become windowed walls; mansard slopes, spires and helmets stay roofs.
 //
 // Which side of a near-vertical face is outside cannot be told reliably (the ring orientation of the
 // source model is not consistent, and a tower stands off the footprint centre), so steep faces are
@@ -10,11 +10,17 @@ import earcut from 'earcut';
 import { FACADE_BYTES } from '../../data/tile';
 import { KIND, ROLE_TOWER, ROLE_UPPER, type Out } from './mesh-out';
 
-/** Roof faces steeper than ~66° are walls (towers, mansard fronts) unless they narrow to a point. */
+/** Roof faces steeper than ~66° take this path (both windings); see WALL_MAX_NY for walls. */
 export const VERTICAL_NY = 0.4;
 /** A face narrowing to under this share of its base width (top vs bottom fifth) is a spire. */
 const SPIRE_TOP_SHARE = 0.35;
 const SPIRE_MIN_NY = 0.06; // truly vertical faces are walls even when they taper (lookout towers)
+/**
+ * Only faces steeper than ~80° are walls with windows (facades modelled as roof faces); 66–80°
+ * faces are mansard slopes and stay roof, dormers come from the kits (a museum roof otherwise got
+ * windows on some slopes and not on others).
+ */
+const WALL_MAX_NY = 0.17;
 /** A wall rising this far above the eave (and at least 0.6 × the body height) belongs to a tower ... */
 const TOWER_RISE_M = 8;
 /** ... when it is at most this wide: wider high volumes are ordinary upper storeys. */
@@ -73,7 +79,8 @@ export function steepFace(
   if (!tris.length) return;
   const len = umax - umin;
   const l = Math.hypot(nx, ny, nz) || 1;
-  const spire = Math.abs(ny) / l > SPIRE_MIN_NY && narrowsToTop(uv, ymin, ymax);
+  const slope = Math.abs(ny) / l;
+  const spire = slope > WALL_MAX_NY || (slope > SPIRE_MIN_NY && narrowsToTop(uv, ymin, ymax));
   let k: number;
   let wnx = ox;
   let wny = 0;

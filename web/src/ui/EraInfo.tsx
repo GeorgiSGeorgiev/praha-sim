@@ -26,8 +26,17 @@ export function yearText(rec: BuildingAttrs): string | null {
       ? t('info.yearUpTo').replace('{hi}', String(hi))
       : t('info.yearPeriod').replace('{lo}', String(lo)).replace('{hi}', String(hi));
   }
-  return typeof rec.year === 'number' ? String(rec.year) : null;
+  if (typeof rec.year !== 'number') return null;
+  // RÚIAN often records the approval of a later reconstruction: an exact year from 1990 on for a
+  // building the classifier dates to an older era is flagged (era/crosscheck.py, about two thirds
+  // of such years disagree with Wikidata)
+  const era = typeof rec.structureEra === 'string' ? ERA_ID[rec.structureEra] : undefined;
+  if (rec.year >= RECON_FROM && era !== undefined && era < 12)
+    return t('info.yearRebuilt').replace('{y}', String(rec.year));
+  return String(rec.year);
 }
+
+const RECON_FROM = 1990;
 
 export function EraInfo({ rec }: { rec: BuildingAttrs }) {
   const name = eraName(rec.era);

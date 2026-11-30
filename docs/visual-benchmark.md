@@ -5,7 +5,7 @@ These viewpoints are the quality gate for the "Prague look" (ARCHITECTURE §7A.6
 **Gate:** an average of at least 4.0 and no viewpoint below 3. It must pass before M4, and again before scaling citywide.
 
 ## Viewpoints
-Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relative to a named place, which is looked up in the packed search index (street or POI name), with a distance, heading and pitch. No coordinates are hard-coded. The pilot covers ids 1–8, 12–14, 20, 21 and 25 (plus `overview`); the others wait for the citywide scale-up (M9). Manual bookmarks: `?cam=x,y,z,heading,pitch&t=hh:mm&pause=1`.
+Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relative to a named place, which is looked up in the packed search index (street or POI name), with a distance, heading and pitch. Where no place name fits, `at: [x, z]` gives scene coordinates (the Vyšehrad cubist houses, located with the era lens); `season` picks the season. The pilot covers ids 1–8, 12–14, 20, 21 and 25 (plus `overview`); the others wait for the citywide scale-up (M9). Manual bookmarks: `?cam=x,y,z,heading,pitch&t=hh:mm&pause=1`.
 
 | # | id | Place | Eras covered | cam |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relati
 | 17 | stodulky | Jihozápadní Město | E12 late, E14 | _TBD_ |
 | 18 | bohnice | Bohnice estate | E12 (VVÚ-ETA, L-N, T08B) | _TBD_ |
 | 19 | barrandov | Barrandov | E08 terraces, E12 | _TBD_ |
-| 20 | vysehrad-cubist | Under Vyšehrad | E07 cubist villas | Libušina · 350 m · hdg 180° · pitch 26° · 14:00 |
+| 20 | vysehrad-cubist | Under Vyšehrad | E07 cubist villas | at (−150, 2330) · 360 m · hdg 180° · pitch 30° · 14:00 (Kovařovic villa, triple house, Neklanova 30) |
 | 21 | castle-panorama | Hradčany from Charles Bridge | landmarks, E03 roofscape | Karlův most · 1100 m · hdg 290° · pitch 12° · 15:00 |
 | 22 | village-core | an absorbed village core (e.g. Stodůlky or Kunratice) | E09 | _TBD_ |
 | 23 | vrsovice | Vršovice | E05, E08 | _TBD_ |
@@ -37,7 +37,9 @@ Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relati
 | 1n | old-town-square-near | near shot | 3D kits, cubist relief | Staroměstské náměstí · 90 m · hdg 70° · pitch 12° · 14:00 |
 | 3n | parizska-near | near shot | 3D kits, cubist relief | Pařížská · 70 m · hdg 165° · pitch 12° · 14:00 |
 | 6n | manesova-near | near shot | 3D kits, cubist relief | Mánesova · 80 m · hdg 100° · pitch 14° · 14:00 |
-| 20n | vysehrad-cubist-near | near shot | 3D kits, cubist relief | Neklanova · 90 m · hdg 200° · pitch 35° · 14:00 |
+| 20n | vysehrad-cubist-near | near shot | 3D kits, cubist relief | at (51, 2270) · 70 m · hdg 225° · pitch 14° · 14:00 (cubist corner house, Neklanova) |
+| s1 | karlovo-autumn | Karlovo náměstí | seasons: autumn trees | Karlovo náměstí · 260 m · hdg 160° · pitch 30° · 14:00 · autumn |
+| s2 | karlovo-winter | Karlovo náměstí | seasons: bare trees, January sun | Karlovo náměstí · 260 m · hdg 160° · pitch 30° · 12:00 · winter |
 
 ## Rubric (each 1–5)
 - **Massing:** heights, block structure, courtyards, skyline match reality.
@@ -56,3 +58,4 @@ Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relati
 | 2026-11-30 | M2b part 3 round 2 (LOD0 kits, low-sun lighting, IPR trees) | 3.1 | vysehrad-cubist: 2.4 | Trees and parks good; dormers and cornices read. Weak: uniform roofs, dormers identical white dots, ground floors faint, Anděl camera misplaced (fixed after). |
 | 2026-11-30 | M2b part 3 round 3 (roof age spread, roof-clad dormers, stone ground-floor base, cubist facets at distance, near shots) | 3.13 | andel: 2.8, vysehrad-cubist: 2.8 | First near shots that look like Prague (Mánesova 3.5, Pařížská 3.3). Black fascia slabs, oversized street trees. |
 | 2026-11-30 | M2b part 3 round 4 (trim fascias, grey metal, narrower crowns, smaller street trees) | 3.06 | vysehrad-cubist(-near): 2.5 | Stricter reviewer; roughly flat. **Gate (4.0) not reached after 4 rounds.** Remaining: cubist villas not recognisable, some near-black kit pieces (canopies, fixed after scoring, not re-scored), roof and facade repetition, ground-floor portals and shop rhythm, flat grey modern blocks. |
+| 2026-11-30 | M2b round 5, final (windows on stepped volumes and vertical roof faces, storeys from body height, floor bands at oblique angles, kits dissolve in and reach 500 m, cubist pyramid panels, portal arches, shop piers, stronger sun, seasons; cubist cameras re-aimed) | 3.03 | vysehrad-cubist: 2.3, andel: 2.7 | Flat against round 4. Seasons, windows on big blocks and near shots read well. Still weak: one roof colour everywhere, facade and dormer repetition, ground floors, oversized icosphere trees, near-black glass towers, cubist villas not recognisable from 360 m. **M2b closes with the gate not met (3.0 vs 4.0).** |

@@ -34,7 +34,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 3 | facadeEdges | u8 edge[4·V]: per footprint vertex (the edge to the next vertex of its ring, same order as section 1 `xz`): role (bits 0–2: 1 street, 2 courtyard, 3 open, 4 party) \| corner (bit 3), bays, ground-floor type (street edges only), entrance bay + 1 (0 = none) |
 | 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
 | 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
-| 6 | trees | u16 xz[2T] Δ2 · u8 height[T] (½ m) · u8 flags[T] (bit0 conifer, bit1 estimated); LOD 0 only |
+| 6 | trees | u16 xz[2T] Δ2 · u8 height[T] (½ m) · u8 flags[T] (bit0 conifer, bit1 estimated, bit2 fruit tree: IPR kod_drevin 3); LOD 0 only |
 | 7 | pois | _reserved_ (POIs are in `search.json.gz` and `attrs/`) |
 | 8 | terrain | u32 `[n, cell_cm]` · u16 h[(n+2)²] Δ1 (cm) |
 | 9 | water | u16 polyRings[P] · u16 ringVerts[R] · u16 xz[2V] Δ2 · u16 level[P] (cm) |
@@ -82,6 +82,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
   - footprint edges, extruded from `wallBottom` (the lowest DEM under the footprint or `base_elev`, minus a 0.5 m skirt) up to `roofMin` (the lowest roof-face vertex at this LOD, or the eave if there are no faces);
   - a wall under every roof-face edge used by only one face of the building (exact match on quantized values), down to `roofMin`;
   - a cap at `roofMin` when bit5 is set.
+- **Windowed walls that are not footprint edges** (renderer edge role 6, never stored): upper walls with a level top more than 2.4 m above `roofMin` (stepped volumes), and LOD2 roof faces steeper than ~75° (facades modelled as roof faces). They get bays from the record's bay width and keep the storey grid above the recorded top floor. Sloped-top upper walls stay blank gables (role 5).
 - **LOD 0:** full footprints and all roof faces.
 - **LOD 1:** footprints simplified 0.5 m; buildings < 15 m² dropped; roof faces < 4 m² dropped, and holes < 25 m² inside faces filled.
 - **LOD 2:** footprints simplified 2 m; buildings < 60 m² dropped; no faces; `roofMin` = (roofMin + ridge)/2 (flat prisms).
@@ -141,7 +142,7 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 4 | u8 | structure era (from dates), same ids as `era` |
 | 5 | u8 | flags: bit0 roof_mod (estimate), bit1 infill, bit2 notable override, bit3 heritage, bit4 no direct evidence (prior, shape and context only) |
 | 6 | u8 | renovation: 0 none, 1 restored, 2 insulated_recoloured (estimate) |
-| 7 | u8 | floors above ground (part 2) |
+| 7 | u8 | floors above ground (part 2); when the data floor count and eave describe only a low wing (more than 4 m below the main body, ridge less 5 m on pitched roofs), the storeys come from the body height (`floors_raised` in facade.csv) |
 | 8 | u8 | ground-floor height, dm (part 2) |
 | 9 | u8 | typical storey height, dm (part 2) |
 | 10 | u8 | bay width, dm (part 2) |
@@ -159,7 +160,7 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 28 | u32 | seed (crc32 of `facade:<building_id>`) |
 
 **05_facade_params** writes, in `data/build/<area>/05_facade_params/`:
-- `facade.csv`: building_id, floors, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, kit_bits, kit_extra, their record ids, prominent (fronts a main road or square), wall, trim, roof (#RRGGBB; era × district palettes, estimates).
+- `facade.csv`: building_id, floors, floors_raised, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, kit_bits, kit_extra, their record ids, prominent (fronts a main road or square), wall, trim, roof (#RRGGBB; era × district palettes, estimates).
 - `edges.csv`: one row per footprint edge in EPSG:5514 (building_id, ring, edge, x0, y0, x1, y1, length, role, bays, corner). 14_pack maps each packed (possibly simplified) edge to the nearest original edge of the same building, and recomputes bays from the packed length and the building's bay width.
 
 **04_era_classify** writes, in `data/build/<area>/04_era_classify/`:
@@ -247,7 +248,7 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 | layer | columns |
 |---|---|
 | `landuse` | IPR "Současný stav využití území", which covers the whole area. Columns: ipr_id, kind, class_id, ipr_code (e.g. `BD`, `RPU`, `VPN`), ipr_name, access (`public`, `public_restricted`, `closed`, `purpose`, `private`, `unknown`), overlay (IPR `forma`: bridge, tunnel, underground level…; null = ground level), ground, area_m2 |
-| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), estimate, source (`ipr` = IPR "Sdílená data o zeleni" tree points, kod_vp 71, CC BY 4.0; `osm_node` = OSM trees not within 3 m of an IPR tree; `osm_row` = points every 8 m along `natural=tree_row`, same rule; `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. **CC BY 4.0** (IPR) / **ODbL** (OSM) / estimates |
+| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), fruit (IPR kod_drevin 3), estimate, source (`ipr` = IPR "Sdílená data o zeleni" tree points, kod_vp 71, CC BY 4.0; `osm_node` = OSM trees not within 3 m of an IPR tree; `osm_row` = points every 8 m along `natural=tree_row`, same rule; `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. **CC BY 4.0** (IPR) / **ODbL** (OSM) / estimates |
 | `osm_landuse` | OSM polygons: osm_id, kind, class_id, tag (`key=value` that matched), name, wikidata, access, area_m2. **ODbL** |
 
 **08_pois** writes `pois.gpkg`, layer `pois`: Points (node, or a polygon's representative point) inside the area. **ODbL**.

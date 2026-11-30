@@ -158,3 +158,23 @@ Track whether that actually happens.
   - Reviewer scores drift between rounds (stricter in round 4).
   - The researcher made one wrong attribution (Týn), so spot checks remain needed.
 - Setup change proposed: none. The prague-data skill already says to run `pp publish --area pilot` after 14_pack; I missed it.
+
+### 2026-11-30 — M2b round 5 — final M2b round plus user requests (light, kit pop-in, seasons, windowless blocks, phone layout)
+- Outcome: done for the requests; partial for M2b: the visual gate is still not met (3.03 vs 4.0).
+- Main session tokens / cost: n/a
+- Subagents: test-runner × 1 (28.8k), visual-reviewer × 1 (75.0k)
+- Files read (approx.): 35; large reads avoided via: `pp stats`, schemas, the info panel and the picking probe instead of reading tiles
+- Rework:
+  - A diagnostic script over packed tiles was blocked (rule 1). I found the windowless building through the in-app info panel instead (1 floor, 7.3 m eave, 25.9 m ridge).
+  - The tree shader failed to compile (three declares vColor as vec4 here), so the trees got their own varying.
+  - Python text-mode writes broke a TS string literal and left prettier diffs.
+  - Two overlapping e2e runs killed each other's preview server.
+  - The first perf A/B ran alongside pytest, which made the numbers unreliable.
+  - Running e2e wiped `test-results/benchmark` before the shots could be rechecked.
+- Helped:
+  - The `__praha.probe` hook plus synthetic clicks located the E07 houses in a top-down scan.
+  - The `--query` and `--only` flags in run-perf made the A/B quick.
+- Hurt / missing:
+  - Search does not index notable buildings by name, and the info panel does not say when a building is a curated notable.
+  - Benchmark shots live in `test-results/`, which Playwright clears.
+- Setup change proposed: write benchmark shots outside `test-results/` (for example `web/bench-shots/`, git-ignored). Not applied this session.

@@ -9,7 +9,7 @@ type Praha = {
 async function ready(page: Page, query: string) {
   await page.goto(`/${query}`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
-    timeout: 150_000,
+    timeout: 270_000,
   });
 }
 
@@ -32,7 +32,7 @@ async function buildingPoint(page: Page): Promise<{ x: number; y: number }> {
 }
 
 test.describe('interaction', () => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000); // SwiftShader on a 2-core CI runner: a cold page load can take 3 min
   const errors: string[] = [];
   test.beforeEach(({ page }) => {
     errors.length = 0;

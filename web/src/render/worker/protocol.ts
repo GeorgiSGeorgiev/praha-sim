@@ -1,5 +1,6 @@
 // Messages between the main thread and the mesh workers (all buffers are transferred, not copied).
 import type { SerializedBVH } from 'three-mesh-bvh';
+import type { KitMesh } from './kits/kit-out';
 import type { BuildingMesh } from './massing';
 import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
 import type { TreeInstances } from './trees';
@@ -36,6 +37,8 @@ export interface TilePayload {
   terrain: MeshBuffers;
   landuse: { size: number; data: Uint8Array };
   buildings: BuildingMesh | null;
+  /** LOD0 kit pieces (LOD-0 tiles only), bucketed by cell and band. */
+  kits: KitMesh | null;
   info: BuildingInfo;
   roads: MeshBuffers | null;
   bridges: MeshBuffers | null;
@@ -63,6 +66,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   mesh(t.terrain);
   add(t.landuse.data);
   mesh(t.buildings);
+  mesh(t.kits);
   for (const [k, v] of Object.entries(t.info)) if (k !== 'count') add(v as ArrayBufferView);
   mesh(t.roads);
   mesh(t.bridges);

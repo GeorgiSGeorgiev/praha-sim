@@ -33,6 +33,7 @@ varying vec4 vEdge; // role | corner << 3, bays, ground-floor type, entrance bay
 varying float vEdgeLen;
 varying float vKind;
 varying vec2 vUV;
+varying float vFresnel; // 1 - |cos| of the view angle: glass reflects the sky at grazing angles
 `;
 
 /** Runs after `bi`, `kind` and the base colour are known; may replace `base` with record colours. */
@@ -43,7 +44,7 @@ vec4 r6 = texelFetch(uRecords, recordTexel(${tpb} * bi + 6), 0) * 255.0;
 vec4 r7 = texelFetch(uRecords, recordTexel(${tpb} * bi + 7), 0) * 255.0;
 vec4 r8 = texelFetch(uRecords, recordTexel(${tpb} * bi + 8), 0) * 255.0;
 vFac0 = vec4(1.0, 3.0, 3.0, r8.y * 0.1);
-vFac1 = vec4(r2.x, 0.0, r8.z, r2.z);
+vFac1 = vec4(r2.x, 0.0, mod(r8.z, 16.0), r2.z);
 vFac2 = vec4(3.0, 0.0, 0.0, 0.0);
 vTrim = vec3(0.0);
 if (kind == 0 && aEdge.y > 0.5 && uLens < 0.5) {
@@ -60,8 +61,27 @@ vEdge = aEdge;
 vEdgeLen = aEdgeLen;
 vKind = float(kind);
 vUV = aFacade;
+vec3 facWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vFresnel = 1.0 - abs(dot(normalize(objectNormal), normalize(cameraPosition - facWp)));
 bool hasFacade = r2.x > 0.5 && (r6.x + r6.y + r6.z) > 0.5;
 if (hasFacade) base = (kind == 1 || kind == 3) ? vec3(r7.z, r7.w, r8.x) / 255.0 : r6.xyz / 255.0;
+`;
+
+/** LOD0 kit surface kinds (worker/kits): colours come from the same record as the walls. */
+export const KIT_KIND = { trim: 4, wall: 5, metal: 6, roof: 7, glass: 8, copper: 9 } as const;
+
+/** Runs after FACADE_VERTEX_MAIN: kit pieces take the trim, wall or roof colour of their building. */
+export const KIT_VERTEX_MAIN = /* glsl */ `
+if (kind >= 4) {
+  vec3 kTrim = vec3(r6.w, r7.x, r7.y) / 255.0;
+  vec3 kRoof = vec3(r7.z, r7.w, r8.x) / 255.0;
+  if (!hasFacade) { kTrim = wallRec.rgb * 1.1; kRoof = roofRec.rgb; }
+  if (kind == 4) base = kTrim;
+  else if (kind == 6) base = vec3(0.10, 0.10, 0.11);
+  else if (kind == 7) base = kRoof;
+  else if (kind == 8) base = vec3(0.07, 0.085, 0.10);
+  else if (kind == 9) base = vec3(0.36, 0.55, 0.47);
+}
 `;
 
 export const FACADE_FRAGMENT_DECL = /* glsl */ `
@@ -77,6 +97,14 @@ varying vec4 vEdge;
 varying float vEdgeLen;
 varying float vKind;
 varying vec2 vUV;
+varying float vFresnel;
+
+// window glass: dark interior plus a sky reflection that grows towards grazing view angles
+vec3 facReflect(vec3 glass, float strength) {
+  vec3 sky = vec3(0.30, 0.42, 0.58) * (1.0 - 0.85 * uNight);
+  float f = vFresnel * vFresnel * vFresnel;
+  return mix(glass, sky, clamp((0.1 + 0.6 * f) * strength, 0.0, 0.85));
+}
 
 float facGlass(int shape) {
   if (shape == 8) return 0.75;
@@ -97,6 +125,10 @@ float facBox(vec2 p, vec2 lo, vec2 hi, vec2 fw) {
 vec3 facadeShade(vec3 wall, out vec3 glow) {
   glow = vec3(0.0);
   int kind = int(vKind + 0.5);
+  if (kind >= 4) { // LOD0 kit pieces: flat colour; dormer glass lights up at night
+    if (kind == 8 && uLens < 0.5) glow = vec3(1.0, 0.76, 0.42) * (0.5 * uNight * step(0.6, facHash(floor(vUV.xyx * 0.7))));
+    return wall;
+  }
   if (uFacade < 0.5 || uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
   vec2 fw = max(fwidth(vUV), vec2(1e-4));
   float pix = max(fw.x, fw.y);
@@ -113,7 +145,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     // far away: average wall and glass colour only (the detailed path fades to the same value)
     float g = facGlass(shape);
     glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
-    return mix(wall, vec3(0.08, 0.10, 0.12), g * 0.85);
+    return mix(wall, facReflect(vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
   float floors = max(vFac0.x, 1.0);
   float gfH = max(vFac0.y, 2.2);
@@ -190,12 +222,13 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);
   if (shopfront) glass = vec3(0.10, 0.11, 0.11);
   if (portal) glass = vec3(0.13, 0.085, 0.06);
+  if (!portal) glass = facReflect(glass, shape == 8 ? 1.4 : shopfront ? 0.6 : 1.0);
   col = mix(col, glass, win);
 
   float lit = step(h, 0.36) * uNight;
   glow = win * lit * vec3(1.0, 0.76, 0.42) * (shopfront ? 1.1 : 0.7);
   float gr = facGlass(shape);
-  vec3 avg = mix(wall, vec3(0.08, 0.10, 0.12), gr * 0.85);
+  vec3 avg = mix(wall, facReflect(vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
   glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * uNight), glow, detail);
   return mix(avg, col, detail);
 }

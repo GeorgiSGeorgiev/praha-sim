@@ -83,6 +83,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tier.shadowMapSize > 0,
     tier.lod0Distance,
     tier.shadowExtent * 1.1,
+    tier.kitRadius,
   );
   scene.add(tiles.root);
 

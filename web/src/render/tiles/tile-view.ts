@@ -12,6 +12,7 @@ import {
 import { roofColor, wallColor } from '../style';
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
+import { KitView } from './kit-view';
 import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -85,6 +86,7 @@ export class TileView {
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
   readonly trees: THREE.InstancedMesh | null = null;
+  readonly kits: KitView | null = null;
   private readonly casters: THREE.Mesh[] = [];
   private readonly receivers: THREE.Mesh[] = [];
   private readonly classes: Uint8Array;
@@ -196,6 +198,11 @@ export class TileView {
       mesh.userData.tile = this;
       this.group.add(mesh);
       this.buildings = mesh;
+      if (p.kits && p.kits.index.length) {
+        this.kits = new KitView(p.kits, bm, p.tx * TILE, p.tz * TILE);
+        this.receivers.push(this.kits.mesh);
+        this.group.add(this.kits.mesh);
+      }
     }
   }
 

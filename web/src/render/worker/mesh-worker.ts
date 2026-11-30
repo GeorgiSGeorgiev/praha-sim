@@ -8,6 +8,7 @@ import { terrainGrid, terrainMesh } from './terrain-mesh';
 import { buildWater } from './water-mesh';
 import { buildBvh } from './bvh';
 import { buildTrees } from './trees';
+import { buildKits } from './kits';
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
@@ -26,6 +27,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     terrain: terrainMesh(grid),
     landuse: tile.landuse,
     buildings,
+    kits: tile.lod === 0 && B.count ? buildKits(tile) : null, // LOD0 kit pieces near the camera only
     info: {
       count: B.count,
       id: B.id,

@@ -20,10 +20,15 @@ const tier = chooseTier(
   /Mobi|Android/i.test(navigator.userAgent),
 );
 // developer overrides for profiling: ?aa=0|1&shadow=<map size>&facade=0|1|2 (facade detail level)
+// &kits=<mid>,<near> (LOD0 kit radii in metres; kits=0 turns them off)
 const dev = new URLSearchParams(window.location.search);
 if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';
 if (dev.has('shadow')) tier.shadowMapSize = Number(dev.get('shadow')) || 0;
 if (dev.has('facade')) facadeOverride(Number(dev.get('facade')));
+if (dev.has('kits')) {
+  const [mid, near] = (dev.get('kits') ?? '0').split(',').map(Number);
+  tier.kitRadius = [mid || 0, near || 0];
+}
 const state = signal<AppState>({ phase: 'loading', app: null, index: null, error: null });
 render(<App state={state} tier={tier} />, uiRoot);
 

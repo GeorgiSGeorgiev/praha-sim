@@ -1,6 +1,11 @@
 // Materials: Lambert (cheap on integrated GPUs, keeps fog and shadows) with small shader injections.
 import * as THREE from 'three';
-import { FACADE_FRAGMENT_DECL, FACADE_VERTEX_DECL, FACADE_VERTEX_MAIN } from './buildings/facade-shader';
+import {
+  FACADE_FRAGMENT_DECL,
+  FACADE_VERTEX_DECL,
+  FACADE_VERTEX_MAIN,
+  KIT_VERTEX_MAIN,
+} from './buildings/facade-shader';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
@@ -27,6 +32,28 @@ export function detailLevel(tierLevel: number): number {
 }
 
 const SRGB = 'vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }';
+
+/**
+ * Shadows fade out towards the edge of the shadow map (directional lights only), so neither the
+ * square of the shadow frustum nor shadows of casters entering it pop in when the camera moves.
+ * Patched once into three's shared chunk, so terrain, roads and buildings all get it.
+ */
+function patchShadowEdges(): void {
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+  if (chunk.includes('shadowEdgeFade')) return;
+  const cut = chunk.indexOf('getPointShadow');
+  const head = cut > 0 ? chunk.slice(0, cut) : chunk;
+  const tail = cut > 0 ? chunk.slice(cut) : '';
+  const fade =
+    'float shadowEdgeFade( vec4 c ) { vec2 e = min( c.xy, 1.0 - c.xy ); return smoothstep( 0.0, 0.15, min( e.x, e.y ) ); }\n';
+  const patched = head.replaceAll(
+    'return mix( 1.0, shadow, shadowIntensity );',
+    'return mix( 1.0, shadow, shadowIntensity * shadowEdgeFade( shadowCoord ) );',
+  );
+  if (patched === head) return; // three changed the chunk: keep its behaviour rather than break shaders
+  THREE.ShaderChunk.shadowmap_pars_fragment = fade + patched + tail;
+}
+patchShadowEdges();
 
 export function buildingMaterial(records: THREE.DataTexture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -63,6 +90,11 @@ vec4 roofRec = texelFetch(uRecords, recordTexel(${TEXELS_PER_BUILDING} * bi + 1)
 int kind = int(aKind + 0.5);
 vec3 base = (kind == 1 || kind == 3) ? roofRec.rgb : wallRec.rgb;
 ${FACADE_VERTEX_MAIN(TEXELS_PER_BUILDING)}
+${KIT_VERTEX_MAIN}
+if (uLens > 0.5) {
+  int lv = int(roofRec.a * 255.0 + 0.5);
+  base = texelFetch(uLensPalette, ivec2(lv, 0), 0).rgb;
+}
 // soft ground contact: walls darken towards their foot
 float ao = (kind == 0 || kind == 2) ? mix(0.72, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
 vBColor = srgb2lin(base) * ao;
@@ -86,7 +118,7 @@ ${FACADE_FRAGMENT_DECL}`,
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-building-v3';
+  m.customProgramCacheKey = () => 'praha-building-v4';
   return m;
 }
 

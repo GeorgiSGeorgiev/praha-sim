@@ -87,6 +87,16 @@ def test_storeys_follow_the_real_eave_height():
     assert 2.4 <= p["bay_w"] <= 3.2
 
 
+def test_a_low_wing_floor_count_on_a_tall_body_is_replaced_by_storeys_from_the_body():
+    # 1 floor and a 7.3 m eave (a courtyard wing of a complex LOD2 roof) under a 25.9 m hipped ridge
+    p = F.building(_row(floors=1.0, eave_h=7.3, ridge_h=25.9), E05, "mixed", False, None)
+    assert p["floors_raised"] and 5 <= p["floors"] <= 7
+    assert 3.0 <= p["storey_h"] <= 4.5
+    # consistent data stays as it is
+    q = F.building(_row(ridge_h=24.0), E05, "mixed", False, None)
+    assert q["floors"] == 5 and not q["floors_raised"]
+
+
 def test_shops_make_a_shopfront_and_a_long_tenement_front_a_portal():
     assert F.building(_row(shops=2), E05, "mixed", False, None)["ground_floor"] == "shopfront"
     assert F.building(_row(), E05, "mixed", False, None)["ground_floor"] == "portal"

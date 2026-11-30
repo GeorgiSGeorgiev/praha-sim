@@ -66,6 +66,21 @@ def era_record(params: dict[str, dict], era: str, typology: str, variant: str | 
     return p
 
 
+PITCH_ALLOW_M = 5.0  # a pitched roof's height above the eave allowed for when the eave is unreliable
+
+
+def main_body_height(eave: float, ridge, roof_shape) -> float:
+    """Height of the building's main body: the ridge less a typical roof for pitched shapes."""
+    try:
+        r = float(ridge)
+    except (TypeError, ValueError):
+        return eave
+    if math.isnan(r):
+        return eave
+    pitched = isinstance(roof_shape, str) and roof_shape not in ("flat", "")
+    return max(eave, r - (PITCH_ALLOW_M if pitched else 0.0))
+
+
 def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | None) -> dict:
     """Facade parameters for one building. `row` keys: building_id, era, typology, floors, eave_h,
     roof_shape, residential, shops, street_m, block."""
@@ -76,6 +91,12 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
     gh = _mid(p.get("ground_h", [3.5, 4.0]), 0.85 if shops else 0.4)
     st_mid = _mid(p.get("storey_h", [3.0, 3.4]))
     floors = row["floors"] if row["floors"] and not math.isnan(row["floors"]) else None
+    body = main_body_height(eave, row.get("ridge_h"), row.get("roof_shape"))
+    raised = False
+    if floors and body > eave + 4.0 and floors * p.get("storey_h", [2.6, 4.5])[1] < 0.6 * body:
+        # the floor count and the eave describe a low wing (complex LOD2 roofs): the facade of the
+        # main body would get one huge storey, so derive the storeys from the body height instead
+        floors, eave, raised = None, body, True
     if ov.get("floors"):
         floors = int(ov["floors"])
     if not floors:
@@ -133,6 +154,7 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
     details = ov.get("details") or p.get("details") or []
     return {
         "floors": floors,
+        "floors_raised": raised,
         "ground_h": round(gh, 2),
         "storey_h": round(storey, 2),
         "bay_w": round(bay_w, 2),

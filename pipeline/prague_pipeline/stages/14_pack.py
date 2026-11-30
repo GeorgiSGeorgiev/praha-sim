@@ -144,6 +144,8 @@ def run(ctx: Context) -> StageReport:
             np.floor(shapely.get_y(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
         )
         flags = tr["kind"].to_numpy(dtype=int) | np.where(tr["estimate"].astype(bool), 2, 0)
+        if "fruit" in tr:
+            flags = flags | np.where(tr["fruit"].fillna(False).astype(bool), 4, 0)
         arr = np.column_stack(
             [
                 shapely.get_x(tr.geometry.to_numpy()),

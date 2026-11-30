@@ -55,7 +55,16 @@ def _edge_aggregates(seg: pd.DataFrame, role: np.ndarray, corner: np.ndarray, n:
 
 def run(ctx: Context) -> StageReport:
     rep = StageReport()
-    cols = ["building_id", "floors_ipr", "floors_ruian", "eave_h", "roof_shape_name", "residential", "ku_kod"]
+    cols = [
+        "building_id",
+        "floors_ipr",
+        "floors_ruian",
+        "eave_h",
+        "ridge_h",
+        "roof_shape_name",
+        "residential",
+        "ku_kod",
+    ]
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings", columns=cols)
     b = b.sort_values("building_id").reset_index(drop=True)
     era = (
@@ -110,6 +119,7 @@ def run(ctx: Context) -> StageReport:
             "typology": typ,
             "floors": floors[i],
             "eave_h": b["eave_h"].iat[i],
+            "ridge_h": b["ridge_h"].iat[i],
             "roof_shape": b["roof_shape_name"].iat[i],
             "residential": bool(b["residential"].iat[i]),
             "shops": shop_n[i],
@@ -160,6 +170,7 @@ def run(ctx: Context) -> StageReport:
     length = seg["length"].to_numpy()
     rep.counts = {
         "buildings": len(fac),
+        "floors_raised_from_ridge": int(fac["floors_raised"].sum()),
         "edges": len(edges_out),
         "role_length_share": {
             E.ROLE_NAMES[r]: round(float(length[role == r].sum() / length.sum()), 3) for r in E.ROLE_NAMES

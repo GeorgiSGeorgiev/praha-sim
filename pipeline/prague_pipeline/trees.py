@@ -30,6 +30,7 @@ SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill")
 STREET_TREE_FACTOR = 0.7  # estimate: street trees are pruned and younger than park trees
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
+IPR_FRUIT = 3  # kod_drevin 3: fruit trees (blossom in spring in the renderer)
 
 
 def _num(v) -> float:
@@ -108,6 +109,7 @@ def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
             "y": shapely.get_y(points.geometry.to_numpy()),
             "height_m": base * _jitter(keys),
             "leaf": leaf,
+            "fruit": (code == IPR_FRUIT).to_numpy() if code is not None else False,
             "estimate": True,  # the position is surveyed, the height is not
             "source": "ipr",
             "osm_id": None,
@@ -169,7 +171,8 @@ def wood_fill(woods: np.ndarray, taken: np.ndarray) -> pd.DataFrame:
 def to_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
     df = df.round({"height_m": 1}).sort_values(["source", "x", "y"], kind="stable").reset_index(drop=True)
     df["kind"] = df["leaf"].map(KIND).fillna(0).astype(int)
+    df["fruit"] = df["fruit"].fillna(False).astype(bool) if "fruit" in df else False
     geom = shapely.points(df["x"].to_numpy(), df["y"].to_numpy())
     return gpd.GeoDataFrame(
-        df[["height_m", "kind", "estimate", "source", "osm_id"]], geometry=geom, crs="EPSG:5514"
+        df[["height_m", "kind", "fruit", "estimate", "source", "osm_id"]], geometry=geom, crs="EPSG:5514"
     )

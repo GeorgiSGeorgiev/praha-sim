@@ -79,9 +79,11 @@ class Palettes:
             j = 1 + (2 * _hash("roofj", building) - 1) * 0.05
             return tuple(int(max(0, min(255, round(v * j)))) for v in base)
         r, g, b = self.pick(code, "roof", ku, None, building, block)
-        # clay and slate roofs weather unevenly: per-building darkening and a drift towards brown
-        w = 0.72 + 0.28 * _hash("weather", building)
-        t = 0.45 * _hash("brown", building)
-        brown = (112, 78, 62)
-        mix = [(1 - t) * c + t * bc for c, bc in zip((r, g, b), brown, strict=True)]
+        # clay and slate roofs weather unevenly (estimate): per building, a mild darkening plus a drift
+        # towards one of three ages: freshly re-tiled orange, weathered brown, or old grey-brown
+        w = 0.84 + 0.16 * _hash("weather", building)
+        u = _hash("age", building)
+        target = (198, 104, 66) if u < 0.25 else (118, 82, 64) if u < 0.75 else (104, 94, 88)
+        t = (0.2 + 0.25 * _hash("drift", building)) if u < 0.25 else 0.45 * _hash("drift", building)
+        mix = [(1 - t) * c + t * tc for c, tc in zip((r, g, b), target, strict=True)]
         return tuple(int(max(0, min(255, round(c * w)))) for c in mix)

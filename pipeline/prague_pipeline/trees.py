@@ -27,6 +27,7 @@ WOOD_CLASSES = {16, 17}  # forest, trees
 DEFAULT_H = {"broadleaved": 12.0, "needleleaved": 15.0, None: 11.0}
 KIND = {"broadleaved": 0, "needleleaved": 1}
 SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill")
+STREET_TREE_FACTOR = 0.7  # estimate: street trees are pruned and younger than park trees
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
 
@@ -96,6 +97,11 @@ def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
     leaf = code.map(IPR_LEAF).to_numpy(dtype=object) if code is not None else np.full(len(points), None)
     keys = ("ipr" + points["objectid"].astype(str)).to_numpy()
     base = np.array([DEFAULT_H.get(x, DEFAULT_H[None]) for x in leaf])
+    # trees with a street-row id (id_strom) stand in streets, pruned smaller than park trees (estimate)
+    if "id_strom" in points:
+        sid = points["id_strom"]
+        street = (sid.notna() & (sid.astype(str).str.len() > 0)).to_numpy()
+        base = np.where(street, base * STREET_TREE_FACTOR, base)
     return pd.DataFrame(
         {
             "x": shapely.get_x(points.geometry.to_numpy()),

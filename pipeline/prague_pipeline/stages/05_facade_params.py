@@ -168,6 +168,9 @@ def run(ctx: Context) -> StageReport:
         "corner": fac["corner"].value_counts().to_dict(),
         "roof_material": fac["roof_material"].value_counts().to_dict(),
         "window": fac["window"].value_counts().to_dict(),
+        "kits": {k: int((fac["kit_bits"] & v).astype(bool).sum()) for k, v in F.KIT.items()}
+        | {k: int((fac["kit_extra"] & v).astype(bool).sum()) for k, v in F.KIT_EXTRA.items()}
+        | {"dormers": int((fac["dormers"] > 0).sum())},
         "prominent": int(fac["prominent"].sum()),
         "floors_median": float(fac["floors"].median()),
         "storey_h_p10_p50_p90": [round(float(q), 2) for q in fac["storey_h"].quantile([0.1, 0.5, 0.9])],

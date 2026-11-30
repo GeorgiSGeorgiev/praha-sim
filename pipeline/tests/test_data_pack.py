@@ -91,3 +91,25 @@ def test_edge_section_matches_the_footprints_and_party_walls_have_no_windows(are
             assert ((role >= 1) & (role <= 4)).all()
             roles += np.bincount(role, minlength=8)
     assert roles[1] > 0 and roles[4] > 0  # streets and party walls both occur
+
+
+@params
+def test_kit_bits_follow_the_era_detail_lists(area):
+    """Section 2 byte 27 (LOD0 kits): historic eras mostly carry a cornice, panel and glass eras rarely."""
+    from prague_pipeline.pack.facade_pack import OFF, RECORD_BYTES
+    from prague_pipeline.pack.tiles import SEC_FACADE
+
+    out, idx = _index(area)
+    recs = []
+    for t in idx["tiles"]:
+        _, s = decode_container((out / "tiles" / "0" / f"{t['tx']}_{t['tz']}.bin.gz").read_bytes())
+        if len(s[SEC_BUILDINGS][0]):
+            recs.append(s[SEC_FACADE][0].reshape(-1, RECORD_BYTES))
+    rec = np.concatenate(recs)
+    era, kit = rec[:, 0], rec[:, OFF["kit"] + 1]
+    historic = np.isin(era, [3, 4, 5, 6])
+    assert historic.sum() > 100
+    assert (kit[historic] & 1).mean() > 0.8, "baroque to art nouveau buildings should mostly get a cornice"
+    # panel and glass eras have no cornice in their detail list (typologies such as churches may add one)
+    assert (kit[np.isin(era, [11, 12, 14])] & 1).mean() < 0.05
+    assert ((rec[:, OFF["kit"]] & 15) <= 9).all(), "window shape stays in the low nibble"

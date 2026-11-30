@@ -96,9 +96,11 @@ def fill_params(rec: np.ndarray, b: pd.DataFrame, fac: pd.DataFrame | None) -> N
         for k in range(3):
             rec[:, OFF[name] + k] = h.str[1 + 2 * k : 3 + 2 * k].apply(lambda s: int(s, 16)).to_numpy()
     rec[:, OFF["plinth_dm"]] = _dm((b["base_abs"] - b["wall_bottom"]).to_numpy())
-    rec[:, OFF["kit"]] = (
-        f["window_id"].fillna(0).astype(int).to_numpy()
-    )  # low byte: window shape (until part 3)
+    # byte 26: window shape | kit extras << 4 (chimney, canopy); byte 27: LOD0 kit bits (facade/params.KIT)
+    extra = f["kit_extra"].fillna(0).astype(int).to_numpy() if "kit_extra" in f else 0
+    rec[:, OFF["kit"]] = f["window_id"].fillna(0).astype(int).to_numpy() | (extra << 4)
+    if "kit_bits" in f:
+        rec[:, OFF["kit"] + 1] = f["kit_bits"].fillna(0).astype(int).to_numpy()
 
 
 # --- facade edges (tile section 3) --------------------------------------------------------------------

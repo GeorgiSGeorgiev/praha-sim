@@ -21,6 +21,22 @@ DORMERS = {"none": 0, "few": 1, "many": 2}
 WEALTH_POS = {"rich": 0.8, "mixed": 0.5, "plain": 0.2}
 GREEN_ROOF_SHARE = 0.2  # estimate
 
+# LOD0 kit bits (record byte 27) and extras (byte 26 high nibble); docs/schemas.md section 2
+KIT = {
+    "cornice": 1,
+    "string_course": 2,
+    "window_surround": 4,
+    "sill": 8,
+    "balcony_iron": 16,
+    "loggia": 32,
+    "pediment": 64,
+    "pilaster": 128,
+}
+KIT_EXTRA = {"chimney": 1, "canopy": 2}
+# seeded shares of eligible buildings that get an optional kit (estimates: not every tenement has them)
+BALCONY_SHARE = 0.55
+LOGGIA_SHARE = 0.85
+
 
 def _u(*parts: object) -> float:
     return (zlib.crc32(":".join(map(str, parts)).encode()) % 10000) / 10000.0
@@ -39,7 +55,7 @@ def era_record(params: dict[str, dict], era: str, typology: str, variant: str | 
     p = dict(params.get(era) or {})
     if typology and typology in params:
         t = params[typology]
-        for k in ("floors", "storey_h", "ground_h", "bay_w", "window", "ground_floor", "ornament"):
+        for k in ("floors", "storey_h", "ground_h", "bay_w", "window", "ground_floor", "ornament", "details"):
             if k in t:
                 p[k] = t[k]
     vp = (p.get("variant_params") or {}).get(variant) if variant else None
@@ -114,6 +130,7 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         DORMERS.get((p.get("roof") or {}).get("dormers", "none"), 0) if roof_shape not in ("flat",) else 0
     )
     attic = 1 if roof_shape == "mansard" else 0
+    details = ov.get("details") or p.get("details") or []
     return {
         "floors": floors,
         "ground_h": round(gh, 2),
@@ -126,7 +143,36 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         "dormers": dormers,
         "attic": attic,
         "window": ov.get("window") or (p.get("window") or {}).get("shape", "rect"),
+        **kits(details, ornament, bool(row["residential"]), bid, roof_shape),
     }
+
+
+def kits(details: list[str], ornament: int, residential: bool, bid: int, roof_shape: str) -> dict:
+    """Which LOD0 kit pieces a building gets: the era's researched detail list, gated by ornament."""
+    d = set(details)
+    bits = 0
+    if "cornice" in d:
+        bits |= KIT["cornice"]
+    if "string_course" in d and ornament >= 2:
+        bits |= KIT["string_course"]
+    if "window_surround" in d and ornament >= 2:
+        bits |= KIT["window_surround"] | KIT["sill"]
+    if "sill" in d:
+        bits |= KIT["sill"]
+    if "balcony_iron" in d and ornament >= 3 and residential and _u("balc", bid) < BALCONY_SHARE:
+        bits |= KIT["balcony_iron"]
+    if d & {"loggia", "balcony_continuous"} and residential and _u("logg", bid) < LOGGIA_SHARE:
+        bits |= KIT["loggia"]
+    if d & {"pediment_triangular", "pediment_segmental"} and ornament >= 4:
+        bits |= KIT["pediment"]
+    if "pilaster" in d and ornament >= 5:
+        bits |= KIT["pilaster"]
+    extra = 0
+    if "chimney" in d and roof_shape != "flat":
+        extra |= KIT_EXTRA["chimney"]
+    if "canopy" in d:
+        extra |= KIT_EXTRA["canopy"]
+    return {"kit_bits": bits, "kit_extra": extra}
 
 
 def ids(fp: dict) -> dict:

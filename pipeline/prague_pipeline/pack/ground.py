@@ -15,6 +15,16 @@ from .raster import fill
 LOD_RASTER = {0: 1024, 1: 256, 2: 64}
 OUTSIDE = 255
 UNKNOWN = 0
+WATER = 14
+# Tree canopy painted into the ground of far tiles (landuse.CLASSES 30): LOD 0 tiles draw every
+# tree, LOD 1 tiles draw them out to the tier's tree distance and LOD 2 tiles none, so from afar the
+# crowns live on as dark green ground and parks do not turn into lawns. Drawn at CANOPY_RES and
+# pooled to the LOD's raster (a pixel is canopy when at least half of it is under crowns).
+CANOPY = 30
+CANOPY_LODS = (1, 2)
+CANOPY_RES = 256
+CANOPY_R = (0.2, 0.15)  # crown radius / tree height: broadleaf, conifer (the renderer's crowns)
+CANOPY_MIN_R = 2.0
 
 
 class Layer:
@@ -31,7 +41,39 @@ class Layer:
         return np.sort(self.tree.query(box, predicate="intersects"))
 
 
-def tile_raster(tx: int, tz: int, lod: int, ipr: Layer, osm: Layer) -> np.ndarray:
+def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
+    """(CANOPY_RES, CANOPY_RES) bool, rows = z: pixel centres under a tree crown. `trees` rows:
+    x, z (scene metres), height (m), flags (bit 0 conifer)."""
+    n = CANOPY_RES
+    res = TILE_SIZE / n
+    mask = np.zeros((n, n), dtype=bool)
+    x0, z0 = tx * TILE_SIZE, tz * TILE_SIZE
+    for x, z, h, fl in trees:
+        r = max(CANOPY_MIN_R, CANOPY_R[int(fl) & 1] * float(h))
+        c0 = max(0, int((x - r - x0) / res))
+        c1 = min(n, int((x + r - x0) / res) + 1)
+        r0 = max(0, int((z - r - z0) / res))
+        r1 = min(n, int((z + r - z0) / res) + 1)
+        if c0 >= c1 or r0 >= r1:
+            continue
+        cx = x0 + (np.arange(c0, c1) + 0.5) * res - x
+        cz = z0 + (np.arange(r0, r1) + 0.5) * res - z
+        mask[r0:r1, c0:c1] |= cz[:, None] ** 2 + cx[None, :] ** 2 <= r * r
+    return mask
+
+
+def paint_canopy(canvas: np.ndarray, mask: np.ndarray) -> int:
+    """Paint CANOPY where at least half of a canvas pixel is under crowns (not on water or outside)."""
+    k = mask.shape[0] // canvas.shape[0]
+    cover = mask.reshape(canvas.shape[0], k, canvas.shape[1], k).mean(axis=(1, 3)) >= 0.5 if k > 1 else mask
+    hit = cover & (canvas != WATER) & (canvas != OUTSIDE)
+    canvas[hit] = CANOPY
+    return int(hit.sum())
+
+
+def tile_raster(
+    tx: int, tz: int, lod: int, ipr: Layer, osm: Layer, trees: np.ndarray | None = None
+) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
     x0, z0 = tx * TILE_SIZE, tz * TILE_SIZE
@@ -43,4 +85,6 @@ def tile_raster(tx: int, tz: int, lod: int, ipr: Layer, osm: Layer) -> np.ndarra
     if open_px.any():
         for i in osm.in_box(box):
             fill(canvas, shapely.intersection(osm.geoms[i], box), int(osm.classes[i]), x0, z0, res, open_px)
+    if lod in CANOPY_LODS and trees is not None and len(trees) and size <= CANOPY_RES:
+        paint_canopy(canvas, canopy_mask(trees, tx, tz))
     return canvas

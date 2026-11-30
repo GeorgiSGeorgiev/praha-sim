@@ -120,7 +120,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base, extra),
         }
-        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm)
+        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)))
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]
         if inp.edges is not None and "fp_tab" in extra:

@@ -238,3 +238,17 @@ def test_bridges_stay_at_every_lod():
     )
     for lod in (0, 1, 2):
         assert tile_lines(df, lod, bh, dem), lod
+
+
+def test_far_ground_rasters_carry_tree_canopy():
+    from prague_pipeline.pack import ground
+
+    trees = np.array([[500.0, 500.0, 20.0, 0.0], [100.0, 900.0, 4.0, 1.0]])  # 4 m crown; small conifer
+    mask = ground.canopy_mask(trees, 0, 0)
+    res = 1000.0 / ground.CANOPY_RES
+    assert mask[int(500 / res), int(500 / res)] and not mask[int(500 / res), int(510 / res)]
+    canvas = np.full((64, 64), 15, dtype=np.uint8)  # park
+    canvas[0, :] = ground.WATER
+    big = np.array([[500.0, 500.0, 120.0, 0.0]])  # a 24 m crown covers whole 15.6 m pixels
+    assert ground.paint_canopy(canvas, ground.canopy_mask(big, 0, 0)) > 0
+    assert canvas[32, 32] == ground.CANOPY and (canvas[0] == ground.WATER).all()

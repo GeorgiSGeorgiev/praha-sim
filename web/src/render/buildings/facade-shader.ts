@@ -77,7 +77,7 @@ if (kind >= 4) {
   vec3 kRoof = vec3(r7.z, r7.w, r8.x) / 255.0;
   if (!hasFacade) { kTrim = wallRec.rgb * 1.1; kRoof = roofRec.rgb; }
   if (kind == 4) base = kTrim;
-  else if (kind == 6) base = vec3(0.22, 0.23, 0.24);
+  else if (kind == 6) base = vec3(0.36, 0.37, 0.38); // sRGB: stays grey, not black, after srgb2lin
   else if (kind == 7) base = kRoof;
   else if (kind == 8) base = vec3(0.07, 0.085, 0.10);
   else if (kind == 9) base = vec3(0.36, 0.55, 0.47);

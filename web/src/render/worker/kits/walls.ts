@@ -85,7 +85,7 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
     const c = e.entrance >= 0 ? (e.entrance + 0.5) * bw : len / 2;
     const half = Math.min(2.5, len / 2 - 0.3);
     o.band = BAND.mid;
-    o.k = K.metal;
+    o.k = K.trim;
     o.box(f, c - half, c + half, lv.gfTop - 0.4, lv.gfTop - 0.22, 0, 1.6);
   }
   if (r.floors < 2) return;

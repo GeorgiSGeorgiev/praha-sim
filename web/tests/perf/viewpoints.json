@@ -1,7 +1,14 @@
 {
   "_comment": "Perf and visual-benchmark viewpoints inside the pilot. A place is looked up by exact name in search.json.gz (kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI); the camera looks at it from `distance` m with compass `heading` and `pitch` degrees. `overview` uses the area centre. Ids match docs/visual-benchmark.md.",
   "viewpoints": [
-    { "id": "overview", "place": null, "distance": 5500, "heading": 330, "pitch": 48, "t": "12:00" },
+    {
+      "id": "overview",
+      "place": null,
+      "distance": 5500,
+      "heading": 330,
+      "pitch": 48,
+      "t": "12:00"
+    },
     {
       "id": "old-town-square",
       "place": "Staroměstské náměstí",
@@ -85,10 +92,10 @@
     },
     {
       "id": "andel",
-      "place": "Plzeňská",
-      "kind": 3,
-      "distance": 450,
-      "heading": 250,
+      "place": "Anděl",
+      "kind": 4,
+      "distance": 400,
+      "heading": 320,
       "pitch": 28,
       "t": "14:00"
     },
@@ -118,6 +125,42 @@
       "heading": 40,
       "pitch": 30,
       "t": "22:00"
+    },
+    {
+      "id": "old-town-square-near",
+      "place": "Staroměstské náměstí",
+      "kind": 3,
+      "distance": 90,
+      "heading": 70,
+      "pitch": 12,
+      "t": "14:00"
+    },
+    {
+      "id": "parizska-near",
+      "place": "Pařížská",
+      "kind": 3,
+      "distance": 70,
+      "heading": 165,
+      "pitch": 12,
+      "t": "14:00"
+    },
+    {
+      "id": "manesova-near",
+      "place": "Mánesova",
+      "kind": 3,
+      "distance": 80,
+      "heading": 100,
+      "pitch": 14,
+      "t": "14:00"
+    },
+    {
+      "id": "vysehrad-cubist-near",
+      "place": "Neklanova",
+      "kind": 3,
+      "distance": 90,
+      "heading": 200,
+      "pitch": 35,
+      "t": "14:00"
     }
   ]
 }

@@ -110,8 +110,8 @@ function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth
   if (aR + 0.4 > depth) return;
   const half = w / 2;
   o.band = BAND.mid;
-  // front wall with its gable, and the glass
-  o.k = K.trim;
+  // front wall (wall colour) with its gable, and the glass
+  o.k = K.wall;
   o.at(0, f, u - half, yF, a0);
   o.at(1, f, u + half, yF, a0);
   o.at(2, f, u + half, yT, a0);
@@ -127,8 +127,8 @@ function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth
   o.at(2, f, u + half - 0.22, yT - 0.15, a0 - 0.03);
   o.at(3, f, u - half + 0.22, yT - 0.15, a0 - 0.03);
   o.poly(4, -f.nx, 0, -f.nz);
-  // cheeks: triangles from the front down to where the dormer top meets the roof
-  o.k = K.trim;
+  // cheeks (clad like the roof): triangles from the front down to where the dormer top meets the roof
+  o.k = K.roof;
   for (const s of [-1, 1]) {
     o.at(0, f, u + s * half, yF, a0);
     o.at(1, f, u + s * half, yT, a0);

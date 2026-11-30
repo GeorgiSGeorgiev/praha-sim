@@ -77,7 +77,7 @@ if (kind >= 4) {
   vec3 kRoof = vec3(r7.z, r7.w, r8.x) / 255.0;
   if (!hasFacade) { kTrim = wallRec.rgb * 1.1; kRoof = roofRec.rgb; }
   if (kind == 4) base = kTrim;
-  else if (kind == 6) base = vec3(0.10, 0.10, 0.11);
+  else if (kind == 6) base = vec3(0.22, 0.23, 0.24);
   else if (kind == 7) base = kRoof;
   else if (kind == 8) base = vec3(0.07, 0.085, 0.10);
   else if (kind == 9) base = vec3(0.36, 0.55, 0.47);
@@ -194,6 +194,17 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   }
 
   vec3 col = wall;
+  if (era == 7 && !ground && !shopfront && !portal) {
+    // cubist prisms seen from afar: a faceted triangle above and below each window, one face lit and
+    // one in shade (the LOD0 kit adds the real geometry near the camera)
+    float hw = ww * 0.5 + 0.3;
+    float ty = p.y - hi.y - 0.05;
+    float by = lo.y - 0.05 - p.y;
+    float tri = 0.0;
+    if (ty > 0.0 && ty < 0.6) tri = step(abs(p.x), hw * (1.0 - ty / 0.6));
+    if (by > 0.0 && by < 0.45) tri = max(tri, step(abs(p.x), hw * (1.0 - by / 0.45)));
+    col *= mix(1.0, p.x < 0.0 ? 1.18 : 0.76, tri * detail);
+  }
   if (uDetail > 0.5 && fine > 0.01) {
     if (era == 11 || era == 12) { // panel joints
       float j = min(min(lx, bw - lx), min(fy, fh - fy));
@@ -212,7 +223,8 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     }
   }
   // ground-floor band on street fronts: its own tone, so shops and portals read as a base
-  if (ground && role == 1) col = mix(col, vTrim * 0.82, shopfront ? 0.55 : 0.3);
+  // ground floor on street fronts: a stone-toned base, darker under shopfronts, so the base reads
+  if (ground && role == 1) col = mix(col, shopfront ? vec3(0.16, 0.15, 0.14) : wall * 0.55 + vec3(0.06, 0.055, 0.05), shopfront ? 0.65 : 0.55);
   // cornice: a band of trim colour under the eave with a strong shadow below it (bolder on ornate eras)
   float cw = orn >= 3.0 ? 0.9 : 0.6;
   if (y > top - cw) col = mix(col, vTrim, orn > 0.5 ? 0.9 : 0.45);

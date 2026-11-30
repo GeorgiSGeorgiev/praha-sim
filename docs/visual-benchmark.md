@@ -9,31 +9,35 @@ Camera placement (M2): `web/tests/perf/viewpoints.json` places the camera relati
 
 | # | id | Place | Eras covered | cam |
 |---|---|---|---|---|
-| 1 | old-town-square | Staroměstské nám. | E01–E03, E06 | _TBD_ |
-| 2 | nerudova | Nerudova, Malá Strana | E02–E03 | _TBD_ |
-| 3 | parizska | Pařížská, Josefov | E06 (slum-clearance rebuild) | _TBD_ |
-| 4 | wenceslas | Václavské nám. | E05, E06, E08, E13, E14 | _TBD_ |
-| 5 | narodni | Národní třída | E05–E07, E13 (Nová scéna), E14 | _TBD_ |
-| 6 | manesova | Mánesova, Vinohrady | E05 rich, E06 | _TBD_ |
-| 7 | seifertova | Seifertova, Žižkov | E05 plain, exposed party walls, infill | _TBD_ |
-| 8 | krizikova | Křižíkova, Karlín | E04–E05, E15 conversions, E14 | _TBD_ |
+| 1 | old-town-square | Staroměstské nám. | E01–E03, E06 | Staroměstské náměstí · 380 m · hdg 40° · pitch 30° · 14:00 |
+| 2 | nerudova | Nerudova, Malá Strana | E02–E03 | Nerudova · 320 m · hdg 290° · pitch 28° · 14:00 |
+| 3 | parizska | Pařížská, Josefov | E06 (slum-clearance rebuild) | Pařížská · 320 m · hdg 340° · pitch 28° · 14:00 |
+| 4 | wenceslas | Václavské nám. | E05, E06, E08, E13, E14 | Václavské náměstí · 450 m · hdg 135° · pitch 28° · 14:00 |
+| 5 | narodni | Národní třída | E05–E07, E13 (Nová scéna), E14 | Národní · 380 m · hdg 270° · pitch 26° · 14:00 |
+| 6 | manesova | Mánesova, Vinohrady | E05 rich, E06 | Mánesova · 380 m · hdg 100° · pitch 28° · 14:00 |
+| 7 | seifertova | Seifertova, Žižkov | E05 plain, exposed party walls, infill | Seifertova · 380 m · hdg 80° · pitch 28° · 14:00 |
+| 8 | krizikova | Křižíkova, Karlín | E04–E05, E15 conversions, E14 | Křižíkova · 400 m · hdg 80° · pitch 28° · 14:00 |
 | 9 | vitezne | Vítězné nám., Dejvice | E08, E10 | _TBD_ |
 | 10 | baba | Baba villa colony | E08 villas | _TBD_ |
 | 11 | orechovka | Ořechovka | E08 garden suburb | _TBD_ |
-| 12 | letna | Letná blocks | E08 (ceramic-tile clad), E05 | _TBD_ |
+| 12 | letna | Letná blocks | E08 (ceramic-tile clad), E05 | Letenské náměstí · 400 m · hdg 20° · pitch 28° · 14:00 |
 | 13 | holesovice-port7 | Holešovice riverside | E15, E14 | _TBD_ |
-| 14 | andel | Anděl, Smíchov | E05, E14 (Zlatý Anděl) | _TBD_ |
+| 14 | andel | Anděl, Smíchov | E05, E14 (Zlatý Anděl) | Anděl (tram/metro stop) · 400 m · hdg 320° · pitch 28° · 14:00 |
 | 15 | pankrac | Pankrác plain | E12, E13, E14 high-rise | _TBD_ |
 | 16 | chodov-haje | Jižní Město | E12 (Larsen-Nielsen, VVÚ-ETA) | _TBD_ |
 | 17 | stodulky | Jihozápadní Město | E12 late, E14 | _TBD_ |
 | 18 | bohnice | Bohnice estate | E12 (VVÚ-ETA, L-N, T08B) | _TBD_ |
 | 19 | barrandov | Barrandov | E08 terraces, E12 | _TBD_ |
-| 20 | vysehrad-cubist | Under Vyšehrad | E07 cubist villas | _TBD_ |
-| 21 | castle-panorama | Hradčany from Charles Bridge | landmarks, E03 roofscape | _TBD_ |
+| 20 | vysehrad-cubist | Under Vyšehrad | E07 cubist villas | Libušina · 350 m · hdg 180° · pitch 26° · 14:00 |
+| 21 | castle-panorama | Hradčany from Charles Bridge | landmarks, E03 roofscape | Karlův most · 1100 m · hdg 290° · pitch 12° · 15:00 |
 | 22 | village-core | an absorbed village core (e.g. Stodůlky or Kunratice) | E09 | _TBD_ |
 | 23 | vrsovice | Vršovice | E05, E08 | _TBD_ |
 | 24 | industrial-vysocany | Vysočany | E15, E14 | _TBD_ |
-| 25 | night-old-town | Old Town at 22:00 | night lights | _TBD_ |
+| 25 | night-old-town | Old Town at 22:00 | night lights | Staroměstské náměstí · 450 m · hdg 40° · pitch 30° · 22:00 |
+| 1n | old-town-square-near | near shot | 3D kits, cubist relief | Staroměstské náměstí · 90 m · hdg 70° · pitch 12° · 14:00 |
+| 3n | parizska-near | near shot | 3D kits, cubist relief | Pařížská · 70 m · hdg 165° · pitch 12° · 14:00 |
+| 6n | manesova-near | near shot | 3D kits, cubist relief | Mánesova · 80 m · hdg 100° · pitch 14° · 14:00 |
+| 20n | vysehrad-cubist-near | near shot | 3D kits, cubist relief | Neklanova · 90 m · hdg 200° · pitch 35° · 14:00 |
 
 ## Rubric (each 1–5)
 - **Massing:** heights, block structure, courtyards, skyline match reality.

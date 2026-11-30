@@ -78,7 +78,7 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
   // shopfront fascia and entrance canopy -----------------------------------------------------------
   if (street && e.ground === GROUND.shopfront && len > 3) {
     o.band = BAND.mid;
-    o.k = K.metal;
+    o.k = K.trim;
     o.box(f, 0.25, len - 0.25, lv.gfTop - 0.5, lv.gfTop - 0.14, 0, 0.12);
   }
   if (street && r.extra & KIT_EXTRA.canopy && (e.ground === GROUND.lobby || e.ground === GROUND.shopfront)) {

@@ -30,7 +30,10 @@ function sharedTreeGeometry(): THREE.BufferGeometry {
   const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.35, 5, 1, true)
     .translate(0, 0.175, 0)
     .toNonIndexed();
-  const crown = new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.75, 1).translate(0, 0.62, 0).toNonIndexed();
+  const crown = new THREE.IcosahedronGeometry(0.5, 0)
+    .scale(0.72, 0.7, 0.72)
+    .translate(0, 0.63, 0)
+    .toNonIndexed();
   const paint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
     const n = g.getAttribute('position').count;
     const c = new Float32Array(n * 3);

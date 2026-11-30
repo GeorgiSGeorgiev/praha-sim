@@ -31,7 +31,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 0 | meta | i32 `[tx, tz, lod, baseElev]` · f32 `[boxX, boxZ, step (1/32), tileSize]` |
 | 1 | buildings | see below |
 | 2 | facadeRecords | u8 rec[32·N] (Facade record, below) |
-| 3 | facadeEdges | u8 edge[4·V]: per footprint vertex (the edge to the next vertex of its ring, same order as section 1 `xz`): role (bits 0–2: 1 street, 2 courtyard, 3 open, 4 party) \| corner (bit 3), bays, ground-floor type (street edges only), entrance bay + 1 (0 = none) |
+| 3 | facadeEdges | u8 edge[4·V]: per footprint vertex (the edge to the next vertex of its ring, same order as section 1 `xz`): role (bits 0–2: 1 street, 2 courtyard, 3 open, 4 party) \| corner (bit 3), bays, ground-floor type (street edges only), entrance bay + 1 (0 = none; every building has one on its longest street edge: the centre bay of a carriage portal, a seeded bay otherwise, an estimate) |
 | 4 | lines | u8 kind[L] (0 road, 1 rail) · u8 cls[L] · u8 flags[L] (bit0 bridge, bit1 has heights, bit2 drivable) · u8 width[L] (¼ m) · u16 vertCount[L] · u16 xz[2V] Δ2 · u16 heights Δ1 (cm, only for lines with bit1, in line order) |
 | 5 | landuse | u32 `[size]` · u8 class[size²] (row-major; row r covers z ∈ [z0 + r·1000/size, …), so row 0 is the northern edge; 255 = no data / outside the area) |
 | 6 | trees | u16 xz[2T] Δ2 · u8 height[T] (½ m) · u8 flags[T] (bit0 conifer, bit1 estimated, bit2 fruit tree: IPR kod_drevin 3); LOD 0 and 1 (the renderer fades trees out at the tier's tree distance) |
@@ -49,6 +49,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - Tunnels and `area=yes` ways are left out.
 - Lines are densified to the LOD's terrain cell. Each segment belongs to the tile holding its midpoint, so a run reaches at most one cell past the tile edge.
 - Ground-level lines carry no heights: the renderer drapes them on the tile's terrain triangles.
+- Bridges are kept at every LOD whatever their road class (a footbridge seen from afar is a landmark).
 - Bridge heights are interpolated (inverse distance) between the land ends of each connected bridge group, at least 0.5 m above the DEM.
 - Kept per LOD. Roads: LOD 0 all, LOD 1 class ≤ 8, LOD 2 class ≤ 4. Rail: LOD 0 and 1 all, LOD 2 `rail` only.
 - Simplification tolerance: 0 / 1 / 4 m.
@@ -82,7 +83,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
   - footprint edges, extruded from `wallBottom` (the lowest DEM under the footprint or `base_elev`, minus a 0.5 m skirt) up to `roofMin` (the lowest roof-face vertex at this LOD, or the eave if there are no faces);
   - a wall under every roof-face edge used by only one face of the building (exact match on quantized values), down to `roofMin`;
   - a cap at `roofMin` when bit5 is set.
-- **Windowed walls that are not footprint edges** (renderer edge role 6, never stored): upper walls with a level top more than 2.4 m above `roofMin` (stepped volumes), and LOD2 roof faces steeper than ~66° (facades modelled as roof faces). They get bays from the record's bay width and keep the storey grid above the recorded top floor. Sloped-top upper walls stay blank gables (role 5).
+- **Windowed walls that are not footprint edges** (renderer edge role 6, never stored): upper walls with a level top more than 2.4 m above `roofMin` (stepped volumes), and LOD2 roof faces steeper than ~66° (facades modelled as roof faces). They get bays from the record's bay width and keep the storey grid above the recorded top floor. Sloped-top upper walls stay blank gables (role 5). Such a wall rising more than max(8 m, 0.6 × body height) above `roofMin` and at most 14 m wide belongs to a tower (role 7: a few small openings, no storey grid). Steep faces that narrow to a point (top fifth under 35 % of the bottom fifth, not truly vertical) stay roofs (spires, helmets). Steep faces are emitted with both windings (`worker/steep.ts`), because their outside cannot be told reliably.
 - **LOD 0:** full footprints and all roof faces.
 - **LOD 1:** footprints simplified 0.5 m; buildings < 15 m² dropped; roof faces < 4 m² dropped, and holes < 25 m² inside faces filled.
 - **LOD 2:** footprints simplified 2 m; buildings < 60 m² dropped; no faces; `roofMin` = (roofMin + ridge)/2 (flat prisms).
@@ -115,10 +116,10 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - `water` holds the bodies ≥ 0.5 ha, simplified 10 m, for the minimap.
 
 ## `search.json.gz`
-`{ version, fields: [name, kind, x, z, category, building], entries: [[…], …] }`
+`{ version, fields: [name, kind, x, z, category, building, area, label], entries: [[…], …] }`
 - kind: 0 MČ, 1 KÚ, 2 ZSJ, 3 street, 4 POI.
 - Streets are grouped by name. Same-name ways more than 250 m apart become separate entries, each placed on its own line.
-- POIs: category = 08 category id, building = the containing building id (0 = none). **ODbL** for streets and POIs.
+- POIs: category = 08 category id, building = the containing building id (0 = none), area = m² of a place mapped as an area (0 for points; ranks a mall above a pharmacy named after it), label = subtype label (`mall`, `department_store`, or empty). **ODbL** for streets and POIs.
 
 ## `codes.json`
 `{ use, construction, heating, elevator, soType }`: each maps a RÚIAN code (as a string) to its Czech name from 03's `codes.csv`.
@@ -127,7 +128,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 `{ version, fields, rows }`: one row per building of the tile, in LOD 0 order.
 - Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois, yearPeriod, era, eraLikely, variant, typology, confidence, evidence, structureEra, infill, roofMod, renovation, notable, wdQid.
 - `yearPeriod` is `[lo, hi]` when the RÚIAN year is a census-period placeholder (1919, 1945, 1960 … 2011; lo = 900 for "up to 1919"), else null. The UI must then show the period, not the year.
-- `pois` holds `[name, category]` pairs.
+- `pois` holds `[name, category, kind]` triples, places mapped as areas first (largest first), then the rest by category and name; `kind` labels a few OSM subtypes (`mall`, `department_store`) and is null otherwise. A building without a name takes the name of the largest named place mapped as an area in it.
 - Missing values are `null`. Loaded on demand by the info panel.
 
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
@@ -155,7 +156,7 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 19 | u8×3 | trim colour, sRGB (part 2) |
 | 22 | u8×3 | roof colour, sRGB (part 2; orthophoto blocked, so palette) |
 | 25 | u8 | plinth height, dm (part 2) |
-| 26 | u8 | window shape id (`WINDOW_SHAPES` order + 1, low nibble) \| kit extras << 4 (bit 4 chimney, bit 5 canopy) |
+| 26 | u8 | window shape id (`WINDOW_SHAPES` order + 1, low nibble; 10 `tower`: slender non-residential buildings at least 20 m high and 2.4 × the side of their footprint square, 11 `none`: such towers of typology T08) \| kit extras << 4 (bit 4 chimney, bit 5 canopy) |
 | 27 | u8 | LOD0 kit bits (`facade/params.py` `KIT`): 1 cornice, 2 string course, 4 window surround, 8 sill, 16 iron balcony, 32 loggia / continuous balcony, 64 pediment, 128 pilaster |
 | 28 | u32 | seed (crc32 of `facade:<building_id>`) |
 
@@ -196,7 +197,7 @@ It also writes `zsj_momc.csv` (zsj, momc, overlap_m2, share).
 - cell centre: `e = origin_e + (c+0.5)·cell`, `n = origin_n − (r+0.5)·cell`
 - source: ČÚZK DMR 4G. Over the Vltava it gives the interpolated river bed, not the water surface.
 
-**03_buildings** writes `buildings.gpkg`, layer `buildings`: one 2D (Multi)Polygon per building, sorted by building_id.
+**03_buildings** writes `buildings.gpkg`, layer `buildings`: one 2D (Multi)Polygon per building, sorted by building_id. RÚIAN objects that are in neither the 2020 3D model nor OSM and have no flats are dropped (mostly underground structures and bridge parts; `dropped_without_model_or_osm` in the report).
 
 | column | meaning |
 |---|---|
@@ -248,7 +249,7 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 | layer | columns |
 |---|---|
 | `landuse` | IPR "Současný stav využití území", which covers the whole area. Columns: ipr_id, kind, class_id, ipr_code (e.g. `BD`, `RPU`, `VPN`), ipr_name, access (`public`, `public_restricted`, `closed`, `purpose`, `private`, `unknown`), overlay (IPR `forma`: bridge, tunnel, underground level…; null = ground level), ground, area_m2 |
-| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), fruit (IPR kod_drevin 3), estimate, source (`ipr` = IPR "Sdílená data o zeleni" tree points, kod_vp 71, CC BY 4.0; `osm_node` = OSM trees not within 3 m of an IPR tree; `osm_row` = points every 8 m along `natural=tree_row`, same rule; `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. Trees inside a building footprint are dropped; a tree whose crown (radius 0.25 × height, conifers 0.19) would reach a wall is made smaller, and dropped below 3.5 m (`trees_clear_of_buildings` in the 07 report). **CC BY 4.0** (IPR) / **ODbL** (OSM) / estimates |
+| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), fruit (IPR kod_drevin 3), estimate, source (`ipr` = IPR "Sdílená data o zeleni" tree points, kod_vp 71, CC BY 4.0; `osm_node` = OSM trees not within 3 m of an IPR tree; `osm_row` = points every 8 m along `natural=tree_row`, same rule; `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons; `park_fill` = estimated trees in IPR park polygons of at least 0.3 ha with fewer than 4 mapped trees per hectare (parks outside the city inventory): a seeded 15 m grid keeping 65 % of the points, 8–16 m high), osm_id. Heights are estimated by leaf type unless OSM tags one. Trees inside a building footprint are dropped; a tree whose crown (radius 0.25 × height, conifers 0.19) would reach a wall is made smaller, and dropped below 3.5 m (`trees_clear_of_buildings` in the 07 report). **CC BY 4.0** (IPR) / **ODbL** (OSM) / estimates |
 | `osm_landuse` | OSM polygons: osm_id, kind, class_id, tag (`key=value` that matched), name, wikidata, access, area_m2. **ODbL** |
 
 **08_pois** writes `pois.gpkg`, layer `pois`: Points (node, or a polygon's representative point) inside the area. **ODbL**.

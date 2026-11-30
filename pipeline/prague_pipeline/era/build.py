@@ -124,6 +124,13 @@ def terms(
         a, b = e[lo].to_numpy(dtype=float), e[hi].to_numpy(dtype=float)
         return S.date_like(a, b, t, 0.01, 0.01) if strict else S.date_like(a, b, t, leak_before)
 
+    def rebuilt(lo, hi, strict=False):
+        # an exact RÚIAN year may be the approval of a reconstruction (share measured per run)
+        a, b = e[lo].to_numpy(dtype=float), e[hi].to_numpy(dtype=float)
+        share = e["rx_rebuilt"].to_numpy(dtype=float) if "rx_rebuilt" in e else np.zeros(len(a))
+        kw = {"leak_before": 0.01, "leak_after": 0.01} if strict else {"leak_before": leak_before}
+        return S.rebuilt_like(a, b, t, share, **kw)
+
     def noisy(like):
         # with probability period_noise the census-period year is a placeholder unrelated to the date
         return (1 - period_noise) * like + period_noise / len(CENSUS_PERIOD_ENDS)
@@ -147,7 +154,7 @@ def terms(
         "wd_style": S.onehot_like(e["wd_era"].to_numpy(), 0.9),
         "wd_date": dl("wd_lo", "wd_hi"),
         "osm_date": dl("osm_lo", "osm_hi"),
-        "ruian_exact": dl("rx_lo", "rx_hi"),
+        "ruian_exact": rebuilt("rx_lo", "rx_hi"),
         "ruian_period": noisy(dl("rp_lo", "rp_hi")),
         "model_new": dl("new_lo", "new_hi"),
         **morph,
@@ -155,7 +162,7 @@ def terms(
     struct = {
         "wd_date": dl("wd_lo0", "wd_hi0", strict=True),
         "osm_date": dl("osm_lo", "osm_hi", strict=True),
-        "ruian_exact": dl("rx_lo", "rx_hi", strict=True),
+        "ruian_exact": rebuilt("rx_lo", "rx_hi", strict=True),
         "ruian_period": noisy(dl("rp_lo", "rp_hi", strict=True)),
         "curated": dl("cur_lo", "cur_hi", strict=True),
         "model_new": dl("new_lo", "new_hi", strict=True),

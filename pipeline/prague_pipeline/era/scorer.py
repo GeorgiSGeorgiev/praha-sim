@@ -119,6 +119,20 @@ def date_like(lo: np.ndarray, hi: np.ndarray, t: EraTable, leak_before=LEAK_BEFO
     return np.where(np.isnan(like), 1.0, np.maximum(like, EPS))
 
 
+REBUILT_SPAN = 35  # years over which reconstruction approvals of older houses spread (1990-2025)
+
+
+def rebuilt_like(lo: np.ndarray, hi: np.ndarray, t: EraTable, q: np.ndarray, **kw) -> np.ndarray:
+    """P(RÚIAN exact year | era). For an era that began well before the year, the year may be the
+    approval of a later reconstruction: probability `q` (per row, era/crosscheck.py rebuilt_share)
+    spread over REBUILT_SPAN years; otherwise it is the construction year (date_like)."""
+    built = date_like(lo, hi, t, **kw)
+    earlier = (t.years[None, :, 0] < lo[:, None] - 10).astype(float)
+    qq = np.nan_to_num(q, nan=0.0)[:, None] * earlier
+    like = (1 - qq) * built + qq / REBUILT_SPAN
+    return np.where(np.isnan(lo)[:, None], 1.0, np.maximum(like, EPS))
+
+
 def range_like(x: np.ndarray, rng: np.ndarray, sigma: float, floor: float) -> np.ndarray:
     """1 inside [min, max], Gaussian fall-off outside; NaN x -> 1."""
     d = np.maximum(rng[None, :, 0] - x[:, None], 0) + np.maximum(x[:, None] - rng[None, :, 1], 0)
@@ -228,9 +242,11 @@ AMBIGUOUS_MAX_P = 0.6  # below this winning probability, the rendered era is dra
 CANDIDATE_MIN_P = 0.15
 
 
-def ambiguous_draw(post: np.ndarray, building_id: np.ndarray) -> np.ndarray:
+def ambiguous_draw(post: np.ndarray, building_id: np.ndarray, block: np.ndarray | None = None) -> np.ndarray:
     """Era index to render: the winner, or (when the evidence cannot separate eras) a seeded draw
-    among the eras with p >= CANDIDATE_MIN_P, so minority eras keep their share in a district."""
+    among the eras with p >= CANDIDATE_MIN_P, so minority eras keep their share in a district.
+    With `block` (shared-wall component ids) the draw is seeded per block, so houses of one block
+    with similar evidence agree instead of alternating eras house by house."""
     import zlib
 
     win = post.argmax(axis=1)
@@ -240,6 +256,7 @@ def ambiguous_draw(post: np.ndarray, building_id: np.ndarray) -> np.ndarray:
         if len(cand) < 2:
             continue
         w = post[r, cand] / post[r, cand].sum()
-        u = (zlib.crc32(f"era-draw:{int(building_id[r])}".encode()) % 10000) / 10000.0
+        key = int(block[r]) if block is not None else int(building_id[r])
+        u = (zlib.crc32(f"era-draw:{key}".encode()) % 10000) / 10000.0
         out[r] = cand[min(int(np.searchsorted(np.cumsum(w), u, side="right")), len(cand) - 1)]
     return out

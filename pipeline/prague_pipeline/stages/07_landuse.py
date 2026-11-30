@@ -24,7 +24,8 @@ from ..io import read_json, write_layer
 from ..landuse import CLASS_ID, OSM_WHERE, ipr_class, osm_classes
 
 STAGE = "07_landuse"
-DEPENDS = ["01_boundaries", "03_buildings"]
+DEPENDS = ["01_boundaries", "03_buildings", "06_roads"]
+BRIDGE_RAIL_W = 8.0  # m: rail bridge deck width (OSM rarely tags it)
 GPKG = "landuse.gpkg"
 CLIP_BUFFER = 100.0
 ACCESS = {
@@ -48,6 +49,19 @@ def fetch(ctx: Context) -> dict:
             ctx, "ipr_trees", ipr_trees(area_bbox(ctx, CLIP_BUFFER)), transport=paged_transport
         ),
     }
+
+
+def bridge_decks(ctx: Context) -> np.ndarray:
+    """Polygons of road and rail bridge decks from 06_roads (lines buffered by half their width)."""
+    g = ctx.paths.build("06_roads") / "roads.gpkg"
+    ways = pyogrio.read_dataframe(g, layer="ways", columns=["bridge", "width_m"])
+    ways = ways[ways["bridge"].fillna(False).astype(bool)]
+    rail = pyogrio.read_dataframe(g, layer="rail", columns=["bridge"])
+    rail = rail[rail["bridge"].fillna(False).astype(bool)]
+    road_w = pd.to_numeric(ways["width_m"], errors="coerce").fillna(6.0).to_numpy()
+    w = np.concatenate([road_w, np.full(len(rail), BRIDGE_RAIL_W)])
+    lines = np.concatenate([ways.geometry.to_numpy(), rail.geometry.to_numpy()])
+    return shapely.buffer(lines, w / 2.0, cap_style="flat") if len(lines) else np.empty(0, dtype=object)
 
 
 def _clip(gdf: gpd.GeoDataFrame, poly) -> gpd.GeoDataFrame:
@@ -140,7 +154,12 @@ def run(ctx: Context) -> StageReport:
     fp = pyogrio.read_dataframe(
         ctx.paths.build("03_buildings") / "buildings.gpkg", layer="buildings", columns=[]
     ).geometry.to_numpy()
-    cleared, clear_counts = trees.clear_buildings(pd.concat([mapped, fill], ignore_index=True), fp)
+    # bridge decks count as obstacles too: trees on islands and banks stood through Charles and
+    # Hlávka Bridge (decks: road and rail bridge lines buffered by half their width)
+    decks = bridge_decks(ctx)
+    cleared, clear_counts = trees.clear_buildings(
+        pd.concat([mapped, fill], ignore_index=True), np.concatenate([fp, decks])
+    )
     tr = trees.to_frame(cleared)
 
     rep = StageReport()

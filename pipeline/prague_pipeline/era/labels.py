@@ -29,6 +29,9 @@ def is_test(building_id: np.ndarray) -> np.ndarray:
     return np.array([zlib.crc32(f"{SPLIT_SALT}:{int(b)}".encode()) % 100 < TEST_SHARE for b in building_id])
 
 
+RUIAN_LABEL_BEFORE = 1990
+
+
 def collect(ev: pd.DataFrame) -> pd.DataFrame:
     """Rows (row, kind, era, lo, hi, family) from the evidence frame built by 04_era_classify."""
     rows = []
@@ -48,6 +51,10 @@ def collect(ev: pd.DataFrame) -> pd.DataFrame:
         ok = ~np.isnan(a) & (b - a <= MAX_STRUCTURE_WIDTH)
         if fam == "curated":
             ok &= (ev["cur_kind"] == "structure").to_numpy()
+        if fam == "ruian_exact":
+            # from 1990 on most exact years in the old districts are reconstruction approvals
+            # (era/crosscheck.py: two thirds disagree with Wikidata), so they are not ground truth
+            ok &= ~(a >= RUIAN_LABEL_BEFORE)
         for r in np.flatnonzero(ok):
             rows.append((r, "structure", None, a[r], b[r], fam))
     lab = pd.DataFrame(rows, columns=["row", "kind", "era", "lo", "hi", "family"])

@@ -13,7 +13,9 @@ from prague_pipeline.areas import DATA_BUILD
 pytestmark = pytest.mark.data
 params = area_params("04_era_classify")
 TARGET = 0.85  # ARCHITECTURE §7A.3 gate
-FLOOR = 0.60  # regression guard: the held-out accuracy measured in M2b part 1 was 0.642
+FLOOR = 0.55  # regression guard: 0.575 on 2026-11-30, after recent RÚIAN years and OSM dates copied from
+# RÚIAN were removed from the labels (they were reconstruction dates or the same source twice;
+# era/crosscheck.py). The 0.642 of M2b part 1 was measured on that partly circular label set.
 
 
 def _acc(area):

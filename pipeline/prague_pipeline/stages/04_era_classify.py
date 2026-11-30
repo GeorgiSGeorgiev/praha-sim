@@ -24,6 +24,7 @@ from ..boundaries import area_bbox
 from ..context import Context, StageReport
 from ..era import adjacency as adj
 from ..era import build as B
+from ..era import crosscheck
 from ..era import labels as L
 from ..era import layering as Y
 from ..era import scorer as S
@@ -93,6 +94,13 @@ def prepare(ctx: Context) -> SimpleNamespace:
     feat = morphology(b, fp, rf, party)
     t = Transformer.from_crs("EPSG:4326", PROCESSING_CRS, always_xy=True)
     ev = B.evidence_frame(b, fp, items, t.transform, style_map, table.start, notable, labels_cur)
+    # cross-check RÚIAN years against independent dates; OSM start_date equal to the RÚIAN year is a
+    # copy of it (Czech OSM imports) and stops counting as a second, independent date
+    year_check = crosscheck.ruian_vs_independent(ev)
+    copied = crosscheck.osm_copies(ev, b["completion_year"])
+    ev.loc[copied, ["osm_lo", "osm_hi"]] = np.nan
+    old_share, new_share = crosscheck.rebuilt_share(year_check)
+    ev["rx_rebuilt"] = np.where(ev["rx_lo"] >= crosscheck.SPLIT_YEAR, new_share, old_share)
     # source record per building and evidence family (held-out context drops neighbours sharing it)
     so = _keys(b["primary_so"].astype("string").fillna(""))
     keys = {
@@ -128,7 +136,7 @@ def run(ctx: Context) -> StageReport:
         ku, feat, ev, table, priors, P.nb
     )
     era_map = np.array(S.CODES)[era_i]  # most likely era
-    eras = np.array(S.CODES)[S.ambiguous_draw(post, b["building_id"].to_numpy())]  # rendered era
+    eras = np.array(S.CODES)[S.ambiguous_draw(post, b["building_id"].to_numpy(), comp)]  # rendered era
     struct = np.array(S.CODES)[struct_i]
     # no date evidence at all: the structure era is the facade era
     dated = ev[["wd_lo0", "osm_lo", "ruian_lo", "cur_lo"]].notna().any(axis=1).to_numpy()
@@ -227,6 +235,12 @@ def run(ctx: Context) -> StageReport:
         "roof_mod": int(out["roof_mod"].sum()),
         "shared_wall_pairs": len(pairs),
         "fp_valid": bool(shapely.is_valid(P.fp).all()),
+        "ruian_year_check": P.year_check,
+        "osm_dates_copied_from_ruian": int(P.copied.sum()),
+        "ruian_exact_rebuilt_share": {
+            "before_1990": round(P.old_share, 3),
+            "from_1990": round(P.new_share, 3),
+        },
     }
     return rep
 

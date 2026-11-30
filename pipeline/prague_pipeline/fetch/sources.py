@@ -46,6 +46,12 @@ IPR_LANDUSE_LAYER = (  # "Současný stav využití území" (ÚAP), whole city,
     "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/URK_CUR_URK_SS_VYUZITIZAKL_P/FeatureServer/0"
 )
 IPR_LANDUSE_FIELDS = ["objectid", "kod", "zastupna_funkce", "verej_pristup", "forma"]
+IPR_TREES_LAYER = (  # "Sdílená data o zeleni – vegetační prvky – body" (Jednotná zeleň), CC BY 4.0
+    "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/OPK_CUR_OPK_SMZ_VP_B/FeatureServer/0"
+)
+IPR_TREES_WHERE = "kod_vp = 71"  # coded value 71 = "Strom" (single tree); the layer also holds shrubs, beds
+# kod_drevin: 1 conifer, 2 broadleaf, 3 fruit, 4 mixed
+IPR_TREES_FIELDS = ["objectid", "kod_drevin", "id_strom"]
 
 # --- OpenStreetMap via Geofabrik (ODbL 1.0, "© OpenStreetMap contributors") ----------------------
 OSM_DATE = "261101"  # Geofabrik keeps 1st-of-month extracts for ~3 months, then use `latest`
@@ -125,7 +131,19 @@ def ipr_landuse(bbox_5514: tuple[float, float, float, float]) -> tuple[Remote, R
     )
 
 
+def ipr_trees(bbox_5514: tuple[float, float, float, float]) -> Remote:
+    """Paged GeoJSON query of IPR tree points (kod_vp = 71) in the bbox."""
+    import hashlib
+
+    from .arcgis import query_url
+
+    url = query_url(IPR_TREES_LAYER, bbox_5514, IPR_TREES_FIELDS, where=IPR_TREES_WHERE)
+    tag = hashlib.sha1(url.encode()).hexdigest()[:10]
+    return Remote(url, f"trees_{tag}.geojson", pinned=False)
+
+
 # --- Wikidata (CC0), free public SPARQL endpoint: items with coordinates in the area box ---------
 # Query and transport: fetch/wikidata.py (bump its VERSION when the query changes). Listed here so the
 # CI cache key for data/raw changes and the new download is cached.
 WIKIDATA_QUERY = "fetch/wikidata.py VERSION 1"
+IPR_TREES_QUERY = "ipr_trees kod_vp = 71 v1"  # listed so the CI data/raw cache key changes

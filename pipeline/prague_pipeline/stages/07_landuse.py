@@ -18,7 +18,7 @@ from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..fetch.arcgis import paged_transport
 from ..fetch.common import ensure
-from ..fetch.sources import ipr_landuse
+from ..fetch.sources import ipr_landuse, ipr_trees
 from ..geom import polygonal
 from ..io import read_json, write_layer
 from ..landuse import CLASS_ID, OSM_WHERE, ipr_class, osm_classes
@@ -44,6 +44,9 @@ def fetch(ctx: Context) -> dict:
         "ipr": ensure(ctx, "ipr_landuse", query, transport=paged_transport),
         "ipr_meta": ensure(ctx, "ipr_landuse", meta),
         "osm": osm.fetch(ctx),
+        "ipr_trees": ensure(
+            ctx, "ipr_trees", ipr_trees(area_bbox(ctx, CLIP_BUFFER)), transport=paged_transport
+        ),
     }
 
 
@@ -112,7 +115,12 @@ def run(ctx: Context) -> StageReport:
     rows = osm.read(got["osm"], "lines", bbox, where="natural = 'tree_row'")
     rows = rows[shapely.intersects(rows.geometry.to_numpy(), clip)]
     rows = rows.assign(geometry=shapely.intersection(rows.geometry.to_numpy(), clip))
-    mapped = trees.from_osm(pts, rows)
+    ipr_pts = gpd.read_file(got["ipr_trees"]) if got.get("ipr_trees") else gpd.GeoDataFrame()
+    if len(ipr_pts):
+        ipr_pts = ipr_pts.set_crs("EPSG:5514", allow_override=True)
+        ipr_pts = ipr_pts.assign(geometry=shapely.centroid(ipr_pts.geometry.to_numpy()))
+        ipr_pts = ipr_pts[shapely.within(ipr_pts.geometry.to_numpy(), clip)]
+    mapped = trees.merge_ipr(trees.from_ipr(ipr_pts), trees.from_osm(pts, rows))
     ground_ipr = ipr[ipr["ground"] & ipr["class_id"].isin(trees.WOOD_CLASSES)]
     taken = mapped[["x", "y"]].to_numpy() if len(mapped) else np.empty((0, 2))
     fill = trees.wood_fill(shapely.get_parts(ground_ipr.geometry.to_numpy()), taken)

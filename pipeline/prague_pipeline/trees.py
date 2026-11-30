@@ -1,11 +1,13 @@
-"""Trees for rendering (07_landuse layer `trees`). Every output row is OSM-derived (ODbL) or estimated.
+"""Trees for rendering (07_landuse layer `trees`): IPR tree points (CC BY 4.0), OSM (ODbL) or estimated.
 
 Sources, in order:
-1. OSM `natural=tree` nodes. Tag heights are used where present; otherwise the height is estimated.
-2. OSM `natural=tree_row` lines, sampled every ROW_SPACING m (estimated positions and heights).
-3. A deterministic jittered grid inside wooded land use (IPR ground classes forest/trees, which are
-   not tree surveys), marked `estimate`. It stands in for woods until a licensed tree inventory is
-   available (the IPR "vegetační prvky" layer's licence is unconfirmed; see docs/STATUS.md).
+1. IPR Praha "Sdílená data o zeleni – vegetační prvky – body", elements coded as a single tree
+   (kod_vp = 71): real positions in parks and streets, maintained by the districts, TSK and the city
+   (data base © IPR Praha, CC BY 4.0). No heights: estimated by leaf type. Forests are not covered.
+2. OSM `natural=tree` nodes not within MERGE_M of an IPR tree. Tag heights are used where present.
+3. OSM `natural=tree_row` lines, sampled every ROW_SPACING m, where IPR has no tree nearby.
+4. A deterministic jittered grid inside wooded land use (IPR ground classes forest/trees, which are
+   not tree surveys), marked `estimate`.
 
 Heights are estimated per leaf type with a seeded ±20 % variation. All estimates are flagged.
 """
@@ -24,7 +26,9 @@ WOOD_SPACING = 13.0
 WOOD_CLASSES = {16, 17}  # forest, trees
 DEFAULT_H = {"broadleaved": 12.0, "needleleaved": 15.0, None: 11.0}
 KIND = {"broadleaved": 0, "needleleaved": 1}
-SOURCES = ("osm_node", "osm_row", "wood_fill")
+SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill")
+MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
+IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
 
 
 def _num(v) -> float:
@@ -82,6 +86,41 @@ def from_osm(points: pd.DataFrame, lines: pd.DataFrame) -> pd.DataFrame:
             )
         )
     return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+
+
+def from_ipr(points: gpd.GeoDataFrame) -> pd.DataFrame:
+    """IPR tree points (EPSG:5514, columns objectid, kod_drevin): real positions, estimated heights."""
+    if not len(points):
+        return pd.DataFrame()
+    code = pd.to_numeric(points.get("kod_drevin"), errors="coerce") if "kod_drevin" in points else None
+    leaf = code.map(IPR_LEAF).to_numpy(dtype=object) if code is not None else np.full(len(points), None)
+    keys = ("ipr" + points["objectid"].astype(str)).to_numpy()
+    base = np.array([DEFAULT_H.get(x, DEFAULT_H[None]) for x in leaf])
+    return pd.DataFrame(
+        {
+            "x": shapely.get_x(points.geometry.to_numpy()),
+            "y": shapely.get_y(points.geometry.to_numpy()),
+            "height_m": base * _jitter(keys),
+            "leaf": leaf,
+            "estimate": True,  # the position is surveyed, the height is not
+            "source": "ipr",
+            "osm_id": None,
+        }
+    )
+
+
+def merge_ipr(ipr: pd.DataFrame, osm_trees: pd.DataFrame) -> pd.DataFrame:
+    """IPR trees plus the OSM trees (nodes, row samples) that are not within MERGE_M of one."""
+    if not len(ipr):
+        return osm_trees
+    if not len(osm_trees):
+        return ipr
+    tree = shapely.STRtree(shapely.points(ipr["x"].to_numpy(), ipr["y"].to_numpy()))
+    q = shapely.points(osm_trees["x"].to_numpy(), osm_trees["y"].to_numpy())
+    near = tree.query(q, predicate="dwithin", distance=MERGE_M)
+    keep = np.ones(len(osm_trees), dtype=bool)
+    keep[np.unique(near[0])] = False
+    return pd.concat([ipr, osm_trees[keep]], ignore_index=True)
 
 
 def wood_fill(woods: np.ndarray, taken: np.ndarray) -> pd.DataFrame:

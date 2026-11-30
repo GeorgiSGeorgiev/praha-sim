@@ -16,10 +16,12 @@ from .common import NotFound
 PAGE = 2000
 
 
-def query_url(layer_url: str, bbox_5514: tuple[float, float, float, float], out_fields: list[str]) -> str:
+def query_url(
+    layer_url: str, bbox_5514: tuple[float, float, float, float], out_fields: list[str], where: str = "1=1"
+) -> str:
     e0, n0, e1, n1 = (round(v, -1) for v in bbox_5514)  # 10 m grid keeps the URL (cache key) stable
     params = {
-        "where": "1=1",
+        "where": where,
         "geometry": f"{e0:.0f},{n0:.0f},{e1:.0f},{n1:.0f}",
         "geometryType": "esriGeometryEnvelope",
         "inSR": "5514",

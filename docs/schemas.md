@@ -130,7 +130,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - Missing values are `null`. Loaded on demand by the info panel.
 
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
-One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–25; offset 26 holds the window shape id (`WINDOW_SHAPES` order + 1) until the part-3 kit set id takes the u16.
+One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–27.
 
 | offset | type | field |
 |---|---|---|
@@ -154,11 +154,12 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 | 19 | u8×3 | trim colour, sRGB (part 2) |
 | 22 | u8×3 | roof colour, sRGB (part 2; orthophoto blocked, so palette) |
 | 25 | u8 | plinth height, dm (part 2) |
-| 26 | u16 | kit module set id (part 3) |
+| 26 | u8 | window shape id (`WINDOW_SHAPES` order + 1, low nibble) \| kit extras << 4 (bit 4 chimney, bit 5 canopy) |
+| 27 | u8 | LOD0 kit bits (`facade/params.py` `KIT`): 1 cornice, 2 string course, 4 window surround, 8 sill, 16 iron balcony, 32 loggia / continuous balcony, 64 pediment, 128 pilaster |
 | 28 | u32 | seed (crc32 of `facade:<building_id>`) |
 
 **05_facade_params** writes, in `data/build/<area>/05_facade_params/`:
-- `facade.csv`: building_id, floors, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, their record ids, prominent (fronts a main road or square), wall, trim, roof (#RRGGBB; era × district palettes, estimates).
+- `facade.csv`: building_id, floors, ground_h, storey_h, bay_w (m), ground_floor, corner, ornament, roof_material, dormers, attic, window, kit_bits, kit_extra, their record ids, prominent (fronts a main road or square), wall, trim, roof (#RRGGBB; era × district palettes, estimates).
 - `edges.csv`: one row per footprint edge in EPSG:5514 (building_id, ring, edge, x0, y0, x1, y1, length, role, bays, corner). 14_pack maps each packed (possibly simplified) edge to the nearest original edge of the same building, and recomputes bays from the packed length and the building's bay width.
 
 **04_era_classify** writes, in `data/build/<area>/04_era_classify/`:
@@ -246,7 +247,7 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 | layer | columns |
 |---|---|
 | `landuse` | IPR "Současný stav využití území", which covers the whole area. Columns: ipr_id, kind, class_id, ipr_code (e.g. `BD`, `RPU`, `VPN`), ipr_name, access (`public`, `public_restricted`, `closed`, `purpose`, `private`, `unknown`), overlay (IPR `forma`: bridge, tunnel, underground level…; null = ground level), ground, area_m2 |
-| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), estimate, source (`osm_node`, `osm_row` = points every 8 m along `natural=tree_row`, `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. **ODbL** / estimates |
+| `trees` | Points for rendering: height_m, kind (0 broadleaf/unknown, 1 conifer), estimate, source (`ipr` = IPR "Sdílená data o zeleni" tree points, kod_vp 71, CC BY 4.0; `osm_node` = OSM trees not within 3 m of an IPR tree; `osm_row` = points every 8 m along `natural=tree_row`, same rule; `wood_fill` = a seeded 13 m grid inside IPR forest/trees ground polygons), osm_id. Heights are estimated by leaf type unless OSM tags one. **CC BY 4.0** (IPR) / **ODbL** (OSM) / estimates |
 | `osm_landuse` | OSM polygons: osm_id, kind, class_id, tag (`key=value` that matched), name, wikidata, access, area_m2. **ODbL** |
 
 **08_pois** writes `pois.gpkg`, layer `pois`: Points (node, or a polygon's representative point) inside the area. **ODbL**.

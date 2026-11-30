@@ -20,7 +20,11 @@ export function buildTrees(tile: Tile, g: TerrainGrid): TreeInstances | null {
     const z = T.xz[2 * i + 1]! / QSCALE - QMARGIN;
     const h = T.height[i]! / 2;
     const conifer = (T.flags[i]! & 1) !== 0;
-    const w = h * (conifer ? 0.38 : 0.6);
+    // crown width / height (keep in sync with pipeline trees.CROWN_R × 2), with a seeded spread so
+    // neighbouring crowns are not clones: squashed or stretched sideways, slightly taller or flatter
+    const r0 = Math.sin(x * 7.13 + z * 3.71) * 13758.5453;
+    const f0 = r0 - Math.floor(r0);
+    const w = h * (conifer ? 0.38 : 0.5) * (0.85 + 0.3 * f0);
     const y = heightAt(g, x, z);
     // seeded per-position variation of rotation and tint
     const r = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
@@ -29,11 +33,12 @@ export function buildTrees(tile: Tile, g: TerrainGrid): TreeInstances | null {
     const c = Math.cos(a);
     const s = Math.sin(a);
     const o = i * 16;
+    const wz = w * (0.82 + 0.36 * ((f0 * 7.31) % 1));
     matrices[o] = c * w;
     matrices[o + 2] = -s * w;
     matrices[o + 5] = h;
-    matrices[o + 8] = s * w;
-    matrices[o + 10] = c * w;
+    matrices[o + 8] = s * wz;
+    matrices[o + 10] = c * wz;
     matrices[o + 12] = x;
     matrices[o + 13] = y;
     matrices[o + 14] = z;

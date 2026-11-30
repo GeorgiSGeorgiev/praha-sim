@@ -44,7 +44,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     roads: ribbons.ground,
     bridges: ribbons.bridges,
     water: buildWater(tile),
-    trees: tile.lod === 0 ? buildTrees(tile, grid) : null, // trees near the camera only
+    trees: tile.lod <= 1 ? buildTrees(tile, grid) : null, // LOD 0 and 1 tiles carry trees
     bvh,
     ms: performance.now() - t0,
   };

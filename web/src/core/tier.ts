@@ -13,6 +13,8 @@ export interface Tier {
    * fascias), mid (balconies, loggias), near (sills, hoods, pilasters)]; 0 turns a band off.
    */
   kitRadius: [number, number, number];
+  /** Tree draw distance in metres; crowns dissolve over its outer 30 %. */
+  treeRadius: number;
   antialias: boolean;
   physicalSky: boolean; // three's scattering Sky shader (~3 ms/frame on integrated GPUs)
   workers: number;
@@ -26,6 +28,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowExtent: 0,
     lod0Distance: 700,
     kitRadius: [260, 130, 0],
+    treeRadius: 1500,
     antialias: false,
     physicalSky: false,
   },
@@ -36,6 +39,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowExtent: 600,
     lod0Distance: 1000,
     kitRadius: [500, 280, 140],
+    treeRadius: 2500,
     antialias: false,
     physicalSky: false,
   },
@@ -46,6 +50,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     shadowExtent: 1000,
     lod0Distance: 1600,
     kitRadius: [800, 450, 250],
+    treeRadius: 4000,
     antialias: true,
     physicalSky: true,
   },

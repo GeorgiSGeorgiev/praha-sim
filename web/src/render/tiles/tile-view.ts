@@ -175,9 +175,10 @@ export class TileView {
     }
   }
 
-  /** Full tree geometry near the camera, the cheap one elsewhere (geometry swap, no rebuild). */
-  setTreeDetail(near: boolean): void {
+  /** Full tree geometry near the camera, the cheap one elsewhere; none beyond the draw distance. */
+  setTreeDetail(near: boolean, visible = true): void {
     if (!this.trees) return;
+    this.trees.visible = visible;
     const g = near ? treeGeometry() : treeGeometryFar();
     if (this.trees.geometry !== g) this.trees.geometry = g;
   }

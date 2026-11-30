@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { seasonIndex, type Season } from '../../core/season';
 
 const uSeason = { value: 2 };
+/** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
+export const uTreeRadius = { value: 2500 };
 
 export function setTreeSeason(s: Season): void {
   uSeason.value = seasonIndex(s);
@@ -90,15 +92,22 @@ vTwig = bare ? 1.0 : 0.0;
 if (crown) {
   vec3 leaf;
   if (conifer) leaf = vec3(0.14, 0.33, 0.11);
-  else if (season == 0) leaf = vec3(0.17, 0.14, 0.12); // bare twigs
+  else if (season == 0) leaf = vec3(0.24, 0.21, 0.19); // bare twigs, grey-brown
   else if (season == 1) {
-    leaf = vec3(0.30, 0.52, 0.13);
+    // fresh foliage in several greens, a few flowering trees (chestnut candles, ornamental cherries);
+    // the fruit trees in IPR's data blossom white or pink
+    if (treeRnd < 0.3) leaf = vec3(0.36, 0.58, 0.12); // lime green
+    else if (treeRnd < 0.62) leaf = vec3(0.26, 0.50, 0.12); // fresh green
+    else if (treeRnd < 0.86) leaf = vec3(0.44, 0.56, 0.14); // yellow-green
+    else if (treeRnd < 0.94) leaf = vec3(0.62, 0.66, 0.46); // white-flowering, green showing through
+    else leaf = vec3(0.70, 0.50, 0.52); // pink-flowering
     if (fruit) leaf = treeRnd < 0.55 ? vec3(0.86, 0.84, 0.80) : vec3(0.86, 0.56, 0.66); // blossom
   } else if (season == 3) {
-    if (treeRnd < 0.12) leaf = vec3(0.26, 0.34, 0.10); // still green
-    else if (treeRnd < 0.45) leaf = vec3(0.74, 0.52, 0.07); // yellow
-    else if (treeRnd < 0.78) leaf = vec3(0.72, 0.29, 0.05); // orange
-    else leaf = vec3(0.44, 0.15, 0.05); // rust
+    if (treeRnd < 0.16) leaf = vec3(0.26, 0.34, 0.10); // still green
+    else if (treeRnd < 0.30) leaf = vec3(0.46, 0.46, 0.10); // turning, yellow-green
+    else if (treeRnd < 0.58) leaf = vec3(0.70, 0.50, 0.08); // yellow
+    else if (treeRnd < 0.78) leaf = vec3(0.62, 0.30, 0.06); // orange
+    else leaf = vec3(0.40, 0.18, 0.07); // brown and rust
   } else leaf = vec3(0.19, 0.33, 0.10);
   vTreeColor = leaf;
 }
@@ -108,11 +117,21 @@ vTreeColor *= treeTint;
 const VERTEX_SHAPE = /* glsl */ `
 #include <begin_vertex>
 vTreeLocal = transformed;
+if (crown) {
+  // irregular silhouette: every crown corner moves in or out by a seeded amount per tree
+  float j = fract(sin(dot(transformed, vec3(12.9898, 78.233, 37.719)) + treeRnd * 91.7) * 43758.5453);
+  vec3 c = vec3(0.0, 0.63, 0.0);
+  transformed = c + (transformed - c) * (0.84 + 0.32 * j);
+}
+vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+vTreeFade = 1.0 - smoothstep(0.7 * uTreeRadius, uTreeRadius, distance(treeRoot.xyz, cameraPosition));
 if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.82, 0.9, 0.82);
 `;
 
 const FRAGMENT_TWIGS = /* glsl */ `
 #include <clipping_planes_fragment>
+// far trees dissolve (ordered noise), so the draw distance has no edge
+if (vTreeFade < 0.999 && vTreeFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
 if (vTwig > 0.5) {
   // see-through twig crown: fixed gaps in crown space, dropped once they are smaller than a pixel
   vec3 cell = floor(vTreeLocal * 15.0);
@@ -128,22 +147,31 @@ export function treeMaterial(): THREE.MeshLambertMaterial {
   material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (s) => {
     s.uniforms.uSeason = uSeason;
+    s.uniforms.uTreeRadius = uTreeRadius;
+    const vary = `varying float vTwig;
+varying vec3 vTreeLocal;
+varying vec3 vTreeColor;
+varying float vTreeFade;`;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float uSeason;\nvarying float vTwig;\nvarying vec3 vTreeLocal;\nvarying vec3 vTreeColor;',
+        `#include <common>
+uniform float uSeason;
+uniform float uTreeRadius;
+${vary}`,
       )
       .replace('#include <color_vertex>', VERTEX_COLOR)
       .replace('#include <begin_vertex>', VERTEX_SHAPE);
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vTwig;\nvarying vec3 vTreeLocal;\nvarying vec3 vTreeColor;',
+        `#include <common>
+${vary}`,
       )
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => 'praha-tree-v2';
+  material.customProgramCacheKey = () => 'praha-tree-v3';
   return material;
 }
 

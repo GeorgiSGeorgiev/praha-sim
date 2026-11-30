@@ -78,7 +78,7 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
   // shopfront fascia and entrance canopy -----------------------------------------------------------
   if (street && e.ground === GROUND.shopfront && len > 3) {
     o.band = BAND.far;
-    o.k = K.trim;
+    o.k = K.sign; // the shop sign: same colour as the shader's sign band, so nothing changes on fade-in
     o.box(f, 0.25, len - 0.25, lv.gfTop - 0.5, lv.gfTop - 0.14, 0, 0.12);
   }
   if (street && r.extra & KIT_EXTRA.canopy && (e.ground === GROUND.lobby || e.ground === GROUND.shopfront)) {
@@ -121,13 +121,16 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
         o.band = BAND.near;
         o.k = K.trim;
         if (r.era === CUBIST) {
-          // crystalline hood and a faceted pyramid panel under the sill: strong light and shade at
-          // any sun angle, so the cubist front reads from the street (mid band: seen to ~300 m)
+          // crystalline hood and a faceted pyramid panel under the sill (mid band: seen to ~300 m);
+          // shallow facets, the panel in the wall colour: deep ones fell into shade and made the
+          // whole front read near-black from a distance
           o.band = BAND.mid;
-          prism(o, f, c, half + 0.35, wTop + 0.06, 0.6, 0.4);
+          prism(o, f, c, half + 0.35, wTop + 0.06, 0.6, 0.22);
           const ph = Math.min(0.55, (win.sill - 0.15) / 2);
+          o.k = K.wall;
           if (ph > 0.2)
-            pyramid(o, f, c, fy + win.sill - 0.1 - ph, Math.min(half + 0.2, bw / 2 - 0.1), ph, 0.32);
+            pyramid(o, f, c, fy + win.sill - 0.1 - ph, Math.min(half + 0.2, bw / 2 - 0.1), ph, 0.16);
+          o.k = K.trim;
         } else if (r.kit & KIT.pediment && fl === 1 && street)
           pediment(o, f, c, half + 0.3, hy, (k & 1) === 0 ? 0.5 : 0.32);
         else o.box(f, c - half - 0.16, c + half + 0.16, hy, hy + 0.13, 0, 0.12);

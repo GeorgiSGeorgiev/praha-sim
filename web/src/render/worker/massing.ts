@@ -15,7 +15,7 @@ export const ROLE_GABLE = 5;
  * edges (stepped buildings) and near-vertical LOD2 roof faces (facades modelled as roof faces).
  */
 export const ROLE_UPPER = 6;
-const VERTICAL_NY = 0.26; // roof faces steeper than ~75° are walls
+const VERTICAL_NY = 0.4; // roof faces steeper than ~66° are walls (towers, mansard fronts)
 const UPPER_MIN_H = 2.4; // metres: lower upper walls are parapets and steps, left blank
 export const EDGE_BYTES = 4;
 const NO_EDGES = new Uint8Array(0);

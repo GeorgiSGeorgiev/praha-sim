@@ -181,6 +181,25 @@
       "pitch": 30,
       "t": "12:00",
       "season": "winter"
+    },
+    {
+      "id": "karlovo-spring",
+      "place": "Karlovo náměstí",
+      "kind": 3,
+      "distance": 260,
+      "heading": 160,
+      "pitch": 30,
+      "t": "14:00",
+      "season": "spring"
+    },
+    {
+      "id": "wenceslas-museum-near",
+      "at": [560, 640],
+      "distance": 150,
+      "heading": 135,
+      "pitch": 22,
+      "t": "14:00",
+      "note": "street trees along the upper square next to the facades"
     }
   ]
 }

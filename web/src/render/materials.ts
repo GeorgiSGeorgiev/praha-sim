@@ -5,6 +5,7 @@ import {
   FACADE_VERTEX_DECL,
   FACADE_VERTEX_MAIN,
   KIT_VERTEX_MAIN,
+  SIGN_COLOR,
 } from './buildings/facade-shader';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
@@ -89,6 +90,7 @@ varying float vSel;
 varying float vKitFade;
 ${FACADE_VERTEX_DECL}
 ${SRGB}
+${SIGN_COLOR}
 ivec2 recordTexel(int t) { return ivec2(t % ${RECORD_WIDTH}, t / ${RECORD_WIDTH}); }`,
       )
       .replace(
@@ -123,6 +125,8 @@ vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);`,
 varying vec3 vBColor;
 varying float vSel;
 varying float vKitFade;
+${SRGB}
+${SIGN_COLOR}
 ${FACADE_FRAGMENT_DECL}`,
       )
       .replace(
@@ -139,7 +143,7 @@ vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );`,
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v1' : 'praha-building-v5');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v2' : 'praha-building-v6');
   return m;
 }
 

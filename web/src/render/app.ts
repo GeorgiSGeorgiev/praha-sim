@@ -4,7 +4,7 @@ import type { Catalog } from '../data/catalog';
 import { GameClock, type Speed } from '../core/clock';
 import { sunAt, type SunState } from '../core/sun';
 import { isSeason, type Season } from '../core/season';
-import { setTreeSeason } from './tiles/tree-look';
+import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
@@ -79,6 +79,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
   shared.uDetail.value = detailLevel(tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2);
   shared.uKitRadius.value.set(tier.kitRadius[0], tier.kitRadius[1], tier.kitRadius[2]);
+  uTreeRadius.value = tier.treeRadius;
 
   const pool = new MeshPool(tier.workers);
   const tiles = new TileManager(
@@ -89,6 +90,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tier.lod0Distance,
     tier.shadowExtent * 1.1,
     tier.kitRadius,
+    tier.treeRadius,
   );
   scene.add(tiles.root);
 

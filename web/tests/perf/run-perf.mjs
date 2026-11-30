@@ -1,7 +1,7 @@
 // Performance benchmark (perf-check skill): fixed viewpoints × tiers, real GPU, Edge on Windows.
 // Usage (in web/, after `npm run build`): npm run perf [-- --tiers medium,low --throttle 4 --shots]
 //   --throttle N  CPU slow-down via CDP (a rough stand-in for weaker laptops; the GPU is not throttled)
-//   --shots       also save a screenshot per viewpoint to test-results/benchmark/<id>.png
+//   --shots       also save a screenshot per viewpoint to bench-shots/<id>.png (outside test-results, which Playwright clears)
 //   --headless    no window (frame-time percentiles are unreliable headless); --only <id> one viewpoint
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
@@ -152,8 +152,8 @@ try {
         MEASURE_MS,
       );
       if (shots) {
-        mkdirSync('test-results/benchmark', { recursive: true });
-        await page.screenshot({ path: `test-results/benchmark/${vp.id}.png` });
+        mkdirSync('bench-shots', { recursive: true });
+        await page.screenshot({ path: `bench-shots/${vp.id}.png` });
       }
       results.push({ id: vp.id, tier, ...m });
     }

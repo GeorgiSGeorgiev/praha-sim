@@ -68,7 +68,20 @@ if (hasFacade) base = (kind == 1 || kind == 3) ? vec3(r7.z, r7.w, r8.x) / 255.0 
 `;
 
 /** LOD0 kit surface kinds (worker/kits): colours come from the same record as the walls. */
-export const KIT_KIND = { trim: 4, wall: 5, metal: 6, roof: 7, glass: 8, copper: 9 } as const;
+export const KIT_KIND = { trim: 4, wall: 5, metal: 6, roof: 7, glass: 8, copper: 9, sign: 10 } as const;
+
+/** Shop sign colour (sRGB) from the building seed: shared by the shader's sign band and the kit fascia. */
+export const SIGN_COLOR = /* glsl */ `
+vec3 facSign(float seed) {
+  float k = fract(sin(seed * 0.0137 + 3.1) * 43758.5453);
+  if (k < 0.2) return vec3(0.16, 0.30, 0.22); // dark green
+  if (k < 0.38) return vec3(0.42, 0.13, 0.14); // burgundy
+  if (k < 0.54) return vec3(0.14, 0.18, 0.32); // navy
+  if (k < 0.72) return vec3(0.16, 0.16, 0.17); // charcoal
+  if (k < 0.86) return vec3(0.86, 0.80, 0.64); // cream
+  return vec3(0.70, 0.52, 0.22); // ochre
+}
+`;
 
 /** Runs after FACADE_VERTEX_MAIN: kit pieces take the trim, wall or roof colour of their building. */
 export const KIT_VERTEX_MAIN = /* glsl */ `
@@ -79,8 +92,12 @@ if (kind >= 4) {
   if (kind == 4) base = kTrim;
   else if (kind == 6) base = vec3(0.36, 0.37, 0.38); // sRGB: stays grey, not black, after srgb2lin
   else if (kind == 7) base = kRoof;
-  else if (kind == 8) base = vec3(0.07, 0.085, 0.10);
+  else if (kind == 8) base = vec3(0.30, 0.34, 0.38); // dormer glass: sky-grey, not a black hole
   else if (kind == 9) base = vec3(0.36, 0.55, 0.47);
+  else if (kind == 10) {
+    vec4 rs = texelFetch(uRecords, recordTexel(10 * bi + 9), 0) * 255.0;
+    base = facSign(rs.x + rs.y * 256.0);
+  }
 }
 `;
 
@@ -148,7 +165,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     // far away: average wall and glass colour only (the detailed path fades to the same value)
     float g = facGlass(shape);
     glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
-    return mix(wall, facReflect(vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
+    return mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
   float floors = max(vFac0.x, 1.0);
   float gfH = max(vFac0.y, 2.2);
@@ -162,10 +179,12 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float detail = 1.0 - smoothstep(0.35, 1.1, pix); // windows stay legible to ~1 m per pixel
   float fine = 1.0 - smoothstep(0.08, 0.28, pixMax); // surrounds, joints, rustication fade first
 
-  bool ground = y < gfH;
-  float fi = ground ? 0.0 : 1.0 + floor((y - gfH) / stH);
-  float fy = ground ? y : mod(y - gfH, stH);
-  float fh = ground ? gfH : stH;
+  // a single tall storey (churches, halls) is one window row, not a ground floor
+  bool hall = floors < 1.5 && gfH > 6.0;
+  bool ground = y < gfH && !hall;
+  float fi = (ground || hall) ? 0.0 : 1.0 + floor((y - gfH) / stH);
+  float fy = (ground || hall) ? y : mod(y - gfH, stH);
+  float fh = (ground || hall) ? gfH : stH;
   float bw = vEdgeLen / bays;
   float bx = vUV.x / bw;
   float bi = floor(bx);
@@ -234,6 +253,8 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   // ground-floor band on street fronts: its own tone, so shops and portals read as a base
   // ground floor on street fronts: a stone-toned base, darker under shopfronts, so the base reads
   if (ground && role == 1) col = mix(col, shopfront ? vec3(0.16, 0.15, 0.14) : wall * 0.55 + vec3(0.06, 0.055, 0.05), shopfront ? 0.65 : 0.55);
+  // shop sign band over the shop windows (the kit fascia takes the same colour near the camera)
+  if (ground && role == 1 && gf == 2 && y > gfH - 0.5 && y < gfH - 0.14) col = srgb2lin(facSign(vFac2.w));
   // cornice: a band of trim colour under the eave with a strong shadow below it (bolder on ornate eras)
   float cw = orn >= 3.0 ? 0.9 : 0.6;
   if (y > top - cw) col = mix(col, vTrim, orn > 0.5 ? 0.9 : 0.45);
@@ -241,6 +262,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
 
   float h = facHash(vec3(vFac2.w, bi, fi));
   vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);
+  if (shape == 8) glass = mix(vec3(0.16, 0.21, 0.26), vec3(0.24, 0.29, 0.33), h); // curtain walls: tinted, not black
   if (shopfront) glass = vec3(0.10, 0.11, 0.11);
   if (portal) glass = vec3(0.13, 0.085, 0.06);
   if (!portal) glass = facReflect(glass, shape == 8 ? 1.4 : shopfront ? 0.6 : 1.0);
@@ -249,7 +271,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float lit = step(h, 0.36) * uNight;
   glow = win * lit * vec3(1.0, 0.76, 0.42) * (shopfront ? 1.1 : 0.7);
   float gr = facGlass(shape);
-  vec3 avg = mix(wall, facReflect(vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
+  vec3 avg = mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
   glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * uNight), glow, detail);
   return mix(avg, col, detail);
 }

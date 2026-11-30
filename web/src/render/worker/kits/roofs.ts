@@ -5,7 +5,7 @@ import { KIT_KIND as K } from '../../buildings/facade-shader';
 import { BAND, type Frame, type KitOut } from './kit-out';
 import { DORMER_ROOFS, KIT_EXTRA, kitHash, type FacadeRec } from './facade-rec';
 
-const MIN_NY = 0.34; // steeper than ~70°: a wall-like face, no dormers
+const MIN_NY = 0.4; // steeper than ~66°: drawn as a wall (massing.ts VERTICAL_NY), no dormers
 const MAX_NY = 0.94; // flatter than ~20°: no dormers
 const EAVE_TOL = 0.3;
 const fr: Frame = { ox: 0, oz: 0, tx: 0, tz: 0, nx: 0, nz: 0 };
@@ -91,15 +91,27 @@ export function faceKits(
     const spacing = r.dormers >= 2 ? 3.2 : 6.5;
     const count = Math.max(r.dormers >= 2 || le > 7 ? 1 : 0, Math.floor((le - 2.5) / spacing));
     const start = (le - (count - 1) * spacing) / 2;
+    // per building: gabled or shed dormers, and a width spread, so neighbouring roofs differ
+    const shed = kitHash(r.seed, 21) < 0.35;
+    const width = (r.dormers >= 2 ? 1.2 : 1.5) * (0.85 + 0.35 * kitHash(r.seed, 22));
     for (let k = 0; k < count; k++) {
       if (kitHash(r.seed, faceNo * 31 + i, k) < 0.12) continue; // the odd missing dormer
-      dormer(o, fr, start + k * spacing, ys[i]!, slope, depth, r.dormers >= 2 ? 1.2 : 1.5);
+      dormer(o, fr, start + k * spacing, ys[i]!, slope, depth, width, shed);
     }
   }
 }
 
 /** One gabled dormer; frame d runs upslope, the roof surface is y = yE + slope·d. */
-function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth: number, w: number): void {
+function dormer(
+  o: KitOut,
+  f: Frame,
+  u: number,
+  yE: number,
+  slope: number,
+  depth: number,
+  w: number,
+  shed: boolean,
+): void {
   const a0 = 0.9;
   const hd = 1.35;
   const yF = yE + slope * a0;
@@ -117,10 +129,12 @@ function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth
   o.at(2, f, u + half, yT, a0);
   o.at(3, f, u - half, yT, a0);
   o.poly(4, -f.nx, 0, -f.nz);
-  o.at(0, f, u - half, yT, a0);
-  o.at(1, f, u + half, yT, a0);
-  o.at(2, f, u, yR, a0);
-  o.poly(3, -f.nx, 0, -f.nz);
+  if (!shed) {
+    o.at(0, f, u - half, yT, a0);
+    o.at(1, f, u + half, yT, a0);
+    o.at(2, f, u, yR, a0);
+    o.poly(3, -f.nx, 0, -f.nz);
+  }
   o.k = K.glass;
   o.at(0, f, u - half + 0.22, yF + 0.2, a0 - 0.03);
   o.at(1, f, u + half - 0.22, yF + 0.2, a0 - 0.03);
@@ -135,9 +149,25 @@ function dormer(o: KitOut, f: Frame, u: number, yE: number, slope: number, depth
     o.at(2, f, u + s * half, yT, aB);
     o.poly(3, s * f.tx, 0, s * f.tz);
   }
-  // gabled roof: two slopes from the ridge line down to the eaves, slight overhang at the front
-  o.k = K.roof;
   const ov = 0.14;
+  o.k = K.roof;
+  if (shed) {
+    // shed dormer: one flatter slope from just above the front back into the main roof
+    const aS = aB + 0.35;
+    const yS = yE + slope * aS;
+    const yf = yT - 0.02; // sits on the front wall, no gap
+    const run = half + ov;
+    const dd = aS - (a0 - ov);
+    const dy = yS - yf;
+    const l = Math.hypot(dd, dy);
+    o.at(0, f, u - run, yf, a0 - ov);
+    o.at(1, f, u + run, yf, a0 - ov);
+    o.at(2, f, u + run, yS, aS);
+    o.at(3, f, u - run, yS, aS);
+    o.poly(4, (-f.nx * dy) / l, dd / l, (-f.nz * dy) / l);
+    return;
+  }
+  // gabled roof: two slopes from the ridge line down to the eaves, slight overhang at the front
   const run = half + ov;
   const rise = yR - (yT - 0.06);
   const sl = Math.hypot(run, rise);

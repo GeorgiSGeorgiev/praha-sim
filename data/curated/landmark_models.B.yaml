@@ -1,0 +1,533 @@
+# Parametric model parts for landmark batch B (churches, domes, roofs). Verified 2026-11-30.
+# role: skip marks a part the renderer keeps from the IPR 3D body (naves, hall roofs): only towers, spires,
+#   domes and lanterns become parametric parts.
+# Measurement method: OpenStreetMap building:part outlines and tags read through Overpass on 2026-11-30.
+#   plan sizes = edge lengths or bounding box of the outline (flat-earth, 1 deg lat = 111231 m, 1 deg lon = 71364 m);
+#   azimuth_deg = bearing of one plan edge, clockwise from true north (a square repeats every 90 deg, so 72 and 162 are the same plan);
+#   heights = OSM `height` (top of part, metres above the OSM ground reference) and `min_height`/`roof:height` for the part split.
+#   Part positions = centre of the part outline (bounding-box centre; node average for octagons).
+# Where OSM disagrees with an official figure the note says so. Every colour is an estimate.
+# `source: N` points to the record's `sources` list (0-based). `measured: osm` marks values taken from outlines.
+
+- id: tyn-church
+  name: { cs: "Kostel Matky Boží před Týnem", en: "Church of Our Lady before Týn" }
+  kind: church-towers
+  location: { lat: 50.08771, lon: 14.42271, osm: "way/379512802", wikidata: "Q1453427" }
+  height_m: { value: 80, source: 1 }
+  parts:
+    - name: "north tower (Eva)"
+      lat: 50.08774
+      lon: 14.42238
+      osm: "way/492321213"
+      plan: square
+      plan_w_m: { value: 9.8, measured: osm }
+      plan_d_m: { value: 9.8, measured: osm }
+      azimuth_deg: { value: 70, measured: osm }
+      body_top_m: { value: 58, source: 0 }
+      roof: spire
+      roof_top_m: { value: 80, source: 1 }
+      spire_osm: "way/492321218"
+      spire_base: { plan: octagon, across_m: { value: 8, measured: osm } }
+      turrets: { count: 4, top_m: { value: 67, source: 0 }, base_m: { value: 53, source: 0 } }
+      spirelets: { count: 4, top_m: { value: 72, source: 0 }, base_m: { value: 64, source: 0 }, dia_m: { value: 1.9, measured: osm } }
+      openings: "tall narrow pointed windows in the upper body, a blind lower body, and a row of small openings under the spire base"
+    - name: "south tower (Adam)"
+      lat: 50.08757
+      lon: 14.42247
+      osm: "way/492321205"
+      plan: square
+      plan_w_m: { value: 9.9, measured: osm }
+      plan_d_m: { value: 9.9, measured: osm }
+      azimuth_deg: { value: 73, measured: osm }
+      body_top_m: { value: 58, source: 0 }
+      roof: spire
+      roof_top_m: { value: 80, source: 1 }
+      spire_osm: "way/492486647"
+      spire_base: { plan: octagon, across_m: { value: 8, measured: osm } }
+      turrets: { count: 4, top_m: { value: 67, source: 0 }, base_m: { value: 53, source: 0 } }
+      spirelets: { count: 4, top_m: { value: 72, source: 0 }, base_m: { value: 64, source: 0 }, dia_m: { value: 1.9, measured: osm } }
+      openings: "same pattern as the north tower; this tower is about a metre taller in reality"
+    - name: "nave roof"
+      role: skip
+      lat: 50.08772
+      lon: 14.42272
+      osm: "way/455314032"
+      plan: rect
+      plan_w_m: { value: 56, measured: osm }
+      plan_d_m: { value: 27, measured: osm }
+      azimuth_deg: { value: 72, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: pyramid
+      roof_top_m: { value: 48, source: 0 }
+      openings: "steep gabled roof, ridge along the long axis; the west gable rises between the towers"
+  colours: { wall: "#8F8A7E", roof: "#6B4A43", trim: "#6E6A60", estimate: true }
+  materials: { wall: sandstone, roof: roof_tiles }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/379512802", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/76/chram-matky-bozi-pred-tynem", title: "Prague.eu (official city portal): towers about 80 m, south tower about 1 m taller", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Tower positions, plans, body top (58), spire tops (80), corner turrets and spire-base spirelets all come from OSM parts. Spire octagon 8 m is a bounding box of a 2.9 m-edge octagon. OSM mapped 7 of the 8 body-corner pinnacles (3 on the north tower); the pattern is assumed to be 4 per tower. Spirelet outlines sit about 3-4 m from the tower axis. The nave roof part is tagged roof:shape=gabled, firebrick, height 48 with roof:height 15 (so eaves at 33): the pyramid enum in `roof` is a placeholder, treat it as a gabled roof. The roof colour is from the OSM tag (firebrick) softened to a dark brownish red; other sources describe it as dark, so treat it as uncertain. Spire and tower trim colours are the OSM darkgray tag. Official nave interior height figures (44 m) differ from the OSM ridge height; not used."
+
+- id: st-vitus-cathedral
+  name: { cs: "Katedrála svatého Víta, Václava a Vojtěcha", en: "St Vitus Cathedral" }
+  kind: church-towers
+  location: { lat: 50.09086, lon: 14.40055, osm: "way/1568419039", wikidata: "Q5949" }
+  height_m: { value: 99, source: 0 }
+  parts:
+    - name: "main (great south) tower"
+      lat: 50.09068
+      lon: 14.40043
+      osm: "way/462765679"
+      plan: square
+      plan_w_m: { value: 19.3, measured: osm, estimate: true }
+      plan_d_m: { value: 19.1, measured: osm, estimate: true }
+      azimuth_deg: { value: 70, measured: osm }
+      body_top_m: { value: 62, source: 0 }
+      roof: helmet
+      roof_top_m: { value: 99, source: 0 }
+      stages:
+        - { name: "gallery and low dome", osm: "way/462765680", plan: octagon, across_m: { value: 12.4, measured: osm }, from_m: 62, to_m: 65 }
+        - { name: "lantern with onion cap", osm: "way/462765681", plan: octagon, across_m: { value: 9.1, measured: osm }, from_m: 64, to_m: 99 }
+      turrets: { count: 4, top_m: { value: 72, source: 0 }, base_m: { value: 64, source: 0 }, dia_m: { value: 3.4, measured: osm }, cap: onion }
+      openings: "tall narrow arched belfry openings in the upper body; the lower mass is mostly closed wall with pointed windows"
+    - name: "west tower, north"
+      lat: 50.09079
+      lon: 14.39978
+      osm: "way/762259522"
+      plan: square
+      plan_w_m: { value: 9.7, measured: osm }
+      plan_d_m: { value: 9.7, measured: osm }
+      azimuth_deg: { value: 69, measured: osm }
+      body_top_m: { value: 65, source: 0 }
+      roof: spire
+      roof_top_m: { value: 85, source: 0 }
+      stages:
+        - { name: "square body", osm: "way/279535799", plan: square, from_m: 0, to_m: 40 }
+        - { name: "octagon stage 1", osm: "way/762259526", plan: octagon, across_m: { value: 10.0, measured: osm }, from_m: 40, to_m: 60 }
+        - { name: "octagon stage 2", osm: "way/762259530", plan: octagon, across_m: { value: 7.9, measured: osm }, from_m: 60, to_m: 65 }
+        - { name: "spire", plan: octagon, across_m: { value: 5.0, measured: osm }, from_m: 65, to_m: 85 }
+      turrets: { count: 1, top_m: { value: 55, source: 0 }, note: "one small pinnacle mapped (way/762259525, 1.5 m wide); more probably exist" }
+      openings: "paired tall pointed openings in the upper stages, blind panels below"
+    - name: "west tower, south"
+      lat: 50.09061
+      lon: 14.39989
+      osm: "way/762259523"
+      plan: square
+      plan_w_m: { value: 9.8, measured: osm }
+      plan_d_m: { value: 9.8, measured: osm }
+      azimuth_deg: { value: 69, measured: osm }
+      body_top_m: { value: 65, source: 0 }
+      roof: spire
+      roof_top_m: { value: 85, source: 0 }
+      stages:
+        - { name: "square body", osm: "way/279535800", plan: square, from_m: 0, to_m: 40 }
+        - { name: "octagon stage 1", osm: "way/762259534", plan: octagon, across_m: { value: 10.2, measured: osm }, from_m: 40, to_m: 60 }
+        - { name: "octagon stage 2", osm: "way/762259524", plan: octagon, across_m: { value: 7.8, measured: osm }, from_m: 60, to_m: 65 }
+        - { name: "spire", plan: octagon, across_m: { value: 5.1, measured: osm }, from_m: 65, to_m: 85 }
+      openings: "same pattern as the north west tower"
+    - name: "crossing ridge turret"
+      lat: 50.09087
+      lon: 14.40055
+      osm: "way/243800050"
+      plan: octagon
+      plan_w_m: { value: 4.1, measured: osm }
+      plan_d_m: { value: 4.1, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 62, source: 0 }
+      roof: spire
+      roof_top_m: { value: 80, source: 0 }
+      openings: "slim open lantern stage under a copper spire"
+    - name: "nave and transept roof"
+      role: skip
+      lat: 50.09078
+      lon: 14.40016
+      osm: "way/565398669"
+      plan: rect
+      plan_w_m: { value: 60, measured: osm }
+      plan_d_m: { value: 32, measured: osm }
+      azimuth_deg: { value: 90, estimate: true }
+      body_top_m: { value: 40, source: 0 }
+      roof: pyramid
+      roof_top_m: { value: 55, source: 0 }
+      openings: "steep gabled roof over nave, ridge about 55 m; side chapels have lower pyramidal roofs at about 40 m"
+  colours: { wall: "#8A8780", roof: "#7A7782", trim: "#6F6D68", estimate: true }
+  materials: { wall: sandstone, roof: lead-copper }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1568419039", title: "OpenStreetMap cathedral outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Heights and plans are OSM building:part values (no second published figure found for the plans). Main tower: body 62 (way 462765679), gallery dome 62-65, onion lantern top 99; I did not verify this against an official tower height, treat 99 m as the OSM value. Its plan 19.3 x 19.1 is the bounding box of a rotated, chamfered outline, so the true side is likely a little smaller (estimate). Lower south mass is mapped separately as way/1568419065 (height 45, 28 x 30 m bbox, RUIAN) and is part of the existing building body. West towers: square body 40, octagons to 60 and 65, spire top 85 (OSM). The nave roof colour #7A7782 is the OSM roof:colour tag; the copper parts are tagged copper and weather green-brown. Roof material 'lead-copper' is my summary of the tags (copper on the towers and turrets); the nave covering was not checked. Crossing turret azimuth unknown."
+
+- id: st-nicholas-mala-strana
+  name: { cs: "Kostel svatého Mikuláše (Malá Strana)", en: "St Nicholas Church (Malá Strana)" }
+  kind: dome-building
+  location: { lat: 50.08798, lon: 14.40320, osm: "way/7645355", wikidata: "Q2420392" }
+  height_m: { value: 79, source: 1 }
+  parts:
+    - name: "main dome"
+      lat: 50.08797
+      lon: 14.40343
+      osm: "way/420783554"
+      plan: circle
+      plan_w_m: { value: 20, source: 1 }
+      plan_d_m: { value: 20, source: 1 }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 61, estimate: true }
+      roof: dome
+      roof_top_m: { value: 70, source: 1 }
+      lantern_top_m: { value: 79, source: 1 }
+      openings: "tall arched windows around the drum between paired pilasters; small round openings in the dome"
+    - name: "bell tower"
+      lat: 50.08784
+      lon: 14.40363
+      osm: "way/421068716"
+      plan: square
+      plan_w_m: { value: 10.4, measured: osm }
+      plan_d_m: { value: 10.4, measured: osm }
+      azimuth_deg: { value: 91, measured: osm }
+      body_top_m: { value: 65, estimate: true }
+      roof: helmet
+      roof_top_m: { value: 79, estimate: true }
+      openings: "belfry openings under a gallery, a copper helmet with a small lantern above"
+  colours: { wall: "#E9DDB0", roof: "#A8C7B8", trim: "#F2EBD3", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/7645355", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/166/kostel-sv-mikulase-mala-strana", title: "Prague.eu (official city portal): dome 70 m outside, 79 m with lantern, drum about 20 m outside", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Dome centre, bell tower position and plan are OSM (dome way 420783554, lantern way 420783555 at 50.08797,14.40342, bell tower way 421068716). Official heights (70 / 79 m, drum 20 m) are used; OSM tags give lower numbers for the same parts (dome top 57, lantern 66, bell tower 66, bell tower stage start 38 with 12 m roof), about 15-20 percent below, so OSM heights look measured from a different base: do not mix the two sets. Drum top 61 is an estimate (OSM drum top 50 scaled by the official/OSM ratio); bell tower body top 65 follows the public gallery height reported at 65 m (seen in a search summary of the city portal; not independently opened) and its top 79 follows a news report that the tower is as high as the dome with lantern; both are estimates. The OSM dome part is 23 m wide because it includes drum buttresses. Colours: OSM wall tag is a pale yellow (#FFF4AC), copper tag #A5C4B7 for the dome (green patina); wall shade softened (estimate)."
+
+- id: st-nicholas-old-town
+  name: { cs: "Kostel svatého Mikuláše (Staré Město)", en: "St Nicholas Church (Old Town)" }
+  kind: dome-building
+  location: { lat: 50.08790, lon: 14.41990, osm: "way/27859115", wikidata: "Q2595999" }
+  height_m: { value: 41, source: 0 }
+  parts:
+    - name: "central dome"
+      lat: 50.08791
+      lon: 14.41987
+      osm: "way/462411206"
+      plan: circle
+      plan_w_m: { value: 16.5, measured: osm }
+      plan_d_m: { value: 16.5, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 27, source: 0 }
+      roof: dome
+      roof_top_m: { value: 32, source: 0 }
+      lantern_top_m: { value: 41, source: 0 }
+      openings: "arched windows around the drum; small onion-capped lantern on top"
+    - name: "west corner tower"
+      lat: 50.08781
+      lon: 14.41972
+      osm: "way/462411202"
+      plan: square
+      plan_w_m: { value: 10.0, measured: osm }
+      plan_d_m: { value: 9.8, measured: osm }
+      azimuth_deg: { value: 169, measured: osm }
+      body_top_m: { value: 26, source: 0 }
+      roof: dome
+      roof_top_m: { value: 28, source: 0 }
+      lantern_top_m: { value: 36, source: 0 }
+      openings: "arched belfry-style openings under a low copper dome and small onion lantern"
+    - name: "east corner tower"
+      lat: 50.08786
+      lon: 14.42006
+      osm: "way/462411204"
+      plan: square
+      plan_w_m: { value: 10.1, measured: osm }
+      plan_d_m: { value: 9.9, measured: osm }
+      azimuth_deg: { value: 169, measured: osm }
+      body_top_m: { value: 26, source: 0 }
+      roof: dome
+      roof_top_m: { value: 28, source: 0 }
+      lantern_top_m: { value: 36, source: 0 }
+      openings: "same as the west corner tower"
+  colours: { wall: "#E4D2B6", roof: "#8FB3A0", trim: "#F1E9D8", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27859115", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: low
+  note: "Everything here is from OSM building:part tags (heights 28/36/32/41, copper roofs) and has no second published source; the cs.wikipedia article gives no heights, and I found no official figure. For the sister church in Malá Strana OSM heights were 15-20 percent below the official figures, so these may be low too. The two corner parts are the two small domed bays flanking the central dome (about 25 m apart east-west); I could not confirm from a source that they count as the 'two towers' of your brief, and I found no separate bell tower in the OSM parts. Wall colour: OSM building:colour bisque, softened (estimate). Roof: OSM says firebrick hipped tiles for the main roof, copper for the domes."
+
+- id: national-museum-historic
+  name: { cs: "Historická budova Národního muzea", en: "National Museum, historic building" }
+  kind: dome-building
+  location: { lat: 50.07891, lon: 14.43093, osm: "relation/3366506", wikidata: "Q43755714" }
+  height_m: { value: 69, source: 0 }
+  parts:
+    - name: "central dome"
+      lat: 50.07910
+      lon: 14.43067
+      osm: "way/454864679"
+      plan: circle
+      plan_w_m: { value: 19.6, measured: osm }
+      plan_d_m: { value: 19.6, measured: osm }
+      azimuth_deg: { value: 48, measured: osm }
+      body_top_m: { value: 48, source: 0 }
+      roof: dome
+      roof_top_m: { value: 59, source: 0 }
+      lantern_top_m: { value: 69, source: 0 }
+      drum: { osm: "way/483435057", plan: octagon, across_m: { value: 22, measured: osm } }
+      lantern: { osm: "way/483435056", plan: square, plan_w_m: { value: 3.1, measured: osm }, base_m: 65, roof: pyramid }
+      turrets: { count: 4, top_m: { value: 53, source: 0 }, plan_w_m: 3, roof: pyramid, note: "slim pinnacles around the dome base (ways 654980944-947)" }
+      openings: "tall arched windows in the drum between pilasters"
+    - name: "corner dome NW"
+      lat: 50.07885
+      lon: 14.43016
+      osm: "way/454893465"
+      plan: square
+      plan_w_m: { value: 12.0, measured: osm }
+      plan_d_m: { value: 11.8, measured: osm }
+      azimuth_deg: { value: 7, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: dome
+      roof_top_m: { value: 41, source: 0 }
+      openings: "tall arched windows in the corner pavilion walls"
+    - name: "corner dome SW"
+      lat: 50.07843
+      lon: 14.43075
+      osm: "way/483435052"
+      plan: square
+      plan_w_m: { value: 12.0, measured: osm }
+      plan_d_m: { value: 11.8, measured: osm }
+      azimuth_deg: { value: 7, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: dome
+      roof_top_m: { value: 41, source: 0 }
+      openings: "same as the NW corner dome"
+    - name: "corner dome SE"
+      lat: 50.07898
+      lon: 14.43170
+      osm: "way/483435053"
+      plan: square
+      plan_w_m: { value: 12.0, measured: osm }
+      plan_d_m: { value: 11.8, measured: osm }
+      azimuth_deg: { value: 7, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: dome
+      roof_top_m: { value: 41, source: 0 }
+      openings: "same as the NW corner dome"
+    - name: "corner dome NE"
+      lat: 50.07939
+      lon: 14.43112
+      osm: "way/483435054"
+      plan: square
+      plan_w_m: { value: 12.0, measured: osm }
+      plan_d_m: { value: 11.8, measured: osm }
+      azimuth_deg: { value: 7, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: dome
+      roof_top_m: { value: 41, source: 0 }
+      openings: "same as the NW corner dome"
+  colours: { wall: "#C9B994", roof: "#8FB5A2", trim: "#DCD0B4", estimate: true }
+  materials: { wall: sandstone, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/3366506", title: "OpenStreetMap museum building and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Sizes, positions and heights are OSM parts (central dome way 454864679: drum top 48, dome top 59; lantern way 483435056 top 69; four corner domes each 12 m wide, top 41 with drum about 33). No second source for the heights was checked. Corner names (NW/SW/SE/NE) are assigned by position on the map, building axis about 48 deg. Besides the domes, OSM maps two big hipped glass roofs over inner halls (ways 31518628, 31518629, height 33, white glass) and a hipped middle block (way 483435055, height 35). Wall colour: OSM tag 'sand', refined to a light sandstone tone (estimate). Dome colour: OSM tag copper, drawn as green patina (estimate); gilded trim on the lantern is not modelled."
+
+- id: national-theatre
+  name: { cs: "Národní divadlo", en: "National Theatre" }
+  kind: roof-landmark
+  location: { lat: 50.08084, lon: 14.41354, osm: "way/7649971", wikidata: "Q23042822" }
+  height_m: { value: 38, source: 0 }
+  parts:
+    - name: "auditorium roof"
+      role: skip
+      lat: 50.08101
+      lon: 14.41351
+      osm: "way/454893462"
+      plan: rect
+      plan_w_m: { value: 33.6, measured: osm }
+      plan_d_m: { value: 48.0, measured: osm }
+      azimuth_deg: { value: 88, measured: osm }
+      body_top_m: { value: 32, source: 0 }
+      roof: dome
+      roof_top_m: { value: 38, source: 0 }
+      openings: "very large low curved roof over the auditorium; OSM tags it as roof:shape=dome, so a flattened barrel or vault is the right model, not a round dome"
+    - name: "stage-house and foyer roof, hipped"
+      role: skip
+      lat: 50.08068
+      lon: 14.41361
+      osm: "way/481972519"
+      plan: rect
+      plan_w_m: { value: 30.5, measured: osm }
+      plan_d_m: { value: 23.1, measured: osm }
+      azimuth_deg: { value: 160, measured: osm }
+      body_top_m: { value: 29, source: 0 }
+      roof: pyramid
+      roof_top_m: { value: 31, source: 0 }
+      openings: "low hipped roof with green copper; flanked by a second pyramidal-roofed block (way 481972520, 25 x 21 m, top 28)"
+    - name: "sculpture plinth, north"
+      role: skip
+      lat: 50.08116
+      lon: 14.41334
+      plan: square
+      plan_w_m: { value: 4, estimate: true }
+      plan_d_m: { value: 4, estimate: true }
+      azimuth_deg: { value: 88, estimate: true }
+      body_top_m: { value: 38, estimate: true }
+      roof: flat
+      openings: "bare plinth at a roof corner for a sculpture group; the group itself is not modelled"
+    - name: "sculpture plinth, south"
+      role: skip
+      lat: 50.08086
+      lon: 14.41334
+      plan: square
+      plan_w_m: { value: 4, estimate: true }
+      plan_d_m: { value: 4, estimate: true }
+      azimuth_deg: { value: 88, estimate: true }
+      body_top_m: { value: 38, estimate: true }
+      roof: flat
+      openings: "bare plinth at the other roof corner"
+  colours: { wall: "#947A58", roof: "#2E3A55", trim: "#A8812E", estimate: true }
+  materials: { wall: sandstone, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/7649971", title: "OpenStreetMap theatre outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+    - { url: "https://en.wikipedia.org/wiki/Trigae_(National_Theatre)", title: "Wikipedia Trigae (National Theatre): two sculpture groups stand on the roof corners (fact only)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: low
+  note: "Auditorium roof size, position and height come from OSM way 454893462 (top 38, curved part 6 m high). The two sculpture plinth positions are my estimate: a source says the two groups sit on the roof corners but gives no side, so I put them at the two river-side (west) corners of the auditorium block (low confidence, +-15 m). Roof colour: the brief asked for dark blue with gold stars; I could not verify that in any source (a search found none), and the OSM roof colour tag on that part is near-black #333231. #2E3A55 is a dark blue-grey compromise (estimate); the stars are not modelled. Gilded trim #A8812E is the OSM colour tag for the auditorium block; wall #947A58 is the OSM building:colour of the outline (estimate). OSM roof material copper."
+
+- id: municipal-house
+  name: { cs: "Obecní dům", en: "Municipal House" }
+  kind: dome-building
+  location: { lat: 50.08770, lon: 14.42772, osm: "way/27124435", wikidata: "Q2334312" }
+  height_m: { value: 22, source: 0 }
+  parts:
+    - name: "main dome"
+      lat: 50.08764
+      lon: 14.42815
+      osm: "way/482524690"
+      plan: circle
+      plan_w_m: { value: 12.5, measured: osm }
+      plan_d_m: { value: 12.4, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 16, source: 0 }
+      roof: dome
+      roof_top_m: { value: 22, source: 0 }
+      openings: "round drum with a ring of arched openings; the large lunette mosaic sits on the facade below"
+    - name: "Smetana Hall glass roof"
+      role: skip
+      lat: 50.08749
+      lon: 14.42801
+      osm: "way/482524692"
+      plan: rect
+      plan_w_m: { value: 21.6, measured: osm }
+      plan_d_m: { value: 26.4, measured: osm }
+      azimuth_deg: { value: 131, measured: osm }
+      body_top_m: { value: 15, source: 0 }
+      roof: dome
+      roof_top_m: { value: 18, source: 0 }
+      openings: "low rounded glass roof over the hall"
+    - name: "second glass roof"
+      role: skip
+      lat: 50.08785
+      lon: 14.42820
+      osm: "way/482524691"
+      plan: rect
+      plan_w_m: { value: 11.3, measured: osm }
+      plan_d_m: { value: 31.9, measured: osm }
+      azimuth_deg: { value: 93, measured: osm }
+      body_top_m: { value: 15, source: 0 }
+      roof: dome
+      roof_top_m: { value: 18, source: 0 }
+      openings: "low rounded glass roof"
+  colours: { wall: "#CDB98F", roof: "#7FA597", trim: "#B8A06A", estimate: true }
+  materials: { wall: sandstone-plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27124435", title: "OpenStreetMap Municipal House outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: low
+  note: "Dome position and size are OSM way 482524690 (12.5 m wide, drum 16, top 22, copper). OSM gives the whole building eaves height 15 m (RUIAN). I found no published dome height or diameter to confirm it, and the glass-roof parts' positions were read from the outlines. The query area also contained the neighbouring Powder Tower (65 m, ways 482524681-689, around 50.0872,14.4278); it is NOT part of the Municipal House and was left out. The brief's 'the corner' had no clear object: OSM has no corner turret on this building. Wall colour: OSM tag 'sand', refined (estimate); dome drawn as green copper patina (estimate)."
+
+- id: vysehrad-basilica
+  name: { cs: "Bazilika svatého Petra a Pavla", en: "Basilica of Sts Peter and Paul (Vyšehrad)" }
+  kind: church-towers
+  location: { lat: 50.06442, lon: 14.41787, osm: "way/24376643", wikidata: "Q2916171" }
+  height_m: { value: 60, source: 0 }
+  parts:
+    - name: "north west tower"
+      lat: 50.06450
+      lon: 14.41757
+      osm: "way/454748868"
+      plan: square
+      plan_w_m: { value: 6.5, measured: osm }
+      plan_d_m: { value: 6.5, measured: osm }
+      azimuth_deg: { value: 93, measured: osm }
+      body_top_m: { value: 42, source: 0 }
+      roof: spire
+      roof_top_m: { value: 60, source: 0 }
+      openings: "tall pointed belfry openings in the upper stage; slate spire"
+    - name: "south west tower"
+      lat: 50.06435
+      lon: 14.41755
+      osm: "way/454748870"
+      plan: square
+      plan_w_m: { value: 6.5, measured: osm }
+      plan_d_m: { value: 6.5, measured: osm }
+      azimuth_deg: { value: 93, measured: osm }
+      body_top_m: { value: 42, source: 0 }
+      roof: spire
+      roof_top_m: { value: 60, source: 0 }
+      openings: "same as the north west tower"
+  colours: { wall: "#7C7A74", roof: "#52514F", trim: "#9A978F", estimate: true }
+  materials: { wall: sandstone, roof: slate }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/24376643", title: "OpenStreetMap basilica outline and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/14/bazilika-sv-petra-a-pavla-na-vysehrade", title: "Prague.eu: neo-Gothic west towers built 1902-1903 (František Mikš)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Tower positions, plans (7.0 x 6.3 and 6.9 x 6.4 m bounding boxes, given as 6.5 m squares), heights (body 42, top 60, slate pyramidal roof 18 m) are OSM parts. I searched for an official tower height and found none (a figure of about 58 m seen elsewhere could not be confirmed), so 60 is the OSM value. The nave roof is a gabled part (way 454748869, 52.7 x 13.9 m, top 27, roof 10 m, slate) and the aisle roofs are skillion parts at 17 m. Colours: OSM tag #52514F for stone and slate, wall lightened (estimate)."
+
+- id: st-ludmila-vinohrady
+  name: { cs: "Kostel svaté Ludmily", en: "Church of St Ludmila (Vinohrady)" }
+  kind: church-towers
+  location: { lat: 50.07548, lon: 14.43713, osm: "way/27854653", wikidata: "Q632057" }
+  height_m: { value: 60, source: 1 }
+  parts:
+    - name: "north west tower"
+      lat: 50.07550
+      lon: 14.43682
+      osm: "way/455314027"
+      plan: square
+      plan_w_m: { value: 7.2, measured: osm }
+      plan_d_m: { value: 7.2, measured: osm }
+      azimuth_deg: { value: 163, measured: osm, estimate: true }
+      body_top_m: { value: 42, source: 0 }
+      roof: spire
+      roof_top_m: { value: 60, source: 1 }
+      openings: "slim pointed belfry openings in the upper body under a grey spire"
+    - name: "south west tower"
+      lat: 50.07535
+      lon: 14.43687
+      osm: "way/455314028"
+      plan: square
+      plan_w_m: { value: 7.2, measured: osm }
+      plan_d_m: { value: 7.1, measured: osm }
+      azimuth_deg: { value: 163, measured: osm, estimate: true }
+      body_top_m: { value: 42, source: 0 }
+      roof: spire
+      roof_top_m: { value: 60, source: 1 }
+      openings: "same as the north west tower"
+  colours: { wall: "#927571", roof: "#7D7D80", trim: "#B09A8F", estimate: true }
+  materials: { wall: brick, roof: slate }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27854653", title: "OpenStreetMap church outline and tower outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/495/kostel-sv-ludmily", title: "Prague.eu: two 60 m towers, built 1888-1892 to Josef Mocker's design", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Two towers are mapped as own ways in OSM (height 60, pyramidal roof 18 m high, grey, survey-sourced); the 60 m total matches the city portal. Body top 42 = 60 - 18 (OSM). Plans are 7.3 x 7.2 and 7.2 x 7.1 m bounding boxes. Azimuth 163 is measured on the church's west wall, not on the tower outlines (those are close to square with the church axis; plan repeats every 90 deg). The nave part (way 455314026) is gabled, grey, height 40 with roof 10, 55.7 x 30.3 m; a small onion-roofed crossing turret (way 455314029, top 50 with a 10 m roof, 1.9 m wide) is mapped near the east end. Wall colour #927571 is the OSM brick colour tag (estimate)."

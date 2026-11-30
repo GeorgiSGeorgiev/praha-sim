@@ -754,7 +754,7 @@
   built: [1868, 1883]
   architect: "Josef Zítek, Josef Schulz"
   facade_notes: { en: "Pale sandstone front with an arcaded loggia, pilasters, sculpture groups and a gilded crowned roof over the auditorium; copper-covered domes and a flat roof elsewhere.", cs: "Světlé pískovcové průčelí s arkádovou lodžií, pilastry, sousošími a zlaceným zakončením střechy nad hledištěm; měděné kupole a plochá střecha jinde." }
-  override: { era: E05, wall: "#CDBE9F", wall_material: stone, window: arched, ornament: 6, ground_floor: arcade, details: [loggia, pilaster, cornice, attic_storey, window_surround] }
+  override: { era: E05, wall: "#CDBE9F", roof: "#2E3A55", wall_material: stone, window: arched, ornament: 6, ground_floor: arcade, details: [loggia, pilaster, cornice, attic_storey, window_surround] }
 
 - id: nova-scena
   name: { cs: "Nová scéna Národního divadla", en: "Nová scéna (National Theatre New Stage)" }
@@ -1025,7 +1025,7 @@
 
 - id: zizkov-tower
   name: { cs: "Žižkovský vysílač", en: "Žižkov Television Tower" }
-  location: { lat: 50.08102, lon: 14.45106, osm: "way/457404360", wikidata: "Q1413217" }
+  location: { lat: 50.08102, lon: 14.45106, osm: "relation/3917957", wikidata: "Q1413217" }
   district: "Praha 3"
   summary: { en: "Tall steel and concrete transmitter tower in Žižkov with three tubular shafts and pods, finished around 1991.", cs: "Vysoký ocelobetonový vysílač v Žižkově se třemi trubkovými stožáry a kabinami dokončený kolem roku 1991." }
   sources:

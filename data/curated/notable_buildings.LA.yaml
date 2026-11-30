@@ -1,0 +1,96 @@
+# Notable buildings, landmark batch A (towers not yet in notable_buildings.yaml). Verified 2026-11-30.
+# Locations: centre of the OSM outline (Overpass, 2026-11-30); each OSM object checked as the outline of that structure.
+# Colours are sRGB approximations (estimate: true), not sampled from photographs.
+# Existing ids old-town-hall, zizkov-tower, dancing-house stay in notable_buildings.yaml. Dimensions: landmark_models.A.yaml.
+
+- id: petrin-lookout-tower
+  name: { cs: "Petřínská rozhledna", en: "Petřín Lookout Tower" }
+  location: { lat: 50.08351, lon: 14.39510, osm: "way/7645353", wikidata: "Q12256" }
+  district: "Praha 1"
+  summary: { en: "Octagonal steel lattice lookout tower on Petřín hill, opened 1891 for the Jubilee Exhibition, reached by 299 steps.", cs: "Osmiboká ocelová příhradová rozhledna na Petříně z roku 1891, postavená pro Jubilejní výstavu; vede na ni 299 schodů." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/7645353", title: "OpenStreetMap way 7645353 (start_date 1891-08-20, step_count 299, lattice observation tower)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q12256", title: "Wikidata Q12256", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Petřínská_rozhledna", title: "cs.wikipedia Petřínská rozhledna (height 58.7 m, 299 steps)", accessed: 2026-11-30 }
+    - { url: "https://mv.gov.cz/clanek/ceska-eiffelovka.aspx", title: "Ministerstvo vnitra: Česká Eiffelovka (octagon diagonal 21.65 m, cabin at 51 m, built for 1891 exhibition)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Opening year 1891 from the OSM start_date tag and the ministry article. Designers named in search results as engineers František Prášil and Julius Souček (Českomoravská strojírna) with Vratislav Pasovský as initiator/architect; not confirmed on a primary page, so architect left null. The OSM outline (about 28 m across) includes the footing blocks; not an ordinary building."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: tower
+  typology: T08
+  built: 1891
+  architect: null
+  facade_notes: { en: "Open steel lattice, eight legs tapering up with cross bracing around a central tube; grey steelwork, no masonry facade.", cs: "Otevřená ocelová mříž, osm nohou zužujících se vzhůru s křížovým ztužením kolem střední šachty; šedá ocel, bez zděného průčelí." }
+  override: { era: E05, wall: "#757E7F", wall_material: metal, window: none, ornament: 0 }
+
+- id: old-town-bridge-tower
+  name: { cs: "Staroměstská mostecká věž", en: "Old Town Bridge Tower" }
+  location: { lat: 50.08616, lon: 14.41361, osm: "way/839278890", wikidata: "Q445762" }
+  district: "Praha 1"
+  summary: { en: "Gothic gate tower at the Old Town end of Charles Bridge, with a tall slate roof, corner turrets and a sculpted east face.", cs: "Gotická brána na staroměstském konci Karlova mostu s vysokou břidlicovou střechou, nárožními věžičkami a sochařsky zdobeným východním průčelím." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/839278890", title: "OpenStreetMap way 839278890 (start_date ~1380, gothic, stone)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q445762", title: "Wikidata Q445762", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_mostecká_věž", title: "cs.wikipedia Staroměstská mostecká věž (47 m, square plan, 8 m gate arch)", accessed: 2026-11-30 }
+    - { url: "https://en.wikipedia.org/wiki/Old_Town_Bridge_Tower", title: "en.wikipedia Old Town Bridge Tower (construction began 1357, Peter Parler)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Start 1357 per en.wikipedia, OSM start_date ~1380; the 1357 start is used for `built`. Architect Peter Parler per en.wikipedia (Petr Parléř); the east face sculpture is later medieval work. OSM outline is a 16-node polygon with the stair turret; centre taken from outline."
+  estimate: true
+  image: null
+  era: E01
+  style_variant: gate-tower
+  typology: null
+  built: 1357
+  architect: "Peter Parler"
+  facade_notes: { en: "Sandstone block tower, sparse small windows, sculpted Gothic east face over a pointed gate arch, battlemented gallery with four small corner turrets under a steep dark roof.", cs: "Pískovcová věž s řídkými malými okny, sochařsky zdobené gotické východní průčelí nad lomeným průjezdem, cimbuřový ochoz se čtyřmi nárožními věžičkami pod strmou tmavou střechou." }
+  override: { era: E01, wall: "#CDB98F", roof: "#4A4D52", wall_material: stone, roof_material: slate, window: tower, ornament: 5, details: [portal, cornice, turret] }
+
+- id: mala-strana-bridge-towers
+  name: { cs: "Malostranské mostecké věže", en: "Lesser Town Bridge Towers" }
+  location: { lat: 50.08731, lon: 14.40685, osm: "way/839278891", wikidata: "Q1509185" }
+  district: "Praha 1"
+  summary: { en: "Pair of towers joined by a gate at the Malá Strana end of Charles Bridge: the taller Gothic tower and the lower, older Romanesque Judith tower.", cs: "Dvojice věží spojená branou na malostranském konci Karlova mostu: vyšší gotická věž a nižší starší románská Juditina věž." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/839278891", title: "OpenStreetMap way 839278891 (taller tower) and way 389652950 (Judith tower)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q1509185", title: "Wikidata Q1509185", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Malostranská_mostecká_věž", title: "cs.wikipedia Malostranská mostecká věž (45 m and almost 30 m, gallery 26 m)", accessed: 2026-11-30 }
+    - { url: "https://mcid.mcah.columbia.edu/node/225015", title: "Columbia MCAH: Malostranské mostecké věže (Romanesque 1158-1172, Gothic 1464, rebuilt 1883; per search excerpt)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Location and `osm` are the taller (Malostranská) tower, a thin wall-ring outline; the lower Judith tower is OSM way/389652950 (centre 50.08714, 14.40685) and is a separate OSM object. Dates from a search excerpt of a Columbia database page (not fully opened); `built` uses the Gothic tower date 1464, the Judith tower being older (12th century). Architect unknown."
+  estimate: true
+  image: null
+  era: E01
+  style_variant: gate-tower
+  typology: null
+  built: 1464
+  architect: null
+  facade_notes: { en: "Two sandstone towers of different height flanking a double Gothic gate; taller one has corner turrets and a steep dark roof, the Judith tower is plainer Romanesque stone with a lower hipped roof.", cs: "Dvě pískovcové věže různé výšky po stranách dvojité gotické brány; vyšší má nárožní věžičky a strmou tmavou střechu, Juditina věž je střídmější románský kámen s nižší valbovou střechou." }
+  override: { era: E01, wall: "#CDB98F", roof: "#4A4D52", wall_material: stone, roof_material: slate, window: tower, ornament: 4, details: [portal, cornice, turret] }
+
+- id: powder-tower
+  name: { cs: "Prašná brána", en: "Powder Tower" }
+  location: { lat: 50.08724, lon: 14.42776, osm: "way/27124370", wikidata: "Q1488700" }
+  district: "Praha 1"
+  summary: { en: "Late Gothic gate tower beside the Municipal House, rebuilt in neo-Gothic style in the 1870s-80s, with a tall hipped roof, four corner turrets and a gallery.", cs: "Pozdně gotická věžová brána vedle Obecního domu, v 70. a 80. letech 19. století novogoticky přestavěná, s vysokou valbovou střechou, čtyřmi nárožními věžičkami a ochozem." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27124370", title: "OpenStreetMap way 27124370 (start_date 1484, building:colour #372927)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q1488700", title: "Wikidata Q1488700", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Prašná_brána", title: "cs.wikipedia Prašná brána (65 m, started 1475, Mocker reconstruction)", accessed: 2026-11-30 }
+    - { url: "https://en.wikipedia.org/wiki/Powder_Gate", title: "en.wikipedia Powder Gate (construction start 1475, 1876 reconstruction by Josef Mocker)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Construction start 1475 (en.wikipedia), OSM start_date 1484; 1475 used. The present neo-Gothic look is from the Josef Mocker reconstruction (en.wikipedia dates it 1876, cs.wikipedia 1878-1886 per official materials). Wall colour is the OSM building:colour tag for the blackened stone."
+  estimate: true
+  image: null
+  era: E01
+  style_variant: gate-tower
+  typology: null
+  built: 1475
+  architect: "Josef Mocker (neo-Gothic reconstruction)"
+  facade_notes: { en: "Dark blackened stone tower, sculpted facade with royal coats of arms on the gallery balustrade, pointed gate arch, slim corner turrets and a steep hipped roof with finials.", cs: "Tmavá zčernalá kamenná věž, sochařsky zdobené průčelí s erby královských měst na balustrádě ochozu, lomený průjezd, štíhlé nárožní věžičky a strmá valbová střecha s makovicemi." }
+  override: { era: E01, wall: "#372927", roof: "#3F5E4F", wall_material: stone, roof_material: slate, window: tower, ornament: 6, details: [portal, cornice, turret] }

@@ -1,0 +1,409 @@
+# Parametric landmark model dimensions, batch A (towers). Verified 2026-11-30.
+# Conventions: every number carries `source: N` (index into the record's `sources`), `measured: osm` (taken from
+# OpenStreetMap outlines/part tags, Overpass + OSM API, 2026-11-30) or `estimate: true`.
+# Distances measured from OSM coordinates use 111.2 km/deg latitude and 71.5 km/deg longitude (cos 50.08 deg);
+# accuracy about +-0.5 m. Bearings are compass degrees (0 = north, clockwise).
+# Heights in m above local ground. Colours are always estimates.
+# Roof value `hipped` is used where OSM tags roof:shape=hipped (a steep roof with a short ridge); it is not in the
+# pyramid|spire|helmet|tented|dome|flat|cap list on purpose, because a pyramid would drop the ridge.
+
+- id: petrin-lookout-tower
+  name: { cs: "Petřínská rozhledna", en: "Petřín Lookout Tower" }
+  kind: lattice-tower
+  location: { lat: 50.08351, lon: 14.39510, osm: "way/7645353", wikidata: "Q12256" }
+  height_m: { value: 58.7, source: 0 }
+  height_alt_m:
+    - { value: 63.5, source: 3, note: "traditional figure, widely repeated; apparently counts a crown or flagpole that no longer exists" }
+    - { value: 65.5, source: 1, note: "figure in a Ministry of the Interior article, basis unclear" }
+    - { value: 60, measured: osm, note: "height tag on way 7645353" }
+  antenna_top_m: { value: 66, measured: osm, note: "slim mast, 1.1 m across, way 453258656; the 1953 TV transmitter era mast" }
+  parts:
+    - name: "main tower (eight-leg lattice, tapering)"
+      lat: 50.08351
+      lon: 14.39510
+      osm: "way/7645353"
+      plan: octagon
+      plan_w_m: { value: 21.65, source: 1, note: "across corners (diagonal of the octagon of footing stones); OSM stage outline 21.7 m agrees" }
+      plan_d_m: { value: 21.65, source: 1 }
+      across_flats_m: { value: 20.0, estimate: true, note: "derived: 21.65 * cos(22.5 deg) for a regular octagon" }
+      azimuth_deg: { value: 94, measured: osm, note: "bearing of the octagon edge that runs nearest east-west (OSM way 456174848); flats therefore face about 4, 49, 94 ... deg" }
+      body_top_m: { value: 58.7, source: 0 }
+      roof: cap
+      roof_top_m: { value: 58.7, source: 0 }
+      gallery_m: { value: 51, source: 1, note: "viewing cabin level, reached by 299 steps" }
+      platforms:
+        - { height_m: { value: 51, source: 1 }, width_m: { value: 4.3, measured: osm, note: "OSM part way 453258654 spans 50-55 m and is 4.3 m across; probably the cabin/lantern core, not its full outer width" } }
+        - { height_m: { value: 55, source: 2, note: "OSM top of the cabin part; one tourist source also names an upper platform near 53-55 m" }, width_m: { value: 4.3, measured: osm } }
+        - { height_m: { value: 20, measured: osm, note: "OSM ring part way 467431211 spans 18-22 m and is 15.8 m across; no source calls it a platform, so treat as a structural ring" }, width_m: { value: 15.8, measured: osm } }
+      taper:
+        - { from_m: 0, to_m: 40, width_across_corners_m: { value: 21.7, measured: osm }, note: "OSM way 456174848" }
+        - { from_m: 18, to_m: 22, width_across_corners_m: { value: 15.8, measured: osm }, note: "OSM way 467431211" }
+        - { from_m: 22, to_m: 60, width_across_corners_m: { value: 11.0, measured: osm }, note: "OSM way 467431208, pyramidal; width is of its base outline" }
+        - { from_m: 50, to_m: 55, width_across_corners_m: { value: 4.3, measured: osm }, note: "OSM way 453258654" }
+      profile_m:
+        - { height_m: 0, width_m: { value: 20.0, measured: osm, note: "across flats: 21.7 m across corners (OSM way 456174848, matches source 1) x cos 22.5 deg" } }
+        - { height_m: 20, width_m: { value: 10.2, measured: osm, note: "across flats of the 11.0 m base outline of the upper shaft (OSM way 467431208)" } }
+        - { height_m: 51, width_m: { value: 4.0, measured: osm, note: "across flats of the 4.3 m cabin part (OSM way 453258654)" } }
+      ring_m: { value: 20, measured: osm, note: "structural ring 18-22 m, 15.8 m across corners (OSM way 467431211)" }
+      ring_w_m: { value: 14.6, measured: osm, note: "15.8 m across corners x cos 22.5 deg" }
+      cabin_bottom_m: { value: 51, source: 1 }
+      cabin_top_m: { value: 55, measured: osm }
+      mast_top_m: { value: 66, measured: osm, note: "slim mast, OSM way 453258656" }
+      core_tube: { plan: octagon, width_m: { value: 4.0, estimate: true, note: "assumption from the 4.3 m OSM top part; no published diameter. Source 1 only says an octagonal tube holds the lift with two spiral stairs around it." }, steps: { value: 299, source: 0 } }
+      ground_pavilion: null
+      openings: "Open lattice with St Andrew's cross bracing between the eight legs (source 1); upper cabin glazing not verified."
+  colours: { wall: "#757E7F", roof: "#757E7F", trim: "#9AA1A3", estimate: true }
+  materials: { wall: steel, roof: steel }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Petřínská_rozhledna", title: "cs.wikipedia Petřínská rozhledna (58.7 m, 299 steps, base 324 m a.s.l.)", accessed: 2026-11-30 }
+    - { url: "https://mv.gov.cz/clanek/ceska-eiffelovka.aspx", title: "Ministerstvo vnitra: Česká Eiffelovka (octagon diagonal 21.65 m, cabin at 51 m, central octagonal tube, 175 t)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/7645353", title: "OpenStreetMap way 7645353 and building:part ways 456174848, 467431208, 467431211, 453258654, 453258656", accessed: 2026-11-30 }
+    - { url: "https://en.wikipedia.org/wiki/Petřín_Lookout_Tower", title: "en.wikipedia Petřín Lookout Tower (63.5 m, octagonal, 299 steps)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Height sources disagree (58.7 official 2021 re-measure of the surviving original structure, 63.5 traditional, 60 OSM, 65.5 one article); 58.7 chosen, the rest listed. The OSM outline (way 7645353) is about 28 m across: it includes the footing blocks and base structure at 2 m height (colour tag #757e7f used for the colour). No published size for the ground pavilion or the platforms' outer widths; the OSM stage widths are a mapper's stepped simplification of the taper, not engineering data. Core tube width is an estimate. Colour only from the OSM building:colour tag, not sampled."
+
+- id: zizkov-tower
+  name: { cs: "Žižkovský vysílač", en: "Žižkov Television Tower" }
+  kind: tv-tower
+  location: { lat: 50.08102, lon: 14.45106, osm: "relation/3917957", wikidata: "Q1413217" }
+  height_m: { value: 216, source: 0 }
+  base_ground_m_asl: { value: 258.4, source: 0 }
+  parts:
+    - name: "main tube"
+      lat: 50.081022
+      lon: 14.451056
+      osm: "way/50938190"
+      plan: circle
+      plan_w_m: { value: 6.4, source: 0, note: "OSM outline measures 6.5 m" }
+      plan_d_m: { value: 6.4, source: 0 }
+      body_top_m: { value: 132, measured: osm, note: "top of the grey tube; the antenna section starts here" }
+      roof: flat
+      roof_top_m: { value: 132, measured: osm }
+      role: tube
+      openings: "Closed concrete-and-steel shaft without windows; holds two fast lifts."
+    - name: "secondary tube A (south-east)"
+      lat: 50.080983
+      lon: 14.451217
+      osm: "way/50938192"
+      plan: circle
+      plan_w_m: { value: 4.8, source: 0 }
+      plan_d_m: { value: 4.8, source: 0 }
+      body_top_m: { value: 134, source: 0 }
+      roof: dome
+      roof_top_m: { value: 134, measured: osm }
+      role: tube
+      note: "Offset from main tube centre: 12.3 m at bearing 111 deg"
+    - name: "secondary tube B (north-east)"
+      lat: 50.081102
+      lon: 14.451176
+      osm: "way/50938191"
+      plan: circle
+      plan_w_m: { value: 4.8, source: 0 }
+      plan_d_m: { value: 4.8, source: 0 }
+      body_top_m: { value: 134, source: 0 }
+      roof: dome
+      roof_top_m: { value: 134, measured: osm }
+      role: tube
+      note: "Offset from main tube centre: 12.4 m at bearing 44 deg. Distance between A and B centres 13.6 m."
+    - name: "pods (three levels)"
+      role: pods
+      bottom_m: { value: 61, measured: osm }
+      span_m: { value: 27.5, measured: osm, note: "mean of the 30 x 25 m extent below" }
+      plan_note: "three-armed star around the three tubes"
+      pods:
+        - { name: "restaurant pod", bottom_m: { value: 61, measured: osm }, top_m: { value: 72, measured: osm }, osm: "way/98887860", note: "source 0 puts the restaurant at 66 m, inside this range" }
+        - { name: "observation pod (public)", bottom_m: { value: 92, measured: osm }, top_m: { value: 101, measured: osm }, osm: "way/98887857", note: "source 0 puts the platform at 93 m" }
+        - { name: "technical pod (two storeys, closed to public)", bottom_m: { value: 103, measured: osm }, top_m: { value: 112, measured: osm }, osm: "way/98887854" }
+      extent_m: { ns: { value: 30, measured: osm }, ew: { value: 25, measured: osm }, note: "bounding box of the lowest pod outline; all three share the same star-like footprint within a few metres; arms reach out over and between the three tubes" }
+      hangs_on: "all three tubes (outline wraps the whole cluster); no source says which pod hangs on which single tube"
+      platforms:
+        - { height_m: { value: 120, source: 0 }, width_m: { value: 16, estimate: true, note: "open antenna platform above the pods; no published width; guess from the tube cluster span (12-14 m between tube centres plus tube radii)" } }
+    - name: "tube cluster upper block"
+      role: skip
+      osm: "way/4929921"
+      plan_note: "outline around tubes A and B"
+      bottom_m: { value: 92, measured: osm }
+      top_m: { value: 125, measured: osm }
+      note: "OSM part with source cuzk:km; probably the upper shaft and antenna platforms between the two smaller tubes. Meaning not confirmed."
+    - name: "antenna section"
+      role: antenna
+      body_top_m: { value: 175, measured: osm, note: "top of the white cladding (top_m below)" }
+      roof_top_m: { value: 216, source: 0 }
+      mast_d_m: { value: 3.5, measured: osm }
+      lat: 50.08102
+      lon: 14.45106
+      osm: "way/654993103"
+      plan: circle
+      bottom_m: { value: 132, measured: osm }
+      top_m: { value: 175, measured: osm }
+      plan_w_m: { value: 7.2, measured: osm, note: "white cylindrical cladding over the antennas" }
+      mast:
+        bottom_m: { value: 175, estimate: true, note: "assumed to continue directly above the white cylinder" }
+        top_m: { value: 216, source: 0 }
+        diameter_m: { value: 3.5, measured: osm, note: "OSM way 457404360 outline" }
+    - name: "base block at the foot"
+      role: base
+      osm: "way/294809059"
+      plan: rect
+      plan_w_m: { value: 12.5, measured: osm }
+      plan_d_m: { value: 12.5, measured: osm }
+      body_top_m: { value: 10.5, estimate: true, note: "OSM building:levels=3 (tag source=knowledge) at 3.5 m per level" }
+      roof: flat
+      note: "Footprint around the base of the tube cluster. Wikipedia says the foundation slab is 30 m across and 4 m thick, sunk 15 m below the original surface (source 0); not visible above ground."
+  colours: { wall: "#B9B9B6", roof: "#C8CACC", trim: "#8E9399", estimate: true }
+  materials: { wall: concrete, roof: steel }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Žižkovský_vysílač", title: "cs.wikipedia Žižkovský vysílač (216 m, tubes 6.4 and 4.8 m, 134 m, cabins at 66, 93 and top platform 120 m)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/relation/3917957", title: "OpenStreetMap relation 3917957 (building outline 294809058 plus parts)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/457404360", title: "OpenStreetMap way 457404360 (antenna mast outline, height 216)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Tube centres, diameters, pod heights and the antenna sections measured from OSM parts (mostly source cuzk:km) on 2026-11-30; they agree with the published tube diameters (6.4 and 4.8 m) and cabin heights. The tubes do NOT form an equilateral triangle: side lengths 12.3, 12.4 and 13.6 m, with about 67 deg between the two secondary tubes seen from the main tube. Which pod hangs on which tube is not published. Existing notable record zizkov-tower uses way/457404360, which is only the 3.5 m mast circle; relation/3917957 is the whole building. Crawling-baby sculptures deliberately not described."
+
+- id: old-town-hall
+  name: { cs: "Staroměstská radnice (věž a orloj)", en: "Old Town Hall tower and astronomical clock" }
+  kind: town-hall-tower
+  location: { lat: 50.087046, lon: 14.420668, osm: "way/255771323", wikidata: "Q2332231" }
+  height_m: { value: 69.5, source: 0 }
+  parts:
+    - name: "clock tower"
+      lat: 50.087046
+      lon: 14.420668
+      osm: "way/481986574"
+      plan: rect
+      plan_w_m: { value: 8.37, source: 0, note: "south side" }
+      plan_d_m: { value: 7.91, source: 0, note: "east side" }
+      gallery_plan_m: { w: { value: 11.6, measured: osm }, d: { value: 12.3, measured: osm }, note: "OSM outline way 481986574 of the gallery level; its corners are the corner-turret centres" }
+      azimuth_deg: { value: 156, measured: osm, note: "normal of the south (clock) wall, whose bearing is 66 deg; plan_w runs along that wall. Centre is the mean of the four OSM gallery corners." }
+      gallery_w_m: { value: 11.6, measured: osm }
+      gallery_d_m: { value: 12.3, measured: osm }
+      clock_d_m: { value: 3.0, source: 2 }
+      clock_y_m: { value: 7.5, estimate: true, note: "see clock.astronomical_dial" }
+      calendar_d_m: { value: 2.7, source: 3 }
+      calendar_y_m: { value: 4.5, estimate: true, note: "see clock.calendar_dial" }
+      body_top_m: { value: 44, measured: osm, note: "gallery parapet top, OSM part 41-44 m" }
+      gallery_m: { value: 42.5, source: 1 }
+      roof: hipped
+      roof_top_m: { value: 60, measured: osm, note: "OSM hipped roof 44 m to 60 m (roof:height 16), ridge across. The remaining ~9.5 m to 69.5 m is presumably lantern, finial and weather vane, not confirmed." }
+      turrets: { count: 4, top_m: { value: 52, measured: osm }, bottom_m: { value: 40, measured: osm }, diameter_m: { value: 2.3, measured: osm }, roof: pyramid, note: "round turrets at the four corners of the gallery, pyramidal caps 8 m high" }
+      chapel_oriel: { osm: "way/482235438", lat: 50.086993, lon: 14.420710, bottom_m: { value: 14, measured: osm }, body_top_m: { value: 17, measured: osm, note: "derived: 25 m minus 8 m roof" }, top_m: { value: 25, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, roof_colour_hint: "copper", note: "mapped as a small round copper-roofed turret on the south face; the oriel is five-sided on the east side of the chapel per source 0, so this is a simplification" }
+      clock:
+        face: "south face of the tower, facing the square (normal about 156 deg)"
+        astronomical_dial: { diameter_m: { value: 3.0, source: 2, note: "outer ring of the old Czech time scale about 300 cm" }, centre_height_m: { value: 7.5, estimate: true, note: "no published height found; guess from photographs, roughly second-storey level" } }
+        calendar_dial: { diameter_m: { value: 2.7, source: 3, note: "almost 270 cm" }, centre_height_m: { value: 4.5, estimate: true, note: "directly below the astronomical dial, discs nearly touching: radii 1.5 + 1.35 m, so about 3 m lower" } }
+      openings: "Mostly plain walled shaft with a few small windows (pattern not measured; model as sparse). Two small shuttered windows sit above the astronomical dial (source 2)."
+    - name: "chapel oriel (OSM approximation)"
+      lat: 50.086993
+      lon: 14.420710
+      osm: "way/482235438"
+      plan: octagon
+      plan_w_m: { value: 2.1, measured: osm }
+      bottom_m: { value: 14, measured: osm }
+      body_top_m: { value: 17, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 25, measured: osm }
+  colours: { wall: "#CFC6B2", roof: "#4A4D52", trim: "#B8AD96", estimate: true }
+  materials: { wall: stone, roof: slate }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_radnice", title: "cs.wikipedia Staroměstská radnice (tower 69.5 m, 8.37 x 7.91 m)", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/en/object/places/31/old-town-hall-with-astronomical-clock-staromestska-radnice-s-orlojem", title: "Prague City Tourism: Old Town Hall (gallery at 42.5 m, per search excerpt; page not opened)", accessed: 2026-11-30 }
+    - { url: "https://en.wikipedia.org/wiki/Prague_astronomical_clock", title: "en.wikipedia Prague astronomical clock (southern wall; old Czech ring about 300 cm)", accessed: 2026-11-30 }
+    - { url: "https://prague.eu/cs/co-ukazuje-astrolab/", title: "Prague City Tourism: calendar board diameter almost 270 cm (per search excerpt)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/481986574", title: "OpenStreetMap building:part ways 481986574, 481986569-573, 482235438", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Tower total 69.5 m and gallery 42.5 m are published; OSM parts give the roof and turret split (60 m roof top, turret caps 52 m). Dial height above the street was not found in any free source and is an estimate; calendar-dial centre height is derived from it. The prague.eu pages could not be opened (connection errors), so the gallery height and calendar diameter come from search-result excerpts of official pages. The chapel oriel position/height is a rough OSM approximation, low confidence."
+
+- id: old-town-bridge-tower
+  name: { cs: "Staroměstská mostecká věž", en: "Old Town Bridge Tower" }
+  kind: gate-tower
+  location: { lat: 50.08617, lon: 14.41361, osm: "way/839278890", wikidata: "Q445762" }
+  height_m: { value: 47, source: 0 }
+  height_alt_m:
+    - { value: 50, measured: osm, note: "OSM hipped roof 31 m to 50 m; the 3 m difference is not explained (possibly finials)" }
+  parts:
+    - name: "gate tower"
+      lat: 50.08617
+      lon: 14.41361
+      osm: "way/839278890"
+      plan: rect
+      plan_w_m: { value: 11.9, measured: osm, note: "east and west faces (the sides along bearing ~15 deg); source 0 only says the plan is square" }
+      plan_d_m: { value: 11.5, measured: osm, note: "depth along the passage" }
+      azimuth_deg: { value: 105, measured: osm, note: "bearing of the passage and of the bridge axis; the sculpted facade faces east to the Old Town" }
+      body_top_m: { value: 31, measured: osm, note: "top of the gallery parapet; OSM parts: wall to 26 m, parapet 26-31 m" }
+      gallery_m: { value: 26, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 50, measured: osm }
+      turrets: { count: 4, top_m: { value: 38, measured: osm }, bottom_m: { value: 24, measured: osm }, diameter_m: { value: 2.0, measured: osm }, roof: pyramid, note: "small round corner turrets with pyramid caps 7 m high" }
+      stair_turret: { osm: "way/482310110", lat: 50.086112, lon: 14.413580, top_m: { value: 42, measured: osm }, size_m: { value: 2.2, measured: osm }, note: "spiral stair (138 steps) on the south wall, pyramidal cap 11 m" }
+      passage: { width_m: { value: 8, source: 0, note: "net-vaulted gate arch" }, height_m: { value: 9, measured: osm, note: "min_height of the OSM outline; pointed arch apex" } }
+      openings: "Sculpted east face over the pointed gate arch, sparse small windows elsewhere (pattern not measured); battlemented gallery at the top."
+    - name: "stair turret"
+      lat: 50.086112
+      lon: 14.413580
+      osm: "way/482310110"
+      plan: octagon
+      plan_w_m: { value: 2.2, measured: osm }
+      body_top_m: { value: 31, measured: osm, note: "42 m top minus the 11 m cap" }
+      roof: pyramid
+      roof_top_m: { value: 42, measured: osm }
+  colours: { wall: "#CDB98F", roof: "#4A4D52", trim: "#B7A57E", estimate: true }
+  materials: { wall: sandstone, roof: slate }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_mostecká_věž", title: "cs.wikipedia Staroměstská mostecká věž (47 m, square plan, 8 m arch, 138 steps, 4 turrets)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/839278890", title: "OpenStreetMap way 839278890 and parts 93479848, 482247472-479, 482310110", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Gallery height (26 m), roof and turret heights and passage height are OSM measurements; no published figure found (prague.eu page failed to open). Official total 47 m vs OSM 50 m. Plan is about 11.5 x 11.9 m including wall thickness; the sculpted east facade is the 11.9 m side. Bridge axis (about 106 deg) measured between the two bridge-tower centres."
+
+- id: mala-strana-bridge-towers
+  name: { cs: "Malostranské mostecké věže", en: "Lesser Town Bridge Towers" }
+  kind: gate-tower
+  location: { lat: 50.08722, lon: 14.40685, osm: "way/839278891", wikidata: "Q1509185" }
+  height_m: { value: 43.5, source: 0, note: "taller (Gothic) tower without finials" }
+  parts:
+    - name: "Malostranská mostecká věž (taller, north)"
+      lat: 50.087308
+      lon: 14.406854
+      osm: "way/839278891"
+      plan: rect
+      plan_w_m: { value: 10.4, measured: osm, note: "east-west; walls only, 11.4 m including corner turrets" }
+      plan_d_m: { value: 10.3, measured: osm, note: "north-south; 11.3 m including turrets" }
+      azimuth_deg: { value: 2, measured: osm, note: "faces are almost exactly north-south and east-west; bridge passage runs east-west (about 92 deg)" }
+      body_top_m: { value: 29, measured: osm, note: "wall to 26 m, then parapet 26-29 m" }
+      gallery_m: { value: 26, source: 0, note: "walkway over the gate; OSM agrees" }
+      roof: hipped
+      roof_top_m: { value: 43.5, source: 0, note: "OSM roof apex at 46 m; cs.wikipedia gives 45 m total; 43.5 m is the city tourism figure without finials" }
+      roof_alt_top_m: [ { value: 46, measured: osm }, { value: 45, source: 1 } ]
+      turrets: { count: 4, top_m: { value: 36, measured: osm }, bottom_m: { value: 25, measured: osm }, diameter_m: { value: 2.0, measured: osm }, roof: pyramid }
+      openings: "Sparse small windows in the stone shaft (pattern not measured); battlemented gallery over the gate."
+    - name: "Juditina věž (lower, south)"
+      lat: 50.087142
+      lon: 14.406852
+      osm: "way/389652950"
+      plan: rect
+      plan_w_m: { value: 9.9, source: 2, note: "short side (east-west); OSM outline 10.2 m wide" }
+      plan_d_m: { value: 11.1, source: 2, note: "OSM outline 12.0 m north-south, includes attached pieces" }
+      azimuth_deg: { value: 2, measured: osm }
+      body_top_m: { value: 14, estimate: true, note: "OSM tags roof part 15-29 m with roof:height 17 which do not add up (eaves 12-15 m); source 2 gives 'around 20 m' for the stone tower" }
+      roof: hipped
+      roof_top_m: { value: 29, measured: osm, note: "cs.wikipedia: almost 30 m" }
+      roof_alt_top_m: [ { value: 30, source: 1 } ]
+      turrets: null
+      openings: "Massive Romanesque stone mass, few small windows (pattern not measured); roof added in the late 16th century (source 1)."
+    - name: "gate between the towers"
+      lat: 50.08722
+      lon: 14.40685
+      plan: rect
+      plan_w_m: { value: 6.7, measured: osm, note: "gap between the tower bodies (see passage)" }
+      plan_d_m: { value: 9.0, estimate: true, note: "about the depth of the towers' walls" }
+      azimuth_deg: { value: 92, measured: osm, note: "the passage runs east-west" }
+      passage: { width_m: { value: 4.9, measured: osm, note: "gap between the 9 m plinth parts of the two towers (OSM 460016964/460016965); the overall gap between the tower bodies is 6.7 m" }, height_m: { value: 5.5, estimate: true, note: "not published; assumed for a pointed arch of this span. Source 1 says the gate has two Gothic arches" } }
+      gallery_m: { value: 26, source: 1, note: "crenellated walkway across the gate" }
+      body_top_m: { value: 26, source: 1 }
+      roof: flat
+  colours: { wall: "#CDB98F", roof: "#4A4D52", trim: "#B7A57E", estimate: true }
+  materials: { wall: sandstone, roof: slate }
+  sources:
+    - { url: "https://www.prague.eu/cs/objekt/mista/204/malostranske-mostecke-veze", title: "Prague City Tourism: Malostranské mostecké věže (about 43.5 m without finials, gallery at 26 m; per search excerpt)", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Malostranská_mostecká_věž", title: "cs.wikipedia Malostranská mostecká věž (45 m; Judith tower almost 30 m; gallery 26 m)", accessed: 2026-11-30 }
+    - { url: "https://www.estav.cz/cz/11298.juditina-vez-u-karlova-mostu-ukryva-staleti-neobjasnenou-zahadu", title: "Estav.cz: Juditina věž (plan 9.9 x 11.1 m, about 20 m; per search excerpt)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/839278891", title: "OpenStreetMap ways 839278891, 389652950 and parts 389652949, 482310111-118, 460016964-965", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Towers stand north (taller) and south (Judith) of an east-west gate; their centres are about 18.5 m apart. Judith tower dimensions are the weakest: published plan 9.9 x 11.1 m and 'around 20 m' (probably to the eaves) vs almost 30 m total; its eave height is an estimate. Passage height is an estimate; the 4.9 m width is a gap read off OSM and should be treated as approximate. OSM outline way 839278891 is a thin U-shaped wall ring of the taller tower only. The Estav and prague.eu pages were taken from search excerpts (direct fetch failed)."
+
+- id: powder-tower
+  name: { cs: "Prašná brána", en: "Powder Tower" }
+  kind: gate-tower
+  location: { lat: 50.08724, lon: 14.42776, osm: "way/27124370", wikidata: "Q1488700" }
+  height_m: { value: 65, source: 0 }
+  parts:
+    - name: "gate tower"
+      lat: 50.08724
+      lon: 14.42776
+      osm: "way/27124370"
+      plan: rect
+      plan_w_m: { value: 14.5, measured: osm, note: "east and west faces (sides along ~17 deg); source 0 only says the plan is square" }
+      plan_d_m: { value: 12.7, measured: osm, note: "depth along the passage; walls 2.1 m thick on north and south (source 0)" }
+      azimuth_deg: { value: 108, measured: osm, note: "bearing of the passage; main facades face east and west" }
+      body_top_m: { value: 47, measured: osm, note: "top of the parapet: OSM parts 44-47 m" }
+      gallery_m: { value: 44, source: 1 }
+      roof: hipped
+      roof_top_m: { value: 65, source: 0, note: "OSM hipped roof 47 to 65 m (roof:height 18), ridge along the passage direction; two finials on the ridge ends, heights not published" }
+      turrets: { count: 4, top_m: { value: 54, measured: osm }, bottom_m: { value: 43, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, note: "round corner turrets with 7 m pyramid caps. A lower round stair turret (15 m, OSM way 482524686) sits on the east face." }
+      passage: { width_m: { value: 6.36, source: 0, note: "the facade openings are 8.1 m wide" }, height_m: { value: 10, measured: osm, note: "min_height of the OSM outline" } }
+      openings: "Sculpted facade with a pointed entrance arch, small windows and a row of royal-town coats of arms on the gallery balustrade."
+  colours: { wall: "#372927", roof: "#3F5E4F", trim: "#4A3B37", estimate: true }
+  materials: { wall: sandstone, roof: slate }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Prašná_brána", title: "cs.wikipedia Prašná brána (65 m, passage 6.36 m, openings 8.1 m, gallery 44 m, 186 steps)", accessed: 2026-11-30 }
+    - { url: "https://prague.eu/cs/550/", title: "Prague City Tourism: 550 years of the Powder Tower (65 m, gallery 44 m, 186 steps; per search excerpt)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/27124370", title: "OpenStreetMap way 27124370 and parts 482524681-689", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Plan sizes are read from the OSM outline of the gallery parapet (corners at turret centres), so they include wall thickness; the cs.wikipedia plan description is only 'square'. Colour 'wall' is the OSM building:colour tag (blackened stone). Roof colour from cs.wikipedia (green slate), OSM says dark grey: low-certainty estimate. Orientation: facades face about 288/108 deg, i.e. almost east-west."
+
+- id: dancing-house
+  name: { cs: "Tančící dům", en: "Dancing House" }
+  kind: dancing-house
+  location: { lat: 50.07542, lon: 14.41417, osm: "relation/6751056", wikidata: "Q244816" }
+  height_m: { value: 28, measured: osm, note: "height tag on relation 6751056; the glass tower part is tagged 29 m" }
+  storeys: { above: { value: 9, source: 0 }, below: { value: 2, source: 1 }, note: "OSM building:levels says 8" }
+  parts:
+    - name: "Fred (solid concrete tower)"
+      lat: 50.075497
+      lon: 14.414075
+      osm: "way/456783389"
+      plan: circle
+      plan_w_m: { value: 9.5, measured: osm, note: "bounding box of the OSM outline" }
+      plan_d_m: { value: 9.5, measured: osm }
+      body_top_m: { value: 26, measured: osm }
+      roof: flat
+      roof_top_m: { value: 26, measured: osm, note: "the Medusa dome (next part) reaches 30 m" }
+      from_ground: true
+      role: fred
+      openings: "Punched window openings in a solid concrete cylinder (pattern not measured; model as a regular grid)."
+    - name: "Medusa (metal dome on Fred)"
+      lat: 50.075498
+      lon: 14.414076
+      osm: "way/456783391"
+      plan: circle
+      plan_w_m: { value: 6.0, measured: osm }
+      plan_d_m: { value: 6.0, measured: osm }
+      bottom_m: { value: 26, measured: osm, note: "top of Fred" }
+      body_top_m: { value: 27, estimate: true, note: "derived from OSM top 30 m minus roof:height 3 m" }
+      role: medusa
+      roof: dome
+      roof_top_m: { value: 30, measured: osm }
+      note: "Tube frame with a stainless mesh skin per cs.wikipedia; OSM height of the dome 3 m."
+    - name: "Ginger (glass tower)"
+      lat: 50.075535
+      lon: 14.414195
+      osm: "way/1201366338"
+      plan: circle
+      plan_w_m: { value: 8.8, measured: osm }
+      plan_d_m: { value: 8.6, measured: osm }
+      body_top_m: { value: 29, measured: osm }
+      from_ground: true
+      role: ginger
+      waist_m: { value: 14.5, estimate: true, note: "en.wikipedia says the glass tower narrows at about half its height; 29 m / 2. No measured waist height published." }
+      roof: flat
+      roof_top_m: { value: 29, measured: osm }
+      openings: "Glazed tower on a slanted frame, pinched at a waist. OSM also maps lower glass volumes (ways 1201366339-41, 13 m high) attached beside it."
+    - name: "main body (wavy panel block)"
+      role: skip
+      osm: "way/456783390"
+      body_top_m: { value: 24, measured: osm, note: "OSM part 4-24 m; neighbouring part 456783389 reaches 26 m" }
+      roof: flat
+      openings: "Wavy concrete facade with 99 differently shaped panels (source 0) and window openings of varying size, tilting inward in places."
+  colours: { wall: "#E6E1D3", roof: "#B8BCC0", trim: "#9FB7BD", estimate: true }
+  materials: { wall: concrete, roof: glass }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Dancing_House", title: "en.wikipedia Dancing House (9 floors, 2 underground, 99 panels, glass tower narrows at half height)", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Tančící_dům", title: "cs.wikipedia Tančící dům (9 floors, stainless mesh dome)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/relation/6751056", title: "OpenStreetMap relation 6751056 and parts 456783389-391, 1201366338-341", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Tower positions and sizes read from OSM building:part outlines (2026-11-30). Fred stands on the west/river-side part of the plot; Ginger is about 9 m east and 4 m north of Fred, the street-corner side. I could not confirm in a free source which street corner (Resslova vs Jiráskovo náměstí) each tower occupies; do not treat the corner label as verified. Waist height is an estimate. Medusa diameter is OSM-measured (6 m); no published figure. Floors: sources say 9 above ground (OSM 8). Earlier OSM-based 'building height 28 m' is lower than the Ginger part tag (29 m)."

@@ -1,0 +1,23 @@
+# Notable building added to fix an era misclassification (RÚIAN completion year 1990s = reconstruction approval, not a new build).
+- id: rozmberk-palace
+  name: { cs: "Rožmberský palác (Ústav šlechtičen, Pražský hrad)", en: "Rosenberg Palace (Institute of Noble Ladies, Prague Castle)" }
+  location: { lat: 50.09118, lon: 14.40377, osm: "relation/28649", wikidata: "Q60176194" }
+  district: "Praha 1"
+  summary: { en: "Long palace at the north-west end of the Castle's St George's area, a Renaissance Rosenberg house rebuilt in the 1750s as a noble ladies' institute.", cs: "Dlouhý palác u Jiřského náměstí na Hradě, renesanční dům Rožmberků přestavěný v 50. letech 18. století na ústav šlechtičen." }
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Rožmberský palác Praha&format=json&extratags=1", title: "OSM relation 28649 'Rožmberský palác' (building=civic, wikidata Q60176194), centre 50.09118 14.40377, via Nominatim", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q60176194", title: "Wikidata Q60176194 (Theresian Institution of Noble Ladies; coordinates 50.09133 14.40374, inception 1755)", accessed: 2026-11-30 }
+    - { url: "https://cs.wikipedia.org/wiki/Rožmberský_palác", title: "cs.wikipedia Rožmberský palác (facts: Renaissance build from 1545, Aostalli 1573-1574, Pacassi/Lurago rebuild 1750s, restoration to 2007)", accessed: 2026-11-30 }
+    - { url: "https://prague.eu/en/objevujte/prague-castle-rozmberk-palace-institute-of-noblewomen-rozmbersky-palac-ustav-slechticen/", title: "Prague.eu Rosenberg Palace (facts: rebuild 1753-1756, restored to Baroque form 1996-2007)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Why this record exists: RÚIAN gives a completion year in the 1990s (reconstruction approval) and the classifier showed the building as contemporary. Original construction: Renaissance, from 1545 for the Rosenbergs (after the 1541 fire), extended 1573-1574 by Ulrico Aostalli. The Institute of Noble Ladies rebuild (Pacassi design, executed by Anselmo Lurago, 1753-1756, institute opened 1755) gave the Theresian Baroque/Classicist look; restored to that form 1996-2007. The facade seen today is E03 (Baroque; sources also call it Baroque-Classicist, so E04 is the alternative). Position: Nominatim centre and Wikidata point differ by about 17 m. Wall colour is an estimate, not sampled. Window and ornament values are estimates from general knowledge of the Theresian Castle facades; not checked against a photo."
+  estimate: true
+  image: null
+  era: E03
+  style_variant: palace
+  typology: null
+  built: [1545, 1574]
+  architect: "Ulrico Aostalli (1573-1574); Nicolo Pacassi, built by Anselmo Lurago (rebuild 1753-1756)"
+  facade_notes: { en: "Long plain plastered front in pale Theresian yellow-cream, regular rows of rectangular windows with simple frames, a modest cornice and a tall tiled roof.", cs: "Dlouhé hladké omítnuté průčelí ve světlé tereziánské žluté až krémové, pravidelné řady obdélných oken s jednoduchým orámováním, střídmá římsa a vysoká taškovaná střecha." }
+  override: { era: E03, wall: "#E6DCB8", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [cornice, window_surround] }

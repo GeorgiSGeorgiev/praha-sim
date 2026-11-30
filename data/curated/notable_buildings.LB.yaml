@@ -1,0 +1,69 @@
+# Notable buildings added with the landmark models batch B. Verified 2026-11-30.
+# Locations: centre of the OSM building outline (Overpass/Nominatim, 2026-11-30); wikidata ids as tagged on the OSM object.
+# Override colours are sRGB approximations (estimate: true). Tower and dome measurements are in landmark_models.B.yaml.
+
+- id: st-nicholas-mala-strana
+  name: { cs: "Kostel svatého Mikuláše (Malá Strana)", en: "St Nicholas Church (Malá Strana)" }
+  location: { lat: 50.08798, lon: 14.40320, osm: "way/7645355", wikidata: "Q2420392" }
+  district: "Praha 1"
+  summary: { en: "Large Baroque church on Malostranské náměstí, recognisable by its green copper dome and the separate bell tower beside it.", cs: "Rozsáhlý barokní kostel na Malostranském náměstí, poznatelný podle zelené měděné kupole a samostatné zvonice vedle něj." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/7645355", title: "OpenStreetMap way 7645355 (architects, 1703-1755, baroque, Q2420392)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q2420392", title: "Wikidata Q2420392", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/166/kostel-sv-mikulase-mala-strana", title: "Prague.eu official city portal (dome heights)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Construction span 1703-1755 and architects (Christoph and Kilián Ignaz Dientzenhofer, Anselmo Lurago) are OSM tags on the outline. Colours approximate; walls light, dome and bell tower cap green copper."
+  estimate: true
+  image: null
+  era: E03
+  style_variant: church-dome
+  typology: T01
+  built: [1703, 1755]
+  architect: "Christoph Dientzenhofer, Kilián Ignaz Dientzenhofer, Anselmo Lurago"
+  facade_notes: { en: "Light plaster walls with pale stone pilasters and a strongly curved Baroque west front, a large copper dome with lantern and a separate bell tower with a copper helmet.", cs: "Světlé omítané stěny s pilastry z pískovce a výrazně vlnitým barokním průčelím, velká měděná kupole s lucernou a samostatná zvonice s měděnou helmicí." }
+  override: { era: E03, wall: "#E9DDB0", trim: "#F2EBD3", roof: "#A8C7B8", wall_material: plaster, roof_material: copper, window: arched, ornament: 7, details: [pilaster, cornice, window_surround, portal] }
+
+- id: vysehrad-basilica
+  name: { cs: "Bazilika svatého Petra a Pavla", en: "Basilica of Sts Peter and Paul (Vyšehrad)" }
+  location: { lat: 50.06442, lon: 14.41787, osm: "way/24376643", wikidata: "Q2916171" }
+  district: "Praha 2"
+  summary: { en: "Neo-Gothic basilica inside the Vyšehrad fort, rebuilt in the 19th century on an older church, with two slim west towers.", cs: "Novogotická bazilika uvnitř Vyšehradu, přestavěná v 19. století na místě staršího kostela, se dvěma štíhlými západními věžemi." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/24376643", title: "OpenStreetMap way 24376643 (neo-gothic, minor basilica, Q2916171)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q2916171", title: "Wikidata Q2916171", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/14/bazilika-sv-petra-a-pavla-na-vysehrade", title: "Prague.eu official city portal (neo-Gothic rebuild from 1885 by Josef Mocker, west towers 1902-1903 by František Mikš)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: medium
+  note: "Neo-Gothic rebuild started 1885 (Mocker) and the west towers followed in 1902-1903 (Mikš), per the city portal. The earlier church on the site is much older and not covered here. Colours approximate."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: church-twin-tower
+  typology: T01
+  built: [1885, 1903]
+  architect: "Josef Mocker, František Mikš"
+  facade_notes: { en: "Grey stone neo-Gothic front with two slim towers under slate spires, pointed portals and lancet windows, a steep slate nave roof.", cs: "Šedé kamenné novogotické průčelí se dvěma štíhlými věžemi s břidlicovými jehlanci, hrotitými portály a lancetovými okny, strmá břidlicová střecha lodi." }
+  override: { era: E05, wall: "#7C7A74", trim: "#9A978F", roof: "#52514F", wall_material: stone, roof_material: slate, window: lancet, ornament: 6, details: [turret, window_surround, portal, pilaster] }
+
+- id: st-ludmila-vinohrady
+  name: { cs: "Kostel svaté Ludmily", en: "Church of St Ludmila (Vinohrady)" }
+  location: { lat: 50.07548, lon: 14.43713, osm: "way/27854653", wikidata: "Q632057" }
+  district: "Praha 2"
+  summary: { en: "Neo-Gothic brick church on Náměstí Míru with two 60 m west towers, built in the late 19th century and since raised to a minor basilica.", cs: "Novogotický cihlový kostel na náměstí Míru se dvěma šedesátimetrovými věžemi, postavený koncem 19. století, dnes bazilika minor." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27854653", title: "OpenStreetMap way 27854653 (neo-gothic, Josef Mocker, 1888-1892, Q632057)", accessed: 2026-11-30 }
+    - { url: "https://www.wikidata.org/wiki/Q632057", title: "Wikidata Q632057", accessed: 2026-11-30 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/495/kostel-sv-ludmily", title: "Prague.eu official city portal (two 60 m towers, Mocker design, 1888-1892)", accessed: 2026-11-30 }
+  verified: 2026-11-30
+  confidence: high
+  note: "Dates and architect checked in OSM tags and on the city portal. Brick colour is from the OSM building:colour tag (estimate)."
+  estimate: true
+  image: null
+  era: E05
+  style_variant: church-twin-tower
+  typology: T01
+  built: [1888, 1892]
+  architect: "Josef Mocker"
+  facade_notes: { en: "Reddish-brown brick body with light stone trim, two tall pointed towers with grey roofs, a deep portal and a broad flight of steps on the west front, lancet windows.", cs: "Červenohnědé cihlové těleso se světlým kamenným zdobením, dvě vysoké věže se šedými jehlanci, hluboký portál a široké schodiště západního průčelí, lancetová okna." }
+  override: { era: E05, wall: "#927571", trim: "#B09A8F", roof: "#7D7D80", wall_material: brick, roof_material: slate, window: lancet, ornament: 6, details: [turret, window_surround, portal, pilaster] }

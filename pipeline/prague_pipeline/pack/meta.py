@@ -112,6 +112,10 @@ def streets(ways: pd.DataFrame) -> list[list]:
     return out
 
 
+# OSM subtypes shown with their own label instead of the category's (poi.kind.* in the i18n files)
+POI_KINDS = {"shop=mall": "mall", "shop=department_store": "department_store"}
+
+
 def search_index(dist: dict, ways: pd.DataFrame, pois: pd.DataFrame) -> bytes:
     entries: list[list] = []
     for kind, key in ((KIND_MOMC, "momc"), (KIND_KU, "ku"), (KIND_ZSJ, "zsj")):
@@ -121,6 +125,8 @@ def search_index(dist: dict, ways: pd.DataFrame, pois: pd.DataFrame) -> bytes:
     named = pois[pois["name"].notna()]
     for _, r in named.iterrows():
         bid = r["building_id"]
+        area = r.get("area_m2") if r.get("source_geom") == "polygon" else 0.0
+        st = r.get("subtype")
         entries.append(
             [
                 str(r["name"]),
@@ -129,10 +135,14 @@ def search_index(dist: dict, ways: pd.DataFrame, pois: pd.DataFrame) -> bytes:
                 _round(r.geometry.y),
                 int(r["category_id"]),
                 int(bid) if pd.notna(bid) else 0,
+                round(float(area)) if pd.notna(area) else 0,
+                POI_KINDS.get(st, "") if isinstance(st, str) else "",
             ]
         )
+    entries = [e + [0, ""] if len(e) == 6 else e for e in entries]
     entries.sort(key=lambda e: (e[1], e[0], e[2], e[3]))
-    body = {"version": 1, "fields": ["name", "kind", "x", "z", "category", "building"], "entries": entries}
+    fields = ["name", "kind", "x", "z", "category", "building", "area", "label"]
+    body = {"version": 1, "fields": fields, "entries": entries}
     return gzip_bytes(json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode())
 
 
@@ -226,13 +236,33 @@ def attrs_file(rows: list[list]) -> bytes:
 
 
 def pois_by_building(pois: pd.DataFrame) -> dict[int, list]:
+    """building_id -> [[name, category_id, kind or None], ...]. Places mapped as an area (a shopping
+    centre, a school) come first, largest first: they say what the building is; the shops and cafés
+    inside follow. Before, a pharmacy named after the Palladium mall hid the mall itself."""
     out: dict[int, list] = defaultdict(list)
-    sub = pois[pois["building_id"].notna()].sort_values(
-        ["building_id", "category_id", "name"], na_position="last"
+    sub = pois[pois["building_id"].notna()].copy()
+    poly = sub["source_geom"] == "polygon" if "source_geom" in sub else pd.Series(False, index=sub.index)
+    sub["_area"] = pd.to_numeric(sub.get("area_m2"), errors="coerce").where(poly, -1.0).fillna(-1.0)
+    sub = sub.sort_values(
+        ["building_id", "_area", "category_id", "name"],
+        ascending=[True, False, True, True],
+        na_position="last",
     )
-    for bid, name, cat in zip(sub["building_id"], sub["name"], sub["category_id"], strict=True):
-        out[int(bid)].append([None if pd.isna(name) else str(name), int(cat)])
+    subtype = sub["subtype"] if "subtype" in sub else pd.Series(None, index=sub.index)
+    for bid, name, cat, st in zip(sub["building_id"], sub["name"], sub["category_id"], subtype, strict=True):
+        kind = POI_KINDS.get(st) if isinstance(st, str) else None
+        out[int(bid)].append([None if pd.isna(name) else str(name), int(cat), kind])
     return out
+
+
+def area_poi_names(pois: pd.DataFrame) -> dict[int, str]:
+    """building_id -> the name of the largest named place mapped as an area in it (Palladium)."""
+    sub = pois[pois["building_id"].notna() & pois["name"].notna()]
+    if "source_geom" in sub:
+        sub = sub[sub["source_geom"] == "polygon"]
+    sub = sub.sort_values("area_m2", ascending=False, na_position="last")
+    sub = sub.drop_duplicates("building_id")
+    return {int(b): str(n) for b, n in zip(sub["building_id"], sub["name"], strict=True)}
 
 
 def scene_frame(df: pd.DataFrame) -> pd.DataFrame:

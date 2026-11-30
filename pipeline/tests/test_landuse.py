@@ -93,3 +93,30 @@ def test_trees_keep_their_crowns_out_of_buildings():
     # the tree next to the wall now has a crown radius that just reaches it
     assert abs(out["height_m"].iloc[0] * trees.CROWN_R[0] - 2.0) < 1e-6
     assert out["height_m"].iloc[1] == 12.0
+
+
+def test_parks_without_inventory_trees_get_estimated_ones():
+    import numpy as np
+
+    from prague_pipeline import trees
+
+    bare = box(0, 0, 100, 100)  # 1 ha park with no mapped trees
+    covered = box(200, 0, 300, 100)  # 1 ha park with 40 mapped trees
+    taken = np.array([[205.0 + 10 * (i % 8), 5.0 + 20 * (i // 8)] for i in range(40)])
+    df = trees.park_fill(np.array([bare, covered], dtype=object), taken)
+    assert len(df) > 10 and (df["x"] < 100).all()  # only the bare park is filled
+    assert df["estimate"].all() and set(df["source"]) == {"park_fill"}
+    assert df["height_m"].between(8.0, 16.0).all()
+
+
+def test_a_park_ringed_by_street_trees_still_gets_trees_in_its_middle():
+    import numpy as np
+
+    from prague_pipeline import trees
+
+    park = box(0, 0, 150, 150)  # 2.25 ha; 60 street trees along its edges, none inside
+    edge = [(x, 1.0) for x in range(0, 150, 10)] + [(x, 149.0) for x in range(0, 150, 10)]
+    edge += [(1.0, y) for y in range(0, 150, 10)] + [(149.0, y) for y in range(0, 150, 10)]
+    df = trees.park_fill(np.array([park], dtype=object), np.array(edge, dtype=float))
+    assert len(df) > 30
+    assert ((df["x"] > 20) & (df["x"] < 130) & (df["y"] > 20) & (df["y"] < 130)).any()

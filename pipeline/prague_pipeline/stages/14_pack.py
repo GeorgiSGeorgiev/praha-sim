@@ -160,7 +160,12 @@ def run(ctx: Context) -> StageReport:
             inp.trees[key] = arr[sel]
 
     pois = meta.scene_frame(read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois"))
-    attr_rows = meta.attrs_rows(bld, pop, meta.pois_by_building(pois))
+    # an unnamed building takes the name of the place mapped as an area in it (a mall, a school)
+    named = bld.copy()
+    if "name" in named:
+        area_names = named["building_id"].map(meta.area_poi_names(pois))
+        named["name"] = named["name"].where(named["name"].notna(), area_names)
+    attr_rows = meta.attrs_rows(named, pop, meta.pois_by_building(pois))
     infos = []
     hashes = hashlib.sha256()
     for tx, tz in tiles:

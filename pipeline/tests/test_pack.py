@@ -201,3 +201,40 @@ def test_tile_fixture_is_current():
     assert committed == gzip.decompress(blob), "run tests/fixtures/make_tile_fixture.py"
     want = json.loads((FIXTURES / "tile_fixture.json").read_text(encoding="utf-8"))
     assert mtf.expected(blob) == want
+
+
+def test_places_mapped_as_areas_come_first_and_name_the_building():
+    from prague_pipeline.pack import meta
+
+    pois = pd.DataFrame(
+        {
+            "building_id": [7, 7, 7],
+            "name": ["Palladium", "KFC", "Palladium"],
+            "category_id": [4, 9, 17],
+            "subtype": ["amenity=pharmacy", "amenity=fast_food", "shop=mall"],
+            "source_geom": ["point", "point", "polygon"],
+            "area_m2": [np.nan, np.nan, 13251.3],
+        }
+    )
+    rows = meta.pois_by_building(pois)[7]
+    assert rows[0] == ["Palladium", 17, "mall"]
+    assert meta.area_poi_names(pois) == {7: "Palladium"}
+
+
+def test_bridges_stay_at_every_lod():
+    dem = _flat_dem()
+    df = pd.DataFrame(
+        {
+            "geometry": [LineString([(100, 500), (200, 500)])],
+            "kind": [0],
+            "cls": [12],  # a footway: dropped from LOD 1 and 2 unless it is a bridge
+            "bridge": [True],
+            "drivable": [False],
+            "width_m": [10.0],
+        }
+    )
+    bh = BridgeHeights(
+        np.array([0]), {0: (np.array([[100.0, 500.0], [200.0, 500.0]]), np.array([190.0, 190.0]))}
+    )
+    for lod in (0, 1, 2):
+        assert tile_lines(df, lod, bh, dem), lod

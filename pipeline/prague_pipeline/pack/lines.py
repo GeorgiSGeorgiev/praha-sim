@@ -171,8 +171,12 @@ def tile_lines(
     lines: pd.DataFrame, lod: int, bh: BridgeHeights, dem: Grid
 ) -> dict[tuple[int, int], list[TileLine]]:
     cell = LOD_CELL[lod]
-    keep = ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod])) | (
-        (lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod]))
+    # bridges stay at every LOD: a footbridge seen from afar is a landmark, not a minor path, and
+    # dropping it at the LOD switch made Charles Bridge vanish and reappear while zooming
+    keep = (
+        ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod]))
+        | ((lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod])))
+        | lines["bridge"].astype(bool)
     )
     sub = lines[keep]
     geoms = sub["geometry"].to_numpy()

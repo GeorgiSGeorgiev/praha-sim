@@ -144,8 +144,13 @@ def run(ctx: Context) -> StageReport:
     bld["building_id"] = merge.stable_ids(bld["id_bud"], first_so)
     valid = ridge > 0.5
     inside = shapely.within(rep, area_polygon(ctx))
-    keep = valid & inside
+    # RÚIAN objects missing from both the 2020 3D model and OSM, with no flats, are mostly underground
+    # structures and bridge parts (a 415 m² "jiná stavba" box stood on Charles Bridge): not drawn
+    flats = pd.to_numeric(bld["flats"], errors="coerce").fillna(0).to_numpy()
+    phantom = (~ipr) & bld["osm_id"].isna().to_numpy() & (flats <= 0) if "osm_id" in bld else ~ipr & False
+    keep = valid & inside & ~phantom
     dropped_invalid = int((~valid & inside).sum())
+    dropped_phantom = int((phantom & valid & inside).sum())
     bld, rep, base_from_dem, dem_z = bld[keep].copy(), rep[keep], base_from_dem[keep], dem_z[keep]
     # datum check (IPR slab vs DEM), computed while rows still line up with dem_z (bld is re-sorted below)
     slab = (bld["source"].to_numpy() == "ipr3d") & ~base_from_dem
@@ -228,6 +233,7 @@ def run(ctx: Context) -> StageReport:
         "so_unmatched": unmatched_so,
         "estimated_heights": int(bld["estimate"].sum()),
         "dropped_zero_height": dropped_invalid,
+        "dropped_without_model_or_osm": dropped_phantom,
         "with_osm": int(bld["osm_id"].notna().sum()) if "osm_id" in bld else 0,
         "with_floors_ipr": int(bld["floors_ipr"].notna().sum()),
         "flats": int(bld["flats"].sum()),

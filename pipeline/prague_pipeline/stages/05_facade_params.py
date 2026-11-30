@@ -64,6 +64,7 @@ def run(ctx: Context) -> StageReport:
         "roof_shape_name",
         "residential",
         "ku_kod",
+        "footprint_m2",
     ]
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings", columns=cols)
     b = b.sort_values("building_id").reset_index(drop=True)
@@ -122,6 +123,7 @@ def run(ctx: Context) -> StageReport:
             "ridge_h": b["ridge_h"].iat[i],
             "roof_shape": b["roof_shape_name"].iat[i],
             "residential": bool(b["residential"].iat[i]),
+            "footprint_m2": float(b["footprint_m2"].iat[i]),
             "shops": shop_n[i],
             **agg.iloc[i].to_dict(),
         }

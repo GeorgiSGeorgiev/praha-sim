@@ -26,7 +26,18 @@ WOOD_SPACING = 13.0
 WOOD_CLASSES = {16, 17}  # forest, trees
 DEFAULT_H = {"broadleaved": 12.0, "needleleaved": 15.0, None: 11.0}
 KIND = {"broadleaved": 0, "needleleaved": 1}
-SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill")
+SOURCES = ("ipr", "osm_node", "osm_row", "wood_fill", "park_fill")
+PARK_CLASS = 15
+# Parks the city tree inventory does not cover (district-managed parks such as Mahlerovy sady by the
+# TV tower) would read as bare lawn. Estimate: where less than PARK_COVER_MIN of a park lies within
+# PARK_COVER_M of a mapped tree (street rows along its edge do not count as cover for its middle),
+# the uncovered part is filled on a PARK_SPACING grid, keeping PARK_KEEP of the points.
+PARK_MIN_HA = 0.3
+PARK_COVER_M = 12.0
+PARK_COVER_MIN = 0.35
+PARK_EDGE_M = 15.0  # the interior on which cover is measured starts this far in from the edge
+PARK_SPACING = 15.0
+PARK_KEEP = 0.65
 STREET_TREE_FACTOR = 0.7  # estimate: street trees are pruned and younger than park trees
 MERGE_M = 3.0  # an OSM tree this close to an IPR tree is the same tree
 IPR_LEAF = {1: "needleleaved", 2: "broadleaved", 3: "broadleaved", 4: "broadleaved"}
@@ -134,19 +145,55 @@ def merge_ipr(ipr: pd.DataFrame, osm_trees: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([ipr, osm_trees[keep]], ignore_index=True)
 
 
-def wood_fill(woods: np.ndarray, taken: np.ndarray) -> pd.DataFrame:
+def park_fill(parks: np.ndarray, taken: np.ndarray) -> pd.DataFrame:
+    """Estimated trees for the uncovered part of parks the inventory barely covers (PARK_COVER_MIN)."""
+    pts = shapely.points(taken) if len(taken) else np.empty(0, dtype=object)
+    tree = shapely.STRtree(pts) if len(pts) else None
+    bare = []
+    for poly in parks:
+        if poly.area < PARK_MIN_HA * 10000.0:
+            continue
+        # cover is measured on the park's interior: edge rows along the streets do not shade its middle
+        core = poly.buffer(-PARK_EDGE_M)
+        if core.is_empty or core.area < 0.15 * poly.area:
+            continue
+        inside = tree.query(poly, predicate="dwithin", distance=PARK_COVER_M) if tree is not None else []
+        covered = (
+            shapely.intersection(shapely.union_all(shapely.buffer(pts[inside], PARK_COVER_M, 8)), core).area
+            if len(inside)
+            else 0.0
+        )
+        if covered < PARK_COVER_MIN * core.area:
+            gaps = shapely.union_all(shapely.buffer(pts[inside], 8.0, 8)) if len(inside) else None
+            bare.append(poly.difference(gaps) if gaps is not None else poly)
+    if not bare:
+        return pd.DataFrame()
+    df = wood_fill(np.array(bare, dtype=object), taken, PARK_SPACING, "park")
+    if not len(df):
+        return df
+    keys = np.array([f"pk:{x:.0f}:{y:.0f}" for x, y in zip(df["x"], df["y"], strict=True)])
+    keep = (_jitter(keys) - 0.8) / 0.4 < PARK_KEEP
+    df = df[keep].copy()
+    df["source"] = "park_fill"
+    df["height_m"] = 8.0 + 20.0 * (_jitter(np.char.add(keys[keep], "h")) - 0.8)  # 8-16 m, estimate
+    return df.reset_index(drop=True)
+
+
+def wood_fill(
+    woods: np.ndarray, taken: np.ndarray, spacing: float = WOOD_SPACING, tag: str = "wood"
+) -> pd.DataFrame:
     """Jittered grid points inside wooded polygons, skipping points within 6 m of mapped trees."""
     out = []
     tree = shapely.STRtree(shapely.points(taken)) if len(taken) else None
     for i, poly in enumerate(woods):
         minx, miny, maxx, maxy = poly.bounds
-        gx, gy = np.meshgrid(np.arange(minx, maxx, WOOD_SPACING), np.arange(miny, maxy, WOOD_SPACING))
+        gx, gy = np.meshgrid(np.arange(minx, maxx, spacing), np.arange(miny, maxy, spacing))
         gx, gy = gx.ravel(), gy.ravel()
         if not len(gx):
             continue
-        keys = np.array([f"wood{i}:{a:.0f}:{b:.0f}" for a, b in zip(gx, gy, strict=True)])
-        jx = (_jitter(keys) - 1.0) * WOOD_SPACING * 1.2
-        jy = (_jitter(np.char.add(keys, "y")) - 1.0) * WOOD_SPACING * 1.2
+        keys = np.array([f"{tag}{i}:{a:.0f}:{b:.0f}" for a, b in zip(gx, gy, strict=True)])
+        jx = (_jitter(keys) - 1.0) * spacing * 1.2
+        jy = (_jitter(np.char.add(keys, "y")) - 1.0) * spacing * 1.2
         x, y = gx + jx, gy + jy
         inside = shapely.contains_xy(poly, x, y)
         x, y, keys = x[inside], y[inside], keys[inside]

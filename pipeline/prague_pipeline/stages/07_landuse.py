@@ -124,6 +124,19 @@ def run(ctx: Context) -> StageReport:
     ground_ipr = ipr[ipr["ground"] & ipr["class_id"].isin(trees.WOOD_CLASSES)]
     taken = mapped[["x", "y"]].to_numpy() if len(mapped) else np.empty((0, 2))
     fill = trees.wood_fill(shapely.get_parts(ground_ipr.geometry.to_numpy()), taken)
+    # parks mapped as leisure=park in OSM only: IPR's park class also covers paved squares (Old Town
+    # Square got a grove), while OSM parks are the green ones, including district parks the tree
+    # inventory misses (Mahlerovy sady by the TV tower)
+    parks = shapely.get_parts(o.loc[o["tag"] == "leisure=park"].geometry.to_numpy())
+    taken_all = np.vstack([taken, fill[["x", "y"]].to_numpy()]) if len(fill) else taken
+    pfill = trees.park_fill(parks, taken_all)
+    named = o[(o["class_id"] == trees.PARK_CLASS) & o["name"].notna()]
+    hits = shapely.STRtree(named.geometry.to_numpy()).query(
+        shapely.points(pfill[["x", "y"]].to_numpy()) if len(pfill) else np.empty(0, dtype=object),
+        predicate="within",
+    )
+    park_fill_named = named["name"].iloc[hits[1]].value_counts().head(15).to_dict() if len(pfill) else {}
+    fill = pd.concat([fill, pfill], ignore_index=True) if len(pfill) else fill
     fp = pyogrio.read_dataframe(
         ctx.paths.build("03_buildings") / "buildings.gpkg", layer="buildings", columns=[]
     ).geometry.to_numpy()
@@ -139,6 +152,7 @@ def run(ctx: Context) -> StageReport:
     by_class = ground.assign(km2=ground.geometry.area / 1e6).groupby("kind")["km2"].sum().sort_values()
     rep.counts = {
         "trees_clear_of_buildings": clear_counts,
+        "park_fill_named_parks": park_fill_named,
         "ipr_polygons": len(ipr),
         "ipr_overlay_polygons": int((~ipr["ground"]).sum()),
         "ipr_unknown_class": int((ipr["kind"] == "unknown").sum()),

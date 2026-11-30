@@ -38,7 +38,11 @@ TYPOLOGIES: dict[str, str] = {
 }
 TYPOLOGY_ID: dict[str, int] = {code: i + 1 for i, code in enumerate(TYPOLOGIES)}
 
-WINDOW_SHAPES = ("rect", "segmental", "arched", "lancet", "square", "ribbon", "panel", "curtain", "multipane")
+WINDOW_SHAPES = (
+    "rect", "segmental", "arched", "lancet", "square", "ribbon", "panel", "curtain", "multipane",
+    "tower",  # sparse small openings: bell, gate and lookout towers (facade/params.py is_tower)
+    "none",  # blank: tall technical structures (masts, chimneys, the TV tower)
+)  # fmt: skip
 WALL_MATERIALS = ("plaster", "stone", "brick", "ceramic_tile", "concrete", "glass", "metal", "timber")
 ROOF_MATERIALS = ("tile", "slate", "sheet", "copper", "bitumen", "glass", "green")
 ROOF_SHAPES = ("flat", "gabled", "hipped", "pyramidal", "mansard", "shed", "dome", "complex", "sawtooth")

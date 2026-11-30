@@ -141,3 +141,23 @@ def test_narrow_palettes_give_one_colour_per_block():
     cols = {pal.pick("E12", "wall", "1", None, b, block=7) for b in range(20)}
     hues = {tuple(round(c / 16) for c in col) for col in cols}
     assert len(hues) == 1  # one base colour (lightness jitter only)
+
+
+def test_slender_tall_non_residential_buildings_are_towers():
+    # a 116 m² gate tower 44 m high gets sparse tower openings and no shopfront or portal
+    p = F.building(
+        _row(residential=False, eave_h=27.4, ridge_h=44.0, footprint_m2=116.0, shops=1),
+        E05,
+        "mixed",
+        False,
+        None,
+    )
+    assert p["window"] == "tower" and p["ground_floor"] == "plain"
+    # a technical tower (the TV tower) gets none; a tall slim tenement stays a tenement
+    t = F.building(
+        _row(residential=False, typology="T08", ridge_h=216.0, footprint_m2=500.0), E05, "mixed", False, None
+    )
+    assert t["window"] == "none"
+    q = F.building(_row(residential=True, ridge_h=40.0, footprint_m2=200.0), E05, "mixed", False, None)
+    assert q["window"] == "rect"
+    assert not F.is_tower({"ridge_h": 25.0, "eave_h": 20.0, "footprint_m2": 600.0, "residential": False})

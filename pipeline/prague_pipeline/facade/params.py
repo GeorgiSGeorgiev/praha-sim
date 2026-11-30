@@ -79,6 +79,23 @@ def window_shape(p: dict, era: str, typology: str) -> str:
     return shape
 
 
+TOWER_MIN_H = 20.0  # m: a tower rises at least this high ...
+TOWER_SLENDER = 2.4  # ... and at least this many times the side of a square of its footprint
+TOWER_MAX_M2 = 900.0
+
+
+def is_tower(row: dict) -> bool:
+    """A slender, tall, non-residential building: a bell, gate, water or lookout tower, or a mast."""
+    try:
+        h = max(float(row.get("ridge_h") or 0.0), float(row.get("eave_h") or 0.0))
+        fp = float(row.get("footprint_m2") or 0.0)
+    except (TypeError, ValueError):
+        return False
+    if math.isnan(h) or math.isnan(fp) or fp <= 0 or row.get("residential"):
+        return False
+    return h >= TOWER_MIN_H and fp < TOWER_MAX_M2 and h >= TOWER_SLENDER * math.sqrt(fp)
+
+
 PITCH_ALLOW_M = 5.0  # a pitched roof's height above the eave allowed for when the eave is unreliable
 
 
@@ -167,6 +184,10 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
     )
     attic = 1 if roof_shape == "mansard" else 0
     details = ov.get("details") or p.get("details") or []
+    # towers get a few small openings, not a storey grid; technical towers (masts, the TV tower) none
+    tower_window = ("none" if row["typology"] == "T08" else "tower") if is_tower(row) else None
+    if tower_window:
+        ground = "plain"
     return {
         "floors": floors,
         "floors_raised": raised,
@@ -179,7 +200,7 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         "roof_material": material,
         "dormers": dormers,
         "attic": attic,
-        "window": ov.get("window") or window_shape(p, row["era"], row["typology"]),
+        "window": ov.get("window") or tower_window or window_shape(p, row["era"], row["typology"]),
         **kits(details, ornament, bool(row["residential"]), bid, roof_shape),
     }
 

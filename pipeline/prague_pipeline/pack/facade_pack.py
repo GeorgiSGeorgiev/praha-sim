@@ -167,6 +167,12 @@ def edge_section(extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: 
                         if length > best_len and bays:
                             best_len, best_v = length, s + k
             ring += 1
-        if best_v >= 0 and bool(look.portal.get(bid, False)):
-            out[best_v, 3] = out[best_v, 1] // 2 + 1
+        if best_v >= 0:
+            # every building has a street door on its longest street front: the centre bay for a
+            # carriage portal, a seeded bay otherwise (estimate; real entrances are not in the data)
+            nb = int(out[best_v, 1])
+            if bool(look.portal.get(bid, False)):
+                out[best_v, 3] = nb // 2 + 1
+            else:
+                out[best_v, 3] = min(nb - 1, (zlib.crc32(f"door:{bid}".encode()) % nb)) + 1
     return out.reshape(-1)

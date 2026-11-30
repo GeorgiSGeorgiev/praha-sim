@@ -112,4 +112,4 @@ def test_kit_bits_follow_the_era_detail_lists(area):
     assert (kit[historic] & 1).mean() > 0.8, "baroque to art nouveau buildings should mostly get a cornice"
     # panel and glass eras have no cornice in their detail list (typologies such as churches may add one)
     assert (kit[np.isin(era, [11, 12, 14])] & 1).mean() < 0.05
-    assert ((rec[:, OFF["kit"]] & 15) <= 9).all(), "window shape stays in the low nibble"
+    assert ((rec[:, OFF["kit"]] & 15) <= 11).all(), "window shape stays in the low nibble (11 = none)"

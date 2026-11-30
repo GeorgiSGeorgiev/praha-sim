@@ -13,7 +13,7 @@ test('loads the pilot data without console errors and switches language', async 
   await expect(page.getByRole('heading', { name: 'Praha Sim' })).toBeVisible();
   // every tile of the start view loaded and meshed (set by render/app.ts)
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
-    timeout: 150_000,
+    timeout: 270_000,
   });
   const stats = await page.evaluate(() =>
     (

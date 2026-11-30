@@ -2,7 +2,7 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2b — Prague look (round 7: parts 1–3 of 4 done; visual gate NOT met)
+## Current milestone: M2b — Prague look (round 7: parts 1–3 of 4 done; gate NOT met)
 Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
 - User decisions (2026-11-29/30):
   - push at the end of each part; report misses honestly; **everything must be free**
@@ -49,17 +49,12 @@ Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era
    - Warm up the FADE shader variants at start (first fades compile mid-frame).
 
 ## Blockers / decisions for you
-- **Perf on the UHD 630 got worse with the new look:** Medium mean 19–36 ms (was 15–30), Low 15–27 ms (was 15–24). Is the trade-off accepted, or should part of it be bought back on Medium?
+- **Perf on the UHD 630:** the slower new look was accepted by the user (2026-11-30): Medium 19–36 ms, Low 15–27 ms.
 - **Visual gate:** 2.95 after round 6 (not rescored for round 7 yet).
 - **Accuracy:** era accuracy is 57.5 % on honest labels against the 85 % target. The main errors are within neighbouring eras (classicism vs historicism, Art Nouveau vs historicism). A sourced notable list (part 4) is the main lever.
 - **Orthophoto roof colours:** blocked, because no open licence is stated.
-- **Carried over:**
-  - ZSJ 342068 has no census row.
-  - 477 buildings have estimated heights.
-  - 40 % of roads use the default speed.
+- **Carried over:** ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed.
 
 ## Latest perf / benchmark
-- Perf (2026-11-30, round 7, UHD 630, 1920×1080):
-  - Medium: mean 18.9–35.7 ms, p95 ≤ 40.1, draws ≤ 182, tris ≤ 2.16 M.
-  - Low: mean 15.1–27.3 ms, p95 ≤ 27.1.
+- Perf (2026-11-30, round 7, UHD 630, 1080p): Medium mean 18.9–35.7 ms (p95 ≤ 40.1, draws ≤ 182, tris ≤ 2.16 M); Low 15.1–27.3 ms.
 - Visual benchmark: 2.95 (2026-11-30, round 6), with the history in `docs/visual-benchmark.md`.

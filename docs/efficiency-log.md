@@ -216,3 +216,18 @@ Track whether that actually happens.
   - The `prague-data` skill already says to run `pp publish` after `14_pack`; I did not reread it this session.
   - `look()` from a street's search point often lands the camera inside a block.
 - Setup change proposed: none (the publish step is documented; reread the skill before pipeline work).
+
+### 2026-12-01 — M2b round 7 parts 3–4 — era check, landmark models
+- Outcome: done and pushed: the RÚIAN year cross-check (part 3) and parametric models for 16 landmarks (part 4); the user's new list (items 0–7) is round 8.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 3 (130k, 102k, 28k tokens: tower batch, church batch, Rožmberský palác), test-runner × 1 (perf)
+- Files read (approx.): 35; large reads avoided via: the researchers' YAML (OSM part outlines measured by them), `pp validate-curated`, browser checks
+- Rework:
+  - Landmark positions converted WGS84 → LOCAL_PROJ directly landed ~117 m off (no S-JTSK datum shift); found only when the Dancing House stood in the river. Now converted through EPSG:5514 like the OSM data.
+  - Two research records used keys outside the brief (`hipped`, `stages`, `spirelets`, nested dicts); the validator and the generators were extended instead of rewriting the data.
+  - Shell heredocs with mixed quotes failed twice in Git Bash; edit scripts now go to the scratchpad via the Write tool.
+- Helped:
+  - Asking researchers for OSM building:part outlines (heights, plans, part centres) gave measured dimensions for nearly every part.
+  - `role:` keys in the curated parts let generators stay generic while the IPR bodies of naves stay untouched.
+- Hurt / missing: no in-app hook exposes the scene or the landmark list, so checks went through screenshots.
+- Setup change proposed: none.

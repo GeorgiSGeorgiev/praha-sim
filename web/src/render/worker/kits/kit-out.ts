@@ -6,7 +6,7 @@
 // The band also rides in the kind byte (kind + 16 · band) so the kit material fades each band out
 // towards its own radius.
 import { Grow } from '../grow';
-import type { BuildingMesh } from '../massing';
+import type { BuildingMesh } from '../mesh-out';
 
 export const CELLS = 8;
 export const CELL_M = 1000 / CELLS;

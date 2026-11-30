@@ -40,7 +40,11 @@ export function Search({ catalog, onPick }: Props) {
     onPick(e);
   };
   const label = (e: SearchEntry) =>
-    e[1] === 4 && e[4] ? t(`poi.${e[4]}` as I18nKey) : t(`kind.${e[1]}` as I18nKey);
+    e[1] === 4 && e[7]
+      ? t(`poi.kind.${e[7]}` as I18nKey)
+      : e[1] === 4 && e[4]
+        ? t(`poi.${e[4]}` as I18nKey)
+        : t(`kind.${e[1]}` as I18nKey);
 
   return (
     <div class="panel search">

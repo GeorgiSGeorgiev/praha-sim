@@ -16,7 +16,7 @@ export const KIT = {
 export const KIT_EXTRA = { chimney: 1, canopy: 2 } as const;
 export const CORNER = { oriel: 2, turret: 3 } as const;
 export const ROLE = { street: 1, courtyard: 2, open: 3, party: 4 } as const;
-export const GROUND = { shopfront: 2, portal: 3, lobby: 7 } as const;
+export const GROUND = { shopfront: 2, portal: 3, garage: 5, lobby: 7 } as const;
 /** Roof materials that carry dormers (codes.py ROOF_MATERIALS + 1: tile, slate, sheet, copper). */
 export const DORMER_ROOFS = new Set([1, 2, 3, 4]);
 

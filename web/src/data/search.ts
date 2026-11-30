@@ -7,6 +7,10 @@ export type SearchEntry = [
   z: number,
   category: number,
   building: number,
+  /** Area (m²) of a place mapped as an area, 0 for points: ranks a mall above a shop named after it. */
+  area?: number,
+  /** Subtype label (poi.kind.*), e.g. "mall"; empty for none. */
+  label?: string,
 ];
 
 export interface SearchIndex {
@@ -27,7 +31,7 @@ export function buildIndex(entries: SearchEntry[]): SearchIndex {
 
 /**
  * Best matches first: whole-name prefix, then word prefix, then substring; ties by kind
- * (districts, then streets, then places) and shorter names.
+ * (districts, then streets, then places), places mapped as areas, and shorter names.
  */
 export function search(idx: SearchIndex, query: string, limit = 10): SearchEntry[] {
   const q = fold(query.trim());
@@ -39,7 +43,7 @@ export function search(idx: SearchIndex, query: string, limit = 10): SearchEntry
     if (at < 0) continue;
     const e = idx.entries[i]!;
     const tier = at === 0 ? 0 : f[at - 1] === ' ' || f[at - 1] === '-' ? 1 : 2;
-    scored.push({ e, s: tier * 1e6 + e[1] * 1e4 + f.length });
+    scored.push({ e, s: tier * 1e6 + e[1] * 1e4 + f.length - (e[6] ? 5000 : 0) });
   }
   scored.sort((a, b) => a.s - b.s);
   const out: SearchEntry[] = [];

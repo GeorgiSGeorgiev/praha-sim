@@ -2,7 +2,7 @@
 // footprint edges (section 3) and its LOD2 roof faces, and emits the era's kit pieces. Pieces are
 // self-authored low-poly geometry; nothing is modelled on a specific real facade.
 import { QMARGIN, QSCALE, type Tile } from '../../../data/tile';
-import { EDGE_BYTES } from '../massing';
+import { EDGE_BYTES } from '../mesh-out';
 import { CORNER, ROLE, emptyRecord, readRecord } from './facade-rec';
 import { CELLS, CELL_M, KitOut, type KitMesh } from './kit-out';
 import { oriel, turret } from './corners';

@@ -77,7 +77,9 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
     ? (rec.name ? capitalizeFirst(rec.name as string) : null) ||
       (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
     : t('info.building');
-  const pois = (rec?.pois as [string | null, number][] | undefined) ?? [];
+  const pois = (rec?.pois as [string | null, number, string | null | undefined][] | undefined) ?? [];
+  const poiLabel = (cat: number, kind: string | null | undefined) =>
+    t((kind ? `poi.kind.${kind}` : `poi.${cat}`) as I18nKey);
   const osm = osmUrl(rec?.osm);
 
   return (
@@ -132,13 +134,16 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
         <>
           <h3>{t('info.places')}</h3>
           <ul class="pois">
-            {pois.slice(0, 8).map(([name, cat], i) => (
+            {pois.slice(0, 8).map(([name, cat, kind], i) => (
               <li key={i}>
-                {name ? capitalizeFirst(name) : t(`poi.${cat}` as I18nKey)}{' '}
-                <span class="label">· {t(`poi.${cat}` as I18nKey)}</span>
+                {name ? capitalizeFirst(name) : poiLabel(cat, kind)}{' '}
+                <span class="label">· {poiLabel(cat, kind)}</span>
               </li>
             ))}
           </ul>
+          {pois.length > 8 && (
+            <p class="small">{t('info.morePlaces').replace('{n}', String(pois.length - 8))}</p>
+          )}
         </>
       )}
       {rec && (

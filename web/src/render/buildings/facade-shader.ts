@@ -1,3 +1,4 @@
+import { GROUND_FRAGMENT } from './ground-shader';
 // No `flat` varyings: on Windows (ANGLE → D3D11) they force every indexed draw to be rewritten,
 // which cost 2× frame time on the UHD 630. All vertices of a wall share the same values anyway.
 // LOD1 facade shader (M2b part 2): windows, ground floors and relief drawn on the massing walls
@@ -20,6 +21,8 @@ export const WINDOW = {
   panel: 7,
   curtain: 8,
   multipane: 9,
+  tower: 10,
+  none: 11,
 };
 
 export const FACADE_VERTEX_DECL = /* glsl */ `
@@ -139,6 +142,31 @@ float facBox(vec2 p, vec2 lo, vec2 hi, vec2 fw) {
   return a.x * a.y;
 }
 
+// far-away tone of a street ground floor of type gf (the near path in facGround fades to it)
+vec3 facGroundAvg(vec3 wall, int gf) {
+  vec3 base = wall * 0.55 + vec3(0.06, 0.055, 0.05);
+  if (gf == 2 || gf == 7) return mix(base, vec3(0.14, 0.13, 0.115), 0.6);
+  if (gf == 5) return mix(base, vec3(0.34, 0.35, 0.36), 0.5);
+  if (gf == 4) return mix(base, vec3(0.07, 0.065, 0.06), 0.45);
+  return mix(base, vec3(0.08, 0.08, 0.08), 0.12);
+}
+${GROUND_FRAGMENT}
+// towers (bell, gate, lookout) and slender volumes above the eave: small arched openings in a
+// column every ~6 m, one row every 7.5 m, none in the lowest 4 m; never a storey grid
+vec3 facTower(vec3 wall, float y, vec2 fw, float pix, float pixMax, out vec3 glow) {
+  vec3 dark = facReflect(vec3(0.07, 0.08, 0.09), 0.6);
+  vec3 avg = mix(wall, dark, 0.05);
+  glow = vec3(1.0, 0.76, 0.42) * (0.02 * uNight);
+  float detail = (1.0 - smoothstep(0.35, 1.1, pix)) * (1.0 - smoothstep(1.6, 2.5, pixMax));
+  if (detail <= 0.0) return avg;
+  float cols = max(1.0, floor(vEdgeLen / 6.0 + 0.5));
+  float cw = vEdgeLen / cols;
+  vec2 p = vec2(mod(vUV.x, cw) - 0.5 * cw, mod(y, 7.5));
+  float win = y < 4.0 ? 0.0 : facBox(p, vec2(-0.45, 2.4), vec2(0.45, 4.3), fw);
+  if (p.y > 3.85) win *= 1.0 - smoothstep(-fw.y, fw.y, length(p - vec2(0.0, 3.85)) - 0.45);
+  return mix(avg, mix(wall * (0.92 + 0.08 * facHash(vec3(floor(vUV * 0.4), vFac2.w))), dark, win), detail);
+}
+
 vec3 facadeShade(vec3 wall, out vec3 glow) {
   glow = vec3(0.0);
   int kind = int(vKind + 0.5);
@@ -161,10 +189,16 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w)));
   }
   int shape = int(vFac1.z + 0.5);
+  int gf = int(vEdge.z + 0.5);
+  bool streetGround = role == 1 && y < vFac0.y && !(vFac0.x < 1.5 && vFac0.y > 6.0) && shape < 10;
+  vec3 groundAvg = facGroundAvg(wall, gf);
+  if (shape == 11) return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w))); // masts
+  if (role == 7 || shape == 10) return facTower(wall, y, fw, pix, pixMax, glow);
   if (pix > 1.1 || pixMax > 2.5) { // far, or so oblique that floor bands would be sub-pixel anyway
     // far away: average wall and glass colour only (the detailed path fades to the same value)
     float g = facGlass(shape);
     glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
+    if (streetGround) return groundAvg;
     return mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
   float floors = max(vFac0.x, 1.0);
@@ -176,7 +210,9 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   if (y > top + 0.05 && role != 6) return wall;
   int era = int(vFac1.x + 0.5);
   float orn = role == 2 ? 0.0 : vFac1.y; // courtyard sides stay plain
-  float detail = 1.0 - smoothstep(0.35, 1.1, pix); // windows stay legible to ~1 m per pixel
+  // windows stay legible to ~1 m per pixel; at grazing angles they fade before the far path takes
+  // over at pixMax 2.5, so the switch never shows
+  float detail = (1.0 - smoothstep(0.35, 1.1, pix)) * (1.0 - smoothstep(1.6, 2.5, pixMax));
   float fine = 1.0 - smoothstep(0.08, 0.28, pixMax); // surrounds, joints, rustication fade first
 
   // a single tall storey (churches, halls) is one window row, not a ground floor
@@ -189,6 +225,14 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float bx = vUV.x / bw;
   float bi = floor(bx);
   float lx = (bx - bi) * bw;
+  if (streetGround) {
+    bool door = vEdge.w > 0.5 && abs(bi - (vEdge.w - 1.0)) < 0.5;
+    float gs;
+    vec3 gGlow;
+    vec3 gcol = facGround(wall, y, gfH, bw, bi, lx, fw, fine, gf, era, orn, door, vFac2.w, gGlow, gs);
+    glow = gGlow * detail;
+    return mix(groundAvg, gcol, detail);
+  }
 
   float ww;
   float wh;
@@ -200,12 +244,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   else if (shape == 4) { ww = bw * 0.42; wh = fh * 0.70; sill = fh * 0.18; }
   else if (shape == 5) { ww = bw * 0.45; wh = ww; sill = fh * 0.40; }
   else { ww = min(bw * 0.5, 1.35); wh = fh * 0.56; sill = fh * 0.30; }
-  int gf = int(vEdge.z + 0.5);
-  bool shopfront = ground && role == 1 && (gf == 2 || gf == 7);
-  bool portal = ground && role == 1 && vEdge.w > 0.5 && abs(bi - (vEdge.w - 1.0)) < 0.5;
-  if (ground && !shopfront) { sill = max(sill, 0.9); wh = min(wh, gfH - sill - 0.5); }
-  if (shopfront) { ww = bw * 0.82; sill = 0.35; wh = gfH - 0.9; }
-  if (portal) { ww = min(bw * 0.8, 2.8); sill = 0.0; wh = gfH - 0.35; }
+  if (ground) { sill = max(sill, 0.9); wh = min(wh, gfH - sill - 0.5); } // courtyard ground floors
 
   vec2 p = vec2(lx - bw * 0.5, fy);
   vec2 lo = vec2(-ww * 0.5, sill);
@@ -215,14 +254,14 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float wx = smoothstep(lo.x - fw.x, lo.x + fw.x, p.x) * (1.0 - smoothstep(hi.x - fw.x, hi.x + fw.x, p.x));
   float wy = smoothstep(lo.y - fw.y, lo.y + fw.y, p.y) * (1.0 - smoothstep(hi.y - fw.y, hi.y + fw.y, p.y));
   float win = mix(wx, ww / bw, sx) * wy;
-  if ((shape == 3 || shape == 4 || shape == 2 || portal) && !shopfront) {
+  if (shape == 3 || shape == 4 || shape == 2) {
     float r = shape == 2 ? ww : ww * 0.5;
     vec2 c = vec2(0.0, sill + wh - r * (shape == 2 ? 0.25 : 1.0));
     if (p.y > c.y) win *= 1.0 - (1.0 - sx) * smoothstep(-fw.y, fw.y, length(p - c) - r);
   }
 
   vec3 col = wall;
-  if (era == 7 && !ground && !shopfront && !portal) {
+  if (era == 7 && !ground) {
     // cubist prisms seen from afar: a faceted triangle above and below each window, one face lit and
     // one in shade (the LOD0 kit adds the real geometry near the camera)
     float hw = ww * 0.5 + 0.3;
@@ -238,23 +277,14 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
       float j = min(min(lx, bw - lx), min(fy, fh - fy));
       col *= 1.0 - 0.28 * fine * (1.0 - smoothstep(0.02, 0.02 + 1.5 * pix, j));
     }
-    if (ground && orn >= 4.0 && (era == 5 || era == 6 || era == 10)) { // rusticated ground floor
-      float g = abs(fract(y / 0.45) - 0.5) * 0.45;
-      col *= 1.0 - 0.14 * fine * (1.0 - smoothstep(0.015, 0.015 + fw.y, g));
-    }
     if (orn >= 2.0 && !ground && abs(y - gfH - 0.12) < 0.12) col = mix(col, vTrim, 0.8 * fine); // string course
-    float sur = (orn >= 2.0 && !shopfront && !portal) ? 0.08 + 0.025 * orn : 0.0;
+    float sur = orn >= 2.0 ? 0.08 + 0.025 * orn : 0.0;
     if (sur > 0.0) {
       vec2 hi2 = hi + vec2(sur, sur * (orn >= 5.0 ? 2.4 : 1.0));
       float frame = clamp(facBox(p, lo - vec2(sur, sur * 0.6), hi2, fw) - win, 0.0, 1.0);
       col = mix(col, vTrim, frame * fine);
     }
   }
-  // ground-floor band on street fronts: its own tone, so shops and portals read as a base
-  // ground floor on street fronts: a stone-toned base, darker under shopfronts, so the base reads
-  if (ground && role == 1) col = mix(col, shopfront ? vec3(0.16, 0.15, 0.14) : wall * 0.55 + vec3(0.06, 0.055, 0.05), shopfront ? 0.65 : 0.55);
-  // shop sign band over the shop windows (the kit fascia takes the same colour near the camera)
-  if (ground && role == 1 && gf == 2 && y > gfH - 0.5 && y < gfH - 0.14) col = srgb2lin(facSign(vFac2.w));
   // cornice: a band of trim colour under the eave with a strong shadow below it (bolder on ornate eras)
   float cw = orn >= 3.0 ? 0.9 : 0.6;
   if (y > top - cw) col = mix(col, vTrim, orn > 0.5 ? 0.9 : 0.45);
@@ -263,13 +293,11 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float h = facHash(vec3(vFac2.w, bi, fi));
   vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);
   if (shape == 8) glass = mix(vec3(0.16, 0.21, 0.26), vec3(0.24, 0.29, 0.33), h); // curtain walls: tinted, not black
-  if (shopfront) glass = vec3(0.10, 0.11, 0.11);
-  if (portal) glass = vec3(0.13, 0.085, 0.06);
-  if (!portal) glass = facReflect(glass, shape == 8 ? 1.4 : shopfront ? 0.6 : 1.0);
+  glass = facReflect(glass, shape == 8 ? 1.4 : 1.0);
   col = mix(col, glass, win);
 
   float lit = step(h, 0.36) * uNight;
-  glow = win * lit * vec3(1.0, 0.76, 0.42) * (shopfront ? 1.1 : 0.7);
+  glow = win * lit * vec3(1.0, 0.76, 0.42) * 0.7;
   float gr = facGlass(shape);
   vec3 avg = mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
   glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * uNight), glow, detail);

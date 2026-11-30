@@ -1,7 +1,7 @@
 // Messages between the main thread and the mesh workers (all buffers are transferred, not copied).
 import type { SerializedBVH } from 'three-mesh-bvh';
 import type { KitMesh } from './kits/kit-out';
-import type { BuildingMesh } from './massing';
+import type { BuildingMesh } from './mesh-out';
 import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
 import type { TreeInstances } from './trees';
 

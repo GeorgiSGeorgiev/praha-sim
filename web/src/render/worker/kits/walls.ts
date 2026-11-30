@@ -89,7 +89,8 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
     o.box(f, c - half, c + half, lv.gfTop - 0.4, lv.gfTop - 0.22, 0, 1.6);
   }
   groundFloor(o, r, e, lv, bw);
-  if (r.floors < 2) return;
+  // towers and masts (window shapes 10, 11) have no storey grid to dress
+  if (r.floors < 2 || r.window >= 10) return;
   const loggia = r.kit & KIT.loggia;
   const panel = r.era === 11 || r.era === 12;
   // continuous slab balconies belong to functionalism and later; older "loggia" entries stay flat
@@ -218,8 +219,17 @@ function groundFloor(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, bw: numbe
       o.box(f, Math.max(0, u - pw), Math.min(e.len, u + pw), lv.y0, lv.gfTop - 0.5, 0, 0.1);
     }
   }
-  if (e.entrance < 0 || r.era > 7) return; // portals: historic tenements up to cubism
+  if (e.entrance < 0) return;
   const c = (e.entrance + 0.5) * bw;
+  if (e.ground !== GROUND.portal || r.era > 7) {
+    // a plain street door (ground-shader.ts: 1.3 m wide, up to 2.8 m): jambs and a lintel
+    if (e.ground === GROUND.shopfront || e.ground === GROUND.lobby || e.ground === GROUND.garage) return;
+    const dh = Math.min(2.8, r.groundH - 0.45);
+    o.box(f, c - 0.8, c - 0.65, lv.y0, lv.y0 + dh, 0, 0.1);
+    o.box(f, c + 0.65, c + 0.8, lv.y0, lv.y0 + dh, 0, 0.1);
+    o.box(f, c - 0.85, c + 0.85, lv.y0 + dh, lv.y0 + dh + 0.18, 0, 0.14);
+    return;
+  }
   const ww = Math.min(bw * 0.8, 2.8);
   const rad = ww / 2;
   const top = lv.y0 + r.groundH - 0.35; // shader: sill 0, height ground floor - 0.35

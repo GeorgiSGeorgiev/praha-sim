@@ -200,6 +200,33 @@
       "pitch": 22,
       "t": "14:00",
       "note": "street trees along the upper square next to the facades"
+    },
+    {
+      "id": "old-town-hall-tower",
+      "at": [9, -28],
+      "distance": 150,
+      "heading": 30,
+      "pitch": 16,
+      "t": "10:00",
+      "note": "tower with a few openings, not a window grid; spire roofs"
+    },
+    {
+      "id": "bridge-tower-mala-strana",
+      "at": [-948, -66],
+      "distance": 200,
+      "heading": 100,
+      "pitch": 22,
+      "t": "15:00",
+      "note": "Charles Bridge and the Lesser Town bridge towers: no boxes on the bridge, tower spires stay roofs"
+    },
+    {
+      "id": "zizkov-tv-tower",
+      "at": [2154, 617],
+      "distance": 380,
+      "heading": 200,
+      "pitch": 25,
+      "t": "11:00",
+      "note": "blank technical tower; Mahlerovy sady with trees"
     }
   ]
 }

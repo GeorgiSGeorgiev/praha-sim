@@ -3,7 +3,7 @@
 // picking maps a hit back through the per-vertex building attribute, so the order does not matter.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { MeshBVH, type SerializedBVH } from 'three-mesh-bvh';
-import type { BuildingMesh } from './massing';
+import type { BuildingMesh } from './mesh-out';
 
 export function buildBvh(m: BuildingMesh): SerializedBVH {
   const g = new BufferGeometry();

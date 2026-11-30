@@ -42,5 +42,5 @@ Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era
 - **Carried over:** ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed.
 
 ## Latest perf / benchmark
-- Perf (2026-11-30, round 7 part 2, UHD 630, 1080p): Medium mean 18.9–35.7 ms (p95 ≤ 40.1, draws ≤ 182, tris ≤ 2.16 M); Low 15.1–27.3 ms.
+- Perf (2026-12-01, round 7 part 4, UHD 630, 1080p): Medium mean 18.5–39.5 ms (p95 26.8–66.7, worst Pařížská; draws ≤ 183, tris ≤ 2.16 M); Low 14.6–25.8 ms (heap 1.11 GB at manesova-near, over the 1.0 GB budget).
 - Visual benchmark: 2.95 (2026-11-30, round 6), with the history in `docs/visual-benchmark.md`.

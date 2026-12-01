@@ -157,3 +157,16 @@ describe('party walls', () => {
     expect(walls.every((w) => w.b === 1 && Math.abs(w.minY - 12) < 1e-4)).toBe(true);
   });
 });
+
+describe('tunnel portals', () => {
+  it('merges neighbouring mouths into one portal wide enough for all tracks', async () => {
+    const { clusterPortals } = await import('../../src/render/worker/ribbons');
+    const m = (x: number, z: number) => ({ x, y: 10, z, dx: 1, dz: 0, w: 5.8, h: 7 });
+    const out = clusterPortals([m(0, 0), m(0.5, 4.5), m(-0.3, 9), m(200, 0)]);
+    expect(out.length).toBe(2);
+    const big = out.find((p) => p.x < 100)!;
+    expect(big.w).toBeGreaterThan(9 + 5.8 - 0.1); // 9 m between the outer tracks plus one tube
+    expect(big.x).toBeCloseTo(0.5, 1); // the face at the deepest mouth
+    expect(big.z).toBeCloseTo(4.5, 1);
+  });
+});

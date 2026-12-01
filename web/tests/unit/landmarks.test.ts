@@ -134,7 +134,7 @@ describe('landmark clipping in the worker', () => {
   }
 
   it('drops a hidden building and clips faces inside a circle above its base', () => {
-    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4]));
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4, 1e9]));
     const o = new Out();
     square(o, 10); // at absolute 210: below the clip base, kept
     square(o, 40); // at 240, inside the circle: dropped
@@ -145,7 +145,7 @@ describe('landmark clipping in the worker', () => {
   });
 
   it('keeps a large roof face whose centre is in the circle but whose corners are not (no hole)', () => {
-    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4]));
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4, 1e9]));
     const o = new Out();
     const v = o.vcount;
     for (const [x, z] of [
@@ -161,7 +161,7 @@ describe('landmark clipping in the worker', () => {
 
   it('keeps the roof around the foot of a tower: only faces inside its own plan go', () => {
     // a 4 m square tower at (1005, 2005); its clip circle (r 4) is wider than its plan
-    const clips = clipsFrom(new Float64Array([7, 1005, 2005, 4, 230, 2, 2, 0, 4]));
+    const clips = clipsFrom(new Float64Array([7, 1005, 2005, 4, 230, 2, 2, 0, 4, 1e9]));
     const o = new Out();
     const tri = (pts: [number, number][]) => {
       const v = o.vcount;
@@ -182,9 +182,24 @@ describe('landmark clipping in the worker', () => {
     expect(o.idx.length).toBe(3);
   });
 
+  it('keeps faces above the tower top (a taller building dome over a smaller model)', () => {
+    const clips = clipsFrom(new Float64Array([7, 1005, 2005, 4, 230, 2, 2, 0, 4, 235]));
+    const o = new Out();
+    const v = o.vcount;
+    for (const [x, z] of [
+      [4.5, 4.5],
+      [5.5, 4.5],
+      [5, 5.5],
+    ])
+      o.vert(x!, 40, z!, 0, 1, 0, 0, 0, 0, 1); // at 240, above the model's top at 235
+    o.tri(v, v + 1, v + 2);
+    landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(3);
+  });
+
   it('tests octagonal and round plans by their own shape', () => {
     for (const sides of [8, 0]) {
-      const clips = clipsFrom(new Float64Array([7, 1005, 2005, 6, 230, 2, 2, 22.5, sides]));
+      const clips = clipsFrom(new Float64Array([7, 1005, 2005, 6, 230, 2, 2, 22.5, sides, 1e9]));
       const o = new Out();
       const v = o.vcount;
       for (const [x, z] of [

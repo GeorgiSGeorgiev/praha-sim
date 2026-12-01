@@ -37,6 +37,7 @@ export function parapets(
   top: number[],
   h: number,
   c: RGB,
+  sides: { left: boolean; right: boolean } = { left: true, right: true },
 ): void {
   const n = top.length;
   const up = top.map((y) => y + h);
@@ -44,6 +45,7 @@ export function parapets(
     [0, 1],
     [2, -1],
   ] as const) {
+    if (!(sign > 0 ? sides.left : sides.right)) continue;
     const ox: number[] = [];
     const oz: number[] = [];
     const ix: number[] = [];

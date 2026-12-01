@@ -41,7 +41,17 @@ export const BFLAG = {
   landmarkClip: 128,
 } as const;
 /** Line flags (pack/lines.py): portalStart/End = the run meets a long tunnel there (draw a portal). */
-export const LFLAG = { bridge: 1, heights: 2, drivable: 4, portalStart: 8, portalEnd: 16 } as const;
+export const LFLAG = {
+  bridge: 1,
+  heights: 2,
+  drivable: 4,
+  portalStart: 8,
+  portalEnd: 16,
+  // bridge decks beside or on other decks (pack/lines.py bridge_neighbours)
+  noParapetLeft: 32,
+  noParapetRight: 64,
+  deckInside: 128,
+} as const;
 export const LINE_KIND = { road: 0, rail: 1 } as const;
 export const OUTSIDE_CLASS = 255;
 

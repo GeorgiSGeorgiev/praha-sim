@@ -21,6 +21,73 @@ import type { MeshBuffers } from './terrain-mesh';
 
 export { Mesh, offsets } from './ribbon-mesh';
 
+/** A road or track end at a tunnel mouth: position on the surface, direction into the tunnel, size. */
+export interface Mouth {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dz: number;
+  w: number;
+  h: number;
+}
+
+const MOUTH_JOIN_M = 14; // mouths this close (and facing alike) share one portal
+const MOUTH_JOIN_COS = 0.85;
+
+/**
+ * One portal per group of neighbouring mouths: tracks or lanes entering one tunnel get a single
+ * opening wide enough for all of them, not overlapping portals one per line.
+ */
+export function clusterPortals(list: Mouth[]): Mouth[] {
+  const out: Mouth[] = [];
+  const used = new Uint8Array(list.length);
+  for (let i = 0; i < list.length; i++) {
+    if (used[i]) continue;
+    const a = list[i]!;
+    const group = [a];
+    used[i] = 1;
+    for (let j = i + 1; j < list.length; j++) {
+      if (used[j]) continue;
+      const b = list[j]!;
+      if (a.dx * b.dx + a.dz * b.dz < MOUTH_JOIN_COS) continue;
+      if (group.some((m) => Math.hypot(m.x - b.x, m.z - b.z) < MOUTH_JOIN_M)) {
+        group.push(b);
+        used[j] = 1;
+      }
+    }
+    // the portal spans the group across its mean direction
+    let dx = 0;
+    let dz = 0;
+    for (const m of group) {
+      dx += m.dx;
+      dz += m.dz;
+    }
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l;
+    dz /= l;
+    const rx = -dz;
+    const rz = dx;
+    let lo = Infinity;
+    let hi = -Infinity;
+    let along = -Infinity;
+    let y = Infinity;
+    let h = 0;
+    for (const m of group) {
+      const u = (m.x - a.x) * rx + (m.z - a.z) * rz;
+      lo = Math.min(lo, u - m.w / 2);
+      hi = Math.max(hi, u + m.w / 2);
+      along = Math.max(along, (m.x - a.x) * dx + (m.z - a.z) * dz); // the face at the deepest mouth
+      y = Math.min(y, m.y);
+      h = Math.max(h, m.h);
+    }
+    const mid = (lo + hi) / 2;
+    h = Math.max(h, Math.min(0.42 * (hi - lo), 9)); // a wide opening gets a taller vault
+    out.push({ x: a.x + rx * mid + dx * along, y, z: a.z + rz * mid + dz * along, dx, dz, w: hi - lo, h });
+  }
+  return out;
+}
+
 const ROAD_LIFT = 0.25;
 const RAIL_LIFT = 0.32;
 
@@ -67,6 +134,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   const ground = new Mesh();
   const bridges = new Mesh();
   const steel = new Mesh(); // rails, painted over every ribbon (LOD 0 tiles only)
+  const mouths: Mouth[] = []; // tunnel mouths of this tile, merged into portals at the end
   const step = g.cell / 2;
   const railHalf = (i: number) =>
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
@@ -89,6 +157,14 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       // packed heights are centimetres above the tile base
       for (let k = 0; k < n; k++) ys[k] = L.heights[hs + k]! / 100;
       const off = offsets(xs, zs, half);
+      const fl = L.flags[i]!;
+      if (fl & LFLAG.deckInside) {
+        // tram tracks or a lane lying on a wider deck: its surface only, a hair above that deck
+        const top = ys.map((y) => y + lift + 0.04);
+        strip(bridges, off, top, top, color);
+        if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i));
+        continue;
+      }
       const top = ys.map((y) => y + lift);
       strip(bridges, off, top, top, color);
       const lx: number[] = [];
@@ -106,7 +182,9 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       // walls on road and foot bridges (railway bridges carry low railings, drawn the same way)
       const pt = L.kind[i] === LINE_KIND.rail ? 0.15 : PARAPET_T;
       const ph = L.kind[i] === LINE_KIND.rail ? 1.0 : PARAPET_H;
-      if (half > pt + 0.5) parapets(bridges, off, offsets(xs, zs, half - pt), top, ph, PARAPET);
+      // only on outer edges: no wall between a deck and the deck beside it
+      const sides = { left: !(fl & LFLAG.noParapetLeft), right: !(fl & LFLAG.noParapetRight) };
+      if (half > pt + 0.5) parapets(bridges, off, offsets(xs, zs, half - pt), top, ph, PARAPET, sides);
       if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i));
       continue;
     }
@@ -139,10 +217,11 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         const dz = zs[a]! - zs[b]!;
         const l = Math.hypot(dx, dz) || 1;
         const y = heightAt(g, xs[a]!, zs[a]!) + lift;
-        portal(bridges, xs[a]!, y, zs[a]!, dx / l, dz / l, w, h);
+        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h });
       }
     }
   }
+  for (const p of clusterPortals(mouths)) portal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h);
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();

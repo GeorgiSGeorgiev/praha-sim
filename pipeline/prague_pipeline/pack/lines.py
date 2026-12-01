@@ -258,6 +258,8 @@ def tile_lines(
         | ((lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod])))
         | lines["bridge"].astype(bool)
     )
+    if "deck_drop" in lines:
+        keep &= ~lines["deck_drop"].astype(bool)
     sub = lines[keep]
     geoms = sub["geometry"].to_numpy()
     if LOD_SIMPLIFY[lod]:
@@ -265,6 +267,7 @@ def tile_lines(
     out: dict[tuple[int, int], list[TileLine]] = {}
     p_start = sub["portal_start"] if "portal_start" in sub else pd.Series(False, index=sub.index)
     p_end = sub["portal_end"] if "portal_end" in sub else pd.Series(False, index=sub.index)
+    deck = sub["deck_flags"] if "deck_flags" in sub else pd.Series(0, index=sub.index)
     for row, g, kind, cls, bridge, drivable, width, ps, pe in zip(
         sub.index,
         geoms,
@@ -277,6 +280,7 @@ def tile_lines(
         p_end,
         strict=True,
     ):
+        dflags = int(deck.at[row]) if bridge else 0
         coords = np.asarray(g.coords)[:, :2]
         if len(coords) < 2:
             continue
@@ -288,7 +292,7 @@ def tile_lines(
         cut = np.flatnonzero((txs[1:] != txs[:-1]) | (tzs[1:] != tzs[:-1])) + 1
         starts = np.concatenate([[0], cut])
         stops = np.concatenate([cut, [len(mid)]])
-        flags = (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0) | (FLAG_DRIVABLE if drivable else 0)
+        flags = (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0) | (FLAG_DRIVABLE if drivable else 0) | dflags
         for s, e in zip(starts, stops, strict=True):
             t = (int(txs[s]), int(tzs[s]))
             portal = (FLAG_PORTAL_START if ps and s == 0 else 0) | (
@@ -304,4 +308,80 @@ def tile_lines(
                     heights[s : e + 1] if heights is not None else None,
                 )
             )
+    return out
+
+
+# Bridge decks side by side (round 8 follow-up): OSM maps a bridge's sidewalks and tram tracks as
+# their own ways, which became separate decks with walls between them and gaps or loose ends.
+FLAG_NO_PARAPET_LEFT, FLAG_NO_PARAPET_RIGHT, FLAG_DECK_INSIDE = 32, 64, 128
+SIDE_CLASSES = (10, 11, 12, 13)  # pedestrian, footway/sidewalk, cycleway, path
+SIDE_GAP_M = 4.0  # a sidewalk deck this close to a road or rail deck is part of that deck
+PARAPET_GAP_M = 3.0  # no parapet on a side where another deck runs this close
+PARALLEL_COS = 0.9
+
+
+def _mid_dir(g) -> tuple[float, float, float, float]:
+    L = g.length
+    m = g.interpolate(0.5, normalized=True)
+    a = g.interpolate(max(L / 2 - 2, 0))
+    b = g.interpolate(min(L / 2 + 2, L))
+    dx, dz = b.x - a.x, b.y - a.y
+    n = float(np.hypot(dx, dz)) or 1.0
+    return m.x, m.y, dx / n, dz / n
+
+
+def bridge_neighbours(lines: pd.DataFrame) -> pd.DataFrame:
+    """Columns `deck_drop` (a sidewalk deck merged into its road or rail deck), `deck_flags`
+    (no parapet on the left / right, deck lying inside another) and a widened `width_m`."""
+    out = lines.copy()
+    out["deck_drop"] = False
+    out["deck_flags"] = 0
+    rows = np.flatnonzero(out["bridge"].to_numpy(dtype=bool))
+    if not len(rows):
+        return out
+    geoms = out["geometry"].to_numpy()
+    width = out["width_m"].to_numpy(dtype=float).copy()
+    kind = out["kind"].to_numpy()
+    cls = out["cls"].to_numpy()
+    side = (kind == KIND_ROAD) & np.isin(cls, SIDE_CLASSES)
+    tree = shapely.STRtree(geoms[rows])
+    info = {int(i): _mid_dir(geoms[i]) for i in rows}
+    extra = dict.fromkeys(info, 0.0)
+    flags = dict.fromkeys(info, 0)
+    drop: set[int] = set()
+    # wider decks first, so a sidewalk merges into the road and not the other way round
+    for i in sorted(info, key=lambda r: -width[r]):
+        if i in drop:
+            continue
+        mx, mz, dx, dz = info[i]
+        hi = width[i] / 2
+        near = rows[tree.query(shapely.Point(mx, mz).buffer(hi + SIDE_GAP_M + 6.0))]
+        for j in near:
+            j = int(j)
+            if j == i or j in drop:
+                continue
+            p = shapely.line_interpolate_point(
+                geoms[j], shapely.line_locate_point(geoms[j], shapely.Point(mx, mz))
+            )
+            ox, oz = p.x - mx, p.y - mz
+            if abs(ox * dx + oz * dz) > 3.0:
+                continue  # not beside the middle of this deck
+            _, _, jx, jz = info[j]
+            if abs(jx * dx + jz * dz) < PARALLEL_COS:
+                continue
+            lat = ox * dz - oz * dx  # + = left of travel (the renderer's left normal is (dz, -dx))
+            hj = width[j] / 2
+            gap = abs(lat) - hi - hj
+            if abs(lat) + hj <= hi + 0.3:
+                flags[j] |= FLAG_DECK_INSIDE  # tram tracks on a road deck: surface only
+            elif side[j] and not side[i] and gap < SIDE_GAP_M:
+                drop.add(j)
+                extra[i] = max(extra[i], abs(lat) + hj - hi)
+            elif gap < PARAPET_GAP_M:
+                flags[i] |= FLAG_NO_PARAPET_LEFT if lat > 0 else FLAG_NO_PARAPET_RIGHT
+    for i, e in extra.items():
+        width[i] += 2 * e
+    out["width_m"] = width
+    out.loc[out.index[list(drop)], "deck_drop"] = True
+    out["deck_flags"] = [flags.get(i, 0) for i in range(len(out))]
     return out

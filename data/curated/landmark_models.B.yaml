@@ -406,6 +406,7 @@
   height_m: { value: 22, source: 0 }
   parts:
     - name: "main dome"
+      role: skip  # 2026-12-01: the IPR LOD2 model has this dome, larger and higher than the OSM part; the model dome sank into it
       lat: 50.08764
       lon: 14.42815
       osm: "way/482524690"

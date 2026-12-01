@@ -284,7 +284,8 @@ def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
     bx, bz = wgs84_to_scene(float(b["lon"]), float(b["lat"]))
     length = math.hypot(bx - ax, bz - az) or 1.0
     ux, uz = (bx - ax) / length, (bz - az) / length
-    off = (num(p.get("width_m")) or 9.5) / 2 + (num(p.get("parapet_t_m")) or 0.6) / 2
+    # on the parapet, just inside the deck edge (outside it the pedestals hung over the water)
+    off = (num(p.get("width_m")) or 9.5) / 2 - 0.4
     statues = []
     for q in p.get("statues") or []:
         sx, sz = wgs84_to_scene(float(q["lon"]), float(q["lat"]))

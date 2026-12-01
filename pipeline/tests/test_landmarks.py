@@ -151,8 +151,8 @@ def test_parapet_statues_sit_on_their_side_and_face_the_walkway():
         [_rec("bridge", [part])], b, {}, ground_at=lambda x, z: 180.0, deck_at=lambda x, z: 195.0
     )
     (n, s) = out["landmarks"][0]["parts"][0]["statues"]
-    assert abs(n[1] + 5.05) < 0.1 and n[3] > 0.99  # north parapet (z < 0), facing south to the deck
-    assert abs(s[1] - 5.05) < 0.1 and s[3] < -0.99
+    assert abs(n[1] + 4.35) < 0.1 and n[3] > 0.99  # north parapet (z < 0), facing south to the deck
+    assert abs(s[1] - 4.35) < 0.1 and s[3] < -0.99
     assert n[4] == 195.0
 
 

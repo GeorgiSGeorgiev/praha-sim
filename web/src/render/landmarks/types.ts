@@ -110,12 +110,12 @@ export interface Landmark {
 export interface LandmarkFile {
   version: number;
   landmarks: Landmark[];
-  /** Building id -> clips [x, z, r, y, half w, half d, azimuth, sides] (render/worker/landmark-clip.ts). */
+  /** Building id -> clips [x, z, r, y, half w, half d, azimuth, sides, top] (render/worker/landmark-clip.ts). */
   clips: Record<string, number[][]>;
 }
 
-/** Values per clip in the flat list for the workers: id, x, z, r, y, half w, half d, azimuth, sides. */
-export const CLIP_STRIDE = 9;
+/** Values per clip in the flat list for the workers: id, x, z, r, y, half w, half d, azimuth, sides, top. */
+export const CLIP_STRIDE = 10;
 
 /** Flat clip list for the mesh workers (older files without the plan clip by the circle). */
 export function clipList(f: LandmarkFile | null): Float64Array | null {
@@ -124,7 +124,18 @@ export function clipList(f: LandmarkFile | null): Float64Array | null {
   for (const [id, clips] of Object.entries(f.clips))
     for (const c of clips) {
       const r = c[2] ?? 0;
-      out.push(Number(id), c[0] ?? 0, c[1] ?? 0, r, c[3] ?? 0, c[4] ?? r, c[5] ?? r, c[6] ?? 0, c[7] ?? 0);
+      out.push(
+        Number(id),
+        c[0] ?? 0,
+        c[1] ?? 0,
+        r,
+        c[3] ?? 0,
+        c[4] ?? r,
+        c[5] ?? r,
+        c[6] ?? 0,
+        c[7] ?? 0,
+        c[8] ?? 1e9,
+      );
     }
   return new Float64Array(out);
 }

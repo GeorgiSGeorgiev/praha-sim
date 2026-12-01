@@ -108,7 +108,8 @@ def run(ctx: Context) -> StageReport:
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
-    lines = ln.prepare(ways, rail)
+    lines = ln.bridge_neighbours(ln.prepare(ways, rail))
+    rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
     rep.counts["graded_lines"] = len(profiles)
     mouths = []

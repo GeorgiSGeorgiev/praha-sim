@@ -10,13 +10,13 @@
 import { BFLAG, TILE } from '../../data/tile';
 import type { Out } from './mesh-out';
 
-/** Building id -> clips [x, z, r, y, half w, half d, azimuth, sides]* (scene coords, absolute m). */
+/** Building id -> clips [x, z, r, y, half w, half d, azimuth, sides, top]* (scene coords, absolute m). */
 export type Clips = Map<number, number[]>;
 
-const STRIDE = 8; // per clip in a building's list (the flat list adds the id in front)
+const STRIDE = 9; // per clip in a building's list (the flat list adds the id in front)
 const MARGIN = 0.4; // m beyond the plan: a face on the tower's wall line still counts as inside
 
-/** Clips from the flat [id, x, z, r, y, hw, hd, az, sides]* list the main thread sends once. */
+/** Clips from the flat [id, x, z, r, y, hw, hd, az, sides, top]* list the main thread sends once. */
 export function clipsFrom(flat: Float64Array | null): Clips {
   const out: Clips = new Map();
   if (!flat) return out;
@@ -79,9 +79,23 @@ export function landmarkFinish(
     const b = 3 * idx[t + 1]!;
     const d = 3 * idx[t + 2]!;
     const y = (p[a + 1]! + p[b + 1]! + p[d + 1]!) / 3 + base;
+    const yHi = Math.max(p[a + 1]!, p[b + 1]!, p[d + 1]!) + base;
+    // roof surfaces (not walls) above the model's top stay: walls inside the plan are always replaced
+    const ux = p[b]! - p[a]!;
+    const uy = p[b + 1]! - p[a + 1]!;
+    const uz = p[b + 2]! - p[a + 2]!;
+    const vx = p[d]! - p[a]!;
+    const vy = p[d + 1]! - p[a + 1]!;
+    const vz = p[d + 2]! - p[a + 2]!;
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const roofFace = Math.abs(ny) > 0.35 * Math.hypot(nx, ny, nz);
     let drop = false;
     for (let k = 0; k < c.length && !drop; k += STRIDE) {
-      if (y <= c[k + 3]!) continue;
+      // above the tower's base; roof faces reaching above its top (the building's own dome over a
+      // smaller model) stay rather than leave a pit
+      if (y <= c[k + 3]! || (roofFace && yHi > c[k + 8]!)) continue;
       const cx = c[k]! - ox;
       const cz = c[k + 1]! - oz;
       const hw = c[k + 4]!;

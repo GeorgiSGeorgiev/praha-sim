@@ -95,7 +95,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
         return null;
       })
     : Promise.resolve(null);
-  const pool = new MeshPool(tier.workers, landmarkFile.then(clipList));
+  // profiling override ?lm=0: no landmark models and no clipping of the generic massing for them
+  const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
+  const pool = new MeshPool(
+    tier.workers,
+    landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
+  );
   const tiles = new TileManager(
     catalog,
     pool,
@@ -168,8 +173,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
   let disposed = false;
-  // profiling override ?lm=0: no landmark models (A/B of their cost)
-  const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
   void landmarkFile.then((f) => {
     if (!f || disposed || noLandmarks) return;
     landmarks = new LandmarkLayer(f);

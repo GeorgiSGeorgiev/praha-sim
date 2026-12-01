@@ -30,6 +30,7 @@ REPLACE_KINDS = {"lattice-tower", "tv-tower", "gate-tower"}
 HIDE_SHARE = 0.6  # a building with this share of its footprint inside a part is hidden
 CLIP_MARGIN_M = 1.0  # clip circle = half the plan diagonal plus this
 CLIP_BELOW_M = 0.3  # faces above (part base - this) inside the tower's plan are dropped
+CLIP_ABOVE_M = 0.5  # faces up to this far above a part's top still count as replaced
 PLAN_HIDE_MARGIN_M = 1.5  # a building this close to a tower's plan may be hidden as part of it
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
@@ -49,6 +50,12 @@ def _rect(p: dict) -> shapely.Polygon:
         for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
     ]
     return shapely.Polygon(pts)
+
+
+def part_top(p: dict) -> float:
+    """Height of a tower part's top above the landmark ground (roof, lantern or body top; else 30 m)."""
+    tops = [float(p[k]) for k in ("roofTop", "lanternTop", "bodyTop") if p.get(k) is not None]
+    return max(tops) if tops else 30.0
 
 
 def _plan_poly(p: dict, margin: float) -> shapely.Polygon:
@@ -165,7 +172,13 @@ def build(
         for p, r, own, rest in hosts:
             # a part with its own (hidden) building starts at the ground; one rising out of a larger
             # building starts at the eave of the building it overlaps most
-            p["y0"] = round(ground if own or not rest else float(b["eave_abs"].iat[rest[0]]), 2)
+            y0 = ground if own or not rest else float(b["eave_abs"].iat[rest[0]])
+            # ...but never above its own sourced body: a dome whose drum top (16 m) is below the host's
+            # mapped eave would collapse to nothing and leave the clipped hole open (Municipal House)
+            top = p.get("bodyTop") if p.get("bodyTop") is not None else p.get("roofTop")
+            if top is not None:
+                y0 = min(y0, ground + max(float(top) - 3.0, 0.0))
+            p["y0"] = round(y0, 2)
             if rest:
                 p["r"] = round(r, 2)
             for i in rest:
@@ -181,6 +194,9 @@ def build(
                         round(p["d"] / 2, 2),
                         p["az"],
                         PLAN_SIDES.get(p["plan"], 4),
+                        # only up to the model's top: where the IPR building rises above the model
+                        # (the Municipal House dome), its faces stay instead of leaving a pit
+                        round(ground + part_top(p) + CLIP_ABOVE_M, 2),
                     ]
                 )
         for p in parts:
@@ -214,4 +230,8 @@ def build(
             }
         )
     clip_out = {str(int(ids[i])): v for i, v in clips.items() if not flags[i] & FLAG_LM_HIDE}
-    return {"version": 2, "landmarks": out, "clips": clip_out}, flags, owner
+    return (
+        {"version": 2, "landmarks": out, "clips": clip_out},
+        flags,
+        owner,
+    )

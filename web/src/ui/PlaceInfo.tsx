@@ -51,6 +51,41 @@ function Sources({ rec }: { rec: ContentRecord }) {
   );
 }
 
+/** Street art: who and when, a link to the artist, and that the map shows a placeholder only. */
+function ArtInfo({ rec }: { rec: ContentRecord }) {
+  return (
+    <>
+      <dl>
+        <dt>{t('art.artist')}</dt>
+        <dd>{rec.artist}</dd>
+        {rec.year != null && (
+          <>
+            <dt>{t('art.year')}</dt>
+            <dd>{rec.year}</dd>
+          </>
+        )}
+        {rec.legalWall && (
+          <>
+            <dt>{t('art.wall')}</dt>
+            <dd>{t('art.legalWall')}</dd>
+          </>
+        )}
+      </dl>
+      {rec.link && (
+        <p class="small">
+          <a href={rec.link} target="_blank" rel="noopener noreferrer">
+            {t('art.link')}
+          </a>
+        </p>
+      )}
+      <p class="small">
+        {t('art.placeholder')}{' '}
+        {rec.ephemeral && rec.verified && t('art.mayChange').replace('{date}', rec.verified)}
+      </p>
+    </>
+  );
+}
+
 interface Props {
   rec: ContentRecord;
   /** Show the record's name as a heading (false when it is already the panel title). */
@@ -71,8 +106,14 @@ export function PlaceInfo({ rec, heading }: Props) {
         </h3>
       )}
       {rec.summary && <p>{pick(rec.summary, l)}</p>}
-      {(built || rec.architect || rec.style || rec.height) && (
+      {(built || rec.architect || rec.style || rec.height || rec.address) && (
         <dl>
+          {rec.address && (
+            <>
+              <dt>{t('place.address')}</dt>
+              <dd>{rec.address}</dd>
+            </>
+          )}
           {built && (
             <>
               <dt>{t('place.built')}</dt>
@@ -114,6 +155,7 @@ export function PlaceInfo({ rec, heading }: Props) {
           <Estimate why="place.recordEstimate" /> {t('place.recordEstimate')}
         </p>
       )}
+      {rec.type === 'street_art' && <ArtInfo rec={rec} />}
       {rec.image && <Photo image={rec.image} />}
       <Sources rec={rec} />
     </section>

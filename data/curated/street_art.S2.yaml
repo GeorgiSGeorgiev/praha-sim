@@ -1,0 +1,216 @@
+# Street art S2: Praha 7 (Holešovice, Letná, Bubny), Praha 8 (Karlín), Těšnov. Researched 2026-12-01.
+# The game never shows the artwork: placeholder, own text, artist, year and link only.
+- id: artwall-gallery
+  name: { cs: "Galerie Artwall", en: "Artwall Gallery" }
+  location: { lat: 50.0958059, lon: 14.4281018, osm: "node/4852064964" }
+  district: "Praha 7"
+  artist: "various"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://www.artwallgallery.cz/"
+  hint: { en: "Along the river under Letná gardens, a row of big frames on the retaining wall is re-hung with new exhibitions.", cs: "U řeky pod Letenskými sady se v řadě velkých rámů na opěrné zdi střídají výstavy." }
+  reveal_radius_m: 120
+  summary: { en: "An open-air gallery on the embankment retaining wall, free and open day and night. Its large frames show changing contemporary art, often on social and political themes.", cs: "Galerie pod širým nebem na opěrné zdi nábřeží, volně přístupná dnem i nocí. Ve velkých rámech se střídá současné umění, často se společenským a politickým tématem." }
+  sources:
+    - { url: "https://www.artwallgallery.cz/", title: "Galerie Artwall (official site; current programme lists an exhibition dated 14 Oct 2026)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/en/objevujte/artwall/", title: "Prague.eu: Artwall", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/4852064964", title: "OpenStreetMap node (check_date 2024-11-22)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Year left null: sources disagree on founding date. The exhibition content changes; the wall itself is permanent."
+
+- id: milada-horakova-mural
+  name: { cs: "Murál Milady Horákové", en: "Milada Horáková mural" }
+  location: { lat: 50.099154, lon: 14.4325071, osm: "node/12882541268" }
+  district: "Praha 7"
+  artist: "Toy_Box"
+  year: 2025
+  ephemeral: false
+  legal_wall: false
+  link: "https://muralmilada.cz/"
+  hint: { en: "On a house facade in the Letná and Holešovice borderlands, a large tribute to a Czech lawyer and resistance figure.", cs: "Na průčelí domu na pomezí Letné a Holešovic velká pocta české právničce a odbojářce." }
+  reveal_radius_m: 100
+  summary: { en: "A large-format mural from 2025 marking 75 years since the execution of Milada Horáková, lawyer, politician and victim of the communist show trials. It carries a short quotation about civic courage.", cs: "Velkoformátový mural z roku 2025 připomíná 75 let od justiční vraždy Milady Horákové, právničky, političky a oběti komunistických monstrprocesů. Nese krátký citát o občanské odvaze." }
+  sources:
+    - { url: "https://www.thechemistry.art/post/completion-of-the-milada-horáková-mural-in-prague-7?lang=en", title: "The Chemistry Gallery: completion of the mural (published 24 Jun 2025)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/12882541268", title: "OpenStreetMap node (start_date 2025-06)", accessed: 2026-12-01 }
+    - { url: "https://muralmilada.cz/", title: "Project site", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: tesnov-hall-of-fame
+  name: { cs: "Legální graffiti zeď Těšnov", en: "Těšnov legal graffiti wall" }
+  location: { lat: 50.0925968, lon: 14.437186, osm: "node/8587285187" }
+  district: "Praha 8"
+  artist: "various"
+  year: null
+  ephemeral: true
+  legal_wall: true
+  link: "https://www.legal-walls.net/wall/365"
+  hint: { en: "Beside the road ramps near the old Těšnov railway site, a long-running legal wall where pieces are repainted constantly.", cs: "U silničních ramp poblíž bývalého nádraží Těšnov, dlouholetá legální plocha, kde se díla neustále přemalovávají." }
+  reveal_radius_m: 150
+  summary: { en: "A legal graffiti wall near Wilsonova street, long known as a hall of fame of the Prague scene. Painted layers turn over quickly, so nothing seen here stays long.", cs: "Legální graffiti plocha u Wilsonovy ulice, dlouho známá jako síň slávy pražské scény. Vrstvy se střídají rychle, takže nic tu dlouho nevydrží." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/8587285187", title: "OpenStreetMap node (graffiti, linked to legal-walls.net wall 365)", accessed: 2026-12-01 }
+    - { url: "https://www.legal-walls.net/wall/365", title: "legal-walls.net: wall 365", accessed: 2026-12-01 }
+    - { url: "https://www.goethe.de/ins/cz/cs/kul/mag/20664609.html", title: "Goethe-Institut: Výprava za graffiti (older guide)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "OSM address puts it in Karlín / Praha 8 on Wilsonova; the brief lists Těšnov under Praha 1 (street Těšnov lies at the border). Current permission rules not confirmed (older guide says weekends only); legal-walls.net page could not be opened for verification."
+
+- id: attenborough-mural-plynarni
+  name: { cs: "Mural Davida Attenborougha, Plynární", en: "Attenborough mural, Plynární" }
+  location: { lat: 50.1079137, lon: 14.4455741 }
+  district: "Praha 7"
+  artist: "Tim Marsh"
+  year: 2024
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/f12835b7-8f69-4528-8bf4-824a5287b7b8"
+  hint: { en: "On a tall house wall in the Holešovice gas-works quarter, a 22 m geometric portrait of a famous nature broadcaster.", cs: "Na vysoké stěně domu ve čtvrti bývalé plynárny v Holešovicích geometrický portrét slavného přírodovědce, 22 metrů vysoký." }
+  reveal_radius_m: 100
+  summary: { en: "A 22 m high geometric portrait of the naturalist David Attenborough with animals, painted in June 2024 for the Urban Pictus festival as a tribute to his defence of nature.", cs: "Dvaadvacet metrů vysoký geometrický portrét přírodovědce Davida Attenborougha se zvířaty, vznikl v červnu 2024 pro festival Urban Pictus jako pocta jeho ochraně přírody." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/mural-jako-pocta-davidu-attenboroughovi-v-holesovi", title: "Kudy z nudy (CzechTourism): mural tribute", accessed: 2026-12-01 }
+    - { url: "https://streetartcities.com/cities/prague/markers/f12835b7-8f69-4528-8bf4-824a5287b7b8", title: "Street Art Cities marker (position only)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/en/akce/urban-pictus/", title: "Prague.eu: Urban Pictus", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "No OSM or Wikidata object found; position taken from a community catalogue (Plynární 24, about 20 m accuracy at best). No 2026 source found confirming it still stands (nothing reports removal). Another catalogue marks a nearby Marsh piece at Malá Plynární as gone; not included."
+
+- id: aec-red-demon-za-papirnou
+  name: { cs: "Mural Za Papírnou (AEC Interesni Kazki)", en: "Za Papírnou mural by AEC Interesni Kazki" }
+  location: { lat: 50.1075443, lon: 14.4385613 }
+  district: "Praha 7"
+  artist: "AEC Interesni Kazki (Oleksiy Bordusov)"
+  year: 2022
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/4c28d212-f197-4861-abfa-3b2ba2ab4d1d"
+  hint: { en: "Full-height facade painting in the Holešovice docklands streets, a Ukrainian artist's allegory of aggression.", cs: "Malba přes celé průčelí domu v ulicích holešovického přístavu, alegorie agrese od ukrajinského umělce." }
+  reveal_radius_m: 100
+  summary: { en: "A 2022 facade mural by a Ukrainian artist, painted at the Wall Street (later Urban Pictus) festival. The artist describes it as an allegory of Soviet imperialism, dedicated to Ukraine's defence.", cs: "Fasádní mural ukrajinského umělce z roku 2022 z festivalu Wall Street, později Urban Pictus. Autor ho označuje za alegorii sovětského imperialismu a věnoval ho obraně Ukrajiny." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/prague-s-newest-large-scale-mural-is-a-statement-from-a-ukrainian-artist", title: "Expats.cz: Prague's newest mural (2022)", accessed: 2026-12-01 }
+    - { url: "https://www.brooklynstreetart.com/?p=183241", title: "Brooklyn Street Art: Urban Pictus (lists the work)", accessed: 2026-12-01 }
+    - { url: "https://streetartcities.com/markers/4c28d212-f197-4861-abfa-3b2ba2ab4d1d", title: "Street Art Cities marker (position only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "No OSM/Wikidata object; position from a community catalogue (Za Papírnou 308/9). Existence in 2026 not independently confirmed beyond a later Urban Pictus overview."
+
+- id: oslava-mladi-na-zatorach
+  name: { cs: "Oslava mládí, Na Zátorách", en: "Celebration of Youth, Na Zátorách" }
+  location: { lat: 50.1082664, lon: 14.4385205 }
+  district: "Praha 7"
+  artist: "Malujeme jinak (Lukáš Veselý, Aleš Veselý)"
+  year: 2024
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/f979e525-ae04-4e03-b5e9-68fb98ebcf1a"
+  hint: { en: "On a student residence in Holešovice near the river bend, an abstract mural of movement and youth.", cs: "Na studentské koleji v Holešovicích u říčního ohybu abstraktní mural o pohybu a mládí." }
+  reveal_radius_m: 100
+  summary: { en: "A 2024 mural on a student residence by a Brno studio, made for the second Urban Pictus festival. Abstract dancing figures express youth and movement.", cs: "Mural z roku 2024 na studentské koleji od brněnského studia, vznikl pro druhý ročník festivalu Urban Pictus. Abstraktní tančící postavy vyjadřují mládí a pohyb." }
+  sources:
+    - { url: "https://streetartcities.com/markers/f979e525-ae04-4e03-b5e9-68fb98ebcf1a", title: "Street Art Cities marker (position, date 12 Sep 2024)", accessed: 2026-12-01 }
+    - { url: "https://www.brooklynstreetart.com/?p=183241", title: "Brooklyn Street Art: Urban Pictus", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "No OSM/Wikidata object; position from a community catalogue (Na Zátorách 7). No official source with address found."
+
+- id: kada-pesek-mural
+  name: { cs: "Mural Karla Káďi Peška", en: "Karel Káďa Pešek mural" }
+  location: { lat: 50.1076515, lon: 14.4458215 }
+  district: "Praha 7"
+  artist: "Rivus"
+  year: 2025
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/7d17692b-4688-43a3-8f70-8d80d5a5b324"
+  hint: { en: "Near the Holešovice market quarter, a late-2025 tribute to a legendary figure of a Prague football club.", cs: "U holešovického tržního areálu pocta z konce roku 2025 legendě pražského fotbalového klubu." }
+  reveal_radius_m: 100
+  summary: { en: "A mural finished in late 2025 for Urban Pictus, honouring Sparta Prague icon Karel Pešek on anniversaries of his birth, death and the club's first title.", cs: "Mural dokončený koncem roku 2025 pro Urban Pictus ctí legendu Sparty Karla Peška u výročí jeho narození, úmrtí a prvního mistrovského titulu klubu." }
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/7d17692b-4688-43a3-8f70-8d80d5a5b324", title: "Street Art Cities marker (position, created 29 Oct 2025)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single community source (U Městských domů 13); no OSM/Wikidata object; no official page found."
+
+- id: vesmir-medus-karlin
+  name: { cs: "Vesmír medúz", en: "The Universe of Jellyfish" }
+  location: { lat: 50.0924331, lon: 14.4498848 }
+  district: "Praha 8"
+  artist: "Michal Škapa (TRON)"
+  year: 2022
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/89037c33-694f-46cb-adbd-0ec66f8dab9c"
+  hint: { en: "A tall blank wall beside a vacant lot on a busy Karlín avenue, with sea creatures drifting through space.", cs: "Vysoká štítová zeď u proluky na rušné karlínské třídě, kde se vesmírem vznášejí mořští živočichové." }
+  reveal_radius_m: 100
+  summary: { en: "A 2022 mural about 14 m tall by 9 m wide from the Wall Street festival: jellyfish, a seahorse and an octopus among cosmic swirls. Still named in 2026 tourism material.", cs: "Mural z roku 2022 o rozměru asi 14 x 9 m z festivalu Wall Street: medúzy, mořský koník a chobotnice mezi vesmírnými víry. Zmiňuje ho i turistický web z roku 2026." }
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/news/2026/05/n-discover-czech-mural-and-street-art", title: "VisitCzechia (May 2026): mural and street art", accessed: 2026-12-01 }
+    - { url: "https://www.expats.cz/czech-news/article/large-new-murals-pop-up-in-prague-thanks-to-wall-street-festival", title: "Expats.cz: Wall Street murals (2022)", accessed: 2026-12-01 }
+    - { url: "https://streetartcities.com/markers/89037c33-694f-46cb-adbd-0ec66f8dab9c", title: "Street Art Cities marker (position only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Existence confirmed by a May 2026 official tourism page; no OSM/Wikidata object, position from a community catalogue (Křižíkova 61)."
+
+- id: calling-karlin-innerfields
+  name: { cs: "Volání, K Olympiku", en: "Calling, K Olympiku" }
+  location: { lat: 50.0977313, lon: 14.4659044 }
+  district: "Praha 8"
+  artist: "Innerfields"
+  year: 2022
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/1e9ad67f-6797-4710-a2b8-70fdbde7a11d"
+  hint: { en: "Close to a Karlín metro station on the east side, a mural about being glued to our phones.", cs: "Poblíž východní karlínské stanice metra mural o životě s očima přilepenýma k telefonu." }
+  reveal_radius_m: 120
+  summary: { en: "A 2022 mural by the duo Innerfields, painted in July at the Wall Street festival. A man with earbuds is struck by a glowing globe, a comment on distraction in daily life.", cs: "Mural dua Innerfields z července 2022 z festivalu Wall Street. Muže se sluchátky zasáhne zářící zeměkoule, komentář k roztržitosti každodenního života." }
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/large-new-murals-pop-up-in-prague-thanks-to-wall-street-festival", title: "Expats.cz: Wall Street murals (2022)", accessed: 2026-12-01 }
+    - { url: "https://streetartcities.com/markers/1e9ad67f-6797-4710-a2b8-70fdbde7a11d", title: "Street Art Cities marker (position only)", accessed: 2026-12-01 }
+    - { url: "https://www.kudyznudy.cz/akce/prochazka-karlinem-za-street-artem-a-muraly", title: "Kudy z nudy: Karlín street art walk (lists 'Volání po probuzení', identification probable)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "No OSM/Wikidata object; position from a community catalogue (K Olympiku 563/2). Existence in 2026 not independently confirmed; Brooklyn Street Art overview still lists it."
+
+- id: sykora-letna-tunnel-chimneys
+  name: { cs: "Sýkorovy komíny Letenského tunelu", en: "Sýkora's Letná tunnel chimneys" }
+  location: { lat: 50.0964472, lon: 14.4245167 }
+  district: "Praha 7"
+  artist: "Zdeněk Sýkora"
+  year: 1969
+  ephemeral: false
+  legal_wall: false
+  link: "https://streetartcities.com/markers/cf1768f9-7b4e-46dc-b629-3e14953cf9ce"
+  hint: { en: "Four tall ventilation towers at the Letná end of a road tunnel are covered in a black-and-white pattern.", cs: "Čtyři vysoké větrací věže u letenského konce silničního tunelu pokrývá černobílý vzor." }
+  reveal_radius_m: 150
+  summary: { en: "Ventilation chimneys of the Letná tunnel, faced in 1969 with a black-and-white mosaic of computer-ordered geometric elements by the painter Zdeněk Sýkora. A permanent public artwork.", cs: "Větrací komíny Letenského tunelu, v roce 1969 obložené černobílou mozaikou z geometrických prvků uspořádaných počítačem, dílo malíře Zdeňka Sýkory. Trvalé veřejné umělecké dílo." }
+  sources:
+    - { url: "https://streetartcities.com/markers/cf1768f9-7b4e-46dc-b629-3e14953cf9ce", title: "Street Art Cities marker (position; hunted 24 Feb 2026)", accessed: 2026-12-01 }
+    - { url: "https://www.ghmp.cz/wp-content/uploads/2020/12/tz_sykora_cz.pdf", title: "Prague City Gallery press release on Sýkora", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Not strictly street art (1960s public mosaic). No dedicated OSM or Wikidata object found; the tunnel road is Wikidata Q12033108 (OSM way/28273612), point lies within about 25 m of it. Status 2026 inferred from a Feb 2026 catalogue entry."

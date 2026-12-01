@@ -17,6 +17,8 @@ export interface ContentRecord {
   z: number;
   /** Ground elevation (absolute m), null outside the terrain. */
   y: number | null;
+  /** Highest roof (absolute m) within 8 m: markers stand on it, so a wall or a house never hides them. */
+  roof?: number | null;
   inArea: boolean;
   buildings: number[];
   district: string | null;

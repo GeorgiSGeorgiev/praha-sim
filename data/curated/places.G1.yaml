@@ -1,0 +1,345 @@
+- id: president-office
+  type: government
+  subtype: president
+  name: { cs: "Kancelář prezidenta republiky", en: "Office of the President of the Republic" }
+  location: { lat: 50.09050, lon: 14.39956, wikidata: "Q193369" }
+  district: "Praha 1"
+  summary:
+    en: "Administrative support body of the Czech head of state. It works inside the Prague Castle complex, which is the president's official seat."
+    cs: "Úřad, který zajišťuje chod prezidenta republiky. Sídlí v areálu Pražského hradu, oficiálního sídla hlavy státu."
+  address: "Hrad I. nádvoří 1, 119 08 Praha 1"
+  sources:
+    - { url: "https://www.hrad.cz/cs/kontakty", title: "Pražský hrad - kontakty (via search snippet, page blocked to fetch)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q193369", title: "Wikidata Q193369 (Prague Castle)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Prague Castle is a complex, not one building, so no single OSM building outline; point is the OSM Prague Castle information node near the first courtyard. Postal address read from a search snippet of hrad.cz, direct fetch returned 403."
+  image: null
+
+- id: chamber-of-deputies
+  type: government
+  subtype: parliament
+  name: { cs: "Poslanecká sněmovna Parlamentu České republiky", en: "Chamber of Deputies of the Czech Republic" }
+  location: { lat: 50.08953, lon: 14.40427, osm: "relation/75838", wikidata: "Q12058930" }
+  district: "Praha 1"
+  summary:
+    en: "Lower house of the Czech Parliament, 200 deputies. Its plenary hall is in the Baroque Thun Palace on Sněmovní street in Malá Strana."
+    cs: "Dolní komora parlamentu se 200 poslanci. Jednací sál je v barokním Thunovském paláci v ulici Sněmovní na Malé Straně."
+  address: "Sněmovní 176/4, 118 26 Praha 1"
+  sources:
+    - { url: "https://www.psp.cz/sqw/hp.sqw?k=670", title: "psp.cz - Kontakty PS", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12058930", title: "Wikidata Q12058930 (Thun Palace, Sněmovní)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: senate
+  type: government
+  subtype: parliament
+  name: { cs: "Senát Parlamentu České republiky", en: "Senate of the Czech Republic" }
+  location: { lat: 50.09002, lon: 14.40571, osm: "relation/73471", wikidata: "Q569877" }
+  district: "Praha 1"
+  summary:
+    en: "Upper house of the Czech Parliament with 81 senators. It meets in the Wallenstein Palace complex, with offices in neighbouring buildings on Valdštejnské náměstí."
+    cs: "Horní komora parlamentu s 81 senátory. Zasedá v areálu Valdštejnského paláce, kanceláře má i v sousedních budovách na Valdštejnském náměstí."
+  address: "Valdštejnské náměstí 17/4, 118 01 Praha 1"
+  sources:
+    - { url: "https://www.senat.cz/informace/zakon106/pristup.php?ke_dni=27.1.2026&O=15", title: "senat.cz - povinně zveřejňované informace", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q569877", title: "Wikidata Q569877 (Wallenstein Palace)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "OSM relation is the Wallenstein Palace (also used by landmark wallenstein-palace); the Senate occupies the wider complex."
+  image: null
+
+- id: government-office
+  type: government
+  subtype: government
+  name: { cs: "Úřad vlády České republiky", en: "Government Office of the Czech Republic" }
+  location: { lat: 50.09202, lon: 14.41197, osm: "way/19797198", wikidata: "Q12056506" }
+  district: "Praha 1"
+  summary:
+    en: "Administrative body serving the prime minister and the Cabinet. It sits in the Neo-Baroque Straka Academy on the Vltava embankment in Malá Strana."
+    cs: "Úřad, který zajišťuje chod předsedy vlády a vlády. Sídlí v novobarokní Strakově akademii na nábřeží Vltavy na Malé Straně."
+  address: "nábřeží Edvarda Beneše 128/4, 118 01 Praha 1"
+  sources:
+    - { url: "https://vlada.gov.cz/cz/urad-vlady/adresa-uradu-vlady/sidlo-uradu-3894/", title: "vlada.gov.cz - Sídlo úřadu", accessed: 2026-12-01 }
+    - { url: "https://vlada.gov.cz/cz/urad-vlady/poskytovani-informaci/povinne-zverejnovane-informace-126538/", title: "vlada.gov.cz - povinně zveřejňované informace", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "Official pages give postal code 118 00 on the seat page and 118 01 on the disclosure page; 118 01 used. OSM way and coordinates are those of landmark straka-academy."
+  image: null
+
+- id: ministry-of-finance
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo financí", en: "Ministry of Finance" }
+  location: { lat: 50.08909, lon: 14.40760, osm: "relation/60013", wikidata: "Q6866937" }
+  district: "Praha 1"
+  summary:
+    en: "Runs the state budget, taxes policy and public finances. Its main seat is on Letenská street in Malá Strana, close to Parliament."
+    cs: "Odpovídá za státní rozpočet, daňovou politiku a veřejné finance. Hlavní sídlo má v Letenské ulici na Malé Straně, nedaleko parlamentu."
+  address: "Letenská 15, 118 10 Praha 1"
+  sources:
+    - { url: "https://mf.gov.cz/cs/ministerstvo/kontakt", title: "mf.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Official page gives 'Letenská 15, 118 10'; the 525/15 form comes from older MF documents. OSM building is named Ministerstvo financí with no address tag; its position fits Letenská 15."
+  image: null
+
+- id: ministry-of-foreign-affairs
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo zahraničních věcí", en: "Ministry of Foreign Affairs" }
+  location: { lat: 50.08875, lon: 14.38988, osm: "relation/2403951", wikidata: "Q2034292" }
+  district: "Praha 1"
+  summary:
+    en: "Leads Czech foreign policy and diplomatic service. It sits in the huge Baroque Czernin Palace on Loretánské náměstí in Hradčany."
+    cs: "Řídí zahraniční politiku a diplomatickou službu. Sídlí v rozlehlém barokním Černínském paláci na Loretánském náměstí na Hradčanech."
+  address: "Loretánské náměstí 5, 118 00 Praha 1"
+  sources:
+    - { url: "https://mzv.gov.cz/jnp/cz/kontakty.html", title: "mzv.gov.cz - Kontakty", accessed: 2026-12-01 }
+    - { url: "https://mzv.gov.cz/jnp/cz/o_ministerstvu/uredni_deska/podatelna.html", title: "mzv.gov.cz - Podatelna", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ministry-of-defence
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo obrany", en: "Ministry of Defence" }
+  location: { lat: 50.10017, lon: 14.39938, osm: "relation/2610", wikidata: "Q3564646" }
+  district: "Praha 6"
+  summary:
+    en: "Directs the Czech armed forces' civilian administration. The headquarters is a military compound on Tychonova street in Hradčany, next to the General Staff."
+    cs: "Řídí správu obrany státu a armády. Ústředí je vojenský areál v ulici Tychonova v Hradčanech u Generálního štábu."
+  address: "Tychonova 221/1, 160 00 Praha 6"
+  sources:
+    - { url: "https://mocr.mo.gov.cz/ministr-a-ministerstvo/kontakty/kontakty-5203/", title: "mo.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Website gives postal code 160 00, some units 160 01. OSM relation (Ministerstvo obrany ČR) is the building at the Tychonova compound; its wikidata (Q3564646) sits on a separate OSM landuse way (way/30821380), so the wikidata id may point to the body, not the building. District assigned as Praha 6 from the address, though the compound lies near the Praha 1 border."
+  image: null
+
+- id: ministry-of-interior
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo vnitra", en: "Ministry of the Interior" }
+  location: { lat: 50.09850, lon: 14.42177, osm: "way/30122967" }
+  district: "Praha 7"
+  summary:
+    en: "Responsible for police, fire services, migration, elections and public administration. Its main seat is the large office block at Nad Štolou in Letná."
+    cs: "Odpovídá za policii, hasiče, migraci, volby a veřejnou správu. Hlavní sídlo je velká administrativní budova v ulici Nad Štolou na Letné."
+  address: "Nad Štolou 936/3, 170 34 Praha 7"
+  sources:
+    - { url: "https://mv.gov.cz/clanek/kontakty-396155.aspx", title: "mv.gov.cz - Dotazy / kontakty", accessed: 2026-12-01 }
+    - { url: "https://mv.gov.cz/povinne-zverejnovane-informace", title: "mv.gov.cz - povinně zveřejňované informace", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Contact page writes 'Nad Štolou 3', disclosure page 936/3. OSM building carries no address tag; match is by name and location. The ministry also has a Praha 4 site (náměstí Hrdinů)."
+  image: null
+
+- id: ministry-of-justice
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo spravedlnosti", en: "Ministry of Justice" }
+  location: { lat: 50.06956, lon: 14.41873, osm: "way/34082265" }
+  district: "Praha 2"
+  summary:
+    en: "Prepares justice legislation and oversees courts' administration and the prison service. Its seat is on Vyšehradská street near the Botič stream."
+    cs: "Připravuje právní předpisy v oblasti justice a dohlíží na správu soudů a vězeňství. Sídlí ve Vyšehradské ulici poblíž Botiče."
+  address: "Vyšehradská 16, 128 10 Praha 2"
+  sources:
+    - { url: "https://msp.gov.cz/web/msp/kontakty", title: "msp.gov.cz - Pro média / kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  note: "Official page gives 'Vyšehradská 16, 128 10'; the 424/16 form is from the OSM address node (50.06936, 14.41842). Several OSM buildings named Ministerstvo spravedlnosti stand there (way/34082265, way/34082266, relation/127071); which one holds the main seat is not confirmed. The OSM address node falls inside a school footprint, so the location is only approximate."
+  image: null
+
+- id: ministry-of-industry-and-trade
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo průmyslu a obchodu", en: "Ministry of Industry and Trade" }
+  location: { lat: 50.09277, lon: 14.42589, osm: "relation/69932", wikidata: "Q12037738" }
+  district: "Praha 1"
+  summary:
+    en: "Handles industrial, trade and energy policy. It occupies a large copper-roofed building on Na Františku, at the edge of Josefov."
+    cs: "Má na starosti průmysl, obchod a energetiku. Sídlí ve velké budově s měděnou střechou v ulici Na Františku na okraji Josefova."
+  address: "Na Františku 1039/32, 110 15 Praha 1"
+  sources:
+    - { url: "https://mpo.gov.cz/cz/rozcestnik/kontakty/kontakty-na-ministerstvo-prumyslu-a-obchodu--22974/", title: "mpo.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ministry-of-transport
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo dopravy", en: "Ministry of Transport" }
+  location: { lat: 50.09309, lon: 14.43441, osm: "relation/131091" }
+  district: "Praha 1"
+  summary:
+    en: "Sets national transport policy for roads, rail, water and air. It sits on the Vltava embankment near Florenc."
+    cs: "Určuje dopravní politiku státu pro silnice, železnici, vodu i letectví. Sídlí na nábřeží Ludvíka Svobody poblíž Florence."
+  address: "nábřeží Ludvíka Svobody 1222/12, 110 15 Praha 1"
+  sources:
+    - { url: "https://md.gov.cz/kontakt", title: "md.gov.cz - Kontakt", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "OSM relation carries housenumber 1222 on nábřeží Ludvíka Svobody, matching the official address."
+  image: null
+
+- id: ministry-of-agriculture
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo zemědělství", en: "Ministry of Agriculture" }
+  location: { lat: 50.09317, lon: 14.43617, osm: "relation/131102" }
+  district: "Praha 1"
+  summary:
+    en: "Oversees farming, forestry, food and water management. Its seat is a big office building on Těšnov, beside the Florenc area."
+    cs: "Dohlíží na zemědělství, lesnictví, potraviny a vodní hospodářství. Sídlí ve velké budově na Těšnově u Florence."
+  address: "Těšnov 65/17, 110 00 Praha 1"
+  sources:
+    - { url: "https://mze.gov.cz/public/portal/mze/kontakty/organizace/mze-1000000144", title: "mze.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "OSM relation is named Ministerstvo zemědělství with no address tag; position fits Těšnov 17."
+  image: null
+
+- id: ministry-of-labour-and-social-affairs
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo práce a sociálních věcí", en: "Ministry of Labour and Social Affairs" }
+  location: { lat: 50.07178, lon: 14.41572, osm: "relation/2392648", wikidata: "Q11781490" }
+  district: "Praha 2"
+  summary:
+    en: "Responsible for employment, pensions and social benefits policy. Its seat is an office block at Na Poříčním právu near Palackého náměstí."
+    cs: "Odpovídá za politiku zaměstnanosti, důchodů a sociálních dávek. Sídlí v administrativní budově na Poříčním právu u Palackého náměstí."
+  address: "Na Poříčním právu 376/1, 128 01 Praha 2"
+  sources:
+    - { url: "https://mpsv.gov.cz/kontakty", title: "mpsv.gov.cz - Kontaktní informace", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "OSM address node for 376/1 (50.07145, 14.41573) lies inside this building outline."
+  image: null
+
+- id: ministry-of-education
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo školství, mládeže a tělovýchovy", en: "Ministry of Education, Youth and Sports" }
+  location: { lat: 50.08524, lon: 14.40410, osm: "way/30325920" }
+  district: "Praha 1"
+  summary:
+    en: "Directs schools, science policy, youth work and sport. Its main seat is on Karmelitská street in Malá Strana."
+    cs: "Řídí školství, vědní politiku, práci s mládeží a sport. Hlavní sídlo má v Karmelitské ulici na Malé Straně."
+  address: "Karmelitská 529/5, 118 12 Praha 1"
+  sources:
+    - { url: "https://msmt.gov.cz/kontakty", title: "msmt.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Two OSM objects carry the ministry name here (way/30325920 and relation/73783, the latter with wikidata Q12049606); both lie on Karmelitská and the building holding the main seat was not separately confirmed."
+  image: null
+
+- id: ministry-of-health
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo zdravotnictví", en: "Ministry of Health" }
+  location: { lat: 50.07282, lon: 14.41583, osm: "way/388485504" }
+  district: "Praha 2"
+  summary:
+    en: "Sets national health policy and oversees hospitals and public health. It sits in an office building at Palackého náměstí."
+    cs: "Určuje zdravotní politiku státu a dohlíží na nemocnice a ochranu veřejného zdraví. Sídlí v administrativní budově na Palackého náměstí."
+  address: "Palackého náměstí 375/4, 128 00 Praha 2"
+  sources:
+    - { url: "https://mzd.gov.cz/kontakty/", title: "mzd.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Some official pages use postal code 128 01, newer ones 128 00. OSM building has no address tag; match is by name and position."
+  image: null
+
+- id: ministry-of-culture
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo kultury", en: "Ministry of Culture" }
+  location: { lat: 50.0852, lon: 14.4059, wikidata: "Q12041087" }
+  district: "Praha 1"
+  summary:
+    en: "Looks after heritage, museums, libraries, media and the arts. Its main seat is the Baroque Nostitz Palace on Maltézské náměstí in Malá Strana."
+    cs: "Stará se o památky, muzea, knihovny, média a umění. Hlavní sídlo je v barokním Nostickém paláci na Maltézském náměstí na Malé Straně."
+  address: "Maltézské náměstí 471/1, 118 11 Praha 1"
+  sources:
+    - { url: "https://www.mk.gov.cz/kontakty-cs-1238", title: "mk.gov.cz - Kontakty", accessed: 2026-12-01 }
+    - { url: "https://www.mk.gov.cz/postovni-adresa-ico-a-dic-cs-2817", title: "mk.gov.cz - Poštovní adresa", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12041087", title: "Wikidata Q12041087 (Nostitz Palace)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  note: "OSM building outline not found (Overpass was unstable); coordinates come from the Wikipedia/Wikidata point (precision about 0.01 deg) and may be off by tens of metres. Website pages variously give 118 00 and 118 11 as postal code; 471/1 appears in a 2026 ministry document. Add an osm way before relying on the footprint."
+  image: null
+
+- id: ministry-of-environment
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo životního prostředí", en: "Ministry of the Environment" }
+  location: { lat: 50.06971, lon: 14.46771, osm: "way/32538025", wikidata: "Q12037741" }
+  district: "Praha 10"
+  summary:
+    en: "Handles nature protection, air and water quality and waste policy. It occupies an office building on Vršovická street in Vršovice."
+    cs: "Zajišťuje ochranu přírody, kvalitu ovzduší a vod i odpadovou politiku. Sídlí v administrativní budově ve Vršovické ulici ve Vršovicích."
+  address: "Vršovická 1442/65, 100 10 Praha 10"
+  sources:
+    - { url: "https://mzp.gov.cz/cz/kontakty", title: "mzp.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ministry-of-regional-development
+  type: government
+  subtype: ministry
+  name: { cs: "Ministerstvo pro místní rozvoj", en: "Ministry for Regional Development" }
+  location: { lat: 50.08848, lon: 14.42090, osm: "way/34113022", wikidata: "Q63416308" }
+  district: "Praha 1"
+  summary:
+    en: "Covers regional policy, spatial planning, housing and EU funds administration. It has its seat on Old Town Square, in the building at number 6."
+    cs: "Má na starosti regionální politiku, územní plánování, bydlení a správu fondů EU. Sídlí na Staroměstském náměstí v budově čp. 6."
+  address: "Staroměstské náměstí 6, 110 00 Praha 1"
+  sources:
+    - { url: "https://mmr.gov.cz/cs/kontakty", title: "mmr.gov.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Official site gives Staroměstské náměstí 6 with postal code 110 00; 110 15 and the 932 conscription number are not confirmed on the contact page. Wikidata Q63416308 is as tagged on the OSM way and was not independently checked."
+  image: null
+
+- id: czech-national-bank
+  type: government
+  subtype: central-bank
+  name: { cs: "Česká národní banka", en: "Czech National Bank" }
+  location: { lat: 50.08661, lon: 14.42866, osm: "way/290298830" }
+  district: "Praha 1"
+  summary:
+    en: "The country's central bank: it sets interest rates, issues banknotes and coins and supervises the financial sector. Its head office is on Na Příkopě."
+    cs: "Centrální banka státu: stanovuje úrokové sazby, vydává bankovky a mince a dohlíží na finanční sektor. Sídlo má v ulici Na Příkopě."
+  address: "Na Příkopě 864/28, 115 03 Praha 1"
+  sources:
+    - { url: "https://www.cnb.cz/cs/verejnost/kontakty/", title: "cnb.cz - Kontakty", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "OSM way is tagged Česká národní banka, Na Příkopě 28."
+  image: null

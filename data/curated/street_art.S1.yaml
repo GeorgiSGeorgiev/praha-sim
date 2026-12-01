@@ -1,0 +1,228 @@
+# Street art batch S1: Praha 1, Praha 2, Praha 5 (Smichov, Andel). Verified 2026-12-01.
+# The game never shows the artwork: placeholder plus own text only.
+# Creation years are only given where a source states them; "hunted" dates on Street Art Cities are not creation dates.
+- id: lennon-wall
+  name: { cs: "Lennonova zeď", en: "Lennon Wall" }
+  location: { lat: 50.0862255, lon: 14.4068498, osm: "node/6612943372", wikidata: "Q1630131" }
+  district: "Praha 1"
+  artist: "various"
+  year: null
+  ephemeral: true
+  legal_wall: true
+  link: "https://www.pavel-stastny.cz/lennon-wall-of-freedom-and-energy/"
+  hint: { en: "A garden wall in Malá Strana, beside a small square near the Čertovka, that is repainted again and again.", cs: "Zeď zahrady na Malé Straně u malého náměstí poblíž Čertovky, která se neustále přemalovává." }
+  reveal_radius_m: 120
+  summary:
+    en: "A wall of the Maltese Order's garden where visitors and artists have painted and written messages since the 1980s. The Order and Praha 1 had it renovated in 2019; a joint EU-artists painting was added in 2022."
+    cs: "Zeď zahrady Maltézského řádu, na kterou návštěvníci a umělci od 80. let malují a píší vzkazy. V roce 2019 ji řád s Prahou 1 nechal obnovit, v roce 2022 přibyla společná malba umělců z EU."
+  sources:
+    - { url: "https://www.prague.eu/en/object/places/113/john-lennon-wall", title: "prague.eu: John Lennon Wall (official city tourism site)", accessed: 2026-12-01 }
+    - { url: "https://www.pavel-stastny.cz/lennon-wall-of-freedom-and-energy/", title: "Pavel Šťastný: Wall of Freedom & Energy (2022 project)", accessed: 2026-12-01 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Lennonova+zeď&format=json", title: "OpenStreetMap: Zeď Johna Lenona (node 6612943372, way 629201841)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Position is the OSM painting node; the wall outline way/629201841 (tourism=attraction) is at 50.08624, 14.40681. Content changes constantly, so only the wall itself is a stable fact. Ownership by the Order of Malta stated on prague.eu; no newer legal change found."
+
+- id: andel-v4-mural
+  name: { cs: "Nástěnná malba k výročí Visegrádské skupiny (Anděl)", en: "Visegrad Group anniversary mural (Anděl)" }
+  location: { lat: 50.0696208, lon: 14.4034804, osm: "node/12497630730" }
+  district: "Praha 5"
+  artist: "Magda Miszczak (with Good Looking Studio)"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/8762139e-2db1-42e0-8324-9238f01af342"
+  hint: { en: "A side street off the Anděl crossing in Smíchov, on a wall facing the street.", cs: "Boční ulice u křižovatky Anděl na Smíchově, stěna orientovaná do ulice." }
+  reveal_radius_m: 80
+  summary:
+    en: "A mural marking an anniversary of the Visegrad Group, one of a set linking Prague, Warsaw, Bratislava and Budapest. Painted by the Polish artist Magda Miszczak."
+    cs: "Nástěnná malba k výročí Visegrádské skupiny, součást série propojující Prahu, Varšavu, Bratislavu a Budapešť. Autorkou je polská umělkyně Magda Miszczak."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/8762139e-2db1-42e0-8324-9238f01af342", title: "Street Art Cities marker (catalogue; hunted 10 Mar 2024)", accessed: 2026-12-01 }
+    - { url: "https://nominatim.openstreetmap.org/lookup?osm_ids=N12497630730&format=json&extratags=1", title: "OpenStreetMap node 12497630730 (tourism=artwork, mural)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Year not given by the sources. OSM names it '40 years of V4' but the catalogue says 30 years, so the OSM name may be wrong; no official page found. Existence rests on the catalogue (hunted Mar 2024) and OSM."
+
+- id: smichov-preslova-huntington-mural
+  name: { cs: "Mural o Huntingtonově chorobě (Preslova, Smíchov)", en: "Huntington's disease awareness mural (Preslova, Smíchov)" }
+  location: { lat: 50.0753239, lon: 14.405945 }
+  district: "Praha 5"
+  artist: "DjLu Juegasiempre with students of Smíchov SPŠ and gymnázium"
+  year: 2025
+  ephemeral: true
+  legal_wall: false
+  link: "https://praha5.cz/app/uploads/2025/03/Novy-mural-na-Smichove.docx"
+  hint: { en: "A school building in Smíchov, a few minutes from Anděl, with a very large painting on its side wall.", cs: "Budova školy na Smíchově kousek od Anděla s velkou malbou na boční stěně." }
+  reveal_radius_m: 100
+  summary:
+    en: "A large mural of about 12 m on a school facade, painted in March 2025 to raise awareness of Huntington's disease. Made with Smíchov students, Italian group INWARD, the foundation Factor-H and Praha 5."
+    cs: "Velkoformátová malba asi 12 m na fasádě školy z března 2025 upozorňující na Huntingtonovu chorobu. Vznikla se smíchovskými studenty, italskou organizací INWARD, nadací Factor-H a Prahou 5."
+  sources:
+    - { url: "https://praha5.cz/app/uploads/2025/03/Novy-mural-na-Smichove.docx", title: "Praha 5 press release: Nový mural na Smíchově (Mar 2025)", accessed: 2026-12-01 }
+    - { url: "https://www.expats.cz/czech-news/article/new-mural-in-prague-5-aims-to-bring-attention-to-a-rare-disease", title: "Expats.cz: new mural in Prague 5", accessed: 2026-12-01 }
+    - { url: "https://streetartcities.com/cities/prague/markers/479df0b2-86cf-4b0f-b533-97ad9eaf1e89", title: "Street Art Cities marker (Preslova 72, created 13 Mar 2025)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "No OSM or Wikidata object found; position taken from the catalogue's coordinates (Preslova 72) and not checked against an OSM building. No removal notice found."
+
+- id: vinohrady-slovenska-x-dog-day-night
+  name: { cs: "Den a noc (Slovenská, Vinohrady)", en: "Day and night (Slovenská, Vinohrady)" }
+  location: { lat: 50.0725715, lon: 14.44418 }
+  district: "Praha 2"
+  artist: "Ondřej Vyhnánek (X-Dog)"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/c851ac35-46b5-4ed7-bef7-46d374982f44"
+  hint: { en: "A residential street in upper Vinohrady, Praha 2, on a house wall visible from the street.", cs: "Obytná ulice v horních Vinohradech v Praze 2, na stěně domu viditelné z ulice." }
+  reveal_radius_m: 80
+  summary:
+    en: "A mural by the Prague artist X-Dog on a residential house, built around the contrast of day and night. Logged by street-art hunters in September 2024."
+    cs: "Nástěnná malba pražského umělce X-Doga na obytném domě, postavená na kontrastu dne a noci. Zaznamenána sběrateli street artu v září 2024."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/c851ac35-46b5-4ed7-bef7-46d374982f44", title: "Street Art Cities marker (Slovenská 993/9; hunted 22 Sep 2024)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Only one catalogue source; creation year unknown (the date is when it was logged). No OSM object; position from the catalogue."
+
+- id: vysehradska-mek-barrel
+  name: { cs: "Sud (Vyšehradská, Nové Město)", en: "Barrel (Vyšehradská, Nové Město)" }
+  location: { lat: 50.06823, lon: 14.417289 }
+  district: "Praha 2"
+  artist: "MEK"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/5afa516a-1d06-4696-9c98-89e332a14c4d"
+  hint: { en: "A street in the southern Nové Město, Praha 2, running toward Vyšehrad, on a building wall.", cs: "Ulice v jižní části Nového Města v Praze 2 směrem k Vyšehradu, na stěně budovy." }
+  reveal_radius_m: 80
+  summary:
+    en: "A mural titled Barrel by the artist MEK, on a building along the road toward Vyšehrad. It was logged by street-art hunters in June 2025."
+    cs: "Nástěnná malba nazvaná Sud od umělce MEK na budově při cestě k Vyšehradu. Sběratelé street artu ji zaznamenali v červnu 2025."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/5afa516a-1d06-4696-9c98-89e332a14c4d", title: "Street Art Cities marker (Vyšehradská 1348/4; hunted 23 Jun 2025)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single catalogue source; creation year unknown; status not stated (no 'removed' flag seen). No OSM object; position from the catalogue."
+
+- id: vinohrady-jan-masaryk-strauzz
+  name: { cs: "Jan Masaryk od Davida Strauzze (Vinohrady)", en: "Jan Masaryk by David Strauzz (Vinohrady)" }
+  location: { lat: 50.0722627, lon: 14.4402682 }
+  district: "Praha 2"
+  artist: "David Strauzz"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/markers/a3208623-06f6-4cb6-b059-564bc9e66441"
+  hint: { en: "A street in Vinohrady, Praha 2, named after a 20th-century statesman; a portrait on a house wall.", cs: "Ulice na Vinohradech v Praze 2 nesoucí jméno politika 20. století; portrét na stěně domu." }
+  reveal_radius_m: 80
+  summary:
+    en: "A portrait mural of the diplomat Jan Masaryk by David Strauzz, placed on the street that carries his name. Logged by hunters in September 2025."
+    cs: "Portrétní malba diplomata Jana Masaryka od Davida Strauzze v ulici, která nese jeho jméno. Sběrateli zaznamenána v září 2025."
+  sources:
+    - { url: "https://streetartcities.com/markers/a3208623-06f6-4cb6-b059-564bc9e66441", title: "Street Art Cities marker (J. Masaryka 945/44; hunted 15 Sep 2025)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single catalogue source; creation year unknown. No OSM object; position from the catalogue."
+
+- id: smichov-radlicka-tron-paint-shop
+  name: { cs: "Malba Michala Škapy na prodejně sprejů (Radlická)", en: "Michal Škapa facade painting at a spray-paint shop (Radlická)" }
+  location: { lat: 50.0613763, lon: 14.4008587 }
+  district: "Praha 5"
+  artist: "Michal Škapa (TRON)"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/1ec10aeb-ba5f-4f65-8861-2a6e8a87f410"
+  hint: { en: "A busy road in Smíchov, south of Anděl, on the front of a shop that sells art supplies.", cs: "Frekventovaná silnice na Smíchově jižně od Anděla, na průčelí obchodu s výtvarnými potřebami." }
+  reveal_radius_m: 80
+  summary:
+    en: "A painting by Michal Škapa (TRON) on the facade of a shop selling spray paints and markers. Logged by street-art hunters in May 2026."
+    cs: "Malba Michala Škapy (TRON) na fasádě obchodu se spreji a fixami. Sběrateli street artu zaznamenána v květnu 2026."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/1ec10aeb-ba5f-4f65-8861-2a6e8a87f410", title: "Street Art Cities marker (Radlická 902/43; hunted 16 May 2026)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single catalogue source; creation year unknown; very recent entry so likely still there. No OSM object; position from the catalogue."
+
+- id: smichov-nam-14-rijna-toybox
+  name: { cs: "Malba Toy_Box (nám. 14. října)", en: "Toy_Box mural (nám. 14. října)" }
+  location: { lat: 50.0737833, lon: 14.4057194 }
+  district: "Praha 5"
+  artist: "Toy_Box"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/0b5bb80f-3051-4d60-8198-2af9c2b759c6"
+  hint: { en: "A small square in Smíchov, a short walk from Anděl, on the wall of a building around it.", cs: "Malé náměstí na Smíchově kousek od Anděla, na stěně okolní budovy." }
+  reveal_radius_m: 80
+  summary:
+    en: "A mural by the Czech artist Toy_Box on a building at a Smíchov square, logged by hunters in April 2026."
+    cs: "Nástěnná malba českého umělce Toy_Box na budově u smíchovského náměstí, sběrateli zaznamenaná v dubnu 2026."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/0b5bb80f-3051-4d60-8198-2af9c2b759c6", title: "Street Art Cities marker (nám. 14. října 1307/2; hunted 19 Apr 2026)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single catalogue source; creation year and subject not verified. No OSM object; position from the catalogue."
+
+- id: smichov-naplavka-kohout-bike-workshop
+  name: { cs: "Malba u Kohoutovy cyklodílny (Smíchovská náplavka)", en: "Mural at Kohout's bike workshop (Smíchov embankment)" }
+  location: { lat: 50.0713014, lon: 14.4106803 }
+  district: "Praha 5"
+  artist: "Panika"
+  year: null
+  ephemeral: true
+  legal_wall: false
+  link: "https://streetartcities.com/cities/prague/markers/32e12fba-6e69-4a99-9f1b-dd8e0916b2e3"
+  hint: { en: "The Smíchov riverbank promenade on the Vltava, near a bike repair spot.", cs: "Smíchovská náplavka u Vltavy poblíž místa pro opravu kol." }
+  reveal_radius_m: 100
+  summary:
+    en: "A painting by the artist Panika at the open-air bike workshop on the Smíchov embankment, titled as a welcome to the workshop. Logged in December 2025."
+    cs: "Malba umělce Panika u veřejné cyklodílny na smíchovské náplavce, nazvaná jako uvítání v dílně. Zaznamenána v prosinci 2025."
+  sources:
+    - { url: "https://streetartcities.com/cities/prague/markers/32e12fba-6e69-4a99-9f1b-dd8e0916b2e3", title: "Street Art Cities marker (Hořejší nábřeží; hunted 28 Dec 2025)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Single catalogue source; creation year unknown. Riverside walls are often repainted. No OSM object; position from the catalogue."
+
+- id: meetfactory-zed-lucanska
+  name: { cs: "Galerie Zeď v MeetFactory (malba Lucie Lučanské)", en: "MeetFactory Zeď gallery (mural by Lucie Lučanská)" }
+  location: { lat: 50.0532467, lon: 14.4081788, osm: "way/50215369", wikidata: "Q12036328" }
+  district: "Praha 5"
+  artist: "Lucie Lučanská"
+  year: 2025
+  ephemeral: true
+  legal_wall: false
+  link: "https://meetfactory.cz/en/zed_cz"
+  hint: { en: "The courtyard of a former glass factory in Smíchov that is now an art centre, open only during events.", cs: "Dvůr bývalé sklárny na Smíchově, dnes umělecké centrum, přístupný jen při akcích." }
+  reveal_radius_m: 120
+  summary:
+    en: "Zeď is MeetFactory's outdoor project in its backyard. Its first work at the new spot was an airbrush and spray painting by Lucie Lučanská about shared meals and everyday care, shown from May to October 2025."
+    cs: "Zeď je venkovní projekt MeetFactory na jejím dvoře. První prací na novém místě byla malba airbrush a sprejem od Lucie Lučanské o společném stolování a každodenní péči, vystavená od května do října 2025."
+  sources:
+    - { url: "https://meetfactory.cz/en/zed_cz", title: "MeetFactory: Zeď gallery (official)", accessed: 2026-12-01 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=MeetFactory+Praha&format=json&extratags=1", title: "OpenStreetMap way 50215369 (MeetFactory building)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Point is the centre of the MeetFactory building outline, not the exact wall in the backyard. The official page gives the exhibition dates 1 May to 29 Oct 2025 (and also an opening of 30 Apr 2024, which conflicts), so the mural may already be replaced. A 2026 programme page names a different Zeď show, Chasing Shadows (6 May to 18 Oct 2026), per search snippet, not opened. Not publicly accessible outside events."

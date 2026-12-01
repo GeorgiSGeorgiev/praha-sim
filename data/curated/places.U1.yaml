@@ -1,0 +1,311 @@
+- id: podolska-vodarna
+  type: utility
+  subtype: water-treatment
+  name: { cs: "Podolská vodárna", en: "Podolí Waterworks" }
+  location: { lat: 50.0565, lon: 14.4198, osm: "relation/325681", wikidata: "Q12045937" }
+  district: "Praha 4"
+  summary:
+    en: "Vltava-fed drinking-water plant of PVK, finished in 1929 after six years of building. It has run permanently again since 2021 and its water is always blended with Želivka and Káraný water. Capacity figures in PVK sources conflict, so none are given."
+    cs: "Úpravna pitné vody PVK na Vltavě, dokončená v roce 1929 po šesti letech stavby. Od roku 2021 opět běží trvale a její voda se vždy mísí s vodou z Želivky a Káran. Údaje o kapacitě se v materiálech PVK liší, proto je neuvádíme."
+  address: "Podolská 15, 140 00 Praha 4"
+  sources:
+    - { url: "https://cistavoda.pvk.cz/upravna-vody-podoli/pitna-voda-z-vltavy/", title: "PVK: Pitná voda z Vltavy (Podolí)", accessed: 2026-12-01 }
+    - { url: "https://www.pvk.cz/o-spolecnosti/", title: "PVK: O společnosti (operates Káraný and Podolí plants)", accessed: 2026-12-01 }
+    - { url: "https://www.pvk.cz/media/tiskove-zpravy/podolska-vodarna-letos-slavi-95-let/", title: "PVK: Podolská vodárna letos slaví 95 let", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  built: [1923, 1929]
+  note: "Capacity differs between PVK sources (about 400 l/s in a 2024 magazine vs up to 1200 l/s in an annual report); omitted. Permanent operation since June 2021 per PVK-linked press; the cistavoda.pvk.cz page confirms present-tense treatment."
+  image: null
+
+- id: muzeum-prazskeho-vodarenstvi
+  type: utility
+  subtype: museum
+  name: { cs: "Muzeum pražského vodárenství", en: "Prague Waterworks Museum" }
+  location: { lat: 50.0565, lon: 14.4198, osm: "relation/325681", wikidata: "Q12045937" }
+  district: "Praha 4"
+  summary:
+    en: "Museum inside the Podolí waterworks, run with PVK, telling the story of Prague's water supply from the 12th century on. Closed for building and exhibition renovation from 1 Oct 2025; reopening tentatively first half of 2027, visits on request only."
+    cs: "Muzeum v areálu Podolské vodárny, spojené s PVK, mapuje dějiny pražského vodárenství od 12. století. Od 1. 10. 2025 uzavřeno kvůli rekonstrukci budovy a expozice; znovuotevření se předpokládá v 1. pololetí 2027, návštěvy jen na vyžádání."
+  address: "Podolská 15, 140 00 Praha 4"
+  sources:
+    - { url: "https://prague.eu/en/objevujte/prague-waterworks-museum-muzeum-prazskeho-vodarenstvi/", title: "Prague City Tourism: Prague Waterworks Museum (status page, read 2026-12-01)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Same OSM building as podolska-vodarna. Closure and reopening date come from a city-tourism listing, not pvk.cz; opening status changes, recheck."
+  image: null
+
+- id: stara-cistirna-bubenec
+  type: utility
+  subtype: museum
+  name: { cs: "Stará čistírna odpadních vod v Bubenči", en: "Old Wastewater Treatment Plant in Bubeneč" }
+  location: { lat: 50.1101, lon: 14.4022, osm: "way/41779392", wikidata: "Q7458134" }
+  district: "Praha 6"
+  summary:
+    en: "Historic sewage works built about 1900-1906 to a design by William H. Lindley; it treated the city's wastewater until the new central plant opened in 1967. Today it is a technical-heritage venue with guided tours and events (Ekotechnické muzeum)."
+    cs: "Historická čistírna z doby kolem 1900-1906 podle návrhu Williama H. Lindleyho; čistila pražské odpadní vody, dokud se roku 1967 neotevřela nová ústřední čistírna. Dnes slouží jako technická památka s prohlídkami a akcemi (Ekotechnické muzeum)."
+  address: "Papírenská 6, 160 00 Praha 6"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/stara-cistirna-odpadnich-vod-v-bubenci/", title: "Prague City Tourism: Stará čistírna odpadních vod v Bubenči", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  built: [1900, 1906]
+  note: "Build years differ slightly between sources (1900-1906, 1901-1905). Protection status years conflict (1991 cultural monument vs 2010 national cultural monument); not stated here. District Praha 6 from the postal address; Bubeneč cadastre is split between Praha 6 and 7."
+  image: null
+
+- id: ucov-cisarsky-ostrov
+  type: utility
+  subtype: wastewater
+  name: { cs: "Ústřední čistírna odpadních vod (ÚČOV)", en: "Central Wastewater Treatment Plant (ÚČOV)" }
+  location: { lat: 50.1155, lon: 14.4039, wikidata: "Q53937858" }  # OSM way/662082259 is the 3.9 km perimeter line, not an area
+  district: "Praha 6"
+  extent_m: 1000                 # measured: OSM perimeter way/662082259 runs 3.9 km around the plant (about 1.3 x 0.6 km)
+  summary:
+    en: "Prague's main sewage plant on Císařský ostrov. PVK reports about 108 million m3 treated in 2025, roughly 92% of its total, via the old line (in service 1965, being rebuilt) and the New Water Line. Serves about 1.4 million sewered residents."
+    cs: "Hlavní pražská čistírna na Císařském ostrově. PVK uvádí za rok 2025 asi 108 mil. m3 vyčištěné vody, zhruba 92 % celku, přes starou linku (v provozu od 1965, probíhá rekonstrukce) a Novou vodní linku. Obsluhuje asi 1,4 mil. napojených obyvatel."
+  sources:
+    - { url: "https://www.pvk.cz/vse-o-vode/odpadni-voda/", title: "PVK: Odpadní voda", accessed: 2026-12-01 }
+    - { url: "https://pvs.cz/pro-media/tiskove-zpravy/PVS-a-TI-uzavrely-pakt-integrity-k-rekonstrukci-ustredni-cistirny-odpadnich-vod-v-Praze__s786x7754.html", title: "PVS: rekonstrukce ÚČOV", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "Share of Prague wastewater differs by source (92% PVK, 96% PVS); 92% is relative to PVK's total. District assumed Praha 6 (Císařský ostrov in Bubeneč/Troja area), not confirmed from an official source. Old-line rebuild reportedly due 2028 (PVS)."
+  image: null
+
+- id: vodojem-flora
+  type: utility
+  subtype: water-reservoir
+  name: { cs: "Vodojem Flora", en: "Flora Water Reservoir" }
+  location: { lat: 50.0763, lon: 14.4626, osm: "way/48283340" }
+  district: "Praha 3"
+  summary:
+    en: "One of the oldest drinking-water reservoirs in Prague, operated by PVK, with a meadow of endangered plants on its roof. Fed with treated water from the Podolí plant among others; volume and build year not confirmed here."
+    cs: "Jeden z nejstarších pražských vodojemů, provozuje ho PVK; na střeše roste louka s ohroženými druhy rostlin. Vodu dostává mimo jiné z úpravny Podolí; objem ani rok stavby zde nejsou ověřeny."
+  sources:
+    - { url: "https://www.estav.cz/cz/8797.projekt-biodiverzity-louka-s-ohrozenymi-druhy-rostlin-na-strese-vodojemu-flora", title: "eStav: louka na střeše vodojemu Flora (PVK project, 2020)", accessed: 2026-12-01 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/vodarna20090417/", title: "Pražský deník: Podolská vodárna (feeds Flora)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  note: "Only operator and age class are sourced; the link to Podolí rests on a news article, not pvk.cz. OSM way is the water_works site (access=no); neighbouring reservoir_covered ways exist. District inferred from position."
+  image: null
+
+- id: zevo-malesice
+  type: utility
+  subtype: waste-to-energy
+  name: { cs: "ZEVO Malešice (Zařízení pro energetické využití odpadu)", en: "Malešice Waste-to-Energy Plant (ZEVO)" }
+  location: { lat: 50.0796, lon: 14.5407, osm: "way/25866623" }
+  district: "Praha 10"
+  summary:
+    en: "Pražské služby's plant that burns most of the city's mixed municipal waste and feeds heat to the Malešice heating plant and the grid. 2023: about 355,000 t of waste taken in (permit about 330,000 t/yr), 76,662 MWh of electricity supplied."
+    cs: "Zařízení Pražských služeb, které spaluje většinu směsného komunálního odpadu Prahy a dodává teplo do teplárny Malešice a do sítě. V roce 2023 přijalo asi 355 tis. t odpadu (povolení asi 330 tis. t/rok) a dodalo 76 662 MWh elektřiny."
+  sources:
+    - { url: "https://www.psas.cz/o-nas", title: "Pražské služby: O nás", accessed: 2026-12-01 }
+    - { url: "https://www.psas.cz/upload/files/vyrocni-zprava-2023-final.pdf", title: "Pražské služby: Výroční zpráva 2023", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  built: 1998
+  note: "OSM way is a landuse area of the site; no plant street address confirmed. 1998 is the commissioning date on psas.cz. A capacity increase to roughly 394,000-480,000 t/yr is proposed (EIA), not in force. 2023 figures taken from search excerpt of the annual report."
+  image: null
+
+- id: teplarna-michle
+  type: utility
+  subtype: heat-plant
+  name: { cs: "Teplárna Michle", en: "Michle Heating Plant" }
+  location: { lat: 50.0545, lon: 14.4696, osm: "way/97827353", wikidata: "Q66200249" }
+  district: "Praha 4"
+  summary:
+    en: "Pražská teplárenská heat source commissioned in 1964 and built in two stages to 1981. Since 1995 it is the Prague end of the Mělník-Třeboradice-Malešice-Michle district-heating system and serves as a peak and back-up source."
+    cs: "Zdroj Pražské teplárenské uvedený do provozu 1964, vybudovaný ve dvou etapách do 1981. Od roku 1995 je pražským koncem soustavy Mělník-Třeboradice-Malešice-Michle a slouží jako špičkový a záložní zdroj."
+  sources:
+    - { url: "https://www.ptas.cz/o-nas/o-spolecnosti/historie/", title: "Pražská teplárenská: Historie", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  built: [1964, 1981]
+  note: "Peak/back-up role from older PTAS annual reports (2005); fuel mix not confirmed currently."
+  image: null
+
+- id: teplarna-malesice
+  type: utility
+  subtype: heat-plant
+  name: { cs: "Teplárna Malešice", en: "Malešice Heating Plant" }
+  location: { lat: 50.0849, lon: 14.5241, osm: "way/946702112", wikidata: "Q108588614" }
+  district: "Praha 10"
+  summary:
+    en: "Central heat source built in three stages 1962-1986 and a node of the Mělník-Prague hot-water system (feeder completed 1995). Since 2011 a hot-water pipe links it to the waste-to-energy plant next door."
+    cs: "Centrální zdroj tepla budovaný ve třech etapách 1962-1986 a uzel horkovodní soustavy Mělník-Praha (přivaděč dokončen 1995). Od roku 2011 je horkovodem propojen se sousedním ZEVO."
+  sources:
+    - { url: "https://www.ptas.cz/o-nas/o-spolecnosti/historie/", title: "Pražská teplárenská: Historie", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  built: [1962, 1986]
+  note: "OSM lists a different operator (EPH) and 110 MW coal output; a 2020s report calls the plant long idle. Current operating status and ownership not confirmed; history only."
+  image: null
+
+- id: teplarna-veleslavin
+  type: utility
+  subtype: heat-plant
+  name: { cs: "Teplárna Veleslavín", en: "Veleslavín Heating Plant" }
+  location: { lat: 50.09338, lon: 14.35362, osm: "way/54913315" }
+  district: "Praha 6"
+  summary:
+    en: "Prague's first coal-fired heating plant, built in 1961 next to the Petřiny housing estate. PTAS materials also describe gas engines producing electricity there; current role not confirmed."
+    cs: "První pražská uhelná teplárna, postavená 1961 vedle sídliště Petřiny. Materiály PTAS zmiňují i plynové motory vyrábějící elektřinu; současná role zde není ověřena."
+  sources:
+    - { url: "https://www.ptas.cz/o-nas/o-spolecnosti/historie/", title: "Pražská teplárenská: Historie", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  built: 1961
+  note: "OSM way is a landuse area. Only the 1961 history is from the official page; current operation not confirmed."
+  image: null
+
+- id: rozvodna-chodov-ceps
+  type: utility
+  subtype: substation
+  name: { cs: "Rozvodna Chodov (ČEPS)", en: "Chodov Substation (ČEPS)" }
+  location: { lat: 50.018, lon: 14.5035, osm: "way/28478409" }
+  district: "Praha 11"
+  summary:
+    en: "ČEPS 400 kV gas-insulated substation that secures electricity for Prague and nearby Central Bohemia. Rebuilt within its site for about 300 million CZK; the rebuilt hall was commissioned in November 2018."
+    cs: "Zapouzdřená rozvodna ČEPS 400 kV, která zajišťuje dodávky elektřiny pro Prahu a okolí. Přestavěna v původním areálu za asi 300 mil. Kč; rekonstruovaná hala uvedena do provozu v listopadu 2018."
+  sources:
+    - { url: "https://oenergetice.cz/elektrina/modernizovana-rozsirena-rozvodna-chodov-spolehlivejsi-dodavky-elektriny-prahu-okoli", title: "oEnergetice: Modernizovaná a rozšířená rozvodna Chodov", accessed: 2026-12-01 }
+    - { url: "https://www.ceps.cz/cs/rozvoj-ps", title: "ČEPS: Rozvoj přenosové soustavy", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Original commissioning year conflicts (1993 vs 1997 across sources); not stated. Rebuild facts from a trade news article summarising ČEPS."
+  image: null
+
+- id: rozvodna-malesice-ceps
+  type: utility
+  subtype: substation
+  name: { cs: "Rozvodna Malešice", en: "Malešice Substation" }
+  location: { lat: 50.0841, lon: 14.5297, osm: "way/25838372", wikidata: "Q108575866" }
+  district: "Praha 10"
+  summary:
+    en: "Transmission substation (OSM: ČEPS and PRE, 220/110/22 kV) next to the Malešice heat plant. The ČEPS ten-year plan lists a new Malešice-Chodov line for 2035; a 220 to 400 kV conversion is reported but not dated."
+    cs: "Přenosová rozvodna (OSM: ČEPS a PRE, 220/110/22 kV) vedle teplárny Malešice. Desetiletý plán ČEPS uvádí nové vedení Malešice-Chodov na rok 2035; přestavba z 220 na 400 kV je zmiňována, ale bez termínu."
+  sources:
+    - { url: "https://www.ceps.cz/cs/rozvoj-ps", title: "ČEPS: Rozvoj přenosové soustavy", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/25838372", title: "OSM way 25838372", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Voltage levels and operators are from OSM tags; the 400 kV conversion rests on a news article (Seznam Zprávy), not an official ČEPS page."
+  image: null
+
+- id: tr-praha-sever
+  type: utility
+  subtype: substation
+  name: { cs: "Transformovna Praha Sever", en: "Praha Sever Substation" }
+  location: { lat: 50.134, lon: 14.4442, osm: "way/26083632" }
+  district: "Praha 8"
+  summary:
+    en: "PRE distribution substation in the north of the city (OSM rating 80 MVA). PREdistribuce's 2026-2035 plan describes a new 400/110 kV transfer point here in advanced preparation and a planned 110 kV cable to Holešovice (2027-2030)."
+    cs: "Distribuční transformovna PRE na severu města (v OSM 80 MVA). Plán rozvoje PREdistribuce 2026-2035 uvádí v pokročilé přípravě nový předávací bod 400/110 kV a plánovaný kabel 110 kV do Holešovic (2027-2030)."
+  sources:
+    - { url: "https://www.predistribuce.cz/Files/distribucni-sit/plan-rozvoje-regionalni-ds/plan-rozvoje-regionalni-ds-2026-2035/", title: "PREdistribuce: Plán rozvoje regionální DS 2026-2035", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Rating 80 MVA is an OSM tag (estimate). Plan dates are projections."
+  image: null
+
+- id: tr-holesovice
+  type: utility
+  subtype: substation
+  name: { cs: "Transformovna Holešovice", en: "Holešovice Substation" }
+  location: { lat: 50.1089, lon: 14.4419, osm: "way/35392249", wikidata: "Q65951114" }
+  district: "Praha 7"
+  summary:
+    en: "PRE 110/22 kV substation with four transformers totalling 252 MVA according to PREdistribuce. A rebuild of the 110/22 kV station is planned for 2029-2032."
+    cs: "Transformovna PRE 110/22 kV se čtyřmi transformátory o celkovém výkonu 252 MVA podle PREdistribuce. Přestavba je plánována na roky 2029-2032."
+  sources:
+    - { url: "https://www.predistribuce.cz/Files/distribucni-sit/plan-rozvoje-regionalni-ds/plan-rozvoje-regionalni-ds-2026-2035/", title: "PREdistribuce: Plán rozvoje regionální DS 2026-2035", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "District inferred from coordinates (near the Holešovice/Libeň border). Rebuild horizon is a plan."
+  image: null
+
+- id: prazske-sluzby-hq
+  type: utility
+  subtype: operator-hq
+  name: { cs: "Pražské služby, a.s. (sídlo)", en: "Pražské služby headquarters" }
+  location: { lat: 50.0978, lon: 14.502, osm: "way/31458775" }
+  district: "Praha 9"
+  summary:
+    en: "Seat of Pražské služby, the city-owned waste collection and street-cleaning company, which also runs the ZEVO and sběrné dvory. The same address houses a customer centre and one collection yard."
+    cs: "Sídlo Pražských služeb, firmy hlavního města pro svoz odpadu a úklid, která provozuje i ZEVO a sběrné dvory. Na stejné adrese je zákaznické centrum a jeden sběrný dvůr."
+  address: "Pod Šancemi 444/1, 180 00 Praha 9"
+  sources:
+    - { url: "https://www.psas.cz/kontakt", title: "Pražské služby: Kontakt", accessed: 2026-12-01 }
+    - { url: "https://www.psas.cz/o-nas", title: "Pražské služby: O nás", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "OSM building named 'Pražské služby' at this spot; street address not tagged in OSM. Postal code differs between psas.cz pages (180 77 vs 190 00); omitted from address."
+  image: null
+
+- id: sberny-dvur-probostska
+  type: utility
+  subtype: waste-yard
+  name: { cs: "Sběrný dvůr Proboštská", en: "Proboštská Recycling Yard" }
+  location: { lat: 50.0973, lon: 14.3749, osm: "way/371733342" }
+  district: "Praha 6"
+  summary:
+    en: "Collection yard of Pražské služby in Dejvice for bulky, construction and hazardous household waste. Prague residents hand over limited amounts free with ID; closed Sundays and holidays."
+    cs: "Sběrný dvůr Pražských služeb v Dejvicích pro objemný, stavební a nebezpečný odpad z domácností. Pražané ho s dokladem odevzdají v omezeném množství zdarma; v neděli a o svátcích zavřeno."
+  address: "Proboštská 1, Praha 6"
+  sources:
+    - { url: "https://www.psas.cz/sberne-dvory", title: "Pražské služby: Sběrné dvory", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: sberny-dvur-puchmajerova
+  type: utility
+  subtype: waste-yard
+  name: { cs: "Sběrný dvůr Puchmajerova", en: "Puchmajerova Recycling Yard" }
+  location: { lat: 50.0543, lon: 14.3735, osm: "way/544200827" }
+  district: "Praha 5"
+  summary:
+    en: "Collection yard of Pražské služby in Jinonice, one of eight the company runs with the city. Free yearly limits for residents: 5.5 m3 bulky and 4 m3 construction waste (max 2 m3 per delivery)."
+    cs: "Sběrný dvůr Pražských služeb v Jinonicích, jeden z osmi provozovaných ve spolupráci s městem. Roční limity zdarma pro obyvatele: 5,5 m3 objemného a 4 m3 stavebního odpadu (max. 2 m3 na jeden návoz)."
+  address: "Puchmajerova, Praha 5"
+  sources:
+    - { url: "https://www.psas.cz/sberne-dvory", title: "Pražské služby: Sběrné dvory", accessed: 2026-12-01 }
+    - { url: "https://www.psas.cz/o-nas", title: "Pražské služby: O nás", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "OSM way 'Sběrný dvůr Praha 5' has no operator tag; matched by street name Puchmajerova."
+  image: null
+
+- id: tsk-hq
+  type: utility
+  subtype: operator-hq
+  name: { cs: "Technická správa komunikací hl. m. Prahy (sídlo)", en: "TSK Praha headquarters" }
+  location: { lat: 50.1017, lon: 14.4302, osm: "node/7108545111" }
+  district: "Praha 7"
+  summary:
+    en: "Seat of TSK, the city-owned company that maintains Prague's roads and greenery, runs traffic control and builds cycle paths and parking. TSK reports about 580 employees and 38 million m2 under management."
+    cs: "Sídlo TSK, firmy hlavního města, která spravuje pražské komunikace a zeleň, řídí dopravu a staví cyklostezky a parkoviště. TSK uvádí asi 580 zaměstnanců a 38 mil. m2 spravované plochy."
+  address: "Veletržní 1623/24, 170 00 Praha 7"
+  sources:
+    - { url: "https://www.tsk-praha.cz/kontakt/", title: "TSK Praha: Kontakt", accessed: 2026-12-01 }
+    - { url: "https://www.tsk-praha.cz/", title: "TSK Praha", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Only an OSM address node (no building outline) matches 1623/24; position within a few tens of metres."
+  image: null

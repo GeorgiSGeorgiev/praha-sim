@@ -13,9 +13,10 @@ export const MARKER_COLOR: Record<FoundKind, string> = { curiosity: '#E69F00', s
 const foundRec = (r: ContentRecord) => isFound(r.type, r.id);
 
 function addMarker(app: AppHandle, r: ContentRecord, dissolve: boolean): void {
-  if (r.y === null || app.markers.has(r.id)) return;
-  app.markers.add(
-    { id: r.id, x: r.x, y: r.y, z: r.z, color: MARKER_COLOR[r.type as FoundKind] },
+  const layer = r.type === 'street_art' ? app.markers.panel : app.markers.pin;
+  if (r.y === null || layer.has(r.id)) return;
+  layer.add(
+    { id: r.id, x: r.x, y: Math.max(r.y, r.roof ?? r.y), z: r.z, color: MARKER_COLOR[r.type as FoundKind] },
     performance.now(),
     dissolve,
   );
@@ -29,7 +30,8 @@ export function useDiscovery(app: AppHandle | null, content: Content | null): Co
 
   useEffect(() => {
     if (!app || !content) return;
-    app.markers.clear();
+    app.markers.pin.clear();
+    app.markers.panel.clear();
     for (const r of hidden) if (foundRec(r)) addMarker(app, r, false);
     const id = window.setInterval(() => {
       const eye = app.state();

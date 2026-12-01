@@ -12,6 +12,7 @@ import { Collection, openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
 import { InfoPanel } from './InfoPanel';
 import { useDiscovery } from './useDiscovery';
+import { fillServiceGroups } from './serviceLens';
 import { LensPanel } from './LensPanel';
 import { Minimap } from './Minimap';
 import { Search } from './Search';
@@ -58,6 +59,16 @@ export function App({ state, tier }: Props) {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
   const latestFind = useDiscovery(app, content);
+  // services lens: building groups come from the tiles' attribute files, loaded while the lens is on
+  useEffect(() => {
+    if (!app || !st.catalog || lens !== 'services') return;
+    const catalog = st.catalog;
+    const fill = () =>
+      void fillServiceGroups(catalog, app, content).then((added) => added && app.interaction.refreshLens());
+    fill();
+    const id = window.setInterval(fill, 2000); // tiles that load later
+    return () => window.clearInterval(id);
+  }, [app, st.catalog, lens, content]);
 
   useEffect(() => {
     if (!app) return;

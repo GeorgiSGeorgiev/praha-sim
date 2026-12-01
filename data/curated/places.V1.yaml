@@ -1,0 +1,252 @@
+# Key city-wide service places (hospitals, fire, ambulance, post, transport operators).
+# Ordinary schools, doctors and pharmacies come from OpenStreetMap, not from this file.
+# Hand-checked 2026-12-01. Addresses from the operators' own sites where reachable.
+
+- id: vfn-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Všeobecná fakultní nemocnice v Praze", en: "General University Hospital in Prague" }
+  location: { lat: 50.07252, lon: 14.42073, osm: "relation/1561811", wikidata: "Q11863284" }
+  district: "Praha 2"
+  summary:
+    en: "Large teaching hospital on the Karlovo náměstí side of Nové Město, the main campus of the General University Hospital with many clinics and an emergency department."
+    cs: "Velká fakultní nemocnice na Novém Městě poblíž Karlova náměstí, hlavní areál Všeobecné fakultní nemocnice s řadou klinik a urgentním příjmem."
+  address: "U Nemocnice 499/2, 128 08 Praha 2"
+  sources:
+    - { url: "https://www.vfn.cz/kontakty/", title: "VFN: kontakty (address in footer)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/1561811", title: "OpenStreetMap: campus outline", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: na-frantisku-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Nemocnice Na Františku", en: "Na Františku Hospital" }
+  location: { lat: 50.09243, lon: 14.42119, osm: "way/850446593", wikidata: "Q23770558" }
+  district: "Praha 1"
+  summary:
+    en: "Hospital with a polyclinic on the Vltava embankment at the edge of Josefov, the only general hospital in the historic centre; it has a 24-hour pharmacy."
+    cs: "Nemocnice s poliklinikou na okraji Josefova nad Vltavou, jediná všeobecná nemocnice v historickém centru. Součástí je nepřetržitě otevřená lékárna."
+  address: "Na Františku 847/8, 110 00 Praha 1"
+  sources:
+    - { url: "https://nnfp.cz/en/kontakt/", title: "Nemocnice Na Františku: kontakt", accessed: 2026-12-01 }
+    - { url: "https://www.praha1.cz/mestska-cast/pro-rodice/zdravotnictvi/", title: "Praha 1: zdravotnictví (address, 24/7 pharmacy)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/850446593", title: "OpenStreetMap: hospital area", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Address confirmed through search snippets of the hospital's contact page and Praha 1; the page itself could not be fetched. 'Only general hospital in the centre' is our own judgement, not a sourced claim."
+  estimate: false
+  image: null
+
+- id: fnkv-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Fakultní nemocnice Královské Vinohrady", en: "Royal Vinohrady University Hospital" }
+  location: { lat: 50.07460, lon: 14.47895, osm: "way/38585515", wikidata: "Q11989336" }
+  district: "Praha 10"
+  summary:
+    en: "University hospital on the Vinohrady hillside serving the east of the city centre, with a large pavilion campus entered from Šrobárova street."
+    cs: "Fakultní nemocnice na vinohradském svahu, která slouží východní části centra. Rozsáhlý pavilonový areál je přístupný ze Šrobárovy ulice."
+  address: "Šrobárova 1150/50, 100 34 Praha 10"
+  sources:
+    - { url: "https://mzd.gov.cz/fakultni-nemocnice-kralovske-vinohrady/", title: "Ministerstvo zdravotnictví: FN Královské Vinohrady (Šrobárova 50)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/38585515", title: "OpenStreetMap: hospital area (addr 1150/50)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "fnkv.cz could not be fetched (certificate error); address from the Ministry of Health page (Šrobárova 50) and OSM (1150/50)."
+  estimate: false
+  image: null
+
+- id: bulovka-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Fakultní nemocnice Bulovka", en: "Bulovka University Hospital" }
+  location: { lat: 50.11556, lon: 14.46067, osm: "relation/17333566", wikidata: "Q12040654" }
+  district: "Praha 8"
+  summary:
+    en: "Large university hospital campus in Libeň, in the north of the city. It is the main general hospital for Praha 8 and the northern districts."
+    cs: "Rozsáhlý areál fakultní nemocnice v Libni na severu města. Je hlavní všeobecnou nemocnicí pro Prahu 8 a severní čtvrti."
+  address: "Budínova 67/2, 180 81 Praha 8 - Libeň"
+  sources:
+    - { url: "https://www.bulovka.cz/", title: "Fakultní nemocnice Bulovka (address on home page)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/17333566", title: "OpenStreetMap: campus outline", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: motol-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Fakultní nemocnice Motol a Homolka (areál Motol)", en: "Motol and Homolka University Hospital (Motol campus)" }
+  location: { lat: 50.07269, lon: 14.34113, osm: "relation/13062842", wikidata: "Q11989409" }
+  district: "Praha 5"
+  summary:
+    en: "The Motol campus is the biggest hospital complex in Prague, with adult and children's care. Since 1 January 2026 it has been merged with Nemocnice Na Homolce under one name."
+    cs: "Areál Motol je největší nemocniční komplex v Praze, s péčí pro dospělé i děti. Od 1. ledna 2026 je spojen s Nemocnicí Na Homolce pod jedním názvem."
+  address: "V Úvalu 84, 150 06 Praha 5 - Motol"
+  sources:
+    - { url: "https://www.fnmotol.cz/", title: "FN Motol a Homolka (name, V Úvalu 84)", accessed: 2026-12-01 }
+    - { url: "https://mzd.gov.cz/tiskove-centrum-mz/ministr-zdravotnictvi-rozhodl-o-spojeni-nemocnice-na-homolce-a-fakultni-nemocnice-v-motole-od-ledna-2026/", title: "Ministerstvo zdravotnictví: spojení Motola a Homolky od ledna 2026", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/13062842", title: "OpenStreetMap: hospital outline", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "'Biggest hospital complex in Prague' is general knowledge, not checked against a source in this pass. Postcode 150 06 is from OSM, the official site shows 150 00. Wikidata Q11989409 not opened to confirm it is the Motol campus item (returned via OSM tag)."
+  estimate: false
+  image: null
+
+- id: thomayer-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Fakultní Thomayerova nemocnice", en: "Thomayer University Hospital" }
+  location: { lat: 50.02831, lon: 14.45939, osm: "way/242634456", wikidata: "Q12058918" }
+  district: "Praha 4"
+  summary:
+    en: "University hospital campus in Krč in the south-east of the city, covering Praha 4 and surrounding districts."
+    cs: "Areál fakultní nemocnice v Krči na jihovýchodě města, který slouží Praze 4 a okolním čtvrtím."
+  address: "Vídeňská 800, 140 59 Praha 4 - Krč"
+  sources:
+    - { url: "https://www.ftn.cz/kontakt-3/", title: "Fakultní Thomayerova nemocnice: kontakt", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/242634456", title: "OpenStreetMap: hospital area", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: uvn-hospital
+  type: service
+  subtype: hospital
+  name: { cs: "Ústřední vojenská nemocnice - Vojenská fakultní nemocnice Praha", en: "Central Military Hospital Prague" }
+  location: { lat: 50.08954, lon: 14.36135, osm: "relation/337169", wikidata: "Q11088520" }
+  district: "Praha 6"
+  summary:
+    en: "Military teaching hospital in Střešovice, also open to civilians. It is a large campus on the north-west side of the city."
+    cs: "Vojenská fakultní nemocnice ve Střešovicích, přístupná i civilním pacientům. Je to velký areál na severozápadě města."
+  address: "U Vojenské nemocnice 1200, 162 00 Praha 6 - Střešovice"
+  sources:
+    - { url: "https://www.uvn.cz/", title: "ÚVN Praha (official name and address)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q11088520", title: "Wikidata: coordinates and OSM relation 337169 (P402)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "OSM relation id comes from the Wikidata P402 statement; the relation itself was not opened to confirm it is the whole campus. 'Open to civilians' is general knowledge, not checked on the site."
+  estimate: false
+  image: null
+
+- id: hzs-prague-hq
+  type: service
+  subtype: fire-station
+  name: { cs: "Hasičský záchranný sbor hl. m. Prahy, krajské ředitelství", en: "Prague Fire Rescue Service, regional headquarters" }
+  location: { lat: 50.10733, lon: 14.44418, osm: "way/371625421" }
+  district: "Praha 7"
+  summary:
+    en: "Regional headquarters of the Prague Fire Rescue Service. Per the official page, the seat changed on 1 March 2026 from Sokolská to the Holešovice station building."
+    cs: "Krajské ředitelství pražských hasičů. Podle oficiální stránky se sídlo od 1. března 2026 změnilo ze Sokolské do budovy stanice v Holešovicích."
+  address: "Argentinská 1630/34a, 170 00 Praha 7 - Holešovice"
+  sources:
+    - { url: "https://hzscr.gov.cz/hlavni-mesto-praha/organizacni-slozky", title: "HZS ČR: HZS hl. m. Prahy, organizační složky (current)", accessed: 2026-12-01 }
+    - { url: "https://archiv.hzscr.gov.cz/clanek/hzs-hlavniho-mesta-prahy-menu-kontakty-krajske-reditelstvi.aspx", title: "HZS ČR archive: contacts, notice of seat change from 1 March 2026", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/371625421", title: "OpenStreetMap: Hasičská stanice Holešovice", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Task brief said HQ is on Sokolská; the official site now gives Argentinská 34a (same building as the Holešovice station) from 1 March 2026. OSM way is the Holešovice station (Kouteckého side), its address node is about 25 m away."
+  estimate: false
+  image: null
+
+- id: hzs-central-station-sokolska
+  type: service
+  subtype: fire-station
+  name: { cs: "Centrální hasičská stanice Sokolská", en: "Central Fire Station Sokolská" }
+  location: { lat: 50.07637, lon: 14.42937, osm: "node/296570892", wikidata: "Q61715546" }
+  district: "Praha 2"
+  summary:
+    en: "The central fire station of Prague in Nové Město, listed as the only HZS station in Praha 1 and 2; the former regional headquarters was here until early 2026."
+    cs: "Centrální hasičská stanice v Praze na Novém Městě, jediná stanice HZS v Praze 1 a 2. Do počátku roku 2026 tu sídlilo i krajské ředitelství."
+  address: "Sokolská 1595/62, 120 00 Praha 2 - Nové Město"
+  sources:
+    - { url: "https://hzscr.gov.cz/hlavni-mesto-praha/organizacni-slozky", title: "HZS ČR: HZS hl. m. Prahy, organizační složky", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q61715546", title: "Wikidata: fire station in Sokolská street", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "OSM id is the RÚIAN address node (50.07638, 14.42929), not the building outline; it agrees with the Wikidata point within about 10 m. No other HZS station is listed in Praha 1 or 2."
+  estimate: false
+  image: null
+
+- id: zzs-prague-hq
+  type: service
+  subtype: ambulance
+  name: { cs: "Zdravotnická záchranná služba hl. m. Prahy", en: "Prague Emergency Medical Service" }
+  location: { lat: 50.07529, lon: 14.45509, osm: "node/296804726", wikidata: "Q10857922" }
+  district: "Praha 10"
+  summary:
+    en: "Headquarters of the city's ambulance service, in a Vinohrady/Žižkov block on Korunní street. Emergency calls go to 155."
+    cs: "Sídlo pražské záchranné služby v bloku na Korunní mezi Vinohrady a Žižkovem. Tísňová linka je 155."
+  address: "Korunní 2456/98, 101 00 Praha 10"
+  sources:
+    - { url: "https://www.zzshmp.cz/", title: "ZZS hl. m. Prahy (address Korunní 98, phone 155 for emergencies)", accessed: 2026-12-01 }
+    - { url: "https://www.zzshmp.cz/kontakty-zzs-hmp/", title: "ZZS hl. m. Prahy: kontakty", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q10857922", title: "Wikidata: headquarters point 50.075321, 14.455052", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "OSM id is the address node 2456/98, not the building outline (outline not identified; the same address also hosts the city police HQ). Wikidata point is 5 m away."
+  estimate: false
+  image: null
+
+- id: post-office-jindrisska
+  type: service
+  subtype: post
+  name: { cs: "Hlavní pošta Praha (Jindřišská)", en: "Prague Main Post Office (Jindřišská)" }
+  location: { lat: 50.08299, lon: 14.42802, osm: "relation/38555", wikidata: "Q23642348" }
+  district: "Praha 1"
+  summary:
+    en: "The main branch of Česká pošta in Prague, on Jindřišská street in Nové Město. It opens long hours, including Saturdays."
+    cs: "Hlavní pobočka České pošty v Praze na Jindřišské ulici na Novém Městě. Má dlouhou otevírací dobu včetně soboty."
+  address: "Jindřišská 909/14, 110 00 Praha 1"
+  sources:
+    - { url: "https://www.postaonline.cz/detail-pobocky/-/pobocky/detail/11000", title: "Česká pošta: detail pobočky 11000", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/38555", title: "OpenStreetMap: Hlavní pošta (opening hours tag Mo-Fr 06-22, Sa 08-18)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "postaonline.cz page was not fetched; address and opening hours from the OSM relation tags, which link to that page. Hours can change."
+  estimate: false
+  image: null
+
+- id: dpp-hq
+  type: service
+  subtype: transport-operator
+  name: { cs: "Dopravní podnik hl. m. Prahy, a.s. (sídlo)", en: "Prague Public Transit Company (headquarters)" }
+  location: { lat: 50.11052, lon: 14.49862, osm: "way/35439277", wikidata: "Q381100" }
+  district: "Praha 9"
+  summary:
+    en: "Head office of DPP, the company running Prague's metro, trams, buses and more, in Vysočany on Sokolovská street."
+    cs: "Sídlo Dopravního podniku, který provozuje pražské metro, tramvaje, autobusy a další dopravu. Stojí ve Vysočanech u Sokolovské ulice."
+  address: "Sokolovská 217/42, 190 22 Praha 9 - Vysočany"
+  sources:
+    - { url: "https://pid.cz/dopravci-a-partneri/dopravni-podnik-hl-m-prahy/", title: "PID: DPP (seat Sokolovská 217/42, www.dpp.cz)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/35439277", title: "OpenStreetMap: DPP office building", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "OSM way found by geocoder (office, Paříkova side) and sits about 10 m from the RÚIAN address node 'Sokolovská 42 217'; the outline was not opened. PSČ is 190 22 on PID, 190 00 in the commercial register."
+  estimate: false
+  image: null
+
+- id: ropid-hq
+  type: service
+  subtype: transport-operator
+  name: { cs: "Regionální organizátor Pražské integrované dopravy (ROPID)", en: "Prague Integrated Transport regional organiser (ROPID)" }
+  location: { lat: 50.08424, lon: 14.42158, osm: "node/12522813422", wikidata: "Q12048433" }
+  district: "Praha 1"
+  summary:
+    en: "The city-owned body that plans and coordinates Prague Integrated Transport (PID): timetables, tariffs and contracts with operators. Its office is in the Old Town."
+    cs: "Městská příspěvková organizace, která plánuje a koordinuje Pražskou integrovanou dopravu: jízdní řády, tarif a smlouvy s dopravci. Sídlí na Starém Městě."
+  address: "Rytířská 406/10, 110 00 Praha 1 - Staré Město"
+  sources:
+    - { url: "https://pid.cz/kontakty/organizace-ropid-a-idsk/", title: "PID: Organizace ROPID a IDSK (Rytířská 10)", accessed: 2026-12-01 }
+    - { url: "https://pid.cz/organizace/informace-o-gdpr/", title: "PID: GDPR (seat Rytířská 10, Praha 1 - Staré Město)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12048433", title: "Wikidata: ROPID, headquarters Rytířská 406/10", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "OSM id is an office node, not a building outline. Official pages write Rytířská 10; the long form 406/10 comes from ROPID legal documents seen in search results."
+  estimate: false
+  image: null

@@ -19,11 +19,13 @@ export interface Interaction {
   selected(): Selection | null;
   find(id: number): Selection | null;
   setLens(id: LensId): void;
+  /** Re-apply the current lens to the buildings (its data changed), without repainting the ground. */
+  refreshLens(): void;
   lens(): LensId;
   onSelect(cb: (sel: Selection | null) => void): void;
   onTile(v: TileView): void;
   setLandmarks(layer: LandmarkLayer): void;
-  setMarkers(layer: MarkerLayer): void;
+  setMarkers(layers: MarkerLayer[]): void;
   dispose(): void;
 }
 
@@ -100,6 +102,9 @@ export function createInteraction(
       for (const v of tiles.views()) applyLens(v);
     },
     lens: () => current,
+    refreshLens() {
+      for (const v of tiles.views()) applyLens(v);
+    },
     onSelect: (cb) => listeners.push(cb),
     onTile(v) {
       v.paintGround(palette);
@@ -110,8 +115,8 @@ export function createInteraction(
       picker.landmarks = layer;
       layer.highlight(picker.selected);
     },
-    setMarkers(layer) {
-      picker.markers = layer;
+    setMarkers(layers) {
+      picker.markers = layers;
     },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown);

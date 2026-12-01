@@ -18,6 +18,17 @@ import shapely
 from .. import osm
 from ..io import read_layer, write_layer
 
+VERSION = 2  # bump when the shape rules change, so cached files are read again
+
+
+def as_area(g):
+    """A closed way read as a line (its key is not in osmconf's closed_ways_are_polygons, e.g.
+    power=substation or man_made=water_works) becomes the area it encloses."""
+    if g is not None and g.geom_type == "LineString" and len(g.coords) >= 4 and g.is_closed:
+        poly = shapely.Polygon(g.coords)
+        return poly if poly.is_valid and poly.area > 0 else g
+    return g
+
 
 def _in(col: str, ids: list[str]) -> str:
     return f"{col} IN ({','.join(repr(i) for i in ids)})"
@@ -27,7 +38,7 @@ def read_shapes(pbf: Path, keys: set[str], bbox_5514: tuple[float, float, float,
     """{osm key ('n1', 'w2', 'r3'): (EPSG:5514 geometry, is_building)} for the keys found."""
     if not keys:
         return {}
-    tag = hashlib.sha256(" ".join(sorted(keys)).encode()).hexdigest()[:12]
+    tag = hashlib.sha256(f"v{VERSION} {' '.join(sorted(keys))}".encode()).hexdigest()[:12]
     path = cache / f"osm-shapes-{tag}.gpkg"
     if path.exists():
         df = read_layer(path, "shapes")
@@ -62,6 +73,7 @@ def read_shapes(pbf: Path, keys: set[str], bbox_5514: tuple[float, float, float,
             crs="EPSG:5514",
         )
         df = df[df["osm_id"].isin(keys)].drop_duplicates("osm_id")
+        df["geometry"] = [as_area(g) for g in df.geometry]
         cache.mkdir(parents=True, exist_ok=True)
         write_layer(df, path, "shapes")
     return {

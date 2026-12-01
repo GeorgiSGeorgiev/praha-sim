@@ -1,0 +1,44 @@
+# Street art batch S3: pieces located by an OpenStreetMap object (tourism=artwork). The game shows only a placeholder.
+- id: blanka-eccentric-gravity-vent
+  name: { cs: "Výstřední gravitace (výdech tunelu Blanka)", en: "Eccentric Gravity (Blanka tunnel vent)" }
+  location: { lat: 50.1013832, lon: 14.4156634, osm: "node/7518512277", wikidata: "Q95059481" }
+  district: "Praha 7"
+  artist: "Federico Díaz"
+  year: 2020
+  ephemeral: false
+  legal_wall: true
+  link: "https://www.archiweb.cz/en/b/vydech-z-tunelu-blanka-na-letne"
+  hint: { en: "A tunnel ventilation tower between Letná and Stromovka wears a facade of blue-streaked concrete panels.", cs: "Větrací věž tunelu mezi Letnou a Stromovkou má fasádu z betonových panelů s modrými linkami." }
+  reveal_radius_m: 120
+  summary: { en: "Public art commissioned for the Blanka tunnel exhaust: the concrete tower is clad in 176 individually shaped panels made with a robot arm. The design won a competition; the work was completed in 2020.", cs: "Veřejné umělecké dílo na výdechu tunelu Blanka: betonovou věž pokrývá 176 jednotlivě tvarovaných panelů vyrobených robotickým ramenem. Návrh vzešel ze soutěže, dokončeno 2020." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/7518512277", title: "OpenStreetMap node 7518512277 (tourism=artwork)", accessed: 2026-12-01 }
+    - { url: "https://www.archiweb.cz/en/b/vydech-z-tunelu-blanka-na-letne", title: "Archiweb: The exit from the Blanka tunnel in Letná", accessed: 2026-12-01 }
+    - { url: "https://praha7.cz/?p=37946", title: "Praha 7: Culture June 2020 listing (Eccentric Gravity, archived)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  note: "A permanent concrete structure, so it is not ephemeral. Sources are 2020; a current-year check was not found, but the structure is a tunnel part and unlikely to be removed. Praha 7 text says near Sparta, archiweb says Nad Královskou oborou in Bubeneč; the OSM node sits at the Bubeneč vent."
+  estimate: false
+  image: null
+
+- id: silny-dech-nusle-mural
+  name: { cs: "Silný dech (Nusle)", en: "Strong Breath (Nusle)" }
+  location: { lat: 50.0655440, lon: 14.4410657, osm: "node/11848246866", wikidata: "Q126974544" }
+  district: "Praha 4"
+  artist: "ChemiS"
+  year: 2024
+  ephemeral: true
+  legal_wall: false
+  link: "https://www.kudyznudy.cz/aktivity/mural-silny-dech"
+  hint: { en: "On a residential block in Nusle, a mural made for World Asthma Day in 2024.", cs: "Na bytovém domě v Nuslích, mural vytvořený ke Světovému dni astmatu 2024." }
+  reveal_radius_m: 100
+  summary: { en: "A mural by ChemiS made with the Astma Zero project for World Asthma Day (7 May 2024). Its message is that asthma need not limit a person's life.", cs: "Mural od ChemiSe vznikl s projektem Astma Zero ke Světovému dni astmatu (7. května 2024). Sděluje, že astma člověka nemusí omezovat." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/11848246866", title: "OpenStreetMap node 11848246866 (tourism=artwork, mural)", accessed: 2026-12-01 }
+    - { url: "https://www.kudyznudy.cz/aktivity/mural-silny-dech", title: "Kudy z nudy (CzechTourism): mural Silný dech", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q126974544", title: "Wikidata Q126974544", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Kudy z nudy gives only the organisers' address (Na Zámecké 597/11) and no year; 2024 comes from the World Asthma Day link and Street Art Cities (not copied). Position rests on the OSM node. Whether it still stands in late 2026 is not confirmed."
+  estimate: false
+  image: null

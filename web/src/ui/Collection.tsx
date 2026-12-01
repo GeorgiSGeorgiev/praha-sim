@@ -49,7 +49,9 @@ function Section({ app, content, kind }: Props & { kind: FoundKind }) {
               <button type="button" class="link" onClick={() => openPlace(app, r)}>
                 {pick(r.name, l)}
               </button>{' '}
-              <span class="label">· {r.district}</span>
+              <span class="label">
+                · {kind === 'street_art' ? [r.artist, r.year].filter(Boolean).join(', ') : r.district}
+              </span>
             </li>
           ) : (
             <li key={r.id} class="unfound">
@@ -76,7 +78,7 @@ function Section({ app, content, kind }: Props & { kind: FoundKind }) {
 
 export function Collection({ app, content }: Props) {
   const [open, setOpen] = useState(false);
-  const kinds: FoundKind[] = ['curiosity'];
+  const kinds: FoundKind[] = ['curiosity', 'street_art'];
   const total = kinds.reduce((s, k) => s + hiddenOf(content, k).length, 0);
   const n = kinds.reduce(
     (s, k) => s + hiddenOf(content, k).filter((r) => found.value[k].has(r.id)).length,

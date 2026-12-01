@@ -1,0 +1,371 @@
+# Government places (batch G2): city hall, district town halls, courts, prison, police, embassies.
+# Addresses from official sites; building outlines from OpenStreetMap (Nominatim/Overpass lookups on 2026-12-01).
+- id: prague-city-hall
+  type: government
+  subtype: city-hall
+  name: { cs: "Magistrát hlavního města Prahy (Nová radnice)", en: "Prague City Hall (New City Hall)" }
+  location: { lat: 50.08721, lon: 14.41845, osm: "way/27859095", wikidata: "Q12034893" }
+  district: "Praha 1"
+  summary:
+    en: "Main seat of the city administration at Mariánské náměstí, home to the mayor and the offices run for the Prague assembly and council. The building is called the New City Hall."
+    cs: "Hlavní sídlo pražské samosprávy na Mariánském náměstí, kde působí primátor a úřad zajišťující chod zastupitelstva a rady města. Budova se nazývá Nová radnice."
+  address: "Mariánské náměstí 2/2, 110 01 Praha 1"
+  sources:
+    - { url: "https://www.praha.eu/web/eng/contacts", title: "Prague City Hall, contacts", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12034893", title: "Wikidata: Prague City Hall", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-1-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 1", en: "Prague 1 District Office (town hall)" }
+  location: { lat: 50.07938, lon: 14.42282, osm: "way/30745796" }
+  district: "Praha 1"
+  summary:
+    en: "Seat of the Prague 1 district authority on Vodičkova street in the New Town. The district covers the historic core of the city."
+    cs: "Sídlo úřadu městské části Praha 1 ve Vodičkově ulici na Novém Městě. Obvod zahrnuje historické jádro města."
+  address: "Vodičkova 681/18, 110 00 Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/kontakty", title: "Praha 1, contacts", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "Official footer lists postcode 115 68 (office postcode); 110 00 is the street postcode used by OSM. Outline picked as the civic building at the address node."
+  image: null
+
+- id: praha-2-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 2 (Vinohradská radnice)", en: "Prague 2 District Office (Vinohrady town hall)" }
+  location: { lat: 50.07512, lon: 14.43479, osm: "way/31615298" }
+  district: "Praha 2"
+  summary:
+    en: "The Prague 2 district authority sits in the Vinohrady town hall on náměstí Míru."
+    cs: "Úřad městské části Praha 2 sídlí ve vinohradské radnici na náměstí Míru."
+  address: "náměstí Míru 600/20, 120 39 Praha 2"
+  sources:
+    - { url: "https://www.praha2.cz/", title: "Praha 2 official site, footer contact", accessed: 2026-12-01 }
+    - { url: "https://www.kudyznudy.cz/aktivity/vinohradska-radnice-v-praze", title: "Kudy z nudy: Vinohradská radnice (building name)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-3-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 3", en: "Prague 3 District Office (Žižkov town hall)" }
+  location: { lat: 50.08462, lon: 14.45396, osm: "way/30619105" }
+  district: "Praha 3"
+  summary:
+    en: "Seat of the Prague 3 district authority on Havlíčkovo náměstí in Žižkov."
+    cs: "Sídlo úřadu městské části Praha 3 na Havlíčkově náměstí na Žižkově."
+  address: "Havlíčkovo náměstí 700/9, 130 00 Praha 3"
+  sources:
+    - { url: "https://www.praha3.cz/kontakty", title: "Praha 3, contacts", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-5-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 5", en: "Prague 5 District Office (Smíchov town hall)" }
+  location: { lat: 50.07290, lon: 14.40701, osm: "way/31556384" }
+  district: "Praha 5"
+  summary:
+    en: "Seat of the Prague 5 district authority on náměstí 14. října in Smíchov."
+    cs: "Sídlo úřadu městské části Praha 5 na náměstí 14. října na Smíchově."
+  address: "náměstí 14. října 1381/4, 150 00 Praha 5"
+  sources:
+    - { url: "https://www.praha5.cz/kontakty", title: "Praha 5, contacts", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-7-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 7", en: "Prague 7 District Office" }
+  location: { lat: 50.10488, lon: 14.45130, osm: "way/49338160" }
+  district: "Praha 7"
+  summary:
+    en: "The Prague 7 district authority is currently based at U Průhonu in Holešovice. Older listings still show the former seat on Nábřeží kapitána Jaroše."
+    cs: "Úřad městské části Praha 7 sídlí nyní v ulici U Průhonu v Holešovicích. Starší seznamy ještě uvádějí dřívější sídlo na nábřeží Kapitána Jaroše."
+  address: "U Průhonu 1338/38, 170 00 Praha 7"
+  sources:
+    - { url: "https://www.praha7.cz/urad/", title: "Praha 7 official site, office page", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: praha-8-town-hall
+  type: government
+  subtype: district-town-hall
+  name: { cs: "Úřad městské části Praha 8 (Libeňský zámek)", en: "Prague 8 District Office (Libeň Chateau)" }
+  location: { lat: 50.10760, lon: 14.47120, osm: "relation/966307" }
+  district: "Praha 8"
+  summary:
+    en: "Seat of the Prague 8 district authority at Zenklova street in Libeň, in the building mapped as Libeň Chateau."
+    cs: "Sídlo úřadu městské části Praha 8 v Zenklově ulici v Libni, v budově zakreslené jako Libeňský zámek."
+  address: "Zenklova 1/35, 180 00 Praha 8"
+  sources:
+    - { url: "https://www.praha8.cz/kontakty", title: "Praha 8, contacts", accessed: 2026-12-01 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Zenklova%2035%20Praha&format=json", title: "OSM address node Zenklova 1/35 next to the mapped chateau", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "The address node 1/35 lies about 15 m from the Libeňský zámek outline; that the office occupies exactly this building is inferred from the address and the OSM outline, not stated on the official page."
+  image: null
+
+- id: high-court-prague
+  type: government
+  subtype: court
+  name: { cs: "Vrchní soud v Praze", en: "High Court in Prague" }
+  location: { lat: 50.05771, lon: 14.43697, osm: "relation/7508371", wikidata: "Q11940858" }
+  district: "Praha 4"
+  summary:
+    en: "One of the Czech Republic's two high courts, housed in a courthouse on náměstí Hrdinů near Pankrác."
+    cs: "Jeden ze dvou vrchních soudů v Česku, sídlí v soudní budově na náměstí Hrdinů poblíž Pankráce."
+  address: "náměstí Hrdinů 1300/11, 140 00 Praha 4"
+  sources:
+    - { url: "https://msp.gov.cz/web/vrchni-soud-v-praze/zakladni-informace", title: "Ministry of Justice portal: Vrchní soud v Praze", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q11940858", title: "Wikidata: High Court in Prague (address, coordinates)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "The 'two high courts' statement is general knowledge (Prague and Olomouc), not re-checked on the official page; address and coordinates are confirmed."
+  image: null
+
+- id: municipal-court-prague-spalena
+  type: government
+  subtype: court
+  name: { cs: "Městský soud v Praze (budova Spálená)", en: "Municipal Court in Prague (Spálená building)" }
+  location: { lat: 50.07855, lon: 14.42003, osm: "relation/76779", wikidata: "Q88680335" }
+  district: "Praha 1"
+  summary:
+    en: "Registered seat of the Prague Municipal Court, in the building on Spálená street in the New Town. The court also uses a large second building on Slezská."
+    cs: "Úředně vedené sídlo Městského soudu v Praze v budově ve Spálené ulici na Novém Městě. Soud využívá i druhou velkou budovu na Slezské."
+  address: "Spálená 2, 112 16 Praha 1"
+  sources:
+    - { url: "https://msp.gov.cz/en/web/mestsky-soud-v-praze", title: "Ministry of Justice portal: Městský soud v Praze", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q88680335", title: "Wikidata: Městský soud v Praze (building)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Portal lists Spálená 2 (112 16) first and Slezská 9 second; one personal-data notice writes the seat as Spálená 6/2. Postcode 112 16 is from the portal page."
+  image: null
+
+- id: municipal-court-prague-slezska
+  type: government
+  subtype: court
+  name: { cs: "Městský soud v Praze (budova Slezská)", en: "Municipal Court in Prague (Slezská building)" }
+  location: { lat: 50.07649, lon: 14.44028, osm: "way/29250323" }
+  district: "Praha 2"
+  summary:
+    en: "Second large building of the Prague Municipal Court, on Slezská street at the Vinohrady edge. It hosts hearings and an information centre."
+    cs: "Druhá velká budova Městského soudu v Praze ve Slezské ulici na okraji Vinohrad. Konají se v ní jednání a sídlí zde informační centrum."
+  address: "Slezská 2000/9, 120 00 Praha 2"
+  sources:
+    - { url: "https://msp.gov.cz/en/web/mestsky-soud-v-praze", title: "Ministry of Justice portal: Městský soud v Praze", accessed: 2026-12-01 }
+    - { url: "https://justice.cz/en/web/mestsky-soud-v-praze/kontakty/-/clanek/informacni-centrum", title: "Městský soud v Praze, information centre", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Which departments sit in which building was not verified, only that both addresses are official."
+  image: null
+
+- id: district-court-prague-1
+  type: government
+  subtype: court
+  name: { cs: "Obvodní soud pro Prahu 1", en: "District Court for Prague 1" }
+  location: { lat: 50.08668, lon: 14.42593, osm: "relation/12549432", wikidata: "Q12042039" }
+  district: "Praha 1"
+  summary:
+    en: "First-instance district court for Prague 1, located in a historic palace at Ovocný trh in the Old Town."
+    cs: "Obvodní soud pro Prahu 1 v historickém paláci na Ovocném trhu ve Starém Městě."
+  address: "Ovocný trh 587/14, 112 94 Praha 1"
+  sources:
+    - { url: "https://justice.cz/en/web/obvodni-soud-pro-prahu-1", title: "Justice portal: Obvodní soud pro Prahu 1, contacts", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12042039", title: "Wikidata: District Court for Prague 1", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "OSM outline is the palác Pachtů z Rájova at the address; the link between court and that palace name is inferred from the shared address/coordinates."
+  image: null
+
+- id: district-court-prague-2
+  type: government
+  subtype: court
+  name: { cs: "Obvodní soud pro Prahu 2", en: "District Court for Prague 2" }
+  location: { lat: 50.07364, lon: 14.44088, osm: "way/32787535", wikidata: "Q12042040" }
+  district: "Praha 2"
+  summary:
+    en: "First-instance district court for Prague 2, on Francouzská street in Vinohrady."
+    cs: "Obvodní soud pro Prahu 2 ve Francouzské ulici na Vinohradech."
+  address: "Francouzská 808/19, 120 00 Praha 2"
+  sources:
+    - { url: "https://msp.gov.cz/web/obvodni-soud-pro-prahu-2/", title: "Ministry of Justice portal: Obvodní soud pro Prahu 2", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12042040", title: "Wikidata: District Court for Prague 2", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pankrac-remand-prison
+  type: government
+  subtype: prison
+  name: { cs: "Vazební věznice Praha-Pankrác", en: "Pankrác Remand Prison" }
+  location: { lat: 50.05865, lon: 14.43891, osm: "way/49731842", wikidata: "Q673646" }
+  district: "Praha 4"
+  summary:
+    en: "Prague's remand prison in Pankrác, run by the Czech Prison Service. It holds people in custody awaiting trial and is next to the court quarter."
+    cs: "Pražská vazební věznice v Pankráci, spravovaná Vězeňskou službou ČR. Drží osoby ve vazbě před soudem a stojí vedle soudní čtvrti."
+  address: "Soudní 988/1, 140 57 Praha 4"
+  sources:
+    - { url: "https://www.vs.gov.cz/en/contact", title: "Czech Prison Service, contacts directory", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q673646", title: "Wikidata: Pankrác Prison (coordinates)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "Directory lists the unit as 'Vazební věznice a ÚPVZD Praha Pankrác' (also a juvenile institution)."
+  image: null
+
+- id: police-presidium-cr
+  type: government
+  subtype: police
+  name: { cs: "Policejní prezidium České republiky", en: "Police Presidium of the Czech Republic" }
+  location: { lat: 50.10315, lon: 14.43159, osm: "relation/6738111", wikidata: "Q66816745" }
+  district: "Praha 7"
+  summary:
+    en: "Headquarters of the national police command, in Holešovice on Strojnická street."
+    cs: "Ústředí celostátního vedení Policie ČR v Holešovicích ve Strojnické ulici."
+  address: "Strojnická 935/27, 170 89 Praha 7"
+  sources:
+    - { url: "https://policie.gov.cz/kontakty", title: "Policie ČR, contacts", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q66816745", title: "Wikidata: Police Presidium (headquarters coordinates)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-prague-regional-hq
+  type: government
+  subtype: police
+  name: { cs: "Krajské ředitelství policie hlavního města Prahy", en: "Prague Regional Police Directorate" }
+  location: { lat: 50.06154, lon: 14.43372, osm: "way/49730888", wikidata: "Q58222559" }
+  district: "Praha 4"
+  summary:
+    en: "Headquarters of the state police for the capital, on Kongresová street near Pankrác."
+    cs: "Ředitelství státní policie pro hlavní město v ulici Kongresová poblíž Pankráce."
+  address: "Kongresová 1666/2, 140 00 Praha 4"
+  sources:
+    - { url: "https://policie.gov.cz/kontakty-praha", title: "Policie ČR, Prague contacts", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q58222559", title: "Wikidata: Regional Directorate of the Police of Prague (address)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "OSM outline chosen as the unnamed building about 5 m from the address node 1666/2; Wikidata item has no coordinates, so the position was not cross-checked there."
+  image: null
+
+- id: municipal-police-prague-hq
+  type: government
+  subtype: police
+  name: { cs: "Městská policie hlavního města Prahy, ředitelství", en: "Prague Municipal Police Headquarters" }
+  location: { lat: 50.07520, lon: 14.45507, osm: "way/32062731" }
+  district: "Praha 3"
+  summary:
+    en: "Headquarters of the city's own police force, on Korunní street between Vinohrady and Žižkov."
+    cs: "Ředitelství městské policie hlavního města v Korunní ulici na pomezí Vinohrad a Žižkova."
+  address: "Korunní 98/2456, 101 00 Praha 10 - Vinohrady"
+  sources:
+    - { url: "https://www.mppraha.cz/", title: "Městská policie hl. m. Prahy, official site", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Official postal address says Praha 10 - Vinohrady, but the OSM address node 2456/98 lies in the Praha 3 administrative boundary (Žižkov), so district is given as Praha 3. The OSM outline is a civic building beside that node, not confirmed by name."
+  image: null
+
+- id: us-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Spojených států amerických (Schönbornský palác)", en: "Embassy of the United States (Schönborn Palace)" }
+  location: { lat: 50.08711, lon: 14.40095, osm: "way/30325077", wikidata: "Q1594444" }
+  district: "Praha 1"
+  summary:
+    en: "The US diplomatic mission in Prague works from the Schönborn Palace in Malá Strana, close to the Vlašská and Tržiště streets."
+    cs: "Americká diplomatická mise v Praze sídlí ve Schönbornském paláci na Malé Straně, poblíž ulic Vlašská a Tržiště."
+  address: "Tržiště 365/15, 118 01 Praha 1"
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q5369965", title: "Wikidata: Embassy of the United States, Prague (address)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1594444", title: "Wikidata: Schönborn Palace (coordinates)", accessed: 2026-12-01 }
+    - { url: "https://mzv.gov.cz/jnp/en/diplomatic_missions/foreign_missions_to_the_czech_republic/united_states_of_america_embassy_of_the.html", title: "Czech MFA diplomatic directory: US", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "cz.usembassy.gov returned 403 to the fetcher; the address was confirmed through Wikidata, the OSM address node (Tržiště 365/15) and the MFA directory via search results."
+  image: null
+
+- id: uk-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Spojeného království (Thunovský palác)", en: "British Embassy (Thun Palace)" }
+  location: { lat: 50.08966, lon: 14.40279, osm: "relation/93061", wikidata: "Q12058931" }
+  district: "Praha 1"
+  summary:
+    en: "The British Embassy occupies the Thun Palace on Thunovská street, below Prague Castle. Visits are by appointment only."
+    cs: "Britské velvyslanectví sídlí v Thunovském paláci v Thunovské ulici pod Pražským hradem. Návštěvy jsou jen po předchozí domluvě."
+  address: "Thunovská 180/14, 118 00 Praha 1"
+  sources:
+    - { url: "https://www.gov.uk/world/organisations/british-embassy-prague", title: "GOV.UK: British Embassy Prague", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12058931", title: "Wikidata: Thunovský palác v Thunovské ulici (house no. 14, occupant UK embassy)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  note: "Wikidata coordinates have only 0.01 degree precision; the position relies on the OSM relation named Thunovský palác on Thunovská."
+  image: null
+
+- id: german-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Spolkové republiky Německo (Lobkovický palác)", en: "German Embassy (Lobkowicz Palace)" }
+  location: { lat: 50.08714, lon: 14.39808, osm: "way/30324625", wikidata: "Q1282847" }
+  district: "Praha 1"
+  summary:
+    en: "Germany's embassy has used the Lobkowicz Palace in Malá Strana since 1974. In 1989 a famous speech to East German refugees was given from its balcony."
+    cs: "Německé velvyslanectví užívá Lobkovický palác na Malé Straně od roku 1974. V roce 1989 zde z balkonu zazněl slavný projev k uprchlíkům z NDR."
+  address: "Vlašská 19, 118 01 Praha 1"
+  sources:
+    - { url: "https://mzv.gov.cz/jnp/cz/o_ministerstvu/adresar_diplomatickych_misi/cizi_urady_pro_cr/nemecko_velvyslanectvi_spolkove.html", title: "Czech MFA diplomatic directory: Germany", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1282847", title: "Wikidata: Lobkowitz Palace (house no. 19, occupant German embassy from 1974)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q834465", title: "Wikidata: Embassy of Germany, Prague", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: french-embassy-prague
+  type: government
+  subtype: embassy
+  name: { cs: "Velvyslanectví Francouzské republiky (Buquoyský palác)", en: "French Embassy (Buquoy Palace)" }
+  location: { lat: 50.08568, lon: 14.40634, osm: "relation/73767", wikidata: "Q1507468" }
+  district: "Praha 1"
+  summary:
+    en: "The French embassy is in the baroque Buquoy Palace on Velkopřevorské náměstí, a quiet Malá Strana square near Kampa."
+    cs: "Francouzské velvyslanectví sídlí v barokním Buquoyském paláci na Velkopřevorském náměstí, klidném náměstí na Malé Straně u Kampy."
+  address: "Velkopřevorské náměstí 2, 118 01 Praha 1"
+  sources:
+    - { url: "https://mzv.gov.cz/jnp/cz/o_ministerstvu/adresar_diplomatickych_misi/cizi_urady_pro_cr/francie_velvyslanectvi_francouzske.html", title: "Czech MFA diplomatic directory: France", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1507468", title: "Wikidata: Buquoyský palác (coordinates)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2841783", title: "Wikidata: Embassy of France, Prague", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Wikidata lists the French embassy as occupant of Buquoy Palace (since 1919); OSM outline is labelled Maltézské náměstí. The MFA page was seen only through search results, not opened."
+  image: null

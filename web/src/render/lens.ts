@@ -4,10 +4,11 @@
 import type { I18nKey } from '../i18n';
 import { FACADE_BYTES, FREC } from '../data/tile';
 import { GROUND_NATURAL } from './style';
+import { SERVICE_GROUP, SERVICE_GROUPS, SERVICE_NONE } from './service-lens';
 import type { BuildingInfo } from './worker/protocol';
 
-export type LensId = 'normal' | 'population' | 'landuse' | 'era';
-export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era'];
+export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services';
+export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services'];
 
 export interface LegendItem {
   color: string;
@@ -183,8 +184,23 @@ export const LENSES: Record<LensId, Lens> = {
     ],
     note: 'legend.eraNote',
   },
+  services: {
+    id: 'services',
+    label: 'lens.services',
+    ground: GROUND_MUTED,
+    building: (info, i) => SERVICE_GROUP.get(info.id[i]!) ?? 0,
+    buildingPalette: Object.fromEntries([
+      [0, SERVICE_NONE],
+      ...SERVICE_GROUPS.map((g, i) => [i + 1, g.color]),
+    ]),
+    legend: [
+      ...SERVICE_GROUPS.map((g) => ({ color: g.color, label: g.label })),
+      { color: SERVICE_NONE, label: 'legend.svc.none' },
+    ],
+    note: 'legend.svcNote',
+  },
 };
 
 export function isLensId(s: string | null): s is LensId {
-  return s === 'normal' || s === 'population' || s === 'landuse' || s === 'era';
+  return s !== null && (LENS_IDS as string[]).includes(s);
 }

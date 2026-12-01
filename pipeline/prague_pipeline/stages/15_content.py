@@ -32,7 +32,8 @@ from ..terrain import load_dem
 STAGE = "15_content"
 DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify"]
 LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its footprint is inside
-LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
+LINK_MAX_M2 = 20000.0
+ROOF_NEAR_M = 8.0  # markers stand on the highest roof this close (a mural's point is on a wall)  # larger non-building polygons (parks, cemeteries) link only the building at the point
 
 
 def fetch(ctx: Context):
@@ -91,6 +92,18 @@ def link_buildings(points: np.ndarray, refs: list[str | None], shapes: dict, bld
     return out
 
 
+def roof_tops(points: np.ndarray, bld) -> np.ndarray:
+    """Highest roof (absolute m) of the buildings within ROOF_NEAR_M of each point, NaN where none."""
+    top = (bld["base_elev"] + bld["ridge_h"].fillna(bld["eave_h"])).to_numpy(dtype=float)
+    tree = shapely.STRtree(bld.geometry.to_numpy())
+    pi, bi = tree.query(points, predicate="dwithin", distance=ROOF_NEAR_M)
+    out = np.full(len(points), np.nan)
+    for p, b in zip(pi, bi, strict=True):
+        if not np.isnan(top[b]) and not top[b] <= out[p]:
+            out[p] = top[b]
+    return out
+
+
 def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE) / "out"
     out.mkdir(parents=True, exist_ok=True)
@@ -115,6 +128,7 @@ def run(ctx: Context) -> StageReport:
     dem = load_dem(ctx, "dem5")
     y = sample_dem(dem, sx, sz) if len(pts) else np.zeros(0)
 
+    roofs = roof_tops(pts, bld) if len(pts) else np.zeros(0)
     links = link_buildings(pts, [r["location"].get("osm") for _, r in content], shapes, bld)
     era = pd.read_csv(ctx.paths.build("04_era_classify") / "era.csv", usecols=["building_id", "notable_id"])
     notable: dict[str, list[int]] = {}
@@ -124,7 +138,9 @@ def run(ctx: Context) -> StageReport:
     recs = []
     for i, (rtype, r) in enumerate(content):
         bl = sorted(set(links[i]) | set(notable.get(r["id"], []))) if in_area[i] else []
-        recs.append(record(rtype, r, (float(sx[i]), float(sz[i])), float(y[i]), bool(in_area[i]), bl))
+        rec = record(rtype, r, (float(sx[i]), float(sz[i])), float(y[i]), bool(in_area[i]), bl)
+        rec["roof"] = None if np.isnan(roofs[i]) else round(float(roofs[i]), 1)
+        recs.append(rec)
     data = content_json(recs, rep.counts["coordinate_checks"], ctx.area.name)
     blob = gzip.compress(json.dumps(data, ensure_ascii=False, sort_keys=True).encode(), mtime=0)
     (out / "content.json.gz").write_bytes(blob)

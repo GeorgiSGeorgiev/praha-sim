@@ -25,7 +25,7 @@ export class Picker {
   /** Landmark models (loaded after the tiles start): picked as their building. */
   landmarks: LandmarkLayer | null = null;
   /** Place markers (found curiosities, street art): picked as places when nearer than any building. */
-  markers: MarkerLayer | null = null;
+  markers: MarkerLayer[] = [];
 
   constructor(
     private readonly tiles: TileManager,
@@ -43,7 +43,11 @@ export class Picker {
     for (const v of this.tiles.views()) if (v.buildings) this.meshes.push(v.buildings);
     if (this.landmarks) this.meshes.push(...this.landmarks.meshes);
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
-    const marker = this.markers?.pickRay(this.ray.ray);
+    let marker: { id: string; distance: number } | null = null;
+    for (const layer of this.markers) {
+      const m = layer.pickRay(this.ray.ray);
+      if (m && (!marker || m.distance < marker.distance)) marker = m;
+    }
     if (marker && (!hit || marker.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, place: marker.id };
     if (!hit || !hit.face) return null;

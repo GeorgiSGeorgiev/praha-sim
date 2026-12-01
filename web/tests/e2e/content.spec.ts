@@ -71,6 +71,31 @@ test.describe('content', () => {
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(vent!.name.en);
   });
 
+  test('street art is found the same way and shows a placeholder card in the gallery', async () => {
+    const page = s.page();
+    type Praha = {
+      place(id: string): Promise<{ x: number; z: number; name: { en: string } } | null>;
+      look(x: number, z: number, d: number, h: number, p: number): void;
+    };
+    const wall = await page.evaluate(() =>
+      (window as unknown as { __praha: Praha }).__praha.place('lennon-wall'),
+    );
+    expect(wall).not.toBeNull();
+    await page.evaluate(
+      (v) => (window as unknown as { __praha: Praha }).__praha.look(v!.x, v!.z, 220, 90, 45),
+      wall,
+    );
+    const toast = page.locator('.toast');
+    await expect(toast).toContainText('Street art found', { timeout: 15_000 });
+    await toast.getByRole('button', { name: 'Open' }).click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText(wall!.name.en);
+    await expect(panel.getByText('never the artwork itself')).toBeVisible();
+    await page.locator('.collection > button').click();
+    await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();
+    await page.locator('.collection > button').click();
+  });
+
   test('a statue without a building of its own opens as a place', async () => {
     const page = s.page();
     await searchFor('Jan Hus Memorial', 'Jan Hus Memorial');

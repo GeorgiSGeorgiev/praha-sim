@@ -66,7 +66,7 @@ async function start(): Promise<void> {
       app.look(x, z, distance, heading, pitch, false),
     // curated place by id (content.json) and the number of place markers on the map
     place: async (id: string) => (await loadContent(catalog))?.byId.get(id) ?? null,
-    markers: () => app.markers.mesh.count,
+    markers: () => app.markers.pin.size + app.markers.panel.size,
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
     lens: () => app.interaction.lens(),

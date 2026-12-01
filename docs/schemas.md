@@ -145,7 +145,7 @@ Curated places (M3) from `data/curated/` content files: `notable_buildings`, `la
 
 `{ version: 1, area, records: [...], byBuilding: { "<building id>": [record id, …] }, meta: { checks, verified: [min, max], counts } }`
 - Record:
-  - Common fields: id, type (`notable | landmark | curiosity | street_art | place | company | office_centre`), name {cs, en}, x, z (scene), y (ground, absolute m; null outside the DEM), inArea, buildings (ids, only inside the area), district, summary {cs, en}, sources [{url, title}], verified, confidence, estimate, image (Commons {commons, author, license} or null), osm, wikidata.
+  - Common fields: id, type (`notable | landmark | curiosity | street_art | place | company | office_centre`), name {cs, en}, x, z (scene), y (ground, absolute m; null outside the DEM), roof (highest roof within 8 m, absolute m, or null; markers stand on it), inArea, buildings (ids, only inside the area), district, summary {cs, en}, sources [{url, title}], verified, confidence, estimate, image (Commons {commons, author, license} or null), osm, wikidata.
   - Type-specific fields, from the YAML (`content/pack.py` EXTRA): built, architect, style, facts, height {value, estimate} (landmark); kind, hint, radius (curiosity, street art); artist, year, ephemeral, legalWall, link (street art); kind = place type, subtype (place); company, address, officeCentre, sourceType (company); address, tenants (office centre).
 - A landmark facts record and the notable record with the same id are merged into one `landmark` record: the facts win, and the notable record fills gaps such as its summary.
 - Building links come from three rules, in order:

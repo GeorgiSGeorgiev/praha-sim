@@ -82,6 +82,17 @@ CATEGORIES = [
     (19, "sports", [("leisure", {"sports_centre", "stadium", "fitness_centre", "sports_hall", "ice_rink"})]),
     (20, "fuel", [("amenity", {"fuel", "charging_station"})]),
     (21, "bank", [("amenity", {"bank", "atm"})]),
+    # M3: utilities (power, water, waste) and sports pitches (courts and fields, mostly areas)
+    (
+        22,
+        "utility",
+        [
+            ("power", {"substation", "plant"}),
+            ("man_made", {"water_works", "wastewater_plant", "water_tower", "reservoir_covered"}),
+            ("amenity", {"waste_transfer_station"}),  # not street recycling bins: they would snap to houses
+        ],
+    ),
+    (23, "pitch", [("leisure", {"pitch", "track"})]),
 ]
 CATEGORY_ID = {name: cid for cid, name, _ in CATEGORIES}
 MERGE_M = 30.0
@@ -89,7 +100,9 @@ PT_MERGE_M = 80.0
 WHERE = (
     "amenity IS NOT NULL OR shop IS NOT NULL OR tourism IS NOT NULL OR healthcare IS NOT NULL "
     "OR leisure IN ('swimming_pool','water_park','sports_centre','stadium','fitness_centre','sports_hall',"
-    "'ice_rink') OR sport = 'swimming' OR office IN ('government','diplomatic') "
+    "'ice_rink','pitch','track') OR sport = 'swimming' OR office IN ('government','diplomatic') "
+    "OR power IN ('substation','plant') "
+    "OR man_made IN ('water_works','wastewater_plant','water_tower','reservoir_covered') "
     "OR emergency = 'ambulance_station' OR public_transport IN ('platform','station') "
     "OR railway IN ('tram_stop','station','halt','subway_entrance') OR highway = 'bus_stop'"
 )

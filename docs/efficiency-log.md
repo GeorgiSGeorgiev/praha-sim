@@ -231,3 +231,24 @@ Track whether that actually happens.
   - `role:` keys in the curated parts let generators stay generic while the IPR bodies of naves stay untouched.
 - Hurt / missing: no in-app hook exposes the scene or the landmark list, so checks went through screenshots.
 - Setup change proposed: none.
+
+### 2026-12-01 — M2b round 8 — user list items 0–7, landmarks ×5, modular landmark pipeline, perf, follow-ups
+- Outcome: done and pushed (frame, terrain, water, tunnels, bridges, 80 landmarks, perf, seasons, grass); visual gate not met (3.13).
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 8 (C 135k, D 148k, E 105k, F 86k, G 104k, Charles Bridge 42k, U Hybernů/Palladium 42k), visual-reviewer × 1 (87k)
+- Files read (approx.): 70; large reads avoided via: `pp stats` report counts (the new `ground_alignment`, `tunnel_portals`, `use_from_sights`), contact sheets of Playwright screenshots instead of single images, pixel diffs for the perf A/B
+- Rework:
+  - The frame offset needed three passes. First +towgs84 on LOCAL_PROJ. Then I pinned the wrong S-JTSK variant (3) from a road/raster fit. With it, OSM-to-IPR building matching dropped 9 %. The real cause was ArcGIS reprojecting the IPR layers.
+    - Lesson: when two checks disagree, find which source is the odd one before changing the shared transformation.
+  - Landmark clipping needed three passes: centroid test (holes), then a circle wider than the tower (rings), then plan and top (domes in pits).
+  - Tunnel portals needed three passes: missing mouths (split ways), then one per track (stacked), then merged.
+  - The user found most of these from the deployed site before my own screenshots did. Close, steep views of every changed object should be part of the check, not wide shots only.
+- Helped:
+  - The research batches ran in the background while terrain work went on.
+  - `pp stats` counts made each fix measurable.
+  - Pixel diffs before and after proved the perf work changed nothing visible.
+- Hurt / missing:
+  - The researchers had no shell, so `validate-curated` ran in the main session.
+  - Overpass was often rate-limited, so the researchers used the maps.mail.ru mirror.
+  - `run-perf` place lookups fail after the first viewpoint in custom lists. Using `--only` per viewpoint works around it.
+- Setup change proposed: a short checklist in `perf-check`. After visual changes, shoot close and steep views of every touched object, plus a contact sheet. Applied below.

@@ -43,3 +43,4 @@ After `bench:visual`, ask the `visual-reviewer` agent to score each screenshot a
 - Never use `flat` varyings in building shaders: on Windows, ANGLE (D3D11) rewrites every indexed draw for them, which doubled the frame time on the UHD 630. Values that are constant per quad interpolate exactly anyway.
 - `--shots` writes one PNG per viewpoint and each tier overwrites the last, so take benchmark screenshots with a single tier (`--tiers medium --shots`).
 - A/B profiling: `npm run perf -- --tiers medium --query facade=0` (facade off) vs `facade=2`; compare means, since p95 is quantised to vsync steps.
+- After any visual change, shoot **close, steep views of every touched object** (`--viewpoints <file> --shots --out <dir> --measure 100`, one `--only` run per named place) and look at them as a contact sheet. Wide benchmark shots hid holes, stacked portals and floating statues that the user then found.

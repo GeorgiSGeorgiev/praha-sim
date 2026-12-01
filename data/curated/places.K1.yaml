@@ -1,0 +1,219 @@
+# Cemeteries and crematoria (city-wide). Hand-checked 2026-12-02.
+# Positions are OSM outline centres, each confirmed to lie inside the outline (Overpass is_in) except where a note says otherwise.
+# Details from the administrator (Hřbitovy a pohřební služby hl. m. Prahy, hpspraha.cz / hrbitovy.cz), Prague City Tourism and the Jewish Museum.
+
+- id: olsany-cemeteries
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Olšanské hřbitovy", en: "Olšany Cemeteries" }
+  location: { lat: 50.08054, lon: 14.46953, osm: "relation/4778195", wikidata: "Q2661974" }
+  district: "Praha 3"
+  summary:
+    en: "Prague's largest cemetery complex, more than 50 ha in 12 linked cemeteries split by Jana Želivského street. It began as a plague burial ground in 1680. Jan Palach and Jan Werich rest here."
+    cs: "Největší pražský hřbitovní komplex, přes 50 ha a 12 navazujících hřbitovů rozdělených ulicí Jana Želivského. Vznikl roku 1680 jako morový hřbitov. Leží zde Jan Palach a Jan Werich."
+  address: "Vinohradská, 130 00 Praha 3 (main entrances)"
+  built: 1680
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/olsanske-hrbitovy/", title: "Prague City Tourism: Olšanské hřbitovy", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/4778195", title: "OpenStreetMap: Olšanské hřbitovy", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vysehrad-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Vyšehradský hřbitov a Slavín", en: "Vyšehrad Cemetery and Slavín" }
+  location: { lat: 50.06463, lon: 14.41791, osm: "relation/422679", wikidata: "Q118967" }
+  district: "Praha 2"
+  summary:
+    en: "National cemetery beside the Vyšehrad basilica, given its present form in 1869, with about 600 notable people. The Slavín tomb (1889-1893) stands in it. Dvořák, Smetana and Čapek are buried here."
+    cs: "Národní hřbitov u vyšehradské baziliky, dnešní podobu dostal roku 1869, pohřbeno je asi 600 významných osobností. Stojí v něm hrobka Slavín (1889-1893). Leží zde Dvořák, Smetana a Čapek."
+  address: "Štulcova, 128 00 Praha 2"
+  built: 1869
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/vysehradsky-hrbitov-a-slavin/", title: "Prague City Tourism: Vyšehradský hřbitov a Slavín", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/422679", title: "OpenStreetMap: Vyšehradský hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  note: "built is the year the cemetery took its present form; the page also mentions an older burial ground from 1260 and a churchyard from 1660. slavin.cz not used (not reachable); the Slavín design is by Antonín Wiehl per Prague City Tourism."
+  image: null
+
+- id: old-jewish-cemetery
+  type: cemetery
+  subtype: jewish-cemetery
+  name: { cs: "Starý židovský hřbitov", en: "Old Jewish Cemetery" }
+  location: { lat: 50.08960, lon: 14.41710, osm: "way/27376003", wikidata: "Q438026" }
+  district: "Praha 1"
+  summary:
+    en: "Walled burial ground of Josefov, used from the early 1400s until 1787. The oldest surviving gravestone is from 1439. Rabbi Löw and Mordechai Maisel are buried here. Open as part of the Jewish Museum."
+    cs: "Hřbitov v Josefově, užívaný od počátku 15. století do roku 1787. Nejstarší dochovaný náhrobek je z roku 1439. Leží zde rabi Löw a Mordechaj Maisl. Přístupný v rámci Židovského muzea."
+  address: "Široká 3, 110 00 Praha 1"
+  built: 1439
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/jewish-museum-in-prague-old-jewish-cemetery-stary-zidovsky-hrbitov/", title: "Prague City Tourism: Old Jewish Cemetery", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/27376003", title: "OpenStreetMap: Starý židovský hřbitov outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  note: "built is the year of the oldest surviving gravestone, not the founding (probably around 1400 per the source). The point was ray-cast inside the OSM polygon, which is thin and L-shaped; the outline centre is not reliable. jewishmuseum.cz was unreachable on 2026-12-02."
+  image: null
+
+- id: new-jewish-cemetery
+  type: cemetery
+  subtype: jewish-cemetery
+  name: { cs: "Nový židovský hřbitov", en: "New Jewish Cemetery" }
+  location: { lat: 50.08043, lon: 14.47720, osm: "relation/14102658", wikidata: "Q932942" }
+  district: "Praha 3"
+  summary:
+    en: "Jewish cemetery next to the Olšany complex, opened in 1890 after the old one in Žižkov closed. It is over ten times larger than the Old Jewish Cemetery in Josefov. Franz Kafka lies here."
+    cs: "Židovský hřbitov vedle Olšan, otevřený roku 1890 po uzavření starého hřbitova na Žižkově. Je více než desetkrát větší než Starý židovský hřbitov v Josefově. Leží zde Franz Kafka."
+  address: "Izraelská 1, 130 00 Praha 3"
+  built: 1890
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/novy-zidovsky-hrbitov/", title: "Prague City Tourism: Nový židovský hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/14102658", title: "OpenStreetMap: Nový židovský hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: malvazinky-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Malvazinecký hřbitov (Malvazinky)", en: "Malvazinky Cemetery" }
+  location: { lat: 50.06160, lon: 14.38686, osm: "relation/14236534", wikidata: "Q12021228" }
+  district: "Praha 5"
+  summary:
+    en: "Smíchov's main cemetery, consecrated on 31 December 1876 and now 7.58 ha. The neo-Romanesque church of St Philip and James (1896) stands in it. Karel Gott and Jakub Arbes are buried here."
+    cs: "Hlavní smíchovský hřbitov, vysvěcený 31. 12. 1876, dnes o rozloze 7,58 ha. Stojí v něm novorománský kostel sv. Filipa a Jakuba (1896). Leží zde Karel Gott a Jakub Arbes."
+  address: "U Smíchovského hřbitova 1, 150 00 Praha 5"
+  built: 1876
+  sources:
+    - { url: "https://hpspraha.cz/hrbitovy-a-hroby/hrbitovni-spravy/hrbitovni-sprava-malvazinky-a-bubenec/malvazinecky-hrbitov/", title: "HPS Praha: Malvazinecký hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/14236534", title: "OpenStreetMap: hřbitov Malvazinky", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: dablice-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Ďáblický hřbitov", en: "Ďáblice Cemetery" }
+  location: { lat: 50.13575, lon: 14.48070, osm: "relation/14569787", wikidata: "Q8079842" }
+  district: "Praha-Ďáblice"
+  summary:
+    en: "Prague's second-largest cemetery, built in 1912-1914 to a design by Vlastislav Hofman and called the only cubist cemetery in the world. A national cultural monument with a memorial ground for victims of Nazi and communist terror."
+    cs: "Druhý největší pražský hřbitov z let 1912-1914 podle návrhu Vlastislava Hofmana, označovaný za jediný kubistický hřbitov na světě. Národní kulturní památka s pietním územím obětí nacistického a komunistického teroru."
+  address: "Ďáblická 564/2a, 182 00 Praha 8"
+  built: 1912
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/dablicky-hrbitov/", title: "Prague City Tourism: Ďáblický hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/14569787", title: "OpenStreetMap: Ďáblický hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  note: "No notable burials named because the source names none."
+  image: null
+
+- id: malostransky-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Malostranský hřbitov", en: "Malá Strana Cemetery" }
+  location: { lat: 50.07168, lon: 14.39183, osm: "way/49788494", wikidata: "Q8513160" }
+  district: "Praha 5"
+  summary:
+    en: "Heritage cemetery on Plzeňská street in Smíchov and Košíře, the left-bank city burial ground until 1884. Known for Empire-style tomb sculpture. The singer Josefina Dušková and painter Antonín Mánes are buried here."
+    cs: "Památkově chráněný hřbitov na Plzeňské ve Smíchově a Košířích, do roku 1884 městské pohřebiště levého břehu. Známý empírovou náhrobní plastikou. Leží zde zpěvačka Josefina Dušková a malíř Antonín Mánes."
+  address: "Plzeňská, 150 00 Praha 5"
+  built: 1680
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/malostransky-hrbitov/", title: "Prague City Tourism: Malostranský hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/49788494", title: "OpenStreetMap: Malostranský hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+  note: "Founding year 1680 (plague burial ground) is from Prague City Tourism; other secondary sources give 1786 for the cemetery in its present role, so the year is not settled. Last burial December 1884; closed to visitors 2001, reopened June 2016."
+  image: null
+
+- id: bubenec-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Bubenečský hřbitov", en: "Bubeneč Cemetery" }
+  location: { lat: 50.10800, lon: 14.39924, osm: "way/38066853" }
+  district: "Praha 6"
+  summary:
+    en: "Small cemetery of 1.69 ha opened in 1888-1889 and doubled in 1909, with a few tombstones by František Bílek. The actress Irena Kačírková and aviation pioneer Božena Laglerová are buried here."
+    cs: "Malý hřbitov o rozloze 1,69 ha, otevřený v letech 1888-1889 a roku 1909 zdvojnásobený, s několika náhrobky Františka Bílka. Leží zde herečka Irena Kačírková a průkopnice letectví Božena Laglerová."
+  address: "Antonína Čermáka 84/2, 160 00 Praha 6"
+  built: 1888
+  sources:
+    - { url: "https://hpspraha.cz/hrbitovy-a-hroby/hrbitovni-spravy/hrbitovni-sprava-malvazinky-a-bubenec/bubenecsky-hrbitov/", title: "HPS Praha: Bubenečský hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/38066853", title: "OpenStreetMap: Hřbitov Bubeneč", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  note: "No Wikidata item found on the OSM way. The old Bubeneč cemetery Na Skalce (OSM way/317981869) is a separate, disused site and is not this record."
+  image: null
+
+- id: vinohrady-cemetery
+  type: cemetery
+  subtype: cemetery
+  name: { cs: "Vinohradský hřbitov", en: "Vinohrady Cemetery" }
+  location: { lat: 50.07628, lon: 14.48223, osm: "relation/14183302", wikidata: "Q7058609" }
+  district: "Praha 10"
+  summary:
+    en: "Opened in 1885 for the then-separate town of Královské Vinohrady, now over 9.5 ha and the second largest in Prague by burials. More than 400 notable people lie here, among them Václav Havel and Otto Gutfreund."
+    cs: "Otevřen roku 1885 pro tehdy samostatné Královské Vinohrady, dnes přes 9,5 ha a podle počtu pohřbených druhý největší v Praze. Leží zde přes 400 významných osobností, mj. Václav Havel a Otto Gutfreund."
+  address: "Vinohradská 294/212, 100 00 Praha 10"
+  built: 1885
+  sources:
+    - { url: "https://hpspraha.cz/hrbitovy-a-hroby/hrbitovni-spravy/hrbitovni-sprava-vinohrady/vinohradsky-hrbitov/", title: "HPS Praha: Vinohradský hřbitov", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/14183302", title: "OpenStreetMap: Vinohradský hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: motol-cemetery-crematorium
+  type: cemetery
+  subtype: crematorium
+  name: { cs: "Motolský hřbitov a krematorium", en: "Motol Cemetery and Crematorium" }
+  location: { lat: 50.06439, lon: 14.32588, osm: "relation/5950710", wikidata: "Q24282929" }
+  district: "Praha 5"
+  summary:
+    en: "Crematorium complex on a wooded slope on Plzeňská street, designed by Josef Karel Říha. The cemetery holds urns only, with an urn grove and scattering lawns. The explorer A. V. Frič and the actress Stella Zázvorková are buried here."
+    cs: "Krematorium na zalesněném svahu u Plzeňské, jehož autorem je Josef Karel Říha. Hřbitov je jen urnový, s urnovým hájem a loukami rozptylu. Leží zde cestovatel A. V. Frič a herečka Stella Zázvorková."
+  address: "Plzeňská 233, 150 00 Praha 5"
+  sources:
+    - { url: "https://hpspraha.cz/hrbitovy-a-hroby/hrbitovni-spravy/hrbitovni-sprava-motol/motolsky-hrbitov/", title: "HPS Praha: Motolský hřbitov", accessed: 2026-12-02 }
+    - { url: "https://hpspraha.cz/pohrebni-sluzby/krematoria/", title: "HPS Praha: Krematoria", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/5950710", title: "OpenStreetMap: Motolský hřbitov", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+  note: "Opening year is not stated on the administrator's pages (one secondary source says the 1950s), so built is omitted. The OSM outline covers the cemetery; the crematorium building itself has no separate OSM crematorium way in the search, so the point is the cemetery outline centre (inside the outline)."
+  image: null
+
+- id: strasnice-crematorium
+  type: cemetery
+  subtype: crematorium
+  name: { cs: "Krematorium Strašnice", en: "Strašnice Crematorium" }
+  location: { lat: 50.07614, lon: 14.48467, osm: "way/36250811", wikidata: "Q7622612" }
+  district: "Praha 10"
+  summary:
+    en: "Constructivist crematorium by Alois Mezera, opened on 23 January 1932 and described by the operator as Europe's largest by floor area. Its main ceremony hall is 450 m2 and 16 m high. A listed cultural monument."
+    cs: "Konstruktivistické krematorium Aloise Mezery, slavnostně otevřené 23. ledna 1932, podle provozovatele největší v Evropě podle zastavěné plochy. Velká obřadní síň má 450 m2 a výšku 16 m. Kulturní památka."
+  address: "Vinohradská 214, 100 00 Praha 10"
+  built: 1932
+  sources:
+    - { url: "https://hpspraha.cz/pohrebni-sluzby/krematoria/krematorium-strasnice/", title: "HPS Praha: Krematorium Strašnice", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/36250811", title: "OpenStreetMap: Krematorium Strašnice", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  note: "Page says construction began in 1929 and took four years, which does not fit a 1932 opening; built uses the opening year. Cremations began 4 April 1932."
+  image: null

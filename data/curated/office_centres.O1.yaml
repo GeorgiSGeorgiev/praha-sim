@@ -1,0 +1,220 @@
+- id: florentinum-offices
+  name: { cs: "Florentinum", en: "Florentinum" }
+  location: { lat: 50.08917, lon: 14.43527, osm: "relation/3679169", wikidata: "Q30342922" }
+  district: "Praha 1"
+  summary:
+    en: "Mixed-use office block with a shopping passage and food court between Florenc and the city centre. Opened in 2013 (opening date per press, not the official site)."
+    cs: "Smíšený kancelářský komplex s obchodním pasážem a food courtem mezi Florencí a centrem. Otevřen 2013 (datum podle tisku, ne podle oficiálního webu)."
+  address: "Na Florenci 2116/15, 110 00 Praha 1"
+  built: 2013
+  tenants: ["Fruitisimo fresh bar", "Ligne Roset", "Libor Šula The Salon", "Albert", "Generali Česká pojišťovna", "Motel One Prague", "Tescoma", "BodyBody"]
+  sources:
+    - { url: "https://www.florentinum.cz/en/", title: "Florentinum official site (address, tenant names, read 2026-12-02)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/3679169", title: "OpenStreetMap relation", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Tenant list is what the homepage names and mixes retail, hotel and office users; year 2013 from press (opened 14 Oct 2013), not from the official site."
+  estimate: false
+  image: null
+
+- id: main-point-karlin
+  name: { cs: "Main Point Karlín", en: "Main Point Karlín" }
+  location: { lat: 50.09347, lon: 14.44414, osm: "relation/2301243", wikidata: "Q29982353" }
+  district: "Praha 8"
+  summary:
+    en: "Office building on Rohan Island in Karlín, owned by VIG ND. The official site shows the insurers Kooperativa and ČPP as its brands but does not list tenants."
+    cs: "Kancelářská budova na Rohanském ostrově v Karlíně, vlastní ji VIG ND. Oficiální web uvádí značky Kooperativa a ČPP, nájemce ale neuvádí."
+  address: "Pobřežní 665/21, 186 00 Praha 8"
+  tenants: []
+  sources:
+    - { url: "https://www.mainpointkarlin.cz/", title: "Main Point Karlín official site", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/2301243", title: "OpenStreetMap relation", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Build year not sourced (archiweb suggests about 2009-2011, unclear); tenants left empty because the site does not say who rents. Relation centre used for lat/lon."
+  estimate: false
+  image: null
+
+- id: corso-karlin-offices
+  name: { cs: "Corso Karlín", en: "Corso Karlín" }
+  location: { lat: 50.09181, lon: 14.45147, osm: "way/49340950", wikidata: "Q63975334" }
+  district: "Praha 8"
+  summary:
+    en: "Karlín office building owned by the Fond NEMO property fund, about 9,500 m2 of lettable space and 124 parking spaces according to the owner's page."
+    cs: "Kancelářská budova v Karlíně ve vlastnictví realitního fondu NEMO; podle stránky vlastníka asi 9 500 m2 pronajímatelné plochy a 124 parkovacích míst."
+  address: "Křižíkova 237/36a, 186 00 Praha 8"
+  tenants: []
+  sources:
+    - { url: "https://cm-n.cz/nemovitosti/corso-karlin", title: "ČMN property page (address, area; news dated up to 2024-01-29)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/49340950", title: "OpenStreetMap way", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "The OSM outline is the whole Corso block and its centre is about 70 m from the address node; no tenants named by the owner."
+  estimate: false
+  image: null
+
+- id: apeiron-karlin
+  name: { cs: "Apeiron", en: "Apeiron" }
+  location: { lat: 50.09398, lon: 14.44958, osm: "way/42147133" }
+  district: "Praha 8"
+  summary:
+    en: "Karlín office building on Sokolovská owned by Fond NEMO, with about 12,500 m2 of lettable space per the owner."
+    cs: "Kancelářská budova v Karlíně na Sokolovské ve vlastnictví fondu NEMO; podle vlastníka asi 12 500 m2 pronajímatelné plochy."
+  address: "Sokolovská 192/79, 186 00 Praha 8"
+  tenants: []
+  sources:
+    - { url: "https://cm-n.cz/nemovitosti/apeiron", title: "ČMN property page (news dated up to 2025-06-17)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/42147133", title: "OpenStreetMap way", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: churchill-square
+  name: { cs: "Churchill Square (Churchill I a II)", en: "Churchill Square (Churchill I and II)" }
+  location: { lat: 50.08405, lon: 14.43968, osm: "way/1132256496", wikidata: "Q104246416" }
+  district: "Praha 2"
+  summary:
+    en: "Office complex beside the main railway station and Winston Churchill Square, about 33,000 m2 lettable in the two buildings. Owned 100% by ČMN since November 2024 (per trade press)."
+    cs: "Kancelářský komplex u hlavního nádraží a náměstí Winstona Churchilla, asi 33 000 m2 pronajímatelné plochy ve dvou budovách. Od listopadu 2024 celý patří ČMN (podle odborného tisku)."
+  address: "Italská 2581/67 a 2584/69, 120 00 Praha 2"
+  tenants: ["Next.Move"]
+  sources:
+    - { url: "https://cm-n.cz/nemovitosti/churchill-i-ii", title: "ČMN property page (address, area; tenant Next.Move, news item 2025-10-02)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/1132256496", title: "OpenStreetMap way (Churchill I)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Position is the Churchill I outline only; Churchill II lies about 90 m north-east. The owner's page names just one tenant. Build year not given there."
+  estimate: false
+  image: null
+
+- id: smichov-gate
+  name: { cs: "Smíchov Gate", en: "Smíchov Gate" }
+  location: { lat: 50.07211, lon: 14.39990, osm: "way/30632449" }
+  district: "Praha 5"
+  summary:
+    en: "Office building near Anděl owned by Fond NEMO: about 13,300 m2 lettable area and 130 parking spaces, according to the owner."
+    cs: "Kancelářská budova u Anděla ve vlastnictví fondu NEMO: podle vlastníka asi 13 300 m2 pronajímatelné plochy a 130 parkovacích míst."
+  address: "Plzeňská 3217/16, 150 00 Praha 5"
+  tenants: ["HOCHTIEF"]
+  sources:
+    - { url: "https://cm-n.cz/nemovitosti/smichov-gate", title: "ČMN property page (address, area, tenant mentioned in a photo caption)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/30632449", title: "OpenStreetMap way", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Tenant appears only in a photo caption on the owner's page; build year not sourced. The same page-address is shown for the neighbouring Anděl 17, so Anděl 17 was not added."
+  estimate: false
+  image: null
+
+- id: idea-office-building
+  name: { cs: "IDEA Office Building", en: "IDEA Office Building" }
+  location: { lat: 50.06973, lon: 14.40180, osm: "way/30636484" }
+  district: "Praha 5"
+  summary:
+    en: "Seven-floor office building at Anděl, about 7,200 m2 lettable, built 2005. The owner announced on 23 Oct 2025 that it was fully let."
+    cs: "Sedmipodlažní kancelářská budova na Andělu, asi 7 200 m2 pronajímatelné plochy, dokončena 2005. Vlastník 23. 10. 2025 oznámil plné obsazení."
+  address: "Klicperova 3208/12, 150 00 Praha 5"
+  built: 2005
+  tenants: ["Scott.Weber Workspace", "Embassy of Japan"]
+  sources:
+    - { url: "https://cm-n.cz/nemovitosti/idea-office-building", title: "ČMN property page (area, year, tenants, news 2025-10-23)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/30636484", title: "OpenStreetMap way (start_date 2005-11, address node Klicperova 12 nearby)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: visionary-holesovice
+  name: { cs: "Visionary", en: "Visionary" }
+  location: { lat: 50.10750, lon: 14.44262, osm: "way/539178057", wikidata: "Q55152005" }
+  district: "Praha 7"
+  summary:
+    en: "Class A office building in Holešovice on the corner of Plynární and Argentinská, about 23,000 m2 over seven floors incl. roughly 2,500 m2 of ground-floor retail. Developed by Skanska."
+    cs: "Kancelářská budova třídy A v Holešovicích na rohu Plynární a Argentinské, asi 23 000 m2 na sedmi podlažích včetně zhruba 2 500 m2 obchodů v přízemí. Developer Skanska."
+  address: "Plynární 1617/10, 170 00 Praha 7"
+  built: 2018
+  tenants: []
+  sources:
+    - { url: "https://www.skanska.com/cz/en/commercial-real-estate/all-properties/visionary", title: "Skanska project page (address, size)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/539178057", title: "OpenStreetMap way", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Year 2018 comes from a search snippet of the owner CA Immo page (completed April 2018); that page returned 404 when fetched. Skanska page names no tenants."
+  estimate: false
+  image: null
+
+- id: quadrio-offices
+  name: { cs: "Quadrio (kanceláře)", en: "Quadrio offices" }
+  location: { lat: 50.08151, lon: 14.42013, osm: "way/202220820", wikidata: "Q27077339" }
+  district: "Praha 1"
+  summary:
+    en: "Offices above the Quadrio shopping centre at Národní třída metro; about 17,000 m2 of office and 8,000 m2 of retail GLA per owner CPI Property Group."
+    cs: "Kanceláře nad obchodním centrem Quadrio u metra Národní třída; podle vlastníka CPI Property Group asi 17 000 m2 kanceláří a 8 000 m2 obchodů."
+  address: "Purkyňova 2121/3, 110 00 Praha 1"
+  tenants: []
+  sources:
+    - { url: "https://cpipg.com/en/portfolio/quadrio", title: "CPI Property Group, Quadrio (address, areas)", accessed: 2026-12-02 }
+    - { url: "https://www.quadrio.cz/en/offices", title: "Quadrio offices page (office address; floors marked leased, no names)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  note: "Retail entrance address is Spálená 2121/22. Opening year not verified."
+  estimate: false
+  image: null
+
+- id: danube-house
+  name: { cs: "Danube House", en: "Danube House" }
+  location: { lat: 50.09433, lon: 14.44333, osm: "way/33088321", wikidata: "Q11774269" }
+  district: "Praha 8"
+  summary:
+    en: "First office building of the Riverside Karlín campus on the Vltava bank, completed 2003. Being refurbished as 'The New Danube House' (new facade, interior atrium walkway)."
+    cs: "První kancelářská budova kampusu Riverside Karlín na břehu Vltavy, dokončena 2003. Prochází přestavbou jako 'The New Danube House' (nová fasáda, vnitřní lávka v atriu)."
+  address: "Karolinská 650/1, 186 00 Praha 8"
+  built: 2003
+  tenants: []
+  sources:
+    - { url: "https://www.riversidekarlin.cz/en", title: "Riverside Karlín campus site (renovation; no tenants for this building)", accessed: 2026-12-02 }
+    - { url: "https://caimmo.com/en/press-corner/news/news-detail/ca-immo-introduces-riverside-karlin-park-and-office-campus-the-now-completed-and-newly-renamed-prague-hotspot-for-both-leisure-and-business", title: "CA Immo press release 2023-09-20 (campus, 85,000 m2 total)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/33088321", title: "OpenStreetMap way (address Karolinská 650/1)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Year 2003 from a search snippet of the CA Immo project page (404 on fetch). Refurbishment completion was expected early 2026, current state not confirmed."
+  estimate: false
+  image: null
+
+- id: nile-house
+  name: { cs: "Nile House", en: "Nile House" }
+  location: { lat: 50.09417, lon: 14.44509, osm: "way/33088323", wikidata: "Q12040940" }
+  district: "Praha 8"
+  summary:
+    en: "Office building of the Riverside Karlín campus beside Danube House, completed 2005 and designed by Kohn Pedersen Fox with Atrea. The campus has five buildings and 85,000 m2 in all."
+    cs: "Kancelářská budova kampusu Riverside Karlín vedle Danube House, dokončena 2005, navrhli Kohn Pedersen Fox s ateliérem Atrea. Kampus má pět budov a celkem 85 000 m2."
+  address: "Rohanské nábřeží, Praha 8 - Karlín"
+  built: 2005
+  tenants: []
+  sources:
+    - { url: "https://www.riversidekarlin.cz/en", title: "Riverside Karlín campus site (lists Nile House; no tenants)", accessed: 2026-12-02 }
+    - { url: "https://caimmo.com/en/press-corner/news/news-detail/ca-immo-introduces-riverside-karlin-park-and-office-campus-the-now-completed-and-newly-renamed-prague-hotspot-for-both-leisure-and-business", title: "CA Immo press release 2023-09-20", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/33088323", title: "OpenStreetMap way", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Street number not found on any official page, so the address is only the street; year 2005 and architects from search snippets (project page 404 on fetch)."
+  estimate: false
+  image: null
+
+- id: palac-myslbek
+  name: { cs: "Palác Myslbek", en: "Myslbek Palace" }
+  location: { lat: 50.08601, lon: 14.42508, osm: "relation/12549503", wikidata: "Q12043595" }
+  district: "Praha 1"
+  summary:
+    en: "Shopping gallery with offices on upper floors, linking Na Příkopě and Ovocný trh in the Old Town. Refurbished in recent years."
+    cs: "Obchodní galerie s kancelářemi v horních podlažích, spojuje Na Příkopě a Ovocný trh ve Starém Městě. V nedávných letech prošla rekonstrukcí."
+  address: "Na Příkopě 19, 110 00 Praha 1"
+  tenants: []
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/myslbek/", title: "Prague City Tourism page (passage description)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/12549503", title: "OpenStreetMap relation (address tags)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "No working official building or owner site found, so no tenants, year or size; address is from OSM tags. Office use is from secondary developer and press snippets."
+  estimate: false
+  image: null

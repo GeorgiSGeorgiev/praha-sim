@@ -1,0 +1,319 @@
+# Sports venues and pools (football, arenas, tennis, public pools, natural swimming, a winter rink).
+# Hand-checked 2026-12-02. Sponsor names are text only; they change often, so names reflect the state on that date.
+# Capacities differ between sources, so most records leave them out.
+
+- id: epet-arena-letna
+  type: sports
+  subtype: stadium
+  name: { cs: "epet ARENA (stadion Letná)", en: "epet ARENA (Letná stadium)" }
+  location: { lat: 50.09971, lon: 14.41589, osm: "relation/50276", wikidata: "Q60103" }
+  district: "Praha 7"
+  summary:
+    en: "Home ground of AC Sparta Praha on the Letná plateau above the Vltava. Sparta has played here since 1917. The present stands date from a general renovation in 1994, and the sponsor name changed in 2022."
+    cs: "Domácí stadion AC Sparta Praha na letenské pláni nad Vltavou. Sparta tu hraje od roku 1917, dnešní podoba vznikla generální rekonstrukcí v roce 1994, sponzorský název se změnil v roce 2022."
+  address: "Milady Horákové 1066/98, 170 00 Praha 7"
+  built: 1994
+  sources:
+    - { url: "https://sparta.cz/en/klub/stadium", title: "AC Sparta Praha: stadium page (history, rebuild 1994, rename 2022)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/50276", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  note: "built: 1994 is the year of the general rebuild to the current form; the site has been used by Sparta since 1917. Capacity is quoted differently by different sources, so it is omitted."
+  estimate: false
+  image: null
+
+- id: fortuna-arena-slavia
+  type: sports
+  subtype: stadium
+  name: { cs: "Fortuna Arena (stadion SK Slavia Praha, dříve Eden)", en: "Fortuna Arena (SK Slavia Praha stadium, formerly Eden)" }
+  location: { lat: 50.06757, lon: 14.47151, osm: "way/4882812", wikidata: "Q64858" }
+  district: "Praha 10"
+  summary:
+    en: "Modern all-seated football stadium in Vršovice, home of SK Slavia Praha. It opened in 2008 as Eden and has carried several sponsor names since; the current one dates from 2022. Capacity is about 19,000."
+    cs: "Moderní stadion ve Vršovicích, domov SK Slavia Praha. Otevřel se roku 2008 jako Eden, od té doby nesl několik sponzorských názvů, současný platí od roku 2022. Kapacita je kolem 19 tisíc diváků."
+  address: "U Slavie 1540/2a, 100 00 Praha 10"
+  built: 2008
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/fortuna-arena-eden-arena-sk-slavia-praha/", title: "Prague.eu (city tourism portal): Fortuna Arena", accessed: 2026-12-02 }
+    - { url: "https://www.kudyznudy.cz/aktivity/stadion-eden-v-praze-vrsovicich", title: "Kudy z nudy (CzechTourism): address", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/4882812", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  note: "Opening date is given as April or May 2008 by different sources, so only the year is used. Capacity 19,370 seats per the city portal; stated here as 'about 19,000'. No dedicated stadium website found; the club site slavia.cz was not fetched."
+  estimate: false
+  image: null
+
+- id: stadion-dolicek
+  type: sports
+  subtype: stadium
+  name: { cs: "Fotbalový stadion Ďolíček", en: "Ďolíček football stadium" }
+  location: { lat: 50.06715, lon: 14.45399, osm: "way/211776888", wikidata: "Q1749400" }
+  district: "Praha 10"
+  summary:
+    en: "Compact, traditional football ground in Vršovice, home of Bohemians 1905. The club has started building a new south stand as the first step of a staged modernisation."
+    cs: "Malý tradiční fotbalový stadion ve Vršovicích, domov klubu Bohemians 1905. Klub zahájil stavbu nové jižní tribuny jako první etapu postupné modernizace."
+  address: "Vršovická 31, 101 00 Praha 10"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/fotbalovy-stadion-dolicek/", title: "Prague.eu (city tourism portal): Ďolíček", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/2890356", title: "ČTK (České noviny): Bohemians begin building the south stand (2025)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/211776888", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Construction status of the south stand comes from a 2025 news report found only in a search snippet; the current state of works was not checked on the club site. Capacity (about 6,300) varies by source, so it is omitted."
+  estimate: false
+  image: null
+
+- id: strahov-great-stadium
+  type: sports
+  subtype: stadium
+  name: { cs: "Velký strahovský stadion", en: "Great Strahov Stadium" }
+  location: { lat: 50.08037, lon: 14.38780, osm: "relation/1515375", wikidata: "Q1353687" }
+  district: "Praha 6"
+  summary:
+    en: "Huge historic stadium on Strahov hill, opened in 1926 for Sokol rallies and later used for spartakiads. Today it is mostly unused, its stands are decaying, and part of the site holds Sparta's training pitches. A protected monument."
+    cs: "Obří historický stadion na Strahově, otevřený roku 1926 pro sokolské slety a později využívaný pro spartakiády. Dnes je většinou nevyužitý, tribuny chátrají a část areálu zabírají tréninková hřiště Sparty. Kulturní památka."
+  address: "Strahovský tunel, 169 00 Praha 6"
+  built: 1926
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/regiony/1834457-strahovsky-stadion-kapacitou-prekonal-jen-rimsky-circus-maximus", title: "Česká televize: history and current use of the stadium (undated article)", accessed: 2026-12-02 }
+    - { url: "https://www.e15.cz/domaci/praha-chce-promenit-strahovsky-stadion-zvazuje-muzeum-1368356", title: "E15: city considers new uses (older article)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/1515375", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Current-use statements come from news articles of unknown or older date; no 2026 decision on the stadium's future was found. The address is a rough locator, not an official postal address."
+  estimate: false
+  image: null
+
+- id: rosicky-stadium
+  type: sports
+  subtype: stadium
+  name: { cs: "Stadion Evžena Rošického", en: "Evžen Rošický Stadium" }
+  location: { lat: 50.08045, lon: 14.38363, osm: "way/1305467256" }
+  district: "Praha 6"
+  summary:
+    en: "Athletics and football stadium on Strahov hill, built in 1926 as a reserve ground for Sokol rallies. It is owned by the Football Association of the Czech Republic and in poor repair. Sparta has a contract to replace it with a new national stadium."
+    cs: "Atletický a fotbalový stadion na Strahově, postavený roku 1926 jako záložní plocha pro sokolské slety. Vlastní ho Fotbalová asociace ČR, stav je havarijní. Sparta má smlouvu na jeho náhradu novým národním stadionem."
+  address: "Strahovský tunel, 169 00 Praha 6"
+  built: 1926
+  sources:
+    - { url: "https://stadiumdb.com/news/2025/04/czech_republic_sparta_prague_signs_agreement_to_rebuild_strahov_stadium", title: "StadiumDB: Sparta signs agreement to rebuild Strahov stadium (April 2025)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/1305467256", title: "OpenStreetMap: stadium outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Status from 2025 news in search snippets only; no construction start was confirmed as of this date. Address is a rough locator."
+  estimate: false
+  image: null
+
+- id: o2-arena
+  type: sports
+  subtype: arena
+  name: { cs: "O2 arena", en: "O2 arena" }
+  location: { lat: 50.10475, lon: 14.49362, osm: "way/14609797", wikidata: "Q692207" }
+  district: "Praha 9"
+  summary:
+    en: "Large multi-purpose indoor arena in Libeň and Prosek, opened in 2004 for the ice hockey World Championship. It hosts HC Sparta Praha, big concerts and other events, with room for up to about 20,000 people."
+    cs: "Velká víceúčelová hala v Libni a na Proseku, otevřená roku 2004 před mistrovstvím světa v hokeji. Hraje v ní HC Sparta Praha, konají se tu velké koncerty a další akce, až pro zhruba 20 tisíc lidí."
+  address: "Českomoravská 2345/17a, 190 00 Praha 9"
+  built: 2004
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/o2-arena/", title: "Prague.eu (city tourism portal): O2 arena", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/14609797", title: "OpenStreetMap: arena outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: stvanice-tennis-centre
+  type: sports
+  subtype: tennis
+  name: { cs: "Tenisový areál Štvanice", en: "Štvanice tennis centre" }
+  location: { lat: 50.09566, lon: 14.43927, osm: "relation/16136623", wikidata: "Q11347608" }
+  district: "Praha 7"
+  summary:
+    en: "Tennis complex with 19 courts on the Štvanice island in the Vltava. The club I. ČLTK runs the courts, and the central court belongs to the Czech Tennis Association. The club has been on the island since 1901."
+    cs: "Tenisový areál s 19 kurty na ostrově Štvanice ve Vltavě. Kurty provozuje I. ČLTK, centrální dvorec patří Českému tenisovému svazu. Klub sídlí na ostrově od roku 1901."
+  address: "Štvanice 38, 170 00 Praha 7"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/tenisovy-areal-stvanice/", title: "Prague.eu (city tourism portal): Tenisový areál Štvanice", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/16136623", title: "OpenStreetMap: Štvanice island (used as the position, not the tennis outline)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "The OSM id and wikidata point to the island, not to the tennis complex; the tennis outline was not found, so position accuracy is probably worse than 20 m within the island. Replace osm with the tennis outline when it is located."
+  estimate: false
+  image: null
+
+- id: sportovni-hala-fortuna
+  type: sports
+  subtype: arena
+  name: { cs: "Sportovní hala Fortuna", en: "Fortuna Sports Hall" }
+  location: { lat: 50.10695, lon: 14.43298, osm: "way/9113423", wikidata: "Q2000294" }
+  district: "Praha 7"
+  summary:
+    en: "Multi-purpose hall at the Výstaviště exhibition grounds, used for ice hockey, concerts, shows and fairs, and a training base of HC Sparta Praha. It was called Tipsport Aréna until May 2022."
+    cs: "Víceúčelová hala u pražského Výstaviště pro hokej, koncerty, show a veletrhy, tréninkové zázemí HC Sparta Praha. Do května 2022 se jmenovala Tipsport Aréna."
+  address: "Za Elektrárnou 419, 170 00 Praha 7"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/sportovni-hala-fortuna/", title: "Prague.eu (city tourism portal): Sportovní hala Fortuna", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/9113423", title: "OpenStreetMap: hall outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Name and use confirmed on the city portal. Capacity (about 14,000 for hockey per the portal; other sources give less) and the hall's opening year were not confirmed, so both are omitted. Some sources place it in Bubeneč rather than Holešovice; district Praha 7 is certain."
+  estimate: false
+  image: null
+
+- id: podoli-swimming-stadium
+  type: pool
+  subtype: indoor-pool
+  name: { cs: "Plavecký stadion Podolí", en: "Podolí Swimming Stadium" }
+  location: { lat: 50.05129, lon: 14.41730, osm: "way/8885559", wikidata: "Q12045555" }
+  district: "Praha 4"
+  summary:
+    en: "Prague's best-known swimming complex on the Vltava: a 50 m indoor pool, a 50 m outdoor pool, an outdoor 33 m pool for diving and water polo and a children's pool. Built from 1959, opened 1965, a cultural monument since 2020."
+    cs: "Nejznámější pražský plavecký areál nad Vltavou: 50m kryté a 50m venkovní bazény, venkovní 33m bazén pro skoky a vodní pólo a dětský bazén. Stavba od 1959, otevřeno 1965, kulturní památka od roku 2020."
+  address: "Podolská 74, 147 50 Praha 4"
+  built: 1965
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/plavecky-stadion-podoli/", title: "Prague.eu (city tourism portal): Plavecký stadion Podolí", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/8885559", title: "OpenStreetMap: complex outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  note: "Operator not named on the city portal; schedules are on pspodoli.cz (not fetched)."
+  estimate: false
+  image: null
+
+- id: aquacentrum-sutka
+  type: pool
+  subtype: indoor-pool
+  name: { cs: "Aquacentrum Šutka", en: "Šutka Aquacentre" }
+  location: { lat: 50.12606, lon: 14.43633, osm: "way/128158762", wikidata: "Q12045550" }
+  district: "Praha 8"
+  summary:
+    en: "City-owned aquapark and swimming complex in Čimice with a 50 m indoor pool, slides, a wild river and saunas. Construction began in the 1980s, stood unfinished for years and the complex opened to the public in 2012-2013."
+    cs: "Městský aquapark a plavecký areál v Čimicích s 50m krytým bazénem, skluzavkami, divokou řekou a saunami. Stavba začala v 80. letech, léta stála nedokončená a pro veřejnost se areál otevřel v letech 2012-2013."
+  address: "Čimická 848/41, 182 00 Praha 8"
+  built: 2012
+  sources:
+    - { url: "https://www.sutka.eu/en/history", title: "Šutka: history (opening, facilities, operator)", accessed: 2026-12-02 }
+    - { url: "https://www.sutka.eu/en/kontakty", title: "Šutka: contact (address, operator Trade Centre Praha)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/128158762", title: "OpenStreetMap: complex outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  note: "Official site: trial operation 13 Dec 2012, festive opening 17 Jan 2013. Operator is the city company Trade Centre Praha."
+  estimate: false
+  image: null
+
+- id: slavia-swimming-stadium
+  type: pool
+  subtype: indoor-pool
+  name: { cs: "Plavecký stadion SK Slavia Praha", en: "SK Slavia Praha Swimming Stadium" }
+  location: { lat: 50.06749, lon: 14.47971, osm: "way/496759774" }
+  district: "Praha 10"
+  summary:
+    en: "Swimming and fitness complex of the Slavia sports club in Vršovice, with a 25 m indoor pool and a 50 m outdoor pool, part of a large club grounds that also has an ice rink and halls."
+    cs: "Plavecký a fitness areál sportovního klubu Slavia ve Vršovicích s 25m krytým a 50m venkovním bazénem, součást velkého klubového areálu se zimním stadionem a halami."
+  address: "Vladivostocká 1460/10, 100 00 Praha 10"
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/slavia-rozsahly-komplex-s-radou-sportovniho-vyzi", title: "Kudy z nudy (CzechTourism): Slavia fitness and pool", accessed: 2026-12-02 }
+    - { url: "https://prague.eu/cs/objevujte/plavecky-stadion-sk-slavia/", title: "Prague.eu (city tourism portal): Plavecký stadion SK Slavia", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/496759774", title: "OpenStreetMap: sports centre outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Pool dimensions from the Kudy z nudy snippet; the club site sk-slavia.cz was not fetched. The OSM outline is the sports-centre area."
+  estimate: false
+  image: null
+
+- id: hostivar-reservoir-beach
+  type: pool
+  subtype: natural-swimming
+  name: { cs: "Koupaliště na Hostivařské přehradě", en: "Hostivař reservoir bathing area" }
+  location: { lat: 50.03901, lon: 14.54192, osm: "relation/19593582", wikidata: "Q11923089" }
+  district: "Praha 10"
+  summary:
+    en: "Fee-charged natural swimming at the Hostivař reservoir in the south-east, with a main beach and a naturist beach, run by a private operator in summer. On 2026-12-02 the operator site showed both beaches as closed (off season)."
+    cs: "Placené přírodní koupání na Hostivařské přehradě na jihovýchodě Prahy s hlavní a nudistickou pláží, v létě provozuje soukromý provozovatel. K 2. 12. 2026 web provozovatele uváděl obě pláže jako zavřené (mimo sezonu)."
+  address: "K Jezeru, 100 00 Praha 10"
+  sources:
+    - { url: "https://www.hostivarskaprehrada.cz/en/", title: "Hostivař reservoir: operator site (Hostik s.r.o.), notices checked 2026-12-02", accessed: 2026-12-02 }
+    - { url: "https://prague.eu/cs/objevujte/hostivarska-prehrada/", title: "Prague.eu (city tourism portal): Hostivařská přehrada", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/19593582", title: "OpenStreetMap: reservoir", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM/Wikidata are the whole reservoir; the lat/lon is the reservoir centre, not the beach, so the position is far worse than 20 m for the beach itself. Season dates for 2026 were not stated on the operator page. Some sources place the area in Praha 15."
+  estimate: false
+  image: null
+
+- id: divoka-sarka-swimming-pool
+  type: pool
+  subtype: outdoor-pool
+  name: { cs: "Koupaliště Divoká Šárka", en: "Divoká Šárka outdoor pools" }
+  location: { lat: 50.09908, lon: 14.31927, osm: "way/51208407" }
+  district: "Praha 6"
+  summary:
+    en: "Summer outdoor swimming area in the Šárka valley with two 30 m pools, a paddling pool and slides, filled with spring water. Open roughly June to September, about ten minutes on foot from the tram terminus."
+    cs: "Letní koupaliště v Šáreckém údolí se dvěma 30m bazény, brouzdalištěm a skluzavkami, napouštěné pramenitou vodou. Otevřeno zhruba od června do září, od konečné tramvaje asi deset minut pěšky."
+  address: "Divoká Šárka 8/2, 160 00 Praha 6"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/koupaliste-divoka-sarka/", title: "Prague.eu (city tourism portal): Koupaliště Divoká Šárka", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/51208407", title: "OpenStreetMap: swimming pool outline", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Seasonal: closed on the verification date (off season). Operator not named; 2026 season dates not confirmed. The pools are described as spring-water fed pools, not a natural pond; kept as outdoor-pool."
+  estimate: false
+  image: null
+
+- id: dzban-bathing-area
+  type: pool
+  subtype: natural-swimming
+  name: { cs: "Koupaliště Džbán", en: "Džbán bathing area" }
+  location: { lat: 50.09637, lon: 14.32916, osm: "relation/5431533" }
+  district: "Praha 6"
+  summary:
+    en: "Former bathing area at the Džbán reservoir in the west. The owner closed it from the 2022 season because of the poor state of the grounds. Praha 6 opened a replacement rest area on the south shore; the pool's own reopening is not confirmed."
+    cs: "Bývalé koupaliště u vodní nádrže Džbán na západě Prahy. Majitel ho od sezony 2022 uzavřel pro špatný stav areálu. Praha 6 zřídila náhradní odpočinkovou plochu na jižním břehu, znovuotevření koupaliště není potvrzeno."
+  address: "Džbán, 162 00 Praha 6"
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/wake-park-dzban/", title: "Prague.eu (city tourism portal): Wake Park Džbán (neighbouring operator, 2025 rest area)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/5431533", title: "OpenStreetMap: recreation ground", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Current status (closed or reopened) not confirmed for 2026; closure for 2022 and the 2025 district rest area come from search snippets only. Do not present as an open swimming spot. Address is a rough locator."
+  estimate: false
+  image: null
+
+- id: zlute-lazne
+  type: pool
+  subtype: river-bath-area
+  name: { cs: "Žluté lázně", en: "Žluté lázně riverside leisure area" }
+  location: { lat: 50.04777, lon: 14.41340, osm: "relation/8334580", wikidata: "Q20851443" }
+  district: "Praha 4"
+  summary:
+    en: "Riverside leisure area in Podolí on the site of an old Vltava river bath, with beach volleyball, boat and paddleboard hire, events and food. The site does not offer river swimming. 2026 season opened on 1 May."
+    cs: "Rekreační areál na břehu Vltavy v Podolí na místě staré říční plovárny, s plážovým volejbalem, půjčovnou lodí a paddleboardů, akcemi a občerstvením. Koupání v řece areál nenabízí. Sezona 2026 začala 1. 5."
+  address: "Podolské nábřeží 3/1184, 140 00 Praha 4"
+  sources:
+    - { url: "https://www.zlutelazne.cz/en", title: "Žluté lázně: official site (opening, activities, address)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/8334580", title: "OpenStreetMap: area", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "The official page does not mention bathing; on 2026-12-02 it showed the venue as currently closed, reopening for an event on 16 Oct 2026 is the last date stated. Included because the brief lists it as a river bath, but it is not an official swimming place."
+  estimate: false
+  image: null
+
+- id: vaclavske-namesti-ice-rink
+  type: sports
+  subtype: ice-rink
+  name: { cs: "Kluziště Václavské náměstí", en: "Wenceslas Square ice rink" }
+  location: { lat: 50.08150, lon: 14.42720 }
+  district: "Praha 1"
+  summary:
+    en: "Seasonal outdoor ice rink on Wenceslas Square, 30 by 12 m. The 2026/27 season runs from 28 November 2026 to 14 February 2027, daily 9:00 to 22:00. The 2025/26 season was not checked."
+    cs: "Sezónní venkovní kluziště na Václavském náměstí o rozměrech 30 x 12 m. Sezóna 2026/27 trvá od 28. 11. 2026 do 14. 2. 2027, denně 9:00 až 22:00. Sezóna 2025/26 nebyla ověřována."
+  address: "Václavské náměstí, 110 00 Praha 1"
+  sources:
+    - { url: "https://prague.eu/cs/akce/kluziste-vaclavske-namesti/", title: "Prague.eu (city tourism portal): Kluziště Václavské náměstí, season 2026/27", accessed: 2026-12-02 }
+    - { url: "https://www.praha1.cz/nove-kluziste-na-vaclavske-namesti-slavnostne-otevreno/", title: "Praha 1: rink opening news (earlier season)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Seasonal and short-lived. Position is only the middle of the square, not the rink itself (no OSM object). The operator is not named on the portal; Praha 1 (district, not the city hall) has run the rink in earlier seasons per its own news. Other central rinks in 2026/27: Na Františku, Sofijské náměstí, Vyšehrad, Letná."
+  estimate: false
+  image: null

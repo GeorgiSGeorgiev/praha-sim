@@ -1,0 +1,157 @@
+# District economics, batch E1 (Praha 1, 2, 3, 5, 7, 8 and the city as reference). Verified 2026-12-02.
+# Notes on units:
+# - unemployment_share: MPSV/UP CR publishes Prague only as one unit; the same Prague figure is repeated in each district record.
+# - property_tax_coefficient: the LOCAL coefficient (mistni koeficient) under Prague ordinance 11/2024 (as amended). The separate
+#   base coefficient (zakladni, 4.5 or 5) is given in the note. See the confidence notes on the amended-table values.
+# - avg_asking_rent_czk_m2: Deloitte Rent Index (asking rents, flats), reported through CTK news; always an estimate.
+- id: econ-prague-city
+  name: { cs: "Hlavní město Praha", en: "Prague (whole city)" }
+  district: "Praha"
+  momc_kod: null
+  summary:
+    en: "Prague has the lowest registered unemployment of any Czech region and the highest wages and rents in the country. Its population has been about 1.4 million and edging up."
+    cs: "Praha má nejnižší registrovanou nezaměstnanost mezi kraji a nejvyšší mzdy i nájmy v zemi. Počet obyvatel se drží kolem 1,4 milionu a mírně roste."
+  metrics:
+    population: { value: 1409528, unit: "persons", year: "2026-06-30", source: 0, estimate: false, note: "preliminary CSU balance" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, as of 31 Oct 2026, MPSV data published by CSU" }
+    property_tax_coefficient: { value: 1.5, unit: "x", year: 2026, source: 2, estimate: false, note: "city-wide local coefficient, ordinance 11/2024; some districts differ, see their records" }
+    avg_asking_rent_czk_m2: { value: 476, unit: "CZK/m²/month", year: "2026-Q3", source: 3, estimate: true, note: "city-wide average asking rent, Deloitte Rent Index via CTK" }
+    avg_gross_wage_czk: { value: 66459, unit: "CZK/month", year: "2026-Q2", source: 4, estimate: false, note: "Prague employees, preliminary; Q4 2025 was 64980" }
+  sources:
+    - { url: "https://csu.gov.cz/pha/pohyb-obyvatelstva-v-hl-m-praze-v-1-pololeti-2026", title: "CSU Praha: population movement in Prague, H1 2026", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPGSHO2FHERZ7TG", title: "Prague ordinance 11/2024 on property tax coefficients (Sbirka pravnich predpisu)", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/index-najmy-ve-3-ctvrtleti-zdrazily/2905878", title: "CTK: rents rose in Q3 2026 (Deloitte Rent Index)", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/prumerna-mzda-v-praze-2-ctvrtleti-2026", title: "CSU Praha: average wage in Prague, Q2 2026", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Local coefficient 1.5 was read from secondary summaries of the ordinance text (docx not machine-readable here), not from the text itself."
+
+- id: econ-praha-1
+  name: { cs: "Praha 1", en: "Prague 1" }
+  district: "Praha 1"
+  momc_kod: "500054"
+  summary:
+    en: "The historic core has few residents but a very large daytime economy of tourism, offices and retail. Rents are among the highest in the city."
+    cs: "Historické jádro má málo obyvatel, ale obrovskou denní ekonomiku turismu, kanceláří a obchodu. Nájmy patří k nejvyšším ve městě."
+  metrics:
+    population: { value: 22967, unit: "persons", year: "2021-03-26", source: 0, estimate: false, note: "2021 census usual residents via Wikidata; older than other records, registered population is about 30000 (31 Dec 2020: 30202)" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 1.5, unit: "x", year: 2026, source: 2, estimate: false, note: "city-wide local coefficient; base coefficient for Praha 1 is 5; district not found in the list of higher local values" }
+    avg_asking_rent_czk_m2: { value: 490, unit: "CZK/m²/month", year: "2026-Q2", source: 3, estimate: true, note: "per-district Deloitte figure, older quarter than Praha 2/3/8 (Q3 not published for Praha 1 in the news report)" }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q973974", title: "Wikidata: Praha 1 (population from 2021 census)", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPGSHO2FHERZ7TG", title: "Prague ordinance 11/2024 on property tax coefficients", accessed: 2026-12-02 }
+    - { url: "https://www.newstream.cz/reality/praha-zlevnuje-pardubice-zdrazuji-najemni-trh-se-zacina-menit", title: "Newstream: Deloitte Rent Index Q2 2026", accessed: 2026-12-02 }
+    - { url: "https://www.risy.cz/cs/vyhledavace/uzemi/500054-praha-1", title: "RISY: territory code 500054", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Population is the 2021 census (latest figure found for Praha 1 without the CSU database); tax coefficient from secondary summaries."
+
+- id: econ-praha-2
+  name: { cs: "Praha 2", en: "Prague 2" }
+  district: "Praha 2"
+  momc_kod: "500089"
+  summary:
+    en: "A dense central district of apartments, offices and services around Vinohrady and Nové Město, with the highest asking rents in Prague in late 2026."
+    cs: "Hustá centrální čtvrť bytů, kanceláří a služeb na Vinohradech a Novém Městě. Koncem roku 2026 měla nejvyšší nabídkové nájmy v Praze."
+  metrics:
+    population: { value: 45405, unit: "persons", year: "2021-03-26", source: 0, estimate: false, note: "2021 census usual residents via Wikidata; registered population 31 Dec 2020 was 50901; CSU reports a decline of 305 in Q1-Q3 2025 and 124 in H1 2026" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 1.5, unit: "x", year: 2026, source: 2, estimate: false, note: "city-wide local coefficient; base coefficient for Praha 2 is 4.5" }
+    avg_asking_rent_czk_m2: { value: 512, unit: "CZK/m²/month", year: "2026-Q3", source: 3, estimate: true, note: "highest district average in Prague in Q3 2026" }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q2444636", title: "Wikidata: Praha 2 (population from 2021 census)", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPGSHO2FHERZ7TG", title: "Prague ordinance 11/2024 on property tax coefficients", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/index-najmy-ve-3-ctvrtleti-zdrazily/2905878", title: "CTK: rents rose in Q3 2026 (Deloitte Rent Index)", accessed: 2026-12-02 }
+    - { url: "https://www.deloitte.com/cz-sk/cs/Industries/real-estate/collections/rent-index.html", title: "Deloitte Rent Index (Czech page, Q3 2026 headline)", accessed: 2026-12-02 }
+    - { url: "https://www.risy.cz/cs/vyhledavace/uzemi/500089-praha-2", title: "RISY: territory code 500089", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Population is the 2021 census; tax coefficient from secondary summaries."
+
+- id: econ-praha-3
+  name: { cs: "Praha 3", en: "Prague 3" }
+  district: "Praha 3"
+  momc_kod: "500097"
+  summary:
+    en: "A large inner-city residential district (Žižkov and surroundings) with a mix of apartment blocks, services and some offices. Rents are well above the city average."
+    cs: "Velká vnitroměstská obytná čtvrť (Žižkov a okolí) s činžovními domy, službami a částí kanceláří. Nájmy jsou výrazně nad průměrem města."
+  metrics:
+    population: { value: 74307, unit: "persons", year: "2021-03-26", source: 0, estimate: false, note: "2021 census usual residents via Wikidata; registered population 31 Dec 2020 was 76729" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 2.0, unit: "x", year: 2026, source: 2, estimate: false, note: "district value in the amended table as reported by a search summary of the text, not read directly; city-wide value would be 1.5; base coefficient is 5" }
+    avg_asking_rent_czk_m2: { value: 502, unit: "CZK/m²/month", year: "2026-Q3", source: 3, estimate: true }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q2598899", title: "Wikidata: Praha 3 (population from 2021 census)", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPBD7EKOURUFATM", title: "Amendment of Prague ordinance 11/2024 (Sbirka pravnich predpisu)", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/index-najmy-ve-3-ctvrtleti-zdrazily/2905878", title: "CTK: rents rose in Q3 2026 (Deloitte Rent Index)", accessed: 2026-12-02 }
+    - { url: "https://www.risy.cz/cs/vyhledavace/uzemi/500097-praha-3", title: "RISY: territory code 500097", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Population is the 2021 census; the 2.0 tax coefficient is unconfirmed against the ordinance text."
+
+- id: econ-praha-5
+  name: { cs: "Praha 5", en: "Prague 5" }
+  district: "Praha 5"
+  momc_kod: null
+  summary:
+    en: "A big, mixed district stretching from Smíchov's offices and shopping to the residential and industrial edges in the south-west. Population is growing fast."
+    cs: "Velká smíšená městská část od kanceláří a obchodů na Smíchově po obytné a průmyslové okraje na jihozápadě. Počet obyvatel rychle roste."
+  metrics:
+    population: { value: 99777, unit: "persons", year: "2026-06-30", source: 0, estimate: false, note: "preliminary CSU balance; 31 Dec 2025 was 99094" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 1.5, unit: "x", year: 2026, source: 2, estimate: false, note: "city-wide local coefficient; base coefficient for Praha 5 is 4.5" }
+  sources:
+    - { url: "https://csu.gov.cz/pha/pohyb-obyvatelstva-v-hl-m-praze-v-1-pololeti-2026", title: "CSU Praha: population movement in Prague, H1 2026", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPGSHO2FHERZ7TG", title: "Prague ordinance 11/2024 on property tax coefficients", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "No per-district asking rent found for Praha 5 in the free sources; tax coefficient from secondary summaries."
+
+- id: econ-praha-7
+  name: { cs: "Praha 7", en: "Prague 7" }
+  district: "Praha 7"
+  momc_kod: "500186"
+  summary:
+    en: "Holešovice and Bubeneč mix galleries, start-ups and new offices with older residential streets. Its asking rents are among the highest in the city."
+    cs: "Holešovice a Bubeneč spojují galerie, start-upy a nové kanceláře se starší obytnou zástavbou. Nabídkové nájmy patří k nejvyšším ve městě."
+  metrics:
+    population: { value: 44442, unit: "persons", year: "2021-03-26", source: 0, estimate: false, note: "2021 census usual residents via Wikidata; registered population 31 Dec 2020 was 45786" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 2.0, unit: "x", year: 2026, source: 2, estimate: false, note: "district value in the amended table as reported by a search summary of the text, not read directly; city-wide value would be 1.5; base coefficient is 5" }
+    avg_asking_rent_czk_m2: { value: 493, unit: "CZK/m²/month", year: "2026-Q2", source: 3, estimate: true, note: "older quarter than Praha 2/3/8" }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q1490045", title: "Wikidata: Praha 7 (population from 2021 census)", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPBD7EKOURUFATM", title: "Amendment of Prague ordinance 11/2024 (Sbirka pravnich predpisu)", accessed: 2026-12-02 }
+    - { url: "https://www.newstream.cz/reality/praha-zlevnuje-pardubice-zdrazuji-najemni-trh-se-zacina-menit", title: "Newstream: Deloitte Rent Index Q2 2026", accessed: 2026-12-02 }
+    - { url: "https://www.risy.cz/cs/vyhledavace/uzemi/500186-praha-7", title: "RISY: territory code 500186", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Population is the 2021 census; two Wikidata items exist for Praha 7 (Q1490045 chosen, matches the CSU census figure about 44.4 thousand); the 2.0 tax coefficient is unconfirmed against the ordinance text."
+
+- id: econ-praha-8
+  name: { cs: "Praha 8", en: "Prague 8" }
+  district: "Praha 8"
+  momc_kod: null
+  summary:
+    en: "A large northern district of Karlín offices, Libeň and large housing estates such as Bohnice. Rents sit a little above the city average."
+    cs: "Velká severní městská část s kancelářemi v Karlíně, Libní a sídlišti jako Bohnice. Nájmy jsou mírně nad průměrem města."
+  metrics:
+    population: { value: 112874, unit: "persons", year: "2026-06-30", source: 0, estimate: false, note: "preliminary CSU balance; 31 Dec 2025 was 113020" }
+    unemployment_share: { value: 3.92, unit: "%", year: "2026-10", source: 1, estimate: false, note: "Prague total, no district split is published" }
+    property_tax_coefficient: { value: 1.7, unit: "x", year: 2026, source: 2, estimate: false, note: "district value in the amended table as reported by a search summary of the text, not read directly; city-wide value would be 1.5; base coefficient is 5" }
+    avg_asking_rent_czk_m2: { value: 488, unit: "CZK/m²/month", year: "2026-Q3", source: 3, estimate: true }
+  sources:
+    - { url: "https://csu.gov.cz/pha/pohyb-obyvatelstva-v-hl-m-praze-v-1-pololeti-2026", title: "CSU Praha: population movement in Prague, H1 2026", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/podil-nezamestnanych-v-praze-v-rijnu-2026-cinil-392", title: "CSU Praha: share of unemployed in Prague, October 2026", accessed: 2026-12-02 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPBD7EKOURUFATM", title: "Amendment of Prague ordinance 11/2024 (Sbirka pravnich predpisu)", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/index-najmy-ve-3-ctvrtleti-zdrazily/2905878", title: "CTK: rents rose in Q3 2026 (Deloitte Rent Index)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "The 1.7 tax coefficient is unconfirmed against the ordinance text."

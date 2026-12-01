@@ -130,8 +130,13 @@ def _cmd_check_coords(args: argparse.Namespace) -> int:
     for c in checks:
         if not c.ok:
             print(f"  - {c.file}:{c.id}: {'; '.join(c.problems)}")
+        elif c.unchecked:
+            print(f"  ? {c.file}:{c.id}: nothing confirms the position (not shipped)")
     for f, s in summary(checks).items():
-        print(f"  {f:<20} {s['ok']}/{s['total']} ok (osm {s['osm']}, wikidata {s['wikidata']})")
+        print(
+            f"  {f:<20} {s['ok']}/{s['total']} confirmed, {s['unchecked']} unchecked "
+            f"(osm {s['osm']}, wikidata {s['wikidata']}, building {s['building']})"
+        )
     bad = sum(not c.ok for c in checks)
     print(f"[pp] coordinate check: {'OK' if not bad else f'{bad} failure(s)'}")
     return 1 if bad else 0

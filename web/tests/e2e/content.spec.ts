@@ -5,19 +5,20 @@ import { sharedPage } from './shared';
 test.describe('content', () => {
   const s = sharedPage('?pause=1&tier=low&t=12:00');
 
-  const searchFor = async (text: string) => {
+  const searchFor = async (text: string, first: string) => {
     const page = s.page();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('/');
     await page.keyboard.press('Control+A');
     await page.keyboard.type(text);
-    await expect(page.getByRole('option').first()).toBeVisible();
+    // the list renders after the last key: wait until it shows this query's best match, not a partial one
+    await expect(page.getByRole('option').first()).toContainText(first);
     await page.keyboard.press('Enter');
   };
 
   test('a landmark found by search shows its own facts, sources and building data', async () => {
     const page = s.page();
-    await searchFor('Our Lady before Týn');
+    await searchFor('Our Lady before Týn', 'Church of Our Lady before Týn');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Church of Our Lady before Týn', {
       timeout: 30_000,
@@ -25,12 +26,54 @@ test.describe('content', () => {
     const facts = panel.getByRole('list', { name: 'Facts' });
     await expect(facts.getByRole('listitem').nth(2)).toBeVisible(); // 3 to 5 facts per landmark
     await expect(panel.getByText(/checked 2026-/).first()).toBeVisible();
-    await expect(panel.getByRole('heading', { name: 'Building data' })).toBeVisible();
+    // the building's own data joins once its tile is there (slow under SwiftShader on CI)
+    await expect(panel.getByRole('heading', { name: 'Building data' })).toBeVisible({ timeout: 90_000 });
+  });
+
+  test('zooming in close to a hidden curiosity finds it: notice, marker, collection, card', async () => {
+    const page = s.page();
+    type Praha = {
+      place(id: string): Promise<{ x: number; z: number; name: { en: string } } | null>;
+      markers(): number;
+      look(x: number, z: number, d: number, h: number, p: number): void;
+    };
+    const collection = page.locator('.collection > button');
+    // earlier views may already have found places nearby (Týn holds Tycho Brahe's tomb)
+    const count = async () => Number((await collection.textContent())!.match(/(\d+)\//)![1]);
+    const before = await count();
+    const markersBefore = await page.evaluate(() =>
+      (window as unknown as { __praha: Praha }).__praha.markers(),
+    );
+    const vent = await page.evaluate(() =>
+      (window as unknown as { __praha: Praha }).__praha.place('folimanka-painted-vent'),
+    );
+    expect(vent).not.toBeNull();
+    // hidden places stay out of search until found
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('/');
+    await page.keyboard.type('Folimank');
+    await expect(page.getByRole('option', { name: /curiosity/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.evaluate(
+      (v) => (window as unknown as { __praha: Praha }).__praha.look(v!.x, v!.z, 220, 0, 45),
+      vent,
+    );
+    const toast = page.locator('.toast');
+    await expect(toast).toContainText('Curiosity found', { timeout: 15_000 });
+    await expect.poll(count).toBe(before + 1);
+    expect(await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.markers())).toBe(
+      markersBefore + 1,
+    );
+    expect(await page.evaluate(() => localStorage.getItem('found.curiosities'))).toContain(
+      'folimanka-painted-vent',
+    );
+    await toast.getByRole('button', { name: 'Open' }).click();
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(vent!.name.en);
   });
 
   test('a statue without a building of its own opens as a place', async () => {
     const page = s.page();
-    await searchFor('Jan Hus Memorial');
+    await searchFor('Jan Hus Memorial', 'Jan Hus Memorial');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Jan Hus Memorial', {
       timeout: 30_000,

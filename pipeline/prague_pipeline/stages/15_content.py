@@ -46,12 +46,15 @@ def city_bbox_5514() -> tuple[float, float, float, float]:
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def run_checks(ctx: Context) -> tuple[list[tuple[str, dict]], list[cc.Check], dict]:
+def run_checks(ctx: Context, bld=None) -> tuple[list[tuple[str, dict]], list[cc.Check], dict]:
     records = load_records()
     bbox = city_bbox_5514()
     shapes = read_shapes(osm.fetch(ctx), cc.osm_refs(records), bbox, ctx.paths.area_root() / "content_cache")
     wd = cc.wikidata_points(cc.wikidata_ids(records), ctx.paths.raw("wikidata"))
-    checks = cc.check_records(records, {k: g for k, (g, _) in shapes.items()}, wd, bbox)
+    if bld is None:
+        bld = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
+    walls = shapely.STRtree(shapely.boundary(bld.geometry.to_numpy()))
+    checks = cc.check_records(records, {k: g for k, (g, _) in shapes.items()}, wd, bbox, walls)
     return records, checks, shapes
 
 
@@ -92,14 +95,18 @@ def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE) / "out"
     out.mkdir(parents=True, exist_ok=True)
     rep = StageReport()
-    records, checks, shapes = run_checks(ctx)
+    bld = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
+    records, checks, shapes = run_checks(ctx, bld)
     failed = [c for c in checks if not c.ok]
     rep.counts["coordinate_checks"] = cc.summary(checks)
     if failed:
         lines = [f"{c.file}:{c.id}: {'; '.join(c.problems)}" for c in failed]
         raise RuntimeError("coordinate check failed:\n  " + "\n  ".join(lines))
 
-    content = merged(records)
+    # nothing confirmed these positions (low confidence, no ids, not on a building): not shipped
+    unchecked = {(c.file, c.id) for c in checks if c.unchecked}
+    rep.counts["not_shipped_unchecked"] = sorted(f"{f}:{i}" for f, i in unchecked)
+    content = merged([(f, r) for f, r in records if (f, str(r.get("id"))) not in unchecked])
     pts = np.array([cc.record_point(r) for _, r in content], dtype=object)
     area = area_polygon(ctx)
     in_area = shapely.contains(area, pts) if len(pts) else np.zeros(0, bool)
@@ -108,7 +115,6 @@ def run(ctx: Context) -> StageReport:
     dem = load_dem(ctx, "dem5")
     y = sample_dem(dem, sx, sz) if len(pts) else np.zeros(0)
 
-    bld = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
     links = link_buildings(pts, [r["location"].get("osm") for _, r in content], shapes, bld)
     era = pd.read_csv(ctx.paths.build("04_era_classify") / "era.csv", usecols=["building_id", "notable_id"])
     notable: dict[str, list[int]] = {}

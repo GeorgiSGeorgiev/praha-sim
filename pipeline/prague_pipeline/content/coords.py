@@ -6,8 +6,9 @@ A record passes when its point (EPSG:5514) is
 - (when its Wikidata item has a P625 point) that point lies within WD_M of the OSM shape, or of the
   record's point when it has no OSM id: this catches an `osm` and a `wikidata` id that name
   different places.
-A record with neither id passes only with `confidence: low` (schema rule), and is reported as
-unchecked. OSM shapes come from the Geofabrik extract (pyogrio, `osm.read`); Wikidata points from
+A record with neither id needs `confidence: low` (schema rule); it is confirmed when it lies within
+WALL_M of a building outline of the area (murals, plaques), and otherwise reported as unchecked and
+left out of the game. OSM shapes come from the Geofabrik extract (pyogrio, `osm.read`); Wikidata points from
 one SPARQL query per set of ids, cached under data/raw/wikidata/.
 """
 
@@ -24,6 +25,7 @@ import shapely
 from ..crs import wgs84_to_5514
 
 OSM_NODE_M = 20.0
+WALL_M = 15.0  # a mural or plaque without OSM/Wikidata ids must lie this close to a building outline
 OSM_SHAPE_M = 25.0
 WD_M = 150.0
 POINT = re.compile(r"Point\(([-\d.]+) ([-\d.]+)\)")
@@ -37,7 +39,12 @@ class Check:
     problems: list[str] = field(default_factory=list)
     osm_m: float | None = None  # distance record point -> OSM shape (0 inside)
     wd_m: float | None = None  # distance Wikidata point -> OSM shape (or record point)
-    checked_by: list[str] = field(default_factory=list)  # "osm", "wikidata"
+    checked_by: list[str] = field(default_factory=list)  # "osm", "wikidata", "building"
+
+    @property
+    def unchecked(self) -> bool:
+        """Passed only on `confidence: low`: nothing confirmed the position (not shipped)."""
+        return self.ok and not self.checked_by
 
 
 def record_point(rec: dict) -> shapely.Point:
@@ -106,8 +113,10 @@ def check_records(
     shapes: dict[str, shapely.Geometry],
     wd: dict[str, tuple[float, float]],
     city_bbox_5514: tuple[float, float, float, float],
+    walls: shapely.STRtree | None = None,
 ) -> list[Check]:
-    """One Check per record. `shapes` maps osm keys ('w123') to EPSG:5514 geometries."""
+    """One Check per record. `shapes` maps osm keys ('w123') to EPSG:5514 geometries. `walls` (the
+    area's building outlines) confirm low-confidence records without ids that lie on a building."""
     to5514 = wgs84_to_5514()
     e0, n0, e1, n1 = city_bbox_5514
     out: list[Check] = []
@@ -140,10 +149,17 @@ def check_records(
             lon, lat = wd[qid]
             q = shapely.Point(*to5514.transform(lon, lat))
             c.wd_m = round(float(shapely.distance(q, target)), 1)
-            if c.wd_m > WD_M:
-                c.problems.append(f"Wikidata {qid} point is {c.wd_m:.0f} m away (max {WD_M:.0f} m)")
+            # a long structure (viaduct, wall) may be mapped in segments: its Wikidata point can lie
+            # on another segment, up to half its sourced length (`extent_m`) away
+            limit = max(WD_M, float(rec.get("extent_m") or 0) / 2)
+            if c.wd_m > limit:
+                c.problems.append(f"Wikidata {qid} point is {c.wd_m:.0f} m away (max {limit:.0f} m)")
             else:
                 c.checked_by.append("wikidata")
+        if not c.checked_by and not c.problems and walls is not None and not (ref or qid):
+            near = walls.query_nearest(p, max_distance=WALL_M, return_distance=True)
+            if len(near[0]):
+                c.checked_by.append("building")
         if not c.checked_by and rec.get("confidence") != "low":
             c.problems.append("no OSM shape or Wikidata point confirms the position")
         c.ok = not c.problems
@@ -151,12 +167,15 @@ def check_records(
 
 
 def summary(checks: list[Check]) -> dict[str, dict[str, int]]:
-    """Per file: total, ok, failed, osm-checked, wikidata-checked."""
+    """Per file: total, ok (confirmed), failed, unchecked (low confidence, not shipped), and how many
+    each source confirmed."""
     out: dict[str, dict[str, int]] = {}
     for c in checks:
-        s = out.setdefault(c.file, {"total": 0, "ok": 0, "failed": 0, "osm": 0, "wikidata": 0})
+        s = out.setdefault(
+            c.file, {"total": 0, "ok": 0, "failed": 0, "unchecked": 0, "osm": 0, "wikidata": 0, "building": 0}
+        )
         s["total"] += 1
-        s["ok" if c.ok else "failed"] += 1
-        s["osm"] += "osm" in c.checked_by
-        s["wikidata"] += "wikidata" in c.checked_by
+        s["unchecked" if c.unchecked else "ok" if c.ok else "failed"] += 1
+        for k in ("osm", "wikidata", "building"):
+            s[k] += k in c.checked_by
     return out

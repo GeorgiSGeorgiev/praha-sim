@@ -1,0 +1,242 @@
+# Curiosities C3: Praha 1 Malá Strana, Hradčany, Petřín, Kampa. Verified 2026-12-01.
+- id: certovka-traffic-light
+  name: { cs: "Semafor v nejužším průchodu u Čertovky", en: "Traffic light in the narrow passage by Čertovka" }
+  location: { lat: 50.0877961, lon: 14.4096422, osm: "node/1932711423" }
+  district: "Praha 1"
+  kind: oddity
+  hint: { en: "Somewhere in Malá Strana a lane is so narrow that people wait for a red light to let each other pass.", cs: "Na Malé Straně je průchod tak úzký, že chodci čekají na semafor, aby se vyhnuli protijedoucím." }
+  reveal_radius_m: 60
+  summary:
+    en: "A fire-access passage, about 70 cm wide at its narrowest, is controlled by a pedestrian signal at each end so that only one direction goes through at a time. Visitors press a switch before entering."
+    cs: "Požární průchod, na nejužším místě asi 70 cm široký, řídí chodecký semafor na každém konci, aby šel vždy jen jeden směr. Před vstupem je třeba stisknout tlačítko."
+  sources:
+    - { url: "https://www.expats.cz/czech-news/article/intervenes-as-tourist-crowds-spark-feud-over-capital-s-narrowest-street", title: "Expats.cz: tourist crowds and the narrowest street (29 May 2026)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Passage and signal still in use as of the newest article found (29 May 2026); Prague 1 council voted to restore the original two-way mode and the one-way rear gate was to be locked. Rules and a possible closure are in dispute, so recheck. Width is a press figure, not an official one. OSM node is one of two signal heads."
+
+- id: piss-fountain-cerny
+  name: { cs: "Piss (Davida Černého)", en: "Piss by David Černý" }
+  location: { lat: 50.088094, lon: 14.410244, wikidata: "Q9336836" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "Near the Vltava on the Malá Strana side, two bronze figures stand in a pool shaped like a country.", cs: "U Vltavy na Malé Straně stojí dvě bronzové postavy v bazénku ve tvaru jedné země." }
+  reveal_radius_m: 80
+  summary:
+    en: "A 2004 fountain by David Černý in front of the Franz Kafka Museum. Two bronze men stand facing each other in a pool shaped like the Czech Republic, and moving their hips they spell out short quotations with their water streams."
+    cs: "Fontána Davida Černého z roku 2004 před Muzeem Franze Kafky. Dvě bronzové postavy stojí v bazénu tvaru České republiky a pohyby proudu vody vypisují krátké citáty."
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q9336836", title: "Wikidata Q9336836 (Piss, Černý)", accessed: 2026-12-01 }
+    - { url: "https://www.visitczechia.com/en-US/Things-to-Do/Places/Culture/Museums-and-Galleries/c-prague-franz-kafka-museum", title: "VisitCzechia: Franz Kafka Museum", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Position from Wikidata (no OSM artwork node found). Detail that the streams write quotations is from general knowledge of the work and was not re-read on an official page; the sculpture's existence is confirmed."
+
+- id: wallenstein-dripstone-grotto
+  name: { cs: "Krápníková stěna (grotta) ve Valdštejnské zahradě", en: "Dripstone grotto in the Wallenstein Garden" }
+  location: { lat: 50.09035, lon: 14.4082, wikidata: "Q10719191" }
+  district: "Praha 1"
+  kind: oddity
+  hint: { en: "A Baroque palace garden hides a wall that looks like a cave full of stalactites, with faces if you look closely.", cs: "V barokní palácové zahradě je stěna jako jeskyně plná krápníků, v nichž se při pozorném pohledu skrývají obličeje." }
+  reveal_radius_m: 70
+  summary:
+    en: "An artificial dripstone wall beside the sala terrena. The stalactites are made of lime stucco over a core of roof tiles, and faces of people and animals are said to be hidden in them. An aviary with an owl stands next to it."
+    cs: "Umělá krápníková stěna u sala terreny. Krápníky jsou z vápenné omítky na jádře ze střešních tašek a skrývají prý lidské i zvířecí tváře. Vedle je voliéra se sovou."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/grotta-ve-valdstejnske-zahrade", title: "Kudy z nudy: Grotta ve Valdštejnské zahradě", accessed: 2026-12-01 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/526/valdstejnska-zahrada", title: "prague.eu: Valdštejnská zahrada", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: false
+  image: null
+  note: "Wikidata point is for the whole garden (Q10719191); the lat/lon is my estimate of the grotto beside the sala terrena (~55 m from the garden point), not read from an OSM object. Garden is open only 1 April to 31 October."
+
+- id: petrin-mirror-maze
+  name: { cs: "Zrcadlové bludiště na Petříně", en: "Petřín Mirror Maze" }
+  location: { lat: 50.083528, lon: 14.396238, osm: "way/25920526" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "On a wooded hill above the city, a small castle-gate-like building from an 1890s exhibition holds a hall of mirrors.", cs: "Na zalesněném vrchu nad městem stojí budova z výstavy 1891, podobná hradní bráně, uvnitř se zrcadly." }
+  reveal_radius_m: 80
+  summary:
+    en: "A timber pavilion built for the 1891 Jubilee Exhibition, designed by Antonín Wiehl, and moved to Petřín in 1892. Since May 1893 it has been a mirror maze, once fitted with 35 mirrors. Its look recalls the lost Špička gate at Vyšehrad."
+    cs: "Dřevěný pavilon z Jubilejní výstavy 1891 podle návrhu Antonína Wiehla, přenesený na Petřín v roce 1892. Od května 1893 slouží jako zrcadlové bludiště, původně s 35 zrcadly. Připomíná zaniklou vyšehradskou bránu Špičku."
+  sources:
+    - { url: "https://www.prague.eu/cs/objekt/mista/107/zrcadlove-bludiste-na-petrine", title: "prague.eu: Zrcadlové bludiště na Petříně", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Official page lists seasonal opening and a closure on 12 Nov 2026; irrelevant for the game."
+
+- id: hunger-wall-petrin
+  name: { cs: "Hladová zeď", en: "Hunger Wall" }
+  location: { lat: 50.0833919, lon: 14.3935412, osm: "way/1132256447", wikidata: "Q1054763" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "A medieval stone wall climbs through the woods and gardens of a hill above the Vltava; the legend says it fed the poor.", cs: "Středověká kamenná zeď stoupá lesy a sady kopce nad Vltavou. Legenda říká, že živila chudé." }
+  reveal_radius_m: 120
+  summary:
+    en: "A section of Charles IV's fortification on Petřín, built around 1360 to 1362 to protect Malá Strana and the Castle from the south. The tale that it was a make-work project in a famine is a legend; the phrase became a Czech idiom for pointless public works."
+    cs: "Část opevnění Karla IV. na Petříně z let kolem 1360 až 1362, chránící Malou Stranu a Hrad od jihu. Příběh o stavbě pro nasycení hladových je legenda, výraz se stal příslovím o zbytečných veřejných pracích."
+  sources:
+    - { url: "https://prague.eu/cs/o-hladove-zdi/", title: "prague.eu: O Hladové zdi", accessed: 2026-12-01 }
+    - { url: "https://www.turistika.cz/mista/hladova-zed", title: "Turistika.cz: Hladová zeď", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Wall is long; the point is the centre of one OSM segment and may sit off the line by a few metres (several segments exist: way/1132256468, way/1132256469, way/429872828). Construction dates 1360 to 1362 are from Turistika.cz, not from the prague.eu legend page."
+
+- id: strahov-cabinet-of-curiosities
+  name: { cs: "Strahovský kabinet kuriozit", en: "Strahov Cabinet of Curiosities" }
+  location: { lat: 50.0862927, lon: 14.3887091, osm: "node/3920219970" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "Inside a hilltop monastery near the Castle, a room holds a stingray carved into a dragon and old natural specimens.", cs: "V klášteře na kopci u Hradu je místnost s vycpaninami, minerály a rejnokem vyřezaným do podoby draka." }
+  reveal_radius_m: 70
+  summary:
+    en: "A collection of natural history specimens, minerals, wax fruit, armour and archaeological finds, bought for the monastery in 1798 from the estate of Baron Karel Jan Eben. It includes a carved stingray once taken for a baby dodo."
+    cs: "Sbírka přírodnin, minerálů, voskových plodů, zbroje a archeologických nálezů, zakoupená klášterem v roce 1798 z pozůstalosti barona Karla Jana Ebena. Patří k ní i vyřezaný rejnok, kdysi pokládaný za mládě dronta."
+  sources:
+    - { url: "https://prague.eu/cs/akce/kabinet-kuriozit/", title: "prague.eu: Kabinet kuriozit", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/strahovska-knihovna/", title: "prague.eu: Strahovská knihovna", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Point is the OSM library node; the cabinet is in the same monastery complex. Current opening of the cabinet not confirmed on strahovskyklaster.cz."
+
+- id: kampa-babies-cerny
+  name: { cs: "Miminka na Kampě", en: "Babies on Kampa" }
+  location: { lat: 50.0841056, lon: 14.4083759, osm: "node/1185943005" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "On a park island, near a modern art museum, crawling bronze infants with blank faces are scattered on the lawn.", cs: "V parku na ostrově u muzea moderního umění se po trávníku plazí bronzová miminka bez obličejů." }
+  reveal_radius_m: 80
+  summary:
+    en: "Bronze crawling babies by David Černý, installed in the park beside Museum Kampa in 2008. They are copies of his figures that crawl up the Žižkov Television Tower; their faces are replaced with barcodes."
+    cs: "Bronzová plazící se miminka Davida Černého, od roku 2008 v parku vedle Musea Kampa. Jsou kopiemi figur, které lezou po Žižkovské televizní věži; místo obličeje mají čárový kód."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/statue-the-baby/", title: "prague.eu: Statue The Baby", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "prague.eu says three bronze babies at Kampa; Wikipedia says eight. Count not stated in summary. OSM node is one of the babies."
+
+- id: memorial-victims-communism-ujezd
+  name: { cs: "Pomník obětem komunismu", en: "Memorial to the Victims of Communism" }
+  location: { lat: 50.0811573, lon: 14.4039752, osm: "node/332431322", wikidata: "Q1116389" }
+  district: "Praha 1"
+  kind: memorial
+  hint: { en: "At the foot of a hill, bronze figures climb a staircase and grow fewer and more worn as they ascend.", cs: "Pod svahem kopce stoupají po schodišti bronzové postavy, čím výš, tím je jich méně a tím jsou rozpadlejší." }
+  reveal_radius_m: 80
+  summary:
+    en: "Unveiled in 2002, a work by sculptor Olbram Zoubek with architects Jan Kerel and Zdeněk Holzel. Figures on a descending stair lose parts of their bodies. A plaque lists totals for 1948 to 1989: 205,486 sentenced, 248 executed, 4,500 dead in prison, 327 killed at the border."
+    cs: "Odhalen 2002, dílo sochaře Olbrama Zoubka s architekty Janem Kerelem a Zdeňkem Holzelem. Postavy na schodišti ztrácejí části těla. Deska uvádí za 1948 až 1989: 205 486 odsouzených, 248 popravených, 4 500 zemřelých ve vězení, 327 zabitých na hranicích."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/memorial-to-the-victims-of-communism/", title: "prague.eu: Memorial to the Victims of Communism", accessed: 2026-12-01 }
+    - { url: "https://www.praha1.cz/starostka-terezie-radomerska-uctila-pamatku-obeti-komunismu/", title: "Praha 1: Starostka uctila památku obětí komunismu", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Sources differ on the number of figures (six or seven); the summary avoids it. Plaque numbers come from a search summary of the inscription; recheck against the plaque if used in the UI."
+
+- id: quo-vadis-trabant
+  name: { cs: "Quo Vadis (Trabant na nohách)", en: "Quo Vadis (Trabant on legs)" }
+  location: { lat: 50.0868505, lon: 14.3978746, osm: "node/3961967831" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "Behind an embassy fence on the Malá Strana slope, a bronze East German car walks on four human legs.", cs: "Za plotem velvyslanectví na malostranském svahu kráčí bronzový východoněmecký automobil na čtyřech lidských nohou." }
+  reveal_radius_m: 70
+  summary:
+    en: "David Černý's bronze Trabant on four legs honours East Germans who fled to the West German embassy in 1989 and abandoned their cars. It stands in the embassy garden and can be seen from outside the fence."
+    cs: "Bronzový trabant na čtyřech nohách od Davida Černého připomíná východní Němce, kteří v roce 1989 utekli na velvyslanectví SRN a nechali tam auta. Stojí v zahradě velvyslanectví a je vidět zvenčí přes plot."
+  sources:
+    - { url: "https://www.davidcerny.cz/work/quo-vadis-trabant", title: "David Černý: Quo Vadis (Trabant)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Bronze cast dates from about 2001 per secondary sources; first showing 1990 or 1991 (sources differ), so no year is given. Accessible only by looking from outside the garden."
+
+- id: loreta-carillon
+  name: { cs: "Loretánská zvonkohra", en: "Loreto carillon" }
+  location: { lat: 50.0892509, lon: 14.3915129, osm: "node/3408716566" }
+  district: "Praha 1"
+  kind: technology
+  hint: { en: "Near the Castle, a pilgrimage complex has a tower that plays a melody on little bells every hour.", cs: "Poblíž Hradu stojí poutní areál, jehož věž každou hodinu zahraje melodii na zvonky." }
+  reveal_radius_m: 100
+  summary:
+    en: "The tower of the Loreto holds a Dutch-type carillon of about 30 bells, of which 27 play. It sounds on the hour during opening times; the tune has been replaced in recent years."
+    cs: "Věž Lorety ukrývá zvonkohru holandského typu s asi 30 zvonky, z nichž hraje 27. Zní každou celou hodinu v otevírací době; melodie byla v posledních letech vyměněna."
+  sources:
+    - { url: "https://www.kudyznudy.cz/aktivity/loretanske-zvonky-lakaji-na-navstevu-prazske-loret", title: "Kudy z nudy: Loretánské zvonky", accessed: 2026-12-01 }
+    - { url: "https://english.radio.cz/node/8099821", title: "Radio Prague: Loreto gets new bell chime", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Current hours and tune not confirmed on loreta.cz; bell counts as given by Czech tourism listings."
+
+- id: velkoprevorsky-mlyn-wheel
+  name: { cs: "Kolo Velkopřevorského mlýna", en: "Water wheel of the Grand Priory Mill" }
+  location: { lat: 50.0862363, lon: 14.4075823, osm: "node/4799904800" }
+  district: "Praha 1"
+  kind: technology
+  hint: { en: "From a small bridge over a narrow artificial stream on a park island you can see a big wooden wheel turning.", cs: "Z mostku přes úzký umělý tok na parkovém ostrově je vidět otáčející se velké dřevěné kolo." }
+  reveal_radius_m: 60
+  summary:
+    en: "A large wooden water wheel on the Čertovka stream, which the Grand Priory Mill on Kampa has had since the Middle Ages. Today's wheel is a maintained replica turned by the stream and kept mainly as a sight."
+    cs: "Velké dřevěné vodní kolo na Čertovce, kde stojí mlýn na Kampě už od středověku. Dnešní kolo je udržovaná replika poháněná proudem, zachovávaná hlavně pro pohled."
+  sources:
+    - { url: "https://www.prague.eu/en/object/places/187/kampa", title: "prague.eu: Kampa", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "prague.eu says a mill stood here in 1400 and the wheel is regularly maintained; replica status comes from Kudy z nudy (not official). Wheel size and 'largest in Europe' claims omitted."
+
+- id: vojanovy-sady-peacocks
+  name: { cs: "Pávi ve Vojanových sadech", en: "Peacocks of Vojan Gardens" }
+  location: { lat: 50.0887807, lon: 14.4082546, osm: "way/24984378" }
+  district: "Praha 1"
+  kind: nature
+  hint: { en: "Behind a wall in Malá Strana lies a quiet old garden where loud peacock calls echo among the fruit trees.", cs: "Za zdí na Malé Straně leží klidná stará zahrada, kde se mezi ovocnými stromy ozývá hlasité volání pávů." }
+  reveal_radius_m: 80
+  summary:
+    en: "One of Prague's oldest preserved gardens, a former monastery garden opened to the public in 1954 and named after the actor Eduard Vojan. A flock of peacocks, reportedly at least two dozen, lives here."
+    cs: "Jedna z nejstarších dochovaných pražských zahrad, bývalá klášterní zahrada, veřejnosti otevřená 1954 a pojmenovaná po herci Eduardu Vojanovi. Žije zde hejno pávů, podle zpráv nejméně dvou desítek."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/vojanovy-sady/", title: "prague.eu: Vojanovy sady", accessed: 2026-12-01 }
+    - { url: "https://www.novinky.cz/cestovani/tipy-na-vylety/clanek/vojanovy-sady-jsou-sice-oazou-klidu-ale-take-plne-kriku-pavu-40359390", title: "Novinky: Vojanovy sady a jejich pávi", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Peacock count is a press figure, not official. Point is the OSM park centroid. Park hours seasonal."
+
+- id: stefanik-observatory-petrin
+  name: { cs: "Štefánikova hvězdárna", en: "Štefánik Observatory" }
+  location: { lat: 50.0813013, lon: 14.3978955, osm: "way/159477035", wikidata: "Q392420" }
+  district: "Praha 1"
+  kind: technology
+  hint: { en: "On a wooded hill, a 1920s public observatory sits on a bastion of a medieval city wall.", cs: "Na zalesněném kopci stojí veřejná hvězdárna z 20. let na baště středověké hradby." }
+  reveal_radius_m: 100
+  summary:
+    en: "A public observatory named after the astronomer Milan Rastislav Štefánik. It opened in 1928 for the astronomical society and to the general public in 1929, and is run by Prague's observatory and planetarium organisation (Planetum). Its dome rests on a bastion of the Hunger Wall."
+    cs: "Veřejná hvězdárna pojmenovaná po astronomovi Milanu Rastislavu Štefánikovi. Otevřena 1928 pro členy astronomické společnosti a od 1929 pro veřejnost, provozuje ji pražská organizace Planetum. Kopule stojí na baště Hladové zdi."
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/stefanikova-hvezdarna/", title: "prague.eu: Štefánikova hvězdárna", accessed: 2026-12-01 }
+    - { url: "https://www.turistika.cz/mista/hladova-zed", title: "Turistika.cz: Hladová zeď", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Opening dates differ (24 June 1928 building opening vs public from May 1929) across sources; the bastion detail is from Turistika.cz."

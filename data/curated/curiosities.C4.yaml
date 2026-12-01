@@ -1,0 +1,170 @@
+- id: tv-tower-babies
+  name: { cs: "Miminka na Žižkovské věži", en: "Babies on the Žižkov Tower" }
+  location: { lat: 50.08104, lon: 14.45113, osm: "node/14081371646", wikidata: "Q94440200" }
+  district: "Praha 3"
+  kind: art
+  hint: { en: "Look up the legs of Žižkov's giant needle: something small and dark is crawling up it.", cs: "Podívejte se vzhůru na nohy žižkovské jehly: něco malého a tmavého po nich leze." }
+  reveal_radius_m: 120
+  summary: { en: "Ten large black laminate babies by David Černý crawl up the pillars of the television tower. Prague.eu dates the permanent installation to 2001; they have been refitted several times for technical reasons.", cs: "Deset velkých černých laminátových miminek Davida Černého leze po sloupech televizní věže. Prague.eu uvádí trvalou instalaci od roku 2001; z technických důvodů byla několikrát znovu upevněna." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/socha-miminko-baby/", title: "Prague.eu: Socha Miminko (Baby)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q94440200", title: "Wikidata Q94440200", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Start year differs between sources (2000 temporary vs 2001 permanent); we follow the official Prague.eu page. The tower itself is a separate landmark record."
+
+- id: krizik-light-fountain
+  name: { cs: "Křižíkova světelná fontána", en: "Křižík Light Fountain" }
+  location: { lat: 50.10743, lon: 14.42913, osm: "relation/12084983", wikidata: "Q3512067" }
+  district: "Praha 7"
+  kind: technology
+  hint: { en: "Near the old exhibition grounds, a big basin once danced with coloured light and music, and today stands mostly quiet.", cs: "U starého výstaviště je velká vodní nádrž, kde kdysi tančilo světlo a hudba. Dnes bývá většinou tichá." }
+  reveal_radius_m: 150
+  summary: { en: "First lit in 1891 for the Jubilee Exhibition, designed by the inventor František Křižík. The present basin reopened in 1991. Regular shows ended in 2017; today the site is rented for events and a renewal has only been discussed.", cs: "Poprvé se rozsvítila roku 1891 na Jubilejní výstavě podle vynálezce Františka Křižíka. Současná nádrž byla znovu otevřena roku 1991. Pravidelná představení skončila v roce 2017, dnes se areál pronajímá pro akce a obnova se zatím jen zvažuje." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/krizikova-fontana-vystaviste-praha/", title: "Prague.eu: Křižíkova fontána", accessed: 2026-12-01 }
+    - { url: "https://navystavisti.cz/grounds/krizikova-fontana", title: "Výstaviště Praha: Křižíkova fontána", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Current condition checked 2026-12-01 on the official pages only: no regular fountain programme is listed, area open to the public outside events. A 2026 renovation timetable could not be confirmed. The OSM relation centre is used as the point."
+
+- id: parukarka-shelter
+  name: { cs: "Kryt civilního obyvatelstva Parukářka", en: "Parukářka Civil Defence Shelter" }
+  location: { lat: 50.08451, lon: 14.45917, osm: "node/6811154258", wikidata: "Q12047247" }
+  district: "Praha 3"
+  kind: bunker
+  hint: { en: "Under a hilltop park with a pub and a long slide, Cold War engineers dug a nuclear shelter.", cs: "Pod parkem na kopci s hospůdkou a dlouhou skluzavkou vyhloubili za studené války protiatomový kryt." }
+  reveal_radius_m: 100
+  summary: { en: "A civil defence shelter inside the hill, part of the Bezovka complex built in the early 1950s. It was planned for about 5,000 people; roughly 2,500 places are still counted as usable. Entry is mainly by organised tours or open days.", cs: "Kryt civilní obrany uvnitř kopce, součást komplexu Bezovka z počátku 50. let. Počítalo se s asi 5 000 lidmi, použitelných je dnes zhruba 2 500 míst. Vstup je hlavně na organizované prohlídky nebo dny otevřených dveří." }
+  sources:
+    - { url: "https://vojenske-prostory.cz/ukryt-co-parukarka-bezovka/", title: "Vojenské prostory: Úkryt CO Parukářka (Bezovka)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12047247", title: "Wikidata Q12047247", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Capacity figures come from the OSM tags (2,500 / 5,000 physical) and an expat-press article; build years 1950-55 are from the press article, not an official body. Current tour availability not confirmed."
+
+- id: public-transport-museum
+  name: { cs: "Muzeum městské hromadné dopravy ve Střešovicích", en: "Public Transport Museum in Střešovice" }
+  location: { lat: 50.09395, lon: 14.38867, osm: "node/4360610699", wikidata: "Q747287" }
+  district: "Praha 6"
+  kind: transport
+  hint: { en: "In the hills above Prague Castle's west side, an old tram depot keeps vehicles that once carried the whole city.", cs: "V kopcích na západ od Pražského hradu ukrývá stará tramvajová vozovna vozidla, která kdysi vozila celé město." }
+  reveal_radius_m: 120
+  summary: { en: "A tram depot from 1909 that worked until 1992 and has housed the city's transport museum since 1993. It holds historic trams, buses and trolleybuses plus models, photos and tickets.", cs: "Tramvajová vozovna z roku 1909, v provozu do roku 1992, od roku 1993 sídlí v ní muzeum pražské dopravy. Vystaveny jsou historické tramvaje, autobusy a trolejbusy, modely, fotografie a jízdenky." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/muzeum-mestske-hromadne-dopravy-vozovna-stresovice/", title: "Prague.eu: Muzeum městské hromadné dopravy", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q747287", title: "Wikidata Q747287", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Outside the pilot area. Opening hours on prague.eu are inconsistent between sections, so none are stated here."
+
+- id: kafka-grave
+  name: { cs: "Hrob Franze Kafky", en: "Franz Kafka's Grave" }
+  location: { lat: 50.07974, lon: 14.47756, osm: "node/4351623551", wikidata: "Q905" }
+  district: "Praha 3"
+  kind: grave
+  hint: { en: "In a large Jewish cemetery east of the centre, visitors leave small notes and stones at a pale, crystal-shaped tomb.", cs: "Na velkém židovském hřbitově východně od centra nechávají návštěvníci lístky a kamínky u světlého krystalového náhrobku." }
+  reveal_radius_m: 60
+  summary: { en: "The writer shares the family grave with his parents in the New Jewish Cemetery, section 21. The slim tombstone has a six-sided crystal form. The cemetery was founded in 1890.", cs: "Spisovatel leží v rodinném hrobě s rodiči na Novém židovském hřbitově, v oddělení 21. Štíhlý náhrobek má tvar šestiboké krystalové desky. Hřbitov vznikl roku 1890." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/novy-zidovsky-hrbitov/", title: "Prague.eu: Nový židovský hřbitov", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/4351623551", title: "OpenStreetMap node 4351623551 (historic=tomb, Franz Kafka)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "wikidata Q905 is the person (OSM subject:wikidata); the cemetery is Q932942. The point is the OSM tomb node."
+
+- id: planetarium-led-dome
+  name: { cs: "Planetárium Praha a jeho LED kopule", en: "Prague Planetarium and its LED dome" }
+  location: { lat: 50.10550, lon: 14.42751, osm: "way/22634016", wikidata: "Q18198103" }
+  district: "Praha 7"
+  kind: technology
+  hint: { en: "Beside a big royal park, a 1960s round hall was rebuilt to show the night sky on a dome made of light-emitting panels.", cs: "U velkého královského parku byla kulatá hala z 60. let přestavěna tak, aby noční oblohu ukazovala na kopuli ze svítivých panelů." }
+  reveal_radius_m: 150
+  summary: { en: "The planetarium opened to the public on 20 November 1960 to a design by Jaroslav Fragner. A rebuild from 2023 gave it a 22 m LED dome, which its operators describe as a first of its kind in Europe.", cs: "Planetárium bylo veřejnosti otevřeno 20. listopadu 1960 podle návrhu Jaroslava Fragnera. Přestavba od roku 2023 mu dala 22metrovou LED kopuli, kterou provozovatelé označují za první svého druhu v Evropě." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/planetarium-praha/", title: "Prague.eu: Planetárium Praha", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q18198103", title: "Wikidata Q18198103", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Dome size is 22 m for the new LED dome, 23.5 m is the older figure for the astro hall; sources conflict on wording. Press claim 'largest in the world' not repeated."
+
+- id: lapidarium-national-museum
+  name: { cs: "Lapidárium Národního muzea", en: "Lapidarium of the National Museum" }
+  location: { lat: 50.10552, lon: 14.43151, osm: "way/9113427", wikidata: "Q12032748" }
+  district: "Praha 7"
+  kind: history
+  hint: { en: "In a fairground park, an exhibition pavilion from the 1890s is full of old stone statues taken from the city's streets.", cs: "V areálu výstaviště stojí pavilon z 90. let 19. století plný starých kamenných soch z pražských ulic." }
+  reveal_radius_m: 100
+  summary: { en: "Built as a temporary pavilion for the 1891 Jubilee Exhibition, it became the home of the National Museum's collection of mostly stone sculpture from the 11th to the 19th century. It opened to the public in 1905.", cs: "Vznikl jako dočasný pavilon pro Jubilejní výstavu 1891 a stal se domovem sbírky převážně kamenné plastiky Národního muzea z 11. až 19. století. Veřejnosti se otevřel roku 1905." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/narodni-muzeum-lapidarium/", title: "Prague.eu: Národní muzeum, Lapidárium", accessed: 2026-12-01 }
+    - { url: "https://www.nm.cz/en/visit-us/buildings/lapidarium-of-the-national-museum", title: "Národní muzeum: Lapidarium", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Prague.eu stated on 2026-12-01 that the Lapidarium is closed for technical reasons until further notice; the building exists, interior access is not guaranteed."
+
+- id: bertramka-mozart
+  name: { cs: "Bertramka, Mozartova vila", en: "Bertramka, Mozart's Villa" }
+  location: { lat: 50.07052, lon: 14.39508, osm: "way/365967543", wikidata: "Q549551" }
+  district: "Praha 5"
+  kind: history
+  hint: { en: "On a green slope in a southern district, a small country villa hosted a famous composer and the final touches on an opera.", cs: "Na zeleném svahu v jižní čtvrti hostila malá usedlost slavného skladatele a dokončování jedné opery." }
+  reveal_radius_m: 100
+  summary: { en: "A villa-vineyard where Mozart stayed as a guest of the Dušek family and finished the opera Don Giovanni before its Prague premiere on 29 October 1787. It is run as a Mozart and Dušek memorial.", cs: "Usedlost s vinicí, kde Mozart pobýval jako host rodiny Duškových a dokončil operu Don Giovanni před pražskou premiérou 29. října 1787. Slouží jako památník Mozarta a Duškových." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/bertramka-museum-of-w-a-mozart-and-the-dusek-family/", title: "Prague.eu: Bertramka", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q549551", title: "Wikidata Q549551", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Opening status is unclear: prague.eu says visits are possible during public events; one guide says closed for works. Not claimed as open."
+
+- id: negrelli-viaduct-karlin
+  name: { cs: "Negrelliho viadukt", en: "Negrelli Viaduct" }
+  location: { lat: 50.09131, lon: 14.44221, osm: "way/597189782", wikidata: "Q12040558" }
+  district: "Praha 8"
+  kind: technology
+  hint: { en: "A long stone railway arcade strides across a low district toward the river, with a few arches missing.", cs: "Dlouhá kamenná železniční arkáda kráčí nízkou čtvrtí k řece, několik oblouků však chybí." }
+  reveal_radius_m: 200
+  extent_m: 1100                 # about 1.1 km long (summary sources): widens the Wikidata check
+  summary: { en: "Built of sandstone and granite in 1846-1850, about 1.1 km long. It is the oldest railway bridge over the Vltava and was Europe's longest bridge until 1910. Three arches were removed in 1952-53 and the whole was rebuilt in 2017-2020.", cs: "Postaven z pískovce a žuly v letech 1846-1850, dlouhý asi 1,1 km. Je nejstarším železničním mostem přes Vltavu a do roku 1910 byl nejdelším mostem Evropy. Tři oblouky byly odstraněny v letech 1952-53 a celý byl rekonstruován v letech 2017-2020." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/negrelliho-viadukt/", title: "Prague.eu: Negrelliho viadukt", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12040558", title: "Wikidata Q12040558", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "The viaduct is split into several OSM ways; this is one of them (centre point). Length given as 1,110 m by Prague.eu, 1,111 m elsewhere."
+
+- id: stvanice-island
+  name: { cs: "Ostrov Štvanice", en: "Štvanice Island" }
+  location: { lat: 50.09582, lon: 14.43803, wikidata: "Q11347608" }
+  district: "Praha 7"
+  kind: history
+  hint: { en: "A narrow island in the river is the home of one of the city's oldest tennis clubs; an ice stadium once stood here.", cs: "Úzký ostrov na řece je domovem jednoho z nejstarších tenisových klubů; stával tu také zimní stadion." }
+  reveal_radius_m: 150
+  summary: { en: "River island with a tennis complex whose club moved here in 1901; the large clay-court centre was finished in 1986. The listed 1932 winter stadium was demolished in June 2011 for safety reasons.", cs: "Říční ostrov s tenisovým areálem, kam se klub přestěhoval roku 1901; velký antukový kurt dokončen roku 1986. Památkově chráněný zimní stadion z roku 1932 byl v červnu 2011 stržen z bezpečnostních důvodů." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/ostrov-stvanice/", title: "Prague.eu: Ostrov Štvanice", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/tenisovy-areal-stvanice/", title: "Prague.eu: Tenisový areál Štvanice", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "No OSM id recorded (island way not looked up); position is the Wikidata point. The 1901 and 1932 dates come from search snippets of secondary pages and should be re-checked before display."

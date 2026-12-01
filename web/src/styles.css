@@ -412,3 +412,45 @@ button.link {
   margin: 0.2rem 0;
   padding-left: 1.1rem;
 }
+
+/* collection of found places (Collection.tsx) and the find notice (FoundToast.tsx) */
+.collection > button {
+  width: 100%;
+  text-align: left;
+}
+
+.collection-list {
+  margin: 4px 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+#collection-body {
+  max-height: calc(100vh - 400px);
+  overflow: auto;
+}
+
+.collection-list li {
+  padding: 2px 0;
+}
+
+.collection-list .unfound {
+  color: var(--muted);
+}
+
+.toast-slot {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+}
+
+.toast {
+  position: static;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 2px solid #e69f00;
+}

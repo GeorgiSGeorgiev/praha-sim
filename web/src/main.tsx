@@ -6,6 +6,7 @@ import './styles-narrow.css';
 import { App, type AppState } from './ui/App';
 import { lang } from './i18n';
 import { Catalog } from './data/catalog';
+import { loadContent } from './data/content';
 import { chooseTier } from './core/tier';
 import { parseUrlState } from './core/url-state';
 import type { Season } from './core/season';
@@ -63,6 +64,9 @@ async function start(): Promise<void> {
     },
     look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, false),
+    // curated place by id (content.json) and the number of place markers on the map
+    place: async (id: string) => (await loadContent(catalog))?.byId.get(id) ?? null,
+    markers: () => app.markers.mesh.count,
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
     lens: () => app.interaction.lens(),

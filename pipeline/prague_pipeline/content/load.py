@@ -45,6 +45,11 @@ def merged(records: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
             rec = {**base, **{k: v for k, v in rec.items() if v not in (None, "", [])}}
             rec["sources"] = _union_sources(rec.get("sources", []), base.get("sources", []))
         out.append((CONTENT[stem], rec))
+    seen: dict[str, str] = {}
+    for rtype, rec in out:  # one id per place across all content files (the web looks records up by id)
+        if rec["id"] in seen:
+            raise ValueError(f"content id '{rec['id']}' is used by both {seen[rec['id']]} and {rtype}")
+        seen[rec["id"]] = rtype
     return out
 
 

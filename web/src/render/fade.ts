@@ -11,11 +11,14 @@
 // testing, so materials compile a FADE variant used only while fading (see TileView).
 import * as THREE from 'three';
 
+/** The dither noise in [0, 1) per pixel; every fade in the app uses it, so dissolves line up. */
+export const FADE_NOISE_GLSL = /* glsl */ `fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))`;
+
 export const FADE_FRAGMENT_DECL = /* glsl */ `
 uniform float uFade;
 bool fadeDiscard() {
   if (uFade >= 0.999) return false;
-  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float n = ${FADE_NOISE_GLSL};
   return uFade >= 0.0 ? n >= uFade : n < -uFade - 1.0;
 }
 `;

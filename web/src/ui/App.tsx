@@ -7,7 +7,11 @@ import type { Tier } from '../core/tier';
 import type { AppHandle } from '../render/app';
 import { LENSES, type LensId } from '../render/lens';
 import type { Selection } from '../render/picking';
+import { loadContent, type Content } from '../data/content';
+import { Collection, openPlace } from './Collection';
+import { FoundToast } from './FoundToast';
 import { InfoPanel } from './InfoPanel';
+import { useDiscovery } from './useDiscovery';
 import { LensPanel } from './LensPanel';
 import { Minimap } from './Minimap';
 import { Search } from './Search';
@@ -49,6 +53,11 @@ export function App({ state, tier }: Props) {
   const [announce, setAnnounce] = useState('');
   // narrow screens fold the time and settings panel behind a button (styles.css, max-width 720px)
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [content, setContent] = useState<Content | null>(null);
+  useEffect(() => {
+    if (st.catalog && app) void loadContent(st.catalog).then(setContent);
+  }, [st.catalog, app]);
+  const latestFind = useDiscovery(app, content);
 
   useEffect(() => {
     if (!app) return;
@@ -74,15 +83,18 @@ export function App({ state, tier }: Props) {
     const s = app.state();
     app.look(e[2], e[3], frameDistance(e[1]), s.heading, Math.max(s.pitch, 35), true);
     const id = e[5];
-    if (e[1] === KIND.place && !id && e[8]) {
-      app.interaction.select({ tx: 0, tz: 0, id: -1, place: e[8] });
-    } else if ((e[1] === KIND.poi || e[1] === KIND.place) && id) {
-      // select the building once its tile is loaded near the new view
+    const place = e[1] === KIND.place ? e[8] : undefined;
+    // a curated place opens its card at once; its building's data joins when the tile is there
+    if (place) app.interaction.select({ tx: 0, tz: 0, id: -1, place });
+    if ((e[1] === KIND.poi || place) && id) {
+      // select the building once its tile is loaded near the new view (slow devices: up to a minute)
       const t0 = performance.now();
       const tryPick = () => {
+        const cur = app.interaction.selected();
+        if (place && cur?.place !== place) return; // the user picked something else meanwhile
         const sel = app.interaction.find(id);
         if (sel) app.interaction.select(sel);
-        else if (performance.now() - t0 < 15000) window.setTimeout(tryPick, 400);
+        else if (performance.now() - t0 < 60_000) window.setTimeout(tryPick, 400);
       };
       window.setTimeout(tryPick, 600);
     }
@@ -118,7 +130,9 @@ export function App({ state, tier }: Props) {
         </header>
         {st.catalog && <Search catalog={st.catalog} onPick={onSearch} />}
         {app && <LensPanel lens={lens} onChange={setLens} />}
+        {app && content && <Collection app={app} content={content} />}
       </div>
+      {app && <FoundToast rec={latestFind} onOpen={(r) => openPlace(app, r)} />}
 
       <button
         type="button"

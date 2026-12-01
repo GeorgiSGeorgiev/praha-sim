@@ -3,6 +3,7 @@ import { capitalizeFirst } from './text';
 import { lang, t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
 import { loadContent, pick, type Content } from '../data/content';
+import { isFound } from '../data/found';
 import type { Selection } from '../render/picking';
 import { EraInfo, yearText } from './EraInfo';
 import { Estimate } from './Estimate';
@@ -74,7 +75,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
   const places = own
     ? [own]
     : rec && content && selection.id >= 0
-      ? content.forBuilding(selection.id, rec.notable, rec.landmark)
+      ? content.forBuilding(selection.id, rec.notable, rec.landmark, (r) => isFound(r.type, r.id))
       : [];
   const first = places[0];
   const title = first

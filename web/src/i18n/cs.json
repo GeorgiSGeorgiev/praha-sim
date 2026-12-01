@@ -228,5 +228,16 @@
   "type.street_art": "street art",
   "type.place": "místo",
   "type.company": "firma",
-  "type.office_centre": "kancelářské centrum"
+  "type.office_centre": "kancelářské centrum",
+  "collection.title": "Sbírka",
+  "collection.curiosity": "Kuriozity",
+  "collection.street_art": "Street art",
+  "collection.count": "{n}/{total}",
+  "collection.help": "Skrytá místa se objeví, když na ně zamíříte pohled a přiblížíte se. U nenalezených je jen nápověda.",
+  "collection.notFound": "zatím nenalezeno",
+  "collection.reset": "Vynulovat tuto část",
+  "collection.resetConfirm": "Zapomenout všechna nalezená místa v této části? Nelze vrátit zpět.",
+  "found.curiosity": "Nalezena kuriozita",
+  "found.street_art": "Nalezen street art",
+  "found.open": "Otevřít"
 }

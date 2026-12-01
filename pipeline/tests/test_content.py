@@ -68,6 +68,11 @@ def test_landmark_facts_merge_over_the_notable_record():
     assert [s["url"] for s in rec["sources"]] == ["https://b.org", "https://a.org"]
 
 
+def test_an_id_shared_by_two_content_files_is_refused():
+    with pytest.raises(ValueError, match="used by both"):
+        merged([("landmarks", BASE), ("curiosities", BASE)])
+
+
 def _check(rec, shapes, wd=None):
     p = cc.record_point(rec)
     bbox = (p.x - 1e5, p.y - 1e5, p.x + 1e5, p.y + 1e5)
@@ -87,6 +92,19 @@ def test_coordinate_check_against_the_osm_shape_and_wikidata():
     c = _check(BASE, {"w1": inside}, {"Q1": (lon, lat)})
     assert not c.ok and "Wikidata Q1" in c.problems[0]
     assert not _check(BASE, {}).ok  # the OSM object is missing from the extract
+
+
+def test_a_mural_without_ids_is_confirmed_only_on_a_building_wall():
+    mural = dict(BASE, location={"lat": 50.07549, "lon": 14.41418}, confidence="low", note="catalogue point")
+    p = cc.record_point(mural)
+    bbox = (p.x - 1e5, p.y - 1e5, p.x + 1e5, p.y + 1e5)
+    near = shapely.STRtree([shapely.box(p.x + 5, p.y - 5, p.x + 20, p.y + 5).boundary])
+    c = cc.check_records([("street_art", mural)], {}, {}, bbox, near)[0]
+    assert c.ok and c.checked_by == ["building"] and not c.unchecked
+    far = shapely.STRtree([shapely.box(p.x + 40, p.y, p.x + 60, p.y + 20).boundary])
+    c = cc.check_records([("street_art", mural)], {}, {}, bbox, far)[0]
+    assert c.unchecked  # passes the schema, but is not shipped
+    assert cc.summary([c])["street_art"]["unchecked"] == 1
 
 
 def test_record_and_content_json():

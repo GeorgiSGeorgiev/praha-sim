@@ -79,15 +79,23 @@ export class Content {
     for (const r of file.records) this.byId.set(r.id, r);
   }
 
-  /** Records describing a building: its own links plus its notable and landmark ids. */
-  forBuilding(id: number, notable?: unknown, landmark?: unknown): ContentRecord[] {
+  /**
+   * Records describing a building: its own links plus its notable and landmark ids. Hidden types
+   * (curiosities, street art) are left out unless `isFound` says the player found them.
+   */
+  forBuilding(
+    id: number,
+    notable?: unknown,
+    landmark?: unknown,
+    isFound: (r: ContentRecord) => boolean = () => false,
+  ): ContentRecord[] {
     const ids = new Set(this.file.byBuilding[String(id)] ?? []);
     if (typeof notable === 'string') ids.add(notable);
     if (typeof landmark === 'string') ids.add(landmark);
     const out: ContentRecord[] = [];
     for (const i of ids) {
       const r = this.byId.get(i);
-      if (r) out.push(r);
+      if (r && (!HIDDEN_TYPES.has(r.type) || isFound(r))) out.push(r);
     }
     // landmark facts first, then the rest by type and name
     return out.sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id));

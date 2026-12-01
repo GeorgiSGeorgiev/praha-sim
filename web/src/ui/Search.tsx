@@ -1,31 +1,38 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { capitalizeFirst } from './text';
 import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
-import { loadContent, type ContentRecord } from '../data/content';
+import { loadContent, type Content } from '../data/content';
+import { found, isFound } from '../data/found';
 import { buildIndex, KIND, search, type SearchEntry, type SearchIndex } from '../data/search';
 
 interface Props {
   catalog: Catalog;
   onPick: (e: SearchEntry) => void;
-  /** Hidden places (curiosities, street art) become searchable once found. */
-  isFound?: (r: ContentRecord) => boolean;
 }
 
-const NONE_FOUND = () => false;
-
-/** ARIA combobox over districts, streets and places; "/" focuses it from anywhere. */
-export function Search({ catalog, onPick, isFound = NONE_FOUND }: Props) {
-  const [idx, setIdx] = useState<SearchIndex | null>(null);
+/**
+ * ARIA combobox over districts, streets and places; "/" focuses it from anywhere. Hidden places
+ * (curiosities, street art) join the index once found.
+ */
+export function Search({ catalog, onPick }: Props) {
+  const [base, setBase] = useState<{ entries: SearchEntry[]; content: Content | null } | null>(null);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const foundState = found.value;
+  const idx: SearchIndex | null = useMemo(
+    () =>
+      base &&
+      buildIndex([...(base.content?.searchEntries((r) => isFound(r.type, r.id)) ?? []), ...base.entries]),
+    [base, foundState],
+  );
 
   const load = () => {
-    if (idx) return;
+    if (base) return;
     void Promise.all([catalog.global<{ entries: SearchEntry[] }>('search'), loadContent(catalog)]).then(
-      ([s, content]) => setIdx(buildIndex([...(content?.searchEntries(isFound) ?? []), ...s.entries])),
+      ([s, content]) => setBase({ entries: s.entries, content }),
     );
   };
   useEffect(() => {

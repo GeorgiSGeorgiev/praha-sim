@@ -112,6 +112,7 @@ def check_curiosity(rec: dict) -> list[str]:
 
 def check_street_art(rec: dict) -> list[str]:
     out = check_place(rec)
+    _bilingual(rec.get("hint"), "hint", out, limit=160)  # street art is discovered like curiosities
     if not rec.get("artist"):
         out.append("'artist' is required (use 'unknown' when not known)")
     y = rec.get("year")

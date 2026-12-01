@@ -1,6 +1,7 @@
 // Building picking (three-mesh-bvh accelerated raycast on each tile's building mesh) and the
 // selection highlight (a flag in the building record texture, so it costs no extra draw call).
 import * as THREE from 'three';
+import type { MarkerLayer } from './content/markers';
 import type { LandmarkLayer } from './landmarks/landmark-layer';
 import type { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
@@ -23,6 +24,8 @@ export class Picker {
   selected: Selection | null = null;
   /** Landmark models (loaded after the tiles start): picked as their building. */
   landmarks: LandmarkLayer | null = null;
+  /** Place markers (found curiosities, street art): picked as places when nearer than any building. */
+  markers: MarkerLayer | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -40,6 +43,9 @@ export class Picker {
     for (const v of this.tiles.views()) if (v.buildings) this.meshes.push(v.buildings);
     if (this.landmarks) this.meshes.push(...this.landmarks.meshes);
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
+    const marker = this.markers?.pickRay(this.ray.ray);
+    if (marker && (!hit || marker.distance <= hit.distance))
+      return { id: -1, tx: 0, tz: 0, place: marker.id };
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
     // a landmark without a building of its own (a statue on a square) has pick id -1: a place

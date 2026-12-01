@@ -9,6 +9,7 @@ import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { createInteraction, type Interaction } from './interaction';
+import { MarkerLayer } from './content/markers';
 import { LandmarkLayer } from './landmarks/landmark-layer';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
@@ -52,6 +53,8 @@ export interface AppHandle {
   onFrame(cb: () => void): void;
   onTile(cb: (v: TileView) => void): void;
   readonly interaction: Interaction;
+  /** Markers of curated places without a building (found curiosities, street art). */
+  readonly markers: MarkerLayer;
   /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */
   viewFootprint(): [number, number][];
   target(): { x: number; z: number };
@@ -173,6 +176,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
   let disposed = false;
+  const markers = new MarkerLayer();
+  scene.add(markers.mesh);
+  interaction.setMarkers(markers);
+  void renderer.compileAsync(markers.mesh, rig.camera, scene); // no compile stall at the first find
   void landmarkFile.then((f) => {
     if (!f || disposed || noLandmarks) return;
     landmarks = new LandmarkLayer(f);
@@ -211,6 +218,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tiles.update(rig.camera, rig.controls.target, now);
     tiles.tick(now);
     env.follow(rig.controls.target);
+    markers.update(now, rig.camera);
     renderer.info.reset();
     renderer.render(scene, rig.camera);
     if (!ready && tiles.idle) {
@@ -303,9 +311,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     onFrame: (cb) => frameCbs.push(cb),
     onTile: (cb) => tileCbs.push(cb),
     interaction,
+    markers,
     dispose() {
       disposed = true;
       landmarks?.dispose();
+      markers.dispose();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       rig.dispose();

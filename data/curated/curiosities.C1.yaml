@@ -1,0 +1,221 @@
+# Curiosities, batch C1: Praha 1 Old Town (Staré Město) and Josefov. Verified 2026-12-01.
+- id: thief-arm-st-james
+  name: { cs: "Zlodějova ruka v bazilice sv. Jakuba", en: "Thief's arm in St James Basilica" }
+  location: { lat: 50.08832, lon: 14.42511, osm: "way/28517340", wikidata: "Q970834" }
+  district: "Praha 1"
+  kind: oddity
+  hint: { en: "A shrivelled warning to thieves hangs just inside a Baroque church in the Old Town, near a courtyard of merchants.", cs: "Vyschlé varování pro zloděje visí hned za vchodem barokního kostela na Starém Městě, nedaleko starého kupeckého dvora." }
+  reveal_radius_m: 60
+  summary: { en: "A dried human arm hangs on a chain to the left of the entrance. By legend a thief tried to steal a jewelled statue of the Virgin and lost the arm for it. Dating and the butchers' guild link are tradition, not proven history.", cs: "Vlevo od vchodu visí na řetězu vysušená lidská paže. Podle pověsti se zloděj pokusil ukrást ozdoby sochy Panny Marie a o ruku přišel. Datace i spojení s řeznickým cechem jsou jen tradice." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/basilica-of-st-james-bazilika-sv-jakuba/", title: "Prague City Tourism: Basilica of St James", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q970834", title: "Wikidata: Church of St James the Greater", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Point is the church building (OSM way center); the arm is inside, left of the entrance. Legend details vary between sources; arm still on display per the official city page."
+
+- id: speculum-alchemiae-lab
+  name: { cs: "Speculum Alchemiae (muzeum alchymie)", en: "Speculum Alchemiae (alchemy museum)" }
+  location: { lat: 50.09076, lon: 14.42256, osm: "node/2032716125", wikidata: "Q112254522" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "Behind a bookcase in a corner house of the northern Old Town, a staircase leads down to a reconstructed alchemist's cellar.", cs: "Za knihovnou v nárožním domě v severní části Starého Města vede schodiště dolů do rekonstruované alchymistické sklepní dílny." }
+  reveal_radius_m: 60
+  summary: { en: "A small museum in Haštalská with an underground alchemist's workshop, shown on guided tours. Operators say the cellars were found after the 2002 flood and the museum opened in 2012; ties to Rudolf II are claimed but unproven.", cs: "Malé muzeum v Haštalské s podzemní alchymistickou dílnou, přístupné s průvodcem. Provozovatel uvádí objev sklepů po povodni 2002 a otevření v roce 2012; vazba na Rudolfa II. se tvrdí, ale není doložena." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/speculum-alchemiae-zrcadlo-alchymie/", title: "Prague City Tourism: Speculum Alchemiae", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Official museum site could not be fetched; address and tour format from the Prague City Tourism page (tours every 30 min, 10:00-18:00). Origin story partly reconstructed, so medium."
+
+- id: golem-attic-old-new-synagogue
+  name: { cs: "Půda Staronové synagogy (legenda o Golemovi)", en: "Old-New Synagogue attic (Golem legend)" }
+  location: { lat: 50.09007, lon: 14.41860, osm: "way/27376006", wikidata: "Q443107" }
+  district: "Praha 1"
+  kind: religion
+  hint: { en: "Legend says a clay giant lies hidden under the steep gabled roof of one of Europe's oldest working synagogues in the former ghetto.", cs: "Podle pověsti leží pod strmou štítovou střechou jedné z nejstarších činných synagog v Evropě, v bývalém ghettu, hliněný obr." }
+  reveal_radius_m: 70
+  summary: { en: "Tradition says Rabbi Löw's clay Golem was laid to rest in the attic, whose door sits high up and needs a ladder. Another tale says it was stolen and buried elsewhere. It is a legend; Löw probably never made a golem.", cs: "Podle tradice leží v podkroví hliněný Golem rabiho Löwa; dveře na půdu jsou vysoko a vedou k nim jen žebříky. Jiná pověst praví, že byl ukraden a pohřben jinde. Jde o legendu, Löw golema zřejmě nikdy nevytvořil." }
+  sources:
+    - { url: "https://prague.eu/en/spiritual-prague/the-old-new-synagogue-resting-place-of-the-mythical-golem/", title: "Prague City Tourism: Old-New Synagogue and the Golem", accessed: 2026-12-01 }
+    - { url: "https://www.jewishmuseum.cz/en/explore/sites/old-new-synagogue/", title: "Jewish Museum in Prague: Old-New Synagogue", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Legend, not fact. The attic is not open to visitors."
+
+- id: freud-hanging-out-husova
+  name: { cs: "Viselec (Zavěšený muž) Davida Černého", en: "Man Hanging Out by David Černý" }
+  location: { lat: 50.08417, lon: 14.41830, osm: "node/2517769530" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "Look up at a rooftop corner in the southern Old Town: a man in a dark suit dangles by one hand high above the street.", cs: "Podívejte se vzhůru na střešní roh v jižní části Starého Města: nad ulicí visí za jednu ruku muž v tmavém obleku." }
+  reveal_radius_m: 60
+  summary: { en: "A fibreglass figure of Sigmund Freud, about 2.2 m tall, hangs from a pole above a street corner. David Černý made it in 1996, a time of end-of-century unease; the meaning is open to interpretation.", cs: "Figura Sigmunda Freuda ze skelného laminátu, vysoká asi 2,2 m, visí na tyči nad nárožím ulice. David Černý ji vytvořil v roce 1996; výklad díla je otevřený." }
+  sources:
+    - { url: "https://davidcerny.cz/184/man-hanging-out/", title: "David Černý: Man Hanging Out (artist's site)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/2517769530", title: "OpenStreetMap node (Viselec)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Artwork is shown only as a placeholder in the game. Year 1996 per the artist; one listing says 1997."
+
+- id: kafka-statue-rona
+  name: { cs: "Socha Franze Kafky (Jaroslav Róna)", en: "Franz Kafka statue by Jaroslav Róna" }
+  location: { lat: 50.09012, lon: 14.42073, osm: "node/1200250404" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "In Josefov, a tall bronze figure of a writer sits on the shoulders of an empty suit that walks the street.", cs: "V Josefově sedí vysoká bronzová postava spisovatele na ramenou prázdného obleku, který kráčí ulicí." }
+  reveal_radius_m: 60
+  summary: { en: "A 3.75 m bronze unveiled in December 2003 at Dušní and Vězeňská. A hollow suit carries a small Kafka, an image taken from his story Description of a Struggle. Sculptor Jaroslav Róna; the Franz Kafka Society initiated it.", cs: "Bronzová plastika vysoká 3,75 m, odhalená v prosinci 2003 na rohu Dušní a Vězeňské. Prázdný oblek nese malého Kafku, motiv z jeho povídky Popis jednoho zápasu. Autor Jaroslav Róna, podnět dala Společnost Franze Kafky." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/socha-franze-kafky-j-rona/", title: "Prague City Tourism: Socha Franze Kafky (J. Róna)", accessed: 2026-12-01 }
+    - { url: "https://jaroslav-rona.cz/en/dilo/franz-kafka-monument/", title: "Jaroslav Róna: Franz Kafka Monument (artist's site)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Artwork is shown only as a placeholder in the game."
+
+- id: paternoster-magistrat-marianske
+  name: { cs: "Páternoster v budově Nové radnice (magistrát)", en: "Paternoster lift in the City Hall (Mariánské náměstí)" }
+  location: { lat: 50.08722, lon: 14.41844, osm: "way/27859095" }
+  district: "Praha 1"
+  kind: technology
+  hint: { en: "Inside a big Art Nouveau city office near a Baroque library, an old chain of open cabins circles endlessly up and down.", cs: "Uvnitř velkého secesního úřadu poblíž barokní knihovny krouží nahoru a dolů řetěz otevřených kabin." }
+  reveal_radius_m: 70
+  summary: { en: "A continuously moving open-cabin lift, reportedly the first of its kind in the Czech lands (press reports say 1911). Independent rides stopped; it is now seen only on a guided tour, whose price and dates change.", cs: "Nepřetržitě se pohybující výtah s otevřenými kabinami, údajně první tohoto typu u nás (média uvádějí rok 1911). Samostatné jízdy skončily, dnes jen s průvodcem; ceny a termíny se mění." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/nova-radnice-paternoster-tour/", title: "Prague City Tourism: Nová radnice, páternoster tour", accessed: 2026-12-01 }
+    - { url: "https://www.kudyznudy.cz/aktivity/paternoster-v-budove-magistratu-v-praze", title: "Kudy z nudy: Páternoster v budově magistrátu", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Not the New Town Hall on Karlovo náměstí; this is the Prague city hall building at Mariánské náměstí 2. Installation year 1911 only from press (echo24), not in the official page. Tour access checked 2026-12-01, tickets 250 CZK, may change."
+
+- id: hebrew-clock-jewish-town-hall
+  name: { cs: "Hebrejské hodiny na Židovské radnici", en: "Hebrew clock on the Jewish Town Hall" }
+  location: { lat: 50.08975, lon: 14.41857, osm: "way/30825232", wikidata: "Q80272" }
+  district: "Praha 1"
+  kind: oddity
+  hint: { en: "A small tower in Josefov carries a clock whose hands seem to run the wrong way round.", cs: "Malá věžička v Josefově nese hodiny, jejichž ručičky jako by běžely opačným směrem." }
+  reveal_radius_m: 60
+  summary: { en: "The tower of the Jewish Town Hall has a second dial with Hebrew letters instead of numerals. The letters are arranged to be read right to left, so the hands travel counterclockwise.", cs: "Věž Židovské radnice má druhý ciferník s hebrejskými písmeny místo číslic. Písmena se čtou zprava doleva, a proto ručičky běží proti směru hodinových ručiček." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q80272", title: "Wikidata: Jewish Town Hall (Prague)", accessed: 2026-12-01 }
+    - { url: "https://www.jewishmuseum.cz/pamatky-a-expozice/pamatky/zidovske-mesto/", title: "Jewish Museum in Prague: Jewish Town", accessed: 2026-12-01 }
+    - { url: "https://www.waymarking.com/waymarks/WM1874G_Prague_Clock_Town_Prague_Czech_Republic", title: "Waymarking: Prague Clock Town", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Existence of the Hebrew-letter dial confirmed by Wikidata. Counterclockwise direction from secondary sources only (no official page found). Date of the clock not stated."
+
+- id: crosses-27-old-town-square
+  name: { cs: "Kříže na místě popravy 27 českých pánů", en: "Crosses marking the 1621 executions" }
+  location: { lat: 50.08724, lon: 14.42077, osm: "way/475495865", wikidata: "Q66050049" }
+  district: "Praha 1"
+  kind: memorial
+  hint: { en: "Underfoot on the great square, a row of small crosses set in the paving, right below the town hall tower.", cs: "Pod nohama na velkém náměstí, hned pod radniční věží, jsou do dlažby zasazeny řady malých křížů." }
+  reveal_radius_m: 50
+  summary: { en: "Crosses in the pavement mark where leaders of the Bohemian Revolt were executed on 21 June 1621, after the Battle of White Mountain. Usually counted as 27; in 2011 an art group added one more cross to argue the number.", cs: "Kříže v dlažbě označují místo, kde byli 21. června 1621 po bitvě na Bílé hoře popraveni vůdci stavovského povstání. Obvykle se uvádí 27; v roce 2011 skupina umělců přidala další kříž kvůli sporu o počet." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/27-krizu-staromestske-namesti/", title: "Prague City Tourism: 27 křížů, Staroměstské náměstí", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q66050049", title: "Wikidata: Památník 27 pánů popravených po bitvě na Bílé Hoře", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "City pages differ on 27 versus 28 crosses (Ztohoven addition 2011); whether the extra cross is still there was not checked."
+
+- id: bradac-flood-relief
+  name: { cs: "Bradáč, reliéf v nábřežní zdi", en: "Bradáč, the bearded head relief" }
+  location: { lat: 50.08636, lon: 14.41355, osm: "node/3298086861" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "On the right bank near a famous stone bridge, a stone face looks out from the embankment wall, with the Vltava close below.", cs: "Na pravém břehu u slavného kamenného mostu hledí z nábřežní zdi kamenná tvář a Vltava je hned pod ní." }
+  reveal_radius_m: 50
+  summary: { en: "A weathered stone head of a bearded man set in the riverside wall. It is said to come from the earlier Judith Bridge and has traditionally served as a rough flood marker: when water reached it, high flood was near.", cs: "Zvětralá kamenná hlava vousatého muže zasazená do nábřežní zdi. Prý pochází ze starého Juditina mostu a tradičně sloužila jako orientační ukazatel velké vody: když dosáhla k ní, hrozila povodeň." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/3298086861", title: "OpenStreetMap node: Bradáč (relief)", accessed: 2026-12-01 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2012/02/02.pdf", title: "Staletá Praha 2012/2 (article on the relief)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "The flood-marker role and Judith Bridge origin are as reported by search summaries of secondary sources; the PDF text could not be read directly."
+
+- id: bridge-remains-mustek
+  name: { cs: "Zbytky středověkého hradebního můstku (Můstek)", en: "Medieval moat bridge remains at Můstek" }
+  location: { lat: 50.08437, lon: 14.42309, osm: "node/4039234202" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "Below the busy street where the Old Town met the New Town, a small medieval bridge survives underground, behind glass.", cs: "Pod rušnou ulicí, kde se potkává Staré a Nové Město, je pod zemí za sklem zachován malý středověký most." }
+  reveal_radius_m: 80
+  summary: { en: "Builders of the metro found a medieval bridge over the Old Town moat. Part is displayed in a station concourse. The neighbourhood, and the station, take their name Můstek (little bridge) from it.", cs: "Při stavbě metra stavbaři objevili středověký most přes příkop Starého Města. Část je vystavena v přestupní hale stanice. Okolí i stanice podle něj dostaly jméno Můstek." }
+  sources:
+    - { url: "https://english.radio.cz/node/8836229", title: "Radio Prague International: Discovering Můstek", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/4039234202", title: "OpenStreetMap node: středověký hradební můstek", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Radio Prague places the display in the Na Můstku vestibule of Můstek metro; current accessibility not rechecked."
+
+- id: tycho-brahe-tomb-tyn
+  name: { cs: "Hrob Tychona Braha v Týnském chrámu", en: "Tycho Brahe's tomb in the Týn church" }
+  location: { lat: 50.08775, lon: 14.42299, osm: "node/4614997846", wikidata: "Q36620" }
+  district: "Praha 1"
+  kind: grave
+  hint: { en: "A Danish astronomer of the Renaissance rests inside a Gothic church with two tall towers on the main square.", cs: "Renesanční dánský astronom odpočívá uvnitř gotického kostela se dvěma věžemi na hlavním náměstí." }
+  reveal_radius_m: 60
+  summary: { en: "Tycho Brahe, imperial astronomer of Rudolf II, died in Prague in 1601 and is buried in this church. His tomb was opened in 2010 for scientists, who later ruled out mercury poisoning. He was reburied on 19 November 2010.", cs: "Tycho Brahe, císařský astronom Rudolfa II., zemřel v Praze roku 1601 a je pohřben v tomto kostele. Hrob byl v roce 2010 otevřen pro vědce, kteří později vyloučili otravu rtutí. Znovu pohřben 19. listopadu 2010." }
+  sources:
+    - { url: "https://english.radio.cz/archaeologists-open-prague-tomb-danish-astronomer-tycho-brahe-8568402", title: "Radio Prague: Archaeologists open Tycho Brahe's tomb", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q36620", title: "Wikidata: Tycho Brahe", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Point is the OSM tomb node inside the Týn church. Reburial date from press reports; Týn church itself is a separate landmark record."
+
+- id: rabbi-loew-grave
+  name: { cs: "Hrob rabiho Löwa na Starém židovském hřbitově", en: "Rabbi Löw's grave, Old Jewish Cemetery" }
+  location: { lat: 50.08998, lon: 14.41728, osm: "way/27376003", wikidata: "Q438026" }
+  district: "Praha 1"
+  kind: grave
+  hint: { en: "Among crowded leaning stones of a walled cemetery in Josefov, visitors leave tiny pebbles on one famous tomb.", cs: "Mezi natěsnanými nakloněnými náhrobky hřbitova v Josefově zanechávají návštěvníci malé kamínky na jednom slavném hrobě." }
+  reveal_radius_m: 60
+  summary: { en: "Rabbi Judah Löw ben Bezalel (died 1609), a leading scholar of the Prague ghetto, lies here under a sarcophagus-type tomb. His name is tied to the Golem legend. Visitors leave small stones, a Jewish custom.", cs: "Rabi Jehuda Löw ben Becalel (zemřel 1609), přední učenec pražského ghetta, spočívá pod tumbovým náhrobkem. Jeho jméno je spojeno s legendou o Golemovi. Návštěvníci pokládají na hrob kamínky, což je židovský zvyk." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/jewish-museum-in-prague-old-jewish-cemetery-stary-zidovsky-hrbitov/", title: "Prague City Tourism: Old Jewish Cemetery", accessed: 2026-12-01 }
+    - { url: "https://www.jewishmuseum.cz/en/visit/old-jewish-cemetery/", title: "Jewish Museum in Prague: Old Jewish Cemetery", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Position is the cemetery polygon centre (OSM way), not the exact grave; grave spot within the cemetery not confirmed, so the radius is the guide. The cemetery needs a Jewish Museum ticket."
+
+- id: st-martin-in-the-wall
+  name: { cs: "Kostel sv. Martina ve zdi", en: "St Martin in the Wall church" }
+  location: { lat: 50.08304, lon: 14.41988, osm: "way/30530331", wikidata: "Q1329223" }
+  district: "Praha 1"
+  kind: history
+  hint: { en: "A small Gothic church in the southern Old Town once leaned against the medieval town wall, and its name remembers it.", cs: "Malý gotický kostel v jižní části Starého Města se kdysi opíral o středověkou hradbu a jeho jméno to připomíná." }
+  reveal_radius_m: 60
+  summary: { en: "Founded in the 12th century and later rebuilt in the Gothic style, the church stood against the Old Town wall, next to a city gate named for St Martin. It was closed in 1784 and later returned to use; it now hosts concerts.", cs: "Kostel vznikl ve 12. století a později byl goticky přestavěn; stál u staroměstské hradby vedle brány sv. Martina. V roce 1784 byl zrušen, později znovu užíván; dnes se v něm konají koncerty." }
+  sources:
+    - { url: "https://www.praha1.cz/kostel-svateho-martina-ve-zdi/", title: "Praha 1: Kostel svatého Martina ve zdi", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/kostel-sv-martina-ve-zdi/", title: "Prague City Tourism: Kostel sv. Martina ve zdi", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Distinct from the rotunda of St Martin at Vyšehrad. Dating of the Gothic rebuild differs between sources; summary kept general."

@@ -1,0 +1,207 @@
+# Curiosities batch C2: Praha 1 New Town and Praha 2 (Nové Město south, Vinohrady west, Vyšehrad, Nusle edge).
+# Researched 2026-12-01. Prose is our own; sources are for facts only.
+- id: kafka-rotating-head
+  name: { cs: "Rotující hlava Franze Kafky", en: "Rotating Head of Franz Kafka" }
+  location: { lat: 50.081667, lon: 14.420833, wikidata: "Q29169058" }
+  district: "Praha 1"
+  kind: art
+  hint: { en: "A giant mirror-bright head hides in a New Town piazza above a metro station. Its layers keep turning.", cs: "Na náměstíčku v Novém Městě nad stanicí metra stojí obří lesklá hlava. Její vrstvy se neustále otáčejí." }
+  reveal_radius_m: 80
+  summary: { en: "David Černý's kinetic steel sculpture from 2014 is built of about 40 horizontal layers that turn independently, so the writer's face keeps dissolving and re-forming. It stands about 11 m tall.", cs: "Kinetická ocelová plastika Davida Černého z roku 2014 se skládá z asi 40 vodorovných vrstev, které se otáčejí nezávisle, takže se tvář spisovatele stále rozpadá a znovu skládá. Je vysoká asi 11 m." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/statue-of-kafka/", title: "Prague.eu (official city tourism): Statue of Kafka (D. Černý), Spálená 22, Nov 2014, 42 tiers", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q29169058", title: "Wikidata Q29169058 (coordinates, inception 2014)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "No OSM object found (Overpass was unavailable and Nominatim returned nothing); position is the Wikidata point, near the Quadrio piazza at Spálená 22. Layer count differs between sources (40 to 42) and the summary says 'about 40'. Height 10 to 11 m depending on source. Still in place per prague.eu page; no 2026 inspection possible."
+
+- id: cubist-lamp-post
+  name: { cs: "Kubistická lampa", en: "Cubist Lamp Post" }
+  location: { lat: 50.083342, lon: 14.423709, wikidata: "Q51764267" }
+  district: "Praha 1"
+  kind: art
+  hint: { en: "On a New Town square a street lamp is made of sharp, faceted stone, a rarity from just before the First World War.", cs: "Na jednom náměstí v Novém Městě stojí lampa z ostře lámaných kamenných ploch, rarita z doby těsně před první světovou válkou." }
+  reveal_radius_m: 60
+  summary: { en: "Architect Emil Králíček designed this lamp in 1913. Its faceted artificial-stone shaft carries a glass lantern, and the base doubles as a seat. It is regarded as the only Cubist street lamp in the world.", cs: "Architekt Emil Králíček lampu navrhl roku 1913. Hranolový sloup z umělého kamene nese skleněnou lucernu a podstavec slouží i jako lavička. Je považována za jedinou kubistickou lampu na světě." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q51764267", title: "Wikidata Q51764267 (Emil Králíček, inception 1913, heritage-listed)", accessed: 2026-12-01 }
+    - { url: "https://mapamatky.cz/?p=1981", title: "Mapa památek: Cubist lamp, Králíček 1913, artificial stone, metal and glass", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Position is the Wikidata point only (no OSM node found). Sources do not agree on whether the lamp now standing is the original; one report says the original is in a museum. Not stated in the summary."
+
+- id: wenceslas-upside-down-horse
+  name: { cs: "Svatý Václav na obráceném koni (Kůň)", en: "St Wenceslas on an Upside-Down Horse" }
+  location: { lat: 50.081109, lon: 14.425792, osm: "node/4240005359" }
+  district: "Praha 1"
+  kind: sculpture
+  hint: { en: "Look up inside a 1920s arcade near the top of a famous square: a horse hangs from the ceiling with a rider on its belly.", cs: "Podívejte se vzhůru v pasáži z 20. let poblíž horní části slavného náměstí: ze stropu visí kůň s jezdcem na břiše." }
+  reveal_radius_m: 60
+  summary: { en: "David Černý made this parody of the nearby equestrian monument in 1999. It hangs from the arcade ceiling, and a figure of the saint sits on the belly of the horse, which dangles by its hooves with its tongue out. It has hung there since 2000.", cs: "David Černý vytvořil tuto parodii nedaleké jezdecké sochy roku 1999. Visí u stropu pasáže a postava světce sedí na břiše koně, který visí za kopyta s vyplazeným jazykem. V pasáži je od roku 2000." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/statue-the-horse/", title: "Prague.eu (official city tourism): Statue The Horse, Lucerna arcade, 2000, first made for Exhibition CZ 99", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/4240005359", title: "OpenStreetMap node 4240005359 (artwork 'Kůň', pasáž Lucerna)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: folimanka-painted-vent
+  name: { cs: "Malba na větrací šachtě krytu ve Folimance", en: "Painted shelter vent in Folimanka" }
+  location: { lat: 50.068496, lon: 14.431918, wikidata: "Q127951343" }
+  district: "Praha 2"
+  kind: art
+  hint: { en: "In the upper part of a hillside park in Vinohrady a small ventilation stack has been turned into a painted robot.", cs: "V horní části svahového parku na Vinohradech je malý větrací komín proměněný v namalovaného robota." }
+  reveal_radius_m: 70
+  summary: { en: "The ventilation shaft of the Cold War civil-defence shelter below the park carries a street-art painting of a robot. It was repainted in October 2017 and Praha 2 decided then not to remove it. The shelter dates from the turn of the 1950s and 1960s.", cs: "Větrací šachta protiatomového krytu pod parkem nese streetartovou malbu robota. V říjnu 2017 byla přemalována a Praha 2 se tehdy rozhodla ji neodstraňovat. Samotný kryt pochází z přelomu 50. a 60. let." }
+  sources:
+    - { url: "https://commons.wikimedia.org/wiki/Category:R2-D2_(Folimanka)", title: "Wikimedia Commons category: mural on the shelter vent, repainted Oct 2017 by Petr Cífka and Filip Brouk, Q127951343", accessed: 2026-12-01 }
+    - { url: "https://www.archiweb.cz/n/home/praha-2-nebude-z-vyduchu-bunkru-na-folimance-odstranovat-robota", title: "Archiweb/ČTK 24 Oct 2017: Praha 2 will not remove it for now; mayor likes the decoration", accessed: 2026-12-01 }
+    - { url: "https://dvojka.praha2.cz/misto/1263-kryt-folimanka", title: "Praha 2 (Dvojka): Kryt Folimanka, built turn of 1950s/1960s", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Name is the factual 'painted vent'; the character is trademarked and is not named in the game text. Decision to keep it was 'for now' in 2017; no newer source found, so whether it is unchanged in late 2026 is unverified. Street art is ephemeral. Wikidata point (about 11 m precision) only, no OSM node."
+
+- id: folimanka-shelter
+  name: { cs: "Kryt civilní ochrany Folimanka", en: "Folimanka civil-defence shelter" }
+  location: { lat: 50.067795, lon: 14.432426, osm: "node/4949583954", wikidata: "Q68468392" }
+  district: "Praha 2"
+  kind: bunker
+  hint: { en: "Under a Vinohrady park lies one of the larger Cold War fallout shelters in Prague, opened to visitors on set days.", cs: "Pod parkem na Vinohradech leží jeden z větších protiatomových krytů v Praze, který se pro návštěvníky otevírá v určených dnech." }
+  reveal_radius_m: 70
+  summary: { en: "Built around the turn of the 1950s and 1960s, the shelter covers 1,332 m2 and could take about 1,300 people for 72 hours. It is still kept ready and has guided tours. The OSM point is its visitor entrance.", cs: "Kryt vznikl kolem přelomu 50. a 60. let, má 1332 m2 a pojal by asi 1300 lidí na 72 hodin. Stále se udržuje v provozuschopném stavu a konají se v něm prohlídky. Bod v OSM značí vstup pro návštěvníky." }
+  sources:
+    - { url: "https://dvojka.praha2.cz/misto/1263-kryt-folimanka", title: "Praha 2 (Dvojka): Kryt Folimanka, Pod Karlovem 1262, 1,332 m2, about 1,300 people, monthly free tours", accessed: 2026-12-01 }
+    - { url: "https://www.archiweb.cz/n/home/praha-2-nebude-z-vyduchu-bunkru-na-folimance-odstranovat-robota", title: "Archiweb/ČTK 2017: 72 hours supply, one of the largest in Prague", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q68468392", title: "Wikidata Q68468392 Kryt Folimanka", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Tour schedule changes, check the Praha 2 page. One newspaper gives 133 m2 (typo); the district page says 1,332 m2."
+
+- id: vysehrad-former-station
+  name: { cs: "Bývalé nádraží Praha-Vyšehrad", en: "Former Vyšehrad railway station" }
+  location: { lat: 50.067703, lon: 14.420107, osm: "way/34067460", wikidata: "Q12041536" }
+  district: "Praha 2"
+  kind: transport
+  hint: { en: "Below a historic fortress hill stands a protected old station building that has long stood derelict beside the tracks.", cs: "Pod historickým návrším stojí chráněná stará nádražní budova, která dlouho chátrá u kolejí." }
+  reveal_radius_m: 90
+  summary: { en: "The station opened in 1872 and closed to passengers in 1960. The listed building was dilapidated and fenced off in 2024. A developer plans a restoration with new flats beside it; I could not confirm that work has started.", cs: "Nádraží bylo otevřeno roku 1872 a pro cestující zavřeno roku 1960. Památkově chráněná budova byla v roce 2024 zchátralá a oplocená. Developer plánuje obnovu a vedle nové byty; zahájení prací se nepodařilo potvrdit." }
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/regiony/z-nadrazi-vysehrad-ma-byt-nova-obytna-zona-nabidne-mikrobyty-346051", title: "ČT24, 14 Feb 2024: derelict, fenced, protected monument, developer plan", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12041536", title: "Wikidata Q12041536 (opened 1872, closed 1960)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Construction status is changeable: newest source found is Feb 2024; later reports mention permit changes but no confirmed start. Check before relying on the 'derelict' state. OSM tags the way as ruins."
+
+- id: devils-column-vysehrad
+  name: { cs: "Čertův sloup", en: "Devil's Column" }
+  location: { lat: 50.064311, lon: 14.419143, osm: "node/660103120", wikidata: "Q24971154" }
+  district: "Praha 2"
+  kind: history
+  hint: { en: "In a quiet corner of an old fortress park, three broken stone drums lean together and carry a legend about a card-playing priest.", cs: "V klidném koutě starého pevnostního parku se opírají tři zlomené kamenné válce s pověstí o kanovníkovi a čertu." }
+  reveal_radius_m: 60
+  summary: { en: "Three stone cylinders, 1.6 to 2.4 m long and about 2.5 tonnes together, are the pieces of two old columns. They were moved here in 1888. Their purpose is unknown, and legend says a devil dropped them.", cs: "Tři kamenné válce dlouhé 1,6 až 2,4 m a těžké dohromady asi 2,5 tuny jsou zlomky dvou starých sloupů. Sem byly přemístěny roku 1888. Jejich původ je nejasný a pověst říká, že je upustil čert." }
+  sources:
+    - { url: "https://prague.eu/en/the-devils-column-at-vysehrad-shrouded-in-legends/", title: "Prague.eu: Devil's Column, 3 pieces, 160 to 240 cm, 2.5 t, moved 1888", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q24971154", title: "Wikidata Q24971154 (coordinates)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/660103120", title: "OpenStreetMap node 660103120", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "OSM node and Wikidata point agree within about 15 m. OSM tags the node boundary_stone, which is a tagging quirk."
+
+- id: gorlice-hall-casemates
+  name: { cs: "Sál Gorlice ve vyšehradských kasematech", en: "Gorlice Hall in the Vyšehrad casemates" }
+  location: { lat: 50.065205, lon: 14.419272, osm: "node/292756808" }
+  district: "Praha 2"
+  kind: history
+  hint: { en: "Deep under an old fortress, a vaulted baroque hall shelters weathered stone saints that once stood on a famous bridge.", cs: "Hluboko pod starou pevností ukrývá klenutý barokní sál zvětralé kamenné světce, kteří dříve stáli na slavném mostě." }
+  reveal_radius_m: 80
+  summary: { en: "The largest casemate space at Vyšehrad, about 290 m2 and 12 m high, was built in 1656-1678. Since the 1990s it has held six original Baroque statues from Charles Bridge. It can only be seen on a guided tour.", cs: "Největší kasematní prostor na Vyšehradě, asi 290 m2 a 12 m vysoký, vznikl v letech 1656-1678. Od 90. let v něm stojí šest originálních barokních soch z Karlova mostu. Vidět ho lze jen s průvodcem." }
+  sources:
+    - { url: "https://prague.eu/en/akce/the-casemates-and-the-gorlice-hall/", title: "Prague.eu: Casemates and the Gorlice Hall (size, 1656-1678, six statues, guided tours)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/292756808", title: "OpenStreetMap node 292756808 Vyšehradské kasematy", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "OSM point is the casemates attraction node, not the hall itself (the hall is underground, exact outline not mapped); position may be off by up to about 100 m. City pages give 290 m2 / 12 m and 330 m2 / 13 m in different places; the 290 / 12 figures are used."
+
+- id: faust-house-legend
+  name: { cs: "Faustův dům", en: "Faust House" }
+  location: { lat: 50.073090, lon: 14.418847, osm: "way/36943185", wikidata: "Q11996973" }
+  district: "Praha 2"
+  kind: oddity
+  hint: { en: "A corner palace on a big New Town park-square has a ghost story about a vanished student and a hole in the ceiling.", cs: "Nárožní palác u velkého novoměstského náměstí je spojen s pověstí o zmizelém studentovi a díře ve stropě." }
+  reveal_radius_m: 70
+  summary: { en: "This old town palace on the corner of Charles Square is tied to alchemists and an old legend: a student was said to have been carried off by the devil through a hole in the ceiling. The legend is folklore, not documented fact.", cs: "Starý palác na rohu Karlova náměstí je spojen s alchymisty a pověstí o studentovi, kterého si měl čert odnést dírou ve stropě. Jde o lidovou pověst, ne o doložený fakt." }
+  sources:
+    - { url: "https://prague.eu/en/about-the-house-of-faust/", title: "Prague.eu (official city tourism): About the House of Faust (legend, location)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q11996973", title: "Wikidata Q11996973 Faust House", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Legend only (from a retelling cited by Prague.eu); not a historical claim. Visit is from the outside only (interior access not verified)."
+
+- id: jalta-cold-war-bunker
+  name: { cs: "Protiatomový kryt pod hotelem Jalta", en: "Cold War shelter under Hotel Jalta" }
+  location: { lat: 50.08125, lon: 14.42854, osm: "way/27851381", wikidata: "Q9294080" }
+  district: "Praha 1"
+  kind: bunker
+  hint: { en: "Below a 1950s hotel on a grand boulevard, a secret shelter once also served the secret police to spy on foreign guests.", cs: "Pod hotelem z 50. let na velké třídě je ukrytý kryt, který dříve sloužil i tajné policii ke sledování zahraničních hostů." }
+  reveal_radius_m: 60
+  summary: { en: "A communist-era shelter under the hotel could hold about 150 people. Until 1989 the StB also used a section about 10 m underground to eavesdrop on Western guests. Part of it now houses a Cold War museum.", cs: "Kryt z doby komunismu pod hotelem pojal asi 150 lidí. Do roku 1989 část asi 10 m pod zemí využívala StB k odposlechu západních hostů. Dnes je část krytu muzeem studené války." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/muzeum-studene-valky/", title: "Prague.eu (official city tourism): Muzeum studené války, Václavské náměstí 45", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/27851381", title: "OpenStreetMap way 27851381 (Hotel Jalta)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Point is on the hotel outline because the shelter is underground and unmapped. Construction year not given by the official page (press says 1954-1958, not confirmed by a primary source). Museum opening times and tours change; check before relying on them."
+
+- id: national-museum-bullet-marks
+  name: { cs: "Stopy po kulkách z roku 1968 na Národním muzeu", en: "1968 bullet marks on the National Museum" }
+  location: { lat: 50.07891, lon: 14.43093, osm: "relation/3366506", wikidata: "Q43755714" }
+  district: "Praha 1"
+  kind: memorial
+  hint: { en: "On the facade of a big neo-Renaissance building at the top of a long square, small stone patches mark where gunfire hit in August 1968.", cs: "Na průčelí velké novorenesanční budovy na konci dlouhého náměstí označují drobné kamenné záplaty místa zásahů ze srpna 1968." }
+  reveal_radius_m: 100
+  summary: { en: "Gunfire on 21 August 1968 struck the museum facade and its sculptures. The holes were filled in the 1970s, and the patches were deliberately left visible when the facade was renovated.", cs: "Palba 21. srpna 1968 zasáhla průčelí muzea i sochařskou výzdobu. Otvory byly v 70. letech zaplněny a při obnově průčelí byly záplaty záměrně ponechány viditelné." }
+  sources:
+    - { url: "https://muzeum3000.nm.cz/national-museum-news/traces-of-shooting-from-1968-will-not-be-covered-by-the-reconstruction", title: "National Museum: traces of the 1968 shooting will not be covered by the reconstruction", accessed: 2026-12-01 }
+    - { url: "https://ct24.ceskatelevize.cz/domaci/1079953-srpen-1968-dodnes-pripominaji-stopy-kulek-na-narodnim-muzeu", title: "ČT24: August 1968 still recalled by bullet marks on the National Museum", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+  note: "Location is the museum building outline (existing landmark); the marks sit on its facade."
+
+- id: libusina-lazen-ruin
+  name: { cs: "Libušina lázeň", en: "Libuše's Bath ruin" }
+  location: { lat: 50.063414, lon: 14.416113, wikidata: "Q65556165" }
+  district: "Praha 2"
+  kind: history
+  hint: { en: "A ruined medieval lookout clings to the rocky river edge of an old fortress hill, named after a legendary princess.", cs: "Zřícenina středověké hlídky se drží na skalnatém břehu u řeky pod starou pevností a nese jméno pověstné kněžny." }
+  reveal_radius_m: 90
+  summary: { en: "Remains of a medieval guard bastion on the western rock spur of Vyšehrad, probably 14th century. Its original role is debated, perhaps lookout or lift. The bath name comes from legend.",cs: "Zbytky středověké strážní bašty na západním skalním výběžku Vyšehradu, pravděpodobně ze 14. století. Její původní účel je sporný, možná šlo o hlídku nebo výtah. Jméno lázně vychází z pověsti." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q65556165", title: "Wikidata Q65556165 Libušina lázeň (ruin of a guard tower, coordinates)", accessed: 2026-12-01 }
+    - { url: "https://digilib.phil.muni.cz/cs/_flysystem/fedora/pdf/140078.pdf", title: "Archaeological study (Kašička, Nechvátal, 1994): Libušina lázeň on Vyšehrad, possible functions", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  image: null
+  note: "Position is the Wikidata point only (no OSM object found). 14th-century date comes from secondary search summaries of the study, not checked in full text; function is a hypothesis."

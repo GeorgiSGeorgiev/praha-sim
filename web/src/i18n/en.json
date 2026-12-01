@@ -228,5 +228,16 @@
   "type.street_art": "street art",
   "type.place": "place",
   "type.company": "company",
-  "type.office_centre": "office centre"
+  "type.office_centre": "office centre",
+  "collection.title": "Collection",
+  "collection.curiosity": "Curiosities",
+  "collection.street_art": "Street art",
+  "collection.count": "{n}/{total}",
+  "collection.help": "Hidden places appear when you centre the view on them and zoom in close. Places not found yet show only a hint.",
+  "collection.notFound": "not found yet",
+  "collection.reset": "Reset this section",
+  "collection.resetConfirm": "Forget every place found in this section? This cannot be undone.",
+  "found.curiosity": "Curiosity found",
+  "found.street_art": "Street art found",
+  "found.open": "Open"
 }

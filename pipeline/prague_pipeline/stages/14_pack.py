@@ -21,7 +21,7 @@ from ..boundaries import area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
-from ..pack import alignment, facade_pack, grading, meta, water
+from ..pack import alignment, bridge_lift, facade_pack, grading, meta, water
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
@@ -120,6 +120,10 @@ def run(ctx: Context) -> StageReport:
     rep.counts["tunnel_portals"] = len(mouths)
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     bh = ln.bridge_heights(lines, dem)
+    # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
+    rep.counts |= bridge_lift.building_lifts(
+        lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
+    )
     th = ln.tunnel_heights(lines, profiles, dem)
     rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
@@ -182,6 +186,14 @@ def run(ctx: Context) -> StageReport:
         edges[f"sx{a}"], edges[f"sz{a}"] = shapely.get_x(pts), shapely.get_y(pts)
     inp.edges = facade_pack.EdgeLookup(edges, fac)
     tr = meta.scene_frame(read_layer(lgpkg, "trees"))
+    # no tree stands in a tunnel portal's cutting or on its headwall (pack/portals.py)
+    if profiles.portals and len(tr):
+        from ..pack.portals import footprint
+
+        clear = shapely.contains(footprint(profiles.portals), tr.geometry.to_numpy())
+        rep.counts["trees_cleared_at_portals"] = int(clear.sum())
+        tr = tr[~clear]
+    rep.counts["portals"] = len(profiles.portals or [])
     if len(tr):
         tx_, tz_ = (
             np.floor(shapely.get_x(tr.geometry.to_numpy()) / TILE_SIZE).astype(int),
@@ -209,6 +221,10 @@ def run(ctx: Context) -> StageReport:
     if "name" in named:
         area_names = named["building_id"].map(meta.area_poi_names(pois))
         named["name"] = named["name"].where(named["name"].notna(), area_names)
+        # … else the name of its only named public place (a town hall, a museum, a school)
+        sole = named["building_id"].map(meta.sole_place_names(pois))
+        rep.counts["named_from_sole_place"] = int((named["name"].isna() & sole.notna()).sum())
+        named["name"] = named["name"].where(named["name"].notna(), sole)
     named["landmark_id"] = named["building_id"].map(lm_owner)
     # unknown use from the places inside (pack/classes.py use_from_places)
     unknown_before = int((prep.b["use_class"] == 0).sum())

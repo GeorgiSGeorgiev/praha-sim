@@ -181,15 +181,23 @@ class BridgeHeights:
 
     group: np.ndarray  # per line row: group id or -1
     ends: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)  # gid -> (xz, h)
+    # gid -> (xz, metres): where a building under the deck would poke through it (pack/bridge_lift.py)
+    lifts: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
 
-    def heights(self, row: int, xz: np.ndarray, dem: Grid) -> np.ndarray:
-        pts, hs = self.ends[int(self.group[row])]
+    def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
+        gid = int(self.group[row])
+        pts, hs = self.ends[gid]
         d = np.sqrt(((xz[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))
         d = np.maximum(d, 0.01)
         w = 1.0 / d
         h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
         ground = sample_dem(dem, xz[:, 0], xz[:, 1])
-        return np.maximum(h, ground + BRIDGE_CLEARANCE)
+        h = np.maximum(h, ground + BRIDGE_CLEARANCE)
+        if lift and gid in self.lifts:
+            from .bridge_lift import lift_profile
+
+            h = h + lift_profile(xz, pts, *self.lifts[gid])
+        return h
 
 
 DECK_LIFT_M = 0.25  # the renderer lifts road decks this far above their packed heights (ribbons.ts)

@@ -34,8 +34,40 @@ export interface Mouth {
   hill: number;
 }
 
-const MOUTH_JOIN_M = 14; // mouths this close (and facing alike) share one portal
-const MOUTH_JOIN_COS = 0.85;
+const MOUTH_JOIN_M = 14; // mouths this close (and entering the same tunnel) share one portal
+const MOUTH_JOIN_COS = 0.7;
+const TUNNEL_NEAR_M = 12; // a mouth takes its direction from a tunnel path starting this close
+
+/** Ends of the tile's tunnel paths: position and the unit direction into the tunnel. */
+export interface TunnelEnd {
+  x: number;
+  z: number;
+  dx: number;
+  dz: number;
+}
+
+/**
+ * Point each mouth into its tunnel: the direction of the nearest tunnel path end, not of the ground
+ * line that ends there (two ground lines meeting at one mouth from different headings gave two
+ * crossing headwalls, pack/portals.py does the same for the ground).
+ */
+export function alignMouths(mouths: Mouth[], ends: TunnelEnd[]): void {
+  for (const m of mouths) {
+    let best: TunnelEnd | null = null;
+    let bd = TUNNEL_NEAR_M;
+    for (const e of ends) {
+      const d = Math.hypot(e.x - m.x, e.z - m.z);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) {
+      m.dx = best.dx;
+      m.dz = best.dz;
+    }
+  }
+}
 
 /**
  * One portal per group of neighbouring mouths: tracks or lanes entering one tunnel get a single
@@ -151,8 +183,27 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   const step = g.cell / 2;
   const railHalf = (i: number) =>
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
+  const tunnelEnds: TunnelEnd[] = [];
   for (const i of order) {
-    if (L.kind[i]! >= LINE_KIND.roadTunnel) continue; // tunnel paths: data for vehicles, not drawn
+    if (L.kind[i]! >= LINE_KIND.roadTunnel) {
+      // tunnel paths are data for vehicles, not drawn; their ends point the portals into the hill
+      const n = L.vertCount[i]!;
+      if (n >= 2) {
+        const s = starts[i]!;
+        const px = (k: number) => q2m(L.xz[2 * (s + k)]!);
+        const pz = (k: number) => q2m(L.xz[2 * (s + k) + 1]!);
+        for (const [a, b] of [
+          [0, 1],
+          [n - 1, n - 2],
+        ] as const) {
+          const dx = px(b) - px(a);
+          const dz = pz(b) - pz(a);
+          const l = Math.hypot(dx, dz);
+          if (l > 0.5) tunnelEnds.push({ x: px(a), z: pz(a), dx: dx / l, dz: dz / l });
+        }
+      }
+      continue;
+    }
     const n = L.vertCount[i]!;
     const s = starts[i]!;
     let xs: number[] = new Array(n);
@@ -236,6 +287,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       }
     }
   }
+  alignMouths(mouths, tunnelEnds);
   for (const p of clusterPortals(mouths)) tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill);
   solid?.(bridges);
   const st = steel.take();

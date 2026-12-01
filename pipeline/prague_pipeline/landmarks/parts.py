@@ -77,6 +77,9 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
         out["bottom"] = num(p["bottom_m"])
     if p.get("from_ground"):
         out["fromGround"] = True
+    if num(p.get("clip_margin_m")):
+        # the IPR roof overhangs the tower's plan (corner turrets): clip that much wider
+        out["clipMargin"] = num(p["clip_margin_m"])
     if isinstance(p.get("role"), str):
         out["role"] = p["role"]
     _put(out, "colours", _colours(p))
@@ -88,7 +91,7 @@ TOWER_KEYS = {
     "name", "type", "lat", "lon", "osm", "plan", "plan_w_m", "plan_d_m", "diameter_m", "azimuth_deg", "roof",
     "body_top_m", "roof_top_m", "lantern_top_m", "gallery_m", "waist_m", "turrets", "passage",
     "platforms", "tubes", "pods", "openings", "openings_style", "note", "from_ground", "role", "bottom_m",
-    "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours",
+    "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours", "clip_margin_m",
 }  # fmt: skip
 
 

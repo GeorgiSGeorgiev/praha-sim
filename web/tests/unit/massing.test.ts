@@ -172,7 +172,7 @@ describe('tunnel portals', () => {
 });
 
 describe('3D tunnel portal', () => {
-  it('builds a headwall up to the hill, an arched tube and wing walls', async () => {
+  it('builds a headwall up to the hill, an arched tube and short wing walls', async () => {
     const { tunnelPortal } = await import('../../src/render/worker/tunnel-portal');
     const { Mesh } = await import('../../src/render/worker/ribbon-mesh');
     const m = new Mesh();
@@ -180,9 +180,10 @@ describe('3D tunnel portal', () => {
     const b = m.take()!;
     const ys = Array.from(b.position).filter((_, i) => i % 3 === 1);
     const xs = Array.from(b.position).filter((_, i) => i % 3 === 0);
-    expect(Math.max(...ys)).toBeGreaterThanOrEqual(25 + 1); // above the hillside over the tunnel
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(25 + 0.29); // meets the hillside (float32) over the tunnel
     expect(Math.max(...xs)).toBeGreaterThan(2.5); // the tube runs into the hill
-    expect(Math.min(...xs)).toBeLessThan(-10); // wing walls along the cutting
+    expect(Math.min(...xs)).toBeLessThan(-5); // short wing walls along the cutting
+    expect(Math.min(...xs)).toBeGreaterThan(-7); // ...not reaching far out (user item 7)
     expect(b.index.length / 3).toBeGreaterThan(100);
   });
 });

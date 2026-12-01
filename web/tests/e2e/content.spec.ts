@@ -67,8 +67,11 @@ test.describe('content', () => {
     expect(await page.evaluate(() => localStorage.getItem('found.curiosities'))).toContain(
       'folimanka-painted-vent',
     );
-    await toast.getByRole('button', { name: 'Open' }).click();
+    // open it from the collection (on a slow CI runner the notice may already have timed out)
+    await page.locator('.collection > button').click();
+    await page.locator('.collection-list').getByRole('button', { name: vent!.name.en }).click();
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(vent!.name.en);
+    await page.locator('.collection > button').click();
   });
 
   test('street art is found the same way and shows a placeholder card in the gallery', async () => {
@@ -87,12 +90,12 @@ test.describe('content', () => {
     );
     const toast = page.locator('.toast');
     await expect(toast).toContainText('Street art found', { timeout: 15_000 });
-    await toast.getByRole('button', { name: 'Open' }).click();
+    await page.locator('.collection > button').click();
+    await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();
+    await page.locator('.collection-list').getByRole('button', { name: wall!.name.en }).click();
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText(wall!.name.en);
     await expect(panel.getByText('never the artwork itself')).toBeVisible();
-    await page.locator('.collection > button').click();
-    await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();
     await page.locator('.collection > button').click();
   });
 

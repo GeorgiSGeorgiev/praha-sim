@@ -11,11 +11,12 @@ const STONE_DARK: RGB = [104, 99, 90];
 const TUBE: RGB = [46, 44, 42];
 const TUBE_DEEP: RGB = [10, 10, 12];
 const WALL_T = 0.9; // headwall thickness
-const SIDE_M = 2.8; // headwall beyond the opening on each side
-const ABOVE_M = 1.2; // headwall above the hillside (or the opening's crown)
+const SIDE_M = 1.2; // headwall beyond the opening on each side
+const ABOVE_M = 0.3; // headwall above the hillside over the tube
+const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
 const TUBE_M = 3; // depth of the drawn tube, closed by a dark plug (the ground over it may lie lower)
-const WING_M = 12; // wing walls along the cutting
-const WING_SPLAY = 0.45; // sideways per metre back
+const WING_M = 6; // short wing walls holding the cutting's slopes
+const WING_SPLAY = 0.2; // sideways per metre back
 const ARCH_SEG = 8;
 
 type V = [number, number, number];
@@ -68,7 +69,8 @@ export function tunnelPortal(
   const half = w / 2;
   const spring = py + h * 0.62; // the arch springs here; a half ellipse up to the crown
   const crown = py + h;
-  const top = Math.max(hill + ABOVE_M, crown + ABOVE_M);
+  // the headwall meets the hill raised over the tube (pack/portals.py): crown plus the cover
+  const top = Math.max(hill + ABOVE_M, crown + COVER_M);
   const foot = py - 1.5;
   const outer = half + SIDE_M;
   const front: V = [-dx, 0, -dz];

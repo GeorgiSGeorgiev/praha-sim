@@ -32,8 +32,8 @@ from ..terrain import load_dem
 STAGE = "15_content"
 DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify"]
 LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its footprint is inside
-LINK_MAX_M2 = 20000.0
-ROOF_NEAR_M = 8.0  # markers stand on the highest roof this close (a mural's point is on a wall)  # larger non-building polygons (parks, cemeteries) link only the building at the point
+LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
+ROOF_NEAR_M = 8.0  # markers stand on the highest roof this close (a mural's point is on a wall)
 
 
 def fetch(ctx: Context):

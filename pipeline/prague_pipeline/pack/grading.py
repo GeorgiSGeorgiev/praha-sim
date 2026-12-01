@@ -54,6 +54,7 @@ class Profiles:
     h: np.ndarray  # smoothed heights (m Bpv)
     tree: shapely.STRtree
     portal: np.ndarray | None = None  # (n, 2) bool: the line enters a tunnel at its start / end
+    portals: list | None = None  # pack/portals.py Portal objects, with their track heights
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -122,7 +123,30 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
             for at_end in (False, True):
                 if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
                     _approach(seg, at_end, float(grade_max[i]))
-    return Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
+    P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
+    P.portals = _portals(lines, P)
+    return P
+
+
+def _portals(lines: pd.DataFrame, P: Profiles) -> list:
+    """Portals (pack/portals.py) with the graded track height at each mouth."""
+    from .portals import find_portals
+
+    out = find_portals(lines)
+    from .portals import mark_cover
+
+    # every road and track counts, bridges too (yard tracks over a tram underpass are mapped as bridges)
+    surface = lines["kind"].isin([KIND_ROAD, KIND_RAIL]).to_numpy()
+    mark_cover(out, lines["geometry"].to_numpy()[surface])
+    for p in out:
+        pt = shapely.Point(p.x, p.z)
+        i = P.tree.query_nearest(pt, max_distance=20.0)
+        if len(i):
+            line = np.array([int(i[0])])
+            p.track = float(
+                profile_height(P, line, np.array([shapely.line_locate_point(P.geoms[line[0]], pt)]))[0]
+            )
+    return out
 
 
 RAIL_GRADE_MAX = 0.035  # a track never climbs faster than this towards a tunnel mouth
@@ -157,12 +181,22 @@ def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarr
 
 
 def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
-    """Grade terrain heights `h` (in place) at scene points (x, z) of a grid with this cell size.
+    """Grade terrain heights `h` (in place) at scene points (x, z) of a grid with this cell size,
+    then shape the ground around tunnel portals (pack/portals.py).
 
     Returns the number of vertices changed.
     """
     if P is None or not len(P) or not len(h):
         return 0
+    n = _grade_lines(P, h, x, z, cell)
+    if P.portals:
+        from .portals import shape_terrain
+
+        n += shape_terrain(P.portals, h, x, z, cell)
+    return n
+
+
+def _grade_lines(P: Profiles, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
     flat = min(FLAT_CELLS * cell, FLAT_MAX_M)
     blend = min(BLEND_CELLS * cell, BLEND_MAX_M)
     reach = float(P.half.max()) + flat + blend

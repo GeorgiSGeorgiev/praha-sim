@@ -222,6 +222,20 @@ def test_places_mapped_as_areas_come_first_and_name_the_building():
     assert meta.area_poi_names(pois) == {7: "Palladium"}
 
 
+def test_a_lone_public_place_names_its_building_but_a_lone_cafe_does_not():
+    from prague_pipeline.pack import meta
+
+    pois = pd.DataFrame(
+        {
+            "building_id": [1, 2, 3, 3],
+            "name": ["Novoměstská radnice", "Café Louvre", "Městská knihovna", "Kavárna"],
+            "category": ["attraction", "food_drink", "culture", "food_drink"],
+        }
+    )
+    # building 3 has two named places: no single one speaks for the whole building
+    assert meta.sole_place_names(pois) == {1: "Novoměstská radnice"}
+
+
 def test_bridges_stay_at_every_lod():
     dem = _flat_dem()
     df = pd.DataFrame(

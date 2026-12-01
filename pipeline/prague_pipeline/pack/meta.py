@@ -265,6 +265,36 @@ def area_poi_names(pois: pd.DataFrame) -> dict[int, str]:
     return {int(b): str(n) for b, n in zip(sub["building_id"], sub["name"], strict=True)}
 
 
+# places that name the building they are the only named place in (not shops, cafés, banks or stops)
+NAMING_CATEGORIES = {
+    "attraction",
+    "culture",
+    "worship",
+    "government",
+    "education",
+    "health",
+    "police",
+    "fire_station",
+    "ambulance",
+    "lodging",
+    "post",
+    "sports",
+    "pool",
+    "utility",
+    "social",
+}
+
+
+def sole_place_names(pois: pd.DataFrame) -> dict[int, str]:
+    """building_id -> the name of its only named place, when that place is a public-facing one
+    (NAMING_CATEGORIES), e.g. a town hall tower whose only place is the town hall."""
+    sub = pois[pois["building_id"].notna() & pois["name"].notna() & (pois["category"] != "pt_stop")]
+    sub = sub.drop_duplicates(["building_id", "name"])
+    one = sub.groupby("building_id").filter(lambda g: len(g) == 1)
+    one = one[one["category"].isin(NAMING_CATEGORIES)]
+    return {int(b): str(n) for b, n in zip(one["building_id"], one["name"], strict=True)}
+
+
 def scene_frame(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     out["geometry"] = to_scene(df.geometry.to_numpy())

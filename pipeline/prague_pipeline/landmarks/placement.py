@@ -206,10 +206,12 @@ def build(
                     i for i in near if shapely.area(shapely.intersection(fp[i], poly)) >= HIDE_SHARE * area[i]
                 )
                 continue
+            extra = p.pop("clipMargin", 0.0)
+            p["_clip_extra"] = extra
             if p["plan"] == "circle":
-                r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M
+                r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M + extra
             else:
-                r = 0.5 * math.hypot(p["w"], p["d"]) + CLIP_MARGIN_M
+                r = 0.5 * math.hypot(p["w"], p["d"]) + CLIP_MARGIN_M + 1.5 * extra
             disc = shapely.Point(p["x"], p["z"]).buffer(r, quad_segs=8)
             near = [int(i) for i in tree.query(disc, predicate="intersects")]
             share = {i: shapely.area(shapely.intersection(fp[i], disc)) for i in near}
@@ -292,6 +294,7 @@ def build(
             p["y0"] = round(y0, 2)
             if rest:
                 p["r"] = round(r, 2)
+            extra = p.pop("_clip_extra", 0.0)
             for i in rest:
                 # the circle bounds the search; the worker drops only faces inside the tower's own plan
                 # (half width, half depth, front bearing, sides), so no ring of roof goes missing
@@ -301,8 +304,8 @@ def build(
                         p["z"],
                         round(r, 2),
                         round(p["y0"] - CLIP_BELOW_M, 2),
-                        round(p["w"] / 2, 2),
-                        round(p["d"] / 2, 2),
+                        round(p["w"] / 2 + extra, 2),
+                        round(p["d"] / 2 + extra, 2),
                         p["az"],
                         PLAN_SIDES.get(p["plan"], 4),
                         # only up to the model's top: where the IPR building rises above the model

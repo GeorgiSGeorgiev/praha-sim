@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
 import { pick, type ContentRecord } from '../data/content';
 
-const SHOW_MS = 9000;
+const SHOW_MS = 15_000;
 
 export function FoundToast({
   rec,

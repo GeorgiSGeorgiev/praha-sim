@@ -185,6 +185,7 @@
       body_top_m: { value: 44, measured: osm, note: "gallery parapet top, OSM part 41-44 m" }
       gallery_m: { value: 42.5, source: 1 }
       roof: hipped
+      clip_margin_m: 2.5   # the IPR tower roof and its corner turrets overhang the 8.4 x 7.9 m plan: drop them too, so only the model's roof shows
       roof_top_m: { value: 60, measured: osm, note: "OSM hipped roof 44 m to 60 m (roof:height 16), ridge across. The remaining ~9.5 m to 69.5 m is presumably lantern, finial and weather vane, not confirmed." }
       turrets: { count: 4, top_m: { value: 52, measured: osm }, bottom_m: { value: 40, measured: osm }, diameter_m: { value: 2.3, measured: osm }, roof: pyramid, note: "round turrets at the four corners of the gallery, pyramidal caps 8 m high" }
       chapel_oriel: { osm: "way/482235438", lat: 50.086993, lon: 14.420710, bottom_m: { value: 14, measured: osm }, body_top_m: { value: 17, measured: osm, note: "derived: 25 m minus 8 m roof" }, top_m: { value: 25, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, roof_colour_hint: "copper", note: "mapped as a small round copper-roofed turret on the south face; the oriel is five-sided on the east side of the chapel per source 0, so this is a simplification" }

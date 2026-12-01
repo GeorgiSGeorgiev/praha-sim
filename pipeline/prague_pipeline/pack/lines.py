@@ -21,6 +21,11 @@ from .terrain_tiles import LOD_CELL, sample_dem
 
 KIND_ROAD, KIND_RAIL = 0, 1
 FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
+# the run starts / ends at a tunnel mouth: the renderer draws a portal there (round 8, user item 3)
+FLAG_PORTAL_START, FLAG_PORTAL_END = 8, 16
+PORTAL_MIN_TUNNEL_M = 60.0  # shorter "tunnels" are building passages and underpasses: no portal
+PORTAL_MAX_ROAD_CLASS = 5  # trunk … tertiary (a service road through a courtyard gate gets none)
+PORTAL_SNAP_M = 0.5
 
 ROAD_CLASS = {
     "motorway": 1, "trunk": 2, "primary": 3, "secondary": 4, "tertiary": 5,
@@ -53,8 +58,45 @@ def road_class(highway: str) -> int:
     return ROAD_CLASS.get(base, OTHER_ROAD)
 
 
+def _tunnel_mouths(geoms: np.ndarray) -> shapely.STRtree | None:
+    """Index of the end points of long tunnels (scene frame)."""
+    g = geoms[shapely.length(geoms) >= PORTAL_MIN_TUNNEL_M] if len(geoms) else geoms
+    g = g[shapely.get_type_id(g) == 1] if len(g) else g
+    if not len(g):
+        return None
+    pts = np.concatenate([shapely.get_point(g, 0), shapely.get_point(g, -1)])
+    return shapely.STRtree(pts)
+
+
+def _portal_flags(
+    geoms: np.ndarray, mouths: shapely.STRtree | None, ok: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """(starts at a mouth, ends at a mouth) per line; only where `ok`."""
+    n = len(geoms)
+    start = np.zeros(n, dtype=bool)
+    end = np.zeros(n, dtype=bool)
+    if mouths is None or not n:
+        return start, end
+    single = shapely.get_type_id(geoms) == 1
+    for flag, k in ((start, 0), (end, -1)):
+        idx = np.flatnonzero(ok & single)
+        if not len(idx):
+            continue
+        pts = shapely.get_point(geoms[idx], k)
+        hit, _ = mouths.query(pts, predicate="dwithin", distance=PORTAL_SNAP_M)
+        flag[idx[np.unique(hit)]] = True
+    return start, end
+
+
 def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
-    """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge."""
+    """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge, portal_start,
+    portal_end (the line meets a long tunnel there)."""
+    tun_w = ways[ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
+    road_mouths = _tunnel_mouths(
+        tun_w.geometry.to_numpy()[tun_w["highway"].map(road_class).to_numpy() <= PORTAL_MAX_ROAD_CLASS]
+    )
+    tun_r = rail[rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
+    rail_mouths = _tunnel_mouths(tun_r.geometry.to_numpy())
     w = ways[~ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
     w = w[~w["highway"].isin(SKIP_HIGHWAY)]
     cls = w["highway"].map(road_class).to_numpy()
@@ -73,6 +115,11 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
             "width_m": np.clip(width, 1.0, 40.0),
         }
     )
+    roads["portal_start"], roads["portal_end"] = _portal_flags(
+        roads["geometry"].to_numpy(),
+        road_mouths,
+        (cls <= PORTAL_MAX_ROAD_CLASS) & ~roads["bridge"].to_numpy(),
+    )
     r = rail[~rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
     rcls = r["railway"].map(RAIL_CLASS).to_numpy()
     rails = pd.DataFrame(
@@ -84,6 +131,9 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
             "drivable": False,
             "width_m": [RAIL_WIDTH[c] for c in rcls],
         }
+    )
+    rails["portal_start"], rails["portal_end"] = _portal_flags(
+        rails["geometry"].to_numpy(), rail_mouths, ~rails["bridge"].to_numpy()
     )
     out = pd.concat([roads, rails], ignore_index=True)
     out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
@@ -105,6 +155,24 @@ class BridgeHeights:
         h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
         ground = sample_dem(dem, xz[:, 0], xz[:, 1])
         return np.maximum(h, ground + BRIDGE_CLEARANCE)
+
+
+DECK_LIFT_M = 0.25  # the renderer lifts road decks this far above their packed heights (ribbons.ts)
+
+
+def deck_height(lines: pd.DataFrame, bh: BridgeHeights, dem: Grid):
+    """(x, z) -> top of the nearest bridge deck (m Bpv), for things standing on bridges."""
+    rows = np.flatnonzero(lines["bridge"].to_numpy() & (bh.group >= 0))
+    geoms = lines["geometry"].to_numpy()[rows]
+    tree = shapely.STRtree(geoms) if len(rows) else None
+
+    def at(x: float, z: float) -> float:
+        if tree is None:
+            return float("nan")
+        i = int(tree.nearest(shapely.Point(x, z)))
+        return float(bh.heights(int(rows[i]), np.array([[x, z]]), dem)[0]) + DECK_LIFT_M
+
+    return at
 
 
 def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
@@ -183,8 +251,19 @@ def tile_lines(
     if LOD_SIMPLIFY[lod]:
         geoms = shapely.simplify(geoms, LOD_SIMPLIFY[lod])
     out: dict[tuple[int, int], list[TileLine]] = {}
-    for row, g, kind, cls, bridge, drivable, width in zip(
-        sub.index, geoms, sub["kind"], sub["cls"], sub["bridge"], sub["drivable"], sub["width_m"], strict=True
+    p_start = sub["portal_start"] if "portal_start" in sub else pd.Series(False, index=sub.index)
+    p_end = sub["portal_end"] if "portal_end" in sub else pd.Series(False, index=sub.index)
+    for row, g, kind, cls, bridge, drivable, width, ps, pe in zip(
+        sub.index,
+        geoms,
+        sub["kind"],
+        sub["cls"],
+        sub["bridge"],
+        sub["drivable"],
+        sub["width_m"],
+        p_start,
+        p_end,
+        strict=True,
     ):
         coords = np.asarray(g.coords)[:, :2]
         if len(coords) < 2:
@@ -200,11 +279,14 @@ def tile_lines(
         flags = (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0) | (FLAG_DRIVABLE if drivable else 0)
         for s, e in zip(starts, stops, strict=True):
             t = (int(txs[s]), int(tzs[s]))
+            portal = (FLAG_PORTAL_START if ps and s == 0 else 0) | (
+                FLAG_PORTAL_END if pe and e == len(mid) else 0
+            )
             out.setdefault(t, []).append(
                 TileLine(
                     int(kind),
                     int(cls),
-                    flags,
+                    flags | portal,
                     float(width),
                     dense[s : e + 1],
                     heights[s : e + 1] if heights is not None else None,

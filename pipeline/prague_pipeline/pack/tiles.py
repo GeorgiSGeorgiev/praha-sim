@@ -35,6 +35,7 @@ class Inputs:
     trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 4): x, z, height m, flags
     facade: np.ndarray | None = None  # (len(buildings.b), 32) uint8 facade records
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
+    profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
 
 
 def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
@@ -90,7 +91,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
     """Returns {lod: gzip bytes} and summary info for index.json."""
     water_here = inp.water.get((tx, tz), [])
     near = _near_water(inp, tx, tz)
-    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near) for lod in LODS}
+    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near, inp.profiles) for lod in LODS}
     rows = inp.rows_by_tile.get((tx, tz), np.empty(0, dtype=np.int64))
     rows_lod = {lod: bp.select(inp.buildings, rows, lod) for lod in LODS}
     elev = [terrain[lod][0] for lod in LODS]
@@ -120,7 +121,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base, extra),
         }
-        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)))
+        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)), water_here)
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]
         if inp.edges is not None and "fp_tab" in extra:

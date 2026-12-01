@@ -53,3 +53,46 @@ def building_use_class(
     res = residential.fillna(False).to_numpy(dtype=bool)
     out = np.where(np.isnan(out) & res, 1, out)
     return np.nan_to_num(out, nan=0).astype(np.uint8)
+
+
+# Use class a place gives a building whose own records say nothing (RÚIAN use missing, OSM
+# building=yes): the sights, churches and offices mapped inside it (round 8, user item 6: the New
+# Town Hall showed "unknown use" with its tower and exhibitions inside).
+PLACE_USE = {
+    **dict.fromkeys(
+        ["education", "health", "police", "fire_station", "ambulance", "government", "culture",
+         "worship", "attraction", "social", "sports", "pool", "post"],
+        3,
+    ),
+    **dict.fromkeys(["pharmacy", "bank", "food_drink", "lodging", "shop", "shop_food", "fuel"], 2),
+}  # fmt: skip
+SIGHT_CATEGORIES = ("attraction", "culture", "worship")
+
+
+def use_from_places(
+    use_class: np.ndarray, building_id: np.ndarray, pois: pd.DataFrame
+) -> tuple[np.ndarray, np.ndarray]:
+    """Fill unknown (0) use classes from the places inside each building.
+
+    `pois` needs building_id and category (names as in pois.CATEGORIES). The class most places
+    vote for wins, except that a sight, a church or a museum inside makes the building civic. Returns
+    the new classes and a mask of the buildings that took a sight's use (for the stage log).
+    """
+    out = np.asarray(use_class, dtype=np.uint8).copy()
+    sub = pois[pois["building_id"].notna() & pois["category"].isin(list(PLACE_USE))]
+    if not len(sub):
+        return out, np.zeros(len(out), dtype=bool)
+    votes = (
+        pd.DataFrame({"b": sub["building_id"].astype("int64"), "c": sub["category"].map(PLACE_USE)})
+        .groupby(["b", "c"])
+        .size()
+        .unstack(fill_value=0)
+    )
+    best = votes.idxmax(axis=1)
+    sights = set(sub.loc[sub["category"].isin(SIGHT_CATEGORIES), "building_id"].astype("int64"))
+    best[best.index.isin(list(sights))] = 3  # a sight inside settles it: the shops serve its visitors
+    ids = pd.Series(np.asarray(building_id, dtype=np.int64))
+    new = ids.map(best).to_numpy()
+    fill = (out == 0) & ~pd.isna(new)
+    out[fill] = new[fill].astype(np.uint8)
+    return out, fill & ids.isin(sights).to_numpy()

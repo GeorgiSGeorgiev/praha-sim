@@ -1,0 +1,156 @@
+"""Terrain grading under roads and rails, so the ground and the road agree.
+
+Ground roads are draped on the terrain triangles of their tile. A 10 m terrain grid cannot hold a
+road at the foot of a slope (the Letná embankment): one cell spans the road and the hill, so the
+draped road tilts and rides bumps. Here every ground road and track gets a **smoothed longitudinal
+profile** (DEM sampled along the centreline and across the carriageway, then a running median and
+mean), and the terrain vertices under and beside it take that profile height:
+
+- within `half width + FLAT_CELLS × cell` (capped at FLAT_MAX_M) of the centreline: the profile height;
+- over the next `BLEND_CELLS × cell` (capped at BLEND_MAX_M): a smooth blend back to the DEM.
+
+Each vertex follows its nearest line, so roads at different levels (a quay road under a street on
+the retaining wall) keep their own heights. Bridges (own deck heights) and tunnels (not drawn) are
+not graded. OSM `embankment` and `cutting` ways need no special case: the graded terrain raises or
+cuts the ground to the smoothed road profile either way.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from ..terrain import Grid
+from .frame import scene_to_krovak
+
+KIND_ROAD, KIND_RAIL = 0, 1  # line kinds of pack/lines.py (not imported: lines imports terrain_tiles)
+GRADE_MAX_ROAD_CLASS = 9  # motorway … service (footways and paths follow the ground as it is)
+STEP_M = 4.0  # profile sample spacing along a line
+ACROSS = (-0.35, 0.0, 0.35)  # lateral sample offsets as a share of the line width
+MEDIAN_N = 5  # running median over 20 m removes single bumps (a wall cell, a kerb)
+MEAN_N = 5  # then a running mean over 20 m
+FLAT_CELLS, FLAT_MAX_M = 0.75, 10.0
+BLEND_CELLS, BLEND_MAX_M = 1.0, 15.0
+
+
+def sample_dem(dem: Grid, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Bilinear DEM elevation at scene points (NaN outside the DEM)."""
+    e, n = scene_to_krovak(x, z)
+    return dem.sample(e, n)
+
+
+@dataclass
+class Profiles:
+    """Graded lines (scene frame) with their smoothed height profiles, indexed for nearest queries."""
+
+    geoms: np.ndarray  # LineString per line
+    half: np.ndarray  # half width (m)
+    start: np.ndarray  # offset of each line's first sample in `h`
+    count: np.ndarray  # samples per line (spaced STEP_M, the last one at the line end)
+    length: np.ndarray
+    h: np.ndarray  # smoothed heights (m Bpv)
+    tree: shapely.STRtree
+
+    def __len__(self) -> int:
+        return len(self.geoms)
+
+
+def _running(v: np.ndarray, n: int, fn) -> np.ndarray:
+    """Centred running statistic with the window shrunk at the ends."""
+    if len(v) < 3 or n < 2:
+        return v.copy()
+    k = n // 2
+    out = np.empty_like(v)
+    for i in range(len(v)):
+        out[i] = fn(v[max(0, i - k) : i + k + 1])
+    return out
+
+
+def _smooth(v: np.ndarray) -> np.ndarray:
+    return _running(_running(v, MEDIAN_N, np.median), MEAN_N, np.mean)
+
+
+def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
+    """Profiles for ground roads (class <= GRADE_MAX_ROAD_CLASS) and all ground rail lines.
+
+    `lines` is the prepared table of pack/lines.py (scene geometry, kind, cls, bridge, width_m).
+    """
+    kind = lines["kind"].to_numpy()
+    cls = lines["cls"].to_numpy()
+    sel = ~lines["bridge"].to_numpy(dtype=bool) & (
+        ((kind == KIND_ROAD) & (cls <= GRADE_MAX_ROAD_CLASS)) | (kind == KIND_RAIL)
+    )
+    geoms = lines["geometry"].to_numpy()[sel]
+    width = lines["width_m"].to_numpy(dtype=float)[sel]
+    ok = ~shapely.is_empty(geoms) & (shapely.length(geoms) > 0.5)
+    geoms, width = geoms[ok], width[ok]
+    length = shapely.length(geoms)
+    count = (np.ceil(length / STEP_M).astype(np.int64) + 1).clip(2)
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    line_of = np.repeat(np.arange(len(geoms)), count)
+    k = np.arange(count.sum()) - start[line_of]
+    dist = np.minimum(k * STEP_M, length[line_of])
+    pts = shapely.line_interpolate_point(geoms[line_of], dist)
+    px, pz = shapely.get_x(pts), shapely.get_y(pts)
+    # direction at each sample (from a point just ahead or behind) for the lateral offsets
+    ahead = shapely.line_interpolate_point(geoms[line_of], np.minimum(dist + 1.0, length[line_of]))
+    behind = shapely.line_interpolate_point(geoms[line_of], np.maximum(dist - 1.0, 0.0))
+    dx = shapely.get_x(ahead) - shapely.get_x(behind)
+    dz = shapely.get_y(ahead) - shapely.get_y(behind)
+    dl = np.hypot(dx, dz)
+    dl[dl == 0] = 1.0
+    nx, nz = -dz / dl, dx / dl
+    w = width[line_of]
+    samples = np.stack([sample_dem(dem, px + a * w * nx, pz + a * w * nz) for a in ACROSS])
+    raw = np.nanmedian(samples, axis=0)
+    h = np.empty_like(raw)
+    for i in range(len(geoms)):
+        s, n = start[i], count[i]
+        h[s : s + n] = _smooth(raw[s : s + n])
+    return Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
+
+
+def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarray:
+    """Profile height of `line[i]` at distance `along[i]` from its start (linear between samples)."""
+    f = np.clip(along / STEP_M, 0, None)
+    i0 = np.minimum(np.floor(f).astype(np.int64), P.count[line] - 1)
+    i1 = np.minimum(i0 + 1, P.count[line] - 1)
+    s0 = np.minimum(i0 * STEP_M, P.length[line])
+    s1 = np.minimum(i1 * STEP_M, P.length[line])
+    t = np.where(s1 > s0, (along - s0) / np.maximum(s1 - s0, 1e-9), 0.0).clip(0, 1)
+    a = P.h[P.start[line] + i0]
+    b = P.h[P.start[line] + i1]
+    return a + (b - a) * t
+
+
+def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
+    """Grade terrain heights `h` (in place) at scene points (x, z) of a grid with this cell size.
+
+    Returns the number of vertices changed.
+    """
+    if P is None or not len(P) or not len(h):
+        return 0
+    flat = min(FLAT_CELLS * cell, FLAT_MAX_M)
+    blend = min(BLEND_CELLS * cell, BLEND_MAX_M)
+    reach = float(P.half.max()) + flat + blend
+    pts = shapely.points(x, z)
+    idx, dist = P.tree.query_nearest(pts, max_distance=reach, return_distance=True, all_matches=False)
+    if not len(dist):
+        return 0
+    v, line = idx
+    edge = dist - P.half[line]  # distance beyond the carriageway edge (negative on the road)
+    near = edge <= flat + blend
+    v, line, edge = v[near], line[near], edge[near]
+    if not len(v):
+        return 0
+    along = shapely.line_locate_point(P.geoms[line], pts[v])
+    target = profile_height(P, line, along)
+    t = ((edge - flat) / blend).clip(0, 1)
+    wgt = 1 - t * t * (3 - 2 * t)  # 1 on the road and the flat margin, smoothstep to 0
+    ok = np.isfinite(target)
+    v, target, wgt = v[ok], target[ok], wgt[ok]
+    h[v] = h[v] * (1 - wgt) + target * wgt
+    return int(len(v))

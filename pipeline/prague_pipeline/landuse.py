@@ -40,6 +40,7 @@ CLASSES = {
     28: "airport",
     29: "quarry_landfill",
     30: "canopy",  # only in the packed ground rasters of far tiles (pack/ground.py), never a polygon
+    31: "water_mesh",  # only in the packed ground rasters: under a drawn water piece (pack/ground.py)
 }
 CLASS_ID = {v: k for k, v in CLASSES.items()}
 

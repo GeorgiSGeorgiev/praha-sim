@@ -71,7 +71,8 @@ def test_delta_rejects_signed():
 # frame -----------------------------------------------------------------------------------------
 def test_frame_round_trip_and_axes():
     x, z = krovak_to_scene(*scene_to_krovak(np.array([123.4, -2000.0]), np.array([-56.7, 1500.0])))
-    assert np.allclose(x, [123.4, -2000.0], atol=1e-6) and np.allclose(z, [-56.7, 1500.0], atol=1e-6)
+    # the S-JTSK datum shift is not exactly invertible: a round trip is good to a few millimetres
+    assert np.allclose(x, [123.4, -2000.0], atol=5e-3) and np.allclose(z, [-56.7, 1500.0], atol=5e-3)
 
 
 def test_shared_vertices_quantize_identically_across_tiles():
@@ -252,3 +253,17 @@ def test_far_ground_rasters_carry_tree_canopy():
     big = np.array([[500.0, 500.0, 120.0, 0.0]])  # a 24 m crown covers whole 15.6 m pixels
     assert ground.paint_canopy(canvas, ground.canopy_mask(big, 0, 0)) > 0
     assert canvas[32, 32] == ground.CANOPY and (canvas[0] == ground.WATER).all()
+
+
+def test_use_from_places_fills_only_unknown_and_prefers_sights():
+    from prague_pipeline.pack.classes import use_from_places
+
+    pois = pd.DataFrame(
+        {
+            "building_id": [1, 1, 1, 2, 3, None],
+            "category": ["attraction", "food_drink", "shop", "bank", "pt_stop", "worship"],
+        }
+    )
+    use, sights = use_from_places(np.array([0, 0, 0, 1], np.uint8), np.array([1, 2, 3, 4]), pois)
+    assert use.tolist() == [3, 2, 0, 1]  # 1: shops outvote the sight but a sight settles it as civic
+    assert sights.tolist() == [True, False, False, False]

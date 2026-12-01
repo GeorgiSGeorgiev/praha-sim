@@ -53,7 +53,8 @@ export const LFLAG = {
   deckInside: 128,
 } as const;
 /** Line kinds (pack/lines.py); tunnels are paths under the ground with heights, not drawn. */
-export const LINE_KIND = { road: 0, rail: 1, roadTunnel: 2, railTunnel: 3 } as const;
+/** wall (pack/walls.py): class = height in ¼ m, width = thickness in ¼ m. */
+export const LINE_KIND = { road: 0, rail: 1, roadTunnel: 2, railTunnel: 3, wall: 4 } as const;
 export const OUTSIDE_CLASS = 255;
 
 export interface TileBuildings {

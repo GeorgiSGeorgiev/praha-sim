@@ -4,6 +4,7 @@
 import { LFLAG, LINE_KIND, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { heightAt, type TerrainGrid } from './terrain-mesh';
 import { tunnelPortal } from './tunnel-portal';
+import { wallLine } from './wall-line';
 import { Mesh, densify, merge, offsets, sideWall, strip, type RGB } from './ribbon-mesh';
 import {
   HALF_GAUGE,
@@ -185,6 +186,18 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
   const tunnelEnds: TunnelEnd[] = [];
   for (const i of order) {
+    if (L.kind[i] === LINE_KIND.wall) {
+      const n = L.vertCount[i]!;
+      const s = starts[i]!;
+      const wx: number[] = [];
+      const wz: number[] = [];
+      for (let k = 0; k < n; k++) {
+        wx.push(q2m(L.xz[2 * (s + k)]!));
+        wz.push(q2m(L.xz[2 * (s + k) + 1]!));
+      }
+      wallLine(bridges, g, wx, wz, L.cls[i]! / 4, L.width[i]! / 4);
+      continue;
+    }
     if (L.kind[i]! >= LINE_KIND.roadTunnel) {
       // tunnel paths are data for vehicles, not drawn; their ends point the portals into the hill
       const n = L.vertCount[i]!;

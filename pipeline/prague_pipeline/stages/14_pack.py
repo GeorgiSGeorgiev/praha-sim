@@ -17,11 +17,11 @@ import shapely
 
 from .. import landmarks
 from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
-from ..boundaries import area_polygon, layer
+from ..boundaries import area_bbox, area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
-from ..pack import alignment, bridge_lift, facade_pack, grading, meta, water
+from ..pack import alignment, bridge_lift, facade_pack, grading, meta, walls, water
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
@@ -109,6 +109,12 @@ def run(ctx: Context) -> StageReport:
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
     lines = ln.bridge_neighbours(ln.prepare(ways, rail))
+    # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
+    wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
+    rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    if len(wl):
+        wl = wl.assign(deck_drop=False, deck_flags=0)[list(lines.columns)]
+        lines = pd.concat([lines, wl], ignore_index=True)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
     rep.counts["graded_lines"] = len(profiles)

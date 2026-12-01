@@ -22,6 +22,7 @@ from .terrain_tiles import LOD_CELL, sample_dem
 KIND_ROAD, KIND_RAIL = 0, 1
 # tunnels under the ground: not drawn, packed with heights as the path vehicles will follow later
 KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL = 2, 3
+KIND_WALL = 4  # pack/walls.py: cls = height in ¼ m, width = thickness
 TUNNEL_MAX_ROAD_CLASS = 7
 FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
 # the run starts / ends at a tunnel mouth: the renderer draws a portal there (round 8, user item 3)
@@ -289,6 +290,8 @@ def tile_lines(
         | ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod]))
         | ((lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod])))
         | lines["bridge"].astype(bool)
+        # walls (pack/walls.py): all at LOD 0, the tall city walls (>= 5 m) at LOD 1 too
+        | ((lines["kind"] == KIND_WALL) & ((lod == 0) | ((lod == 1) & (lines["cls"] >= 20))))
     )
     if "deck_drop" in lines:
         keep &= ~lines["deck_drop"].astype(bool)

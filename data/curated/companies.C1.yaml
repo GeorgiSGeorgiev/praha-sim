@@ -1,0 +1,687 @@
+# Companies and institutions, Praha 1/2 and Vltava side of Praha 3/5/7/8. Registered seats read from ARES on 2026-12-02.
+# Positions: OSM building at the ARES seat address (looked up via Nominatim address nodes + Overpass building outline).
+
+- id: csob-hq-radlicka
+  name: { cs: "Československá obchodní banka (ústředí)", en: "ČSOB (headquarters)" }
+  company: "Československá obchodní banka, a. s."
+  ico: "00001350"
+  address: "Radlická 333/150, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.05840, lon: 14.38692, osm: "relation/6761366" }
+  district: "Praha 5"
+  summary:
+    en: "Czech bank that is part of the KBC group; its head office is a large campus in Radlice, next to the Nová Waltrovka district."
+    cs: "Česká banka ze skupiny KBC; její ústředí tvoří velký areál v Radlicích u čtvrti Nová Waltrovka."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00001350", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/6761366", title: "OpenStreetMap (building 'Ústředí ČSOB')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: komercni-banka-hq-na-prikope
+  name: { cs: "Komerční banka (sídlo)", en: "Komerční banka (seat)" }
+  company: "Komerční banka, a.s."
+  ico: "45317054"
+  address: "Na příkopě 969/33, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08693, lon: 14.42719, osm: "relation/6431006" }
+  district: "Praha 1"
+  summary:
+    en: "Czech universal bank, part of the Société Générale group, with its registered seat on the Na Příkopě shopping boulevard."
+    cs: "Česká univerzální banka ze skupiny Société Générale; sídlo má na obchodní třídě Na Příkopě."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45317054", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/6431006", title: "OpenStreetMap (building 15 m from the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "The OSM outline carries no name or address and is tagged apartments; chosen only as the building 15 m from the OSM address node 969/33. Check on the map."
+  estimate: false
+  image: null
+
+- id: cesky-rozhlas-radiopalac
+  name: { cs: "Český rozhlas (Radiopalác)", en: "Czech Radio (Radiopalác)" }
+  company: "ČESKÝ ROZHLAS"
+  ico: "45245053"
+  address: "Vinohradská 1409/12, 120 00 Praha 2"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07839, lon: 14.43435, osm: "relation/66873" }
+  district: "Praha 2"
+  summary:
+    en: "The Czech public-service radio broadcaster, which runs its national stations from the large building on Vinohradská near the National Museum."
+    cs: "Veřejnoprávní rozhlasový vysílatel, který své celostátní stanice řídí z velké budovy na Vinohradské poblíž Národního muzea."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45245053", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/66873", title: "OpenStreetMap (building 'Český rozhlas')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: cnb-na-prikope
+  name: { cs: "Česká národní banka", en: "Czech National Bank" }
+  company: "ČESKÁ NÁRODNÍ BANKA"
+  ico: "48136450"
+  address: "Na příkopě 864/28, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08661, lon: 14.42866, osm: "way/290298830" }
+  district: "Praha 1"
+  summary:
+    en: "The central bank of the Czech Republic. Its seat is in a commercial building on Na Příkopě; it issues the currency and supervises banks."
+    cs: "Centrální banka České republiky. Sídlí v budově na Příkopech; vydává měnu a dohlíží na banky."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/48136450", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/290298830", title: "OpenStreetMap (name and address tags match)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ceska-posta-hlavni-posta
+  name: { cs: "Česká pošta (ústředí, Hlavní pošta)", en: "Czech Post (head office, Main Post Office)" }
+  company: "Česká pošta, s.p."
+  ico: "47114983"
+  address: "Politických vězňů 909/4, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08299, lon: 14.42832, osm: "relation/38555" }
+  district: "Praha 1"
+  summary:
+    en: "State-owned postal operator. Its registered seat shares conscription number 909 with the Main Post Office building on the Jindřišská side."
+    cs: "Státní podnik provozující poštovní služby. Sídlo má pod stejným číslem popisným 909 jako budova Hlavní pošty od Jindřišské."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47114983", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/38555", title: "OpenStreetMap (Hlavní pošta, Jindřišská 909/14)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building matched by shared conscription number 909 (Politických vězňů 4 vs Jindřišská 14), not by an address tag on the seat."
+  estimate: false
+  image: null
+
+- id: ceske-drahy-nabr-svobody
+  name: { cs: "České dráhy (sídlo)", en: "České dráhy (seat)" }
+  company: "České dráhy, a.s."
+  ico: "70994226"
+  address: "nábřeží Ludvíka Svobody 1222/12, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09309, lon: 14.43441, osm: "relation/131091" }
+  district: "Praha 1"
+  summary:
+    en: "The Czech national railway passenger carrier, state-owned. Its seat is in the large building by the Vltava embankment near Masaryk Station."
+    cs: "Státní národní železniční dopravce v osobní dopravě. Sídlo má ve velké budově na nábřeží u Masarykova nádraží."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/70994226", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/131091", title: "OpenStreetMap (building tagged nábřeží Ludvíka Svobody 1222)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM names this building after the Ministry of Transport, which shares conscription number 1222; ARES gives the same number for ČD."
+  estimate: false
+  image: null
+
+- id: sprava-zeleznic-dlazdena
+  name: { cs: "Správa železnic (sídlo)", en: "Správa železnic (seat)" }
+  company: "Správa železnic, státní organizace"
+  ico: "70994234"
+  address: "Dlážděná 1003/7, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08687, lon: 14.43186, osm: "relation/73209" }
+  district: "Praha 1"
+  summary:
+    en: "State organisation that owns and manages the Czech railway tracks and stations. Its seat is on Dlážděná beside Masaryk Station."
+    cs: "Státní organizace, která vlastní a spravuje české železniční tratě a stanice. Sídlo má na Dlážděné u Masarykova nádraží."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/70994234", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/73209", title: "OpenStreetMap (building 20 m from the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "The OSM outline found nearest the address node is tagged transportation and unnamed, so it may be the station rather than the office building."
+  estimate: false
+  image: null
+
+- id: prazska-plynarenska-narodni
+  name: { cs: "Pražská plynárenská (sídlo)", en: "Pražská plynárenská (seat)" }
+  company: "Pražská plynárenská, a.s."
+  ico: "60193492"
+  address: "Národní 37/38, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08250, lon: 14.42143, osm: "relation/38560" }
+  district: "Praha 1"
+  summary:
+    en: "Gas and energy supplier for households and firms in Prague, with its registered seat in a block on Národní třída."
+    cs: "Dodavatel plynu a energií pro domácnosti a firmy v Praze; sídlo má v bloku na Národní třídě."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/60193492", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/38560", title: "OpenStreetMap (building about 5 m from the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM outline has no name or address tags; chosen as the building around the address node 37/38."
+  estimate: false
+  image: null
+
+- id: kooperativa-main-point-karlin
+  name: { cs: "Kooperativa pojišťovna (sídlo)", en: "Kooperativa insurance (seat)" }
+  company: "Kooperativa pojišťovna, a.s., Vienna Insurance Group"
+  ico: "47116617"
+  address: "Pobřežní 665/21, 186 00 Praha 8"
+  office_center: main-point-karlin
+  source_type: ares
+  location: { lat: 50.09347, lon: 14.44414, osm: "relation/2301243", wikidata: "Q29982353" }
+  district: "Praha 8"
+  summary:
+    en: "Czech insurer within the Vienna Insurance Group. Its seat is the Main Point Karlín office building on the Karlín riverfront."
+    cs: "Česká pojišťovna ze skupiny Vienna Insurance Group. Sídlí v kancelářské budově Main Point Karlín na karlínském nábřeží."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47116617", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.mainpointkarlin.cz/", title: "Main Point Karlín official site (shows Kooperativa as brand)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: generali-ceska-pojistovna-spalena
+  name: { cs: "Generali Česká pojišťovna (sídlo)", en: "Generali Česká pojišťovna (seat)" }
+  company: "Generali Česká pojišťovna a.s."
+  ico: "45272956"
+  address: "Spálená 75/16, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08061, lon: 14.42018, osm: "relation/67676" }
+  district: "Praha 1"
+  summary:
+    en: "One of the largest insurers in the Czech Republic, part of the Generali group, headquartered in the historic insurance building on Spálená."
+    cs: "Jedna z největších pojišťoven v ČR ze skupiny Generali. Sídlí v historické pojišťovací budově na Spálené."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45272956", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/67676", title: "OpenStreetMap (building 'Česká pojišťovna')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "The company also has offices in Florentinum, but the registered seat is Spálená; position is the Spálená building."
+  estimate: false
+  image: null
+
+- id: allianz-pojistovna-diamond-point
+  name: { cs: "Allianz pojišťovna (sídlo)", en: "Allianz insurance (seat)" }
+  company: "Allianz pojišťovna, a.s."
+  ico: "47115971"
+  address: "Ke Štvanici 656/3, 186 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09326, lon: 14.43788, osm: "way/33088349" }
+  district: "Praha 8"
+  summary:
+    en: "Czech arm of the Allianz insurance group, based in Karlín near Florenc and the Štvanice island."
+    cs: "Česká pobočka pojišťovací skupiny Allianz, sídlící v Karlíně poblíž Florence a Štvanice."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47115971", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/33088349", title: "OpenStreetMap (building 'Diamond point' at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building identified by the OSM address node 656/3 only; not cross-checked with an official site."
+  estimate: false
+  image: null
+
+- id: fio-banka-masarycka
+  name: { cs: "Fio banka (sídlo)", en: "Fio banka (seat)" }
+  company: "Fio banka, a.s."
+  ico: "61858374"
+  address: "Na Florenci 2139/2, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08840, lon: 14.43417, osm: "way/1097388766" }
+  district: "Praha 1"
+  summary:
+    en: "Czech bank known for low-fee accounts and brokerage, seated in the Masaryčka building at Florenc."
+    cs: "Česká banka známá levnými účty a obchodováním s cennými papíry; sídlí v budově Masaryčka na Florenci."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/61858374", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/1097388766", title: "OpenStreetMap (building 'Masaryčka' at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building identified by the OSM address node 2139/2 (the Na Florenci 2 entrance); not cross-checked with an official site."
+  estimate: false
+  image: null
+
+- id: jt-banka-karlin
+  name: { cs: "J&T BANKA (sídlo)", en: "J&T BANKA (seat)" }
+  company: "J&T BANKA, a.s."
+  ico: "47115378"
+  address: "Sokolovská 700/113a, 186 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09787, lon: 14.46426, osm: "way/830300406" }
+  district: "Praha 8"
+  summary:
+    en: "Private Czech bank focused on wealth management and investment banking, seated in an office building on Sokolovská in eastern Karlín."
+    cs: "Soukromá česká banka zaměřená na správu majetku a investiční bankovnictví; sídlí v kancelářské budově na Sokolovské ve východním Karlíně."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47115378", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/830300406", title: "OpenStreetMap (office building at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Unnamed OSM office outline about 5 m from the address node 700/113a."
+  estimate: false
+  image: null
+
+- id: google-czech-republic-smichov
+  name: { cs: "Google Czech Republic (sídlo)", en: "Google Czech Republic (seat)" }
+  company: "Google Czech Republic, s.r.o."
+  ico: "27604977"
+  address: "Stroupežnického 3191/17, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07029, lon: 14.40262, osm: "way/30635567" }
+  district: "Praha 5"
+  summary:
+    en: "Czech subsidiary of Google, registered at the Anděl business area in Smíchov."
+    cs: "Česká dceřiná společnost Google, registrovaná v obchodní čtvrti Anděl na Smíchově."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/27604977", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/30635567", title: "OpenStreetMap (commercial building near the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Two unnamed OSM buildings (way/30635567 commercial, way/30635560 hotel) lie within 40 m of the address node; the commercial one is chosen, not confirmed."
+  estimate: false
+  image: null
+
+- id: seznam-cz-smichov
+  name: { cs: "Seznam.cz (sídlo)", en: "Seznam.cz (seat)" }
+  company: "Seznam.cz, a.s."
+  ico: "26168685"
+  address: "Radlická 3294/10, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07128, lon: 14.40041, osm: "relation/15067921" }
+  district: "Praha 5"
+  summary:
+    en: "Czech internet company running the Seznam search engine, web portal and Mapy.cz; seated in an office building at Anděl."
+    cs: "Česká internetová firma provozující vyhledávač a portál Seznam i Mapy.cz; sídlí v kancelářské budově na Andělu."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/26168685", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/15067921", title: "OpenStreetMap (building 'palác Křižík' at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building chosen via the OSM address node 3294/10; the relation is named palác Křižík, which was not cross-checked with the company."
+  estimate: false
+  image: null
+
+- id: deloitte-audit-churchill-square
+  name: { cs: "Deloitte Audit (sídlo)", en: "Deloitte Audit (seat)" }
+  company: "Deloitte Audit s.r.o."
+  ico: "49620592"
+  address: "Italská 2581/67, 120 00 Praha 2"
+  office_center: churchill-square
+  source_type: ares
+  location: { lat: 50.08405, lon: 14.43968, osm: "way/1132256496", wikidata: "Q104246416" }
+  district: "Praha 2"
+  summary:
+    en: "Czech audit company of the Deloitte network, registered at the Churchill Square office complex by the main railway station."
+    cs: "Česká auditorská společnost sítě Deloitte, registrovaná v kancelářském komplexu Churchill Square u hlavního nádraží."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/49620592", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://cm-n.cz/nemovitosti/churchill-i-ii", title: "Owner page (address Italská 2581/67 = Churchill I)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Matched to Churchill I by identical address; the owner's page does not name Deloitte as a tenant."
+  estimate: false
+  image: null
+
+- id: bcpp-burzovni-palac
+  name: { cs: "Burza cenných papírů Praha (Burzovní palác)", en: "Prague Stock Exchange (Burzovní palác)" }
+  company: "Burza cenných papírů Praha, a.s."
+  ico: "47115629"
+  address: "Rybná 682/14, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08945, lon: 14.42675, osm: "way/173673125" }
+  district: "Praha 1"
+  summary:
+    en: "Operator of the main Czech securities market, located in the Stock Exchange Palace on Rybná in the Old Town."
+    cs: "Provozovatel hlavního českého trhu s cennými papíry, sídlící v Burzovním paláci na Rybné ve Starém Městě."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47115629", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/173673125", title: "OpenStreetMap (building 'Burzovní palác')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: narodni-divadlo-company
+  name: { cs: "Národní divadlo (instituce)", en: "National Theatre (institution)" }
+  company: "Národní divadlo"
+  ico: "00023337"
+  address: "Ostrovní 225/1, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08086, lon: 14.41357, osm: "way/7649971" }
+  district: "Praha 1"
+  summary:
+    en: "State-funded performing-arts institution running opera, drama and ballet in the National Theatre building on the Vltava embankment and other stages."
+    cs: "Státem financovaná instituce provozující operu, činohru a balet v budově Národního divadla na nábřeží a na dalších scénách."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00023337", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/7649971", title: "OpenStreetMap (building 'Národní divadlo')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: skanska-corso-court
+  name: { cs: "Skanska (sídlo)", en: "Skanska (seat)" }
+  company: "Skanska a.s."
+  ico: "26271303"
+  address: "Křižíkova 682/34a, 186 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09145, lon: 14.45083, osm: "way/433842411" }
+  district: "Praha 8"
+  summary:
+    en: "Czech arm of the Swedish construction and development group Skanska, seated in an office building on Křižíkova in Karlín."
+    cs: "Česká část švédské stavební a developerské skupiny Skanska; sídlí v kancelářské budově na Křižíkově v Karlíně."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/26271303", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/433842411", title: "OpenStreetMap (building 'Corso Court' at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building named Corso Court in OSM, matched via the address node 682/34a; not the Corso Karlín block in office_centres."
+  estimate: false
+  image: null
+
+- id: magistrat-hlavniho-mesta-prahy
+  name: { cs: "Hlavní město Praha (Magistrát)", en: "City of Prague (Municipal Authority)" }
+  company: "HLAVNÍ MĚSTO PRAHA"
+  ico: "00064581"
+  address: "Mariánské náměstí 2/2, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08722, lon: 14.41844, osm: "way/27859095" }
+  district: "Praha 1"
+  summary:
+    en: "The city government of Prague. Its municipal authority sits in the New Town Hall building on Mariánské náměstí near the Old Town."
+    cs: "Správa hlavního města Prahy. Magistrát sídlí v budově Nové radnice na Mariánském náměstí u Starého Města."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00064581", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/27859095", title: "OpenStreetMap (building 'Magistrát hlavního města Prahy')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: tsk-company-veletrzni
+  name: { cs: "Technická správa komunikací hl. m. Prahy", en: "Prague Roads Administration (TSK)" }
+  company: "Technická správa komunikací hl. m. Prahy, a.s."
+  ico: "03447286"
+  address: "Veletržní 1623/24, 170 00 Praha 7"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.10205, lon: 14.43018, osm: "way/747817795" }
+  district: "Praha 7"
+  summary:
+    en: "City-owned company that maintains Prague's roads, bridges, tunnels and related infrastructure; registered in Holešovice."
+    cs: "Společnost města Prahy, která udržuje pražské silnice, mosty, tunely a související infrastrukturu; sídlí v Holešovicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/03447286", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/747817795", title: "OpenStreetMap (building 'Centrum Stromovka' near the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "The existing record tsk-hq in places.U1.yaml uses another position; this one follows the ARES seat. Address node lies about 35 m from the outline centre."
+  estimate: false
+  image: null
+
+- id: narodni-muzeum-company
+  name: { cs: "Národní muzeum (instituce)", en: "National Museum (institution)" }
+  company: "Národní muzeum"
+  ico: "00023272"
+  address: "Václavské náměstí 1700/68, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07892, lon: 14.43097, osm: "relation/85291" }
+  district: "Praha 1"
+  summary:
+    en: "The largest Czech museum organisation, seated in the historic main building that closes the top of Wenceslas Square."
+    cs: "Největší česká muzejní organizace; sídlí v historické hlavní budově na horním konci Václavského náměstí."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00023272", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/85291", title: "OpenStreetMap (museum, Václavské náměstí 68)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: mafra-andel-media-centrum
+  name: { cs: "MAFRA (sídlo)", en: "MAFRA (seat)" }
+  company: "MAFRA, a.s."
+  ico: "45313351"
+  address: "Karla Engliše 519/11, 150 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.06950, lon: 14.40112, osm: "relation/7080404" }
+  district: "Praha 5"
+  summary:
+    en: "Czech publisher of national daily newspapers and news websites, seated in the Anděl Media Centrum building in Smíchov."
+    cs: "Český vydavatel celostátních deníků a zpravodajských webů; sídlí v budově Anděl Media Centrum na Smíchově."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45313351", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/7080404", title: "OpenStreetMap (building 'Andel Media Centrum', 519/11)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: ctk-opletalova
+  name: { cs: "Česká tisková kancelář", en: "Czech News Agency (ČTK)" }
+  company: "Česká tisková kancelář"
+  ico: "47115068"
+  address: "Opletalova 919/5, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08148, lon: 14.42946, osm: "way/27851388" }
+  district: "Praha 1"
+  summary:
+    en: "National news agency, a public-law institution founded in 1918, with its headquarters on Opletalova near the main station."
+    cs: "Národní zpravodajská agentura, veřejnoprávní instituce založená 1918; ústředí má na Opletalově poblíž hlavního nádraží."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/47115068", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://ctk.eu/100th-anniversary/", title: "ČTK site (founding 1918)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/27851388", title: "OpenStreetMap (building near the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Two unnamed OSM buildings (way/27851388 and way/27851390) lie within 30 m of the address node 919/5; the nearer one is chosen. Founding year not read from the cited page itself, only its title."
+  estimate: false
+  image: null
+
+- id: prazska-teplarenska-radlicka
+  name: { cs: "Pražská teplárenská (sídlo)", en: "Pražská teplárenská (seat)" }
+  company: "Pražská teplárenská a.s."
+  ico: "45273600"
+  address: "Radlická 364/152, 158 00 Praha 5"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.05745, lon: 14.38429, osm: "way/1102976000" }
+  district: "Praha 5"
+  summary:
+    en: "Supplier of district heating to Prague households and firms. ARES gives its seat in Radlice (older reports place it on Partyzánská in Holešovice)."
+    cs: "Dodavatel dálkového tepla pro pražské domácnosti a firmy. ARES uvádí sídlo v Radlicích (starší zprávy uvádějí Partyzánskou v Holešovicích)."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/45273600", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/1102976000", title: "OpenStreetMap (building 'Legatica' at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Building named Legatica in OSM at the address node 364/152; not cross-checked with the company's site."
+  estimate: false
+  image: null
+
+- id: hochtief-cz-smichov-gate
+  name: { cs: "HOCHTIEF CZ (sídlo)", en: "HOCHTIEF CZ (seat)" }
+  company: "HOCHTIEF CZ a. s."
+  ico: "46678468"
+  address: "Plzeňská 3217/16, 150 00 Praha 5"
+  office_center: smichov-gate
+  source_type: ares
+  location: { lat: 50.07211, lon: 14.39990, osm: "way/30632449" }
+  district: "Praha 5"
+  summary:
+    en: "Czech construction company of the Hochtief group, seated in the Smíchov Gate office building near Anděl."
+    cs: "Česká stavební společnost skupiny Hochtief; sídlí v kancelářské budově Smíchov Gate poblíž Anděla."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/46678468", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://cm-n.cz/nemovitosti/smichov-gate", title: "Owner page (address Plzeňská 3217/16; tenant HOCHTIEF in a caption)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: cafe-slavia
+  name: { cs: "Kavárna Slavia", en: "Café Slavia" }
+  company: "Café & Restaurant Slavia a.s."
+  ico: "25776053"
+  address: "Smetanovo nábřeží 1012/2, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08171, lon: 14.41344, osm: "relation/303388" }
+  district: "Praha 1"
+  summary:
+    en: "Historic coffee house opposite the National Theatre with views of the river and Prague Castle, long a meeting place of writers and artists."
+    cs: "Historická kavárna naproti Národnímu divadlu s výhledem na řeku a Hrad, dlouho místo setkávání spisovatelů a umělců."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/25776053", title: "ARES (seat of operator)", accessed: 2026-12-02 }
+    - { url: "https://cafeslavia.cz/en/kontakt", title: "Café Slavia official site (contact)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/relation/303388", title: "OpenStreetMap (palác Lažanských)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: pivovar-u-fleku
+  name: { cs: "Pivovar a restaurace U Fleků", en: "U Fleků brewery restaurant" }
+  company: "U FLEKŮ s.r.o."
+  ico: "26181011"
+  address: "Křemencova 1651/11, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.07871, lon: 14.41703, osm: "way/31926751" }
+  district: "Praha 1"
+  summary:
+    en: "Brewery restaurant in Nové Město that brews its own dark lager on site and claims a brewing history reaching back to the late 15th century."
+    cs: "Pivovar s restaurací na Novém Městě, který na místě vaří vlastní tmavé pivo a hlásí se k pivovarské tradici sahající do konce 15. století."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/26181011", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://en.ufleku.cz/about-us/history-of-the-brewery-u-fleku/", title: "U Fleků official site (history)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/31926751", title: "OpenStreetMap (building 'U Fleků')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Founding year is the brewery's own claim; the history page was not fetched, only found in search results."
+  estimate: false
+  image: null
+
+- id: prague-city-tourism-zatecka
+  name: { cs: "Prague City Tourism (sídlo)", en: "Prague City Tourism (seat)" }
+  company: "Prague City Tourism a.s."
+  ico: "07312890"
+  address: "Žatecká 110/2, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08758, lon: 14.41806, osm: "way/27820694" }
+  district: "Praha 1"
+  summary:
+    en: "City-owned company that runs the official Prague tourist information and promotion (Prague.eu) from a seat near Old Town Square."
+    cs: "Společnost města Prahy provozující oficiální turistické informace a propagaci (Prague.eu); sídlí poblíž Staroměstského náměstí."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/07312890", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/27820694", title: "OpenStreetMap (building at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM building has no name or address tags (tagged apartments); chosen as the one around the address node 110/2."
+  estimate: false
+  image: null
+
+- id: ropid-company-rytirska
+  name: { cs: "ROPID (sídlo)", en: "ROPID (seat)" }
+  company: "Regionální organizátor pražské integrované dopravy (ROPID)"
+  ico: "60437359"
+  address: "Rytířská 406/10, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08373, lon: 14.42220, osm: "way/30279427" }
+  district: "Praha 1"
+  summary:
+    en: "City organisation that plans and coordinates Prague Integrated Transport (PID): timetables, tariffs and operators across Prague and Central Bohemia."
+    cs: "Městská organizace, která plánuje a koordinuje Pražskou integrovanou dopravu (PID): jízdní řády, tarif a dopravce v Praze a Středních Čechách."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/60437359", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://pid.cz/kontakty/organizace-ropid-a-idsk/", title: "PID, ROPID contact page", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/30279427", title: "OpenStreetMap (building near the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Two unnamed OSM buildings (way/30279427 and relation/8264119) lie within 12 m of the address node 406/10; the single way is chosen. places.V1.yaml already has ropid-hq with its own position."
+  estimate: false
+  image: null
+
+- id: obecni-dum-company
+  name: { cs: "Obecní dům", en: "Municipal House" }
+  company: "Obecní dům, a.s."
+  ico: "27251918"
+  address: "náměstí Republiky 1090/5, 110 00 Praha 1"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.08776, lon: 14.42776, osm: "way/27124435" }
+  district: "Praha 1"
+  summary:
+    en: "City-owned company running the Art Nouveau Municipal House, a cultural and concert venue with a historic café and restaurants beside the Powder Tower."
+    cs: "Společnost města provozující secesní Obecní dům, kulturní a koncertní sál s historickou kavárnou a restauracemi vedle Prašné brány."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/27251918", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.obecnidum.cz/en/basic-corporate-information/basic-corporate-information/", title: "Obecní dům official site (company information)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/27124435", title: "OpenStreetMap (building 'Obecní dům')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+
+- id: economia-pod-drahou
+  name: { cs: "Economia (sídlo)", en: "Economia (seat)" }
+  company: "Economia, a.s."
+  ico: "28191226"
+  address: "Pod dráhou 1637/2, 170 00 Praha 7"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.11105, lon: 14.44040, osm: "way/1060445265" }
+  district: "Praha 7"
+  summary:
+    en: "Czech media publisher (business daily and magazines) seated in an office building in Holešovice."
+    cs: "Český mediální vydavatel (hospodářský deník a časopisy); sídlí v kancelářské budově v Holešovicích."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/28191226", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/1060445265", title: "OpenStreetMap (commercial building at the address node)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Unnamed OSM commercial building within 25 m of the address node 1637/2; publications named from general knowledge, not read from a source."
+  estimate: false
+  image: null
+
+- id: kpmg-cesko-karlin
+  name: { cs: "KPMG Česká republika (sídlo)", en: "KPMG Czech Republic (seat)" }
+  company: "KPMG Česká republika, s.r.o."
+  ico: "00553115"
+  address: "Pobřežní 648/1a, 186 00 Praha 8"
+  office_center: null
+  source_type: ares
+  location: { lat: 50.09235, lon: 14.43894, osm: "way/34185074" }
+  district: "Praha 8"
+  summary:
+    en: "Czech member of the KPMG audit and advisory network, seated in a commercial building at Florenc on the Karlín side."
+    cs: "Česká členská firma sítě KPMG (audit a poradenství); sídlí v komerční budově na Florenci na karlínské straně."
+  sources:
+    - { url: "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/00553115", title: "ARES (seat)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/34185074", title: "OpenStreetMap (building 'KPMG')", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null

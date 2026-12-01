@@ -13,6 +13,8 @@ import {
   PORTAL_H_ROAD,
   parapets,
   portal,
+  PORTAL_SIDE_ROAD,
+  PORTAL_W_RAIL,
   rails,
 } from './ribbon-details';
 import type { MeshBuffers } from './terrain-mesh';
@@ -126,7 +128,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     const fl = L.flags[i]!;
     if (fl & (LFLAG.portalStart | LFLAG.portalEnd)) {
       const h = L.kind[i] === LINE_KIND.rail ? PORTAL_H_RAIL : PORTAL_H_ROAD;
-      const w = L.width[i]! / 4;
+      const w = L.kind[i] === LINE_KIND.rail ? PORTAL_W_RAIL : L.width[i]! / 4 + PORTAL_SIDE_ROAD;
       const m = xs.length - 1;
       for (const [on, a, b] of [
         [fl & LFLAG.portalStart, 0, 1],

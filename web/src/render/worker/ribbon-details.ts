@@ -18,8 +18,13 @@ export const HALF_GAUGE: Record<number, number> = {
   5: 0.5,
   6: 0.5,
 };
-export const PORTAL_H_ROAD = 5.2; // clear height of the opening (m)
-export const PORTAL_H_RAIL = 6.6;
+// tunnel openings (m): a single-track railway tube is about 5.5-6 m wide and 7 m high at the crown
+// (adjacent tracks give adjacent openings in one long headwall); a road tunnel spans its carriageway
+// plus walkways, about 5.5 m clear
+export const PORTAL_H_ROAD = 5.5;
+export const PORTAL_H_RAIL = 7.0;
+export const PORTAL_W_RAIL = 5.8;
+export const PORTAL_SIDE_ROAD = 2.0; // walkways and kerbs beside the carriageway inside the tube
 
 /**
  * Parapets on both deck edges: an outer face, an inner face and a cap, `h` high and `t` thick.
@@ -113,7 +118,7 @@ export function portal(
       m.idx.push3(v0 + 3, v0 + 2, v0 + 4);
     }
   };
-  const half = w / 2 + 0.2;
-  face(0.6, half + 3.5, py - 1.5, py + h + 2.2, PORTAL_STONE, 0); // headwall
-  face(0.55, half, py - 0.1, py + h * 0.78, PORTAL_DARK, h * 0.22); // opening with a low arch
+  const half = w / 2;
+  face(0.6, half + 2.6, py - 2, py + h + 2.6, PORTAL_STONE, 0); // headwall
+  face(0.55, half, py - 0.1, py + h * 0.72, PORTAL_DARK, h * 0.28); // opening with a vaulted crown
 }

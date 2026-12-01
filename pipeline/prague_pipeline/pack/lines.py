@@ -59,11 +59,23 @@ def road_class(highway: str) -> int:
 
 
 def _tunnel_mouths(geoms: np.ndarray) -> shapely.STRtree | None:
-    """Index of the end points of long tunnels (scene frame)."""
-    g = geoms[shapely.length(geoms) >= PORTAL_MIN_TUNNEL_M] if len(geoms) else geoms
-    g = g[shapely.get_type_id(g) == 1] if len(g) else g
+    """Index of the end points of the ways of long tunnels (scene frame).
+
+    OSM often splits a tunnel into several ways (a short piece at the mouth, signals, switches), so
+    the length test is on the connected tunnel (all its touching ways), not on each way. Joints inside
+    a tunnel are end points too, but no ground line meets them."""
+    g = geoms[shapely.get_type_id(geoms) == 1] if len(geoms) else geoms
     if not len(g):
         return None
+    blobs = shapely.get_parts(shapely.union_all(shapely.buffer(g, 0.3)))
+    tree = shapely.STRtree(blobs)
+    way, blob = tree.query(g, predicate="intersects")
+    total = np.zeros(len(blobs))
+    np.add.at(total, blob, shapely.length(g)[way])
+    long_ways = np.unique(way[total[blob] >= PORTAL_MIN_TUNNEL_M])
+    if not len(long_ways):
+        return None
+    g = g[long_ways]
     pts = np.concatenate([shapely.get_point(g, 0), shapely.get_point(g, -1)])
     return shapely.STRtree(pts)
 

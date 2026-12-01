@@ -53,6 +53,7 @@ class Profiles:
     length: np.ndarray
     h: np.ndarray  # smoothed heights (m Bpv)
     tree: shapely.STRtree
+    portal: np.ndarray | None = None  # (n, 2) bool: the line enters a tunnel at its start / end
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -110,7 +111,12 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
     for i in range(len(geoms)):
         s, n = start[i], count[i]
         h[s : s + n] = _smooth(raw[s : s + n])
-    return Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
+    portal = None
+    if "portal_start" in lines and "portal_end" in lines:
+        ps = lines["portal_start"].to_numpy(dtype=bool)[sel][ok]
+        pe = lines["portal_end"].to_numpy(dtype=bool)[sel][ok]
+        portal = np.column_stack([ps, pe])
+    return Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
 
 
 def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarray:
@@ -147,6 +153,25 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     if not len(v):
         return 0
     along = shapely.line_locate_point(P.geoms[line], pts[v])
+    if P.portal is not None:
+        # past a tunnel mouth the ground is the hill over the tunnel: keep it, so the portal stands in
+        # its cutting instead of a notch graded into the hillside
+        past = np.zeros(len(v), dtype=bool)
+        for k, at_end in ((0, False), (1, True)):
+            m = P.portal[line, k] & ((along >= P.length[line] - 0.05) if at_end else (along <= 0.05))
+            if not m.any():
+                continue
+            g = P.geoms[line[m]]
+            e = shapely.get_point(g, -1 if at_end else 0)
+            f = shapely.line_interpolate_point(
+                g, np.maximum(P.length[line[m]] - 1.0, 0) if at_end else np.minimum(1.0, P.length[line[m]])
+            )
+            dx, dz = shapely.get_x(e) - shapely.get_x(f), shapely.get_y(e) - shapely.get_y(f)
+            vx, vz = shapely.get_x(pts[v[m]]) - shapely.get_x(e), shapely.get_y(pts[v[m]]) - shapely.get_y(e)
+            past[np.flatnonzero(m)[(vx * dx + vz * dz) > 0]] = True
+        v, line, edge, along = v[~past], line[~past], edge[~past], along[~past]
+        if not len(v):
+            return 0
     target = profile_height(P, line, along)
     t = ((edge - flat) / blend).clip(0, 1)
     wgt = 1 - t * t * (3 - 2 * t)  # 1 on the road and the flat margin, smoothstep to 0

@@ -7,6 +7,7 @@ import { isFound } from '../data/found';
 import type { Selection } from '../render/picking';
 import { EraInfo, yearText } from './EraInfo';
 import { Estimate } from './Estimate';
+import { DistrictCard } from './DistrictCard';
 import { PlaceInfo } from './PlaceInfo';
 
 interface Districts {
@@ -45,6 +46,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
   const [content, setContent] = useState<Content | null>(null);
+  const [showEcon, setShowEcon] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -85,6 +87,10 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
         (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
       : t('info.building');
   const isBuilding = selection.id >= 0;
+  // district economics for the building's municipal district (matched by its name, "Praha 2")
+  const districtName = rec ? place(rec.momc) : null;
+  const econ = content?.file.districts?.find((d) => d.district === districtName);
+  const cityEcon = content?.file.districts?.find((d) => d.id === 'econ-prague-city');
   const pois = (rec?.pois as [string | null, number, string | null | undefined][] | undefined) ?? [];
   const poiLabel = (cat: number, kind: string | null | undefined) =>
     t((kind ? `poi.kind.${kind}` : `poi.${cat}`) as I18nKey);
@@ -136,11 +142,25 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
           <Row label="info.construction">{code('construction', rec.construction)}</Row>
           <Row label="info.heating">{code('heating', rec.heating)}</Row>
           <Row label="info.footprint">{fmt(rec.footprint)} m²</Row>
-          <Row label="info.district">{place(rec.momc)}</Row>
+          <Row label="info.district">
+            {econ ? (
+              <button
+                type="button"
+                class="link"
+                aria-expanded={showEcon}
+                onClick={() => setShowEcon((v) => !v)}
+              >
+                {place(rec.momc)} · {t('econ.open')}
+              </button>
+            ) : (
+              place(rec.momc)
+            )}
+          </Row>
           <Row label="info.cadastral">{place(rec.ku)}</Row>
           <Row label="info.zsj">{place(rec.zsj)}</Row>
         </dl>
       )}
+      {econ && showEcon && <DistrictCard econ={econ} city={cityEcon} />}
       {rec?.heritage != null && <p class="small">{t('info.heritage')}</p>}
       {pois.length > 0 && (
         <>

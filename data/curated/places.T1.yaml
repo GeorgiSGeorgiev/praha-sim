@@ -1,0 +1,90 @@
+- id: coach-parking-u-bruskych-kasaren
+  type: coach_parking
+  subtype: coach-drop-off
+  name: { cs: "Zastavení autobusů U Bruských kasáren", en: "Coach drop-off U Bruských kasáren" }
+  location: { lat: 50.09235, lon: 14.41082, osm: "node/14002477353", wikidata: null }
+  district: "Praha 1"
+  summary:
+    en: "Official paid coach drop-off bay on the Malá Strana side, about 50 m long. Stops are limited to 15 minutes for boarding and alighting; charged daily 8:00-20:00 by parking meter."
+    cs: "Oficiální placené místo pro výstup a nástup z autobusů na Malé Straně, dlouhé asi 50 m. Zastavení nejvýše 15 minut; zpoplatněno denně 8:00-20:00 přes parkovací automat."
+  address: "U Bruských kasáren, Praha 1 - Malá Strana"
+  sources:
+    - { url: "https://prague.eu/en/bus-parking/", title: "Prague.eu - bus parking (official city tourism portal)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/node/14002477353", title: "OpenStreetMap node 14002477353", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Position from an OSM street-side parking node tagged bus=designated, fee=yes, matched to the official list by street name only."
+  estimate: false
+  image: null
+- id: coach-parking-jeleni
+  type: coach_parking
+  subtype: coach-parking
+  name: { cs: "Parkování autobusů Jelení", en: "Coach parking Jelení" }
+  location: { lat: 50.09328, lon: 14.39714, osm: "way/903337320", wikidata: null }
+  district: "Praha 1"
+  summary:
+    en: "Official paid long-wait coach parking near Prague Castle (two sections, about 200 m in total). Limit is 4 hours, no longer prepayment possible; charged daily 8:00-20:00 by parking meter."
+    cs: "Oficiální placené stání autobusů pro delší čekání poblíž Pražského hradu (dva úseky, celkem asi 200 m). Nejvýše 4 hodiny, delší předplacení systém neumožní; zpoplatněno denně 8:00-20:00."
+  address: "Jelení, Praha 1 - Hradčany"
+  sources:
+    - { url: "https://prague.eu/en/bus-parking/", title: "Prague.eu - bus parking (official city tourism portal)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/903337320", title: "OpenStreetMap way 903337320", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM way is tagged bus=yes with description for tour buses and lies on Jelení; only one of the two official sections is mapped here."
+  estimate: false
+  image: null
+- id: coach-parking-marianske-hradby
+  type: coach_parking
+  subtype: coach-drop-off
+  name: { cs: "Zastavení autobusů Mariánské hradby", en: "Coach drop-off Mariánské hradby" }
+  location: { lat: 50.09332, lon: 14.39910, osm: "way/903337321", wikidata: null }
+  district: "Praha 1"
+  summary:
+    en: "Official paid coach drop-off bay by the Castle district, about 50 m long. Stops are limited to 15 minutes for boarding and alighting; charged daily 8:00-20:00 by parking meter."
+    cs: "Oficiální placené místo pro výstup a nástup z autobusů v hradčanské části, dlouhé asi 50 m. Zastavení nejvýše 15 minut; zpoplatněno denně 8:00-20:00."
+  address: "Mariánské hradby, Praha 1 - Hradčany"
+  sources:
+    - { url: "https://prague.eu/en/bus-parking/", title: "Prague.eu - bus parking (official city tourism portal)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/903337321", title: "OpenStreetMap way 903337321", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "OSM way is tagged bus=yes and lies on Mariánské hradby; the nearest-street match was approximate (about 8 m)."
+  estimate: false
+  image: null
+- id: coach-drop-off-nabrezi-edvarda-benese
+  type: coach_parking
+  subtype: coach-drop-off
+  name: { cs: "Zastavení autobusů nábřeží Edvarda Beneše", en: "Coach drop-off nábřeží Edvarda Beneše" }
+  location: { lat: 50.09392, lon: 14.41724, osm: "way/904148533", wikidata: null }
+  district: "Praha 1"
+  summary:
+    en: "Official paid coach drop-off bay on the Malá Strana embankment, about 25 m long. Stops are limited to 15 minutes; charged daily 8:00-20:00 by parking meter."
+    cs: "Oficiální placené místo pro výstup a nástup z autobusů na malostranském nábřeží, dlouhé asi 25 m. Zastavení nejvýše 15 minut; zpoplatněno denně 8:00-20:00."
+  address: "nábřeží Edvarda Beneše, Praha 1 - Malá Strana"
+  sources:
+    - { url: "https://prague.eu/en/bus-parking/", title: "Prague.eu - bus parking (official city tourism portal)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/904148533", title: "OpenStreetMap way 904148533", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Two OSM bus=designated ways (904148532, 904148533) lie on this embankment; which one is the short-stop bay and which the 150 m long-wait section was not confirmed."
+  estimate: false
+  image: null
+- id: coach-parking-nabrezi-edvarda-benese
+  type: coach_parking
+  subtype: coach-parking
+  name: { cs: "Parkování autobusů nábřeží Edvarda Beneše", en: "Coach parking nábřeží Edvarda Beneše" }
+  location: { lat: 50.09347, lon: 14.41553, osm: "way/904148532", wikidata: null }
+  district: "Praha 1"
+  summary:
+    en: "Official paid long-wait coach parking on the Malá Strana embankment, about 150 m. Limit is 4 hours, no longer prepayment possible; charged daily 8:00-20:00 by parking meter."
+    cs: "Oficiální placené stání autobusů pro delší čekání na malostranském nábřeží, asi 150 m. Nejvýše 4 hodiny, delší předplacení systém neumožní; zpoplatněno denně 8:00-20:00."
+  address: "nábřeží Edvarda Beneše, Praha 1 - Malá Strana"
+  sources:
+    - { url: "https://prague.eu/en/bus-parking/", title: "Prague.eu - bus parking (official city tourism portal)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/904148532", title: "OpenStreetMap way 904148532", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Assignment of this OSM way to the long-wait section rather than the drop-off bay is a guess; see the neighbouring drop-off record."
+  estimate: false
+  image: null

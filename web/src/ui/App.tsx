@@ -8,6 +8,7 @@ import type { AppHandle } from '../render/app';
 import { LENSES, type LensId } from '../render/lens';
 import type { Selection } from '../render/picking';
 import { loadContent, type Content } from '../data/content';
+import { AboutData } from './AboutData';
 import { Collection, openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
 import { InfoPanel } from './InfoPanel';
@@ -55,6 +56,7 @@ export function App({ state, tier }: Props) {
   // narrow screens fold the time and settings panel behind a button (styles.css, max-width 720px)
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [content, setContent] = useState<Content | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   useEffect(() => {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
@@ -183,18 +185,11 @@ export function App({ state, tier }: Props) {
           {t('controls.hint')} · {t('controls.pick')}
         </span>
         <span>{t('hud.notAffiliated')}</span>
-        <details>
-          <summary>{t('hud.sources')}</summary>
-          <p>{t('hud.sourcesBody')}</p>
-          {st.index && (
-            <ul class="attribution">
-              {st.index.attribution.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-          )}
-        </details>
+        <button type="button" class="link" aria-haspopup="dialog" onClick={() => setAboutOpen(true)}>
+          {t('hud.sources')}
+        </button>
       </footer>
+      {aboutOpen && <AboutData index={st.index} content={content} onClose={() => setAboutOpen(false)} />}
     </>
   );
 }

@@ -21,9 +21,10 @@ from ..boundaries import area_polygon
 from ..content import coords as cc
 from ..content.load import load_records, merged
 from ..content.osm_shapes import read_shapes
-from ..content.pack import content_json, record
+from ..content.pack import content_json, districts_json, record
 from ..context import Context, StageReport
 from ..crs import wgs84_to_5514
+from ..era.build import load_curated
 from ..io import read_layer
 from ..pack.frame import to_scene
 from ..pack.grading import sample_dem
@@ -142,6 +143,8 @@ def run(ctx: Context) -> StageReport:
         rec["roof"] = None if np.isnan(roofs[i]) else round(float(roofs[i]), 1)
         recs.append(rec)
     data = content_json(recs, rep.counts["coordinate_checks"], ctx.area.name)
+    data["districts"] = districts_json(load_curated("districts_econ"))
+    rep.counts["district_econ_records"] = len(data["districts"])
     blob = gzip.compress(json.dumps(data, ensure_ascii=False, sort_keys=True).encode(), mtime=0)
     (out / "content.json.gz").write_bytes(blob)
     rep.outputs["content.json.gz"] = str(len(blob))

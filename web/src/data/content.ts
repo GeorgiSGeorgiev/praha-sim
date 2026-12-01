@@ -55,8 +55,33 @@ export interface CheckSummary {
   total: number;
   ok: number;
   failed: number;
+  /** Low-confidence records nothing confirmed: not shipped. */
+  unchecked?: number;
   osm: number;
   wikidata: number;
+  /** Confirmed by lying on a building wall (murals without OSM/Wikidata ids). */
+  building?: number;
+}
+
+export interface DistrictMetric {
+  value: number;
+  unit: string;
+  year: string | number;
+  estimate: boolean;
+  note: string | null;
+  source: { url: string; title: string } | null;
+}
+
+/** District economics (districts_econ.yaml): every number with its unit, year and source. */
+export interface DistrictEcon {
+  id: string;
+  name: Bilingual;
+  district: string;
+  summary: Bilingual | null;
+  metrics: Record<string, DistrictMetric>;
+  sources: { url: string; title: string }[];
+  verified: string | null;
+  confidence: 'high' | 'medium' | 'low' | null;
 }
 
 export interface ContentFile {
@@ -64,6 +89,7 @@ export interface ContentFile {
   area: string;
   records: ContentRecord[];
   byBuilding: Record<string, string[]>;
+  districts?: DistrictEcon[];
   meta: {
     checks: Record<string, CheckSummary>;
     verified: [string, string] | null;

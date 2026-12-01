@@ -102,6 +102,39 @@ def content_json(records: list[dict], checks: dict, area: str) -> dict:
     }
 
 
+def districts_json(records: list[dict]) -> list[dict]:
+    """District economics (districts_econ.yaml): each metric with its unit, year, estimate flag and
+    its own source, so the UI can show where every number comes from."""
+    out = []
+    for r in sorted(records, key=lambda r: str(r.get("id"))):
+        src = [{"url": s["url"], "title": s.get("title", s["url"])} for s in r.get("sources", [])]
+        metrics = {}
+        for k, m in (r.get("metrics") or {}).items():
+            metrics[k] = {
+                "value": m["value"],
+                "unit": m.get("unit"),
+                "year": _clean(m.get("year")),
+                "estimate": bool(m.get("estimate")),
+                "note": m.get("note"),
+                "source": src[m["source"]]
+                if isinstance(m.get("source"), int) and m["source"] < len(src)
+                else None,
+            }
+        out.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "district": r.get("district"),
+                "summary": r.get("summary"),
+                "metrics": metrics,
+                "sources": src,
+                "verified": _date(r.get("verified")),
+                "confidence": r.get("confidence"),
+            }
+        )
+    return out
+
+
 def _counts(records: list[dict]) -> dict[str, dict[str, int]]:
     out: dict[str, dict[str, int]] = {}
     for r in records:

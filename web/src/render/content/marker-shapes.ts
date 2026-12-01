@@ -26,7 +26,7 @@ const PANEL_Y = 5; // bottom edge of the board
 function pin(): THREE.BufferGeometry {
   const pole = new THREE.CylinderGeometry(0.22, 0.22, POLE_H, 6, 1, true).translate(0, POLE_H / 2, 0);
   const head = new THREE.OctahedronGeometry(HEAD_R, 0).translate(0, POLE_H + HEAD_R, 0);
-  const parts = [pole.toNonIndexed(), head.toNonIndexed()];
+  const parts = [pole.toNonIndexed(), head.index ? head.toNonIndexed() : head.clone()];
   for (const p of parts) p.deleteAttribute('uv');
   const g = mergeGeometries(parts)!;
   pole.dispose();

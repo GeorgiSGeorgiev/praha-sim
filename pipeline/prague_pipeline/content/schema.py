@@ -156,7 +156,36 @@ def check_office_centre(rec: dict) -> list[str]:
     return out
 
 
+def check_district_econ(rec: dict) -> list[str]:
+    """District economics: no location; every metric is a sourced number with unit and year."""
+    out: list[str] = []
+    _bilingual(rec.get("name"), "name", out, limit=None)
+    _bilingual(rec.get("summary"), "summary", out)
+    if not rec.get("district"):
+        out.append("'district' is required (e.g. Praha 1)")
+    n_src = len(rec.get("sources") or [])
+    metrics = rec.get("metrics")
+    if not isinstance(metrics, dict) or not metrics:
+        out.append("'metrics' must be a non-empty mapping")
+        return out
+    for k, m in metrics.items():
+        if not isinstance(m, dict) or not isinstance(m.get("value"), int | float):
+            out.append(f"'metrics.{k}' needs a numeric 'value'")
+            continue
+        if not m.get("unit") or m.get("year") in (None, ""):
+            out.append(f"'metrics.{k}' needs 'unit' and 'year'")
+        if not isinstance(m.get("estimate"), bool):
+            out.append(f"'metrics.{k}.estimate' must be true or false")
+        s = m.get("source")
+        if not (isinstance(s, int) and 0 <= s < n_src):
+            out.append(f"'metrics.{k}.source' must index 'sources'")
+    if rec.get("confidence") not in CONFIDENCE:
+        out.append("'confidence' must be high, medium or low")
+    return out
+
+
 CONTENT_CHECKS: dict[str, Callable[[dict], list[str]]] = {
+    "districts_econ.yaml": check_district_econ,
     "landmarks.yaml": check_landmark,
     "curiosities.yaml": check_curiosity,
     "street_art.yaml": check_street_art,

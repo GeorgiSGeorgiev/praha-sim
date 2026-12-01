@@ -28,6 +28,10 @@ test.describe('content', () => {
     await expect(panel.getByText(/checked 2026-/).first()).toBeVisible();
     // the building's own data joins once its tile is there (slow under SwiftShader on CI)
     await expect(panel.getByRole('heading', { name: 'Building data' })).toBeVisible({ timeout: 90_000 });
+    // the building's municipal district opens its economy card: sourced figures, estimates marked
+    await panel.getByRole('button', { name: /economy/ }).click();
+    await expect(panel.getByText('Population')).toBeVisible();
+    await expect(panel.locator('.district-card .estimate').first()).toBeVisible();
   });
 
   test('zooming in close to a hidden curiosity finds it: notice, marker, collection, card', async () => {
@@ -108,5 +112,20 @@ test.describe('content', () => {
     });
     await expect(panel.getByRole('heading', { name: 'Building data' })).toHaveCount(0);
     await expect(panel.getByRole('list', { name: 'Facts' })).toBeVisible();
+  });
+
+  test('"About the data" lists sources, record counts and the coordinate check, and closes on Escape', async () => {
+    const page = s.page();
+    await page.getByRole('button', { name: 'Data & licences' }).click();
+    const dialog = page.getByRole('dialog', { name: 'About the data' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('© OpenStreetMap contributors (ODbL)')).toBeVisible();
+    await expect(dialog.getByRole('row', { name: /curiosity/ })).toBeVisible();
+    await expect(dialog.getByText(/Coordinate check: \d+ of \d+/)).toBeVisible();
+    // the dialog may re-render as the map updates: press until it closes, within a short time
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
   });
 });

@@ -21,7 +21,7 @@ const tier = chooseTier(
   navigator.hardwareConcurrency || 4,
   /Mobi|Android/i.test(navigator.userAgent),
 );
-// developer overrides for profiling: ?aa=0|1&shadow=<map size>&facade=0|1|2 (facade detail level)
+// developer overrides for profiling: ?aa=0|1&shadow=<map size>&facade=0|1|2 (facade detail level), lm=0 (no landmarks)
 // &kits=<far>,<mid>,<near> (LOD0 kit radii in metres; kits=0 turns them off)
 const dev = new URLSearchParams(window.location.search);
 if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';

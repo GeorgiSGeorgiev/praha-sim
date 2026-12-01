@@ -39,6 +39,8 @@ export class TileManager {
   readonly root = new THREE.Group();
   private readonly slots = new Map<string, Slot>();
   private readonly fading = new Set<Slot>();
+  /** Warms a new view's shader programs (both fade variants) before it is added; set by the app. */
+  prepare: ((view: TileView) => Promise<void>) | null = null;
   private last = -Infinity;
   private lastBuildMs = 0;
   private readonly frustum = new THREE.Frustum();
@@ -131,11 +133,15 @@ export class TileManager {
     const { tx, tz } = s.entry;
     this.pool
       .request(this.catalog.tileUrl(tx, tz, lod), tx, tz, lod)
-      .then((payload) => {
-        s.loading = null;
+      .then(async (payload) => {
         const view = new TileView(payload, this.palette);
         // the new LOD takes over the shadow state at once, so shaded pixels stay shaded while fading
-        if (view.castShadows(s.view?.isCasting ?? false)) this.onShadowsChanged();
+        const shadowsChanged = view.castShadows(s.view?.isCasting ?? false);
+        // compile its steady and fading programs before it is shown, so the first cross-fade of a
+        // kind of material never stalls a frame on a shader compile
+        if (this.prepare) await this.prepare(view);
+        s.loading = null;
+        if (shadowsChanged) this.onShadowsChanged();
         this.lastBuildMs = payload.ms;
         // a fade still running ends here: its outgoing tile goes, the current one becomes outgoing
         s.prev?.dispose();

@@ -104,6 +104,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tier.treeRadius,
   );
   scene.add(tiles.root);
+  // warm both fade variants of a new tile's materials off the main thread (KHR_parallel_shader_compile):
+  // the first dissolve of each kind of material otherwise stalled a frame on its compile
+  tiles.prepare = async (view) => {
+    view.setFade(0);
+    await renderer.compileAsync(view.group, rig.camera, scene);
+    view.setFade(1);
+    await renderer.compileAsync(view.group, rig.camera, scene);
+  };
 
   // context ground beyond the packed tiles, below them so it never z-fights
   const b = index.bounds;
@@ -156,8 +164,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
   let disposed = false;
+  // profiling override ?lm=0: no landmark models (A/B of their cost)
+  const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
   void landmarkFile.then((f) => {
-    if (!f || disposed) return;
+    if (!f || disposed || noLandmarks) return;
     landmarks = new LandmarkLayer(f);
     for (const m of landmarks.meshes) scene.add(m);
     interaction.setLandmarks(landmarks);

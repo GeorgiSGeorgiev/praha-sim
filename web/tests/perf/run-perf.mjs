@@ -5,6 +5,7 @@
 //   --headless    no window (frame-time percentiles are unreliable headless); --only <id> one viewpoint
 //   --viewpoints <file.json>  another viewpoint list (same format); --out <dir> screenshot folder (default bench-shots)
 //   --measure <ms> frame-time sample length per viewpoint (default 5000; use 500 for screenshot-only runs)
+//   --size WxH    viewport size (default 1920x1080); a fill-rate A/B
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,6 +27,7 @@ const only = arg('only', null);
 const PORT = 4174;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const MEASURE_MS = Number(arg('measure', 5000));
+const [VW, VH] = String(arg('size', '1920x1080')).split('x').map(Number); // --size WxH viewport (fill-rate A/B)
 const SHOTS_DIR = String(arg('out', 'bench-shots'));
 const vpFile = arg('viewpoints', null);
 const { viewpoints } = JSON.parse(
@@ -71,7 +73,7 @@ const browser = await chromium.launch({
 const results = [];
 try {
   for (const tier of tiers) {
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

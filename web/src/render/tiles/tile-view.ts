@@ -12,6 +12,7 @@ import {
 import { roofColor, wallColor, WATER_MESH_CLASS } from '../style';
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
+import { chunkGeometries } from './chunks';
 import { KitView } from './kit-view';
 import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
 import { addFade, type FadeUniform } from '../fade';
@@ -52,6 +53,8 @@ export class TileView {
   readonly grid: TerrainGrid;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
+  /** Draw-only geometries of the building chunks (they share the picking mesh's attributes). */
+  private readonly chunkGeoms: THREE.BufferGeometry[] = [];
   readonly trees: THREE.InstancedMesh | null = null;
   /** The full tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
   readonly treesNear: THREE.InstancedMesh | null = null;
@@ -92,14 +95,16 @@ export class TileView {
     this.ground.anisotropy = 4;
     this.paintGround(palette);
     this.textures.push(this.ground);
-    const gm = new THREE.MeshLambertMaterial({ map: this.ground, alphaTest: 0.5 });
+    // the terrain is cut away under drawn water (class 31, alpha 0); alphaTest costs early depth
+    // rejection, so only tiles with water get it (the others have no alpha-0 pixels anyway)
+    const alphaTest = p.water ? 0.5 : 0;
+    const gm = new THREE.MeshLambertMaterial({ map: this.ground, alphaTest });
     this.materials.push(gm);
     const terrain = new THREE.Mesh(geometry(p.terrain), gm);
     this.fadeable.push([
       terrain,
       gm,
-      () =>
-        addFade(new THREE.MeshLambertMaterial({ map: this.ground, alphaTest: 0.5 }), this.uFade, 'ground'),
+      () => addFade(new THREE.MeshLambertMaterial({ map: this.ground, alphaTest }), this.uFade, 'ground'),
     ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
@@ -185,15 +190,26 @@ export class TileView {
       if (p.bvh) g.boundsTree = MeshBVH.deserialize(p.bvh, g, { setIndex: false });
       const bm = buildingMaterial(this.records);
       this.materials.push(bm);
+      // the whole mesh answers picking (its BVH); the chunks sharing its buffers are what is drawn
       const mesh = new THREE.Mesh(g, bm);
-      this.fadeable.push([mesh, bm, () => addFade(buildingMaterial(this.records), this.uFade, 'bld')]);
-      mesh.castShadow = false;
-      this.casters.push(mesh);
-      this.receivers.push(mesh);
       mesh.name = 'buildings';
       mesh.userData.tile = this;
+      mesh.visible = false;
       this.group.add(mesh);
       this.buildings = mesh;
+      let fadeMat: THREE.Material | null = null;
+      const makeFade = () => (fadeMat ??= addFade(buildingMaterial(this.records), this.uFade, 'bld'));
+      for (const cg of chunkGeometries(g, TILE)) {
+        const chunk = new THREE.Mesh(cg, bm);
+        this.fadeable.push([chunk, bm, makeFade]);
+        chunk.castShadow = false;
+        this.casters.push(chunk);
+        this.receivers.push(chunk);
+        chunk.name = 'buildings chunk';
+        chunk.userData.tile = this;
+        this.group.add(chunk);
+        this.chunkGeoms.push(cg);
+      }
       if (p.kits && p.kits.index.length) {
         const km = addFade(buildingMaterial(this.records, true), this.uFade, 'kit');
         this.materials.push(km);

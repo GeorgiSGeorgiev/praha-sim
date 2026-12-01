@@ -131,6 +131,13 @@ vTreeFade = 1.0 - smoothstep(0.7 * uTreeRadius, uTreeRadius, treeDist);
 // near model -> far model: 0 near, 1 far, dissolved per tree with complementary dither (TREE_SWAP)
 vTreeSwap = smoothstep(${TREE_SWAP[0].toFixed(1)}, ${TREE_SWAP[1].toFixed(1)}, treeDist);
 if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.82, 0.9, 0.82);
+// a tree whose every pixel the fragment stage would discard (outside its swap band, or faded out
+// past the tree distance) collapses to a point: no triangles to rasterise, the same picture
+#ifdef TREE_NEAR
+if (vTreeSwap >= 1.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
+#else
+if (vTreeSwap <= 0.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
+#endif
 `;
 
 const FRAGMENT_TWIGS = /* glsl */ `
@@ -190,7 +197,7 @@ ${vary}`,
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => (near ? 'praha-tree-v4-near' : 'praha-tree-v4-far');
+  material.customProgramCacheKey = () => (near ? 'praha-tree-v5-near' : 'praha-tree-v5-far');
   return material;
 }
 

@@ -268,3 +268,22 @@ Track whether that actually happens.
   - The researchers did not run `validate-curated` (no shell).
   - Most researchers fell back to Wikipedia because official NPÚ pages were not reached, so confidence stays medium.
 - Setup change proposed: the curate-facts skill now documents `landmarks.yaml`, `places.yaml`, `office_centres.yaml` and `pp check-coords` (applied).
+
+### 2026-12-01 — M3 part 2 — curiosities, discovery, collection tracker
+- Outcome: done. 48 curiosities (45 in the pilot), discovery by zoom, markers that dissolve in, found n/N in localStorage, district hints.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 4 (C1 92k, C2 86k, C3 81k, C4 84k)
+- Files read (approx.): 15; large reads avoided via: `pp check-coords` output, Python prints of selected YAML fields
+- Rework:
+  - Two curiosity batches researched the same objects (Lucerna horse, Kafka head), so I dropped the duplicates. The pipeline now refuses an id used in two content files, but not the same object under two ids.
+  - The first discovery e2e assumed nothing was found yet. Search had already flown past Tycho Brahe's tomb, so the test now counts relative to the start.
+  - The CI content e2e failed because the building pick gave up after 15 s on SwiftShader. A searched place now opens its card at once, and the building data joins when the tile loads.
+  - A flaky search test pressed Enter on a partial query's results.
+  - A spot check fixed one wrong fact (the "Piss" figures stand, they do not sit).
+- Helped:
+  - The research ran in the background while the marker layer was written.
+  - `pp check-coords` caught a 442 m Wikidata gap on a 1.1 km viaduct. It now has `extent_m`.
+- Hurt / missing:
+  - Overpass was down for most researchers, so they fell back to Nominatim.
+  - My own preview server on port 4173 blocked the perf script's preview, because Vite allows one preview per project.
+- Setup change proposed: perf-check should note "stop other `vite preview` processes first" (applied below).

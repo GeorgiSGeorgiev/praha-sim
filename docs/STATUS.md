@@ -2,7 +2,7 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M3 — Content (part 1 of 10 done)
+## Current milestone: M3 — Content (parts 1–2 of 10 done)
 Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
 - User decisions:
   - 2026-12-01: M3 started with the M2b visual gate still open (3.13 of 4.0). The M2b list below is a backlog for later polish rounds.
@@ -33,10 +33,13 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
 - **Tests:** `pipeline/tests/test_content.py` (plus a `-m data` invariant), `web/tests/unit/content.test.ts`, and the e2e `content.spec.ts`, added to the CI matrix.
 - Dev helper: `web/tests/e2e/shot-search.mjs` searches a place and takes a screenshot.
 
+## M3 part 2 (2026-12-01), pushed
+- 48 curiosities (`curiosities.C1–C4.yaml`, 45 in the pilot), all coordinate-checked.
+- Discovery (`data/discovery.ts`): view centred within the reveal radius, camera within 350 m. Finds are kept in localStorage (`data/found.ts`), announced, and get a marker that dissolves in (`render/content/markers.ts`, one draw call, hidden while empty).
+- `ui/Collection.tsx`: found n/N, district hints, reset. Hidden places stay out of search and panels until found.
+- Perf A/B on the same machine: pre-M3 25.38 ms against 25.47 ms, Medium mean of means, at most 290 draws. No measurable cost.
+
 ## Next steps (M3)
-2. Curiosities, 40–60, research running:
-   - markers fading in (`fade.ts`), discovery by zoom, a found n/N tracker in localStorage, district hints;
-   - then the first perf check of M3.
 3. Street-art gallery: placeholders only, never the artwork.
 4. Places: government, utilities and services, new OSM categories, and a services lens. Then parts 5–10.
 
@@ -56,5 +59,5 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
 - **Duplicate record:** Vítkov exists twice (`vitkov-memorial` as a model, `vitkov-national-monument` as a notable record). Both are outside the pilot. To unify later.
 
 ## Latest perf / benchmark
-- Perf (2026-12-01, round 8, UHD 630, 1080p): Medium mean of means 24.2 ms (worst Malá Strana tower 32.3 ms, at most 290 draws); Low 18.1 ms. M3 part 1 adds no render work.
+- Perf (2026-12-01, M3 part 2, UHD 630): Medium mean of means 25.5 ms. A pre-M3 build on the same day measured 25.4 ms, against round 8's 24.2 ms on another day. Worst viewpoint: Malá Strana tower 33.9 ms, at most 290 draws.
 - Visual benchmark: **3.13** (2026-12-01).

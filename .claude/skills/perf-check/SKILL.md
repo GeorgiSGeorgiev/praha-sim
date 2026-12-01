@@ -16,6 +16,7 @@ Viewpoints and the scoring rubric live in `docs/visual-benchmark.md`, which is t
 - Manual bookmarks use URL state: `?cam=x,y,z,heading,pitch&t=hh:mm&pause=1&tier=low|medium|high` (`aa=0|1` and `shadow=<size>` are profiling overrides).
 
 **Measuring correctly (learned in M2):**
+- Stop any other `vite preview` of this project first: Vite allows one preview per project, so the perf script's own server on port 4174 fails to start ("preview server did not start").
 - On Windows, `npm run perf` runs **headed** Edge. Headless rAF pacing is irregular, so its p95 is meaningless. A window opens for a few minutes.
 - Edge renders on the dev PC's **Intel UHD 630**, not the RTX 2070. Check the GPU line the script prints, and record it with the results.
 - A frame-time p95 at the display interval (~15.2 ms) means vsync is held. ~30 ms means frames are dropped.

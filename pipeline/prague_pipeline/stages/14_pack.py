@@ -15,14 +15,16 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from .. import landmarks
 from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
 from ..boundaries import area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
 from ..pack import buildings_pack as bp
-from ..pack import facade_pack, landmarks, meta, water
+from ..pack import facade_pack, grading, meta, water
 from ..pack import lines as ln
+from ..pack.classes import use_from_places
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer
 from ..pack.tiles import LODS, Inputs, build_tile, tiles_for_area
@@ -107,6 +109,15 @@ def run(ctx: Context) -> StageReport:
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
     lines = ln.prepare(ways, rail)
+    profiles = grading.profiles(lines, dem)
+    rep.counts["graded_lines"] = len(profiles)
+    mouths = []
+    for col, k in (("portal_start", 0), ("portal_end", -1)):
+        for g, kind in zip(lines.loc[lines[col], "geometry"], lines.loc[lines[col], "kind"], strict=True):
+            c = g.coords[k]
+            mouths.append([int(kind), round(c[0]), round(c[1])])
+    rep.counts["tunnel_portals"] = len(mouths)
+    rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     bh = ln.bridge_heights(lines, dem)
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem) for lod in LODS}
 
@@ -128,6 +139,7 @@ def run(ctx: Context) -> StageReport:
         per_lod,
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
+    inp.profiles = profiles
 
     # landmarks: own parametric models replace or clip the generic massing (pack/landmarks.py)
     row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
@@ -135,7 +147,13 @@ def run(ctx: Context) -> StageReport:
     for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
         if isinstance(nid, str) and bid in row_of.index:
             notable_rows.setdefault(nid, []).append(int(row_of[bid]))
-    lm_json, lm_flags, lm_owner = landmarks.build(load_curated("landmark_models"), prep.b, notable_rows)
+    lm_json, lm_flags, lm_owner = landmarks.build(
+        load_curated("landmark_models"),
+        prep.b,
+        notable_rows,
+        lambda x, z: float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0]),
+        ln.deck_height(lines, bh, dem),
+    )
     prep.b["flags"] = prep.b["flags"].to_numpy() | lm_flags
     rep.counts["landmarks"] = len(lm_json["landmarks"])
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
@@ -179,6 +197,18 @@ def run(ctx: Context) -> StageReport:
         area_names = named["building_id"].map(meta.area_poi_names(pois))
         named["name"] = named["name"].where(named["name"].notna(), area_names)
     named["landmark_id"] = named["building_id"].map(lm_owner)
+    # unknown use from the places inside (pack/classes.py use_from_places)
+    unknown_before = int((prep.b["use_class"] == 0).sum())
+    filled, sights = use_from_places(prep.b["use_class"].to_numpy(), prep.b["building_id"].to_numpy(), pois)
+    prep.b["use_class"] = filled
+    rep.counts["use_unknown_before_after"] = [unknown_before, int((filled == 0).sum())]
+    if "name" in named:
+        nm = named.set_index("building_id")["name"]
+        found = [
+            str(nm.get(int(b))) for b in prep.b["building_id"].to_numpy()[sights] if pd.notna(nm.get(int(b)))
+        ]
+        rep.counts["use_from_sights"] = int(sights.sum())
+        rep.counts["use_from_sights_named"] = sorted(set(found))[:80]
     attr_rows = meta.attrs_rows(named, pop, meta.pois_by_building(pois))
     infos = []
     hashes = hashlib.sha256()
@@ -271,7 +301,7 @@ def run(ctx: Context) -> StageReport:
         raise RuntimeError(f"LOD0 packs {packed0} buildings, expected {len(prep.b)}")
     if initial > INITIAL_BUDGET or total > TOTAL_BUDGET:
         ctx.warn(f"size budget exceeded: initial {initial / 1e6:.1f} MB, total {total / 1e6:.1f} MB")
-    rep.counts = {
+    rep.counts |= {
         "tiles": len(tiles),
         "buildings_lod": [sum(t["buildings"][lod] for t in infos) for lod in LODS],
         "roof_faces": len(prep.faces),

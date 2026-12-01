@@ -1,0 +1,174 @@
+"""Landmark model schema: record kinds, part types, their keys and enumerations (docs/landmark-models.md).
+
+`check_record` is what `pp validate-curated` runs on every `data/curated/landmark_models.*.yaml`
+record. Known keys are checked strictly (numbers carry a source, a measurement or an estimate flag;
+enumerations are closed); other keys are allowed as documentation (`note`, `openings`, OSM ids …)
+as long as measured values (`*_m`) still carry their provenance.
+"""
+
+from __future__ import annotations
+
+import re
+
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+KINDS = {
+    "lattice-tower", "tv-tower", "gate-tower", "town-hall-tower", "dancing-house", "church-towers",
+    "dome-building", "roof-landmark", "church", "tower", "theatre", "museum", "palace", "synagogue",
+    "station", "pavilion", "monument", "hall", "bridge",
+}  # fmt: skip
+PART_TYPES = (
+    "tower",
+    "hall",
+    "facade",
+    "portico",
+    "statue",
+    "parapet",
+    "lattice",
+    "tv-tower",
+    "dancing-house",
+)
+# kinds whose parts default to a one-off generator instead of `tower`
+KIND_PART_TYPE = {"tv-tower": "tv-tower", "dancing-house": "dancing-house"}
+PLANS = {"square", "rect", "octagon", "hexagon", "circle"}
+TOWER_ROOFS = {"pyramid", "hipped", "spire", "helmet", "onion", "dome", "tented", "flat", "cap", "gabled"}
+HALL_ROOFS = {"gabled", "hipped", "barrel", "mansard", "flat", "skillion", "dome", "pyramid"}
+GROUND = {"plain", "rusticated", "arcade", "portal", "shopfront"}
+ORDER_KINDS = {"pilaster", "column", "half_column"}
+ORDER_STYLES = {"tuscan", "doric", "ionic", "corinthian", "composite", "none"}
+GABLES = {"triangle", "stepped", "curved", "volute"}
+RISALIT_AT = {"centre", "ends", "both"}
+PEDIMENTS = {"triangle", "segment"}
+STATUE_FORMS = {"equestrian", "standing", "group", "column", "obelisk"}
+WINDOWS = {"rect", "arched", "segmental", "lancet", "round", "square"}
+OPENINGS = {"gate", "church", "plain", "none"}
+ROLES = {"skip", "tube", "pods", "antenna", "base", "fred", "ginger", "medusa"}
+
+# per part type: required keys, and enumerated keys with their allowed values
+REQUIRED: dict[str, tuple[str, ...]] = {
+    "facade": ("from", "to"),
+    "statue": ("form",),
+    "hall": ("plan_w_m", "plan_d_m"),
+    "portico": ("width_m",),
+    "parapet": ("from", "to", "statues"),
+}
+ENUMS: dict[str, dict[str, set[str]]] = {
+    "tower": {"plan": PLANS, "roof": TOWER_ROOFS, "openings_style": OPENINGS},
+    "lattice": {"plan": PLANS, "roof": TOWER_ROOFS},
+    "hall": {"plan": PLANS, "roof": HALL_ROOFS},
+    "facade": {"ground": GROUND, "window": WINDOWS},
+    "portico": {"style": ORDER_STYLES},
+    "statue": {"form": STATUE_FORMS},
+}
+# nested mappings: key -> {sub-key: allowed values}
+NESTED_ENUMS: dict[str, dict[str, set[str]]] = {
+    "order": {"kind": ORDER_KINDS, "style": ORDER_STYLES},
+    "gable": {"shape": GABLES},
+    "risalit": {"at": RISALIT_AT},
+    "pediment": {"shape": PEDIMENTS},
+}
+
+
+def part_type(rec: dict, p: dict, index: int) -> str:
+    """The generator a part uses: its `type`, else the kind's one-off generator, else `tower`."""
+    t = p.get("type")
+    if isinstance(t, str):
+        return t
+    if rec.get("kind") == "lattice-tower" and index == 0:
+        return "lattice"
+    return KIND_PART_TYPE.get(rec.get("kind") or "", "tower")
+
+
+def is_number(v) -> bool:
+    """A plain number, or {value: n} carrying a source index, estimate: true or measured: osm."""
+    if isinstance(v, dict):
+        ok = isinstance(v.get("value"), int | float) and not isinstance(v.get("value"), bool)
+        return ok and ("source" in v or v.get("estimate") is True or "measured" in v)
+    return isinstance(v, int | float) and not isinstance(v, bool)
+
+
+def is_measure(v) -> bool:
+    """A sized value: a number as in is_number, or lists and mappings of them (notes allowed)."""
+    if isinstance(v, list):
+        return all(is_measure(x) for x in v)
+    if isinstance(v, dict) and "value" not in v:
+        inner = [x for k, x in v.items() if not isinstance(x, str) and k != "height_m" or isinstance(x, dict)]
+        return all(is_measure(x) for x in inner) and bool(inner)
+    return is_number(v)
+
+
+def _point(v) -> bool:
+    return (
+        isinstance(v, dict)
+        and isinstance(v.get("lat"), int | float)
+        and isinstance(v.get("lon"), int | float)
+    )
+
+
+def check_part(rec: dict, p: dict, j: int) -> list[str]:
+    out: list[str] = []
+    t = part_type(rec, p, j)
+    if t not in PART_TYPES:
+        return [f"parts[{j}].type {t!r} is not one of {list(PART_TYPES)}"]
+    if p.get("role") is not None and p["role"] not in ROLES:
+        out.append(f"parts[{j}].role {p['role']!r} is not one of {sorted(ROLES)}")
+    for k in REQUIRED.get(t, ()):
+        if k not in p:
+            out.append(f"parts[{j}] ({t}) needs '{k}'")
+    for k, allowed in ENUMS.get(t, {}).items():
+        if p.get(k) is not None and p[k] not in allowed:
+            out.append(f"parts[{j}].{k} {p[k]!r} is not one of {sorted(allowed)}")
+    for k, subs in NESTED_ENUMS.items():
+        v = p.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, dict):
+            out.append(f"parts[{j}].{k} must be a mapping")
+            continue
+        for sk, allowed in subs.items():
+            if v.get(sk) is not None and v[sk] not in allowed:
+                out.append(f"parts[{j}].{k}.{sk} {v[sk]!r} is not one of {sorted(allowed)}")
+    for k in ("from", "to"):
+        if k in p and not _point(p[k]):
+            out.append(f"parts[{j}].{k} must be {{lat, lon}}")
+    if t == "parapet":
+        st = p.get("statues")
+        if not isinstance(st, list) or not all(
+            _point(q) and q.get("side") in ("north", "south", "left", "right") for q in st
+        ):
+            out.append(f"parts[{j}].statues must be a list of {{lat, lon, side}}")
+    for k, v in p.items():
+        if (k.endswith("_m") or k.endswith("_deg") or k in ("storeys", "bays", "columns")) and not is_measure(
+            v
+        ):
+            out.append(f"parts[{j}].{k} must be a number with a source, estimate or measurement")
+    for k, v in (p.get("colours") or {}).items():
+        if k != "estimate" and not (isinstance(v, str) and HEX.match(v)):
+            out.append(f"parts[{j}].colours.{k} must be #RRGGBB")
+    return out
+
+
+def check_record(rec: dict) -> list[str]:
+    out: list[str] = []
+    if rec.get("kind") not in KINDS:
+        out.append(f"'kind' {rec.get('kind')!r} is not one of {sorted(KINDS)}")
+    loc = rec.get("location")
+    if not isinstance(loc, dict) or loc.get("lat") is None or loc.get("lon") is None:
+        out.append("'location' needs lat/lon")
+    if "height_m" in rec and not is_number(rec["height_m"]):
+        out.append("'height_m' must be a number with a source, estimate or measurement")
+    if rec.get("window") is not None and rec["window"] not in WINDOWS:
+        out.append(f"'window' {rec['window']!r} is not one of {sorted(WINDOWS)}")
+    parts = rec.get("parts")
+    if not isinstance(parts, list) or not parts:
+        out.append("'parts' must be a non-empty list")
+        return out
+    for j, p in enumerate(parts):
+        if not isinstance(p, dict):
+            out.append(f"parts[{j}] is not a mapping")
+            continue
+        out.extend(check_part(rec, p, j))
+    for k, v in (rec.get("colours") or {}).items():
+        if k != "estimate" and not (isinstance(v, str) and HEX.match(v)):
+            out.append(f"'colours.{k}' must be #RRGGBB")
+    return out

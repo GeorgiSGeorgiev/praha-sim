@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BFLAG } from '../../src/data/tile';
 import { frame, Geom, type Rgb } from '../../src/render/landmarks/geom';
-import { buildLandmark } from '../../src/render/landmarks/kinds';
+import { buildLandmark } from '../../src/render/landmarks/generators/index';
 import type { Landmark } from '../../src/render/landmarks/types';
 import { clipsFrom, landmarkFinish } from '../../src/render/worker/landmark-clip';
 import { Out } from '../../src/render/worker/mesh-out';
@@ -142,5 +142,20 @@ describe('landmark clipping in the worker', () => {
     expect(o.idx.length).toBe(6);
     landmarkFinish(o, 0, BFLAG.landmarkHide, 7, clips, 1, 2, 200);
     expect(o.idx.length).toBe(0);
+  });
+
+  it('keeps a large roof face whose centre is in the circle but whose corners are not (no hole)', () => {
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230]));
+    const o = new Out();
+    const v = o.vcount;
+    for (const [x, z] of [
+      [-20, -20],
+      [21, 0],
+      [0, 21],
+    ])
+      o.vert(x!, 40, z!, 0, 1, 0, 0, 0, 0, 1);
+    o.tri(v, v + 1, v + 2); // centroid (0.33, 0.33): inside the circle at (0.5, 0.5)
+    landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(3);
   });
 });

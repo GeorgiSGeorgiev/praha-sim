@@ -1,9 +1,9 @@
 // Landmarks with their own shape: the Žižkov TV tower (three tubes, pods spanning them, antenna
 // and mast) and the Dancing House (the glass and the concrete corner towers and the metal dome).
 // The parts carry a `role` in the curated record; sizes are the record's, the shapes our own.
-import { frame, Geom, shade, shifted, type Rgb } from './geom';
-import { pairs, prism, type Look } from './parts';
-import type { Landmark, LandmarkPart } from './types';
+import { frame, Geom, shade, shifted, type Rgb } from '../geom';
+import { pairs, prism, type Look } from './roofs';
+import type { Landmark, LandmarkPart } from '../types';
 
 const SILVER: Rgb = [0.6, 0.62, 0.64];
 const GLASS_DARK: Rgb = [0.04, 0.06, 0.08];

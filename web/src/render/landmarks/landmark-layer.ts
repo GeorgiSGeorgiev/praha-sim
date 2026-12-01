@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { shared } from '../materials';
 import { Geom } from './geom';
-import { buildLandmark, type LandmarkGeoms } from './kinds';
+import { buildLandmark, type LandmarkGeoms } from './generators/index';
 import type { Landmark, LandmarkFile } from './types';
 
 /** Distance band (m) over which near detail dissolves out and the far shell in. */

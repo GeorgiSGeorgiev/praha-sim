@@ -1,0 +1,173 @@
+// One test per landmark part generator (render/landmarks/generators/): each builds geometry from a
+// small sample part, stays inside the part's footprint and height, and produces finite positions.
+import { describe, expect, it } from 'vitest';
+import { Geom } from '../../src/render/landmarks/geom';
+import { buildLandmark, GENERATORS, type LandmarkGeoms } from '../../src/render/landmarks/generators/index';
+import type { Landmark, LandmarkPart } from '../../src/render/landmarks/types';
+
+function landmark(kind: string, parts: LandmarkPart[], height = 30): Landmark {
+  return {
+    id: 't',
+    kind,
+    name: null,
+    x: 0,
+    z: 0,
+    ground: 200,
+    height,
+    colours: { wall: '#c8bea6', roof: '#556b5a', trim: '#e0d8c4' },
+    materials: {},
+    window: null,
+    estimate: true,
+    parts,
+    pick: [1, 0, 0],
+  };
+}
+
+function build(lm: Landmark): { G: LandmarkGeoms; box: { min: number[]; max: number[] } } {
+  const G: LandmarkGeoms = { main: new Geom(), near: new Geom(), far: new Geom() };
+  buildLandmark(G, lm);
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const g of [G.main, G.near]) {
+    if (!g.triangles) continue;
+    const pos = g.build().getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const v = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      v.forEach((c, k) => {
+        expect(Number.isFinite(c)).toBe(true);
+        min[k] = Math.min(min[k]!, c);
+        max[k] = Math.max(max[k]!, c);
+      });
+    }
+  }
+  return { G, box: { min, max } };
+}
+
+const base = { x: 0, z: 0, y0: 200, plan: 'rect', w: 20, d: 40, az: 0, roof: 'gabled' };
+
+describe('landmark generators', () => {
+  it('registers a generator for every part type of the schema', () => {
+    for (const t of ['tower', 'lattice', 'hall', 'facade', 'portico', 'statue', 'parapet'])
+      expect(GENERATORS[t]).toBeTypeOf('function');
+  });
+
+  it('tower: body, spire and turrets up to the roof top', () => {
+    const { G, box } = build(
+      landmark('church-towers', [
+        {
+          ...base,
+          type: 'tower',
+          w: 8,
+          d: 8,
+          plan: 'square',
+          roof: 'spire',
+          bodyTop: 40,
+          roofTop: 60,
+          turrets: 4,
+        },
+      ]),
+    );
+    expect(G.main.triangles).toBeGreaterThan(50);
+    expect(box.max[1]).toBeCloseTo(260, 0);
+  });
+
+  it('hall: block, barrel roof and apse within the plan', () => {
+    for (const roof of ['gabled', 'barrel', 'mansard', 'hipped', 'skillion']) {
+      const { G, box } = build(
+        landmark('church', [
+          {
+            ...base,
+            type: 'hall',
+            roof,
+            bodyTop: 14,
+            roofTop: 22,
+            apse: [10, null],
+            windows: [2, 6, 'arched'],
+          },
+        ]),
+      );
+      expect(G.main.triangles).toBeGreaterThan(20);
+      expect(box.max[1]).toBeLessThanOrEqual(222.5);
+      expect(box.min[1]).toBeGreaterThanOrEqual(199.9);
+      expect(Math.abs(box.min[2]!)).toBeLessThan(20 + 6); // the apse stands behind the 40 m nave
+    }
+  });
+
+  it('facade: wall, windows, order, attic statues, pediment and gable on the wall line', () => {
+    const p: LandmarkPart = {
+      type: 'facade',
+      x: 0,
+      z: 0,
+      y0: 200,
+      plan: 'rect',
+      w: 0,
+      d: 0,
+      az: 0,
+      roof: 'flat',
+      x0: -15,
+      z0: 10,
+      x1: 15,
+      z1: 10,
+      nx: 0,
+      nz: 1,
+      eave: 16,
+      storeys: 4,
+      bays: 9,
+      ground: 'rusticated',
+      window: 'arched',
+      order: { kind: 'column', style: 'corinthian', count: 6, from: 5, to: 15 },
+      attic: { h: 1.8, balustrade: true, statues: 6 },
+      risalit: { at: 'centre', w: 10, protrude: 1 },
+      pediment: { w: 10, h: 3 },
+      gable: { shape: 'stepped', w: 12, h: 6, steps: 4 },
+    };
+    const { G, box } = build(landmark('palace', [p]));
+    expect(G.main.triangles).toBeGreaterThan(100);
+    expect(G.near.triangles).toBeGreaterThan(50); // balusters and surrounds dissolve with distance
+    expect(box.min[0]).toBeGreaterThanOrEqual(-15.5);
+    expect(box.max[0]).toBeLessThanOrEqual(15.5);
+    expect(box.min[2]).toBeGreaterThanOrEqual(10 - 1.6); // nothing far behind the wall (the pediment roof)
+    expect(box.max[1]).toBeLessThanOrEqual(200 + 16 + 1.8 + 6 + 0.5);
+  });
+
+  it('portico: columns and a pediment', () => {
+    const { G, box } = build(
+      landmark('theatre', [{ ...base, type: 'portico', w: 16, d: 5, columns: 6, colH: 10, pedimentH: 3 }]),
+    );
+    expect(G.main.triangles).toBeGreaterThan(100);
+    expect(box.max[1]).toBeCloseTo(200 + 0.8 + 10 + 1.4 + 3, 1);
+  });
+
+  it('statue: every form stands on its plinth', () => {
+    for (const form of ['standing', 'equestrian', 'group', 'column', 'obelisk']) {
+      const { G, box } = build(
+        landmark('monument', [{ ...base, type: 'statue', form, w: 4, d: 6, plinthH: 3, figure: 5 }]),
+      );
+      expect(G.main.triangles).toBeGreaterThan(10);
+      expect(box.min[1]).toBeCloseTo(200, 1);
+      expect(box.max[1]).toBeLessThanOrEqual(208.6);
+    }
+  });
+
+  it('parapet: one pedestal and group per statue', () => {
+    const one = build(
+      landmark('bridge', [
+        { ...base, type: 'parapet', statues: [[0, 5, 0, -1, 190]], pedestalH: 2, statueH: 3.5, parapetH: 1 },
+      ]),
+    );
+    const two = build(
+      landmark('bridge', [
+        {
+          ...base,
+          type: 'parapet',
+          statues: [
+            [0, 5, 0, -1, 190],
+            [10, -5, 0, 1, 190],
+          ],
+        },
+      ]),
+    );
+    expect(two.G.main.triangles).toBe(2 * one.G.main.triangles);
+    expect(one.box.max[1]).toBeCloseTo(190 + 1 - 0.2 + 2 + 3.5, 1);
+  });
+});

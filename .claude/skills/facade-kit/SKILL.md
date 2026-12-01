@@ -39,3 +39,21 @@ description: Make buildings look like real Prague. Covers the era classification
 - Era classifier at least 85% correct on the held-out labelled set (`uv run python -m pytest -k era_accuracy`).
 - Benchmark average at least 4/5 overall, and no viewpoint below 3.
 - Draw calls and frame time within the `perf-check` budgets (LOD0 radius by tier: 150, 300, 500 m).
+
+## Landmark models (own pipeline, round 8)
+Recognisable buildings are not drawn from the era rules but from **sourced part data**. The full spec is in `docs/landmark-models.md`. Adding a landmark is normally **data only**:
+1. Have `fact-researcher` write a record into `data/curated/landmark_models.<batch>.yaml`. The best free source is OSM `building:part` heights, via Overpass or a mirror; Overpass is often rate-limited, so try `maps.mail.ru` or `kumi.systems`.
+2. Use the part types `tower`, `hall`, `facade`, `portico`, `statue`, `parapet` (plus the one-offs `lattice`, `tv-tower`, `dancing-house`).
+3. Run `uv run pp.py validate-curated`, which runs `pipeline/prague_pipeline/landmarks/schema.py`.
+4. Run `uv run pp.py build --area pilot --stage 14_pack`, then `publish`, and look at it. A viewpoint list for every landmark can be generated from the curated `location`s.
+
+The chain:
+- `landmarks/schema.py` validates; `landmarks/parts.py` holds one converter per type; `landmarks/walls.py` snaps facades to the IPR wall; `landmarks/placement.py` does hide/clip/ground/deck heights.
+- The output is `landmarks.json`, read by `web/src/render/landmarks/generators/<type>.ts` (registry in `generators/index.ts`). Shared shapes live in `roofs.ts` and `wall.ts`.
+- A new part type is code: schema keys, a converter, a generator registered in `GENERATORS`, a pipeline test in `tests/test_landmarks.py` and a Vitest test in `tests/unit/landmark-generators.test.ts`.
+
+Rules:
+- Positions go through EPSG:5514.
+- Fine detail goes to the `near` band. It dissolves between 450 and 850 m, so it never pops.
+- A tower clips only those generic-massing faces that lie wholly inside its circle. Centroid tests left holes in naves and gables.
+- Figures are stylised shapes, never reproductions.

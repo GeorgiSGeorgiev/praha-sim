@@ -1,0 +1,70 @@
+# Landmark models: the data-driven pipeline
+
+Recognisable buildings are not drawn from the era rules. Their **sourced dimensions** live in
+`data/curated/landmark_models.*.yaml`, and the web builds **our own low-poly parametric models** from
+them. No meshes, photos or textures from third parties. Adding a landmark is normally **data only**:
+a record with parts whose `type` names an existing generator.
+
+```
+data/curated/landmark_models.*.yaml   sourced records (curate-facts rules + this schema)
+  └─ pipeline/prague_pipeline/landmarks/schema.py    part types, allowed keys, validation (pp validate-curated)
+  └─ pipeline/prague_pipeline/landmarks/parts.py     curated part -> compact JSON part (one function per type)
+  └─ pipeline/prague_pipeline/landmarks/placement.py position (5514 frame), wall snapping, hide/clip of the IPR massing
+       -> web/public/data/landmarks.json              (docs/schemas.md "landmarks.json")
+  └─ web/src/render/landmarks/generators/<type>.ts   one generator per part type (registry in generators/index.ts)
+  └─ web/src/render/landmarks/landmark-layer.ts      all landmarks in three meshes (main, near detail, far shell)
+```
+
+## Record
+Common fields of `curate-facts` (`id`, `name`, `location {lat, lon, osm, wikidata}`, `sources`, `verified`,
+`confidence`, `note`) plus:
+- `kind`: what the landmark is (`church`, `church-towers`, `tower`, `gate-tower`, `town-hall-tower`, `theatre`,
+  `museum`, `palace`, `synagogue`, `station`, `pavilion`, `monument`, `hall`, `dome-building`, `roof-landmark`,
+  `lattice-tower`, `tv-tower`, `dancing-house`). It picks the default part type and opening style only.
+- `height_m`: total height above ground (top of the tallest finial).
+- `colours {wall, roof, trim}` (#RRGGBB, always estimates), `materials`, `window` (rect|arched|segmental|lancet|round).
+- `parts`: the list below. A part without `type` is a `tower`.
+
+**Numbers:** every number is `{ value: n, source: i }`, `{ value: n, measured: osm }` or
+`{ value: n, estimate: true }`, optionally with `note`. Heights are metres above the landmark's ground.
+Bearings are compass degrees (0 = north, clockwise). Plans are measured from OSM outlines where possible
+(OSM `building:part` ways via Overpass are the best free source of part heights).
+
+## Part types
+Common keys: `name`, `type`, `lat`/`lon` (part centre), `osm`, `plan` (square|rect|octagon|hexagon|circle),
+`plan_w_m` (across the front), `plan_d_m` (front to back), `azimuth_deg` (bearing the front faces),
+`bottom_m` (start height when the part stands on the structure: a dome, a roof turret), `from_ground: true`,
+`role: skip` (documented but not drawn, the IPR body is kept). Colour overrides per part: `colours {wall, roof, trim}`.
+
+| type | what it draws | keys (besides the common ones) |
+|---|---|---|
+| `tower` | body, cornice, plinth, gallery, staged upper body, roof, corner turrets, spirelets, finial, clock dials, openings | `body_top_m`, `roof` (flat, cap, pyramid, tented, hipped, spire, helmet, onion, dome), `roof_top_m`, `lantern_top_m`, `gallery_m`, `gallery_w_m`, `turrets {count, base_m, top_m, dia_m}`, `spirelets {count, base_m, top_m, dia_m}`, `stages [{plan, across_m, from_m, to_m}]`, `drum {plan, across_m}`, `passage {width_m, height_m}`, `clock_d_m`, `clock_y_m`, `calendar_d_m`, `calendar_y_m`, `openings_style` (gate, church, plain) |
+| `hall` | a rectangular block with its roof (a nave, a station hall, a pavilion); hides IPR buildings mostly inside it | `body_top_m` (eave), `roof` (gabled, hipped, barrel, mansard, flat, skillion), `roof_top_m` (ridge), `apse {diameter_m, top_m}` (at the back), `windows {rows, per_side, shape}` |
+| `facade` | a composed front on a real wall: wall plane, window grid, ground floor, giant or storey orders, cornice, attic with balustrade and statues, central or side projections, pediment, gable | `from {lat, lon}`, `to {lat, lon}` (wall ends, measured on the OSM outline), `faces_deg`, `base_m`, `eave_m`, `storeys`, `bays`, `ground` (plain, rusticated, arcade, portal, shopfront), `order {kind: pilaster or column or half_column, style: tuscan or doric or ionic or corinthian, count, from_m, to_m}`, `attic {height_m, balustrade, statues}`, `risalit {at: centre or ends or both, width_m, protrude_m, top_m}`, `pediment {width_m, height_m, shape: triangle or segment}`, `gable {shape: triangle or stepped or curved or volute, width_m, height_m, steps}` |
+| `portico` | free-standing columns with entablature and a pediment in front of a facade | `faces_deg`, `width_m`, `depth_m`, `columns`, `column_h_m`, `base_m`, `pediment_h_m` (0 = flat attic), `style` |
+| `statue` | a stylised monument on a plinth (never a reproduction of the artwork) | `form` (equestrian, standing, group, column, obelisk), `plinth_w_m`, `plinth_d_m`, `plinth_h_m`, `figure_h_m`, `azimuth_deg` (where the figure faces) |
+| `lattice` | an open steel lattice tower (Petřín) | `profile_m [{height_m, width_m}]`, `ring_m`, `ring_w_m`, `cabin_bottom_m`, `cabin_top_m`, `mast_top_m` |
+| `tv-tower`, `dancing-house` | one-off generators | see `landmark_models.A.yaml` |
+
+## Placement (pipeline)
+- Positions go through EPSG:5514 (`pack/frame.wgs84_to_scene`), never straight from WGS84 to the local frame.
+- `facade` ends snap to the nearest parallel IPR footprint edge within 4 m (the OSM and IPR outlines differ by
+  up to a metre or two); the facade stands 0.15 m proud of that edge.
+- `tower` parts hide buildings mostly inside them and clip the faces of a larger host above its eave.
+  `hall` parts hide buildings mostly inside them. `facade`, `portico` and `statue` never hide or clip.
+
+## Rendering
+- Everything is merged into three meshes: `main` (always drawn), `near` (fine detail: lattice members,
+  balusters, window panels, statues, column flutes; dissolves out between 450 and 850 m) and `far`
+  (a see-through shell for open structures; dissolves in over the same band). Both use the same dither
+  as `render/fade.ts`, so detail always blends and never pops.
+- Generators share the roof profiles and helpers in `generators/roofs.ts` and `geom.ts`.
+
+## Adding a landmark
+1. Research (the `fact-researcher` agent, curate-facts rules): OSM outline and `building:part` heights,
+   official heights, plan sizes, facade composition (bays, storeys, columns, pediment, attic), colours as estimates.
+2. Write the record with existing part types. `uv run pp.py validate-curated` checks it against `schema.py`.
+3. Rebuild the pack stage (`uv run pp.py build --area pilot --stage 14_pack`), publish, and look at it with
+   the benchmark viewpoints or `?cam=`.
+4. A new part type is code: add `schema.py` keys, a `parts.py` converter, a generator in
+   `web/src/render/landmarks/generators/`, register it, and add a pipeline test and a Vitest test.

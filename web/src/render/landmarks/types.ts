@@ -1,9 +1,16 @@
 // landmarks.json (pipeline pack/landmarks.py, docs/schemas.md "Landmarks"): sourced dimensions of
 // the recognisable landmarks, turned into our own parametric models by render/landmarks/.
 
-/** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute. */
+/** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute.
+ * `type` names the generator (render/landmarks/generators/; docs/landmark-models.md); older files
+ * without it are towers. Placed parts carry x, z, plan, w, d, az; facades carry their wall line. */
 export interface LandmarkPart {
+  type?: string;
   name?: string;
+  /** Part colours overriding the landmark's. */
+  colours?: { wall?: string; roof?: string; trim?: string };
+  /** Opening style of a tower (gate, church, plain, none). */
+  openings?: string;
   x: number;
   z: number;
   /** Absolute elevation where the part starts: the ground, or the eave of the building it rises out of. */
@@ -44,6 +51,43 @@ export interface LandmarkPart {
   stages?: [number, number, number, number][];
   /** Drum under a dome: [sides, width across]. */
   drum?: [number, number];
+  // hall
+  /** Apse at the back: [diameter, top (m above ground) or null]. */
+  apse?: [number, number | null];
+  /** Window rows: [rows, per long side, shape]. */
+  windows?: [number, number, string];
+  // facade: the wall line (snapped to the building, 0.15 m proud) and its outward normal
+  x0?: number;
+  z0?: number;
+  x1?: number;
+  z1?: number;
+  nx?: number;
+  nz?: number;
+  base?: number;
+  eave?: number;
+  storeys?: number;
+  bays?: number;
+  ground?: string;
+  window?: string;
+  order?: { kind?: string; style?: string; count?: number; from?: number; to?: number };
+  attic?: { h?: number; balustrade?: boolean; statues?: number };
+  risalit?: { at?: string; w?: number; protrude?: number; top?: number };
+  pediment?: { w?: number; h?: number; shape?: string };
+  gable?: { shape?: string; w?: number; h?: number; steps?: number };
+  // portico
+  columns?: number;
+  colH?: number;
+  pedimentH?: number;
+  style?: string;
+  // parapet (Charles Bridge): statues [x, z, nx (towards the walkway), nz, deck y]
+  statues?: [number, number, number, number, number][];
+  pedestalH?: number;
+  statueH?: number;
+  parapetH?: number;
+  // statue
+  form?: string;
+  plinthH?: number;
+  figure?: number;
 }
 
 export interface Landmark {

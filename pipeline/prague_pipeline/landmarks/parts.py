@@ -1,0 +1,336 @@
+"""Curated landmark parts -> compact landmarks.json parts, one converter per part type.
+
+Each converter takes the curated part (sourced numbers as `{value: …}` mappings) and the record's
+scene position, and returns the JSON part the web generator of the same type reads
+(web/src/render/landmarks/generators/). Heights stay relative to the landmark's ground; placement.py
+adds the absolute start `y0` and, for facades, the snapped wall line.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+from ..pack.frame import wgs84_to_scene
+
+MIN_PART_M = 2.0
+
+
+def num(v) -> float | None:
+    """A curated number: plain, or {value: ...} with a source or estimate flag."""
+    if isinstance(v, dict):
+        v = v.get("value")
+    if isinstance(v, bool) or v is None:
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def is_estimate(rec: dict) -> bool:
+    """True when any number of the record is marked as an estimate."""
+
+    def walk(v) -> bool:
+        if isinstance(v, dict):
+            return bool(v.get("estimate")) or any(walk(x) for k, x in v.items() if k != "colours")
+        if isinstance(v, list):
+            return any(walk(x) for x in v)
+        return False
+
+    return walk({k: v for k, v in rec.items() if k not in ("colours", "sources")})
+
+
+def _xz(p: dict, x0: float, z0: float) -> tuple[float, float]:
+    if p.get("lat") is not None and p.get("lon") is not None:
+        return wgs84_to_scene(float(p["lon"]), float(p["lat"]))
+    return x0, z0
+
+
+def _colours(p: dict) -> dict | None:
+    c = {k: v for k, v in (p.get("colours") or {}).items() if isinstance(v, str)}
+    return c or None
+
+
+def _put(out: dict, key: str, v) -> None:
+    if v is not None:
+        out[key] = v
+
+
+def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
+    """Keys every placed part shares: type, name, centre, plan, size and front bearing."""
+    x, z = _xz(p, x0, z0)
+    w = num(p.get("across_flats_m")) or num(p.get("plan_w_m")) or num(p.get("diameter_m")) or 8.0
+    d = num(p.get("plan_d_m")) or w
+    out = {
+        "type": t,
+        "name": p.get("name"),
+        "x": round(x, 2),
+        "z": round(z, 2),
+        "plan": p.get("plan") or "square",
+        "w": round(max(w, MIN_PART_M), 2),
+        "d": round(max(d, MIN_PART_M), 2),
+        "az": num(p.get("azimuth_deg")) or 0.0,
+    }
+    if num(p.get("bottom_m")) is not None:
+        out["bottom"] = num(p["bottom_m"])
+    if p.get("from_ground"):
+        out["fromGround"] = True
+    if isinstance(p.get("role"), str):
+        out["role"] = p["role"]
+    _put(out, "colours", _colours(p))
+    return out
+
+
+# keys the tower converter reads; the rest of a tower part's numbers go to `extra`
+TOWER_KEYS = {
+    "name", "type", "lat", "lon", "osm", "plan", "plan_w_m", "plan_d_m", "diameter_m", "azimuth_deg", "roof",
+    "body_top_m", "roof_top_m", "lantern_top_m", "gallery_m", "waist_m", "turrets", "passage",
+    "platforms", "tubes", "pods", "openings", "openings_style", "note", "from_ground", "role", "bottom_m",
+    "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours",
+}  # fmt: skip
+
+
+def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
+    """Tower-like parts (also `lattice`, `tv-tower`, `dancing-house`, which share its keys)."""
+    out = _plan(p, x0, z0, t)
+    out["roof"] = p.get("roof") or "flat"
+    for key, src in (
+        ("bodyTop", "body_top_m"),
+        ("roofTop", "roof_top_m"),
+        ("lanternTop", "lantern_top_m"),
+        ("gallery", "gallery_m"),
+        ("waist", "waist_m"),
+    ):
+        _put(out, key, num(p.get(src)))
+    if isinstance(p.get("openings_style"), str):
+        out["openings"] = p["openings_style"]
+    tt = p.get("turrets")
+    if isinstance(tt, dict) and num(tt.get("count")):
+        out["turrets"] = int(num(tt["count"]) or 0)
+        _put(out, "turretTop", num(tt.get("top_m")))
+        for key, src in (
+            ("turretBottom", "bottom_m"),
+            ("turretBottom", "base_m"),
+            ("turretD", "diameter_m"),
+            ("turretD", "dia_m"),
+        ):
+            _put(out, key, num(tt.get(src)))
+    sp = p.get("spirelets")
+    if isinstance(sp, dict) and num(sp.get("count")) and num(sp.get("top_m")) is not None:
+        out["spirelets"] = [
+            int(num(sp["count"]) or 0),
+            num(sp.get("base_m")),
+            num(sp["top_m"]),
+            num(sp.get("dia_m")) or 1.5,
+        ]
+    st = p.get("stages")
+    if isinstance(st, list):
+        stages = [
+            [
+                8 if q.get("plan") == "octagon" else 20 if q.get("plan") == "circle" else 4,
+                num(q.get("across_m")),
+                num(q.get("from_m")),
+                num(q.get("to_m")),
+            ]
+            for q in st
+            if isinstance(q, dict)
+            and num(q.get("across_m"))
+            and num(q.get("from_m")) is not None
+            and num(q.get("to_m")) is not None
+        ]
+        if stages:
+            out["stages"] = stages
+    dr = p.get("drum")
+    if isinstance(dr, dict) and num(dr.get("across_m")):
+        out["drum"] = [8 if dr.get("plan") == "octagon" else 20, num(dr["across_m"])]
+    pr = p.get("profile_m")
+    if isinstance(pr, list):
+        out["profile"] = [
+            [num(q.get("height_m")), num(q.get("width_m"))]
+            for q in pr
+            if isinstance(q, dict) and num(q.get("height_m")) is not None and num(q.get("width_m"))
+        ]
+    ps = p.get("passage")
+    if isinstance(ps, dict) and num(ps.get("width_m")) and num(ps.get("height_m")):
+        out["passage"] = [num(ps["width_m"]), num(ps["height_m"])]
+    pl = p.get("platforms")
+    if isinstance(pl, list):
+        out["platforms"] = [
+            [num(q.get("height_m")), num(q.get("width_m")) or 0.0]
+            for q in pl
+            if isinstance(q, dict) and num(q.get("height_m")) is not None
+        ]
+    extra = {k: num(v) for k, v in p.items() if k not in TOWER_KEYS and num(v) is not None}
+    if extra:
+        out["extra"] = extra
+    for key in ("tubes", "pods"):
+        if isinstance(p.get(key), list):
+            out[key] = [{k: num(v) if not isinstance(v, str) else v for k, v in q.items()} for q in p[key]]
+    return out
+
+
+def hall(p: dict, x0: float, z0: float, t: str = "hall") -> dict:
+    """A rectangular block with its roof; `w` across the front, `d` along the ridge axis."""
+    out = _plan(p, x0, z0, t)
+    out["roof"] = p.get("roof") or "gabled"
+    _put(out, "bodyTop", num(p.get("body_top_m")))
+    _put(out, "roofTop", num(p.get("roof_top_m")))
+    ap = p.get("apse")
+    if isinstance(ap, dict) and num(ap.get("diameter_m")):
+        out["apse"] = [num(ap["diameter_m"]), num(ap.get("top_m"))]
+    wn = p.get("windows")
+    if isinstance(wn, dict):
+        out["windows"] = [
+            int(num(wn.get("rows")) or 1),
+            int(num(wn.get("per_side")) or 0),
+            wn.get("shape") or "rect",
+        ]
+    return out
+
+
+def _sub(v, keys: dict[str, str]) -> dict | None:
+    """A nested mapping with numbers flattened ({value: …} -> value) and strings kept."""
+    if not isinstance(v, dict):
+        return None
+    out = {}
+    for src, dst in keys.items():
+        x = v.get(src)
+        if isinstance(x, str | bool):
+            out[dst] = x
+        elif num(x) is not None:
+            out[dst] = num(x)
+    return out or None
+
+
+def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
+    """A composed front on a real wall; placement.py snaps the line to the building outline."""
+    a = p.get("from") or {}
+    b = p.get("to") or {}
+    ax, az = wgs84_to_scene(float(a["lon"]), float(a["lat"]))
+    bx, bz = wgs84_to_scene(float(b["lon"]), float(b["lat"]))
+    out = {
+        "type": t,
+        "name": p.get("name"),
+        "x0": round(ax, 2),
+        "z0": round(az, 2),
+        "x1": round(bx, 2),
+        "z1": round(bz, 2),
+        "base": num(p.get("base_m")) or 0.0,
+        "eave": num(p.get("eave_m")),
+        "storeys": int(num(p.get("storeys")) or 0) or None,
+        "bays": int(num(p.get("bays")) or 0) or None,
+        "ground": p.get("ground") or "plain",
+    }
+    _put(out, "faces", num(p.get("faces_deg")))
+    _put(out, "window", p.get("window"))
+    _put(
+        out,
+        "order",
+        _sub(
+            p.get("order"),
+            {"kind": "kind", "style": "style", "count": "count", "from_m": "from", "to_m": "to"},
+        ),
+    )
+    _put(
+        out,
+        "attic",
+        _sub(p.get("attic"), {"height_m": "h", "balustrade": "balustrade", "statues": "statues"}),
+    )
+    _put(
+        out,
+        "risalit",
+        _sub(p.get("risalit"), {"at": "at", "width_m": "w", "protrude_m": "protrude", "top_m": "top"}),
+    )
+    _put(out, "pediment", _sub(p.get("pediment"), {"width_m": "w", "height_m": "h", "shape": "shape"}))
+    _put(
+        out,
+        "gable",
+        _sub(p.get("gable"), {"shape": "shape", "width_m": "w", "height_m": "h", "steps": "steps"}),
+    )
+    _put(out, "colours", _colours(p))
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def portico(p: dict, x0: float, z0: float, t: str = "portico") -> dict:
+    out = _plan(p, x0, z0, t)
+    out["w"] = num(p.get("width_m")) or out["w"]
+    out["d"] = num(p.get("depth_m")) or 4.0
+    out["az"] = num(p.get("faces_deg")) or out["az"]
+    out["columns"] = int(num(p.get("columns")) or 4)
+    out["colH"] = num(p.get("column_h_m")) or 10.0
+    out["base"] = num(p.get("base_m")) or 0.0
+    out["pedimentH"] = num(p.get("pediment_h_m")) or 0.0
+    out["style"] = p.get("style") or "ionic"
+    return out
+
+
+def statue(p: dict, x0: float, z0: float, t: str = "statue") -> dict:
+    out = _plan(p, x0, z0, t)
+    out["form"] = p.get("form") or "standing"
+    out["w"] = num(p.get("plinth_w_m")) or out["w"]
+    out["d"] = num(p.get("plinth_d_m")) or out["w"]
+    out["plinthH"] = num(p.get("plinth_h_m")) or 2.0
+    out["figure"] = num(p.get("figure_h_m")) or 4.0
+    return out
+
+
+def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
+    """Statues on bridge parapets: each OSM point is projected onto the deck line and moved out to
+    the middle of its parapet, facing the walkway; [x, z, nx, nz] per statue (placement adds y)."""
+    a, b = p["from"], p["to"]
+    ax, az = wgs84_to_scene(float(a["lon"]), float(a["lat"]))
+    bx, bz = wgs84_to_scene(float(b["lon"]), float(b["lat"]))
+    length = math.hypot(bx - ax, bz - az) or 1.0
+    ux, uz = (bx - ax) / length, (bz - az) / length
+    off = (num(p.get("width_m")) or 9.5) / 2 + (num(p.get("parapet_t_m")) or 0.6) / 2
+    statues = []
+    for q in p.get("statues") or []:
+        sx, sz = wgs84_to_scene(float(q["lon"]), float(q["lat"]))
+        s = (sx - ax) * ux + (sz - az) * uz
+        side = 1.0 if (sx - ax) * -uz + (sz - az) * ux >= 0 else -1.0  # left of the deck line: +
+        nx, nz = -uz * side, ux * side  # outwards on that side
+        cx, cz = ax + s * ux + nx * off, az + s * uz + nz * off
+        statues.append([round(cx, 2), round(cz, 2), round(-nx, 4), round(-nz, 4)])
+    x, z = (ax + bx) / 2, (az + bz) / 2
+    return {
+        "type": t,
+        "name": p.get("name"),
+        "x": round(x, 2),
+        "z": round(z, 2),
+        "plan": "rect",
+        "w": num(p.get("width_m")) or 9.5,
+        "d": round(length, 2),
+        "az": 0.0,
+        "statues": statues,
+        "pedestalH": num(p.get("pedestal_h_m")) or 2.0,
+        "statueH": num(p.get("statue_h_m")) or 3.5,
+        "parapetH": num(p.get("parapet_h_m")) or 1.0,
+    }
+
+
+CONVERTERS: dict[str, Callable[..., dict]] = {
+    "tower": tower,
+    "lattice": tower,
+    "tv-tower": tower,
+    "dancing-house": tower,
+    "hall": hall,
+    "facade": facade,
+    "portico": portico,
+    "statue": statue,
+    "parapet": parapet,
+}
+
+
+def convert(p: dict, t: str, x0: float, z0: float) -> dict | None:
+    """The JSON part of a curated part of type `t`, or None for documentation-only parts."""
+    if p.get("role") == "skip":
+        return None
+    fn = CONVERTERS.get(t)
+    if fn is None:
+        return None
+    try:
+        return fn(p, x0, z0, t)
+    except (KeyError, TypeError, ValueError):
+        return None  # incomplete part (validate-curated reports it)

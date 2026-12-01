@@ -1,0 +1,141 @@
+"""15_content: curated places (M3 content) for the web, every record coordinate-checked.
+
+Reads data/curated content files (content/load.py), checks each record's position against its OSM
+object and Wikidata point (content/coords.py; a failure stops the build), links records to the
+buildings they describe and writes `out/content.json.gz`. `pp publish` copies it next to the
+14_pack output and lists it in index.json.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from .. import osm
+from ..areas import AREAS
+from ..boundaries import area_polygon
+from ..content import coords as cc
+from ..content.load import load_records, merged
+from ..content.osm_shapes import read_shapes
+from ..content.pack import content_json, record
+from ..context import Context, StageReport
+from ..crs import wgs84_to_5514
+from ..io import read_layer
+from ..pack.frame import to_scene
+from ..pack.grading import sample_dem
+from ..terrain import load_dem
+
+STAGE = "15_content"
+DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify"]
+LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its footprint is inside
+LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
+
+
+def fetch(ctx: Context):
+    return osm.fetch(ctx)
+
+
+def city_bbox_5514() -> tuple[float, float, float, float]:
+    w, s, e, n = AREAS["city"].bbox
+    t = wgs84_to_5514()
+    xs, ys = t.transform([w, w, e, e], [s, n, s, n])
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def run_checks(ctx: Context) -> tuple[list[tuple[str, dict]], list[cc.Check], dict]:
+    records = load_records()
+    bbox = city_bbox_5514()
+    shapes = read_shapes(osm.fetch(ctx), cc.osm_refs(records), bbox, ctx.paths.area_root() / "content_cache")
+    wd = cc.wikidata_points(cc.wikidata_ids(records), ctx.paths.raw("wikidata"))
+    checks = cc.check_records(records, {k: g for k, (g, _) in shapes.items()}, wd, bbox)
+    return records, checks, shapes
+
+
+def link_buildings(points: np.ndarray, refs: list[str | None], shapes: dict, bld) -> list[list[int]]:
+    """Building ids per record: by OSM id, else the building polygon the record names, else the
+    building under the point."""
+    geoms = bld.geometry.to_numpy()
+    ids = bld["building_id"].to_numpy()
+    by_osm: dict[str, list[int]] = {}
+    if "osm_id" in bld:
+        for o, b in zip(bld["osm_id"], ids, strict=True):
+            if isinstance(o, str):
+                by_osm.setdefault(o, []).append(int(b))
+    tree = shapely.STRtree(geoms)
+    out: list[list[int]] = []
+    for p, ref in zip(points, refs, strict=True):
+        key = cc.osm_key(ref) if ref else None
+        if key and key in by_osm:
+            out.append(sorted(by_osm[key]))
+            continue
+        shape, is_building = shapes.get(key, (None, False)) if key else (None, False)
+        if shape is not None and shape.geom_type in ("Polygon", "MultiPolygon"):
+            if is_building or shapely.area(shape) <= LINK_MAX_M2:
+                cand = tree.query(shape, predicate="intersects")
+                share = shapely.area(shapely.intersection(geoms[cand], shape)) / np.maximum(
+                    shapely.area(geoms[cand]), 1e-6
+                )
+                hit = sorted(int(b) for b in ids[cand[share >= LINK_SHARE]])
+                if hit:
+                    out.append(hit)
+                    continue
+        under = tree.query(p, predicate="within")
+        out.append(sorted(int(b) for b in ids[under]))
+    return out
+
+
+def run(ctx: Context) -> StageReport:
+    out = ctx.out(STAGE) / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    rep = StageReport()
+    records, checks, shapes = run_checks(ctx)
+    failed = [c for c in checks if not c.ok]
+    rep.counts["coordinate_checks"] = cc.summary(checks)
+    if failed:
+        lines = [f"{c.file}:{c.id}: {'; '.join(c.problems)}" for c in failed]
+        raise RuntimeError("coordinate check failed:\n  " + "\n  ".join(lines))
+
+    content = merged(records)
+    pts = np.array([cc.record_point(r) for _, r in content], dtype=object)
+    area = area_polygon(ctx)
+    in_area = shapely.contains(area, pts) if len(pts) else np.zeros(0, bool)
+    scene = to_scene(pts) if len(pts) else pts
+    sx, sz = shapely.get_x(scene), shapely.get_y(scene)
+    dem = load_dem(ctx, "dem5")
+    y = sample_dem(dem, sx, sz) if len(pts) else np.zeros(0)
+
+    bld = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
+    links = link_buildings(pts, [r["location"].get("osm") for _, r in content], shapes, bld)
+    era = pd.read_csv(ctx.paths.build("04_era_classify") / "era.csv", usecols=["building_id", "notable_id"])
+    notable: dict[str, list[int]] = {}
+    for b, n in zip(era["building_id"], era["notable_id"], strict=True):
+        if isinstance(n, str):
+            notable.setdefault(n, []).append(int(b))
+    recs = []
+    for i, (rtype, r) in enumerate(content):
+        bl = sorted(set(links[i]) | set(notable.get(r["id"], []))) if in_area[i] else []
+        recs.append(record(rtype, r, (float(sx[i]), float(sz[i])), float(y[i]), bool(in_area[i]), bl))
+    data = content_json(recs, rep.counts["coordinate_checks"], ctx.area.name)
+    blob = gzip.compress(json.dumps(data, ensure_ascii=False, sort_keys=True).encode(), mtime=0)
+    (out / "content.json.gz").write_bytes(blob)
+    rep.outputs["content.json.gz"] = str(len(blob))
+    rep.counts |= {
+        "records": len(recs),
+        "in_area": int(in_area.sum()),
+        "linked_to_buildings": sum(1 for r in recs if r["buildings"]),
+        "by_type": data["meta"]["counts"],
+        "bytes_gz": len(blob),
+    }
+    return rep
+
+
+def stats(ctx: Context) -> list[str]:
+    p = ctx.paths.build(STAGE) / "out" / "content.json.gz"
+    if not p.exists():
+        return []
+    meta = json.loads(gzip.decompress(p.read_bytes()))["meta"]
+    return [f"CHECK {f}: {s['ok']}/{s['total']} ok" for f, s in meta["checks"].items()]

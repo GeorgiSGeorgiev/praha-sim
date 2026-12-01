@@ -195,3 +195,12 @@ CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "era_labels.yaml": check_era_labels,
     "landmark_models.yaml": check_landmark_models,
 }
+
+
+def _content_checks() -> None:
+    from .content.schema import CONTENT_CHECKS  # M3 content files (landmarks, curiosities, places …)
+
+    CHECKS.update(CONTENT_CHECKS)
+
+
+_content_checks()

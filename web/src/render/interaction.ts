@@ -106,7 +106,7 @@ export function createInteraction(
     },
     setLandmarks(layer) {
       picker.landmarks = layer;
-      layer.highlight(picker.selected ? picker.selected.id : null);
+      layer.highlight(picker.selected);
     },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown);

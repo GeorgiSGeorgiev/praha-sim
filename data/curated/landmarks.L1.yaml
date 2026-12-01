@@ -1,0 +1,305 @@
+# Landmarks L1: Old Town and Josefov core. Facts verified 2026-12-01 (see per-record sources).
+# Heights marked estimate: true have no published figure we could cite; value taken from the OSM-based landmark_models files.
+- id: old-town-hall
+  name: { cs: "Staroměstská radnice", en: "Old Town Hall" }
+  location: { lat: 50.087046, lon: 14.420668, osm: "way/255771323", wikidata: "Q2332231" }
+  district: "Praha 1"
+  summary:
+    en: "The first town hall in Bohemia, a cluster of houses grown around a Gothic tower. Its tower carries the medieval astronomical clock, a crowd magnet on Old Town Square."
+    cs: "První radnice v Čechách, soubor domů, který vyrostl kolem gotické věže. Na věži je středověký orloj, který na Staroměstském náměstí denně přitahuje davy."
+  built: 1338
+  architect: null
+  style: { en: "Gothic", cs: "gotika" }
+  height_m: { value: 69.5, source: 0 }
+  facts:
+    - { en: "In 1338 King John of Luxembourg allowed the Old Town burghers to found a town hall.", cs: "V roce 1338 dovolil král Jan Lucemburský staroměstským měšťanům založit radnici." }
+    - { en: "The clock mechanism dates from 1410 and is credited to Mikuláš of Kadaň, with Jan Šindel.", cs: "Orloj pochází z roku 1410, jeho tvůrcem je Mikuláš z Kadaně, spolu s Janem Šindelem." }
+    - { en: "On 8 May 1945 German shelling set the hall on fire; the neo-Gothic wing burned down to its outer walls.", cs: "Dne 8. května 1945 radnici zapálila německá palba; novogotické křídlo vyhořelo až na obvodové zdi." }
+    - { en: "The neo-Gothic wing was built in 1838-1848 by Pietro Nobile and Pavel Sprenger.", cs: "Novogotické křídlo postavili v letech 1838-1848 Pietro Nobile a Pavel Sprenger." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_radnice", title: "Wikipedia cs: Staroměstská radnice (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Prague_Astronomical_Clock", title: "Wikipedia en: Prague Astronomical Clock (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2332231", title: "Wikidata Q2332231", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Sources are Wikipedia/Wikidata only (cross-checked against each other); no official page fetched. Wikidata/OSM ids reused from landmark_models.A.yaml, not re-queried."
+  image: null
+
+- id: tyn-church
+  name: { cs: "Kostel Matky Boží před Týnem", en: "Church of Our Lady before Týn" }
+  location: { lat: 50.08771, lon: 14.42271, osm: "way/379512802", wikidata: "Q1453427" }
+  district: "Praha 1"
+  summary:
+    en: "The twin-towered Gothic church that dominates the east side of Old Town Square. For about two centuries it was the main Hussite church of the city."
+    cs: "Gotický chrám s dvojicí věží, který ovládá východní stranu Staroměstského náměstí. Zhruba dvě století byl hlavním husitským kostelem města."
+  built: [1350, 1511]
+  architect: "Peter Parler workshop (attributed); Matěj Rejsek (south tower)"
+  style: { en: "Gothic (late Gothic towers)", cs: "gotika (pozdně gotické věže)" }
+  height_m: { value: 80, source: 2 }
+  facts:
+    - { en: "Work on the present church began in the 14th century.", cs: "Stavba dnešního kostela začala ve 14. století." }
+    - { en: "Both towers are about 80 m tall.", cs: "Obě věže měří zhruba 80 m." }
+    - { en: "Astronomer Tycho Brahe is buried here; his tombstone from 1601 stands at the first south pillar.", cs: "Je zde pohřben astronom Tycho Brahe; jeho náhrobek z roku 1601 stojí u prvního jižního pilíře lodi." }
+    - { en: "A lightning-sparked fire in 1679 damaged the old vault, which was replaced by a lower Baroque one.", cs: "Požár po zásahu bleskem v roce 1679 poškodil starou klenbu, nahradila ji nižší barokní." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Church_of_Our_Lady_before_T%C3%BDn", title: "Wikipedia en: Church of Our Lady before Týn (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1453427", title: "Wikidata Q1453427", accessed: 2026-12-01 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/76/chram-matky-bozi-pred-tynem", title: "Prague.eu official city portal: towers about 80 m", accessed: 2026-11-30 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "built [1350, 1511] as in notable_buildings.yaml (cs.wikipedia: about 1350 to 1511, south tower 1511); the exact start year is not confirmed. The 2026-11-30 prague.eu source is as recorded in landmark_models.B.yaml, not re-fetched."
+  image: null
+
+- id: old-town-bridge-tower
+  name: { cs: "Staroměstská mostecká věž", en: "Old Town Bridge Tower" }
+  location: { lat: 50.08617, lon: 14.41361, osm: "way/839278890", wikidata: "Q445762" }
+  district: "Praha 1"
+  summary:
+    en: "The Gothic gate at the Old Town end of Charles Bridge, begun under Charles IV. Its sculpted east face was meant as a ceremonial entrance to the city."
+    cs: "Gotická brána na staroměstském konci Karlova mostu, zahájená za Karla IV. Východní průčelí se sochařskou výzdobou mělo být slavnostním vstupem do města."
+  built: [1357, 1380]
+  architect: "Peter Parler workshop (attributed)"
+  style: { en: "Gothic", cs: "gotika" }
+  height_m: { value: 47, source: 0 }
+  facts:
+    - { en: "Building started shortly after the bridge's foundation stone was laid in 1357.", cs: "Stavba začala krátce po položení základního kamene mostu v roce 1357." }
+    - { en: "From 1621 to 1631 heads of executed Bohemian nobles were displayed on its gallery.", cs: "V letech 1621 až 1631 byly na jeho ochozu vystaveny hlavy popravených českých pánů." }
+    - { en: "Swedish artillery destroyed the Gothic decoration of the west face in 1648.", cs: "Švédské dělostřelectvo v roce 1648 zničilo gotickou výzdobu západního průčelí." }
+    - { en: "Josef Mocker restored it in 1874-1878.", cs: "Josef Mocker věž restauroval v letech 1874-1878." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Starom%C4%9Bstsk%C3%A1_mosteck%C3%A1_v%C4%9B%C5%BE", title: "Wikipedia cs: Staroměstská mostecká věž (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Old_Town_Bridge_Tower", title: "Wikipedia en: Old Town Bridge Tower (stub; start 1357, Parler)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q445762", title: "Wikidata Q445762", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Completion given only as 1370s-1380s in the source; 1380 is a rounded end year. OSM models the roof about 3 m higher (50 m) than the 47 m figure."
+  image: null
+
+- id: powder-tower
+  name: { cs: "Prašná brána", en: "Powder Tower" }
+  location: { lat: 50.08724, lon: 14.42776, osm: "way/27124370", wikidata: "Q1488700" }
+  district: "Praha 1"
+  summary:
+    en: "A late-Gothic gate tower begun in 1475 next to the old royal court. It was left unfinished for centuries and given its present neo-Gothic look in the 1800s."
+    cs: "Pozdně gotická věžová brána, zahájená roku 1475 vedle bývalého královského dvora. Staletí zůstala nedokončená a dnešní novogotickou podobu dostala v 19. století."
+  built: 1475
+  architect: "Matěj Rejsek; Josef Mocker (neo-Gothic remodelling)"
+  style: { en: "Late Gothic, purist neo-Gothic remodelling", cs: "pozdní gotika, puristická novogotická přestavba" }
+  height_m: { value: 65, source: 0 }
+  facts:
+    - { en: "Building began in 1475; the master builder Václav was replaced by Matyáš Rejsek.", cs: "Stavba začala roku 1475; mistra Václava vystřídal Matyáš Rejsek." }
+    - { en: "It was left half-built after King Vladislav moved to Prague Castle in 1483.", cs: "Po přesídlení krále Vladislava na Pražský hrad v roce 1483 zůstala rozestavěná." }
+    - { en: "Josef Mocker remodelled it in 1878-1886, using the Old Town Bridge Tower as a model.", cs: "Josef Mocker ji v letech 1878-1886 přestavěl podle vzoru Staroměstské mostecké věže." }
+    - { en: "The viewing gallery is at 44 m, reached by 186 steps.", cs: "Vyhlídková galerie je ve výšce 44 m a vede k ní 186 schodů." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pra%C5%A1n%C3%A1_br%C3%A1na", title: "Wikipedia cs: Prašná brána (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1488700", title: "Wikidata Q1488700", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Sources disagree on gunpowder storage (cs says from mid-18th century, en says never used), so that fact is left out."
+  image: null
+
+- id: st-nicholas-old-town
+  name: { cs: "Kostel svatého Mikuláše (Staré Město)", en: "St Nicholas Church (Old Town)" }
+  location: { lat: 50.08790, lon: 14.41990, osm: "way/27859115", wikidata: "Q2595999" }
+  district: "Praha 1"
+  summary:
+    en: "A Baroque church with a green dome on the west side of Old Town Square, built in the 1730s over the site of an older Gothic church."
+    cs: "Barokní kostel se zelenou kupolí na západní straně Staroměstského náměstí, postavený ve 30. letech 18. století na místě staršího gotického kostela."
+  built: [1732, 1737]
+  architect: "Kilián Ignác Dientzenhofer"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: { value: 41, estimate: true }
+  facts:
+    - { en: "Designed by Kilián Ignác Dientzenhofer and built in 1732-1737.", cs: "Navrhl ho Kilián Ignác Dientzenhofer, postaven byl v letech 1732-1737." }
+    - { en: "The older Gothic church was pulled down around 1730-1739; only its crypt was kept.", cs: "Starší gotický kostel byl zbořen kolem let 1730-1739, zachovala se jen krypta." }
+    - { en: "The Orthodox Church used the building from 1870 to 1914.", cs: "Pravoslavná církev budovu užívala v letech 1870 až 1914." }
+    - { en: "The Czechoslovak Hussite Church was proclaimed here on 11 January 1920.", cs: "Dne 11. ledna 1920 byla v kostele vyhlášena Církev československá husitská." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Mikul%C3%A1%C5%A1e_(Star%C3%A9_M%C4%9Bsto)", title: "Wikipedia cs: Kostel svatého Mikuláše (Staré Město) (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2595999", title: "Wikidata Q2595999", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 41 m is an OSM-based estimate from landmark_models.B.yaml; no published figure found. Source gives a single (Wikipedia) cross-check only."
+  image: null
+
+- id: clementinum
+  name: { cs: "Klementinum", en: "Clementinum" }
+  location: { lat: 50.08665, lon: 14.41590, osm: "relation/3366616", wikidata: "Q1100429" }
+  district: "Praha 1"
+  summary:
+    en: "A huge former Jesuit college by Charles Bridge, today the National Library. It holds a frescoed Baroque library hall and an astronomical tower topped by a statue of Atlas."
+    cs: "Rozsáhlá bývalá jezuitská kolej u Karlova mostu, dnes sídlo Národní knihovny. Skrývá barokní knihovní sál s freskami a astronomickou věž se sochou Atlanta."
+  built: [1556, 1726]
+  architect: "Carlo Lurago and others (several attributions uncertain)"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: { value: 68, estimate: true }
+  facts:
+    - { en: "The Jesuits arrived on 21 April 1556 and teaching began on 7 July 1556.", cs: "Jezuité přišli 21. dubna 1556 a výuka začala 7. července 1556." }
+    - { en: "The complex covers 19,041 square metres including the churches.", cs: "Areál měří včetně kostelů 19 041 m²." }
+    - { en: "The Astronomical Tower dates from 1722 and is crowned by Atlas holding the celestial sphere.", cs: "Astronomická věž pochází z roku 1722 a zakončuje ji Atlas nesoucí nebeskou sféru." }
+    - { en: "The Baroque Library hall was frescoed by Jan Hiebel.", cs: "Barokní knihovní sál vyzdobil freskami Jan Hiebel." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Klementinum", title: "Wikipedia cs: Klementinum (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Klementinum", title: "Wikipedia en: Klementinum (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1100429", title: "Wikidata Q1100429", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Tower height 68 m not confirmed by the sources fetched (value from landmark_models.C.yaml). Built range end 1726 is the library hall completion; the complex grew over 150+ years."
+  image: null
+
+- id: estates-theatre
+  name: { cs: "Stavovské divadlo", en: "Estates Theatre" }
+  location: { lat: 50.08596, lon: 14.42365, osm: "relation/5012258", wikidata: "Q521155" }
+  district: "Praha 1"
+  summary:
+    en: "A Neoclassical theatre from 1783, where Mozart conducted the world premiere of Don Giovanni. It still stages opera, ballet and drama."
+    cs: "Klasicistní divadlo z roku 1783, kde Mozart řídil světovou premiéru Dona Giovanniho. Dodnes se zde hraje opera, balet i činohra."
+  built: 1783
+  architect: "Anton Haffenecker"
+  style: { en: "Neoclassical", cs: "klasicismus" }
+  height_m: { value: 22, estimate: true }
+  facts:
+    - { en: "Count Franz Anton von Nostitz-Rieneck had it built; it opened in 1783.", cs: "Nechal ho postavit hrabě František Antonín Nostic-Rieneck; otevřeno bylo roku 1783." }
+    - { en: "Mozart conducted the premiere of Don Giovanni here on 29 October 1787.", cs: "Mozart zde řídil premiéru Dona Giovanniho 29. října 1787." }
+    - { en: "Above the portal is the motto Patriae et Musis.", cs: "Nad portálem je nápis Patriae et Musis." }
+    - { en: "Opera scenes of the film Amadeus were shot here.", cs: "Točila se zde většina operních scén filmu Amadeus." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Estates_Theatre", title: "Wikipedia en: Estates Theatre (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q521155", title: "Wikidata Q521155", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 22 m is an estimate carried over from landmark_models.C.yaml. Single Wikipedia cross-check; no official page fetched."
+  image: null
+
+- id: rudolfinum
+  name: { cs: "Rudolfinum", en: "Rudolfinum" }
+  location: { lat: 50.08994, lon: 14.41550, osm: "way/30123527", wikidata: "Q1130137" }
+  district: "Praha 1"
+  summary:
+    en: "A neo-Renaissance concert and gallery building on the Vltava embankment. It is the home of the Czech Philharmonic and a main venue of the Prague Spring festival."
+    cs: "Novorenesanční koncertní a galerijní budova na vltavském nábřeží. Sídlí v ní Česká filharmonie a je hlavním dějištěm festivalu Pražské jaro."
+  built: [1876, 1885]
+  architect: "Josef Zítek and Josef Schulz"
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: { value: 30, estimate: true }
+  facts:
+    - { en: "Designed by Josef Zítek and Josef Schulz; it opened in 1885.", cs: "Navrhli ho Josef Zítek a Josef Schulz; otevřen byl roku 1885." }
+    - { en: "From 1919 to 1939 it housed the Czechoslovak parliament.", cs: "V letech 1919 až 1939 v něm sídlil československý parlament." }
+    - { en: "The Czech Philharmonic has been based here since 1946.", cs: "Česká filharmonie zde sídlí od roku 1946." }
+    - { en: "Galerie Rudolfinum, for contemporary art, opened in 1994.", cs: "Galerie Rudolfinum se současným uměním byla otevřena v roce 1994." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Rudolfinum", title: "Wikipedia en: Rudolfinum (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1130137", title: "Wikidata Q1130137", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 30 m is measured from OSM in landmark_models.C.yaml, not a published figure. Start year 1876 is not in the fetched source (taken from the task brief); verify against an official page."
+  image: null
+
+- id: st-james-basilica
+  name: { cs: "Bazilika svatého Jakuba Většího", en: "Basilica of St James the Greater" }
+  location: { lat: 50.08834, lon: 14.42511, osm: "way/28517340", wikidata: "Q970834" }
+  district: "Praha 1"
+  summary:
+    en: "A Minorite church founded in the 13th century and rebuilt in Baroque style after a fire in 1689. It has a big organ and a notable tomb by Ferdinand Brokoff."
+    cs: "Minoritský kostel založený ve 13. století a po požáru roku 1689 barokně obnovený. Má velké varhany a významný náhrobek od Ferdinanda Brokoffa."
+  built: 1232
+  architect: "Jan Šimon Pánek (Baroque restoration after 1689)"
+  style: { en: "Baroque over a Gothic core", cs: "baroko na gotickém jádru" }
+  height_m: { value: 60.5, estimate: true }
+  facts:
+    - { en: "King Wenceslas I founded the Minorite monastery; the foundation stone was laid in 1232 and it was completed in 1244.", cs: "Minoritský klášter založil král Václav I.; základní kámen byl položen roku 1232 a dokončen roku 1244." }
+    - { en: "A fire in 1689 destroyed the vault; the restoration lowered the ceiling and shortened the choir.", cs: "Požár roku 1689 zničil klenbu; obnova snížila strop a zkrátila chór." }
+    - { en: "The tomb of Count Vratislav of Mitrovice was made by Ferdinand Brokoff in 1714-1716.", cs: "Náhrobek hraběte Vratislava z Mitrovic vytvořil Ferdinand Brokoff v letech 1714-1716." }
+    - { en: "The organ has 91 stops and 8,277 pipes, the most pipes of any organ in Czechia.", cs: "Varhany mají 91 rejstříků a 8 277 píšťal, nejvíce v České republice." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Bazilika_svat%C3%A9ho_Jakuba_V%C4%9Bt%C5%A1%C3%ADho_(Star%C3%A9_M%C4%9Bsto)", title: "Wikipedia cs: Bazilika svatého Jakuba Většího (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q970834", title: "Wikidata Q970834", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 60.5 m comes from landmark_models.D.yaml, not confirmed in fetched sources. Single Wikipedia cross-check; the Baroque architect name Domenico Orsi from the brief was not supported, so Pánek (as in the source) is used."
+  image: null
+
+- id: old-new-synagogue
+  name: { cs: "Staronová synagoga", en: "Old New Synagogue" }
+  location: { lat: 50.09007, lon: 14.41860, osm: "way/27376006", wikidata: "Q443107" }
+  district: "Praha 1"
+  summary:
+    en: "An early Gothic twin-nave synagogue in Josefov, in continuous use as a place of worship. It is often named as Europe's oldest active synagogue."
+    cs: "Raně gotická dvoulodní synagoga v Josefově, která stále slouží bohoslužbám. Často bývá uváděna jako nejstarší dosud činná synagoga v Evropě."
+  built: 1270
+  architect: null
+  style: { en: "Early Gothic", cs: "raná gotika" }
+  height_m: { value: 16, estimate: true }
+  facts:
+    - { en: "Completed around 1270 in Gothic style.", cs: "Dokončena kolem roku 1270 v gotickém slohu." }
+    - { en: "It has a double nave with six vaulted bays.", cs: "Má dvě lodě a šest klenebních polí." }
+    - { en: "Its vaults use five ribs instead of the usual four or six.", cs: "Klenba má pět žeber místo obvyklých čtyř nebo šesti." }
+    - { en: "It got the name Old-New after newer synagogues were built in the 16th century.", cs: "Název Staronová získala poté, co v 16. století vznikly novější synagogy." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Old_New_Synagogue", title: "Wikipedia en: Old New Synagogue (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q443107", title: "Wikidata Q443107", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 16 m is an estimate (no published height). Year 1270 is a traditional completion date; sources are Wikipedia/Wikidata only. No official Jewish Museum page fetched."
+  image: null
+
+- id: spanish-synagogue
+  name: { cs: "Španělská synagoga", en: "Spanish Synagogue" }
+  location: { lat: 50.09036, lon: 14.42083, osm: "way/28517451", wikidata: "Q990003" }
+  district: "Praha 1"
+  summary:
+    en: "A Moorish Revival synagogue from 1868 with a domed hall and rich ornamental interior. It is now part of the Jewish Museum in Prague."
+    cs: "Synagoga ve maurském slohu z roku 1868 s kupolovou halou a bohatou ornamentální výzdobou. Dnes je součástí Židovského muzea v Praze."
+  built: 1868
+  architect: "Vojtěch Ignác Ullmann and Josef Niklas"
+  style: { en: "Moorish Revival", cs: "maurský sloh" }
+  height_m: { value: 22, estimate: true }
+  facts:
+    - { en: "Completed in 1868 by Vojtěch Ignác Ullmann and Josef Niklas.", cs: "Dokončena roku 1868, autoři Vojtěch Ignác Ullmann a Josef Niklas." }
+    - { en: "It replaced the Altschul (Old School), thought to be the oldest synagogue in the Jewish Town.", cs: "Nahradila Starou školu (Altschul), považovanou za nejstarší synagogu v Židovském Městě." }
+    - { en: "The Moorish interior decoration was designed by Antonín Baum and Bedřich Münzberger.", cs: "Maurskou interiérovou výzdobu navrhli Antonín Baum a Bedřich Münzberger." }
+    - { en: "Handed to the Jewish Museum in 1955; reopened in 1998 after restoration.", cs: "Židovskému muzeu předána roku 1955; po obnově znovu otevřena roku 1998." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Spanish_Synagogue_(Prague)", title: "Wikipedia en: Spanish Synagogue (Prague) (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q990003", title: "Wikidata Q990003", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 22 m is the dome-top estimate from landmark_models.F.yaml. Wikipedia page was fetched under a slightly different URL form (the first attempt 404'd); it was read via the URL listed."
+  image: null
+
+- id: municipal-house
+  name: { cs: "Obecní dům", en: "Municipal House" }
+  location: { lat: 50.08770, lon: 14.42772, osm: "way/27124435", wikidata: "Q2334312" }
+  district: "Praha 1"
+  summary:
+    en: "The Art Nouveau civic and concert building next to the Powder Tower, with Smetana Hall under a glass dome. It stands on the site of the former royal court."
+    cs: "Secesní společenský a koncertní dům vedle Prašné brány se Smetanovou síní pod skleněnou kupolí. Stojí na místě bývalého královského dvora."
+  built: [1905, 1912]
+  architect: "Antonín Balšánek and Osvald Polívka"
+  style: { en: "Art Nouveau", cs: "secese" }
+  height_m: { value: 22, estimate: true }
+  facts:
+    - { en: "Built 1905-1912 by Antonín Balšánek and Osvald Polívka.", cs: "Postaven v letech 1905-1912, architekti Antonín Balšánek a Osvald Polívka." }
+    - { en: "It replaced the royal court palace, home of Bohemian kings from 1383 to 1485.", cs: "Stojí na místě královského dvora, sídla českých králů v letech 1383 až 1485." }
+    - { en: "Czechoslovak independence was declared here in 1918.", cs: "V roce 1918 zde bylo vyhlášeno samostatné Československo." }
+    - { en: "Karel Špillar's mosaic Homage to Prague is above the entrance, flanked by sculptures by Ladislav Šaloun.", cs: "Nad vchodem je mozaika Karla Špillara Hold Praze, po stranách sochy Ladislava Šalouna." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Municipal_House", title: "Wikipedia en: Municipal House (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2334312", title: "Wikidata Q2334312", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height 22 m is an estimate carried over from landmark_models.B.yaml (main dome parts are higher). Single Wikipedia cross-check."
+  image: null

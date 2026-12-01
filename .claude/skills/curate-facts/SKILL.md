@@ -33,7 +33,9 @@ The `osm` and `wikidata` IDs in the example are illustrative; always look them u
 ## Type-specific fields
 | File | Extra fields |
 |---|---|
-| `landmarks.yaml` | `built`, `architect`, `style`, `height_m`, `facts: [{en, cs}] (3–5)`, `model: osm-s3db \| custom \| procedural` |
+| `landmarks.yaml` | Same `id` as the landmark model / notable record. `built` (year or [from, to]), `architect` (plain names, no English role notes), `style: {en, cs}`, `height_m: {value, source: i} \| {value, estimate: true} \| null`, `facts: [{en, cs}]` (3–5) |
+| `places.yaml` | `type: service \| utility \| government \| sports \| pool \| cemetery \| tourism \| coach_parking`, `subtype` (free text key), optional `built`, `facts` |
+| `office_centres.yaml` | `address`, `tenants: [names]` (from the official site, as text), optional `built` |
 | `notable_buildings.yaml` | `era` (E01–E15), `style_variant`, `built`, `architect`, `facade_notes` (materials, colours, window rhythm, signature details), `override: {…facade params…}` |
 | `curiosities.yaml` | `hint` (district-level, no exact location), `reveal_radius_m` (default 150), `kind` (art, history, oddity, bunker…) |
 | `street_art.yaml` | `artist`, `year`, `ephemeral: true`, `legal_wall: bool`, `link` (artist or catalogue page). The game shows a placeholder, never the artwork. |
@@ -106,5 +108,7 @@ All records also carry the common fields (`id`, `name`, `sources`, `verified`, `
 
 ## Workflow
 1. Batch the research with the `fact-researcher` agent: give it the file, the target list and this skill name.
-2. Validate: `uv run pp.py validate-curated` (schema check, duplicate IDs, coordinates inside the Prague boundary, sources present).
+2. Validate:
+   - `uv run pp.py validate-curated`: schema check, duplicate IDs, coordinates inside the Prague boundary, sources present. Content files are checked by `prague_pipeline/content/schema.py`.
+   - `uv run pp.py check-coords --area pilot`: each position against its OSM object (20 m node, 25 m outline) and Wikidata point (150 m). A failure stops `15_content`.
 3. Spot-check about 10% of new records yourself, especially numbers and coordinates.

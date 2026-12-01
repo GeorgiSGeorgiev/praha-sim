@@ -140,6 +140,22 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - Building handling: replace kinds (lattice, TV and gate towers) hide the matched building; a tower hides any building with ≥ 60 % of its footprint inside its circle (half the plan diagonal + 1 m) and clips the others it overlaps above its base (`clips`, y = base − 0.3 m: only faces wholly inside the circle in plan are dropped); a hall hides buildings ≥ 60 % inside its rectangle; facades, porticos, statues and parapets never hide or clip.
 - The web draws every model in three meshes (main; near detail dissolving out between 450 and 850 m; far shell dissolving in), so no detail pops.
 
+## `content.json.gz` (stage `15_content`, `prague_pipeline/content/`, `web/src/data/content.ts`)
+Curated places (M3) from `data/curated/` content files: `notable_buildings`, `landmarks`, `curiosities`, `street_art`, `places`, `companies`, `office_centres`. `pp publish` copies the file next to the 14_pack output and adds `globals.content` to index.json; the web runs without it.
+
+`{ version: 1, area, records: [...], byBuilding: { "<building id>": [record id, …] }, meta: { checks, verified: [min, max], counts } }`
+- Record:
+  - Common fields: id, type (`notable | landmark | curiosity | street_art | place | company | office_centre`), name {cs, en}, x, z (scene), y (ground, absolute m; null outside the DEM), inArea, buildings (ids, only inside the area), district, summary {cs, en}, sources [{url, title}], verified, confidence, estimate, image (Commons {commons, author, license} or null), osm, wikidata.
+  - Type-specific fields, from the YAML (`content/pack.py` EXTRA): built, architect, style, facts, height {value, estimate} (landmark); kind, hint, radius (curiosity, street art); artist, year, ephemeral, legalWall, link (street art); kind = place type, subtype (place); company, address, officeCentre, sourceType (company); address, tenants (office centre).
+- A landmark facts record and the notable record with the same id are merged into one `landmark` record: the facts win, and the notable record fills gaps such as its summary.
+- Building links come from three rules, in order:
+  1. the record's OSM id on a building;
+  2. buildings at least 50 % inside the OSM polygon, when that polygon is a building or ≤ 2 ha;
+  3. the building under the point.
+
+  Notable ids add the buildings that 04 matched.
+- `meta.checks`: the coordinate check per file: total, ok, failed, osm, wikidata (`content/coords.py`). A record passes when it is within 20 m of its OSM node, or inside or within 25 m of its OSM way/relation, and the Wikidata P625 point lies within 150 m of that shape. A record with no ids needs `confidence: low`. Any failure stops the build; run `pp check-coords` to list failures.
+
 ## Facade record (tile section 2, 32 bytes per building; layout fixed in M2b part 1)
 One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack.py`, `web/src/data/tile.ts` `FREC`). Tiles without section 2 decode as all-zero records; a zero field means "not set". 04 fills offsets 0–6 and 28; 05 fills 7–27.
 

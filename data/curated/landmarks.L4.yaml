@@ -1,0 +1,327 @@
+- id: zizkov-tower
+  name: { cs: "Žižkovský vysílač", en: "Žižkov Television Tower" }
+  location: { lat: 50.08102, lon: 14.45106, osm: "relation/3917957", wikidata: "Q1413217" }
+  district: "Praha 3"
+  summary:
+    en: "A steel-and-concrete broadcasting tower with three tubular legs and pods on the Žižkov skyline. Built in the late communist years and finished in 1992."
+    cs: "Ocelobetonový vysílač se třemi trubkovými pilíři a kabinami, dominanta Žižkova. Stavěl se v posledních letech komunismu a dokončen byl roku 1992."
+  built: [1985, 1992]
+  architect: "Václav Aulický"
+  style: { en: "High-tech", cs: "high-tech" }
+  height_m: { value: 216, source: 0 }
+  facts:
+    - { en: "Václav Aulický designed it; Jiří Kozák was the structural engineer.", cs: "Navrhl ho Václav Aulický, statikem byl Jiří Kozák." }
+    - { en: "Three steel tubes filled with concrete carry nine pods and three equipment decks.", cs: "Tři ocelové trubky vyplněné betonem nesou devět kabin a tři technologická podlaží." }
+    - { en: "The observation deck is at about 93 m.", cs: "Vyhlídka je zhruba ve výšce 93 m." }
+    - { en: "Ten fibreglass crawling babies by David Černý were attached in 2000 and made permanent in 2001; replicas replaced them in 2019.", cs: "Deset skleněných miminek Davida Černého přibylo v roce 2000 a trvale zůstala od roku 2001; v roce 2019 je nahradily kopie." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/%C5%BDi%C5%BEkov_Television_Tower", title: "Žižkov Television Tower (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1413217", title: "Wikidata Q1413217", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: high
+  estimate: false
+  image: null
+
+- id: vitkov-memorial
+  name: { cs: "Národní památník na Vítkově", en: "National Monument on Vítkov" }
+  location: { lat: 50.08853, lon: 14.45019, osm: "relation/5389879", wikidata: "Q3333173" }
+  district: "Praha 3"
+  summary:
+    en: "A large stone memorial on Vítkov hill, built between the wars to honour the Czechoslovak legions and later used as a state mausoleum. Now run by the National Museum with a huge bronze Žižka statue in front."
+    cs: "Mohutná kamenná stavba na vrchu Vítkov z meziválečné doby, původně památník legionářů, později státní mauzoleum. Dnes ho spravuje Národní muzeum; před budovou stojí obří bronzová socha Jana Žižky."
+  built: [1928, 1938]
+  architect: "Jan Zázvorka"
+  style: { en: "Functionalist monumental", cs: "funkcionalistická monumentalita" }
+  height_m: { value: 31.5, estimate: true, note: "Figure from the project model; not confirmed in the sources checked." }
+  facts:
+    - { en: "Jan Zázvorka won the design competition.", cs: "Architektonickou soutěž vyhrál Jan Zázvorka." }
+    - { en: "The shell was finished in 1933; interior work continued after that.", cs: "Hrubá stavba byla hotová roku 1933, interiéry se dokončovaly později." }
+    - { en: "Bohumil Kafka's equestrian statue of Jan Žižka is 9 m high and was unveiled in 1950.", cs: "Jezdecká socha Jana Žižky od Bohumila Kafky je vysoká 9 m a odhalena byla roku 1950." }
+    - { en: "From 1953 it housed Klement Gottwald's body; his urn was moved to Olšany in 1990.", cs: "Od roku 1953 v něm byl uložen Klement Gottwald; jeho urna byla v roce 1990 přenesena na Olšanské hřbitovy." }
+    - { en: "The National Museum restored it and reopened it on 29 October 2009.", cs: "Národní muzeum jej opravilo a znovu otevřelo 29. října 2009." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/National_Monument_at_V%C3%ADtkov", title: "National Monument at Vítkov (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q3333173", title: "Wikidata Q3333173", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height not verified; style label is my own summary (sources do not name a style)."
+  image: null
+
+- id: letna-metronome
+  name: { cs: "Metronom na Letné", en: "Letná Metronome" }
+  location: { lat: 50.09472, lon: 14.41556, osm: "relation/12273886", wikidata: "Q2667987" }
+  district: "Praha 7"
+  summary:
+    en: "A kinetic sculpture with a swinging pendulum, set on the stone plinth of a Stalin monument that stood on the hill from 1955 until it was demolished in 1962."
+    cs: "Kinetická plastika s kyvadlem stojící na kamenném podstavci po Stalinově pomníku, který na kopci stál od roku 1955 do odstranění roku 1962."
+  built: 1991
+  architect: "Vratislav Karel Novák"
+  style: { en: "Kinetic sculpture", cs: "kinetická plastika" }
+  height_m: { value: 25, estimate: true, note: "Sources give about 23 to 25 m; unclear whether the plinth is included." }
+  facts:
+    - { en: "Sculptor Vratislav Karel Novák made it for the 1991 exhibition; it was first set in motion on 15 May 1991.", cs: "Autorem je sochař Vratislav Karel Novák; vznikl pro výstavu v roce 1991 a poprvé se rozkýval 15. května 1991." }
+    - { en: "It stands on the pedestal of the Stalin monument, which was erected in 1955 and demolished in 1962.", cs: "Stojí na podstavci Stalinova pomníku, který byl postaven roku 1955 a odstraněn roku 1962." }
+    - { en: "It was meant to be temporary but remained on site.", cs: "Měl být dočasný, na místě však zůstal." }
+    - { en: "After about two years of renovation it returned to operation in August 2025.", cs: "Po zhruba dvouleté rekonstrukci byl uveden znovu do provozu v srpnu 2025." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Prague_Metronome", title: "Prague Metronome (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/metronom/", title: "Pražský portál: Metronom", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2667987", title: "Wikidata Q2667987", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height differs between sources (23 to 25 m); 2025 reopening only from one source."
+  image: null
+
+- id: industrial-palace
+  name: { cs: "Průmyslový palác", en: "Industrial Palace (Výstaviště)" }
+  location: { lat: 50.10671, lon: 14.43030, osm: "way/9113424", wikidata: "Q12047455" }
+  district: "Praha 7"
+  summary:
+    en: "An iron-and-glass exhibition hall with a tall central tower, built for the 1891 Jubilee Exhibition and the centrepiece of the Výstaviště grounds."
+    cs: "Železoskleněná výstavní hala s vysokou střední věží, postavená pro Jubilejní zemskou výstavu 1891 a středobod areálu Výstaviště."
+  built: 1891
+  architect: "Bedřich Münzberger (with engineer František Prášil)"
+  style: { en: "Historicism with iron-and-glass structure", cs: "historismus s železoskleněnou konstrukcí" }
+  height_m: { value: 51, source: 0 }
+  facts:
+    - { en: "Bedřich Münzberger designed it; engineer František Prášil worked on it; Friedrich Ohmann designed the interior.", cs: "Navrhl ho Bedřich Münzberger, spolupracoval inženýr František Prášil, interiér řešil Friedrich Ohmann." }
+    - { en: "The Jubilee Land Exhibition opened here on 15 May 1891.", cs: "Jubilejní zemská výstava se zde otevřela 15. května 1891." }
+    - { en: "The central tower rises about 51 m.", cs: "Střední věž měří asi 51 m." }
+    - { en: "A fire on 16 October 2008 destroyed the west wing; a reconstruction began in 2022.", cs: "Požár 16. října 2008 zničil západní křídlo; rekonstrukce začala roku 2022." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pr%C5%AFmyslov%C3%BD_pal%C3%A1c", title: "Průmyslový palác (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12047455", title: "Wikidata Q12047455", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Single secondary source; current reconstruction status (reported finished Sept 2026) not checked against an official site."
+  image: null
+
+- id: veletrzni-palac
+  name: { cs: "Veletržní palác", en: "Trade Fair Palace" }
+  location: { lat: 50.10127, lon: 14.43233, osm: "relation/18088834", wikidata: "Q496259" }
+  district: "Praha 7"
+  summary:
+    en: "A big functionalist trade-fair building from the 1920s. After a fire and rebuilding it became the largest site of the National Gallery, housing modern art."
+    cs: "Velká funkcionalistická budova veletrhů z 20. let. Po požáru a obnově se stala největším sídlem Národní galerie s moderním uměním."
+  built: [1925, 1928]
+  architect: "Josef Fuchs, Oldřich Tyl"
+  style: { en: "Functionalism", cs: "funkcionalismus" }
+  height_m: { value: 37, estimate: true, note: "Figure from the project model; not confirmed in the sources checked." }
+  facts:
+    - { en: "Josef Fuchs and Oldřich Tyl won the 1924 design competition.", cs: "Návrh Josefa Fuchse a Oldřicha Tyla zvítězil v soutěži roku 1924." }
+    - { en: "It opened on 28 September 1928.", cs: "Otevřen byl 28. září 1928." }
+    - { en: "A fire on 14 August 1974 burned for six days.", cs: "Požár 14. srpna 1974 hořel šest dní." }
+    - { en: "It was handed to the National Gallery in 1978 and reopened on 13 December 1995.", cs: "Národní galerii byl předán roku 1978 a znovu otevřen 13. prosince 1995." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Trade_Fair_Palace", title: "Trade Fair Palace (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q496259", title: "Wikidata Q496259", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height not verified."
+  image: null
+
+- id: hanavsky-pavilon
+  name: { cs: "Hanavský pavilon", en: "Hanavský Pavilion" }
+  location: { lat: 50.09366, lon: 14.41261, osm: "way/28701169", wikidata: "Q187177" }
+  district: "Praha 7"
+  summary:
+    en: "A cast-iron pavilion made for the 1891 Jubilee Exhibition and later re-erected in Letná Gardens, where it is now a restaurant with a view over the city."
+    cs: "Litinový pavilon vytvořený pro Jubilejní zemskou výstavu 1891 a později znovu postavený v Letenských sadech, dnes restaurace s výhledem na město."
+  built: 1891
+  architect: "Otto Haiser, Josef Hercík"
+  style: { en: "Neo-Baroque, cast iron", cs: "novobarok, litinová konstrukce" }
+  height_m: { value: 14, estimate: true }
+  facts:
+    - { en: "It was built in 1891 as a showpiece of the Komárov ironworks.", cs: "Vznikl roku 1891 jako reprezentativní stavba komárovských železáren." }
+    - { en: "Prince Vilém Hanavský, the ironworks owner, gave it to the city, which moved it to Letná.", cs: "Majitel železáren kníže Vilém Hanavský ho daroval městu, které jej přemístilo na Letnou." }
+    - { en: "Zdeněk Emanuel Fiala designed the decorative details.", cs: "Dekorativní prvky navrhl Zdeněk Emanuel Fiala." }
+    - { en: "It was renovated in 1967 and 1987.", cs: "Opravován byl v letech 1967 a 1987." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Hanavsk%C3%BD_pavilon", title: "Hanavský pavilon (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q187177", title: "Wikidata Q187177", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height is an estimate; year of the move to Letná not found."
+  image: null
+
+- id: main-station-fanta
+  name: { cs: "Praha hlavní nádraží, Fantova budova", en: "Prague main station, Fanta building" }
+  location: { lat: 50.08320, lon: 14.43530, osm: "way/456119703", wikidata: "Q39470496" }
+  district: "Praha 2"
+  summary:
+    en: "The Art Nouveau station building and domed hall by Josef Fanta, replacing the older Neo-Renaissance station. An underground hall was added in the 1970s."
+    cs: "Secesní nádražní budova s kupolovou halou Josefa Fanty, která nahradila starší novorenesanční nádraží. V 70. letech přibyla podzemní odbavovací hala."
+  built: [1901, 1909]
+  architect: "Josef Fanta"
+  style: { en: "Art Nouveau", cs: "secese" }
+  height_m: { value: 35, estimate: true, note: "Figure from the project model; not confirmed in the sources checked." }
+  facts:
+    - { en: "The station first opened on 14 December 1871 as Franz Josef Station.", cs: "Nádraží bylo poprvé otevřeno 14. prosince 1871 jako nádraží Františka Josefa." }
+    - { en: "Fanta's building was built in 1901-1909 and is the largest Art Nouveau monument in the Czech Republic.", cs: "Fantova budova vznikla v letech 1901-1909 a je největší secesní památkou v České republice." }
+    - { en: "The dome carries sculptures of Czech cities by Stanislav Sucharda and Ladislav Šaloun.", cs: "Kupoli zdobí sochy českých měst od Stanislava Suchardy a Ladislava Šalouna." }
+    - { en: "The underground hall was built 1972-1979 and opened in 1977.", cs: "Podzemní hala vznikala v letech 1972-1979 a otevřena byla roku 1977." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Prague_Main_railway_station", title: "Prague main railway station (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q39470496", title: "Wikidata Q39470496 (Fantova budova)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: true
+  note: "Wikidata id found via search only (no description on the item) and the model had none. District assumed from the Wilsonova postal address (Praha 2); height unverified."
+  image: null
+
+- id: jan-hus-memorial
+  name: { cs: "Pomník mistra Jana Husa", en: "Jan Hus Memorial" }
+  location: { lat: 50.08772, lon: 14.42114, osm: "way/176442801", wikidata: "Q3499497" }
+  district: "Praha 1"
+  summary:
+    en: "A large Secession sculpture group on Old Town Square, funded by public donations and completed for the 500th anniversary of Hus's death in 1915."
+    cs: "Rozsáhlé secesní sousoší na Staroměstském náměstí, financované sbírkou a dokončené k 500. výročí Husovy smrti roku 1915."
+  built: [1903, 1915]
+  architect: "Ladislav Šaloun"
+  style: { en: "Secession, symbolist", cs: "secese, symbolismus" }
+  height_m: { value: 6, estimate: true, note: "OSM height tag is 4; plinth plus figure estimated." }
+  facts:
+    - { en: "Ladislav Šaloun designed it; the foundation stone was laid in 1903.", cs: "Autorem je Ladislav Šaloun; základní kámen byl položen roku 1903." }
+    - { en: "It was unveiled informally in 1915 because the official ceremony was banned.", cs: "Odhalen byl neoficiálně v roce 1915, protože slavnostní akce byla zakázána." }
+    - { en: "It shows Hus above a pyre, with warriors and a group of exiles after the Battle of White Mountain.", cs: "Zobrazuje Husa nad hranicí, bojovníky a skupinu exulantů po bitvě na Bílé hoře." }
+    - { en: "It was fully reconstructed in 2013-2015.", cs: "V letech 2013-2015 prošel kompletní rekonstrukcí." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/pomnik-mistra-jana-husa/", title: "Pražský portál: Pomník mistra Jana Husa", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Jan_Hus_Memorial", title: "Jan Hus Memorial (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q3499497", title: "Wikidata Q3499497", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height is an estimate."
+  image: null
+
+- id: marian-column
+  name: { cs: "Mariánský sloup (replika 2020)", en: "Marian Column (2020 replica)" }
+  location: { lat: 50.08737, lon: 14.42133, osm: "way/815041625", wikidata: "Q98398922" }
+  district: "Praha 1"
+  summary:
+    en: "A column with a Virgin Mary statue on Old Town Square. The original of 1650 was pulled down in 1918; the present replica by Petr Váňa was installed in 2020."
+    cs: "Sloup se sochou Panny Marie na Staroměstském náměstí. Originál z roku 1650 byl stržen roku 1918, současnou repliku Petra Váni osadili v roce 2020."
+  built: 2020
+  architect: "Petr Váňa (replica)"
+  style: { en: "Baroque (replica)", cs: "baroko (replika)" }
+  height_m: { value: 16, estimate: true, note: "Model gives just under 16 m; not confirmed in the sources checked." }
+  facts:
+    - { en: "Emperor Ferdinand III had the original erected in 1650 in thanks for Prague's defence against the Swedes in 1648.", cs: "Původní sloup nechal roku 1650 postavit císař Ferdinand III. jako poděkování za obranu Prahy před Švédy roku 1648." }
+    - { en: "The original sculpture was by Jan Jiří Bendl.", cs: "Původní sochařskou výzdobu vytvořil Jan Jiří Bendl." }
+    - { en: "A crowd pulled it down in 1918 as a symbol of Habsburg rule.", cs: "V roce 1918 jej strhl dav jako symbol habsburské vlády." }
+    - { en: "The replica was installed on 4 June 2020 (one source gives completion on 15 August 2020).", cs: "Replika byla osazena 4. června 2020 (jiný zdroj uvádí dokončení 15. srpna 2020)." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/mariansky-sloup/", title: "Pražský portál: Mariánský sloup", accessed: 2026-12-01 }
+    - { url: "https://ct24.ceskatelevize.cz/domaci/2640917-mariansky-sloup-pripominal-zachranu-prahy-pred-svedy-vznik-republiky-prezil-jen-o", title: "ČT24: Mariánský sloup", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q98398922", title: "Wikidata Q98398922", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height unverified; replica date differs between sources (4 June vs 15 August 2020)."
+  image: null
+
+- id: jubilee-synagogue
+  name: { cs: "Jubilejní synagoga (Jeruzalémská)", en: "Jubilee Synagogue" }
+  location: { lat: 50.08478, lon: 14.43215, osm: "way/30094075", wikidata: "Q942102" }
+  district: "Praha 1"
+  summary:
+    en: "A synagogue on Jeruzalémská street with a red-and-white striped facade mixing Moorish and Art Nouveau motifs. Built in 1906 and still in use."
+    cs: "Synagoga v Jeruzalémské ulici s červenobíle pruhovanou fasádou, která spojuje maurské a secesní prvky. Postavena 1906 a dodnes slouží."
+  built: [1905, 1906]
+  architect: "Wilhelm Stiassny"
+  style: { en: "Moorish Revival with Art Nouveau", cs: "novomaurský sloh se secesí" }
+  height_m: { value: 20, estimate: true, note: "Top of the gable; no published figure." }
+  facts:
+    - { en: "Wilhelm Stiassny designed it; it was completed in 1906.", cs: "Navrhl ji Wilhelm Stiassny, dokončena byla roku 1906." }
+    - { en: "It is named for the 1898 golden jubilee of Emperor Franz Joseph I.", cs: "Jméno nese podle zlatého jubilea císaře Františka Josefa I. z roku 1898." }
+    - { en: "It replaced three older synagogues demolished between 1898 and 1906.", cs: "Nahradila tři starší synagogy zbořené v letech 1898-1906." }
+    - { en: "It opened to visitors in 2008 after restoration.", cs: "Po obnově byla v roce 2008 zpřístupněna návštěvníkům." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Jubilee_Synagogue", title: "Jubilee Synagogue (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q942102", title: "Wikidata Q942102", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Start year 1905 is not sourced (only completion 1906 is); height estimated. Single secondary source."
+  image: null
+
+- id: zofin-palace
+  name: { cs: "Palác Žofín", en: "Žofín Palace" }
+  location: { lat: 50.07902, lon: 14.41278, osm: "way/7649966", wikidata: "Q12043620" }
+  district: "Praha 1"
+  summary:
+    en: "A Neo-Renaissance cultural palace on Slovanský Island in the Vltava, opened in 1837. It hosts concerts, balls and conferences."
+    cs: "Novorenesanční společenský palác na Slovanském ostrově na Vltavě, otevřený roku 1837. Konají se v něm koncerty, plesy a konference."
+  built: [1836, 1837]
+  architect: null
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: { value: 21, estimate: true, note: "From OSM height tag." }
+  facts:
+    - { en: "It was built in 1836-1837 and opened with a ball.", cs: "Postaven byl v letech 1836-1837 a otevřen plesem." }
+    - { en: "It is named after Princess Sophie of Bavaria, mother of Franz Joseph I.", cs: "Je pojmenován po bavorské princezně Žofii, matce Františka Josefa I." }
+    - { en: "The Slavic Congress met here in 1848.", cs: "V roce 1848 se zde konal Slovanský sjezd." }
+    - { en: "Smetana's Má vlast was first performed in full here on 5 November 1882.", cs: "Smetanova Má vlast zde zazněla celá poprvé 5. listopadu 1882." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/%C5%BDof%C3%ADn_Palace", title: "Žofín Palace (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12043620", title: "Wikidata Q12043620", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Architect not found in the sources checked; 1884 and 1991-94 renovations omitted. Single secondary source."
+  image: null
+
+- id: straka-academy
+  name: { cs: "Strakova akademie", en: "Straka Academy" }
+  location: { lat: 50.09202, lon: 14.41197, osm: "way/19797198", wikidata: "Q12056506" }
+  district: "Praha 1"
+  summary:
+    en: "A large Neo-Baroque building on the Vltava embankment in Malá Strana, built as a college for poor sons of Czech nobility. Today it is the seat of the Office of the Government."
+    cs: "Rozsáhlá novobarokní budova na nábřeží v Malé Straně, postavená jako kolej pro chudé syny české šlechty. Dnes sídlí v ní Úřad vlády."
+  built: [1893, 1896]
+  architect: "Václav Roštlapil"
+  style: { en: "Eclectic Neo-Baroque", cs: "eklektický novobarok" }
+  height_m: { value: 36, estimate: true, note: "From OSM height tag." }
+  facts:
+    - { en: "Václav Roštlapil designed it; it was built in 1893-1896 and officially opened on 21 March 1897.", cs: "Navrhl ji Václav Roštlapil; stavěla se v letech 1893-1896 a oficiálně otevřena byla 21. března 1897." }
+    - { en: "It is named after Count Jan Petr Straka, who left funds in 1710 for educating poor young nobles.", cs: "Jméno nese po hraběti Janu Petru Strakovi, který roku 1710 odkázal peníze na vzdělání chudé šlechtické mládeže." }
+    - { en: "The Office of the Government has been here since 1993.", cs: "Úřad vlády v ní sídlí od roku 1993." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Strakova_akademie", title: "Strakova akademie (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Straka_Academy", title: "Straka Academy (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12056506", title: "Wikidata Q12056506", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Build years 1891-96 (en) vs 1893-96 (cs); the Czech page used. Dome height unverified."
+  image: null
+
+- id: palac-koruna
+  name: { cs: "Palác Koruna", en: "Koruna Palace" }
+  location: { lat: 50.08423, lon: 14.42441, osm: "way/31776858", wikidata: "Q12043589" }
+  district: "Praha 1"
+  summary:
+    en: "A late Secession corner palace at the bottom of Wenceslas Square, topped by a corner tower with a crown held by atlantes."
+    cs: "Pozdně secesní nárožní palác na dolním konci Václavského náměstí s nárožní věží, na níž je koruna nesená atlanty."
+  built: [1911, 1912]
+  architect: "Antonín Pfeiffer, Matěj Blecha"
+  style: { en: "Late Secession", cs: "pozdní secese" }
+  height_m: { value: 45, estimate: true }
+  facts:
+    - { en: "Antonín Pfeifer and Matěj Blecha designed it; Stanislav Sucharda did the sculptural decoration.", cs: "Navrhli ho Antonín Pfeifer a Matěj Blecha; sochařskou výzdobu vytvořil Stanislav Sucharda." }
+    - { en: "The building permit was issued on 24 April 1912 and it was approved for use on 7 March 1914.", cs: "Stavební povolení padlo 24. dubna 1912 a kolaudace proběhla 7. března 1914." }
+    - { en: "It originally included an underground cinema and a swimming pool.", cs: "Původně měl podzemní kino a bazén." }
+    - { en: "It is a listed cultural monument (ÚSKP 41360/1-2058).", cs: "Je kulturní památkou (ÚSKP 41360/1-2058)." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pal%C3%A1c_Koruna", title: "Palác Koruna (cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12043589", title: "Wikidata Q12043589", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "Height estimated; monument number not checked at pamatkovykatalog.cz. Single secondary source."
+  image: null

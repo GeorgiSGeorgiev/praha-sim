@@ -1,0 +1,333 @@
+# Landmark facts, batch L3 (M3). Ids match data/curated/landmark_models.*.yaml.
+# OSM/Wikidata ids were taken from landmark_models.*.yaml; the Wikidata entities are listed as sources.
+- id: national-museum-historic
+  name: { cs: "Historická budova Národního muzea", en: "National Museum, historic building" }
+  location: { lat: 50.07891, lon: 14.43093, osm: "relation/3366506", wikidata: "Q43755714" }
+  district: "Praha 1"
+  summary:
+    en: "The neo-Renaissance museum closing the top of Wenceslas Square. Its big dome is a skyline marker. A long reconstruction ended with a partial reopening in 2018."
+    cs: "Novorenesanční budova muzea uzavírá horní konec Václavského náměstí. Velká kupole patří k siluetě města. Dlouhá rekonstrukce skončila částečným otevřením v roce 2018."
+  built: [1885, 1891]
+  architect: "Josef Schulz"
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: null
+  facts:
+    - { en: "The museum itself was founded on 15 April 1818; the present building is a later home.", cs: "Samotné muzeum vzniklo 15. dubna 1818, dnešní budova je jeho pozdější sídlo." }
+    - { en: "A bomb hit the building in 1945, and it reopened in 1947.", cs: "Budovu zasáhla v roce 1945 bomba, znovu se otevřela roku 1947." }
+    - { en: "Gunfire in the 1968 invasion damaged the facade.", cs: "Průčelí poškodila střelba při invazi v roce 1968." }
+    - { en: "The building closed in July 2011 for reconstruction and partly reopened on 28 October 2018.", cs: "V červenci 2011 se budova zavřela kvůli rekonstrukci a 28. října 2018 se částečně otevřela." }
+    - { en: "The dome opened to visitors for the first time in February 2019.", cs: "Kupole se poprvé zpřístupnila návštěvníkům v únoru 2019." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/National_Museum_(Prague)", title: "National Museum (Prague), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q43755714", title: "Wikidata Q43755714", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Facts rest on Wikipedia only; no official page was checked. Dome height not found in a source, so height_m is null."
+  estimate: false
+  image: null
+
+- id: national-theatre
+  name: { cs: "Národní divadlo", en: "National Theatre" }
+  location: { lat: 50.08084, lon: 14.41354, osm: "way/7649971", wikidata: "Q23042822" }
+  district: "Praha 1"
+  summary:
+    en: "The neo-Renaissance theatre on the Vltava embankment, paid for largely by public collections. It burned soon after its first opening and was rebuilt within two years."
+    cs: "Novorenesanční divadlo na nábřeží Vltavy bylo postaveno hlavně ze sbírek veřejnosti. Krátce po prvním otevření vyhořelo a do dvou let se je podařilo obnovit."
+  built: [1868, 1883]
+  architect: "Josef Zítek (rebuilt after the fire by Josef Schulz)"
+  style: { en: "Neo-Renaissance", cs: "novorenesance" }
+  height_m: null
+  facts:
+    - { en: "The cornerstone was laid on 16 May 1868, after a competition won by Josef Zítek.", cs: "Základní kámen se položil 16. května 1868 po soutěži, kterou vyhrál Josef Zítek." }
+    - { en: "It opened on 11 June 1881; a fire on 12 August 1881 destroyed the dome, auditorium and stage.", cs: "Otevřelo se 11. června 1881, požár 12. srpna 1881 zničil kupoli, hlediště i jeviště." }
+    - { en: "Josef Schulz led the rebuild, and the theatre reopened on 18 November 1883.", cs: "Obnovu vedl Josef Schulz a divadlo se znovu otevřelo 18. listopadu 1883." }
+    - { en: "Sculptures on the roof include a three-horse chariot (triga) by Bohuslav Schnirch.", cs: "Na střeše stojí mimo jiné trojspřeží (triga) od Bohuslava Schnircha." }
+    - { en: "A major rebuild ran from 1977 to 1983 under Karel Prager.", cs: "Velká přestavba probíhala v letech 1977 až 1983 pod vedením Karla Pragera." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/National_Theatre_(Prague)", title: "National Theatre (Prague), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q23042822", title: "Wikidata Q23042822", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia only; height not found in a source. 'built' spans start of works to the post-fire reopening."
+  estimate: false
+  image: null
+
+- id: state-opera
+  name: { cs: "Státní opera", en: "Prague State Opera" }
+  location: { lat: 50.08047, lon: 14.43297, osm: "way/29169734", wikidata: "Q1886083" }
+  district: "Praha 1"
+  summary:
+    en: "A neo-rococo opera house next to the main railway station, built as a German-language theatre. It has carried several names and today is one of Prague's opera stages."
+    cs: "Novorokoková operní budova vedle hlavního nádraží vznikla jako německé divadlo. Za dobu existence změnila několik názvů a dnes je jednou z pražských operních scén."
+  built: [1886, 1888]
+  architect: "Fellner & Helmer"
+  style: { en: "Neo-Rococo", cs: "novorokoko" }
+  height_m: null
+  facts:
+    - { en: "It opened on 5 January 1888 as the New German Theatre.", cs: "Otevřelo se 5. ledna 1888 jako Nové německé divadlo." }
+    - { en: "The Viennese firm Fellner & Helmer designed it; building took about 20 months.", cs: "Navrhla ho vídeňská kancelář Fellner & Helmer, stavba trvala asi 20 měsíců." }
+    - { en: "From 1949 it was called the Smetana Theatre.", cs: "Od roku 1949 se jmenovalo Smetanovo divadlo." }
+    - { en: "It became the State Opera after the 1989 revolution.", cs: "Státní operou se stalo po revoluci v roce 1989." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Prague_State_Opera", title: "Prague State Opera, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1886083", title: "Wikidata Q1886083", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia only. Start year 1886 is inferred from the stated 20-month build before the January 1888 opening; height not found in a source."
+  estimate: true
+  image: null
+
+- id: dancing-house
+  name: { cs: "Tančící dům", en: "Dancing House" }
+  location: { lat: 50.07542, lon: 14.41417, osm: "relation/6751056", wikidata: "Q244816" }
+  district: "Praha 2"
+  summary:
+    en: "An office and hotel building on the Rašín embankment with two leaning towers, one glass and one stone. It filled a plot left empty after a wartime bombing."
+    cs: "Kancelářská a hotelová budova na Rašínově nábřeží se dvěma nakloněnými věžemi, skleněnou a kamennou. Zaplnila místo, které zůstalo prázdné po válečném bombardování."
+  built: [1992, 1996]
+  architect: "Vlado Milunić and Frank Gehry"
+  style: { en: "Deconstructivism", cs: "dekonstruktivismus" }
+  height_m: null
+  facts:
+    - { en: "The address is Rašínovo nábřeží 80; Dutch insurer Nationale-Nederlanden sponsored it.", cs: "Adresa je Rašínovo nábřeží 80, stavbu sponzorovala nizozemská pojišťovna Nationale-Nederlanden." }
+    - { en: "It has nine floors above ground and two below.", cs: "Má devět nadzemních a dvě podzemní podlaží." }
+    - { en: "A house on the plot was destroyed in the 1945 bombing; the ruin was cleared in 1960.", cs: "Dům na pozemku zničilo bombardování v roce 1945, ruina se odklidila roku 1960." }
+    - { en: "Eva Jiřičná designed most of the interior.", cs: "Většinu interiéru navrhla Eva Jiřičná." }
+    - { en: "Part of it became a hotel in 2016.", cs: "Část budovy se v roce 2016 proměnila v hotel." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Dancing_House", title: "Dancing House, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q244816", title: "Wikidata Q244816", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia calls the style postmodern/deconstructivist; no source gave a height in metres (OSM tags 28-29 m)."
+  estimate: false
+  image: null
+
+- id: new-town-hall
+  name: { cs: "Novoměstská radnice", en: "New Town Hall" }
+  location: { lat: 50.07815, lon: 14.42131, osm: "relation/76777", wikidata: "Q1981883" }
+  district: "Praha 1"
+  summary:
+    en: "The medieval town hall of Prague's New Town on Karlovo náměstí, with a tall tower. It is known as the site of the first Prague defenestration in 1419."
+    cs: "Středověká radnice Nového Města na Karlově náměstí s vysokou věží. Proslula první pražskou defenestrací v roce 1419."
+  built: [1411, 1456]
+  architect: null
+  style: { en: "Gothic (restored 1905-1906)", cs: "gotika (obnova 1905-1906)" }
+  height_m: { value: 69, source: 0 }
+  facts:
+    - { en: "The Gothic hall in the south wing dates from about 1411-1418.", cs: "Gotický sál v jižním křídle pochází asi z let 1411-1418." }
+    - { en: "The tower was built in 1452-1456 and has 221 steps.", cs: "Věž vznikla v letech 1452-1456 a má 221 schodů." }
+    - { en: "On 30 July 1419 a crowd led by Jan Želivský threw councillors from the windows.", cs: "Dne 30. července 1419 dav vedený Janem Želivským vyhodil z oken radní." }
+    - { en: "Antonin Wiehl and Kamil Hilbert carried out a reconstruction in 1905-1906.", cs: "Rekonstrukci v letech 1905-1906 provedli Antonín Wiehl a Kamil Hilbert." }
+    - { en: "It has been a national cultural monument since 1962.", cs: "Národní kulturní památkou je od roku 1962." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Novoměstská_radnice", title: "Novoměstská radnice (cs), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1981883", title: "Wikidata Q1981883", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Czech Wikipedia only. District: Wikipedia infobox says Praha 1, cs text mentions district offices, so the municipal district is not double-checked. The 1905-1911 neo-Gothic wing was not confirmed and is left out."
+  estimate: false
+  image: null
+
+- id: st-wenceslas-monument
+  name: { cs: "Pomník svatého Václava", en: "Saint Wenceslas Monument" }
+  location: { lat: 50.07978, lon: 14.42973, osm: "way/172997075", wikidata: "Q3497632" }
+  district: "Praha 1"
+  summary:
+    en: "The bronze equestrian statue of Saint Wenceslas in front of the National Museum, the focal point of Wenceslas Square. It is the work of Josef Václav Myslbek."
+    cs: "Bronzová jezdecká socha svatého Václava před Národním muzeem je středobodem Václavského náměstí. Je dílem Josefa Václava Myslbeka."
+  built: [1887, 1924]
+  architect: "Josef Václav Myslbek"
+  style: { en: "Sculpture, historicism", cs: "sochařské dílo, historismus" }
+  height_m: { value: 7.2, source: 0 }
+  facts:
+    - { en: "The bronze statue is 5.5 m high, or 7.2 m including the spear.", cs: "Bronzová socha měří 5,5 m, se kopím 7,2 m." }
+    - { en: "Work on the monument lasted from 1887 to 1924 according to the city's tourist site.", cs: "Podle městského turistického portálu práce na pomníku trvaly od roku 1887 do 1924." }
+    - { en: "Myslbek's design of a warrior figure was chosen over a saintly design by Bohuslav Schnirch.", cs: "Myslbekův návrh bojovníka byl vybrán před Schnirchovým návrhem světce." }
+    - { en: "A Baroque statue of the saint stood in the Horse Market from 1680 and moved to Vyšehrad in 1879.", cs: "Barokní sochy světce stála od roku 1680 na Koňském trhu a roku 1879 se přesunula na Vyšehrad." }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/socha-sv-vaclava/", title: "Socha sv. Václava, Prague City Tourism", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Wenceslas_Square", title: "Wenceslas Square, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q3497632", title: "Wikidata Q3497632", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Dates conflict between sources (Wikipedia 1912, ČT24 1925, prague.eu 1887-1924); the exact unveiling year was not confirmed. Total height 7.2 m is statue plus spear per prague.eu, plinth not included."
+  estimate: false
+  image: null
+
+- id: our-lady-of-the-snows
+  name: { cs: "Kostel Panny Marie Sněžné", en: "Church of Our Lady of the Snows" }
+  location: { lat: 50.08300, lon: 14.42362, osm: "way/27909528", wikidata: "Q1742720" }
+  district: "Praha 1"
+  summary:
+    en: "A Gothic church near Wenceslas Square that was planned to be huge but was only partly built. What stands is the tall choir and a bell tower, with a Baroque interior."
+    cs: "Gotický kostel nedaleko Václavského náměstí měl být obrovský, ale postavila se jen část. Stojí zde vysoký chór a zvonice, interiér je barokní."
+  built: [1347, 1397]
+  architect: null
+  style: { en: "Gothic with Baroque interior", cs: "gotika s barokním interiérem" }
+  height_m: null
+  facts:
+    - { en: "It was founded in 1347 with a Carmelite monastery, tied to the coronation of Charles IV.", cs: "Založen byl roku 1347 spolu s karmelitánským klášterem v souvislosti s korunovací Karla IV." }
+    - { en: "It was planned about 110 m long, but only the presbytery, two small aisles and a bell tower were built.", cs: "Plánovaná délka byla asi 110 m, postavil se však jen presbytář, dvě malé lodě a zvonice." }
+    - { en: "The vault is about 34 m high, among the highest in Prague.", cs: "Klenba je vysoká asi 34 m, patří k nejvyšším v Praze." }
+    - { en: "The early Baroque high altar, made 1649-1651, is about 29 m tall.", cs: "Raně barokní hlavní oltář z let 1649-1651 je vysoký asi 29 m." }
+    - { en: "Franciscans run the church today.", cs: "Dnes kostel spravují františkáni." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Church_of_Our_Lady_of_the_Snows_(Prague)", title: "Church of Our Lady of the Snows (Prague), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1742720", title: "Wikidata Q1742720", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia only. The end year 1397 for 'built' is approximate and not confirmed by a listed source, so built is an estimate."
+  estimate: true
+  image: null
+
+- id: emmaus-monastery
+  name: { cs: "Emauzský klášter (Panny Marie, sv. Jeronýma a slovanských patronů)", en: "Emmaus Monastery (Emauzy)" }
+  location: { lat: 50.07199, lon: 14.41734, osm: "relation/33709", wikidata: null }
+  district: "Praha 2"
+  summary:
+    en: "A Benedictine monastery on Na Slovanech, founded by Charles IV. Its church is recognisable by two modern white spires added after wartime bomb damage."
+    cs: "Benediktinský klášter Na Slovanech založil Karel IV. Kostel je poznat podle dvou moderních bílých věží, které přibyly po válečném poškození bombou."
+  built: 1347
+  architect: null
+  style: { en: "Gothic with Baroque remodelling and modern spires", cs: "gotika s barokními úpravami a moderními věžemi" }
+  height_m: null
+  facts:
+    - { en: "Charles IV founded the monastery in 1347 for Benedictines using Old Church Slavonic.", cs: "Karel IV. klášter založil roku 1347 pro benediktiny užívající staroslověnštinu." }
+    - { en: "A US air raid on 14 February 1945 destroyed the church.", cs: "Americký nálet 14. února 1945 kostel zničil." }
+    - { en: "The white towers with gilded tips date from the 1960s.", cs: "Bílé věže se zlacenými špicemi pocházejí z 60. let 20. století." }
+    - { en: "The monastery returned to the Benedictine order in 1990.", cs: "Klášter se k benediktinům vrátil roku 1990." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Emmaus_Monastery", title: "Emmaus Monastery, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/klaster-na-slovanech-emauzy/", title: "Klášter Na Slovanech (Emauzy), Prague City Tourism", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "No Wikidata id in landmark_models (null), none looked up. Spire architect not verified, so omitted. 'built' is the founding year only."
+  estimate: false
+  image: null
+
+- id: sts-cyril-methodius-resslova
+  name: { cs: "Pravoslavný chrám svatých Cyrila a Metoděje", en: "Orthodox Cathedral of Sts Cyril and Methodius" }
+  location: { lat: 50.07595, lon: 14.41704, osm: "way/27753995", wikidata: "Q956163" }
+  district: "Praha 2"
+  summary:
+    en: "A Baroque church on Resslova street, now the Orthodox cathedral of Prague. Its crypt was the last stand of the paratroopers who killed Heydrich in 1942."
+    cs: "Barokní kostel v Resslově ulici je dnes pravoslavnou katedrálou v Praze. V jeho kryptě bojovali v roce 1942 poslední parašutisté z atentátu na Heydricha."
+  built: [1730, 1736]
+  architect: "Kilian Ignaz Dientzenhofer (after Pavel Ignac Bayer)"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1730-1736 as a Catholic church of St Charles Borromeo.", cs: "Vznikl v letech 1730-1736 jako katolický kostel svatého Karla Boromejského." }
+    - { en: "Pavel Ignac Bayer began the design; after his death in 1733 Kilian Ignaz Dientzenhofer took over.", cs: "Návrh začal Pavel Ignác Bayer, po jeho smrti roku 1733 převzal stavbu Kilián Ignác Dientzenhofer." }
+    - { en: "The Czech Orthodox church received it in 1933 and it was consecrated in 1935 as a cathedral.", cs: "Českou pravoslavnou církev dostala roku 1933 a v roce 1935 byl vysvěcen jako katedrála." }
+    - { en: "Seven paratroopers hid in the crypt; on 18 June 1942 German forces surrounded the church.", cs: "V kryptě se ukrývalo sedm parašutistů, 18. června 1942 kostel obklíčily německé jednotky." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Chrám_svatých_Cyrila_a_Metoděje_(Praha)", title: "Chrám svatých Cyrila a Metoděje (cs), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q956163", title: "Wikidata Q956163", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Czech Wikipedia only. Height not found in a source."
+  estimate: false
+  image: null
+
+- id: vysehrad-basilica
+  name: { cs: "Bazilika svatého Petra a Pavla", en: "Basilica of Sts Peter and Paul (Vyšehrad)" }
+  location: { lat: 50.06442, lon: 14.41787, osm: "way/24376643", wikidata: "Q2916171" }
+  district: "Praha 2"
+  summary:
+    en: "The twin-towered church on Vyšehrad hill. A Romanesque foundation of the 11th century, it took its present neo-Gothic look in a rebuild finished in 1903."
+    cs: "Dvouvěžový kostel na Vyšehradě má románské základy z 11. století. Dnešní novogotickou podobu dostal přestavbou dokončenou roku 1903."
+  built: [1887, 1903]
+  architect: "Josef Mocker, finished by František Mikš"
+  style: { en: "Neo-Gothic", cs: "novogotika" }
+  height_m: { value: 58, source: 0, estimate: true }
+  facts:
+    - { en: "King Vratislav II founded the church around 1070-1080 as a Romanesque basilica.", cs: "Král Vratislav II. kostel založil kolem let 1070-1080 jako románskou baziliku." }
+    - { en: "The neo-Gothic rebuild ran from 1887 to 1903.", cs: "Novogotická přestavba probíhala v letech 1887 až 1903." }
+    - { en: "Josef Mocker died during the work; František Mikš completed it and changed the facade and tower designs.", cs: "Josef Mocker během prací zemřel, dílo dokončil František Mikš a změnil návrh průčelí a věží." }
+    - { en: "The two towers are given as 58 m tall.", cs: "Obě věže mají podle zdroje výšku 58 m." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Basilica_of_St._Peter_and_St._Paul,_Prague", title: "Basilica of St. Peter and St. Paul, Prague, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2916171", title: "Wikidata Q2916171", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia only. Tower height 58 m differs from the 60 m in landmark_models (source 0 there); other figures exist, so treated as an estimate."
+  estimate: true
+  image: null
+
+- id: rotunda-st-martin
+  name: { cs: "Rotunda sv. Martina", en: "Rotunda of St Martin (Vyšehrad)" }
+  location: { lat: 50.06366, lon: 14.42157, osm: "way/560209917", wikidata: "Q12049842" }
+  district: "Praha 2"
+  summary:
+    en: "A small Romanesque round church in the Vyšehrad fortress, one of the oldest buildings in Prague. It once served as a gunpowder store before being restored."
+    cs: "Malý románský kruhový kostelík ve Vyšehradské pevnosti patří k nejstarším stavbám v Praze. Býval skladem prachu, než ho obnovili."
+  built: [1070, 1100]
+  architect: null
+  style: { en: "Romanesque", cs: "románský sloh" }
+  height_m: null
+  facts:
+    - { en: "It was built in the late 11th century under Prince Vratislav II; the exact date is uncertain.", cs: "Vznikla koncem 11. století za knížete Vratislava II., přesné datum není jisté." }
+    - { en: "During the Thirty Years' War it was used as a gunpowder store.", cs: "Za třicetileté války sloužila jako skladiště prachu." }
+    - { en: "The Vyšehrad Chapter bought it in 1875 and architect Antonín Baum restored it.", cs: "Vyšehradská kapitula ji koupila roku 1875 a architekt Antonín Baum ji obnovil." }
+    - { en: "The interior diameter is 6.5 m.", cs: "Vnitřní průměr je 6,5 m." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Rotunda_svatého_Martina_(Vyšehrad)", title: "Rotunda svatého Martina (Vyšehrad) (cs), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12049842", title: "Wikidata Q12049842", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Czech Wikipedia only. 'built' range is only a stand-in for 'late 11th century'; height not found."
+  estimate: true
+  image: null
+
+- id: st-ludmila-vinohrady
+  name: { cs: "Kostel svaté Ludmily", en: "Church of St Ludmila (Vinohrady)" }
+  location: { lat: 50.07548, lon: 14.43713, osm: "way/27854653", wikidata: "Q632057" }
+  district: "Praha 2"
+  summary:
+    en: "A neo-Gothic church with two slim towers that dominates Náměstí Míru in Vinohrady. It is the work of Josef Mocker and was finished in the early 1890s."
+    cs: "Novogotický kostel se dvěma štíhlými věžemi dominuje náměstí Míru na Vinohradech. Navrhl ho Josef Mocker a dokončen byl na počátku 90. let 19. století."
+  built: [1888, 1892]
+  architect: "Josef Mocker"
+  style: { en: "Neo-Gothic", cs: "novogotika" }
+  height_m: { value: 60, source: 0 }
+  facts:
+    - { en: "The foundation stone was laid on 25 November 1888.", cs: "Základní kámen se položil 25. listopadu 1888." }
+    - { en: "Josef Mocker designed it; František Mikš supervised on site.", cs: "Navrhl ho Josef Mocker, na stavbě ho zastupoval František Mikš." }
+    - { en: "Cardinal František Schönborn consecrated it on 8 October 1893.", cs: "Kardinál František Schönborn ho vysvětil 8. října 1893." }
+    - { en: "Each of the two towers is 60 m tall.", cs: "Každá z obou věží měří 60 m." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svaté_Ludmily_(Vinohrady)", title: "Kostel svaté Ludmily (Vinohrady) (cs), fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q632057", title: "Wikidata Q632057", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Czech Wikipedia only."
+  estimate: false
+  image: null
+
+- id: sacred-heart-vinohrady
+  name: { cs: "Kostel Nejsvětějšího Srdce Páně", en: "Church of the Most Sacred Heart of Our Lord (Vinohrady)" }
+  location: { lat: 50.07802, lon: 14.45072, osm: "way/28553161", wikidata: "Q1164329" }
+  district: "Praha 3"
+  summary:
+    en: "A church by Jože Plečnik on Náměstí Jiřího z Poděbrad, known for its wide slab tower and huge glass clock. It is a national cultural monument."
+    cs: "Kostel Jožeho Plečnika na náměstí Jiřího z Poděbrad je známý širokou deskovou věží a obřími hodinami. Je národní kulturní památkou."
+  built: [1929, 1932]
+  architect: "Jože Plečnik"
+  style: { en: "Modern, inspired by early Christian and ancient models", cs: "moderní architektura inspirovaná ranými křesťanskými a antickými vzory" }
+  height_m: { value: 42, source: 0 }
+  facts:
+    - { en: "Slovene architect Jože Plečnik designed it.", cs: "Navrhl ho slovinský architekt Jože Plečnik." }
+    - { en: "It was built in 1929-1932.", cs: "Postavil se v letech 1929-1932." }
+    - { en: "The tower is 42 m tall.", cs: "Věž je vysoká 42 m." }
+    - { en: "The glass clock is about 7.6 m across, said to be the largest in the Czech Republic.", cs: "Skleněné hodiny mají průměr asi 7,6 m a jsou prý největší v České republice." }
+    - { en: "It has been a national cultural monument since 2010.", cs: "Národní kulturní památkou je od roku 2010." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Church_of_the_Most_Sacred_Heart_of_Our_Lord", title: "Church of the Most Sacred Heart of Our Lord, fact cross-check", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1164329", title: "Wikidata Q1164329", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wikipedia only. Tower 42 m vs OSM 52 m in landmark_models, which may include the roof or cross. District Praha 3 from the square's location, not from a source."
+  estimate: false
+  image: null

@@ -1,8 +1,10 @@
-"""`pp` command-line entry point: build, stats, inspect, publish, fetch, fetch-index, validate-curated."""
+"""`pp` command-line entry point: build, stats, inspect, publish, fetch, fetch-index, validate-curated,
+check-coords."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 
@@ -93,6 +95,17 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     if WEB_DATA.exists():
         shutil.rmtree(WEB_DATA)
     shutil.copytree(src, WEB_DATA)
+    content = _ctx(args).paths.build("15_content") / "out" / "content.json.gz"
+    if content.exists():  # M3 content: a global of its own, listed in index.json
+        shutil.copy2(content, WEB_DATA / content.name)
+        idx_path = WEB_DATA / "index.json"
+        idx = json.loads(idx_path.read_text(encoding="utf-8"))
+        idx["globals"]["content"] = content.name
+        idx_path.write_text(
+            json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    else:
+        print("[pp] 15_content is not built: the web runs without curated places")
     files = [p for p in WEB_DATA.rglob("*") if p.is_file()]
     size = sum(p.stat().st_size for p in files)
     print(f"[pp] published area={args.area}: {len(files)} files, {size / 1e6:.1f} MB -> {WEB_DATA}")
@@ -105,6 +118,23 @@ def _cmd_validate_curated(_: argparse.Namespace) -> int:
         print(f"  - {p}")
     print(f"[pp] curated data: {'OK' if not problems else f'{len(problems)} problem(s)'}")
     return 1 if problems else 0
+
+
+def _cmd_check_coords(args: argparse.Namespace) -> int:
+    import importlib
+
+    from .content.coords import summary
+
+    stage = importlib.import_module("prague_pipeline.stages.15_content")
+    _, checks, _ = stage.run_checks(_ctx(args))
+    for c in checks:
+        if not c.ok:
+            print(f"  - {c.file}:{c.id}: {'; '.join(c.problems)}")
+    for f, s in summary(checks).items():
+        print(f"  {f:<20} {s['ok']}/{s['total']} ok (osm {s['osm']}, wikidata {s['wikidata']})")
+    bad = sum(not c.ok for c in checks)
+    print(f"[pp] coordinate check: {'OK' if not bad else f'{bad} failure(s)'}")
+    return 1 if bad else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,6 +181,10 @@ def main(argv: list[str] | None = None) -> int:
 
     v = sub.add_parser("validate-curated", help="check data/curated/*.yaml against the curate-facts rules")
     v.set_defaults(func=_cmd_validate_curated)
+
+    cc = sub.add_parser("check-coords", help="check curated positions against OSM and Wikidata")
+    cc.add_argument("--area", choices=areas, default="pilot")
+    cc.set_defaults(func=_cmd_check_coords)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

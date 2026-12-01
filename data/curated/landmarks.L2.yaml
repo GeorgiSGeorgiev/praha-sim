@@ -1,0 +1,299 @@
+- id: st-vitus-cathedral
+  name: { cs: "Katedrála svatého Víta, Václava a Vojtěcha", en: "St Vitus Cathedral" }
+  location: { lat: 50.09086, lon: 14.40055, osm: "way/1568419039", wikidata: "Q5949" }
+  district: "Praha 1"
+  summary: { en: "The main church of Prague Castle. Work began in the 14th century on a Gothic plan, stopped for long periods and was only finished in the 20th century.", cs: "Hlavní chrám Pražského hradu. Stavba začala ve 14. století v gotickém duchu, dlouho stála a dokončena byla až ve 20. století." }
+  built: [1344, 1929]
+  architect: "Matthias of Arras, Peter Parler, Josef Mocker, Kamil Hilbert"
+  style: { en: "Gothic, neo-Gothic", cs: "gotika, novogotika" }
+  height_m: null
+  facts:
+    - { en: "The foundation stone of the present church was laid in 1344 under King John of Bohemia.", cs: "Základní kámen dnešního chrámu byl položen roku 1344 za krále Jana Lucemburského." }
+    - { en: "Matthias of Arras began it; Peter Parler took over after 1352 and designed the choir vaults.", cs: "Stavbu zahájil Matyáš z Arrasu, po roce 1352 ji převzal Petr Parléř a navrhl klenbu chóru." }
+    - { en: "The west front and nave were built in the 19th and 20th centuries, led by Josef Mocker and later Kamil Hilbert.", cs: "Západní průčelí a loď vznikly v 19. a 20. století pod vedením Josefa Mockera a později Kamila Hilberta." }
+    - { en: "The church is about 124 m long and was completed in 1929.", cs: "Chrám je dlouhý asi 124 m a dokončen byl roku 1929." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/St._Vitus_Cathedral", title: "St. Vitus Cathedral (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q5949", title: "Wikidata Q5949", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Height not set: Wikipedia gives 102.8 m for the main tower, landmark_models gives 99 m; the two disagree, no official figure fetched. Only Wikipedia/Wikidata read, no hrad.cz page. OSM id copied from landmark_models, not re-checked."
+  image: null
+
+- id: st-george-basilica
+  name: { cs: "Bazilika svatého Jiří", en: "St George's Basilica (Prague Castle)" }
+  location: { lat: 50.09119, lon: 14.40258, osm: "way/1568419057", wikidata: "Q1437065" }
+  district: "Praha 1"
+  summary: { en: "The oldest preserved church at Prague Castle, a Romanesque basilica with two towers and a Baroque front. Today it shows part of the National Gallery's art collection.", cs: "Nejstarší dochovaný kostel Pražského hradu, románská bazilika se dvěma věžemi a barokním průčelím. Dnes slouží výstavám Národní galerie." }
+  built: [920, 1722]
+  architect: null
+  style: { en: "Romanesque, Baroque front", cs: "románský sloh, barokní průčelí" }
+  height_m: null
+  facts:
+    - { en: "It was founded around 920 by Duke Vratislav I.", cs: "Založil ho kolem roku 920 kníže Vratislav I." }
+    - { en: "The present Romanesque form dates from repairs after a fire in 1142.", cs: "Dnešní románská podoba vznikla při obnově po požáru roku 1142." }
+    - { en: "The Baroque west front was added in the late 17th century.", cs: "Barokní západní průčelí přibylo koncem 17. století." }
+    - { en: "Two towers stand at the east end: the smaller north one is called Eve, the larger south one Adam.", cs: "Na východním konci stojí dvě věže: menší severní Eva a větší jižní Adam." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/St._George%27s_Basilica,_Prague", title: "St. George's Basilica, Prague (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1437065", title: "Wikidata Q1437065", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "built end year 1722 is the St John of Nepomuk chapel (last major addition), a convention choice. Basilica has no single architect; the front is possibly Caratti, so architect null. Height not sourced. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: st-nicholas-mala-strana
+  name: { cs: "Kostel svatého Mikuláše (Malá Strana)", en: "St Nicholas Church (Malá Strana)" }
+  location: { lat: 50.08798, lon: 14.40320, osm: "way/7645355", wikidata: "Q2420392" }
+  district: "Praha 1"
+  summary: { en: "A high-Baroque church on Malá Strana square with a green copper dome and a separate bell tower. It was built by three architects over about fifty years.", cs: "Vrcholně barokní chrám na Malostranském náměstí se zelenou měděnou kupolí a samostatnou zvonicí. Stavěli ho tři architekti zhruba padesát let." }
+  built: [1704, 1755]
+  architect: "Christoph Dientzenhofer, Kilian Ignaz Dientzenhofer, Anselmo Lurago"
+  style: { en: "High Baroque", cs: "vrcholné baroko" }
+  height_m: { value: 79, source: 0 }
+  facts:
+    - { en: "Christoph Dientzenhofer designed the nave; his son Kilian Ignaz built the chancel and the dome in 1737-1752.", cs: "Loď navrhl Kryštof Dientzenhofer, jeho syn Kilián Ignác postavil presbytář a kupoli v letech 1737-1752." }
+    - { en: "Anselmo Lurago added the bell tower in 1751-1756.", cs: "Zvonici dostavěl Anselmo Lurago v letech 1751-1756." }
+    - { en: "The bell tower is about 79 m tall; the dome is lower, around 70 m.", cs: "Zvonice měří asi 79 m, kupole je nižší, kolem 70 m." }
+    - { en: "Mozart is recorded as having played the church organ in 1787.", cs: "Mozart na zdejší varhany podle záznamů hrál roku 1787." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/St._Nicholas_Church_(Malá_Strana)", title: "St. Nicholas Church, Malá Strana (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2420392", title: "Wikidata Q2420392", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Only Wikipedia/Wikidata read; 79 m is the bell tower per Wikipedia, landmark_models uses 79 for the whole landmark."
+  image: null
+
+- id: mala-strana-bridge-towers
+  name: { cs: "Malostranské mostecké věže", en: "Lesser Town Bridge Towers" }
+  location: { lat: 50.08722, lon: 14.40685, osm: "way/839278891", wikidata: "Q1509185" }
+  district: "Praha 1"
+  summary: { en: "Two towers of different age that guard the Malá Strana end of Charles Bridge: a short Romanesque one and a taller one from the 15th century, joined by a gate.", cs: "Dvě různě staré věže střeží malostranský konec Karlova mostu: nižší románská a vyšší z 15. století, spojené branou." }
+  built: [1100, 1883]
+  architect: null
+  style: { en: "Romanesque, Gothic, neo-Gothic restoration", cs: "románský sloh, gotika, novogotická obnova" }
+  height_m: null
+  facts:
+    - { en: "The lower Judith Tower dates from the early 12th century, before the Judith Bridge was built.", cs: "Nižší Juditina věž pochází z počátku 12. století, tedy z doby před stavbou Juditina mostu." }
+    - { en: "The taller tower was begun in 1464 under King George of Poděbrady, following the design of the Old Town Bridge Tower.", cs: "Vyšší věž se začala stavět roku 1464 za Jiřího z Poděbrad podle vzoru Staroměstské mostecké věže." }
+    - { en: "Josef Mocker rebuilt the taller tower in 1879-1883.", cs: "Vyšší věž v letech 1879-1883 přestavěl Josef Mocker." }
+    - { en: "The lower tower is nearly 30 m high and the taller one about 45 m.", cs: "Nižší věž měří téměř 30 m, vyšší asi 45 m." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Malostranské_mostecké_věže", title: "Malostranské mostecké věže (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1509185", title: "Wikidata Q1509185", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "built start 1100 is a rounded 'early 12th century' (estimate). Height null: cs Wikipedia says 45 m, landmark_models says 43.5 m. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: charles-bridge
+  name: { cs: "Karlův most", en: "Charles Bridge" }
+  location: { lat: 50.086690, lon: 14.410340, osm: "way/119016167", wikidata: "Q204871" }
+  district: "Praha 1"
+  summary: { en: "The medieval stone bridge over the Vltava between the Old Town and Malá Strana, closed to cars and lined with a row of mostly Baroque statues.", cs: "Středověký kamenný most přes Vltavu mezi Starým Městem a Malou Stranou, uzavřený autům a lemovaný řadou převážně barokních soch." }
+  built: [1357, 1402]
+  architect: "Peter Parler (attributed)"
+  style: { en: "Gothic", cs: "gotika" }
+  height_m: null
+  facts:
+    - { en: "Charles IV had building start in 1357; the bridge was finished in 1402.", cs: "Stavba začala roku 1357 za Karla IV., hotový most byl roku 1402." }
+    - { en: "It is about 516 m long, 9.5 m wide and rests on 16 arches.", cs: "Je dlouhý asi 516 m, široký 9,5 m a stojí na 16 obloucích." }
+    - { en: "It carries 30 statues and statue groups, mostly Baroque and today mostly replicas.", cs: "Nese 30 soch a sousoší, převážně barokních, dnes většinou kopií." }
+    - { en: "Vehicles were removed from the bridge during the 1965-1978 reconstruction, and it has been pedestrian-only since.", cs: "Vozidla z mostu zmizela při rekonstrukci v letech 1965-1978 a od té doby je pěší." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Charles_Bridge", title: "Charles Bridge (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q204871", title: "Wikidata Q204871", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Parler's authorship is the traditional attribution, not fully documented. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: wallenstein-palace
+  name: { cs: "Valdštejnský palác", en: "Wallenstein Palace" }
+  location: { lat: 50.09002, lon: 14.40571, osm: "relation/73471", wikidata: "Q569877" }
+  district: "Praha 1"
+  summary: { en: "An early Baroque palace with a large garden, built for the imperial general Wallenstein. Its main buildings house the Czech Senate.", cs: "Raně barokní palác s rozlehlou zahradou, postavený pro císařského vojevůdce Valdštejna. V hlavních budovách sídlí Senát České republiky." }
+  built: [1623, 1630]
+  architect: "Andrea Spezza (likely), Giovanni Pieroni"
+  style: { en: "Early Baroque", cs: "rané baroko" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1623-1630 for Albrecht von Wallenstein.", cs: "Vznikl v letech 1623-1630 pro Albrechta z Valdštejna." }
+    - { en: "Andrea Spezza is considered the main architect; Niccolo Sebregondi followed in 1628.", cs: "Za hlavního architekta se považuje Andrea Spezza, roku 1628 po něm nastoupil Niccolo Sebregondi." }
+    - { en: "The Senate of the Czech Republic sits in the main buildings; the riding school is part of the National Gallery.", cs: "V hlavních budovách sídlí Senát ČR, jízdárna patří Národní galerii." }
+    - { en: "The garden has a large garden pavilion (sala terrena), an aviary and a grotto; the bronze statues are copies of ones Swedish troops took in 1648.", cs: "V zahradě stojí velká sala terrena, voliéra a grotta; bronzové sochy jsou kopie originálů, které roku 1648 odvezli Švédové." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Wallenstein_Palace", title: "Wallenstein Palace (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q569877", title: "Wikidata Q569877", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Architect attribution uncertain per source ('likely'). Height not sourced. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: loreta
+  name: { cs: "Loreta", en: "Loreto (Hradčany)" }
+  location: { lat: 50.08928, lon: 14.39180, osm: "way/42743295", wikidata: "Q1064659" }
+  district: "Praha 1"
+  summary: { en: "A Baroque pilgrimage site on Hradčany: a copy of the Holy House of Loreto inside a cloistered courtyard, a church with a bell tower and a treasury.", cs: "Barokní poutní areál na Hradčanech: kopie Santa Casy v uzavřeném ambitu, kostel se zvonicí a klenotnice." }
+  built: [1626, 1750]
+  architect: "Giovanni Domenico Orsi (chapel), Christoph and Kilian Ignaz Dientzenhofer"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Work on the Loreto chapel began in 1626 and it was consecrated on 25 March 1631.", cs: "Stavba loretánské kaple začala roku 1626 a vysvěcena byla 25. března 1631." }
+    - { en: "The chapel copies the Holy House of Loreto in Italy and was paid for by Countess Benigna Kateřina of Lobkowicz.", cs: "Kaple je kopií italské Santa Casy a zaplatila ji hraběnka Benigna Kateřina z Lobkowicz." }
+    - { en: "Giovanni Domenico Orsi designed the chapel; Christoph and Kilian Ignaz Dientzenhofer designed and finished the front.", cs: "Kapli navrhl Giovanni Domenico Orsi; průčelí navrhl Kryštof Dientzenhofer a dokončil Kilián Ignác." }
+    - { en: "The tower carries a carillon of 27 playing bells.", cs: "Věž má zvonkohru s 27 hracími zvony." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Loreta_(Praha)", title: "Loreta (Praha) (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1064659", title: "Wikidata Q1064659", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "built end 1750 is a rounded 'first half of the 18th century' (estimate). Height not sourced. Only cs Wikipedia/Wikidata read."
+  image: null
+
+- id: strahov-basilica
+  name: { cs: "Bazilika Nanebevzetí Panny Marie (Strahov)", en: "Basilica of the Assumption of the Virgin Mary (Strahov)" }
+  location: { lat: 50.08650, lon: 14.38930, osm: "way/34638497", wikidata: "Q4867402" }
+  district: "Praha 1"
+  summary: { en: "The monastery church of Strahov, a Premonstratensian abbey founded in the 12th century. The church was rebuilt several times after fires and war damage.", cs: "Klášterní kostel strahovského premonstrátského opatství založeného ve 12. století. Po požárech a válečných škodách byl několikrát přestavěn." }
+  built: [1143, 1750]
+  architect: null
+  style: { en: "Romanesque origin, Baroque rebuild", cs: "románský původ, barokní přestavba" }
+  height_m: null
+  facts:
+    - { en: "The Strahov monastery was founded in 1143 by Bishop Jindřich Zdík and Duke Vladislaus II.", cs: "Strahovský klášter založili roku 1143 biskup Jindřich Zdík a kníže Vladislav II." }
+    - { en: "The church started as a Romanesque basilica and was damaged by fire in 1258.", cs: "Kostel začínal jako románská bazilika a roku 1258 ho poškodil požár." }
+    - { en: "Swedish troops looted the church late in the Thirty Years' War, and fighting in 1742 led to more rebuilding.", cs: "Na konci třicetileté války kostel vyplenili Švédové a boje roku 1742 vedly k další přestavbě." }
+    - { en: "The monastery's library holds over 200,000 volumes.", cs: "Klášterní knihovna uchovává přes 200 000 svazků." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Strahov_Monastery", title: "Strahov Monastery (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q4867402", title: "Wikidata Q4867402", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  estimate: true
+  note: "The source covers the monastery, not the basilica building; built end 1750 is a guess for the final Baroque rebuild and not backed by the source, so treat as estimate. Architect and height not found. Needs a Památkový katalog or strahovskyklaster.cz check."
+  image: null
+
+- id: czernin-palace
+  name: { cs: "Černínský palác", en: "Czernin Palace" }
+  location: { lat: 50.08875, lon: 14.38988, osm: "relation/2403951", wikidata: "Q2034292" }
+  district: "Praha 1"
+  summary: { en: "A huge Baroque palace facing Loretánské náměstí, built for Count Czernin. Since the 1930s it has been the seat of the foreign ministry.", cs: "Obrovský barokní palác čelem k Loretánskému náměstí, postavený pro hraběte Černína. Od 30. let 20. století v něm sídlí ministerstvo zahraničí." }
+  built: [1669, 1720]
+  architect: "Francesco Caratti"
+  style: { en: "Baroque", cs: "baroko" }
+  height_m: null
+  facts:
+    - { en: "Humprecht Jan Czernin commissioned the palace after 1664; construction began in 1669.", cs: "Palác nechal postavit Humprecht Jan Černín po roce 1664, stavba začala roku 1669." }
+    - { en: "Francesco Caratti was the chief architect; sketches by Bernini from 1666 are mentioned in the Czech source.", cs: "Hlavním architektem byl Francesco Caratti; česká encyklopedie zmiňuje i první náčrty Berniniho z roku 1666." }
+    - { en: "The palace has housed the foreign ministry since 1934, and Pavel Janák designed the 1930s annex.", cs: "Od roku 1934 v paláci sídlí ministerstvo zahraničí, přístavbu ze 30. let navrhl Pavel Janák." }
+    - { en: "Foreign minister Jan Masaryk died here on 10 March 1948.", cs: "Ministr zahraničí Jan Masaryk zde zemřel 10. března 1948." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Černínský_palác", title: "Černínský palác (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Czernin_Palace", title: "Czernin Palace (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q2034292", title: "Wikidata Q2034292", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: true
+  note: "built end 1720 is a rounded date of a reconstruction mentioned in the source, not a completion date. Height not sourced. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: archbishops-palace
+  name: { cs: "Arcibiskupský palác", en: "Archbishop's Palace" }
+  location: { lat: 50.09028, lon: 14.39730, osm: "relation/295830", wikidata: "Q543225" }
+  district: "Praha 1"
+  summary: { en: "The Prague archbishop's residence on Hradčany square. Its Renaissance core was reshaped in the Baroque and given a Rococo front in the later 18th century.", cs: "Sídlo pražského arcibiskupa na Hradčanském náměstí. Renesanční jádro bylo přestavěno barokně a ve druhé polovině 18. století dostalo rokokové průčelí." }
+  built: [1592, 1793]
+  architect: "Jan Baptista Mathey (Baroque), Jan Josef Wirch (Rococo front)"
+  style: { en: "Renaissance, Baroque, Rococo", cs: "renesance, baroko, rokoko" }
+  height_m: null
+  facts:
+    - { en: "Emperor Ferdinand I gave the site to Archbishop Antonín Brus in 1561 as a residence.", cs: "Císař Ferdinand I. věnoval místo roku 1561 arcibiskupu Antonínu Brusovi jako sídlo." }
+    - { en: "The Renaissance rebuild was under Zbyněk Berka in 1592-1606.", cs: "Renesanční přestavba proběhla za Zbyňka Berky v letech 1592-1606." }
+    - { en: "Jan Baptista Mathey carried out the Baroque rebuild in 1676-1694.", cs: "Barokní přestavbu vedl Jan Baptista Mathey v letech 1676-1694." }
+    - { en: "The Rococo rebuild of 1764-1793 is linked to Jan Josef Wirch; the palace still belongs to the Archdiocese of Prague.", cs: "Rokokovou přestavbu z let 1764-1793 spojuje zdroj s Janem Josefem Wirchem; palác dosud patří pražské arcidiecézi." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Arcibiskupský_palác_(Praha)", title: "Arcibiskupský palác (Praha) (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q543225", title: "Wikidata Q543225", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Dating comes from one Czech Wikipedia page; the 1793 end is the end of the Rococo rebuild period. Height not sourced. Verify against pamatkovykatalog.cz if possible."
+  image: null
+
+- id: schwarzenberg-palace
+  name: { cs: "Schwarzenberský palác", en: "Schwarzenberg Palace" }
+  location: { lat: 50.08903, lon: 14.39677, osm: "relation/15317893", wikidata: "Q898695" }
+  district: "Praha 1"
+  summary: { en: "An early Renaissance palace by Hradčany square, easy to spot by its sgraffito-decorated facades. It now shows older art from the National Gallery.", cs: "Raně renesanční palác u Hradčanského náměstí, poznatelný podle sgrafitových fasád. Dnes v něm Národní galerie vystavuje starší umění." }
+  built: [1545, 1567]
+  architect: "Agostino Galli"
+  style: { en: "Early Renaissance", cs: "raná renesance" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1545-1567 for Jan the Younger Popel of Lobkowicz.", cs: "Postaven byl v letech 1545-1567 pro Jana mladšího Popela z Lobkovic." }
+    - { en: "Agostino Galli (Augustin Vlach) designed it, replacing several medieval houses.", cs: "Navrhl ho Agostino Galli (Augustin Vlach), a nahradil několik středověkých domů." }
+    - { en: "The facades are covered in sgraffito, and an 1871 reconstruction led by Josef Schulz helped spread the technique in Czech neo-Renaissance architecture.", cs: "Fasády pokrývá sgrafito a rekonstrukce z roku 1871 pod vedením Josefa Schulze pomohla rozšířit tuto techniku v české novorenesanci." }
+    - { en: "Since 2008 it has housed a National Gallery exhibition of Renaissance, Mannerist and Baroque art.", cs: "Od roku 2008 v něm sídlí expozice Národní galerie renesančního, manýristického a barokního umění." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Schwarzenberský_palác_(Praha)", title: "Schwarzenberský palác (Praha) (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q898695", title: "Wikidata Q898695", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Height not sourced. Only cs Wikipedia/Wikidata read."
+  image: null
+
+- id: our-lady-victorious
+  name: { cs: "Kostel Panny Marie Vítězné", en: "Church of Our Lady Victorious (Prague Infant Jesus)" }
+  location: { lat: 50.08569, lon: 14.40348, osm: "way/30027491", wikidata: "Q1503199" }
+  district: "Praha 1"
+  summary: { en: "A Baroque church in Malá Strana that keeps the Infant Jesus of Prague statue. It began as a Lutheran church and passed to the Carmelites in 1624.", cs: "Barokní kostel na Malé Straně, kde je uložena socha Pražského Jezulátka. Původně byl luterský, roku 1624 ho získali karmelitáni." }
+  built: [1611, 1669]
+  architect: null
+  style: { en: "Early Baroque", cs: "rané baroko" }
+  height_m: null
+  facts:
+    - { en: "A Lutheran church for the German community was built here in 1611-1613.", cs: "V letech 1611-1613 zde vznikl luterský kostel pro německou obec." }
+    - { en: "Emperor Ferdinand II gave it to the Carmelites in 1624.", cs: "Císař Ferdinand II. ho roku 1624 předal karmelitánům." }
+    - { en: "The front was built in 1664 and a tower was added in 1669.", cs: "Průčelí vzniklo roku 1664 a věž přibyla roku 1669." }
+    - { en: "The Infant Jesus statue is of 16th-century Spanish origin; the Discalced Carmelites returned in 1993.", cs: "Socha Jezulátka je španělského původu ze 16. století; bosí karmelitáni se sem vrátili roku 1993." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Church_of_Our_Lady_Victorious", title: "Church of Our Lady Victorious (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q1503199", title: "Wikidata Q1503199", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Style 'Early Baroque' is my reading of 'Baroque' in the source, which gives no architect. Height not sourced. Only Wikipedia/Wikidata read."
+  image: null
+
+- id: petrin-lookout-tower
+  name: { cs: "Petřínská rozhledna", en: "Petřín Lookout Tower" }
+  location: { lat: 50.08351, lon: 14.39510, osm: "way/7645353", wikidata: "Q12256" }
+  district: "Praha 1"
+  summary: { en: "An open steel-lattice tower on Petřín hill, built for an exhibition and often compared to the Eiffel Tower. It is a popular viewpoint over the city.", cs: "Ocelová příhradová rozhledna na vrchu Petřín, postavená pro výstavu a často přirovnávaná k Eiffelově věži. Je oblíbeným vyhlídkovým místem nad městem." }
+  built: 1891
+  architect: null
+  style: { en: "Steel lattice, Eiffel-inspired", cs: "ocelová příhradová konstrukce, inspirovaná Eiffelovkou" }
+  height_m: null
+  facts:
+    - { en: "It was built in 1891 and construction took about four months.", cs: "Postavena byla roku 1891 a stavba trvala zhruba čtyři měsíce." }
+    - { en: "Members of the Club of Czech Tourists started the project.", cs: "Projekt inicioval Klub českých turistů." }
+    - { en: "The founders were inspired by the Eiffel Tower after seeing the 1889 Paris exposition.", cs: "Zakladatele inspirovala Eiffelova věž, kterou viděli na pařížské výstavě roku 1889." }
+    - { en: "Visitors climb 299 steps to the top.", cs: "Na vrchol vede 299 schodů." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Petřín_Lookout_Tower", title: "Petřín Lookout Tower (fact cross-check)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12256", title: "Wikidata Q12256", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  estimate: false
+  note: "Height null: Wikipedia gives 63.5 m but landmark_models records 58.7 m and notes 63.5 is a traditional figure including a lost crown. Architect not fetched. Only Wikipedia/Wikidata read."
+  image: null

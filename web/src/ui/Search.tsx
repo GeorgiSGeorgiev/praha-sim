@@ -2,15 +2,20 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { capitalizeFirst } from './text';
 import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
-import { buildIndex, search, type SearchEntry, type SearchIndex } from '../data/search';
+import { loadContent, type ContentRecord } from '../data/content';
+import { buildIndex, KIND, search, type SearchEntry, type SearchIndex } from '../data/search';
 
 interface Props {
   catalog: Catalog;
   onPick: (e: SearchEntry) => void;
+  /** Hidden places (curiosities, street art) become searchable once found. */
+  isFound?: (r: ContentRecord) => boolean;
 }
 
+const NONE_FOUND = () => false;
+
 /** ARIA combobox over districts, streets and places; "/" focuses it from anywhere. */
-export function Search({ catalog, onPick }: Props) {
+export function Search({ catalog, onPick, isFound = NONE_FOUND }: Props) {
   const [idx, setIdx] = useState<SearchIndex | null>(null);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -18,7 +23,10 @@ export function Search({ catalog, onPick }: Props) {
   const input = useRef<HTMLInputElement>(null);
 
   const load = () => {
-    if (!idx) catalog.global<{ entries: SearchEntry[] }>('search').then((s) => setIdx(buildIndex(s.entries)));
+    if (idx) return;
+    void Promise.all([catalog.global<{ entries: SearchEntry[] }>('search'), loadContent(catalog)]).then(
+      ([s, content]) => setIdx(buildIndex([...(content?.searchEntries(isFound) ?? []), ...s.entries])),
+    );
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -40,11 +48,13 @@ export function Search({ catalog, onPick }: Props) {
     onPick(e);
   };
   const label = (e: SearchEntry) =>
-    e[1] === 4 && e[7]
-      ? t(`poi.kind.${e[7]}` as I18nKey)
-      : e[1] === 4 && e[4]
-        ? t(`poi.${e[4]}` as I18nKey)
-        : t(`kind.${e[1]}` as I18nKey);
+    e[1] === KIND.place && e[7]
+      ? t(e[7] as I18nKey)
+      : e[1] === 4 && e[7]
+        ? t(`poi.kind.${e[7]}` as I18nKey)
+        : e[1] === 4 && e[4]
+          ? t(`poi.${e[4]}` as I18nKey)
+          : t(`kind.${e[1]}` as I18nKey);
 
   return (
     <div class="panel search">

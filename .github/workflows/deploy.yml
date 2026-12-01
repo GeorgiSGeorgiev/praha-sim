@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        spec: [smoke, buildings, view]
+        spec: [smoke, buildings, view, content]
     defaults:
       run:
         working-directory: web

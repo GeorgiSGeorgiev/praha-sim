@@ -25,7 +25,7 @@ export interface DataIndex {
   tiles: TileEntry[];
   tilePath: string;
   attrPath: string;
-  globals: { districts: string; codes: string; search: string; landmarks?: string };
+  globals: { districts: string; codes: string; search: string; landmarks?: string; content?: string };
   attribution: string[];
   content: string;
 }

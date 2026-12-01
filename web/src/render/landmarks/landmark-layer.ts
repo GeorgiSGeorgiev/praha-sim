@@ -68,9 +68,13 @@ export class LandmarkLayer {
     return this.list[Math.round(i)] ?? null;
   }
 
-  /** Tint the landmark whose picking building is `id` (null clears). */
-  highlight(id: number | null): void {
-    this.uSel.value = id === null ? -1 : this.list.findIndex((l) => l.pick[0] === id);
+  /** Tint the selected landmark: by its picking building, or by its id for a place pick (null clears). */
+  highlight(sel: { id: number; place?: string } | null): void {
+    this.uSel.value = !sel
+      ? -1
+      : sel.id >= 0
+        ? this.list.findIndex((l) => l.pick[0] === sel.id)
+        : this.list.findIndex((l) => l.id === sel.place);
   }
 
   dispose(): void {

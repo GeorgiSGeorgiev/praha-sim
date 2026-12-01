@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { capitalizeFirst } from './text';
-import { t, type I18nKey } from '../i18n';
+import { lang, t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
+import { loadContent, pick, type Content } from '../data/content';
 import type { Selection } from '../render/picking';
 import { EraInfo, yearText } from './EraInfo';
+import { Estimate } from './Estimate';
+import { PlaceInfo } from './PlaceInfo';
 
 interface Districts {
   momc: { kod: string; name: string }[];
@@ -17,16 +20,6 @@ interface Props {
   useClass: number | null;
   catalog: Catalog;
   onClose: () => void;
-}
-
-/** Visible "estimate" marker with its explanation (also read by screen readers). */
-function Estimate({ why }: { why: I18nKey }) {
-  return (
-    <span class="estimate" title={t(why)}>
-      {t('info.estimate')}
-      <span class="sr-only">: {t(why)}</span>
-    </span>
-  );
 }
 
 function Row({ label, children }: { label: I18nKey; children: preact.ComponentChildren }) {
@@ -50,17 +43,21 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
   const [rec, setRec] = useState<BuildingAttrs | null>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
+  const [content, setContent] = useState<Content | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let live = true;
     setRec(null);
-    catalog.tileAttrs(selection.tx, selection.tz).then((m) => live && setRec(m.get(selection.id) ?? {}));
+    if (selection.id < 0)
+      setRec({}); // a place without a building of its own (a statue)
+    else catalog.tileAttrs(selection.tx, selection.tz).then((m) => live && setRec(m.get(selection.id) ?? {}));
     return () => {
       live = false;
     };
   }, [selection.tx, selection.tz, selection.id]);
   useEffect(() => {
+    void loadContent(catalog).then(setContent);
     catalog.global<Codes>('codes').then(setCodes);
     catalog.global<Districts>('districts').then((d) => {
       const m = new Map<string, string>();
@@ -68,15 +65,25 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
       setNames(m);
     });
   }, []);
-  useEffect(() => heading.current?.focus(), [selection.id]);
+  useEffect(() => heading.current?.focus(), [selection.id, selection.place]);
 
   const code = (list: keyof Codes, v: unknown) =>
     v === null || v === undefined ? '–' : (codes?.[list][String(v)] ?? String(v));
   const place = (k: unknown) => (typeof k === 'string' ? (names?.get(k) ?? k) : '–');
-  const title = rec
-    ? (rec.name ? capitalizeFirst(rec.name as string) : null) ||
-      (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
-    : t('info.building');
+  const own = selection.place ? content?.byId.get(selection.place) : undefined;
+  const places = own
+    ? [own]
+    : rec && content && selection.id >= 0
+      ? content.forBuilding(selection.id, rec.notable, rec.landmark)
+      : [];
+  const first = places[0];
+  const title = first
+    ? pick(first.name, lang.value)
+    : rec
+      ? (rec.name ? capitalizeFirst(rec.name as string) : null) ||
+        (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
+      : t('info.building');
+  const isBuilding = selection.id >= 0;
   const pois = (rec?.pois as [string | null, number, string | null | undefined][] | undefined) ?? [];
   const poiLabel = (cat: number, kind: string | null | undefined) =>
     t((kind ? `poi.kind.${kind}` : `poi.${cat}`) as I18nKey);
@@ -99,8 +106,12 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
         </button>
       </header>
       {!rec && <p>{t('info.loading')}</p>}
-      {rec && <EraInfo rec={rec} />}
-      {rec && (
+      {places.map((p, i) => (
+        <PlaceInfo key={p.id} rec={p} heading={i > 0} />
+      ))}
+      {places.length > 0 && isBuilding && <h3>{t('info.buildingData')}</h3>}
+      {rec && isBuilding && <EraInfo rec={rec} />}
+      {rec && isBuilding && (
         <dl>
           <Row label="info.use">
             {useClass !== null && t(`use.${useClass}` as I18nKey)}
@@ -146,7 +157,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
           )}
         </>
       )}
-      {rec && (
+      {rec && isBuilding && (
         <p class="small sources">
           {t('info.sources')}: {rec.source === 'ipr3d' ? 'IPR Praha 3D (2020), ' : ''}ČÚZK RÚIAN
           {rec.osm ? ', © OpenStreetMap' : ''}, ČSÚ SLDB 2021

@@ -74,7 +74,9 @@ export function App({ state, tier }: Props) {
     const s = app.state();
     app.look(e[2], e[3], frameDistance(e[1]), s.heading, Math.max(s.pitch, 35), true);
     const id = e[5];
-    if (e[1] === KIND.poi && id) {
+    if (e[1] === KIND.place && !id && e[8]) {
+      app.interaction.select({ tx: 0, tz: 0, id: -1, place: e[8] });
+    } else if ((e[1] === KIND.poi || e[1] === KIND.place) && id) {
       // select the building once its tile is loaded near the new view
       const t0 = performance.now();
       const tryPick = () => {

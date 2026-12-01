@@ -8,7 +8,10 @@ import type { TileView } from './tiles/tile-view';
 export interface Selection {
   tx: number;
   tz: number;
+  /** Building id; -1 for a place without a building of its own (then `place` is set). */
   id: number;
+  /** Curated place id (content.json), e.g. a statue landmark or a found curiosity. */
+  place?: string;
 }
 
 const FLAG_SELECTED = 1;
@@ -39,8 +42,11 @@ export class Picker {
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
-    // a landmark without a building of its own (a statue on a square) has pick id -1: nothing to show
-    if (lm) return lm.pick[0] >= 0 ? { id: lm.pick[0], tx: lm.pick[1], tz: lm.pick[2] } : null;
+    // a landmark without a building of its own (a statue on a square) has pick id -1: a place
+    if (lm)
+      return lm.pick[0] >= 0
+        ? { id: lm.pick[0], tx: lm.pick[1], tz: lm.pick[2] }
+        : { id: -1, tx: lm.pick[1], tz: lm.pick[2], place: lm.id };
     const view = hit.object.userData.tile as TileView;
     const attr = (hit.object as THREE.Mesh).geometry.getAttribute('aBuilding');
     const index = attr.getX(hit.face.a);
@@ -52,7 +58,7 @@ export class Picker {
     this.apply(this.selected, 0);
     this.selected = sel;
     this.apply(sel, FLAG_SELECTED);
-    this.landmarks?.highlight(sel ? sel.id : null);
+    this.landmarks?.highlight(sel);
   }
 
   /** Re-apply the highlight when a tile is (re)loaded at another LOD. */
@@ -68,7 +74,7 @@ export class Picker {
   }
 
   private apply(s: Selection | null, flag: number): void {
-    if (!s) return;
+    if (!s || s.id < 0) return;
     const v = this.tiles.view(s.tx, s.tz);
     if (v) v.setFlag(v.indexOf(s.id), flag);
   }

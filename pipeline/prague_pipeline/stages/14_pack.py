@@ -159,9 +159,12 @@ def run(ctx: Context) -> StageReport:
         notable_rows,
         lambda x, z: float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0]),
         ln.deck_height(lines, bh, dem),
+        (prep.faces, prep.face_start),
     )
     prep.b["flags"] = prep.b["flags"].to_numpy() | lm_flags
     rep.counts["landmarks"] = len(lm_json["landmarks"])
+    # tower parts raised to the IPR body inside their outline (they would have sunk into it)
+    rep.counts["landmark_parts_raised_to_ipr"] = lm_json.pop("lowerThanIpr")
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
     rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
 

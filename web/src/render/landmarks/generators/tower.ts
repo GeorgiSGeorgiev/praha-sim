@@ -4,7 +4,7 @@
 // proportions noted here, and the info panel says the model uses estimates.
 import { frame, Geom, shade, shifted, type Frame, type Rgb } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
-import { pairs, prism, roof, sidesOf, type Look } from './roofs';
+import { CAP_LIFT, pairs, prism, roof, sidesOf, type Look } from './roofs';
 
 /** Default share of the height taken by the masonry body when the record gives no body top. */
 const BODY_SHARE: Record<string, number> = {
@@ -158,7 +158,7 @@ export function tower(
   } else {
     prism(g, f, sides, p.w, p.d, y0, body, look.wall);
   }
-  prism(g, f, sides, p.w, p.d, body - 0.5, body, look.trim, 1.06); // cornice
+  prism(g, f, sides, p.w, p.d, body - 0.5, body + CAP_LIFT, look.trim, 1.06); // cornice
   if (y0 <= lm.ground + 0.5) prism(g, f, sides, p.w, p.d, y0, y0 + 1.2, shade(look.wall, 0.85), 1.04); // plinth
   if (p.gallery !== undefined) {
     const gy = lm.ground + p.gallery;
@@ -171,7 +171,7 @@ export function tower(
     for (let i = 0; i + 1 < st.length; i++) {
       const [n, w, a, b] = st[i]!;
       prism(g, f, n, w, w, lm.ground + a, lm.ground + b, look.wall);
-      prism(g, f, n, w, w, lm.ground + b - 0.4, lm.ground + b, look.trim, 1.08);
+      prism(g, f, n, w, w, lm.ground + b - 0.4, lm.ground + b + CAP_LIFT, look.trim, 1.08);
     }
     const [n, w, a] = st[st.length - 1]!;
     roof(g, f, n, w, w, lm.ground + a, top, p.roof, look.roof, lantern);

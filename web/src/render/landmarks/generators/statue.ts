@@ -4,7 +4,7 @@
 import { frame, shade, shifted, type Frame, type Geom, type Rgb } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
-import { pairs, prism, type Look } from './roofs';
+import { CAP_LIFT, pairs, prism, type Look } from './roofs';
 
 /** A standing figure of height h with its feet at y: a tapered robe, shoulders and a head. */
 export function figure(g: Geom, f: Frame, y: number, h: number, col: Rgb): void {
@@ -104,9 +104,9 @@ export function statue(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
     g.box(f, p.w * 0.7, p.d * 0.7, p.y0 + 0.4 * ph, top, shade(look.wall, 0.95));
   } else {
     g.box(f, p.w, p.d, p.y0, top, look.wall);
-    g.box(f, p.w * 1.04, p.d * 1.04, top - 0.3, top, look.trim); // cornice
+    g.box(f, p.w * 1.04, p.d * 1.04, top - 0.3, top + CAP_LIFT, look.trim); // cornice, a hair above the top
   }
   // the figure fits the plinth: an equestrian group along its long side
-  statueFigure(g, f, p.form ?? 'standing', top, fig, look);
+  statueFigure(g, f, p.form ?? 'standing', top + CAP_LIFT, fig, look);
   void lm;
 }

@@ -4,7 +4,7 @@
 import { frame, shade, shifted, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
-import { anyRoof, pairs, type Look } from './roofs';
+import { anyRoof, CAP_LIFT, pairs, type Look } from './roofs';
 
 const APSE_SIDES = 10; // segments of the half circle
 
@@ -73,7 +73,7 @@ export function hall(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Look
   const f = frame(p.x, p.z, p.az);
   const { body, top } = hallHeights(lm, p);
   g.box(f, p.w, p.d, p.y0, body, look.wall);
-  g.box(f, p.w * 1.01, p.d * 1.01, body - 0.5, body, shade(look.trim, 0.95)); // eave band
+  g.box(f, p.w * 1.01, p.d * 1.01, body - 0.5, body + CAP_LIFT, shade(look.trim, 0.95)); // eave band
   anyRoof(g, f, 4, p.w, p.d, body, top, p.roof, look.roof, look.wall);
   apse(g, lm, p, body, look);
   windows(G, p, body, look);

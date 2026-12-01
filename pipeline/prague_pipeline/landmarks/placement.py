@@ -52,6 +52,44 @@ def _rect(p: dict) -> shapely.Polygon:
     return shapely.Polygon(pts)
 
 
+LOWER_TOL_M = 1.0
+MAX_RAISE = 1.6
+HEIGHT_KEYS = ("bodyTop", "roofTop", "lanternTop", "gallery", "waist", "turretTop", "turretBottom")
+
+
+def _ipr_top(roof_faces: tuple, near: list[int], plan) -> float | None:
+    """Highest IPR roof point inside a tower's outline (vertices inside it; faces that only cross it
+    count with their mean height)."""
+    faces, start = roof_faces
+    best = None
+    for i in near:
+        for f in faces[start[i] : start[i + 1]]:
+            if not shapely.intersects(f, plan):
+                continue
+            c = shapely.get_coordinates(f, include_z=True)
+            inside = shapely.contains_xy(plan, c[:, 0], c[:, 1])
+            z = float(c[inside, 2].max()) if inside.any() else float(c[:, 2].mean())
+            best = z if best is None else max(best, z)
+    return best
+
+
+def _scale_heights(p: dict, k: float) -> None:
+    """Heights of a tower part (m above ground) times k."""
+    for key in HEIGHT_KEYS:
+        if p.get(key) is not None:
+            p[key] = round(float(p[key]) * k, 2)
+    if p.get("stages"):
+        p["stages"] = [[n, w, round(a * k, 2), round(b * k, 2)] for n, w, a, b in p["stages"]]
+    if p.get("spirelets"):
+        n, base, tip, dia = p["spirelets"]
+        p["spirelets"] = [n, None if base is None else round(base * k, 2), round(tip * k, 2), dia]
+    if p.get("platforms"):
+        p["platforms"] = [[round(h * k, 2), w] for h, w in p["platforms"]]
+    for key, v in list((p.get("extra") or {}).items()):
+        if key.endswith("_y_m"):
+            p["extra"][key] = round(v * k, 2)
+
+
 def part_top(p: dict) -> float:
     """Height of a tower part's top above the landmark ground (roof, lantern or body top; else 30 m)."""
     tops = [float(p[k]) for k in ("roofTop", "lanternTop", "bodyTop") if p.get(k) is not None]
@@ -72,6 +110,7 @@ def build(
     notable_rows: dict[str, list[int]],
     ground_at: Ground | None = None,
     deck_at: Ground | None = None,
+    roof_faces: tuple | None = None,
 ) -> tuple[dict, np.ndarray, dict]:
     """(landmarks.json body, extra flags per row of `b`, building_id -> landmark id).
 
@@ -84,6 +123,7 @@ def build(
     tree = shapely.STRtree(fp)
     area = shapely.area(fp)
     base_abs = b["base_abs"].to_numpy(dtype=float)
+    lower: list[list] = []  # [landmark, part, model top, IPR top, scale] where the IPR body was taller
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
     clips: dict[int, list[list[float]]] = {}
@@ -134,6 +174,11 @@ def build(
                 i for i in near if shapely.area(shapely.intersection(fp[i], plan)) >= HIDE_SHARE * area[i]
             ]
             hide.update(inside)
+            # the IPR model's own height inside the tower's outline (its roof faces there)
+            if roof_faces is not None:
+                top = _ipr_top(roof_faces, near, _plan_poly(p, 0.0))
+                if top is not None:
+                    p["_ipr_top"] = top
             rest = [] if replace else sorted((i for i in near if i not in hide), key=lambda i: -share[i])
             hosts.append((p, r, bool(inside) or bool(p.get("fromGround")), rest))
             clip.update(rest)
@@ -169,6 +214,15 @@ def build(
                 p["y0"] = round(ground + p["bottom"], 2)
             elif t == "hall":
                 p["y0"] = round(ground, 2)
+        for p, _r, _own, _rest in hosts:
+            # a model lower than the IPR body inside its own outline would sink into it (holes and
+            # pits around towers and domes): scale its heights up to the measured IPR top
+            it = p.pop("_ipr_top", None)
+            mt = part_top(p)
+            if it is not None and _rest and mt > 0 and it > ground + mt + LOWER_TOL_M:
+                k = min((it - ground) / mt, MAX_RAISE)
+                _scale_heights(p, k)
+                lower.append([rec["id"], p.get("name"), round(ground + mt, 1), round(it, 1), round(k, 2)])
         for p, r, own, rest in hosts:
             # a part with its own (hidden) building starts at the ground; one rising out of a larger
             # building starts at the eave of the building it overlaps most
@@ -231,7 +285,7 @@ def build(
         )
     clip_out = {str(int(ids[i])): v for i, v in clips.items() if not flags[i] & FLAG_LM_HIDE}
     return (
-        {"version": 2, "landmarks": out, "clips": clip_out},
+        {"version": 2, "landmarks": out, "clips": clip_out, "lowerThanIpr": lower},
         flags,
         owner,
     )

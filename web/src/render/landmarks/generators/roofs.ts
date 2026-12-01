@@ -9,6 +9,10 @@ export interface Look {
   dark: Rgb;
 }
 
+/** Caps and bands end this far above the surface they sit on, so no two top faces share a plane
+ * (coplanar faces z-fight and flicker as the camera moves). */
+export const CAP_LIFT = 0.06;
+
 const SIDES: Record<string, number> = { square: 4, rect: 4, hexagon: 6, octagon: 8, circle: 20 };
 export const sidesOf = (plan: string): number => SIDES[plan] ?? 4;
 

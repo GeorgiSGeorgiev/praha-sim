@@ -308,6 +308,12 @@ def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
         "pedestalH": num(p.get("pedestal_h_m")) or 2.0,
         "statueH": num(p.get("statue_h_m")) or 3.5,
         "parapetH": num(p.get("parapet_h_m")) or 1.0,
+        # the deck line and the arch count, for the piers and arches under the deck
+        "x0": round(ax, 2),
+        "z0": round(az, 2),
+        "x1": round(bx, 2),
+        "z1": round(bz, 2),
+        "arches": int(num(p.get("arches")) or 0),
     }
 
 

@@ -8,7 +8,7 @@
 import { shade, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
-import type { Look } from './roofs';
+import { CAP_LIFT, type Look } from './roofs';
 import { attic, gable, pediment } from './facade-crown';
 import { block, column, face, proudAt, type Wall } from './wall';
 
@@ -205,8 +205,8 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
   windows(G, p, w, y0, top, look, gfH);
   order(G, p, w, y0, top, gfH, look);
   if (storeys > 1) block(G.near, w, 0, L, 0.25, y0 + gfH - 0.3, y0 + gfH, look.trim); // string course
-  block(g, w, 0, L, 0.7, top - 0.6, top, look.trim); // main cornice
-  const crown = attic(G, p, w, top, look);
+  block(g, w, 0, L, 0.7, top - 0.6, top + CAP_LIFT, look.trim); // main cornice (above risalit tops)
+  const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
   pediment(g, p, w, crown, look);
   gable(g, p, w, crown, look);
 }

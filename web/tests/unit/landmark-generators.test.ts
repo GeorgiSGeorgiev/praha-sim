@@ -168,6 +168,28 @@ describe('landmark generators', () => {
       ]),
     );
     expect(two.G.main.triangles).toBe(2 * one.G.main.triangles);
-    expect(one.box.max[1]).toBeCloseTo(190 + 1 - 0.2 + 2 + 3.5, 1);
+    expect(one.box.max[1]).toBeCloseTo(190 + 1 - 0.2 + 2 + 0.06 + 3.5, 1);
+    // with the deck line, piers and arches are built under the deck
+    const arched = build(
+      landmark('bridge', [
+        {
+          ...base,
+          type: 'parapet',
+          w: 9.5,
+          x0: -100,
+          z0: 0,
+          x1: 100,
+          z1: 0,
+          statues: [
+            [-40, 4.3, 0, -1, 190],
+            [-40, -4.3, 0, 1, 190],
+            [0, 4.3, 0, -1, 190],
+            [40, 4.3, 0, -1, 190],
+          ],
+        },
+      ]),
+    );
+    expect(arched.G.main.triangles).toBeGreaterThan(4 * one.G.main.triangles + 100);
+    expect(arched.box.min[1]).toBeLessThan(190 - 10); // piers reach down to the water
   });
 });

@@ -29,8 +29,10 @@ FLAG_LM_HIDE, FLAG_LM_CLIP = 64, 128  # building flags (section 1), see docs/sch
 REPLACE_KINDS = {"lattice-tower", "tv-tower", "gate-tower"}
 HIDE_SHARE = 0.6  # a building with this share of its footprint inside a part is hidden
 CLIP_MARGIN_M = 1.0  # clip circle = half the plan diagonal plus this
-CLIP_BELOW_M = 0.3  # faces whose centroid is above (part base - this) are dropped
+CLIP_BELOW_M = 0.3  # faces above (part base - this) inside the tower's plan are dropped
+PLAN_HIDE_MARGIN_M = 1.5  # a building this close to a tower's plan may be hidden as part of it
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
+PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 FREE_TYPES = {"facade", "portico", "statue", "parapet"}  # never hide or clip
 
 Ground = Callable[[float, float], float]
@@ -47,6 +49,14 @@ def _rect(p: dict) -> shapely.Polygon:
         for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
     ]
     return shapely.Polygon(pts)
+
+
+def _plan_poly(p: dict, margin: float) -> shapely.Polygon:
+    """A tower's plan (square or rect at its bearing, else round) grown by `margin` metres."""
+    if PLAN_SIDES.get(p["plan"], 4) == 4:
+        q = dict(p, w=p["w"] + 2 * margin, d=p["d"] + 2 * margin)
+        return _rect(q)
+    return shapely.Point(p["x"], p["z"]).buffer(max(p["w"], p["d"]) / 2 + margin, quad_segs=8)
 
 
 def build(
@@ -110,7 +120,12 @@ def build(
             disc = shapely.Point(p["x"], p["z"]).buffer(r, quad_segs=8)
             near = [int(i) for i in tree.query(disc, predicate="intersects")]
             share = {i: shapely.area(shapely.intersection(fp[i], disc)) for i in near}
-            inside = [i for i in near if share[i] >= HIDE_SHARE * area[i]]
+            # hidden: buildings mostly inside the tower's own plan (a little enlarged), not the wider
+            # clip circle, which also swallowed chapels and wings beside a tower and left gaps
+            plan = _plan_poly(p, PLAN_HIDE_MARGIN_M)
+            inside = [
+                i for i in near if shapely.area(shapely.intersection(fp[i], plan)) >= HIDE_SHARE * area[i]
+            ]
             hide.update(inside)
             rest = [] if replace else sorted((i for i in near if i not in hide), key=lambda i: -share[i])
             hosts.append((p, r, bool(inside) or bool(p.get("fromGround")), rest))
@@ -154,8 +169,19 @@ def build(
             if rest:
                 p["r"] = round(r, 2)
             for i in rest:
+                # the circle bounds the search; the worker drops only faces inside the tower's own plan
+                # (half width, half depth, front bearing, sides), so no ring of roof goes missing
                 clips.setdefault(i, []).append(
-                    [p["x"], p["z"], round(r, 2), round(p["y0"] - CLIP_BELOW_M, 2)]
+                    [
+                        p["x"],
+                        p["z"],
+                        round(r, 2),
+                        round(p["y0"] - CLIP_BELOW_M, 2),
+                        round(p["w"] / 2, 2),
+                        round(p["d"] / 2, 2),
+                        p["az"],
+                        PLAN_SIDES.get(p["plan"], 4),
+                    ]
                 )
         for p in parts:
             p.setdefault("y0", round(ground, 2))

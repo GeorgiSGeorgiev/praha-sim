@@ -134,7 +134,7 @@ describe('landmark clipping in the worker', () => {
   }
 
   it('drops a hidden building and clips faces inside a circle above its base', () => {
-    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230]));
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4]));
     const o = new Out();
     square(o, 10); // at absolute 210: below the clip base, kept
     square(o, 40); // at 240, inside the circle: dropped
@@ -145,7 +145,7 @@ describe('landmark clipping in the worker', () => {
   });
 
   it('keeps a large roof face whose centre is in the circle but whose corners are not (no hole)', () => {
-    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230]));
+    const clips = clipsFrom(new Float64Array([7, 1000.5, 2000.5, 2, 230, 1.5, 1.5, 0, 4]));
     const o = new Out();
     const v = o.vcount;
     for (const [x, z] of [
@@ -157,5 +157,45 @@ describe('landmark clipping in the worker', () => {
     o.tri(v, v + 1, v + 2); // centroid (0.33, 0.33): inside the circle at (0.5, 0.5)
     landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
     expect(o.idx.length).toBe(3);
+  });
+
+  it('keeps the roof around the foot of a tower: only faces inside its own plan go', () => {
+    // a 4 m square tower at (1005, 2005); its clip circle (r 4) is wider than its plan
+    const clips = clipsFrom(new Float64Array([7, 1005, 2005, 4, 230, 2, 2, 0, 4]));
+    const o = new Out();
+    const tri = (pts: [number, number][]) => {
+      const v = o.vcount;
+      for (const [x, z] of pts) o.vert(x, 40, z, 0, 1, 0, 0, 0, 0, 1);
+      o.tri(v, v + 1, v + 2);
+    };
+    tri([
+      [4, 4],
+      [6, 4],
+      [5, 6],
+    ]); // inside the tower plan: dropped
+    tri([
+      [7.8, 4],
+      [8.3, 4],
+      [8, 6],
+    ]); // in the circle but beside the tower: kept (it was a hole before)
+    landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(3);
+  });
+
+  it('tests octagonal and round plans by their own shape', () => {
+    for (const sides of [8, 0]) {
+      const clips = clipsFrom(new Float64Array([7, 1005, 2005, 6, 230, 2, 2, 22.5, sides]));
+      const o = new Out();
+      const v = o.vcount;
+      for (const [x, z] of [
+        [7.3, 7.3],
+        [7.4, 7.3],
+        [7.3, 7.4],
+      ])
+        o.vert(x!, 40, z!, 0, 1, 0, 0, 0, 0, 1); // 3.3 m out on the diagonal: outside both plans
+      o.tri(v, v + 1, v + 2);
+      landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+      expect(o.idx.length).toBe(3);
+    }
   });
 });

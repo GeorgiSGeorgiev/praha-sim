@@ -1,32 +1,51 @@
-// Landmark parts in the generic massing (M2b round 7 part 4, pipeline pack/landmarks.py): a building
-// replaced by a landmark model is dropped, and one a landmark part rises out of (a town hall tower,
-// a museum dome) loses the faces inside the part's circle above the part's base. The parametric
-// model (render/landmarks/) draws those parts instead.
+// Landmark parts in the generic massing (pipeline prague_pipeline/landmarks/placement.py): a building
+// replaced by a landmark model is dropped, and one a landmark tower rises out of (a town hall tower,
+// a cathedral tower, a museum dome) loses the faces inside the tower's plan above the tower's base.
+// The parametric model (render/landmarks/) draws the tower instead.
+//
+// Only faces whose three corners all lie inside the tower's own plan (square, hexagon, octagon or
+// round, at its bearing, plus a small margin) are dropped. Clipping by a wider circle, or by face
+// centroids, removed the roof around the foot of the tower and long nave and gable triangles, which
+// left holes between the tower and the building (St Vitus, the Old Town Hall).
 import { BFLAG, TILE } from '../../data/tile';
 import type { Out } from './mesh-out';
 
-const PLAN_SLACK = 1.1; // squared-radius slack for vertices on the circle edge
-
-function inside(p: ArrayLike<number>, i: number, cx: number, cz: number, r2: number): boolean {
-  const dx = p[i]! - cx;
-  const dz = p[i + 2]! - cz;
-  return dx * dx + dz * dz < r2;
-}
-
-/** Building id -> clip circles [x, z, r, y]* in scene coords and absolute metres. */
+/** Building id -> clips [x, z, r, y, half w, half d, azimuth, sides]* (scene coords, absolute m). */
 export type Clips = Map<number, number[]>;
 
-/** Clip circles from the flat [id, x, z, r, y]* list the main thread sends once. */
+const STRIDE = 8; // per clip in a building's list (the flat list adds the id in front)
+const MARGIN = 0.4; // m beyond the plan: a face on the tower's wall line still counts as inside
+
+/** Clips from the flat [id, x, z, r, y, hw, hd, az, sides]* list the main thread sends once. */
 export function clipsFrom(flat: Float64Array | null): Clips {
   const out: Clips = new Map();
   if (!flat) return out;
-  for (let i = 0; i + 4 < flat.length; i += 5) {
+  for (let i = 0; i + STRIDE < flat.length; i += STRIDE + 1) {
     const id = flat[i]!;
     let list = out.get(id);
     if (!list) out.set(id, (list = []));
-    list.push(flat[i + 1]!, flat[i + 2]!, flat[i + 3]!, flat[i + 4]!);
+    for (let k = 1; k <= STRIDE; k++) list.push(flat[i + k]!);
   }
   return out;
+}
+
+/** Is the point (dx, dz) from the plan centre inside the plan (u across, v along the front)? */
+function inPlan(dx: number, dz: number, hw: number, hd: number, az: number, sides: number): boolean {
+  const a = (az * Math.PI) / 180;
+  const u = dx * Math.cos(a) + dz * Math.sin(a);
+  const v = dx * Math.sin(a) - dz * Math.cos(a);
+  const w = hw + MARGIN;
+  const d = hd + MARGIN;
+  if (sides === 0) return (u * u) / (w * w) + (v * v) / (d * d) <= 1; // round (or oval)
+  if (sides === 4) return Math.abs(u) <= w && Math.abs(v) <= d;
+  // regular polygons with flats at hw across: test the flats of every direction
+  const n = sides;
+  for (let k = 0; k < n; k++) {
+    const t = Math.PI / n + (2 * Math.PI * k) / n; // the lathe puts corners at pi/n + 2 pi k/n
+    const m = t + Math.PI / n; // flat normal between corners k and k + 1
+    if (u * Math.cos(m) + v * Math.sin(m) > w) return false;
+  }
+  return true;
 }
 
 /**
@@ -59,24 +78,20 @@ export function landmarkFinish(
     const a = 3 * idx[t]!;
     const b = 3 * idx[t + 1]!;
     const d = 3 * idx[t + 2]!;
-    const x = (p[a]! + p[b]! + p[d]!) / 3 + ox;
     const y = (p[a + 1]! + p[b + 1]! + p[d + 1]!) / 3 + base;
-    const z = (p[a + 2]! + p[b + 2]! + p[d + 2]!) / 3 + oz;
     let drop = false;
-    for (let k = 0; k < c.length && !drop; k += 4) {
+    for (let k = 0; k < c.length && !drop; k += STRIDE) {
+      if (y <= c[k + 3]!) continue;
       const cx = c[k]! - ox;
       const cz = c[k + 1]! - oz;
-      const r2 = c[k + 2]! * c[k + 2]! * PLAN_SLACK;
-      const dx = x - c[k]!;
-      const dz = z - c[k + 1]!;
-      // only faces wholly inside the circle in plan: a long nave roof or gable triangle whose centre
-      // happens to fall in the circle stays (the model covers its inner part) instead of leaving a hole
+      const hw = c[k + 4]!;
+      const hd = c[k + 5]!;
+      const az = c[k + 6]!;
+      const n = c[k + 7]!;
       drop =
-        y > c[k + 3]! &&
-        dx * dx + dz * dz < c[k + 2]! * c[k + 2]! &&
-        inside(p, a, cx, cz, r2) &&
-        inside(p, b, cx, cz, r2) &&
-        inside(p, d, cx, cz, r2);
+        inPlan(p[a]! - cx, p[a + 2]! - cz, hw, hd, az, n) &&
+        inPlan(p[b]! - cx, p[b + 2]! - cz, hw, hd, az, n) &&
+        inPlan(p[d]! - cx, p[d + 2]! - cz, hw, hd, az, n);
     }
     if (drop) continue;
     idx[w] = idx[t]!;

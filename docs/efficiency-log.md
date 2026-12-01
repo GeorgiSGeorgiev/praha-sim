@@ -252,3 +252,19 @@ Track whether that actually happens.
   - Overpass was often rate-limited, so the researchers used the maps.mail.ru mirror.
   - `run-perf` place lookups fail after the first viewpoint in custom lists. Using `--only` per viewpoint works around it.
 - Setup change proposed: a short checklist in `perf-check`. After visual changes, shoot close and steep views of every touched object, plus a contact sheet. Applied below.
+
+### 2026-12-01 — M3 part 1 — content plumbing, coordinate check, landmark facts in the info panel
+- Outcome: done and pushed. 51 landmark facts records plus 80 notable summaries in the panel; 212 located records checked against OSM and Wikidata.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 4 (L1 43k, L2 44k, L3 46k, L4 49k), running in parallel in the background while the pipeline was written.
+- Files read (approx.): 35; large reads avoided via: `pp inspect` (layer columns), `pp stats`, and a short Python print of the curated fields instead of opening the YAML.
+- Rework:
+  - Spot checks fixed 2 dates (Týn start rounded to 1300; National Theatre 1867), 2 misspelled names, and English role notes inside architect names.
+  - Batch L3 had dropped diacritics in the English text.
+- Helped:
+  - Reading the OSM shapes from the local extract with a `where` filter (20 s, no network) made the coordinate check cheap enough to block the build.
+  - Copying `location` from `landmark_models` kept the ids consistent.
+- Hurt / missing:
+  - The researchers did not run `validate-curated` (no shell).
+  - Most researchers fell back to Wikipedia because official NPÚ pages were not reached, so confidence stays medium.
+- Setup change proposed: the curate-facts skill now documents `landmarks.yaml`, `places.yaml`, `office_centres.yaml` and `pp check-coords` (applied).

@@ -2,50 +2,59 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M2b — Prague look (round 8 done and scored: 3.13; gate NOT met)
-Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era lens shows no glaring district errors.
-- User decisions (2026-11-29/30):
-  - push at the end of each part; report misses honestly; **everything must be free**
-  - IPR tree points approved; CC0 ambientCG textures allowed (none used yet)
-  - "get this phase as good as possible before proceeding" (2026-11-30)
-  - **every LOD change must blend, never pop**, now and for future vehicles and pedestrians (memory: blend-detail-changes)
+## Current milestone: M3 — Content (part 1 of 10 done)
+Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
+- User decisions:
+  - 2026-12-01: M3 started with the M2b visual gate still open (3.13 of 4.0). The M2b list below is a backlog for later polish rounds.
+  - Standing rules: push at the end of each part; everything free; estimates shown as estimates; every LOD change blends.
+- Plan: 10 parts, each pushed on its own:
+  1. Plumbing and landmark facts
+  2. Curiosities
+  3. Street art
+  4. Services, utilities, government
+  5. Sports, pools, cemeteries
+  6. Tourism
+  7. Companies
+  8. District economics
+  9. "About the data" screen
+  10. Interim efficiency report (`docs/EFFICIENCY_REPORT.md`, interim section)
 
-## Round 7 (2026-11-30/12-01): ground floors, LOD cross-fades, shadow cascades, RÚIAN year check, first 16 landmark models (git log)
+## M3 part 1 (2026-12-01), pushed
+- **Pipeline `15_content`** (`prague_pipeline/content/`):
+  - Loads the content YAML files and checks every position against its OSM object and Wikidata point. A failure stops the build, and `pp check-coords` lists the failures.
+  - Links records to buildings and writes `content.json.gz`. `pp publish` adds it to index.json. Format in `docs/schemas.md`.
+- **Data:** `landmarks.L1–L4.yaml`, 51 landmark facts records (3–5 facts each, en and cs), merged with the 80 notable summaries.
+  - All are coordinate-checked: 51/51 landmarks, 80/80 notable, 81/81 models.
+  - Confidence is medium, from Wikipedia and Wikidata sources. Heights the sources do not publish are marked as estimates.
+- **Web:**
+  - `data/content.ts`, `ui/PlaceInfo.tsx`: summary, facts, dates, estimate badges, sources and verified date, and an opt-in Commons photo.
+  - Statues with no building open as places (`Selection.place`).
+  - Search kind 5 (curated places), ranked before streets.
+- **Tests:** `pipeline/tests/test_content.py` (plus a `-m data` invariant), `web/tests/unit/content.test.ts`, and the e2e `content.spec.ts`, added to the CI matrix.
+- Dev helper: `web/tests/e2e/shot-search.mjs` searches a place and takes a screenshot.
 
-## Round 8 (2026-12-01), all pushed (git log up to fb88f7f; `docs/schemas.md`)
-- **Frames:**
-  - LOCAL_PROJ +towgs84=0 (the scene was ~117 m off true WGS84).
-  - One WGS84↔5514 transformation for everything (`crs.py`). The IPR ArcGIS layers are fetched in WGS84, because they were ~11 m off when ArcGIS reprojected them.
-  - The `14_pack ground_alignment` check: roads hit the IPR road raster at 98 % at zero offset.
-- **Terrain and water:**
-  - Terrain graded to smoothed road and rail profiles (`pack/grading.py`, fixes the Letná embankment).
-  - Shore-exact water (ground class 31) with quay walls.
-- **Tunnels:** portals on connected tunnels, one merged portal per group of mouths, the hill kept above the mouth.
-- **Bridges:** parapets on outer edges only; sidewalk decks merged; tram decks drawn as surface only.
-- **Landmarks:**
-  - 16 → 80 models (78 drawn) through the modular pipeline: `prague_pipeline/landmarks/`, `web/src/render/landmarks/generators/`, `docs/landmark-models.md`, `facade-kit` skill.
-  - Charles Bridge statues; clips by the tower's plan and up to its top, so no holes.
-  - The Municipal House keeps its IPR dome.
-- **Perf, pixel-identical:** building chunks, tree collapse, water-only alphaTest, shader warm-up. Medium 25.5 → 24.2 ms, Low 19.3 → 18.1 ms (mean of means).
-- **Look:**
-  - Grass detail (+1 ms), seasonal ground, an optional snow switch.
-  - Conifers as cones, OSM vineyards with rows (class 32).
-  - U Hybernů and Palladium historic fronts.
+## Next steps (M3)
+2. Curiosities, 40–60, research running:
+   - markers fading in (`fade.ts`), discovery by zoom, a found n/N tracker in localStorage, district hints;
+   - then the first perf check of M3.
+3. Street-art gallery: placeholders only, never the artwork.
+4. Places: government, utilities and services, new OSM categories, and a services lens. Then parts 5–10.
 
-## Next steps (in order; the reviewer's top fixes, docs/visual-benchmark.md 2026-12-01)
-1. Near trees: shard-like gaps in the crowns of old-town-square-near and parizska-near (tree-look twig and crown shapes).
-2. Ground floors: real portals, shopfront glazing and arcades (facade shader and kits), about 10 viewpoints.
-3. Cubist villas under Vyšehrad: tagged records, a faceted corner kit and a preset (2.5 and 2.8 now).
-4. Facade repetition and grey modern blocks: per-building rhythm and cladding variety.
-5. Lighting: lift the shadow fill in a low winter sun; street lamps and floodlit landmarks at night.
-6. Check the low-confidence landmark positions (New Town Hall tower, Salvator towers, Vítkov statue).
+## M2b backlog (from docs/visual-benchmark.md 2026-12-01)
+- Near-tree crown gaps
+- Ground-floor portals and shopfronts
+- Cubist villas
+- Facade variety
+- Night lighting
+- Low-confidence landmark positions
 
 ## Blockers / decisions for you
-- **Visual gate:** 3.13 against 4.0 after 8 rounds. Decide whether to keep polishing M2b or start M3 with the gate open.
-- **Accuracy:** era accuracy is 57.4 % on honest labels against the 85 % target; more sourced notable records are the main lever.
-- **Orthophoto roof colours:** blocked, because no open licence is stated.
-- **Carried over:** ZSJ 342068 has no census row; 477 buildings have estimated heights; 40 % of roads use the default speed.
+- **Carried over:**
+  - Era accuracy is 57.4 % against the 85 % target.
+  - Orthophoto roof colours have no stated licence.
+  - ZSJ 342068 has no census row.
+- **Duplicate record:** Vítkov exists twice (`vitkov-memorial` as a model, `vitkov-national-monument` as a notable record). Both are outside the pilot. To unify later.
 
 ## Latest perf / benchmark
-- Perf (2026-12-01, round 8, UHD 630, 1080p): Medium mean of means 24.2 ms (worst Malá Strana tower 32.3, draws ≤ 290); Low 18.1 ms (heap ≤ 677 MB). Grass detail adds about 1 ms.
-- Visual benchmark: **3.13** (2026-12-01, rounds 7–8, same 19 ids as before; round 6 was 2.95).
+- Perf (2026-12-01, round 8, UHD 630, 1080p): Medium mean of means 24.2 ms (worst Malá Strana tower 32.3 ms, at most 290 draws); Low 18.1 ms. M3 part 1 adds no render work.
+- Visual benchmark: **3.13** (2026-12-01).

@@ -26,6 +26,10 @@ Done when (ARCHITECTURE §11): the visual benchmark averages ≥ 4/5 and the era
 - Frame: LOCAL_PROJ +towgs84=0, so the scene is on true WGS84 (it was ~117 m off). Terrain graded to smoothed road and rail profiles (`pack/grading.py`; Letná embankment fixed). Terrain ends at the shore (ground class 31 + quay walls). Tunnel portals, rails, parapets on every bridge. Unknown use filled from places.
 - Landmarks 16 → 80 with the modular pipeline (`prague_pipeline/landmarks/`, `web/.../generators/`, `docs/landmark-models.md`). Charles Bridge has its 30 statues. The clip holes are fixed.
 - Perf, pixel-identical: Medium 25.5 → 24.2 ms, Low 19.3 → 18.1 ms mean of means. U Hybernů and the Palladium front are now historic records.
+- Follow-up (user, 2026-12-01 afternoon):
+  - **Shifted ground:** the IPR ArcGIS land-use and tree layers came reprojected by ArcGIS (~11 m off). They are now fetched in WGS84, and all WGS84↔5514 goes through `crs.py`. `14_pack ground_alignment` = 98.3 % at zero offset.
+  - Tower clips use the tower's own plan, so St Vitus and the Orloj have no gaps.
+  - Tunnel portals: one per tube, real sizes, and the hill is kept above the mouth.
 
 ## Next steps (in order)
 1. CI check of the last two pushes (b8eb9d2, bf3ba85); a visual-reviewer benchmark round, then a new score in `docs/visual-benchmark.md` (NOT done in round 8).

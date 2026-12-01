@@ -1,0 +1,395 @@
+# Parametric model parts for landmark batch G (19th-20th century landmarks). Verified 2026-12-01.
+# Method: the Overpass API was unreachable on 2026-12-01, so outlines come from the OpenStreetMap Nominatim search API
+#   (same OSM geometry, JSON polygons), plus the one Overpass reply obtained for the Fanta building:part ways (read through a text summariser,
+#   so its coordinates are rounded to 6 decimals and could carry a transcription slip).
+#   plan sizes = edge lengths of the outline (flat-earth, 1 deg lat = 111231 m, 1 deg lon = 71364 m); azimuth_deg = bearing of the front (compass, clockwise from north).
+#   Heights: OSM `height` tags where present, else cs.wikipedia numbers (numbers only), else `estimate: true` with a note.
+# `source: N` points to the record's `sources` list (0-based). `measured: osm` marks values taken from OSM outlines.
+# Every colour is an estimate. Statues are stylised shapes only.
+
+- id: main-station-fanta
+  name: { cs: "Praha hlavní nádraží, Fantova budova", en: "Prague main station, Fanta building" }
+  kind: station
+  location: { lat: 50.08320, lon: 14.43530, osm: "way/456119703" }
+  height_m: { value: 35, source: 0 }
+  parts:
+    - name: "south tower"
+      lat: 50.083095
+      lon: 14.435078
+      osm: "way/456119701"
+      plan: square
+      plan_w_m: { value: 9.0, estimate: true, note: "bounding size of the irregular OSM outline, about 9 x 9 m" }
+      plan_d_m: { value: 9.0, estimate: true }
+      azimuth_deg: { value: 115, measured: osm }
+      body_top_m: { value: 32, measured: osm }
+      roof: dome
+      roof_top_m: { value: 35, source: 0 }
+      openings: "tall arched windows in the upper stage"
+    - name: "north tower"
+      lat: 50.083344
+      lon: 14.435243
+      osm: "way/456119702"
+      plan: square
+      plan_w_m: { value: 9.0, estimate: true }
+      plan_d_m: { value: 9.0, estimate: true }
+      azimuth_deg: { value: 115, measured: osm }
+      body_top_m: { value: 32, measured: osm }
+      roof: dome
+      roof_top_m: { value: 35, source: 0 }
+      openings: "same as the south tower"
+    - name: "central hall"
+      lat: 50.08319
+      lon: 14.43528
+      osm: "way/456119703"
+      plan: rect
+      plan_w_m: { value: 31, measured: osm, note: "distance between the tower centres, along the front" }
+      plan_d_m: { value: 25, measured: osm }
+      azimuth_deg: { value: 295, measured: osm }
+      body_top_m: { value: 20, source: 0 }
+      roof: gabled
+      roof_top_m: { value: 26, source: 0 }
+      windows: { rows: 1, per_side: 3, shape: arched }
+    - type: facade
+      name: "front between the towers"
+      from: { lat: 50.083080, lon: 14.435013 }
+      to: { lat: 50.083325, lon: 14.435198 }
+      faces_deg: { value: 295, measured: osm }
+      base_m: 0
+      eave_m: { value: 20, source: 0 }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 5, estimate: true }
+      ground: portal
+      gable: { shape: curved, width_m: { value: 18, estimate: true }, height_m: { value: 6, estimate: true } }
+  colours: { wall: "#E2CDA2", roof: "#B97756", trim: "#CDBB93", estimate: true }
+  materials: { wall: plaster-sandstone, roof: tile-metal }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/456119703", title: "OpenStreetMap building:part ways of the station (Overpass query 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (Fanta building 1901-1909, honey plaster, two sandstone towers; numbers only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Tower heights (35, dome 3 m), hall eave 20 and ridge 26, and the part outlines are OSM building:part tags with no second source. The OSM front line (bearing 25 deg, front faces 295 deg) is inferred from the tower and hall edges; I did not verify which side faces Wilsonova. Storeys, bays and the curved gable are my estimates. The 233 m platform hall (18 m high steel arches) is not modelled: no outline or position was obtained. No Wikidata id or whole-building OSM id was found."
+
+- id: industrial-palace
+  name: { cs: "Průmyslový palác", en: "Industrial Palace (Výstaviště)" }
+  kind: hall
+  location: { lat: 50.10671, lon: 14.43030, osm: "way/9113424", wikidata: "Q12047455" }
+  height_m: { value: 51, source: 1 }
+  parts:
+    - name: "central tower"
+      lat: 50.10673
+      lon: 14.42984
+      plan: square
+      plan_w_m: { value: 9, estimate: true }
+      plan_d_m: { value: 9, estimate: true }
+      azimuth_deg: { value: 156, measured: osm }
+      body_top_m: { value: 42, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 51, source: 1 }
+      openings: "tall windows, a clock stage near the top"
+    - name: "main exhibition hall"
+      type: hall
+      lat: 50.10672
+      lon: 14.43040
+      osm: "way/9113424"
+      plan: rect
+      plan_w_m: { value: 142, measured: osm }
+      plan_d_m: { value: 53, measured: osm }
+      azimuth_deg: { value: 156, measured: osm }
+      body_top_m: { value: 14, estimate: true }
+      roof: barrel
+      roof_top_m: { value: 22, estimate: true }
+      windows: { rows: 2, per_side: 30, shape: arched }
+    - name: "west wing hall"
+      type: hall
+      lat: 50.10630
+      lon: 14.42894
+      osm: "way/949629835"
+      plan: rect
+      plan_w_m: { value: 90, measured: osm }
+      plan_d_m: { value: 39, measured: osm }
+      azimuth_deg: { value: 161, measured: osm }
+      body_top_m: { value: 12, estimate: true }
+      roof: barrel
+      roof_top_m: { value: 17, estimate: true }
+      windows: { rows: 2, per_side: 20, shape: arched }
+  colours: { wall: "#D8CFB8", roof: "#9DB1B4", trim: "#6E8272", estimate: true }
+  materials: { wall: iron-glass-plaster, roof: glass }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/9113424", title: "OpenStreetMap Průmyslový palác outlines ways 9113424 and 949629835 (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Pr%C5%AFmyslov%C3%BD_pal%C3%A1c", title: "cs.wikipedia Průmyslový palác (tower 51 m; reconstruction completed Sept 2026; numbers only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Plan sizes and bearings are measured from the two OSM outlines (the main one is tagged building=construction, height 4, from the 2022-2026 reconstruction). Only the 51 m tower height has a source. Tower position is the Wikipedia coordinate at the junction of the two outlines. Eave and ridge heights of both halls and the tower base are estimates; I did not find a published hall height. Which end the tower stands on is unconfirmed."
+
+- id: veletrzni-palac
+  name: { cs: "Veletržní palác", en: "Trade Fair Palace" }
+  kind: museum
+  location: { lat: 50.10127, lon: 14.43233, osm: "relation/18088834", wikidata: "Q496259" }
+  height_m: { value: 37, source: 1 }
+  parts:
+    - name: "main block"
+      role: skip
+      lat: 50.10127
+      lon: 14.43233
+      osm: "relation/18088834"
+      plan: rect
+      plan_w_m: { value: 131, measured: osm }
+      plan_d_m: { value: 71, measured: osm }
+      azimuth_deg: { value: 82, measured: osm }
+      body_top_m: { value: 37, source: 1 }
+      roof: flat
+    - type: facade
+      name: "east front on Dukelských hrdinů"
+      from: { lat: 50.100665, lon: 14.432929 }
+      to: { lat: 50.101843, lon: 14.432667 }
+      faces_deg: { value: 82, measured: osm }
+      base_m: 0
+      eave_m: { value: 37, source: 1 }
+      storeys: { value: 7, source: 0 }
+      bays: { value: 32, estimate: true }
+      ground: plain
+  colours: { wall: "#D9CFCF", roof: "#8A8A8A", trim: "#BDB5B0", estimate: true }
+  materials: { wall: concrete-plaster, roof: flat }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/18088834", title: "OpenStreetMap Veletržní palác relation (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Veletr%C5%BEn%C3%AD_pal%C3%A1c", title: "cs.wikipedia Veletržní palác (130 x 70 x 37 m; numbers only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Outline 131 x 71 m agrees with the published 130 x 70 x 37 m. The facade end coordinates are the SE and NE corners of the OSM relation; that the main front faces east (towards Dukelských hrdinů) is inferred from the tram stop position, not read from a source. Storeys 7 is the OSM building:levels tag. Bay count is an estimate. Wall colour is the OSM building:colour tag, roof and trim are guesses. The inner glass hall is not modelled."
+
+- id: hanavsky-pavilon
+  name: { cs: "Hanavský pavilon", en: "Hanavský Pavilion" }
+  kind: pavilion
+  location: { lat: 50.09366, lon: 14.41261, osm: "way/28701169", wikidata: "Q187177" }
+  height_m: { value: 14, estimate: true }
+  parts:
+    - name: "pavilion hall"
+      lat: 50.09366
+      lon: 14.41261
+      osm: "way/28701169"
+      plan: rect
+      plan_w_m: { value: 15, measured: osm }
+      plan_d_m: { value: 13, measured: osm }
+      azimuth_deg: { value: 56, measured: osm }
+      body_top_m: { value: 9, estimate: true }
+      roof: hipped
+      roof_top_m: { value: 14, estimate: true }
+      windows: { rows: 2, per_side: 4, shape: arched }
+  colours: { wall: "#E6E0CC", roof: "#5E7F6A", trim: "#B8A26A", estimate: true }
+  materials: { wall: cast-iron-glass, roof: sheet }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28701169", title: "OpenStreetMap Hanavský pavilon outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Hanavsk%C3%BD_pavilon", title: "cs.wikipedia Hanavský pavilon (1891, Haiser and Hercík, cast iron; no dimensions)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Footprint is the OSM outline (about 15 x 13 m, two levels). No source gives a height, so eave 9 and top 14 are estimates; the real roofline has a taller central part that I did not model. The outline has a small projecting bay that was ignored."
+
+- id: vitkov-memorial
+  name: { cs: "Národní památník na Vítkově", en: "National Monument on Vítkov" }
+  kind: monument
+  location: { lat: 50.08853, lon: 14.45019, osm: "relation/5389879", wikidata: "Q3333173" }
+  height_m: { value: 31.5, source: 1 }
+  parts:
+    - name: "monument block"
+      lat: 50.08853
+      lon: 14.45019
+      osm: "relation/5389879"
+      plan: rect
+      plan_w_m: { value: 105, measured: osm, note: "OSM outline length; Wikipedia gives 143 m" }
+      plan_d_m: { value: 24, measured: osm }
+      azimuth_deg: { value: 166, measured: osm }
+      body_top_m: { value: 31.5, source: 1 }
+      roof: flat
+    - type: statue
+      name: "Jan Žižka equestrian statue (stylised)"
+      lat: 50.08830
+      lon: 14.44940
+      form: equestrian
+      plinth_w_m: { value: 7, estimate: true }
+      plinth_d_m: { value: 12, estimate: true }
+      plinth_h_m: { value: 13, estimate: true, note: "22 m total minus the 9 m figure" }
+      figure_h_m: { value: 9, source: 1 }
+      azimuth_deg: { value: 250, estimate: true }
+  colours: { wall: "#A39C93", roof: "#6B6B6B", trim: "#8C857B", estimate: true }
+  materials: { wall: granite-clad, roof: flat }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/5389879", title: "OpenStreetMap Národní památník na Vítkově outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/N%C3%A1rodn%C3%AD_pam%C3%A1tn%C3%ADk_na_V%C3%ADtkov%C4%9B", title: "cs.wikipedia Národní památník na Vítkově (31.5 m high, 143 x 27.6 m, statue 9 m; numbers only)", accessed: 2026-12-01 }
+    - { url: "https://www.prague.eu/cs/objekt/mista/1884/pomnik-jana-zizky", title: "Prague.eu Pomník Jana Žižky (total monument height reported as 22 m)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Height 31.5 m from Wikipedia, with no second source. Block length 105 m is measured from the OSM outline (including its rounded east end), which differs from the published 143 m; I used the outline so the model fits the footprint. The statue position is the Wikipedia coordinate (within about 20 m); its facing and the plinth sizes are estimates, and a 22 m total height is only reported on Prague.eu without saying whether it includes the base. Statue is a stylised shape only."
+
+- id: palac-koruna
+  name: { cs: "Palác Koruna", en: "Koruna Palace" }
+  kind: roof-landmark
+  location: { lat: 50.08423, lon: 14.42441, osm: "way/31776858", wikidata: "Q12043589" }
+  height_m: { value: 45, estimate: true }
+  parts:
+    - name: "corner tower with crown"
+      lat: 50.08405
+      lon: 14.42435
+      plan: circle
+      plan_w_m: { value: 10, estimate: true }
+      plan_d_m: { value: 10, estimate: true }
+      azimuth_deg: { value: 141, estimate: true }
+      body_top_m: { value: 33, estimate: true }
+      roof: dome
+      roof_top_m: { value: 41, estimate: true }
+      lantern_top_m: { value: 45, estimate: true }
+      openings: "tall windows; a crown held by figures on top"
+  colours: { wall: "#C8BBA0", roof: "#7C8F86", trim: "#C8A24A", estimate: true }
+  materials: { wall: stone-plaster, roof: copper }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/31776858", title: "OpenStreetMap palác Koruna outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Pal%C3%A1c_Koruna", title: "cs.wikipedia Palác Koruna (1911-1912, corner tower topped by a crown; no heights)", accessed: 2026-12-01 }
+    - { url: "https://www.wikidata.org/wiki/Q12043589", title: "Wikidata Q12043589 coordinates 50.0842, 14.4242", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "No source gives the tower or building height; all tower sizes and heights are estimates. The tower sits at the south corner of the OSM outline (the tip nearest Můstek, where Wenceslas Square meets Na Příkopě), moved about 10 m inwards; Wikipedia does not say which corner. OSM has the building at 10 levels, while Wikipedia says four above ground, so the heights may be off."
+
+- id: main-post-office
+  name: { cs: "Hlavní pošta", en: "Main Post Office" }
+  kind: palace
+  location: { lat: 50.08299, lon: 14.42802, osm: "relation/38555", wikidata: "Q23642348" }
+  height_m: { value: 20, estimate: true }
+  parts:
+    - type: facade
+      name: "Jindřišská front"
+      from: { lat: 50.082357, lon: 14.428394 }
+      to: { lat: 50.082746, lon: 14.429049 }
+      faces_deg: { value: 137, measured: osm }
+      base_m: 0
+      eave_m: { value: 19, estimate: true }
+      storeys: { value: 4, source: 1 }
+      bays: { value: 14, estimate: true }
+      ground: rusticated
+  colours: { wall: "#D9C7A0", roof: "#6B6B6B", trim: "#EDE4CF", estimate: true }
+  materials: { wall: plaster, roof: slate }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/38555", title: "OpenStreetMap Hlavní pošta relation (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Hlavn%C3%AD_po%C5%A1ta_v_Praze", title: "cs.wikipedia Hlavní pošta v Praze (neo-Renaissance, Brandner 1871-1874, fourth floor added 1922, glass-roofed hall)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "The facade ends are two nodes of the OSM outline on the south-east long side (about 64 m, bearing 47 deg). I chose it because it runs parallel to Jindřišská, but no source states which side is the main front. Eave 19 and bays are estimates (no height published). The glass-roofed courtyard hall is not modelled: the outline has two inner rings and I could not tell which one it is."
+
+- id: prague-city-museum
+  name: { cs: "Muzeum hlavního města Prahy", en: "Prague City Museum" }
+  kind: museum
+  location: { lat: 50.08997, lon: 14.43850, osm: "way/28552866", wikidata: "Q12039018" }
+  height_m: { value: 20, estimate: true }
+  parts:
+    - type: facade
+      name: "Na Poříčí front"
+      from: { lat: 50.089814, lon: 14.438147 }
+      to: { lat: 50.089882, lon: 14.438630 }
+      faces_deg: { value: 167, measured: osm }
+      base_m: 0
+      eave_m: { value: 16, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 9, estimate: true }
+      ground: rusticated
+      order: { kind: pilaster, style: corinthian, count: 4, from_m: 4, to_m: 14 }
+      risalit: { at: centre, width_m: { value: 10, estimate: true }, protrude_m: { value: 3.5, measured: osm }, top_m: { value: 19, estimate: true } }
+      pediment: { width_m: { value: 10, estimate: true }, height_m: { value: 2.5, estimate: true }, shape: triangle }
+  colours: { wall: "#D8C09A", roof: "#6E6A64", trim: "#EAD9B6", estimate: true }
+  materials: { wall: plaster-stone, roof: slate }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28552866", title: "OpenStreetMap Muzeum Prahy outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Muzeum_hlavn%C3%ADho_m%C4%9Bsta_Prahy", title: "cs.wikipedia Muzeum hlavního města Prahy (Balšánek 1896-1898, neo-Renaissance, two storeys with wings; article flagged as disputed)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Facade ends and the 3.5 m central projection come from the OSM outline; the wall bearing is 77.5 deg so the front faces about 167 deg (towards Na Poříčí, inferred). No height, storey count or pediment size is published in what I could read, so those are estimates; the Wikipedia article is flagged as disputed. A statue on top (Allegory of Prague) is not modelled."
+
+- id: tabor-gate
+  name: { cs: "Táborská brána", en: "Tábor Gate (Vyšehrad)" }
+  kind: gate-tower
+  location: { lat: 50.06170, lon: 14.42420, osm: "way/49811189", wikidata: "Q65007000" }
+  height_m: { value: 9, source: 0 }
+  parts:
+    - name: "gatehouse"
+      lat: 50.061696
+      lon: 14.424199
+      osm: "way/49811189"
+      plan: rect
+      plan_w_m: { value: 11.5, measured: osm }
+      plan_d_m: { value: 10.5, measured: osm }
+      azimuth_deg: { value: 111, measured: osm }
+      body_top_m: { value: 6, source: 0 }
+      roof: hipped
+      roof_top_m: { value: 9, source: 0 }
+      openings_style: gate
+      passage: { width_m: { value: 3, estimate: true }, height_m: { value: 3.5, estimate: true } }
+  colours: { wall: "#BDB09A", roof: "#A5483A", trim: "#A89C86", estimate: true }
+  materials: { wall: sandstone, roof: tile }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/49811189", title: "OpenStreetMap Táborská brána way (Nominatim 2026-12-01: height 9, roof height 3, hipped, red)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/T%C3%A1borsk%C3%A1_br%C3%A1na", title: "cs.wikipedia Táborská brána (about 1640, late Renaissance, dressed stone portal)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Height 9 m (roof part 3 m) and the hipped red roof are OSM tags only; Wikipedia gives no dimensions. Plan size is measured from the OSM outline. The passage width and height are my estimates. The 1931 pedestrian opening is not modelled."
+
+- id: leopold-gate
+  name: { cs: "Leopoldova brána", en: "Leopold Gate (Vyšehrad)" }
+  kind: gate-tower
+  location: { lat: 50.06318, lon: 14.42175, osm: "way/51718887", wikidata: "Q65006977" }
+  height_m: { value: 10, estimate: true }
+  parts:
+    - name: "gatehouse"
+      lat: 50.06318
+      lon: 14.42175
+      osm: "way/51718887"
+      plan: rect
+      plan_w_m: { value: 15, measured: osm }
+      plan_d_m: { value: 13.5, measured: osm }
+      azimuth_deg: { value: 36, measured: osm }
+      body_top_m: { value: 9, estimate: true }
+      roof: flat
+      openings_style: gate
+      passage: { width_m: { value: 4, estimate: true }, height_m: { value: 5, estimate: true } }
+  colours: { wall: "#B8AE98", roof: "#8F8A80", trim: "#CFC6B0", estimate: true }
+  materials: { wall: sandstone-stucco, roof: flat }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/51718887", title: "OpenStreetMap Leopoldova brána outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Leopoldova_br%C3%A1na", title: "cs.wikipedia Leopoldova brána (1653-1672, early Baroque; no dimensions)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the footprint is measured (OSM outline, about 15 x 13.5 m, which has a few small jogs I simplified). No source gives the height or passage size: 9 m, 4 m and 5 m are estimates. The azimuth is the bearing of one outline edge (36 deg), the gate's real facing was not verified."
+
+- id: rotunda-st-martin
+  name: { cs: "Rotunda sv. Martina", en: "Rotunda of St Martin (Vyšehrad)" }
+  kind: church
+  location: { lat: 50.06366, lon: 14.42157, osm: "way/560209917", wikidata: "Q12049842" }
+  height_m: { value: 10, estimate: true }
+  parts:
+    - name: "rotunda"
+      lat: 50.063660
+      lon: 14.421565
+      osm: "way/560209917"
+      plan: circle
+      plan_w_m: { value: 8.4, source: 1, note: "6.5 m inner diameter plus walls up to 0.95 m" }
+      plan_d_m: { value: 8.4, source: 1 }
+      azimuth_deg: { value: 70, estimate: true }
+      body_top_m: { value: 6.5, estimate: true }
+      roof: tented
+      roof_top_m: { value: 10, estimate: true }
+      openings: "a few small round-arched windows; a Baroque portal on the west side"
+  colours: { wall: "#CFC6AE", roof: "#8A5A44", trim: "#D8D0BC", estimate: true }
+  materials: { wall: limestone, roof: tile }
+  window: round
+  sources:
+    - { url: "https://www.openstreetmap.org/way/560209917", title: "OpenStreetMap rotunda outline (Nominatim 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Rotunda_sv%C3%A1t%C3%A9ho_Martina_(Vy%C5%A1ehrad)", title: "cs.wikipedia Rotunda svatého Martina (inner diameter 6.5 m, walls to 95 cm, apse projects 2.2 m; numbers only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "The circle diameter is derived from the published inner diameter and wall thickness; the OSM outline (about 11 x 9 m with the apse) agrees roughly. No height is published in the article I read, so body, roof and total heights are estimates. The 2.2 m apse is not modelled (the tower type has no apse); azimuth of the apse (east-north-east) is read from the outline shape only."

@@ -1,0 +1,59 @@
+- id: charles-bridge
+  name: { cs: "Karlův most", en: "Charles Bridge" }
+  kind: bridge
+  location: { lat: 50.086690, lon: 14.410340, osm: "way/119016167", wikidata: "Q204871" }
+  height_m: { value: 1.0, estimate: true, note: "parapet top above deck; no source gives a parapet height" }
+  parts:
+    - name: "parapets and statues"
+      type: parapet
+      from: { lat: 50.086187, lon: 14.413535, measured: osm }   # Old Town end (west face of the Old Town Bridge Tower, end of way 4053134)
+      to: { lat: 50.087174, lon: 14.407145, measured: osm }     # Malá Strana end (start of way 132415117 at the Malá Strana bridge towers)
+      length_m: { value: 515.76, source: 0, note: "tower to tower per prague.eu; the from/to points above are about 469 m apart because they sit on the OSM deck, not at the outer tower faces" }
+      arches: { value: 16, source: 0 }
+      width_m: { value: 9.5, source: 0, note: "between the parapets; OSM tags width=10 on the deck ways" }
+      parapet_h_m: { value: 1.0, estimate: true }
+      parapet_t_m: { value: 0.6, estimate: true }
+      statue_h_m: { value: 3.5, estimate: true, note: "typical group height above its pedestal" }
+      pedestal_h_m: { value: 2.0, estimate: true }
+      statues:
+        # Old Town side, from the Old Town tower westwards (18)
+        - { lat: 50.086179, lon: 14.413163, name: "svatý Ivo", side: south, measured: osm, osm: "node/1326652925" }
+        - { lat: 50.086301, lon: 14.413215, name: "Madona se svatým Bernardem", side: north, measured: osm, osm: "node/1326714464" }
+        - { lat: 50.086249, lon: 14.412747, name: "svaté Barbora, Markéta a Alžběta", side: south, measured: osm, osm: "node/1326653642" }
+        - { lat: 50.086370, lon: 14.412795, name: "Madona se svatými Dominikem a Tomášem Akvinským", side: north, measured: osm, osm: "node/1326744552" }
+        - { lat: 50.086289, lon: 14.412337, name: "Pieta", side: south, measured: osm, osm: "node/1326653738" }
+        - { lat: 50.086437, lon: 14.412391, name: "svatý Kříž s Kalvárií", side: north, measured: osm, osm: "node/1326746379" }
+        - { lat: 50.086370, lon: 14.411914, name: "svatý Josef", side: south, measured: osm, osm: "node/1326691541" }
+        - { lat: 50.086477, lon: 14.411948, name: "svatá Anna", side: north, measured: osm, osm: "node/1326748501" }
+        - { lat: 50.086416, lon: 14.411489, name: "svatý František Xaverský", side: south, measured: osm, osm: "node/1326692838" }
+        - { lat: 50.086527, lon: 14.411517, name: "svatí Cyril a Metoděj", side: north, measured: osm, osm: "node/1326750530" }
+        - { lat: 50.086460, lon: 14.411067, name: "svatý Kryštof", side: south, measured: osm, osm: "node/1326694419" }
+        - { lat: 50.086577, lon: 14.411101, name: "svatý Jan Křtitel", side: north, measured: osm, osm: "node/1326751694" }
+        - { lat: 50.086508, lon: 14.410641, name: "svatý František Borgia", side: south, measured: osm, osm: "node/1326696034" }
+        - { lat: 50.086629, lon: 14.410673, name: "svatí Norbert, Václav a Zikmund", side: north, measured: osm, osm: "node/1326752829" }
+        - { lat: 50.086560, lon: 14.410212, name: "svatá Ludmila", side: south, measured: osm, osm: "node/1326697443" }
+        - { lat: 50.086680, lon: 14.410249, name: "svatý Jan Nepomucký", side: north, measured: osm, osm: "node/1326769332" }
+        - { lat: 50.086614, lon: 14.409790, name: "svatý František Serafinský", side: south, measured: osm, osm: "node/1326698533" }
+        - { lat: 50.086712, lon: 14.409820, name: "svatý Antonín Paduánský", side: north, measured: osm, osm: "node/1326770692" }
+        # Malá Strana side, from the middle westwards (12)
+        - { lat: 50.086784, lon: 14.409420, name: "svatý Juda Tadeáš", side: north, measured: osm, osm: "node/1326772759" }
+        - { lat: 50.086684, lon: 14.409378, name: "svatý Vincenc Ferrerský a svatý Prokop", side: north, measured: osm, osm: "node/4799904788" }
+        - { lat: 50.086762, lon: 14.408953, name: "svatý Mikuláš Tolentinský", side: south, measured: osm, osm: "node/1714896921" }
+        - { lat: 50.086850, lon: 14.408985, name: "svatý Augustin", side: north, measured: osm, osm: "node/1370412303" }
+        - { lat: 50.086848, lon: 14.408520, name: "svatá Luitgarda", side: south, measured: osm, osm: "node/1714896919" }
+        - { lat: 50.086937, lon: 14.408568, name: "svatý Kajetán", side: north, measured: osm, osm: "node/1714896917" }
+        - { lat: 50.086910, lon: 14.408100, name: "svatý Vojtěch", side: south, measured: osm, osm: "node/1714896924" }
+        - { lat: 50.087013, lon: 14.408148, name: "svatý Filip Benicius", side: north, measured: osm, osm: "node/1714896915" }
+        - { lat: 50.086989, lon: 14.407680, name: "svatí Jan z Mathy, Felix z Valois a Ivan", side: south, measured: osm, osm: "node/1326712565" }
+        - { lat: 50.087095, lon: 14.407730, name: "svatý Vít", side: north, measured: osm, osm: "node/1714896926" }
+        - { lat: 50.087077, lon: 14.407304, name: "svatý Václav", side: south, measured: osm, osm: "node/1326713041" }
+        - { lat: 50.087179, lon: 14.407353, name: "svatý Salvator se svatými Kosmou a Damiánem", side: north, measured: osm, osm: "node/1326780320" }
+  colours: { wall: "#B9AA8C", roof: "#B9AA8C", trim: "#4A4540", estimate: true }
+  materials: { wall: sandstone }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/karluv-most/", title: "prague.eu Karlův most (515.76 m, 9.5 m, 16 arches, 30 statues and groups)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/119016167", title: "OpenStreetMap bridge way 119016167 and deck ways 4053134, 1234073376, 132415117 (width=10, Q204871)", accessed: 2026-12-01 }
+    - { url: "https://overpass-api.de/api/interpreter", title: "Overpass query of memorial=statue nodes on layer 1 over the bridge (30 statue nodes, positions)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Modelled as a parapet wall with stylised statue blocks, not reproductions. All 30 statues and groups have OSM nodes (0 missing). The 30 positions are OSM points and may sit a few metres off the parapet; side was derived by comparing each point with the deck line (north = higher latitude). Length 515.76 m is tower to tower; the OSM deck ways are shorter. Width 9.5 m (prague.eu) vs 10 m (OSM tag); other sources give about 9.4 m for the roadway. Parapet height, wall thickness, statue and pedestal sizes are estimates. The Bruncvík statue (node 1346673301, 50.086654 14.409367, 1884) is a separate monument at the Malá Strana end and is not among the 30. Not checked: Wikipedia or pamatkovykatalog.cz."

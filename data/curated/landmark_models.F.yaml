@@ -1,0 +1,480 @@
+# Parametric landmark model dimensions, batch F (Josefov synagogues, Nové Město tower, water towers, monuments). Verified 2026-12-01.
+# Conventions as in landmark_models.A.yaml: every number carries `source: N` (index into the record's `sources`),
+# `measured: osm` (OSM outline coordinates via Overpass/Nominatim, 2026-12-01; 111.2 km/deg lat, 71.5 km/deg lon, about +-0.5 m)
+# or `estimate: true`. Bearings are compass degrees (0 = north, clockwise). Heights in m above local ground.
+# Colours are always estimates. Statues are stylised shapes only. No published heights were found for the synagogues,
+# so their heights, eaves and gable sizes are estimates (low/medium confidence).
+# Dropped on purpose: mala-strana-water-tower (the same tower as petrzilkovska-water-tower, Wikidata Q12035023).
+
+- id: old-new-synagogue
+  name: { cs: "Staronová synagoga", en: "Old New Synagogue" }
+  kind: synagogue
+  location: { lat: 50.09007, lon: 14.41860, osm: "way/27376006", wikidata: "Q443107" }
+  height_m: { value: 16, estimate: true, note: "no published height; top of the brick gable estimated from the 20 m long, about 10 m wide hall" }
+  parts:
+    - name: "north brick gable front"
+      type: facade
+      from: { lat: 50.090148, lon: 14.418470 }
+      to: { lat: 50.090165, lon: 14.418667 }
+      faces_deg: { value: 355, measured: osm, note: "normal of the north end wall (wall bearing 85 deg); the hall ridge runs north-south" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 9, estimate: true }
+      storeys: { value: 1, estimate: true }
+      bays: { value: 3, estimate: true, note: "narrow pointed windows and buttresses; count not verified" }
+      ground: plain
+      gable: { shape: stepped, width_m: { value: 10, estimate: true }, height_m: { value: 7, estimate: true }, steps: { value: 7, estimate: true, note: "step count per side not published" } }
+  colours: { wall: "#B5714F", roof: "#8A8A86", trim: "#D8C9A8", estimate: true }
+  materials: { wall: brick, roof: tile }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27376006", title: "OpenStreetMap way 27376006 (outline, built 1270)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Staronová_synagoga", title: "cs.wikipedia Staronová synagoga (two Gothic brick gables, buttresses, twelve pointed windows; numbers only)", accessed: 2026-12-01 }
+    - { url: "https://pamatkovykatalog.cz/staronova-synagoga-23331470", title: "Památkový katalog NPÚ (heritage record)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the north gable end is modelled. Which short OSM edge is the north gable wall is read from the outline (annexes touch it), so from/to are +-2 m. Outline spans about 22 x 20 m including annexes; the hall is narrower. Height, eave and gable numbers are estimates; no height was found in a free source."
+
+- id: spanish-synagogue
+  name: { cs: "Španělská synagoga", en: "Spanish Synagogue" }
+  kind: synagogue
+  location: { lat: 50.09036, lon: 14.42083, osm: "way/28517451", wikidata: "Q990003" }
+  height_m: { value: 22, estimate: true, note: "top of the central dome, no published figure" }
+  parts:
+    - name: "west street front"
+      type: facade
+      from: { lat: 50.090235, lon: 14.420744 }
+      to: { lat: 50.090421, lon: 14.420648 }
+      faces_deg: { value: 251, measured: osm, note: "normal of the long west wall (wall bearing 341 deg); the real entrance wall is uncertain" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 14, estimate: true }
+      storeys: { value: 2, source: 1, note: "OSM building:levels 5 is not used; cs.wikipedia says one upper floor in the main building" }
+      bays: { value: 5, estimate: true }
+      ground: plain
+      risalit: { at: centre, width_m: { value: 6, estimate: true }, protrude_m: { value: 0.6, estimate: true }, top_m: { value: 16, estimate: true } }
+    - name: "central dome"
+      type: tower
+      lat: 50.090330
+      lon: 14.420830
+      plan: square
+      plan_w_m: { value: 14, estimate: true, note: "square main hall per cs.wikipedia, side not published; outline suggests about 18 x 20 m with annexes" }
+      plan_d_m: { value: 14, estimate: true }
+      azimuth_deg: { value: 341, measured: osm }
+      bottom_m: { value: 14, estimate: true }
+      body_top_m: { value: 16, estimate: true }
+      roof: dome
+      roof_top_m: { value: 22, estimate: true }
+  colours: { wall: "#C9A96E", roof: "#6E8B7A", trim: "#E8D9A8", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28517451", title: "OpenStreetMap way 28517451 (outline, built 1868-1893)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Španělská_synagoga", title: "cs.wikipedia Španělská synagoga (Moorish Revival, square plan, dome over central hall; numbers only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "No dimensions in free sources. Front wall is the longest straight wall of the outline, not a verified entrance. Dome centre and size are estimates."
+
+- id: jubilee-synagogue
+  name: { cs: "Jubilejní synagoga (Jeruzalémská)", en: "Jubilee Synagogue" }
+  kind: synagogue
+  location: { lat: 50.08478, lon: 14.43215, osm: "way/30094075", wikidata: "Q942102" }
+  height_m: { value: 20, estimate: true, note: "top of the gable with the tablets; no published figure" }
+  parts:
+    - name: "Jeruzalémská street front"
+      type: facade
+      from: { lat: 50.0849876, lon: 14.4323242 }
+      to: { lat: 50.0848547, lon: 14.432491 }
+      faces_deg: { value: 51, measured: osm, note: "normal of the north-east wall (wall bearing 141 deg, 19 m long); street side assumed from the outline" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 15, estimate: true }
+      storeys: { value: 4, source: 0, note: "OSM building:levels 4" }
+      bays: { value: 3, estimate: true }
+      ground: portal
+      risalit: { at: centre, width_m: { value: 9, estimate: true }, protrude_m: { value: 0.5, estimate: true }, top_m: { value: 17, estimate: true }, note: "large horseshoe-style arch with rose window in the centre per cs.wikipedia" }
+      gable: { shape: triangle, width_m: { value: 9, estimate: true }, height_m: { value: 4, estimate: true }, steps: { value: 0, estimate: true } }
+    - name: "left small tower"
+      type: tower
+      lat: 50.0849876
+      lon: 14.4323242
+      plan: square
+      plan_w_m: { value: 2.5, estimate: true }
+      plan_d_m: { value: 2.5, estimate: true }
+      bottom_m: { value: 11, estimate: true }
+      body_top_m: { value: 15, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 18, estimate: true }
+    - name: "right small tower"
+      type: tower
+      lat: 50.0848547
+      lon: 14.432491
+      plan: square
+      plan_w_m: { value: 2.5, estimate: true }
+      plan_d_m: { value: 2.5, estimate: true }
+      bottom_m: { value: 11, estimate: true }
+      body_top_m: { value: 15, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 18, estimate: true }
+  colours: { wall: "#C98B6B", roof: "#7C7F83", trim: "#E4D7B8", estimate: true }
+  materials: { wall: plaster, roof: sheet }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/30094075", title: "OpenStreetMap way 30094075 (outline, levels 4, start 1906)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Jeruzalémská_synagoga", title: "cs.wikipedia Jeruzalémská synagoga (two small towers, big arch, gable with tablets; no dimensions)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Front position and width measured from OSM; all heights, bays and tower sizes are estimates. Colours unknown (the facade is striped red and light in reality, not modelled)."
+
+- id: maisel-synagogue
+  name: { cs: "Maiselova synagoga", en: "Maisel Synagogue" }
+  kind: synagogue
+  location: { lat: 50.08881, lon: 14.41885, osm: "way/28518987", wikidata: "Q517766" }
+  height_m: { value: 17, estimate: true, note: "no published height" }
+  parts:
+    - name: "Maiselova street front"
+      type: facade
+      from: { lat: 50.088702, lon: 14.418707 }
+      to: { lat: 50.088883, lon: 14.418644 }
+      faces_deg: { value: 250, measured: osm, note: "normal of the west wall (wall bearing 340 deg, about 20 m); which wall is the street front is not verified" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 11, estimate: true }
+      storeys: { value: 2, estimate: true }
+      bays: { value: 5, estimate: true }
+      ground: plain
+      gable: { shape: triangle, width_m: { value: 9, estimate: true }, height_m: { value: 5, estimate: true }, steps: { value: 0, estimate: true } }
+  colours: { wall: "#D9CDB0", roof: "#6F7377", trim: "#EFE6CF", estimate: true }
+  materials: { wall: plaster, roof: slate }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28518987", title: "OpenStreetMap way 28518987 (outline, built 1590-1592)", accessed: 2026-12-01 }
+    - { url: "https://pamatkovykatalog.cz/maiselova-synagoga-18560706", title: "Památkový katalog NPÚ (heritage record)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Outline is irregular with many annex nodes; wall chosen is the straightest long edge. All heights and counts are estimates; the neo-Gothic look (rebuilt 1890s) is only hinted by the lancet windows."
+
+- id: pinkas-synagogue
+  name: { cs: "Pinkasova synagoga", en: "Pinkas Synagogue" }
+  kind: synagogue
+  location: { lat: 50.08925, lon: 14.41700, osm: "way/179183380", wikidata: "Q599211" }
+  height_m: { value: 14, estimate: true, note: "no published height" }
+  parts:
+    - name: "west front on U Staré školy"
+      type: facade
+      from: { lat: 50.089156, lon: 14.416871 }
+      to: { lat: 50.089354, lon: 14.416849 }
+      faces_deg: { value: 275, measured: osm, note: "normal of the west wall (bearing 5 deg, 22 m long)" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 9, estimate: true }
+      storeys: { value: 2, estimate: true }
+      bays: { value: 4, estimate: true }
+      ground: plain
+      gable: { shape: curved, width_m: { value: 10, estimate: true }, height_m: { value: 4, estimate: true }, steps: { value: 0, estimate: true } }
+  colours: { wall: "#D8CBA9", roof: "#8C5A45", trim: "#EDE3C8", estimate: true }
+  materials: { wall: plaster, roof: tile }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/179183380", title: "OpenStreetMap way 179183380 (outline)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the OSM outline (about 21 x 22 m) is sourced. Gable shape, heights and bays are estimates; the entrance side is not verified."
+
+- id: klausen-synagogue
+  name: { cs: "Klausová synagoga", en: "Klausen Synagogue" }
+  kind: synagogue
+  location: { lat: 50.08989, lon: 14.41723, osm: "way/27376005", wikidata: "Q898588" }
+  height_m: { value: 14, estimate: true, note: "no published height" }
+  parts:
+    - name: "north front on U Starého hřbitova"
+      type: facade
+      from: { lat: 50.089963, lon: 14.417046 }
+      to: { lat: 50.089963, lon: 14.417427 }
+      faces_deg: { value: 0, measured: osm, note: "normal of the 27 m north wall (wall bearing 90 deg); front side not verified" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 10, estimate: true }
+      storeys: { value: 2, source: 0, note: "OSM building:levels 2" }
+      bays: { value: 5, estimate: true }
+      ground: plain
+      gable: { shape: curved, width_m: { value: 10, estimate: true }, height_m: { value: 4, estimate: true }, steps: { value: 0, estimate: true } }
+  colours: { wall: "#E0D2B0", roof: "#8C5A45", trim: "#F1E8D0", estimate: true }
+  materials: { wall: plaster, roof: tile }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27376005", title: "OpenStreetMap way 27376005 (outline, levels 2, baroque, 1689-1694)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Outline about 29 x 16 m. Heights, bays and gable form are estimates. The building is closed for reconstruction until 2028 per the OSM opening_hours tag."
+
+- id: new-town-hall
+  name: { cs: "Novoměstská radnice (věž a průčelí)", en: "New Town Hall tower and Karlovo náměstí front" }
+  kind: town-hall-tower
+  location: { lat: 50.07815, lon: 14.42131, osm: "relation/76777", wikidata: "Q1981883" }
+  height_m: { value: 69, source: 0 }
+  parts:
+    - name: "south-east corner tower"
+      type: tower
+      lat: 50.07815
+      lon: 14.42131
+      plan: square
+      plan_w_m: { value: 8, estimate: true, note: "not published; tower sits in the south-east corner of the outline" }
+      plan_d_m: { value: 8, estimate: true }
+      azimuth_deg: { value: 175, estimate: true }
+      body_top_m: { value: 52, estimate: true }
+      gallery_m: { value: 50, estimate: true, note: "gallery reached by 221 steps; height not published" }
+      roof: helmet
+      roof_top_m: { value: 69, source: 0 }
+      openings_style: plain
+    - name: "Karlovo náměstí front (south wing)"
+      type: facade
+      from: { lat: 50.078143, lon: 14.420923 }
+      to: { lat: 50.078159, lon: 14.421231 }
+      faces_deg: { value: 175, measured: osm, note: "normal of the south wall (wall bearing 85 deg)" }
+      base_m: { value: 0, estimate: true }
+      eave_m: { value: 13, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 6, estimate: true }
+      ground: plain
+      gable: { shape: curved, width_m: { value: 8, estimate: true }, height_m: { value: 5, estimate: true }, steps: { value: 0, estimate: true }, note: "source 0 mentions high Renaissance gables; shape not given" }
+  colours: { wall: "#D8C7A0", roof: "#7A5C4A", trim: "#EADFC2", estimate: true }
+  materials: { wall: plaster, roof: tile }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Novoměstská_radnice", title: "cs.wikipedia Novoměstská radnice (tower 69 m at the south-east corner, 221 steps, Renaissance gables; numbers only)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/76777", title: "OpenStreetMap relation 76777 (outline) and ticket node 6734411585", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the 69 m height is sourced. Tower centre is read from the OSM ticket-office node near the south-east corner, plan and stage heights are estimates. Facade ends are two OSM outline nodes on the south wall; bays, storeys, gable form are estimates."
+
+- id: old-town-water-tower
+  name: { cs: "Staroměstská vodárenská věž", en: "Old Town Water Tower" }
+  kind: tower
+  location: { lat: 50.08544, lon: 14.41348, osm: "way/30619195", wikidata: "Q12056103" }
+  height_m: { value: 53, source: 0, note: "OSM height tag says 36, probably the shaft without the dome" }
+  parts:
+    - name: "water tower"
+      type: tower
+      lat: 50.08544
+      lon: 14.41348
+      osm: "way/30619195"
+      plan: square
+      plan_w_m: { value: 8.8, measured: osm }
+      plan_d_m: { value: 9.0, measured: osm }
+      azimuth_deg: { value: 6, measured: osm, note: "normal of the 8.8 m wall (bearing 96 deg)" }
+      body_top_m: { value: 40, estimate: true, note: "shaft top estimated; OSM height 36" }
+      roof: dome
+      roof_top_m: { value: 53, source: 0, note: "neo-Gothic dome of the 1878-1888 rebuild" }
+      openings_style: plain
+  colours: { wall: "#E8D5B5", roof: "#6B7A70", trim: "#D5C09A", estimate: true }
+  materials: { wall: sandstone, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Staroměstská_vodárenská_věž", title: "cs.wikipedia Staroměstská vodárenská věž (53 m, five storeys, square plan, neo-Gothic dome, sandstone)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/30619195", title: "OpenStreetMap way 30619195 (outline, height 36, building:colour bisque)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Plan measured from OSM. Heights 53 (cs.wikipedia) and 36 (OSM) disagree; 53 used as the top. Wall colour from OSM bisque tag; roof colour is a guess."
+
+- id: sitkovska-water-tower
+  name: { cs: "Šítkovská vodárenská věž", en: "Šítkov Water Tower" }
+  kind: tower
+  location: { lat: 50.07722, lon: 14.41372, osm: "way/30169179", wikidata: "Q10510298" }
+  height_m: { value: 47, source: 0 }
+  parts:
+    - name: "water tower"
+      type: tower
+      lat: 50.07722
+      lon: 14.41372
+      osm: "way/30169179"
+      plan: square
+      plan_w_m: { value: 10, source: 0, note: "OSM outline 10.0 x 10.1 m agrees" }
+      plan_d_m: { value: 10, source: 0 }
+      azimuth_deg: { value: 154, measured: osm, note: "normal of the wall with bearing 64 deg" }
+      body_top_m: { value: 38, estimate: true }
+      roof: dome
+      roof_top_m: { value: 47, source: 0, note: "Baroque cupola, copper-clad" }
+      openings_style: plain
+  colours: { wall: "#2E2E2C", roof: "#6E8B7A", trim: "#4A4A47", estimate: true }
+  materials: { wall: stone, roof: copper }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Šítkovská_vodárenská_věž", title: "cs.wikipedia Šítkovská vodárenská věž (47 m, 10 m square, Baroque copper cupola, leans 115 cm)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/30169179", title: "OpenStreetMap way 30169179 (outline, 8 levels, building:colour #2e2e2c)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Height and plan sourced; shaft top and roof colour estimated. The tower leans about 1.15 m (not modelled). Wall colour from OSM tag."
+
+- id: petrzilkovska-water-tower
+  name: { cs: "Petržilkovská vodárenská věž", en: "Petržilka Water Tower" }
+  kind: tower
+  location: { lat: 50.07612, lon: 14.40929, osm: "way/88827045", wikidata: "Q12035023" }
+  height_m: { value: 34, source: 0, note: "OSM height tag says 35" }
+  parts:
+    - name: "water tower"
+      type: tower
+      lat: 50.07612
+      lon: 14.40929
+      osm: "way/88827045"
+      plan: rect
+      plan_w_m: { value: 8.5, measured: osm }
+      plan_d_m: { value: 9.6, measured: osm }
+      azimuth_deg: { value: 166, measured: osm, note: "normal of the 8.5 m wall (bearing 76 deg)" }
+      body_top_m: { value: 27, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 34, source: 0, note: "OSM roof:shape pyramidal, tile" }
+      openings_style: plain
+  colours: { wall: "#B8AE98", roof: "#8C5A45", trim: "#CFC6B0", estimate: true }
+  materials: { wall: stone, roof: tile }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Petržilkovská_vodárenská_věž", title: "cs.wikipedia Petržilkovská vodárenská věž (34 m, seven storeys, stone, Janáčkovo nábřeží, Smíchov)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/88827045", title: "OpenStreetMap way 88827045 (outline, height 35, pyramidal tile roof; named Malostranská there)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "The same tower is also called Malostranská vodárenská věž (OSM name and Wikidata Q12035023); one record serves both requested ids. Body top and colours are estimates."
+
+- id: vinohrady-water-tower
+  name: { cs: "Vinohradská vodárenská věž", en: "Vinohrady Water Tower" }
+  kind: tower
+  location: { lat: 50.07521, lon: 14.44910, osm: "way/455314025", wikidata: "Q11903374" }
+  height_m: { value: 40, source: 1, note: "also cs.wikipedia: viewing terrace on the top floor at 40 m" }
+  parts:
+    - name: "water tower"
+      type: tower
+      lat: 50.07521
+      lon: 14.44910
+      osm: "way/455314025"
+      plan: rect
+      plan_w_m: { value: 11.6, measured: osm, note: "east-west" }
+      plan_d_m: { value: 11.0, measured: osm, note: "north-south" }
+      azimuth_deg: { value: 0, measured: osm, note: "walls run almost exactly north-south and east-west" }
+      body_top_m: { value: 40, source: 1 }
+      roof: flat
+      roof_top_m: { value: 40, source: 1, note: "terrace roof assumed; roof form not verified" }
+      openings_style: plain
+  colours: { wall: "#FFE4C4", roof: "#8A8A86", trim: "#E6D2AE", estimate: true }
+  materials: { wall: plaster, roof: sheet }
+  window: arched
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Vinohradská_vodárna", title: "cs.wikipedia Vinohradská vodárna (Korunní, 1882, Antonín Turek, 7 storeys, terrace at 40 m)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/455314025", title: "OpenStreetMap way 455314025 (tower part, height 40, building:colour bisque)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "OSM way is a building:part for the tower only; the adjoining waterworks building is not modelled. Roof form unverified (modelled flat). Wall colour from OSM bisque tag."
+
+- id: marian-column
+  name: { cs: "Mariánský sloup (replika 2020)", en: "Marian Column (2020 replica)" }
+  kind: monument
+  location: { lat: 50.08737, lon: 14.42133, osm: "way/815041625", wikidata: "Q98398922" }
+  height_m: { value: 16, source: 0, note: "just under 16 m per the source" }
+  parts:
+    - name: "column on plinth"
+      type: statue
+      form: column
+      plinth_w_m: { value: 7.4, measured: osm, note: "outline of the base, about 7.4 x 7.7 m" }
+      plinth_d_m: { value: 7.7, measured: osm }
+      plinth_h_m: { value: 3, estimate: true }
+      figure_h_m: { value: 13, estimate: true, note: "shaft plus statue above the base; original shaft about 6 m, gilded Virgin about 2 m" }
+      azimuth_deg: { value: 342, measured: osm, note: "base sides run at 72 and 342 deg" }
+  colours: { wall: "#C9BFA8", roof: "#C9BFA8", trim: "#C9A24A", estimate: true }
+  materials: { wall: sandstone }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Mariánský_sloup_(Staroměstské_náměstí)", title: "cs.wikipedia Mariánský sloup (under 16 m, replica raised 2020, Q98398922)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/815041625", title: "OpenStreetMap way 815041625 (outline; its wikidata tag is Q378455)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Stylised column, not a reproduction. Wikidata Q98398922 from cs.wikipedia, the OSM tag says Q378455 (probably the original column). Plinth height and statue size are estimates."
+
+- id: st-wenceslas-monument
+  name: { cs: "Pomník svatého Václava", en: "Saint Wenceslas Monument" }
+  kind: monument
+  location: { lat: 50.07978, lon: 14.42973, osm: "way/172997075", wikidata: "Q3497632" }
+  height_m: { value: 7.2, source: 0, note: "infobox figure, taken as the total; if it excludes the plinth the whole is taller" }
+  parts:
+    - name: "equestrian group on plinth"
+      type: statue
+      form: equestrian
+      plinth_w_m: { value: 6.8, measured: osm }
+      plinth_d_m: { value: 11.1, measured: osm, note: "long axis along bearing 138/318 deg" }
+      plinth_h_m: { value: 2.7, estimate: true }
+      figure_h_m: { value: 4.5, estimate: true, note: "derived so that plinth + figure matches the 7.2 m total" }
+      azimuth_deg: { value: 318, source: 0, note: "front faces north-west, down the square; bearing refined from the OSM outline axis" }
+  colours: { wall: "#8E8C86", roof: "#5E6B55", trim: "#7A7873", estimate: true }
+  materials: { wall: granite, roof: bronze }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pomník_svatého_Václava", title: "cs.wikipedia Pomník svatého Václava (7.2 m, Myslbek, front faces north-west)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/172997075", title: "OpenStreetMap way 172997075 (plinth outline 11.1 x 6.8 m)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Plinth footprint measured from OSM. The split between plinth and horse and rider is an estimate because the 7.2 m figure is ambiguous. Stylised, not a reproduction."
+
+- id: jan-hus-memorial
+  name: { cs: "Pomník mistra Jana Husa", en: "Jan Hus Memorial" }
+  kind: monument
+  location: { lat: 50.08772, lon: 14.42114, osm: "way/176442801", wikidata: "Q3499497" }
+  height_m: { value: 6, estimate: true, note: "OSM height tag is 4; plinth plus figure estimated" }
+  parts:
+    - name: "group on elliptical plinth"
+      type: statue
+      form: group
+      plinth_w_m: { value: 20, measured: osm, note: "outline east-west about 21.5 m, north-south 18 m, rounded; simplified" }
+      plinth_d_m: { value: 17, measured: osm }
+      plinth_h_m: { value: 2, estimate: true }
+      figure_h_m: { value: 4, estimate: true, note: "OSM height tag 4" }
+      azimuth_deg: { value: 95, estimate: true, note: "central figure faces the Týn church, to the east (source 0)" }
+  colours: { wall: "#7A6B4E", roof: "#7A6B4E", trim: "#8E8C86", estimate: true }
+  materials: { wall: bronze }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Pomník_mistra_Jana_Husa", title: "cs.wikipedia Pomník mistra Jana Husa (group, elliptical granite plinth, Hus faces Týn church)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/way/176442801", title: "OpenStreetMap way 176442801 (outline, height 4)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "No height or plinth dimensions in free sources; only the outline is measured and may include steps. Stylised mass, never a reproduction of the artwork."
+
+- id: castle-obelisk
+  name: { cs: "Obelisk na III. nádvoří Pražského hradu", en: "Obelisk in the Third Courtyard of Prague Castle" }
+  kind: monument
+  location: { lat: 50.09040, lon: 14.39993, osm: "node/296442828", wikidata: "Q1723373" }
+  height_m: { value: 17.4, source: 0, note: "15.42 m monolith plus about 2 m pyramidion (1996)" }
+  parts:
+    - name: "granite obelisk"
+      type: statue
+      form: obelisk
+      plinth_w_m: { value: 1.815, source: 0, note: "lower square side of the monolith, 181.5 cm" }
+      plinth_d_m: { value: 1.815, source: 0 }
+      plinth_h_m: { value: 0.6, estimate: true }
+      figure_h_m: { value: 16.8, source: 0, note: "17.4 m total minus estimated base" }
+      azimuth_deg: { value: 0, estimate: true }
+  colours: { wall: "#B9B6AE", roof: "#B9B6AE", trim: "#A3A09A", estimate: true }
+  materials: { wall: granite }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Obelisk_(Pražský_hrad)", title: "cs.wikipedia Obelisk (Pražský hrad) (15.42 m monolith, base 181.5 cm, top 123.4 cm, Mrákotín granite, Plečnik 1928)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/node/296442828", title: "OpenStreetMap node 296442828 (position of the obelisk)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Taper (181.5 cm to 123.4 cm) is not expressible in the statue keys. Base height and bearing are estimates. OSM node has no name tag, position matches the Wikidata coordinates within a few metres."
+
+- id: letna-metronome
+  name: { cs: "Metronom na Letné", en: "Letná Metronome" }
+  kind: monument
+  location: { lat: 50.09472, lon: 14.41556, osm: "relation/12273886", wikidata: "Q2667987" }
+  height_m: { value: 25, source: 0, note: "cs.wikipedia gives 25 m including the pendulum; it is unclear whether this counts the plinth" }
+  parts:
+    - name: "metronome on old Stalin monument plinth"
+      type: statue
+      form: column
+      plinth_w_m: { value: 10, estimate: true }
+      plinth_d_m: { value: 10, estimate: true }
+      plinth_h_m: { value: 5, estimate: true }
+      figure_h_m: { value: 20, estimate: true, note: "derived so plinth + metronome matches 25 m; pendulum arm length about 20 m (estimate, not published), swings 60 deg per source 0" }
+      azimuth_deg: { value: 0, estimate: true }
+  colours: { wall: "#5A5C60", roof: "#5A5C60", trim: "#B9B6AE", estimate: true }
+  materials: { wall: steel }
+  window: rect
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Metronom_na_Letné", title: "cs.wikipedia Metronom na Letné (25 m, 7 t, installed 1991, 60 degree swing)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Stalinův_pomník", title: "cs.wikipedia Stalinův pomník (group 15.5 x 12 x 22 m, concrete core about 15 m; plinth size not given)", accessed: 2026-12-01 }
+    - { url: "https://www.openstreetmap.org/relation/12273886", title: "OpenStreetMap relation 12273886 (terrace of the former Stalin monument)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Arm length is an estimate (about 20 m), plinth size is an estimate; no free source gives the plinth. Position is the Wikidata point, sitting on the terrace relation named Bývalý Stalinův pomník."

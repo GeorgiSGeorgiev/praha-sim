@@ -1,0 +1,586 @@
+# Parametric model parts for landmark batch C (theatres, palaces, civic buildings; facade-heavy). Verified 2026-12-01.
+# Method: OpenStreetMap outlines and building:part ways read through the Overpass API (maps.mail.ru mirror) and the
+#   Nominatim lookup API on 2026-12-01. Wall ends (`from`/`to`) are real outline nodes (6 decimals); `faces_deg` is the
+#   bearing of the outward normal, computed from the two nodes (flat earth, 111.2 km/deg lat, 71.5 km/deg lon).
+#   Plan sizes of rotated parts are derived from OSM bounding boxes (estimates) unless noted.
+# `source: N` points to the record's `sources` list (0-based). `measured: osm` marks values taken from OSM tags or outlines.
+# Where no free source gave a count (bays, columns, statues) the value is an estimate and the note says so.
+# Every colour is an estimate.
+
+- id: rudolfinum
+  name: { cs: "Rudolfinum", en: "Rudolfinum" }
+  kind: museum
+  location: { lat: 50.08994, lon: 14.41550, osm: "way/30123527", wikidata: "Q1130137" }
+  height_m: { value: 30, measured: osm }
+  parts:
+    - name: "south front (Palachovo namesti side, main entrance)"
+      type: facade
+      from: { lat: 50.089574, lon: 14.414986 }
+      to: { lat: 50.089469, lon: 14.415585 }
+      faces_deg: { value: 195, measured: osm }
+      eave_m: { value: 18, measured: osm }
+      storeys: { value: 4, measured: osm }
+      bays: { value: 11, estimate: true }
+      ground: rusticated
+      attic: { height_m: { value: 2.5, estimate: true }, balustrade: true, statues: { value: 12, estimate: true } }
+    - name: "west front (river side)"
+      type: facade
+      from: { lat: 50.089659, lon: 14.414947 }
+      to: { lat: 50.090396, lon: 14.415249 }
+      faces_deg: { value: 285, measured: osm }
+      eave_m: { value: 18, measured: osm }
+      storeys: { value: 4, measured: osm }
+      bays: { value: 21, estimate: true }
+      ground: rusticated
+      attic: { height_m: { value: 2.5, estimate: true }, balustrade: true, statues: { value: 12, estimate: true } }
+    - name: "south wing mansard block"
+      type: hall
+      osm: "way/665521498"
+      lat: 50.089706
+      lon: 14.415356
+      plan: rect
+      plan_w_m: { value: 36, estimate: true }
+      plan_d_m: { value: 33, estimate: true }
+      azimuth_deg: { value: 15, measured: osm }
+      body_top_m: { value: 27, measured: osm }
+      roof: mansard
+      roof_top_m: { value: 30, measured: osm }
+    - name: "roof pavilion, east of south wing"
+      type: tower
+      osm: "way/497192157"
+      lat: 50.089880
+      lon: 14.415778
+      plan: square
+      plan_w_m: { value: 9.7, estimate: true }
+      plan_d_m: { value: 9.7, estimate: true }
+      azimuth_deg: { value: 15, estimate: true }
+      bottom_m: { value: 18, measured: osm }
+      body_top_m: { value: 20, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+    - name: "roof pavilion, north-east"
+      type: tower
+      osm: "way/497192158"
+      lat: 50.090229
+      lon: 14.415932
+      plan: square
+      plan_w_m: { value: 9.8, estimate: true }
+      plan_d_m: { value: 9.8, estimate: true }
+      azimuth_deg: { value: 15, estimate: true }
+      bottom_m: { value: 18, measured: osm }
+      body_top_m: { value: 20, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+    - name: "roof pavilion, north-west"
+      type: tower
+      osm: "way/497192159"
+      lat: 50.090342
+      lon: 14.415297
+      plan: square
+      plan_w_m: { value: 9.8, estimate: true }
+      plan_d_m: { value: 9.8, estimate: true }
+      azimuth_deg: { value: 15, estimate: true }
+      bottom_m: { value: 18, measured: osm }
+      body_top_m: { value: 20, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+    - name: "roof pavilion, west"
+      type: tower
+      osm: "way/497192161"
+      lat: 50.089995
+      lon: 14.415148
+      plan: square
+      plan_w_m: { value: 9.9, estimate: true }
+      plan_d_m: { value: 9.9, estimate: true }
+      azimuth_deg: { value: 15, estimate: true }
+      bottom_m: { value: 18, measured: osm }
+      body_top_m: { value: 20, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+    - name: "concert hall glass roofs (two hipped glass roofs, 25 m)"
+      role: skip
+      type: hall
+      osm: "way/380044480"
+      lat: 50.090112
+      lon: 14.415543
+      plan: rect
+      plan_w_m: { value: 22, estimate: true }
+      plan_d_m: { value: 30, estimate: true }
+      azimuth_deg: { value: 15, estimate: true }
+      body_top_m: { value: 22, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 25, measured: osm }
+  colours: { wall: "#D9C2A0", roof: "#8DAA96", trim: "#C8B896", estimate: true }
+  materials: { wall: brick-sandstone, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/30123527", title: "OpenStreetMap Rudolfinum outline and building:part ways (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://www.rudolfinum.cz/en/history/", title: "Rudolfinum, official history page (dates only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Wall ends, eave 18 m (building:levels=4), mansard block (30 m, roof 3) and the four roof pavilions (min_height 18, top 21-22) are OSM. Which side is the main front is not stated in a source I could read: I took the south side (Palachovo namesti, entrance side) as the main one and the river side as the second, from my knowledge, not a source. Bays, attic height and the attic statue count (12) are estimates: no free source gave the number. The south wall length is about 44 m, the west wall about 85 m. Plan sizes of rotated parts are derived from bounding boxes."
+
+- id: state-opera
+  name: { cs: "Státní opera", en: "Prague State Opera" }
+  kind: theatre
+  location: { lat: 50.08047, lon: 14.43297, osm: "way/29169734", wikidata: "Q1886083" }
+  height_m: { value: 36, measured: osm }
+  parts:
+    - name: "north-east front (Wilsonova side)"
+      type: facade
+      from: { lat: 50.080362, lon: 14.433432 }
+      to: { lat: 50.080781, lon: 14.432904 }
+      faces_deg: { value: 51, measured: osm }
+      eave_m: { value: 15, measured: osm }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 9, estimate: true }
+      ground: portal
+    - name: "stage house"
+      type: hall
+      osm: "way/456415618"
+      lat: 50.080356
+      lon: 14.433139
+      plan: rect
+      plan_w_m: { value: 21, estimate: true }
+      plan_d_m: { value: 21, estimate: true }
+      azimuth_deg: { value: 51, measured: osm }
+      body_top_m: { value: 32, measured: osm }
+      roof: gabled
+      roof_top_m: { value: 33, measured: osm }
+    - name: "stage tower block"
+      type: hall
+      osm: "way/652777713"
+      lat: 50.080358
+      lon: 14.433137
+      plan: rect
+      plan_w_m: { value: 12.8, estimate: true }
+      plan_d_m: { value: 12.8, estimate: true }
+      azimuth_deg: { value: 51, estimate: true }
+      bottom_m: { value: 33, measured: osm }
+      body_top_m: { value: 35, estimate: true }
+      roof: gabled
+      roof_top_m: { value: 36, measured: osm }
+    - name: "front block, copper roof"
+      role: skip
+      type: hall
+      osm: "way/456415617"
+      lat: 50.080348
+      lon: 14.433145
+      plan: rect
+      plan_w_m: { value: 45, estimate: true }
+      plan_d_m: { value: 30, estimate: true }
+      azimuth_deg: { value: 51, estimate: true }
+      body_top_m: { value: 18, estimate: true }
+      roof: hipped
+      roof_top_m: { value: 21, measured: osm }
+  colours: { wall: "#D8C7A0", roof: "#7D9C8A", trim: "#BBAA85", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/29169734", title: "OpenStreetMap State Opera outline and building:part ways (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Prague_State_Opera", title: "Wikipedia Prague State Opera: address Wilsonova 4 (fact only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Wall ends, 15 m main height (copper gabled roof 3 m), stage house 33 m and stage tower 36 m are OSM. Storeys and bays of the front are estimates (no free source with the count was found). That the front faces north-east (toward Wilsonova street and the park) is my reading of the address Wilsonova 4 and the outline; not confirmed by a source. The two stage parts have square plans derived from rotated bounding boxes (21 and 12.8 m). Front block size is a rough estimate and the part is marked skip."
+
+- id: estates-theatre
+  name: { cs: "Stavovské divadlo", en: "Estates Theatre" }
+  kind: theatre
+  location: { lat: 50.08596, lon: 14.42365, osm: "relation/5012258", wikidata: "Q521155" }
+  height_m: { value: 22, estimate: true }
+  parts:
+    - name: "front toward Ovocny trh"
+      type: facade
+      from: { lat: 50.085850, lon: 14.423172 }
+      to: { lat: 50.085677, lon: 14.423405 }
+      faces_deg: { value: 229, measured: osm }
+      eave_m: { value: 14, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 7, estimate: true }
+      ground: plain
+  colours: { wall: "#C9BFA8", roof: "#8C5A4A", trim: "#E0D8C4", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/5012258", title: "OpenStreetMap Estates Theatre outline (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Estates_Theatre", title: "Wikipedia Estates Theatre: neoclassical style (fact only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the wall ends and the facing direction come from the OSM outline (25 m wall at the south-west end; the hipped roof, 5 building levels and grey colour are OSM tags). Which end is the main front is my assumption (the front on Ovocny trh). Eave height, storeys, bays and total height are estimates; I found no free source with the exterior numbers, so no columns, pilasters or pediment are given. The stepped OSM outline hints at a projecting central part that is not modelled."
+
+- id: wallenstein-palace
+  name: { cs: "Valdštejnský palác", en: "Wallenstein Palace" }
+  kind: palace
+  location: { lat: 50.09002, lon: 14.40571, osm: "relation/73471", wikidata: "Q569877" }
+  height_m: { value: 18, estimate: true }
+  parts:
+    - name: "west front toward Valdstejnske namesti"
+      type: facade
+      from: { lat: 50.089719, lon: 14.405394 }
+      to: { lat: 50.090314, lon: 14.405354 }
+      faces_deg: { value: 268, measured: osm }
+      eave_m: { value: 15, estimate: true }
+      storeys: { value: 3, measured: osm }
+      bays: { value: 17, estimate: true }
+      ground: plain
+    - name: "sala terrena (garden loggia)"
+      type: facade
+      osm: "relation/73471"
+      from: { lat: 50.089762, lon: 14.406070 }
+      to: { lat: 50.090049, lon: 14.406049 }
+      faces_deg: { value: 90, measured: osm }
+      eave_m: { value: 12, estimate: true }
+      storeys: { value: 1, estimate: true }
+      bays: { value: 3, source: 1 }
+      ground: arcade
+  colours: { wall: "#D8C7A0", roof: "#9A5B48", trim: "#E3DAC2", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/73471", title: "OpenStreetMap Wallenstein Palace outline (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/en/objevujte/wallenstein-garden/", title: "Prague.eu (official city portal), Wallenstein Garden: sala terrena as a three-axis loggia (read via search snippet)", accessed: 2026-12-01 }
+    - { url: "https://commons.wikimedia.org/wiki/Category:Sala_terrena_of_Valdstejn_Palace,_Prague", title: "Wikimedia Commons category, coordinates of the sala terrena", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "The OSM relation covers only one wing (about 66 m west wall along the square, 3 building levels, hipped tile roof). Eave, bays and total height are estimates. The sala terrena position follows Commons coordinates (50.08987, 14.40596), which match the east garden wall of the relation; I placed the loggia on that wall (about 32 m), width and height are estimates and the OSM object named sala terrena is only an underground passage line. The arcade count (3) is from a short search snippet of the official city portal, not a full page read; another site says the building is 30 m high, which I could not confirm and did not use."
+
+- id: clementinum
+  name: { cs: "Klementinum", en: "Clementinum" }
+  kind: tower
+  location: { lat: 50.08665, lon: 14.41590, osm: "relation/3366616", wikidata: "Q1100429" }
+  height_m: { value: 68, source: 2 }
+  parts:
+    - name: "Astronomical Tower"
+      type: tower
+      osm: "way/382636013"
+      lat: 50.086657
+      lon: 14.416484
+      plan: square
+      plan_w_m: { value: 7, measured: osm }
+      plan_d_m: { value: 7, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 42, measured: osm }
+      roof: onion
+      roof_top_m: { value: 52, measured: osm }
+      spire_osm: "way/462196623"
+    - name: "St Salvator crossing tower"
+      type: tower
+      osm: "way/420533161"
+      lat: 50.086140
+      lon: 14.415112
+      plan: square
+      plan_w_m: { value: 12.4, measured: osm }
+      plan_d_m: { value: 12.4, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      bottom_m: { value: 20, measured: osm }
+      body_top_m: { value: 31, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 37, measured: osm }
+    - name: "St Salvator west front"
+      type: facade
+      osm: "way/28517284"
+      from: { lat: 50.086062, lon: 14.414535 }
+      to: { lat: 50.086251, lon: 14.414558 }
+      faces_deg: { value: 274, measured: osm }
+      eave_m: { value: 21, measured: osm }
+      storeys: { value: 2, estimate: true }
+      bays: { value: 3, estimate: true }
+      ground: portal
+      attic: { height_m: { value: 2, estimate: true }, balustrade: true, statues: { value: 6, source: 1 } }
+      pediment: { shape: triangle, width_m: { value: 10, estimate: true }, height_m: { value: 2.5, estimate: true } }
+      gable: { shape: volute, width_m: { value: 14, estimate: true }, height_m: { value: 5, measured: osm } }
+    - name: "St Salvator front tower, south"
+      type: tower
+      lat: 50.086100
+      lon: 14.414750
+      plan: square
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 4, estimate: true }
+      body_top_m: { value: 32, estimate: true }
+      roof: onion
+      roof_top_m: { value: 42, estimate: true }
+    - name: "St Salvator front tower, north"
+      type: tower
+      lat: 50.086210
+      lon: 14.414760
+      plan: square
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 4, estimate: true }
+      body_top_m: { value: 32, estimate: true }
+      roof: onion
+      roof_top_m: { value: 42, estimate: true }
+  colours: { wall: "#D2B98A", roof: "#7FA08E", trim: "#C8B68E", estimate: true }
+  materials: { wall: plaster-sandstone, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/3366616", title: "OpenStreetMap Clementinum relation, Astronomical Tower, Salvator church and building:part ways (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_Nejsvětějšího_Salvátora_(Praha)", title: "Wikipedia cs, Salvator church: 14 facade statues, 6 on the balustrade, facade faces Krizovnicke namesti, onion towers of 1714 (facts only)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/astronomicka-vez-klementina/", title: "Prague.eu (official city portal): tower 68 m from foot to top, balcony at 52 m (read via search snippet)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Astronomical Tower: OSM puts the body top at 42 m and the onion roof top at 52 m, while the official city portal says 68 m foot to top with the viewing balcony at 52 m. The two disagree, probably through different ground references; the parts follow OSM and height_m the official number. Salvator west wall ends, 21 m eave (gabled nave 26 m) are OSM. The front has twin towers in the brief and the cs article speaks of onion-domed towers raised in 1714 but gives neither count nor heights: their positions, size and heights are estimates (corners of the 21 m front). The 37 m part (way 420533161, pyramidal green roof) is mapped in OSM at the crossing, not on the front. Storeys, bays, pediment and gable sizes are estimates; 6 balustrade statues from the cs article."
+
+- id: zofin-palace
+  name: { cs: "Palác Žofín", en: "Žofín Palace" }
+  kind: palace
+  location: { lat: 50.07902, lon: 14.41278, osm: "way/7649966", wikidata: "Q12043620" }
+  height_m: { value: 21, measured: osm }
+  parts:
+    - name: "central hall block"
+      type: hall
+      osm: "way/456787738"
+      lat: 50.079009
+      lon: 14.412857
+      plan: rect
+      plan_w_m: { value: 33, estimate: true }
+      plan_d_m: { value: 24, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 15, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 21, measured: osm }
+    - name: "corner tower, north-west"
+      type: tower
+      osm: "way/1369596081"
+      lat: 50.079112
+      lon: 14.412584
+      plan: square
+      plan_w_m: { value: 5, estimate: true }
+      plan_d_m: { value: 5, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 21, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+    - name: "corner tower, south-west"
+      type: tower
+      osm: "way/1369596082"
+      lat: 50.078974
+      lon: 14.412600
+      plan: square
+      plan_w_m: { value: 5, estimate: true }
+      plan_d_m: { value: 5, estimate: true }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 21, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 22, measured: osm }
+  colours: { wall: "#E6D9A8", roof: "#8CA797", trim: "#EFE6C8", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/7649966", title: "OpenStreetMap Zofin palace outline and building:part ways (Overpass query 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://en.wikipedia.org/wiki/Žofín_Palace", title: "Wikipedia Zofin Palace: neo-Renaissance, rebuilt 1884 (fact only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Main outline is 12 m high (3 levels, copper roof, tagged lightyellow); the hipped central part is 21 m with a 6 m roof; two 6-level pyramidal-roof parts sit at the west side. Plan size and orientation of the hall are from a bounding box only (azimuth unknown, set 0), tower heights are estimated from 6 levels. No facade is given because I could not verify the main front direction or the bay counts. Roof colour: OSM says copper, drawn as green patina (estimate)."
+
+- id: czernin-palace
+  name: { cs: "Černínský palác", en: "Czernin Palace" }
+  kind: palace
+  location: { lat: 50.08875, lon: 14.38988, osm: "relation/2403951", wikidata: "Q2034292" }
+  height_m: { value: 24, estimate: true }
+  parts:
+    - name: "main front toward Loretanske namesti"
+      type: facade
+      from: { lat: 50.088147, lon: 14.390778 }
+      to: { lat: 50.089379, lon: 14.390559 }
+      faces_deg: { value: 84, measured: osm }
+      eave_m: { value: 20, estimate: true }
+      storeys: { value: 3, source: 1 }
+      bays: { value: 29, source: 1 }
+      ground: rusticated
+      order: { kind: half_column, style: corinthian, count: { value: 30, estimate: true }, from_m: { value: 4.5, estimate: true }, to_m: { value: 17, estimate: true } }
+  colours: { wall: "#D9CDB0", roof: "#8A5E52", trim: "#EDE6D2", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/2403951", title: "OpenStreetMap Czernin Palace outline (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://mzv.gov.cz/jnp/cz/o_ministerstvu/budovy_architektura/cerninsky_palac_.html", title: "Ministry of Foreign Affairs of the Czech Republic: facade 140 m, 29 window axes, 3 floors plus half-storey", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Wall ends measured from the OSM outline give 138 m (official figure 140 m); 29 axes and 3 full storeys plus a half-storey are from the ministry page. The giant half-column order (count 30, Corinthian, between the rusticated base and the cornice) is my estimate: 30 columns would fit 29 axes, but I found no free source stating the count or the style. Eave 20 m and total height are estimates; the outline has building:levels=4. The facade was reconstructed in 1929-1934 so details differ from the original."
+
+- id: archbishops-palace
+  name: { cs: "Arcibiskupský palác", en: "Archbishop's Palace" }
+  kind: palace
+  location: { lat: 50.09028, lon: 14.39730, osm: "relation/295830", wikidata: "Q543225" }
+  height_m: { value: 18, estimate: true }
+  parts:
+    - name: "front toward Hradcanske namesti"
+      type: facade
+      from: { lat: 50.089784, lon: 14.397367 }
+      to: { lat: 50.089900, lon: 14.397843 }
+      faces_deg: { value: 159, measured: osm }
+      eave_m: { value: 15, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 9, estimate: true }
+      ground: plain
+  colours: { wall: "#E3C9A5", roof: "#8C5D4C", trim: "#F0E7D6", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/295830", title: "OpenStreetMap Archbishop's Palace outline (Nominatim lookup 2026-12-01)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the wall ends (a 36 m stretch of the south side toward the square) and the facing direction come from the OSM outline; the outline carries 5 building levels (not used for the eave). Eave, storeys, bays and total height are estimates: I found no free source with exterior numbers. The sculpted portal and attic details of the real front are not modelled."
+
+- id: schwarzenberg-palace
+  name: { cs: "Schwarzenberský palác", en: "Schwarzenberg Palace" }
+  kind: palace
+  location: { lat: 50.08903, lon: 14.39677, osm: "relation/15317893", wikidata: "Q898695" }
+  height_m: { value: 25, estimate: true }
+  parts:
+    - name: "front toward Hradcanske namesti (sgraffito)"
+      type: facade
+      from: { lat: 50.089164, lon: 14.396249 }
+      to: { lat: 50.089268, lon: 14.396928 }
+      faces_deg: { value: 347, measured: osm }
+      eave_m: { value: 17, estimate: true }
+      storeys: { value: 4, measured: osm }
+      bays: { value: 11, estimate: true }
+      ground: plain
+      gable: { shape: stepped, width_m: { value: 20, estimate: true }, height_m: { value: 6, estimate: true }, steps: { value: 5, estimate: true } }
+  colours: { wall: "#D8D0BE", roof: "#7A5A4E", trim: "#EDE8DA", estimate: true }
+  materials: { wall: sgraffito-plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/15317893", title: "OpenStreetMap Schwarzenberg Palace outline (Nominatim lookup 2026-12-01)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "The 50 m north wall ends and the facing direction are from the OSM outline; 4 building levels is an OSM tag. Eave, bays, total height and the stepped gable (shape, width, height, step count) are estimates; no free source with the counts was found. The sgraffito pattern of the real wall is not part of the schema and is only noted in materials. The OSM polygon read back from the lookup had one doubtful vertex near the north-east corner, which I did not use."
+
+- id: straka-academy
+  name: { cs: "Strakova akademie", en: "Straka Academy" }
+  kind: dome-building
+  location: { lat: 50.09202, lon: 14.41197, osm: "way/19797198", wikidata: "Q12056506" }
+  height_m: { value: 36, measured: osm }
+  parts:
+    - name: "central dome"
+      type: tower
+      osm: "way/456174853"
+      lat: 50.092020
+      lon: 14.411968
+      plan: circle
+      plan_w_m: { value: 18.7, measured: osm }
+      plan_d_m: { value: 18.7, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 24, measured: osm }
+      roof: dome
+      roof_top_m: { value: 32, measured: osm }
+      lantern_top_m: { value: 36, measured: osm }
+      drum: { plan: circle, across_m: { value: 18.7, measured: osm } }
+    - name: "river front (east)"
+      type: facade
+      from: { lat: 50.091766, lon: 14.411747 }
+      to: { lat: 50.092469, lon: 14.412662 }
+      faces_deg: { value: 130, measured: osm }
+      eave_m: { value: 17, estimate: true }
+      storeys: { value: 3, source: 1 }
+      bays: { value: 23, estimate: true }
+      ground: plain
+      risalit: { at: centre, width_m: { value: 20, estimate: true }, protrude_m: { value: 1.5, estimate: true }, top_m: { value: 20, estimate: true } }
+  colours: { wall: "#E1CDA9", roof: "#6F6A66", trim: "#EFE5CC", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/19797198", title: "OpenStreetMap Straka Academy outline and building:part ways (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Strakova_akademie", title: "Wikipedia cs, Strakova akademie: three storeys (fact only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Dome: OSM part 456174853 (height 32, dome roof 8 m, copper, bounding box 19 x 18 m so diameter about 18.7 m) and a 1 m pyramidal tip (height 36). Front wall ends are real nodes (about 102 m); I assume the long wall to the river is the main front, the central risalit is a guess from the dome position, and the dome drum height is the OSM body top. Eave (OSM levels 4, roof 5 m hipped) and bays are estimates. Wikipedia gives 3 storeys while OSM says 4 levels."
+
+- id: vinohrady-theatre
+  name: { cs: "Divadlo na Vinohradech", en: "Vinohrady Theatre" }
+  kind: theatre
+  location: { lat: 50.07634, lon: 14.43709, osm: "way/29199147", wikidata: "Q478043" }
+  height_m: { value: 24, estimate: true }
+  parts:
+    - name: "south front toward namesti Miru"
+      type: facade
+      from: { lat: 50.076113, lon: 14.436829 }
+      to: { lat: 50.076039, lon: 14.437250 }
+      faces_deg: { value: 195, measured: osm }
+      eave_m: { value: 17, estimate: true }
+      storeys: { value: 4, measured: osm }
+      bays: { value: 7, estimate: true }
+      ground: arcade
+    - name: "west pylon"
+      type: tower
+      osm: "way/642572580"
+      lat: 50.076070
+      lon: 14.436888
+      plan: square
+      plan_w_m: { value: 4.2, measured: osm }
+      plan_d_m: { value: 4.2, measured: osm }
+      azimuth_deg: { value: 15, estimate: true }
+      body_top_m: { value: 17, estimate: true }
+      roof: flat
+      roof_top_m: { value: 17, estimate: true }
+    - name: "east pylon"
+      type: tower
+      osm: "way/642572579"
+      lat: 50.076052
+      lon: 14.437085
+      plan: square
+      plan_w_m: { value: 4.2, measured: osm }
+      plan_d_m: { value: 4.1, measured: osm }
+      azimuth_deg: { value: 15, estimate: true }
+      body_top_m: { value: 17, estimate: true }
+      roof: flat
+      roof_top_m: { value: 17, estimate: true }
+    - name: "figure on west pylon"
+      type: statue
+      lat: 50.076070
+      lon: 14.436888
+      form: standing
+      plinth_w_m: { value: 2, estimate: true }
+      plinth_d_m: { value: 2, estimate: true }
+      plinth_h_m: { value: 1, estimate: true }
+      figure_h_m: { value: 4, estimate: true }
+      bottom_m: { value: 17, estimate: true }
+      azimuth_deg: { value: 195, estimate: true }
+    - name: "figure on east pylon"
+      type: statue
+      lat: 50.076052
+      lon: 14.437085
+      form: standing
+      plinth_w_m: { value: 2, estimate: true }
+      plinth_d_m: { value: 2, estimate: true }
+      plinth_h_m: { value: 1, estimate: true }
+      figure_h_m: { value: 4, estimate: true }
+      bottom_m: { value: 17, estimate: true }
+      azimuth_deg: { value: 195, estimate: true }
+  colours: { wall: "#D8C9A8", roof: "#7FA08E", trim: "#EAE0C4", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/29199147", title: "OpenStreetMap Vinohrady Theatre outline and building:part ways (Overpass and Nominatim queries 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/divadlo-na-vinohradech/", title: "Prague.eu (official city portal): two allegorical figures on the pylons of the main facade (read via search snippet)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Front wall ends are real outline nodes (31 m, south side facing the square, 4 levels in OSM; the main block has a hipped copper roof of 3 m). The two pylon positions are small OSM parts (4.5 levels, pyramidal copper tops) sitting on the front line; the 17 m pylon height (4.5 levels x about 3.7 m) is an estimate. That the pylons carry the two figures is from the official page snippet. Figure size, bays, eave and total height are estimates. No portico is modelled because I found no source for its columns."
+
+- id: narodni-dum-vinohrady
+  name: { cs: "Národní dům na Vinohradech", en: "National House in Vinohrady" }
+  kind: hall
+  location: { lat: 50.07564, lon: 14.43826, osm: "way/31570632", wikidata: "Q20901895" }
+  height_m: { value: 18, estimate: true }
+  parts:
+    - name: "west front toward namesti Miru"
+      type: facade
+      from: { lat: 50.075774, lon: 14.437876 }
+      to: { lat: 50.075401, lon: 14.438008 }
+      faces_deg: { value: 257, measured: osm }
+      eave_m: { value: 15, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 11, estimate: true }
+      ground: plain
+  colours: { wall: "#DCC9A4", roof: "#8A6A58", trim: "#EFE4C8", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/31570632", title: "OpenStreetMap National House outline (Nominatim lookup 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Národní_dům_na_Vinohradech", title: "Wikipedia cs: address namesti Miru 9, wings on Slezska and Korunni (facts only)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Wall ends (42 m on the west side facing the square) and direction are from the OSM outline; neo-Renaissance and wall colour sand are OSM tags. Wikipedia cs says 2 storeys, OSM says 4 levels: both disagree, so storeys 3, eave 15 and total height 18 are estimates, bays too. Which side is the main front is my reading of the address (namesti Miru 9) and the position of the square."

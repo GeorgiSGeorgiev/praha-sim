@@ -1,0 +1,629 @@
+# Parametric model parts for landmark batch D (churches of the Old Town and New Town). Verified 2026-12-01.
+# Method: OpenStreetMap outlines, building:part ways and tags read through an Overpass mirror (maps.mail.ru) on 2026-12-01.
+#   plan sizes = bounding-box edge lengths of the OSM outline (flat earth, 1 deg lat = 111231 m, 1 deg lon = 71364 m);
+#   part centres = midpoint of the bounding box; heights = OSM `height` (top of part, metres above the OSM ground reference)
+#   with `roof:height` giving the roof share (body top = height - roof:height).
+#   Facade wall ends are OSM outline node coordinates (6 decimals); faces_deg = bearing of the wall rotated 90 deg outwards.
+# Official or published figures come from the city portal pages in each record's `sources` list; where they differ from OSM the note says so.
+# role: skip marks a part that the renderer keeps from the IPR 3D body. Every colour is an estimate.
+# `source: N` points to the record's `sources` list (0-based). `measured: osm` marks values taken from OSM outlines.
+# Dropped for location: none (all 13 records lie inside lon 14.385-14.460, lat 50.060-50.110).
+
+- id: st-james-basilica
+  name: { cs: "Bazilika svatého Jakuba Většího", en: "Basilica of St James the Greater" }
+  kind: church-towers
+  location: { lat: 50.08834, lon: 14.42511, osm: "way/28517340", wikidata: "Q970834" }
+  height_m: { value: 60.5, source: 1 }
+  parts:
+    - name: "west front"
+      type: facade
+      from: { lat: 50.088188, lon: 14.424597 }
+      to: { lat: 50.088429, lon: 14.424571 }
+      faces_deg: { value: 266, measured: osm }
+      eave_m: { value: 18, measured: osm }
+      storeys: { value: 2, estimate: true }
+      bays: { value: 3, estimate: true }
+      ground: portal
+      gable: { shape: curved, width_m: { value: 12, estimate: true }, height_m: { value: 8, estimate: true } }
+    - name: "south-west tower"
+      lat: 50.08823
+      lon: 14.42465
+      osm: "way/462196625"
+      plan: square
+      plan_w_m: { value: 7.5, measured: osm }
+      plan_d_m: { value: 7.8, measured: osm }
+      azimuth_deg: { value: 266, estimate: true }
+      body_top_m: { value: 41, estimate: true }
+      roof: onion
+      roof_top_m: { value: 50.5, source: 1 }
+      openings: "belfry openings in the upper stage under an onion cap with a small lantern"
+    - name: "clock tower"
+      lat: 50.08843
+      lon: 14.42517
+      osm: "way/462196628"
+      plan: square
+      plan_w_m: { value: 6.9, measured: osm }
+      plan_d_m: { value: 6.6, measured: osm }
+      azimuth_deg: { value: 266, estimate: true }
+      body_top_m: { value: 54, estimate: true }
+      roof: onion
+      roof_top_m: { value: 60.5, source: 1 }
+      openings: "clock tower beside the north aisle with an onion cap"
+    - name: "north tower stump"
+      lat: 50.08840
+      lon: 14.42463
+      osm: "way/462196630"
+      plan: square
+      plan_w_m: { value: 7.5, measured: osm }
+      plan_d_m: { value: 7.8, measured: osm }
+      azimuth_deg: { value: 266, estimate: true }
+      body_top_m: { value: 24, measured: osm }
+      roof: flat
+      openings: "the north front tower left unfinished after the fire of 1689"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.08834
+      lon: 14.42511
+      osm: "way/462196626"
+      plan: rect
+      plan_w_m: { value: 19.6, measured: osm }
+      plan_d_m: { value: 75.6, measured: osm }
+      azimuth_deg: { value: 266, measured: osm }
+      body_top_m: { value: 18, measured: osm }
+      roof: gabled
+      roof_top_m: { value: 28, measured: osm }
+  colours: { wall: "#D8C9A8", roof: "#9A4A3C", trim: "#EFE6CF", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28517340", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/veze/kostel-sv-jakuba-vetsiho", title: "Praha virtualni (city portal): clock tower 60.5 m, west tower 50.5 m, north tower never finished", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Positions, plans, west-wall ends and nave sizes are OSM. OSM tower tops are 47 (south-west) and 41 (clock tower), well below the 50.5 and 60.5 m of the city portal; I used the portal tops and ESTIMATED the body tops as portal top minus the OSM onion share (9 and 6.5 m). I could not confirm that the OSM part at 50.08843,14.42517 is the portal's clock tower. Facade storeys, bays and gable shape are estimates (I found no source for the composition). Nave eave 18 and ridge 28 are OSM part values."
+
+- id: our-lady-of-the-snows
+  name: { cs: "Kostel Panny Marie Sněžné", en: "Church of Our Lady of the Snows" }
+  kind: church
+  location: { lat: 50.08300, lon: 14.42362, osm: "way/27909528", wikidata: "Q1742720" }
+  height_m: { value: 52, measured: osm }
+  parts:
+    - name: "choir and nave block"
+      type: hall
+      lat: 50.08300
+      lon: 14.42362
+      osm: "way/421231845"
+      plan: rect
+      plan_w_m: { value: 20.4, measured: osm }
+      plan_d_m: { value: 39, measured: osm }
+      azimuth_deg: { value: 261, measured: osm }
+      body_top_m: { value: 33, source: 0 }
+      roof: hipped
+      roof_top_m: { value: 45, measured: osm }
+      apse: { diameter_m: { value: 12, estimate: true }, top_m: { value: 33, estimate: true } }
+      windows: { rows: { value: 1, estimate: true }, per_side: { value: 7, estimate: true }, shape: lancet }
+    - name: "ridge turret"
+      lat: 50.08303
+      lon: 14.42377
+      osm: "way/421231844"
+      plan: square
+      plan_w_m: { value: 3.6, measured: osm }
+      plan_d_m: { value: 3.6, measured: osm }
+      azimuth_deg: { value: 261, estimate: true }
+      bottom_m: { value: 43, measured: osm }
+      body_top_m: { value: 49, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 52, measured: osm }
+      openings: "slim copper-roofed turret above the roof ridge"
+  colours: { wall: "#B9B1A0", roof: "#A5493A", trim: "#8C8678", estimate: true }
+  materials: { wall: stone, roof: roof_tiles }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27909528", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_Panny_Marie_Sněžné_(Praha)", title: "Czech Wikipedia (numbers only): surviving structure about 31.5 m, original vault about 34 m", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "The block is the surviving choir (the planned nave and towers were never built). Eave 33 is the RUIAN height on the OSM outline and agrees with the 31.5-34 m published figures; ridge 45 and the turret (43 to 52) are OSM part values (OSM tags the roof as 8 m high on a 45 m part, which would put the eave at 37: the sources disagree by a few metres). Apse diameter, window counts and the azimuth bearing (measured on the west wall) are estimates. The block bounding box includes the apse and buttresses."
+
+- id: st-ignatius
+  name: { cs: "Kostel svatého Ignáce z Loyoly", en: "Church of St Ignatius of Loyola" }
+  kind: church-towers
+  location: { lat: 50.07541, lon: 14.42112, osm: "way/27113302", wikidata: "Q12030736" }
+  height_m: { value: 49.5, source: 1 }
+  parts:
+    - name: "west front"
+      type: facade
+      from: { lat: 50.075431, lon: 14.420686 }
+      to: { lat: 50.075562, lon: 14.420704 }
+      faces_deg: { value: 275, estimate: true }
+      eave_m: { value: 20, measured: osm }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 3, estimate: true }
+      ground: portal
+      pediment: { width_m: { value: 8, estimate: true }, height_m: { value: 3, estimate: true }, shape: triangle }
+    - name: "entrance portico"
+      type: portico
+      lat: 50.07550
+      lon: 14.42064
+      faces_deg: { value: 275, estimate: true }
+      width_m: { value: 9, estimate: true }
+      depth_m: { value: 3, estimate: true }
+      columns: { value: 4, estimate: true }
+      column_h_m: { value: 6, estimate: true }
+      base_m: { value: 0, estimate: true }
+      pediment_h_m: { value: 0, estimate: true }
+      style: tuscan
+    - name: "bell tower"
+      lat: 50.07549
+      lon: 14.42149
+      plan: square
+      plan_w_m: { value: 6.5, estimate: true }
+      plan_d_m: { value: 6.5, estimate: true }
+      azimuth_deg: { value: 99, measured: osm }
+      body_top_m: { value: 39, estimate: true }
+      roof: helmet
+      roof_top_m: { value: 49.5, source: 1 }
+      openings: "belfry openings under a copper helmet"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.07541
+      lon: 14.42112
+      plan: rect
+      plan_w_m: { value: 17, estimate: true }
+      plan_d_m: { value: 60, estimate: true }
+      azimuth_deg: { value: 279, measured: osm }
+      body_top_m: { value: 20, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 28, measured: osm }
+  colours: { wall: "#E9E4D6", roof: "#9A5A48", trim: "#F5F1E6", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27113302", title: "OpenStreetMap church outline (Overpass 2026-12-01); no building:part for the church itself", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-ignazio", title: "Praha virtualni (city portal): steeple-tower 49.5 m", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objekt/mista/211/kostel-sv-ignace/", title: "Prague.eu: portico with balustrade and tower by P. I. Bayer, 1697-99", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "OSM has no parts for this church. Measured: eave 20 and ridge 28 (outline height 28 with 8 m hipped roof), the west-wall ends (an irregular jogged wall, 14.6 m long). ESTIMATED: that the portico front is the west wall (inferred from the usual east-oriented altar; I did not confirm the street side), the tower position (placed in the north-east corner of the nave outline; the sources say only that it is a north-east tower), its plan, the portico size, columns, style and all facade counts. Tower top 49.5 is the portal figure; body top 39 is an estimate. Nave plan is an estimate because the outline includes a college wing."
+
+- id: sts-cyril-methodius-resslova
+  name: { cs: "Pravoslavný chrám svatých Cyrila a Metoděje", en: "Orthodox Cathedral of Sts Cyril and Methodius" }
+  kind: church
+  location: { lat: 50.07595, lon: 14.41704, osm: "way/27753995", wikidata: "Q956163" }
+  height_m: { value: 25, estimate: true }
+  parts:
+    - name: "east front on Resslova"
+      type: facade
+      from: { lat: 50.076048, lon: 14.417239 }
+      to: { lat: 50.075922, lon: 14.417267 }
+      faces_deg: { value: 82, measured: osm }
+      eave_m: { value: 12, estimate: true }
+      storeys: { value: 2, estimate: true }
+      bays: { value: 3, estimate: true }
+      ground: portal
+    - name: "front turret"
+      lat: 50.075985
+      lon: 14.417255
+      plan: square
+      plan_w_m: { value: 3, estimate: true }
+      plan_d_m: { value: 3, estimate: true }
+      azimuth_deg: { value: 82, estimate: true }
+      body_top_m: { value: 19, estimate: true }
+      roof: helmet
+      roof_top_m: { value: 25, estimate: true }
+      openings: "small belfry openings under a slim copper cap"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.07595
+      lon: 14.41704
+      plan: rect
+      plan_w_m: { value: 14, estimate: true }
+      plan_d_m: { value: 30.4, measured: osm }
+      azimuth_deg: { value: 82, measured: osm }
+      body_top_m: { value: 12, estimate: true }
+      roof: gabled
+      roof_top_m: { value: 17, estimate: true }
+  colours: { wall: "#D9C9A6", roof: "#7C4C3C", trim: "#EDE3C8", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27753995", title: "OpenStreetMap church outline (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://cs.wikipedia.org/wiki/Pravoslavný_chrám_svatého_Cyrila_a_Metoděje_(Praha)", title: "Czech Wikipedia (facts only): hall church 1730-1736, small tower in the front, gabled roof, corner of Resslova and Na Zderaze", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "No heights exist in OSM or in the sources I could open. Measured: outline, the 14 m east wall (taken as the front facing Resslova street, an inference from the outline, not from a source) and the 30.4 m north wall. Every height, the turret size and position, and the facade counts are estimates. The number of storeys and bays was not found."
+
+- id: st-henry
+  name: { cs: "Kostel svatého Jindřicha a svaté Kunhuty", en: "Church of St Henry and St Kunhuta" }
+  kind: church-towers
+  location: { lat: 50.08488, lon: 14.43056, osm: "relation/7351722", wikidata: null }
+  height_m: { value: 46, source: 1 }
+  parts:
+    - name: "west steeple"
+      lat: 50.08479
+      lon: 14.43039
+      osm: "way/482059994"
+      plan: square
+      plan_w_m: { value: 5.5, measured: osm }
+      plan_d_m: { value: 5.5, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 30, measured: osm }
+      roof: onion
+      roof_top_m: { value: 46, source: 1 }
+      openings: "small belfry openings under a copper onion cap"
+  colours: { wall: "#D8CDB4", roof: "#7F5A4C", trim: "#EDE6D2", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/7351722", title: "OpenStreetMap church relation and building:part way 482059994 (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/jindrisska-tower", title: "Praha virtualni (city portal): the church steeple is 46 m", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Steeple top 46 matches the OSM part (46 with a 16 m onion roof, so body 30) and the portal. The nave is not given as a part: OSM outline height 15 with a hipped firebrick roof (RUIAN) and I found no better figures, so the IPR body is kept. The steeple azimuth is unknown (square plan, estimate). Wikidata id not looked up."
+
+- id: jindrisska-tower
+  name: { cs: "Jindřišská věž", en: "Jindřiška Tower (St Henry's Bell Tower)" }
+  kind: tower
+  location: { lat: 50.08512, lon: 14.43006, osm: "way/1175034425", wikidata: null }
+  height_m: { value: 65.7, source: 1 }
+  parts:
+    - name: "belfry tower"
+      lat: 50.08512
+      lon: 14.43006
+      osm: "way/482009486"
+      plan: square
+      plan_w_m: { value: 15.8, measured: osm }
+      plan_d_m: { value: 15.9, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 35, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 55, measured: osm }
+      lantern_top_m: { value: 66, measured: osm }
+      turrets: { count: 4, base_m: { value: 31, measured: osm }, top_m: { value: 45, measured: osm }, dia_m: { value: 2.1, measured: osm } }
+      openings: "tall narrow belfry openings in the upper body, clock faces, a viewing floor on the 10th storey"
+  colours: { wall: "#B9A98A", roof: "#5E6B66", trim: "#8E8068", estimate: true }
+  materials: { wall: stone, roof: copper }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1175034425", title: "OpenStreetMap tower outline and building:part ways 482009486-494 (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://www.prague.eu/en/object/places/84/jindrisska-tower-jindrisska-vez", title: "Prague.eu (official city portal): tower 65.7 m, free-standing belfry", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/jindrisska-tower", title: "Praha virtualni (city portal): tower 65 m, ten floors", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Plan 15.8 x 15.9 m is the bounding box of the OSM part (axis-aligned box, rotation unknown, azimuth estimate). Body to 35, hipped roof to 55 (OSM roof:height 20), small copper pyramid to 66 (way 482009494, 2 m wide). The four turret parts sit at the mid-sides of the tower, about 8 m from the centre, not at the corners (OSM positions); they stand 31 to 45 m. OSM top 66 vs 65.7 m (official) and 65 m (portal): the official figure is used. The OSM outline tag height=32 on way 1175034425 was not used."
+
+- id: st-peter-na-porici
+  name: { cs: "Kostel svatého Petra na Poříčí", en: "Church of St Peter at Poříčí" }
+  kind: church-towers
+  location: { lat: 50.09122, lon: 14.43428, osm: "way/28517455", wikidata: null }
+  height_m: { value: 38, source: 1 }
+  parts:
+    - name: "west tower, north"
+      lat: 50.09123
+      lon: 14.43408
+      osm: "way/457056300"
+      plan: square
+      plan_w_m: { value: 5.1, measured: osm }
+      plan_d_m: { value: 5.3, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 28, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 38, source: 1 }
+      openings: "small paired round-headed belfry openings under a steep pyramid roof"
+    - name: "west tower, south"
+      lat: 50.09116
+      lon: 14.43408
+      osm: "way/457056301"
+      plan: square
+      plan_w_m: { value: 5.1, measured: osm }
+      plan_d_m: { value: 5.3, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 28, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 38, source: 1 }
+      openings: "same as the north tower"
+    - name: "north antechapel turret"
+      lat: 50.09132
+      lon: 14.43410
+      osm: "way/457056302"
+      plan: square
+      plan_w_m: { value: 5.2, measured: osm }
+      plan_d_m: { value: 5.1, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 5, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 15, measured: osm }
+      openings: "low pyramid-roofed turret over the north antechapel"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.09123
+      lon: 14.43428
+      osm: "way/457056299"
+      plan: rect
+      plan_w_m: { value: 13.7, measured: osm }
+      plan_d_m: { value: 36, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 22, measured: osm }
+      roof: gabled
+      roof_top_m: { value: 30, measured: osm }
+  colours: { wall: "#C9BFA5", roof: "#6E6A66", trim: "#E4DCC6", estimate: true }
+  materials: { wall: plaster, roof: slate }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28517455", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-peter-at-na-porici", title: "Praha virtualni (city portal): front towers 38 m, plan 4.9 x 4.9 m; detached belfry 39.5 m", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Tower positions and nave size are OSM; OSM puts the tower tops at 40 (body 30, roof 10), the portal says 38 m, used here with body top estimated as 38 minus the OSM roof. Portal plan is 4.9 m, OSM bounding boxes 5.1 x 5.3 (OSM used). The detached baroque belfry (39.5 m, bulbous roof) is NOT modelled: I did not find its position. A small ridge turret (OSM way 457056305, onion, 1.6 m wide, top 35) was left out. Facing azimuth 270 is an estimate (nave runs east-west, west towers). Wikidata id not looked up."
+
+- id: st-catherine-nove-mesto
+  name: { cs: "Kostel svaté Kateřiny Alexandrijské", en: "Church of St Catherine of Alexandria" }
+  kind: tower
+  location: { lat: 50.07362, lon: 14.42533, osm: "way/111754181", wikidata: "Q12030613" }
+  height_m: { value: 51.3, source: 1 }
+  parts:
+    - name: "octagonal tower"
+      lat: 50.07355
+      lon: 14.42510
+      plan: square
+      plan_w_m: { value: 7, estimate: true }
+      plan_d_m: { value: 7, estimate: true }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 30, estimate: true }
+      stages:
+        - { name: "octagonal belfry stages", plan: octagon, across_m: { value: 6.5, estimate: true }, from_m: 30, to_m: 41 }
+      roof: pyramid
+      roof_top_m: { value: 51.3, source: 1 }
+      openings: "baroque windows in the lower storeys, gothic windows in the two octagonal storeys under an octagonal pyramid with finial and cross"
+  colours: { wall: "#D6C9A9", roof: "#6C7A6E", trim: "#EDE5CE", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/111754181", title: "OpenStreetMap church outline (Overpass 2026-12-01); no building:part", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-katherine", title: "Praha virtualni (city portal): tower 51.3 m, five storeys, lower three prismatic, upper two octagonal", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the height 51.3 and the storey pattern come from the portal. OSM has no part for the tower, so its position (inside the west end of the outline, about 50.07355,14.42510), plan, the storey split (30 / 41 m) and the roof pyramid base are ESTIMATES; the position may be off by about 8 m. The roof colour is a guess (the portal does not say)."
+
+- id: na-karlove
+  name: { cs: "Kostel Nanebevzetí Panny Marie a sv. Karla Velikého na Karlově", en: "Church of the Assumption of the Virgin Mary and St Charles the Great (Karlov)" }
+  kind: dome-building
+  location: { lat: 50.06870, lon: 14.42847, osm: "way/32061384", wikidata: null }
+  height_m: { value: 40, measured: osm }
+  parts:
+    - name: "central octagon and dome"
+      lat: 50.06869
+      lon: 14.42844
+      osm: "way/490494126"
+      plan: octagon
+      plan_w_m: { value: 24.1, measured: osm }
+      plan_d_m: { value: 24.1, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 20, measured: osm }
+      roof: dome
+      roof_top_m: { value: 30, measured: osm }
+      lantern_top_m: { value: 40, measured: osm }
+      openings: "round-headed windows in the wall under a shallow dome, a slim lantern with a bell-shaped cap"
+    - name: "east cupola"
+      lat: 50.06873
+      lon: 14.42869
+      osm: "way/490494127"
+      plan: circle
+      plan_w_m: { value: 9.7, measured: osm }
+      plan_d_m: { value: 9.7, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 20, measured: osm }
+      roof: dome
+      roof_top_m: { value: 25, measured: osm }
+      lantern_top_m: { value: 35, measured: osm }
+      openings: "small cupola with a slender lantern"
+    - name: "west cupola"
+      lat: 50.06866
+      lon: 14.42821
+      osm: "way/490494131"
+      plan: circle
+      plan_w_m: { value: 7, measured: osm }
+      plan_d_m: { value: 7, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 20, measured: osm }
+      roof: dome
+      roof_top_m: { value: 25, measured: osm }
+      lantern_top_m: { value: 35, measured: osm }
+      openings: "small cupola with a slender lantern"
+  colours: { wall: "#D9CFB5", roof: "#4F4F52", trim: "#EEE7D4", estimate: true }
+  materials: { wall: plaster, roof: copper }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/32061384", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://prague.eu/cs/objevujte/kostel-nanebevzeti-panny-marie-a-sv-karla-velikeho-na-karlove/", title: "Prague.eu: octagonal plan, vault span 24 m, three cupolas completed 1756", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Dome heights come only from OSM (central: wall top 20, dome top 30, lantern 40; cupolas 20/25/35). I found no published height to cross-check them, though the OSM octagon width of 24.1 m matches the 24 m vault span of the official portal. Which of the three OSM domes the portal means is not stated. A coloured copper or dark-grey roof is an estimate from OSM roof:colour darkgray. Wikidata id not looked up."
+
+- id: st-apollinaire
+  name: { cs: "Kostel svatého Apolináře", en: "Church of St Apollinaire" }
+  kind: church-towers
+  location: { lat: 50.07086, lon: 14.42383, osm: "way/322816732", wikidata: "Q1779315" }
+  height_m: { value: 39, estimate: true }
+  parts:
+    - name: "south-west tower"
+      lat: 50.07077
+      lon: 14.42362
+      osm: "way/491144503"
+      plan: square
+      plan_w_m: { value: 6.8, measured: osm }
+      plan_d_m: { value: 6.8, measured: osm }
+      azimuth_deg: { value: 0, estimate: true }
+      body_top_m: { value: 28, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 39, estimate: true }
+      openings: "narrow pointed belfry openings in the upper stage under a slate spire"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.07086
+      lon: 14.42374
+      osm: "way/491144533"
+      plan: rect
+      plan_w_m: { value: 16.1, measured: osm }
+      plan_d_m: { value: 28.8, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 14, estimate: true }
+      roof: gabled
+      roof_top_m: { value: 20, estimate: true }
+  colours: { wall: "#D2C3A0", roof: "#6B6E70", trim: "#E6DCC0", estimate: true }
+  materials: { wall: plaster, roof: slate }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/322816732", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "OSM gives no heights for this church, only levels (tower 7 levels with an 11 m pyramidal slate roof; nave 4 levels). Heights here are estimates: tower body 7 levels x about 4 m, nave about 14 m. Tower plan and position are OSM. I found no official height. Which OSM part is the tower is my reading (the 6.8 m square with the tall pyramidal roof)."
+
+- id: emmaus-monastery
+  name: { cs: "Emauzský klášter (Panny Marie, sv. Jeronýma a slovanských patronů)", en: "Emmaus Monastery (Emauzy)" }
+  kind: church-towers
+  location: { lat: 50.07199, lon: 14.41734, osm: "relation/33709", wikidata: null }
+  height_m: { value: 50, measured: osm }
+  parts:
+    - name: "west concrete spire A"
+      lat: 50.07231
+      lon: 14.41724
+      osm: "way/455777825"
+      plan: rect
+      plan_w_m: { value: 8.9, measured: osm }
+      plan_d_m: { value: 4.8, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 30, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 50, measured: osm }
+      colours: { wall: "#EDEBE4", roof: "#EDEBE4", trim: "#E0C26A", estimate: true }
+      openings: "smooth white concrete shell with a pointed top and a gilded tip"
+    - name: "west concrete spire B"
+      lat: 50.07234
+      lon: 14.41724
+      osm: "way/455777826"
+      plan: rect
+      plan_w_m: { value: 9.8, measured: osm }
+      plan_d_m: { value: 3.6, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 30, measured: osm }
+      roof: pyramid
+      roof_top_m: { value: 50, measured: osm }
+      colours: { wall: "#EDEBE4", roof: "#EDEBE4", trim: "#E0C26A", estimate: true }
+      openings: "second shell crossing the first, same pointed top"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.07235
+      lon: 14.41759
+      osm: "way/455777824"
+      plan: rect
+      plan_w_m: { value: 17, measured: osm }
+      plan_d_m: { value: 50, measured: osm }
+      azimuth_deg: { value: 270, estimate: true }
+      body_top_m: { value: 30, measured: osm }
+      roof: gabled
+      roof_top_m: { value: 35, measured: osm }
+  colours: { wall: "#E3D6B8", roof: "#8A5A48", trim: "#F0EBDD", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/33709", title: "OpenStreetMap monastery relation and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/veze/kostel-panny-marie-sv-jeronyma-a-slovanskych-patronu", title: "Praha virtualni (city portal): new asymmetric white-concrete shell 32 m high, 40 cm thick, four gilded spires 4 m tall; design by F. M. Cerny, 1960s", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "CONFLICT: OSM maps both spires 50 m high (body 30, pointed roof 20) and another page of the same portal also says 50 m, but the portal page on the church gives the concrete shell as 32 m high with four 4 m gilded spires (about 36 m). I used OSM 50 m as the value and mark low confidence. The two OSM parts overlap (centres 3 m apart) and are bounding boxes of thin curved shells, so the plan sizes are rough. Facing azimuth 270 is an estimate. Wikidata id not looked up."
+
+- id: st-gall
+  name: { cs: "Kostel svatého Havla", en: "Church of St Gall (St Havel)" }
+  kind: church-towers
+  location: { lat: 50.08564, lon: 14.42237, osm: "relation/5012264", wikidata: "Q1174210" }
+  height_m: { value: 51, source: 1 }
+  parts:
+    - name: "front on Havelská"
+      type: facade
+      from: { lat: 50.085458, lon: 14.422272 }
+      to: { lat: 50.085674, lon: 14.422091 }
+      faces_deg: { value: 242, estimate: true }
+      eave_m: { value: 17, estimate: true }
+      storeys: { value: 3, estimate: true }
+      bays: { value: 5, estimate: true }
+      ground: portal
+    - name: "south tower"
+      lat: 50.085501
+      lon: 14.422236
+      plan: square
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 242, estimate: true }
+      body_top_m: { value: 40, estimate: true }
+      roof: helmet
+      roof_top_m: { value: 51, source: 1 }
+      openings: "baroque belfry openings under a copper-covered cap"
+    - name: "north tower"
+      lat: 50.085631
+      lon: 14.422127
+      plan: square
+      plan_w_m: { value: 6, estimate: true }
+      plan_d_m: { value: 6, estimate: true }
+      azimuth_deg: { value: 242, estimate: true }
+      body_top_m: { value: 40, estimate: true }
+      roof: helmet
+      roof_top_m: { value: 51, source: 1 }
+      openings: "same as the south tower"
+  colours: { wall: "#D4C7A6", roof: "#7A6A5C", trim: "#EAE2CC", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/5012264", title: "OpenStreetMap church relation (Overpass 2026-12-01); no building:part", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-havel", title: "Praha virtualni (city portal): two steeples on the west facade, each 51 m; baroque facade 1723-1738", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: low
+  note: "Only the 51 m steeple height and the two-tower baroque front come from the portal. The front wall ends are OSM relation nodes: I took the 27 m wall facing the street on the south-west side as the front (bearing measured 332 deg, outward normal 242; inference, not confirmed by a source). Tower positions (at 20 and 80 percent of that wall), plans, body tops, roof shape and the facade counts are estimates. OSM has no parts. The portal describes a convex-concave front, which the facade part cannot show."
+
+- id: st-stephen
+  name: { cs: "Kostel svatého Štěpána", en: "Church of St Stephen" }
+  kind: church-towers
+  location: { lat: 50.07636, lon: 14.42486, osm: "way/28517432", wikidata: "Q1742727" }
+  height_m: { value: 57, source: 1 }
+  parts:
+    - name: "west tower"
+      lat: 50.07631
+      lon: 14.42459
+      osm: "way/462612405"
+      plan: square
+      plan_w_m: { value: 9.2, measured: osm }
+      plan_d_m: { value: 8.9, measured: osm }
+      azimuth_deg: { value: 255, estimate: true }
+      body_top_m: { value: 43, measured: osm }
+      roof: helmet
+      roof_top_m: { value: 57, source: 1 }
+      turrets: { count: 4, base_m: { value: 43, estimate: true }, top_m: { value: 49, estimate: true }, dia_m: { value: 1.5, estimate: true } }
+      openings: "tall narrow belfry openings in the upper body under a high neo-gothic pyramidal helmet"
+    - name: "nave roof"
+      type: hall
+      role: skip
+      lat: 50.07636
+      lon: 14.42490
+      osm: "way/462612406"
+      plan: rect
+      plan_w_m: { value: 19.5, measured: osm }
+      plan_d_m: { value: 40.1, measured: osm }
+      azimuth_deg: { value: 255, estimate: true }
+      body_top_m: { value: 24, measured: osm }
+      roof: hipped
+      roof_top_m: { value: 32, measured: osm }
+  colours: { wall: "#C9BE9F", roof: "#7A4638", trim: "#E2D9BE", estimate: true }
+  materials: { wall: stone, roof: roof_tiles }
+  window: lancet
+  sources:
+    - { url: "https://www.openstreetmap.org/way/28517432", title: "OpenStreetMap church outline and building:part outlines (Overpass 2026-12-01)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-stephen", title: "Praha virtualni (city portal): west steeple 57 m, neo-gothic helmet with corner turrets, detached belfry", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "Tower top 57 agrees between the portal and OSM (body part 43, pyramidal roof part 14 m, smaller plan 5.3 m at the roof base). Turret count is the portal wording 'corner turrets' with an estimated count of 4, and their heights and size are estimates. The detached belfry (portal: built 1600-1604, now a cut square pyramid shape) stands behind the church: OSM has no clearly identified part for it, so it is not modelled. Azimuth 255 is an estimate."

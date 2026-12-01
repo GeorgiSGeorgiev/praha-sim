@@ -15,7 +15,8 @@ import igraph as ig
 import numpy as np
 import pandas as pd
 import shapely
-from pyproj import Transformer
+
+from ..crs import wgs84_to_5514
 
 
 def coord_keys(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
@@ -54,7 +55,7 @@ def split(geoms_wgs84: np.ndarray, forced: np.ndarray | None = None) -> Segments
     a, b = a[same], b[same]
     keep = ~((b == a + 1) & (keys[a] == keys[b]))  # drop repeated vertices; loops (u == v) stay
     a, b = a[keep], b[keep]
-    t = Transformer.from_crs("EPSG:4326", "EPSG:5514", always_xy=True)
+    t = wgs84_to_5514()
     e, n = t.transform(lonlat[:, 0], lonlat[:, 1])
     return Segments(wi[a], keys[a], keys[b], a, b, np.column_stack([e, n]))
 

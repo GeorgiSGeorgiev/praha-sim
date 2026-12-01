@@ -17,11 +17,10 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import shapely
-from pyproj import Transformer
 
-from ..areas import PROCESSING_CRS
 from ..boundaries import area_bbox
 from ..context import Context, StageReport
+from ..crs import s5514_to_wgs84, wgs84_to_5514
 from ..era import adjacency as adj
 from ..era import build as B
 from ..era import crosscheck
@@ -43,7 +42,7 @@ WD_MARGIN_M = 200.0
 
 def _wgs84_box(ctx: Context) -> tuple[float, float, float, float]:
     e0, n0, e1, n1 = area_bbox(ctx, WD_MARGIN_M)
-    t = Transformer.from_crs(PROCESSING_CRS, "EPSG:4326", always_xy=True)
+    t = s5514_to_wgs84()
     lon, lat = t.transform([e0, e1, e0, e1], [n0, n0, n1, n1])
     return (round(min(lon), 3), round(min(lat), 3), round(max(lon), 3), round(max(lat), 3))
 
@@ -92,7 +91,7 @@ def prepare(ctx: Context) -> SimpleNamespace:
     comp = adj.components(pairs, len(b))
     nb = neighbour_weights(fp, pairs)
     feat = morphology(b, fp, rf, party)
-    t = Transformer.from_crs("EPSG:4326", PROCESSING_CRS, always_xy=True)
+    t = wgs84_to_5514()
     ev = B.evidence_frame(b, fp, items, t.transform, style_map, table.start, notable, labels_cur)
     # cross-check RÚIAN years against independent dates; OSM start_date equal to the RÚIAN year is a
     # copy of it (Czech OSM imports) and stops counting as a second, independent date

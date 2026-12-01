@@ -5,11 +5,11 @@ from __future__ import annotations
 import geopandas as gpd
 import numpy as np
 import shapely
-from pyproj import Transformer
 from shapely.geometry import Point, box
 
-from .areas import PROCESSING_CRS, Area
+from .areas import Area
 from .context import Context
+from .crs import wgs84_to_5514
 from .io import read_layer
 
 STAGE = "01_boundaries"
@@ -17,7 +17,7 @@ GPKG = "boundaries.gpkg"
 
 
 def _to_5514():
-    return Transformer.from_crs("EPSG:4326", PROCESSING_CRS, always_xy=True)
+    return wgs84_to_5514()  # the project's S-JTSK datum shift (crs.py)
 
 
 def wgs84_bbox_to_5514(bbox: tuple[float, float, float, float]):

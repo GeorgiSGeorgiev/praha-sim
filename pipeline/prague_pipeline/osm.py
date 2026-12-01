@@ -11,9 +11,9 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pyogrio
-from pyproj import Transformer
 
 from .context import Context
+from .crs import gdf_to_5514, s5514_to_wgs84
 from .fetch.common import ensure
 from .fetch.sources import osm as osm_remotes
 
@@ -26,7 +26,7 @@ def fetch(ctx: Context) -> Path:
 
 def wgs84_bbox(bbox_5514: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
     """EPSG:5514 bbox -> enclosing WGS84 bbox (corners transformed; fine for a read filter)."""
-    t = Transformer.from_crs("EPSG:5514", "EPSG:4326", always_xy=True)
+    t = s5514_to_wgs84()
     e0, n0, e1, n1 = bbox_5514
     lon, lat = t.transform([e0, e0, e1, e1], [n0, n1, n0, n1])
     return (min(lon), min(lat), max(lon), max(lat))
@@ -51,4 +51,4 @@ def read(
     else:
         df["osm_id"] = ("n" if layer == "points" else "w") + raw
     df = df.drop(columns=[c for c in ("osm_way_id",) if c in df.columns])
-    return df.to_crs("EPSG:5514") if to_5514 else df
+    return gdf_to_5514(df) if to_5514 else df

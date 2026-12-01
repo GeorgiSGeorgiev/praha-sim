@@ -83,12 +83,9 @@ def test_landmark_record_check():
 
 def _latlon(dx: float, dz: float) -> dict:
     """WGS84 of a point (dx, dz) metres from the scene origin (inverse of wgs84_to_scene)."""
-    from pyproj import Transformer
+    from prague_pipeline.pack.frame import _tm
 
-    from prague_pipeline.pack.frame import scene_to_krovak
-
-    e, n = scene_to_krovak(np.array([dx]), np.array([dz]))
-    lon, lat = Transformer.from_crs("EPSG:5514", "EPSG:4326", always_xy=True).transform(e[0], n[0])
+    lon, lat = _tm(True).transform(dx, -dz)
     return {"lat": float(lat), "lon": float(lon)}
 
 

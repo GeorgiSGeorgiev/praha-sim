@@ -16,6 +16,7 @@ import shapely
 from .. import osm
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
+from ..crs import gdf_to_5514, geoms_to_5514
 from ..ids import stable_ids
 from ..io import write_layer
 from ..roads.attrs import drivable_mask, merge_key, road_attributes
@@ -147,7 +148,7 @@ def run(ctx: Context) -> StageReport:
 
     deg = pd.concat([edges["u"], edges["v"]]).value_counts()
     sig = set(signals.tolist())
-    t = gpd.points_from_xy(lon, lat, crs="EPSG:4326").to_crs("EPSG:5514")
+    t = gpd.GeoSeries(geoms_to_5514(shapely.points(lon, lat)), crs="EPSG:5514")
     nodes = (
         gpd.GeoDataFrame(
             {
@@ -197,7 +198,7 @@ def run(ctx: Context) -> StageReport:
     render = lines[
         lines["highway"].notna() & ~lines["highway"].isin(["proposed", "construction", "abandoned"])
     ]
-    render = render.to_crs("EPSG:5514")
+    render = gdf_to_5514(render)
     render = render[shapely.intersects(render.geometry.to_numpy(), poly.buffer(RENDER_BUFFER))]
     rattrs = road_attributes(render)
     ways = (

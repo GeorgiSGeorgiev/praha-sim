@@ -19,7 +19,8 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from ..areas import LOCAL_PROJ, PROCESSING_CRS, TILE_SIZE
+from ..areas import LOCAL_PROJ, TILE_SIZE
+from ..crs import s5514_to_wgs84, wgs84_to_5514
 
 QSCALE = 32  # steps per metre
 QMARGIN = 500.0  # metres of box margin around the tile square
@@ -27,18 +28,22 @@ QMAX = 65535
 
 
 @lru_cache(maxsize=2)
-def _tr(inverse: bool) -> Transformer:
-    src, dst = (LOCAL_PROJ, PROCESSING_CRS) if inverse else (PROCESSING_CRS, LOCAL_PROJ)
+def _tm(inverse: bool) -> Transformer:
+    """WGS84 <-> LOCAL_PROJ: a plain projection (the frame is on the WGS84 datum)."""
+    src, dst = (LOCAL_PROJ, "EPSG:4326") if inverse else ("EPSG:4326", LOCAL_PROJ)
     return Transformer.from_crs(src, dst, always_xy=True)
 
 
 def krovak_to_scene(e: np.ndarray, n: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    x, north = _tr(False).transform(np.asarray(e, dtype=float), np.asarray(n, dtype=float))
+    """EPSG:5514 -> scene, through WGS84 with the project's S-JTSK datum shift (crs.py)."""
+    lon, lat = s5514_to_wgs84().transform(np.asarray(e, dtype=float), np.asarray(n, dtype=float))
+    x, north = _tm(False).transform(lon, lat)
     return np.asarray(x), -np.asarray(north)
 
 
 def scene_to_krovak(x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    e, n = _tr(True).transform(np.asarray(x, dtype=float), -np.asarray(z, dtype=float))
+    lon, lat = _tm(True).transform(np.asarray(x, dtype=float), -np.asarray(z, dtype=float))
+    e, n = wgs84_to_5514().transform(lon, lat)
     return np.asarray(e), np.asarray(n)
 
 
@@ -92,15 +97,8 @@ def base_elev(values: np.ndarray) -> int:
     return int(np.floor(np.nanmin(values))) - 1
 
 
-@lru_cache(maxsize=1)
-def _wgs_to_krovak() -> Transformer:
-    return Transformer.from_crs("EPSG:4326", "EPSG:5514", always_xy=True)
-
-
 def wgs84_to_scene(lon: float, lat: float) -> tuple[float, float]:
-    """A WGS84 point in the scene frame by the same path as the OSM data (WGS84 -> EPSG:5514 with
-    the EPSG datum shift -> scene). Going to LOCAL_PROJ directly skips the S-JTSK datum shift and
-    lands about 100 m away from the IPR and OSM geometry."""
-    e, n = _wgs_to_krovak().transform(lon, lat)
-    x, z = krovak_to_scene(np.array([e]), np.array([n]))
-    return float(x[0]), float(z[0])
+    """A WGS84 point in the scene frame. The frame is WGS84-local and EPSG:5514 data comes in with
+    the project's datum shift (crs.py), so this is the same as going through EPSG:5514."""
+    x, north = _tm(False).transform(lon, lat)
+    return float(x), float(-north)

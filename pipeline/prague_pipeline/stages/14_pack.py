@@ -21,8 +21,8 @@ from ..boundaries import area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
+from ..pack import alignment, facade_pack, grading, meta, water
 from ..pack import buildings_pack as bp
-from ..pack import facade_pack, grading, meta, water
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
 from ..pack.frame import scene_to_krovak, to_scene
@@ -140,6 +140,8 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
     inp.profiles = profiles
+    check = [t for t in [(0, 0), (0, 1), (-1, 0), (1, 0), (1, 1), (0, -1)] if t in set(tiles)]
+    rep.counts["ground_alignment"] = alignment.offsets(check, inp.ipr, inp.osm, lines)
 
     # landmarks: own parametric models replace or clip the generic massing (pack/landmarks.py)
     row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())

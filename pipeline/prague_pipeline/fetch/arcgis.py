@@ -1,7 +1,7 @@
 """ArcGIS REST feature-service queries as cacheable downloads (used with fetch.common.ensure).
 
-`query_url()` builds a GeoJSON query URL for an EPSG:5514 envelope; `paged_transport` downloads all
-pages of it (servers cap one response at maxRecordCount) into one FeatureCollection file.
+`query_url()` builds a GeoJSON query URL (WGS84 output) for an EPSG:5514 envelope; `paged_transport`
+downloads all pages of it (servers cap one response at maxRecordCount) into one FeatureCollection file.
 """
 
 from __future__ import annotations
@@ -27,7 +27,9 @@ def query_url(
         "inSR": "5514",
         "spatialRel": "esriSpatialRelIntersects",
         "outFields": ",".join(out_fields),
-        "outSR": "5514",
+        # WGS84: the IPR layers are stored in Web Mercator; asking for 5514 makes ArcGIS apply its own
+        # S-JTSK datum shift (~11 m off), so the pipeline converts them itself (crs.py)
+        "outSR": "4326",
         "orderByFields": "objectid",
         "f": "geojson",
     }
@@ -69,7 +71,7 @@ def paged_transport(url: str, dest: Path) -> None:
         features.extend(page.get("features", []))
     if len(features) != count:
         raise RuntimeError(f"ArcGIS paging returned {len(features)} of {count} features: {url}")
-    crs = {"type": "name", "properties": {"name": "EPSG:5514"}}
+    crs = {"type": "name", "properties": {"name": "EPSG:4326"}}  # outSR=4326 (see query_url)
     dest.write_text(
         json.dumps({"type": "FeatureCollection", "crs": crs, "features": features}), encoding="utf-8"
     )

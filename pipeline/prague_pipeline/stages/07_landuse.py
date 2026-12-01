@@ -16,6 +16,7 @@ import shapely
 from .. import osm, trees
 from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
+from ..crs import gdf_to_5514
 from ..fetch.arcgis import paged_transport
 from ..fetch.common import ensure
 from ..fetch.sources import ipr_landuse, ipr_trees
@@ -87,7 +88,7 @@ def run(ctx: Context) -> StageReport:
     poly = area_polygon(ctx)
     clip = poly.buffer(CLIP_BUFFER)
 
-    raw = pyogrio.read_dataframe(got["ipr"]).set_crs("EPSG:5514", allow_override=True)
+    raw = gdf_to_5514(pyogrio.read_dataframe(got["ipr"]).set_crs("EPSG:4326", allow_override=True))
     names = code_names(read_json(got["ipr_meta"]))
     code = raw["kod"].where(raw["kod"].notna(), raw["zastupna_funkce"]).astype("string")
     ipr = gpd.GeoDataFrame(
@@ -131,7 +132,7 @@ def run(ctx: Context) -> StageReport:
     rows = rows.assign(geometry=shapely.intersection(rows.geometry.to_numpy(), clip))
     ipr_pts = gpd.read_file(got["ipr_trees"]) if got.get("ipr_trees") else gpd.GeoDataFrame()
     if len(ipr_pts):
-        ipr_pts = ipr_pts.set_crs("EPSG:5514", allow_override=True)
+        ipr_pts = gdf_to_5514(ipr_pts.set_crs("EPSG:4326", allow_override=True))
         ipr_pts = ipr_pts.assign(geometry=shapely.centroid(ipr_pts.geometry.to_numpy()))
         ipr_pts = ipr_pts[shapely.within(ipr_pts.geometry.to_numpy(), clip)]
     mapped = trees.merge_ipr(trees.from_ipr(ipr_pts), trees.from_osm(pts, rows))

@@ -79,5 +79,7 @@ def wgs84_to_local(lon: float, lat: float) -> tuple[float, float]:
 
 def krovak_to_local(e: float, n: float) -> tuple[float, float]:
     """EPSG:5514 -> runtime frame, returned as scene (x, z) with z = -north."""
-    x, y = _transformer(PROCESSING_CRS, LOCAL_PROJ).transform(e, n)
-    return x, -y
+    from .crs import s5514_to_wgs84  # the project's S-JTSK datum shift
+
+    lon, lat = s5514_to_wgs84().transform(e, n)
+    return wgs84_to_local(lon, lat)

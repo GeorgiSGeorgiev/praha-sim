@@ -3,6 +3,8 @@
 //   --throttle N  CPU slow-down via CDP (a rough stand-in for weaker laptops; the GPU is not throttled)
 //   --shots       also save a screenshot per viewpoint to bench-shots/<id>.png (outside test-results, which Playwright clears)
 //   --headless    no window (frame-time percentiles are unreliable headless); --only <id> one viewpoint
+//   --viewpoints <file.json>  another viewpoint list (same format); --out <dir> screenshot folder (default bench-shots)
+//   --measure <ms> frame-time sample length per viewpoint (default 5000; use 500 for screenshot-only runs)
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,8 +25,12 @@ const headed =
 const only = arg('only', null);
 const PORT = 4174;
 const BASE = `http://127.0.0.1:${PORT}/`;
-const MEASURE_MS = 5000;
-const { viewpoints } = JSON.parse(readFileSync(new URL('./viewpoints.json', import.meta.url), 'utf8'));
+const MEASURE_MS = Number(arg('measure', 5000));
+const SHOTS_DIR = String(arg('out', 'bench-shots'));
+const vpFile = arg('viewpoints', null);
+const { viewpoints } = JSON.parse(
+  readFileSync(vpFile ? String(vpFile) : new URL('./viewpoints.json', import.meta.url), 'utf8'),
+);
 
 const server = spawn(
   'npx',
@@ -152,8 +158,8 @@ try {
         MEASURE_MS,
       );
       if (shots) {
-        mkdirSync('bench-shots', { recursive: true });
-        await page.screenshot({ path: `bench-shots/${vp.id}.png` });
+        mkdirSync(SHOTS_DIR, { recursive: true });
+        await page.screenshot({ path: `${SHOTS_DIR}/${vp.id}.png` });
       }
       results.push({ id: vp.id, tier, ...m });
     }

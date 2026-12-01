@@ -74,8 +74,12 @@ export const GROUND_NATURAL: Record<number, string> = {
   28: '#999990',
   29: '#a39d8a',
   30: '#3f5a30', // tree canopy in far tiles (pack/ground.py); recoloured by season below
+  31: '#6c7470', // under a drawn water piece: see-through on the terrain (WATER_MESH_CLASS)
   255: '#8b917d',
 };
+
+/** Ground class under a drawn water piece (pack/ground.py): the terrain is cut away there. */
+export const WATER_MESH_CLASS = 31;
 
 /** Ground class of tree canopy painted under crowns in far tiles. */
 export const CANOPY_CLASS = 30;

@@ -9,7 +9,7 @@ import {
   TEXELS_PER_BUILDING,
   waterMaterial,
 } from '../materials';
-import { roofColor, wallColor } from '../style';
+import { roofColor, wallColor, WATER_MESH_CLASS } from '../style';
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { KitView } from './kit-view';
@@ -92,13 +92,14 @@ export class TileView {
     this.ground.anisotropy = 4;
     this.paintGround(palette);
     this.textures.push(this.ground);
-    const gm = new THREE.MeshLambertMaterial({ map: this.ground });
+    const gm = new THREE.MeshLambertMaterial({ map: this.ground, alphaTest: 0.5 });
     this.materials.push(gm);
     const terrain = new THREE.Mesh(geometry(p.terrain), gm);
     this.fadeable.push([
       terrain,
       gm,
-      () => addFade(new THREE.MeshLambertMaterial({ map: this.ground }), this.uFade, 'ground'),
+      () =>
+        addFade(new THREE.MeshLambertMaterial({ map: this.ground, alphaTest: 0.5 }), this.uFade, 'ground'),
     ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
@@ -262,7 +263,8 @@ export class TileView {
       out[o] = pal[c]!;
       out[o + 1] = pal[c + 1]!;
       out[o + 2] = pal[c + 2]!;
-      out[o + 3] = 255;
+      // under a drawn water piece the terrain is see-through (alphaTest), so it ends at the bank
+      out[o + 3] = cls[i] === WATER_MESH_CLASS ? 0 : 255;
     }
     this.ground.needsUpdate = true;
   }

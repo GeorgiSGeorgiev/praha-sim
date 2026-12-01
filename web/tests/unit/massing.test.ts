@@ -98,9 +98,10 @@ describe('ribbons and water', () => {
     const r = buildRibbons(tile, terrainGrid(tile));
     expect(r.ground).not.toBeNull();
     expect(r.bridges).not.toBeNull();
-    // the bridge deck top follows the packed heights (190 -> 191.5 -> 190 m, base 180, lift 0.25)
+    // the bridge deck top follows the packed heights (190 -> 191.5 -> 190 m, base 180, lift 0.25),
+    // and its parapets stand 1.1 m above it
     const ys = Array.from(r.bridges!.position).filter((_, i) => i % 3 === 1);
-    expect(Math.max(...ys)).toBeCloseTo(11.75, 2);
+    expect(Math.max(...ys)).toBeCloseTo(11.75 + 1.1, 2);
     const w = buildWater(tile)!;
     expect(w.index.length).toBe(6);
     expect(w.position[1]).toBeCloseTo(6.25, 5);

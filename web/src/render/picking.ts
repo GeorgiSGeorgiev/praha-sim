@@ -39,7 +39,8 @@ export class Picker {
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
-    if (lm) return { id: lm.pick[0], tx: lm.pick[1], tz: lm.pick[2] };
+    // a landmark without a building of its own (a statue on a square) has pick id -1: nothing to show
+    if (lm) return lm.pick[0] >= 0 ? { id: lm.pick[0], tx: lm.pick[1], tz: lm.pick[2] } : null;
     const view = hit.object.userData.tile as TileView;
     const attr = (hit.object as THREE.Mesh).geometry.getAttribute('aBuilding');
     const index = attr.getX(hit.face.a);

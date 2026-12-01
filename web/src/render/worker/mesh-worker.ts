@@ -11,7 +11,7 @@ import {
 } from './protocol';
 import { buildRibbons } from './ribbons';
 import { terrainGrid, terrainMesh } from './terrain-mesh';
-import { buildWater } from './water-mesh';
+import { buildWater, quayWalls } from './water-mesh';
 import { buildBvh } from './bvh';
 import { buildTrees } from './trees';
 import { buildKits } from './kits';
@@ -25,7 +25,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const grid = terrainGrid(tile);
   const B = tile.buildings;
   const buildings = B.count ? buildBuildings(tile, clips) : null;
-  const ribbons = buildRibbons(tile, grid);
+  const ribbons = buildRibbons(tile, grid, (m) => quayWalls(tile, grid, m));
   const bvh = buildings && buildings.index.length ? buildBvh(buildings) : null;
   return {
     tx: tile.tx,

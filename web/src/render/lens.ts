@@ -46,6 +46,7 @@ for (const c of [3, 4, 5]) GROUND_LANDUSE[c] = G.civic;
 for (const c of [6, 7, 8, 9]) GROUND_LANDUSE[c] = G.industrial;
 for (const c of [10, 11, 12, 13]) GROUND_LANDUSE[c] = G.paved;
 GROUND_LANDUSE[14] = G.water;
+GROUND_LANDUSE[31] = G.water;
 for (const c of [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 30]) GROUND_LANDUSE[c] = G.green;
 for (const c of [26, 27, 28, 29]) GROUND_LANDUSE[c] = G.other;
 

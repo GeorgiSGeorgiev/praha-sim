@@ -5,6 +5,14 @@
 import { BFLAG, TILE } from '../../data/tile';
 import type { Out } from './mesh-out';
 
+const PLAN_SLACK = 1.1; // squared-radius slack for vertices on the circle edge
+
+function inside(p: ArrayLike<number>, i: number, cx: number, cz: number, r2: number): boolean {
+  const dx = p[i]! - cx;
+  const dz = p[i + 2]! - cz;
+  return dx * dx + dz * dz < r2;
+}
+
 /** Building id -> clip circles [x, z, r, y]* in scene coords and absolute metres. */
 export type Clips = Map<number, number[]>;
 
@@ -56,9 +64,19 @@ export function landmarkFinish(
     const z = (p[a + 2]! + p[b + 2]! + p[d + 2]!) / 3 + oz;
     let drop = false;
     for (let k = 0; k < c.length && !drop; k += 4) {
+      const cx = c[k]! - ox;
+      const cz = c[k + 1]! - oz;
+      const r2 = c[k + 2]! * c[k + 2]! * PLAN_SLACK;
       const dx = x - c[k]!;
       const dz = z - c[k + 1]!;
-      drop = y > c[k + 3]! && dx * dx + dz * dz < c[k + 2]! * c[k + 2]!;
+      // only faces wholly inside the circle in plan: a long nave roof or gable triangle whose centre
+      // happens to fall in the circle stays (the model covers its inner part) instead of leaving a hole
+      drop =
+        y > c[k + 3]! &&
+        dx * dx + dz * dz < c[k + 2]! * c[k + 2]! &&
+        inside(p, a, cx, cz, r2) &&
+        inside(p, b, cx, cz, r2) &&
+        inside(p, d, cx, cz, r2);
     }
     if (drop) continue;
     idx[w] = idx[t]!;

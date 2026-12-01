@@ -40,7 +40,8 @@ export const BFLAG = {
   /** A landmark part rises out of the building: massing faces inside the part are dropped. */
   landmarkClip: 128,
 } as const;
-export const LFLAG = { bridge: 1, heights: 2, drivable: 4 } as const;
+/** Line flags (pack/lines.py): portalStart/End = the run meets a long tunnel there (draw a portal). */
+export const LFLAG = { bridge: 1, heights: 2, drivable: 4, portalStart: 8, portalEnd: 16 } as const;
 export const LINE_KIND = { road: 0, rail: 1 } as const;
 export const OUTSIDE_CLASS = 255;
 

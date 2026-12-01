@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { buildingPoint, praha, sharedPage } from './shared';
 
 test.describe('buildings', () => {
-  const s = sharedPage('?pause=1&tier=low&cam=-250,330,330,35,32');
+  const s = sharedPage('?pause=1&tier=low&cam=-328,330,417,35,32');
 
   test('the info panel opens on a building, with estimates marked', async () => {
     const page = s.page();

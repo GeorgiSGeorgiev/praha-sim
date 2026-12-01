@@ -16,7 +16,12 @@ from pyproj import Transformer
 
 ORIGIN_LAT = 50.0875
 ORIGIN_LON = 14.4212
-LOCAL_PROJ = "+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs"
+# +towgs84=0: the frame is on the WGS84 datum, so EPSG:5514 data takes its S-JTSK datum shift on the way in
+# (without it PROJ used a "ballpark" no-shift step and the whole scene sat ~117 m off true WGS84, round 8)
+LOCAL_PROJ = (
+    "+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 "
+    "+units=m +no_defs"
+)
 PROCESSING_CRS = "EPSG:5514"
 TILE_SIZE = 1000
 

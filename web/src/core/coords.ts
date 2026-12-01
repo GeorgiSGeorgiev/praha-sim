@@ -4,7 +4,7 @@
 
 export const ORIGIN = { lat: 50.0875, lon: 14.4212 } as const;
 export const LOCAL_PROJ =
-  '+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs';
+  '+proj=tmerc +lat_0=50.0875 +lon_0=14.4212 +k=1 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 export const TILE_SIZE = 1000;
 
 const A = 6378137; // GRS80 semi-major axis

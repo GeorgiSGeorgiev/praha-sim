@@ -101,7 +101,7 @@
     },
     {
       "id": "vysehrad-cubist",
-      "at": [-150, 2330],
+      "at": [-228, 2417],
       "distance": 360,
       "heading": 180,
       "pitch": 30,
@@ -155,7 +155,7 @@
     },
     {
       "id": "vysehrad-cubist-near",
-      "at": [51, 2270],
+      "at": [-27, 2357],
       "distance": 70,
       "heading": 225,
       "pitch": 14,
@@ -194,7 +194,7 @@
     },
     {
       "id": "wenceslas-museum-near",
-      "at": [560, 640],
+      "at": [482, 727],
       "distance": 150,
       "heading": 135,
       "pitch": 22,
@@ -203,7 +203,7 @@
     },
     {
       "id": "old-town-hall-tower",
-      "at": [9, -28],
+      "at": [-69, 59],
       "distance": 150,
       "heading": 30,
       "pitch": 16,
@@ -212,7 +212,7 @@
     },
     {
       "id": "bridge-tower-mala-strana",
-      "at": [-948, -66],
+      "at": [-1026, 21],
       "distance": 200,
       "heading": 100,
       "pitch": 22,
@@ -221,7 +221,7 @@
     },
     {
       "id": "zizkov-tv-tower",
-      "at": [2154, 617],
+      "at": [2076, 704],
       "distance": 380,
       "heading": 200,
       "pitch": 25,

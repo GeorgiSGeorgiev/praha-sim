@@ -46,6 +46,7 @@ function sharedPage(query: string): { page: () => Page } {
   const errors: string[] = [];
   test.describe.configure({ mode: 'serial', timeout: 420_000 }); // a cold load can take minutes on CI
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(420_000); // hooks do not inherit the describe timeout
     page = await browser.newPage();
     await open(page, errors, query);
   });

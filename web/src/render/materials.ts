@@ -19,7 +19,15 @@ export const shared = {
   uDetail: { value: 1 }, // facade detail: 0 low, 1 medium, 2 high (graphics tier)
   uFacade: { value: 1 }, // 0 = facade shading off (profiling override ?facade=0)
   uKitRadius: { value: new THREE.Vector3() }, // LOD0 kit radius per band (far, mid, near), metres
+  uSnow: { value: 0 }, // 0 … 1 snow cover on up-facing surfaces (winter with snow)
 };
+
+/** Snow on a surface by its upward normal (linear colour): roofs and ledges, not walls. */
+export const SNOW_GLSL = /* glsl */ `
+vec3 snowCover(vec3 c, float up, float snow) {
+  return mix(c, vec3(0.78, 0.8, 0.84), snow * 0.92 * smoothstep(0.3, 0.72, up));
+}
+`;
 
 let detailOverride: number | null = null;
 
@@ -119,6 +127,7 @@ export function buildingMaterial(records: THREE.DataTexture, kit = false): THREE
     s.uniforms.uNight = shared.uNight;
     s.uniforms.uDetail = shared.uDetail;
     s.uniforms.uFacade = shared.uFacade;
+    s.uniforms.uSnow = shared.uSnow;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -133,6 +142,7 @@ uniform vec3 uKitRadius;
 varying vec3 vBColor;
 varying float vSel;
 varying float vKitFade;
+varying float vUp;
 ${FACADE_VERTEX_DECL}
 ${SRGB}
 ${SIGN_COLOR}
@@ -161,7 +171,8 @@ if (uLens > 0.5) {
 // soft ground contact: walls darken towards their foot
 float ao = (kind == 0 || kind == 2) ? mix(0.72, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
 vBColor = srgb2lin(base) * ao;
-vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);`,
+vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);
+vUp = normalize(objectNormal).y;`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -170,9 +181,12 @@ vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);`,
 varying vec3 vBColor;
 varying float vSel;
 varying float vKitFade;
+varying float vUp;
+uniform float uSnow;
 ${SRGB}
 ${SIGN_COLOR}
-${FACADE_FRAGMENT_DECL}`,
+${FACADE_FRAGMENT_DECL}
+${SNOW_GLSL}`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -180,7 +194,8 @@ ${FACADE_FRAGMENT_DECL}`,
 if (vKitFade < 0.999 && vKitFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
 #endif
 vec3 facadeGlow;
-vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );`,
+vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );
+if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, vUp, uSnow);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -188,7 +203,7 @@ vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );`,
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v2' : 'praha-building-v6');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v3' : 'praha-building-v7');
   return m;
 }
 

@@ -36,6 +36,7 @@ class Inputs:
     facade: np.ndarray | None = None  # (len(buildings.b), 32) uint8 facade records
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
+    vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
 
 
 def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
@@ -121,7 +122,9 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_LINES: _lines_section(inp.lines[lod].get((tx, tz), []), tx, tz, base),
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base, extra),
         }
-        raster = tile_raster(tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)), water_here)
+        raster = tile_raster(
+            tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)), water_here, inp.vineyards
+        )
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]
         if inp.edges is not None and "fp_tab" in extra:

@@ -70,6 +70,18 @@ export function TimeControl({ app }: { app: AppHandle }) {
             </option>
           ))}
         </select>
+      </label>{' '}
+      <label class="small snow">
+        <input
+          type="checkbox"
+          checked={app.snow}
+          disabled={app.clock.season !== 'winter'}
+          onChange={(e) => {
+            app.setSnow((e.currentTarget as HTMLInputElement).checked);
+            setTick((n) => n + 1);
+          }}
+        />{' '}
+        {t('time.snow')}
       </label>
       <div class="small">
         <span class="label">{t('hud.sun')}</span> {t('hud.altitude')} {sun.altitudeDeg.toFixed(1)}° ·{' '}

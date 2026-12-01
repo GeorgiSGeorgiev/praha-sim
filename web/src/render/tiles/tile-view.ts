@@ -10,9 +10,12 @@ import {
   waterMaterial,
 } from '../materials';
 import { roofColor, wallColor, WATER_MESH_CLASS } from '../style';
+
+const VINE_CLASS = 32; // OSM landuse=vineyard (pack/ground.py)
 import { FACADE_BYTES } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { chunkGeometries } from './chunks';
+import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
 import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
 import { addFade, type FadeUniform } from '../fade';
@@ -98,13 +101,13 @@ export class TileView {
     // the terrain is cut away under drawn water (class 31, alpha 0); alphaTest costs early depth
     // rejection, so only tiles with water get it (the others have no alpha-0 pixels anyway)
     const alphaTest = p.water ? 0.5 : 0;
-    const gm = new THREE.MeshLambertMaterial({ map: this.ground, alphaTest });
+    const gm = groundMaterial(this.ground, alphaTest);
     this.materials.push(gm);
     const terrain = new THREE.Mesh(geometry(p.terrain), gm);
     this.fadeable.push([
       terrain,
       gm,
-      () => addFade(new THREE.MeshLambertMaterial({ map: this.ground, alphaTest }), this.uFade, 'ground'),
+      () => addFade(groundMaterial(this.ground, alphaTest), this.uFade, 'ground'),
     ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
@@ -274,11 +277,15 @@ export class TileView {
     const out = this.ground.image.data as Uint8Array;
     const pal = palette.bytes;
     const cls = this.classes;
+    const size = this.ground.image.width;
+    // vineyards: planted rows about 2 m apart, baked into near tiles' ground
+    const rows = size >= 512;
     for (let i = 0, o = 0; i < cls.length; i++, o += 4) {
       const c = cls[i]! * 4;
-      out[o] = pal[c]!;
-      out[o + 1] = pal[c + 1]!;
-      out[o + 2] = pal[c + 2]!;
+      const row = rows && cls[i] === VINE_CLASS && ((i % size) + Math.floor(i / size)) % 3 === 0 ? 0.68 : 1;
+      out[o] = pal[c]! * row;
+      out[o + 1] = pal[c + 1]! * row;
+      out[o + 2] = pal[c + 2]! * row;
       // under a drawn water piece the terrain is see-through (alphaTest), so it ends at the bank
       out[o + 3] = cls[i] === WATER_MESH_CLASS ? 0 : 255;
     }

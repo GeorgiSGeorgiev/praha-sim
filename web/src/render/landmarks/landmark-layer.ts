@@ -5,7 +5,7 @@
 // else changes level. Picking maps a hit back to the landmark's building, so the info panel works as
 // for any building, and the selection tints that landmark.
 import * as THREE from 'three';
-import { shared } from '../materials';
+import { shared, SNOW_GLSL } from '../materials';
 import { Geom } from './geom';
 import { buildLandmark, type LandmarkGeoms } from './generators/index';
 import type { Landmark, LandmarkFile } from './types';
@@ -88,32 +88,33 @@ export class LandmarkLayer {
     m.onBeforeCompile = (s) => {
       s.uniforms.uLens = shared.uLens;
       s.uniforms.uSel = this.uSel;
+      s.uniforms.uSnow = shared.uSnow;
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute float aLandmark;\nvarying float vSelLm;\nvarying float vDistLm;\nuniform float uSel;',
+          '#include <common>\nattribute float aLandmark;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uSel;',
         )
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);',
+          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;',
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying float vSelLm;\nvarying float vDistLm;\nuniform float uLens;',
+          `#include <common>\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\n${SNOW_GLSL}`,
         )
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${BAND_GLSL}`)
         .replace(
           '#include <color_fragment>',
           // lenses colour buildings by data; a landmark model stays a neutral light grey there
-          '#include <color_fragment>\nif (uLens > 0.5) diffuseColor.rgb = vec3(0.55);',
+          '#include <color_fragment>\nif (uLens > 0.5) diffuseColor.rgb = vec3(0.55);\nelse if (uSnow > 0.0) diffuseColor.rgb = snowCover(diffuseColor.rgb, gl_FrontFacing ? vUpLm : -vUpLm, uSnow);',
         )
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v1-${band}`;
+    m.customProgramCacheKey = () => `praha-landmark-v2-${band}`;
     return m;
   }
 }

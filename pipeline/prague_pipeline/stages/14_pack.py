@@ -140,6 +140,9 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
     inp.profiles = profiles
+    vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
+    inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
+    rep.counts["vineyards"] = int(vine.sum())
     check = [t for t in [(0, 0), (0, 1), (-1, 0), (1, 0), (1, 1), (0, -1)] if t in set(tiles)]
     rep.counts["ground_alignment"] = alignment.offsets(check, inp.ipr, inp.osm, lines)
 

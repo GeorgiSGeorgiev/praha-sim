@@ -14,7 +14,7 @@ import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
-import { GROUND_NATURAL, paletteBytes, setCanopySeason } from './style';
+import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager, type TileStats } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
@@ -41,6 +41,9 @@ export interface AppHandle {
   setTimeOfDay(hours: number): void;
   /** Move the date to a representative day of the season (sun and trees follow). */
   setSeason(s: Season): void;
+  /** Snow cover on/off; it shows only in winter. */
+  setSnow(on: boolean): void;
+  readonly snow: boolean;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   setReducedMotion(on: boolean): void;
@@ -160,7 +163,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let ready = false;
   const frameCbs: (() => void)[] = [];
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
-  setCanopySeason(clock.season);
+  let snow = url.snow;
+  setGroundSeason(clock.season, snow && clock.season === 'winter');
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
   let disposed = false;
@@ -185,8 +189,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     sun = sunAt(clock.date);
     env.setSun(sun);
     setTreeSeason(clock.season);
-    // the far canopy follows the season; the palette is rebuilt only when it changed
-    if (setCanopySeason(clock.season)) interaction.setLens(interaction.lens());
+    const snowy = snow && clock.season === 'winter';
+    shared.uSnow.value = snowy ? 1 : 0;
+    // ground greens and the far canopy follow the season (and snow); the palette is rebuilt only on a change
+    if (setGroundSeason(clock.season, snowy)) interaction.setLens(interaction.lens());
     lastSunUpdate = clock.time;
   }
 
@@ -269,6 +275,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       clock.setSeason(se);
       updateSun();
       env.invalidateShadows();
+    },
+    setSnow: (on) => {
+      snow = on;
+      updateSun();
+    },
+    get snow() {
+      return snow;
     },
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),

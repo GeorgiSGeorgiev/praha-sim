@@ -75,6 +75,7 @@ export const GROUND_NATURAL: Record<number, string> = {
   29: '#a39d8a',
   30: '#3f5a30', // tree canopy in far tiles (pack/ground.py); recoloured by season below
   31: '#6c7470', // under a drawn water piece: see-through on the terrain (WATER_MESH_CLASS)
+  32: '#92a15d', // vineyard (OSM), the orchard colour; rows are added when the ground is baked
   255: '#8b917d',
 };
 
@@ -92,12 +93,51 @@ const CANOPY_BY_SEASON: Record<string, string> = {
   autumn: '#6c5a2c',
 };
 
-/** Set the canopy colour for a season; true when it changed (the ground palette must be rebuilt). */
+/** Ground classes with living vegetation, which change with the season (and carry snow). */
+const GREEN_CLASSES = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 32] as const;
+/** Their summer colours: the base the season blends from. */
+const GREEN_SUMMER: Record<number, string> = Object.fromEntries(
+  GREEN_CLASSES.map((c) => [c, GROUND_NATURAL[c]!]),
+);
+// season tints: [target colour, share] — winter lawns go dull olive-brown, spring grass is fresh,
+// autumn grass dries towards straw; snow covers every vegetated class (paved ground stays cleared)
+const SEASON_TINT: Record<string, [string, number]> = {
+  winter: ['#8c8a66', 0.6],
+  spring: ['#8cc055', 0.35],
+  summer: ['#000000', 0],
+  autumn: ['#a89a5a', 0.35],
+};
+const SNOW = '#e4e8ee';
+const SNOW_FOREST = '#c9ced4'; // tree shadows and trunks keep snowy woods a little darker
+const CANOPY_SNOW = '#8f9396';
+
+function mixHex(a: string, b: string, t: number): string {
+  const ca = hex(a);
+  const cb = hex(b);
+  const m = (i: number) => Math.round(ca[i]! + (cb[i]! - ca[i]!) * t);
+  return `#${[0, 1, 2].map((i) => m(i).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Ground colours for a season, and snow cover (winter only): far tree canopy, lawns, parks, fields,
+ * gardens and the like. True when anything changed (the ground palette must be rebuilt).
+ */
+export function setGroundSeason(season: string, snow = false): boolean {
+  const before = JSON.stringify(GREEN_CLASSES.map((c) => GROUND_NATURAL[c])) + GROUND_NATURAL[CANOPY_CLASS];
+  const [tint, k] = SEASON_TINT[season] ?? SEASON_TINT.summer!;
+  for (const c of GREEN_CLASSES) {
+    const base = mixHex(GREEN_SUMMER[c]!, tint, k);
+    GROUND_NATURAL[c] = snow ? (c === 16 || c === 17 ? SNOW_FOREST : SNOW) : base;
+  }
+  GROUND_NATURAL[CANOPY_CLASS] = snow ? CANOPY_SNOW : (CANOPY_BY_SEASON[season] ?? CANOPY_BY_SEASON.summer!);
+  return (
+    JSON.stringify(GREEN_CLASSES.map((c) => GROUND_NATURAL[c])) + GROUND_NATURAL[CANOPY_CLASS] !== before
+  );
+}
+
+/** The canopy only (older callers): same as setGroundSeason without snow. */
 export function setCanopySeason(season: string): boolean {
-  const c = CANOPY_BY_SEASON[season] ?? CANOPY_BY_SEASON.summer!;
-  if (GROUND_NATURAL[CANOPY_CLASS] === c) return false;
-  GROUND_NATURAL[CANOPY_CLASS] = c;
-  return true;
+  return setGroundSeason(season, false);
 }
 
 /** 256-entry RGBA palette (sRGB bytes) for a class -> colour map; missing ids fall back to grey. */

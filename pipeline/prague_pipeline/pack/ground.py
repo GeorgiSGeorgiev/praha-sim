@@ -20,6 +20,9 @@ WATER = 14
 # see-through on the terrain, so terrain triangles that cross the shoreline are cut exactly at the
 # bank instead of poking up through the water as teeth (the 10 m grid cannot follow a shore).
 WATER_MESH = 31
+# OSM landuse=vineyard painted over whatever class IPR gives (IPR folds vineyards into orchards), so
+# the renderer can draw planted rows on vineyards only
+VINEYARD = 32
 # Tree canopy painted into the ground of far tiles (landuse.CLASSES 30): LOD 0 tiles draw every
 # tree, LOD 1 tiles draw them out to the tier's tree distance and LOD 2 tiles none, so from afar the
 # crowns live on as dark green ground and parks do not turn into lawns. Drawn at CANOPY_RES and
@@ -83,6 +86,7 @@ def tile_raster(
     osm: Layer,
     trees: np.ndarray | None = None,
     water: list[tuple[object, float]] | None = None,
+    vineyards: Layer | None = None,
 ) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
@@ -97,6 +101,9 @@ def tile_raster(
             fill(canvas, shapely.intersection(osm.geoms[i], box), int(osm.classes[i]), x0, z0, res, open_px)
     if lod in CANOPY_LODS and trees is not None and len(trees) and size <= CANOPY_RES:
         paint_canopy(canvas, canopy_mask(trees, tx, tz))
+    if vineyards is not None:
+        for i in vineyards.in_box(box):
+            fill(canvas, shapely.intersection(vineyards.geoms[i], box), VINEYARD, x0, z0, res)
     for piece, _level in water or []:
         fill(canvas, piece, WATER_MESH, x0, z0, res)
     return canvas

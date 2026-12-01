@@ -2,10 +2,11 @@
 // instanceColor: r = brightness tint, g = flags / 8 (bit0 conifer, bit2 fruit tree), b = a seeded
 // 0..1 value per tree. Conifers stay green all year. Broadleaf crowns are fresh green in spring
 // (fruit trees blossom white or pink), deep green in summer, yellow, orange or rust in autumn, and
-// bare in winter: a smaller grey-brown twig crown with see-through gaps.
+// bare in winter: a smaller grey-brown twig crown with see-through gaps. Conifers are dark, slim cones.
 import * as THREE from 'three';
 import { seasonIndex, type Season } from '../../core/season';
 import { FADE_FRAGMENT_DECL, type FadeUniform } from '../fade';
+import { shared } from '../materials';
 
 const uSeason = { value: 2 };
 /** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
@@ -93,7 +94,7 @@ bool bare = crown && !conifer && season == 0;
 vTwig = bare ? 1.0 : 0.0;
 if (crown) {
   vec3 leaf;
-  if (conifer) leaf = vec3(0.14, 0.33, 0.11);
+  if (conifer) leaf = treeRnd < 0.5 ? vec3(0.06, 0.17, 0.07) : vec3(0.08, 0.2, 0.09); // dark spruce and pine green
   else if (season == 0) leaf = vec3(0.24, 0.21, 0.19); // bare twigs, grey-brown
   else if (season == 1) {
     // fresh foliage in several greens, a few flowering trees (chestnut candles, ornamental cherries);
@@ -114,10 +115,18 @@ if (crown) {
   vTreeColor = leaf;
 }
 vTreeColor *= treeTint;
+// snow on the crowns (winter with snow): conifers hold more of it than bare twigs
+if (uSnow > 0.0 && crown) vTreeColor = mix(vTreeColor, vec3(0.8, 0.82, 0.86), uSnow * (conifer ? 0.42 : 0.3));
 `;
 
 const VERTEX_SHAPE = /* glsl */ `
 #include <begin_vertex>
+if (crown && conifer) {
+  // conifers are slim cones: the crown corners are pulled in with height and the foliage starts lower
+  float ct = clamp((transformed.y - 0.28) / 0.7, 0.0, 1.0);
+  transformed.xz *= mix(1.0, 0.06, ct);
+  transformed.y = mix(0.18, 1.0, ct);
+}
 vTreeLocal = transformed;
 if (crown) {
   // irregular silhouette: every crown corner moves in or out by a seeded amount per tree
@@ -172,6 +181,7 @@ export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambe
     s.uniforms.uSeason = uSeason;
     s.uniforms.uTreeRadius = uTreeRadius;
     s.uniforms.uFade = uFade;
+    s.uniforms.uSnow = shared.uSnow;
     const vary = `varying float vTwig;
 varying vec3 vTreeLocal;
 varying vec3 vTreeColor;
@@ -183,6 +193,7 @@ varying float vTreeSwap;`;
         `#include <common>
 uniform float uSeason;
 uniform float uTreeRadius;
+uniform float uSnow;
 ${vary}`,
       )
       .replace('#include <color_vertex>', VERTEX_COLOR)
@@ -197,7 +208,7 @@ ${vary}`,
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => (near ? 'praha-tree-v5-near' : 'praha-tree-v5-far');
+  material.customProgramCacheKey = () => (near ? 'praha-tree-v6-near' : 'praha-tree-v6-far');
   return material;
 }
 

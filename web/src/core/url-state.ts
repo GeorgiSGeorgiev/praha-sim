@@ -1,4 +1,4 @@
-// Shareable URL state: ?cam=x,y,z,heading,pitch&t=hh:mm&season=winter|spring|summer|autumn&lens=...&tier=...
+// Shareable URL state: ?cam=x,y,z,heading,pitch&t=hh:mm&season=winter|spring|summer|autumn&snow=1&lens=...&tier=...
 // cam: camera position (scene metres, y = m Bpv), heading = compass degrees of the view direction,
 // pitch = degrees below the horizon. Used for bookmarks, the perf viewpoints and the e2e tests.
 import { parseHhMm } from './clock';
@@ -15,6 +15,8 @@ export interface UrlState {
   cam: CamState | null;
   hours: number | null;
   season: string | null;
+  /** snow=1: snow cover (shown in winter) */
+  snow: boolean;
   lens: string | null;
   tier: string | null;
   paused: boolean;
@@ -35,6 +37,7 @@ export function parseUrlState(search: string): UrlState {
     cam,
     hours: t ? parseHhMm(t) : null,
     season: q.get('season'),
+    snow: q.get('snow') === '1',
     lens: q.get('lens'),
     tier: q.get('tier'),
     paused: q.get('pause') === '1',

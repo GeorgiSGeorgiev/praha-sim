@@ -388,18 +388,40 @@
     - { url: "https://www.openstreetmap.org/way/546134551", title: "OpenStreetMap way 546134551", accessed: 2026-11-29 }
     - { url: "https://www.palladiumpraha.cz/en/history/", title: "Palladium Praha: history", accessed: 2026-11-29 }
     - { url: "https://en.wikipedia.org/wiki/Palladium_(Prague)", title: "en.wikipedia Palladium (Prague) (fact: opened October 2007, barracks facade kept)", accessed: 2026-11-30 }
-  verified: 2026-11-30
+  verified: 2026-12-01
   confidence: medium
-  note: "Opened Oct 2007 (en.wikipedia, Palladium site). Retained front is the Jiří z Poděbrad (Josef) barracks, built in the 1850s (Palladium site timeline 1853-1859; a Palladium newsletter says 1857-1861); the new-build parts are E14. Era set to E14 per the brief; the front strip could be tagged E05. Re-checked 2026-11-30: architect still not found."
+  note: "Street fronts towards nam. Republiky / Na Porici are the preserved Josef (later Jiri z Podebrad) barracks, main building built 1853-1859 to a design by court architect A. Volf (Palladium history page), remodelled in an English neo-Gothic manner 1857-1861 (energozrouti.cz); a 1987 Stalata Praha article names crenellated battlements, corner bastions and a taller central risalit. The 2007 shopping centre (opened 25 Oct 2007, construction from May 2005) is new-build behind the front. Era changed from E14 to E05 on 2026-12-01 (visible front). Wall colour and brick vs plaster are NOT verified: colours are estimates."
   estimate: true
   image: null
-  era: E14
-  style_variant: conversion
+  era: E05
+  style_variant: historic-barracks-front
   typology: null
-  built: 2007
-  architect: null
-  facade_notes: { en: "Historic barracks front kept towards the square, with modern glass-and-stone retail blocks and a glazed roof behind.", cs: "Historické kasárenské průčelí zachované k náměstí, za ním moderní obchodní bloky ze skla a kamene a prosklená střecha." }
-  override: { era: E14, wall_material: plaster, window: rect, ornament: 3, ground_floor: shopfront, details: [shopfront, cornice] }
+  built: [1853, 1861]
+  architect: "A. Volf (court architect, first name not found)"
+  facade_notes: { en: "Preserved barracks front in a castle-like neo-Gothic dress: crenellated parapet, bastion-like corner towers, a taller central projecting bay, and a long even rhythm of plain windows. Colour assumed light plastered stone tones (unverified). Shopping centre of 2007 sits behind.", cs: "Zachované kasárenské průčelí v pevnostním novogotickém hávu: zubaté cimbuří, nárožní bašty, vyšší středový rizalit a dlouhý pravidelný rytmus hladkých oken. Barva odhadnuta jako světlá omítka (neověřeno). Za průčelím obchodní centrum z roku 2007." }
+  override: { era: E05, wall: "#D8CDB4", trim: "#BDB39C", wall_material: plaster, window: rect, bay_w: 3.0, ornament: 3, ground_floor: plain, corner: turret, details: [cornice, string_course, sill, turret] }
+
+- id: u-hybernu
+  name: { cs: "Dům U Hybernů", en: "U Hybernů (former Hibernian church)" }
+  location: { lat: 50.0874, lon: 14.42901, wikidata: "Q11863274" }
+  district: "Praha 1"
+  summary: { en: "Former Baroque Irish Franciscan church of the Immaculate Conception, rebuilt in the early 1800s as a customs house with a massive Empire front; now a theatre.", cs: "Bývalý barokní kostel irských františkánů, po roce 1806 přestavěný na celnici s mohutným empírovým průčelím; dnes divadlo." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q11863274", title: "Wikidata Q11863274 (coordinates, inception 1653, heritage catalogue 1000151876)", accessed: 2026-12-01 }
+    - { url: "https://www.hybernia.eu/en/?p=1910", title: "Hybernia theatre: history of the building (church 1637-1661, deconsecrated 1806, Empire front with Doric columns)", accessed: 2026-12-01 }
+    - { url: "https://archiweb.cz/en/b/hybernska-1-palace-hibernia", title: "Archiweb: Hybernská 1 (remodelling 1808-1811 by Josef Zobel and Jiří Fischer)", accessed: 2026-12-01 }
+  verified: 2026-12-01
+  confidence: medium
+  note: "No OSM way id found (Nominatim and Overpass gave no building outline; only address nodes), so location carries Wikidata Q11863274 whose point is 50.0874, 14.42901. Rebuild years 1808-1811 are from Archiweb, which is about the adjacent monastery building; the church conversion started after deconsecration in 1806. Architect of the front not confirmed for the church itself. Colours, attic and portico proportions are not described in free sources, so they are estimates; the hall was rebuilt as a theatre 2005-2006."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: portico
+  typology: null
+  built: [1637, 1811]
+  architect: "Carlo Lurago (church, 1637-1661); Josef Zobel and Jiří Fischer (remodelling 1808-1811)"
+  facade_notes: { en: "Massive Empire front with heavy Doric columns forming a portico, a plain smooth wall behind and a heavy entablature with a crowning attic; a free copy of a Berlin mint front. Colours assumed pale plaster and grey stone (unverified).", cs: "Mohutné empírové průčelí s těžkými dórskými sloupy tvořícími portikus, hladkou zdí za nimi, těžkou římsou a zakončením atikou; volná replika berlínské mincovny. Barvy odhadnuty jako světlá omítka a šedý kámen (neověřeno)." }
+  override: { era: E04, wall: "#E3D9C0", trim: "#B9B2A3", wall_material: plaster, window: rect, ornament: 3, ground_floor: portal, details: [pilaster, cornice, attic_storey] }
 
 - id: myslbek
   name: { cs: "Palác Myslbek", en: "Myslbek Palace" }

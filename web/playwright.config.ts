@@ -7,6 +7,8 @@ export default defineConfig({
   reporter: [['list']],
   // SwiftShader renders on the CPU: parallel tests on a 2-core CI runner starve each other
   workers: process.env.CI ? 1 : undefined,
+  // CI runners vary 3x in SwiftShader speed and sometimes fail to create a browser context: one retry
+  retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: `npm run preview -- --port ${PORT} --strictPort`,

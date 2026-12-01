@@ -22,27 +22,66 @@ const PIER_JOIN_M = 14; // statues this close along the bridge stand on one pier
 const STONE = rgb('#857b69', '#857b69'); // weathered sandstone of the bridge body
 const FIGURES = rgb('#3f3b35', '#3f3b35'); // blackened sandstone of the statue groups
 
-interface Line {
-  ax: number;
-  az: number;
-  ux: number;
-  uz: number;
-  nx: number;
-  nz: number;
-  L: number;
+/** The deck centre line as a polyline [x, z, deck top, half width] (snapped to the drawn deck by
+ * the pipeline, so piers and arches follow the bridge's real bend), by arc length s. */
+class Line {
+  readonly cum: number[] = [0];
+  readonly L: number;
+  constructor(readonly pts: number[][]) {
+    for (let i = 1; i < pts.length; i++)
+      this.cum.push(
+        this.cum[i - 1]! + Math.hypot(pts[i]![0]! - pts[i - 1]![0]!, pts[i]![1]! - pts[i - 1]![1]!),
+      );
+    this.L = this.cum[this.cum.length - 1]!;
+  }
+
+  /** Segment index and fraction at arc length s (clamped; extended straight beyond the ends). */
+  private seg(s: number): [number, number] {
+    let i = 1;
+    while (i < this.cum.length - 1 && this.cum[i]! < s) i++;
+    const a = this.cum[i - 1]!;
+    return [i, (s - a) / Math.max(this.cum[i]! - a, 1e-6)];
+  }
+
+  frame(s: number): { x: number; z: number; ux: number; uz: number } {
+    const [i, t] = this.seg(s);
+    const a = this.pts[i - 1]!;
+    const b = this.pts[i]!;
+    const dx = b[0]! - a[0]!;
+    const dz = b[1]! - a[1]!;
+    const d = Math.hypot(dx, dz) || 1;
+    return { x: a[0]! + dx * t, z: a[1]! + dz * t, ux: dx / d, uz: dz / d };
+  }
+
+  /** Arc length of the path point nearest to (x, z). */
+  project(x: number, z: number): number {
+    let best = 0;
+    let bd = Infinity;
+    for (let i = 1; i < this.pts.length; i++) {
+      const a = this.pts[i - 1]!;
+      const b = this.pts[i]!;
+      const dx = b[0]! - a[0]!;
+      const dz = b[1]! - a[1]!;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.min(Math.max(((x - a[0]!) * dx + (z - a[1]!) * dz) / l2, 0), 1);
+      const d = Math.hypot(a[0]! + dx * t - x, a[1]! + dz * t - z);
+      if (d < bd) {
+        bd = d;
+        best = this.cum[i - 1]! + t * Math.sqrt(l2);
+      }
+    }
+    return best;
+  }
 }
 
-const at = (l: Line, s: number, o: number, y: number) => ({
-  x: l.ax + s * l.ux + o * l.nx,
-  y,
-  z: l.az + s * l.uz + o * l.nz,
-});
+const at = (l: Line, s: number, o: number, y: number) => {
+  const f = l.frame(s);
+  return { x: f.x - o * f.uz, y, z: f.z + o * f.ux };
+};
 
 /** Pier positions along the deck (from the statue pairs) with the deck height there. */
 function piers(l: Line, statues: NonNullable<LandmarkPart['statues']>): { s: number; y: number }[] {
-  const pts = statues
-    .map(([x, z, , , y]) => ({ s: (x - l.ax) * l.ux + (z - l.az) * l.uz, y }))
-    .sort((a, b) => a.s - b.s);
+  const pts = statues.map(([x, z, , , y]) => ({ s: l.project(x, z), y })).sort((a, b) => a.s - b.s);
   const out: { s: number; y: number; n: number }[] = [];
   for (const p of pts) {
     const last = out[out.length - 1];
@@ -177,14 +216,21 @@ export function parapet(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: L
   // the arched stone body under the deck, when the record gives the deck line
   if (p.x0 === undefined || p.z0 === undefined || p.x1 === undefined || p.z1 === undefined || !list.length)
     return;
-  const L = Math.hypot(p.x1 - p.x0, p.z1 - p.z0);
+  const y = list[0]![4];
+  const l = new Line(
+    p.path?.length
+      ? p.path
+      : [
+          [p.x0, p.z0, y, (p.w ?? 9.5) / 2],
+          [p.x1, p.z1, y, (p.w ?? 9.5) / 2],
+        ],
+  );
+  const L = l.L;
   if (L < 20) return;
-  const ux = (p.x1 - p.x0) / L;
-  const uz = (p.z1 - p.z0) / L;
-  const l: Line = { ax: p.x0, az: p.z0, ux, uz, nx: -uz, nz: ux, L };
   const ps = piers(l, list);
   if (!ps.length) return;
-  const half = (p.w ?? 9.5) / 2 + 0.05;
+  const halves = l.pts.map((q) => q[3] ?? 4.75);
+  const half = halves.reduce((a, b) => a + b, 0) / halves.length + 0.05;
   const faces = [0, ...ps.flatMap((q) => [q.s - PIER_ALONG / 2, q.s + PIER_ALONG / 2]), L];
   for (const q of ps) pier(G.main, l, q.s, q.y, half, STONE);
   for (let i = 0; i + 1 < faces.length; i += 2) arch(G.main, l, ps, faces[i]!, faces[i + 1]!, half, STONE);

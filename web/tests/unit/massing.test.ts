@@ -161,12 +161,28 @@ describe('party walls', () => {
 describe('tunnel portals', () => {
   it('merges neighbouring mouths into one portal wide enough for all tracks', async () => {
     const { clusterPortals } = await import('../../src/render/worker/ribbons');
-    const m = (x: number, z: number) => ({ x, y: 10, z, dx: 1, dz: 0, w: 5.8, h: 7 });
+    const m = (x: number, z: number) => ({ x, y: 10, z, dx: 1, dz: 0, w: 5.8, h: 7, hill: 20 });
     const out = clusterPortals([m(0, 0), m(0.5, 4.5), m(-0.3, 9), m(200, 0)]);
     expect(out.length).toBe(2);
     const big = out.find((p) => p.x < 100)!;
     expect(big.w).toBeGreaterThan(9 + 5.8 - 0.1); // 9 m between the outer tracks plus one tube
     expect(big.x).toBeCloseTo(0.5, 1); // the face at the deepest mouth
     expect(big.z).toBeCloseTo(4.5, 1);
+  });
+});
+
+describe('3D tunnel portal', () => {
+  it('builds a headwall up to the hill, an arched tube and wing walls', async () => {
+    const { tunnelPortal } = await import('../../src/render/worker/tunnel-portal');
+    const { Mesh } = await import('../../src/render/worker/ribbon-mesh');
+    const m = new Mesh();
+    tunnelPortal(m, 0, 10, 0, 1, 0, 6, 7, 25);
+    const b = m.take()!;
+    const ys = Array.from(b.position).filter((_, i) => i % 3 === 1);
+    const xs = Array.from(b.position).filter((_, i) => i % 3 === 0);
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(25 + 1); // above the hillside over the tunnel
+    expect(Math.max(...xs)).toBeGreaterThan(2.5); // the tube runs into the hill
+    expect(Math.min(...xs)).toBeLessThan(-10); // wing walls along the cutting
+    expect(b.index.length / 3).toBeGreaterThan(100);
   });
 });

@@ -52,7 +52,8 @@ export const LFLAG = {
   noParapetRight: 64,
   deckInside: 128,
 } as const;
-export const LINE_KIND = { road: 0, rail: 1 } as const;
+/** Line kinds (pack/lines.py); tunnels are paths under the ground with heights, not drawn. */
+export const LINE_KIND = { road: 0, rail: 1, roadTunnel: 2, railTunnel: 3 } as const;
 export const OUTSIDE_CLASS = 255;
 
 export interface TileBuildings {

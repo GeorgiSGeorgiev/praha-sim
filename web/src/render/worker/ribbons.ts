@@ -3,6 +3,7 @@
 // emitted from minor to major, so with depthWrite off the major roads paint over the minor ones.
 import { LFLAG, LINE_KIND, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { heightAt, type TerrainGrid } from './terrain-mesh';
+import { tunnelPortal } from './tunnel-portal';
 import { Mesh, densify, merge, offsets, sideWall, strip, type RGB } from './ribbon-mesh';
 import {
   HALF_GAUGE,
@@ -12,7 +13,6 @@ import {
   PORTAL_H_RAIL,
   PORTAL_H_ROAD,
   parapets,
-  portal,
   PORTAL_SIDE_ROAD,
   PORTAL_W_RAIL,
   rails,
@@ -30,6 +30,8 @@ export interface Mouth {
   dz: number;
   w: number;
   h: number;
+  /** Ground height over the tunnel just inside the mouth (the headwall reaches above it). */
+  hill: number;
 }
 
 const MOUTH_JOIN_M = 14; // mouths this close (and facing alike) share one portal
@@ -73,6 +75,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
     let along = -Infinity;
     let y = Infinity;
     let h = 0;
+    let hill = -Infinity;
     for (const m of group) {
       const u = (m.x - a.x) * rx + (m.z - a.z) * rz;
       lo = Math.min(lo, u - m.w / 2);
@@ -80,10 +83,20 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       along = Math.max(along, (m.x - a.x) * dx + (m.z - a.z) * dz); // the face at the deepest mouth
       y = Math.min(y, m.y);
       h = Math.max(h, m.h);
+      hill = Math.max(hill, m.hill);
     }
     const mid = (lo + hi) / 2;
     h = Math.max(h, Math.min(0.42 * (hi - lo), 9)); // a wide opening gets a taller vault
-    out.push({ x: a.x + rx * mid + dx * along, y, z: a.z + rz * mid + dz * along, dx, dz, w: hi - lo, h });
+    out.push({
+      x: a.x + rx * mid + dx * along,
+      y,
+      z: a.z + rz * mid + dz * along,
+      dx,
+      dz,
+      w: hi - lo,
+      h,
+      hill,
+    });
   }
   return out;
 }
@@ -139,6 +152,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   const railHalf = (i: number) =>
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
   for (const i of order) {
+    if (L.kind[i]! >= LINE_KIND.roadTunnel) continue; // tunnel paths: data for vehicles, not drawn
     const n = L.vertCount[i]!;
     const s = starts[i]!;
     let xs: number[] = new Array(n);
@@ -217,11 +231,12 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         const dz = zs[a]! - zs[b]!;
         const l = Math.hypot(dx, dz) || 1;
         const y = heightAt(g, xs[a]!, zs[a]!) + lift;
-        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h });
+        const hill = heightAt(g, xs[a]! + (dx / l) * 5, zs[a]! + (dz / l) * 5);
+        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h, hill });
       }
     }
   }
-  for (const p of clusterPortals(mouths)) portal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h);
+  for (const p of clusterPortals(mouths)) tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill);
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();

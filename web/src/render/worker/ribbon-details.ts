@@ -5,8 +5,6 @@ export const STEEL: RGB = [128, 128, 132];
 export const PARAPET: RGB = [146, 140, 128]; // stone and concrete bridge walls
 export const PARAPET_H = 1.1;
 export const PARAPET_T = 0.4;
-export const PORTAL_STONE: RGB = [138, 132, 120];
-export const PORTAL_DARK: RGB = [14, 14, 16];
 export const RAIL_W = 0.1; // rail head width drawn (m)
 export const RAIL_TOP = 0.1; // rails sit this far above the ballast ribbon
 /** Half gauge (m) by rail class: standard 1435 mm; narrow gauge (the Petřín funicular is 1000 mm). */
@@ -84,43 +82,4 @@ export function rails(m: Mesh, xs: number[], zs: number[], ys: number[], halfGau
     const top = ys.map((y) => y + RAIL_TOP);
     strip(m, off, top, top, STEEL);
   }
-}
-
-/**
- * A tunnel portal where a road or track enters a long tunnel: a stone headwall across the line with a
- * dark arched opening, facing back along the approach. (px, py, pz) is the line end on the road
- * surface; (dx, dz) the unit direction into the tunnel.
- */
-export function portal(
-  m: Mesh,
-  px: number,
-  py: number,
-  pz: number,
-  dx: number,
-  dz: number,
-  w: number,
-  h: number,
-): void {
-  const rx = -dz; // the viewer's right when looking into the tunnel
-  const rz = dx;
-  const face = (back: number, half: number, y0: number, y1: number, c: RGB, arch: number) => {
-    const bx = px + dx * back;
-    const bz = pz + dz * back;
-    const v0 = m.v;
-    const nx = -dx;
-    const nz = -dz;
-    m.vert(bx - rx * half, y0, bz - rz * half, nx, 0, nz, c);
-    m.vert(bx + rx * half, y0, bz + rz * half, nx, 0, nz, c);
-    m.vert(bx + rx * half, y1, bz + rz * half, nx, 0, nz, c);
-    m.vert(bx - rx * half, y1, bz - rz * half, nx, 0, nz, c);
-    m.idx.push3(v0, v0 + 1, v0 + 2);
-    m.idx.push3(v0, v0 + 2, v0 + 3);
-    if (arch > 0) {
-      m.vert(bx, y1 + arch, bz, nx, 0, nz, c);
-      m.idx.push3(v0 + 3, v0 + 2, v0 + 4);
-    }
-  };
-  const half = w / 2;
-  face(0.6, half + 2.6, py - 2, py + h + 2.6, PORTAL_STONE, 0); // headwall
-  face(0.55, half, py - 0.1, py + h * 0.72, PORTAL_DARK, h * 0.28); // opening with a vaulted crown
 }

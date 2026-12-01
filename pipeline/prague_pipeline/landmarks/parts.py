@@ -287,6 +287,7 @@ def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
     # on the parapet, just inside the deck edge (outside it the pedestals hung over the water)
     off = (num(p.get("width_m")) or 9.5) / 2 - 0.4
     statues = []
+    raw = []  # the OSM positions; placement snaps them onto the drawn deck when it can
     for q in p.get("statues") or []:
         sx, sz = wgs84_to_scene(float(q["lon"]), float(q["lat"]))
         s = (sx - ax) * ux + (sz - az) * uz
@@ -294,6 +295,7 @@ def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
         nx, nz = -uz * side, ux * side  # outwards on that side
         cx, cz = ax + s * ux + nx * off, az + s * uz + nz * off
         statues.append([round(cx, 2), round(cz, 2), round(-nx, 4), round(-nz, 4)])
+        raw.append([round(sx, 2), round(sz, 2)])
     x, z = (ax + bx) / 2, (az + bz) / 2
     return {
         "type": t,
@@ -314,6 +316,7 @@ def parapet(p: dict, x0: float, z0: float, t: str = "parapet") -> dict:
         "x1": round(bx, 2),
         "z1": round(bz, 2),
         "arches": int(num(p.get("arches")) or 0),
+        "_raw": raw,
     }
 
 

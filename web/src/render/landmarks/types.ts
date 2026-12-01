@@ -84,6 +84,9 @@ export interface LandmarkPart {
   pedestalH?: number;
   statueH?: number;
   parapetH?: number;
+  /** Deck centre path [x, z, deck top, half width] for the piers and arches (snapped to the deck). */
+  path?: number[][];
+  arches?: number;
   // statue
   form?: string;
   plinthH?: number;

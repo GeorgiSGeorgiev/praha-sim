@@ -116,7 +116,31 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
         ps = lines["portal_start"].to_numpy(dtype=bool)[sel][ok]
         pe = lines["portal_end"].to_numpy(dtype=bool)[sel][ok]
         portal = np.column_stack([ps, pe])
+        grade_max = np.where(lines["kind"].to_numpy()[sel][ok] == KIND_RAIL, RAIL_GRADE_MAX, ROAD_GRADE_MAX)
+        for i in np.flatnonzero(ps | pe):
+            seg = h[start[i] : start[i] + count[i]]
+            for at_end in (False, True):
+                if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
+                    _approach(seg, at_end, float(grade_max[i]))
     return Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
+
+
+RAIL_GRADE_MAX = 0.035  # a track never climbs faster than this towards a tunnel mouth
+ROAD_GRADE_MAX = 0.08
+APPROACH_M = 60.0
+PORTAL_APRON_M = 6.0  # graded ground past a tunnel mouth (at least one terrain cell)
+
+
+def _approach(seg: np.ndarray, at_end: bool, grade: float) -> None:
+    """Approach to a tunnel mouth (in place): the DEM there is the hill over the tunnel, so the profile
+    rose up the slope; from APPROACH_M before the mouth it may only climb at the line's grade limit,
+    so the track runs on at its approach grade into a cutting."""
+    v = seg[::-1] if at_end else seg  # v[0] is the mouth
+    n = len(v)
+    k = min(n - 1, int(APPROACH_M / STEP_M))
+    ref = v[k]
+    for j in range(k - 1, -1, -1):
+        v[j] = min(v[j], ref + grade * (k - j) * STEP_M)
 
 
 def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarray:
@@ -168,7 +192,8 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
             )
             dx, dz = shapely.get_x(e) - shapely.get_x(f), shapely.get_y(e) - shapely.get_y(f)
             vx, vz = shapely.get_x(pts[v[m]]) - shapely.get_x(e), shapely.get_y(pts[v[m]]) - shapely.get_y(e)
-            past[np.flatnonzero(m)[(vx * dx + vz * dz) > 0]] = True
+            # the cutting runs one cell past the mouth, so the hill rises behind the portal's headwall
+            past[np.flatnonzero(m)[(vx * dx + vz * dz) > max(cell, PORTAL_APRON_M)]] = True
         v, line, edge, along = v[~past], line[~past], edge[~past], along[~past]
         if not len(v):
             return 0

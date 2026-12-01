@@ -53,7 +53,8 @@ def _rect(p: dict) -> shapely.Polygon:
 
 
 LOWER_TOL_M = 1.0
-MAX_RAISE = 1.6
+MAX_RAISE = 1.45
+KEEP_IPR_RATIO = 1.45  # an IPR body this many times the model's height: keep the IPR shape
 HEIGHT_KEYS = ("bodyTop", "roofTop", "lanternTop", "gallery", "waist", "turretTop", "turretBottom")
 
 
@@ -90,6 +91,49 @@ def _scale_heights(p: dict, k: float) -> None:
             p["extra"][key] = round(v * k, 2)
 
 
+PATH_STEP_M = 6.0
+
+
+def _snap_parapet(p: dict, raw: list, snap: Callable) -> None:
+    """Statues and the arch path of a parapet part on the drawn (curved) deck: each OSM statue goes to
+    its parapet at the nearest deck point, on the side it stands; the path samples the deck centre
+    between the bridge ends (piers and arches follow it instead of the straight chord)."""
+    statues = []
+    for sx, sz in raw:
+        r = snap(sx, sz)
+        if r is None:
+            continue
+        x, z, dx, dz, half, y = r
+        nx, nz = -dz, dx  # left of the deck direction
+        side = 1.0 if (sx - x) * nx + (sz - z) * nz >= 0 else -1.0
+        off = max(half - 0.4, 0.5)
+        statues.append(
+            [
+                round(x + side * nx * off, 2),
+                round(z + side * nz * off, 2),
+                round(-side * nx, 4),
+                round(-side * nz, 4),
+                round(y, 2),
+            ]
+        )
+    if statues:
+        p["statues"] = statues
+    ax, az, bx, bz = p["x0"], p["z0"], p["x1"], p["z1"]
+    n = max(2, int(math.hypot(bx - ax, bz - az) / PATH_STEP_M) + 1)
+    path = []
+    for k in range(n):
+        t = k / (n - 1)
+        r = snap(ax + (bx - ax) * t, az + (bz - az) * t)
+        if r is None:
+            continue
+        x, z, _, _, half, y = r
+        if path and math.hypot(x - path[-1][0], z - path[-1][1]) < 1.0:
+            continue
+        path.append([round(x, 2), round(z, 2), round(y, 2), round(half, 2)])
+    if len(path) >= 2:
+        p["path"] = path
+
+
 def part_top(p: dict) -> float:
     """Height of a tower part's top above the landmark ground (roof, lantern or body top; else 30 m)."""
     tops = [float(p[k]) for k in ("roofTop", "lanternTop", "bodyTop") if p.get(k) is not None]
@@ -111,6 +155,7 @@ def build(
     ground_at: Ground | None = None,
     deck_at: Ground | None = None,
     roof_faces: tuple | None = None,
+    deck_snap: Callable | None = None,
 ) -> tuple[dict, np.ndarray, dict]:
     """(landmarks.json body, extra flags per row of `b`, building_id -> landmark id).
 
@@ -124,6 +169,7 @@ def build(
     area = shapely.area(fp)
     base_abs = b["base_abs"].to_numpy(dtype=float)
     lower: list[list] = []  # [landmark, part, model top, IPR top, scale] where the IPR body was taller
+    kept_ipr: list[list] = []  # [landmark, part, IPR height, model height]: parts left to the IPR body
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
     clips: dict[int, list[list[float]]] = {}
@@ -173,12 +219,19 @@ def build(
             inside = [
                 i for i in near if shapely.area(shapely.intersection(fp[i], plan)) >= HIDE_SHARE * area[i]
             ]
-            hide.update(inside)
             # the IPR model's own height inside the tower's outline (its roof faces there)
-            if roof_faces is not None:
+            if roof_faces is not None and not replace:
                 top = _ipr_top(roof_faces, near, _plan_poly(p, 0.0))
                 if top is not None:
+                    ground_est = float(np.nanmin(base_abs[near]))
+                    if top > ground_est + KEEP_IPR_RATIO * part_top(p):
+                        # the IPR body is far taller here (a large measured dome or tower of its own):
+                        # keep it whole instead of a model that could only sink into it or double it
+                        p["_skip"] = True
+                        kept_ipr.append([rec["id"], p.get("name"), round(top - ground_est, 1), part_top(p)])
+                        continue
                     p["_ipr_top"] = top
+            hide.update(inside)
             rest = [] if replace else sorted((i for i in near if i not in hide), key=lambda i: -share[i])
             hosts.append((p, r, bool(inside) or bool(p.get("fromGround")), rest))
             clip.update(rest)
@@ -205,10 +258,14 @@ def build(
                 gy = float(ground_at(p["x"], p["z"]))
                 p["y0"] = round((gy if math.isfinite(gy) else ground) + p.get("base", 0.0), 2)
             elif t == "parapet":
-                at = deck_at or ground_at
-                for q in p["statues"]:
-                    y = float(at(q[0], q[1])) if at is not None else ground
-                    q.append(round(y if math.isfinite(y) else ground, 2))
+                raw = p.pop("_raw", [])
+                if deck_snap is not None and raw:
+                    _snap_parapet(p, raw, deck_snap)
+                else:
+                    at = deck_at or ground_at
+                    for q in p["statues"]:
+                        y = float(at(q[0], q[1])) if at is not None else ground
+                        q.append(round(y if math.isfinite(y) else ground, 2))
                 p["y0"] = round(min((q[4] for q in p["statues"]), default=ground), 2)
             elif "bottom" in p:
                 p["y0"] = round(ground + p["bottom"], 2)
@@ -253,6 +310,9 @@ def build(
                         round(ground + part_top(p) + CLIP_ABOVE_M, 2),
                     ]
                 )
+        parts = [p for p in parts if not p.pop("_skip", False)]
+        if not parts:
+            continue
         for p in parts:
             p.setdefault("y0", round(ground, 2))
         for i in hide:
@@ -285,7 +345,7 @@ def build(
         )
     clip_out = {str(int(ids[i])): v for i, v in clips.items() if not flags[i] & FLAG_LM_HIDE}
     return (
-        {"version": 2, "landmarks": out, "clips": clip_out, "lowerThanIpr": lower},
+        {"version": 2, "landmarks": out, "clips": clip_out, "lowerThanIpr": lower, "keptIpr": kept_ipr},
         flags,
         owner,
     )

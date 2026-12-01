@@ -20,6 +20,9 @@ from ..terrain import Grid
 from .terrain_tiles import LOD_CELL, sample_dem
 
 KIND_ROAD, KIND_RAIL = 0, 1
+# tunnels under the ground: not drawn, packed with heights as the path vehicles will follow later
+KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL = 2, 3
+TUNNEL_MAX_ROAD_CLASS = 7
 FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
 # the run starts / ends at a tunnel mouth: the renderer draws a portal there (round 8, user item 3)
 FLAG_PORTAL_START, FLAG_PORTAL_END = 8, 16
@@ -147,7 +150,27 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
     rails["portal_start"], rails["portal_end"] = _portal_flags(
         rails["geometry"].to_numpy(), rail_mouths, ~rails["bridge"].to_numpy()
     )
-    out = pd.concat([roads, rails], ignore_index=True)
+    tw = tun_w[tun_w["highway"].map(road_class).to_numpy() <= TUNNEL_MAX_ROAD_CLASS]
+    tunnels = pd.DataFrame(
+        {
+            "geometry": np.concatenate([tw.geometry.to_numpy(), tun_r.geometry.to_numpy()]),
+            "kind": [KIND_ROAD_TUNNEL] * len(tw) + [KIND_RAIL_TUNNEL] * len(tun_r),
+            "cls": np.concatenate(
+                [tw["highway"].map(road_class).to_numpy(), tun_r["railway"].map(RAIL_CLASS).to_numpy()]
+            ),
+            "bridge": False,
+            "drivable": np.concatenate([tw["drivable"].astype(bool).to_numpy(), np.zeros(len(tun_r), bool)]),
+            "width_m": np.concatenate(
+                [
+                    np.clip(tw["width_m"].to_numpy(dtype=float), 3.0, 30.0),
+                    [RAIL_WIDTH[c] for c in tun_r["railway"].map(RAIL_CLASS)],
+                ]
+            ),
+            "portal_start": False,
+            "portal_end": False,
+        }
+    )
+    out = pd.concat([roads, rails, tunnels], ignore_index=True)
     out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
     return out
 
@@ -248,13 +271,14 @@ class TileLine:
 
 
 def tile_lines(
-    lines: pd.DataFrame, lod: int, bh: BridgeHeights, dem: Grid
+    lines: pd.DataFrame, lod: int, bh: BridgeHeights, dem: Grid, th: object | None = None
 ) -> dict[tuple[int, int], list[TileLine]]:
     cell = LOD_CELL[lod]
     # bridges stay at every LOD: a footbridge seen from afar is a landmark, not a minor path, and
     # dropping it at the LOD switch made Charles Bridge vanish and reappear while zooming
     keep = (
-        ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod]))
+        (lines["kind"].isin([KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL]) & (lod <= 1))
+        | ((lines["kind"] == KIND_ROAD) & (lines["cls"] <= LOD_MAX_ROAD[lod]))
         | ((lines["kind"] == KIND_RAIL) & lines["cls"].isin(list(LOD_RAIL[lod])))
         | lines["bridge"].astype(bool)
     )
@@ -285,14 +309,25 @@ def tile_lines(
         if len(coords) < 2:
             continue
         dense = _densify(coords, cell)
-        heights = bh.heights(row, dense, dem) if bridge else None
+        tunnel = int(kind) in (KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL)
+        if bridge:
+            heights = bh.heights(row, dense, dem)
+        elif tunnel and th is not None:
+            heights = th.heights(row, dense)
+        else:
+            heights = None
         mid = (dense[:-1] + dense[1:]) / 2
         txs = np.floor(mid[:, 0] / TILE_SIZE).astype(int)
         tzs = np.floor(mid[:, 1] / TILE_SIZE).astype(int)
         cut = np.flatnonzero((txs[1:] != txs[:-1]) | (tzs[1:] != tzs[:-1])) + 1
         starts = np.concatenate([[0], cut])
         stops = np.concatenate([cut, [len(mid)]])
-        flags = (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0) | (FLAG_DRIVABLE if drivable else 0) | dflags
+        flags = (
+            (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0)
+            | (FLAG_HEIGHTS if heights is not None and not bridge else 0)
+            | (FLAG_DRIVABLE if drivable else 0)
+            | dflags
+        )
         for s, e in zip(starts, stops, strict=True):
             t = (int(txs[s]), int(tzs[s]))
             portal = (FLAG_PORTAL_START if ps and s == 0 else 0) | (
@@ -385,3 +420,91 @@ def bridge_neighbours(lines: pd.DataFrame) -> pd.DataFrame:
     out.loc[out.index[list(drop)], "deck_drop"] = True
     out["deck_flags"] = [flags.get(i, 0) for i in range(len(out))]
     return out
+
+
+def deck_snapper(lines: pd.DataFrame, bh: BridgeHeights, dem: Grid):
+    """(x, z) -> (x, z, dir x, dir z, half width, deck top) on the nearest drawn bridge deck: for things
+    built along a real (curved) deck, such as the Charles Bridge piers and statues."""
+    keep = lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0)
+    if "deck_drop" in lines:
+        keep &= ~lines["deck_drop"].to_numpy(dtype=bool)
+    rows = np.flatnonzero(keep)
+    geoms = lines["geometry"].to_numpy()[rows]
+    width = lines["width_m"].to_numpy(dtype=float)[rows]
+    tree = shapely.STRtree(geoms) if len(rows) else None
+
+    def snap(x: float, z: float):
+        if tree is None:
+            return None
+        pt = shapely.Point(x, z)
+        i = int(tree.nearest(pt))
+        g = geoms[i]
+        s = g.project(pt)
+        p = g.interpolate(s)
+        a = g.interpolate(max(s - 1.5, 0.0))
+        b = g.interpolate(min(s + 1.5, g.length))
+        dx, dz = b.x - a.x, b.y - a.y
+        n = float(np.hypot(dx, dz)) or 1.0
+        y = float(bh.heights(int(rows[i]), np.array([[p.x, p.y]]), dem)[0]) + DECK_LIFT_M
+        return p.x, p.y, dx / n, dz / n, width[i] / 2, y
+
+    return snap
+
+
+TUNNEL_DEPTH_M = 10.0  # below the ground where no mouth gives a height
+
+
+@dataclass
+class TunnelHeights:
+    """Track or road heights inside tunnels: inverse-distance interpolation between the mouths of each
+    connected tunnel, whose heights are the graded profiles of the lines entering it."""
+
+    group: np.ndarray  # per line row: group id or -1
+    ends: dict[int, tuple[np.ndarray, np.ndarray]]
+    dem: Grid
+
+    def heights(self, row: int, xz: np.ndarray) -> np.ndarray:
+        g = int(self.group[row])
+        ground = sample_dem(self.dem, xz[:, 0], xz[:, 1])
+        if g < 0 or g not in self.ends:
+            return ground - TUNNEL_DEPTH_M
+        pts, hs = self.ends[g]
+        d = np.maximum(np.sqrt(((xz[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2)), 0.01)
+        w = 1.0 / d**2
+        return (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
+
+
+def tunnel_heights(lines: pd.DataFrame, profiles, dem: Grid) -> TunnelHeights:
+    """Group the tunnel lines by connection and give each group its mouth heights from the profiles."""
+    from .grading import profile_height
+
+    kind = lines["kind"].to_numpy()
+    rows = np.flatnonzero(np.isin(kind, [KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL]))
+    group = np.full(len(lines), -1, dtype=np.int64)
+    ends: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+    if not len(rows):
+        return TunnelHeights(group, ends, dem)
+    geoms = lines["geometry"].to_numpy()[rows]
+    blobs = shapely.get_parts(shapely.union_all(shapely.buffer(geoms, 0.3)))
+    tree = shapely.STRtree(blobs)
+    way, blob = tree.query(geoms, predicate="intersects")
+    group[rows[way]] = blob
+    if profiles is None or not len(profiles):
+        return TunnelHeights(group, ends, dem)
+    # mouth heights: graded lines whose end touches a tunnel group
+    for b in np.unique(blob):
+        poly = blobs[b]
+        cand = profiles.tree.query(poly, predicate="intersects")
+        pts, hs = [], []
+        for i in cand:
+            g = profiles.geoms[i]
+            for along in (0.0, float(profiles.length[i])):
+                p = g.interpolate(along)
+                if shapely.intersects(poly, p):
+                    h = profile_height(profiles, np.array([i]), np.array([along]))[0]
+                    if np.isfinite(h):
+                        pts.append((p.x, p.y))
+                        hs.append(h)
+        if pts:
+            ends[int(b)] = (np.array(pts), np.array(hs))
+    return TunnelHeights(group, ends, dem)

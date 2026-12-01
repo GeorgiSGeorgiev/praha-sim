@@ -120,7 +120,9 @@ def run(ctx: Context) -> StageReport:
     rep.counts["tunnel_portals"] = len(mouths)
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     bh = ln.bridge_heights(lines, dem)
-    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem) for lod in LODS}
+    th = ln.tunnel_heights(lines, profiles, dem)
+    rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
+    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
 
     area_scene = to_scene(np.array([area_polygon(ctx)], dtype=object))[0]
     tiles = tiles_for_area(area_scene, TILE_BUFFER)
@@ -160,11 +162,13 @@ def run(ctx: Context) -> StageReport:
         lambda x, z: float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0]),
         ln.deck_height(lines, bh, dem),
         (prep.faces, prep.face_start),
+        ln.deck_snapper(lines, bh, dem),
     )
     prep.b["flags"] = prep.b["flags"].to_numpy() | lm_flags
     rep.counts["landmarks"] = len(lm_json["landmarks"])
     # tower parts raised to the IPR body inside their outline (they would have sunk into it)
     rep.counts["landmark_parts_raised_to_ipr"] = lm_json.pop("lowerThanIpr")
+    rep.counts["landmark_parts_left_to_ipr"] = lm_json.pop("keptIpr")
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
     rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
 

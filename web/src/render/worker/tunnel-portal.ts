@@ -1,0 +1,190 @@
+// Tunnel portals in 3D: where a road or track enters a tunnel (line ends flagged by pack/lines.py,
+// neighbouring mouths merged into one portal), a stone headwall with a real arched opening stands
+// across the cutting and reaches up to the hillside above the tunnel; wing walls run back along the
+// cutting; behind the opening a vaulted tube goes into the hill and fades to dark. The tunnel's own
+// path (under the ground, with heights) is packed as line kind 2 or 3 for the vehicles of later
+// milestones; it is not drawn.
+import type { Mesh, RGB } from './ribbon-mesh';
+
+const STONE: RGB = [138, 132, 120];
+const STONE_DARK: RGB = [104, 99, 90];
+const TUBE: RGB = [46, 44, 42];
+const TUBE_DEEP: RGB = [10, 10, 12];
+const WALL_T = 0.9; // headwall thickness
+const SIDE_M = 2.8; // headwall beyond the opening on each side
+const ABOVE_M = 1.2; // headwall above the hillside (or the opening's crown)
+const TUBE_M = 3; // depth of the drawn tube, closed by a dark plug (the ground over it may lie lower)
+const WING_M = 12; // wing walls along the cutting
+const WING_SPLAY = 0.45; // sideways per metre back
+const ARCH_SEG = 8;
+
+type V = [number, number, number];
+
+/** A quad wound to face `n` (single-sided material), with flat normal n. */
+function quad(m: Mesh, a: V, b: V, c: V, d: V, n: V, col: RGB): void {
+  const ux = b[0] - a[0];
+  const uy = b[1] - a[1];
+  const uz = b[2] - a[2];
+  const vx = c[0] - a[0];
+  const vy = c[1] - a[1];
+  const vz = c[2] - a[2];
+  const cx = uy * vz - uz * vy;
+  const cy = uz * vx - ux * vz;
+  const cz = ux * vy - uy * vx;
+  const flip = cx * n[0] + cy * n[1] + cz * n[2] < 0;
+  const v0 = m.v;
+  for (const p of [a, b, c, d]) m.vert(p[0], p[1], p[2], n[0], n[1], n[2], col);
+  if (flip) {
+    m.idx.push3(v0, v0 + 2, v0 + 1);
+    m.idx.push3(v0, v0 + 3, v0 + 2);
+  } else {
+    m.idx.push3(v0, v0 + 1, v0 + 2);
+    m.idx.push3(v0, v0 + 2, v0 + 3);
+  }
+}
+
+/**
+ * A portal at (px, py, pz) on the road or track surface, (dx, dz) the unit direction into the tunnel,
+ * an opening w wide and h high at the crown, and `hill` the ground height over the tunnel just inside.
+ */
+export function tunnelPortal(
+  m: Mesh,
+  px: number,
+  py: number,
+  pz: number,
+  dx: number,
+  dz: number,
+  w: number,
+  h: number,
+  hill: number,
+): void {
+  const rx = -dz; // right of the approach, looking into the tunnel
+  const rz = dx;
+  const at = (u: number, along: number, y: number): V => [
+    px + rx * u + dx * along,
+    y,
+    pz + rz * u + dz * along,
+  ];
+  const half = w / 2;
+  const spring = py + h * 0.62; // the arch springs here; a half ellipse up to the crown
+  const crown = py + h;
+  const top = Math.max(hill + ABOVE_M, crown + ABOVE_M);
+  const foot = py - 1.5;
+  const outer = half + SIDE_M;
+  const front: V = [-dx, 0, -dz];
+  const back: V = [dx, 0, dz];
+  const up: V = [0, 1, 0];
+  // the opening's outline from the left springing over the crown to the right springing
+  const arch: [number, number][] = [];
+  for (let i = 0; i <= ARCH_SEG; i++) {
+    const t = Math.PI * (1 - i / ARCH_SEG);
+    arch.push([half * Math.cos(t), spring + (crown - spring) * Math.sin(t)]);
+  }
+  // headwall front face around the opening: two piers, and vertical strips above the arch
+  for (const f of [0, WALL_T]) {
+    const n = f === 0 ? front : back;
+    quad(m, at(-outer, f, foot), at(-half, f, foot), at(-half, f, top), at(-outer, f, top), n, STONE);
+    quad(m, at(half, f, foot), at(outer, f, foot), at(outer, f, top), at(half, f, top), n, STONE);
+    for (let i = 0; i < ARCH_SEG; i++) {
+      const [u0, y0] = arch[i]!;
+      const [u1, y1] = arch[i + 1]!;
+      quad(m, at(u0, f, y0), at(u1, f, y1), at(u1, f, top), at(u0, f, top), n, STONE);
+    }
+  }
+  // its top and ends
+  quad(
+    m,
+    at(-outer, 0, top),
+    at(outer, 0, top),
+    at(outer, WALL_T, top),
+    at(-outer, WALL_T, top),
+    up,
+    STONE_DARK,
+  );
+  for (const u of [-outer, outer])
+    quad(
+      m,
+      at(u, 0, foot),
+      at(u, WALL_T, foot),
+      at(u, WALL_T, top),
+      at(u, 0, top),
+      [rx * Math.sign(u), 0, rz * Math.sign(u)],
+      STONE,
+    );
+  // a coping band on the face, a hand's width proud
+  quad(
+    m,
+    at(-outer - 0.1, -0.12, top - 0.5),
+    at(outer + 0.1, -0.12, top - 0.5),
+    at(outer + 0.1, -0.12, top),
+    at(-outer - 0.1, -0.12, top),
+    front,
+    STONE_DARK,
+  );
+  // the tube: side walls and the vault, facing inwards, darkening with depth
+  const steps = 4;
+  for (let k = 0; k < steps; k++) {
+    const a0 = (TUBE_M * k) / steps;
+    const a1 = (TUBE_M * (k + 1)) / steps;
+    const col: RGB = k === 0 ? TUBE : k === 1 ? [30, 29, 28] : TUBE_DEEP;
+    quad(
+      m,
+      at(-half, a0, py - 0.2),
+      at(-half, a1, py - 0.2),
+      at(-half, a1, spring),
+      at(-half, a0, spring),
+      [rx, 0, rz],
+      col,
+    );
+    quad(
+      m,
+      at(half, a0, py - 0.2),
+      at(half, a1, py - 0.2),
+      at(half, a1, spring),
+      at(half, a0, spring),
+      [-rx, 0, -rz],
+      col,
+    );
+    for (let i = 0; i < ARCH_SEG; i++) {
+      const [u0, y0] = arch[i]!;
+      const [u1, y1] = arch[i + 1]!;
+      const mu = (u0 + u1) / 2;
+      const my = (y0 + y1) / 2 - spring;
+      const nl = Math.hypot(mu, my) || 1;
+      quad(
+        m,
+        at(u0, a0, y0),
+        at(u1, a0, y1),
+        at(u1, a1, y1),
+        at(u0, a1, y0),
+        [(-rx * mu) / nl, -my / nl, (-rz * mu) / nl],
+        col,
+      );
+    }
+  }
+  quad(
+    m,
+    at(-half, TUBE_M, py - 0.2),
+    at(half, TUBE_M, py - 0.2),
+    at(half, TUBE_M, crown),
+    at(-half, TUBE_M, crown),
+    front,
+    TUBE_DEEP,
+  );
+  // wing walls back along the cutting, falling from the headwall top to the approach
+  for (const side of [-1, 1]) {
+    const u0 = side * outer;
+    const u1 = side * (outer + WING_M * WING_SPLAY);
+    const n: V = [rx * -side, 0, rz * -side];
+    quad(m, at(u0, 0, foot), at(u1, -WING_M, foot), at(u1, -WING_M, py + 1), at(u0, 0, top), n, STONE);
+    quad(
+      m,
+      at(u0, 0, top),
+      at(u1, -WING_M, py + 1),
+      at(u1 + side * 0.6, -WING_M, py + 1),
+      at(u0 + side * 0.6, 0, top),
+      up,
+      STONE_DARK,
+    );
+  }
+}

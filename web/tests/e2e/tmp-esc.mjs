@@ -1,10 +1,25 @@
 import { chromium } from '@playwright/test';
-const browser = await chromium.launch({ channel: 'msedge', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+const browser = await chromium.launch({
+  channel: 'msedge',
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+});
 const page = await browser.newPage();
 page.on('console', (m) => m.text().startsWith('dbg') && console.log(m.text()));
 await page.goto('http://localhost:4173/?pause=1&tier=low');
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 300_000 });
-await page.evaluate(() => window.addEventListener('keydown', (e) => console.log('dbg win keydown', e.key, document.activeElement?.tagName, document.activeElement?.id || document.activeElement?.className), true));
+await page.evaluate(() =>
+  window.addEventListener(
+    'keydown',
+    (e) =>
+      console.log(
+        'dbg win keydown',
+        e.key,
+        document.activeElement?.tagName,
+        document.activeElement?.id || document.activeElement?.className,
+      ),
+    true,
+  ),
+);
 await page.keyboard.press('/');
 await page.keyboard.type('Jan Hus Memorial');
 await page.getByRole('option').first().waitFor();

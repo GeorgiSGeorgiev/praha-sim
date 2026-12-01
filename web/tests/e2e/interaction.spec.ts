@@ -129,6 +129,8 @@ test.describe('view', () => {
   test('search moves the view to a street', async () => {
     const page = s.page();
     const before = await (await praha(page)).evaluate((p) => p.state());
+    // the shared page may still have focus in a control from the previous test (e.g. the season picker)
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('/');
     await page.keyboard.type('Nerudova');
     await expect(page.getByRole('option').first()).toBeVisible();

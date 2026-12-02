@@ -136,7 +136,8 @@ if (crown) {
 }
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float treeDist = distance(treeRoot.xyz, cameraPosition);
-vTreeFade = 1.0 - smoothstep(0.7 * uTreeRadius, uTreeRadius, treeDist);
+// a long band (half the tree distance): the crowns thin out gradually onto the canopy-coloured ground
+vTreeFade = 1.0 - smoothstep(0.5 * uTreeRadius, uTreeRadius, treeDist);
 // near model -> far model: 0 near, 1 far, dissolved per tree with complementary dither (TREE_SWAP)
 vTreeSwap = smoothstep(${TREE_SWAP[0].toFixed(1)}, ${TREE_SWAP[1].toFixed(1)}, treeDist);
 if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.82, 0.9, 0.82);

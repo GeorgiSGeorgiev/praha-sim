@@ -119,7 +119,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       hill = Math.max(hill, m.hill);
     }
     const mid = (lo + hi) / 2;
-    h = Math.max(h, Math.min(0.42 * (hi - lo), 9)); // a wide opening gets a taller vault
+    h = Math.max(h, Math.min(0.3 * (hi - lo), 7.5)); // a wide opening gets a somewhat taller vault (not a cave)
     out.push({
       x: a.x + rx * mid + dx * along,
       y,

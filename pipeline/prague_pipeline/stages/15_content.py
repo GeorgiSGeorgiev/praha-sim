@@ -34,6 +34,8 @@ STAGE = "15_content"
 DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify"]
 LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its footprint is inside
 LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
+VENUE_MAX_M2 = 800000.0  # a venue (stadium, pool, cemetery) links its buildings up to this size
+VENUE_KINDS = {"sports", "pool", "cemetery"}
 ROOF_NEAR_M = 8.0  # markers stand on the highest roof this close (a mural's point is on a wall)
 
 
@@ -60,7 +62,9 @@ def run_checks(ctx: Context, bld=None) -> tuple[list[tuple[str, dict]], list[cc.
     return records, checks, shapes
 
 
-def link_buildings(points: np.ndarray, refs: list[str | None], shapes: dict, bld) -> list[list[int]]:
+def link_buildings(
+    points: np.ndarray, refs: list[str | None], shapes: dict, bld, venue: list[bool] | None = None
+) -> list[list[int]]:
     """Building ids per record: by OSM id, else the building polygon the record names, else the
     building under the point."""
     geoms = bld.geometry.to_numpy()
@@ -79,7 +83,8 @@ def link_buildings(points: np.ndarray, refs: list[str | None], shapes: dict, bld
             continue
         shape, is_building = shapes.get(key, (None, False)) if key else (None, False)
         if shape is not None and shape.geom_type in ("Polygon", "MultiPolygon"):
-            if is_building or shapely.area(shape) <= LINK_MAX_M2:
+            limit = VENUE_MAX_M2 if venue and venue[len(out)] else LINK_MAX_M2
+            if is_building or shapely.area(shape) <= limit:
                 cand = tree.query(shape, predicate="intersects")
                 share = shapely.area(shapely.intersection(geoms[cand], shape)) / np.maximum(
                     shapely.area(geoms[cand]), 1e-6
@@ -130,7 +135,9 @@ def run(ctx: Context) -> StageReport:
     y = sample_dem(dem, sx, sz) if len(pts) else np.zeros(0)
 
     roofs = roof_tops(pts, bld) if len(pts) else np.zeros(0)
-    links = link_buildings(pts, [r["location"].get("osm") for _, r in content], shapes, bld)
+    # a stadium's stands, a pool hall, a cemetery's chapels: their buildings show the venue's record
+    venue = [t == "place" and r.get("type") in VENUE_KINDS for t, r in content]
+    links = link_buildings(pts, [r["location"].get("osm") for _, r in content], shapes, bld, venue)
     era = pd.read_csv(ctx.paths.build("04_era_classify") / "era.csv", usecols=["building_id", "notable_id"])
     notable: dict[str, list[int]] = {}
     for b, n in zip(era["building_id"], era["notable_id"], strict=True):

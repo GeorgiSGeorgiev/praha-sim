@@ -59,20 +59,33 @@ function equestrian(g: Geom, f: Frame, y: number, h: number, col: Rgb): void {
 }
 
 /** The figure part of a statue on top of its plinth at y. */
-export function statueFigure(g: Geom, f: Frame, form: string, y: number, h: number, look: Look): void {
+/**
+ * `spread` (m) caps how far the side figures of a group stand from its centre: on a bridge pedestal
+ * they must stay on the pedestal, not hang in the air beside it (Charles Bridge, user 2026-12-02).
+ */
+export function statueFigure(
+  g: Geom,
+  f: Frame,
+  form: string,
+  y: number,
+  h: number,
+  look: Look,
+  spread = Infinity,
+): void {
   const bronze = look.roof;
   switch (form) {
     case 'equestrian':
       return equestrian(g, f, y, h, bronze);
     case 'group': {
       figure(g, f, y, h, bronze);
+      const s = Math.min(h, spread / 0.45); // the widest offset below is 0.45 x s
       for (const [u, v, k] of [
         [-0.45, -0.2, 0.72],
         [0.45, -0.15, 0.78],
         [-0.25, 0.35, 0.66],
         [0.3, 0.35, 0.7],
       ] as const)
-        figure(g, shifted(f, u * h, v * h), y, k * h, bronze);
+        figure(g, shifted(f, u * s, v * s), y, k * h * Math.min(1, 0.75 + (0.25 * s) / h), bronze);
       return;
     }
     case 'column': {

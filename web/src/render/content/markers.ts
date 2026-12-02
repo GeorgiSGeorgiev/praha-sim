@@ -13,7 +13,7 @@ const FADE_MS = 1200;
 const FAR_BAND: [number, number] = [1600, 2200];
 /** Size grows with distance from NEAR_M on (×1 near, at most ×MAX_SCALE). */
 const NEAR_M = 220;
-const MAX_SCALE = 4;
+const MAX_SCALE = 2.5;
 const UP = new THREE.Vector3(0, 1, 0);
 
 export interface MarkerSpec {

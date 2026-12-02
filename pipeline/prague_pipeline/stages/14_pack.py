@@ -125,6 +125,7 @@ def run(ctx: Context) -> StageReport:
             mouths.append([int(kind), round(c[0]), round(c[1])])
     rep.counts["tunnel_portals"] = len(mouths)
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
+    rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
     # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
     rep.counts |= bridge_lift.building_lifts(

@@ -300,10 +300,11 @@
       plan_w_m: { value: 6.7, measured: osm, note: "gap between the tower bodies (see passage)" }
       plan_d_m: { value: 9.0, estimate: true, note: "about the depth of the towers' walls" }
       azimuth_deg: { value: 92, measured: osm, note: "the passage runs east-west" }
-      passage: { width_m: { value: 4.9, measured: osm, note: "gap between the 9 m plinth parts of the two towers (OSM 460016964/460016965); the overall gap between the tower bodies is 6.7 m" }, height_m: { value: 5.5, estimate: true, note: "not published; assumed for a pointed arch of this span. Source 1 says the gate has two Gothic arches" } }
-      gallery_m: { value: 26, source: 1, note: "crenellated walkway across the gate" }
-      body_top_m: { value: 26, source: 1 }
+      passage: { width_m: { value: 4.9, measured: osm, note: "gap between the 9 m plinth parts of the two towers (OSM 460016964/460016965); the overall gap between the tower bodies is 6.7 m" }, height_m: { value: 7.5, estimate: true, note: "pointed arch; a photo (user, 2026-12-02) shows the crown at about 2.5 van heights. Source 1 says the gate has two Gothic arches" } }
+      gallery_m: { value: 13, estimate: true, note: "crenellated walkway over the gate; source 1's 26 m is the tall tower's gallery, the gate's battlement sits at about a third of the 45 m tower (user photo 2026-12-02)" }
+      body_top_m: { value: 13, estimate: true }
       roof: flat
+      openings_style: gate
   colours: { wall: "#CDB98F", roof: "#4A4D52", trim: "#B7A57E", estimate: true }
   materials: { wall: sandstone, roof: slate }
   sources:

@@ -26,7 +26,12 @@ from .parts import convert, is_estimate, num
 from .walls import snap_wall
 
 FLAG_LM_HIDE, FLAG_LM_CLIP = 64, 128  # building flags (section 1), see docs/schemas.md
-REPLACE_KINDS = {"lattice-tower", "tv-tower", "gate-tower"}
+REPLACE_KINDS = {
+    "lattice-tower",
+    "tv-tower",
+    "gate-tower",
+    "dancing-house",
+}  # the model is the whole building
 HIDE_SHARE = 0.6  # a building with this share of its footprint inside a part is hidden
 CLIP_MARGIN_M = 1.0  # clip circle = half the plan diagonal plus this
 CLIP_BELOW_M = 0.3  # faces above (part base - this) inside the tower's plan are dropped
@@ -72,6 +77,38 @@ def _ipr_top(roof_faces: tuple, near: list[int], plan) -> float | None:
             z = float(c[inside, 2].max()) if inside.any() else float(c[:, 2].mean())
             best = z if best is None else max(best, z)
     return best
+
+
+SNAP_M = 4.0  # a tower or dome part moves onto the IPR model's own peak within this distance
+PEAK_SHARE = 0.3  # the peak: IPR roof points in the top 30 % of the structure's height
+
+
+def _ipr_peak(roof_faces: tuple, near: list[int], area, ground: float) -> tuple[float, float, float] | None:
+    """Centre of the IPR model's tall structure (dome, spire, tower top) inside `area`: the mean of
+    its roof points in the top PEAK_SHARE of the height there. The IPR 3D model is measured; a
+    part placed from an OSM point a few metres off it left half of the IPR dome standing beside
+    the model's (St Francis, St Thomas: two cupolas)."""
+    faces, start = roof_faces
+    pts = []
+    for i in near:
+        for f in faces[start[i] : start[i + 1]]:
+            if shapely.intersects(f, area):
+                c = shapely.get_coordinates(f, include_z=True)
+                pts.append(c[shapely.contains_xy(area, c[:, 0], c[:, 1])])
+    if not pts:
+        return None
+    c = np.concatenate(pts)
+    if len(c) < 3:
+        return None
+    top = float(c[:, 2].max())
+    hi = c[c[:, 2] >= top - PEAK_SHARE * max(top - ground, 1.0)]
+    if len(hi) < 3:
+        return None
+    cx, cz = float(hi[:, 0].mean()), float(hi[:, 1].mean())
+    # how wide the tall structure is: its upper half (a dome down to its drum, a spire's base)
+    upper = c[c[:, 2] >= top - 0.5 * max(top - ground, 1.0)]
+    radius = float(np.hypot(upper[:, 0] - cx, upper[:, 1] - cz).max()) if len(upper) else 0.0
+    return cx, cz, radius
 
 
 def _scale_heights(p: dict, k: float) -> None:
@@ -191,7 +228,7 @@ def build(
                 parts.append(q)
         if not parts:
             continue  # nothing to model (the mapped body is kept as it is)
-        replace = rec.get("kind") in REPLACE_KINDS
+        replace = rec.get("kind") in REPLACE_KINDS or rec.get("replace") is True
         hide: set[int] = set(matched) if replace else set()
         clip: set[int] = set()
         hosts: list[tuple[dict, float, bool, list[int]]] = []
@@ -208,6 +245,17 @@ def build(
                 continue
             extra = p.pop("clipMargin", 0.0)
             p["_clip_extra"] = extra
+            # snap onto the IPR model's own peak (measured) when it lies within SNAP_M of the part
+            if roof_faces is not None and not replace and t != "dancing-house":
+                look = shapely.Point(p["x"], p["z"]).buffer(0.5 * max(p["w"], p["d"]) + SNAP_M)
+                cand = [int(i) for i in tree.query(look, predicate="intersects")]
+                if cand:
+                    peak = _ipr_peak(roof_faces, cand, look, float(np.nanmin(base_abs[cand])))
+                    if peak and math.hypot(peak[0] - p["x"], peak[1] - p["z"]) <= SNAP_M:
+                        p["x"], p["z"] = round(peak[0], 2), round(peak[1], 2)
+                        # an IPR dome wider than the model's plan would leave a ring of it standing
+                        wider = peak[2] - 0.5 * min(p["w"], p["d"]) + 1.0
+                        p["_clip_extra"] = extra = max(extra, min(wider, SNAP_M))
             if p["plan"] == "circle":
                 r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M + extra
             else:

@@ -71,7 +71,12 @@ def _running(v: np.ndarray, n: int, fn) -> np.ndarray:
     return out
 
 
-def _smooth(v: np.ndarray) -> np.ndarray:
+RAIL_MEDIAN_N, RAIL_MEAN_N = 11, 15  # tracks: 44 m median, then 60 m mean (trains cannot ride bumps)
+
+
+def _smooth(v: np.ndarray, rail: bool = False) -> np.ndarray:
+    if rail:
+        return _running(_running(v, RAIL_MEDIAN_N, np.median), RAIL_MEAN_N, np.mean)
     return _running(_running(v, MEDIAN_N, np.median), MEAN_N, np.mean)
 
 
@@ -109,9 +114,10 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
     samples = np.stack([sample_dem(dem, px + a * w * nx, pz + a * w * nz) for a in ACROSS])
     raw = np.nanmedian(samples, axis=0)
     h = np.empty_like(raw)
+    is_rail = (kind[sel] == KIND_RAIL)[ok]
     for i in range(len(geoms)):
         s, n = start[i], count[i]
-        h[s : s + n] = _smooth(raw[s : s + n])
+        h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]))
     portal = None
     if "portal_start" in lines and "portal_end" in lines:
         ps = lines["portal_start"].to_numpy(dtype=bool)[sel][ok]

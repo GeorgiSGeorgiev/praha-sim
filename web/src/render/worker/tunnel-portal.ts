@@ -14,7 +14,10 @@ const WALL_T = 0.9; // headwall thickness
 const SIDE_M = 1.2; // headwall beyond the opening on each side
 const ABOVE_M = 0.3; // headwall above the hillside over the tube
 const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
-const TUBE_M = 3; // depth of the drawn tube, closed by a dark plug (the ground over it may lie lower)
+const TUBE_M = 12; // depth of the drawn tube, closed by a dark plug, under the earth cap
+const CAP_M = 12; // earth cap over the tube behind the headwall: the terrain is raised over the tube
+// only from one terrain cell behind the wall (pack/portals.py), so the cap closes the gap between
+const EARTH: RGB = [92, 104, 72];
 const WING_M = 6; // short wing walls holding the cutting's slopes
 const WING_SPLAY = 0.2; // sideways per metre back
 const ARCH_SEG = 8;
@@ -173,6 +176,33 @@ export function tunnelPortal(
     front,
     TUBE_DEEP,
   );
+  // earth cap over the tube, only where a hill rises over it (none under a road junction or a yard):
+  // from the headwall top it slopes down to the hill's own height, closing the gap to the slope
+  if (hill > crown + 0.5) {
+    const far = Math.min(top, hill + 0.2);
+    const capW = outer + 1.5;
+    quad(
+      m,
+      at(-outer, WALL_T, top),
+      at(outer, WALL_T, top),
+      at(outer, CAP_M, far),
+      at(-outer, CAP_M, far),
+      up,
+      EARTH,
+    );
+    for (const side of [-1, 1]) {
+      const n: V = [rx * side, 0.6, rz * side];
+      quad(
+        m,
+        at(side * outer, WALL_T, top),
+        at(side * capW, WALL_T, crown),
+        at(side * capW, CAP_M, crown),
+        at(side * outer, CAP_M, far),
+        n,
+        EARTH,
+      );
+    }
+  }
   // wing walls back along the cutting, falling from the headwall top to the approach
   for (const side of [-1, 1]) {
     const u0 = side * outer;

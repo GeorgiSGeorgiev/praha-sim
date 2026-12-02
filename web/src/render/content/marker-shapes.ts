@@ -17,11 +17,11 @@ export interface ShapeSpec {
   pattern: string;
 }
 
-const POLE_H = 8;
-const HEAD_R = 2.2;
-const PANEL_W = 8;
-const PANEL_H = 5.5;
-const PANEL_Y = 5; // bottom edge of the board
+const POLE_H = 4;
+const HEAD_R = 1.1;
+const PANEL_W = 4;
+const PANEL_H = 2.8;
+const PANEL_Y = 2.5; // bottom edge of the board (user 2026-12-02: smaller, less distracting)
 
 function pin(): THREE.BufferGeometry {
   const pole = new THREE.CylinderGeometry(0.22, 0.22, POLE_H, 6, 1, true).translate(0, POLE_H / 2, 0);

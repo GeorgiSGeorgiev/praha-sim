@@ -21,3 +21,26 @@
   architect: "Ulrico Aostalli (1573-1574); Nicolo Pacassi, built by Anselmo Lurago (rebuild 1753-1756)"
   facade_notes: { en: "Long plain plastered front in pale Theresian yellow-cream, regular rows of rectangular windows with simple frames, a modest cornice and a tall tiled roof.", cs: "Dlouhé hladké omítnuté průčelí ve světlé tereziánské žluté až krémové, pravidelné řady obdélných oken s jednoduchým orámováním, střídmá římsa a vysoká taškovaná střecha." }
   override: { era: E03, wall: "#E6DCB8", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [cornice, window_surround] }
+
+# Notable record added 2026-12-02 (user: "broken facade"): the IPR nave of Plečnik's church was drawn
+# with the generic facade kit (grey plaster, rows of windows); the real front is dark clinker brick.
+- id: sacred-heart-vinohrady-nave
+  name: { cs: "Kostel Nejsvětějšího Srdce Páně (loď)", en: "Church of the Most Sacred Heart of Our Lord (nave)" }
+  location: { lat: 50.07802, lon: 14.45060, osm: "way/481767600", wikidata: "Q1164329" }
+  district: "Praha 3"
+  summary: { en: "Nave of Jože Plečnik's church on Jiřího z Poděbrad Square: a long dark clinker-brick hall dotted with protruding granite blocks, under a light stone band and a flat roof.", cs: "Loď Plečnikova kostela na náměstí Jiřího z Poděbrad: dlouhá síň z tmavých klinkerových cihel s vystupujícími žulovými kvádry, pod světlým kamenným pásem a plochou střechou." }
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q1164329", title: "Wikidata Q1164329 (Church of the Most Sacred Heart of Our Lord, Jože Plečnik, 1928-1932)", accessed: 2026-12-02 }
+    - { url: "https://www.openstreetmap.org/way/481767600", title: "OpenStreetMap way 481767600 (nave building part)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Colours are estimates (dark brick, light stone band), not sampled from a photo. Window rhythm simplified: the real nave has a band of tall windows high up; the kit draws square windows in wide bays."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: null
+  typology: T01
+  built: [1928, 1932]
+  architect: "Jože Plečnik"
+  facade_notes: { en: "Dark clinker brick with protruding granite blocks, a light stone band and cornice, few wide-spaced windows, flat roof.", cs: "Tmavé klinkerové cihly s vystupujícími žulovými kvádry, světlý kamenný pás a římsa, málo oken v širokých rozestupech, plochá střecha." }
+  override: { era: E08, wall: "#4E3B35", trim: "#E3DCCF", wall_material: brick, window: square, bay_w: 6.0, ornament: 2, details: [cornice] }

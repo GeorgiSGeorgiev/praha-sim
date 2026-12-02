@@ -28,7 +28,9 @@ VINEYARD = 32
 # crowns live on as dark green ground and parks do not turn into lawns. Drawn at CANOPY_RES and
 # pooled to the LOD's raster (a pixel is canopy when at least half of it is under crowns).
 CANOPY = 30
-CANOPY_LODS = (1, 2)
+# all LODs (user 2026-12-02): with canopy only in far tiles, the ground under the trees changed colour
+# when a tile swapped to LOD 0 while zooming in; now it is the same at every LOD
+CANOPY_LODS = (0, 1, 2)
 CANOPY_RES = 256
 CANOPY_R = (0.2, 0.15)  # crown radius / tree height: broadleaf, conifer (the renderer's crowns)
 CANOPY_MIN_R = 2.0
@@ -71,6 +73,9 @@ def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
 
 def paint_canopy(canvas: np.ndarray, mask: np.ndarray) -> int:
     """Paint CANOPY where at least half of a canvas pixel is under crowns (not on water or outside)."""
+    if canvas.shape[0] > mask.shape[0]:  # a finer canvas (LOD 0): each mask pixel covers k x k of it
+        up = canvas.shape[0] // mask.shape[0]
+        mask = np.repeat(np.repeat(mask, up, axis=0), up, axis=1)
     k = mask.shape[0] // canvas.shape[0]
     cover = mask.reshape(canvas.shape[0], k, canvas.shape[1], k).mean(axis=(1, 3)) >= 0.5 if k > 1 else mask
     hit = cover & (canvas != WATER) & (canvas != OUTSIDE)
@@ -99,7 +104,7 @@ def tile_raster(
     if open_px.any():
         for i in osm.in_box(box):
             fill(canvas, shapely.intersection(osm.geoms[i], box), int(osm.classes[i]), x0, z0, res, open_px)
-    if lod in CANOPY_LODS and trees is not None and len(trees) and size <= CANOPY_RES:
+    if lod in CANOPY_LODS and trees is not None and len(trees):
         paint_canopy(canvas, canopy_mask(trees, tx, tz))
     if vineyards is not None:
         for i in vineyards.in_box(box):

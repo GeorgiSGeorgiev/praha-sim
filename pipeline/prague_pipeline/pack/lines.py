@@ -238,18 +238,25 @@ class BridgeHeights:
 
     group: np.ndarray  # per line row: group id or -1
     ends: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)  # gid -> (xz, h)
+    # gid -> (a, b, c): the deck is the plane h = a + b x + c z (short wide groups: a level slab)
+    planes: dict[int, tuple[float, float, float]] = field(default_factory=dict)
     # gid -> (xz, metres): where a building under the deck would poke through it (pack/bridge_lift.py)
     lifts: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
 
     def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
         gid = int(self.group[row])
         pts, hs = self.ends[gid]
-        d = np.sqrt(((xz[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))
-        d = np.maximum(d, 0.01)
-        w = 1.0 / d
-        h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
-        ground = sample_dem(dem, xz[:, 0], xz[:, 1])
-        h = np.maximum(h, ground + BRIDGE_CLEARANCE)
+        if gid in self.planes:
+            a, b, c = self.planes[gid]
+            h = a + b * xz[:, 0] + c * xz[:, 1]
+        else:
+            d = np.sqrt(((xz[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))
+            d = np.maximum(d, 0.01)
+            w = 1.0 / d
+            h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
+        if gid not in self.planes:  # a slab stays one plane: clamping each deck to the ground waved it
+            ground = sample_dem(dem, xz[:, 0], xz[:, 1])
+            h = np.maximum(h, ground + BRIDGE_CLEARANCE)
         if lift and gid in self.lifts:
             from .bridge_lift import lift_profile
 
@@ -273,6 +280,41 @@ def deck_height(lines: pd.DataFrame, bh: BridgeHeights, dem: Grid):
         return float(bh.heights(int(rows[i]), np.array([[x, z]]), dem)[0]) + DECK_LIFT_M
 
     return at
+
+
+SLAB_MAX_SPAN_M = 300.0  # x + z extent of the ends: wider groups keep the end interpolation
+SIDE_BY_SIDE_M = 2.0  # parallel decks closer than this (edge to edge) share one height group
+
+
+def close_rail_deck_gaps(lines: pd.DataFrame) -> int:
+    """Widen rail bridge decks that run beside another rail deck to just under the track spacing,
+    so a railway bridge over a street reads as one slab, not strips with dark gaps (in place;
+    returns how many decks were widened). Decks never overlap: the same heights would flicker."""
+    rows = np.flatnonzero(lines["bridge"].to_numpy(dtype=bool) & (lines["kind"].to_numpy() == KIND_RAIL))
+    if len(rows) < 2:
+        return 0
+    geoms = lines["geometry"].to_numpy()[rows]
+    mids = [_mid_dir(g) for g in geoms]
+    pts = shapely.points([m[0] for m in mids], [m[1] for m in mids])
+    tree = shapely.STRtree(geoms)
+    width = lines["width_m"].to_numpy(dtype=float).copy()
+    n = 0
+    for k, (row, p) in enumerate(zip(rows, pts, strict=True)):
+        best = None
+        for j in tree.query(p, predicate="dwithin", distance=MAX_TRACK_SPACING_M):
+            if j == k or abs(mids[k][2] * mids[j][2] + mids[k][3] * mids[j][3]) < 0.9:
+                continue
+            d = float(shapely.distance(p, geoms[j]))
+            if d > 0.5 and (best is None or d < best):
+                best = d
+        if best is not None and best - 0.1 > width[row]:
+            width[row] = best - 0.1
+            n += 1
+    lines["width_m"] = width
+    return n
+
+
+MAX_TRACK_SPACING_M = 6.0
 
 
 def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
@@ -302,6 +344,17 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
                 parent[find(i)] = find(owner[k])
             else:
                 owner[k] = i
+    # decks side by side (the tracks of a railway bridge over a street, mapped one way per track) are
+    # one structure: one height group, or each deck interpolates its own ends and the bridge breaks
+    # into steps (main station throat over Seifertova, user 2026-12-02)
+    widths = lines["width_m"].to_numpy(dtype=float)[rows]
+    pad = shapely.buffer(geoms, widths / 2 + SIDE_BY_SIDE_M)
+    near_tree = shapely.STRtree(pad)
+    ia, ib = near_tree.query(pad, predicate="intersects")
+    dirs = np.array([_mid_dir(g)[2:] for g in geoms])
+    for a_, b_ in zip(ia, ib, strict=True):
+        if a_ < b_ and abs(float(np.dot(dirs[a_], dirs[b_]))) >= 0.9:
+            parent[find(int(a_))] = find(int(b_))
     roots = np.array([find(i) for i in range(len(rows))])
     out = BridgeHeights(group)
     for gid, root in enumerate(np.unique(roots)):
@@ -312,6 +365,19 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
         pts = np.array(sorted(terminals), dtype=float)
         hs = sample_dem(dem, pts[:, 0], pts[:, 1]) + BRIDGE_CLEARANCE
         out.ends[gid] = (pts, hs)
+        # a short group of several decks (a railway bridge over a street, one way per track) is one
+        # flat slab: fit a plane through its ends, so neighbouring decks match and no deck waves
+        span = float(np.ptp(pts[:, 0]) + np.ptp(pts[:, 1])) if len(pts) else 0.0
+        if len(members) >= 3 and len(pts) >= 4 and span <= SLAB_MAX_SPAN_M:
+            A = np.column_stack([np.ones(len(pts)), pts[:, 0], pts[:, 1]])
+            coef, *_ = np.linalg.lstsq(A, hs, rcond=None)
+            # lift the plane so it clears the ground under every deck of the group (DEM samples)
+            mem = shapely.segmentize(geoms[members], 5.0)
+            c = shapely.get_coordinates(mem)
+            under = sample_dem(dem, c[:, 0], c[:, 1]) + BRIDGE_CLEARANCE
+            plane = coef[0] + coef[1] * c[:, 0] + coef[2] * c[:, 1]
+            lift = float(np.nanmax(under - plane)) if len(c) else 0.0
+            out.planes[gid] = (float(coef[0]) + max(lift, 0.0), float(coef[1]), float(coef[2]))
     return out
 
 

@@ -211,7 +211,9 @@ export function parapet(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: L
       y0 + ped + CAP_LIFT,
       shade(look.wall, 1.1),
     );
-    statueFigure(G.main, f, 'group', y0 + ped + CAP_LIFT, fig, figures);
+    // the group stands within the pedestal's cap (half its smaller side, less a hand's width)
+    const spread = Math.min(PEDESTAL_ALONG, PEDESTAL_ACROSS) * 0.55 - 0.1;
+    statueFigure(G.main, f, 'group', y0 + ped + CAP_LIFT, fig, figures, spread);
   }
   // the arched stone body under the deck, when the record gives the deck line
   if (p.x0 === undefined || p.z0 === undefined || p.x1 === undefined || p.z1 === undefined || !list.length)

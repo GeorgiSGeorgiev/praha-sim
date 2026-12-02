@@ -23,6 +23,9 @@ CITY_WALL_H = 8.0  # m, estimate for fortification walls without a height tag
 CITY_WALL_T = 2.0  # m thick
 WALL_H = 2.2  # m, estimate for garden and boundary walls
 WALL_T = 0.5
+GARDEN_WALL_H = 4.5  # m, estimate for walls bounding a named garden or park (Wallenstein Garden)
+GARDEN_WALL_T = 0.8
+GARDEN_NEAR_M = 10.0
 MAX_H = 60.0
 MIN_LEN_M = 4.0
 CITY_WHERE = "barrier = 'city_wall' OR historic IN ('citywalls','city_wall','fortification')"
@@ -40,7 +43,12 @@ def read_walls(ctx: Context, bbox_5514: tuple[float, float, float, float]) -> pd
     """Walls as packed-line rows (scene frame), kind 4."""
     pbf = osm.fetch(ctx)
     lines = osm.read(pbf, "lines", bbox_5514, f"{CITY_WHERE} OR barrier = 'wall'")
-    areas = osm.read(pbf, "multipolygons", bbox_5514, CITY_WHERE)
+    # walls mapped as closed areas too (the Wallenstein Garden wall along Letenská), as their outline
+    areas = osm.read(pbf, "multipolygons", bbox_5514, f"{CITY_WHERE} OR barrier = 'wall'")
+    gardens = osm.read(pbf, "multipolygons", bbox_5514, "leisure IN ('garden','park') AND name IS NOT NULL")
+    near_garden = (
+        shapely.STRtree(shapely.boundary(gardens.geometry.to_numpy()).tolist()) if len(gardens) else None
+    )
     rows = []
     for df, area in ((lines, False), (areas, True)):
         for _, r in df.iterrows():
@@ -52,12 +60,18 @@ def read_walls(ctx: Context, bbox_5514: tuple[float, float, float, float]) -> pd
                 "city_wall",
                 "fortification",
             )
-            h = _height(r.get("height")) or (CITY_WALL_H if city else WALL_H)
+            garden = (
+                not city
+                and near_garden is not None
+                and len(near_garden.query(g, predicate="dwithin", distance=GARDEN_NEAR_M)) > 0
+            )
+            h = _height(r.get("height")) or (CITY_WALL_H if city else GARDEN_WALL_H if garden else WALL_H)
+            thick = CITY_WALL_T if city else GARDEN_WALL_T if garden else WALL_T
             parts = shapely.get_parts(shapely.boundary(g) if area else g)
             for p in parts:
                 for q in shapely.get_parts(p):  # boundaries of multipolygons are multilinestrings
                     if q.geom_type == "LineString" and q.length >= MIN_LEN_M:
-                        rows.append((q, h, CITY_WALL_T if city else WALL_T, r["osm_id"], city))
+                        rows.append((q, h, thick, r["osm_id"], city))
     if not rows:
         return pd.DataFrame(
             columns=["geometry", "kind", "cls", "width_m", "bridge", "drivable", "portal_start", "portal_end"]

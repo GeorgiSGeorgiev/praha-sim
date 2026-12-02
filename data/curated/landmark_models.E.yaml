@@ -475,11 +475,10 @@
       body_top_m: { value: 42, measured: osm }
       roof: flat
       turrets: { count: 2, base_m: { value: 20, measured: osm }, top_m: { value: 38, measured: osm }, dia_m: { value: 1.5, measured: osm } }
-      spirelets: { count: 1, base_m: { value: 42, measured: osm }, top_m: { value: 50, measured: osm }, dia_m: { value: 1.9, measured: osm } }
       clock_d_m: { value: 7.6, source: 1 }
       clock_y_m: { value: 32, estimate: true }
       openings: "a blank wide brick slab with a huge glazed round clock in the upper part, a shallow gable on top, two slim pylons at the ends and a small onion with a cross in the middle"
-      colours: { wall: "#C9A892", roof: "#7ED98C", trim: "#6B4A3A", estimate: true }
+      colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # dark clinker brick, light stone bands
     - name: "nave"
       role: skip
       lat: 50.07802
@@ -493,7 +492,7 @@
       roof: flat
       roof_top_m: { value: 20, measured: osm }
       openings: "plain light box with a nearly flat green roof, a long hall with a ship-like silhouette"
-  colours: { wall: "#E8D5C8", roof: "#7ED98C", trim: "#6B4A3A", estimate: true }
+  colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # dark clinker brick with light stone (Plečnik)
   materials: { wall: plaster, roof: copper }
   window: rect
   sources:

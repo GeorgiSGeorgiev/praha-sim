@@ -207,6 +207,7 @@
   location: { lat: 50.08993, lon: 14.41548, osm: "way/30123527", wikidata: "Q1130137" }
   district: "Praha 1"
   summary: { en: "Neo-Renaissance concert hall and gallery on the Vltava bank, home of the Czech Philharmonic.", cs: "Novorenesanční koncertní síň a galerie na břehu Vltavy, sídlo České filharmonie." }
+  override: { roof: "#8DAA96", roof_material: copper }  # the landmark model's roof colour (estimate)
   sources:
     - { url: "https://www.wikidata.org/wiki/Q1130137", title: "Wikidata Q1130137", accessed: 2026-11-29 }
     - { url: "https://www.openstreetmap.org/way/30123527", title: "OpenStreetMap way 30123527", accessed: 2026-11-29 }

@@ -1,0 +1,375 @@
+# Footfall facts for the pilot area: annual visitors of sights, pedestrian counts on streets/squares/bridges, tourist shares.
+# Checked 2026-12-02. No hourly (24-value) profile and no tourist-vs-local split by hour was found in any free source.
+#
+# Field notes
+#   annual_visitors:        { value, year, basis }   basis names the counting body; counting methods differ between bodies.
+#   peak_hour_pedestrians:  { value, year, basis }   TSK survey hour (November 2018); the source does not say which hour, so it is
+#                                                    treated as a busy hour, not a proven peak.
+#   daily_pedestrians:      { value, year, basis }   Targomo figures are modelled estimates at the busiest ~20 m spot of a place
+#                                                    (not counter data), hence estimate: true.
+#   tourist_share:          0-1. For Targomo it means pedestrians who live more than 50 km away (includes Czech day visitors).
+#   history:                other published figures for the same place, kept for the model to compare.
+# Counting methods differ between sources (CzechTourism, Statistika kultury, operators), so figures for one place can disagree.
+
+# ---------------- Sights (annual visitors) ----------------
+
+- id: ff-prague-castle
+  name: { cs: "Pražský hrad", en: "Prague Castle" }
+  kind: sight
+  location: { lat: 50.0907, lon: 14.4006, wikidata: "Q193369" }
+  district: "Praha 1"
+  annual_visitors: { value: 2730000, year: 2025, basis: "CzechTourism statistics, rounded (2.73 million, +6 %)" }
+  history:
+    - { value: 2569000, year: 2024, basis: "CzechTourism statistics (2.57 million, +17 % on 2023)" }
+    - { value: 2551240, year: 2024, basis: "Statistika kultury heritage-visitor table; may include the Lány chateau, so it is not strictly the castle" }
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/309448", title: "Seznam Zprávy, CzechTourism attendance 2025", accessed: 2026-12-02 }
+    - { url: "https://www.novinky.cz/clanek/cestovani-nejnavstevovanejsim-turistickym-cilem-v-cesku-byl-loni-opet-prazsky-hrad-40526856", title: "Novinky, most visited tourist destinations 2024", accessed: 2026-12-02 }
+    - { url: "https://www.seznamzpravy.cz/clanek/magazin-architektura-hlavni-cile-turistu-v-praze-hrad-na-morave-vitkovice-v-plzni-prazdroj-281704", title: "Seznam Zprávy, CzechTourism top sites 2024", accessed: 2026-12-02 }
+    - { url: "https://www.statistikakultury.cz/wp-content/uploads/2025/05/navstevnost_pamatek_2024.pdf", title: "Statistika kultury, Návštěvnost památek 2024 (figure read from a search snippet; PDF text not extractable here)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: ff-old-town-hall
+  name: { cs: "Staroměstská radnice (věž a orloj)", en: "Old Town Hall tower and astronomical clock" }
+  kind: sight
+  location: { lat: 50.087046, lon: 14.420668, osm: "way/255771323", wikidata: "Q2332231" }
+  district: "Praha 1"
+  annual_visitors: { value: 443000, year: 2025, basis: "CzechTourism statistics, rounded (-21 % on 2024)" }
+  history:
+    - { value: 559600, year: 2024, basis: "CzechTourism / tourdata (559.6 thousand)" }
+    - { value: 481007, year: 2024, basis: "Statistika kultury table; a press text quotes 481607, one digit differs, so treat as about 481 thousand" }
+  note: "Counts ticketed visits to the building and tower, not the people watching the clock outside. Two sources give different 2024 totals (different methods)."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/309448", title: "Seznam Zprávy, CzechTourism attendance 2025", accessed: 2026-12-02 }
+    - { url: "https://www.statistikakultury.cz/wp-content/uploads/2025/05/navstevnost_pamatek_2024.pdf", title: "Statistika kultury, Návštěvnost památek 2024 (via search snippet)", accessed: 2026-12-02 }
+    - { url: "https://tourdata.cz/wp-content/uploads/2025/10/Navstevnost-turistickych-cilu_CZ.pdf", title: "CzechTourism tourdata, Návštěvnost turistických cílů (via search snippet)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-petrin-lookout-tower
+  name: { cs: "Petřínská rozhledna", en: "Petřín Lookout Tower" }
+  kind: sight
+  location: { lat: 50.08351, lon: 14.39510, osm: "way/7645353", wikidata: "Q12256" }
+  district: "Praha 1"
+  annual_visitors: { value: 448000, year: 2025, basis: "CzechTourism statistics, rounded (-23 % on 2024)" }
+  history:
+    - { value: 578769, year: 2024, basis: "Statistika kultury table (CzechTourism: 578.8 thousand)" }
+    - { value: 606768, year: 2023, basis: "Prague City Tourism, January-September 2023 only" }
+  note: "The Petřín funicular (1.51 million riders in 2024) closed in autumn 2024 after storm damage, which probably explains the 2025 drop; reopening was announced for Q3 2026 (not rechecked)."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/309448", title: "Seznam Zprávy, CzechTourism attendance 2025", accessed: 2026-12-02 }
+    - { url: "https://www.novinky.cz/clanek/cestovani-nejnavstevovanejsim-turistickym-cilem-v-cesku-byl-loni-opet-prazsky-hrad-40526856", title: "Novinky, most visited tourist destinations 2024", accessed: 2026-12-02 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/2457663", title: "ČTK via České noviny, Prague tourism Jan-Sep 2023", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: ff-strahov-monastery
+  name: { cs: "Strahovský klášter", en: "Strahov Monastery" }
+  kind: sight
+  location: { lat: 50.08650, lon: 14.38930, osm: "way/34638497", wikidata: "Q969482" }
+  district: "Praha 1"
+  annual_visitors: { value: 420000, year: 2025, basis: "CzechTourism statistics, rounded (+40 % on 2024)" }
+  history:
+    - { value: 298900, year: 2024, basis: "CzechTourism / tourdata (298.9 thousand)" }
+    - { value: 251548, year: 2024, basis: "Statistika kultury table, a narrower count" }
+  note: "Position is the monastery church (basilica) outline, inside the complex."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/309448", title: "Seznam Zprávy, CzechTourism attendance 2025", accessed: 2026-12-02 }
+    - { url: "https://tourdata.cz/wp-content/uploads/2025/10/Navstevnost-turistickych-cilu_CZ.pdf", title: "CzechTourism tourdata, Návštěvnost turistických cílů (via search snippet)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-jewish-museum
+  name: { cs: "Židovské muzeum v Praze", en: "Jewish Museum in Prague" }
+  kind: sight
+  location: { lat: 50.09036, lon: 14.42083, osm: "way/28517451", wikidata: "Q707850" }
+  district: "Praha 1"
+  annual_visitors: { value: 542000, year: 2025, basis: "CzechTourism statistics, rounded (-2 % on 2024)" }
+  note: "The museum is spread over several sites in Josefov; the position is the Spanish Synagogue. The museum's own 2025 annual report reportedly gives 549288 (-7.2 %), read only from a search snippet and not checked, so the two sources disagree. In 2024 Statistika kultury ranks it second among Prague museums."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/309448", title: "Seznam Zprávy, CzechTourism attendance 2025", accessed: 2026-12-02 }
+    - { url: "https://c.jewishmuseum.cz/files/ZMP_vyrocni_zprava_2025_5_fv.pdf", title: "Jewish Museum in Prague, annual report 2025 (not opened, file too large)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-national-museum
+  name: { cs: "Národní muzeum (historická budova)", en: "National Museum (historic building)" }
+  kind: sight
+  location: { lat: 50.07891, lon: 14.43093, osm: "relation/3366506", wikidata: "Q43755714" }
+  district: "Praha 1"
+  annual_visitors: { value: 1233360, year: 2024, basis: "Statistika kultury museum table, whole National Museum incl. branches" }
+  history:
+    - { value: 1145334, year: 2023, basis: "National Museum press release" }
+    - { value: 1008283, year: 2022, basis: "Statistika kultury museum table" }
+  note: "The total covers all National Museum sites; the historic building's own share is not published in the sources found. Most visited museum in Prague and in Czechia."
+  sources:
+    - { url: "https://www.statistikakultury.cz/wp-content/uploads/2025/05/navstevnost_muzei-a-galerii_____2024_final.pdf", title: "Statistika kultury, Návštěvnost muzeí a galerií 2024 (figure via search snippet)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-municipal-house
+  name: { cs: "Obecní dům", en: "Municipal House" }
+  kind: sight
+  location: { lat: 50.08770, lon: 14.42772, osm: "way/27124435", wikidata: "Q2334312" }
+  district: "Praha 1"
+  annual_visitors: { value: 500000, year: null, basis: "ČT24: about half a million a year before the pandemic" }
+  note: "Rough pre-2020 figure from a news article, not a count for a given year. Includes concerts, cafe and restaurants, not only tours. The 2024 annual report was not readable."
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/kultura/obecni-dum-mel-ukazat-co-cesi-dovedou-nelibil-se-ale-vycepnikum-ani-modernim-architektum-25266", title: "ČT24, Obecní dům měl ukázat, co Češi dovedou", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-zizkov-tower
+  name: { cs: "Žižkovský vysílač", en: "Žižkov Television Tower" }
+  kind: sight
+  location: { lat: 50.08102, lon: 14.45106, osm: "relation/3917957", wikidata: "Q1413217" }
+  district: "Praha 3"
+  annual_visitors: { value: 400600, year: 2024, basis: "CzechTourism tourdata table (400.6 thousand)" }
+  note: "Year read as 2024 because the same table matches the 2024 Petřín tower figure; the table header was not visible in the snippet."
+  sources:
+    - { url: "https://tourdata.cz/wp-content/uploads/2025/10/Navstevnost-turistickych-cilu_CZ.pdf", title: "CzechTourism tourdata, Návštěvnost turistických cílů (via search snippet)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: false
+
+- id: ff-vysehrad
+  name: { cs: "Národní kulturní památka Vyšehrad", en: "Vyšehrad fortress and grounds" }
+  kind: sight
+  location: { lat: 50.06442, lon: 14.41787, osm: "way/24376643", wikidata: "Q2916171" }
+  district: "Praha 2"
+  annual_visitors: { value: 254700, year: 2024, basis: "CzechTourism tourdata table (254.7 thousand, -10 %)" }
+  history:
+    - { value: 33359, year: 2024, basis: "Statistika kultury table, probably only ticketed parts; far lower, scope differs" }
+  note: "Position is the basilica of Sts Peter and Paul inside the grounds. The grounds are open and free, so ticket counts understate foot traffic. Year assumed as for the Žižkov figure."
+  sources:
+    - { url: "https://tourdata.cz/wp-content/uploads/2025/10/Navstevnost-turistickych-cilu_CZ.pdf", title: "CzechTourism tourdata, Návštěvnost turistických cílů (via search snippet)", accessed: 2026-12-02 }
+    - { url: "https://www.statistikakultury.cz/wp-content/uploads/2025/05/navstevnost_pamatek_2024.pdf", title: "Statistika kultury, Návštěvnost památek 2024 (via search snippet)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: false
+
+- id: ff-prague-guests-2024
+  name: { cs: "Hosté v hromadných ubytovacích zařízeních v Praze", en: "Prague accommodation guests (city-wide context)" }
+  kind: area
+  location: { lat: 50.08750, lon: 14.42120, wikidata: "Q1085" }
+  district: "Praha 1"
+  annual_visitors: { value: 8079195, year: 2024, basis: "ČSÚ: guests in collective accommodation, all of Prague" }
+  tourist_share: 0.805
+  note: "Share is the foreign share of accommodation guests in 2024 (6,506,081 of 8,079,195), not a share of pedestrians. Foreign guests were 85.6 % of nights in 2024 and 86.1 % of nights in 2025 (16,351,219 nights). Excludes day trippers, private rentals and Czech visitors on day trips."
+  sources:
+    - { url: "https://csu.gov.cz/pha/rekordni-pocet-turistu-v-praze-v-roce-2024", title: "ČSÚ Praha, Rekordní počet turistů v Praze v roce 2024", accessed: 2026-12-02 }
+    - { url: "https://csu.gov.cz/pha/cestovni-ruch-v-praze-v-roce-2025-opet-posunul-rekordy-v-poctu-hostu-i-poctu-prenocovani", title: "ČSÚ Praha, Cestovní ruch v Praze v roce 2025", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+# ---------------- Streets, squares, bridges: TSK survey, November 2018 (pedestrians in one hour; 50 sites, >750,000 people counted) ----------------
+
+- id: ff-wenceslas-sq-upper
+  name: { cs: "Václavské náměstí (Ve Smečkách – Krakovská)", en: "Wenceslas Square, upper part" }
+  kind: square
+  location: { lat: 50.08039, lon: 14.42908, osm: "way/12211556" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 4320, year: 2018, basis: "TSK pedestrian survey, November 2018; busiest of 50 sites" }
+  note: "Section named by TSK; the OSM way is the road lane at the upper end of the square, used as the point for the section."
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-wenceslas-sq-lower
+  name: { cs: "Václavské náměstí (Můstek – Vodičkova)", en: "Wenceslas Square, lower part" }
+  kind: square
+  location: { lat: 50.08232, lon: 14.42637, osm: "way/12211550" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 3820, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  history:
+    - { value: 7650, year: 2008, basis: "Peak figure for Václavské náměstí and Vodičkova in a Deník article of 25 Oct 2008; counter and exact place not stated, probably a different method" }
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+    - { url: "https://prazsky.denik.cz/zpravy_region/chodci20081024.html", title: "Pražský deník, 25 Oct 2008", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-wenceslas-sq
+  name: { cs: "Václavské náměstí", en: "Wenceslas Square" }
+  kind: square
+  location: { lat: 50.08232, lon: 14.42637, osm: "way/12211550" }
+  district: "Praha 1"
+  daily_pedestrians: { value: 61760, year: 2025, basis: "Targomo modelled footfall at the busiest ~20 m spot" }
+  note: "Commercial model (probably mobile-device based), method not published in detail. Spot not given. Treat as an order of magnitude."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-namesti-republiky-na-prikope
+  name: { cs: "Na Příkopě – náměstí Republiky", en: "Na Příkopě at náměstí Republiky" }
+  kind: street
+  location: { lat: 50.08623, lon: 14.42677, osm: "way/24580556" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 3931, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  note: "Section named 'Na Příkopě – náměstí Republiky'; the point is the east end of Na Příkopě."
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-na-prikope
+  name: { cs: "Na Příkopě (Nekázanka – Panská)", en: "Na Příkopě (Nekázanka to Panská)" }
+  kind: street
+  location: { lat: 50.08470, lon: 14.42425, osm: "way/475498682" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 3242, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-charles-bridge
+  name: { cs: "Karlův most (Na Kampě – Křižovnické náměstí)", en: "Charles Bridge" }
+  kind: bridge
+  location: { lat: 50.086690, lon: 14.410340, osm: "way/119016167", wikidata: "Q204871" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 2748, year: 2018, basis: "TSK pedestrian survey, November 2018 (off-season month)" }
+  note: "November is low season, so summer hours are higher. Guide sites quote 10-15 thousand a day in winter and 30-50 thousand in summer, but these are unsourced estimates and were not used. No official counter data (Golemio) found."
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-karlova
+  name: { cs: "Karlova (Liliová – Křižovnická)", en: "Karlova street" }
+  kind: street
+  location: { lat: 50.08606, lon: 14.41541, osm: "way/4340676" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 2457, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-jindrisska
+  name: { cs: "Jindřišská (Politických vězňů – Jindřišská pasáž)", en: "Jindřišská street" }
+  kind: street
+  location: { lat: 50.08271, lon: 14.42651, osm: "way/325289890" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 2328, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  note: "Exact counting spot unknown; the point is the pedestrian stretch near the Wenceslas Square end."
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: false
+
+- id: ff-narodni
+  name: { cs: "Národní (Charvátova – Spálená)", en: "Národní street" }
+  kind: street
+  location: { lat: 50.08269, lon: 14.42047, osm: "way/7654224" }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 2068, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: ff-spalena
+  name: { cs: "Spálená (Národní – Ostrovní)", en: "Spálená street" }
+  kind: street
+  location: { lat: 50.0818, lon: 14.4185 }
+  district: "Praha 1"
+  peak_hour_pedestrians: { value: 2052, year: 2018, basis: "TSK pedestrian survey, November 2018" }
+  note: "Position is approximate (no OSM way looked up), so the point may be off by tens of metres."
+  sources:
+    - { url: "https://www.prazskypatriot.cz/nejvytizenejsim-mistem-pro-pesi-je-horni-cast-vaclavskeho-namesti/", title: "Pražský patriot, citing TSK Ročenka dopravy 2018", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: false
+
+# ---------------- Targomo 2025 modelled daily footfall (busiest ~20 m spot; tourist = lives more than 50 km away) ----------------
+
+- id: ff-krizovnicke-namesti
+  name: { cs: "Křižovnické náměstí", en: "Křižovnické náměstí (Old Town end of Charles Bridge)" }
+  kind: square
+  location: { lat: 50.0862, lon: 14.4130 }
+  district: "Praha 1"
+  daily_pedestrians: { value: 72380, year: 2025, basis: "Targomo modelled footfall; busiest spot in Czechia" }
+  tourist_share: 0.87
+  note: "Tourist daily footfall 63,320 of 72,380, share derived. Tourist means living over 50 km away, so includes Czech visitors. Position is the square centre by eye, no OSM object checked."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-celetna
+  name: { cs: "Celetná", en: "Celetná street" }
+  kind: street
+  location: { lat: 50.08722, lon: 14.42396, osm: "way/4643624" }
+  district: "Praha 1"
+  daily_pedestrians: { value: 34060, year: 2025, basis: "Targomo modelled footfall" }
+  tourist_share: 0.81
+  note: "Tourist daily footfall 27,490 of 34,060, share derived. Tourist means living over 50 km away."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-hradcanske-namesti
+  name: { cs: "Hradčanské náměstí", en: "Hradčanské náměstí (Castle Square)" }
+  kind: square
+  location: { lat: 50.0895, lon: 14.3978 }
+  district: "Praha 1"
+  daily_pedestrians: { value: 21580, year: 2025, basis: "Targomo modelled footfall" }
+  tourist_share: 0.88
+  note: "Tourist daily footfall 18,990 of 21,580, share derived. Position is the square centre by eye, no OSM object checked."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-strahov-courtyard
+  name: { cs: "Strahovské nádvoří", en: "Strahov courtyard" }
+  kind: square
+  location: { lat: 50.0866, lon: 14.3895 }
+  district: "Praha 1"
+  daily_pedestrians: { value: 3730, year: 2025, basis: "Targomo modelled footfall" }
+  tourist_share: 0.83
+  note: "Tourist daily footfall 3,100 of 3,730, share derived. Position approximate (next to the basilica), no OSM object checked."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true
+
+- id: ff-karlovo-namesti
+  name: { cs: "Karlovo náměstí", en: "Charles Square" }
+  kind: square
+  location: { lat: 50.0755, lon: 14.4180 }
+  district: "Praha 2"
+  daily_pedestrians: { value: 6980, year: 2025, basis: "Targomo modelled footfall" }
+  tourist_share: 0.78
+  note: "Tourist daily footfall 5,430 of 6,980, share derived. Position approximate, no OSM object checked."
+  sources:
+    - { url: "https://www.targomo.com/czech-republic-footfall-data-top-spots/", title: "Targomo, Czech Republic footfall data: top busiest spots", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: true

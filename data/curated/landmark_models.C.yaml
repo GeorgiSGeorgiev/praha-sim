@@ -34,6 +34,7 @@
       ground: rusticated
       attic: { height_m: { value: 2.5, estimate: true }, balustrade: true, statues: { value: 12, estimate: true } }
     - name: "south wing mansard block"
+      role: skip  # the IPR 3D roof already has this block: a second roof overlapped it
       type: hall
       osm: "way/665521498"
       lat: 50.089706
@@ -290,6 +291,7 @@
       pediment: { shape: triangle, width_m: { value: 10, estimate: true }, height_m: { value: 2.5, estimate: true } }
       gable: { shape: volute, width_m: { value: 14, estimate: true }, height_m: { value: 5, measured: osm } }
     - name: "St Salvator front tower, south"
+      role: skip  # estimated position; the IPR 3D model already has both front towers
       type: tower
       lat: 50.086100
       lon: 14.414750
@@ -301,6 +303,7 @@
       roof: onion
       roof_top_m: { value: 42, estimate: true }
     - name: "St Salvator front tower, north"
+      role: skip  # estimated position; the IPR 3D model already has both front towers
       type: tower
       lat: 50.086210
       lon: 14.414760

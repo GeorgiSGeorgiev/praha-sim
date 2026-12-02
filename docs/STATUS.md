@@ -18,7 +18,7 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
 - **Web:**
   - `PlaceInfo` facts and sources; curated search kind 5.
   - Discovery and collection (localStorage), with markers that dissolve in. Pins mark curiosities; boards of colour blocks mark street art, never the artwork. Markers stand on roofs.
-  - Services lens; district economy card; "About the data" dialog.
+  - Services lens; district economy card; "About the data" dialog with tourism seasonality (ČSÚ CRU02M, 2025: 8.28 M guests).
 - **User fix list (2026-12-02):**
   - Done:
     - Old Town Hall roof (`clip_margin_m`);
@@ -33,9 +33,8 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
 1. **Item 4: multi-level junctions.**
    - Find tram and rail lines that end where a tunnel, bridge or `layer≠0` way continues: a tunnel shorter than 60 m gets no portal and its path is not drawn.
    - Draw short underpasses as open cuttings, and check that line ends join.
-2. **Tourism seasonality:** the monthly guests for Prague are in the ČSÚ open-data table CRU02M, a CSV over 10 MB. It needs your OK to download.
-3. **Vítkov tram underpass:** yard tracks look stepped where many short rail-bridge decks meet. Compare with a pre-M3 build.
-4. **Clean-up:** `places.V1` and `U1` hospital and HQ records duplicate some OSM POIs in search (same name twice).
+2. **Vítkov tram underpass:** yard tracks look stepped where many short rail-bridge decks meet. Compare with a pre-M3 build.
+3. **Clean-up:** `places.V1` and `U1` hospital and HQ records duplicate some OSM POIs in search (same name twice).
 
 ## M2b backlog (from docs/visual-benchmark.md 2026-12-01)
 - Near-tree crown gaps

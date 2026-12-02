@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { DataIndex } from '../data/catalog';
 import type { Content } from '../data/content';
+import { SeasonChart } from './SeasonChart';
 
 interface Props {
   index: DataIndex | null;
@@ -71,6 +72,7 @@ export function AboutData({ index, content, onClose }: Props) {
     }
   };
   const meta = content?.file.meta;
+  const season = content?.byId.get('prague-tourism-seasonality');
   const checks = meta?.checks ?? {};
   const totals = Object.values(checks).reduce(
     (a, c) => ({ ok: a.ok + c.ok, total: a.total + c.total, unchecked: a.unchecked + (c.unchecked ?? 0) }),
@@ -145,6 +147,13 @@ export function AboutData({ index, content, onClose }: Props) {
           </>
         ) : (
           <p class="small">{t('about.noContent')}</p>
+        )}
+
+        {season && (
+          <>
+            <h3>{t('season.title')}</h3>
+            <SeasonChart rec={season} />
+          </>
         )}
 
         <h3>{t('about.estimates')}</h3>

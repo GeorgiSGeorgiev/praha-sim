@@ -88,3 +88,27 @@
   note: "Assignment of this OSM way to the long-wait section rather than the drop-off bay is a guess; see the neighbouring drop-off record."
   estimate: false
   image: null
+
+# Monthly guests and nights in collective accommodation in Prague, 2025 (ČSÚ dataset CRU02M, read
+# 2026-12-02 from the open-data CSV: Uz02 = CZ010, REZIDENCE = 0 (all), KATHUZ = 1 (all HUZ)).
+# The yearly sum (8,276,026 guests) is slightly above the January 2026 press release (8,271,962):
+# the dataset carries later revisions.
+- id: prague-tourism-seasonality
+  type: tourism
+  subtype: statistics
+  name: { cs: "Sezónnost cestovního ruchu v Praze", en: "Tourism seasonality in Prague" }
+  location: { lat: 50.08745, lon: 14.42096, osm: "relation/2362716", wikidata: "Q421678" }
+  district: "Praha 1"
+  summary:
+    en: "Guests and overnight stays in Prague's hotels and other collective accommodation per month in 2025: about 8.3 million guests, fewest in February, most in August and December."
+    cs: "Hosté a přenocování v hromadných ubytovacích zařízeních v Praze po měsících roku 2025: asi 8,3 milionu hostů, nejméně v únoru, nejvíce v srpnu a prosinci."
+  year: 2025
+  monthly_guests: [498432, 488107, 599621, 704134, 744250, 748841, 745667, 793204, 711059, 779476, 671612, 791623]
+  monthly_nights: [1099406, 1090321, 1335685, 1653416, 1677829, 1655511, 1783501, 1883787, 1643089, 1789161, 1490107, 1891398]
+  sources:
+    - { url: "https://data.csu.gov.cz/opendata/sady/CRU02M/distribuce/csv", title: "ČSÚ open data CRU02M: guests and nights in collective accommodation by month and region (CSV)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+  image: null
+  note: "Located at Old Town Square only so the record has a place; it describes the whole city."

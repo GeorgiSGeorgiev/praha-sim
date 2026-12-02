@@ -299,5 +299,11 @@
   "about.limit.census": "Obyvatelé jsou ze sčítání 2021, rozdělení mezi budovy podle bytů; jedna základní sídelní jednotka nemá údaj.",
   "about.limit.change": "Street art, adresy firem a otevírací doby se mění; každý záznam ukazuje datum posledního ověření.",
   "about.disclaimer": "Ne pro navigaci ani bezpečnost",
-  "about.disclaimerBody": "Nepoužívejte pro navigaci, krizové plánování ani skutečné povodňové riziko: použijte oficiální mapy. Generovaní obyvatelé jsou smyšlení. Žádné sledování: nastavení a vaše sbírka zůstávají jen v tomto prohlížeči."
+  "about.disclaimerBody": "Nepoužívejte pro navigaci, krizové plánování ani skutečné povodňové riziko: použijte oficiální mapy. Generovaní obyvatelé jsou smyšlení. Žádné sledování: nastavení a vaše sbírka zůstávají jen v tomto prohlížeči.",
+  "season.title": "Cestovní ruch během roku",
+  "season.caption": "Hosté v hotelech a dalších hromadných ubytovacích zařízeních v Praze po měsících, {year} (celkem {total})",
+  "season.guests": "hostů",
+  "season.nights": "Přenocování",
+  "season.month": "Měsíc",
+  "season.table": "Zobrazit čísla jako tabulku"
 }

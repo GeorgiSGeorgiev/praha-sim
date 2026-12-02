@@ -123,6 +123,10 @@ test.describe('content', () => {
     await expect(dialog.getByText('© OpenStreetMap contributors (ODbL)')).toBeVisible();
     await expect(dialog.getByRole('row', { name: /curiosity/ })).toBeVisible();
     await expect(dialog.getByText(/Coordinate check: \d+ of \d+/)).toBeVisible();
+    // tourism seasonality: 12 monthly bars, each readable on focus
+    await expect(
+      dialog.getByRole('list', { name: 'Tourism through the year' }).getByRole('listitem'),
+    ).toHaveCount(12);
     // the dialog may re-render as the map updates: press until it closes, within a short time
     await expect(async () => {
       await page.keyboard.press('Escape');

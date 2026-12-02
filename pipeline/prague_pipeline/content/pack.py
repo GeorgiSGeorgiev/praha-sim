@@ -19,7 +19,16 @@ EXTRA = {
         "hint": "hint",
         "reveal_radius_m": "radius",
     },
-    "place": {"type": "kind", "subtype": "subtype", "address": "address", "built": "built", "facts": "facts"},
+    "place": {
+        "type": "kind",
+        "subtype": "subtype",
+        "address": "address",
+        "built": "built",
+        "facts": "facts",
+        "year": "year",
+        "monthly_guests": "monthlyGuests",
+        "monthly_nights": "monthlyNights",
+    },
     "company": {
         "company": "company",
         "address": "address",

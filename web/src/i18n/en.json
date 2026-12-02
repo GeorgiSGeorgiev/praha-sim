@@ -299,5 +299,11 @@
   "about.limit.census": "Population is the 2021 census, spread over buildings by flats; one settlement unit has no census figure.",
   "about.limit.change": "Street art, company addresses and opening times change; each record shows when it was last checked.",
   "about.disclaimer": "Not for navigation or safety",
-  "about.disclaimerBody": "Not for navigation, emergency planning or real flood risk: use the official maps. Generated citizens are fictional. No tracking: settings and your collection are stored only in this browser."
+  "about.disclaimerBody": "Not for navigation, emergency planning or real flood risk: use the official maps. Generated citizens are fictional. No tracking: settings and your collection are stored only in this browser.",
+  "season.title": "Tourism through the year",
+  "season.caption": "Guests in Prague's hotels and other collective accommodation per month, {year} (total {total})",
+  "season.guests": "guests",
+  "season.nights": "Overnight stays",
+  "season.month": "Month",
+  "season.table": "Show the numbers as a table"
 }

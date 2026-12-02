@@ -49,6 +49,9 @@ export interface ContentRecord {
   officeCentre?: string | null;
   sourceType?: 'ares' | 'official' | 'other';
   tenants?: string[];
+  /** Tourism seasonality (places.T1): 12 monthly values for `year`. */
+  monthlyGuests?: number[];
+  monthlyNights?: number[];
 }
 
 export interface CheckSummary {

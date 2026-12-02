@@ -1,0 +1,128 @@
+// Where people walk and go: the peak density of each walkway edge (its type plus the activity spots
+// on it), the next link at a node (towards the goal, with some wander), and goal picking weighted by
+// the pull of the spots for each archetype (archetypes.ts).
+import type { PedData } from '../data/peds';
+import type { Links } from '../traffic/links';
+import type { SimWorld } from '../world';
+import { pull, REACH } from './archetypes';
+import type { Walkers } from './walkers';
+
+/** People per metre of walkway at the daily peak, by walkway type 0–7 (estimates). */
+const DENSITY = [0, 0.02, 0.012, 0.08, 0.01, 0.006, 0.02, 0.003];
+/** Extra people on an edge per unit of spot weight (255 = a big sight: about 3 more people). */
+const SPOT_PEOPLE = 3 / 255;
+const GOAL_TRIES = 8;
+
+export class PedSpots {
+  /** Peak people per metre per edge (walkway type and spots on it). */
+  readonly dens: Float32Array;
+  /** Spots per edge (CSR). */
+  private readonly spotStart: Int32Array;
+  private readonly spotList: Int32Array;
+
+  constructor(
+    private readonly d: PedData,
+    private readonly L: Links,
+  ) {
+    const E = d.net.edgeFrom.length;
+    const S = d.spotKind.length;
+    this.spotStart = new Int32Array(E + 1);
+    for (let i = 0; i < S; i++) this.spotStart[d.spotEdge[i]! + 1]!++;
+    for (let e = 0; e < E; e++) this.spotStart[e + 1]! += this.spotStart[e]!;
+    const fill = this.spotStart.slice(0, E);
+    this.spotList = new Int32Array(S);
+    for (let i = 0; i < S; i++) this.spotList[fill[d.spotEdge[i]!]!++] = i;
+    this.dens = new Float32Array(E);
+    for (let e = 0; e < E; e++) {
+      const len = Math.max(L.length[2 * e]!, 1);
+      let extra = 0;
+      for (let k = this.spotStart[e]!; k < this.spotStart[e + 1]!; k++)
+        extra += d.spotWeight[this.spotList[k]!]! * SPOT_PEOPLE;
+      const base = DENSITY[d.net.edgeCls[e]!] ?? 0;
+      this.dens[e] = base + (base ? extra / len : 0);
+    }
+  }
+
+  /** Next link at the end of l: towards the goal, with some wander; back only at a dead end. */
+  chooseNext(w: SimWorld, P: Walkers, i: number, l: number): number {
+    const L = this.L;
+    const net = this.d.net;
+    const node = L.to[l]!;
+    const gx = P.goalX[i]!;
+    const gz = P.goalZ[i]!;
+    let best = -1;
+    let bestScore = Infinity;
+    for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
+      const m = L.outList[k]!;
+      if (m === (l ^ 1) || !this.dens[m >> 1]) continue;
+      const far = L.to[m]!;
+      const d =
+        m >> 1 === P.goalEdge[i]
+          ? 0
+          : Math.hypot(net.nodeX[far]! - gx, net.nodeZ[far]! - gz) + L.length[m]! * 0.2;
+      const score = d + w.rng.next() * 40;
+      if (score < bestScore) {
+        bestScore = score;
+        best = m;
+      }
+    }
+    return best >= 0 ? best : L.valid[l ^ 1] ? l ^ 1 : -1;
+  }
+
+  /**
+   * A new goal near person i: a few random window links (list) within reach, weighted by the pull of
+   * their spots for this archetype; the spot itself, or a random point on a link without one.
+   */
+  nextGoal(w: SimWorld, P: Walkers, i: number, list: Int32Array, listN: number): void {
+    const L = this.L;
+    const d = this.d;
+    P.goals[i] = Math.max(0, P.goals[i]! - 1);
+    const a = P.arch[i]!;
+    const reach2 = REACH[a]! * REACH[a]!;
+    const o = P.slot[i]! * 4;
+    const px = w.agents.pos[o]!;
+    const pz = w.agents.pos[o + 2]!;
+    let pick = -1;
+    let pickW = 0;
+    let total = 0;
+    for (let t = 0; t < GOAL_TRIES && listN; t++) {
+      const l = list[Math.floor(w.rng.next() * listN)]!;
+      const e = l >> 1;
+      if (!this.dens[e]) continue;
+      const v = d.net.vertStart[e]!;
+      const dx = d.net.vx[v]! - px;
+      const dz = d.net.vz[v]! - pz;
+      if (dx * dx + dz * dz > reach2) continue;
+      let wt = 0.3;
+      for (let k = this.spotStart[e]!; k < this.spotStart[e + 1]!; k++) {
+        const sp = this.spotList[k]!;
+        wt += (pull(a, d.spotKind[sp]!) * d.spotWeight[sp]!) / 64;
+      }
+      total += wt;
+      if (w.rng.next() * total < wt) {
+        pick = e;
+        pickW = wt;
+      }
+    }
+    if (pick < 0) pick = P.link[i]! >> 1;
+    let spot = -1;
+    if (pickW > 0.3) {
+      let best = 0;
+      for (let k = this.spotStart[pick]!; k < this.spotStart[pick + 1]!; k++) {
+        const sp = this.spotList[k]!;
+        const sc = pull(a, d.spotKind[sp]!) * d.spotWeight[sp]! * w.rng.next();
+        if (sc > best) {
+          best = sc;
+          spot = sp;
+        }
+      }
+    }
+    P.goalEdge[i] = pick;
+    P.goalSpot[i] = spot;
+    P.goalS[i] = spot >= 0 ? d.spotS[spot]! : w.rng.next() * L.length[2 * pick]!;
+    const v = d.net.vertStart[pick]!;
+    const vEnd = d.net.vertStart[pick + 1]! - 1;
+    P.goalX[i] = (d.net.vx[v]! + d.net.vx[vEnd]!) / 2;
+    P.goalZ[i] = (d.net.vz[v]! + d.net.vz[vEnd]!) / 2;
+  }
+}

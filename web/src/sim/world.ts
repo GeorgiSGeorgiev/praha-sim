@@ -2,12 +2,15 @@
 import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
 import { LodWindow } from './lod-window';
+import { Obstacles } from './obstacles';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
 export interface SimWorld {
   readonly rng: Rng;
   readonly agents: AgentPool;
   readonly window: LodWindow;
+  /** Every agent's position at the start of the tick, hashed (cars, transit and people see each other). */
+  readonly obstacles: Obstacles;
   readonly budget: SimBudget;
   readonly data: SimDataUrls;
   /** Ticks since start. */
@@ -35,10 +38,12 @@ export interface SimSystem {
 }
 
 export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, capacity: number): SimWorld {
+  const agents = new AgentPool(capacity);
   return {
     rng: new Rng(seed),
-    agents: new AgentPool(capacity),
+    agents,
     window: new LodWindow(),
+    obstacles: new Obstacles(capacity, agents),
     budget,
     data,
     tick: 0,

@@ -83,6 +83,7 @@ export class SimCore {
     // the main thread's clock messages correct the extrapolated time at 10 Hz
     w.time += elapsedMs * GAME_SECONDS_PER_REAL_SECOND * w.speed;
     w.dt = (TICK_MS / 1000) * agentRate(w.speed);
+    w.obstacles.rebuild();
     for (const s of this.systems) s.tick(w, w.dt);
     w.jumped = false;
     const buf = this.spare.pop() ?? new ArrayBuffer(snapshotBytes(this.capacity));

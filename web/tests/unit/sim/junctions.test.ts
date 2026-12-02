@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { AgentPool } from '../../../src/sim/agents';
+import { KIND } from '../../../src/sim/kinds';
+import { Obstacles } from '../../../src/sim/obstacles';
+import { FLAG_UNDERGROUND } from '../../../src/sim/protocol';
+import { buildLinks, type Links } from '../../../src/sim/traffic/links';
+import { Junctions, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT } from '../../../src/sim/traffic/junctions';
+import { TurnPath } from '../../../src/sim/traffic/path';
+import { grid } from './grid';
+
+// grid(4, 250): node r*5+c at (c*250, r*250); x east, z south. The centre node 12 is at (500, 500).
+const W = 11;
+const C = 12;
+const E = 13;
+const N = 7;
+const S = 17;
+
+function link(L: Links, from: number, to: number): number {
+  for (let l = 0; l < L.n; l++) if (L.from[l] === from && L.to[l] === to) return l;
+  throw new Error(`no link ${from} → ${to}`);
+}
+
+describe('junctions', () => {
+  const net = grid();
+  const L = buildLinks(net);
+  const J = new Junctions(net, L);
+  const wIn = link(L, W, C);
+  const eIn = link(L, E, C);
+  const nIn = link(L, N, C);
+  const toE = link(L, C, E);
+  const toW = link(L, C, W);
+  const toS = link(L, C, S);
+  const toN = link(L, C, N);
+
+  it('classifies turns (heading east, south is a right turn)', () => {
+    expect(J.isJunction[C]).toBe(1);
+    expect(J.turn(wIn, toE)).toBe(TURN_STRAIGHT);
+    expect(J.turn(wIn, toS)).toBe(TURN_RIGHT);
+    expect(J.turn(wIn, toN)).toBe(TURN_LEFT);
+  });
+
+  it('lets opposite straights and right turns run together, not crossings or lefts', () => {
+    expect(J.compatible(wIn, toE, eIn, toW)).toBe(true);
+    expect(J.compatible(wIn, toE, nIn, toS)).toBe(false);
+    expect(J.compatible(wIn, toS, eIn, toN)).toBe(true); // both right turns
+    expect(J.compatible(wIn, toN, eIn, toW)).toBe(false); // a left across the oncoming traffic
+    expect(J.compatible(wIn, toE, nIn, toE)).toBe(false); // merging
+  });
+
+  it('holds crossing movements until the reservation ends', () => {
+    J.reserve(wIn, toE, 0, 4.5, 10);
+    expect(J.free(nIn, toS, 0.5)).toBe(false);
+    expect(J.free(eIn, toW, 0.5)).toBe(true);
+    expect(J.free(nIn, toS, 100)).toBe(true);
+  });
+});
+
+describe('turn path', () => {
+  it('is continuous from one link into the next through the curve', () => {
+    const net = grid();
+    const L = buildLinks(net);
+    const path = new TurnPath(net, L);
+    const a = link(L, W, C);
+    const b = link(L, C, S);
+    const out = new Float64Array(5);
+    const pts: [number, number, number][] = [];
+    for (let s = L.length[a]! - 12; s <= L.length[a]!; s += 1) {
+      path.point(a, s, path.laneLat(a, 0), 0, 0, -1, b, out);
+      pts.push([out[0]!, out[2]!, out[3]!]);
+    }
+    for (let s = 0; s <= 12; s += 1) {
+      path.point(b, s, path.laneLat(b, 0), 0, 0, a, -1, out);
+      pts.push([out[0]!, out[2]!, out[3]!]);
+    }
+    for (let k = 1; k < pts.length; k++) {
+      const [x0, z0, h0] = pts[k - 1]!;
+      const [x1, z1, h1] = pts[k]!;
+      expect(Math.hypot(x1 - x0, z1 - z0)).toBeLessThan(1.6);
+      let dh = Math.abs(h1 - h0);
+      if (dh > Math.PI) dh = 2 * Math.PI - dh;
+      expect(dh).toBeLessThan(0.4); // no snap of the heading at the node
+    }
+  });
+});
+
+describe('obstacles', () => {
+  it('finds what is ahead in the lane, by kind, heading and level', () => {
+    const pool = new AgentPool(16);
+    const obs = new Obstacles(16, pool);
+    const me = pool.spawn(0, KIND.car);
+    pool.set(me, 100, 0, 100, 0);
+    const tram = pool.spawn(0, KIND.tram);
+    pool.set(tram, 130, 0, 100.5, 0);
+    const oncoming = pool.spawn(0, KIND.car);
+    pool.set(oncoming, 115, 0, 100, Math.PI);
+    const under = pool.spawn(0, KIND.car, FLAG_UNDERGROUND);
+    pool.set(under, 108, 0, 100, 0);
+    const person = pool.spawn(0, 20);
+    pool.set(person, 105, 0, 140, 0);
+    obs.rebuild();
+    // transit only: the tram, its near end about 30 − 15/2 m ahead
+    const gap = obs.ahead(100, 100, 0, 40, 0.9, 2, 0.5, me, -1, -1);
+    expect(obs.found).toBe(tram);
+    expect(gap).toBeGreaterThan(15);
+    expect(gap).toBeLessThan(30);
+    // vehicles heading the same way: the oncoming car and the tunnel car are ignored
+    expect(obs.ahead(100, 100, 0, 40, 0.9, 1, 0.5, me, -1, -1)).toBe(Infinity);
+    // without the heading filter the oncoming car counts
+    obs.ahead(100, 100, 0, 40, 0.9, 1, -2, me, -1, -1);
+    expect(obs.found).toBe(oncoming);
+    expect(obs.vehicleNear(105, 138, 9)).toBe(false);
+    expect(obs.vehicleNear(112, 100, 9)).toBe(true);
+  });
+});

@@ -6,7 +6,7 @@
 //   and the network's edge, dissolving in;
 // - over budget, vehicles are thinned only in the buffer;
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
-import { NODE_BOUNDARY, type NetworkData } from '../data/network';
+import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_SOURCE } from '../protocol';
 import { KIND, kindLook } from '../kinds';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
@@ -15,6 +15,14 @@ import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
 import { collectLinks, LANE_W, linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
+
+/**
+ * First lane cars use on link l: on a street with tram tracks and two or more lanes per direction the
+ * inner lane (lane 0, where the tracks run) is left to the trams.
+ */
+export function carLane0(net: NetworkData, L: Links, l: number): number {
+  return net.edgeFlags[l >> 1]! & EDGE_TRAM && L.lanes[l]! >= 2 ? 1 : 0;
+}
 
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
 export const SINK = -2;
@@ -112,7 +120,7 @@ export class TrafficWindow {
       const l = this.list[k]!;
       const dens = this.demand.density(l, hour);
       const len = L.length[l]!;
-      for (let lane = 0; lane < L.lanes[l]!; lane++) {
+      for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;
         // stochastic rounding with a fixed per-lane fraction: short streets get a car only sometimes
@@ -188,8 +196,9 @@ export class TrafficWindow {
     if (w.rng.next() > Math.min(1, this.demand.density(l, hour) * 400)) return;
     this.lastSource[l] = this.t;
     const kind = this.pickKind(w);
-    if (!this.roomAt(V, l, 0, 0, kindLook(kind).length, 8)) return;
-    this.spawnAt(w, V, owner, kind, l, 0, kindLook(kind).length, 2, FLAG_SOURCE);
+    const kerb = L.lanes[l]! - 1;
+    if (!this.roomAt(V, l, kerb, 0, kindLook(kind).length, 8)) return;
+    this.spawnAt(w, V, owner, kind, l, kerb, kindLook(kind).length, 2, FLAG_SOURCE);
     this.sourced++;
   }
 

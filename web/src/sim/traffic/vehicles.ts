@@ -1,6 +1,10 @@
 // Micro-simulated vehicles: structure-of-arrays state, and the per-tick ordering by lane and
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
+import type { SimWorld } from '../world';
 import type { Links } from './links';
+
+/** Seconds stopped for a person on the carriageway before a vehicle ignores people (fail-safe). */
+const PED_PATIENCE_S = 8;
 
 export class Vehicles {
   readonly cap: number;
@@ -21,6 +25,11 @@ export class Vehicles {
   readonly lat: Float32Array;
   readonly heading: Float32Array;
   readonly next: Int32Array;
+  /** The link it came from while it is still in the turn curve after a node (path.ts), else -1. */
+  readonly prev: Int32Array;
+  /** Clear distance to the obstacle ahead (transit, people) found at the start of the tick, and s then. */
+  readonly obs: Float32Array;
+  readonly obsS: Float32Array;
   readonly hint: Int32Array;
   /** Seconds waiting (stopped at a junction, or stuck). */
   readonly wait: Float32Array;
@@ -51,6 +60,9 @@ export class Vehicles {
     this.lat = new Float32Array(cap);
     this.heading = new Float32Array(cap);
     this.next = new Int32Array(cap).fill(-1);
+    this.prev = new Int32Array(cap).fill(-1);
+    this.obs = new Float32Array(cap).fill(Infinity);
+    this.obsS = new Float32Array(cap);
     this.hint = new Int32Array(cap);
     this.wait = new Float32Array(cap);
     this.park = new Int32Array(cap).fill(-1);
@@ -68,6 +80,8 @@ export class Vehicles {
     else return -1;
     this.alive[i] = 1;
     this.next[i] = -1;
+    this.prev[i] = -1;
+    this.obs[i] = Infinity;
     this.wait[i] = 0;
     this.hint[i] = 0;
     this.park[i] = -1;
@@ -131,5 +145,25 @@ export class Vehicles {
   private fillPos(n: number): Int32Array {
     if (this.fillBuf.length < n) this.fillBuf = new Int32Array(n);
     return this.fillBuf;
+  }
+}
+
+/**
+ * Once per tick: the clear distance to a tram, bus or person in each vehicle's lane ahead (from the
+ * obstacle hash). People are ignored after PED_PATIENCE_S stopped for them (fail-safe).
+ */
+export function senseAhead(w: SimWorld, V: Vehicles): void {
+  const pos = w.agents.pos;
+  for (let i = 0; i < V.n; i++) {
+    if (!V.alive[i]) continue;
+    const slot = V.slot[i]!;
+    const h = V.heading[i]!;
+    const half = V.len[i]! / 2;
+    const fx = pos[slot * 4]! + Math.cos(h) * half;
+    const fz = pos[slot * 4 + 2]! + Math.sin(h) * half;
+    const range = Math.min(40, 6 + V.v[i]! * 2.5);
+    const filter = V.wait[i]! > PED_PATIENCE_S ? 2 : 6;
+    V.obs[i] = w.obstacles.ahead(fx, fz, h, range, 0.9, filter, 0.5, slot, -1, -1);
+    V.obsS[i] = V.s[i]!;
   }
 }

@@ -1,6 +1,7 @@
 // Agents in the app: the simulation worker client, the agent layer, and the camera window sent to
 // the worker. app.ts calls update() once per frame.
 import * as THREE from 'three';
+import { agentRate } from '../../core/clock';
 import type { Catalog } from '../../data/catalog';
 import type { Tier } from '../../core/tier';
 import type { SimView } from '../../sim/protocol';
@@ -8,6 +9,7 @@ import { AgentLayer } from './agent-layer';
 import type { SimFootprint } from './footprint';
 import { PopCounter } from './pop-counter';
 import { SimClient } from './sim-client';
+import { TunnelLayer } from './tunnels';
 
 /** Agents fade out over this at the start of a jump and in over JUMP_IN_S after landing (s). */
 const JUMP_OUT_S = 0.25;
@@ -22,6 +24,8 @@ export class Agents {
   readonly sim: SimClient;
   layer: AgentLayer | null = null;
   readonly pops = new PopCounter();
+  /** See-through tunnels in the x-ray view. */
+  readonly tunnels: TunnelLayer;
   private readonly view: SimView = { poly: [], ahead: [], camX: 0, camZ: 0, camY: 0, draw: 0 };
   /** During a jump: the target view, sent instead of the current one. */
   private pinned: SimView | null = null;
@@ -48,6 +52,8 @@ export class Agents {
       time,
       speed,
     );
+    this.tunnels = new TunnelLayer({ network: abs(g.network), transit: abs(g.transit) });
+    scene.add(this.tunnels.mesh);
   }
 
   /** Fill the shared view from the footprints and the camera. */
@@ -81,22 +87,10 @@ export class Agents {
         modelDist: this.tier.agentModelDistance,
       });
       this.layer.xray = this.xray;
-      this.scene.add(
-        this.layer.models.mesh,
-        this.layer.cars.mesh,
-        this.layer.peds.mesh,
-        this.layer.under.mesh,
-        this.layer.points,
-      );
+      const objs = this.layer.objects();
+      this.scene.add(...objs);
       // the meshes stay hidden until agents arrive: compile now so the first ones do not stall a frame
-      for (const o of [
-        this.layer.models.mesh,
-        this.layer.cars.mesh,
-        this.layer.peds.mesh,
-        this.layer.under.mesh,
-        this.layer.points,
-      ])
-        this.compile(o);
+      for (const o of objs) this.compile(o);
     }
     // global fade around jumps: out while flying, in after landing
     const dt = this.jumpT ? (now - this.jumpT) / 1000 : Infinity;
@@ -107,7 +101,9 @@ export class Agents {
         : 1;
     if (sim.due(now)) sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
     sim.update(now);
-    this.layer.update(sim, camera, viewportHeight, ground, this.global);
+    const frameS = this.lastNow ? Math.min((now - this.lastNow) / 1000, 0.25) : 0;
+    this.lastNow = now;
+    this.layer.update(sim, camera, viewportHeight, ground, this.global, frameS * agentRate(speed));
     this.pops.update(sim, camera, this.tier.agentDistance, ground, this.global);
   }
 
@@ -140,16 +136,19 @@ export class Agents {
   }
 
   private xray = false;
+  private lastNow = 0;
 
   /** Draw underground vehicles (metro, tunnels) through the ground. */
   setXray(on: boolean): void {
     this.xray = on;
+    this.tunnels.setVisible(on);
     if (this.layer) this.layer.xray = on;
   }
 
   dispose(): void {
     this.sim.dispose();
     this.layer?.dispose();
+    this.tunnels.dispose();
   }
 }
 

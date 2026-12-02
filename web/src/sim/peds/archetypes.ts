@@ -13,10 +13,12 @@ export const ARCH = {
   dog: 5,
   pram: 6,
   elderly: 7,
+  /** Out shopping, carrying bags. */
+  shopper: 8,
 } as const;
-export const ARCH_COUNT = 8;
+export const ARCH_COUNT = 9;
 
-/** Agent kind of an archetype (kinds.ts: ped kinds 20–27). */
+/** Agent kind of an archetype (kinds.ts: ped kinds 20–28). */
 export function archKind(a: number): number {
   return KIND.ped + a;
 }
@@ -25,7 +27,7 @@ export function archKind(a: number): number {
 export const POSE = { walk: 0, stand: 1, sit: 2, photo: 3 } as const;
 
 /** Walking speed (m/s). */
-export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85];
+export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85, 1.15];
 
 /** Weight of each archetype by hour of day (estimates). */
 const MIX: number[][] = [
@@ -54,14 +56,16 @@ const MIX: number[][] = [
     0.1, 0.02, 0, 0, 0.05, 0.3, 0.6, 0.5, 0.25, 0.15, 0.12, 0.15, 0.2, 0.15, 0.12, 0.15, 0.3, 0.5, 0.6, 0.6,
     0.5, 0.4, 0.3, 0.15,
   ],
+  // parents with a pram (fewer than first set: they looked too common in the old town)
   [
-    0, 0, 0, 0, 0, 0, 0.02, 0.1, 0.25, 0.4, 0.5, 0.5, 0.4, 0.4, 0.5, 0.5, 0.45, 0.3, 0.15, 0.05, 0.02, 0, 0,
-    0,
+    0, 0, 0, 0, 0, 0, 0.01, 0.06, 0.15, 0.24, 0.3, 0.3, 0.24, 0.24, 0.3, 0.3, 0.27, 0.18, 0.09, 0.03, 0.01, 0,
+    0, 0,
   ],
   [
     0.02, 0, 0, 0, 0, 0.05, 0.2, 0.5, 0.8, 1, 1.1, 1, 0.9, 0.9, 0.9, 0.8, 0.6, 0.4, 0.3, 0.2, 0.1, 0.05, 0.02,
     0,
-  ],
+  ], // shoppers: shops open about 9–20 (estimate)
+  [0, 0, 0, 0, 0, 0, 0, 0.05, 0.2, 0.5, 0.8, 1, 1.1, 1, 1, 1.1, 1.2, 1.2, 1, 0.6, 0.25, 0.05, 0, 0],
 ];
 
 /** Share of the daily peak of people out on foot, by hour (estimate). */
@@ -110,6 +114,7 @@ const PULL: number[][] = [
   [0, 0, 0.3, 0, 0, 0, 0.5, 6, 0, 0],
   [0, 0.5, 1.5, 0, 0, 0.2, 1, 4, 0.5, 0],
   [0, 1, 2, 0, 0, 0.2, 3, 2, 1.5, 2],
+  [0, 1.5, 8, 0, 0, 0.3, 0.5, 0.3, 2, 0],
 ];
 
 export function pull(a: number, kind: number): number {
@@ -140,7 +145,7 @@ export function stayAt(a: number, kind: number, r: number): [pose: number, secon
 }
 
 /** Goal radius (m): how far an archetype heads for its next goal. */
-export const REACH = [350, 450, 400, 300, 700, 300, 300, 200];
+export const REACH = [350, 450, 400, 300, 700, 300, 300, 200, 350];
 
 /** How many goals a person visits before going in somewhere (or out of the window). */
-export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3];
+export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3, 4];

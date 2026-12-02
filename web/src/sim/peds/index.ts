@@ -8,35 +8,34 @@ import { pragueParts } from '../../core/clock';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, POSE_SHIFT } from '../protocol';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { decodeNetwork, EDGE_TUNNEL } from '../data/network';
-import { decodePeds, pedsFromNetwork, type PedData } from '../data/peds';
+import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
 import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
-import { Walkers } from './walkers';
+import { follow, Walkers } from './walkers';
+import { PedSpots } from './spots';
 import {
   ARCH,
+  ARCH_COUNT,
   archKind,
   GOALS,
   HOURLY,
   indoor,
   POSE,
-  pull,
-  REACH,
   sampleArch,
   SPEED,
   stayAt,
 } from './archetypes';
 
-/** People per metre of walkway at the daily peak, by walkway type 0–7 (estimates). */
-const DENSITY = [0, 0.02, 0.012, 0.08, 0.01, 0.006, 0.02, 0.003];
-/** Extra people on an edge per unit of spot weight (255 = a big sight: about 3 more people). */
-const SPOT_PEOPLE = 3 / 255;
 /** Seconds between door spawns on one edge (in view). */
 const DOOR_EVERY_S = 15;
 /** Typical seconds a person spends on one street (door spawn rate). */
 const STREET_S = 240;
 const SEED_TICKS = 15;
-const GOAL_TRIES = 8;
 const ARRIVE_M = 1.5;
+/** People wait at a crossing while a vehicle is this close to it (m) … */
+const CROSS_CLEAR_M = 9;
+/** … but not longer than this (s): then they cross anyway. */
+const CROSS_MAX_WAIT_S = 25;
 
 export class PedSystem implements SimSystem {
   readonly name = 'peds';
@@ -48,14 +47,10 @@ export class PedSystem implements SimSystem {
   private hourTick = -1000;
   private t = 0;
   private seed = 0;
-  /** Peak people per metre per edge (walkway type and spots on it). */
-  private dens = new Float32Array(0);
+  spots: PedSpots | null = null;
   /** People per edge now (both directions). */
   private count = new Int32Array(0);
   private lastDoor = new Float32Array(0);
-  /** Spots per edge (CSR). */
-  private spotStart = new Int32Array(0);
-  private spotList = new Int32Array(0);
   private stamp = new Uint32Array(0);
   private gen = 0;
   private list = new Int32Array(0);
@@ -93,21 +88,7 @@ export class PedSystem implements SimSystem {
     this.lastDoor = new Float32Array(E).fill(-1e9);
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
-    const S = d.spotKind.length;
-    this.spotStart = new Int32Array(E + 1);
-    for (let i = 0; i < S; i++) this.spotStart[d.spotEdge[i]! + 1]!++;
-    for (let e = 0; e < E; e++) this.spotStart[e + 1]! += this.spotStart[e]!;
-    const fill = this.spotStart.slice(0, E);
-    this.spotList = new Int32Array(S);
-    for (let i = 0; i < S; i++) this.spotList[fill[d.spotEdge[i]!]!++] = i;
-    this.dens = new Float32Array(E);
-    for (let e = 0; e < E; e++) {
-      const len = Math.max(L.length[2 * e]!, 1);
-      let extra = 0;
-      for (let k = this.spotStart[e]!; k < this.spotStart[e + 1]!; k++)
-        extra += d.spotWeight[this.spotList[k]!]! * SPOT_PEOPLE;
-      this.dens[e] = (DENSITY[d.net.edgeCls[e]!] ?? 0) + (DENSITY[d.net.edgeCls[e]!] ? extra / len : 0);
-    }
+    this.spots = new PedSpots(d, L);
   }
 
   tick(w: SimWorld, dt: number): void {
@@ -141,6 +122,7 @@ export class PedSystem implements SimSystem {
       return;
     }
     let l = P.link[i]!;
+    P.still[i] = 0;
     let s = P.s[i]! + P.v[i]! * dt;
     // on the goal's edge: walk to its point, turning round if it is behind
     if (l >> 1 === P.goalEdge[i]) {
@@ -157,45 +139,58 @@ export class PedSystem implements SimSystem {
     }
     while (s >= L.length[l]!) {
       s -= L.length[l]!;
-      const n = this.chooseNext(w, i, l);
+      const n = P.next[i]! >= 0 ? P.next[i]! : this.spots!.chooseNext(w, P, i, l);
       if (n < 0) {
         s = L.length[l]!;
+        P.still[i] = 1;
         break;
       }
+      // a crossing: wait at the kerb while a vehicle is near it (then cross anyway after a while)
+      if (this.data!.net.edgeCls[n >> 1] === WALK.crossing && P.waitT[i]! < CROSS_MAX_WAIT_S) {
+        if (this.vehicleAtCrossing(w, n >> 1)) {
+          P.next[i] = n;
+          P.waitT[i] = P.waitT[i]! + dt;
+          s = L.length[l]!;
+          P.still[i] = 1;
+          break;
+        }
+      }
+      P.next[i] = -1;
+      P.waitT[i] = 0;
       this.count[l >> 1]!--;
       this.count[n >> 1]!++;
-      if (n === (l ^ 1)) P.sign[i] = -P.sign[i]!;
+      P.sign[i] = this.nearSide(i, n);
       P.link[i] = l = n;
       P.hint[i] = 0;
     }
     P.s[i] = s;
   }
 
-  /** Next link at the end of l: towards the goal, with some wander; back only at a dead end. */
-  private chooseNext(w: SimWorld, i: number, l: number): number {
-    const P = this.P!;
-    const L = this.links!;
+  /** A vehicle near the middle of crossing edge e. */
+  private vehicleAtCrossing(w: SimWorld, e: number): boolean {
     const net = this.data!.net;
-    const node = L.to[l]!;
-    const gx = P.goalX[i]!;
-    const gz = P.goalZ[i]!;
-    let best = -1;
-    let bestScore = Infinity;
-    for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
-      const m = L.outList[k]!;
-      if (m === (l ^ 1) || !this.dens[m >> 1]) continue;
-      const far = L.to[m]!;
-      const d =
-        m >> 1 === P.goalEdge[i]
-          ? 0
-          : Math.hypot(net.nodeX[far]! - gx, net.nodeZ[far]! - gz) + L.length[m]! * 0.2;
-      const score = d + w.rng.next() * 40;
-      if (score < bestScore) {
-        bestScore = score;
-        best = m;
-      }
-    }
-    return best >= 0 ? best : L.valid[l ^ 1] ? l ^ 1 : -1;
+    const v0 = net.vertStart[e]!;
+    const v1 = net.vertStart[e + 1]! - 1;
+    return w.obstacles.vehicleNear(
+      (net.vx[v0]! + net.vx[v1]!) / 2,
+      (net.vz[v0]! + net.vz[v1]!) / 2,
+      CROSS_CLEAR_M,
+    );
+  }
+
+  /** The side of link n (±1) whose start is nearer the person's drawn position (no crossing over). */
+  private nearSide(i: number, n: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = n >> 1;
+    if (!d.side[e] || !P.placed[i]) return P.sign[i]!;
+    linkPoint(d.net, this.links!, n, 0, d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
+    const ax = this.pt[0]! - P.dispX[i]!;
+    const az = this.pt[2]! - P.dispZ[i]!;
+    linkPoint(d.net, this.links!, n, 0, -d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
+    const bx = this.pt[0]! - P.dispX[i]!;
+    const bz = this.pt[2]! - P.dispZ[i]!;
+    return ax * ax + az * az <= bx * bx + bz * bz ? 1 : -1;
   }
 
   /** At the goal: in at a door, or stay a while in a pose. */
@@ -215,62 +210,8 @@ export class PedSystem implements SimSystem {
     } else this.nextGoal(w, i);
   }
 
-  /**
-   * A new goal near the person: a few random window links within reach, weighted by the pull of
-   * their spots for this archetype; the spot itself, or a random point on a link without one.
-   */
   nextGoal(w: SimWorld, i: number): void {
-    const P = this.P!;
-    const L = this.links!;
-    const d = this.data!;
-    P.goals[i] = Math.max(0, P.goals[i]! - 1);
-    const a = P.arch[i]!;
-    const reach2 = REACH[a]! * REACH[a]!;
-    const o = P.slot[i]! * 4;
-    const px = w.agents.pos[o]!;
-    const pz = w.agents.pos[o + 2]!;
-    let pick = -1;
-    let pickW = 0;
-    let total = 0;
-    for (let t = 0; t < GOAL_TRIES && this.listN; t++) {
-      const l = this.list[Math.floor(w.rng.next() * this.listN)]!;
-      const e = l >> 1;
-      if (!this.dens[e]) continue;
-      const v = d.net.vertStart[e]!;
-      const dx = d.net.vx[v]! - px;
-      const dz = d.net.vz[v]! - pz;
-      if (dx * dx + dz * dz > reach2) continue;
-      let wt = 0.3;
-      for (let k = this.spotStart[e]!; k < this.spotStart[e + 1]!; k++) {
-        const sp = this.spotList[k]!;
-        wt += (pull(a, d.spotKind[sp]!) * d.spotWeight[sp]!) / 64;
-      }
-      total += wt;
-      if (w.rng.next() * total < wt) {
-        pick = e;
-        pickW = wt;
-      }
-    }
-    if (pick < 0) pick = P.link[i]! >> 1;
-    let spot = -1;
-    if (pickW > 0.3) {
-      let best = 0;
-      for (let k = this.spotStart[pick]!; k < this.spotStart[pick + 1]!; k++) {
-        const sp = this.spotList[k]!;
-        const sc = pull(a, d.spotKind[sp]!) * d.spotWeight[sp]! * w.rng.next();
-        if (sc > best) {
-          best = sc;
-          spot = sp;
-        }
-      }
-    }
-    P.goalEdge[i] = pick;
-    P.goalSpot[i] = spot;
-    P.goalS[i] = spot >= 0 ? d.spotS[spot]! : w.rng.next() * L.length[2 * pick]!;
-    const v = d.net.vertStart[pick]!;
-    const vEnd = d.net.vertStart[pick + 1]! - 1;
-    P.goalX[i] = (d.net.vx[v]! + d.net.vx[vEnd]!) / 2;
-    P.goalZ[i] = (d.net.vz[v]! + d.net.vz[vEnd]!) / 2;
+    this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
   }
 
   /** Agent positions; people far outside, or done and hidden, leave silently. */
@@ -295,13 +236,16 @@ export class PedSystem implements SimSystem {
       }
       const slot = P.slot[i]!;
       const drape = Number.isNaN(pt[1]!);
+      const moving = follow(P, i, pt, w.dt);
       // standing people face across the walkway now and then (shop windows, a view)
-      const h = P.pose[i] === POSE.walk ? pt[3]! : pt[3]! + P.sign[i]! * 1.2;
-      w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, h);
+      const h = P.pose[i] === POSE.walk ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
+      w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
       const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
+      // walking but not moving (waiting, paused clock): drawn standing, not marching on the spot
+      const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
       w.agents.flags[slot] =
-        keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (P.pose[i]! << POSE_SHIFT);
+        keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
     }
   }
 
@@ -319,7 +263,7 @@ export class PedSystem implements SimSystem {
       const l = this.list[j]!;
       if (l & 1) continue; // one pass per edge
       const e = l >> 1;
-      const dens = this.dens[e]!;
+      const dens = this.spots!.dens[e]!;
       if (!dens) continue;
       const len = L.length[l]!;
       const target = Math.floor(dens * hourly * len + (Math.imul(e + 3, 2654435761) >>> 8) / 16777216);
@@ -403,7 +347,7 @@ export class PedSystem implements SimSystem {
 
   query(): unknown {
     const P = this.P;
-    const arch = new Array<number>(8).fill(0);
+    const arch = new Array<number>(ARCH_COUNT).fill(0);
     const pose = new Array<number>(4).fill(0);
     if (P)
       for (let i = 0; i < P.n; i++)

@@ -1,0 +1,146 @@
+// A spatial hash of every agent's position at the start of the tick, so systems can see each other:
+// cars stop for trams and buses ahead and for people on the carriageway, transit vehicles queue behind
+// whatever is on their track, people wait at crossings while vehicles pass. Rebuilt once per tick from
+// the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
+import { isPedKind, KIND, kindLook } from './kinds';
+import type { AgentPool } from './agents';
+import { FLAG_LEAVING, FLAG_UNDERGROUND } from './protocol';
+
+const CELL = 8; // m
+const BUCKETS = 8192; // power of two
+const MASK = BUCKETS - 1;
+
+const isPed = isPedKind;
+
+/** True for transit kinds (bus … ferry, including section kinds 40–59). */
+export function isTransit(kind: number): boolean {
+  return (kind >= KIND.bus && kind <= KIND.ferry) || (kind >= 40 && kind < 60);
+}
+
+export class Obstacles {
+  private readonly head = new Int32Array(BUCKETS).fill(-1);
+  private readonly next: Int32Array;
+  /** Per slot: half length along the heading (m), from the kind's size. */
+  readonly half: Float32Array;
+  /** Per slot: half width (m). */
+  readonly halfW: Float32Array;
+  /** Per slot: 1 if in the hash this tick. */
+  private readonly inGrid: Uint8Array;
+
+  constructor(
+    capacity: number,
+    private readonly pool: AgentPool,
+  ) {
+    this.next = new Int32Array(capacity);
+    this.half = new Float32Array(capacity);
+    this.halfW = new Float32Array(capacity);
+    this.inGrid = new Uint8Array(capacity);
+  }
+
+  private static bucket(cx: number, cz: number): number {
+    return (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & MASK;
+  }
+
+  /** Re-hash all live agents above ground (underground agents meet nothing on the surface). */
+  rebuild(): void {
+    const A = this.pool;
+    this.head.fill(-1);
+    for (let s = 0; s < A.count; s++) {
+      this.inGrid[s] = 0;
+      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_UNDERGROUND)) continue;
+      const x = A.pos[s * 4]!;
+      const z = A.pos[s * 4 + 2]!;
+      if (x === 0 && z === 0) continue; // not placed yet
+      const look = kindLook(A.kind[s]!);
+      this.half[s] = look.length / 2;
+      this.halfW[s] = look.width / 2;
+      const b = Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
+      this.next[s] = this.head[b]!;
+      this.head[b] = s;
+      this.inGrid[s] = 1;
+    }
+  }
+
+  /**
+   * The nearest obstacle ahead of a mover at (x, z) heading h (atan2(dz, dx)) within `range` m along
+   * the heading and `halfWidth` m (plus the obstacle's half width) across it. `filter` bits: 1 vehicles
+   * (cars, vans, taxis, trucks), 2 transit, 4 people. `sameDir` (cos) > -2 keeps only obstacles heading
+   * within that cosine of h (people always count). `skipA..skipB` are slots to ignore (the mover's own
+   * sections). Returns the clear distance from (x, z) to the obstacle's near end (≥ 0), or Infinity;
+   * the slot found is in `found`.
+   */
+  ahead(
+    x: number,
+    z: number,
+    h: number,
+    range: number,
+    halfWidth: number,
+    filter: number,
+    sameDir: number,
+    skip0: number,
+    skip1: number,
+    skip2: number,
+  ): number {
+    const A = this.pool;
+    const dx = Math.cos(h);
+    const dz = Math.sin(h);
+    // cells covering the box from (x, z) to range ahead, grown by the width
+    const ex = x + dx * range;
+    const ez = z + dz * range;
+    const g = halfWidth + 3;
+    const c0 = Math.floor((Math.min(x, ex) - g) / CELL);
+    const c1 = Math.floor((Math.max(x, ex) + g) / CELL);
+    const r0 = Math.floor((Math.min(z, ez) - g) / CELL);
+    const r1 = Math.floor((Math.max(z, ez) + g) / CELL);
+    let best = Infinity;
+    this.found = -1;
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        for (let s = this.head[Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
+          if (s === skip0 || s === skip1 || s === skip2) continue;
+          const k = A.kind[s]!;
+          const ped = isPed(k);
+          const bit = ped ? 4 : isTransit(k) ? 2 : 1;
+          if (!(filter & bit)) continue;
+          const ox = A.pos[s * 4]! - x;
+          const oz = A.pos[s * 4 + 2]! - z;
+          const along = ox * dx + oz * dz;
+          if (along <= 0 || along - this.half[s]! > range) continue;
+          const across = Math.abs(ox * dz - oz * dx);
+          if (across > halfWidth + this.halfW[s]!) continue;
+          if (!ped && sameDir > -2) {
+            const oh = A.pos[s * 4 + 3]!;
+            if (Math.cos(oh - h) < sameDir) continue;
+          }
+          const gap = Math.max(0, along - (ped ? 0.3 : this.half[s]!));
+          if (gap < best) {
+            best = gap;
+            this.found = s;
+          }
+        }
+      }
+    return best;
+  }
+
+  /** Slot of the obstacle `ahead` found (or -1). */
+  found = -1;
+
+  /** True if any vehicle (not a person) is within r metres of (x, z). */
+  vehicleNear(x: number, z: number, r: number): boolean {
+    const A = this.pool;
+    const c0 = Math.floor((x - r) / CELL);
+    const c1 = Math.floor((x + r) / CELL);
+    const r0 = Math.floor((z - r) / CELL);
+    const r1 = Math.floor((z + r) / CELL);
+    const r2 = r * r;
+    for (let rr = r0; rr <= r1; rr++)
+      for (let c = c0; c <= c1; c++)
+        for (let s = this.head[Obstacles.bucket(c, rr)]!; s >= 0; s = this.next[s]!) {
+          if (isPed(A.kind[s]!)) continue;
+          const ox = A.pos[s * 4]! - x;
+          const oz = A.pos[s * 4 + 2]! - z;
+          if (ox * ox + oz * oz < r2) return true;
+        }
+    return false;
+  }
+}

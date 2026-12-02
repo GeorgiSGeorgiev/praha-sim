@@ -29,7 +29,7 @@ function data(): PedData {
 describe('pedestrian archetypes', () => {
   it('mix by hour: tourists by day, joggers early and late, fewer people at night', () => {
     const count = (h: number) => {
-      const n = new Array<number>(8).fill(0);
+      const n = new Array<number>(9).fill(0);
       for (let k = 0; k < 2000; k++) n[sampleArch(h, (k + 0.5) / 2000)]!++;
       return n;
     };

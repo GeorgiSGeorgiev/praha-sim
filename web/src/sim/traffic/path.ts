@@ -1,0 +1,104 @@
+// Vehicle paths through junctions: within TURN_R metres of a node the position follows a quadratic
+// Bézier from the in-link's lane to the out-link's lane (the control point where the two lane lines
+// meet), so vehicles turn along a curve instead of jumping sideways between two lane offsets. The
+// heading is the curve's tangent.
+import type { NetworkData } from '../data/network';
+import { LANE_W, linkPoint, type Links } from './links';
+
+/** Metres before and after a node that the turn curve covers (at most 45 % of a link). */
+export const TURN_R = 8;
+
+export class TurnPath {
+  private readonly p0 = new Float64Array(5);
+  private readonly p2 = new Float64Array(5);
+
+  constructor(
+    private readonly net: NetworkData,
+    private readonly L: Links,
+  ) {}
+
+  /** Lateral offset of `lane` on link l (lanes beyond the link's count use its outermost lane). */
+  laneLat(l: number, lane: number): number {
+    return this.L.offset0[l]! + Math.min(lane, this.L.lanes[l]! - 1) * LANE_W;
+  }
+
+  /**
+   * Point of a vehicle on link l at distance s with lateral offset `lat`: out = x, y (NaN drape), z,
+   * heading, segment hint (for l). `prev` is the link it came from (-1 none), `next` the chosen next
+   * link (-1 none), `lane` its lane (for the lane on the other link).
+   */
+  point(
+    l: number,
+    s: number,
+    lat: number,
+    lane: number,
+    hint: number,
+    prev: number,
+    next: number,
+    out: Float64Array,
+  ): void {
+    const L = this.L;
+    const net = this.net;
+    const len = L.length[l]!;
+    const r = Math.min(TURN_R, 0.45 * len);
+    linkPoint(net, L, l, Math.min(s, len), lat, hint, out);
+    if (next >= 0 && s > len - r) {
+      const rn = Math.min(TURN_R, 0.45 * L.length[next]!);
+      linkPoint(net, L, l, len - r, lat, hint, this.p0);
+      linkPoint(net, L, next, rn, this.laneLat(next, lane), 0, this.p2);
+      this.curve((s - (len - r)) / (r + rn), out);
+    } else if (prev >= 0 && s < r) {
+      const lp = L.length[prev]!;
+      const rp = Math.min(TURN_R, 0.45 * lp);
+      linkPoint(net, L, prev, lp - rp, this.laneLat(prev, lane), 0, this.p0);
+      linkPoint(net, L, l, r, lat, 0, this.p2);
+      this.curve((rp + s) / (rp + r), out);
+    }
+  }
+
+  /** Bézier between p0 and p2 at u ∈ [0, 1], into out (x, y, z, heading; out[4] kept). */
+  private curve(u: number, out: Float64Array): void {
+    const a = this.p0;
+    const b = this.p2;
+    u = Math.min(Math.max(u, 0), 1);
+    const t0x = Math.cos(a[3]!);
+    const t0z = Math.sin(a[3]!);
+    const t2x = Math.cos(b[3]!);
+    const t2z = Math.sin(b[3]!);
+    const dx = b[0]! - a[0]!;
+    const dz = b[2]! - a[2]!;
+    // control point: where the in-lane line meets the out-lane line, else the midpoint
+    let cx = (a[0]! + b[0]!) / 2;
+    let cz = (a[2]! + b[2]!) / 2;
+    const det = t0x * t2z - t0z * t2x;
+    if (Math.abs(det) > 0.05) {
+      const t = (dx * t2z - dz * t2x) / det;
+      const span = Math.hypot(dx, dz);
+      if (t > 0 && t < 1.5 * span) {
+        cx = a[0]! + t0x * t;
+        cz = a[2]! + t0z * t;
+      }
+    }
+    const v = 1 - u;
+    out[0] = v * v * a[0]! + 2 * u * v * cx + u * u * b[0]!;
+    out[2] = v * v * a[2]! + 2 * u * v * cz + u * u * b[2]!;
+    const y0 = a[1]!;
+    const y1 = b[1]!;
+    out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * u;
+    const hx = v * (cx - a[0]!) + u * (b[0]! - cx);
+    const hz = v * (cz - a[2]!) + u * (b[2]! - cz);
+    if (hx * hx + hz * hz > 1e-6) out[3] = Math.atan2(hz, hx);
+  }
+}
+
+/**
+ * Heading eased towards the path tangent plus a steering angle from the lateral shift this tick
+ * (a lane change turns the body, it does not slide sideways), at most ±0.35 rad.
+ */
+export function steerHeading(cur: number, tangent: number, shift: number, adv: number, ease: number): number {
+  const steer = Math.max(-0.35, Math.min(0.35, Math.atan2(shift, Math.max(adv, 0.05))));
+  let dh = tangent + steer - cur;
+  if (dh > Math.PI) dh -= 2 * Math.PI;
+  else if (dh < -Math.PI) dh += 2 * Math.PI;
+  return cur + dh * ease;
+}

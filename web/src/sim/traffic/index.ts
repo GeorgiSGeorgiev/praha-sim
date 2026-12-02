@@ -13,11 +13,13 @@ import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network'
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { IDM, idmAccel, integrateInto } from './idm';
-import { buildLinks, LANE_W, linkPoint, linkTunnel, type Links } from './links';
+import { buildLinks, linkTunnel, type Links } from './links';
+import { JUNCTION_MAX_WAIT_S, Junctions } from './junctions';
+import { steerHeading, TURN_R, TurnPath } from './path';
 import { Parking } from './parking';
 import { AMBER, GREEN, Signals } from './signals';
-import { Vehicles } from './vehicles';
-import { TrafficWindow } from './window';
+import { senseAhead, Vehicles } from './vehicles';
+import { carLane0, TrafficWindow } from './window';
 
 const SUBSTEP_S = 0.25;
 const YIELD_ETA_S = 3.5;
@@ -38,6 +40,8 @@ export class TrafficSystem implements SimSystem {
   demand: Demand | null = null;
   parking: Parking | null = null;
   private signals: Signals | null = null;
+  private junctions: Junctions | null = null;
+  private path: TurnPath | null = null;
   private window: TrafficWindow | null = null;
   private owner = 0;
   /** The world during parkingTick (for the launch callback, which must not be a per-tick closure). */
@@ -91,6 +95,8 @@ export class TrafficSystem implements SimSystem {
     this.veh = new Vehicles(budget, links.laneKeys);
     this.demand = new Demand(links);
     this.signals = new Signals(net, links);
+    this.junctions = new Junctions(net, links);
+    this.path = new TurnPath(net, links);
     this.window = new TrafficWindow(net, links, this.demand, budget);
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     this.entered = new Int32Array(links.laneKeys).fill(-1);
@@ -114,6 +120,7 @@ export class TrafficSystem implements SimSystem {
       this.hour = pragueParts(w.time).hours;
       this.hourTick = w.tick;
     }
+    if (dt > 0) senseAhead(w, this.veh!);
     if (dt > 0) {
       const steps = Math.max(1, Math.ceil(dt / SUBSTEP_S));
       const h = dt / steps;
@@ -214,7 +221,18 @@ export class TrafficSystem implements SimSystem {
         } else {
           if (V.next[i] === -1 && toEnd < 80) V.next[i] = this.window!.chooseNext(w, l, this.hour);
           const n = V.next[i]!;
-          if (n >= 0) {
+          if (
+            n >= 0 &&
+            toEnd < 20 &&
+            V.wait[i]! < JUNCTION_MAX_WAIT_S &&
+            toEnd > (v * v) / (2 * IDM.bMax) + 0.5 &&
+            !this.junctions!.free(l, n, this.t)
+          ) {
+            // a conflicting movement holds the junction: wait at the stop line
+            gap = Math.max(toEnd - 1, 0);
+            vl = 0;
+            if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
+          } else if (n >= 0) {
             const nk = L.laneBase[n]! + Math.min(V.lane[i]!, L.lanes[n]! - 1);
             if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
               const j = o[V.laneStart[nk]!]!;
@@ -223,6 +241,13 @@ export class TrafficSystem implements SimSystem {
             }
           }
         }
+      }
+      // a tram or bus ahead in the lane, or a person on the carriageway (sensed at the tick start)
+      const og = V.obs[i]! - (V.s[i]! - V.obsS[i]!);
+      if (og < gap) {
+        gap = og;
+        vl = 0;
+        if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
       }
       const pk = V.park[i]!;
       if (pk >= 0) {
@@ -292,7 +317,7 @@ export class TrafficSystem implements SimSystem {
     }
     // merging into the same lane from two links (or two lanes into one): only one per substep, and
     // only with room behind the lane's last vehicle; otherwise wait at the stop line
-    const lane = Math.min(V.lane[i]!, L.lanes[n]! - 1);
+    const lane = Math.max(Math.min(V.lane[i]!, L.lanes[n]! - 1), carLane0(net, L, n));
     const nk = L.laneBase[n]! + lane;
     const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
     const over = V.s[i]! - L.length[l]!;
@@ -305,6 +330,9 @@ export class TrafficSystem implements SimSystem {
       return;
     }
     this.entered[nk] = this.substep;
+    this.junctions!.reserve(l, n, this.t, V.len[i]!, V.v[i]!);
+    V.prev[i] = l;
+    V.obs[i] = Infinity;
     V.s[i] = over;
     V.link[i] = n;
     V.lane[i] = lane;
@@ -333,20 +361,22 @@ export class TrafficSystem implements SimSystem {
   /** Agent positions from link, lane and s; vehicles left outside the window are dropped. */
   private place(w: SimWorld): void {
     const net = this.net!;
-    const L = this.links!;
     const V = this.veh!;
     const pt = this.pt;
-    const step = Math.min(1, w.dt * 0.6);
+    const path = this.path!;
+    const ease = Math.min(1, w.dt * 8);
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i]) continue;
       const l = V.link[i]!;
       const pk = V.park[i]!;
       const toSpace = pk >= 0 ? this.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
-      const target = toSpace < PARK_EASE_M ? this.parking!.kerbLat(l) : L.offset0[l]! + V.lane[i]! * LANE_W;
+      const target = toSpace < PARK_EASE_M ? this.parking!.kerbLat(l) : path.laneLat(l, V.lane[i]!);
       const dl = target - V.lat[i]!;
       const maxShift = LANE_SHIFT_MPS * Math.max(w.dt, 0.1);
-      V.lat[i] = V.lat[i]! + Math.max(-maxShift, Math.min(maxShift, dl));
-      linkPoint(net, L, l, Math.min(V.s[i]!, L.length[l]!), V.lat[i]!, V.hint[i]!, pt);
+      const shift = Math.max(-maxShift, Math.min(maxShift, dl));
+      V.lat[i] = V.lat[i]! + shift;
+      if (V.prev[i]! >= 0 && V.s[i]! > TURN_R) V.prev[i] = -1;
+      path.point(l, V.s[i]!, V.lat[i]!, V.lane[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
       V.hint[i] = pt[4]!;
       if (w.window.farOutside(pt[0]!, pt[2]!)) {
         this.counters.despawnOutside++;
@@ -358,11 +388,9 @@ export class TrafficSystem implements SimSystem {
         this.remove(w, i, false);
         continue;
       }
-      // heading eases along the path (no snap at junction corners)
-      let dh = pt[3]! - V.heading[i]!;
-      if (dh > Math.PI) dh -= 2 * Math.PI;
-      else if (dh < -Math.PI) dh += 2 * Math.PI;
-      V.heading[i] = V.heading[i]! + dh * Math.min(1, step * Math.max(V.v[i]!, 2) * 0.5);
+      // heading: the path's tangent, turned towards a lane change (no sideways sliding), eased over
+      // the corners of the polyline
+      V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, V.v[i]! * w.dt, ease);
       const slot = V.slot[i]!;
       if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
         // at the kerb and stopped: the car is parked (same agent, now a parked car)

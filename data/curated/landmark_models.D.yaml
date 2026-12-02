@@ -273,13 +273,13 @@
   height_m: { value: 65.7, source: 1 }
   parts:
     - name: "belfry tower"
-      lat: 50.08512
-      lon: 14.43006
+      lat: 50.085117
+      lon: 14.430064
       osm: "way/482009486"
       plan: square
-      plan_w_m: { value: 15.8, measured: osm }
-      plan_d_m: { value: 15.9, measured: osm }
-      azimuth_deg: { value: 0, estimate: true }
+      plan_w_m: { value: 11.6, measured: osm, note: "side of the rotated OSM square, along bearing 134 deg" }
+      plan_d_m: { value: 10.8, measured: osm }
+      azimuth_deg: { value: 44, measured: osm, note: "the outline sides run at 44 and 134 deg" }
       body_top_m: { value: 35, measured: osm }
       roof: hipped
       roof_top_m: { value: 55, measured: osm }
@@ -295,7 +295,7 @@
     - { url: "https://virtualni.praha.eu/towers/jindrisska-tower", title: "Praha virtualni (city portal): tower 65 m, ten floors", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: medium
-  note: "Plan 15.8 x 15.9 m is the bounding box of the OSM part (axis-aligned box, rotation unknown, azimuth estimate). Body to 35, hipped roof to 55 (OSM roof:height 20), small copper pyramid to 66 (way 482009494, 2 m wide). The four turret parts sit at the mid-sides of the tower, about 8 m from the centre, not at the corners (OSM positions); they stand 31 to 45 m. OSM top 66 vs 65.7 m (official) and 65 m (portal): the official figure is used. The OSM outline tag height=32 on way 1175034425 was not used."
+  note: "Plan 11.6 x 10.8 m at bearing 44 deg is the OSM part outline (way 482009486, four nodes, measured 2026-12-03); the earlier 15.8 x 15.9 m was its axis-aligned bounding box and put the model onto the road and the tram tracks. Body to 35, hipped roof to 55 (OSM roof:height 20), small copper pyramid to 66 (way 482009494, 2 m wide). The four turret parts sit at the mid-sides of the tower, not at the corners (OSM positions); they stand 31 to 45 m. OSM top 66 vs 65.7 m (official) and 65 m (portal): the official figure is used. The OSM outline tag height=32 on way 1175034425 was not used."
 
 - id: st-peter-na-porici
   name: { cs: "Kostel svatého Petra na Poříčí", en: "Church of St Peter at Poříčí" }

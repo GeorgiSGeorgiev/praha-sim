@@ -197,7 +197,7 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 - `accuracy.json`: test and train summaries (overall, by kind, by source, by KÚ, top errors), weights, split.
 
 ## Simulation globals (M4; `pack/sim_pack.py`, `web/src/sim/data/`)
-These are binary containers (format above) with `kind` 2 = network and 3 = transit, gzip-compressed and listed in `index.json` `globals` (`network`, `transit`, `transitNames`). The simulation worker loads them after the first frame, so they are not part of the initial load. Coordinates are **scene-frame centimetres as i32**: `x_cm = round(x·100)`, `z_cm = round(z·100)`.
+These are binary containers (format above) with `kind` 2 = network, 3 = transit and 4 = macro flows, gzip-compressed and listed in `index.json` `globals` (`network`, `transit`, `transitNames`, `macro`). The simulation worker loads them after the first frame, so they are not part of the initial load. Coordinates are **scene-frame centimetres as i32**: `x_cm = round(x·100)`, `z_cm = round(z·100)`.
 - **Heights** are `u16`: `y_cm − 15000` (m Bpv × 100 − 15000). **`0xFFFF` = drape**: the renderer puts the agent on the tile terrain it draws (`TileView.heightAt`). Only vertices on a bridge deck (deck top + `DECK_LIFT_M`, as drawn) or in a tunnel carry a height.
 
 **`network.bin.gz`** (kind 2), from 06 `edges`/`nodes`, all of them (area + 1 km). ODbL.
@@ -228,7 +228,14 @@ These are binary containers (format above) with `kind` 2 = network and 3 = trans
 - **Patterns:** trips sharing the shape and the kept stop sequence share a pattern. Trips that also share every arrival and departure offset share a profile. A trip's absolute times are `start + arr[k]`, `start + dep[k]`.
 - **`transitNames.json`:** `{ version, days: [ymd, ymd, ymd], routes: [[shortName, longName], …], stops: [name, …] }`. Names are as in GTFS (Czech).
 
-`macro_flows.bin.gz` _TBD (M4 part 4)_: 24 × directed links, flow (u16 veh/h) and speed (u8 km/h).
+**`macro_flows.bin.gz`** (kind 4), from `11_demand_assignment` (OSM-derived, **ODbL**; demand is an **estimate** calibrated to published TSK 2025 counts). Hourly flow and speed per directed link, in the link order the web builds from `network.bin`: link `2e` = edge e `from → to`, link `2e + 1` = `to → from` (always present in the file; 0 flow and the limit as speed when the edge is one-way).
+
+| id | section | arrays |
+|---|---|---|
+| 0 | meta | i32 `[version=1, linkCount=2E, hours=24]` |
+| 1 | flows | u16 flow[24 × 2E] (veh/h, clamped to 65535; index `h × 2E + link`, hour-major, h = hour of day 0–23) · u8 speed[24 × 2E] (km/h, same index) |
+
+- Flow of hour h = daily link flow × the hourly share (the `HOURLY` profile of `web/src/sim/traffic/demand.ts` normalised to sum 1). Speed = BPR speed at that hour's flow against the link capacity, from the free-flow speed (limit capped by class, with junction delay), clamped to 3 km/h … free-flow. The web reads speed ≥ 3 km/h and divides the flow by the lanes.
 Flood, air and noise rasters _TBD (M6/M7)_.
 
 ## Pipeline intermediates (`data/build/<area>/<stage>/`, EPSG:5514)
@@ -323,6 +330,14 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 - CSV (space-separated lists in one cell): `routes.csv` (route_idx, route_id, mode, color, short, long), `patterns.csv` (pattern, shape, stops, dist_cm), `profiles.csv` (profile, pattern, arr, dep), `trips.csv` (route, profile, start, days; sorted by start, identical (route, profile, start) trips of different days merged by OR-ing masks).
 - `transit_meta.json`: days, per-day service counts of the candidates, raw route types with example lines, units of `shape_dist_traveled` (PID: km), counts per mode.
 - Stops project on the GTFS shape in EPSG:5514, limited to ±300 m around the position given by `shape_dist_traveled` (so loops and out-and-back shapes do not snap to the wrong pass), and forced non-decreasing. A trip without a shape gets the line joining its stops. `pp stats` lists counts per mode.
+
+**11_demand_assignment** (all constants are estimates and are written to `meta.json`; the model is in `prague_pipeline/demand/`) writes `links.csv`, `zones.csv`, `calibration.json` and `meta.json`.
+- **Graph:** the 06 drivable graph as directed links in network.bin order (`links.csv` row `link` = 2e or 2e + 1; `valid` = 0 for the missing reverse of a one-way). Free-flow time = length at min(limit, class cap: 30 km/h class 7, 20 km/h classes 8–9) plus the delay on entering the node (20 s at signals, else 0–8 s by class). Capacity per lane by class (veh/h): 1800 (classes 1–2), 800, 700, 600, 600, 450, 300, 300.
+- **Zones:** 250 m grid cells holding residents (09), estimated jobs (03 floor area by use class, `M2_PER_JOB`; RÚIAN floor area, else footprint × floors × 0.8) and visitors (08 shops, food, lodging, pharmacies, banks, fuel stations); each connects to its 3 nearest nodes on class ≤ 7 edges (straight distance at 15 km/h). Every network **boundary node** (network.bin node flag bit1) is a cordon zone entered by a daily volume = lane capacity × a class factor.
+- **Distribution:** doubly constrained gravity (60 Furness iterations), `exp(-0.1 · t_ff[min])` for internal and cordon-to-internal trips; 30 % of the cordon volume is through traffic (cordon to cordon, `exp(-0.02 t)`); the matrix is symmetrised (return legs). 0.3 outbound car-driver trips per resident per day; attractions = 0.5 trips per job + visitors, balanced to the productions.
+- **Assignment:** peak-hour OD = daily × 0.0795 (the largest hourly share), MSA with 12 iterations, BPR (α 0.15, β 4), igraph shortest paths from each origin zone (zones are not routable through). Daily link flow = peak-hour flow / peak share.
+- **Calibration:** `traffic_counts.yaml` sections are matched to 06 edges of the same street between its junctions with the two named cross streets (case- and diacritics-insensitive; a junction name such as "Muzeum" is not a street, so that end is found by the TSK length). Model value = the largest two-way cross-section on the section (parallel carriageways summed). Four global factors (internal demand, cordon roads of class ≤ 3, other cordon roads, through traffic) are fitted in log space over 3 re-assignments (damped, bounded); the round with the highest share within ±25 % is kept. `calibration.json`: `summary` (matched, within_25pct, share_within_25pct, target 0.7, median_ratio), `records` (id, street, between, edges, model, count, ratio, within, note), `unmatched` (id, reason), `rounds`.
+- `links.csv` columns: link, edge_id, dir, from, to (node index), cls, lanes, length_m, speed_kmh (limit), ff_kmh (free-flow average), cap, valid, daily_flow, daily_internal, daily_cordon_major, daily_cordon_minor, daily_through, vc_peak.
 
 **14_pack** writes `out/`, which holds the runtime files described above (index, districts, codes, search, tiles and attrs). Its report counts include bytes per LOD, the initial-load estimate and the water levels. `pp publish --area A` copies `out/` to `web/public/data/`, which is never committed.
 

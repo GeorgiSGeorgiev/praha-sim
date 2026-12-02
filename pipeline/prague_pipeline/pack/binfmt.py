@@ -21,6 +21,7 @@ VERSION = 1
 KIND_TILE = 1
 KIND_NETWORK = 2
 KIND_TRANSIT = 3
+KIND_MACRO = 4
 
 DTYPES: dict[int, np.dtype] = {
     1: np.dtype("<u1"),

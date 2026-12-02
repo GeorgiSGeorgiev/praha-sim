@@ -16,6 +16,12 @@ BOUNDARY_INSET_M = 50.0  # a node this close to the cut at area + 1 km (or beyon
 GRAPH_BUFFER_M = 1000.0  # 06_roads GRAPH_BUFFER
 
 
+def boundary_mask(nodes_geom: np.ndarray, area_5514) -> np.ndarray:
+    """Nodes within 50 m of the area + 1 km cut or beyond it (shared with 11_demand_assignment)."""
+    buf = area_5514.buffer(GRAPH_BUFFER_M - BOUNDARY_INSET_M)
+    return ~shapely.contains_xy(buf, shapely.get_x(nodes_geom), shapely.get_y(nodes_geom))
+
+
 def _scene_lines(geoms: np.ndarray) -> list[np.ndarray]:
     coords = shapely.get_coordinates(geoms)
     counts = shapely.get_num_coordinates(geoms)
@@ -112,9 +118,7 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.
     length_cm = np.rint((cum[vert_start[1:] - 1] - cum[vert_start[:-1]]) * 100).astype(np.uint32)
     xz_cm = np.rint(xz * 100).astype(np.int32)
 
-    buf = area_5514.buffer(GRAPH_BUFFER_M - BOUNDARY_INSET_M)
-    ne, nn = shapely.get_x(nodes.geometry.to_numpy()), shapely.get_y(nodes.geometry.to_numpy())
-    boundary = ~shapely.contains_xy(buf, ne, nn)
+    boundary = boundary_mask(nodes.geometry.to_numpy(), area_5514)
     nflags = nodes["signals"].to_numpy(dtype=bool).astype(np.uint8) | (boundary.astype(np.uint8) << 1)
 
     hgv = edges["hgv"].to_numpy(dtype=int)

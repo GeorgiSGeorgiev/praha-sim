@@ -42,6 +42,7 @@ DEPENDS = [
     "08_pois",
     "09_population",
     "10_transit",
+    "11_demand_assignment",
 ]
 TILE_BUFFER = 300.0  # metres of terrain/ground around the area
 LOD_DISTANCES = [1500, 6000]

@@ -1,0 +1,168 @@
+"""Transit shapes as the vehicles run them (docs/schemas.md, "Shapes as vehicles run them"): trams on the
+right-hand track, rail on the nearest rail track, buses on the kerb lane, tunnel and metro flags from the
+mapped ways. Pure geometry is in transit/snap.py; this module loads the 06 layers and keeps the counters."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ..context import Context
+from ..io import read_layer
+from ..transit import snap
+from . import sim_heights as sh
+from .frame import scene_to_krovak
+
+TRAM, METRO, RAIL, BUS, FUNICULAR, TROLLEYBUS = 0, 1, 2, 3, 7, 11
+MODE_NAME = {0: "tram", 1: "metro", 2: "rail", 3: "bus", 4: "ferry", 7: "funicular", 11: "trolleybus"}
+FLAG_RADIUS_M = 3.0  # a vertex is in a tunnel when the nearest way of its family within this is one
+METRO_RADIUS_M = 8.0
+FAMILY = {"tram": {"tram"}, "rail": {"rail", "light_rail"}, "subway": {"subway"}}
+FAMILY_OF_MODE = {TRAM: "tram", RAIL: "rail", FUNICULAR: "rail", METRO: "subway"}
+
+
+@dataclass
+class Maps:
+    """Arc length along a shape before (`old`, 5514 m) and after (`new`) snapping."""
+
+    old: np.ndarray
+    new: np.ndarray
+
+
+@dataclass
+class Totals:
+    km_in: dict[int, float] = field(default_factory=dict)
+    km_snapped: dict[int, float] = field(default_factory=dict)
+    km_under: dict[int, float] = field(default_factory=dict)
+    km_scene: dict[int, float] = field(default_factory=dict)
+    shapes: dict[int, int] = field(default_factory=dict)
+    offset_sum: float = 0.0
+    offset_n: int = 0
+    matched_n: int = 0
+
+    def add(self, d: dict[int, float], mode: int, v: float) -> None:
+        d[mode] = d.get(mode, 0.0) + v
+
+    def counts(self) -> dict:
+        out: dict = {}
+        for m in sorted(self.shapes):
+            row = {"shapes": self.shapes[m], "km": round(self.km_scene.get(m, 0.0) / 1000, 1)}
+            if m in self.km_snapped:
+                row["snapped_share"] = round(self.km_snapped[m] / max(self.km_in[m], 1e-9), 3)
+            if m in (BUS, TROLLEYBUS):
+                row["mean_offset_m"] = round(self.offset_sum / max(self.offset_n, 1), 2)
+                row["lane_matched_share"] = round(self.matched_n / max(self.offset_n, 1), 3)
+            row["underground_share"] = round(
+                self.km_under.get(m, 0.0) / max(self.km_scene.get(m, 0.0), 1e-9), 4
+            )
+            out[MODE_NAME[m]] = row
+        return out
+
+
+class ShapeSnapper:
+    def __init__(self, ctx: Context):
+        gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
+        rail = read_layer(gpkg, "rail", columns=["railway", "service", "bridge", "tunnel"])
+        kind = rail["railway"].to_numpy()
+        self.family: dict[str, snap.LineIndex] = {}
+        for name, kinds in FAMILY.items():
+            sel = np.isin(kind, list(kinds))
+            r = rail[sel]
+            self.family[name] = snap.LineIndex(
+                r.geometry.to_numpy(),
+                tunnel=r["tunnel"].fillna(False).to_numpy(dtype=bool),
+                bridge=r["bridge"].fillna(False).to_numpy(dtype=bool),
+                service=r["service"].notna().to_numpy(),
+            )
+        edges = read_layer(
+            gpkg, "edges", columns=["highway", "oneway", "lanes_fwd", "lanes_bwd", "width_m", "tunnel"]
+        )
+        self.lanes = snap.LaneModel(
+            edges.geometry.to_numpy(),
+            edges["lanes_fwd"].to_numpy(),
+            edges["lanes_bwd"].to_numpy(),
+            edges["oneway"].to_numpy(),
+            edges["width_m"].to_numpy(dtype=float),
+            (edges["highway"] == "busway").to_numpy(),
+        )
+        self.totals = Totals()
+        ctx.log.info(
+            "[%s] transit snap: tram %d, rail %d, subway %d, road %d segments",
+            ctx.area.name, *(len(self.family[k]) for k in ("tram", "rail", "subway")), len(self.lanes.index),
+        )  # fmt: skip
+
+    def process(self, mode: int, xy: np.ndarray) -> tuple[np.ndarray, Maps | None]:
+        """The shape (5514 metres) as the vehicle runs it, and the arc-length maps for stop distances."""
+        t = self.totals
+        t.shapes[mode] = t.shapes.get(mode, 0) + 1
+        if mode == TRAM:
+            sn = snap.snap_to_tracks(xy, self.family["tram"], right_hand=True, radius=snap.TRAM_RADIUS_M)
+        elif mode == RAIL:
+            idx = self.family["rail"]
+            sn = snap.snap_to_tracks(
+                xy, idx, right_hand=False, radius=snap.RAIL_RADIUS_M, service=idx.attrs["service"]
+            )
+        elif mode in (BUS, TROLLEYBUS):
+            sn, off, _ = snap.offset_shape(xy, self.lanes)
+            t.offset_sum += float(off.sum())
+            t.offset_n += len(off)
+            t.matched_n += int(sn.on_track.sum())
+        else:
+            return xy, None
+        on, total = snap.snapped_share(sn)
+        t.add(t.km_in, mode, total)
+        if mode in (TRAM, RAIL):
+            t.add(t.km_snapped, mode, on)
+        if len(sn.xy) < 2 or sn.s_new[-1] < 1.0:
+            return xy, None
+        return sn.xy, Maps(sn.s_old, sn.s_new)
+
+    def process_metro_in(self, xy: np.ndarray) -> np.ndarray:
+        """Per vertex (5514): the nearest subway way within METRO_RADIUS_M is not a tunnel."""
+        idx = self.family["subway"]
+        if not len(idx):
+            return np.zeros(len(xy), dtype=bool)
+        way = idx.nearest(xy, METRO_RADIUS_M)
+        return (way >= 0) & ~idx.attrs["tunnel"][np.maximum(way, 0)]
+
+    def tunnel_flags(self, mode: int, scene_xz: np.ndarray) -> np.ndarray:
+        """Per scene vertex: the nearest mapped way of the mode family within FLAG_RADIUS_M is a tunnel."""
+        fam = FAMILY_OF_MODE.get(mode)
+        if fam is None or not len(scene_xz):
+            return np.zeros(len(scene_xz), dtype=bool)
+        e, n = scene_to_krovak(scene_xz[:, 0], scene_xz[:, 1])
+        idx = self.family[fam]
+        if not len(idx):
+            return np.zeros(len(scene_xz), dtype=bool)
+        way = idx.nearest(np.column_stack([e, n]), FLAG_RADIUS_M)
+        return (way >= 0) & idx.attrs["tunnel"][np.maximum(way, 0)]
+
+    def add_under(self, mode: int, scene_len_m: float, under_len_m: float) -> None:
+        self.totals.add(self.totals.km_scene, mode, scene_len_m)
+        self.totals.add(self.totals.km_under, mode, under_len_m)
+
+
+def remap(dist_cm: np.ndarray, maps: Maps | None) -> np.ndarray:
+    """Pattern distances (5514 cm along the cut GTFS shape) -> along the snapped shape."""
+    if maps is None:
+        return dist_cm
+    return np.interp(dist_cm / 100.0, maps.old, maps.new) * 100.0
+
+
+def metro_flags(
+    snapper: ShapeSnapper, hm: sh.HeightModel, p_scene: np.ndarray, p_5514: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Metro shape vertices: (scene vertices, heights, flags). Underground everywhere except where the
+    nearest OSM subway way is not a tunnel (a bridge such as the Nusle bridge, or a surface section)."""
+    e, n = scene_to_krovak(p_scene[:, 0], p_scene[:, 1])
+    surf = snapper.process_metro_in(np.column_stack([e, n]))
+    if surf.any():
+        p_scene = sh.densify_flagged(p_scene, surf)
+        e, n = scene_to_krovak(p_scene[:, 0], p_scene[:, 1])
+        surf = snapper.process_metro_in(np.column_stack([e, n]))
+    y, f = sh.annotate(hm, p_scene, "metro")
+    if surf.any():
+        y_r, f_r = sh.annotate(hm, p_scene, "rail")
+        y[surf], f[surf] = y_r[surf], f_r[surf]
+    return p_scene, y, f

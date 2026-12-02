@@ -254,6 +254,9 @@ class BridgeHeights:
     planes: dict[int, tuple[float, float, float]] = field(default_factory=dict)
     # gid -> (xz, metres): where a building under the deck would poke through it (pack/bridge_lift.py)
     lifts: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
+    # gid -> (xz, metres): the deck must be at least this much higher over a building it cannot be
+    # capped below, with the full amount over the crossed span and a 2.5 % ease outside it
+    clear: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
 
     def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
         gid = int(self.group[row])
@@ -273,6 +276,10 @@ class BridgeHeights:
             from .bridge_lift import lift_profile
 
             h = h + lift_profile(xz, pts, *self.lifts[gid])
+        if lift and gid in self.clear:
+            from .bridge_lift import clearance_profile
+
+            h = h + clearance_profile(xz, *self.clear[gid])
         return h
 
 

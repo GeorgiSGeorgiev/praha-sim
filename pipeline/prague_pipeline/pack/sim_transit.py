@@ -11,6 +11,7 @@ import shapely
 from ..context import Context
 from ..io import read_json, read_layer
 from . import sim_heights as sh
+from . import sim_transit_shapes as ts
 from .binfmt import KIND_TRANSIT, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene
 from .sim_network import _scene_lines
@@ -94,25 +95,44 @@ def encode(
     return gzip_bytes(encode_container(sections, KIND_TRANSIT))
 
 
-def _shapes(hm: sh.HeightModel, shapes_df, road_gate) -> tuple[list, np.ndarray, dict]:
-    """Scene polylines with heights; per shape the scene/5514 length ratio (for stop distances)."""
-    polys = _scene_lines(shapes_df.geometry.to_numpy())
-    len_5514 = shapely.length(shapes_df.geometry.to_numpy())
+def _shapes(
+    hm: sh.HeightModel, shapes_df, road_gate, snapper: ts.ShapeSnapper
+) -> tuple[list, np.ndarray, list, dict]:
+    """Scene polylines with heights; per shape the scene/5514 length ratio (for stop distances) and the
+    arc-length maps of snapping (pack/sim_transit_shapes.py)."""
+    geoms = shapes_df.geometry.to_numpy()
+    modes = shapes_df["mode"].to_numpy()
+    new_xy, maps = [], []
+    for g, mode in zip(geoms, modes, strict=True):
+        xy, mp = snapper.process(int(mode), np.asarray(g.coords)[:, :2])
+        new_xy.append(xy)
+        maps.append(mp)
+    polys = _scene_lines(np.array([shapely.linestrings(c) for c in new_xy], dtype=object))
+    len_5514 = np.array([float(np.hypot(*np.diff(c, axis=0).T).sum()) for c in new_xy])
     out, scale = [], np.ones(len(polys))
     deck_v = tunnel_v = 0
-    for k, (p, mode) in enumerate(zip(polys, shapes_df["mode"].to_numpy(), strict=True)):
-        m = HEIGHT_MODE[int(mode)]
-        _, f = sh.annotate(hm, p, m, road_gate=road_gate)
-        if f.any():
-            p2 = sh.densify_flagged(p, f > 0)
-            y, f = sh.annotate(hm, p2, m, road_gate=road_gate)
+    for k, (p, mode) in enumerate(zip(polys, modes, strict=True)):
+        mode = int(mode)
+        m = HEIGHT_MODE[mode]
+        if mode == ts.METRO:
+            p2, y, f = ts.metro_flags(snapper, hm, p)
         else:
-            p2, y = p, np.full(len(p), sh.DRAPE, dtype=np.uint16)
+            _, f = sh.annotate(hm, p, m, road_gate=road_gate)
+            if f.any():
+                p2 = sh.densify_flagged(p, f > 0)
+                y, f = sh.annotate(hm, p2, m, road_gate=road_gate)
+            else:
+                p2, y = p, np.full(len(p), sh.DRAPE, dtype=np.uint16)
+            under = snapper.tunnel_flags(mode, p2)
+            f = f | np.where(under, sh.V_UNDER, 0).astype(np.uint8)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
+        seg = np.hypot(*np.diff(p2, axis=0).T)
+        u = ((f[:-1] & sh.V_UNDER) > 0) & ((f[1:] & sh.V_UNDER) > 0)
+        snapper.add_under(mode, float(seg.sum()), float(seg[u].sum()))
         deck_v += int((f & sh.V_DECK).astype(bool).sum())
         tunnel_v += int((f & sh.V_UNDER).astype(bool).sum())
         out.append((np.rint(p2 * 100).astype(np.int32), y, f))
-    return out, scale, {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v}
+    return out, scale, maps, {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v}
 
 
 def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, dict]:
@@ -129,10 +149,11 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         shapely.get_x(stops.geometry.to_numpy()), shapely.get_y(stops.geometry.to_numpy())
     )
     stop_cm = np.rint(np.column_stack([sx, sz]) * 100).astype(np.int32)
-    shapes, scale, c = _shapes(hm, shapes_df, road_gate)
+    snapper = ts.ShapeSnapper(ctx)
+    shapes, scale, maps, c = _shapes(hm, shapes_df, road_gate, snapper)
     patterns = []
     for shape, st, dist in zip(pats["shape"], pats["stops"], pats["dist_cm"], strict=True):
-        dm = np.rint(_ints(dist) * scale[shape]).astype(np.int64)
+        dm = np.rint(ts.remap(_ints(dist).astype(float), maps[shape]) * scale[shape]).astype(np.int64)
         top = int(np.rint(np.hypot(*np.diff(shapes[shape][0].astype(float), axis=0).T).sum()))
         patterns.append((int(shape), _ints(st), np.minimum(np.maximum.accumulate(dm), top)))
     profiles = [
@@ -169,5 +190,6 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         "bytes_transit": len(blob),
         "bytes_transit_names": len(names_bytes),
         **c,
+        "by_mode": snapper.totals.counts(),
     }
     return blob, names_bytes, counts

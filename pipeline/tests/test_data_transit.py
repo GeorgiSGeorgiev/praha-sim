@@ -220,8 +220,13 @@ def test_transit_file_decodes_and_matches_the_intermediates(area):
     vstart, _, y, vf = s[3]
     assert len(vstart) == m[3] + 1 and (np.diff(vstart.astype(np.int64)) >= 2).all()
     metro = t["shapes"]["mode"].to_numpy() == 1
+    # metro shapes are underground except where the OSM subway way is a bridge or on the surface
+    under = np.concatenate(
+        [(vf[vstart[k] : vstart[k + 1]] & 2) > 0 for k in np.flatnonzero(metro)] or [[True]]
+    )
+    assert under.mean() > 0.9
     for k in np.flatnonzero(metro):
-        assert (vf[vstart[k] : vstart[k + 1]] & 2).all()  # metro shapes are underground everywhere
+        assert ((vf[vstart[k] : vstart[k + 1]] & 2) > 0).mean() > 0.5
     sstart = s[4][1]
     assert s[4][3].dtype == np.uint32 and sstart[-1] == len(s[4][2])
     for p in range(m[4]):

@@ -1,0 +1,143 @@
+"""Pedestrian density and tourist share from the curated footfall records (data/curated/footfall.yaml).
+
+Every record with a location and a count becomes a hot spot with an intensity in "busy-hour pedestrians":
+`peak_hour_pedestrians` as is (TSK survey), `daily_pedestrians` (Targomo, modelled) x HOUR_SHARE and
+`annual_visitors` of a sight / 365 x HOUR_SHARE. HOUR_SHARE (busy hour / day) is the median ratio over records
+that give both for the same place (Wenceslas Square: 0.06-0.07), else FALLBACK_HOUR_SHARE. The multiplier of a
+record is its intensity over the median intensity of all records, clipped to 1..MAX_MULT; it fades with
+distance as exp(-(d / R)^2), R by record kind. Away from every record the multiplier is 1 (no thinning).
+
+The tourist share near a place averages the records' `tourist_share`, weighted by multiplier and fade, with
+a baseline of weight 1 and share `baseline` (estimates: BASELINE_TOURIST and TOURIST_BY_SPOT_KIND). All
+multipliers, radii and the baselines are estimates (docs/schemas.md, peds.bin).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..era.build import load_curated
+from .frame import wgs84_to_scene
+
+MAX_MULT = 4.0
+FALLBACK_HOUR_SHARE = 0.07
+PAIR_M = 150.0
+RADIUS_M = {"sight": 80.0, "square": 100.0, "street": 120.0, "bridge": 100.0}
+BASELINE_TOURIST = 0.10  # share of pedestrians on an edge far from every record (estimate)
+# tourist share of the people at a spot of this peds.bin kind where no record is near (estimates)
+TOURIST_BY_SPOT_KIND = {1: 0.30, 2: 0.20, 3: 0.02, 4: 0.02, 5: 0.50, 6: 0.10, 7: 0.15, 8: 0.15, 9: 0.40}
+DEFAULT_SPOT_TOURIST = 0.10
+SAMPLE_M = 20.0
+DENSITY_UNIT = 32  # edge density u8 = multiplier x 32 (1.0 = 32, 255 = 7.97)
+
+
+@dataclass
+class Hotspots:
+    xz: np.ndarray  # (R, 2) scene metres
+    mult: np.ndarray  # (R,)
+    radius: np.ndarray
+    share: np.ndarray  # tourist share, nan where the record has none
+    ids: list[str]
+    hour_share: float
+    reference: float  # median intensity (busy-hour pedestrians)
+
+    def _fade(self, xz: np.ndarray) -> np.ndarray:
+        if not len(self.mult) or not len(xz):
+            return np.zeros((len(xz), len(self.mult)))
+        d = np.hypot(xz[:, None, 0] - self.xz[None, :, 0], xz[:, None, 1] - self.xz[None, :, 1])
+        return np.exp(-((d / self.radius[None, :]) ** 2))
+
+    def multiplier(self, xz: np.ndarray) -> np.ndarray:
+        """Density multiplier (>= 1) at points: the strongest nearby record, blended by its fade."""
+        f = self._fade(xz)
+        if not f.shape[1]:
+            return np.ones(len(xz))
+        return (1.0 + (self.mult[None, :] - 1.0) * f).max(axis=1)
+
+    def tourist(self, xz: np.ndarray, baseline: np.ndarray | float) -> np.ndarray:
+        """Tourist share (0-1) at points, from the records that give one."""
+        base = np.broadcast_to(np.asarray(baseline, dtype=float), (len(xz),))
+        has = np.isfinite(self.share)
+        if not has.any() or not len(xz):
+            return base.copy()
+        w = self._fade(xz)[:, has] * self.mult[None, has]
+        return (base + (w * self.share[None, has]).sum(axis=1)) / (1.0 + w.sum(axis=1))
+
+
+def intensity(rec: dict, hour_share: float) -> float:
+    vals = []
+    ph = (rec.get("peak_hour_pedestrians") or {}).get("value")
+    if ph:
+        vals.append(float(ph))
+    dp = (rec.get("daily_pedestrians") or {}).get("value")
+    if dp:
+        vals.append(float(dp) * hour_share)
+    av = (rec.get("annual_visitors") or {}).get("value")
+    if av and rec.get("kind") == "sight":
+        vals.append(float(av) / 365.0 * hour_share)
+    return max(vals) if vals else 0.0
+
+
+def hour_share_of(records: list[dict], xz: np.ndarray) -> float:
+    """Median (busy-hour count / daily count) over records within PAIR_M of a record giving the other."""
+    ratios = []
+    for i, a in enumerate(records):
+        ph = (a.get("peak_hour_pedestrians") or {}).get("value")
+        if not ph:
+            continue
+        for j, b in enumerate(records):
+            dp = (b.get("daily_pedestrians") or {}).get("value")
+            if dp and np.hypot(*(xz[i] - xz[j])) <= PAIR_M:
+                ratios.append(float(ph) / float(dp))
+    return float(np.median(ratios)) if ratios else FALLBACK_HOUR_SHARE
+
+
+def build(records: list[dict]) -> Hotspots:
+    recs = [
+        r
+        for r in records
+        if isinstance(r.get("location"), dict)
+        and r["location"].get("lat") is not None
+        and r.get("kind") in RADIUS_M
+    ]
+    xz = np.array([wgs84_to_scene(float(r["location"]["lon"]), float(r["location"]["lat"])) for r in recs])
+    xz = xz.reshape(-1, 2)
+    hs = hour_share_of(recs, xz)
+    inten = np.array([intensity(r, hs) for r in recs])
+    keep = inten > 0
+    recs, xz, inten = [r for r, k in zip(recs, keep, strict=True) if k], xz[keep], inten[keep]
+    ref = float(np.median(inten)) if len(inten) else 1.0
+    return Hotspots(
+        xz,
+        np.clip(inten / ref, 1.0, MAX_MULT),
+        np.array([RADIUS_M[r["kind"]] for r in recs]),
+        np.array([float(r["tourist_share"]) if r.get("tourist_share") is not None else np.nan for r in recs]),
+        [str(r["id"]) for r in recs],
+        hs,
+        ref,
+    )
+
+
+def load() -> Hotspots:
+    return build(load_curated("footfall"))
+
+
+def edge_values(hot: Hotspots, polys: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """Per edge (scene polylines): density multiplier and tourist share, length-averaged along the edge."""
+    dens, tour = np.ones(len(polys)), np.full(len(polys), BASELINE_TOURIST)
+    if not len(hot.mult):
+        return dens, tour
+    pts, owner = [], []
+    for k, p in enumerate(polys):
+        seg = np.hypot(*np.diff(p, axis=0).T)
+        s = np.concatenate([[0.0], np.cumsum(seg)])
+        n = max(int(np.ceil(s[-1] / SAMPLE_M)), 1) + 1
+        t = np.linspace(0.0, s[-1], n)
+        pts.append(np.column_stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]))
+        owner.append(np.full(n, k))
+    pts, owner = np.vstack(pts), np.concatenate(owner)
+    m, ts = hot.multiplier(pts), hot.tourist(pts, BASELINE_TOURIST)
+    cnt = np.bincount(owner, minlength=len(polys))
+    return np.bincount(owner, m, len(polys)) / cnt, np.bincount(owner, ts, len(polys)) / cnt

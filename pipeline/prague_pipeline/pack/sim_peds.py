@@ -9,6 +9,8 @@ import shapely
 
 from ..context import Context
 from ..io import read_layer
+from . import footfall as ff
+from . import peds_clip as pc
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene, scene_to_krovak
@@ -105,10 +107,14 @@ def encode(
     xz_cm: np.ndarray,
     y: np.ndarray,
     spots: tuple[np.ndarray, ...],
+    footfall: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
 ) -> bytes:
     """Pure encoder. attrs = (type, side dm, width dm, flags), one u8 array each; spots = (xz_cm (S, 2),
-    kind, weight, edge, s_cm)."""
+    kind, weight, edge, s_cm). footfall = (edge density u8, edge tourist share u8, spot tourist share u8),
+    appended to sections 2 and 4 (readers that ignore trailing arrays are unaffected)."""
     n, e, v, s = len(node_cm), len(ends[0]), len(xz_cm), len(spots[1])
+    ef = [footfall[0].astype(np.uint8), footfall[1].astype(np.uint8)] if footfall else []
+    sf = [footfall[2].astype(np.uint8)] if footfall else []
     sections = {
         0: [np.array([1, n, e, v, s], np.int32)],
         1: [Arr(node_cm.astype(np.int32).reshape(-1), delta=2), node_flags.astype(np.uint8)],
@@ -118,6 +124,7 @@ def encode(
             *(a.astype(np.uint8) for a in attrs),
             length_cm.astype(np.uint32),
             vert_start.astype(np.uint32),
+            *ef,
         ],
         3: [Arr(xz_cm.astype(np.int32).reshape(-1), delta=2), y.astype(np.uint16)],
         4: [
@@ -126,6 +133,7 @@ def encode(
             spots[2].astype(np.uint8),
             spots[3].astype(np.uint32),
             spots[4].astype(np.uint32),
+            *sf,
         ],
     }
     return gzip_bytes(encode_container(sections, KIND_PEDS))
@@ -137,7 +145,7 @@ def _lines(geoms: np.ndarray, attr: dict[str, np.ndarray]) -> tuple[np.ndarray, 
     return parts[ok], {k: v[src[ok]] for k, v in attr.items()}
 
 
-def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict]:
+def build(ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None = None) -> tuple[bytes, dict]:
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
         gpkg, "ways", columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel"]
@@ -208,6 +216,20 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict]:
         )
         e_width.append(float(w) if np.isfinite(w) else DEFAULT_WIDTH_M[t])
         e_flags.append(int(br) | (int(tu) << 1))
+    # the walking band stays inside bridge parapets and off the walls beside sidewalks (pack/peds_clip.py)
+    types_a = np.array(e_type)
+    width_a, side_a = np.array(e_width), np.array(e_side)
+    bridge_a = np.array([bool(f & 1) for f in e_flags])
+    lim_p = pc.parapet_limits(hm, out_polys, bridge_a, types_a == SIDEWALK)
+    lim_b = pc.building_limits(
+        out_polys,
+        types_a == SIDEWALK,
+        side_a,
+        width_a,
+        foot if foot is not None else np.empty(0, dtype=object),
+    )
+    clip_p, clip_b = lim_p < width_a, lim_b < width_a
+    e_width = np.minimum(width_a, np.minimum(lim_p, lim_b)).tolist()
     nv = np.array([len(p) for p in out_polys])
     vert_start = np.concatenate([[0], np.cumsum(nv)]).astype(np.uint32)
     xz = np.vstack(out_polys)
@@ -220,6 +242,15 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict]:
     lines = np.empty(len(out_polys), dtype=object)
     lines[:] = [shapely.linestrings(p) for p in out_polys]
     sp = snap(spots, lines)
+    # busy places draw more people, and tourists (curated footfall records, pack/footfall.py)
+    hot = ff.load()
+    spot_mult = hot.multiplier(sp.xz)
+    weight = np.clip(np.rint(sp.weight * spot_mult), 1, 255).astype(np.uint8)
+    spot_tourist = hot.tourist(
+        sp.xz, np.array([ff.TOURIST_BY_SPOT_KIND.get(int(k), ff.DEFAULT_SPOT_TOURIST) for k in sp.kind])
+    )
+    edge_mult, edge_tourist = ff.edge_values(hot, out_polys)
+    density_u8 = np.clip(np.rint(edge_mult * ff.DENSITY_UNIT), 1, 255)
     blob = encode(
         np.rint(node_m * 100).astype(np.int32),
         boundary.astype(np.uint8),
@@ -234,7 +265,8 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict]:
         vert_start,
         np.rint(xz * 100).astype(np.int32),
         np.concatenate(ys),
-        (np.rint(sp.xz * 100), sp.kind, sp.weight, sp.edge, np.rint(sp.s * 100)),
+        (np.rint(sp.xz * 100), sp.kind, weight, sp.edge, np.rint(sp.s * 100)),
+        (density_u8, np.rint(edge_tourist * 255), np.rint(spot_tourist * 255)),
     )
     types = np.array(e_type)
     counts = {
@@ -246,6 +278,24 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict]:
         "bridge_edges": int(sum(f & 1 for f in e_flags)),
         "underpass_edges": int(sum((f >> 1) & 1 for f in e_flags)),
         "boundary_nodes": int(boundary.sum()),
+        "edges_clipped_parapet": int(clip_p.sum()),
+        "edges_clipped_building": int(clip_b.sum()),
+        "footfall": {
+            "records": len(hot.ids),
+            "hour_share": round(hot.hour_share, 4),
+            "reference_busy_hour": round(hot.reference),
+            "record_multipliers": {i: round(float(m), 2) for i, m in zip(hot.ids, hot.mult, strict=True)},
+            "edges_density_over_1": int((edge_mult > 1.05).sum()),
+            "edge_density_min_max": [round(float(edge_mult.min()), 2), round(float(edge_mult.max()), 2)],
+            "edges_tourist_over_baseline": int((edge_tourist > ff.BASELINE_TOURIST + 0.02).sum()),
+            "edge_tourist_min_max": [
+                round(float(edge_tourist.min()), 2),
+                round(float(edge_tourist.max()), 2),
+            ],
+            "spots_density_over_1": int((spot_mult > 1.05).sum()),
+            "spot_multiplier_min_max": [round(float(spot_mult.min()), 2), round(float(spot_mult.max()), 2)],
+            "spot_weights_saturated": int((np.rint(sp.weight * spot_mult) > 255).sum()),
+        },
         "spots": len(sp.kind),
         "spots_by_kind": {int(k): int((sp.kind == k).sum()) for k in np.unique(sp.kind)},
         "spots_dropped_no_edge": spots.n - len(sp.kind),

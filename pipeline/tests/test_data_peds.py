@@ -24,7 +24,7 @@ def test_peds_file_invariants(area):
     assert version == 1
     xz, nflags = s[1]
     assert len(xz) == 2 * n and len(nflags) == n
-    efrom, eto, etype, side, width, eflags, length, vstart = s[2]
+    efrom, eto, etype, side, width, eflags, length, vstart, density, e_tourist = s[2]
     assert len(efrom) == len(eto) == len(etype) == e and len(vstart) == e + 1
     assert (efrom < n).all() and (eto < n).all()
     assert etype.min() >= 0 and etype.max() <= 7 and (etype >= 1).all()  # unwalkable edges are not written
@@ -33,7 +33,9 @@ def test_peds_file_invariants(area):
     assert (length > 0).all()
     gxz, y = s[3]
     assert len(gxz) == 2 * v and len(y) == v
-    sxz, kind_, weight, edge, scm = s[4]
+    sxz, kind_, weight, edge, scm, s_tourist = s[4]
+    assert len(density) == len(e_tourist) == len(efrom) and len(s_tourist) == len(kind_)
+    assert density.min() >= 32 and e_tourist.max() <= 255
     assert len(kind_) == len(weight) == len(edge) == len(scm) == n_spots and len(sxz) == 2 * n_spots
     assert (edge < e).all() and (scm <= length[edge]).all()  # every spot is on an existing edge, within it
     assert kind_.min() >= 1 and kind_.max() <= 9 and (weight >= 1).all()

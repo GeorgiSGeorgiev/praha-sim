@@ -64,3 +64,87 @@ def building_lifts(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top: np
         counts["bridge_groups_lifted"] += 1
         counts["bridge_max_lift_cm"] = max(counts["bridge_max_lift_cm"], int(need[ok].max() * 100))
     return counts
+
+
+# Clearance over buildings that cannot be capped (the main-station hall under the Magistrála) ---------
+DECK_DEPTH_M = 1.2  # slab thickness the renderer draws below the deck top (ribbon-mesh.ts DECK_DEPTH)
+CLEARANCE_M = 0.6  # between the roof and the underside of the slab
+CAP_BELOW_M = 0.6  # a roof within this of the deck top is a violation (deck_caps.py)
+EASE_SLOPE = 0.025  # the deck eases back to its own profile at 2.5 %
+MAX_NEED_M = 14.0  # a larger gap is a wrong match (a tower the deck enters), not a low deck
+DECK_LIFT_M = 0.25
+
+
+def clearance_profile(xz: np.ndarray, at: np.ndarray, need: np.ndarray) -> np.ndarray:
+    """Extra deck height (m) at `xz`: the full `need` at each point `at`, easing by EASE_SLOPE per metre
+    of distance (never reduced inside the crossed span, which holds all the points)."""
+    d = np.sqrt(((xz[:, None, :] - at[None, :, :]) ** 2).sum(axis=2))
+    return np.clip(need[None, :] - EASE_SLOPE * d, 0.0, None).max(axis=1)
+
+
+def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top: np.ndarray) -> dict:
+    """Fill bh.clear for decks that still pass within CAP_BELOW_M of a roof (or through it) after capping
+    and the sag lift; the deck rises to roof + CLEARANCE_M + slab depth over the whole footprint."""
+    tree = shapely.STRtree(foot)
+    kind = lines["kind"].to_numpy()
+    cls = lines["cls"].to_numpy()
+    car = (kind == 1) | ((kind == 0) & (cls <= MAX_ROAD_CLASS))
+    out = {"clearance_groups": 0, "clearance_buildings": [], "clearance_skipped_wrong_match": 0}
+    touched: dict[int, float] = {}
+    before: dict[int, float] = {}  # lowest deck top (m Bpv) over each touched footprint, before
+    spans: dict[int, list[tuple[int, np.ndarray, np.ndarray]]] = {}
+    for gid in np.unique(bh.group[bh.group >= 0]):
+        rows = np.flatnonzero((bh.group == gid) & car)
+        if not len(rows):
+            continue
+        xz = _samples(lines["geometry"].to_numpy()[rows])
+        hit_p, hit_b = tree.query(shapely.points(xz), predicate="within") if len(xz) else ([], [])
+        if not len(hit_p):
+            continue
+        pts = xz[hit_p]
+        deck_top = bh.heights(int(rows[0]), pts, dem) + DECK_LIFT_M
+        viol = top[hit_b] + CAP_BELOW_M > deck_top
+        need = top[hit_b] + CLEARANCE_M + DECK_DEPTH_M - deck_top
+        wrong = viol & (need > MAX_NEED_M)
+        out["clearance_skipped_wrong_match"] += len(np.unique(hit_b[wrong]))
+        ok = viol & ~wrong
+        if not ok.any():
+            continue
+        # the crossed span runs to the footprint edge: put the need there too, so it is not eased inside it
+        edge_pts, edge_need = [], []
+        deck = shapely.union_all(lines["geometry"].to_numpy()[rows])
+        for b in np.unique(hit_b[ok]).tolist():
+            c = shapely.get_coordinates(shapely.intersection(deck, shapely.boundary(foot[b])))
+            edge_pts.append(c)
+            edge_need.append(np.full(len(c), float(need[ok][hit_b[ok] == b].max())))
+        at = np.vstack([pts[ok], *edge_pts])
+        nd = np.concatenate([need[ok], *edge_need])
+        bh.clear[int(gid)] = (at, nd)
+        out["clearance_groups"] += 1
+        for b, n, dt in zip(hit_b[ok].tolist(), need[ok].tolist(), deck_top[ok].tolist(), strict=True):
+            touched[b] = max(touched.get(b, 0.0), n)
+            before[b] = min(before.get(b, np.inf), dt)
+        spans.setdefault(int(gid), []).append((int(rows[0]), pts[ok], hit_b[ok]))
+    after: dict[int, float] = {}
+    step = 0.0
+    for gid, items in spans.items():
+        step = max(step, float(clearance_profile(bh.ends[gid][0], *bh.clear[gid]).max()))
+        for row, p, bid in items:
+            h = bh.heights(row, p, dem) + DECK_LIFT_M
+            for b in np.unique(bid).tolist():
+                after[b] = min(after.get(b, np.inf), float(h[bid == b].min()))
+    out["clearance_buildings"] = len(touched)
+    out["clearance_max_step_at_land_end_m"] = round(step, 2)
+    big = sorted(touched, key=lambda b: -float(shapely.area(foot[b])))[:5]
+    out["clearance_largest_area"] = [  # id row, footprint m2, roof (m Bpv), deck top before, after
+        [
+            int(b),
+            round(float(shapely.area(foot[b]))),
+            round(float(top[b]), 1),
+            round(before[b], 1),
+            round(after.get(b, float("nan")), 1),
+        ]
+        for b in big
+    ]
+    out["clearance_max_m"] = round(max(touched.values()), 1) if touched else 0.0
+    return out

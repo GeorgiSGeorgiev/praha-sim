@@ -75,6 +75,15 @@ class HeightModel:
         out[i] = self.rail_bridge[j]
         return out
 
+    def deck_width(self, xz: np.ndarray, kind: int = ln.KIND_ROAD) -> np.ndarray:
+        """Full width (m) of the nearest drawn deck of `kind` the vertex lies on; nan where none."""
+        rows, reach, tree = self.deck[kind]
+        out = np.full(len(xz), np.nan)
+        i, j, dist = self._nearest(tree, xz, float(reach.max()) if len(reach) else 0.0)
+        ok = dist <= reach[j] if len(j) else np.zeros(0, bool)
+        out[i[ok]] = (reach[j[ok]] - DECK_SLACK_M) * 2
+        return out
+
     def deck_heights(self, xz: np.ndarray, kind: int, gate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """(y metres, on a deck) for the vertices where `gate` is true and a deck of `kind` is under them."""
         rows, reach, tree = self.deck[kind]

@@ -21,7 +21,19 @@ from ..boundaries import area_bbox, area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
-from ..pack import alignment, bridge_lift, facade_pack, grading, meta, sim_pack, walls, water
+from ..pack import (
+    alignment,
+    bridge_lift,
+    deck_caps,
+    extras,
+    facade_pack,
+    grading,
+    meta,
+    sim_pack,
+    tram_join,
+    walls,
+    water,
+)
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
@@ -110,10 +122,19 @@ def run(ctx: Context) -> StageReport:
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
-    lines = ln.bridge_neighbours(ln.prepare(ways, rail, dem))
+    lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
+    rep.counts["tram_gaps"] = tj
+    lines = ln.bridge_neighbours(lines)
+    is_tram = (lines["kind"] == ln.KIND_RAIL) & (lines["cls"] == 2)
+    tj["tram_ways_deck_dropped"] = int((is_tram & lines["deck_drop"]).sum())
+    tj["tram_ways_underpass"] = int((is_tram & lines["underpass"]).sum())
+    tj["tram_tunnel_ways"] = int(((lines["kind"] == ln.KIND_RAIL_TUNNEL) & (lines["cls"] == 2)).sum())
     # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
     wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
+    rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    wl, gates_doc, wcount = extras.walls(wl, prep.b["fp"].to_numpy(), ways, dem)
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    rep.counts["wall_cuts"] = wcount
     if len(wl):
         wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False)[list(lines.columns)]
         lines = pd.concat([lines, wl], ignore_index=True)
@@ -130,10 +151,20 @@ def run(ctx: Context) -> StageReport:
     rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
+    # buildings under a deck stay below it (pack/deck_caps.py); a deck over a low house is raised instead
+    rep.counts["deck_caps_before_lift"] = deck_caps.apply(lines, bh, dem, prep)
     # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
     rep.counts |= bridge_lift.building_lifts(
         lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
     )
+    # whatever still stands within 0.6 m of the deck as drawn (a lift is tapered at the land ends)
+    rep.counts["deck_caps_after_lift"] = deck_caps.apply(lines, bh, dem, prep, lifted=True)
+    # a building that cannot be capped (the main-station hall) gets the deck raised over its footprint
+    rep.counts["deck_clearance"] = bridge_lift.building_clearance(
+        lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
+    )
+    for r in rep.counts["deck_clearance"]["clearance_largest_area"]:
+        r[0] = int(prep.b["building_id"].iat[r[0]])
     th = ln.tunnel_heights(lines, profiles, dem)
     rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
@@ -306,7 +337,14 @@ def run(ctx: Context) -> StageReport:
     ]
     rep.outputs["portals.json"] = write_json({"version": 1, "portals": pj}, out / "portals.json")
 
-    sim_globals = sim_pack.write(ctx, out, lines, bh, th, dem, rep)  # network + transit (pack/sim_pack.py)
+    rep.outputs["wallGates.json"] = write_json(gates_doc, out / "wallGates.json")
+    ent_doc, ent_counts = extras.entrances(ctx, prep.b["fp"].to_numpy(), ways, dem)
+    rep.counts["entrances"] = ent_counts
+    rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
+
+    sim_globals = sim_pack.write(
+        ctx, out, lines, bh, th, dem, rep, prep.b["fp"].to_numpy()
+    )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)
     e0, n0 = scene_to_krovak(np.array([0.0]), np.array([0.0]))
@@ -340,6 +378,8 @@ def run(ctx: Context) -> StageReport:
             "codes": "codes.json",
             "search": "search.json.gz",
             "landmarks": "landmarks.json",
+            "wallGates": "wallGates.json",
+            "entrances": "entrances.json",
             **sim_globals,
         },
         "attribution": ATTRIBUTION,

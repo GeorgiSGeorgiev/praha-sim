@@ -193,6 +193,23 @@ def hall(p: dict, x0: float, z0: float, t: str = "hall") -> dict:
     return out
 
 
+# shed numbers the web generator reads from `extra` (generators/shed.ts)
+SHED_EXTRA = {"bay_m": "bay", "glazed_share": "glazed", "end_clear_m": "clear", "column_rows": "rows"}
+
+
+def shed(p: dict, x0: float, z0: float, t: str = "shed") -> dict:
+    """An arched train shed or platform canopy: `w` is the span, `d` the length along the tracks, body
+    top the springing of the arch (top of the columns), roof top its crown."""
+    out = _plan(p, x0, z0, t)
+    out["roof"] = "arch"
+    _put(out, "bodyTop", num(p.get("body_top_m")))
+    _put(out, "roofTop", num(p.get("roof_top_m")))
+    extra = {dst: num(p.get(src)) for src, dst in SHED_EXTRA.items() if num(p.get(src)) is not None}
+    if extra:
+        out["extra"] = extra
+    return out
+
+
 def _sub(v, keys: dict[str, str]) -> dict | None:
     """A nested mapping with numbers flattened ({value: …} -> value) and strings kept."""
     if not isinstance(v, dict):
@@ -329,6 +346,7 @@ CONVERTERS: dict[str, Callable[..., dict]] = {
     "tv-tower": tower,
     "dancing-house": tower,
     "hall": hall,
+    "shed": shed,
     "facade": facade,
     "portico": portico,
     "statue": statue,

@@ -47,7 +47,7 @@ const base = { x: 0, z: 0, y0: 200, plan: 'rect', w: 20, d: 40, az: 0, roof: 'ga
 
 describe('landmark generators', () => {
   it('registers a generator for every part type of the schema', () => {
-    for (const t of ['tower', 'lattice', 'hall', 'facade', 'portico', 'statue', 'parapet'])
+    for (const t of ['tower', 'lattice', 'hall', 'shed', 'facade', 'portico', 'statue', 'parapet'])
       expect(GENERATORS[t]).toBeTypeOf('function');
   });
 
@@ -90,6 +90,31 @@ describe('landmark generators', () => {
       expect(box.max[1]).toBeLessThanOrEqual(222.5);
       expect(box.min[1]).toBeGreaterThanOrEqual(199.9);
       expect(Math.abs(box.min[2]!)).toBeLessThan(20 + 6); // the apse stands behind the 40 m nave
+    }
+  });
+
+  it('shed: arched skin, ribs and columns inside the plan, crown at the roof top, a light budget', () => {
+    for (const rows of [2, 1]) {
+      const { G, box } = build(
+        landmark('station', [
+          {
+            ...base,
+            type: 'shed',
+            w: 34,
+            d: 226,
+            roof: 'arch',
+            bodyTop: 9,
+            roofTop: 18,
+            extra: { bay: 10, glazed: 0.7, rows },
+          },
+        ]),
+      );
+      expect(G.main.triangles).toBeGreaterThan(100);
+      expect(G.main.triangles + G.near.triangles).toBeLessThan(12000);
+      expect(box.max[1]).toBeLessThanOrEqual(218.6); // crown + rib
+      expect(box.min[1]).toBeGreaterThanOrEqual(199.9);
+      expect(Math.abs(box.min[0]!)).toBeLessThanOrEqual(17.5);
+      expect(Math.abs(box.min[2]!)).toBeLessThanOrEqual(113.5);
     }
   });
 

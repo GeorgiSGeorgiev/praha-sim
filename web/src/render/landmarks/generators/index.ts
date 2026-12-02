@@ -9,6 +9,7 @@ import { hall } from './hall';
 import { lattice } from './lattice';
 import { parapet } from './parapet';
 import { portico } from './portico';
+import { shed } from './shed';
 import type { Look } from './roofs';
 import { dancingHouse, tvTower } from './special';
 import { statue } from './statue';
@@ -57,6 +58,7 @@ export const GENERATORS: Record<string, Generator> = {
   tower: (G, lm, p, look, ctx) => tower(G.main, lm, p, look, ctx.style, ctx.tallest),
   lattice: (G, lm, p, look) => lattice(G, lm, p, look),
   hall,
+  shed,
   facade,
   portico,
   statue,

@@ -166,6 +166,26 @@ def test_hall_hides_the_buildings_inside_it():
     assert p["type"] == "hall" and p["apse"][0] == 9
 
 
+def test_shed_hides_the_mapped_shed_and_keeps_its_arch_numbers():
+    shed = shapely.box(-20, -100, 20, 100)
+    b = _frame([shed], [18])
+    part = {
+        "type": "shed",
+        "plan": "rect",
+        "plan_w_m": {"value": 34, "measured": "osm"},
+        "plan_d_m": {"value": 200, "measured": "osm"},
+        "body_top_m": {"value": 8, "estimate": True},
+        "roof_top_m": {"value": 18, "source": 0},
+        "bay_m": {"value": 10, "estimate": True},
+        "glazed_share": {"value": 0.6, "estimate": True},
+    }
+    out, flags, _ = lm.build([_rec("station", [part])], b, {})
+    assert flags[0] & lm.FLAG_LM_HIDE
+    p = out["landmarks"][0]["parts"][0]
+    assert p["type"] == "shed" and p["roof"] == "arch" and p["roofTop"] == 18
+    assert p["extra"] == {"bay": 10, "glazed": 0.6}
+
+
 def test_statue_without_a_building_stands_on_the_terrain_and_picks_nothing():
     b = _frame([shapely.box(500, 500, 520, 520)], [10])
     part = {"type": "statue", "form": "equestrian", "plinth_h_m": {"value": 3, "estimate": True}}

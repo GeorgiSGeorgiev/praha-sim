@@ -4,7 +4,7 @@ For every record the parts are converted (parts.py) and placed:
 
 - **tower** parts hide buildings mostly inside them (a gate tower, a separate church tower) or clip
   the faces of a larger host above its eave (a town hall tower, a dome on a museum);
-- **hall** parts hide buildings mostly inside their rectangle;
+- **hall** and **shed** parts hide buildings mostly inside their rectangle;
 - **facade** parts snap their wall line to the nearest parallel building edge and stand on that
   building's base; **portico** and **statue** parts stand on the ground. None of them hides or clips.
 
@@ -40,6 +40,7 @@ REPLACE_HIDE_MARGIN_M = 3.0  # ... and 3 m for a replace kind, whose model draws
 REPLACE_CLIP_MARGIN_M = 1.0  # faces this far outside a replace model's plan are dropped too (its overhangs)
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
+RECT_TYPES = {"hall", "shed"}  # rectangular parts standing on the ground, hiding what is inside
 FREE_TYPES = {"facade", "portico", "statue", "parapet"}  # never hide or clip
 
 Ground = Callable[[float, float], float]
@@ -237,7 +238,7 @@ def build(
             t = p["type"]
             if t in FREE_TYPES or "bottom" in p:
                 continue  # facades, statues and parts set on the structure hide and clip nothing
-            if t == "hall":
+            if t in RECT_TYPES:
                 poly = _rect(p)
                 near = [int(i) for i in tree.query(poly, predicate="intersects")]
                 hide.update(
@@ -314,7 +315,7 @@ def build(
                 p["y0"] = round(min((q[4] for q in p["statues"]), default=ground), 2)
             elif "bottom" in p:
                 p["y0"] = round(ground + p["bottom"], 2)
-            elif t == "hall":
+            elif t in RECT_TYPES:
                 p["y0"] = round(ground, 2)
         for p, _r, _own, _rest in hosts:
             # a model lower than the IPR body inside its own outline would sink into it (holes and

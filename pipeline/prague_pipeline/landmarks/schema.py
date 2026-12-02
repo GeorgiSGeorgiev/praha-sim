@@ -20,6 +20,7 @@ KINDS = {
 PART_TYPES = (
     "tower",
     "hall",
+    "shed",
     "facade",
     "portico",
     "statue",
@@ -49,6 +50,7 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     "facade": ("from", "to"),
     "statue": ("form",),
     "hall": ("plan_w_m", "plan_d_m"),
+    "shed": ("plan_w_m", "plan_d_m", "body_top_m", "roof_top_m"),
     "portico": ("width_m",),
     "parapet": ("from", "to", "statues"),
 }
@@ -56,6 +58,7 @@ ENUMS: dict[str, dict[str, set[str]]] = {
     "tower": {"plan": PLANS, "roof": TOWER_ROOFS, "openings_style": OPENINGS},
     "lattice": {"plan": PLANS, "roof": TOWER_ROOFS},
     "hall": {"plan": PLANS, "roof": HALL_ROOFS},
+    "shed": {"plan": {"rect"}},
     "facade": {"ground": GROUND, "window": WINDOWS},
     "portico": {"style": ORDER_STYLES},
     "statue": {"form": STATUE_FORMS},

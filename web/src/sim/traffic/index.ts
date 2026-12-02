@@ -8,6 +8,7 @@ import { pragueParts } from '../../core/clock';
 import { kindLook } from '../kinds';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import { ZONE_OUTSIDE } from '../lod-window';
+import { decodeMacro } from '../data/macro';
 import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
@@ -73,6 +74,13 @@ export class TrafficSystem implements SimSystem {
       );
     } catch (err) {
       console.warn('network data not loaded', err);
+    }
+    if (w.data.macro && this.links) {
+      try {
+        this.demand!.macro = decodeMacro(await fetchBinary(w.data.macro), this.links.n);
+      } catch (err) {
+        console.warn('macro flows not loaded (class profile used)', err);
+      }
     }
   }
 
@@ -374,6 +382,7 @@ export class TrafficSystem implements SimSystem {
   stats(): Record<string, number> {
     return {
       vehicles: this.veh?.live ?? 0,
+      macro: this.demand?.macro ? 1 : 0,
       ...this.counters,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),

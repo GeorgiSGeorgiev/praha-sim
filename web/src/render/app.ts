@@ -1,7 +1,7 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
 import type { Catalog } from '../data/catalog';
-import { GameClock, type Speed } from '../core/clock';
+import { GameClock, pragueParts, type Speed } from '../core/clock';
 import { sunAt, type SunState } from '../core/sun';
 import { isSeason, type Season } from '../core/season';
 import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
@@ -16,6 +16,7 @@ import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
+import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
@@ -185,6 +186,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let ready = false;
   const frameCbs: (() => void)[] = [];
   const interaction = createInteraction(canvas, tiles, rig.camera, palette);
+  const g = index.globals as Record<string, string | undefined>;
+  const dataUrl = (f: string | undefined) =>
+    f ? new URL(catalog.base + f, document.baseURI).href : undefined;
+  const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
+  scene.add(trafficLens.lines);
   let snow = url.snow;
   setGroundSeason(clock.season, snow && clock.season === 'winter');
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
@@ -240,6 +246,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tiles.update(rig.camera, rig.controls.target, now);
     tiles.tick(now);
     env.follow(rig.controls.target);
+    trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
     markers.pin.update(now, rig.camera);
     markers.panel.update(now, rig.camera);
     renderer.info.reset();
@@ -358,6 +365,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       interaction.dispose();
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
+      trafficLens.dispose();
       renderer.dispose();
     },
   };

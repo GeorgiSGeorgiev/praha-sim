@@ -5,10 +5,11 @@ import type { I18nKey } from '../i18n';
 import { FACADE_BYTES, FREC } from '../data/tile';
 import { GROUND_NATURAL } from './style';
 import { SERVICE_GROUP, SERVICE_GROUPS, SERVICE_NONE } from './service-lens';
+import { TRAFFIC_COLORS } from './traffic-lens';
 import type { BuildingInfo } from './worker/protocol';
 
-export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services';
-export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services'];
+export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic';
+export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services', 'traffic'];
 
 export interface LegendItem {
   color: string;
@@ -198,6 +199,21 @@ export const LENSES: Record<LensId, Lens> = {
       { color: SERVICE_NONE, label: 'legend.svc.none' },
     ],
     note: 'legend.svcNote',
+  },
+  // roads drawn by render/traffic-lens.ts over pale buildings
+  traffic: {
+    id: 'traffic',
+    label: 'lens.traffic',
+    ground: GROUND_MUTED,
+    building: () => 0,
+    buildingPalette: { 0: '#d8d8d4' },
+    legend: [
+      { color: TRAFFIC_COLORS[0]!, label: 'legend.traffic0' },
+      { color: TRAFFIC_COLORS[1]!, label: 'legend.traffic1' },
+      { color: TRAFFIC_COLORS[2]!, label: 'legend.traffic2' },
+      { color: TRAFFIC_COLORS[3]!, label: 'legend.traffic3' },
+    ],
+    note: 'legend.trafficNote',
   },
 };
 

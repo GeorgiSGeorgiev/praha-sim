@@ -97,6 +97,26 @@ const CUM = (() => {
   return out;
 })();
 
+/** The tourist share of the mix at hour h relative to its daily peak (0–1). */
+/** The largest tourist share of the hourly mix (for touristHour). */
+const TOURIST_PEAK = Math.max(1e-6, ...Array.from({ length: 24 }, (_, h) => CUM[h * ARCH_COUNT] ?? 0));
+
+export function touristHour(h: number): number {
+  return (CUM[(Math.floor(h) % 24) * ARCH_COUNT] ?? 0) / TOURIST_PEAK;
+}
+
+/**
+ * An archetype for a person on an edge whose tourist share (footfall data) is t at the peak:
+ * a tourist with t × the hour's relative tourist presence, else one of the others in their mix.
+ */
+export function sampleArchAt(h: number, t: number, r1: number, r2: number): number {
+  if (r1 < t * touristHour(h)) return ARCH.tourist;
+  const o = (Math.floor(h) % 24) * ARCH_COUNT;
+  const t0 = CUM[o]!;
+  // the others: r2 spread over the mix above the tourist share
+  return sampleArch(h, t0 + r2 * (1 - t0));
+}
+
 export function sampleArch(h: number, r: number): number {
   const o = (Math.floor(h) % 24) * ARCH_COUNT;
   for (let a = 0; a < ARCH_COUNT - 1; a++) if (r < CUM[o + a]!) return a;

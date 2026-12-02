@@ -22,6 +22,7 @@ import {
   indoor,
   POSE,
   sampleArch,
+  sampleArchAt,
   SPEED,
   stayAt,
 } from './archetypes';
@@ -315,7 +316,10 @@ export class PedSystem implements SimSystem {
     if (!flags && !(seeding ? w.window.zone(x, z) !== ZONE_OUTSIDE : w.window.hidden(x, z))) return false;
     // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
     if (seeding && !w.window.hidden(x, z)) flags |= FLAG_SOURCE;
-    const a = sampleArch(this.hour, w.rng.next());
+    const r1 = w.rng.next();
+    const r2 = w.rng.next();
+    const tour = d.tourist?.[e];
+    const a = tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
     const i = P.add();
     if (i < 0) return false;
     const slot = w.agents.spawn(this.owner, archKind(a), flags);

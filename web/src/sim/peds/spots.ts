@@ -39,7 +39,8 @@ export class PedSpots {
       for (let k = this.spotStart[e]!; k < this.spotStart[e + 1]!; k++)
         extra += d.spotWeight[this.spotList[k]!]! * SPOT_PEOPLE;
       const base = DENSITY[d.net.edgeCls[e]!] ?? 0;
-      this.dens[e] = base + (base ? extra / len : 0);
+      // busy places from pedestrian counts (footfall.yaml): the walkway's own density scales up
+      this.dens[e] = (base + (base ? extra / len : 0)) * (d.density?.[e] ?? 1);
     }
   }
 

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { PedSystem } from '../../../src/sim/peds';
-import { ARCH, HOURLY, POSE, sampleArch, stayAt } from '../../../src/sim/peds/archetypes';
+import {
+  ARCH,
+  HOURLY,
+  POSE,
+  sampleArch,
+  sampleArchAt,
+  stayAt,
+  touristHour,
+} from '../../../src/sim/peds/archetypes';
 import { pedsFromNetwork, SPOT, type PedData } from '../../../src/sim/data/peds';
 import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE, POSE_MASK, POSE_SHIFT } from '../../../src/sim/protocol';
@@ -103,5 +111,23 @@ describe('pedestrian system', () => {
     const a = run(300).sys.P!;
     const b = run(300).sys.P!;
     expect(Array.from(a.s.subarray(0, a.n))).toEqual(Array.from(b.s.subarray(0, b.n)));
+  });
+});
+
+describe('tourist share by place (footfall)', () => {
+  it('follows the edge share at the busiest tourist hour and never adds tourists where it is 0', () => {
+    let peak = 0;
+    for (let h = 0; h < 24; h++) if (touristHour(h) > touristHour(peak)) peak = h;
+    expect(touristHour(peak)).toBeCloseTo(1, 5);
+    const share = (t: number, h: number) => {
+      let n = 0;
+      for (let i = 0; i < 2000; i++)
+        if (sampleArchAt(h, t, ((i * 7919) % 2000) / 2000, ((i * 104729) % 2000) / 2000) === ARCH.tourist)
+          n++;
+      return n / 2000;
+    };
+    expect(share(0.6, peak)).toBeCloseTo(0.6, 1);
+    expect(share(0, peak)).toBe(0);
+    expect(share(0.6, 3)).toBeLessThan(share(0.6, peak));
   });
 });

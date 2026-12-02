@@ -47,6 +47,12 @@ export interface PedData {
   /** Edge the spot is on and its distance along it from the edge's first vertex (m). */
   spotEdge: Uint32Array;
   spotS: Float32Array;
+  /**
+   * Per edge, from footfall counts (data/curated/footfall.yaml, estimates): a density multiplier
+   * (1 = typical) and the tourist share of the people there. Absent in older files.
+   */
+  density?: Float32Array;
+  tourist?: Float32Array;
 }
 
 function sec(c: Map<number, TypedArray[]>, id: number): TypedArray[] {
@@ -71,7 +77,10 @@ export function decodePeds(buf: ArrayBuffer): PedData {
   const meta = sec(s, 0)[0] as Int32Array;
   if (meta[0] !== 1) throw new Error(`peds.bin: version ${meta[0]}`);
   const [nodeXz, nodeFlags] = sec(s, 1) as [Int32Array, Uint8Array];
-  const [edgeFrom, edgeTo, type, side, width, flags, lengthCm, vertStart] = sec(s, 2) as [
+  const [edgeFrom, edgeTo, type, side, width, flags, lengthCm, vertStart, density32, tourist255] = sec(
+    s,
+    2,
+  ) as [
     Uint32Array,
     Uint32Array,
     Uint8Array,
@@ -80,6 +89,8 @@ export function decodePeds(buf: ArrayBuffer): PedData {
     Uint8Array,
     Uint32Array,
     Uint32Array,
+    Uint8Array | undefined,
+    Uint8Array | undefined,
   ];
   const [xz, y] = sec(s, 3) as [Int32Array, Uint16Array];
   const [spotXz, spotKind, spotWeight, spotEdge, spotSCm] = sec(s, 4) as [
@@ -121,7 +132,21 @@ export function decodePeds(buf: ArrayBuffer): PedData {
     vy: heightsToMetres(y),
     vflags: new Uint8Array(vx.length),
   };
-  return { net, side: dm(side), width: dm(width), spotX, spotZ, spotKind, spotWeight, spotEdge, spotS };
+  const out: PedData = {
+    net,
+    side: dm(side),
+    width: dm(width),
+    spotX,
+    spotZ,
+    spotKind,
+    spotWeight,
+    spotEdge,
+    spotS,
+  };
+  // trailing arrays of section 2 (footfall): density × 32, tourist share × 255
+  if (density32?.length === E) out.density = Float32Array.from(density32, (v) => v / 32);
+  if (tourist255?.length === E) out.tourist = Float32Array.from(tourist255, (v) => v / 255);
+  return out;
 }
 
 /** Sidewalk offset from the road centreline by road class 1–9 (m; estimate from typical widths). */

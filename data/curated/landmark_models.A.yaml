@@ -294,10 +294,10 @@
       turrets: null
       openings: "Massive Romanesque stone mass, few small windows (pattern not measured); roof added in the late 16th century (source 1)."
     - name: "gate between the towers"
-      lat: 50.08722
+      lat: 50.087227
       lon: 14.40685
       plan: rect
-      plan_w_m: { value: 6.7, measured: osm, note: "gap between the tower bodies (see passage)" }
+      plan_w_m: { value: 7.9, estimate: true, note: "spans the modelled tower walls (centres 18.5 m apart, walls 10.3 and 11.1 m deep), so no slit opens beside the taller tower (user report 2026-12-02); OSM's 6.7 m gap is measured between outlines that include the corner turrets" }
       plan_d_m: { value: 9.0, estimate: true, note: "about the depth of the towers' walls" }
       azimuth_deg: { value: 92, measured: osm, note: "the passage runs east-west" }
       passage: { width_m: { value: 4.9, measured: osm, note: "gap between the 9 m plinth parts of the two towers (OSM 460016964/460016965); the overall gap between the tower bodies is 6.7 m" }, height_m: { value: 7.5, estimate: true, note: "pointed arch; a photo (user, 2026-12-02) shows the crown at about 2.5 van heights. Source 1 says the gate has two Gothic arches" } }
@@ -337,7 +337,7 @@
       turrets: { count: 4, top_m: { value: 54, measured: osm }, bottom_m: { value: 43, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, note: "round corner turrets with 7 m pyramid caps. A lower round stair turret (15 m, OSM way 482524686) sits on the east face." }
       passage: { width_m: { value: 6.36, source: 0, note: "the facade openings are 8.1 m wide" }, height_m: { value: 10, measured: osm, note: "min_height of the OSM outline" } }
       openings: "Sculpted facade with a pointed entrance arch, small windows and a row of royal-town coats of arms on the gallery balustrade."
-  colours: { wall: "#372927", roof: "#3F5E4F", trim: "#4A3B37", estimate: true }
+  colours: { wall: "#5A4D47", roof: "#3F5E4F", trim: "#6A5A52", estimate: true }  # blackened sandstone; OSM's #372927 rendered as pure black (user report 2026-12-02)
   materials: { wall: sandstone, roof: slate }
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Prašná_brána", title: "cs.wikipedia Prašná brána (65 m, passage 6.36 m, openings 8.1 m, gallery 44 m, 186 steps)", accessed: 2026-11-30 }
@@ -345,7 +345,7 @@
     - { url: "https://www.openstreetmap.org/way/27124370", title: "OpenStreetMap way 27124370 and parts 482524681-689", accessed: 2026-11-30 }
   verified: 2026-11-30
   confidence: medium
-  note: "Plan sizes are read from the OSM outline of the gallery parapet (corners at turret centres), so they include wall thickness; the cs.wikipedia plan description is only 'square'. Colour 'wall' is the OSM building:colour tag (blackened stone). Roof colour from cs.wikipedia (green slate), OSM says dark grey: low-certainty estimate. Orientation: facades face about 288/108 deg, i.e. almost east-west."
+  note: "Plan sizes are read from the OSM outline of the gallery parapet (corners at turret centres), so they include wall thickness; the cs.wikipedia plan description is only 'square'. Colour 'wall' is lightened from the OSM building:colour tag #372927 (blackened stone), which rendered as black. Roof colour from cs.wikipedia (green slate), OSM says dark grey: low-certainty estimate. Orientation: facades face about 288/108 deg, i.e. almost east-west."
 
 - id: dancing-house
   name: { cs: "Tančící dům", en: "Dancing House" }

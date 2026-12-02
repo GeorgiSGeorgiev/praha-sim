@@ -24,6 +24,11 @@ export class Vehicles {
   readonly hint: Int32Array;
   /** Seconds waiting (stopped at a junction, or stuck). */
   readonly wait: Float32Array;
+  /** Parking space reserved by a car about to park (parking.ts), or -1. */
+  readonly park: Int32Array;
+  /** Reservations of removed vehicles, for the parking system to release. */
+  readonly cancelled: Int32Array;
+  cancelledN = 0;
   private readonly free: Int32Array;
   private freeTop = 0;
   // ordering
@@ -48,6 +53,8 @@ export class Vehicles {
     this.next = new Int32Array(cap).fill(-1);
     this.hint = new Int32Array(cap);
     this.wait = new Float32Array(cap);
+    this.park = new Int32Array(cap).fill(-1);
+    this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
     this.order = new Int32Array(cap);
     this.rank = new Int32Array(cap);
@@ -63,6 +70,7 @@ export class Vehicles {
     this.next[i] = -1;
     this.wait[i] = 0;
     this.hint[i] = 0;
+    this.park[i] = -1;
     this.live++;
     return i;
   }
@@ -71,6 +79,10 @@ export class Vehicles {
     if (!this.alive[i]) return;
     this.alive[i] = 0;
     this.slot[i] = -1;
+    if (this.park[i]! >= 0) {
+      this.cancelled[this.cancelledN++] = this.park[i]!;
+      this.park[i] = -1;
+    }
     this.free[this.freeTop++] = i;
     this.live--;
   }

@@ -32,6 +32,8 @@ export const FLAG_DRAPE = 16;
 export interface SimBudget {
   vehicles: number;
   peds: number;
+  /** Parked cars at the kerb (they are agents too); 0 or absent turns parking off. */
+  parked?: number;
 }
 
 /** Absolute URLs of the global sim data files (absent ones are skipped by their systems). */

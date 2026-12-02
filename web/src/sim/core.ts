@@ -31,7 +31,7 @@ export class SimCore {
       if (msg.v !== PROTOCOL_VERSION)
         return [{ t: 'error', message: `protocol ${msg.v} ≠ ${PROTOCOL_VERSION}` }];
       // capacity: vehicles + pedestrians + transit sections (one tram = 3 sections)
-      this.capacity = msg.budget.vehicles + msg.budget.peds + 4096;
+      this.capacity = msg.budget.vehicles + msg.budget.peds + (msg.budget.parked ?? 0) + 4096;
       const w = createWorld(msg.seed, msg.budget, msg.data, this.capacity);
       w.time = msg.time;
       w.speed = msg.speed;

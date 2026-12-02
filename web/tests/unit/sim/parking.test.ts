@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { TrafficSystem } from '../../../src/sim/traffic';
+import { buildLinks } from '../../../src/sim/traffic/links';
+import { Parking } from '../../../src/sim/traffic/parking';
+import { createWorld } from '../../../src/sim/world';
+import { FLAG_SOURCE } from '../../../src/sim/protocol';
+import { ZONE_VISIBLE } from '../../../src/sim/lod-window';
+import { grid } from './grid';
+
+describe('kerb parking', () => {
+  it('estimates spaces by road class and has a sane occupancy profile', () => {
+    const net = grid();
+    const L = buildLinks(net);
+    const P = new Parking(net, L, 1000, null);
+    let main = 0;
+    let side = 0;
+    for (let l = 0; l < L.n; l++) {
+      const c = P.spStart[l + 1]! - P.spStart[l]!;
+      if (L.cls[l] === 3) main += c;
+      else side += c;
+      for (let k = P.spStart[l]!; k < P.spStart[l + 1]!; k++) {
+        expect(P.spS[k]!).toBeGreaterThan(5);
+        expect(P.spS[k]!).toBeLessThan(L.length[l]! - 5);
+        expect(P.linkOf(k)).toBe(l);
+      }
+    }
+    expect(main).toBe(0); // no kerb parking on main roads (estimate)
+    expect(side).toBeGreaterThan(100);
+    for (let h = 0; h < 24; h++) {
+      expect(P.occupancy(h)).toBeGreaterThan(0);
+      expect(P.occupancy(h)).toBeLessThanOrEqual(1);
+    }
+    expect(P.occupancy(3)).toBeGreaterThan(P.occupancy(10)); // fuller at night
+  });
+
+  it('fills hidden spaces only, and cars pull out and park keeping their agent id', () => {
+    const w = createWorld(5, { vehicles: 400, peds: 0, parked: 600 }, {}, 3000);
+    const sys = new TrafficSystem();
+    void sys.init(w, 0);
+    sys.setNetwork(grid(), 400, 600);
+    w.window.set({
+      poly: [400, 400, 600, 400, 600, 600, 400, 600],
+      camX: 500,
+      camZ: 500,
+      camY: 400,
+      draw: 600,
+    });
+    w.time = Date.UTC(2026, 11, 2, 7, 0); // 08:00 Prague, peak turnover
+    w.speed = 1;
+    const P = sys.parking!;
+    const seen = new Set<number>();
+    const spawnedInView: number[] = [];
+    const wasParked = new Set<number>();
+    const wasMoving = new Set<number>();
+    let unparked = 0;
+    let parkedAfterMoving = 0;
+    for (let t = 0; t < 3000; t++) {
+      w.tick++;
+      w.dt = 1;
+      sys.tick(w, 1);
+      for (let s = 0; s < w.agents.count; s++) {
+        const id = w.agents.id[s]!;
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        if (w.agents.flags[s]! & FLAG_SOURCE) continue;
+        const o = s * 4;
+        if (w.window.zone(w.agents.pos[o]!, w.agents.pos[o + 2]!) === ZONE_VISIBLE) spawnedInView.push(id);
+      }
+      w.agents.endTick(FLAG_SOURCE);
+      const V = sys.veh!;
+      for (let i = 0; i < V.n; i++) {
+        if (!V.alive[i]) continue;
+        const id = w.agents.id[V.slot[i]!]!;
+        if (wasParked.has(id) && !wasMoving.has(id)) unparked++;
+        wasMoving.add(id);
+      }
+      for (let k = 0; k < P.spaces; k++) {
+        const slot = P.spSlot[k]!;
+        if (slot < 0) continue;
+        const id = w.agents.id[slot]!;
+        if (wasMoving.has(id) && !wasParked.has(id)) parkedAfterMoving++;
+        wasParked.add(id);
+      }
+    }
+    expect(P.parked).toBeGreaterThan(50);
+    expect(P.parked).toBeLessThanOrEqual(600);
+    expect(spawnedInView).toEqual([]);
+    expect(P.departed).toBeGreaterThan(0);
+    expect(P.arrived).toBeGreaterThan(0);
+    expect(unparked).toBeGreaterThan(0); // a parked car drove off as the same agent
+    expect(parkedAfterMoving).toBeGreaterThan(0); // a moving car parked as the same agent
+    // reservations are never leaked: every -2 belongs to a live vehicle heading for it
+    const V = sys.veh!;
+    const held = new Set<number>();
+    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.park[i]! >= 0) held.add(V.park[i]!);
+    for (let k = 0; k < P.spaces; k++) if (P.spSlot[k] === -2) expect(held.has(k)).toBe(true);
+  });
+});

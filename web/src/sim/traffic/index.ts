@@ -1,9 +1,11 @@
 // Micro traffic (ARCHITECTURE §7.3): cars near the camera on the real OSM graph. Intelligent Driver
 // Model car-following per lane, fixed-time signals, priority to the bigger road at unsignalled
 // junctions, turn choice weighted by the macro flows. The LOD window (window.ts) decides where
-// vehicles may appear and disappear.
+// vehicles may appear and disappear. Kerb parking (parking.ts) is a source and sink in view: cars pull
+// out of and into spaces keeping their agent id.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
+import { kindLook } from '../kinds';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import { ZONE_OUTSIDE } from '../lod-window';
 import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
@@ -11,6 +13,7 @@ import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { IDM, idmAccel, integrateInto } from './idm';
 import { buildLinks, LANE_W, linkPoint, linkTunnel, type Links } from './links';
+import { Parking } from './parking';
 import { AMBER, GREEN, Signals } from './signals';
 import { Vehicles } from './vehicles';
 import { TrafficWindow } from './window';
@@ -21,6 +24,10 @@ const YIELD_ZONE_M = 35;
 const MAX_WAIT_S = 15;
 const STUCK_S = 90;
 const LANE_SHIFT_MPS = 1.6;
+/** Chance that a car entering a street with free kerb spaces below the hour's occupancy parks there. */
+const PARK_P = 0.06;
+/** A parking car starts easing to the kerb this far before its space (m). */
+const PARK_EASE_M = 25;
 
 export class TrafficSystem implements SimSystem {
   readonly name = 'traffic';
@@ -28,9 +35,12 @@ export class TrafficSystem implements SimSystem {
   links: Links | null = null;
   veh: Vehicles | null = null;
   demand: Demand | null = null;
+  parking: Parking | null = null;
   private signals: Signals | null = null;
   private window: TrafficWindow | null = null;
   private owner = 0;
+  /** The world during parkingTick (for the launch callback, which must not be a per-tick closure). */
+  private world: SimWorld | null = null;
   /** Agent time (s) since start: drives the signal cycles. */
   private t = 0;
   private hour = 8;
@@ -56,13 +66,17 @@ export class TrafficSystem implements SimSystem {
     this.owner = owner;
     if (!w.data.network) return;
     try {
-      this.setNetwork(decodeNetwork(await fetchBinary(w.data.network)), w.budget.vehicles);
+      this.setNetwork(
+        decodeNetwork(await fetchBinary(w.data.network)),
+        w.budget.vehicles,
+        w.budget.parked ?? 0,
+      );
     } catch (err) {
       console.warn('network data not loaded', err);
     }
   }
 
-  setNetwork(net: NetworkData, budget: number): void {
+  setNetwork(net: NetworkData, budget: number, parked = 0): void {
     const links = buildLinks(net);
     this.net = net;
     this.links = links;
@@ -70,6 +84,7 @@ export class TrafficSystem implements SimSystem {
     this.demand = new Demand(links);
     this.signals = new Signals(net, links);
     this.window = new TrafficWindow(net, links, this.demand, budget);
+    this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     this.entered = new Int32Array(links.laneKeys).fill(-1);
     this.eta = new Float32Array(links.n).fill(Infinity);
     this.etaNext = new Float32Array(links.n).fill(Infinity);
@@ -98,7 +113,52 @@ export class TrafficSystem implements SimSystem {
     }
     this.place(w);
     this.window.update(w, V, this.owner, this.hour);
+    if (this.parking) this.parkingTick(w, dt);
   }
+
+  /** Releases reservations of removed cars, fills and drops parked cars, and lets cars pull out. */
+  private parkingTick(w: SimWorld, dt: number): void {
+    const P = this.parking!;
+    const V = this.veh!;
+    const win = this.window!;
+    this.world = w;
+    for (let k = 0; k < V.cancelledN; k++) P.release(V.cancelled[k]!);
+    V.cancelledN = 0;
+    if (!w.window.ready) return;
+    if (win.seeding || w.tick % 5 === 0) {
+      P.fill(w, this.owner, win.links, win.linkCount, this.hour, win.seeding);
+      P.drop(w);
+    }
+    if (dt > 0) {
+      V.sort(this.links!);
+      P.depart(w, this.hour, dt, this.launch);
+    }
+  }
+
+  /** A parked car in space k on link l pulls out into the kerb lane (same agent), if there is room. */
+  private readonly launch = (k: number, l: number, slot: number): boolean => {
+    const L = this.links!;
+    const V = this.veh!;
+    const P = this.parking!;
+    const kind = P.spKind[k]!;
+    const len = kindLook(kind).length;
+    const lane = L.lanes[l]! - 1;
+    const s = P.spS[k]! + len / 2;
+    if (V.live >= V.cap || !this.window!.roomAt(V, l, lane, s, len, 10)) return false;
+    const i = V.add();
+    V.slot[i] = slot;
+    V.kind[i] = kind;
+    V.link[i] = l;
+    V.lane[i] = lane;
+    V.s[i] = s;
+    V.v[i] = 0;
+    V.len[i] = len;
+    const w = this.world!;
+    V.v0f[i] = 0.85 + w.rng.next() * 0.3;
+    V.lat[i] = P.kerbLat(l);
+    V.heading[i] = w.agents.pos[slot * 4 + 3]!;
+    return true;
+  };
 
   /** One IDM substep for every vehicle. */
   private step(w: SimWorld, dt: number): void {
@@ -154,6 +214,18 @@ export class TrafficSystem implements SimSystem {
               vl = V.v[j]!;
             }
           }
+        }
+      }
+      const pk = V.park[i]!;
+      if (pk >= 0) {
+        // stop with the front at the end of the reserved space; overshot (pushed on): give up
+        const stopS = this.parking!.spS[pk]! + V.len[i]! / 2;
+        if (V.s[i]! > stopS + 2) {
+          this.parking!.release(pk);
+          V.park[i] = -1;
+        } else if (stopS - V.s[i]! + IDM.s0 < gap) {
+          gap = stopS - V.s[i]! + IDM.s0;
+          vl = 0;
         }
       }
       const v0 = L.speed[l]! * V.v0f[i]!;
@@ -231,6 +303,16 @@ export class TrafficSystem implements SimSystem {
     V.next[i] = -1;
     V.hint[i] = 0;
     V.wait[i] = 0;
+    const P = this.parking;
+    if (P && lane === L.lanes[n]! - 1 && P.canPark(V.kind[i]!) && w.rng.next() < PARK_P) {
+      if (P.linkOccupancy(n) < P.occupancy(this.hour)) {
+        const k = P.freeAhead(n, over + 20);
+        if (k >= 0) {
+          P.reserve(k);
+          V.park[i] = k;
+        }
+      }
+    }
   }
 
   remove(w: SimWorld, i: number, fade: boolean): void {
@@ -250,7 +332,9 @@ export class TrafficSystem implements SimSystem {
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i]) continue;
       const l = V.link[i]!;
-      const target = L.offset0[l]! + V.lane[i]! * LANE_W;
+      const pk = V.park[i]!;
+      const toSpace = pk >= 0 ? this.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
+      const target = toSpace < PARK_EASE_M ? this.parking!.kerbLat(l) : L.offset0[l]! + V.lane[i]! * LANE_W;
       const dl = target - V.lat[i]!;
       const maxShift = LANE_SHIFT_MPS * Math.max(w.dt, 0.1);
       V.lat[i] = V.lat[i]! + Math.max(-maxShift, Math.min(maxShift, dl));
@@ -272,6 +356,14 @@ export class TrafficSystem implements SimSystem {
       else if (dh < -Math.PI) dh += 2 * Math.PI;
       V.heading[i] = V.heading[i]! + dh * Math.min(1, step * Math.max(V.v[i]!, 2) * 0.5);
       const slot = V.slot[i]!;
+      if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
+        // at the kerb and stopped: the car is parked (same agent, now a parked car)
+        V.park[i] = -1;
+        this.parking!.occupy(w, pk, slot, V.kind[i]!, l, false);
+        this.parking!.arrived++;
+        V.remove(i);
+        continue;
+      }
       const drape = Number.isNaN(pt[1]!);
       w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
@@ -284,6 +376,7 @@ export class TrafficSystem implements SimSystem {
       vehicles: this.veh?.live ?? 0,
       ...this.counters,
       ...(this.window?.stats() ?? {}),
+      ...(this.parking?.stats() ?? {}),
     };
   }
 }

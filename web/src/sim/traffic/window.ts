@@ -36,6 +36,8 @@ export class TrafficWindow {
   private readonly lastSource: Float32Array;
   private readonly pt = new Float64Array(5);
   private seed = 0;
+  /** True while the view is seeded after a jump (this tick). */
+  seeding = false;
   private t = 0;
   private spawned = 0;
   private thinned = 0;
@@ -116,7 +118,7 @@ export class TrafficWindow {
     this.t += w.dt;
     if (w.jumped) this.seed = SEED_TICKS;
     this.collect(w);
-    const seeding = this.seed > 0;
+    const seeding = (this.seeding = this.seed > 0);
     if (seeding) this.seed--;
     V.sort(this.L);
     const L = this.L;
@@ -139,6 +141,15 @@ export class TrafficWindow {
       if (this.source[l] && !seeding) this.trySource(w, V, owner, l, hour);
     }
     if (V.live > this.budget) this.thin(w, V);
+  }
+
+  /** Links under the current window (valid until the next update). */
+  get links(): Int32Array {
+    return this.list;
+  }
+
+  get linkCount(): number {
+    return this.listN;
   }
 
   /** Fixed fraction in [0, 1) per lane key. */
@@ -199,7 +210,7 @@ export class TrafficWindow {
   }
 
   /** No vehicle within `room` metres of s on this lane (lane arrays sorted by s this tick). */
-  private roomAt(V: Vehicles, l: number, lane: number, s: number, vlen: number, room: number): boolean {
+  roomAt(V: Vehicles, l: number, lane: number, s: number, vlen: number, room: number): boolean {
     const key = this.L.laneBase[l]! + lane;
     const need = Math.max(room, vlen + IDM.s0 + 2);
     for (let r = V.laneStart[key]!; r < V.laneStart[key + 1]!; r++) {

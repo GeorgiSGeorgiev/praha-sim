@@ -1,0 +1,257 @@
+// On-street parking (docs/m4-plan.md part 6). Each directed link has kerb spaces on its right side
+// (from OSM parking tags via network.bin when packed, else an estimate by road class). Parked cars are
+// ordinary agents standing still. They are a natural source and sink in view: a car that leaves its
+// space becomes a moving vehicle with the same id, and a moving car that parks keeps its id. Spaces
+// out of view are filled or emptied to the hour's occupancy (an estimate) without being seen, and
+// parked cars well outside the buffer are dropped.
+import { KIND, kindLook } from '../kinds';
+import { FLAG_DRAPE, FLAG_SOURCE } from '../protocol';
+import type { SimWorld } from '../world';
+import { LANE_W, linkPoint, type Links } from './links';
+import type { NetworkData } from '../data/network';
+
+/** Kerb length per parallel space (m). */
+export const SPACE_M = 6;
+/** No spaces this close to either end of a link (junctions, crossings). */
+const END_CLEAR_M = 10;
+/** Distance from the kerb lane's centre to a parked car's centre (m). */
+const KERB_OFFSET_M = LANE_W / 2 + 1.1;
+/** Share of spaces taken by hour (residential and mixed streets, estimate). */
+const OCCUPANCY = [
+  0.9, 0.9, 0.9, 0.9, 0.88, 0.85, 0.8, 0.72, 0.68, 0.7, 0.72, 0.74, 0.75, 0.75, 0.74, 0.74, 0.76, 0.8, 0.84,
+  0.86, 0.88, 0.89, 0.9, 0.9,
+];
+/** Departures per occupied space per hour (estimate): busy by day, quiet at night. */
+const TURNOVER = [
+  0.02, 0.01, 0.01, 0.01, 0.03, 0.06, 0.12, 0.18, 0.16, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.14, 0.16, 0.16,
+  0.14, 0.1, 0.08, 0.06, 0.04, 0.03,
+];
+/** Estimated spaces per metre of kerb on the right side by road class 1–9 (no data): none on main roads. */
+const KERB_SHARE = [0, 0, 0, 0, 0.15, 0.45, 0.55, 0.6, 0.3, 0.2];
+
+export class Parking {
+  /** Spaces per link (CSR): first space of link l is spStart[l]. */
+  readonly spStart: Int32Array;
+  /** Space centre: distance along its link (m). */
+  readonly spS: Float32Array;
+  /** Agent slot of the parked car, -1 empty, -2 reserved by an arriving car. */
+  readonly spSlot: Int32Array;
+  readonly spKind: Uint8Array;
+  /** Fixed per-space fraction in [0, 1): a space is taken when it is below the occupancy. */
+  private readonly spFrac: Float32Array;
+  /** Occupied spaces (indices), for the departure and drop passes. */
+  private readonly occ: Int32Array;
+  private occN = 0;
+  private readonly occAt: Int32Array;
+  private readonly pt = new Float64Array(5);
+  parked = 0;
+  departed = 0;
+  arrived = 0;
+
+  constructor(
+    private readonly net: NetworkData,
+    private readonly L: Links,
+    private readonly budget: number,
+    /** Spaces per link from the data (network.bin section 4), or null for the estimate. */
+    capacity: Uint16Array | null,
+  ) {
+    const n = L.n;
+    this.spStart = new Int32Array(n + 1);
+    for (let l = 0; l < n; l++) {
+      let c = 0;
+      if (L.valid[l]) {
+        const usable = Math.max(0, L.length[l]! - 2 * END_CLEAR_M);
+        const max = Math.floor(usable / SPACE_M);
+        c = capacity
+          ? Math.min(capacity[l]!, max)
+          : Math.floor((usable * (KERB_SHARE[L.cls[l]!] ?? 0)) / SPACE_M);
+      }
+      this.spStart[l + 1] = this.spStart[l]! + c;
+    }
+    const total = this.spStart[n]!;
+    this.spS = new Float32Array(total);
+    this.spSlot = new Int32Array(total).fill(-1);
+    this.spKind = new Uint8Array(total);
+    this.spFrac = new Float32Array(total);
+    this.occ = new Int32Array(total);
+    this.occAt = new Int32Array(total).fill(-1);
+    for (let l = 0; l < n; l++) {
+      const a = this.spStart[l]!;
+      const c = this.spStart[l + 1]! - a;
+      if (!c) continue;
+      // spread the spaces evenly over the usable kerb
+      const usable = L.length[l]! - 2 * END_CLEAR_M;
+      const pitch = usable / c;
+      for (let k = 0; k < c; k++) {
+        this.spS[a + k] = END_CLEAR_M + pitch * (k + 0.5);
+        this.spFrac[a + k] = (Math.imul(a + k + 7, 2654435761) >>> 8) / 16777216;
+      }
+    }
+  }
+
+  get spaces(): number {
+    return this.spS.length;
+  }
+
+  /** Lateral offset of a parked car's centre on link l (m right of the centreline). */
+  kerbLat(l: number): number {
+    return this.L.offset0[l]! + (this.L.lanes[l]! - 1) * LANE_W + KERB_OFFSET_M;
+  }
+
+  occupancy(h: number): number {
+    return OCCUPANCY[Math.floor(h) % 24]!;
+  }
+
+  turnover(h: number): number {
+    return TURNOVER[Math.floor(h) % 24]!;
+  }
+
+  /** Free space on link l at or beyond s (m), nearest first; -1 if none. */
+  freeAhead(l: number, s: number): number {
+    for (let k = this.spStart[l]!; k < this.spStart[l + 1]!; k++) {
+      if (this.spS[k]! >= s && this.spSlot[k] === -1) return k;
+    }
+    return -1;
+  }
+
+  /** Share of link l's spaces that are taken or reserved. */
+  linkOccupancy(l: number): number {
+    const a = this.spStart[l]!;
+    const c = this.spStart[l + 1]! - a;
+    if (!c) return 1;
+    let t = 0;
+    for (let k = a; k < a + c; k++) if (this.spSlot[k] !== -1) t++;
+    return t / c;
+  }
+
+  /** Link of space k (binary search over spStart). */
+  linkOf(k: number): number {
+    let lo = 0;
+    let hi = this.L.n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.spStart[mid]! <= k) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  /**
+   * Puts agent `slot` in space k. A filled space places it at the kerb (agent positions are the
+   * car's front, like moving cars); a car that parked itself (`place` false) stays where it stopped.
+   */
+  occupy(w: SimWorld, k: number, slot: number, kind: number, l: number, place = true): void {
+    this.spSlot[k] = slot;
+    this.spKind[k] = kind;
+    if (place) {
+      linkPoint(this.net, this.L, l, this.spS[k]! + kindLook(kind).length / 2, this.kerbLat(l), 0, this.pt);
+      const drape = Number.isNaN(this.pt[1]!);
+      w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
+      w.agents.flags[slot] = (w.agents.flags[slot]! & FLAG_SOURCE) | (drape ? FLAG_DRAPE : 0);
+    }
+    this.occAt[k] = this.occN;
+    this.occ[this.occN++] = k;
+    this.parked++;
+  }
+
+  /** Space k is left (the car drove off or was dropped): returns its agent slot. */
+  vacate(k: number): number {
+    const slot = this.spSlot[k]!;
+    this.spSlot[k] = -1;
+    const at = this.occAt[k]!;
+    if (at >= 0) {
+      const last = this.occ[--this.occN]!;
+      this.occ[at] = last;
+      this.occAt[last] = at;
+      this.occAt[k] = -1;
+    }
+    this.parked--;
+    return slot;
+  }
+
+  /** A car on its way to space k holds it (V.park); released if it gives up or is removed. */
+  reserve(k: number): void {
+    this.spSlot[k] = -2;
+  }
+
+  release(k: number): void {
+    if (this.spSlot[k] === -2) this.spSlot[k] = -1;
+  }
+
+  /** Cars that may park (taxis and trucks do not). */
+  canPark(kind: number): boolean {
+    return kind === KIND.car || kind === KIND.van;
+  }
+
+  /**
+   * Fill hidden empty spaces of the window's links to the hour's occupancy (and empty hidden ones
+   * above it); while `seeding` after a jump, spaces in view too. Called once per tick.
+   */
+  fill(w: SimWorld, owner: number, links: Int32Array, n: number, h: number, seeding: boolean): void {
+    const target = this.occupancy(h);
+    for (let j = 0; j < n; j++) {
+      const l = links[j]!;
+      const a = this.spStart[l]!;
+      const b = this.spStart[l + 1]!;
+      if (a === b) continue;
+      const lat = this.kerbLat(l);
+      for (let k = a; k < b; k++) {
+        const want = this.spFrac[k]! < target;
+        const slot = this.spSlot[k]!;
+        if (want === slot >= 0 || slot === -2) continue;
+        linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
+        const x = this.pt[0]!;
+        const z = this.pt[2]!;
+        if (!(seeding ? w.window.zone(x, z) !== 2 : w.window.hidden(x, z))) continue;
+        if (want) {
+          if (this.parked >= this.budget) continue;
+          const kind = this.pickKind(k);
+          const s = w.agents.spawn(owner, kind, 0);
+          if (s < 0) return;
+          this.occupy(w, k, s, kind, l);
+        } else {
+          w.agents.despawn(this.vacate(k), false);
+        }
+      }
+    }
+  }
+
+  /** Parked cars well outside the buffer are dropped (every tick, over the occupied list). */
+  drop(w: SimWorld): void {
+    for (let i = this.occN - 1; i >= 0; i--) {
+      const k = this.occ[i]!;
+      const slot = this.spSlot[k]!;
+      const o = slot * 4;
+      if (w.window.farOutside(w.agents.pos[o]!, w.agents.pos[o + 2]!))
+        w.agents.despawn(this.vacate(k), false);
+    }
+  }
+
+  /**
+   * Cars leaving their space this tick (rate by hour): calls `launch` for each, which turns the car
+   * into a moving vehicle with the same agent, or returns false when the lane has no room.
+   */
+  depart(w: SimWorld, h: number, dt: number, launch: (k: number, l: number, slot: number) => boolean): void {
+    const p = (this.turnover(h) * dt) / 3600;
+    if (p <= 0) return;
+    for (let i = this.occN - 1; i >= 0; i--) {
+      if (w.rng.next() >= p) continue;
+      const k = this.occ[i]!;
+      const l = this.linkOf(k);
+      const slot = this.spSlot[k]!;
+      if (launch(k, l, slot)) {
+        this.vacate(k);
+        this.departed++;
+      }
+    }
+  }
+
+  private pickKind(k: number): number {
+    const r = this.spFrac[(k * 7 + 3) % this.spFrac.length]!;
+    return r < 0.9 ? KIND.car : KIND.van;
+  }
+
+  stats(): Record<string, number> {
+    return { spaces: this.spaces, parked: this.parked, departed: this.departed, arrived: this.arrived };
+  }
+}

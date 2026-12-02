@@ -108,7 +108,9 @@ All records also carry the common fields (`id`, `name`, `sources`, `verified`, `
 
 ## Workflow
 1. Batch the research with the `fact-researcher` agent: give it the file, the target list and this skill name.
-2. Validate:
+   - **At most 4 researchers at once.** Six in parallel hit the 5-hour usage limit in M3.
+   - **Parallel briefs list the siblings:** the ids, objects and areas every other running batch covers, so no two batches research the same object.
+2. Validate (the researcher runs both before returning; re-run them after merging batches):
    - `uv run pp.py validate-curated`: schema check, duplicate IDs, coordinates inside the Prague boundary, sources present. Content files are checked by `prague_pipeline/content/schema.py`.
    - `uv run pp.py check-coords --area pilot`: each position against its OSM object (20 m node, 25 m outline) and Wikidata point (150 m). A failure stops `15_content`.
 3. Spot-check about 10% of new records yourself, especially numbers and coordinates.

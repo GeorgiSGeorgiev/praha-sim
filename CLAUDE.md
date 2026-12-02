@@ -60,6 +60,10 @@ A browser 3D simulation of **real, present-day Prague**. It is a sandbox with in
 - **Python:** `ruff` formatting; type hints. Each stage reads `data/build/<area>/<prev>` and writes `data/build/<area>/<stage>`; it is idempotent and logs counts.
 - **Commits:** small and scoped, message prefix by area (`web:`, `pipeline:`, `data:`, `docs:`, `claude:`).
 
+## Testing notes
+- e2e on CI runs on SwiftShader (software WebGL, several times slower than the dev PC). Never assert on transient UI (notices, toasts). Give flights and tile loads at least 60 s.
+- Screenshot helpers live in `web/tests/e2e/tools/` (`look.mjs` scene points + contact sheet, `sheet.mjs`, `screenshot.mjs`, `shot-search.mjs`) and `web/tests/visual/hotspots.mjs` (reported spots, landmarks, portals). Use them; do not write temporary scripts in the repo.
+
 ## Skills and agents (use them; they exist to save tokens)
 - **Skills:**
   - `prague-data`: pipeline work
@@ -74,7 +78,7 @@ A browser 3D simulation of **real, present-day Prague**. It is a sandbox with in
   - `test-runner`: runs tests, returns failures only
   - `perf-reviewer`: read-only diff review
   - `visual-reviewer`: scores benchmark screenshots
-- Delegate web research and test or benchmark runs. Keep architecture, simulation algorithms, shaders and facade system design in the main session.
+- Delegate web research and test or benchmark runs: at most 4 `fact-researcher`s in parallel, and each parallel brief lists what the sibling batches cover. Keep architecture, simulation algorithms, shaders and facade system design in the main session.
 
 ## Milestones (ARCHITECTURE §11)
 M0 setup → M1 pilot pipeline → M2 renderer → **M2b Prague look** → M3 content → M4 simulation core → M5 logistics → M6 events → M7 environment → M8 citizens and constructions → M9 scale-up and release.

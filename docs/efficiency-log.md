@@ -362,3 +362,13 @@ Track whether that actually happens.
   - Nothing reproduces CI's slow frames locally. Time-based fades and tick-based seeding diverge only there.
   - User screenshots carry no coordinates. A "copy view link" in the UI would save the hunt.
 - Setup change proposed: a `?view=x,z,d,h,p` URL parameter, plus a "share view" button, for bug reports (not applied; it is product work).
+
+### 2026-12-02 — setup — apply the interim efficiency report's setup changes
+- Outcome: done. All five proposals applied (see `docs/EFFICIENCY_REPORT.md`). The stale `praha-ab` worktree entry was pruned from git (`git worktree prune`); the folder was already gone and had no branch.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 10
+- Rework: none
+- Helped: the report named each change concretely, so there was nothing to decide.
+- Hurt / missing: agent frontmatter cannot limit Bash to single commands, so the researcher's validator-only shell is a written rule.
+- Setup change applied: the five above.

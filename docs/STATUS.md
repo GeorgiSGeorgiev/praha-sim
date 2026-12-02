@@ -14,8 +14,8 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
 ## M3 — Content (done 2026-12-02)
 - 343 of 347 located records coordinate-checked. The 4 unconfirmed are not shipped: 3 street-art pieces and the Wenceslas Square rink.
 - `15_content` stage; discovery and collection; services lens; "About the data" dialog.
-- Interim efficiency report: `docs/EFFICIENCY_REPORT.md`.
-- User fix lists of 2026-12-02 (three rounds) pushed (236de6c). The visual check tool is `web/tests/visual/hotspots.mjs`.
+- Interim efficiency report: `docs/EFFICIENCY_REPORT.md`; its five setup changes are applied (2026-12-02).
+- User fix lists of 2026-12-02 (three rounds) pushed (236de6c). Visual check tools: `web/tests/visual/hotspots.mjs` and `web/tests/e2e/tools/`.
 - Open:
   - item 4 (rail and tram on several levels, e.g. Wilsonova);
   - a yard portal just outside the pilot raises a hump across tracks;
@@ -33,13 +33,6 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
 - Low-confidence landmark positions
 
 ## Blockers / decisions for you
-- **Setup changes** proposed in the efficiency report (still waiting):
-  - researcher shell for the validators;
-  - briefs that list sibling batches;
-  - at most 4 parallel researchers;
-  - helpers kept in `tests/e2e/tools/`;
-  - a CLAUDE.md testing note.
-- **Temporary worktree** `D:\Programming\ai_projects\praha-ab`: the sandbox blocks its removal.
 - **Carried over:**
   - Era accuracy is 57.4 % against the 85 % target.
   - Orthophoto roof colours have no stated licence.

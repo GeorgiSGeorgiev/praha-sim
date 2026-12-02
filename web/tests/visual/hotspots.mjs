@@ -11,6 +11,7 @@
 // GPU=0 uses SwiftShader (slow); the default is the real GPU.
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { contactSheet } from '../e2e/tools/sheet.mjs';
 
 const args = process.argv.slice(2);
 const out = args[0];
@@ -113,18 +114,7 @@ for (const v of views) {
 // contact sheets, 12 shots each (3 x 4), captions in the corner
 for (let s = 0; s * 12 < shots.length; s++) {
   const part = shots.slice(s * 12, s * 12 + 12);
-  const cells = part
-    .map((f) => {
-      const b64 = readFileSync(f).toString('base64');
-      return `<figure><img src="data:image/png;base64,${b64}"><figcaption>${f.split(/[\\/]/).pop()}</figcaption></figure>`;
-    })
-    .join('');
-  const sheet = await browser.newPage({ viewport: { width: 1440, height: 400 } });
-  await sheet.setContent(
-    `<style>body{margin:0;display:grid;grid-template-columns:repeat(3,480px);font:12px sans-serif}figure{margin:0;position:relative}img{width:480px;display:block}figcaption{position:absolute;top:0;left:0;background:#000;color:#fff;padding:1px 4px}</style>${cells}`,
-  );
-  await sheet.screenshot({ path: `${out}/_sheet-${String(s + 1).padStart(2, '0')}.png`, fullPage: true });
-  await sheet.close();
+  await contactSheet(browser, part, `${out}/_sheet-${String(s + 1).padStart(2, '0')}.png`);
 }
 writeFileSync(`${out}/_list.txt`, shots.join('\n'));
 console.log(`${shots.length} shots, ${Math.ceil(shots.length / 12)} sheets in ${out}`);

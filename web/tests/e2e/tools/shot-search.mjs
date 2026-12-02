@@ -1,12 +1,12 @@
 // Dev helper: screenshot after searching a place and opening it in the info panel.
 // Usage (in web/, with `npm run preview` or `npm run dev` running):
-//   node tests/e2e/shot-search.mjs out.png "<search text>" ["?query"] [lang]
+//   node tests/e2e/tools/shot-search.mjs out.png "<search text>" ["?query"] [lang]
 // BASE defaults to http://localhost:4173 (preview). GPU=1 uses the real GPU; otherwise SwiftShader.
 import { chromium } from '@playwright/test';
 
 const [out, text, query = '?pause=1&t=11:00&season=summer', lang = 'en'] = process.argv.slice(2);
 if (!out || !text) {
-  console.error('usage: node tests/e2e/shot-search.mjs out.png "search text" ["?query"] [lang]');
+  console.error('usage: node tests/e2e/tools/shot-search.mjs out.png "search text" ["?query"] [lang]');
   process.exit(1);
 }
 const base = process.env.BASE ?? 'http://localhost:4173/';

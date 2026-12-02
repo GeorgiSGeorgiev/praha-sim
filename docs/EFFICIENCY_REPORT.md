@@ -60,9 +60,16 @@ M3 research by batch:
 - The pipeline now refuses an id used by two content files. A record with no OSM or Wikidata id is shipped only when it lies on a building wall, and `extent_m` covers long structures.
 - e2e tests never click transient UI (notices). They open finds through the collection, and they wait for the expected search result before pressing Enter.
 
-### Proposed setup changes (for your approval; not applied)
+### Proposed setup changes (approved and applied 2026-12-02)
 1. **Give `fact-researcher` a narrow shell** (only `uv run pp.py validate-curated` and `pp check-coords`), so a batch comes back already validated. This saves one main-session round-trip per batch.
 2. **Tell researchers about siblings.** The brief for parallel batches should list the ids and objects the other batches cover. Each researcher should also Grep every content file before choosing an object, not only its own type.
 3. **Cap parallel researchers at 4.** Six at once hit the 5-hour usage limit in M3, and two batches had to be resumed.
 4. **Keep the screenshot helpers in the repo** (`web/tests/e2e/tools/`: look-at-spots, contact sheet, search-and-shoot) instead of rewriting temporary scripts each session. One of those temporary scripts was committed by mistake.
 5. **Add a testing note to CLAUDE.md:** "e2e on CI runs on SwiftShader. Never assert on transient UI. Give flights and tile loads at least 60 s."
+
+How they were applied:
+- 1: `fact-researcher` has `Bash`, and its rules allow only the two validators. The limit is a rule in the agent file, not a hard block: the frontmatter cannot narrow Bash to single commands. Its report now ends with the validator results.
+- 2: the agent Greps every curated file before choosing an object; parallel briefs list the sibling batches (curate-facts workflow, CLAUDE.md).
+- 3: the cap of 4 is in the curate-facts workflow and CLAUDE.md.
+- 4: the helpers are in `web/tests/e2e/tools/`: `look.mjs` (new: scene points, phone viewport, contact sheet), `sheet.mjs` (new, also used by `hotspots.mjs`), and the moved `screenshot.mjs` and `shot-search.mjs`.
+- 5: CLAUDE.md has a "Testing notes" section.

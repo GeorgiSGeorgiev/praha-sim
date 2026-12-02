@@ -49,7 +49,7 @@ node tests/visual/hotspots.mjs <outdir> --set landmarks          # every landmar
 node tests/visual/hotspots.mjs <outdir> --set portals            # every tunnel portal, front + above
 node tests/visual/hotspots.mjs <outdir> --set markers            # every curiosity / street-art marker
 ```
-Each run writes `_sheet-NN.png` contact sheets (12 shots). Add every new trouble spot the user reports to `tests/visual/hotspots.json`. Look for holes, floating parts, doubled domes or towers, see-through openings, stepped or broken tracks and decks, and markers above or inside buildings.
+For ad-hoc points, `node tests/e2e/tools/look.mjs <outdir> '[["name",x,z,d,h,p],…]'` (VP=phone for a Pixel 7 viewport); `tests/e2e/tools/sheet.mjs` makes a contact sheet of any PNGs. Each hotspots run writes `_sheet-NN.png` contact sheets (12 shots). Add every new trouble spot the user reports to `tests/visual/hotspots.json`. Look for holes, floating parts, doubled domes or towers, see-through openings, stepped or broken tracks and decks, and markers above or inside buildings.
 
 ## Lessons (M2b)
 - Never use `flat` varyings in building shaders: on Windows, ANGLE (D3D11) rewrites every indexed draw for them, which doubled the frame time on the UHD 630. Values that are constant per quad interpolate exactly anyway.

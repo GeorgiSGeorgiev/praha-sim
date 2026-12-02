@@ -1,0 +1,46 @@
+// Dev helper: look at any scene points (the camera of window.__praha.look) and write one shot each
+// plus a contact sheet. For ad-hoc checks; fixed trouble spots belong in tests/visual/hotspots.json.
+// Usage (in web/, with `npm run preview` on BASE, default http://localhost:4173):
+//   node tests/e2e/tools/look.mjs <outdir> '[["name", x, z, dist, heading, pitch], …]' ["?query"]
+// Scene x = east, z = −north (metres from Old Town Square). VP=phone uses a Pixel 7 viewport.
+// GPU=0 uses SwiftShader (like CI, slow); the default is the real GPU.
+import { chromium, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { contactSheet } from './sheet.mjs';
+
+const [out, json, query = '?pause=1&t=11:00&season=summer'] = process.argv.slice(2);
+if (!out || !json) {
+  console.error(`usage: node tests/e2e/tools/look.mjs outdir '[["name",x,z,d,h,p],…]' ["?query"]`);
+  process.exit(1);
+}
+mkdirSync(out, { recursive: true });
+const base = process.env.BASE ?? 'http://localhost:4173/';
+const args =
+  process.env.GPU === '0'
+    ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+    : ['--enable-gpu', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, args });
+const ctx = await browser.newContext(
+  process.env.VP === 'phone' ? { ...devices['Pixel 7'] } : { viewport: { width: 960, height: 640 } },
+);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.error('pageerror', e.message));
+page.on('console', (m) => {
+  if (m.type() === 'error') console.error('console', m.text().slice(0, 300));
+});
+await page.goto(new URL(query, base).href);
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
+await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
+const shots = [];
+for (const [name, x, z, d, h, p] of JSON.parse(json)) {
+  await page.evaluate((a) => window.__praha.look(...a), [x, z, d, h, p]);
+  await page.waitForTimeout(600);
+  await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const file = `${out}/${name}.png`;
+  await page.screenshot({ path: file });
+  shots.push(file);
+}
+await contactSheet(browser, shots, `${out}/_sheet.png`);
+console.log(`${shots.length} shots and _sheet.png in ${out}`);
+await browser.close();

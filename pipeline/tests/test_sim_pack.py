@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -22,8 +23,9 @@ def _decode(name: str):
 
 
 def test_fixture_files_are_current():
-    assert (FIX / "network_fixture.bin.gz").read_bytes() == fx.network()
-    assert (FIX / "transit_fixture.bin.gz").read_bytes() == fx.transit()
+    # compare the payload: the gzip header's OS byte differs between Windows and Linux
+    assert gzip.decompress((FIX / "network_fixture.bin.gz").read_bytes()) == gzip.decompress(fx.network())
+    assert gzip.decompress((FIX / "transit_fixture.bin.gz").read_bytes()) == gzip.decompress(fx.transit())
     expected = json.loads((FIX / "sim_fixture.json").read_text(encoding="utf-8"))
     assert expected["network"] == fx.expected(fx.network()) and expected["transit"] == fx.expected(
         fx.transit()

@@ -170,7 +170,9 @@ export class TrafficWindow {
       const vlen = kindLook(kind).length;
       if (!this.roomAt(V, l, lane, s, vlen, Math.min(spacing, 30))) continue;
       const v = equilibriumSpeed(spacing, vlen, L.speed[l]!);
-      this.spawnAt(w, V, owner, kind, l, lane, s, v, 0);
+      // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
+      const flags = seeding && !w.window.hidden(this.pt[0]!, this.pt[2]!) ? FLAG_SOURCE : 0;
+      this.spawnAt(w, V, owner, kind, l, lane, s, v, flags);
       this.spawned++;
       return;
     }

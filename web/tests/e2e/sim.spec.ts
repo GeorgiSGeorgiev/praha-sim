@@ -88,7 +88,7 @@ test('transit vehicles are where the PID timetable puts them', async () => {
   expect(missing.slice(0, 10)).toEqual([]);
 });
 
-type Pops = { popIn: number; popOut: number; frames: number; inView: number; events: unknown[] };
+type Pops = { popIn: number; popOut: number; frames: number; gapFrames: number; inView: number; events: unknown[] };
 type PanApi = {
   find(name: string, kind?: number): Promise<{ x: number; z: number } | null>;
   look(x: number, z: number, d: number, h: number, p: number): void;
@@ -170,6 +170,7 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
     await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.sim().tick),
   );
   expect(pops.frames).toBeGreaterThan(30);
+  expect(pops.gapFrames).toBeLessThan(pops.frames / 4); // stalled frames are skipped, but must stay rare
   expect(pops.inView).toBeGreaterThan(5); // not vacuous: vehicles were on screen
   expect(pops.events).toEqual([]);
   expect(pops.popIn + pops.popOut).toBe(0);

@@ -4,7 +4,7 @@
 // that and is gone the next frame without having been marked as leaving. Frames inside a jump fade
 // are not counted. Enabled only by tests (it costs a second pass over the agents).
 import * as THREE from 'three';
-import { FLAG_DRAPE, FLAG_LEAVING, FLAG_UNDERGROUND } from '../../sim/protocol';
+import { FLAG_DRAPE, FLAG_LEAVING, FLAG_UNDERGROUND, LEAVE_TICKS } from '../../sim/protocol';
 import { distancePresence } from './blend';
 import type { SimClient } from './sim-client';
 
@@ -29,6 +29,8 @@ export class PopCounter {
   frames = 0;
   /** Agents fully visible in view on the last counted frame. */
   inView = 0;
+  /** Frames not counted because the sim ran more than a whole leave fade since the last one. */
+  gapFrames = 0;
   readonly events: PopEvent[] = [];
   private lastId = new Uint32Array(0);
   private lastVis = new Uint8Array(0);
@@ -44,7 +46,7 @@ export class PopCounter {
   private tick = 0;
 
   reset(): void {
-    this.popIn = this.popOut = this.frames = 0;
+    this.popIn = this.popOut = this.frames = this.gapFrames = 0;
     this.events.length = 0;
   }
 
@@ -66,10 +68,14 @@ export class PopCounter {
     }
     camera.updateMatrixWorld();
     this.cam = camera;
+    // a frame gap longer than a leave fade (a stalled software-rendered frame on CI) cannot show
+    // any fade, so such a frame says nothing about pops
+    const gap = this.tick > 0 && sim.tick - this.tick >= LEAVE_TICKS - 2;
     this.tick = sim.tick;
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
-    const count = global >= 1;
+    const count = global >= 1 && !gap;
+    if (gap && global >= 1) this.gapFrames++;
     if (count) this.frames++;
     let inView = 0;
     const n = Math.max(sim.n, this.lastN);

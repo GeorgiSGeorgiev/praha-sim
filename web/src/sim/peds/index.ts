@@ -350,6 +350,8 @@ export class PedSystem implements SimSystem {
     const x = this.pt[0]!;
     const z = this.pt[2]!;
     if (!flags && !(seeding ? w.window.zone(x, z) !== ZONE_OUTSIDE : w.window.hidden(x, z))) return false;
+    // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
+    if (seeding && !w.window.hidden(x, z)) flags |= FLAG_SOURCE;
     const a = sampleArch(this.hour, w.rng.next());
     const i = P.add();
     if (i < 0) return false;

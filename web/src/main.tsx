@@ -97,6 +97,7 @@ async function start(): Promise<void> {
         popIn: p.popIn,
         popOut: p.popOut,
         frames: p.frames,
+        gapFrames: p.gapFrames,
         inView: p.inView,
         events: p.events.slice(0, 10),
       };

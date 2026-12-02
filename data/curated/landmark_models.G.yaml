@@ -70,6 +70,126 @@
   confidence: low
   note: "Tower heights (35, dome 3 m), hall eave 20 and ridge 26, and the part outlines are OSM building:part tags with no second source. The OSM front line (bearing 25 deg, front faces 295 deg) is inferred from the tower and hall edges; I did not verify which side faces Wilsonova. Storeys, bays and the curved gable are my estimates. The 233 m platform hall (18 m high steel arches) is not modelled: no outline or position was obtained. No Wikidata id or whole-building OSM id was found."
 
+- id: main-station-train-shed
+  name: { cs: "Praha hlavní nádraží, nástupištní hala", en: "Prague main station, platform hall" }
+  kind: station
+  location: { lat: 50.08295, lon: 14.43604, osm: "way/446087195" }
+  height_m: { value: 18, source: 1 }
+  parts:
+    - name: "west nave"
+      type: shed
+      osm: "way/446087195"
+      lat: 50.082971
+      lon: 14.435845
+      plan: rect
+      plan_w_m: { value: 36.3, measured: osm, note: "span; published 33.3 m per nave" }
+      plan_d_m: { value: 226.8, measured: osm, note: "published 233 m" }
+      azimuth_deg: { value: 25.3, measured: osm }
+      body_top_m: { value: 9, estimate: true, note: "crown 18 minus the OSM roof height 9" }
+      roof_top_m: { value: 18, source: 1 }
+      bay_m: { value: 10, estimate: true }
+      glazed_share: { value: 0.7, estimate: true, note: "OSM tags the roof as glass; the layout of the glazing was not found" }
+      end_clear_m: { value: 9, estimate: true }
+    - name: "east nave"
+      type: shed
+      osm: "way/446087193"
+      lat: 50.082935
+      lon: 14.436239
+      plan: rect
+      plan_w_m: { value: 33.8, measured: osm, note: "span; published 33.3 m per nave" }
+      plan_d_m: { value: 226.7, measured: osm, note: "published 233 m" }
+      azimuth_deg: { value: 25.4, measured: osm }
+      body_top_m: { value: 9, estimate: true, note: "crown 18 minus the OSM roof height 9" }
+      roof_top_m: { value: 18, source: 1 }
+      bay_m: { value: 10, estimate: true }
+      glazed_share: { value: 0.7, estimate: true, note: "OSM tags the roof as glass; the layout of the glazing was not found" }
+      end_clear_m: { value: 9, estimate: true }
+  colours: { wall: "#6B777C", roof: "#A9BFC9", trim: "#7D878B", estimate: true }
+  materials: { wall: steel, roof: glass }
+  window: arched
+  sources:
+    - { url: "https://www.openstreetmap.org/way/446087193", title: "OpenStreetMap ways 446087193 and 446087195, the two naves of the platform hall (building=train_station, height 20, min_height 6, roof:shape round, roof:height 9, roof:material glass; Overpass 2026-12-02)", accessed: 2026-12-02 }
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (numbers only: double-nave steel hall 1905-06, spans 33.3 m, height 18 m, length 233 m; platforms 1-4 under the hall)", accessed: 2026-12-02 }
+    - { url: "https://www.martinfryc.eu/", title: "martinfryc.eu, station history citing České dráhy (numbers only: 33.3 m spans, 18 m height, 233 m length)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "One riveted steel hall of two adjoining arched naves over platforms 1-4, side by side across the track axis (bearing about 25 deg). Spans, length and bearing are measured on the OSM outlines and agree with the published 33.3 m and 233 m. Height: the published 18 m is taken as the crown above the platforms; OSM's 20 m with min_height 6 does not clearly agree. ESTIMATED: the springing height, the arch profile (OSM says only round; drawn as a circle segment), the rib spacing, the glass share and the steel and glass colours. Platform canopies beyond the hall (OSM glass roof strips) are not modelled here."
+
+- id: main-station-new-hall-domes
+  name: { cs: "Hlavní nádraží, prosklené kupole nad novou halou", en: "Main station, glass domes over the new hall" }
+  kind: station
+  location: { lat: 50.08355, lon: 14.43412 }
+  height_m: { value: 7.6, estimate: true }
+  parts:
+    - name: "staircase dome, south"
+      osm: "way/662351526"
+      lat: 50.0833474
+      lon: 14.4335375
+      plan: circle
+      diameter_m: { value: 6, estimate: true }
+      body_top_m: { value: 4.5, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.5, estimate: true }
+      openings: none
+    - name: "staircase dome, north"
+      osm: "way/662351527"
+      lat: 50.0839328
+      lon: 14.4339609
+      plan: circle
+      diameter_m: { value: 6, estimate: true }
+      body_top_m: { value: 4.5, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.5, estimate: true }
+      openings: none
+    - name: "dome 1"
+      osm: "way/839316634"
+      lat: 50.0834463
+      lon: 14.4341016
+      plan: circle
+      diameter_m: { value: 8, estimate: true }
+      body_top_m: { value: 3.6, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.6, estimate: true }
+      openings: none
+    - name: "dome 2"
+      osm: "way/839316635"
+      lat: 50.0836006
+      lon: 14.4342125
+      plan: circle
+      diameter_m: { value: 8, estimate: true }
+      body_top_m: { value: 3.6, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.6, estimate: true }
+      openings: none
+    - name: "dome 3"
+      osm: "way/839316636"
+      lat: 50.0833186
+      lon: 14.4345303
+      plan: circle
+      diameter_m: { value: 8, estimate: true }
+      body_top_m: { value: 3.6, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.6, estimate: true }
+      openings: none
+    - name: "dome 4"
+      osm: "way/839316637"
+      lat: 50.0834666
+      lon: 14.434635
+      plan: circle
+      diameter_m: { value: 8, estimate: true }
+      body_top_m: { value: 3.6, estimate: true }
+      roof: dome
+      roof_top_m: { value: 7.6, estimate: true }
+      openings: none
+  colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B", estimate: true }
+  materials: { wall: glass, roof: glass }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/839316634", title: "OpenStreetMap ways 839316634-37 (dome, height 15, min_level 2) and 662351526/27 (staircase domes, height 14) on the forecourt deck over the new hall (Overpass 2026-12-02)", accessed: 2026-12-02 }
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (numbers only: new hall 1972-79, two floors, about 120 x 60 m, under the forecourt)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Six glass domes on the forecourt deck that roofs the 1970s hall at park level. Positions are OSM values. OSM gives the tops as 14 and 15 m above the park-level base, which our terrain and deck do not share, so the heights here are ESTIMATES that set each dome a few metres above the deck (a low drum and a half dome), as in photos. The diameters and colours are estimates too."
+
 - id: industrial-palace
   name: { cs: "Průmyslový palác", en: "Industrial Palace (Výstaviště)" }
   kind: hall

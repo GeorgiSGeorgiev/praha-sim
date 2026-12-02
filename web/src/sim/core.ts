@@ -3,7 +3,6 @@
 import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../core/clock';
 import {
   FLAG_JUMP,
-  FLAG_SOURCE,
   PROTOCOL_VERSION,
   TICK_MS,
   snapshotBytes,
@@ -51,6 +50,10 @@ export class SimCore {
     }
     const w = this.world;
     if (!w) return [];
+    if (msg.t === 'query') {
+      const sys = this.systems.find((s) => s.name === msg.what);
+      return [{ t: 'query', id: msg.id, result: sys?.query?.(w) ?? null }];
+    }
     switch (msg.t) {
       case 'clock':
         w.time = msg.time;
@@ -84,7 +87,7 @@ export class SimCore {
     w.jumped = false;
     const buf = this.spare.pop() ?? new ArrayBuffer(snapshotBytes(this.capacity));
     const count = w.agents.write(buf);
-    w.agents.endTick(FLAG_SOURCE | FLAG_JUMP);
+    w.agents.endTick(FLAG_JUMP);
     const ms = now() - t0;
     this.tickMsEma = this.tickMsEma ? this.tickMsEma * 0.9 + ms * 0.1 : ms;
     this.tickMsMax = Math.max(this.tickMsMax * 0.995, ms);

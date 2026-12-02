@@ -185,6 +185,11 @@ export class CameraRig {
     return this.flight !== null;
   }
 
+  /** Where the running fly-to ends (camera position and target), or null. */
+  destination(): { pos: THREE.Vector3; target: THREE.Vector3 } | null {
+    return this.flight ? this.flight.to : null;
+  }
+
   update(dt: number): void {
     const c = this.controls;
     if (this.flight) {

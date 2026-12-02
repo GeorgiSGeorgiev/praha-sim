@@ -5,7 +5,15 @@ import type { Catalog } from '../../data/catalog';
 import type { Tier } from '../../core/tier';
 import type { SimView } from '../../sim/protocol';
 import { AgentLayer } from './agent-layer';
+import type { SimFootprint } from './footprint';
+import { PopCounter } from './pop-counter';
 import { SimClient } from './sim-client';
+
+/** Agents fade out over this at the start of a jump and in over JUMP_IN_S after landing (s). */
+const JUMP_OUT_S = 0.25;
+const JUMP_IN_S = 0.5;
+/** A fly-to farther than this (m) is a jump: the target is seeded and agents fade through it. */
+const JUMP_MIN_M = 300;
 
 /** Fixed seed: the same URL shows the same traffic (determinism, sim-system skill). */
 const SIM_SEED = 0x50524148; // "PRAH"
@@ -13,7 +21,14 @@ const SIM_SEED = 0x50524148; // "PRAH"
 export class Agents {
   readonly sim: SimClient;
   layer: AgentLayer | null = null;
-  private readonly view: SimView = { quad: [0, 0, 0, 0, 0, 0, 0, 0], camX: 0, camZ: 0, camY: 0, draw: 0 };
+  readonly pops = new PopCounter();
+  private readonly view: SimView = { poly: [], ahead: [], camX: 0, camZ: 0, camY: 0, draw: 0 };
+  /** During a jump: the target view, sent instead of the current one. */
+  private pinned: SimView | null = null;
+  /** Global presence: 1 normally; fades out and in around a jump. */
+  global = 1;
+  private jumpT = 0;
+  private landed = true;
 
   constructor(
     catalog: Catalog,
@@ -21,6 +36,8 @@ export class Agents {
     private readonly scene: THREE.Scene,
     time: number,
     speed: number,
+    /** Compiles a new object's shaders off the main thread (KHR_parallel_shader_compile). */
+    private readonly compile: (o: THREE.Object3D) => void = () => {},
   ) {
     const g = catalog.index.globals as Record<string, string | undefined>;
     const abs = (f: string | undefined) => (f ? new URL(catalog.base + f, document.baseURI).href : undefined);
@@ -33,26 +50,28 @@ export class Agents {
     );
   }
 
-  /** Fill the shared view from the footprint corners and the camera. */
-  private setView(corners: [number, number][], camera: THREE.Camera): SimView {
-    for (let i = 0; i < 4; i++) {
-      this.view.quad[2 * i] = corners[i]![0];
-      this.view.quad[2 * i + 1] = corners[i]![1];
-    }
-    this.view.camX = camera.position.x;
-    this.view.camY = camera.position.y;
-    this.view.camZ = camera.position.z;
-    this.view.draw = this.tier.agentDistance;
-    return this.view;
+  /** Fill the shared view from the footprints and the camera. */
+  private setView(fp: SimFootprint, camera: { position: THREE.Vector3 }): SimView {
+    const v = this.view;
+    flatten(fp.poly, v.poly);
+    flatten(fp.ahead, (v.ahead ??= []));
+    v.aheadX = fp.aheadX;
+    v.aheadZ = fp.aheadZ;
+    v.camX = camera.position.x;
+    v.camY = camera.position.y;
+    v.camZ = camera.position.z;
+    v.draw = this.tier.agentDistance;
+    return v;
   }
 
   update(
     now: number,
     time: number,
     speed: number,
-    footprint: () => [number, number][],
+    footprint: (now: number) => SimFootprint,
     camera: THREE.PerspectiveCamera,
     viewportHeight: number,
+    ground: (x: number, z: number) => number,
   ): void {
     const sim = this.sim;
     if (!sim.ready) return;
@@ -61,20 +80,76 @@ export class Agents {
         draw: this.tier.agentDistance,
         modelDist: this.tier.agentModelDistance,
       });
-      this.scene.add(this.layer.mesh, this.layer.points);
+      this.layer.xray = this.xray;
+      this.scene.add(this.layer.models.mesh, this.layer.cars.mesh, this.layer.under.mesh, this.layer.points);
+      // the meshes stay hidden until agents arrive: compile now so the first ones do not stall a frame
+      for (const o of [
+        this.layer.models.mesh,
+        this.layer.cars.mesh,
+        this.layer.under.mesh,
+        this.layer.points,
+      ])
+        this.compile(o);
     }
-    if (sim.due(now)) sim.send(now, time, speed, this.setView(footprint(), camera));
+    // global fade around jumps: out while flying, in after landing
+    const dt = this.jumpT ? (now - this.jumpT) / 1000 : Infinity;
+    this.global = this.pinned
+      ? Math.max(0, 1 - dt / JUMP_OUT_S)
+      : this.landed
+        ? Math.min(1, dt / JUMP_IN_S)
+        : 1;
+    if (sim.due(now)) sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
     sim.update(now);
-    this.layer.update(sim, camera, viewportHeight);
+    this.layer.update(sim, camera, viewportHeight, ground, this.global);
+    this.pops.update(sim, camera, this.tier.agentDistance, ground, this.global);
   }
 
-  /** Pre-seed a jump target before the camera flies there (search, teleport). */
-  jump(corners: [number, number][], camera: THREE.Camera): void {
-    if (this.sim.ready) this.sim.jump(this.setView(corners, camera));
+  /**
+   * A fly-to started (search, teleport). If it goes far, agents fade out, the worker seeds the
+   * target view at equilibrium during the flight, and agents fade back in on landing.
+   */
+  beginFlight(
+    now: number,
+    from: THREE.Vector3,
+    to: THREE.Vector3,
+    corners: [number, number][],
+    pos: THREE.Vector3,
+  ): void {
+    if (!this.sim.ready || Math.hypot(to.x - from.x, to.z - from.z) < JUMP_MIN_M) return;
+    const fp = { poly: corners, ahead: corners, aheadX: pos.x, aheadZ: pos.z };
+    const v = this.setView(fp, { position: pos });
+    this.pinned = { ...v, poly: [...v.poly], ahead: [...v.poly] };
+    this.jumpT = now;
+    this.landed = false;
+    this.sim.jump(this.pinned);
+  }
+
+  /** The fly-to ended. */
+  endFlight(now: number): void {
+    if (!this.pinned) return;
+    this.pinned = null;
+    this.jumpT = now;
+    this.landed = true;
+  }
+
+  private xray = false;
+
+  /** Draw underground vehicles (metro, tunnels) through the ground. */
+  setXray(on: boolean): void {
+    this.xray = on;
+    if (this.layer) this.layer.xray = on;
   }
 
   dispose(): void {
     this.sim.dispose();
     this.layer?.dispose();
+  }
+}
+
+function flatten(pts: [number, number][], out: number[]): void {
+  out.length = 2 * pts.length;
+  for (let i = 0; i < pts.length; i++) {
+    out[2 * i] = pts[i]![0];
+    out[2 * i + 1] = pts[i]![1];
   }
 }

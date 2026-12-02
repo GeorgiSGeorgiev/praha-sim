@@ -1,0 +1,123 @@
+// Timetable geometry: where a trip is at a given second, as a pure function of the timetable
+// (transit is locked to the game clock; docs/m4-plan.md "Two clocks"). Unit-tested for accuracy.
+import { VF_UNDERGROUND, type TransitData } from '../data/transit';
+
+/** A vehicle shows at its first stop this long before departure (layover at the terminus), s. */
+export const PRESHOW_S = 60;
+/** … and stays at the last stop this long after arrival, s. */
+export const LINGER_S = 30;
+
+/** Speed assumed when travel time must be taken out of a dwell (m/s). */
+const SPREAD_SPEED_MPS = 10;
+
+/** Smooth start and stop between stations (zero speed at the stops, exact stop times). */
+function ease(f: number): number {
+  return f * f * (3 - 2 * f);
+}
+
+/**
+ * GTFS times are often whole minutes, so consecutive stops can share a time (zero travel time). In
+ * place, per profile: each run of stops between two strictly increasing times gets times spread by
+ * distance, with no dwell at the intermediate stops. Stops with real dwell keep their times.
+ */
+export function spreadEqualTimes(d: TransitData): number {
+  let changed = 0;
+  for (let f = 0; f + 1 < d.profStart.length; f++) {
+    const k0 = d.profStart[f]!;
+    const n = d.profStart[f + 1]! - k0;
+    const p0 = d.patStart[d.profPattern[f]!]!;
+    let a = 0; // last stop with a usable departure
+    for (let b = 1; b < n; b++) {
+      const ta = d.dep[k0 + a]!;
+      if (d.arr[k0 + b]! <= ta && d.dep[k0 + b]! > ta) {
+        // no travel time but a dwell: take the travel time out of the dwell (same published minute)
+        const dist = d.patDist[p0 + b]! - d.patDist[p0 + a]!;
+        d.arr[k0 + b] = Math.min(d.dep[k0 + b]!, ta + Math.ceil(dist / SPREAD_SPEED_MPS));
+        changed++;
+      }
+      if (d.arr[k0 + b]! > ta || b === n - 1) {
+        if (b - a > 1) {
+          const t0 = d.dep[k0 + a]!;
+          const t1 = Math.max(d.arr[k0 + b]!, t0);
+          const d0 = d.patDist[p0 + a]!;
+          const span = d.patDist[p0 + b]! - d0;
+          for (let k = a + 1; k < b; k++) {
+            const frac = span > 0 ? (d.patDist[p0 + k]! - d0) / span : (k - a) / (b - a);
+            const t = Math.round(t0 + (t1 - t0) * frac);
+            if (d.arr[k0 + k] !== t || d.dep[k0 + k] !== t) changed++;
+            d.arr[k0 + k] = t;
+            d.dep[k0 + k] = t;
+          }
+        }
+        a = b;
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Distance along the pattern's shape (m) `t` seconds after the trip start, or NaN when the vehicle
+ * is not out (before PRESHOW_S ahead of departure, after LINGER_S past the last arrival).
+ */
+export function distAt(d: TransitData, profile: number, t: number): number {
+  const k0 = d.profStart[profile]!;
+  const n = d.profStart[profile + 1]! - k0;
+  const p0 = d.patStart[d.profPattern[profile]!]!;
+  if (t < -PRESHOW_S || t > d.arr[k0 + n - 1]! + LINGER_S) return NaN;
+  if (t <= d.dep[k0]!) return d.patDist[p0]!;
+  // largest k with dep[k] <= t
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (d.dep[k0 + mid]! <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  const k = lo;
+  if (k >= n - 1) return d.patDist[p0 + n - 1]!;
+  const t0 = d.dep[k0 + k]!;
+  const t1 = d.arr[k0 + k + 1]!;
+  if (t >= t1) return d.patDist[p0 + k + 1]!; // dwelling at the next stop
+  const f = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
+  const a = d.patDist[p0 + k]!;
+  return a + (d.patDist[p0 + k + 1]! - a) * ease(f);
+}
+
+/** Output of shapePoint: x, y (NaN = drape), z, heading (atan2(dz, dx)), underground (0/1). */
+export const SHAPE_OUT_LEN = 5;
+
+/** Point at distance `dist` along shape `s` (extrapolated along the end segments). */
+export function shapePoint(d: TransitData, s: number, dist: number, out: Float64Array): void {
+  const a = d.shapeStart[s]!;
+  const b = d.shapeStart[s + 1]! - 1;
+  if (b <= a) {
+    out[0] = d.sx[a]!;
+    out[1] = d.sy[a]!;
+    out[2] = d.sz[a]!;
+    out[3] = 0;
+    out[4] = d.svf[a]! & VF_UNDERGROUND ? 1 : 0;
+    return;
+  }
+  // segment i..i+1 holding dist
+  let lo = a;
+  let hi = b - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (d.sd[mid]! <= dist) lo = mid;
+    else hi = mid - 1;
+  }
+  const i = lo;
+  const len = d.sd[i + 1]! - d.sd[i]!;
+  const f = len > 0 ? (dist - d.sd[i]!) / len : 0;
+  const dx = d.sx[i + 1]! - d.sx[i]!;
+  const dz = d.sz[i + 1]! - d.sz[i]!;
+  out[0] = d.sx[i]! + dx * f;
+  out[2] = d.sz[i]! + dz * f;
+  const y0 = d.sy[i]!;
+  const y1 = d.sy[i + 1]!;
+  // a height only where both ends have one (deck, tunnel); a ramp end drapes onto the terrain
+  out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * Math.min(Math.max(f, 0), 1);
+  out[3] = Math.atan2(dz, dx);
+  out[4] = (d.svf[i]! | d.svf[i + 1]!) & VF_UNDERGROUND ? 1 : 0;
+}

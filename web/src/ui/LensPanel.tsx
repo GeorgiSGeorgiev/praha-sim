@@ -4,10 +4,13 @@ import { LENS_IDS, LENSES, type LensId } from '../render/lens';
 interface Props {
   lens: LensId;
   onChange: (id: LensId) => void;
+  /** X-ray view of underground vehicles (metro, tunnels). */
+  xray: boolean;
+  onXray: (on: boolean) => void;
 }
 
 /** Lens radio group plus its legend (colour swatches always come with a text label). */
-export function LensPanel({ lens, onChange }: Props) {
+export function LensPanel({ lens, onChange, xray, onXray }: Props) {
   const current = LENSES[lens];
   return (
     <section class="panel lens" aria-labelledby="lens-title">
@@ -22,6 +25,14 @@ export function LensPanel({ lens, onChange }: Props) {
           </label>
         ))}
       </div>
+      <label class="small">
+        <input
+          type="checkbox"
+          checked={xray}
+          onChange={(e) => onXray((e.currentTarget as HTMLInputElement).checked)}
+        />{' '}
+        {t('lens.xray')}
+      </label>
       {current.legend.length > 0 && (
         <div class="legend" data-testid="legend">
           <ul>

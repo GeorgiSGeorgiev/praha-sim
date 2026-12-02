@@ -9,6 +9,7 @@ import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { Agents } from './agents';
+import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
 import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
@@ -149,7 +150,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const clock = new GameClock(Date.now(), url.paused ? 0 : (url.speed ?? 1));
   if (isSeason(url.season)) clock.setSeason(url.season);
   if (url.hours !== null) clock.setTimeOfDay(url.hours);
-  const agents = new Agents(catalog, tier, scene, clock.time, clock.speed);
+  const agents = new Agents(catalog, tier, scene, clock.time, clock.speed, (o) => {
+    // compileAsync collects the programs synchronously, so the object needs to be visible only now
+    const v = o.visible;
+    o.visible = true;
+    void renderer.compileAsync(o, rig.camera, scene);
+    o.visible = v;
+  });
+  const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);
   env.setSun(sun);
   setTreeSeason(clock.season);
@@ -172,6 +180,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const frameMs = new Float32Array(FRAME_SAMPLES);
   let frameCount = 0;
   let last = performance.now();
+  let frameSmooth = 16;
   let lastSunUpdate = -Infinity;
   let ready = false;
   const frameCbs: (() => void)[] = [];
@@ -221,11 +230,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     raf = requestAnimationFrame(loop);
     const dt = Math.min((now - last) / 1000, 0.25);
     frameMs[frameCount++ % FRAME_SAMPLES] = now - last;
+    frameSmooth += (Math.min(now - last, 1000) - frameSmooth) * 0.1;
     last = now;
     clock.tick(dt * 1000);
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
-    agents.update(now, clock.time, clock.speed, viewFootprint, rig.camera, canvas.height);
+    watchFlight(now);
+    agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     tiles.update(rig.camera, rig.controls.target, now);
     tiles.tick(now);
     env.follow(rig.controls.target);
@@ -248,26 +259,31 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     return a[Math.min(n - 1, Math.floor(p * n))]!;
   }
 
-  const ray = new THREE.Raycaster();
-  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const hit = new THREE.Vector3();
-  const ndc = new THREE.Vector2();
-  const corners: [number, number][] = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ];
   function viewFootprint(): [number, number][] {
-    ground.constant = -rig.controls.target.y;
-    return corners.map(([x, y]) => {
-      ndc.set(x, y);
-      ray.setFromCamera(ndc, rig.camera);
-      if (!ray.ray.intersectPlane(ground, hit) || hit.distanceTo(rig.camera.position) > 12000) {
-        hit.copy(ray.ray.direction).setY(0).normalize().multiplyScalar(8000).add(rig.camera.position);
-      }
-      return [hit.x, hit.z];
-    });
+    return footprintOf(rig.camera, rig.controls.target.y);
+  }
+  // the LOD window's view: the footprint over the terrain's heights, and where the camera is heading
+  const predictor = new ViewPredictor(groundAt);
+  const simView = (now: number) => predictor.get(rig.camera, rig.controls.target, now, frameSmooth);
+  // a fly-to's destination view, for seeding agents there before landing
+  const destCam = new THREE.PerspectiveCamera();
+  let wasFlying = false;
+  function watchFlight(now: number): void {
+    const dest = rig.destination();
+    if (dest && !wasFlying) {
+      destCam.copy(rig.camera);
+      destCam.position.copy(dest.pos);
+      destCam.lookAt(dest.target);
+      destCam.updateMatrixWorld();
+      agents.beginFlight(
+        now,
+        rig.controls.target,
+        dest.target,
+        simFootprint(destCam, dest.target.y, groundAt),
+        dest.pos,
+      );
+    } else if (!dest && wasFlying) agents.endFlight(now);
+    wasFlying = dest !== null;
   }
 
   return {

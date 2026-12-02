@@ -30,6 +30,8 @@ export interface SimSystem {
   tick(world: SimWorld, dt: number): void;
   onCommand?(world: SimWorld, cmd: MainToSim): void;
   stats?(): Record<string, number>;
+  /** Plain-data answer to a `query` naming this system (tests, tools). */
+  query?(world: SimWorld): unknown;
 }
 
 export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, capacity: number): SimWorld {

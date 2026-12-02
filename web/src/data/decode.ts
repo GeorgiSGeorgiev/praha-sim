@@ -32,11 +32,12 @@ function makeArray(code: number, buf: ArrayBuffer, offset: number, count: number
   }
 }
 
-/** Running sum per component, wrapping at the element width (unsigned arrays only). */
+/**
+ * Running sum per component, wrapping at the element width. Signed integer arrays hold the
+ * two's-complement bits of the same coding (typed-array stores wrap the same way).
+ */
 export function deltaDecode(a: TypedArray, stride: number): void {
-  if (!(a instanceof Uint8Array || a instanceof Uint16Array || a instanceof Uint32Array)) {
-    throw new Error('PRGS: delta coding on a signed array');
-  }
+  if (a instanceof Float32Array) throw new Error('PRGS: delta coding on a float array');
   for (let i = stride; i < a.length; i++) a[i] = (a[i] as number) + (a[i - stride] as number); // typed arrays wrap
 }
 

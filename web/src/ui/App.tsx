@@ -52,6 +52,7 @@ export function App({ state, tier }: Props) {
   const progress = useTileProgress(app);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lens, setLensState] = useState<LensId>('normal');
+  const [xray, setXrayState] = useState(false);
   const [announce, setAnnounce] = useState('');
   // narrow screens fold the time and settings panel behind a button (styles.css, max-width 720px)
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -142,7 +143,17 @@ export function App({ state, tier }: Props) {
           </p>
         </header>
         {st.catalog && <Search catalog={st.catalog} onPick={onSearch} />}
-        {app && <LensPanel lens={lens} onChange={setLens} />}
+        {app && (
+          <LensPanel
+            lens={lens}
+            onChange={setLens}
+            xray={xray}
+            onXray={(on) => {
+              app.agents.setXray(on);
+              setXrayState(on);
+            }}
+          />
+        )}
         {app && content && <Collection app={app} content={content} />}
       </div>
       {app && <FoundToast rec={latestFind} onOpen={(r) => openPlace(app, r)} />}

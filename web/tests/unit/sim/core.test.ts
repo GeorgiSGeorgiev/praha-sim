@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { SimCore } from '../../../src/sim/core';
 import { AgentPool } from '../../../src/sim/agents';
 import { LodWindow, ZONE_BUFFER, ZONE_OUTSIDE, ZONE_VISIBLE } from '../../../src/sim/lod-window';
 import {
+  FLAG_JUMP,
   FLAG_LEAVING,
+  FLAG_SOURCE,
+  SOURCE_TICKS,
   LEAVE_TICKS,
   PROTOCOL_VERSION,
   snapshotViews,
@@ -12,6 +16,7 @@ import {
 } from '../../../src/sim/protocol';
 import type { SimSystem, SimWorld } from '../../../src/sim/world';
 import { distancePresence, lerpAngle, modelShare } from '../../../src/render/agents/blend';
+import { convexHull, footprintOf, simFootprint } from '../../../src/render/agents/footprint';
 import { agentRate, parseSpeed, REAL_TIME } from '../../../src/core/clock';
 import { hashString } from '../../../src/core/rng';
 
@@ -40,7 +45,7 @@ function walkers(): SimSystem {
   };
 }
 
-const view: SimView = { quad: [-50, -50, 50, -50, 50, 50, -50, 50], camX: 0, camZ: 0, camY: 300, draw: 1000 };
+const view: SimView = { poly: [-50, -50, 50, -50, 50, 50, -50, 50], camX: 0, camZ: 0, camY: 300, draw: 1000 };
 
 async function run(seed: number, ticks: number): Promise<string> {
   const core = new SimCore(() => [walkers()]);
@@ -115,15 +120,15 @@ describe('LOD window', () => {
   it('classifies visible, buffer and outside points', () => {
     const w = new LodWindow();
     expect(w.zone(0, 0)).toBe(ZONE_OUTSIDE); // no view yet
-    w.set({ quad: [-100, -100, 100, -100, 100, 100, -100, 100], camX: 0, camZ: 0, camY: 200, draw: 500 });
+    w.set({ poly: [-100, -100, 100, -100, 100, 100, -100, 100], camX: 0, camZ: 0, camY: 200, draw: 500 });
     expect(w.zone(0, 0)).toBe(ZONE_VISIBLE);
     expect(w.zone(180, 0)).toBe(ZONE_BUFFER); // grown by at least 150 m
     expect(w.zone(400, 0)).toBe(ZONE_OUTSIDE);
     // reversed winding works the same
-    w.set({ quad: [-100, 100, 100, 100, 100, -100, -100, -100], camX: 0, camZ: 0, camY: 200, draw: 500 });
+    w.set({ poly: [-100, 100, 100, 100, 100, -100, -100, -100], camX: 0, camZ: 0, camY: 200, draw: 500 });
     expect(w.zone(0, 0)).toBe(ZONE_VISIBLE);
     // beyond the draw distance inside the footprint is buffer, not visible
-    w.set({ quad: [-50, 0, 50, 0, 2000, -3000, -2000, -3000], camX: 0, camZ: 0, camY: 50, draw: 500 });
+    w.set({ poly: [-50, 0, 50, 0, 2000, -3000, -2000, -3000], camX: 0, camZ: 0, camY: 50, draw: 500 });
     expect(w.zone(0, -400)).toBe(ZONE_VISIBLE);
     expect(w.zone(0, -600)).toBe(ZONE_BUFFER);
     expect(w.zone(0, -900)).toBe(ZONE_OUTSIDE);
@@ -147,5 +152,70 @@ describe('blend helpers and clocks', () => {
     expect(parseSpeed('rt')).toBe(REAL_TIME);
     expect(parseSpeed('4')).toBe(4);
     expect(parseSpeed('3')).toBeNull();
+  });
+});
+
+describe('LOD window polygon', () => {
+  it('accepts a convex polygon of up to 8 corners in either winding', () => {
+    const oct: number[] = [];
+    for (let i = 0; i < 8; i++)
+      oct.push(Math.cos((i * Math.PI) / 4) * 100, Math.sin((i * Math.PI) / 4) * 100);
+    for (const poly of [oct, [...oct].reverse()]) {
+      // reversing the flat list swaps x and z per corner: still the same octagon, opposite winding
+      const w = new LodWindow();
+      w.set({ poly, camX: 0, camZ: 0, camY: 200, draw: 500 });
+      expect(w.zone(0, 0)).toBe(ZONE_VISIBLE);
+      expect(w.zone(90, 0)).toBe(ZONE_VISIBLE);
+      expect(w.zone(80, 80)).toBe(ZONE_BUFFER); // outside the octagon's diagonal edge, inside the grown one
+      expect(w.zone(2000, 0)).toBe(ZONE_OUTSIDE);
+    }
+  });
+});
+
+describe('sim footprint', () => {
+  it('convex hull keeps the outer corners only', () => {
+    const h = convexHull([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+      [5, 5],
+      [5, 0],
+    ]);
+    expect(h).toHaveLength(4);
+    expect(h).toContainEqual([10, 10]);
+  });
+
+  it('covers hills inside the near edge and valleys beyond the far edge', () => {
+    const cam = new THREE.PerspectiveCamera(50, 1.5, 1, 20000);
+    cam.position.set(0, 300, 300);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+    const flat = footprintOf(cam, 0);
+    // terrain from −40 m (far side) to +60 m (near side)
+    const poly = simFootprint(cam, 0, (_x, z) => (z > 0 ? 60 : -40));
+    const w = new LodWindow();
+    w.set({ poly: poly.flat(), camX: 0, camZ: 300, camY: 300, draw: 5000 });
+    const flatW = new LodWindow();
+    flatW.set({ poly: flat.flat(), camX: 0, camZ: 300, camY: 300, draw: 5000 });
+    // a hill top just nearer than the flat near edge is on screen
+    const nearZ = Math.max(...flat.map((p) => p[1])) + 10;
+    const p = new THREE.Vector3(0, 60, nearZ).project(cam);
+    expect(Math.abs(p.x) < 1 && Math.abs(p.y) < 1).toBe(true);
+    expect(flatW.zone(0, nearZ)).not.toBe(ZONE_VISIBLE);
+    expect(w.zone(0, nearZ)).toBe(ZONE_VISIBLE);
+  });
+});
+
+describe('source flag', () => {
+  it('stays set for SOURCE_TICKS so a renderer skipping snapshots still dissolves the agent in', () => {
+    const pool = new AgentPool(4);
+    const s = pool.spawn(0, 1, FLAG_SOURCE);
+    for (let t = 1; t < SOURCE_TICKS; t++) {
+      pool.endTick(FLAG_JUMP);
+      expect(pool.flags[s]! & FLAG_SOURCE).toBeTruthy();
+    }
+    pool.endTick(FLAG_JUMP);
+    expect(pool.flags[s]! & FLAG_SOURCE).toBe(0);
   });
 });

@@ -3,7 +3,8 @@
 //   buffer  = the footprint grown 50 % (at least BUFFER_MIN m) ∩ 1.5 × the draw distance;
 //   outside = everything else (macro flows only).
 // Systems spawn only in the buffer outside the view (or at natural sources) and despawn only outside
-// both. The footprint is convex (a projected frustum), so the tests are cross products.
+// both. The footprint is convex (a projected frustum over a height range), so the tests are cross
+// products.
 import type { SimView } from './protocol';
 
 export const ZONE_VISIBLE = 0;
@@ -12,74 +13,124 @@ export const ZONE_OUTSIDE = 2;
 
 const BUFFER_GROW = 1.5;
 const BUFFER_MIN = 150;
+const MAX_CORNERS = 8;
+/** Guard band (m) around the view in which nothing is spawned or removed without a fade. */
+export const GUARD_M = 20;
+
+/** A convex polygon of up to MAX_CORNERS corners with its winding and edge lengths. */
+class Poly {
+  readonly p = new Float64Array(2 * MAX_CORNERS);
+  readonly len = new Float64Array(MAX_CORNERS);
+  n = 0;
+  sign = 1;
+
+  set(src: ArrayLike<number>): boolean {
+    const n = Math.min(MAX_CORNERS, src.length >> 1);
+    if (n < 3) return false;
+    this.n = n;
+    for (let i = 0; i < 2 * n; i++) this.p[i] = src[i]!;
+    let area = 0;
+    for (let i = 0; i < n; i++) {
+      const j = i + 1 === n ? 0 : i + 1;
+      area += this.p[2 * i]! * this.p[2 * j + 1]! - this.p[2 * j]! * this.p[2 * i + 1]!;
+      this.len[i] = Math.hypot(this.p[2 * j]! - this.p[2 * i]!, this.p[2 * j + 1]! - this.p[2 * i + 1]!) || 1;
+    }
+    this.sign = area >= 0 ? 1 : -1; // either winding
+    return true;
+  }
+
+  /** Inside, or within `margin` metres outside an edge. */
+  contains(x: number, z: number, margin: number): boolean {
+    const p = this.p;
+    const n = this.n;
+    for (let i = 0; i < n; i++) {
+      const ax = p[2 * i]!;
+      const az = p[2 * i + 1]!;
+      const j = i + 1 === n ? 0 : i + 1;
+      const c = (p[2 * j]! - ax) * (z - az) - (p[2 * j + 1]! - az) * (x - ax);
+      if (c * this.sign < -margin * this.len[i]!) return false;
+    }
+    return true;
+  }
+}
 
 export class LodWindow {
-  /** Footprint corners (x, z) × 4, and the grown buffer quad. */
-  readonly quad = new Float64Array(8);
-  readonly buffer = new Float64Array(8);
+  /** The view footprint, its grown buffer and the predicted footprint a moment ahead. */
+  private readonly view = new Poly();
+  private readonly grown = new Poly();
+  private readonly ahead = new Poly();
+  private readonly tmp = new Float64Array(2 * MAX_CORNERS);
   camX = 0;
   camZ = 0;
   camY = 0;
+  aheadX = 0;
+  aheadZ = 0;
   draw = 0;
   /** False until the first view arrives: no agents are spawned before that. */
   ready = false;
   /** Bounding box of the buffer (cheap reject): minX, minZ, maxX, maxZ. */
   readonly bbox = new Float64Array(4);
-  private sign = 1;
 
   set(v: SimView): void {
-    for (let i = 0; i < 8; i++) this.quad[i] = v.quad[i] ?? 0;
+    if (!this.view.set(v.poly)) return;
+    if (!v.ahead || !this.ahead.set(v.ahead)) this.ahead.set(v.poly);
     this.camX = v.camX;
     this.camZ = v.camZ;
     this.camY = v.camY;
+    this.aheadX = v.aheadX ?? v.camX;
+    this.aheadZ = v.aheadZ ?? v.camZ;
     this.draw = v.draw;
     // grow about the centroid by 50 %, and push every corner at least BUFFER_MIN further out
+    const q = this.view.p;
+    const n = this.view.n;
     let cx = 0;
     let cz = 0;
-    for (let i = 0; i < 4; i++) {
-      cx += this.quad[2 * i]! / 4;
-      cz += this.quad[2 * i + 1]! / 4;
+    for (let i = 0; i < n; i++) {
+      cx += q[2 * i]! / n;
+      cz += q[2 * i + 1]! / n;
     }
     this.bbox[0] = this.bbox[1] = Infinity;
     this.bbox[2] = this.bbox[3] = -Infinity;
-    for (let i = 0; i < 4; i++) {
-      const dx = this.quad[2 * i]! - cx;
-      const dz = this.quad[2 * i + 1]! - cz;
+    for (let i = 0; i < n; i++) {
+      const dx = q[2 * i]! - cx;
+      const dz = q[2 * i + 1]! - cz;
       const len = Math.hypot(dx, dz) || 1;
       const grow = Math.max(BUFFER_GROW, 1 + BUFFER_MIN / len);
       const bx = cx + dx * grow;
       const bz = cz + dz * grow;
-      this.buffer[2 * i] = bx;
-      this.buffer[2 * i + 1] = bz;
+      this.tmp[2 * i] = bx;
+      this.tmp[2 * i + 1] = bz;
       this.bbox[0] = Math.min(this.bbox[0]!, bx);
       this.bbox[1] = Math.min(this.bbox[1]!, bz);
       this.bbox[2] = Math.max(this.bbox[2]!, bx);
       this.bbox[3] = Math.max(this.bbox[3]!, bz);
     }
-    // corner order may be either winding
-    const q = this.quad;
-    this.sign = (q[2]! - q[0]!) * (q[5]! - q[1]!) - (q[3]! - q[1]!) * (q[4]! - q[0]!) >= 0 ? 1 : -1;
+    this.grown.set(this.tmp.subarray(0, 2 * n));
     this.ready = true;
-  }
-
-  private inQuad(p: Float64Array, x: number, z: number): boolean {
-    for (let i = 0; i < 4; i++) {
-      const ax = p[2 * i]!;
-      const az = p[2 * i + 1]!;
-      const j = (i + 1) & 3;
-      const c = (p[2 * j]! - ax) * (z - az) - (p[2 * j + 1]! - az) * (x - ax);
-      if (c * this.sign < 0) return false;
-    }
-    return true;
   }
 
   /** ZONE_VISIBLE, ZONE_BUFFER or ZONE_OUTSIDE for a ground point. */
   zone(x: number, z: number): number {
     if (!this.ready) return ZONE_OUTSIDE;
     const d = Math.hypot(x - this.camX, z - this.camZ);
-    if (d <= this.draw && this.inQuad(this.quad, x, z)) return ZONE_VISIBLE;
+    if (d <= this.draw && this.view.contains(x, z, 0)) return ZONE_VISIBLE;
     if (d > this.draw * BUFFER_GROW) return ZONE_OUTSIDE;
     if (x < this.bbox[0]! || z < this.bbox[1]! || x > this.bbox[2]! || z > this.bbox[3]!) return ZONE_OUTSIDE;
-    return this.inQuad(this.buffer, x, z) ? ZONE_BUFFER : ZONE_OUTSIDE;
+    return this.grown.contains(x, z, 0) ? ZONE_BUFFER : ZONE_OUTSIDE;
+  }
+
+  /**
+   * In the buffer and clear of both the view and the view predicted a moment ahead (the renderer
+   * shows a spawn only after the window message, a tick and a frame; a fast pan or zoom covers tens
+   * of metres meanwhile), with a guard band: the only places where agents may appear or be removed
+   * without a fade.
+   */
+  hidden(x: number, z: number): boolean {
+    if (this.zone(x, z) !== ZONE_BUFFER) return false;
+    const reach = this.draw + GUARD_M;
+    if (Math.hypot(x - this.camX, z - this.camZ) <= reach && this.view.contains(x, z, GUARD_M)) return false;
+    if (Math.hypot(x - this.aheadX, z - this.aheadZ) <= reach && this.ahead.contains(x, z, GUARD_M))
+      return false;
+    return true;
   }
 }

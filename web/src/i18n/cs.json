@@ -30,6 +30,7 @@
   "canvas.label": "3D pohled na Prahu",
   "controls.hint": "Tažením posun · pravým tlačítkem otáčení · kolečkem přiblížení · klávesnice (nejprve klikněte do mapy): šipky/WASD posun, Q/E otáčení, R/F náklon, +/− přiblížení",
   "lens.title": "Datová vrstva",
+  "lens.xray": "Podzemí (metro, tunely)",
   "lens.normal": "Běžná",
   "lens.population": "Obyvatelé",
   "lens.landuse": "Využití území",

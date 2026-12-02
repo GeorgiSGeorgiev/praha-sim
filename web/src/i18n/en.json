@@ -30,6 +30,7 @@
   "canvas.label": "3D view of Prague",
   "controls.hint": "Drag to pan · right-drag to rotate · wheel to zoom · keyboard (click the map first): arrows/WASD move, Q/E rotate, R/F tilt, +/− zoom",
   "lens.title": "Lens",
+  "lens.xray": "Underground (metro, tunnels)",
   "lens.normal": "Normal",
   "lens.population": "Population",
   "lens.landuse": "Land use",

@@ -36,6 +36,8 @@ export class SimClient {
   private prev: Frame | null = null;
   private cur: Frame | null = null;
   private lastSend = -Infinity;
+  private queries = new Map<number, (r: unknown) => void>();
+  private nextQuery = 1;
 
   // interpolated agents of the current frame (slot order; id 0 = empty)
   n = 0;
@@ -69,6 +71,9 @@ export class SimClient {
       this.systems = m.systems;
       this.allocate(m.capacity);
       this.ready = true;
+    } else if (m.t === 'query') {
+      this.queries.get(m.id)?.(m.result);
+      this.queries.delete(m.id);
     } else if (m.t === 'error') {
       this.error = m.message;
       console.error('sim:', m.message);
@@ -113,6 +118,15 @@ export class SimClient {
   /** Clock change (time slider, speed buttons): sent at once. */
   clock(time: number, speed: number): void {
     this.post({ t: 'clock', time, speed });
+  }
+
+  /** Ask a system for plain data (tests, tools). */
+  query(what: string): Promise<unknown> {
+    const id = this.nextQuery++;
+    return new Promise((resolve) => {
+      this.queries.set(id, resolve);
+      this.post({ t: 'query', id, what });
+    });
   }
 
   jump(view: SimView): void {

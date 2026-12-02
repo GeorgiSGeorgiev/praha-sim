@@ -1,0 +1,272 @@
+// Micro traffic (ARCHITECTURE §7.3): cars near the camera on the real OSM graph. Intelligent Driver
+// Model car-following per lane, fixed-time signals, priority to the bigger road at unsignalled
+// junctions, turn choice weighted by the macro flows. The LOD window (window.ts) decides where
+// vehicles may appear and disappear.
+import { fetchBinary } from '../../data/decode';
+import { pragueParts } from '../../core/clock';
+import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
+import { ZONE_OUTSIDE } from '../lod-window';
+import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
+import type { SimSystem, SimWorld } from '../world';
+import { Demand } from './demand';
+import { IDM, idmAccel, integrate } from './idm';
+import { buildLinks, LANE_W, linkPoint, linkTunnel, type Links } from './links';
+import { AMBER, GREEN, Signals } from './signals';
+import { Vehicles } from './vehicles';
+import { TrafficWindow } from './window';
+
+const SUBSTEP_S = 0.25;
+const YIELD_ETA_S = 3.5;
+const YIELD_ZONE_M = 35;
+const MAX_WAIT_S = 15;
+const STUCK_S = 90;
+const LANE_SHIFT_MPS = 1.6;
+
+export class TrafficSystem implements SimSystem {
+  readonly name = 'traffic';
+  net: NetworkData | null = null;
+  links: Links | null = null;
+  veh: Vehicles | null = null;
+  demand: Demand | null = null;
+  private signals: Signals | null = null;
+  private window: TrafficWindow | null = null;
+  private owner = 0;
+  /** Agent time (s) since start: drives the signal cycles. */
+  private t = 0;
+  private hour = 8;
+  private hourTick = -1000;
+  /** Per link: lowest class id among the in-links of its end node (1 = biggest road). */
+  private nodeTopCls = new Uint8Array(0);
+  /** Per link: seconds until its lane leader reaches the end (last tick), for yielding. */
+  private eta = new Float32Array(0);
+  private etaNext = new Float32Array(0);
+  private readonly pt = new Float64Array(5);
+  /** Per lane key: the substep in which a vehicle last entered it. */
+  private entered = new Int32Array(0);
+  private substep = 0;
+  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0 };
+
+  async init(w: SimWorld, owner: number): Promise<void> {
+    this.owner = owner;
+    if (!w.data.network) return;
+    try {
+      this.setNetwork(decodeNetwork(await fetchBinary(w.data.network)), w.budget.vehicles);
+    } catch (err) {
+      console.warn('network data not loaded', err);
+    }
+  }
+
+  setNetwork(net: NetworkData, budget: number): void {
+    const links = buildLinks(net);
+    this.net = net;
+    this.links = links;
+    this.veh = new Vehicles(budget, links.laneKeys);
+    this.demand = new Demand(links);
+    this.signals = new Signals(net, links);
+    this.window = new TrafficWindow(net, links, this.demand, budget);
+    this.entered = new Int32Array(links.laneKeys).fill(-1);
+    this.eta = new Float32Array(links.n).fill(Infinity);
+    this.etaNext = new Float32Array(links.n).fill(Infinity);
+    const top = new Uint8Array(net.nodeX.length).fill(255);
+    for (let l = 0; l < links.n; l++)
+      if (links.valid[l]) top[links.to[l]!] = Math.min(top[links.to[l]!]!, links.cls[l]!);
+    this.nodeTopCls = new Uint8Array(links.n);
+    for (let l = 0; l < links.n; l++) this.nodeTopCls[l] = top[links.to[l]!]!;
+  }
+
+  tick(w: SimWorld, dt: number): void {
+    const net = this.net;
+    const L = this.links;
+    const V = this.veh;
+    if (!net || !L || !V || !this.window) return;
+    if (w.tick - this.hourTick >= 50) {
+      this.hour = pragueParts(w.time).hours;
+      this.hourTick = w.tick;
+    }
+    if (dt > 0) {
+      const steps = Math.max(1, Math.ceil(dt / SUBSTEP_S));
+      const h = dt / steps;
+      for (let k = 0; k < steps; k++) this.step(w, h);
+    }
+    this.place(w);
+    this.window.update(w, V, this.owner, this.hour);
+  }
+
+  /** One IDM substep for every vehicle. */
+  private step(w: SimWorld, dt: number): void {
+    const L = this.links!;
+    const V = this.veh!;
+    const sig = this.signals!;
+    V.sort(L);
+    this.substep++;
+    this.etaNext.fill(Infinity);
+    const o = V.order;
+    const total = V.live; // removals during the loop must not shorten it
+    for (let r = 0; r < total; r++) {
+      const i = o[r]!;
+      if (!V.alive[i]) continue;
+      const l = V.link[i]!;
+      const key = L.laneBase[l]! + V.lane[i]!;
+      const laneEnd = V.laneStart[key + 1]!;
+      const v = V.v[i]!;
+      const len = L.length[l]!;
+      const toEnd = len - V.s[i]!;
+      let gap = Infinity;
+      let vl = 0;
+      if (r + 1 < laneEnd) {
+        const j = o[r + 1]!;
+        gap = V.s[j]! - V.len[j]! - V.s[i]!;
+        vl = V.v[j]!;
+      } else {
+        // lane leader: junction control, then the tail of the next link
+        if (toEnd < 60) this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / Math.max(v, 0.5));
+        const st = sig.state(L, l, this.t + toEnd / Math.max(v, 1));
+        let stop = false;
+        if (sig.group[l] !== 255) {
+          stop = st !== GREEN && !(st === AMBER && toEnd < (v * v) / (2 * IDM.b) + 1);
+        } else if (L.cls[l]! > this.nodeTopCls[l]! && toEnd < YIELD_ZONE_M && V.wait[i]! < MAX_WAIT_S) {
+          stop = this.mustYield(l);
+        }
+        if (stop) {
+          gap = Math.max(toEnd - 1, 0);
+          vl = 0;
+          if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
+        } else {
+          if (V.next[i]! < 0 && toEnd < 80) V.next[i] = this.window!.chooseNext(w, l, this.hour);
+          const n = V.next[i]!;
+          if (n >= 0) {
+            const nk = L.laneBase[n]! + Math.min(V.lane[i]!, L.lanes[n]! - 1);
+            if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
+              const j = o[V.laneStart[nk]!]!;
+              gap = toEnd + V.s[j]! - V.len[j]!;
+              vl = V.v[j]!;
+            }
+          }
+        }
+      }
+      const v0 = L.speed[l]! * V.v0f[i]!;
+      const acc = idmAccel(v, v0, gap, vl);
+      const [dv, ds] = integrate(v, acc, dt);
+      V.v[i] = v + dv;
+      V.s[i] = V.s[i]! + ds;
+      if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
+      else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
+      if (V.s[i]! >= len) this.advance(w, i);
+    }
+    const tmp = this.eta;
+    this.eta = this.etaNext;
+    this.etaNext = tmp;
+    this.t += dt;
+  }
+
+  /** A bigger road's vehicle reaches the node within YIELD_ETA_S. */
+  private mustYield(l: number): boolean {
+    const L = this.links!;
+    const node = L.to[l]!;
+    const top = this.nodeTopCls[l]!;
+    for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++) {
+      const m = L.inList[k]!;
+      if (m !== l && L.cls[m] === top && this.eta[m]! < YIELD_ETA_S) return true;
+    }
+    return false;
+  }
+
+  /** Past the end of its link: onto the chosen next link, or out at a sink. */
+  private advance(w: SimWorld, i: number): void {
+    const L = this.links!;
+    const V = this.veh!;
+    const net = this.net!;
+    const l = V.link[i]!;
+    let n = V.next[i]!;
+    if (n < 0) n = this.window!.chooseNext(w, l, this.hour);
+    if (n < 0) {
+      // natural sink: the network edge, or a dead-end service road (garage, courtyard)
+      const sinkOk = (net.nodeFlags[L.to[l]!]! & NODE_BOUNDARY) !== 0 || L.cls[l]! >= 8;
+      const end = L.to[l]!;
+      if (sinkOk || w.window.zone(net.nodeX[end]!, net.nodeZ[end]!) === ZONE_OUTSIDE) {
+        this.counters.despawnSink++;
+        this.remove(w, i, true);
+        return;
+      }
+      V.s[i] = L.length[l]!;
+      V.v[i] = 0;
+      return;
+    }
+    // merging into the same lane from two links (or two lanes into one): only one per substep, and
+    // only with room behind the lane's last vehicle; otherwise wait at the stop line
+    const lane = Math.min(V.lane[i]!, L.lanes[n]! - 1);
+    const nk = L.laneBase[n]! + lane;
+    const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
+    const over = V.s[i]! - L.length[l]!;
+    const blocked =
+      this.entered[nk] === this.substep ||
+      (tail >= 0 && V.alive[tail] && V.link[tail] === n && V.s[tail]! - V.len[tail]! - over < IDM.s0 * 0.5);
+    if (blocked) {
+      V.s[i] = L.length[l]!;
+      V.v[i] = 0;
+      return;
+    }
+    this.entered[nk] = this.substep;
+    V.s[i] = over;
+    V.link[i] = n;
+    V.lane[i] = lane;
+    V.next[i] = -1;
+    V.hint[i] = 0;
+    V.wait[i] = 0;
+  }
+
+  remove(w: SimWorld, i: number, fade: boolean): void {
+    const V = this.veh!;
+    const slot = V.slot[i]!;
+    if (slot >= 0) w.agents.despawn(slot, fade);
+    V.remove(i);
+  }
+
+  /** Agent positions from link, lane and s; vehicles left outside the window are dropped. */
+  private place(w: SimWorld): void {
+    const net = this.net!;
+    const L = this.links!;
+    const V = this.veh!;
+    const pt = this.pt;
+    const step = Math.min(1, w.dt * 0.6);
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i]) continue;
+      const l = V.link[i]!;
+      const target = L.offset0[l]! + V.lane[i]! * LANE_W;
+      const dl = target - V.lat[i]!;
+      const maxShift = LANE_SHIFT_MPS * Math.max(w.dt, 0.1);
+      V.lat[i] = V.lat[i]! + Math.max(-maxShift, Math.min(maxShift, dl));
+      linkPoint(net, L, l, Math.min(V.s[i]!, L.length[l]!), V.lat[i]!, V.hint[i]!, pt);
+      V.hint[i] = pt[4]!;
+      const zone = w.window.zone(pt[0]!, pt[2]!);
+      if (zone === ZONE_OUTSIDE) {
+        this.counters.despawnOutside++;
+        this.remove(w, i, false);
+        continue;
+      }
+      if (V.wait[i]! > STUCK_S && w.window.hidden(pt[0]!, pt[2]!)) {
+        this.counters.stuck++;
+        this.remove(w, i, false);
+        continue;
+      }
+      // heading eases along the path (no snap at junction corners)
+      let dh = pt[3]! - V.heading[i]!;
+      if (dh > Math.PI) dh -= 2 * Math.PI;
+      else if (dh < -Math.PI) dh += 2 * Math.PI;
+      V.heading[i] = V.heading[i]! + dh * Math.min(1, step * Math.max(V.v[i]!, 2) * 0.5);
+      const slot = V.slot[i]!;
+      const drape = Number.isNaN(pt[1]!);
+      w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
+      const keep = w.agents.flags[slot]! & FLAG_SOURCE;
+      w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (linkTunnel(net, l) ? FLAG_UNDERGROUND : 0);
+    }
+  }
+
+  stats(): Record<string, number> {
+    return {
+      vehicles: this.veh?.live ?? 0,
+      ...this.counters,
+      ...(this.window?.stats() ?? {}),
+    };
+  }
+}

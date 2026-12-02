@@ -64,6 +64,9 @@ async function start(): Promise<void> {
     },
     look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, false),
+    // a fly-to like a search pick (agents fade through the jump)
+    fly: (x: number, z: number, distance: number, heading: number, pitch: number) =>
+      app.look(x, z, distance, heading, pitch, true),
     // curated place by id (content.json) and the number of place markers on the map
     place: async (id: string) => (await loadContent(catalog))?.byId.get(id) ?? null,
     markers: () => app.markers.pin.size + app.markers.panel.size,
@@ -84,6 +87,29 @@ async function start(): Promise<void> {
       drawn: app.agents.layer?.drawn ?? 0,
       error: app.agents.sim.error,
     }),
+    simQuery: (what: string) => app.agents.sim.query(what),
+    // pan pop-in test: enable/reset the counter, then read it
+    pops: (cmd?: 'on' | 'reset') => {
+      const p = app.agents.pops;
+      if (cmd === 'on') p.enabled = true;
+      if (cmd === 'reset') p.reset();
+      return {
+        popIn: p.popIn,
+        popOut: p.popOut,
+        frames: p.frames,
+        inView: p.inView,
+        events: p.events.slice(0, 10),
+      };
+    },
+    // move the camera without a fly-to (pan tests): shifts target and camera together
+    moveTarget: (x: number, z: number) => app.moveTarget(x, z),
+    target: () => app.target(),
+    // zoom about the view target by a factor of the camera distance (pan tests)
+    zoomBy: (f: number) => {
+      const c = app.rig.camera.position;
+      const t = app.rig.controls.target;
+      c.sub(t).multiplyScalar(f).add(t);
+    },
     flying: () => app.rig.flying,
     // building under a client point, without selecting it (lets tests find a clickable building)
     probe: (x: number, y: number) => app.interaction.pickAt(x, y),

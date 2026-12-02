@@ -3,20 +3,24 @@
 // sprites cross-fade with the same id, and spawns, despawns and the draw-distance edge dissolve
 // through the shared screen-door noise (render/fade.ts) instead of popping.
 import * as THREE from 'three';
-import { FADE_NOISE_GLSL } from '../fade';
-import { FLAG_UNDERGROUND } from '../../sim/protocol';
+import { FLAG_DRAPE, FLAG_UNDERGROUND } from '../../sim/protocol';
 import { kindLook, KIND_LOOK } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
+import { ModelBatch, RANGE_DECL } from './batch';
+import { boxShape, carShape } from './shapes';
+import { KIND } from '../../sim/kinds';
 
-const RANGE_DECL = /* glsl */ `
-varying vec2 vRange;
-bool rangeDiscard() {
-  if (vRange.x <= 0.0 && vRange.y >= 0.999) return false;
-  float n = ${FADE_NOISE_GLSL};
-  return n < vRange.x || n >= vRange.y;
-}
-`;
+/** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
+const CAR_COLORS = (() => {
+  const out = new Float32Array(8 * 3);
+  const c = new THREE.Color();
+  [0xe9e9e6, 0x1d1f22, 0x6d7177, 0xb4b8bc, 0x9aa0a6, 0x24345a, 0x8c1f1f, 0xc9bfa6].forEach((hex, i) => {
+    c.setHex(hex);
+    out.set([c.r, c.g, c.b], i * 3);
+  });
+  return out;
+})();
 
 export interface AgentLayerOptions {
   /** Agents dissolve out towards this camera distance (m). */
@@ -26,9 +30,12 @@ export interface AgentLayerOptions {
 }
 
 export class AgentLayer {
-  readonly mesh: THREE.InstancedMesh;
+  readonly models: ModelBatch;
+  /** Cars and taxis (body and cabin). */
+  readonly cars: ModelBatch;
+  /** Underground vehicles in the x-ray view, drawn through the ground. */
+  readonly under: ModelBatch;
   readonly points: THREE.Points;
-  private readonly range: THREE.InstancedBufferAttribute;
   private readonly pPos: THREE.BufferAttribute;
   private readonly pCol: THREE.BufferAttribute;
   private readonly pRange: THREE.BufferAttribute;
@@ -44,32 +51,9 @@ export class AgentLayer {
     capacity: number,
     private readonly opts: AgentLayerOptions,
   ) {
-    const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    this.range = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
-    this.range.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aRange', this.range);
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    mat.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aRange;\nvarying vec2 vRange;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRange = aRange;');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\n${RANGE_DECL}`)
-        .replace(
-          '#include <clipping_planes_fragment>',
-          '#include <clipping_planes_fragment>\nif (rangeDiscard()) discard;',
-        );
-    };
-    mat.customProgramCacheKey = () => 'agent-model';
-    this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = false;
-    this.mesh.name = 'agents';
-
+    this.models = new ModelBatch(capacity, 'agents', boxShape());
+    this.cars = new ModelBatch(capacity, 'agents-cars', carShape());
+    this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), true);
     const pg = new THREE.BufferGeometry();
     this.pPos = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.pCol = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -123,11 +107,19 @@ export class AgentLayer {
   }
 
   /** Fill the instances from the client's interpolated slots (allocation-free). */
-  update(sim: SimClient, camera: THREE.PerspectiveCamera, viewportHeight: number): void {
+  /** `ground(x, z)`: the drawn terrain height (NaN where no tile is loaded) for draped agents. */
+  update(
+    sim: SimClient,
+    camera: THREE.PerspectiveCamera,
+    viewportHeight: number,
+    ground: (x: number, z: number) => number,
+    /** Global presence (fades around jumps). */
+    global = 1,
+  ): void {
     this.uScale.value = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-    const m = this.mesh.instanceMatrix.array as Float32Array;
-    const col = this.mesh.instanceColor!.array as Float32Array;
-    const rng = this.range.array as Float32Array;
+    this.models.n = 0;
+    this.cars.n = 0;
+    this.under.n = 0;
     const pp = this.pPos.array as Float32Array;
     const pc = this.pCol.array as Float32Array;
     const pr = this.pRange.array as Float32Array;
@@ -136,51 +128,40 @@ export class AgentLayer {
     const cy = camera.position.y;
     const cz = camera.position.z;
     const { draw, modelDist } = this.opts;
-    let nm = 0;
     let np = 0;
     for (let s = 0; s < sim.n; s++) {
       if (!sim.id[s]) continue;
-      if (sim.flags[s]! & FLAG_UNDERGROUND && !this.xray) continue;
+      const under = (sim.flags[s]! & FLAG_UNDERGROUND) !== 0;
+      if (under && !this.xray) continue;
       const o = s * 4;
       const x = sim.pos[o]!;
-      const y = sim.pos[o + 1]!;
       const z = sim.pos[o + 2]!;
+      if (Math.abs(x - cx) > draw || Math.abs(z - cz) > draw) continue;
+      const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) : sim.pos[o + 1]!;
+      if (Number.isNaN(y)) continue;
       const d = Math.hypot(x - cx, y - cy, z - cz);
       if (d >= draw) continue;
-      const f = sim.presence[s]! * distancePresence(d, draw);
+      const f = sim.presence[s]! * distancePresence(d, draw) * global;
       if (f <= 0.001) continue;
       const k = sim.kind[s]!;
       const look = kindLook(k);
       const share = modelShare(d, modelDist);
       const fm = f * share;
       if (fm > 0.001) {
-        const h = sim.pos[o + 3]!;
-        const ch = Math.cos(h);
-        const sh = Math.sin(h);
-        const e = nm * 16;
-        // columns: heading × length, up × height, side × width, translation
-        m[e] = ch * look.length;
-        m[e + 1] = 0;
-        m[e + 2] = sh * look.length;
-        m[e + 3] = 0;
-        m[e + 4] = 0;
-        m[e + 5] = look.height;
-        m[e + 6] = 0;
-        m[e + 7] = 0;
-        m[e + 8] = -sh * look.width;
-        m[e + 9] = 0;
-        m[e + 10] = ch * look.width;
-        m[e + 11] = 0;
-        m[e + 12] = x;
-        m[e + 13] = y + look.lift;
-        m[e + 14] = z;
-        m[e + 15] = 1;
-        col[nm * 3] = this.colors[k * 3]!;
-        col[nm * 3 + 1] = this.colors[k * 3 + 1]!;
-        col[nm * 3 + 2] = this.colors[k * 3 + 2]!;
-        rng[nm * 2] = 0;
-        rng[nm * 2 + 1] = fm >= 0.999 ? 1 : fm;
-        nm++;
+        const batch = under ? this.under : k === KIND.car || k === KIND.taxi ? this.cars : this.models;
+        // private cars in the usual spread of paint colours (by id, so a car keeps its colour)
+        const car = k === KIND.car;
+        batch.push(
+          look,
+          x,
+          y,
+          z,
+          sim.pos[o + 3]!,
+          car ? CAR_COLORS : this.colors,
+          car ? sim.id[s]! & 7 : k,
+          0,
+          fm,
+        );
       }
       if (f - fm > 0.001) {
         pp[np * 3] = x;
@@ -195,16 +176,9 @@ export class AgentLayer {
         np++;
       }
     }
-    this.mesh.count = nm;
-    this.mesh.visible = nm > 0;
-    if (nm) {
-      this.mesh.instanceMatrix.addUpdateRange(0, nm * 16);
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.mesh.instanceColor!.addUpdateRange(0, nm * 3);
-      this.mesh.instanceColor!.needsUpdate = true;
-      this.range.addUpdateRange(0, nm * 2);
-      this.range.needsUpdate = true;
-    }
+    this.models.commit();
+    this.cars.commit();
+    this.under.commit();
     this.points.geometry.setDrawRange(0, np);
     this.points.visible = np > 0;
     if (np) {
@@ -214,12 +188,13 @@ export class AgentLayer {
         a.needsUpdate = true;
       }
     }
-    this.drawn = nm + np;
+    this.drawn = this.models.n + this.cars.n + this.under.n + np;
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
+    this.models.dispose();
+    this.cars.dispose();
+    this.under.dispose();
     this.points.geometry.dispose();
     (this.points.material as THREE.Material).dispose();
   }

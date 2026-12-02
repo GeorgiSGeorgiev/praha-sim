@@ -91,6 +91,8 @@ export class TileManager {
 
   /** Call every frame; does real work every UPDATE_MS. */
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
+    this.lastView = null;
+    this.lastTx = NaN;
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
     const p = camera.position;
@@ -162,6 +164,8 @@ export class TileManager {
 
   /** Call every frame: advances the cross-fades (only tiles that are fading are touched). */
   tick(now: number): void {
+    this.lastView = null;
+    this.lastTx = NaN;
     if (this.fading.size === 0) return;
     for (const s of this.fading) {
       const f = fadeEase((now - s.fadeStart) / FADE_MS);
@@ -203,9 +207,20 @@ export class TileManager {
   /** Terrain elevation (m Bpv) at scene (x, z) from the loaded tiles; NaN where nothing is loaded. */
   heightAt(x: number, z: number): number {
     const T = this.catalog.index.tileSize;
-    const v = this.view(Math.floor(x / T), Math.floor(z / T));
-    return v ? v.heightAt(x, z) : NaN;
+    const tx = Math.floor(x / T);
+    const tz = Math.floor(z / T);
+    // agents call this per frame: remember the last tile instead of building a key string each time
+    // (update() and tick() forget it, since views change only there)
+    if (tx !== this.lastTx || tz !== this.lastTz) {
+      this.lastTx = tx;
+      this.lastTz = tz;
+      this.lastView = this.view(tx, tz);
+    }
+    return this.lastView ? this.lastView.heightAt(x, z) : NaN;
   }
+  private lastTx = NaN;
+  private lastTz = NaN;
+  private lastView: TileView | null = null;
 
   stats(): TileStats {
     const byLod: [number, number, number] = [0, 0, 0];

@@ -1,0 +1,95 @@
+// network.bin.gz decoder (docs/schemas.md, "Simulation globals"): the drivable OSM graph of 06_roads
+// with polylines (scene metres) and deck/tunnel heights. Edges that allow both directions become two
+// directed links here; the micro and macro layers work on links.
+import { decodeContainer, type TypedArray } from '../../data/decode';
+import { heightsToMetres, xzToMetres } from './transit';
+
+export const NODE_SIGNAL = 1;
+export const NODE_BOUNDARY = 2;
+
+export const EDGE_ONEWAY = 1;
+export const EDGE_BRIDGE = 2;
+export const EDGE_TUNNEL = 4;
+export const EDGE_TRAM = 8;
+export const EDGE_HGV_DEST = 16;
+export const EDGE_HGV_NO = 32;
+export const EDGE_LINK = 64;
+
+export interface NetworkData {
+  nodeX: Float32Array;
+  nodeZ: Float32Array;
+  nodeFlags: Uint8Array;
+  nodeId: Uint32Array;
+  edgeFrom: Uint32Array;
+  edgeTo: Uint32Array;
+  edgeId: Uint32Array;
+  edgeCls: Uint8Array;
+  lanesFwd: Uint8Array;
+  lanesBwd: Uint8Array;
+  /** m/s */
+  speed: Float32Array;
+  edgeFlags: Uint8Array;
+  /** m */
+  length: Float32Array;
+  vertStart: Uint32Array;
+  vx: Float32Array;
+  vz: Float32Array;
+  /** m Bpv; NaN = drape on the drawn terrain. */
+  vy: Float32Array;
+  vflags: Uint8Array;
+}
+
+function sec(c: Map<number, TypedArray[]>, id: number): TypedArray[] {
+  const s = c.get(id);
+  if (!s) throw new Error(`network.bin: missing section ${id}`);
+  return s;
+}
+
+export function decodeNetwork(buf: ArrayBuffer): NetworkData {
+  const c = decodeContainer(buf);
+  if (c.kind !== 2) throw new Error(`network.bin: kind ${c.kind}`);
+  const s = c.sections;
+  const meta = sec(s, 0)[0] as Int32Array;
+  if (meta[0] !== 1) throw new Error(`network.bin: version ${meta[0]}`);
+  const [nodeXz, nodeFlags, nodeId] = sec(s, 1) as [Int32Array, Uint8Array, Uint32Array];
+  const [edgeFrom, edgeTo, edgeId, edgeCls, lanesFwd, lanesBwd, speedKmh, edgeFlags, lengthCm, vertStart] =
+    sec(s, 2) as [
+      Uint32Array,
+      Uint32Array,
+      Uint32Array,
+      Uint8Array,
+      Uint8Array,
+      Uint8Array,
+      Uint8Array,
+      Uint8Array,
+      Uint32Array,
+      Uint32Array,
+    ];
+  const [xz, y, vflags] = sec(s, 3) as [Int32Array, Uint16Array, Uint8Array];
+  const [nodeX, nodeZ] = xzToMetres(nodeXz);
+  const [vx, vz] = xzToMetres(xz);
+  const speed = new Float32Array(speedKmh.length);
+  for (let i = 0; i < speed.length; i++) speed[i] = speedKmh[i]! / 3.6;
+  const length = new Float32Array(lengthCm.length);
+  for (let i = 0; i < length.length; i++) length[i] = lengthCm[i]! / 100;
+  return {
+    nodeX,
+    nodeZ,
+    nodeFlags,
+    nodeId,
+    edgeFrom,
+    edgeTo,
+    edgeId,
+    edgeCls,
+    lanesFwd,
+    lanesBwd,
+    speed,
+    edgeFlags,
+    length,
+    vertStart,
+    vx,
+    vz,
+    vy: heightsToMetres(y),
+    vflags,
+  };
+}

@@ -1,0 +1,166 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { decodeTransit } from '../../src/sim/data/transit';
+import { sharedPage } from './shared';
+
+// Simulation e2e (docs/m4-plan.md): the timetable accuracy test against the published data, and
+// (part 5) the pan pop-in test. One shared page, the clock paused at 08:00.
+const { page } = sharedPage('?tier=low&pause=1&t=08:00');
+
+type TransitQuery = {
+  time: number;
+  sToday: number;
+  maskToday: number;
+  maskYesterday: number;
+  trips: [trip: number, dayOffset: number, dist: number, x: number, z: number][];
+};
+
+const TOL_M = 3;
+const MINUTE = 60; // PID times are often whole minutes
+
+test('transit vehicles are where the PID timetable puts them', async () => {
+  // the worker has loaded transit.bin and placed the running trips
+  await page().waitForFunction(
+    () => {
+      const s = (
+        window as unknown as {
+          __praha: { sim(): { stats: { systems: Record<string, { trips?: number }> } | null } };
+        }
+      ).__praha.sim();
+      return (s.stats?.systems.transit?.trips ?? 0) > 0;
+    },
+    null,
+    { timeout: 120_000 },
+  );
+  const q = (await page().evaluate(() =>
+    (window as unknown as { __praha: { simQuery(w: string): Promise<unknown> } }).__praha.simQuery('transit'),
+  )) as TransitQuery;
+  const raw = readFileSync(fileURLToPath(new URL('../../public/data/transit.bin.gz', import.meta.url)));
+  const bytes = gunzipSync(raw);
+  // decoded fresh: the raw published times, without the sim's equal-minute spreading
+  const d = decodeTransit(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+
+  const reported = new Map<number, number>();
+  const problems: string[] = [];
+  for (const [trip, o, dist] of q.trips) {
+    reported.set(trip * 2 + o, dist);
+    const f = d.tripProfile[trip]!;
+    const k0 = d.profStart[f]!;
+    const n = d.profStart[f + 1]! - k0;
+    const p0 = d.patStart[d.profPattern[f]!]!;
+    const tt = q.sToday + o * 86400 - d.tripStart[trip]!;
+    for (let j = 0; j < n; j++) {
+      const at = d.patDist[p0 + j]!;
+      const arr = d.arr[k0 + j]!;
+      const dep = d.dep[k0 + j]!;
+      // a stop whose departure is over (by a minute) must be behind the vehicle …
+      if (tt > dep + MINUTE && dist < at - TOL_M) problems.push(`trip ${trip}: behind stop ${j} at t+${tt}s`);
+      // … and a stop not yet due must be ahead of it
+      if (tt < arr - MINUTE && dist > at + TOL_M)
+        problems.push(`trip ${trip}: past stop ${j} early at t+${tt}s`);
+      // a real dwell (arrival after the previous departure) holds the vehicle at the stop
+      const prevDep = j > 0 ? d.dep[k0 + j - 1]! : -Infinity;
+      if (arr > prevDep && dep > arr && tt >= arr && tt <= dep && Math.abs(dist - at) > TOL_M) {
+        problems.push(`trip ${trip}: not at stop ${j} during its dwell (${(dist - at).toFixed(1)} m)`);
+      }
+    }
+  }
+  expect(problems.slice(0, 10)).toEqual([]);
+
+  // every trip the timetable has between its first departure and last arrival is out
+  let expected = 0;
+  const missing: number[] = [];
+  for (let t = 0; t < d.tripStart.length; t++) {
+    for (let o = 0; o < 2; o++) {
+      if (!(d.tripDays[t]! & (o ? q.maskYesterday : q.maskToday))) continue;
+      const f = d.tripProfile[t]!;
+      const k0 = d.profStart[f]!;
+      const last = d.profStart[f + 1]! - 1;
+      const tt = q.sToday + o * 86400 - d.tripStart[t]!;
+      if (tt < d.dep[k0]! || tt > d.arr[last]!) continue;
+      expected++;
+      if (!reported.has(t * 2 + o)) missing.push(t);
+    }
+  }
+  expect(expected).toBeGreaterThan(20); // 08:00 on any day has many vehicles out
+  expect(missing.slice(0, 10)).toEqual([]);
+});
+
+type Pops = { popIn: number; popOut: number; frames: number; inView: number; events: unknown[] };
+type PanApi = {
+  find(name: string, kind?: number): Promise<{ x: number; z: number } | null>;
+  look(x: number, z: number, d: number, h: number, p: number): void;
+  fly(x: number, z: number, d: number, h: number, p: number): void;
+  moveTarget(x: number, z: number): void;
+  target(): { x: number; z: number };
+  zoomBy(f: number): void;
+  flying(): boolean;
+  pops(cmd?: 'on' | 'reset'): Pops;
+  sim(): { tick: number; stats: { systems: Record<string, { vehicles?: number }> } | null };
+};
+
+test('panning, zooming and jumping over busy roads shows zero pop-ins', async () => {
+  test.setTimeout(400_000);
+  const p = page();
+  // live traffic: run the clock (agents move only when it runs), rush hour on the north–south magistrála
+  await p.evaluate(async () => {
+    const w = window as unknown as { __praha: PanApi & { setTimeOfDay(h: number): void } };
+    const a = w.__praha;
+    a.setTimeOfDay(8);
+    const m = (await a.find('Wilsonova', 3)) ?? { x: 900, z: 600 };
+    a.look(m.x, m.z, 450, 0, 45);
+    a.pops('on');
+  });
+  await p.getByRole('button', { name: '1×' }).click();
+  const vehicles = () =>
+    p.evaluate(
+      () => (window as unknown as { __praha: PanApi }).__praha.sim().stats?.systems.traffic?.vehicles ?? 0,
+    );
+  await expect.poll(vehicles, { timeout: 120_000 }).toBeGreaterThan(40);
+  // let the buffer settle, then count from here
+  await p.waitForTimeout(3000);
+  await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops('reset'));
+
+  // pan 10 m per sim tick (100 m/s, a fast drag), 60 ticks east then 60 ticks south, then zoom out
+  // (the distance grows by about a factor of 3.7) and back in; each step waits for the next sim tick, so the speed does not depend on the frame rate
+  const steps: [number, number, number][] = [
+    ...Array.from({ length: 60 }, () => [10, 0, 0] as [number, number, number]),
+    ...Array.from({ length: 60 }, () => [0, 10, 0] as [number, number, number]),
+    ...Array.from({ length: 30 }, () => [0, 0, 20] as [number, number, number]),
+    ...Array.from({ length: 30 }, () => [0, 0, -20] as [number, number, number]),
+  ];
+  for (const [dx, dz, dd] of steps) {
+    await p.evaluate(
+      async ([dx, dz, dd]: [number, number, number]) => {
+        const a = (window as unknown as { __praha: PanApi }).__praha;
+        const t0 = a.sim().tick;
+        while (a.sim().tick === t0) await new Promise((r) => requestAnimationFrame(r));
+        if (dd)
+          a.zoomBy(1 + dd / 450); // ±20 m of the 450 m distance per tick
+        else {
+          const t = a.target();
+          a.moveTarget(t.x + dx, t.z + dz);
+        }
+      },
+      [dx, dz, dd] as [number, number, number],
+    );
+  }
+  // a jump like a search pick: agents fade out, the target is seeded, they fade back in
+  await p.evaluate(async () => {
+    const a = (window as unknown as { __praha: PanApi }).__praha;
+    const n = (await a.find('Národní', 3)) ?? { x: -300, z: 300 };
+    a.fly(n.x, n.z, 450, 90, 45);
+  });
+  await p.waitForFunction(() => !(window as unknown as { __praha: PanApi }).__praha.flying(), null, {
+    timeout: 60_000,
+  });
+  await p.waitForTimeout(3000);
+  const pops = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
+  console.log('pan test', JSON.stringify(pops));
+  expect(pops.frames).toBeGreaterThan(30);
+  expect(pops.inView).toBeGreaterThan(5); // not vacuous: vehicles were on screen
+  expect(pops.events).toEqual([]);
+  expect(pops.popIn + pops.popOut).toBe(0);
+});

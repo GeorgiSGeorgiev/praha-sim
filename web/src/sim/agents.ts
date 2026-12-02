@@ -1,7 +1,7 @@
 // Agent pool: structure-of-arrays slots with stable ids. Systems keep their own per-agent state in
 // arrays indexed by slot. An id is given once at spawn and never reused, so the renderer can follow
 // an agent across LOD changes (sprites ↔ models) and interpolate it between snapshots.
-import { FLAG_LEAVING, LEAVE_TICKS, snapshotViews } from './protocol';
+import { FLAG_LEAVING, FLAG_SOURCE, LEAVE_TICKS, snapshotViews, SOURCE_TICKS } from './protocol';
 
 export class AgentPool {
   readonly capacity: number;
@@ -14,6 +14,8 @@ export class AgentPool {
   readonly owner: Uint8Array;
   /** Ticks left before a leaving agent's slot is freed. */
   private readonly leave: Uint8Array;
+  /** Ticks left with FLAG_SOURCE after a source spawn. */
+  private readonly source: Uint8Array;
   private readonly free: Int32Array;
   private freeTop = 0;
   /** One past the highest slot ever used (snapshot length). */
@@ -30,6 +32,7 @@ export class AgentPool {
     this.flags = new Uint8Array(capacity);
     this.owner = new Uint8Array(capacity);
     this.leave = new Uint8Array(capacity);
+    this.source = new Uint8Array(capacity);
     this.free = new Int32Array(capacity);
   }
 
@@ -44,6 +47,7 @@ export class AgentPool {
     this.flags[slot] = flags;
     this.owner[slot] = owner + 1;
     this.leave[slot] = 0;
+    this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;
     this.live++;
     return slot;
   }
@@ -79,6 +83,7 @@ export class AgentPool {
     for (let s = 0; s < this.count; s++) {
       if (!this.owner[s]) continue;
       this.flags[s]! &= ~oneTickFlags;
+      if (this.source[s]! > 0 && --this.source[s]! === 0) this.flags[s]! &= ~FLAG_SOURCE;
       if (this.leave[s]! > 0 && --this.leave[s]! === 0) this.release(s);
     }
   }

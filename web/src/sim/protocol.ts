@@ -2,13 +2,20 @@
 // Typed, versioned messages. Snapshots are transferable ArrayBuffers that the main thread hands back
 // (`recycle`), so steady state allocates nothing.
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** Sim tick: 10 Hz of real time. Agents advance 0.1 s × agentRate(speed) per tick (core/clock.ts). */
 export const TICK_MS = 100;
 
 /** Ticks a despawning agent stays in snapshots with FLAG_LEAVING, so the renderer can dissolve it. */
-export const LEAVE_TICKS = 8;
+export const LEAVE_TICKS = 30;
+/**
+ * FLAG_SOURCE stays set this many ticks after a spawn, so a renderer that skips snapshots still sees
+ * it on the agent's first frame and dissolves it in. Both this and LEAVE_TICKS are far longer than
+ * the 0.6 s dissolve: a frame that stalls on a tile load or a shader compile can take a second, and
+ * the renderer starts the dissolve when it first sees the flag.
+ */
+export const SOURCE_TICKS = 30;
 
 // --- agent flags (snapshot u8 per slot) ---
 /** Despawning: the renderer dissolves it out over LEAVE_TICKS. */
@@ -19,6 +26,8 @@ export const FLAG_SOURCE = 2;
 export const FLAG_UNDERGROUND = 4;
 /** Moved discontinuously this tick (no interpolation from the previous snapshot). */
 export const FLAG_JUMP = 8;
+/** On the ground: the renderer sets y from the terrain it draws (the snapshot y is ignored). */
+export const FLAG_DRAPE = 16;
 
 export interface SimBudget {
   vehicles: number;
@@ -34,11 +43,17 @@ export interface SimDataUrls {
 }
 
 /**
- * The camera's view for the LOD window (ARCHITECTURE §7.3b): the 4 ground corners of the view
- * footprint (scene x, z pairs), the camera ground point and the agent draw distance (m).
+ * The camera's view for the LOD window (ARCHITECTURE §7.3b): the view footprint as a convex polygon
+ * of 3–8 corners (scene x, z pairs, either winding; the frustum over the terrain's height range in
+ * view, so hills and valleys at the edges stay inside), the camera position and the agent draw
+ * distance (m).
  */
 export interface SimView {
-  quad: number[];
+  poly: number[];
+  /** The footprint predicted a moment ahead from the camera's motion (same form), and that camera. */
+  ahead?: number[];
+  aheadX?: number;
+  aheadZ?: number;
   camX: number;
   camZ: number;
   camY: number;
@@ -51,7 +66,9 @@ export type MainToSim =
   | { t: 'window'; view: SimView }
   /** Search or teleport: seed the target view at equilibrium before the camera arrives. */
   | { t: 'jump'; view: SimView }
-  | { t: 'recycle'; buf: ArrayBuffer };
+  | { t: 'recycle'; buf: ArrayBuffer }
+  /** Inspection for tests and tools: the system named `what` answers with plain data. */
+  | { t: 'query'; id: number; what: string };
 
 export interface SimStats {
   tick: number;
@@ -65,6 +82,7 @@ export interface SimStats {
 export type SimToMain =
   | { t: 'ready'; v: number; systems: string[]; capacity: number }
   | { t: 'snap'; tick: number; time: number; count: number; buf: ArrayBuffer; stats: SimStats | null }
+  | { t: 'query'; id: number; result: unknown }
   | { t: 'error'; message: string };
 
 // --- snapshot buffer layout (capacity C slots) ---

@@ -88,7 +88,14 @@ test('transit vehicles are where the PID timetable puts them', async () => {
   expect(missing.slice(0, 10)).toEqual([]);
 });
 
-type Pops = { popIn: number; popOut: number; frames: number; gapFrames: number; inView: number; events: unknown[] };
+type Pops = {
+  popIn: number;
+  popOut: number;
+  frames: number;
+  gapFrames: number;
+  inView: number;
+  events: unknown[];
+};
 type PanApi = {
   find(name: string, kind?: number): Promise<{ x: number; z: number } | null>;
   look(x: number, z: number, d: number, h: number, p: number): void;

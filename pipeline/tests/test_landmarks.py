@@ -52,6 +52,46 @@ def test_replace_kind_hides_matched_and_contained_buildings():
     assert out["clips"] == {}
 
 
+def test_dancing_house_keeps_its_matched_building():
+    x, z = wgs84_to_scene(LON, LAT)
+    body = shapely.box(x - 12, z - 12, x + 12, z + 12)  # the IPR body, much larger than Fred's plan
+    b = _frame([body], [25])
+    body_part = {
+        "name": "body",
+        "role": "skip",
+        "plan": "octagon",
+        "plan_w_m": {"value": 20, "measured": "osm"},
+    }
+    fred = {"name": "Fred", "role": "fred", "plan": "octagon", "plan_w_m": {"value": 6, "measured": "osm"}}
+    out, flags, owner = lm.build([_rec("dancing-house", [body_part, fred])], b, {"x": [0]})
+    assert not flags[0] & lm.FLAG_LM_HIDE  # the IPR body stays; the model adds Fred and Ginger
+    assert "dancing-house" not in lm.placement.REPLACE_KINDS
+    assert out["landmarks"][0]["parts"]
+
+
+def test_replace_kind_clips_the_larger_building_around_its_plan():
+    # the Powder Tower stands inside a larger IPR building (the tower is not its own footprint): the
+    # building is kept, but its faces inside the model's plan plus a margin are dropped from the ground up
+    x, z = wgs84_to_scene(LON, LAT)
+    big = shapely.box(x - 40, z - 30, x + 40, z + 30)
+    b = _frame([big], [14])
+    part = {
+        "name": "tower",
+        "plan": "rect",
+        "plan_w_m": {"value": 14, "measured": "osm"},
+        "plan_d_m": {"value": 12, "measured": "osm"},
+    }
+    out, flags, _ = lm.build([_rec("gate-tower", [part])], b, {}, roof_faces=None)
+    assert not flags[0] & lm.FLAG_LM_HIDE and flags[0] & lm.FLAG_LM_CLIP
+    clip = out["clips"]["1"][0]  # [x, z, r, base_y, half_w, half_d, az, sides, top_y]
+    assert (
+        clip[4] == 7 + lm.placement.REPLACE_CLIP_MARGIN_M
+        and clip[5] == 6 + lm.placement.REPLACE_CLIP_MARGIN_M
+    )
+    assert clip[3] < 200.0  # from the ground (base_abs 200), not from the eave
+    assert out["landmarks"][0]["parts"][0]["y0"] == 200.0
+
+
 def test_augment_part_clips_the_host_from_its_eave():
     x, z = wgs84_to_scene(LON, LAT)
     hall = shapely.box(x - 30, z - 10, x + 30, z + 10)  # the tower stands inside a larger building
@@ -154,6 +194,29 @@ def test_parapet_statues_sit_on_their_side_and_face_the_walkway():
     assert abs(n[1] + 4.35) < 0.1 and n[3] > 0.99  # north parapet (z < 0), facing south to the deck
     assert abs(s[1] - 4.35) < 0.1 and s[3] < -0.99
     assert n[4] == 195.0
+
+
+def test_parapet_statues_the_deck_snap_cannot_place_keep_their_position_and_get_a_height():
+    # no deck near any statue (the snap returns None): the statues keep the parapet positions of the
+    # record and take the deck or ground height (this raised IndexError on q[4] in the fixture area)
+    b = _frame([shapely.box(500, 500, 520, 520)], [10])
+    part = {
+        "type": "parapet",
+        "from": _latlon(-100, 0),
+        "to": _latlon(100, 0),
+        "width_m": {"value": 9.5, "source": 0},
+        "statues": [{**_latlon(0, -6), "side": "north"}],
+    }
+    out, _, _ = lm.build(
+        [_rec("bridge", [part])],
+        b,
+        {},
+        ground_at=lambda x, z: 180.0,
+        deck_snap=lambda x, z: None,
+    )
+    p = out["landmarks"][0]["parts"][0]
+    assert len(p["statues"]) == 1 and len(p["statues"][0]) == 5 and p["statues"][0][4] == 180.0
+    assert p["y0"] == 180.0
 
 
 def test_new_part_types_pass_the_record_check():

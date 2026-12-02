@@ -30,13 +30,14 @@ REPLACE_KINDS = {
     "lattice-tower",
     "tv-tower",
     "gate-tower",
-    "dancing-house",
-}  # the model is the whole building
+}  # the model is the whole building (not the dancing house: its IPR body stays)
 HIDE_SHARE = 0.6  # a building with this share of its footprint inside a part is hidden
 CLIP_MARGIN_M = 1.0  # clip circle = half the plan diagonal plus this
 CLIP_BELOW_M = 0.3  # faces above (part base - this) inside the tower's plan are dropped
 CLIP_ABOVE_M = 0.5  # faces up to this far above a part's top still count as replaced
 PLAN_HIDE_MARGIN_M = 1.5  # a building this close to a tower's plan may be hidden as part of it
+REPLACE_HIDE_MARGIN_M = 3.0  # ... and 3 m for a replace kind, whose model draws the whole building (turrets)
+REPLACE_CLIP_MARGIN_M = 1.0  # faces this far outside a replace model's plan are dropped too (its overhangs)
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 FREE_TYPES = {"facade", "portico", "statue", "parapet"}  # never hide or clip
@@ -254,7 +255,7 @@ def build(
             share = {i: shapely.area(shapely.intersection(fp[i], disc)) for i in near}
             # hidden: buildings mostly inside the tower's own plan (a little enlarged), not the wider
             # clip circle, which also swallowed chapels and wings beside a tower and left gaps
-            plan = _plan_poly(p, PLAN_HIDE_MARGIN_M)
+            plan = _plan_poly(p, REPLACE_HIDE_MARGIN_M if replace else PLAN_HIDE_MARGIN_M)
             inside = [
                 i for i in near if shapely.area(shapely.intersection(fp[i], plan)) >= HIDE_SHARE * area[i]
             ]
@@ -271,8 +272,11 @@ def build(
                         continue
                     p["_ipr_top"] = top
             hide.update(inside)
-            rest = [] if replace else sorted((i for i in near if i not in hide), key=lambda i: -share[i])
-            hosts.append((p, r, bool(inside) or bool(p.get("fromGround")), rest))
+            # a replace model is the whole building: whatever else of the IPR model overlaps its plan
+            # (a tower inside a larger IPR building, a roof ring, neighbour roofs) is clipped from the ground
+            rest = sorted((i for i in near if i not in hide), key=lambda i: -share[i])
+            own = bool(inside) or bool(p.get("fromGround")) or replace
+            hosts.append((p, r, own, rest))
             clip.update(rest)
         # facades: snap to the outline of the building they belong to
         walls: list[int] = []
@@ -300,9 +304,11 @@ def build(
                 raw = p.pop("_raw", [])
                 if deck_snap is not None and raw:
                     _snap_parapet(p, raw, deck_snap)
-                else:
-                    at = deck_at or ground_at
-                    for q in p["statues"]:
+                # statues the deck snap could not place (none of them, or no deck near: the fixture area)
+                # keep their parapet position and take the deck or ground height there
+                at = deck_at or ground_at
+                for q in p["statues"]:
+                    if len(q) < 5:
                         y = float(at(q[0], q[1])) if at is not None else ground
                         q.append(round(y if math.isfinite(y) else ground, 2))
                 p["y0"] = round(min((q[4] for q in p["statues"]), default=ground), 2)
@@ -336,7 +342,7 @@ def build(
             # top (the IPR roof and corner turrets overhanging there). Widening the whole height also
             # removed IPR walls the model does not cover and left holes (Old Town Hall, 2026-12-02)
             body = p.get("bodyTop")
-            tiers = [(0.0, p["y0"] - CLIP_BELOW_M)]
+            tiers = [(REPLACE_CLIP_MARGIN_M if replace else 0.0, p["y0"] - CLIP_BELOW_M)]
             if extra > 0 and body is not None:
                 tiers.append((extra, ground + float(body) - 1.0))
             for i in rest:

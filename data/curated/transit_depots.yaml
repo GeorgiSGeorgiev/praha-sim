@@ -1,0 +1,263 @@
+# Transit depots and garages of Prague public transport (DPP / PID), checked 2026-12-02.
+# Pilot bbox: lon 14.385-14.460, lat 50.060-50.110; "in range" = inside or within ~2 km of it.
+#
+# Range summary (distances from bbox edge, from OSM depot-area centroids):
+#   Pankrac tram depot      in range (about 0.4 km south of bbox), ACTIVE
+#   Zizkov tram depot       in range (about 1.2 km east of bbox), ACTIVE
+#   Stresovice tram depot   inside bbox, MUSEUM (not an operating depot)
+#   Orionka (Kralovske Vinohrady) tram depot, just outside bbox east edge, CLOSED as tram depot since the 1950s,
+#                           partly used by DPP for garages/workshops/offices
+#   Strasnice tram depot    about 2.0 km east of bbox edge: borderline, treated as out of range
+#   Kobylisy 2.4 km north, Vokovice about 3.9 km west, Motol about 4.8 km west: out of range
+#   Hlouetin tram depot:    far east of the bbox, out of range (no record, coordinates not looked up)
+#   Metro depots Kacerov (about 2.2 km south), Hostivar and Zlicin: out of range
+#   DPP bus garages (Klicov, Vrsovice, Kacerov, Hostivar, Repy): Kacerov garage about 2.2 km south of bbox; the others farther; none in range.
+#   Vrsovice bus garage: exact site NOT verified (see gaps in report), no record.
+#   Ferry berths (PID ferries): no verified base in range, no record.
+# Gate coordinates: OSM track geometry could not be queried (Overpass API was unreachable on 2026-12-02).
+# Where a gate is given it is the position of the PID tram stop node named after the depot, which stands at the depot entrance
+# street; it is an approximation (confidence low for the gate only).
+
+- id: depot-tram-pankrac
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Pankrác", en: "Pankrác tram depot" }
+  location: { lat: 50.05604, lon: 14.43897, osm: "way/386496842", wikidata: "Q11936322" }
+  gate: { lat: 50.05704, lon: 14.43748, osm: "node/5664520813", note: "approximate: tram stop position at the depot entrance street (Soudní), not the exact switch" }
+  nearest_stop: "Vozovna Pankrác"
+  district: "Praha 4"
+  in_pilot_bbox: false
+  in_range_2km: true
+  status: active
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Pankrác+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim): depot area way and stop node", accessed: 2026-12-02 }
+    - { url: "https://www.wikidata.org/wiki/Q11936322", title: "Wikidata Q11936322", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Depot area and stop from OSM; active status from several secondary sources listing seven active tram depots; gate is approximate."
+  estimate: false
+
+- id: depot-tram-zizkov
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Žižkov", en: "Žižkov tram depot" }
+  location: { lat: 50.09033, lon: 14.47707, osm: "way/483320244", wikidata: "Q11936556" }
+  gate: { lat: 50.09131, lon: 14.47513, osm: "node/5471247116", note: "approximate: tram stop position near the depot entrance (Na Vápence / Hartigova); the second stop node is node/304327539" }
+  nearest_stop: "Vozovna Žižkov"
+  district: "Praha 3"
+  in_pilot_bbox: false
+  in_range_2km: true
+  status: active
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Vozovna+Žižkov+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim): depot area way and stop nodes", accessed: 2026-12-02 }
+    - { url: "https://www.wikidata.org/wiki/Q11936556", title: "Wikidata Q11936556", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Depot opened 1912 per secondary sources; gate approximate."
+  estimate: false
+
+- id: depot-tram-stresovice
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Střešovice (Muzeum MHD)", en: "Střešovice tram depot (public transport museum)" }
+  location: { lat: 50.09430, lon: 14.38896, osm: "way/483219985", wikidata: "Q12060639" }
+  gate: { lat: 50.09413, lon: 14.38953, osm: "node/7991945175", note: "approximate: tram stop position at the entrance on Patočkova" }
+  nearest_stop: "Vozovna Střešovice"
+  district: "Praha 6"
+  in_pilot_bbox: true
+  in_range_2km: true
+  status: museum
+  summary: { en: "Former regular depot, now the public transport museum and base for heritage and sightseeing trams. Not a regular service depot.", cs: "Bývalá provozní vozovna, dnes muzeum MHD a zázemí pro historické a vyhlídkové tramvaje. Není běžnou provozní vozovnou." }
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Střešovice+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+    - { url: "https://www.wikidata.org/wiki/Q12060639", title: "Wikidata Q12060639", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Museum status from secondary sources (regular service ended in 1992); not rechecked on the museum's own site."
+  estimate: false
+
+- id: depot-tram-orionka
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Královské Vinohrady (Orionka)", en: "Královské Vinohrady tram depot (Orionka)" }
+  location: { lat: 50.07516, lon: 14.46079, osm: "way/504215519", wikidata: "Q11936261" }
+  gate: null
+  nearest_stop: null
+  district: "Praha 10"
+  in_pilot_bbox: false
+  in_range_2km: true
+  status: closed
+  summary: { en: "No longer a tram depot (stopped serving as one in the 1950s). Part of the site is still used by DPP for garages, workshops, offices and storage; the city plans to take it over for culture.", cs: "Už není tramvajovou vozovnou (od 50. let). Část areálu DPP dál užívá jako garáže, dílny, kanceláře a sklady; město ji chce převzít pro kulturu." }
+  sources:
+    - { url: "https://iprpraha.cz/project/110/orionka-tram-depot", title: "IPR Praha: Orionka tram depot", accessed: 2026-12-02 }
+    - { url: "https://www.echo24.cz/a/HdKgP/zpravy-domov-praha-koupi-vozovnu-orionka", title: "Echo24: Praha koupí vozovnu Orionku (undated article)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Purchase by the city was reported as approved but its completion was not verified; the IPR page has no date."
+  estimate: false
+
+- id: depot-tram-strasnice
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Strašnice", en: "Strašnice tram depot" }
+  location: { lat: 50.07599, lon: 14.48795, osm: "way/376526901", wikidata: "Q11936460" }
+  gate: { lat: 50.07539, lon: 14.48983, osm: "node/2300159487", note: "approximate: tram stop position on Starostrašnická" }
+  nearest_stop: "Vozovna Strašnice"
+  district: "Praha 10"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "Depot centroid is about 2.0 km east of the bbox edge: borderline, treated as out of range."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Strašnice+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+    - { url: "https://www.wikidata.org/wiki/Q11936460", title: "Wikidata Q11936460", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-tram-kobylisy
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Kobylisy", en: "Kobylisy tram depot" }
+  location: { lat: 50.13204, lon: 14.45093, osm: "way/365513793", wikidata: "Q11936198" }
+  gate: { lat: 50.13284, lon: 14.45359, osm: "node/3689015995", note: "approximate: tram terminus loop stop node" }
+  nearest_stop: "Vozovna Kobylisy"
+  district: "Praha 8"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "About 2.4 km north of the bbox: out of range."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Kobylisy+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-tram-vokovice
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Vokovice", en: "Vokovice tram depot" }
+  location: { lat: 50.09171, lon: 14.33022, osm: "way/379563309", wikidata: "Q11936496" }
+  gate: { lat: 50.09285, lon: 14.33112, osm: "node/10592329700", note: "approximate: tram stop position on Do Vozovny" }
+  nearest_stop: "Vozovna Vokovice"
+  district: "Praha 6"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "About 3.9 km west of the bbox: out of range."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Vokovice+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-tram-motol
+  type: depot
+  subtype: tram_depot
+  name: { cs: "Vozovna Motol", en: "Motol tram depot" }
+  location: { lat: 50.06717, lon: 14.33985, osm: "way/365519754", wikidata: "Q11936309" }
+  gate: { lat: 50.06787, lon: 14.34143, osm: "node/340039707", note: "approximate: tram stop position on Plzeňská" }
+  nearest_stop: "Vozovna Motol"
+  district: "Praha 5"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "About 3.3 km west of the bbox: out of range."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=vozovna+Motol+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-metro-kacerov
+  type: depot
+  subtype: metro_depot
+  name: { cs: "Depo Kačerov", en: "Kačerov metro depot" }
+  location: { lat: 50.04047, lon: 14.46080, osm: "way/365249298", wikidata: "Q11774602" }
+  gate: null
+  nearest_stop: "Kačerov"
+  district: "Praha 4"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "About 2.2 km south of the bbox: out of range. The metro line C depot."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Depo+Kačerov+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-metro-hostivar
+  type: depot
+  subtype: metro_depot
+  name: { cs: "Depo Hostivař", en: "Hostivař metro depot" }
+  location: { lat: 50.07458, lon: 14.51598, osm: "way/8095594", wikidata: "Q11774600" }
+  gate: null
+  nearest_stop: "Depo Hostivař"
+  district: "Praha 10"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "Far east of the bbox: out of range. The metro line A depot."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Depo+Hostivař+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-metro-zlicin
+  type: depot
+  subtype: metro_depot
+  name: { cs: "Depo Zličín", en: "Zličín metro depot" }
+  location: { lat: 50.05296, lon: 14.28147, osm: "way/368809745", wikidata: "Q11774603" }
+  gate: null
+  nearest_stop: "Depo Zličín"
+  district: "Praha 13"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "Far west of the bbox: out of range. The metro line B depot."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Depo+Zličín+Praha&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  estimate: false
+
+- id: depot-bus-kacerov
+  type: depot
+  subtype: bus_garage
+  name: { cs: "Garáž Kačerov (DPP)", en: "Kačerov bus garage (DPP)" }
+  location: { lat: 50.04022, lon: 14.46776, osm: "way/324189325" }
+  gate: null
+  nearest_stop: "Depo Kačerov"
+  district: "Praha 4"
+  in_pilot_bbox: false
+  in_range_2km: false
+  status: active
+  note: "Position is the service road Ke Garážím (registered address Ke garážím 1556), not a depot outline; no OSM depot polygon was found. About 2.2 km south of the bbox."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?street=Ke+garážím&city=Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): Ke Garážím", accessed: 2026-12-02 }
+    - { url: "https://en.wikipedia.org/wiki/Buses_in_Prague", title: "List of DPP bus depots (secondary)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  estimate: false
+
+- id: funicular-petrin
+  type: depot
+  subtype: funicular
+  name: { cs: "Lanová dráha na Petřín", en: "Petřín funicular" }
+  location: { lat: 50.08265, lon: 14.40303, osm: "way/4877652", wikidata: "Q1502676" }
+  gate: null
+  nearest_stop: "Újezd"
+  district: "Praha 1"
+  in_pilot_bbox: true
+  in_range_2km: true
+  status: active
+  summary: { en: "Three stations: Újezd (lower, building way/323237901 at 50.08267, 14.40357), Nebozízek (middle) and Petřín (upper, where the control room is). No separate depot found. Reopened 22 Sep 2026 after a two-year closure; trial operation until August 2027.", cs: "Tři stanice: Újezd (dolní), Nebozízek (střední) a Petřín (horní, s velínem). Samostatné depo nenalezeno. Otevřena 22. 9. 2026 po dvouleté rekonstrukci; zkušební provoz do srpna 2027." }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/lanovka-na-petrin-se-po-dvou-letech-vraci-do-provozu/2877708", title: "ČTK: funicular returns to service (22 Sep 2026)", accessed: 2026-12-02 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Petřín+funicular&format=jsonv2&extratags=1", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: medium
+  note: "Upper station and Nebozízek OSM objects were not looked up; the OSM way tags opening_date 2026-09-22. Machine-room location not verified."
+  estimate: false

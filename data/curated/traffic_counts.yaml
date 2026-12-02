@@ -1,0 +1,766 @@
+# Published traffic volumes, Prague 2025, for calibrating the traffic model (target: ±25 % on at least 70 % of sections).
+# Checked 2026-12-02.
+#
+# Source: TSK hl. m. Prahy, "Intenzity dopravy v Praze 2025" workbook, sheet "Úseky - po profilech - dle uzlů"
+# (average working day, 0-24 h, cross-section of both directions). Read with a local XLSX reader; numbers copied
+# as published. Columns: cars ("Osobní"), slow vehicles ("Pomalá" = lorries and non-PID buses), vehicles without
+# PID ("Vozidel bez PID", used as vehicles_per_day), PID buses and trams (taken by TSK from PID timetables).
+# TSK identifies a section by its node pair (tsk_nodes) and by the street plus the two cross streets that bound it;
+# the demand stage matches a record to the OSM edges of `street` between its junctions with the `between` streets.
+# Street names are written out in full (the workbook abbreviates them); "Muzeum", "Národní divadlo" and "křižovatka Bulhar" are junctions, not streets. All sections lie inside the pilot area.
+
+- id: tc-tsk25-1055-1063
+  type: traffic_count
+  name: { cs: "Wilsonova (křižovatka Bulhar – Legerova)", en: "Wilsonova (křižovatka Bulhar – Legerova)" }
+  street: "Wilsonova"
+  between: ["křižovatka Bulhar", "Legerova"]
+  tsk_nodes: [1055, 1063]
+  length_m: 600
+  vehicles_per_day: 69500
+  cars_per_day: 67900
+  slow_vehicles_per_day: 1600
+  pid_buses_per_day: 54
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1043-1055
+  type: traffic_count
+  name: { cs: "Wilsonova (Hlávkův most – křižovatka Bulhar)", en: "Wilsonova (Hlávkův most – křižovatka Bulhar)" }
+  street: "Wilsonova"
+  between: ["Hlávkův most", "křižovatka Bulhar"]
+  tsk_nodes: [1043, 1055]
+  length_m: 650
+  vehicles_per_day: 80900
+  cars_per_day: 79200
+  slow_vehicles_per_day: 1700
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1052-1056
+  type: traffic_count
+  name: { cs: "Wilsonova (Politických vězňů – Muzeum)", en: "Wilsonova (Politických vězňů – Muzeum)" }
+  street: "Wilsonova"
+  between: ["Politických vězňů", "Muzeum"]
+  tsk_nodes: [1052, 1056]
+  length_m: 180
+  vehicles_per_day: 39500
+  cars_per_day: 38600
+  slow_vehicles_per_day: 900
+  pid_buses_per_day: 27
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1043-7027
+  type: traffic_count
+  name: { cs: "Hlávkův most (Klimentská – nábřeží Kpt. Jaroše)", en: "Hlávkův most (Klimentská – nábřeží Kpt. Jaroše)" }
+  street: "Hlávkův most"
+  between: ["Klimentská", "nábřeží Kpt. Jaroše"]
+  tsk_nodes: [1043, 7027]
+  length_m: 550
+  vehicles_per_day: 64600
+  cars_per_day: 63200
+  slow_vehicles_per_day: 1400
+  pid_buses_per_day: 0
+  trams_per_day: 433
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2011-4011
+  type: traffic_count
+  name: { cs: "Nuselský most (Sokolská – 5. května)", en: "Nuselský most (Sokolská – 5. května)" }
+  street: "Nuselský most"
+  between: ["Sokolská", "5. května"]
+  tsk_nodes: [2011, 4011]
+  length_m: 650
+  vehicles_per_day: 69500
+  cars_per_day: 68100
+  slow_vehicles_per_day: 1400
+  pid_buses_per_day: 72
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1048-2007
+  type: traffic_count
+  name: { cs: "Legerova (Anglická – náměstí I. P. Pavlova)", en: "Legerova (Anglická – náměstí I. P. Pavlova)" }
+  street: "Legerova"
+  between: ["Anglická", "náměstí I. P. Pavlova"]
+  tsk_nodes: [1048, 2007]
+  length_m: 180
+  vehicles_per_day: 45500
+  cars_per_day: 44600
+  slow_vehicles_per_day: 900
+  pid_buses_per_day: 45
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1057-1063
+  type: traffic_count
+  name: { cs: "Legerova (Vinohradská – Wilsonova)", en: "Legerova (Vinohradská – Wilsonova)" }
+  street: "Legerova"
+  between: ["Vinohradská", "Wilsonova"]
+  tsk_nodes: [1057, 1063]
+  length_m: 300
+  vehicles_per_day: 40400
+  cars_per_day: 39600
+  slow_vehicles_per_day: 800
+  pid_buses_per_day: 27
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2006-2009
+  type: traffic_count
+  name: { cs: "Sokolská (náměstí I. P. Pavlova – Rumunská)", en: "Sokolská (náměstí I. P. Pavlova – Rumunská)" }
+  street: "Sokolská"
+  between: ["náměstí I. P. Pavlova", "Rumunská"]
+  tsk_nodes: [2006, 2009]
+  length_m: 220
+  vehicles_per_day: 41800
+  cars_per_day: 40900
+  slow_vehicles_per_day: 900
+  pid_buses_per_day: 106
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1047-1056
+  type: traffic_count
+  name: { cs: "Mezibranská (Žitná – Muzeum)", en: "Mezibranská (Žitná – Muzeum)" }
+  street: "Mezibranská"
+  between: ["Žitná", "Muzeum"]
+  tsk_nodes: [1047, 1056]
+  length_m: 280
+  vehicles_per_day: 41200
+  cars_per_day: 40400
+  slow_vehicles_per_day: 800
+  pid_buses_per_day: 27
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1064-8049
+  type: traffic_count
+  name: { cs: "Těšnovský tunel (Klimentská – Ke Štvanici)", en: "Těšnovský tunel (Klimentská – Ke Štvanici)" }
+  street: "Těšnovský tunel"
+  between: ["Klimentská", "Ke Štvanici"]
+  tsk_nodes: [1064, 8049]
+  length_m: 440
+  vehicles_per_day: 32500
+  cars_per_day: 31700
+  slow_vehicles_per_day: 800
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1030-1064
+  type: traffic_count
+  name: { cs: "nábřeží Ludvíka Svobody (Nové mlýny – Klimentská)", en: "nábřeží Ludvíka Svobody (Nové mlýny – Klimentská)" }
+  street: "nábřeží Ludvíka Svobody"
+  between: ["Nové mlýny", "Klimentská"]
+  tsk_nodes: [1030, 1064]
+  length_m: 270
+  vehicles_per_day: 32000
+  cars_per_day: 31200
+  slow_vehicles_per_day: 800
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2001-5001
+  type: traffic_count
+  name: { cs: "Jiráskův most (Jiráskovo náměstí – Janáčkovo nábřeží)", en: "Jiráskův most (Jiráskovo náměstí – Janáčkovo nábřeží)" }
+  street: "Jiráskův most"
+  between: ["Jiráskovo náměstí", "Janáčkovo nábřeží"]
+  tsk_nodes: [2001, 5001]
+  length_m: 350
+  vehicles_per_day: 42100
+  cars_per_day: 41400
+  slow_vehicles_per_day: 700
+  pid_buses_per_day: 248
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2001-2003
+  type: traffic_count
+  name: { cs: "Resslova (Jiráskovo náměstí – Karlovo náměstí)", en: "Resslova (Jiráskovo náměstí – Karlovo náměstí)" }
+  street: "Resslova"
+  between: ["Jiráskovo náměstí", "Karlovo náměstí"]
+  tsk_nodes: [2001, 2003]
+  length_m: 370
+  vehicles_per_day: 33600
+  cars_per_day: 32900
+  slow_vehicles_per_day: 700
+  pid_buses_per_day: 123
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1045-1047
+  type: traffic_count
+  name: { cs: "Žitná (Štěpánská – Mezibranská)", en: "Žitná (Štěpánská – Mezibranská)" }
+  street: "Žitná"
+  between: ["Štěpánská", "Mezibranská"]
+  tsk_nodes: [1045, 1047]
+  length_m: 330
+  vehicles_per_day: 25100
+  cars_per_day: 24600
+  slow_vehicles_per_day: 500
+  pid_buses_per_day: 27
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2005-2006
+  type: traffic_count
+  name: { cs: "Ječná (Štěpánská – náměstí I. P. Pavlova)", en: "Ječná (Štěpánská – náměstí I. P. Pavlova)" }
+  street: "Ječná"
+  between: ["Štěpánská", "náměstí I. P. Pavlova"]
+  tsk_nodes: [2005, 2006]
+  length_m: 360
+  vehicles_per_day: 20500
+  cars_per_day: 20100
+  slow_vehicles_per_day: 400
+  pid_buses_per_day: 27
+  trams_per_day: 1385
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1028-7022
+  type: traffic_count
+  name: { cs: "Štefánikův most (Revoluční – nábřeží Kpt. Jaroše)", en: "Štefánikův most (Revoluční – nábřeží Kpt. Jaroše)" }
+  street: "Štefánikův most"
+  between: ["Revoluční", "nábřeží Kpt. Jaroše"]
+  tsk_nodes: [1028, 7022]
+  length_m: 320
+  vehicles_per_day: 20800
+  cars_per_day: 20300
+  slow_vehicles_per_day: 500
+  pid_buses_per_day: 55
+  trams_per_day: 904
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1010-1029
+  type: traffic_count
+  name: { cs: "Dvořákovo nábřeží (Čechův most – Klášterská)", en: "Dvořákovo nábřeží (Čechův most – Klášterská)" }
+  street: "Dvořákovo nábřeží"
+  between: ["Čechův most", "Klášterská"]
+  tsk_nodes: [1010, 1029]
+  length_m: 550
+  vehicles_per_day: 21900
+  cars_per_day: 21600
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 263
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1010-7021
+  type: traffic_count
+  name: { cs: "Čechův most (Na Františku – nábřeží Edvarda Beneše)", en: "Čechův most (Na Františku – nábřeží Edvarda Beneše)" }
+  street: "Čechův most"
+  between: ["Na Františku", "nábřeží Edvarda Beneše"]
+  tsk_nodes: [1010, 7021]
+  length_m: 210
+  vehicles_per_day: 14300
+  cars_per_day: 14000
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 0
+  trams_per_day: 424
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1058-1066
+  type: traffic_count
+  name: { cs: "Chotkova (Mariánské hradby – U Bruských kasáren)", en: "Chotkova (Mariánské hradby – U Bruských kasáren)" }
+  street: "Chotkova"
+  between: ["Mariánské hradby", "U Bruských kasáren"]
+  tsk_nodes: [1058, 1066]
+  length_m: 600
+  vehicles_per_day: 21800
+  cars_per_day: 21300
+  slow_vehicles_per_day: 500
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1001-1002
+  type: traffic_count
+  name: { cs: "Klárov (Valdštejnská – nábřeží Edvarda Beneše)", en: "Klárov (Valdštejnská – nábřeží Edvarda Beneše)" }
+  street: "Klárov"
+  between: ["Valdštejnská", "nábřeží Edvarda Beneše"]
+  tsk_nodes: [1001, 1002]
+  length_m: 50
+  vehicles_per_day: 17700
+  cars_per_day: 17300
+  slow_vehicles_per_day: 400
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1012-1013
+  type: traffic_count
+  name: { cs: "Křižovnická (Kaprova – Smetanovo nábřeží)", en: "Křižovnická (Kaprova – Smetanovo nábřeží)" }
+  street: "Křižovnická"
+  between: ["Kaprova", "Smetanovo nábřeží"]
+  tsk_nodes: [1012, 1013]
+  length_m: 600
+  vehicles_per_day: 17300
+  cars_per_day: 17000
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2031-2032
+  type: traffic_count
+  name: { cs: "Rašínovo nábřeží (Palackého náměstí – Výtoň)", en: "Rašínovo nábřeží (Palackého náměstí – Výtoň)" }
+  street: "Rašínovo nábřeží"
+  between: ["Palackého náměstí", "Výtoň"]
+  tsk_nodes: [2031, 2032]
+  length_m: 620
+  vehicles_per_day: 20000
+  cars_per_day: 19800
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 1230
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1015-1016
+  type: traffic_count
+  name: { cs: "Masarykovo nábřeží (Divadelní – Myslíkova)", en: "Masarykovo nábřeží (Divadelní – Myslíkova)" }
+  street: "Masarykovo nábřeží"
+  between: ["Divadelní", "Myslíkova"]
+  tsk_nodes: [1015, 1016]
+  length_m: 260
+  vehicles_per_day: 14800
+  cars_per_day: 14500
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1013-1014
+  type: traffic_count
+  name: { cs: "Smetanovo nábřeží (Divadelní – Národní divadlo)", en: "Smetanovo nábřeží (Divadelní – Národní divadlo)" }
+  street: "Smetanovo nábřeží"
+  between: ["Divadelní", "Národní divadlo"]
+  tsk_nodes: [1013, 1014]
+  length_m: 230
+  vehicles_per_day: 11000
+  cars_per_day: 10800
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1027-1028
+  type: traffic_count
+  name: { cs: "Revoluční (Dlouhá – Řásnovka)", en: "Revoluční (Dlouhá – Řásnovka)" }
+  street: "Revoluční"
+  between: ["Dlouhá", "Řásnovka"]
+  tsk_nodes: [1027, 1028]
+  length_m: 210
+  vehicles_per_day: 14400
+  cars_per_day: 14100
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1054-1055
+  type: traffic_count
+  name: { cs: "Hybernská (Opletalova – křižovatka Bulhar)", en: "Hybernská (Opletalova – křižovatka Bulhar)" }
+  street: "Hybernská"
+  between: ["Opletalova", "křižovatka Bulhar"]
+  tsk_nodes: [1054, 1055]
+  length_m: 190
+  vehicles_per_day: 17100
+  cars_per_day: 16800
+  slow_vehicles_per_day: 300
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2031-5010
+  type: traffic_count
+  name: { cs: "Palackého most (Palackého náměstí – Lidická)", en: "Palackého most (Palackého náměstí – Lidická)" }
+  street: "Palackého most"
+  between: ["Palackého náměstí", "Lidická"]
+  tsk_nodes: [2031, 5010]
+  length_m: 400
+  vehicles_per_day: 11200
+  cars_per_day: 11000
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 35
+  trams_per_day: 1249
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1009-1014
+  type: traffic_count
+  name: { cs: "most Legií (Vítězná – Národní divadlo)", en: "most Legií (Vítězná – Národní divadlo)" }
+  street: "most Legií"
+  between: ["Vítězná", "Národní divadlo"]
+  tsk_nodes: [1009, 1014]
+  length_m: 360
+  vehicles_per_day: 9100
+  cars_per_day: 8900
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 937
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1003-1012
+  type: traffic_count
+  name: { cs: "Mánesův most (Pod Bruskou – Křižovnická)", en: "Mánesův most (Pod Bruskou – Křižovnická)" }
+  street: "Mánesův most"
+  between: ["Pod Bruskou", "Křižovnická"]
+  tsk_nodes: [1003, 1012]
+  length_m: 440
+  vehicles_per_day: 7500
+  cars_per_day: 7300
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 107
+  trams_per_day: 444
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1005-1006
+  type: traffic_count
+  name: { cs: "Karmelitská (Malostranské náměstí – Hellichova)", en: "Karmelitská (Malostranské náměstí – Hellichova)" }
+  street: "Karmelitská"
+  between: ["Malostranské náměstí", "Hellichova"]
+  tsk_nodes: [1005, 1006]
+  length_m: 400
+  vehicles_per_day: 9700
+  cars_per_day: 9500
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2023-2024
+  type: traffic_count
+  name: { cs: "Vinohradská (Italská – Budečská)", en: "Vinohradská (Italská – Budečská)" }
+  street: "Vinohradská"
+  between: ["Italská", "Budečská"]
+  tsk_nodes: [2023, 2024]
+  length_m: 420
+  vehicles_per_day: 13100
+  cars_per_day: 12900
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2023-2043
+  type: traffic_count
+  name: { cs: "Italská (Vinohradská – Seifertova)", en: "Italská (Vinohradská – Seifertova)" }
+  street: "Italská"
+  between: ["Vinohradská", "Seifertova"]
+  tsk_nodes: [2023, 2043]
+  length_m: 870
+  vehicles_per_day: 10000
+  cars_per_day: 9800
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1050-1056
+  type: traffic_count
+  name: { cs: "Václavské náměstí (Opletalova – Muzeum)", en: "Václavské náměstí (Opletalova – Muzeum)" }
+  street: "Václavské náměstí"
+  between: ["Opletalova", "Muzeum"]
+  tsk_nodes: [1050, 1056]
+  length_m: 170
+  vehicles_per_day: 8300
+  cars_per_day: 8100
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-1016-1068
+  type: traffic_count
+  name: { cs: "Myslíkova (Masarykovo nábřeží – Odborů)", en: "Myslíkova (Masarykovo nábřeží – Odborů)" }
+  street: "Myslíkova"
+  between: ["Masarykovo nábřeží", "Odborů"]
+  tsk_nodes: [1016, 1068]
+  length_m: 260
+  vehicles_per_day: 8900
+  cars_per_day: 8700
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2018-2028
+  type: traffic_count
+  name: { cs: "Korunní (Blanická – U Vodárny)", en: "Korunní (Blanická – U Vodárny)" }
+  street: "Korunní"
+  between: ["Blanická", "U Vodárny"]
+  tsk_nodes: [2018, 2028]
+  length_m: 720
+  vehicles_per_day: 7600
+  cars_per_day: 7400
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false
+
+- id: tc-tsk25-2037-2038
+  type: traffic_count
+  name: { cs: "Vyšehradská (Plavecká – Benátská)", en: "Vyšehradská (Plavecká – Benátská)" }
+  street: "Vyšehradská"
+  between: ["Plavecká", "Benátská"]
+  tsk_nodes: [2037, 2038]
+  length_m: 220
+  vehicles_per_day: 10000
+  cars_per_day: 9800
+  slow_vehicles_per_day: 200
+  pid_buses_per_day: 0
+  trams_per_day: 0
+  year: 2025
+  direction: both
+  count_kind: published
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025, sheet Úseky - po profilech - dle uzlů", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: high
+  estimate: false

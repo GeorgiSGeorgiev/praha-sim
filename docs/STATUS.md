@@ -50,6 +50,21 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
   - check all 80 models against photos.
 - Perf (Medium, UHD 630): 25.66 ms (+0.1 ms), at most 294 draws.
 
+## Third fix round (2026-12-02), pushed (236de6c)
+- **Visual check tool:** `web/tests/visual/hotspots.mjs` shoots four sets: user spots, all landmarks, all portals, all markers. Required by perf-check after every visual fix.
+- **Fixed:**
+  - landmark snapping regressions undone, so no holes and no floating domes;
+  - one cupola each on St Thomas, St Francis and Our Lady Victorious;
+  - Sacred Heart nave in dark brick;
+  - markers stand on the eave of their own building;
+  - tunnel openings dark again;
+  - no portals on bridge decks;
+  - yard tracks ease onto the slab bridge.
+- **Open:**
+  - a yard portal just outside the pilot raises a hump across tracks;
+  - the dome roof colours of IPR-only domes;
+  - `test_terrain` LZW round trip fails locally (imagecodecs native block, Smart App Control); it passes in CI.
+
 ## Next steps
 1. **Rail yards:** grade yard tracks to the level of the slab bridge they lead onto (the Vítkov / main station throat).
 2. **Landmark photo check:** contact sheets of all 80 models, with a reviewer pass against Commons photos.

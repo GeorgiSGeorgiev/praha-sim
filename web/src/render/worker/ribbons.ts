@@ -175,7 +175,12 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     hstarts[i + 1] = hstarts[i]! + (L.flags[i]! & LFLAG.heights ? L.vertCount[i]! : 0);
   }
   const order = Array.from({ length: L.count }, (_, i) => i);
-  const style = (i: number) => (L.kind[i] === LINE_KIND.rail ? railStyle(L.cls[i]!) : roadStyle(L.cls[i]!));
+  const isUnderpass = (i: number) => (L.flags[i]! & (LFLAG.underpass | LFLAG.bridge)) === LFLAG.underpass;
+  const style = (i: number) => {
+    const s = L.kind[i] === LINE_KIND.rail ? railStyle(L.cls[i]!) : roadStyle(L.cls[i]!);
+    // a short underpass paints first, so the road crossing over it covers it: the tracks dip under
+    return isUnderpass(i) ? { prio: -1, color: s.color } : s;
+  };
   order.sort((a, b) => style(a).prio - style(b).prio || a - b);
   const ground = new Mesh();
   const bridges = new Mesh();
@@ -277,7 +282,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       yr[k] = heightAt(g, off[k * 4 + 2]!, off[k * 4 + 3]!) + lift;
     }
     strip(ground, off, yl, yr, color);
-    if (railHalf(i)) {
+    if (railHalf(i) && !isUnderpass(i)) {
       const yc = yl.map((y, k) => (y + yr[k]!) / 2);
       rails(steel, xs, zs, yc, railHalf(i));
     }

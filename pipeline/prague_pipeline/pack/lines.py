@@ -27,6 +27,7 @@ TUNNEL_MAX_ROAD_CLASS = 7
 FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
 # the run starts / ends at a tunnel mouth: the renderer draws a portal there (round 8, user item 3)
 FLAG_PORTAL_START, FLAG_PORTAL_END = 8, 16
+FLAG_UNDERPASS = 32  # ground lines only (bridges use bit 5 for "no parapet left"): a short underpass
 PORTAL_MIN_TUNNEL_M = 60.0  # shorter "tunnels" are building passages and underpasses: no portal
 PORTAL_MAX_ROAD_CLASS = 5  # trunk … tertiary (a service road through a courtyard gate gets none)
 PORTAL_SNAP_M = 0.5
@@ -62,7 +63,26 @@ def road_class(highway: str) -> int:
     return ROAD_CLASS.get(base, OTHER_ROAD)
 
 
-def _tunnel_mouths(geoms: np.ndarray) -> shapely.STRtree | None:
+HILL_RISE_M = 3.0  # a short tunnel whose ground rises this much over its ends goes through a hill
+
+
+def hill_rise(geoms: np.ndarray, dem) -> np.ndarray:
+    """Per way: how far the ground over its middle rises above the higher of its two ends (m)."""
+    out = np.zeros(len(geoms))
+    if dem is None or not len(geoms):
+        return out
+    for i, g in enumerate(geoms):
+        if g is None or g.geom_type != "LineString" or g.length < 1:
+            continue
+        pts = shapely.line_interpolate_point(
+            g, np.array([0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]), normalized=True
+        )
+        h = sample_dem(dem, shapely.get_x(pts), shapely.get_y(pts))
+        out[i] = float(np.nanmax(h[1:-1]) - np.nanmax(h[[0, -1]]))
+    return out
+
+
+def _tunnel_mouths(geoms: np.ndarray, force: np.ndarray | None = None) -> shapely.STRtree | None:
     """Index of the end points of the ways of long tunnels (scene frame).
 
     OSM often splits a tunnel into several ways (a short piece at the mouth, signals, switches), so
@@ -77,11 +97,34 @@ def _tunnel_mouths(geoms: np.ndarray) -> shapely.STRtree | None:
     total = np.zeros(len(blobs))
     np.add.at(total, blob, shapely.length(g)[way])
     long_ways = np.unique(way[total[blob] >= PORTAL_MIN_TUNNEL_M])
+    if force is not None:  # short tunnels through a hill get portals too
+        f = force[shapely.get_type_id(geoms) == 1] if len(geoms) else force
+        long_ways = np.union1d(long_ways, np.flatnonzero(f))
     if not len(long_ways):
         return None
     g = g[long_ways]
     pts = np.concatenate([shapely.get_point(g, 0), shapely.get_point(g, -1)])
     return shapely.STRtree(pts)
+
+
+def _short_tunnels(geoms: np.ndarray) -> np.ndarray:
+    """Per way: True when its connected tunnel is shorter than PORTAL_MIN_TUNNEL_M. Such a short
+    "tunnel" is an underpass below a road or a building passage: it gets no portal, and it is drawn
+    at ground level under whatever crosses it (FLAG_UNDERPASS), so the tracks stay connected."""
+    out = np.zeros(len(geoms), dtype=bool)
+    ok = shapely.get_type_id(geoms) == 1 if len(geoms) else np.zeros(0, bool)
+    g = geoms[ok]
+    if not len(g):
+        return out
+    blobs = shapely.get_parts(shapely.union_all(shapely.buffer(g, 0.3)))
+    tree = shapely.STRtree(blobs)
+    way, blob = tree.query(g, predicate="intersects")
+    total = np.zeros(len(blobs))
+    np.add.at(total, blob, shapely.length(g)[way])
+    longest = np.zeros(len(g))
+    np.maximum.at(longest, way, total[blob])
+    out[np.flatnonzero(ok)] = longest < PORTAL_MIN_TUNNEL_M
+    return out
 
 
 def _portal_flags(
@@ -104,15 +147,19 @@ def _portal_flags(
     return start, end
 
 
-def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
+def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge, portal_start,
-    portal_end (the line meets a long tunnel there)."""
+    portal_end (the line meets a long tunnel there), underpass (a short tunnel drawn at ground level).
+
+    With `dem`, a short tunnel whose ground rises HILL_RISE_M over its ends (the Vyšehrad rock) stays
+    a tunnel with portals; without it, every short tunnel is an underpass."""
     tun_w = ways[ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
-    road_mouths = _tunnel_mouths(
-        tun_w.geometry.to_numpy()[tun_w["highway"].map(road_class).to_numpy() <= PORTAL_MAX_ROAD_CLASS]
-    )
     tun_r = rail[rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
-    rail_mouths = _tunnel_mouths(tun_r.geometry.to_numpy())
+    hill_w = hill_rise(tun_w.geometry.to_numpy(), dem) > HILL_RISE_M
+    hill_r = hill_rise(tun_r.geometry.to_numpy(), dem) > HILL_RISE_M
+    portal_roads = tun_w["highway"].map(road_class).to_numpy() <= PORTAL_MAX_ROAD_CLASS
+    road_mouths = _tunnel_mouths(tun_w.geometry.to_numpy()[portal_roads], hill_w[portal_roads])
+    rail_mouths = _tunnel_mouths(tun_r.geometry.to_numpy(), hill_r)
     w = ways[~ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
     w = w[~w["highway"].isin(SKIP_HIGHWAY)]
     cls = w["highway"].map(road_class).to_numpy()
@@ -151,7 +198,10 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
     rails["portal_start"], rails["portal_end"] = _portal_flags(
         rails["geometry"].to_numpy(), rail_mouths, ~rails["bridge"].to_numpy()
     )
-    tw = tun_w[tun_w["highway"].map(road_class).to_numpy() <= TUNNEL_MAX_ROAD_CLASS]
+    keep_w = tun_w["highway"].map(road_class).to_numpy() <= TUNNEL_MAX_ROAD_CLASS
+    tw = tun_w[keep_w]
+    short = _short_tunnels(np.concatenate([tw.geometry.to_numpy(), tun_r.geometry.to_numpy()]))
+    short &= ~np.concatenate([hill_w[keep_w], hill_r])  # through a hill: a real tunnel, however short
     tunnels = pd.DataFrame(
         {
             "geometry": np.concatenate([tw.geometry.to_numpy(), tun_r.geometry.to_numpy()]),
@@ -171,6 +221,12 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame) -> pd.DataFrame:
             "portal_end": False,
         }
     )
+    # short underpasses: ground lines drawn beneath the crossing road (FLAG_UNDERPASS), not tunnels
+    tunnels["underpass"] = short
+    tunnels.loc[short & (tunnels["kind"] == KIND_ROAD_TUNNEL).to_numpy(), "kind"] = KIND_ROAD
+    tunnels.loc[short & (tunnels["kind"] == KIND_RAIL_TUNNEL).to_numpy(), "kind"] = KIND_RAIL
+    roads["underpass"] = False
+    rails["underpass"] = False
     out = pd.concat([roads, rails, tunnels], ignore_index=True)
     out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
     return out
@@ -303,6 +359,7 @@ def tile_lines(
     p_start = sub["portal_start"] if "portal_start" in sub else pd.Series(False, index=sub.index)
     p_end = sub["portal_end"] if "portal_end" in sub else pd.Series(False, index=sub.index)
     deck = sub["deck_flags"] if "deck_flags" in sub else pd.Series(0, index=sub.index)
+    under = sub["underpass"] if "underpass" in sub else pd.Series(False, index=sub.index)
     for row, g, kind, cls, bridge, drivable, width, ps, pe in zip(
         sub.index,
         geoms,
@@ -334,7 +391,8 @@ def tile_lines(
         starts = np.concatenate([[0], cut])
         stops = np.concatenate([cut, [len(mid)]])
         flags = (
-            (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0)
+            (FLAG_UNDERPASS if not bridge and bool(under.at[row]) else 0)
+            | (FLAG_BRIDGE | FLAG_HEIGHTS if bridge else 0)
             | (FLAG_HEIGHTS if heights is not None and not bridge else 0)
             | (FLAG_DRIVABLE if drivable else 0)
             | dflags

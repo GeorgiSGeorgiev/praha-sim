@@ -108,12 +108,12 @@ def run(ctx: Context) -> StageReport:
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
-    lines = ln.bridge_neighbours(ln.prepare(ways, rail))
+    lines = ln.bridge_neighbours(ln.prepare(ways, rail, dem))
     # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
     wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     if len(wl):
-        wl = wl.assign(deck_drop=False, deck_flags=0)[list(lines.columns)]
+        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False)[list(lines.columns)]
         lines = pd.concat([lines, wl], ignore_index=True)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)

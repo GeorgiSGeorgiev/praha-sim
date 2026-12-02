@@ -47,7 +47,9 @@ export const LFLAG = {
   drivable: 4,
   portalStart: 8,
   portalEnd: 16,
-  // bridge decks beside or on other decks (pack/lines.py bridge_neighbours)
+  // ground lines only: a short underpass (< 60 m tunnel), drawn beneath whatever crosses it
+  underpass: 32,
+  // bridge decks beside or on other decks (pack/lines.py bridge_neighbours); bit 5 is shared
   noParapetLeft: 32,
   noParapetRight: 64,
   deckInside: 128,

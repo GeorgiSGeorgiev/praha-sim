@@ -290,15 +290,16 @@
       roof: dome
       roof_top_m: { value: 47, source: 0, note: "Baroque cupola, copper-clad" }
       openings_style: plain
-  colours: { wall: "#2E2E2C", roof: "#6E8B7A", trim: "#4A4A47", estimate: true }
+  colours: { wall: "#CDC3AA", roof: "#6E8B7A", trim: "#B3A88F", estimate: true }
   materials: { wall: stone, roof: copper }
   window: rect
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Šítkovská_vodárenská_věž", title: "cs.wikipedia Šítkovská vodárenská věž (47 m, 10 m square, Baroque copper cupola, leans 115 cm)", accessed: 2026-12-01 }
-    - { url: "https://www.openstreetmap.org/way/30169179", title: "OpenStreetMap way 30169179 (outline, 8 levels, building:colour #2e2e2c)", accessed: 2026-12-01 }
-  verified: 2026-12-01
-  confidence: medium
-  note: "Height and plan sourced; shaft top and roof colour estimated. The tower leans about 1.15 m (not modelled). Wall colour from OSM tag."
+    - { url: "https://www.openstreetmap.org/way/30169179", title: "OpenStreetMap way 30169179 (outline, 8 levels, building:colour #2e2e2c, judged wrong)", accessed: 2026-12-01 }
+    - { url: "https://virtualni.praha.eu/towers/the-sitkovska-water-tower", title: "Prague virtual tours (rubble walls faced with sandstone, red marble portals, plain rectangular stone window frames)", accessed: 2026-12-02 }
+  verified: 2026-12-02
+  confidence: low
+  note: "Height and plan sourced; shaft top estimated. The tower leans about 1.15 m (not modelled). 2026-12-02: wall colour changed from the OSM building:colour tag (#2e2e2c, near black), which no source supports. Sources found give materials only (rubble masonry faced with sandstone, copper-clad cupola; 2005-08 restoration added stucco details) and no explicit colour, so the wall is a light sandstone/stucco buff and the roof stays aged-copper green. Both hex values are estimates from material, not from a described colour; confirm against a photo."
 
 - id: petrzilkovska-water-tower
   name: { cs: "Petržilkovská vodárenská věž", en: "Petržilka Water Tower" }

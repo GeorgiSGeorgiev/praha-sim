@@ -287,3 +287,50 @@ Track whether that actually happens.
   - Overpass was down for most researchers, so they fell back to Nominatim.
   - My own preview server on port 4173 blocked the perf script's preview, because Vite allows one preview per project.
 - Setup change proposed: perf-check should note "stop other `vite preview` processes first" (applied below).
+
+### 2026-12-02 — M3 parts 3–9 and the user's follow-up list (items 1, 2, 3, 5, 6, 7)
+- Outcome:
+  - Done and pushed:
+    - street-art gallery (19 shipped);
+    - 101 places (government, utilities, services, sports, pools, cemeteries, coach parking), with the services lens;
+    - 12 office centres and 33 companies (ARES);
+    - district economics card;
+    - "About the data" dialog.
+  - User items done: tunnel portals rebuilt, decks clear buildings, Old Town Hall roof, building names from their only public place, historic walls.
+  - Open:
+    - item 4 (rail and tram junctions on several levels);
+    - tourism seasonality (needs the ČSÚ monthly table);
+    - the yard-track steps at the Vítkov tram underpass.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 14 in this stretch:
+  - S1–S3 216k
+  - G1 80k, G2 94k, U1 79k, V1 74k
+  - P1 88k, K1 67k, O1 65k, E1 78k
+  - T1 35k
+  - companies 104k
+
+  Two batches (G1, G2) were resumed after the 5-hour usage limit.
+- Files read (approx.): 60. Portals were judged from contact sheets of 15–17 close shots. The pipeline was checked through stage report counters.
+- Rework:
+  - Portal shaping took 4 passes:
+    1. the direction came from the ground line, which gave crossing duplicates;
+    2. the cover hill was raised over a tram underpass below a rail yard;
+    3. the cutting was too wide there;
+    4. yard tracks are mapped as bridges, so the cover rule had to count bridges too.
+  - The "About" Escape test flaked because the dialog re-renders with the app. Fixed with a window listener and a retrying assertion.
+  - Two CI runs went red:
+    - P1: the building pick gave up after 15 s on SwiftShader;
+    - P2: the find notice expired before the click.
+  - A temporary debug script was committed and removed.
+  - Content ids clashed twice: office centres had reused notable ids.
+- Helped:
+  - Research in the background while coding.
+  - `check-coords` caught 6 misplaced utilities (closed rings read as lines) and the viaduct and plant extents.
+  - The same-day A/B worktree for perf (+0.1 ms).
+  - Contact sheets via Playwright (there is no PIL in the venv).
+- Hurt / missing:
+  - Researchers cannot run the validators.
+  - Overpass outages.
+  - No way to read main-session token use.
+  - The sandbox blocks cleanup of the temporary worktree outside the project folder.
+- Setup change proposed: five items in `docs/EFFICIENCY_REPORT.md` (interim), for the user's approval.

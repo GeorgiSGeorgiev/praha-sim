@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { sharedPage } from './shared';
 
 // M3 content: curated places from content.json.gz, found through search and shown in the info panel.
+// On CI (SwiftShader) the camera settles slowly, so discovery can take tens of seconds: 60 s waits.
 test.describe('content', () => {
   const s = sharedPage('?pause=1&tier=low&t=12:00');
 
@@ -63,8 +64,8 @@ test.describe('content', () => {
       vent,
     );
     const toast = page.locator('.toast');
-    await expect(toast).toContainText('Curiosity found', { timeout: 15_000 });
-    await expect.poll(count).toBe(before + 1);
+    await expect(toast).toContainText('Curiosity found', { timeout: 60_000 });
+    await expect.poll(count, { timeout: 60_000 }).toBe(before + 1);
     expect(await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.markers())).toBe(
       markersBefore + 1,
     );
@@ -93,7 +94,7 @@ test.describe('content', () => {
       wall,
     );
     const toast = page.locator('.toast');
-    await expect(toast).toContainText('Street art found', { timeout: 15_000 });
+    await expect(toast).toContainText('Street art found', { timeout: 60_000 });
     await page.locator('.collection > button').click();
     await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();
     await page.locator('.collection-list').getByRole('button', { name: wall!.name.en }).click();

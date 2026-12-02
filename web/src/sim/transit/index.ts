@@ -153,10 +153,9 @@ export class TransitSystem implements SimSystem {
     const base = key * MAX_SECTIONS;
     const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
     const sp = this.secPts;
-    // where each section is, and whether the camera could see any of it
+    // where each section is, and whether it is outside the buffer
     let outside = 0;
     let far = 0;
-    let seeable = false;
     for (let k = 0; k < n; k++) {
       shapePoint(d, shape, dist - k * (len + gap) - len / 2, this.pt);
       for (let c = 0; c < 5; c++) sp[k * 5 + c] = this.pt[c]!;
@@ -165,7 +164,7 @@ export class TransitSystem implements SimSystem {
       if (w.window.zone(x, z) === ZONE_OUTSIDE) {
         outside++;
         if (w.window.farOutside(x, z)) far++;
-      } else if (!w.window.hidden(x, z)) seeable = true;
+      }
     }
     // no agents while outside the buffer; agents that have them keep them until well outside
     const has = this.slots[base]! >= 0;
@@ -180,17 +179,19 @@ export class TransitSystem implements SimSystem {
           Math.round(w.window.camX),
           Math.round(w.window.camZ),
         ]);
+        // fading, not silent: at clock speed a tram covers hundreds of metres between two slow
+        // frames, so the last frame may still have shown it in view
         for (let k = 0; k < n; k++) {
-          w.agents.despawn(this.slots[base + k]!, false);
+          w.agents.despawn(this.slots[base + k]!, true);
           this.slots[base + k] = -1;
         }
       }
       return 0;
     }
     if (this.slots[base]! < 0) {
-      // entering the buffer out of view appears as is; anywhere the camera might see (a first stop,
-      // or a view that changed faster than predicted) dissolves in
-      const flags = seeable ? FLAG_SOURCE : 0;
+      // always dissolving in: transit runs at clock speed, so a vehicle entering the buffer out of
+      // view can be on screen by the next (slow) frame
+      const flags = FLAG_SOURCE;
       for (let k = 0; k < n; k++) {
         const slot = w.agents.spawn(this.owner, kind, flags);
         if (slot < 0) {

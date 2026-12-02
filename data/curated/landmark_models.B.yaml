@@ -209,6 +209,7 @@
   height_m: { value: 41, source: 0 }
   parts:
     - name: "central dome"
+      role: skip  # kept as the IPR 3D model's own part (measured, larger than this model part; both showed: doubled or mottled), 2026-12-02
       lat: 50.08791
       lon: 14.41987
       osm: "way/462411206"
@@ -276,7 +277,7 @@
       lantern_top_m: { value: 69, source: 0 }
       drum: { osm: "way/483435057", plan: octagon, across_m: { value: 22, measured: osm } }
       lantern: { osm: "way/483435056", plan: square, plan_w_m: { value: 3.1, measured: osm }, base_m: 65, roof: pyramid }
-      turrets: { count: 4, top_m: { value: 53, source: 0 }, plan_w_m: 3, roof: pyramid, note: "slim pinnacles around the dome base (ways 654980944-947)" }
+      turrets: { count: 4, top_m: { value: 53, source: 0 }, base_m: { value: 40, estimate: true, note: "on the main roof around the drum; without a base they started at the drum top (48 m) and floated, user 2026-12-02" }, plan_w_m: 3, roof: pyramid, note: "slim pinnacles around the dome base (ways 654980944-947)" }
       openings: "tall arched windows in the drum between pilasters"
     - name: "corner dome NW"
       lat: 50.07885

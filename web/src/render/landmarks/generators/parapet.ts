@@ -128,7 +128,8 @@ function pier(g: Geom, l: Line, s: number, y: number, half: number, c: Rgb): voi
     [-a, half],
   ];
   for (let i = 0; i < 4; i++) {
-    if (i === 0 || i === 2) continue; // the long sides are covered by the cutwaters
+    // all four walls: the cutwaters cover only part of the long sides (they rise 2 m less), and
+    // without these the pier between two arches showed the river through it (user 2026-12-02)
     const [s0, o0] = corners[i]!;
     const [s1, o1] = corners[(i + 1) % 4]!;
     g.quad(

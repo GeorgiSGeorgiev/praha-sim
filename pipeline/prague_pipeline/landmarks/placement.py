@@ -332,24 +332,32 @@ def build(
             if rest:
                 p["r"] = round(r, 2)
             extra = p.pop("_clip_extra", 0.0)
+            # the tower's own plan from its base; with a clip margin, a wider plan only above the body
+            # top (the IPR roof and corner turrets overhanging there). Widening the whole height also
+            # removed IPR walls the model does not cover and left holes (Old Town Hall, 2026-12-02)
+            body = p.get("bodyTop")
+            tiers = [(0.0, p["y0"] - CLIP_BELOW_M)]
+            if extra > 0 and body is not None:
+                tiers.append((extra, ground + float(body) - 1.0))
             for i in rest:
                 # the circle bounds the search; the worker drops only faces inside the tower's own plan
                 # (half width, half depth, front bearing, sides), so no ring of roof goes missing
-                clips.setdefault(i, []).append(
-                    [
-                        p["x"],
-                        p["z"],
-                        round(r, 2),
-                        round(p["y0"] - CLIP_BELOW_M, 2),
-                        round(p["w"] / 2 + extra, 2),
-                        round(p["d"] / 2 + extra, 2),
-                        p["az"],
-                        PLAN_SIDES.get(p["plan"], 4),
-                        # only up to the model's top: where the IPR building rises above the model
-                        # (the Municipal House dome), its faces stay instead of leaving a pit
-                        round(ground + part_top(p) + CLIP_ABOVE_M, 2),
-                    ]
-                )
+                for ext, base_y in tiers:
+                    clips.setdefault(i, []).append(
+                        [
+                            p["x"],
+                            p["z"],
+                            round(r, 2),
+                            round(base_y, 2),
+                            round(p["w"] / 2 + ext, 2),
+                            round(p["d"] / 2 + ext, 2),
+                            p["az"],
+                            PLAN_SIDES.get(p["plan"], 4),
+                            # only up to the model's top: where the IPR building rises above the model
+                            # (the Municipal House dome), its faces stay instead of leaving a pit
+                            round(ground + part_top(p) + CLIP_ABOVE_M, 2),
+                        ]
+                    )
         parts = [p for p in parts if not p.pop("_skip", False)]
         if not parts:
             continue

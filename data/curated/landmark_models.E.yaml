@@ -211,6 +211,7 @@
   height_m: { value: 41, source: 1 }
   parts:
     - name: "north tower (Eve)"
+      role: skip  # kept as the IPR 3D model's own part (measured, larger than this model part; both showed: doubled or mottled), 2026-12-02
       lat: 50.09133
       lon: 14.40266
       osm: "way/456778886"
@@ -224,6 +225,7 @@
       openings: "plain white stone body, narrow round-arched openings in the upper part, a steep white pyramidal roof"
       colours: { wall: "#EEE6CC", roof: "#EEE6CC", trim: "#F4EEDC", estimate: true }
     - name: "south tower (Adam)"
+      role: skip  # kept as the IPR 3D model's own part (measured, larger than this model part; both showed: doubled or mottled), 2026-12-02
       lat: 50.09119
       lon: 14.40274
       osm: "way/456778887"
@@ -479,10 +481,10 @@
       clock_d_m: { value: 7.6, source: 1 }
       clock_y_m: { value: 32, estimate: true }
       openings: "a blank wide brick slab with a huge glazed round clock in the upper part, a shallow gable on top, two slim pylons at the ends and a small onion with a cross in the middle"
-      colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # dark clinker brick, light stone bands
+      colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # clinker brick (rendered lighter than the real dark purple-brown, which read as black), light stone bands
     - name: "nave"
       type: hall  # drawn by the model (2026-12-02): the IPR block showed the generic white facade kit
-      colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }
+      colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }
       windows: { rows: 1, per_side: 6, shape: rect }
       lat: 50.07802
       lon: 14.45060
@@ -495,7 +497,7 @@
       roof: flat
       roof_top_m: { value: 20, measured: osm }
       openings: "plain light box with a nearly flat green roof, a long hall with a ship-like silhouette"
-  colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # dark clinker brick with light stone (Plečnik)
+  colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # clinker brick with light stone (Plečnik)
   materials: { wall: plaster, roof: copper }
   window: rect
   sources:

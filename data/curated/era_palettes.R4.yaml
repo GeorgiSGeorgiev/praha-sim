@@ -101,8 +101,8 @@
 - id: e13-wall
   code: E13
   part: wall
-  colors: ["#4A3F38", "#6B5B4E", "#7C8084", "#B8C0C6"]
-  weights: [2, 2, 2, 1]
+  colors: ["#5E5249", "#7B6B5D", "#7C8084", "#B8C0C6"]
+  weights: [1, 2, 3, 2]  # 2026-12-02: the near-black first colour (Kotva's skin) on 2/7 of all slabs rendered black; Kotva itself needs a curated record
   variation: wide
   estimate: true
   note: "Kotva has a dark pre-rusted or anodised metal skin; InterContinental ceramic and metal; the Federal Assembly is mostly glass. Colours approximate; curate per building."

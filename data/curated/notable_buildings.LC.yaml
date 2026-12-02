@@ -43,4 +43,4 @@
   built: [1928, 1932]
   architect: "Jože Plečnik"
   facade_notes: { en: "Dark clinker brick with protruding granite blocks, a light stone band and cornice, few wide-spaced windows, flat roof.", cs: "Tmavé klinkerové cihly s vystupujícími žulovými kvádry, světlý kamenný pás a římsa, málo oken v širokých rozestupech, plochá střecha." }
-  override: { era: E08, wall: "#4E3B35", trim: "#E3DCCF", wall_material: brick, window: square, bay_w: 6.0, ornament: 2, details: [cornice] }
+  override: { era: E08, wall: "#74524A", trim: "#E3DCCF", wall_material: brick, window: square, bay_w: 6.0, ornament: 2, details: [cornice] }

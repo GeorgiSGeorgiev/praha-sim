@@ -160,6 +160,94 @@
       "d": 160,
       "h": 200,
       "p": 40
+    },
+    {
+      "name": "st-nicholas-old-town-close",
+      "x": -93,
+      "z": -44,
+      "d": 60,
+      "h": 160,
+      "p": 45
+    },
+    {
+      "name": "st-nicholas-old-town-close-b",
+      "x": -93,
+      "z": -44,
+      "d": 60,
+      "h": 340,
+      "p": 45
+    },
+    {
+      "name": "old-town-hall-close",
+      "x": -38,
+      "z": 50,
+      "d": 70,
+      "h": 200,
+      "p": 40
+    },
+    {
+      "name": "old-town-hall-close-b",
+      "x": -38,
+      "z": 50,
+      "d": 70,
+      "h": 20,
+      "p": 30
+    },
+    {
+      "name": "st-george-close",
+      "x": -1332,
+      "z": -411,
+      "d": 70,
+      "h": 230,
+      "p": 45
+    },
+    {
+      "name": "st-george-close-b",
+      "x": -1332,
+      "z": -411,
+      "d": 70,
+      "h": 50,
+      "p": 45
+    },
+    {
+      "name": "national-museum-roof",
+      "x": 696,
+      "z": 955,
+      "d": 90,
+      "h": 160,
+      "p": 30
+    },
+    {
+      "name": "national-museum-roof-b",
+      "x": 696,
+      "z": 955,
+      "d": 90,
+      "h": 340,
+      "p": 30
+    },
+    {
+      "name": "charles-bridge-piers-low",
+      "x": -680,
+      "z": 108,
+      "d": 35,
+      "h": 195,
+      "p": 5
+    },
+    {
+      "name": "charles-bridge-piers-side",
+      "x": -650,
+      "z": 115,
+      "d": 40,
+      "h": 160,
+      "p": 12
+    },
+    {
+      "name": "dark-slab-florenc",
+      "x": 1050,
+      "z": -150,
+      "d": 260,
+      "h": 200,
+      "p": 35
     }
   ]
 }

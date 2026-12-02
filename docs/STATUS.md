@@ -29,12 +29,31 @@ Done when (ARCHITECTURE §11): all records are sourced and coordinate-checked.
   - Open: item 4 (rail and tram on several levels, e.g. Wilsonova by the museum).
 - **Interim efficiency report:** `docs/EFFICIENCY_REPORT.md`. It proposes 5 setup changes for your approval.
 
+## User fix list 2026-12-02 (second list, 14 items), pushed (d3a30af)
+- Done:
+  - landmark parts snap to the IPR peak and clip its whole dome (St Francis, St Thomas, Our Lady Victorious);
+  - Dancing House replaces its building;
+  - Lesser Town gate lowered with a taller arch;
+  - Sacred Heart nave in dark brick;
+  - Charles Bridge statue groups kept on their pedestals;
+  - smaller markers;
+  - garden walls (Wallenstein);
+  - venue buildings show their record (Letná stadium);
+  - tree canopy colour at every LOD, with a longer fade;
+  - short underpasses connect (Těšnov);
+  - short hill tunnels get portals;
+  - rail vaults capped, with an earth cap behind each portal;
+  - the main-station throat bridge is one level slab.
+- Open:
+  - where yard tracks meet the slab bridge they still step (the ground tracks follow the 5 m DEM);
+  - Lesser Town towers: the gate detail (battlements, coats of arms) is simplified;
+  - check all 80 models against photos.
+- Perf (Medium, UHD 630): 25.66 ms (+0.1 ms), at most 294 draws.
+
 ## Next steps
-1. **Item 4: multi-level junctions.**
-   - Find tram and rail lines that end where a tunnel, bridge or `layer≠0` way continues: a tunnel shorter than 60 m gets no portal and its path is not drawn.
-   - Draw short underpasses as open cuttings, and check that line ends join.
-2. **Vítkov tram underpass:** yard tracks look stepped where many short rail-bridge decks meet. Compare with a pre-M3 build.
-3. **Clean-up:** `places.V1` and `U1` hospital and HQ records duplicate some OSM POIs in search (same name twice).
+1. **Rail yards:** grade yard tracks to the level of the slab bridge they lead onto (the Vítkov / main station throat).
+2. **Landmark photo check:** contact sheets of all 80 models, with a reviewer pass against Commons photos.
+3. **Clean-up:** the service records in places V1 and U1 duplicate some OSM places in search.
 
 ## M2b backlog (from docs/visual-benchmark.md 2026-12-01)
 - Near-tree crown gaps

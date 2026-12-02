@@ -19,14 +19,25 @@ export interface MacroFlows {
 
 export class Demand {
   macro: MacroFlows | null = null;
+  private hour = -1;
+  private h0 = 0;
+  private h1 = 1;
+  private f = 0;
   constructor(private readonly links: Links) {}
 
   /** Vehicles per metre of one lane on link l at hour h (fractional hours interpolate). */
   density(l: number, h: number): number {
     const L = this.links;
-    const h0 = Math.floor(h) % 24;
-    const h1 = (h0 + 1) % 24;
-    const f = h - Math.floor(h);
+    if (h !== this.hour) {
+      // the hour changes rarely: the interpolation terms are kept between calls
+      this.hour = h;
+      this.h0 = Math.floor(h) % 24;
+      this.h1 = (this.h0 + 1) % 24;
+      this.f = h - Math.floor(h);
+    }
+    const h0 = this.h0;
+    const h1 = this.h1;
+    const f = this.f;
     if (this.macro) {
       const n = L.n;
       const q = this.macro.flow[h0 * n + l]! * (1 - f) + this.macro.flow[h1 * n + l]! * f;

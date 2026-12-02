@@ -9,7 +9,7 @@ import { ZONE_OUTSIDE } from '../lod-window';
 import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
-import { IDM, idmAccel, integrate } from './idm';
+import { IDM, idmAccel, integrateInto } from './idm';
 import { buildLinks, LANE_W, linkPoint, linkTunnel, type Links } from './links';
 import { AMBER, GREEN, Signals } from './signals';
 import { Vehicles } from './vehicles';
@@ -40,7 +40,13 @@ export class TrafficSystem implements SimSystem {
   /** Per link: seconds until its lane leader reaches the end (last tick), for yielding. */
   private eta = new Float32Array(0);
   private etaNext = new Float32Array(0);
+  /** Links written in eta / etaNext (only lane leaders near the end write), for a cheap reset. */
+  private etaSet = new Int32Array(0);
+  private etaNextSet = new Int32Array(0);
+  private etaN = 0;
+  private etaNextN = 0;
   private readonly pt = new Float64Array(5);
+  private readonly dvds = new Float64Array(2);
   /** Per lane key: the substep in which a vehicle last entered it. */
   private entered = new Int32Array(0);
   private substep = 0;
@@ -67,6 +73,8 @@ export class TrafficSystem implements SimSystem {
     this.entered = new Int32Array(links.laneKeys).fill(-1);
     this.eta = new Float32Array(links.n).fill(Infinity);
     this.etaNext = new Float32Array(links.n).fill(Infinity);
+    this.etaSet = new Int32Array(links.n);
+    this.etaNextSet = new Int32Array(links.n);
     const top = new Uint8Array(net.nodeX.length).fill(255);
     for (let l = 0; l < links.n; l++)
       if (links.valid[l]) top[links.to[l]!] = Math.min(top[links.to[l]!]!, links.cls[l]!);
@@ -99,7 +107,8 @@ export class TrafficSystem implements SimSystem {
     const sig = this.signals!;
     V.sort(L);
     this.substep++;
-    this.etaNext.fill(Infinity);
+    for (let k = 0; k < this.etaNextN; k++) this.etaNext[this.etaNextSet[k]!] = Infinity;
+    this.etaNextN = 0;
     const o = V.order;
     const total = V.live; // removals during the loop must not shorten it
     for (let r = 0; r < total; r++) {
@@ -119,7 +128,10 @@ export class TrafficSystem implements SimSystem {
         vl = V.v[j]!;
       } else {
         // lane leader: junction control, then the tail of the next link
-        if (toEnd < 60) this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / Math.max(v, 0.5));
+        if (toEnd < 60) {
+          if (this.etaNext[l] === Infinity) this.etaNextSet[this.etaNextN++] = l;
+          this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / Math.max(v, 0.5));
+        }
         const st = sig.state(L, l, this.t + toEnd / Math.max(v, 1));
         let stop = false;
         if (sig.group[l] !== 255) {
@@ -132,7 +144,7 @@ export class TrafficSystem implements SimSystem {
           vl = 0;
           if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
         } else {
-          if (V.next[i]! < 0 && toEnd < 80) V.next[i] = this.window!.chooseNext(w, l, this.hour);
+          if (V.next[i] === -1 && toEnd < 80) V.next[i] = this.window!.chooseNext(w, l, this.hour);
           const n = V.next[i]!;
           if (n >= 0) {
             const nk = L.laneBase[n]! + Math.min(V.lane[i]!, L.lanes[n]! - 1);
@@ -146,9 +158,9 @@ export class TrafficSystem implements SimSystem {
       }
       const v0 = L.speed[l]! * V.v0f[i]!;
       const acc = idmAccel(v, v0, gap, vl);
-      const [dv, ds] = integrate(v, acc, dt);
-      V.v[i] = v + dv;
-      V.s[i] = V.s[i]! + ds;
+      integrateInto(v, acc, dt, this.dvds);
+      V.v[i] = v + this.dvds[0]!;
+      V.s[i] = V.s[i]! + this.dvds[1]!;
       if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
       else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
       if (V.s[i]! >= len) this.advance(w, i);
@@ -156,6 +168,12 @@ export class TrafficSystem implements SimSystem {
     const tmp = this.eta;
     this.eta = this.etaNext;
     this.etaNext = tmp;
+    const tmpSet = this.etaSet;
+    this.etaSet = this.etaNextSet;
+    this.etaNextSet = tmpSet;
+    const tmpN = this.etaN;
+    this.etaN = this.etaNextN;
+    this.etaNextN = tmpN;
     this.t += dt;
   }
 
@@ -178,7 +196,7 @@ export class TrafficSystem implements SimSystem {
     const net = this.net!;
     const l = V.link[i]!;
     let n = V.next[i]!;
-    if (n < 0) n = this.window!.chooseNext(w, l, this.hour);
+    if (n === -1) n = this.window!.chooseNext(w, l, this.hour);
     if (n < 0) {
       // natural sink: the network edge, or a dead-end service road (garage, courtyard)
       const sinkOk = (net.nodeFlags[L.to[l]!]! & NODE_BOUNDARY) !== 0 || L.cls[l]! >= 8;

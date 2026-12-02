@@ -92,7 +92,7 @@ export class Vehicles {
       cursor[i] = key;
     }
     const fill = this.fillPos(ls.length);
-    fill.set(ls.subarray(0, ls.length));
+    fill.set(ls);
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       this.order[fill[cursor[i]!]!++] = i;

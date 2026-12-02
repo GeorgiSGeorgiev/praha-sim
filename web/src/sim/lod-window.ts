@@ -66,6 +66,9 @@ export class LodWindow {
   aheadX = 0;
   aheadZ = 0;
   draw = 0;
+  private draw2 = 0;
+  private buffer2 = 0;
+  private reach2 = 0;
   /** False until the first view arrives: no agents are spawned before that. */
   ready = false;
   /** Bounding box of the buffer (cheap reject): minX, minZ, maxX, maxZ. */
@@ -80,6 +83,9 @@ export class LodWindow {
     this.aheadX = v.aheadX ?? v.camX;
     this.aheadZ = v.aheadZ ?? v.camZ;
     this.draw = v.draw;
+    this.draw2 = v.draw * v.draw;
+    this.buffer2 = (v.draw * BUFFER_GROW) ** 2;
+    this.reach2 = (v.draw + GUARD_M) ** 2;
     // grow about the centroid by 50 %, and push every corner at least BUFFER_MIN further out
     const q = this.view.p;
     const n = this.view.n;
@@ -112,9 +118,11 @@ export class LodWindow {
   /** ZONE_VISIBLE, ZONE_BUFFER or ZONE_OUTSIDE for a ground point. */
   zone(x: number, z: number): number {
     if (!this.ready) return ZONE_OUTSIDE;
-    const d = Math.hypot(x - this.camX, z - this.camZ);
-    if (d <= this.draw && this.view.contains(x, z, 0)) return ZONE_VISIBLE;
-    if (d > this.draw * BUFFER_GROW) return ZONE_OUTSIDE;
+    const dx = x - this.camX;
+    const dz = z - this.camZ;
+    const d2 = dx * dx + dz * dz;
+    if (d2 <= this.draw2 && this.view.contains(x, z, 0)) return ZONE_VISIBLE;
+    if (d2 > this.buffer2) return ZONE_OUTSIDE;
     if (x < this.bbox[0]! || z < this.bbox[1]! || x > this.bbox[2]! || z > this.bbox[3]!) return ZONE_OUTSIDE;
     return this.grown.contains(x, z, 0) ? ZONE_BUFFER : ZONE_OUTSIDE;
   }
@@ -127,10 +135,11 @@ export class LodWindow {
    */
   hidden(x: number, z: number): boolean {
     if (this.zone(x, z) !== ZONE_BUFFER) return false;
-    const reach = this.draw + GUARD_M;
-    if (Math.hypot(x - this.camX, z - this.camZ) <= reach && this.view.contains(x, z, GUARD_M)) return false;
-    if (Math.hypot(x - this.aheadX, z - this.aheadZ) <= reach && this.ahead.contains(x, z, GUARD_M))
-      return false;
-    return true;
+    let dx = x - this.camX;
+    let dz = z - this.camZ;
+    if (dx * dx + dz * dz <= this.reach2 && this.view.contains(x, z, GUARD_M)) return false;
+    dx = x - this.aheadX;
+    dz = z - this.aheadZ;
+    return !(dx * dx + dz * dz <= this.reach2 && this.ahead.contains(x, z, GUARD_M));
   }
 }

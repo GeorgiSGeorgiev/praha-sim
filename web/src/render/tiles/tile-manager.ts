@@ -35,6 +35,9 @@ export interface TileStats {
   kitTris: number;
 }
 
+/** Tiles remembered by heightAt. */
+const H_CACHE = 4;
+
 export class TileManager {
   readonly root = new THREE.Group();
   private readonly slots = new Map<string, Slot>();
@@ -91,8 +94,7 @@ export class TileManager {
 
   /** Call every frame; does real work every UPDATE_MS. */
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
-    this.lastView = null;
-    this.lastTx = NaN;
+    this.hCache.tx.fill(NaN);
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
     const p = camera.position;
@@ -164,8 +166,7 @@ export class TileManager {
 
   /** Call every frame: advances the cross-fades (only tiles that are fading are touched). */
   tick(now: number): void {
-    this.lastView = null;
-    this.lastTx = NaN;
+    this.hCache.tx.fill(NaN);
     if (this.fading.size === 0) return;
     for (const s of this.fading) {
       const f = fadeEase((now - s.fadeStart) / FADE_MS);
@@ -209,18 +210,27 @@ export class TileManager {
     const T = this.catalog.index.tileSize;
     const tx = Math.floor(x / T);
     const tz = Math.floor(z / T);
-    // agents call this per frame: remember the last tile instead of building a key string each time
-    // (update() and tick() forget it, since views change only there)
-    if (tx !== this.lastTx || tz !== this.lastTz) {
-      this.lastTx = tx;
-      this.lastTz = tz;
-      this.lastView = this.view(tx, tz);
+    // agents call this per frame and are not ordered by tile: keep the last few tiles instead of
+    // building a key string each time (update() and tick() forget them, since views change only there)
+    const c = this.hCache;
+    for (let i = 0; i < H_CACHE; i++) {
+      if (c.tx[i] === tx && c.tz[i] === tz) {
+        const v = c.view[i];
+        return v ? v.heightAt(x, z) : NaN;
+      }
     }
-    return this.lastView ? this.lastView.heightAt(x, z) : NaN;
+    const i = (c.next = (c.next + 1) % H_CACHE);
+    c.tx[i] = tx;
+    c.tz[i] = tz;
+    const v = (c.view[i] = this.view(tx, tz));
+    return v ? v.heightAt(x, z) : NaN;
   }
-  private lastTx = NaN;
-  private lastTz = NaN;
-  private lastView: TileView | null = null;
+  private readonly hCache = {
+    tx: new Float64Array(H_CACHE).fill(NaN),
+    tz: new Float64Array(H_CACHE).fill(NaN),
+    view: new Array<TileView | null>(H_CACHE).fill(null),
+    next: 0,
+  };
 
   stats(): TileStats {
     const byLod: [number, number, number] = [0, 0, 0];

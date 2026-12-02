@@ -30,10 +30,22 @@ export function idmAccel(v: number, v0: number, gap: number, vl: number): number
 
 /** Ballistic update over dt: never a negative speed (a stopping vehicle stops where v reaches 0). */
 export function integrate(v: number, acc: number, dt: number): [dv: number, ds: number] {
+  integrateInto(v, acc, dt, scratch);
+  return [scratch[0]!, scratch[1]!];
+}
+const scratch = new Float64Array(2);
+
+/** integrate() without an allocation: out[0] = dv, out[1] = ds (for the per-vehicle loop). */
+export function integrateInto(v: number, acc: number, dt: number, out: Float64Array): void {
   const v1 = v + acc * dt;
-  if (v1 >= 0) return [v1 - v, (v + v1) * 0.5 * dt];
-  // stops within the step: distance to standstill
-  return [-v, acc < 0 ? (v * v) / (-2 * acc) : 0];
+  if (v1 >= 0) {
+    out[0] = v1 - v;
+    out[1] = (v + v1) * 0.5 * dt;
+  } else {
+    // stops within the step: distance to standstill
+    out[0] = -v;
+    out[1] = acc < 0 ? (v * v) / (-2 * acc) : 0;
+  }
 }
 
 /** Equilibrium speed for a spacing (front to front) on a road with desired speed v0. */

@@ -6,6 +6,7 @@
 //   --viewpoints <file.json>  another viewpoint list (same format); --out <dir> screenshot folder (default bench-shots)
 //   --measure <ms> frame-time sample length per viewpoint (default 5000; use 500 for screenshot-only runs)
 //   --size WxH    viewport size (default 1920x1080); a fill-rate A/B
+//   --base <url>  use a preview that is already running (serves the current dist) instead of starting one
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,7 +26,10 @@ const headed =
   process.argv.includes('--headed') || (process.platform === 'win32' && !process.argv.includes('--headless'));
 const only = arg('only', null);
 const PORT = 4174;
-const BASE = `http://127.0.0.1:${PORT}/`;
+// --base <url>: measure an already running preview of the current build (Vite starts only one
+// preview per project, so a second one cannot start while another session's preview runs)
+const external = arg('base', null);
+const BASE = external ? String(external).replace(/\/?$/, '/') : `http://127.0.0.1:${PORT}/`;
 const MEASURE_MS = Number(arg('measure', 5000));
 const [VW, VH] = String(arg('size', '1920x1080')).split('x').map(Number); // --size WxH viewport (fill-rate A/B)
 const SHOTS_DIR = String(arg('out', 'bench-shots'));
@@ -34,15 +38,14 @@ const { viewpoints } = JSON.parse(
   readFileSync(vpFile ? String(vpFile) : new URL('./viewpoints.json', import.meta.url), 'utf8'),
 );
 
-const server = spawn(
-  'npx',
-  ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
-  {
-    shell: true,
-    stdio: 'ignore',
-  },
-);
+const server = external
+  ? null
+  : spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
+      shell: true,
+      stdio: 'ignore',
+    });
 const stop = () => {
+  if (!server) return;
   if (process.platform === 'win32')
     spawn('taskkill', ['/pid', String(server.pid), '/T', '/F'], { shell: true });
   else server.kill();

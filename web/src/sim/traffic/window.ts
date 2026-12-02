@@ -17,6 +17,8 @@ import { LANE_W, linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
 
 const GRID = 100;
+/** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
+export const SINK = -2;
 const SPAWN_TRIES = 3;
 /** Seconds between source spawns on one link (in view). */
 const SOURCE_EVERY_S = 12;
@@ -38,6 +40,9 @@ export class TrafficWindow {
   private spawned = 0;
   private thinned = 0;
   private sourced = 0;
+  private turn = 0;
+  /** Per road class: how many hidden vehicles to thin this tick. */
+  private readonly quota = new Int32Array(10);
 
   constructor(
     private readonly net: NetworkData,
@@ -60,11 +65,11 @@ export class TrafficWindow {
     }
   }
 
-  /** Next link at the end of l, weighted by flow; -1 at a sink (edge of the network). */
+  /** Next link at the end of l, weighted by flow; SINK at a sink (edge of the network, dead end). */
   chooseNext(w: SimWorld, l: number, hour: number): number {
     const L = this.L;
     const node = L.to[l]!;
-    if (this.net.nodeFlags[node]! & NODE_BOUNDARY) return -1;
+    if (this.net.nodeFlags[node]! & NODE_BOUNDARY) return SINK;
     let total = 0;
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
@@ -72,7 +77,7 @@ export class TrafficWindow {
     }
     if (total <= 0) {
       // dead end: small roads end in a garage or yard (sink); bigger ones turn back
-      if (L.cls[l]! >= 7 || !L.valid[l ^ 1]) return -1;
+      if (L.cls[l]! >= 7 || !L.valid[l ^ 1]) return SINK;
       return l ^ 1;
     }
     let r = w.rng.next() * total;
@@ -82,7 +87,7 @@ export class TrafficWindow {
       r -= this.demand.turnWeight(m, hour);
       if (r <= 0) return m;
     }
-    return -1;
+    return SINK;
   }
 
   private collect(w: SimWorld): void {
@@ -115,7 +120,11 @@ export class TrafficWindow {
     if (seeding) this.seed--;
     V.sort(this.L);
     const L = this.L;
-    for (let k = 0; k < this.listN && V.live < this.budget; k++) {
+    // start at a rotating offset: near the budget, every part of the window gets its turn
+    const n = this.listN;
+    const k0 = n ? (this.turn = (this.turn + 7919) % n) : 0;
+    for (let j = 0; j < n && V.live < this.budget; j++) {
+      const k = k0 + j < n ? k0 + j : k0 + j - n;
       const l = this.list[k]!;
       const dens = this.demand.density(l, hour);
       const len = L.length[l]!;
@@ -234,19 +243,37 @@ export class TrafficWindow {
     w.agents.set(slot, this.pt[0]!, 0, this.pt[2]!, this.pt[3]!);
   }
 
-  /** Over budget: remove vehicles in the buffer (never in view), on the smallest roads first. */
+  /**
+   * Over budget: remove vehicles hidden in the buffer (never in view), on the smallest roads first.
+   * Two passes: count the hidden vehicles per class and share the excess out from class 9 down, then
+   * remove that many per class.
+   */
   private thin(w: SimWorld, V: Vehicles): void {
     const L = this.L;
-    for (let cls = 9; cls >= 1 && V.live > this.budget; cls--) {
-      for (let i = 0; i < V.n && V.live > this.budget; i++) {
-        if (!V.alive[i] || L.cls[V.link[i]!] !== cls) continue;
-        const slot = V.slot[i]!;
-        const o = slot * 4;
-        if (!w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) continue;
-        w.agents.despawn(slot, false);
-        V.remove(i);
-        this.thinned++;
-      }
+    const q = this.quota;
+    const pos = w.agents.pos;
+    q.fill(0);
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i]) continue;
+      const o = V.slot[i]! * 4;
+      if (w.window.hidden(pos[o]!, pos[o + 2]!)) q[L.cls[V.link[i]!]!]!++;
+    }
+    let excess = V.live - this.budget;
+    for (let cls = 9; cls >= 0; cls--) {
+      const take = Math.min(q[cls]!, Math.max(excess, 0));
+      q[cls] = take;
+      excess -= take;
+    }
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i]) continue;
+      const cls = L.cls[V.link[i]!]!;
+      if (q[cls]! <= 0) continue;
+      const slot = V.slot[i]!;
+      if (!w.window.hidden(pos[slot * 4]!, pos[slot * 4 + 2]!)) continue;
+      q[cls]!--;
+      w.agents.despawn(slot, false);
+      V.remove(i);
+      this.thinned++;
     }
   }
 

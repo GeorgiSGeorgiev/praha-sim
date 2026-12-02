@@ -5,6 +5,7 @@ import {
   buildingMaterial,
   dataTexture,
   lineMaterial,
+  wallMaterial,
   RECORD_WIDTH,
   TEXELS_PER_BUILDING,
   waterMaterial,
@@ -26,6 +27,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const TILE = 1000;
 const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
+const wallSolid = wallMaterial();
 const water = waterMaterial();
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
@@ -136,6 +138,14 @@ export class TileView {
       this.receivers.push(b);
       b.name = 'bridges';
       this.group.add(b);
+    }
+    if (p.walls) {
+      const wm = new THREE.Mesh(geometry(p.walls), wallSolid);
+      this.fadeable.push([wm, wallSolid, () => addFade(wallMaterial(), this.uFade, 'wall')]);
+      wm.castShadow = false;
+      this.receivers.push(wm);
+      wm.name = 'walls';
+      this.group.add(wm);
     }
 
     if (p.trees) {

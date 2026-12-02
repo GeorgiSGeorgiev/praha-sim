@@ -14,6 +14,7 @@ import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
+import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
 import { TrafficLens } from './traffic-lens';
@@ -211,6 +212,17 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     for (const m of landmarks.meshes) scene.add(m);
     interaction.setLandmarks(landmarks);
   });
+  // wall gates and doors (optional globals of 14_pack)
+  let props: StreetProps | null = null;
+  const optional = <T>(name: 'wallGates' | 'entrances'): Promise<T | null> =>
+    index.globals[name] ? catalog.global<T>(name).catch(() => null) : Promise.resolve(null);
+  void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
+    ([g, e]) => {
+      if (disposed || (!g && !e)) return;
+      props = new StreetProps(g, e);
+      for (const m of props.meshes) scene.add(m);
+    },
+  );
   tiles.onShadowsChanged = () => env.invalidateShadows();
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
@@ -357,6 +369,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       agents.dispose();
       disposed = true;
       landmarks?.dispose();
+      props?.dispose();
       markers.pin.dispose();
       markers.panel.dispose();
       cancelAnimationFrame(raf);

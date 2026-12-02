@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { Catalog, TileEntry } from '../../data/catalog';
 import { fadeEase, fadeOut } from '../fade';
+import { WALL_BAND } from '../materials';
 import { desiredLod, distanceToBox, farDistanceToBox, type Box } from './lod';
 import type { MeshPool } from './mesh-pool';
 import { TileView, type GroundPalette } from './tile-view';
@@ -65,6 +66,8 @@ export class TileManager {
   ) {
     const T = catalog.index.tileSize;
     this.limits = [lod0Distance, catalog.index.lodDistances[1]];
+    // low walls are only in LOD 0 tiles: gone well before the LOD boundary, grown in nearer
+    WALL_BAND.value.set(lod0Distance * 0.5, lod0Distance * 0.78);
     this.root.name = 'tiles';
     for (const e of catalog.index.tiles) {
       const box: Box = {

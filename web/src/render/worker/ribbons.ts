@@ -161,7 +161,12 @@ function railStyle(cls: number): { prio: number; color: RGB } {
 export interface RibbonMeshes {
   ground: MeshBuffers | null;
   bridges: MeshBuffers | null;
+  /** Low walls (only in LOD 0 tiles): drawn with a distance dissolve, so they grow in, never pop. */
+  walls: MeshBuffers | null;
 }
+
+/** Walls at least this high (m) are in LOD 1 tiles too (pack/lines.py) and stay in the solid mesh. */
+const TALL_WALL_M = 5;
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
 
@@ -184,6 +189,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   order.sort((a, b) => style(a).prio - style(b).prio || a - b);
   const ground = new Mesh();
   const bridges = new Mesh();
+  const lowWalls = new Mesh();
   const steel = new Mesh(); // rails, painted over every ribbon (LOD 0 tiles only)
   const mouths: Mouth[] = []; // tunnel mouths of this tile, merged into portals at the end
   const step = g.cell / 2;
@@ -200,7 +206,8 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         wx.push(q2m(L.xz[2 * (s + k)]!));
         wz.push(q2m(L.xz[2 * (s + k) + 1]!));
       }
-      wallLine(bridges, g, wx, wz, L.cls[i]! / 4, L.width[i]! / 4);
+      const h = L.cls[i]! / 4;
+      wallLine(h >= TALL_WALL_M ? bridges : lowWalls, g, wx, wz, h, L.width[i]! / 4);
       continue;
     }
     if (L.kind[i]! >= LINE_KIND.roadTunnel) {
@@ -310,5 +317,5 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();
-  return { ground: gr && st ? merge(gr, st) : (gr ?? st), bridges: bridges.take() };
+  return { ground: gr && st ? merge(gr, st) : (gr ?? st), bridges: bridges.take(), walls: lowWalls.take() };
 }

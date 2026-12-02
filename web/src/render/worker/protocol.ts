@@ -47,6 +47,8 @@ export interface TilePayload {
   info: BuildingInfo;
   roads: MeshBuffers | null;
   bridges: MeshBuffers | null;
+  /** Low walls, dissolving in by distance (materials.ts wallMaterial). */
+  walls: MeshBuffers | null;
   water: MeshBuffers | null;
   trees: TreeInstances | null;
   /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
@@ -75,6 +77,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   for (const [k, v] of Object.entries(t.info)) if (k !== 'count') add(v as ArrayBufferView);
   mesh(t.roads);
   mesh(t.bridges);
+  mesh(t.walls);
   mesh(t.water);
   if (t.trees) {
     add(t.trees.matrices);

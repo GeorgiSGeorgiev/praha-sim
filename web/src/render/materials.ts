@@ -7,6 +7,7 @@ import {
   KIT_VERTEX_MAIN,
   SIGN_COLOR,
 } from './buildings/facade-shader';
+import { FADE_NOISE_GLSL } from './fade';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
@@ -223,6 +224,35 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
     );
   };
   m.customProgramCacheKey = () => 'praha-line-v1';
+  return m;
+}
+
+/** Low walls dissolve in over this band of camera distance (m): set from the tier (TileManager). */
+export const WALL_BAND = { value: new THREE.Vector2(500, 750) };
+
+/**
+ * Garden and low walls: the line material with a screen-door dissolve by camera distance (visible
+ * nearer than WALL_BAND.x, gone beyond .y), so they grow in as the camera comes closer instead of
+ * appearing with the LOD 0 tile.
+ */
+export function wallMaterial(): THREE.MeshLambertMaterial {
+  const m = lineMaterial(false);
+  const prev = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.uniforms.uWallBand = WALL_BAND;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vWallDist;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWallDist = length(mvPosition.xyz);');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uWallBand;\nvarying float vWallDist;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist)) discard;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'praha-wall-v1';
   return m;
 }
 

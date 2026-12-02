@@ -2,7 +2,7 @@
 // Shoots close views and writes contact sheets of 12 shots each, to look at before reporting.
 //
 // Usage (in web/, with `npm run preview` on BASE, default http://localhost:4173):
-//   node tests/visual/hotspots.mjs <outdir> [--set spots,landmarks,portals] [--only name-substring]
+//   node tests/visual/hotspots.mjs <outdir> [--set spots,landmarks,portals] [--only text1,text2]
 // - spots: tests/visual/hotspots.json (places the user reported)
 // - landmarks: every landmark model in data/landmarks.json, two headings each
 // - portals: every tunnel portal in data/portals.json (front view, then from above)
@@ -100,7 +100,7 @@ for (const m of hidden) views.push({ name: `marker-${m.id}`, x: m.x, z: m.z, d: 
 
 const shots = [];
 for (const v of views) {
-  if (only && !v.name.includes(only)) continue;
+  if (only && !only.split(',').some((o) => v.name.includes(o))) continue;
   await page.evaluate((a) => window.__praha.look(...a), [v.x, v.z, v.d, v.h, v.p]);
   await page.waitForTimeout(600);
   await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 }).catch(() => {});

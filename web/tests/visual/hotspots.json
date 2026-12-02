@@ -248,6 +248,118 @@
       "d": 260,
       "h": 200,
       "p": 35
+    },
+    {
+      "name": "user-national-theatre-roof",
+      "x": -541,
+      "z": 717,
+      "d": 120,
+      "h": 200,
+      "p": 45
+    },
+    {
+      "name": "user-national-theatre-roof-b",
+      "x": -541,
+      "z": 717,
+      "d": 120,
+      "h": 20,
+      "p": 45
+    },
+    {
+      "name": "user-national-theatre-far",
+      "x": -541,
+      "z": 717,
+      "d": 500,
+      "h": 200,
+      "p": 30
+    },
+    {
+      "name": "user-dancing-house",
+      "x": -502,
+      "z": 1343,
+      "d": 90,
+      "h": 230,
+      "p": 30
+    },
+    {
+      "name": "user-dancing-house-b",
+      "x": -502,
+      "z": 1343,
+      "d": 90,
+      "h": 60,
+      "p": 30
+    },
+    {
+      "name": "user-mala-strana-gate-east",
+      "x": -1027,
+      "z": 31,
+      "d": 35,
+      "h": 90,
+      "p": 15
+    },
+    {
+      "name": "user-mala-strana-gate-west",
+      "x": -1027,
+      "z": 31,
+      "d": 35,
+      "h": 270,
+      "p": 25
+    },
+    {
+      "name": "user-mala-strana-gate-above",
+      "x": -1027,
+      "z": 31,
+      "d": 60,
+      "h": 0,
+      "p": 55
+    },
+    {
+      "name": "user-powder-tower-close",
+      "x": 476,
+      "z": 39,
+      "d": 70,
+      "h": 290,
+      "p": 35
+    },
+    {
+      "name": "user-powder-tower-close-b",
+      "x": 476,
+      "z": 39,
+      "d": 70,
+      "h": 110,
+      "p": 35
+    },
+    {
+      "name": "user-municipal-house",
+      "x": 504,
+      "z": -17,
+      "d": 110,
+      "h": 160,
+      "p": 40
+    },
+    {
+      "name": "user-spanish-synagogue-roof",
+      "x": 44,
+      "z": -291,
+      "d": 70,
+      "h": 200,
+      "p": 50
+    },
+    {
+      "name": "user-st-ludmila-far",
+      "x": 1155,
+      "z": 1331,
+      "d": 600,
+      "h": 200,
+      "p": 30
+    },
+    {
+      "name": "user-st-ludmila-mid",
+      "x": 1155,
+      "z": 1331,
+      "d": 300,
+      "h": 20,
+      "p": 30
     }
   ]
 }

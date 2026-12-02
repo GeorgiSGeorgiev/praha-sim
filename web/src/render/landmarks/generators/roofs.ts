@@ -83,8 +83,13 @@ export function roof(
 ): void {
   const h = y1 - y0;
   const at = (prof: Profile): Profile => prof.map(([s, t]) => [s, y0 + t * h]);
+  // a roof deck in the roof colour a hair above the cornice band (which stays as a rim): the whole
+  // roof when flat, and the corners a round roof leaves open on a square plan
+  const round = form === 'spire' || form === 'helmet' || form === 'onion' || form === 'dome';
+  if (form === 'flat' || (round && sides < 8)) prism(g, f, sides, w, d, y0, y0 + 2 * CAP_LIFT, col, 0.94);
   switch (form) {
     case 'flat':
+      return;
     case 'cap':
       return;
     case 'gabled':

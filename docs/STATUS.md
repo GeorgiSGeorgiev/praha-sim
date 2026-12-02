@@ -4,20 +4,12 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 
 ## Current milestone: M4 — Simulation core (plan: `docs/m4-plan.md`, 8 parts)
 Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the timetable accuracy test passes.
-- **Part 1, sim foundation (done):**
-  - Simulation worker: `web/src/sim/` with `protocol.ts` v1, `core.ts`, `agents.ts` (pool with stable ids), `lod-window.ts`, `world.ts`, `registry.ts` (no systems yet) and `worker.ts`.
-  - Main thread: `render/agents/` with `sim-client.ts` (snapshots and interpolation), `agent-layer.ts` (one instanced box mesh plus one sprite cloud with per-instance dither ranges) and `blend.ts`.
-  - Two clocks: agents move physically, transit is locked to the clock. New "Real time" speed step and `?speed=rt|0|1|4|16`.
-  - Tier agent budgets and draw distances: `core/tier.ts`.
-  - Search no longer lists OSM places that repeat a curated place (`mergePlaces`, V1/U1 clean-up).
-- Next parts:
-  2. Network and transit data;
-  3. transit sim with rail-yard grading;
-  4. macro flows;
-  5. micro traffic with the LOD window and the pan test;
-  6. parking;
-  7. pedestrians;
-  8. close-out.
+- **Parts 1–7 (done 2026-12-02):**
+  - 1 sim worker, protocol, LOD window, agent layer; 2 `network.bin`/`transit.bin` (10_transit); 3 PID transit at clock speed, timetable test passes.
+  - 4 macro flows (11_demand_assignment, `macro_flows.bin`) drive traffic density and turns; traffic lens (estimate). **Calibration miss:** 34 % of TSK sections within ±25 % (target 70 %), median model/count 1.09.
+  - 5 micro traffic (IDM, LOD window); 6 kerb parking (`traffic/parking.ts`); 7 pedestrians (8 archetypes, `sim/peds/`) on `peds.bin` (kind 5: 36k walkable edges, 9k spots; no benches or crossings yet). Rail-yard grading eases along the track network.
+  - Pan test: local 0 pop-ins. CI (slow SwiftShader frames) failed on seeding after jumps; fixed: in-view seeding spawns dissolve in, frames after a stall longer than a leave fade are skipped (`gapFrames`, must stay < 1/4).
+- Next: part 8 close-out (perf check, CI green on both criteria); then macro calibration (proposal: 6 MSA iterations per calibration round, 12 final); a `?view=` link for bug reports.
 
 ## M3 — Content (done 2026-12-02)
 - 343 of 347 located records coordinate-checked. The 4 unconfirmed are not shipped: 3 street-art pieces and the Wenceslas Square rink.
@@ -29,7 +21,8 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
   - a yard portal just outside the pilot raises a hump across tracks;
   - the dome roof colours of IPR-only domes;
   - check all 80 landmark models against photos;
-  - the Lesser Town gate detail.
+  - the Lesser Town gate detail (gate widened to meet both towers, 2026-12-02).
+- User building report 2026-12-02: flat landmark roofs and the corners round roofs leave on square towers now get a roof-coloured deck (no cream tops); Dancing House keeps its IPR body; Powder Tower lighter, the IPR block around it clipped.
 
 ## M2b backlog (from docs/visual-benchmark.md 2026-12-01)
 - Near-tree crown gaps
@@ -55,5 +48,5 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-02, UHD 630, Medium mean of means): 25.56 ms (worst Malá Strana tower 34.4 ms, at most 294 draws). Part 1 adds no draws while there are no agents.
+- Perf (2026-12-02 late, UHD 630, Medium mean of means): 26.1 ms with M4 agents (was 25.56), worst Malá Strana tower 34.4 ms, at most 298 draws. The sim tick with 3000 peds is not measured by `npm run perf` yet.
 - Visual benchmark: **3.13** (2026-12-01).

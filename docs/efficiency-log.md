@@ -344,3 +344,21 @@ Track whether that actually happens.
 - Helped: STATUS and the ARCHITECTURE section list gave the scope at once. The sim-system skill's system contract.
 - Hurt / missing: ARCHITECTURE does not say how 60× game time fits physical vehicle motion and timetable-accurate transit; the plan now decides it ("Two clocks").
 - Setup change proposed: none
+
+### 2026-12-02 — M4 parts 2–7 + user building report — transit, macro flows, traffic, parking, pedestrians
+- Outcome: partial. Parts 2–7 have landed. CI pan-test failures were fixed: in-view seeding spawns now dissolve, and frames after a stall are skipped. Rail-yard grading and peds.bin are done. User building fixes: flat and dome roof decks, the Dancing House body, the Powder Tower ring and colour, and the Lesser Town gate. Macro calibration missed its target: 34 % of sections within ±25 %, against a 70 % target.
+- Main session tokens / cost: n/a
+- Subagents: gis-pipeline × 1, long-lived with follow-ups (339,625 tokens: demand assignment, peds.bin, grading, fixture, placement); earlier pipeline/test agents n/a in this context
+- Files read (approx.): 60. Large reads avoided via: `pp stats`, schemas, fixture round trips, and Playwright screenshots (no data/build reads).
+- Rework:
+  - The ped hour was fractional (`pragueParts().hours`), so the fill target was NaN.
+  - The pan test passed locally but failed twice on CI. Clock-speed transit and seeding-after-jump only show up under slow SwiftShader frames.
+  - The first user-spot hotspots used wrong coordinates for the gate and the Powder Tower. Fixed by converting through pyproj.
+- Helped:
+  - The pop counter's event list (kind, position, screen position, tick) pinned each CI failure to a cause.
+  - The long-lived pipeline agent took follow-ups without re-briefing.
+  - Phone emulation (Playwright `devices['Pixel 7']`) and the deployed-site shots confirmed the issues were not phone-specific.
+- Hurt / missing:
+  - Nothing reproduces CI's slow frames locally. Time-based fades and tick-based seeding diverge only there.
+  - User screenshots carry no coordinates. A "copy view link" in the UI would save the hunt.
+- Setup change proposed: a `?view=x,z,d,h,p` URL parameter, plus a "share view" button, for bug reports (not applied; it is product work).

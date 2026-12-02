@@ -372,3 +372,20 @@ Track whether that actually happens.
 - Helped: the report named each change concretely, so there was nothing to decide.
 - Hurt / missing: agent frontmatter cannot limit Bash to single commands, so the researcher's validator-only shell is a written rule.
 - Setup change applied: the five above.
+
+### 2026-12-02 — M4 part 8 — the 19-item user fix list, sim optimisation, station remodel
+- Outcome: partial. All 19 items addressed and pushed, along with St Ignatius and the Hlavní nádraží remodel. Two things remain open: the frame-time regression (Medium mean 31.45 ms against 26.1 before) and the sim tick, which is still above 8 ms in the worst views.
+- Main session tokens / cost: n/a (one context compaction, one usage-limit pause)
+- Subagents: gis-pipeline × several (transit snap, gates, entrances, deck caps, footfall); fact-researcher × 2 (footfall, station 50.8k tokens); test-runner × a few
+- Files read (approx.): 90. Large reads avoided via `pp.py stats`/`inspect`, the served-JSON grep for one landmark, and the `?lm=0` render for A/B.
+- Rework:
+  - The new landmark records were missing from the first render because `pp.py publish` was not run after `14_pack`. The pack's output goes to `data/build`, and the preview serves `web/public/data`.
+  - The OSM dome heights are measured from park level, which our deck does not share, so the domes had to be re-set as estimates.
+- Helped:
+  - The `?lm=0` query showed at once which parts duplicate the IPR body.
+  - `look.mjs` contact sheets worked well.
+  - The researcher's OSM way outlines gave the shed's span, length and bearing directly.
+- Hurt / missing:
+  - The user's screenshots carry no coordinates.
+  - The perf A/B is noisy on a busy CPU.
+- Setup change proposed: none. The `prague-data` skill already says to publish after the pack; I skipped that step.

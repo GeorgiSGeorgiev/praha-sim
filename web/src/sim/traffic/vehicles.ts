@@ -5,6 +5,8 @@ import type { Links } from './links';
 
 /** Seconds stopped for a person on the carriageway before a vehicle ignores people (fail-safe). */
 const PED_PATIENCE_S = 8;
+/** Beyond this from the camera (m) vehicles do not sense obstacles: they are far boxes or hidden. */
+const SENSE_NEAR_M = 700;
 
 export class Vehicles {
   readonly cap: number;
@@ -149,14 +151,24 @@ export class Vehicles {
 }
 
 /**
- * Once per tick: the clear distance to a tram, bus or person in each vehicle's lane ahead (from the
+ * Every other tick (alternating halves): the clear distance to a tram, bus or person in each vehicle's lane ahead (from the
  * obstacle hash). People are ignored after PED_PATIENCE_S stopped for them (fail-safe).
  */
 export function senseAhead(w: SimWorld, V: Vehicles): void {
   const pos = w.agents.pos;
-  for (let i = 0; i < V.n; i++) {
+  const cx = w.window.camX;
+  const cz = w.window.camZ;
+  const near2 = SENSE_NEAR_M * SENSE_NEAR_M;
+  // half the vehicles each tick: the gap is carried forward by the distance driven (obsS)
+  for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
     const slot = V.slot[i]!;
+    const ex = pos[slot * 4]! - cx;
+    const ez = pos[slot * 4 + 2]! - cz;
+    if (ex * ex + ez * ez > near2) {
+      V.obs[i] = Infinity;
+      continue;
+    }
     const h = V.heading[i]!;
     const half = V.len[i]! / 2;
     const fx = pos[slot * 4]! + Math.cos(h) * half;

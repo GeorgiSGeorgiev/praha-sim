@@ -45,7 +45,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     name: 'medium',
     agentDistance: 1000,
     agentModelDistance: 320,
-    agentBudget: { vehicles: 5000, peds: 3000, parked: 4000 },
+    agentBudget: { vehicles: 4000, peds: 3000, parked: 4000 },
     maxPixelRatio: 1.5,
     shadowMapSize: 2048,
     shadowExtent: 600,

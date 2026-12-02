@@ -120,15 +120,29 @@ export class TrafficSystem implements SimSystem {
       this.hour = pragueParts(w.time).hours;
       this.hourTick = w.tick;
     }
+    let t0 = performance.now();
     if (dt > 0) senseAhead(w, this.veh!);
+    t0 = this.lap(0, t0);
     if (dt > 0) {
       const steps = Math.max(1, Math.ceil(dt / SUBSTEP_S));
       const h = dt / steps;
       for (let k = 0; k < steps; k++) this.step(w, h);
     }
+    t0 = this.lap(1, t0);
     this.place(w);
+    t0 = this.lap(2, t0);
     this.window.update(w, V, this.owner, this.hour);
+    t0 = this.lap(3, t0);
     if (this.parking) this.parkingTick(w, dt);
+    this.lap(4, t0);
+  }
+
+  /** Smoothed ms per tick phase (sense, step, place, window, parking), for profiling in stats. */
+  private readonly prof = new Float64Array(5);
+  private lap(k: number, t0: number): number {
+    const t = performance.now();
+    this.prof[k] = this.prof[k]! * 0.9 + (t - t0) * 0.1;
+    return t;
   }
 
   /** Releases reservations of removed cars, fills and drops parked cars, and lets cars pull out. */
@@ -410,6 +424,11 @@ export class TrafficSystem implements SimSystem {
   stats(): Record<string, number> {
     return {
       vehicles: this.veh?.live ?? 0,
+      msSense: this.prof[0]!,
+      msStep: this.prof[1]!,
+      msPlace: this.prof[2]!,
+      msWindow: this.prof[3]!,
+      msParking: this.prof[4]!,
       macro: this.demand?.macro ? 1 : 0,
       ...this.counters,
       ...(this.window?.stats() ?? {}),

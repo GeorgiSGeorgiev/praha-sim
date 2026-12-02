@@ -21,6 +21,8 @@ export class SimCore {
   private capacity = 0;
   private tickMsEma = 0;
   private tickMsMax = 0;
+  /** Per system (and the obstacle hash, last): smoothed tick time in ms, for profiling. */
+  private sysMs = new Float64Array(0);
   private initDone = false;
 
   constructor(private readonly makeSystems: () => SimSystem[]) {}
@@ -83,8 +85,18 @@ export class SimCore {
     // the main thread's clock messages correct the extrapolated time at 10 Hz
     w.time += elapsedMs * GAME_SECONDS_PER_REAL_SECOND * w.speed;
     w.dt = (TICK_MS / 1000) * agentRate(w.speed);
+    if (this.sysMs.length !== this.systems.length + 1) this.sysMs = new Float64Array(this.systems.length + 1);
+    const sm = this.sysMs;
+    let ts = now();
     w.obstacles.rebuild();
-    for (const s of this.systems) s.tick(w, w.dt);
+    let te = now();
+    sm[this.systems.length] = sm[this.systems.length]! * 0.9 + (te - ts) * 0.1;
+    for (let i = 0; i < this.systems.length; i++) {
+      ts = te;
+      this.systems[i]!.tick(w, w.dt);
+      te = now();
+      sm[i] = sm[i]! * 0.9 + (te - ts) * 0.1;
+    }
     w.jumped = false;
     const buf = this.spare.pop() ?? new ArrayBuffer(snapshotBytes(this.capacity));
     const count = w.agents.write(buf);
@@ -99,7 +111,8 @@ export class SimCore {
   stats(): SimStats {
     const w = this.world!;
     const systems: Record<string, Record<string, number>> = {};
-    for (const s of this.systems) systems[s.name] = s.stats?.() ?? {};
+    this.systems.forEach((s, i) => (systems[s.name] = { ...(s.stats?.() ?? {}), ms: this.sysMs[i] ?? 0 }));
+    systems.obstacles = { ms: this.sysMs[this.systems.length] ?? 0 };
     return {
       tick: w.tick,
       tickMs: this.tickMsEma,

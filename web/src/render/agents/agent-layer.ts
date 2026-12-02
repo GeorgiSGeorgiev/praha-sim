@@ -12,7 +12,7 @@ import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
 import { ModelBatch, RANGE_DECL } from './batch';
 import { boxShape, carBoxShape } from './shapes';
-import { personShape } from './person-shape';
+import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
 import { pedLook } from './ped-look';
 import {
   busShape,
@@ -69,6 +69,9 @@ export class AgentLayer {
   private readonly kindMask = new Float32Array(256);
   /** People (pose-animated). */
   readonly peds: ModelBatch;
+  /** Dogs and prams of the people who have one (a small batch beside the people). */
+  readonly companions: ModelBatch;
+  private readonly companionCap: number;
   /** Underground vehicles in the x-ray view, see-through, drawn through the ground. */
   readonly under: ModelBatch;
   readonly points: THREE.Points;
@@ -95,6 +98,12 @@ export class AgentLayer {
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
     const ped = KIND_LOOK[KIND.ped]!;
     this.peds = new ModelBatch(capacity, 'agents-peds', personShape(ped.length, ped.width), { poses: true });
+    this.companionCap = Math.max(64, Math.ceil(capacity / 4));
+    this.companions = new ModelBatch(
+      this.companionCap,
+      'agents-companions',
+      personShape(ped.length, ped.width, true),
+    );
     const L = (k: number) => KIND_LOOK[k]!;
     const cap = Math.min(capacity, 4096);
     this.detail = {
@@ -193,6 +202,7 @@ export class AgentLayer {
       this.models.mesh,
       this.cars.mesh,
       this.peds.mesh,
+      this.companions.mesh,
       this.under.mesh,
       ...this.detailList.map((b) => b.mesh),
       this.points,
@@ -218,6 +228,7 @@ export class AgentLayer {
     this.cars.n = 0;
     this.under.n = 0;
     this.peds.n = 0;
+    this.companions.n = 0;
     for (let i = 0; i < this.detailList.length; i++) this.detailList[i]!.n = 0;
     this.walkT = (this.walkT + agentDt) % 3600;
     this.peds.uTime.value = this.walkT;
@@ -242,8 +253,12 @@ export class AgentLayer {
       if (Math.abs(x - cx) > draw || Math.abs(z - cz) > draw) continue;
       const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) : sim.pos[o + 1]!;
       if (Number.isNaN(y)) continue;
-      const d = Math.hypot(x - cx, y - cy, z - cz);
-      if (d >= draw) continue;
+      const dx = x - cx;
+      const dy = y - cy;
+      const dz = z - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= draw * draw) continue;
+      const d = Math.sqrt(d2);
       const f = sim.presence[s]! * distancePresence(d, draw) * global;
       if (f <= 0.001) continue;
       const k = sim.kind[s]!;
@@ -258,7 +273,10 @@ export class AgentLayer {
         const fm = f * modelShare(d, modelDist);
         if (fm > 0.001) {
           const a = k - KIND.ped;
-          this.peds.push(look, x, y, z, h, P.top(a), P.topIndex(a, id), 0, fm, P.mask(a, id));
+          const mask = P.mask(a, id);
+          this.peds.push(look, x, y, z, h, P.top(a), P.topIndex(a, id), 0, fm, mask);
+          if (mask & (ACC_DOG | ACC_PRAM) && this.companions.n < this.companionCap)
+            this.companions.push(look, x, y, z, h, P.top(a), 0, 0, fm, mask);
           this.peds.setPose(
             (sim.flags[s]! & POSE_MASK) >> POSE_SHIFT,
             (id % 97) * 0.37,
@@ -296,6 +314,7 @@ export class AgentLayer {
     this.cars.commit();
     this.under.commit();
     this.peds.commit();
+    this.companions.commit();
     let nd = 0;
     for (let i = 0; i < this.detailList.length; i++) {
       this.detailList[i]!.commit();
@@ -318,6 +337,7 @@ export class AgentLayer {
     this.cars.dispose();
     this.under.dispose();
     this.peds.dispose();
+    this.companions.dispose();
     for (const b of this.detailList) b.dispose();
     this.points.geometry.dispose();
     (this.points.material as THREE.Material).dispose();

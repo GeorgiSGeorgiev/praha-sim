@@ -145,6 +145,7 @@ try {
               else {
                 d.sort((a, b) => a - b);
                 const s = window.__praha.stats();
+                const sim = window.__praha.sim().stats;
                 const total = d.reduce((a, b) => a + b, 0);
                 resolve({
                   mean: total / d.length,
@@ -155,6 +156,9 @@ try {
                   tris: s.triangles,
                   byLod: s.tiles.byLod,
                   heapMB: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null,
+                  simMs: sim ? sim.tickMs : null,
+                  simMax: sim ? sim.tickMsMax : null,
+                  agents: sim ? sim.agents : null,
                 });
               }
             };
@@ -180,14 +184,16 @@ mkdirSync('test-results/perf', { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 writeFileSync(`test-results/perf/${stamp}.json`, JSON.stringify(results, null, 2));
 const f = (v, d = 1) => (v === null || v === undefined ? '–' : Number(v).toFixed(d));
-console.log('| viewpoint | tier | p95 ms | mean ms | draws | tris | lod0/1/2 | heap MB |');
-console.log('|---|---|---|---|---|---|---|---|');
+console.log(
+  '| viewpoint | tier | p95 ms | mean ms | draws | tris | lod0/1/2 | heap MB | sim ms (max) | agents |',
+);
+console.log('|---|---|---|---|---|---|---|---|---|---|');
 for (const r of results) {
   if (r.id === '_session') continue;
   if (r.skipped) console.log(`| ${r.id} | ${r.tier} | skipped: ${r.skipped} |||||| `);
   else
     console.log(
-      `| ${r.id} | ${r.tier} | ${f(r.p95)} | ${f(r.mean)} | ${r.calls} | ${(r.tris / 1e6).toFixed(2)} M | ${r.byLod.join('/')} | ${f(r.heapMB, 0)} |`,
+      `| ${r.id} | ${r.tier} | ${f(r.p95)} | ${f(r.mean)} | ${r.calls} | ${(r.tris / 1e6).toFixed(2)} M | ${r.byLod.join('/')} | ${f(r.heapMB, 0)} | ${f(r.simMs, 2)} (${f(r.simMax, 1)}) | ${r.agents ?? '–'} |`,
     );
 }
 for (const s of results.filter((r) => r.id === '_session')) {

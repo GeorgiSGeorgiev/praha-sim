@@ -86,14 +86,21 @@ METRO_LINE_COLORS.forEach((c, line) => {
 });
 
 /** Section kinds of a rail vehicle of n sections: [head, middle, tail]. */
-export function sectionKinds(kind: number, line = 0): [number, number, number] {
-  if (kind === KIND.tram) return [KIND.tramHead, KIND.tram, KIND.tramTail];
-  if (kind === KIND.train) return [KIND.trainHead, KIND.train, KIND.trainTail];
-  if (kind === KIND.metro) {
-    const b = KIND.metroA + 3 * line;
-    return [b, b + 1, b + 2];
-  }
-  return [kind, kind, kind];
+const TRAM_SECTIONS: readonly [number, number, number] = [KIND.tramHead, KIND.tram, KIND.tramTail];
+const TRAIN_SECTIONS: readonly [number, number, number] = [KIND.trainHead, KIND.train, KIND.trainTail];
+const METRO_SECTIONS: readonly (readonly [number, number, number])[] = [0, 1, 2].map(
+  (line) => [KIND.metroA + 3 * line, KIND.metroA + 3 * line + 1, KIND.metroA + 3 * line + 2] as const,
+);
+const SAME_SECTIONS = new Map<number, readonly [number, number, number]>();
+
+/** Head, middle and tail kinds of a vehicle of `kind` (metro: of line 0–2). Shared arrays, no allocation. */
+export function sectionKinds(kind: number, line = 0): readonly [number, number, number] {
+  if (kind === KIND.tram) return TRAM_SECTIONS;
+  if (kind === KIND.train) return TRAIN_SECTIONS;
+  if (kind === KIND.metro) return METRO_SECTIONS[line] ?? METRO_SECTIONS[0]!;
+  let s = SAME_SECTIONS.get(kind);
+  if (!s) SAME_SECTIONS.set(kind, (s = [kind, kind, kind]));
+  return s;
 }
 
 /** Pedestrian kinds: 20 + archetype (peds/archetypes.ts). */

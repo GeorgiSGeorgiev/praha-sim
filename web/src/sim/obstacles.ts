@@ -4,7 +4,7 @@
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
 import { isPedKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
-import { FLAG_LEAVING, FLAG_UNDERGROUND } from './protocol';
+import { FLAG_LEAVING, FLAG_PARKED, FLAG_UNDERGROUND } from './protocol';
 
 const CELL = 8; // m
 const BUCKETS = 8192; // power of two
@@ -18,7 +18,8 @@ export function isTransit(kind: number): boolean {
 }
 
 export class Obstacles {
-  private readonly head = new Int32Array(BUCKETS).fill(-1);
+  /** Chain heads per class (0 vehicles, 1 transit, 2 people) × bucket: a query walks only its classes. */
+  private readonly head = new Int32Array(BUCKETS * 3).fill(-1);
   private readonly next: Int32Array;
   /** Per slot: half length along the heading (m), from the kind's size. */
   readonly half: Float32Array;
@@ -41,20 +42,22 @@ export class Obstacles {
     return (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & MASK;
   }
 
-  /** Re-hash all live agents above ground (underground agents meet nothing on the surface). */
+  /** Re-hash all live agents above ground (underground agents meet nothing on the surface; parked cars are off the lanes). */
   rebuild(): void {
     const A = this.pool;
     this.head.fill(-1);
     for (let s = 0; s < A.count; s++) {
       this.inGrid[s] = 0;
-      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_UNDERGROUND)) continue;
+      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_UNDERGROUND | FLAG_PARKED)) continue;
       const x = A.pos[s * 4]!;
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
       const look = kindLook(A.kind[s]!);
       this.half[s] = look.length / 2;
       this.halfW[s] = look.width / 2;
-      const b = Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
+      const k = A.kind[s]!;
+      const cls = isPed(k) ? 2 : isTransit(k) ? 1 : 0;
+      const b = cls * BUCKETS + Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
       this.next[s] = this.head[b]!;
       this.head[b] = s;
       this.inGrid[s] = 1;
@@ -94,31 +97,31 @@ export class Obstacles {
     const r1 = Math.floor((Math.max(z, ez) + g) / CELL);
     let best = Infinity;
     this.found = -1;
-    for (let r = r0; r <= r1; r++)
-      for (let c = c0; c <= c1; c++) {
-        for (let s = this.head[Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
-          if (s === skip0 || s === skip1 || s === skip2) continue;
-          const k = A.kind[s]!;
-          const ped = isPed(k);
-          const bit = ped ? 4 : isTransit(k) ? 2 : 1;
-          if (!(filter & bit)) continue;
-          const ox = A.pos[s * 4]! - x;
-          const oz = A.pos[s * 4 + 2]! - z;
-          const along = ox * dx + oz * dz;
-          if (along <= 0 || along - this.half[s]! > range) continue;
-          const across = Math.abs(ox * dz - oz * dx);
-          if (across > halfWidth + this.halfW[s]!) continue;
-          if (!ped && sameDir > -2) {
-            const oh = A.pos[s * 4 + 3]!;
-            if (Math.cos(oh - h) < sameDir) continue;
+    for (let cls = 0; cls < 3; cls++) {
+      if (!(filter & (1 << cls))) continue;
+      const ped = cls === 2;
+      const hb = cls * BUCKETS;
+      for (let r = r0; r <= r1; r++)
+        for (let c = c0; c <= c1; c++)
+          for (let s = this.head[hb + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
+            if (s === skip0 || s === skip1 || s === skip2) continue;
+            const ox = A.pos[s * 4]! - x;
+            const oz = A.pos[s * 4 + 2]! - z;
+            const along = ox * dx + oz * dz;
+            if (along <= 0 || along - this.half[s]! > range) continue;
+            const across = Math.abs(ox * dz - oz * dx);
+            if (across > halfWidth + this.halfW[s]!) continue;
+            if (!ped && sameDir > -2) {
+              const oh = A.pos[s * 4 + 3]!;
+              if (Math.cos(oh - h) < sameDir) continue;
+            }
+            const gap = Math.max(0, along - (ped ? 0.3 : this.half[s]!));
+            if (gap < best) {
+              best = gap;
+              this.found = s;
+            }
           }
-          const gap = Math.max(0, along - (ped ? 0.3 : this.half[s]!));
-          if (gap < best) {
-            best = gap;
-            this.found = s;
-          }
-        }
-      }
+    }
     return best;
   }
 
@@ -133,14 +136,14 @@ export class Obstacles {
     const r0 = Math.floor((z - r) / CELL);
     const r1 = Math.floor((z + r) / CELL);
     const r2 = r * r;
-    for (let rr = r0; rr <= r1; rr++)
-      for (let c = c0; c <= c1; c++)
-        for (let s = this.head[Obstacles.bucket(c, rr)]!; s >= 0; s = this.next[s]!) {
-          if (isPed(A.kind[s]!)) continue;
-          const ox = A.pos[s * 4]! - x;
-          const oz = A.pos[s * 4 + 2]! - z;
-          if (ox * ox + oz * oz < r2) return true;
-        }
+    for (let cls = 0; cls < 2; cls++)
+      for (let rr = r0; rr <= r1; rr++)
+        for (let c = c0; c <= c1; c++)
+          for (let s = this.head[cls * BUCKETS + Obstacles.bucket(c, rr)]!; s >= 0; s = this.next[s]!) {
+            const ox = A.pos[s * 4]! - x;
+            const oz = A.pos[s * 4 + 2]! - z;
+            if (ox * ox + oz * oz < r2) return true;
+          }
     return false;
   }
 }

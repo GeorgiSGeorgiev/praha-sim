@@ -32,6 +32,8 @@ const DOOR_EVERY_S = 15;
 const STREET_S = 240;
 const SEED_TICKS = 15;
 const ARRIVE_M = 1.5;
+/** The fill stops this many people below the budget (thin() starts 8 below it). */
+const FILL_HEADROOM = 48;
 /** People wait at a crossing while a vehicle is this close to it (m) … */
 const CROSS_CLEAR_M = 9;
 /** … but not longer than this (s): then they cross anyway. */
@@ -99,15 +101,30 @@ export class PedSystem implements SimSystem {
       this.hourTick = w.tick;
     }
     this.t += dt;
+    let t0 = performance.now();
     if (dt > 0) for (let i = 0; i < P.n; i++) if (P.alive[i]) this.step(w, i, dt);
+    t0 = this.lap(0, t0);
     this.place(w);
+    t0 = this.lap(1, t0);
     if (!w.window.ready) return;
     if (w.jumped) this.seed = SEED_TICKS;
     const seeding = this.seed > 0;
     if (seeding) this.seed--;
-    this.collect(w);
-    this.fill(w, seeding);
+    // the window's links and the fill every other tick (one spawn per edge per pass is plenty)
+    if (seeding || w.tick % 2 === 0) {
+      this.collect(w);
+      this.fill(w, seeding);
+    }
     if (P.live > P.cap - 8) this.thin(w);
+    this.lap(2, t0);
+  }
+
+  /** Smoothed ms per tick phase (step, place, fill), for profiling in stats. */
+  private readonly prof = new Float64Array(3);
+  private lap(k: number, t0: number): number {
+    const t = performance.now();
+    this.prof[k] = this.prof[k]! * 0.9 + (t - t0) * 0.1;
+    return t;
   }
 
   /** One person for dt seconds: walking on, arriving, staying. */
@@ -259,7 +276,9 @@ export class PedSystem implements SimSystem {
     const L = this.links!;
     const d = this.data!;
     const hourly = HOURLY[this.hour]!;
-    for (let j = 0; j < this.listN && P.live < P.cap; j++) {
+    // stop below the thinning threshold: filling to the cap made fill and thin trade people every tick
+    const limit = P.cap - FILL_HEADROOM;
+    for (let j = 0; j < this.listN && P.live < limit; j++) {
       const l = this.list[j]!;
       if (l & 1) continue; // one pass per edge
       const e = l >> 1;
@@ -342,7 +361,13 @@ export class PedSystem implements SimSystem {
   }
 
   stats(): Record<string, number> {
-    return { peds: this.P?.live ?? 0, ...this.counters };
+    return {
+      peds: this.P?.live ?? 0,
+      msStep: this.prof[0]!,
+      msPlace: this.prof[1]!,
+      msFill: this.prof[2]!,
+      ...this.counters,
+    };
   }
 
   query(): unknown {

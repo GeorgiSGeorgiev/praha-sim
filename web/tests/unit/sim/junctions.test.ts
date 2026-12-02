@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AgentPool } from '../../../src/sim/agents';
 import { KIND } from '../../../src/sim/kinds';
 import { Obstacles } from '../../../src/sim/obstacles';
-import { FLAG_UNDERGROUND } from '../../../src/sim/protocol';
+import { FLAG_PARKED, FLAG_UNDERGROUND } from '../../../src/sim/protocol';
 import { buildLinks, type Links } from '../../../src/sim/traffic/links';
 import { Junctions, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT } from '../../../src/sim/traffic/junctions';
 import { TurnPath } from '../../../src/sim/traffic/path';
@@ -110,5 +110,10 @@ describe('obstacles', () => {
     expect(obs.found).toBe(oncoming);
     expect(obs.vehicleNear(105, 138, 9)).toBe(false);
     expect(obs.vehicleNear(112, 100, 9)).toBe(true);
+    // a parked car at the kerb holds up nobody (people at a crossing, a bus in the kerb lane)
+    const parked = pool.spawn(0, KIND.car, FLAG_PARKED);
+    pool.set(parked, 60, 0, 60, 0);
+    obs.rebuild();
+    expect(obs.vehicleNear(60, 60, 9)).toBe(false);
   });
 });

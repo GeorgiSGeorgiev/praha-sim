@@ -227,7 +227,11 @@ export class TransitSystem implements SimSystem {
 
   private place(w: SimWorld, d: TransitData, key: number, trip: number, dist: number, jump: boolean): number {
     const mode = d.routeMode[d.tripRoute[trip]!]!;
-    const [kind, n, len, gap] = SECTIONS[mode] ?? SECTIONS[MODE.bus]!;
+    const sec = SECTIONS[mode] ?? SECTIONS[MODE.bus]!;
+    const kind = sec[0];
+    const n = sec[1];
+    const len = sec[2];
+    const gap = sec[3];
     const kinds = sectionKinds(kind, kind === KIND.metro ? metroLine(d.routeColor[d.tripRoute[trip]!]!) : 0);
     const base = key * MAX_SECTIONS;
     const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;

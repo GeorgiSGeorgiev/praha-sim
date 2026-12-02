@@ -24,10 +24,18 @@ const BAG_B = fixed(0xb73a35);
 const LEATHER = fixed(0x3b2a1e);
 const CAP = fixed(0x182338);
 
-/** Built in metres for a 1.72 m person (the kind's look scales it to its own height). */
-export function personShape(length: number, width: number): THREE.BufferGeometry {
+/**
+ * Built in metres for a 1.72 m person (the kind's look scales it to its own height). `companion`
+ * builds only the dog and the pram, a separate small batch drawn for the few people who have one,
+ * so everyone else does not run their vertices.
+ */
+export function personShape(length: number, width: number, companion = false): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const H = 1.72;
+  if (companion) {
+    companions(b);
+    return b.build(length, H, width);
+  }
   // legs (trousers: shade 0.6 of the instance colour, the batch re-tints them per instance)
   for (const [side, grp] of [
     [-1, 1],
@@ -71,6 +79,14 @@ export function personShape(length: number, width: number): THREE.BufferGeometry
     [0.55, 1.72],
   ]);
   // accessories
+  carried(b);
+  b.optional = 0;
+  // plan in metres; heights as a share of 1.72 m, so each kind's height scales the whole person
+  return b.build(length, H, width);
+}
+
+/** A dog on the right and a pram pushed in front (person-shape companion batch). */
+function companions(b: GeoBuilder): void {
   b.set(1, DOG, ACC_DOG, 6);
   b.box(0.45, 0.95, 0.2, 0.42, 0.25, 0.43); // body
   b.box(0.92, 1.1, 0.35, 0.52, 0.28, 0.4); // head
@@ -86,6 +102,11 @@ export function personShape(length: number, width: number): THREE.BufferGeometry
   b.wheel(0.98, 0.12, 0.12, 0.25, 0.3, 6);
   b.beam([0.35, 0.8, -0.22], [0.12, 1.0, -0.22], 0.03);
   b.beam([0.35, 0.8, 0.22], [0.12, 1.0, 0.22], 0.03);
+  b.optional = 0;
+}
+
+/** Things worn or carried, each shown by its accessory bit. */
+function carried(b: GeoBuilder): void {
   b.set(1, fixed(0x2f5d7c), ACC_BACKPACK, 0);
   b.box(-0.26, -0.11, 0.98, 1.38, -0.15, 0.15);
   b.set(1, BAG_A, ACC_BAGS, 3);
@@ -97,20 +118,31 @@ export function personShape(length: number, width: number): THREE.BufferGeometry
   b.set(1, fixed(0x111111), ACC_CAMERA, 0);
   b.box(0.11, 0.18, 1.12, 1.22, -0.07, 0.07);
   b.set(1, fixed(0xe7dcc0), ACC_HAT, 5); // sun hat
-  b.lathe(0, 0, 0.19, 0.19, [
-    [1, 1.66],
-    [1, 1.68],
-    [0.55, 1.68],
-    [0.5, 1.78],
-  ]);
+  b.lathe(
+    0,
+    0,
+    0.19,
+    0.19,
+    [
+      [1, 1.66],
+      [1, 1.68],
+      [0.55, 1.68],
+      [0.5, 1.78],
+    ],
+    6,
+  );
   b.set(1, CAP, ACC_CAP, 5); // police cap
-  b.lathe(0, 0, 0.11, 0.105, [
-    [1, 1.64],
-    [1.1, 1.74],
-    [1.05, 1.77],
-  ]);
+  b.lathe(
+    0,
+    0,
+    0.11,
+    0.105,
+    [
+      [1, 1.64],
+      [1.1, 1.74],
+      [1.05, 1.77],
+    ],
+    6,
+  );
   b.box(0.08, 0.17, 1.64, 1.66, -0.08, 0.08); // visor
-  b.optional = 0;
-  // plan in metres; heights as a share of 1.72 m, so each kind's height scales the whole person
-  return b.build(length, H, width);
 }

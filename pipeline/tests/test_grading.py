@@ -90,3 +90,57 @@ def test_carve_keeps_vertices_near_the_shore():
     shore = shapely.distance(pond.boundary, shapely.points(x, z))
     assert np.all(h[shore < 10] == 190.0)
     assert np.all(h[shore >= 10] == 184.0)
+
+
+class _FakeDecks:
+    """A slab group whose deck is level at `y` and whose single line (row 0) ends at the origin."""
+
+    def __init__(self, y: float):
+        self.group = np.array([0])
+        self.planes = {0: (y, 0.0, 0.0)}
+        self.y = y
+
+    def heights(self, row, xz, dem, lift=True):
+        return np.full(len(xz), self.y)
+
+
+def _yard(deck_y: float, level: float = 210.0):
+    """Three ground tracks in a chain (30 m, 30 m, 300 m) leaving a slab deck at x = 0, all at `level`."""
+    geoms = np.array(
+        [LineString([(0, 0), (30, 0)]), LineString([(30, 0), (60, 0)]), LineString([(60, 0), (360, 0)])]
+    )
+    length = shapely.length(geoms)
+    count = (np.ceil(length / grading.STEP_M).astype(int) + 1).clip(2)
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    P = grading.Profiles(
+        geoms, np.full(3, 1.5), start, count, length, np.full(int(count.sum()), level), shapely.STRtree(geoms)
+    )
+    P.rail = np.ones(3, dtype=bool)
+    deck = pd.DataFrame(
+        {"geometry": [LineString([(-20, 0), (0, 0)])], "kind": [lines.KIND_RAIL], "bridge": [True]}
+    )
+    return P, deck, _FakeDecks(deck_y)
+
+
+def _profile(P, i):
+    return P.h[P.start[i] : P.start[i] + P.count[i]]
+
+
+def test_yard_tracks_ease_onto_the_deck_across_joints():
+    P, deck, bh = _yard(deck_y=207.5)  # the deck is 2.5 m below the yard level
+    assert grading.meet_slab_decks(P, deck, bh, None) == 1
+    a, b, c = (_profile(P, i) for i in range(3))
+    assert a[0] == 207.5  # the track meets the deck exactly
+    # continuous across the joints (the old per-line ease left a 2.5 m step at the end of line 0)
+    assert abs(a[-1] - b[0]) < 1e-9 and abs(b[-1] - c[0]) < 1e-9
+    joined = np.concatenate([a, b[1:], c[1:]])
+    # no steeper than the grade the ramp was sized for, and back at the yard level beyond the ramp
+    assert np.abs(np.diff(joined)).max() / grading.STEP_M <= grading.DECK_GRADE_MAX + 1e-6
+    assert joined[-1] == 210.0 and np.all(np.diff(joined) >= -1e-9)
+
+
+def test_meet_slab_decks_without_planes_does_nothing():
+    P, deck, bh = _yard(207.5)
+    bh.planes = {}
+    assert grading.meet_slab_decks(P, deck, bh, None) == 0
+    assert np.all(P.h == 210.0)

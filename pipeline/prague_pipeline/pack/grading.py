@@ -17,6 +17,7 @@ cuts the ground to the smoothed road profile either way.
 
 from __future__ import annotations
 
+import heapq
 from dataclasses import dataclass
 
 import numpy as np
@@ -55,6 +56,7 @@ class Profiles:
     tree: shapely.STRtree
     portal: np.ndarray | None = None  # (n, 2) bool: the line enters a tunnel at its start / end
     portals: list | None = None  # pack/portals.py Portal objects, with their track heights
+    rail: np.ndarray | None = None  # per line: a track (else a road)
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -130,6 +132,7 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
                 if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
                     _approach(seg, at_end, float(grade_max[i]))
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
+    P.rail = is_rail
     P.portals = _portals(lines, P)
     return P
 
@@ -174,13 +177,24 @@ def _approach(seg: np.ndarray, at_end: bool, grade: float) -> None:
 
 
 DECK_JOIN_M = 3.0  # a ground line ending this close to a slab deck's end meets it
-DECK_BLEND_M = 50.0  # ...and its profile eases to the deck height over this distance
+DECK_BLEND_MIN_M = 50.0  # the profile eases to the deck height over at least this distance ...
+DECK_GRADE_MAX = 0.025  # ... and over as far as the height gap needs at this grade (rail yard approach)
+DECK_BLEND_MAX_M = 150.0
+
+
+def _end_key(p) -> tuple[float, float]:
+    return (round(p.x, 1), round(p.y, 1))
 
 
 def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
     """Ground tracks and roads that run onto a slab bridge (a short multi-track deck that is one
     plane, lines.BridgeHeights.planes) take the deck's height at their end and ease into it, so the
-    bridge and the yard meet without steps (in place; returns how many line ends were moved)."""
+    bridge and the yard meet without steps (in place; returns how many line ends were moved).
+
+    The ease runs along the connected ground network of the same kind (rail or road), not only along
+    the line that touches the deck: a yard throat is many short lines, and easing each in isolation left
+    a step at every joint further out. The offset at a point is the average of the offsets of the decks
+    whose ramp reaches it, each fading linearly with the distance along the network."""
     if P is None or not len(P) or not getattr(bh, "planes", None):
         return 0
     rows = np.flatnonzero(np.isin(bh.group, list(bh.planes)))
@@ -190,7 +204,14 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
     ends = np.concatenate([shapely.get_point(geoms[rows], 0), shapely.get_point(geoms[rows], -1)])
     end_rows = np.concatenate([rows, rows])
     tree = shapely.STRtree(ends)
-    n = 0
+    rail = P.rail if P.rail is not None else np.zeros(len(P), dtype=bool)
+    keys = [(_end_key(shapely.get_point(g, 0)), _end_key(shapely.get_point(g, -1))) for g in P.geoms]
+    at_node: dict[tuple[tuple[float, float], bool], list[int]] = {}
+    for i, (ka, kb) in enumerate(keys):
+        at_node.setdefault((ka, bool(rail[i])), []).append(i)
+        at_node.setdefault((kb, bool(rail[i])), []).append(i)
+    # sources: (line, end index 0/1, offset at the deck end)
+    sources = []
     for i, g in enumerate(P.geoms):
         for at_end in (False, True):
             p = shapely.get_point(g, -1 if at_end else 0)
@@ -200,12 +221,37 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
             row = int(end_rows[int(hit[0])])
             target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
             seg = P.h[P.start[i] : P.start[i] + P.count[i]]
-            v = seg[::-1] if at_end else seg  # v[0] is the end at the deck
-            delta = target - v[0]
-            k = np.arange(len(v)) * STEP_M
-            v += delta * np.clip(1.0 - k / DECK_BLEND_M, 0.0, 1.0)
-            n += 1
-    return n
+            v0 = seg[-1] if at_end else seg[0]
+            if np.isfinite(target) and np.isfinite(v0):
+                sources.append((i, int(at_end), target - v0))
+    # ramps[line] = (entry end, distance from the deck to that end, offset, ramp length)
+    ramps: dict[int, list[tuple[int, float, float, float]]] = {}
+    for i0, e0, delta in sources:
+        ramp = float(np.clip(abs(delta) / DECK_GRADE_MAX, DECK_BLEND_MIN_M, DECK_BLEND_MAX_M))
+        done: set[tuple[int, int]] = set()  # (line, entry end) reached, nearest first
+        heap = [(0.0, i0, e0)]
+        while heap:
+            d, i, e = heapq.heappop(heap)
+            if d >= ramp or (i, e) in done:
+                continue
+            done.add((i, e))
+            ramps.setdefault(i, []).append((e, d, delta, ramp))
+            far = d + float(P.length[i])
+            other = keys[i][0 if e else 1]  # the node at the line's far end
+            if far < ramp:
+                for j in at_node.get((other, bool(rail[i])), []):
+                    if j != i:
+                        heapq.heappush(heap, (far, j, 0 if keys[j][0] == other else 1))
+    for i, rs in ramps.items():
+        n, length = int(P.count[i]), float(P.length[i])
+        s = np.minimum(np.arange(n) * STEP_M, length)
+        num, den = np.zeros(n), np.zeros(n)
+        for e, d, delta, ramp in rs:
+            w = np.clip(1.0 - (d + (length - s if e else s)) / ramp, 0.0, 1.0)
+            num += w * delta
+            den += w
+        P.h[P.start[i] : P.start[i] + n] += np.where(den > 0, num / np.maximum(den, 1.0), 0.0)
+    return len(sources)
 
 
 def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarray:

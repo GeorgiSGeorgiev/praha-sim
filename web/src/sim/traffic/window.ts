@@ -13,10 +13,9 @@ import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
-import { LANE_W, linkPoint, type Links } from './links';
+import { collectLinks, LANE_W, linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
 
-const GRID = 100;
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
 export const SINK = -2;
 const SPAWN_TRIES = 3;
@@ -93,24 +92,7 @@ export class TrafficWindow {
   }
 
   private collect(w: SimWorld): void {
-    const L = this.L;
-    const b = w.window.bbox;
-    const gen = ++this.gen;
-    this.listN = 0;
-    const c0 = Math.max(0, Math.floor((b[0]! - L.minX) / GRID));
-    const c1 = Math.min(L.cols - 1, Math.floor((b[2]! - L.minX) / GRID));
-    const r0 = Math.max(0, Math.floor((b[1]! - L.minZ) / GRID));
-    const r1 = Math.min(L.rows - 1, Math.floor((b[3]! - L.minZ) / GRID));
-    for (let r = r0; r <= r1; r++)
-      for (let c = c0; c <= c1; c++) {
-        const cell = r * L.cols + c;
-        for (let k = L.gridStart[cell]!; k < L.gridStart[cell + 1]!; k++) {
-          const l = L.gridList[k]!;
-          if (this.stamp[l] === gen) continue;
-          this.stamp[l] = gen;
-          this.list[this.listN++] = l;
-        }
-      }
+    this.listN = collectLinks(this.L, w.window.bbox, this.stamp, ++this.gen, this.list);
   }
 
   update(w: SimWorld, V: Vehicles, owner: number, hour: number): void {

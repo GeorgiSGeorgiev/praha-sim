@@ -81,11 +81,18 @@ export class Agents {
         modelDist: this.tier.agentModelDistance,
       });
       this.layer.xray = this.xray;
-      this.scene.add(this.layer.models.mesh, this.layer.cars.mesh, this.layer.under.mesh, this.layer.points);
+      this.scene.add(
+        this.layer.models.mesh,
+        this.layer.cars.mesh,
+        this.layer.peds.mesh,
+        this.layer.under.mesh,
+        this.layer.points,
+      );
       // the meshes stay hidden until agents arrive: compile now so the first ones do not stall a frame
       for (const o of [
         this.layer.models.mesh,
         this.layer.cars.mesh,
+        this.layer.peds.mesh,
         this.layer.under.mesh,
         this.layer.points,
       ])

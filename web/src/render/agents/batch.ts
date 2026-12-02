@@ -12,19 +12,63 @@ bool rangeDiscard() {
 }
 `;
 
+/** Person pose in unit model space (x forward, y up 0–1, z right): see shapes.ts personShape. */
+const POSE_VERTEX = /* glsl */ `
+float part = aPart;
+float pose = aPose.x;
+float acc = aPose.z;
+if ((part > 5.5 && part < 6.5 && acc != 1.0) || (part > 6.5 && acc != 2.0)) transformed = vec3(0.0);
+bool leg = part > 0.5 && part < 2.5;
+bool arm = part > 2.5 && part < 4.5;
+if (pose < 0.5) {
+  float sw = sin(uTime * aPose.w + aPose.y);
+  if (leg) transformed.x += sw * (part < 1.5 ? 1.0 : -1.0) * (0.47 - transformed.y) * 0.9;
+  if (arm) transformed.x -= sw * (part < 3.5 ? 1.0 : -1.0) * (0.8 - transformed.y) * 0.8;
+} else if (pose > 1.5 && pose < 2.5) {
+  // sitting: thighs forward at seat height, the body lowered
+  if (leg) {
+    float t = clamp((0.47 - transformed.y) / 0.47, 0.0, 1.0);
+    transformed.x += t * 1.2;
+    transformed.y = 0.26 + (1.0 - t) * 0.2 - t * 0.02;
+  } else if (part < 6.0) transformed.y -= 0.21;
+} else if (pose > 2.5 && arm) {
+  // taking a photo: forearms up in front of the face
+  transformed.y = 0.74 + (transformed.y - 0.48) * 0.25;
+  transformed.x += 0.75;
+  transformed.z *= 0.6;
+}
+`;
+
+/** Skin, dog and pram colours for those parts (the instance colour is the clothing). */
+const POSE_FRAGMENT = /* glsl */ `
+if (vPart > 4.5 && vPart < 5.5) diffuseColor.rgb = vec3(0.62, 0.45, 0.36);
+else if (vPart > 5.5 && vPart < 6.5) diffuseColor.rgb = vec3(0.32, 0.22, 0.14);
+else if (vPart > 6.5) diffuseColor.rgb = vec3(0.08, 0.09, 0.11);
+`;
+
 export class ModelBatch {
   readonly mesh: THREE.InstancedMesh;
   private readonly range: THREE.InstancedBufferAttribute;
   private readonly m: Float32Array;
   private readonly col: Float32Array;
   private readonly rng: Float32Array;
+  private readonly pose: THREE.InstancedBufferAttribute | null = null;
+  private readonly pz: Float32Array | null = null;
+  /** Seconds, for the walk cycle (people batches). */
+  readonly uTime = { value: 0 };
   n = 0;
 
   /** `xray`: drawn through the ground, after everything else (underground vehicles). */
-  constructor(capacity: number, name: string, geo: THREE.BufferGeometry, xray = false) {
+  constructor(capacity: number, name: string, geo: THREE.BufferGeometry, xray = false, poses = false) {
     this.range = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
     this.range.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aRange', this.range);
+    if (poses) {
+      this.pose = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+      this.pose.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('aPose', this.pose);
+      this.pz = this.pose.array as Float32Array;
+    }
     const mat = new THREE.MeshLambertMaterial({
       color: 0xffffff,
       vertexColors: true,
@@ -32,17 +76,31 @@ export class ModelBatch {
       depthWrite: !xray,
     });
     mat.onBeforeCompile = (s) => {
+      const pv = poses
+        ? 'attribute float aPart;\nattribute vec4 aPose;\nuniform float uTime;\nvarying float vPart;'
+        : '';
+      if (poses) s.uniforms.uTime = this.uTime;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aRange;\nvarying vec2 vRange;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRange = aRange;');
+        .replace(
+          '#include <common>',
+          `#include <common>\nattribute vec2 aRange;\nvarying vec2 vRange;\n${pv}`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\nvRange = aRange;\n${poses ? `vPart = aPart;\n${POSE_VERTEX}` : ''}`,
+        );
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\n${RANGE_DECL}`)
+        .replace(
+          '#include <common>',
+          `#include <common>\n${RANGE_DECL}${poses ? '\nvarying float vPart;' : ''}`,
+        )
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${poses ? POSE_FRAGMENT : ''}`)
         .replace(
           '#include <clipping_planes_fragment>',
           '#include <clipping_planes_fragment>\nif (rangeDiscard()) discard;',
         );
     };
-    mat.customProgramCacheKey = () => 'agent-model';
+    mat.customProgramCacheKey = () => (poses ? 'agent-person' : 'agent-model');
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
@@ -99,6 +157,17 @@ export class ModelBatch {
     this.n++;
   }
 
+  /** Pose of the instance just pushed: pose id, cycle offset, accessory (1 dog, 2 pram), cycle rate. */
+  setPose(pose: number, offset: number, acc: number, rate: number): void {
+    const p = this.pz;
+    if (!p) return;
+    const o = (this.n - 1) * 4;
+    p[o] = pose;
+    p[o + 1] = offset;
+    p[o + 2] = acc;
+    p[o + 3] = rate;
+  }
+
   commit(): void {
     const n = this.n;
     this.mesh.count = n;
@@ -113,6 +182,11 @@ export class ModelBatch {
     this.range.clearUpdateRanges();
     this.range.addUpdateRange(0, n * 2);
     this.range.needsUpdate = true;
+    if (this.pose) {
+      this.pose.clearUpdateRanges();
+      this.pose.addUpdateRange(0, n * 4);
+      this.pose.needsUpdate = true;
+    }
   }
 
   dispose(): void {

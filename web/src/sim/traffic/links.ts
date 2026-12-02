@@ -214,3 +214,32 @@ export function linkPoint(
   out[3] = Math.atan2(dz, dx);
   out[4] = i;
 }
+
+/**
+ * Links whose grid cells overlap the box [minX, minZ, maxX, maxZ] into `list` (each once: `stamp`
+ * holds the generation that last listed a link). Returns the count.
+ */
+export function collectLinks(
+  L: Links,
+  b: ArrayLike<number>,
+  stamp: Uint32Array,
+  gen: number,
+  list: Int32Array,
+): number {
+  let n = 0;
+  const c0 = Math.max(0, Math.floor((b[0]! - L.minX) / GRID));
+  const c1 = Math.min(L.cols - 1, Math.floor((b[2]! - L.minX) / GRID));
+  const r0 = Math.max(0, Math.floor((b[1]! - L.minZ) / GRID));
+  const r1 = Math.min(L.rows - 1, Math.floor((b[3]! - L.minZ) / GRID));
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++) {
+      const cell = r * L.cols + c;
+      for (let k = L.gridStart[cell]!; k < L.gridStart[cell + 1]!; k++) {
+        const l = L.gridList[k]!;
+        if (stamp[l] === gen) continue;
+        stamp[l] = gen;
+        list[n++] = l;
+      }
+    }
+  return n;
+}

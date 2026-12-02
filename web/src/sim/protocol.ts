@@ -28,6 +28,9 @@ export const FLAG_UNDERGROUND = 4;
 export const FLAG_JUMP = 8;
 /** On the ground: the renderer sets y from the terrain it draws (the snapshot y is ignored). */
 export const FLAG_DRAPE = 16;
+/** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */
+export const POSE_SHIFT = 5;
+export const POSE_MASK = 0x60;
 
 export interface SimBudget {
   vehicles: number;

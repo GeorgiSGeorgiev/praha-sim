@@ -3,12 +3,12 @@
 // sprites cross-fade with the same id, and spawns, despawns and the draw-distance edge dissolve
 // through the shared screen-door noise (render/fade.ts) instead of popping.
 import * as THREE from 'three';
-import { FLAG_DRAPE, FLAG_UNDERGROUND } from '../../sim/protocol';
+import { FLAG_DRAPE, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
 import { kindLook, KIND_LOOK } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
 import { ModelBatch, RANGE_DECL } from './batch';
-import { boxShape, carShape } from './shapes';
+import { boxShape, carShape, personShape } from './shapes';
 import { KIND } from '../../sim/kinds';
 
 /** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
@@ -22,6 +22,21 @@ const CAR_COLORS = (() => {
   return out;
 })();
 
+/** Everyday clothing colours (linear RGB) for people without a uniform. */
+const CLOTHES = (() => {
+  const out = new Float32Array(8 * 3);
+  const c = new THREE.Color();
+  [0x2b3a55, 0x6b6f75, 0x8c3b32, 0x3d5a45, 0xb9ab92, 0x1f2124, 0x5a4a6e, 0xc7c2b8].forEach((hex, i) => {
+    c.setHex(hex);
+    out.set([c.r, c.g, c.b], i * 3);
+  });
+  return out;
+})();
+const PED_POLICE = KIND.ped + 3;
+const PED_JOGGER = KIND.ped + 4;
+const PED_DOG = KIND.ped + 5;
+const PED_PRAM = KIND.ped + 6;
+
 export interface AgentLayerOptions {
   /** Agents dissolve out towards this camera distance (m). */
   draw: number;
@@ -33,6 +48,8 @@ export class AgentLayer {
   readonly models: ModelBatch;
   /** Cars and taxis (body and cabin). */
   readonly cars: ModelBatch;
+  /** People (pose-animated). */
+  readonly peds: ModelBatch;
   /** Underground vehicles in the x-ray view, drawn through the ground. */
   readonly under: ModelBatch;
   readonly points: THREE.Points;
@@ -54,6 +71,7 @@ export class AgentLayer {
     this.models = new ModelBatch(capacity, 'agents', boxShape());
     this.cars = new ModelBatch(capacity, 'agents-cars', carShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), true);
+    this.peds = new ModelBatch(capacity, 'agents-peds', personShape(), false, true);
     const pg = new THREE.BufferGeometry();
     this.pPos = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.pCol = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -120,6 +138,8 @@ export class AgentLayer {
     this.models.n = 0;
     this.cars.n = 0;
     this.under.n = 0;
+    this.peds.n = 0;
+    this.peds.uTime.value = (performance.now() / 1000) % 3600;
     const pp = this.pPos.array as Float32Array;
     const pc = this.pCol.array as Float32Array;
     const pr = this.pRange.array as Float32Array;
@@ -148,20 +168,38 @@ export class AgentLayer {
       const share = modelShare(d, modelDist);
       const fm = f * share;
       if (fm > 0.001) {
-        const batch = under ? this.under : k === KIND.car || k === KIND.taxi ? this.cars : this.models;
-        // private cars in the usual spread of paint colours (by id, so a car keeps its colour)
+        const ped = k >= KIND.ped && k < KIND.ped + 8;
+        const batch = under
+          ? this.under
+          : ped
+            ? this.peds
+            : k === KIND.car || k === KIND.taxi
+              ? this.cars
+              : this.models;
+        // private cars in the usual spread of paint colours, people in everyday clothes (by id, so
+        // each keeps its colour); police and joggers in their own
         const car = k === KIND.car;
+        const plain = ped && k !== PED_POLICE && k !== PED_JOGGER;
         batch.push(
           look,
           x,
           y,
           z,
           sim.pos[o + 3]!,
-          car ? CAR_COLORS : this.colors,
-          car ? sim.id[s]! & 7 : k,
+          car ? CAR_COLORS : plain ? CLOTHES : this.colors,
+          car || plain ? sim.id[s]! & 7 : k,
           0,
           fm,
         );
+        if (ped && !under) {
+          const id = sim.id[s]!;
+          batch.setPose(
+            (sim.flags[s]! & POSE_MASK) >> POSE_SHIFT,
+            (id % 97) * 0.37,
+            k === PED_DOG ? 1 : k === PED_PRAM ? 2 : 0,
+            k === PED_JOGGER ? 11 : 6.5 + (id % 7) * 0.15,
+          );
+        }
       }
       if (f - fm > 0.001) {
         pp[np * 3] = x;
@@ -179,6 +217,7 @@ export class AgentLayer {
     this.models.commit();
     this.cars.commit();
     this.under.commit();
+    this.peds.commit();
     this.points.geometry.setDrawRange(0, np);
     this.points.visible = np > 0;
     if (np) {
@@ -188,13 +227,14 @@ export class AgentLayer {
         a.needsUpdate = true;
       }
     }
-    this.drawn = this.models.n + this.cars.n + this.under.n + np;
+    this.drawn = this.models.n + this.cars.n + this.under.n + this.peds.n + np;
   }
 
   dispose(): void {
     this.models.dispose();
     this.cars.dispose();
     this.under.dispose();
+    this.peds.dispose();
     this.points.geometry.dispose();
     (this.points.material as THREE.Material).dispose();
   }

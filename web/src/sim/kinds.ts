@@ -55,8 +55,19 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.train]: look(26.4, 2.8, 4.2, 0x3b6fb0),
   [KIND.funicular]: look(13, 2.6, 3.2, 0xb33a2c),
   [KIND.ferry]: look(14, 4.5, 2.4, 0xece9df, -0.6),
-  [KIND.ped]: look(0.45, 0.5, 1.72, 0x6a6f78),
+  // pedestrians by archetype (peds/archetypes.ts): kind 20 + archetype; colours are typical clothing
+  [KIND.ped]: look(0.45, 0.5, 1.72, 0x6a6f78), // tourist
+  21: look(0.45, 0.5, 1.74, 0x4c5d7a), // student
+  22: look(0.45, 0.5, 1.76, 0x2f3238), // office worker
+  23: look(0.5, 0.55, 1.8, 0x1f2d4a), // police patrol
+  24: look(0.45, 0.5, 1.75, 0xd2553a), // jogger
+  25: look(0.45, 0.5, 1.72, 0x5e6b52), // dog walker (the dog is part of the model)
+  26: look(0.45, 0.5, 1.68, 0x8a7a8c), // parent with a pram (the pram is part of the model)
+  27: look(0.45, 0.5, 1.64, 0x7d746a), // elderly person
 };
+
+// people are small dots far away
+for (let k = KIND.ped; k < KIND.ped + 8; k++) KIND_LOOK[k]!.sprite = 1.3;
 
 export function kindLook(kind: number): KindLook {
   return KIND_LOOK[kind] ?? KIND_LOOK[KIND.car]!;

@@ -134,6 +134,7 @@
   parts:
     - name: "west front"
       type: facade
+      role: skip
       from: { lat: 50.075431, lon: 14.420686 }
       to: { lat: 50.075562, lon: 14.420704 }
       faces_deg: { value: 275, estimate: true }
@@ -155,6 +156,7 @@
       pediment_h_m: { value: 0, estimate: true }
       style: tuscan
     - name: "bell tower"
+      role: skip
       lat: 50.07549
       lon: 14.42149
       plan: square
@@ -186,7 +188,7 @@
     - { url: "https://prague.eu/cs/objekt/mista/211/kostel-sv-ignace/", title: "Prague.eu: portico with balustrade and tower by P. I. Bayer, 1697-99", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: low
-  note: "OSM has no parts for this church. Measured: eave 20 and ridge 28 (outline height 28 with 8 m hipped roof), the west-wall ends (an irregular jogged wall, 14.6 m long). ESTIMATED: that the portico front is the west wall (inferred from the usual east-oriented altar; I did not confirm the street side), the tower position (placed in the north-east corner of the nave outline; the sources say only that it is a north-east tower), its plan, the portico size, columns, style and all facade counts. Tower top 49.5 is the portal figure; body top 39 is an estimate. Nave plan is an estimate because the outline includes a college wing."
+  note: "OSM has no parts for this church. Measured: eave 20 and ridge 28 (outline height 28 with 8 m hipped roof), the west-wall ends (an irregular jogged wall, 14.6 m long). ESTIMATED: that the portico front is the west wall (inferred from the usual east-oriented altar; I did not confirm the street side), the tower position (placed in the north-east corner of the nave outline; the sources say only that it is a north-east tower), its plan, the portico size, columns, style and all facade counts. Tower top 49.5 is the portal figure; body top 39 is an estimate. Nave plan is an estimate because the outline includes a college wing. The west front and the tower are skipped: the IPR 3D model already has both (they rendered doubled, 2026-12-02); only the portico is added."
 
 - id: sts-cyril-methodius-resslova
   name: { cs: "Pravoslavný chrám svatých Cyrila a Metoděje", en: "Orthodox Cathedral of Sts Cyril and Methodius" }

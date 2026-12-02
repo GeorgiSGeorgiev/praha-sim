@@ -52,6 +52,7 @@ Common keys: `name`, `type`, `lat`/`lon` (part centre), `osm`, `plan` (square|re
 - `facade` ends snap to the nearest parallel IPR footprint edge within 4 m (the OSM and IPR outlines differ by
   up to a metre or two); the facade stands 0.15 m proud of that edge.
 - `tower` parts hide buildings mostly inside them and clip the faces of a larger host above its eave.
+- A `tower` part (not `plan: rect`) moves onto the IPR model's own tower when a compact IPR peak at least 0.6 x the part's top stands 0.7-4 m from its point (the top 30 % of the roof points there); an IPR roof wider than the model is clipped above the body. The 14_pack report lists the moves (`landmark_parts_snapped_to_ipr`).
   `hall` and `shed` parts hide buildings mostly inside them. `facade`, `portico` and `statue` never hide or clip.
 
 ## Rendering

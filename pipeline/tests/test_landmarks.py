@@ -110,6 +110,34 @@ def test_augment_part_clips_the_host_from_its_eave():
     assert circle[2] > 7 and circle[3] == 218.0 - lm.CLIP_BELOW_M
 
 
+def test_tower_moves_onto_the_ipr_tower_beside_its_osm_point():
+    x, z = wgs84_to_scene(LON, LAT)
+    hall = shapely.box(x - 30, z - 10, x + 30, z + 10)
+    b = _frame([hall], [18])
+    # the IPR model: a flat roof and a pointed tower roof 3 m east of the OSM point
+    cx, top = x + 3.0, 250.0
+    flat = shapely.Polygon(
+        [(x - 30, z - 10, 218), (x + 30, z - 10, 218), (x + 30, z + 10, 218), (x - 30, z + 10, 218)]
+    )
+    corners = [(cx - 3, z - 3), (cx + 3, z - 3), (cx + 3, z + 3), (cx - 3, z + 3)]
+    pyr = [
+        shapely.Polygon([(*corners[i], 240), (*corners[(i + 1) % 4], 240), (cx, z, top)]) for i in range(4)
+    ]
+    faces = np.array([flat, *pyr], dtype=object)
+    part = {
+        "name": "tower",
+        "plan": "square",
+        "plan_w_m": {"value": 7, "measured": "osm"},
+        "body_top_m": {"value": 40, "measured": "osm"},
+        "roof": "onion",
+        "roof_top_m": {"value": 50, "measured": "osm"},
+    }
+    out, _, _ = lm.build([_rec("tower", [part])], b, {}, roof_faces=(faces, np.array([0, len(faces)])))
+    p = out["landmarks"][0]["parts"][0]
+    assert abs(p["x"] - cx) < 0.3 and abs(p["z"] - z) < 0.3
+    assert out["snappedToIpr"] and out["snappedToIpr"][0][2] == 3.0
+
+
 def test_landmark_record_check():
     good = _rec(
         "gate-tower", [{"plan": "square", "plan_w_m": {"value": 10, "measured": "osm"}, "roof": "pyramid"}]

@@ -107,9 +107,9 @@ def ipr_peak(roof_faces: tuple, near: list[int], area, ground: float) -> tuple[f
     if len(hi) < 3:
         return None
     cx, cz = float(hi[:, 0].mean()), float(hi[:, 1].mean())
-    # how wide the tall structure is: its upper half (a dome down to its drum, a spire's base)
-    upper = c[c[:, 2] >= top - 0.5 * max(top - ground, 1.0)]
-    radius = float(np.hypot(upper[:, 0] - cx, upper[:, 1] - cz).max()) if len(upper) else 0.0
+    # how wide the tall structure is: its top band (a roof or dome, not the building it rises from;
+    # a long ridge spreads its top band along the ridge and comes out wide)
+    radius = float(np.hypot(hi[:, 0] - cx, hi[:, 1] - cz).max())
     return cx, cz, radius
 
 
@@ -173,6 +173,44 @@ def _snap_parapet(p: dict, raw: list, snap: Callable) -> None:
         p["path"] = path
 
 
+SNAP_MIN_M = 0.7  # smaller offsets are left alone
+SNAP_MAX_M = 4.0  # ... and larger ones too (unless the part is wider): another structure
+SNAP_TALL = 0.6  # the IPR peak must reach this share of the part's top above the ground to count
+
+
+def _snap_to_ipr(p: dict, roof_faces: tuple, tree, base_abs: np.ndarray, lid: str, log: list) -> None:
+    """Move a tower part onto the IPR model's own tower when one stands within SNAP_M of its plan.
+
+    The IPR 3D model is measured; OSM points and estimated positions are often a few metres off.
+    A model placed beside the IPR tower clips only part of it and leaves the rest standing: two
+    roofs through each other (Clementinum Astronomical Tower, 2026-12-03). Only a compact peak
+    counts (a dome, a spire, a tower roof), not a long ridge, and only one tall enough to be the
+    tower itself."""
+    if p["plan"] == "rect":
+        return  # a hall or nave block, not a tower: its top band is a ridge
+    area = _plan_poly(p, SNAP_M)
+    near = [int(i) for i in tree.query(area, predicate="intersects")]
+    if not near:
+        return
+    ground = float(np.nanmin(base_abs[near]))
+    pk = ipr_peak(roof_faces, near, area, ground)
+    if pk is None:
+        return
+    cx, cz, radius = pk
+    top = _ipr_top(roof_faces, near, shapely.Point(cx, cz).buffer(1.0))
+    if top is None or top - ground < SNAP_TALL * part_top(p) or radius > 0.75 * max(p["w"], p["d"]) + 2.0:
+        return
+    dx, dz = cx - p["x"], cz - p["z"]
+    if not SNAP_MIN_M <= math.hypot(dx, dz) <= max(SNAP_MAX_M, 0.5 * max(p["w"], p["d"])):
+        return
+    p["x"], p["z"] = round(cx, 2), round(cz, 2)
+    # the IPR roof wider than the model: clip it above the body (the tiers in build)
+    over = radius - 0.5 * min(p["w"], p["d"]) + 0.5
+    if over > p["_clip_extra"]:
+        p["_clip_extra"] = round(over, 2)
+    log.append([lid, p.get("name"), round(dx, 1), round(dz, 1)])
+
+
 def part_top(p: dict) -> float:
     """Height of a tower part's top above the landmark ground (roof, lantern or body top; else 30 m)."""
     tops = [float(p[k]) for k in ("roofTop", "lanternTop", "bodyTop") if p.get(k) is not None]
@@ -209,6 +247,7 @@ def build(
     base_abs = b["base_abs"].to_numpy(dtype=float)
     lower: list[list] = []  # [landmark, part, model top, IPR top, scale] where the IPR body was taller
     kept_ipr: list[list] = []  # [landmark, part, IPR height, model height]: parts left to the IPR body
+    snapped: list[list] = []  # [landmark, part, dx, dz]: tower parts moved onto the IPR tower
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
     clips: dict[int, list[list[float]]] = {}
@@ -247,6 +286,9 @@ def build(
                 continue
             extra = p.pop("clipMargin", 0.0)
             p["_clip_extra"] = extra
+            if roof_faces is not None and not replace:
+                _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
+                extra = p["_clip_extra"]
             if p["plan"] == "circle":
                 r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M + extra
             else:
@@ -400,7 +442,14 @@ def build(
         )
     clip_out = {str(int(ids[i])): v for i, v in clips.items() if not flags[i] & FLAG_LM_HIDE}
     return (
-        {"version": 2, "landmarks": out, "clips": clip_out, "lowerThanIpr": lower, "keptIpr": kept_ipr},
+        {
+            "version": 2,
+            "landmarks": out,
+            "clips": clip_out,
+            "lowerThanIpr": lower,
+            "keptIpr": kept_ipr,
+            "snappedToIpr": snapped,
+        },
         flags,
         owner,
     )

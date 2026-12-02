@@ -1,0 +1,48 @@
+// Shared state every simulation system sees, and the system contract (sim-system skill).
+import { Rng } from '../core/rng';
+import { AgentPool } from './agents';
+import { LodWindow } from './lod-window';
+import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
+
+export interface SimWorld {
+  readonly rng: Rng;
+  readonly agents: AgentPool;
+  readonly window: LodWindow;
+  readonly budget: SimBudget;
+  readonly data: SimDataUrls;
+  /** Ticks since start. */
+  tick: number;
+  /** Game clock, epoch ms (follows the main thread's clock; transit is locked to it). */
+  time: number;
+  /** Clock speed (core/clock.ts SPEEDS). */
+  speed: number;
+  /** Agent seconds advanced this tick: 0.1 × agentRate(speed). */
+  dt: number;
+  /** Set by a `jump`: systems seed the new window at equilibrium this tick. */
+  jumped: boolean;
+}
+
+export interface SimSystem {
+  readonly name: string;
+  /** Allocate pools and typed arrays once; may load data (resolves before the first tick). */
+  init(world: SimWorld, owner: number): Promise<void> | void;
+  /** No allocations and no closures in loops. */
+  tick(world: SimWorld, dt: number): void;
+  onCommand?(world: SimWorld, cmd: MainToSim): void;
+  stats?(): Record<string, number>;
+}
+
+export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, capacity: number): SimWorld {
+  return {
+    rng: new Rng(seed),
+    agents: new AgentPool(capacity),
+    window: new LodWindow(),
+    budget,
+    data,
+    tick: 0,
+    time: 0,
+    speed: 0,
+    dt: 0,
+    jumped: false,
+  };
+}

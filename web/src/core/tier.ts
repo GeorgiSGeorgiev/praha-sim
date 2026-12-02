@@ -15,6 +15,12 @@ export interface Tier {
   kitRadius: [number, number, number];
   /** Tree draw distance in metres; crowns dissolve over its outer 30 %. */
   treeRadius: number;
+  /** Agents (vehicles, people) dissolve out towards this camera distance (m); the sim window follows it. */
+  agentDistance: number;
+  /** Agent models nearer than this, point sprites beyond (same ids, cross-faded). */
+  agentModelDistance: number;
+  /** Micro-simulated vehicles and pedestrians (ARCHITECTURE §8). */
+  agentBudget: { vehicles: number; peds: number };
   antialias: boolean;
   physicalSky: boolean; // three's scattering Sky shader (~3 ms/frame on integrated GPUs)
   workers: number;
@@ -23,6 +29,9 @@ export interface Tier {
 export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
   low: {
     name: 'low',
+    agentDistance: 600,
+    agentModelDistance: 200,
+    agentBudget: { vehicles: 1500, peds: 1000 },
     maxPixelRatio: 1,
     shadowMapSize: 0,
     shadowExtent: 0,
@@ -34,6 +43,9 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
   },
   medium: {
     name: 'medium',
+    agentDistance: 1000,
+    agentModelDistance: 320,
+    agentBudget: { vehicles: 5000, peds: 3000 },
     maxPixelRatio: 1.5,
     shadowMapSize: 2048,
     shadowExtent: 600,
@@ -45,6 +57,9 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
   },
   high: {
     name: 'high',
+    agentDistance: 1600,
+    agentModelDistance: 500,
+    agentBudget: { vehicles: 12000, peds: 8000 },
     maxPixelRatio: 2,
     shadowMapSize: 4096,
     shadowExtent: 1000,
@@ -73,5 +88,9 @@ export function chooseTier(
       : mobile || cores <= 2
         ? 'low'
         : 'medium';
-  return { ...TIERS[name], workers: Math.max(1, Math.min(3, cores - 1)) };
+  return {
+    ...TIERS[name],
+    agentBudget: { ...TIERS[name].agentBudget },
+    workers: Math.max(1, Math.min(3, cores - 1)),
+  };
 }

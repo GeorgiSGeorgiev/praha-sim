@@ -2,9 +2,27 @@
 // Time is kept as epoch milliseconds so the real calendar (sun, later holidays) applies directly.
 import { SEASON_DAY, seasonOfMonth, type Season } from './season';
 
-export const SPEEDS = [0, 1, 4, 16] as const;
+/** Real time: one game second per real second, so transit runs at its true pace and timetable. */
+export const REAL_TIME = 1 / 60;
+export const SPEEDS = [0, REAL_TIME, 1, 4, 16] as const;
 export type Speed = (typeof SPEEDS)[number];
 export const GAME_SECONDS_PER_REAL_SECOND = 60;
+
+/**
+ * Agent time per real second at a clock speed (docs/m4-plan.md, "Two clocks"): cars and people move
+ * at their physical pace at 1× and in real time, faster only at 4× and 16×; the clock hour still sets
+ * their demand.
+ */
+export function agentRate(speed: number): number {
+  return speed <= 0 ? 0 : Math.max(1, speed);
+}
+
+/** Speed from the URL (`speed=rt|0|1|4|16`), or null. */
+export function parseSpeed(s: string | null): Speed | null {
+  if (s === 'rt') return REAL_TIME;
+  const n = Number(s);
+  return s !== null && (SPEEDS as readonly number[]).includes(n) ? (n as Speed) : null;
+}
 
 const PRAGUE = 'Europe/Prague';
 

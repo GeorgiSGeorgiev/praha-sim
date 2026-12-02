@@ -1,0 +1,92 @@
+// The only interface between the simulation worker and the main thread (CLAUDE.md rule 6).
+// Typed, versioned messages. Snapshots are transferable ArrayBuffers that the main thread hands back
+// (`recycle`), so steady state allocates nothing.
+
+export const PROTOCOL_VERSION = 1;
+
+/** Sim tick: 10 Hz of real time. Agents advance 0.1 s × agentRate(speed) per tick (core/clock.ts). */
+export const TICK_MS = 100;
+
+/** Ticks a despawning agent stays in snapshots with FLAG_LEAVING, so the renderer can dissolve it. */
+export const LEAVE_TICKS = 8;
+
+// --- agent flags (snapshot u8 per slot) ---
+/** Despawning: the renderer dissolves it out over LEAVE_TICKS. */
+export const FLAG_LEAVING = 1;
+/** Spawned at a natural source (terminus, car park, entrance) in view: the renderer dissolves it in. */
+export const FLAG_SOURCE = 2;
+/** Underground (metro, tunnels): drawn only in the x-ray view. */
+export const FLAG_UNDERGROUND = 4;
+/** Moved discontinuously this tick (no interpolation from the previous snapshot). */
+export const FLAG_JUMP = 8;
+
+export interface SimBudget {
+  vehicles: number;
+  peds: number;
+}
+
+/** Absolute URLs of the global sim data files (absent ones are skipped by their systems). */
+export interface SimDataUrls {
+  network?: string;
+  transit?: string;
+  macro?: string;
+  peds?: string;
+}
+
+/**
+ * The camera's view for the LOD window (ARCHITECTURE §7.3b): the 4 ground corners of the view
+ * footprint (scene x, z pairs), the camera ground point and the agent draw distance (m).
+ */
+export interface SimView {
+  quad: number[];
+  camX: number;
+  camZ: number;
+  camY: number;
+  draw: number;
+}
+
+export type MainToSim =
+  | { t: 'init'; v: number; seed: number; budget: SimBudget; data: SimDataUrls; time: number; speed: number }
+  | { t: 'clock'; time: number; speed: number }
+  | { t: 'window'; view: SimView }
+  /** Search or teleport: seed the target view at equilibrium before the camera arrives. */
+  | { t: 'jump'; view: SimView }
+  | { t: 'recycle'; buf: ArrayBuffer };
+
+export interface SimStats {
+  tick: number;
+  tickMs: number;
+  tickMsMax: number;
+  agents: number;
+  /** Per system: agents owned and system-specific counters. */
+  systems: Record<string, Record<string, number>>;
+}
+
+export type SimToMain =
+  | { t: 'ready'; v: number; systems: string[]; capacity: number }
+  | { t: 'snap'; tick: number; time: number; count: number; buf: ArrayBuffer; stats: SimStats | null }
+  | { t: 'error'; message: string };
+
+// --- snapshot buffer layout (capacity C slots) ---
+// ids u32[C] | pos f32[4C] (x, y, z, heading) | kind u8[C] | flags u8[C]
+// heading = atan2(dz, dx) of the travel direction in scene x/z (radians).
+
+export function snapshotBytes(capacity: number): number {
+  return capacity * 22;
+}
+
+export interface SnapshotViews {
+  ids: Uint32Array;
+  pos: Float32Array;
+  kind: Uint8Array;
+  flags: Uint8Array;
+}
+
+export function snapshotViews(buf: ArrayBuffer, capacity: number): SnapshotViews {
+  return {
+    ids: new Uint32Array(buf, 0, capacity),
+    pos: new Float32Array(buf, capacity * 4, capacity * 4),
+    kind: new Uint8Array(buf, capacity * 20, capacity),
+    flags: new Uint8Array(buf, capacity * 21, capacity),
+  };
+}

@@ -32,6 +32,33 @@ export function buildIndex(entries: SearchEntry[]): SearchIndex {
   return { entries, folded: entries.map((e) => fold(e[0])) };
 }
 
+const SAME_PLACE_M = 200;
+
+/**
+ * Curated places plus the OSM entries, minus each OSM place (kind poi) that repeats a curated one: in
+ * the same building, or within 200 m with one name containing the other (diacritics and case folded;
+ * "Všeobecná fakultní nemocnice" vs the curated "… v Praze"). The curated record has the facts.
+ */
+export function mergePlaces(places: SearchEntry[], entries: SearchEntry[]): SearchEntry[] {
+  if (!places.length) return entries;
+  const folded = places.map((p) => fold(p[0]));
+  const buildings = new Set(places.map((p) => p[5]).filter((b) => b > 0));
+  const dup = (e: SearchEntry): boolean => {
+    if (e[1] !== KIND.poi) return false;
+    const f = fold(e[0]);
+    for (let i = 0; i < places.length; i++) {
+      const p = places[i]!;
+      const near = Math.hypot(p[2] - e[2], p[3] - e[3]) <= SAME_PLACE_M;
+      if (!near && !(e[5] > 0 && buildings.has(e[5]) && p[5] === e[5])) continue;
+      const g = folded[i]!;
+      const short = f.length < g.length ? f : g;
+      if (short.length >= 5 && (f.includes(g) || g.includes(f))) return true;
+    }
+    return false;
+  };
+  return [...places, ...entries.filter((e) => !dup(e))];
+}
+
 /**
  * Best matches first: whole-name prefix, then word prefix, then substring; ties by kind
  * (districts, then streets, then places), places mapped as areas, and shorter names.

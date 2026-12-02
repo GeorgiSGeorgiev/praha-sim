@@ -25,6 +25,15 @@ test('loads the pilot data without console errors and switches language', async 
   expect(stats.tiles.loaded).toBe(stats.tiles.tiles);
   expect(stats.calls).toBeGreaterThan(10);
   expect(stats.calls).toBeLessThan(500);
+  // the simulation worker started and ticks (10 Hz, also while the clock is paused)
+  await page.waitForFunction(
+    () => {
+      const s = (window as unknown as { __praha: { sim(): { ready: boolean; tick: number } } }).__praha.sim();
+      return s.ready && s.tick > 5;
+    },
+    null,
+    { timeout: 60_000 },
+  );
 
   await page.getByLabel('Language').selectOption('cs');
   await expect(page.getByText('Skutečná současná Praha jako simulace města')).toBeVisible();

@@ -4,7 +4,7 @@ import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import { loadContent, type Content } from '../data/content';
 import { found, isFound } from '../data/found';
-import { buildIndex, KIND, search, type SearchEntry, type SearchIndex } from '../data/search';
+import { buildIndex, KIND, mergePlaces, search, type SearchEntry, type SearchIndex } from '../data/search';
 
 interface Props {
   catalog: Catalog;
@@ -25,7 +25,7 @@ export function Search({ catalog, onPick }: Props) {
   const idx: SearchIndex | null = useMemo(
     () =>
       base &&
-      buildIndex([...(base.content?.searchEntries((r) => isFound(r.type, r.id)) ?? []), ...base.entries]),
+      buildIndex(mergePlaces(base.content?.searchEntries((r) => isFound(r.type, r.id)) ?? [], base.entries)),
     [base, foundState],
   );
 

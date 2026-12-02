@@ -1,0 +1,104 @@
+// Agent pool: structure-of-arrays slots with stable ids. Systems keep their own per-agent state in
+// arrays indexed by slot. An id is given once at spawn and never reused, so the renderer can follow
+// an agent across LOD changes (sprites ↔ models) and interpolate it between snapshots.
+import { FLAG_LEAVING, LEAVE_TICKS, snapshotViews } from './protocol';
+
+export class AgentPool {
+  readonly capacity: number;
+  readonly id: Uint32Array;
+  /** x, y, z, heading per slot. */
+  readonly pos: Float32Array;
+  readonly kind: Uint8Array;
+  readonly flags: Uint8Array;
+  /** Owning system index (registry order) + 1; 0 = free. */
+  readonly owner: Uint8Array;
+  /** Ticks left before a leaving agent's slot is freed. */
+  private readonly leave: Uint8Array;
+  private readonly free: Int32Array;
+  private freeTop = 0;
+  /** One past the highest slot ever used (snapshot length). */
+  count = 0;
+  /** Live agents (not leaving). */
+  live = 0;
+  private nextId = 1;
+
+  constructor(capacity: number) {
+    this.capacity = capacity;
+    this.id = new Uint32Array(capacity);
+    this.pos = new Float32Array(capacity * 4);
+    this.kind = new Uint8Array(capacity);
+    this.flags = new Uint8Array(capacity);
+    this.owner = new Uint8Array(capacity);
+    this.leave = new Uint8Array(capacity);
+    this.free = new Int32Array(capacity);
+  }
+
+  /** A new agent with a fresh id, or -1 when the pool is full. */
+  spawn(owner: number, kind: number, flags = 0): number {
+    let slot: number;
+    if (this.freeTop > 0) slot = this.free[--this.freeTop]!;
+    else if (this.count < this.capacity) slot = this.count++;
+    else return -1;
+    this.id[slot] = this.nextId++;
+    this.kind[slot] = kind;
+    this.flags[slot] = flags;
+    this.owner[slot] = owner + 1;
+    this.leave[slot] = 0;
+    this.live++;
+    return slot;
+  }
+
+  set(slot: number, x: number, y: number, z: number, heading: number): void {
+    const o = slot * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = heading;
+  }
+
+  /**
+   * Despawn. `fade` keeps the agent for LEAVE_TICKS with FLAG_LEAVING (at a sink in view); without it
+   * the slot is freed at once (only allowed outside the view and the buffer).
+   */
+  despawn(slot: number, fade: boolean): void {
+    if (!this.owner[slot] || this.flags[slot]! & FLAG_LEAVING) return;
+    this.live--;
+    if (fade) {
+      this.flags[slot]! |= FLAG_LEAVING;
+      this.leave[slot] = LEAVE_TICKS;
+      this.owner[slot] = 255; // no system ticks it any more
+    } else this.release(slot);
+  }
+
+  isLeaving(slot: number): boolean {
+    return (this.flags[slot]! & FLAG_LEAVING) !== 0;
+  }
+
+  /** Once per tick: frees leaving slots whose dissolve has finished; clears one-tick flags. */
+  endTick(oneTickFlags: number): void {
+    for (let s = 0; s < this.count; s++) {
+      if (!this.owner[s]) continue;
+      this.flags[s]! &= ~oneTickFlags;
+      if (this.leave[s]! > 0 && --this.leave[s]! === 0) this.release(s);
+    }
+  }
+
+  private release(slot: number): void {
+    this.id[slot] = 0;
+    this.owner[slot] = 0;
+    this.flags[slot] = 0;
+    this.leave[slot] = 0;
+    this.free[this.freeTop++] = slot;
+  }
+
+  /** Copy the first `count` slots into a snapshot buffer of the pool's capacity. */
+  write(buf: ArrayBuffer): number {
+    const v = snapshotViews(buf, this.capacity);
+    const n = this.count;
+    v.ids.set(this.id.subarray(0, n));
+    v.pos.set(this.pos.subarray(0, n * 4));
+    v.kind.set(this.kind.subarray(0, n));
+    v.flags.set(this.flags.subarray(0, n));
+    return n;
+  }
+}

@@ -8,6 +8,7 @@ import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
+import { Agents } from './agents';
 import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
@@ -54,6 +55,8 @@ export interface AppHandle {
   onFrame(cb: () => void): void;
   onTile(cb: (v: TileView) => void): void;
   readonly interaction: Interaction;
+  /** Simulation worker client and the agents on screen. */
+  readonly agents: Agents;
   /** Markers of curated places without a building: pins (curiosities), boards (street art). */
   readonly markers: Record<MarkerShape, MarkerLayer>;
   /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */
@@ -143,9 +146,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   else rig.look(s.x, s.z, s.distance, s.heading, s.pitch);
   rig.controls.addEventListener('end', () => scheduleUrl());
 
-  const clock = new GameClock(Date.now(), url.paused ? 0 : 1);
+  const clock = new GameClock(Date.now(), url.paused ? 0 : (url.speed ?? 1));
   if (isSeason(url.season)) clock.setSeason(url.season);
   if (url.hours !== null) clock.setTimeOfDay(url.hours);
+  const agents = new Agents(catalog, tier, scene, clock.time, clock.speed);
   let sun = sunAt(clock.date);
   env.setSun(sun);
   setTreeSeason(clock.season);
@@ -221,6 +225,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     clock.tick(dt * 1000);
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
+    agents.update(now, clock.time, clock.speed, viewFootprint, rig.camera, canvas.height);
     tiles.update(rig.camera, rig.controls.target, now);
     tiles.tick(now);
     env.follow(rig.controls.target);
@@ -284,13 +289,18 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     renderer,
     scene,
     sun: () => sun,
-    setSpeed: (sp) => (clock.speed = sp),
+    setSpeed: (sp) => {
+      clock.speed = sp;
+      agents.sim.clock(clock.time, sp);
+    },
     setTimeOfDay: (h) => {
       clock.setTimeOfDay(h);
+      agents.sim.clock(clock.time, clock.speed);
       updateSun();
     },
     setSeason: (se) => {
       clock.setSeason(se);
+      agents.sim.clock(clock.time, clock.speed);
       updateSun();
       env.invalidateShadows();
     },
@@ -318,8 +328,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     onFrame: (cb) => frameCbs.push(cb),
     onTile: (cb) => tileCbs.push(cb),
     interaction,
+    agents,
     markers,
     dispose() {
+      agents.dispose();
       disposed = true;
       landmarks?.dispose();
       markers.pin.dispose();

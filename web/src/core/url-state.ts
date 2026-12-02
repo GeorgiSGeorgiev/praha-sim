@@ -1,7 +1,7 @@
-// Shareable URL state: ?cam=x,y,z,heading,pitch&t=hh:mm&season=winter|spring|summer|autumn&snow=1&lens=...&tier=...
+// Shareable URL state: ?cam=x,y,z,heading,pitch&t=hh:mm&speed=rt|0|1|4|16&season=winter|spring|summer|autumn&snow=1&lens=...&tier=...
 // cam: camera position (scene metres, y = m Bpv), heading = compass degrees of the view direction,
 // pitch = degrees below the horizon. Used for bookmarks, the perf viewpoints and the e2e tests.
-import { parseHhMm } from './clock';
+import { parseHhMm, parseSpeed, type Speed } from './clock';
 
 export interface CamState {
   x: number;
@@ -20,6 +20,8 @@ export interface UrlState {
   lens: string | null;
   tier: string | null;
   paused: boolean;
+  /** speed=rt|0|1|4|16 (pause=1 wins) */
+  speed: Speed | null;
 }
 
 export function parseUrlState(search: string): UrlState {
@@ -41,6 +43,7 @@ export function parseUrlState(search: string): UrlState {
     lens: q.get('lens'),
     tier: q.get('tier'),
     paused: q.get('pause') === '1',
+    speed: parseSpeed(q.get('speed')),
   };
 }
 

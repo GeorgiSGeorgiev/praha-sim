@@ -75,6 +75,15 @@ async function start(): Promise<void> {
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
     lens: () => app.interaction.lens(),
+    // simulation worker state (tick, systems, stats, agents drawn this frame)
+    sim: () => ({
+      ready: app.agents.sim.ready,
+      tick: app.agents.sim.tick,
+      systems: app.agents.sim.systems,
+      stats: app.agents.sim.stats,
+      drawn: app.agents.layer?.drawn ?? 0,
+      error: app.agents.sim.error,
+    }),
     flying: () => app.rig.flying,
     // building under a client point, without selecting it (lets tests find a clickable building)
     probe: (x: number, y: number) => app.interaction.pickAt(x, y),

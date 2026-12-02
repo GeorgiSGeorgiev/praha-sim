@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
-import { SPEEDS, type Speed } from '../core/clock';
+import { REAL_TIME, SPEEDS, type Speed } from '../core/clock';
 import { SEASONS, type Season } from '../core/season';
 import type { AppHandle } from '../render/app';
 
@@ -22,7 +22,8 @@ export function TimeControl({ app }: { app: AppHandle }) {
   }).format(app.clock.date);
   const sun = app.sun();
   const hours = app.clock.hours;
-  const speedLabel = (s: Speed) => (s === 0 ? t('time.pause') : `${s}×`);
+  const speedLabel = (s: Speed) =>
+    s === 0 ? t('time.pause') : s === REAL_TIME ? t('time.realTime') : `${s}×`;
   return (
     <div class="time">
       <div>

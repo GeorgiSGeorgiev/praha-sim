@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildIndex, fold, search, type SearchEntry } from '../../src/data/search';
+import { buildIndex, fold, mergePlaces, search, type SearchEntry } from '../../src/data/search';
 import { LENSES, populationBin } from '../../src/render/lens';
 import en from '../../src/i18n/en.json';
 import cs from '../../src/i18n/cs.json';
@@ -24,6 +24,21 @@ describe('search', () => {
     expect(r.map((e) => e[0])).toEqual(['Václavské náměstí', 'Na Václavce', 'Café Václav']);
     expect(search(idx, 'mesto')[0]![0]).toBe('Nové Město');
     expect(search(idx, 'v')).toEqual([]);
+  });
+
+  it('drops OSM places that repeat a curated place nearby or in its building', () => {
+    const places: SearchEntry[] = [
+      ['Všeobecná fakultní nemocnice v Praze', 5, 100, 100, 0, 9, 0, 'type.service', 'vfn'],
+    ];
+    const osm: SearchEntry[] = [
+      ['Všeobecná fakultní nemocnice', 4, 180, 120, 3, 0], // near, contained name
+      ['Všeobecná fakultní nemocnice', 4, 900, 900, 3, 0], // far away: another branch stays
+      ['Lékárna VFN', 4, 110, 100, 4, 9], // same building, different name: stays
+      ['Všeobecná fakultní nemocnice v Praze', 3, 100, 100, 0, 0], // a street, not a place: stays
+    ];
+    const r = mergePlaces(places, osm);
+    expect(r.length).toBe(4);
+    expect(r.filter((e) => e[1] === 4).map((e) => e[2])).toEqual([900, 110]);
   });
 });
 

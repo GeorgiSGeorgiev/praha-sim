@@ -334,3 +334,13 @@ Track whether that actually happens.
   - No way to read main-session token use.
   - The sandbox blocks cleanup of the temporary worktree outside the project folder.
 - Setup change proposed: five items in `docs/EFFICIENCY_REPORT.md` (interim), for the user's approval.
+
+### 2026-12-02 — M4 part 1 — plan and sim foundation
+- Outcome: done. `docs/m4-plan.md` (8 parts); simulation worker and protocol, agent layer, two clocks with a Real-time step, and the search clean-up for duplicated V1/U1 places.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 25. Large reads were avoided by using `docs/schemas.md` and grep for the pipeline sections.
+- Rework: Python text-mode edits wrote CRLF line endings. Prettier normalised them before the commit.
+- Helped: STATUS and the ARCHITECTURE section list gave the scope at once. The sim-system skill's system contract.
+- Hurt / missing: ARCHITECTURE does not say how 60× game time fits physical vehicle motion and timetable-accurate transit; the plan now decides it ("Two clocks").
+- Setup change proposed: none

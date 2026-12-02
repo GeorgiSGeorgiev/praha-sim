@@ -1,0 +1,107 @@
+// The simulation without the worker shell: message handling, the fixed tick, snapshots. Tests drive
+// it directly in Node; worker.ts only wires it to postMessage and a 10 Hz timer.
+import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../core/clock';
+import {
+  FLAG_JUMP,
+  FLAG_SOURCE,
+  PROTOCOL_VERSION,
+  TICK_MS,
+  snapshotBytes,
+  type MainToSim,
+  type SimStats,
+  type SimToMain,
+} from './protocol';
+import { createWorld, type SimSystem, type SimWorld } from './world';
+
+const STATS_EVERY = 5; // ticks
+
+export class SimCore {
+  world: SimWorld | null = null;
+  private systems: SimSystem[] = [];
+  private readonly spare: ArrayBuffer[] = [];
+  private capacity = 0;
+  private tickMsEma = 0;
+  private tickMsMax = 0;
+  private initDone = false;
+
+  constructor(private readonly makeSystems: () => SimSystem[]) {}
+
+  /** Handle a main-thread message; returns messages to post (ready). */
+  async handle(msg: MainToSim): Promise<SimToMain[]> {
+    if (msg.t === 'init') {
+      if (msg.v !== PROTOCOL_VERSION)
+        return [{ t: 'error', message: `protocol ${msg.v} ≠ ${PROTOCOL_VERSION}` }];
+      // capacity: vehicles + pedestrians + transit sections (one tram = 3 sections)
+      this.capacity = msg.budget.vehicles + msg.budget.peds + 4096;
+      const w = createWorld(msg.seed, msg.budget, msg.data, this.capacity);
+      w.time = msg.time;
+      w.speed = msg.speed;
+      this.world = w;
+      this.systems = this.makeSystems();
+      for (let i = 0; i < this.systems.length; i++) await this.systems[i]!.init(w, i);
+      this.initDone = true;
+      return [
+        {
+          t: 'ready',
+          v: PROTOCOL_VERSION,
+          systems: this.systems.map((s) => s.name),
+          capacity: this.capacity,
+        },
+      ];
+    }
+    const w = this.world;
+    if (!w) return [];
+    switch (msg.t) {
+      case 'clock':
+        w.time = msg.time;
+        w.speed = msg.speed;
+        break;
+      case 'window':
+        w.window.set(msg.view);
+        break;
+      case 'jump':
+        w.window.set(msg.view);
+        w.jumped = true;
+        break;
+      case 'recycle':
+        if (msg.buf.byteLength === snapshotBytes(this.capacity)) this.spare.push(msg.buf);
+        break;
+    }
+    for (const s of this.systems) s.onCommand?.(w, msg);
+    return [];
+  }
+
+  /** One fixed tick. `elapsedMs` is real time since the last tick (only advances the clock). */
+  step(elapsedMs = TICK_MS, now: () => number = () => 0): SimToMain | null {
+    const w = this.world;
+    if (!w || !this.initDone) return null;
+    const t0 = now();
+    w.tick++;
+    // the main thread's clock messages correct the extrapolated time at 10 Hz
+    w.time += elapsedMs * GAME_SECONDS_PER_REAL_SECOND * w.speed;
+    w.dt = (TICK_MS / 1000) * agentRate(w.speed);
+    for (const s of this.systems) s.tick(w, w.dt);
+    w.jumped = false;
+    const buf = this.spare.pop() ?? new ArrayBuffer(snapshotBytes(this.capacity));
+    const count = w.agents.write(buf);
+    w.agents.endTick(FLAG_SOURCE | FLAG_JUMP);
+    const ms = now() - t0;
+    this.tickMsEma = this.tickMsEma ? this.tickMsEma * 0.9 + ms * 0.1 : ms;
+    this.tickMsMax = Math.max(this.tickMsMax * 0.995, ms);
+    const stats = w.tick % STATS_EVERY === 0 ? this.stats() : null;
+    return { t: 'snap', tick: w.tick, time: w.time, count, buf, stats };
+  }
+
+  stats(): SimStats {
+    const w = this.world!;
+    const systems: Record<string, Record<string, number>> = {};
+    for (const s of this.systems) systems[s.name] = s.stats?.() ?? {};
+    return {
+      tick: w.tick,
+      tickMs: this.tickMsEma,
+      tickMsMax: this.tickMsMax,
+      agents: w.agents.live,
+      systems,
+    };
+  }
+}

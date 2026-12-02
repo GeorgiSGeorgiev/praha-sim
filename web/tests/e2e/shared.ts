@@ -34,13 +34,17 @@ export async function buildingPoint(page: Page): Promise<{ x: number; y: number 
 }
 
 /** One loaded page for the whole spec file; console errors are checked after every test. */
-export function sharedPage(query: string): { page: () => Page } {
+export function sharedPage(
+  query: string,
+  /** A smaller viewport makes SwiftShader frames cheaper (for tests that step frame by frame). */
+  viewport?: { width: number; height: number },
+): { page: () => Page } {
   let page: Page;
   const errors: string[] = [];
   test.describe.configure({ mode: 'serial', timeout: 420_000 }); // a cold load can take minutes on CI
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(420_000); // hooks do not inherit the describe timeout
-    page = await browser.newPage();
+    page = await browser.newPage(viewport ? { viewport } : {});
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.goto(`/${query}`);

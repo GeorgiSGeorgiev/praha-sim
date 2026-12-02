@@ -256,8 +256,7 @@ export class TrafficSystem implements SimSystem {
       V.lat[i] = V.lat[i]! + Math.max(-maxShift, Math.min(maxShift, dl));
       linkPoint(net, L, l, Math.min(V.s[i]!, L.length[l]!), V.lat[i]!, V.hint[i]!, pt);
       V.hint[i] = pt[4]!;
-      const zone = w.window.zone(pt[0]!, pt[2]!);
-      if (zone === ZONE_OUTSIDE) {
+      if (w.window.farOutside(pt[0]!, pt[2]!)) {
         this.counters.despawnOutside++;
         this.remove(w, i, false);
         continue;

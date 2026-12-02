@@ -111,8 +111,42 @@ describe('transit system', () => {
     void sys.init(w, 0);
     sys.setData(line(mode));
     w.speed = 1;
+    // the camera sees the whole line
+    w.window.set({
+      poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
+      camX: 0,
+      camZ: 0,
+      camY: 300,
+      draw: 9000,
+    });
     return { w, sys };
   }
+
+  it('tracks trips everywhere but gives agents only to trips near the camera', () => {
+    const { w, sys } = world();
+    w.window.set({
+      poly: [9000, 9000, 9100, 9000, 9100, 9100, 9000, 9100],
+      camX: 9050,
+      camZ: 9050,
+      camY: 300,
+      draw: 200,
+    });
+    w.time = at(10, 2);
+    sys.tick(w);
+    expect(sys.stats().trips).toBe(1);
+    expect(w.agents.live).toBe(0);
+    // the camera comes back: the trip gets its sections, dissolving in since they are in view
+    w.window.set({
+      poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
+      camX: 0,
+      camZ: 0,
+      camY: 300,
+      draw: 9000,
+    });
+    sys.tick(w);
+    expect(w.agents.live).toBe(3);
+    expect(w.agents.flags[0]! & FLAG_SOURCE).toBeTruthy();
+  });
 
   it('shows weekday trips with three tram sections that dissolve in at the first stop', () => {
     const { w, sys } = world();

@@ -18,6 +18,8 @@ export interface PopEvent {
   /** Screen position (NDC, −1…1) on the frame it popped, for finding which edge leaks. */
   sx: number;
   sy: number;
+  /** Sim tick of the snapshot shown. */
+  tick: number;
 }
 
 export class PopCounter {
@@ -31,11 +33,15 @@ export class PopCounter {
   private lastId = new Uint32Array(0);
   private lastVis = new Uint8Array(0);
   private lastLeaving = new Uint8Array(0);
+  /** Per slot: kind and point (x, y, z) of the agent on the last frame, for reporting pop-outs. */
+  private lastKind = new Uint8Array(0);
+  private lastPos = new Float32Array(0);
   private lastN = 0;
   private readonly frustum = new THREE.Frustum();
   private readonly m = new THREE.Matrix4();
   private readonly p = new THREE.Vector3();
   private cam: THREE.Camera | null = null;
+  private tick = 0;
 
   reset(): void {
     this.popIn = this.popOut = this.frames = 0;
@@ -55,9 +61,12 @@ export class PopCounter {
       this.lastId = new Uint32Array(cap);
       this.lastVis = new Uint8Array(cap);
       this.lastLeaving = new Uint8Array(cap);
+      this.lastKind = new Uint8Array(cap);
+      this.lastPos = new Float32Array(cap * 3);
     }
     camera.updateMatrixWorld();
     this.cam = camera;
+    this.tick = sim.tick;
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
     const count = global >= 1;
@@ -69,7 +78,9 @@ export class PopCounter {
       const prev = this.lastId[s]!;
       if (prev && prev !== id && this.lastVis[s] && !this.lastLeaving[s] && count) {
         this.popOut++;
-        this.event('out', prev, sim.kind[s]!, s, sim);
+        const o = s * 3;
+        this.p.set(this.lastPos[o]!, this.lastPos[o + 1]!, this.lastPos[o + 2]!);
+        this.event('out', prev, this.lastKind[s]!, this.p.distanceTo(camera.position));
       }
       let vis = 0;
       if (id && !(sim.flags[s]! & FLAG_UNDERGROUND)) {
@@ -86,7 +97,7 @@ export class PopCounter {
             inView++;
             if (prev !== id && count) {
               this.popIn++;
-              this.event('in', id, sim.kind[s]!, s, sim, d);
+              this.event('in', id, sim.kind[s]!, d);
             }
           }
         }
@@ -94,25 +105,31 @@ export class PopCounter {
       this.lastId[s] = id;
       this.lastVis[s] = vis;
       this.lastLeaving[s] = id && sim.flags[s]! & FLAG_LEAVING ? 1 : 0;
+      if (vis) {
+        this.lastKind[s] = sim.kind[s]!;
+        this.lastPos[s * 3] = this.p.x;
+        this.lastPos[s * 3 + 1] = this.p.y;
+        this.lastPos[s * 3 + 2] = this.p.z;
+      }
     }
     this.lastN = sim.n;
     if (count) this.inView = inView;
   }
 
-  private event(kind: 'in' | 'out', id: number, agentKind: number, s: number, sim: SimClient, d = 0): void {
+  /** Records an event at the point in `p` (the agent's point; for 'out', its last visible one). */
+  private event(kind: 'in' | 'out', id: number, agentKind: number, d: number): void {
     if (this.events.length >= 50) return;
-    // 'in': p is the agent's point; 'out': the slot's last known ground point (approximate height)
-    if (kind === 'out') this.p.set(sim.pos[s * 4]!, this.p.y, sim.pos[s * 4 + 2]!);
     const sp = this.p.clone().project(this.cam!);
     this.events.push({
       kind,
       id,
       agentKind,
-      x: Math.round(sim.pos[s * 4]!),
-      z: Math.round(sim.pos[s * 4 + 2]!),
+      x: Math.round(this.p.x),
+      z: Math.round(this.p.z),
       d: Math.round(d),
       sx: +sp.x.toFixed(2),
       sy: +sp.y.toFixed(2),
+      tick: this.tick,
     });
   }
 }

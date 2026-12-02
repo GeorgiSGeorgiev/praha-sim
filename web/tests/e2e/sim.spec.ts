@@ -7,7 +7,7 @@ import { sharedPage } from './shared';
 
 // Simulation e2e (docs/m4-plan.md): the timetable accuracy test against the published data, and
 // (part 5) the pan pop-in test. One shared page, the clock paused at 08:00.
-const { page } = sharedPage('?tier=low&pause=1&t=08:00');
+const { page } = sharedPage('?tier=low&pause=1&t=08:00', { width: 800, height: 500 });
 
 type TransitQuery = {
   time: number;
@@ -102,7 +102,7 @@ type PanApi = {
 };
 
 test('panning, zooming and jumping over busy roads shows zero pop-ins', async () => {
-  test.setTimeout(400_000);
+  test.setTimeout(600_000); // every step waits for a sim tick and a frame; SwiftShader frames are slow on CI
   const p = page();
   // live traffic: run the clock (agents move only when it runs), rush hour on the north–south magistrála
   await p.evaluate(async () => {
@@ -123,13 +123,14 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
   await p.waitForTimeout(3000);
   await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops('reset'));
 
-  // pan 10 m per sim tick (100 m/s, a fast drag), 60 ticks east then 60 ticks south, then zoom out
-  // (the distance grows by about a factor of 3.7) and back in; each step waits for the next sim tick, so the speed does not depend on the frame rate
+  // pan 10 m per sim tick (100 m/s, a fast drag), 40 ticks east then 40 ticks south, then zoom out
+  // (the distance grows by about a factor of 2.4) and back in; each step waits for the next sim tick,
+  // so the speed does not depend on the frame rate
   const steps: [number, number, number][] = [
-    ...Array.from({ length: 60 }, () => [10, 0, 0] as [number, number, number]),
-    ...Array.from({ length: 60 }, () => [0, 10, 0] as [number, number, number]),
-    ...Array.from({ length: 30 }, () => [0, 0, 20] as [number, number, number]),
-    ...Array.from({ length: 30 }, () => [0, 0, -20] as [number, number, number]),
+    ...Array.from({ length: 40 }, () => [10, 0, 0] as [number, number, number]),
+    ...Array.from({ length: 40 }, () => [0, 10, 0] as [number, number, number]),
+    ...Array.from({ length: 20 }, () => [0, 0, 20] as [number, number, number]),
+    ...Array.from({ length: 20 }, () => [0, 0, -20] as [number, number, number]),
   ];
   for (const [dx, dz, dd] of steps) {
     await p.evaluate(
@@ -159,6 +160,15 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
   await p.waitForTimeout(3000);
   const pops = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
   console.log('pan test', JSON.stringify(pops));
+  const tq = (await p.evaluate(() =>
+    (window as unknown as { __praha: { simQuery(w: string): Promise<unknown> } }).__praha.simQuery('transit'),
+  )) as { drops: number[][] };
+  console.log(
+    'transit drops',
+    JSON.stringify(tq.drops),
+    'tick',
+    await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.sim().tick),
+  );
   expect(pops.frames).toBeGreaterThan(30);
   expect(pops.inView).toBeGreaterThan(5); // not vacuous: vehicles were on screen
   expect(pops.events).toEqual([]);

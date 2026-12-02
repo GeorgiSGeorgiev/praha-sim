@@ -16,6 +16,8 @@ const BUFFER_MIN = 150;
 const MAX_CORNERS = 8;
 /** Guard band (m) around the view in which nothing is spawned or removed without a fade. */
 export const GUARD_M = 20;
+/** Agents are dropped only this far beyond the buffer, so ones on its edge do not flicker in and out. */
+const HYSTERESIS_M = 50;
 
 /** A convex polygon of up to MAX_CORNERS corners with its winding and edge lengths. */
 class Poly {
@@ -69,6 +71,7 @@ export class LodWindow {
   private draw2 = 0;
   private buffer2 = 0;
   private reach2 = 0;
+  private far2 = 0;
   /** False until the first view arrives: no agents are spawned before that. */
   ready = false;
   /** Bounding box of the buffer (cheap reject): minX, minZ, maxX, maxZ. */
@@ -86,6 +89,7 @@ export class LodWindow {
     this.draw2 = v.draw * v.draw;
     this.buffer2 = (v.draw * BUFFER_GROW) ** 2;
     this.reach2 = (v.draw + GUARD_M) ** 2;
+    this.far2 = (v.draw * BUFFER_GROW + HYSTERESIS_M) ** 2;
     // grow about the centroid by 50 %, and push every corner at least BUFFER_MIN further out
     const q = this.view.p;
     const n = this.view.n;
@@ -141,5 +145,14 @@ export class LodWindow {
     dx = x - this.aheadX;
     dz = z - this.aheadZ;
     return !(dx * dx + dz * dz <= this.reach2 && this.ahead.contains(x, z, GUARD_M));
+  }
+
+  /** Well outside the buffer (by HYSTERESIS_M): where agents that entered the buffer are dropped. */
+  farOutside(x: number, z: number): boolean {
+    if (!this.ready) return true;
+    const dx = x - this.camX;
+    const dz = z - this.camZ;
+    if (dx * dx + dz * dz > this.far2) return true;
+    return !this.grown.contains(x, z, HYSTERESIS_M);
   }
 }

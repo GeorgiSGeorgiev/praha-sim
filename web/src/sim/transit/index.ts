@@ -1,12 +1,15 @@
 // Transit system: every PID vehicle of the area, positioned from the timetable at the game clock
-// (docs/m4-plan.md "Two clocks"). Vehicles appear at their first stop (a terminus, or where the trip
-// enters the area) and leave at their last one, dissolving in and out (natural sources and sinks).
-// Long vehicles are drawn as sections, each its own agent, so they bend through curves.
+// (docs/m4-plan.md "Two clocks"). Every running trip is tracked (cheap: one timetable lookup), but
+// only trips near the camera get agents: they appear when they enter the LOD buffer out of view (or at
+// their first stop, dissolving in) and are dropped once they are outside the buffer. Trips leave at
+// their last stop with a dissolve. Long vehicles are drawn as sections, each its own agent, so they
+// bend through curves.
 import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
 import { FLAG_DRAPE, FLAG_JUMP, FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import { KIND } from '../kinds';
 import { decodeTransit, MODE, type TransitData } from '../data/transit';
+import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimSystem, SimWorld } from '../world';
 import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
 
@@ -30,6 +33,10 @@ export class TransitSystem implements SimSystem {
   /** Per key (trip × 2 + day offset): agent slots of its sections (-1 = none). */
   private slots = new Int32Array(0);
   private seen = new Uint32Array(0);
+  /** Per key: 1 while the trip is running (it is in `active`), with or without agents. */
+  private running = new Uint8Array(0);
+  /** Section points of the trip being placed: x, y, z, heading, underground × MAX_SECTIONS. */
+  private readonly secPts = new Float64Array(5 * 5);
   private active = new Int32Array(0);
   private activeN = 0;
   private gen = 0;
@@ -40,6 +47,8 @@ export class TransitSystem implements SimSystem {
   private lastTime = NaN;
   private readonly pt = new Float64Array(5);
   private dropped = 0;
+  /** Recent silent removals (left the buffer): [tick, x, z, camX, camZ] for tests and debugging. */
+  private readonly drops: number[][] = [];
   /** Front distance along the shape per key, for queries. */
   private dist = new Float64Array(0);
   private sToday = 0;
@@ -61,6 +70,7 @@ export class TransitSystem implements SimSystem {
     const keys = d.tripStart.length * 2;
     this.slots = new Int32Array(keys * MAX_SECTIONS).fill(-1);
     this.seen = new Uint32Array(keys);
+    this.running = new Uint8Array(keys);
     this.active = new Int32Array(keys);
     this.dist = new Float64Array(keys);
     this.activeN = 0;
@@ -111,6 +121,10 @@ export class TransitSystem implements SimSystem {
         const key = t * 2 + o;
         this.seen[key] = gen;
         this.dist[key] = dist;
+        if (!this.running[key]) {
+          this.running[key] = 1;
+          this.active[this.activeN++] = key;
+        }
         sections += this.place(w, d, key, t, dist, jump);
       }
     }
@@ -122,6 +136,7 @@ export class TransitSystem implements SimSystem {
         this.active[n++] = key;
         continue;
       }
+      this.running[key] = 0;
       for (let k = 0; k < MAX_SECTIONS; k++) {
         const slot = this.slots[key * MAX_SECTIONS + k]!;
         if (slot >= 0) w.agents.despawn(slot, true);
@@ -136,9 +151,48 @@ export class TransitSystem implements SimSystem {
     const mode = d.routeMode[d.tripRoute[trip]!]!;
     const [kind, n, len, gap] = SECTIONS[mode] ?? SECTIONS[MODE.bus]!;
     const base = key * MAX_SECTIONS;
+    const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
+    const sp = this.secPts;
+    // where each section is, and whether the camera could see any of it
+    let outside = 0;
+    let far = 0;
+    let seeable = false;
+    for (let k = 0; k < n; k++) {
+      shapePoint(d, shape, dist - k * (len + gap) - len / 2, this.pt);
+      for (let c = 0; c < 5; c++) sp[k * 5 + c] = this.pt[c]!;
+      const x = this.pt[0]!;
+      const z = this.pt[2]!;
+      if (w.window.zone(x, z) === ZONE_OUTSIDE) {
+        outside++;
+        if (w.window.farOutside(x, z)) far++;
+      } else if (!w.window.hidden(x, z)) seeable = true;
+    }
+    // no agents while outside the buffer; agents that have them keep them until well outside
+    const has = this.slots[base]! >= 0;
+    if (has ? far === n : outside === n) {
+      // outside the buffer: no agents (the trip is still tracked)
+      if (this.slots[base]! >= 0) {
+        if (this.drops.length >= 20) this.drops.shift();
+        this.drops.push([
+          w.tick,
+          Math.round(sp[0]!),
+          Math.round(sp[2]!),
+          Math.round(w.window.camX),
+          Math.round(w.window.camZ),
+        ]);
+        for (let k = 0; k < n; k++) {
+          w.agents.despawn(this.slots[base + k]!, false);
+          this.slots[base + k] = -1;
+        }
+      }
+      return 0;
+    }
     if (this.slots[base]! < 0) {
+      // entering the buffer out of view appears as is; anywhere the camera might see (a first stop,
+      // or a view that changed faster than predicted) dissolves in
+      const flags = seeable ? FLAG_SOURCE : 0;
       for (let k = 0; k < n; k++) {
-        const slot = w.agents.spawn(this.owner, kind, FLAG_SOURCE);
+        const slot = w.agents.spawn(this.owner, kind, flags);
         if (slot < 0) {
           for (let j = 0; j < k; j++) w.agents.despawn(this.slots[base + j]!, false);
           for (let j = 0; j < k; j++) this.slots[base + j] = -1;
@@ -147,18 +201,15 @@ export class TransitSystem implements SimSystem {
         }
         this.slots[base + k] = slot;
       }
-      this.active[this.activeN++] = key;
     }
-    const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
-    const pt = this.pt;
     for (let k = 0; k < n; k++) {
       const slot = this.slots[base + k]!;
-      shapePoint(d, shape, dist - k * (len + gap) - len / 2, pt);
-      const drape = Number.isNaN(pt[1]!);
-      w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, pt[3]!);
+      const o = k * 5;
+      const drape = Number.isNaN(sp[o + 1]!);
+      w.agents.set(slot, sp[o]!, drape ? 0 : sp[o + 1]!, sp[o + 2]!, sp[o + 3]!);
       const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_LEAVING);
       w.agents.flags[slot] =
-        keep | (pt[4] ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
+        keep | (sp[o + 4] ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
     }
     return n;
   }
@@ -180,6 +231,7 @@ export class TransitSystem implements SimSystem {
       sToday: this.sToday,
       maskToday: this.maskToday,
       maskYesterday: this.maskYesterday,
+      drops: this.drops,
       trips,
     };
   }

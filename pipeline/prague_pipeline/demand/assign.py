@@ -127,7 +127,9 @@ def msa(
     origins = [i for i in range(z) if total[i].sum() > 0]
     chunks = [origins[j : j + CHUNK] for j in range(0, len(origins), CHUNK)]
     if workers is None:
-        workers = min(8, os.cpu_count() or 1) if len(origins) >= 8 * CHUNK else 1
+        env = os.environ.get("PP_DEMAND_WORKERS")  # to time a smaller machine (CI has 2 cores)
+        workers = int(env) if env else min(8, os.cpu_count() or 1)
+        workers = workers if len(origins) >= 8 * CHUNK else 1
     init = (g.vcount(), g.get_edgelist(), nn, z, n_edges)
     pool = mp.get_context("spawn").Pool(workers, _init, init) if workers > 1 else None
     if pool is None:

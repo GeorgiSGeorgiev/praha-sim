@@ -44,6 +44,11 @@ def stats(ctx) -> list[str]            # optional extra lines for `pp stats`
   - After any change to the format, run `uv run python tests/fixtures/make_tile_fixture.py`. The web decoder test reads that fixture.
   - Then run `pp build --area pilot --stage 14_pack` (~45 s) and `pp publish --area pilot`.
   - Footways get render widths from `lines.DEFAULT_WIDTH`, because 06 estimates widths from lanes, which only suits drivable ways.
+- **PID GTFS** (`https://data.pid.cz/PID_GTFS.zip`, rolling, ~52 MB, CC BY 4.0): all of Central Bohemia, so `10_transit` streams `stop_times.txt` in chunks. Cached in `data/raw/pid_gtfs/`; bump `PID_GTFS_SNAPSHOT` in `fetch/sources.py` to refresh (it also changes the CI cache key).
+  - Route types are the basic ones: 0 tram, 1 metro (A, B, C), 2 rail (S/R/L and the P lines on rail), 3 bus, **11 trolleybus** (51-53, 58, 59), **7 funicular** (LD, Petřín), **4 ferry** (P1, P2). Extended types are mapped anyway (`transit/feed.py`).
+  - `shape_dist_traveled` is in **km** (stop_times and shapes). Later calendar weeks are sparse (the feed only fully covers ~2 weeks), hence the "normal service" check in `transit/calendar.py`.
+  - Pilot: 215 routes, 38k trips, 654 patterns, 1.5k timing profiles; the stage takes ~15 s.
+- **Sim globals** (`pack/sim_pack.py`): `network.bin.gz` + `transit.bin.gz` ~1.1 MB gz for the pilot, transit dominated by shape vertices (metro and bridge/tunnel stretches are densified to 10 m). After a format change run `uv run python tests/fixtures/make_sim_fixture.py`.
 - **ČSÚ SLDB 2021**: ukaz 3162 = usual residents, `uzemi_cis` 47 = ZSJ, 44 = MČ (rows with blank `pohlavi_cis`). 3 of 958 ZSJ straddle MČ boundaries, so 09 allocates on (ZSJ × MČ) cells (IPF + max-flow controlled rounding).
 
 ## Stages (planned order)

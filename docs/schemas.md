@@ -22,7 +22,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - **Section:** `arrayCount u32`, then for each array:
   - an 8-byte array header: `dtype u8` (1 u8, 2 u16, 3 u32, 4 i16, 5 i32, 6 f32), `flags u8`, `stride u8`, `reserved u8`, `count u32`;
   - `count` elements, padded to 4 bytes.
-- **Delta coding:** `flags` bit 0 means the array is delta-coded. Element `i` stores `(v[i] − v[i − stride]) mod 2^bits`, so decoding is a running sum per component.
+- **Delta coding:** `flags` bit 0 means the array is delta-coded. Element `i` stores `(v[i] − v[i − stride]) mod 2^bits`, so decoding is a running sum per component. Signed arrays (i16, i32) are coded on their two's-complement bits (same width), so negative values and wrap-around work.
 - The tables below list each section's arrays in order. "Δs" means delta-coded with stride s.
 
 ## Tile sections (`tiles/{lod}/{tx}_{tz}.bin.gz`)
@@ -196,11 +196,40 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 - Year evidence (`era/crosscheck.py`, report `ruian_year_check`): exact RÚIAN years are compared with Wikidata inception and OSM start_date. OSM start_date equal to the RÚIAN year is a copy (Czech RÚIAN import) and is dropped as evidence and as a label. An exact RÚIAN year may be the approval of a later reconstruction: with probability q (measured per run as the share of Wikidata-dated old buildings whose RÚIAN year is later; `ruian_exact_rebuilt_share`) any older era fits. Exact years from 1990 on are not labels. Ambiguous buildings draw their rendered era per shared-wall block.
 - `accuracy.json`: test and train summaries (overall, by kind, by source, by KÚ, top errors), weights, split.
 
-## Simulation globals
-- `network.bin.gz` _TBD (M4)_: nodes, edges (length, lanes, speed, class, hgv flags, zone ids), turn restrictions, signals.
-- `transit.bin.gz` _TBD (M4)_: routes, shapes, stops, trips for representative weekday, Saturday and Sunday.
-- `macro_flows.bin.gz` _TBD (M4)_: 24 × edgeCount, flow (u16 veh/h) and speed (u8 km/h).
-- Flood, air and noise rasters _TBD (M6/M7)_.
+## Simulation globals (M4; `pack/sim_pack.py`, `web/src/sim/data/`)
+These are binary containers (format above) with `kind` 2 = network and 3 = transit, gzip-compressed and listed in `index.json` `globals` (`network`, `transit`, `transitNames`). The simulation worker loads them after the first frame, so they are not part of the initial load. Coordinates are **scene-frame centimetres as i32**: `x_cm = round(x·100)`, `z_cm = round(z·100)`.
+- **Heights** are `u16`: `y_cm − 15000` (m Bpv × 100 − 15000). **`0xFFFF` = drape**: the renderer puts the agent on the tile terrain it draws (`TileView.heightAt`). Only vertices on a bridge deck (deck top + `DECK_LIFT_M`, as drawn) or in a tunnel carry a height.
+
+**`network.bin.gz`** (kind 2), from 06 `edges`/`nodes`, all of them (area + 1 km). ODbL.
+
+| id | section | arrays |
+|---|---|---|
+| 0 | meta | i32 `[version=1, nodeCount, edgeCount, vertCount]` |
+| 1 | nodes | i32 xz[2N] Δ2 (cm) · u8 flags[N] (bit0 traffic signals, bit1 boundary: the node lies outside the area grown by 950 m, i.e. within 50 m of the cut at area + 1 km or beyond it, where 06 clipped the graph: a natural source/sink) · u32 nodeId[N] (06 node_id) |
+| 2 | edges | u32 from[E] · u32 to[E] (node index) · u32 edgeId[E] (06 edge_id) · u8 cls[E] (06 class_id 1–9) · u8 lanesFwd[E] · u8 lanesBwd[E] (0 when one-way) · u8 speed[E] (km/h) · u8 flags[E] (bit0 one-way, bit1 bridge, bit2 tunnel, bit3 tram tracks, bit4 hgv destination only, bit5 hgv banned, bit6 link) · u32 length[E] (cm, along the polyline) · u32 vertStart[E+1] |
+| 3 | geometry | i32 xz[2V] Δ2 (cm; each edge's polyline from `from` to `to`, both ends included; bridge and tunnel edges densified to ≤ 10 m) · u16 y[V] (heights as above; drape except bridge and tunnel vertices) · u8 vflags[V] (bit0 on a deck, bit1 underground) |
+
+**`transit.bin.gz`** (kind 3), from `10_transit` (PID GTFS, CC BY 4.0 "PID / ROPID"; changed: cut to the area + 2 km, deduplicated into patterns and timing profiles).
+- Times are **seconds after midnight of the service day** (they can exceed 86,400).
+- Service days: bit0 = the representative weekday, bit1 = Saturday, bit2 = Sunday. The dates are in `transitNames`.
+
+| id | section | arrays |
+|---|---|---|
+| 0 | meta | i32 `[version=1, routeCount, stopCount, shapeCount, patternCount, profileCount, tripCount, weekdayYmd, saturdayYmd, sundayYmd]` |
+| 1 | routes | u8 mode[R] (GTFS route_type: 0 tram, 1 metro, 2 rail, 3 bus, 4 ferry, 7 funicular, 11 trolleybus) · u32 color[R] (0xRRGGBB from GTFS `route_color`, else a mode default) |
+| 2 | stops | i32 xz[2P] Δ2 (cm; GTFS stop or platform position) · u8 flags[P] (bit0 underground: metro platform or a stop with GTFS `level_id` < 0) |
+| 3 | shapes | u32 vertStart[S+1] · i32 xz[2V] Δ2 (cm) · u16 y[V] (heights as above) · u8 vflags[V] (bit0 on a deck, bit1 underground: metro everywhere, rail and road tunnels) |
+| 4 | patterns | u16 shape[Pn] · u32 stopStart[Pn+1] · u16 stop[K] · u32 dist[K] (cm along the pattern's shape, monotone non-decreasing: the stop projected on the cut shape) |
+| 5 | profiles | u16 pattern[F] · u32 timeStart[F+1] (offset into arr/dep; a profile has one entry per stop of its pattern) · u16 arr[K'] (s after the trip start) · u16 dep[K'] (s after the trip start, ≥ arr) |
+| 6 | trips | u16 route[T] · u32 profile[T] · u32 start[T] Δ1 (s, sorted ascending) · u8 days[T] (service-day mask) |
+
+- **Heights in shapes:** a vertex is on a deck when it is within half the deck width + 1 m of a drawn bridge deck of its kind and the track or road under it is itself a bridge (the nearest 06 rail line, or the nearest 06 edge, within 8 m has `bridge`); this keeps a bus or tram under a viaduct on the ground. Rail, tram and funicular use rail decks (trams also road decks), buses and trolleybuses road decks. Tunnel vertices are within 3 m of a mapped tunnel line (`ln.tunnel_heights`). Metro shapes are underground everywhere (tunnel heights, else 15 m under the ground). Ferries are all drape (the sim uses the water level). Segments touching a deck, tunnel or metro vertex are densified to ≤ 10 m. Pattern `dist` is rescaled to the scene-frame length of the shape.
+- **Cutting:** a GTFS trip keeps the longest run of consecutive stops inside the area + 2 km, plus one stop on each side when it exists (the vehicle enters from outside). The pattern's shape is the GTFS shape cut from the first to the last kept stop. Trips with fewer than 2 kept stops are dropped.
+- **Patterns:** trips sharing the shape and the kept stop sequence share a pattern. Trips that also share every arrival and departure offset share a profile. A trip's absolute times are `start + arr[k]`, `start + dep[k]`.
+- **`transitNames.json`:** `{ version, days: [ymd, ymd, ymd], routes: [[shortName, longName], …], stops: [name, …] }`. Names are as in GTFS (Czech).
+
+`macro_flows.bin.gz` _TBD (M4 part 4)_: 24 × directed links, flow (u16 veh/h) and speed (u8 km/h).
+Flood, air and noise rasters _TBD (M6/M7)_.
 
 ## Pipeline intermediates (`data/build/<area>/<stage>/`, EPSG:5514)
 Each stage directory holds `report.json`: stage, area, finished, seconds, counts, warnings, inputs (raw file → sha256 prefix) and outputs (file or `gpkg:layer` → content hash; equal hashes mean identical content). Read them with `pp stats` / `pp inspect <layer> --area A [--columns a,b] [--sort col]`, never directly. Codes are zero-padded strings (ZSJ, MČ and KÚ have 6 digits).
@@ -287,6 +316,13 @@ The graph extent is the area + 1 km. Not in M1: turn restrictions and lane conne
 - `population.csv`: building_id, population (persons, int), zsj_kod, momc_kod, weight_source (`flats`, `floor_area`, `residential_volume`, `any_volume`, `none`)
 - `zsj_check.csv`: zsj, census, allocated, diff, buildings, weight_source. **diff must be 0 everywhere.**
 - `momc_check.csv`: momc, name, complete, census, allocated, diff (enforced only where complete)
+
+**10_transit** (PID GTFS, CC BY 4.0 "PID / ROPID") writes `transit.gpkg`, CSV tables and `transit_meta.json`. It reads the whole feed (Central Bohemia, `stop_times.txt` in 2 M-row chunks, two passes) and keeps trips that call at a platform inside the area + 2 km.
+- Service days: the first Wednesday, Saturday and Sunday on or after `max(feed start, PID_GTFS_SNAPSHOT)` that are not Czech public holidays and run at least 90 % of the services of the busiest of the next six such dates. Day mask bits: 1 weekday, 2 Saturday, 4 Sunday. The snapshot date (`fetch/sources.py`), not today's date, keeps the choice stable between runs.
+- `transit.gpkg`: `stops` (stop_idx, stop_id, name, underground; Points: the GTFS platforms used by a kept trip, sorted by stop_id) and `shapes` (shape_idx, mode; the cut LineStrings, one per distinct geometry and mode).
+- CSV (space-separated lists in one cell): `routes.csv` (route_idx, route_id, mode, color, short, long), `patterns.csv` (pattern, shape, stops, dist_cm), `profiles.csv` (profile, pattern, arr, dep), `trips.csv` (route, profile, start, days; sorted by start, identical (route, profile, start) trips of different days merged by OR-ing masks).
+- `transit_meta.json`: days, per-day service counts of the candidates, raw route types with example lines, units of `shape_dist_traveled` (PID: km), counts per mode.
+- Stops project on the GTFS shape in EPSG:5514, limited to ±300 m around the position given by `shape_dist_traveled` (so loops and out-and-back shapes do not snap to the wrong pass), and forced non-decreasing. A trip without a shape gets the line joining its stops. `pp stats` lists counts per mode.
 
 **14_pack** writes `out/`, which holds the runtime files described above (index, districts, codes, search, tiles and attrs). Its report counts include bytes per LOD, the initial-load estimate and the water levels. `pp publish --area A` copies `out/` to `web/public/data/`, which is never committed.
 

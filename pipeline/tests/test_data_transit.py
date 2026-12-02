@@ -1,0 +1,231 @@
+"""Invariants on built 10_transit and the 14_pack simulation files (run with -m data)."""
+
+from __future__ import annotations
+
+import json
+import zipfile
+
+import numpy as np
+import pandas as pd
+import pytest
+import shapely
+from helpers import area_params
+
+from prague_pipeline.areas import DATA_BUILD, DATA_RAW
+from prague_pipeline.boundaries import area_polygon
+from prague_pipeline.context import Context
+from prague_pipeline.io import read_layer, write_csv
+from prague_pipeline.pack.binfmt import KIND_NETWORK, KIND_TRANSIT, decode_container
+from prague_pipeline.pack.frame import krovak_to_scene
+
+pytestmark = pytest.mark.data
+transit_params = area_params("10_transit")
+pack_params = area_params("14_pack")
+STOP_SNAP_M = 30.0
+
+
+def _tr(area: str):
+    return DATA_BUILD / area / "10_transit"
+
+
+def _tables(area: str):
+    d = _tr(area)
+    return {
+        "routes": pd.read_csv(d / "routes.csv", keep_default_na=False),
+        "patterns": pd.read_csv(d / "patterns.csv"),
+        "profiles": pd.read_csv(d / "profiles.csv"),
+        "trips": pd.read_csv(d / "trips.csv"),
+        "stops": read_layer(d / "transit.gpkg", "stops"),
+        "shapes": read_layer(d / "transit.gpkg", "shapes"),
+    }
+
+
+def _ints(s: str) -> np.ndarray:
+    return np.array(s.split(), dtype=np.int64)
+
+
+def _stops_by_mode(t: dict, mode: int) -> np.ndarray:
+    shape_mode = t["shapes"].set_index("shape_idx")["mode"]
+    pats = t["patterns"][t["patterns"]["shape"].map(shape_mode) == mode]
+    return np.unique(np.concatenate([_ints(s) for s in pats["stops"]])) if len(pats) else np.empty(0, int)
+
+
+def _near(area: str, t: dict, mode: int, geoms, name: str):
+    """Stops of `mode` in the area beyond STOP_SNAP_M of `geoms`: (far as (id, name, m), checked, name)."""
+    ids = _stops_by_mode(t, mode)
+    st = t["stops"].set_index("stop_idx").loc[ids]
+    poly = area_polygon(Context.for_area(area))
+    inside = shapely.contains(poly, st.geometry.to_numpy())
+    pts = st.geometry.to_numpy()[inside]
+    tree = shapely.STRtree(geoms)
+    hit = tree.query(pts, predicate="dwithin", distance=STOP_SNAP_M)[0]
+    far = np.setdiff1d(np.arange(len(pts)), hit)
+    d = shapely.distance(pts[far], shapely.union_all(geoms)) if len(far) else []
+    rows = [
+        (int(st.index[inside][i]), st["name"].to_numpy()[inside][i], round(float(x)))
+        for i, x in zip(far, d, strict=True)
+    ]
+    return rows, len(pts), name
+
+
+def _check(far: list, n: int) -> None:
+    """At most 5 % of the stops (platform positions inside big stations and terminals) may be farther than
+    30 m, and none farther than 60 m. Areas with fewer than 5 stops of the mode are skipped."""
+    if n < 5:
+        pytest.skip(f"only {n} stops of this mode in the area")
+    assert len(far) <= max(1, 0.05 * n) and all(d <= 60 for _, _, d in far), (len(far), n, far[:40])
+
+
+@transit_params
+def test_tram_stops_lie_within_30_m_of_a_tram_track(area):
+    rail = read_layer(DATA_BUILD / area / "06_roads" / "roads.gpkg", "rail")
+    far, n, _ = _near(area, _tables(area), 0, rail[rail["railway"] == "tram"].geometry.to_numpy(), "tram")
+    _check(far, n)
+
+
+@transit_params
+def test_bus_stops_lie_within_30_m_of_the_road_graph(area):
+    ways = read_layer(DATA_BUILD / area / "06_roads" / "roads.gpkg", "ways")
+    edges = ways[ways["drivable"].astype(bool)]
+    t = _tables(area)
+    for mode in (3, 11):
+        far, n, _ = _near(area, t, mode, edges.geometry.to_numpy(), "road")
+        _check(far, n)
+
+
+@transit_params
+def test_rail_stops_lie_within_30_m_of_rail(area):
+    rail = read_layer(DATA_BUILD / area / "06_roads" / "roads.gpkg", "rail")
+    far, n, _ = _near(area, _tables(area), 2, rail[rail["railway"] == "rail"].geometry.to_numpy(), "rail")
+    _check(far, n)
+
+
+@transit_params
+def test_profiles_and_patterns_are_well_formed(area):
+    t = _tables(area)
+    n_stops = {
+        int(p): len(_ints(s)) for p, s in zip(t["patterns"]["pattern"], t["patterns"]["stops"], strict=True)
+    }
+    for p, a, d in zip(t["profiles"]["pattern"], t["profiles"]["arr"], t["profiles"]["dep"], strict=True):
+        arr, dep = _ints(a), _ints(d)
+        assert len(arr) == len(dep) == n_stops[int(p)] and arr[0] == 0
+        assert (dep >= arr).all() and (np.diff(arr) >= 0).all() and (arr[1:] >= dep[:-1]).all()
+        assert dep[-1] < 65536
+    shape_len = dict(
+        zip(t["shapes"]["shape_idx"], shapely.length(t["shapes"].geometry.to_numpy()), strict=True)
+    )
+    for shape, dist in zip(t["patterns"]["shape"], t["patterns"]["dist_cm"], strict=True):
+        d = _ints(dist)
+        assert d[0] == 0 and (np.diff(d) >= 0).all()
+        assert d[-1] <= shape_len[shape] * 100 + 100  # the last stop is at the end of its cut shape
+    tr = t["trips"]
+    assert tr["start"].is_monotonic_increasing and tr["days"].between(1, 7).all()
+    assert tr["profile"].max() < len(t["profiles"]) and tr["route"].max() < len(t["routes"])
+    assert not tr.duplicated(["route", "profile", "start"]).any()  # identical trips are merged by day mask
+
+
+@transit_params
+def test_stage_is_deterministic(area, tmp_path):
+    """Rebuild the compact tables from the feed and compare them with what the stage wrote."""
+    from prague_pipeline.stages import STAGES
+
+    mod = STAGES["10_transit"]
+    ctx = Context.for_area(area)
+    rep = json.loads((_tr(area) / "report.json").read_text(encoding="utf-8"))
+    import datetime as dt
+
+    from prague_pipeline.fetch.sources import PID_GTFS_SNAPSHOT
+    from prague_pipeline.transit import build as tb
+
+    with zipfile.ZipFile(DATA_RAW / "pid_gtfs" / "PID_GTFS.zip") as zf:
+        t = tb.build(
+            zf,
+            area_polygon(ctx).buffer(mod.CUT_MARGIN_M),
+            dt.date.fromisoformat(PID_GTFS_SNAPSHOT),
+            mod._project,
+        )
+    out = tmp_path
+    assert write_csv(t.trips, out / "trips.csv") == rep["outputs"]["trips.csv"]
+    assert write_csv(t.routes, out / "routes.csv") == rep["outputs"]["routes.csv"]
+
+
+# runtime files -----------------------------------------------------------------------------------------
+def _out(area: str):
+    return DATA_BUILD / area / "14_pack" / "out"
+
+
+@pack_params
+def test_network_file_decodes_and_matches_the_graph(area):
+    out = _out(area)
+    idx = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert idx["globals"]["network"] == "network.bin.gz"
+    kind, s = decode_container((out / "network.bin.gz").read_bytes())
+    assert kind == KIND_NETWORK
+    version, n, e, v = s[0][0].tolist()
+    gp = DATA_BUILD / area / "06_roads" / "roads.gpkg"
+    edges, nodes = read_layer(gp, "edges"), read_layer(gp, "nodes")
+    assert version == 1 and n == len(nodes) and e == len(edges)
+    xz, nflags, nid = s[1]
+    frm, to, eid, cls, lf, lb, speed, flags, length, vstart = s[2]
+    gx, y, vf = s[3]
+    assert len(xz) == 2 * n and len(gx) == 2 * v and len(y) == len(vf) == v and len(vstart) == e + 1
+    assert vstart[0] == 0 and vstart[-1] == v and (np.diff(vstart.astype(np.int64)) >= 2).all()
+    assert set(eid.tolist()) == set(edges["edge_id"].tolist()) and set(nid.tolist()) == set(
+        nodes["node_id"].tolist()
+    )
+    assert (frm < n).all() and (to < n).all() and ((cls >= 1) & (cls <= 9)).all()
+    pos, g = xz.reshape(-1, 2), gx.reshape(-1, 2)
+    assert (np.abs(g[vstart[:-1]] - pos[frm]) <= 1).all() and (np.abs(g[vstart[1:] - 1] - pos[to]) <= 1).all()
+    assert (length > 0).all() and (speed > 0).all()
+    assert ((flags >> 1) & 1).sum() == edges["bridge"].sum() and ((flags >> 2) & 1).sum() == edges[
+        "tunnel"
+    ].sum()
+    deck = (vf & 1) > 0
+    assert (
+        deck.sum() > 0
+        and (y[deck] != 0xFFFF).all()
+        and ((vf & 3) == 0).sum() == (y[(vf & 3) == 0] == 0xFFFF).sum()
+    )
+    assert (y[(vf & 3) > 0] != 0xFFFF).sum() > 0  # tunnel and deck vertices carry a height
+    assert 0 < (nflags >> 1 & 1).sum() < n // 5  # boundary nodes: a ring, not the interior
+    assert nflags[nodes["signals"].to_numpy(dtype=bool)].min() & 1
+    # node positions agree with a fresh projection of the 06 nodes
+    x, z = krovak_to_scene(shapely.get_x(nodes.geometry.to_numpy()), shapely.get_y(nodes.geometry.to_numpy()))
+    assert np.abs(pos - np.rint(np.column_stack([x, z]) * 100)).max() <= 1
+
+
+@pack_params
+def test_transit_file_decodes_and_matches_the_intermediates(area):
+    out = _out(area)
+    kind, s = decode_container((out / "transit.bin.gz").read_bytes())
+    assert kind == KIND_TRANSIT
+    t = _tables(area)
+    meta = json.loads((_tr(area) / "transit_meta.json").read_text(encoding="utf-8"))
+    m = s[0][0].tolist()
+    assert m[:7] == [
+        1,
+        len(t["routes"]),
+        len(t["stops"]),
+        len(t["shapes"]),
+        len(t["patterns"]),
+        len(t["profiles"]),
+        len(t["trips"]),
+    ]
+    assert m[7:] == [int(meta["days"][k].replace("-", "")) for k in ("weekday", "saturday", "sunday")]
+    names = json.loads((out / "transitNames.json").read_text(encoding="utf-8"))
+    assert names["days"] == m[7:] and len(names["routes"]) == m[1] and len(names["stops"]) == m[2]
+    assert (s[1][0] <= 11).all() and s[1][1].max() <= 0xFFFFFF
+    vstart, _, y, vf = s[3]
+    assert len(vstart) == m[3] + 1 and (np.diff(vstart.astype(np.int64)) >= 2).all()
+    metro = t["shapes"]["mode"].to_numpy() == 1
+    for k in np.flatnonzero(metro):
+        assert (vf[vstart[k] : vstart[k + 1]] & 2).all()  # metro shapes are underground everywhere
+    sstart = s[4][1]
+    assert s[4][3].dtype == np.uint32 and sstart[-1] == len(s[4][2])
+    for p in range(m[4]):
+        d = s[4][3][sstart[p] : sstart[p + 1]].astype(np.int64)
+        assert (np.diff(d) >= 0).all()
+    assert (s[6][2].astype(np.int64)[1:] >= s[6][2].astype(np.int64)[:-1]).all()
+    assert (out / "network.bin.gz").stat().st_size + (
+        out / "transit.bin.gz"
+    ).stat().st_size <= 3 * 1024 * 1024

@@ -68,6 +68,12 @@ CSU_MOMC = Remote(
     "sldb2021_pohlavi.csv",
 )
 
+# --- PID / ROPID GTFS (CC BY 4.0, credit "PID / ROPID"; changed: cut to the area, deduplicated) ----
+# Rolling daily feed for all of Central Bohemia (~52 MB). The cached copy is used until this date is
+# bumped: bumping it changes the hash of this file, hence the CI data/raw cache key, and a re-download.
+PID_GTFS_SNAPSHOT = "2026-12-02"
+PID_GTFS = Remote("https://data.pid.cz/PID_GTFS.zip", "PID_GTFS.zip", pinned=False)
+
 
 def _month_ends_after(date: str, today: dt.date) -> list[str]:
     y, m = int(date[:4]), int(date[4:6])

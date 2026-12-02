@@ -63,9 +63,19 @@ def test_gzip_is_deterministic():
     assert binfmt.gzip_bytes(raw) == binfmt.gzip_bytes(raw)
 
 
-def test_delta_rejects_signed():
+def test_delta_signed_round_trip_with_negatives():
+    xz = np.array([-100, 50, -90, 40, -2_000_000_000, 2_000_000_000, 5, -5], np.int32)
+    blob = binfmt.encode_container(
+        {0: [binfmt.Arr(xz, delta=2), binfmt.Arr(xz[:5].astype(np.int16), delta=1)]}
+    )
+    _, sections = binfmt.decode_container(blob)
+    assert sections[0][0].dtype == np.int32 and np.array_equal(sections[0][0], xz)
+    assert sections[0][1].dtype == np.int16 and np.array_equal(sections[0][1], xz[:5].astype(np.int16))
+
+
+def test_delta_rejects_float():
     with pytest.raises(ValueError):
-        binfmt.delta_encode(np.array([1, 2], np.int16), 1)
+        binfmt.delta_encode(np.array([1, 2], np.float32), 1)
 
 
 # frame -----------------------------------------------------------------------------------------

@@ -21,7 +21,7 @@ from ..boundaries import area_bbox, area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..io import read_layer, write_json
-from ..pack import alignment, bridge_lift, facade_pack, grading, meta, walls, water
+from ..pack import alignment, bridge_lift, facade_pack, grading, meta, sim_pack, walls, water
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
@@ -41,6 +41,7 @@ DEPENDS = [
     "07_landuse",
     "08_pois",
     "09_population",
+    "10_transit",
 ]
 TILE_BUFFER = 300.0  # metres of terrain/ground around the area
 LOD_DISTANCES = [1500, 6000]
@@ -304,6 +305,8 @@ def run(ctx: Context) -> StageReport:
     ]
     rep.outputs["portals.json"] = write_json({"version": 1, "portals": pj}, out / "portals.json")
 
+    sim_globals = sim_pack.write(ctx, out, lines, bh, th, dem, rep)  # network + transit (pack/sim_pack.py)
+
     minx, minz, maxx, maxz = shapely.bounds(area_scene)
     e0, n0 = scene_to_krovak(np.array([0.0]), np.array([0.0]))
     index = {
@@ -336,6 +339,7 @@ def run(ctx: Context) -> StageReport:
             "codes": "codes.json",
             "search": "search.json.gz",
             "landmarks": "landmarks.json",
+            **sim_globals,
         },
         "attribution": ATTRIBUTION,
         "content": hashes.hexdigest()[:16],

@@ -19,6 +19,8 @@ import numpy as np
 MAGIC = b"PRGS"
 VERSION = 1
 KIND_TILE = 1
+KIND_NETWORK = 2
+KIND_TRANSIT = 3
 
 DTYPES: dict[int, np.dtype] = {
     1: np.dtype("<u1"),
@@ -44,21 +46,29 @@ def _pad4(n: int) -> int:
     return (4 - n % 4) % 4
 
 
+def _unsigned(dt: np.dtype) -> np.dtype:
+    return np.dtype(f"<u{dt.itemsize}")
+
+
 def delta_encode(a: np.ndarray, stride: int) -> np.ndarray:
-    if a.dtype.kind != "u":
-        raise ValueError("delta coding needs an unsigned dtype")
-    out = a.copy()
-    if len(a) > stride:
+    """Signed ints are coded on their two's-complement bits (same width, same dtype back)."""
+    if a.dtype.kind not in "ui":
+        raise ValueError("delta coding needs an integer dtype")
+    u = a.view(_unsigned(a.dtype)) if a.dtype.kind == "i" else a
+    out = u.copy()
+    if len(u) > stride:
         # unsigned subtraction wraps modulo 2^bits, which is exactly the coding
-        out[stride:] = a[stride:] - a[:-stride]
-    return out
+        out[stride:] = u[stride:] - u[:-stride]
+    return out.view(a.dtype) if a.dtype.kind == "i" else out
 
 
 def delta_decode(a: np.ndarray, stride: int) -> np.ndarray:
     if len(a) % stride:
         raise ValueError("array length is not a multiple of the delta stride")
-    comp = a.reshape(-1, stride).astype(np.uint64).cumsum(axis=0)
-    return (comp % (1 << (8 * a.dtype.itemsize))).astype(a.dtype).reshape(-1)
+    u = a.view(_unsigned(a.dtype)) if a.dtype.kind == "i" else a
+    comp = u.reshape(-1, stride).astype(np.uint64).cumsum(axis=0)
+    out = (comp % (1 << (8 * a.dtype.itemsize))).astype(u.dtype).reshape(-1)
+    return out.view(a.dtype) if a.dtype.kind == "i" else out
 
 
 def encode_section(arrays: list[Arr | np.ndarray]) -> bytes:

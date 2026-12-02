@@ -1,0 +1,164 @@
+"""Heights and flags for simulation polylines (network edges, transit shapes): `docs/schemas.md`
+"Simulation globals". Ground vertices are left to the renderer's terrain (drape, 0xFFFF); only vertices on a
+bridge deck (as 14_pack draws it) or in a tunnel carry a height."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from ..terrain import Grid
+from . import lines as ln
+from .terrain_tiles import sample_dem
+
+DRAPE = 0xFFFF
+H_OFFSET_M = 150.0  # u16 = (y - 150 m) * 100
+V_DECK, V_UNDER = 1, 2
+DECK_SLACK_M = 1.0  # a vertex is on a deck within half its width + this
+TUNNEL_TOL_M = 3.0
+ROAD_GATE_M = 8.0  # a transit vertex rides a road bridge when the nearest drivable edge within this is one
+RAIL_GATE_M = 8.0
+DENSIFY_M = 10.0
+METRO_FALLBACK_DEPTH_M = 15.0  # a metro vertex with no mapped tunnel near it: this far under the ground
+
+
+def to_u16(y: np.ndarray) -> np.ndarray:
+    return np.clip(np.rint((np.asarray(y, dtype=float) - H_OFFSET_M) * 100), 0, DRAPE - 1).astype(np.uint16)
+
+
+def _tree(geoms: np.ndarray):
+    return shapely.STRtree(geoms) if len(geoms) else None
+
+
+class HeightModel:
+    """Deck and tunnel lookups built from the 14_pack `lines` table (scene frame)."""
+
+    def __init__(self, lines: pd.DataFrame, bh: ln.BridgeHeights, th: ln.TunnelHeights, dem: Grid):
+        if not lines.index.equals(pd.RangeIndex(len(lines))):
+            raise ValueError("lines must have a positional index")
+        self.bh, self.th, self.dem = bh, th, dem
+        kind = lines["kind"].to_numpy()
+        geoms = lines["geometry"].to_numpy()
+        width = lines["width_m"].to_numpy(dtype=float)
+        bridge = lines["bridge"].to_numpy(dtype=bool)
+        drop = lines["deck_drop"].to_numpy(dtype=bool) if "deck_drop" in lines else np.zeros(len(lines), bool)
+        drawn = bridge & (bh.group >= 0) & ~drop
+        self.deck: dict[int, tuple] = {}
+        self.tunnel: dict[int, tuple] = {}
+        for k in (ln.KIND_ROAD, ln.KIND_RAIL):
+            rows = np.flatnonzero((kind == k) & drawn)
+            self.deck[k] = (rows, width[rows] / 2 + DECK_SLACK_M, _tree(geoms[rows]))
+        for k, tk in ((ln.KIND_ROAD, ln.KIND_ROAD_TUNNEL), (ln.KIND_RAIL, ln.KIND_RAIL_TUNNEL)):
+            rows = np.flatnonzero(kind == tk)
+            self.tunnel[k] = (rows, _tree(geoms[rows]))
+        rail_rows = np.flatnonzero(kind == ln.KIND_RAIL)
+        self.rail_bridge = bridge[rail_rows]
+        self.rail_tree = _tree(geoms[rail_rows])
+
+    # lookups ----------------------------------------------------------------------------------
+    @staticmethod
+    def _nearest(tree, xz: np.ndarray, maxd: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(point index, tree index, distance) of the nearest geometry within maxd, one per point."""
+        if tree is None or not len(xz):
+            e = np.empty(0, dtype=np.int64)
+            return e, e, np.empty(0)
+        res, dist = tree.query_nearest(
+            shapely.points(xz), max_distance=maxd, return_distance=True, all_matches=False
+        )
+        return res[0], res[1], dist
+
+    def rail_on_bridge(self, xz: np.ndarray) -> np.ndarray:
+        """Per vertex: the nearest track (within RAIL_GATE_M) is a bridge track."""
+        out = np.zeros(len(xz), dtype=bool)
+        i, j, _ = self._nearest(self.rail_tree, xz, RAIL_GATE_M)
+        out[i] = self.rail_bridge[j]
+        return out
+
+    def deck_heights(self, xz: np.ndarray, kind: int, gate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """(y metres, on a deck) for the vertices where `gate` is true and a deck of `kind` is under them."""
+        rows, reach, tree = self.deck[kind]
+        y = np.full(len(xz), np.nan)
+        cand = np.flatnonzero(gate)
+        i, j, dist = self._nearest(tree, xz[cand], float(reach.max()) if len(reach) else 0.0)
+        ok = dist <= reach[j] if len(j) else np.zeros(0, bool)
+        i, j = cand[i[ok]], j[ok]
+        for r in np.unique(j):
+            sel = i[j == r]
+            y[sel] = self.bh.heights(int(rows[r]), xz[sel], self.dem) + ln.DECK_LIFT_M
+        return y, np.isfinite(y)
+
+    def tunnel_heights(
+        self, xz: np.ndarray, kind: int, tol: float = TUNNEL_TOL_M
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """(y metres, inside a mapped tunnel of `kind`) per vertex."""
+        rows, tree = self.tunnel[kind]
+        y = np.full(len(xz), np.nan)
+        i, j, _ = self._nearest(tree, xz, tol)
+        for r in np.unique(j):
+            sel = i[j == r]
+            y[sel] = self.th.heights(int(rows[r]), xz[sel])
+        return y, np.isfinite(y)
+
+    def ground(self, xz: np.ndarray) -> np.ndarray:
+        return sample_dem(self.dem, xz[:, 0], xz[:, 1])
+
+
+def road_bridge_gate(edge_geoms: np.ndarray, edge_bridge: np.ndarray):
+    """Gate for transit vertices on roads: the nearest network edge within ROAD_GATE_M is a bridge."""
+    tree = _tree(edge_geoms)
+
+    def gate(xz: np.ndarray) -> np.ndarray:
+        out = np.zeros(len(xz), dtype=bool)
+        i, j, _ = HeightModel._nearest(tree, xz, ROAD_GATE_M)
+        out[i] = edge_bridge[j]
+        return out
+
+    return gate
+
+
+def annotate(
+    hm: HeightModel, xz: np.ndarray, mode: str, road_gate=None, road_edge_bridge: bool | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """(u16 heights, u8 vflags) of one polyline's vertices. `mode`: road (buses, trolleybuses, network edges),
+    rail (rail, funicular), tram (rails first, then roads), metro (underground everywhere), none (ferries).
+    For roads, `road_edge_bridge` gates a whole network edge; else `road_gate(xz)` decides per vertex."""
+    n = len(xz)
+    y = np.full(n, np.nan)
+    flags = np.zeros(n, dtype=np.uint8)
+    if mode == "metro":
+        y_t, hit = hm.tunnel_heights(xz, ln.KIND_RAIL, tol=6.0)
+        y = np.where(hit, y_t, hm.ground(xz) - METRO_FALLBACK_DEPTH_M)
+        return to_u16(y), np.full(n, V_UNDER, dtype=np.uint8)
+    if mode == "none":
+        return np.full(n, DRAPE, dtype=np.uint16), flags
+    kinds = {"road": [ln.KIND_ROAD], "rail": [ln.KIND_RAIL], "tram": [ln.KIND_RAIL, ln.KIND_ROAD]}[mode]
+    for k in kinds:
+        if k == ln.KIND_RAIL:
+            gate = hm.rail_on_bridge(xz)
+        elif road_edge_bridge is not None:
+            gate = np.full(n, road_edge_bridge)
+        else:
+            gate = road_gate(xz) if road_gate is not None else np.zeros(n, bool)
+        yd, on = hm.deck_heights(xz, k, gate & ~np.isfinite(y))
+        y[on] = yd[on]
+        flags[on] |= V_DECK
+        yt, under = hm.tunnel_heights(xz, k)
+        under &= ~on
+        y[under] = yt[under]
+        flags[under] |= V_UNDER
+    out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
+    return out, flags
+
+
+def densify_flagged(xz: np.ndarray, flagged: np.ndarray, step: float = DENSIFY_M) -> np.ndarray:
+    """Split segments with a flagged end vertex into pieces of at most `step` metres."""
+    if len(xz) < 2 or not flagged.any():
+        return xz
+    seg = np.diff(xz, axis=0)
+    length = np.hypot(seg[:, 0], seg[:, 1])
+    hot = flagged[:-1] | flagged[1:]
+    parts = np.where(hot, np.maximum(np.ceil(length / step), 1), 1).astype(int)
+    idx = np.repeat(np.arange(len(seg)), parts)
+    t = np.concatenate([np.arange(p) / p for p in parts])
+    return np.vstack([xz[:-1][idx] + seg[idx] * t[:, None], xz[-1:]])

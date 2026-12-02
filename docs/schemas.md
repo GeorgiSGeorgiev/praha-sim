@@ -197,7 +197,7 @@ One `u8` array of `32 × N` bytes in section-1 building order (`pack/facade_pack
 - `accuracy.json`: test and train summaries (overall, by kind, by source, by KÚ, top errors), weights, split.
 
 ## Simulation globals (M4; `pack/sim_pack.py`, `web/src/sim/data/`)
-These are binary containers (format above) with `kind` 2 = network, 3 = transit and 4 = macro flows, gzip-compressed and listed in `index.json` `globals` (`network`, `transit`, `transitNames`, `macro`). The simulation worker loads them after the first frame, so they are not part of the initial load. Coordinates are **scene-frame centimetres as i32**: `x_cm = round(x·100)`, `z_cm = round(z·100)`.
+These are binary containers (format above) with `kind` 2 = network, 3 = transit, 4 = macro flows and 5 = pedestrians, gzip-compressed and listed in `index.json` `globals` (`network`, `transit`, `transitNames`, `macro`, `peds`). The simulation worker loads them after the first frame, so they are not part of the initial load. Coordinates are **scene-frame centimetres as i32**: `x_cm = round(x·100)`, `z_cm = round(z·100)`.
 - **Heights** are `u16`: `y_cm − 15000` (m Bpv × 100 − 15000). **`0xFFFF` = drape**: the renderer puts the agent on the tile terrain it draws (`TileView.heightAt`). Only vertices on a bridge deck (deck top + `DECK_LIFT_M`, as drawn) or in a tunnel carry a height.
 
 **`network.bin.gz`** (kind 2), from 06 `edges`/`nodes`, all of them (area + 1 km). ODbL.
@@ -236,6 +236,19 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit 
 | 1 | flows | u16 flow[24 × 2E] (veh/h, clamped to 65535; index `h × 2E + link`, hour-major, h = hour of day 0–23) · u8 speed[24 × 2E] (km/h, same index) |
 
 - Flow of hour h = daily link flow × the hourly share (the `HOURLY` profile of `web/src/sim/traffic/demand.ts` normalised to sum 1). Speed = BPR speed at that hour's flow against the link capacity, from the free-flow speed (limit capped by class, with junction delay), clamped to 3 km/h … free-flow. The web reads speed ≥ 3 km/h and divides the flow by the lanes.
+**`peds.bin.gz`** (kind 5), from 06 `ways` and `edges` (area + 100 m; **ODbL**), 08 places, 10 stops and 07 parks. The walkable graph and activity spots for the pedestrian simulation; every edge is walkable both ways.
+
+| id | section | arrays |
+|---|---|---|
+| 0 | meta | i32 `[version=1, nodeCount, edgeCount, vertCount, spotCount]` |
+| 1 | nodes | i32 xz[2N] Δ2 (cm) · u8 flags[N] (bit0 boundary, as network.bin) |
+| 2 | edges | u32 from[E] · u32 to[E] · u8 type[E] · u8 side[E] (dm) · u8 width[E] (dm) · u8 flags[E] (bit0 bridge, bit1 tunnel or underpass) · u32 length[E] (cm) · u32 vertStart[E+1] |
+| 3 | geometry | i32 xz[2V] Δ2 (cm; each edge from `from` to `to`, both ends included; bridge and underpass edges densified to ≤ 10 m) · u16 y[V] (as network.bin: 0xFFFF = drape; bridge-deck and underpass vertices carry a height) |
+| 4 | spots | i32 xz[2S] Δ2 (cm) · u8 kind[S] · u8 weight[S] (1–255) · u32 edge[S] · u32 s[S] (cm along the edge from its first vertex) |
+
+- **Edge type:** 1 sidewalk of a road (OSM road classes 3–7 and 9; the walking line is `side` = half the carriageway width + 1 m from the centreline, on both sides; no sidewalk where a mapped footway or pedestrian street lies within 12 m along ≥ 70 % of the road), 2 footway (also cycleways), 3 pedestrian street, 4 steps, 5 path or track, 6 living street (walk on the street, `side` 0), 7 crossing (**not written yet**: 06 does not keep crossing tags). Motorways, trunks and tunnels have no sidewalk and no edge. `side` is 0 except for type 1. `width` = OSM `width` where mapped, else an estimate by type (2.0 m sidewalk, 2.5 footway, 8 pedestrian street, 2.5 steps, 2.0 path, 4 living street).
+- **Nodes** are the ends of ways and the vertices shared by two ways (positions equal to 1 cm).
+- **Spot kind:** 1 food and drink, 2 shop (shops, pharmacies, banks), 3 school or faculty, 4 office (government buildings; mapped offices are not in 08), 5 sight (08 attraction and culture places, plus every curated landmark), 6 bench (**not written yet**: 08 does not keep benches), 7 park (a few seeded points per park of ≥ 0.2 ha, one per 0.8 ha, at most 6), 8 transit stop (10_transit stops above ground), 9 church. Weight = a default by kind scaled by √(area / 200 m²) within 0.5–4× (estimate); curated landmarks 160. Each spot snaps to the nearest edge within 60 m (dropped otherwise); `s` is the distance along it.
 Flood, air and noise rasters _TBD (M6/M7)_.
 
 ## Pipeline intermediates (`data/build/<area>/<stage>/`, EPSG:5514)

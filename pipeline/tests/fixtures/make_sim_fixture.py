@@ -1,9 +1,10 @@
 """Regenerate the synthetic simulation fixtures shared with the web decoder tests (web/src/sim/data/).
 
-Writes network_fixture.bin.gz and transit_fixture.bin.gz (built with the real encoders from
-pack/sim_network.py and pack/sim_transit.py out of a few synthetic edges, stops and trips: a road with a
-bridge deck and a tunnel, a tram and a metro line) and sim_fixture.json (every decoded array of both files,
-as the web decoder must return them). No third-party data.
+Writes network_fixture.bin.gz, transit_fixture.bin.gz and peds_fixture.bin.gz (+ peds_fixture.json),
+built with the real encoders (pack/sim_network.py, sim_transit.py, sim_peds.py) out of a few synthetic
+edges, stops, trips and spots: a road with a bridge deck and a tunnel, a tram and a metro line, a
+pedestrian street with a footbridge. sim_fixture.json and peds_fixture.json hold every decoded array, as
+the web decoder must return them. No third-party data.
 
 Run: uv run python tests/fixtures/make_sim_fixture.py
 """
@@ -19,6 +20,7 @@ import pandas as pd
 from prague_pipeline.pack.binfmt import decode_container
 from prague_pipeline.pack.sim_heights import DRAPE, V_DECK, V_UNDER, to_u16
 from prague_pipeline.pack.sim_network import encode as encode_network
+from prague_pipeline.pack.sim_peds import encode as encode_peds
 from prague_pipeline.pack.sim_transit import encode as encode_transit
 
 HERE = Path(__file__).parent
@@ -116,6 +118,48 @@ def transit() -> bytes:
     )
 
 
+def peds() -> bytes:
+    # nodes (scene metres): 0 and 1 on a pedestrian street, 2 beyond a footbridge, 3 at the end of steps
+    node_m = np.array([[-40.0, 10.0], [0.0, 0.0], [30.0, 0.0], [0.0, 20.0]])
+    polys = [
+        np.array([[-40.0, 10.0], [0.0, 0.0]]),  # pedestrian street
+        np.array([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0], [30.0, 0.0]]),  # footbridge, densified
+        np.array([[0.0, 0.0], [0.0, 10.0], [0.0, 20.0]]),  # sidewalk of a road, 5.2 m off its axis
+    ]
+    y = np.concatenate(
+        [
+            np.full(2, DRAPE, np.uint16),
+            to_u16(np.array([190.0, 190.4, 190.4, 190.0])),
+            np.full(3, DRAPE, np.uint16),
+        ]
+    )
+    start = np.concatenate([[0], np.cumsum([len(p) for p in polys])])
+    lengths = [np.hypot(*np.diff(p, axis=0).T).sum() for p in polys]
+    spots = (
+        np.rint(np.array([[-20.0, 8.0], [15.0, 1.0], [2.0, 12.0]]) * 100),
+        np.array([1, 5, 2]),  # food, sight, shop
+        np.array([20, 200, 35]),
+        np.array([0, 1, 2]),
+        np.rint(np.array([21.5, 15.0, 12.0]) * 100),
+    )
+    return encode_peds(
+        np.rint(node_m * 100).astype(np.int32),
+        np.array([0, 0, 1, 0], np.uint8),  # node 2 on the boundary
+        (np.array([0, 1, 1]), np.array([1, 2, 3])),
+        (
+            np.array([3, 2, 1]),  # pedestrian street, footway, sidewalk
+            np.array([0, 0, 52]),  # side (dm)
+            np.array([80, 25, 20]),  # width (dm)
+            np.array([0, 1, 0]),  # flags: bridge
+        ),
+        np.rint(np.array(lengths) * 100).astype(np.uint32),
+        start.astype(np.uint32),
+        np.rint(np.vstack(polys) * 100).astype(np.int32),
+        y,
+        spots,
+    )
+
+
 def expected(blob: bytes) -> dict:
     kind, sections = decode_container(blob)
     return {
@@ -128,10 +172,13 @@ def expected(blob: bytes) -> dict:
 
 
 if __name__ == "__main__":
-    net, tr = network(), transit()
+    net, tr, pd_ = network(), transit(), peds()
     (HERE / "network_fixture.bin.gz").write_bytes(net)
     (HERE / "transit_fixture.bin.gz").write_bytes(tr)
     text = json.dumps({"network": expected(net), "transit": expected(tr)}) + "\n"
     (HERE / "sim_fixture.json").write_text(text, encoding="utf-8", newline="\n")
+    (HERE / "peds_fixture.bin.gz").write_bytes(pd_)
+    text = json.dumps({"peds": expected(pd_)}) + "\n"
+    (HERE / "peds_fixture.json").write_text(text, encoding="utf-8", newline="\n")
     sizes = f"{len(net)} and {len(tr)} bytes"
     print(f"wrote network_fixture.bin.gz and transit_fixture.bin.gz ({sizes}), sim_fixture.json")

@@ -36,7 +36,9 @@ LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its
 LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
 VENUE_MAX_M2 = 800000.0  # a venue (stadium, pool, cemetery) links its buildings up to this size
 VENUE_KINDS = {"sports", "pool", "cemetery"}
-ROOF_NEAR_M = 8.0  # markers stand on the highest roof this close (a mural's point is on a wall)
+# a marker stands on the roof of the building its point lies in (a mural's point sits on the wall
+# line, so within this margin); 8 m also caught taller neighbours and left pins floating (user 2026-12-02)
+ROOF_NEAR_M = 1.5
 
 
 def fetch(ctx: Context):
@@ -99,8 +101,9 @@ def link_buildings(
 
 
 def roof_tops(points: np.ndarray, bld) -> np.ndarray:
-    """Highest roof (absolute m) of the buildings within ROOF_NEAR_M of each point, NaN where none."""
-    top = (bld["base_elev"] + bld["ridge_h"].fillna(bld["eave_h"])).to_numpy(dtype=float)
+    """Highest eave (absolute m) of the buildings within ROOF_NEAR_M of each point, NaN where none."""
+    # the eave (main roof line), not the ridge: a museum's ridge is its dome top, a pin there floated
+    top = (bld["base_elev"] + bld["eave_h"]).to_numpy(dtype=float)
     tree = shapely.STRtree(bld.geometry.to_numpy())
     pi, bi = tree.query(points, predicate="dwithin", distance=ROOF_NEAR_M)
     out = np.full(len(points), np.nan)

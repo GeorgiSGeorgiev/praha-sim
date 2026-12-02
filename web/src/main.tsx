@@ -67,6 +67,11 @@ async function start(): Promise<void> {
     // curated place by id (content.json) and the number of place markers on the map
     place: async (id: string) => (await loadContent(catalog))?.byId.get(id) ?? null,
     markers: () => app.markers.pin.size + app.markers.panel.size,
+    // hidden places in the area (curiosities, street art), for the visual marker check
+    hidden: async () =>
+      ((await loadContent(catalog))?.file.records ?? [])
+        .filter((r) => r.inArea && (r.type === 'curiosity' || r.type === 'street_art'))
+        .map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z })),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
     lens: () => app.interaction.lens(),

@@ -127,6 +127,7 @@ def run(ctx: Context) -> StageReport:
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
+    rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
     rep.counts |= bridge_lift.building_lifts(
         lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
@@ -288,6 +289,20 @@ def run(ctx: Context) -> StageReport:
     search = meta.search_index(dist, ways, pois)
     rep.outputs["search.json.gz"] = _write_bytes(out / "search.json.gz", search)
     rep.outputs["landmarks.json"] = write_json(lm_json, out / "landmarks.json")
+    # tunnel portals (pack/portals.py), for the visual check (web/tests/visual/hotspots.mjs --set portals)
+    pj = [
+        {
+            "x": round(p.x, 1),
+            "z": round(p.z, 1),
+            "dx": round(p.dx, 3),
+            "dz": round(p.dz, 3),
+            "half": round(p.half, 1),
+            "kind": p.kind,
+            "cover": p.cover,
+        }
+        for p in (profiles.portals or [])
+    ]
+    rep.outputs["portals.json"] = write_json({"version": 1, "portals": pj}, out / "portals.json")
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)
     e0, n0 = scene_to_krovak(np.array([0.0]), np.array([0.0]))

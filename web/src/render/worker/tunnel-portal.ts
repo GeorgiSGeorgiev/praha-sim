@@ -14,7 +14,9 @@ const WALL_T = 0.9; // headwall thickness
 const SIDE_M = 1.2; // headwall beyond the opening on each side
 const ABOVE_M = 0.3; // headwall above the hillside over the tube
 const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
-const TUBE_M = 12; // depth of the drawn tube, closed by a dark plug, under the earth cap
+// depth of the drawn tube, closed by a dark plug. Keep it short: further in, the hill's terrain rises
+// inside the tube and its faces, seen from below, are culled, so the opening looked see-through
+const TUBE_M = 3;
 const CAP_M = 12; // earth cap over the tube behind the headwall: the terrain is raised over the tube
 // only from one terrain cell behind the wall (pack/portals.py), so the cap closes the gap between
 const EARTH: RGB = [92, 104, 72];

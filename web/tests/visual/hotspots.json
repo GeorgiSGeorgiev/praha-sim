@@ -1,0 +1,165 @@
+{
+  "_doc": "Places the user reported (and their neighbours): shot by tests/visual/hotspots.mjs --set spots after every render, landmark or pipeline fix. x, z scene metres; d distance, h heading (compass deg), p pitch.",
+  "spots": [
+    {
+      "name": "tesnov-underpass",
+      "x": 1156,
+      "z": -553,
+      "d": 130,
+      "h": 200,
+      "p": 45
+    },
+    {
+      "name": "main-station-throat-north",
+      "x": 1245,
+      "z": 165,
+      "d": 110,
+      "h": 330,
+      "p": 40
+    },
+    {
+      "name": "main-station-throat-east",
+      "x": 1245,
+      "z": 165,
+      "d": 80,
+      "h": 60,
+      "p": 25
+    },
+    {
+      "name": "vitkov-tram-underpass",
+      "x": 1150,
+      "z": 190,
+      "d": 120,
+      "h": 200,
+      "p": 40
+    },
+    {
+      "name": "seifertova-bridge-street",
+      "x": 1255,
+      "z": 150,
+      "d": 60,
+      "h": 300,
+      "p": 15
+    },
+    {
+      "name": "nusle-rail-portals",
+      "x": 1103,
+      "z": 2002,
+      "d": 110,
+      "h": 0,
+      "p": 38
+    },
+    {
+      "name": "vysehrad-rock-tunnel",
+      "x": -358,
+      "z": 2669,
+      "d": 120,
+      "h": 180,
+      "p": 40
+    },
+    {
+      "name": "letna-tunnel-centre",
+      "x": 390,
+      "z": -906,
+      "d": 110,
+      "h": 0,
+      "p": 38
+    },
+    {
+      "name": "letna-tunnel-east",
+      "x": 812,
+      "z": -670,
+      "d": 90,
+      "h": 150,
+      "p": 38
+    },
+    {
+      "name": "smichov-road-portals",
+      "x": -1262,
+      "z": 2542,
+      "d": 110,
+      "h": 0,
+      "p": 38
+    },
+    {
+      "name": "florenc-flyover",
+      "x": 1182,
+      "z": -320,
+      "d": 140,
+      "h": 20,
+      "p": 35
+    },
+    {
+      "name": "charles-bridge-statues",
+      "x": -631,
+      "z": 121,
+      "d": 25,
+      "h": 210,
+      "p": 35
+    },
+    {
+      "name": "jirasek-bridge",
+      "x": -575,
+      "z": 1345,
+      "d": 90,
+      "h": 300,
+      "p": 35
+    },
+    {
+      "name": "wallenstein-garden",
+      "x": -959,
+      "z": -300,
+      "d": 140,
+      "h": 140,
+      "p": 35
+    },
+    {
+      "name": "old-town-hall-tower",
+      "x": -54,
+      "z": 60,
+      "d": 90,
+      "h": 200,
+      "p": 55
+    },
+    {
+      "name": "st-francis-crusaders",
+      "x": -494,
+      "z": 116,
+      "d": 80,
+      "h": 250,
+      "p": 40
+    },
+    {
+      "name": "st-thomas-mala-strana",
+      "x": -1114,
+      "z": -136,
+      "d": 90,
+      "h": 200,
+      "p": 40
+    },
+    {
+      "name": "our-lady-victorious",
+      "x": -1268,
+      "z": 201,
+      "d": 80,
+      "h": 20,
+      "p": 40
+    },
+    {
+      "name": "sacred-heart-vinohrady",
+      "x": 2113,
+      "z": 1054,
+      "d": 100,
+      "h": 200,
+      "p": 30
+    },
+    {
+      "name": "national-museum-bullet-marks",
+      "x": 696,
+      "z": 955,
+      "d": 160,
+      "h": 200,
+      "p": 40
+    }
+  ]
+}

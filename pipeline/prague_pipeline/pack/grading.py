@@ -173,6 +173,41 @@ def _approach(seg: np.ndarray, at_end: bool, grade: float) -> None:
         v[j] = min(v[j], ref + grade * (k - j) * STEP_M)
 
 
+DECK_JOIN_M = 3.0  # a ground line ending this close to a slab deck's end meets it
+DECK_BLEND_M = 50.0  # ...and its profile eases to the deck height over this distance
+
+
+def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
+    """Ground tracks and roads that run onto a slab bridge (a short multi-track deck that is one
+    plane, lines.BridgeHeights.planes) take the deck's height at their end and ease into it, so the
+    bridge and the yard meet without steps (in place; returns how many line ends were moved)."""
+    if P is None or not len(P) or not getattr(bh, "planes", None):
+        return 0
+    rows = np.flatnonzero(np.isin(bh.group, list(bh.planes)))
+    if not len(rows):
+        return 0
+    geoms = lines["geometry"].to_numpy()
+    ends = np.concatenate([shapely.get_point(geoms[rows], 0), shapely.get_point(geoms[rows], -1)])
+    end_rows = np.concatenate([rows, rows])
+    tree = shapely.STRtree(ends)
+    n = 0
+    for i, g in enumerate(P.geoms):
+        for at_end in (False, True):
+            p = shapely.get_point(g, -1 if at_end else 0)
+            hit = tree.query_nearest(p, max_distance=DECK_JOIN_M)
+            if not len(hit):
+                continue
+            row = int(end_rows[int(hit[0])])
+            target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
+            seg = P.h[P.start[i] : P.start[i] + P.count[i]]
+            v = seg[::-1] if at_end else seg  # v[0] is the end at the deck
+            delta = target - v[0]
+            k = np.arange(len(v)) * STEP_M
+            v += delta * np.clip(1.0 - k / DECK_BLEND_M, 0.0, 1.0)
+            n += 1
+    return n
+
+
 def profile_height(P: Profiles, line: np.ndarray, along: np.ndarray) -> np.ndarray:
     """Profile height of `line[i]` at distance `along[i]` from its start (linear between samples)."""
     f = np.clip(along / STEP_M, 0, None)

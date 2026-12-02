@@ -40,6 +40,17 @@ Followed by at most 5 lines naming regressions and their likely cause (file or s
 ## Visual scoring
 After `bench:visual`, ask the `visual-reviewer` agent to score each screenshot against the rubric and the relevant `docs/architecture-of-prague.md` section. Record the scores in `docs/visual-benchmark.md` (history table).
 
+## Visual check after every visual fix (user rule, 2026-12-02)
+Before reporting any fix that changes what is drawn, run the hotspot check and look at every sheet:
+```
+npm run build && npx vite preview --port 4173 &      # in web/
+node tests/visual/hotspots.mjs <outdir> --set spots              # places the user reported
+node tests/visual/hotspots.mjs <outdir> --set landmarks          # every landmark model, 2 views
+node tests/visual/hotspots.mjs <outdir> --set portals            # every tunnel portal, front + above
+node tests/visual/hotspots.mjs <outdir> --set markers            # every curiosity / street-art marker
+```
+Each run writes `_sheet-NN.png` contact sheets (12 shots). Add every new trouble spot the user reports to `tests/visual/hotspots.json`. Look for holes, floating parts, doubled domes or towers, see-through openings, stepped or broken tracks and decks, and markers above or inside buildings.
+
 ## Lessons (M2b)
 - Never use `flat` varyings in building shaders: on Windows, ANGLE (D3D11) rewrites every indexed draw for them, which doubled the frame time on the UHD 630. Values that are constant per quad interpolate exactly anyway.
 - `--shots` writes one PNG per viewpoint and each tier overwrites the last, so take benchmark screenshots with a single tier (`--tiers medium --shots`).

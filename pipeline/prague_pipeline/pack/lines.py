@@ -28,6 +28,7 @@ FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_DRIVABLE = 1, 2, 4
 # the run starts / ends at a tunnel mouth: the renderer draws a portal there (round 8, user item 3)
 FLAG_PORTAL_START, FLAG_PORTAL_END = 8, 16
 FLAG_UNDERPASS = 32  # ground lines only (bridges use bit 5 for "no parapet left"): a short underpass
+PORTAL_DECK_M = 6.0  # a line end this close to a bridge deck gets no portal
 PORTAL_MIN_TUNNEL_M = 60.0  # shorter "tunnels" are building passages and underpasses: no portal
 PORTAL_MAX_ROAD_CLASS = 5  # trunk … tertiary (a service road through a courtyard gate gets none)
 PORTAL_SNAP_M = 0.5
@@ -228,6 +229,17 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     roads["underpass"] = False
     rails["underpass"] = False
     out = pd.concat([roads, rails, tunnels], ignore_index=True)
+    # no portal where the line end lies on or beside a bridge deck (yard tracks over a tram
+    # underpass): the track continues on the bridge, there is no tunnel mouth to draw
+    deck = out[out["bridge"].to_numpy(dtype=bool)]["geometry"].to_numpy()
+    if len(deck):
+        dtree = shapely.STRtree(deck)
+        for col, k in (("portal_start", 0), ("portal_end", -1)):
+            idx = np.flatnonzero(out[col].to_numpy(dtype=bool))
+            if len(idx):
+                pts = shapely.get_point(out["geometry"].to_numpy()[idx], k)
+                near, _ = dtree.query(pts, predicate="dwithin", distance=PORTAL_DECK_M)
+                out.loc[idx[np.unique(near)], col] = False
     out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
     return out
 

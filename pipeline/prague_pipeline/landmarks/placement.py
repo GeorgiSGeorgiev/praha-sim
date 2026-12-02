@@ -79,11 +79,11 @@ def _ipr_top(roof_faces: tuple, near: list[int], plan) -> float | None:
     return best
 
 
-SNAP_M = 4.0  # a tower or dome part moves onto the IPR model's own peak within this distance
+SNAP_M = 4.0  # ipr_peak search radius beyond a part's plan (diagnostics: landmark positions vs IPR)
 PEAK_SHARE = 0.3  # the peak: IPR roof points in the top 30 % of the structure's height
 
 
-def _ipr_peak(roof_faces: tuple, near: list[int], area, ground: float) -> tuple[float, float, float] | None:
+def ipr_peak(roof_faces: tuple, near: list[int], area, ground: float) -> tuple[float, float, float] | None:
     """Centre of the IPR model's tall structure (dome, spire, tower top) inside `area`: the mean of
     its roof points in the top PEAK_SHARE of the height there. The IPR 3D model is measured; a
     part placed from an OSM point a few metres off it left half of the IPR dome standing beside
@@ -245,17 +245,6 @@ def build(
                 continue
             extra = p.pop("clipMargin", 0.0)
             p["_clip_extra"] = extra
-            # snap onto the IPR model's own peak (measured) when it lies within SNAP_M of the part
-            if roof_faces is not None and not replace and t != "dancing-house":
-                look = shapely.Point(p["x"], p["z"]).buffer(0.5 * max(p["w"], p["d"]) + SNAP_M)
-                cand = [int(i) for i in tree.query(look, predicate="intersects")]
-                if cand:
-                    peak = _ipr_peak(roof_faces, cand, look, float(np.nanmin(base_abs[cand])))
-                    if peak and math.hypot(peak[0] - p["x"], peak[1] - p["z"]) <= SNAP_M:
-                        p["x"], p["z"] = round(peak[0], 2), round(peak[1], 2)
-                        # an IPR dome wider than the model's plan would leave a ring of it standing
-                        wider = peak[2] - 0.5 * min(p["w"], p["d"]) + 1.0
-                        p["_clip_extra"] = extra = max(extra, min(wider, SNAP_M))
             if p["plan"] == "circle":
                 r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M + extra
             else:

@@ -15,8 +15,8 @@
   height_m: { value: 68, measured: osm }
   parts:
     - name: "west tower"
-      lat: 50.08881
-      lon: 14.40526
+      lat: 50.088773  # position moved onto the IPR 3D model's tower top (measured, 2026-12-02): the OSM point was ~4-5 m off and the IPR tower stood beside the model's
+      lon: 14.405245
       osm: "way/456778881"
       plan: square
       plan_w_m: { value: 11.8, measured: osm }
@@ -30,6 +30,7 @@
       openings: "tall narrow belfry openings in the upper stage under a very tall pyramidal copper roof"
       colours: { wall: "#EBDCAA", roof: "#9DB9AB", trim: "#CBBFA0", estimate: true }
     - name: "crossing dome"
+      role: skip  # kept as the IPR 3D model's own dome (measured, about twice the model's width): a smaller model dome inside it showed two cupolas (2026-12-02)
       lat: 50.08874
       lon: 14.40577
       osm: "way/456778882"
@@ -86,8 +87,8 @@
   height_m: { value: 57, measured: osm }
   parts:
     - name: "west tower"
-      lat: 50.08559
-      lon: 14.40332
+      lat: 50.085627  # position moved onto the IPR 3D model's tower top (measured, 2026-12-02): the OSM point was ~4-5 m off and the IPR tower stood beside the model's
+      lon: 14.403356
       osm: "way/462720210"
       plan: square
       plan_w_m: { value: 11.7, measured: osm }
@@ -480,7 +481,9 @@
       openings: "a blank wide brick slab with a huge glazed round clock in the upper part, a shallow gable on top, two slim pylons at the ends and a small onion with a cross in the middle"
       colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # dark clinker brick, light stone bands
     - name: "nave"
-      role: skip
+      type: hall  # drawn by the model (2026-12-02): the IPR block showed the generic white facade kit
+      colours: { wall: "#4E3B35", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }
+      windows: { rows: 1, per_side: 6, shape: rect }
       lat: 50.07802
       lon: 14.45060
       osm: "way/481767600"
@@ -510,6 +513,7 @@
   height_m: { value: 43, measured: osm }
   parts:
     - name: "dome"
+      role: skip  # kept as the IPR 3D model's own dome (measured, about twice the model's width): a smaller model dome inside it showed two cupolas (2026-12-02)
       lat: 50.08642
       lon: 14.41429
       osm: "way/420538053"

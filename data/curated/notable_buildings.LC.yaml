@@ -26,7 +26,7 @@
 # with the generic facade kit (grey plaster, rows of windows); the real front is dark clinker brick.
 - id: sacred-heart-vinohrady-nave
   name: { cs: "Kostel Nejsvětějšího Srdce Páně (loď)", en: "Church of the Most Sacred Heart of Our Lord (nave)" }
-  location: { lat: 50.07802, lon: 14.45060, osm: "way/481767600", wikidata: "Q1164329" }
+  location: { lat: 50.07802, lon: 14.45060, osm: "way/481767600" }  # osm is a building:part; no wikidata, so the point picks the nave footprint
   district: "Praha 3"
   summary: { en: "Nave of Jože Plečnik's church on Jiřího z Poděbrad Square: a long dark clinker-brick hall dotted with protruding granite blocks, under a light stone band and a flat roof.", cs: "Loď Plečnikova kostela na náměstí Jiřího z Poděbrad: dlouhá síň z tmavých klinkerových cihel s vystupujícími žulovými kvádry, pod světlým kamenným pásem a plochou střechou." }
   sources:

@@ -83,6 +83,12 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return inspect_layer(_ctx(args), args.layer, args.sample, cols, args.sort, args.where)
 
 
+def _cmd_deck_profile(args: argparse.Namespace) -> int:
+    from .pack.deck_probe import profile
+
+    return profile(_ctx(args), args.way)
+
+
 def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
@@ -179,6 +185,11 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--sort", help="sort descending by this column before sampling")
     i.add_argument("--where", help="pandas query filter, e.g. \"class == 'unknown'\"")
     i.set_defaults(func=_cmd_inspect)
+
+    dp = sub.add_parser("deck-profile", help="packed bridge/tunnel heights along an OSM way vs the DEM")
+    dp.add_argument("way", help="OSM id (w123) or exact name")
+    dp.add_argument("--area", choices=areas, default="pilot")
+    dp.set_defaults(func=_cmd_deck_profile)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

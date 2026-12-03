@@ -15,7 +15,7 @@ from . import portals as pt
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene, scene_to_krovak
-from .peds_spots import collect, snap
+from .peds_spots import collect, mall_points, snap
 from .sim_network import boundary_mask
 
 # edge types (docs/schemas.md)
@@ -260,7 +260,8 @@ def build(
     lines[:] = [shapely.linestrings(p) for p in out_polys]
     sp = snap(spots, lines)
     # busy places draw more people, and tourists (curated footfall records, pack/footfall.py)
-    hot = ff.load()
+    malls = mall_points(ctx)
+    hot = ff.with_malls(ff.load(), malls)
     spot_mult = hot.multiplier(sp.xz)
     weight = np.clip(np.rint(sp.weight * spot_mult), 1, 255).astype(np.uint8)
     spot_tourist = hot.tourist(
@@ -299,7 +300,8 @@ def build(
         "edges_clipped_parapet": int(clip_p.sum()),
         "edges_clipped_building": int(clip_b.sum()),
         "footfall": {
-            "records": len(hot.ids),
+            "records": len(hot.ids) - len(malls),
+            "malls": len(malls),
             "hour_share": round(hot.hour_share, 4),
             "reference_busy_hour": round(hot.reference),
             "record_multipliers": {i: round(float(m), 2) for i, m in zip(hot.ids, hot.mult, strict=True)},

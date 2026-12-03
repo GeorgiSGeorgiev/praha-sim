@@ -34,12 +34,22 @@ def test_intensity_units_and_derived_hour_share():
     assert hot.mult[hot.ids.index("a-peak")] > hot.mult[hot.ids.index("b")] >= 1.0
 
 
+def test_a_sight_and_a_mall_draw_more_people_than_a_back_street():
+    hot = ff.build(RECORDS)
+    assert hot.mult[hot.ids.index("c")] == ff.SIGHT_MIN_MULT  # its ticket count alone gives 1
+    mall = hot.xz[hot.ids.index("b")] + np.array([3000.0, 0.0])
+    both = ff.with_malls(hot, mall[None, :])
+    assert both.ids[-1] == "mall-0" and len(both.ids) == len(hot.ids) + 1
+    assert abs(both.multiplier(mall[None, :])[0] - ff.MALL_MULT) < 1e-9
+    assert both.multiplier(mall[None, :] + 5000.0)[0] == 1.0
+
+
 def test_multiplier_fades_with_distance_and_is_one_far_away():
     hot = ff.build(RECORDS)
     x, z = hot.xz[hot.ids.index("a-peak")]
     pts = np.array([[x, z], [x + 100.0, z], [x + 5000.0, z]])
     m = hot.multiplier(pts)
-    assert m[0] == hot.mult.max() > m[1] > 1.0 and m[2] == 1.0
+    assert m[0] == hot.mult[hot.ids.index("a-peak")] > m[1] > 1.0 and m[2] == 1.0
     assert (ff.build([]).multiplier(pts) == 1.0).all()
 
 

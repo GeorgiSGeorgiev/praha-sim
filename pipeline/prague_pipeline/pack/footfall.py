@@ -7,6 +7,12 @@ that give both for the same place (Wenceslas Square: 0.06-0.07), else FALLBACK_H
 record is its intensity over the median intensity of all records, clipped to 1..MAX_MULT; it fades with
 distance as exp(-(d / R)^2), R by record kind. Away from every record the multiplier is 1 (no thinning).
 
+Sights and shopping malls (user item 8, 2026-12-03): a sight's annual ticket count spread over the day falls
+below the median street count, so every sight came out at 1 (no more people at Prague Castle than in a back
+street). A sight's multiplier is now at least SIGHT_MIN_MULT (the crowd at a sight includes the people who
+look without a ticket, and it gathers in the opening hours), and every shopping mall or department store
+(OSM shop=mall / shop=department_store in 08_pois) is a hot spot of MALL_MULT (estimates).
+
 The tourist share near a place averages the records' `tourist_share`, weighted by multiplier and fade, with
 a baseline of weight 1 and share `baseline` (estimates: BASELINE_TOURIST and TOURIST_BY_SPOT_KIND). All
 multipliers, radii and the baselines are estimates (docs/schemas.md, peds.bin).
@@ -22,6 +28,9 @@ from ..era.build import load_curated
 from .frame import wgs84_to_scene
 
 MAX_MULT = 4.0
+SIGHT_MIN_MULT = 2.0  # estimate
+MALL_MULT = 2.0  # estimate
+MALL_RADIUS_M = 70.0
 FALLBACK_HOUR_SHARE = 0.07
 PAIR_M = 150.0
 RADIUS_M = {"sight": 80.0, "square": 100.0, "street": 120.0, "bridge": 100.0}
@@ -109,9 +118,12 @@ def build(records: list[dict]) -> Hotspots:
     keep = inten > 0
     recs, xz, inten = [r for r, k in zip(recs, keep, strict=True) if k], xz[keep], inten[keep]
     ref = float(np.median(inten)) if len(inten) else 1.0
+    mult = np.clip(inten / ref, 1.0, MAX_MULT)
+    sight = np.array([r.get("kind") == "sight" for r in recs], dtype=bool)
+    mult[sight] = np.maximum(mult[sight], SIGHT_MIN_MULT)
     return Hotspots(
         xz,
-        np.clip(inten / ref, 1.0, MAX_MULT),
+        mult,
         np.array([RADIUS_M[r["kind"]] for r in recs]),
         np.array([float(r["tourist_share"]) if r.get("tourist_share") is not None else np.nan for r in recs]),
         [str(r["id"]) for r in recs],
@@ -122,6 +134,21 @@ def build(records: list[dict]) -> Hotspots:
 
 def load() -> Hotspots:
     return build(load_curated("footfall"))
+
+
+def with_malls(hot: Hotspots, xz: np.ndarray) -> Hotspots:
+    """The hot spots plus one of MALL_MULT at each shopping mall (scene points), tourist share unknown."""
+    xz = np.asarray(xz, dtype=float).reshape(-1, 2)
+    n = len(xz)
+    return Hotspots(
+        np.vstack([hot.xz.reshape(-1, 2), xz]),
+        np.concatenate([hot.mult, np.full(n, MALL_MULT)]),
+        np.concatenate([hot.radius, np.full(n, MALL_RADIUS_M)]),
+        np.concatenate([hot.share, np.full(n, np.nan)]),
+        [*hot.ids, *(f"mall-{k}" for k in range(n))],
+        hot.hour_share,
+        hot.reference,
+    )
 
 
 def edge_values(hot: Hotspots, polys: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:

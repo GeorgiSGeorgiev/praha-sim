@@ -76,6 +76,18 @@ def park_points(polys: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.array(pts).reshape(-1, 2), np.array(areas)
 
 
+MALL_SUBTYPES = ("shop=mall", "shop=department_store")
+
+
+def mall_points(ctx: Context) -> np.ndarray:
+    """Scene points (M, 2) of the shopping malls and department stores in 08_pois."""
+    pois = read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois", columns=["subtype"])
+    g = pois.geometry.to_numpy()[pois["subtype"].isin(MALL_SUBTYPES).to_numpy()]
+    c = shapely.get_coordinates(g)
+    sx, sz = krovak_to_scene(c[:, 0], c[:, 1])
+    return np.column_stack([sx, sz]).reshape(-1, 2)
+
+
 def collect(ctx: Context) -> Spots:
     xs, kinds, weights = [], [], []
 

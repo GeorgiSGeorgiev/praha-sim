@@ -402,3 +402,17 @@ Track whether that actually happens.
 - Helped: a git worktree at the pre-session commit served on :4174 for same-camera A/B; the agents sampler (wiggle) with real-time speed for motion numbers.
 - Hurt / missing: no `?view=` link, so every camera had to be derived from lat/lon; the default 1× speed is 60× real time, which hides trains from short samplers.
 - Setup change proposed: none new (the `?view=` link is already proposed).
+
+### 2026-12-03 — M4 — the 8-item user fix list plus traffic lights (side session)
+- Outcome: partial — 6 of 8 fixed (1, 2, 4, 5, 6, 8), 3 and 7 partly; railway signals not done.
+- Main session tokens / cost: n/a
+- Subagents: n/a (none in the later part of the session)
+- Files read (approx.): 70. Large reads avoided via `pp.py stats` / `inspect --where`, the `simQuery('traffic')` and `simQuery('lights')` debug answers, and scratchpad probes (ovtrace, overlaps, pedcount).
+- Rework:
+  - The junction overlaps had been attacked with reservations and signal timing for two rounds before the trace showed the main cause: vehicles were drawn centred on their front position (half a length ahead of the sim).
+  - A partial-file commit needed `git update-index --cacheinfo` (no interactive staging).
+- Helped: the A/B against a detached worktree preview on port 4175; per-pair sim-state traces.
+- Hurt / missing:
+  - Signal-head checks need the head positions first; the camera cannot get closer than about 20 m.
+  - The overlap probe is noisy between runs (±40 % on one junction); two runs are needed.
+- Setup change proposed: none.

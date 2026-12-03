@@ -11,6 +11,7 @@ import numpy as np
 from ..context import Context
 from ..io import read_layer
 from ..transit import snap
+from . import metro_profile as mp
 from . import sim_heights as sh
 from .frame import scene_to_krovak
 
@@ -18,6 +19,7 @@ TRAM, METRO, RAIL, BUS, FUNICULAR, TROLLEYBUS = 0, 1, 2, 3, 7, 11
 MODE_NAME = {0: "tram", 1: "metro", 2: "rail", 3: "bus", 4: "ferry", 7: "funicular", 11: "trolleybus"}
 FLAG_RADIUS_M = 3.0  # a vertex is in a tunnel when the nearest way of its family within this is one
 METRO_RADIUS_M = 8.0
+LINE_RADIUS_M = 60.0  # a metro vertex takes the line letter of the nearest named subway way within this
 FAMILY = {"tram": {"tram"}, "rail": {"rail", "light_rail"}, "subway": {"subway"}}
 FAMILY_OF_MODE = {TRAM: "tram", RAIL: "rail", FUNICULAR: "rail", METRO: "subway"}
 
@@ -63,7 +65,7 @@ class Totals:
 class ShapeSnapper:
     def __init__(self, ctx: Context):
         gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
-        rail = read_layer(gpkg, "rail", columns=["railway", "service", "bridge", "tunnel"])
+        rail = read_layer(gpkg, "rail", columns=["railway", "service", "bridge", "tunnel", "name"])
         kind = rail["railway"].to_numpy()
         self.family: dict[str, snap.LineIndex] = {}
         for name, kinds in FAMILY.items():
@@ -74,6 +76,7 @@ class ShapeSnapper:
                 tunnel=r["tunnel"].fillna(False).to_numpy(dtype=bool),
                 bridge=r["bridge"].fillna(False).to_numpy(dtype=bool),
                 service=r["service"].notna().to_numpy(),
+                line=np.array([mp.line_letter(v) or "" for v in r["name"]], dtype=object),
             )
         edges = read_layer(
             gpkg, "edges", columns=["highway", "oneway", "lanes_fwd", "lanes_bwd", "width_m", "tunnel"]
@@ -126,6 +129,18 @@ class ShapeSnapper:
         way = idx.nearest(xy, METRO_RADIUS_M)
         return (way >= 0) & ~idx.attrs["tunnel"][np.maximum(way, 0)]
 
+    def metro_depth(self, xy: np.ndarray) -> np.ndarray:
+        """Per vertex (5514): the estimated track depth of the metro line it runs along (metro_profile)."""
+        out = np.full(len(xy), mp.DEFAULT_DEPTH_M)
+        idx = self.family["subway"]
+        if not len(idx):
+            return out
+        way = idx.nearest(xy, LINE_RADIUS_M)
+        letters = idx.attrs["line"][np.maximum(way, 0)]
+        for k, v in mp.METRO_DEPTH_M.items():
+            out[(way >= 0) & (letters == k)] = v
+        return out
+
     def tunnel_flags(self, mode: int, scene_xz: np.ndarray) -> np.ndarray:
         """Per scene vertex: the nearest mapped way of the mode family within FLAG_RADIUS_M is a tunnel."""
         fam = FAMILY_OF_MODE.get(mode)
@@ -161,8 +176,18 @@ def metro_flags(
         p_scene = sh.densify_flagged(p_scene, surf)
         e, n = scene_to_krovak(p_scene[:, 0], p_scene[:, 1])
         surf = snapper.process_metro_in(np.column_stack([e, n]))
-    y, f = sh.annotate(hm, p_scene, "metro")
+    _, f = sh.annotate(hm, p_scene, "metro")
+    anchor_y = np.full(len(p_scene), np.nan)
+    ground = hm.ground(p_scene)
     if surf.any():
         y_r, f_r = sh.annotate(hm, p_scene, "rail")
-        y[surf], f[surf] = y_r[surf], f_r[surf]
+        f[surf] = f_r[surf]
+        deck = surf & (y_r != sh.DRAPE)
+        anchor_y[deck] = y_r[deck].astype(float) / 100 + sh.H_OFFSET_M
+        anchor_y[surf & ~deck] = ground[surf & ~deck]  # a surface section: the track lies on the ground
+    # underground: a smooth profile at the line's depth, easing into the deck and surface sections
+    y_m = mp.underground(p_scene, ground, snapper.metro_depth(np.column_stack([e, n])), surf, anchor_y)
+    y = sh.to_u16(np.nan_to_num(y_m, nan=sh.H_OFFSET_M))
+    if surf.any():
+        y[surf] = y_r[surf]  # decks keep their exact packed height, surface sections stay draped
     return p_scene, y, f

@@ -76,11 +76,26 @@ MAX_NEED_M = 14.0  # a larger gap is a wrong match (a tower the deck enters), no
 DECK_LIFT_M = 0.25
 
 
-def clearance_profile(xz: np.ndarray, at: np.ndarray, need: np.ndarray) -> np.ndarray:
-    """Extra deck height (m) at `xz`: the full `need` at each point `at`, easing by EASE_SLOPE per metre
-    of distance (never reduced inside the crossed span, which holds all the points)."""
+def clearance_profile(
+    xz: np.ndarray, at: np.ndarray, need: np.ndarray, slope: np.ndarray | None = None
+) -> np.ndarray:
+    """Extra deck height (m) at `xz`: the full `need` at each point `at`, easing by `slope` (default
+    EASE_SLOPE) per metre of distance (never reduced inside the crossed span, which holds all the points)."""
     d = np.sqrt(((xz[:, None, :] - at[None, :, :]) ** 2).sum(axis=2))
-    return np.clip(need[None, :] - EASE_SLOPE * d, 0.0, None).max(axis=1)
+    k = EASE_SLOPE if slope is None else slope[None, :]
+    return np.clip(need[None, :] - k * d, 0.0, None).max(axis=1)
+
+
+def merge_clear(bh, gid: int, at: np.ndarray, need: np.ndarray, slope: np.ndarray | None = None) -> None:
+    """Add clearance points to a group; `need` is on top of the clearance the group already has."""
+    slope = np.full(len(at), EASE_SLOPE) if slope is None else slope
+    if gid in bh.clear:
+        old = bh.clear[gid]
+        old_slope = old[2] if len(old) > 2 else np.full(len(old[0]), EASE_SLOPE)
+        need = need + clearance_profile(at, *old)
+        at, need = np.vstack([old[0], at]), np.concatenate([old[1], need])
+        slope = np.concatenate([old_slope, slope])
+    bh.clear[gid] = (at, need, slope)
 
 
 def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top: np.ndarray) -> dict:
@@ -121,7 +136,7 @@ def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top
             edge_need.append(np.full(len(c), float(need[ok][hit_b[ok] == b].max())))
         at = np.vstack([pts[ok], *edge_pts])
         nd = np.concatenate([need[ok], *edge_need])
-        bh.clear[int(gid)] = (at, nd)
+        merge_clear(bh, int(gid), at, nd)
         out["clearance_groups"] += 1
         for b, n, dt in zip(hit_b[ok].tolist(), need[ok].tolist(), deck_top[ok].tolist(), strict=True):
             touched[b] = max(touched.get(b, 0.0), n)

@@ -414,16 +414,30 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
         # flat slab: fit a plane through its ends, so neighbouring decks match and no deck waves
         span = float(np.ptp(pts[:, 0]) + np.ptp(pts[:, 1])) if len(pts) else 0.0
         if len(members) >= 3 and len(pts) >= 4 and span <= SLAB_MAX_SPAN_M:
-            A = np.column_stack([np.ones(len(pts)), pts[:, 0], pts[:, 1]])
-            coef, *_ = np.linalg.lstsq(A, hs, rcond=None)
-            # lift the plane so it clears the ground under every deck of the group (DEM samples)
-            mem = shapely.segmentize(geoms[members], 5.0)
-            c = shapely.get_coordinates(mem)
-            under = sample_dem(dem, c[:, 0], c[:, 1]) + BRIDGE_CLEARANCE
-            plane = coef[0] + coef[1] * c[:, 0] + coef[2] * c[:, 1]
-            lift = float(np.nanmax(under - plane)) if len(c) else 0.0
-            out.planes[gid] = (float(coef[0]) + max(lift, 0.0), float(coef[1]), float(coef[2]))
+            rail_only = bool((lines["kind"].to_numpy()[rows[members]] == KIND_RAIL).all())
+            out.planes[gid] = fit_plane(geoms[members], pts, hs, dem, RAIL_SLAB_GRADE if rail_only else None)
     return out
+
+
+RAIL_SLAB_GRADE = 0.02  # a railway slab tilts at most this much (tracks side by side are near level)
+
+
+def fit_plane(
+    member_geoms: np.ndarray, pts: np.ndarray, hs: np.ndarray, dem: Grid, max_grade: float | None = None
+) -> tuple[float, ...]:
+    """Least-squares plane through a slab group's land ends (its slope capped at `max_grade`, through
+    the ends' mean), lifted to clear the ground under every deck of the group (DEM samples every 5 m)."""
+    A = np.column_stack([np.ones(len(pts)), pts[:, 0], pts[:, 1]])
+    coef, *_ = np.linalg.lstsq(A, hs, rcond=None)
+    slope = float(np.hypot(coef[1], coef[2]))
+    if max_grade is not None and slope > max_grade:
+        coef[1:] *= max_grade / slope
+        coef[0] = float(hs.mean() - coef[1] * pts[:, 0].mean() - coef[2] * pts[:, 1].mean())
+    c = shapely.get_coordinates(shapely.segmentize(member_geoms, 5.0))
+    under = sample_dem(dem, c[:, 0], c[:, 1]) + BRIDGE_CLEARANCE
+    plane = coef[0] + coef[1] * c[:, 0] + coef[2] * c[:, 1]
+    lift = float(np.nanmax(under - plane)) if len(c) else 0.0
+    return (float(coef[0]) + max(lift, 0.0), float(coef[1]), float(coef[2]))
 
 
 def _densify(coords: np.ndarray, step: float) -> np.ndarray:

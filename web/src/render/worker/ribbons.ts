@@ -6,6 +6,7 @@ import { heightAt, type TerrainGrid } from './terrain-mesh';
 import { tunnelPortal } from './tunnel-portal';
 import { wallLine } from './wall-line';
 import { Mesh, densify, merge, offsets, sideWall, strip, type RGB } from './ribbon-mesh';
+import { slab } from './ribbon-slab';
 import {
   HALF_GAUGE,
   PARAPET,
@@ -209,6 +210,22 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       }
       const h = L.cls[i]! / 4;
       wallLine(h >= TALL_WALL_M ? bridges : lowWalls, g, wx, wz, h, L.width[i]! / 4);
+      continue;
+    }
+    if (L.kind[i] === LINE_KIND.slab) {
+      // one slab under a multi-track railway bridge (pack/slabs.py), heights packed like a deck's
+      const n = L.vertCount[i]!;
+      const s = starts[i]!;
+      const hs = hstarts[i]!;
+      const sx: number[] = [];
+      const sz: number[] = [];
+      const sy: number[] = [];
+      for (let k = 0; k < n; k++) {
+        sx.push(q2m(L.xz[2 * (s + k)]!));
+        sz.push(q2m(L.xz[2 * (s + k) + 1]!));
+        sy.push(L.heights[hs + k]! / 100);
+      }
+      slab(bridges, sx, sz, sy, RAIL_LIFT, BALLAST, DECK_SIDE);
       continue;
     }
     if (L.kind[i]! >= LINE_KIND.roadTunnel) {

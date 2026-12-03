@@ -57,6 +57,7 @@ class Profiles:
     portal: np.ndarray | None = None  # (n, 2) bool: the line enters a tunnel at its start / end
     portals: list | None = None  # pack/portals.py Portal objects, with their track heights
     rail: np.ndarray | None = None  # per line: a track (else a road)
+    row: np.ndarray | None = None  # per line: its row in the prepared line table
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -133,6 +134,7 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
                     _approach(seg, at_end, float(grade_max[i]))
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
+    P.row = np.flatnonzero(sel)[ok]
     P.portals = _portals(lines, P)
     return P
 
@@ -194,7 +196,8 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
     The ease runs along the connected ground network of the same kind (rail or road), not only along
     the line that touches the deck: a yard throat is many short lines, and easing each in isolation left
     a step at every joint further out. The offset at a point is the average of the offsets of the decks
-    whose ramp reaches it, each fading linearly with the distance along the network."""
+    whose ramp reaches it, each fading linearly with the distance along the network (a blend towards the deck
+    height: a point already near it barely moves)."""
     if P is None or not len(P) or not getattr(bh, "planes", None):
         return 0
     rows = np.flatnonzero(np.isin(bh.group, list(bh.planes)))
@@ -223,10 +226,10 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
             seg = P.h[P.start[i] : P.start[i] + P.count[i]]
             v0 = seg[-1] if at_end else seg[0]
             if np.isfinite(target) and np.isfinite(v0):
-                sources.append((i, int(at_end), target - v0))
-    # ramps[line] = (entry end, distance from the deck to that end, offset, ramp length)
+                sources.append((i, int(at_end), target, target - v0))
+    # ramps[line] = (entry end, distance from the deck to that end, deck height, ramp length)
     ramps: dict[int, list[tuple[int, float, float, float]]] = {}
-    for i0, e0, delta in sources:
+    for i0, e0, target, delta in sources:
         ramp = float(np.clip(abs(delta) / DECK_GRADE_MAX, DECK_BLEND_MIN_M, DECK_BLEND_MAX_M))
         done: set[tuple[int, int]] = set()  # (line, entry end) reached, nearest first
         heap = [(0.0, i0, e0)]
@@ -235,22 +238,26 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
             if d >= ramp or (i, e) in done:
                 continue
             done.add((i, e))
-            ramps.setdefault(i, []).append((e, d, delta, ramp))
+            ramps.setdefault(i, []).append((e, d, target, ramp))
             far = d + float(P.length[i])
             other = keys[i][0 if e else 1]  # the node at the line's far end
             if far < ramp:
                 for j in at_node.get((other, bool(rail[i])), []):
                     if j != i:
                         heapq.heappush(heap, (far, j, 0 if keys[j][0] == other else 1))
+    # each point blends towards the deck height, not by the gap at the deck end: a track end in a street
+    # cutting (203 m) under a slab at 212 m added +9 m along a ramp whose track was already at 210 m, and
+    # the throat tracks stood up to 4 m apart side by side (user 2026-12-03)
     for i, rs in ramps.items():
         n, length = int(P.count[i]), float(P.length[i])
         s = np.minimum(np.arange(n) * STEP_M, length)
+        seg = P.h[P.start[i] : P.start[i] + n]
         num, den = np.zeros(n), np.zeros(n)
-        for e, d, delta, ramp in rs:
+        for e, d, target, ramp in rs:
             w = np.clip(1.0 - (d + (length - s if e else s)) / ramp, 0.0, 1.0)
-            num += w * delta
+            num += w * (target - seg)
             den += w
-        P.h[P.start[i] : P.start[i] + n] += np.where(den > 0, num / np.maximum(den, 1.0), 0.0)
+        seg += np.where(den > 0, num / np.maximum(den, 1.0), 0.0)
     return len(sources)
 
 

@@ -9,7 +9,8 @@ its last 27 m: a hill down to the water (user 2026-12-03).
 - `probe_land_ends`: a loose end (no ground line continues from it) lying on the deck beside another
   member of its group is no land end (a track piece on the Negrelli viaduct whose ends meet nothing
   pulled the deck down to the street mid-viaduct); a land end whose graded ground line (road or track)
-  rises sharply just past it (more than PROBE_RISE_M within PROBE_M) takes the height at the top.
+  rises sharply just past it (more than PROBE_RISE_M within PROBE_M) takes the height at the top, and
+  a slab's plane (lines.fit_plane) is fitted again through its raised ends.
 - `meet_deck_ends`: graded ground lines at a deck end ease into the deck's height along the connected
   ground network at the line's grade limit (an embankment ramp, no step), the way
   grading.meet_slab_decks does for slab decks.
@@ -29,6 +30,7 @@ from . import lines as ln
 
 PROBE_M = np.array([3.0, 6.0, 9.0, 12.0, 15.0])  # samples along the ground line past a land end
 PROBE_RISE_M = 2.5  # a rise of more than this within 15 m is a wall or an abutment edge, not a street
+SLAB_PROBE_RISE_M = 0.5  # a slab end (a bridge over a street) sits in the cutting: take the bank top
 JOIN_M = 0.5
 RAIL_GRADE = 0.035
 ROAD_GRADE = 0.08
@@ -85,8 +87,9 @@ def probe_land_ends(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dic
     heads = np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)])
     from_end = np.concatenate([np.zeros(len(rows), dtype=bool), np.ones(len(rows), dtype=bool)])
     tree = shapely.STRtree(heads)
+    refit: set[int] = set()
     for gid, (pts, hs) in bh.ends.items():
-        if gid in bh.planes or not len(pts):
+        if not len(pts):
             continue
         for j, p in enumerate(pts):
             hit = tree.query(shapely.Point(p), predicate="dwithin", distance=JOIN_M)
@@ -103,11 +106,25 @@ def probe_land_ends(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dic
                 v = grading.sample_dem(dem, shapely.get_x(q), shapely.get_y(q))
                 if np.isfinite(v).any():
                     top = max(top, float(np.nanmax(v)))
-            if np.isfinite(here) and top - here > PROBE_RISE_M and top + ln.BRIDGE_CLEARANCE > hs[j]:
+            rise = SLAB_PROBE_RISE_M if gid in bh.planes else PROBE_RISE_M
+            if np.isfinite(here) and top - here > rise and top + ln.BRIDGE_CLEARANCE > hs[j]:
                 up = round(float(top + ln.BRIDGE_CLEARANCE - hs[j]), 1)
                 counts["land_ends_raised_x_z_m"].append([round(float(p[0])), round(float(p[1])), up])
                 hs[j] = top + ln.BRIDGE_CLEARANCE
                 counts["land_ends_raised"] += 1
+                if gid in bh.planes:
+                    refit.add(gid)
+    # a slab's plane goes through its ends: the station throat over Seifertova tilted 10 % across the
+    # tracks (ends at 203.5 m in the street cutting, the tracks at 210 m), and every track ribbon, level
+    # across its width, stood a step above its neighbour (user 2026-12-03)
+    all_geoms = lines["geometry"].to_numpy()
+    kind = lines["kind"].to_numpy()
+    for gid in refit:
+        pts, hs = bh.ends[gid]
+        mem = bh.group == gid
+        grade = ln.RAIL_SLAB_GRADE if (kind[mem] == ln.KIND_RAIL).all() else None
+        bh.planes[gid] = ln.fit_plane(all_geoms[mem], pts, hs, dem, grade)
+    counts["slab_planes_refit"] = len(refit)
     counts["land_ends_raised_x_z_m"] = counts["land_ends_raised_x_z_m"][:20]
     return counts
 

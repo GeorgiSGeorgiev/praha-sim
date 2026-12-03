@@ -34,7 +34,9 @@ from ..pack import (
     grading,
     meta,
     sim_pack,
+    slabs,
     tram_join,
+    underpass,
     walls,
     water,
 )
@@ -168,6 +170,9 @@ def run(ctx: Context) -> StageReport:
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
     )
     rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf)
+    # roads run straight under decks (no DTM hump) and decks clear a van over them (pack/underpass.py)
+    rep.counts["underpass"] = underpass.lower_roads_under_decks(profiles, lines, bh, dem)
+    rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
     row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
@@ -204,7 +209,16 @@ def run(ctx: Context) -> StageReport:
         r[0] = int(prep.b["building_id"].iat[r[0]])
     th = ln.tunnel_heights(lines, profiles, dem)
     rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
+    # one slab under each multi-track railway bridge, filling between the track decks (pack/slabs.py)
+    slab_list = slabs.slab_outlines(lines, bh, dem)
+    rep.counts["deck_slab_railings_cleared"] = slabs.clear_inner_railings(lines, bh, slab_list)
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
+    for lod, per_tile in per_lod.items():
+        slabs.add_to_tiles(per_tile, slab_list, lod)
+    rep.counts["deck_slabs"] = {
+        "count": len(slab_list),
+        "x_z_verts": [[round(float(c)) for c in r.mean(axis=0)] + [len(r)] for _, r, _ in slab_list][:30],
+    }
 
     area_scene = to_scene(np.array([area_polygon(ctx)], dtype=object))[0]
     tiles = tiles_for_area(area_scene, TILE_BUFFER)

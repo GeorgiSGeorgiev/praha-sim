@@ -6,7 +6,6 @@ export const PARAPET: RGB = [146, 140, 128]; // stone and concrete bridge walls
 export const PARAPET_H = 1.1;
 export const PARAPET_T = 0.4;
 export const RAIL_W = 0.1; // rail head width drawn (m)
-export const RAIL_TOP = 0.1; // rails sit this far above the ballast ribbon
 /** Half gauge (m) by rail class: standard 1435 mm; narrow gauge (the Petřín funicular is 1000 mm). */
 export const HALF_GAUGE: Record<number, number> = {
   1: 0.7175,
@@ -69,7 +68,14 @@ export function parapets(
 }
 
 /** Two steel rails along a track centreline, at the given heights (LOD 0 only: they are 10 cm wide). */
-export function rails(m: Mesh, xs: number[], zs: number[], ys: number[], halfGauge: number): void {
+export function rails(
+  m: Mesh,
+  xs: number[],
+  zs: number[],
+  ys: number[],
+  halfGauge: number,
+  railTop: number,
+): void {
   const c = offsets(xs, zs, halfGauge);
   for (const side of [0, 2]) {
     const rx: number[] = [];
@@ -79,7 +85,7 @@ export function rails(m: Mesh, xs: number[], zs: number[], ys: number[], halfGau
       rz.push(c[k * 4 + side + 1]!);
     }
     const off = offsets(rx, rz, RAIL_W / 2);
-    const top = ys.map((y) => y + RAIL_TOP);
+    const top = ys.map((y) => y + railTop);
     strip(m, off, top, top, STEEL);
   }
 }

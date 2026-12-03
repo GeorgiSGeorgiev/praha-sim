@@ -19,6 +19,7 @@ import {
   rails,
 } from './ribbon-details';
 import type { MeshBuffers } from './terrain-mesh';
+import { RAIL_LIFT, RAIL_TOP, ROAD_LIFT, TRAM_LIFT, TRAM_RAIL_TOP } from '../surface';
 
 export { Mesh, offsets } from './ribbon-mesh';
 
@@ -134,8 +135,8 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
   return out;
 }
 
-const ROAD_LIFT = 0.25;
-const RAIL_LIFT = 0.32;
+/** Rail class of a tram track (docs/schemas.md). */
+const RAIL_CLS_TRAM = 2;
 
 const ASPHALT_MAJOR: RGB = [72, 74, 78];
 const ASPHALT: RGB = [84, 86, 90];
@@ -240,7 +241,10 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     const bridge = (L.flags[i]! & LFLAG.bridge) !== 0 && (L.flags[i]! & LFLAG.heights) !== 0;
     const half = L.width[i]! / 8;
     const { color } = style(i);
-    const lift = L.kind[i] === LINE_KIND.rail ? RAIL_LIFT : ROAD_LIFT;
+    // a street tram track lies in the carriageway (cars and people cross it); other rail on ballast
+    const tram = L.kind[i] === LINE_KIND.rail && L.cls[i] === RAIL_CLS_TRAM;
+    const lift = tram ? TRAM_LIFT : L.kind[i] === LINE_KIND.rail ? RAIL_LIFT : ROAD_LIFT;
+    const railTop = tram ? TRAM_RAIL_TOP : RAIL_TOP;
     if (bridge) {
       const hs = hstarts[i]!;
       const ys: number[] = new Array(n);
@@ -252,7 +256,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         // tram tracks or a lane lying on a wider deck: its surface only, a hair above that deck
         const top = ys.map((y) => y + lift + 0.04);
         strip(bridges, off, top, top, color);
-        if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i));
+        if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i), railTop);
         continue;
       }
       const top = ys.map((y) => y + lift);
@@ -275,7 +279,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       // only on outer edges: no wall between a deck and the deck beside it
       const sides = { left: !(fl & LFLAG.noParapetLeft), right: !(fl & LFLAG.noParapetRight) };
       if (half > pt + 0.5) parapets(bridges, off, offsets(xs, zs, half - pt), top, ph, PARAPET, sides);
-      if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i));
+      if (railHalf(i)) rails(bridges, xs, zs, top, railHalf(i), railTop);
       continue;
     }
     const d = densify(xs, zs, null, step);
@@ -291,7 +295,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     strip(ground, off, yl, yr, color);
     if (railHalf(i) && !isUnderpass(i)) {
       const yc = yl.map((y, k) => (y + yr[k]!) / 2);
-      rails(steel, xs, zs, yc, railHalf(i));
+      rails(steel, xs, zs, yc, railHalf(i), railTop);
     }
     const fl = L.flags[i]!;
     if (fl & (LFLAG.portalStart | LFLAG.portalEnd)) {

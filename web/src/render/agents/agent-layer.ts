@@ -6,6 +6,7 @@
 // - far people: point sprites.
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
+import { drapeLift } from '../surface';
 import { FLAG_DRAPE, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
 import { isPedKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
@@ -251,7 +252,7 @@ export class AgentLayer {
       const x = sim.pos[o]!;
       const z = sim.pos[o + 2]!;
       if (Math.abs(x - cx) > draw || Math.abs(z - cz) > draw) continue;
-      const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) : sim.pos[o + 1]!;
+      const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) + drapeLift(sim.kind[s]!) : sim.pos[o + 1]!;
       if (Number.isNaN(y)) continue;
       const dx = x - cx;
       const dy = y - cy;

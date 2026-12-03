@@ -240,7 +240,7 @@ export class TrafficSystem implements SimSystem {
             toEnd < 20 &&
             V.wait[i]! < JUNCTION_MAX_WAIT_S &&
             toEnd > (v * v) / (2 * IDM.bMax) + 0.5 &&
-            !this.junctions!.free(l, n, this.t)
+            !this.junctions!.free(l, n, this.t, i)
           ) {
             // a conflicting movement holds the junction: wait at the stop line
             gap = Math.max(toEnd - 1, 0);
@@ -282,6 +282,8 @@ export class TrafficSystem implements SimSystem {
       V.s[i] = V.s[i]! + this.dvds[1]!;
       if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
       else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
+      // still in the junction box (rear within 8 m of its entry): keep the movement reserved
+      if (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8) this.junctions!.hold(V.prev[i]!, l, this.t, i);
       if (V.s[i]! >= len) this.advance(w, i);
     }
     const tmp = this.eta;
@@ -344,7 +346,7 @@ export class TrafficSystem implements SimSystem {
       return;
     }
     this.entered[nk] = this.substep;
-    this.junctions!.reserve(l, n, this.t, V.len[i]!, V.v[i]!);
+    this.junctions!.reserve(l, n, this.t, V.len[i]!, V.v[i]!, i);
     V.prev[i] = l;
     V.obs[i] = Infinity;
     V.s[i] = over;

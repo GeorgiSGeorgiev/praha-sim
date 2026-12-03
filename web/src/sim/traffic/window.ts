@@ -85,9 +85,9 @@ export class TrafficWindow {
       if (m !== (l ^ 1)) total += this.demand.turnWeight(m, hour);
     }
     if (total <= 0) {
-      // dead end: small roads end in a garage or yard (sink); bigger ones turn back
-      if (L.cls[l]! >= 7 || !L.valid[l ^ 1]) return SINK;
-      return l ^ 1;
+      // dead end: the vehicle leaves there (a garage, a yard, a car park). Before 2026-12-03 bigger
+      // roads turned back on the spot, which looked like cars reversing (user item 7).
+      return SINK;
     }
     let r = w.rng.next() * total;
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {

@@ -170,17 +170,35 @@ def run(ctx: Context) -> StageReport:
     rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
+    row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
+    notable_rows: dict[str, list[int]] = {}
+    for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
+        if isinstance(nid, str) and bid in row_of.index:
+            notable_rows.setdefault(nid, []).append(int(row_of[bid]))
+
+    # IPR bodies a landmark model replaces or clips lift no deck: the deck by the 1970s station hall
+    # was raised 5.5 m over the hall's IPR body, which the landmark's deck hall hides (user 2026-12-03)
+    def dem_at(x: float, z: float) -> float:
+        return float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0])
+
+    _, pre_flags, _ = landmarks.build(
+        load_curated("landmark_models"), prep.b, notable_rows, dem_at, None, (prep.faces, prep.face_start)
+    )
+    by_landmark = (pre_flags & (landmarks.FLAG_LM_HIDE | landmarks.FLAG_LM_CLIP)) != 0
+    rep.counts["deck_lift_skips_landmark_bodies"] = int(by_landmark.sum())
+
+    def lift_tops() -> np.ndarray:
+        return np.where(by_landmark, -np.inf, prep.b["ridge_abs"].to_numpy(dtype=float))
+
     # buildings under a deck stay below it (pack/deck_caps.py); a deck over a low house is raised instead
     rep.counts["deck_caps_before_lift"] = deck_caps.apply(lines, bh, dem, prep)
     # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
-    rep.counts |= bridge_lift.building_lifts(
-        lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
-    )
+    rep.counts |= bridge_lift.building_lifts(lines, bh, dem, prep.b["fp"].to_numpy(), lift_tops())
     # whatever still stands within 0.6 m of the deck as drawn (a lift is tapered at the land ends)
     rep.counts["deck_caps_after_lift"] = deck_caps.apply(lines, bh, dem, prep, lifted=True)
     # a building that cannot be capped (the main-station hall) gets the deck raised over its footprint
     rep.counts["deck_clearance"] = bridge_lift.building_clearance(
-        lines, bh, dem, prep.b["fp"].to_numpy(), prep.b["ridge_abs"].to_numpy(dtype=float)
+        lines, bh, dem, prep.b["fp"].to_numpy(), lift_tops()
     )
     for r in rep.counts["deck_clearance"]["clearance_largest_area"]:
         r[0] = int(prep.b["building_id"].iat[r[0]])
@@ -214,16 +232,11 @@ def run(ctx: Context) -> StageReport:
     rep.counts["ground_alignment"] = alignment.offsets(check, inp.ipr, inp.osm, lines)
 
     # landmarks: own parametric models replace or clip the generic massing (pack/landmarks.py)
-    row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
-    notable_rows: dict[str, list[int]] = {}
-    for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
-        if isinstance(nid, str) and bid in row_of.index:
-            notable_rows.setdefault(nid, []).append(int(row_of[bid]))
     lm_json, lm_flags, lm_owner = landmarks.build(
         load_curated("landmark_models"),
         prep.b,
         notable_rows,
-        lambda x, z: float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0]),
+        dem_at,
         ln.deck_height(lines, bh, dem),
         (prep.faces, prep.face_start),
         ln.deck_snapper(lines, bh, dem),

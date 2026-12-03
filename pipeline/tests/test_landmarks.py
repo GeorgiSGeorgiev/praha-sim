@@ -161,8 +161,9 @@ def test_deck_hall_roof_meets_the_forecourt_and_domes_sit_on_it():
     out, flags, _ = lm.build([_rec("station", [hall, dome])], b, {}, ground_at=lambda _x, _z: 210.0)
     assert flags[0] & lm.FLAG_LM_HIDE
     h, d = out["landmarks"][0]["parts"]
-    assert h["roof"] == "flat" and abs(200.0 + h["roofTop"] - 210.15) < 0.01  # under the road ribbon
-    assert abs(d["y0"] - 210.15) < 0.01 and abs(200.0 + d["roofTop"] - 213.45) < 0.01
+    # under the forecourt ground and the roads drawn on it (it showed through them in patches)
+    assert h["roof"] == "flat" and abs(200.0 + h["roofTop"] - 209.5) < 0.01
+    assert abs(d["y0"] - 209.5) < 0.01 and abs(200.0 + d["roofTop"] - 212.8) < 0.01
 
 
 def test_deck_hall_whose_ipr_body_starts_at_the_forecourt_stands_on_the_park():
@@ -189,8 +190,8 @@ def test_deck_hall_whose_ipr_body_starts_at_the_forecourt_stands_on_the_park():
     out, _, _ = lm.build([_rec("station", [hall, dome, stair])], b, {}, ground_at=ground_at)
     h, d, s = out["landmarks"][0]["parts"]
     g = out["landmarks"][0]["ground"]
-    assert h["y0"] == 200.0 and abs(g + h["roofTop"] - 210.15) < 0.01  # park floor, forecourt roof
-    assert abs(d["y0"] - 210.15) < 0.01 and abs(g + d["roofTop"] - 213.45) < 0.01  # on the deck
+    assert h["y0"] == 200.0 and abs(g + h["roofTop"] - 209.5) < 0.01  # park floor, under the forecourt
+    assert abs(d["y0"] - 209.5) < 0.01 and abs(g + d["roofTop"] - 212.8) < 0.01  # on the deck
     assert s["y0"] == 200.0 and abs(g + s["roofTop"] - 214.0) < 0.01  # from the park
 
 
@@ -208,7 +209,7 @@ def test_deck_hall_clips_a_larger_ipr_body_above_the_deck():
     out, flags, _ = lm.build([_rec("station", [hall])], b, {}, ground_at=lambda _x, _z: 210.0)
     assert not flags[0] & lm.FLAG_LM_HIDE and flags[0] & lm.FLAG_LM_CLIP
     (c,) = next(iter(out["clips"].values()))
-    assert abs(c[3] - (210.15 - lm.CLIP_BELOW_M)) < 0.01 and c[8] > 260.0  # from the deck up
+    assert abs(c[3] - (209.5 - lm.CLIP_BELOW_M)) < 0.01 and c[8] > 260.0  # from the deck up
     assert [d[2:4] for d in out["decks"]] == [[0, 1]]
 
 

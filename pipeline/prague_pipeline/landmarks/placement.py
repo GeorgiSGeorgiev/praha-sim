@@ -217,6 +217,9 @@ DECK_PCT = 90  # the deck meets the higher ground round it (a forecourt), not a 
 DECK_UNDER_ROAD_M = 0.1  # a hair below the road ribbons drawn on that ground (web ROAD_LIFT 0.25)
 DECK_MIN_M = 2.5
 DECK_LOW_PCT = 5  # the hall's floor: the low ground along its outline, not a single DEM pit
+DECK_GRID_M = 3.0  # ground samples inside the hall's outline
+DECK_BAND_M = 1.0  # inside samples this close to the forecourt level are the forecourt over the roof
+DECK_BELOW_GROUND_M = 0.5  # the roof stays this far under that ground and the roads drawn on it
 
 
 def _decks(parts: list[dict], ground: float, ground_at: Ground | None) -> float | None:
@@ -237,6 +240,18 @@ def _decks(parts: list[dict], ground: float, ground_at: Ground | None) -> float 
         if not len(ys):
             continue
         y = float(np.percentile(ys, DECK_PCT)) + ROAD_LIFT_M - DECK_UNDER_ROAD_M
+        # the forecourt on top is the ground with its paths and roads: the roof at that level showed
+        # through them in patches (user 2026-12-03), so it stays under the forecourt ground inside
+        # the outline; only the domes and the walls down to the park are seen
+        poly = _rect(p)
+        x0, z0, x1, z1 = poly.bounds
+        gx, gz = np.meshgrid(np.arange(x0, x1, DECK_GRID_M), np.arange(z0, z1, DECK_GRID_M))
+        inner = shapely.points(gx.ravel(), gz.ravel())
+        inner = inner[shapely.contains(poly, inner)]
+        yi = np.array([ground_at(q.x, q.y) for q in inner], dtype=float)
+        band = yi[np.isfinite(yi) & (yi >= y - ROAD_LIFT_M - DECK_BAND_M)]
+        if len(band):
+            y = min(y, float(np.percentile(band, 5)) - DECK_BELOW_GROUND_M)
         # the hall stands on the lowest ground along it (the park below the forecourt): the IPR body
         # there starts at the forecourt, so the landmark ground can be the deck level itself and the
         # hall was left a 7 m box over the forecourt that buried its domes (2026-12-03)

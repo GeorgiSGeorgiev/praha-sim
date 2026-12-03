@@ -1,0 +1,177 @@
+"""Where a bridge deck meets the ground: the height of its land ends and the graded lines easing into it.
+
+A land end (lines.bridge_heights) takes the DEM at the point where the OSM bridge way ends. Often that
+point lies at the foot of a quay wall or an abutment: the Výtoň railway bridge ends 10 m short of the
+Smíchov embankment, where the DEM is the riverside path (189 m) and the track 10 m on is at 197 m. The
+deck was pinned to 189.6 m there, so with the IPR deck fit (pack/deck_surface.py) it dropped 8 m in
+its last 27 m: a hill down to the water (user 2026-12-03).
+
+- `probe_land_ends`: a loose end (no ground line continues from it) lying on the deck beside another
+  member of its group is no land end (a track piece on the Negrelli viaduct whose ends meet nothing
+  pulled the deck down to the street mid-viaduct); a land end whose graded ground line (road or track)
+  rises sharply just past it (more than PROBE_RISE_M within PROBE_M) takes the height at the top.
+- `meet_deck_ends`: graded ground lines at a deck end ease into the deck's height along the connected
+  ground network at the line's grade limit (an embankment ramp, no step), the way
+  grading.meet_slab_decks does for slab decks.
+"""
+
+from __future__ import annotations
+
+import heapq
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from ..terrain import Grid
+from . import grading
+from . import lines as ln
+
+PROBE_M = np.array([3.0, 6.0, 9.0, 12.0, 15.0])  # samples along the ground line past a land end
+PROBE_RISE_M = 2.5  # a rise of more than this within 15 m is a wall or an abutment edge, not a street
+JOIN_M = 0.5
+RAIL_GRADE = 0.035
+ROAD_GRADE = 0.08
+RAMP_MAX_M = 250.0
+LOOSE_GAP_M = 4.0  # a loose end this close to another deck of its group lies on the bridge
+
+
+def _drop_loose_ends(lines: pd.DataFrame, bh: ln.BridgeHeights) -> list:
+    """Remove land ends no ground line continues from that lie on the deck beside another member."""
+    kind = lines["kind"].to_numpy()
+    geoms = lines["geometry"].to_numpy()
+    bridge = lines["bridge"].to_numpy(dtype=bool)
+    ground = np.flatnonzero(np.isin(kind, (ln.KIND_ROAD, ln.KIND_RAIL)) & ~bridge)
+    heads = shapely.STRtree(
+        np.concatenate([shapely.get_point(geoms[ground], 0), shapely.get_point(geoms[ground], -1)])
+    )
+    dropped = []
+    for gid, (pts, hs) in list(bh.ends.items()):
+        if gid in bh.planes or len(pts) < 3:
+            continue
+        mg = geoms[np.flatnonzero(bh.group == gid)]
+        keep = np.ones(len(pts), dtype=bool)
+        for j, p in enumerate(pts):
+            pt = shapely.Point(p)
+            if len(heads.query(pt, predicate="dwithin", distance=JOIN_M)):
+                continue
+            d = shapely.distance(mg, pt)
+            if (d[d >= 0.2] < LOOSE_GAP_M).any():
+                keep[j] = False
+        if 2 <= keep.sum() < len(pts):
+            bh.ends[gid] = (pts[keep], hs[keep])
+            dropped += [[round(float(x)), round(float(z))] for x, z in pts[~keep]]
+    return dropped
+
+
+def _graded(lines: pd.DataFrame) -> np.ndarray:
+    kind = lines["kind"].to_numpy()
+    cls = lines["cls"].to_numpy()
+    return ~lines["bridge"].to_numpy(dtype=bool) & (
+        ((kind == ln.KIND_ROAD) & (cls <= grading.GRADE_MAX_ROAD_CLASS)) | (kind == ln.KIND_RAIL)
+    )
+
+
+def probe_land_ends(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dict:
+    """Raise land ends at the foot of a wall to the top of it (in place, before the deck fit)."""
+    counts: dict = {"land_ends_raised": 0, "land_ends_raised_x_z_m": []}
+    loose = _drop_loose_ends(lines, bh) if bh.ends else []
+    counts["loose_ends_dropped"] = len(loose)
+    counts["loose_ends_x_z"] = loose[:20]
+    rows = np.flatnonzero(_graded(lines))
+    if not len(rows) or not bh.ends:
+        return counts
+    geoms = lines["geometry"].to_numpy()[rows]
+    heads = np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)])
+    from_end = np.concatenate([np.zeros(len(rows), dtype=bool), np.ones(len(rows), dtype=bool)])
+    tree = shapely.STRtree(heads)
+    for gid, (pts, hs) in bh.ends.items():
+        if gid in bh.planes or not len(pts):
+            continue
+        for j, p in enumerate(pts):
+            hit = tree.query(shapely.Point(p), predicate="dwithin", distance=JOIN_M)
+            if not len(hit):
+                continue
+            here = float(grading.sample_dem(dem, p[:1], p[1:])[0])
+            top = here
+            for k in hit.tolist():
+                g = geoms[k % len(rows)]
+                s = np.minimum(PROBE_M, g.length)
+                if from_end[k]:
+                    s = g.length - s
+                q = shapely.line_interpolate_point(g, s)
+                v = grading.sample_dem(dem, shapely.get_x(q), shapely.get_y(q))
+                if np.isfinite(v).any():
+                    top = max(top, float(np.nanmax(v)))
+            if np.isfinite(here) and top - here > PROBE_RISE_M and top + ln.BRIDGE_CLEARANCE > hs[j]:
+                up = round(float(top + ln.BRIDGE_CLEARANCE - hs[j]), 1)
+                counts["land_ends_raised_x_z_m"].append([round(float(p[0])), round(float(p[1])), up])
+                hs[j] = top + ln.BRIDGE_CLEARANCE
+                counts["land_ends_raised"] += 1
+    counts["land_ends_raised_x_z_m"] = counts["land_ends_raised_x_z_m"][:20]
+    return counts
+
+
+def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dict:
+    """Graded lines touching a (non-slab) deck end ease into its height (in place on P.h)."""
+    counts = {"deck_ends_met": 0, "deck_end_gap_max_m": 0.0}
+    if P is None or not len(P):
+        return counts
+    rows = np.flatnonzero(lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0))
+    rows = rows[~np.isin(bh.group[rows], list(bh.planes)) & ~np.isin(rows, list(bh.hung))]
+    if "deck_drop" in lines:
+        rows = rows[~lines["deck_drop"].to_numpy(dtype=bool)[rows]]
+    if not len(rows):
+        return counts
+    geoms = lines["geometry"].to_numpy()
+    ends = np.concatenate([shapely.get_point(geoms[rows], 0), shapely.get_point(geoms[rows], -1)])
+    end_rows = np.concatenate([rows, rows])
+    tree = shapely.STRtree(ends)
+    rail = P.rail if P.rail is not None else np.zeros(len(P), dtype=bool)
+    keys = [
+        (grading._end_key(shapely.get_point(g, 0)), grading._end_key(shapely.get_point(g, -1)))
+        for g in P.geoms
+    ]
+    at_node: dict[tuple[tuple[float, float], bool], list[int]] = {}
+    for i, (ka, kb) in enumerate(keys):
+        at_node.setdefault((ka, bool(rail[i])), []).append(i)
+        at_node.setdefault((kb, bool(rail[i])), []).append(i)
+    sources = []
+    for i, g in enumerate(P.geoms):
+        for at_end in (False, True):
+            p = shapely.get_point(g, -1 if at_end else 0)
+            hit = tree.query_nearest(p, max_distance=grading.DECK_JOIN_M)
+            if not len(hit):
+                continue
+            row = int(end_rows[int(hit[0])])
+            target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
+            seg = P.h[P.start[i] : P.start[i] + P.count[i]]
+            v0 = float(seg[-1] if at_end else seg[0])
+            if np.isfinite(target) and np.isfinite(v0) and abs(target - v0) > 0.05:
+                sources.append((i, int(at_end), target, target - v0))
+    for i0, e0, target, delta in sources:
+        grade = RAIL_GRADE if rail[i0] else ROAD_GRADE
+        ramp = min(abs(delta) / grade, RAMP_MAX_M)
+        sign = 1.0 if delta > 0 else -1.0
+        done: set[tuple[int, int]] = set()
+        heap = [(0.0, i0, e0)]
+        while heap:
+            d, i, e = heapq.heappop(heap)
+            if d >= ramp or (i, e) in done:
+                continue
+            done.add((i, e))
+            n, length = int(P.count[i]), float(P.length[i])
+            s = np.minimum(np.arange(n) * grading.STEP_M, length)
+            dist = d + (length - s if e else s)
+            env = target - sign * grade * dist
+            seg = P.h[P.start[i] : P.start[i] + n]
+            seg[:] = np.maximum(seg, env) if sign > 0 else np.minimum(seg, env)
+            far = d + length
+            other = keys[i][0 if e else 1]
+            if far < ramp:
+                for j in at_node.get((other, bool(rail[i])), []):
+                    if j != i:
+                        heapq.heappush(heap, (far, j, 0 if keys[j][0] == other else 1))
+        counts["deck_ends_met"] += 1
+        counts["deck_end_gap_max_m"] = max(counts["deck_end_gap_max_m"], round(abs(delta), 2))
+    return counts

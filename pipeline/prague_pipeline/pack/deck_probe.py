@@ -17,7 +17,7 @@ from ..fetch.common import ensure
 from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer
 from ..terrain import load_dem
-from . import deck_surface, meta, tram_join
+from . import deck_ends, deck_surface, meta, tram_join
 from . import lines as ln
 from .grading import sample_dem
 
@@ -43,6 +43,7 @@ def profile(ctx: Context, needle: str) -> int:
     lines, _ = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     lines = ln.bridge_neighbours(lines)
     bh = ln.bridge_heights(lines, dem)
+    print("[pp] land ends:", deck_ends.probe_land_ends(lines, bh, dem))
     print("[pp] hung:", deck_surface.hang_decks(lines, bh, dem))
     surf, info = deck_surface.read_surface(
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, 300.0)

@@ -27,6 +27,7 @@ from ..pack import (
     alignment,
     bridge_lift,
     deck_caps,
+    deck_ends,
     deck_surface,
     extras,
     facade_pack,
@@ -159,6 +160,8 @@ def run(ctx: Context) -> StageReport:
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
+    # land ends at the foot of a quay wall take the height at its top (pack/deck_ends.py)
+    rep.counts["deck_land_ends"] = deck_ends.probe_land_ends(lines, bh, dem)
     # decks on IPR's 3D bridge model; Metro C hung inside the Nusle bridge (pack/deck_surface.py)
     rep.counts["deck_hung"] = deck_surface.hang_decks(lines, bh, dem)
     surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
@@ -166,6 +169,7 @@ def run(ctx: Context) -> StageReport:
     )
     rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
+    rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
     # buildings under a deck stay below it (pack/deck_caps.py); a deck over a low house is raised instead
     rep.counts["deck_caps_before_lift"] = deck_caps.apply(lines, bh, dem, prep)
     # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)

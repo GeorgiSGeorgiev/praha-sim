@@ -165,11 +165,36 @@ def remap(dist_cm: np.ndarray, maps: Maps | None) -> np.ndarray:
     return np.interp(dist_cm / 100.0, maps.old, maps.new) * 100.0
 
 
+ENCLOSED_GAP_M = 80.0  # an open stretch this short between a girder deck and a tunnel is the abutment
+
+
+def _enclosed_gaps(xz: np.ndarray, open_: np.ndarray, hung: np.ndarray) -> np.ndarray:
+    """Runs of `open_` vertices at most ENCLOSED_GAP_M long that touch a `hung` vertex at either end."""
+    out = np.zeros(len(xz), dtype=bool)
+    i = 0
+    while i < len(xz):
+        if not open_[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(xz) and open_[j + 1]:
+            j += 1
+        length = float(np.hypot(*np.diff(xz[i : j + 1], axis=0).T).sum()) if j > i else 0.0
+        touch = (i > 0 and hung[i - 1]) or (j + 1 < len(xz) and hung[j + 1])
+        if touch and length <= ENCLOSED_GAP_M:
+            out[i : j + 1] = True
+        i = j + 1
+    return out
+
+
 def metro_flags(
     snapper: ShapeSnapper, hm: sh.HeightModel, p_scene: np.ndarray, p_5514: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Metro shape vertices: (scene vertices, heights, flags). Underground everywhere except where the
-    nearest OSM subway way is not a tunnel (a bridge such as the Nusle bridge, or a surface section)."""
+    nearest OSM subway way is not a tunnel (a bridge, or a surface section). A deck hung inside a higher
+    deck (Metro C in the Nusle bridge's box girder) is enclosed: it keeps its deck height but counts as
+    underground (seen in the x-ray view, its tube joining the tunnels), and so does a short open stretch
+    between it and a tunnel mouth (the abutment)."""
     e, n = scene_to_krovak(p_scene[:, 0], p_scene[:, 1])
     surf = snapper.process_metro_in(np.column_stack([e, n]))
     if surf.any():
@@ -179,15 +204,23 @@ def metro_flags(
     _, f = sh.annotate(hm, p_scene, "metro")
     anchor_y = np.full(len(p_scene), np.nan)
     ground = hm.ground(p_scene)
+    enclosed = np.zeros(len(p_scene), dtype=bool)
+    anchor = surf.copy()
     if surf.any():
         y_r, f_r = sh.annotate(hm, p_scene, "rail")
         f[surf] = f_r[surf]
         deck = surf & (y_r != sh.DRAPE)
+        hung = deck & hm.on_hung_deck(p_scene)
+        enclosed = hung | _enclosed_gaps(p_scene, surf & ~deck, hung)
+        anchor = surf & ~(enclosed & ~deck)  # the abutment follows the profile between deck and tunnel
         anchor_y[deck] = y_r[deck].astype(float) / 100 + sh.H_OFFSET_M
-        anchor_y[surf & ~deck] = ground[surf & ~deck]  # a surface section: the track lies on the ground
+        open_ = surf & ~deck & ~enclosed
+        anchor_y[open_] = ground[open_]  # a surface section: the track lies on the ground
     # underground: a smooth profile at the line's depth, easing into the deck and surface sections
-    y_m = mp.underground(p_scene, ground, snapper.metro_depth(np.column_stack([e, n])), surf, anchor_y)
+    y_m = mp.underground(p_scene, ground, snapper.metro_depth(np.column_stack([e, n])), anchor, anchor_y)
     y = sh.to_u16(np.nan_to_num(y_m, nan=sh.H_OFFSET_M))
     if surf.any():
-        y[surf] = y_r[surf]  # decks keep their exact packed height, surface sections stay draped
+        keep = surf & ~(enclosed & ~deck)
+        y[keep] = y_r[keep]  # decks keep their exact packed height, surface sections stay draped
+        f[enclosed] |= sh.V_UNDER
     return p_scene, y, f

@@ -84,6 +84,18 @@ class HeightModel:
         out[i[ok]] = (reach[j[ok]] - DECK_SLACK_M) * 2
         return out
 
+    def on_hung_deck(self, xz: np.ndarray, kind: int = ln.KIND_RAIL) -> np.ndarray:
+        """Per vertex: it lies on a deck hung inside a higher one (Metro C in the Nusle bridge girder)."""
+        rows, reach, tree = self.deck[kind]
+        out = np.zeros(len(xz), dtype=bool)
+        hung = getattr(self.bh, "hung", {})
+        if not hung:
+            return out
+        i, j, dist = self._nearest(tree, xz, float(reach.max()) if len(reach) else 0.0)
+        ok = dist <= reach[j] if len(j) else np.zeros(0, bool)
+        out[i[ok]] = np.isin(rows[j[ok]], list(hung))
+        return out
+
     def deck_heights(self, xz: np.ndarray, kind: int, gate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """(y metres, on a deck) for the vertices where `gate` is true and a deck of `kind` is under them."""
         rows, reach, tree = self.deck[kind]

@@ -7,8 +7,8 @@ import pandas as pd
 import shapely
 from shapely.geometry import LineString
 
+from prague_pipeline.pack import grading, slabs
 from prague_pipeline.pack import lines as ln
-from prague_pipeline.pack import slabs
 from tests.test_underpass import _dem
 
 
@@ -60,3 +60,24 @@ def test_tracks_inside_a_slab_lose_their_railings_on_the_inner_sides():
     both = ln.FLAG_NO_PARAPET_LEFT | ln.FLAG_NO_PARAPET_RIGHT
     assert f[1] & both == both  # the middle track: the slab runs on at both sides
     assert f[0] & both != both and f[2] & both != both  # the outer tracks keep their outer railing
+
+
+def test_a_track_crossing_under_the_slab_is_not_ramped_up_to_it():
+    dem, df = _dem(), _fan()
+    # a ground track along x passing just off the slab's south end (a node within reach of its end)
+    cross = pd.DataFrame(
+        {
+            "geometry": [LineString([(-40.0, -16.5), (-4.5, -16.5)])],
+            "kind": ln.KIND_RAIL,
+            "cls": 1,
+            "bridge": False,
+            "drivable": False,
+            "width_m": 3.2,
+            "layer": 0,
+        }
+    )
+    df = pd.concat([df, cross], ignore_index=True)
+    P = grading.profiles(df, dem)
+    pidx = {int(r): i for i, r in enumerate(P.row)}
+    assert not grading.continues_deck(P, pidx[len(df) - 1], True, df, 0)
+    assert grading.continues_deck(P, pidx[3], True, df, 0)  # the ground track running onto deck 0

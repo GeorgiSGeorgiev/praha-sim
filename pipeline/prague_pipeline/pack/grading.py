@@ -188,6 +188,32 @@ def _end_key(p) -> tuple[float, float]:
     return (round(p.x, 1), round(p.y, 1))
 
 
+CONTINUE_COS = 0.7  # a ground line continues a deck when it heads along it at its end
+
+
+def continues_deck(P: Profiles, i: int, at_end: bool, lines: pd.DataFrame, row: int) -> bool:
+    """Ground line `i` (its start or end) carries on deck `row`: same kind and class, heading along it.
+    A tram passing under the main station throat had a node within DECK_JOIN_M of a slab end and was
+    ramped 9 m up to the railway deck (2026-12-03)."""
+    if P.row is not None:
+        src = int(P.row[i])
+        for col in ("kind", "cls"):
+            if col in lines and lines[col].iat[src] != lines[col].iat[row]:
+                return False
+    g = P.geoms[i]
+    L = float(g.length)
+    a = g.interpolate(L if at_end else 0.0)
+    b = g.interpolate(max(L - 4.0, 0.0) if at_end else min(4.0, L))
+    d = lines["geometry"].iat[row]
+    q = d.project(a)
+    u = d.interpolate(max(q - 2.0, 0.0))
+    v = d.interpolate(min(q + 2.0, d.length))
+    ax, az = a.x - b.x, a.y - b.y
+    dx, dz = v.x - u.x, v.y - u.y
+    n = float(np.hypot(ax, az) * np.hypot(dx, dz))
+    return n == 0.0 or abs(ax * dx + az * dz) / n >= CONTINUE_COS
+
+
 def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
     """Ground tracks and roads that run onto a slab bridge (a short multi-track deck that is one
     plane, lines.BridgeHeights.planes) take the deck's height at their end and ease into it, so the
@@ -222,6 +248,8 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
             if not len(hit):
                 continue
             row = int(end_rows[int(hit[0])])
+            if not continues_deck(P, i, at_end, lines, row):
+                continue
             target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
             seg = P.h[P.start[i] : P.start[i] + P.count[i]]
             v0 = seg[-1] if at_end else seg[0]

@@ -161,6 +161,8 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             if not len(hit):
                 continue
             row = int(end_rows[int(hit[0])])
+            if not grading.continues_deck(P, i, at_end, lines, row):
+                continue
             target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
             seg = P.h[P.start[i] : P.start[i] + P.count[i]]
             v0 = float(seg[-1] if at_end else seg[0])

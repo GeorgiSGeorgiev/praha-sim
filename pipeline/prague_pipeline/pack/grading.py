@@ -312,9 +312,17 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
         return 0
     n = _grade_lines(P, h, x, z, cell)
     if P.portals:
-        from .portals import shape_terrain
+        from .portals import BANK_LINE_GAP_M, shape_terrain
 
-        n += shape_terrain(P.portals, h, x, z, cell)
+        def on_line(px: np.ndarray, pz: np.ndarray) -> np.ndarray:
+            (src, line), dist = P.tree.query_nearest(
+                shapely.points(px, pz), max_distance=20.0, return_distance=True, all_matches=False
+            )
+            out = np.zeros(len(px), dtype=bool)
+            out[src] = dist - P.half[line] < BANK_LINE_GAP_M
+            return out
+
+        n += shape_terrain(P.portals, h, x, z, cell, on_line)
     return n
 
 

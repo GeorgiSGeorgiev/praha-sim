@@ -56,3 +56,55 @@ def test_no_hill_over_a_tube_that_runs_under_a_rail_yard():
     q = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=100.0)
     approach = np.array([shapely.LineString([(-60, 0), (0, 0)])])  # its own approach only
     assert mark_cover([q], approach) == 0 and q.cover
+
+
+def test_ground_behind_a_headwall_reaches_its_top_also_under_a_rail_yard():
+    p = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=100.0, cover=False)
+    x = np.array([6.0, 6.0, 30.0])
+    z = np.array([0.0, 5.0, 0.0])
+    h = np.array([103.0, 103.0, 103.0])
+    shape_terrain([p], h, x, z, cell=5.0)
+    assert h[0] >= p.crown + 2.0 - 1e-6 and h[1] >= p.crown + 2.0 - 1e-6  # the wall's back is buried
+    assert h[2] == 103.0  # further back the yard keeps its ground
+
+
+def test_banks_beside_the_cutting_rise_smoothly_but_not_on_a_road_or_into_a_hill():
+    p = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 0, track=100.0)
+    top = p.crown + 2.0
+    x = np.array([-4.0, -20.0, -4.0, -4.0, -60.0])
+    z = np.array([8.0, 8.0, -8.0, 9.0, 8.0])
+    h = np.array([101.0, 101.0, 101.0, 120.0, 101.0])
+
+    def on_line(px, pz):
+        return np.isclose(pz, -8.0)  # a street runs along that side
+
+    shape_terrain([p], h, x, z, cell=5.0, on_line=on_line)
+    assert abs(h[0] - (top - 4 * 0.25)) < 0.5  # beside the wall: near its top
+    assert 101.0 < h[1] < h[0]  # falling towards the open
+    assert h[2] <= 101.0  # the street is not raised (the cutting may still blend it down)
+    assert h[3] > h[0] + 5  # a hill higher than the bank stays a hill (the bank never lowers)
+    assert h[4] == 101.0  # beyond the bank's length: untouched
+
+
+def test_headwall_and_opening_lie_across_the_mouth():
+    from prague_pipeline.pack.portals import WALL_SIDE_M, headwall, opening
+
+    p = Portal(10.0, 0.0, 1.0, 0.0, 3.0, 1, track=100.0)
+    w, o = headwall(p), opening(p)
+    assert abs(w.length - 2 * (3.0 + WALL_SIDE_M)) < 1e-9 and abs(o.length - 6.0) < 1e-9
+    path_over = shapely.LineString([(0, 0), (20, 0)])  # along the track through the opening
+    path_side = shapely.LineString([(0, 3.8), (20, 3.8)])  # through the solid wall beside the arch
+    assert w.intersects(path_over) and o.intersects(path_over)
+    assert w.intersects(path_side) and not o.intersects(path_side)
+
+
+def test_a_tunnel_passing_under_a_mouth_does_not_turn_its_portal_round():
+    lines = _lines(
+        [
+            ([(-60, 0), (0, 0)], 1, False, True),  # the approach, its mouth at x = 0
+            ([(3, 0), (80, 0)], 3, False, False),  # its tunnel, mapped from 3 m in, runs on east
+            ([(1, -100), (1, 100)], 3, False, False),  # another tunnel crosses under, 1 m from the mouth
+        ]
+    )
+    (p,) = find_portals(lines)
+    assert p.dx > 0.9  # into its own tunnel (east), not along the other one

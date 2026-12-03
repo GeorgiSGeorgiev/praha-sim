@@ -11,6 +11,7 @@ from ..context import Context
 from ..io import read_layer
 from . import footfall as ff
 from . import peds_clip as pc
+from . import portals as pt
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene, scene_to_krovak
@@ -145,7 +146,9 @@ def _lines(geoms: np.ndarray, attr: dict[str, np.ndarray]) -> tuple[np.ndarray, 
     return parts[ok], {k: v[src[ok]] for k, v in attr.items()}
 
 
-def build(ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None = None) -> tuple[bytes, dict]:
+def build(
+    ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None = None, portals: list | None = None
+) -> tuple[bytes, dict]:
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
         gpkg, "ways", columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel"]
@@ -191,9 +194,23 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None =
     ke, kn = scene_to_krovak(node_m[:, 0], node_m[:, 1])
     boundary = boundary_mask(shapely.points(ke, kn), area_5514)
     out_polys, ys, e_from, e_to, e_type, e_side, e_width, e_flags = [], [], [], [], [], [], [], []
+    # no path through a tunnel portal's headwall (pack/portals.py): a path draped on the ground climbed
+    # the wall's face where the cutting meets the hill over the tube; a mapped tunnel may pass its opening
+    walls = [pt.headwall(q) for q in portals or []]
+    holes = [pt.opening(q) for q in portals or []]
+    wall_tree = shapely.STRtree(walls) if walls else None
+    dropped_portal = 0
     for src, seg, a, b in pieces:
         p = seg.copy()
         p[0], p[-1] = node_m[a], node_m[b]
+        if wall_tree is not None and len(p) >= 2:
+            line = shapely.LineString(p)
+            hit = wall_tree.query(line, predicate="intersects")
+            if len(hit) and not (
+                bool(attr_tunnel[src]) and all(shapely.intersects(line, holes[int(k)]) for k in hit)
+            ):
+                dropped_portal += 1
+                continue
         t = int(attr_type[src])
         br, tu = bool(attr_bridge[src]), bool(attr_tunnel[src])
         if br or tu:
@@ -277,6 +294,7 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None =
         "km_by_type": {int(t): round(float(length_m[types == t].sum() / 1000), 1) for t in np.unique(types)},
         "bridge_edges": int(sum(f & 1 for f in e_flags)),
         "underpass_edges": int(sum((f >> 1) & 1 for f in e_flags)),
+        "edges_dropped_portal_headwall": dropped_portal,
         "boundary_nodes": int(boundary.sum()),
         "edges_clipped_parapet": int(clip_p.sum()),
         "edges_clipped_building": int(clip_b.sum()),

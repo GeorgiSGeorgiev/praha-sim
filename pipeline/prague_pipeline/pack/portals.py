@@ -8,9 +8,13 @@ headwalls before.
 
 The terrain around a portal (a height field cannot hold a vertical face, so it is shaped to meet one):
 - in front, a cutting at track level, as wide as the portal plus its wing walls, CUT_M long;
+- beside the cutting, banks raised to a smooth slope from the headwall top falling BANK_FALL per metre
+  towards the open (never lowered, and not where a graded road or track owns the ground);
+- right behind the headwall, ground at its top (BACKFILL_M), also where the tube runs under other lines;
 - behind, the hill raised to cover the tube (crown + COVER_M) over the tunnel width plus a shoulder,
   from one terrain cell behind the headwall (the slope rises behind the wall, never across the
   opening) to COVER_DEPTH_M, blending back to the DEM.
+No pedestrian path crosses a headwall (pack/sim_peds.py), except a mapped tunnel through the opening.
 Trees standing in that footprint are dropped (pack: 14_pack).
 """
 
@@ -35,6 +39,20 @@ CUT_M = 14.0  # cutting at track level in front of the headwall
 CUT_SIDE_M = 2.5  # the cutting reaches this far beyond the opening (the wing walls stand there)
 BLEND_M = 8.0  # cover and cutting blend back to the DEM over this distance
 TREE_CLEAR_M = 6.0  # trees closer than this to the portal's footprint are removed
+WALL_T_M = 0.9  # headwall thickness (web tunnel-portal.ts WALL_T)
+WALL_SIDE_M = 1.2  # headwall beyond the opening on each side (web SIDE_M)
+# behind every headwall, also where the tube runs under other lines (no cover hill), the ground rises to
+# the wall's top: the yard portals by the main station stood free as boxes with their backs showing
+BACKFILL_M = 10.0
+BACKFILL_SIDE_M = 2.0  # beyond the headwall's ends
+BACKFILL_BLEND_M = 6.0
+# banks beside the approach cutting rise smoothly to the headwall top, falling BANK_FALL per metre in
+# front of it (raise only, away from other graded lines): the DTM banks were hilly and lower than the wall
+BANK_W = 12.0
+BANK_LEN = 30.0
+BANK_FALL = 0.25
+BANK_BLEND_M = 8.0
+BANK_LINE_GAP_M = 2.0  # ground within this of a graded road or track is that line's, not the bank
 
 
 @dataclass
@@ -74,35 +92,39 @@ def _mouths(lines: pd.DataFrame) -> list[tuple[float, float, int, float, np.ndar
     return out
 
 
-def _tunnel_dir(x: float, z: float, tree, tgeoms) -> np.ndarray | None:
-    """Direction into the tunnel whose end lies nearest to (x, z), or None."""
+def _tunnel_ends(tgeoms: np.ndarray) -> tuple[shapely.STRtree | None, np.ndarray]:
+    """Tunnel line ends and the direction into the tunnel at each (as the renderer's alignMouths)."""
+    pts, dirs = [], []
+    for g in tgeoms:
+        c = np.asarray(g.coords)
+        if len(c) < 2:
+            continue
+        for a, b in ((c[0], c[1]), (c[-1], c[-2])):
+            d = b - a
+            n = np.hypot(*d)
+            if n > 0.5:
+                pts.append(shapely.Point(a[0], a[1]))
+                dirs.append(d / n)
+    return (shapely.STRtree(pts) if pts else None), np.array(dirs).reshape(-1, 2)
+
+
+def _tunnel_dir(x: float, z: float, tree, dirs: np.ndarray) -> np.ndarray | None:
+    """Direction into the tunnel whose END lies nearest to (x, z), or None. Not the nearest tunnel
+    line: another tunnel passing under a mouth (the tram portal by the main station throat) gave the
+    far end of that line, and the cover and cutting were shaped the wrong way round (2026-12-03)."""
     if tree is None:
         return None
-    p = shapely.Point(x, z)
-    i = tree.query_nearest(p, max_distance=TUNNEL_NEAR_M)
-    if not len(i):
-        return None
-    c = np.asarray(tgeoms[int(i[0])].coords)
-    if len(c) < 2:
-        return None
-    # the end nearer the mouth, and the vertex a few metres in
-    if np.hypot(*(c[0] - (x, z))) <= np.hypot(*(c[-1] - (x, z))):
-        a, b = c[0], c[min(len(c) - 1, 1)]
-    else:
-        a, b = c[-1], c[max(0, len(c) - 2)]
-    d = b - a
-    n = np.hypot(*d)
-    return d / n if n > 0.5 else None
+    i = tree.query_nearest(shapely.Point(x, z), max_distance=TUNNEL_NEAR_M)
+    return dirs[int(i[0])] if len(i) else None
 
 
 def find_portals(lines: pd.DataFrame) -> list[Portal]:
     tun = lines[lines["kind"].isin([KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL])]
-    tgeoms = tun["geometry"].to_numpy()
-    tree = shapely.STRtree(tgeoms) if len(tgeoms) else None
+    tree, tdirs = _tunnel_ends(tun["geometry"].to_numpy())
     mouths = _mouths(lines)
     dirs = []
     for x, z, _k, _w, d in mouths:
-        t = _tunnel_dir(x, z, tree, tgeoms)
+        t = _tunnel_dir(x, z, tree, tdirs)
         dirs.append(
             t if t is not None else d
         )  # the ground line's own heading at its end runs into the tunnel
@@ -135,8 +157,11 @@ def find_portals(lines: pd.DataFrame) -> list[Portal]:
     return out
 
 
-def shape_terrain(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
-    """Cut the approach and cover the tube around each portal (heights `h` in place)."""
+def shape_terrain(
+    portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float, on_line=None
+) -> int:
+    """Cut the approach, raise its banks, back-fill the headwall and cover the tube around each portal
+    (heights `h` in place). `on_line(x, z)`: True where a graded line owns the ground (no bank there)."""
     changed = 0
     for p in portals:
         if not np.isfinite(p.track):
@@ -156,12 +181,34 @@ def shape_terrain(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.nda
             low = np.minimum(h[front], p.track)
             h[front] = h[front] * (1 - wgt) + low * wgt
             changed += int(front.sum())
+        top = p.crown + COVER_M
+        # banks beside the cutting, up to the headwall top at the wall and falling towards the open
+        bank = (along <= 0.5) & (along > -BANK_LEN) & (side >= cut_w) & (side < cut_w + BANK_W + BANK_BLEND_M)
+        if bank.any():
+            idx = np.flatnonzero(bank)
+            if on_line is not None:
+                idx = idx[~on_line(x[idx], z[idx])]
+            ws = 1 - np.clip((side[idx] - cut_w - BANK_W) / BANK_BLEND_M, 0, 1)
+            wa = np.clip((BANK_LEN + along[idx]) / BANK_BLEND_M, 0, 1)  # fades over its last metres
+            target = top - BANK_FALL * np.clip(-along[idx], 0, None)
+            raised = np.maximum(h[idx], h[idx] + (target - h[idx]) * ws * wa)
+            changed += int((raised > h[idx] + 0.01).sum())
+            h[idx] = raised
+        # the headwall's back: ground at its top right behind it, also with no hill over the tube
+        start = max(cell, 4.0)
+        fill_w = p.half + WALL_SIDE_M + BACKFILL_SIDE_M
+        fill = (along > start) & (along < BACKFILL_M + BACKFILL_BLEND_M) & (side < fill_w + BACKFILL_BLEND_M)
+        if fill.any():
+            fa = np.clip((along[fill] - BACKFILL_M) / BACKFILL_BLEND_M, 0, 1)
+            fs = np.clip((side[fill] - fill_w) / BACKFILL_BLEND_M, 0, 1)
+            wgt = 1 - np.maximum(fa, fs)
+            raised = np.maximum(h[fill], h[fill] * (1 - wgt) + np.maximum(h[fill], top) * wgt)
+            changed += int((raised > h[fill] + 0.01).sum())
+            h[fill] = raised
         # cover behind: from one cell behind the headwall, at least crown + cover over the tube
         if not p.cover:
             continue
-        start = max(cell, 4.0)
         cov_w = p.half + SHOULDER_M
-        top = p.crown + COVER_M
         back = (along > start) & (along < COVER_DEPTH_M + BLEND_M) & (side < cov_w + BLEND_M)
         if back.any():
             ba = np.clip((along[back] - COVER_DEPTH_M) / BLEND_M, 0, 1)
@@ -217,3 +264,18 @@ def footprint(portals: list[Portal]) -> shapely.Geometry:
         ]
         polys.append(shapely.Polygon(pts).buffer(TREE_CLEAR_M))
     return shapely.union_all(polys) if polys else shapely.GeometryCollection()
+
+
+def headwall(p: Portal) -> shapely.LineString:
+    """The headwall across the mouth (scene x, z), end to end."""
+    rx, rz = -p.dz, p.dx
+    w = p.half + WALL_SIDE_M
+    cx, cz = p.x + p.dx * WALL_T_M / 2, p.z + p.dz * WALL_T_M / 2
+    return shapely.LineString([(cx - rx * w, cz - rz * w), (cx + rx * w, cz + rz * w)])
+
+
+def opening(p: Portal) -> shapely.LineString:
+    """The arch opening's span across the mouth."""
+    rx, rz = -p.dz, p.dx
+    cx, cz = p.x + p.dx * WALL_T_M / 2, p.z + p.dz * WALL_T_M / 2
+    return shapely.LineString([(cx - rx * p.half, cz - rz * p.half), (cx + rx * p.half, cz + rz * p.half)])

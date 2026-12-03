@@ -399,7 +399,7 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
 
     sim_globals = sim_pack.write(
-        ctx, out, lines, bh, th, dem, rep, prep.b["fp"].to_numpy()
+        ctx, out, lines, bh, th, dem, rep, prep.b["fp"].to_numpy(), profiles.portals if profiles else None
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

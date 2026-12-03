@@ -31,6 +31,7 @@ def write(
     dem: Grid,
     rep: StageReport,
     foot=None,
+    portals=None,
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
@@ -38,7 +39,7 @@ def write(
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge)
     tr, names, tcount = sim_transit.build(ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
-    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot)
+    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals)
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,

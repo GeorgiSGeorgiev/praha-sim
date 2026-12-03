@@ -31,6 +31,14 @@ export const KIND = {
   metroA: 50,
   metroB: 53,
   metroC: 56,
+  // signal heads (sim/lights.ts), one kind per aspect: a light changes kind when it changes aspect
+  sigCarRed: 60,
+  sigCarAmber: 61,
+  sigCarGreen: 62,
+  sigTramStop: 63,
+  sigTramGo: 64,
+  sigPedRed: 65,
+  sigPedGreen: 66,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -103,6 +111,16 @@ export function isPedKind(kind: number): boolean {
 
 // people are small dots far away
 for (let k = KIND.ped; k < KIND.ped + PED_KINDS; k++) KIND_LOOK[k]!.sprite = 1.3;
+
+// signal poles: length is the head's depth along the way it faces, height the pole with its head
+for (let k = KIND.sigCarRed; k <= KIND.sigCarGreen; k++) KIND_LOOK[k] = look(0.35, 0.35, 3.6, 0x2a2c2f);
+for (let k = KIND.sigTramStop; k <= KIND.sigTramGo; k++) KIND_LOOK[k] = look(0.35, 0.35, 3.9, 0x2a2c2f);
+for (let k = KIND.sigPedRed; k <= KIND.sigPedGreen; k++) KIND_LOOK[k] = look(0.3, 0.3, 2.9, 0x2a2c2f);
+
+/** Signal heads (fixtures: drawn near only, never an obstacle). */
+export function isSignalKind(kind: number): boolean {
+  return kind >= KIND.sigCarRed && kind <= KIND.sigPedGreen;
+}
 
 export function kindLook(kind: number): KindLook {
   return KIND_LOOK[kind] ?? KIND_LOOK[KIND.car]!;

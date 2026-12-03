@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { drapeLift } from '../surface';
 import { FLAG_DRAPE, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
-import { isPedKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
+import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
 import { ModelBatch, RANGE_DECL } from './batch';
@@ -34,6 +34,16 @@ import {
   truckShape,
   vanShape,
 } from './vehicle-shapes';
+import {
+  carSignalShape,
+  pedSignalShape,
+  SIG_AMBER,
+  SIG_GO,
+  SIG_GREEN,
+  SIG_RED,
+  SIG_STOP,
+  tramSignalShape,
+} from './signal-shapes';
 
 /** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
 const CAR_COLORS = (() => {
@@ -61,7 +71,20 @@ const DETAIL_BAND = 25;
 const BODY_BOTH = OPT_BODY_FRONT | OPT_BODY_REAR;
 
 type DetailKey =
-  'car' | 'van' | 'truck' | 'bus' | 'tram' | 't3' | 't52' | 'metro' | 'train' | 'funicular' | 'ferry';
+  | 'car'
+  | 'van'
+  | 'truck'
+  | 'bus'
+  | 'tram'
+  | 't3'
+  | 't52'
+  | 'metro'
+  | 'train'
+  | 'funicular'
+  | 'ferry'
+  | 'sigCar'
+  | 'sigTram'
+  | 'sigPed';
 
 export class AgentLayer {
   /** Far boxes: vans, trucks, the ferry. */
@@ -130,6 +153,9 @@ export class AgentLayer {
       train: new ModelBatch(cap, 'agents-d-train', trainShape(L(KIND.train))),
       funicular: new ModelBatch(cap, 'agents-d-funicular', funicularShape(L(KIND.funicular))),
       ferry: new ModelBatch(cap, 'agents-d-ferry', ferryShape(L(KIND.ferry))),
+      sigCar: new ModelBatch(cap, 'agents-d-sig-car', carSignalShape(L(KIND.sigCarRed))),
+      sigTram: new ModelBatch(cap, 'agents-d-sig-tram', tramSignalShape(L(KIND.sigTramStop))),
+      sigPed: new ModelBatch(cap, 'agents-d-sig-ped', pedSignalShape(L(KIND.sigPedRed))),
     };
     this.detailList = Object.values(this.detail);
     const D = this.detail;
@@ -137,6 +163,13 @@ export class AgentLayer {
       this.kindDetail[k] = b;
       this.kindMask[k] = mask;
     };
+    set(KIND.sigCarRed, D.sigCar, SIG_RED);
+    set(KIND.sigCarAmber, D.sigCar, SIG_AMBER);
+    set(KIND.sigCarGreen, D.sigCar, SIG_GREEN);
+    set(KIND.sigTramStop, D.sigTram, SIG_STOP);
+    set(KIND.sigTramGo, D.sigTram, SIG_GO);
+    set(KIND.sigPedRed, D.sigPed, SIG_RED);
+    set(KIND.sigPedGreen, D.sigPed, SIG_GO);
     set(KIND.car, D.car);
     set(KIND.taxi, D.car, OPT_TAXI);
     set(KIND.van, D.van);
@@ -328,7 +361,7 @@ export class AgentLayer {
       const det = this.kindDetail[k];
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]!);
-      if (f - fd > 0.001) {
+      if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;
         if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
         else (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f);

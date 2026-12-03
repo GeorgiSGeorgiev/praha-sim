@@ -1,0 +1,162 @@
+// Signal heads drawn where the lights stand (user 2026-12-03): one per signalled approach on its right
+// kerb (OSM traffic_signals nodes, at the approach's stop line), a tram head beside it where the
+// approach carries tram tracks, and a pedestrian head at each end of a signalled crossing. Each head is
+// a static agent whose kind is its aspect (sim/kinds.ts); it changes kind when the phase changes. Heads
+// exist inside the simulation window only. Phases: traffic/signals.ts, peds/crossing-signals.ts.
+import { KIND } from './kinds';
+import { EDGE_TRAM } from './data/network';
+import { FLAG_DRAPE } from './protocol';
+import { ZONE_OUTSIDE } from './lod-window';
+import type { PedSystem } from './peds';
+import type { TrafficSystem } from './traffic';
+import { linkDir } from './traffic/junctions';
+import { LANE_W } from './traffic/links';
+import { AMBER, GREEN } from './traffic/signals';
+import type { SimSystem, SimWorld } from './world';
+
+const CAR = 0;
+const TRAM = 1;
+const PED = 2;
+/** Poles stand this far beyond the kerb line (m), the tram head this far before the car head. */
+const KERB_OUT_M = 0.6;
+const TRAM_BACK_M = 1.8;
+/** Aspects are refreshed, and heads spawned or removed, every this many ticks. */
+const EVERY = 5;
+
+export class LightsSystem implements SimSystem {
+  readonly name = 'lights';
+  private owner = 0;
+  private built = false;
+  private n = 0;
+  private x = new Float32Array(0);
+  private z = new Float32Array(0);
+  private h = new Float32Array(0);
+  private type = new Uint8Array(0);
+  /** Car and tram heads: the link they face; pedestrian heads: the crossing edge. */
+  private ref = new Int32Array(0);
+  private slot = new Int32Array(0);
+
+  constructor(
+    private readonly traffic: TrafficSystem,
+    private readonly peds: PedSystem,
+  ) {}
+
+  init(_w: SimWorld, owner: number): void {
+    this.owner = owner;
+  }
+
+  private build(w: SimWorld): boolean {
+    const sig = w.signals;
+    const net = this.traffic.net;
+    const L = this.traffic.links;
+    if (!sig || !net || !L) return false;
+    const xs: number[] = [];
+    const zs: number[] = [];
+    const hs: number[] = [];
+    const ts: number[] = [];
+    const rs: number[] = [];
+    const d = new Float64Array(2);
+    for (let l = 0; l < L.n; l++) {
+      if (!L.valid[l] || sig.group[l] === 255) continue;
+      linkDir(net, l, true, d);
+      const node = L.to[l]!;
+      const lanes = L.lanes[l]! + (L.valid[l ^ 1] ? L.lanes[l ^ 1]! : 0);
+      const kerb = (lanes * LANE_W) / 2 + KERB_OUT_M;
+      // right of travel (x east, z south) is (−dz, dx); the head faces the oncoming vehicles
+      const px = net.nodeX[node]! - d[1]! * kerb;
+      const pz = net.nodeZ[node]! + d[0]! * kerb;
+      const face = Math.atan2(-d[1]!, -d[0]!);
+      xs.push(px);
+      zs.push(pz);
+      hs.push(face);
+      ts.push(CAR);
+      rs.push(l);
+      if (net.edgeFlags[l >> 1]! & EDGE_TRAM) {
+        xs.push(px - d[0]! * TRAM_BACK_M);
+        zs.push(pz - d[1]! * TRAM_BACK_M);
+        hs.push(face);
+        ts.push(TRAM);
+        rs.push(l);
+      }
+    }
+    const xsig = this.peds.xsig;
+    const pn = this.peds.data?.net;
+    if (xsig && pn)
+      for (const e of xsig.list) {
+        const v0 = pn.vertStart[e]!;
+        const v1 = pn.vertStart[e + 1]! - 1;
+        const dx = pn.vx[v1]! - pn.vx[v0]!;
+        const dz = pn.vz[v1]! - pn.vz[v0]!;
+        // at each kerb, facing the people about to cross
+        xs.push(pn.vx[v0]!, pn.vx[v1]!);
+        zs.push(pn.vz[v0]!, pn.vz[v1]!);
+        hs.push(Math.atan2(-dz, -dx), Math.atan2(dz, dx));
+        ts.push(PED, PED);
+        rs.push(e, e);
+      }
+    else if (!xsig && this.peds.data) return false; // the crossings come with the next pedestrian tick
+    this.n = xs.length;
+    this.x = Float32Array.from(xs);
+    this.z = Float32Array.from(zs);
+    this.h = Float32Array.from(hs);
+    this.type = Uint8Array.from(ts);
+    this.ref = Int32Array.from(rs);
+    this.slot = new Int32Array(this.n).fill(-1);
+    return true;
+  }
+
+  private aspect(w: SimWorld, i: number): number {
+    const r = this.ref[i]!;
+    if (this.type[i] === PED) return this.peds.xsig!.walk(r) ? KIND.sigPedGreen : KIND.sigPedRed;
+    const st = w.signals!.state(this.traffic.links!, r, w.signals!.t);
+    if (this.type[i] === TRAM) return st === GREEN ? KIND.sigTramGo : KIND.sigTramStop;
+    return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
+  }
+
+  tick(w: SimWorld): void {
+    if (!this.built) {
+      if (w.tick % EVERY !== 0) return;
+      this.built = this.build(w);
+      if (!this.built) return;
+    }
+    if (w.tick % EVERY !== 0) return;
+    const A = w.agents;
+    for (let i = 0; i < this.n; i++) {
+      const inside = w.window.zone(this.x[i]!, this.z[i]!) !== ZONE_OUTSIDE;
+      let s = this.slot[i]!;
+      if (!inside) {
+        if (s >= 0) A.despawn(s, false);
+        this.slot[i] = -1;
+        continue;
+      }
+      const k = this.aspect(w, i);
+      if (s < 0) {
+        s = A.spawn(this.owner, k, FLAG_DRAPE);
+        if (s < 0) continue;
+        this.slot[i] = s;
+        A.set(s, this.x[i]!, 0, this.z[i]!, this.h[i]!);
+      } else A.kind[s] = k;
+    }
+  }
+
+  /** Debug: heads as [type, x, z, heading, slot, zone]. */
+  query(w: SimWorld): number[][] {
+    const out: number[][] = [];
+    for (let i = 0; i < this.n; i++)
+      out.push([
+        this.type[i]!,
+        this.x[i]!,
+        this.z[i]!,
+        this.h[i]!,
+        this.slot[i]!,
+        w.window.zone(this.x[i]!, this.z[i]!),
+      ]);
+    return out;
+  }
+
+  stats(): Record<string, number> {
+    let live = 0;
+    for (let i = 0; i < this.n; i++) if (this.slot[i]! >= 0) live++;
+    return { heads: this.n, live };
+  }
+}

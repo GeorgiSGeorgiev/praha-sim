@@ -2,7 +2,7 @@
 // cars stop for trams and buses ahead and for people on the carriageway, transit vehicles queue behind
 // whatever is on their track, people wait at crossings while vehicles pass. Rebuilt once per tick from
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
-import { isPedKind, KIND, kindLook } from './kinds';
+import { isPedKind, isSignalKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
 import { FLAG_LEAVING, FLAG_PARKED, FLAG_UNDERGROUND } from './protocol';
 
@@ -52,6 +52,7 @@ export class Obstacles {
       const x = A.pos[s * 4]!;
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
+      if (isSignalKind(A.kind[s]!)) continue; // a signal pole stands on the kerb
       const look = kindLook(A.kind[s]!);
       this.half[s] = look.length / 2;
       this.halfW[s] = look.width / 2;

@@ -2,28 +2,19 @@
 // (docs/m4-plan.md "Two clocks"). Every running trip is tracked (cheap: one timetable lookup), but
 // only trips near the camera get agents: they appear when they enter the LOD buffer out of view (or at
 // their first stop, dissolving in) and are dropped once they are outside the buffer. Trips leave at
-// their last stop with a dissolve. Long vehicles are drawn as sections, each its own agent, so they
-// bend through curves.
+// their last stop with a dissolve. Long vehicles are drawn as sections, each its own agent, hung
+// between two points on the track (its front and rear end), so the sections stay coupled through
+// curves like the bodies of a real tram or train: each one follows the one ahead on the same rails.
 import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
 import { FLAG_DRAPE, FLAG_JUMP, FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
-import { KIND, kindLook, METRO_LINE_COLORS, sectionKinds } from '../kinds';
+import { kindLook, METRO_LINE_COLORS } from '../kinds';
 import { decodeTransit, MODE, type TransitData } from '../data/transit';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimSystem, SimWorld } from '../world';
 import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
+import { consistOf, MAX_SECTIONS } from './consists';
 
-/** Sections per vehicle, section length and gap (m), by GTFS mode. */
-const SECTIONS: Record<number, [kind: number, n: number, len: number, gap: number]> = {
-  [MODE.tram]: [KIND.tram, 3, 10.3, 0.4], // Škoda 15T, 31 m
-  [MODE.metro]: [KIND.metro, 5, 19.2, 0.6], // M1, 5 cars
-  [MODE.rail]: [KIND.train, 4, 26.4, 0.6],
-  [MODE.bus]: [KIND.bus, 1, 12, 0],
-  [MODE.trolleybus]: [KIND.trolleybus, 1, 12, 0],
-  [MODE.funicular]: [KIND.funicular, 1, 13, 0],
-  [MODE.ferry]: [KIND.ferry, 1, 14, 0],
-};
-const MAX_SECTIONS = 5;
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
 const MIN_GAP_M = 3;
@@ -61,7 +52,7 @@ export class TransitSystem implements SimSystem {
   /** Per key: 1 while the trip is running (it is in `active`), with or without agents. */
   private running = new Uint8Array(0);
   /** Section points of the trip being placed: x, y, z, heading, underground × MAX_SECTIONS. */
-  private readonly secPts = new Float64Array(5 * 5);
+  private readonly secPts = new Float64Array(MAX_SECTIONS * 5);
   private active = new Int32Array(0);
   private activeN = 0;
   private gen = 0;
@@ -226,24 +217,38 @@ export class TransitSystem implements SimSystem {
   }
 
   private place(w: SimWorld, d: TransitData, key: number, trip: number, dist: number, jump: boolean): number {
-    const mode = d.routeMode[d.tripRoute[trip]!]!;
-    const sec = SECTIONS[mode] ?? SECTIONS[MODE.bus]!;
-    const kind = sec[0];
-    const n = sec[1];
-    const len = sec[2];
-    const gap = sec[3];
-    const kinds = sectionKinds(kind, kind === KIND.metro ? metroLine(d.routeColor[d.tripRoute[trip]!]!) : 0);
+    const route = d.tripRoute[trip]!;
+    const mode = d.routeMode[route]!;
+    const cons = consistOf(mode, trip, mode === MODE.metro ? metroLine(d.routeColor[route]!) : 0);
+    const kinds = cons.kinds;
+    const n = kinds.length;
     const base = key * MAX_SECTIONS;
     const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
     const sp = this.secPts;
-    // where each section is, and whether it is outside the buffer
+    const pt = this.pt;
+    // each section hangs between its front and rear end on the track (a chord of the curve), the
+    // next one starting a coupler gap behind: coupled bodies, no section with its own heading
     let outside = 0;
     let far = 0;
+    let s = dist;
     for (let k = 0; k < n; k++) {
-      shapePoint(d, shape, dist - k * (len + gap) - len / 2, this.pt);
-      for (let c = 0; c < 5; c++) sp[k * 5 + c] = this.pt[c]!;
-      const x = this.pt[0]!;
-      const z = this.pt[2]!;
+      const len = kindLook(kinds[k]!).length;
+      shapePoint(d, shape, s, pt);
+      const fx = pt[0]!;
+      const fz = pt[2]!;
+      shapePoint(d, shape, s - len, pt);
+      const rx = pt[0]!;
+      const rz = pt[2]!;
+      shapePoint(d, shape, s - len / 2, pt); // height and underground flag at the middle
+      const o = k * 5;
+      const x = (fx + rx) / 2;
+      const z = (fz + rz) / 2;
+      sp[o] = x;
+      sp[o + 1] = pt[1]!;
+      sp[o + 2] = z;
+      sp[o + 3] = fx === rx && fz === rz ? pt[3]! : Math.atan2(fz - rz, fx - rx);
+      sp[o + 4] = pt[4]!;
+      s -= len + cons.gap;
       if (w.window.zone(x, z) === ZONE_OUTSIDE) {
         outside++;
         if (w.window.farOutside(x, z)) far++;
@@ -278,8 +283,7 @@ export class TransitSystem implements SimSystem {
       // view can be on screen by the next (slow) frame
       const flags = FLAG_SOURCE;
       for (let k = 0; k < n; k++) {
-        const sk = n === 1 ? kind : k === 0 ? kinds[0] : k === n - 1 ? kinds[2] : kinds[1];
-        const slot = w.agents.spawn(this.owner, sk, flags);
+        const slot = w.agents.spawn(this.owner, kinds[k]!, flags);
         if (slot < 0) {
           for (let j = 0; j < k; j++) w.agents.despawn(this.slots[base + j]!, false);
           for (let j = 0; j < k; j++) this.slots[base + j] = -1;

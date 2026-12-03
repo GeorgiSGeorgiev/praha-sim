@@ -1,0 +1,115 @@
+# Prague (DPP) tram fleet types for low-poly tram models: dimensions, section layout, livery colours, fleet share.
+# Checked 2026-12-03. Fleet counts are from cs.wikipedia's table "as of 16 Nov 2026" (it sums to 779); the DPP site itself was not fetchable as a table.
+#
+# Field notes
+#   length_m:           overall length without couplers, as given by the sources.
+#   body_height_m:      body height with the pantograph lowered (roof, no pantograph).
+#   section_lengths_m:  per-car-body lengths; no source lists them, so they are our split of the overall length (estimate: true).
+#   livery:             colour layout by band, from the bottom up. Hex values are our approximations of the DPP red/cream scheme
+#                       (estimate: true); no source gives exact colour codes.
+#   fleet:              { count, year, as_of } for the whole type; fleet_share is count / 779 (the table's total), rounded.
+#   coupling:           how cars run together in Prague.
+
+- id: 15t
+  name: { cs: "Škoda 15T ForCity Alfa", en: "Škoda 15T ForCity Alfa" }
+  sections: 3
+  bogies: 4                       # two of them Jacobs bogies shared between sections
+  length_m: 31.4
+  width_m: 2.46
+  body_height_m: 3.6              # source gives 3.6 m "pantograph lowered"; treat as roof height
+  section_lengths_m: [10.6, 10.2, 10.6]   # estimate: sum 31.4, symmetric split
+  section_lengths_estimate: true
+  floor: low_100_percent
+  bidirectional: false
+  coupling: "Single articulated vehicle, never coupled in Prague."
+  livery:
+    lower: "#B3262B"              # red
+    window_band: "#2B2F36"        # dark glazing band
+    upper: "#F2EBDD"              # cream-white
+    roof: "#9AA0A6"               # grey
+    skirt: "#4A4A4A"              # dark grey
+  livery_estimate: true
+  livery_note: "Modern DPP/PID red and white scheme; colours approximated by eye from the general scheme, not from a spec."
+  fleet: { count: 249, year: 2026, as_of: "2026-11-16" }
+  fleet_share: 0.32
+  max_speed_kmh: 60               # electronic limit in Prague
+  restrictions: "Fully low-floor, used on most low-floor services (lines 3, 4, 11, 12, 14, 17, 18, 20, 24 were named in the source)."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Škoda_15T", title: "cs.wikipedia, Škoda 15T (dimensions, bogies, 250 delivered by 2019-02)", accessed: 2026-12-03 }
+    - { url: "https://cs.wikipedia.org/wiki/Tramvajová_doprava_v_Praze", title: "cs.wikipedia, Tramvajová doprava v Praze (fleet table as of 2026-11-16)", accessed: 2026-12-03 }
+  verified: 2026-12-03
+  confidence: medium
+  estimate: true
+
+- id: t3
+  name: { cs: "Tatra T3 (T3R.P, T3R.PLF)", en: "Tatra T3 family (T3R.P, T3R.PLF)" }
+  sections: 1                     # T3R.PLF adds a low-floor middle part to the same single body
+  bogies: 2
+  length_m: 14.0                  # classic T3 body without couplers; ~15.2 m with couplers per a fan atlas
+  width_m: 2.5
+  body_height_m: 3.05
+  section_lengths_m: [14.0]       # T3R.PLF is reported about 1 m longer (one non-official listing): about 15.0, estimate
+  section_lengths_estimate: false
+  variants:
+    - { key: t3rp, name: "T3R.P", floor: high, fleet: { count: 266, year: 2026, as_of: "2026-11-16" } }
+    - { key: t3rpv, name: "T3R.PV", floor: high, fleet: { count: 20, year: 2026, as_of: "2026-11-16" } }
+    - { key: t3rplf, name: "T3R.PLF", floor: low_middle_section, length_m: 15.0, length_estimate: true, fleet: { count: 87, year: 2026, as_of: "2026-11-16" } }
+    - { key: t3m2dvc, name: "T3M2-DVC", floor: high, fleet: { count: 6, year: 2026, as_of: "2026-11-16" } }
+  floor: high_or_low_middle
+  bidirectional: false
+  coupling: "Designed to run alone or as a set of identical cars. In Prague, two-car sets were the norm in the 1980s-90s and single cars are common now, esp. at night. T3R.PLF is often paired with a T3R.P (cars 8564-79 were repainted to match); after 2030 old T3 are expected to run only as second car behind a T3R.PLF."
+  pair_gap_m: 0.8                 # estimate: coupler gap between two cars; not sourced
+  pair_gap_estimate: true
+  livery:
+    lower: "#B3262B"              # red
+    window_band: "#2B2F36"
+    upper: "#EFE3C4"              # cream
+    roof: "#9AA0A6"               # grey
+    skirt: "#3F3F3F"
+  livery_estimate: true
+  livery_note: "Classic red/cream; early T3R.PLF were maroon and silver, now repainted to the standard scheme. Colours are our approximation."
+  fleet: { count: 379, year: 2026, as_of: "2026-11-16" }   # T3R.P + T3R.PV + T3R.PLF + T3M2-DVC; sum of table rows
+  fleet_share: 0.49
+  restrictions: "High-floor T3R.P and T3M2-DVC have no ramps or wheelchair lifts; being phased out, all services planned low-floor after 2030."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Tatra_T3", title: "cs.wikipedia, Tatra T3 (length 14 m, width 2.5 m, body height 3.05 m)", accessed: 2026-12-03 }
+    - { url: "https://cs.wikipedia.org/wiki/Tramvajová_doprava_v_Praze", title: "cs.wikipedia, Tramvajová doprava v Praze (fleet table as of 2026-11-16, coupled sets)", accessed: 2026-12-03 }
+    - { url: "https://prague.busatlas.uk/trams.html", title: "Prague Tram Types fan atlas (PLF pairs with T3R.P, repaint, 15.2 m with couplers)", accessed: 2026-12-03 }
+    - { url: "https://fdrive.cz/clanky/praha-se-zacina-loucit-s-vysokopodlaznimi-tramvajemi-16227", title: "fDrive, Praha se začíná loučit s vysokopodlažními tramvajemi (2026-03-04)", accessed: 2026-12-03 }
+  verified: 2026-12-03
+  confidence: medium
+  estimate: true
+
+- id: 52t
+  name: { cs: "Škoda 52T ForCity Plus", en: "Škoda 52T ForCity Plus" }
+  sections: 5
+  bogies: 4                       # all powered: two end bogies rotating, two partly rotating under sections 2 and 4
+  length_m: 31.99
+  width_m: 2.5
+  body_height_m: 3.6              # not published in the sources found; same class as 15T, estimate
+  height_estimate: true
+  section_lengths_m: [6.4, 6.4, 6.4, 6.4, 6.4]   # estimate: equal split of 31.99 m; real layout unknown
+  section_lengths_estimate: true
+  doors: { double_leaf: 5, sections: [1, 3, 5] }
+  floor: low_100_percent
+  bidirectional: false
+  coupling: "Single articulated vehicle."
+  livery:
+    lower: "#B3262B"
+    window_band: "#2B2F36"
+    upper: "#F2EBDD"
+    roof: "#9AA0A6"
+    skirt: "#4A4A4A"
+  livery_estimate: true
+  livery_note: "Assumed the same modern red/white scheme as the 15T; no source describes it, only photos."
+  in_service: { status: "in regular passenger service", since: "2025-11-03", first_line: "12", note: "Test run with passengers began 2025-06-20; regular service from 2025-11-03 with 7 cars on line 12 (Hloubětín depot)." }
+  fleet: { count: 34, year: 2026, as_of: "2026-11-16" }
+  fleet_share: 0.04
+  orders: "40 firm (2023), 31 more ordered January 2026, 25 more September 2026; framework up to 200. Numbers 9501-9543 delivered by the source date."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Škoda_52T", title: "cs.wikipedia, Škoda 52T (length, sections, bogies, orders, deliveries)", accessed: 2026-12-03 }
+    - { url: "https://www.dpp.cz/en/company/news/detail/342_3208-skoda-52t-trams-have-entered-regular-service", title: "DPP, Škoda 52T trams have entered regular service", accessed: 2026-12-03 }
+    - { url: "https://cs.wikipedia.org/wiki/Tramvajová_doprava_v_Praze", title: "cs.wikipedia, Tramvajová doprava v Praze (fleet table as of 2026-11-16)", accessed: 2026-12-03 }
+  verified: 2026-12-03
+  confidence: medium
+  estimate: true

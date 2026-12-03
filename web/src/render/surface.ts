@@ -17,7 +17,16 @@ export const TRAM_RAIL_TOP = 0.02;
 
 /** Lift of a draped agent above the terrain grid, by kind (0–63). */
 const LIFT = new Float32Array(64).fill(ROAD_LIFT);
-for (const k of [KIND.tram, KIND.tramHead, KIND.tramTail]) LIFT[k] = TRAM_LIFT + TRAM_RAIL_TOP;
+for (const k of [
+  KIND.tram,
+  KIND.tramHead,
+  KIND.tramTail,
+  KIND.tramT3,
+  KIND.tram52Head,
+  KIND.tram52,
+  KIND.tram52Tail,
+])
+  LIFT[k] = TRAM_LIFT + TRAM_RAIL_TOP;
 for (const k of [KIND.train, KIND.trainHead, KIND.trainTail, KIND.metro, KIND.funicular])
   LIFT[k] = RAIL_LIFT + RAIL_TOP;
 for (let k = KIND.metroA; k < KIND.metroA + 9; k++) LIFT[k] = RAIL_LIFT + RAIL_TOP;

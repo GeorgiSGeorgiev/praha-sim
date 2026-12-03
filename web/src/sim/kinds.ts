@@ -19,6 +19,12 @@ export const KIND = {
   // sections use the plain kind
   tramHead: 41,
   tramTail: 42,
+  // Tatra T3: one 14 m car (cab at the front, a rounded rear end), alone or as a coupled pair
+  tramT3: 43,
+  // Škoda 52T ForCity Plus: five short sections (head, three middles, tail)
+  tram52Head: 47,
+  tram52: 48,
+  tram52Tail: 49,
   trainHead: 45,
   trainTail: 46,
   // metro cars by line (the stripe in the line colour): head, middle, tail for A, B, C
@@ -61,6 +67,9 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.bus]: look(12, 2.55, 3.1, 0xc8402f), // PID livery: red lower body, cream upper band
   [KIND.trolleybus]: look(12, 2.55, 3.1, 0xc8402f),
   [KIND.tram]: look(10.3, 2.46, 3.45, 0xc8382d), // one section of a 31 m 15T (three sections)
+  // tram_fleet.yaml: T3 14.0 × 2.5 × 3.05 m; 52T 31.99 m in five sections (equal split, estimate)
+  [KIND.tramT3]: look(14.0, 2.5, 3.05, 0xc8382d),
+  [KIND.tram52]: look(6.3, 2.5, 3.6, 0xc8382d),
   [KIND.metro]: look(19.2, 2.7, 3.6, 0xb8c0c4),
   [KIND.train]: look(26.4, 2.8, 4.6, 0x1f5aa6), // double-deck suburban unit, blue
   [KIND.funicular]: look(13, 2.6, 3.2, 0xb33a2c),
@@ -78,30 +87,13 @@ export const KIND_LOOK: Record<number, KindLook> = {
 };
 
 KIND_LOOK[KIND.tramHead] = KIND_LOOK[KIND.tramTail] = KIND_LOOK[KIND.tram]!;
+KIND_LOOK[KIND.tram52Head] = KIND_LOOK[KIND.tram52Tail] = KIND_LOOK[KIND.tram52]!;
 KIND_LOOK[KIND.trainHead] = KIND_LOOK[KIND.trainTail] = KIND_LOOK[KIND.train]!;
 /** Metro line colours (the stripe): A green, B yellow, C red (the lines' signage colours). */
 export const METRO_LINE_COLORS = [0x00a562, 0xf8b322, 0xe20a16];
 METRO_LINE_COLORS.forEach((c, line) => {
   for (let k = 0; k < 3; k++) KIND_LOOK[KIND.metroA + 3 * line + k] = { ...KIND_LOOK[KIND.metro]!, color: c };
 });
-
-/** Section kinds of a rail vehicle of n sections: [head, middle, tail]. */
-const TRAM_SECTIONS: readonly [number, number, number] = [KIND.tramHead, KIND.tram, KIND.tramTail];
-const TRAIN_SECTIONS: readonly [number, number, number] = [KIND.trainHead, KIND.train, KIND.trainTail];
-const METRO_SECTIONS: readonly (readonly [number, number, number])[] = [0, 1, 2].map(
-  (line) => [KIND.metroA + 3 * line, KIND.metroA + 3 * line + 1, KIND.metroA + 3 * line + 2] as const,
-);
-const SAME_SECTIONS = new Map<number, readonly [number, number, number]>();
-
-/** Head, middle and tail kinds of a vehicle of `kind` (metro: of line 0–2). Shared arrays, no allocation. */
-export function sectionKinds(kind: number, line = 0): readonly [number, number, number] {
-  if (kind === KIND.tram) return TRAM_SECTIONS;
-  if (kind === KIND.train) return TRAIN_SECTIONS;
-  if (kind === KIND.metro) return METRO_SECTIONS[line] ?? METRO_SECTIONS[0]!;
-  let s = SAME_SECTIONS.get(kind);
-  if (!s) SAME_SECTIONS.set(kind, (s = [kind, kind, kind]));
-  return s;
-}
 
 /** Pedestrian kinds: 20 + archetype (peds/archetypes.ts). */
 export const PED_KINDS = 9;

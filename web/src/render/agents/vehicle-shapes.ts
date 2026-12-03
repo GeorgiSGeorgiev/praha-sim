@@ -2,6 +2,7 @@
 // - private cars shaped like the common Czech family liftback, vans, box trucks, taxis with a roof sign;
 // - PID buses and trolleybuses: red lower body, cream upper band, a glass band, amber destination sign;
 // - trams like the Škoda 15T sections (red and cream, cab ends, pantograph on the middle section);
+//   the Tatra T3 and the Škoda 52T are in tram-shapes.ts;
 // - metro cars (light grey with a stripe in the line's colour) and double-deck suburban trains;
 // - the Petřín funicular car and a river ferry.
 // The instance colour paints the body (car paint, PID red, the metro line colour, ČD blue); fixed
@@ -15,18 +16,27 @@ export const OPT_CAB_REAR = 2;
 export const OPT_PANTO = 4;
 export const OPT_TAXI = 8;
 export const OPT_POLES = 16;
+/** A rail section's plain (coupled) end: the body runs on to a short bellows (no cab there). */
+export const OPT_BODY_FRONT = 32;
+export const OPT_BODY_REAR = 64;
 
-const GLASS = fixed(0x1c2630);
+export const GLASS = fixed(0x1c2630);
 const TYRE = fixed(0x141414);
-const DARK = fixed(0x2a2c2f);
-const GREY = fixed(0x8c9094);
+export const DARK = fixed(0x2a2c2f);
+export const GREY = fixed(0x8c9094);
 const LIGHT = fixed(0xf4efe0);
 const TAIL = fixed(0xa3140f);
-const CREAM = fixed(0xe9e2cf);
+export const CREAM = fixed(0xe9e2cf);
 const LED = fixed(0xf2a019);
 const SIGN = fixed(0xf6c719);
-const METRO = fixed(0xc9cdd1);
+export const METRO = fixed(0xc9cdd1);
 const WHITE = fixed(0xf1f1ee);
+
+/** The two side faces of a box (z = ±hw), wound outward: for parts whose other faces are hidden. */
+function sides(b: GeoBuilder, x0: number, x1: number, y0: number, y1: number, hw: number): void {
+  const c: [number, number, number] = [(x0 + x1) / 2, (y0 + y1) / 2, 0];
+  for (const z of [-hw, hw]) b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c);
+}
 
 function wheels(b: GeoBuilder, xs: number[], r: number, w: number): void {
   b.set(1, TYRE);
@@ -199,7 +209,7 @@ export function busShape(l: KindLook): THREE.BufferGeometry {
  * and/or the rear (−x, OPT_CAB_REAR); bellows at the other ends. Bands: [y0, y1, colour] from the
  * bottom (null colour = the instance colour), and the glass bands.
  */
-function railShape(
+export function railShape(
   l: KindLook,
   bands: [number, number, ReturnType<typeof fixed>][],
   glass: [number, number][],
@@ -260,9 +270,27 @@ function railShape(
     const ly = bands[0]![0] + 0.5;
     b.box(x1 - 0.04, x1 + 0.03, ly, ly + 0.15, W / 2 - 0.55, W / 2 - 0.25);
     b.box(x1 - 0.04, x1 + 0.03, ly, ly + 0.15, -W / 2 + 0.25, -W / 2 + 0.55);
-    // a plain end with bellows when there is no cab
-    b.set(1, DARK, end > 0 ? OPT_CAB_REAR : OPT_CAB_FRONT);
-    b.box(Math.min(x0, x1), Math.max(x0, x1), bands[0]![0] + 0.1, top - 0.1, -W / 2 + 0.2, W / 2 - 0.2);
+    // a coupled end without a cab: the body, glass and roof run on to a short dark bellows, so the
+    // sections of a tram read as one vehicle (before 2026-12-03 middle sections had no ends at all)
+    const body = end > 0 ? OPT_BODY_FRONT : OPT_BODY_REAR;
+    const xb = end * (h - 0.15);
+    const lo = Math.min(x0, xb);
+    const hi = Math.max(x0, xb);
+    // side panels only (the bottom and the ends are never seen): 12 vertices a band, not a box's 36
+    for (let i = 0; i < bands.length; i++) {
+      const [y0, , c] = bands[i]!;
+      let j = i;
+      while (j + 1 < bands.length && bands[j + 1]![2] === c) j++; // runs of one colour as one panel
+      b.set(1, c, body);
+      sides(b, lo, hi, y0, bands[j]![1], W / 2);
+      i = j;
+    }
+    b.set(1, roof, body);
+    const rw = W / 2 - 0.35;
+    const c0: [number, number, number] = [(lo + hi) / 2, top, 0];
+    b.quad([lo, top + 0.22, -rw], [hi, top + 0.22, -rw], [hi, top + 0.22, rw], [lo, top + 0.22, rw], c0);
+    b.set(1, DARK, body);
+    b.box(Math.min(xb, x1), Math.max(xb, x1), bands[0]![0] + 0.1, top - 0.1, -W / 2 + 0.2, W / 2 - 0.2);
   }
   // running gear
   b.set(1, DARK, 0);

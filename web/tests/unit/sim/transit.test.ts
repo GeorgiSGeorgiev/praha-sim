@@ -3,6 +3,15 @@ import { MODE, type TransitData } from '../../../src/sim/data/transit';
 import { distAt, shapePoint, spreadEqualTimes } from '../../../src/sim/transit/timetable';
 import { TransitSystem } from '../../../src/sim/transit';
 import { createWorld } from '../../../src/sim/world';
+import {
+  consistOf,
+  TRAM_15T,
+  TRAM_52T,
+  TRAM_T3,
+  TRAM_T3_PAIR,
+  tramConsist,
+} from '../../../src/sim/transit/consists';
+import { kindLook } from '../../../src/sim/kinds';
 import { FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../../../src/sim/protocol';
 
 /**
@@ -144,19 +153,82 @@ describe('transit system', () => {
       draw: 9000,
     });
     sys.tick(w);
-    expect(w.agents.live).toBe(3);
+    expect(w.agents.live).toBe(tramConsist(0).kinds.length);
     expect(w.agents.flags[0]! & FLAG_SOURCE).toBeTruthy();
   });
 
-  it('shows weekday trips with three tram sections that dissolve in at the first stop', () => {
+  it('shows weekday trips with their tram sections that dissolve in at the first stop', () => {
     const { w, sys } = world();
     w.time = at(9, 59, 30); // 30 s before the 10:00 departure
     sys.tick(w);
     expect(sys.stats().trips).toBe(1);
-    expect(w.agents.live).toBe(3);
+    const cons = tramConsist(0);
+    expect(w.agents.live).toBe(cons.kinds.length);
     expect(w.agents.flags[0]! & FLAG_SOURCE).toBeTruthy();
     // the front section's centre sits half a section behind the stop
-    expect(w.agents.pos[0]).toBeCloseTo(-5.15, 1);
+    expect(w.agents.pos[0]).toBeCloseTo(-kindLook(cons.kinds[0]!).length / 2, 1);
+  });
+
+  it('keeps the sections coupled through the corner: each one starts a gap behind the one ahead', () => {
+    for (const want of [TRAM_15T, TRAM_52T, TRAM_T3_PAIR]) {
+      // the first trip index that runs this tram type, alone on weekdays at 10:00
+      let t = 0;
+      while (tramConsist(t) !== want) t++;
+      const { w, sys } = world();
+      const d = line();
+      const days = new Uint8Array(t + 1).fill(4);
+      days[t] = 1;
+      sys.setData({
+        ...d,
+        tripRoute: new Uint16Array(t + 1),
+        tripProfile: new Uint32Array(t + 1),
+        tripStart: new Uint32Array(t + 1).fill(36000),
+        tripDays: days,
+      });
+      const n = want.kinds.length;
+      const F = new Float64Array(5);
+      const R = new Float64Array(5);
+      // just past the stop at the corner (x = 1200, the shape turns from east to south): over these
+      // seconds the vehicle straddles the corner
+      let straddled = 0;
+      for (let sec = 0; sec <= 8; sec++) {
+        w.time = at(10, 4, sec);
+        sys.tick(w);
+        expect(w.agents.live).toBe(n);
+        const trip = (sys.query(w) as { trips: number[][] }).trips[0]!;
+        let front = trip[2]! - trip[5]!; // timetable front minus the queueing lag
+        const hs = new Set<number>();
+        for (let k = 0; k < n; k++) {
+          // both ends of the body on the track: the section hangs on the chord between them
+          const L = kindLook(want.kinds[k]!).length;
+          shapePoint(d, 0, front, F);
+          shapePoint(d, 0, front - L, R);
+          expect(w.agents.pos[k * 4]).toBeCloseTo((F[0]! + R[0]!) / 2, 3);
+          expect(w.agents.pos[k * 4 + 2]).toBeCloseTo((F[2]! + R[2]!) / 2, 3);
+          expect(w.agents.pos[k * 4 + 3]).toBeCloseTo(Math.atan2(F[2]! - R[2]!, F[0]! - R[0]!), 3);
+          hs.add(Math.round(w.agents.pos[k * 4 + 3]! * 100));
+          front -= L + want.gap; // the next body starts a coupler gap behind this one's rear end
+        }
+        if (hs.size > 1) straddled++;
+      }
+      expect(straddled).toBeGreaterThan(0);
+    }
+  });
+
+  it('runs the three Prague tram types by fleet share, the T3 alone or as a coupled pair', () => {
+    const count = new Map<unknown, number>();
+    for (let t = 0; t < 4000; t++) {
+      const c = tramConsist(t);
+      count.set(c, (count.get(c) ?? 0) + 1);
+    }
+    const share = (c: unknown) => (count.get(c) ?? 0) / 4000;
+    expect(share(TRAM_T3) + share(TRAM_T3_PAIR)).toBeCloseTo(379 / 662, 1);
+    expect(share(TRAM_15T)).toBeCloseTo(249 / 662, 1);
+    expect(share(TRAM_52T)).toBeGreaterThan(0.02);
+    expect(share(TRAM_T3_PAIR)).toBeGreaterThan(0.15);
+    // the same trip always gets the same tram; other modes have one vehicle each
+    expect(tramConsist(17)).toBe(tramConsist(17));
+    expect(consistOf(MODE.metro, 3, 1).kinds).toHaveLength(5);
   });
 
   it('removes a trip after its last stop with a dissolve, and skips trips of other days', () => {

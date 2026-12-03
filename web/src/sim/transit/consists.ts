@@ -1,0 +1,65 @@
+// What a PID trip runs with: the sections of its vehicle, head first. Trams come in the three
+// Prague types by fleet share (data/curated/tram_fleet.yaml, as of 2026-11-16): Tatra T3 alone or as
+// a coupled pair, the three-section Škoda 15T and the five-section Škoda 52T. The type is fixed per
+// trip by a hash of its index (deterministic, no RNG state). Section lengths come from the kinds'
+// looks (kinds.ts); `gap` is the space between two bodies along the track (bellows, a coupler).
+import { KIND, METRO_LINE_COLORS } from '../kinds';
+import { MODE } from '../data/transit';
+
+export interface Consist {
+  /** Section kinds, head first. */
+  readonly kinds: readonly number[];
+  /** Clear distance between two sections along the track (m). */
+  readonly gap: number;
+}
+
+export const MAX_SECTIONS = 5;
+
+const c = (kinds: number[], gap = 0): Consist => ({ kinds, gap });
+
+export const TRAM_15T = c([KIND.tramHead, KIND.tram, KIND.tramTail], 0.4);
+export const TRAM_T3 = c([KIND.tramT3]);
+/** Two T3 cars run as a set: the coupler between them is about 1.2 m (15.2 m over couplers, 14 m body). */
+export const TRAM_T3_PAIR = c([KIND.tramT3, KIND.tramT3], 1.2);
+export const TRAM_52T = c([KIND.tram52Head, KIND.tram52, KIND.tram52, KIND.tram52, KIND.tram52Tail], 0.12);
+const METRO = METRO_LINE_COLORS.map((_, line) => {
+  const k = KIND.metroA + 3 * line;
+  return c([k, k + 1, k + 1, k + 1, k + 2], 0.6); // M1: five cars
+});
+const TRAIN = c([KIND.trainHead, KIND.train, KIND.train, KIND.trainTail], 0.6);
+const SINGLE = new Map<number, Consist>(
+  [KIND.bus, KIND.trolleybus, KIND.funicular, KIND.ferry].map((k) => [k, c([k])]),
+);
+
+/** Fleet counts (tram_fleet.yaml): T3 379 (of which we run about half as pairs, estimate), 15T 249, 52T 34. */
+const T3_SHARE = 379 / (379 + 249 + 34);
+const T15_SHARE = 249 / (379 + 249 + 34);
+/** Share of T3 trips run as a coupled pair (estimate: pairs are common by day, singles at night). */
+const T3_PAIR_SHARE = 0.5;
+
+/** A stable value in [0, 1) per trip index (integer hash). */
+function unit(trip: number, salt: number): number {
+  let h = Math.imul(trip ^ salt, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+/** The tram type of a trip. */
+export function tramConsist(trip: number): Consist {
+  const u = unit(trip, 0x7a3);
+  if (u < T3_SHARE) return unit(trip, 0x51) < T3_PAIR_SHARE ? TRAM_T3_PAIR : TRAM_T3;
+  return u < T3_SHARE + T15_SHARE ? TRAM_15T : TRAM_52T;
+}
+
+/** The vehicle of a trip of GTFS `mode` (metro: of line 0–2). Shared objects, no allocation. */
+export function consistOf(mode: number, trip: number, metroLine = 0): Consist {
+  if (mode === MODE.tram) return tramConsist(trip);
+  if (mode === MODE.metro) return METRO[metroLine] ?? METRO[0]!;
+  if (mode === MODE.rail) return TRAIN;
+  if (mode === MODE.funicular) return SINGLE.get(KIND.funicular)!;
+  if (mode === MODE.ferry) return SINGLE.get(KIND.ferry)!;
+  if (mode === MODE.trolleybus) return SINGLE.get(KIND.trolleybus)!;
+  return SINGLE.get(KIND.bus)!;
+}

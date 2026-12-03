@@ -1,3 +1,4 @@
+import { t3Shape, tram52Shape } from '../../src/render/agents/tram-shapes';
 import { describe, expect, it } from 'vitest';
 import { KIND, kindLook } from '../../src/sim/kinds';
 import { personShape } from '../../src/render/agents/person-shape';
@@ -23,6 +24,8 @@ const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, num
   ['truck', () => truckShape(kindLook(KIND.truck)), 1000],
   ['bus', () => busShape(kindLook(KIND.bus)), 1000],
   ['tram', () => tramShape(kindLook(KIND.tram)), 1000],
+  ['tram T3', () => t3Shape(kindLook(KIND.tramT3)), 1000],
+  ['tram 52T', () => tram52Shape(kindLook(KIND.tram52)), 1000],
   ['metro', () => metroShape(kindLook(KIND.metro)), 1000],
   ['train', () => trainShape(kindLook(KIND.train)), 1000],
   ['funicular', () => funicularShape(kindLook(KIND.funicular)), 1000],

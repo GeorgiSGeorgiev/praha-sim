@@ -12,7 +12,8 @@ import { isPedKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
 import { ModelBatch, RANGE_DECL } from './batch';
-import { boxShape, carBoxShape } from './shapes';
+import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
+import { t3Shape, tram52Shape } from './tram-shapes';
 import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
 import { pedLook } from './ped-look';
 import {
@@ -22,6 +23,8 @@ import {
   funicularShape,
   metroShape,
   OPT_CAB_FRONT,
+  OPT_BODY_FRONT,
+  OPT_BODY_REAR,
   OPT_CAB_REAR,
   OPT_PANTO,
   OPT_POLES,
@@ -54,12 +57,19 @@ export interface AgentLayerOptions {
 /** Detailed vehicles nearer than this share of the model distance. */
 const DETAIL_SHARE = 0.6;
 const DETAIL_BAND = 25;
+/** Both ends of a middle rail section are coupled (body to the bellows). */
+const BODY_BOTH = OPT_BODY_FRONT | OPT_BODY_REAR;
 
-type DetailKey = 'car' | 'van' | 'truck' | 'bus' | 'tram' | 'metro' | 'train' | 'funicular' | 'ferry';
+type DetailKey =
+  'car' | 'van' | 'truck' | 'bus' | 'tram' | 't3' | 't52' | 'metro' | 'train' | 'funicular' | 'ferry';
 
 export class AgentLayer {
-  /** Far boxes: transit, vans, trucks. */
+  /** Far boxes: vans, trucks, the ferry. */
   readonly models: ModelBatch;
+  /** Far boxes of transit vehicles, in their liveries (the bands of the near models). */
+  readonly transit: ModelBatch;
+  /** Per kind: livery bits of the far transit box (0 = a plain far box). */
+  private readonly farLivery = transitLiveries();
   /** Far boxes: cars and taxis (body and cabin). */
   readonly cars: ModelBatch;
   /** Near detailed vehicles, one batch per model. */
@@ -96,6 +106,7 @@ export class AgentLayer {
   ) {
     this.models = new ModelBatch(capacity, 'agents', boxShape());
     this.cars = new ModelBatch(capacity, 'agents-cars', carBoxShape());
+    this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
     const ped = KIND_LOOK[KIND.ped]!;
     this.peds = new ModelBatch(capacity, 'agents-peds', personShape(ped.length, ped.width), { poses: true });
@@ -113,6 +124,8 @@ export class AgentLayer {
       truck: new ModelBatch(cap, 'agents-d-truck', truckShape(L(KIND.truck))),
       bus: new ModelBatch(cap, 'agents-d-bus', busShape(L(KIND.bus))),
       tram: new ModelBatch(cap, 'agents-d-tram', tramShape(L(KIND.tram))),
+      t3: new ModelBatch(cap, 'agents-d-t3', t3Shape(L(KIND.tramT3))),
+      t52: new ModelBatch(cap, 'agents-d-t52', tram52Shape(L(KIND.tram52))),
       metro: new ModelBatch(cap, 'agents-d-metro', metroShape(L(KIND.metro))),
       train: new ModelBatch(cap, 'agents-d-train', trainShape(L(KIND.train))),
       funicular: new ModelBatch(cap, 'agents-d-funicular', funicularShape(L(KIND.funicular))),
@@ -130,17 +143,21 @@ export class AgentLayer {
     set(KIND.truck, D.truck);
     set(KIND.bus, D.bus);
     set(KIND.trolleybus, D.bus, OPT_POLES);
-    set(KIND.tram, D.tram, OPT_PANTO);
-    set(KIND.tramHead, D.tram, OPT_CAB_FRONT);
-    set(KIND.tramTail, D.tram, OPT_CAB_REAR);
-    set(KIND.train, D.train, OPT_PANTO);
-    set(KIND.trainHead, D.train, OPT_CAB_FRONT);
-    set(KIND.trainTail, D.train, OPT_CAB_REAR);
+    set(KIND.tram, D.tram, OPT_PANTO | BODY_BOTH);
+    set(KIND.tramHead, D.tram, OPT_CAB_FRONT | OPT_BODY_REAR);
+    set(KIND.tramTail, D.tram, OPT_CAB_REAR | OPT_BODY_FRONT);
+    set(KIND.tramT3, D.t3, OPT_CAB_FRONT | OPT_CAB_REAR | OPT_PANTO);
+    set(KIND.tram52Head, D.t52, OPT_CAB_FRONT | OPT_PANTO | OPT_BODY_REAR);
+    set(KIND.tram52, D.t52, BODY_BOTH);
+    set(KIND.tram52Tail, D.t52, OPT_CAB_REAR | OPT_BODY_FRONT);
+    set(KIND.train, D.train, OPT_PANTO | BODY_BOTH);
+    set(KIND.trainHead, D.train, OPT_CAB_FRONT | OPT_BODY_REAR);
+    set(KIND.trainTail, D.train, OPT_CAB_REAR | OPT_BODY_FRONT);
     set(KIND.metro, D.metro, OPT_CAB_FRONT | OPT_CAB_REAR);
     for (let line = 0; line < 3; line++) {
-      set(KIND.metroA + 3 * line, D.metro, OPT_CAB_FRONT);
-      set(KIND.metroA + 3 * line + 1, D.metro, 0);
-      set(KIND.metroA + 3 * line + 2, D.metro, OPT_CAB_REAR);
+      set(KIND.metroA + 3 * line, D.metro, OPT_CAB_FRONT | OPT_BODY_REAR);
+      set(KIND.metroA + 3 * line + 1, D.metro, BODY_BOTH);
+      set(KIND.metroA + 3 * line + 2, D.metro, OPT_CAB_REAR | OPT_BODY_FRONT);
     }
     set(KIND.funicular, D.funicular, OPT_CAB_FRONT | OPT_CAB_REAR);
     set(KIND.ferry, D.ferry);
@@ -201,6 +218,7 @@ export class AgentLayer {
   objects(): THREE.Object3D[] {
     return [
       this.models.mesh,
+      this.transit.mesh,
       this.cars.mesh,
       this.peds.mesh,
       this.companions.mesh,
@@ -226,6 +244,7 @@ export class AgentLayer {
   ): void {
     this.uScale.value = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     this.models.n = 0;
+    this.transit.n = 0;
     this.cars.n = 0;
     this.under.n = 0;
     this.peds.n = 0;
@@ -309,9 +328,14 @@ export class AgentLayer {
       const det = this.kindDetail[k];
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]!);
-      if (f - fd > 0.001) (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f);
+      if (f - fd > 0.001) {
+        const liv = this.farLivery[k]!;
+        if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
+        else (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f);
+      }
     }
     this.models.commit();
+    this.transit.commit();
     this.cars.commit();
     this.under.commit();
     this.peds.commit();
@@ -330,11 +354,12 @@ export class AgentLayer {
         a.needsUpdate = true;
       }
     }
-    this.drawn = this.models.n + this.cars.n + this.under.n + this.peds.n + nd + np;
+    this.drawn = this.models.n + this.transit.n + this.cars.n + this.under.n + this.peds.n + nd + np;
   }
 
   dispose(): void {
     this.models.dispose();
+    this.transit.dispose();
     this.cars.dispose();
     this.under.dispose();
     this.peds.dispose();

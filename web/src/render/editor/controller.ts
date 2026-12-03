@@ -9,6 +9,7 @@ import type { TerrainOp } from '../../edits/model';
 import type { Interaction } from '../interaction';
 import type { TileManager } from '../tiles/tile-manager';
 import { GraphOverlay, type GraphUrls } from './graph-overlay';
+import { LINE_TOOLS, LineTools, type LineToolId } from './line-tool';
 
 export type Tool =
   | 'inspect'
@@ -22,7 +23,8 @@ export type Tool =
   | 'narrower'
   | 'taller'
   | 'shorter'
-  | 'spawn';
+  | 'spawn'
+  | LineToolId;
 
 const BRUSHES: readonly Tool[] = ['raise', 'lower', 'smooth', 'level'];
 /** A held brush adds a dab this often (ms), and the touched tiles are meshed again this often. */
@@ -47,7 +49,9 @@ export class EditorController {
   spawnKind = 1;
   readonly graph: GraphOverlay;
   /** Called with what is under the cursor on a click with the inspect tool, and after each action. */
-  onInfo: (info: InspectInfo, event: 'inspect' | 'spawn' | 'building') => void = () => {};
+  onInfo: (info: InspectInfo, event: 'inspect' | 'spawn' | 'building' | 'line') => void = () => {};
+  /** Road and rail tools (render/editor/line-tool.ts). */
+  readonly lines: LineTools;
   private readonly ring: THREE.LineLoop;
   private readonly ray = new THREE.Raycaster();
   private readonly ndc = new THREE.Vector2();
@@ -73,6 +77,8 @@ export class EditorController {
     this.savedLeft = (controls.mouseButtons.LEFT as number | null) ?? null;
     this.graph = new GraphOverlay(urls, (x, z) => tiles.heightAt(x, z));
     scene.add(this.graph.group);
+    this.lines = new LineTools(scene, tiles, store, this.graph);
+    store.onLines((l) => this.graph.setLineEdits(l));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(RING_SEGMENTS * 3), 3));
     this.ring = new THREE.LineLoop(
@@ -86,9 +92,12 @@ export class EditorController {
     canvas.addEventListener('pointerdown', this.onDown, { capture: true });
     canvas.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('dblclick', this.onDouble);
+    window.addEventListener('keydown', this.onKey, { capture: true });
   }
 
   setTool(t: Tool): void {
+    this.lines.cancel();
     this.tool = t;
     // tools that click or paint take the left button from the camera
     (this.controls.mouseButtons as { LEFT: number | null }).LEFT = t === 'inspect' ? this.savedLeft : null;
@@ -98,10 +107,40 @@ export class EditorController {
     return BRUSHES.includes(this.tool);
   }
 
+  private lineTool(): LineToolId | null {
+    return LINE_TOOLS.includes(this.tool) ? (this.tool as LineToolId) : null;
+  }
+
+  private readonly onDouble = (): void => {
+    const t = this.lineTool();
+    if (t && this.lines.finish(t)) this.edited();
+  };
+
+  private readonly onKey = (e: KeyboardEvent): void => {
+    const t = this.lineTool();
+    const el = e.target as HTMLElement | null;
+    if (!t || (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) return;
+    if (e.key !== 'Enter' && e.key !== 'Escape' && e.key !== 'Backspace') return;
+    // before the map's own keys (Enter selects the building at the centre, Esc clears it)
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.key === 'Enter' && this.lines.finish(t)) this.edited();
+    else if (e.key === 'Escape') this.lines.cancel();
+    else this.lines.dropPoint();
+  };
+
+  private edited(): void {
+    this.graph.refresh();
+    this.onInfo({ x: NaN, z: NaN, ground: NaN, building: null }, 'line');
+  }
+
   /** Per frame: graph lines around the view target, the brush ring under the cursor, held brushes. */
   frame(now: number, targetX: number, targetZ: number): void {
     this.graph.update(targetX, targetZ);
-    if (this.isBrush() || this.tool === 'spawn') this.cursor = this.groundAt(this.pointer.x, this.pointer.y);
+    const lt = this.lineTool();
+    if (this.isBrush() || this.tool === 'spawn' || lt)
+      this.cursor = this.groundAt(this.pointer.x, this.pointer.y);
+    this.lines.frame(lt, now, this.cursor);
     this.ring.visible = this.isBrush() && this.cursor !== null;
     if (this.ring.visible) this.placeRing(this.cursor!.x, this.cursor!.z);
     if (this.held && this.isBrush() && this.cursor && now - this.lastDab >= DAB_MS) {
@@ -140,6 +179,12 @@ export class EditorController {
       this.lastDab = 0;
       return;
     }
+    const lt = this.lineTool();
+    if (lt) {
+      if (p) this.lines.down(lt, p);
+      if (p && lt === 'cut') this.edited();
+      return;
+    }
     if (this.tool === 'spawn') {
       if (p) {
         this.spawn(this.spawnKind, p.x, p.z);
@@ -163,6 +208,8 @@ export class EditorController {
   };
 
   private readonly onUp = (): void => {
+    const lt = this.lineTool();
+    if (lt && this.lines.up(lt, this.groundAt(this.pointer.x, this.pointer.y))) this.edited();
     if (!this.held) return;
     this.held = false;
     this.store.flush();
@@ -267,6 +314,9 @@ export class EditorController {
     this.canvas.removeEventListener('pointerdown', this.onDown, { capture: true });
     this.canvas.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
+    this.canvas.removeEventListener('dblclick', this.onDouble);
+    window.removeEventListener('keydown', this.onKey, { capture: true });
+    this.lines.dispose();
     this.ring.geometry.dispose();
     (this.ring.material as THREE.Material).dispose();
     this.graph.dispose();

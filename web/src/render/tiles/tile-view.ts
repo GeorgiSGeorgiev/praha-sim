@@ -13,7 +13,7 @@ import {
 import { roofColor, wallColor, WATER_MESH_CLASS } from '../style';
 
 const VINE_CLASS = 32; // OSM landuse=vineyard (pack/ground.py)
-import { FACADE_BYTES } from '../../data/tile';
+import { FACADE_BYTES, type TileLines } from '../../data/tile';
 import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { chunkGeometries } from './chunks';
 import { groundMaterial } from './ground-look';
@@ -56,6 +56,8 @@ export class TileView {
   readonly group = new THREE.Group();
   readonly info: BuildingInfo;
   readonly grid: TerrainGrid;
+  /** Road, rail and wall lines as drawn (after the edits): the editor's road tools pick on them. */
+  readonly lines: TileLines;
   readonly records: THREE.DataTexture;
   readonly buildings: THREE.Mesh | null = null;
   /** Draw-only geometries of the building chunks (they share the picking mesh's attributes). */
@@ -87,6 +89,7 @@ export class TileView {
     this.key = `${p.tx}_${p.tz}`;
     this.info = p.info;
     this.grid = p.grid;
+    this.lines = p.lines;
     this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
     this.group.name = `tile ${this.key} lod ${p.lod}`;
 

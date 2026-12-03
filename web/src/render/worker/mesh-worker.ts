@@ -2,6 +2,7 @@
 import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile, TILE } from '../../data/tile';
 import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
+import { applyTileLines } from '../../edits/lines';
 import { buildBuildings } from './massing';
 import {
   transferables,
@@ -26,6 +27,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
   const tile = parseTile(decodeContainer(await fetchBinary(req.url)));
   const B = tile.buildings;
+  if (edits.lines.length) applyTileLines(tile.lines, tile.tx * TILE, tile.tz * TILE, edits.lines);
   if (B.count) applyBuildings(B, edits.buildings);
   const grid = terrainGrid(tile);
   if (edits.terrain.length)
@@ -62,6 +64,16 @@ async function build(req: TileRequest): Promise<TilePayload> {
     water: buildWater(tile),
     trees: tile.lod <= 1 ? buildTrees(tile, grid) : null, // LOD 0 and 1 tiles carry trees
     bvh,
+    lines: {
+      count: tile.lines.count,
+      kind: tile.lines.kind.slice(),
+      cls: tile.lines.cls.slice(),
+      flags: tile.lines.flags.slice(),
+      width: tile.lines.width.slice(),
+      vertCount: tile.lines.vertCount.slice(),
+      xz: tile.lines.xz.slice(),
+      heights: tile.lines.heights.slice(),
+    },
     ms: performance.now() - t0,
   };
 }

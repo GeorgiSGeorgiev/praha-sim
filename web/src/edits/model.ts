@@ -5,6 +5,7 @@
 // on the site); the editor keeps a draft in localStorage until it is exported (edits/store.ts).
 // Pure functions only: no DOM, no Three.js (the workers import this).
 import type { TileBuildings } from '../data/tile';
+import { sanitizeLines, type LineEdit } from './lines';
 
 export const EDITS_VERSION = 1;
 
@@ -38,10 +39,12 @@ export interface WorldEdits {
   terrain: TerrainStroke[];
   /** Keyed by building id (decimal string). */
   buildings: Record<string, BuildingEdit>;
+  /** Road and rail edits, in order (edits/lines.ts). */
+  lines: LineEdit[];
 }
 
 export function emptyEdits(): WorldEdits {
-  return { v: EDITS_VERSION, terrain: [], buildings: {} };
+  return { v: EDITS_VERSION, terrain: [], buildings: {}, lines: [] };
 }
 
 /** A parsed document, or empty edits when it is not one (wrong version, malformed). */
@@ -57,6 +60,7 @@ export function sanitize(raw: unknown): WorldEdits {
         e.terrain.push(s);
   if (o.buildings && typeof o.buildings === 'object')
     for (const [id, b] of Object.entries(o.buildings)) if (b && typeof b === 'object') e.buildings[id] = b;
+  e.lines = sanitizeLines(o.lines);
   return e;
 }
 

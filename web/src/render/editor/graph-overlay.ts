@@ -13,6 +13,8 @@ import {
   type NetworkData,
 } from '../../sim/data/network';
 import { decodePeds, WALK } from '../../sim/data/peds';
+import { EDGE_REMOVED, editNetwork } from '../../sim/data/edit-network';
+import type { LineEdit } from '../../edits/lines';
 
 export interface GraphUrls {
   network?: string;
@@ -35,7 +37,10 @@ const C_STEPS = new THREE.Color(0x5fe36a);
 
 export class GraphOverlay {
   readonly group = new THREE.Group();
+  /** The car network with the road edits applied (base: as published). */
   private net: NetworkData | null = null;
+  private base: NetworkData | null = null;
+  private lineEdits: readonly LineEdit[] = [];
   private peds: NetworkData | null = null;
   private loading: Promise<void> | null = null;
   private lastX = NaN;
@@ -74,6 +79,20 @@ export class GraphOverlay {
     this.rebuild(x, z);
   }
 
+  /** The car network with the road edits (loaded on first use). */
+  async network(): Promise<NetworkData | null> {
+    this.loading ??= this.load();
+    await this.loading;
+    return this.net;
+  }
+
+  /** The road edits changed: the drawn graph and network() follow them. */
+  setLineEdits(lines: readonly LineEdit[]): void {
+    this.lineEdits = lines;
+    if (this.base) this.net = editNetwork(this.base, lines);
+    this.lastX = NaN;
+  }
+
   /** Force a rebuild (the terrain under the lines changed, or a layer was switched). */
   refresh(): void {
     this.lastX = NaN;
@@ -84,7 +103,8 @@ export class GraphOverlay {
       this.urls.network ? fetchBinary(this.urls.network).then(decodeNetwork) : null,
       this.urls.peds ? fetchBinary(this.urls.peds).then((b) => decodePeds(b).net) : null,
     ]);
-    this.net = n;
+    this.base = n;
+    this.net = n ? editNetwork(n, this.lineEdits) : null;
     this.peds = p;
     this.lastX = NaN;
   }
@@ -98,6 +118,7 @@ export class GraphOverlay {
         const b = g.vertStart[e + 1]!;
         // skip edges whose first vertex is far (edges are short)
         if (Math.hypot(g.vx[a]! - cx, g.vz[a]! - cz) > RADIUS_M) continue;
+        if (g === this.net && g.edgeFlags[e]! & EDGE_REMOVED) continue;
         const c = colour(e);
         for (let k = a; k < b - 1; k++) {
           for (const v of [k, k + 1]) {

@@ -177,6 +177,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     void renderer.compileAsync(o, rig.camera, scene);
     o.visible = v;
   });
+  // road edits reach the car network in the sim worker (sim/data/edit-network.ts)
+  void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);
   env.setSun(sun);

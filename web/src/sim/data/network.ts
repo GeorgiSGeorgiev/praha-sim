@@ -37,6 +37,8 @@ export interface NetworkData {
   /** m Bpv; NaN = drape on the drawn terrain. */
   vy: Float32Array;
   vflags: Uint8Array;
+  /** Editor edits only (edit-network.ts): per edge, the published edge it is a piece of, or -1 if drawn. */
+  origin?: Int32Array;
 }
 
 function sec(c: Map<number, TypedArray[]>, id: number): TypedArray[] {

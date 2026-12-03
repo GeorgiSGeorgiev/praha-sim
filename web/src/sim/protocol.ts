@@ -2,6 +2,8 @@
 // Typed, versioned messages. Snapshots are transferable ArrayBuffers that the main thread hands back
 // (`recycle`), so steady state allocates nothing.
 
+import type { LineEdit } from '../edits/lines';
+
 export const PROTOCOL_VERSION = 2;
 
 /** Sim tick: 10 Hz of real time. Agents advance 0.1 s × agentRate(speed) per tick (core/clock.ts). */
@@ -77,7 +79,9 @@ export type MainToSim =
   /** Inspection for tests and tools: the system named `what` answers with plain data. */
   | { t: 'query'; id: number; what: string }
   /** Editor: put a vehicle of `kind` on the road nearest (x, z). */
-  | { t: 'spawn'; kind: number; x: number; z: number };
+  | { t: 'spawn'; kind: number; x: number; z: number }
+  /** Editor: the road and rail edits (edits/lines.ts); the car network is rebuilt with them. */
+  | { t: 'edits'; lines: LineEdit[] };
 
 export interface SimStats {
   tick: number;

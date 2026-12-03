@@ -230,6 +230,11 @@ export class Parking {
     }
   }
 
+  /** Every parked car is removed (the network is rebuilt). */
+  clear(w: SimWorld): void {
+    while (this.occN > 0) w.agents.despawn(this.vacate(this.occ[this.occN - 1]!), false);
+  }
+
   /** Parked cars well outside the buffer are dropped (every tick, over the occupied list). */
   drop(w: SimWorld): void {
     for (let i = this.occN - 1; i >= 0; i--) {

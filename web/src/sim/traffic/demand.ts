@@ -15,10 +15,17 @@ export interface MacroFlows {
   flow: Uint16Array;
   /** km/h per [hour × links + link] */
   speed: Uint8Array;
+  /** Links of the published network (Demand.src maps edited links onto them). */
+  n: number;
 }
 
 export class Demand {
   macro: MacroFlows | null = null;
+  /**
+   * Per link: the published link whose macro flows it carries (a piece of a road the editor split
+   * keeps the road's flows), or -1 for a road drawn in the editor (class profile). Null: identity.
+   */
+  src: Int32Array | null = null;
   private hour = -1;
   private h0 = 0;
   private h1 = 1;
@@ -38,11 +45,12 @@ export class Demand {
     const h0 = this.h0;
     const h1 = this.h1;
     const f = this.f;
-    if (this.macro) {
-      const n = L.n;
-      const q = this.macro.flow[h0 * n + l]! * (1 - f) + this.macro.flow[h1 * n + l]! * f;
+    const m = this.src ? this.src[l]! : l;
+    if (this.macro && m >= 0 && m < this.macro.n) {
+      const n = this.macro.n;
+      const q = this.macro.flow[h0 * n + m]! * (1 - f) + this.macro.flow[h1 * n + m]! * f;
       const v =
-        Math.max(3, this.macro.speed[h0 * n + l]! * (1 - f) + this.macro.speed[h1 * n + l]! * f) / 3.6;
+        Math.max(3, this.macro.speed[h0 * n + m]! * (1 - f) + this.macro.speed[h1 * n + m]! * f) / 3.6;
       return q / 3600 / v / L.lanes[l]!;
     }
     const p = HOURLY[h0]! * (1 - f) + HOURLY[h1]! * f;
@@ -51,7 +59,12 @@ export class Demand {
 
   /** Weight of link l as the next link at a junction (its flow share). */
   turnWeight(l: number, h: number): number {
-    if (this.macro) return this.macro.flow[(Math.floor(h) % 24) * this.links.n + l]! + 1;
-    return (PEAK_DENSITY[this.links.cls[l]!] ?? 1) * this.links.lanes[l]!;
+    const m = this.src ? this.src[l]! : l;
+    if (this.macro && m >= 0 && m < this.macro.n)
+      return this.macro.flow[(Math.floor(h) % 24) * this.macro.n + m]! + 1;
+    const L = this.links;
+    const profile = (PEAK_DENSITY[L.cls[l]!] ?? 1) * L.lanes[l]!;
+    // beside macro flows (veh/h) a drawn road weighs its profile flow: density × speed (km/h)
+    return this.macro ? profile * HOURLY[Math.floor(h) % 24]! * L.speed[l]! * 3.6 + 1 : profile;
   }
 }

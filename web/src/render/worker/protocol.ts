@@ -5,6 +5,7 @@ import type { BuildingMesh } from './mesh-out';
 import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
 import type { TreeInstances } from './trees';
 import type { WorldEdits } from '../../edits/model';
+import type { TileLines } from '../../data/tile';
 
 export interface TileRequest {
   id: number;
@@ -59,6 +60,8 @@ export interface TilePayload {
   trees: TreeInstances | null;
   /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
   bvh: SerializedBVH | null;
+  /** The tile's road, rail and wall lines after the edits (copies; the editor picks vertices on them). */
+  lines: TileLines;
   ms: number;
 }
 
@@ -89,6 +92,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
     add(t.trees.matrices);
     add(t.trees.colors);
   }
+  for (const [k, v] of Object.entries(t.lines)) if (k !== 'count') add(v as ArrayBufferView);
   if (t.bvh) {
     for (const r of t.bvh.roots) out.add(r as ArrayBuffer);
     add(t.bvh.index as ArrayBufferView | null);

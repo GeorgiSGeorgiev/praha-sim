@@ -14,5 +14,5 @@ export function decodeMacro(buf: ArrayBuffer, links: number): MacroFlows {
   const [flow, speed] = (c.sections.get(1) ?? []) as [Uint16Array, Uint8Array];
   if (!flow || !speed || flow.length !== links * 24 || speed.length !== links * 24)
     throw new Error('macro_flows.bin: bad flow section');
-  return { flow, speed };
+  return { flow, speed, n: links };
 }

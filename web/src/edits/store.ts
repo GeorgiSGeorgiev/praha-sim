@@ -9,6 +9,7 @@ import {
   type TerrainStroke,
   type WorldEdits,
 } from './model';
+import { lineTiles, type LineEdit } from './lines';
 
 const DRAFT_KEY = 'praha-edits-draft-v1';
 const UNDO_MAX = 60;
@@ -107,6 +108,25 @@ export class EditStore {
     this.commit(changed);
   }
 
+  /** Add a road or rail edit (one undo step). */
+  addLine(e: LineEdit): void {
+    this.snapshot();
+    this.edits.lines.push(e);
+    this.commit(lineTiles(e, this.tileSize));
+  }
+
+  /** Calls cb with the road and rail edits now (if any) and whenever they change (not on terrain strokes). */
+  onLines(cb: (lines: LineEdit[]) => void): void {
+    let last = JSON.stringify(this.edits.lines);
+    if (this.edits.lines.length) cb(this.edits.lines);
+    this.onChange((e) => {
+      const s = JSON.stringify(e.lines);
+      if (s === last) return;
+      last = s;
+      cb(e.lines);
+    });
+  }
+
   /** Change building `id` in tile (tx, tz); `patch` merges into its edit (null removes the edit). */
   setBuilding(id: number, tx: number, tz: number, patch: BuildingEdit | null): void {
     this.snapshot();
@@ -143,7 +163,12 @@ export class EditStore {
       return false;
     }
     const e = sanitize(raw);
-    if (!e.terrain.length && !Object.keys(e.buildings).length && (raw as { v?: number })?.v !== e.v)
+    if (
+      !e.terrain.length &&
+      !e.lines.length &&
+      !Object.keys(e.buildings).length &&
+      (raw as { v?: number })?.v !== e.v
+    )
       return false;
     this.snapshot();
     this.edits = e;

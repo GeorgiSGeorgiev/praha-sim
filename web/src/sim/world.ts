@@ -14,6 +14,8 @@ export interface SimWorld {
   readonly obstacles: Obstacles;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
   signals: Signals | null;
+  /** Bumped when the road network is rebuilt (editor road edits): caches built on it start over. */
+  netRev: number;
   readonly budget: SimBudget;
   readonly data: SimDataUrls;
   /** Ticks since start. */
@@ -48,6 +50,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     window: new LodWindow(),
     obstacles: new Obstacles(capacity, agents),
     signals: null,
+    netRev: 0,
     budget,
     data,
     tick: 0,

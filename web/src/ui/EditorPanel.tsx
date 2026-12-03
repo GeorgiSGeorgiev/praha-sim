@@ -20,6 +20,21 @@ const TOOLS: [Tool, I18nKey][] = [
   ['taller', 'editor.tool.taller'],
   ['shorter', 'editor.tool.shorter'],
   ['spawn', 'editor.tool.spawn'],
+  ['road', 'editor.tool.road'],
+  ['tram', 'editor.tool.tram'],
+  ['rail', 'editor.tool.rail'],
+  ['vertex', 'editor.tool.vertex'],
+  ['cut', 'editor.tool.cut'],
+];
+
+const ROADS: [number, I18nKey][] = [
+  [3, 'editor.road.3'],
+  [4, 'editor.road.4'],
+  [5, 'editor.road.5'],
+  [7, 'editor.road.7'],
+  [9, 'editor.road.9'],
+  [10, 'editor.road.10'],
+  [11, 'editor.road.11'],
 ];
 
 const VEHICLES: [number, I18nKey][] = [
@@ -37,6 +52,7 @@ export function EditorPanel({ app }: { app: AppHandle }) {
   const [radius, setRadius] = useState(25);
   const [amount, setAmount] = useState(0.5);
   const [kind, setKind] = useState(1);
+  const [roadCls, setRoadCls] = useState(7);
   const [graph, setGraph] = useState({ on: false, vehicles: true, people: true });
   const [info, setInfo] = useState('');
   const [, setRev] = useState(0);
@@ -49,6 +65,7 @@ export function EditorPanel({ app }: { app: AppHandle }) {
       e.onInfo = (i: InspectInfo, event) => {
         if (event === 'building') setInfo(`${t('editor.buildingChanged')} ${i.building}`);
         else if (event === 'spawn') setInfo(t('editor.spawnRequested'));
+        else if (event === 'line') setInfo(t('editor.lineChanged'));
         else
           setInfo(
             `x ${i.x.toFixed(1)} · z ${i.z.toFixed(1)} · ${t('editor.ground')} ${i.ground.toFixed(2)} m` +
@@ -159,6 +176,30 @@ export function EditorPanel({ app }: { app: AppHandle }) {
           </select>
         </label>
       )}
+      {tool === 'road' && (
+        <label>
+          {t('editor.roadClass')}
+          <select
+            value={roadCls}
+            onChange={(e) => {
+              const v = Number((e.target as HTMLSelectElement).value);
+              setRoadCls(v);
+              ed.lines.roadCls = v;
+            }}
+          >
+            {ROADS.map(([k, key]) => (
+              <option key={k} value={k}>
+                {t(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {(tool === 'road' || tool === 'tram' || tool === 'rail') && (
+        <p class="editor-help">{t('editor.drawHelp')}</p>
+      )}
+      {tool === 'vertex' && <p class="editor-help">{t('editor.vertexHelp')}</p>}
+      {tool === 'cut' && <p class="editor-help">{t('editor.cutHelp')}</p>}
       <fieldset>
         <legend>{t('editor.graph')}</legend>
         <label>
@@ -210,7 +251,8 @@ export function EditorPanel({ app }: { app: AppHandle }) {
       <p class="editor-count">
         {t('editor.count')
           .replace('{strokes}', String(store.edits.terrain.length))
-          .replace('{buildings}', String(Object.keys(store.edits.buildings).length))}
+          .replace('{buildings}', String(Object.keys(store.edits.buildings).length))
+          .replace('{lines}', String(store.edits.lines.length))}
         {store.dirty ? ` · ${t('editor.unpublished')}` : ''}
       </p>
       <p class="editor-info" role="status" aria-live="polite">

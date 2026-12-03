@@ -27,6 +27,7 @@ export class LightsSystem implements SimSystem {
   readonly name = 'lights';
   private owner = 0;
   private built = false;
+  private rev = 0;
   private n = 0;
   private x = new Float32Array(0);
   private z = new Float32Array(0);
@@ -114,9 +115,16 @@ export class LightsSystem implements SimSystem {
   }
 
   tick(w: SimWorld): void {
+    if (this.built && this.rev !== w.netRev) {
+      // the road network was rebuilt (editor): heads are placed again on the new links
+      for (let i = 0; i < this.n; i++) if (this.slot[i]! >= 0) w.agents.despawn(this.slot[i]!, false);
+      this.n = 0;
+      this.built = false;
+    }
     if (!this.built) {
       if (w.tick % EVERY !== 0) return;
       this.built = this.build(w);
+      this.rev = w.netRev;
       if (!this.built) return;
     }
     if (w.tick % EVERY !== 0) return;

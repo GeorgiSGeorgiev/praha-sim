@@ -10,6 +10,8 @@ import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, type MainToSim } from '../pr
 import { ZONE_OUTSIDE } from '../lod-window';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
+import { editNetwork, roadOnly } from '../data/edit-network';
+import type { LineEdit } from '../../edits/lines';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { IDM, idmAccel, integrateInto } from './idm';
@@ -38,6 +40,9 @@ const PARK_EASE_M = 25;
 export class TrafficSystem implements SimSystem {
   readonly name = 'traffic';
   net: NetworkData | null = null;
+  /** The published network; `net` is it with the editor's road edits applied. */
+  private base: NetworkData | null = null;
+  private roadEdits: readonly LineEdit[] = [];
   links: Links | null = null;
   veh: Vehicles | null = null;
   demand: Demand | null = null;
@@ -68,7 +73,7 @@ export class TrafficSystem implements SimSystem {
   /** Per lane key: the substep in which a vehicle last entered it. */
   private entered = new Int32Array(0);
   private substep = 0;
-  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0, spawnedByEditor: 0 };
+  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0, spawnedByEditor: 0, rebuilds: 0 };
 
   /**
    * Live vehicles (tools): [index, x, z, heading, kind, link, junction cluster at its end, s, v, wait, prev link,
@@ -107,24 +112,39 @@ export class TrafficSystem implements SimSystem {
     if (cmd.t === 'spawn' && this.veh && this.window) {
       if (this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z))
         this.counters.spawnedByEditor++;
+    } else if (cmd.t === 'edits') {
+      const prev = JSON.stringify(roadOnly(this.roadEdits));
+      this.roadEdits = cmd.lines;
+      // tracks drawn or cut leave the car network as it is
+      if (this.base && JSON.stringify(roadOnly(cmd.lines)) !== prev) this.rebuild(w);
     }
+  }
+
+  /** The road edits changed: every car is removed and the network, junctions and signals are rebuilt. */
+  private rebuild(w: SimWorld): void {
+    const V = this.veh;
+    if (V) for (let i = 0; i < V.n; i++) if (V.alive[i]) this.remove(w, i, true);
+    this.parking?.clear(w);
+    const macro = this.demand?.macro ?? null;
+    this.setNetwork(editNetwork(this.base!, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
+    this.demand!.macro = macro;
+    w.signals = null;
+    w.netRev++;
+    this.counters.rebuilds++;
   }
 
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
     if (!w.data.network) return;
     try {
-      this.setNetwork(
-        decodeNetwork(await fetchBinary(w.data.network)),
-        w.budget.vehicles,
-        w.budget.parked ?? 0,
-      );
+      this.base = decodeNetwork(await fetchBinary(w.data.network));
+      this.setNetwork(editNetwork(this.base, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
     } catch (err) {
       console.warn('network data not loaded', err);
     }
-    if (w.data.macro && this.links) {
+    if (w.data.macro && this.base) {
       try {
-        this.demand!.macro = decodeMacro(await fetchBinary(w.data.macro), this.links.n);
+        this.demand!.macro = decodeMacro(await fetchBinary(w.data.macro), 2 * this.base.edgeFrom.length);
       } catch (err) {
         console.warn('macro flows not loaded (class profile used)', err);
       }
@@ -137,6 +157,15 @@ export class TrafficSystem implements SimSystem {
     this.links = links;
     this.veh = new Vehicles(budget, links.laneKeys);
     this.demand = new Demand(links);
+    if (net.origin) {
+      // edited network: split road pieces keep their road's macro flows
+      const src = new Int32Array(links.n);
+      for (let l = 0; l < links.n; l++) {
+        const o = net.origin[l >> 1]!;
+        src[l] = o >= 0 ? 2 * o + (l & 1) : -1;
+      }
+      this.demand.src = src;
+    }
     this.junctions = new Junctions(net, links);
     this.signals = new Signals(net, links, this.junctions);
     this.path = new TurnPath(net, links);
@@ -537,6 +566,8 @@ export class TrafficSystem implements SimSystem {
       msWindow: this.prof[3]!,
       msParking: this.prof[4]!,
       macro: this.demand?.macro ? 1 : 0,
+      edges: this.net?.edgeFrom.length ?? 0,
+      links: this.links ? this.links.outList.length : 0,
       ...this.counters,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),

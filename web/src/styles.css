@@ -596,6 +596,7 @@ button.link {
   gap: 4px;
 }
 .editor-count,
+.editor-help,
 .editor-info {
   margin: 0;
   font-size: 0.85rem;

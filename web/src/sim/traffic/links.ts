@@ -1,6 +1,7 @@
 // Directed links built from network edges: edge e gives link 2e (from → to) and, unless it is
 // one-way, link 2e + 1 (to → from). Lanes are counted per link; lane 0 is the kerb lane (right-hand
 // traffic). A spatial grid of link bounding boxes finds the links under the LOD window.
+import { EDGE_REMOVED } from '../data/edit-network';
 import { EDGE_ONEWAY, EDGE_TUNNEL, type NetworkData } from '../data/network';
 
 export const LANE_W = 3.2;
@@ -60,6 +61,7 @@ export function buildLinks(net: NetworkData): Links {
   const cls = new Uint8Array(n);
   const offset0 = new Float32Array(n);
   for (let e = 0; e < E; e++) {
+    if (net.edgeFlags[e]! & EDGE_REMOVED) continue; // closed in the editor
     const oneway = (net.edgeFlags[e]! & EDGE_ONEWAY) !== 0;
     const fw = Math.max(1, net.lanesFwd[e]!);
     const bw = oneway ? 0 : Math.max(1, net.lanesBwd[e]!);

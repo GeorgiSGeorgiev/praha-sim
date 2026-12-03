@@ -47,6 +47,7 @@ export class PedSystem implements SimSystem {
   data: PedData | null = null;
   /** Signalled crossings, once the traffic signals are up (crossing-signals.ts). */
   xsig: CrossingSignals | null = null;
+  private xsigRev = 0;
   links: Links | null = null;
   P: Walkers | null = null;
   private owner = 0;
@@ -101,7 +102,11 @@ export class PedSystem implements SimSystem {
   tick(w: SimWorld, dt: number): void {
     const P = this.P;
     if (!P || !this.links) return;
-    if (!this.xsig && w.signals && this.data) this.xsig = new CrossingSignals(this.data.net, w.signals);
+    if (this.xsig && this.xsigRev !== w.netRev) this.xsig = null; // new signals (editor road edits)
+    if (!this.xsig && w.signals && this.data) {
+      this.xsig = new CrossingSignals(this.data.net, w.signals);
+      this.xsigRev = w.netRev;
+    }
     if (w.tick - this.hourTick >= 50) {
       this.hour = Math.floor(pragueParts(w.time).hours) % 24;
       this.hourTick = w.tick;

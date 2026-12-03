@@ -33,6 +33,7 @@ from ..pack import (
     facade_pack,
     grading,
     meta,
+    rail_prune,
     sim_pack,
     slabs,
     tram_join,
@@ -134,6 +135,7 @@ def run(ctx: Context) -> StageReport:
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
+    rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
     lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     rep.counts["tram_gaps"] = tj
     lines = ln.bridge_neighbours(lines)

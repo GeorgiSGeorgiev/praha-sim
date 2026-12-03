@@ -12,6 +12,7 @@ from ..context import Context
 from ..io import read_layer
 from ..transit import snap
 from . import metro_profile as mp
+from . import rail_prune
 from . import sim_heights as sh
 from .frame import scene_to_krovak
 
@@ -66,6 +67,7 @@ class ShapeSnapper:
     def __init__(self, ctx: Context):
         gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
         rail = read_layer(gpkg, "rail", columns=["railway", "service", "bridge", "tunnel", "name"])
+        rail, _ = rail_prune.prune_stubs(rail)  # as drawn (14_pack)
         kind = rail["railway"].to_numpy()
         self.family: dict[str, snap.LineIndex] = {}
         for name, kinds in FAMILY.items():

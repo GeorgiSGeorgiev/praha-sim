@@ -19,11 +19,15 @@ import { smoothRailShapes } from './smooth';
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
 const MIN_GAP_M = 3;
-/** Most a vehicle falls behind its timetable position while held up (m); past it, it drives
- * through (the fail-safe that keeps the timetable). */
-const LAG_MAX_M = 150;
+/** Longest a vehicle waits without moving for something in its way (game s); past it, it drives on
+ * (the fail-safe against a deadlock). At clock speed this is 2 real seconds. */
+const HOLD_MAX_S = 120;
+/** Most a vehicle falls behind its timetable (m); past it, it drives on (keeps the timetable). */
+const LAG_MAX_M = 800;
 /** Catch-up speed above the timetable once the way is clear (m per game second). */
 const CATCH_UP_MPS = 3;
+/** Speed of a held-up vehicle finishing its run after its timetable ended (m per game second). */
+const FINISH_MPS = 8;
 
 /** Metro line 0 A, 1 B, 2 C: the line colour nearest the route's GTFS colour. */
 export function metroLine(rgb: number): number {
@@ -70,9 +74,11 @@ export class TransitSystem implements SimSystem {
   private dist = new Float64Array(0);
   /** Per key: metres the vehicle is held behind its timetable position (queueing), ≥ 0. */
   private lag = new Float32Array(0);
-  /** Per key: front point (x, z) last tick, to check the ground covered since. */
-  private front = new Float32Array(0);
-  private hasFront = new Uint8Array(0);
+  /** Per key: front distance along the shape drawn last tick (valid while hasDrawn). */
+  private drawnS = new Float64Array(0);
+  private hasDrawn = new Uint8Array(0);
+  /** Per key: game seconds the vehicle has stood held up. */
+  private heldS = new Float32Array(0);
   private held = 0;
   private sToday = 0;
   private sections = 0;
@@ -98,8 +104,9 @@ export class TransitSystem implements SimSystem {
     this.active = new Int32Array(keys);
     this.dist = new Float64Array(keys);
     this.lag = new Float32Array(keys);
-    this.front = new Float32Array(keys * 2);
-    this.hasFront = new Uint8Array(keys);
+    this.drawnS = new Float64Array(keys);
+    this.hasDrawn = new Uint8Array(keys);
+    this.heldS = new Float32Array(keys);
     this.activeN = 0;
   }
 
@@ -129,6 +136,7 @@ export class TransitSystem implements SimSystem {
     const gen = ++this.gen;
     const starts = d.tripStart;
     let sections = 0;
+    this.held = 0;
     for (let o = 0; o < 2; o++) {
       const s = sToday + o * DAY_S;
       const mask = o ? this.maskYesterday : this.maskToday;
@@ -152,17 +160,36 @@ export class TransitSystem implements SimSystem {
           this.running[key] = 1;
           this.active[this.activeN++] = key;
         }
-        if (jump) this.lag[key] = 0;
-        sections += this.place(w, d, key, t, Math.max(dist - this.lag[key]!, 0), jump);
+        if (jump) {
+          this.lag[key] = 0;
+          this.hasDrawn[key] = 0;
+        }
+        const at = jump ? dist : this.hold(w, key, dist, step);
+        const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
+        sections += placed;
+        this.drawnS[key] = at;
+        this.hasDrawn[key] = placed > 0 ? 1 : 0;
       }
     }
-    // trips no longer out leave at their last stop (or everywhere after a clock jump)
+    // trips no longer out leave at their last stop (or everywhere after a clock jump); one held up
+    // behind its timetable first runs on to its last stop, so it does not vanish mid-street
     let n = 0;
     for (let i = 0; i < this.activeN; i++) {
       const key = this.active[i]!;
       if (this.seen[key] === gen) {
         this.active[n++] = key;
         continue;
+      }
+      if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
+        const at = this.hold(w, key, this.dist[key]!, step, FINISH_MPS);
+        const placed = this.place(w, d, key, key >> 1, at, false);
+        sections += placed;
+        this.drawnS[key] = at;
+        this.hasDrawn[key] = placed > 0 ? 1 : 0;
+        if (placed) {
+          this.active[n++] = key;
+          continue;
+        }
       }
       this.running[key] = 0;
       for (let k = 0; k < MAX_SECTIONS; k++) {
@@ -173,49 +200,47 @@ export class TransitSystem implements SimSystem {
     }
     this.activeN = n;
     this.sections = sections;
-    this.space(w, jump ? 0 : step);
   }
 
   /**
-   * Queueing: each vehicle with agents looks along its track from last tick's front over the ground
-   * it covered plus a margin. Something in the way (a vehicle heading the same way, a person) holds it
-   * back (lag grows); a clear way lets it catch up with the timetable at CATCH_UP_MPS.
+   * Queueing, before the vehicle moves: from the front it drew last tick it looks along its heading
+   * as far as the timetable would take it this tick, plus the clear gap. It advances only into free
+   * track (something in the way, a car heading the same way or a person, holds it: lag grows) and
+   * never moves backwards; with the way clear it catches up with the timetable at CATCH_UP_MPS.
+   * Fail-safes: after HOLD_MAX_S standing, or LAG_MAX_M behind, it drives on.
+   * Returns the front distance to draw.
    */
-  private space(w: SimWorld, gameStep: number): void {
-    const pos = w.agents.pos;
-    let held = 0;
-    for (let i = 0; i < this.activeN; i++) {
-      const key = this.active[i]!;
-      const s0 = this.slots[key * MAX_SECTIONS]!;
-      if (s0 < 0 || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
-        this.lag[key] = 0;
-        this.hasFront[key] = 0;
-        continue;
-      }
-      const look = kindLook(w.agents.kind[s0]!);
-      const h = pos[s0 * 4 + 3]!;
-      const fx = pos[s0 * 4]! + Math.cos(h) * look.length * 0.5;
-      const fz = pos[s0 * 4 + 2]! + Math.sin(h) * look.length * 0.5;
-      // from last tick's front, along the new heading: the ground covered and a margin
-      const px = this.hasFront[key] ? this.front[key * 2]! : fx;
-      const pz = this.hasFront[key] ? this.front[key * 2 + 1]! : fz;
-      const moved = Math.max(0, (fx - px) * Math.cos(h) + (fz - pz) * Math.sin(h));
-      const gap = w.obstacles.ahead(px, pz, h, moved + 25, 1.0, 7, 0.6, s0, -1, -1);
-      const need = moved + MIN_GAP_M - gap; // how far the front is past where it should stop
-      let lag = this.lag[key]!;
-      if (need > 0 && lag < LAG_MAX_M) {
-        lag = Math.min(LAG_MAX_M, lag + need);
-        held++;
-      } else if (lag > 0) {
-        const room = Math.max(0, gap - moved - MIN_GAP_M);
-        lag = Math.max(0, lag - Math.min(CATCH_UP_MPS * gameStep, room));
-      }
-      this.lag[key] = lag;
-      this.front[key * 2] = fx;
-      this.front[key * 2 + 1] = fz;
-      this.hasFront[key] = 1;
+  private hold(w: SimWorld, key: number, dist: number, gameStep: number, catchUp = CATCH_UP_MPS): number {
+    const s0 = this.slots[key * MAX_SECTIONS]!;
+    if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
+      this.lag[key] = 0;
+      this.heldS[key] = 0;
+      return dist;
     }
-    this.held = held;
+    const last = this.drawnS[key]!;
+    const lag = Math.max(0, this.lag[key]! - catchUp * gameStep);
+    let s = dist - lag;
+    const adv = s - last;
+    if (adv > 0) {
+      const pos = w.agents.pos;
+      const h = pos[s0 * 4 + 3]!;
+      const half = kindLook(w.agents.kind[s0]!).length * 0.5;
+      const fx = pos[s0 * 4]! + Math.cos(h) * half;
+      const fz = pos[s0 * 4 + 2]! + Math.sin(h) * half;
+      // everything on the track except oncoming traffic (cos < -0.8): cars heading the same way and cars
+      // crossing it stop the tram, which cannot steer round them
+      const gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1);
+      const room = Math.max(0, gap - MIN_GAP_M);
+      if (adv > room && this.heldS[key]! < HOLD_MAX_S) {
+        s = last + room;
+        this.held++;
+        this.heldS[key] = room < 0.05 ? this.heldS[key]! + gameStep : 0;
+      } else this.heldS[key] = 0;
+    }
+    if (s < last) s = last; // never backwards
+    if (dist - s > LAG_MAX_M) s = dist - LAG_MAX_M;
+    this.lag[key] = dist - s;
+    return s;
   }
 
   private place(w: SimWorld, d: TransitData, key: number, trip: number, dist: number, jump: boolean): number {
@@ -277,7 +302,6 @@ export class TransitSystem implements SimSystem {
         }
       }
       this.lag[key] = 0;
-      this.hasFront[key] = 0;
       return 0;
     }
     if (this.slots[base]! < 0) {

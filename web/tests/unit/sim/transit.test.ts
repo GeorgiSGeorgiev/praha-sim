@@ -11,7 +11,7 @@ import {
   TRAM_T3_PAIR,
   tramConsist,
 } from '../../../src/sim/transit/consists';
-import { kindLook } from '../../../src/sim/kinds';
+import { KIND, kindLook } from '../../../src/sim/kinds';
 import { FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../../../src/sim/protocol';
 
 /**
@@ -252,5 +252,88 @@ describe('transit system', () => {
     expect(w.agents.live).toBe(5);
     // underground comes from the shape data (the pipeline flags metro shapes), not from the mode
     expect(w.agents.flags[0]! & FLAG_UNDERGROUND).toBe(0);
+  });
+  it('stops behind a car on its track and waits, never moving backwards, then drives on', () => {
+    const { w, sys } = world();
+    // a car standing on the track 200 m from the first stop (heading east, like the tram)
+    const car = w.agents.spawn(1, KIND.car, 0);
+    w.agents.set(car, 200, 0, 0, 0);
+    const carRear = 200 - kindLook(KIND.car).length / 2;
+    // the tram's head section is the first slot after the car's
+    const front = () => w.agents.pos[(car + 1) * 4]! + kindLook(w.agents.kind[car + 1]!).length / 2;
+    w.time = at(10, 0);
+    let last = -Infinity;
+    let maxFront = -Infinity;
+    for (let i = 0; i < 15; i++) {
+      w.time += 6000; // a 10 Hz tick at clock speed (90 game s: within the 120 s wait)
+      w.obstacles.rebuild();
+      sys.tick(w);
+      const f = front();
+      expect(f).toBeGreaterThanOrEqual(last - 1e-6);
+      last = f;
+      maxFront = Math.max(maxFront, f);
+    }
+    // it waited short of the car with the clear gap (3 m) and did not pass it
+    expect(maxFront).toBeLessThanOrEqual(carRear - 3 + 0.01);
+    expect(maxFront).toBeGreaterThan(carRear - 10);
+    expect(sys.stats().held).toBe(1);
+    // the car leaves: the tram moves on without a jump back
+    w.agents.despawn(car, false);
+    w.obstacles.rebuild();
+    w.time += 6000;
+    sys.tick(w);
+    expect(front()).toBeGreaterThan(last);
+  });
+
+  it('stops for a car crossing its track', () => {
+    const { w, sys } = world();
+    const car = w.agents.spawn(1, KIND.car, 0);
+    w.agents.set(car, 150, 0, 0, Math.PI / 2); // across the track
+    w.time = at(10, 0);
+    let maxFront = -Infinity;
+    for (let i = 0; i < 15; i++) {
+      w.time += 6000;
+      w.obstacles.rebuild();
+      sys.tick(w);
+      const head = car + 1;
+      maxFront = Math.max(maxFront, w.agents.pos[head * 4]! + kindLook(w.agents.kind[head]!).length / 2);
+    }
+    expect(maxFront).toBeLessThan(150 - kindLook(KIND.car).width / 2);
+    expect(maxFront).toBeGreaterThan(130);
+  });
+  it('runs on to its last stop when held up past the end of its timetable, then leaves', () => {
+    const { w, sys } = world();
+    // a car on the last leg (south from x = 1200), heading the same way
+    const car = w.agents.spawn(1, KIND.car, 0);
+    w.agents.set(car, 1200, 0, 300, Math.PI / 2);
+    const head = car + 1;
+    w.time = at(10, 3);
+    for (let i = 0; i < 25; i++) {
+      w.time += 6000;
+      w.obstacles.rebuild();
+      sys.tick(w);
+    }
+    // 10:05:30: the timetable has ended (last arrival 10:05:00 + 30 s), the tram waits behind the car
+    expect(w.agents.pos[head * 4 + 2]!).toBeLessThan(300);
+    w.agents.despawn(car, false);
+    w.time += 6000;
+    w.obstacles.rebuild();
+    sys.tick(w);
+    expect(sys.stats().trips).toBe(1);
+    expect(w.agents.flags[head]! & FLAG_LEAVING).toBe(0);
+    let z = w.agents.pos[head * 4 + 2]!;
+    for (let i = 0; i < 30 && sys.stats().trips; i++) {
+      w.time += 6000;
+      w.obstacles.rebuild();
+      sys.tick(w);
+      if (sys.stats().trips) {
+        expect(w.agents.pos[head * 4 + 2]!).toBeGreaterThanOrEqual(z - 1e-6);
+        z = w.agents.pos[head * 4 + 2]!;
+      }
+    }
+    // it reached the last stop (the shape ends at z = 600) and then left
+    expect(z + kindLook(w.agents.kind[head]!).length / 2).toBeGreaterThan(590);
+    expect(sys.stats().trips).toBe(0);
+    expect(w.agents.flags[head]! & FLAG_LEAVING).toBeTruthy();
   });
 });

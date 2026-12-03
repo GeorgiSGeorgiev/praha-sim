@@ -351,6 +351,10 @@
   name: { cs: "Tančící dům", en: "Dancing House" }
   kind: dancing-house
   location: { lat: 50.07542, lon: 14.41417, osm: "relation/6751056", wikidata: "Q244816" }
+  # sourced heights stand (Fred 26 m with the Medusa dome to 30 m, Ginger 29 m): the IPR peak inside
+  # Fred's outline is the dome itself, and stretching Fred to it buried the dome and made Fred's roof
+  # z-fight the IPR roof (user item 15, 2026-12-03)
+  keep_heights: true
   height_m: { value: 28, measured: osm, note: "height tag on relation 6751056; the glass tower part is tagged 29 m" }
   storeys: { above: { value: 9, source: 0 }, below: { value: 2, source: 1 }, note: "OSM building:levels says 8" }
   parts:

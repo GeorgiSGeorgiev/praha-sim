@@ -350,3 +350,36 @@ def test_new_part_types_pass_the_record_check():
     rec["parts"].append({"type": "statue"})
     msg = " ".join(check_landmark_models(rec))
     assert "ground" in msg and "needs 'form'" in msg
+
+
+def test_keep_heights_clips_the_taller_ipr_body_instead_of_stretching_the_model():
+    x, z = wgs84_to_scene(LON, LAT)
+    hall = shapely.box(x - 30, z - 10, x + 30, z + 10)
+    b = _frame([hall], [18])
+    # the IPR body inside the tower's outline peaks at 250 (50 m), the sourced tower is 40 m
+    flat = shapely.Polygon(
+        [(x - 30, z - 10, 218), (x + 30, z - 10, 218), (x + 30, z + 10, 218), (x - 30, z + 10, 218)]
+    )
+    corners = [(x - 3, z - 3), (x + 3, z - 3), (x + 3, z + 3), (x - 3, z + 3)]
+    pyr = [shapely.Polygon([(*corners[i], 240), (*corners[(i + 1) % 4], 240), (x, z, 250)]) for i in range(4)]
+    faces = (np.array([flat, *pyr], dtype=object), np.array([0, 5]))
+    part = {
+        "name": "tower",
+        "plan": "square",
+        "plan_w_m": {"value": 7, "measured": "osm"},
+        "body_top_m": {"value": 34, "measured": "osm"},
+        "roof": "flat",
+        "roof_top_m": {"value": 40, "measured": "osm"},
+    }
+    # without keep_heights the model is stretched up to the IPR peak
+    out, _, _ = lm.build([_rec("tower", [dict(part)])], b, {}, roof_faces=faces)
+    assert out["landmarks"][0]["parts"][0]["roofTop"] > 45
+    # with it the sourced heights stand and the IPR faces in the plan are clipped up to the peak
+    rec = _rec("tower", [dict(part)])
+    rec["keep_heights"] = True
+    out, _, _ = lm.build([rec], b, {}, roof_faces=faces)
+    p = out["landmarks"][0]["parts"][0]
+    assert p["roofTop"] == 40 and p["bodyTop"] == 34
+    assert out["keptHeights"] and out["keptHeights"][0][3] == 250.0
+    ceilings = [c[-1] for cs in out["clips"].values() for c in cs]
+    assert ceilings and max(ceilings) >= 250.0

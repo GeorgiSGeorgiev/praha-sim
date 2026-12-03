@@ -294,6 +294,7 @@ def build(
     lower: list[list] = []  # [landmark, part, model top, IPR top, scale] where the IPR body was taller
     kept_ipr: list[list] = []  # [landmark, part, IPR height, model height]: parts left to the IPR body
     snapped: list[list] = []  # [landmark, part, dx, dz]: tower parts moved onto the IPR tower
+    kept_heights: list[list] = []  # [landmark, part, model top, IPR top]: keep_heights, IPR clipped
     on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
     decks: list[list] = []  # [landmark, part, IPR hidden, IPR clipped above the deck, ground, deck top]
     flags = np.zeros(len(b), dtype=np.int64)
@@ -440,12 +441,20 @@ def build(
                         round(top + 60.0, 2),
                     ]
                 )
+        keep = rec.get("keep_heights") is True
         for p, _r, _own, _rest in hosts:
             # a model lower than the IPR body inside its own outline would sink into it (holes and
             # pits around towers and domes): scale its heights up to the measured IPR top
             it = p.pop("_ipr_top", None)
             mt = part_top(p)
             if it is not None and _rest and mt > 0 and it > ground + mt + LOWER_TOL_M:
+                if keep:
+                    # `keep_heights`: the sourced heights stand; the IPR faces inside the plan go up to
+                    # the IPR top instead (Dancing House: Fred was stretched to the IPR peak of the
+                    # Medusa dome above it, swallowed the dome and z-fought the IPR roof, 2026-12-03)
+                    p["_clip_top"] = it
+                    kept_heights.append([rec["id"], p.get("name"), round(ground + mt, 1), round(it, 1)])
+                    continue
                 k = min((it - ground) / mt, MAX_RAISE)
                 _scale_heights(p, k)
                 lower.append([rec["id"], p.get("name"), round(ground + mt, 1), round(it, 1), round(k, 2)])
@@ -466,7 +475,7 @@ def build(
             # top (the IPR roof and corner turrets overhanging there). Widening the whole height also
             # removed IPR walls the model does not cover and left holes (Old Town Hall, 2026-12-02)
             body = p.get("bodyTop")
-            ceiling = ground + part_top(p) + CLIP_ABOVE_M
+            ceiling = max(ground + part_top(p), p.pop("_clip_top", -math.inf)) + CLIP_ABOVE_M
             tiers = [(REPLACE_CLIP_MARGIN_M if replace else 0.0, p["y0"] - CLIP_BELOW_M)]
             if extra > 0 and body is not None:
                 tiers.append((extra, ground + float(body) - 1.0))
@@ -543,6 +552,7 @@ def build(
             "lowerThanIpr": lower,
             "keptIpr": kept_ipr,
             "snappedToIpr": snapped,
+            "keptHeights": kept_heights,
             "onRoof": on_roof,
             "decks": decks,
         },

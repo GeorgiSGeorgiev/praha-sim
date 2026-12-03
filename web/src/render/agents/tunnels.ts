@@ -7,26 +7,18 @@ import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeNetwork, EDGE_TUNNEL, type NetworkData } from '../../sim/data/network';
 import { decodeTransit, MODE, VF_UNDERGROUND, type TransitData } from '../../sim/data/transit';
+import { smoothRailShapes } from '../../sim/transit/smooth';
+import { dedupeRuns, runLength, type Run } from './tunnel-paths';
 
 /** Tube sides (an octagon: round enough at x-ray opacity). */
 const SIDES = 8;
-/** A polyline vertex is kept when the run since the last kept one is this long (m) … */
-const KEEP_M = 40;
-/** … or it turns by more than this (rad), or climbs by more than this (m). */
-const KEEP_TURN = 0.06;
-const KEEP_DY = 1.2;
 /** Underground runs shorter than this are skipped (m). */
 const MIN_RUN_M = 25;
 const RAIL_COLOR = 0x8a9bb0;
 const TRAM_COLOR = 0xc0504d;
 const ROAD_COLOR = 0x9a9a9a;
 
-interface Tube {
-  pts: number[]; // x, y, z triples
-  rx: number; // half width
-  ry: number; // half height
-  color: number;
-}
+type Tube = Run;
 
 export class TunnelLayer {
   readonly mesh: THREE.Mesh;
@@ -76,10 +68,13 @@ export class TunnelLayer {
       this.urls.network ? fetchBinary(this.urls.network).then(decodeNetwork) : null,
       this.urls.transit ? fetchBinary(this.urls.transit).then((b) => decodeTransit(b)) : null,
     ]);
-    if (tr) transitTubes(tr, tubes);
+    if (tr) {
+      smoothRailShapes(tr); // the same paths the trains run on (sim/transit)
+      transitTubes(tr, tubes);
+    }
     if (net) roadTubes(net, tubes);
     this.mesh.geometry.dispose();
-    this.mesh.geometry = buildTubes(tubes);
+    this.mesh.geometry = buildTubes(dedupeRuns(tubes));
   }
 
   dispose(): void {
@@ -114,10 +109,11 @@ export function transitTubes(tr: TransitData, out: Tube[]): void {
     };
     for (let v = tr.shapeStart[s]!; v < tr.shapeStart[s + 1]!; v++) {
       const y = tr.sy[v]!;
-      if (!(tr.svf[v]! & VF_UNDERGROUND) || Number.isNaN(y)) {
+      if (!(tr.svf[v]! & VF_UNDERGROUND)) {
         flush();
         continue;
       }
+      if (Number.isNaN(y)) continue; // a vertex without a height does not cut the tunnel in two
       run.push(tr.sx[v]!, y + size * 0.85, tr.sz[v]!);
     }
     flush();
@@ -129,50 +125,14 @@ export function roadTubes(net: NetworkData, out: Tube[]): void {
   for (let e = 0; e < net.edgeFrom.length; e++) {
     if (!(net.edgeFlags[e]! & EDGE_TUNNEL)) continue;
     const pts: number[] = [];
-    let ok = true;
     for (let v = net.vertStart[e]!; v < net.vertStart[e + 1]!; v++) {
       const y = net.vy[v]!;
-      if (Number.isNaN(y)) {
-        ok = false;
-        break;
-      }
-      pts.push(net.vx[v]!, y + 2.6, net.vz[v]!);
+      if (!Number.isNaN(y)) pts.push(net.vx[v]!, y + 2.6, net.vz[v]!); // skip, not drop, a gap
     }
-    if (!ok || pts.length < 6 || runLength(pts) < MIN_RUN_M) continue;
+    if (pts.length < 6 || runLength(pts) < MIN_RUN_M) continue;
     const lanes = net.lanesFwd[e]! + net.lanesBwd[e]!;
     out.push({ pts, rx: Math.max(lanes, 1) * 1.7 + 1, ry: 3, color: ROAD_COLOR });
   }
-}
-
-function runLength(p: number[]): number {
-  let len = 0;
-  for (let i = 3; i < p.length; i += 3) len += Math.hypot(p[i]! - p[i - 3]!, p[i + 2]! - p[i - 1]!);
-  return len;
-}
-
-/** Fewer vertices on straight runs (tunnel shapes come at ≤ 5 m). */
-export function simplify(p: number[]): number[] {
-  const n = p.length / 3;
-  if (n <= 2) return p;
-  const out = [p[0]!, p[1]!, p[2]!];
-  let run = 0;
-  let lh = Math.atan2(p[5]! - p[2]!, p[3]! - p[0]!);
-  for (let i = 1; i < n - 1; i++) {
-    const o = i * 3;
-    run += Math.hypot(p[o]! - p[o - 3]!, p[o + 2]! - p[o - 1]!);
-    const h = Math.atan2(p[o + 5]! - p[o + 2]!, p[o + 3]! - p[o]!);
-    let dh = Math.abs(h - lh);
-    if (dh > Math.PI) dh = 2 * Math.PI - dh;
-    const k = out.length - 3;
-    if (run >= KEEP_M || dh > KEEP_TURN || Math.abs(p[o + 1]! - out[k + 1]!) > KEEP_DY) {
-      out.push(p[o]!, p[o + 1]!, p[o + 2]!);
-      run = 0;
-      lh = Math.atan2(p[o + 2]! - out[k + 2]!, p[o]! - out[k]!);
-    }
-  }
-  const o = (n - 1) * 3;
-  out.push(p[o]!, p[o + 1]!, p[o + 2]!);
-  return out;
 }
 
 /** Rings of SIDES vertices round each kept point, joined into one indexed geometry with colours. */
@@ -182,7 +142,7 @@ export function buildTubes(tubes: Tube[]): THREE.BufferGeometry {
   const idx: number[] = [];
   const c = new THREE.Color();
   for (const t of tubes) {
-    const p = simplify(t.pts);
+    const p = t.pts;
     const n = p.length / 3;
     c.setHex(t.color);
     const base = pos.length / 3;

@@ -14,6 +14,7 @@ import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimSystem, SimWorld } from '../world';
 import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
 import { consistOf, MAX_SECTIONS } from './consists';
+import { smoothRailShapes } from './smooth';
 
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
@@ -88,6 +89,7 @@ export class TransitSystem implements SimSystem {
 
   setData(d: TransitData): void {
     spreadEqualTimes(d);
+    smoothRailShapes(d);
     this.data = d;
     const keys = d.tripStart.length * 2;
     this.slots = new Int32Array(keys * MAX_SECTIONS).fill(-1);

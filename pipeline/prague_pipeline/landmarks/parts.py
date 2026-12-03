@@ -84,6 +84,8 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
     if num(p.get("clip_margin_m")):
         # the IPR roof overhangs the tower's plan (corner turrets): clip that much wider
         out["clipMargin"] = num(p["clip_margin_m"])
+    if p.get("fit_ipr") is True:
+        out["fitIpr"] = True  # centre and plan size from the IPR model's own round tower (ipr_fit.py)
     if isinstance(p.get("role"), str):
         out["role"] = p["role"]
     _put(out, "colours", _colours(p))
@@ -96,6 +98,7 @@ TOWER_KEYS = {
     "body_top_m", "roof_top_m", "lantern_top_m", "gallery_m", "waist_m", "turrets", "passage",
     "platforms", "tubes", "pods", "openings", "openings_style", "note", "from_ground", "role", "bottom_m",
     "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours", "clip_margin_m", "on_roof",
+    "fit_ipr",
 }  # fmt: skip
 
 

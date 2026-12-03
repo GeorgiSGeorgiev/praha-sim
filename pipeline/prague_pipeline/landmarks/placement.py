@@ -22,6 +22,7 @@ import shapely
 
 from ..pack.frame import wgs84_to_scene
 from . import schema
+from .ipr_fit import FIT_SEARCH_M, fit_round
 from .parts import convert, is_estimate, num
 from .walls import snap_wall
 
@@ -310,6 +311,7 @@ def build(
     kept_ipr: list[list] = []  # [landmark, part, IPR height, model height]: parts left to the IPR body
     snapped: list[list] = []  # [landmark, part, dx, dz]: tower parts moved onto the IPR tower
     kept_heights: list[list] = []  # [landmark, part, model top, IPR top]: keep_heights, IPR clipped
+    fits: list[list] = []  # [landmark, part, dx, dz, old w, new w, roundness]: fit_ipr parts
     on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
     decks: list[list] = []  # [landmark, part, IPR hidden, IPR clipped above the deck, ground, deck top]
     flags = np.zeros(len(b), dtype=np.int64)
@@ -338,6 +340,7 @@ def build(
         clip: set[int] = set()
         hosts: list[tuple[dict, float, bool, list[int]]] = []
         deck_over: list[tuple[dict, list[int]]] = []
+        moves: list[tuple[float, float, float, float, float]] = []  # fitted parts: old x, z, radius, dx, dz
         for p in parts:
             t = p["type"]
             if t in FREE_TYPES or "bottom" in p or p.get("onRoof"):
@@ -363,7 +366,15 @@ def build(
                 continue
             extra = p.pop("clipMargin", 0.0)
             p["_clip_extra"] = extra
-            if roof_faces is not None and not replace:
+            fitted = None
+            if p.pop("fitIpr", False) and roof_faces is not None:
+                ox, oz, orad = p["x"], p["z"], 0.5 * max(p["w"], p["d"])
+                look = shapely.Point(ox, oz).buffer(orad + FIT_SEARCH_M)
+                fitted = fit_round(p, roof_faces, [int(i) for i in tree.query(look, predicate="intersects")])
+                if fitted is not None:
+                    fits.append([rec["id"], p.get("name"), *fitted])
+                    moves.append((ox, oz, orad, p["x"] - ox, p["z"] - oz))
+            if roof_faces is not None and not replace and fitted is None:
                 _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
                 extra = p["_clip_extra"]
             if p["plan"] == "circle":
@@ -398,6 +409,11 @@ def build(
             own = bool(inside) or bool(p.get("fromGround")) or replace
             hosts.append((p, r, own, rest))
             clip.update(rest)
+        for ox, oz, orad, dx, dz in moves:
+            # parts set on a fitted part (Medusa on Fred) move with it
+            for q in parts:
+                if ("bottom" in q or q.get("onRoof")) and math.hypot(q["x"] - ox, q["z"] - oz) <= orad:
+                    q["x"], q["z"] = round(q["x"] + dx, 2), round(q["z"] + dz, 2)
         # facades: snap to the outline of the building they belong to
         walls: list[int] = []
         for p in parts:
@@ -568,6 +584,7 @@ def build(
             "keptIpr": kept_ipr,
             "snappedToIpr": snapped,
             "keptHeights": kept_heights,
+            "fittedToIpr": fits,
             "onRoof": on_roof,
             "decks": decks,
         },

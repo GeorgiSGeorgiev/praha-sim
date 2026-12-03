@@ -384,3 +384,45 @@ def test_keep_heights_clips_the_taller_ipr_body_instead_of_stretching_the_model(
     assert out["keptHeights"] and out["keptHeights"][0][3] == 250.0
     ceilings = [c[-1] for cs in out["clips"].values() for c in cs]
     assert ceilings and max(ceilings) >= 250.0
+
+
+def test_fit_ipr_moves_a_round_part_onto_the_ipr_cylinder_and_takes_its_size():
+    # Dancing House: the OSM outline of Fred (9.5 m) is 3 m off the IPR cylinder (11 m), whose flat
+    # roof sits beside a taller body; the part (and Medusa on it) moves onto the cylinder
+    x, z = wgs84_to_scene(LON, LAT)
+    body = shapely.box(x - 20, z - 15, x + 20, z + 15)
+    b = _frame([body], [24])
+    cx, cz = x - 1.5, z + 2.7
+    ring = [(cx + 5.5 * np.cos(a), cz + 5.5 * np.sin(a), 223.6) for a in np.linspace(0, 2 * np.pi, 24)[:-1]]
+    disc = shapely.Polygon(ring)
+    tall = shapely.Polygon(
+        [(x + 6, z - 8, 227.7), (x + 16, z - 8, 227.7), (x + 16, z + 8, 236), (x + 6, z + 8, 236)]
+    )
+    faces = (np.array([disc, tall], dtype=object), np.array([0, 2]))
+    fred = {
+        "name": "Fred",
+        "plan": "circle",
+        "plan_w_m": {"value": 9.5, "measured": "osm"},
+        "body_top_m": {"value": 26, "measured": "osm"},
+        "from_ground": True,
+        "fit_ipr": True,
+        "role": "fred",
+    }
+    medusa = {"name": "Medusa", "plan": "circle", "plan_w_m": 6, "bottom_m": 26, "roof_top_m": 30}
+    rec = _rec("dancing-house", [fred, medusa])
+    rec["keep_heights"] = True
+    out, flags, _ = lm.build([rec], b, {}, roof_faces=faces)
+    f, m = out["landmarks"][0]["parts"]
+    assert abs(f["x"] - cx) < 0.2 and abs(f["z"] - cz) < 0.2
+    assert 10.9 <= f["w"] == f["d"] <= 11.2 and f["bodyTop"] == 26
+    assert abs(m["x"] - f["x"]) < 0.2 and abs(m["z"] - f["z"]) < 0.2 and m["w"] == 6
+    assert out["fittedToIpr"] and out["fittedToIpr"][0][4] == 9.5
+    assert not out["snappedToIpr"]
+    # the IPR walls and roof disc inside the fitted plan are clipped up to the IPR top
+    assert flags[0] & lm.FLAG_LM_CLIP and not flags[0] & lm.FLAG_LM_HIDE
+    clip = out["clips"][str(int(b["building_id"].iat[0]))][0]
+    assert clip[4] == clip[5] == f["w"] / 2 and clip[-1] >= 223.6
+    # without the flag the part stays on its OSM point
+    rec["parts"][0] = {k: v for k, v in fred.items() if k != "fit_ipr"}
+    out, _, _ = lm.build([rec], b, {}, roof_faces=faces)
+    assert out["landmarks"][0]["parts"][0]["w"] == 9.5 and not out["fittedToIpr"]

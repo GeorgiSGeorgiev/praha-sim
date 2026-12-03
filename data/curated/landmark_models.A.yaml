@@ -369,6 +369,10 @@
       roof: flat
       roof_top_m: { value: 26, measured: osm, note: "the Medusa dome (next part) reaches 30 m" }
       from_ground: true
+      # the OSM outline stands about 3 m north-east of the IPR model's measured cylinder: centre and
+      # plan size come from the IPR tower's flat roof, so its walls and roof are replaced whole (an
+      # IPR roof disc floated over Medusa with open walls under it, user report 2026-12-04)
+      fit_ipr: true
       role: fred
       openings: "Punched window openings in a solid concrete cylinder (pattern not measured; model as a regular grid)."
     - name: "Medusa (metal dome on Fred)"

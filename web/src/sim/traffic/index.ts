@@ -6,7 +6,7 @@
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { kindLook } from '../kinds';
-import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
+import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, type MainToSim } from '../protocol';
 import { ZONE_OUTSIDE } from '../lod-window';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, NODE_BOUNDARY, type NetworkData } from '../data/network';
@@ -68,7 +68,7 @@ export class TrafficSystem implements SimSystem {
   /** Per lane key: the substep in which a vehicle last entered it. */
   private entered = new Int32Array(0);
   private substep = 0;
-  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0 };
+  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0, spawnedByEditor: 0 };
 
   /**
    * Live vehicles (tools): [index, x, z, heading, kind, link, junction cluster at its end, s, v, wait, prev link,
@@ -101,6 +101,13 @@ export class TrafficSystem implements SimSystem {
       ]);
     }
     return out;
+  }
+
+  onCommand(w: SimWorld, cmd: MainToSim): void {
+    if (cmd.t === 'spawn' && this.veh && this.window) {
+      if (this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z))
+        this.counters.spawnedByEditor++;
+    }
   }
 
   async init(w: SimWorld, owner: number): Promise<void> {

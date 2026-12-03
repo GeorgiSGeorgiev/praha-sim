@@ -25,6 +25,9 @@ import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager, type TileStats } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
+import { editMode, EditStore } from '../edits/store';
+import { EditorController } from './editor/controller';
+import { TILE } from '../data/tile';
 
 export interface FrameStats {
   calls: number;
@@ -68,6 +71,10 @@ export interface AppHandle {
   target(): { x: number; z: number };
   /** Move the view target to (x, z) keeping distance and orientation. */
   moveTarget(x: number, z: number): void;
+  /** World edits (published, or the editor's draft with ?edit): applied to every tile meshed. */
+  readonly edits: Promise<EditStore>;
+  /** The world editor (with ?edit only), once the edits are loaded. */
+  readonly editor: Promise<EditorController | null>;
   dispose(): void;
 }
 
@@ -108,9 +115,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     : Promise.resolve(null);
   // profiling override ?lm=0: no landmark models and no clipping of the generic massing for them
   const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
+  const edits = EditStore.open(editMode(), TILE);
   const pool = new MeshPool(
     tier.workers,
     landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
+    edits.then((e) => e.edits),
   );
   const tiles = new TileManager(
     catalog,
@@ -123,6 +132,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tier.treeRadius,
   );
   scene.add(tiles.root);
+  // edits change: the workers get the new document, the touched tiles are meshed again
+  void edits.then((store) =>
+    store.onChange((e, changed) => {
+      pool.setEdits(e);
+      const list = changed === 'all' ? tiles.views().map((v) => [v.tx, v.tz] as [number, number]) : changed;
+      for (const [tx, tz] of list) tiles.reload(tx, tz);
+    }),
+  );
   // warm both fade variants of a new tile's materials off the main thread (KHR_parallel_shader_compile):
   // the first dissolve of each kind of material otherwise stalled a frame on its compile
   tiles.prepare = async (view) => {
@@ -193,6 +210,24 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     f ? new URL(catalog.base + f, document.baseURI).href : undefined;
   const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
   scene.add(trafficLens.lines);
+  let editorNow: EditorController | null = null;
+  const editor = editMode()
+    ? edits.then((store) => {
+        if (disposed) return null;
+        editorNow = new EditorController(
+          canvas,
+          rig.camera,
+          rig.controls,
+          tiles,
+          interaction,
+          store,
+          (kind, x, z) => agents.sim.post({ t: 'spawn', kind, x, z }),
+          scene,
+          { network: dataUrl(g.network), peds: dataUrl(g.peds) },
+        );
+        return editorNow;
+      })
+    : Promise.resolve(null);
   let snow = url.snow;
   setGroundSeason(clock.season, snow && clock.season === 'winter');
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
@@ -267,6 +302,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
     markers.pin.update(now, rig.camera);
     markers.panel.update(now, rig.camera);
+    editorNow?.frame(now, rig.controls.target.x, rig.controls.target.z);
     renderer.info.reset();
     renderer.render(scene, rig.camera);
     if (!ready && tiles.idle) {
@@ -314,6 +350,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   return {
     viewFootprint,
     target: () => ({ x: rig.controls.target.x, z: rig.controls.target.z }),
+    edits,
+    editor,
     moveTarget: (x, z) => {
       const t = rig.controls.target;
       const dx = x - t.x;
@@ -372,6 +410,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     agents,
     markers,
     dispose() {
+      editorNow?.dispose();
       agents.dispose();
       disposed = true;
       landmarks?.dispose();

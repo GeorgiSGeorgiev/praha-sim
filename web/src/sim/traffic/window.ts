@@ -213,6 +213,47 @@ export class TrafficWindow {
     return true;
   }
 
+  /**
+   * Editor: a vehicle of `kind` on the drivable link nearest (x, z) (within 40 m), at the nearest point,
+   * in the first car lane of the link's direction whose start lies nearer. False when nothing is near
+   * or the lane has no room there.
+   */
+  spawnNear(w: SimWorld, V: Vehicles, owner: number, kind: number, x: number, z: number): boolean {
+    const net = this.net;
+    const L = this.L;
+    let best = 40 * 40;
+    let bl = -1;
+    let bs = 0;
+    for (let l = 0; l < L.n; l += 2) {
+      const e = l >> 1;
+      if (!L.valid[l] && !L.valid[l + 1]) continue;
+      let acc = 0;
+      for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]! - 1; k++) {
+        const ax = net.vx[k]!;
+        const az = net.vz[k]!;
+        const dx = net.vx[k + 1]! - ax;
+        const dz = net.vz[k + 1]! - az;
+        const len2 = dx * dx + dz * dz || 1;
+        const u = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2));
+        const d2 = (ax + u * dx - x) ** 2 + (az + u * dz - z) ** 2;
+        if (d2 < best) {
+          best = d2;
+          bl = L.valid[l] ? l : l + 1;
+          bs = acc + u * Math.sqrt(len2);
+        }
+        acc += Math.sqrt(len2);
+      }
+    }
+    if (bl < 0) return false;
+    if (bl & 1) bs = L.length[bl]! - bs; // the reverse link runs from the edge's far end
+    const len = kindLook(kind).length;
+    const s = Math.min(Math.max(bs, len), L.length[bl]!);
+    const lane = carLane0(net, L, bl);
+    if (V.live >= V.cap || !this.roomAt(V, bl, lane, s, len, len + 2)) return false;
+    this.spawnAt(w, V, owner, kind, bl, lane, s, 0, 0);
+    return true;
+  }
+
   private spawnAt(
     w: SimWorld,
     V: Vehicles,

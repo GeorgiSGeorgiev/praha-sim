@@ -4,3 +4,4 @@ test-results
 playwright-report
 public/data
 package-lock.json
+public/edits

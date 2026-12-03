@@ -1,0 +1,225 @@
+// The world editor's panel (shown with ?edit): tools, brush size, vehicle spawning, graph overlays,
+// undo, and export / import of the edits document (render/editor/controller.ts, edits/store.ts).
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { t, type I18nKey } from '../i18n';
+import type { AppHandle } from '../render/app';
+import type { EditorController, InspectInfo, Tool } from '../render/editor/controller';
+import type { EditStore } from '../edits/store';
+import { PUBLISHED_PATH } from '../edits/store';
+
+const TOOLS: [Tool, I18nKey][] = [
+  ['inspect', 'editor.tool.inspect'],
+  ['raise', 'editor.tool.raise'],
+  ['lower', 'editor.tool.lower'],
+  ['smooth', 'editor.tool.smooth'],
+  ['level', 'editor.tool.level'],
+  ['delete', 'editor.tool.delete'],
+  ['restore', 'editor.tool.restore'],
+  ['wider', 'editor.tool.wider'],
+  ['narrower', 'editor.tool.narrower'],
+  ['taller', 'editor.tool.taller'],
+  ['shorter', 'editor.tool.shorter'],
+  ['spawn', 'editor.tool.spawn'],
+];
+
+const VEHICLES: [number, I18nKey][] = [
+  [1, 'editor.vehicle.car'],
+  [2, 'editor.vehicle.van'],
+  [3, 'editor.vehicle.taxi'],
+  [4, 'editor.vehicle.truck'],
+  [10, 'editor.vehicle.bus'],
+];
+
+export function EditorPanel({ app }: { app: AppHandle }) {
+  const [ed, setEd] = useState<EditorController | null>(null);
+  const [store, setStore] = useState<EditStore | null>(null);
+  const [tool, setTool] = useState<Tool>('inspect');
+  const [radius, setRadius] = useState(25);
+  const [amount, setAmount] = useState(0.5);
+  const [kind, setKind] = useState(1);
+  const [graph, setGraph] = useState({ on: false, vehicles: true, people: true });
+  const [info, setInfo] = useState('');
+  const [, setRev] = useState(0);
+  const file = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void app.editor.then((e) => {
+      if (!e) return;
+      setEd(e);
+      e.onInfo = (i: InspectInfo, event) => {
+        if (event === 'building') setInfo(`${t('editor.buildingChanged')} ${i.building}`);
+        else if (event === 'spawn') setInfo(t('editor.spawnRequested'));
+        else
+          setInfo(
+            `x ${i.x.toFixed(1)} · z ${i.z.toFixed(1)} · ${t('editor.ground')} ${i.ground.toFixed(2)} m` +
+              (i.building !== null ? ` · ${t('editor.building')} ${i.building}` : ''),
+          );
+      };
+    });
+    void app.edits.then((s) => {
+      setStore(s);
+      s.onChange(() => setRev((r) => r + 1));
+    });
+  }, [app]);
+
+  if (!ed || !store) return null;
+  const pick = (x: Tool) => {
+    ed.setTool(x);
+    setTool(x);
+  };
+  const exportFile = () => {
+    const blob = new Blob([store.toJson()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'world-edits.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const importFile = async (f: File | undefined) => {
+    if (!f) return;
+    setInfo(store.load(await f.text()) ? t('editor.imported') : t('editor.importFailed'));
+  };
+  const setGraphState = (next: typeof graph) => {
+    setGraph(next);
+    ed.graph.showVehicles = next.vehicles;
+    ed.graph.showPeople = next.people;
+    ed.graph.setVisible(next.on);
+    ed.graph.refresh();
+  };
+  const brush = tool === 'raise' || tool === 'lower' || tool === 'smooth' || tool === 'level';
+
+  return (
+    <section class="panel editor" aria-label={t('editor.title')}>
+      <h2>{t('editor.title')}</h2>
+      <div class="editor-tools" role="radiogroup" aria-label={t('editor.tools')}>
+        {TOOLS.map(([id, key]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={tool === id}
+            class={tool === id ? 'on' : ''}
+            onClick={() => pick(id)}
+          >
+            {t(key)}
+          </button>
+        ))}
+      </div>
+      {brush && (
+        <>
+          <label>
+            {t('editor.radius')} {radius} m
+            <input
+              type="range"
+              min={5}
+              max={150}
+              step={5}
+              value={radius}
+              onInput={(e) => {
+                const v = Number((e.target as HTMLInputElement).value);
+                setRadius(v);
+                ed.radius = v;
+              }}
+            />
+          </label>
+          <label>
+            {tool === 'raise' || tool === 'lower' ? t('editor.amount') : t('editor.strength')}{' '}
+            {amount.toFixed(2)}
+            <input
+              type="range"
+              min={0.05}
+              max={2}
+              step={0.05}
+              value={amount}
+              onInput={(e) => {
+                const v = Number((e.target as HTMLInputElement).value);
+                setAmount(v);
+                ed.amount = v;
+              }}
+            />
+          </label>
+        </>
+      )}
+      {tool === 'spawn' && (
+        <label>
+          {t('editor.vehicle')}
+          <select
+            value={kind}
+            onChange={(e) => {
+              const v = Number((e.target as HTMLSelectElement).value);
+              setKind(v);
+              ed.spawnKind = v;
+            }}
+          >
+            {VEHICLES.map(([k, key]) => (
+              <option key={k} value={k}>
+                {t(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <fieldset>
+        <legend>{t('editor.graph')}</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={graph.on}
+            onChange={() => setGraphState({ ...graph, on: !graph.on })}
+          />
+          {t('editor.graph.show')}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={graph.vehicles}
+            onChange={() => setGraphState({ ...graph, vehicles: !graph.vehicles })}
+          />
+          {t('editor.graph.vehicles')}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={graph.people}
+            onChange={() => setGraphState({ ...graph, people: !graph.people })}
+          />
+          {t('editor.graph.people')}
+        </label>
+      </fieldset>
+      <div class="editor-actions">
+        <button type="button" disabled={!store.canUndo} onClick={() => store.undo()}>
+          {t('editor.undo')}
+        </button>
+        <button type="button" onClick={exportFile}>
+          {t('editor.export')}
+        </button>
+        <button type="button" onClick={() => file.current?.click()}>
+          {t('editor.import')}
+        </button>
+        <button type="button" disabled={!store.dirty} onClick={() => store.revert()}>
+          {t('editor.revert')}
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => void importFile((e.target as HTMLInputElement).files?.[0])}
+        />
+      </div>
+      <p class="editor-count">
+        {t('editor.count')
+          .replace('{strokes}', String(store.edits.terrain.length))
+          .replace('{buildings}', String(Object.keys(store.edits.buildings).length))}
+        {store.dirty ? ` · ${t('editor.unpublished')}` : ''}
+      </p>
+      <p class="editor-info" role="status" aria-live="polite">
+        {info}
+      </p>
+      <details>
+        <summary>{t('editor.publish')}</summary>
+        <p>{t('editor.publishHelp').replace('{path}', `web/public/${PUBLISHED_PATH}`)}</p>
+      </details>
+    </section>
+  );
+}

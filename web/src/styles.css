@@ -556,3 +556,48 @@ button.link {
 .season details {
   margin-top: 20px;
 }
+
+/* world editor (?edit) */
+.editor {
+  top: 350px;
+  left: 12px;
+  width: 300px;
+  max-height: calc(100vh - 440px);
+  overflow-y: auto;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+}
+.editor h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.editor-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.editor-tools button.on {
+  background: var(--accent);
+  color: #111;
+}
+.editor label {
+  display: grid;
+  gap: 2px;
+}
+.editor fieldset label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.editor-count,
+.editor-info {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

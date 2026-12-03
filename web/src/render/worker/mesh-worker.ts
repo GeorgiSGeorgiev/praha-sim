@@ -1,10 +1,12 @@
 // Mesh worker: fetch -> gunzip -> decode -> build all tile meshes off the main thread.
 import { decodeContainer, fetchBinary } from '../../data/decode';
-import { parseTile } from '../../data/tile';
+import { parseTile, TILE } from '../../data/tile';
+import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
 import { buildBuildings } from './massing';
 import {
   transferables,
   type ClipsMessage,
+  type EditsMessage,
   type TilePayload,
   type TileRequest,
   type TileResponse,
@@ -18,12 +20,16 @@ import { buildKits } from './kits';
 import { clipsFrom, type Clips } from './landmark-clip';
 
 let clips: Clips = new Map();
+let edits: WorldEdits = emptyEdits();
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
   const tile = parseTile(decodeContainer(await fetchBinary(req.url)));
-  const grid = terrainGrid(tile);
   const B = tile.buildings;
+  if (B.count) applyBuildings(B, edits.buildings);
+  const grid = terrainGrid(tile);
+  if (edits.terrain.length)
+    applyTerrain(grid.h, grid.n, grid.cell, tile.tx * TILE, tile.tz * TILE, tile.base, edits.terrain);
   const buildings = B.count ? buildBuildings(tile, clips) : null;
   const ribbons = buildRibbons(tile, grid, (m) => quayWalls(tile, grid, m));
   const bvh = buildings && buildings.index.length ? buildBvh(buildings) : null;
@@ -60,9 +66,13 @@ async function build(req: TileRequest): Promise<TilePayload> {
   };
 }
 
-self.onmessage = async (ev: MessageEvent<TileRequest | ClipsMessage>) => {
+self.onmessage = async (ev: MessageEvent<TileRequest | ClipsMessage | EditsMessage>) => {
   if ('clips' in ev.data) {
     clips = clipsFrom(ev.data.clips);
+    return;
+  }
+  if ('edits' in ev.data) {
+    edits = ev.data.edits;
     return;
   }
   const req = ev.data;

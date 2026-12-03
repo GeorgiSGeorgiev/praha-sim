@@ -4,6 +4,7 @@ import type { KitMesh } from './kits/kit-out';
 import type { BuildingMesh } from './mesh-out';
 import type { MeshBuffers, TerrainGrid } from './terrain-mesh';
 import type { TreeInstances } from './trees';
+import type { WorldEdits } from '../../edits/model';
 
 export interface TileRequest {
   id: number;
@@ -16,6 +17,11 @@ export interface TileRequest {
 /** Landmark clip circles, sent once to each worker before any tile: [id, x, z, r, y]*. */
 export interface ClipsMessage {
   clips: Float64Array | null;
+}
+
+/** World edits (edits/model.ts), sent to each worker before any tile and again whenever they change. */
+export interface EditsMessage {
+  edits: WorldEdits;
 }
 
 export interface BuildingInfo {

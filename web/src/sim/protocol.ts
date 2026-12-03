@@ -75,7 +75,9 @@ export type MainToSim =
   | { t: 'jump'; view: SimView }
   | { t: 'recycle'; buf: ArrayBuffer }
   /** Inspection for tests and tools: the system named `what` answers with plain data. */
-  | { t: 'query'; id: number; what: string };
+  | { t: 'query'; id: number; what: string }
+  /** Editor: put a vehicle of `kind` on the road nearest (x, z). */
+  | { t: 'spawn'; kind: number; x: number; z: number };
 
 export interface SimStats {
   tick: number;

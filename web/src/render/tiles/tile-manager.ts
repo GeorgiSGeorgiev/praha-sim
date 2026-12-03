@@ -43,6 +43,7 @@ export class TileManager {
   readonly root = new THREE.Group();
   private readonly slots = new Map<string, Slot>();
   private readonly fading = new Set<Slot>();
+  private readonly stale = new Set<Slot>();
   /** Warms a new view's shader programs (both fade variants) before it is added; set by the app. */
   prepare: ((view: TileView) => Promise<void>) | null = null;
   private last = -Infinity;
@@ -160,6 +161,7 @@ export class TileManager {
         this.fading.add(s);
         this.root.add(view.group);
         this.onTileAdded(view);
+        if (this.stale.delete(s)) this.load(s, view.lod);
       })
       .catch((err: Error) => {
         s.loading = null;
@@ -191,6 +193,15 @@ export class TileManager {
     for (const s of this.slots.values())
       if (s.loading !== null || !s.view || s.view.lod !== s.want || s.prev) return false;
     return true;
+  }
+
+  /** Re-mesh a loaded tile at its LOD (after world edits); it cross-fades from the old mesh. */
+  reload(tx: number, tz: number): void {
+    for (const s of this.slots.values()) {
+      if (s.entry.tx !== tx || s.entry.tz !== tz || !s.view) continue;
+      if (s.loading === null) this.load(s, s.view.lod);
+      else this.stale.add(s); // meshed before the edit: again once it arrives
+    }
   }
 
   /** Re-bake every loaded tile's ground after a palette change (lens switch). */

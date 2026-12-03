@@ -19,6 +19,8 @@ import { Minimap } from './Minimap';
 import { Search } from './Search';
 import { Settings } from './Settings';
 import { TimeControl } from './TimeControl';
+import { EditorPanel } from './EditorPanel';
+import { editMode } from '../edits/store';
 
 export interface AppState {
   phase: 'loading' | 'running' | 'nodata';
@@ -190,6 +192,7 @@ export function App({ state, tier }: Props) {
       )}
 
       {app && st.catalog && <Minimap app={app} catalog={st.catalog} />}
+      {app && editMode() && <EditorPanel app={app} />}
 
       <footer class="panel bottom">
         <span id="controls-hint">

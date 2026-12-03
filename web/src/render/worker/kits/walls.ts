@@ -25,6 +25,8 @@ export interface WallEdge {
   index: number; // edge number within the building (hash input)
   extendStart: boolean; // continue the cornice round a corner at u = 0
   extendEnd: boolean;
+  /** A passage opens this wall at ground level (editor): no ground-floor pieces. */
+  passage: boolean;
 }
 
 const win: WindowRect = { ww: 0, wh: 0, sill: 0 };
@@ -88,7 +90,7 @@ export function wallKits(o: KitOut, r: FacadeRec, e: WallEdge, lv: Levels, wallT
     o.k = K.trim;
     o.box(f, c - half, c + half, lv.gfTop - 0.4, lv.gfTop - 0.22, 0, 1.6);
   }
-  groundFloor(o, r, e, lv, bw);
+  if (!e.passage) groundFloor(o, r, e, lv, bw);
   // towers and masts (window shapes 10, 11) have no storey grid to dress
   if (r.floors < 2 || r.window >= 10) return;
   const loggia = r.kit & KIT.loggia;

@@ -1,30 +1,22 @@
 // The world editor's panel (shown with ?edit): tools, brush size, vehicle spawning, graph overlays,
 // undo, and export / import of the edits document (render/editor/controller.ts, edits/store.ts).
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { AppHandle } from '../render/app';
 import type { EditorController, InspectInfo, Tool } from '../render/editor/controller';
 import type { EditStore } from '../edits/store';
 import { PUBLISHED_PATH } from '../edits/store';
+import { BuildingEditor } from './BuildingEditor';
 
-const TOOLS: [Tool, I18nKey][] = [
-  ['inspect', 'editor.tool.inspect'],
-  ['raise', 'editor.tool.raise'],
-  ['lower', 'editor.tool.lower'],
-  ['smooth', 'editor.tool.smooth'],
-  ['level', 'editor.tool.level'],
-  ['delete', 'editor.tool.delete'],
-  ['restore', 'editor.tool.restore'],
-  ['wider', 'editor.tool.wider'],
-  ['narrower', 'editor.tool.narrower'],
-  ['taller', 'editor.tool.taller'],
-  ['shorter', 'editor.tool.shorter'],
-  ['spawn', 'editor.tool.spawn'],
-  ['road', 'editor.tool.road'],
-  ['tram', 'editor.tool.tram'],
-  ['rail', 'editor.tool.rail'],
-  ['vertex', 'editor.tool.vertex'],
-  ['cut', 'editor.tool.cut'],
+/** Tools in groups (the group heading, then its tools). */
+const GROUPS: [I18nKey | null, Tool[]][] = [
+  [null, ['inspect']],
+  ['editor.group.ground', ['raise', 'lower', 'smooth', 'level']],
+  ['editor.group.buildings', ['delete', 'restore', 'wider', 'narrower', 'taller', 'shorter']],
+  ['editor.group.look', ['look', 'copyLook', 'pasteLook', 'passage', 'unpassage', 'paint', 'unpaint']],
+  ['editor.group.roads', ['road', 'tram', 'rail', 'vertex', 'cut']],
+  ['editor.group.traffic', ['spawn']],
 ];
 
 const ROADS: [number, I18nKey][] = [
@@ -55,7 +47,7 @@ export function EditorPanel({ app }: { app: AppHandle }) {
   const [roadCls, setRoadCls] = useState(7);
   const [graph, setGraph] = useState({ on: false, vehicles: true, people: true });
   const [info, setInfo] = useState('');
-  const [, setRev] = useState(0);
+  const [rev, setRev] = useState(0);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -71,6 +63,10 @@ export function EditorPanel({ app }: { app: AppHandle }) {
             `x ${i.x.toFixed(1)} · z ${i.z.toFixed(1)} · ${t('editor.ground')} ${i.ground.toFixed(2)} m` +
               (i.building !== null ? ` · ${t('editor.building')} ${i.building}` : ''),
           );
+      };
+      e.onBuilding = (ev) => {
+        setInfo(t(`editor.event.${ev}` as I18nKey));
+        setRev((r) => r + 1);
       };
     });
     void app.edits.then((s) => {
@@ -109,19 +105,25 @@ export function EditorPanel({ app }: { app: AppHandle }) {
     <section class="panel editor" aria-label={t('editor.title')}>
       <h2>{t('editor.title')}</h2>
       <div class="editor-tools" role="radiogroup" aria-label={t('editor.tools')}>
-        {TOOLS.map(([id, key]) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={tool === id}
-            class={tool === id ? 'on' : ''}
-            onClick={() => pick(id)}
-          >
-            {t(key)}
-          </button>
+        {GROUPS.map(([group, ids]) => (
+          <Fragment key={group ?? 'top'}>
+            {group && <h3 class="editor-group">{t(group)}</h3>}
+            {ids.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={tool === id}
+                class={tool === id ? 'on' : ''}
+                onClick={() => pick(id)}
+              >
+                {t(`editor.tool.${id}` as I18nKey)}
+              </button>
+            ))}
+          </Fragment>
         ))}
       </div>
+      <BuildingEditor app={app} ed={ed} store={store} tool={tool} rev={rev} />
       {brush && (
         <>
           <label>
@@ -252,7 +254,9 @@ export function EditorPanel({ app }: { app: AppHandle }) {
         {t('editor.count')
           .replace('{strokes}', String(store.edits.terrain.length))
           .replace('{buildings}', String(Object.keys(store.edits.buildings).length))
-          .replace('{lines}', String(store.edits.lines.length))}
+          .replace('{lines}', String(store.edits.lines.length))
+          .replace('{passages}', String(store.edits.passages.length))
+          .replace('{art}', String(store.edits.art.length))}
         {store.dirty ? ` · ${t('editor.unpublished')}` : ''}
       </p>
       <p class="editor-info" role="status" aria-live="polite">

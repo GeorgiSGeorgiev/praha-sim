@@ -10,6 +10,7 @@ import type { Interaction } from '../interaction';
 import type { TileManager } from '../tiles/tile-manager';
 import { GraphOverlay, type GraphUrls } from './graph-overlay';
 import { LINE_TOOLS, LineTools, type LineToolId } from './line-tool';
+import { BUILDING_TOOLS, BuildingTools, type BuildingEvent, type BuildingToolId } from './building-tools';
 
 export type Tool =
   | 'inspect'
@@ -24,7 +25,8 @@ export type Tool =
   | 'taller'
   | 'shorter'
   | 'spawn'
-  | LineToolId;
+  | LineToolId
+  | BuildingToolId;
 
 const BRUSHES: readonly Tool[] = ['raise', 'lower', 'smooth', 'level'];
 /** A held brush adds a dab this often (ms), and the touched tiles are meshed again this often. */
@@ -50,6 +52,10 @@ export class EditorController {
   readonly graph: GraphOverlay;
   /** Called with what is under the cursor on a click with the inspect tool, and after each action. */
   onInfo: (info: InspectInfo, event: 'inspect' | 'spawn' | 'building' | 'line') => void = () => {};
+  /** Called after a click with a building tool (look, passages, paintings). */
+  onBuilding: (event: BuildingEvent) => void = () => {};
+  /** Look, passage and painting tools (render/editor/building-tools.ts). */
+  readonly buildings: BuildingTools;
   /** Road and rail tools (render/editor/line-tool.ts). */
   readonly lines: LineTools;
   private readonly ring: THREE.LineLoop;
@@ -78,6 +84,7 @@ export class EditorController {
     this.graph = new GraphOverlay(urls, (x, z) => tiles.heightAt(x, z));
     scene.add(this.graph.group);
     this.lines = new LineTools(scene, tiles, store, this.graph);
+    this.buildings = new BuildingTools(camera, tiles, interaction, store);
     store.onLines((l) => this.graph.setLineEdits(l));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(RING_SEGMENTS * 3), 3));
@@ -183,6 +190,10 @@ export class EditorController {
     if (lt) {
       if (p) this.lines.down(lt, p);
       if (p && lt === 'cut') this.edited();
+      return;
+    }
+    if (BUILDING_TOOLS.includes(this.tool)) {
+      this.onBuilding(this.buildings.click(this.tool as BuildingToolId, e, this.pointer.x, this.pointer.y));
       return;
     }
     if (this.tool === 'spawn') {

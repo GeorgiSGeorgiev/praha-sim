@@ -26,6 +26,7 @@ import { MeshPool } from './tiles/mesh-pool';
 import { TileManager, type TileStats } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 import { editMode, EditStore } from '../edits/store';
+import { attachPaintings, type PaintingLayer } from './art/paintings';
 import { EditorController } from './editor/controller';
 import { TILE } from '../data/tile';
 
@@ -75,6 +76,8 @@ export interface AppHandle {
   readonly edits: Promise<EditStore>;
   /** The world editor (with ?edit only), once the edits are loaded. */
   readonly editor: Promise<EditorController | null>;
+  /** Paintings hung with the editor (published or draft). */
+  readonly paintings: PaintingLayer;
   dispose(): void;
 }
 
@@ -212,6 +215,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     f ? new URL(catalog.base + f, document.baseURI).href : undefined;
   const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
   scene.add(trafficLens.lines);
+  const paintings = attachPaintings(scene, edits);
   let editorNow: EditorController | null = null;
   const editor = editMode()
     ? edits.then((store) => {
@@ -354,6 +358,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     target: () => ({ x: rig.controls.target.x, z: rig.controls.target.z }),
     edits,
     editor,
+    paintings,
     moveTarget: (x, z) => {
       const t = rig.controls.target;
       const dx = x - t.x;
@@ -413,6 +418,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     markers,
     dispose() {
       editorNow?.dispose();
+      paintings.dispose();
       agents.dispose();
       disposed = true;
       landmarks?.dispose();

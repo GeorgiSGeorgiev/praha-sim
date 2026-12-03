@@ -8,6 +8,7 @@ import { CELLS, CELL_M, KitOut, type KitMesh } from './kit-out';
 import { oriel, turret } from './corners';
 import { chimneys, faceKits, resetRidge, type Ridge } from './roofs';
 import { levels, wallKits, type Levels, type WallEdge } from './walls';
+import { passagesOf, type LocalPassage, type Opening, type Tunnel } from '../passage';
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
 
@@ -19,7 +20,7 @@ function signedArea(xs: number[], zs: number[]): number {
 
 const windowed = (role: number, bays: number) => bays > 0 && role >= ROLE.street && role <= ROLE.open;
 
-export function buildKits(tile: Tile): KitMesh | null {
+export function buildKits(tile: Tile, passages: readonly LocalPassage[] = []): KitMesh | null {
   const B = tile.buildings;
   const E = B.edges;
   if (!B.count || !E.length) return null;
@@ -37,7 +38,10 @@ export function buildKits(tile: Tile): KitMesh | null {
     index: 0,
     extendStart: false,
     extendEnd: false,
+    passage: false,
   };
+  const open: Opening[] = [];
+  const tunnels: Tunnel[] = [];
   let ring = 0;
   let vq = 0;
   let face = 0;
@@ -65,6 +69,7 @@ export function buildKits(tile: Tile): KitMesh | null {
     const yb = B.wallBottom[b]! / 100;
     const yr = B.roofMin[b]! / 100;
     levels(r, yb, yr, lv);
+    passagesOf(B, b, ring, vq, passages, open, tunnels);
     o.b = b;
     o.yb = yb;
     let cornerDone = false;
@@ -112,7 +117,9 @@ export function buildKits(tile: Tile): KitMesh | null {
         edge.len = len;
         edge.role = role;
         edge.bays = bays;
-        edge.ground = role === ROLE.street ? E[e + 2]! : 0;
+        // a wall with a passage through it gets no ground-floor pieces (shop fascia, door frame)
+        edge.passage = open.some((op) => op.v === vq + i);
+        edge.ground = role === ROLE.street && !edge.passage ? E[e + 2]! : 0;
         edge.entrance = E[e + 3]! - 1;
         edge.index = edgeNo;
         edge.extendStart = windowed(E[prev]! & 7, E[prev + 1]!);

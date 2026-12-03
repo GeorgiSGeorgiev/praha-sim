@@ -3,6 +3,7 @@ import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile, TILE } from '../../data/tile';
 import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
 import { applyTileLines } from '../../edits/lines';
+import type { LocalPassage } from './passage';
 import { buildBuildings } from './massing';
 import {
   transferables,
@@ -32,7 +33,12 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const grid = terrainGrid(tile);
   if (edits.terrain.length)
     applyTerrain(grid.h, grid.n, grid.cell, tile.tx * TILE, tile.tz * TILE, tile.base, edits.terrain);
-  const buildings = B.count ? buildBuildings(tile, clips) : null;
+  const ox = tile.tx * TILE;
+  const oz = tile.tz * TILE;
+  const passages: LocalPassage[] = edits.passages
+    .filter((p) => p.x > ox - 200 && p.x < ox + TILE + 200 && p.z > oz - 200 && p.z < oz + TILE + 200)
+    .map((p) => ({ x: p.x - ox, z: p.z - oz, dx: Math.cos(p.a), dz: Math.sin(p.a), w: p.w, h: p.h }));
+  const buildings = B.count ? buildBuildings(tile, clips, passages) : null;
   const ribbons = buildRibbons(tile, grid, (m) => quayWalls(tile, grid, m));
   const bvh = buildings && buildings.index.length ? buildBvh(buildings) : null;
   return {
@@ -44,7 +50,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     terrain: terrainMesh(grid),
     landuse: tile.landuse,
     buildings,
-    kits: tile.lod === 0 && B.count ? buildKits(tile) : null, // LOD0 kit pieces near the camera only
+    kits: tile.lod === 0 && B.count ? buildKits(tile, passages) : null, // LOD0 kit pieces near the camera only
     info: {
       count: B.count,
       id: B.id,

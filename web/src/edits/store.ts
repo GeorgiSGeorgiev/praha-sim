@@ -10,6 +10,7 @@ import {
   type WorldEdits,
 } from './model';
 import { lineTiles, type LineEdit } from './lines';
+import { passageTiles, type Painting, type Passage } from './decor';
 
 const DRAFT_KEY = 'praha-edits-draft-v1';
 const UNDO_MAX = 60;
@@ -115,6 +116,24 @@ export class EditStore {
     this.commit(lineTiles(e, this.tileSize));
   }
 
+  /** Add a passage, or remove the passages within `remove` m of it (one undo step). */
+  passage(p: Passage, remove = 0): void {
+    this.snapshot();
+    const list = this.edits.passages;
+    if (remove > 0) this.edits.passages = list.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > remove);
+    else list.push(p);
+    this.commit(passageTiles(p, this.tileSize));
+  }
+
+  /** Hang a painting, or take down the paintings within `remove` m of it (one undo step). */
+  painting(p: Painting, remove = 0): void {
+    this.snapshot();
+    const list = this.edits.art;
+    if (remove > 0) this.edits.art = list.filter((q) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > remove);
+    else list.push(p);
+    this.commit([]); // drawn on the main thread (render/art), no tile is meshed again
+  }
+
   /** Calls cb with the road and rail edits now (if any) and whenever they change (not on terrain strokes). */
   onLines(cb: (lines: LineEdit[]) => void): void {
     let last = JSON.stringify(this.edits.lines);
@@ -166,6 +185,8 @@ export class EditStore {
     if (
       !e.terrain.length &&
       !e.lines.length &&
+      !e.passages.length &&
+      !e.art.length &&
       !Object.keys(e.buildings).length &&
       (raw as { v?: number })?.v !== e.v
     )

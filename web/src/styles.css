@@ -602,3 +602,26 @@ button.link {
   font-size: 0.85rem;
   color: var(--muted);
 }
+.editor-group {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.editor-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.editor-thumbs button {
+  padding: 2px;
+  line-height: 0;
+}
+.editor-thumbs button.on {
+  outline: 2px solid var(--accent, #e8b23a);
+}
+.editor-colours {
+  display: flex;
+  gap: 8px;
+}

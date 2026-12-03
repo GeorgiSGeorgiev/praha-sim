@@ -8,6 +8,7 @@ import { EDGE_BYTES, KIND, Out, ROLE_GABLE, type BuildingMesh } from './mesh-out
 import { landmarkFinish, type Clips } from './landmark-clip';
 import { partyTops } from './party';
 import { steepFace, upperBays, upperRole, VERTICAL_NY } from './steep';
+import { passagesOf, type LocalPassage, type Opening, type Tunnel } from './passage';
 
 export { EDGE_BYTES, KIND, ROLE_GABLE, ROLE_TOWER, ROLE_UPPER, type BuildingMesh } from './mesh-out';
 
@@ -103,7 +104,69 @@ function fillPolygon(
   }
 }
 
-export function buildBuildings(tile: Tile, clips: Clips = new Map()): BuildingMesh {
+/** A footprint wall with the passage openings in it: full-height pieces beside, a lintel piece above. */
+function openWall(
+  o: Out,
+  ops: Opening[],
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  bottom: number,
+  top: number,
+  side: number,
+  vBase: number,
+  b: number,
+): void {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const at = (s: number): [number, number] => [x0 + ((x1 - x0) * s) / len, z0 + ((z1 - z0) * s) / len];
+  ops.sort((a, c) => a.s0 - c.s0);
+  let s = 0;
+  for (const op of ops) {
+    const a = Math.max(s, Math.min(len, op.s0));
+    const c = Math.max(a, Math.min(len, op.s1));
+    if (a > s) wallQuad(o, ...at(s), ...at(a), bottom, top, top, side, s, vBase, b, KIND.wall);
+    if (c > a)
+      wallQuad(o, ...at(a), ...at(c), Math.min(top, vBase + op.h), top, top, side, a, vBase, b, KIND.wall);
+    s = c;
+  }
+  if (len > s) wallQuad(o, ...at(s), x1, z1, bottom, top, top, side, s, vBase, b, KIND.wall);
+}
+
+/** A passage's tunnel: plain side walls facing the axis and a ceiling (no windows: edge role 0). */
+function tunnelWalls(o: Out, t: Tunnel, yb: number, b: number): void {
+  const len = Math.hypot(t.bx - t.ax, t.bz - t.az);
+  if (len < 0.1) return;
+  const px = (-(t.bz - t.az) / len) * (t.w / 2);
+  const pz = ((t.bx - t.ax) / len) * (t.w / 2);
+  const top = yb + t.h;
+  o.setEdge(0, 0, 0, 0, len);
+  wallQuad(o, t.ax + px, t.az + pz, t.bx + px, t.bz + pz, yb, top, top, 1, 0, yb, b, KIND.wall);
+  wallQuad(o, t.ax - px, t.az - pz, t.bx - px, t.bz - pz, yb, top, top, -1, 0, yb, b, KIND.wall);
+  const v = o.vcount;
+  for (const [x, z] of [
+    [t.ax + px, t.az + pz],
+    [t.bx + px, t.bz + pz],
+    [t.bx - px, t.bz - pz],
+    [t.ax - px, t.az - pz],
+  ] as const)
+    o.vert(x, top, z, 0, -1, 0, x, z, b, KIND.wall);
+  // facing down: the y component of (p1 − p0) × (p2 − p0) must be negative
+  const up = (t.bz - t.az) * -2 * px - (t.bx - t.ax) * -2 * pz;
+  if (up < 0) {
+    o.tri(v, v + 1, v + 2);
+    o.tri(v, v + 2, v + 3);
+  } else {
+    o.tri(v, v + 2, v + 1);
+    o.tri(v, v + 3, v + 2);
+  }
+}
+
+export function buildBuildings(
+  tile: Tile,
+  clips: Clips = new Map(),
+  passages: readonly LocalPassage[] = [],
+): BuildingMesh {
   const B = tile.buildings;
   const o = new Out();
   const party = partyTops(tile);
@@ -115,10 +178,14 @@ export function buildBuildings(tile: Tile, clips: Clips = new Map()): BuildingMe
   let fv = 0; // face vertex cursor (triples)
   const edges = new Map<string, number>();
   const ed: number[] = []; // per edge: x0, z0, y0, x1, z1, y1, side, count
+  const open: Opening[] = [];
+  const tunnels: Tunnel[] = [];
+  const here: Opening[] = [];
   for (let b = 0; b < B.count; b++) {
     const t0 = o.idx.length;
     const yb = B.wallBottom[b]! / 100;
     const yr = B.roofMin[b]! / 100;
+    passagesOf(B, b, ring, vq, passages, open, tunnels);
     const hasFaces = (B.flags[b]! & BFLAG.roofFaces) !== 0;
     const cap = (B.flags[b]! & BFLAG.cap) !== 0;
     // footprint: walls and optional cap ------------------------------------------------------
@@ -154,11 +221,16 @@ export function buildBuildings(tile: Tile, clips: Clips = new Map()): BuildingMe
         const e = (v0 + i) * EDGE_BYTES;
         if (E.length) o.setEdge(E[e]!, E[e + 1]!, E[e + 2]!, E[e + 3]!, len);
         else o.setEdge(0, 0, 0, 0, len);
-        wallQuad(o, xs[i]!, zs[i]!, xs[j]!, zs[j]!, bottom, yr, yr, side, 0, yb, b, KIND.wall);
+        here.length = 0;
+        for (const op of open) if (op.v === v0 + i) here.push(op);
+        if (here.length) openWall(o, here, xs[i]!, zs[i]!, xs[j]!, zs[j]!, bottom, yr, side, yb, b);
+        else wallQuad(o, xs[i]!, zs[i]!, xs[j]!, zs[j]!, bottom, yr, yr, side, 0, yb, b, KIND.wall);
       }
       o.setEdge(0, 0, 0, 0, 0);
     }
     flushCap();
+    for (const t of tunnels) tunnelWalls(o, t, yb, b);
+    o.setEdge(0, 0, 0, 0, 0);
     // roof faces and upper walls ------------------------------------------------------------
     edges.clear();
     ed.length = 0;

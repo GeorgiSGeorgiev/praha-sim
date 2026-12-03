@@ -4,8 +4,9 @@
 // consistent. Published edits live in web/public/edits/world-edits.json (committed, so they are live
 // on the site); the editor keeps a draft in localStorage until it is exported (edits/store.ts).
 // Pure functions only: no DOM, no Three.js (the workers import this).
-import type { TileBuildings } from '../data/tile';
+import { FACADE_BYTES, type TileBuildings } from '../data/tile';
 import { sanitizeLines, type LineEdit } from './lines';
+import { sanitizePaintings, sanitizePassages, type Painting, type Passage } from './decor';
 
 export const EDITS_VERSION = 1;
 
@@ -27,12 +28,24 @@ export interface TerrainStroke {
   gz?: number;
 }
 
-/** A building's change: removed, footprint scaled about its centre (s), height scaled (h). */
+/**
+ * A building's change: removed, footprint scaled about its centre (s), height scaled (h), facade
+ * record bytes replaced (f: offset → value, docs/schemas.md "Facade record": era, style, kit panels,
+ * windows, ground floor, corner, ornament, colours).
+ */
 export interface BuildingEdit {
   del?: boolean;
   s?: number;
   h?: number;
+  f?: Record<string, number>;
 }
+
+/**
+ * Facade record offsets the editor may set: era and style variant, and 10–27 (bay width, ground floor,
+ * corner, ornament, roof material, dormers, colours, plinth, windows, kit panels). Floors and storey
+ * heights follow the building's real height; the seed and typology stay.
+ */
+export const EDITABLE_FACADE: readonly number[] = [0, 1, ...Array.from({ length: 18 }, (_, i) => 10 + i)];
 
 export interface WorldEdits {
   v: number;
@@ -41,10 +54,13 @@ export interface WorldEdits {
   buildings: Record<string, BuildingEdit>;
   /** Road and rail edits, in order (edits/lines.ts). */
   lines: LineEdit[];
+  /** Passages through buildings and paintings on walls (edits/decor.ts). */
+  passages: Passage[];
+  art: Painting[];
 }
 
 export function emptyEdits(): WorldEdits {
-  return { v: EDITS_VERSION, terrain: [], buildings: {}, lines: [] };
+  return { v: EDITS_VERSION, terrain: [], buildings: {}, lines: [], passages: [], art: [] };
 }
 
 /** A parsed document, or empty edits when it is not one (wrong version, malformed). */
@@ -61,6 +77,8 @@ export function sanitize(raw: unknown): WorldEdits {
   if (o.buildings && typeof o.buildings === 'object')
     for (const [id, b] of Object.entries(o.buildings)) if (b && typeof b === 'object') e.buildings[id] = b;
   e.lines = sanitizeLines(o.lines);
+  e.passages = sanitizePassages(o.passages);
+  e.art = sanitizePaintings(o.art);
   return e;
 }
 
@@ -171,7 +189,16 @@ export function applyBuildings(B: TileBuildings, edits: Record<string, BuildingE
         B.faceXzy[3 * k + 1] = q(B.faceXzy[3 * k + 1]!, cz);
       }
     }
+    if (e.f)
+      for (const [k, v] of Object.entries(e.f)) {
+        const off = Number(k);
+        if (EDITABLE_FACADE.includes(off) && Number.isFinite(v)) B.facade[b * FACADE_BYTES + off] = v & 255;
+      }
     if (hs !== 1) {
+      // a taller building gets more storeys, not taller ones
+      const fo = b * FACADE_BYTES + 7;
+      if (B.facade.length > fo && B.facade[fo])
+        B.facade[fo] = Math.max(1, Math.min(255, Math.round(B.facade[fo]! * hs)));
       const wb = B.wallBottom[b]!;
       const y = (v: number) => Math.min(65535, Math.max(0, Math.round(wb + (v - wb) * hs)));
       B.roofMin[b] = y(B.roofMin[b]!);

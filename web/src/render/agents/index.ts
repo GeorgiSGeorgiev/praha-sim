@@ -10,6 +10,7 @@ import type { SimFootprint } from './footprint';
 import { PopCounter } from './pop-counter';
 import { SimClient } from './sim-client';
 import { TunnelLayer } from './tunnels';
+import { XRAY } from '../materials';
 
 /** Agents fade out over this at the start of a jump and in over JUMP_IN_S after landing (s). */
 const JUMP_OUT_S = 0.25;
@@ -138,9 +139,10 @@ export class Agents {
   private xray = false;
   private lastNow = 0;
 
-  /** Draw underground vehicles (metro, tunnels) through the ground. */
+  /** Show underground vehicles (metro, tunnels) through the ground, which turns see-through. */
   setXray(on: boolean): void {
     this.xray = on;
+    XRAY.value = on ? 1 : 0;
     this.tunnels.setVisible(on);
     if (this.layer) this.layer.xray = on;
   }

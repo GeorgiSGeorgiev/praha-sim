@@ -23,6 +23,17 @@ export const shared = {
   uSnow: { value: 0 }, // 0 … 1 snow cover on up-facing surfaces (winter with snow)
 };
 
+/**
+ * The x-ray (underground) view: 1 while it is on. The terrain and water then turn into a fine screen
+ * (every other pixel discarded, no blending or sorting) and the tubes and underground vehicles are
+ * depth tested: they show through the ground, under the streets, and stay hidden behind buildings.
+ * Before 2026-12-03 they were drawn over everything, so the metro looked as if it ran on the roofs
+ * (user item 10).
+ */
+export const XRAY = { value: 0 };
+export const XRAY_DECL = /* glsl */ `uniform float uXray;`;
+export const XRAY_DISCARD = /* glsl */ `if (uXray > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 0.5) discard;`;
+
 /** Snow on a surface by its upward normal (linear colour): roofs and ledges, not walls. */
 export const SNOW_GLSL = /* glsl */ `
 vec3 snowCover(vec3 c, float up, float snow) {
@@ -257,7 +268,23 @@ if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist))
 }
 
 export function waterMaterial(): THREE.MeshPhongMaterial {
-  return new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x8899aa, shininess: 90 });
+  const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x8899aa, shininess: 90 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uXray = XRAY;
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+${XRAY_DECL}`,
+      )
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+${XRAY_DISCARD}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'praha-water-v1';
+  return m;
 }
 
 export function dataTexture(

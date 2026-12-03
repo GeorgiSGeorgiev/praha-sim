@@ -97,10 +97,10 @@ export class ModelBatch {
     const mat = new THREE.MeshLambertMaterial({
       color: 0xffffff,
       vertexColors: true,
-      depthTest: !xray,
+      depthTest: true, // x-ray: seen through the ground screen (materials.ts XRAY), not through buildings
       depthWrite: !xray,
       transparent: xray,
-      opacity: xray ? 0.55 : 1,
+      opacity: xray ? 0.85 : 1,
     });
     if (xray) mat.emissive.setHex(0x0d2233);
     mat.onBeforeCompile = (s) => {

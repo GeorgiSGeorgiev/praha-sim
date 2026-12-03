@@ -2,7 +2,7 @@
 // (metro in its line colour, rail and tram tunnels) and the road network's tunnel edges, so the
 // vehicles drawn through the ground run inside something. Loaded and built the first time x-ray is
 // switched on (the same network.bin and transit.bin the worker reads, fetched again: they are cached),
-// then one mesh and one draw call, drawn through the ground before the underground vehicles.
+// then one mesh and one draw call, seen through the ground (the x-ray view turns the terrain into a screen) before the underground vehicles.
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeNetwork, EDGE_TUNNEL, type NetworkData } from '../../sim/data/network';
@@ -36,8 +36,8 @@ export class TunnelLayer {
     const mat = new THREE.MeshLambertMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.28,
-      depthTest: false,
+      opacity: 0.7,
+      depthTest: true, // under the ground screen of the x-ray view (materials.ts XRAY), behind buildings
       depthWrite: false,
       side: THREE.DoubleSide,
     });

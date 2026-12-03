@@ -229,7 +229,15 @@ export class TransitSystem implements SimSystem {
       const fz = pos[s0 * 4 + 2]! + Math.sin(h) * half;
       // everything on the track except oncoming traffic (cos < -0.8): cars heading the same way and cars
       // crossing it stop the tram, which cannot steer round them
-      const gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1);
+      let gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1);
+      // a red light at a signalled junction ahead: wait at its stop line (trams; trains and the
+      // metro run on their own signals, which the timetable already keeps)
+      const d = this.data;
+      if (w.signals && d && d.routeMode[d.tripRoute[key >> 1]!] === MODE.tram)
+        gap = Math.min(
+          gap,
+          w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), adv + MIN_GAP_M + 2) + MIN_GAP_M,
+        );
       const room = Math.max(0, gap - MIN_GAP_M);
       if (adv > room && this.heldS[key]! < HOLD_MAX_S) {
         s = last + room;

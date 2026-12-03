@@ -23,7 +23,7 @@ export class TurnPath {
   }
 
   /**
-   * Point of a vehicle on link l at distance s with lateral offset `lat`: out = x, y (NaN drape), z,
+   * Point of a vehicle on link l at distance s (its middle; negative while it is still on `prev`) with lateral offset `lat`: out = x, y (NaN drape), z,
    * heading, segment hint (for l). `prev` is the link it came from (-1 none), `next` the chosen next
    * link (-1 none), `lane` its lane (for the lane on the other link).
    */
@@ -50,6 +50,11 @@ export class TurnPath {
     } else if (prev >= 0 && s < r) {
       const lp = L.length[prev]!;
       const rp = Math.min(TURN_R, 0.45 * lp);
+      if (s < -rp) {
+        // a long vehicle's middle still before the turn on the link it came from
+        linkPoint(net, L, prev, Math.max(lp + s, 0), this.laneLat(prev, lane), 0, out);
+        return;
+      }
       linkPoint(net, L, prev, lp - rp, this.laneLat(prev, lane), 0, this.p0);
       linkPoint(net, L, l, r, lat, 0, this.p2);
       this.curve((rp + s) / (rp + r), out);

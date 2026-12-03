@@ -13,7 +13,7 @@
 // - a reservation is held while the vehicle's rear is still in the box (`hold`), not just for an
 //   estimated time, so a slow vehicle is not run into by the next movement.
 import type { NetworkData } from '../data/network';
-import type { Links } from './links';
+import { LANE_W, type Links } from './links';
 
 export const TURN_STRAIGHT = 0;
 export const TURN_RIGHT = 1;
@@ -26,6 +26,9 @@ const SLOTS = 10;
 const CLUSTER_M = 22;
 /** A vehicle waiting this long at a junction enters anyway (s). */
 export const JUNCTION_MAX_WAIT_S = 10;
+/** A stop line lies this far before the junction node at least, and at most (m). */
+const STOP_BACK_MIN_M = 1;
+const STOP_BACK_MAX_M = 6;
 /** Size of the junction area a crossing vehicle must clear (m), on top of its own length. */
 const BOX_M = 14;
 
@@ -59,6 +62,12 @@ export class Junctions {
   readonly cluster: Int32Array;
   /** Per cluster root: the length of its internal links (m), added to the box a vehicle must clear. */
   private readonly extent: Float32Array;
+  /**
+   * Per link: how far before its end node a vehicle waits (m): the half-width of the widest other road
+   * at the node, so a waiting vehicle's front stays out of the crossing carriageway (it used to wait
+   * 1 m before the node centre, inside the junction, in the way of the crossing and merging traffic).
+   */
+  readonly stopBack: Float32Array;
   /** Per link: unit direction at its start and at its end (x, z). */
   private readonly dirStart: Float32Array;
   private readonly dirEnd: Float32Array;
@@ -101,6 +110,31 @@ export class Junctions {
       if (L.valid[e] && this.internal(e)) this.extent[this.cluster[L.from[e]!]!]! += L.length[e]!;
     }
     for (let n = 0; n < N; n++) this.extent[n] = Math.min(this.extent[n]!, 40);
+    // the widest and second widest road (half-width, m) at each junction node
+    const w1 = new Float32Array(N);
+    const w2 = new Float32Array(N);
+    const w1edge = new Int32Array(N).fill(-1);
+    for (let l = 0; l < L.n; l += 2) {
+      const lanes = (L.valid[l] ? L.lanes[l]! : 0) + (L.valid[l + 1] ? L.lanes[l + 1]! : 0);
+      if (!lanes) continue;
+      const half = (lanes * LANE_W) / 2;
+      const e = L.valid[l] ? l : l + 1;
+      for (const n of [L.from[e]!, L.to[e]!]) {
+        if (half > w1[n]!) {
+          w2[n] = w1[n]!;
+          w1[n] = half;
+          w1edge[n] = l >> 1;
+        } else if (half > w2[n]!) w2[n] = half;
+      }
+    }
+    this.stopBack = new Float32Array(L.n).fill(STOP_BACK_MIN_M);
+    for (let l = 0; l < L.n; l++) {
+      const n = L.to[l]!;
+      if (!L.valid[l] || !this.isJunction[n] || this.internal(l)) continue;
+      const other = w1edge[n] === l >> 1 ? w2[n]! : w1[n]!;
+      const back = Math.min(Math.max(other - 1, STOP_BACK_MIN_M), STOP_BACK_MAX_M, 0.35 * L.length[l]!);
+      this.stopBack[l] = Math.max(back, STOP_BACK_MIN_M);
+    }
     this.dirStart = new Float32Array(L.n * 2);
     this.dirEnd = new Float32Array(L.n * 2);
     for (let l = 0; l < L.n; l++) {
@@ -136,6 +170,11 @@ export class Junctions {
     const opposite =
       this.dirEnd[2 * a]! * this.dirEnd[2 * c]! + this.dirEnd[2 * a + 1]! * this.dirEnd[2 * c + 1]! < -0.7;
     return opposite && ta !== TURN_LEFT && tc !== TURN_LEFT && ta !== TURN_BACK && tc !== TURN_BACK;
+  }
+
+  /** True if link l enters a junction (its end node is one, and it is not inside the cluster). */
+  entry(l: number): boolean {
+    return this.isJunction[this.L.to[l]!] === 1 && !this.internal(l);
   }
 
   /** True if link l runs inside one junction cluster (a short link between two of its nodes). */

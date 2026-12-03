@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_ONEWAY } from '../../../src/sim/data/network';
+import { EDGE_ONEWAY, NODE_BOUNDARY, NODE_SIGNAL, type NetworkData } from '../../../src/sim/data/network';
+import { Junctions } from '../../../src/sim/traffic/junctions';
 import { grid } from './grid';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { buildLinks, linkPoint } from '../../../src/sim/traffic/links';
@@ -114,5 +115,84 @@ describe('traffic system', () => {
     const a = run(200).sys.veh!;
     const b = run(200).sys.veh!;
     expect(Array.from(a.s.subarray(0, a.n))).toEqual(Array.from(b.s.subarray(0, b.n)));
+  });
+});
+
+describe('signals by junction', () => {
+  /** A crossing at (0, 0): four arms, each with a signal node 12 m out (the stop line) and an end 100 m out. */
+  function cross(): NetworkData {
+    const dirs = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ] as const;
+    const nodes: [number, number, number][] = [[0, 0, 0]];
+    const edges: [number, number][] = [];
+    dirs.forEach(([dx, dz]) => {
+      const s = nodes.length;
+      nodes.push([dx * 12, dz * 12, NODE_SIGNAL], [dx * 100, dz * 100, NODE_BOUNDARY]);
+      edges.push([0, s], [s, s + 1]);
+    });
+    const E = edges.length;
+    const vx: number[] = [];
+    const vz: number[] = [];
+    const vertStart = new Uint32Array(E + 1);
+    edges.forEach(([a, b], e) => {
+      vertStart[e] = vx.length;
+      vx.push(nodes[a]![0], nodes[b]![0]);
+      vz.push(nodes[a]![1], nodes[b]![1]);
+    });
+    vertStart[E] = vx.length;
+    return {
+      nodeX: Float32Array.from(nodes.map((p) => p[0])),
+      nodeZ: Float32Array.from(nodes.map((p) => p[1])),
+      nodeFlags: Uint8Array.from(nodes.map((p) => p[2])),
+      nodeId: Uint32Array.from(nodes.map((_, i) => i + 1)),
+      edgeFrom: Uint32Array.from(edges.map((e) => e[0])),
+      edgeTo: Uint32Array.from(edges.map((e) => e[1])),
+      edgeId: Uint32Array.from(edges.map((_, i) => i)),
+      edgeCls: new Uint8Array(E).fill(5),
+      lanesFwd: new Uint8Array(E).fill(1),
+      lanesBwd: new Uint8Array(E).fill(1),
+      speed: new Float32Array(E).fill(50 / 3.6),
+      edgeFlags: new Uint8Array(E),
+      length: Float32Array.from(
+        edges.map(([a, b]) => Math.hypot(nodes[b]![0] - nodes[a]![0], nodes[b]![1] - nodes[a]![1])),
+      ),
+      vertStart,
+      vx: Float32Array.from(vx),
+      vz: Float32Array.from(vz),
+      vy: new Float32Array(vx.length).fill(NaN),
+      vflags: new Uint8Array(vx.length),
+    };
+  }
+
+  it('runs the stop-line lights of one junction as one controller: crossing approaches never green together', () => {
+    const net = cross();
+    const L = buildLinks(net);
+    const sig = new Signals(net, L, new Junctions(net, L));
+    // the approach links end at the signal nodes 1, 3, 5, 7 (coming in from the far ends)
+    const into = (node: number) => {
+      for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++) {
+        const l = L.inList[k]!;
+        if (L.from[l] === node + 1) return l;
+      }
+      return -1;
+    };
+    const ins = [1, 3, 5, 7].map(into);
+    expect(ins.every((l) => l >= 0)).toBe(true);
+    expect(new Set([1, 3, 5, 7].map((n) => sig.ctrl[n])).size).toBe(1);
+    // traffic leaving the junction passes the same light nodes, but they do not stop it
+    for (const n of [1, 3, 5, 7])
+      for (let k = L.inStart[n]!; k < L.inStart[n + 1]!; k++)
+        if (L.from[L.inList[k]!] === 0) expect(sig.group[L.inList[k]!]).toBe(255);
+    expect(sig.group[ins[0]!]).toBe(sig.group[ins[2]!]); // east and west arms: one axis
+    expect(sig.group[ins[1]!]).not.toBe(sig.group[ins[0]!]);
+    for (let t = 0; t < 80; t += 0.5) {
+      const ew = sig.state(L, ins[0]!, t) === GREEN;
+      const ns = sig.state(L, ins[1]!, t) === GREEN;
+      expect(ew && ns).toBe(false);
+    }
   });
 });

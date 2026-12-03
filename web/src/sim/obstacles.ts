@@ -150,17 +150,35 @@ export class Obstacles {
           if (s === skip) continue;
           const oh = A.pos[s * 4 + 3]!;
           if (Math.abs(Math.cos(oh - h)) >= 0.8) continue;
+          // the section's centre line (centre ± half its length) clipped to the corridor: it used to be
+          // probed at its middle and ends only, 5 m apart, and a section across the corridor between
+          // them (wider than 4.5 m) was missed, so cars drove into passing trams
           const hx = Math.cos(oh) * this.half[s]!;
           const hz = Math.sin(oh) * this.half[s]!;
-          for (let e = -1; e <= 1; e++) {
-            const ox = A.pos[s * 4]! + e * hx - x;
-            const oz = A.pos[s * 4 + 2]! + e * hz - z;
-            const along = ox * dx + oz * dz;
-            if (along <= 0 || along > range) continue;
-            if (Math.abs(ox * dz - oz * dx) > halfWidth + this.halfW[s]!) continue;
-            const gap = Math.max(0, along - this.halfW[s]!);
-            if (gap < best) best = gap;
+          const ox = A.pos[s * 4]! - x;
+          const oz = A.pos[s * 4 + 2]! - z;
+          const aC = ox * dx + oz * dz;
+          const lC = ox * dz - oz * dx;
+          const aH = hx * dx + hz * dz;
+          const lH = hx * dz - hz * dx;
+          const wb = halfWidth + this.halfW[s]!;
+          let e0 = -1;
+          let e1 = 1;
+          if (Math.abs(lH) < 1e-6) {
+            if (Math.abs(lC) > wb) continue;
+          } else {
+            const ea = (-wb - lC) / lH;
+            const eb = (wb - lC) / lH;
+            e0 = Math.max(-1, Math.min(ea, eb));
+            e1 = Math.min(1, Math.max(ea, eb));
+            if (e0 > e1) continue;
           }
+          const a0 = aC + e0 * aH;
+          const a1 = aC + e1 * aH;
+          const near = Math.min(a0, a1);
+          if (Math.max(a0, a1) <= 0 || near > range) continue;
+          const gap = Math.max(0, near - this.halfW[s]!);
+          if (gap < best) best = gap;
         }
     return best;
   }

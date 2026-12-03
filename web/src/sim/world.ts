@@ -3,6 +3,7 @@ import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
+import type { Signals } from './traffic/signals';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
 export interface SimWorld {
@@ -11,6 +12,8 @@ export interface SimWorld {
   readonly window: LodWindow;
   /** Every agent's position at the start of the tick, hashed (cars, transit and people see each other). */
   readonly obstacles: Obstacles;
+  /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
+  signals: Signals | null;
   readonly budget: SimBudget;
   readonly data: SimDataUrls;
   /** Ticks since start. */
@@ -44,6 +47,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     agents,
     window: new LodWindow(),
     obstacles: new Obstacles(capacity, agents),
+    signals: null,
     budget,
     data,
     tick: 0,

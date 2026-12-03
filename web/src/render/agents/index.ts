@@ -12,9 +12,16 @@ import { SimClient } from './sim-client';
 import { TunnelLayer } from './tunnels';
 import { XRAY } from '../materials';
 
-/** Agents fade out over this at the start of a jump and in over JUMP_IN_S after landing (s). */
+/**
+ * Agents fade out over this at the start of a jump and in over JUMP_IN_S once the worker's seeded
+ * snapshot has arrived after landing (s).
+ */
 const JUMP_OUT_S = 0.25;
 const JUMP_IN_S = 0.5;
+/** Snapshot ticks after the one current at the jump: the worker has handled `jump` and seeded the target. */
+const SEED_TICKS = 2;
+/** After landing, fade in anyway if no seeded snapshot arrived within this (ms): a stalled worker. */
+const SEED_WAIT_MS = 15_000;
 /** A fly-to farther than this (m) is a jump: the target is seeded and agents fade through it. */
 const JUMP_MIN_M = 300;
 
@@ -33,7 +40,13 @@ export class Agents {
   /** Global presence: 1 normally; fades out and in around a jump. */
   global = 1;
   private jumpT = 0;
-  private landed = true;
+  /** The sim tick current when the jump was sent; a snapshot SEED_TICKS later carries the seeded target. */
+  private jumpTick = 0;
+  /** A jump is waiting for its seeded snapshot: presence stays 0 (landT = landing time, 0 in flight). */
+  private seeding = false;
+  private landT = 0;
+  /** When the post-jump fade-in started. */
+  private fadeInT = -Infinity;
 
   constructor(
     catalog: Catalog,
@@ -93,13 +106,21 @@ export class Agents {
       // the meshes stay hidden until agents arrive: compile now so the first ones do not stall a frame
       for (const o of objs) this.compile(o);
     }
-    // global fade around jumps: out while flying, in after landing
-    const dt = this.jumpT ? (now - this.jumpT) / 1000 : Infinity;
+    // global fade around jumps: out while flying; after landing, hold at 0 until the worker's seeded
+    // snapshot is here (slow runners: it can arrive well after landing), then fade in
+    if (
+      this.seeding &&
+      this.landT &&
+      (sim.tick >= this.jumpTick + SEED_TICKS || now - this.landT > SEED_WAIT_MS)
+    ) {
+      this.seeding = false;
+      this.fadeInT = now;
+    }
     this.global = this.pinned
-      ? Math.max(0, 1 - dt / JUMP_OUT_S)
-      : this.landed
-        ? Math.min(1, dt / JUMP_IN_S)
-        : 1;
+      ? Math.max(0, 1 - (now - this.jumpT) / 1000 / JUMP_OUT_S)
+      : this.seeding
+        ? 0
+        : Math.min(1, (now - this.fadeInT) / 1000 / JUMP_IN_S);
     if (sim.due(now)) sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
     sim.update(now);
     const frameS = this.lastNow ? Math.min((now - this.lastNow) / 1000, 0.25) : 0;
@@ -110,7 +131,8 @@ export class Agents {
 
   /**
    * A fly-to started (search, teleport). If it goes far, agents fade out, the worker seeds the
-   * target view at equilibrium during the flight, and agents fade back in on landing.
+   * target view at equilibrium during the flight, and agents fade back in after landing, once the
+   * seeded snapshot is here.
    */
   beginFlight(
     now: number,
@@ -124,7 +146,9 @@ export class Agents {
     const v = this.setView(fp, { position: pos });
     this.pinned = { ...v, poly: [...v.poly], ahead: [...v.poly] };
     this.jumpT = now;
-    this.landed = false;
+    this.jumpTick = this.sim.tick;
+    this.seeding = true;
+    this.landT = 0;
     this.sim.jump(this.pinned);
   }
 
@@ -132,8 +156,7 @@ export class Agents {
   endFlight(now: number): void {
     if (!this.pinned) return;
     this.pinned = null;
-    this.jumpT = now;
-    this.landed = true;
+    this.landT = now;
   }
 
   private xray = false;

@@ -164,7 +164,21 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
   await p.waitForFunction(() => !(window as unknown as { __praha: PanApi }).__praha.flying(), null, {
     timeout: 60_000,
   });
-  await p.waitForTimeout(3000);
+  // after landing, agents stay hidden until the worker's seeded snapshot arrives (late on slow CI
+  // runners), then fade in; frames are counted only at full presence, so wait for counted frames
+  // after landing with vehicles on screen, then settle
+  const framesAtLanding = (await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops()))
+    .frames;
+  await expect
+    .poll(
+      async () => {
+        const q = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
+        return q.frames > framesAtLanding ? q.inView : 0;
+      },
+      { timeout: 60_000 },
+    )
+    .toBeGreaterThan(5);
+  await p.waitForTimeout(1000);
   const pops = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
   console.log('pan test', JSON.stringify(pops));
   const tq = (await p.evaluate(() =>

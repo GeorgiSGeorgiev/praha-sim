@@ -12,6 +12,8 @@ import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
 import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { follow, Walkers } from './walkers';
+import { makeRoom, shared } from './make-room';
+import { CrossingSignals } from './crossing-signals';
 import { PedSpots } from './spots';
 import {
   ARCH,
@@ -43,6 +45,8 @@ const CROSS_MAX_WAIT_S = 25;
 export class PedSystem implements SimSystem {
   readonly name = 'peds';
   data: PedData | null = null;
+  /** Signalled crossings, once the traffic signals are up (crossing-signals.ts). */
+  xsig: CrossingSignals | null = null;
   links: Links | null = null;
   P: Walkers | null = null;
   private owner = 0;
@@ -97,6 +101,7 @@ export class PedSystem implements SimSystem {
   tick(w: SimWorld, dt: number): void {
     const P = this.P;
     if (!P || !this.links) return;
+    if (!this.xsig && w.signals && this.data) this.xsig = new CrossingSignals(this.data.net, w.signals);
     if (w.tick - this.hourTick >= 50) {
       this.hour = Math.floor(pragueParts(w.time).hours) % 24;
       this.hourTick = w.tick;
@@ -163,9 +168,11 @@ export class PedSystem implements SimSystem {
         P.still[i] = 1;
         break;
       }
-      // a crossing: wait at the kerb while a vehicle is near it (then cross anyway after a while)
-      if (this.data!.net.edgeCls[n >> 1] === WALK.crossing && P.waitT[i]! < CROSS_MAX_WAIT_S) {
-        if (this.vehicleAtCrossing(w, n >> 1)) {
+      // a crossing: at a signalled one wait for green; else wait at the kerb while a vehicle is
+      // near it (then cross anyway after a while)
+      if (this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
+        const red = this.xsig !== null && !this.xsig.walk(n >> 1);
+        if (red || (P.waitT[i]! < CROSS_MAX_WAIT_S && this.vehicleAtCrossing(w, n >> 1))) {
           P.next[i] = n;
           P.waitT[i] = P.waitT[i]! + dt;
           s = L.length[l]!;
@@ -242,7 +249,9 @@ export class PedSystem implements SimSystem {
       if (!P.alive[i]) continue;
       const l = P.link[i]!;
       const e = l >> 1;
-      const lat = d.side[e]! * P.sign[i]! + P.off[i]! * d.width[e]!;
+      const lat = shared(d.net.edgeCls[e]!)
+        ? makeRoom(w, P, i, P.off[i]!, d.width[e]!)
+        : d.side[e]! * P.sign[i]! + P.off[i]! * d.width[e]!;
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
       const far = w.window.farOutside(pt[0]!, pt[2]!);

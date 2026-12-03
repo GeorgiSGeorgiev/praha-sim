@@ -36,6 +36,8 @@ export class Walkers {
   readonly still: Uint8Array;
   /** Seconds waited at the current crossing. */
   readonly waitT: Float32Array;
+  /** Making room for a vehicle on a shared surface (make-room.ts): 0 no vehicle, 1 stepping aside, 2 staying. */
+  readonly room: Uint8Array;
   private readonly free: Int32Array;
   private freeTop = 0;
 
@@ -65,6 +67,7 @@ export class Walkers {
     this.placed = new Uint8Array(cap);
     this.still = new Uint8Array(cap);
     this.waitT = new Float32Array(cap);
+    this.room = new Uint8Array(cap);
     this.free = new Int32Array(cap);
   }
 
@@ -82,6 +85,7 @@ export class Walkers {
     this.placed[i] = 0;
     this.still[i] = 0;
     this.waitT[i] = 0;
+    this.room[i] = 0;
     this.live++;
     return i;
   }

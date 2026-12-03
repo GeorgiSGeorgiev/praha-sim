@@ -200,6 +200,7 @@ def build(
     holes = [pt.opening(q) for q in portals or []]
     wall_tree = shapely.STRtree(walls) if walls else None
     dropped_portal = 0
+    off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
         p = seg.copy()
         p[0], p[-1] = node_m[a], node_m[b]
@@ -215,7 +216,9 @@ def build(
         br, tu = bool(attr_bridge[src]), bool(attr_tunnel[src])
         if br or tu:
             p = sh.densify_flagged(p, np.ones(len(p), dtype=bool))
-            y, f = sh.annotate(hm, p, "road", road_edge_bridge=br)
+            y, f, off, filled = sh.walk_heights(hm, p, br)
+            off_deck[0] += off
+            off_deck[1] += filled
             tu = tu or bool((f & sh.V_UNDER).any())
         else:
             y = np.full(len(p), sh.DRAPE, dtype=np.uint16)
@@ -294,6 +297,7 @@ def build(
         "edges_by_type": {int(t): int((types == t).sum()) for t in np.unique(types)},
         "km_by_type": {int(t): round(float(length_m[types == t].sum() / 1000), 1) for t in np.unique(types)},
         "bridge_edges": int(sum(f & 1 for f in e_flags)),
+        "bridge_vertices_off_deck_interpolated": off_deck,
         "underpass_edges": int(sum((f >> 1) & 1 for f in e_flags)),
         "edges_dropped_portal_headwall": dropped_portal,
         "boundary_nodes": int(boundary.sum()),

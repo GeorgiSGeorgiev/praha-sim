@@ -153,3 +153,63 @@ def test_short_lower_layer_stub_inside_a_deck_is_not_hung():
     bh = ln.bridge_heights(df, dem)
     ds.hang_decks(df, bh, dem)
     assert not bh.hung
+
+
+def _river_dem(bank: float, water: float) -> Grid:
+    """The valley DEM rescaled to a shallow river: `bank` outside, `water` between the banks."""
+    g = _valley_dem()
+    h = water + (g.data - FLOOR) * (bank - water) / (RIM - FLOOR)
+    return Grid(h.astype(np.float32), g.origin_e, g.origin_n, g.cell)
+
+
+def test_pier_footings_at_the_water_line_are_not_the_deck():
+    # Charles Bridge: banks 190 m, river 185 m, deck 197.8 m mid-span (above the estimate's window);
+    # the pier footings on the water lie inside the window and must not pull the deck into the river
+    dem = _river_dem(190.0, 185.0)
+    df = _lines([ROAD])
+    bh = ln.bridge_heights(df, dem)
+    est = bh.heights(0, np.array([[0.0, 0.0]]), dem, lift=False)[0]
+    DECK = 197.8
+    assert DECK > est + ds.ABOVE_M  # out of the land-end window
+    faces = [_face(-240, -150, -12, 12, est + 3.0), _face(150, 240, -12, 12, est + 3.0)]  # deck near the ends
+    faces += [_face(x - 4, x + 4, -12, 12, 185.2) for x in (-100.0, -50.0, 0.0, 50.0, 100.0)]
+    faces += [_face(-148, 148, -12, 12, DECK)]  # the deck mid-span
+    surf = ds.faces_to_surface(np.array(faces, dtype=object))
+    xz = np.array([[x, 0.0] for x in (-100.0, -50.0, 0.0, 50.0, 100.0)])
+    assert (ds.deck_at(surf, xz, np.full(len(xz), est)) < 186).all()  # without the river: the footings
+    river = np.array([shapely.box(-215.0, -100.0, 215.0, 100.0)], dtype=object)
+    on = ds.deck_at(surf, xz, np.full(len(xz), est), river, dem, True)  # over the water: the deck
+    assert np.abs(on - DECK).max() < 0.01
+    ds.fit_decks(df, bh, dem, surf, river)
+    h = bh.heights(0, xz, dem)
+    assert np.abs(h - DECK).max() < 0.6  # high over the river, not on it
+    # on land the window is unchanged: without water nothing above it counts
+    bh2 = ln.bridge_heights(df, dem)
+    ds.fit_decks(df, bh2, dem, surf)
+    assert (bh2.heights(0, xz, dem) < est + 4.0).all()
+
+
+def test_a_walkway_beside_the_deck_stays_on_the_bridge():
+    # a sidewalk mapped as its own bridge footway 12 m off the carriageway's centre (beyond the deck's
+    # half width + slack) draped onto the valley floor: people walked under the bridge
+    from prague_pipeline.pack import sim_heights as sh
+
+    dem = _valley_dem()
+    df = _lines([ROAD]).assign(geometry=lambda d: d.geometry)
+    bh = ln.bridge_heights(df, dem)
+    hm = sh.HeightModel(df, bh, None, dem)
+    xz = np.array([[x, 12.0] for x in np.linspace(-260.0, 260.0, 27)])
+    y_old, _ = sh.annotate(hm, xz, "road", road_edge_bridge=True)
+    assert (y_old[1:-1] == sh.DRAPE).all()  # the old lookup found no deck
+    y, f, off, filled = sh.walk_heights(hm, xz, True)
+    deck = bh.heights(0, np.array([[0.0, 0.0]]), dem)[0] + ln.DECK_LIFT_M
+    mid = (y[1:-1].astype(float) / 100) + sh.H_OFFSET_M
+    assert off == len(xz) and filled == 0 and (f & sh.V_DECK).all()
+    assert np.abs(mid - deck).max() < 0.5  # on the deck all the way, never down in the valley
+    # off the bridge nothing changes, and a gap between two decks is interpolated, not draped
+    y2, f2, off2, _ = sh.walk_heights(hm, xz, False)
+    assert (y2 == sh.DRAPE).all() and off2 == 0
+    far = np.array([[-200.0, 30.0], [0.0, 30.0], [200.0, 30.0]])
+    far[[0, 2], 1] = 12.0
+    y3, _, _, filled3 = sh.walk_heights(hm, far, True)
+    assert filled3 == 1 and abs(int(y3[1]) - int(y3[0])) < 50

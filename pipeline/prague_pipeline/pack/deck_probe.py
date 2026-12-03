@@ -17,8 +17,9 @@ from ..fetch.common import ensure
 from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer
 from ..terrain import load_dem
-from . import deck_ends, deck_surface, meta, tram_join
+from . import deck_ends, deck_surface, meta, tram_join, water
 from . import lines as ln
+from .frame import to_scene
 from .grading import sample_dem
 
 STEP_M = 25.0
@@ -43,13 +44,21 @@ def profile(ctx: Context, needle: str) -> int:
     lines, _ = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     lines = ln.bridge_neighbours(lines)
     bh = ln.bridge_heights(lines, dem)
-    print("[pp] land ends:", deck_ends.probe_land_ends(lines, bh, dem))
+    lgpkg = ctx.paths.build("07_landuse") / "landuse.gpkg"
+    ipr, osm = read_layer(lgpkg, "landuse"), read_layer(lgpkg, "osm_landuse")
+    ipr = ipr[ipr["ground"].astype(bool)]
+    wb = water.bodies(
+        to_scene(ipr.geometry.to_numpy())[ipr["class_id"].to_numpy() == water.WATER_CLASS],
+        to_scene(osm.geometry.to_numpy())[osm["class_id"].to_numpy() == water.WATER_CLASS],
+    )
+    print("[pp] land ends:", deck_ends.probe_land_ends(lines, bh, dem, wb))
     print("[pp] hung:", deck_surface.hang_decks(lines, bh, dem))
     surf, info = deck_surface.read_surface(
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, 300.0)
     )
     print("[pp] IPR bridges 3D:", info)
-    print("[pp] fit:", deck_surface.fit_decks(lines, bh, dem, surf))
+    print("[pp] fit:", deck_surface.fit_decks(lines, bh, dem, surf, wb))
+    rivers = deck_surface.river_groups(lines, bh, wb)
     th = ln.tunnel_heights(lines, None, dem)
     geoms = lines["geometry"].to_numpy()
     tree = shapely.STRtree(geoms)
@@ -98,7 +107,7 @@ def profile(ctx: Context, needle: str) -> int:
             if row in bh.hung:
                 print(f"  hung from row {bh.hung[row][0]}, {bh.hung[row][1]} m below its deck")
             ipr = (
-                deck_surface.deck_at(surf, xz, bh.heights(row, xz, dem, lift=False))
+                deck_surface.deck_at(surf, xz, bh.heights(row, xz, dem, lift=False), wb, dem, gid in rivers)
                 if gid >= 0
                 else dem_h * np.nan
             )

@@ -165,13 +165,13 @@ def run(ctx: Context) -> StageReport:
     rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
     # land ends at the foot of a quay wall take the height at its top (pack/deck_ends.py)
-    rep.counts["deck_land_ends"] = deck_ends.probe_land_ends(lines, bh, dem)
+    rep.counts["deck_land_ends"] = deck_ends.probe_land_ends(lines, bh, dem, wb)
     # decks on IPR's 3D bridge model; Metro C hung inside the Nusle bridge (pack/deck_surface.py)
     rep.counts["deck_hung"] = deck_surface.hang_decks(lines, bh, dem)
     surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
     )
-    rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf)
+    rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf, wb)
     # roads run straight under decks (no DTM hump) and decks clear a van over them (pack/underpass.py)
     rep.counts["underpass"] = underpass.lower_roads_under_decks(profiles, lines, bh, dem)
     rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
@@ -266,6 +266,8 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_parts_snapped_to_ipr"] = lm_json.pop("snappedToIpr")
     # keep_heights records: sourced heights kept, the taller IPR body inside the plan clipped instead
     rep.counts["landmark_parts_kept_heights"] = lm_json.pop("keptHeights")
+    # fit_ipr parts moved onto the IPR model's round tower and sized to it: [dx, dz, old w, new w, roundness]
+    rep.counts["landmark_parts_fitted_to_ipr"] = lm_json.pop("fittedToIpr")
     rep.counts["landmark_parts_on_roof"] = lm_json.pop("onRoof")
     rep.counts["landmark_decks"] = lm_json.pop("decks")
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())

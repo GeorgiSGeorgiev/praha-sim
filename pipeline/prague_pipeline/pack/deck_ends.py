@@ -27,6 +27,7 @@ import shapely
 from ..terrain import Grid
 from . import grading
 from . import lines as ln
+from .deck_surface import river_groups
 
 PROBE_M = np.array([3.0, 6.0, 9.0, 12.0, 15.0])  # samples along the ground line past a land end
 PROBE_RISE_M = 2.5  # a rise of more than this within 15 m is a wall or an abutment edge, not a street
@@ -66,6 +67,21 @@ def _drop_loose_ends(lines: pd.DataFrame, bh: ln.BridgeHeights) -> list:
     return dropped
 
 
+def _beyond(p: np.ndarray, members: np.ndarray) -> np.ndarray | None:
+    """Points PROBE_M past a land end `p`, straight on along the deck line that ends there."""
+    for g in members:
+        c = shapely.get_coordinates(g)
+        if len(c) < 2:
+            continue
+        for end, prev in ((c[0], c[1]), (c[-1], c[-2])):
+            if np.hypot(*(end - p)) < JOIN_M:
+                d = end - prev
+                n = float(np.hypot(*d))
+                if n > 1e-6:
+                    return end + np.outer(PROBE_M, d / n)
+    return None
+
+
 def _graded(lines: pd.DataFrame) -> np.ndarray:
     kind = lines["kind"].to_numpy()
     cls = lines["cls"].to_numpy()
@@ -74,29 +90,49 @@ def _graded(lines: pd.DataFrame) -> np.ndarray:
     )
 
 
-def probe_land_ends(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dict:
-    """Raise land ends at the foot of a wall to the top of it (in place, before the deck fit)."""
-    counts: dict = {"land_ends_raised": 0, "land_ends_raised_x_z_m": []}
+def probe_land_ends(
+    lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, water: np.ndarray | None = None
+) -> dict:
+    """Raise land ends at the foot of a wall to the top of it (in place, before the deck fit). On a
+    river bridge (one crossing `water`) an end no graded line goes on from is probed straight on."""
+    counts: dict = {"land_ends_raised": 0, "land_ends_raised_x_z_m": [], "land_ends_probed_straight_on": 0}
     loose = _drop_loose_ends(lines, bh) if bh.ends else []
     counts["loose_ends_dropped"] = len(loose)
     counts["loose_ends_x_z"] = loose[:20]
     rows = np.flatnonzero(_graded(lines))
     if not len(rows) or not bh.ends:
         return counts
-    geoms = lines["geometry"].to_numpy()[rows]
+    all_geoms = lines["geometry"].to_numpy()
+    geoms = all_geoms[rows]
     heads = np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)])
     from_end = np.concatenate([np.zeros(len(rows), dtype=bool), np.ones(len(rows), dtype=bool)])
     tree = shapely.STRtree(heads)
     refit: set[int] = set()
+    rivers = river_groups(lines, bh, water)
     for gid, (pts, hs) in bh.ends.items():
         if not len(pts):
             continue
+        members = None
         for j, p in enumerate(pts):
             hit = tree.query(shapely.Point(p), predicate="dwithin", distance=JOIN_M)
-            if not len(hit):
-                continue
             here = float(grading.sample_dem(dem, p[:1], p[1:])[0])
             top = here
+            if not len(hit):
+                if gid not in rivers:
+                    continue
+                # no graded street or track goes on from it (a footbridge, a passage through a bridge
+                # tower): probe straight on past the deck's end instead. Charles Bridge ended on the
+                # embankment road under its first arch (188 m), Křižovnické náměstí beyond the Old Town
+                # Bridge Tower is at 193 m, and the deck fell 9 m in its last 26 m (user 2026-12-04)
+                if members is None:
+                    members = all_geoms[bh.group == gid]
+                q = _beyond(p, members)
+                if q is None:
+                    continue
+                v = grading.sample_dem(dem, q[:, 0], q[:, 1])
+                if np.isfinite(v).any():
+                    top = max(top, float(np.nanmax(v)))
+                    counts["land_ends_probed_straight_on"] += 1
             for k in hit.tolist():
                 g = geoms[k % len(rows)]
                 s = np.minimum(PROBE_M, g.length)
@@ -117,7 +153,6 @@ def probe_land_ends(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dic
     # a slab's plane goes through its ends: the station throat over Seifertova tilted 10 % across the
     # tracks (ends at 203.5 m in the street cutting, the tracks at 210 m), and every track ribbon, level
     # across its width, stood a step above its neighbour (user 2026-12-03)
-    all_geoms = lines["geometry"].to_numpy()
     kind = lines["kind"].to_numpy()
     for gid in refit:
         pts, hs = bh.ends[gid]

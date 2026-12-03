@@ -28,10 +28,18 @@ import shapely
 from ..terrain import Grid
 from . import lines as ln
 from .frame import to_scene
+from .terrain_tiles import sample_dem
 
 SAMPLE_M = 5.0
 BELOW_M = 8.0  # IPR deck this far below the land-end estimate is still this deck (a sagging estimate)
 ABOVE_M = 6.0  # ...and this far above (arched decks, a hump over a building)
+# Over the river the land-end estimate sags between low quays: Charles Bridge's deck (198 m) lay
+# above the window mid-span and the pier footings on the water (185 m) inside it, so the deck sank
+# to the river (user report 2026-12-04). Over water a deck face must stand this far above the
+# water surface (the DEM there), and the window reaches up to the water + RIVER_DECK_M (river
+# bridges in Prague stand 8-14 m over the water; statue pedestals and towers on them are higher).
+MIN_ABOVE_WATER_M = 1.5
+RIVER_DECK_M = 14.0
 MAX_SLOPE = 0.25  # faces steeper than this (rise per metre) are walls or ramps, not a deck top
 MIN_FACE_WIDTH_M = 1.2  # narrower level faces are parapet or kerb tops
 MIN_HITS = 3
@@ -130,11 +138,39 @@ def _running_median(v: np.ndarray, n: int) -> np.ndarray:
     return np.median(win, axis=1)
 
 
-def deck_at(surf: Surface, xz: np.ndarray, est: np.ndarray) -> np.ndarray:
-    """Per point the IPR deck top nearest above the estimate's window, NaN where none."""
+def river_groups(lines: pd.DataFrame, bh: ln.BridgeHeights, water: np.ndarray | None) -> set[int]:
+    """Bridge groups with a member line crossing `water` (polygons, scene frame): river bridges."""
+    if water is None or not len(water):
+        return set()
+    rows = np.flatnonzero(lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0))
+    _, hit = shapely.STRtree(lines["geometry"].to_numpy()[rows]).query(water, predicate="intersects")
+    return {int(g) for g in bh.group[rows[np.unique(hit)]]}
+
+
+def deck_at(
+    surf: Surface,
+    xz: np.ndarray,
+    est: np.ndarray,
+    water: np.ndarray | None = None,
+    dem: Grid | None = None,
+    river: bool = False,
+) -> np.ndarray:
+    """Per point the IPR deck top nearest above the estimate's window, NaN where none. On a `river`
+    bridge (needs the `dem`) the window reaches up to RIVER_DECK_M over the ground or water under
+    each point (the islands and quays it crosses too); over `water` (polygons, scene frame) faces
+    on the water line (pier footings, cutwaters) are not the deck."""
     out = np.full(len(xz), np.nan)
     pi, h = surf.candidates(xz)
-    ok = (h >= est[pi] - BELOW_M) & (h <= est[pi] + ABOVE_M)
+    lo, hi = est - BELOW_M, est + ABOVE_M
+    if river and dem is not None:
+        level = sample_dem(dem, xz[:, 0], xz[:, 1])
+        hi = np.maximum(hi, level + RIVER_DECK_M)
+        if water is not None and len(water):
+            wet = np.zeros(len(xz), dtype=bool)
+            _, wi = shapely.STRtree(shapely.points(xz)).query(water, predicate="contains")
+            wet[wi] = True
+            lo = np.where(wet, np.maximum(lo, level + MIN_ABOVE_WATER_M), lo)
+    ok = (h >= lo[pi]) & (h <= hi[pi])
     pi, h = pi[ok], h[ok]
     if len(pi):
         order = np.lexsort((h, pi))  # by point, highest last
@@ -143,7 +179,9 @@ def deck_at(surf: Surface, xz: np.ndarray, est: np.ndarray) -> np.ndarray:
     return out
 
 
-def fit_decks(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf: Surface) -> dict:
+def fit_decks(
+    lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf: Surface, water: np.ndarray | None = None
+) -> dict:
     """Fill bh.fit for bridge lines the IPR model covers (not slab groups, not hung decks)."""
     counts = {"decks_fitted": 0, "decks_without_model": 0, "fit_mean_abs_m": 0.0, "fit_max_abs_m": 0.0}
     if not len(surf):
@@ -154,6 +192,8 @@ def fit_decks(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf: Surfac
         rows = rows[~lines["deck_drop"].to_numpy(dtype=bool)[rows]]
     total, n_abs = 0.0, 0
     big: list[tuple[float, int, int, float]] = []
+    rivers = river_groups(lines, bh, water)
+    counts["river_groups"] = len(rivers)
     for row in rows.tolist():
         gid = int(bh.group[row])
         if gid in bh.planes or row in bh.hung:
@@ -164,7 +204,7 @@ def fit_decks(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf: Surfac
         p = shapely.line_interpolate_point(g, s)
         xz = np.column_stack([shapely.get_x(p), shapely.get_y(p)])
         est = bh.heights(row, xz, dem, lift=False)
-        ipr = deck_at(surf, xz, est)
+        ipr = deck_at(surf, xz, est, water, dem, gid in rivers)
         hit = np.isfinite(ipr)
         if hit.sum() < MIN_HITS or hit.mean() < MIN_COVER:
             counts["decks_without_model"] += 1

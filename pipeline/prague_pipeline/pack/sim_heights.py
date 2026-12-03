@@ -109,6 +109,19 @@ class HeightModel:
             y[sel] = self.bh.heights(int(rows[r]), xz[sel], self.dem) + ln.DECK_LIFT_M
         return y, np.isfinite(y)
 
+    def deck_near(self, xz: np.ndarray, kind: int, maxd: float) -> tuple[np.ndarray, np.ndarray]:
+        """(y metres, distance) of the nearest drawn deck of `kind` within maxd, whatever its width;
+        nan and inf where none."""
+        rows, _reach, tree = self.deck[kind]
+        y = np.full(len(xz), np.nan)
+        dist = np.full(len(xz), np.inf)
+        i, j, d = self._nearest(tree, xz, maxd)
+        dist[i] = d
+        for r in np.unique(j):
+            sel = i[j == r]
+            y[sel] = self.bh.heights(int(rows[r]), xz[sel], self.dem) + ln.DECK_LIFT_M
+        return y, dist
+
     def tunnel_heights(
         self, xz: np.ndarray, kind: int, tol: float = TUNNEL_TOL_M
     ) -> tuple[np.ndarray, np.ndarray]:
@@ -170,6 +183,46 @@ def annotate(
         flags[under] |= V_UNDER
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return out, flags
+
+
+WALK_DECK_M = 15.0  # a walkway on a bridge takes the nearest drawn deck within this
+
+
+def walk_heights(hm: HeightModel, xz: np.ndarray, bridge: bool) -> tuple[np.ndarray, np.ndarray, int, int]:
+    """(u16 heights, u8 vflags, vertices off a deck, of them still filled by interpolation) of one
+    walkway. On a bridge every vertex is on the structure: a footway mapped beside the carriageway
+    (beyond the road deck's half width), a path on a rail bridge or a gap between two decks used to
+    drape onto the riverbed, and people walked under the bridge (user report 2026-12-04). Such
+    vertices take the nearest road or rail deck within WALK_DECK_M; any left between two deck
+    vertices are interpolated along the walkway (towards the ground at a draped end)."""
+    y, f = annotate(hm, xz, "road", road_edge_bridge=bridge)
+    miss = (y == DRAPE) & (f & V_UNDER == 0)
+    if not bridge or not miss.any():
+        return y, f, 0, 0
+    off = int(miss.sum())
+    idx = np.flatnonzero(miss)
+    best_y, best_d = np.full(len(idx), np.nan), np.full(len(idx), np.inf)
+    for k in (ln.KIND_ROAD, ln.KIND_RAIL):
+        yk, dk = hm.deck_near(xz[idx], k, WALK_DECK_M)
+        better = dk < best_d
+        best_y[better], best_d[better] = yk[better], dk[better]
+    hit = np.isfinite(best_y)
+    y[idx[hit]] = to_u16(best_y[hit])
+    f[idx[hit]] |= V_DECK
+    miss[idx[hit]] = False
+    inner = miss.copy()
+    inner[[0, -1]] = False  # an end still off every deck is on the land: it stays draped
+    if inner.any() and (y != DRAPE).any():
+        cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xz, axis=0).T))])
+        ref = y.astype(float)
+        use = y != DRAPE
+        for e in (0, -1):
+            if miss[e]:  # a draped end pulls the interpolation down to the ground there
+                ref[e] = float(to_u16(hm.ground(xz[[e]]))[0])
+                use[e] = True
+        y[inner] = np.rint(np.interp(cum[inner], cum[use], ref[use])).astype(np.uint16)
+        f[inner] |= V_DECK
+    return y, f, off, int(inner.sum())
 
 
 def densify_flagged(xz: np.ndarray, flagged: np.ndarray, step: float = DENSIFY_M) -> np.ndarray:

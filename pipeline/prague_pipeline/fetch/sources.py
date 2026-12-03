@@ -42,6 +42,11 @@ IPR_FLOORS = Remote(  # "Podlažnosti" (floors per building part), whole city
     pinned=False,
 )
 
+IPR_BRIDGES_3D = Remote(  # "Mosty 3D / Bridges 3D model": 3D shapefile of every bridge in Prague, CC BY
+    ARCGIS_ITEM_URL.format(item="622e66a29f3d459a8dbc57939954db8c"),
+    "ipr_mosty_3d_shp.zip",
+    size=1739867,
+)
 IPR_LANDUSE_LAYER = (  # "Současný stav využití území" (ÚAP), whole city, ~180k polygons, CC BY
     "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/URK_CUR_URK_SS_VYUZITIZAKL_P/FeatureServer/0"
 )

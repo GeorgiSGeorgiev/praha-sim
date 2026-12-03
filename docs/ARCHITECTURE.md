@@ -88,7 +88,7 @@ Claude handles `npm install`, `uv sync` and `npx playwright install chromium`.
 | Need | Source |
 |---|---|
 | Roads, POIs, land use, sports grounds, pools, shops… | OpenStreetMap (Geofabrik `praha` extract, cut to the city boundary; dated monthly files), **ODbL** |
-| 3D buildings and bridges (≤0.5 m, CityGML), DEM, orthophoto, land use, flood zones, trees | **IPR Praha Geoportal open data**, CC BY ("data base © IPR Praha"). M1 reads **Budovy 3D** as Shapefile faces per SM5 sheet (ArcGIS items owned by `opendatapraha`), not CityGML (no GDAL CityGML driver here). |
+| 3D buildings and bridges (≤0.5 m, CityGML), DEM, orthophoto, land use, flood zones, trees | **IPR Praha Geoportal open data**, CC BY ("data base © IPR Praha"). M1 reads **Budovy 3D** as Shapefile faces per SM5 sheet (ArcGIS items owned by `opendatapraha`), not CityGML (no GDAL CityGML driver here). M4 reads **Mosty 3D** (whole city, one 1.7 MB Shapefile of bridge faces) for bridge deck heights, which the bare-earth DMR 4G lacks. |
 | Current land use (complete coverage, 128 classes, public access) | **IPR Současný stav využití území** (ÚAP, CC BY): ArcGIS feature service queried per area bbox; OSM land use adds names and finer features |
 | Floors and roof type per building part | **IPR Podlažnosti** (2026, whole city, CC BY): fills buildings newer than the 2020 3D model |
 | Terrain | **ČÚZK DMR 4G** (5 m grid, Bpv, GeoTIFF per SM5 sheet, CC BY 4.0); IPR's 1 m DTM (2 GB single file) is kept for the later flood corridor if 5 m is not enough |

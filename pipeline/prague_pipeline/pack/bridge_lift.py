@@ -44,6 +44,7 @@ def building_lifts(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top: np
     kind = lines["kind"].to_numpy()
     cls = lines["cls"].to_numpy()
     car = (kind == 1) | ((kind == 0) & (cls <= MAX_ROAD_CLASS))
+    car &= ~np.isin(np.arange(len(lines)), list(getattr(bh, "hung", {})))  # hung decks follow their host
     counts = {"bridge_groups_lifted": 0, "bridge_max_lift_cm": 0}
     for gid in np.unique(bh.group[bh.group >= 0]):
         rows = np.flatnonzero((bh.group == gid) & car)
@@ -89,6 +90,7 @@ def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top
     kind = lines["kind"].to_numpy()
     cls = lines["cls"].to_numpy()
     car = (kind == 1) | ((kind == 0) & (cls <= MAX_ROAD_CLASS))
+    car &= ~np.isin(np.arange(len(lines)), list(getattr(bh, "hung", {})))  # hung decks follow their host
     out = {"clearance_groups": 0, "clearance_buildings": [], "clearance_skipped_wrong_match": 0}
     touched: dict[int, float] = {}
     before: dict[int, float] = {}  # lowest deck top (m Bpv) over each touched footprint, before
@@ -136,13 +138,15 @@ def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top
     out["clearance_buildings"] = len(touched)
     out["clearance_max_step_at_land_end_m"] = round(step, 2)
     big = sorted(touched, key=lambda b: -float(shapely.area(foot[b])))[:5]
-    out["clearance_largest_area"] = [  # id row, footprint m2, roof (m Bpv), deck top before, after
+    out["clearance_largest_area"] = [  # id row, footprint m2, roof (m Bpv), deck top before, after, x, z
         [
             int(b),
             round(float(shapely.area(foot[b]))),
             round(float(top[b]), 1),
             round(before[b], 1),
             round(after.get(b, float("nan")), 1),
+            round(float(shapely.centroid(foot[b]).x)),
+            round(float(shapely.centroid(foot[b]).y)),
         ]
         for b in big
     ]

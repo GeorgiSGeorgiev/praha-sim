@@ -4,7 +4,8 @@ Lines are simplified per LOD and densified to that LOD's terrain cell. Each segm
 the tile holding its midpoint, so a run can reach at most one cell past the tile edge, which the
 bordered terrain grid still covers. Ground-level lines carry no heights: the renderer drapes them
 on the tile's own terrain triangles. Bridge lines carry explicit heights, interpolated (inverse
-distance) between the land ends of their connected bridge group and kept above the DEM.
+distance) between the land ends of their connected bridge group, corrected towards the IPR bridge
+model where it covers the deck (pack/deck_surface.py) and kept above the DEM.
 """
 
 from __future__ import annotations
@@ -148,6 +149,13 @@ def _portal_flags(
     return start, end
 
 
+def _layer(df: pd.DataFrame) -> np.ndarray:
+    """OSM `layer` as an int (missing or unparsable = 0)."""
+    if "layer" not in df:
+        return np.zeros(len(df), dtype=np.int64)
+    return pd.to_numeric(df["layer"], errors="coerce").fillna(0).round().astype(np.int64).to_numpy()
+
+
 def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge, portal_start,
     portal_end (the line meets a long tunnel there), underpass (a short tunnel drawn at ground level).
@@ -177,6 +185,7 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             "bridge": w["bridge"].astype(bool).to_numpy(),
             "drivable": drivable,
             "width_m": np.clip(width, 1.0, 40.0),
+            "layer": _layer(w),
         }
     )
     roads["portal_start"], roads["portal_end"] = _portal_flags(
@@ -194,6 +203,7 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             "bridge": r["bridge"].astype(bool).to_numpy(),
             "drivable": False,
             "width_m": [RAIL_WIDTH[c] for c in rcls],
+            "layer": _layer(r),
         }
     )
     rails["portal_start"], rails["portal_end"] = _portal_flags(
@@ -220,6 +230,7 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             ),
             "portal_start": False,
             "portal_end": False,
+            "layer": np.concatenate([_layer(tw), _layer(tun_r)]),
         }
     )
     # short underpasses: ground lines drawn beneath the crossing road (FLAG_UNDERPASS), not tunnels
@@ -257,8 +268,16 @@ class BridgeHeights:
     # gid -> (xz, metres): the deck must be at least this much higher over a building it cannot be
     # capped below, with the full amount over the crossed span and a 2.5 % ease outside it
     clear: dict[int, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
+    # row -> (geometry, s, metres): deck correction along the line from the IPR bridge model
+    # (pack/deck_surface.py), zero at the group's land ends
+    fit: dict[int, tuple[object, np.ndarray, np.ndarray]] = field(default_factory=dict)
+    # row -> (host row, metres): a deck inside a higher deck (Metro C in the Nusle bridge girder)
+    hung: dict[int, tuple[int, float]] = field(default_factory=dict)
 
     def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
+        if row in self.hung:
+            host, drop = self.hung[row]
+            return self.heights(host, xz, dem, lift) - drop
         gid = int(self.group[row])
         pts, hs = self.ends[gid]
         if gid in self.planes:
@@ -269,6 +288,9 @@ class BridgeHeights:
             d = np.maximum(d, 0.01)
             w = 1.0 / d
             h = (w * hs[None, :]).sum(axis=1) / w.sum(axis=1)
+        if row in self.fit:
+            geom, s, d = self.fit[row]
+            h = h + np.interp(shapely.line_locate_point(geom, shapely.points(xz)), s, d)
         if gid not in self.planes:  # a slab stays one plane: clamping each deck to the ground waved it
             ground = sample_dem(dem, xz[:, 0], xz[:, 1])
             h = np.maximum(h, ground + BRIDGE_CLEARANCE)
@@ -289,6 +311,7 @@ DECK_LIFT_M = 0.25  # the renderer lifts road decks this far above their packed 
 def deck_height(lines: pd.DataFrame, bh: BridgeHeights, dem: Grid):
     """(x, z) -> top of the nearest bridge deck (m Bpv), for things standing on bridges."""
     rows = np.flatnonzero(lines["bridge"].to_numpy() & (bh.group >= 0))
+    rows = rows[~np.isin(rows, list(bh.hung))]  # things stand on the top deck
     geoms = lines["geometry"].to_numpy()[rows]
     tree = shapely.STRtree(geoms) if len(rows) else None
 
@@ -371,8 +394,11 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
     near_tree = shapely.STRtree(pad)
     ia, ib = near_tree.query(pad, predicate="intersects")
     dirs = np.array([_mid_dir(g)[2:] for g in geoms])
+    # ...but only on one OSM layer: a footbridge in the valley under the Nusle bridge (layer 1 under 2)
+    # joined its group, and its two ends on the valley floor pulled the deck down 30 m
+    lay = lines["layer"].to_numpy()[rows] if "layer" in lines else np.zeros(len(rows), dtype=np.int64)
     for a_, b_ in zip(ia, ib, strict=True):
-        if a_ < b_ and abs(float(np.dot(dirs[a_], dirs[b_]))) >= 0.9:
+        if a_ < b_ and lay[a_] == lay[b_] and abs(float(np.dot(dirs[a_], dirs[b_]))) >= 0.9:
             parent[find(int(a_))] = find(int(b_))
     roots = np.array([find(i) for i in range(len(rows))])
     out = BridgeHeights(group)
@@ -583,6 +609,7 @@ def deck_snapper(lines: pd.DataFrame, bh: BridgeHeights, dem: Grid):
     if "deck_drop" in lines:
         keep &= ~lines["deck_drop"].to_numpy(dtype=bool)
     rows = np.flatnonzero(keep)
+    rows = rows[~np.isin(rows, list(bh.hung))]
     geoms = lines["geometry"].to_numpy()[rows]
     width = lines["width_m"].to_numpy(dtype=float)[rows]
     tree = shapely.STRtree(geoms) if len(rows) else None

@@ -20,11 +20,14 @@ from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
 from ..boundaries import area_bbox, area_polygon, layer
 from ..context import Context, StageReport
 from ..era.build import load_curated
+from ..fetch.common import ensure
+from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer, write_json
 from ..pack import (
     alignment,
     bridge_lift,
     deck_caps,
+    deck_surface,
     extras,
     facade_pack,
     grading,
@@ -57,6 +60,12 @@ DEPENDS = [
     "11_demand_assignment",
 ]
 TILE_BUFFER = 300.0  # metres of terrain/ground around the area
+
+
+def fetch(ctx: Context) -> list:
+    return [ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D)]
+
+
 LOD_DISTANCES = [1500, 6000]
 INITIAL_BUDGET = 20 * 1024 * 1024
 TOTAL_BUDGET = 250 * 1024 * 1024
@@ -136,7 +145,7 @@ def run(ctx: Context) -> StageReport:
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     rep.counts["wall_cuts"] = wcount
     if len(wl):
-        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False)[list(lines.columns)]
+        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
         lines = pd.concat([lines, wl], ignore_index=True)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
@@ -150,6 +159,12 @@ def run(ctx: Context) -> StageReport:
     rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
     rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
     bh = ln.bridge_heights(lines, dem)
+    # decks on IPR's 3D bridge model; Metro C hung inside the Nusle bridge (pack/deck_surface.py)
+    rep.counts["deck_hung"] = deck_surface.hang_decks(lines, bh, dem)
+    surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
+        ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
+    )
+    rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     # buildings under a deck stay below it (pack/deck_caps.py); a deck over a low house is raised instead
     rep.counts["deck_caps_before_lift"] = deck_caps.apply(lines, bh, dem, prep)

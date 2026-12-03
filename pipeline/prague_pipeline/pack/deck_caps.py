@@ -45,6 +45,7 @@ def deck_caps(
     tree = shapely.STRtree(foot)
     kind, cls = lines["kind"].to_numpy(), lines["cls"].to_numpy()
     car = (kind == 1) | ((kind == 0) & (cls <= MAX_ROAD_CLASS))
+    car &= ~np.isin(np.arange(len(lines)), list(getattr(bh, "hung", {})))  # hung decks follow their host
     cap = np.full(len(foot), np.inf)
     dmin = np.full(len(foot), np.inf)  # lowest deck over each footprint, raised or not (diagnostics)
     for gid in np.unique(bh.group[bh.group >= 0]):

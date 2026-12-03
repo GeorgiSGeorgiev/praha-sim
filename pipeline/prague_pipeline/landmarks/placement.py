@@ -173,6 +173,7 @@ def _snap_parapet(p: dict, raw: list, snap: Callable) -> None:
         p["path"] = path
 
 
+ROAD_LIFT_M = 0.25  # road ribbons are drawn this far above the terrain (web render/surface.ts)
 SNAP_MIN_M = 0.7  # smaller offsets are left alone
 SNAP_MAX_M = 4.0  # ... and larger ones too (unless the part is wider): another structure
 SNAP_TALL = 0.6  # the IPR peak must reach this share of the part's top above the ground to count
@@ -209,6 +210,51 @@ def _snap_to_ipr(p: dict, roof_faces: tuple, tree, base_abs: np.ndarray, lid: st
     if over > p["_clip_extra"]:
         p["_clip_extra"] = round(over, 2)
     log.append([lid, p.get("name"), round(dx, 1), round(dz, 1)])
+
+
+DECK_SAMPLE_M = 2.0
+DECK_PCT = 90  # the deck meets the higher ground round it (a forecourt), not a dip or a ramp
+DECK_UNDER_ROAD_M = 0.1  # a hair below the road ribbons drawn on that ground (web ROAD_LIFT 0.25)
+DECK_MIN_M = 2.5
+DECK_LOW_PCT = 5  # the hall's floor: the low ground along its outline, not a single DEM pit
+
+
+def _decks(parts: list[dict], ground: float, ground_at: Ground | None) -> float | None:
+    """Flat roofs of `deck` halls at the level of the ground along their outline; returns the top.
+
+    A building whose roof is a forecourt (the 1970s hall of Praha hlavní nádraží under the deck
+    in front of the Fanta building) must not stand above the road on that forecourt: the IPR
+    body rose 3.3 m over it and cars drove through it (2026-12-03)."""
+    top = None
+    for p in parts:
+        if not p.pop("deck", False) or p["type"] not in RECT_TYPES or ground_at is None:
+            continue
+        ring = _rect(p).exterior
+        n = max(int(ring.length / DECK_SAMPLE_M), 8)
+        pts = shapely.line_interpolate_point(ring, np.linspace(0, ring.length, n, endpoint=False))
+        ys = np.array([ground_at(q.x, q.y) for q in pts], dtype=float)
+        ys = ys[np.isfinite(ys)]
+        if not len(ys):
+            continue
+        y = float(np.percentile(ys, DECK_PCT)) + ROAD_LIFT_M - DECK_UNDER_ROAD_M
+        # the hall stands on the lowest ground along it (the park below the forecourt): the IPR body
+        # there starts at the forecourt, so the landmark ground can be the deck level itself and the
+        # hall was left a 7 m box over the forecourt that buried its domes (2026-12-03)
+        y0 = min(ground, float(np.percentile(ys, DECK_LOW_PCT)))
+        if y - y0 < DECK_MIN_M:
+            continue
+        p["y0"] = round(y0, 2)
+        p["bodyTop"] = p["roofTop"] = round(y - ground, 2)
+        p["roof"] = "flat"
+        top = y if top is None else max(top, y)
+    return top
+
+
+def _shift_heights(p: dict, dh: float) -> None:
+    """Heights of a part (m above the landmark ground) raised by dh."""
+    for k in HEIGHT_KEYS:
+        if p.get(k) is not None:
+            p[k] = round(float(p[k]) + dh, 2)
 
 
 def part_top(p: dict) -> float:
@@ -248,6 +294,8 @@ def build(
     lower: list[list] = []  # [landmark, part, model top, IPR top, scale] where the IPR body was taller
     kept_ipr: list[list] = []  # [landmark, part, IPR height, model height]: parts left to the IPR body
     snapped: list[list] = []  # [landmark, part, dx, dz]: tower parts moved onto the IPR tower
+    on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
+    decks: list[list] = []  # [landmark, part, IPR hidden, IPR clipped above the deck, ground, deck top]
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
     clips: dict[int, list[list[float]]] = {}
@@ -273,16 +321,29 @@ def build(
         hide: set[int] = set(matched) if replace else set()
         clip: set[int] = set()
         hosts: list[tuple[dict, float, bool, list[int]]] = []
+        deck_over: list[tuple[dict, list[int]]] = []
         for p in parts:
             t = p["type"]
-            if t in FREE_TYPES or "bottom" in p:
+            if t in FREE_TYPES or "bottom" in p or p.get("onRoof"):
                 continue  # facades, statues and parts set on the structure hide and clip nothing
             if t in RECT_TYPES:
                 poly = _rect(p)
                 near = [int(i) for i in tree.query(poly, predicate="intersects")]
-                hide.update(
+                inside = {
                     i for i in near if shapely.area(shapely.intersection(fp[i], poly)) >= HIDE_SHARE * area[i]
-                )
+                }
+                hide.update(inside)
+                if p.get("deck"):
+                    # a deck hall: IPR buildings only partly inside it (a larger body reaching past the
+                    # outline) keep their faces outside and lose those above the deck (2026-12-03: the
+                    # IPR roof 3.3 m over the deck buried its domes)
+                    over = [
+                        i
+                        for i in near
+                        if i not in inside and shapely.area(shapely.intersection(fp[i], poly)) > 1.0
+                    ]
+                    deck_over.append((p, over))
+                    decks.append([rec["id"], p.get("name"), len(inside), len(over)])
                 continue
             extra = p.pop("clipMargin", 0.0)
             p["_clip_extra"] = extra
@@ -328,7 +389,7 @@ def build(
                 row = snap_wall(p, fp, tree)
                 if row is not None:
                     walls.append(row)
-        rows = sorted(hide | clip | set(matched) | set(walls))
+        rows = sorted(hide | clip | set(matched) | set(walls) | {i for _p, over in deck_over for i in over})
         if rows:
             ground = float(np.nanmin(base_abs[rows]))
         elif ground_at is not None:
@@ -359,6 +420,26 @@ def build(
                 p["y0"] = round(ground + p["bottom"], 2)
             elif t in RECT_TYPES:
                 p["y0"] = round(ground, 2)
+        roof_abs = _decks(parts, ground, ground_at)
+        for p, over in deck_over:
+            if p.get("bodyTop") is None:
+                continue
+            top = ground + float(p["bodyTop"])
+            decks[-len(deck_over) :] = [
+                d + [round(ground, 2), round(top, 2)] if len(d) == 4 else d for d in decks[-len(deck_over) :]
+            ]
+            for i in over:
+                clip.add(i)
+                clips.setdefault(i, []).append(
+                    [p["x"], p["z"], round(0.5 * math.hypot(p["w"], p["d"]), 2), round(top - CLIP_BELOW_M, 2)]
+                    + [
+                        round(p["w"] / 2, 2),
+                        round(p["d"] / 2, 2),
+                        p["az"],
+                        PLAN_SIDES["rect"],
+                        round(top + 60.0, 2),
+                    ]
+                )
         for p, _r, _own, _rest in hosts:
             # a model lower than the IPR body inside its own outline would sink into it (holes and
             # pits around towers and domes): scale its heights up to the measured IPR top
@@ -385,6 +466,7 @@ def build(
             # top (the IPR roof and corner turrets overhanging there). Widening the whole height also
             # removed IPR walls the model does not cover and left holes (Old Town Hall, 2026-12-02)
             body = p.get("bodyTop")
+            ceiling = ground + part_top(p) + CLIP_ABOVE_M
             tiers = [(REPLACE_CLIP_MARGIN_M if replace else 0.0, p["y0"] - CLIP_BELOW_M)]
             if extra > 0 and body is not None:
                 tiers.append((extra, ground + float(body) - 1.0))
@@ -404,13 +486,25 @@ def build(
                             PLAN_SIDES.get(p["plan"], 4),
                             # only up to the model's top: where the IPR building rises above the model
                             # (the Municipal House dome), its faces stay instead of leaving a pit
-                            round(ground + part_top(p) + CLIP_ABOVE_M, 2),
+                            round(ceiling, 2),
                         ]
                     )
         parts = [p for p in parts if not p.pop("_skip", False)]
         if not parts:
             continue
         for p in parts:
+            if roof_abs is not None and p.get("fromGround") and ground_at is not None and "y0" in p:
+                # beside a deck hall, a part from the ground stands on the terrain at its own place
+                # (the staircase drums from the park up past the forecourt), not on the deck level
+                gy = float(ground_at(p["x"], p["z"]))
+                if math.isfinite(gy) and gy < ground - 0.5:
+                    p["y0"] = round(gy, 2)
+                    _shift_heights(p, gy - ground)
+            if p.pop("onRoof", False):
+                base = roof_abs if roof_abs is not None else ground
+                p["y0"] = round(base, 2)
+                _shift_heights(p, base - ground)
+                on_roof.append([rec["id"], p.get("name"), round(base, 2), round(ground + part_top(p), 2)])
             p.setdefault("y0", round(ground, 2))
         for i in hide:
             flags[i] |= FLAG_LM_HIDE
@@ -449,6 +543,8 @@ def build(
             "lowerThanIpr": lower,
             "keptIpr": kept_ipr,
             "snappedToIpr": snapped,
+            "onRoof": on_roof,
+            "decks": decks,
         },
         flags,
         owner,

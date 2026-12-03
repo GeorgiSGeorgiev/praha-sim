@@ -138,6 +138,80 @@ def test_tower_moves_onto_the_ipr_tower_beside_its_osm_point():
     assert out["snappedToIpr"] and out["snappedToIpr"][0][2] == 3.0
 
 
+def test_deck_hall_roof_meets_the_forecourt_and_domes_sit_on_it():
+    x, z = wgs84_to_scene(LON, LAT)
+    box = shapely.box(x - 20, z - 40, x + 20, z + 40)  # the IPR body, 14 m from the park
+    b = _frame([box], [14])
+    hall = {
+        "type": "hall",
+        "plan": "rect",
+        "plan_w_m": {"value": 42, "measured": "osm"},
+        "plan_d_m": {"value": 82, "measured": "osm"},
+        "deck": True,
+    }
+    dome = {
+        "name": "dome",
+        "plan": "circle",
+        "diameter_m": {"value": 5, "measured": "osm"},
+        "on_roof": True,
+        "body_top_m": {"value": 0.8, "estimate": True},
+        "roof": "dome",
+        "roof_top_m": {"value": 3.3, "estimate": True},
+    }
+    out, flags, _ = lm.build([_rec("station", [hall, dome])], b, {}, ground_at=lambda _x, _z: 210.0)
+    assert flags[0] & lm.FLAG_LM_HIDE
+    h, d = out["landmarks"][0]["parts"]
+    assert h["roof"] == "flat" and abs(200.0 + h["roofTop"] - 210.15) < 0.01  # under the road ribbon
+    assert abs(d["y0"] - 210.15) < 0.01 and abs(200.0 + d["roofTop"] - 213.45) < 0.01
+
+
+def test_deck_hall_whose_ipr_body_starts_at_the_forecourt_stands_on_the_park():
+    x, z = wgs84_to_scene(LON, LAT)
+    b = _frame([shapely.box(x - 20, z - 40, x + 20, z + 40)], [3.3])
+    b["base_abs"] = 210.0  # IPR models the body from the forecourt up
+    hall = {
+        "type": "hall",
+        "plan": "rect",
+        "plan_w_m": {"value": 42, "measured": "osm"},
+        "plan_d_m": {"value": 82, "measured": "osm"},
+        "deck": True,
+    }
+    dome = {"plan": "circle", "diameter_m": {"value": 5, "measured": "osm"}, "on_roof": True}
+    dome |= {"body_top_m": {"value": 0.8, "estimate": True}, "roof": "dome"}
+    dome["roof_top_m"] = {"value": 3.3, "estimate": True}
+    stair = {"plan": "circle", "diameter_m": {"value": 6, "measured": "osm"}, "from_ground": True}
+    stair |= {**_latlon(x - 30, z), "body_top_m": {"value": 11, "measured": "osm"}, "roof": "dome"}
+    stair["roof_top_m"] = {"value": 14, "measured": "osm"}
+
+    def ground_at(px: float, _pz: float) -> float:
+        return 200.0 if px < x - 15 else 210.0  # the park west of the hall is 10 m lower
+
+    out, _, _ = lm.build([_rec("station", [hall, dome, stair])], b, {}, ground_at=ground_at)
+    h, d, s = out["landmarks"][0]["parts"]
+    g = out["landmarks"][0]["ground"]
+    assert h["y0"] == 200.0 and abs(g + h["roofTop"] - 210.15) < 0.01  # park floor, forecourt roof
+    assert abs(d["y0"] - 210.15) < 0.01 and abs(g + d["roofTop"] - 213.45) < 0.01  # on the deck
+    assert s["y0"] == 200.0 and abs(g + s["roofTop"] - 214.0) < 0.01  # from the park
+
+
+def test_deck_hall_clips_a_larger_ipr_body_above_the_deck():
+    x, z = wgs84_to_scene(LON, LAT)
+    big = shapely.box(x - 20, z - 40, x + 60, z + 40)  # half of it reaches past the hall outline
+    b = _frame([big], [14])
+    hall = {
+        "type": "hall",
+        "plan": "rect",
+        "plan_w_m": {"value": 42, "measured": "osm"},
+        "plan_d_m": {"value": 82, "measured": "osm"},
+        "deck": True,
+    }
+    out, flags, _ = lm.build([_rec("station", [hall])], b, {}, ground_at=lambda _x, _z: 210.0)
+    assert not flags[0] & lm.FLAG_LM_HIDE and flags[0] & lm.FLAG_LM_CLIP
+    (c,) = next(iter(out["clips"].values()))
+    assert abs(c[3] - (210.15 - lm.CLIP_BELOW_M)) < 0.01 and c[8] > 260.0  # from the deck up
+    assert [d[2:4] for d in out["decks"]] == [[0, 1]]
+
+
 def test_landmark_record_check():
     good = _rec(
         "gate-tower", [{"plan": "square", "plan_w_m": {"value": 10, "measured": "osm"}, "roof": "pyramid"}]

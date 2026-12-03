@@ -51,6 +51,25 @@ describe('landmark generators', () => {
       expect(GENERATORS[t]).toBeTypeOf('function');
   });
 
+  it('station: small domes set on a deck hall roof stand above it', () => {
+    const hall = { ...base, type: 'hall', w: 94, d: 145, roof: 'flat', bodyTop: 10.5, roofTop: 10.5 };
+    const dome = (x: number) => ({
+      ...base,
+      type: 'tower',
+      x,
+      plan: 'circle',
+      w: 5,
+      d: 5,
+      y0: 210.5,
+      bodyTop: 11.3,
+      roofTop: 13.8,
+      roof: 'dome',
+      openings: 'none',
+    });
+    const { box } = build(landmark('station', [hall, dome(-10), dome(10)], 7));
+    expect(box.max[1]).toBeCloseTo(213.8, 1);
+  });
+
   it('tower: body, spire and turrets up to the roof top', () => {
     const { G, box } = build(
       landmark('church-towers', [

@@ -231,6 +231,8 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_parts_left_to_ipr"] = lm_json.pop("keptIpr")
     # tower parts moved onto the IPR model's own tower (OSM points a few metres off it)
     rep.counts["landmark_parts_snapped_to_ipr"] = lm_json.pop("snappedToIpr")
+    rep.counts["landmark_parts_on_roof"] = lm_json.pop("onRoof")
+    rep.counts["landmark_decks"] = lm_json.pop("decks")
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
     rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
 

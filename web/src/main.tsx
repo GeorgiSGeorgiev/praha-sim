@@ -64,6 +64,8 @@ async function start(): Promise<void> {
     },
     look: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, false),
+    // terrain height as drawn at a scene point (m Bpv; NaN where no tile is loaded), for checks
+    ground: (x: number, z: number) => app.tiles.heightAt(x, z),
     // a fly-to like a search pick (agents fade through the jump)
     fly: (x: number, z: number, distance: number, heading: number, pitch: number) =>
       app.look(x, z, distance, heading, pitch, true),

@@ -14,30 +14,33 @@
   height_m: { value: 35, source: 0 }
   parts:
     - name: "south tower"
-      lat: 50.083095
-      lon: 14.435078
+      lat: 50.0831007
+      lon: 14.4350618
       osm: "way/456119701"
       plan: square
-      plan_w_m: { value: 9.0, estimate: true, note: "bounding size of the irregular OSM outline, about 9 x 9 m" }
-      plan_d_m: { value: 9.0, estimate: true }
+      plan_w_m: { value: 7.2, measured: osm, note: "minimum rectangle of the OSM outline (the 9 m was its bounding box)" }
+      plan_d_m: { value: 7.2, measured: osm }
+      from_ground: true
       azimuth_deg: { value: 115, measured: osm }
       body_top_m: { value: 32, measured: osm }
       roof: dome
       roof_top_m: { value: 35, source: 0 }
       openings: "tall arched windows in the upper stage"
     - name: "north tower"
-      lat: 50.083344
-      lon: 14.435243
+      lat: 50.0833442
+      lon: 14.4352433
       osm: "way/456119702"
       plan: square
-      plan_w_m: { value: 9.0, estimate: true }
-      plan_d_m: { value: 9.0, estimate: true }
+      plan_w_m: { value: 7.4, measured: osm }
+      plan_d_m: { value: 7.0, measured: osm }
+      from_ground: true
       azimuth_deg: { value: 115, measured: osm }
       body_top_m: { value: 32, measured: osm }
       roof: dome
       roof_top_m: { value: 35, source: 0 }
       openings: "same as the south tower"
     - name: "central hall"
+      role: skip  # the IPR 3D model has the hall; this plain block stood on top of it (2026-12-03)
       lat: 50.08319
       lon: 14.43528
       osm: "way/456119703"
@@ -115,80 +118,105 @@
   confidence: medium
   note: "One riveted steel hall of two adjoining arched naves over platforms 1-4, side by side across the track axis (bearing about 25 deg). Spans, length and bearing are measured on the OSM outlines and agree with the published 33.3 m and 233 m. Height: the published 18 m is taken as the crown above the platforms; OSM's 20 m with min_height 6 does not clearly agree. ESTIMATED: the springing height, the arch profile (OSM says only round; drawn as a circle segment), the rib spacing, the glass share and the steel and glass colours. Platform canopies beyond the hall (OSM glass roof strips) are not modelled here."
 
-- id: main-station-new-hall-domes
-  name: { cs: "Hlavní nádraží, prosklené kupole nad novou halou", en: "Main station, glass domes over the new hall" }
+- id: main-station-new-hall
+  name: { cs: "Praha hlavní nádraží, nová odbavovací hala", en: "Prague main station, new concourse hall" }
   kind: station
-  location: { lat: 50.08355, lon: 14.43412 }
-  height_m: { value: 7.6, estimate: true }
+  location: { lat: 50.08346, lon: 14.43438, osm: "relation/4257415" }
+  height_m: { value: 7, measured: osm, note: "OSM height 7, 2 levels; the deck parts are set at the forecourt level instead" }
   parts:
-    - name: "staircase dome, south"
-      osm: "way/662351526"
-      lat: 50.0833474
-      lon: 14.4335375
-      plan: circle
-      diameter_m: { value: 6, estimate: true }
-      body_top_m: { value: 4.5, estimate: true }
-      roof: dome
-      roof_top_m: { value: 7.5, estimate: true }
-      openings: none
-    - name: "staircase dome, north"
-      osm: "way/662351527"
-      lat: 50.0839328
-      lon: 14.4339609
-      plan: circle
-      diameter_m: { value: 6, estimate: true }
-      body_top_m: { value: 4.5, estimate: true }
-      roof: dome
-      roof_top_m: { value: 7.5, estimate: true }
-      openings: none
+    - name: "concourse hall under the forecourt deck"
+      type: hall
+      osm: "relation/4257415"
+      lat: 50.08346
+      lon: 14.4343752
+      plan: rect
+      plan_w_m: { value: 94.0, measured: osm, note: "minimum rectangle of the OSM outline" }
+      plan_d_m: { value: 145.6, measured: osm }
+      azimuth_deg: { value: 26, measured: osm }
+      deck: true
+      roof: flat
+      windows: { rows: 1, per_side: 14, shape: rect }
     - name: "dome 1"
       osm: "way/839316634"
       lat: 50.0834463
       lon: 14.4341016
       plan: circle
-      diameter_m: { value: 8, estimate: true }
-      body_top_m: { value: 3.6, estimate: true }
+      diameter_m: { value: 5.0, measured: osm }
+      on_roof: true
+      body_top_m: { value: 0.8, estimate: true, note: "above the deck roof" }
       roof: dome
-      roof_top_m: { value: 7.6, estimate: true }
+      roof_top_m: { value: 3.3, estimate: true, note: "above the deck roof: a low drum and a half dome" }
       openings: none
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
     - name: "dome 2"
       osm: "way/839316635"
       lat: 50.0836006
       lon: 14.4342125
       plan: circle
-      diameter_m: { value: 8, estimate: true }
-      body_top_m: { value: 3.6, estimate: true }
+      diameter_m: { value: 4.9, measured: osm }
+      on_roof: true
+      body_top_m: { value: 0.8, estimate: true, note: "above the deck roof" }
       roof: dome
-      roof_top_m: { value: 7.6, estimate: true }
+      roof_top_m: { value: 3.3, estimate: true, note: "above the deck roof: a low drum and a half dome" }
       openings: none
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
     - name: "dome 3"
       osm: "way/839316636"
       lat: 50.0833186
       lon: 14.4345303
       plan: circle
-      diameter_m: { value: 8, estimate: true }
-      body_top_m: { value: 3.6, estimate: true }
+      diameter_m: { value: 5.0, estimate: true, note: "as domes 1 and 2" }
+      on_roof: true
+      body_top_m: { value: 0.8, estimate: true, note: "above the deck roof" }
       roof: dome
-      roof_top_m: { value: 7.6, estimate: true }
+      roof_top_m: { value: 3.3, estimate: true, note: "above the deck roof: a low drum and a half dome" }
       openings: none
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
     - name: "dome 4"
       osm: "way/839316637"
       lat: 50.0834666
       lon: 14.434635
       plan: circle
-      diameter_m: { value: 8, estimate: true }
-      body_top_m: { value: 3.6, estimate: true }
+      diameter_m: { value: 5.0, estimate: true, note: "as domes 1 and 2" }
+      on_roof: true
+      body_top_m: { value: 0.8, estimate: true, note: "above the deck roof" }
       roof: dome
-      roof_top_m: { value: 7.6, estimate: true }
+      roof_top_m: { value: 3.3, estimate: true, note: "above the deck roof: a low drum and a half dome" }
       openings: none
-  colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B", estimate: true }
-  materials: { wall: glass, roof: glass }
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
+    - name: "staircase tower, south"
+      osm: "way/662351526"
+      lat: 50.0833473
+      lon: 14.4335375
+      plan: circle
+      diameter_m: { value: 5.7, measured: osm }
+      from_ground: true
+      body_top_m: { value: 11, estimate: true, note: "OSM height 14 minus a 3 m dome" }
+      roof: dome
+      roof_top_m: { value: 14, measured: osm, note: "building=staircase, 3 levels, height 14, from the park" }
+      openings: "glazed staircase drum from the park up to the deck"
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
+    - name: "staircase tower, north"
+      osm: "way/662351527"
+      lat: 50.0839327
+      lon: 14.4339605
+      plan: circle
+      diameter_m: { value: 6.1, measured: osm }
+      from_ground: true
+      body_top_m: { value: 11, estimate: true, note: "OSM height 14 minus a 3 m dome" }
+      roof: dome
+      roof_top_m: { value: 14, measured: osm, note: "building=staircase, 3 levels, height 14, from the park" }
+      openings: "glazed staircase drum from the park up to the deck"
+      colours: { wall: "#9FB6C2", roof: "#B4C8D1", trim: "#5E676B" }
+  colours: { wall: "#8E918F", roof: "#6E7173", trim: "#3C4650", estimate: true }
+  materials: { wall: concrete, roof: concrete }
+  window: rect
   sources:
-    - { url: "https://www.openstreetmap.org/way/839316634", title: "OpenStreetMap ways 839316634-37 (dome, height 15, min_level 2) and 662351526/27 (staircase domes, height 14) on the forecourt deck over the new hall (Overpass 2026-12-02)", accessed: 2026-12-02 }
-    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (numbers only: new hall 1972-79, two floors, about 120 x 60 m, under the forecourt)", accessed: 2026-12-02 }
-  verified: 2026-12-02
-  confidence: low
-  note: "Six glass domes on the forecourt deck that roofs the 1970s hall at park level. Positions are OSM values. OSM gives the tops as 14 and 15 m above the park-level base, which our terrain and deck do not share, so the heights here are ESTIMATES that set each dome a few metres above the deck (a low drum and a half dome), as in photos. The diameters and colours are estimates too."
+    - { url: "https://www.openstreetmap.org/relation/4257415", title: "OpenStreetMap relation 4257415 (building=train_station, 2 levels, height 7), domes 839316634-37 and staircases 662351526/27 (building=staircase, 3 levels, height 14); OSM API 2026-12-03", accessed: 2026-12-03 }
+    - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (numbers only: new hall 1972-79, two floors, under the forecourt)", accessed: 2026-12-02 }
+  verified: 2026-12-03
+  confidence: medium
+  note: "The 1970s concourse hall lies at park level under the forecourt in front of the Fanta building; its roof is that forecourt. Plan (94 x 145.6 m at 26 deg) is the OSM outline. The roof height is DERIVED, not sourced: the deck is set at the ground along the hall's outline (90th percentile, the forecourt road), because the IPR body stood 3.3 m above that road. Dome diameters 1-2 are OSM; their heights over the deck, the staircase drum height and all colours are estimates. The two staircase towers rise from the park beside the hall (OSM height 14)."
 
 - id: industrial-palace
   name: { cs: "Průmyslový palác", en: "Industrial Palace (Výstaviště)" }

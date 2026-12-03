@@ -6,6 +6,7 @@ import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { ZONE_VISIBLE } from '../../../src/sim/lod-window';
 import { grid } from './grid';
+import { EDGE_BRIDGE } from '../../../src/sim/data/network';
 
 describe('kerb parking', () => {
   it('estimates spaces by road class and has a sane occupancy profile', () => {
@@ -31,6 +32,20 @@ describe('kerb parking', () => {
       expect(P.occupancy(h)).toBeLessThanOrEqual(1);
     }
     expect(P.occupancy(3)).toBeGreaterThan(P.occupancy(10)); // fuller at night
+  });
+
+  it('has no kerb spaces on bridges, in tunnels or on deck ramps', () => {
+    const net = grid();
+    const before = new Parking(net, buildLinks(net), 1000, null);
+    let e = 0;
+    while (before.spStart[2 * e + 1]! === before.spStart[2 * e]!) e++; // an edge with spaces
+    net.edgeFlags[e] = net.edgeFlags[e]! | EDGE_BRIDGE;
+    const f = e + 1;
+    net.vflags[net.vertStart[f]!] = 1; // one vertex of the next edge on a deck
+    const P = new Parking(net, buildLinks(net), 1000, null);
+    for (const x of [e, f])
+      for (const l of [2 * x, 2 * x + 1]) expect(P.spStart[l + 1]! - P.spStart[l]!).toBe(0);
+    expect(P.spaces).toBeGreaterThan(0);
   });
 
   it('fills hidden spaces only, and cars pull out and park keeping their agent id', () => {

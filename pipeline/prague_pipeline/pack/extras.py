@@ -22,10 +22,12 @@ FOOT_WAYS = {"footway", "pedestrian", "path", "steps", "cycleway", "track", "bri
 BUFFER_M = 300.0
 
 
-def walls(wl: pd.DataFrame, foot: np.ndarray, ways: pd.DataFrame, dem) -> tuple[pd.DataFrame, dict, dict]:
-    """Walls cut at buildings and gated at ways: (walls, wallGates.json content, counters)."""
+def walls(
+    wl: pd.DataFrame, foot: np.ndarray, ways: pd.DataFrame, dem, rail: pd.DataFrame | None = None
+) -> tuple[pd.DataFrame, dict, dict]:
+    """Walls cut at buildings and gated at ways and rail lines: (walls, wallGates.json content, counters)."""
     wl, c1 = wg.cut_buildings(wl, foot)
-    wl, gates, c2 = wg.cut_gates(wl, ways, dem)
+    wl, gates, c2 = wg.cut_gates(wl, ways, dem, rail)
     doc = {"version": 1, "fields": wg.FIELDS, "gates": gates}
     return wl, doc, {**c1, **c2}
 

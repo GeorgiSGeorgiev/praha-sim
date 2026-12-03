@@ -1,5 +1,8 @@
 """Walls vs buildings and ways (user item 4): cut wall pieces that run inside building footprints (the
-Bludiště poked through the Hunger Wall), and open a gate where a wall crosses a road, footway or path.
+Bludiště poked through the Hunger Wall), and open a gate where a wall crosses a road, footway or path,
+a railway, tram line or funicular (the Petřín funicular passes through the Hunger Wall), or a short
+tunnel through the wall (a gateway mapped as tunnel=yes / building_passage). Before 2026-12-03 rail
+lines and short tunnels left the wall closed across them (user item 13).
 
 Gates are cut from the wall lines (width = way width + 1 m, at least 3 m) and written to
 `wallGates.json` so the renderer can draw an arch or lintel over the opening (docs/schemas.md).
@@ -25,6 +28,9 @@ GATE_MIN_M = 3.0
 GATE_MAX_M = 14.0
 MERGE_M = 0.5  # openings closer than this become one gate
 SKIP_WAY = ln.SKIP_HIGHWAY | {"sidewalk", "crossing", "proposed", "construction", "abandoned"}
+PASSAGE_MAX_M = 40.0  # a tunnel this short that crosses a wall is a gateway through it
+RAIL_GATE_M = 4.0  # opening for one track (rail, tram); the funicular is narrower
+RAIL_GATE = {"funicular": 3.0}
 FIELDS = ["x", "z", "y", "a", "w", "h", "t"]
 
 
@@ -85,20 +91,39 @@ def way_widths(ways: pd.DataFrame) -> np.ndarray:
     return np.where(cls >= 10, np.maximum(w, GATE_MIN_M - GATE_PAD_M), w)
 
 
-def cut_gates(wl: pd.DataFrame, ways: pd.DataFrame, dem) -> tuple[pd.DataFrame, list[list[float]], dict]:
-    """Open a gate in each wall piece where a way crosses it. Returns walls, gates and counts."""
+def cut_gates(
+    wl: pd.DataFrame, ways: pd.DataFrame, dem, rail: pd.DataFrame | None = None
+) -> tuple[pd.DataFrame, list[list[float]], dict]:
+    """Open a gate in each wall piece where a way or a rail line crosses it. Returns walls, gates, counts."""
+    tunnel = ways["tunnel"].fillna(False).astype(bool).to_numpy()
+    short = shapely.length(ways["geometry"].to_numpy()) <= PASSAGE_MAX_M
     ok = (
         ~ways["highway"].isin(SKIP_WAY).to_numpy()
         & ~ways["bridge"].fillna(False).astype(bool).to_numpy()
-        & ~ways["tunnel"].fillna(False).astype(bool).to_numpy()
+        & (~tunnel | short)
         & ~ways["area"].fillna(False).astype(bool).to_numpy()
     )
     ways = ways[ok]
+    passage = tunnel[ok]  # short tunnels through a wall (gateways)
+    n_ways = len(ways)
     wgeom = ways["geometry"].to_numpy()
     width = np.clip(way_widths(ways) + GATE_PAD_M, GATE_MIN_M, GATE_MAX_M)
+    if rail is not None and len(rail):
+        r_tun = rail["tunnel"].fillna(False).astype(bool).to_numpy()
+        r_short = shapely.length(rail["geometry"].to_numpy()) <= PASSAGE_MAX_M
+        r_ok = (
+            rail["railway"].isin(list(ln.RAIL_CLASS)).to_numpy()
+            & ~rail["bridge"].fillna(False).astype(bool).to_numpy()
+            & (~r_tun | r_short)
+        )
+        r = rail[r_ok]
+        wgeom = np.concatenate([wgeom, r["geometry"].to_numpy()])
+        rw = r["railway"].map(lambda k: RAIL_GATE.get(k, RAIL_GATE_M)).to_numpy(dtype=float)
+        width = np.concatenate([width, np.clip(rw + GATE_PAD_M, GATE_MIN_M, GATE_MAX_M)])
     tree = shapely.STRtree(wgeom) if len(wgeom) else None
     rows, new_geom, gates = [], [], []
     crossings = 0
+    new_kinds: list[list] = []  # [x, z, "rail" | "passage"]: crossings only the rail and passage rule opens
     if tree is None or not len(wl):
         return wl, gates, {"wall_gates": 0, "wall_way_crossings": 0, "wall_pieces_split": 0}
     split = 0
@@ -113,6 +138,8 @@ def cut_gates(wl: pd.DataFrame, ways: pd.DataFrame, dem) -> tuple[pd.DataFrame, 
                 s = float(shapely.line_locate_point(g, p))
                 spans.append((s - width[k] / 2, s + width[k] / 2))
                 crossings += 1
+                if k >= n_ways or passage[k]:
+                    new_kinds.append([round(p.x, 1), round(p.y, 1), "rail" if k >= n_ways else "passage"])
         if not spans:
             rows.append(i)
             new_geom.append(g)
@@ -155,5 +182,7 @@ def cut_gates(wl: pd.DataFrame, ways: pd.DataFrame, dem) -> tuple[pd.DataFrame, 
             "wall_gates": len(gates),
             "wall_way_crossings": crossings,
             "wall_pieces_split": split,
+            "wall_rail_or_passage_crossings": len(new_kinds),
+            "wall_rail_or_passage_sample": new_kinds[:12],
         },
     )

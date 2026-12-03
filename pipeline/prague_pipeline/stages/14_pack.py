@@ -141,7 +141,7 @@ def run(ctx: Context) -> StageReport:
     # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
     wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
     rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
-    wl, gates_doc, wcount = extras.walls(wl, prep.b["fp"].to_numpy(), ways, dem)
+    wl, gates_doc, wcount = extras.walls(wl, prep.b["fp"].to_numpy(), ways, dem, rail)
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     rep.counts["wall_cuts"] = wcount
     if len(wl):

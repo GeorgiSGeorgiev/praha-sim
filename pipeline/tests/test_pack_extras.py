@@ -102,6 +102,34 @@ def test_gate_is_cut_where_a_road_or_path_crosses_a_wall(monkeypatch):
     assert len(wl) == 3 and abs(shapely.length(wl["geometry"].to_numpy()).sum() - (100 - 8 - 3)) < 1e-6
 
 
+def test_gate_is_cut_for_a_rail_line_and_a_short_tunnel_through_a_wall(monkeypatch):
+    monkeypatch.setattr(wall_gates, "sample_dem", lambda dem, x, z: np.full(len(x), 200.0))
+    ways = pd.DataFrame(
+        {
+            "geometry": [_line((80, -10), (80, 10)), _line((50, -150), (50, 150))],
+            "highway": ["footway", "service"],
+            "width_m": [1.0, 4.0],
+            "width_estimate": [True, False],
+            "drivable": [False, True],
+            "bridge": False,
+            "tunnel": [True, True],  # a gateway mapped as a 20 m tunnel; a long road tunnel under the wall
+            "area": False,
+        }
+    )
+    rail = pd.DataFrame(
+        {
+            "geometry": [_line((30, -50), (30, 50)), _line((10, -50), (10, 50))],
+            "railway": ["funicular", "tram"],
+            "bridge": [False, True],  # the tram crosses over the wall on a bridge
+            "tunnel": False,
+        }
+    )
+    _, gates, c = wall_gates.cut_gates(_walls(_line((0, 0), (100, 0))), ways, None, rail)
+    assert c["wall_gates"] == 2  # the funicular and the short passage; not the long tunnel or the bridge
+    (x0, *_, w0, _, _), (x1, *_, w1, _, _) = sorted(gates)
+    assert (x0, w0) == (30.0, 4.0) and (x1, w1) == (80.0, 3.0)
+
+
 def test_entrances_snap_to_the_outline_with_outward_normals_and_dedupe():
     foot = np.array([box(0, 0, 20, 20)], dtype=object)
     out = entrances.Outlines(foot)

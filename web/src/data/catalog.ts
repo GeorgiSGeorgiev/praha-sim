@@ -33,6 +33,7 @@ export interface DataIndex {
     content?: string;
     wallGates?: string;
     entrances?: string;
+    portals?: string;
   };
   attribution: string[];
   content: string;

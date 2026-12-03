@@ -353,6 +353,10 @@ def run(ctx: Context) -> StageReport:
             "half": round(p.half, 1),
             "kind": p.kind,
             "cover": p.cover,
+            # track height at the mouth and the crown of the opening (m Bpv): the web ground shader
+            # drops the terrain inside the tube up to the crown (web render/tiles/portal-mask.ts)
+            "y": round(float(p.track), 2) if np.isfinite(p.track) else None,
+            "crown": round(float(p.crown), 2) if np.isfinite(p.track) else None,
         }
         for p in (profiles.portals or [])
     ]
@@ -401,6 +405,7 @@ def run(ctx: Context) -> StageReport:
             "landmarks": "landmarks.json",
             "wallGates": "wallGates.json",
             "entrances": "entrances.json",
+            "portals": "portals.json",
             **sim_globals,
         },
         "attribution": ATTRIBUTION,

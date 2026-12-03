@@ -15,6 +15,7 @@ import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
 import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
+import { PortalMask, type PortalRec } from './tiles/portal-mask';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
 import { TrafficLens } from './traffic-lens';
@@ -214,8 +215,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   });
   // wall gates and doors (optional globals of 14_pack)
   let props: StreetProps | null = null;
-  const optional = <T>(name: 'wallGates' | 'entrances'): Promise<T | null> =>
+  const optional = <T>(name: 'wallGates' | 'entrances' | 'portals'): Promise<T | null> =>
     index.globals[name] ? catalog.global<T>(name).catch(() => null) : Promise.resolve(null);
+  let portalMask: PortalMask | null = null; // no grass inside the tunnel mouths (tiles/portal-mask.ts)
+  void optional<{ portals: PortalRec[] }>('portals').then((f) => {
+    if (f && !disposed) portalMask = new PortalMask(f.portals);
+  });
   void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
     ([g, e]) => {
       if (disposed || (!g && !e)) return;
@@ -256,6 +261,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     tiles.update(rig.camera, rig.controls.target, now);
+    portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);

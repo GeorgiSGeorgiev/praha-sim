@@ -14,9 +14,11 @@ const WALL_T = 0.9; // headwall thickness
 const SIDE_M = 1.2; // headwall beyond the opening on each side
 const ABOVE_M = 0.3; // headwall above the hillside over the tube
 const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
-// depth of the drawn tube, closed by a dark plug. Keep it short: further in, the hill's terrain rises
-// inside the tube and its faces, seen from below, are culled, so the opening looked see-through
-const TUBE_M = 3;
+// depth of the drawn tube (walls, vault and floor), closed by a dark plug. The terrain inside it, between
+// the track and the crown, is dropped by the ground shader (tiles/portal-mask.ts PORTAL_TUBE_M, keep
+// equal): before, the 10 m terrain grid sloped up through the tube and grass showed in the arch
+const TUBE_M = 8;
+const FLOOR: RGB = [52, 52, 54];
 const CAP_M = 12; // earth cap over the tube behind the headwall: the terrain is raised over the tube
 // only from one terrain cell behind the wall (pack/portals.py), so the cap closes the gap between
 const EARTH: RGB = [92, 104, 72];
@@ -129,11 +131,21 @@ export function tunnelPortal(
     STONE_DARK,
   );
   // the tube: side walls and the vault, facing inwards, darkening with depth
-  const steps = 4;
+  const steps = 6;
   for (let k = 0; k < steps; k++) {
     const a0 = (TUBE_M * k) / steps;
     const a1 = (TUBE_M * (k + 1)) / steps;
-    const col: RGB = k === 0 ? TUBE : k === 1 ? [30, 29, 28] : TUBE_DEEP;
+    const col: RGB = k === 0 ? TUBE : k === 1 ? [34, 33, 32] : k === 2 ? [22, 22, 22] : TUBE_DEEP;
+    // the floor: the road or track bed going in (the terrain there is dropped)
+    quad(
+      m,
+      at(-half, a0, py + 0.06),
+      at(half, a0, py + 0.06),
+      at(half, a1, py + 0.06),
+      at(-half, a1, py + 0.06),
+      up,
+      k === 0 ? FLOOR : k === 1 ? [36, 36, 37] : TUBE_DEEP,
+    );
     quad(
       m,
       at(-half, a0, py - 0.2),
@@ -177,6 +189,39 @@ export function tunnelPortal(
     at(-half, TUBE_M, crown),
     front,
     TUBE_DEEP,
+  );
+  // the tube's outside: a roof slab just over the crown and walls on both sides and at its end, so
+  // where the ground over the tube is lower than the crown (the terrain there is dropped) it reads as
+  // a covered passage running from the headwall into the hill; under a real hill it stays buried
+  const roofY = crown + 0.35;
+  const sideU = half + 0.6;
+  quad(
+    m,
+    at(-sideU, WALL_T, roofY),
+    at(sideU, WALL_T, roofY),
+    at(sideU, TUBE_M, roofY),
+    at(-sideU, TUBE_M, roofY),
+    up,
+    STONE_DARK,
+  );
+  for (const side of [-1, 1])
+    quad(
+      m,
+      at(side * sideU, WALL_T, foot),
+      at(side * sideU, TUBE_M, foot),
+      at(side * sideU, TUBE_M, roofY),
+      at(side * sideU, WALL_T, roofY),
+      [rx * side, 0, rz * side],
+      STONE,
+    );
+  quad(
+    m,
+    at(-sideU, TUBE_M, foot),
+    at(sideU, TUBE_M, foot),
+    at(sideU, TUBE_M, roofY),
+    at(-sideU, TUBE_M, roofY),
+    back,
+    STONE,
   );
   // earth cap over the tube, only where a hill rises over it (none under a road junction or a yard):
   // from the headwall top it slopes down to the hill's own height, closing the gap to the slope

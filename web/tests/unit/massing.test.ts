@@ -185,5 +185,10 @@ describe('3D tunnel portal', () => {
     expect(Math.min(...xs)).toBeLessThan(-5); // short wing walls along the cutting
     expect(Math.min(...xs)).toBeGreaterThan(-7); // ...not reaching far out (user item 7)
     expect(b.index.length / 3).toBeGreaterThan(100);
+    // the tube (walls, vault and floor) reaches 8 m in: the floor at the track, as deep as the plug
+    const floor = [];
+    for (let i = 0; i < b.position.length; i += 3)
+      if (Math.abs(b.position[i + 1]! - 10.06) < 0.01) floor.push(b.position[i]!);
+    expect(Math.max(...floor)).toBeCloseTo(8, 1);
   });
 });

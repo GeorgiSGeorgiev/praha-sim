@@ -389,3 +389,16 @@ Track whether that actually happens.
   - The user's screenshots carry no coordinates.
   - The perf A/B is noisy on a busy CPU.
 - Setup change proposed: none. The `prague-data` skill already says to publish after the pack; I skipped that step.
+
+### 2026-12-03 — M4 — the 16-item user fix list (side session)
+- Outcome: partial. 12 items fixed with one commit each (52f7e92..8ec9a8a), 3/7 partly (junction overlaps 28 → 15, 30 → 23, 61 → 7); not fixed: 4 U Šalamouna passage, 16 museum terrace colour, St Henry roof (causes found, see STATUS).
+- Main session tokens / cost: n/a (two context compactions, one usage-limit pause)
+- Subagents: none in the last part; one side session for elevation (metro profile, Nusle deck)
+- Files read (approx.): 70. Large reads avoided via report keys (`landmark_decks`, `wall_rail_or_passage_sample`), `pp inspect` and `ll.py` for coordinates.
+- Rework:
+  - Item 16: a recolour rule for the terrace never matched (the terrace is part of the museum building), reverted.
+  - Station domes: the deck hall was skipped silently; only the `decks` report entries showed it.
+  - Proof shots: several "before/after" pairs were taken on a before-server whose data already had the overnight fixes, or at cameras inside buildings, and had to be retaken.
+- Helped: a git worktree at the pre-session commit served on :4174 for same-camera A/B; the agents sampler (wiggle) with real-time speed for motion numbers.
+- Hurt / missing: no `?view=` link, so every camera had to be derived from lat/lon; the default 1× speed is 60× real time, which hides trains from short samplers.
+- Setup change proposed: none new (the `?view=` link is already proposed).

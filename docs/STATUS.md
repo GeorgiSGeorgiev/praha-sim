@@ -9,17 +9,16 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
   - 4 macro flows (11_demand_assignment, `macro_flows.bin`) drive traffic density and turns; traffic lens (estimate). **Calibration miss:** 34 % of TSK sections within ±25 % (target 70 %), median model/count 1.09.
   - 5 micro traffic (IDM, LOD window); 6 kerb parking (`traffic/parking.ts`); 7 pedestrians (8 archetypes, `sim/peds/`) on `peds.bin` (kind 5: 36k walkable edges, 9k spots; no benches or crossings yet). Rail-yard grading eases along the track network.
   - Pan test: local 0 pop-ins. CI (slow SwiftShader frames) failed on seeding after jumps; fixed: in-view seeding spawns dissolve in, frames after a stall longer than a leave fade are skipped (`gapFrames`, must stay < 1/4).
-- **Part 8 and the 19-item user fix list (2026-12-02, late):**
-  - Vehicles: junction reservations, Bézier turns, Prague car and tram models, x-ray tunnels in line colours.
-  - People: data-driven density and tourist share (`footfall.yaml`), poses, prams and dogs, shopping bags.
-  - Walls dissolve in by distance; gates where paths cross them; building doors (`render/props/street-props.ts`).
-  - Sim tick 14 → 9 ms at the Medium cap.
-  - Hlavní nádraží: a glass two-nave platform hall (new `shed` landmark part) and glass domes on the deck; St Ignatius has no doubled front or tower.
+- **Part 8 and the 19-item user fix list (2026-12-02, late):** junction reservations, Bézier turns, Prague car and tram models, x-ray tunnels; data-driven people density (`footfall.yaml`); walls dissolve, gates, doors; sim tick 14 → 9 ms; station glass hall and domes.
+- **16-item user fix list (2026-12-03, 13 commits 52f7e92..8ec9a8a):** fixed 1 Clementinum onion, 2 agents on the drawn road / flush street rails (`render/surface.ts`), 5 three tram types coupled through curves, 6 cars yield to trams, 8 tunnel mouths masked (`tiles/portal-mask.ts`, `portals.json` y/crown), 9 smoothed rail and metro paths (`sim/transit/smooth.ts`, turning 29.5 → 6.2 °/100 m) and deduped x-ray tubes (`agents/tunnel-paths.ts`), 10 metro in x-ray, 11 station hall as a `deck` (`placement.py _decks`), 12 Jindřišská věž footprint, 13 gates for rail and short tunnels (289 → 317), 14 no parking on bridges, 15 Dancing House `keep_heights`. Partly: 3/7 junction overlaps 28 → 15, 30 → 23, 61 → 7.
+- **Elevation side session (2026-12-03, 69bf125, 0bdcef5, 32179e4):** metro on a smooth profile at line depth (estimates), Nusle bridge deck from IPR Mosty 3D, `pp deck-profile`.
 - Next:
   1. Find the frame-time regression: Medium mean 31.45 ms against 26.1 before this session (agents explain about 2.5 ms).
   2. Bring the sim tick under 8 ms in the worst views (9–13 ms near Pařížská and Mánesova).
   3. Then macro calibration (proposal: 6 MSA iterations per round, 12 final) and a `?view=` link for bug reports.
   4. Station: platform canopies beyond the hall (OSM glass roof strips) and the park-level facade of the 1970s hall.
+  5. Open from the 2026-12-03 list: 4 U Šalamouna passage (arch and soffit on the bridging block, facade kit); 16 National Museum terrace drawn in the copper roof colour (needs per-face roof colours in the pack); St Henry church roof intersection; 3/7 remaining junction overlaps.
+  6. From the elevation session: the Bubny deck step (1218, -1859; 8.2 m); road and rail tunnels follow the terrain (ground - 10 m) in `pack/lines.py`.
 - Known misses: bus lanes match only 37 % of the mapped ones; the tram gaps the user saw are not in the data; `pack/lines.py` (664 lines) and `14_pack.py` (428) need splitting.
 
 ## M3 — Content (done 2026-12-02)

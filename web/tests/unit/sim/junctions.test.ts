@@ -116,4 +116,27 @@ describe('obstacles', () => {
     obs.rebuild();
     expect(obs.vehicleNear(60, 60, 9)).toBe(false);
   });
+
+  it('sees a tram crossing the lane ahead, even when only its end reaches into the lane', () => {
+    const pool = new AgentPool(16);
+    const obs = new Obstacles(16, pool);
+    const me = pool.spawn(0, KIND.car);
+    pool.set(me, 100, 0, 100, 0);
+    // a 10.3 m tram section heading south, 15 m ahead, its centre 4 m left of the lane: its end is in it
+    const tram = pool.spawn(0, KIND.tram);
+    pool.set(tram, 115, 0, 96, Math.PI / 2);
+    // a tram on the parallel track heading the other way is not in the way
+    const oncoming = pool.spawn(0, KIND.tram);
+    pool.set(oncoming, 112, 0, 103.5, Math.PI);
+    obs.rebuild();
+    const gap = obs.crossingTransit(100, 100, 0, 25, 1.0, me);
+    expect(gap).toBeGreaterThan(12);
+    expect(gap).toBeLessThan(15);
+    // the plain look-ahead (same heading only) misses the crossing tram: before 2026-12-03 cars drove into it
+    expect(obs.ahead(100, 100, 0, 25, 0.9, 2, 0.5, me, -1, -1)).toBe(Infinity);
+    // gone past: nothing crossing
+    pool.set(tram, 115, 0, 80, Math.PI / 2);
+    obs.rebuild();
+    expect(obs.crossingTransit(100, 100, 0, 25, 1.0, me)).toBe(Infinity);
+  });
 });

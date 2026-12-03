@@ -151,7 +151,8 @@ export class Vehicles {
 }
 
 /**
- * Every other tick (alternating halves): the clear distance to a tram, bus or person in each vehicle's lane ahead (from the
+ * Every other tick (alternating halves): the clear distance to a tram, bus or person in each vehicle's lane ahead, or
+ * to a tram or bus crossing the lane (from the
  * obstacle hash). People are ignored after PED_PATIENCE_S stopped for them (fail-safe).
  */
 export function senseAhead(w: SimWorld, V: Vehicles): void {
@@ -175,7 +176,11 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const fz = pos[slot * 4 + 2]! + Math.sin(h) * half;
     const range = Math.min(40, 6 + V.v[i]! * 2.5);
     const filter = V.wait[i]! > PED_PATIENCE_S ? 2 : 6;
-    V.obs[i] = w.obstacles.ahead(fx, fz, h, range, 0.9, filter, 0.5, slot, -1, -1);
+    V.obs[i] = Math.min(
+      w.obstacles.ahead(fx, fz, h, range, 0.9, filter, 0.5, slot, -1, -1),
+      // a tram crossing the lane: it cannot steer round the car, so the car gives way
+      w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot),
+    );
     V.obsS[i] = V.s[i]!;
   }
 }

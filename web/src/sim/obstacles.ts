@@ -125,6 +125,46 @@ export class Obstacles {
     return best;
   }
 
+  /**
+   * The nearest transit vehicle crossing the path of a mover at (x, z) heading h: a section whose
+   * heading is more than ~37° off the mover's (|cos| < 0.8, so not one in the same or the opposite
+   * lane) and whose body (its centre or either end) lies within `range` ahead and `halfWidth` across.
+   * Trams cannot steer round anything, so cars give way to the ones crossing their lane. Returns the
+   * clear distance (≥ 0) or Infinity.
+   */
+  crossingTransit(x: number, z: number, h: number, range: number, halfWidth: number, skip: number): number {
+    const A = this.pool;
+    const dx = Math.cos(h);
+    const dz = Math.sin(h);
+    const ex = x + dx * range;
+    const ez = z + dz * range;
+    const g = halfWidth + 16; // a section's half length reaches into the corridor from beside it
+    const c0 = Math.floor((Math.min(x, ex) - g) / CELL);
+    const c1 = Math.floor((Math.max(x, ex) + g) / CELL);
+    const r0 = Math.floor((Math.min(z, ez) - g) / CELL);
+    const r1 = Math.floor((Math.max(z, ez) + g) / CELL);
+    let best = Infinity;
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++)
+        for (let s = this.head[BUCKETS + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
+          if (s === skip) continue;
+          const oh = A.pos[s * 4 + 3]!;
+          if (Math.abs(Math.cos(oh - h)) >= 0.8) continue;
+          const hx = Math.cos(oh) * this.half[s]!;
+          const hz = Math.sin(oh) * this.half[s]!;
+          for (let e = -1; e <= 1; e++) {
+            const ox = A.pos[s * 4]! + e * hx - x;
+            const oz = A.pos[s * 4 + 2]! + e * hz - z;
+            const along = ox * dx + oz * dz;
+            if (along <= 0 || along > range) continue;
+            if (Math.abs(ox * dz - oz * dx) > halfWidth + this.halfW[s]!) continue;
+            const gap = Math.max(0, along - this.halfW[s]!);
+            if (gap < best) best = gap;
+          }
+        }
+    return best;
+  }
+
   /** Slot of the obstacle `ahead` found (or -1). */
   found = -1;
 

@@ -75,6 +75,15 @@ def test_lines_far_apart_meet_on_a_slope_not_a_wall():
     assert counts["kept"] == 1
 
 
+def test_a_track_beside_a_street_stands_on_a_wall_even_where_the_dem_shows_a_slope():
+    near = ([(-150.0, 18.0), (150.0, 18.0)], ln.KIND_ROAD, 3, 10.0)  # 11 m between edges, 8 m rise
+    found, counts = _find([near, TRACK], bank=11.0)  # the DEM: an even 1:1.4 bank
+    assert counts["kept"] == 1
+    foot = ([(-150.0, 18.0), (150.0, 18.0)], ln.KIND_ROAD, 13, 3.0)  # a footway there: no wall
+    found, counts = _find([foot, TRACK], bank=11.0)
+    assert counts["kept"] == 0
+
+
 def test_stairs_crossing_the_wall_cut_the_step():
     found, counts = _find([STREET, TRACK, RAMP])
     assert counts["crossings_cut"] >= 1
@@ -139,3 +148,14 @@ def test_pieces_of_one_wall_are_joined_and_levelled():
     side = piece(50.0, 90.0, 202.0)
     side.xz[:, 1] += 30.0  # a wall elsewhere is not joined
     assert len(steps._join([a, side])) == 2
+
+
+def test_two_footways_on_a_bank_stay_on_the_slope_but_a_sheer_drop_between_them_is_a_wall():
+    upper = ([(-150.0, 13.0), (150.0, 13.0)], ln.KIND_ROAD, 11, 2.0)  # edges 10 m apart, 8 m rise
+    lower = ([(-150.0, 1.0), (150.0, 1.0)], ln.KIND_ROAD, 13, 2.0)
+    for bank, kept in ((8.0, 0), (0.0, 1)):  # an even bank (the Letná slope); the DEM drops at once
+        dem = _wall_dem(bank)
+        df = _lines([upper, lower])
+        P = grading.profiles(df, dem)
+        _, counts = steps.find(P, grading.profiles(df, dem, paths=True), np.zeros(0, dtype=object), dem, df)
+        assert counts["kept"] == kept

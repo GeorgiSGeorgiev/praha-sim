@@ -273,6 +273,18 @@ def _shift_heights(p: dict, dh: float) -> None:
             p[k] = round(float(p[k]) + dh, 2)
 
 
+def _carry(parts: list[dict], host: dict, dh: float) -> None:
+    """Parts set on `host` (a `bottom` inside its plan: Medusa on Fred) rise with it by dh."""
+    for q in parts:
+        if q is host or "bottom" not in q:
+            continue
+        if math.hypot(q["x"] - host["x"], q["z"] - host["z"]) <= 0.5 * max(host["w"], host["d"]):
+            q["bottom"] = round(float(q["bottom"]) + dh, 2)
+            _shift_heights(q, dh)
+            if "y0" in q:
+                q["y0"] = round(float(q["y0"]) + dh, 2)
+
+
 def part_top(p: dict) -> float:
     """Height of a tower part's top above the landmark ground (roof, lantern or body top; else 30 m)."""
     tops = [float(p[k]) for k in ("roofTop", "lanternTop", "bodyTop") if p.get(k) is not None]
@@ -477,7 +489,18 @@ def build(
             # a model lower than the IPR body inside its own outline would sink into it (holes and
             # pits around towers and domes): scale its heights up to the measured IPR top
             it = p.pop("_ipr_top", None)
+            ft = p.pop("_fit_top", None)
             mt = part_top(p)
+            if ft is not None:
+                # a fitted part takes the height of its own IPR roof, not of the taller body beside it
+                # inside its plan, and parts set on it rise with it (Dancing House: Fred 5.5 m under its
+                # IPR roof left the IPR shell open over it, the Medusa dome went with Fred, 2026-12-04)
+                if mt > 0 and ft > ground + mt + LOWER_TOL_M:
+                    k = min((ft - ground) / mt, MAX_RAISE)
+                    _scale_heights(p, k)
+                    _carry(parts, p, part_top(p) - mt)
+                    lower.append([rec["id"], p.get("name"), round(ground + mt, 1), round(ft, 1), round(k, 2)])
+                continue
             if it is not None and _rest and mt > 0 and it > ground + mt + LOWER_TOL_M:
                 if keep:
                     # `keep_heights`: the sourced heights stand; the IPR faces inside the plan go up to

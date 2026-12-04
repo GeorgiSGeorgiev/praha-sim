@@ -35,6 +35,10 @@ MEDIAN_N = 5  # running median over 20 m removes single bumps (a wall cell, a ke
 MEAN_N = 5  # then a running mean over 20 m
 FLAT_CELLS, FLAT_MAX_M = 0.75, 10.0
 BLEND_CELLS, BLEND_MAX_M = 1.0, 15.0
+# footways and paths: a narrower bench, so a path across a hillside runs level from side to side and
+# smooth along (the promenade across the Letná slope rode the 10 m cells, user 2026-12-04)
+PATH_FLAT_CELLS, PATH_FLAT_MAX_M = 0.5, 5.0
+PATH_BLEND_CELLS, PATH_BLEND_MAX_M = 1.0, 10.0
 
 
 def sample_dem(dem: Grid, x: np.ndarray, z: np.ndarray) -> np.ndarray:
@@ -58,6 +62,7 @@ class Profiles:
     portals: list | None = None  # pack/portals.py Portal objects, with their track heights
     rail: np.ndarray | None = None  # per line: a track (else a road)
     row: np.ndarray | None = None  # per line: its row in the prepared line table
+    paths: Profiles | None = None  # footways and paths, graded where no road or track grades the ground
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -329,7 +334,26 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     """
     if P is None or not len(P) or not len(h):
         return 0
-    n = _grade_lines(P, h, x, z, cell)
+    done = _grade_lines(P, h, x, z, cell)
+    n = len(done)
+    if P.paths is not None and len(P.paths):
+        # paths only where no road or track grades the ground (a pavement beside a street stays on it)
+        skip = np.zeros(len(h), dtype=bool)
+        skip[done] = True
+        n += len(
+            _grade_lines(
+                P.paths,
+                h,
+                x,
+                z,
+                cell,
+                PATH_FLAT_CELLS,
+                PATH_FLAT_MAX_M,
+                PATH_BLEND_CELLS,
+                PATH_BLEND_MAX_M,
+                skip,
+            )
+        )
     if P.portals:
         from .portals import BANK_LINE_GAP_M, shape_terrain
 
@@ -345,17 +369,33 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     return n
 
 
-def _grade_lines(P: Profiles, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
-    flat = min(FLAT_CELLS * cell, FLAT_MAX_M)
-    blend = min(BLEND_CELLS * cell, BLEND_MAX_M)
+def _grade_lines(
+    P: Profiles,
+    h: np.ndarray,
+    x: np.ndarray,
+    z: np.ndarray,
+    cell: float,
+    flat_cells: float = FLAT_CELLS,
+    flat_max: float = FLAT_MAX_M,
+    blend_cells: float = BLEND_CELLS,
+    blend_max: float = BLEND_MAX_M,
+    skip: np.ndarray | None = None,
+) -> np.ndarray:
+    """Grade `h` in place towards the profiles; returns the vertices within reach (graded or blended)."""
+    none = np.empty(0, dtype=np.int64)
+    flat = min(flat_cells * cell, flat_max)
+    blend = min(blend_cells * cell, blend_max)
     reach = float(P.half.max()) + flat + blend
     pts = shapely.points(x, z)
     # each vertex follows the line whose edge is nearest (not its centreline): a wide road beside a
     # narrow track keeps its whole carriageway, and the switch between them lies mid-way between their
     # edges, where pack/steps.py puts a terrain step when they are at different levels
     vi, li = P.tree.query(pts, predicate="dwithin", distance=reach)
+    if skip is not None and len(vi):
+        keep = ~skip[vi]
+        vi, li = vi[keep], li[keep]
     if not len(vi):
-        return 0
+        return none
     e = shapely.distance(pts[vi], P.geoms[li]) - P.half[li]
     order = np.lexsort((e, vi))
     first = np.r_[True, vi[order][1:] != vi[order][:-1]]
@@ -364,7 +404,7 @@ def _grade_lines(P: Profiles, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     near = edge <= flat + blend
     v, line, edge = v[near], line[near], edge[near]
     if not len(v):
-        return 0
+        return none
     along = shapely.line_locate_point(P.geoms[line], pts[v])
     if P.portal is not None:
         # past a tunnel mouth the ground is the hill over the tunnel: keep it, so the portal stands in
@@ -385,11 +425,11 @@ def _grade_lines(P: Profiles, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
             past[np.flatnonzero(m)[(vx * dx + vz * dz) > max(cell, PORTAL_APRON_M)]] = True
         v, line, edge, along = v[~past], line[~past], edge[~past], along[~past]
         if not len(v):
-            return 0
+            return none
     target = profile_height(P, line, along)
     t = ((edge - flat) / blend).clip(0, 1)
     wgt = 1 - t * t * (3 - 2 * t)  # 1 on the road and the flat margin, smoothstep to 0
     ok = np.isfinite(target)
     v, target, wgt = v[ok], target[ok], wgt[ok]
     h[v] = h[v] * (1 - wgt) + target * wgt
-    return int(len(v))
+    return v

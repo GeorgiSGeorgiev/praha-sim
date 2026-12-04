@@ -154,6 +154,7 @@ def run(ctx: Context) -> StageReport:
     if len(wl):
         wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
         lines = pd.concat([lines, wl], ignore_index=True)
+    lines, rep.counts["submerged_dropped"] = water.drop_submerged(lines, pieces, dem)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
     rep.counts["graded_lines"] = len(profiles)
@@ -180,9 +181,12 @@ def run(ctx: Context) -> StageReport:
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
     # retaining walls between ground at two levels: the terrain is cut along them (pack/steps.py)
+    # footways and paths: levels for the steps, and graded where no road grades the ground
+    profiles.paths = grading.profiles(lines, dem, paths=True)
+    rep.counts["graded_paths"] = len(profiles.paths)
     step_list, rep.counts["terrain_steps"] = steps.find(
         profiles,
-        grading.profiles(lines, dem, paths=True),
+        profiles.paths,
         steps.read_osm_walls(ctx, area_bbox(ctx, TILE_BUFFER)),
         dem,
         lines,

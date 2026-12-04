@@ -52,6 +52,8 @@ LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a st
 # Petřín slope, 37 m apart in height 20 m apart, became one green cliff (user check 2026-12-04)
 NARROW_M = 6.0
 STEP_MAX_M = 25.0  # deeper is a hillside or a valley side, not one wall (estimate)
+WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
+YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
 REACH_M = 25.0
 PARALLEL_COS = 0.8  # the two lines run along each other (about 37° at most)
@@ -71,6 +73,7 @@ CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
 TERRACE_CELLS, TERRACE_MAX_M = 4.0, 40.0
 TERRACE_FLAT_CELLS = 2.0
 STEP_LODS = (0, 1)
+SIMPLIFY_M = 1.0  # step lines are simplified this much before tiling
 
 
 @dataclass
@@ -82,10 +85,13 @@ class Step:
 
 
 def _merge(a: Profiles, b: Profiles | None) -> Profiles:
+    """Graded lines then footways; `kind_of` per line: 0 footway, 1 road, 2 track."""
+    kind_a = np.where(a.rail, 2, 1) if a.rail is not None else np.ones(len(a), dtype=int)
     if b is None or not len(b):
+        a.kind_of = kind_a
         return a
     geoms = np.concatenate([a.geoms, b.geoms])
-    return Profiles(
+    m = Profiles(
         geoms,
         np.concatenate([a.half, b.half]),
         np.concatenate([a.start, b.start + len(a.h)]),
@@ -94,6 +100,8 @@ def _merge(a: Profiles, b: Profiles | None) -> Profiles:
         np.concatenate([a.h, b.h]),
         shapely.STRtree(geoms),
     )
+    m.kind_of = np.r_[kind_a, np.zeros(len(b), dtype=int)]
+    return m
 
 
 def _dirs(geoms: np.ndarray, along: np.ndarray, length: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -168,7 +176,21 @@ def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
     best[has] = np.nanargmax(drop[has], axis=1)
     d_run = np.where(has, np.nanmax(np.where(np.isfinite(drop), drop, -np.inf), axis=1), 0.0)
     wall = d_run >= WALL_SHARE * dh
-    keep = (wall | ((gap <= RUN_PER_RISE * dh) & (gap <= NARROW_M))) & (dh <= STEP_MAX_M)
+    # a track beside a road or another track at a different level: a rail yard over a street (Husitská
+    # by Vítkov, Legerova) stands on a retaining wall even where the 5 m DEM smooths it into a slope
+    # (user, 2026-12-04); footways on a hillside stay on their slope
+    ko = getattr(L, "kind_of", None)
+    if ko is not None:
+        track = ((ko[a] == 2) | (ko[lb] == 2)) & (ko[a] > 0) & (ko[lb] > 0)
+        walks = (ko[a] == 0) & (ko[lb] == 0)
+    else:
+        track = walks = np.zeros(len(gap), dtype=bool)
+    yard = track & (gap <= YARD_RUN_PER_RISE * dh) & (gap <= YARD_GAP_M)
+    narrow = (gap <= RUN_PER_RISE * dh) & (gap <= NARROW_M)
+    # two paths one above the other on a hillside (the Letná slope) are a bank, not a wall: only a
+    # sheer drop in the DEM between them makes one (stubs of wall stood in the lawn, user 2026-12-04)
+    wall_walks = d_run >= WALK_WALL_SHARE * dh
+    keep = np.where(walks, wall_walks, wall | yard | narrow) & (dh <= STEP_MAX_M)
     off = np.where(wall, off0 + best + w / 2, off0 + gap / 2)
     si, lb, a, hb, gap, off = si[keep], lb[keep], a[keep], hb[keep], gap[keep], off[keep]
     ax, az, tx, tz = ax[keep], az[keep], tx[keep], tz[keep]
@@ -370,7 +392,12 @@ def find(
     """All steps (line pairs, then mapped retaining walls), cut at crossings, and one behind each
     tunnel portal's headwall."""
     base = graded if graded is not None and len(graded) else paths
-    derived = from_lines(_merge(base, paths if base is graded else None), dem) if base is not None else []
+    derived = []
+    if base is not None:
+        merged = _merge(base, paths if base is graded else None)
+        if base is paths:
+            merged.kind_of = np.zeros(len(merged), dtype=int)  # footways only
+        derived = from_lines(merged, dem)
     mapped = from_walls(walls, dem, derived) if len(walls) else []
     steps, cuts = clear_crossings([_level(s) for s in derived + _join(mapped)], lines)
     at_portals = from_portals(portals or [])
@@ -480,7 +507,8 @@ def add_to_tiles(tiles: dict, steps: list[Step], lod: int, cell: float) -> int:
     n = 0
     m = 2 * cell
     for st in steps:
-        g = shapely.LineString(st.xz)
+        # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth
+        g = shapely.LineString(st.xz).simplify(SIMPLIFY_M)
         x0, z0, x1, z1 = g.bounds
         for tx in range(int(np.floor((x0 - m) / TILE_SIZE)), int(np.floor((x1 + m) / TILE_SIZE)) + 1):
             for tz in range(int(np.floor((z0 - m) / TILE_SIZE)), int(np.floor((z1 + m) / TILE_SIZE)) + 1):

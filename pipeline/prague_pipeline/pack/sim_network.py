@@ -74,6 +74,10 @@ def encode(
     return gzip_bytes(encode_container(sections, KIND_NETWORK))
 
 
+NARROW_LANE_M = 2.75  # a moving lane at least this wide ...
+NARROW_KERB_M = 2.0  # ... plus one parked car: narrower carriageways get no kerb parking (EDGE_NARROW)
+
+
 def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.ndarray, np.ndarray]:
     """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags)."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
@@ -134,6 +138,12 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.
     one = edges["oneway"].to_numpy(dtype=int) == 1
     lanes_f = edges["lanes_fwd"].fillna(1).to_numpy(dtype=int).clip(0, 255).astype(np.uint8)
     lanes_b = np.where(one, 0, edges["lanes_bwd"].fillna(1).to_numpy(dtype=int)).clip(0, 255).astype(np.uint8)
+    # too narrow for a parked car beside its moving lanes: no kerb parking (the cars driving there
+    # could not pass each other, user 2026-12-04)
+    width = edges["width_m"].to_numpy(dtype=float)
+    lanes = lanes_f.astype(float) + lanes_b
+    narrow = np.isfinite(width) & (width < lanes * NARROW_LANE_M + NARROW_KERB_M)
+    eflags |= (narrow.astype(np.uint8) << 7).astype(np.uint8)
     speed = np.rint(edges["speed_mps"].to_numpy(dtype=float) * 3.6).clip(1, 255).astype(np.uint8)
     blob = encode(
         np.rint(node_xz * 100).astype(np.int32),

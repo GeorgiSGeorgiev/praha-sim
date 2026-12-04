@@ -426,3 +426,31 @@ def test_fit_ipr_moves_a_round_part_onto_the_ipr_cylinder_and_takes_its_size():
     rec["parts"][0] = {k: v for k, v in fred.items() if k != "fit_ipr"}
     out, _, _ = lm.build([rec], b, {}, roof_faces=faces)
     assert out["landmarks"][0]["parts"][0]["w"] == 9.5 and not out["fittedToIpr"]
+
+
+def test_a_fitted_part_rises_to_its_own_ipr_roof_and_carries_the_part_set_on_it():
+    # Dancing House 2026-12-04: Fred's IPR roof is 31.5 m up, the block beside it 36 m; Fred (26 m)
+    # goes to its own roof, not the block, and the Medusa dome on it rises with it
+    x, z = wgs84_to_scene(LON, LAT)
+    b = _frame([shapely.box(x - 20, z - 15, x + 20, z + 15)], [24])
+    ring = [(x + 5.5 * np.cos(a), z + 5.5 * np.sin(a), 231.5) for a in np.linspace(0, 2 * np.pi, 24)[:-1]]
+    tall = shapely.Polygon(
+        [(x + 4, z - 8, 236), (x + 16, z - 8, 236), (x + 16, z + 8, 236), (x + 4, z + 8, 236)]
+    )
+    faces = (np.array([shapely.Polygon(ring), tall], dtype=object), np.array([0, 2]))
+    fred = {
+        "name": "Fred",
+        "plan": "circle",
+        "plan_w_m": {"value": 9.5, "measured": "osm"},
+        "body_top_m": {"value": 26, "measured": "osm"},
+        "from_ground": True,
+        "fit_ipr": True,
+        "role": "fred",
+    }
+    medusa = {"name": "Medusa", "plan": "circle", "plan_w_m": 6, "bottom_m": 26, "roof_top_m": 30}
+    out, _, _ = lm.build([_rec("dancing-house", [fred, medusa])], b, {}, roof_faces=faces)
+    f, m = out["landmarks"][0]["parts"]
+    assert abs(f["bodyTop"] - 31.5) < 0.05
+    assert abs(m["y0"] - 231.5) < 0.05 and abs(m["roofTop"] - 35.5) < 0.05
+    clip = out["clips"][str(int(b["building_id"].iat[0]))][0]
+    assert clip[-1] < 233  # the block beside it stays above Fred's top

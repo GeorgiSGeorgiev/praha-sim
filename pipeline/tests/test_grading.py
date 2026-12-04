@@ -144,3 +144,40 @@ def test_meet_slab_decks_without_planes_does_nothing():
     bh.planes = {}
     assert grading.meet_slab_decks(P, deck, bh, None) == 0
     assert np.all(P.h == 210.0)
+
+
+def test_paths_are_graded_where_no_road_grades_the_ground():
+    # a promenade across the bank at z = -100 (the Letná slope) and a pavement beside the road at z = -8
+    dem = _slope_dem()
+    walk = pd.DataFrame(
+        {
+            "geometry": [LineString([(-300, -100), (300, -100)]), LineString([(-300, -8), (300, -8)])],
+            "kind": [lines.KIND_ROAD] * 2,
+            "cls": [11, 11],
+            "bridge": [False] * 2,
+            "drivable": [False] * 2,
+            "width_m": [2.0] * 2,
+        }
+    )
+    both = pd.concat([_lines(), walk], ignore_index=True)
+    x, z, _n = grid_xz(-1, -1, 10.0)
+    keep = (x > -250) & (x < -50)
+    x, z = x[keep], z[keep]
+    h0 = grading.sample_dem(dem, x, z)
+    roads = h0.copy()
+    grading.grade(grading.profiles(both, dem), roads, x, z, 10.0)
+    P = grading.profiles(both, dem)
+    P.paths = grading.profiles(both, dem, paths=True)
+    assert len(P.paths) == 2
+    h = h0.copy()
+    grading.grade(P, h, x, z, 10.0)
+    near_road = np.abs(z) <= 6 + 7.5 + 10
+    assert np.allclose(h[near_road], roads[near_road])  # the pavement does not touch the road's grading
+    on = np.abs(z + 100) < 0.5
+    assert np.allclose(h[on], grading.sample_dem(dem, x[on], z[on]), atol=0.6)  # the path's own level
+    # the cells above and below it come towards the path level: no 6 m cross-fall over 10 m
+    for dz in (-10, 10):
+        side = np.abs(z + 100 + dz) < 0.5
+        assert float(np.abs(h[side] - h[on]).max()) < 0.5 * float(np.abs(h0[side] - h0[on]).min())
+    far = np.abs(z + 100) > 1 + 5 + 10 + 1
+    assert np.allclose(h[far & ~near_road], h0[far & ~near_road], equal_nan=True)

@@ -74,7 +74,7 @@ def fit_round(p: dict, roof_faces: tuple, near: list[int]) -> list | None:
             best = (overlap, h, poly, roundness)
     if best is None:
         return None
-    _, _h, poly, roundness = best
+    _, h, poly, roundness = best
     c = poly.centroid
     ring = shapely.get_coordinates(poly.exterior)
     # the circumradius: the model's polygon must cover every corner of the IPR tower it replaces
@@ -82,4 +82,6 @@ def fit_round(p: dict, roof_faces: tuple, near: list[int]) -> list | None:
     row = [round(c.x - x, 1), round(c.y - z, 1), p["w"], w, round(roundness, 3)]
     p["x"], p["z"] = round(c.x, 2), round(c.y, 2)
     p["w"] = p["d"] = w
+    # its own roof height: the part is raised to it, not to a taller body beside it in its plan
+    p["_fit_top"] = round(h, 2)
     return row

@@ -351,10 +351,11 @@
   name: { cs: "Tančící dům", en: "Dancing House" }
   kind: dancing-house
   location: { lat: 50.07542, lon: 14.41417, osm: "relation/6751056", wikidata: "Q244816" }
-  # sourced heights stand (Fred 26 m with the Medusa dome to 30 m, Ginger 29 m): the IPR peak inside
-  # Fred's outline is the dome itself, and stretching Fred to it buried the dome and made Fred's roof
-  # z-fight the IPR roof (user item 15, 2026-12-03)
-  keep_heights: true
+  # The measured IPR body is taller than the OSM tags: Fred's flat roof is 31.5 m and the roof of the
+  # office block 33-35 m above the street. Towers kept at the OSM heights (26 and 29 m) left the IPR
+  # shell open above them, with roof pieces floating over the gap (user report 2026-12-04). So the
+  # pipeline scales them to the IPR: Fred to its own fitted flat roof (not the taller block beside it,
+  # which buried the Medusa dome, 2026-12-03), the Medusa rising with it, and Ginger to the IPR top in its plan.
   height_m: { value: 28, measured: osm, note: "height tag on relation 6751056; the glass tower part is tagged 29 m" }
   storeys: { above: { value: 9, source: 0 }, below: { value: 2, source: 1 }, note: "OSM building:levels says 8" }
   parts:

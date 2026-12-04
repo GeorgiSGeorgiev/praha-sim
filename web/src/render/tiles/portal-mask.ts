@@ -9,7 +9,7 @@ import * as THREE from 'three';
 /** Portals masked at once (the nearest to the camera). */
 export const PORTAL_N = 8;
 /** Length of the drawn tube behind the headwall (worker/tunnel-portal.ts TUBE_M). */
-export const PORTAL_TUBE_M = 8;
+export const PORTAL_TUBE_M = 14;
 /** Portals farther than this from the camera target are not masked (m). */
 const REACH_M = 700;
 /** The nearest set is chosen again after the camera target moved this far (m). */

@@ -20,7 +20,7 @@ import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
 import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
 import { addFade, type FadeUniform } from '../fade';
-import type { MeshBuffers, TerrainGrid } from '../worker/terrain-mesh';
+import { heightAt, type MeshBuffers, type TerrainGrid } from '../worker/terrain-mesh';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
@@ -342,18 +342,8 @@ export class TileView {
     const lx = x - this.tx * TILE;
     const lz = z - this.tz * TILE;
     if (lx < 0 || lz < 0 || lx > TILE || lz > TILE) return NaN;
-    const g = this.grid;
-    const w = g.n + 2;
-    const fx = Math.min(lx / g.cell + 1, w - 1.0001);
-    const fz = Math.min(lz / g.cell + 1, w - 1.0001);
-    const i = Math.floor(fx);
-    const j = Math.floor(fz);
-    const u = fx - i;
-    const v = fz - j;
-    const h = g.h;
-    const a = h[j * w + i]! * (1 - u) + h[j * w + i + 1]! * u;
-    const b = h[(j + 1) * w + i]! * (1 - u) + h[(j + 1) * w + i + 1]! * u;
-    return this.base + a * (1 - v) + b * v;
+    // the mesh's own triangles (and terrain steps), so agents and the camera stand on what is drawn
+    return this.base + heightAt(this.grid, lx, lz);
   }
 
   dispose(): void {

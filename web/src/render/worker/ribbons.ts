@@ -3,7 +3,7 @@
 // emitted from minor to major, so with depthWrite off the major roads paint over the minor ones.
 import { LFLAG, LINE_KIND, QMARGIN, QSCALE, type Tile } from '../../data/tile';
 import { heightAt, type TerrainGrid } from './terrain-mesh';
-import { tunnelPortal } from './tunnel-portal';
+import { type TubeTrack, tunnelPortal } from './tunnel-portal';
 import { wallLine } from './wall-line';
 import { Mesh, densify, merge, offsets, sideWall, strip, type RGB } from './ribbon-mesh';
 import { slab } from './ribbon-slab';
@@ -35,6 +35,8 @@ export interface Mouth {
   h: number;
   /** Ground height over the tunnel just inside the mouth (the headwall reaches above it). */
   hill: number;
+  /** Tracks into the tube (LOD 0): offset right of the centre, half gauge, rail top above y. */
+  tracks?: TubeTrack[];
 }
 
 const MOUTH_JOIN_M = 14; // mouths this close (and entering the same tunnel) share one portal
@@ -111,6 +113,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
     let y = Infinity;
     let h = 0;
     let hill = -Infinity;
+    const tracks: TubeTrack[] = [];
     for (const m of group) {
       const u = (m.x - a.x) * rx + (m.z - a.z) * rz;
       lo = Math.min(lo, u - m.w / 2);
@@ -121,6 +124,10 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       hill = Math.max(hill, m.hill);
     }
     const mid = (lo + hi) / 2;
+    for (const m of group) {
+      const u = (m.x - a.x) * rx + (m.z - a.z) * rz - mid;
+      for (const t of m.tracks ?? []) tracks.push({ u: u + t.u, half: t.half, top: t.top });
+    }
     h = Math.max(h, Math.min(0.3 * (hi - lo), 7.5)); // a wide opening gets a somewhat taller vault (not a cave)
     out.push({
       x: a.x + rx * mid + dx * along,
@@ -131,6 +138,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       w: hi - lo,
       h,
       hill,
+      tracks,
     });
   }
   return out;
@@ -228,6 +236,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       slab(bridges, sx, sz, sy, RAIL_LIFT, BALLAST, DECK_SIDE);
       continue;
     }
+    if (L.kind[i] === LINE_KIND.step) continue; // cuts the terrain (terrain-steps.ts), not a ribbon
     if (L.kind[i]! >= LINE_KIND.roadTunnel) {
       // tunnel paths are data for vehicles, not drawn; their ends point the portals into the hill
       const n = L.vertCount[i]!;
@@ -329,12 +338,14 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         const l = Math.hypot(dx, dz) || 1;
         const y = heightAt(g, xs[a]!, zs[a]!) + lift;
         const hill = heightAt(g, xs[a]! + (dx / l) * 5, zs[a]! + (dz / l) * 5);
-        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h, hill });
+        const tracks = railHalf(i) ? [{ u: 0, half: railHalf(i), top: railTop }] : [];
+        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h, hill, tracks });
       }
     }
   }
   alignMouths(mouths, tunnelEnds);
-  for (const p of clusterPortals(mouths)) tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill);
+  for (const p of clusterPortals(mouths))
+    tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill, p.tracks);
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();

@@ -79,6 +79,9 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
     for (const v of Object.values(m)) add(v as ArrayBufferView);
   };
   add(t.grid.h);
+  add(t.grid.cut);
+  add(t.grid.chord);
+  add(t.grid.bare);
   mesh(t.terrain);
   add(t.landuse.data);
   mesh(t.buildings);

@@ -16,17 +16,30 @@ const ABOVE_M = 0.3; // headwall above the hillside over the tube
 const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
 // depth of the drawn tube (walls, vault and floor), closed by a dark plug. The terrain inside it, between
 // the track and the crown, is dropped by the ground shader (tiles/portal-mask.ts PORTAL_TUBE_M, keep
-// equal): before, the 10 m terrain grid sloped up through the tube and grass showed in the arch
-const TUBE_M = 8;
+// equal): before, the 10 m terrain grid sloped up through the tube and grass showed in the arch.
+// The hill over the tube starts right behind the headwall: a terrain step runs along its back
+// (pack/steps.py from_portals), so the earth cap that closed the gap before is gone (2026-12-04)
+const TUBE_M = 14;
 const FLOOR: RGB = [52, 52, 54];
-const CAP_M = 12; // earth cap over the tube behind the headwall: the terrain is raised over the tube
-// only from one terrain cell behind the wall (pack/portals.py), so the cap closes the gap between
-const EARTH: RGB = [92, 104, 72];
+const RAIL_W = 0.1; // rail head width (ribbon-details.ts RAIL_W)
+const RAIL_COL: RGB[] = [
+  [96, 96, 100],
+  [64, 64, 66],
+  [40, 40, 42],
+  [24, 24, 26],
+];
 const WING_M = 6; // short wing walls holding the cutting's slopes
 const WING_SPLAY = 0.2; // sideways per metre back
 const ARCH_SEG = 8;
 
 type V = [number, number, number];
+
+/** A track into the tube: offset right of the portal centre, half gauge, rail top above the floor. */
+export interface TubeTrack {
+  u: number;
+  half: number;
+  top: number;
+}
 
 /** A quad wound to face `n` (single-sided material), with flat normal n. */
 function quad(m: Mesh, a: V, b: V, c: V, d: V, n: V, col: RGB): void {
@@ -65,6 +78,7 @@ export function tunnelPortal(
   w: number,
   h: number,
   hill: number,
+  tracks: TubeTrack[] = [],
 ): void {
   const rx = -dz; // right of the approach, looking into the tunnel
   const rz = dx;
@@ -131,7 +145,7 @@ export function tunnelPortal(
     STONE_DARK,
   );
   // the tube: side walls and the vault, facing inwards, darkening with depth
-  const steps = 6;
+  const steps = 8;
   for (let k = 0; k < steps; k++) {
     const a0 = (TUBE_M * k) / steps;
     const a1 = (TUBE_M * (k + 1)) / steps;
@@ -146,6 +160,24 @@ export function tunnelPortal(
       up,
       k === 0 ? FLOOR : k === 1 ? [36, 36, 37] : TUBE_DEEP,
     );
+    // level rails on the floor (the graded track runs level into the mouth, pack/grading.py)
+    const rc = RAIL_COL[Math.min(k, RAIL_COL.length - 1)]!;
+    for (const t of tracks) {
+      for (const g of [-t.half, t.half]) {
+        const u = t.u + g;
+        if (Math.abs(u) > half - 0.3) continue;
+        const ry = py + t.top;
+        quad(
+          m,
+          at(u - RAIL_W / 2, a0, ry),
+          at(u + RAIL_W / 2, a0, ry),
+          at(u + RAIL_W / 2, a1, ry),
+          at(u - RAIL_W / 2, a1, ry),
+          up,
+          rc,
+        );
+      }
+    }
     quad(
       m,
       at(-half, a0, py - 0.2),
@@ -223,33 +255,6 @@ export function tunnelPortal(
     back,
     STONE,
   );
-  // earth cap over the tube, only where a hill rises over it (none under a road junction or a yard):
-  // from the headwall top it slopes down to the hill's own height, closing the gap to the slope
-  if (hill > crown + 0.5) {
-    const far = Math.min(top, hill + 0.2);
-    const capW = outer + 1.5;
-    quad(
-      m,
-      at(-outer, WALL_T, top),
-      at(outer, WALL_T, top),
-      at(outer, CAP_M, far),
-      at(-outer, CAP_M, far),
-      up,
-      EARTH,
-    );
-    for (const side of [-1, 1]) {
-      const n: V = [rx * side, 0.6, rz * side];
-      quad(
-        m,
-        at(side * outer, WALL_T, top),
-        at(side * capW, WALL_T, crown),
-        at(side * capW, CAP_M, crown),
-        at(side * outer, CAP_M, far),
-        n,
-        EARTH,
-      );
-    }
-  }
   // wing walls back along the cutting, falling from the headwall top to the approach
   for (const side of [-1, 1]) {
     const u0 = side * outer;

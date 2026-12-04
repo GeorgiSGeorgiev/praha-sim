@@ -16,6 +16,7 @@ import {
 import { buildRibbons } from './ribbons';
 import { terrainGrid, terrainMesh } from './terrain-mesh';
 import { buildWater, quayWalls } from './water-mesh';
+import { addStepCuts, stepWalls } from './terrain-steps';
 import { buildBvh } from './bvh';
 import { buildTrees } from './trees';
 import { buildKits } from './kits';
@@ -33,13 +34,17 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const grid = terrainGrid(tile);
   if (edits.terrain.length)
     applyTerrain(grid.h, grid.n, grid.cell, tile.tx * TILE, tile.tz * TILE, tile.base, edits.terrain);
+  addStepCuts(tile.lines, grid); // retaining walls cut the terrain (pipeline pack/steps.py)
   const ox = tile.tx * TILE;
   const oz = tile.tz * TILE;
   const passages: LocalPassage[] = edits.passages
     .filter((p) => p.x > ox - 200 && p.x < ox + TILE + 200 && p.z > oz - 200 && p.z < oz + TILE + 200)
     .map((p) => ({ x: p.x - ox, z: p.z - oz, dx: Math.cos(p.a), dz: Math.sin(p.a), w: p.w, h: p.h }));
   const buildings = B.count ? buildBuildings(tile, clips, passages) : null;
-  const ribbons = buildRibbons(tile, grid, (m) => quayWalls(tile, grid, m));
+  const ribbons = buildRibbons(tile, grid, (m) => {
+    quayWalls(tile, grid, m);
+    stepWalls(grid, m);
+  });
   const bvh = buildings && buildings.index.length ? buildBvh(buildings) : null;
   return {
     tx: tile.tx,

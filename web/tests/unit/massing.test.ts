@@ -169,6 +169,25 @@ describe('tunnel portals', () => {
     expect(big.x).toBeCloseTo(0.5, 1); // the face at the deepest mouth
     expect(big.z).toBeCloseTo(4.5, 1);
   });
+
+  it('keeps each track at its own offset in the merged portal', async () => {
+    const { clusterPortals } = await import('../../src/render/worker/ribbons');
+    const m = (z: number) => ({
+      x: 0,
+      y: 10,
+      z,
+      dx: 1,
+      dz: 0,
+      w: 5.8,
+      h: 7,
+      hill: 20,
+      tracks: [{ u: 0, half: 0.7175, top: 0.1 }],
+    });
+    const [p] = clusterPortals([m(0), m(4.5)]);
+    const us = p!.tracks!.map((t) => t.u).sort((a, b) => a - b);
+    expect(us[0]!).toBeCloseTo(-2.25, 5); // right of travel along +x is +z
+    expect(us[1]!).toBeCloseTo(2.25, 5);
+  });
 });
 
 describe('3D tunnel portal', () => {
@@ -177,7 +196,17 @@ describe('3D tunnel portal', () => {
     const { Mesh } = await import('../../src/render/worker/ribbon-mesh');
     const m = new Mesh();
     tunnelPortal(m, 0, 10, 0, 1, 0, 6, 7, 25);
-    const b = m.take()!;
+    const plain = m.take()!;
+    const m2 = new Mesh();
+    tunnelPortal(m2, 0, 10, 0, 1, 0, 6, 7, 25, [{ u: 0, half: 0.7175, top: 0.1 }]);
+    const withRails = m2.take()!;
+    // two level rails through the whole tube: every added vertex lies at the rail top
+    const atTop = (b: { position: Float32Array }) =>
+      Array.from(b.position).filter((y, i) => i % 3 === 1 && Math.abs(y - 10.1) < 1e-4).length;
+    const added = (withRails.position.length - plain.position.length) / 3;
+    expect(added).toBeGreaterThanOrEqual(2 * 4 * 6); // two rails, a quad per tube section
+    expect(atTop(withRails) - atTop(plain)).toBe(added);
+    const b = plain;
     const ys = Array.from(b.position).filter((_, i) => i % 3 === 1);
     const xs = Array.from(b.position).filter((_, i) => i % 3 === 0);
     expect(Math.max(...ys)).toBeGreaterThanOrEqual(25 + 0.29); // meets the hillside (float32) over the tunnel
@@ -185,10 +214,10 @@ describe('3D tunnel portal', () => {
     expect(Math.min(...xs)).toBeLessThan(-5); // short wing walls along the cutting
     expect(Math.min(...xs)).toBeGreaterThan(-7); // ...not reaching far out (user item 7)
     expect(b.index.length / 3).toBeGreaterThan(100);
-    // the tube (walls, vault and floor) reaches 8 m in: the floor at the track, as deep as the plug
+    // the tube (walls, vault and floor) reaches 14 m in (tiles/portal-mask.ts PORTAL_TUBE_M): the floor at the track, as deep as the plug
     const floor = [];
     for (let i = 0; i < b.position.length; i += 3)
       if (Math.abs(b.position[i + 1]! - 10.06) < 0.01) floor.push(b.position[i]!);
-    expect(Math.max(...floor)).toBeCloseTo(8, 1);
+    expect(Math.max(...floor)).toBeCloseTo(14, 1);
   });
 });

@@ -1,6 +1,7 @@
 // Terrain grid -> mesh buffers (tile-local coordinates), plus an exact height sampler for draping.
 // Positions are relative to the tile corner (x, z) and the tile base elevation (y).
 import type { Tile } from '../../data/tile';
+import { cutCellTriangles, cutHeight } from './terrain-steps';
 
 export interface MeshBuffers {
   position: Float32Array;
@@ -14,6 +15,11 @@ export interface TerrainGrid {
   n: number; // vertices per side (without border)
   cell: number; // metres
   h: Float32Array; // (n+2)^2 heights, metres above base, row-major over z then x, border included
+  /** Per cell of the bordered grid ((n+1)^2): the chord cutting it (terrain-steps.ts), or < 0. */
+  cut?: Int32Array;
+  chord?: Float32Array; // entry x, z, exit x, z per chord (tile-local metres)
+  /** Per chord: 1 where no wall is drawn (a tunnel portal's headwall stands there). */
+  bare?: Uint8Array;
 }
 
 export function terrainGrid(tile: Tile): TerrainGrid {
@@ -35,6 +41,7 @@ export function heightAt(g: TerrainGrid, x: number, z: number): number {
   fz = Math.min(Math.max(fz, 0), w - 1.000001);
   const i = Math.floor(fx);
   const j = Math.floor(fz);
+  if (g.cut && g.cut[j * (w - 1) + i]! >= 0) return cutHeight(g, i, j, (fx - 1) * g.cell, (fz - 1) * g.cell);
   const u = fx - i;
   const v = fz - j;
   const h00 = g.h[j * w + i] as number;
@@ -52,7 +59,14 @@ export function terrainMesh(g: TerrainGrid): MeshBuffers {
   const { n, cell, h } = g;
   const w = n + 2;
   const skirt = 4 * (n - 1);
-  const vcount = n * n + 2 * skirt;
+  // cells cut by a terrain step (terrain-steps.ts) are drawn from their clipped triangles instead
+  const extra: number[] = [];
+  const isCut = (i: number, j: number) => !!g.cut && g.cut[(j + 1) * (n + 1) + i + 1]! >= 0;
+  if (g.cut) {
+    for (let j = 0; j < n - 1; j++)
+      for (let i = 0; i < n - 1; i++) if (isCut(i, j)) cutCellTriangles(g, i + 1, j + 1, extra);
+  }
+  const vcount = n * n + 2 * skirt + extra.length / 3;
   const position = new Float32Array(vcount * 3);
   const normal = new Float32Array(vcount * 3);
   const uv = new Float32Array(vcount * 2);
@@ -83,11 +97,12 @@ export function terrainMesh(g: TerrainGrid): MeshBuffers {
     }
   }
   const quads = (n - 1) * (n - 1) + skirt;
-  const index = new Uint32Array(quads * 6);
+  const index = new Uint32Array(quads * 6 + extra.length / 3);
   let k = 0;
   // CCW seen from above (+y): with x right and z towards the viewer, (a, c, b) is counter-clockwise
   for (let j = 0; j < n - 1; j++) {
     for (let i = 0; i < n - 1; i++) {
+      if (isCut(i, j)) continue;
       const a = j * n + i;
       const b = a + 1;
       const c = a + n;
@@ -127,5 +142,29 @@ export function terrainMesh(g: TerrainGrid): MeshBuffers {
     index[k++] = b1;
     index[k++] = b0;
   }
-  return { position, normal, uv, index };
+  // the cut cells' triangles, flat-shaded (each side of a step is its own plane)
+  for (let t = 0; t < extra.length; t += 9) {
+    const ax = extra[t]!;
+    const ay = extra[t + 1]!;
+    const az = extra[t + 2]!;
+    const ux = extra[t + 3]! - ax;
+    const uy = extra[t + 4]! - ay;
+    const uz = extra[t + 5]! - az;
+    const wx = extra[t + 6]! - ax;
+    const wy = extra[t + 7]! - ay;
+    const wz = extra[t + 8]! - az;
+    let nx = uz * wy - uy * wz;
+    let ny = ux * wz - uz * wx;
+    let nz = uy * wx - ux * wy;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    const sg = ny < 0 ? -1 / l : 1 / l; // up
+    nx *= sg;
+    ny *= sg;
+    nz *= sg;
+    for (let c = 0; c < 9; c += 3) {
+      index[k++] = v;
+      put(extra[t + c]!, extra[t + c + 1]!, extra[t + c + 2]!, nx, ny, nz);
+    }
+  }
+  return { position, normal, uv, index: k === index.length ? index : index.slice(0, k) };
 }

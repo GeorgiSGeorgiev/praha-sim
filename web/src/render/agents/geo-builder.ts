@@ -8,12 +8,18 @@
 // Faces are flat shaded and wound outward from each part's centre (no winding bookkeeping by hand).
 import * as THREE from 'three';
 
-export type Fixed = readonly [number, number, number] | null;
+export type Fixed = readonly [number, number, number] | readonly [number, number, number, number] | null;
 
 /** A fixed colour from sRGB hex (linear, as instance colours are). */
 export function fixed(hex: number): Fixed {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
+}
+
+/** A lamp: a fixed colour that glows at night (aFixed weight 2, batch.ts adds it as emission). */
+export function lamp(hex: number): Fixed {
+  const c = new THREE.Color(hex);
+  return [c.r, c.g, c.b, 2];
 }
 
 type P = readonly [number, number, number];
@@ -57,7 +63,7 @@ export class GeoBuilder {
       this.pos.push(p[0], p[1], p[2]);
       this.col.push(this.shade, this.shade, this.shade);
       const f = this.color;
-      if (f) this.fix.push(f[0], f[1], f[2], 1);
+      if (f) this.fix.push(f[0], f[1], f[2], f.length > 3 ? f[3]! : 1);
       else this.fix.push(0, 0, 0, 0);
       this.part.push(this.group);
       this.opt.push(this.optional);

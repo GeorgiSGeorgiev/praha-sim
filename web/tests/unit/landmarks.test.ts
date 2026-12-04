@@ -197,6 +197,27 @@ describe('landmark clipping in the worker', () => {
     expect(o.idx.length).toBe(3);
   });
 
+  it('keeps walls standing on the tower roof but drops the tower walls under its top', () => {
+    // clip top 235 (a model top of 234.5): a wall from 234.4 up belongs to a taller block beside it
+    const clips = clipsFrom(new Float64Array([7, 1005, 2005, 4, 230, 2, 2, 0, 4, 235]));
+    const o = new Out();
+    const wall = (y0: number, y1: number) => {
+      const v = o.vcount;
+      for (const [x, y] of [
+        [4.5, y0],
+        [5.5, y0],
+        [5.5, y1],
+      ])
+        o.vert(x!, y! - 200, 5, 0, 0, 1, 0, 0, 0, 1);
+      o.tri(v, v + 1, v + 2);
+    };
+    wall(231, 234.4); // the IPR tower's own wall: dropped
+    wall(234.4, 237); // the step up to the taller block: kept
+    landmarkFinish(o, 0, BFLAG.landmarkClip, 7, clips, 1, 2, 200);
+    expect(o.idx.length).toBe(3);
+    expect(o.pos.data[3 * o.idx.data[0]! + 1]! + 200).toBeCloseTo(234.4);
+  });
+
   it('tests octagonal and round plans by their own shape', () => {
     for (const sides of [8, 0]) {
       const clips = clipsFrom(new Float64Array([7, 1005, 2005, 6, 230, 2, 2, 22.5, sides, 1e9]));

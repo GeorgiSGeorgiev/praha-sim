@@ -8,7 +8,7 @@ import { KIND, kindLook } from '../kinds';
 import { FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
-import { EDGE_BRIDGE, EDGE_TUNNEL, type NetworkData } from '../data/network';
+import { EDGE_BRIDGE, EDGE_NARROW, EDGE_TUNNEL, type NetworkData } from '../data/network';
 
 /** Network vertex flag: on a deck (network.bin section 3). */
 const VF_ON_DECK = 1;
@@ -95,7 +95,7 @@ export class Parking {
   /** No kerb parking on bridges, in tunnels or on any edge with a vertex on a deck (its ramps). */
   private offKerb(e: number): boolean {
     const net = this.net;
-    if (net.edgeFlags[e]! & (EDGE_BRIDGE | EDGE_TUNNEL)) return true;
+    if (net.edgeFlags[e]! & (EDGE_BRIDGE | EDGE_TUNNEL | EDGE_NARROW)) return true;
     for (let v = net.vertStart[e]!; v < net.vertStart[e + 1]!; v++)
       if (net.vflags[v]! & VF_ON_DECK) return true;
     return false;

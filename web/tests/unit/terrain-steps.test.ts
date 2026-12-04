@@ -101,6 +101,27 @@ describe('terrain steps', () => {
     expect(m.take()).toBeNull();
   });
 
+  it('keeps one wall through a cell it wiggles out of and back into', () => {
+    const g = grid();
+    // along z = 25, with a kink up across z = 30 and back inside the cell x 20..30
+    expect(
+      addStepCuts(
+        stepLine([
+          [-25, 25],
+          [22, 25],
+          [24, 31],
+          [26, 25],
+          [75, 25],
+        ]),
+        g,
+      ),
+    ).toBeGreaterThan(5);
+    const w = N + 2;
+    expect(g.cut![3 * (w - 1) + 3]).toBeGreaterThanOrEqual(0); // cell x 20..30, z 20..30 stays cut
+    expect(heightAt(g, 21, 23.5)).toBeCloseTo(UP, 5);
+    expect(heightAt(g, 21, 26.5)).toBeCloseTo(0, 5);
+  });
+
   it('closes the edge where the wall ends inside the tile', () => {
     const g = grid();
     addStepCuts(

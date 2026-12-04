@@ -8,7 +8,7 @@
 // The instance colour paints the body (car paint, PID red, the metro line colour, ČD blue); fixed
 // colours give glass, tyres, lights and liveries. Sections choose their cab end by the optional bits.
 import * as THREE from 'three';
-import { fixed, GeoBuilder } from './geo-builder';
+import { fixed, GeoBuilder, lamp } from './geo-builder';
 import type { KindLook } from '../../sim/kinds';
 
 export const OPT_CAB_FRONT = 1;
@@ -24,10 +24,10 @@ export const GLASS = fixed(0x1c2630);
 const TYRE = fixed(0x141414);
 export const DARK = fixed(0x2a2c2f);
 export const GREY = fixed(0x8c9094);
-const LIGHT = fixed(0xf4efe0);
-const TAIL = fixed(0xa3140f);
+const LIGHT = lamp(0xf4efe0); // head lamps and tail lamps glow at night (batch.ts)
+const TAIL = lamp(0xc4160f);
 export const CREAM = fixed(0xe9e2cf);
-const LED = fixed(0xf2a019);
+const LED = lamp(0xf2a019);
 const SIGN = fixed(0xf6c719);
 export const METRO = fixed(0xc9cdd1);
 const WHITE = fixed(0xf1f1ee);

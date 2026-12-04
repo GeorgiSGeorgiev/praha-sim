@@ -7,7 +7,10 @@
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
 import { drapeLift } from '../surface';
-import { FLAG_DRAPE, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
+import { FLAG_DRAPE, FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
+
+/** A parked car takes the ground this far towards the road (m): the kerb, not a wall beside it. */
+const PARK_SAMPLE_M = 1.8;
 import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
@@ -304,7 +307,17 @@ export class AgentLayer {
       const x = sim.pos[o]!;
       const z = sim.pos[o + 2]!;
       if (Math.abs(x - cx) > draw || Math.abs(z - cz) > draw) continue;
-      const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) + drapeLift(sim.kind[s]!) : sim.pos[o + 1]!;
+      const fl = sim.flags[s]!;
+      let y = sim.pos[o + 1]!;
+      if (fl & FLAG_DRAPE) {
+        // a car parked on the right kerb stands on the carriageway's height, sampled towards the road:
+        // a retaining wall or a bank right beside the kerb put it on the wall's top (user, 2026-12-04)
+        const hh = sim.pos[o + 3]!;
+        y =
+          (fl & FLAG_PARKED
+            ? ground(x + PARK_SAMPLE_M * Math.sin(hh), z - PARK_SAMPLE_M * Math.cos(hh))
+            : ground(x, z)) + drapeLift(sim.kind[s]!);
+      }
       if (Number.isNaN(y)) continue;
       const dx = x - cx;
       const dy = y - cy;

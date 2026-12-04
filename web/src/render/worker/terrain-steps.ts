@@ -34,6 +34,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
   let cut: Int32Array | null = null;
   const chord: number[] = [];
   const bare: number[] = [];
+  const owner: number[] = []; // per chord: its step line
   let start = 0;
   for (let li = 0; li < L.count; li++) {
     const n = L.vertCount[li]!;
@@ -82,7 +83,11 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
         let bz = pz + dz * t0;
         if (Math.abs(bx - Math.round(bx)) < 1e-4) bx = Math.round(bx);
         if (Math.abs(bz - Math.round(bz)) < 1e-4) bz = Math.round(bz);
-        if (!Number.isNaN(ci) && !Number.isNaN(ex) && record(cut, chord, w, ci, cj, ex, ez, bx, bz, g.cell))
+        if (
+          !Number.isNaN(ci) &&
+          !Number.isNaN(ex) &&
+          record(cut, chord, owner, li, w, ci, cj, ex, ez, bx, bz, g.cell)
+        )
           bare.push(noWall);
         if (!Number.isNaN(ci)) {
           ex = bx;
@@ -105,6 +110,8 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
 function record(
   cut: Int32Array,
   chord: number[],
+  owner: number[],
+  line: number,
   w: number,
   i: number,
   j: number,
@@ -124,11 +131,28 @@ function record(
     (Math.abs(az - j - 1) < EPS && Math.abs(bz - j - 1) < EPS);
   if (sameX || sameZ || Math.hypot(bx - ax, bz - az) < 1e-3) return false;
   const c = j * (w - 1) + i;
-  if (cut[c] !== -1) {
+  const k = cut[c]!;
+  if (k >= 0 && owner[k] === line) {
+    // the same wall wiggling back into this cell: one chord from its first entry to its last exit
+    // (a conflict left the cell uncut, and the wall broke into pieces with sloped gaps, 2026-12-04)
+    const ex0 = chord[4 * k]! / cell + 1;
+    const ez0 = chord[4 * k + 1]! / cell + 1;
+    const onSide =
+      (Math.abs(ex0 - i) < EPS && Math.abs(bx - i) < EPS) ||
+      (Math.abs(ex0 - i - 1) < EPS && Math.abs(bx - i - 1) < EPS) ||
+      (Math.abs(ez0 - j) < EPS && Math.abs(bz - j) < EPS) ||
+      (Math.abs(ez0 - j - 1) < EPS && Math.abs(bz - j - 1) < EPS);
+    if (onSide) cut[c] = -1; // in and out through one side: it only bulges into the cell
+    chord[4 * k + 2] = (bx - 1) * cell;
+    chord[4 * k + 3] = (bz - 1) * cell;
+    return false;
+  }
+  if (k !== -1) {
     cut[c] = CONFLICT;
     return false;
   }
   cut[c] = chord.length / 4;
+  owner.push(line);
   chord.push((ax - 1) * cell, (az - 1) * cell, (bx - 1) * cell, (bz - 1) * cell);
   return true;
 }

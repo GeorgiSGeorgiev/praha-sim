@@ -4,6 +4,7 @@
 // bit. People batches also pose (walk, sit, photo) and get a second colour for the trousers.
 import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from '../fade';
+import { shared } from '../materials';
 import type { KindLook } from '../../sim/kinds';
 
 export const RANGE_DECL = /* glsl */ `
@@ -108,6 +109,7 @@ export class ModelBatch {
         ? 'attribute vec4 aPose;\nattribute vec3 aCol2;\nuniform float uTime;\nvarying vec3 vCol2;'
         : '';
       if (poses) s.uniforms.uTime = this.uTime;
+      s.uniforms.uNight = shared.uNight;
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -133,18 +135,23 @@ ${poses ? POSE_VERTEX : ''}`,
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;${poses ? '\nvarying vec3 vCol2;' : ''}`,
+          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nuniform float uNight;${poses ? '\nvarying vec3 vCol2;' : ''}`,
         )
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb, vFixed.rgb, vFixed.w);
+diffuseColor.rgb = mix(diffuseColor.rgb, vFixed.rgb, min(vFixed.w, 1.0));
 ${poses ? 'if (vCol2.r >= 0.0) diffuseColor.rgb = vCol2;' : ''}
 ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);' : ''}`,
         )
         .replace(
           '#include <clipping_planes_fragment>',
           '#include <clipping_planes_fragment>\nif (rangeDiscard()) discard;',
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          // head and tail lamps (aFixed weight 2, geo-builder.ts lamp) light up at night (user, 2026-12-04)
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * 1.6;',
         );
     };
     mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;

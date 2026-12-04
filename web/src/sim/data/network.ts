@@ -14,6 +14,8 @@ export const EDGE_TRAM = 8;
 export const EDGE_HGV_DEST = 16;
 export const EDGE_HGV_NO = 32;
 export const EDGE_LINK = 64;
+/** Too narrow for kerb parking beside its moving lanes (pack/sim_network.py). */
+export const EDGE_NARROW = 128;
 
 export interface NetworkData {
   nodeX: Float32Array;

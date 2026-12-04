@@ -15,6 +15,9 @@ export type Clips = Map<number, number[]>;
 
 const STRIDE = 9; // per clip in a building's list (the flat list adds the id in front)
 const MARGIN = 0.4; // m beyond the plan: a face on the tower's wall line still counts as inside
+// a wall starting this far under the clip top (pipeline CLIP_ABOVE_M 0.5 over the model's top, plus
+// 0.3 m) or higher stands on the tower's roof: it belongs to a taller neighbour and stays
+const WALL_ON_TOP_M = 0.8;
 
 /** Clips from the flat [id, x, z, r, y, hw, hd, az, sides, top]* list the main thread sends once. */
 export function clipsFrom(flat: Float64Array | null): Clips {
@@ -91,11 +94,14 @@ export function landmarkFinish(
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
     const roofFace = Math.abs(ny) > 0.35 * Math.hypot(nx, ny, nz);
+    const yLo = Math.min(p[a + 1]!, p[b + 1]!, p[d + 1]!) + base;
     let drop = false;
     for (let k = 0; k < c.length && !drop; k += STRIDE) {
       // above the tower's base; roof faces reaching above its top (the building's own dome over a
-      // smaller model) stay rather than leave a pit
-      if (y <= c[k + 3]! || (roofFace && yHi > c[k + 8]!)) continue;
+      // smaller model) stay rather than leave a pit, and so do walls standing on the tower's roof
+      // (a taller block beside it: the Dancing House office block over Fred, 2026-12-04)
+      const top = c[k + 8]!;
+      if (y <= c[k + 3]! || (roofFace ? yHi > top : yLo >= top - WALL_ON_TOP_M)) continue;
       const cx = c[k]! - ox;
       const cz = c[k + 1]! - oz;
       const hw = c[k + 4]!;

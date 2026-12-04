@@ -436,3 +436,13 @@ Track whether that actually happens.
 - Helped: per-area probes printing IPR faces and line rows; three 5-minute 14_pack rebuilds.
 - Hurt / missing: no `?landmarks=0` switch to view the raw IPR body; context ran out once mid-task.
 - Setup change proposed: none.
+
+### 2026-12-04 — M4 — Side session part 3: Letná bank roads and paths
+- Outcome: partial, stopped by the user at the weekly limit; paths graded with roads, terrace side fix, bridgehead tunnel; the bridgehead tram junction dip and several hill path deviations remain (listed in STATUS).
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 20; large reads avoided via scratch probes (line profiles, steps, per-stage vertex heights) and drawn-ground sampling in Edge.
+- Rework: the path test was narrowed after nearest-edge sharing; the junction dip was first blamed on grading, a per-stage vertex probe showed the terrace.
+- Helped: the per-stage vertex probe (DEM, roads, paths, terrace) found the stage at once.
+- Hurt / missing: each check needs a 5-minute 14_pack rebuild; context ran out once.
+- Setup change proposed: a `pp.py` command that prints terrain heights at points after each terrain stage.

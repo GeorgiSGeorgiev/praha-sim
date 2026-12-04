@@ -170,6 +170,12 @@ describe('tunnel portals', () => {
     expect(big.z).toBeCloseTo(4.5, 1);
   });
 
+  it('joins mouths through a chain of neighbours, whatever their order', async () => {
+    const { clusterPortals } = await import('../../src/render/worker/ribbons');
+    const m = (z: number) => ({ x: 0, y: 10, z, dx: 1, dz: 0, w: 5.8, h: 7, hill: 20 });
+    expect(clusterPortals([m(0), m(20), m(10)]).length).toBe(1);
+  });
+
   it('keeps each track at its own offset in the merged portal', async () => {
     const { clusterPortals } = await import('../../src/render/worker/ribbons');
     const m = (z: number) => ({

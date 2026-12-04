@@ -86,13 +86,19 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
     const a = list[i]!;
     const group = [a];
     used[i] = 1;
-    for (let j = i + 1; j < list.length; j++) {
-      if (used[j]) continue;
-      const b = list[j]!;
-      if (a.dx * b.dx + a.dz * b.dz < MOUTH_JOIN_COS) continue;
-      if (group.some((m) => Math.hypot(m.x - b.x, m.z - b.z) < MOUTH_JOIN_M)) {
-        group.push(b);
-        used[j] = 1;
+    // transitively: a mouth near any member joins (one pass missed neighbours listed earlier than
+    // the member they are near; pack/portals.py find_portals does the same)
+    for (let grown = true; grown;) {
+      grown = false;
+      for (let j = i + 1; j < list.length; j++) {
+        if (used[j]) continue;
+        const b = list[j]!;
+        if (a.dx * b.dx + a.dz * b.dz < MOUTH_JOIN_COS) continue;
+        if (group.some((m) => Math.hypot(m.x - b.x, m.z - b.z) < MOUTH_JOIN_M)) {
+          group.push(b);
+          used[j] = 1;
+          grown = true;
+        }
       }
     }
     // the portal spans the group across its mean direction
@@ -314,7 +320,15 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
     const off = offsets(xs, zs, half);
     const yl: number[] = new Array(xs.length);
     const yr: number[] = new Array(xs.length);
+    // a track bed is level across: draped on its centreline, so a bank or a pier beside it (between
+    // two tunnel portals at Legerova) does not tilt the ballast up (user, 2026-12-04); roads keep
+    // their crossfall from the terrain under each edge
+    const level = L.kind[i] === LINE_KIND.rail;
     for (let k = 0; k < xs.length; k++) {
+      if (level) {
+        yl[k] = yr[k] = heightAt(g, xs[k]!, zs[k]!) + lift;
+        continue;
+      }
       yl[k] = heightAt(g, off[k * 4]!, off[k * 4 + 1]!) + lift;
       yr[k] = heightAt(g, off[k * 4 + 2]!, off[k * 4 + 3]!) + lift;
     }

@@ -426,3 +426,13 @@ Track whether that actually happens.
 - Helped: synthetic DEM in `test_steps.py`; look.mjs contact sheets in Edge.
 - Hurt / missing: Smart App Control blocked pandas 3.1.1 `sparse.pyd` (worked around with pandas 3.1.0 and `uv run --no-sync`); no tool to list portal positions with heights for screenshot targets.
 - Setup change proposed: none.
+
+### 2026-12-04 — M4 — Side session part 2: Legerova, Letná, Vítkov, Vltava, Dancing House, car lamps
+- Outcome: done for the listed items (95a9701, 27a6ea6, e424500, 4db059c, d0d4281); the Vítkov train is not re-checked in motion, and a few small wall stubs on Letná remain.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 40; large reads avoided via scratch probes (tunnel, step, water and Dancing House face probes over the gpkg layers) and `pp.py stats`.
+- Rework: the river filter first dropped every wall in the water (it would have lost the Kampa river wall), then changed to walls topped below the water level; Dancing House clipping needed a face-level probe before the cause (IPR 6-9 m taller than the OSM heights) was clear.
+- Helped: per-area probes printing IPR faces and line rows; three 5-minute 14_pack rebuilds.
+- Hurt / missing: no `?landmarks=0` switch to view the raw IPR body; context ran out once mid-task.
+- Setup change proposed: none.

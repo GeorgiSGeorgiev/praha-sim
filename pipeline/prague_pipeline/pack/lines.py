@@ -670,36 +670,61 @@ class TunnelHeights:
 
 
 def tunnel_heights(lines: pd.DataFrame, profiles, dem: Grid) -> TunnelHeights:
-    """Group the tunnel lines by connection and give each group its mouth heights from the profiles."""
+    """Group the tunnel lines by connection and give each group its mouth heights from the profiles.
+
+    Groups are per kind, and per class for rail (a road or metro tunnel touching a railway tunnel is
+    not one tube), and a mouth is a graded line's end flagged as a portal on the same kind. Before, every
+    tunnel in the pilot was one group and any graded line ending over it counted: Legerova's street
+    end 13 m behind the Vinohrady headwalls (222 m) lifted the railway tunnel 8 m within 21 m of the
+    portals, into the street, and the train stalled there (user, 2026-12-04). A group with no flagged
+    mouth falls back to every same-kind line end touching it."""
     from .grading import profile_height
 
     kind = lines["kind"].to_numpy()
+    cls = lines["cls"].to_numpy()
     rows = np.flatnonzero(np.isin(kind, [KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL]))
     group = np.full(len(lines), -1, dtype=np.int64)
     ends: dict[int, tuple[np.ndarray, np.ndarray]] = {}
     if not len(rows):
         return TunnelHeights(group, ends, dem)
-    geoms = lines["geometry"].to_numpy()[rows]
-    blobs = shapely.get_parts(shapely.union_all(shapely.buffer(geoms, 0.3)))
-    tree = shapely.STRtree(blobs)
-    way, blob = tree.query(geoms, predicate="intersects")
-    group[rows[way]] = blob
+    geoms_all = lines["geometry"].to_numpy()
+    blobs_all, blob_key = [], []
+    # rail splits by class (railway, tram, metro); a road tunnel may change class along its length
+    key = np.where(kind == KIND_RAIL_TUNNEL, cls, -1)
+    for kc in sorted({(int(kind[r]), int(key[r])) for r in rows}):
+        sub = rows[(kind[rows] == kc[0]) & (key[rows] == kc[1])]
+        blobs = shapely.get_parts(shapely.union_all(shapely.buffer(geoms_all[sub], 0.3)))
+        way, blob = shapely.STRtree(blobs).query(geoms_all[sub], predicate="intersects")
+        group[sub[way]] = blob + len(blobs_all)
+        blobs_all.extend(blobs)
+        blob_key.extend([kc] * len(blobs))
     if profiles is None or not len(profiles):
         return TunnelHeights(group, ends, dem)
-    # mouth heights: graded lines whose end touches a tunnel group
-    for b in np.unique(blob):
-        poly = blobs[b]
+    p_row = profiles.row
+    p_rail = profiles.rail
+    for b, poly in enumerate(blobs_all):
+        k, c = blob_key[b]
         cand = profiles.tree.query(poly, predicate="intersects")
-        pts, hs = [], []
+        flagged: tuple[list, list] = ([], [])
+        touching: tuple[list, list] = ([], [])
         for i in cand:
+            if p_rail is not None and bool(p_rail[i]) != (k == KIND_RAIL_TUNNEL):
+                continue
+            if c >= 0 and p_row is not None and int(cls[p_row[i]]) != c:
+                continue
             g = profiles.geoms[i]
-            for along in (0.0, float(profiles.length[i])):
+            for e, along in enumerate((0.0, float(profiles.length[i]))):
                 p = g.interpolate(along)
-                if shapely.intersects(poly, p):
-                    h = profile_height(profiles, np.array([i]), np.array([along]))[0]
-                    if np.isfinite(h):
-                        pts.append((p.x, p.y))
-                        hs.append(h)
+                if not shapely.intersects(poly, p):
+                    continue
+                h = profile_height(profiles, np.array([i]), np.array([along]))[0]
+                if not np.isfinite(h):
+                    continue
+                is_mouth = profiles.portal is not None and bool(profiles.portal[i, e])
+                for pts, hs in (flagged, touching) if is_mouth else (touching,):
+                    pts.append((p.x, p.y))
+                    hs.append(h)
+        pts, hs = flagged if flagged[0] else touching
         if pts:
-            ends[int(b)] = (np.array(pts), np.array(hs))
+            ends[b] = (np.array(pts), np.array(hs))
     return TunnelHeights(group, ends, dem)

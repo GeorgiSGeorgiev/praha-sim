@@ -108,3 +108,47 @@ def test_a_tunnel_passing_under_a_mouth_does_not_turn_its_portal_round():
     )
     (p,) = find_portals(lines)
     assert p.dx > 0.9  # into its own tunnel (east), not along the other one
+
+
+def test_mouths_join_one_portal_through_a_chain_of_neighbours():
+    # three tracks entering one tunnel, 10 m apart: the last is near only the middle one (listed last)
+    lines = _lines(
+        [
+            ([(-50, 0), (0, 0)], 1, False, True),
+            ([(-50, 20), (0, 20)], 1, False, True),
+            ([(-50, 10), (0, 10)], 1, False, True),
+            ([(0, 10), (300, 10)], 3, False, False),
+        ]
+    )
+    assert len(find_portals(lines)) == 1
+
+
+def test_a_neighbouring_portals_bank_never_refills_a_cutting():
+    a = Portal(0.0, 0.0, 1.0, 0.0, 6.0, 1, track=100.0)  # a wide portal and a narrow one beside it
+    b = Portal(0.0, 10.0, 1.0, 0.0, 2.9, 1, track=100.0)
+    x, z = np.array([-6.0, -10.0]), np.array([10.0, 10.0])  # in front of b, in a's bank zone
+    h = np.array([101.0, 101.0])
+    shape_terrain([a, b], h, x, z, cell=10.0)
+    assert np.all(h <= 100.0 + 1e-9)
+
+
+def test_tunnel_heights_come_from_the_portals_of_the_same_kind_not_any_line_ending_over_it():
+    from prague_pipeline.pack import grading
+    from prague_pipeline.pack import lines as ln
+    from prague_pipeline.terrain import Grid
+
+    dem = Grid(np.full((200, 200), 120.0, dtype=np.float32), -2000.0, 2000.0, 20.0)
+    rows = [
+        ([(-60, 0), (0, 0)], ln.KIND_RAIL, False, True),  # the track into the west mouth
+        ([(300, 0), (360, 0)], ln.KIND_RAIL, True, False),  # out of the east mouth
+        ([(0, 0), (300, 0)], ln.KIND_RAIL_TUNNEL, False, False),
+        ([(20, 40), (20, 0)], ln.KIND_ROAD, False, False),  # a street ending over the tunnel
+    ]
+    df = _lines(rows).assign(cls=1)
+    P = grading.profiles(df, dem)
+    P.h[:] = 100.0  # graded track at 100 m; the street (row 3) on the DEM at 120 m
+    street = int(np.flatnonzero(P.row == 3)[0])
+    P.h[P.start[street] : P.start[street] + P.count[street]] = 120.0
+    th = ln.tunnel_heights(df, P, dem)
+    hs = th.heights(2, np.array([[10.0, 0.0], [20.0, 0.0], [150.0, 0.0]]))
+    assert np.allclose(hs, 100.0, atol=0.01)  # level between the mouths, not lifted to the street

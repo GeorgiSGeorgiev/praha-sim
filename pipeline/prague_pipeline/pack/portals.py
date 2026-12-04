@@ -136,14 +136,18 @@ def find_portals(lines: pd.DataFrame) -> list[Portal]:
             continue
         group = [i]
         used[i] = True
-        for j in range(i + 1, len(mouths)):
-            if used[j] or mouths[j][2] != k or float(np.dot(dirs[i], dirs[j])) < 0.7:
-                continue
-            if any(
-                np.hypot(mouths[j][0] - mouths[g][0], mouths[j][1] - mouths[g][1]) < JOIN_M for g in group
-            ):
-                group.append(j)
-                used[j] = True
+        grown = True
+        while grown:  # transitively: a mouth near any member joins (one pass missed later neighbours)
+            grown = False
+            for j in range(i + 1, len(mouths)):
+                if used[j] or mouths[j][2] != k or float(np.dot(dirs[i], dirs[j])) < 0.7:
+                    continue
+                if any(
+                    np.hypot(mouths[j][0] - mouths[g][0], mouths[j][1] - mouths[g][1]) < JOIN_M for g in group
+                ):
+                    group.append(j)
+                    used[j] = True
+                    grown = True
         d = np.mean([dirs[g] for g in group], axis=0)
         d = d / (np.hypot(*d) or 1.0)
         r = np.array([-d[1], d[0]])
@@ -220,6 +224,16 @@ def shape_terrain(
             high = np.maximum(h[back], top)
             h[back] = h[back] * (1 - wgt) + high * wgt
             changed += int(back.sum())
+    # the cuttings' trenches again, last: a neighbouring portal's bank or backfill never refills one
+    # (the east Vinohrady portal's tracks climbed a ramp raised by the next portal's bank, 2026-12-04)
+    for p in portals:
+        if np.isfinite(p.track):
+            along = (x - p.x) * p.dx + (z - p.z) * p.dz
+            side = np.abs((x - p.x) * -p.dz + (z - p.z) * p.dx)
+            core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + (CUT_SIDE_M if p.cover else 0.5))
+            core &= h > p.track
+            h[core] = p.track
+            changed += int(core.sum())
     return changed
 
 

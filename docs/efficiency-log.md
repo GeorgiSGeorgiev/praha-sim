@@ -416,3 +416,13 @@ Track whether that actually happens.
   - Signal-head checks need the head positions first; the camera cannot get closer than about 20 m.
   - The overlap probe is noisy between runs (±40 % on one junction); two runs are needed.
 - Setup change proposed: none.
+
+### 2026-12-04 — M4 — Side session: Dancing House, river bridges, retaining walls, tunnel portals
+- Outcome: partial — Dancing House, bridges, wall steps and portals pushed (3797c3c, 5061627, fd16178, adcbebd); Legerova tunnel/train, Náplavka peds and Trojský most ends open.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 45; large reads avoided via `pp.py stats`, `pp.py deck-profile` and look.mjs contact sheets.
+- Rework: step detection tuned three times on real data (no step at Husitská, then a 37 m slab at Strahov from OSM walls and Petřín zig-zag paths, then fractioned walls); the context ran out once mid-task.
+- Helped: synthetic DEM in `test_steps.py`; look.mjs contact sheets in Edge.
+- Hurt / missing: Smart App Control blocked pandas 3.1.1 `sparse.pyd` (worked around with pandas 3.1.0 and `uv run --no-sync`); no tool to list portal positions with heights for screenshot targets.
+- Setup change proposed: none.

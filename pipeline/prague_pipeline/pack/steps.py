@@ -1,0 +1,497 @@
+"""Terrain steps: retaining walls between ground at two levels (user reports 2026-12-04).
+
+The terrain is one height grid (10 m cells at LOD 0), so a retaining wall between a street and the
+tracks below or above it (Husitská under the main station's yard, Legerova over the Vinohrady tunnel
+cutting, the quay walls above the Náplavka) became a slope 10-20 m wide, zig-zagging along the cell
+diagonals. A step is a polyline along such a wall. The renderer cuts the terrain cells along it, so
+each side keeps its own height, and closes the gap with a vertical wall (web
+render/worker/terrain-steps.ts). Steps come from:
+
+- pairs of lines side by side at different levels: a graded road or track (pack/grading.py) or a
+  footway (its own DEM profile) at least STEP_MIN_M above another one, running along each other,
+  where the DEM between their edges drops most of the way within WALL_RUN_M (a wall; the step stands
+  at that drop) or, where the edges are under NARROW_M apart, closer than RUN_PER_RISE x the height
+  difference (the step lies mid-way between them); of steps found by several pairs the nearest
+  pair's is kept;
+- OSM `barrier=retaining_wall` lines, with the DEM WALL_PROBE_M off each side as the two levels,
+  where no line pair already put a step within DEDUPE_M.
+
+Pieces of one wall are joined, top and bottom are smoothed along it (a level or steadily climbing
+terrace), and a step is cut where a road, path or track crosses it (a ramp between the levels). Near
+a step the terrain is terraced (`Terrace`): each side level with the top or the foot for one cell,
+eased back to the ground over the next ones.
+Polylines run with the upper side on the left: (b - a) x (p - a) > 0 in (x, z).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+import shapely
+
+from .. import osm
+from ..areas import TILE_SIZE
+from ..context import Context
+from ..terrain import Grid
+from .frame import to_scene
+from .grading import STEP_M, Profiles, profile_height, sample_dem
+
+KIND_STEP = 6
+STEP_MIN_M = 2.0  # lower levels side by side are a kerb or a bank, not a wall
+RUN_PER_RISE = 1.2  # less room between the edges than this x the height difference: a wall anyway
+GAP_MAX_M = 30.0  # farther apart, with the DEM showing a wall between them (WALL_SHARE)
+WALL_RUN_M = 5.0  # a wall drops at least WALL_SHARE of the height difference within this run
+WALL_SHARE = 0.55  # (a 1:1.5 bank drops 0.4 of it over 5 m; DEM cells are 5 m)
+DUP_M = 6.0
+JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are joined (no fractions)
+JOIN_COS = 0.8
+LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
+# the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
+# Petřín slope, 37 m apart in height 20 m apart, became one green cliff (user check 2026-12-04)
+NARROW_M = 6.0
+STEP_MAX_M = 25.0  # deeper is a hillside or a valley side, not one wall (estimate)
+GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
+REACH_M = 25.0
+PARALLEL_COS = 0.8  # the two lines run along each other (about 37° at most)
+BESIDE_SIN = 0.7  # the other line lies beside this one, not ahead of it
+BAND_CLEAR_M = 0.45  # a step point this close to a third line's edge is inside it: dropped
+MIN_LEN_M = 8.0
+RUN_BREAK = 4  # a run of samples breaks after this many missing ones (16 m: one weak DEM sample is no gap)
+WALL_PROBE_M = 5.0
+WALL_MIN_M = 1.5
+# more than this across a mapped wall is the hillside it stands on (the DEM probes reach past the
+# wall): a 37 m slab stood in the Strahov gardens. Prague retaining walls are lower (estimate).
+WALL_MAX_M = 12.0
+DEDUPE_M = 8.0
+CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
+# each side of a wall is a level platform (the wall raises one side and holds the other low, user
+# 2026-12-04): level with the wall's top or foot for two cells, eased back to the ground by four
+TERRACE_CELLS, TERRACE_MAX_M = 4.0, 40.0
+TERRACE_FLAT_CELLS = 2.0
+STEP_LODS = (0, 1)
+
+
+@dataclass
+class Step:
+    xz: np.ndarray  # (k, 2) scene metres, upper side on the left
+    top: np.ndarray  # (k,) m Bpv
+    bottom: np.ndarray
+    source: str  # "lines" or "osm"
+
+
+def _merge(a: Profiles, b: Profiles | None) -> Profiles:
+    if b is None or not len(b):
+        return a
+    geoms = np.concatenate([a.geoms, b.geoms])
+    return Profiles(
+        geoms,
+        np.concatenate([a.half, b.half]),
+        np.concatenate([a.start, b.start + len(a.h)]),
+        np.concatenate([a.count, b.count]),
+        np.concatenate([a.length, b.length]),
+        np.concatenate([a.h, b.h]),
+        shapely.STRtree(geoms),
+    )
+
+
+def _dirs(geoms: np.ndarray, along: np.ndarray, length: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    p1 = shapely.line_interpolate_point(geoms, np.minimum(along + 1.0, length))
+    p0 = shapely.line_interpolate_point(geoms, np.maximum(along - 1.0, 0.0))
+    dx, dz = shapely.get_x(p1) - shapely.get_x(p0), shapely.get_y(p1) - shapely.get_y(p0)
+    n = np.hypot(dx, dz)
+    n[n == 0] = 1.0
+    return dx / n, dz / n
+
+
+def _orient(xz: np.ndarray, top: np.ndarray, bottom: np.ndarray, up: np.ndarray) -> tuple:
+    """Reverse the run when its upper side (points `up`) lies on the right."""
+    d = np.diff(xz, axis=0)
+    rel = up[:-1] - xz[:-1]
+    if float((d[:, 0] * rel[:, 1] - d[:, 1] * rel[:, 0]).sum()) < 0:
+        return xz[::-1].copy(), top[::-1].copy(), bottom[::-1].copy()
+    return xz, top, bottom
+
+
+def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
+    """Steps between lines side by side at different levels (`levels`: graded roads and tracks
+    merged with footway profiles)."""
+    L = levels
+    if not len(L):
+        return []
+    line_of = np.repeat(np.arange(len(L)), L.count)
+    k = np.arange(int(L.count.sum())) - L.start[line_of]
+    along = np.minimum(k * STEP_M, L.length[line_of])
+    pts = shapely.line_interpolate_point(L.geoms[line_of], along)
+    ha = L.h
+    si, lb = L.tree.query(pts, predicate="dwithin", distance=REACH_M)
+    a = line_of[si]
+    keep = lb != a
+    si, lb, a = si[keep], lb[keep], a[keep]
+    if not len(si):
+        return []
+    sb = shapely.line_locate_point(L.geoms[lb], pts[si])
+    pb = shapely.line_interpolate_point(L.geoms[lb], sb)
+    ax, az = shapely.get_x(pts[si]), shapely.get_y(pts[si])
+    bx, bz = shapely.get_x(pb), shapely.get_y(pb)
+    d = np.hypot(bx - ax, bz - az)
+    d[d == 0] = 1e-9
+    gap = d - L.half[a] - L.half[lb]
+    hb = profile_height(L, lb, sb)
+    dh = ha[si] - hb
+    uax, uaz = _dirs(L.geoms[a], along[si], L.length[a])
+    ubx, ubz = _dirs(L.geoms[lb], sb, L.length[lb])
+    tx, tz = (bx - ax) / d, (bz - az) / d
+    ok = (
+        np.isfinite(dh)
+        & (dh >= STEP_MIN_M)
+        & (gap >= GAP_MIN_M)
+        & (gap <= GAP_MAX_M)
+        & (np.abs(uax * ubx + uaz * ubz) >= PARALLEL_COS)
+        & (np.abs(uax * tz - uaz * tx) >= BESIDE_SIN)
+    )
+    si, lb, a, gap, hb, dh = si[ok], lb[ok], a[ok], gap[ok], hb[ok], dh[ok]
+    ax, az, tx, tz = ax[ok], az[ok], tx[ok], tz[ok]
+    # the DEM between the edges: a wall drops most of the way within WALL_RUN_M (lidar shows it), a
+    # bank spreads the drop over its whole width; the step stands where the DEM drops fastest
+    off0 = L.half[a]
+    s_m = np.arange(int(GAP_MAX_M) + 1, dtype=float)
+    px = (ax + tx * off0)[:, None] + tx[:, None] * s_m
+    pz = (az + tz * off0)[:, None] + tz[:, None] * s_m
+    D = sample_dem(dem, px.ravel(), pz.ravel()).reshape(px.shape) if dem is not None else px * np.nan
+    D[s_m[None, :] > gap[:, None]] = np.nan
+    w = int(WALL_RUN_M)
+    drop = D[:, :-w] - D[:, w:]
+    has = np.isfinite(drop).any(axis=1)
+    best = np.zeros(len(gap), dtype=int)
+    best[has] = np.nanargmax(drop[has], axis=1)
+    d_run = np.where(has, np.nanmax(np.where(np.isfinite(drop), drop, -np.inf), axis=1), 0.0)
+    wall = d_run >= WALL_SHARE * dh
+    keep = (wall | ((gap <= RUN_PER_RISE * dh) & (gap <= NARROW_M))) & (dh <= STEP_MAX_M)
+    off = np.where(wall, off0 + best + w / 2, off0 + gap / 2)
+    si, lb, a, hb, gap, off = si[keep], lb[keep], a[keep], hb[keep], gap[keep], off[keep]
+    ax, az, tx, tz = ax[keep], az[keep], tx[keep], tz[keep]
+    qx, qz = ax + tx * off, az + tz * off
+    # a step point inside a third line's band (a track between this one and the edge) is not the wall
+    q = shapely.points(qx, qz)
+    qi, ql = L.tree.query(q, predicate="dwithin", distance=float(L.half.max()) + BAND_CLEAR_M)
+    inside = (
+        (shapely.distance(q[qi], L.geoms[ql]) - L.half[ql] < BAND_CLEAR_M) & (ql != a[qi]) & (ql != lb[qi])
+    )
+    bad = np.zeros(len(q), dtype=bool)
+    bad[qi[inside]] = True
+    keep = ~bad
+    si, lb, a, hb, ax, az, qx, qz, gap = (v[keep] for v in (si, lb, a, hb, ax, az, qx, qz, gap))
+    runs: list[tuple[float, Step]] = []
+    order = np.lexsort((k[si], lb, a))
+    si, lb, a, hb, ax, az, qx, qz, gap = (v[order] for v in (si, lb, a, hb, ax, az, qx, qz, gap))
+    ks = k[si]
+    brk = np.r_[True, (a[1:] != a[:-1]) | (lb[1:] != lb[:-1]) | (ks[1:] - ks[:-1] > RUN_BREAK), True]
+    edges = np.flatnonzero(brk)
+    for s, e in zip(edges[:-1], edges[1:], strict=True):
+        if e - s < 3:
+            continue
+        xz = np.column_stack([qx[s:e], qz[s:e]])
+        if len(xz) >= 5:  # a running mean over five points takes out the zig-zag of the samples
+            xz[2:-2] = (xz[:-4] + xz[1:-3] + xz[2:-2] + xz[3:-1] + xz[4:]) / 5
+        if float(np.hypot(*np.diff(xz, axis=0).T).sum()) < MIN_LEN_M:
+            continue
+        up = np.column_stack([ax[s:e], az[s:e]])
+        xz, top, bottom = _orient(xz, ha[si[s:e]].copy(), hb[s:e].copy(), up)
+        runs.append((float(gap[s:e].mean()), Step(xz, top, bottom, "lines")))
+    return _join(_dedupe([st for _, st in sorted(runs, key=lambda r: r[0])]))
+
+
+def _dedupe(steps: list[Step]) -> list[Step]:
+    """Drop the points of a step within DUP_M of a step taken before it (the nearest pair first):
+    the farther tracks of a yard found the same wall as the track at its edge."""
+    out: list[Step] = []
+    taken: list[shapely.LineString] = []
+    for st in steps:
+        if taken:
+            near = shapely.dwithin(shapely.multilinestrings(taken), shapely.points(st.xz), DUP_M)
+        else:
+            near = np.zeros(len(st.xz), dtype=bool)
+        brk = np.flatnonzero(np.diff(np.r_[0, (~near).astype(int), 0]))
+        for a, b in zip(brk[::2], brk[1::2], strict=True):
+            if b - a < 3:
+                continue
+            part = Step(st.xz[a:b], st.top[a:b], st.bottom[a:b], st.source)
+            if float(np.hypot(*np.diff(part.xz, axis=0).T).sum()) >= MIN_LEN_M:
+                out.append(part)
+                taken.append(shapely.LineString(part.xz))
+    return out
+
+
+def _level(st: Step) -> Step:
+    """Top and bottom as a running mean along the wall: the ground above it is level or climbs
+    steadily, not with every bump of the profile samples."""
+    n = min(LEVEL_N, len(st.xz) // 2 * 2 - 1)
+    if n < 3:
+        return st
+    k = np.ones(n) / n
+    pad = n // 2
+    top = np.convolve(np.pad(st.top, pad, mode="edge"), k, mode="valid")
+    bottom = np.convolve(np.pad(st.bottom, pad, mode="edge"), k, mode="valid")
+    return Step(st.xz, top, np.minimum(bottom, top - 0.5), st.source)
+
+
+def _join(steps: list[Step]) -> list[Step]:
+    """Join pieces of one wall: the end of one within JOIN_M of the start of another, both heading
+    on along the gap (the upper side stays on the left). A run broke wherever the DEM or a third line
+    hid the wall for a few samples, and the wall stood in fractions (user 2026-12-04)."""
+    steps = list(steps)
+    joined = True
+    while joined and len(steps) > 1:
+        joined = False
+        starts = shapely.points([s.xz[0] for s in steps])
+        tree = shapely.STRtree(starts)
+        for i, a in enumerate(steps):
+            if a is None:
+                continue
+            end = a.xz[-1]
+            da = a.xz[-1] - a.xz[-2]
+            for j in tree.query(shapely.Point(end), predicate="dwithin", distance=JOIN_M):
+                b = steps[j]
+                if j == i or b is None:
+                    continue
+                db = b.xz[1] - b.xz[0]
+                gap = b.xz[0] - end
+                cos = float(da @ db) / (float(np.hypot(*da) * np.hypot(*db)) or 1.0)
+                g = float(np.hypot(*gap))
+                if cos < JOIN_COS or (
+                    g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
+                ):
+                    continue
+                steps[i] = Step(
+                    np.vstack([a.xz, b.xz]),
+                    np.r_[a.top, b.top],
+                    np.r_[a.bottom, b.bottom],
+                    a.source,
+                )
+                steps[j] = None
+                joined = True
+                break
+        steps = [s for s in steps if s is not None]
+    return steps
+
+
+def read_osm_walls(ctx: Context, bbox_5514: tuple[float, float, float, float]) -> np.ndarray:
+    """OSM `barrier=retaining_wall` lines in the scene frame."""
+    df = osm.read(osm.fetch(ctx), "lines", bbox_5514, "barrier = 'retaining_wall'")
+    if not len(df):
+        return np.zeros(0, dtype=object)
+    g = to_scene(df.geometry.to_numpy())
+    return g[~shapely.is_empty(g)]
+
+
+def from_walls(walls: np.ndarray, dem: Grid, near: list[Step]) -> list[Step]:
+    """Steps along mapped retaining walls, the DEM off each side as the levels; parts within
+    DEDUPE_M of a step from `near` (the line pairs) are left to that one."""
+    taken = shapely.STRtree([shapely.LineString(s.xz) for s in near]) if near else None
+    out: list[Step] = []
+    for g in shapely.get_parts(walls):
+        if g.geom_type != "LineString" or g.length < MIN_LEN_M:
+            continue
+        n = max(int(np.ceil(g.length / STEP_M)), 2)
+        s = np.linspace(0.0, g.length, n + 1)
+        p = shapely.line_interpolate_point(g, s)
+        x, z = shapely.get_x(p), shapely.get_y(p)
+        ux, uz = _dirs(np.full(len(s), g, dtype=object), s, np.full(len(s), g.length))
+        nx, nz = -uz, ux  # left of travel: (u x n) > 0
+        hl = sample_dem(dem, x + nx * WALL_PROBE_M, z + nz * WALL_PROBE_M)
+        hr = sample_dem(dem, x - nx * WALL_PROBE_M, z - nz * WALL_PROBE_M)
+        rise = np.abs(hl - hr)
+        ok = np.isfinite(hl) & np.isfinite(hr) & (rise >= WALL_MIN_M) & (rise <= WALL_MAX_M)
+        if taken is not None:
+            near_pt = np.zeros(len(p), dtype=bool)
+            near_pt[taken.query(p, predicate="dwithin", distance=DEDUPE_M)[0]] = True
+            ok &= ~near_pt
+        brk = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
+        for a, b in zip(brk[::2], brk[1::2], strict=True):
+            if b - a < 3:
+                continue
+            xz = np.column_stack([x[a:b], z[a:b]])
+            top, bottom = np.maximum(hl[a:b], hr[a:b]), np.minimum(hl[a:b], hr[a:b])
+            if float(np.median(hl[a:b] - hr[a:b])) < 0:  # upper side on the right: reverse
+                xz, top, bottom = xz[::-1].copy(), top[::-1].copy(), bottom[::-1].copy()
+            if float(np.hypot(*np.diff(xz, axis=0).T).sum()) >= MIN_LEN_M:
+                out.append(Step(xz, top, bottom, "osm"))
+    return out
+
+
+def _resample(step: Step, part: shapely.LineString) -> Step | None:
+    xz = np.asarray(part.coords)[:, :2]
+    if len(xz) < 2 or part.length < MIN_LEN_M:
+        return None
+    line = shapely.LineString(step.xz)
+    cum = np.r_[0.0, np.cumsum(np.hypot(*np.diff(step.xz, axis=0).T))]
+    s = shapely.line_locate_point(line, shapely.points(xz))
+    if s[-1] < s[0]:  # keep the original direction (upper side left)
+        xz, s = xz[::-1].copy(), s[::-1].copy()
+    return Step(xz, np.interp(s, cum, step.top), np.interp(s, cum, step.bottom), step.source)
+
+
+def clear_crossings(steps: list[Step], lines: pd.DataFrame) -> tuple[list[Step], int]:
+    """Cut steps where a ground road, path or track crosses them (a ramp between the two levels)."""
+    if not steps:
+        return steps, 0
+    kind = lines["kind"].to_numpy()
+    sel = np.isin(kind, (0, 1)) & ~lines["bridge"].to_numpy(dtype=bool)
+    geoms = lines["geometry"].to_numpy()[sel]
+    half = lines["width_m"].to_numpy(dtype=float)[sel] / 2
+    tree = shapely.STRtree(geoms)
+    out, cuts = [], 0
+    for st in steps:
+        g = shapely.LineString(st.xz)
+        hit = tree.query(g, predicate="crosses")
+        if not len(hit):
+            out.append(st)
+            continue
+        cuts += len(hit)
+        hole = shapely.union_all(shapely.buffer(geoms[hit], half[hit] + CROSS_CLEAR_M))
+        for part in shapely.get_parts(shapely.difference(g, hole)):
+            if part.geom_type == "LineString":
+                r = _resample(st, part)
+                if r is not None:
+                    out.append(r)
+    return out, cuts
+
+
+def find(
+    graded: Profiles | None,
+    paths: Profiles | None,
+    walls: np.ndarray,
+    dem: Grid,
+    lines: pd.DataFrame,
+    portals: list | None = None,
+) -> tuple[list[Step], dict]:
+    """All steps (line pairs, then mapped retaining walls), cut at crossings, and one behind each
+    tunnel portal's headwall."""
+    base = graded if graded is not None and len(graded) else paths
+    derived = from_lines(_merge(base, paths if base is graded else None), dem) if base is not None else []
+    mapped = from_walls(walls, dem, derived) if len(walls) else []
+    steps, cuts = clear_crossings([_level(s) for s in derived + _join(mapped)], lines)
+    at_portals = from_portals(portals or [])
+    steps += at_portals
+    counts = {
+        "from_lines": len(derived),
+        "from_osm_walls": len(mapped),
+        "osm_retaining_walls": len(walls),
+        "crossings_cut": cuts,
+        "portal_headwalls": len(at_portals),
+        "kept": len(steps),
+        "length_m": round(sum(float(np.hypot(*np.diff(s.xz, axis=0).T).sum()) for s in steps)),
+        "x_z_height_largest": [
+            [
+                round(float(s.xz[:, 0].mean())),
+                round(float(s.xz[:, 1].mean())),
+                round(float((s.top - s.bottom).max()), 1),
+            ]
+            for s in sorted(steps, key=lambda s: -float((s.top - s.bottom).max()))[:12]
+        ],
+    }
+    return steps, counts
+
+
+def from_portals(portals: list) -> list[Step]:
+    """A step along the back of each portal's headwall: the hill over the tube (pack/portals.py) starts
+    right behind the wall and the cutting in front stays at track level, so the black opening sits in
+    the hill and no terrain cell slopes between them (user, 2026-12-04). The renderer draws no wall
+    for these (the headwall is the wall); flagged by source "portal" and line class 1."""
+    from .portals import COVER_M, WALL_SIDE_M, WALL_T_M
+
+    out = []
+    for p in portals:
+        if not np.isfinite(p.track):
+            continue
+        rx, rz = -p.dz, p.dx
+        w = p.half + WALL_SIDE_M
+        cx, cz = p.x + p.dx * WALL_T_M, p.z + p.dz * WALL_T_M
+        u = np.linspace(w, -w, max(2, int(np.ceil(2 * w / 2.0)) + 1))  # right to left: the hill on the left
+        xz = np.column_stack([cx + rx * u, cz + rz * u])
+        out.append(Step(xz, np.full(len(u), p.crown + COVER_M), np.full(len(u), p.track), "portal"))
+    return out
+
+
+class Terrace:
+    """Steps indexed for terracing terrain grids."""
+
+    def __init__(self, steps: list[Step]):
+        steps = [s for s in steps if s.source != "portal"]  # pack/portals.py shapes those levels
+        self.steps = steps
+        self.geoms = np.array([shapely.LineString(s.xz) for s in steps], dtype=object)
+        self.cum = [np.r_[0.0, np.cumsum(np.hypot(*np.diff(s.xz, axis=0).T))] for s in steps]
+        self.tree = shapely.STRtree(self.geoms) if len(steps) else None
+
+    def apply(self, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
+        """Vertices within reach of a step (beside it, not past its ends) take its top (upper side)
+        or bottom (lower side) for one cell, then ease back to their own height (in place; returns
+        how many changed)."""
+        if self.tree is None or not len(h):
+            return 0
+        reach = min(TERRACE_CELLS * cell, TERRACE_MAX_M)
+        pts = shapely.points(x, z)
+        vi, si = self.tree.query(pts, predicate="dwithin", distance=reach)
+        if not len(vi):
+            return 0
+        d = shapely.distance(pts[vi], self.geoms[si])
+        order = np.lexsort((d, vi))
+        first = np.r_[True, vi[order][1:] != vi[order][:-1]]
+        vi, si = vi[order][first], si[order][first]
+        d_of = np.zeros(len(h))
+        d_of[vi] = d[order][first]
+        changed = 0
+        for s in np.unique(si):
+            v = vi[si == s]
+            g, cum, st = self.geoms[s], self.cum[s], self.steps[s]
+            along = shapely.line_locate_point(g, pts[v])
+            inner = (along > 0.05) & (along < g.length - 0.05)
+            v, along = v[inner], along[inner]
+            if not len(v):
+                continue
+            ux, uz = _dirs(np.full(len(v), g, dtype=object), along, np.full(len(v), g.length))
+            p = shapely.line_interpolate_point(g, along)
+            rx, rz = x[v] - shapely.get_x(p), z[v] - shapely.get_y(p)
+            upper = ux * rz - uz * rx > 0
+            top, bottom = np.interp(along, cum, st.top), np.interp(along, cum, st.bottom)
+            # each side level with the wall's top or foot, then eased back to the ground
+            flat = min(TERRACE_FLAT_CELLS * cell, TERRACE_MAX_M / 2)
+            t = np.clip((d_of[v] - flat) / max(reach - flat, 1e-6), 0.0, 1.0)
+            wgt = 1.0 - t * t * (3.0 - 2.0 * t)
+            target = np.where(upper, top, bottom)
+            new = h[v] * (1.0 - wgt) + target * wgt
+            # never across the wall: the upper side stays above the foot, the lower below the top
+            new = np.where(upper, np.maximum(new, bottom + 0.5 * (top - bottom)), np.minimum(new, top))
+            new = np.where(wgt >= 1.0, target, new)
+            changed += int((np.abs(new - h[v]) > 0.01).sum())
+            h[v] = new
+        return changed
+
+
+def add_to_tiles(tiles: dict, steps: list[Step], lod: int, cell: float) -> int:
+    """Each step, clipped to every tile it reaches (with a two-cell margin, so the bordered terrain
+    grid sees it), as a kind 6 line; LOD 0 and 1 only."""
+    from .lines import TileLine
+
+    if lod not in STEP_LODS:
+        return 0
+    n = 0
+    m = 2 * cell
+    for st in steps:
+        g = shapely.LineString(st.xz)
+        x0, z0, x1, z1 = g.bounds
+        for tx in range(int(np.floor((x0 - m) / TILE_SIZE)), int(np.floor((x1 + m) / TILE_SIZE)) + 1):
+            for tz in range(int(np.floor((z0 - m) / TILE_SIZE)), int(np.floor((z1 + m) / TILE_SIZE)) + 1):
+                box = shapely.box(
+                    tx * TILE_SIZE - m, tz * TILE_SIZE - m, (tx + 1) * TILE_SIZE + m, (tz + 1) * TILE_SIZE + m
+                )
+                cls = 1 if st.source == "portal" else 0  # 1: no wall drawn (a portal's headwall)
+                for part in shapely.get_parts(shapely.intersection(g, box)):
+                    if part.geom_type == "LineString" and part.length > 0.5:
+                        tiles.setdefault((tx, tz), []).append(
+                            TileLine(KIND_STEP, cls, 0, 0.0, np.asarray(part.coords)[:, :2], None)
+                        )
+                        n += 1
+    return n

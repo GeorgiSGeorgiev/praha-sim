@@ -36,6 +36,7 @@ from ..pack import (
     rail_prune,
     sim_pack,
     slabs,
+    steps,
     tram_join,
     underpass,
     walls,
@@ -46,6 +47,7 @@ from ..pack import lines as ln
 from ..pack.classes import use_from_places
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer
+from ..pack.terrain_tiles import LOD_CELL
 from ..pack.tiles import LODS, Inputs, build_tile, tiles_for_area
 from ..terrain import load_dem
 
@@ -177,6 +179,15 @@ def run(ctx: Context) -> StageReport:
     rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
+    # retaining walls between ground at two levels: the terrain is cut along them (pack/steps.py)
+    step_list, rep.counts["terrain_steps"] = steps.find(
+        profiles,
+        grading.profiles(lines, dem, paths=True),
+        steps.read_osm_walls(ctx, area_bbox(ctx, TILE_BUFFER)),
+        dem,
+        lines,
+        getattr(profiles, "portals", None),
+    )
     row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
     notable_rows: dict[str, list[int]] = {}
     for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
@@ -217,6 +228,7 @@ def run(ctx: Context) -> StageReport:
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
     for lod, per_tile in per_lod.items():
         slabs.add_to_tiles(per_tile, slab_list, lod)
+        steps.add_to_tiles(per_tile, step_list, lod, LOD_CELL[lod])
     rep.counts["deck_slabs"] = {
         "count": len(slab_list),
         "x_z_verts": [[round(float(c)) for c in r.mean(axis=0)] + [len(r)] for _, r, _ in slab_list][:30],
@@ -241,6 +253,7 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
     inp.profiles = profiles
+    inp.terrace = steps.Terrace(step_list)
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
     rep.counts["vineyards"] = int(vine.sum())

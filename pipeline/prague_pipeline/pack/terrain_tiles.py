@@ -70,12 +70,16 @@ def tile_terrain(
     lod: int,
     pieces: list[tuple[object, float]],
     profiles: Profiles | None = None,
+    terrace: object | None = None,
 ) -> tuple[np.ndarray, int]:
     """Heights (m Bpv, float) of the bordered grid and n (vertices per side, without border):
-    DEM, graded under roads and rails (pack/grading.py), carved under water away from the shore."""
+    DEM, graded under roads and rails (pack/grading.py), terraced beside retaining walls (pack/steps.py),
+    carved under water away from the shore."""
     cell = LOD_CELL[lod]
     x, z, n = grid_xz(tx, tz, cell)
     h = sample_dem(dem, x, z)
     grade(profiles, h, x, z, cell)
+    if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
+        terrace.apply(h, x, z, cell)
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

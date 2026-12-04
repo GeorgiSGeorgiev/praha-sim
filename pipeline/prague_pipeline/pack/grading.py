@@ -83,16 +83,23 @@ def _smooth(v: np.ndarray, rail: bool = False) -> np.ndarray:
     return _running(_running(v, MEDIAN_N, np.median), MEAN_N, np.mean)
 
 
-def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
-    """Profiles for ground roads (class <= GRADE_MAX_ROAD_CLASS) and all ground rail lines.
+PATH_CLASSES = (10, 11, 12, 13)  # pedestrian, footway, cycleway, path: levels for terrain steps only
+
+
+def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
+    """Profiles for ground roads (class <= GRADE_MAX_ROAD_CLASS) and all ground rail lines; with
+    `paths`, for ground footways and paths instead (not graded: pack/steps.py uses them as levels).
 
     `lines` is the prepared table of pack/lines.py (scene geometry, kind, cls, bridge, width_m).
     """
     kind = lines["kind"].to_numpy()
     cls = lines["cls"].to_numpy()
-    sel = ~lines["bridge"].to_numpy(dtype=bool) & (
-        ((kind == KIND_ROAD) & (cls <= GRADE_MAX_ROAD_CLASS)) | (kind == KIND_RAIL)
-    )
+    if paths:
+        sel = ~lines["bridge"].to_numpy(dtype=bool) & (kind == KIND_ROAD) & np.isin(cls, PATH_CLASSES)
+    else:
+        sel = ~lines["bridge"].to_numpy(dtype=bool) & (
+            ((kind == KIND_ROAD) & (cls <= GRADE_MAX_ROAD_CLASS)) | (kind == KIND_RAIL)
+        )
     geoms = lines["geometry"].to_numpy()[sel]
     width = lines["width_m"].to_numpy(dtype=float)[sel]
     ok = ~shapely.is_empty(geoms) & (shapely.length(geoms) > 0.5)
@@ -122,6 +129,11 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
         s, n = start[i], count[i]
         h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]))
     portal = None
+    if paths:
+        P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
+        P.rail = is_rail
+        P.row = np.flatnonzero(sel)[ok]
+        return P
     if "portal_start" in lines and "portal_end" in lines:
         ps = lines["portal_start"].to_numpy(dtype=bool)[sel][ok]
         pe = lines["portal_end"].to_numpy(dtype=bool)[sel][ok]
@@ -131,7 +143,7 @@ def profiles(lines: pd.DataFrame, dem: Grid) -> Profiles:
             seg = h[start[i] : start[i] + count[i]]
             for at_end in (False, True):
                 if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
-                    _approach(seg, at_end, float(grade_max[i]))
+                    _approach(seg, at_end, float(grade_max[i]), flat=bool(grade_max[i] == RAIL_GRADE_MAX))
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
@@ -163,10 +175,12 @@ def _portals(lines: pd.DataFrame, P: Profiles) -> list:
 RAIL_GRADE_MAX = 0.035  # a track never climbs faster than this towards a tunnel mouth
 ROAD_GRADE_MAX = 0.08
 APPROACH_M = 60.0
+RAIL_LEVEL_M = 16.0  # a track runs level this far before its tunnel mouth (user, 2026-12-04) ...
+RAIL_EASE_M = 16.0  # ... and eases back to its approach grade over this distance
 PORTAL_APRON_M = 6.0  # graded ground past a tunnel mouth (at least one terrain cell)
 
 
-def _approach(seg: np.ndarray, at_end: bool, grade: float) -> None:
+def _approach(seg: np.ndarray, at_end: bool, grade: float, flat: bool = False) -> None:
     """Approach to a tunnel mouth (in place): the DEM there is the hill over the tunnel, so the profile
     rose up the slope; from APPROACH_M before the mouth it may only climb at the line's grade limit,
     so the track runs on at its approach grade into a cutting."""
@@ -176,6 +190,11 @@ def _approach(seg: np.ndarray, at_end: bool, grade: float) -> None:
     ref = v[k]
     for j in range(k - 1, -1, -1):
         v[j] = min(v[j], ref + grade * (k - j) * STEP_M)
+    if flat:  # tracks: level into the portal, so the rails inside the tube run flat
+        a, b = int(RAIL_LEVEL_M / STEP_M), int((RAIL_LEVEL_M + RAIL_EASE_M) / STEP_M)
+        for j in range(1, min(n, b)):
+            t = 0.0 if j <= a else (j - a) / (b - a)
+            v[j] = v[0] + (v[j] - v[0]) * t
 
 
 DECK_JOIN_M = 3.0  # a ground line ending this close to a slab deck's end meets it
@@ -331,11 +350,17 @@ def _grade_lines(P: Profiles, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     blend = min(BLEND_CELLS * cell, BLEND_MAX_M)
     reach = float(P.half.max()) + flat + blend
     pts = shapely.points(x, z)
-    idx, dist = P.tree.query_nearest(pts, max_distance=reach, return_distance=True, all_matches=False)
-    if not len(dist):
+    # each vertex follows the line whose edge is nearest (not its centreline): a wide road beside a
+    # narrow track keeps its whole carriageway, and the switch between them lies mid-way between their
+    # edges, where pack/steps.py puts a terrain step when they are at different levels
+    vi, li = P.tree.query(pts, predicate="dwithin", distance=reach)
+    if not len(vi):
         return 0
-    v, line = idx
-    edge = dist - P.half[line]  # distance beyond the carriageway edge (negative on the road)
+    e = shapely.distance(pts[vi], P.geoms[li]) - P.half[li]
+    order = np.lexsort((e, vi))
+    first = np.r_[True, vi[order][1:] != vi[order][:-1]]
+    v, line = vi[order][first], li[order][first]
+    edge = e[order][first]  # distance beyond the carriageway edge (negative on the road)
     near = edge <= flat + blend
     v, line, edge = v[near], line[near], edge[near]
     if not len(v):

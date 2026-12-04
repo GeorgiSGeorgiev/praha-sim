@@ -37,6 +37,7 @@ class Inputs:
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
+    terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
 
 
 def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
@@ -92,7 +93,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
     """Returns {lod: gzip bytes} and summary info for index.json."""
     water_here = inp.water.get((tx, tz), [])
     near = _near_water(inp, tx, tz)
-    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near, inp.profiles) for lod in LODS}
+    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near, inp.profiles, inp.terrace) for lod in LODS}
     rows = inp.rows_by_tile.get((tx, tz), np.empty(0, dtype=np.int64))
     rows_lod = {lod: bp.select(inp.buildings, rows, lod) for lod in LODS}
     elev = [terrain[lod][0] for lod in LODS]

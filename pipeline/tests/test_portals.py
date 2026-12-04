@@ -44,7 +44,7 @@ def test_cover_rises_behind_the_headwall_and_the_cutting_stays_at_track_level():
     h = np.array([104.0, 101.0, 101.0, 101.0])
     shape_terrain([p], h, x, z, cell=10.0)
     assert h[0] == 100.0  # in front: cut down to the track
-    assert h[1] == 101.0  # right behind the wall (within one cell): left alone
+    assert h[1] == 107.5  # right behind the wall: the hill (a terrain step runs along the wall)
     assert h[2] >= p.crown + 2.0 - 1e-6  # over the tube: crown plus cover
     assert h[3] == 101.0  # far to the side: untouched
 

@@ -37,6 +37,7 @@ SHOULDER_M = 5.0  # the cover reaches this far beyond the opening on each side
 COVER_DEPTH_M = 30.0  # how far into the hill the cover is enforced
 CUT_M = 14.0  # cutting at track level in front of the headwall
 CUT_SIDE_M = 2.5  # the cutting reaches this far beyond the opening (the wing walls stand there)
+STEP_CELL_MAX_M = 20.0  # grids this fine carry the headwall steps (pack/steps.py STEP_LODS 0 and 1)
 BLEND_M = 8.0  # cover and cutting blend back to the DEM over this distance
 TREE_CLEAR_M = 6.0  # trees closer than this to the portal's footprint are removed
 WALL_T_M = 0.9  # headwall thickness (web tunnel-portal.ts WALL_T)
@@ -173,7 +174,7 @@ def shape_terrain(
         # (a tube under other lines gets a narrow trench only: the lines beside it keep their ground)
         cut_w = p.half + (CUT_SIDE_M if p.cover else 0.5)
         blend = BLEND_M if p.cover else 3.0
-        front = (along <= 0.5) & (along > -(CUT_M + blend)) & (side < cut_w + blend)
+        front = (along < WALL_T_M) & (along > -(CUT_M + blend)) & (side < cut_w + blend)
         if front.any():
             fa = np.clip((-(along[front]) - CUT_M) / blend, 0, 1)
             fs = np.clip((side[front] - cut_w) / blend, 0, 1)
@@ -194,8 +195,10 @@ def shape_terrain(
             raised = np.maximum(h[idx], h[idx] + (target - h[idx]) * ws * wa)
             changed += int((raised > h[idx] + 0.01).sum())
             h[idx] = raised
-        # the headwall's back: ground at its top right behind it, also with no hill over the tube
-        start = max(cell, 4.0)
+        # the headwall's back: ground at its top right behind it, also with no hill over the tube. A
+        # terrain step runs along the wall's back (pack/steps.py from_portals), so the ground switches
+        # from the cutting to the hill there and the hill stands behind the opening (user, 2026-12-04)
+        start = WALL_T_M if cell <= STEP_CELL_MAX_M else max(cell, 4.0)
         fill_w = p.half + WALL_SIDE_M + BACKFILL_SIDE_M
         fill = (along > start) & (along < BACKFILL_M + BACKFILL_BLEND_M) & (side < fill_w + BACKFILL_BLEND_M)
         if fill.any():
@@ -205,7 +208,7 @@ def shape_terrain(
             raised = np.maximum(h[fill], h[fill] * (1 - wgt) + np.maximum(h[fill], top) * wgt)
             changed += int((raised > h[fill] + 0.01).sum())
             h[fill] = raised
-        # cover behind: from one cell behind the headwall, at least crown + cover over the tube
+        # cover behind: from right behind the headwall, at least crown + cover over the tube
         if not p.cover:
             continue
         cov_w = p.half + SHOULDER_M

@@ -1,0 +1,141 @@
+"""Terrain steps (pack/steps.py): a street 8 m above the tracks beside it, with a retaining wall
+between them (Husitská under the main station's yard, user report 2026-12-04)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from shapely.geometry import LineString
+
+from prague_pipeline.pack import grading, steps
+from prague_pipeline.pack import lines as ln
+from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
+from prague_pipeline.terrain import Grid
+
+UPPER, LOWER, WALL_Z = 200.0, 192.0, 7.0
+
+
+def _wall_dem(bank: float = 0.0) -> Grid:
+    """5 m DEM: UPPER where scene z > WALL_Z, LOWER below it; with a `bank`, a slope that wide."""
+    e0, n0 = scene_to_krovak(np.array([-300.0]), np.array([200.0]))
+    e1, n1 = scene_to_krovak(np.array([300.0]), np.array([-200.0]))
+    w, s = float(min(e0[0], e1[0])) - 50, float(min(n0[0], n1[0])) - 50
+    ea, no = float(max(e0[0], e1[0])) + 50, float(max(n0[0], n1[0])) + 50
+    cols, rows = int((ea - w) / 5), int((no - s) / 5)
+    E, N = np.meshgrid(w + (np.arange(cols) + 0.5) * 5, no - (np.arange(rows) + 0.5) * 5)
+    _, z = krovak_to_scene(E.ravel(), N.ravel())
+    t = np.clip((z - WALL_Z) / bank + 0.5, 0, 1) if bank else (z > WALL_Z).astype(float)
+    h = LOWER + (UPPER - LOWER) * t
+    return Grid(h.reshape(rows, cols).astype(np.float32), w, no, 5.0)
+
+
+def _lines(rows: list[tuple]) -> pd.DataFrame:
+    """rows: (coords, kind, cls, width); none is a bridge."""
+    return pd.DataFrame(
+        {
+            "geometry": [LineString(c) for c, *_ in rows],
+            "kind": [r[1] for r in rows],
+            "cls": [r[2] for r in rows],
+            "bridge": False,
+            "width_m": [float(r[3]) for r in rows],
+        }
+    )
+
+
+STREET = ([(-150.0, 14.0), (150.0, 14.0)], ln.KIND_ROAD, 3, 10.0)  # edges at z 9 .. 19
+TRACK = ([(-150.0, 0.0), (150.0, 0.0)], ln.KIND_RAIL, 1, 4.0)  # edges at z -2 .. 2
+RAMP = ([(-3.0, 3.0), (3.0, 8.0)], ln.KIND_ROAD, 14, 3.0)  # stairs from the tracks up to the street
+
+
+def _find(rows, bank: float = 0.0):
+    dem = _wall_dem(bank)
+    df = _lines(rows)
+    return steps.find(grading.profiles(df, dem), None, np.zeros(0, dtype=object), dem, df)
+
+
+def test_a_street_above_the_tracks_gets_one_step_where_the_dem_drops():
+    found, counts = _find([STREET, TRACK])
+    assert counts["kept"] == 1
+    st = found[0]
+    inner = np.abs(st.xz[:, 0]) < 100
+    assert np.all((st.xz[inner, 1] > 4.5) & (st.xz[inner, 1] < 9.0))  # at the wall (z 7), between the edges
+    assert np.abs(np.diff(st.xz[inner, 1])).max() < 0.6  # a smooth line
+    assert np.allclose(st.top[inner], UPPER, atol=0.3)
+    assert np.allclose(st.bottom[inner], LOWER, atol=0.3)
+    # the upper side is on the left of travel
+    a, b = st.xz[0], st.xz[-1]
+    assert (b[0] - a[0]) * (14.0 - a[1]) - (b[1] - a[1]) * (0.0 - a[0]) > 0
+
+
+def test_lines_far_apart_meet_on_a_slope_not_a_wall():
+    far = ([(-150.0, 25.0), (150.0, 25.0)], ln.KIND_ROAD, 3, 10.0)  # 18 m between edges, 8 m rise
+    found, counts = _find([far, TRACK], bank=18.0)  # a 1:2.25 bank between them
+    assert counts["kept"] == 0 and not found
+    found, counts = _find([far, TRACK])  # the same lines with a wall between them
+    assert counts["kept"] == 1
+
+
+def test_stairs_crossing_the_wall_cut_the_step():
+    found, counts = _find([STREET, TRACK, RAMP])
+    assert counts["crossings_cut"] >= 1
+    for st in found:  # no step under the ramp
+        g = LineString(st.xz)
+        assert g.distance(LineString(RAMP[0])) >= RAMP[3] / 2 + steps.CROSS_CLEAR_M - 0.1  # polygonal buffer
+    assert len(found) >= 2
+
+
+def test_terrace_lifts_the_upper_side_and_lowers_the_lower_side():
+    found, _ = _find([STREET, TRACK])
+    t = steps.Terrace(found)
+    x = np.array([0.0, 0.0, 0.0, 0.0, 200.0])
+    # beside it up and down, a level platform 20 m out, too far, past its end
+    z = np.array([9.0, 2.0, 5.5 + 19.0, 5.5 + 45.0, 9.0])
+    h = np.full(5, 196.0)
+    t.apply(h, x, z, 10.0)
+    assert abs(h[0] - UPPER) < 0.3
+    assert abs(h[1] - LOWER) < 0.3
+    assert abs(h[2] - UPPER) < 0.3
+    assert h[3] == 196.0 and h[4] == 196.0
+
+
+def test_steps_go_into_every_tile_they_reach_at_lod_0_and_1():
+    found, _ = _find([STREET, TRACK])
+    tiles: dict = {}
+    assert steps.add_to_tiles(tiles, found, 0, 10.0) >= 2  # x -150..150 spans tiles -1 and 0
+    assert {k[0] for k in tiles} >= {-1, 0}
+    assert all(t.kind == steps.KIND_STEP for v in tiles.values() for t in v)
+    assert steps.add_to_tiles({}, found, 2, 50.0) == 0
+
+
+def test_a_portal_gets_a_step_behind_its_headwall_but_no_terrace():
+    from prague_pipeline.pack.portals import Portal
+
+    p = Portal(0.0, 0.0, 1.0, 0.0, 6.0, ln.KIND_RAIL, track=190.0)  # into the hill towards +x
+    found, counts = steps.find(None, None, np.zeros(0, dtype=object), _wall_dem(), _lines([TRACK]), [p])
+    assert counts["portal_headwalls"] == 1
+    st = [s for s in found if s.source == "portal"][0]
+    assert np.allclose(st.xz[:, 0], 0.9) and st.top[0] == p.crown + 2.0 and st.bottom[0] == 190.0
+    a, b = st.xz[0], st.xz[-1]  # the hill (+x) on the left of travel
+    assert (b[0] - a[0]) * (0.0 - a[1]) - (b[1] - a[1]) * (5.0 - a[0]) > 0
+    assert not steps.Terrace(found).steps
+    tiles: dict = {}
+    steps.add_to_tiles(tiles, found, 0, 10.0)
+    assert {t.cls for v in tiles.values() for t in v} == {1}
+
+
+def test_pieces_of_one_wall_are_joined_and_levelled():
+    def piece(x0, x1, top):
+        xs = np.arange(x0, x1 + 0.1, 4.0)
+        return steps.Step(
+            np.column_stack([xs, np.zeros_like(xs)]), np.full(len(xs), top), np.full(len(xs), 190.0), "lines"
+        )
+
+    a, b = piece(0.0, 40.0, 200.0), piece(50.0, 90.0, 202.0)  # a 10 m gap, heading on
+    joined = steps._join([b, a])
+    assert len(joined) == 1 and joined[0].xz[0, 0] == 0.0 and joined[0].xz[-1, 0] == 90.0
+    level = steps._level(joined[0])
+    assert np.all(np.diff(level.top) >= -1e-9)  # climbs steadily from 200 to 202, no jump
+    assert np.abs(np.diff(level.top)).max() < 0.5
+    side = piece(50.0, 90.0, 202.0)
+    side.xz[:, 1] += 30.0  # a wall elsewhere is not joined
+    assert len(steps._join([a, side])) == 2

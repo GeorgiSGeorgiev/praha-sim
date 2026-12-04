@@ -171,8 +171,9 @@ def test_paths_are_graded_where_no_road_grades_the_ground():
     assert len(P.paths) == 2
     h = h0.copy()
     grading.grade(P, h, x, z, 10.0)
+    on_road = np.abs(z) <= 6 + 7.5
+    assert np.allclose(h[on_road], roads[on_road])  # the road and its flat margin stay the road's
     near_road = np.abs(z) <= 6 + 7.5 + 10
-    assert np.allclose(h[near_road], roads[near_road])  # the pavement does not touch the road's grading
     on = np.abs(z + 100) < 0.5
     assert np.allclose(h[on], grading.sample_dem(dem, x[on], z[on]), atol=0.6)  # the path's own level
     # the cells above and below it come towards the path level: no 6 m cross-fall over 10 m
@@ -181,3 +182,27 @@ def test_paths_are_graded_where_no_road_grades_the_ground():
         assert float(np.abs(h[side] - h[on]).max()) < 0.5 * float(np.abs(h0[side] - h0[on]).min())
     far = np.abs(z + 100) > 1 + 5 + 10 + 1
     assert np.allclose(h[far & ~near_road], h0[far & ~near_road], equal_nan=True)
+
+
+def test_a_path_on_the_bank_above_a_road_keeps_its_level_in_the_road_blend():
+    # Letná: the path on the bank 13 m above the embankment road's edge was pulled 4-5 m down
+    dem = _slope_dem()
+    path = pd.DataFrame(
+        {
+            "geometry": [LineString([(-300, -20), (300, -20)])],
+            "kind": [lines.KIND_ROAD],
+            "cls": [11],
+            "bridge": [False],
+            "drivable": [False],
+            "width_m": [2.0],
+        }
+    )
+    both = pd.concat([_lines(), path], ignore_index=True)
+    x, z, _n = grid_xz(-1, -1, 10.0)
+    keep = (x > -250) & (x < -50) & (np.abs(z + 20) < 0.5)
+    x, z = x[keep], z[keep]
+    P = grading.profiles(both, dem)
+    P.paths = grading.profiles(both, dem, paths=True)
+    h = grading.sample_dem(dem, x, z)
+    grading.grade(P, h, x, z, 10.0)
+    assert np.allclose(h, 200 + 0.6 * 14, atol=0.6)

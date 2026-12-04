@@ -166,25 +166,6 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     tun_r = rail[rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
     hill_w = hill_rise(tun_w.geometry.to_numpy(), dem) > HILL_RISE_M
     hill_r = hill_rise(tun_r.geometry.to_numpy(), dem) > HILL_RISE_M
-    # a short "tunnel" ending beside a bridge deck runs under the bridge's abutment: the DEM's rise
-    # there is the ramp up to the deck, not a hill (the embankment road under Čechův most's north end
-    # got one portal and climbed onto the abutment at the other end, user 2026-12-04)
-    decks = np.concatenate(
-        [
-            ways.loc[ways["bridge"].astype(bool), "geometry"].to_numpy(),
-            rail.loc[rail["bridge"].astype(bool), "geometry"].to_numpy(),
-        ]
-    )
-    if len(decks):
-        dtree = shapely.STRtree(decks)
-        for g, hill in ((tun_w.geometry.to_numpy(), hill_w), (tun_r.geometry.to_numpy(), hill_r)):
-            idx = np.flatnonzero(hill & (shapely.get_type_id(g) == 1))
-            for k in (0, -1):
-                if len(idx):
-                    near, _ = dtree.query(
-                        shapely.get_point(g[idx], k), predicate="dwithin", distance=PORTAL_DECK_M
-                    )
-                    hill[idx[np.unique(near)]] = False
     portal_roads = tun_w["highway"].map(road_class).to_numpy() <= PORTAL_MAX_ROAD_CLASS
     road_mouths = _tunnel_mouths(tun_w.geometry.to_numpy()[portal_roads], hill_w[portal_roads])
     rail_mouths = _tunnel_mouths(tun_r.geometry.to_numpy(), hill_r)

@@ -52,6 +52,7 @@ LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a st
 # Petřín slope, 37 m apart in height 20 m apart, became one green cliff (user check 2026-12-04)
 NARROW_M = 6.0
 STEP_MAX_M = 25.0  # deeper is a hillside or a valley side, not one wall (estimate)
+SIDE_BY_HEIGHT = 0.3  # a vertex this close to one level (share of the step) is on that side
 WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
 YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
@@ -201,6 +202,10 @@ def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
     inside = (
         (shapely.distance(q[qi], L.geoms[ql]) - L.half[ql] < BAND_CLEAR_M) & (ql != a[qi]) & (ql != lb[qi])
     )
+    if ko is not None:
+        # ...but a pavement between a street and the tracks below it takes one side of the wall (the
+        # embankment under Čechův most lost its wall to one and the tracks sagged 4 m, user 2026-12-04)
+        inside &= (ko[ql] > 0) | ((ko[a[qi]] == 0) & (ko[lb[qi]] == 0))
     bad = np.zeros(len(q), dtype=bool)
     bad[qi[inside]] = True
     keep = ~bad
@@ -483,6 +488,12 @@ class Terrace:
             rx, rz = x[v] - shapely.get_x(p), z[v] - shapely.get_y(p)
             upper = ux * rz - uz * rx > 0
             top, bottom = np.interp(along, cum, st.top), np.interp(along, cum, st.bottom)
+            # a vertex already graded to one level keeps that side: at the curled end of a short step
+            # the side by direction flipped, and tracks at the foot were lifted 9 m onto the top (by
+            # Štefánikův most) or dropped 4 m (under Čechův most, user 2026-12-04)
+            dh = top - bottom
+            upper = np.where(upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh), False, upper)
+            upper = np.where(~upper & (h[v] > top - SIDE_BY_HEIGHT * dh), True, upper)
             # each side level with the wall's top or foot, then eased back to the ground
             flat = min(TERRACE_FLAT_CELLS * cell, TERRACE_MAX_M / 2)
             t = np.clip((d_of[v] - flat) / max(reach - flat, 1e-6), 0.0, 1.0)

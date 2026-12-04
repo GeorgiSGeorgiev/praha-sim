@@ -159,3 +159,14 @@ def test_two_footways_on_a_bank_stay_on_the_slope_but_a_sheer_drop_between_them_
         P = grading.profiles(df, dem)
         _, counts = steps.find(P, grading.profiles(df, dem, paths=True), np.zeros(0, dtype=object), dem, df)
         assert counts["kept"] == kept
+
+
+def test_terrace_keeps_a_vertex_graded_to_one_level_on_that_side():
+    # the end of a short step curls: by direction a track at the foot reads as the upper side
+    found, _ = _find([STREET, TRACK])
+    t = steps.Terrace(found)
+    x = np.array([0.0, 0.0])
+    z = np.array([9.0, 2.0])  # upper side and lower side by direction
+    h = np.array([LOWER + 0.3, UPPER - 0.3])  # graded to the other level
+    t.apply(h, x, z, 10.0)
+    assert abs(h[0] - LOWER) < 0.5 and abs(h[1] - UPPER) < 0.5

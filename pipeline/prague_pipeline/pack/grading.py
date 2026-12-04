@@ -82,7 +82,14 @@ def _running(v: np.ndarray, n: int, fn) -> np.ndarray:
 RAIL_MEDIAN_N, RAIL_MEAN_N = 11, 15  # tracks: 44 m median, then 60 m mean (trains cannot ride bumps)
 
 
-def _smooth(v: np.ndarray, rail: bool = False) -> np.ndarray:
+# footways: a 28 m median, then a 36 m mean: a promenade across a slope runs evenly instead of riding
+# every wiggle of its OSM trace up and down the bank (Letná, user 2026-12-04)
+PATH_MEDIAN_N, PATH_MEAN_N = 7, 9
+
+
+def _smooth(v: np.ndarray, rail: bool = False, path: bool = False) -> np.ndarray:
+    if path:
+        return _running(_running(v, PATH_MEDIAN_N, np.median), PATH_MEAN_N, np.mean)
     if rail:
         return _running(_running(v, RAIL_MEDIAN_N, np.median), RAIL_MEAN_N, np.mean)
     return _running(_running(v, MEDIAN_N, np.median), MEAN_N, np.mean)
@@ -132,7 +139,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     is_rail = (kind[sel] == KIND_RAIL)[ok]
     for i in range(len(geoms)):
         s, n = start[i], count[i]
-        h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]))
+        h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]), paths)
     portal = None
     if paths:
         P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
@@ -334,26 +341,35 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
     """
     if P is None or not len(P) or not len(h):
         return 0
-    done = _grade_lines(P, h, x, z, cell)
-    n = len(done)
+    v, target, wgt, edge = _grade_lines(P, h, x, z, cell, apply=False)
     if P.paths is not None and len(P.paths):
-        # paths only where no road or track grades the ground (a pavement beside a street stays on it)
-        skip = np.zeros(len(h), dtype=bool)
-        skip[done] = True
-        n += len(
-            _grade_lines(
-                P.paths,
-                h,
-                x,
-                z,
-                cell,
-                PATH_FLAT_CELLS,
-                PATH_FLAT_MAX_M,
-                PATH_BLEND_CELLS,
-                PATH_BLEND_MAX_M,
-                skip,
-            )
+        # a footway takes the vertices nearer its edge than any road's, outside the roads' flat margins
+        # (a pavement beside a street stays on the street; a path on the bank above the embankment road
+        # is no longer pulled down by the road's blend, user 2026-12-04)
+        pv, pt, pw, pe = _grade_lines(
+            P.paths,
+            h,
+            x,
+            z,
+            cell,
+            PATH_FLAT_CELLS,
+            PATH_FLAT_MAX_M,
+            PATH_BLEND_CELLS,
+            PATH_BLEND_MAX_M,
+            apply=False,
         )
+        road_e = np.full(len(h), np.inf)
+        road_w = np.zeros(len(h))
+        road_e[v], road_w[v] = edge, wgt
+        mine = (pe < road_e[pv]) & (road_w[pv] < 1.0)
+        pv, pt, pw = pv[mine], pt[mine], pw[mine]
+        taken = np.zeros(len(h), dtype=bool)
+        taken[pv] = True
+        keep = ~taken[v]
+        v, target, wgt = v[keep], target[keep], wgt[keep]
+        h[pv] = h[pv] * (1 - pw) + pt * pw
+    h[v] = h[v] * (1 - wgt) + target * wgt
+    n = len(v) + (len(pv) if P.paths is not None and len(P.paths) else 0)
     if P.portals:
         from .portals import BANK_LINE_GAP_M, shape_terrain
 
@@ -380,9 +396,11 @@ def _grade_lines(
     blend_cells: float = BLEND_CELLS,
     blend_max: float = BLEND_MAX_M,
     skip: np.ndarray | None = None,
-) -> np.ndarray:
-    """Grade `h` in place towards the profiles; returns the vertices within reach (graded or blended)."""
-    none = np.empty(0, dtype=np.int64)
+    apply: bool = True,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Vertices within reach of the profiles with their target height, weight and distance beyond the
+    nearest line's edge; with `apply`, `h` is graded towards them in place."""
+    none = (np.empty(0, dtype=np.int64), np.empty(0), np.empty(0), np.empty(0))
     flat = min(flat_cells * cell, flat_max)
     blend = min(blend_cells * cell, blend_max)
     reach = float(P.half.max()) + flat + blend
@@ -430,6 +448,7 @@ def _grade_lines(
     t = ((edge - flat) / blend).clip(0, 1)
     wgt = 1 - t * t * (3 - 2 * t)  # 1 on the road and the flat margin, smoothstep to 0
     ok = np.isfinite(target)
-    v, target, wgt = v[ok], target[ok], wgt[ok]
-    h[v] = h[v] * (1 - wgt) + target * wgt
-    return v
+    v, target, wgt, edge = v[ok], target[ok], wgt[ok], edge[ok]
+    if apply:
+        h[v] = h[v] * (1 - wgt) + target * wgt
+    return v, target, wgt, edge

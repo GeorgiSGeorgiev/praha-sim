@@ -119,10 +119,21 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // profiling override ?lm=0: no landmark models and no clipping of the generic massing for them
   const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
   const edits = EditStore.open(editMode(), TILE);
+  // passages through buildings standing on roads and paths (pipeline pack/passages.py)
+  const passageFile: Promise<Float32Array | null> = index.globals.passages
+    ? catalog
+        .global<{ passages: number[][] }>('passages')
+        .then((f) => new Float32Array(f.passages.flat()))
+        .catch((err) => {
+          console.warn('passages.json not loaded', err);
+          return null;
+        })
+    : Promise.resolve(null);
   const pool = new MeshPool(
     tier.workers,
     landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
     edits.then((e) => e.edits),
+    passageFile,
   );
   const tiles = new TileManager(
     catalog,

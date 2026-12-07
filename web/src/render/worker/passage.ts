@@ -2,7 +2,7 @@
 // Prague's průchody and průjezdy). A passage is a straight tunnel at ground level along a direction
 // through the point it was placed at: the two footprint walls it crosses get an opening, and the
 // tunnel gets side walls and a ceiling. Pure geometry for massing.ts and the kits.
-import { QMARGIN, QSCALE, type TileBuildings } from '../../data/tile';
+import { QMARGIN, QSCALE, TILE, type TileBuildings } from '../../data/tile';
 
 /** A passage in tile-local metres: point inside the building, unit direction, width and height (m). */
 export interface LocalPassage {
@@ -34,6 +34,23 @@ export interface Tunnel {
 }
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
+
+/** Margin around a tile for passages of buildings that reach into it (m). */
+const TILE_REACH = 200;
+
+/**
+ * Append the data passages ([x, z, a, w, h]* in scene metres, pipeline pack/passages.py) near the
+ * tile with origin (ox, oz) to `out`, in tile-local metres. Called once per tile mesh.
+ */
+export function tilePassages(flat: Float32Array, ox: number, oz: number, out: LocalPassage[]): void {
+  for (let i = 0; i + 4 < flat.length; i += 5) {
+    const x = flat[i]! - ox;
+    const z = flat[i + 1]! - oz;
+    if (x < -TILE_REACH || x > TILE + TILE_REACH || z < -TILE_REACH || z > TILE + TILE_REACH) continue;
+    const a = flat[i + 2]!;
+    out.push({ x, z, dx: Math.cos(a), dz: Math.sin(a), w: flat[i + 3]!, h: flat[i + 4]! });
+  }
+}
 
 /**
  * Openings and tunnels of building b (its footprint starts at ring `ring0`, vertex `vq0`) for the

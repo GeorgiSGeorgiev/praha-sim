@@ -16,6 +16,14 @@ export interface TileRequest {
 }
 
 /** Landmark clip circles, sent once to each worker before any tile: [id, x, z, r, y]*. */
+/**
+ * Passages through buildings that stand on a road or path (pipeline pack/passages.py), as a flat
+ * [x, z, a, w, h]* list in scene metres: sent once, like the landmark clips.
+ */
+export interface PassagesMessage {
+  passages: Float32Array | null;
+}
+
 export interface ClipsMessage {
   clips: Float64Array | null;
 }

@@ -3,12 +3,13 @@ import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile, TILE } from '../../data/tile';
 import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
 import { applyTileLines } from '../../edits/lines';
-import type { LocalPassage } from './passage';
+import { tilePassages, type LocalPassage } from './passage';
 import { buildBuildings } from './massing';
 import {
   transferables,
   type ClipsMessage,
   type EditsMessage,
+  type PassagesMessage,
   type TilePayload,
   type TileRequest,
   type TileResponse,
@@ -24,6 +25,8 @@ import { clipsFrom, type Clips } from './landmark-clip';
 
 let clips: Clips = new Map();
 let edits: WorldEdits = emptyEdits();
+/** Passages from the data (pipeline pack/passages.py): flat [x, z, a, w, h]* in scene metres. */
+let dataPassages: Float32Array = new Float32Array(0);
 
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
@@ -40,6 +43,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
   const passages: LocalPassage[] = edits.passages
     .filter((p) => p.x > ox - 200 && p.x < ox + TILE + 200 && p.z > oz - 200 && p.z < oz + TILE + 200)
     .map((p) => ({ x: p.x - ox, z: p.z - oz, dx: Math.cos(p.a), dz: Math.sin(p.a), w: p.w, h: p.h }));
+  tilePassages(dataPassages, ox, oz, passages);
   const buildings = B.count ? buildBuildings(tile, clips, passages) : null;
   const ribbons = buildRibbons(tile, grid, (m) => {
     quayWalls(tile, grid, m);
@@ -89,7 +93,11 @@ async function build(req: TileRequest): Promise<TilePayload> {
   };
 }
 
-self.onmessage = async (ev: MessageEvent<TileRequest | ClipsMessage | EditsMessage>) => {
+self.onmessage = async (ev: MessageEvent<TileRequest | ClipsMessage | EditsMessage | PassagesMessage>) => {
+  if ('passages' in ev.data) {
+    dataPassages = ev.data.passages ?? new Float32Array(0);
+    return;
+  }
   if ('clips' in ev.data) {
     clips = clipsFrom(ev.data.clips);
     return;

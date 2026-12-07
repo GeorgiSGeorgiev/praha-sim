@@ -1,6 +1,13 @@
 // A small pool of mesh workers; requests resolve with transferred tile payloads.
 import type { WorldEdits } from '../../edits/model';
-import type { ClipsMessage, EditsMessage, TilePayload, TileRequest, TileResponse } from '../worker/protocol';
+import type {
+  ClipsMessage,
+  EditsMessage,
+  PassagesMessage,
+  TilePayload,
+  TileRequest,
+  TileResponse,
+} from '../worker/protocol';
 
 interface Pending {
   resolve: (t: TilePayload) => void;
@@ -20,6 +27,7 @@ export class MeshPool {
     size: number,
     clips: Promise<Float64Array | null> = Promise.resolve(null),
     edits: Promise<WorldEdits | null> = Promise.resolve(null),
+    passages: Promise<Float32Array | null> = Promise.resolve(null),
   ) {
     for (let i = 0; i < size; i++) {
       const w = new Worker(new URL('../worker/mesh-worker.ts', import.meta.url), { type: 'module' });
@@ -28,8 +36,9 @@ export class MeshPool {
       this.workers.push(w);
       this.busy.push(0);
     }
-    this.ready = Promise.all([clips, edits]).then(([c, e]) => {
+    this.ready = Promise.all([clips, edits, passages]).then(([c, e, p]) => {
       for (const w of this.workers) w.postMessage({ clips: c } satisfies ClipsMessage);
+      for (const w of this.workers) w.postMessage({ passages: p } satisfies PassagesMessage);
       if (e) for (const w of this.workers) w.postMessage({ edits: e } satisfies EditsMessage);
     });
   }

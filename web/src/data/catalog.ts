@@ -34,6 +34,7 @@ export interface DataIndex {
     wallGates?: string;
     entrances?: string;
     portals?: string;
+    passages?: string;
   };
   attribution: string[];
   content: string;

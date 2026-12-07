@@ -170,3 +170,34 @@ def test_terrace_keeps_a_vertex_graded_to_one_level_on_that_side():
     h = np.array([LOWER + 0.3, UPPER - 0.3])  # graded to the other level
     t.apply(h, x, z, 10.0)
     assert abs(h[0] - LOWER) < 0.5 and abs(h[1] - UPPER) < 0.5
+
+
+def test_terrace_keeps_the_upper_side_when_a_lower_road_blend_spilled_past_the_wall():
+    # the track's grading reached past the wall foot: the vertex above the wall reads at the low
+    # level, but the line that graded it runs on the other side, so it stays on top (Letná)
+    found, _ = _find([STREET, TRACK])
+    lines = np.array([LineString(STREET[0]), LineString(TRACK[0])], dtype=object)
+    x, z = np.array([0.0, 0.0]), np.array([9.0, 2.0])
+    h = np.array([LOWER + 0.3, UPPER - 0.3])
+    half = np.array([5.0, 2.0])
+    steps.Terrace(found, lines, half).apply(h, x, z, 10.0)  # nearest lines on the vertices' own sides
+    assert abs(h[0] - LOWER) < 0.5 and abs(h[1] - UPPER) < 0.5
+    h = np.array([LOWER + 0.3])
+    steps.Terrace(found, lines[1:], half[1:]).apply(h, x[:1], z[:1], 10.0)  # the track, 9 m below the wall
+    assert abs(h[0] - UPPER) < 0.5
+    h = np.array([LOWER + 0.3])  # but inside the track's own band (a wall mapped at its edge) it stays low
+    steps.Terrace(found, lines[1:], np.array([8.0])).apply(h, x[:1], z[:1], 10.0)
+    assert abs(h[0] - LOWER) < 0.5
+    h = np.array([LOWER + 0.3])  # a road's band does not: the wall mapped inside its edge stands
+    steps.Terrace(found, lines[1:], np.array([8.0]), np.array([False])).apply(h, x[:1], z[:1], 10.0)
+    assert abs(h[0] - UPPER) < 0.5
+
+
+def test_terrace_never_raises_the_lower_side_nor_lowers_the_upper_side():
+    # the slope below a castle wall falls on past the foot: houses there stay out of the ground
+    found, _ = _find([STREET, TRACK])
+    t = steps.Terrace(found)
+    x, z = np.array([0.0, 0.0]), np.array([9.0, 2.0])
+    h = np.array([UPPER + 3.0, LOWER - 4.0])  # a hill behind the top, a drop below the foot
+    t.apply(h, x, z, 10.0)
+    assert h[0] == UPPER + 3.0 and h[1] == LOWER - 4.0

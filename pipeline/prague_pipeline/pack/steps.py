@@ -54,6 +54,8 @@ LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a st
 NARROW_M = 6.0
 STEP_MAX_M = 25.0  # deeper is a hillside or a valley side, not one wall (estimate)
 SIDE_BY_HEIGHT = 0.3  # a vertex this close to one level (share of the step) is on that side
+GRADER_M = 30.0  # the side rule looks this far for the line that graded a vertex
+OWN_BAND_M = 2.5  # a vertex this close past a track's half width (wall at its edge) keeps its level
 WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
 YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
@@ -451,7 +453,20 @@ def from_portals(portals: list) -> list[Step]:
 class Terrace:
     """Steps indexed for terracing terrain grids."""
 
-    def __init__(self, steps: list[Step]):
+    def __init__(
+        self,
+        steps: list[Step],
+        lines: np.ndarray | None = None,
+        half: np.ndarray | None = None,
+        rail: np.ndarray | None = None,
+    ):
+        """`lines`, `half`, `rail`: the graded line geometries, half widths and track flags
+        (grading.Profiles), for the side rule."""
+        self.lines = np.asarray(lines, dtype=object) if lines is not None and len(lines) else None
+        n = 0 if self.lines is None else len(self.lines)
+        self.half = np.asarray(half, dtype=float) if half is not None else np.zeros(n)
+        self.rail = np.asarray(rail, dtype=bool) if rail is not None else np.ones(n, dtype=bool)
+        self.line_tree = shapely.STRtree(self.lines) if self.lines is not None else None
         steps = [s for s in steps if s.source != "portal"]  # pack/portals.py shapes those levels
         self.steps = steps
         self.geoms = np.array([shapely.LineString(s.xz) for s in steps], dtype=object)
@@ -492,9 +507,38 @@ class Terrace:
             # a vertex already graded to one level keeps that side: at the curled end of a short step
             # the side by direction flipped, and tracks at the foot were lifted 9 m onto the top (by
             # Štefánikův most) or dropped 4 m (under Čechův most, user 2026-12-04)
+            # Not when the line that graded it runs on the other side of the wall: a road's blend
+            # reaches past the wall along its foot and the park side came out at the road level, so
+            # the wall under Letná vanished (nábřeží Kapitána Jaroše, user 2026-12-07).
             dh = top - bottom
-            upper = np.where(upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh), False, upper)
-            upper = np.where(~upper & (h[v] > top - SIDE_BY_HEIGHT * dh), True, upper)
+            flip = (upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh)) | (
+                ~upper & (h[v] > top - SIDE_BY_HEIGHT * dh)
+            )
+            if flip.any() and self.lines is not None:
+                f = np.flatnonzero(flip)
+                q = pts[v[f]]
+                # the grading line: the nearest by distance from its edge (a narrow park path nearer
+                # by centre line did not lower the vertex; the carriageway below did)
+                qi, li = self.line_tree.query(q, predicate="dwithin", distance=GRADER_M)
+                dist = shapely.distance(q[qi], self.lines[li])
+                o = np.lexsort((dist - self.half[li], qi))
+                first = np.r_[True, qi[o][1:] != qi[o][:-1]] if len(o) else np.zeros(0, dtype=bool)
+                qi, li, dist = qi[o][first], li[o][first], dist[o][first]
+                found = np.zeros(len(q), dtype=bool)
+                found[qi] = True
+                near = np.full(len(q), shapely.LineString([(0, 0), (1, 0)]), dtype=object)
+                near[qi] = self.lines[li]
+                # inside a track's own band it owns the vertex (a wall mapped at the tram's edge). Not a
+                # road's: a wall mapped a metre into the carriageway left the park side at road level
+                # wherever the wall crossed a grid row, and the wall broke into pieces (Letná, 2026-12-07)
+                own = np.zeros(len(q), dtype=bool)
+                own[qi] = self.rail[li] & (dist <= self.half[li] + OWN_BAND_M)
+                lp = shapely.line_interpolate_point(near, shapely.line_locate_point(near, q))
+                lx, lz = shapely.get_x(lp) - shapely.get_x(p[f]), shapely.get_y(lp) - shapely.get_y(p[f])
+                line_upper = ux[f] * lz - uz[f] * lx > 0
+                # or the grading line shares the vertex's side; with none near, the geometry decides
+                flip[f] = found & (own | (line_upper == upper[f]))
+            upper = np.where(flip, ~upper, upper)
             # each side level with the wall's top or foot, then eased back to the ground
             flat = min(max(TERRACE_FLAT_CELLS * cell, TERRACE_FLAT_MIN_M), TERRACE_MAX_M / 2)
             t = np.clip((d_of[v] - flat) / max(reach - flat, 1e-6), 0.0, 1.0)
@@ -504,6 +548,10 @@ class Terrace:
             # never across the wall: the upper side stays above the foot, the lower below the top
             new = np.where(upper, np.maximum(new, bottom + 0.5 * (top - bottom)), np.minimum(new, top))
             new = np.where(wgt >= 1.0, target, new)
+            # the terrace only takes out the slope the DEM smears across the wall: the upper side is
+            # never lowered, the lower side never raised. Below the Castle's south wall the foot's level
+            # was spread over the falling slope and buried the Thunovská houses (user 2026-12-07).
+            new = np.where(upper, np.maximum(new, h[v]), np.minimum(new, h[v]))
             changed += int((np.abs(new - h[v]) > 0.01).sum())
             h[v] = new
         return changed

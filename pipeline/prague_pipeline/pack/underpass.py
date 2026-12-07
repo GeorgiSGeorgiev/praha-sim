@@ -30,6 +30,11 @@ VEHICLE_CLEARANCE_M = 4.5  # design headroom under a deck over a road (estimate:
 FOOT_EASE_SLOPE = 0.15  # a footbridge raised over a road climbs this steeply (it has steps)
 MAX_NEED_M = 5.0  # more is a wrong match (a deck that is the road's own level), not a low bridge
 END_CLEAR_M = 3.0  # a crossing this close to a land end is a road joining the deck
+# near a land end the deck is pinned to the ground it lands on: a bigger lift there is a junction road
+# under a deck piece at its own level or a lower road whose DTM level is off, not a low bridge (the
+# Štefánikův most bridgehead rose 4.1 m and lifted the whole junction, user 2026-12-07)
+LAND_NEAR_M = 25.0
+NEAR_END_MAX_M = 1.5
 STREET_MAX_CLASS = 8  # streets up to living streets get the headroom; a service way under a deck is a
 # car park ramp or a station drive (the decks around the main station hall), with its own low headroom
 
@@ -143,6 +148,8 @@ def road_clearance(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             top = bh.heights(row, pts, dem) + ln.DECK_LIFT_M
             need = road + VEHICLE_CLEARANCE_M + bridge_lift.DECK_DEPTH_M - top
             ok = (top - road >= CLEAR_MIN_M) & (need > 0.05) & (need <= MAX_NEED_M)
+            to_end = np.sqrt(((bh.ends[gid][0][None] - pts[:, None]) ** 2).sum(axis=2)).min(axis=1)
+            ok &= (to_end > LAND_NEAR_M) | (need <= NEAR_END_MAX_M)
             for (x, z), n in zip(pts[ok], need[ok], strict=True):
                 need_at.setdefault(gid, []).append((float(x), float(z), float(n)))
     for gid, items in need_at.items():

@@ -54,7 +54,9 @@ def test_profile_is_smooth_and_follows_the_road_level():
     h = P.h[P.start[0] : P.start[0] + P.count[0]]
     inner = h[10:-10]
     assert abs(float(np.median(inner)) - 200) < 0.6  # the road level, not the bank above it
-    assert float(np.ptp(inner)) < 0.8  # 1.0 m peak-to-peak bumps are smoothed
+    k = np.arange(len(inner))
+    fit = np.polyval(np.polyfit(k, inner, 1), k)
+    assert float(np.abs(inner - fit).max()) < 0.4  # 1.0 m peak-to-peak bumps are smoothed out
 
 
 def test_grade_flattens_the_road_band_and_leaves_far_terrain():

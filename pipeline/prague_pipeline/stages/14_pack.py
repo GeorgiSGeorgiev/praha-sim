@@ -170,6 +170,7 @@ def run(ctx: Context) -> StageReport:
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
     rep.counts["graded_lines"] = len(profiles)
+    rep.counts["profile_humps_flattened"] = profiles.humps
     mouths = []
     for col, k in (("portal_start", 0), ("portal_end", -1)):
         for g, kind in zip(lines.loc[lines[col], "geometry"], lines.loc[lines[col], "kind"], strict=True):
@@ -269,7 +270,12 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
     inp.profiles = profiles
-    inp.terrace = steps.Terrace(step_list)
+    inp.terrace = steps.Terrace(
+        step_list,
+        np.concatenate([profiles.geoms, profiles.paths.geoms]),
+        np.concatenate([profiles.half, profiles.paths.half]),
+        np.concatenate([profiles.rail, np.zeros(len(profiles.paths), dtype=bool)]),
+    )
     # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
     inp.ground0 = {
         (tx, tz): tile_terrain(dem, tx, tz, 0, near_water(inp, tx, tz), profiles, inp.terrace)

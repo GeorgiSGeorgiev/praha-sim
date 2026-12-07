@@ -25,10 +25,12 @@ import pandas as pd
 import shapely
 
 from ..terrain import Grid
+from . import flatten
 from .frame import scene_to_krovak
 
 KIND_ROAD, KIND_RAIL = 0, 1  # line kinds of pack/lines.py (not imported: lines imports terrain_tiles)
 GRADE_MAX_ROAD_CLASS = 9  # motorway … service (footways and paths follow the ground as it is)
+FLATTEN_MAX_ROAD_CLASS = 7  # motorway … residential lose their humps and dips (tracks: 60 m smoothing)
 STEP_M = 4.0  # profile sample spacing along a line
 ACROSS = (-0.35, 0.0, 0.35)  # lateral sample offsets as a share of the line width
 MEDIAN_N = 5  # running median over 20 m removes single bumps (a wall cell, a kerb)
@@ -64,6 +66,7 @@ class Profiles:
     rail: np.ndarray | None = None  # per line: a track (else a road)
     row: np.ndarray | None = None  # per line: its row in the prepared line table
     paths: Profiles | None = None  # footways and paths, graded where no road or track grades the ground
+    humps: int = 0  # humps and dips flattened (pack/flatten.py)
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -138,9 +141,13 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     raw = np.nanmedian(samples, axis=0)
     h = np.empty_like(raw)
     is_rail = (kind[sel] == KIND_RAIL)[ok]
+    flat_ok = ~is_rail & (cls[sel][ok] <= FLATTEN_MAX_ROAD_CLASS)
+    humps = 0
     for i in range(len(geoms)):
         s, n = start[i], count[i]
         h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]), paths)
+        if not paths and flat_ok[i]:  # streets and tracks run on an even grade (pack/flatten.py)
+            humps += flatten.flatten(h[s : s + n], STEP_M)
     portal = None
     if paths:
         P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
@@ -161,6 +168,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
     P.portals = _portals(lines, P)
+    P.humps = humps
     return P
 
 

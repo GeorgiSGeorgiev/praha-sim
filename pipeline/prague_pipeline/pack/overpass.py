@@ -27,6 +27,9 @@ PROBE_M = 6.0
 SPAN_PAD_M = 2.0
 MIN_PART_M = 1.0
 LOW_REACH_M = 10.0  # the lower line's level: its lowest ground this far either side of the land end
+# a lower line ending this close to the land end at less than RISE_M below it starts at grade at the
+# bridgehead and ramps down from it (the Letná tunnel road at Štefánikův most): it passes under nothing
+AT_GRADE_M = 15.0
 
 
 def _split(g, s0: float, s1: float) -> list:
@@ -101,18 +104,25 @@ def extend_decks(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
     for p in deck_pts:
         # the lower lines passing close under this land end
         near = low_rows[low_tree.query(p, predicate="dwithin", distance=float(half.max()) + SPAN_PAD_M)]
+        hd = float(sample_dem(dem, np.array([p.x]), np.array([p.y]))[0])
         under = []
         for lo in near:
             d = shapely.distance(p, geoms[lo])
-            if d > half[lo] + SPAN_PAD_M or shapely.distance(shapely.get_point(geoms[lo], 0), p) < 0.5:
+            if d > half[lo] + SPAN_PAD_M:
                 continue
-            if shapely.distance(shapely.get_point(geoms[lo], -1), p) < 0.5:
+            e0, e1 = shapely.get_point(geoms[lo], 0), shapely.get_point(geoms[lo], -1)
+            d0, d1 = shapely.distance(e0, p), shapely.distance(e1, p)
+            if min(d0, d1) < 0.5:
                 continue
+            near_end = [e for e, d in ((e0, d0), (e1, d1)) if d < AT_GRADE_M]
+            if near_end:
+                he = sample_dem(dem, shapely.get_x(near_end), shapely.get_y(near_end))
+                if float(np.max(he)) > hd - RISE_M:  # it starts at the bridgehead's own level
+                    continue
             q = geoms[lo].interpolate(geoms[lo].project(p))
             under.append((lo, q))
         if not under:
             continue
-        hd = float(sample_dem(dem, np.array([p.x]), np.array([p.y]))[0])
         # ground lines leaving this land end
         n_start = len(low_rows)
         for k in end_tree.query(p, predicate="dwithin", distance=0.5):
@@ -145,7 +155,7 @@ def extend_decks(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
     if not spans:
         return lines, {"decks_extended": 0}
     sample = [
-        [round(c[0]), round(c[1])] for c in (shapely.get_coordinates(geoms[r])[0] for r in list(spans)[:10])
+        [round(c[0]), round(c[1])] for c in (shapely.get_coordinates(geoms[r])[0] for r in list(spans)[:30])
     ]
     return _apply(lines, spans), {"decks_extended": len(spans), "decks_extended_sample": sample}
 

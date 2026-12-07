@@ -35,7 +35,7 @@ from .. import osm
 from ..areas import TILE_SIZE
 from ..context import Context
 from ..terrain import Grid
-from . import crossings, step_grid
+from . import crossings, edge_walls, step_grid
 from .frame import to_scene
 from .grading import STEP_M, Profiles, profile_height, sample_dem
 from .terrain_tiles import LOD_CELL
@@ -197,7 +197,10 @@ def from_lines(levels: Profiles, dem: Grid | None = None) -> list[Step]:
     ko = getattr(L, "kind_of", None)
     if ko is not None:
         track = ((ko[a] == 2) | (ko[lb] == 2)) & (ko[a] > 0) & (ko[lb] > 0)
-        walks = (ko[a] == 0) & (ko[lb] == 0)
+        # a footway beside a street or track too: its own DEM profile sags towards a drop past it (the
+        # pavement by the balustrade east of the Čechův bridgehead sat 4 m under the tram tracks, and a
+        # wall under the tracks' edge rode them up and down by 2 m, user 2026-12-07)
+        walks = (ko[a] == 0) | (ko[lb] == 0)
     else:
         track = walks = np.zeros(len(gap), dtype=bool)
     yard = track & (gap <= YARD_RUN_PER_RISE * dh) & (gap <= YARD_GAP_M)
@@ -428,9 +431,15 @@ def find(
             merged.kind_of = np.zeros(len(merged), dtype=int)  # footways only
         derived = from_lines(merged, dem)
     mapped = from_walls(walls, dem, derived) if len(walls) else []
+    # walls under a hill rising straight from a road's edge, with no line on top and none mapped
+    # (nábřeží Edvarda Beneše under the Letná slope, user 2026-12-07; pack/edge_walls.py)
+    edged = []
+    if graded is not None and len(graded) and graded.row is not None:
+        cls = lines["cls"].to_numpy()[graded.row]
+        edged = edge_walls.find(graded, dem, derived + mapped, paths, cls)
     # a mapped wall and the line pair that found the rest of it are one wall: the dedupe left a gap
     # between them, each end tapered and a green notch split the Letná wall (user 2026-12-07)
-    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped))], lines)
+    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped + edged))], lines)
     # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
     # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
     from .lines import KIND_ROAD
@@ -452,6 +461,7 @@ def find(
     counts = {
         "from_lines": len(derived),
         "from_osm_walls": len(mapped),
+        "from_line_edges": len(edged),
         "osm_retaining_walls": len(walls),
         "crossings_cut": cuts,
         "portal_headwalls": len(at_portals),

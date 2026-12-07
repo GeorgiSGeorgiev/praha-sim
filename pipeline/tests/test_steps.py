@@ -240,3 +240,22 @@ def test_a_wall_piece_overlapping_the_end_of_another_is_joined():
     out = steps._join([piece(0.0, 40.0), piece(36.0, 72.0)])  # 4 m of overlap
     assert len(out) == 1
     assert np.all(np.diff(out[0].xz[:, 0]) > 0)  # no doubling back
+
+
+def test_a_road_under_a_sheer_rise_with_nothing_on_top_gets_a_wall_at_its_edge():
+    # nábřeží Edvarda Beneše under the Letná slope (user 2026-12-07; pack/edge_walls.py)
+    road = ([(-150.0, 0.0), (150.0, 0.0)], ln.KIND_ROAD, 3, 8.0)  # edges at z -4 .. 4, the rise at z 7
+    found, counts = _find([road])
+    assert counts["from_line_edges"] >= 1 and counts["kept"] >= 1
+    st = max(found, key=lambda s: len(s.xz))
+    inner = np.abs(st.xz[:, 0]) < 100
+    assert np.all((st.xz[inner, 1] > 3.5) & (st.xz[inner, 1] < 9.0))
+    assert np.all(st.top[inner] - st.bottom[inner] > 5.0)
+    a, b = st.xz[0], st.xz[-1]  # the upper side (z > 7) on the left of travel
+    assert (b[0] - a[0]) * (20.0 - a[1]) - (b[1] - a[1]) * (0.0 - a[0]) > 0
+
+
+def test_a_road_under_a_bank_gets_no_edge_wall():
+    road = ([(-150.0, 0.0), (150.0, 0.0)], ln.KIND_ROAD, 3, 8.0)
+    found, counts = _find([road], bank=12.0)  # 8 m over 12 m: a 1:1.5 bank
+    assert counts["from_line_edges"] == 0 and counts["kept"] == 0

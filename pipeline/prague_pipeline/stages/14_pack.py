@@ -38,6 +38,7 @@ from ..pack import (
     overpass,
     passages,
     rail_prune,
+    sidewalks,
     sim_pack,
     slabs,
     steps,
@@ -197,6 +198,8 @@ def run(ctx: Context) -> StageReport:
     # footways and paths: levels for the steps, and graded where no road grades the ground
     profiles.paths = grading.profiles(lines, dem, paths=True)
     rep.counts["graded_paths"] = len(profiles.paths)
+    # a pavement beside a street or track is at its level (pack/sidewalks.py)
+    rep.counts["path_samples_at_street_level"] = sidewalks.follow_streets(profiles.paths, profiles)
     step_list, rep.counts["terrain_steps"] = steps.find(
         profiles,
         profiles.paths,

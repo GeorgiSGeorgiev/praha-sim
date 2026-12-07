@@ -1,0 +1,39 @@
+import numpy as np
+import shapely
+
+from prague_pipeline.pack import grading, sidewalks
+
+
+def _profiles(geoms, half, heights) -> grading.Profiles:
+    geoms = np.array(geoms, dtype=object)
+    length = shapely.length(geoms)
+    count = (np.ceil(length / grading.STEP_M).astype(np.int64) + 1).clip(2)
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    h = np.concatenate(
+        [
+            np.asarray(f(np.minimum(np.arange(c) * grading.STEP_M, L)), dtype=float)
+            for f, c, L in zip(heights, count, length, strict=True)
+        ]
+    )
+    return grading.Profiles(
+        geoms, np.asarray(half, dtype=float), start, count, length, h, shapely.STRtree(geoms)
+    )
+
+
+def test_a_pavement_beside_a_street_takes_its_level_and_a_path_across_it_does_not():
+    street = _profiles([shapely.LineString([(0, 0), (100, 0)])], [4.0], [lambda s: 196.0 + 0 * s])
+    # a pavement 6 m from the centre (2 m beyond the edge) whose DEM flips between the quay and the street
+    flip = lambda s: np.where((s // 8) % 2 == 0, 192.0, 199.0)  # noqa: E731
+    across = lambda s: 196.0 + 0.1 * s  # noqa: E731
+    paths = _profiles(
+        [shapely.LineString([(0, 6), (100, 6)]), shapely.LineString([(50, -30), (50, 30)])],
+        [1.0, 1.0],
+        [flip, across],
+    )
+    before = paths.h.copy()
+    n = sidewalks.follow_streets(paths, street)
+    s0, c0 = paths.start[0], paths.count[0]
+    assert n >= c0
+    assert np.allclose(paths.h[s0 : s0 + c0], 196.0)
+    s1, c1 = paths.start[1], paths.count[1]
+    assert np.allclose(paths.h[s1 : s1 + c1], before[s1 : s1 + c1])  # crosses the street: its own profile

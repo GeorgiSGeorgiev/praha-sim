@@ -8,6 +8,7 @@ row 0 is the northernmost row. Cell (r, c) has its centre at
 from __future__ import annotations
 
 import io
+import logging
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,7 @@ from .context import Context
 from .io import read_json
 
 TERRAIN_STAGE = "02_terrain"
+log = logging.getLogger("pp")
 
 
 @dataclass
@@ -170,6 +172,12 @@ def load_grid(directory: Path, name: str, meta: dict) -> Grid:
 
 
 def load_dem(ctx: Context, name: str = "dem10") -> Grid:
-    """A grid built by 02_terrain ("dem2" or "dem10") for the context's area."""
+    """A grid built by 02_terrain ("dem2" or "dem10") for the context's area, with the curated
+    corrections of data/curated/dem_patches.yaml applied (dem_patch.py)."""
+    from . import dem_patch
+
     d = ctx.paths.build(TERRAIN_STAGE)
-    return load_grid(d, name, read_json(d / "dem.json"))
+    grid = load_grid(d, name, read_json(d / "dem.json"))
+    for pid, cells in dem_patch.apply(grid).items():
+        log.info("%s: DEM patch %s raised %d cells", name, pid, cells)
+    return grid

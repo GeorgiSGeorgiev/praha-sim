@@ -487,3 +487,13 @@ Track whether that actually happens.
 - Helped: data checks that list the worst spots with scene coordinates; `ortho.mjs` (ČÚZK orthophoto beside the shot) settled the Mošnova terraces.
 - Hurt / missing: each fix needs a 7.5-minute 14_pack rebuild, and data tests must not run during it (the stage clears its output).
 - Setup change proposed: CLAUDE.md testing notes: name `ortho.mjs` and `tests/test_data_walls.py` (edit was refused by auto mode; left to the user).
+
+### 2026-12-07 — M4 (terrain) — bridgeheads, missing walls, Letná pit, real-photo checks
+- Outcome: done for the user's list (Čechův/Metronom junction, Štefánikův bridgehead, Letenská pláň pit, main-station east wall, metronome model, better checks); open: track humps at the pilot's east edge, a small green fin at a free wall end, the Bubny deck end.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 1 (metronome dimensions; tokens n/a)
+- Files read (approx.): 45; large reads avoided via `pp.py stats`, `steps.json` and scratch probes that print numbers only.
+- Rework: 6 pilot rebuilds (8 min each). The Čechův bump was blamed on walls and aprons first; the real cause (a 285 m "slab" plane) showed only once a probe printed the deck's group and ends. The station wall needed three rounds of the foot reach (4 → 8 → 12 m) because the first hand probe used the wrong line offset.
+- Helped: `street.mjs` (a Panoramax photo of the flat cobbled junction beside the scene); the worst-spot lists of the new shape checks; instrumenting the real `edge_walls.find` source in a scratch probe.
+- Hurt / missing: the eye camera first stood on the terrain under the bridge deck; Panoramax positions can be 5 m off; each data question costs a rebuild.
+- Setup change proposed: CLAUDE.md testing notes should name `street.mjs`, `ortho.mjs` and `tests/test_data_shape.py` (CLAUDE.md edits are refused in this session; left to the user).

@@ -35,6 +35,7 @@ MEDIAN_N = 5  # running median over 20 m removes single bumps (a wall cell, a ke
 MEAN_N = 5  # then a running mean over 20 m
 FLAT_CELLS, FLAT_MAX_M = 0.75, 10.0
 BLEND_CELLS, BLEND_MAX_M = 1.0, 15.0
+BLEND_MIN_M = 10.0  # the blend at the former 10 m LOD 0 cell
 # footways and paths: a narrower bench, so a path across a hillside runs level from side to side and
 # smooth along (the promenade across the Letná slope rode the 10 m cells, user 2026-12-04)
 PATH_FLAT_CELLS, PATH_FLAT_MAX_M = 0.5, 5.0
@@ -402,7 +403,9 @@ def _grade_lines(
     nearest line's edge; with `apply`, `h` is graded towards them in place."""
     none = (np.empty(0, dtype=np.int64), np.empty(0), np.empty(0), np.empty(0))
     flat = min(flat_cells * cell, flat_max)
-    blend = min(blend_cells * cell, blend_max)
+    # the side slope of a road bed keeps its width in metres since LOD 0 went from 10 to 5 m cells
+    # (2026-12-07): narrower blends made short steep ramps beside every road
+    blend = min(max(blend_cells * cell, BLEND_MIN_M), blend_max)
     reach = float(P.half.max()) + flat + blend
     pts = shapely.points(x, z)
     # each vertex follows the line whose edge is nearest (not its centreline): a wide road beside a

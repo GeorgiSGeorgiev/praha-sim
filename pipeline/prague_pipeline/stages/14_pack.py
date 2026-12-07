@@ -26,19 +26,24 @@ from ..io import read_layer, write_json
 from ..pack import (
     alignment,
     bridge_lift,
+    crossings,
     deck_caps,
     deck_ends,
     deck_surface,
+    drawn_ground,
     extras,
     facade_pack,
     grading,
     meta,
+    overpass,
+    passages,
     rail_prune,
     sim_pack,
     slabs,
     steps,
     tram_join,
     underpass,
+    wall_gates,
     walls,
     water,
 )
@@ -47,10 +52,11 @@ from ..pack import lines as ln
 from ..pack.classes import use_from_places
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer
-from ..pack.terrain_tiles import LOD_CELL
-from ..pack.tiles import LODS, Inputs, build_tile, tiles_for_area
+from ..pack.terrain_tiles import LOD_CELL, tile_terrain
+from ..pack.tiles import LODS, Inputs, build_tile, near_water, tiles_for_area
 from ..terrain import load_dem
 
+WALL_CLEAR_M = 0.5  # a wall cut back for a road keeps this far from its drawn edge
 STAGE = "14_pack"
 DEPENDS = [
     "01_boundaries",
@@ -140,6 +146,10 @@ def run(ctx: Context) -> StageReport:
     rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
     lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
     rep.counts["tram_gaps"] = tj
+    # decks over cuttings a ground surface cannot hold (pack/overpass.py)
+    lines, rep.counts["overpass"] = overpass.span_cuttings(lines, dem)
+    lines, ext = overpass.extend_decks(lines, dem)
+    rep.counts["overpass"].update(ext)
     lines = ln.bridge_neighbours(lines)
     is_tram = (lines["kind"] == ln.KIND_RAIL) & (lines["cls"] == 2)
     tj["tram_ways_deck_dropped"] = int((is_tram & lines["deck_drop"]).sum())
@@ -150,6 +160,8 @@ def run(ctx: Context) -> StageReport:
     rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     wl, gates_doc, wcount = extras.walls(wl, prep.b["fp"].to_numpy(), ways, dem, rail)
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    # no wall stays across the drawn width of a ground road, track or path (pack/crossings.py)
+    wl, wcount["across_lines_cut"] = crossings.cut_walls(wl, lines, WALL_CLEAR_M, wall_gates.MIN_PIECE_M)
     rep.counts["wall_cuts"] = wcount
     if len(wl):
         wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
@@ -258,6 +270,16 @@ def run(ctx: Context) -> StageReport:
     )
     inp.profiles = profiles
     inp.terrace = steps.Terrace(step_list)
+    # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
+    inp.ground0 = {
+        (tx, tz): tile_terrain(dem, tx, tz, 0, near_water(inp, tx, tz), profiles, inp.terrace)
+        for tx, tz in tiles
+    }
+    rep.counts["wall_bottom_settled"] = drawn_ground.settle(
+        prep.b,
+        drawn_ground.DrawnGround(inp.ground0, [shapely.LineString(st.xz) for st in step_list]),
+        bp.SKIRT_M,
+    )
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
     rep.counts["vineyards"] = int(vine.sum())
@@ -413,6 +435,8 @@ def run(ctx: Context) -> StageReport:
         for p in (profiles.portals or [])
     ]
     rep.outputs["portals.json"] = write_json({"version": 1, "portals": pj}, out / "portals.json")
+    pas, rep.counts["passages"] = passages.find(lines, prep.b, dem)
+    rep.outputs["passages.json"] = write_json({"version": 1, "passages": pas}, out / "passages.json")
 
     rep.outputs["wallGates.json"] = write_json(gates_doc, out / "wallGates.json")
     ent_doc, ent_counts = extras.entrances(ctx, prep.b["fp"].to_numpy(), ways, dem)
@@ -458,6 +482,7 @@ def run(ctx: Context) -> StageReport:
             "wallGates": "wallGates.json",
             "entrances": "entrances.json",
             "portals": "portals.json",
+            "passages": "passages.json",
             **sim_globals,
         },
         "attribution": ATTRIBUTION,

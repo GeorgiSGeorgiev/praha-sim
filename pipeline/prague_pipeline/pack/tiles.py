@@ -38,9 +38,10 @@ class Inputs:
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
     terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
+    ground0: dict | None = None  # (tx, tz) -> LOD 0 tile_terrain result, computed once (drawn_ground.py)
 
 
-def _near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
+def near_water(inp: Inputs, tx: int, tz: int) -> list[tuple[object, float]]:
     out = []
     for dx in (-1, 0, 1):
         for dz in (-1, 0, 1):
@@ -92,8 +93,13 @@ def _water_section(pieces: list[tuple[object, float]], tx: int, tz: int, base: i
 def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
     """Returns {lod: gzip bytes} and summary info for index.json."""
     water_here = inp.water.get((tx, tz), [])
-    near = _near_water(inp, tx, tz)
-    terrain = {lod: tile_terrain(inp.dem, tx, tz, lod, near, inp.profiles, inp.terrace) for lod in LODS}
+    near = near_water(inp, tx, tz)
+    terrain = {}
+    for lod in LODS:
+        pre = inp.ground0.get((tx, tz)) if lod == 0 and inp.ground0 else None
+        terrain[lod] = (
+            pre if pre is not None else tile_terrain(inp.dem, tx, tz, lod, near, inp.profiles, inp.terrace)
+        )
     rows = inp.rows_by_tile.get((tx, tz), np.empty(0, dtype=np.int64))
     rows_lod = {lod: bp.select(inp.buildings, rows, lod) for lod in LODS}
     elev = [terrain[lod][0] for lod in LODS]

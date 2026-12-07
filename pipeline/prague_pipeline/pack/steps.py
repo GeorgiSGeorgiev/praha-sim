@@ -35,6 +35,7 @@ from .. import osm
 from ..areas import TILE_SIZE
 from ..context import Context
 from ..terrain import Grid
+from . import crossings
 from .frame import to_scene
 from .grading import STEP_M, Profiles, profile_height, sample_dem
 
@@ -73,6 +74,9 @@ CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
 # 2026-12-04): level with the wall's top or foot for two cells, eased back to the ground by four
 TERRACE_CELLS, TERRACE_MAX_M = 4.0, 40.0
 TERRACE_FLAT_CELLS = 2.0
+# in metres at least what they were with 10 m LOD 0 cells (2026-12-07): a terrace narrower than the
+# slope beside a step left the wall standing as a slab on the hillside
+TERRACE_MIN_M, TERRACE_FLAT_MIN_M = 40.0, 20.0
 STEP_LODS = (0, 1)
 SIMPLIFY_M = 1.0  # step lines are simplified this much before tiling
 
@@ -364,20 +368,17 @@ def clear_crossings(steps: list[Step], lines: pd.DataFrame) -> tuple[list[Step],
     """Cut steps where a ground road, path or track crosses them (a ramp between the two levels)."""
     if not steps:
         return steps, 0
-    kind = lines["kind"].to_numpy()
-    sel = np.isin(kind, (0, 1)) & ~lines["bridge"].to_numpy(dtype=bool)
-    geoms = lines["geometry"].to_numpy()[sel]
-    half = lines["width_m"].to_numpy(dtype=float)[sel] / 2
-    tree = shapely.STRtree(geoms)
+    # a step reaching across a line's drawn width, not only its centreline (pack/crossings.py)
+    gr = crossings.Ground(lines)
     out, cuts = [], 0
     for st in steps:
         g = shapely.LineString(st.xz)
-        hit = tree.query(g, predicate="crosses")
+        hit = gr.across(g)
         if not len(hit):
             out.append(st)
             continue
         cuts += len(hit)
-        hole = shapely.union_all(shapely.buffer(geoms[hit], half[hit] + CROSS_CLEAR_M))
+        hole = gr.hole(hit, CROSS_CLEAR_M)
         for part in shapely.get_parts(shapely.difference(g, hole)):
             if part.geom_type == "LineString":
                 r = _resample(st, part)
@@ -463,7 +464,7 @@ class Terrace:
         how many changed)."""
         if self.tree is None or not len(h):
             return 0
-        reach = min(TERRACE_CELLS * cell, TERRACE_MAX_M)
+        reach = min(max(TERRACE_CELLS * cell, TERRACE_MIN_M), TERRACE_MAX_M)
         pts = shapely.points(x, z)
         vi, si = self.tree.query(pts, predicate="dwithin", distance=reach)
         if not len(vi):
@@ -495,7 +496,7 @@ class Terrace:
             upper = np.where(upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh), False, upper)
             upper = np.where(~upper & (h[v] > top - SIDE_BY_HEIGHT * dh), True, upper)
             # each side level with the wall's top or foot, then eased back to the ground
-            flat = min(TERRACE_FLAT_CELLS * cell, TERRACE_MAX_M / 2)
+            flat = min(max(TERRACE_FLAT_CELLS * cell, TERRACE_FLAT_MIN_M), TERRACE_MAX_M / 2)
             t = np.clip((d_of[v] - flat) / max(reach - flat, 1e-6), 0.0, 1.0)
             wgt = 1.0 - t * t * (3.0 - 2.0 * t)
             target = np.where(upper, top, bottom)

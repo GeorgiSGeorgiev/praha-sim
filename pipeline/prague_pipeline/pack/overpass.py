@@ -1,0 +1,177 @@
+"""Short decks where a ground line crosses a cutting that holds another line well below it.
+
+At the Čechův most bridgehead (user report 2026-12-07) the tram curve onto the bridge passes over
+the lower embankment road where it leaves its tunnel; OSM maps neither a bridge nor a longer tunnel
+there, and the 2 m DMR 5G shows the road's 4.5 m cutting right under the tracks. A height field
+cannot hold both levels, so the trams dipped into the cutting. Rule: where two ground lines cross,
+the DEM at the crossing lies at least RISE_M below the upper line on both sides of the lower line's
+corridor (at `half width + PROBE_M` along the upper line), and the lower line runs level through the
+crossing (within LEVEL_M over PROBE_M each way), the upper line becomes a bridge deck over the lower
+corridor plus SPAN_PAD_M each side (OSM layer + 1). Its height then comes from the deck's land ends
+(lines.BridgeHeights), and the cutting stays open beneath it.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import shapely
+import shapely.ops
+
+from ..terrain import Grid
+from .terrain_tiles import sample_dem
+
+RISE_M = 3.0
+LEVEL_M = 1.5
+PROBE_M = 6.0
+SPAN_PAD_M = 2.0
+MIN_PART_M = 1.0
+LOW_REACH_M = 10.0  # the lower line's level: its lowest ground this far either side of the land end
+
+
+def _split(g, s0: float, s1: float) -> list:
+    """Parts of line g before s0, between s0 and s1, after s1 (arc length; empty parts are None)."""
+    L = g.length
+    cuts = [0.0, max(s0, 0.0), min(s1, L), L]
+    out = []
+    for a, b in zip(cuts[:-1], cuts[1:], strict=True):
+        out.append(shapely.ops.substring(g, a, b) if b - a >= MIN_PART_M else None)
+    return out
+
+
+def span_cuttings(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
+    """Lines with the spans over cuttings split off as bridge decks; counters."""
+    kind = lines["kind"].to_numpy()
+    ground = np.isin(kind, (0, 1)) & ~lines["bridge"].to_numpy(dtype=bool)
+    if "underpass" in lines:
+        ground &= ~lines["underpass"].to_numpy(dtype=bool)
+    rows = np.flatnonzero(ground)
+    geoms = lines["geometry"].to_numpy()
+    half = lines["width_m"].to_numpy(dtype=float) / 2
+    tree = shapely.STRtree(geoms[rows])
+    a_i, b_i = tree.query(geoms[rows], predicate="crosses")
+    spans: dict[int, list[tuple[float, float]]] = {}
+    sample = []
+    for ia, ib in zip(a_i, b_i, strict=True):
+        up, lo = rows[ia], rows[ib]
+        if up == lo:
+            continue
+        gu, gl = geoms[up], geoms[lo]
+        for p in shapely.get_parts(shapely.intersection(gu, gl)):
+            if p.geom_type != "Point":
+                continue
+            su, sl = gu.project(p), gl.project(p)
+            reach = half[lo] + PROBE_M
+            if su - reach < 0 or su + reach > gu.length:
+                continue
+            pu = [gu.interpolate(su - reach), gu.interpolate(su + reach)]
+            pl = [gl.interpolate(max(sl - PROBE_M, 0.0)), gl.interpolate(min(sl + PROBE_M, gl.length))]
+            pts = [p, *pu, *pl]
+            h = sample_dem(dem, np.array([q.x for q in pts]), np.array([q.y for q in pts]))
+            hx, hu, hl = h[0], h[1:3], h[3:5]
+            if np.min(hu) - hx >= RISE_M and np.max(np.abs(hl - hx)) <= LEVEL_M:
+                pad = half[lo] + SPAN_PAD_M
+                spans.setdefault(int(up), []).append((su - pad, su + pad))
+                if len(sample) < 10:
+                    sample.append([round(p.x), round(p.y), round(float(np.min(hu) - hx), 1)])
+    if not spans:
+        return lines, {"overpasses": 0}
+    return _apply(lines, spans), {"overpasses": len(spans), "overpass_sample": sample}
+
+
+def extend_decks(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
+    """Bridge decks whose land end lies over a lower line (a road leaving its tunnel under the
+    bridgehead) continue along the ground lines leaving that end until they clear its corridor."""
+    kind = lines["kind"].to_numpy()
+    geoms = lines["geometry"].to_numpy()
+    half = lines["width_m"].to_numpy(dtype=float) / 2
+    bridge = lines["bridge"].to_numpy(dtype=bool)
+    low_rows = np.flatnonzero(np.isin(kind, (0, 1)) & ~bridge)
+    deck_rows = np.flatnonzero(np.isin(kind, (0, 1)) & bridge)
+    if not len(low_rows) or not len(deck_rows):
+        return lines, {"decks_extended": 0}
+    low_tree = shapely.STRtree(geoms[low_rows])
+    starts = shapely.get_point(geoms[low_rows], 0)
+    ends = shapely.get_point(geoms[low_rows], -1)
+    end_tree = shapely.STRtree(np.concatenate([starts, ends]))
+    deck_pts = np.concatenate(
+        [shapely.get_point(geoms[deck_rows], 0), shapely.get_point(geoms[deck_rows], -1)]
+    )
+    spans: dict[int, list[tuple[float, float]]] = {}
+    for p in deck_pts:
+        # the lower lines passing close under this land end
+        near = low_rows[low_tree.query(p, predicate="dwithin", distance=float(half.max()) + SPAN_PAD_M)]
+        under = []
+        for lo in near:
+            d = shapely.distance(p, geoms[lo])
+            if d > half[lo] + SPAN_PAD_M or shapely.distance(shapely.get_point(geoms[lo], 0), p) < 0.5:
+                continue
+            if shapely.distance(shapely.get_point(geoms[lo], -1), p) < 0.5:
+                continue
+            q = geoms[lo].interpolate(geoms[lo].project(p))
+            under.append((lo, q))
+        if not under:
+            continue
+        hd = float(sample_dem(dem, np.array([p.x]), np.array([p.y]))[0])
+        # ground lines leaving this land end
+        n_start = len(low_rows)
+        for k in end_tree.query(p, predicate="dwithin", distance=0.5):
+            r = low_rows[k % n_start]
+            at_start = k < n_start
+            g = geoms[r]
+            if any(r == lo for lo, _ in under):
+                continue
+            # walk along until clear of every lower corridor under the land end
+            s_clear = None
+            for s in np.arange(1.0, min(g.length, 40.0), 1.0):
+                q = g.interpolate(s if at_start else g.length - s)
+                if all(shapely.distance(q, geoms[lo]) > half[lo] + half[r] + SPAN_PAD_M for lo, _ in under):
+                    s_clear = s
+                    break
+            if s_clear is None:
+                continue
+            # the lower line's own level: the lowest ground along it near the land end (over a
+            # tunnel the DEM shows the hill above it, at the mouth the road)
+            low = np.inf
+            for lo, q in under:
+                s0 = geoms[lo].project(q)
+                ss = np.clip(np.arange(s0 - LOW_REACH_M, s0 + LOW_REACH_M + 0.1, 2.0), 0.0, geoms[lo].length)
+                pts = shapely.line_interpolate_point(geoms[lo], ss)
+                low = min(low, float(np.min(sample_dem(dem, shapely.get_x(pts), shapely.get_y(pts)))))
+            if hd - low < RISE_M:
+                continue
+            iv = (0.0, s_clear) if at_start else (g.length - s_clear, g.length)
+            spans.setdefault(int(r), []).append(iv)
+    if not spans:
+        return lines, {"decks_extended": 0}
+    sample = [
+        [round(c[0]), round(c[1])] for c in (shapely.get_coordinates(geoms[r])[0] for r in list(spans)[:10])
+    ]
+    return _apply(lines, spans), {"decks_extended": len(spans), "decks_extended_sample": sample}
+
+
+def _apply(lines: pd.DataFrame, spans: dict[int, list[tuple[float, float]]]) -> pd.DataFrame:
+    geoms = lines["geometry"].to_numpy()
+    keep = np.ones(len(lines), dtype=bool)
+    new_rows = []
+    for r, ivs in spans.items():
+        s0, s1 = min(a for a, _ in ivs), max(b for _, b in ivs)
+        parts = _split(geoms[r], s0, s1)
+        if parts[1] is None:
+            continue
+        keep[r] = False
+        row = lines.iloc[r]
+        for k, part in enumerate(parts):
+            if part is None:
+                continue
+            nr = row.copy()
+            nr["geometry"] = part
+            if k == 1:
+                nr["bridge"] = True
+                nr["layer"] = int(row.get("layer", 0)) + 1
+            if "portal_start" in nr and k > 0:
+                nr["portal_start"] = False
+            if "portal_end" in nr and k < 2:
+                nr["portal_end"] = False
+            new_rows.append(nr)
+    return pd.concat([lines[keep], pd.DataFrame(new_rows)], ignore_index=True)

@@ -467,3 +467,13 @@ Track whether that actually happens.
 - Hurt / missing: picking a street-level camera for `look.mjs` by trial; a direct read of the 14_pack report was refused (rule 1), `pp.py stats` covers it.
 - Setup change proposed: none.
 
+
+### 2026-12-07 — M4 — Letná bank: even road grades, Štefánikův bridgehead, continuous walls, hillside houses
+- Outcome: done for the pilot (bank road humps flattened, bridgehead trams level, the Letná retaining wall continuous, terrace no longer buries houses below walls); left: wall ends at stair gaps taper as slopes, Čechův bridgehead tram steps 0.4–0.58.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 20; large reads avoided via `pp.py stats` and scratch probes (terrain grid per stage, step vertices, one-vertex side rule).
+- Rework: three versions of the at-grade rule for bridgehead decks; the hump flatten went zigzag → taut string → taut string with kept tents; the side rule's own band (2.5 m for every line) broke the wall into pieces every 33 m and had to be limited to tracks.
+- Helped: the per-stage terrain grid probe (DEM, graded, terraced) found each cause in one run.
+- Hurt / missing: Wikimedia Commons search gave thumbnails or nothing for the Letná walls, so OSM and the DEM stayed the reference; each check is a 7.5-minute rebuild.
+- Setup change proposed: promote the terrain grid probe to `pp.py inspect-terrain X0 X1 Z0 Z1` (proposed again).

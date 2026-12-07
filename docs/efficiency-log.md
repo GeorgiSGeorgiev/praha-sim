@@ -477,3 +477,13 @@ Track whether that actually happens.
 - Helped: the per-stage terrain grid probe (DEM, graded, terraced) found each cause in one run.
 - Hurt / missing: Wikimedia Commons search gave thumbnails or nothing for the Letná walls, so OSM and the DEM stayed the reference; each check is a 7.5-minute rebuild.
 - Setup change proposed: promote the terrain grid probe to `pp.py inspect-terrain X0 X1 Z0 Z1` (proposed again).
+
+### 2026-12-07 — M4 (terrain) — continuous walls, no road spikes, real-image validation
+- Outcome: partial — road spike at the Letná wall end, wall notches and splits, the Petřín funicular lift and lawn terraces fixed; residual gaps (two tiers closer than a cell) and path breaks at stair joints held by ratchets in `tests/test_data_walls.py`.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 25; large reads avoided via `pp.py stats`, `steps.json` probes and the drawn-ground helper in `tests/test_data_ground.py`.
+- Rework: the end taper added for the spike notched walls where two pieces meet (fixed by tapering free ends only); the gap check trimmed every end and so missed the notch; the remaining notch came from simplifying step lines at tiling, after the grid clearance (found only in screenshots, now a data check); the funicular portal exclusion was a wrong guess (deck-end envelope was the cause).
+- Helped: data checks that list the worst spots with scene coordinates; `ortho.mjs` (ČÚZK orthophoto beside the shot) settled the Mošnova terraces.
+- Hurt / missing: each fix needs a 7.5-minute 14_pack rebuild, and data tests must not run during it (the stage clears its output).
+- Setup change proposed: CLAUDE.md testing notes: name `ortho.mjs` and `tests/test_data_walls.py` (edit was refused by auto mode; left to the user).

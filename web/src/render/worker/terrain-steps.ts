@@ -23,7 +23,6 @@ const WALL_MIN_M = 0.05; // no wall where both sides meet
 const EPS = 1e-6;
 /** Step line class of the cut behind a tunnel portal's headwall: the terrain steps, no wall is drawn. */
 export const STEP_CLS_PORTAL = 1;
-const CONFLICT = -2; // two chords in one cell: left uncut
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
 
@@ -147,10 +146,9 @@ function record(
     chord[4 * k + 3] = (bz - 1) * cell;
     return false;
   }
-  if (k !== -1) {
-    cut[c] = CONFLICT;
-    return false;
-  }
+  // another wall already cuts this cell (two walls meeting end to end): it keeps that chord. Left
+  // uncut, the cell sloped from the foot to the top between the two pieces (Letná, 2026-12-07)
+  if (k !== -1) return false;
   cut[c] = chord.length / 4;
   owner.push(line);
   chord.push((ax - 1) * cell, (az - 1) * cell, (bx - 1) * cell, (bz - 1) * cell);

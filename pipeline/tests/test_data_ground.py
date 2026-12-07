@@ -49,7 +49,8 @@ class Ground:
         self.idx = json.loads((out / "index.json").read_text(encoding="utf-8"))
         self.sections: dict[tuple[int, int], dict] = {}
         self.base: dict[tuple[int, int], int] = {}
-        grids, steps = {}, []
+        grids: dict = {}
+        self.steps: dict[tuple[int, int], list] = {}  # each tile's own clipped copies, as drawn
         for t in self.idx["tiles"]:
             key = (t["tx"], t["tz"])
             _, s = decode_container((out / "tiles" / "0" / f"{key[0]}_{key[1]}.bin.gz").read_bytes())
@@ -58,8 +59,12 @@ class Ground:
             grids[key] = (base + s[SEC_TERRAIN][1].astype(float) / 100, n)
             self.base[key] = base
             self.sections[key] = s
-            steps.extend(pts for kind, _cls, _flags, pts in _lines(s, key) if kind == KIND_STEP)
-        self.drawn = DrawnGround(grids, [shapely.LineString(p) for p in steps], cell_cm / 100)
+            self.steps[key] = [
+                shapely.LineString(pts) for kind, _cls, _flags, pts in _lines(s, key) if kind == KIND_STEP
+            ]
+        self.cell = cell_cm / 100
+        self.grids = grids
+        self.drawn = DrawnGround(grids, self.steps, self.cell)
 
     def at(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         return self.drawn.at(x, z)

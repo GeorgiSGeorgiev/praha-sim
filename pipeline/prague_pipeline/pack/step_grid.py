@@ -1,0 +1,88 @@
+"""Terrain step lines kept off the terrain grid's vertices (user report 2026-12-07).
+
+The renderer cuts each cell a step line crosses and each side of the cut keeps its own corners'
+heights (render/worker/terrain-steps.ts). A line passing (almost) through a grid vertex only touches
+the cells on its lower side at that corner, so they stay uncut, and the vertex, terraced to the wall
+top, made each of them a slope from the road up to the wall top: a spike in the road below the Letná
+wall's east end. Each line is moved off every LOD 0 grid vertex it passes within CLEAR_M of: a point
+CLEAR_M to the upper (left) side of the vertex is inserted, so the vertex lies plainly on the lower
+side, and every cell around it is either cut or wholly on that side. LOD 1 vertices (10 m) are a
+subset of LOD 0 (5 m), and the grid is aligned to multiples of the cell in scene metres.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+CLEAR_M = 0.35
+
+
+def clear_vertices(
+    xz: np.ndarray,
+    top: np.ndarray,
+    bottom: np.ndarray,
+    cell: float,
+    clear: float = CLEAR_M,
+    detect: float | None = None,
+):
+    """The polyline (upper side on the left) with a detour around every grid vertex (multiples of
+    `cell`) within `clear` of it: two points `clear` to the left of the vertex, `clear` before and
+    after it along the line, so the line runs parallel past it and its approach stays `clear` away (a
+    single bent point let the bend pass closer, and repeating it zig-zagged the line). Top and bottom
+    interpolated. `detect` (default `clear`): vertices this close get a detour; a later pass uses a
+    little less, so a detour's own parallel run is not detoured again. Returns (xz, top, bottom, moved)."""
+    detect = clear if detect is None else detect
+    out_xz, out_t, out_b = [xz[0]], [top[0]], [bottom[0]]
+    moved = 0
+    last = len(xz) - 2
+    for k in range(len(xz) - 1):
+        a, b = xz[k], xz[k + 1]
+        d = b - a
+        ln = float(np.hypot(*d))
+        if ln < 1e-9:
+            continue
+        u = d / ln
+        left = np.array([-u[1], u[0]])
+        lo = np.floor((np.minimum(a, b) - clear) / cell).astype(int)
+        hi = np.ceil((np.maximum(a, b) + clear) / cell).astype(int)
+        gx, gz = np.meshgrid(np.arange(lo[0], hi[0] + 1) * cell, np.arange(lo[1], hi[1] + 1) * cell)
+        g = np.column_stack([gx.ravel(), gz.ravel()])
+        t = (g - a) @ u
+        off = (g - a) @ left  # > 0: the vertex lies on the upper side
+        near = (np.abs(off) < detect) & (t > -detect) & (t < ln + detect)
+        pts = []
+        for gi in np.flatnonzero(near):
+            base = g[gi] + left * clear
+            for dt in (-clear, clear):
+                pts.append((float(t[gi] + dt), base + u * dt))
+            moved += 1
+        pts.sort(key=lambda r: r[0])
+        ends_on = False
+        for s, p in pts:
+            f = float(np.clip(s, 0.0, ln)) / ln
+            ht, hb = top[k] + (top[k + 1] - top[k]) * f, bottom[k] + (bottom[k + 1] - bottom[k]) * f
+            if s <= 0.0 and k == 0 and len(out_xz) == 1:  # the line starts at the vertex: start there
+                out_xz[0], out_t[0], out_b[0] = p, ht, hb
+                continue
+            out_xz.append(p)
+            out_t.append(ht)
+            out_b.append(hb)
+            ends_on = s >= ln and k == last
+        if ends_on:  # it ends at the vertex: the detour's far point is the end
+            continue
+        out_xz.append(b)
+        out_t.append(top[k + 1])
+        out_b.append(bottom[k + 1])
+    return np.array(out_xz), np.array(out_t), np.array(out_b), moved
+
+
+def clear_all(xz: np.ndarray, top: np.ndarray, bottom: np.ndarray, cell: float, passes: int = 3):
+    """clear_vertices until no vertex is near: the stretch between two detours runs a little off the
+    original line and may pass a third vertex (152 in the pilot after one pass)."""
+    moved = 0
+    for i in range(passes):
+        xz, top, bottom, m = clear_vertices(xz, top, bottom, cell, detect=CLEAR_M * (1.0 if i == 0 else 0.9))
+        moved += m
+        if not m:
+            break
+    return xz, top, bottom, moved

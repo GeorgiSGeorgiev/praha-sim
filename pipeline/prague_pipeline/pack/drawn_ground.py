@@ -22,13 +22,19 @@ from .terrain_tiles import LOD_CELL
 class DrawnGround:
     """Bordered LOD 0 height grids per tile (terrain_tiles.tile_terrain), sampled bilinearly; in a
     cell a terrain step crosses, the corners beyond the step take the mean of the point's own side,
-    like the renderer's cut cells (render/worker/terrain-steps.ts: each side keeps its corners)."""
+    like the renderer's cut cells (render/worker/terrain-steps.ts: each side keeps its corners). A cell
+    two steps cross is cut by the first one listed, as the renderer does. `steps`: one list for every tile,
+    or a dict of lists per tile (the packed tiles each carry their own clipped copies)."""
 
     def __init__(self, grids: dict[tuple[int, int], tuple[np.ndarray, int]], steps=None, cell: float = 0.0):
         self.grids = grids
         self.cell = cell or LOD_CELL[0]
-        self.steps = np.asarray(steps if steps is not None else [], dtype=object)
-        self.tree = shapely.STRtree(self.steps) if len(self.steps) else None
+        per_tile = steps if isinstance(steps, dict) else {None: steps if steps is not None else []}
+        self.trees: dict = {}
+        for key, lines in per_tile.items():
+            geoms = np.asarray(lines, dtype=object)
+            if len(geoms):
+                self.trees[key] = (geoms, shapely.STRtree(geoms))
 
     def at(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
         """Heights at scene points (NaN outside the computed tiles)."""
@@ -48,24 +54,27 @@ class DrawnGround:
             j0 = np.clip(np.floor(fj).astype(np.int64), 0, n)
             u, v = fi - i0, fj - j0
             c = np.stack([g[j0, i0], g[j0, i0 + 1], g[j0 + 1, i0], g[j0 + 1, i0 + 1]], axis=1)
-            if self.tree is not None:
+            steps = self.trees.get(key, self.trees.get(None))
+            if steps is not None:
                 x0 = key[0] * TILE_SIZE + (i0 - 1) * self.cell
                 z0 = key[1] * TILE_SIZE + (j0 - 1) * self.cell
-                self._cut(c, x[m], z[m], x0, z0)
+                self._cut(c, x[m], z[m], x0, z0, *steps)
             w = np.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], axis=1)
             out[m] = (c * w).sum(axis=1)
         return out
 
-    def _cut(self, c: np.ndarray, x: np.ndarray, z: np.ndarray, x0: np.ndarray, z0: np.ndarray) -> None:
+    def _cut(self, c, x, z, x0, z0, steps: np.ndarray, tree: shapely.STRtree) -> None:
         """Corner heights `c` (n, 4) of the points' cells, in place: beyond a step crossing the cell,
         the mean of the corners on the point's side."""
         cells = shapely.box(x0, z0, x0 + self.cell, z0 + self.cell)
-        pi, si = self.tree.query(cells, predicate="crosses")
+        pi, si = tree.query(cells, predicate="crosses")
         if not len(pi):
             return
+        o = np.lexsort((si, pi))  # the first step listed in the tile keeps a cell two steps cross
+        pi, si = pi[o], si[o]
         pi, first = np.unique(pi, return_index=True)
         si = si[first]
-        geoms = self.steps[si]
+        geoms = steps[si]
         pts = shapely.points(x[pi], z[pi])
         s = shapely.line_locate_point(geoms, pts)
         a = shapely.line_interpolate_point(geoms, np.maximum(s - 0.5, 0.0))

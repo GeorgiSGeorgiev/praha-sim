@@ -35,9 +35,10 @@ from .. import osm
 from ..areas import TILE_SIZE
 from ..context import Context
 from ..terrain import Grid
-from . import crossings
+from . import crossings, step_grid
 from .frame import to_scene
 from .grading import STEP_M, Profiles, profile_height, sample_dem
+from .terrain_tiles import LOD_CELL
 
 KIND_STEP = 6
 STEP_MIN_M = 2.0  # lower levels side by side are a kerb or a bank, not a wall
@@ -48,14 +49,20 @@ WALL_SHARE = 0.55  # (a 1:1.5 bank drops 0.4 of it over 5 m; DEM cells are 5 m)
 DUP_M = 6.0
 JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are joined (no fractions)
 JOIN_COS = 0.8
+OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
 # the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
 # Petřín slope, 37 m apart in height 20 m apart, became one green cliff (user check 2026-12-04)
 NARROW_M = 6.0
 STEP_MAX_M = 25.0  # deeper is a hillside or a valley side, not one wall (estimate)
 SIDE_BY_HEIGHT = 0.3  # a vertex this close to one level (share of the step) is on that side
+GRID_CELL_M = LOD_CELL[0]  # step lines kept off this grid's vertices (pack/step_grid.py)
 GRADER_M = 30.0  # the side rule looks this far for the line that graded a vertex
-OWN_BAND_M = 2.5  # a vertex this close past a track's half width (wall at its edge) keeps its level
+OWN_BAND_M = 0.5  # a vertex this close past a track's half width keeps the track's level
+ROAD_BAND_M = -0.5  # a road or path owns only vertices this far inside its half width (path on a wall top)
+END_TAPER_MIN_M = 5.0  # the terrace tapers out over the last cell (at least this) at a step's end
+FREE_END_M = 3.0  # ... an end with no other step this close (a corner or a joint does not; a crossing's
+# gap is at least 2 x CROSS_CLEAR_M plus the path's width)
 WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
 YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
@@ -72,6 +79,7 @@ WALL_MIN_M = 1.5
 WALL_MAX_M = 12.0
 DEDUPE_M = 8.0
 CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
+CROSS_SIDE_M = (0.75, 15.0)  # ... and only a line reaching past this onto both sides crosses the step
 # each side of a wall is a level platform (the wall raises one side and holds the other low, user
 # 2026-12-04): level with the wall's top or foot for two cells, eased back to the ground by four
 TERRACE_CELLS, TERRACE_MAX_M = 4.0, 40.0
@@ -293,14 +301,19 @@ def _join(steps: list[Step]) -> list[Step]:
                 gap = b.xz[0] - end
                 cos = float(da @ db) / (float(np.hypot(*da) * np.hypot(*db)) or 1.0)
                 g = float(np.hypot(*gap))
+                # b may start a little behind a's end (an OSM wall overlapping the line pair's): its
+                # points behind the end are dropped (the wall at 1530, -89 stood at a third of its height)
+                ahead = (b.xz - end) @ da > 0.5 * float(np.hypot(*da))
+                back = g <= OVERLAP_M and float(da @ gap) < 0 and ahead.sum() >= 2
                 if cos < JOIN_COS or (
-                    g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
+                    not back and g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
                 ):
                     continue
+                keep = ahead if back else np.ones(len(b.xz), dtype=bool)
                 steps[i] = Step(
-                    np.vstack([a.xz, b.xz]),
-                    np.r_[a.top, b.top],
-                    np.r_[a.bottom, b.bottom],
+                    np.vstack([a.xz, b.xz[keep]]),
+                    np.r_[a.top, b.top[keep]],
+                    np.r_[a.bottom, b.bottom[keep]],
                     a.source,
                 )
                 steps[j] = None
@@ -376,6 +389,14 @@ def clear_crossings(steps: list[Step], lines: pd.DataFrame) -> tuple[list[Step],
     for st in steps:
         g = shapely.LineString(st.xz)
         hit = gr.across(g)
+        if len(hit):
+            # a path ending at the wall top or running along it does not cross: cut, the wall stopped
+            # and went on and a notch of slope split it (Letná at 667, -970, user 2026-12-07)
+            core = shapely.buffer(g, CROSS_SIDE_M[0])
+            left = shapely.difference(shapely.buffer(g, CROSS_SIDE_M[1], single_sided=True), core)
+            right = shapely.difference(shapely.buffer(g, -CROSS_SIDE_M[1], single_sided=True), core)
+            ln = gr.geoms[hit]
+            hit = hit[shapely.intersects(ln, left) & shapely.intersects(ln, right)]
         if not len(hit):
             out.append(st)
             continue
@@ -407,15 +428,35 @@ def find(
             merged.kind_of = np.zeros(len(merged), dtype=int)  # footways only
         derived = from_lines(merged, dem)
     mapped = from_walls(walls, dem, derived) if len(walls) else []
-    steps, cuts = clear_crossings([_level(s) for s in derived + _join(mapped)], lines)
-    at_portals = from_portals(portals or [])
+    # a mapped wall and the line pair that found the rest of it are one wall: the dedupe left a gap
+    # between them, each end tapered and a green notch split the Letná wall (user 2026-12-07)
+    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped))], lines)
+    # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
+    # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
+    from .lines import KIND_ROAD
+
+    roads = lines[lines["kind"] == KIND_ROAD]
+    at_portals, portal_cuts = clear_crossings(from_portals(portals or []), roads)
     steps += at_portals
+    moved = 0
+    for k, st in enumerate(steps):
+        # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth;
+        # simplified here, not when tiling: that undid the grid clearance below and a line passed a
+        # vertex on its wrong side, a green notch in the Letná wall at 470, -921 (2026-12-07)
+        r = _resample(st, shapely.LineString(st.xz).simplify(SIMPLIFY_M))
+        if r is not None:
+            steps[k] = st = Step(r.xz, r.top, r.bottom, st.source)
+    for st in steps:  # off the terrain grid's vertices (pack/step_grid.py)
+        st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
+        moved += m
     counts = {
         "from_lines": len(derived),
         "from_osm_walls": len(mapped),
         "osm_retaining_walls": len(walls),
         "crossings_cut": cuts,
         "portal_headwalls": len(at_portals),
+        "portal_cuts_crossed": portal_cuts,
+        "moved_off_grid_vertices": moved,
         "kept": len(steps),
         "length_m": round(sum(float(np.hypot(*np.diff(s.xz, axis=0).T).sum()) for s in steps)),
         "x_z_height_largest": [
@@ -428,6 +469,29 @@ def find(
         ],
     }
     return steps, counts
+
+
+def free_ends(geoms: np.ndarray, dist: float = FREE_END_M) -> np.ndarray:
+    """(n, 2) flags: the start / end of each line has no other line within `dist`."""
+    free = np.ones((len(geoms), 2), dtype=bool)
+    if len(geoms) < 2:
+        return free
+    ends = np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)])
+    ei, gi = shapely.STRtree(geoms).query(ends, predicate="dwithin", distance=dist)
+    other = gi != ei % len(geoms)
+    free[ei[other] % len(geoms), ei[other] // len(geoms)] = False
+    return free
+
+
+def as_json(steps: list[Step]) -> list[dict]:
+    """Steps as plain data (scene x, z, top, bottom to 0.1 m; source)."""
+    return [
+        {
+            "source": st.source,
+            "xzt": np.round(np.column_stack([st.xz, st.top, st.bottom]), 1).tolist(),
+        }
+        for st in steps
+    ]
 
 
 def from_portals(portals: list) -> list[Step]:
@@ -459,9 +523,12 @@ class Terrace:
         lines: np.ndarray | None = None,
         half: np.ndarray | None = None,
         rail: np.ndarray | None = None,
+        levels: tuple | None = None,
     ):
         """`lines`, `half`, `rail`: the graded line geometries, half widths and track flags
-        (grading.Profiles), for the side rule."""
+        (grading.Profiles), for the side rule; `levels`: (start, count, h, step) of their graded
+        profiles."""
+        self.levels = levels
         self.lines = np.asarray(lines, dtype=object) if lines is not None and len(lines) else None
         n = 0 if self.lines is None else len(self.lines)
         self.half = np.asarray(half, dtype=float) if half is not None else np.zeros(n)
@@ -472,6 +539,34 @@ class Terrace:
         self.geoms = np.array([shapely.LineString(s.xz) for s in steps], dtype=object)
         self.cum = [np.r_[0.0, np.cumsum(np.hypot(*np.diff(s.xz, axis=0).T))] for s in steps]
         self.tree = shapely.STRtree(self.geoms) if len(steps) else None
+        self.free = free_ends(self.geoms)
+
+    def _grader(self, q: np.ndarray):
+        """Per point: the grading line (the nearest within GRADER_M by distance from its edge: a narrow
+        park path nearer by centre line did not lower the vertex, the carriageway below did), its
+        index (-1: none), the distance to its centre line and the line itself."""
+        li = np.full(len(q), -1)
+        dist = np.full(len(q), np.inf)
+        near = np.full(len(q), shapely.LineString([(0, 0), (1, 0)]), dtype=object)
+        qi, cand = self.line_tree.query(q, predicate="dwithin", distance=GRADER_M)
+        if len(qi):
+            d = shapely.distance(q[qi], self.lines[cand])
+            o = np.lexsort((d - self.half[cand], qi))
+            first = np.r_[True, qi[o][1:] != qi[o][:-1]]
+            qi, cand, d = qi[o][first], cand[o][first], d[o][first]
+            li[qi], dist[qi], near[qi] = cand, d, self.lines[cand]
+        return li, dist, near
+
+    def _level(self, li: np.ndarray, along: np.ndarray) -> np.ndarray:
+        """Graded profile height of line li at `along` metres (NaN without profiles or line)."""
+        out = np.full(len(li), np.nan)
+        if self.levels is None:
+            return out
+        start, count, hs, step = self.levels
+        ok = li >= 0
+        k = np.clip(np.rint(along[ok] / step).astype(np.int64), 0, count[li[ok]] - 1)
+        out[ok] = hs[start[li[ok]] + k]
+        return out
 
     def apply(self, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
         """Vertices within reach of a step (beside it, not past its ends) take its top (upper side)
@@ -504,6 +599,15 @@ class Terrace:
             rx, rz = x[v] - shapely.get_x(p), z[v] - shapely.get_y(p)
             upper = ux * rz - uz * rx > 0
             top, bottom = np.interp(along, cum, st.top), np.interp(along, cum, st.bottom)
+            # the terrace tapers out over the last cell at each end: the cell past a wall's end is not
+            # cut, and a full-height terrace beside the end made it a tent from the foot to the top
+            # (a spike in the road at the Letná wall's east end, user 2026-12-07)
+            # (only a free end: at a corner or where another piece goes on, it notched the wall)
+            fs, fe = self.free[s]
+            off_end = np.minimum(along if fs else np.inf, (g.length - along) if fe else np.inf)
+            end = np.clip(off_end / max(cell, END_TAPER_MIN_M), 0.0, 1.0)
+            mid = 0.5 * (top + bottom)
+            top, bottom = mid + (top - mid) * end, mid + (bottom - mid) * end
             # a vertex already graded to one level keeps that side: at the curled end of a short step
             # the side by direction flipped, and tracks at the foot were lifted 9 m onto the top (by
             # Štefánikův most) or dropped 4 m (under Čechův most, user 2026-12-04)
@@ -514,30 +618,27 @@ class Terrace:
             flip = (upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh)) | (
                 ~upper & (h[v] > top - SIDE_BY_HEIGHT * dh)
             )
-            if flip.any() and self.lines is not None:
-                f = np.flatnonzero(flip)
-                q = pts[v[f]]
-                # the grading line: the nearest by distance from its edge (a narrow park path nearer
-                # by centre line did not lower the vertex; the carriageway below did)
-                qi, li = self.line_tree.query(q, predicate="dwithin", distance=GRADER_M)
-                dist = shapely.distance(q[qi], self.lines[li])
-                o = np.lexsort((dist - self.half[li], qi))
-                first = np.r_[True, qi[o][1:] != qi[o][:-1]] if len(o) else np.zeros(0, dtype=bool)
-                qi, li, dist = qi[o][first], li[o][first], dist[o][first]
-                found = np.zeros(len(q), dtype=bool)
-                found[qi] = True
-                near = np.full(len(q), shapely.LineString([(0, 0), (1, 0)]), dtype=object)
-                near[qi] = self.lines[li]
-                # inside a track's own band it owns the vertex (a wall mapped at the tram's edge). Not a
-                # road's: a wall mapped a metre into the carriageway left the park side at road level
-                # wherever the wall crossed a grid row, and the wall broke into pieces (Letná, 2026-12-07)
-                own = np.zeros(len(q), dtype=bool)
-                own[qi] = self.rail[li] & (dist <= self.half[li] + OWN_BAND_M)
-                lp = shapely.line_interpolate_point(near, shapely.line_locate_point(near, q))
-                lx, lz = shapely.get_x(lp) - shapely.get_x(p[f]), shapely.get_y(lp) - shapely.get_y(p[f])
-                line_upper = ux[f] * lz - uz[f] * lx > 0
-                # or the grading line shares the vertex's side; with none near, the geometry decides
-                flip[f] = found & (own | (line_upper == upper[f]))
+            if self.lines is not None:
+                li, dist, near = self._grader(pts[v])
+                found = li >= 0
+                lp = shapely.line_interpolate_point(near, shapely.line_locate_point(near, pts[v]))
+                lx, lz = shapely.get_x(lp) - shapely.get_x(p), shapely.get_y(lp) - shapely.get_y(p)
+                line_upper = ux * lz - uz * lx > 0
+                # inside a line's own band the vertex is that line's ground: it takes the wall level
+                # nearest the line's own height. A road below the Letná wall's east end was lifted to the
+                # wall top where a path bench above had graded it (user 2026-12-07). Tracks own a wider
+                # band (a wall mapped at the tram's edge); a road's band is its width: a wall mapped a
+                # metre into the carriageway broke into pieces wherever it crossed a grid row.
+                band = self.half[li] + np.where(self.rail[li], OWN_BAND_M, ROAD_BAND_M)
+                own = found & (dist <= band)
+                lh = self._level(li, shapely.line_locate_point(near, pts[v]))
+                own_upper = np.where(np.isnan(lh), upper ^ flip, np.abs(lh - top) < np.abs(lh - bottom))
+                # elsewhere the height decides only when the grading line shares the vertex's side (a
+                # curled step end); with the line across the wall or none near, the geometry decides
+                # and only when the vertex's height is that line's level (the line graded it): a path
+                # 15 m off did not, the 2 m DEM smeared a quay's top past the wall line (-950, 2599)
+                graded_by = np.isnan(lh) | (np.abs(h[v] - lh) < SIDE_BY_HEIGHT * dh)
+                flip = np.where(own, own_upper != upper, found & flip & (line_upper == upper) & graded_by)
             upper = np.where(flip, ~upper, upper)
             # each side level with the wall's top or foot, then eased back to the ground
             flat = min(max(TERRACE_FLAT_CELLS * cell, TERRACE_FLAT_MIN_M), TERRACE_MAX_M / 2)
@@ -567,8 +668,7 @@ def add_to_tiles(tiles: dict, steps: list[Step], lod: int, cell: float) -> int:
     n = 0
     m = 2 * cell
     for st in steps:
-        # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth
-        g = shapely.LineString(st.xz).simplify(SIMPLIFY_M)
+        g = shapely.LineString(st.xz)  # simplified in find(), before the grid clearance
         x0, z0, x1, z1 = g.bounds
         for tx in range(int(np.floor((x0 - m) / TILE_SIZE)), int(np.floor((x1 + m) / TILE_SIZE)) + 1):
             for tz in range(int(np.floor((z0 - m) / TILE_SIZE)), int(np.floor((z1 + m) / TILE_SIZE)) + 1):

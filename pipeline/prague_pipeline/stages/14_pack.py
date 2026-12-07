@@ -205,6 +205,8 @@ def run(ctx: Context) -> StageReport:
         lines,
         getattr(profiles, "portals", None),
     )
+    # each wall's planned top and foot, for the data checks (tests/test_data_walls.py); not published
+    (out.parent / "steps.json").write_text(json.dumps(steps.as_json(step_list)), encoding="utf-8")
     row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
     notable_rows: dict[str, list[int]] = {}
     for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
@@ -275,6 +277,12 @@ def run(ctx: Context) -> StageReport:
         np.concatenate([profiles.geoms, profiles.paths.geoms]),
         np.concatenate([profiles.half, profiles.paths.half]),
         np.concatenate([profiles.rail, np.zeros(len(profiles.paths), dtype=bool)]),
+        (
+            np.concatenate([profiles.start, profiles.paths.start + len(profiles.h)]),
+            np.concatenate([profiles.count, profiles.paths.count]),
+            np.concatenate([profiles.h, profiles.paths.h]),
+            grading.STEP_M,
+        ),
     )
     # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
     inp.ground0 = {

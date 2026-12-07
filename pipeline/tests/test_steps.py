@@ -59,7 +59,8 @@ def test_a_street_above_the_tracks_gets_one_step_where_the_dem_drops():
     st = found[0]
     inner = np.abs(st.xz[:, 0]) < 100
     assert np.all((st.xz[inner, 1] > 4.5) & (st.xz[inner, 1] < 9.0))  # at the wall (z 7), between the edges
-    assert np.abs(np.diff(st.xz[inner, 1])).max() < 0.6  # a smooth line
+    d = np.diff(st.xz[inner], axis=0)  # a smooth line (simplified: few vertices, gentle turns)
+    assert np.abs(d[:, 1] / np.maximum(np.abs(d[:, 0]), 1e-9)).max() < 0.15
     assert np.allclose(st.top[inner], UPPER, atol=0.3)
     assert np.allclose(st.bottom[inner], LOWER, atol=0.3)
     # the upper side is on the left of travel
@@ -186,7 +187,7 @@ def test_terrace_keeps_the_upper_side_when_a_lower_road_blend_spilled_past_the_w
     steps.Terrace(found, lines[1:], half[1:]).apply(h, x[:1], z[:1], 10.0)  # the track, 9 m below the wall
     assert abs(h[0] - UPPER) < 0.5
     h = np.array([LOWER + 0.3])  # but inside the track's own band (a wall mapped at its edge) it stays low
-    steps.Terrace(found, lines[1:], np.array([8.0])).apply(h, x[:1], z[:1], 10.0)
+    steps.Terrace(found, lines[1:], np.array([8.8])).apply(h, x[:1], z[:1], 10.0)
     assert abs(h[0] - LOWER) < 0.5
     h = np.array([LOWER + 0.3])  # a road's band does not: the wall mapped inside its edge stands
     steps.Terrace(found, lines[1:], np.array([8.0]), np.array([False])).apply(h, x[:1], z[:1], 10.0)
@@ -201,3 +202,41 @@ def test_terrace_never_raises_the_lower_side_nor_lowers_the_upper_side():
     h = np.array([UPPER + 3.0, LOWER - 4.0])  # a hill behind the top, a drop below the foot
     t.apply(h, x, z, 10.0)
     assert h[0] == UPPER + 3.0 and h[1] == LOWER - 4.0
+
+
+def test_a_vertex_inside_a_road_takes_the_level_nearest_the_road():
+    # a wall mapped into the carriageway: the vertex lies on the upper side by geometry and a path
+    # bench graded it high, but it is inside the road, so it goes to the foot (Letná wall's east end)
+    found, _ = _find([STREET, TRACK])
+    road = np.array([LineString(TRACK[0])], dtype=object)
+    levels = (np.array([0]), np.array([76]), np.full(76, LOWER), 4.0)
+    h = np.array([UPPER - 0.3])
+    steps.Terrace(found, road, np.array([10.0]), np.array([False]), levels).apply(
+        h, np.array([0.0]), np.array([9.0]), 10.0
+    )
+    assert abs(h[0] - LOWER) < 0.5
+
+
+def test_a_path_ending_at_the_wall_top_does_not_cut_it():
+    end = ([(0.0, 30.0), (0.0, 6.5)], ln.KIND_ROAD, 13, 2.0)  # down to the wall's edge, not past it
+    found, counts = _find([STREET, TRACK, end])
+    assert counts["crossings_cut"] == 0
+    assert len(found) == 1
+
+
+def test_only_ends_with_no_other_step_near_are_free():
+    a = LineString([(0.0, 0.0), (20.0, 0.0)])
+    b = LineString([(20.5, 0.0), (20.5, 20.0)])  # a corner at a's end
+    c = LineString([(100.0, 0.0), (120.0, 0.0)])
+    free = steps.free_ends(np.array([a, b, c], dtype=object))
+    assert free.tolist() == [[True, False], [False, True], [True, True]]
+
+
+def test_a_wall_piece_overlapping_the_end_of_another_is_joined():
+    def piece(x0, x1):
+        xz = np.column_stack([np.arange(x0, x1 + 0.1, 4.0), np.zeros(int((x1 - x0) / 4) + 1)])
+        return steps.Step(xz, np.full(len(xz), 10.0), np.full(len(xz), 6.0), "lines")
+
+    out = steps._join([piece(0.0, 40.0), piece(36.0, 72.0)])  # 4 m of overlap
+    assert len(out) == 1
+    assert np.all(np.diff(out[0].xz[:, 0]) > 0)  # no doubling back

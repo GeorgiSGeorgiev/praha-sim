@@ -47,3 +47,14 @@ def test_wall_bottoms_settle_into_a_cutting_beside_the_house():
     assert counts["lowered"] == 1
     assert abs(b["wall_bottom"].iat[0] - 195.5) < 1e-6  # down to the cutting floor minus the skirt
     assert b["wall_bottom"].iat[1] == 199.5
+
+
+def test_a_cell_two_steps_cross_is_cut_by_the_first_like_the_renderer():
+    tile = _tile(lambda x, z: np.where(z > 52.5, 110.0, 100.0))
+    a = LineString([(-10, 52.5), (22, 52.5)])
+    b = LineString([(21, 52.6), (300, 52.6)])  # a second wall overlapping the first in cell 20..25
+    g = DrawnGround(tile, {(0, 0): [a, b]}, cell=CELL)
+    x, z = np.array([10.0, 10.0, 23.0]), np.array([51.0, 54.0, 51.0])
+    h = g.at(x, z)
+    assert np.allclose(h[:2], [100.0, 110.0])  # cut by one step
+    assert abs(h[2] - 100.0) < 1e-6  # the shared cell: cut along the first step, no slope

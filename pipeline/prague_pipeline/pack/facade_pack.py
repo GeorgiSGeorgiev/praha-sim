@@ -11,7 +11,9 @@ import zlib
 import numpy as np
 import pandas as pd
 
+from ..era import codes as C
 from ..era.codes import ERA_ID
+from ..facade.params import code_id
 
 RECORD_BYTES = 32
 OFF = {
@@ -72,6 +74,12 @@ def records(b: pd.DataFrame, era: pd.DataFrame | None) -> np.ndarray:
 
 
 # --- facade parameters (05_facade_params) -----------------------------------------------------------
+GREEN_ID = code_id(C.ROOF_MATERIALS, "green")
+BITUMEN_ID = code_id(C.ROOF_MATERIALS, "bitumen")
+TERRACED_RISE_M = 6.0
+TERRACE_RGB = (179, 171, 160)  # paving between planters (estimate)
+
+
 def _dm(v: np.ndarray) -> np.ndarray:
     return np.clip(np.round(np.nan_to_num(v.astype(float)) * 10), 0, 255).astype(np.uint8)
 
@@ -95,6 +103,14 @@ def fill_params(rec: np.ndarray, b: pd.DataFrame, fac: pd.DataFrame | None) -> N
         h = f[col].fillna("#000000").astype(str)
         for k in range(3):
             rec[:, OFF[name] + k] = h.str[1 + 2 * k : 3 + 2 * k].apply(lambda s: int(s, 16)).to_numpy()
+    # a "green" flat roof on a house whose ground rises two storeys across it: a terraced house cut into
+    # the hill, its roofs the flats' paved terraces with planters, not lawns (Mošnova, Buďánka: ČÚZK
+    # orthophoto, user 2026-12-07); paving colour an estimate
+    if "ground_rise" in b:
+        rise = b["ground_rise"].to_numpy()
+        terraced = (rec[:, OFF["roof_material"]] == GREEN_ID) & (rise >= TERRACED_RISE_M)
+        rec[terraced, OFF["roof_material"]] = BITUMEN_ID
+        rec[terraced, OFF["roof_rgb"] : OFF["roof_rgb"] + 3] = TERRACE_RGB
     rec[:, OFF["plinth_dm"]] = _dm((b["base_abs"] - b["wall_bottom"]).to_numpy())
     # byte 26: window shape | kit extras << 4 (chimney, canopy); byte 27: LOD0 kit bits (facade/params.KIT)
     extra = f["kit_extra"].fillna(0).astype(int).to_numpy() if "kit_extra" in f else 0

@@ -44,7 +44,9 @@ def prepare(bld: pd.DataFrame, roof_faces: pd.DataFrame, population: pd.DataFram
     rep = shapely.point_on_surface(fp)
     tx, tz = tile_of(shapely.get_x(rep), shapely.get_y(rep))
     coords, idx = shapely.get_coordinates(fp, return_index=True)
-    ground = pd.Series(sample_dem(dem, coords[:, 0], coords[:, 1])).groupby(idx).min()
+    corner_dem = pd.Series(sample_dem(dem, coords[:, 0], coords[:, 1])).groupby(idx)
+    ground = corner_dem.min()
+    rise = (corner_dem.max() - ground).reindex(np.arange(len(b))).to_numpy()
     base = b["base_elev"].to_numpy(dtype=float)
     ground_min = ground.reindex(np.arange(len(b))).to_numpy()
     wall_bottom = np.fmin(base, ground_min) - SKIRT_M
@@ -68,6 +70,7 @@ def prepare(bld: pd.DataFrame, roof_faces: pd.DataFrame, population: pd.DataFram
             "area": shapely.area(fp),
             "wall_bottom": wall_bottom,
             "base_abs": base,
+            "ground_rise": rise,  # DEM rise across the footprint corners (a house cut into a slope)
             "eave_abs": base + b["eave_h"].to_numpy(dtype=float),
             "ridge_abs": base + b["ridge_h"].to_numpy(dtype=float),
             "roof_shape": b["roof_shape"].to_numpy(dtype=int),

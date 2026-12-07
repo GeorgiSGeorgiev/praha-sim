@@ -203,7 +203,13 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             v0 = float(seg[-1] if at_end else seg[0])
             if np.isfinite(target) and np.isfinite(v0) and abs(target - v0) > 0.05:
                 sources.append((i, int(at_end), target, target - v0))
-    for i0, e0, target, delta in sources:
+    # each line takes the largest rise and the largest drop any deck end asks of it, fading from the gap
+    # at the deck end to nothing over the ramp. Not an absolute envelope (deck height minus the grade
+    # times the distance): on a line steeper than the grade it lifted everything below the deck, the
+    # Petřín funicular by 40 m (user 2026-12-07)
+    up: dict[int, np.ndarray] = {}
+    down: dict[int, np.ndarray] = {}
+    for i0, e0, _target, delta in sources:
         grade = RAIL_GRADE if rail[i0] else ROAD_GRADE
         ramp = min(abs(delta) / grade, RAMP_MAX_M)
         sign = 1.0 if delta > 0 else -1.0
@@ -217,9 +223,11 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             n, length = int(P.count[i]), float(P.length[i])
             s = np.minimum(np.arange(n) * grading.STEP_M, length)
             dist = d + (length - s if e else s)
-            env = target - sign * grade * dist
-            seg = P.h[P.start[i] : P.start[i] + n]
-            seg[:] = np.maximum(seg, env) if sign > 0 else np.minimum(seg, env)
+            off = delta * np.clip(1.0 - dist / ramp, 0.0, 1.0)
+            if sign > 0:
+                up[i] = np.maximum(up.get(i, np.zeros(n)), off)
+            else:
+                down[i] = np.minimum(down.get(i, np.zeros(n)), off)
             far = d + length
             other = keys[i][0 if e else 1]
             if far < ramp:
@@ -228,4 +236,7 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
                         heapq.heappush(heap, (far, j, 0 if keys[j][0] == other else 1))
         counts["deck_ends_met"] += 1
         counts["deck_end_gap_max_m"] = max(counts["deck_end_gap_max_m"], round(abs(delta), 2))
+    for i in set(up) | set(down):
+        seg = P.h[P.start[i] : P.start[i] + int(P.count[i])]
+        seg += up.get(i, 0.0) + down.get(i, 0.0)
     return counts

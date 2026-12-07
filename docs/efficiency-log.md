@@ -456,3 +456,14 @@ Track whether that actually happens.
 - Helped: the per-line drawn-ground probe and baseline screenshots from the deployed site.
 - Hurt / missing: the command safety check returned no verdict several times in a row.
 - Setup change proposed: promote the drawn-ground probe (drape.mjs) to `web/tests/e2e/tools/`.
+
+### 2026-12-07 — M4 — Roads through buildings, barriers across lines, bridgehead decks, ground data checks
+- Outcome: done for the pilot; left: ground tracks dipping beside lower roads (ratchet in the data check), hillside buildings over the eave, too-low sheds.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30; large reads avoided via `pp.py stats`, scratch probes and decoded tiles in the data test.
+- Rework: the passage rule took four rounds (80 m openings, chain merges, sidewalk false arcades, arches missed at way ends); the ground check first sampled across terrain steps and used the wrong cell for a stale fixture build.
+- Helped: the data check on decoded tiles found 395 floating buildings the screenshots never showed.
+- Hurt / missing: picking a street-level camera for `look.mjs` by trial; a direct read of the 14_pack report was refused (rule 1), `pp.py stats` covers it.
+- Setup change proposed: none.
+

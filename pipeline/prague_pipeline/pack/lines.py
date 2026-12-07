@@ -413,10 +413,22 @@ def bridge_heights(lines: pd.DataFrame, dem: Grid) -> BridgeHeights:
         # a short group of several decks (a railway bridge over a street, one way per track) is one
         # flat slab: fit a plane through its ends, so neighbouring decks match and no deck waves
         span = float(np.ptp(pts[:, 0]) + np.ptp(pts[:, 1])) if len(pts) else 0.0
-        if len(members) >= 3 and len(pts) >= 4 and span <= SLAB_MAX_SPAN_M:
+        if len(members) >= 3 and len(pts) >= 4 and span <= SLAB_MAX_SPAN_M and _on_a_plane(pts, hs):
             rail_only = bool((lines["kind"].to_numpy()[rows[members]] == KIND_RAIL).all())
             out.planes[gid] = fit_plane(geoms[members], pts, hs, dem, RAIL_SLAB_GRADE if rail_only else None)
     return out
+
+
+SLAB_RESID_M = 1.5  # land ends further than this off one plane are no level slab
+
+
+def _on_a_plane(pts: np.ndarray, hs: np.ndarray) -> bool:
+    """Whether a group's land ends lie on one plane. Čechův most and its stair decks down to the quay
+    (ends 10 m apart in height) made a 285 m 'slab' whose tilted plane, lifted over the ground, left
+    both bridgeheads 2.5 m above their streets (user 2026-12-07)."""
+    A = np.column_stack([np.ones(len(pts)), pts])
+    coef = np.linalg.lstsq(A, hs, rcond=None)[0]
+    return bool(np.abs(A @ coef - hs).max() <= SLAB_RESID_M)
 
 
 RAIL_SLAB_GRADE = 0.02  # a railway slab tilts at most this much (tracks side by side are near level)

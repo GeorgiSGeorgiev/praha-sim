@@ -32,9 +32,14 @@ MAX_NEED_M = 5.0  # more is a wrong match (a deck that is the road's own level),
 END_CLEAR_M = 3.0  # a crossing this close to a land end is a road joining the deck
 # near a land end the deck is pinned to the ground it lands on: a bigger lift there is a junction road
 # under a deck piece at its own level or a lower road whose DTM level is off, not a low bridge (the
-# Štefánikův most bridgehead rose 4.1 m and lifted the whole junction, user 2026-12-07)
+# Štefánikův most bridgehead rose 4.1 m and lifted the whole junction, user 2026-12-07). A smaller
+# need there lowers the road under the deck instead: even 1.2 m of lift eased from a crossing 10 m off
+# the end left the Čechův most deck 1 m above its junction and the trams humped onto it (2026-12-07).
 LAND_NEAR_M = 25.0
 NEAR_END_MAX_M = 1.5
+DIP_FLAT_M = 6.0  # the lowered road is level this far either side of the crossing
+DIP_EASE_M = 25.0  # ...and eases back to its own profile over this (shorter near its own ends)
+DIP_MIN_EASE_M = 8.0  # a road too short for this ease keeps its profile
 STREET_MAX_CLASS = 8  # streets up to living streets get the headroom; a service way under a deck is a
 # car park ramp or a station drive (the decks around the main station hall), with its own low headroom
 
@@ -116,6 +121,20 @@ def lower_roads_under_decks(
     return out
 
 
+def _dip(P: grading.Profiles, i: int, at: float, need: float) -> bool:
+    """Lower graded road `i` by `need` around `along` = `at`, level over +-DIP_FLAT_M and easing back
+    (smoothstep) over DIP_EASE_M, shortened to stay inside the road; False when the road is too short."""
+    length = float(P.length[i])
+    ease = min(DIP_EASE_M, at - DIP_FLAT_M, length - at - DIP_FLAT_M)
+    if ease < DIP_MIN_EASE_M:
+        return False
+    seg = P.h[P.start[i] : P.start[i] + P.count[i]]
+    s = np.minimum(np.arange(len(seg)) * grading.STEP_M, length)
+    t = np.clip((DIP_FLAT_M + ease - np.abs(s - at)) / ease, 0.0, 1.0)
+    seg -= need * t * t * (3.0 - 2.0 * t)
+    return True
+
+
 def road_clearance(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.BridgeHeights, dem) -> dict:
     """Raise decks that pass less than VEHICLE_CLEARANCE_M + slab depth over a graded road."""
     out = {"road_clearance_groups": 0, "road_clearance_max_m": 0.0, "road_clearance_x_z_m": []}
@@ -150,7 +169,11 @@ def road_clearance(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             ok = (top - road >= CLEAR_MIN_M) & (need > 0.05) & (need <= MAX_NEED_M)
             to_end = np.sqrt(((bh.ends[gid][0][None] - pts[:, None]) ** 2).sum(axis=2)).min(axis=1)
             ok &= (to_end > LAND_NEAR_M) | (need <= NEAR_END_MAX_M)
-            for (x, z), n in zip(pts[ok], need[ok], strict=True):
+            near = ok & (to_end <= LAND_NEAR_M)
+            for a, n in zip(along[near], need[near], strict=True):
+                lowered = _dip(P, i, float(a), float(n))
+                out["road_clearance_lowered"] = out.get("road_clearance_lowered", 0) + int(lowered)
+            for (x, z), n in zip(pts[ok & ~near], need[ok & ~near], strict=True):
                 need_at.setdefault(gid, []).append((float(x), float(z), float(n)))
     for gid, items in need_at.items():
         arr = np.array(items)

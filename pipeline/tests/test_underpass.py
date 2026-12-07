@@ -63,9 +63,15 @@ def test_a_street_runs_straight_under_a_deck_and_the_deck_clears_a_van():
     deck = float(bh.heights(1, np.array([[0.0, 0.0]]), dem)[0]) + ln.DECK_LIFT_M
     assert deck - bridge_lift.DECK_DEPTH_M - at < underpass.VEHICLE_CLEARANCE_M  # a van hits the slab
     counts = underpass.road_clearance(P, df, bh, dem)
-    assert counts["road_clearance_groups"] == 1
-    deck = float(bh.heights(1, np.array([[0.0, 0.0]]), dem)[0]) + ln.DECK_LIFT_M
+    # the crossing is 12 m from the deck's land ends: the road dips under it, the deck stays pinned
+    assert counts["road_clearance_lowered"] == 1
+    assert counts["road_clearance_groups"] == 0
+    deck2 = float(bh.heights(1, np.array([[0.0, 0.0]]), dem)[0]) + ln.DECK_LIFT_M
+    assert abs(deck2 - deck) < 1e-6
+    at = float(grading.profile_height(P, np.array([road]), np.array([150.0]))[0])
     assert deck - bridge_lift.DECK_DEPTH_M - at >= underpass.VEHICLE_CLEARANCE_M - 0.05
+    far = float(grading.profile_height(P, np.array([road]), np.array([100.0]))[0])
+    assert abs(far - GROUND) < 0.3  # 50 m away the street is back on its own profile
 
 
 def test_clearance_is_added_to_an_earlier_one():

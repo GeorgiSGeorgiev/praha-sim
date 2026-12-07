@@ -201,6 +201,8 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             target = float(bh.heights(row, np.array([[p.x, p.y]]), dem)[0])
             seg = P.h[P.start[i] : P.start[i] + P.count[i]]
             v0 = float(seg[-1] if at_end else seg[0])
+            if np.isfinite(target) and np.isfinite(v0):
+                grading.add_apron(P, p.x, p.y, target, float(P.half[i]))
             if np.isfinite(target) and np.isfinite(v0) and abs(target - v0) > 0.05:
                 sources.append((i, int(at_end), target, target - v0))
     # each line takes the largest rise and the largest drop any deck end asks of it, fading from the gap

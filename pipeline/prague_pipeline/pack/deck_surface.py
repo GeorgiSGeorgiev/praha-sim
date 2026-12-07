@@ -44,6 +44,7 @@ MAX_SLOPE = 0.25  # faces steeper than this (rise per metre) are walls or ramps,
 MIN_FACE_WIDTH_M = 1.2  # narrower level faces are parapet or kerb tops
 MIN_HITS = 3
 MIN_COVER = 0.2  # share of a line's samples that must hit the model for a correction
+END_TAPER_M = 15.0  # the correction fades to nothing over this distance to a pinned land end
 SMOOTH_N = 5  # running median over this many hit samples (a lamp post or a joint face)
 HUNG_DROP_M = 6.5  # estimate: rail level under the road in the Nusle bridge (tube ~6.5 m, cs.wikipedia)
 HUNG_INSIDE = 0.8  # share of the lower deck's length inside the host deck
@@ -210,14 +211,18 @@ def fit_decks(
             counts["decks_without_model"] += 1
             continue
         d = _running_median(ipr[hit] - est[hit], SMOOTH_N)
-        anchor_s, anchor_d = list(s[hit]), list(d)
-        # pinned to the land ends: the deck meets the graded road there
+        hs = s[hit]
+        pins = []
+        # pinned to the land ends: the deck meets the graded road there. The correction fades to 0
+        # over END_TAPER_M (a sample at the end itself used to sort before the pin and win, and the
+        # Čechův most deck ended 1.3 m above its junction, user 2026-12-07)
         ends = bh.ends[gid][0]
         for k, sv in ((0, 0.0), (-1, float(g.length))):
             c = np.asarray(g.coords[k])[:2]
             if len(ends) and np.hypot(*(ends - c).T).min() < 0.2:
-                anchor_s.append(sv)
-                anchor_d.append(0.0)
+                d = d * np.clip(np.abs(hs - sv) / END_TAPER_M, 0.0, 1.0)
+                pins.append(sv)
+        anchor_s, anchor_d = list(hs) + pins, list(d) + [0.0] * len(pins)
         order = np.argsort(anchor_s, kind="stable")
         bh.fit[row] = (g, np.asarray(anchor_s)[order], np.asarray(anchor_d)[order])
         counts["decks_fitted"] += 1

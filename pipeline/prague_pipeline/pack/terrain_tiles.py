@@ -13,7 +13,7 @@ import shapely
 from ..areas import TILE_SIZE
 from ..terrain import Grid
 from .frame import scene_to_krovak
-from .grading import Profiles, grade
+from .grading import Profiles, deck_aprons, grade
 
 # LOD 0 at 5 m since DMR 5G (2 m): the 10 m mesh averaged embankment walls and road beds into slopes
 LOD_CELL = {0: 5.0, 1: 20.0, 2: 50.0}
@@ -82,5 +82,6 @@ def tile_terrain(
     grade(profiles, h, x, z, cell)
     if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
         terrace.apply(h, x, z, cell)
+    deck_aprons(profiles, h, x, z, cell)  # bridge decks land on ground at their height
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

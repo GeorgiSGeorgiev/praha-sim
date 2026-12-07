@@ -67,6 +67,7 @@ class Profiles:
     row: np.ndarray | None = None  # per line: its row in the prepared line table
     paths: Profiles | None = None  # footways and paths, graded where no road or track grades the ground
     humps: int = 0  # humps and dips flattened (pack/flatten.py)
+    aprons: list | None = None  # deck ends a ground line continues: [x, z, deck height, half width]
 
     def __len__(self) -> int:
         return len(self.geoms)
@@ -254,6 +255,42 @@ def continues_deck(P: Profiles, i: int, at_end: bool, lines: pd.DataFrame, row: 
     return n == 0.0 or abs(ax * dx + az * dz) / n >= CONTINUE_COS
 
 
+APRON_EXTRA_M = 1.5  # the ground stands at the deck end's height this far past the line's half width ...
+APRON_BLEND_CELLS = 1.0  # ... and eases back over this many cells
+
+
+def add_apron(P: Profiles, x: float, z: float, h: float, half: float) -> None:
+    if P.aprons is None:
+        P.aprons = []
+    P.aprons.append([x, z, h, half])
+
+
+def deck_aprons(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
+    """The ground at a deck end that a ground street or track continues stands at the deck's height
+    (in place; after grading and the terraces). Each vertex follows its nearest graded line, and at a
+    crowded bridgehead that was often another line or a wall's terrace: the Čechův most deck ended 3 m
+    above the junction it lands on and the trams jumped (user 2026-12-07)."""
+    if P is None or not P.aprons or not len(h):
+        return 0
+    a = np.asarray(P.aprons, dtype=float)
+    r0 = a[:, 3] + APRON_EXTRA_M
+    r1 = r0 + APRON_BLEND_CELLS * cell
+    tree = shapely.STRtree(shapely.buffer(shapely.points(a[:, 0], a[:, 1]), r1))
+    vi, ai = tree.query(shapely.points(x, z), predicate="intersects")
+    if not len(vi):
+        return 0
+    d = np.hypot(x[vi] - a[ai, 0], z[vi] - a[ai, 1])
+    order = np.lexsort((d - r0[ai], vi))  # each vertex takes its nearest apron
+    first = np.r_[True, vi[order][1:] != vi[order][:-1]]
+    v, k, d = vi[order][first], ai[order][first], d[order][first]
+    t = ((d - r0[k]) / (r1[k] - r0[k])).clip(0, 1)
+    w = 1 - t * t * (3 - 2 * t)
+    ok = np.isfinite(h[v]) & (w > 0)
+    v, k, w = v[ok], k[ok], w[ok]
+    h[v] = h[v] * (1 - w) + a[k, 2] * w
+    return len(v)
+
+
 def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
     """Ground tracks and roads that run onto a slab bridge (a short multi-track deck that is one
     plane, lines.BridgeHeights.planes) take the deck's height at their end and ease into it, so the
@@ -295,6 +332,7 @@ def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:
             v0 = seg[-1] if at_end else seg[0]
             if np.isfinite(target) and np.isfinite(v0):
                 sources.append((i, int(at_end), target, target - v0))
+                add_apron(P, p.x, p.y, target, float(P.half[i]))
     # ramps[line] = (entry end, distance from the deck to that end, deck height, ramp length)
     ramps: dict[int, list[tuple[int, float, float, float]]] = {}
     for i0, e0, target, delta in sources:

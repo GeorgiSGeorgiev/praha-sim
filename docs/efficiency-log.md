@@ -446,3 +446,13 @@ Track whether that actually happens.
 - Helped: the per-stage vertex probe (DEM, roads, paths, terrace) found the stage at once.
 - Hurt / missing: each check needs a 5-minute 14_pack rebuild; context ran out once.
 - Setup change proposed: a `pp.py` command that prints terrain heights at points after each terrain stage.
+
+### 2026-12-07 — M4 — Terrain from ČÚZK DMR 5G and a 5 m LOD 0 mesh
+- Outcome: done for the pilot (sources, 02_terrain, 5 m mesh, docs); left: the bridgehead cutting under the trams, small step slabs, portal re-checks, line and building invariants as data tests.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 15; large reads avoided via scratch probes and `pp.py stats`.
+- Rework: two LAZ readers and the LZW decoder were blocked by Smart App Control before the image-service route worked; LZW chunks were left in `data/raw/dmr5g` (unused, a new cache name was needed).
+- Helped: the per-line drawn-ground probe and baseline screenshots from the deployed site.
+- Hurt / missing: the command safety check returned no verdict several times in a row.
+- Setup change proposed: promote the drawn-ground probe (drape.mjs) to `web/tests/e2e/tools/`.

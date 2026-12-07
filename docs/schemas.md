@@ -40,9 +40,9 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 9 | water | u16 polyRings[P] · u16 ringVerts[R] · u16 xz[2V] Δ2 · u16 level[P] (cm) |
 
 **Terrain:**
-- A LOD with cell size c has n = 1000/c + 1 vertices per side: c = 10 m at LOD 0, 20 m at LOD 1, 50 m at LOD 2.
+- A LOD with cell size c has n = 1000/c + 1 vertices per side: c = 5 m at LOD 0 (10 m before 2026-12-07), 20 m at LOD 1, 50 m at LOD 2.
 - The grid includes a one-cell border, so it holds `(n+2)²` samples. Sample (i, j), for i, j ∈ [−1, n], sits at `x = 1000·tx + i·c`, `z = 1000·tz + j·c`, stored row-major over j, then i.
-- Heights are bilinear from DMR 4G 5 m. Terrain inside water pieces is carved 1 m below the water level.
+- Heights are bilinear from the 2 m DEM (ČÚZK DMR 5G). Terrain inside water pieces is carved 1 m below the water level.
 
 **Lines:**
 - Classes. Roads (kind 0): 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 unclassified/road, 7 residential, 8 living_street, 9 service, 10 pedestrian, 11 footway, 12 cycleway, 13 path, 14 steps, 15 track, 16 other. `_link` maps to its base class. Rail (kind 1): 1 rail, 2 tram, 3 subway, 4 light_rail, 5 funicular, 6 narrow_gauge, 7 monorail.
@@ -58,7 +58,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 
 **Water:**
 - Polygons come from IPR and OSM water, dissolved and clipped to the tile square. A polygon's first ring is its exterior; the rest are holes.
-- Each piece has one level: the 10th percentile of the DEM inside it. DMR 4G interpolates across the river, so this is an approximation, and weirs can show as steps at tile edges.
+- Each piece has one level: the 10th percentile of the DEM inside it. The bare-earth DEM interpolates across the river, so this is an approximation, and weirs can show as steps at tile edges.
 
 **Buildings (section 1).** Records are in building-id order. Buildings are assigned to the tile holding their representative point.
 
@@ -282,11 +282,11 @@ Each stage directory holds `report.json`: stage, area, finished, seconds, counts
 
 It also writes `zsj_momc.csv` (zsj, momc, overlap_m2, share).
 
-**02_terrain** writes `dem5.npy` and `dem10.npy` (float32, row 0 = north), plus `dem.json`:
-- `grids.{dem5,dem10}` = origin_e, origin_n (outer west/north edges), cell, shape
-- crs, vertical_datum (Bpv), sheets
+**02_terrain** writes `dem2.npy` and `dem10.npy` (a 5×5 block mean) (float32, row 0 = north), plus `dem.json`:
+- `grids.{dem2,dem10}` = origin_e, origin_n (outer west/north edges), cell, shape
+- crs, vertical_datum (Bpv), chunks (south-west corners of the 4 km service chunks)
 - cell centre: `e = origin_e + (c+0.5)·cell`, `n = origin_n − (r+0.5)·cell`
-- source: ČÚZK DMR 4G. Over the Vltava it gives the interpolated river bed, not the water surface.
+- source: ČÚZK DMR 5G (bare-earth lidar TIN), fetched as a 2 m Float32 raster from the ČÚZK image service (`ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer`, `fetch/sources.dmr5g_chunk`), because the LAZ sheets need native readers that Smart App Control blocks. Over the Vltava it gives the interpolated river bed, not the water surface.
 
 **03_buildings** writes `buildings.gpkg`, layer `buildings`: one 2D (Multi)Polygon per building, sorted by building_id. RÚIAN objects that are in neither the 2020 3D model nor OSM and have no flats are dropped (mostly underground structures and bridge parts; `dropped_without_model_or_osm` in the report).
 

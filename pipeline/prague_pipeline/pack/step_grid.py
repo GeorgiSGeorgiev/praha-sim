@@ -76,10 +76,12 @@ def clear_vertices(
     return np.array(out_xz), np.array(out_t), np.array(out_b), moved
 
 
-def clear_all(xz: np.ndarray, top: np.ndarray, bottom: np.ndarray, cell: float, passes: int = 12):
+def clear_all(xz: np.ndarray, top: np.ndarray, bottom: np.ndarray, cell: float, passes: int = 3):
     """clear_vertices until no vertex is near: the stretch between two detours runs a little off the
     original line and may pass a third vertex (152 in the pilot after one pass). A line at a steady
-    slope across the grid can pick up one more vertex per pass (the unit test line needs 6)."""
+    slope across the grid can pick up one more vertex per pass, but more than 3 passes drew more wall
+    gaps in the pilot (637 m against 504 m at 12 passes, 2026-12-07): the few left are counted by
+    test_data_walls.test_drawn_steps_keep_off_grid_vertices."""
     moved = 0
     for i in range(passes):
         xz, top, bottom, m = clear_vertices(xz, top, bottom, cell, detect=CLEAR_M * (1.0 if i == 0 else 0.9))

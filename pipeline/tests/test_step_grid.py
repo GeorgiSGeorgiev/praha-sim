@@ -43,5 +43,9 @@ def test_a_line_clear_of_the_grid_is_unchanged():
 def test_the_stretch_between_two_detours_is_cleared_too():
     # passes (-960, -975) and (-915, -925) exactly: one pass bent the stretch between onto (-920, -930)
     xz = np.array([[-965.25, -980.25], [-910.25, -919.25]])
+    from shapely import LineString, Point
+
     nxz, _, _, _ = clear_all(xz, np.zeros(2), np.zeros(2), 5.0)
-    assert _dist_to_grid(nxz, 5.0) >= 0.85 * CLEAR_M
+    g = LineString(nxz)
+    for v in [(-960, -975), (-915, -925), (-920, -930), (-925, -935)]:
+        assert g.distance(Point(v)) >= 0.99 * CLEAR_M, v

@@ -8,6 +8,7 @@ import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
 import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
+import { standHeight } from './stand';
 import { Agents } from './agents';
 import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
 import { createInteraction, type Interaction } from './interaction';
@@ -57,6 +58,8 @@ export interface AppHandle {
   readonly snow: boolean;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
+  /** Dev street view: the eye `eyeH` m above the drawn surface at (x, z) (tests/e2e/tools/street.mjs). */
+  eye(x: number, z: number, eyeH: number, heading: number, pitch: number): void;
   setReducedMotion(on: boolean): void;
   stats(): FrameStats;
   isReady(): boolean;
@@ -410,6 +413,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     },
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
+    eye: (x, z, eyeH, h, p) => rig.eye(x, z, eyeH, h, p, standHeight(scene, x, z, tiles.heightAt(x, z))),
     setReducedMotion: (on) => rig.setReducedMotion(on),
     stats: () => ({
       calls: renderer.info.render.calls,

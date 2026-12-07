@@ -31,6 +31,8 @@ export class CameraRig {
   reducedMotion = false;
   private readonly keys = new Set<string>();
   private flight: Flight | null = null;
+  /** Dev street view (window.__praha.eye): the camera at eye height, clamps off until the user moves. */
+  private eyeMode = false;
   private readonly tmp = new THREE.Vector3();
   private readonly tmp2 = new THREE.Vector3();
   private readonly spherical = new THREE.Spherical();
@@ -51,6 +53,7 @@ export class CameraRig {
     c.maxDistance = MAX_DISTANCE;
     c.maxPolarAngle = 86 * DEG;
     c.zoomToCursor = true;
+    c.addEventListener('start', () => this.leaveEye());
     canvas.addEventListener('keydown', this.onKey);
     canvas.addEventListener('keyup', this.onKeyUp);
     canvas.addEventListener('blur', () => this.keys.clear());
@@ -75,6 +78,30 @@ export class CameraRig {
     const dir = new THREE.Vector3(Math.sin(h) * Math.cos(p), -Math.sin(p), -Math.cos(h) * Math.cos(p));
     const pos = target.clone().addScaledVector(dir, -distance);
     this.moveTo(target, pos, animate);
+  }
+
+  /**
+   * Dev street view: the eye `eyeH` m above `base` (default: the ground) at (x, z), looking along compass `heading` and
+   * `pitch` degrees down. The minimum distance and the 12 m clearance are off until the user moves the
+   * camera, which hands back an ordinary view (tests/e2e/tools/street.mjs).
+   */
+  eye(x: number, z: number, eyeH: number, heading: number, pitch: number, base?: number): void {
+    const p = pitch * DEG;
+    const h = heading * DEG;
+    const pos = new THREE.Vector3(x, (base ?? this.ground(x, z)) + eyeH, z);
+    const dir = new THREE.Vector3(Math.sin(h) * Math.cos(p), -Math.sin(p), -Math.cos(h) * Math.cos(p));
+    this.flight = null;
+    this.eyeMode = true;
+    this.camera.position.copy(pos);
+    this.controls.target.copy(pos).addScaledVector(dir, 50);
+    this.camera.lookAt(this.controls.target);
+  }
+
+  private leaveEye(): void {
+    if (!this.eyeMode) return;
+    this.eyeMode = false;
+    const s = this.state();
+    this.look(this.controls.target.x, this.controls.target.z, 120, s.heading, 30);
   }
 
   /** Apply a URL bookmark (camera position + heading + pitch). */
@@ -115,6 +142,7 @@ export class CameraRig {
 
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    this.leaveEye();
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const handled = [
       'ArrowUp',
@@ -191,6 +219,7 @@ export class CameraRig {
   }
 
   update(dt: number): void {
+    if (this.eyeMode) return;
     const c = this.controls;
     if (this.flight) {
       const f = this.flight;

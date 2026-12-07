@@ -96,7 +96,7 @@ def run(ctx: Context) -> StageReport:
 
     # heights ------------------------------------------------------------------------------------
     rep = shapely.point_on_surface(bld.geometry.to_numpy())
-    dem_z = load_dem(ctx).sample(shapely.get_x(rep), shapely.get_y(rep))
+    dem_z = load_dem(ctx, "dem2").sample(shapely.get_x(rep), shapely.get_y(rep))
     ipr = bld["source"].to_numpy() == "ipr3d"
     base = bld["base_elev"].to_numpy(dtype=float)
     base_from_dem = ~np.isfinite(base)

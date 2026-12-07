@@ -1,4 +1,4 @@
-"""Per-tile terrain grids in the scene frame, sampled from the 5 m DEM, with water carving.
+"""Per-tile terrain grids in the scene frame, sampled from the 2 m DEM (DMR 5G), with water carving.
 
 A LOD with cell size `cell` has n = 1000 / cell + 1 vertices per tile side. The packed grid has a
 one-cell border: (n + 2)² samples for i, j in [-1, n] at x = 1000 tx + i·cell, z = 1000 tz + j·cell,
@@ -15,7 +15,8 @@ from ..terrain import Grid
 from .frame import scene_to_krovak
 from .grading import Profiles, grade
 
-LOD_CELL = {0: 10.0, 1: 20.0, 2: 50.0}
+# LOD 0 at 5 m since DMR 5G (2 m): the 10 m mesh averaged embankment walls and road beds into slopes
+LOD_CELL = {0: 5.0, 1: 20.0, 2: 50.0}
 CARVE_M = 1.0  # terrain under water sits this far below the water surface
 # Vertices inside the water but this close (in cells) to the shore are not carved: the renderer cuts
 # the terrain exactly at the shoreline (the water-mesh class in the ground raster is see-through)

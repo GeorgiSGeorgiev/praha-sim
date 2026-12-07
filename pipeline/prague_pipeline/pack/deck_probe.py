@@ -32,7 +32,7 @@ def _select(df, needle: str):
 
 
 def profile(ctx: Context, needle: str) -> int:
-    dem = load_dem(ctx, "dem5")
+    dem = load_dem(ctx, "dem2")
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))

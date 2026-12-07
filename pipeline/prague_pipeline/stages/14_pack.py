@@ -78,7 +78,7 @@ TOTAL_BUDGET = 250 * 1024 * 1024
 ATTRIBUTION = [
     "© OpenStreetMap contributors (ODbL)",
     "data base © IPR Praha (CC BY 4.0)",
-    "ČÚZK: RÚIAN, DMR 4G (CC BY 4.0)",
+    "ČÚZK: RÚIAN, DMR 5G (CC BY 4.0)",
     "ČSÚ: SLDB 2021",
 ]
 START = {"x": 0.0, "z": 0.0, "distance": 1400.0, "heading": 250.0, "pitch": 38.0}  # Old Town Square
@@ -105,7 +105,7 @@ def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE) / "out"
     out.mkdir(parents=True, exist_ok=True)
     rep = StageReport()
-    dem = load_dem(ctx, "dem5")
+    dem = load_dem(ctx, "dem2")
 
     bgpkg = ctx.paths.build("03_buildings") / "buildings.gpkg"
     bld = read_layer(bgpkg, "buildings")

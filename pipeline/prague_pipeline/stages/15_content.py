@@ -134,7 +134,7 @@ def run(ctx: Context) -> StageReport:
     in_area = shapely.contains(area, pts) if len(pts) else np.zeros(0, bool)
     scene = to_scene(pts) if len(pts) else pts
     sx, sz = shapely.get_x(scene), shapely.get_y(scene)
-    dem = load_dem(ctx, "dem5")
+    dem = load_dem(ctx, "dem2")
     y = sample_dem(dem, sx, sz) if len(pts) else np.zeros(0)
 
     roofs = roof_tops(pts, bld) if len(pts) else np.zeros(0)

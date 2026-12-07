@@ -87,6 +87,15 @@ def read_zipped_geotiff(zip_path: Path, nodata: float = -9999.0) -> Grid:
     return Grid(data, west, north, cell)
 
 
+def read_tiff(path: Path, west: float, north: float, cell: float, nodata: float = -9999.0) -> Grid:
+    """A bare GeoTIFF whose extent the caller knows (an image service chunk)."""
+    data = tifffile.imread(path).astype(np.float32)
+    if data.ndim != 2:
+        raise RuntimeError(f"{path.name}: expected one band, got shape {data.shape}")
+    data[data <= nodata + 0.5] = np.nan
+    return Grid(data, west, north, cell)
+
+
 def mosaic(tiles: list[Grid], align: float) -> Grid:
     """Place same-resolution tiles on one grid whose edges are multiples of `align`."""
     cell = tiles[0].cell
@@ -161,6 +170,6 @@ def load_grid(directory: Path, name: str, meta: dict) -> Grid:
 
 
 def load_dem(ctx: Context, name: str = "dem10") -> Grid:
-    """A grid built by 02_terrain ("dem5" or "dem10") for the context's area."""
+    """A grid built by 02_terrain ("dem2" or "dem10") for the context's area."""
     d = ctx.paths.build(TERRAIN_STAGE)
     return load_grid(d, name, read_json(d / "dem.json"))

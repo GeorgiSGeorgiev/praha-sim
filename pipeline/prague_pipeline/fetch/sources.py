@@ -32,6 +32,14 @@ RUIAN_CODE_LISTS = (
 # --- ČÚZK DMR 4G, 5 m terrain per SM5 sheet (CC BY 4.0) ------------------------------------------
 DMR4G_URL = "https://openzu.cuzk.gov.cz/opendata/DMR4G-TIFF/epsg-5514/{code}.zip"
 
+# --- ČÚZK DMR 5G, bare-earth lidar terrain (TIN, 0.18 m on open ground; CC BY 4.0) ---------------
+# The sheets are LAZ point clouds, and Smart App Control blocks the native LAZ readers (lazrs, laszip),
+# so the 2 m raster the ČÚZK image service builds from the same TIN is fetched instead, in square
+# chunks on a fixed S-JTSK grid (cache names stay the same for every area).
+DMR5G_SERVICE = "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer/exportImage"
+DMR5G_CELL = 2.0
+DMR5G_CHUNK_M = 4000.0  # 2000 px a side (the service allows 15000 x 4100)
+
 # --- IPR Praha (CC BY 4.0, "data base © IPR Praha") ----------------------------------------------
 ARCGIS_ITEM_URL = "https://www.arcgis.com/sharing/rest/content/items/{item}/data"
 IPR_ARCGIS_OWNER = "opendatapraha"  # only items owned by this account are accepted (fetch-index)
@@ -109,6 +117,17 @@ def ruian_code_list(name: str) -> Remote:
 
 def dmr4g(code: str) -> Remote:
     return Remote(DMR4G_URL.format(code=code), f"{code}.zip")
+
+
+def dmr5g_chunk(west: float, south: float) -> Remote:
+    """One DMR 5G chunk: DMR5G_CHUNK_M square with its south-west corner at (west, south), Float32."""
+    px = int(DMR5G_CHUNK_M / DMR5G_CELL)
+    q = (
+        f"bbox={west:.0f},{south:.0f},{west + DMR5G_CHUNK_M:.0f},{south + DMR5G_CHUNK_M:.0f}"
+        f"&bboxSR=5514&imageSR=5514&size={px},{px}&format=tiff&pixelType=F32&noData=-9999"
+        "&interpolation=RSP_BilinearInterpolation&f=image"
+    )
+    return Remote(f"{DMR5G_SERVICE}?{q}", f"dmr5g_{west:.0f}_{south:.0f}_raw.tif", pinned=False)
 
 
 def ipr_3d(sheet: str, item: str, size: int | None) -> Remote:

@@ -91,6 +91,15 @@ export interface LandmarkPart {
   form?: string;
   plinthH?: number;
   figure?: number;
+  // statue form `metronome` (Letná): pivot housing, a tapered arm tilted in its swing, a sliding weight
+  armLen?: number;
+  armW0?: number;
+  armW1?: number;
+  bobAt?: number;
+  bobSize?: number;
+  housingW?: number;
+  housingH?: number;
+  swing?: number;
 }
 
 export interface Landmark {

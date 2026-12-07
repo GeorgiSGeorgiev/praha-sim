@@ -463,19 +463,30 @@
   parts:
     - name: "metronome on old Stalin monument plinth"
       type: statue
-      form: column
+      form: metronome
       plinth_w_m: { value: 10, estimate: true }
       plinth_d_m: { value: 10, estimate: true }
-      plinth_h_m: { value: 5, estimate: true }
-      figure_h_m: { value: 20, estimate: true, note: "derived so plinth + metronome matches 25 m; pendulum arm length about 20 m (estimate, not published), swings 60 deg per source 0" }
+      plinth_h_m: { value: 5, estimate: true, note: "height of the Stalin-monument terrace under the metronome; no free source gives it" }
+      figure_h_m: { value: 25, source: 0, note: "25 m is stated as the height of the metronome including the pendulum (sources 0, 3, 5); whether it is measured from the terrace is not stated, so the model treats it as pivot housing plus arm above the terrace" }
+      arm_len_m: { value: 20, estimate: true, note: "arm length not published; chosen so housing plus arm reaches the stated 25 m" }
+      arm_base_w_m: { value: 0.5, estimate: true, note: "slender steel beam, taper not described by any source" }
+      arm_tip_w_m: { value: 0.3, estimate: true }
+      bob_at_m: { value: 14, estimate: true, note: "sources mention only a 2 t counterweight on a balance lever (sources 0, 3), not a sliding bob; a bob is the usual metronome form, position not published" }
+      bob_size_m: { value: 1.2, estimate: true }
+      housing_w_m: { value: 5, estimate: true, note: "source 3 says the drive is enclosed in a three-sided pyramid; size not published" }
+      housing_h_m: { value: 5, estimate: true }
+      swing_deg: { value: 60, source: 0, note: "total arc; the pendulum moves again since 24 Aug 2025 (source 4)" }
       azimuth_deg: { value: 0, estimate: true }
-  colours: { wall: "#5A5C60", roof: "#5A5C60", trim: "#B9B6AE", estimate: true }
+  colours: { wall: "#C0392B", roof: "#C0392B", trim: "#B9B6AE", estimate: true }
   materials: { wall: steel }
   window: rect
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Metronom_na_Letné", title: "cs.wikipedia Metronom na Letné (25 m, 7 t, installed 1991, 60 degree swing)", accessed: 2026-12-01 }
     - { url: "https://cs.wikipedia.org/wiki/Stalinův_pomník", title: "cs.wikipedia Stalinův pomník (group 15.5 x 12 x 22 m, concrete core about 15 m; plinth size not given)", accessed: 2026-12-01 }
     - { url: "https://www.openstreetmap.org/relation/12273886", title: "OpenStreetMap relation 12273886 (terrace of the former Stalin monument)", accessed: 2026-12-01 }
-  verified: 2026-12-01
+    - { url: "https://cs.wikipedia.org/wiki/Pražský_metronom", title: "cs.wikipedia Pražský metronom (25 m with pendulum, 7 t, 2 t counterweight on a lever, three-sided pyramid housing, 60 deg, red; briefly green in 2016)", accessed: 2026-12-07 }
+    - { url: "https://psn.cz/en/news/letna-metronome-ticks-again", title: "PSN news: Letná metronome ticks again (24 Aug 2025, after more than two years of repair)", accessed: 2026-12-07 }
+    - { url: "https://expats.cz/czech-news/article/prague-s-iconic-metronome-celebrates-30-years-of-relentlessly-ticking-into-the-future", title: "expats.cz Metronome at 30 (25 m, 60 deg arc, 7 t)", accessed: 2026-12-07 }
+  verified: 2026-12-07
   confidence: low
-  note: "Arm length is an estimate (about 20 m), plinth size is an estimate; no free source gives the plinth. Position is the Wikidata point, sitting on the terrace relation named Bývalý Stalinův pomník."
+  note: "Free sources give only: 25 m total including pendulum, 7 t, 60 deg swing, 2 t counterweight on a balance lever, drive in a three-sided pyramid, red (repainted green in 2016, then red again). No source gives arm length, taper, bob, housing size, or plinth size/height, so those are estimates (the sliding bob is an assumption from the standard metronome form). The metronome moves again since Aug 2025. Position is the Wikidata point, on the terrace relation named Bývalý Stalinův pomník."

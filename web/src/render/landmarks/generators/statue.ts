@@ -105,12 +105,48 @@ export function statueFigure(
   }
 }
 
+/**
+ * A metronome (Letná): a pyramid housing on the plinth and one long arm tapering to its tip, standing
+ * tilted half way through its swing in the frame's right-hand plane, with a sliding weight on it.
+ * Sizes from the curated record (armLen, armW0/armW1, bobAt, bobSize, housingW/H, swing in degrees).
+ */
+function metronome(g: Geom, f: Frame, y: number, p: LandmarkPart, look: Look): void {
+  const len = p.armLen ?? p.figure ?? 20;
+  const hw = p.housingW ?? Math.max(1.5, 0.12 * len);
+  const hh = p.housingH ?? 0.6 * hw;
+  // the drive sits in a three-sided pyramid; the arm pivots near its top
+  g.lathe(f, 3, hw, hw, pairs([1, y, 0.22, y + hh]), shade(look.wall, 0.8));
+  const tilt = (((p.swing ?? 60) / 4) * Math.PI) / 180; // half of the half-swing: mid-way to one end
+  const sx = Math.sin(tilt) * f.rx;
+  const sz = Math.sin(tilt) * f.rz;
+  const cy = Math.cos(tilt);
+  const pivot = { x: f.x, y: y + 0.85 * hh, z: f.z };
+  const at = (t: number) => ({ x: pivot.x + sx * t, y: pivot.y + cy * t, z: pivot.z + sz * t });
+  const w0 = p.armW0 ?? Math.max(0.5, 0.04 * len);
+  const w1 = p.armW1 ?? 0.35 * w0;
+  const n = 6; // the taper in steps
+  for (let i = 0; i < n; i++) {
+    const t0 = (i / n) * len;
+    const t1 = ((i + 1) / n) * len;
+    g.beam(at(t0), at(t1), w0 + (w1 - w0) * ((i + 0.5) / n), look.wall);
+  }
+  const bob = p.bobSize ?? 2.5 * w0;
+  const b = p.bobAt ?? 0.6 * len;
+  g.beam(at(b - bob / 2), at(b + bob / 2), bob, shade(look.trim, 0.9));
+}
+
 export function statue(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Look): void {
   const g = G.main;
   const f = frame(p.x, p.z, p.az);
   const ph = p.plinthH ?? 2;
   const top = p.y0 + ph;
   const fig = p.figure ?? 4;
+  if (p.form === 'metronome') {
+    g.box(f, p.w, p.d, p.y0, top, look.trim); // the stone terrace of the former monument, not the red steel
+    metronome(g, f, top + CAP_LIFT, p, look);
+    void lm;
+    return;
+  }
   if (p.form === 'obelisk' || p.form === 'column') {
     // a stepped pedestal sized to the plinth outline
     g.box(f, p.w, p.d, p.y0, p.y0 + 0.4 * ph, look.wall);

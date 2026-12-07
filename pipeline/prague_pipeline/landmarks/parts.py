@@ -300,6 +300,19 @@ def statue(p: dict, x0: float, z0: float, t: str = "statue") -> dict:
     out["d"] = num(p.get("plinth_d_m")) or out["w"]
     out["plinthH"] = num(p.get("plinth_h_m")) or 2.0
     out["figure"] = num(p.get("figure_h_m")) or 4.0
+    for key, name in (
+        ("arm_len_m", "armLen"),
+        ("arm_base_w_m", "armW0"),
+        ("arm_tip_w_m", "armW1"),
+        ("bob_at_m", "bobAt"),
+        ("bob_size_m", "bobSize"),
+        ("housing_w_m", "housingW"),
+        ("housing_h_m", "housingH"),
+        ("swing_deg", "swing"),
+    ):  # form `metronome` (Letná)
+        v = num(p.get(key))
+        if v:
+            out[name] = v
     return out
 
 

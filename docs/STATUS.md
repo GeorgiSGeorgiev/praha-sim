@@ -48,6 +48,7 @@ Done when (ARCHITECTURE §11): zero pop-ins in the Playwright pan test, and the 
 - Near-tree crown gaps; ground-floor portals and shopfronts; Cubist villas; facade variety; night lighting; low-confidence landmark positions.
 
 ## Blockers / decisions for you
+- **CI e2e (sim) red since the fifth terrain round (6b31824 on):** the pan test's jump to Národní shows 32–39 pop-ins in one batch, so deploy is skipped. Only terrain commits lie between the last green run and the first red one. It passes locally on the same code and data, with 4× CPU throttling, and with Edge on 2 cores. Next: test against the CI run's `web-data` artifact (needs the user's OK to download).
 - **Carried over:**
   - Era accuracy is 57.4 % against the 85 % target.
   - Orthophoto roof colours have no stated licence.

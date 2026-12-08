@@ -497,3 +497,13 @@ Track whether that actually happens.
 - Helped: `street.mjs` (a Panoramax photo of the flat cobbled junction beside the scene); the worst-spot lists of the new shape checks; instrumenting the real `edge_walls.find` source in a scratch probe.
 - Hurt / missing: the eye camera first stood on the terrain under the bridge deck; Panoramax positions can be 5 m off; each data question costs a rebuild.
 - Setup change proposed: CLAUDE.md testing notes should name `street.mjs`, `ortho.mjs` and `tests/test_data_shape.py` (CLAUDE.md edits are refused in this session; left to the user).
+
+### 2026-12-08 — M4 (terrain) — 18-item finish round: bridge outlines, wall copings, tunnel approaches, methodology
+- Outcome: done for most items (Jiráskův, Hlávkův and Štefánikův bridgeheads without barriers, one railing per bridge, flat wall copings, Letná wall joined, Těšnov flat, Bubny viaduct, Letná works, St Vitus turrets, lights on decks, no parking under walls); partial: Sparta mouths 1.4–2.1 m off, Náplavka lower quay, residual wall-top teeth (ratchets). Methodology written (`docs/terrain-qa-methodology.md`).
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 40; large reads avoided via `pp.py stats` and scratch probes (portal profiles, railing lines per tile, box plots).
+- Rework: 4 pilot rebuilds (8–10 min each). Widening the parapet switch-off looked like it removed Jiráskův's railings (a camera under the deck); my first data checks had bugs (bounds key, unused width, a wedge test point inside the lane) found only by running them; the portal trench had to move twice (after terraces, then after deck aprons), and the trench core was narrower than a terrain cell.
+- Helped: `street.mjs` settled the Letná wall (one continuous wall) and Těšnov (flat junction); the user's own Street View photos of the Jiráskův bridgehead; printing railing lines per tile proved the data right before chasing the renderer.
+- Hurt / missing: Panoramax returned one blurred train photo for four headings at Těšnov; look.mjs cannot tell when the camera ends up under a deck.
+- Setup change proposed: CLAUDE.md testing notes should name `docs/terrain-qa-methodology.md`, `street.mjs`, `ortho.mjs`, `tests/test_data_shape.py` and `tests/test_data_finish.py` (CLAUDE.md edits are refused here; left to the user).

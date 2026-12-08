@@ -1,0 +1,104 @@
+# Terrain, wall and bridge QA: methodology
+
+How to fix "it looks wrong here" reports about ground, walls, bridges, tunnels and the lines on
+them, so that a fix holds everywhere and stays fixed. It comes from the December 2026 rounds (station
+walls, the Letná and Vítkov terraces, Štefánikův, Jiráskův and Hlávkův bridges, the Bubny viaduct,
+Těšnov, the Letná plain pit, the St Vitus turrets).
+
+**Rule zero: no fix is local.** A report names one spot, but the cause is a rule that is wrong or
+missing for every spot like it. Every fix ends as (1) a general rule in the pipeline or renderer,
+(2) an automated check over the whole built area, and (3) shots of the reported spot and of two or
+three spots of the same kind that nobody reported.
+
+## The loop
+
+1. **Locate.** Turn the screenshot into scene coordinates (x east, z = −north, origin Old Town Square).
+   Take a `look.mjs` shot from the same angle, and an `ortho.mjs` top-down view for layout problems.
+2. **Real reference.** Find out what is really there before deciding what is wrong:
+   - the ČÚZK orthophoto (`ortho.mjs`) for the layout;
+   - a Panoramax street photo at the same spot (`street.mjs`) for heights, walls and railings;
+   - OSM tags for what is mapped.
+   Never fix toward what "looks plausible": the Těšnov junction is flat with the metro underground
+   (OSM had left a surface metro piece), and the Letná plain is level (the DEM still held the 2010
+   Blanka works).
+3. **Find the producer.** Find the stage that wrote the wrong thing, and probe its output with a
+   scratch script that prints a summary (never open `data/build` files). Typical producers:
+
+   | Symptom | Producer |
+   |---|---|
+   | wall top in teeth, holes in a long wall | `pack/steps.py` (Terrace corner heights, joins, crossings) |
+   | wall or railing in the middle of a road at a bridge end | per-deck parapet flags (now `pack/deck_outline.py`) |
+   | one deck lower than the one beside it | `pack/bridge_lift.py`, deck height per line |
+   | a deck end jumping metres | `bridge_lift.building_clearance` near a land end |
+   | road spikes or a hump at a tunnel mouth | `pack/portals.py` trench run before the terrace or apron |
+   | a ridge between two mouths | each portal's bank in its twin's median (`portals._twin_medians`) |
+   | a portal standing proud of flat ground | mouth graded at street level (`grading._headroom`) |
+   | tracks gone at a deck end, metro on the surface | OSM gaps (`lines.bury_subway_gaps`) |
+   | pits, heaps, old building sites | the DEM's survey date: `data/curated/dem_patches.yaml` |
+   | landmark parts floating | `landmark_models.*.yaml` numbers against the body |
+   | traffic lights under a deck | `sim/lights.ts` draping on terrain |
+
+4. **Name the general cause.** Say it as a rule about a whole class, for example "the cells along a
+   wall's upper edge keep the hillside heights, so the coping follows the slope" and not "the Letná
+   wall has teeth". Then list every other place the class occurs; the data check below finds them.
+5. **Fix the rule.** Change the producer so the whole class comes out right. Prefer:
+   - deciding from the whole object, not one sample: one railing around a whole deck outline,
+     instead of a flag per deck from its middle point;
+   - one shared value where two producers meet: blended deck heights side by side, wall top equal to
+     the cut cells' corner heights;
+   - fixing the order of passes: the portal trench runs last, after the terrace;
+   - a curated correction with `sources`, `verified` and `estimate` only where the input data is
+     simply out of date (a DEM patch), never to hide a rule bug.
+6. **Add the check.** Add a `-m data` test that measures the class over the whole built area, and
+   lists its worst spots with scene coordinates. Use a ratchet: allow the share measured after the
+   fix, write the date and the count in a comment, and lower it as spots get fixed. Add a unit test
+   on a small synthetic case for the rule itself.
+7. **Rebuild and verify.** Rebuild the pilot pack in the background (about 9 min), run all data
+   checks, then shoot the reported spot, the same view as the user's, and two unreported spots of the
+   same class. Compare with the real reference, not with the old shot.
+8. **Write it down.** Put the rule in `docs/schemas.md` (format or producer), the check's purpose in
+   its module docstring, and any new symptom → producer pair in the table above.
+
+## Rules this produced (keep them true)
+
+- **Walls (terrain steps, kind 6):**
+  - the coping is flat: the cells within 1.5 cells of the upper edge take the wall top;
+  - pieces of one wall up to 50 m apart are joined where the DEM shows the wall going on;
+  - a crossing line cuts a wall only where it rises at most 6 m (stairs: up to the wall limit);
+  - no wall inside a tunnel portal's zone (the headwall is its own step);
+  - no kerbside parking within 4 m of a wall (network vertex flags bits 2 and 3).
+- **Bridges:**
+  - one railing along the outer edge of each whole deck, a parapet wall where the deck stands clear;
+  - none where the deck rests on the ground or meets a ground line;
+  - no railing between decks side by side, and none round a hole the deck encloses: a hole under
+    2000 m² is paved at deck level (the Jiráskův bridgehead junction is one paved surface);
+  - decks side by side within 1.5 m in height share one surface;
+  - building clearance never lifts a land end more than the 1:EASE ramp allows;
+  - traffic lights and signs on a deck stand at the deck height.
+- **Tunnels:**
+  - the approach is level with the mouth: the trench runs after every other terrain pass (terraces
+    and deck aprons included);
+  - the trench reaches at least one terrain cell past the opening, so the drawn ground does not lean
+    into the approach;
+  - the ground between twin mouths (two carriageways, two tubes) is cut to their level, no ridge;
+  - a mouth sits at least its opening height + 0.5 m below the ground over the tube behind it, and
+    the road dips to it at its grade limit, at most 5 m (a draped street put the Těšnov mouth at
+    street level); tracks keep their own level approach;
+  - a subway piece under 250 m between two tunnel or bridge ends is a tunnel.
+- **Ground:** pits and heaps the orthophoto does not show are DEM survey leftovers, so patch them in
+  `dem_patches.yaml` (`fill_to_rim_plane` or `level_to_rim_plane`) with sources.
+- **Landmarks:** every part rests on what it stands on: turrets end at the body top, stages run on
+  without gaps (`tests/test_landmark_support.py`).
+
+## The checks
+
+| File | What it measures |
+|---|---|
+| `tests/test_data_ground.py` | grades, steps and draping of the drawn ground under lines |
+| `tests/test_data_walls.py` | walls where the ground steps, wall heights |
+| `tests/test_data_shape.py` | humps on streets and tracks, bare cliffs beside streets, deck ends against the ground |
+| `tests/test_data_finish.py` | wall copings smooth, no holes between wall pieces, railings on outer deck edges only, decks side by side level, portal approaches level, no closed pits, deck ends against the line going on |
+| `tests/test_landmark_support.py` | landmark parts resting on their body |
+
+Run them with `uv run --no-sync python -m pytest -m data tests/test_data_*.py -q -k pilot` after a
+rebuild. A failure prints the worst spots, so shoot those first.

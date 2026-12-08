@@ -88,6 +88,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   };
   add(t.grid.h);
   add(t.grid.cut);
+  add(t.grid.cut2);
   add(t.grid.chord);
   add(t.grid.bare);
   mesh(t.terrain);

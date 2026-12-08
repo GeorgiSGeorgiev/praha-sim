@@ -141,4 +141,46 @@ describe('terrain steps', () => {
     for (let v = 0; v < walls.position.length; v += 3) if (Math.abs(walls.position[v]! - 20) < 1e-6) onEdge++;
     expect(onEdge).toBeGreaterThan(4);
   });
+
+  it('keeps three levels where a second wall crosses the cell (a tunnel headwall and its approach wall)', () => {
+    // north of z = 23 at UP; south of it a cutting at 0 west of x = 27 and a street at 4 east of it
+    const w = N + 2;
+    const h = new Float32Array(w * w);
+    for (let J = 0; J < w; J++)
+      for (let I = 0; I < w; I++) {
+        const x = (I - 1) * 10;
+        const z = (J - 1) * 10;
+        h[J * w + I] = z < 23 ? UP : x < 27 ? 0 : 4;
+      }
+    const g: TerrainGrid = { n: N, cell: 10, h };
+    const q = (m: number) => Math.round((m + QMARGIN) * QSCALE);
+    const lines: [number, number][][] = [
+      [
+        [-25, 24],
+        [75, 25],
+      ], // the headwall's line, first
+      [
+        [26, 75],
+        [27, -25],
+      ], // the approach wall, crossing it in the cell x 20..30, z 20..30
+    ];
+    const L: TileLines = {
+      count: 2,
+      kind: new Uint8Array([LINE_KIND.step, LINE_KIND.step]),
+      cls: new Uint8Array(2),
+      flags: new Uint8Array(2),
+      width: new Uint8Array(2),
+      vertCount: new Uint16Array([2, 2]),
+      xz: new Uint16Array(lines.flat().flatMap(([x, z]) => [q(x), q(z)])),
+      heights: new Uint16Array(0),
+    };
+    addStepCuts(L, g);
+    expect(g.cut2![3 * (w - 1) + 3]).toBeGreaterThanOrEqual(0); // the cell holds both chords
+    expect(heightAt(g, 23, 21)).toBeCloseTo(UP, 5); // behind the headwall
+    expect(heightAt(g, 22, 28)).toBeCloseTo(0, 5); // in the cutting
+    expect(heightAt(g, 29, 28)).toBeCloseTo(4, 5); // on the street: with one chord it sloped
+    const m = new Mesh();
+    stepWalls(g, m);
+    expect(m.take()).not.toBeNull();
+  });
 });

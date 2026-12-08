@@ -17,6 +17,8 @@ export interface TerrainGrid {
   h: Float32Array; // (n+2)^2 heights, metres above base, row-major over z then x, border included
   /** Per cell of the bordered grid ((n+1)^2): the chord cutting it (terrain-steps.ts), or < 0. */
   cut?: Int32Array;
+  /** Per cell: a second chord cutting it (another step line crossing the first), or < 0. */
+  cut2?: Int32Array;
   chord?: Float32Array; // entry x, z, exit x, z per chord (tile-local metres)
   /** Per chord: 1 where no wall is drawn (a tunnel portal's headwall stands there). */
   bare?: Uint8Array;

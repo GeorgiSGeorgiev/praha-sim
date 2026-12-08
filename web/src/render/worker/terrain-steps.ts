@@ -31,6 +31,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
   const w = g.n + 2;
   const cells = (w - 1) * (w - 1);
   let cut: Int32Array | null = null;
+  let cut2: Int32Array | null = null; // a second chord through a cell (another line crossing it)
   const chord: number[] = [];
   const bare: number[] = [];
   const owner: number[] = []; // per chord: its step line
@@ -41,6 +42,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
     start += n;
     if (L.kind[li] !== LINE_KIND.step || n < 2) continue;
     if (!cut) cut = new Int32Array(cells).fill(-1);
+    if (!cut2) cut2 = new Int32Array(cells).fill(-1);
     const noWall = L.cls[li] === STEP_CLS_PORTAL ? 1 : 0;
     // grid coordinates: vertex (I, J) at fx = x / cell + 1, fz = z / cell + 1
     let px = q2m(L.xz[2 * s0]!) / g.cell + 1;
@@ -85,7 +87,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
         if (
           !Number.isNaN(ci) &&
           !Number.isNaN(ex) &&
-          record(cut, chord, owner, li, w, ci, cj, ex, ez, bx, bz, g.cell)
+          record(cut, cut2!, chord, owner, li, w, ci, cj, ex, ez, bx, bz, g.cell)
         )
           bare.push(noWall);
         if (!Number.isNaN(ci)) {
@@ -101,6 +103,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
   }
   if (!cut) return 0;
   g.cut = cut;
+  if (cut2!.some((k) => k >= 0)) g.cut2 = cut2!;
   g.chord = new Float32Array(chord);
   g.bare = new Uint8Array(bare);
   return chord.length / 4;
@@ -108,6 +111,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
 
 function record(
   cut: Int32Array,
+  cut2: Int32Array,
   chord: number[],
   owner: number[],
   line: number,
@@ -130,8 +134,9 @@ function record(
     (Math.abs(az - j - 1) < EPS && Math.abs(bz - j - 1) < EPS);
   if (sameX || sameZ || Math.hypot(bx - ax, bz - az) < 1e-3) return false;
   const c = j * (w - 1) + i;
-  const k = cut[c]!;
-  if (k >= 0 && owner[k] === line) {
+  for (const slot of [cut, cut2]) {
+    const k = slot[c]!;
+    if (k < 0 || owner[k] !== line) continue;
     // the same wall wiggling back into this cell: one chord from its first entry to its last exit
     // (a conflict left the cell uncut, and the wall broke into pieces with sloped gaps, 2026-12-04)
     const ex0 = chord[4 * k]! / cell + 1;
@@ -141,15 +146,28 @@ function record(
       (Math.abs(ex0 - i - 1) < EPS && Math.abs(bx - i - 1) < EPS) ||
       (Math.abs(ez0 - j) < EPS && Math.abs(bz - j) < EPS) ||
       (Math.abs(ez0 - j - 1) < EPS && Math.abs(bz - j - 1) < EPS);
-    if (onSide) cut[c] = -1; // in and out through one side: it only bulges into the cell
+    if (onSide) {
+      // in and out through one side: it only bulges into the cell
+      slot[c] = -1;
+      if (slot === cut) {
+        cut[c] = cut2[c]!;
+        cut2[c] = -1;
+      }
+    }
     chord[4 * k + 2] = (bx - 1) * cell;
     chord[4 * k + 3] = (bz - 1) * cell;
     return false;
   }
-  // another wall already cuts this cell (two walls meeting end to end): it keeps that chord. Left
-  // uncut, the cell sloped from the foot to the top between the two pieces (Letná, 2026-12-07)
-  if (k !== -1) return false;
-  cut[c] = chord.length / 4;
+  // another line already cuts this cell: it keeps that chord and this one is the cell's second (an
+  // approach wall crossing a tunnel headwall's line: with one chord the street over the Těšnov tram
+  // mouth's corner dipped 5 m, 2026-12-08). Two walls meeting end to end keep both: left uncut, the
+  // cell sloped from the foot to the top between the two pieces (Letná, 2026-12-07). A third is dropped.
+  let slot = cut;
+  if (cut[c] !== -1) {
+    if (cut2[c] !== -1) return false;
+    slot = cut2;
+  }
+  slot[c] = chord.length / 4;
   owner.push(line);
   chord.push((ax - 1) * cell, (az - 1) * cell, (bx - 1) * cell, (bz - 1) * cell);
   return true;
@@ -163,17 +181,22 @@ function side(g: TerrainGrid, k: number, x: number, z: number): number {
   return (c[4 * k + 2]! - ax) * (z - az) - (c[4 * k + 3]! - az) * (x - ax);
 }
 
-// scratch for one clipped triangle (at most 4 corners): x, z, h
-const PX = new Float64Array(4);
-const PZ = new Float64Array(4);
-const PH = new Float64Array(4);
-const TX = new Float64Array(3);
-const TZ = new Float64Array(3);
-const TH = new Float64Array(3);
-const TS = new Float64Array(3);
+// scratch for one clipped triangle (at most 5 corners after two chords): x, z, h
+const PX = new Float64Array(6);
+const PZ = new Float64Array(6);
+const PH = new Float64Array(6);
+const TX = new Float64Array(6);
+const TZ = new Float64Array(6);
+const TH = new Float64Array(6);
+const TS = new Float64Array(6);
+// the grid corner each polygon corner takes its height from (x, z)
+const PCX = new Float64Array(6);
+const PCZ = new Float64Array(6);
+const TCX = new Float64Array(6);
+const TCZ = new Float64Array(6);
 
-/** Corners of triangle `upper` (u >= v) or lower of cell (i, j), into TX/TZ/TH/TS. */
-function triangle(g: TerrainGrid, k: number, i: number, j: number, upper: boolean): void {
+/** Corners of triangle `upper` (u >= v) or lower of cell (i, j), into TX/TZ/TH. */
+function triangle(g: TerrainGrid, i: number, j: number, upper: boolean): void {
   const w = g.n + 2;
   const c = g.cell;
   const ci = [i, upper ? i + 1 : i, i + 1];
@@ -182,42 +205,118 @@ function triangle(g: TerrainGrid, k: number, i: number, j: number, upper: boolea
     TX[t] = (ci[t]! - 1) * c;
     TZ[t] = (cj[t]! - 1) * c;
     TH[t] = g.h[cj[t]! * w + ci[t]!]!;
-    const s = side(g, k, TX[t]!, TZ[t]!);
-    TS[t] = s === 0 ? EPS : s;
+    TCX[t] = TX[t]!;
+    TCZ[t] = TZ[t]!;
   }
 }
 
-/** Clip the current triangle to one side (sgn > 0: left); returns the corner count (0, 3 or 4). */
-function clip(sgn: number): number {
+/** Clip the n-corner polygon in TX/TZ/TH to one side of chord k (sgn > 0: left) into PX/PZ/PH;
+ * returns the corner count. */
+function clip(g: TerrainGrid, k: number, n: number, sgn: number): number {
+  for (let t = 0; t < n; t++) {
+    const sd = side(g, k, TX[t]!, TZ[t]!);
+    TS[t] = sd === 0 ? EPS : sd;
+  }
   let m = 0;
-  for (let t = 0; t < 3; t++) {
-    const u = (t + 1) % 3;
+  for (let t = 0; t < n; t++) {
+    const u = (t + 1) % n;
     const st = TS[t]! * sgn > 0;
     const su = TS[u]! * sgn > 0;
     if (st) {
       PX[m] = TX[t]!;
       PZ[m] = TZ[t]!;
+      PCX[m] = TCX[t]!;
+      PCZ[m] = TCZ[t]!;
       PH[m++] = TH[t]!;
     }
     if (st !== su) {
       const f = TS[t]! / (TS[t]! - TS[u]!);
+      const o = st ? t : u; // the crossing keeps the height of this side's corner
       PX[m] = TX[t]! + (TX[u]! - TX[t]!) * f;
       PZ[m] = TZ[t]! + (TZ[u]! - TZ[t]!) * f;
-      PH[m++] = st ? TH[t]! : TH[u]!; // the crossing keeps the height of this side's corner
+      PCX[m] = TCX[o]!;
+      PCZ[m] = TCZ[o]!;
+      PH[m++] = TH[o]!;
     }
   }
   return m;
 }
 
-/** Height of a cut cell (i, j) at tile-local (x, z) on the side `sgn` (0: the point's own side). */
-export function cutHeight(g: TerrainGrid, i: number, j: number, x: number, z: number, sgn = 0): number {
-  const k = g.cut![j * (g.n + 1) + i]!;
+/** The piece of triangle `upper` of cut cell (i, j) on side s1 of its chord and s2 of its second
+ * chord (if any), into PX/PZ/PH; returns the corner count. */
+function piece(g: TerrainGrid, i: number, j: number, upper: boolean, s1: number, s2: number): number {
+  const c = j * (g.n + 1) + i;
+  triangle(g, i, j, upper);
+  let m = clip(g, g.cut![c]!, 3, s1);
+  const k2 = g.cut2 ? g.cut2[c]! : -1;
+  if (k2 < 0 || m < 3) return m;
+  for (let t = 0; t < m; t++) {
+    TX[t] = PX[t]!;
+    TZ[t] = PZ[t]!;
+    TH[t] = PH[t]!;
+    TCX[t] = PCX[t]!;
+    TCZ[t] = PCZ[t]!;
+  }
+  m = clip(g, k2, m, s2);
+  // a corner whose height came from a grid corner across the second chord takes the nearest cell
+  // corner of its own piece instead (a sliver under the Těšnov street fell to the cutting's floor)
+  const k1 = g.cut![c]!;
+  const w = g.n + 2;
+  for (let t = 0; t < m; t++) {
+    if (inPiece(g, k1, s1, k2, s2, PCX[t]!, PCZ[t]!)) continue;
+    let best = Infinity;
+    for (let q = 0; q < 4; q++) {
+      const I = i + (q & 1);
+      const J = j + (q >> 1);
+      const x = (I - 1) * g.cell;
+      const z = (J - 1) * g.cell;
+      if (!inPiece(g, k1, s1, k2, s2, x, z)) continue;
+      const d = Math.hypot(x - PX[t]!, z - PZ[t]!);
+      if (d < best) {
+        best = d;
+        PH[t] = g.h[J * w + I]!;
+      }
+    }
+  }
+  return m;
+}
+
+/** Whether (x, z) lies on side s1 of chord k1 and s2 of chord k2 (on a line counts as left). */
+function inPiece(
+  g: TerrainGrid,
+  k1: number,
+  s1: number,
+  k2: number,
+  s2: number,
+  x: number,
+  z: number,
+): boolean {
+  return (side(g, k1, x, z) >= 0 ? 1 : -1) === s1 && (side(g, k2, x, z) >= 0 ? 1 : -1) === s2;
+}
+
+/** Height of a cut cell (i, j) at tile-local (x, z). `sgn` (0: the point's own side) picks the side
+ * of chord `slot` (0: the cell's first chord, 1: its second); of the other chord, the point's own. */
+export function cutHeight(
+  g: TerrainGrid,
+  i: number,
+  j: number,
+  x: number,
+  z: number,
+  sgn = 0,
+  slot = 0,
+): number {
+  const c = j * (g.n + 1) + i;
+  const k = g.cut![c]!;
+  const k2 = g.cut2 ? g.cut2[c]! : -1;
   const u = x / g.cell + 1 - i;
   const v = z / g.cell + 1 - j;
-  triangle(g, k, i, j, u >= v);
-  const s = sgn || (side(g, k, x, z) >= 0 ? 1 : -1);
-  const m = clip(s);
-  if (m < 3) return TH[0]!; // cannot happen for a point inside the triangle
+  const s1 = slot === 0 && sgn ? sgn : side(g, k, x, z) >= 0 ? 1 : -1;
+  const s2 = k2 < 0 ? 1 : slot === 1 && sgn ? sgn : side(g, k2, x, z) >= 0 ? 1 : -1;
+  const m = piece(g, i, j, u >= v, s1, s2);
+  if (m < 3) {
+    triangle(g, i, j, u >= v);
+    return TH[0]!; // a sliver: cannot happen for a point inside it
+  }
   // fan from corner 0; take the sub-triangle the point is most inside
   let best = -Infinity;
   let out = PH[0]!;
@@ -243,20 +342,21 @@ export function cutHeight(g: TerrainGrid, i: number, j: number, x: number, z: nu
 
 /** The clipped polygons of cut cell (i, j) as triangles: xyz triples into `pos`, CCW from above. */
 export function cutCellTriangles(g: TerrainGrid, i: number, j: number, pos: number[]): void {
-  const k = g.cut![j * (g.n + 1) + i]!;
+  const two = !!g.cut2 && g.cut2[j * (g.n + 1) + i]! >= 0;
   for (const upper of [true, false]) {
-    for (const sgn of [1, -1]) {
-      triangle(g, k, i, j, upper);
-      const m = clip(sgn);
-      for (let f = 1; f + 1 < m; f++) {
-        const a = 0;
-        let b = f;
-        let c = f + 1;
-        // CCW seen from above (+y) with x right and z towards the viewer: negative x-z cross
-        const cr = (PX[b]! - PX[a]!) * (PZ[c]! - PZ[a]!) - (PZ[b]! - PZ[a]!) * (PX[c]! - PX[a]!);
-        if (Math.abs(cr) < 1e-9) continue;
-        if (cr > 0) [b, c] = [c, b];
-        for (const t of [a, b, c]) pos.push(PX[t]!, PH[t]!, PZ[t]!);
+    for (const s1 of [1, -1]) {
+      for (const s2 of two ? [1, -1] : [1]) {
+        const m = piece(g, i, j, upper, s1, s2);
+        for (let f = 1; f + 1 < m; f++) {
+          const a = 0;
+          let b = f;
+          let c = f + 1;
+          // CCW seen from above (+y) with x right and z towards the viewer: negative x-z cross
+          const cr = (PX[b]! - PX[a]!) * (PZ[c]! - PZ[a]!) - (PZ[b]! - PZ[a]!) * (PX[c]! - PX[a]!);
+          if (Math.abs(cr) < 1e-9) continue;
+          if (cr > 0) [b, c] = [c, b];
+          for (const t of [a, b, c]) pos.push(PX[t]!, PH[t]!, PZ[t]!);
+        }
       }
     }
   }
@@ -300,56 +400,94 @@ function quad(
 export function stepWalls(g: TerrainGrid, m: Mesh): void {
   if (!g.cut || !g.chord) return;
   const w = g.n + 2;
-  const c = g.chord;
   for (let j = 1; j < w - 2; j++) {
     for (let i = 1; i < w - 2; i++) {
-      const k = g.cut[j * (w - 1) + i]!;
-      if (k < 0 || g.bare?.[k]) continue; // a portal's headwall is the wall there
-      const ax = c[4 * k]!;
-      const az = c[4 * k + 1]!;
-      const bx = c[4 * k + 2]!;
-      const bz = c[4 * k + 3]!;
-      // the chord, split where it crosses the cell diagonal (the two triangles' shared edge)
-      const xs = [ax];
-      const zs = [az];
-      const ua = ax / g.cell + 1 - i - (az / g.cell + 1 - j);
-      const ub = bx / g.cell + 1 - i - (bz / g.cell + 1 - j);
-      if (ua * ub < 0) {
-        const f = ua / (ua - ub);
-        xs.push(ax + (bx - ax) * f);
-        zs.push(az + (bz - az) * f);
-      }
-      xs.push(bx);
-      zs.push(bz);
-      const top: number[] = [];
-      const bot: number[] = [];
-      for (let p = 0; p < xs.length; p++) {
-        // nudge along the chord into the cell, so a point on the diagonal picks either triangle
-        const hp = cutHeight(g, i, j, xs[p]!, zs[p]!, 1);
-        const hm = cutHeight(g, i, j, xs[p]!, zs[p]!, -1);
-        top.push(Math.max(hp, hm));
-        bot.push(Math.min(hp, hm));
-      }
-      for (let p = 0; p + 1 < xs.length; p++) {
-        if (top[p]! - bot[p]! < WALL_MIN_M && top[p + 1]! - bot[p + 1]! < WALL_MIN_M) continue;
-        const x0 = xs[p]!;
-        const z0 = zs[p]!;
-        const x1 = xs[p + 1]!;
-        const z1 = zs[p + 1]!;
-        const t0 = top[p]!;
-        const t1 = top[p + 1]!;
-        const c0 = Math.max(bot[p]!, t0 - COPING_M);
-        const c1 = Math.max(bot[p + 1]!, t1 - COPING_M);
-        quad(m, x0, z0, bot[p]! - FOOT_M, c0, x1, z1, bot[p + 1]! - FOOT_M, c1);
-        const tall = Math.min(t0 - bot[p]!, t1 - bot[p + 1]!) >= PARAPET_MIN_M;
-        const p0 = tall ? t0 + PARAPET_H : t0;
-        const p1 = tall ? t1 + PARAPET_H : t1;
-        quad(m, x0, z0, c0, p0, x1, z1, c1, p1, COPING);
-      }
-      endCap(g, m, i, j, ax, az, top[0]!, bot[0]!);
-      endCap(g, m, i, j, bx, bz, top[top.length - 1]!, bot[bot.length - 1]!);
+      const c = j * (w - 1) + i;
+      const k2 = g.cut2 ? g.cut2[c]! : -1;
+      chordWall(g, m, i, j, g.cut[c]!, k2, 0);
+      if (k2 >= 0) chordWall(g, m, i, j, k2, g.cut[c]!, 1);
     }
   }
+}
+
+const XS: number[] = [];
+const ZS: number[] = [];
+const TS_: number[] = [];
+
+/** The wall along chord k of cell (i, j) (`slot` 0: its first chord, 1: its second; `other`: the
+ * cell's other chord or < 0), split where it crosses the cell diagonal and the other chord. */
+function chordWall(
+  g: TerrainGrid,
+  m: Mesh,
+  i: number,
+  j: number,
+  k: number,
+  other: number,
+  slot: number,
+): void {
+  if (k < 0 || g.bare?.[k]) return; // a portal's headwall is the wall there
+  const c = g.chord!;
+  const ax = c[4 * k]!;
+  const az = c[4 * k + 1]!;
+  const bx = c[4 * k + 2]!;
+  const bz = c[4 * k + 3]!;
+  // split parameters along the chord: the diagonal (the two triangles' shared edge), the other chord
+  TS_.length = 0;
+  TS_.push(0);
+  const ua = ax / g.cell + 1 - i - (az / g.cell + 1 - j);
+  const ub = bx / g.cell + 1 - i - (bz / g.cell + 1 - j);
+  if (ua * ub < 0) TS_.push(ua / (ua - ub));
+  if (other >= 0) {
+    const sa = side(g, other, ax, az);
+    const sb = side(g, other, bx, bz);
+    if (sa * sb < 0) TS_.push(sa / (sa - sb));
+  }
+  TS_.push(1);
+  TS_.sort((p, q) => p - q);
+  XS.length = 0;
+  ZS.length = 0;
+  for (const t of TS_) {
+    XS.push(ax + (bx - ax) * t);
+    ZS.push(az + (bz - az) * t);
+  }
+  let top0 = 0;
+  let bot0 = 0;
+  let topN = 0;
+  let botN = 0;
+  for (let p = 0; p + 1 < XS.length; p++) {
+    const x0 = XS[p]!;
+    const z0 = ZS[p]!;
+    const x1 = XS[p + 1]!;
+    const z1 = ZS[p + 1]!;
+    if (Math.hypot(x1 - x0, z1 - z0) < 1e-4) continue;
+    // each end nudged into the piece, so a point on the diagonal or the other chord picks this piece
+    const nx = (x1 - x0) * 1e-3;
+    const nz = (z1 - z0) * 1e-3;
+    const hp0 = cutHeight(g, i, j, x0 + nx, z0 + nz, 1, slot);
+    const hm0 = cutHeight(g, i, j, x0 + nx, z0 + nz, -1, slot);
+    const hp1 = cutHeight(g, i, j, x1 - nx, z1 - nz, 1, slot);
+    const hm1 = cutHeight(g, i, j, x1 - nx, z1 - nz, -1, slot);
+    const t0 = Math.max(hp0, hm0);
+    const b0 = Math.min(hp0, hm0);
+    const t1 = Math.max(hp1, hm1);
+    const b1 = Math.min(hp1, hm1);
+    if (p === 0) {
+      top0 = t0;
+      bot0 = b0;
+    }
+    topN = t1;
+    botN = b1;
+    if (t0 - b0 < WALL_MIN_M && t1 - b1 < WALL_MIN_M) continue;
+    const c0 = Math.max(b0, t0 - COPING_M);
+    const c1 = Math.max(b1, t1 - COPING_M);
+    quad(m, x0, z0, b0 - FOOT_M, c0, x1, z1, b1 - FOOT_M, c1);
+    const tall = Math.min(t0 - b0, t1 - b1) >= PARAPET_MIN_M;
+    const p0 = tall ? t0 + PARAPET_H : t0;
+    const p1 = tall ? t1 + PARAPET_H : t1;
+    quad(m, x0, z0, c0, p0, x1, z1, c1, p1, COPING);
+  }
+  endCap(g, m, i, j, ax, az, top0, bot0);
+  endCap(g, m, i, j, bx, bz, topN, botN);
 }
 
 /** At a chord end on the cell edge towards an uncut cell, close the edge: that cell's surface runs

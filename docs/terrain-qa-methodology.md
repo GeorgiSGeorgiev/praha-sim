@@ -147,14 +147,30 @@ three spots of the same kind that nobody reported.
 - **Shared mouths:** a road mouth within 8 m of a track mouth (trams in a road tunnel) is no higher
   than the tracks, and the two portals are one opening, not twins (`portals.same_opening`: both
   approach walls stand); a line entering the same mouth widens the approach walls past it (at most
-  6 m), and graded lines over an underpass keep their own level in the backfill.
+  6 m), and graded lines over an underpass keep their own level in the backfill. A road crossing
+  an underpass's tube right behind the headwall lies at least at crown + 0.8 m there (easing back at
+  6 %), and within 40 m of an underpass mouth the road carriageways are put back on their own
+  profile as the last ground pass before the trenches: a terrace or a wall's level reaching under a
+  carriageway made the streets over the Těšnov tram tube humpy (up to 2.7 m). Over the tube a
+  road's margin claims only up to the headwall top (a higher road alongside lifted the backfill
+  2.25 m), deck-end aprons keep the deck's height, the raise runs before the deck ends meet
+  (raised after, it left a deck end 1.2 m under its street), and the trench before the mouth leaves
+  road vertices beside the opening alone (Vyšehrad: a 6.7 m step).
+- **Two step lines in one cell:** the renderer keeps up to two chords per terrain cell
+  (`terrain-steps.ts` `cut2`): a cell is clipped by both, and a piece's corners take heights only
+  from grid corners in that piece. With one chord, the approach wall crossing the headwall's run in
+  the Těšnov south mouth's corner cell was lost and the street over it dipped 5 m. A third line
+  through a cell is still dropped. To find such cells, sample the drawn ground (`ground.mjs`) on a
+  1 m grid around a headwall's corners: a dip along the cell diagonal is a lost chord.
 - **Opening corners:** where several graded lines of a portal's kind enter it, approach walls, their
   corridor and the cutting floor follow the portal's centre line (the line shifted by its offset at
   the mouth): walls laid out from one track stood inside the opening (main station). A single track
   in an opening widened by a stub keeps them about itself (centred, its wall stood 3 m from the
   Těšnov trams and they humped). The headwall step runs 6 m on past each side (at the wall top where
   an approach wall stands, at track level where none does; not towards a twin), so the corner cell
-  is not its uncut end cell; headwall steps come first in the step list (the renderer keeps the
+  is not its uncut end cell; that run at track level is a real step, drawn as a wall (`portal_run`,
+  listed before the headwall step and reaching 6 m in behind it): undrawn, it left a slot beside the
+  Letná headwall through which the tube showed; headwall steps come first in the step list (the renderer keeps the
   first step line through a cell); a road crossing a headwall never cuts it inside the opening, nor
   its run past a walled side (at the wall top, no step for the road: a road cut it 0.9 m past the
   Těšnov tram opening and the corner cell, its uncut end cell, rose 2.6 m inside the opening).

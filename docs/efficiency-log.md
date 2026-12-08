@@ -548,3 +548,13 @@ Track whether that actually happens.
 - Helped: a one-portal env-var probe in a build; sampling the app's drawn ground at 0.5 m across the approach showed a one-cell linear ramp (unfloored grid corner) at once; listing the drawn step lines per cell ruled out a lost cut
 - Hurt / missing: no general check of the drawn ground inside tunnel openings existed (the Python ground model does not cut corner cells like the renderer)
 - Setup change proposed: a drawn-opening check from the running app; applied (`web/tests/e2e/tools/portal-floors.mjs`, in the methodology checks table)
+
+### 2026-12-09 — M2b — seventh terrain round (passage details, Letná slot, streets over underpasses)
+- Outcome: partial — doors and kit pieces cut round passage openings only, Letná slot closed, Těšnov north and Vyšehrad streets flat, renderer keeps two step chords per cell; a 2.2 m step between Těšnov's two carriageways at the south mouth and 0.5–0.9 m road humps at four other underpasses left (reported)
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 25; large reads avoided via: scratch probes (vtx, cell_steps, lines_box, deck_all, a per-portal road scan), `ground.mjs` 1 m height maps from the running app
+- Rework: 5 pilot builds (b70–b74). Entrance counts after the passage drop (b70); the road raise ran after the deck ends met and a road alongside claimed the backfill (b71: 2 data checks red); deck-end aprons overridden at Letná (b72); a second-chord sliver took the cutting floor's height until piece corners were limited to their own piece
+- Helped: comparing one shot with the old renderer swapped back in (the corner wedge shrank, the quay spikes were older)
+- Hurt / missing: the Python ground model does not cut cells like the renderer, so the per-portal road scan overstates renderer-fixed dips; no repo tool for that scan
+- Setup change proposed: none

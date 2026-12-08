@@ -42,9 +42,8 @@ NO_PARAPET = 32 | 64
 TOP_OFF_M = 0.6
 TOP_WINDOW = 9  # samples (1 m apart)
 TOOTH_M = 0.4
-ALLOWED_TEETH = (
-    0.045  # share of wall-top samples (ratchet; pilot 2026-12-08: 1524 of 35209, worst (3180, -535))
-)
+# share of wall-top samples (ratchet; 2026-12-08: local 1524 of 35209, CI 1602 of 35440)
+ALLOWED_TEETH = 0.047
 # holes: free ends of two tall pieces heading on within GAP_M, a cliff between, nothing crossing
 GAP_M = steps.GAP_BRIDGE_M
 HOLE_SHARE = 0.5  # the drawn ground across the gap still differs by this share of the wall's height

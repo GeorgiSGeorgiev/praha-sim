@@ -507,3 +507,14 @@ Track whether that actually happens.
 - Helped: `street.mjs` settled the Letná wall (one continuous wall) and Těšnov (flat junction); the user's own Street View photos of the Jiráskův bridgehead; printing railing lines per tile proved the data right before chasing the renderer.
 - Hurt / missing: Panoramax returned one blurred train photo for four headings at Těšnov; look.mjs cannot tell when the camera ends up under a deck.
 - Setup change proposed: CLAUDE.md testing notes should name `docs/terrain-qa-methodology.md`, `street.mjs`, `ortho.mjs`, `tests/test_data_shape.py` and `tests/test_data_finish.py` (CLAUDE.md edits are refused here; left to the user).
+
+### 2026-12-08 — M2b — third terrain round (7 screenshots: tunnels, deck holes, walls)
+- Outcome: partial — Vinohrady portals level and black, Jiráskův deck solid, Letná wall feet level, Palackého quay wall continuous; Palackého deck-end mound, Vyšehrad and Sparta mouths still open
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 20; large reads avoided via: scratch probes (tube, through-deck, wall-foot), `pp.py stats`
+- Rework: a deck-outline edit made during a running build was not in it (one extra rebuild); locating the screenshots from the minimap took many shots (no `?view=` link yet)
+- Helped: the new `-inside` portal brightness check found 5 bad openings at once; plot_box showed the cut quay wall
+- Hurt / missing: a `?view=` link in bug reports would have saved most of the locating
+- Setup change proposed: none
+

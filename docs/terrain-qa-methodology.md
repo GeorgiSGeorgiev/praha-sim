@@ -37,6 +37,10 @@ three spots of the same kind that nobody reported.
    | pits, heaps, old building sites | the DEM's survey date: `data/curated/dem_patches.yaml` |
    | landmark parts floating | `landmark_models.*.yaml` numbers against the body |
    | traffic lights under a deck | `sim/lights.ts` draping on terrain |
+   | water or ground showing through a bridge | bare gaps inside the deck outline (`deck_outline._paving`) |
+   | a wall missing or dipping under a bridge | wall pieces cut at the deck, not joined (`steps._join`) |
+   | a triangle of hillside before a wall's end | the free-end taper in `steps.Terrace.apply` |
+   | bumps behind a tunnel headwall, ground in an opening | `portals.terrace_level`, the black back (`tunnel-portal.ts`) |
 
 4. **Name the general cause.** Say it as a rule about a whole class, for example "the cells along a
    wall's upper edge keep the hillside heights, so the coping follows the slope" and not "the Letná
@@ -64,6 +68,9 @@ three spots of the same kind that nobody reported.
 - **Walls (terrain steps, kind 6):**
   - the coping is flat: the cells within 1.5 cells of the upper edge take the wall top;
   - pieces of one wall up to 50 m apart are joined where the DEM shows the wall going on;
+  - pieces of one wall up to 80 m apart are joined where a bridge deck passes over the gap (the DTM
+    has no wall under a deck: the quay wall goes on under the bridge);
+  - at a free end only the top comes down: the foot side stays level with the road in front;
   - a crossing line cuts a wall only where it rises at most 6 m (stairs: up to the wall limit);
   - no wall inside a tunnel portal's zone (the headwall is its own step);
   - no kerbside parking within 4 m of a wall (network vertex flags bits 2 and 3).
@@ -72,6 +79,7 @@ three spots of the same kind that nobody reported.
   - none where the deck rests on the ground or meets a ground line;
   - no railing between decks side by side, and none round a hole the deck encloses: a hole under
     2000 m² is paved at deck level (the Jiráskův bridgehead junction is one paved surface);
+  - everything inside the outline that no deck covers is paved (gaps up to 3 m between lanes);
   - decks side by side within 1.5 m in height share one surface;
   - building clearance never lifts a land end more than the 1:EASE ramp allows;
   - traffic lights and signs on a deck stand at the deck height.
@@ -84,7 +92,12 @@ three spots of the same kind that nobody reported.
   - a mouth sits at least its opening height + 0.5 m below the ground over the tube behind it, and
     the road dips to it at its grade limit, at most 5 m (a draped street put the Těšnov mouth at
     street level); tracks keep their own level approach;
-  - a subway piece under 250 m between two tunnel or bridge ends is a tunnel.
+  - a subway piece under 250 m between two tunnel or bridge ends is a tunnel;
+  - behind each headwall the ground is one level terrace at the wall's top: the median ground over
+    the backfill, at least 2 m over the crown (bumps lowered, bowls filled, not under a graded line);
+  - the opening is black: the drawn tube ends 0.15 m behind the face in a black back, so no ground,
+    path or wall behind the headwall shows through. Checked by `hotspots.mjs --set portals` (the
+    `-inside` shots from the mouth's level must be darker than 40 of 255 in the middle).
 - **Ground:** pits and heaps the orthophoto does not show are DEM survey leftovers, so patch them in
   `dem_patches.yaml` (`fill_to_rim_plane` or `level_to_rim_plane`) with sources.
 - **Landmarks:** every part rests on what it stands on: turrets end at the body top, stages run on
@@ -98,6 +111,8 @@ three spots of the same kind that nobody reported.
 | `tests/test_data_walls.py` | walls where the ground steps, wall heights |
 | `tests/test_data_shape.py` | humps on streets and tracks, bare cliffs beside streets, deck ends against the ground |
 | `tests/test_data_finish.py` | wall copings smooth, no holes between wall pieces, railings on outer deck edges only, decks side by side level, portal approaches level, no closed pits, deck ends against the line going on |
+| `tests/test_data_bridges.py` | no open holes inside a bridge, no ground over a deck, ground level with a wall's foot |
+| `web/tests/visual/hotspots.mjs --set portals` | shots of every portal; the `-inside` shot must be black in the middle |
 | `tests/test_landmark_support.py` | landmark parts resting on their body |
 
 Run them with `uv run --no-sync python -m pytest -m data tests/test_data_*.py -q -k pilot` after a

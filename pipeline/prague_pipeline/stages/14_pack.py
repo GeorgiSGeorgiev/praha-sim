@@ -460,6 +460,8 @@ def run(ctx: Context) -> StageReport:
             # drops the terrain inside the tube up to the crown (web render/tiles/portal-mask.ts)
             "y": round(float(p.track), 2) if np.isfinite(p.track) else None,
             "crown": round(float(p.crown), 2) if np.isfinite(p.track) else None,
+            # the headwall's top and the level terrace behind it (pack/portals.py Portal.top)
+            "top": round(float(p.top), 2) if np.isfinite(p.track) else None,
         }
         for p in (profiles.portals or [])
     ]

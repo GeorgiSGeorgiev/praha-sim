@@ -82,7 +82,7 @@ def tile_terrain(
     grade(profiles, h, x, z, cell)
     if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
         terrace.apply(h, x, z, cell)
-    deck_aprons(profiles, h, x, z, cell)  # bridge decks land on ground at their height
+    deck_aprons(profiles, h, x, z, cell, terrace)  # decks land on ground at their height, not across a wall
     if profiles is not None and profiles.portals:
         # last of the ground passes: the approach stays at the mouth's level. A terrace beside it lifted
         # spikes in front of the Letná mouth, and the apron of the street deck over the Blanka mouths

@@ -175,15 +175,16 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
-    P.portals = _portals(lines, P)
+    P.portals = _portals(lines, P, dem)
     P.humps = humps
     P.mouth_dips = dips
     return P
 
 
-def _portals(lines: pd.DataFrame, P: Profiles) -> list:
-    """Portals (pack/portals.py) with the graded track height at each mouth."""
-    from .portals import find_portals
+def _portals(lines: pd.DataFrame, P: Profiles, dem: Grid) -> list:
+    """Portals (pack/portals.py) with the graded track height at each mouth and the terrace level
+    behind each headwall."""
+    from .portals import find_portals, terrace_level
 
     out = find_portals(lines)
     from .portals import mark_cover
@@ -199,6 +200,7 @@ def _portals(lines: pd.DataFrame, P: Profiles) -> list:
             p.track = float(
                 profile_height(P, line, np.array([shapely.line_locate_point(P.geoms[line[0]], pt)]))[0]
             )
+            p.level = terrace_level(p, lambda x, z: sample_dem(dem, x, z))
     return out
 
 
@@ -311,7 +313,9 @@ def add_apron(P: Profiles, x: float, z: float, h: float, half: float) -> None:
     P.aprons.append([x, z, h, half])
 
 
-def deck_aprons(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float) -> int:
+def deck_aprons(
+    P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float, terrace=None
+) -> int:
     """The ground at a deck end that a ground street or track continues stands at the deck's height
     (in place; after grading and the terraces). Each vertex follows its nearest graded line, and at a
     crowded bridgehead that was often another line or a wall's terrace: the Čechův most deck ended 3 m
@@ -333,6 +337,14 @@ def deck_aprons(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray,
     w = 1 - t * t * (3 - 2 * t)
     ok = np.isfinite(h[v]) & (w > 0)
     v, k, w = v[ok], k[ok], w[ok]
+    # never across a retaining wall (`terrace`: pack/steps.Terrace): the Palackého most apron raised a
+    # mound to the deck on the Náplavka side of the quay wall under the bridge (user 2026-12-08)
+    if terrace is not None and getattr(terrace, "tree", None) is not None and len(v):
+        reach = shapely.linestrings(np.stack([np.column_stack([x[v], z[v]]), a[k, :2]], axis=1))
+        ri, _ = terrace.tree.query(reach, predicate="crosses")
+        keep = np.ones(len(v), dtype=bool)
+        keep[ri] = False
+        v, k, w = v[keep], k[keep], w[keep]
     h[v] = h[v] * (1 - w) + a[k, 2] * w
     return len(v)
 

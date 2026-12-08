@@ -210,7 +210,7 @@ describe('3D tunnel portal', () => {
     const atTop = (b: { position: Float32Array }) =>
       Array.from(b.position).filter((y, i) => i % 3 === 1 && Math.abs(y - 10.1) < 1e-4).length;
     const added = (withRails.position.length - plain.position.length) / 3;
-    expect(added).toBeGreaterThanOrEqual(2 * 4 * 6); // two rails, a quad per tube section
+    expect(added).toBeGreaterThanOrEqual(2 * 4 * 3); // two rails, a quad per tube section
     expect(atTop(withRails) - atTop(plain)).toBe(added);
     const b = plain;
     const ys = Array.from(b.position).filter((_, i) => i % 3 === 1);
@@ -220,10 +220,11 @@ describe('3D tunnel portal', () => {
     expect(Math.min(...xs)).toBeLessThan(-5); // short wing walls along the cutting
     expect(Math.min(...xs)).toBeGreaterThan(-7); // ...not reaching far out (user item 7)
     expect(b.index.length / 3).toBeGreaterThan(100);
-    // the tube (walls, vault and floor) reaches 14 m in (tiles/portal-mask.ts PORTAL_TUBE_M): the floor at the track, as deep as the plug
+    // the inside ends just behind the face in a black back (user 2026-12-08: nothing shows through the
+    // opening): the floor at the track reaches only that deep
     const floor = [];
     for (let i = 0; i < b.position.length; i += 3)
       if (Math.abs(b.position[i + 1]! - 10.06) < 0.01) floor.push(b.position[i]!);
-    expect(Math.max(...floor)).toBeCloseTo(14, 1);
+    expect(Math.max(...floor)).toBeCloseTo(0.15, 2);
   });
 });

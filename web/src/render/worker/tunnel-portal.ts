@@ -1,7 +1,7 @@
 // Tunnel portals in 3D: where a road or track enters a tunnel (line ends flagged by pack/lines.py,
 // neighbouring mouths merged into one portal), a stone headwall with a real arched opening stands
 // across the cutting and reaches up to the hillside above the tunnel; wing walls run back along the
-// cutting; behind the opening a vaulted tube goes into the hill and fades to dark. The tunnel's own
+// cutting; behind the opening a short vaulted tube goes into the hill and ends in a black back. The tunnel's own
 // path (under the ground, with heights) is packed as line kind 2 or 3 for the vehicles of later
 // milestones; it is not drawn.
 import type { Mesh, RGB } from './ribbon-mesh';
@@ -20,6 +20,10 @@ const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.
 // The hill over the tube starts right behind the headwall: a terrain step runs along its back
 // (pack/steps.py from_portals), so the earth cap that closed the gap before is gone (2026-12-04)
 const TUBE_M = 14;
+// the inside is drawn only this deep and closed there by a black back: nothing behind it (the terrace
+// behind the headwall, a terrain cell sloping through the tube, a wall) shows in the opening, at any
+// terrain LOD and beyond the ground shader's masked portals (user 2026-12-08: "entrances black")
+const INNER_M = 0.15; // inside the headwall: ground and paths draped over the tube slope down behind it
 const FLOOR: RGB = [52, 52, 54];
 const RAIL_W = 0.1; // rail head width (ribbon-details.ts RAIL_W)
 const RAIL_COL: RGB[] = [
@@ -145,10 +149,10 @@ export function tunnelPortal(
     STONE_DARK,
   );
   // the tube: side walls and the vault, facing inwards, darkening with depth
-  const steps = 8;
+  const steps = 3;
   for (let k = 0; k < steps; k++) {
-    const a0 = (TUBE_M * k) / steps;
-    const a1 = (TUBE_M * (k + 1)) / steps;
+    const a0 = (INNER_M * k) / steps;
+    const a1 = (INNER_M * (k + 1)) / steps;
     const col: RGB = k === 0 ? TUBE : k === 1 ? [34, 33, 32] : k === 2 ? [22, 22, 22] : TUBE_DEEP;
     // the floor: the road or track bed going in (the terrain there is dropped)
     quad(
@@ -213,15 +217,29 @@ export function tunnelPortal(
       );
     }
   }
+  // the black back: piers up to the springing, then strips under the arch
   quad(
     m,
-    at(-half, TUBE_M, py - 0.2),
-    at(half, TUBE_M, py - 0.2),
-    at(half, TUBE_M, crown),
-    at(-half, TUBE_M, crown),
+    at(-half, INNER_M, py - 0.2),
+    at(half, INNER_M, py - 0.2),
+    at(half, INNER_M, spring),
+    at(-half, INNER_M, spring),
     front,
     TUBE_DEEP,
   );
+  for (let i = 0; i < ARCH_SEG; i++) {
+    const [u0, y0] = arch[i]!;
+    const [u1, y1] = arch[i + 1]!;
+    quad(
+      m,
+      at(u0, INNER_M, spring),
+      at(u1, INNER_M, spring),
+      at(u1, INNER_M, y1),
+      at(u0, INNER_M, y0),
+      front,
+      TUBE_DEEP,
+    );
+  }
   // the tube's outside: a roof slab just over the crown and walls on both sides and at its end, so
   // where the ground over the tube is lower than the crown (the terrain there is dropped) it reads as
   // a covered passage running from the headwall into the hill; under a real hill it stays buried

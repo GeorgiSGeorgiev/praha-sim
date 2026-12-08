@@ -51,6 +51,11 @@ JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are j
 JOIN_COS = 0.8
 GAP_BRIDGE_M = 50.0  # ... or this far apart where the DEM shows the wall across the gap (Letná: 47 m)
 GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share of the wall's height)
+# ... or this far apart where a bridge deck passes over the gap: the quay wall goes on under the bridge
+# (the DTM has no wall under a deck). Cut there, the Náplavka wall left a 50 m bowl at the Palackého most
+# bridgehead and the wall's ends rose beside the deck (user 2026-12-08)
+GAP_UNDER_DECK_M = 80.0
+UNDER_DECK_MIN_M = 3.0  # the gap's chord runs at least this far under a deck
 OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
 # the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
@@ -309,13 +314,15 @@ def _dem_wall(a: np.ndarray, b: np.ndarray, height: float, dem: Grid) -> bool:
     return bool(np.isfinite(d).all() and (d >= GAP_WALL_SHARE * height).all())
 
 
-def _join(steps: list[Step], dem: Grid | None = None) -> list[Step]:
+def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
     """Join pieces of one wall: the end of one within JOIN_M of the start of another, both heading
     on along the gap (the upper side stays on the left). A run broke wherever the DEM or a third line
     hid the wall for a few samples, and the wall stood in fractions (user 2026-12-04). With `dem`,
     pieces up to GAP_BRIDGE_M apart are joined where the DEM shows the wall all along the gap: holes
     stayed in the Letná and the main station's walls where the finders lost them (user 2026-12-07)."""
     reach = GAP_BRIDGE_M if dem is not None else JOIN_M
+    if decks is not None:  # `decks`: the bridge decks' pads (one geometry)
+        reach = max(reach, GAP_UNDER_DECK_M)
     steps = list(steps)
     joined = True
     while joined and len(steps) > 1:
@@ -343,9 +350,22 @@ def _join(steps: list[Step], dem: Grid | None = None) -> list[Step]:
                     not back and g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
                 ):
                     continue
-                if g > JOIN_M and not (
-                    dem is not None
-                    and _dem_wall(end, b.xz[0], min(a.top[-1] - a.bottom[-1], b.top[0] - b.bottom[0]), dem)
+                under = (
+                    decks is not None
+                    and shapely.length(shapely.intersection(shapely.LineString([end, b.xz[0]]), decks))
+                    >= UNDER_DECK_MIN_M
+                )
+                if g > GAP_BRIDGE_M and not under:
+                    continue
+                if (
+                    g > JOIN_M
+                    and not under
+                    and not (
+                        dem is not None
+                        and _dem_wall(
+                            end, b.xz[0], min(a.top[-1] - a.bottom[-1], b.top[0] - b.bottom[0]), dem
+                        )
+                    )
                 ):
                     continue
                 keep = ahead if back else np.ones(len(b.xz), dtype=bool)
@@ -486,7 +506,15 @@ def find(
         edged = edge_walls.find(graded, dem, derived + mapped, paths, cls)
     # a mapped wall and the line pair that found the rest of it are one wall: the dedupe left a gap
     # between them, each end tapered and a green notch split the Letná wall (user 2026-12-07)
-    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped + edged), dem)], lines)
+    bridge = lines["bridge"].to_numpy(dtype=bool) & lines["kind"].isin([0, 1]).to_numpy()
+    decks = shapely.union_all(
+        shapely.buffer(
+            lines["geometry"].to_numpy()[bridge], lines["width_m"].to_numpy(dtype=float)[bridge] / 2
+        )
+    )
+    steps, cuts = clear_crossings(
+        [_level(s) for s in _join(derived + _join(mapped + edged, decks=decks), dem, decks)], lines
+    )
     # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
     # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
     # no wall stands in a tunnel portal's own ground (its cutting, banks and cover): the edge walls
@@ -570,7 +598,7 @@ def from_portals(portals: list) -> list[Step]:
     right behind the wall and the cutting in front stays at track level, so the black opening sits in
     the hill and no terrain cell slopes between them (user, 2026-12-04). The renderer draws no wall
     for these (the headwall is the wall); flagged by source "portal" and line class 1."""
-    from .portals import COVER_M, WALL_SIDE_M, WALL_T_M
+    from .portals import WALL_SIDE_M, WALL_T_M
 
     out = []
     for p in portals:
@@ -581,7 +609,7 @@ def from_portals(portals: list) -> list[Step]:
         cx, cz = p.x + p.dx * WALL_T_M, p.z + p.dz * WALL_T_M
         u = np.linspace(w, -w, max(2, int(np.ceil(2 * w / 2.0)) + 1))  # right to left: the hill on the left
         xz = np.column_stack([cx + rx * u, cz + rz * u])
-        out.append(Step(xz, np.full(len(u), p.crown + COVER_M), np.full(len(u), p.track), "portal"))
+        out.append(Step(xz, np.full(len(u), p.top), np.full(len(u), p.track), "portal"))
     return out
 
 
@@ -677,8 +705,10 @@ class Terrace:
             fs, fe = self.free[s]
             off_end = np.minimum(along if fs else np.inf, (g.length - along) if fe else np.inf)
             end = np.clip(off_end / max(cell, END_TAPER_MIN_M), 0.0, 1.0)
-            mid = 0.5 * (top + bottom)
-            top, bottom = mid + (top - mid) * end, mid + (bottom - mid) * end
+            # only the top comes down: the foot stays level with the road in front. Tapered to the
+            # middle, the ledge lifted the foot into a triangle of hillside before each wall end
+            # (under Letná and Vyšehrad, user 2026-12-08)
+            top = bottom + (top - bottom) * end
             # a vertex already graded to one level keeps that side: at the curled end of a short step
             # the side by direction flipped, and tracks at the foot were lifted 9 m onto the top (by
             # Štefánikův most) or dropped 4 m (under Čechův most, user 2026-12-04)

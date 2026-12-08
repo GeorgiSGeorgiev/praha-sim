@@ -10,7 +10,8 @@ The terrain around a portal (a height field cannot hold a vertical face, so it i
 - in front, a cutting at track level, as wide as the portal plus its wing walls, CUT_M long;
 - beside the cutting, banks raised to a smooth slope from the headwall top falling BANK_FALL per metre
   towards the open (never lowered, and not where a graded road or track owns the ground);
-- right behind the headwall, ground at its top (BACKFILL_M), also where the tube runs under other lines;
+- right behind the headwall, a level terrace at its top (BACKFILL_M), also where the tube runs under
+  other lines: the median ground there, at least crown + COVER_M (Portal.top);
 - behind, the hill raised to cover the tube (crown + COVER_M) over the tunnel width plus a shoulder,
   from one terrain cell behind the headwall (the slope rises behind the wall, never across the
   opening) to COVER_DEPTH_M, blending back to the DEM.
@@ -50,6 +51,10 @@ WALL_SIDE_M = 1.2  # headwall beyond the opening on each side (web SIDE_M)
 BACKFILL_M = 10.0
 BACKFILL_SIDE_M = 2.0  # beyond the headwall's ends
 BACKFILL_BLEND_M = 6.0
+# the ground behind a headwall is one level terrace at the wall's top: the median ground over the
+# backfill from TERRACE_FROM_M on, never below crown + COVER_M. Raised only to crown + cover before, it
+# stood in bowls and bumps under the street behind the Vinohrady portals (user 2026-12-08)
+TERRACE_FROM_M = 3.0
 # banks beside the approach cutting rise smoothly to the headwall top, falling BANK_FALL per metre in
 # front of it (raise only, away from other graded lines): the DTM banks were hilly and lower than the wall
 BANK_W = 12.0
@@ -69,10 +74,28 @@ class Portal:
     kind: int  # 0 road, 1 rail
     track: float = float("nan")  # m Bpv at the mouth (graded profile)
     cover: bool = True  # raise a hill over the tube (False under a street, a yard or an embankment)
+    level: float = float("nan")  # the terrace behind the headwall (m Bpv), see terrace_level
 
     @property
     def crown(self) -> float:
         return self.track + HEIGHT[self.kind]
+
+    @property
+    def top(self) -> float:
+        """The headwall's top and the terrace level behind it (m Bpv)."""
+        low = self.crown + COVER_M
+        return max(low, self.level) if np.isfinite(self.level) else low
+
+
+def terrace_level(p: Portal, sample) -> float:
+    """Median ground (`sample(x, z)`, the DEM) over the backfill behind the headwall."""
+    rx, rz = -p.dz, p.dx
+    w = p.half + WALL_SIDE_M + BACKFILL_SIDE_M
+    a, s = np.meshgrid(np.arange(TERRACE_FROM_M, BACKFILL_M + 0.1, 1.0), np.arange(-w, w + 0.1, 1.0))
+    a, s = a.ravel(), s.ravel()
+    v = sample(p.x + p.dx * a + rx * s, p.z + p.dz * a + rz * s)
+    v = v[np.isfinite(v)]
+    return float(np.median(v)) if len(v) else float("nan")
 
 
 def _mouths(lines: pd.DataFrame) -> list[tuple[float, float, int, float, np.ndarray]]:
@@ -189,7 +212,7 @@ def shape_terrain(
             low = np.minimum(h[front], p.track)
             h[front] = h[front] * (1 - wgt) + low * wgt
             changed += int(front.sum())
-        top = p.crown + COVER_M
+        top = p.top
         # banks beside the cutting, up to the headwall top at the wall and falling towards the open
         bank = (along <= 0.5) & (along > -BANK_LEN) & (side >= cut_w) & (side < cut_w + BANK_W + BANK_BLEND_M)
         if bank.any():
@@ -209,12 +232,17 @@ def shape_terrain(
         fill_w = p.half + WALL_SIDE_M + BACKFILL_SIDE_M
         fill = (along > start) & (along < BACKFILL_M + BACKFILL_BLEND_M) & (side < fill_w + BACKFILL_BLEND_M)
         if fill.any():
-            fa = np.clip((along[fill] - BACKFILL_M) / BACKFILL_BLEND_M, 0, 1)
-            fs = np.clip((side[fill] - fill_w) / BACKFILL_BLEND_M, 0, 1)
+            # level at the terrace: raised and lowered (bumps too), except under a graded line
+            idx = np.flatnonzero(fill)
+            fa = np.clip((along[idx] - BACKFILL_M) / BACKFILL_BLEND_M, 0, 1)
+            fs = np.clip((side[idx] - fill_w) / BACKFILL_BLEND_M, 0, 1)
             wgt = 1 - np.maximum(fa, fs)
-            raised = np.maximum(h[fill], h[fill] * (1 - wgt) + np.maximum(h[fill], top) * wgt)
-            changed += int((raised > h[fill] + 0.01).sum())
-            h[fill] = raised
+            new = h[idx] * (1 - wgt) + top * wgt
+            if on_line is not None:
+                kept = on_line(x[idx], z[idx])
+                new[kept] = np.maximum(h[idx][kept], new[kept])
+            changed += int((np.abs(new - h[idx]) > 0.01).sum())
+            h[idx] = new
         # cover behind: from right behind the headwall, at least crown + cover over the tube
         if not p.cover:
             continue

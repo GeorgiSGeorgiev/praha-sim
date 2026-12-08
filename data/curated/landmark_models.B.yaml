@@ -90,7 +90,7 @@
       stages:
         - { name: "gallery and low dome", osm: "way/462765680", plan: octagon, across_m: { value: 12.4, measured: osm }, from_m: 62, to_m: 65 }
         - { name: "lantern with onion cap", osm: "way/462765681", plan: octagon, across_m: { value: 9.1, measured: osm }, from_m: 64, to_m: 99 }
-      turrets: { count: 4, top_m: { value: 72, source: 0 }, base_m: { value: 64, source: 0 }, dia_m: { value: 3.4, measured: osm }, cap: onion }
+      turrets: { count: 4, top_m: { value: 72, source: 0 }, base_m: { value: 62, estimate: true, note: "the corner turrets rise from the tower body top (62 m); the OSM part starts at 64 m, the gallery level, and left them floating (user 2026-12-07)" }, dia_m: { value: 3.4, measured: osm }, cap: onion }
       openings: "tall narrow arched belfry openings in the upper body; the lower mass is mostly closed wall with pointed windows"
     - name: "west tower, north"
       lat: 50.09079

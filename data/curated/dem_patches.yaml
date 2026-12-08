@@ -7,6 +7,7 @@
 #   method:   fill_to_rim_plane: a plane is fitted to the ground in a ring around the polygon (its upper
 #             three quarters, so a hollow on the rim does not pull it down) and the ground inside is raised
 #             to it, never lowered; the change fades in over feather_m from the polygon edge.
+#             level_to_rim_plane: the same, but heaps above the plane are cut down to it too.
 #   ring_m:   width of the ring the plane is fitted to.
 #   feather_m: fade-in distance inside the polygon.
 
@@ -28,6 +29,29 @@
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Tunelov%C3%BD_komplex_Blanka", title: "Tunelový komplex Blanka (Wikipedie): construction 2007–2015, cut-and-cover section at Letná", accessed: 2026-12-07 }
     - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK Geoportál: DMR 5G (survey 2009–2013) and the current orthophoto", accessed: 2026-12-07 }
+  verified: 2026-12-07
+  confidence: medium
+  estimate: true
+
+- id: dem-letenska-plan-south-works
+  name: { cs: "Letenská pláň, jih: výkopy a deponie stavby Blanky v DMR 5G", en: "Letná plain, south: Blanka works pits and spoil heaps in DMR 5G" }
+  location: { lat: 50.09730, lon: 14.41481 }
+  polygon:
+    - [14.412465, 50.096850]
+    - [14.417147, 50.096850]
+    - [14.417147, 50.097749]
+    - [14.412465, 50.097749]
+  method: level_to_rim_plane
+  ring_m: 15
+  feather_m: 10
+  why: >-
+    South of the first patch DMR 5G still shows a pit about 13 m deep east of the Blanka ramp portal and a spoil heap
+    about 6 m high on the open plain (user 2026-12-07: "remains of the hole"). The current ČÚZK orthophoto shows the
+    plain level there: a sand-surfaced event ground, a paved parking strip and lawns. The ramp and its portal stay
+    west of the polygon.
+  sources:
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK Geoportál: DMR 5G (survey 2009–2013) and the current orthophoto", accessed: 2026-12-07 }
+    - { url: "https://cs.wikipedia.org/wiki/Tunelov%C3%BD_komplex_Blanka", title: "Tunelový komplex Blanka (Wikipedie): construction 2007–2015", accessed: 2026-12-07 }
   verified: 2026-12-07
   confidence: medium
   estimate: true

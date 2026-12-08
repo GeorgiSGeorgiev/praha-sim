@@ -48,7 +48,14 @@ export class KitOut {
   /** Edge record for kind-0 pieces (oriel faces get windows from the facade shader). */
   e: [number, number, number, number] = [0, 0, 0, 0];
   eLen = 0;
+  /**
+   * Openings in the current wall (passages through the building, flat [s0, s1, top]*: u range along
+   * the edge and the opening's top in tile y). No piece stands in one: boxes are cut round them and
+   * other polygons reaching into one are dropped, so the rest of the facade keeps its details.
+   */
+  readonly holes: number[] = [];
   private readonly p = new Float32Array(12);
+  private readonly pu = new Float32Array(4);
 
   get vcount(): number {
     return this.bld.length;
@@ -81,6 +88,7 @@ export class KitOut {
    */
   poly(n: number, nx: number, ny: number, nz: number, us?: number[], vs?: number[]): void {
     const p = this.p;
+    if (this.holes.length && this.inHole(n)) return;
     const v0 = this.vcount;
     for (let i = 0; i < n; i++) {
       const x = p[3 * i]!;
@@ -103,8 +111,24 @@ export class KitOut {
     }
   }
 
+  /** Whether the scratch polygon (its u range along the edge and lowest y) reaches into an opening. */
+  private inHole(n: number): boolean {
+    let u0 = Infinity;
+    let u1 = -Infinity;
+    let y0 = Infinity;
+    for (let i = 0; i < n; i++) {
+      u0 = Math.min(u0, this.pu[i]!);
+      u1 = Math.max(u1, this.pu[i]!);
+      y0 = Math.min(y0, this.p[3 * i + 1]!);
+    }
+    const h = this.holes;
+    for (let k = 0; k < h.length; k += 3) if (u1 > h[k]! && u0 < h[k + 1]! && y0 < h[k + 2]!) return true;
+    return false;
+  }
+
   /** Set point i of the scratch polygon in an edge frame. */
   at(i: number, f: Frame, u: number, y: number, d: number): void {
+    this.pu[i] = u;
     this.p[3 * i] = f.ox + f.tx * u + f.nx * d;
     this.p[3 * i + 1] = y;
     this.p[3 * i + 2] = f.oz + f.tz * u + f.nz * d;
@@ -113,6 +137,18 @@ export class KitOut {
   /** Box u0..u1 × y0..y1 × d0..d1 in a frame; the back face (against the wall) is skipped. */
   box(f: Frame, u0: number, u1: number, y0: number, y1: number, d0: number, d1: number, ends = true): void {
     if (u1 - u0 < 1e-3 || y1 - y0 < 1e-3 || d1 - d0 < 1e-3) return;
+    const h = this.holes;
+    for (let k = 0; k < h.length; k += 3) {
+      const s0 = h[k]!;
+      const s1 = h[k + 1]!;
+      const top = h[k + 2]!;
+      if (u1 <= s0 || u0 >= s1 || y0 >= top) continue;
+      // the parts beside the opening and over it
+      this.box(f, u0, Math.min(u1, s0), y0, y1, d0, d1, ends);
+      this.box(f, Math.max(u0, s1), u1, y0, y1, d0, d1, ends);
+      this.box(f, Math.max(u0, s0), Math.min(u1, s1), top, y1, d0, d1, ends);
+      return;
+    }
     this.at(0, f, u0, y0, d1);
     this.at(1, f, u1, y0, d1);
     this.at(2, f, u1, y1, d1);

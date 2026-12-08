@@ -38,7 +38,6 @@ export function buildKits(tile: Tile, passages: readonly LocalPassage[] = []): K
     index: 0,
     extendStart: false,
     extendEnd: false,
-    passage: false,
   };
   const open: Opening[] = [];
   const tunnels: Tunnel[] = [];
@@ -117,9 +116,10 @@ export function buildKits(tile: Tile, passages: readonly LocalPassage[] = []): K
         edge.len = len;
         edge.role = role;
         edge.bays = bays;
-        // a wall with a passage through it gets no ground-floor pieces (shop fascia, door frame)
-        edge.passage = open.some((op) => op.v === vq + i);
-        edge.ground = role === ROLE.street && !edge.passage ? E[e + 2]! : 0;
+        // a wall with a passage through it keeps its pieces everywhere but in the opening
+        o.holes.length = 0;
+        for (const op of open) if (op.v === vq + i) o.holes.push(op.s0, op.s1, yb + op.h);
+        edge.ground = role === ROLE.street ? E[e + 2]! : 0;
         edge.entrance = E[e + 3]! - 1;
         edge.index = edgeNo;
         edge.extendStart = windowed(E[prev]! & 7, E[prev + 1]!);
@@ -131,6 +131,7 @@ export function buildKits(tile: Tile, passages: readonly LocalPassage[] = []): K
           else turret(o, r, f, lv);
           cornerDone = true;
         }
+        o.holes.length = 0;
       }
       vq += n;
     }

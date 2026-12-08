@@ -73,3 +73,30 @@ def test_a_bridgehead_over_a_tunnel_mouth_continues_as_a_deck():
     z = shapely.get_coordinates(br["geometry"].iat[0])[:, 1]
     # walked south until 9 m (4 + 3 + 2) clear of the lower axis
     assert abs(z.max() - 6) < 0.1 and -11 < z.min() < -8.9
+
+
+def test_a_deck_ending_over_a_lower_quay_lands_on_the_wall_top():
+    """Palackého most over Náplavka (user 2026-12-08): the deck ends 4 m out over the quay (188 m); the
+    embankment's wall stands at x = 4 (197 m). The ground line going on becomes deck to the wall top."""
+    dem = _dem(lambda x, z: np.where(x < 4.0, 188.0, 197.0))
+    deck = ([(-80.0, 0.0), (0.0, 0.0)], 1, 3.0, True)
+    ground = ([(0.0, 0.0), (60.0, 0.0)], 1, 3.0, False)
+    level = ([(0.0, 20.0), (60.0, 20.0)], 0, 6.0, False)  # a street starting on its own ground: kept
+    out, counts = overpass.land_hanging_ends(_lines([deck, ground, level]), dem)
+    assert counts["decks_landed"] == 1
+    new = out[out["bridge"].to_numpy(dtype=bool) & (out["layer"].to_numpy() == 1)]
+    x = shapely.get_coordinates(new["geometry"].iat[0])[:, 0]
+    assert x.min() == 0.0 and 5.0 <= x.max() <= 8.0  # past the wall top (DEM cells 2 m) plus the pad
+
+
+def test_a_short_ground_piece_between_two_decks_is_deck():
+    """The 3 m road stub joining two decks at the Palackého most east end banked a mound (2026-12-08);
+    a street of its own between two bridges stays on the ground."""
+    dem = _dem(lambda x, z: np.full_like(x, 188.0))
+    a = ([(-80.0, 0.0), (0.0, 0.0)], 0, 6.0, True)
+    b = ([(3.0, -40.0), (3.0, 40.0)], 0, 3.0, True)
+    stub = ([(0.0, 0.0), (3.0, 0.0)], 0, 6.0, False)
+    street = ([(0.0, 60.0), (40.0, 60.0)], 0, 6.0, False)
+    out, counts = overpass.land_hanging_ends(_lines([a, b, stub, street]), dem)
+    assert counts["deck_links"] == 1 and counts["decks_landed"] == 0
+    assert out["bridge"].to_numpy(dtype=bool).sum() == 3

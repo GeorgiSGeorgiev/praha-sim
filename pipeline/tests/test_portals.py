@@ -152,3 +152,17 @@ def test_tunnel_heights_come_from_the_portals_of_the_same_kind_not_any_line_endi
     th = ln.tunnel_heights(df, P, dem)
     hs = th.heights(2, np.array([[10.0, 0.0], [20.0, 0.0], [150.0, 0.0]]))
     assert np.allclose(hs, 100.0, atol=0.01)  # level between the mouths, not lifted to the street
+
+
+def test_an_underpass_opening_fits_under_the_street_behind_it():
+    """A tram underpass under a junction (Těšnov, user 2026-12-08): the opening is lowered to fit under
+    the street level behind the mouth (never below the minimum clearance) and the headwall top is the
+    street, not crown + cover 9 m over the track."""
+    from prague_pipeline.pack.portals import DECK_M, MIN_OPEN
+
+    p = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=186.0, cover=False, level=191.5)
+    assert p.crown == 191.5 - DECK_M and p.top == 191.5
+    low = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=186.0, cover=False, level=189.0)
+    assert low.crown == 186.0 + MIN_OPEN[1] and low.top == low.crown + DECK_M
+    hill = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=186.0, cover=True, level=189.0)
+    assert hill.crown == 193.0 and hill.top == 195.0  # a hill over the tube is still raised

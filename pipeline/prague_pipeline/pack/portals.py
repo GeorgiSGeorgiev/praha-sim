@@ -11,7 +11,8 @@ The terrain around a portal (a height field cannot hold a vertical face, so it i
 - beside the cutting, banks raised to a smooth slope from the headwall top falling BANK_FALL per metre
   towards the open (never lowered, and not where a graded road or track owns the ground);
 - right behind the headwall, a level terrace at its top (BACKFILL_M), also where the tube runs under
-  other lines: the median ground there, at least crown + COVER_M (Portal.top);
+  other lines: the median ground there, at least crown + COVER_M (Portal.top); an underpass's opening
+  is lowered to fit under that ground (Portal.crown, at least MIN_OPEN), its top is the street;
 - behind, the hill raised to cover the tube (crown + COVER_M) over the tunnel width plus a shoulder,
   from one terrain cell behind the headwall (the slope rises behind the wall, never across the
   opening) to COVER_DEPTH_M, blending back to the DEM.
@@ -34,6 +35,12 @@ HEIGHT = {KIND_ROAD: 5.5, KIND_RAIL: 7.0}  # opening height at the crown (web: r
 RAIL_W = 5.8  # opening per track (web: PORTAL_W_RAIL)
 ROAD_SIDE = 2.0  # walkways and kerbs beside the carriageway (web: PORTAL_SIDE_ROAD)
 COVER_M = 2.0  # ground over the crown behind the headwall
+# a tube under other lines (an underpass: no hill over it) fits under the street behind its mouth: the
+# crown is the street level less a DECK_M slab, never below MIN_OPEN, and the headwall top is the street.
+# With a 7 m opening plus cover, the trams' underpass at Těšnov lifted the junction over it 9 m into a hill
+# the roads humped over (user 2026-12-08)
+DECK_M = 0.8
+MIN_OPEN = {KIND_ROAD: 4.2, KIND_RAIL: 4.6}  # clearance at the crown (web: tunnel-portal.ts)
 SHOULDER_M = 5.0  # the cover reaches this far beyond the opening on each side
 COVER_DEPTH_M = 30.0  # how far into the hill the cover is enforced
 CUT_M = 14.0  # cutting at track level in front of the headwall
@@ -77,13 +84,21 @@ class Portal:
     level: float = float("nan")  # the terrace behind the headwall (m Bpv), see terrace_level
 
     @property
+    def under(self) -> bool:
+        """An underpass: the tube runs under other lines, whose ground (`level`) stands over it."""
+        return not self.cover and np.isfinite(self.level)
+
+    @property
     def crown(self) -> float:
-        return self.track + HEIGHT[self.kind]
+        c = self.track + HEIGHT[self.kind]
+        if self.under:
+            c = min(c, max(self.track + MIN_OPEN[self.kind], self.level - DECK_M))
+        return c
 
     @property
     def top(self) -> float:
         """The headwall's top and the terrace level behind it (m Bpv)."""
-        low = self.crown + COVER_M
+        low = self.crown + (DECK_M if self.under else COVER_M)
         return max(low, self.level) if np.isfinite(self.level) else low
 
 
@@ -214,8 +229,10 @@ def shape_terrain(
             changed += int(front.sum())
         top = p.top
         # banks beside the cutting, up to the headwall top at the wall and falling towards the open
+        # (a hillside portal only: an underpass's banks raised hills along the approach beside the
+        # street it runs under, Těšnov and Sparta, user 2026-12-08)
         bank = (along <= 0.5) & (along > -BANK_LEN) & (side >= cut_w) & (side < cut_w + BANK_W + BANK_BLEND_M)
-        if bank.any():
+        if p.cover and bank.any():
             idx = np.flatnonzero(bank)
             if on_line is not None:
                 idx = idx[~on_line(x[idx], z[idx])]

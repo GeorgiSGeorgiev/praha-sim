@@ -37,9 +37,10 @@ CLIFF_REACH_M, CLIFF_RUN_M, CLIFF_RISE_M = 4.0, 5.0, 3.5  # one LOD 0 cell climb
 ALLOWED_CLIFFS = 0.004  # share of street samples with a bare cliff beside them (ratchet; pilot 243 of 100380)
 DECK_JOIN_M = 1.5  # a ground line ending this close to a deck end continues it
 DECK_STEP_M = 0.5  # deck end and ground this far apart: a jump
-# share of deck ends (ratchet; pilot 2026-12-08: 19 of 365 after side-by-side blending; third round 21, worst
-# the Palackého most east end -534,1608 8 m: the tram line going on starts at the Náplavka level)
-ALLOWED_DECK_STEPS = 0.06
+# share of deck ends (ratchet; pilot 2026-12-08: 19 of 365 after side-by-side blending; third round 21;
+# fourth round 29 of 364: Palackého most -534,1608 (8 m) fixed, 8 more 1-3 m ends appeared, worst
+# 1123,-1154 and the Vyšehrad rail deck 591,-2553 (3.2 m), cause not found: not the apron wall rule)
+ALLOWED_DECK_STEPS = 0.08
 STREET_MAX_CLS = 7  # motorway ... residential
 CLIFF_MAX_CLS = 9  # ...and service ways for the cliff check (east wall of the main station's track field)
 

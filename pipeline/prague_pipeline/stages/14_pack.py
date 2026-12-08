@@ -152,6 +152,8 @@ def run(ctx: Context) -> StageReport:
     lines, rep.counts["overpass"] = overpass.span_cuttings(lines, dem)
     lines, ext = overpass.extend_decks(lines, dem)
     rep.counts["overpass"].update(ext)
+    lines, landed = overpass.land_hanging_ends(lines, dem)
+    rep.counts["overpass"].update(landed)
     lines = ln.bridge_neighbours(lines)
     is_tram = (lines["kind"] == ln.KIND_RAIL) & (lines["cls"] == 2)
     tj["tram_ways_deck_dropped"] = int((is_tram & lines["deck_drop"]).sum())
@@ -462,6 +464,8 @@ def run(ctx: Context) -> StageReport:
             "crown": round(float(p.crown), 2) if np.isfinite(p.track) else None,
             # the headwall's top and the level terrace behind it (pack/portals.py Portal.top)
             "top": round(float(p.top), 2) if np.isfinite(p.track) else None,
+            # the median ground behind the headwall (DEM; for an underpass the street over the tube)
+            "level": round(float(p.level), 2) if np.isfinite(p.level) else None,
         }
         for p in (profiles.portals or [])
     ]

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 import shapely
+from shapely.ops import substring
 
 from ..terrain import Grid
 from . import flatten
@@ -162,13 +163,22 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
         pe = lines["portal_end"].to_numpy(dtype=bool)[sel][ok]
         portal = np.column_stack([ps, pe])
         grade_max = np.where(lines["kind"].to_numpy()[sel][ok] == KIND_RAIL, RAIL_GRADE_MAX, ROAD_GRADE_MAX)
+        # deck ends: a track by a bridge keeps the deck's level (no dip at the Vyšehrad and Vítkov rail
+        # mouths beside their bridges: the decks ended metres above the dipped tracks, 2026-12-08)
+        brg = lines["bridge"].to_numpy(dtype=bool) & np.isin(kind, (KIND_ROAD, KIND_RAIL))
+        bg = lines["geometry"].to_numpy()[brg]
+        deck_ends = shapely.STRtree(np.concatenate([shapely.get_point(bg, 0), shapely.get_point(bg, -1)]))
+        ends = shapely.STRtree(np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)]))
         for i in np.flatnonzero(ps | pe):
             seg = h[start[i] : start[i] + count[i]]
             for at_end in (False, True):
                 if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
-                    # roads only: tracks run level into their mouth (_approach flat), and dipping
-                    # them put humps into the rails by the metro mouths
-                    cap = float("inf") if is_rail[i] else _headroom(geoms[i], at_end, dem, False)
+                    # tracks dip only as far as the least clearance needs (an underpass under a street:
+                    # the Těšnov trams entered at 186 m under a junction at 188.5, user 2026-12-08);
+                    # dipped to the full 7 m opening they put humps into the rails by the metro mouths
+                    cap = _headroom(geoms[i], at_end, dem, bool(is_rail[i]))
+                    if is_rail[i] and _track_from_deck(i, at_end, geoms, length, is_rail, ends, deck_ends):
+                        cap = float("inf")  # (a deck beside the mouth, not on its track, still dips)
                     if np.isfinite(cap):
                         dips += _dip(seg, at_end, cap, float(grade_max[i]))
                     _approach(seg, at_end, float(grade_max[i]), flat=bool(grade_max[i] == RAIL_GRADE_MAX))
@@ -192,10 +202,15 @@ def _portals(lines: pd.DataFrame, P: Profiles, dem: Grid) -> list:
     # every road and track counts, bridges too (yard tracks over a tram underpass are mapped as bridges)
     surface = lines["kind"].isin([KIND_ROAD, KIND_RAIL]).to_numpy()
     mark_cover(out, lines["geometry"].to_numpy()[surface])
+    rail = P.rail if P.rail is not None else np.zeros(len(P.geoms), dtype=bool)
     for p in out:
         pt = shapely.Point(p.x, p.z)
-        i = P.tree.query_nearest(pt, max_distance=20.0)
+        # the nearest line of the portal's own kind: a service road ending at the Těšnov tram mouths,
+        # 0.1 m from the centre, gave the trams' portal its undipped street level (user 2026-12-08)
+        i = P.tree.query(pt, predicate="dwithin", distance=20.0)
+        i = i[rail[i] == (p.kind == KIND_RAIL)]
         if len(i):
+            i = i[np.argsort(shapely.distance(P.geoms[i], pt), kind="stable")]
             line = np.array([int(i[0])])
             p.track = float(
                 profile_height(P, line, np.array([shapely.line_locate_point(P.geoms[line[0]], pt)]))[0]
@@ -212,8 +227,33 @@ RAIL_EASE_M = 16.0  # ... and eases back to its approach grade over this distanc
 PORTAL_APRON_M = 6.0  # graded ground past a tunnel mouth (at least one terrain cell)
 
 
+def _track_from_deck(i, at_end, geoms, length, is_rail, ends, deck_ends) -> bool:
+    """True if a bridge deck end lies on the track within RAIL_DIP_DECK_M of the mouth at line i's
+    end (`at_end`) or start, following joined tracks (the Vyšehrad mouth's track reached its deck
+    through a second short line)."""
+    n = len(geoms)
+    todo = [(i, at_end, RAIL_DIP_DECK_M)]
+    seen = {i}
+    while todo:
+        j, from_end, budget = todo.pop()
+        g, d = geoms[j], min(budget, float(length[j]))
+        near = substring(g, g.length - d, g.length) if from_end else substring(g, 0, d)
+        if len(deck_ends.query(near, predicate="dwithin", distance=1.5)):
+            return True
+        if budget <= length[j]:
+            continue
+        far = shapely.get_point(g, 0 if from_end else -1)
+        for k in ends.query(far, predicate="dwithin", distance=0.5):
+            m = int(k % n)
+            if m not in seen and is_rail[m]:
+                seen.add(m)
+                todo.append((m, k >= n, budget - float(length[j])))  # entered at its end: walk from it
+    return False
+
+
 HEADROOM_BEHIND_M = (6.0, 24.0)  # the ground over the tube this far past the mouth ...
 HEADROOM_COVER_M = 0.5  # ... stands at least the opening's height and this above the mouth's level
+RAIL_DIP_DECK_M = 40.0  # no track dips at a mouth its line reaches from a deck end within this
 DIP_MAX_M = 5.0  # a mouth is lowered at most this much (more: a tunnel tag starting in an open trough)
 
 
@@ -222,7 +262,7 @@ def _headroom(g, at_end: bool, dem: Grid, rail: bool) -> float:
     over the tube behind it. On flat ground the profile drapes on the surface, so the Těšnov tunnel's
     mouth stood at street level and its headwall and backfill rose 5 m over the junction it runs
     under (user 2026-12-07). Hillside tunnels have high ground behind: no limit."""
-    from .portals import HEIGHT, KIND_RAIL, KIND_ROAD
+    from .portals import DECK_M, HEIGHT, KIND_RAIL, KIND_ROAD, MIN_OPEN
 
     L = float(shapely.length(g))
     if L < 2.0:
@@ -235,7 +275,8 @@ def _headroom(g, at_end: bool, dem: Grid, rail: bool) -> float:
     over = sample_dem(dem, shapely.get_x(p0) + dx / dl * s, shapely.get_y(p0) + dz / dl * s)
     if not np.isfinite(over).any():
         return float("inf")
-    return float(np.nanmin(over)) - HEIGHT[KIND_RAIL if rail else KIND_ROAD] - HEADROOM_COVER_M
+    clear = MIN_OPEN[KIND_RAIL] + DECK_M if rail else HEIGHT[KIND_ROAD] + HEADROOM_COVER_M
+    return float(np.nanmin(over)) - clear
 
 
 def _dip(seg: np.ndarray, at_end: bool, cap: float, grade: float) -> bool:
@@ -305,6 +346,8 @@ def continues_deck(P: Profiles, i: int, at_end: bool, lines: pd.DataFrame, row: 
 
 APRON_EXTRA_M = 1.5  # the ground stands at the deck end's height this far past the line's half width ...
 APRON_BLEND_CELLS = 1.0  # ... and eases back over this many cells
+APRON_WALL_M = 12.0  # ... but not on the lower side of a wall this close, above its foot ...
+APRON_FOOT_M = 1.0  # ... by more than this (a deck end hanging past a quay wall over the lower quay)
 
 
 def add_apron(P: Profiles, x: float, z: float, h: float, half: float) -> None:
@@ -340,13 +383,59 @@ def deck_aprons(
     # never across a retaining wall (`terrace`: pack/steps.Terrace): the Palackého most apron raised a
     # mound to the deck on the Náplavka side of the quay wall under the bridge (user 2026-12-08)
     if terrace is not None and getattr(terrace, "tree", None) is not None and len(v):
+        # a deck end hanging past a quay wall over the lower quay lands on the wall's top: the Palackého
+        # most deck ends 4 m out over Náplavka, and its apron raised the quay into a 9 m mound
+        hang, onto = _wall_side(terrace, a[:, 0], a[:, 1], a[:, 2])
+        if hang.any():
+            a = a.copy()
+            a[hang, :2] = onto[hang]
         reach = shapely.linestrings(np.stack([np.column_stack([x[v], z[v]]), a[k, :2]], axis=1))
         ri, _ = terrace.tree.query(reach, predicate="crosses")
         keep = np.ones(len(v), dtype=bool)
         keep[ri] = False
         v, k, w = v[keep], k[keep], w[keep]
+        # nor on the lower side of a wall near it, above the wall's foot (user 2026-12-08)
+        low, _ = _wall_side(terrace, x[v], z[v], a[k, 2])
+        v, k, w = v[~low], k[~low], w[~low]
     h[v] = h[v] * (1 - w) + a[k, 2] * w
     return len(v)
+
+
+def _wall_side(terrace, x: np.ndarray, z: np.ndarray, level: np.ndarray):
+    """Per point: on the lower side of its nearest wall within APRON_WALL_M (beside it, not past its
+    ends) with `level` more than APRON_FOOT_M over the wall's foot; and for those, the point 0.5 m onto
+    the wall's upper side (nan elsewhere)."""
+    out = np.zeros(len(x), dtype=bool)
+    onto = np.full((len(x), 2), np.nan)
+    if not len(x):
+        return out, onto
+    q = shapely.points(x, z)
+    qi, si = terrace.tree.query(q, predicate="dwithin", distance=APRON_WALL_M)
+    if not len(qi):
+        return out, onto
+    d = shapely.distance(q[qi], terrace.geoms[si])
+    o = np.lexsort((d, qi))
+    first = np.r_[True, qi[o][1:] != qi[o][:-1]]
+    qi, si = qi[o][first], si[o][first]
+    g = terrace.geoms[si]
+    length = shapely.length(g)
+    along = shapely.line_locate_point(g, q[qi])
+    inner = (along > 0.05) & (along < length - 0.05)
+    p0 = shapely.line_interpolate_point(g, np.maximum(along - 0.5, 0.0))
+    p1 = shapely.line_interpolate_point(g, np.minimum(along + 0.5, length))
+    p = shapely.line_interpolate_point(g, along)
+    ux, uz = shapely.get_x(p1) - shapely.get_x(p0), shapely.get_y(p1) - shapely.get_y(p0)
+    n = np.maximum(np.hypot(ux, uz), 1e-9)
+    ux, uz = ux / n, uz / n
+    rx, rz = x[qi] - shapely.get_x(p), z[qi] - shapely.get_y(p)
+    lower = ux * rz - uz * rx < 0  # steps.Step: the upper side is on the left
+    foot = np.array(
+        [np.interp(t, terrace.cum[s], terrace.steps[s].bottom) for t, s in zip(along, si, strict=True)]
+    )
+    hit = inner & lower & (level[qi] > foot + APRON_FOOT_M)
+    out[qi] = hit
+    onto[qi[hit]] = np.column_stack([shapely.get_x(p) - uz * 0.5, shapely.get_y(p) + ux * 0.5])[hit]
+    return out, onto
 
 
 def meet_slab_decks(P: Profiles, lines: pd.DataFrame, bh, dem: Grid) -> int:

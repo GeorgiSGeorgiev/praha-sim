@@ -160,6 +160,75 @@ def extend_decks(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
     return _apply(lines, spans), {"decks_extended": len(spans), "decks_extended_sample": sample}
 
 
+HANG_REACH_M = 8.0  # a deck's land end over ground RISE_M lower that rises to its top within this ...
+HANG_LAND_M = 1.0  # ... (to this under the top) continues as a deck to where it does, plus SPAN_PAD_M,
+LINK_M = 8.0  # a ground line at most this long from deck to deck is deck too
+HANG_SHEER_M = 4.0  # ... when the rise is sheer (a quay wall): all of it within this (a ramp is not)
+
+
+def land_hanging_ends(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
+    """Bridge decks ending over a lower quay continue to the wall top they land on. OSM ended the
+    Palackého most deck 4 m out over Náplavka: the ground tram lines went on from there at the deck's
+    height, and their graded band stood as a mound on the quay under the bridge (user 2026-12-08)."""
+    kind = lines["kind"].to_numpy()
+    geoms = lines["geometry"].to_numpy()
+    bridge = lines["bridge"].to_numpy(dtype=bool)
+    low_rows = np.flatnonzero(np.isin(kind, (0, 1)) & ~bridge)
+    deck_rows = np.flatnonzero(np.isin(kind, (0, 1)) & bridge)
+    if not len(low_rows) or not len(deck_rows):
+        return lines, {"decks_landed": 0}
+    n = len(low_rows)
+    end_tree = shapely.STRtree(
+        np.concatenate([shapely.get_point(geoms[low_rows], 0), shapely.get_point(geoms[low_rows], -1)])
+    )
+    deck_pts = np.concatenate(
+        [shapely.get_point(geoms[deck_rows], 0), shapely.get_point(geoms[deck_rows], -1)]
+    )
+    spans: dict[int, list[tuple[float, float]]] = {}
+    sample = []
+    ss = np.arange(0.0, HANG_REACH_M + 0.1, 1.0)
+    for p in deck_pts:
+        for k in end_tree.query(p, predicate="dwithin", distance=0.5):
+            r = low_rows[k % n]
+            at_start = k < n
+            g = geoms[r]
+            s_on = ss[ss <= g.length]
+            q = shapely.line_interpolate_point(g, s_on if at_start else g.length - s_on)
+            h = sample_dem(dem, shapely.get_x(q), shapely.get_y(q))
+            if len(h) < 3 or not np.isfinite(h).all():
+                continue
+            top = float(h.max())
+            if top - h[0] < RISE_M:
+                continue
+            land = float(s_on[np.argmax(h >= top - HANG_LAND_M)])
+            foot = float(s_on[len(h) - 1 - np.argmax((h <= h[0] + 0.5)[::-1])])  # last sample at the foot
+            if land - foot > HANG_SHEER_M or land + SPAN_PAD_M > g.length - 0.5:
+                continue
+            s_land = land + SPAN_PAD_M
+            spans.setdefault(int(r), []).append((0.0, s_land) if at_start else (g.length - s_land, g.length))
+            if len(sample) < 20:
+                sample.append([round(p.x), round(p.y), round(top - float(h[0]), 1), round(s_land, 1)])
+    # a short ground piece between two decks is deck too: the 3 m road stub joining two decks at the
+    # Palackého most east end, out over Náplavka, was graded at deck height and banked a mound there
+    deck_tree = shapely.STRtree(geoms[deck_rows])
+    links = 0
+    for r in low_rows:
+        g = geoms[r]
+        if g.length > LINK_M or int(r) in spans:
+            continue
+        ends = (shapely.get_point(g, 0), shapely.get_point(g, -1))
+        if all(len(deck_tree.query(e, predicate="dwithin", distance=0.5)) for e in ends):
+            spans[int(r)] = [(0.0, g.length)]
+            links += 1
+    if not spans:
+        return lines, {"decks_landed": 0, "deck_links": 0}
+    return _apply(lines, spans), {
+        "decks_landed": len(spans) - links,
+        "decks_landed_sample": sample,
+        "deck_links": links,
+    }
+
+
 def _apply(lines: pd.DataFrame, spans: dict[int, list[tuple[float, float]]]) -> pd.DataFrame:
     geoms = lines["geometry"].to_numpy()
     keep = np.ones(len(lines), dtype=bool)

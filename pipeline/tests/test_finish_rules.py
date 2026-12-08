@@ -122,10 +122,83 @@ def test_deck_apron_stops_at_a_wall():
     from prague_pipeline.pack.grading import deck_aprons
     from prague_pipeline.pack.steps import Step, Terrace
 
-    wall = Step(np.array([[0.0, -50.0], [0.0, 50.0]]), np.full(2, 197.0), np.full(2, 188.0), "osm_wall")
+    # upper side on the left of travel: x > 0
+    wall = Step(np.array([[0.0, 50.0], [0.0, -50.0]]), np.full(2, 197.0), np.full(2, 188.0), "osm_wall")
     P = SimpleNamespace(aprons=[[3.0, 0.0, 197.0, 8.0]])
     x = np.array([5.0, -5.0])
     z = np.zeros(2)
     h = np.array([196.0, 188.0])
     deck_aprons(P, h, x, z, 5.0, Terrace([wall]))
     assert h[0] == 197.0 and h[1] == 188.0
+
+
+def test_deck_apron_hanging_past_a_wall_leaves_the_lower_quay():
+    """A deck end 3 m out over the lower quay (Palackého most over Náplavka, user 2026-12-08): its apron
+    raises the street on top of the wall, not the quay under the deck."""
+    from types import SimpleNamespace
+
+    from prague_pipeline.pack.grading import deck_aprons
+    from prague_pipeline.pack.steps import Step, Terrace
+
+    wall = Step(np.array([[0.0, 50.0], [0.0, -50.0]]), np.full(2, 197.0), np.full(2, 188.0), "osm_wall")
+    P = SimpleNamespace(aprons=[[-3.0, 0.0, 197.0, 8.0]])
+    x = np.array([4.0, -2.0, -6.0])
+    z = np.zeros(3)
+    h = np.array([196.0, 188.0, 188.0])
+    deck_aprons(P, h, x, z, 5.0, Terrace([wall]))
+    assert h[0] == 197.0 and h[1] == 188.0 and h[2] == 188.0
+
+
+def test_a_wall_end_at_a_crossing_keeps_its_full_height():
+    """Stairs cross the Letná wall through a cut (user 2026-12-08): the ends either side of the passage
+    are not free (no taper into a green V); an end with nothing crossing past it still is, and a road
+    running along the foot does not cross."""
+    import shapely
+
+    from prague_pipeline.pack.steps import Step, Terrace
+
+    a = Step(np.array([[0.0, 0.0], [40.0, 0.0]]), np.full(2, 200.0), np.full(2, 194.0), "lines")
+    b = Step(np.array([[48.0, 0.0], [90.0, 0.0]]), np.full(2, 200.0), np.full(2, 194.0), "lines")
+    stairs = shapely.LineString([(44.0, -15.0), (44.0, 15.0)])
+    foot = shapely.LineString([(-20.0, 4.0), (110.0, 4.0)])
+    t = Terrace([a, b], np.array([stairs, foot], dtype=object), np.array([1.0, 3.0]), np.zeros(2, bool))
+    assert t.free.tolist() == [[True, False], [False, True]]
+
+
+def test_twin_portals_headwalls_are_closed_between_them():
+    """Twin mouths (the Blanka pair at Sparta, user 2026-12-08): a drawn wall closes the headwall line
+    between their openings, so no terrain slopes from the terrace into the cutting there."""
+    from prague_pipeline.pack.portals import Portal
+    from prague_pipeline.pack.steps import from_portals
+
+    p = Portal(x=0.0, z=0.0, dx=0.0, dz=1.0, half=4.0, kind=0, track=10.0)
+    q = Portal(x=13.0, z=0.0, dx=0.0, dz=1.0, half=4.0, kind=0, track=10.5)
+    st = from_portals([p, q])
+    med = [s for s in st if s.source == "portal_median"]
+    assert len(med) == 1
+    seg = np.hypot(*np.diff(med[0].xz, axis=0).T)
+    assert 2.5 < seg.max() < 2.7  # 13 m apart: openings 8 m wide, headwalls 1.2 m beyond each side
+    k = int(np.argmax(seg))  # ... and it runs on along both headwalls past one terrain cell (5 m)
+    assert seg[:k].sum() > 5.0 and seg[k + 1 :].sum() > 5.0
+    assert med[0].top.min() > med[0].bottom.max()
+
+
+def test_a_track_dips_at_its_mouth_unless_a_deck_ends_on_its_own_track():
+    """Vyšehrad: the deck ends on the track 30 m out, through a second line (no dip); Těšnov: the rail
+    viaduct ends beside the tram mouth, not on its track (the trams dip under the junction)."""
+    from shapely import LineString
+
+    from prague_pipeline.pack import grading
+
+    geoms = np.array([LineString([(0, 0), (20, 0)]), LineString([(20, 0), (60, 0)])], dtype=object)
+    length = shapely.length(geoms)
+    rail = np.array([True, True])
+    ends = shapely.STRtree(np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)]))
+
+    def dips(deck_xz):
+        decks = shapely.STRtree(shapely.points([deck_xz]))
+        return not grading._track_from_deck(0, False, geoms, length, rail, ends, decks)
+
+    assert not dips((30.0, 0.0))  # mouth at x 0, deck end 30 m along the joined track
+    assert dips((10.0, 12.0))  # a deck ending 12 m beside the track
+    assert dips((55.0, 0.0))  # on the track, but 55 m out

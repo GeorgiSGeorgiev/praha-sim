@@ -70,6 +70,12 @@ ROAD_BAND_M = -0.5  # a road or path owns only vertices this far inside its half
 END_TAPER_MIN_M = 5.0  # the terrace tapers out over the last cell (at least this) at a step's end
 FREE_END_M = 3.0  # ... an end with no other step this close (a corner or a joint does not; a crossing's
 # gap is at least 2 x CROSS_CLEAR_M plus the path's width)
+# ... nor an end where a line crosses the step's continuation within this (a crossing cut: the wall stands
+# full height to the passage; tapered, the ends and the uncut cells between them made a green V in the
+# Letná wall where stairs cross it, user 2026-12-08)
+TWIN_JOIN_M = 20.0  # twin portals' headwall ends this close are joined by a drawn wall
+TWIN_OVERLAP_M = 6.0  # ... and the joining wall runs this far along each (over one terrain cell)
+CUT_END_M = 8.0  # (2 x CROSS_CLEAR_M plus a path)
 WALK_WALL_SHARE = 0.85  # between two footways the DEM must drop this share within WALL_RUN_M
 YARD_RUN_PER_RISE, YARD_GAP_M = 2.0, 20.0  # a track beside a road: a wall where the bank is this steep
 GAP_MIN_M = 1.0  # edges closer than this overlap (parallel tracks, a road and its sidewalk)
@@ -87,7 +93,8 @@ WALL_MAX_M = 12.0
 DEDUPE_M = 8.0
 CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
 # a step higher than this where a road or track crosses it is not cut (estimate: 50 m of a 12 % ramp);
-# footways and stairs (class >= PATH_MIN_CLS) cut steps up to WALL_MAX_M
+# footways and stairs (class >= PATH_MIN_CLS) cut steps up to WALL_MAX_M (left whole, a path's band
+# flattened the wall under it: more holes, 2026-12-08); the ends at the cut keep their full height
 CROSS_MAX_RISE_M = 6.0
 PATH_MIN_CLS = 10
 CROSS_SIDE_M = (0.75, 15.0)  # ... and only a line reaching past this onto both sides crosses the step
@@ -582,6 +589,29 @@ def free_ends(geoms: np.ndarray, dist: float = FREE_END_M) -> np.ndarray:
     return free
 
 
+def _crossed_ends(geoms: np.ndarray, line_tree: shapely.STRtree) -> np.ndarray:
+    """(n, 2) flags: a line crosses the continuation of each step past its start / end."""
+    out = np.zeros((len(geoms), 2), dtype=bool)
+    for e, (a, b) in enumerate(((0, 1), (-1, -2))):
+        p, q = shapely.get_point(geoms, a), shapely.get_point(geoms, b)
+        dx, dz = shapely.get_x(p) - shapely.get_x(q), shapely.get_y(p) - shapely.get_y(q)
+        n = np.maximum(np.hypot(dx, dz), 1e-9)
+        ext = shapely.linestrings(
+            np.stack(
+                [
+                    np.column_stack([shapely.get_x(p), shapely.get_y(p)]),
+                    np.column_stack(
+                        [shapely.get_x(p) + dx / n * CUT_END_M, shapely.get_y(p) + dz / n * CUT_END_M]
+                    ),
+                ],
+                axis=1,
+            )
+        )
+        gi, _ = line_tree.query(ext, predicate="crosses")
+        out[gi, e] = True
+    return out
+
+
 def as_json(steps: list[Step]) -> list[dict]:
     """Steps as plain data (scene x, z, top, bottom to 0.1 m; source)."""
     return [
@@ -598,9 +628,9 @@ def from_portals(portals: list) -> list[Step]:
     right behind the wall and the cutting in front stays at track level, so the black opening sits in
     the hill and no terrain cell slopes between them (user, 2026-12-04). The renderer draws no wall
     for these (the headwall is the wall); flagged by source "portal" and line class 1."""
-    from .portals import WALL_SIDE_M, WALL_T_M
+    from .portals import WALL_SIDE_M, WALL_T_M, _twins
 
-    out = []
+    out, of = [], {}
     for p in portals:
         if not np.isfinite(p.track):
             continue
@@ -609,7 +639,30 @@ def from_portals(portals: list) -> list[Step]:
         cx, cz = p.x + p.dx * WALL_T_M, p.z + p.dz * WALL_T_M
         u = np.linspace(w, -w, max(2, int(np.ceil(2 * w / 2.0)) + 1))  # right to left: the hill on the left
         xz = np.column_stack([cx + rx * u, cz + rz * u])
+        of[id(p)] = len(out)
         out.append(Step(xz, np.full(len(u), p.top), np.full(len(u), p.track), "portal"))
+    # twin mouths: a drawn wall closes the headwall line between them. The terrain there sloped from the
+    # terrace behind to the cutting in front, a green spike between the Blanka openings at Sparta
+    # (user 2026-12-08)
+    for p, q in _twins(portals):
+        a, b = out[of[id(p)]], out[of[id(q)]]
+        if np.hypot(*(a.xz[-1] - b.xz[0])) > np.hypot(*(b.xz[-1] - a.xz[0])):
+            a, b = b, a  # a ends where b starts (both run right to left)
+        if np.hypot(*(a.xz[-1] - b.xz[0])) > TWIN_JOIN_M:
+            continue
+        # running TWIN_OVERLAP_M on along both headwalls: the renderer leaves a step's first and last
+        # terrain cell uncut, so the cells at the joints sloped from the terrace to the cutting (the
+        # spikes stayed with a median of its own, 2026-12-08); along the headwalls the first chord wins
+        ka = np.flatnonzero(np.hypot(*(a.xz - a.xz[-1]).T) <= TWIN_OVERLAP_M)
+        kb = np.flatnonzero(np.hypot(*(b.xz - b.xz[0]).T) <= TWIN_OVERLAP_M)
+        out.append(
+            Step(
+                np.vstack([a.xz[ka], b.xz[kb]]),
+                np.r_[a.top[ka], b.top[kb]],
+                np.r_[a.bottom[ka], b.bottom[kb]],
+                "portal_median",
+            )
+        )
     return out
 
 
@@ -633,12 +686,16 @@ class Terrace:
         self.half = np.asarray(half, dtype=float) if half is not None else np.zeros(n)
         self.rail = np.asarray(rail, dtype=bool) if rail is not None else np.ones(n, dtype=bool)
         self.line_tree = shapely.STRtree(self.lines) if self.lines is not None else None
-        steps = [s for s in steps if s.source != "portal"]  # pack/portals.py shapes those levels
+        # pack/portals.py shapes those levels (behind a headwall and between twin mouths: the median
+        # wall's side by height lowered the backfill behind it into a valley, Sparta 2026-12-08)
+        steps = [s for s in steps if s.source not in ("portal", "portal_median")]
         self.steps = steps
         self.geoms = np.array([shapely.LineString(s.xz) for s in steps], dtype=object)
         self.cum = [np.r_[0.0, np.cumsum(np.hypot(*np.diff(s.xz, axis=0).T))] for s in steps]
         self.tree = shapely.STRtree(self.geoms) if len(steps) else None
         self.free = free_ends(self.geoms)
+        if self.line_tree is not None and len(steps):
+            self.free &= ~_crossed_ends(self.geoms, self.line_tree)
 
     def _grader(self, q: np.ndarray):
         """Per point: the grading line (the nearest within GRADER_M by distance from its edge: a narrow

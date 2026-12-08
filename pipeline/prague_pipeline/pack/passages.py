@@ -57,6 +57,7 @@ CANOPY_ROOF_M = 0.4  # roof kept over a canopy passage
 CANOPY_CLEAR_M = 2.2
 GROUP_M = 30.0  # passages of parallel lines this close share one crown
 PARALLEL_COS = math.cos(math.radians(20))
+OPEN_OUT_M = 1.0  # an opening reaches this far out of the facades (doors are snapped onto them)
 
 
 def _clearance(kind: int, cls: int) -> float:
@@ -253,3 +254,30 @@ def _merge(C: np.ndarray, crown: np.ndarray, wall_bottom: np.ndarray) -> list[li
             ]
         )
     return out
+
+
+def openings(pas: list[list[float]], fp: np.ndarray) -> np.ndarray:
+    """Each passage's opening as a polygon: its axis through the building holding its point, the
+    width of the passage, OPEN_OUT_M out of the facades it crosses (the web's tunnel, render/worker/
+    passage.ts). Doors must not stand in one (user report 2026-12-08: doors floating in Karlova's
+    passages)."""
+    if not pas:
+        return np.zeros(0, dtype=object)
+    P = np.asarray(pas, dtype=float)
+    pts = shapely.points(P[:, 0], P[:, 1])
+    pi, bi = shapely.STRtree(fp).query(pts, predicate="within")
+    out = []
+    for i, j in zip(pi.tolist(), bi.tolist(), strict=True):
+        x, z, a, w = P[i, :4]
+        dx, dz = math.cos(a), math.sin(a)
+        far = 1000.0
+        axis = shapely.LineString([(x - far * dx, z - far * dz), (x + far * dx, z + far * dz)])
+        parts = shapely.get_parts(shapely.intersection(axis, fp[j]))
+        if not len(parts):
+            continue
+        c = shapely.get_coordinates(min(parts, key=lambda g: shapely.distance(g, pts[i])))
+        t = (c[:, 0] - x) * dx + (c[:, 1] - z) * dz
+        t0, t1 = float(t.min()) - OPEN_OUT_M, float(t.max()) + OPEN_OUT_M
+        seg = shapely.LineString([(x + t0 * dx, z + t0 * dz), (x + t1 * dx, z + t1 * dz)])
+        out.append(shapely.buffer(seg, w / 2, cap_style="flat"))
+    return np.array(out, dtype=object)

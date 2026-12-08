@@ -32,7 +32,11 @@ def walls(
     return wl, doc, {**c1, **c2}
 
 
-def entrances(ctx: Context, foot: np.ndarray, ways: pd.DataFrame, dem) -> tuple[dict, dict]:
+def entrances(
+    ctx: Context, foot: np.ndarray, ways: pd.DataFrame, dem, openings: np.ndarray | None = None
+) -> tuple[dict, dict]:
+    """entrances.json content and counters; doors in a passage opening (`openings`,
+    pack/passages.openings) are dropped: the wall they would stand on is open there."""
     outlines = en.Outlines(foot)
     pts = osm.read(osm.fetch(ctx), "points", area_bbox(ctx, BUFFER_M), "entrance IS NOT NULL")
     tag = [str(v) for v in pts["entrance"]]
@@ -82,5 +86,7 @@ def entrances(ctx: Context, foot: np.ndarray, ways: pd.DataFrame, dem) -> tuple[
         spots.kind[keep],
         lambda xz: sample_dem(dem, xz[:, 0], xz[:, 1]),
     )
+    rows, counts["in_passage"] = en.outside(rows, openings)
+    counts["entrances"] = len(rows)  # (by_kind and by_source count before the passages)
     doc = {"version": 1, "fields": ["x", "z", "y", "a", "w", "k"], "entrances": rows}
     return doc, counts

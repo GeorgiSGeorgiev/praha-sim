@@ -191,3 +191,16 @@ def build(
         "by_kind": {KINDS[k]: int((kind[sel] == k).sum()) for k in range(4)},
     }
     return rows, counts
+
+
+def outside(rows: list[list[float]], openings: np.ndarray | None) -> tuple[list[list[float]], int]:
+    """The rows whose door (centre x, z and width w) does not reach into an opening polygon."""
+    if not rows or openings is None or not len(openings):
+        return rows, 0
+    R = np.asarray(rows, dtype=float)
+    pts = shapely.points(R[:, 0], R[:, 1])
+    hit, _ = shapely.STRtree(openings).query(pts, predicate="dwithin", distance=float(R[:, 4].max()) / 2)
+    bad = np.zeros(len(rows), dtype=bool)
+    for i in np.unique(hit).tolist():
+        bad[i] = bool(shapely.dwithin(openings, pts[i], R[i, 4] / 2).any())
+    return [r for r, b in zip(rows, bad.tolist(), strict=True) if not b], int(bad.sum())

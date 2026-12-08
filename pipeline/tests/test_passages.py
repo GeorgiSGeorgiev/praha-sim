@@ -102,3 +102,22 @@ def test_walls_across_a_road_are_cut_but_walls_along_its_edge_stay():
     assert len(g) == 2
     assert shapely.get_coordinates(g[0])[:, 1].min() >= 4.5  # cut back to the edge plus clearance
     assert shapely.length(g[1]) == 60.0
+
+
+def test_doors_in_a_passage_opening_are_dropped_and_the_rest_of_the_facade_keeps_its_doors():
+    from prague_pipeline.pack import entrances
+
+    house = box(0, 0, 20, 12)  # a passage 4 m wide runs north-south through it at x = 10
+    ops = passages.openings([[10.0, 6.0, math.pi / 2, 4.0, 4.5]], np.array([house], dtype=object))
+    assert len(ops) == 1
+    x0, z0, x1, z1 = ops[0].bounds
+    assert (x0, x1) == (8.0, 12.0) and z0 == -passages.OPEN_OUT_M and z1 == 12 + passages.OPEN_OUT_M
+    rows = [
+        [10.0, 0.0, 200.0, -1.57, 1.6, 0],  # in the opening
+        [12.5, 12.0, 200.0, 1.57, 1.6, 1],  # beside it, its door reaching in (0.5 m from the edge)
+        [16.0, 0.0, 200.0, -1.57, 1.6, 0],  # further along the same front
+        [0.0, 6.0, 200.0, 3.14, 1.6, 2],  # on the side wall
+    ]
+    kept, dropped = entrances.outside(rows, ops)
+    assert dropped == 2
+    assert [r[0] for r in kept] == [16.0, 0.0]

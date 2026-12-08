@@ -46,8 +46,9 @@ TOOTH_M = 0.4
 # share of wall-top samples (ratchet; 2026-12-08: local 1524 of 35209, CI 1602 of 35440; third round: local
 # 1927 of 36362, wall tops now come down at free ends and walls go on under bridges; sixth round: local
 # 2096 of 37259, 2040 before: tunnel headwalls now win the corner cells they share with approach walls,
-# whose tops notch there instead of the ground sloping across the opening)
-ALLOWED_TEETH = 0.057
+# whose tops notch there instead of the ground sloping across the opening; CI 2128 of 37305 = 5.70 % with
+# the headwall runs past walled sides kept uncut by crossing roads)
+ALLOWED_TEETH = 0.058
 # holes: free ends of two tall pieces heading on within GAP_M, a cliff between, nothing crossing
 GAP_M = steps.GAP_BRIDGE_M
 HOLE_SHARE = 0.5  # the drawn ground across the gap still differs by this share of the wall's height

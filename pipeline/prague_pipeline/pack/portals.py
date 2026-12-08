@@ -82,6 +82,9 @@ class Portal:
     track: float = float("nan")  # m Bpv at the mouth (graded profile)
     cover: bool = True  # raise a hill over the tube (False under a street, a yard or an embankment)
     level: float = float("nan")  # the terrace behind the headwall (m Bpv), see terrace_level
+    walled: bool = False  # retaining walls line its approach (pack/approach.py) ...
+    floor: tuple | None = None  # ... and between them the track's level (line, s, height, walls' reach, band)
+    back: list | None = None  # the final step lines along the headwall's back (steps.find), hill on the left
 
     @property
     def under(self) -> bool:
@@ -203,6 +206,40 @@ def find_portals(lines: pd.DataFrame) -> list[Portal]:
     return out
 
 
+BACK_NEAR_M = 3.0  # vertices this close to the headwall's final step line take its side
+
+
+def _along(p: Portal, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Metres into the hill from the mouth; near the headwall's back, WALL_T_M plus the signed distance
+    to its final step line: the step moved off grid vertices (step_grid), so a vertex 1 m behind the
+    mouth fell in front of it, raised to the terrace, and the cut cell leant from the cutting up into
+    the opening (the west Blanka mouth at Sparta drawn 5 m over its road, user 2026-12-08)."""
+    along = (x - p.x) * p.dx + (z - p.z) * p.dz
+    if not p.back:
+        return along
+    near = np.flatnonzero(np.abs(along - WALL_T_M) < BACK_NEAR_M)
+    if not len(near):
+        return along
+    pts = shapely.points(x[near], z[near])
+    best = np.full(len(near), np.inf)
+    signed = np.zeros(len(near))
+    for g in p.back:
+        d = shapely.distance(pts, g)
+        s = shapely.line_locate_point(g, pts)
+        a = shapely.line_interpolate_point(g, np.clip(s - 0.2, 0, g.length))
+        b = shapely.line_interpolate_point(g, np.clip(s + 0.2, 0, g.length))
+        ux, uz = shapely.get_x(b) - shapely.get_x(a), shapely.get_y(b) - shapely.get_y(a)
+        q = shapely.line_interpolate_point(g, s)
+        rx, rz = x[near] - shapely.get_x(q), z[near] - shapely.get_y(q)
+        left = ux * rz - uz * rx > 0  # the hill side: behind the headwall
+        on = (d < best) & (s > 0.01) & (s < g.length - 0.01)
+        best = np.where(on, d, best)
+        signed = np.where(on, np.where(left, d, -d), signed)
+    hit = np.isfinite(best)
+    along[near[hit]] = WALL_T_M + signed[hit]
+    return along
+
+
 def shape_terrain(
     portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float, on_line=None
 ) -> int:
@@ -213,12 +250,13 @@ def shape_terrain(
         if not np.isfinite(p.track):
             continue
         rx, rz = -p.dz, p.dx
-        along = (x - p.x) * p.dx + (z - p.z) * p.dz  # > 0 into the hill
+        along = _along(p, x, z)  # > 0 into the hill
         side = np.abs((x - p.x) * rx + (z - p.z) * rz)
         # cutting in front: ground no higher than the track, out to the wing walls
         # (a tube under other lines gets a narrow trench only: the lines beside it keep their ground)
-        cut_w = p.half + (CUT_SIDE_M if p.cover else 0.5)
-        blend = BLEND_M if p.cover else 3.0
+        # (walls along the approach: the cutting is inside them, the streets beside keep their ground)
+        cut_w = p.half + (0.2 if p.walled else CUT_SIDE_M if p.cover else 0.5)
+        blend = 0.01 if p.walled else BLEND_M if p.cover else 3.0
         front = (along < WALL_T_M) & (along > -(CUT_M + blend)) & (side < cut_w + blend)
         if front.any():
             fa = np.clip((-(along[front]) - CUT_M) / blend, 0, 1)
@@ -281,19 +319,44 @@ def trenches(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray,
     """The approach in front of each headwall exactly at track level, out to the wing walls (in place).
     Run again after the terraces: a wall found beside the approach lifted it into spikes in front of
     the Letná tunnel mouth, and the road climbed into the opening (user 2026-12-07)."""
-    n = 0
+    # floors first: a neighbouring approach's floor rising away from its own mouth overwrote this
+    # mouth's trench (two rail mouths 20 m apart at 1124, 1986: 2.6 m)
+    n = sum(_floor(p, h, x, z) for p in portals if np.isfinite(p.track))
     for p in portals:
         if np.isfinite(p.track):
-            along = (x - p.x) * p.dx + (z - p.z) * p.dz
+            along = _along(p, x, z)
             side = np.abs((x - p.x) * -p.dz + (z - p.z) * p.dx)
             # at least one terrain cell past the opening: a narrower core left the corners beside it at
             # the bank's height, and the drawn ground leant up into the approach (Sparta, 2 m)
-            margin = max(CUT_SIDE_M if p.cover else 0.5, cell)
+            margin = 0.2 if p.walled else max(CUT_SIDE_M if p.cover else 0.5, cell)
             core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + margin)
             core &= np.abs(h - p.track) > 0.01
             h[core] = p.track
             n += int(core.sum())
     return n + _twin_medians(portals, h, x, z)
+
+
+def _floor(p: Portal, h: np.ndarray, x: np.ndarray, z: np.ndarray) -> int:
+    """Ground between a walled approach's walls at the track's graded profile (in place): folds of
+    the street level beside it put the Těšnov trams on bumps of 0.5-2 m (user 2026-12-08)."""
+    if p.floor is None:
+        return 0
+    g, s, hp, reach, band = p.floor
+    x0, z0, x1, z1 = g.bounds
+    w = max(p.half + 0.2, band)
+    cand = np.flatnonzero((x > x0 - w) & (x < x1 + w) & (z > z0 - w) & (z < z1 + w))
+    if not len(cand):
+        return 0
+    pts = shapely.points(x[cand], z[cand])
+    d = shapely.distance(pts, g)
+    at = shapely.line_locate_point(g, pts)
+    # between the walls out to their end, then the track's own band on along the approach (past the
+    # walls a terrace beside the street lifted the north Těšnov tracks 2 m)
+    # (the first CUT_M stay the trench, flat at the mouth's level)
+    on = (d < np.where(at <= reach, p.half + 0.2, band)) & (at > CUT_M) & (at < g.length - 0.01)
+    v = cand[on]
+    h[v] = np.interp(at[on], s, hp)
+    return len(v)
 
 
 def _twins(portals: list[Portal]) -> list[tuple[Portal, Portal]]:

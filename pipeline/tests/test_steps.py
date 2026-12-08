@@ -192,6 +192,9 @@ def test_terrace_keeps_the_upper_side_when_a_lower_road_blend_spilled_past_the_w
     h = np.array([LOWER + 0.3])  # a road's band does not: the wall mapped inside its edge stands
     steps.Terrace(found, lines[1:], np.array([8.0]), np.array([False])).apply(h, x[:1], z[:1], 10.0)
     assert abs(h[0] - UPPER) < 0.5
+    h = np.array([LOWER + 0.3])  # nor a road's band reaching 0.3 m past the wall (Letná V, 2026-12-08)
+    steps.Terrace(found, lines[1:], np.array([9.8]), np.array([False])).apply(h, x[:1], z[:1], 10.0)
+    assert abs(h[0] - UPPER) < 0.5
 
 
 def test_terrace_never_raises_the_lower_side_nor_lowers_the_upper_side():

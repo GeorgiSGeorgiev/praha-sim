@@ -82,10 +82,46 @@ def clear_all(xz: np.ndarray, top: np.ndarray, bottom: np.ndarray, cell: float, 
     slope across the grid can pick up one more vertex per pass, but more than 3 passes drew more wall
     gaps in the pilot (637 m against 504 m at 12 passes, 2026-12-07): the few left are counted by
     test_data_walls.test_drawn_steps_keep_off_grid_vertices."""
-    moved = 0
+    # first along grid rows and columns, then around vertices: moved after the detours, a line along
+    # a row was pulled back within 0.25 m of vertices (78 in the pilot against 31)
+    xz, moved = off_grid_lines(xz, cell)
     for i in range(passes):
         xz, top, bottom, m = clear_vertices(xz, top, bottom, cell, detect=CLEAR_M * (1.0 if i == 0 else 0.9))
         moved += m
         if not m:
             break
     return xz, top, bottom, moved
+
+
+PARALLEL_MIN = 0.6  # a line runs along a grid line when its direction's share across it is under this
+
+
+def off_grid_lines(xz: np.ndarray, cell: float, clear: float = CLEAR_M) -> tuple[np.ndarray, int]:
+    """Points within `clear` of a grid row or column the line runs along, moved to `clear` on its
+    upper (left) side of it. The detours put the line above each vertex but the points between them
+    stayed a few centimetres below the row, so the line wove across it; a cell it entered and left
+    through one edge stays uncut, and it sloped from the tracks to the road above: a green V in the
+    Letná wall at 238, -872 (user 2026-12-08)."""
+    xz = xz.copy()
+    n = len(xz)
+    if n < 2:
+        return xz, 0
+    moved = 0
+    for k in range(n):
+        d = xz[min(k + 1, n - 1)] - xz[max(k - 1, 0)]
+        ln = float(np.hypot(*d))
+        if ln < 1e-9:
+            continue
+        ux, uz = d / ln
+        left = (-uz, ux)
+        for axis in (0, 1):
+            g = round(xz[k, axis] / cell) * cell
+            off = xz[k, axis] - g
+            # along the grid line: little of the direction across it; the upper side's sign across it
+            if abs(off) >= clear or abs((ux, uz)[axis]) >= PARALLEL_MIN or abs(left[axis]) < 1e-6:
+                continue
+            want = g + np.sign(left[axis]) * clear
+            if xz[k, axis] != want:
+                xz[k, axis] = want
+                moved += 1
+    return xz, moved

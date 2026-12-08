@@ -49,3 +49,13 @@ def test_the_stretch_between_two_detours_is_cleared_too():
     g = LineString(nxz)
     for v in [(-960, -975), (-915, -925), (-920, -930), (-925, -935)]:
         assert g.distance(Point(v)) >= 0.99 * CLEAR_M, v
+
+
+def test_a_line_along_a_grid_row_stays_on_its_upper_side():
+    """The Letná wall ran a few centimetres under a grid row and wove across it between detours: no
+    point of a line along a row lies within CLEAR_M of it, and all of them on its upper side."""
+    xz = np.array([[0.7, 10.1], [6.3, 9.95], [12.4, 10.08], [18.9, 9.9], [24.6, 10.02]])  # along z = 10
+    out, _, _, _ = clear_all(xz, np.full(5, 9.0), np.full(5, 1.0), 5.0)
+    # walking +x, the left (upper) side is +z
+    near_row = np.abs(out[:, 1] - 10.0) < 1.0
+    assert (out[near_row, 1] >= 10.0 + CLEAR_M - 1e-9).all()

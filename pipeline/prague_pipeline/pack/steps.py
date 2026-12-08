@@ -96,6 +96,8 @@ CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
 # footways and stairs (class >= PATH_MIN_CLS) cut steps up to WALL_MAX_M (left whole, a path's band
 # flattened the wall under it: more holes, 2026-12-08); the ends at the cut keep their full height
 CROSS_MAX_RISE_M = 6.0
+ACROSS_OWN_M = 0.5  # ... and a road across a wall from its centre, only this far inside its band
+PAST_END_M = 0.5  # a vertex this far past a line's end is not in its band (Terrace)
 PATH_MIN_CLS = 10
 CROSS_SIDE_M = (0.75, 15.0)  # ... and only a line reaching past this onto both sides crosses the step
 # each side of a wall is a level platform (the wall raises one side and holds the other low, user
@@ -527,9 +529,12 @@ def find(
     # no wall stands in a tunnel portal's own ground (its cutting, banks and cover): the edge walls
     # found along the approach to the Letná tunnel stood in pieces across its banks (user 2026-12-07)
     if portals:
+        from . import approach
         from .portals import zone
 
-        zones = shapely.union_all([zone(p) for p in portals if np.isfinite(p.track)])
+        # walls along each tunnel approach own its cutting (pack/approach.py)
+        walls_in, corridors = approach.find(portals, graded, dem)
+        zones = shapely.union_all([zone(p) for p in portals if np.isfinite(p.track)] + corridors)
         kept = []
         for st in steps:
             for part in shapely.get_parts(shapely.difference(shapely.LineString(st.xz), zones)):
@@ -537,7 +542,7 @@ def find(
                     r = _resample(st, part)
                     if r is not None:
                         kept.append(r)
-        steps = kept
+        steps = kept + [Step(xz, t, b, "approach") for xz, t, b in walls_in]
     from .lines import KIND_ROAD
 
     roads = lines[lines["kind"] == KIND_ROAD]
@@ -554,6 +559,14 @@ def find(
     for st in steps:  # off the terrain grid's vertices (pack/step_grid.py)
         st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
         moved += m
+    if portals:  # each portal shapes its ground by the side of its headwall's final step line
+        from .portals import headwall
+
+        backs = [shapely.LineString(st.xz) for st in steps if st.source == "portal"]
+        tree = shapely.STRtree(backs) if backs else None
+        for p in portals:
+            if tree is not None and np.isfinite(p.track):
+                p.back = [backs[i] for i in tree.query(headwall(p), predicate="dwithin", distance=1.5)]
     counts = {
         "from_lines": len(derived),
         "from_osm_walls": len(mapped),
@@ -790,8 +803,17 @@ class Terrace:
                 # band (a wall mapped at the tram's edge); a road's band is its width: a wall mapped a
                 # metre into the carriageway broke into pieces wherever it crossed a grid row.
                 band = self.half[li] + np.where(self.rail[li], OWN_BAND_M, ROAD_BAND_M)
-                own = found & (dist <= band)
-                lh = self._level(li, shapely.line_locate_point(near, pts[v]))
+                # (not past the line's end: a tram line starting on the quay wall's top owned the
+                # abutment's DEM cell below it, a mound on Náplavka under Palackého most, 2026-12-08)
+                t_on = shapely.line_locate_point(near, pts[v])
+                past = ((t_on <= 0.01) | (t_on >= shapely.length(near) - 0.01)) & (dist > PAST_END_M)
+                # across the wall from a road's centre only well inside its band: a street 3 m below
+                # the Letná wall owned a vertex 0.4 m past it on the upper side, and the cut cells there
+                # sloped into a V (user 2026-12-08)
+                # (a track keeps its band: a wall mapped at a track's edge stands at the band's edge)
+                across = (line_upper != upper) & ~self.rail[li]
+                own = found & ~past & (dist <= np.where(across, band - ACROSS_OWN_M, band))
+                lh = self._level(li, t_on)
                 own_upper = np.where(np.isnan(lh), upper ^ flip, np.abs(lh - top) < np.abs(lh - bottom))
                 # elsewhere the height decides only when the grading line shares the vertex's side (a
                 # curled step end); with the line across the wall or none near, the geometry decides

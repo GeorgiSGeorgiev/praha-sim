@@ -166,3 +166,19 @@ def test_an_underpass_opening_fits_under_the_street_behind_it():
     assert low.crown == 186.0 + MIN_OPEN[1] and low.top == low.crown + DECK_M
     hill = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 1, track=186.0, cover=True, level=189.0)
     assert hill.crown == 193.0 and hill.top == 195.0  # a hill over the tube is still raised
+
+
+def test_ground_takes_the_side_of_the_headwalls_final_step_line():
+    """The step behind the headwall moved off a grid vertex (step_grid) to 2.4 m behind the mouth: a
+    vertex 1.5 m behind the mouth is then in front of it and stays at track level, or its cut cell leant
+    from the cutting up into the opening (Sparta, user 2026-12-08)."""
+    p = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 0, track=100.0, cover=False, level=108.0)
+    x, z = np.array([1.5, 3.5, -2.0]), np.array([0.0, 0.0, 0.0])
+    h = np.full(3, 104.0)
+    shape_terrain([p], h, x, z, cell=5.0)
+    assert h[1] > 107.0 and h[2] == 100.0
+    assert h[0] > 107.0  # without the final line: 1.5 m is past the 0.9 m headwall
+    p.back = [shapely.LineString([(2.4, 4.2), (2.4, -4.2)])]  # right to left facing +x: hill on the left
+    h = np.full(3, 104.0)
+    shape_terrain([p], h, x, z, cell=5.0)
+    assert h[0] == 100.0 and h[1] > 107.0 and h[2] == 100.0

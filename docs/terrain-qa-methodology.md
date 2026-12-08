@@ -51,6 +51,8 @@ three spots of the same kind that nobody reported.
    | a road dipping beside a tunnel mouth, tracks on folds in a cutting | the approach walls and floor (`pack/approach.py`, `portals.trenches`) |
 | a tunnel opening drawn above its road | the headwall step moved by `step_grid`, portal ground by a fixed distance (`portals._along`) |
 | a V in a long straight wall | the line weaving across a grid row, or a road's band reaching across it (`step_grid.off_grid_lines`, `Terrace.apply`) |
+| a road and tram in one tunnel at two levels, ground sloping across the opening | the road's mouth not at the tracks' level (`grading._shared_mouths`); the two mouths taken for twins, so neither walled the other's side and the headwall step ended inside the opening (`portals.same_opening`) |
+| a step where a side road meets a cutting | the road mapped on the tracks inside the walled approach (OSM geometry; not fixed) |
 | a spike between twin mouths | the headwall gap between them, or step lines meeting end to end (`steps.from_portals` median wall overlap) |
 
 4. **Name the general cause.** Say it as a rule about a whole class, for example "the cells along a
@@ -142,6 +144,33 @@ three spots of the same kind that nobody reported.
   band owns a vertex across a wall from its centre only 0.5 m inside the band (tracks keep theirs),
   and no line's band reaches past its end (a tram starting on the quay wall raised the abutment's
   DEM cell on Náplavka into a mound).
+- **Shared mouths:** a road mouth within 8 m of a track mouth (trams in a road tunnel) is no higher
+  than the tracks, and the two portals are one opening, not twins (`portals.same_opening`: both
+  approach walls stand); a line entering the same mouth widens the approach walls past it (at most
+  6 m), and graded lines over an underpass keep their own level in the backfill.
+- **Opening corners:** where several graded lines of a portal's kind enter it, approach walls, their
+  corridor and the cutting floor follow the portal's centre line (the line shifted by its offset at
+  the mouth): walls laid out from one track stood inside the opening (main station). A single track
+  in an opening widened by a stub keeps them about itself (centred, its wall stood 3 m from the
+  Těšnov trams and they humped). The headwall step runs 6 m on past each side (at the wall top where
+  an approach wall stands, at track level where none does; not towards a twin), so the corner cell
+  is not its uncut end cell; headwall steps come first in the step list (the renderer keeps the
+  first step line through a cell); a road crossing a headwall never cuts it inside the opening, nor
+  its run past a walled side (at the wall top, no step for the road: a road cut it 0.9 m past the
+  Těšnov tram opening and the corner cell, its uncut end cell, rose 2.6 m inside the opening).
+  The cutting floor reaches each approach wall's **final** line (`Portal.wall_lines`, set by
+  `steps.find` after the grid clearance): `step_grid` moves a wall off grid corners onto its upper
+  side, 0.35 m at a time, and one detour can push the next stretch past another corner (the Těšnov
+  east wall stood 0.8 m past its plan). A corner outside the planned wall but inside the drawn one
+  kept the street level, and the trams rode a 1.3 m ramp in the cell along it. Any rule that levels
+  ground up to a step line must use the final line, not the planned offset. To find such a ramp, sample the drawn ground across the
+  approach (`ground.mjs`): a linear rise over one cell ending at the wall is an unfloored corner.
+- **Not yet explained (2026-12-08):** two wall-top notches ((1064, 738), (3180, −535)) sit in cells
+  the step line crosses cleanly, and the 29 deck ends 1–3 m off their street (1123, −1154; Výtoň rail
+  591, −2553) have a wall beside the street; neither a grid-edge nudge nor dropping the quay-hang
+  apron rule there changed them (both tried and reverted).
+- **Road areas:** the IPR road and parking landuse colours sit between the ribbons' two asphalts
+  (`style.ts` 10 and 13), so where the areas and ribbons differ there is no light patchwork.
 - **Ground:** pits and heaps the orthophoto does not show are DEM survey leftovers, so patch them in
   `dem_patches.yaml` (`fill_to_rim_plane` or `level_to_rim_plane`) with sources.
 - **Landmarks:** every part rests on what it stands on: turrets end at the body top, stages run on
@@ -157,6 +186,7 @@ three spots of the same kind that nobody reported.
 | `tests/test_data_finish.py` | wall copings smooth, no holes between wall pieces, railings on outer deck edges only, decks side by side level, portal approaches level, no closed pits, deck ends against the line going on |
 | `tests/test_data_bridges.py` | no open holes inside a bridge, no ground over a deck, ground level with a wall's foot |
 | `tests/test_data_portals.py` | no underpass raises the ground over its tube above the street (portals.json `level`) |
+| `web/tests/e2e/tools/portal-floors.mjs` | every opening's floor as drawn in the app (0.5–3 m in front, across 85 % of the width) within 0.5 m of the track level; the pipeline's ground model does not reproduce the corner cells, so this reads the running app |
 | `web/tests/visual/hotspots.mjs --only finish-` | every place the user reported in the terrain rounds, shot again after each fix |
 | `web/tests/visual/hotspots.mjs --set portals` | shots of every portal; the `-inside` shot must be black in the middle |
 | `tests/test_landmark_support.py` | landmark parts resting on their body |

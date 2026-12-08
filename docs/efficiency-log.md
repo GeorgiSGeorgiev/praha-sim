@@ -538,3 +538,13 @@ Track whether that actually happens.
 - Hurt / missing: no scene-height probe in the tools (ground.mjs should be a repo tool); hotspots.mjs/look.mjs default to port 4173
 - Setup change proposed: a `ground.mjs` height-sampling tool; applied (`web/tests/e2e/tools/ground.mjs`, named in the methodology step 3)
 
+
+### 2026-12-08 — M2b — sixth terrain round (tunnel openings, Těšnov, road colours, open items)
+- Outcome: partial — Vyšehrad and main-station openings clean (road and tram mouths share a level; headwalls intact and run past the corners), Těšnov side roads and tram approach smooth, road patchwork toned down, new general opening check; wall-top notches, 29 deck ends and a few openings still open
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30; large reads avoided via: scratch probes (hump_box, vtx, cell_steps, steps_near), `__praha.ground` through ground.mjs, `pp.py stats`
+- Rework: 16 pilot builds (b54–b69). A grid-edge nudge and a deck-apron rule changed nothing and were reverted; the headwall extension first ran towards twins; a build started while the previous one's data checks ran gave spurious failures; the centre-line rule first applied to single tracks (Těšnov hump), and the remaining hump was a grid corner the wall's off-vertex detours (0.8 m drift) put inside the cutting at street level: a per-side floor (b65) and a fixed 0.35 m margin (b66) did not reach it, a probe build (b67) showed the drift, and the floor now uses the final wall line
+- Helped: a one-portal env-var probe in a build; sampling the app's drawn ground at 0.5 m across the approach showed a one-cell linear ramp (unfloored grid corner) at once; listing the drawn step lines per cell ruled out a lost cut
+- Hurt / missing: no general check of the drawn ground inside tunnel openings existed (the Python ground model does not cut corner cells like the renderer)
+- Setup change proposed: a drawn-opening check from the running app; applied (`web/tests/e2e/tools/portal-floors.mjs`, in the methodology checks table)

@@ -595,7 +595,8 @@ def find(
         "from_line_edges": len(edged),
         "osm_retaining_walls": len(walls),
         "crossings_cut": cuts,
-        "portal_headwalls": len(at_portals),
+        "portal_headwalls": sum(st.source == "portal" for st in at_portals),
+        "portal_runs": sum(st.source == "portal_run" for st in at_portals),
         "portal_cuts_crossed": portal_cuts,
         "moved_off_grid_vertices": moved,
         "kept": len(steps),
@@ -659,6 +660,11 @@ def as_json(steps: list[Step]) -> list[dict]:
 
 
 HEADWALL_PAST_M = 6.0  # a headwall step runs on past each side of its opening (more than a 5 m cell)
+# past a side without an approach wall that run is a real step (the hill behind, track level in front),
+# but the headwall step draws no wall: a slot into the hill beside the Letná headwall showed the tube
+# behind it (user 2026-12-08). A drawn wall ("portal_run") covers it, from RUN_OVERLAP_M inside the
+# headwall's end (over one terrain cell: its own first cell stays uncut, the headwall step cuts that)
+RUN_OVERLAP_M = 6.0
 WALL_FOUND_M = 1.5  # an approach wall's final first point lies this close to the planned one
 
 
@@ -669,7 +675,7 @@ def from_portals(portals: list) -> list[Step]:
     for these (the headwall is the wall); flagged by source "portal" and line class 1."""
     from .portals import WALL_SIDE_M, WALL_T_M, _twins
 
-    out, of = [], {}
+    out, of, runs = [], {}, []
     twins = _twins(portals)
     toward = {}  # sides facing a twin: the median joins there, no run past the wall (1.0 left, -1.0 right)
     for p, q in twins:
@@ -709,6 +715,24 @@ def from_portals(portals: list) -> list[Step]:
         right, left = p.half + ext[-1.0], -(p.half + ext[1.0])
         span = shapely.LineString([(cx + rx * right, cz + rz * right), (cx + rx * left, cz + rz * left)])
         out[-1].keep = shapely.buffer(span, 1.0)
+        for sd in past:
+            if sd in walled:
+                continue
+            # right to left like the headwall step (the hill on the left)
+            a, b = (
+                (w + HEADWALL_PAST_M, w - min(RUN_OVERLAP_M, w))
+                if sd == -1.0
+                else (-w + min(RUN_OVERLAP_M, w), -w - HEADWALL_PAST_M)
+            )
+            ru = np.linspace(a, b, max(2, int(np.ceil(abs(a - b) / 2.0)) + 1))
+            run = Step(
+                np.column_stack([cx + rx * ru, cz + rz * ru]),
+                np.full(len(ru), p.top),
+                np.full(len(ru), p.track),
+                "portal_run",
+            )
+            run.keep = out[-1].keep
+            runs.append(run)
     # twin mouths: a drawn wall closes the headwall line between them. The terrain there sloped from the
     # terrace behind to the cutting in front, a green spike between the Blanka openings at Sparta
     # (user 2026-12-08)
@@ -731,7 +755,9 @@ def from_portals(portals: list) -> list[Step]:
                 "portal_median",
             )
         )
-    return out
+    # the drawn runs first: the renderer keeps the first step line through a cell, and the cell at the
+    # headwall's end is the run's (behind the headwall, its wall stays hidden)
+    return runs + out
 
 
 class Terrace:
@@ -756,7 +782,7 @@ class Terrace:
         self.line_tree = shapely.STRtree(self.lines) if self.lines is not None else None
         # pack/portals.py shapes those levels (behind a headwall and between twin mouths: the median
         # wall's side by height lowered the backfill behind it into a valley, Sparta 2026-12-08)
-        steps = [s for s in steps if s.source not in ("portal", "portal_median")]
+        steps = [s for s in steps if s.source not in ("portal", "portal_median", "portal_run")]
         self.steps = steps
         self.geoms = np.array([shapely.LineString(s.xz) for s in steps], dtype=object)
         self.cum = [np.r_[0.0, np.cumsum(np.hypot(*np.diff(s.xz, axis=0).T))] for s in steps]

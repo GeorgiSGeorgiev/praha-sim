@@ -122,7 +122,7 @@ def test_a_portal_gets_a_step_behind_its_headwall_but_no_terrace():
 
     p = Portal(0.0, 0.0, 1.0, 0.0, 6.0, ln.KIND_RAIL, track=190.0)  # into the hill towards +x
     found, counts = steps.find(None, None, np.zeros(0, dtype=object), _wall_dem(), _lines([TRACK]), [p])
-    assert counts["portal_headwalls"] == 1
+    assert counts["portal_headwalls"] == 1 and counts["portal_runs"] == 2
     st = [s for s in found if s.source == "portal"][0]
     assert np.allclose(st.xz[:, 0], 0.9) and st.top[0] == p.crown + 2.0 and st.bottom[0] == 190.0
     a, b = st.xz[0], st.xz[-1]  # the hill (+x) on the left of travel
@@ -130,7 +130,19 @@ def test_a_portal_gets_a_step_behind_its_headwall_but_no_terrace():
     assert not steps.Terrace(found).steps
     tiles: dict = {}
     steps.add_to_tiles(tiles, found, 0, 10.0)
-    assert {t.cls for v in tiles.values() for t in v} == {1}
+    assert {t.cls for v in tiles.values() for t in v} == {0, 1}  # the runs past its sides are drawn
+    # past each side without an approach wall a drawn wall runs on from one cell inside its end (the
+    # Letná headwall's undrawn run showed the tube through a slot beside it, user 2026-12-08), first:
+    # the renderer keeps the first step line through a cell
+    runs = [s for s in found if s.source == "portal_run"]
+    order = [id(s) for s in found]
+    assert order.index(id(runs[0])) < order.index(id(st))
+    w = p.half + 1.2
+    for r in runs:
+        u = r.xz[:, 1]
+        assert np.allclose(r.xz[:, 0], 0.9, atol=0.4) and abs(u).max() >= w + 5.9 and abs(u).min() <= w - 5.9
+        assert (r.top == st.top[0]).all() and (r.bottom == 190.0).all()
+    assert not steps.Terrace(found).steps
 
 
 def test_pieces_of_one_wall_are_joined_and_levelled():

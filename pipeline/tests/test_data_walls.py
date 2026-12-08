@@ -89,7 +89,9 @@ def _planned(area: str):
         pytest.skip(f"{area}: no steps.json (built before 2026-12-07)")
     for st in json.loads(f.read_text(encoding="utf-8")):
         a = np.asarray(st["xzt"], dtype=float)
-        if st["source"] != "portal" and len(a) >= 2:
+        if (
+            st["source"] not in ("portal", "portal_run") and len(a) >= 2
+        ):  # (a run past the headwall: drawn where it steps)
             yield a
 
 

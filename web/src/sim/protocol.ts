@@ -18,6 +18,13 @@ export const LEAVE_TICKS = 30;
  * the renderer starts the dissolve when it first sees the flag.
  */
 export const SOURCE_TICKS = 30;
+/**
+ * Ticks after a jump during which traffic and people seed the target view at equilibrium. The
+ * renderer holds agents hidden until the snapshot after the last of them: holding only two ticks,
+ * a slow runner's seeding outlasted the 1.4 s flight and the fade-in, and the agents seeded after it
+ * appeared at full presence (CI pan test, 32-39 pop-ins, 2026-12-08).
+ */
+export const JUMP_SEED_TICKS = 15;
 
 // --- agent flags (snapshot u8 per slot) ---
 /** Despawning: the renderer dissolves it out over LEAVE_TICKS. */

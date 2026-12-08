@@ -5,7 +5,7 @@
 // the buffer, or at doors in view dissolving in; silent removals only where hidden or far outside.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
-import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, POSE_SHIFT } from '../protocol';
+import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, JUMP_SEED_TICKS, POSE_SHIFT } from '../protocol';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { decodeNetwork, EDGE_TUNNEL } from '../data/network';
 import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
@@ -33,7 +33,6 @@ import {
 const DOOR_EVERY_S = 15;
 /** Typical seconds a person spends on one street (door spawn rate). */
 const STREET_S = 240;
-const SEED_TICKS = 15;
 const ARRIVE_M = 1.5;
 /** The fill stops this many people below the budget (thin() starts 8 below it). */
 const FILL_HEADROOM = 48;
@@ -118,7 +117,7 @@ export class PedSystem implements SimSystem {
     this.place(w);
     t0 = this.lap(1, t0);
     if (!w.window.ready) return;
-    if (w.jumped) this.seed = SEED_TICKS;
+    if (w.jumped) this.seed = JUMP_SEED_TICKS;
     const seeding = this.seed > 0;
     if (seeding) this.seed--;
     // the window's links and the fill every other tick (one spawn per edge per pass is plenty)

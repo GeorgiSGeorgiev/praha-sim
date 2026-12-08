@@ -7,7 +7,7 @@
 // - over budget, vehicles are thinned only in the buffer;
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
-import { FLAG_SOURCE } from '../protocol';
+import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
 import { KIND, kindLook } from '../kinds';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import type { SimWorld } from '../world';
@@ -29,8 +29,6 @@ export const SINK = -2;
 const SPAWN_TRIES = 3;
 /** Seconds between source spawns on one link (in view). */
 const SOURCE_EVERY_S = 12;
-/** Ticks after a jump during which the target view is seeded like a buffer. */
-const SEED_TICKS = 15;
 
 export class TrafficWindow {
   private readonly stamp: Uint32Array;
@@ -106,7 +104,7 @@ export class TrafficWindow {
   update(w: SimWorld, V: Vehicles, owner: number, hour: number): void {
     if (!w.window.ready) return;
     this.t += w.dt;
-    if (w.jumped) this.seed = SEED_TICKS;
+    if (w.jumped) this.seed = JUMP_SEED_TICKS;
     this.collect(w);
     const seeding = (this.seeding = this.seed > 0);
     if (seeding) this.seed--;

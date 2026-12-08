@@ -156,6 +156,8 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
     );
   }
   // a jump like a search pick: agents fade out, the target is seeded, they fade back in
+  const tickAt = () => p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.sim().tick);
+  const ticks: Record<string, number> = { jump: await tickAt() };
   await p.evaluate(async () => {
     const a = (window as unknown as { __praha: PanApi }).__praha;
     const n = (await a.find('Národní', 3)) ?? { x: -300, z: 300 };
@@ -167,6 +169,7 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
   // after landing, agents stay hidden until the worker's seeded snapshot arrives (late on slow CI
   // runners), then fade in; frames are counted only at full presence, so wait for counted frames
   // after landing with vehicles on screen, then settle
+  ticks.landed = await tickAt();
   const framesAtLanding = (await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops()))
     .frames;
   await expect
@@ -178,8 +181,12 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
       { timeout: 60_000 },
     )
     .toBeGreaterThan(5);
+  ticks.counting = await tickAt();
   await p.waitForTimeout(1000);
   const pops = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
+  // sim ticks at the jump, the landing and the first counted frames: pop-ins within the worker's
+  // seeding (JUMP_SEED_TICKS after the jump) point at the seeding, later ones at the window
+  console.log('pan test ticks', JSON.stringify(ticks));
   console.log('pan test', JSON.stringify(pops));
   const tq = (await p.evaluate(() =>
     (window as unknown as { __praha: { simQuery(w: string): Promise<unknown> } }).__praha.simQuery('transit'),

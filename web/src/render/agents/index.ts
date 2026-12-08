@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { agentRate } from '../../core/clock';
 import type { Catalog } from '../../data/catalog';
 import type { Tier } from '../../core/tier';
-import type { SimView } from '../../sim/protocol';
+import { JUMP_SEED_TICKS, type SimView } from '../../sim/protocol';
 import { AgentLayer } from './agent-layer';
 import type { SimFootprint } from './footprint';
 import { PopCounter } from './pop-counter';
@@ -18,8 +18,11 @@ import { XRAY } from '../materials';
  */
 const JUMP_OUT_S = 0.25;
 const JUMP_IN_S = 0.5;
-/** Snapshot ticks after the one current at the jump: the worker has handled `jump` and seeded the target. */
-const SEED_TICKS = 2;
+/**
+ * Snapshot ticks after the one current at the jump: the worker has handled `jump` and finished
+ * seeding the target (one tick to handle it, then JUMP_SEED_TICKS of seeding).
+ */
+const SEED_TICKS = JUMP_SEED_TICKS + 2;
 /** After landing, fade in anyway if no seeded snapshot arrived within this (ms): a stalled worker. */
 const SEED_WAIT_MS = 15_000;
 /** A fly-to farther than this (m) is a jump: the target is seeded and agents fade through it. */

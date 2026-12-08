@@ -20,7 +20,8 @@ three spots of the same kind that nobody reported.
    - OSM tags for what is mapped.
    Never fix toward what "looks plausible": the Těšnov junction is flat with the metro underground
    (OSM had left a surface metro piece), and the Letná plain is level (the DEM still held the 2010
-   Blanka works).
+   Blanka works). Street photos can mislead on their own: the Těšnov photos stood under the ramp
+   flyover, so the OSM tags (Wilsonova at grade, the trams in a 50 m tunnel) decided what was there.
 3. **Find the producer.** Find the stage that wrote the wrong thing, and probe its output with a
    scratch script that prints a summary (never open `data/build` files). Typical producers:
 
@@ -41,6 +42,10 @@ three spots of the same kind that nobody reported.
    | a wall missing or dipping under a bridge | wall pieces cut at the deck, not joined (`steps._join`) |
    | a triangle of hillside before a wall's end | the free-end taper in `steps.Terrace.apply` |
    | bumps behind a tunnel headwall, ground in an opening | `portals.terrace_level`, the black back (`tunnel-portal.ts`) |
+   | a hill over an underpass, the street humping over it | `Portal.crown`/`top` under a street, the mouth's track line (`grading._portals`) |
+   | a mound on a lower quay under a deck end | the deck ends over the quay (`overpass.land_hanging_ends`) |
+   | a green V where stairs cross a wall | path crossings cutting tall walls (`steps.clear_crossings`) |
+   | a spike between twin mouths | the headwall gap between them, or step lines meeting end to end (`steps.from_portals` median wall overlap) |
 
 4. **Name the general cause.** Say it as a rule about a whole class, for example "the cells along a
    wall's upper edge keep the hillside heights, so the coping follows the slope" and not "the Letná
@@ -71,7 +76,9 @@ three spots of the same kind that nobody reported.
   - pieces of one wall up to 80 m apart are joined where a bridge deck passes over the gap (the DTM
     has no wall under a deck: the quay wall goes on under the bridge);
   - at a free end only the top comes down: the foot side stays level with the road in front;
-  - a crossing line cuts a wall only where it rises at most 6 m (stairs: up to the wall limit);
+  - a crossing line cuts a wall only where it rises at most 6 m (footways and stairs any wall up to
+    the wall limit: leaving tall walls whole under stairs opened more gaps and teeth than it closed);
+  - where a line crosses past a wall's end (a crossing cut), that end is not free: no taper;
   - no wall inside a tunnel portal's zone (the headwall is its own step);
   - no kerbside parking within 4 m of a wall (network vertex flags bits 2 and 3).
 - **Bridges:**
@@ -81,6 +88,12 @@ three spots of the same kind that nobody reported.
     2000 m² is paved at deck level (the Jiráskův bridgehead junction is one paved surface);
   - everything inside the outline that no deck covers is paved (gaps up to 3 m between lanes);
   - decks side by side within 1.5 m in height share one surface;
+  - a deck ending over ground 3 m lower that rises to its top within 8 m (a quay wall) goes on along
+    the ground line to the wall top, only when the rise is sheer (all within 4 m: a ramp is not a
+    quay); a ground piece at most 8 m long from deck to deck is deck too: no mound on the quay under it
+    (Palackého most: a 3 m road stub between two decks);
+  - a deck end's apron never raises the lower side of a wall near it; an apron hanging past a wall
+    moves onto the wall top;
   - building clearance never lifts a land end more than the 1:EASE ramp allows;
   - traffic lights and signs on a deck stand at the deck height.
 - **Tunnels:**
@@ -91,7 +104,17 @@ three spots of the same kind that nobody reported.
   - the ground between twin mouths (two carriageways, two tubes) is cut to their level, no ridge;
   - a mouth sits at least its opening height + 0.5 m below the ground over the tube behind it, and
     the road dips to it at its grade limit, at most 5 m (a draped street put the Těšnov mouth at
-    street level); tracks keep their own level approach;
+    street level); tracks dip only to the least clearance (4.6 m + 0.8 m slab), and not beside a
+    bridge deck end on their own track (within 40 m of the mouth: a deck merely beside the mouth, the
+    rail viaduct at Těšnov, still lets the trams dip);
+  - an underpass (a tube under other lines) fits its opening under the street over it (crown =
+    street − 0.8 m, at least 4.2 m road / 4.6 m rail), its headwall top is the street, and it raises
+    no banks: the Těšnov tram underpass stood 9 m over the junction; the web portal follows the
+    same rule from the ground inside the mouth;
+  - a portal's track height comes from a line of its own kind (a service road ending at the tram
+    mouths gave them the street level);
+  - twin mouths' headwalls are joined by a drawn median wall that runs 6 m on along both headwalls
+    (the renderer leaves a step line's end cells uncut: separate lines left sloped spikes at joints);
   - a subway piece under 250 m between two tunnel or bridge ends is a tunnel;
   - behind each headwall the ground is one level terrace at the wall's top: the median ground over
     the backfill, at least 2 m over the crown (bumps lowered, bowls filled, not under a graded line);
@@ -112,6 +135,8 @@ three spots of the same kind that nobody reported.
 | `tests/test_data_shape.py` | humps on streets and tracks, bare cliffs beside streets, deck ends against the ground |
 | `tests/test_data_finish.py` | wall copings smooth, no holes between wall pieces, railings on outer deck edges only, decks side by side level, portal approaches level, no closed pits, deck ends against the line going on |
 | `tests/test_data_bridges.py` | no open holes inside a bridge, no ground over a deck, ground level with a wall's foot |
+| `tests/test_data_portals.py` | no underpass raises the ground over its tube above the street (portals.json `level`) |
+| `web/tests/visual/hotspots.mjs --only finish-` | every place the user reported in the terrain rounds, shot again after each fix |
 | `web/tests/visual/hotspots.mjs --set portals` | shots of every portal; the `-inside` shot must be black in the middle |
 | `tests/test_landmark_support.py` | landmark parts resting on their body |
 

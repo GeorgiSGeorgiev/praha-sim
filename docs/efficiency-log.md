@@ -518,3 +518,13 @@ Track whether that actually happens.
 - Hurt / missing: a `?view=` link in bug reports would have saved most of the locating
 - Setup change proposed: none
 
+### 2026-12-08 — M2b — fourth terrain round (Těšnov junction hills, open items)
+- Outcome: partial — Těšnov tram underpass flat and low, Sparta median spikes and the Palackého deck-end mound fixed in data; Letná notch, wall-top teeth and Vyšehrad portal still open; deck-end ratchet raised 6 → 8 % with the cause of 8 new ends not found
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 25; large reads avoided via: scratch probes (portal_probe, near_lines, steps_near), `pp.py stats`
+- Rework: 8 pilot rebuilds (b41–b48). A stair-cut limit (Letná V) opened more wall gaps and was reverted; a rail-dip exception by distance alone undid Těšnov; deck landing first caught 50 ends (made sheer-only); an experiment ruled out the apron wall rule for the deck-end rise
+- Helped: `hotspots.mjs --only finish-` re-shot every reported spot in one go; reading `terrain-steps.ts` showed step lines leave their end cells uncut (the Sparta spike)
+- Hurt / missing: no per-change attribution for the shape ratchets (a run lists the bad points but not which rule moved them); hotspots.mjs defaults to the preview port 4173 (dev server needs BASE=)
+- Setup change proposed: none
+

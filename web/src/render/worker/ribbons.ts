@@ -14,6 +14,7 @@ import {
   PARAPET_T,
   PORTAL_H_RAIL,
   PORTAL_H_ROAD,
+  outlineParapet,
   parapets,
   PORTAL_SIDE_ROAD,
   PORTAL_W_RAIL,
@@ -185,6 +186,9 @@ export interface RibbonMeshes {
 const TALL_WALL_M = 5;
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
+/** Slab class 1: a paved hole in a road deck (pack/deck_outline.py CLS_PAVED), coloured as a secondary road. */
+const SLAB_PAVED = 1;
+const SLAB_PAVED_CLS = 4;
 
 /** `solid` adds more solid pieces (the quay walls) into the bridge mesh, which shares their material. */
 export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => void): RibbonMeshes {
@@ -239,7 +243,27 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         sz.push(q2m(L.xz[2 * (s + k) + 1]!));
         sy.push(L.heights[hs + k]! / 100);
       }
-      slab(bridges, sx, sz, sy, RAIL_LIFT, BALLAST, DECK_SIDE);
+      if (L.cls[i] === SLAB_PAVED) {
+        // a hole enclosed by one road deck, paved at its level (pack/deck_outline.py: a bridgehead
+        // junction between slip lanes), just under the lanes' ribbons
+        slab(bridges, sx, sz, sy, ROAD_LIFT, roadStyle(SLAB_PAVED_CLS).color, DECK_SIDE);
+      } else slab(bridges, sx, sz, sy, RAIL_LIFT, BALLAST, DECK_SIDE);
+      continue;
+    }
+    if (L.kind[i] === LINE_KIND.parapet) {
+      // a bridge railing along the whole deck's outline (pack/deck_outline.py), heights like a deck's
+      const n = L.vertCount[i]!;
+      const s = starts[i]!;
+      const hs = hstarts[i]!;
+      const px: number[] = [];
+      const pz: number[] = [];
+      const py: number[] = [];
+      for (let k = 0; k < n; k++) {
+        px.push(q2m(L.xz[2 * (s + k)]!));
+        pz.push(q2m(L.xz[2 * (s + k) + 1]!));
+        py.push(L.heights[hs + k]! / 100 + ROAD_LIFT);
+      }
+      outlineParapet(bridges, px, pz, py, L.cls[i]!);
       continue;
     }
     if (L.kind[i] === LINE_KIND.step) continue; // cuts the terrain (terrain-steps.ts), not a ribbon

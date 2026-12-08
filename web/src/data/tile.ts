@@ -64,6 +64,8 @@ export const LINE_KIND = {
   wall: 4,
   slab: 5,
   step: 6,
+  /** a bridge railing along the outline of a whole deck, deck on the right of travel (pack/deck_outline.py) */
+  parapet: 7,
 } as const;
 export const OUTSIDE_CLASS = 255;
 

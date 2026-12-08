@@ -10,8 +10,11 @@ import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
 import { EDGE_BRIDGE, EDGE_NARROW, EDGE_TUNNEL, type NetworkData } from '../data/network';
 
-/** Network vertex flag: on a deck (network.bin section 3). */
+/** Network vertex flags (network.bin section 3): on a deck; a terrain step (retaining wall) beside the
+ * kerb on the edge's right (+ lateral) or left side (pack/sim_network.py). */
 const VF_ON_DECK = 1;
+const VF_WALL_RIGHT = 4;
+const VF_WALL_LEFT = 8;
 
 /** Kerb length per parallel space (m). */
 export const SPACE_M = 6;
@@ -62,7 +65,7 @@ export class Parking {
     this.spStart = new Int32Array(n + 1);
     for (let l = 0; l < n; l++) {
       let c = 0;
-      if (L.valid[l] && !this.offKerb(l >> 1)) {
+      if (L.valid[l] && !this.offKerb(l >> 1) && !this.byWall(l)) {
         const usable = Math.max(0, L.length[l]! - 2 * END_CLEAR_M);
         const max = Math.floor(usable / SPACE_M);
         c = capacity
@@ -98,6 +101,15 @@ export class Parking {
     if (net.edgeFlags[e]! & (EDGE_BRIDGE | EDGE_TUNNEL | EDGE_NARROW)) return true;
     for (let v = net.vertStart[e]!; v < net.vertStart[e + 1]!; v++)
       if (net.vflags[v]! & VF_ON_DECK) return true;
+    return false;
+  }
+
+  /** A retaining wall stands beside link l's kerb (its right of travel): no parking under it. */
+  private byWall(l: number): boolean {
+    const net = this.net;
+    const e = l >> 1;
+    const bit = l & 1 ? VF_WALL_LEFT : VF_WALL_RIGHT;
+    for (let v = net.vertStart[e]!; v < net.vertStart[e + 1]!; v++) if (net.vflags[v]! & bit) return true;
     return false;
   }
 

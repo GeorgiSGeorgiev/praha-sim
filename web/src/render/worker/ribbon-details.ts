@@ -67,6 +67,31 @@ export function parapets(
   }
 }
 
+/** Railing class of a deck outline (pack/deck_outline.py): 1 = a railway bridge's low railing. */
+const OUTLINE_RAILING = 1;
+
+/**
+ * The railing of a whole bridge along its deck outline (line kind 7): the line is the outer edge, the
+ * deck lies to the right of travel ((dz, -dx) is the left), `top` is the deck top under it.
+ */
+export function outlineParapet(m: Mesh, xs: number[], zs: number[], top: number[], cls: number): void {
+  const n = xs.length;
+  if (n < 2) return;
+  const rail = cls === OUTLINE_RAILING;
+  const t = rail ? 0.15 : PARAPET_T;
+  const h = rail ? 1.0 : PARAPET_H;
+  const off = new Float64Array(n * 4);
+  const inner = new Float64Array(n * 4);
+  const o = offsets(xs, zs, t);
+  for (let k = 0; k < n; k++) {
+    off[k * 4] = xs[k]!;
+    off[k * 4 + 1] = zs[k]!;
+    inner[k * 4] = o[k * 4 + 2]!;
+    inner[k * 4 + 1] = o[k * 4 + 3]!;
+  }
+  parapets(m, off, inner, top, h, PARAPET, { left: true, right: false });
+}
+
 /** Two steel rails along a track centreline, at the given heights (LOD 0 only: they are 10 cm wide). */
 export function rails(
   m: Mesh,

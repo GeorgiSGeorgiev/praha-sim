@@ -39,7 +39,8 @@ function turrets(
   const gw = p.extra?.gallery_w_m ?? p.w;
   const gd = p.extra?.gallery_d_m ?? p.d;
   const r = p.turretD ? p.turretD / 2 : Math.max(1.0, 0.12 * Math.min(p.w, p.d));
-  const bottom = p.turretBottom !== undefined ? lm.ground + p.turretBottom : body - 2.5;
+  // a turret never starts above the body it stands on (pipeline tests/test_landmark_support.py)
+  const bottom = Math.min(p.turretBottom !== undefined ? lm.ground + p.turretBottom : body - 2.5, body);
   const corners: [number, number][] = [
     [1, 1],
     [-1, 1],

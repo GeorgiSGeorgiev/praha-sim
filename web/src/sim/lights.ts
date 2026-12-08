@@ -32,6 +32,8 @@ export class LightsSystem implements SimSystem {
   private x = new Float32Array(0);
   private z = new Float32Array(0);
   private h = new Float32Array(0);
+  /** Height of a head on a deck (m), NaN on the ground (draped). */
+  private y = new Float32Array(0);
   private type = new Uint8Array(0);
   /** Car and tram heads: the link they face; pedestrian heads: the crossing edge. */
   private ref = new Int32Array(0);
@@ -54,6 +56,7 @@ export class LightsSystem implements SimSystem {
     const xs: number[] = [];
     const zs: number[] = [];
     const hs: number[] = [];
+    const ys: number[] = [];
     const ts: number[] = [];
     const rs: number[] = [];
     const d = new Float64Array(2);
@@ -67,7 +70,12 @@ export class LightsSystem implements SimSystem {
       const px = net.nodeX[node]! - d[1]! * kerb;
       const pz = net.nodeZ[node]! + d[0]! * kerb;
       const face = Math.atan2(-d[1]!, -d[0]!);
+      // a stop line on a deck (a bridgehead junction): the head stands on the deck, not on the ground
+      // under it (user 2026-12-07); the edge's vertex at the node carries the deck height
+      const e = l >> 1;
+      const y = net.vy[l & 1 ? net.vertStart[e]! : net.vertStart[e + 1]! - 1]!;
       xs.push(px);
+      ys.push(y);
       zs.push(pz);
       hs.push(face);
       ts.push(CAR);
@@ -76,6 +84,7 @@ export class LightsSystem implements SimSystem {
         xs.push(px - d[0]! * TRAM_BACK_M);
         zs.push(pz - d[1]! * TRAM_BACK_M);
         hs.push(face);
+        ys.push(y);
         ts.push(TRAM);
         rs.push(l);
       }
@@ -92,6 +101,7 @@ export class LightsSystem implements SimSystem {
         xs.push(pn.vx[v0]!, pn.vx[v1]!);
         zs.push(pn.vz[v0]!, pn.vz[v1]!);
         hs.push(Math.atan2(-dz, -dx), Math.atan2(dz, dx));
+        ys.push(pn.vy[v0]!, pn.vy[v1]!);
         ts.push(PED, PED);
         rs.push(e, e);
       }
@@ -100,6 +110,7 @@ export class LightsSystem implements SimSystem {
     this.x = Float32Array.from(xs);
     this.z = Float32Array.from(zs);
     this.h = Float32Array.from(hs);
+    this.y = Float32Array.from(ys);
     this.type = Uint8Array.from(ts);
     this.ref = Int32Array.from(rs);
     this.slot = new Int32Array(this.n).fill(-1);
@@ -139,10 +150,12 @@ export class LightsSystem implements SimSystem {
       }
       const k = this.aspect(w, i);
       if (s < 0) {
-        s = A.spawn(this.owner, k, FLAG_DRAPE);
+        const y = this.y[i]!;
+        const deck = Number.isFinite(y);
+        s = A.spawn(this.owner, k, deck ? 0 : FLAG_DRAPE);
         if (s < 0) continue;
         this.slot[i] = s;
-        A.set(s, this.x[i]!, 0, this.z[i]!, this.h[i]!);
+        A.set(s, this.x[i]!, deck ? y : 0, this.z[i]!, this.h[i]!);
       } else A.kind[s] = k;
     }
   }

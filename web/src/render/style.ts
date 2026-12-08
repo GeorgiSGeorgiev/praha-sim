@@ -53,10 +53,10 @@ export const GROUND_NATURAL: Record<number, string> = {
   7: '#aea89e',
   8: '#a9a49b',
   9: '#8f877c',
-  10: '#5f6164',
+  10: '#4e5054', // road areas (IPR): between the ribbons' two asphalts (worker/ribbons.ts), so no patchwork
   11: '#c4bba9',
   12: '#b7a688',
-  13: '#6b6c6d',
+  13: '#585a5e', // parking: a shade off the asphalt
   14: '#6c7470', // wet embankment stone; the water surface is its own mesh above
   15: '#7a9a5a',
   16: '#4e6f3f',

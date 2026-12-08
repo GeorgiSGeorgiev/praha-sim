@@ -37,6 +37,7 @@ BLEND_M = 3.0  # side by side heights blend fully where the pads touch, not at a
 SAMPLE_M = 2.0
 LAND_M = 1.2  # ground this close to the deck top just outside the edge: the bridge has landed there
 OUT_M = 1.2  # ... probed this far outside the edge
+SIDE_M = 0.2  # the deck side is probed this far inside (a footbridge is 1 m wide)
 MIN_RUN_M = 4.0  # shorter railing pieces are dropped
 GAP_FILL_M = 3.0  # shorter breaks in a railing are closed
 SIMPLIFY_M = 0.25
@@ -213,7 +214,7 @@ def _railing(ring, poly, members, deck_h, dem: Grid, ground_sets) -> list[tuple[
     d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
     left = np.column_stack([-d[:, 1], d[:, 0]])  # (b - a) x left > 0
     h = deck_h(xz, members)
-    in_pts = xz + left * OUT_M
+    in_pts = xz + left * SIDE_M
     inside_left = shapely.contains_xy(poly, in_pts[:, 0], in_pts[:, 1]).mean()
     if inside_left < 0.5:  # the deck is on the right of travel: reverse
         xz, h = xz[::-1].copy(), h[::-1].copy()

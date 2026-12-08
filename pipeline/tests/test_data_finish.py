@@ -53,7 +53,7 @@ ALLOWED_HOLES = 10  # (ratchet)
 # railings: a point OUT_M outside a railing lies on another deck within LEVEL_M of the railing's base
 OUT_M = 1.0
 LEVEL_M = 1.0
-ALLOWED_INNER_RAILING = 0.02  # share of railing vertices (ratchet)
+ALLOWED_INNER_RAILING = 0.012  # share of railing vertices (ratchet; 107 of 12739 on 2026-12-08)
 # decks side by side: pads closer than PAD_GAP_M at similar heights differ by more than STEP_M
 PAD_GAP_M, SIMILAR_M, STEP_M = 2.0, 1.5, 0.3
 ALLOWED_DECK_PAIRS = 0.03  # share of deck vertices beside another deck (ratchet)

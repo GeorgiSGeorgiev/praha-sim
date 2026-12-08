@@ -138,3 +138,18 @@ def test_a_gap_between_lanes_inside_the_outline_is_paved():
     gap = shapely.box(-100, 5.2, 100, 7.3)
     assert shapely.area(shapely.intersection(paved, gap)) > 0.95 * gap.area
     assert all(np.isfinite(h).all() for _, h in o.fills)
+
+
+def test_a_one_metre_footbridge_has_the_deck_on_the_left_of_its_railings():
+    """The deck side is probed inside a 1 m footbridge, not past its far edge (CI 2026-12-08: such
+    railings were turned round, so the deck lay outside them)."""
+    lines, _ = _decks()
+    lines = lines.iloc[:1].copy()
+    lines.loc[0, "width_m"] = 1.0
+    bh = _Heights([LAND])
+    o = do.build(lines, bh, _dem(), None)
+    assert o.runs
+    for _, xz, _h in o.runs:
+        d = xz[1] - xz[0]
+        mid = (xz[0] + xz[1]) / 2 + 0.2 * np.array([-d[1], d[0]]) / np.hypot(*d)
+        assert abs(mid[1]) < 0.5

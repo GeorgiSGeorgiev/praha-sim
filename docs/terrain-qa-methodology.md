@@ -23,7 +23,10 @@ three spots of the same kind that nobody reported.
    Blanka works). Street photos can mislead on their own: the Těšnov photos stood under the ramp
    flyover, so the OSM tags (Wilsonova at grade, the trams in a 50 m tunnel) decided what was there.
 3. **Find the producer.** Find the stage that wrote the wrong thing, and probe its output with a
-   scratch script that prints a summary (never open `data/build` files). Typical producers:
+   scratch script that prints a summary (never open `data/build` files). Measure the drawn ground
+   first: `web/tests/e2e/tools/ground.mjs x,z,x2,z2,n` reads the heights the renderer draws (a row of
+   arguments makes a small height map), which places a mound or a dip to the metre before any
+   theory. Typical producers:
 
    | Symptom | Producer |
    |---|---|
@@ -45,7 +48,10 @@ three spots of the same kind that nobody reported.
    | a hill over an underpass, the street humping over it | `Portal.crown`/`top` under a street, the mouth's track line (`grading._portals`) |
    | a mound on a lower quay under a deck end | the deck ends over the quay (`overpass.land_hanging_ends`) |
    | a green V where stairs cross a wall | path crossings cutting tall walls (`steps.clear_crossings`) |
-   | a spike between twin mouths | the headwall gap between them, or step lines meeting end to end (`steps.from_portals` median wall overlap) |
+   | a road dipping beside a tunnel mouth, tracks on folds in a cutting | the approach walls and floor (`pack/approach.py`, `portals.trenches`) |
+| a tunnel opening drawn above its road | the headwall step moved by `step_grid`, portal ground by a fixed distance (`portals._along`) |
+| a V in a long straight wall | the line weaving across a grid row, or a road's band reaching across it (`step_grid.off_grid_lines`, `Terrace.apply`) |
+| a spike between twin mouths | the headwall gap between them, or step lines meeting end to end (`steps.from_portals` median wall overlap) |
 
 4. **Name the general cause.** Say it as a rule about a whole class, for example "the cells along a
    wall's upper edge keep the hillside heights, so the coping follows the slope" and not "the Letná
@@ -115,12 +121,27 @@ three spots of the same kind that nobody reported.
     mouths gave them the street level);
   - twin mouths' headwalls are joined by a drawn median wall that runs 6 m on along both headwalls
     (the renderer leaves a step line's end cells uncut: separate lines left sloped spikes at joints);
+  - a tunnel approach in a cutting has a wall on each side at the opening's edge (`pack/approach.py`),
+    from behind the headwall out to where the track comes within 0.5 m of the ground beside it; the
+    floor between the walls, and the track's own band on to 90 m, is the track's graded profile, and
+    the trench in front of a mouth with both walls is only as wide as the opening (the streets
+    beside the Těšnov trams dipped 3-5 m and the trams rode on folds);
+  - ground floors first, mouth trenches after: a neighbour's floor never overwrites a trench;
+  - each portal decides in front / behind by its headwall's final step line (after `step_grid`
+    moved it off vertices), not by a fixed distance: a vertex 1 m behind the mouth fell in front of
+    the moved line, and the west Blanka opening was drawn 5 m over its road;
   - a subway piece under 250 m between two tunnel or bridge ends is a tunnel;
   - behind each headwall the ground is one level terrace at the wall's top: the median ground over
     the backfill, at least 2 m over the crown (bumps lowered, bowls filled, not under a graded line);
   - the opening is black: the drawn tube ends 0.15 m behind the face in a black back, so no ground,
     path or wall behind the headwall shows through. Checked by `hotspots.mjs --set portals` (the
     `-inside` shots from the mouth's level must be darker than 40 of 255 in the middle).
+- **Walls and grid:** a wall running along a terrain grid row or column keeps all its points
+  0.35 m on its upper side of it (`step_grid.off_grid_lines`, before the vertex detours): weaving
+  across the row left cells uncut (in and out through one edge) and they sloped into a V; a road's
+  band owns a vertex across a wall from its centre only 0.5 m inside the band (tracks keep theirs),
+  and no line's band reaches past its end (a tram starting on the quay wall raised the abutment's
+  DEM cell on Náplavka into a mound).
 - **Ground:** pits and heaps the orthophoto does not show are DEM survey leftovers, so patch them in
   `dem_patches.yaml` (`fill_to_rim_plane` or `level_to_rim_plane`) with sources.
 - **Landmarks:** every part rests on what it stands on: turrets end at the body top, stages run on

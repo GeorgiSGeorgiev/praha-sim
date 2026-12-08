@@ -528,3 +528,13 @@ Track whether that actually happens.
 - Hurt / missing: no per-change attribution for the shape ratchets (a run lists the bad points but not which rule moved them); hotspots.mjs defaults to the preview port 4173 (dev server needs BASE=)
 - Setup change proposed: none
 
+### 2026-12-08 — M2b — fifth terrain round (Těšnov tram humps, Sparta opening, open items)
+- Outcome: partial — Těšnov approaches walled and smooth, Sparta west opening at road level, Letná V and Palackého mound gone (all 54 data checks green); wall-top teeth, Vyšehrad portal and the 8 unexplained deck ends still open
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 15; large reads avoided via: `__praha.ground` sampled from the running app (scratch ground.mjs), a temporary env-var probe in tile_terrain logging one vertex per pass
+- Rework: 5 pilot rebuilds (b49–b53): the cutting floor first overrode the 14 m trench (portal check), a neighbour's floor overwrote a trench, the grid-row move first ran after the vertex detours (78 near vertices)
+- Helped: the per-pass vertex probe found the Palackého cause in one build; reading terrain-steps.ts record() explained both the V and the spike
+- Hurt / missing: no scene-height probe in the tools (ground.mjs should be a repo tool); hotspots.mjs/look.mjs default to port 4173
+- Setup change proposed: a `ground.mjs` height-sampling tool; applied (`web/tests/e2e/tools/ground.mjs`, named in the methodology step 3)
+

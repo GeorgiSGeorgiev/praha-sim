@@ -798,7 +798,19 @@ def roads_on_their_level(
         sd = (xs - p.x) * -p.dz + (zs - p.z) * p.dx
         over = (a >= 0) & (a <= BACKFILL_M + BACKFILL_BLEND_M) & (np.abs(sd) <= p.half)
         cap[over] = np.minimum(cap[over], p.top + UNDER_MARGIN_TOP_M)
-    ok = (edge <= flat) & ~rail[line]
+    # a mouth's own approach (a line ending at it) lies in the cutting: its margin reached over the
+    # approach walls and pulled their tops down to the road (wall gaps by the road tunnels, 2026-12-09)
+    own = np.zeros(len(P.geoms), dtype=bool)
+    for p in under:
+        mouth = shapely.Point(p.x, p.z)
+        for li in P.tree.query(mouth, predicate="dwithin", distance=p.half + 1.0):
+            g = P.geoms[int(li)]
+            if (
+                min(mouth.distance(shapely.get_point(g, 0)), mouth.distance(shapely.get_point(g, -1)))
+                <= p.half + 1.0
+            ):
+                own[int(li)] = True
+    ok = (edge <= flat) & ~rail[line] & ~own[line]
     v, line, cap, edge = v[ok], line[ok], cap[ok], edge[ok]
     if not len(v):
         return 0

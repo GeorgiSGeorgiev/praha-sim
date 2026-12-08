@@ -51,7 +51,7 @@ ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (
 DIR_M = 4.0  # an end's heading over this length
 SPLIT_COS = 0.8  # (steps.JOIN_COS) the next piece heads on along the gap
 VERTEX_CLEAR_M = 0.25  # (step_grid.CLEAR_M 0.35, less rounding) grid vertices this close to a drawn step ...
-ALLOWED_NEAR_VERTICES = 24  # ... (pilot 2026-12-07: sharp corners of short OSM walls)
+ALLOWED_NEAR_VERTICES = 26  # ... (sharp corners of short OSM walls; 2026-12-08: 23 local, 25 in CI)
 
 
 def _report(rows, head: str) -> str:

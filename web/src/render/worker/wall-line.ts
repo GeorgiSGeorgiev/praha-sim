@@ -1,13 +1,54 @@
 // Walls (line kind 4, pack/walls.py): the Castle and Vyšehrad fortifications, the Hunger Wall, the
 // Baroque bastions and garden walls, as solids standing on the terrain. Height (¼ m in the line's
 // class) and thickness (¼ m in its width) come from the data; the top follows the ground along the
-// wall, the foot reaches a little below it so slopes never show a gap.
+// wall smoothed over TOP_RUN_M (the 5 m terrain grid on the cliff edges made the Vyšehrad and Castle
+// wall tops hump and zig-zag, user 2026-12-08), the foot reaches a little below it so slopes never
+// show a gap.
 import { heightAt, type TerrainGrid } from './terrain-mesh';
 import { densify, offsets, type Mesh, type RGB } from './ribbon-mesh';
 
 const STONE: RGB = [150, 142, 128];
 const CAP: RGB = [118, 112, 102];
 const FOOT_M = 0.6;
+/** The top follows the mean of the higher ground beside the wall within this distance along it (m). */
+const TOP_RUN_M = 10;
+/** ... but stands at least this share of the wall's height over the ground at each point. */
+const TOP_MIN_SHARE = 0.6;
+
+/**
+ * Wall top heights along a polyline: `upper` (the higher ground beside the wall at each point)
+ * averaged over ±TOP_RUN_M along the wall, plus `h`; never less than TOP_MIN_SHARE · h over `upper`.
+ */
+export function smoothTop(xs: number[], zs: number[], upper: number[], h: number): number[] {
+  const n = xs.length;
+  const s = new Array<number>(n);
+  s[0] = 0;
+  for (let i = 1; i < n; i++) s[i] = s[i - 1]! + Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!);
+  const top = new Array<number>(n);
+  let lo = 0;
+  let hi = 0;
+  let sum = 0;
+  let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    while (hi < n && s[hi]! <= s[i]! + TOP_RUN_M) {
+      if (Number.isFinite(upper[hi]!)) {
+        sum += upper[hi]!;
+        cnt++;
+      }
+      hi++;
+    }
+    while (s[lo]! < s[i]! - TOP_RUN_M) {
+      if (Number.isFinite(upper[lo]!)) {
+        sum -= upper[lo]!;
+        cnt--;
+      }
+      lo++;
+    }
+    const mean = cnt ? sum / cnt : upper[i]!;
+    top[i] = Math.max(mean + h, upper[i]! + h * TOP_MIN_SHARE);
+  }
+  return top;
+}
 
 function quad(
   m: Mesh,
@@ -53,13 +94,14 @@ export function wallLine(
   if (n < 2) return;
   const off = offsets(d.xs, d.zs, thick / 2);
   const foot: number[] = new Array(n);
-  const top: number[] = new Array(n);
+  const upper: number[] = new Array(n);
   for (let i = 0; i < n; i++) {
     const yl = heightAt(g, off[i * 4]!, off[i * 4 + 1]!);
     const yr = heightAt(g, off[i * 4 + 2]!, off[i * 4 + 3]!);
     foot[i] = Math.min(yl, yr) - FOOT_M;
-    top[i] = Math.max(yl, yr) + h;
+    upper[i] = Math.max(yl, yr);
   }
+  const top = smoothTop(d.xs, d.zs, upper, h);
   for (let i = 0; i < n - 1; i++) {
     const dx = d.xs[i + 1]! - d.xs[i]!;
     const dz = d.zs[i + 1]! - d.zs[i]!;

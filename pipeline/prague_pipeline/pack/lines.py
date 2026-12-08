@@ -156,12 +156,48 @@ def _layer(df: pd.DataFrame) -> np.ndarray:
     return pd.to_numeric(df["layer"], errors="coerce").fillna(0).round().astype(np.int64).to_numpy()
 
 
+SUBWAY_GAP_M = 250.0  # a metro way this short between tunnel (or bridge) ends at both ends is covered
+
+
+def bury_subway_gaps(rail: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Metro ways not tagged tunnel but lying between two tunnel or bridge ways, shorter than
+    SUBWAY_GAP_M, are tunnel: OSM splits the cut-and-cover tube under the Těšnov junction, and Metro C
+    came up between two oversized portals in the middle of the street (user 2026-12-07). Prague's metro
+    surfaces only on its bridges and on long open stretches outside the centre."""
+    if not len(rail) or "railway" not in rail:
+        return rail, 0
+    sub = (rail["railway"] == "subway").to_numpy()
+    tun = rail["tunnel"].astype(bool).to_numpy()
+    brg = rail["bridge"].astype(bool).to_numpy() if "bridge" in rail else np.zeros(len(rail), bool)
+    geoms = rail.geometry.to_numpy()
+    cover = geoms[sub & (tun | brg)]
+    cand = np.flatnonzero(sub & ~tun & ~brg & (shapely.length(geoms) < SUBWAY_GAP_M))
+    if not len(cover) or not len(cand):
+        return rail, 0
+    ends = np.concatenate([shapely.get_point(cover, 0), shapely.get_point(cover, -1)])
+    tree = shapely.STRtree(ends)
+    hit = []
+    for i in cand:
+        g = geoms[i]
+        a = len(tree.query(shapely.get_point(g, 0), predicate="dwithin", distance=1.0))
+        b = len(tree.query(shapely.get_point(g, -1), predicate="dwithin", distance=1.0))
+        if a and b:
+            hit.append(i)
+    if not hit:
+        return rail, 0
+    out = rail.copy()
+    col = out.columns.get_loc("tunnel")
+    out.iloc[hit, col] = True
+    return out, len(hit)
+
+
 def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     """Unified table: geometry (scene LineString), kind, cls, flags, width_m, bridge, portal_start,
     portal_end (the line meets a long tunnel there), underpass (a short tunnel drawn at ground level).
 
     With `dem`, a short tunnel whose ground rises HILL_RISE_M over its ends (the Vyšehrad rock) stays
     a tunnel with portals; without it, every short tunnel is an underpass."""
+    rail, _ = bury_subway_gaps(rail)
     tun_w = ways[ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
     tun_r = rail[rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
     hill_w = hill_rise(tun_w.geometry.to_numpy(), dem) > HILL_RISE_M
@@ -473,8 +509,14 @@ class TileLine:
 
 
 def tile_lines(
-    lines: pd.DataFrame, lod: int, bh: BridgeHeights, dem: Grid, th: object | None = None
+    lines: pd.DataFrame,
+    lod: int,
+    bh: BridgeHeights,
+    dem: Grid,
+    th: object | None = None,
+    outline: object | None = None,
 ) -> dict[tuple[int, int], list[TileLine]]:
+    """Lines cut into tiles; `outline` (pack/deck_outline.py): blended heights of decks side by side."""
     cell = LOD_CELL[lod]
     # bridges stay at every LOD: a footbridge seen from afar is a landmark, not a minor path, and
     # dropping it at the LOD switch made Charles Bridge vanish and reappear while zooming
@@ -516,7 +558,9 @@ def tile_lines(
         dense = _densify(coords, cell)
         tunnel = int(kind) in (KIND_ROAD_TUNNEL, KIND_RAIL_TUNNEL)
         if bridge:
-            heights = bh.heights(row, dense, dem)
+            heights = outline.heights(row, lines.at[row, "geometry"], dense) if outline is not None else None
+            if heights is None:
+                heights = bh.heights(row, dense, dem)
         elif tunnel and th is not None:
             heights = th.heights(row, dense)
         else:

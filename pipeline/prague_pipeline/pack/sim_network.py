@@ -78,8 +78,39 @@ NARROW_LANE_M = 2.75  # a moving lane at least this wide ...
 NARROW_KERB_M = 2.0  # ... plus one parked car: narrower carriageways get no kerb parking (EDGE_NARROW)
 
 
-def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.ndarray, np.ndarray]:
-    """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags)."""
+V_WALL_RIGHT, V_WALL_LEFT = 4, 8  # a terrain step beside the kerb: + lateral side ((-dz, dx)), - side
+WALL_KERB_M = 4.0  # ... within this of the carriageway's edge (sampled every WALL_SAMPLE_M)
+WALL_SAMPLE_M = 5.0
+
+
+def wall_sides(polys: list[np.ndarray], half: np.ndarray, walls: list[np.ndarray]) -> np.ndarray:
+    """(n, 2) bool per edge: a terrain step stands beside its + / - side (no parked cars under a
+    retaining wall, user 2026-12-07)."""
+    out = np.zeros((len(polys), 2), dtype=bool)
+    if not walls or not polys:
+        return out
+    wg = np.array([shapely.LineString(w) for w in walls if len(w) >= 2], dtype=object)
+    tree = shapely.STRtree(wg)
+    for k, p in enumerate(polys):
+        g = shapely.LineString(p)
+        if g.length < 1.0:
+            continue
+        s = np.linspace(0.0, g.length, max(2, int(g.length / WALL_SAMPLE_M) + 1))
+        c = shapely.get_coordinates(shapely.line_interpolate_point(g, s))
+        d = np.gradient(c, axis=0)
+        d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+        for sign, col in ((1.0, 0), (-1.0, 1)):
+            q = shapely.points(c + sign * np.column_stack([-d[:, 1], d[:, 0]]) * (half[k] + WALL_KERB_M / 2))
+            if len(tree.query(q, predicate="dwithin", distance=WALL_KERB_M / 2)[0]):
+                out[k, col] = True
+    return out
+
+
+def build(
+    ctx: Context, hm: sh.HeightModel, area_5514, walls: list[np.ndarray] | None = None
+) -> tuple[bytes, dict, np.ndarray, np.ndarray]:
+    """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags);
+    `walls`: terrain step polylines (pack/steps.py), no kerb parking beside them."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     edges = read_layer(gpkg, "edges")
     nodes = read_layer(gpkg, "nodes")
@@ -113,6 +144,10 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.
         out_polys.append(p)
         ys.append(y)
         vfs.append(f)
+    half = np.nan_to_num(edges["width_m"].to_numpy(dtype=float), nan=6.0) / 2
+    by_wall = wall_sides(out_polys, half, walls or [])
+    for k in np.flatnonzero(by_wall.any(axis=1)):
+        vfs[k] = vfs[k] | np.uint8(V_WALL_RIGHT * by_wall[k, 0] + V_WALL_LEFT * by_wall[k, 1])
     nv = np.array([len(p) for p in out_polys])
     vert_start = np.concatenate([[0], np.cumsum(nv)]).astype(np.uint32)
     xz = np.vstack(out_polys)
@@ -164,6 +199,7 @@ def build(ctx: Context, hm: sh.HeightModel, area_5514) -> tuple[bytes, dict, np.
         "edges": e,
         "vertices": v,
         "deck_vertices": deck_v,
+        "edges_wall_beside_kerb": [int(by_wall[:, 0].sum()), int(by_wall[:, 1].sum())],
         "tunnel_vertices": tunnel_v,
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),

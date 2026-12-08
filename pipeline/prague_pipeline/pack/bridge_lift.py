@@ -74,6 +74,7 @@ CAP_BELOW_M = 0.6  # a roof within this of the deck top is a violation (deck_cap
 EASE_SLOPE = 0.025  # the deck eases back to its own profile at 2.5 %
 MAX_NEED_M = 14.0  # a larger gap is a wrong match (a tower the deck enters), not a low deck
 DECK_LIFT_M = 0.25
+END_STEP_M = 0.5  # a clearance may lift a land end this much at most
 
 
 def clearance_profile(
@@ -124,7 +125,15 @@ def building_clearance(lines: pd.DataFrame, bh, dem: Grid, foot: np.ndarray, top
         need = top[hit_b] + CLEARANCE_M + DECK_DEPTH_M - deck_top
         wrong = viol & (need > MAX_NEED_M)
         out["clearance_skipped_wrong_match"] += len(np.unique(hit_b[wrong]))
-        ok = viol & ~wrong
+        # a rise the deck cannot reach from its land end at the easing grade would leave the end standing
+        # over the line going on: the viaduct by Bubny ended 8 m over its track, a building mapped across
+        # the tracks at its end (user 2026-12-07). Such a building is not under the deck.
+        to_end = np.sqrt(((pts[:, None, :] - bh.ends[gid][0][None, :, :]) ** 2).sum(axis=2)).min(axis=1)
+        near_end = viol & ~wrong & (need > EASE_SLOPE * to_end + END_STEP_M)
+        out["clearance_skipped_near_land_end"] = out.get("clearance_skipped_near_land_end", 0) + len(
+            np.unique(hit_b[near_end])
+        )
+        ok = viol & ~wrong & ~near_end
         if not ok.any():
             continue
         # the crossed span runs to the footprint edge: put the need there too, so it is not eased inside it

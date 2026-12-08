@@ -42,7 +42,9 @@ BREAK_M = 0.8
 # Ratchets (pilot 2026-12-07): wall gaps mostly where two tiers are closer than a 5 m cell or a wall is
 # squeezed between a road and a track; splits mostly a road skimming a joint; path breaks mostly short
 # footways joining stairs at a wall. Lower them as those get fixed.
-ALLOWED_GAP = 0.02  # share of wall length
+ALLOWED_GAP = (
+    0.027  # share of wall length (ratchet; pilot 2026-12-08: 936 of 35993 m with walls joined over 50 m gaps)
+)
 ALLOWED_TENTS = 0.02  # share of the cells beside walls
 ALLOWED_BREAKS = 0.0008  # share of line samples
 ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (pilot 16, CI's cached data 17)

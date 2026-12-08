@@ -49,6 +49,8 @@ WALL_SHARE = 0.55  # (a 1:1.5 bank drops 0.4 of it over 5 m; DEM cells are 5 m)
 DUP_M = 6.0
 JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are joined (no fractions)
 JOIN_COS = 0.8
+GAP_BRIDGE_M = 50.0  # ... or this far apart where the DEM shows the wall across the gap (Letná: 47 m)
+GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share of the wall's height)
 OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
 # the gap rule alone only where the DEM cannot show the wall (edges this close): zig-zag paths on the
@@ -79,11 +81,16 @@ WALL_MIN_M = 1.5
 WALL_MAX_M = 12.0
 DEDUPE_M = 8.0
 CROSS_CLEAR_M = 2.0  # a crossing line clears the step this far beyond its edge
+# a step higher than this where a road or track crosses it is not cut (estimate: 50 m of a 12 % ramp);
+# footways and stairs (class >= PATH_MIN_CLS) cut steps up to WALL_MAX_M
+CROSS_MAX_RISE_M = 6.0
+PATH_MIN_CLS = 10
 CROSS_SIDE_M = (0.75, 15.0)  # ... and only a line reaching past this onto both sides crosses the step
 # each side of a wall is a level platform (the wall raises one side and holds the other low, user
 # 2026-12-04): level with the wall's top or foot for two cells, eased back to the ground by four
 TERRACE_CELLS, TERRACE_MAX_M = 4.0, 40.0
 TERRACE_FLAT_CELLS = 2.0
+LEDGE_CELLS = 1.5  # vertices this close (in cells) take the wall's top or foot exactly: a cut cell's corners
 # in metres at least what they were with 10 m LOD 0 cells (2026-12-07): a terrace narrower than the
 # slope beside a step left the wall standing as a slab on the hillside
 TERRACE_MIN_M, TERRACE_FLAT_MIN_M = 40.0, 20.0
@@ -281,10 +288,29 @@ def _level(st: Step) -> Step:
     return Step(st.xz, top, np.minimum(bottom, top - 0.5), st.source)
 
 
-def _join(steps: list[Step]) -> list[Step]:
+def _dem_wall(a: np.ndarray, b: np.ndarray, height: float, dem: Grid) -> bool:
+    """The DEM shows a step of about `height` all along the gap from a to b (upper side on the left)."""
+    g = b - a
+    L = float(np.hypot(*g))
+    if L < 1e-6:
+        return True
+    u = g / L
+    left = np.array([-u[1], u[0]])
+    t = np.linspace(0.0, 1.0, max(3, int(L / 2.0) + 1))[1:-1]
+    p = a + g * t[:, None]
+    hi = sample_dem(dem, p[:, 0] + left[0] * WALL_PROBE_M, p[:, 1] + left[1] * WALL_PROBE_M)
+    lo = sample_dem(dem, p[:, 0] - left[0] * WALL_PROBE_M, p[:, 1] - left[1] * WALL_PROBE_M)
+    d = hi - lo
+    return bool(np.isfinite(d).all() and (d >= GAP_WALL_SHARE * height).all())
+
+
+def _join(steps: list[Step], dem: Grid | None = None) -> list[Step]:
     """Join pieces of one wall: the end of one within JOIN_M of the start of another, both heading
     on along the gap (the upper side stays on the left). A run broke wherever the DEM or a third line
-    hid the wall for a few samples, and the wall stood in fractions (user 2026-12-04)."""
+    hid the wall for a few samples, and the wall stood in fractions (user 2026-12-04). With `dem`,
+    pieces up to GAP_BRIDGE_M apart are joined where the DEM shows the wall all along the gap: holes
+    stayed in the Letná and the main station's walls where the finders lost them (user 2026-12-07)."""
+    reach = GAP_BRIDGE_M if dem is not None else JOIN_M
     steps = list(steps)
     joined = True
     while joined and len(steps) > 1:
@@ -296,7 +322,7 @@ def _join(steps: list[Step]) -> list[Step]:
                 continue
             end = a.xz[-1]
             da = a.xz[-1] - a.xz[-2]
-            for j in tree.query(shapely.Point(end), predicate="dwithin", distance=JOIN_M):
+            for j in tree.query(shapely.Point(end), predicate="dwithin", distance=reach):
                 b = steps[j]
                 if j == i or b is None:
                     continue
@@ -310,6 +336,11 @@ def _join(steps: list[Step]) -> list[Step]:
                 back = g <= OVERLAP_M and float(da @ gap) < 0 and ahead.sum() >= 2
                 if cos < JOIN_COS or (
                     not back and g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
+                ):
+                    continue
+                if g > JOIN_M and not (
+                    dem is not None
+                    and _dem_wall(end, b.xz[0], min(a.top[-1] - a.bottom[-1], b.top[0] - b.bottom[0]), dem)
                 ):
                     continue
                 keep = ahead if back else np.ones(len(b.xz), dtype=bool)
@@ -382,7 +413,9 @@ def _resample(step: Step, part: shapely.LineString) -> Step | None:
     return Step(xz, np.interp(s, cum, step.top), np.interp(s, cum, step.bottom), step.source)
 
 
-def clear_crossings(steps: list[Step], lines: pd.DataFrame) -> tuple[list[Step], int]:
+def clear_crossings(
+    steps: list[Step], lines: pd.DataFrame, max_rise: float = CROSS_MAX_RISE_M
+) -> tuple[list[Step], int]:
     """Cut steps where a ground road, path or track crosses them (a ramp between the two levels)."""
     if not steps:
         return steps, 0
@@ -400,6 +433,15 @@ def clear_crossings(steps: list[Step], lines: pd.DataFrame) -> tuple[list[Step],
             right = shapely.difference(shapely.buffer(g, -CROSS_SIDE_M[1], single_sided=True), core)
             ln = gr.geoms[hit]
             hit = hit[shapely.intersects(ln, left) & shapely.intersects(ln, right)]
+        if len(hit):
+            # no ramp climbs a high wall where it crosses: the line goes through it (a gate, a tunnel,
+            # stairs) or is mapped across it, and a cut left a hole in the main station's east wall
+            # and the Letná wall (user 2026-12-07)
+            cum = np.r_[0.0, np.cumsum(np.hypot(*np.diff(st.xz, axis=0).T))]
+            at = shapely.line_locate_point(g, shapely.get_point(shapely.shortest_line(g, gr.geoms[hit]), 0))
+            rise = np.interp(at, cum, st.top - st.bottom)
+            path = (gr.kind[hit] == 0) & (gr.cls[hit] >= PATH_MIN_CLS)  # stairs climb any wall
+            hit = hit[rise <= np.where(path, max(max_rise, WALL_MAX_M), max_rise)]
         if not len(hit):
             out.append(st)
             continue
@@ -439,13 +481,27 @@ def find(
         edged = edge_walls.find(graded, dem, derived + mapped, paths, cls)
     # a mapped wall and the line pair that found the rest of it are one wall: the dedupe left a gap
     # between them, each end tapered and a green notch split the Letná wall (user 2026-12-07)
-    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped + edged))], lines)
+    steps, cuts = clear_crossings([_level(s) for s in _join(derived + _join(mapped + edged), dem)], lines)
     # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
     # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
+    # no wall stands in a tunnel portal's own ground (its cutting, banks and cover): the edge walls
+    # found along the approach to the Letná tunnel stood in pieces across its banks (user 2026-12-07)
+    if portals:
+        from .portals import zone
+
+        zones = shapely.union_all([zone(p) for p in portals if np.isfinite(p.track)])
+        kept = []
+        for st in steps:
+            for part in shapely.get_parts(shapely.difference(shapely.LineString(st.xz), zones)):
+                if part.geom_type == "LineString":
+                    r = _resample(st, part)
+                    if r is not None:
+                        kept.append(r)
+        steps = kept
     from .lines import KIND_ROAD
 
     roads = lines[lines["kind"] == KIND_ROAD]
-    at_portals, portal_cuts = clear_crossings(from_portals(portals or []), roads)
+    at_portals, portal_cuts = clear_crossings(from_portals(portals or []), roads, np.inf)
     steps += at_portals
     moved = 0
     for k, st in enumerate(steps):
@@ -628,6 +684,8 @@ class Terrace:
             flip = (upper & (h[v] < bottom + SIDE_BY_HEIGHT * dh)) | (
                 ~upper & (h[v] > top - SIDE_BY_HEIGHT * dh)
             )
+            own = np.zeros(len(v), dtype=bool)
+            lh = np.full(len(v), np.nan)
             if self.lines is not None:
                 li, dist, near = self._grader(pts[v])
                 found = li >= 0
@@ -663,6 +721,12 @@ class Terrace:
             # never lowered, the lower side never raised. Below the Castle's south wall the foot's level
             # was spread over the falling slope and buried the Thunovská houses (user 2026-12-07).
             new = np.where(upper, np.maximum(new, h[v]), np.minimum(new, h[v]))
+            # ...except right at the wall: the corners of the cells it cuts are its coping and its foot.
+            # Left at the hillside's own heights, the top of the station's east wall, the Letná and the
+            # Vítkov walls ran in teeth between the corners and the slope behind stood in pyramids
+            # (user 2026-12-07). A line owning the vertex at another level keeps it (a road on the bank).
+            ledge = (d_of[v] <= LEDGE_CELLS * cell) & ~(own & (np.abs(lh - target) > SIDE_BY_HEIGHT * dh))
+            new = np.where(ledge, target, new)
             changed += int((np.abs(new - h[v]) > 0.01).sum())
             h[v] = new
         return changed

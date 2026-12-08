@@ -36,6 +36,9 @@ COVER_M = 2.0  # ground over the crown behind the headwall
 SHOULDER_M = 5.0  # the cover reaches this far beyond the opening on each side
 COVER_DEPTH_M = 30.0  # how far into the hill the cover is enforced
 CUT_M = 14.0  # cutting at track level in front of the headwall
+TWIN_COS = 0.9  # mouths within about 25 degrees of each other ...
+TWIN_ALONG_M = 12.0  # ... headwalls this close along the tube ...
+TWIN_GAP_M = 16.0  # ... and openings this close side by side are twins: one cutting between them
 CUT_SIDE_M = 2.5  # the cutting reaches this far beyond the opening (the wing walls stand there)
 STEP_CELL_MAX_M = 20.0  # grids this fine carry the headwall steps (pack/steps.py STEP_LODS 0 and 1)
 BLEND_M = 8.0  # cover and cutting blend back to the DEM over this distance
@@ -226,15 +229,82 @@ def shape_terrain(
             changed += int(back.sum())
     # the cuttings' trenches again, last: a neighbouring portal's bank or backfill never refills one
     # (the east Vinohrady portal's tracks climbed a ramp raised by the next portal's bank, 2026-12-04)
+    return changed + trenches(portals, h, x, z, cell)
+
+
+def trenches(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float = 0.0) -> int:
+    """The approach in front of each headwall exactly at track level, out to the wing walls (in place).
+    Run again after the terraces: a wall found beside the approach lifted it into spikes in front of
+    the Letná tunnel mouth, and the road climbed into the opening (user 2026-12-07)."""
+    n = 0
     for p in portals:
         if np.isfinite(p.track):
             along = (x - p.x) * p.dx + (z - p.z) * p.dz
             side = np.abs((x - p.x) * -p.dz + (z - p.z) * p.dx)
-            core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + (CUT_SIDE_M if p.cover else 0.5))
-            core &= h > p.track
+            # at least one terrain cell past the opening: a narrower core left the corners beside it at
+            # the bank's height, and the drawn ground leant up into the approach (Sparta, 2 m)
+            margin = max(CUT_SIDE_M if p.cover else 0.5, cell)
+            core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + margin)
+            core &= np.abs(h - p.track) > 0.01
             h[core] = p.track
-            changed += int(core.sum())
-    return changed
+            n += int(core.sum())
+    return n + _twin_medians(portals, h, x, z)
+
+
+def _twins(portals: list[Portal]) -> list[tuple[Portal, Portal]]:
+    """Pairs of mouths side by side (two carriageways, two tracks in their own tubes): nearly parallel,
+    their headwalls in line, their openings at most TWIN_GAP_M apart."""
+    out = []
+    ok = [p for p in portals if np.isfinite(p.track)]
+    for i, p in enumerate(ok):
+        for q in ok[i + 1 :]:
+            if p.dx * q.dx + p.dz * q.dz < TWIN_COS:
+                continue
+            ex, ez = q.x - p.x, q.z - p.z
+            lat = abs(ex * -p.dz + ez * p.dx)
+            if abs(ex * p.dx + ez * p.dz) <= TWIN_ALONG_M and lat - p.half - q.half <= TWIN_GAP_M:
+                out.append((p, q))
+    return out
+
+
+def _twin_medians(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray) -> int:
+    """The ground between twin mouths' approaches at their track level (in place): each portal's bank
+    raised the ground beside it, so a ridge stood between the Blanka mouths at Sparta and half
+    covered one opening (user 2026-12-07)."""
+    n = 0
+    for p, q in _twins(portals):
+        dx, dz = p.dx + q.dx, p.dz + q.dz
+        dl = np.hypot(dx, dz)
+        dx, dz = dx / dl, dz / dl
+        rx, rz = -dz, dx
+        cx, cz = (p.x + q.x) / 2, (p.z + q.z) / 2
+        sp = (p.x - cx) * rx + (p.z - cz) * rz
+        sq = (q.x - cx) * rx + (q.z - cz) * rz
+        along = (x - cx) * dx + (z - cz) * dz
+        side = (x - cx) * rx + (z - cz) * rz
+        lo, hi = min(sp, sq), max(sp, sq)
+        mid = (along < WALL_T_M) & (along > -CUT_M) & (side > lo) & (side < hi)
+        if not mid.any():
+            continue
+        t = (side[mid] - sp) / (sq - sp)
+        target = p.track + (q.track - p.track) * t
+        move = np.abs(h[mid] - target) > 0.01
+        idx = np.flatnonzero(mid)[move]
+        h[idx] = target[move]
+        n += len(idx)
+    return n
+
+
+def zone(p: Portal) -> shapely.Polygon:
+    """Ground the portal shapes itself (cutting, banks, headwall, cover): no other wall stands in it."""
+    rx, rz = -p.dz, p.dx
+    w = p.half + max(SHOULDER_M, CUT_SIDE_M) + 1.0
+    a0, a1 = -(CUT_M + 2.0), COVER_DEPTH_M
+    pts = [
+        (p.x + p.dx * a + rx * s * w, p.z + p.dz * a + rz * s * w)
+        for a, s in ((a0, -1), (a0, 1), (a1, 1), (a1, -1))
+    ]
+    return shapely.Polygon(pts)
 
 
 def cover_zone(p: Portal) -> shapely.Polygon:

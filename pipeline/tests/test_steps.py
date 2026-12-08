@@ -198,10 +198,23 @@ def test_terrace_never_raises_the_lower_side_nor_lowers_the_upper_side():
     # the slope below a castle wall falls on past the foot: houses there stay out of the ground
     found, _ = _find([STREET, TRACK])
     t = steps.Terrace(found)
-    x, z = np.array([0.0, 0.0]), np.array([9.0, 2.0])
-    h = np.array([UPPER + 3.0, LOWER - 4.0])  # a hill behind the top, a drop below the foot
+    # beyond the ledge at the wall (LEDGE_CELLS): a hill behind the top, a drop below the foot
+    x, z = np.array([0.0, 0.0]), np.array([WALL_Z + 20.0, WALL_Z - 20.0])
+    h = np.array([UPPER + 3.0, LOWER - 4.0])
     t.apply(h, x, z, 10.0)
     assert h[0] == UPPER + 3.0 and h[1] == LOWER - 4.0
+
+
+def test_the_cells_at_the_wall_take_its_top_and_foot_exactly():
+    # the hill rising right behind the wall left its top in teeth (the main station's east wall,
+    # user 2026-12-07): the corners of the cells the wall cuts are its coping and its foot
+    found, _ = _find([STREET, TRACK])
+    t = steps.Terrace(found)
+    x, z = np.zeros(4), np.array([WALL_Z + 2.0, WALL_Z + 9.0, WALL_Z - 2.0, WALL_Z - 9.0])
+    h = np.array([UPPER + 3.0, UPPER + 6.0, LOWER - 4.0, LOWER - 2.0])
+    t.apply(h, x, z, 10.0)
+    top, foot = found[0].top.mean(), found[0].bottom.mean()
+    assert np.allclose(h[:2], top, atol=0.3) and np.allclose(h[2:], foot, atol=0.3)
 
 
 def test_a_vertex_inside_a_road_takes_the_level_nearest_the_road():

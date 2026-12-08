@@ -27,6 +27,8 @@ class Ground:
         sel = np.isin(kind, (0, 1)) & ~lines["bridge"].to_numpy(dtype=bool)
         self.geoms = lines["geometry"].to_numpy()[sel]
         self.half = lines["width_m"].to_numpy(dtype=float)[sel] / 2
+        self.kind = kind[sel]
+        self.cls = lines["cls"].to_numpy()[sel]
         self.corr = shapely.buffer(self.geoms, np.maximum(self.half - EDGE_M, 0.5), cap_style="flat")
         self.tree = shapely.STRtree(self.corr)
 

@@ -32,5 +32,5 @@ def test_a_pit_is_filled_to_the_plane_of_its_rim_and_nothing_is_lowered():
 def test_the_curated_patches_are_valid_records():
     assert not [p for p in validate_dir() if "dem_patches" in p]
     for rec in dem_patch.load_patches():
-        assert rec["method"] == "fill_to_rim_plane"
+        assert rec["method"] in dem_patch.METHODS
         assert len(rec["polygon"]) >= 3

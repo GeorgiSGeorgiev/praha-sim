@@ -83,5 +83,12 @@ def tile_terrain(
     if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
         terrace.apply(h, x, z, cell)
     deck_aprons(profiles, h, x, z, cell)  # bridge decks land on ground at their height
+    if profiles is not None and profiles.portals:
+        # last of the ground passes: the approach stays at the mouth's level. A terrace beside it lifted
+        # spikes in front of the Letná mouth, and the apron of the street deck over the Blanka mouths
+        # at Sparta raised a hump 2-3 m high in front of them (user 2026-12-07)
+        from .portals import trenches
+
+        trenches(profiles.portals, h, x, z, cell)
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

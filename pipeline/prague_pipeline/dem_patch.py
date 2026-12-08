@@ -31,8 +31,11 @@ def _polygon_5514(rec: dict) -> shapely.Polygon:
     return shapely.Polygon(np.column_stack([e, n]))
 
 
-def fill_to_rim_plane(grid, poly: shapely.Polygon, ring_m: float, feather_m: float) -> int:
-    """Raise grid cells inside `poly` towards the rim plane in place; returns the cells raised."""
+def fill_to_rim_plane(
+    grid, poly: shapely.Polygon, ring_m: float, feather_m: float, level: bool = False
+) -> int:
+    """Raise grid cells inside `poly` towards the rim plane in place (`level`: spoil heaps are cut down
+    to it too); returns the cells changed."""
     rows, cols = grid.data.shape
     e0, s0, e1, n0 = poly.buffer(ring_m).bounds
     c0 = max(int((e0 - grid.origin_e) / grid.cell), 0)
@@ -56,10 +59,15 @@ def fill_to_rim_plane(grid, poly: shapely.Polygon, ring_m: float, feather_m: flo
     coef = np.linalg.lstsq(a, h[keep], rcond=None)[0]
     plane = coef[0] + coef[1] * e + coef[2] * n
     w = np.clip(dist / max(feather_m, 1e-6), 0.0, 1.0) * inside
-    lift = w * np.maximum(plane - np.nan_to_num(block, nan=-np.inf), 0.0)
-    lift = np.where(np.isfinite(lift), lift, 0.0)
+    delta = plane - block
+    if not level:
+        delta = np.maximum(delta, 0.0)
+    lift = np.where(np.isfinite(delta), w * delta, 0.0)
     block += lift.astype(block.dtype)
-    return int((lift > 0.01).sum())
+    return int((np.abs(lift) > 0.01).sum())
+
+
+METHODS = ("fill_to_rim_plane", "level_to_rim_plane")
 
 
 def apply(grid, patches: list[dict] | None = None) -> dict[str, int]:
@@ -69,10 +77,12 @@ def apply(grid, patches: list[dict] | None = None) -> dict[str, int]:
     frame = shapely.box(w, s, e, n)
     done: dict[str, int] = {}
     for rec in patches:
-        if rec.get("method") != "fill_to_rim_plane":
+        if rec.get("method") not in METHODS:
             raise ValueError(f"{rec.get('id')}: unknown DEM patch method {rec.get('method')!r}")
         poly = _polygon_5514(rec)
         if not poly.intersects(frame):
             continue
-        done[rec["id"]] = fill_to_rim_plane(grid, poly, float(rec["ring_m"]), float(rec["feather_m"]))
+        done[rec["id"]] = fill_to_rim_plane(
+            grid, poly, float(rec["ring_m"]), float(rec["feather_m"]), rec["method"] == "level_to_rim_plane"
+        )
     return done

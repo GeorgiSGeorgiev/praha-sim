@@ -29,6 +29,7 @@ from ..pack import (
     crossings,
     deck_caps,
     deck_ends,
+    deck_outline,
     deck_surface,
     drawn_ground,
     extras,
@@ -172,6 +173,7 @@ def run(ctx: Context) -> StageReport:
     profiles = grading.profiles(lines, dem)
     rep.counts["graded_lines"] = len(profiles)
     rep.counts["profile_humps_flattened"] = profiles.humps
+    rep.counts["tunnel_mouths_lowered"] = profiles.mouth_dips
     mouths = []
     for col, k in (("portal_start", 0), ("portal_end", -1)):
         for g, kind in zip(lines.loc[lines[col], "geometry"], lines.loc[lines[col], "kind"], strict=True):
@@ -247,8 +249,18 @@ def run(ctx: Context) -> StageReport:
     # one slab under each multi-track railway bridge, filling between the track decks (pack/slabs.py)
     slab_list = slabs.slab_outlines(lines, bh, dem)
     rep.counts["deck_slab_railings_cleared"] = slabs.clear_inner_railings(lines, bh, slab_list)
-    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th) for lod in LODS}
+    # one railing along each whole deck's outline, decks side by side at one level (pack/deck_outline.py)
+    outline = deck_outline.build(lines, bh, dem, profiles)
+    deck_outline.switch_off_parapets(lines, outline)
+    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th, outline) for lod in LODS}
+    rep.counts["deck_outline"] = {
+        "decks": len(outline.rows),
+        "railing_runs": len(outline.runs),
+        "railing_m": round(sum(float(np.hypot(*np.diff(x, axis=0).T).sum()) for _, x, _ in outline.runs)),
+        "holes_paved": len(outline.fills),
+    }
     for lod, per_tile in per_lod.items():
+        deck_outline.add_to_tiles(per_tile, outline)
         slabs.add_to_tiles(per_tile, slab_list, lod)
         steps.add_to_tiles(per_tile, step_list, lod, LOD_CELL[lod])
     rep.counts["deck_slabs"] = {
@@ -461,7 +473,16 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
 
     sim_globals = sim_pack.write(
-        ctx, out, lines, bh, th, dem, rep, prep.b["fp"].to_numpy(), profiles.portals if profiles else None
+        ctx,
+        out,
+        lines,
+        bh,
+        th,
+        dem,
+        rep,
+        prep.b["fp"].to_numpy(),
+        profiles.portals if profiles else None,
+        [st.xz for st in step_list if st.source != "portal"],
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

@@ -67,6 +67,7 @@ class Profiles:
     row: np.ndarray | None = None  # per line: its row in the prepared line table
     paths: Profiles | None = None  # footways and paths, graded where no road or track grades the ground
     humps: int = 0  # humps and dips flattened (pack/flatten.py)
+    mouth_dips: int = 0  # tunnel mouths lowered under the ground over their tube (_headroom)
     aprons: list | None = None  # deck ends a ground line continues: [x, z, deck height, half width]
 
     def __len__(self) -> int:
@@ -150,6 +151,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
         if not paths and flat_ok[i]:  # streets and tracks run on an even grade (pack/flatten.py)
             humps += flatten.flatten(h[s : s + n], STEP_M)
     portal = None
+    dips = 0
     if paths:
         P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
         P.rail = is_rail
@@ -164,12 +166,18 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
             seg = h[start[i] : start[i] + count[i]]
             for at_end in (False, True):
                 if (pe[i] if at_end else ps[i]) and len(seg) >= 2:
+                    # roads only: tracks run level into their mouth (_approach flat), and dipping
+                    # them put humps into the rails by the metro mouths
+                    cap = float("inf") if is_rail[i] else _headroom(geoms[i], at_end, dem, False)
+                    if np.isfinite(cap):
+                        dips += _dip(seg, at_end, cap, float(grade_max[i]))
                     _approach(seg, at_end, float(grade_max[i]), flat=bool(grade_max[i] == RAIL_GRADE_MAX))
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
     P.portals = _portals(lines, P)
     P.humps = humps
+    P.mouth_dips = dips
     return P
 
 
@@ -200,6 +208,44 @@ APPROACH_M = 60.0
 RAIL_LEVEL_M = 16.0  # a track runs level this far before its tunnel mouth (user, 2026-12-04) ...
 RAIL_EASE_M = 16.0  # ... and eases back to its approach grade over this distance
 PORTAL_APRON_M = 6.0  # graded ground past a tunnel mouth (at least one terrain cell)
+
+
+HEADROOM_BEHIND_M = (6.0, 24.0)  # the ground over the tube this far past the mouth ...
+HEADROOM_COVER_M = 0.5  # ... stands at least the opening's height and this above the mouth's level
+DIP_MAX_M = 5.0  # a mouth is lowered at most this much (more: a tunnel tag starting in an open trough)
+
+
+def _headroom(g, at_end: bool, dem: Grid, rail: bool) -> float:
+    """Highest level of a tunnel mouth at the end of line `g` (m): the opening fits under the ground
+    over the tube behind it. On flat ground the profile drapes on the surface, so the Těšnov tunnel's
+    mouth stood at street level and its headwall and backfill rose 5 m over the junction it runs
+    under (user 2026-12-07). Hillside tunnels have high ground behind: no limit."""
+    from .portals import HEIGHT, KIND_RAIL, KIND_ROAD
+
+    L = float(shapely.length(g))
+    if L < 2.0:
+        return float("inf")
+    a, b = (L, L - 1.0) if at_end else (0.0, 1.0)
+    p0, p1 = shapely.line_interpolate_point(g, a), shapely.line_interpolate_point(g, b)
+    dx, dz = shapely.get_x(p0) - shapely.get_x(p1), shapely.get_y(p0) - shapely.get_y(p1)
+    dl = float(np.hypot(dx, dz)) or 1.0
+    s = np.arange(HEADROOM_BEHIND_M[0], HEADROOM_BEHIND_M[1] + 0.1, 2.0)
+    over = sample_dem(dem, shapely.get_x(p0) + dx / dl * s, shapely.get_y(p0) + dz / dl * s)
+    if not np.isfinite(over).any():
+        return float("inf")
+    return float(np.nanmin(over)) - HEIGHT[KIND_RAIL if rail else KIND_ROAD] - HEADROOM_COVER_M
+
+
+def _dip(seg: np.ndarray, at_end: bool, cap: float, grade: float) -> bool:
+    """The profile no higher than `cap` at the mouth, falling to it at most at `grade` (in place);
+    True if it was lowered."""
+    v = seg[::-1] if at_end else seg  # v[0] is the mouth
+    cap = max(cap, float(v[0]) - DIP_MAX_M)
+    if v[0] <= cap:
+        return False
+    lim = cap + grade * STEP_M * np.arange(len(v))
+    np.minimum(v, lim, out=v)
+    return True
 
 
 def _approach(seg: np.ndarray, at_end: bool, grade: float, flat: bool = False) -> None:

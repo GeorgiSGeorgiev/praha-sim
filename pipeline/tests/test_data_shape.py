@@ -37,7 +37,8 @@ CLIFF_REACH_M, CLIFF_RUN_M, CLIFF_RISE_M = 4.0, 5.0, 3.5  # one LOD 0 cell climb
 ALLOWED_CLIFFS = 0.004  # share of street samples with a bare cliff beside them (ratchet; pilot 243 of 100380)
 DECK_JOIN_M = 1.5  # a ground line ending this close to a deck end continues it
 DECK_STEP_M = 0.5  # deck end and ground this far apart: a jump
-ALLOWED_DECK_STEPS = 0.05  # share of deck ends (ratchet; pilot 15 of 365, worst the Bubny deck 8.2 m)
+# share of deck ends (ratchet; pilot 2026-12-08: 19 of 365 after side-by-side blending, worst -534,1608 2.7 m)
+ALLOWED_DECK_STEPS = 0.053
 STREET_MAX_CLS = 7  # motorway ... residential
 CLIFF_MAX_CLS = 9  # ...and service ways for the cliff check (east wall of the main station's track field)
 

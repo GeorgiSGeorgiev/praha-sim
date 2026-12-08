@@ -322,10 +322,20 @@ def shape_terrain(
     return changed + trenches(portals, h, x, z, cell)
 
 
-def trenches(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float = 0.0) -> int:
+def trenches(
+    portals: list[Portal],
+    h: np.ndarray,
+    x: np.ndarray,
+    z: np.ndarray,
+    cell: float = 0.0,
+    roads: np.ndarray | None = None,
+) -> int:
     """The approach in front of each headwall exactly at track level, out to the wing walls (in place).
     Run again after the terraces: a wall found beside the approach lifted it into spikes in front of
-    the Letná tunnel mouth, and the road climbed into the opening (user 2026-12-07)."""
+    the Letná tunnel mouth, and the road climbed into the opening (user 2026-12-07). `roads`: vertices
+    on a road's carriageway at an underpass (grading.roads_on_their_level); outside the opening the
+    trench leaves them (its cell of margin cut the main road beside the Vyšehrad road tunnel 6.7 m
+    deep, user 2026-12-08)."""
     # floors first: a neighbouring approach's floor rising away from its own mouth overwrote this
     # mouth's trench (two rail mouths 20 m apart at 1124, 1986: 2.6 m)
     n = sum(_floor(p, h, x, z) for p in portals if np.isfinite(p.track))
@@ -338,6 +348,8 @@ def trenches(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray,
             margin = p.wall_off - p.half - 0.1 if p.walled else max(CUT_SIDE_M if p.cover else 0.5, cell)
             core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + margin)
             core &= np.abs(h - p.track) > 0.01
+            if roads is not None and p.under:
+                core &= ~(roads & (side > p.half + 0.5))
             h[core] = p.track
             n += int(core.sum())
     return n + _twin_medians(portals, h, x, z)

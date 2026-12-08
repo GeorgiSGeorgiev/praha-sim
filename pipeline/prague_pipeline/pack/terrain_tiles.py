@@ -87,8 +87,13 @@ def tile_terrain(
         # last of the ground passes: the approach stays at the mouth's level. A terrace beside it lifted
         # spikes in front of the Letná mouth, and the apron of the street deck over the Blanka mouths
         # at Sparta raised a hump 2-3 m high in front of them (user 2026-12-07)
+        from .grading import roads_on_their_level
         from .portals import trenches
 
-        trenches(profiles.portals, h, x, z, cell)
+        # roads at an underpass lie on their own profile (a terrace or a wall's level beside them made
+        # the streets over the Těšnov tram tube humpy, user 2026-12-08); the trenches cut after
+        roads = np.zeros(len(h), dtype=bool)
+        roads_on_their_level(profiles, h, x, z, cell, roads)
+        trenches(profiles.portals, h, x, z, cell, roads)
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

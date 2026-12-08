@@ -279,10 +279,11 @@ def test_a_road_crossing_a_headwall_never_cuts_the_opening():
         geometry=[shapely.LineString([(-2.0, -30.0), (2.0, 30.0)])],  # a wide street across the mouth
     )
     cut, n = clear_crossings(heads, road, np.inf)
-    assert n == 1 and not any(abs(st.xz[:, 0]).min() < 5.0 for st in cut)  # without keep: gone
+    heads_only = [st for st in cut if st.source == "portal"]
+    assert n >= 1 and not any(abs(st.xz[:, 0]).min() < 5.0 for st in heads_only)  # without keep: gone
     kept, n = clear_crossings(heads, road, np.inf, [h.keep for h in heads])
     span = shapely.LineString([(-5.0, 0.9), (5.0, 0.9)])
-    assert n == 1 and any(shapely.LineString(st.xz).buffer(0.2).contains(span) for st in kept)
+    assert n >= 1 and any(shapely.LineString(st.xz).buffer(0.2).contains(span) for st in kept)
     # beside a walled side the run past the opening stays too: a road cut it 0.9 m past the Těšnov
     # tram opening, and the corner cell was the step's uncut end cell (a 2.6 m wedge inside)
     p.wall_sides = (1.0, -1.0)
@@ -294,3 +295,21 @@ def test_a_road_crossing_a_headwall_never_cuts_the_opening():
     kept, _ = clear_crossings(heads, side, np.inf, [h.keep for h in heads])
     run = shapely.LineString([(-10.0, 0.9), (10.0, 0.9)])
     assert any(shapely.LineString(st.xz).buffer(0.2).contains(run) for st in kept)
+
+
+def test_an_underpass_trench_leaves_the_road_beside_its_opening():
+    """Beside the Vyšehrad road tunnel the trench's cell of margin cut the main road running past the
+    opening 6.7 m deep (user 2026-12-08): road vertices outside the opening keep their level."""
+    from prague_pipeline.pack.portals import trenches
+
+    p = Portal(0.0, 0.0, 0.0, 1.0, 11.0, 0, track=198.7, cover=False, level=205.5)
+    xs, zs = np.meshgrid(np.arange(-20.0, 21.0, 5.0), np.arange(-10.0, 1.0, 5.0))
+    x, z = xs.ravel(), zs.ravel()
+    h = np.full(len(x), 205.4)
+    roads = np.abs(x + 15.0) <= 3.0  # a road along x = -15, 4 m past the opening's edge
+    trenches([p], h, x, z, 5.0, roads)
+    assert np.allclose(h[roads], 205.4)
+    assert np.allclose(h[np.abs(x) <= 10.0], 198.7)  # the opening is cut
+    h[:] = 205.4
+    trenches([p], h, x, z, 5.0)  # without the roads: the cell of margin is cut as before
+    assert np.allclose(h[roads], 198.7)

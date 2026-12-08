@@ -208,3 +208,65 @@ def test_a_path_on_the_bank_above_a_road_keeps_its_level_in_the_road_blend():
     h = grading.sample_dem(dem, x, z)
     grading.grade(P, h, x, z, 10.0)
     assert np.allclose(h, 200 + 0.6 * 14, atol=0.6)
+
+
+def _street_and_tube():
+    """An underpass mouth at the origin, its tube running to +z; a street crossing over it 6 m behind
+    the headwall (along x, graded 2 m under the crown) and a track beside (x = 20, at 180 m)."""
+    from prague_pipeline.pack.portals import Portal
+
+    geoms = np.array([LineString([(-60, 6), (60, 6)]), LineString([(20, -60), (20, 60)])])
+    length = shapely.length(geoms)
+    count = (np.ceil(length / grading.STEP_M).astype(int) + 1).clip(2)
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    h = np.r_[np.full(count[0], 186.0), np.full(count[1], 180.0)]
+    P = grading.Profiles(geoms, np.array([3.75, 1.5]), start, count, length, h, shapely.STRtree(geoms))
+    P.rail = np.array([False, True])
+    p = Portal(0.0, 0.0, 0.0, 1.0, 4.5, 1, track=183.0, cover=False, level=189.0)
+    P.portals = [p]
+    return P, p
+
+
+def test_a_street_over_an_underpass_lies_flat_over_the_crown_and_eases_back():
+    """Těšnov (user 2026-12-08): the street right behind the tram mouth was graded under the tube's
+    crown; it is raised over the tube and eases back at UNDER_RAISE_GRADE, the track stays."""
+    from prague_pipeline.pack.portals import DECK_M
+
+    P, p = _street_and_tube()
+    out = grading.raise_roads_over_underpasses(P)
+    assert out["roads"] == 1
+    road, track = _profile(P, 0), _profile(P, 1)
+    s = np.arange(len(road)) * grading.STEP_M - 60.0  # x along the street
+    need = p.crown + DECK_M
+    over = np.abs(s) <= p.half + 1.2 + 3.75
+    assert np.allclose(road[over], need)  # flat over the tube
+    assert np.abs(np.diff(road)).max() / grading.STEP_M <= grading.UNDER_RAISE_GRADE + 1e-9
+    assert road[0] == 186.0 and road[-1] == 186.0 and (track == 180.0).all()
+
+
+def test_near_an_underpass_the_carriageway_takes_the_roads_level_not_the_terrace():
+    P, p = _street_and_tube()
+    xs, zs = np.meshgrid(np.arange(-30.0, 31.0, 5.0), np.arange(-10.0, 21.0, 5.0))
+    x, z = xs.ravel(), zs.ravel()
+    h = np.where(np.arange(len(x)) % 2 == 0, 189.0, 186.0)  # terrace and street levels alternating
+    n = grading.roads_on_their_level(P, h, x, z, 5.0)
+    assert n > 0
+    on_road = (np.abs(z - 6.0) <= 3.75 + 0.75 * 5.0) & (np.abs(x - 20.0) - 1.5 > np.abs(z - 6.0) - 3.75)
+    assert np.allclose(h[on_road], 186.0)  # under the headwall top: the margin over the tube too
+    beside_track = np.abs(x - 20.0) <= 1.5
+    assert not np.allclose(h[beside_track], 186.0)  # the track's own vertices are left alone
+
+
+def test_over_the_tube_a_higher_road_alongside_keeps_its_margin_off_the_backfill():
+    """Těšnov north mouth: a street alongside the tube at the higher level claimed the backfill's
+    vertices beside it, 2.25 m over the headwall top. Its carriageway still lies on its profile."""
+    P, p = _street_and_tube()
+    P.h[: P.count[0]] = p.top + 3.0
+    xs, zs = np.meshgrid(np.arange(-30.0, 31.0, 5.0), np.arange(-10.0, 21.0, 5.0))
+    x, z = xs.ravel(), zs.ravel()
+    h = np.full(len(x), p.top)
+    grading.roads_on_their_level(P, h, x, z, 5.0)
+    margin_over_tube = (np.abs(x) <= p.half) & (z >= 0) & (np.abs(z - 6.0) > 3.75)
+    carriageway = (np.abs(z - 6.0) <= 3.75) & (np.abs(x) <= 15)
+    assert margin_over_tube.any() and np.allclose(h[margin_over_tube], p.top)
+    assert np.allclose(h[carriageway], p.top + 3.0)

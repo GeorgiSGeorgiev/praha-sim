@@ -195,6 +195,9 @@ def run(ctx: Context) -> StageReport:
     rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf, wb)
     # roads run straight under decks (no DTM hump) and decks clear a van over them (pack/underpass.py)
     rep.counts["underpass"] = underpass.lower_roads_under_decks(profiles, lines, bh, dem)
+    # streets crossing right behind an underpass headwall lie over the tube's crown (pack/grading.py);
+    # before the deck ends meet, so a deck end never stands off the street going on
+    rep.counts["roads_over_underpasses"] = grading.raise_roads_over_underpasses(profiles)
     rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
@@ -474,7 +477,8 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["passages.json"] = write_json({"version": 1, "passages": pas}, out / "passages.json")
 
     rep.outputs["wallGates.json"] = write_json(gates_doc, out / "wallGates.json")
-    ent_doc, ent_counts = extras.entrances(ctx, prep.b["fp"].to_numpy(), ways, dem)
+    fp_all = prep.b["fp"].to_numpy()
+    ent_doc, ent_counts = extras.entrances(ctx, fp_all, ways, dem, passages.openings(pas, fp_all))
     rep.counts["entrances"] = ent_counts
     rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
 

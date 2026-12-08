@@ -20,6 +20,9 @@ export const HALF_GAUGE: Record<number, number> = {
 // plus walkways, about 5.5 m clear
 export const PORTAL_H_ROAD = 5.5;
 export const PORTAL_H_RAIL = 7.0;
+// an underpass's opening fits under the street over it, never lower than this (pack/portals.py MIN_OPEN)
+export const PORTAL_MIN_ROAD = 4.2;
+export const PORTAL_MIN_RAIL = 4.6;
 export const PORTAL_W_RAIL = 5.8;
 export const PORTAL_SIDE_ROAD = 2.0; // walkways and kerbs beside the carriageway inside the tube
 

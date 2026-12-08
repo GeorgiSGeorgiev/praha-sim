@@ -14,6 +14,8 @@ import {
   PARAPET_T,
   PORTAL_H_RAIL,
   PORTAL_H_ROAD,
+  PORTAL_MIN_RAIL,
+  PORTAL_MIN_ROAD,
   outlineParapet,
   parapets,
   PORTAL_SIDE_ROAD,
@@ -34,6 +36,8 @@ export interface Mouth {
   dz: number;
   w: number;
   h: number;
+  /** Least clearance at the crown when the opening fits under a street (an underpass). */
+  minH?: number;
   /** Ground height over the tunnel just inside the mouth (the headwall reaches above it). */
   hill: number;
   /** Tracks into the tube (LOD 0): offset right of the centre, half gauge, rail top above y. */
@@ -119,6 +123,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
     let along = -Infinity;
     let y = Infinity;
     let h = 0;
+    let minH = 0;
     let hill = -Infinity;
     const tracks: TubeTrack[] = [];
     for (const m of group) {
@@ -128,6 +133,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       along = Math.max(along, (m.x - a.x) * dx + (m.z - a.z) * dz); // the face at the deepest mouth
       y = Math.min(y, m.y);
       h = Math.max(h, m.h);
+      minH = Math.max(minH, m.minH ?? m.h);
       hill = Math.max(hill, m.hill);
     }
     const mid = (lo + hi) / 2;
@@ -144,6 +150,7 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
       dz,
       w: hi - lo,
       h,
+      minH,
       hill,
       tracks,
     });
@@ -377,13 +384,14 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         const y = heightAt(g, xs[a]!, zs[a]!) + lift;
         const hill = heightAt(g, xs[a]! + (dx / l) * 5, zs[a]! + (dz / l) * 5);
         const tracks = railHalf(i) ? [{ u: 0, half: railHalf(i), top: railTop }] : [];
-        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h, hill, tracks });
+        const minH = L.kind[i] === LINE_KIND.rail ? PORTAL_MIN_RAIL : PORTAL_MIN_ROAD;
+        mouths.push({ x: xs[a]!, y, z: zs[a]!, dx: dx / l, dz: dz / l, w, h, minH, hill, tracks });
       }
     }
   }
   alignMouths(mouths, tunnelEnds);
   for (const p of clusterPortals(mouths))
-    tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill, p.tracks);
+    tunnelPortal(bridges, p.x, p.y, p.z, p.dx, p.dz, p.w, p.h, p.hill, p.tracks, p.minH);
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();

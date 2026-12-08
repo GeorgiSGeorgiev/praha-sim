@@ -14,6 +14,11 @@ const WALL_T = 0.9; // headwall thickness
 const SIDE_M = 1.2; // headwall beyond the opening on each side
 const ABOVE_M = 0.3; // headwall above the hillside over the tube
 const COVER_M = 2.0; // ground over the crown behind the headwall (pack/portals.py COVER_M)
+// an underpass (the ground just inside lies clearly under crown + cover: a street, no hill) fits its
+// opening under that ground less a slab, never below minH; the headwall's top is the street (pack/portals.py
+// Portal.crown). The Těšnov tram underpass stood as a 9 m wall over the junction (user 2026-12-08)
+const DECK_M = 0.8;
+const UNDER_M = 1.0; // the ground inside this much under crown + cover makes an underpass
 // depth of the drawn tube (walls, vault and floor), closed by a dark plug. The terrain inside it, between
 // the track and the crown, is dropped by the ground shader (tiles/portal-mask.ts PORTAL_TUBE_M, keep
 // equal): before, the 10 m terrain grid sloped up through the tube and grass showed in the arch.
@@ -83,6 +88,7 @@ export function tunnelPortal(
   h: number,
   hill: number,
   tracks: TubeTrack[] = [],
+  minH = h,
 ): void {
   const rx = -dz; // right of the approach, looking into the tunnel
   const rz = dx;
@@ -92,10 +98,12 @@ export function tunnelPortal(
     pz + rz * u + dz * along,
   ];
   const half = w / 2;
-  const spring = py + h * 0.62; // the arch springs here; a half ellipse up to the crown
-  const crown = py + h;
+  const under = hill < py + h + COVER_M - UNDER_M;
+  const open = under ? Math.min(h, Math.max(minH, hill - DECK_M - py)) : h;
+  const spring = py + open * 0.62; // the arch springs here; a half ellipse up to the crown
+  const crown = py + open;
   // the headwall meets the hill raised over the tube (pack/portals.py): crown plus the cover
-  const top = Math.max(hill + ABOVE_M, crown + COVER_M);
+  const top = Math.max(hill + ABOVE_M, crown + (under ? DECK_M : COVER_M));
   const foot = py - 1.5;
   const outer = half + SIDE_M;
   const front: V = [-dx, 0, -dz];

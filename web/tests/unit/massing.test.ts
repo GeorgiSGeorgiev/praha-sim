@@ -227,4 +227,17 @@ describe('3D tunnel portal', () => {
       if (Math.abs(b.position[i + 1]! - 10.06) < 0.01) floor.push(b.position[i]!);
     expect(Math.max(...floor)).toBeCloseTo(0.15, 2);
   });
+
+  it('fits an underpass opening under the street over it (Těšnov, user 2026-12-08)', async () => {
+    const { tunnelPortal } = await import('../../src/render/worker/tunnel-portal');
+    const { Mesh } = await import('../../src/render/worker/ribbon-mesh');
+    const top = (hill: number, minH = 4.6) => {
+      const m = new Mesh();
+      tunnelPortal(m, 0, 10, 0, 1, 0, 6, 7, hill, [], minH);
+      return Math.max(...Array.from(m.take()!.position).filter((_, i) => i % 3 === 1));
+    };
+    expect(top(15.5)).toBeCloseTo(15.8, 3); // street 5.5 m over the track: 4.7 m opening, wall at the street
+    expect(top(13)).toBeCloseTo(10 + 4.6 + 0.8, 3); // never lower than the least clearance
+    expect(top(25)).toBeCloseTo(25.3, 3); // a hill over the tube: as before
+  });
 });

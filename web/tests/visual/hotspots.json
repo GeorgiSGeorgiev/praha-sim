@@ -360,6 +360,302 @@
       "d": 300,
       "h": 20,
       "p": 30
+    },
+    {
+      "name": "finish-01-station-wall-e",
+      "x": 1013,
+      "z": 786,
+      "d": 60,
+      "h": 270,
+      "p": 20
+    },
+    {
+      "name": "finish-01-station-wall-n",
+      "x": 911,
+      "z": 899,
+      "d": 60,
+      "h": 90,
+      "p": 20
+    },
+    {
+      "name": "finish-02-vitkov-wall-a",
+      "x": 2281,
+      "z": -311,
+      "d": 50,
+      "h": 180,
+      "p": 15
+    },
+    {
+      "name": "finish-02-vitkov-wall-b",
+      "x": 2015,
+      "z": -223,
+      "d": 60,
+      "h": 180,
+      "p": 15
+    },
+    {
+      "name": "finish-03-letna-plain",
+      "x": -250,
+      "z": -1000,
+      "d": 150,
+      "h": 180,
+      "p": 35
+    },
+    {
+      "name": "finish-03-letna-pit",
+      "x": -493,
+      "z": -1190,
+      "d": 250,
+      "h": 0,
+      "p": 45
+    },
+    {
+      "name": "finish-04-sparta-portal",
+      "x": -607,
+      "z": -1238,
+      "d": 50,
+      "h": 190,
+      "p": 25
+    },
+    {
+      "name": "finish-04-sparta-portal-b",
+      "x": -655,
+      "z": -1096,
+      "d": 50,
+      "h": 20,
+      "p": 20
+    },
+    {
+      "name": "finish-05-stefanik-north",
+      "x": 390,
+      "z": -880,
+      "d": 60,
+      "h": 160,
+      "p": 35
+    },
+    {
+      "name": "finish-05-stefanik-light",
+      "x": 400,
+      "z": -860,
+      "d": 30,
+      "h": 160,
+      "p": 20
+    },
+    {
+      "name": "finish-05-cechuv-junction",
+      "x": -300,
+      "z": -718,
+      "d": 90,
+      "h": 30,
+      "p": 28
+    },
+    {
+      "name": "finish-06-letna-wall",
+      "x": 300,
+      "z": -870,
+      "d": 50,
+      "h": 340,
+      "p": 8
+    },
+    {
+      "name": "finish-06-letna-wall-e",
+      "x": 420,
+      "z": -890,
+      "d": 50,
+      "h": 330,
+      "p": 8
+    },
+    {
+      "name": "finish-07-letna-portal",
+      "x": 390,
+      "z": -906,
+      "d": 40,
+      "h": 200,
+      "p": 20
+    },
+    {
+      "name": "finish-08-cechuv-south",
+      "x": -330,
+      "z": -530,
+      "d": 50,
+      "h": 0,
+      "p": 30
+    },
+    {
+      "name": "finish-09-river-road",
+      "x": 350,
+      "z": -850,
+      "d": 60,
+      "h": 250,
+      "p": 15
+    },
+    {
+      "name": "finish-11-castle-cupolas",
+      "x": -1480,
+      "z": -378,
+      "d": 160,
+      "h": 180,
+      "p": 15
+    },
+    {
+      "name": "finish-13-tesnov",
+      "x": 1130,
+      "z": -680,
+      "d": 70,
+      "h": 300,
+      "p": 30
+    },
+    {
+      "name": "finish-15-jirasek-east",
+      "x": -520,
+      "z": 1320,
+      "d": 70,
+      "h": 270,
+      "p": 25
+    },
+    {
+      "name": "finish-15-jirasek-top",
+      "x": -520,
+      "z": 1318,
+      "d": 70,
+      "h": 0,
+      "p": 85
+    },
+    {
+      "name": "finish-17-hlavkuv-north",
+      "x": 1130,
+      "z": -860,
+      "d": 40,
+      "h": 180,
+      "p": 25
+    },
+    {
+      "name": "finish-18-bubny",
+      "x": 1227,
+      "z": -1830,
+      "d": 90,
+      "h": 270,
+      "p": 20
+    },
+    {
+      "name": "finish-r3-1-palacky-quay",
+      "x": -545,
+      "z": 1615,
+      "d": 70,
+      "h": 20,
+      "p": 10
+    },
+    {
+      "name": "finish-r3-1-palacky-quay-b",
+      "x": -530,
+      "z": 1640,
+      "d": 70,
+      "h": 160,
+      "p": 12
+    },
+    {
+      "name": "finish-r3-2-under-letna",
+      "x": -430,
+      "z": -640,
+      "d": 60,
+      "h": 250,
+      "p": 40
+    },
+    {
+      "name": "finish-r3-3-under-letna",
+      "x": -330,
+      "z": -712,
+      "d": 70,
+      "h": 240,
+      "p": 35
+    },
+    {
+      "name": "finish-r3-5-vinohrady-portals",
+      "x": 870,
+      "z": 920,
+      "d": 70,
+      "h": 135,
+      "p": 25
+    },
+    {
+      "name": "finish-open-naplavka",
+      "x": -464,
+      "z": 2204,
+      "d": 60,
+      "h": 0,
+      "p": 30
+    },
+    {
+      "name": "finish-open-letna-notch",
+      "x": 240,
+      "z": -870,
+      "d": 40,
+      "h": 10,
+      "p": 12
+    },
+    {
+      "name": "finish-open-letna-spikes",
+      "x": 420,
+      "z": -875,
+      "d": 60,
+      "h": 160,
+      "p": 30
+    },
+    {
+      "name": "finish-open-teeth-3180",
+      "x": 3180,
+      "z": -535,
+      "d": 60,
+      "h": 0,
+      "p": 20
+    },
+    {
+      "name": "finish-open-teeth-1064",
+      "x": 1064,
+      "z": 738,
+      "d": 60,
+      "h": 0,
+      "p": 20
+    },
+    {
+      "name": "finish-open-vysehrad-portal",
+      "x": -357,
+      "z": 2688,
+      "d": 60,
+      "h": 180,
+      "p": 25
+    },
+    {
+      "name": "finish-r4-tesnov-user",
+      "x": 1140,
+      "z": -520,
+      "d": 110,
+      "h": 20,
+      "p": 40
+    },
+    {
+      "name": "finish-r4-tesnov-south",
+      "x": 1150,
+      "z": -560,
+      "d": 80,
+      "h": 0,
+      "p": 20
+    },
+    {
+      "name": "finish-r4-tesnov-west",
+      "x": 1150,
+      "z": -560,
+      "d": 80,
+      "h": 90,
+      "p": 25
+    },
+    {
+      "name": "finish-r4-tesnov-top",
+      "x": 1150,
+      "z": -570,
+      "d": 120,
+      "h": 0,
+      "p": 85
     }
   ]
 }

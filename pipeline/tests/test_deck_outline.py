@@ -126,3 +126,15 @@ def test_a_narrow_notch_between_forking_lanes_is_paved_with_no_railing_in_it():
     wedge = shapely.Point(50, 6.9)  # in the 3.75 m gap between the carriageway (edge z 5) and the lane
     assert any(shapely.Polygon(r).distance(wedge) < 1.0 for r, _ in o.fills)
     assert all(shapely.LineString(xz).distance(wedge) > 1.0 for _, xz, _h in o.runs)
+
+
+def test_a_gap_between_lanes_inside_the_outline_is_paved():
+    """Jiráskův most (user 2026-12-08): the outline closes a 2.5 m gap between the carriageway and the
+    pavement, so no railing stands there, and the gap is paved, not left open to the water."""
+    lines, bh = _decks()
+    lines.loc[1, "geometry"] = shapely.LineString([(-110, 9), (110, 9)])  # pavement 7.5 .. 10.5
+    o = do.build(lines, bh, _dem(), None)
+    paved = shapely.union_all([shapely.Polygon(c) for c, _ in o.fills])
+    gap = shapely.box(-100, 5.2, 100, 7.3)
+    assert shapely.area(shapely.intersection(paved, gap)) > 0.95 * gap.area
+    assert all(np.isfinite(h).all() for _, h in o.fills)

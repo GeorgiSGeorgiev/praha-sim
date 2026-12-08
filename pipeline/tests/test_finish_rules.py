@@ -96,3 +96,36 @@ def test_a_mouth_under_flat_ground_dips_below_it_at_the_grade_limit():
     _dip(w, False, 150.0, 0.08)  # a tunnel tag starting in an open trough: at most DIP_MAX_M
     assert w[0] == 190.0 - DIP_MAX_M
     assert not _dip(np.full(10, 180.0), True, 186.0, 0.08)  # already low enough
+
+
+def test_wall_pieces_join_under_a_bridge_deck():
+    """The quay wall goes on under a bridge (Palackého most, user 2026-12-08): pieces 60 m apart are one
+    wall when a deck passes over the gap, and stay two without one (no DEM given)."""
+    from prague_pipeline.pack.steps import Step, _join
+
+    def piece(x0, x1):
+        xz = np.column_stack([np.linspace(x0, x1, 6), np.zeros(6)])
+        return Step(xz, np.full(6, 197.0), np.full(6, 188.0), "osm_wall")
+
+    pieces = [piece(0, 50), piece(110, 160)]
+    deck = shapely.box(70, -15, 90, 15)
+    assert len(_join(pieces, decks=deck)) == 1
+    assert len(_join(pieces)) == 2
+    assert len(_join(pieces, decks=shapely.box(70, 20, 90, 40))) == 2  # a deck beside the gap
+
+
+def test_deck_apron_stops_at_a_wall():
+    """A deck end's apron raises the ground at its height on its own side of a quay wall only (the
+    Palackého most apron raised a mound on the Náplavka side, user 2026-12-08)."""
+    from types import SimpleNamespace
+
+    from prague_pipeline.pack.grading import deck_aprons
+    from prague_pipeline.pack.steps import Step, Terrace
+
+    wall = Step(np.array([[0.0, -50.0], [0.0, 50.0]]), np.full(2, 197.0), np.full(2, 188.0), "osm_wall")
+    P = SimpleNamespace(aprons=[[3.0, 0.0, 197.0, 8.0]])
+    x = np.array([5.0, -5.0])
+    z = np.zeros(2)
+    h = np.array([196.0, 188.0])
+    deck_aprons(P, h, x, z, 5.0, Terrace([wall]))
+    assert h[0] == 197.0 and h[1] == 188.0

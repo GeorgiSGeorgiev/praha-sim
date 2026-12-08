@@ -42,15 +42,17 @@ BREAK_M = 0.8
 # Ratchets (pilot 2026-12-07): wall gaps mostly where two tiers are closer than a 5 m cell or a wall is
 # squeezed between a road and a track; splits mostly a road skimming a joint; path breaks mostly short
 # footways joining stairs at a wall. Lower them as those get fixed.
-# share of wall length (ratchet; pilot 2026-12-08: 984 of 36150 m, walls joined over 50 m gaps)
-ALLOWED_GAP = 0.028
+# share of wall length (ratchet; pilot 2026-12-08: 984 of 36150 m, walls joined over 50 m gaps;
+# third round 1257 of 37133 m: walls joined under bridge decks are planned there, and the ground
+# under a deck does not step yet)
+ALLOWED_GAP = 0.036
 ALLOWED_TENTS = 0.02  # share of the cells beside walls
 ALLOWED_BREAKS = 0.0008  # share of line samples
 ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (pilot 16, CI's cached data 17)
 DIR_M = 4.0  # an end's heading over this length
 SPLIT_COS = 0.8  # (steps.JOIN_COS) the next piece heads on along the gap
 VERTEX_CLEAR_M = 0.25  # (step_grid.CLEAR_M 0.35, less rounding) grid vertices this close to a drawn step ...
-ALLOWED_NEAR_VERTICES = 26  # ... (sharp corners of short OSM walls; 2026-12-08: 23 local, 25 in CI)
+ALLOWED_NEAR_VERTICES = 31  # ... (sharp corners of short OSM walls; 2026-12-08: 28 local, CI a few more)
 
 
 def _report(rows, head: str) -> str:

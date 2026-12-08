@@ -45,6 +45,8 @@ SIMPLIFY_M = 0.25
 HOLE_FILL_M2 = 2000.0
 NOTCH_M = 10.0  # ... and so is a notch in its edge up to this wide (slip lanes forking at the bridgehead)
 MIN_FILL_M2 = 4.0
+PAVE_MIN_M2 = 1.0  # bare ground inside an outline smaller than this is not paved ...
+PAVE_THIN_M = 0.3  # ... nor thinner on average (the outline's simplification leaves slivers)
 KIND_SLAB, CLS_PAVED = 5, 1  # drawn like a slab (line kind 5), cls 1: road paving
 
 
@@ -156,24 +158,44 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
         closed = shapely.buffer(shapely.buffer(shape, NOTCH_M / 2), -NOTCH_M / 2)
         for part in shapely.get_parts(shapely.difference(closed, shape)):
             if part.geom_type == "Polygon" and MIN_FILL_M2 <= part.area < HOLE_FILL_M2:
-                c = np.asarray(shapely.simplify(part, SIMPLIFY_M).exterior.coords)[:-1, :2]
-                if len(c) >= 3:
-                    out.fills.append((c, deck_h(c, members)))
-                    shape = shapely.union(shape, part)
+                shape = shapely.union(shape, part)  # paved below with the rest of the bare ground
         shape = shapely.simplify(shape, SIMPLIFY_M)
         cls = CLS_RAILING if (kind[members] == ln.KIND_RAIL).all() else CLS_WALL
+        kept = []
         for poly in shapely.get_parts(shapely.orient_polygons(shape)):
             if poly.geom_type != "Polygon":
                 continue
-            for ring in [poly.exterior, *poly.interiors]:
-                if ring is not poly.exterior and shapely.area(shapely.Polygon(ring)) < HOLE_FILL_M2:
-                    c = np.asarray(ring.coords)[:-1, :2]
-                    if len(c) >= 3:
-                        out.fills.append((c, deck_h(c, members)))
-                    continue
+            big = [r for r in poly.interiors if shapely.area(shapely.Polygon(r)) >= HOLE_FILL_M2]
+            kept.append(shapely.Polygon(poly.exterior, big))
+            for ring in [poly.exterior, *big]:
                 out.runs.extend(
                     (cls, xz, h) for xz, h in _railing(ring, poly, members, deck_h, dem, ground_sets)
                 )
+        # everything inside the outline that no deck covers is paved: small holes, notches, and the
+        # gaps up to 2 x CLOSE_M between lanes that the outline closes over (water showed through a
+        # strip between the carriageway and the pavement at the Jiráskův most bridgehead, user 2026-12-08)
+        bare = shapely.difference(shapely.union_all(kept), shapely.union_all(pads[members]))
+        out.fills.extend((c, deck_h(c, members)) for c in _paving(bare))
+    return out
+
+
+def _paving(bare) -> list[np.ndarray]:
+    """Rings paving `bare` (holes in it split into triangles), dropping crumbs and slivers."""
+    out = []
+    for part in shapely.get_parts(bare):
+        if part.geom_type != "Polygon" or part.area < PAVE_MIN_M2:
+            continue
+        if 2 * part.area / part.length < PAVE_THIN_M:  # thinner than this on average
+            continue
+        pieces = (
+            [part]
+            if not len(part.interiors)
+            else shapely.get_parts(shapely.constrained_delaunay_triangles(part))
+        )
+        for q in pieces:
+            c = np.asarray(shapely.simplify(q, SIMPLIFY_M / 2).exterior.coords)[:-1, :2]
+            if len(c) >= 3:
+                out.append(c)
     return out
 
 

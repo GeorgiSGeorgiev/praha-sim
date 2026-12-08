@@ -83,6 +83,11 @@ class Portal:
     cover: bool = True  # raise a hill over the tube (False under a street, a yard or an embankment)
     level: float = float("nan")  # the terrace behind the headwall (m Bpv), see terrace_level
     walled: bool = False  # retaining walls line its approach (pack/approach.py) ...
+    wall_off: float = float("nan")  # the nearer approach wall's distance from the centre line
+    wall_sides: tuple = ()  # sides with an approach wall: 1.0 left, -1.0 right (looking into the tunnel)
+    wall_offs: tuple = ()  # ... and each one's distance from the centre line
+    wall_starts: tuple = ()  # ... each one's first point (x, z) as planned (pack/approach.py)
+    wall_lines: tuple = ()  # ... each one's final step line (steps.find, after the grid clearance) or None
     floor: tuple | None = None  # ... and between them the track's level (line, s, height, walls' reach, band)
     back: list | None = None  # the final step lines along the headwall's back (steps.find), hill on the left
 
@@ -255,7 +260,7 @@ def shape_terrain(
         # cutting in front: ground no higher than the track, out to the wing walls
         # (a tube under other lines gets a narrow trench only: the lines beside it keep their ground)
         # (walls along the approach: the cutting is inside them, the streets beside keep their ground)
-        cut_w = p.half + (0.2 if p.walled else CUT_SIDE_M if p.cover else 0.5)
+        cut_w = p.wall_off - 0.1 if p.walled else p.half + (CUT_SIDE_M if p.cover else 0.5)
         blend = 0.01 if p.walled else BLEND_M if p.cover else 3.0
         front = (along < WALL_T_M) & (along > -(CUT_M + blend)) & (side < cut_w + blend)
         if front.any():
@@ -295,7 +300,9 @@ def shape_terrain(
             new = h[idx] * (1 - wgt) + top * wgt
             if on_line is not None:
                 kept = on_line(x[idx], z[idx])
-                new[kept] = np.maximum(h[idx][kept], new[kept])
+                # (under a street a graded line keeps its own level: the terrace lifted the street
+                # beside the north Těšnov tram mouth 3 m where it ran onto it, user 2026-12-08)
+                new[kept] = h[idx][kept] if p.under else np.maximum(h[idx][kept], new[kept])
             changed += int((np.abs(new - h[idx]) > 0.01).sum())
             h[idx] = new
         # cover behind: from right behind the headwall, at least crown + cover over the tube
@@ -328,12 +335,15 @@ def trenches(portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray,
             side = np.abs((x - p.x) * -p.dz + (z - p.z) * p.dx)
             # at least one terrain cell past the opening: a narrower core left the corners beside it at
             # the bank's height, and the drawn ground leant up into the approach (Sparta, 2 m)
-            margin = 0.2 if p.walled else max(CUT_SIDE_M if p.cover else 0.5, cell)
+            margin = p.wall_off - p.half - 0.1 if p.walled else max(CUT_SIDE_M if p.cover else 0.5, cell)
             core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + margin)
             core &= np.abs(h - p.track) > 0.01
             h[core] = p.track
             n += int(core.sum())
     return n + _twin_medians(portals, h, x, z)
+
+
+WALL_DRIFT_M = 1.0  # a wall's final line stands at most this far past the planned one (step_grid)
 
 
 def _floor(p: Portal, h: np.ndarray, x: np.ndarray, z: np.ndarray) -> int:
@@ -343,20 +353,70 @@ def _floor(p: Portal, h: np.ndarray, x: np.ndarray, z: np.ndarray) -> int:
         return 0
     g, s, hp, reach, band = p.floor
     x0, z0, x1, z1 = g.bounds
-    w = max(p.half + 0.2, band)
+    inner = p.wall_off - 0.1 if np.isfinite(p.wall_off) else p.half + 0.2
+    # each side out to its own wall as drawn: step_grid moves a wall off the grid corners onto its
+    # upper side, 0.35 m at a time, and a detour can push the next stretch past another corner (the
+    # Těšnov east wall stood 0.8 m out): a corner outside the planned wall but inside the drawn one
+    # kept the street's level, and the trams rode a 1.3 m ramp in the cell along it (user 2026-12-08).
+    # Candidates out to the drift past the planned wall, then the final line's lower side decides.
+    from .step_grid import CLEAR_M
+
+    lines = p.wall_lines or (None,) * len(p.wall_sides)
+    side_in = {
+        sd: off + CLEAR_M - 0.01 + (WALL_DRIFT_M if wl is not None else 0.0)
+        for sd, off, wl in zip(p.wall_sides, p.wall_offs, lines, strict=True)
+    }
+    in_l, in_r = side_in.get(1.0, inner), side_in.get(-1.0, inner)
+    w = max(in_l, in_r, band)
     cand = np.flatnonzero((x > x0 - w) & (x < x1 + w) & (z > z0 - w) & (z < z1 + w))
     if not len(cand):
         return 0
     pts = shapely.points(x[cand], z[cand])
     d = shapely.distance(pts, g)
     at = shapely.line_locate_point(g, pts)
+    # the side of each point: left of the line (outward from the mouth) is side 1.0
+    a = shapely.line_interpolate_point(g, np.clip(at - 0.25, 0, g.length))
+    b = shapely.line_interpolate_point(g, np.clip(at + 0.25, 0, g.length))
+    ax, az = shapely.get_x(a), shapely.get_y(a)
+    left = (shapely.get_x(b) - ax) * (z[cand] - az) - (shapely.get_y(b) - az) * (x[cand] - ax) > 0
+    inner = np.where(left, in_l, in_r)
+    # where the final wall line is known, exactly the points on its lower side (out to the drift)
+    near = d < np.where(at <= reach, inner, band)
+    for sd, wl in zip(p.wall_sides, lines, strict=True):
+        if wl is None:
+            continue
+        mine = (left == (sd > 0)) & (at <= reach)
+        if mine.any():
+            near[mine] &= _below(wl, x[cand][mine], z[cand][mine]) | (d[mine] < band)
     # between the walls out to their end, then the track's own band on along the approach (past the
     # walls a terrace beside the street lifted the north Těšnov tracks 2 m)
     # (the first CUT_M stay the trench, flat at the mouth's level)
-    on = (d < np.where(at <= reach, p.half + 0.2, band)) & (at > CUT_M) & (at < g.length - 0.01)
+    on = near & (at > CUT_M) & (at < g.length - 0.01)
     v = cand[on]
     h[v] = np.interp(at[on], s, hp)
     return len(v)
+
+
+def _below(line, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Points on the lower side of a step line (steps.Step: the upper side is on its left)."""
+    pts = shapely.points(x, z)
+    at = shapely.line_locate_point(line, pts)
+    a = shapely.line_interpolate_point(line, np.maximum(at - 0.25, 0.0))
+    b = shapely.line_interpolate_point(line, np.minimum(at + 0.25, line.length))
+    ax, az = shapely.get_x(a), shapely.get_y(a)
+    return (shapely.get_x(b) - ax) * (z - az) - (shapely.get_y(b) - az) * (x - ax) < 0
+
+
+def same_opening(p: Portal, q: Portal) -> bool:
+    """Two mouths of one opening (trams in a road tunnel, Vyšehrad): parallel, headwalls in line, the
+    centres less than the narrower half width apart sideways. Not twins: each skipped its approach wall
+    on the other's side, the headwall step ended at the opening, and its uncut end cells sloped the
+    ground up across the opening (user 2026-12-08)."""
+    if p.dx * q.dx + p.dz * q.dz < TWIN_COS:
+        return False
+    ex, ez = q.x - p.x, q.z - p.z
+    lat = abs(ex * -p.dz + ez * p.dx)
+    return abs(ex * p.dx + ez * p.dz) <= TWIN_ALONG_M and lat < min(p.half, q.half)
 
 
 def _twins(portals: list[Portal]) -> list[tuple[Portal, Portal]]:
@@ -370,6 +430,8 @@ def _twins(portals: list[Portal]) -> list[tuple[Portal, Portal]]:
                 continue
             ex, ez = q.x - p.x, q.z - p.z
             lat = abs(ex * -p.dz + ez * p.dx)
+            if same_opening(p, q):
+                continue
             if abs(ex * p.dx + ez * p.dz) <= TWIN_ALONG_M and lat - p.half - q.half <= TWIN_GAP_M:
                 out.append((p, q))
     return out

@@ -16,6 +16,7 @@ from shapely.ops import substring
 
 from ..terrain import Grid
 from .grading import STEP_M, Profiles, sample_dem
+from .portals import same_opening
 
 APPROACH_MAX_M = 90.0  # walls run at most this far out from the mouth
 APPROACH_MIN_DROP_M = 0.5  # ... and end where the track is less than this below the ground beside
@@ -23,6 +24,8 @@ WALL_IN_M = 0.3  # the wall stands this far outside the opening's edge
 GROUND_PROBE_M = 3.0  # the ground beside: sampled this far outside the wall
 BEHIND_M = 6.0  # the wall starts this far behind the headwall (no uncut end cell at the joint)
 MOUTH_LINE_M = 3.0  # the approach line ends this close to the mouth
+SHARED_MAX_M = 6.0  # a line entering the same mouth widens the cutting by at most this past the opening
+CENTRE_MIN_M = 0.3  # a line this far off the portal's centre: walls and floor follow the centre
 NEIGHBOUR_M = 25.0  # no wall on the side of another mouth this close (twin tubes share a cutting)
 
 
@@ -73,19 +76,66 @@ def find(portals: list, P: Profiles | None, dem: Grid):
         tx, tz = tx / tl, tz / tl  # outward along the approach
         nx, nz = -tz, tx  # its left
         qx, qz = shapely.get_x(q), shapely.get_y(q)
-        off = p.half + WALL_IN_M
+        # the line's offset from the portal's centre at the mouth (> 0: on its left looking out): a
+        # portal over several tracks is centred between them, and walls laid out from one track stood
+        # inside the opening on one side, ground sloping across it (main station, Těšnov, user 2026-12-08)
+        lat0 = float((qx[0] - p.x) * p.dz - (qz[0] - p.z) * p.dx)
+        rail = P.rail if P.rail is not None else np.zeros(len(P.geoms), dtype=bool)
+        mouth = shapely.Point(p.x, p.z)
+        others = [
+            j
+            for j in P.tree.query(mouth, predicate="dwithin", distance=p.half + 1.0)
+            if j != i
+            and rail[j] == rail[i]
+            and min(shapely.distance(shapely.get_point(P.geoms[j], e), mouth) for e in (0, -1))
+            <= p.half + 1.0
+        ]
+        # ... only where several graded lines of its kind enter it: a single track in an opening widened
+        # by a stub stood 1.8 m off centre, its wall 3 m from it, and the Těšnov trams humped 1.3 m
+        if not others:
+            lat0 = 0.0
+        centre = g
+        if abs(lat0) > CENTRE_MIN_M:
+            centre = shapely.offset_curve(g, -lat0 if at_start else lat0)
+            if centre.is_empty or centre.geom_type != "LineString":
+                centre = g
+        Lc = centre.length
+        # other lines entering the same mouth (a service road beside the Těšnov trams ran on the wall
+        # line, half in the cutting: a 3.4 m jump along it, user 2026-12-08): the wall stands past them
+        mouth = shapely.Point(p.x, p.z)
+        shared = []
+        for j in P.tree.query(mouth, predicate="dwithin", distance=p.half + 1.0):
+            if j == i:
+                continue
+            gj = P.geoms[j]
+            for e in (0, -1):
+                end = shapely.get_point(gj, e)
+                if end.distance(mouth) <= p.half + 1.0:
+                    shared.append((end.x - p.x, end.y - p.z, float(P.half[j])))
         sides = 0
+        p.wall_sides = ()
+        p.wall_offs = ()
+        p.wall_starts = ()
+        p.wall_lines = ()
+        p.wall_off = p.half + WALL_IN_M
+        offs = []
         for sgn in (1.0, -1.0):
             # twin tubes: no wall between the mouths (their median is cut at track level)
             side_x, side_z = p.dz * sgn, -p.dx * sgn  # this side's normal at the mouth
+            off = p.half + WALL_IN_M
+            for ex, ez, hj in shared:
+                lat = ex * side_x + ez * side_z
+                if lat > 0:
+                    off = max(off, lat + hj + WALL_IN_M)
+            off = min(off, p.half + SHARED_MAX_M)
             if any(
                 0 < np.hypot(o.x - p.x, o.z - p.z) < NEIGHBOUR_M
                 and (o.x - p.x) * side_x + (o.z - p.z) * side_z > 0
                 for o in ok
-                if o is not p
+                if o is not p and not same_opening(p, o)
             ):
                 continue
-            wx, wz = qx + sgn * nx * off, qz + sgn * nz * off
+            wx, wz = qx + nx * (sgn * off - lat0), qz + nz * (sgn * off - lat0)
             top = sample_dem(
                 dem, qx + sgn * nx * (off + GROUND_PROBE_M), qz + sgn * nz * (off + GROUND_PROBE_M)
             )
@@ -103,13 +153,22 @@ def find(portals: list, P: Profiles | None, dem: Grid):
                 xz, tp, bt = xz[::-1], tp[::-1], bt[::-1]
             out.append((xz, tp, bt))
             sides += 1
+            offs.append(off)
+            p.wall_sides += (sgn,)
+            p.wall_offs += (off,)
+            p.wall_starts += ((float(bx[0]), float(bz[0])),)
             reach = float(s[end - 1])
-            part = substring(g, 0, reach) if at_start else substring(g, L - reach, L)
+            part = substring(centre, 0, reach) if at_start else substring(centre, Lc - reach, Lc)
             corridors.append(shapely.buffer(part, off + 1.0, cap_style="flat"))
             if p.floor is None or p.floor[3] < reach:  # the cutting's floor: the track's profile
-                whole = substring(g, 0, s[-1]) if at_start else shapely.reverse(substring(g, L - s[-1], L))
-                p.floor = (whole, s, hp, reach, float(P.half[i]) + 0.2)
+                cs = min(float(s[-1]), Lc)
+                whole = (
+                    substring(centre, 0, cs) if at_start else shapely.reverse(substring(centre, Lc - cs, Lc))
+                )
+                p.floor = (whole, s, hp, reach, max(float(P.half[i]), p.half) + 0.2)
         # a narrow trench only between two walls (twin tubes wall their outer sides only: their trench
         # stays a cell wide, the Sparta mouths drawn 0.6 m off with one)
         p.walled = sides == 2
+        if offs:
+            p.wall_off = min(offs)
     return out, corridors

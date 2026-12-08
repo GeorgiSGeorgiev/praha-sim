@@ -182,6 +182,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
                     if np.isfinite(cap):
                         dips += _dip(seg, at_end, cap, float(grade_max[i]))
                     _approach(seg, at_end, float(grade_max[i]), flat=bool(grade_max[i] == RAIL_GRADE_MAX))
+        dips += _shared_mouths(geoms, start, count, h, ps, pe, is_rail, grade_max)
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
@@ -249,6 +250,38 @@ def _track_from_deck(i, at_end, geoms, length, is_rail, ends, deck_ends) -> bool
                 seen.add(m)
                 todo.append((m, k >= n, budget - float(length[j])))  # entered at its end: walk from it
     return False
+
+
+SHARED_MOUTH_M = 8.0  # a road mouth this close to a track's mouth shares its tunnel (trams in the road)
+
+
+def _shared_mouths(geoms, start, count, h, ps, pe, is_rail, grade_max) -> int:
+    """Road mouths no higher than the tracks entering the same tunnel (in place): the Vyšehrad road
+    line, 20 m long, rose 1.6 m onto the rock at its mouth while the trams in the same tunnel stayed
+    level with the embankment, and the two portals stood at different levels (user 2026-12-08)."""
+    mouths = [
+        (int(i), e)
+        for i in np.flatnonzero(ps | pe)
+        for e in (False, True)
+        if (pe[i] if e else ps[i]) and count[i] >= 2
+    ]
+
+    def at(i: int, e: bool) -> tuple[shapely.Point, int]:
+        return shapely.get_point(geoms[i], -1 if e else 0), int(start[i] + (count[i] - 1 if e else 0))
+
+    rail = [at(i, e) for i, e in mouths if is_rail[i]]
+    if not rail:
+        return 0
+    tree = shapely.STRtree([p for p, _ in rail])
+    level = np.array([h[k] for _, k in rail])
+    n = 0
+    for i, e in mouths:
+        if is_rail[i]:
+            continue
+        j = tree.query(at(i, e)[0], predicate="dwithin", distance=SHARED_MOUTH_M)
+        if len(j):
+            n += _dip(h[start[i] : start[i] + count[i]], e, float(level[j].min()), float(grade_max[i]))
+    return n
 
 
 HEADROOM_BEHIND_M = (6.0, 24.0)  # the ground over the tube this far past the mouth ...

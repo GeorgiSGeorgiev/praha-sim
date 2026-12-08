@@ -448,15 +448,16 @@ def _resample(step: Step, part: shapely.LineString) -> Step | None:
 
 
 def clear_crossings(
-    steps: list[Step], lines: pd.DataFrame, max_rise: float = CROSS_MAX_RISE_M
+    steps: list[Step], lines: pd.DataFrame, max_rise: float = CROSS_MAX_RISE_M, keep: list | None = None
 ) -> tuple[list[Step], int]:
-    """Cut steps where a ground road, path or track crosses them (a ramp between the two levels)."""
+    """Cut steps where a ground road, path or track crosses them (a ramp between the two levels);
+    `keep` (per step, a polygon or None): never cut there."""
     if not steps:
         return steps, 0
     # a step reaching across a line's drawn width, not only its centreline (pack/crossings.py)
     gr = crossings.Ground(lines)
     out, cuts = [], 0
-    for st in steps:
+    for k, st in enumerate(steps):
         g = shapely.LineString(st.xz)
         hit = gr.across(g)
         if len(hit):
@@ -481,6 +482,8 @@ def clear_crossings(
             continue
         cuts += len(hit)
         hole = gr.hole(hit, CROSS_CLEAR_M)
+        if keep is not None and keep[k] is not None:
+            hole = shapely.difference(hole, keep[k])
         for part in shapely.get_parts(shapely.difference(g, hole)):
             if part.geom_type == "LineString":
                 r = _resample(st, part)
@@ -546,8 +549,15 @@ def find(
     from .lines import KIND_ROAD
 
     roads = lines[lines["kind"] == KIND_ROAD]
-    at_portals, portal_cuts = clear_crossings(from_portals(portals or []), roads, np.inf)
-    steps += at_portals
+    # a road crossing a headwall line (the magistrála over the main station's tunnel mouths) cut a
+    # hole as wide as the road and took the whole headwall step: the ground sloped through the
+    # openings (user 2026-12-08). The opening's own span is never cut.
+    heads = from_portals(portals or [])
+    at_portals, portal_cuts = clear_crossings(heads, roads, np.inf, [getattr(h, "keep", None) for h in heads])
+    # headwalls first: the renderer keeps the first step line through a cell (terrain-steps.ts record),
+    # and where an approach wall crossed the headwall line the wall won, the cell behind the opening's
+    # corner stayed one side and the ground sloped up across the Vyšehrad opening (user 2026-12-08)
+    steps = at_portals + steps
     moved = 0
     for k, st in enumerate(steps):
         # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth;
@@ -567,6 +577,18 @@ def find(
         for p in portals:
             if tree is not None and np.isfinite(p.track):
                 p.back = [backs[i] for i in tree.query(headwall(p), predicate="dwithin", distance=1.5)]
+        # ... and its cutting's floor by the side of each approach wall's final line (portals._floor)
+        walls = [st for st in steps if st.source == "approach"]
+        ends = np.array([[st.xz[0], st.xz[-1]] for st in walls]).reshape(-1, 2) if walls else np.zeros((0, 2))
+        for p in portals:
+            found = []
+            for sx, sz in getattr(p, "wall_starts", ()):
+                dd = np.hypot(ends[:, 0] - sx, ends[:, 1] - sz) if len(ends) else np.zeros(0)
+                k = int(np.argmin(dd)) if len(dd) else -1
+                found.append(
+                    shapely.LineString(walls[k // 2].xz) if k >= 0 and dd[k] < WALL_FOUND_M else None
+                )
+            p.wall_lines = tuple(found)
     counts = {
         "from_lines": len(derived),
         "from_osm_walls": len(mapped),
@@ -636,6 +658,10 @@ def as_json(steps: list[Step]) -> list[dict]:
     ]
 
 
+HEADWALL_PAST_M = 6.0  # a headwall step runs on past each side of its opening (more than a 5 m cell)
+WALL_FOUND_M = 1.5  # an approach wall's final first point lies this close to the planned one
+
+
 def from_portals(portals: list) -> list[Step]:
     """A step along the back of each portal's headwall: the hill over the tube (pack/portals.py) starts
     right behind the wall and the cutting in front stays at track level, so the black opening sits in
@@ -644,6 +670,12 @@ def from_portals(portals: list) -> list[Step]:
     from .portals import WALL_SIDE_M, WALL_T_M, _twins
 
     out, of = [], {}
+    twins = _twins(portals)
+    toward = {}  # sides facing a twin: the median joins there, no run past the wall (1.0 left, -1.0 right)
+    for p, q in twins:
+        for a, b in ((p, q), (q, p)):
+            lat = (b.x - a.x) * a.dz - (b.z - a.z) * a.dx
+            toward.setdefault(id(a), set()).add(1.0 if lat > 0 else -1.0)
     for p in portals:
         if not np.isfinite(p.track):
             continue
@@ -651,13 +683,36 @@ def from_portals(portals: list) -> list[Step]:
         w = p.half + WALL_SIDE_M
         cx, cz = p.x + p.dx * WALL_T_M, p.z + p.dz * WALL_T_M
         u = np.linspace(w, -w, max(2, int(np.ceil(2 * w / 2.0)) + 1))  # right to left: the hill on the left
+        bottom = np.full(len(u), p.track)
+        # past a side with an approach wall the line runs on HEADWALL_PAST_M at the wall top (no step):
+        # the renderer leaves a step's end cell uncut, and the cell where it ended held the approach
+        # wall too, so the ground sloped up across the Vyšehrad opening's corner (user 2026-12-08)
+        # A side without a wall runs on as the face itself (track level in front): its end cell held the
+        # opening's corner and sloped across the Vyšehrad opening's river side. Not towards a twin.
+        walled = getattr(p, "wall_sides", ())
+        past = {
+            sd: (p.top if sd in walled else p.track) for sd in (1.0, -1.0) if sd not in toward.get(id(p), ())
+        }
+        if -1.0 in past:  # right
+            u, bottom = np.r_[w + HEADWALL_PAST_M, u], np.r_[past[-1.0], bottom]
+        if 1.0 in past:  # left
+            u, bottom = np.r_[u, -w - HEADWALL_PAST_M], np.r_[bottom, past[1.0]]
         xz = np.column_stack([cx + rx * u, cz + rz * u])
         of[id(p)] = len(out)
-        out.append(Step(xz, np.full(len(u), p.top), np.full(len(u), p.track), "portal"))
+        out.append(Step(xz, np.full(len(u), p.top), bottom, "portal"))
+        # clear_crossings never cuts the opening's span, nor the run past a walled side (at the wall
+        # top: no step for a road over it). A road cut that run 0.9 m past the Těšnov tram opening,
+        # whose corner cell was the step's uncut end cell: a 2.6 m wedge inside it (user 2026-12-08)
+        ext = {
+            sd: (w - p.half + HEADWALL_PAST_M if sd in past and sd in walled else 0.0) for sd in (1.0, -1.0)
+        }
+        right, left = p.half + ext[-1.0], -(p.half + ext[1.0])
+        span = shapely.LineString([(cx + rx * right, cz + rz * right), (cx + rx * left, cz + rz * left)])
+        out[-1].keep = shapely.buffer(span, 1.0)
     # twin mouths: a drawn wall closes the headwall line between them. The terrain there sloped from the
     # terrace behind to the cutting in front, a green spike between the Blanka openings at Sparta
     # (user 2026-12-08)
-    for p, q in _twins(portals):
+    for p, q in twins:
         a, b = out[of[id(p)]], out[of[id(q)]]
         if np.hypot(*(a.xz[-1] - b.xz[0])) > np.hypot(*(b.xz[-1] - a.xz[0])):
             a, b = b, a  # a ends where b starts (both run right to left)

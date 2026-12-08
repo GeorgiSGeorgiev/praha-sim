@@ -202,3 +202,30 @@ def test_a_track_dips_at_its_mouth_unless_a_deck_ends_on_its_own_track():
     assert not dips((30.0, 0.0))  # mouth at x 0, deck end 30 m along the joined track
     assert dips((10.0, 12.0))  # a deck ending 12 m beside the track
     assert dips((55.0, 0.0))  # on the track, but 55 m out
+
+
+def test_a_road_mouth_takes_the_level_of_the_tracks_in_its_tunnel():
+    """Vyšehrad: trams run in the road tunnel; the short road line rose 1.6 m onto the rock at the
+    shared mouth while the tracks stayed level. A road mouth away from any track keeps its profile."""
+    from shapely import LineString
+
+    from prague_pipeline.pack import grading
+
+    step = grading.STEP_M
+    road = LineString([(0, 0), (20, 0)])  # mouth at its end (x 20)
+    track = LineString([(0, 3), (20, 3)])
+    lone = LineString([(0, 100), (20, 100)])  # a road mouth with no track near
+    geoms = np.array([road, track, lone], dtype=object)
+    count = (np.ceil(shapely.length(geoms) / step).astype(np.int64) + 1).clip(2)
+    start = np.r_[0, np.cumsum(count)[:-1]]
+    h = np.full(int(count.sum()), 193.0)
+    rise = np.linspace(193.0, 194.6, int(count[0]))
+    h[start[0] : start[0] + count[0]] = rise
+    h[start[2] : start[2] + count[2]] = rise
+    ps = np.array([False, False, False])
+    pe = np.array([True, True, True])
+    rail = np.array([False, True, False])
+    grade = np.array([grading.ROAD_GRADE_MAX, grading.RAIL_GRADE_MAX, grading.ROAD_GRADE_MAX])
+    assert grading._shared_mouths(geoms, start, count, h, ps, pe, rail, grade) == 1
+    assert abs(h[start[0] + count[0] - 1] - 193.0) < 1e-6  # the road's mouth at the tracks' level
+    assert abs(h[start[2] + count[2] - 1] - 194.6) < 1e-6  # the lone road untouched

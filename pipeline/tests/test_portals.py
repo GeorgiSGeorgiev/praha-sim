@@ -182,3 +182,115 @@ def test_ground_takes_the_side_of_the_headwalls_final_step_line():
     h = np.full(3, 104.0)
     shape_terrain([p], h, x, z, cell=5.0)
     assert h[0] == 100.0 and h[1] > 107.0 and h[2] == 100.0
+
+
+def test_a_road_and_a_tram_mouth_in_one_opening_are_not_twins():
+    """Vyšehrad: the road and tram portals of one tunnel stand 0.1 m apart; twins are side by side."""
+    from prague_pipeline.pack.portals import Portal, _twins, same_opening
+
+    road = Portal(0.0, 0.0, 0.0, -1.0, 4.8, 0)
+    tram = Portal(0.1, 0.0, -0.05, -1.0, 4.7, 1)
+    tube = Portal(12.0, 0.0, 0.0, -1.0, 4.8, 0)  # a second tube beside the first
+    for p in (road, tram, tube):
+        p.track = 193.0
+    assert same_opening(road, tram) and not same_opening(road, tube)
+    assert _twins([road, tram, tube]) == [(road, tube), (tram, tube)]
+
+
+def test_approach_walls_stand_beside_the_whole_opening_of_a_multi_track_portal(monkeypatch):
+    """A portal over two tracks is centred between them; its walls were laid out from one track and
+    stood inside the opening on that side (main station, Těšnov, user 2026-12-08)."""
+    from prague_pipeline.pack import approach
+    from prague_pipeline.pack.grading import STEP_M, Profiles
+
+    monkeypatch.setattr(approach, "sample_dem", lambda dem, x, z: np.full(np.shape(x), 220.0))
+
+    def profiles(lines):
+        geoms = np.array(lines, dtype=object)
+        n = (np.ceil(shapely.length(geoms) / STEP_M).astype(np.int64) + 1).clip(2)
+        P = Profiles(
+            geoms,
+            np.full(len(geoms), 1.5),
+            np.r_[0, np.cumsum(n)[:-1]],
+            n,
+            shapely.length(geoms),
+            np.full(int(n.sum()), 200.0),
+            shapely.STRtree(geoms),
+        )
+        P.rail = np.ones(len(geoms), dtype=bool)
+        return P
+
+    # two tracks, their mouths at x 0 (z 0 and z 4), going out west; one portal over both, centred at z 2
+    two = profiles(
+        [shapely.LineString([(0.0, 0.0), (-80.0, 0.0)]), shapely.LineString([(0.0, 4.0), (-80.0, 4.0)])]
+    )
+    P = two
+    p = Portal(0.0, 2.0, 1.0, 0.0, 4.0, 1)  # into the tunnel: east; centred 2 m south (+z) of the track
+    p.track = 200.0
+    walls, _ = approach.find([p], P, None)
+    assert len(walls) == 2 and p.walled
+    for xz, _top, _bottom in walls:
+        out = xz[xz[:, 0] < -2.0]  # the part along the approach, west of the headwall
+        assert np.allclose(np.abs(out[:, 1] - 2.0), 4.0 + approach.WALL_IN_M, atol=0.05)
+    # a single track in an opening widened by a stub keeps its walls about itself (Těšnov trams)
+    q = Portal(0.0, 2.0, 1.0, 0.0, 4.0, 1)
+    q.track = 200.0
+    walls, _ = approach.find([q], profiles([shapely.LineString([(0.0, 0.0), (-80.0, 0.0)])]), None)
+    for xz, _top, _bottom in walls:
+        out = xz[xz[:, 0] < -2.0]
+        assert np.allclose(np.abs(out[:, 1]), 4.0 + approach.WALL_IN_M, atol=0.05)
+
+
+def test_the_cutting_floor_reaches_each_wall_of_its_own():
+    """A track sharing the opening pushes one wall further out, and a wall moves up to CLEAR_M off a
+    grid corner onto its upper side: the floor reaches each wall's own line and that far past it (a
+    corner inside the drawn Těšnov wall kept the street level: the trams on a 1.3 m ramp, 2026-12-08)."""
+    from prague_pipeline.pack import portals
+
+    p = Portal(0.0, 0.0, 1.0, 0.0, 4.0, 1)  # into the tunnel: east; the approach runs out west
+    p.track = 200.0
+    s = np.arange(0.0, 81.0, 2.0)
+    p.floor = (shapely.LineString([(0.0, 0.0), (-80.0, 0.0)]), s, np.full(len(s), 200.0), 80.0, 1.7)
+    p.wall_sides, p.wall_offs, p.wall_off = (1.0, -1.0), (4.3, 6.0), 4.3  # left of the way out: -z
+    z = np.array([-4.6, -4.7, 6.3, 6.4])  # each wall's offset + step_grid.CLEAR_M (0.35 m) between
+    h = np.full(4, 210.0)
+    portals._floor(p, h, np.full(4, -30.0), z)
+    assert h.tolist() == [200.0, 210.0, 200.0, 210.0]
+    # the final left wall drawn 0.7 m further out (grid detours): its lower side decides
+    p.wall_lines = (shapely.LineString([(0.0, -5.0), (-80.0, -5.0)]), None)  # upper side (-z) on its left
+    z = np.array([-4.9, -5.1, -5.6])
+    h = np.full(3, 210.0)
+    portals._floor(p, h, np.full(3, -30.0), z)
+    assert h.tolist() == [200.0, 210.0, 210.0]
+
+
+def test_a_road_crossing_a_headwall_never_cuts_the_opening():
+    """The magistrála crosses the main station's tunnel mouths: its hole took the whole headwall step
+    and the ground sloped through the openings (user 2026-12-08). Only the wings may be cut."""
+    import geopandas as gpd
+
+    from prague_pipeline.pack.steps import clear_crossings, from_portals
+
+    p = Portal(0.0, 0.0, 0.0, 1.0, 5.0, 1)  # headwall along x, opening |x| <= 5
+    p.track = 200.0
+    heads = from_portals([p])
+    road = gpd.GeoDataFrame(
+        {"kind": [0], "cls": [3], "bridge": [False], "width_m": [24.0]},
+        geometry=[shapely.LineString([(-2.0, -30.0), (2.0, 30.0)])],  # a wide street across the mouth
+    )
+    cut, n = clear_crossings(heads, road, np.inf)
+    assert n == 1 and not any(abs(st.xz[:, 0]).min() < 5.0 for st in cut)  # without keep: gone
+    kept, n = clear_crossings(heads, road, np.inf, [h.keep for h in heads])
+    span = shapely.LineString([(-5.0, 0.9), (5.0, 0.9)])
+    assert n == 1 and any(shapely.LineString(st.xz).buffer(0.2).contains(span) for st in kept)
+    # beside a walled side the run past the opening stays too: a road cut it 0.9 m past the Těšnov
+    # tram opening, and the corner cell was the step's uncut end cell (a 2.6 m wedge inside)
+    p.wall_sides = (1.0, -1.0)
+    heads = from_portals([p])
+    side = gpd.GeoDataFrame(
+        {"kind": [0], "cls": [9], "bridge": [False], "width_m": [5.0]},
+        geometry=[shapely.LineString([(8.0, -30.0), (8.0, 30.0)])],  # a lane across the run past x 5
+    )
+    kept, _ = clear_crossings(heads, side, np.inf, [h.keep for h in heads])
+    run = shapely.LineString([(-10.0, 0.9), (10.0, 0.9)])
+    assert any(shapely.LineString(st.xz).buffer(0.2).contains(run) for st in kept)

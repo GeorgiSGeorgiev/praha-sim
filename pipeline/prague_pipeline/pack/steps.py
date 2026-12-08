@@ -298,7 +298,12 @@ def _dem_wall(a: np.ndarray, b: np.ndarray, height: float, dem: Grid) -> bool:
     left = np.array([-u[1], u[0]])
     t = np.linspace(0.0, 1.0, max(3, int(L / 2.0) + 1))[1:-1]
     p = a + g * t[:, None]
-    hi = sample_dem(dem, p[:, 0] + left[0] * WALL_PROBE_M, p[:, 1] + left[1] * WALL_PROBE_M)
+    # the upper side twice as far too: a wall curving away from the straight gap (the Letná wall bends
+    # 5-9 m back from the chord between its pieces, user 2026-12-08)
+    hi = np.fmax(
+        sample_dem(dem, p[:, 0] + left[0] * WALL_PROBE_M, p[:, 1] + left[1] * WALL_PROBE_M),
+        sample_dem(dem, p[:, 0] + left[0] * 2 * WALL_PROBE_M, p[:, 1] + left[1] * 2 * WALL_PROBE_M),
+    )
     lo = sample_dem(dem, p[:, 0] - left[0] * WALL_PROBE_M, p[:, 1] - left[1] * WALL_PROBE_M)
     d = hi - lo
     return bool(np.isfinite(d).all() and (d >= GAP_WALL_SHARE * height).all())

@@ -578,3 +578,13 @@ Track whether that actually happens.
 - Helped: following each stopped agent's `whySlot` to the root showed cycles and pedestrian roots at once
 - Hurt / missing: probes still live in the scratchpad; interpolation between draped (y 0) and deck heights was invisible to every sim-side check
 - Setup change proposed: as before, move the probes into `web/tests/e2e/tools/`
+
+### 2026-12-09 — M4 — junction behaviour, overlaps, pop-ins (user's second phone report)
+- Outcome: partial — car–car overlaps 0 in the probes, tram rings and car–tram gridlocks broken, real-world gap acceptance and permissive left turns; small car–tram nose overlaps remain (trams stop without a braking curve)
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 20; large reads avoided via: in-page probes (pop counter on a phone viewport, per-spot appear/vanish log, wait chains with drawn positions, `simQuery('window')`)
+- Rework: the overlap check first used wrong tram section lengths (counts 10× too high); the tram mutual-wait skip let a tram drive into one standing at a stop; nudged cars ignoring all transit drove into the tram ahead
+- Helped: logging the sim's own window polygon showed the pop-ins were a y = 0 first frame, not a window bug
+- Hurt / missing: probes still in the scratchpad; no trip id per agent in `__praha.agents`, so tram-to-tram overlap checks cannot tell sections of one tram apart
+- Setup change proposed: add trip ids to the agents debug list; move the probes into `web/tests/e2e/tools/`

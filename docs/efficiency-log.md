@@ -568,3 +568,13 @@ Track whether that actually happens.
 - Helped: the tick probe with a flicker check located the tram/metro mix-up at once; the reviewer caught a stale blocker and a whole-city scan per second
 - Hurt / missing: no repo tool for per-tick transit/traffic probes (they live in the scratchpad); traffic/index.ts over the 400-line rule
 - Setup change proposed: move `carprobe`/`caranal`/`trprobe` into `web/tests/e2e/tools/` (not applied: needs a tidy-up pass)
+
+### 2026-12-09 — M4 — stalls, bridge dips, transit flicker (user's phone report)
+- Outcome: done — bridge-end dip, mouth clipping at every portal, tram underpass flicker, junction blocking and stale reservations fixed; residual: Blanka bus mouths (not in portals.json), cars waiting for crossing trams at Karlovo
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30; large reads avoided via: data tests (`-m data` mouth and height checks) instead of a scratch reader (blocked by rule 1), wait-for chain probe (`chains.mjs`)
+- Rework: three 14_pack rebuilds (bus tunnel gate, tram minimum run); waiting people first stepped sideways into the car lane
+- Helped: following each stopped agent's `whySlot` to the root showed cycles and pedestrian roots at once
+- Hurt / missing: probes still live in the scratchpad; interpolation between draped (y 0) and deck heights was invisible to every sim-side check
+- Setup change proposed: as before, move the probes into `web/tests/e2e/tools/`

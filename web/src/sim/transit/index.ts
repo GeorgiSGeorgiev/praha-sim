@@ -76,6 +76,10 @@ export class TransitSystem implements SimSystem {
   private hasDrawn = new Uint8Array(0);
   /** Per key: game seconds the vehicle has stood held up. */
   private heldS = new Float32Array(0);
+  /** Per trip key: what held it last (agent slot; -2 a red light; -1 nothing), for the tools. */
+  private heldBy = new Int32Array(0);
+  /** Per agent slot: the trip key whose section it was given to (check slots[] before trusting it). */
+  private keyOf = new Int32Array(0);
   private held = 0;
   private sToday = 0;
   private sections = 0;
@@ -104,6 +108,7 @@ export class TransitSystem implements SimSystem {
     this.drawnS = new Float64Array(keys);
     this.hasDrawn = new Uint8Array(keys);
     this.heldS = new Float32Array(keys);
+    this.heldBy = new Int32Array(keys).fill(-1);
     this.activeN = 0;
   }
 
@@ -230,31 +235,60 @@ export class TransitSystem implements SimSystem {
       // crossing it stop the tram, which cannot steer round them
       const lvl = w.agents.level[s0]!;
       let gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1, lvl);
-      const f = w.obstacles.found;
+      let by = gap < Infinity ? w.obstacles.found : -1;
+      // two trams each standing in the other's way (crossing paths at a junction, Národní divadlo,
+      // user 2026-12-09): the one with the lower key goes first, the other keeps waiting for it
+      for (let r = 0, s1 = -1; r < 2 && by >= 0 && isTransit(w.agents.kind[by]!); r++) {
+        const k2 = this.sectionKey(by);
+        if (k2 < 0 || k2 <= key || this.sectionKey(this.heldBy[k2]!) !== key) break;
+        if (r === 0) s1 = by;
+        gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, s1, by, lvl);
+        by = gap < Infinity ? w.obstacles.found : -1;
+      }
       // whoever stands in its way is told so: a person steps aside, a car stops giving way to the
       // tram and clears the track (each waiting for the other was a deadlock)
-      if (f >= 0 && gap < Infinity && !isTransit(w.agents.kind[f]!)) w.agents.nudge[f] = w.tick;
+      if (by >= 0 && !isTransit(w.agents.kind[by]!)) {
+        w.agents.nudge[by] = w.tick;
+        w.agents.nudgeBy[by] = s0;
+      }
       // a person within a few metres ahead is nudged early, before the tram has to stop
-      if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25)
+      if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25) {
         w.agents.nudge[w.obstacles.found] = w.tick;
+        w.agents.nudgeBy[w.obstacles.found] = s0;
+      }
       // a red light at a signalled junction ahead: wait at its stop line (trams; trains and the
       // metro run on their own signals, which the timetable already keeps)
       const d = this.data;
-      if (w.signals && d && d.routeMode[d.tripRoute[key >> 1]!] === MODE.tram)
-        gap = Math.min(
-          gap,
-          w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), adv + MIN_GAP_M + 2) + MIN_GAP_M,
-        );
+      if (w.signals && d && d.routeMode[d.tripRoute[key >> 1]!] === MODE.tram) {
+        const red = w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), adv + MIN_GAP_M + 2) + MIN_GAP_M;
+        if (red < gap) {
+          gap = red;
+          by = -2;
+        }
+      }
       const room = Math.max(0, gap - MIN_GAP_M);
       if (adv > room) {
         s = last + room;
         this.held++;
         this.heldS[key] = room < 0.05 ? this.heldS[key]! + gameStep : 0;
-      } else this.heldS[key] = 0;
+        this.heldBy[key] = by;
+      } else {
+        this.heldS[key] = 0;
+        this.heldBy[key] = -1;
+      }
     }
     if (s < last) s = last; // never backwards
     this.lag[key] = dist - s;
     return s;
+  }
+
+  /** The trip key a transit agent slot is a section of, or -1. */
+  private sectionKey(slot: number): number {
+    if (slot < 0 || slot >= this.keyOf.length) return -1;
+    const k = this.keyOf[slot]!;
+    if (k < 0) return -1;
+    for (let j = 0; j < MAX_SECTIONS; j++) if (this.slots[k * MAX_SECTIONS + j] === slot) return k;
+    return -1;
   }
 
   private place(w: SimWorld, d: TransitData, key: number, trip: number, dist: number, jump: boolean): number {
@@ -331,6 +365,8 @@ export class TransitSystem implements SimSystem {
           return 0;
         }
         this.slots[base + k] = slot;
+        if (this.keyOf.length < w.agents.capacity) this.keyOf = new Int32Array(w.agents.capacity).fill(-1);
+        this.keyOf[slot] = key;
       }
     }
     for (let k = 0; k < n; k++) {
@@ -359,7 +395,23 @@ export class TransitSystem implements SimSystem {
       const t = key >> 1;
       const shape = d.patShape[d.profPattern[d.tripProfile[t]!]!]!;
       shapePoint(d, shape, this.dist[key]!, this.pt);
-      trips.push([t, key & 1, this.dist[key]!, this.pt[0]!, this.pt[2]!, this.lag[key]!]);
+      // [trip, half, dist, x, z, lag, head slot, seconds held, held by (slot; -2 red; -1), its kind and flags, other sections' slots…]
+      trips.push([
+        t,
+        key & 1,
+        this.dist[key]!,
+        this.pt[0]!,
+        this.pt[2]!,
+        this.lag[key]!,
+        this.slots[key * MAX_SECTIONS]!,
+        this.heldS[key]!,
+        this.heldBy[key]!,
+        this.heldBy[key]! >= 0 ? w.agents.kind[this.heldBy[key]!]! : -1,
+        this.heldBy[key]! >= 0 ? w.agents.flags[this.heldBy[key]!]! : -1,
+        ...Array.from(this.slots.subarray(key * MAX_SECTIONS + 1, key * MAX_SECTIONS + MAX_SECTIONS)).filter(
+          (v) => v >= 0,
+        ),
+      ]);
     }
     return {
       time: w.time,

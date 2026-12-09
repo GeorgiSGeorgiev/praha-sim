@@ -38,6 +38,9 @@ export class Walkers {
   readonly waitT: Float32Array;
   /** Making room for a vehicle on a shared surface (make-room.ts): 0 no vehicle, 1 stepping aside, 2 staying. */
   readonly room: Uint8Array;
+  /** Offset (m) a person standing in a vehicle's way has stepped back by (peds/step-back.ts). */
+  readonly asideX: Float32Array;
+  readonly asideZ: Float32Array;
   private readonly free: Int32Array;
   private freeTop = 0;
 
@@ -68,6 +71,8 @@ export class Walkers {
     this.still = new Uint8Array(cap);
     this.waitT = new Float32Array(cap);
     this.room = new Uint8Array(cap);
+    this.asideX = new Float32Array(cap);
+    this.asideZ = new Float32Array(cap);
     this.free = new Int32Array(cap);
   }
 
@@ -86,6 +91,8 @@ export class Walkers {
     this.still[i] = 0;
     this.waitT[i] = 0;
     this.room[i] = 0;
+    this.asideX[i] = 0;
+    this.asideZ[i] = 0;
     this.live++;
     return i;
   }

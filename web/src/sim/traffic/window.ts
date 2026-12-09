@@ -61,6 +61,7 @@ export class TrafficWindow {
     this.list = new Int32Array(L.n);
     this.source = new Uint8Array(L.n);
     this.lastSource = new Float32Array(L.n).fill(-1e9);
+    this.dead = new Uint8Array(L.n);
     for (let l = 0; l < L.n; l++) {
       if (!L.valid[l]) continue;
       const a = L.from[l]!;
@@ -69,28 +70,43 @@ export class TrafficWindow {
       const ins = L.inStart[a + 1]! - L.inStart[a]!;
       const deadEnd = outs <= 1 && ins <= 1;
       if ((deadEnd && L.cls[l]! >= 7) || net.nodeFlags[a]! & NODE_BOUNDARY) this.source[l] = 1;
+      // a link into a dead end (no way on but back) that is no garage road nor the network's edge
+      const b = L.to[l]!;
+      let on = 0;
+      for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) if (L.outList[k] !== (l ^ 1)) on++;
+      if (!on && L.cls[l]! < 8 && !(net.nodeFlags[b]! & NODE_BOUNDARY)) this.dead[l] = 1;
     }
   }
+
+  /** Per link: it ends in a dead end that is not a garage road or the network's edge. */
+  private readonly dead: Uint8Array;
 
   /** Next link at the end of l, weighted by flow; SINK at a sink (edge of the network, dead end). */
   chooseNext(w: SimWorld, l: number, hour: number): number {
     const L = this.L;
     const node = L.to[l]!;
     if (this.net.nodeFlags[node]! & NODE_BOUNDARY) return SINK;
+    // streets that end in a dead end are taken only when there is no other way on: cars drove into
+    // them and stood at the end with a queue behind (user 2026-12-09)
     let total = 0;
+    let open = 0;
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
-      if (m !== (l ^ 1)) total += this.demand.turnWeight(m, hour);
+      if (m === (l ^ 1)) continue;
+      const wgt = this.demand.turnWeight(m, hour);
+      total += wgt;
+      if (!this.dead[m]) open += wgt;
     }
     if (total <= 0) {
       // dead end: the vehicle leaves there (a garage, a yard, a car park). Before 2026-12-03 bigger
       // roads turned back on the spot, which looked like cars reversing (user item 7).
       return SINK;
     }
-    let r = w.rng.next() * total;
+    const skipDead = open > 0;
+    let r = w.rng.next() * (skipDead ? open : total);
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
-      if (m === (l ^ 1)) continue;
+      if (m === (l ^ 1) || (skipDead && this.dead[m])) continue;
       r -= this.demand.turnWeight(m, hour);
       if (r <= 0) return m;
     }

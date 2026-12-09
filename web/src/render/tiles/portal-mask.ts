@@ -30,6 +30,14 @@ export const PORTAL_A = { value: Array.from({ length: PORTAL_N }, () => new THRE
 /** track, crown, half width, tube length (0: unused slot). */
 export const PORTAL_B = { value: Array.from({ length: PORTAL_N }, () => new THREE.Vector4(0, 0, 0, 0)) };
 
+/**
+ * Every tunnel mouth of the area (also those without heights, which are not masked): x, z, dx, dz,
+ * half width per mouth, for the agent layer's "still in the mouth" test. The 8 masked portals are only
+ * the nearest to the camera target; a train at the next mouth over vanished at the headwall instead
+ * of entering it (user 2026-12-09).
+ */
+export const MOUTHS = { n: 0, a: new Float32Array(0) };
+
 export const PORTAL_DECL = /* glsl */ `
 uniform vec4 uPortA[${PORTAL_N}];
 uniform vec4 uPortB[${PORTAL_N}];
@@ -56,6 +64,9 @@ export class PortalMask {
   private readonly dist: Float64Array;
 
   constructor(portals: PortalRec[]) {
+    MOUTHS.n = portals.length;
+    MOUTHS.a = new Float32Array(portals.length * 5);
+    portals.forEach((p, i) => MOUTHS.a.set([p.x, p.z, p.dx, p.dz, p.half], i * 5));
     this.list = portals.filter((p) => p.y !== null && p.crown !== null);
     this.order = this.list.map((_, i) => i);
     this.dist = new Float64Array(this.list.length);

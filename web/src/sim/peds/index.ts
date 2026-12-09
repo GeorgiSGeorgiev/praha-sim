@@ -22,6 +22,7 @@ import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/link
 import type { SimSystem, SimWorld } from '../world';
 import { follow, Walkers } from './walkers';
 import { makeRoom, shared } from './make-room';
+import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
 import { PedSpots } from './spots';
 import {
@@ -57,6 +58,10 @@ const CROSS_MAX_WAIT_S = 25;
 const TRAM_CLEAR_M = 30;
 /** A vehicle this close to a crossing's middle stands on it (m). */
 const ON_CROSSING_M = 3.5;
+/** People waiting to cross stand this far back from the end of their walkway (m). */
+const WAIT_BACK_M = 1.5;
+/** ... and this much further while a vehicle has nudged them (m). */
+const NUDGED_BACK_M = 3;
 /** ... unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
 const TRAM_MAX_WAIT_S = 60;
 /**
@@ -226,7 +231,14 @@ export class PedSystem implements SimSystem {
         ) {
           P.next[i] = n;
           P.waitT[i] = P.waitT[i]! + dt;
-          s = L.length[l]!;
+          // wait a step back from the walkway's end: a sidewalk drawn along its road ends at the
+          // junction node, inside the crossing street, where people stood in the cars' way
+          // and further back while a vehicle finds them in its way (a tram passing a narrow island):
+          // stepping sideways put them in the car lane
+          const slot = P.slot[i]!;
+          const nudge = w.agents.nudge[slot]!;
+          const back = WAIT_BACK_M + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
+          s = Math.max(Math.min(P.s[i]!, L.length[l]! - back), 0, L.length[l]! - back);
           P.still[i] = 1;
           break;
         }
@@ -318,6 +330,9 @@ export class PedSystem implements SimSystem {
         : d.side[e]! * P.sign[i]! + P.off[i]! * d.width[e]!;
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
+      // people waiting to cross step back along their walkway instead (step())
+      if (!P.still[i]) stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0);
+      else stepBack(w, P, i, pt, 0, false);
       const far = w.window.farOutside(pt[0]!, pt[2]!);
       if (far || (P.goals[i] === 0 && w.window.hidden(pt[0]!, pt[2]!))) {
         if (far) this.counters.removedFar++;
@@ -448,7 +463,11 @@ export class PedSystem implements SimSystem {
     };
   }
 
-  query(): unknown {
+  /**
+   * Counts by archetype and pose, and `rows` per live person (tools): [slot, x, z, walkway type, still,
+   * pose, ticks since nudged, aside x, aside z, wait s].
+   */
+  query(w?: SimWorld): unknown {
     const P = this.P;
     const arch = new Array<number>(ARCH_COUNT).fill(0);
     const pose = new Array<number>(4).fill(0);
@@ -458,6 +477,31 @@ export class PedSystem implements SimSystem {
           arch[P.arch[i]!]!++;
           pose[P.pose[i]!]!++;
         }
-    return { live: P?.live ?? 0, arch, pose, ...this.counters };
+    return { live: P?.live ?? 0, arch, pose, ...this.counters, rows: w ? this.rows(w) : [] };
+  }
+
+  private rows(w: SimWorld): number[][] {
+    const P = this.P;
+    const d = this.data;
+    const out: number[][] = [];
+    if (!P || !d) return out;
+    for (let i = 0; i < P.n; i++) {
+      if (!P.alive[i]) continue;
+      const slot = P.slot[i]!;
+      const nudge = w.agents.nudge[slot]!;
+      out.push([
+        slot,
+        Math.round(w.agents.pos[slot * 4]! * 10) / 10,
+        Math.round(w.agents.pos[slot * 4 + 2]! * 10) / 10,
+        d.net.edgeCls[P.link[i]! >> 1]!,
+        P.still[i]!,
+        P.pose[i]!,
+        nudge ? w.tick - nudge : -1,
+        Math.round(P.asideX[i]! * 100) / 100,
+        Math.round(P.asideZ[i]! * 100) / 100,
+        Math.round(P.waitT[i]! * 10) / 10,
+      ]);
+    }
+    return out;
   }
 }

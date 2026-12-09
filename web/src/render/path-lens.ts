@@ -16,6 +16,8 @@ import { smoothRailShapes } from '../sim/transit/smooth';
 /** Okabe–Ito colours (colour-blind safe): walkways, vehicle lanes, transit, underground. */
 export const PATH_COLORS = ['#009E73', '#E69F00', '#0072B2', '#CC79A7'];
 const LIFT_M = 0.6;
+/** A surface vertex with a height at most this far under the drawn ground is lifted onto it. */
+const DIP_MAX_M = 2.5;
 /** Height fill-in cells (m) and how far from the camera target they are filled. */
 const CELL_M = 500;
 const FILL_R = 2500;
@@ -80,8 +82,10 @@ export class PathLens {
   readonly under = lines('path-lens-under', true);
   private loading: Promise<void> | null = null;
   private ready = false;
-  /** Surface line vertices still on the terrain without a height, by cell: key → vertex indices. */
+  /** Surface line vertices whose drawn height is not settled yet, by cell: key → vertex indices. */
   private cells = new Map<number, number[]>();
+  /** Per surface line vertex: its own height (NaN: draped on the terrain). */
+  private ey = new Float32Array(0);
   private lastFill = 0;
 
   constructor(
@@ -141,6 +145,7 @@ export class PathLens {
     const low = { pos: new Float32Array(nLow * 6), col: new Float32Array(nLow * 6), k: 0 };
     const pal = PATH_COLORS.map((h) => new THREE.Color(h));
     const cells = this.cells;
+    const ey = (this.ey = new Float32Array(nTop * 2));
     for (const s of src)
       s.each((a, b, u, cls) => {
         const o = u ? low : top;
@@ -153,7 +158,10 @@ export class PathLens {
           // a draped surface vertex waits for the terrain (y 0); an underground one without a height
           // stays at 0, far below Prague's ground, out of sight
           o.pos[k * 3 + 1] = Number.isNaN(y) ? 0 : y + (u ? 0 : LIFT_M);
-          if (!u && Number.isNaN(y)) {
+          if (!u) ey[k] = y;
+          // surface vertices with a height too: one just under the drawn street is lifted onto it,
+          // as the agent layer lifts a vehicle there (agent-layer.ts DIP_MAX_M)
+          if (!u) {
             const key = cellKey(s.x[v]!, s.z[v]!);
             let list = cells.get(key);
             if (!list) cells.set(key, (list = []));
@@ -190,8 +198,9 @@ export class PathLens {
         let n = 0;
         for (const k of list) {
           const y = this.ground(a[k * 3]!, a[k * 3 + 2]!);
+          const e = this.ey[k]!;
           if (Number.isNaN(y)) list[n++] = k;
-          else {
+          else if (Number.isNaN(e) || (y > e && y - e < DIP_MAX_M)) {
             a[k * 3 + 1] = y + LIFT_M;
             changed = true;
           }

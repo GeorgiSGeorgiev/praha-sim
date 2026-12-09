@@ -15,24 +15,37 @@ import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/ki
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
 import { LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
-import { PORTAL_A, PORTAL_B, PORTAL_N } from '../tiles/portal-mask';
+import { MOUTHS } from '../tiles/portal-mask';
 
-/** (x, z) lies in the clipped part of a near tunnel mouth, by less than a body length `len` past it. */
+/** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
+const MOUTH_OUT_M = 40;
+
+/**
+ * (x, z) lies near a tunnel mouth: up to MOUTH_OUT_M outside it, or less than a body length `len` (at
+ * most MOUTH_CLIP_M) inside, where the agent shader clips it at the headwall (batch.ts MOUTH_CLIP).
+ * Every mouth of the area counts (MOUTHS), not just the 8 masked nearest the camera target.
+ */
 function inMouth(x: number, z: number, len: number): boolean {
-  const A = PORTAL_A.value;
-  const B = PORTAL_B.value;
-  for (let i = 0; i < PORTAL_N; i++) {
-    const b = B[i]!;
-    if (b.w <= 0) continue;
-    const a = A[i]!;
-    const rx = x - a.x;
-    const rz = z - a.y;
-    const along = rx * a.z + rz * a.w;
-    if (along < -1 || along > Math.min(MOUTH_CLIP_M, len + 2)) continue;
-    if (Math.abs(rz * a.z - rx * a.w) < b.z + 2) return true;
+  const M = MOUTHS.a;
+  const inside = Math.min(MOUTH_CLIP_M, len + 2);
+  for (let i = 0; i < MOUTHS.n; i++) {
+    const o = i * 5;
+    const rx = x - M[o]!;
+    const rz = z - M[o + 1]!;
+    const along = rx * M[o + 2]! + rz * M[o + 3]!;
+    if (along < -MOUTH_OUT_M || along > inside) continue;
+    if (Math.abs(rz * M[o + 2]! - rx * M[o + 3]!) < M[o + 4]! + 2) return true;
   }
   return false;
 }
+
+/**
+ * A vehicle with a height of its own (a bridge deck, a ramp) at most this far under the drawn street
+ * stands on the street: between a deck's last vertex and the first street vertex the path is a
+ * straight line, which ran under the drawn bridgehead (user 2026-12-09). Deeper is a tunnel or the
+ * river under a deck.
+ */
+const DIP_MAX_M = 2.5;
 import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
 import { t3Shape, tram52Shape } from './tram-shapes';
 import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
@@ -340,6 +353,9 @@ export class AgentLayer {
           (fl & FLAG_PARKED
             ? ground(x + PARK_SAMPLE_M * Math.sin(hh), z - PARK_SAMPLE_M * Math.cos(hh))
             : ground(x, z)) + drapeLift(sim.kind[s]!);
+      } else if (!under) {
+        const g = ground(x, z) + drapeLift(sim.kind[s]!);
+        if (g > y && g - y < DIP_MAX_M) y = g;
       }
       if (Number.isNaN(y)) continue;
       const dx = x - cx;

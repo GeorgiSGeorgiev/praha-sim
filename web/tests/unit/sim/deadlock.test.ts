@@ -18,9 +18,11 @@ function setup(blockOf: number[], hidden: (x: number) => boolean) {
     V.slot[i] = slot;
     V.v[i] = 0;
     V.wait[i] = 20;
+    V.stopT[i] = 20;
     idx.push(i);
   }
-  for (let k = 0; k < blockOf.length; k++) V.blk[idx[k]!] = blockOf[k]! < 0 ? -1 : V.slot[idx[blockOf[k]!]!]!;
+  for (let k = 0; k < blockOf.length; k++)
+    V.whySlot[idx[k]!] = blockOf[k]! < 0 ? -1 : V.slot[idx[blockOf[k]!]!]!;
   return { w, V, idx };
 }
 

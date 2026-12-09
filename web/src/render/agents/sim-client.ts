@@ -157,7 +157,12 @@ export class SimClient {
       if (prev && s < prev.count && prev.v.ids[s] === id && !(f & FLAG_JUMP)) {
         const pp = prev.v.pos;
         this.pos[o] = pp[o]! + (cp[o]! - pp[o]!) * a;
-        this.pos[o + 1] = pp[o + 1]! + (cp[o + 1]! - pp[o + 1]!) * a;
+        // y 0 means "draped on the terrain": between a draped and a height snapshot the height is not
+        // interpolated (it ran from 0 m to the deck's ~195 m over one tick, drawing the vehicle deep
+        // underground for a moment at every bridge end and ramp: user 2026-12-09)
+        const y0 = pp[o + 1]!;
+        const y1 = cp[o + 1]!;
+        this.pos[o + 1] = y0 === 0 || y1 === 0 ? y1 : y0 + (y1 - y0) * a;
         this.pos[o + 2] = pp[o + 2]! + (cp[o + 2]! - pp[o + 2]!) * a;
         this.pos[o + 3] = lerpAngle(pp[o + 3]!, cp[o + 3]!, a);
       } else {

@@ -6,6 +6,23 @@ import type { Links } from './links';
 /** Beyond this from the camera (m) vehicles do not sense obstacles: they are far boxes or hidden. */
 const SENSE_NEAR_M = 700;
 
+/** Why a vehicle is held (Vehicles.why): free road, or the nearest limit on its gap. */
+export const WHY_FREE = 0;
+export const WHY_LEADER = 1;
+export const WHY_SIGNAL = 2;
+export const WHY_YIELD = 3;
+export const WHY_RIGHT = 4;
+export const WHY_JUNCTION = 5;
+export const WHY_BOX = 6;
+export const WHY_MERGE = 7;
+export const WHY_PERSON = 8;
+export const WHY_TRANSIT = 9;
+export const WHY_CAR = 10;
+export const WHY_CROSSER = 11;
+export const WHY_AHEAD = 12;
+export const WHY_PARK = 13;
+export const WHY_NEXT = 14;
+
 export class Vehicles {
   readonly cap: number;
   /** High-water mark of used indices. */
@@ -25,6 +42,8 @@ export class Vehicles {
   readonly lat: Float32Array;
   readonly heading: Float32Array;
   readonly next: Int32Array;
+  /** The link after `next` when `next` runs inside a junction (chosen early for the box check), or -1. */
+  readonly next2: Int32Array;
   /** The link it came from while it is still in the turn curve after a node (path.ts), else -1. */
   readonly prev: Int32Array;
   /** Clear distance to the obstacle ahead (transit, people) found at the start of the tick, and s then. */
@@ -35,6 +54,16 @@ export class Vehicles {
   /** Agent slot of the car that obstacle is, or -1 (deadlock detection, traffic/deadlock.ts). */
   readonly blk: Int32Array;
   readonly hint: Int32Array;
+  /** What limits the vehicle this substep (WHY_*), for the tools' "why is it standing" probe. */
+  readonly why: Uint8Array;
+  /** What the sensed obstacle is (WHY_PERSON … WHY_CROSSER). */
+  readonly obsWhy: Uint8Array;
+  /** Agent slot of whatever limits it (WHY_*), or -1 (a light, a junction; tools). */
+  readonly whySlot: Int32Array;
+  /** Agent slot of the sensed obstacle (any kind), or -1 (tools). */
+  readonly obsSlot: Int32Array;
+  /** Seconds standing still (below 0.3 m/s), whatever holds it (deadlock rings). */
+  readonly stopT: Float32Array;
   /** Seconds waiting (stopped at a junction, or stuck). */
   readonly wait: Float32Array;
   /** Parking space reserved by a car about to park (parking.ts), or -1. */
@@ -66,11 +95,17 @@ export class Vehicles {
     this.lat = new Float32Array(cap);
     this.heading = new Float32Array(cap);
     this.next = new Int32Array(cap).fill(-1);
+    this.next2 = new Int32Array(cap).fill(-1);
     this.prev = new Int32Array(cap).fill(-1);
     this.obs = new Float32Array(cap).fill(Infinity);
     this.obsS = new Float32Array(cap);
     this.hint = new Int32Array(cap);
+    this.why = new Uint8Array(cap);
+    this.obsWhy = new Uint8Array(cap);
+    this.obsSlot = new Int32Array(cap).fill(-1);
+    this.whySlot = new Int32Array(cap).fill(-1);
     this.wait = new Float32Array(cap);
+    this.stopT = new Float32Array(cap);
     this.park = new Int32Array(cap).fill(-1);
     this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
@@ -86,10 +121,12 @@ export class Vehicles {
     else return -1;
     this.alive[i] = 1;
     this.next[i] = -1;
+    this.next2[i] = -1;
     this.prev[i] = -1;
     this.obs[i] = Infinity;
     this.blk[i] = -1;
     this.wait[i] = 0;
+    this.stopT[i] = 0;
     this.hint[i] = 0;
     this.park[i] = -1;
     this.live++;
@@ -203,34 +240,106 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const fz = pos[slot * 4 + 2]! + Math.sin(h) * half;
     const range = Math.min(40, 6 + V.v[i]! * 2.5);
     const lvl = w.agents.level[slot]!;
-    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, -1, -1, lvl);
+    const nudge = w.agents.nudge[slot]!;
+    const nudged = nudge !== 0 && w.tick - nudge <= NUDGE_TICKS;
+    // a tram waiting for this car (it nudged it): the car stops waiting for trams and buses and clears
+    // their way; each waiting for the other held both (user 2026-12-09)
+    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, nudged ? 4 : 6, 0.5, slot, -1, -1, lvl);
+    // a tram or bus section beside the car or across its front, not ahead of it (its middle is behind
+    // the car's front): the car drives on out of its way rather than wait beside it. A car that had
+    // pulled up alongside a turning tram waited for it while the tram waited for it, holding both and
+    // the queues behind them for minutes (Národní divadlo, user 2026-12-09).
+    {
+      let s1 = -1;
+      let s2 = -1;
+      for (let k = 0; k < 2; k++) {
+        const t = w.obstacles.found;
+        if (t < 0 || obs === Infinity || isPedKind(w.agents.kind[t]!)) break;
+        if ((pos[t * 4]! - fx) * Math.cos(h) + (pos[t * 4 + 2]! - fz) * Math.sin(h) > 0) break;
+        if (k === 0) s1 = t;
+        else s2 = t;
+        obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, s1, s2, lvl);
+      }
+    }
     // a person in the way steps aside (peds/make-room.ts) rather than being driven through
     const f = w.obstacles.found;
-    if (f >= 0 && obs < range && isPedKind(w.agents.kind[f]!)) w.agents.nudge[f] = w.tick;
+    const person = f >= 0 && obs < range && isPedKind(w.agents.kind[f]!);
+    if (person) {
+      w.agents.nudge[f] = w.tick;
+      w.agents.nudgeBy[f] = slot;
+    }
+    let why = person ? WHY_PERSON : WHY_AHEAD;
+    let oslot = obs < range ? f : -1;
     // a tram crossing the lane: it cannot steer round the car, so the car gives way, unless the tram
     // is waiting for this car (it stands on the track): then the car drives on and clears it
-    const nudge = w.agents.nudge[slot]!;
-    if (nudge === 0 || w.tick - nudge > NUDGE_TICKS)
-      obs = Math.min(obs, w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot, lvl));
+    if (!nudged) {
+      const tr = w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot, lvl);
+      if (tr < obs) {
+        obs = tr;
+        why = WHY_TRANSIT;
+        oslot = w.obstacles.found;
+      }
+    }
     let obsV = 0;
     let blk = -1;
     const carRange = Math.min(range, CAR_RANGE_M + V.v[i]! * 1.3);
-    const car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1, lvl);
+    let car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1, lvl);
+    car = skipBehind(w, V, i, car, fx, fz, h, carRange, CAR_SAME_DIR, slot, lvl);
     if (car < obs) {
       blk = w.obstacles.found;
       const j = bySlot[blk]!;
       obs = car;
       obsV = j >= 0 ? V.v[j]! * Math.max(0, Math.cos(V.heading[j]! - h)) : 0;
+      why = WHY_CAR;
+      oslot = blk;
     }
-    const cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1, lvl);
+    let cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1, lvl);
+    cross = skipBehind(w, V, i, cross, fx, fz, h, CAR_BUBBLE_M, -2, slot, lvl);
     if (cross < obs) {
       blk = w.obstacles.found;
       obs = cross;
       obsV = 0;
+      why = WHY_CROSSER;
+      oslot = blk;
     }
+    V.obsWhy[i] = why;
+    V.obsSlot[i] = oslot;
     V.blk[i] = blk;
     V.obs[i] = obs;
     V.obsV[i] = obsV;
     V.obsS[i] = V.s[i]!;
   }
+}
+
+/**
+ * A car body found ahead that is behind vehicle i in the road network is not waited for, and the next
+ * one is looked for instead: one about to turn onto i's link (its turn curve can draw it over the link's
+ * start, beside or ahead of i), or one behind i in its own lane. Each waiting for the other was a
+ * deadlock (user 2026-12-09). Returns the clear distance to the car body that counts (`found` set).
+ */
+function skipBehind(
+  w: SimWorld,
+  V: Vehicles,
+  i: number,
+  d: number,
+  fx: number,
+  fz: number,
+  h: number,
+  range: number,
+  sameDir: number,
+  slot: number,
+  lvl: number,
+): number {
+  let s1 = -1;
+  for (let k = 0; k < 2 && d < Infinity; k++) {
+    const f = w.obstacles.found;
+    const j = f >= 0 ? bySlot[f]! : -1;
+    if (j < 0) return d;
+    const toMine = V.next[j] === V.link[i] && V.link[j] !== V.link[i];
+    const behind = V.link[j] === V.link[i] && V.lane[j] === V.lane[i] && V.s[j]! < V.s[i]!;
+    if (!toMine && !behind) return d;
+    if (k === 0) s1 = f;
+    d = w.obstacles.ahead(fx, fz, h, range, 0.8, 1, sameDir, slot, s1, f, lvl);
+  }
+  return d;
 }

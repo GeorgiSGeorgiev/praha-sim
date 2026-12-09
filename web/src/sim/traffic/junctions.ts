@@ -195,10 +195,16 @@ export class Junctions {
     for (let k = 0; k < SLOTS; k++) {
       if (this.resUntil[o + k]! <= t || this.resIn[o + k]! < 0) continue;
       if (veh >= 0 && this.resVeh[o + k] === veh) continue;
-      if (!this.compatible(a, b, this.resIn[o + k]!, this.resOut[o + k]!)) return false;
+      if (!this.compatible(a, b, this.resIn[o + k]!, this.resOut[o + k]!)) {
+        this.holder = this.resVeh[o + k]!;
+        return false;
+      }
     }
     return true;
   }
+
+  /** The vehicle whose reservation made the last free() call false (-1 unknown; tools). */
+  holder = -1;
 
   /** Vehicle `veh` of length `len` at speed v enters the junction on movement a → b at time t. */
   reserve(a: number, b: number, t: number, len: number, v: number, veh = -1): void {
@@ -230,6 +236,24 @@ export class Junctions {
     this.resOut[o + pick] = b;
     this.resVeh[o + pick] = veh;
     this.resUntil[o + pick] = same ? Math.max(until, this.resUntil[o + pick]!) : until;
+  }
+
+  /**
+   * Vehicle `veh` waits at the stop line of `a` after all: its reservation from `a` is dropped. It used
+   * to stand there holding the box for its whole estimated crossing time, and the crossing flows waited
+   * for a car that was itself waiting (junction deadlocks at Národní divadlo, user 2026-12-09).
+   */
+  release(a: number, veh: number): void {
+    const node = this.L.to[a]!;
+    if (!this.isJunction[node] || veh < 0) return;
+    const o = this.cluster[node]! * SLOTS;
+    for (let k = 0; k < SLOTS; k++)
+      if (this.resVeh[o + k] === veh && this.resIn[o + k] === a) {
+        this.resIn[o + k] = -1;
+        this.resOut[o + k] = -1;
+        this.resVeh[o + k] = -1;
+        this.resUntil[o + k] = 0;
+      }
   }
 
   /** Keep vehicle `veh`'s movement a → b reserved for another `s` seconds (its rear is still in the box). */

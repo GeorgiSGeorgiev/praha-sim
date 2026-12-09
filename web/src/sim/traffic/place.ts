@@ -1,0 +1,119 @@
+// Vehicle placement each tick (split out of traffic/index.ts): the drawn point on the lane or junction
+// curve, eased lane changes, parking arrivals, leaving when far outside or stuck, and the agent's level.
+import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
+import type { NetworkData } from '../data/network';
+import type { SimWorld } from '../world';
+import { LEVEL_UNDER } from '../agents';
+import { segLevel } from './links';
+import { steerHeading, TURN_R, type TurnPath } from './path';
+import type { Parking } from './parking';
+import type { Vehicles } from './vehicles';
+
+const STUCK_S = 90;
+/**
+ * A vehicle stopped this long in view leaves (dissolving): whatever holds it (a ring the deadlock
+ * check cannot see, a blocked exit) has held it for minutes (user 2026-12-09: cars stood in the middle
+ * of the road and refused to move). Normal waits (a red light, a queue) never come near it.
+ */
+const STUCK_VISIBLE_S = 150;
+const LANE_SHIFT_MPS = 1.6;
+/** A parking car starts easing to the kerb this far before its space (m). */
+export const PARK_EASE_M = 25;
+
+export interface PlaceCtx {
+  net: NetworkData;
+  veh: Vehicles;
+  path: TurnPath;
+  parking: Parking | null;
+  pt: Float64Array;
+  counters: { despawnOutside: number; stuck: number; stuckVisible: number };
+  remove(w: SimWorld, i: number, fade: boolean): void;
+}
+
+export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
+  const net = c.net;
+  const V = c.veh;
+  const pt = c.pt;
+  const path = c.path;
+  const ease = Math.min(1, w.dt * 8);
+  for (let i = 0; i < V.n; i++) {
+    if (!V.alive[i]) continue;
+    const l = V.link[i]!;
+    const pk = V.park[i]!;
+    const toSpace = pk >= 0 ? c.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
+    const target = toSpace < PARK_EASE_M ? c.parking!.kerbLat(l) : path.laneLat(l, V.lane[i]!);
+    const dl = target - V.lat[i]!;
+    // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
+    // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
+    // next lane standing still. Easing into a kerb space may creep (parallel parking).
+    const adv = V.v[i]! * w.dt;
+    const creep = toSpace < PARK_EASE_M ? 0.3 * w.dt : 0;
+    const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(w.dt, 0.1), adv / 3.5 + creep);
+    const shift = Math.max(-maxShift, Math.min(maxShift, dl));
+    V.lat[i] = V.lat[i]! + shift;
+    // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used
+    // to be placed at s, so every vehicle was drawn half a length ahead of where the simulation had it:
+    // over the stop line into the junction while waiting, and into the one in front in a queue's turn
+    const mid = V.s[i]! - V.len[i]! / 2;
+    if (V.prev[i]! >= 0 && mid > TURN_R) V.prev[i] = -1;
+    path.point(l, mid, V.lat[i]!, V.lane[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
+    V.hint[i] = pt[4]!;
+    if (w.window.farOutside(pt[0]!, pt[2]!)) {
+      c.counters.despawnOutside++;
+      c.remove(w, i, false);
+      continue;
+    }
+    if (V.wait[i]! > STUCK_S && w.window.hidden(pt[0]!, pt[2]!)) {
+      c.counters.stuck++;
+      c.remove(w, i, false);
+      continue;
+    }
+    if (V.wait[i]! > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
+      c.counters.stuckVisible++;
+      c.remove(w, i, true);
+      continue;
+    }
+    const slot = V.slot[i]!;
+    // drawn like a car moves: forwards along its body, never backwards, and sideways only a little
+    // (at most 1 m per 5 m driven). The path can step back or across where it switches between a
+    // link and a junction curve, a lane index changes at a node or a lane line folds at a sharp bend;
+    // the drawn point follows such a step only as the vehicle drives on (it used to jump, slide or
+    // reverse). A step of more than 6 m (a placement) is taken as it is.
+    const o = slot * 4;
+    const px = w.agents.pos[o]!;
+    const pz = w.agents.pos[o + 2]!;
+    const placed = px !== 0 || pz !== 0;
+    if (placed) {
+      const ddx = pt[0]! - px;
+      const ddz = pt[2]! - pz;
+      if (ddx * ddx + ddz * ddz < 36) {
+        const hx = Math.cos(V.heading[i]!);
+        const hz = Math.sin(V.heading[i]!);
+        const along = Math.max(0, ddx * hx + ddz * hz);
+        const side = Math.max(-along * 0.2 - 0.004, Math.min(along * 0.2 + 0.004, ddz * hx - ddx * hz));
+        pt[0] = px + hx * along - hz * side;
+        pt[2] = pz + hz * along + hx * side;
+      }
+    }
+    // heading: the path's tangent, turned towards a lane change, at most as fast as the distance
+    // actually moved allows (steerHeading)
+    const moved = placed ? Math.hypot(pt[0]! - px, pt[2]! - pz) : adv;
+    V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, Math.min(moved, adv + 0.5), ease);
+    if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
+      // at the kerb and stopped: the car is parked (same agent, now a parked car)
+      V.park[i] = -1;
+      c.parking!.occupy(w, pk, slot, V.kind[i]!, l, false);
+      c.parking!.arrived++;
+      V.remove(i);
+      continue;
+    }
+    const drape = Number.isNaN(pt[1]!);
+    w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
+    const keep = w.agents.flags[slot]! & FLAG_SOURCE;
+    // underground only where both vertices of the segment are (pack/under.py): a vehicle in a
+    // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
+    const lvl = segLevel(net, l, pt[4]!);
+    w.agents.level[slot] = lvl;
+    w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
+  }
+}

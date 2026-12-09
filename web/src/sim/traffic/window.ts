@@ -207,8 +207,9 @@ export class TrafficWindow {
         equilibriumSpeed(spacing, vlen, L.speed[l]!),
         Math.sqrt(2 * IDM.b * (len - s - IDM.s0)),
       );
-      // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
-      const flags = seeding && !w.window.hidden(this.pt[0]!, this.pt[2]!) ? FLAG_SOURCE : 0;
+      // every seeding spawn dissolves in: the window the sim seeds by can lag the camera after a fly-to, and an
+      // unfaded spawn there popped in once its first frame was drawn on the ground (e2e pan test, 2026-12-09)
+      const flags = seeding ? FLAG_SOURCE : 0;
       this.spawnAt(w, V, owner, kind, l, lane, s, v, flags);
       this.spawned++;
       return;

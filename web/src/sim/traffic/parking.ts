@@ -232,7 +232,8 @@ export class Parking {
         if (want) {
           if (this.parked >= this.budget) continue;
           const kind = this.pickKind(k);
-          const s = w.agents.spawn(owner, kind, 0);
+          // seeded parked cars dissolve in like the other seeding spawns (see window.ts)
+          const s = w.agents.spawn(owner, kind, seeding ? FLAG_SOURCE : 0);
           if (s < 0) return;
           this.occupy(w, k, s, kind, l);
         } else {

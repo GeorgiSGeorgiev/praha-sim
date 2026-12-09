@@ -404,7 +404,9 @@ export class PedSystem implements SimSystem {
     const z = this.pt[2]!;
     if (!flags && !(seeding ? w.window.zone(x, z) !== ZONE_OUTSIDE : w.window.hidden(x, z))) return false;
     // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
-    if (seeding && !w.window.hidden(x, z)) flags |= FLAG_SOURCE;
+    // every seeding spawn dissolves in: the window the sim seeds by can lag the camera after a fly-to, and an
+    // unfaded spawn there popped in once its first frame was drawn on the ground (e2e pan test, 2026-12-09)
+    if (seeding) flags |= FLAG_SOURCE;
     const r1 = w.rng.next();
     const r2 = w.rng.next();
     const tour = d.tourist?.[e];

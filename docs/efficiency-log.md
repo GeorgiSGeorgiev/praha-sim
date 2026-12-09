@@ -588,3 +588,13 @@ Track whether that actually happens.
 - Helped: logging the sim's own window polygon showed the pop-ins were a y = 0 first frame, not a window bug
 - Hurt / missing: probes still in the scratchpad; no trip id per agent in `__praha.agents`, so tram-to-tram overlap checks cannot tell sections of one tram apart
 - Setup change proposed: add trip ids to the agents debug list; move the probes into `web/tests/e2e/tools/`
+
+### 2026-12-09 — M4 — tram braking, collision incidents, signal phases (user's third report)
+- Outcome: partial — trams brake on a curve and see along their track; car/tram overlaps near 0 in view; incidents logged; signals merged per junction; cars still fade out of trams 20–40 times a minute window-wide
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 15; large reads avoided via: same-tick `bodies` query, trip-aware tram overlap analysis, `signals` audit query
+- Rework: the first overlap counts were wrong twice (a snapshot/query tick skew, then same-trip sections counted as tram–tram pairs); the pop counter counts every visible agent on its first frame (a probe artefact, not pop-ins)
+- Helped: tracing held trips with heldT/ring state showed the "103 s" holds were game seconds (2.6 s real); the grid re-filing bug was found from trips moving together unheld
+- Hurt / missing: trams run on the game clock (60× at 1×), so physical braking only shows in Real time; probes live in the scratchpad
+- Setup change proposed: move carprobe/bodyover/popprobe into `web/tests/e2e/tools/` with the first-frame artefact fixed

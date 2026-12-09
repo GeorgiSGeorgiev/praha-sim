@@ -7,13 +7,13 @@
 // - over budget, vehicles are thinned only in the buffer;
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
-import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
+import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
 import { KIND, kindLook } from '../kinds';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
-import { collectLinks, LANE_W, linkPoint, type Links } from './links';
+import { collectLinks, LANE_W, linkPoint, segLevel, type Links } from './links';
 import type { Vehicles } from './vehicles';
 
 /**
@@ -26,7 +26,11 @@ export function carLane0(net: NetworkData, L: Links, l: number): number {
 
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
 export const SINK = -2;
+/** The longest road vehicle (m): a bus or truck straddling a node reaches this far back into the link. */
+const MAX_LEN_M = 12;
 const SPAWN_TRIES = 3;
+/** No car is spawned with a transit section's middle nearer than this (m): half a T3 and half a car. */
+const TRANSIT_CLEAR_M = 9.5;
 /** Seconds between source spawns on one link (in view). */
 const SOURCE_EVERY_S = 12;
 
@@ -190,8 +194,17 @@ export class TrafficWindow {
         continue;
       const kind = this.pickKind(w);
       const vlen = kindLook(kind).length;
-      if (!this.roomAt(V, l, lane, s, vlen, Math.min(spacing, 30))) continue;
-      const v = equilibriumSpeed(spacing, vlen, L.speed[l]!);
+      const room = Math.min(spacing, 30);
+      // never within a car's room of either end: a vehicle just past the node still has its body on
+      // this link (its front on the next one), and roomAt sees only this link (a car was spawned at
+      // 11 m/s 1.8 m behind one standing there, user 2026-12-09)
+      if (s < vlen + IDM.s0 + 2 || len - s < MAX_LEN_M + IDM.s0 + 2) continue;
+      if (!this.roomAt(V, l, lane, s, vlen, room) || this.transitNear(w, l, this.pt)) continue;
+      // no faster than it could stop for a standing vehicle just past the link's end
+      const v = Math.min(
+        equilibriumSpeed(spacing, vlen, L.speed[l]!),
+        Math.sqrt(2 * IDM.b * (len - s - IDM.s0)),
+      );
       // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
       const flags = seeding && !w.window.hidden(this.pt[0]!, this.pt[2]!) ? FLAG_SOURCE : 0;
       this.spawnAt(w, V, owner, kind, l, lane, s, v, flags);
@@ -211,9 +224,18 @@ export class TrafficWindow {
     this.lastSource[l] = this.t;
     const kind = this.pickKind(w);
     const kerb = L.lanes[l]! - 1;
-    if (!this.roomAt(V, l, kerb, 0, kindLook(kind).length, 8)) return;
+    linkPoint(this.net, L, l, kindLook(kind).length, L.offset0[l]! + kerb * LANE_W, 0, this.pt);
+    if (!this.roomAt(V, l, kerb, 0, kindLook(kind).length, 8) || this.transitNear(w, l, this.pt)) return;
     this.spawnAt(w, V, owner, kind, l, kerb, kindLook(kind).length, 2, FLAG_SOURCE);
     this.sourced++;
+  }
+
+  /**
+   * A tram, bus or train body near the point in `pt` (on link l's level): cars were spawned inside
+   * trams standing out of view and then rode along inside them (user 2026-12-09). roomAt sees only cars.
+   */
+  transitNear(w: SimWorld, l: number, pt: Float64Array): boolean {
+    return w.obstacles.vehicleNear(pt[0]!, pt[2]!, TRANSIT_CLEAR_M, segLevel(this.net, l, pt[4]!), true);
   }
 
   /** No vehicle within `room` metres of s on this lane (lane arrays sorted by s this tick). */
@@ -299,7 +321,11 @@ export class TrafficWindow {
     linkPoint(this.net, L, l, s, V.lat[i]!, 0, this.pt);
     V.heading[i] = this.pt[3]!;
     V.hint[i] = this.pt[4]!;
-    w.agents.set(slot, this.pt[0]!, 0, this.pt[2]!, this.pt[3]!);
+    // its first snapshot already on the ground: it was sent at height 0 (≈ 190 m under the streets)
+    // until the next placement, and drawn there for a frame
+    const drape = Number.isNaN(this.pt[1]!);
+    w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
+    if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
   }
 
   /**

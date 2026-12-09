@@ -17,6 +17,8 @@ const STUCK_S = 90;
  */
 const STUCK_VISIBLE_S = 150;
 const LANE_SHIFT_MPS = 1.6;
+/** A car whose middle is this near a transit section's middle (m) is inside it (lanes are ≥ 3 m apart). */
+const INSIDE_TRANSIT_M = 2.5;
 /** A parking car starts easing to the kerb this far before its space (m). */
 export const PARK_EASE_M = 25;
 
@@ -26,7 +28,7 @@ export interface PlaceCtx {
   path: TurnPath;
   parking: Parking | null;
   pt: Float64Array;
-  counters: { despawnOutside: number; stuck: number; stuckVisible: number };
+  counters: { despawnOutside: number; stuck: number; stuckVisible: number; insideTransit: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
 
@@ -71,6 +73,13 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     if (V.wait[i]! > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
       c.counters.stuckVisible++;
       c.remove(w, i, true);
+      continue;
+    }
+    // inside a tram, bus or train (seeded there before the transit vehicle was known, or one ran onto
+    // it): it dissolves; no car may share a body with one (user 2026-12-09)
+    if (w.obstacles.vehicleNear(pt[0]!, pt[2]!, INSIDE_TRANSIT_M, segLevel(net, l, pt[4]!), true)) {
+      c.counters.insideTransit++;
+      c.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
       continue;
     }
     const slot = V.slot[i]!;

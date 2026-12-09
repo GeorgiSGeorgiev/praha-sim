@@ -147,6 +147,18 @@ export class LodWindow {
     return !(dx * dx + dz * dz <= this.reach2 && this.ahead.contains(x, z, GUARD_M));
   }
 
+  /** The window for tools (`simQuery('window')`): camera, draw distance, view and buffer corners. */
+  debug(): unknown {
+    const r = (v: number) => Math.round(v);
+    const pts = (q: Poly) => Array.from(q.p.subarray(0, 2 * q.n), r);
+    return {
+      cam: [r(this.camX), r(this.camZ), r(this.camY)],
+      draw: this.draw,
+      view: pts(this.view),
+      grown: pts(this.grown),
+    };
+  }
+
   /** Well outside the buffer (by HYSTERESIS_M): where agents that entered the buffer are dropped. */
   farOutside(x: number, z: number): boolean {
     if (!this.ready) return true;

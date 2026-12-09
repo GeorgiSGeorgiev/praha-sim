@@ -26,6 +26,10 @@ const SLOTS = 10;
 const CLUSTER_M = 22;
 /** A vehicle waiting this long at a junction enters anyway (s); it still stops for any car body in the box. */
 export const JUNCTION_MAX_WAIT_S = 20;
+/** A reservation runs at most this long ahead (s); a vehicle in the box keeps it with hold(). */
+const RES_MAX_S = 6;
+/** A reservation whose holder has stood this long (s) blocks nobody. */
+const HOLDER_STILL_S = 2;
 /** A stop line lies this far before the junction node at least, and at most (m). */
 const STOP_BACK_MIN_M = 1;
 const STOP_BACK_MAX_M = 6;
@@ -68,6 +72,9 @@ export class Junctions {
    * 1 m before the node centre, inside the junction, in the way of the crossing and merging traffic).
    */
   readonly stopBack: Float32Array;
+  /** Per cluster root: its entry links (CSR). */
+  private readonly entStart: Int32Array;
+  private readonly entList: Int32Array;
   /** Per link: unit direction at its start and at its end (x, z). */
   private readonly dirStart: Float32Array;
   private readonly dirEnd: Float32Array;
@@ -135,6 +142,14 @@ export class Junctions {
       const back = Math.min(Math.max(other - 1, STOP_BACK_MIN_M), STOP_BACK_MAX_M, 0.35 * L.length[l]!);
       this.stopBack[l] = Math.max(back, STOP_BACK_MIN_M);
     }
+    // entries of each cluster (links into one of its nodes from outside), for oncoming()
+    const cnt = new Int32Array(N + 1);
+    for (let l = 0; l < L.n; l++) if (L.valid[l] && this.entry(l)) cnt[this.cluster[L.to[l]!]! + 1]!++;
+    for (let n = 0; n < N; n++) cnt[n + 1] = cnt[n + 1]! + cnt[n]!;
+    this.entStart = cnt.slice();
+    this.entList = new Int32Array(cnt[N]!);
+    for (let l = 0; l < L.n; l++)
+      if (L.valid[l] && this.entry(l)) this.entList[cnt[this.cluster[L.to[l]!]!]!++] = l;
     this.dirStart = new Float32Array(L.n * 2);
     this.dirEnd = new Float32Array(L.n * 2);
     for (let l = 0; l < L.n; l++) {
@@ -172,6 +187,22 @@ export class Junctions {
     return opposite && ta !== TURN_LEFT && tc !== TURN_LEFT && ta !== TURN_BACK && tc !== TURN_BACK;
   }
 
+  /**
+   * An oncoming approach of the junction at the end of `a` (any node of its cluster: a dual
+   * carriageway's other half arrives at another node) has a moving vehicle due within `gap` s.
+   */
+  oncoming(a: number, eta: Float32Array, gap: number): boolean {
+    const root = this.cluster[this.L.to[a]!]!;
+    const ax = this.dirEnd[2 * a]!;
+    const az = this.dirEnd[2 * a + 1]!;
+    for (let k = this.entStart[root]!; k < this.entStart[root + 1]!; k++) {
+      const m = this.entList[k]!;
+      if (m === a || !(eta[m]! < gap)) continue;
+      if (ax * this.dirEnd[2 * m]! + az * this.dirEnd[2 * m + 1]! < -0.7) return true;
+    }
+    return false;
+  }
+
   /** True if link l enters a junction (its end node is one, and it is not inside the cluster). */
   entry(l: number): boolean {
     return this.isJunction[this.L.to[l]!] === 1 && !this.internal(l);
@@ -188,13 +219,18 @@ export class Junctions {
    * True if the junction at the end of `a` is free for vehicle `veh`'s movement a → b at agent time
    * t. A vehicle already inside the junction (on an internal link) goes on.
    */
-  free(a: number, b: number, t: number, veh = -1): boolean {
+  free(a: number, b: number, t: number, veh = -1, stopT: Float32Array | null = null): boolean {
     const node = this.L.to[a]!;
     if (!this.isJunction[node] || this.internal(a)) return true;
     const o = this.cluster[node]! * SLOTS;
     for (let k = 0; k < SLOTS; k++) {
       if (this.resUntil[o + k]! <= t || this.resIn[o + k]! < 0) continue;
       if (veh >= 0 && this.resVeh[o + k] === veh) continue;
+      // a holder standing still is not crossing: whatever holds it, the space it does not fill is
+      // free, and a waiting car's own sensing keeps it out of the holder's body (a car standing in
+      // the box waiting for a tram held a car on the tracks, which held the tram: user 2026-12-09)
+      const hv = this.resVeh[o + k]!;
+      if (stopT && hv >= 0 && stopT[hv]! >= HOLDER_STILL_S) continue;
       if (!this.compatible(a, b, this.resIn[o + k]!, this.resOut[o + k]!)) {
         this.holder = this.resVeh[o + k]!;
         return false;
@@ -212,7 +248,8 @@ export class Junctions {
     if (!this.isJunction[node]) return;
     const c = this.cluster[node]!;
     const o = c * SLOTS;
-    const until = t + (BOX_M + this.extent[c]! + len) / Math.max(v, 2.5);
+    // capped: a slow approach held the box for up to half a minute with nobody in it
+    const until = t + Math.min((BOX_M + this.extent[c]! + len) / Math.max(v, 2.5), RES_MAX_S);
     // the same movement extends its reservation; else the first expired slot (or the oldest)
     let pick = -1;
     let oldest = Infinity;

@@ -56,6 +56,7 @@ export class SimCore {
     const w = this.world;
     if (!w) return [];
     if (msg.t === 'query') {
+      if (msg.what === 'window') return [{ t: 'query', id: msg.id, result: w.window.debug() }];
       const sys = this.systems.find((s) => s.name === msg.what);
       return [{ t: 'query', id: msg.id, result: sys?.query?.(w) ?? null }];
     }

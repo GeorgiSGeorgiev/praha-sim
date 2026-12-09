@@ -425,6 +425,7 @@ export class PedSystem implements SimSystem {
     P.v[i] = SPEED[a]! * (0.85 + 0.3 * w.rng.next());
     P.goals[i] = GOALS[a]! + 1;
     w.agents.set(slot, x, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, z, this.pt[3]!);
+    if (Number.isNaN(this.pt[1]!)) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
     this.count[e]!++;
     this.nextGoal(w, i);
     this.counters.spawned++;

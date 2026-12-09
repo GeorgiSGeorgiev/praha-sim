@@ -6,6 +6,10 @@ import type { Links } from './links';
 /** Beyond this from the camera (m) vehicles do not sense obstacles: they are far boxes or hidden. */
 const SENSE_NEAR_M = 700;
 
+/** A tram section within this lateral offset (m) and heading cosine of a car is in its lane, going its way. */
+const SAME_LANE_M = 1.8;
+const SAME_DIR_COS = 0.9;
+
 /** Why a vehicle is held (Vehicles.why): free road, or the nearest limit on its gap. */
 export const WHY_FREE = 0;
 export const WHY_LEADER = 1;
@@ -242,9 +246,10 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const lvl = w.agents.level[slot]!;
     const nudge = w.agents.nudge[slot]!;
     const nudged = nudge !== 0 && w.tick - nudge <= NUDGE_TICKS;
-    // a tram waiting for this car (it nudged it): the car stops waiting for trams and buses and clears
-    // their way; each waiting for the other held both (user 2026-12-09)
-    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, nudged ? 4 : 6, 0.5, slot, -1, -1, lvl);
+    // a tram waiting for this car (it nudged it): the car stops waiting for trams and buses across its
+    // way and clears theirs; each waiting for the other held both (user 2026-12-09). One ahead in its
+    // own lane still stops it (it ignored every tram and drove into the rear of the next one)
+    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, -1, -1, lvl);
     // a tram or bus section beside the car or across its front, not ahead of it (its middle is behind
     // the car's front): the car drives on out of its way rather than wait beside it. A car that had
     // pulled up alongside a turning tram waited for it while the tram waited for it, holding both and
@@ -255,7 +260,13 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       for (let k = 0; k < 2; k++) {
         const t = w.obstacles.found;
         if (t < 0 || obs === Infinity || isPedKind(w.agents.kind[t]!)) break;
-        if ((pos[t * 4]! - fx) * Math.cos(h) + (pos[t * 4 + 2]! - fz) * Math.sin(h) > 0) break;
+        // ... but never one in its own lane going its way: it drove on into a tram's body (user
+        // 2026-12-09, Národní třída)
+        const across = (pos[t * 4 + 2]! - fz) * Math.cos(h) - (pos[t * 4]! - fx) * Math.sin(h);
+        const sameDir = Math.cos(pos[t * 4 + 3]! - h) > SAME_DIR_COS;
+        if (Math.abs(across) < SAME_LANE_M && sameDir) break;
+        const behind = (pos[t * 4]! - fx) * Math.cos(h) + (pos[t * 4 + 2]! - fz) * Math.sin(h) <= 0;
+        if (!behind && !(nudged && !sameDir)) break;
         if (k === 0) s1 = t;
         else s2 = t;
         obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, s1, s2, lvl);

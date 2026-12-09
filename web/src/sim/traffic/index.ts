@@ -14,9 +14,9 @@ import type { LineEdit } from '../../edits/lines';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { IDM, idmAccel, integrateInto } from './idm';
-import { buildLinks, type Links } from './links';
+import { buildLinks, LANE_W, linkPoint, type Links } from './links';
 import { breakDeadlocks } from './deadlock';
-import { JUNCTION_MAX_WAIT_S, Junctions } from './junctions';
+import { JUNCTION_MAX_WAIT_S, Junctions, TURN_LEFT } from './junctions';
 import { mustYield, yieldRight } from './priority';
 import { TurnPath } from './path';
 import { Parking } from './parking';
@@ -38,9 +38,20 @@ import {
 import { mergeLeader, targetLane, turnLane } from './merge';
 import { SINK, TrafficWindow } from './window';
 import { placeVehicles, type PlaceCtx } from './place';
+import { trafficRows } from './query';
+import { overallTurn, roomBeyond, transitAtStart, type EntryCtx } from './entry';
 
 const SUBSTEP_S = 0.25;
 const YIELD_ZONE_M = 35;
+/** A vehicle slower than this is not approaching traffic for giving way (m/s). */
+const ETA_MIN_V = 1;
+/** Critical gaps by movement (straight, right, left, back), s: the time to the next priority vehicle a driver accepts. */
+const CRITICAL_GAP_S = [4.5, 3.5, 5, 5];
+/** After waiting this long (s) a driver accepts a shorter gap. */
+const IMPATIENT_S = 20;
+const GAP_IMPATIENT_S = 3;
+/** A vehicle held this long (s) short of a dead end turns in there anyway (it fades). */
+const DEAD_END_WAIT_S = 3;
 const MAX_WAIT_S = 15;
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
@@ -86,6 +97,7 @@ export class TrafficSystem implements SimSystem {
   private entered = new Int32Array(0);
   private substep = 0;
   private counters = {
+    insideTransit: 0,
     despawnSink: 0,
     despawnOutside: 0,
     stuck: 0,
@@ -100,55 +112,10 @@ export class TrafficSystem implements SimSystem {
     if (this.w) this.remove(this.w, i, fade);
   };
 
-  /**
-   * Live vehicles (tools): [index, x, z, heading, kind, link, junction cluster at its end, s, v, wait, prev link,
-   * next link, lane, y (0: draped), agent flags, blocking agent slot (-1 none), why held (WHY_*),
-   * link length, sensed obstacle's kind, distance and flags (-1 none), own slot, slot of what holds it].
-   */
   query(w: SimWorld): unknown {
-    const V = this.veh;
-    const L = this.links;
-    if (!V || !L || !this.junctions) return null;
-    const out: number[][] = [];
-    for (let i = 0; i < V.n; i++) {
-      if (!V.alive[i]) continue;
-      const o = V.slot[i]! * 4;
-      const l = V.link[i]!;
-      const r = (v: number) => Math.round(v * 100) / 100;
-      out.push([
-        i,
-        r(w.agents.pos[o]!),
-        r(w.agents.pos[o + 2]!),
-        Math.round(w.agents.pos[o + 3]! * 1000) / 1000,
-        V.kind[i]!,
-        l,
-        this.junctions.cluster[L.to[l]!]!,
-        r(V.s[i]!),
-        r(V.v[i]!),
-        r(V.wait[i]!),
-        V.prev[i]!,
-        V.next[i]!,
-        V.lane[i]!,
-        r(w.agents.pos[o + 1]!),
-        w.agents.flags[V.slot[i]!]!,
-        V.blk[i]!,
-        V.why[i]!,
-        r(L.length[l]!),
-        V.obsSlot[i]! >= 0 ? w.agents.kind[V.obsSlot[i]!]! : -1,
-        V.obsSlot[i]! >= 0
-          ? r(
-              Math.hypot(
-                w.agents.pos[V.obsSlot[i]! * 4]! - w.agents.pos[o]!,
-                w.agents.pos[V.obsSlot[i]! * 4 + 2]! - w.agents.pos[o + 2]!,
-              ),
-            )
-          : -1,
-        V.obsSlot[i]! >= 0 ? w.agents.flags[V.obsSlot[i]!]! : -1,
-        V.slot[i]!,
-        V.whySlot[i]!,
-      ]);
-    }
-    return out;
+    return this.veh && this.links && this.junctions
+      ? trafficRows(w, this.veh, this.links, this.junctions)
+      : null;
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
@@ -293,6 +260,8 @@ export class TrafficSystem implements SimSystem {
     const lane = L.lanes[l]! - 1;
     const s = P.spS[k]! + len / 2;
     if (V.live >= V.cap || !this.window!.roomAt(V, l, lane, s, len, 10)) return false;
+    linkPoint(this.net!, L, l, s, L.offset0[l]! + lane * LANE_W, 0, this.pt);
+    if (this.window!.transitNear(this.world!, l, this.pt)) return false;
     const i = V.add();
     V.slot[i] = slot;
     V.kind[i] = kind;
@@ -335,6 +304,7 @@ export class TrafficSystem implements SimSystem {
       let gap = Infinity;
       let vl = 0;
       let why = WHY_FREE;
+      let leadToStop = -1;
       let ws = -1;
       if (r + 1 < laneEnd) {
         const j = o[r + 1]!;
@@ -344,13 +314,20 @@ export class TrafficSystem implements SimSystem {
         ws = V.slot[j]!;
       } else {
         // lane leader: junction control, then the tail of the next link
-        if (toEnd < 60) {
+        // only a moving vehicle is traffic others give way to: one standing at the node (itself waiting
+        // or giving way) is not, as a driver sees (one standing there kept a side street waiting until
+        // the fail-safe sent its cars in anyway)
+        if (toEnd < 60 && v >= ETA_MIN_V) {
           if (this.etaNext[l] === Infinity) this.etaNextSet[this.etaNextN++] = l;
-          this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / Math.max(v, 0.5));
+          this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / v);
         }
         const st = sig.state(L, l, this.t + toEnd / Math.max(v, 1));
         // the stop line lies before the junction box (junctions.stopBack); past it, a vehicle goes on
         const toStop = toEnd - this.junctions!.stopBack[l]!;
+        leadToStop = toStop;
+        // the gap a driver accepts depends on the movement (critical gaps, HCM ch. 20, urban values)
+        const tn = overallTurn(this.ectx(), w, i, l);
+        const crit = V.wait[i]! > IMPATIENT_S ? GAP_IMPATIENT_S : CRITICAL_GAP_S[tn]!;
         let stop = false;
         let sw = WHY_SIGNAL;
         if (sig.group[l] !== 255) {
@@ -361,7 +338,7 @@ export class TrafficSystem implements SimSystem {
           toEnd < YIELD_ZONE_M &&
           V.wait[i]! < MAX_WAIT_S
         ) {
-          stop = mustYield(L, this.eta, this.nodeTopCls, l);
+          stop = mustYield(L, this.eta, this.nodeTopCls, l, crit);
           sw = WHY_YIELD;
         } else if (
           L.cls[l]! === this.nodeTopCls[l]! &&
@@ -370,8 +347,21 @@ export class TrafficSystem implements SimSystem {
           V.wait[i]! < MAX_WAIT_S
         ) {
           // roads of the same rank, no signals: priority to the right (Czech road rules, § 22)
-          stop = yieldRight(this.net!, L, this.eta, l);
+          stop = yieldRight(this.net!, L, this.eta, l, crit);
           sw = WHY_RIGHT;
+        }
+        // a left turn gives way to oncoming traffic going straight or right, on a green light too
+        // (permissive left turn, § 21): it used to wait only for vehicles already reserving the box
+        if (
+          !stop &&
+          tn === TURN_LEFT &&
+          this.junctions!.entry(l) &&
+          toStop > (v * v) / (2 * IDM.bMax) &&
+          toEnd < YIELD_ZONE_M &&
+          (sig.group[l] !== 255 || L.cls[l]! <= this.nodeTopCls[l]!)
+        ) {
+          stop = this.junctions!.oncoming(l, this.eta, crit);
+          sw = WHY_YIELD;
         }
         if (stop) {
           gap = Math.max(toStop, 0);
@@ -388,7 +378,7 @@ export class TrafficSystem implements SimSystem {
             toEnd < 20 &&
             V.wait[i]! < JUNCTION_MAX_WAIT_S &&
             canStop &&
-            !this.junctions!.free(l, n, this.t, i)
+            !this.junctions!.free(l, n, this.t, i, V.stopT)
           ) {
             // a conflicting movement holds the junction: wait at the stop line
             gap = Math.max(toStop, 0);
@@ -401,7 +391,7 @@ export class TrafficSystem implements SimSystem {
           } else if (n === SINK && toEnd < 60 && !(this.net!.nodeFlags[L.to[l]!]! & NODE_BOUNDARY)) {
             // a dead end in the network (a gateway, a pedestrian zone's edge): drive up to its end and
             // stop there, then fade as it turns in; it used to drive in at full speed and vanish
-            if (toEnd < IDM.s0 + 1.5 && v < 0.5) {
+            if ((toEnd < IDM.s0 + 1.5 || V.stopT[i]! > DEAD_END_WAIT_S) && v < 0.5) {
               this.counters.despawnSink++;
               this.remove(w, i, true);
               continue;
@@ -429,7 +419,17 @@ export class TrafficSystem implements SimSystem {
               canStop &&
               toEnd < 20 &&
               this.junctions!.entry(l) &&
-              ((vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) || !this.roomBeyond(w, i, n))
+              ((vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
+                !roomBeyond(this.ectx(), w, i, n) ||
+                transitAtStart(
+                  w,
+                  this.net!,
+                  L,
+                  n,
+                  targetLane(this.net!, L, n, V.lane[i]!),
+                  V.len[i]! + IDM.s0,
+                  this.pt,
+                ))
             ) {
               gap = Math.min(gap, Math.max(toStop, 0));
               vl = 0;
@@ -491,6 +491,9 @@ export class TrafficSystem implements SimSystem {
       V.v[i] = v + this.dvds[0]!;
       V.s[i] = V.s[i]! + this.dvds[1]!;
       V.stopT[i] = V.v[i]! < 0.3 ? V.stopT[i]! + dt : 0;
+      // waiting before its stop line (a leader, a light, a person): its movement is not under way, and
+      // a reservation held meanwhile kept the crossing flows standing for a car that was not coming
+      if (leadToStop > 0.5 && V.v[i]! < 1) this.junctions!.release(l, i);
       if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
       else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
       // still in the junction box (rear within 8 m of its entry): keep the movement reserved
@@ -511,32 +514,6 @@ export class TrafficSystem implements SimSystem {
       this.signals.t = this.t;
       w.signals = this.signals;
     }
-  }
-
-  /**
-   * Room for vehicle i past a junction it is about to enter through the link `n` inside it (a Prague
-   * junction is often several nodes joined by short links): the link after `n`, chosen now, must have
-   * room for its whole body behind a slow last vehicle. Without it a car entered with room on the short
-   * inner link and stood inside the junction, holding up every crossing flow (user 2026-12-09).
-   */
-  private roomBeyond(w: SimWorld, i: number, n: number): boolean {
-    const L = this.links!;
-    const V = this.veh!;
-    if (!this.junctions!.internal(n)) return true;
-    // a vehicle standing on the inner link itself is in the way too
-    const nk = L.laneBase[n]! + targetLane(this.net!, L, n, V.lane[i]!);
-    if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
-      const j = V.order[V.laneStart[nk]!]!;
-      if (V.v[j]! < 2) return false;
-    }
-    if (V.next2[i] === -1) V.next2[i] = this.window!.chooseNext(w, n, this.hour);
-    const m = V.next2[i]!;
-    if (m < 0) return true;
-    const mk = L.laneBase[m]! + targetLane(this.net!, L, m, targetLane(this.net!, L, n, V.lane[i]!));
-    if (V.laneStart[mk + 1]! <= V.laneStart[mk]!) return true;
-    const j = V.order[V.laneStart[mk]!]!;
-    const room = V.s[j]! - V.len[j]!;
-    return V.v[j]! >= 2 || room >= V.len[i]! + IDM.s0;
   }
 
   /** Vehicle i on link l moves to the lane of its turn onto n, if that lane has room beside it. */
@@ -616,6 +593,21 @@ export class TrafficSystem implements SimSystem {
   }
 
   private ctx: PlaceCtx | null = null;
+  private ectxV: EntryCtx | null = null;
+  private ectx(): EntryCtx {
+    if (!this.ectxV || this.ectxV.net !== this.net || this.ectxV.V !== this.veh)
+      this.ectxV = {
+        net: this.net!,
+        L: this.links!,
+        V: this.veh!,
+        J: this.junctions!,
+        win: this.window!,
+        hour: 8,
+      };
+    this.ectxV.hour = this.hour;
+    return this.ectxV;
+  }
+
   private placeCtx(): PlaceCtx {
     if (!this.ctx || this.ctx.net !== this.net || this.ctx.veh !== this.veh)
       this.ctx = {

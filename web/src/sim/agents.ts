@@ -31,6 +31,8 @@ export class AgentPool {
   readonly nudge: Uint32Array;
   /** The slot of the vehicle that nudged it last (with `nudge`). */
   readonly nudgeBy: Int32Array;
+  /** Per slot: the slot this transit vehicle stands held by (−1 not held), for deadlock rings. */
+  readonly waitFor: Int32Array;
   /** Owning system index (registry order) + 1; 0 = free. */
   readonly owner: Uint8Array;
   /** Ticks left before a leaving agent's slot is freed. */
@@ -55,6 +57,7 @@ export class AgentPool {
     this.level = new Uint8Array(capacity);
     this.nudge = new Uint32Array(capacity);
     this.nudgeBy = new Int32Array(capacity).fill(-1);
+    this.waitFor = new Int32Array(capacity).fill(-1);
     this.leave = new Uint8Array(capacity);
     this.source = new Uint8Array(capacity);
     this.free = new Int32Array(capacity);
@@ -74,6 +77,7 @@ export class AgentPool {
     this.level[slot] = 0;
     this.nudge[slot] = 0;
     this.nudgeBy[slot] = -1;
+    this.waitFor[slot] = -1;
     this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;
     // not placed yet (a reused slot must not keep its last agent's position)
     this.pos[slot * 4] = this.pos[slot * 4 + 1] = this.pos[slot * 4 + 2] = this.pos[slot * 4 + 3] = 0;

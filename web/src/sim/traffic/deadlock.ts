@@ -3,14 +3,16 @@
 // noses stand in each other's way in a junction box, or a ring of them round a block, would wait for
 // ever. Every RING_EVERY ticks the stopped cars' blockers (whatever car each one waits for: the one
 // ahead in its lane, the last one on the link it turns into, a car body in its way, the holder of a
-// junction movement; Vehicles.whySlot) are followed; a chain that returns to its start is a deadlock, and one car of it leaves: one out of view
+// junction movement; Vehicles.whySlot; through trams and buses, AgentPool.waitFor) are followed; a chain that returns to its start is a deadlock, and one car of it leaves: one out of view
 // if there is one, else it dissolves where it stands (like a car turning into a gateway) — the ring
 // then drives on. No car reverses or passes through another.
 import type { SimWorld } from '../world';
 import type { Vehicles } from './vehicles';
 
 /** A car stopped this long behind another car may be part of a ring (s). */
-const RING_WAIT_S = 15;
+const RING_WAIT_S = 8;
+/** Trams and buses passed through when following a ring. */
+const TRANSIT_HOPS = 4;
 /** Longest ring followed. */
 const RING_MAX = 8;
 const RING_EVERY = 10;
@@ -35,7 +37,13 @@ export function breakDeadlocks(w: SimWorld, V: Vehicles, remove: (i: number, fad
     let closed = false;
     while (n < RING_MAX) {
       ring[n++] = j;
-      const k = bySlot[V.whySlot[j]!]!;
+      // through a tram or bus: on to whatever it waits for (a car in its way)
+      let s = V.whySlot[j]!;
+      let k = bySlot[s]!;
+      for (let hop = 0; k < 0 && hop < TRANSIT_HOPS && s >= 0; hop++) {
+        s = w.agents.waitFor[s]!;
+        k = s >= 0 ? bySlot[s]! : -1;
+      }
       if (k < 0 || !V.alive[k] || V.stopT[k]! < RING_WAIT_S || V.whySlot[k]! < 0) break;
       if (k === i) {
         closed = true;

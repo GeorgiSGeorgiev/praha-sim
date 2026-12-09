@@ -558,3 +558,13 @@ Track whether that actually happens.
 - Helped: comparing one shot with the old renderer swapped back in (the corner wedge shrank, the quay spikes were older)
 - Hurt / missing: the Python ground model does not cut cells like the renderer, so the per-portal road scan overstates renderer-fixed dips; no repo tool for that scan
 - Setup change proposed: none
+
+### 2026-12-09 — M4 — traffic round (15-item user list: tunnels, ghosting, crossings, deadlocks, parking, paths lens)
+- Outcome: done — all 15 items addressed, probes clean (no overlaps, spins, slides, teleports, flicker); pushing left to the user
+- Main session tokens / cost: n/a
+- Subagents: gis-pipeline × 1 (125,987 tokens: OSM peds tags, crossings, water/wall drops, pilot rebuild), perf-reviewer × 1 (53,531 tokens: 12 findings, 8 fixed)
+- Files read (approx.): 40; large reads avoided via: `pp stats` counts, probe scripts (`carprobe`/`caranal`/`trprobe` in the scratchpad)
+- Rework: three 14_pack rebuilds (walls not passed to peds; trams took the metro tube's height near Malostranská, found by the flicker probe); fixture rebuilt after the agent rebuilt only its 06
+- Helped: the tick probe with a flicker check located the tram/metro mix-up at once; the reviewer caught a stale blocker and a whole-city scan per second
+- Hurt / missing: no repo tool for per-tick transit/traffic probes (they live in the scratchpad); traffic/index.ts over the 400-line rule
+- Setup change proposed: move `carprobe`/`caranal`/`trprobe` into `web/tests/e2e/tools/` (not applied: needs a tidy-up pass)

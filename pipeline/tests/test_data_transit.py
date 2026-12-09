@@ -177,14 +177,17 @@ def test_network_file_decodes_and_matches_the_graph(area):
     pos, g = xz.reshape(-1, 2), gx.reshape(-1, 2)
     assert (np.abs(g[vstart[:-1]] - pos[frm]) <= 1).all() and (np.abs(g[vstart[1:] - 1] - pos[to]) <= 1).all()
     assert (length > 0).all() and (speed > 0).all()
-    assert ((flags >> 1) & 1).sum() == edges["bridge"].sum() and ((flags >> 2) & 1).sum() == edges[
-        "tunnel"
-    ].sum()
+    # a tunnel edge with no vertex under COVER_M of ground is no tunnel (pack/under.py: false tunnels)
+    assert ((flags >> 1) & 1).sum() == edges["bridge"].sum()
+    n_tunnel = ((flags >> 2) & 1).sum()
+    assert 0.9 * edges["tunnel"].sum() <= n_tunnel <= edges["tunnel"].sum() + 10
     deck = (vf & 1) > 0
     assert (
         (deck.sum() > 0 or area == "fixture")  # the fixture's tile buffer draws no bridge decks
         and (y[deck] != 0xFFFF).all()
-        and ((vf & 3) == 0).sum() == (y[(vf & 3) == 0] == 0xFFFF).sum()
+        # off decks and tunnels a vertex drapes, except the ground ends of a ramp (pack/under.py
+        # grounds a draped neighbour of a deck or tunnel height, and node ends meet): a few percent
+        and (y[(vf & 3) == 0] != 0xFFFF).sum() <= 0.05 * ((vf & 3) == 0).sum()
     )
     assert (
         y[(vf & 3) > 0] != 0xFFFF

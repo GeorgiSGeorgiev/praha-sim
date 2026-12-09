@@ -12,6 +12,7 @@ from ..context import Context
 from ..io import read_json, read_layer
 from . import sim_heights as sh
 from . import sim_transit_shapes as ts
+from . import under as un
 from .binfmt import KIND_TRANSIT, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene
 from .sim_network import _scene_lines
@@ -111,6 +112,7 @@ def _shapes(
     len_5514 = np.array([float(np.hypot(*np.diff(c, axis=0).T).sum()) for c in new_xy])
     out, scale = [], np.ones(len(polys))
     deck_v = tunnel_v = 0
+    under_counts: dict = {}
     for k, (p, mode) in enumerate(zip(polys, modes, strict=True)):
         mode = int(mode)
         m = HEIGHT_MODE[mode]
@@ -125,6 +127,8 @@ def _shapes(
                 p2, y = p, np.full(len(p), sh.DRAPE, dtype=np.uint16)
             under = snapper.tunnel_flags(mode, p2)
             f = f | np.where(under, sh.V_UNDER, 0).astype(np.uint8)
+            y, f, st = un.settle(p2, y, f, hm.ground)
+            un.add_counts(under_counts, st)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
         seg = np.hypot(*np.diff(p2, axis=0).T)
         u = ((f[:-1] & sh.V_UNDER) > 0) & ((f[1:] & sh.V_UNDER) > 0)
@@ -132,7 +136,7 @@ def _shapes(
         deck_v += int((f & sh.V_DECK).astype(bool).sum())
         tunnel_v += int((f & sh.V_UNDER).astype(bool).sum())
         out.append((np.rint(p2 * 100).astype(np.int32), y, f))
-    return out, scale, maps, {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v}
+    return out, scale, maps, {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v, "under": under_counts}
 
 
 def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, dict]:

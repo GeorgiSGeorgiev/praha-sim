@@ -11,6 +11,7 @@ from ..context import Context
 from ..io import read_layer
 from . import footfall as ff
 from . import peds_clip as pc
+from . import peds_rules as pr
 from . import portals as pt
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
@@ -30,7 +31,12 @@ WAY_TYPE = {
     "bridleway": PATH,
 }
 # walkable width in metres by type where OSM gives none (estimate)
-DEFAULT_WIDTH_M = {SIDEWALK: 2.0, FOOTWAY: 2.5, PEDESTRIAN: 8.0, STEPS: 2.5, PATH: 2.0, LIVING: 4.0}
+DEFAULT_WIDTH_M = {
+    SIDEWALK: 2.0, FOOTWAY: 2.5, PEDESTRIAN: 8.0, STEPS: 2.5, PATH: 2.0, LIVING: 4.0, CROSSING: 3.0,
+}  # fmt: skip
+# edge flag bits: 1 bridge, 2 tunnel, 4 people have priority (marked crossing), 8 right side only,
+# 16 left side only, 32 signals tagged
+F_BRIDGE, F_TUNNEL, F_PRIORITY, F_RIGHT, F_LEFT, F_SIGNALS = 1, 2, 4, 8, 16, 32
 ROAD_MIN_CLASS = 3  # classes 1-2 (motorway, trunk) have no sidewalk; tunnels none
 LIVING_CLASS = 8
 SIDE_PAD_M = 1.0  # sidewalk line: half the carriageway + this
@@ -147,18 +153,30 @@ def _lines(geoms: np.ndarray, attr: dict[str, np.ndarray]) -> tuple[np.ndarray, 
 
 
 def build(
-    ctx: Context, hm: sh.HeightModel, area_5514, foot: np.ndarray | None = None, portals: list | None = None
+    ctx: Context,
+    hm: sh.HeightModel,
+    area_5514,
+    foot: np.ndarray | None = None,
+    portals: list | None = None,
+    walls: list[np.ndarray] | None = None,
+    gates: np.ndarray | None = None,
 ) -> tuple[bytes, dict]:
+    """`walls`: terrain step polylines (scene xz, pack/steps.py); `gates`: (n, 3) wall gate x, z, width."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
-        gpkg, "ways", columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel"]
+        gpkg,
+        "ways",
+        columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel", "crossing_kind"],
     )
     ways = ways[~ways["drivable"].astype(bool) & ways["highway"].isin(list(WAY_TYPE))]
     wtype = ways["highway"].map(WAY_TYPE).to_numpy(dtype=np.int64)
+    xkind = ways["crossing_kind"].fillna(0).to_numpy(dtype=np.int64)
+    wtype = np.where(xkind > 0, CROSSING, wtype)
     wgeom, wat = _lines(
         ways.geometry.to_numpy(),
         {
             "type": wtype,
+            "xkind": xkind,
             "width": np.where(
                 ways["width_estimate"].fillna(True).to_numpy(dtype=bool),
                 np.nan,
@@ -168,24 +186,64 @@ def build(
             "tunnel": ways["tunnel"].fillna(False).to_numpy(dtype=bool),
         },
     )
-    edges = read_layer(gpkg, "edges", columns=["class_id", "width_m", "bridge", "tunnel"])
+    edge_cols = ["class_id", "width_m", "width_estimate", "bridge", "tunnel", "oneway", "tram"]
+    edges = read_layer(gpkg, "edges", columns=[*edge_cols, "foot_no", "sidewalk_side"])
     cls = edges["class_id"].to_numpy(dtype=np.int64)
     walk = (cls >= ROAD_MIN_CLASS) & ~edges["tunnel"].fillna(False).to_numpy(dtype=bool)
     egeom = edges.geometry.to_numpy()
     foot = wgeom[np.isin(wat["type"], [FOOTWAY, PEDESTRIAN])]
-    road = walk & ((cls == LIVING_CLASS) | sidewalk_needed(egeom, foot))
-    rtype = np.where(cls[road] == LIVING_CLASS, LIVING, SIDEWALK)
+    living = cls == LIVING_CLASS
+    no_foot = edges["foot_no"].fillna(False).to_numpy(dtype=bool)
+    tag = edges["sidewalk_side"].fillna(-1).to_numpy(dtype=np.int64)
+    dual_l, dual_r = pr.dual_carriageway_sides(egeom, edges["oneway"].to_numpy(), cls)
+    allow_l, allow_r = pr.sidewalk_sides(tag, dual_l, dual_r)
+    drop_foot_no = walk & no_foot
+    drop_tag = walk & ~no_foot & ~living & (tag == 0)
+    drop_dual = walk & ~no_foot & ~living & (tag != 0) & ~allow_l & ~allow_r
+    drop_alongside = walk & ~living & ~(drop_foot_no | drop_tag | drop_dual) & ~sidewalk_needed(egeom, foot)
+    road = walk & ~no_foot & ~drop_tag & ~drop_dual & ~drop_alongside
+    rtype = np.where(living[road], LIVING, SIDEWALK)
+    one_right = road & ~living & allow_r & ~allow_l
+    one_left = road & ~living & allow_l & ~allow_r
+    tram_extra = np.where(
+        edges["tram"].fillna(False).to_numpy(dtype=bool)
+        & edges["width_estimate"].fillna(True).to_numpy(dtype=bool),
+        pr.TRAM_EXTRA_HALF_M,
+        0.0,
+    )
     rwidth = edges["width_m"].to_numpy(dtype=float)[road]
+    rhalf = rwidth / 2 + tram_extra[road]
+    rflags = (np.where(one_right, F_RIGHT, 0) + np.where(one_left, F_LEFT, 0))[road]
+    sw_counts = {
+        "sidewalks_dropped": {
+            "foot_no": int(drop_foot_no.sum()),
+            "sidewalk_none_tag": int(drop_tag.sum()),
+            "dual_carriageway_both_sides": int(drop_dual.sum()),
+            "footway_alongside": int(drop_alongside.sum()),
+        },
+        "sidewalks_one_sided": {
+            "right_by_tag": int((one_right & np.isin(tag, [1])).sum()),
+            "left_by_tag": int((one_left & np.isin(tag, [2])).sum()),
+            "by_dual_carriageway": int(((one_right | one_left) & ~np.isin(tag, [1, 2])).sum()),
+            "tag_and_dual": int(((one_right | one_left) & np.isin(tag, [1, 2]) & (dual_l | dual_r)).sum()),
+        },
+        "tram_street_sidewalks_widened": int((road & (tram_extra > 0) & ~living).sum()),
+    }
     ctx.log.info(
-        "[%s] peds: %d footway-like ways, %d road edges with sidewalks (%d skipped: footway alongside)",
-        ctx.area.name, len(wgeom), int(road.sum()), int((walk & ~road).sum()),
-    )  # fmt: skip
+        "[%s] peds: %d footway-like ways, %d road edges with sidewalks (dropped %s; one-sided %s)",
+        *(ctx.area.name, len(wgeom), int(road.sum())),
+        sw_counts["sidewalks_dropped"],
+        sw_counts["sidewalks_one_sided"],
+    )
 
     geoms = np.concatenate([wgeom, egeom[road]])
     attr_type = np.concatenate([wat["type"], rtype])
     attr_bridge = np.concatenate([wat["bridge"], edges["bridge"].fillna(False).to_numpy(dtype=bool)[road]])
     attr_tunnel = np.concatenate([wat["tunnel"], np.zeros(int(road.sum()), dtype=bool)])
-    attr_half = np.concatenate([np.full(len(wgeom), np.nan), rwidth / 2])
+    attr_half = np.concatenate([np.full(len(wgeom), np.nan), rhalf])
+    attr_flags = np.concatenate(
+        [np.where(wat["xkind"] == 2, F_PRIORITY, 0) + np.where(wat["xkind"] == 1, F_SIGNALS, 0), rflags]
+    )
     attr_width = np.concatenate([wat["width"], np.full(int(road.sum()), np.nan)])
     coords, gi = shapely.get_coordinates(geoms, return_index=True)
     sx, sz = krovak_to_scene(coords[:, 0], coords[:, 1])
@@ -196,10 +254,12 @@ def build(
     out_polys, ys, e_from, e_to, e_type, e_side, e_width, e_flags = [], [], [], [], [], [], [], []
     # no path through a tunnel portal's headwall (pack/portals.py): a path draped on the ground climbed
     # the wall's face where the cutting meets the hill over the tube; a mapped tunnel may pass its opening
-    walls = [pt.headwall(q) for q in portals or []]
+    headwalls = [pt.headwall(q) for q in portals or []]
     holes = [pt.opening(q) for q in portals or []]
-    wall_tree = shapely.STRtree(walls) if walls else None
+    wall_tree = shapely.STRtree(headwalls) if headwalls else None
     dropped_portal = 0
+    obst = pr.Obstacles(pr.load_water(ctx), walls, gates)
+    dropped_water = dropped_wall = 0
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
         p = seg.copy()
@@ -214,6 +274,14 @@ def build(
                 continue
         t = int(attr_type[src])
         br, tu = bool(attr_bridge[src]), bool(attr_tunnel[src])
+        if not (br or tu) and len(p) >= 2:
+            line = shapely.LineString(p)
+            if obst.inside_water_m(line) > pr.WATER_MAX_INSIDE_M:
+                dropped_water += 1
+                continue
+            if t != STEPS and obst.crosses_wall(line):
+                dropped_wall += 1
+                continue
         if br or tu:
             p = sh.densify_flagged(p, np.ones(len(p), dtype=bool))
             y, f, off, filled = sh.walk_heights(hm, p, br)
@@ -235,11 +303,11 @@ def build(
             else float(np.clip((half if np.isfinite(half) else 3.0) + SIDE_PAD_M, 1, SIDE_MAX_M))
         )
         e_width.append(float(w) if np.isfinite(w) else DEFAULT_WIDTH_M[t])
-        e_flags.append(int(br) | (int(tu) << 1))
+        e_flags.append(int(br) | (int(tu) << 1) | int(attr_flags[src]))
     # the walking band stays inside bridge parapets and off the walls beside sidewalks (pack/peds_clip.py)
     types_a = np.array(e_type)
     width_a, side_a = np.array(e_width), np.array(e_side)
-    bridge_a = np.array([bool(f & 1) for f in e_flags])
+    bridge_a = np.array([bool(f & F_BRIDGE) for f in e_flags])
     lim_p = pc.parapet_limits(hm, out_polys, bridge_a, types_a == SIDEWALK)
     lim_b = pc.building_limits(
         out_polys,
@@ -290,16 +358,27 @@ def build(
         (density_u8, np.rint(edge_tourist * 255), np.rint(spot_tourist * 255)),
     )
     types = np.array(e_type)
+    flag_a = np.array(e_flags)
     counts = {
         "nodes": len(node_m),
         "edges": len(out_polys),
         "vertices": len(xz),
         "edges_by_type": {int(t): int((types == t).sum()) for t in np.unique(types)},
         "km_by_type": {int(t): round(float(length_m[types == t].sum() / 1000), 1) for t in np.unique(types)},
-        "bridge_edges": int(sum(f & 1 for f in e_flags)),
+        "bridge_edges": int((flag_a & F_BRIDGE).astype(bool).sum()),
         "bridge_vertices_off_deck_interpolated": off_deck,
-        "underpass_edges": int(sum((f >> 1) & 1 for f in e_flags)),
+        "underpass_edges": int(((flag_a & F_TUNNEL) > 0).sum()),
         "edges_dropped_portal_headwall": dropped_portal,
+        "edges_dropped_water": dropped_water,
+        "edges_dropped_wall": dropped_wall,
+        **sw_counts,
+        "crossings_by_kind": {
+            k: int(((types == CROSSING) & (flag_a & m > 0)).sum())
+            for k, m in (("priority", F_PRIORITY), ("signals", F_SIGNALS))
+        }
+        | {"total": int((types == CROSSING).sum())},
+        "edges_one_side_right": int((flag_a & F_RIGHT > 0).sum()),
+        "edges_one_side_left": int((flag_a & F_LEFT > 0).sum()),
         "boundary_nodes": int(boundary.sum()),
         "edges_clipped_parapet": int(clip_p.sum()),
         "edges_clipped_building": int(clip_b.sum()),

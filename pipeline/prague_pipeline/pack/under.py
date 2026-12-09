@@ -1,0 +1,157 @@
+"""Underground flags that agree with the ground, and heights that meet it (user report 2026-12-09).
+
+Vehicles are drawn only in the x-ray view while their polyline vertices carry V_UNDER, and drape onto
+the drawn terrain where a vertex has no height. Three faults followed from flags taken from OSM alone:
+
+- **Broken tunnels.** A train in the railway tunnel behind Muzeum came up onto the ground every few
+  hundred metres, wherever the GTFS shape strayed beyond the snapping tolerance of the mapped tube.
+  An open stretch between two underground runs is joined when the line drawn between the runs' ends
+  stays at least COVER_M under the ground all the way (a real cutting has the ground at track level).
+- **False tunnels.** A tram on the street by Malostranská ran "underground" over a road tunnel. A
+  vertex keeps V_UNDER only with COVER_M of ground over it; trams match only rail tunnels.
+- **Ramps.** A segment between a deck (or tunnel) height and a draped vertex drapes, so a car on the
+  end of a bridge dropped under the deck for a moment. The draped neighbour of a height now gets the
+  ground's height, so the segment runs from the deck down to the ground.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import numpy as np
+
+from . import sim_heights as sh
+
+COVER_M = 3.0  # ground over the track (DEM, bare earth) for a vertex to count as underground
+GAP_MAX_M = 400.0  # an open stretch longer than this between two underground runs is never joined
+FALLBACK_DEPTH_M = 8.0  # an underground vertex with no height at all: this far under the ground
+
+Ground = Callable[[np.ndarray], np.ndarray]
+
+
+def _metres(y_u16: np.ndarray) -> np.ndarray:
+    y = y_u16.astype(float) / 100 + sh.H_OFFSET_M
+    y[y_u16 == sh.DRAPE] = np.nan
+    return y
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """[start, end) of each run of True."""
+    d = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
+    return list(zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1), strict=True))
+
+
+def settle(
+    xz: np.ndarray, y_u16: np.ndarray, flags: np.ndarray, ground: Ground, join: bool = True
+) -> tuple[np.ndarray, np.ndarray, dict]:
+    """(heights, flags, counts) of one polyline with its underground runs joined, checked against the
+    ground and its height runs brought down to the ground at their draped neighbours."""
+    n = len(xz)
+    stats = {"joined": 0, "dropped": 0, "grounded": 0}
+    if n == 0:
+        return y_u16, flags, stats
+    y = _metres(y_u16)
+    f = flags.copy()
+    g = ground(xz)
+    cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xz, axis=0).T))])
+    under = (f & sh.V_UNDER) > 0
+    # an underground vertex without a height takes one between its neighbours (or under the ground)
+    hole = under & ~np.isfinite(y)
+    if hole.any():
+        known = under & np.isfinite(y)
+        y[hole] = np.interp(cum[hole], cum[known], y[known]) if known.any() else g[hole] - FALLBACK_DEPTH_M
+    if join and under.any():
+        runs = _runs(under)
+        for (_, a_end), (b, _) in zip(runs[:-1], runs[1:], strict=True):
+            a = a_end - 1
+            if cum[b] - cum[a] > GAP_MAX_M or (f[a + 1 : b] & sh.V_DECK).any():
+                continue
+            gap = np.arange(a + 1, b)
+            yi = np.interp(cum[gap], [cum[a], cum[b]], [y[a], y[b]])
+            if len(gap) and (g[gap] - yi >= COVER_M).all():
+                y[gap] = yi
+                f[gap] |= sh.V_UNDER
+                stats["joined"] += 1
+    under = (f & sh.V_UNDER) > 0
+    shallow = under & ~(g - y >= COVER_M)
+    if shallow.any():
+        f[shallow] &= ~np.uint8(sh.V_UNDER)
+        stats["dropped"] += int(shallow.sum())
+    # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
+    has = np.isfinite(y)
+    nb = np.zeros(n, dtype=bool)
+    nb[1:] |= has[:-1]
+    nb[:-1] |= has[1:]
+    low = ~has & nb
+    if low.any():
+        y[low] = g[low]
+        stats["grounded"] += int(low.sum())
+    out = np.where(np.isfinite(y), sh.to_u16(np.nan_to_num(y, nan=sh.H_OFFSET_M)), sh.DRAPE)
+    return out.astype(np.uint16), f, stats
+
+
+def add_counts(total: dict, part: dict) -> None:
+    for k, v in part.items():
+        total[k] = total.get(k, 0) + v
+
+
+def meet_at_nodes(
+    polys: list[np.ndarray], ys: list[np.ndarray], frm: np.ndarray, to: np.ndarray, ground: Ground
+) -> int:
+    """Network edges: an edge end draped at a node where another edge ends with a height (a deck or a
+    tunnel) takes that height, and its next vertex the ground's, so a car leaving a bridge ramps down
+    instead of dropping onto the terrain under the deck end. Returns the edge ends changed."""
+    at: dict[int, list[float]] = {}
+    for k in range(len(ys)):
+        for node, v in ((int(frm[k]), 0), (int(to[k]), -1)):
+            if ys[k][v] != sh.DRAPE:
+                at.setdefault(node, []).append(float(_metres(ys[k][[v]])[0]))
+    changed = 0
+    for k in range(len(ys)):
+        y = ys[k]
+        for node, v, w in ((int(frm[k]), 0, 1), (int(to[k]), -1, -2)):
+            if y[v] != sh.DRAPE or node not in at:
+                continue
+            y = y.copy()
+            y[v] = sh.to_u16(np.array([np.mean(at[node])]))[0]
+            if len(y) > 1 and y[w] == sh.DRAPE:
+                y[w] = sh.to_u16(ground(polys[k][[w]]))[0]
+            changed += 1
+        ys[k] = y
+    return changed
+
+
+def join_edges(
+    polys: list[np.ndarray],
+    ys: list[np.ndarray],
+    vfs: list[np.ndarray],
+    frm: np.ndarray,
+    to: np.ndarray,
+    tunnel: np.ndarray,
+    ground: Ground,
+) -> int:
+    """Network edges: a short open edge whose both end nodes meet tunnel edges, with COVER_M of ground
+    over the line between the tunnels' heights at those nodes, is a tunnel edge too (the edge between
+    two pieces of one mapped tunnel). Updates `tunnel`, heights and flags in place; returns the count."""
+    node_y: dict[int, float] = {}
+    for k in np.flatnonzero(tunnel):
+        y = _metres(ys[k])
+        for node, yy in ((int(frm[k]), y[0]), (int(to[k]), y[-1])):
+            if np.isfinite(yy):
+                node_y[node] = float(yy)
+    joined = 0
+    for k in np.flatnonzero(~tunnel):
+        a, b = int(frm[k]), int(to[k])
+        if a not in node_y or b not in node_y or (vfs[k] & sh.V_DECK).any():
+            continue
+        p = polys[k]
+        cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        if cum[-1] > GAP_MAX_M:
+            continue
+        yi = node_y[a] + (node_y[b] - node_y[a]) * cum / max(cum[-1], 1e-9)
+        if (ground(p) - yi >= COVER_M).all():
+            ys[k] = sh.to_u16(yi)
+            vfs[k] = vfs[k] | np.uint8(sh.V_UNDER)
+            tunnel[k] = True
+            joined += 1
+    return joined

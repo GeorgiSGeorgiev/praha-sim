@@ -19,7 +19,7 @@ from ..context import Context, StageReport
 from ..crs import gdf_to_5514, geoms_to_5514
 from ..ids import stable_ids
 from ..io import write_layer
-from ..roads.attrs import drivable_mask, merge_key, road_attributes
+from ..roads.attrs import drivable_mask, flip_side, merge_key, road_attributes
 from ..roads.graph import chain_coords, coord_keys, key_lonlat, merge_degree2, split, strong_component
 
 STAGE = "06_roads"
@@ -29,7 +29,7 @@ READ_MARGIN = 1500.0  # read roads well beyond the area so the graph is cut far 
 GRAPH_BUFFER = 1000.0  # graph = SCC edges touching the area buffered by this
 RENDER_BUFFER = 100.0
 TRAM_SNAP_M = 4.0  # an edge carries tram tracks if >= half of it lies within this of a tram track
-RENDER_ATTRS = ("width_m", "width_estimate", "bridge", "tunnel", "layer", "surface")
+RENDER_ATTRS = ("width_m", "width_estimate", "bridge", "tunnel", "layer", "surface", "crossing_kind")
 RAIL_KINDS = {"rail", "tram", "subway", "light_rail", "funicular", "narrow_gauge", "monorail"}
 
 
@@ -49,10 +49,15 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
     back = attrs["oneway"].to_numpy() == -1
     geoms[back] = shapely.reverse(geoms[back])  # oneway=-1 becomes a forward one-way
     attrs.loc[back, "oneway"] = 1
+    attrs.loc[back, "sidewalk_side"] = flip_side(
+        attrs.loc[back, "sidewalk_side"].to_numpy()
+    )  # right is now left
     seg = split(geoms, forced=signals)
     key = merge_key(attrs).to_numpy()
     chains = merge_degree2(seg, key[seg.way], attrs["oneway"].to_numpy()[seg.way] != 0, signals)
     rows, lines = [], []
+    side_way = attrs["sidewalk_side"].to_numpy()
+    side_conflicts = 0
     osm_ids = lines_wgs84["osm_id"].to_numpy()
     for segs, rev in chains:
         coords = chain_coords(seg, segs, rev)
@@ -60,9 +65,16 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
         u = int(seg.v[first]) if rev[0] else int(seg.u[first])
         v = int(seg.u[last]) if rev[-1] else int(seg.v[last])
         ways = sorted({osm_ids[seg.way[s]] for s in segs})
-        rows.append((seg.way[first], u, v, ";".join(ways), len(segs)))
+        # sidewalk side seen along the merged edge: a way run backwards swaps right and left; ways digitised
+        # against each other that disagree leave it unknown
+        sides = {
+            int(flip_side(side_way[seg.way[s]]) if r else side_way[seg.way[s]])
+            for s, r in zip(segs, rev, strict=True)
+        }
+        side_conflicts += len(sides) > 1
+        rows.append((seg.way[first], u, v, ";".join(ways), len(segs), sides.pop() if len(sides) == 1 else -1))
         lines.append(coords)
-    df = pd.DataFrame(rows, columns=["way_row", "u_key", "v_key", "osm_ways", "segments"])
+    df = pd.DataFrame(rows, columns=["way_row", "u_key", "v_key", "osm_ways", "segments", "side_chain"])
     edges = gpd.GeoDataFrame(
         pd.concat([df, attrs.iloc[df["way_row"].to_numpy()].reset_index(drop=True)], axis=1),
         geometry=shapely.linestrings(
@@ -72,7 +84,8 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
         else [],
         crs="EPSG:5514",
     )
-    info = {"segments": len(seg.u), "edges_merged": len(edges)}
+    edges["sidewalk_side"] = edges.pop("side_chain")
+    info = {"segments": len(seg.u), "edges_merged": len(edges), "sidewalk_side_conflicts": side_conflicts}
     return edges.drop(columns=["way_row"]), info
 
 
@@ -189,6 +202,8 @@ def run(ctx: Context) -> StageReport:
         "layer",
         "surface",
         "tram",
+        "foot_no",
+        "sidewalk_side",
         "osm_ways",
         "segments",
         "geometry",
@@ -237,6 +252,14 @@ def run(ctx: Context) -> StageReport:
         "hgv_restricted_edges": int((edges["hgv"] > 0).sum() + (edges["maxweight_t"] < 12).sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "tram_edges": int(edges["tram"].sum()),
+        "foot_no_edges": int(edges["foot_no"].sum()),
+        "sidewalk_side_counts": {
+            int(k): int(n) for k, n in edges["sidewalk_side"].value_counts().sort_index().items()
+        },
+        "sidewalk_side_merge_conflicts": info["sidewalk_side_conflicts"],
+        "crossing_ways_by_kind": {
+            int(k): int(n) for k, n in ways["crossing_kind"].value_counts().sort_index().items()
+        },
         "render_ways": len(ways),
         "rail_km_by_kind": {
             k: round(float(v) / 1000, 1)

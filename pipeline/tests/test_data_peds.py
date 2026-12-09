@@ -41,3 +41,28 @@ def test_peds_file_invariants(area):
     assert kind_.min() >= 1 and kind_.max() <= 9 and (weight >= 1).all()
     idx = json.loads((out / "index.json").read_text(encoding="utf-8"))
     assert idx["globals"]["peds"] == "peds.bin.gz"
+
+
+@pack_params
+def test_no_walkway_runs_through_water(area):
+    """No ground peds edge has more than a sliver inside water (bridges and tunnels excepted); the
+    rule itself allows 2 m inside the water shrunk by 1.5 m (pack/peds_rules.py)."""
+    import shapely
+
+    from prague_pipeline.pack import peds_rules as pr
+
+    out = DATA_BUILD / area / "14_pack" / "out"
+    _, s = decode_container((out / "peds.bin.gz").read_bytes())
+    eflags, vstart = s[2][5], s[2][7].astype(np.int64)
+    gxz = s[3][0].reshape(-1, 2) / 100.0
+    water = pr.water_from_gpkg(DATA_BUILD / area / "07_landuse" / "landuse.gpkg")
+    if not len(water):
+        pytest.skip("no water in the area")
+    ob = pr.Obstacles(water, None, None)
+    bad = []
+    for i in np.flatnonzero((eflags & 3) == 0):
+        line = shapely.LineString(gxz[vstart[i] : vstart[i + 1]])
+        inside = ob.inside_water_m(line)
+        if inside > pr.WATER_MAX_INSIDE_M + 0.5:
+            bad.append((int(i), round(inside, 1)))
+    assert not bad, f"{len(bad)} peds edges run through water (edge, m inside): {bad[:10]}"

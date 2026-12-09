@@ -13,7 +13,8 @@ r06 = importlib.import_module("prague_pipeline.stages.06_roads")
 LON, LAT = 14.42, 50.087
 D = 0.001  # ~70 m east, ~110 m north
 
-TAGS = ["highway", "name", "ref", "service", "oneway", "junction", "lanes", "lanes_forward", "lanes_backward",
+TAGS = ["sidewalk", "foot", "highway", "name", "ref", "service", "oneway", "junction", "lanes",
+        "lanes_forward", "lanes_backward",
         "maxspeed", "hgv", "maxweight", "maxweight_hgv", "maxheight", "access", "motor_vehicle", "motorcar",
         "vehicle", "bridge", "tunnel", "layer", "surface", "width", "area"]  # fmt: skip
 
@@ -111,3 +112,77 @@ def test_merge_degree2_closed_loop():
         seg, np.zeros(len(seg.u)), np.zeros(len(seg.u), bool), np.array([], dtype=np.int64)
     )
     assert len(chains) == 1 and pd.Series(chains[0][0]).is_unique
+
+
+def test_sidewalk_foot_and_crossing_tags():
+    from prague_pipeline.roads.attrs import crossing_kind, flip_side, foot_no, sidewalk_side
+
+    n = 8
+    df = pd.DataFrame(
+        {
+            "sidewalk": ["both", "left", "right", "no", None, "separate", None, None],
+            "sidewalk_left": [None] * 6 + ["yes", "yes"],
+            "sidewalk_right": [None] * 6 + ["no", None],
+        }
+    )
+    assert len(df) == n
+    assert sidewalk_side(df).tolist() == [3, 2, 1, 0, -1, 0, 2, -1]  # left only when the right says none
+    assert sidewalk_side(pd.DataFrame({"sidewalk_both": ["no", "yes"]})).tolist() == [0, 3]
+    assert sidewalk_side(
+        pd.DataFrame({"sidewalk_left": ["no"], "sidewalk_right": ["separate"]})
+    ).tolist() == [0]
+    assert flip_side(np.array([-1, 0, 1, 2, 3])).tolist() == [-1, 0, 2, 1, 3]
+    f = pd.DataFrame({"foot": ["no", "use_sidepath", "yes", None], "motorroad": [None, None, None, "yes"]})
+    assert foot_no(f).tolist() == [True, True, False, True]
+    x = pd.DataFrame(
+        {
+            "highway": [
+                "footway",
+                "footway",
+                "footway",
+                "footway",
+                "cycleway",
+                "path",
+                "footway",
+                "residential",
+            ],
+            "footway": ["crossing"] * 4 + [None, None, "sidewalk", "crossing"],
+            "cycleway": [None] * 4 + ["crossing", None, None, None],
+            "path": [None] * 5 + ["crossing", None, None],
+            "crossing": [
+                "traffic_signals",
+                "zebra",
+                "unmarked",
+                None,
+                "marked",
+                "uncontrolled",
+                "zebra",
+                "zebra",
+            ],
+            "crossing_ref": [None] * 8,
+        }
+    )
+    assert crossing_kind(x).tolist() == [1, 2, 3, 3, 2, 2, 0, 0]
+    assert crossing_kind(
+        pd.DataFrame({"highway": ["footway"], "footway": ["crossing"], "crossing_ref": ["zebra"]})
+    ).tolist() == [2]
+
+
+def test_sidewalk_side_follows_digitised_direction_through_reversal_and_merge():
+    d = {"sidewalk": "right"}
+    w = _ways([("w1", [(0, 0), (1, 0)], {"oneway": "-1", **d})])
+    e = r06.build_graph(w, np.array([], dtype=np.int64))[0].iloc[0]
+    assert (
+        e.geometry.coords[0][0] > e.geometry.coords[-1][0] and e["sidewalk_side"] == 2
+    )  # runs west: right -> left
+    # two two-way ways digitised against each other, both "right": the merged edge cannot say, so unknown
+    w = _ways([("w1", [(0, 0), (1, 0)], d), ("w2", [(2, 0), (1, 0)], d)])
+    edges, info = r06.build_graph(w, np.array([], dtype=np.int64))
+    assert len(edges) == 1 and edges.iloc[0]["sidewalk_side"] == -1 and info["sidewalk_side_conflicts"] == 1
+    # same direction: merged and kept (no column set for the other tags: missing columns are fine)
+    w = _ways([("w1", [(0, 0), (1, 0)], d), ("w2", [(1, 0), (2, 0)], d)])
+    edges, _ = r06.build_graph(w, np.array([], dtype=np.int64))
+    assert len(edges) == 1 and edges.iloc[0]["sidewalk_side"] == 1
+    # a way's own tag differing stops the merge
+    w = _ways([("w1", [(0, 0), (1, 0)], d), ("w2", [(1, 0), (2, 0)], {"sidewalk": "both"})])
+    assert len(r06.build_graph(w, np.array([], dtype=np.int64))[0]) == 2

@@ -31,6 +31,10 @@ def _tree(geoms: np.ndarray):
     return shapely.STRtree(geoms) if len(geoms) else None
 
 
+# rail classes (lines.RAIL_CLASS) of the tunnels each transit mode may run in
+RAIL_TUNNEL_CLASSES = {"tram": [2, 4], "rail": [1, 6]}
+
+
 class HeightModel:
     """Deck and tunnel lookups built from the 14_pack `lines` table (scene frame)."""
 
@@ -45,13 +49,19 @@ class HeightModel:
         drop = lines["deck_drop"].to_numpy(dtype=bool) if "deck_drop" in lines else np.zeros(len(lines), bool)
         drawn = bridge & (bh.group >= 0) & ~drop
         self.deck: dict[int, tuple] = {}
-        self.tunnel: dict[int, tuple] = {}
+        self.tunnel: dict[int | str, tuple] = {}
         for k in (ln.KIND_ROAD, ln.KIND_RAIL):
             rows = np.flatnonzero((kind == k) & drawn)
             self.deck[k] = (rows, width[rows] / 2 + DECK_SLACK_M, _tree(geoms[rows]))
         for k, tk in ((ln.KIND_ROAD, ln.KIND_ROAD_TUNNEL), (ln.KIND_RAIL, ln.KIND_RAIL_TUNNEL)):
             rows = np.flatnonzero(kind == tk)
             self.tunnel[k] = (rows, _tree(geoms[rows]))
+        # rail tunnels by the mode that runs in them: a tram crossing over the metro tube under
+        # Malostranská took the tube's height and vanished for a moment (user 2026-12-09)
+        cls = lines["cls"].to_numpy()
+        for mode, classes in RAIL_TUNNEL_CLASSES.items():
+            rows = np.flatnonzero((kind == ln.KIND_RAIL_TUNNEL) & np.isin(cls, classes))
+            self.tunnel[mode] = (rows, _tree(geoms[rows]))
         rail_rows = np.flatnonzero(kind == ln.KIND_RAIL)
         self.rail_bridge = bridge[rail_rows]
         self.rail_tree = _tree(geoms[rail_rows])
@@ -123,9 +133,10 @@ class HeightModel:
         return y, dist
 
     def tunnel_heights(
-        self, xz: np.ndarray, kind: int, tol: float = TUNNEL_TOL_M
+        self, xz: np.ndarray, kind: int | str, tol: float = TUNNEL_TOL_M
     ) -> tuple[np.ndarray, np.ndarray]:
-        """(y metres, inside a mapped tunnel of `kind`) per vertex."""
+        """(y metres, inside a mapped tunnel of `kind`) per vertex; `kind` a line kind, or a transit
+        mode ("tram", "rail") for the rail tunnels that mode runs in."""
         rows, tree = self.tunnel[kind]
         y = np.full(len(xz), np.nan)
         i, j, _ = self._nearest(tree, xz, tol)
@@ -177,7 +188,10 @@ def annotate(
         yd, on = hm.deck_heights(xz, k, gate & ~np.isfinite(y))
         y[on] = yd[on]
         flags[on] |= V_DECK
-        yt, under = hm.tunnel_heights(xz, k)
+        if mode == "tram" and k == ln.KIND_ROAD:
+            continue  # a tram runs in a tram tunnel, not over a road tunnel under its street (pack/under.py)
+        tk = mode if k == ln.KIND_RAIL and mode in RAIL_TUNNEL_CLASSES else k
+        yt, under = hm.tunnel_heights(xz, tk)
         under &= ~on
         y[under] = yt[under]
         flags[under] |= V_UNDER

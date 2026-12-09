@@ -9,6 +9,7 @@ import shapely
 from ..context import Context
 from ..io import read_layer
 from . import sim_heights as sh
+from . import under as un
 from .binfmt import KIND_NETWORK, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene
 
@@ -106,11 +107,57 @@ def wall_sides(polys: list[np.ndarray], half: np.ndarray, walls: list[np.ndarray
     return out
 
 
+FACADE_SAMPLE_M = 6.0  # facade gap sampled this often along an edge
+FACADE_REACH_M = 20.0  # a building front farther than this from the centreline is no street wall
+FACADE_SIDEWALKS_M = 3.0  # two sidewalks of 1.5 m between the fronts and the carriageway
+FACADE_NARROW_SHARE = 0.5  # narrow where at least this share of the samples is
+
+
+def facade_narrow(polys: list[np.ndarray], lanes: np.ndarray, foot: np.ndarray | None) -> np.ndarray:
+    """Per edge: the building fronts either side stand too close for a parked car beside the moving
+    lanes and two sidewalks (lanes × NARROW_LANE_M + NARROW_KERB_M + FACADE_SIDEWALKS_M) along at
+    least FACADE_NARROW_SHARE of it. Most narrow Old Town and Malá Strana lanes have no OSM width,
+    so the width test alone let cars park in them (user 2026-12-09)."""
+    out = np.zeros(len(polys), dtype=bool)
+    if foot is None or not len(foot) or not polys:
+        return out
+    fp = np.asarray(foot, dtype=object)
+    tree = shapely.STRtree(fp)
+    for k, p in enumerate(polys):
+        g = shapely.LineString(p)
+        if g.length < 2 * FACADE_SAMPLE_M:
+            continue
+        need = lanes[k] * NARROW_LANE_M + NARROW_KERB_M + FACADE_SIDEWALKS_M
+        s = np.arange(FACADE_SAMPLE_M / 2, g.length, FACADE_SAMPLE_M)
+        c = shapely.get_coordinates(shapely.line_interpolate_point(g, s))
+        ahead = shapely.get_coordinates(shapely.line_interpolate_point(g, np.minimum(s + 0.5, g.length)))
+        d = ahead - c
+        d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+        nrm = np.column_stack([-d[:, 1], d[:, 0]])
+        gap = np.zeros(len(c))
+        for sign in (1.0, -1.0):
+            rays = shapely.linestrings(np.stack([c, c + sign * nrm * FACADE_REACH_M], axis=1))
+            hit = np.full(len(c), np.inf)
+            ri, bi = tree.query(rays, predicate="intersects")
+            if len(ri):
+                pts = shapely.points(c[ri])
+                dist = shapely.distance(pts, fp[bi])
+                np.minimum.at(hit, ri, dist)
+            gap += hit
+        out[k] = np.isfinite(gap).any() and np.mean(gap < need) >= FACADE_NARROW_SHARE
+    return out
+
+
 def build(
-    ctx: Context, hm: sh.HeightModel, area_5514, walls: list[np.ndarray] | None = None
+    ctx: Context,
+    hm: sh.HeightModel,
+    area_5514,
+    walls: list[np.ndarray] | None = None,
+    foot: np.ndarray | None = None,
 ) -> tuple[bytes, dict, np.ndarray, np.ndarray]:
     """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags);
-    `walls`: terrain step polylines (pack/steps.py), no kerb parking beside them."""
+    `walls`: terrain step polylines (pack/steps.py), no kerb parking beside them; `foot`: building
+    footprints (scene xz), no kerb parking between fronts too close together."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     edges = read_layer(gpkg, "edges")
     nodes = read_layer(gpkg, "nodes")
@@ -144,6 +191,16 @@ def build(
         out_polys.append(p)
         ys.append(y)
         vfs.append(f)
+    tunnel = tunnel.copy()
+    under_counts = {"joined_edges": un.join_edges(out_polys, ys, vfs, frm, to, tunnel, hm.ground)}
+    for k in np.flatnonzero(tunnel | bridge):
+        ys[k], vfs[k], st = un.settle(out_polys[k], ys[k], vfs[k], hm.ground)
+        un.add_counts(under_counts, st)
+        if tunnel[k] and not (vfs[k] & sh.V_UNDER).any():
+            tunnel[k] = False  # nowhere under COVER_M of ground: not a tunnel for the vehicles on it
+            under_counts["false_tunnel_edges"] = under_counts.get("false_tunnel_edges", 0) + 1
+    under_counts["ends_met"] = un.meet_at_nodes(out_polys, ys, frm, to, hm.ground)
+    tunnel_v = int(sum(int((f & sh.V_UNDER).astype(bool).sum()) for f in vfs))
     half = np.nan_to_num(edges["width_m"].to_numpy(dtype=float), nan=6.0) / 2
     by_wall = wall_sides(out_polys, half, walls or [])
     for k in np.flatnonzero(by_wall.any(axis=1)):
@@ -178,6 +235,9 @@ def build(
     width = edges["width_m"].to_numpy(dtype=float)
     lanes = lanes_f.astype(float) + lanes_b
     narrow = np.isfinite(width) & (width < lanes * NARROW_LANE_M + NARROW_KERB_M)
+    by_facade = facade_narrow(out_polys, lanes, foot)
+    narrow_tag = int(narrow.sum())
+    narrow |= by_facade
     eflags |= (narrow.astype(np.uint8) << 7).astype(np.uint8)
     speed = np.rint(edges["speed_mps"].to_numpy(dtype=float) * 3.6).clip(1, 255).astype(np.uint8)
     blob = encode(
@@ -201,6 +261,12 @@ def build(
         "deck_vertices": deck_v,
         "edges_wall_beside_kerb": [int(by_wall[:, 0].sum()), int(by_wall[:, 1].sum())],
         "tunnel_vertices": tunnel_v,
+        "under": under_counts,
+        "narrow_edges": {
+            "width_tag": narrow_tag,
+            "facades": int(by_facade.sum()),
+            "total": int(narrow.sum()),
+        },
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "bytes_network": len(blob),

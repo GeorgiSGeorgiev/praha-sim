@@ -1,0 +1,78 @@
+"""pack/under.py: underground runs joined under cover, false tunnels dropped, ramps grounded; and
+pack/sim_network.facade_narrow (no kerb parking between building fronts too close together)."""
+
+import numpy as np
+import shapely
+
+from prague_pipeline.pack import sim_heights as sh
+from prague_pipeline.pack import under as un
+from prague_pipeline.pack.sim_network import facade_narrow
+
+GROUND_M = 250.0
+
+
+def flat(xz: np.ndarray) -> np.ndarray:
+    return np.full(len(xz), GROUND_M)
+
+
+def line(n: int, step: float = 50.0) -> np.ndarray:
+    return np.column_stack([np.arange(n) * step, np.zeros(n)])
+
+
+def metres(y_u16: np.ndarray) -> np.ndarray:
+    return un._metres(y_u16)
+
+
+def test_gap_between_deep_runs_is_joined():
+    xz = line(7)
+    y = sh.to_u16(np.full(7, GROUND_M - 20))
+    f = np.array([2, 2, 0, 0, 0, 2, 2], dtype=np.uint8)  # the middle lost its flag (snapping)
+    y2, f2, st = un.settle(xz, y, f, flat)
+    assert (f2 & sh.V_UNDER).all()
+    assert st["joined"] == 1
+    assert np.allclose(metres(y2), GROUND_M - 20, atol=0.02)
+
+
+def test_gap_in_an_open_cutting_stays_open():
+    xz = line(7)
+    depth = np.array([20, 20, 0.5, 0.5, 0.5, 20, 20])
+    y = sh.to_u16(GROUND_M - depth)
+    f = np.array([2, 2, 0, 0, 0, 2, 2], dtype=np.uint8)
+
+    def cutting(p: np.ndarray) -> np.ndarray:  # the ground drops to the track between the runs
+        g = flat(p)
+        g[(p[:, 0] > 75) & (p[:, 0] < 275)] = GROUND_M - 19.5
+        return g
+
+    _, f2, st = un.settle(xz, y, f, cutting)
+    assert st["joined"] == 0
+    assert not (f2[2:5] & sh.V_UNDER).any()
+
+
+def test_shallow_tunnel_flag_is_dropped():
+    xz = line(4)
+    y = sh.to_u16(np.full(4, GROUND_M - 1.0))  # a street-level "tunnel" (a covered stop, an arcade)
+    f = np.full(4, sh.V_UNDER, dtype=np.uint8)
+    _, f2, st = un.settle(xz, y, f, flat)
+    assert not (f2 & sh.V_UNDER).any()
+    assert st["dropped"] == 4
+
+
+def test_draped_neighbour_of_a_deck_gets_ground_height():
+    xz = line(4, 20.0)
+    y = np.array([sh.DRAPE, *sh.to_u16(np.full(2, GROUND_M + 8)), sh.DRAPE], dtype=np.uint16)
+    f = np.array([0, 1, 1, 0], dtype=np.uint8)
+    y2, _, st = un.settle(xz, y, f, flat)
+    m = metres(y2)
+    assert np.isclose(m[0], GROUND_M, atol=0.02) and np.isclose(m[3], GROUND_M, atol=0.02)
+    assert st["grounded"] == 2
+
+
+def test_facade_narrow():
+    road = [np.array([[0.0, 0.0], [60.0, 0.0]])]
+    near = np.array([shapely.box(0, 3.5, 60, 10), shapely.box(0, -10, 60, -3.5)], dtype=object)
+    far = np.array([shapely.box(0, 12, 60, 20), shapely.box(0, -20, 60, -12)], dtype=object)
+    one_side = np.array([shapely.box(0, 3.5, 60, 10)], dtype=object)
+    assert facade_narrow(road, np.array([1.0]), near)[0]
+    assert not facade_narrow(road, np.array([2.0]), far)[0]
+    assert not facade_narrow(road, np.array([1.0]), one_side)[0]  # open on one side: room to park

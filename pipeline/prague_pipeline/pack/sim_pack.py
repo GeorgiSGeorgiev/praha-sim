@@ -36,11 +36,11 @@ def write(
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
-    net, ncount, edge_geoms, edge_bridge = sim_network.build(ctx, hm, area_polygon(ctx), walls)
+    net, ncount, edge_geoms, edge_bridge = sim_network.build(ctx, hm, area_polygon(ctx), walls, foot)
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge)
     tr, names, tcount = sim_transit.build(ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
-    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals)
+    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls)
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,

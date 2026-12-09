@@ -34,6 +34,7 @@ import {
   WHY_RIGHT,
   WHY_SIGNAL,
   WHY_YIELD,
+  collisions,
 } from './vehicles';
 import { mergeLeader, targetLane, turnLane } from './merge';
 import { SINK, TrafficWindow } from './window';
@@ -627,6 +628,7 @@ export class TrafficSystem implements SimSystem {
   stats(): Record<string, number> {
     return {
       vehicles: this.veh?.live ?? 0,
+      collisions: collisions.n,
       msSense: this.prof[0]!,
       msStep: this.prof[1]!,
       msPlace: this.prof[2]!,

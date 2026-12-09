@@ -32,6 +32,8 @@ export class Obstacles {
   readonly halfW: Float32Array;
   /** Per slot: 1 if in the hash this tick. */
   private readonly inGrid: Uint8Array;
+  /** Per slot: the chain it is in (level × class × bucket index into `head`). */
+  private readonly chainOf: Int32Array;
 
   constructor(
     capacity: number,
@@ -41,6 +43,7 @@ export class Obstacles {
     this.half = new Float32Array(capacity);
     this.halfW = new Float32Array(capacity);
     this.inGrid = new Uint8Array(capacity);
+    this.chainOf = new Int32Array(capacity);
   }
 
   private static bucket(cx: number, cz: number): number {
@@ -58,17 +61,54 @@ export class Obstacles {
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
       if (isSignalKind(A.kind[s]!)) continue; // a signal pole stands on the kerb
-      const look = kindLook(A.kind[s]!);
-      this.half[s] = look.length / 2;
-      this.halfW[s] = look.width / 2;
-      const k = A.kind[s]!;
-      const cls = isPed(k) ? 2 : isTransit(k) ? 1 : 0;
-      const lvl = Math.min(A.level[s]!, LEVELS - 1);
-      const b = (lvl * 3 + cls) * BUCKETS + Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
-      this.next[s] = this.head[b]!;
-      this.head[b] = s;
-      this.inGrid[s] = 1;
+      this.link(s);
     }
+  }
+
+  private chain(s: number): number {
+    const A = this.pool;
+    const k = A.kind[s]!;
+    const cls = isPed(k) ? 2 : isTransit(k) ? 1 : 0;
+    const lvl = Math.min(A.level[s]!, LEVELS - 1);
+    const x = A.pos[s * 4]!;
+    const z = A.pos[s * 4 + 2]!;
+    return (lvl * 3 + cls) * BUCKETS + Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
+  }
+
+  private link(s: number): void {
+    const look = kindLook(this.pool.kind[s]!);
+    this.half[s] = look.length / 2;
+    this.halfW[s] = look.width / 2;
+    const b = this.chain(s);
+    this.next[s] = this.head[b]!;
+    this.head[b] = s;
+    this.chainOf[s] = b;
+    this.inGrid[s] = 1;
+  }
+
+  /**
+   * Re-file slot s at its current position, mid-tick. A tram moves up to ~60 m a tick at 1×: filed
+   * where it stood at the tick's start, the trams after it in the same tick did not see it where it
+   * now was and drove into it (user 2026-12-09). A slot not in the grid yet (spawned this tick) is
+   * added. Cheap: chains are short.
+   */
+  update(s: number): void {
+    const A = this.pool;
+    if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_PARKED)) return;
+    if (A.pos[s * 4]! === 0 && A.pos[s * 4 + 2]! === 0) return;
+    if (this.inGrid[s]) {
+      const b = this.chainOf[s]!;
+      if (b === this.chain(s)) return;
+      // unlink from its old chain
+      if (this.head[b] === s) this.head[b] = this.next[s]!;
+      else
+        for (let p = this.head[b]!; p >= 0; p = this.next[p]!)
+          if (this.next[p] === s) {
+            this.next[p] = this.next[s]!;
+            break;
+          }
+    }
+    this.link(s);
   }
 
   /**

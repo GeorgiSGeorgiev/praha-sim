@@ -31,6 +31,8 @@ const MAX_LEN_M = 12;
 const SPAWN_TRIES = 3;
 /** No car is spawned with a transit section's middle nearer than this (m): half a T3 and half a car. */
 const TRANSIT_CLEAR_M = 9.5;
+/** ... and no other car's middle nearer than this (m): a car length and a little. */
+const CAR_CLEAR_M = 5;
 /** Seconds between source spawns on one link (in view). */
 const SOURCE_EVERY_S = 12;
 
@@ -231,11 +233,15 @@ export class TrafficWindow {
   }
 
   /**
-   * A tram, bus or train body near the point in `pt` (on link l's level): cars were spawned inside
-   * trams standing out of view and then rode along inside them (user 2026-12-09). roomAt sees only cars.
+   * A tram, bus or train body near the point in `pt` (on link l's level), or another car's middle
+   * within CAR_CLEAR_M: cars were spawned inside trams standing out of view and then rode along
+   * inside them, and a car leaving the kerb on the inside of a bend was put on top of the car ahead
+   * (roomAt measures along the link's centre line, user 2026-12-09).
    */
   transitNear(w: SimWorld, l: number, pt: Float64Array): boolean {
-    return w.obstacles.vehicleNear(pt[0]!, pt[2]!, TRANSIT_CLEAR_M, segLevel(this.net, l, pt[4]!), true);
+    const lvl = segLevel(this.net, l, pt[4]!);
+    if (w.obstacles.vehicleNear(pt[0]!, pt[2]!, TRANSIT_CLEAR_M, lvl, true)) return true;
+    return w.obstacles.vehicleNear(pt[0]!, pt[2]!, CAR_CLEAR_M, lvl, false);
   }
 
   /** No vehicle within `room` metres of s on this lane (lane arrays sorted by s this tick). */
@@ -326,6 +332,8 @@ export class TrafficWindow {
     const drape = Number.isNaN(this.pt[1]!);
     w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
     if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
+    // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
+    w.obstacles.update(slot);
   }
 
   /**

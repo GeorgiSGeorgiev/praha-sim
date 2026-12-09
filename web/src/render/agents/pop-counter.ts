@@ -21,6 +21,9 @@ export interface PopEvent {
   sy: number;
   /** Sim tick of the snapshot shown. */
   tick: number;
+  /** Agent slot and its flags on that frame (tools: what kind of spawn it was). */
+  slot: number;
+  flags: number;
 }
 
 export class PopCounter {
@@ -87,7 +90,7 @@ export class PopCounter {
         this.popOut++;
         const o = s * 3;
         this.p.set(this.lastPos[o]!, this.lastPos[o + 1]!, this.lastPos[o + 2]!);
-        this.event('out', prev, this.lastKind[s]!, this.p.distanceTo(camera.position));
+        this.event('out', prev, this.lastKind[s]!, this.p.distanceTo(camera.position), s, 0);
       }
       let vis = 0;
       if (id && !(sim.flags[s]! & FLAG_UNDERGROUND)) {
@@ -104,7 +107,7 @@ export class PopCounter {
             inView++;
             if (prev !== id && count) {
               this.popIn++;
-              this.event('in', id, sim.kind[s]!, d);
+              this.event('in', id, sim.kind[s]!, d, s, sim.flags[s]!);
             }
           }
         }
@@ -124,7 +127,14 @@ export class PopCounter {
   }
 
   /** Records an event at the point in `p` (the agent's point; for 'out', its last visible one). */
-  private event(kind: 'in' | 'out', id: number, agentKind: number, d: number): void {
+  private event(
+    kind: 'in' | 'out',
+    id: number,
+    agentKind: number,
+    d: number,
+    slot: number,
+    flags: number,
+  ): void {
     if (this.events.length >= 50) return;
     const sp = this.p.clone().project(this.cam!);
     this.events.push({
@@ -137,6 +147,8 @@ export class PopCounter {
       sx: +sp.x.toFixed(2),
       sy: +sp.y.toFixed(2),
       tick: this.tick,
+      slot,
+      flags,
     });
   }
 }

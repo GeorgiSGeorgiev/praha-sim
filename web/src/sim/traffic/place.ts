@@ -1,5 +1,6 @@
 // Vehicle placement each tick (split out of traffic/index.ts): the drawn point on the lane or junction
 // curve, eased lane changes, parking arrivals, leaving when far outside or stuck, and the agent's level.
+import { INC_COLLISION } from '../incidents';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
@@ -17,8 +18,9 @@ const STUCK_S = 90;
  */
 const STUCK_VISIBLE_S = 150;
 const LANE_SHIFT_MPS = 1.6;
-/** A car whose middle is this near a transit section's middle (m) is inside it (lanes are ≥ 3 m apart). */
-const INSIDE_TRANSIT_M = 2.5;
+/** A car is inside a transit body reaching this far (m) into its footprint, within INSIDE_HALF_W of its middle line. */
+const INSIDE_DEPTH_M = 0.6;
+const INSIDE_HALF_W = 0.5;
 /** A parking car starts easing to the kerb this far before its space (m). */
 export const PARK_EASE_M = 25;
 
@@ -77,8 +79,28 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     }
     // inside a tram, bus or train (seeded there before the transit vehicle was known, or one ran onto
     // it): it dissolves; no car may share a body with one (user 2026-12-09)
-    if (w.obstacles.vehicleNear(pt[0]!, pt[2]!, INSIDE_TRANSIT_M, segLevel(net, l, pt[4]!), true)) {
+    // (a transit body reaching more than INSIDE_DEPTH_M into its footprint; its middle alone missed a
+    // car standing inside the end of a tram)
+    const ih = pt[3]!;
+    const ilen = V.len[i]!;
+    const irx = pt[0]! - Math.cos(ih) * ilen * 0.5;
+    const irz = pt[2]! - Math.sin(ih) * ilen * 0.5;
+    const ilvl = segLevel(net, l, pt[4]!);
+    if (
+      w.obstacles.ahead(irx, irz, ih, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl) <
+      ilen - INSIDE_DEPTH_M
+    ) {
       c.counters.insideTransit++;
+      w.incidents.record(
+        w.agents,
+        w.tick,
+        w.time,
+        INC_COLLISION,
+        V.slot[i]!,
+        w.obstacles.found,
+        pt[0]!,
+        pt[2]!,
+      );
       c.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
       continue;
     }

@@ -1,5 +1,6 @@
 // Micro-simulated vehicles: structure-of-arrays state, and the per-tick ordering by lane and
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
+import { INC_COLLISION, INC_PERSON } from '../incidents';
 import { isPedKind } from '../kinds';
 import type { SimWorld } from '../world';
 import type { Links } from './links';
@@ -8,6 +9,11 @@ const SENSE_NEAR_M = 700;
 
 /** A tram section within this lateral offset (m) and heading cosine of a car is in its lane, going its way. */
 const SAME_LANE_M = 1.8;
+/** A car within this gap (m) of a body, still moving faster than TOUCH_MPS towards it, has hit it. */
+const TOUCH_M = 0.05;
+const TOUCH_MPS = 0.5;
+/** Collisions recorded by cars (traffic stats). */
+export const collisions = { n: 0 };
 const SAME_DIR_COS = 0.9;
 
 /** Why a vehicle is held (Vehicles.why): free road, or the nearest limit on its gap. */
@@ -249,7 +255,9 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     // a tram waiting for this car (it nudged it): the car stops waiting for trams and buses across its
     // way and clears theirs; each waiting for the other held both (user 2026-12-09). One ahead in its
     // own lane still stops it (it ignored every tram and drove into the rear of the next one)
-    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, -1, -1, lvl);
+    // Oncoming ones too where their body reaches into the car's own width: a tram on a tight curve
+    // swings over the next lane, and cars drove into it (Národní třída / Spálená, user 2026-12-09)
+    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, -2, slot, -1, -1, lvl);
     // a tram or bus section beside the car or across its front, not ahead of it (its middle is behind
     // the car's front): the car drives on out of its way rather than wait beside it. A car that had
     // pulled up alongside a turning tram waited for it while the tram waited for it, holding both and
@@ -269,7 +277,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
         if (!behind && !(nudged && !sameDir)) break;
         if (k === 0) s1 = t;
         else s2 = t;
-        obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, s1, s2, lvl);
+        obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, -2, slot, s1, s2, lvl);
       }
     }
     // a person in the way steps aside (peds/make-room.ts) rather than being driven through
@@ -304,7 +312,9 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       why = WHY_CAR;
       oslot = blk;
     }
-    let cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1, lvl);
+    // ... a tram or bus too, unless it waits for this car: a car nosed into the corner of a tram
+    // standing across its way, which crossingTransit (its middle and ends) missed (user 2026-12-09)
+    let cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, nudged ? 1 : 3, -2, slot, -1, -1, lvl);
     cross = skipBehind(w, V, i, cross, fx, fz, h, CAR_BUBBLE_M, -2, slot, lvl);
     if (cross < obs) {
       blk = w.obstacles.found;
@@ -312,6 +322,11 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       obsV = 0;
       why = WHY_CROSSER;
       oslot = blk;
+    }
+    // driving into a body it touches: a collision (incidents.ts, for the police later)
+    if (obs < TOUCH_M && oslot >= 0 && V.v[i]! > TOUCH_MPS) {
+      const type = why === WHY_PERSON ? INC_PERSON : INC_COLLISION;
+      if (w.incidents.record(w.agents, w.tick, w.time, type, slot, oslot, fx, fz)) collisions.n++;
     }
     V.obsWhy[i] = why;
     V.obsSlot[i] = oslot;

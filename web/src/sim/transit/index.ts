@@ -18,15 +18,21 @@ import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './tim
 import { consistOf, MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { TrackClaims } from './claims';
+import { brakingOf, pathAhead, safeStep } from './ahead';
+import { INC_COLLISION } from '../incidents';
 
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
 /** Two trams cross each other's path (and may resolve a mutual wait) above this heading difference. */
 const CROSS_MIN_RAD = 0.6;
 const MIN_GAP_M = 3;
+/** Bodies this near (m) touch: a vehicle that could not stop stands this far from what it hit. */
+const CONTACT_M = 0.2;
+/** A trip is given vehicles only with this much clear track (m) before and behind each section. */
+const SPAWN_CLEAR_M = 3;
 /** Track space claimed ahead (claims.ts): at least, at most (m), and seconds of travel at the tram's pace. */
 const CLAIM_MIN_M = 6;
-const CLAIM_MAX_M = 40;
+const CLAIM_MAX_M = 160;
 const CLAIM_S = 3;
 /** A vehicle stops this far short of track space another has claimed (m). */
 const CLAIM_CLEAR_M = 2;
@@ -91,6 +97,15 @@ export class TransitSystem implements SimSystem {
   private hasDrawn = new Uint8Array(0);
   /** Per key: game seconds the vehicle has stood held up. */
   private heldS = new Float32Array(0);
+  /** Per key: speed drawn last tick (m per game second), for its braking distance. */
+  private vel = new Float32Array(0);
+  /** Scratch points for pathAhead. */
+  private readonly pa = new Float64Array(5);
+  private readonly pb = new Float64Array(5);
+  /** Collisions recorded (incidents.ts). */
+  private collisions = 0;
+  /** Ticks treated as a clock jump (no queueing). */
+  private jumps = 0;
   /** Per trip key: ticks in a row it has stood held. */
   private heldT = new Int32Array(0);
   /** Per trip key: what held it last (agent slot; -2 a red light; -1 nothing), for the tools. */
@@ -126,6 +141,7 @@ export class TransitSystem implements SimSystem {
     this.hasDrawn = new Uint8Array(keys);
     this.heldS = new Float32Array(keys);
     this.heldT = new Int32Array(keys);
+    this.vel = new Float32Array(keys);
     this.heldBy = new Int32Array(keys).fill(-1);
     this.activeN = 0;
   }
@@ -153,6 +169,7 @@ export class TransitSystem implements SimSystem {
     const expected = 0.1 * 60 * w.speed;
     const jump = Number.isNaN(step) || step > Math.max(30, 3 * expected);
     this.lastTime = w.time;
+    if (jump) this.jumps++;
     const gen = ++this.gen;
     const starts = d.tripStart;
     let sections = 0;
@@ -238,6 +255,7 @@ export class TransitSystem implements SimSystem {
     if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
       this.lag[key] = 0;
       this.heldS[key] = 0;
+      this.vel[key] = 0;
       return dist;
     }
     const last = this.drawnS[key]!;
@@ -247,9 +265,18 @@ export class TransitSystem implements SimSystem {
     // its path ahead for as far as it needs to stop (track space claims, claims.ts)
     const d0 = this.data!;
     const shape = d0.patShape[d0.profPattern[d0.tripProfile[key >> 1]!]!]!;
+    const mode = d0.routeMode[d0.tripRoute[key >> 1]!]!;
+    const [brake, emergency] = brakingOf(mode);
+    const dt = Math.max(gameStep, 0.05);
+    const v0 = this.vel[key]!;
+    // the clocks agree (real time): transit and cars move in the same seconds, so braking is physical
+    const phys = w.dt > 0 && gameStep <= 2 * w.dt + 1e-6;
+    // as far as it moves this tick and then needs to stop (at 1× a tram moves up to ~60 m a tick in
+    // timelapse; claiming 40 m let two trams both jump past a merge and land on each other)
+    const look = Math.max(adv, 0) + (v0 * v0) / (2 * brake) + MIN_GAP_M + 2;
     const reach = Math.min(
       CLAIM_MAX_M,
-      CLAIM_MIN_M + (Math.max(adv, 0) / Math.max(gameStep, 0.05)) * CLAIM_S,
+      Math.max(look, CLAIM_MIN_M + (Math.max(adv, 0) / Math.max(gameStep, 0.05)) * CLAIM_S),
     );
     const claimGap = this.claims.claim(d0, shape, key, last, reach, w.tick);
     const claimBy = this.claims.found;
@@ -265,7 +292,29 @@ export class TransitSystem implements SimSystem {
       // a ring of vehicles each held by the next (noses into each other's sides at a junction, or
       // placed overlapping): after RING_TICKS the one with the lowest key goes, ignoring the others
       const ring = this.heldT[key]! >= RING_TICKS && this.ringLeader(key);
-      let gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, ring ? 5 : 7, -0.8, s0, -1, -1, lvl);
+      // its own half width, and its longest section for the bulge on curves (pathAhead)
+      const halfW = w.obstacles.halfW[s0]!;
+      const secLen = 2 * w.obstacles.half[s0]!;
+      // as far as it moves this tick and then needs to stop, along its own track
+      const pa = this.pa;
+      const pb = this.pb;
+      let gap = pathAhead(
+        w,
+        d0,
+        shape,
+        last,
+        look,
+        halfW,
+        secLen,
+        ring ? 5 : 7,
+        -0.8,
+        s0,
+        -1,
+        -1,
+        lvl,
+        pa,
+        pb,
+      );
       let by = gap < Infinity ? w.obstacles.found : -1;
       // two trams each standing in the other's way (crossing paths at a junction, Národní divadlo,
       // user 2026-12-09): the one with the lower key goes first, the other keeps waiting for it
@@ -278,7 +327,7 @@ export class TransitSystem implements SimSystem {
         if (dh > Math.PI) dh = 2 * Math.PI - dh;
         if (dh < CROSS_MIN_RAD || dh > Math.PI - CROSS_MIN_RAD) break;
         if (r === 0) s1 = by;
-        gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, s1, by, lvl);
+        gap = pathAhead(w, d0, shape, last, look, halfW, secLen, 7, -0.8, s0, s1, by, lvl, pa, pb);
         by = gap < Infinity ? w.obstacles.found : -1;
       }
       // whoever stands in its way is told so: a person steps aside, a car stops giving way to the
@@ -294,22 +343,43 @@ export class TransitSystem implements SimSystem {
       }
       // a red light at a signalled junction ahead: wait at its stop line (trams; trains and the
       // metro run on their own signals, which the timetable already keeps)
-      const d = this.data;
-      if (w.signals && d && d.routeMode[d.tripRoute[key >> 1]!] === MODE.tram) {
-        const red = w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), adv + MIN_GAP_M + 2) + MIN_GAP_M;
-        if (red < gap) {
+      // A light turning red too near to stop for even braking hard is driven through, as on amber
+      let body = by >= 0;
+      if (w.signals && mode === MODE.tram) {
+        const red = w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), look) + MIN_GAP_M;
+        if (red < gap && !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M)) {
+          body = false;
           gap = red;
           by = -2;
         }
       }
       // another vehicle has the track space ahead (a merge or a crossing): wait short of it
-      if (!ring && claimGap + MIN_GAP_M - CLAIM_CLEAR_M < gap) {
-        gap = claimGap + MIN_GAP_M - CLAIM_CLEAR_M;
-        by = this.slots[claimBy * MAX_SECTIONS]!;
+      // ... and it never moves past the track it claimed
+      if (!ring && Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M < gap) {
+        gap = Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M;
+        by = claimBy >= 0 ? this.slots[claimBy * MAX_SECTIONS]! : -1;
+        body = false;
       }
       const room = Math.max(0, gap - MIN_GAP_M);
-      if (adv > room) {
-        s = last + room;
+      // no farther than lets it still stop short at its service braking: it slows down early
+      let step = safeStep(room, dt, brake);
+      // ... but it cannot shed speed faster than its emergency braking: something that came into its
+      // way too close slows it only that fast, and if it reaches it, that is a collision (an incident;
+      // the bodies touch but never overlap)
+      if (phys && body) {
+        const vMin = Math.max(0, v0 - emergency * dt);
+        const minTravel = (v0 + vMin) * 0.5 * dt;
+        if (step < minTravel) {
+          step = Math.min(minTravel, Math.max(0, gap - CONTACT_M));
+          if (
+            minTravel >= gap - CONTACT_M &&
+            w.incidents.record(w.agents, w.tick, w.time, INC_COLLISION, s0, by, fx, fz)
+          )
+            this.collisions++;
+        }
+      }
+      if (adv > step) {
+        s = last + step;
         this.held++;
         this.heldS[key] = room < 0.05 ? this.heldS[key]! + gameStep : 0;
         this.heldT[key] = room < 0.05 ? this.heldT[key]! + 1 : 0;
@@ -323,6 +393,7 @@ export class TransitSystem implements SimSystem {
       }
     }
     if (s < last) s = last; // never backwards
+    this.vel[key] = (s - last) / dt;
     this.lag[key] = dist - s;
     return s;
   }
@@ -427,6 +498,7 @@ export class TransitSystem implements SimSystem {
       w.agents.level[slot] = sp[o + 4] ? LEVEL_UNDER : LEVEL_GROUND;
       w.agents.flags[slot] =
         keep | (sp[o + 4] ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
+      w.obstacles.update(slot); // the trips after it this tick see it where it now is
     }
     return n;
   }
@@ -472,9 +544,12 @@ export class TransitSystem implements SimSystem {
       const x = sp[o]!;
       const z = sp[o + 2]!;
       const lvl = sp[o + 4] ? LEVEL_UNDER : LEVEL_GROUND;
-      const rx = x - Math.cos(h) * len * 0.5;
-      const rz = z - Math.sin(h) * len * 0.5;
-      if (w.obstacles.ahead(rx, rz, h, len, 0.8, 2, -2, -1, -1, -1, lvl) < len) hit = true;
+      // with a margin at both ends: a car moving up behind or in front cannot stop in no distance
+      const rx = x - Math.cos(h) * (len * 0.5 + SPAWN_CLEAR_M);
+      const rz = z - Math.sin(h) * (len * 0.5 + SPAWN_CLEAR_M);
+      const span = len + 2 * SPAWN_CLEAR_M;
+      // cars too: a tram given its vehicles on top of a car standing on the track (user 2026-12-09)
+      if (w.obstacles.ahead(rx, rz, h, span, 0.8, 3, -2, -1, -1, -1, lvl) < span) hit = true;
       for (let f = 0; f < this.freshN && !hit; f++) {
         const q = f * 3;
         if (Math.hypot(this.fresh[q]! - x, this.fresh[q + 1]! - z) < (len + this.fresh[q + 2]!) * 0.5)
@@ -533,6 +608,13 @@ export class TransitSystem implements SimSystem {
       maskYesterday: this.maskYesterday,
       drops: this.drops,
       trips,
+      // per trip: [ticks standing, ring leader (0/1), drawn front distance, speed]
+      state: Array.from(this.active.subarray(0, this.activeN), (k) => [
+        this.heldT[k]!,
+        this.ringLeader(k) ? 1 : 0,
+        this.drawnS[k]!,
+        this.vel[k]!,
+      ]),
       // drawn head section per trip: [head slot, x, z, heading]
       drawn: trips.map((r) => {
         const o = r[6]! * 4;
@@ -544,6 +626,13 @@ export class TransitSystem implements SimSystem {
   }
 
   stats(): Record<string, number> {
-    return { trips: this.activeN, sections: this.sections, dropped: this.dropped, held: this.held };
+    return {
+      trips: this.activeN,
+      sections: this.sections,
+      dropped: this.dropped,
+      held: this.held,
+      collisions: this.collisions,
+      jumps: this.jumps,
+    };
   }
 }

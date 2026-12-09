@@ -25,6 +25,12 @@ from . import sim_heights as sh
 COVER_M = 3.0  # ground over the track (DEM, bare earth) for a vertex to count as underground
 GAP_MAX_M = 400.0  # an open stretch longer than this between two underground runs is never joined
 FALLBACK_DEPTH_M = 8.0  # an underground vertex with no height at all: this far under the ground
+# a transit vehicle hidden for a stretch shorter than this would blink out under a building passage or a
+# short cover (trams by Karlovy lázně, user 2026-12-09); it stays drawn there, under the cover
+MIN_TRANSIT_RUN_M = 50.0
+# trams in the pilot run through no tunnel, only under railway viaducts and building passages (up to
+# ~90 m under the tracks by Praha hlavní nádraží): they blinked out there (user 2026-12-09)
+MIN_TRAM_RUN_M = 200.0
 
 Ground = Callable[[np.ndarray], np.ndarray]
 
@@ -42,12 +48,18 @@ def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
 
 
 def settle(
-    xz: np.ndarray, y_u16: np.ndarray, flags: np.ndarray, ground: Ground, join: bool = True
+    xz: np.ndarray,
+    y_u16: np.ndarray,
+    flags: np.ndarray,
+    ground: Ground,
+    join: bool = True,
+    min_run_m: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """(heights, flags, counts) of one polyline with its underground runs joined, checked against the
-    ground and its height runs brought down to the ground at their draped neighbours."""
+    ground and its height runs brought down to the ground at their draped neighbours. Underground
+    runs shorter than `min_run_m` stay on the surface level (keeping their heights)."""
     n = len(xz)
-    stats = {"joined": 0, "dropped": 0, "grounded": 0}
+    stats = {"joined": 0, "dropped": 0, "short": 0, "grounded": 0}
     if n == 0:
         return y_u16, flags, stats
     y = _metres(y_u16)
@@ -77,6 +89,11 @@ def settle(
     if shallow.any():
         f[shallow] &= ~np.uint8(sh.V_UNDER)
         stats["dropped"] += int(shallow.sum())
+    if min_run_m > 0:
+        for a, b in _runs((f & sh.V_UNDER) > 0):
+            if cum[min(b, n - 1)] - cum[max(a - 1, 0)] < min_run_m:
+                f[a:b] &= ~np.uint8(sh.V_UNDER)
+                stats["short"] += 1
     # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
     has = np.isfinite(y)
     nb = np.zeros(n, dtype=bool)

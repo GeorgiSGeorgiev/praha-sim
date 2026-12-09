@@ -76,3 +76,44 @@ def test_facade_narrow():
     assert facade_narrow(road, np.array([1.0]), near)[0]
     assert not facade_narrow(road, np.array([2.0]), far)[0]
     assert not facade_narrow(road, np.array([1.0]), one_side)[0]  # open on one side: room to park
+
+
+def test_short_transit_cover_stays_on_the_surface_level():
+    xz = line(8, step=10.0)
+    y = sh.to_u16(np.full(8, GROUND_M - 10))
+    f = np.array([0, 0, 2, 2, 2, 0, 0, 0], dtype=np.uint8)  # a 40 m passage under a building
+    _, f2, st = un.settle(xz, y, f, flat, join=False, min_run_m=un.MIN_TRANSIT_RUN_M)
+    assert not (f2 & sh.V_UNDER).any() and st["short"] == 1
+    _, f3, _ = un.settle(line(8, step=30.0), y, f, flat, join=False, min_run_m=un.MIN_TRANSIT_RUN_M)
+    assert (f3[2:5] & sh.V_UNDER).all()  # 120 m: a real tunnel
+
+
+def test_surface_line_beside_a_tunnel_wins():
+    """A bus on the street over a road tunnel (Blanka under Milady Horákové) is not in the tunnel."""
+    import pandas as pd
+
+    from prague_pipeline.pack import lines as ln
+
+    street = shapely.linestrings([[0, 0], [200, 0]])
+    tube = shapely.linestrings([[0, 1.5], [200, 1.5]])
+    lines = pd.DataFrame(
+        {
+            "kind": [ln.KIND_ROAD, ln.KIND_ROAD_TUNNEL],
+            "geometry": [street, tube],
+            "width_m": [10.0, 10.0],
+            "bridge": [False, False],
+            "cls": [3, 3],
+        }
+    )
+
+    class TH:
+        def heights(self, row, xz):
+            return np.full(len(xz), GROUND_M - 15)
+
+    class BH:
+        group = np.array([-1, -1])
+
+    hm = sh.HeightModel(lines, BH(), TH(), None)
+    _, on_street = hm.tunnel_heights(np.array([[50.0, 0.2]]), ln.KIND_ROAD)
+    _, in_tube = hm.tunnel_heights(np.array([[50.0, 1.6]]), ln.KIND_ROAD)
+    assert not on_street[0] and in_tube[0]

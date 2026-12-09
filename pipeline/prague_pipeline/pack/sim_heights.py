@@ -17,6 +17,7 @@ H_OFFSET_M = 150.0  # u16 = (y - 150 m) * 100
 V_DECK, V_UNDER = 1, 2
 DECK_SLACK_M = 1.0  # a vertex is on a deck within half its width + this
 TUNNEL_TOL_M = 3.0
+SURFACE_WINS_M = 0.5  # a tunnel must be this much nearer than any open line of its kind to claim a vertex
 ROAD_GATE_M = 8.0  # a transit vertex rides a road bridge when the nearest drivable edge within this is one
 RAIL_GATE_M = 8.0
 DENSIFY_M = 10.0
@@ -62,6 +63,10 @@ class HeightModel:
         for mode, classes in RAIL_TUNNEL_CLASSES.items():
             rows = np.flatnonzero((kind == ln.KIND_RAIL_TUNNEL) & np.isin(cls, classes))
             self.tunnel[mode] = (rows, _tree(geoms[rows]))
+        # open (not tunnel) lines per kind: a vertex nearer one of them than the tunnel is on the surface
+        self.open: dict[int, object] = {
+            k: _tree(geoms[np.flatnonzero(kind == k)]) for k in (ln.KIND_ROAD, ln.KIND_RAIL)
+        }
         rail_rows = np.flatnonzero(kind == ln.KIND_RAIL)
         self.rail_bridge = bridge[rail_rows]
         self.rail_tree = _tree(geoms[rail_rows])
@@ -133,13 +138,23 @@ class HeightModel:
         return y, dist
 
     def tunnel_heights(
-        self, xz: np.ndarray, kind: int | str, tol: float = TUNNEL_TOL_M
+        self, xz: np.ndarray, kind: int | str, tol: float = TUNNEL_TOL_M, surface_wins: bool = True
     ) -> tuple[np.ndarray, np.ndarray]:
         """(y metres, inside a mapped tunnel of `kind`) per vertex; `kind` a line kind, or a transit
-        mode ("tram", "rail") for the rail tunnels that mode runs in."""
+        mode ("tram", "rail") for the rail tunnels that mode runs in. `surface_wins` False for the metro,
+        which is underground everywhere (only its depth is looked up)."""
         rows, tree = self.tunnel[kind]
         y = np.full(len(xz), np.nan)
-        i, j, _ = self._nearest(tree, xz, tol)
+        i, j, d = self._nearest(tree, xz, tol)
+        # a surface line of the same kind as near (within SURFACE_WINS_M) wins: a bus on Milady
+        # Horákové ran "underground" over the Blanka tunnel under the street (user 2026-12-09)
+        base = kind if isinstance(kind, int) else ln.KIND_RAIL
+        oi, _, od = self._nearest(self.open.get(base), xz[i], tol + SURFACE_WINS_M)
+        near_open = np.full(len(i), np.inf)
+        near_open[oi] = od
+        if surface_wins:
+            keep = d + SURFACE_WINS_M < near_open
+            i, j = i[keep], j[keep]
         for r in np.unique(j):
             sel = i[j == r]
             y[sel] = self.th.heights(int(rows[r]), xz[sel])
@@ -149,16 +164,22 @@ class HeightModel:
         return sample_dem(self.dem, xz[:, 0], xz[:, 1])
 
 
-def road_bridge_gate(edge_geoms: np.ndarray, edge_bridge: np.ndarray):
-    """Gate for transit vertices on roads: the nearest network edge within ROAD_GATE_M is a bridge."""
+def road_bridge_gate(edge_geoms: np.ndarray, edge_bridge: np.ndarray, edge_tunnel: np.ndarray | None = None):
+    """Gate for transit vertices on roads: the nearest network edge within ROAD_GATE_M is a bridge.
+    `gate.tunnel(xz)`: ... is a tunnel (after pack/under.py), so a bus on the street over a road tunnel
+    is not flagged underground by the tunnel line under it (Letná, Klárov; user 2026-12-09)."""
     tree = _tree(edge_geoms)
 
-    def gate(xz: np.ndarray) -> np.ndarray:
+    def nearest(xz: np.ndarray, flag: np.ndarray) -> np.ndarray:
         out = np.zeros(len(xz), dtype=bool)
         i, j, _ = HeightModel._nearest(tree, xz, ROAD_GATE_M)
-        out[i] = edge_bridge[j]
+        out[i] = flag[j]
         return out
 
+    def gate(xz: np.ndarray) -> np.ndarray:
+        return nearest(xz, edge_bridge)
+
+    gate.tunnel = (lambda xz: nearest(xz, edge_tunnel)) if edge_tunnel is not None else None
     return gate
 
 
@@ -172,7 +193,7 @@ def annotate(
     y = np.full(n, np.nan)
     flags = np.zeros(n, dtype=np.uint8)
     if mode == "metro":
-        y_t, hit = hm.tunnel_heights(xz, ln.KIND_RAIL, tol=6.0)
+        y_t, hit = hm.tunnel_heights(xz, ln.KIND_RAIL, tol=6.0, surface_wins=False)
         y = np.where(hit, y_t, hm.ground(xz) - METRO_FALLBACK_DEPTH_M)
         return to_u16(y), np.full(n, V_UNDER, dtype=np.uint8)
     if mode == "none":
@@ -193,6 +214,8 @@ def annotate(
         tk = mode if k == ln.KIND_RAIL and mode in RAIL_TUNNEL_CLASSES else k
         yt, under = hm.tunnel_heights(xz, tk)
         under &= ~on
+        if k == ln.KIND_ROAD and road_edge_bridge is None and getattr(road_gate, "tunnel", None):
+            under &= road_gate.tunnel(xz)
         y[under] = yt[under]
         flags[under] |= V_UNDER
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)

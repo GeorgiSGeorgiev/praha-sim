@@ -273,4 +273,4 @@ def build(
     }
     geoms = np.empty(len(out_polys), dtype=object)
     geoms[:] = [shapely.linestrings(p) for p in out_polys]
-    return blob, counts, geoms, bridge
+    return blob, counts, geoms, bridge, tunnel

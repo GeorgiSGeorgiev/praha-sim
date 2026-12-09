@@ -239,3 +239,88 @@ def test_transit_file_decodes_and_matches_the_intermediates(area):
     assert (out / "network.bin.gz").stat().st_size + (
         out / "transit.bin.gz"
     ).stat().st_size <= 3 * 1024 * 1024
+
+
+def _under_switches(vstart, xz_cm, vf, both: bool) -> list[tuple[int, float, float]]:
+    """Where a polyline's agents switch between the ground and underground: (polyline, x, z) at the
+    vertex between a surface and an underground segment. A segment is underground where either end
+    is flagged (transit, sim/transit/timetable.ts) or both are (roads, sim/traffic/links.ts)."""
+    pos = xz_cm.reshape(-1, 2) / 100.0
+    out = []
+    for k in range(len(vstart) - 1):
+        f = (vf[vstart[k] : vstart[k + 1]] & 2) > 0
+        seg = (f[:-1] & f[1:]) if both else (f[:-1] | f[1:])
+        for i in np.flatnonzero(seg[1:] != seg[:-1]) + 1:
+            x, z = pos[vstart[k] + i]
+            out.append((k, float(x), float(z)))
+    return out
+
+
+MOUTH_REACH_M = 40.0  # agents near a mouth are drawn and clipped at the headwall (agents/batch.ts)
+ALLOWED_SWITCH_SPOTS = 16
+
+
+@pack_params
+def test_agents_go_underground_only_at_a_tunnel_mouth(area):
+    """A tram, train or car switches to underground (hidden outside the x-ray view) only within
+    MOUTH_REACH_M of a portal, where the renderer clips it at the headwall instead of hiding it: a
+    switch anywhere else is a vehicle vanishing or popping up on open track (user 2026-12-09)."""
+    out = _out(area)
+    portals = json.loads((out / "portals.json").read_text(encoding="utf-8"))["portals"]
+    if not portals:
+        pytest.skip(f"{area}: no portals")
+    pp = np.array([[p["x"], p["z"]] for p in portals])
+    # portals are built inside the area only: switches outside it are not drawn near the camera
+    poly = area_polygon(Context.for_area(area))
+    bx0, bz0 = pp.min(axis=0) - 200
+    bx1, bz1 = pp.max(axis=0) + 200
+    poly_scene = shapely.transform(poly, lambda c: np.column_stack(krovak_to_scene(c[:, 0], c[:, 1])))
+    shapely.prepare(poly_scene)
+
+    def inside(x: float, z: float) -> bool:
+        return bool(shapely.contains_xy(poly_scene, x, z))
+
+    mode = _tables(area)["shapes"].set_index("shape_idx")["mode"]
+    far = []
+    _, s = decode_container((out / "transit.bin.gz").read_bytes())
+    vstart, xz, _, vf = s[3]
+    for k, x, z in _under_switches(vstart, xz, vf, both=False):
+        if not (bx0 < x < bx1 and bz0 < z < bz1) or not inside(x, z):
+            continue
+        d = np.hypot(pp[:, 0] - x, pp[:, 1] - z).min()
+        if d > MOUTH_REACH_M:
+            far.append((f"mode{mode.get(k, -1)}", k, round(x), round(z), round(d)))
+    _, s = decode_container((out / "network.bin.gz").read_bytes())
+    vstart = s[2][9]
+    gx, _, vf = s[3]
+    for k, x, z in _under_switches(vstart, gx, vf, both=True):
+        if not (s[2][7][k] >> 2) & 1 or not (bx0 < x < bx1 and bz0 < z < bz1) or not inside(x, z):
+            continue  # roads: only tunnel edges go underground
+        d = np.hypot(pp[:, 0] - x, pp[:, 1] - z).min()
+        if d > MOUTH_REACH_M:
+            far.append(("edge", k, round(x), round(z), round(d)))
+    far.sort(key=lambda r: -r[4])
+    spots = sorted({(r[0], r[2], r[3], r[4]) for r in far}, key=lambda r: -r[3])
+    # ratchet (2026-12-09: 46 spots → 16): buses at Blanka mouths that portals.json does not have yet
+    # (Letná, Klárov), Troja road edges, two tram underpasses by the main station 60–87 m from a mouth
+    msg = f"{len(far)} switches away from a mouth at {len(spots)} spots: {spots}"
+    assert len(spots) <= ALLOWED_SWITCH_SPOTS, msg
+
+
+@pack_params
+def test_heights_are_plausible(area):
+    """Every vertex height (not draped) lies in Prague's range (the Vltava ~177 m, hills ≤ 400 m, metro
+    ≥ 40 m under them): a tram was drawn at 8 m by the main station (user 2026-12-09)."""
+    out = _out(area)
+    bad = []
+    for name, sec in (("transit", 3), ("network", 3)):
+        _, s = decode_container((out / f"{name}.bin.gz").read_bytes())
+        parts = s[sec]
+        y, xz = (parts[2], parts[1]) if name == "transit" else (parts[1], parts[0])
+        m = y != 0xFFFF
+        h = y[m].astype(float) / 100 + 150.0
+        pos = xz.reshape(-1, 2)[m] / 100.0
+        for k in np.flatnonzero((h < 120) | (h > 420))[:10]:
+            bad.append((name, round(float(h[k]), 1), round(float(pos[k][0])), round(float(pos[k][1]))))
+        bad.append((name, "count", int(((h < 120) | (h > 420)).sum())))
+    assert all(b[1] != "count" or b[2] == 0 for b in bad), bad

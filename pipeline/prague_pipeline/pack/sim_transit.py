@@ -127,7 +127,8 @@ def _shapes(
                 p2, y = p, np.full(len(p), sh.DRAPE, dtype=np.uint16)
             under = snapper.tunnel_flags(mode, p2)
             f = f | np.where(under, sh.V_UNDER, 0).astype(np.uint8)
-            y, f, st = un.settle(p2, y, f, hm.ground)
+            min_run = un.MIN_TRAM_RUN_M if mode == ts.TRAM else un.MIN_TRANSIT_RUN_M
+            y, f, st = un.settle(p2, y, f, hm.ground, min_run_m=min_run)
             un.add_counts(under_counts, st)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
         seg = np.hypot(*np.diff(p2, axis=0).T)

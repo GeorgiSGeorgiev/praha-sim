@@ -198,23 +198,135 @@ export function linkPoint(
   const p = a + i;
   const len = vd[p + 1]! - vd[p]!;
   const f = len > 0 ? Math.min(Math.max((t - vd[p]!) / len, 0), 1) : 0;
-  let dx = net.vx[p + 1]! - net.vx[p]!;
-  let dz = net.vz[p + 1]! - net.vz[p]!;
-  const x = net.vx[p]! + dx * f;
-  const z = net.vz[p]! + dz * f;
-  if (rev) {
-    dx = -dx;
-    dz = -dz;
+  // Edge order throughout; travelling the edge backwards puts the lane on its left (−lat).
+  const le = rev ? -lat : lat;
+  const last = a + segs;
+  // corners are rounded: within CORNER_M of an inner vertex the point follows a quadratic curve from
+  // the lane line before the vertex, through its mitred corner, to the line after it, so the heading
+  // turns smoothly instead of snapping at the vertex (a car's body pointed one way while it moved the
+  // other until its heading caught up: it crabbed sideways at every bend)
+  let k = -1;
+  let r = 0;
+  if (p > a && t - vd[p]! < CORNER_M) {
+    k = p;
+    r = Math.min(CORNER_M, len / 2, (vd[p]! - vd[p - 1]!) / 2);
+    if (t - vd[p]! >= r) k = -1;
   }
-  const inv = len > 0 ? 1 / len : 0;
-  // right of the travel direction (x east, z south): (−dz, dx)
-  out[0] = x - dz * inv * lat;
-  out[2] = z + dx * inv * lat;
+  if (k < 0 && p + 1 < last && vd[p + 1]! - t < CORNER_M) {
+    k = p + 1;
+    r = Math.min(CORNER_M, len / 2, (vd[p + 2]! - vd[p + 1]!) / 2);
+    if (vd[p + 1]! - t >= r) k = -1;
+  }
+  if (k >= 0 && r > 0.05) {
+    lanePoint(net, vd, a, last, k - 1, vd[k]! - r, le, c0);
+    lanePoint(net, vd, a, last, k, vd[k]! + r, le, c2);
+    // the corner: the mitred vertex
+    segNormal(net, k - 1, nrm);
+    mitre(net, k, nrm[0]!, nrm[1]!, mit);
+    const cx = net.vx[k]! + mit[0]! * le;
+    const cz = net.vz[k]! + mit[1]! * le;
+    const u = Math.min(Math.max((t - (vd[k]! - r)) / (2 * r), 0), 1);
+    const v = 1 - u;
+    out[0] = v * v * c0[0]! + 2 * u * v * cx + u * u * c2[0]!;
+    out[2] = v * v * c0[1]! + 2 * u * v * cz + u * u * c2[1]!;
+    let hx = v * (cx - c0[0]!) + u * (c2[0]! - cx);
+    let hz = v * (cz - c0[1]!) + u * (c2[1]! - cz);
+    if (hx * hx + hz * hz < 1e-9) {
+      hx = net.vx[p + 1]! - net.vx[p]!;
+      hz = net.vz[p + 1]! - net.vz[p]!;
+    }
+    out[3] = rev ? Math.atan2(-hz, -hx) : Math.atan2(hz, hx);
+  } else {
+    lanePoint(net, vd, a, last, p, t, le, c0);
+    out[0] = c0[0]!;
+    out[2] = c0[1]!;
+    const dx = net.vx[p + 1]! - net.vx[p]!;
+    const dz = net.vz[p + 1]! - net.vz[p]!;
+    out[3] = rev ? Math.atan2(-dz, -dx) : Math.atan2(dz, dx);
+  }
   const y0 = net.vy[p]!;
   const y1 = net.vy[p + 1]!;
   out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * f;
-  out[3] = Math.atan2(dz, dx);
   out[4] = i;
+}
+
+/** Corners of a link's polyline are rounded over this far either side of the vertex (m). */
+const CORNER_M = 3;
+const c0 = new Float64Array(2);
+const c2 = new Float64Array(2);
+const nrm = new Float64Array(2);
+
+/** Unit right normal of segment q → q + 1 (edge order). */
+function segNormal(net: NetworkData, q: number, out: Float64Array): void {
+  const dx = net.vx[q + 1]! - net.vx[q]!;
+  const dz = net.vz[q + 1]! - net.vz[q]!;
+  const d = Math.hypot(dx, dz) || 1;
+  out[0] = -dz / d;
+  out[1] = dx / d;
+}
+
+/**
+ * The lane line `le` metres right of the edge's centreline (edge order) at distance t, on segment
+ * q → q + 1 of an edge whose vertices are first..last: the centreline offset with mitred corners, each
+ * vertex moved along the bisector of its two segments' normals and a point between two vertices
+ * interpolating their offsets. It used to be offset by its own segment's normal, so an off-centre
+ * lane jumped sideways (outer side) or backwards (inner side) at every vertex. Out: x, z.
+ */
+function lanePoint(
+  net: NetworkData,
+  vd: Float32Array,
+  first: number,
+  last: number,
+  q: number,
+  t: number,
+  le: number,
+  out: Float64Array,
+): void {
+  const len = vd[q + 1]! - vd[q]!;
+  const f = len > 0 ? Math.min(Math.max((t - vd[q]!) / len, 0), 1) : 0;
+  const dx = net.vx[q + 1]! - net.vx[q]!;
+  const dz = net.vz[q + 1]! - net.vz[q]!;
+  segNormal(net, q, nrm);
+  const nx = nrm[0]!;
+  const nz = nrm[1]!;
+  mitre(net, q > first ? q - 1 : -1, nx, nz, mit);
+  const sx = net.vx[q]! + mit[0]! * le;
+  const sz = net.vz[q]! + mit[1]! * le;
+  mitre(net, q + 1 < last ? q + 1 : -1, nx, nz, mit);
+  const tx = net.vx[q + 1]! + mit[0]! * le;
+  const tz = net.vz[q + 1]! + mit[1]! * le;
+  if ((tx - sx) * dx + (tz - sz) * dz > 0) {
+    out[0] = sx + (tx - sx) * f;
+    out[1] = sz + (tz - sz) * f;
+  } else {
+    // the inner side of a bend tighter than the offset: the lane line folds back on itself here, so
+    // the point stays put (at the fold's middle) instead of running backwards
+    out[0] = (sx + tx) / 2;
+    out[1] = (sz + tz) / 2;
+  }
+}
+
+const mit = new Float64Array(2);
+
+/**
+ * Offset direction at a vertex for a lane `lat` = 1 to the right (edge order): the mitre of the
+ * travelled segment's unit normal (nx, nz) and the normal of the neighbouring segment o → o + 1
+ * (o = -1: none, an end of the edge, which keeps the normal). Very sharp corners are capped (the mitre
+ * grows as 1 / cos(half angle)).
+ */
+function mitre(net: NetworkData, o: number, nx: number, nz: number, out: Float64Array): void {
+  out[0] = nx;
+  out[1] = nz;
+  if (o < 0) return;
+  const ddx = net.vx[o + 1]! - net.vx[o]!;
+  const ddz = net.vz[o + 1]! - net.vz[o]!;
+  const d = Math.hypot(ddx, ddz);
+  if (d < 1e-6) return;
+  const ox = -ddz / d;
+  const oz = ddx / d;
+  const den = Math.max(1 + nx * ox + nz * oz, 0.5);
+  out[0] = (nx + ox) / den;
+  out[1] = (nz + oz) / den;
 }
 
 /**

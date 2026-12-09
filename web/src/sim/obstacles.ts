@@ -109,14 +109,24 @@ export class Obstacles {
             const ox = A.pos[s * 4]! - x;
             const oz = A.pos[s * 4 + 2]! - z;
             const along = ox * dx + oz * dz;
-            if (along <= 0 || along - this.half[s]! > range) continue;
-            const across = Math.abs(ox * dz - oz * dx);
-            if (across > halfWidth + this.halfW[s]!) continue;
-            if (!ped && sameDir > -2) {
-              const oh = A.pos[s * 4 + 3]!;
-              if (Math.cos(oh - h) < sameDir) continue;
+            // a vehicle's extent along and across the corridor from its heading: one standing across
+            // the corridor reaches into it by half its length (its centre alone used to be tested
+            // against its half width, so a car's nose sticking into the lane was driven into)
+            let extAlong = 0.3;
+            let extAcross = this.halfW[s]!;
+            let cosD = 1;
+            if (!ped) {
+              cosD = Math.cos(A.pos[s * 4 + 3]! - h);
+              const c = Math.abs(cosD);
+              const sn = Math.sqrt(Math.max(0, 1 - c * c));
+              extAlong = c * this.half[s]! + sn * this.halfW[s]!;
+              extAcross = sn * this.half[s]! + c * this.halfW[s]!;
             }
-            const gap = Math.max(0, along - (ped ? 0.3 : this.half[s]!));
+            if (along + extAlong <= 0 || along - extAlong > range) continue;
+            const across = Math.abs(ox * dz - oz * dx);
+            if (across > halfWidth + extAcross) continue;
+            if (!ped && sameDir > -2 && cosD < sameDir) continue;
+            const gap = Math.max(0, along - extAlong);
             if (gap < best) {
               best = gap;
               this.found = s;

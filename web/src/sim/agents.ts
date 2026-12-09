@@ -48,6 +48,8 @@ export class AgentPool {
     this.owner[slot] = owner + 1;
     this.leave[slot] = 0;
     this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;
+    // not placed yet (a reused slot must not keep its last agent's position)
+    this.pos[slot * 4] = this.pos[slot * 4 + 1] = this.pos[slot * 4 + 2] = this.pos[slot * 4 + 3] = 0;
     this.live++;
     return slot;
   }

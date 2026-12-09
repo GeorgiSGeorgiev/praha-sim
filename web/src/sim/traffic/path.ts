@@ -96,14 +96,21 @@ export class TurnPath {
   }
 }
 
+/** Tightest turning radius a vehicle's heading may follow (m): a car's is about 5 m. */
+export const MIN_TURN_R = 4.5;
+
 /**
  * Heading eased towards the path tangent plus a steering angle from the lateral shift this tick
- * (a lane change turns the body, it does not slide sideways), at most ±0.35 rad.
+ * (a lane change turns the body, it does not slide sideways), at most ±0.35 rad. The heading turns at
+ * most as fast as a vehicle driving `adv` metres can (adv / MIN_TURN_R, plus a little for the
+ * polyline's own corners): a standing vehicle does not rotate on the spot.
  */
 export function steerHeading(cur: number, tangent: number, shift: number, adv: number, ease: number): number {
   const steer = Math.max(-0.35, Math.min(0.35, Math.atan2(shift, Math.max(adv, 0.05))));
   let dh = tangent + steer - cur;
   if (dh > Math.PI) dh -= 2 * Math.PI;
   else if (dh < -Math.PI) dh += 2 * Math.PI;
-  return cur + dh * ease;
+  const max = Math.abs(adv) / MIN_TURN_R + 0.004;
+  dh *= ease;
+  return cur + Math.max(-max, Math.min(max, dh));
 }

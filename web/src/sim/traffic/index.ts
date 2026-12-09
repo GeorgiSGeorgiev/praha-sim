@@ -32,6 +32,8 @@ const STUCK_S = 90;
 const LANE_SHIFT_MPS = 1.6;
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
+/** ... and only while moving at least this fast (m/s): a lane change needs room to steer across. */
+const LANE_CHANGE_MIN_V = 1.5;
 /** Chance that a car entering a street with free kerb spaces below the hour's occupancy parks there. */
 const PARK_P = 0.06;
 /** A parking car starts easing to the kerb this far before its space (m). */
@@ -88,7 +90,7 @@ export class TrafficSystem implements SimSystem {
       if (!V.alive[i]) continue;
       const o = V.slot[i]! * 4;
       const l = V.link[i]!;
-      const r = (v: number) => Math.round(v * 10) / 10;
+      const r = (v: number) => Math.round(v * 100) / 100;
       out.push([
         i,
         r(w.agents.pos[o]!),
@@ -283,7 +285,8 @@ export class TrafficSystem implements SimSystem {
       const toEnd = len - V.s[i]!;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
       if (V.next[i] === -1 && toEnd < 80) V.next[i] = this.window!.chooseNext(w, l, this.hour);
-      if (V.next[i]! >= 0 && toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0) this.toTurnLane(i, l, V.next[i]!);
+      if (V.next[i]! >= 0 && toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V)
+        this.toTurnLane(i, l, V.next[i]!);
       let gap = Infinity;
       let vl = 0;
       if (r + 1 < laneEnd) {
@@ -376,7 +379,7 @@ export class TrafficSystem implements SimSystem {
       const og = V.obs[i]! - (V.s[i]! - V.obsS[i]!);
       if (og < gap) {
         gap = og;
-        vl = 0;
+        vl = V.obsV[i]!;
         if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
       }
       const pk = V.park[i]!;
@@ -518,7 +521,12 @@ export class TrafficSystem implements SimSystem {
       const toSpace = pk >= 0 ? this.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
       const target = toSpace < PARK_EASE_M ? this.parking!.kerbLat(l) : path.laneLat(l, V.lane[i]!);
       const dl = target - V.lat[i]!;
-      const maxShift = LANE_SHIFT_MPS * Math.max(w.dt, 0.1);
+      // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
+      // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
+      // next lane standing still. Easing into a kerb space may creep (parallel parking).
+      const adv = V.v[i]! * w.dt;
+      const creep = toSpace < PARK_EASE_M ? 0.3 * w.dt : 0;
+      const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(w.dt, 0.1), adv / 3.5 + creep);
       const shift = Math.max(-maxShift, Math.min(maxShift, dl));
       V.lat[i] = V.lat[i]! + shift;
       // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used
@@ -538,10 +546,32 @@ export class TrafficSystem implements SimSystem {
         this.remove(w, i, false);
         continue;
       }
-      // heading: the path's tangent, turned towards a lane change (no sideways sliding), eased over
-      // the corners of the polyline
-      V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, V.v[i]! * w.dt, ease);
       const slot = V.slot[i]!;
+      // drawn like a car moves: forwards along its body, never backwards, and sideways only a little
+      // (at most 1 m per 5 m driven). The path can step back or across where it switches between a
+      // link and a junction curve, a lane index changes at a node or a lane line folds at a sharp bend;
+      // the drawn point follows such a step only as the vehicle drives on (it used to jump, slide or
+      // reverse). A step of more than 6 m (a placement) is taken as it is.
+      const o = slot * 4;
+      const px = w.agents.pos[o]!;
+      const pz = w.agents.pos[o + 2]!;
+      const placed = px !== 0 || pz !== 0;
+      if (placed) {
+        const ddx = pt[0]! - px;
+        const ddz = pt[2]! - pz;
+        if (ddx * ddx + ddz * ddz < 36) {
+          const hx = Math.cos(V.heading[i]!);
+          const hz = Math.sin(V.heading[i]!);
+          const along = Math.max(0, ddx * hx + ddz * hz);
+          const side = Math.max(-along * 0.2 - 0.004, Math.min(along * 0.2 + 0.004, ddz * hx - ddx * hz));
+          pt[0] = px + hx * along - hz * side;
+          pt[2] = pz + hz * along + hx * side;
+        }
+      }
+      // heading: the path's tangent, turned towards a lane change, at most as fast as the distance
+      // actually moved allows (steerHeading)
+      const moved = placed ? Math.hypot(pt[0]! - px, pt[2]! - pz) : adv;
+      V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, Math.min(moved, adv + 0.5), ease);
       if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
         // at the kerb and stopped: the car is parked (same agent, now a parked car)
         V.park[i] = -1;

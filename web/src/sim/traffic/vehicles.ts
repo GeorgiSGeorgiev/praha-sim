@@ -32,6 +32,8 @@ export class Vehicles {
   /** Clear distance to the obstacle ahead (transit, people) found at the start of the tick, and s then. */
   readonly obs: Float32Array;
   readonly obsS: Float32Array;
+  /** Speed of that obstacle along this vehicle's heading (m/s; 0 for people, transit and crossers). */
+  readonly obsV: Float32Array;
   readonly hint: Int32Array;
   /** Seconds waiting (stopped at a junction, or stuck). */
   readonly wait: Float32Array;
@@ -58,6 +60,7 @@ export class Vehicles {
     this.s = new Float32Array(cap);
     this.v = new Float32Array(cap);
     this.len = new Float32Array(cap);
+    this.obsV = new Float32Array(cap);
     this.v0f = new Float32Array(cap);
     this.lat = new Float32Array(cap);
     this.heading = new Float32Array(cap);
@@ -150,6 +153,27 @@ export class Vehicles {
   }
 }
 
+/** Cars a vehicle follows by their drawn bodies (sameDir cosine): within ±60° of its heading. */
+const CAR_SAME_DIR = 0.5;
+/** Range for those (m): the time headway's worth of road ahead, plus this. */
+const CAR_RANGE_M = 3;
+/** Any car body (also one crossing) this close ahead stops a vehicle (m)... */
+const CAR_BUBBLE_M = 2.5;
+/** ... unless it has waited this long for it (deadlock fail-safe, s). */
+const CAR_PATIENCE_S = 12;
+
+/** Per agent slot: the traffic vehicle index in it, or -1 (rebuilt each sensing tick). */
+let bySlot = new Int32Array(0);
+
+/**
+ * Every other tick (alternating halves): the clear distance to whatever is ahead of each vehicle by
+ * its drawn body, from the obstacle hash: a tram, bus or person in its lane, a tram or bus crossing
+ * the lane, and (since 2026-12-04) other cars. The lane-and-link leader (IDM) misses a car on another
+ * link, which used to be driven through: two cars from one lane splitting onto two links that only
+ * part after some metres, a car merging from a side road, a car crossing the box. A car ahead within
+ * ±60° is followed at its speed; any car body right in front (a crosser) stops the vehicle.
+ * People are ignored after PED_PATIENCE_S stopped for them, crossing cars after CAR_PATIENCE_S.
+ */
 /**
  * Every other tick (alternating halves): the clear distance to a tram, bus or person in each vehicle's lane ahead, or
  * to a tram or bus crossing the lane (from the
@@ -160,6 +184,9 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
   const cx = w.window.camX;
   const cz = w.window.camZ;
   const near2 = SENSE_NEAR_M * SENSE_NEAR_M;
+  if (bySlot.length < w.agents.capacity) bySlot = new Int32Array(w.agents.capacity);
+  bySlot.fill(-1);
+  for (let j = 0; j < V.n; j++) if (V.alive[j] && V.slot[j]! >= 0) bySlot[V.slot[j]!] = j;
   // half the vehicles each tick: the gap is carried forward by the distance driven (obsS)
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
@@ -176,11 +203,28 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const fz = pos[slot * 4 + 2]! + Math.sin(h) * half;
     const range = Math.min(40, 6 + V.v[i]! * 2.5);
     const filter = V.wait[i]! > PED_PATIENCE_S ? 2 : 6;
-    V.obs[i] = Math.min(
+    let obs = Math.min(
       w.obstacles.ahead(fx, fz, h, range, 0.9, filter, 0.5, slot, -1, -1),
       // a tram crossing the lane: it cannot steer round the car, so the car gives way
       w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot),
     );
+    let obsV = 0;
+    const carRange = Math.min(range, CAR_RANGE_M + V.v[i]! * 1.3);
+    const car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1);
+    if (car < obs) {
+      const j = bySlot[w.obstacles.found]!;
+      obs = car;
+      obsV = j >= 0 ? V.v[j]! * Math.max(0, Math.cos(V.heading[j]! - h)) : 0;
+    }
+    if (V.wait[i]! < CAR_PATIENCE_S) {
+      const cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1);
+      if (cross < obs) {
+        obs = cross;
+        obsV = 0;
+      }
+    }
+    V.obs[i] = obs;
+    V.obsV[i] = obsV;
     V.obsS[i] = V.s[i]!;
   }
 }

@@ -7,8 +7,17 @@ import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, JUMP_SEED_TICKS, POSE_SHIFT } from '../protocol';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
+import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { decodeNetwork, EDGE_TUNNEL } from '../data/network';
-import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
+import {
+  decodePeds,
+  pedsFromNetwork,
+  PF_LEFT_ONLY,
+  PF_PRIORITY,
+  PF_RIGHT_ONLY,
+  WALK,
+  type PedData,
+} from '../data/peds';
 import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { follow, Walkers } from './walkers';
@@ -38,8 +47,33 @@ const ARRIVE_M = 1.5;
 const FILL_HEADROOM = 48;
 /** People wait at a crossing while a vehicle is this close to it (m) … */
 const CROSS_CLEAR_M = 9;
-/** … but not longer than this (s): then they cross anyway. */
+/** … but not longer than this (s): then they cross anyway (the cars stop for them; never through). */
 const CROSS_MAX_WAIT_S = 25;
+/**
+ * Trams have priority over people everywhere, also on a zebra (Czech road rules): nobody steps onto a
+ * crossing while a tram, bus or train is this close (m), however long they waited (user 2026-12-09:
+ * "trams have the advantage and people should move away").
+ */
+const TRAM_CLEAR_M = 30;
+/** A vehicle this close to a crossing's middle stands on it (m). */
+const ON_CROSSING_M = 3.5;
+/** ... unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
+const TRAM_MAX_WAIT_S = 60;
+/**
+ * On a zebra people have priority over cars, yet this share of them waits for the cars near it to
+ * pass anyway (user 2026-12-09: "make the people wait from time to time the cars to pass even though
+ * they have the right to cross"); per person and crossing.
+ */
+const ZEBRA_PATIENT = 0.35;
+
+/** A stable 0–1 value per (a, b), no RNG draw (a person's mood at one crossing). */
+function hash01(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return (h >>> 0) / 4294967296;
+}
 
 export class PedSystem implements SimSystem {
   readonly name = 'peds';
@@ -172,11 +206,24 @@ export class PedSystem implements SimSystem {
         P.still[i] = 1;
         break;
       }
-      // a crossing: at a signalled one wait for green; else wait at the kerb while a vehicle is
-      // near it (then cross anyway after a while)
+      // a crossing: at a signalled one wait for green; never step in front of a tram; on a zebra
+      // walk on (cars give way) unless this person is one who lets them pass; elsewhere wait at the
+      // kerb while a vehicle is near it (then cross anyway after a while: the cars stop)
       if (this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
-        const red = this.xsig !== null && !this.xsig.walk(n >> 1);
-        if (red || (P.waitT[i]! < CROSS_MAX_WAIT_S && this.vehicleAtCrossing(w, n >> 1))) {
+        const ce = n >> 1;
+        const red = this.xsig !== null && !this.xsig.walk(ce);
+        const zebra = (this.data!.walkFlags[ce]! & PF_PRIORITY) !== 0;
+        const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
+        if (
+          red ||
+          (P.waitT[i]! < TRAM_MAX_WAIT_S &&
+            (this.vehicleAtCrossing(w, ce, TRAM_CLEAR_M, true) ||
+              // a car standing on the crossing itself (queued over it): nobody walks through it
+              this.vehicleAtCrossing(w, ce, ON_CROSSING_M, false))) ||
+          ((!zebra || patient) &&
+            P.waitT[i]! < CROSS_MAX_WAIT_S &&
+            this.vehicleAtCrossing(w, ce, CROSS_CLEAR_M, false))
+        ) {
           P.next[i] = n;
           P.waitT[i] = P.waitT[i]! + dt;
           s = L.length[l]!;
@@ -195,15 +242,17 @@ export class PedSystem implements SimSystem {
     P.s[i] = s;
   }
 
-  /** A vehicle near the middle of crossing edge e. */
-  private vehicleAtCrossing(w: SimWorld, e: number): boolean {
+  /** A vehicle (`transit`: a tram, bus or train) within r m of the middle of crossing edge e. */
+  private vehicleAtCrossing(w: SimWorld, e: number, r: number, transit: boolean): boolean {
     const net = this.data!.net;
     const v0 = net.vertStart[e]!;
     const v1 = net.vertStart[e + 1]! - 1;
     return w.obstacles.vehicleNear(
       (net.vx[v0]! + net.vx[v1]!) / 2,
       (net.vz[v0]! + net.vz[v1]!) / 2,
-      CROSS_CLEAR_M,
+      r,
+      0,
+      transit,
     );
   }
 
@@ -212,14 +261,25 @@ export class PedSystem implements SimSystem {
     const P = this.P!;
     const d = this.data!;
     const e = n >> 1;
-    if (!d.side[e] || !P.placed[i]) return P.sign[i]!;
+    if (!d.side[e] || !P.placed[i]) return this.sideOf(n, P.sign[i]!);
     linkPoint(d.net, this.links!, n, 0, d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
     const ax = this.pt[0]! - P.dispX[i]!;
     const az = this.pt[2]! - P.dispZ[i]!;
     linkPoint(d.net, this.links!, n, 0, -d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
     const bx = this.pt[0]! - P.dispX[i]!;
     const bz = this.pt[2]! - P.dispZ[i]!;
-    return ax * ax + az * az <= bx * bx + bz * bz ? 1 : -1;
+    return this.sideOf(n, ax * ax + az * az <= bx * bx + bz * bz ? 1 : -1);
+  }
+
+  /**
+   * `sign` (side of link n) kept to the walkable side of a one-sided sidewalk (PF_RIGHT_ONLY /
+   * PF_LEFT_ONLY: the other side is the median or the other carriageway of a dual road).
+   */
+  private sideOf(n: number, sign: number): number {
+    const f = this.data!.walkFlags[n >> 1]!;
+    if (!(f & (PF_RIGHT_ONLY | PF_LEFT_ONLY))) return sign;
+    const edgeSide = f & PF_RIGHT_ONLY ? 1 : -1;
+    return n & 1 ? -edgeSide : edgeSide;
   }
 
   /** At the goal: in at a door, or stay a while in a pose. */
@@ -273,6 +333,7 @@ export class PedSystem implements SimSystem {
       w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
       const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
+      w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
       // walking but not moving (waiting, paused clock): drawn standing, not marching on the spot
       const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
       w.agents.flags[slot] =
@@ -321,7 +382,7 @@ export class PedSystem implements SimSystem {
     if (!L.valid[l]) return false;
     const e = l >> 1;
     const s = w.rng.next() * L.length[l]!;
-    const sign = w.rng.next() < 0.5 ? 1 : -1;
+    const sign = this.sideOf(l, w.rng.next() < 0.5 ? 1 : -1);
     const off = w.rng.next() - 0.5;
     linkPoint(d.net, L, l, s, d.side[e]! * sign + off * d.width[e]!, 0, this.pt);
     const x = this.pt[0]!;

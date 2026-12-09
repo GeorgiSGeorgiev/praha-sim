@@ -3,6 +3,13 @@
 // an agent across LOD changes (sprites ↔ models) and interpolate it between snapshots.
 import { FLAG_LEAVING, FLAG_SOURCE, LEAVE_TICKS, snapshotViews, SOURCE_TICKS } from './protocol';
 
+/**
+ * Levels agents move on (AgentPool.level): the surface (streets, bridges) and underground (tunnels,
+ * subways). Bridges stay on the surface level: cars, trams and people on one deck must meet.
+ */
+export const LEVEL_GROUND = 0;
+export const LEVEL_UNDER = 1;
+
 export class AgentPool {
   readonly capacity: number;
   readonly id: Uint32Array;
@@ -10,6 +17,18 @@ export class AgentPool {
   readonly pos: Float32Array;
   readonly kind: Uint8Array;
   readonly flags: Uint8Array;
+  /**
+   * Per slot: the level it moves on (LEVEL_GROUND, LEVEL_UNDER). Agents meet only agents on their own
+   * level (obstacles.ts): a car in a tunnel no longer stopped for people walking over it (user
+   * 2026-12-09).
+   */
+  readonly level: Uint8Array;
+  /**
+   * Per slot: the tick a vehicle last found this agent in its way: a person steps aside
+   * (peds/make-room.ts), a car a tram waits for clears the track (traffic/vehicles.ts). 0: never
+   * (a nudge at tick 0 is lost, harmlessly).
+   */
+  readonly nudge: Uint32Array;
   /** Owning system index (registry order) + 1; 0 = free. */
   readonly owner: Uint8Array;
   /** Ticks left before a leaving agent's slot is freed. */
@@ -31,6 +50,8 @@ export class AgentPool {
     this.kind = new Uint8Array(capacity);
     this.flags = new Uint8Array(capacity);
     this.owner = new Uint8Array(capacity);
+    this.level = new Uint8Array(capacity);
+    this.nudge = new Uint32Array(capacity);
     this.leave = new Uint8Array(capacity);
     this.source = new Uint8Array(capacity);
     this.free = new Int32Array(capacity);
@@ -47,6 +68,8 @@ export class AgentPool {
     this.flags[slot] = flags;
     this.owner[slot] = owner + 1;
     this.leave[slot] = 0;
+    this.level[slot] = 0;
+    this.nudge[slot] = 0;
     this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;
     // not placed yet (a reused slot must not keep its last agent's position)
     this.pos[slot * 4] = this.pos[slot * 4 + 1] = this.pos[slot * 4 + 2] = this.pos[slot * 4 + 3] = 0;

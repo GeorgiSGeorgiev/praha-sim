@@ -6,10 +6,11 @@ import { FACADE_BYTES, FREC } from '../data/tile';
 import { GROUND_NATURAL } from './style';
 import { SERVICE_GROUP, SERVICE_GROUPS, SERVICE_NONE } from './service-lens';
 import { TRAFFIC_COLORS } from './traffic-lens';
+import { PATH_COLORS } from './path-lens';
 import type { BuildingInfo } from './worker/protocol';
 
-export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic';
-export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services', 'traffic'];
+export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic' | 'paths';
+export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services', 'traffic', 'paths'];
 
 export interface LegendItem {
   color: string;
@@ -214,6 +215,21 @@ export const LENSES: Record<LensId, Lens> = {
       { color: TRAFFIC_COLORS[3]!, label: 'legend.traffic3' },
     ],
     note: 'legend.trafficNote',
+  },
+  // every agent path drawn by render/path-lens.ts over pale buildings
+  paths: {
+    id: 'paths',
+    label: 'lens.paths',
+    ground: GROUND_MUTED,
+    building: () => 0,
+    buildingPalette: { 0: '#d8d8d4' },
+    legend: [
+      { color: PATH_COLORS[0]!, label: 'legend.pathsPeds' },
+      { color: PATH_COLORS[1]!, label: 'legend.pathsCars' },
+      { color: PATH_COLORS[2]!, label: 'legend.pathsTransit' },
+      { color: PATH_COLORS[3]!, label: 'legend.pathsUnder' },
+    ],
+    note: 'legend.pathsNote',
   },
 };
 

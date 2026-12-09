@@ -93,14 +93,23 @@ async function start(): Promise<void> {
       error: app.agents.sim.error,
     }),
     simQuery: (what: string) => app.agents.sim.query(what),
-    // agents drawn now of the given kinds, nearest the camera target first: [kind, x, z, heading][]
+    // agents drawn now of the given kinds, nearest the camera target first:
+    // [kind, x, z, heading, id, y (0: draped), flags][]
     agents: (kinds: number[], max = 20) => {
       const s = app.agents.sim;
       const t = app.target();
-      const out: [number, number, number, number][] = [];
+      const out: [number, number, number, number, number, number, number][] = [];
       for (let i = 0; i < s.n; i++)
         if (s.id[i] && kinds.includes(s.kind[i]!))
-          out.push([s.kind[i]!, s.pos[i * 4]!, s.pos[i * 4 + 2]!, s.pos[i * 4 + 3]!]);
+          out.push([
+            s.kind[i]!,
+            s.pos[i * 4]!,
+            s.pos[i * 4 + 2]!,
+            s.pos[i * 4 + 3]!,
+            s.id[i]!,
+            s.pos[i * 4 + 1]!,
+            s.flags[i]!,
+          ]);
       out.sort((a, b) => Math.hypot(a[1] - t.x, a[2] - t.z) - Math.hypot(b[1] - t.x, b[2] - t.z));
       return out.slice(0, max);
     },

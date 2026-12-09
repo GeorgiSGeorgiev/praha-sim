@@ -1,0 +1,64 @@
+// Rings of cars blocking each other (user 2026-12-09, item 15: "sometimes the traffic gets into
+// deadlocks"). Cars never drive through each other any more (traffic/vehicles.ts), so two cars whose
+// noses stand in each other's way in a junction box, or a ring of them round a block, would wait for
+// ever. Every RING_EVERY ticks the stopped cars' blockers (the car body each one waits for) are
+// followed; a chain that returns to its start is a deadlock, and one car of it leaves: one out of view
+// if there is one, else it dissolves where it stands (like a car turning into a gateway) — the ring
+// then drives on. No car reverses or passes through another.
+import type { SimWorld } from '../world';
+import type { Vehicles } from './vehicles';
+
+/** A car stopped this long behind another car may be part of a ring (s). */
+const RING_WAIT_S = 15;
+/** Longest ring followed. */
+const RING_MAX = 8;
+const RING_EVERY = 10;
+const STOPPED_MPS = 0.3;
+
+/** Members of the ring found last (vehicle indices). */
+const ring = new Int32Array(RING_MAX);
+/** Agent slot → vehicle index (-1 none), rebuilt per check. */
+let bySlot = new Int32Array(0);
+
+/** One car of every deadlocked ring is removed via `remove(i, fade)`; returns how many. */
+export function breakDeadlocks(w: SimWorld, V: Vehicles, remove: (i: number, fade: boolean) => void): number {
+  if (w.tick % RING_EVERY !== 0) return 0;
+  const cap = w.agents.capacity;
+  if (bySlot.length < cap) bySlot = new Int32Array(cap);
+  bySlot.fill(-1, 0, cap);
+  for (let i = 0; i < V.n; i++) if (V.alive[i] && V.slot[i]! >= 0) bySlot[V.slot[i]!] = i;
+  let broken = 0;
+  for (let i = 0; i < V.n; i++) {
+    if (!V.alive[i] || V.v[i]! > STOPPED_MPS || V.wait[i]! < RING_WAIT_S || V.blk[i]! < 0) continue;
+    let n = 0;
+    let j = i;
+    let closed = false;
+    while (n < RING_MAX) {
+      ring[n++] = j;
+      const k = bySlot[V.blk[j]!]!;
+      if (k < 0 || !V.alive[k] || V.v[k]! > STOPPED_MPS || V.blk[k]! < 0) break;
+      if (k === i) {
+        closed = true;
+        break;
+      }
+      j = k;
+    }
+    if (!closed) continue;
+    // each ring once: from its highest index
+    let top = -1;
+    for (let r = 0; r < n; r++) top = Math.max(top, ring[r]!);
+    if (top !== i) continue;
+    let victim = i;
+    for (let r = 0; r < n; r++) {
+      const o = V.slot[ring[r]!]! * 4;
+      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) {
+        victim = ring[r]!;
+        break;
+      }
+    }
+    const o = V.slot[victim]! * 4;
+    remove(victim, !w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!));
+    broken++;
+  }
+  return broken;
+}

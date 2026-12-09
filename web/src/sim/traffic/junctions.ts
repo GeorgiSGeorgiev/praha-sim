@@ -24,8 +24,8 @@ export const TURN_BACK = 3;
 const SLOTS = 10;
 /** Junction nodes joined by a link shorter than this are one junction (m). */
 const CLUSTER_M = 22;
-/** A vehicle waiting this long at a junction enters anyway (s). */
-export const JUNCTION_MAX_WAIT_S = 10;
+/** A vehicle waiting this long at a junction enters anyway (s); it still stops for any car body in the box. */
+export const JUNCTION_MAX_WAIT_S = 20;
 /** A stop line lies this far before the junction node at least, and at most (m). */
 const STOP_BACK_MIN_M = 1;
 const STOP_BACK_MAX_M = 6;

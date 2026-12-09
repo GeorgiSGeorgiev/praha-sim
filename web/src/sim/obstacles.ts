@@ -4,11 +4,13 @@
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
 import { isPedKind, isSignalKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
-import { FLAG_LEAVING, FLAG_PARKED, FLAG_UNDERGROUND } from './protocol';
+import { FLAG_LEAVING, FLAG_PARKED } from './protocol';
 
 const CELL = 8; // m
 const BUCKETS = 8192; // power of two
 const MASK = BUCKETS - 1;
+/** Levels (agents.ts LEVEL_*): surface, underground. */
+const LEVELS = 2;
 
 const isPed = isPedKind;
 
@@ -18,8 +20,11 @@ export function isTransit(kind: number): boolean {
 }
 
 export class Obstacles {
-  /** Chain heads per class (0 vehicles, 1 transit, 2 people) × bucket: a query walks only its classes. */
-  private readonly head = new Int32Array(BUCKETS * 3).fill(-1);
+  /**
+   * Chain heads per level × class (0 vehicles, 1 transit, 2 people) × bucket: a query walks only its
+   * classes on its own level (people in a tunnel meet nothing on the street above it).
+   */
+  private readonly head = new Int32Array(BUCKETS * 3 * LEVELS).fill(-1);
   private readonly next: Int32Array;
   /** Per slot: half length along the heading (m), from the kind's size. */
   readonly half: Float32Array;
@@ -42,13 +47,13 @@ export class Obstacles {
     return (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & MASK;
   }
 
-  /** Re-hash all live agents above ground (underground agents meet nothing on the surface; parked cars are off the lanes). */
+  /** Re-hash all live agents by level (parked cars are off the lanes). */
   rebuild(): void {
     const A = this.pool;
     this.head.fill(-1);
     for (let s = 0; s < A.count; s++) {
       this.inGrid[s] = 0;
-      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_UNDERGROUND | FLAG_PARKED)) continue;
+      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_PARKED)) continue;
       const x = A.pos[s * 4]!;
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
@@ -58,7 +63,8 @@ export class Obstacles {
       this.halfW[s] = look.width / 2;
       const k = A.kind[s]!;
       const cls = isPed(k) ? 2 : isTransit(k) ? 1 : 0;
-      const b = cls * BUCKETS + Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
+      const lvl = Math.min(A.level[s]!, LEVELS - 1);
+      const b = (lvl * 3 + cls) * BUCKETS + Obstacles.bucket(Math.floor(x / CELL), Math.floor(z / CELL));
       this.next[s] = this.head[b]!;
       this.head[b] = s;
       this.inGrid[s] = 1;
@@ -70,8 +76,8 @@ export class Obstacles {
    * the heading and `halfWidth` m (plus the obstacle's half width) across it. `filter` bits: 1 vehicles
    * (cars, vans, taxis, trucks), 2 transit, 4 people. `sameDir` (cos) > -2 keeps only obstacles heading
    * within that cosine of h (people always count). `skipA..skipB` are slots to ignore (the mover's own
-   * sections). Returns the clear distance from (x, z) to the obstacle's near end (≥ 0), or Infinity;
-   * the slot found is in `found`.
+   * sections). `lvl`: the mover's level. Returns the clear distance from (x, z) to the obstacle's near
+   * end (≥ 0), or Infinity; the slot found is in `found`.
    */
   ahead(
     x: number,
@@ -84,6 +90,7 @@ export class Obstacles {
     skip0: number,
     skip1: number,
     skip2: number,
+    lvl = 0,
   ): number {
     const A = this.pool;
     const dx = Math.cos(h);
@@ -101,7 +108,7 @@ export class Obstacles {
     for (let cls = 0; cls < 3; cls++) {
       if (!(filter & (1 << cls))) continue;
       const ped = cls === 2;
-      const hb = cls * BUCKETS;
+      const hb = (lvl * 3 + cls) * BUCKETS;
       for (let r = r0; r <= r1; r++)
         for (let c = c0; c <= c1; c++)
           for (let s = this.head[hb + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
@@ -143,7 +150,15 @@ export class Obstacles {
    * Trams cannot steer round anything, so cars give way to the ones crossing their lane. Returns the
    * clear distance (≥ 0) or Infinity.
    */
-  crossingTransit(x: number, z: number, h: number, range: number, halfWidth: number, skip: number): number {
+  crossingTransit(
+    x: number,
+    z: number,
+    h: number,
+    range: number,
+    halfWidth: number,
+    skip: number,
+    lvl = 0,
+  ): number {
     const A = this.pool;
     const dx = Math.cos(h);
     const dz = Math.sin(h);
@@ -157,7 +172,11 @@ export class Obstacles {
     let best = Infinity;
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++)
-        for (let s = this.head[BUCKETS + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
+        for (
+          let s = this.head[(lvl * 3 + 1) * BUCKETS + Obstacles.bucket(c, r)]!;
+          s >= 0;
+          s = this.next[s]!
+        ) {
           if (s === skip) continue;
           const oh = A.pos[s * 4 + 3]!;
           if (Math.abs(Math.cos(oh - h)) >= 0.8) continue;
@@ -197,22 +216,37 @@ export class Obstacles {
   /** Slot of the obstacle `ahead` found (or -1). */
   found = -1;
 
-  /** True if any vehicle (not a person) is within r metres of (x, z). */
-  vehicleNear(x: number, z: number, r: number): boolean {
+  /**
+   * True if any vehicle (not a person) on level `lvl` is within r metres of (x, z); `transitOnly`
+   * looks for trams, buses and trains only. The slot found is in `found`: a tram, bus or train if
+   * one is in range (people always make room for those), else a car.
+   */
+  vehicleNear(x: number, z: number, r: number, lvl = 0, transitOnly = false): boolean {
+    if (this.near(x, z, r, lvl, 1)) return true;
+    return !transitOnly && this.near(x, z, r, lvl, 0);
+  }
+
+  private near(x: number, z: number, r: number, lvl: number, cls: number): boolean {
     const A = this.pool;
     const c0 = Math.floor((x - r) / CELL);
     const c1 = Math.floor((x + r) / CELL);
     const r0 = Math.floor((z - r) / CELL);
     const r1 = Math.floor((z + r) / CELL);
     const r2 = r * r;
-    for (let cls = 0; cls < 2; cls++)
-      for (let rr = r0; rr <= r1; rr++)
-        for (let c = c0; c <= c1; c++)
-          for (let s = this.head[cls * BUCKETS + Obstacles.bucket(c, rr)]!; s >= 0; s = this.next[s]!) {
-            const ox = A.pos[s * 4]! - x;
-            const oz = A.pos[s * 4 + 2]! - z;
-            if (ox * ox + oz * oz < r2) return true;
+    for (let rr = r0; rr <= r1; rr++)
+      for (let c = c0; c <= c1; c++)
+        for (
+          let s = this.head[(lvl * 3 + cls) * BUCKETS + Obstacles.bucket(c, rr)]!;
+          s >= 0;
+          s = this.next[s]!
+        ) {
+          const ox = A.pos[s * 4]! - x;
+          const oz = A.pos[s * 4 + 2]! - z;
+          if (ox * ox + oz * oz < r2) {
+            this.found = s;
+            return true;
           }
+        }
     return false;
   }
 }

@@ -5,7 +5,47 @@
 import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
+import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_N } from '../tiles/portal-mask';
 import type { KindLook } from '../../sim/kinds';
+
+/** Instance mask bit: lamps stay dark at night (a parked car, user 2026-12-09). */
+export const LIGHTS_OFF = 1 << 12;
+
+/**
+ * Agents entering a tunnel vanish into its mouth front first (user 2026-12-09: "fading from the front
+ * towards the back as the vehicle enters the darkness"): a fragment inside the tube of one of the
+ * nearest portals (tiles/portal-mask.ts, the same boxes the ground shader opens) and below its crown
+ * is dropped. Underground agents near a mouth are drawn too (agent-layer.ts), so a vehicle coming
+ * out appears rear last instead of popping in.
+ */
+/** Depth into a mouth that is clipped (m): beyond it an agent is underground and hidden anyway. */
+export const MOUTH_CLIP_M = 40;
+/** Vertex: vMouth = 1 for an instance standing near a portal's mouth (only those clip per fragment). */
+const MOUTH_NEAR = /* glsl */ `
+vMouth = 0.0;
+#ifdef USE_INSTANCING
+vec2 agentO = (modelMatrix * instanceMatrix[3]).xz;
+for (int i = 0; i < ${PORTAL_N}; i++) {
+  vec4 pa = uPortA[i];
+  vec4 pb = uPortB[i];
+  if (pb.w <= 0.0) continue;
+  vec2 pr = agentO - pa.xy;
+  float pAlong = dot(pr, pa.zw);
+  if (pAlong > -30.0 && pAlong < ${MOUTH_CLIP_M.toFixed(1)} + 30.0 && abs(pr.y * pa.z - pr.x * pa.w) < pb.z + 30.0) vMouth = 1.0;
+}
+#endif
+`;
+const MOUTH_CLIP = /* glsl */ `
+if (vMouth > 0.5) for (int i = 0; i < ${PORTAL_N}; i++) {
+  vec4 pa = uPortA[i];
+  vec4 pb = uPortB[i];
+  if (pb.w <= 0.0) continue;
+  vec2 pr = vAgentWp.xz - pa.xy;
+  float pAlong = dot(pr, pa.zw);
+  float pSide = abs(pr.y * pa.z - pr.x * pa.w);
+  if (pAlong > 0.0 && pAlong < ${MOUTH_CLIP_M.toFixed(1)} && pSide < pb.z + 0.5 && vAgentWp.y < pb.y + 0.3 && vAgentWp.y > pb.x - 2.0) discard;
+}
+`;
 
 export const RANGE_DECL = /* glsl */ `
 varying vec2 vRange;
@@ -110,6 +150,10 @@ export class ModelBatch {
         : '';
       if (poses) s.uniforms.uTime = this.uTime;
       s.uniforms.uNight = shared.uNight;
+      if (!xray) {
+        s.uniforms.uPortA = PORTAL_A;
+        s.uniforms.uPortB = PORTAL_B;
+      }
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -121,6 +165,8 @@ attribute float aOpt;
 attribute float aMask;
 varying vec2 vRange;
 varying vec4 vFixed;
+varying float vLit;
+${xray ? '' : `varying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}
 ${pv}`,
         )
         .replace(
@@ -129,13 +175,26 @@ ${pv}`,
 vRange = aRange;
 vFixed = aFixed;
 int opt = int(aOpt + 0.5);
+vLit = (int(aMask + 0.5) & ${LIGHTS_OFF}) == 0 ? 1.0 : 0.0;
 if (opt != 0 && (int(aMask + 0.5) & opt) == 0) transformed = vec3(0.0);
 ${poses ? POSE_VERTEX : ''}`,
+        )
+        .replace(
+          '#include <project_vertex>',
+          xray
+            ? '#include <project_vertex>'
+            : `#include <project_vertex>
+vec4 agentW = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+agentW = instanceMatrix * agentW;
+#endif
+vAgentWp = (modelMatrix * agentW).xyz;
+${MOUTH_NEAR}`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nuniform float uNight;${poses ? '\nvarying vec3 vCol2;' : ''}`,
+          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nvarying float vLit;\nuniform float uNight;${xray ? '' : `\nvarying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}${poses ? '\nvarying vec3 vCol2;' : ''}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -146,12 +205,12 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
         )
         .replace(
           '#include <clipping_planes_fragment>',
-          '#include <clipping_planes_fragment>\nif (rangeDiscard()) discard;',
+          `#include <clipping_planes_fragment>\nif (rangeDiscard()) discard;\n${xray ? '' : MOUTH_CLIP}`,
         )
         .replace(
           '#include <emissivemap_fragment>',
           // head and tail lamps (aFixed weight 2, geo-builder.ts lamp) light up at night (user, 2026-12-04)
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * 1.6;',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6;',
         );
     };
     mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;

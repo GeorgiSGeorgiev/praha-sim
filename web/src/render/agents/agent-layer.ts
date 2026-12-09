@@ -14,7 +14,25 @@ const PARK_SAMPLE_M = 1.8;
 import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import type { SimClient } from './sim-client';
-import { ModelBatch, RANGE_DECL } from './batch';
+import { LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
+import { PORTAL_A, PORTAL_B, PORTAL_N } from '../tiles/portal-mask';
+
+/** (x, z) lies in the clipped part of a near tunnel mouth, by less than a body length `len` past it. */
+function inMouth(x: number, z: number, len: number): boolean {
+  const A = PORTAL_A.value;
+  const B = PORTAL_B.value;
+  for (let i = 0; i < PORTAL_N; i++) {
+    const b = B[i]!;
+    if (b.w <= 0) continue;
+    const a = A[i]!;
+    const rx = x - a.x;
+    const rz = z - a.y;
+    const along = rx * a.z + rz * a.w;
+    if (along < -1 || along > Math.min(MOUTH_CLIP_M, len + 2)) continue;
+    if (Math.abs(rz * a.z - rx * a.w) < b.z + 2) return true;
+  }
+  return false;
+}
 import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
 import { t3Shape, tram52Shape } from './tram-shapes';
 import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
@@ -301,8 +319,13 @@ export class AgentLayer {
     let np = 0;
     for (let s = 0; s < sim.n; s++) {
       if (!sim.id[s]) continue;
-      const under = (sim.flags[s]! & FLAG_UNDERGROUND) !== 0;
-      if (under && !this.xray) continue;
+      // underground: only in the x-ray view, or in a tunnel's mouth (its outside part still shows and
+      // the shader clips the rest, batch.ts MOUTH_CLIP)
+      let under = (sim.flags[s]! & FLAG_UNDERGROUND) !== 0;
+      if (under && !this.xray) {
+        if (!inMouth(sim.pos[s * 4]!, sim.pos[s * 4 + 2]!, kindLook(sim.kind[s]!).length)) continue;
+        under = false;
+      }
       const o = s * 4;
       const x = sim.pos[o]!;
       const z = sim.pos[o + 2]!;
@@ -373,11 +396,13 @@ export class AgentLayer {
       const ci = paint ? id & 7 : k;
       const det = this.kindDetail[k];
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
-      if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]!);
+      // a parked car's lamps are off
+      const lit = fl & FLAG_PARKED ? LIGHTS_OFF : 0;
+      if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;
         if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
-        else (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f);
+        else (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f, lit);
       }
     }
     this.models.commit();

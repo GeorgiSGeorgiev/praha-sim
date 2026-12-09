@@ -10,7 +10,8 @@ describe('people on a shared surface', () => {
     const w = {
       tick: 0,
       rng: new Rng(7),
-      obstacles: { vehicleNear: () => near },
+      obstacles: { vehicleNear: () => near, found: 0 },
+      agents: { level: new Uint8Array(1), nudge: new Uint32Array(1), kind: new Uint8Array(1) },
     } as unknown as SimWorld;
     const P = new Walkers(1);
     const i = P.add();

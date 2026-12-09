@@ -18,6 +18,12 @@ export const WALK = {
   crossing: 7,
 } as const;
 
+/** peds.bin edge flag bits beyond bridge (1) and tunnel (2), pack/sim_peds.py. */
+export const PF_PRIORITY = 4; // a marked crossing (zebra): people have priority over cars (not trams)
+export const PF_RIGHT_ONLY = 8; // a road's sidewalk only right of the edge's line (edge order)
+export const PF_LEFT_ONLY = 16; // ... only left of it (the other side is a median or carriageway)
+export const PF_SIGNALS = 32; // a crossing with signals tagged
+
 /** Activity spot kinds (peds.bin spot `kind`). */
 export const SPOT = {
   food: 1,
@@ -39,6 +45,8 @@ export interface PedData {
   side: Float32Array;
   /** Walkable width (m) people spread over. */
   width: Float32Array;
+  /** Per edge, the peds.bin flags (PF_*). */
+  walkFlags: Uint8Array;
   spotX: Float32Array;
   spotZ: Float32Array;
   spotKind: Uint8Array;
@@ -136,6 +144,7 @@ export function decodePeds(buf: ArrayBuffer): PedData {
     net,
     side: dm(side),
     width: dm(width),
+    walkFlags: flags as Uint8Array,
     spotX,
     spotZ,
     spotKind,
@@ -184,6 +193,7 @@ export function pedsFromNetwork(road: NetworkData): PedData {
     net,
     side,
     width,
+    walkFlags: new Uint8Array(E),
     spotX: none,
     spotZ: none,
     spotKind: new Uint8Array(0),

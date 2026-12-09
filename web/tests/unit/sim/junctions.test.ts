@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AgentPool } from '../../../src/sim/agents';
+import { AgentPool, LEVEL_UNDER } from '../../../src/sim/agents';
 import { KIND } from '../../../src/sim/kinds';
 import { Obstacles } from '../../../src/sim/obstacles';
 import { FLAG_PARKED, FLAG_UNDERGROUND } from '../../../src/sim/protocol';
@@ -95,6 +95,7 @@ describe('obstacles', () => {
     pool.set(oncoming, 115, 0, 100, Math.PI);
     const under = pool.spawn(0, KIND.car, FLAG_UNDERGROUND);
     pool.set(under, 108, 0, 100, 0);
+    pool.level[under] = LEVEL_UNDER; // in a tunnel: meets nothing on the street above
     const person = pool.spawn(0, 20);
     pool.set(person, 105, 0, 140, 0);
     obs.rebuild();

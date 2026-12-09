@@ -9,6 +9,8 @@ import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
 import { FLAG_DRAPE, FLAG_JUMP, FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import { kindLook, METRO_LINE_COLORS } from '../kinds';
+import { isTransit } from '../obstacles';
+import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { decodeTransit, MODE, type TransitData } from '../data/transit';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimSystem, SimWorld } from '../world';
@@ -19,11 +21,6 @@ import { smoothRailShapes } from './smooth';
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
 const MIN_GAP_M = 3;
-/** Longest a vehicle waits without moving for something in its way (game s); past it, it drives on
- * (the fail-safe against a deadlock). At clock speed this is 2 real seconds. */
-const HOLD_MAX_S = 120;
-/** Most a vehicle falls behind its timetable (m); past it, it drives on (keeps the timetable). */
-const LAG_MAX_M = 800;
 /** Catch-up speed above the timetable once the way is clear (m per game second). */
 const CATCH_UP_MPS = 3;
 /** Speed of a held-up vehicle finishing its run after its timetable ended (m per game second). */
@@ -207,7 +204,9 @@ export class TransitSystem implements SimSystem {
    * as far as the timetable would take it this tick, plus the clear gap. It advances only into free
    * track (something in the way, a car heading the same way or a person, holds it: lag grows) and
    * never moves backwards; with the way clear it catches up with the timetable at CATCH_UP_MPS.
-   * Fail-safes: after HOLD_MAX_S standing, or LAG_MAX_M behind, it drives on.
+   * It never drives through anything, however late (user 2026-12-09: the fail-safes that let a tram
+   * drive on after 2 min standing or 800 m behind are gone): a person in its way is asked to step
+   * aside (AgentPool.nudge), a car standing on the track is cleared by traffic's stuck rules.
    * Returns the front distance to draw.
    */
   private hold(w: SimWorld, key: number, dist: number, gameStep: number, catchUp = CATCH_UP_MPS): number {
@@ -229,7 +228,15 @@ export class TransitSystem implements SimSystem {
       const fz = pos[s0 * 4 + 2]! + Math.sin(h) * half;
       // everything on the track except oncoming traffic (cos < -0.8): cars heading the same way and cars
       // crossing it stop the tram, which cannot steer round them
-      let gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1);
+      const lvl = w.agents.level[s0]!;
+      let gap = w.obstacles.ahead(fx, fz, h, adv + MIN_GAP_M + 2, 1.0, 7, -0.8, s0, -1, -1, lvl);
+      const f = w.obstacles.found;
+      // whoever stands in its way is told so: a person steps aside, a car stops giving way to the
+      // tram and clears the track (each waiting for the other was a deadlock)
+      if (f >= 0 && gap < Infinity && !isTransit(w.agents.kind[f]!)) w.agents.nudge[f] = w.tick;
+      // a person within a few metres ahead is nudged early, before the tram has to stop
+      if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25)
+        w.agents.nudge[w.obstacles.found] = w.tick;
       // a red light at a signalled junction ahead: wait at its stop line (trams; trains and the
       // metro run on their own signals, which the timetable already keeps)
       const d = this.data;
@@ -239,14 +246,13 @@ export class TransitSystem implements SimSystem {
           w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), adv + MIN_GAP_M + 2) + MIN_GAP_M,
         );
       const room = Math.max(0, gap - MIN_GAP_M);
-      if (adv > room && this.heldS[key]! < HOLD_MAX_S) {
+      if (adv > room) {
         s = last + room;
         this.held++;
         this.heldS[key] = room < 0.05 ? this.heldS[key]! + gameStep : 0;
       } else this.heldS[key] = 0;
     }
     if (s < last) s = last; // never backwards
-    if (dist - s > LAG_MAX_M) s = dist - LAG_MAX_M;
     this.lag[key] = dist - s;
     return s;
   }
@@ -333,6 +339,7 @@ export class TransitSystem implements SimSystem {
       const drape = Number.isNaN(sp[o + 1]!);
       w.agents.set(slot, sp[o]!, drape ? 0 : sp[o + 1]!, sp[o + 2]!, sp[o + 3]!);
       const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_LEAVING);
+      w.agents.level[slot] = sp[o + 4] ? LEVEL_UNDER : LEVEL_GROUND;
       w.agents.flags[slot] =
         keep | (sp[o + 4] ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
     }

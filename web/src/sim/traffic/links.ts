@@ -170,6 +170,23 @@ export function linkTunnel(net: NetworkData, l: number): boolean {
   return (net.edgeFlags[l >> 1]! & EDGE_TUNNEL) !== 0;
 }
 
+/** Vertex flags (pack/sim_heights.py): on a bridge deck, under COVER_M of ground (pack/under.py). */
+export const VF_DECK = 1;
+export const VF_UNDER = 2;
+
+/**
+ * The level (agents.ts LEVEL_*) of segment `i` (linkPoint's out[4]) of link l: underground where both
+ * its vertices are (a tunnel edge's vertices near a mouth are not: the vehicle is still in the
+ * cutting), else the surface.
+ */
+export function segLevel(net: NetworkData, l: number, i: number): number {
+  const e = l >> 1;
+  const a = net.vertStart[e]!;
+  const p = a + Math.min(Math.max(i | 0, 0), Math.max(net.vertStart[e + 1]! - 2 - a, 0));
+  const f = net.vflags[p]! & net.vflags[p + 1]!;
+  return f & VF_UNDER && net.edgeFlags[e]! & EDGE_TUNNEL ? 1 : 0;
+}
+
 /** Output of linkPoint: x, y (NaN = drape), z, heading, segment index (cursor for the next call). */
 export const POINT_LEN = 5;
 

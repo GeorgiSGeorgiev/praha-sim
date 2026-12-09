@@ -15,8 +15,10 @@ import type { LineEdit } from '../../edits/lines';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { IDM, idmAccel, integrateInto } from './idm';
-import { buildLinks, linkTunnel, type Links } from './links';
-import { JUNCTION_MAX_WAIT_S, Junctions } from './junctions';
+import { buildLinks, segLevel, type Links } from './links';
+import { LEVEL_UNDER } from '../agents';
+import { breakDeadlocks } from './deadlock';
+import { JUNCTION_MAX_WAIT_S, Junctions, linkDir } from './junctions';
 import { steerHeading, TURN_R, TurnPath } from './path';
 import { Parking } from './parking';
 import { AMBER, GREEN, Signals } from './signals';
@@ -29,6 +31,12 @@ const YIELD_ETA_S = 3.5;
 const YIELD_ZONE_M = 35;
 const MAX_WAIT_S = 15;
 const STUCK_S = 90;
+/**
+ * A vehicle stopped this long in view leaves (dissolving): whatever holds it (a ring the deadlock
+ * check cannot see, a blocked exit) has held it for minutes (user 2026-12-09: cars stood in the middle
+ * of the road and refused to move). Normal waits (a red light, a queue) never come near it.
+ */
+const STUCK_VISIBLE_S = 150;
 const LANE_SHIFT_MPS = 1.6;
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
@@ -75,11 +83,24 @@ export class TrafficSystem implements SimSystem {
   /** Per lane key: the substep in which a vehicle last entered it. */
   private entered = new Int32Array(0);
   private substep = 0;
-  private counters = { despawnSink: 0, despawnOutside: 0, stuck: 0, spawnedByEditor: 0, rebuilds: 0 };
+  private counters = {
+    despawnSink: 0,
+    despawnOutside: 0,
+    stuck: 0,
+    stuckVisible: 0,
+    deadlocks: 0,
+    spawnedByEditor: 0,
+    rebuilds: 0,
+  };
+  /** remove() bound once (the deadlock check calls it; no closure per tick). */
+  private w: SimWorld | null = null;
+  private readonly removeFn = (i: number, fade: boolean): void => {
+    if (this.w) this.remove(this.w, i, fade);
+  };
 
   /**
    * Live vehicles (tools): [index, x, z, heading, kind, link, junction cluster at its end, s, v, wait, prev link,
-   * next link, lane].
+   * next link, lane, y (0: draped), agent flags, blocking agent slot (-1 none)].
    */
   query(w: SimWorld): unknown {
     const V = this.veh;
@@ -105,6 +126,9 @@ export class TrafficSystem implements SimSystem {
         V.prev[i]!,
         V.next[i]!,
         V.lane[i]!,
+        r(w.agents.pos[o + 1]!),
+        w.agents.flags[V.slot[i]!]!,
+        V.blk[i]!,
       ]);
     }
     return out;
@@ -195,7 +219,11 @@ export class TrafficSystem implements SimSystem {
       this.hourTick = w.tick;
     }
     let t0 = performance.now();
-    if (dt > 0) senseAhead(w, this.veh!);
+    this.w = w;
+    if (dt > 0) {
+      senseAhead(w, this.veh!);
+      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn);
+    }
     t0 = this.lap(0, t0);
     if (dt > 0) {
       const steps = Math.max(1, Math.ceil(dt / SUBSTEP_S));
@@ -312,6 +340,14 @@ export class TrafficSystem implements SimSystem {
           V.wait[i]! < MAX_WAIT_S
         ) {
           stop = this.mustYield(l);
+        } else if (
+          L.cls[l]! === this.nodeTopCls[l]! &&
+          toStop > 0 &&
+          toEnd < YIELD_ZONE_M &&
+          V.wait[i]! < MAX_WAIT_S
+        ) {
+          // roads of the same rank, no signals: priority to the right (Czech road rules, § 22)
+          stop = this.yieldRight(l);
         }
         if (stop) {
           gap = Math.max(toStop, 0);
@@ -443,6 +479,34 @@ export class TrafficSystem implements SimSystem {
     return false;
   }
 
+  /**
+   * An approach of the same rank coming from the right (it travels to this one's left) reaches the
+   * node within YIELD_ETA_S: give way (right-hand rule at an unsigned junction of equal roads). Four
+   * cars from four sides all wait until one has waited MAX_WAIT_S and goes (it is not then yielding).
+   */
+  private yieldRight(l: number): boolean {
+    const L = this.links!;
+    const node = L.to[l]!;
+    const cls = L.cls[l]!;
+    const d = this.dirA;
+    linkDir(this.net!, l, true, d);
+    // right normal of the travel direction (links.ts segNormal)
+    const rx = -d[1]!;
+    const rz = d[0]!;
+    const dm = this.dirB;
+    for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++) {
+      const m = L.inList[k]!;
+      if (m === l || (m ^ 1) === l || L.cls[m] !== cls || !(this.eta[m]! < YIELD_ETA_S)) continue;
+      linkDir(this.net!, m, true, dm);
+      // m travels to our left (it comes from our right) and is not the oncoming way
+      if (dm[0]! * rx + dm[1]! * rz < -0.5) return true;
+    }
+    return false;
+  }
+
+  private readonly dirA = new Float64Array(2);
+  private readonly dirB = new Float64Array(2);
+
   /** Past the end of its link: onto the chosen next link, or out at a sink. */
   private advance(w: SimWorld, i: number): void {
     const L = this.links!;
@@ -546,6 +610,11 @@ export class TrafficSystem implements SimSystem {
         this.remove(w, i, false);
         continue;
       }
+      if (V.wait[i]! > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
+        this.counters.stuckVisible++;
+        this.remove(w, i, true);
+        continue;
+      }
       const slot = V.slot[i]!;
       // drawn like a car moves: forwards along its body, never backwards, and sideways only a little
       // (at most 1 m per 5 m driven). The path can step back or across where it switches between a
@@ -583,7 +652,11 @@ export class TrafficSystem implements SimSystem {
       const drape = Number.isNaN(pt[1]!);
       w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
-      w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (linkTunnel(net, l) ? FLAG_UNDERGROUND : 0);
+      // underground only where both vertices of the segment are (pack/under.py): a vehicle in a
+      // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
+      const lvl = segLevel(net, l, pt[4]!);
+      w.agents.level[slot] = lvl;
+      w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
     }
   }
 

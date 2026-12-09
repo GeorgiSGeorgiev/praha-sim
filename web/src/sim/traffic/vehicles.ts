@@ -1,10 +1,8 @@
 // Micro-simulated vehicles: structure-of-arrays state, and the per-tick ordering by lane and
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
+import { isPedKind } from '../kinds';
 import type { SimWorld } from '../world';
 import type { Links } from './links';
-
-/** Seconds stopped for a person on the carriageway before a vehicle ignores people (fail-safe). */
-const PED_PATIENCE_S = 8;
 /** Beyond this from the camera (m) vehicles do not sense obstacles: they are far boxes or hidden. */
 const SENSE_NEAR_M = 700;
 
@@ -34,6 +32,8 @@ export class Vehicles {
   readonly obsS: Float32Array;
   /** Speed of that obstacle along this vehicle's heading (m/s; 0 for people, transit and crossers). */
   readonly obsV: Float32Array;
+  /** Agent slot of the car that obstacle is, or -1 (deadlock detection, traffic/deadlock.ts). */
+  readonly blk: Int32Array;
   readonly hint: Int32Array;
   /** Seconds waiting (stopped at a junction, or stuck). */
   readonly wait: Float32Array;
@@ -61,6 +61,7 @@ export class Vehicles {
     this.v = new Float32Array(cap);
     this.len = new Float32Array(cap);
     this.obsV = new Float32Array(cap);
+    this.blk = new Int32Array(cap).fill(-1);
     this.v0f = new Float32Array(cap);
     this.lat = new Float32Array(cap);
     this.heading = new Float32Array(cap);
@@ -87,6 +88,7 @@ export class Vehicles {
     this.next[i] = -1;
     this.prev[i] = -1;
     this.obs[i] = Infinity;
+    this.blk[i] = -1;
     this.wait[i] = 0;
     this.hint[i] = 0;
     this.park[i] = -1;
@@ -157,27 +159,24 @@ export class Vehicles {
 const CAR_SAME_DIR = 0.5;
 /** Range for those (m): the time headway's worth of road ahead, plus this. */
 const CAR_RANGE_M = 3;
-/** Any car body (also one crossing) this close ahead stops a vehicle (m)... */
+/** A tram's "you are in my way" (AgentPool.nudge) holds this many ticks. */
+const NUDGE_TICKS = 20;
+/** Any car body (also one crossing) this close ahead stops a vehicle (m), however long it waits. */
 const CAR_BUBBLE_M = 2.5;
-/** ... unless it has waited this long for it (deadlock fail-safe, s). */
-const CAR_PATIENCE_S = 12;
 
 /** Per agent slot: the traffic vehicle index in it, or -1 (rebuilt each sensing tick). */
 let bySlot = new Int32Array(0);
 
 /**
  * Every other tick (alternating halves): the clear distance to whatever is ahead of each vehicle by
- * its drawn body, from the obstacle hash: a tram, bus or person in its lane, a tram or bus crossing
- * the lane, and (since 2026-12-04) other cars. The lane-and-link leader (IDM) misses a car on another
- * link, which used to be driven through: two cars from one lane splitting onto two links that only
- * part after some metres, a car merging from a side road, a car crossing the box. A car ahead within
- * ±60° is followed at its speed; any car body right in front (a crosser) stops the vehicle.
- * People are ignored after PED_PATIENCE_S stopped for them, crossing cars after CAR_PATIENCE_S.
- */
-/**
- * Every other tick (alternating halves): the clear distance to a tram, bus or person in each vehicle's lane ahead, or
- * to a tram or bus crossing the lane (from the
- * obstacle hash). People are ignored after PED_PATIENCE_S stopped for them (fail-safe).
+ * its drawn body, from the obstacle hash on its own level: a tram, bus or person in its lane, a tram
+ * or bus crossing the lane, and (since 2026-12-04) other cars. The lane-and-link leader (IDM) misses a
+ * car on another link, which used to be driven through: two cars from one lane splitting onto two
+ * links that only part after some metres, a car merging from a side road, a car crossing the box. A
+ * car ahead within ±60° is followed at its speed; any car body right in front (a crosser) stops the
+ * vehicle. Nothing is ever driven through (user 2026-12-09: the fail-safes that ignored people after
+ * 8 s and crossing cars after 12 s are gone): a person in the way is asked to step aside (nudge), and
+ * cars that block each other in a ring are resolved by traffic/deadlock.ts.
  */
 export function senseAhead(w: SimWorld, V: Vehicles): void {
   const pos = w.agents.pos;
@@ -195,6 +194,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const ez = pos[slot * 4 + 2]! - cz;
     if (ex * ex + ez * ez > near2) {
       V.obs[i] = Infinity;
+      V.blk[i] = -1;
       continue;
     }
     const h = V.heading[i]!;
@@ -202,27 +202,33 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     const fx = pos[slot * 4]! + Math.cos(h) * half;
     const fz = pos[slot * 4 + 2]! + Math.sin(h) * half;
     const range = Math.min(40, 6 + V.v[i]! * 2.5);
-    const filter = V.wait[i]! > PED_PATIENCE_S ? 2 : 6;
-    let obs = Math.min(
-      w.obstacles.ahead(fx, fz, h, range, 0.9, filter, 0.5, slot, -1, -1),
-      // a tram crossing the lane: it cannot steer round the car, so the car gives way
-      w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot),
-    );
+    const lvl = w.agents.level[slot]!;
+    let obs = w.obstacles.ahead(fx, fz, h, range, 0.9, 6, 0.5, slot, -1, -1, lvl);
+    // a person in the way steps aside (peds/make-room.ts) rather than being driven through
+    const f = w.obstacles.found;
+    if (f >= 0 && obs < range && isPedKind(w.agents.kind[f]!)) w.agents.nudge[f] = w.tick;
+    // a tram crossing the lane: it cannot steer round the car, so the car gives way, unless the tram
+    // is waiting for this car (it stands on the track): then the car drives on and clears it
+    const nudge = w.agents.nudge[slot]!;
+    if (nudge === 0 || w.tick - nudge > NUDGE_TICKS)
+      obs = Math.min(obs, w.obstacles.crossingTransit(fx, fz, h, Math.min(range, 25), 1.0, slot, lvl));
     let obsV = 0;
+    let blk = -1;
     const carRange = Math.min(range, CAR_RANGE_M + V.v[i]! * 1.3);
-    const car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1);
+    const car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1, lvl);
     if (car < obs) {
-      const j = bySlot[w.obstacles.found]!;
+      blk = w.obstacles.found;
+      const j = bySlot[blk]!;
       obs = car;
       obsV = j >= 0 ? V.v[j]! * Math.max(0, Math.cos(V.heading[j]! - h)) : 0;
     }
-    if (V.wait[i]! < CAR_PATIENCE_S) {
-      const cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1);
-      if (cross < obs) {
-        obs = cross;
-        obsV = 0;
-      }
+    const cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, 1, -2, slot, -1, -1, lvl);
+    if (cross < obs) {
+      blk = w.obstacles.found;
+      obs = cross;
+      obsV = 0;
     }
+    V.blk[i] = blk;
     V.obs[i] = obs;
     V.obsV[i] = obsV;
     V.obsS[i] = V.s[i]!;

@@ -19,6 +19,7 @@ import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-
 import { PortalMask, type PortalRec } from './tiles/portal-mask';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
+import { PathLens } from './path-lens';
 import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
@@ -232,6 +233,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     f ? new URL(catalog.base + f, document.baseURI).href : undefined;
   const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
   scene.add(trafficLens.lines);
+  const pathLens = new PathLens(
+    { network: dataUrl(g.network), peds: dataUrl(g.peds), transit: dataUrl(g.transit) },
+    groundAt,
+  );
+  scene.add(...pathLens.objects());
   const paintings = attachPaintings(scene, edits);
   let editorNow: EditorController | null = null;
   const editor = editMode()
@@ -323,6 +329,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
+    pathLens.update(interaction.lens() === 'paths', now, rig.controls.target.x, rig.controls.target.z);
     markers.pin.update(now, rig.camera);
     markers.panel.update(now, rig.camera);
     editorNow?.frame(now, rig.controls.target.x, rig.controls.target.z);
@@ -451,6 +458,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
       trafficLens.dispose();
+      pathLens.dispose();
       renderer.dispose();
     },
   };

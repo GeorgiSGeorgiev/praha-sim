@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeNetwork, EDGE_TUNNEL, type NetworkData } from '../../sim/data/network';
+import { VF_UNDER } from '../../sim/traffic/links';
 import { decodeTransit, MODE, VF_UNDERGROUND, type TransitData } from '../../sim/data/transit';
 import { smoothRailShapes } from '../../sim/transit/smooth';
 import { dedupeRuns, runLength, type Run } from './tunnel-paths';
@@ -120,18 +121,30 @@ export function transitTubes(tr: TransitData, out: Tube[]): void {
   }
 }
 
-/** Road tunnel edges as flat box-ish tubes, as wide as their lanes. */
+/**
+ * Road tunnel edges as flat box-ish tubes, as wide as their lanes: the runs of vertices under cover
+ * (vertex flag VF_UNDER, pack/under.py), the same test that draws a vehicle there underground
+ * (traffic/links.ts segLevel). A tunnel edge's open cutting at a mouth gets no tube.
+ */
 export function roadTubes(net: NetworkData, out: Tube[]): void {
   for (let e = 0; e < net.edgeFrom.length; e++) {
     if (!(net.edgeFlags[e]! & EDGE_TUNNEL)) continue;
-    const pts: number[] = [];
+    const lanes = net.lanesFwd[e]! + net.lanesBwd[e]!;
+    let pts: number[] = [];
+    const flush = () => {
+      if (pts.length >= 6 && runLength(pts) >= MIN_RUN_M)
+        out.push({ pts, rx: Math.max(lanes, 1) * 1.7 + 1, ry: 3, color: ROAD_COLOR });
+      pts = [];
+    };
     for (let v = net.vertStart[e]!; v < net.vertStart[e + 1]!; v++) {
+      if (!(net.vflags[v]! & VF_UNDER)) {
+        flush();
+        continue;
+      }
       const y = net.vy[v]!;
       if (!Number.isNaN(y)) pts.push(net.vx[v]!, y + 2.6, net.vz[v]!); // skip, not drop, a gap
     }
-    if (pts.length < 6 || runLength(pts) < MIN_RUN_M) continue;
-    const lanes = net.lanesFwd[e]! + net.lanesBwd[e]!;
-    out.push({ pts, rx: Math.max(lanes, 1) * 1.7 + 1, ry: 3, color: ROAD_COLOR });
+    flush();
   }
 }
 

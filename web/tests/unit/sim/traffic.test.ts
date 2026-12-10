@@ -119,19 +119,22 @@ describe('traffic system', () => {
 });
 
 describe('signals by junction', () => {
-  /** A crossing at (0, 0): four arms, each with a signal node 12 m out (the stop line) and an end 100 m out. */
-  function cross(): NetworkData {
-    const dirs = [
-      [1, 0],
-      [0, 1],
-      [-1, 0],
-      [0, -1],
-    ] as const;
+  const FOUR: readonly (readonly [number, number])[] = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ];
+  /**
+   * A junction at (0, 0): an arm per direction, each with a signal node 12 m out (the stop line;
+   * a plain node on the arms listed in `bare`) and an end 100 m out.
+   */
+  function cross(dirs = FOUR, bare: number[] = []): NetworkData {
     const nodes: [number, number, number][] = [[0, 0, 0]];
     const edges: [number, number][] = [];
-    dirs.forEach(([dx, dz]) => {
+    dirs.forEach(([dx, dz], i) => {
       const s = nodes.length;
-      nodes.push([dx * 12, dz * 12, NODE_SIGNAL], [dx * 100, dz * 100, NODE_BOUNDARY]);
+      nodes.push([dx * 12, dz * 12, bare.includes(i) ? 0 : NODE_SIGNAL], [dx * 100, dz * 100, NODE_BOUNDARY]);
       edges.push([0, s], [s, s + 1]);
     });
     const E = edges.length;
@@ -193,6 +196,64 @@ describe('signals by junction', () => {
       const ew = sig.state(L, ins[0]!, t) === GREEN;
       const ns = sig.state(L, ins[1]!, t) === GREEN;
       expect(ew && ns).toBe(false);
+    }
+  });
+
+  /** The link from arm i's 12 m node into the junction node 0 (arm nodes are 1 + 2i, 2 + 2i). */
+  function armIn(L: ReturnType<typeof buildLinks>, i: number): number {
+    for (let k = L.inStart[0]!; k < L.inStart[1]!; k++)
+      if (L.from[L.inList[k]!] === 1 + 2 * i) return L.inList[k]!;
+    return -1;
+  }
+
+  it('gives an arm without a signal node of its own the junction light, on its axis', () => {
+    const net = cross(FOUR, [1]);
+    const L = buildLinks(net);
+    const sig = new Signals(net, L, new Junctions(net, L));
+    const into = (node: number) => {
+      for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++)
+        if (L.from[L.inList[k]!] === node + 1) return L.inList[k]!;
+      return -1;
+    };
+    // its 12 m node joins the junction cluster (a node with two ways in), so the light stands there,
+    // on the link in from the far end
+    const north = into(3);
+    expect(north).toBeGreaterThanOrEqual(0);
+    expect(sig.group[north]).not.toBe(255);
+    expect(Array.from(sig.added)).toEqual([north]);
+    // the tagged arms' stretch past their stop line gets no second light
+    for (const i of [0, 1, 2, 3]) expect(sig.group[armIn(L, i)]).toBe(255);
+    // north runs with south (whose light is its stop-line node), against east
+    const south = into(7);
+    const east = into(1);
+    for (let t = 0; t < 80; t += 0.5) {
+      expect(sig.state(L, north, t) === GREEN).toBe(sig.state(L, south, t) === GREEN);
+      expect(sig.state(L, north, t) === GREEN && sig.state(L, east, t) === GREEN).toBe(false);
+    }
+  });
+
+  it('runs a skewed star junction (three roads 60° apart) on three phases, never two roads green together', () => {
+    const dirs = [0, 60, 120, 180, 240, 300].map((a) => {
+      const r = (a * Math.PI) / 180;
+      return [Math.cos(r), Math.sin(r)] as const;
+    });
+    const net = cross(dirs);
+    const L = buildLinks(net);
+    const sig = new Signals(net, L, new Junctions(net, L));
+    const c = sig.ctrl[1]!;
+    expect(sig.groups[c]).toBe(3);
+    const into = (node: number) => {
+      for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++)
+        if (L.from[L.inList[k]!] === node + 1) return L.inList[k]!;
+      return -1;
+    };
+    const ins = [1, 3, 5, 7, 9, 11].map(into);
+    // opposite arms (one road) share a group; the three roads have three
+    expect(new Set(ins.map((l) => sig.group[l])).size).toBe(3);
+    for (let i = 0; i < 3; i++) expect(sig.group[ins[i]!]).toBe(sig.group[ins[i + 3]!]);
+    for (let t = 0; t < 80; t += 0.5) {
+      const green = new Set(ins.filter((l) => sig.state(L, l, t) === GREEN).map((l) => sig.group[l]));
+      expect(green.size).toBeLessThanOrEqual(1);
     }
   });
 });

@@ -9,7 +9,7 @@
 import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
 import { KIND, kindLook } from '../kinds';
-import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
+import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
@@ -216,18 +216,21 @@ export class TrafficWindow {
     }
   }
 
-  /** A vehicle leaves a garage, courtyard or the network edge, dissolving in (rate-limited). */
+  /** A vehicle leaves a garage, courtyard or the network edge out of view (rate-limited). */
   private trySource(w: SimWorld, V: Vehicles, owner: number, l: number, hour: number): void {
     const L = this.L;
     if (this.t - this.lastSource[l]! < SOURCE_EVERY_S) return;
     const a = L.from[l]!;
-    if (w.window.zone(this.net.nodeX[a]!, this.net.nodeZ[a]!) !== ZONE_VISIBLE) return;
+    // only out of view: a car dissolving in on a street in view was one "popping out of nowhere"
+    // (user 2026-12-10); a dead end or the network's edge is a garage or the rest of the city
+    if (!w.window.hidden(this.net.nodeX[a]!, this.net.nodeZ[a]!)) return;
     // rate follows the hour's demand on the road it feeds into
     if (w.rng.next() > Math.min(1, this.demand.density(l, hour) * 400)) return;
     this.lastSource[l] = this.t;
     const kind = this.pickKind(w);
     const kerb = L.lanes[l]! - 1;
     linkPoint(this.net, L, l, kindLook(kind).length, L.offset0[l]! + kerb * LANE_W, 0, this.pt);
+    if (!w.window.hidden(this.pt[0]!, this.pt[2]!)) return;
     if (!this.roomAt(V, l, kerb, 0, kindLook(kind).length, 8) || this.transitNear(w, l, this.pt)) return;
     this.spawnAt(w, V, owner, kind, l, kerb, kindLook(kind).length, 2, FLAG_SOURCE);
     this.sourced++;

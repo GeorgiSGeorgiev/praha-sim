@@ -1,14 +1,14 @@
 // Signal heads drawn where the lights stand (user 2026-12-03): one per signalled approach on its right
-// kerb (OSM traffic_signals nodes, at the approach's stop line), a tram head beside it where the
-// approach carries tram tracks, and a pedestrian head at each end of a signalled crossing. Each head is
+// kerb (OSM traffic_signals nodes, at the approach's stop line, or the junction's light for an arm
+// without one), a tram head beside the track at each tram stop line (transit/rail-signals.ts), and a pedestrian head at each end of a signalled crossing. Each head is
 // a static agent whose kind is its aspect (sim/kinds.ts); it changes kind when the phase changes. Heads
 // exist inside the simulation window only. Phases: traffic/signals.ts, peds/crossing-signals.ts.
 import { KIND } from './kinds';
-import { EDGE_TRAM } from './data/network';
-import { FLAG_DRAPE } from './protocol';
+import { FLAG_DRAPE, FLAG_SOURCE } from './protocol';
 import { ZONE_OUTSIDE } from './lod-window';
 import type { PedSystem } from './peds';
 import type { TrafficSystem } from './traffic';
+import type { TransitSystem } from './transit';
 import { linkDir } from './traffic/junctions';
 import { LANE_W } from './traffic/links';
 import { AMBER, GREEN } from './traffic/signals';
@@ -17,9 +17,11 @@ import type { SimSystem, SimWorld } from './world';
 const CAR = 0;
 const TRAM = 1;
 const PED = 2;
-/** Poles stand this far beyond the kerb line (m), the tram head this far before the car head. */
+/** Poles stand this far beyond the kerb line (m); tram heads this far right of the track's middle. */
 const KERB_OUT_M = 0.6;
-const TRAM_BACK_M = 1.8;
+const TRAM_SIDE_M = 2.2;
+/** Stop lines of several routes on one track within this far are one head (m). */
+const TRAM_SAME_M = 4;
 /** Aspects are refreshed, and heads spawned or removed, every this many ticks. */
 const EVERY = 5;
 
@@ -42,6 +44,7 @@ export class LightsSystem implements SimSystem {
   constructor(
     private readonly traffic: TrafficSystem,
     private readonly peds: PedSystem,
+    private readonly transit: TransitSystem,
   ) {}
 
   init(_w: SimWorld, owner: number): void {
@@ -80,13 +83,39 @@ export class LightsSystem implements SimSystem {
       hs.push(face);
       ts.push(CAR);
       rs.push(l);
-      if (net.edgeFlags[l >> 1]! & EDGE_TRAM) {
-        xs.push(px - d[0]! * TRAM_BACK_M);
-        zs.push(pz - d[1]! * TRAM_BACK_M);
+    }
+    // tram heads at the trams' own stop lines (transit/rail-signals.ts), one per track and direction
+    const rail = this.transit.rail;
+    if (this.transit.data !== null && (!rail || rail.sig !== sig)) return false; // laid next transit tick
+    if (rail) {
+      // heads so far by grid cell of TRAM_SAME_M (a stop line of every route on a track: one head)
+      const cells = new Map<number, number[]>();
+      const key = (c: number, r: number): number => (c + 32768) * 65536 + (r + 32768);
+      for (let i = 0; i < rail.x.length; i++) {
+        const ux = rail.dx[i]!;
+        const uz = rail.dz[i]!;
+        const px = rail.x[i]! - uz * TRAM_SIDE_M;
+        const pz = rail.z[i]! + ux * TRAM_SIDE_M;
+        const face = Math.atan2(-uz, -ux);
+        const c = Math.floor(px / TRAM_SAME_M);
+        const r = Math.floor(pz / TRAM_SAME_M);
+        let dup = false;
+        for (let dc = -1; dc <= 1 && !dup; dc++)
+          for (let dr = -1; dr <= 1 && !dup; dr++)
+            for (const j of cells.get(key(c + dc, r + dr)) ?? [])
+              if (Math.hypot(xs[j]! - px, zs[j]! - pz) < TRAM_SAME_M && Math.cos(hs[j]! - face) > 0.85)
+                dup = true;
+        if (dup) continue;
+        const k = key(c, r);
+        const list = cells.get(k) ?? [];
+        list.push(xs.length);
+        cells.set(k, list);
+        xs.push(px);
+        zs.push(pz);
         hs.push(face);
-        ys.push(y);
+        ys.push(NaN);
         ts.push(TRAM);
-        rs.push(l);
+        rs.push(i);
       }
     }
     const xsig = this.peds.xsig;
@@ -120,8 +149,8 @@ export class LightsSystem implements SimSystem {
   private aspect(w: SimWorld, i: number): number {
     const r = this.ref[i]!;
     if (this.type[i] === PED) return this.peds.xsig!.walk(r) ? KIND.sigPedGreen : KIND.sigPedRed;
+    if (this.type[i] === TRAM) return this.transit.rail!.go(r) ? KIND.sigTramGo : KIND.sigTramStop;
     const st = w.signals!.state(this.traffic.links!, r, w.signals!.t);
-    if (this.type[i] === TRAM) return st === GREEN ? KIND.sigTramGo : KIND.sigTramStop;
     return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
   }
 
@@ -152,7 +181,9 @@ export class LightsSystem implements SimSystem {
       if (s < 0) {
         const y = this.y[i]!;
         const deck = Number.isFinite(y);
-        s = A.spawn(this.owner, k, deck ? 0 : FLAG_DRAPE);
+        // a head appearing in view (the first build, after the tram stop lines are laid) dissolves in
+        const fade = w.window.hidden(this.x[i]!, this.z[i]!) ? 0 : FLAG_SOURCE;
+        s = A.spawn(this.owner, k, (deck ? 0 : FLAG_DRAPE) | fade);
         if (s < 0) continue;
         this.slot[i] = s;
         A.set(s, this.x[i]!, deck ? y : 0, this.z[i]!, this.h[i]!);

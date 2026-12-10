@@ -9,5 +9,6 @@ import type { SimSystem } from './world';
 export function createSystems(): SimSystem[] {
   const traffic = new TrafficSystem();
   const peds = new PedSystem();
-  return [new TransitSystem(), traffic, peds, new LightsSystem(traffic, peds)];
+  const transit = new TransitSystem();
+  return [transit, traffic, peds, new LightsSystem(traffic, peds, transit)];
 }

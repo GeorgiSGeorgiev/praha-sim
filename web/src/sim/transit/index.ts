@@ -20,6 +20,8 @@ import { smoothRailShapes } from './smooth';
 import { TrackClaims } from './claims';
 import { brakingOf, pathAhead, safeStep } from './ahead';
 import { INC_COLLISION } from '../incidents';
+import type { Signals } from '../traffic/signals';
+import { RailSignals } from './rail-signals';
 
 const DAY_S = 86400;
 /** Clear distance a transit vehicle keeps to whatever is ahead on its track or lane (m). */
@@ -43,6 +45,11 @@ const RING_TICKS = 30;
 const RING_MAX = 6;
 /** Catch-up speed above the timetable once the way is clear (m per game second). */
 const CATCH_UP_MPS = 3;
+/** A vehicle due in view enters from out of view up to this far back on its route (m, entry()) … */
+const ENTRY_BACK_M = 400;
+const ENTRY_STEP_M = 8;
+/** … with this much of its length behind its front out of view too (m: a coupled T3 pair). */
+const ENTRY_LEN_M = 30;
 /** Speed of a held-up vehicle finishing its run after its timetable ended (m per game second). */
 const FINISH_MPS = 8;
 
@@ -158,9 +165,25 @@ export class TransitSystem implements SimSystem {
     this.maskYesterday = mask((dow + 6) % 7);
   }
 
+  /** Tram stop lines at signalled junctions (rail-signals.ts), and the signals they were laid for. */
+  rail: RailSignals | null = null;
+  private railFor: Signals | null = null;
+  private redRuns = 0;
+  /** Vehicles that entered from out of view behind their timetable point (entry()). */
+  private entered = 0;
+  /** How long laying the tram stop lines took (ms, once per signals build). */
+  private railMs = 0;
+
   tick(w: SimWorld): void {
     const d = this.data;
     if (!d) return;
+    // tram stop lines, laid again whenever the signals are rebuilt (road edits)
+    if (w.signals !== this.railFor) {
+      this.railFor = w.signals;
+      const t0 = performance.now();
+      this.rail = w.signals ? new RailSignals(d, w.signals) : null;
+      this.railMs = performance.now() - t0;
+    }
     this.updateDay(w.time);
     const sToday = (w.time - this.midnight) / 1000;
     this.sToday = sToday;
@@ -202,7 +225,8 @@ export class TransitSystem implements SimSystem {
           this.lag[key] = 0;
           this.hasDrawn[key] = 0;
         }
-        const at = jump ? dist : this.hold(w, key, dist, step);
+        let at = jump ? dist : this.hold(w, key, dist, step);
+        if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
         const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
         sections += placed;
         this.drawnS[key] = at;
@@ -345,8 +369,8 @@ export class TransitSystem implements SimSystem {
       // metro run on their own signals, which the timetable already keeps)
       // A light turning red too near to stop for even braking hard is driven through, as on amber
       let body = by >= 0;
-      if (w.signals && mode === MODE.tram) {
-        const red = w.signals.redAhead(fx, fz, Math.cos(h), Math.sin(h), look) + MIN_GAP_M;
+      if (this.rail && mode === MODE.tram) {
+        const red = this.rail.redAhead(shape, last, look) + MIN_GAP_M;
         if (red < gap && !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M)) {
           body = false;
           gap = red;
@@ -393,6 +417,8 @@ export class TransitSystem implements SimSystem {
       }
     }
     if (s < last) s = last; // never backwards
+    // diagnostics: a tram front passing a stop line that shows red (stats.redRuns)
+    if (this.rail && s > last && this.rail.redAhead(shape, last, s - last) < s - last - 0.5) this.redRuns++;
     this.vel[key] = (s - last) / dt;
     this.lag[key] = dist - s;
     return s;
@@ -405,6 +431,34 @@ export class TransitSystem implements SimSystem {
     if (k < 0) return -1;
     for (let j = 0; j < MAX_SECTIONS; j++) if (this.slots[k * MAX_SECTIONS + j] === slot) return k;
     return -1;
+  }
+
+  /**
+   * Where a trip whose vehicle is not out yet gets it: its timetable point when that is out of view
+   * (or underground); otherwise the nearest point behind it on its route, up to ENTRY_BACK_M, where
+   * the whole vehicle is out of view, running late by the difference (hold() then catches up). A bus
+   * or tram dissolving in mid-street in view (a trip starting, or one that waited unseen for room)
+   * was one "popping out of nowhere" (user 2026-12-10). With no such point (a wide view), or the
+   * route starting in view (a terminus), it dissolves in where it is.
+   */
+  private entry(w: SimWorld, d: TransitData, key: number, trip: number, dist: number): number {
+    const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
+    const pt = this.pt;
+    for (let back = 0; back <= ENTRY_BACK_M; back += ENTRY_STEP_M) {
+      const s = dist - back;
+      if (s < 0) break;
+      shapePoint(d, shape, s, pt);
+      if (pt[4]) return back === 0 ? dist : s; // underground: unseen
+      if (w.window.zone(pt[0]!, pt[2]!) === ZONE_OUTSIDE) return dist; // past the buffer: as before
+      if (!w.window.hidden(pt[0]!, pt[2]!)) continue;
+      shapePoint(d, shape, Math.max(0, s - ENTRY_LEN_M), pt);
+      if (!pt[4] && w.window.zone(pt[0]!, pt[2]!) !== ZONE_OUTSIDE && !w.window.hidden(pt[0]!, pt[2]!))
+        continue;
+      this.lag[key] = back;
+      if (back > 0) this.entered++;
+      return s;
+    }
+    return dist;
   }
 
   private place(w: SimWorld, d: TransitData, key: number, trip: number, dist: number, jump: boolean): number {
@@ -632,6 +686,10 @@ export class TransitSystem implements SimSystem {
       dropped: this.dropped,
       held: this.held,
       collisions: this.collisions,
+      railStops: this.rail ? this.rail.s.length : -1,
+      redRuns: this.redRuns,
+      entered: this.entered,
+      railMs: this.railMs,
       jumps: this.jumps,
     };
   }

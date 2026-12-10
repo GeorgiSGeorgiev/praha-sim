@@ -598,3 +598,13 @@ Track whether that actually happens.
 - Helped: tracing held trips with heldT/ring state showed the "103 s" holds were game seconds (2.6 s real); the grid re-filing bug was found from trips moving together unheld
 - Hurt / missing: trams run on the game clock (60× at 1×), so physical braking only shows in Real time; probes live in the scratchpad
 - Setup change proposed: move carprobe/bodyover/popprobe into `web/tests/e2e/tools/` with the first-frame artefact fixed
+
+### 2026-12-10 — M4 — unlit junction arms, tram lights, pacing people, vehicles appearing (user's fourth report)
+- Outcome: done — 180 unmarked arms lit, 5 skewed junctions on three phases, tram stop lines along their own track with heads, people no longer pace while waiting (2 → 0 pacers in 40 s), source cars and transit entries only out of view; the 2026-12-09 deploy was blocked by the pan test (unfaded seeds) and fixed first (e4046d9)
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 20; large reads avoided via: `signals` audit (added arms, three-phase count), per-tick probes (`pedpace.mjs`, `busjump.mjs`, `appear.mjs`)
+- Rework: the first unmarked-arm unit test assumed the light at the junction node (a node with two ways in joins the cluster); heads first spawned unfaded in view once their build waited for the tram stop lines (pan test caught it); a phone-viewport probe silently ran at 1× (the speed buttons are hidden there)
+- Helped: per-tick position traces showed the pacing as a 5-tick sawtooth, which pointed straight at the kerb-vs-waiting-spot mismatch
+- Hurt / missing: the pop counter counts only unfaded pop-ins, so vehicles dissolving in mid-street (what the user sees) needed a separate appear/vanish probe
+- Setup change proposed: count in-view fade-ins (FLAG_SOURCE) next to pop-ins in the pop counter; move the probes into `web/tests/e2e/tools/`

@@ -9,21 +9,14 @@ import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, JUMP_SEED_TICKS, POSE_SHIFT 
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { decodeNetwork, EDGE_TUNNEL } from '../data/network';
-import {
-  decodePeds,
-  pedsFromNetwork,
-  PF_LEFT_ONLY,
-  PF_PRIORITY,
-  PF_RIGHT_ONLY,
-  WALK,
-  type PedData,
-} from '../data/peds';
+import { decodePeds, pedsFromNetwork, PF_LEFT_ONLY, PF_RIGHT_ONLY, WALK, type PedData } from '../data/peds';
 import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { follow, Walkers } from './walkers';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
+import { mustWait, STEP_BACK_V, waitBack } from './crossing-wait';
 import { PedSpots } from './spots';
 import {
   ARCH,
@@ -46,40 +39,6 @@ const STREET_S = 240;
 const ARRIVE_M = 1.5;
 /** The fill stops this many people below the budget (thin() starts 8 below it). */
 const FILL_HEADROOM = 48;
-/** People wait at a crossing while a vehicle is this close to it (m) … */
-const CROSS_CLEAR_M = 9;
-/** … but not longer than this (s): then they cross anyway (the cars stop for them; never through). */
-const CROSS_MAX_WAIT_S = 25;
-/**
- * Trams have priority over people everywhere, also on a zebra (Czech road rules): nobody steps onto a
- * crossing while a tram, bus or train is this close (m), however long they waited (user 2026-12-09:
- * "trams have the advantage and people should move away").
- */
-const TRAM_CLEAR_M = 30;
-/** A vehicle this close to a crossing's middle stands on it (m). */
-const ON_CROSSING_M = 3.5;
-/** People waiting to cross stand this far back from the end of their walkway (m). */
-const WAIT_BACK_M = 1.5;
-/** ... and this much further while a vehicle has nudged them (m). */
-const NUDGED_BACK_M = 3;
-/** ... unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
-const TRAM_MAX_WAIT_S = 60;
-/**
- * On a zebra people have priority over cars, yet this share of them waits for the cars near it to
- * pass anyway (user 2026-12-09: "make the people wait from time to time the cars to pass even though
- * they have the right to cross"); per person and crossing.
- */
-const ZEBRA_PATIENT = 0.35;
-
-/** A stable 0–1 value per (a, b), no RNG draw (a person's mood at one crossing). */
-function hash01(a: number, b: number): number {
-  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x2c1b3c6d);
-  h ^= h >>> 12;
-  return (h >>> 0) / 4294967296;
-}
-
 export class PedSystem implements SimSystem {
   readonly name = 'peds';
   data: PedData | null = null;
@@ -197,10 +156,33 @@ export class PedSystem implements SimSystem {
         P.link[i] = l ^= 1;
         s = L.length[l]! - P.s[i]!;
         P.sign[i] = -P.sign[i]!;
+        P.next[i] = -1; // chosen for the other way
       } else if (s >= target - ARRIVE_M) {
         P.s[i] = Math.min(target, L.length[l]!);
         this.arrive(w, i);
         return;
+      }
+    }
+    // a crossing ahead: decide at the waiting spot, a step before the kerb. Deciding only at the kerb
+    // walked people up to it each tick and set them back to the spot: they paced to and fro for as
+    // long as they waited (user 2026-12-10)
+    let cleared = -1;
+    const back = waitBack(w, P, i);
+    if (s >= L.length[l]! - back) {
+      if (P.next[i]! < 0) P.next[i] = this.spots!.chooseNext(w, P, i, l);
+      const n = P.next[i]!;
+      if (n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
+        if (mustWait(w, P, this.data!, this.xsig, i, n >> 1)) {
+          P.waitT[i] = P.waitT[i]! + dt;
+          // walk up to the spot, or step back to it at a walking pace (a vehicle nudged them)
+          const stop = Math.max(L.length[l]! - back, 0);
+          const s0 = P.s[i]!;
+          s = s0 >= stop ? Math.max(stop, s0 - STEP_BACK_V * dt) : Math.min(s, stop);
+          P.still[i] = s === s0 ? 1 : 0;
+          P.s[i] = s;
+          return;
+        }
+        cleared = n;
       }
     }
     while (s >= L.length[l]!) {
@@ -211,37 +193,17 @@ export class PedSystem implements SimSystem {
         P.still[i] = 1;
         break;
       }
-      // a crossing: at a signalled one wait for green; never step in front of a tram; on a zebra
-      // walk on (cars give way) unless this person is one who lets them pass; elsewhere wait at the
-      // kerb while a vehicle is near it (then cross anyway after a while: the cars stop)
-      if (this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
-        const ce = n >> 1;
-        const red = this.xsig !== null && !this.xsig.walk(ce);
-        const zebra = (this.data!.walkFlags[ce]! & PF_PRIORITY) !== 0;
-        const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
-        if (
-          red ||
-          (P.waitT[i]! < TRAM_MAX_WAIT_S &&
-            (this.vehicleAtCrossing(w, ce, TRAM_CLEAR_M, true) ||
-              // a car standing on the crossing itself (queued over it): nobody walks through it
-              this.vehicleAtCrossing(w, ce, ON_CROSSING_M, false))) ||
-          ((!zebra || patient) &&
-            P.waitT[i]! < CROSS_MAX_WAIT_S &&
-            this.vehicleAtCrossing(w, ce, CROSS_CLEAR_M, false))
-        ) {
-          P.next[i] = n;
-          P.waitT[i] = P.waitT[i]! + dt;
-          // wait a step back from the walkway's end: a sidewalk drawn along its road ends at the
-          // junction node, inside the crossing street, where people stood in the cars' way
-          // and further back while a vehicle finds them in its way (a tram passing a narrow island):
-          // stepping sideways put them in the car lane
-          const slot = P.slot[i]!;
-          const nudge = w.agents.nudge[slot]!;
-          const back = WAIT_BACK_M + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
-          s = Math.max(Math.min(P.s[i]!, L.length[l]! - back), 0, L.length[l]! - back);
-          P.still[i] = 1;
-          break;
-        }
+      // a crossing reached within this step (short walkways): the same rule, at the kerb
+      if (
+        n !== cleared &&
+        this.data!.net.edgeCls[n >> 1] === WALK.crossing &&
+        mustWait(w, P, this.data!, this.xsig, i, n >> 1)
+      ) {
+        P.next[i] = n;
+        P.waitT[i] = P.waitT[i]! + dt;
+        s = Math.max(L.length[l]! - back, 0);
+        P.still[i] = 1;
+        break;
       }
       P.next[i] = -1;
       P.waitT[i] = 0;
@@ -252,20 +214,6 @@ export class PedSystem implements SimSystem {
       P.hint[i] = 0;
     }
     P.s[i] = s;
-  }
-
-  /** A vehicle (`transit`: a tram, bus or train) within r m of the middle of crossing edge e. */
-  private vehicleAtCrossing(w: SimWorld, e: number, r: number, transit: boolean): boolean {
-    const net = this.data!.net;
-    const v0 = net.vertStart[e]!;
-    const v1 = net.vertStart[e + 1]! - 1;
-    return w.obstacles.vehicleNear(
-      (net.vx[v0]! + net.vx[v1]!) / 2,
-      (net.vz[v0]! + net.vz[v1]!) / 2,
-      r,
-      0,
-      transit,
-    );
   }
 
   /** The side of link n (±1) whose start is nearer the person's drawn position (no crossing over). */

@@ -1,0 +1,95 @@
+// When people wait to cross, and where they stand while they do (peds/index.ts decides it at the
+// waiting spot, a step before the kerb, so they stand still there instead of pacing to the kerb and
+// back, user 2026-12-10).
+import { PF_PRIORITY, type PedData } from '../data/peds';
+import type { SimWorld } from '../world';
+import type { CrossingSignals } from './crossing-signals';
+import type { Walkers } from './walkers';
+
+/** People wait at a crossing while a vehicle is this close to it (m) … */
+const CROSS_CLEAR_M = 9;
+/** … but not longer than this (s): then they cross anyway (the cars stop for them; never through). */
+const CROSS_MAX_WAIT_S = 25;
+/**
+ * Trams have priority over people everywhere, also on a zebra (Czech road rules): nobody steps onto a
+ * crossing while a tram, bus or train is this close (m), however long they waited (user 2026-12-09:
+ * "trams have the advantage and people should move away") …
+ */
+const TRAM_CLEAR_M = 30;
+/** … unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
+const TRAM_MAX_WAIT_S = 60;
+/** A vehicle this close to a crossing's middle stands on it (m). */
+const ON_CROSSING_M = 3.5;
+/** People waiting to cross stand this far back from the end of their walkway (m) … */
+const WAIT_BACK_M = 1.5;
+/** … and this much further while a vehicle has nudged them (m). */
+const NUDGED_BACK_M = 3;
+/** People step back to their waiting spot this fast (m/s). */
+export const STEP_BACK_V = 1.2;
+/**
+ * On a zebra people have priority over cars, yet this share of them waits for the cars near it to
+ * pass anyway (user 2026-12-09: "make the people wait from time to time the cars to pass even though
+ * they have the right to cross"); per person and crossing.
+ */
+const ZEBRA_PATIENT = 0.35;
+
+/** A stable 0–1 value per (a, b), no RNG draw (a person's mood at one crossing). */
+function hash01(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * Whether person i must wait before crossing edge ce: at a signalled one for green; never in front of
+ * a tram; on a zebra they walk on (cars give way) unless they are one who lets cars pass; elsewhere
+ * they wait while a vehicle is near it (then cross anyway after a while: the cars stop).
+ */
+export function mustWait(
+  w: SimWorld,
+  P: Walkers,
+  d: PedData,
+  xsig: CrossingSignals | null,
+  i: number,
+  ce: number,
+): boolean {
+  if (xsig !== null && !xsig.walk(ce)) return true;
+  const zebra = (d.walkFlags[ce]! & PF_PRIORITY) !== 0;
+  const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
+  return (
+    (P.waitT[i]! < TRAM_MAX_WAIT_S &&
+      (vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true) ||
+        // a car standing on the crossing itself (queued over it): nobody walks through it
+        vehicleAtCrossing(w, d, ce, ON_CROSSING_M, false))) ||
+    ((!zebra || patient) &&
+      P.waitT[i]! < CROSS_MAX_WAIT_S &&
+      vehicleAtCrossing(w, d, ce, CROSS_CLEAR_M, false))
+  );
+}
+
+/**
+ * How far before the end of their walkway person i waits to cross (m): a sidewalk drawn along its road
+ * ends at the junction node, inside the crossing street, where people stood in the cars' way; further
+ * back while a vehicle finds them in its way (a tram passing a narrow island: stepping sideways put
+ * them in the car lane).
+ */
+export function waitBack(w: SimWorld, P: Walkers, i: number): number {
+  const nudge = w.agents.nudge[P.slot[i]!]!;
+  return WAIT_BACK_M + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
+}
+
+/** A vehicle (`transit`: a tram, bus or train) within r m of the middle of crossing edge e. */
+function vehicleAtCrossing(w: SimWorld, d: PedData, e: number, r: number, transit: boolean): boolean {
+  const net = d.net;
+  const v0 = net.vertStart[e]!;
+  const v1 = net.vertStart[e + 1]! - 1;
+  return w.obstacles.vehicleNear(
+    (net.vx[v0]! + net.vx[v1]!) / 2,
+    (net.vz[v0]! + net.vz[v1]!) / 2,
+    r,
+    0,
+    transit,
+  );
+}

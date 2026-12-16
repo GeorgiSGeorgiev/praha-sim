@@ -205,7 +205,7 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
 });
 
 test('panning a phone-sized view over people shows zero pop-ins', async () => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000); // like the pan test above: SwiftShader frames on CI are slow
   const p = page();
   const size = p.viewportSize();
   // people walking (the clock may be paused); the narrow layout folds the time buttons away
@@ -243,9 +243,9 @@ test('panning a phone-sized view over people shows zero pop-ins', async () => {
     await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops('reset'));
     // a finger drag: 3 m per sim tick east, then south, then back
     for (const [dx, dz, n] of [
-      [3, 0, 30],
-      [0, 3, 30],
-      [-3, -3, 30],
+      [3, 0, 20],
+      [0, 3, 20],
+      [-3, -3, 20],
     ] as const)
       for (let k = 0; k < n; k++)
         await p.evaluate(

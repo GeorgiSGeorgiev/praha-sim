@@ -14,7 +14,7 @@ import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { decodeTransit, MODE, type TransitData } from '../data/transit';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimSystem, SimWorld } from '../world';
-import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
+import { distAt, LINGER_S, PRESHOW_S, ShapeCursor, shapePoint, spreadEqualTimes } from './timetable';
 import { consistOf, MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { TrackClaims } from './claims';
@@ -40,6 +40,8 @@ const CLAIM_S = 3;
 const CLAIM_CLEAR_M = 2;
 /** Sections given vehicles in one tick that a new trip's are checked against (occupied()). */
 const FRESH_MAX = 512;
+/** Tram stop lines laid per tick (samples along the shapes, ≈0.4 µs each: ≈4 ms; all in ≈2 s). */
+const RAIL_SAMPLES_PER_TICK = 10000;
 /** A ring of held vehicles is broken after this many ticks (a few seconds) and is at most this long. */
 const RING_TICKS = 30;
 const RING_MAX = 6;
@@ -91,6 +93,8 @@ export class TransitSystem implements SimSystem {
   private maskYesterday = 1;
   private lastTime = NaN;
   private readonly pt = new Float64Array(5);
+  /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
+  private readonly cur = new ShapeCursor();
   private readonly claims = new TrackClaims();
   private dropped = 0;
   /** Recent silent removals (left the buffer): [tick, x, z, camX, camZ] for tests and debugging. */
@@ -168,21 +172,32 @@ export class TransitSystem implements SimSystem {
   /** Tram stop lines at signalled junctions (rail-signals.ts), and the signals they were laid for. */
   rail: RailSignals | null = null;
   private railFor: Signals | null = null;
+  private railNext: RailSignals | null = null;
   private redRuns = 0;
   /** Vehicles that entered from out of view behind their timetable point (entry()). */
   private entered = 0;
-  /** How long laying the tram stop lines took (ms, once per signals build). */
+  /** How long laying the tram stop lines took (ms in all, over the ticks of one signals build). */
   private railMs = 0;
 
   tick(w: SimWorld): void {
     const d = this.data;
     if (!d) return;
-    // tram stop lines, laid again whenever the signals are rebuilt (road edits)
+    // tram stop lines: at the start laid a share each tick (no tram heeds a light, and no tram head
+    // stands, for the first couple of seconds); laid again at once whenever the signals are rebuilt
+    // (a road edit, itself a rebuild of the network: the heads are placed again in the same tick)
     if (w.signals !== this.railFor) {
       this.railFor = w.signals;
+      this.railNext = w.signals ? new RailSignals(d, w.signals) : null;
+      if (!this.railNext) this.rail = null;
+      this.railMs = 0;
+    }
+    if (this.railNext) {
       const t0 = performance.now();
-      this.rail = w.signals ? new RailSignals(d, w.signals) : null;
-      this.railMs = performance.now() - t0;
+      if (this.railNext.build(this.rail ? Infinity : RAIL_SAMPLES_PER_TICK)) {
+        this.rail = this.railNext;
+        this.railNext = null;
+      }
+      this.railMs += performance.now() - t0;
     }
     this.updateDay(w.time);
     const sToday = (w.time - this.midnight) / 1000;
@@ -447,11 +462,11 @@ export class TransitSystem implements SimSystem {
     for (let back = 0; back <= ENTRY_BACK_M; back += ENTRY_STEP_M) {
       const s = dist - back;
       if (s < 0) break;
-      shapePoint(d, shape, s, pt);
+      this.cur.at(d, shape, s, pt);
       if (pt[4]) return back === 0 ? dist : s; // underground: unseen
       if (w.window.zone(pt[0]!, pt[2]!) === ZONE_OUTSIDE) return dist; // past the buffer: as before
       if (!w.window.hidden(pt[0]!, pt[2]!)) continue;
-      shapePoint(d, shape, Math.max(0, s - ENTRY_LEN_M), pt);
+      this.cur.at(d, shape, Math.max(0, s - ENTRY_LEN_M), pt);
       if (!pt[4] && w.window.zone(pt[0]!, pt[2]!) !== ZONE_OUTSIDE && !w.window.hidden(pt[0]!, pt[2]!))
         continue;
       this.lag[key] = back;
@@ -471,20 +486,30 @@ export class TransitSystem implements SimSystem {
     const shape = d.patShape[d.profPattern[d.tripProfile[trip]!]!]!;
     const sp = this.secPts;
     const pt = this.pt;
-    // each section hangs between its front and rear end on the track (a chord of the curve), the
-    // next one starting a coupler gap behind: coupled bodies, no section with its own heading
+    // the whole consist far outside the buffer (most trips of the area, most ticks): every section lies
+    // within its length of the front point, so one point decides (three shapePoints per section did)
+    let reach = 0;
+    for (let k = 0; k < n; k++) reach += kindLook(kinds[k]!).length + cons.gap;
+    this.cur.at(d, shape, dist, pt);
     let outside = 0;
     let far = 0;
+    if (w.window.allFarFrom(pt[0]!, pt[2]!, reach)) {
+      outside = far = n;
+      sp[0] = pt[0]!;
+      sp[2] = pt[2]!;
+    }
+    // each section hangs between its front and rear end on the track (a chord of the curve), the
+    // next one starting a coupler gap behind: coupled bodies, no section with its own heading
     let s = dist;
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < n && outside < n; k++) {
       const len = kindLook(kinds[k]!).length;
-      shapePoint(d, shape, s, pt);
+      this.cur.at(d, shape, s, pt);
       const fx = pt[0]!;
       const fz = pt[2]!;
-      shapePoint(d, shape, s - len, pt);
+      this.cur.at(d, shape, s - len, pt);
       const rx = pt[0]!;
       const rz = pt[2]!;
-      shapePoint(d, shape, s - len / 2, pt); // height and underground flag at the middle
+      this.cur.at(d, shape, s - len / 2, pt); // height and underground flag at the middle
       const o = k * 5;
       const x = (fx + rx) / 2;
       const z = (fz + rz) / 2;

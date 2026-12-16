@@ -30,7 +30,16 @@ export interface PlaceCtx {
   path: TurnPath;
   parking: Parking | null;
   pt: Float64Array;
-  counters: { despawnOutside: number; stuck: number; stuckVisible: number; insideTransit: number };
+  counters: {
+    despawnOutside: number;
+    stuck: number;
+    stuckVisible: number;
+    insideTransit: number;
+    insideNew: number;
+    insideByTransit: number;
+    insideByCarSensed: number;
+    insideByCarStale: number;
+  };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
 
@@ -87,10 +96,29 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const irz = pt[2]! - Math.sin(ih) * ilen * 0.5;
     const ilvl = segLevel(net, l, pt[4]!);
     if (
+      w.obstacles.transitAround(pt[0]!, pt[2]!) &&
       w.obstacles.ahead(irx, irz, ih, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl) <
-      ilen - INSIDE_DEPTH_M
+        ilen - INSIDE_DEPTH_M
     ) {
       c.counters.insideTransit++;
+      // who moved into whom: the car's agent still stands where it was drawn last tick. Inside the
+      // same body there too: the tram, bus or train arrived on it; not placed yet: seeded inside it;
+      // else the car drove in (on a tick its senseAhead ran, or on one that carried the last gap on)
+      const hit = w.obstacles.found;
+      const so = V.slot[i]! * 4;
+      const ox = w.agents.pos[so]!;
+      const oz = w.agents.pos[so + 2]!;
+      if (ox === 0 && oz === 0) c.counters.insideNew++;
+      else {
+        const oh = V.heading[i]!;
+        const orx = ox - Math.cos(oh) * ilen * 0.5;
+        const orz = oz - Math.sin(oh) * ilen * 0.5;
+        const was = w.obstacles.ahead(orx, orz, oh, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl);
+        if (was < ilen - INSIDE_DEPTH_M && w.obstacles.found === hit) c.counters.insideByTransit++;
+        else if ((i & 1) === (w.tick & 1)) c.counters.insideByCarSensed++;
+        else c.counters.insideByCarStale++;
+        w.obstacles.found = hit;
+      }
       w.incidents.record(
         w.agents,
         w.tick,

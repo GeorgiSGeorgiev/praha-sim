@@ -72,12 +72,40 @@ export class LodWindow {
   private buffer2 = 0;
   private reach2 = 0;
   private far2 = 0;
+  private farR = 0;
   /** False until the first view arrives: no agents are spawned before that. */
   ready = false;
   /** Bounding box of the buffer (cheap reject): minX, minZ, maxX, maxZ. */
   readonly bbox = new Float64Array(4);
 
+  /** Bumped whenever the window changes (a camera standing still sends the same window at 10 Hz). */
+  rev = 0;
+  private readonly sig = new Float64Array(4 * MAX_CORNERS + 6);
+
+  /** Signature slot k takes x; true if it differed. */
+  private put(k: number, x: number): boolean {
+    if (this.sig[k] === x) return false;
+    this.sig[k] = x;
+    return true;
+  }
+
+  /** True if the view differs from the last one set (updates the signature). */
+  private changed(v: SimView): boolean {
+    const ahead = v.ahead ?? v.poly;
+    const m = 2 * MAX_CORNERS;
+    let diff = false;
+    for (let i = 0; i < m; i++) diff = this.put(i, v.poly[i] ?? NaN) || diff;
+    for (let i = 0; i < m; i++) diff = this.put(m + i, ahead[i] ?? NaN) || diff;
+    diff = this.put(2 * m, v.camX) || diff;
+    diff = this.put(2 * m + 1, v.camZ) || diff;
+    diff = this.put(2 * m + 2, v.aheadX ?? v.camX) || diff;
+    diff = this.put(2 * m + 3, v.aheadZ ?? v.camZ) || diff;
+    diff = this.put(2 * m + 4, v.draw) || diff;
+    return this.put(2 * m + 5, v.camY) || diff;
+  }
+
   set(v: SimView): void {
+    if (this.changed(v)) this.rev++;
     if (!this.view.set(v.poly)) return;
     if (!v.ahead || !this.ahead.set(v.ahead)) this.ahead.set(v.poly);
     this.camX = v.camX;
@@ -89,7 +117,8 @@ export class LodWindow {
     this.draw2 = v.draw * v.draw;
     this.buffer2 = (v.draw * BUFFER_GROW) ** 2;
     this.reach2 = (v.draw + GUARD_M) ** 2;
-    this.far2 = (v.draw * BUFFER_GROW + HYSTERESIS_M) ** 2;
+    this.farR = v.draw * BUFFER_GROW + HYSTERESIS_M;
+    this.far2 = this.farR ** 2;
     // grow about the centroid by 50 %, and push every corner at least BUFFER_MIN further out
     const q = this.view.p;
     const n = this.view.n;
@@ -157,6 +186,31 @@ export class LodWindow {
       view: pts(this.view),
       grown: pts(this.grown),
     };
+  }
+
+  /**
+   * (x, z) lies `inset` metres or more inside the part of the view where nothing may appear unfaded
+   * (the view grown by the guard band, within reach of the camera; a convex region). A polyline with
+   * every vertex inside it, by an inset over any lane offset, has no hidden point (traffic window).
+   */
+  shownWithin(x: number, z: number, inset: number): boolean {
+    if (!this.ready) return false;
+    const dx = x - this.camX;
+    const dz = z - this.camZ;
+    const r = this.draw + GUARD_M - inset;
+    return r > 0 && dx * dx + dz * dz <= r * r && this.view.contains(x, z, GUARD_M - inset);
+  }
+
+  /**
+   * Every point within `reach` metres of (x, z) is farOutside (and outside the buffer): a cheap test
+   * for a whole train from its front point (transit place()).
+   */
+  allFarFrom(x: number, z: number, reach: number): boolean {
+    if (!this.ready) return true;
+    const dx = x - this.camX;
+    const dz = z - this.camZ;
+    const r = this.farR + reach;
+    return dx * dx + dz * dz > r * r;
   }
 
   /** Well outside the buffer (by HYSTERESIS_M): where agents that entered the buffer are dropped. */

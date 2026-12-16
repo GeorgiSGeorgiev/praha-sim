@@ -99,6 +99,10 @@ export class TrafficSystem implements SimSystem {
   private substep = 0;
   private counters = {
     insideTransit: 0,
+    insideNew: 0,
+    insideByTransit: 0,
+    insideByCarSensed: 0,
+    insideByCarStale: 0,
     despawnSink: 0,
     despawnOutside: 0,
     stuck: 0,

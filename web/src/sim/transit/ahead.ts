@@ -5,7 +5,10 @@
 // no further than lets it still stop short of what it found at its service braking.
 import { MODE, type TransitData } from '../data/transit';
 import type { SimWorld } from '../world';
-import { shapePoint } from './timetable';
+import { ShapeCursor } from './timetable';
+
+/** One cursor for the walk (a worker runs one tick at a time). */
+const cursor = new ShapeCursor();
 
 /**
  * Braking (m/s²; estimates for typical vehicles, not measured Prague data): service braking, and
@@ -53,10 +56,10 @@ export function pathAhead(
   a: Float64Array,
   b: Float64Array,
 ): number {
-  shapePoint(d, shape, from, a);
+  cursor.at(d, shape, from, a);
   for (let x = 0; x < look; x += PIECE_M) {
     const len = Math.min(PIECE_M, look - x);
-    shapePoint(d, shape, from + x + len, b);
+    cursor.at(d, shape, from + x + len, b);
     const dx = b[0]! - a[0]!;
     const dz = b[2]! - a[2]!;
     const h = dx * dx + dz * dz > 1e-6 ? Math.atan2(dz, dx) : a[3]!;

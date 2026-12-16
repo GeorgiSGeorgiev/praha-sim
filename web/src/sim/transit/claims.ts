@@ -8,7 +8,7 @@
 // cells without claiming each other's. Two buffers: this tick's claims are checked against last
 // tick's and this tick's so far.
 import type { TransitData } from '../data/transit';
-import { shapePoint } from './timetable';
+import { ShapeCursor } from './timetable';
 
 /** Cell size (m): two parallel tracks (≥ 3 m apart) are never in one cell's diagonal. */
 const CELL_M = 2;
@@ -65,6 +65,7 @@ export class TrackClaims {
   private prev = new Table();
   private cur = new Table();
   private readonly pt = new Float64Array(5);
+  private readonly cursor = new ShapeCursor();
   /** The trip key whose claim stopped the last claim() call (−1 none). */
   found = -1;
 
@@ -85,7 +86,7 @@ export class TrackClaims {
     this.found = -1;
     let lastCell = EMPTY;
     for (let x = STEP_M; x <= reach; x += STEP_M) {
-      shapePoint(d, shape, from + x, this.pt);
+      this.cursor.at(d, shape, from + x, this.pt);
       const c = cellOf(this.pt[0]!, this.pt[2]!);
       if (c === lastCell) continue;
       lastCell = c;

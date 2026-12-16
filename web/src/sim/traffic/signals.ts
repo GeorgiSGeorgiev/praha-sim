@@ -26,8 +26,9 @@ const RADIUS_MAX_M = 30;
 /** Controller lookup grid: GRID × GRID cells of CELL_M (wrapping, so any extent works). */
 const GRID = 64;
 const CELL_M = 80;
+const GRID_MASK = GRID - 1; // GRID is a power of two: & wraps negative cells as the modulo did
 function bucket(c: number, r: number): number {
-  return (((c % GRID) + GRID) % GRID) * GRID + (((r % GRID) + GRID) % GRID);
+  return (c & GRID_MASK) * GRID + (r & GRID_MASK);
 }
 function cell(x: number, z: number): number {
   return bucket(Math.floor(x / CELL_M), Math.floor(z / CELL_M));

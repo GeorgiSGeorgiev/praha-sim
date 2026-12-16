@@ -13,7 +13,7 @@ import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
-import { collectLinks, LANE_W, linkPoint, segLevel, type Links } from './links';
+import { collectLinks, LANE_W, linkPoint, linkXZ, segLevel, type Links } from './links';
 import type { Vehicles } from './vehicles';
 
 /**
@@ -29,6 +29,10 @@ export const SINK = -2;
 /** The longest road vehicle (m): a bus or truck straddling a node reaches this far back into the link. */
 const MAX_LEN_M = 12;
 const SPAWN_TRIES = 3;
+/** The shortest road vehicle (m, a car): trySpawn keeps a vehicle's length and more off the link's start. */
+const MIN_LEN_M = 4;
+/** Links shorter than this can never take a spawn (trySpawn's clearances from both ends). */
+const MIN_SPAWN_LEN_M = MIN_LEN_M + IDM.s0 + 2 + MAX_LEN_M + IDM.s0 + 2;
 /** No car is spawned with a transit section's middle nearer than this (m): half a T3 and half a car. */
 const TRANSIT_CLEAR_M = 9.5;
 /** ... and no other car's middle nearer than this (m): a car length and a little. */
@@ -68,6 +72,8 @@ export class TrafficWindow {
     this.source = new Uint8Array(L.n);
     this.lastSource = new Float32Array(L.n).fill(-1e9);
     this.dead = new Uint8Array(L.n);
+    this.shownRev = new Int32Array(L.n).fill(-1);
+    this.shown = new Uint8Array(L.n);
     for (let l = 0; l < L.n; l++) {
       if (!L.valid[l]) continue;
       const a = L.from[l]!;
@@ -86,6 +92,32 @@ export class TrafficWindow {
 
   /** Per link: it ends in a dead end that is not a garage road or the network's edge. */
   private readonly dead: Uint8Array;
+  /** Per link: 1 if every lane point lies in view (shownWhole), valid for window revision shownRev. */
+  private readonly shownRev: Int32Array;
+  private readonly shown: Uint8Array;
+
+  /**
+   * Link l lies wholly where nothing may appear unfaded: every vertex inside the view grown by the
+   * guard band (a convex region) by more than any of its lane points' offset (mitred corners reach up
+   * to twice the lane offset), so no spawn try on it can find a hidden point. Lanes in view failed
+   * their three tries every tick, each a polyline walk. Cached per window revision.
+   */
+  private shownWhole(w: SimWorld, l: number): boolean {
+    const rev = w.window.rev;
+    if (this.shownRev[l] === rev) return this.shown[l] === 1;
+    this.shownRev[l] = rev;
+    const L = this.L;
+    const net = this.net;
+    const o0 = L.offset0[l]!;
+    const lat = Math.max(Math.abs(o0), Math.abs(o0 + (L.lanes[l]! - 1) * LANE_W));
+    const inset = 2 * lat + 1;
+    const e = l >> 1;
+    let all = 1;
+    for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]! && all; k++)
+      if (!w.window.shownWithin(net.vx[k]!, net.vz[k]!, inset)) all = 0;
+    this.shown[l] = all;
+    return all === 1;
+  }
 
   /** Next link at the end of l, weighted by flow; SINK at a sink (edge of the network, dead end). */
   chooseNext(w: SimWorld, l: number, hour: number): number {
@@ -119,8 +151,33 @@ export class TrafficWindow {
     return SINK;
   }
 
+  /** Window revision the link list was collected for (the list only changes with the window). */
+  private listRev = -1;
   private collect(w: SimWorld): void {
+    if (w.window.rev === this.listRev) return;
+    this.listRev = w.window.rev;
     this.listN = collectLinks(this.L, w.window.bbox, this.stamp, ++this.gen, this.list);
+  }
+
+  /** Per link: density at `densHour` (it changes only when the traffic hour is refreshed). */
+  private densHour = NaN;
+  private densStamp = new Uint32Array(0);
+  private densGen = 0;
+  private densVal = new Float32Array(0);
+  private density(l: number, hour: number): number {
+    if (hour !== this.densHour) {
+      this.densHour = hour;
+      this.densGen++;
+      if (this.densStamp.length !== this.L.n) {
+        this.densStamp = new Uint32Array(this.L.n);
+        this.densVal = new Float32Array(this.L.n);
+      }
+    }
+    if (this.densStamp[l] !== this.densGen) {
+      this.densStamp[l] = this.densGen;
+      this.densVal[l] = this.demand.density(l, hour);
+    }
+    return this.densVal[l]!;
   }
 
   update(w: SimWorld, V: Vehicles, owner: number, hour: number): void {
@@ -138,8 +195,11 @@ export class TrafficWindow {
     for (let j = 0; j < n && V.live < this.budget; j++) {
       const k = k0 + j < n ? k0 + j : k0 + j - n;
       const l = this.list[k]!;
-      const dens = this.demand.density(l, hour);
       const len = L.length[l]!;
+      // too short for any vehicle clear of both ends (trySpawn): its tries could only fail
+      if (len < MIN_SPAWN_LEN_M) continue;
+      if (!seeding && this.shownWhole(w, l)) continue;
+      const dens = this.density(l, hour);
       for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;
@@ -172,7 +232,7 @@ export class TrafficWindow {
     return r < 0.84 ? KIND.car : r < 0.92 ? KIND.van : r < 0.97 ? KIND.taxi : KIND.truck;
   }
 
-  /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind. */
+  /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */
   private trySpawn(
     w: SimWorld,
     V: Vehicles,
@@ -181,13 +241,19 @@ export class TrafficWindow {
     lane: number,
     dens: number,
     seeding: boolean,
-  ): void {
+  ): boolean {
     const L = this.L;
     const len = L.length[l]!;
     const spacing = 1 / Math.max(dens, 1e-4);
     for (let t = 0; t < SPAWN_TRIES; t++) {
       const s = w.rng.next() * len;
-      linkPoint(this.net, L, l, s, L.offset0[l]! + lane * LANE_W, 0, this.pt);
+      // never within a car's room of either end: a vehicle just past the node still has its body on
+      // this link (its front on the next one), and roomAt sees only this link (a car was spawned at
+      // 11 m/s 1.8 m behind one standing there, user 2026-12-09). Tested first with the shortest
+      // vehicle: it is cheap and fails often on short links
+      if (s < MIN_LEN_M + IDM.s0 + 2 || len - s < MAX_LEN_M + IDM.s0 + 2) continue;
+      // where the lane line is (x, z only: no corner curve, heading or height for the zone test)
+      linkXZ(this.net, L, l, s, L.offset0[l]! + lane * LANE_W, this.pt);
       if (
         seeding
           ? w.window.zone(this.pt[0]!, this.pt[2]!) === ZONE_OUTSIDE
@@ -197,11 +263,10 @@ export class TrafficWindow {
       const kind = this.pickKind(w);
       const vlen = kindLook(kind).length;
       const room = Math.min(spacing, 30);
-      // never within a car's room of either end: a vehicle just past the node still has its body on
-      // this link (its front on the next one), and roomAt sees only this link (a car was spawned at
-      // 11 m/s 1.8 m behind one standing there, user 2026-12-09)
-      if (s < vlen + IDM.s0 + 2 || len - s < MAX_LEN_M + IDM.s0 + 2) continue;
-      if (!this.roomAt(V, l, lane, s, vlen, room) || this.transitNear(w, l, this.pt)) continue;
+      if (s < vlen + IDM.s0 + 2) continue;
+      if (!this.roomAt(V, l, lane, s, vlen, room)) continue;
+      linkPoint(this.net, L, l, s, L.offset0[l]! + lane * LANE_W, 0, this.pt);
+      if (this.transitNear(w, l, this.pt)) continue;
       // no faster than it could stop for a standing vehicle just past the link's end
       const v = Math.min(
         equilibriumSpeed(spacing, vlen, L.speed[l]!),
@@ -212,8 +277,9 @@ export class TrafficWindow {
       const flags = seeding ? FLAG_SOURCE : 0;
       this.spawnAt(w, V, owner, kind, l, lane, s, v, flags);
       this.spawned++;
-      return;
+      return true;
     }
+    return false;
   }
 
   /** A vehicle leaves a garage, courtyard or the network edge out of view (rate-limited). */
@@ -225,7 +291,7 @@ export class TrafficWindow {
     // (user 2026-12-10); a dead end or the network's edge is a garage or the rest of the city
     if (!w.window.hidden(this.net.nodeX[a]!, this.net.nodeZ[a]!)) return;
     // rate follows the hour's demand on the road it feeds into
-    if (w.rng.next() > Math.min(1, this.demand.density(l, hour) * 400)) return;
+    if (w.rng.next() > Math.min(1, this.density(l, hour) * 400)) return;
     this.lastSource[l] = this.t;
     const kind = this.pickKind(w);
     const kerb = L.lanes[l]! - 1;

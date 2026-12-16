@@ -24,6 +24,16 @@ export interface Links {
   offset0: Float32Array;
   /** Distance of each network vertex from its edge's first vertex (m). */
   vd: Float32Array;
+  /**
+   * Per segment q → q + 1 (indexed by q, edge order): the lane offset direction (x, z) for 1 m right
+   * at its start vertex (`ms`) and its end vertex (`me`), mitred with the neighbouring segments
+   * (mitre()). Precomputed once: linkPoint ran segNormal and two mitres per call, a third of the tick.
+   */
+  ms: Float64Array;
+  me: Float64Array;
+  /** Per segment q → q + 1: its heading in edge order (`hf`) and travelled backwards (`hb`). */
+  hf: Float64Array;
+  hb: Float64Array;
   /** Out-links per node (CSR). */
   outStart: Int32Array;
   outList: Int32Array;
@@ -90,6 +100,27 @@ export function buildLinks(net: NetworkData): Links {
     // the polyline length is the link length (the stored length may round differently)
     length[2 * e] = length[2 * e + 1] = acc;
   }
+  const ms = new Float64Array(2 * net.vx.length);
+  const me = new Float64Array(2 * net.vx.length);
+  const hf = new Float64Array(net.vx.length);
+  const hb = new Float64Array(net.vx.length);
+  for (let e = 0; e < E; e++) {
+    const first = net.vertStart[e]!;
+    const last = net.vertStart[e + 1]! - 1;
+    for (let q = first; q < last; q++) {
+      const dx = net.vx[q + 1]! - net.vx[q]!;
+      const dz = net.vz[q + 1]! - net.vz[q]!;
+      hf[q] = Math.atan2(dz, dx);
+      hb[q] = Math.atan2(-dz, -dx);
+      segNormal(net, q, nrm);
+      mitre(net, q > first ? q - 1 : -1, nrm[0]!, nrm[1]!, mit);
+      ms[2 * q] = mit[0]!;
+      ms[2 * q + 1] = mit[1]!;
+      mitre(net, q + 1 < last ? q + 1 : -1, nrm[0]!, nrm[1]!, mit);
+      me[2 * q] = mit[0]!;
+      me[2 * q + 1] = mit[1]!;
+    }
+  }
   const laneBase = new Int32Array(n + 1);
   for (let l = 0; l < n; l++) laneBase[l + 1] = laneBase[l]! + lanes[l]!;
   const ids: number[] = [];
@@ -152,6 +183,10 @@ export function buildLinks(net: NetworkData): Links {
     cls,
     offset0,
     vd,
+    ms,
+    me,
+    hf,
+    hb,
     outStart,
     outList,
     inStart,
@@ -210,8 +245,21 @@ export function linkPoint(
   const vd = links.vd;
   const t = rev ? links.length[l]! - s : s; // distance from the edge's first vertex
   let i = Math.min(Math.max(hint | 0, 0), segs - 1);
-  while (i < segs - 1 && vd[a + i + 1]! < t) i++;
-  while (i > 0 && vd[a + i]! > t) i--;
+  // a few steps from the hint (a moving vehicle is on the same or the next segment), else a binary
+  // search: a random point (spawn tries) walked long edges from their first vertex
+  for (let k = 0; k < 3 && i < segs - 1 && vd[a + i + 1]! < t; k++) i++;
+  for (let k = 0; k < 3 && i > 0 && vd[a + i]! > t; k++) i--;
+  if ((i < segs - 1 && vd[a + i + 1]! < t) || (i > 0 && vd[a + i]! > t)) {
+    // the last segment whose start is at or before t
+    let lo = 0;
+    let hi = segs - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (vd[a + mid]! <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    i = lo;
+  }
   const p = a + i;
   const len = vd[p + 1]! - vd[p]!;
   const f = len > 0 ? Math.min(Math.max((t - vd[p]!) / len, 0), 1) : 0;
@@ -235,13 +283,11 @@ export function linkPoint(
     if (vd[p + 1]! - t >= r) k = -1;
   }
   if (k >= 0 && r > 0.05) {
-    lanePoint(net, vd, a, last, k - 1, vd[k]! - r, le, c0);
-    lanePoint(net, vd, a, last, k, vd[k]! + r, le, c2);
-    // the corner: the mitred vertex
-    segNormal(net, k - 1, nrm);
-    mitre(net, k, nrm[0]!, nrm[1]!, mit);
-    const cx = net.vx[k]! + mit[0]! * le;
-    const cz = net.vz[k]! + mit[1]! * le;
+    lanePoint(net, links, k - 1, vd[k]! - r, le, c0);
+    lanePoint(net, links, k, vd[k]! + r, le, c2);
+    // the corner: the mitred vertex (the end mitre of the segment before it)
+    const cx = net.vx[k]! + links.me[2 * (k - 1)]! * le;
+    const cz = net.vz[k]! + links.me[2 * (k - 1) + 1]! * le;
     const u = Math.min(Math.max((t - (vd[k]! - r)) / (2 * r), 0), 1);
     const v = 1 - u;
     out[0] = v * v * c0[0]! + 2 * u * v * cx + u * u * c2[0]!;
@@ -254,17 +300,45 @@ export function linkPoint(
     }
     out[3] = rev ? Math.atan2(-hz, -hx) : Math.atan2(hz, hx);
   } else {
-    lanePoint(net, vd, a, last, p, t, le, c0);
+    lanePoint(net, links, p, t, le, c0);
     out[0] = c0[0]!;
     out[2] = c0[1]!;
-    const dx = net.vx[p + 1]! - net.vx[p]!;
-    const dz = net.vz[p + 1]! - net.vz[p]!;
-    out[3] = rev ? Math.atan2(-dz, -dx) : Math.atan2(dz, dx);
+    out[3] = rev ? links.hb[p]! : links.hf[p]!;
   }
   const y0 = net.vy[p]!;
   const y1 = net.vy[p + 1]!;
   out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * f;
   out[4] = i;
+}
+
+/**
+ * Where linkPoint puts the point, for cheap tests (window zones): x in out[0], z in out[2], on the
+ * mitred lane line without the corner curve (which keeps within a metre of it near vertices), no
+ * heading or height.
+ */
+export function linkXZ(
+  net: NetworkData,
+  links: Links,
+  l: number,
+  s: number,
+  lat: number,
+  out: Float64Array,
+): void {
+  const e = l >> 1;
+  const a = net.vertStart[e]!;
+  const segs = net.vertStart[e + 1]! - 1 - a;
+  const vd = links.vd;
+  const t = (l & 1) === 1 ? links.length[l]! - s : s;
+  let lo = 0;
+  let hi = segs - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (vd[a + mid]! <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  lanePoint(net, links, a + lo, t, (l & 1) === 1 ? -lat : lat, c0);
+  out[0] = c0[0]!;
+  out[2] = c0[1]!;
 }
 
 /** Corners of a link's polyline are rounded over this far either side of the vertex (m). */
@@ -284,34 +358,28 @@ function segNormal(net: NetworkData, q: number, out: Float64Array): void {
 
 /**
  * The lane line `le` metres right of the edge's centreline (edge order) at distance t, on segment
- * q → q + 1 of an edge whose vertices are first..last: the centreline offset with mitred corners, each
- * vertex moved along the bisector of its two segments' normals and a point between two vertices
- * interpolating their offsets. It used to be offset by its own segment's normal, so an off-centre
- * lane jumped sideways (outer side) or backwards (inner side) at every vertex. Out: x, z.
+ * q → q + 1: the centreline offset with mitred corners, each vertex moved along the bisector of its
+ * two segments' normals (links.ms / links.me) and a point between two vertices interpolating their
+ * offsets. It used to be offset by its own segment's normal, so an off-centre lane jumped sideways
+ * (outer side) or backwards (inner side) at every vertex. Out: x, z.
  */
 function lanePoint(
   net: NetworkData,
-  vd: Float32Array,
-  first: number,
-  last: number,
+  links: Links,
   q: number,
   t: number,
   le: number,
   out: Float64Array,
 ): void {
+  const vd = links.vd;
   const len = vd[q + 1]! - vd[q]!;
   const f = len > 0 ? Math.min(Math.max((t - vd[q]!) / len, 0), 1) : 0;
   const dx = net.vx[q + 1]! - net.vx[q]!;
   const dz = net.vz[q + 1]! - net.vz[q]!;
-  segNormal(net, q, nrm);
-  const nx = nrm[0]!;
-  const nz = nrm[1]!;
-  mitre(net, q > first ? q - 1 : -1, nx, nz, mit);
-  const sx = net.vx[q]! + mit[0]! * le;
-  const sz = net.vz[q]! + mit[1]! * le;
-  mitre(net, q + 1 < last ? q + 1 : -1, nx, nz, mit);
-  const tx = net.vx[q + 1]! + mit[0]! * le;
-  const tz = net.vz[q + 1]! + mit[1]! * le;
+  const sx = net.vx[q]! + links.ms[2 * q]! * le;
+  const sz = net.vz[q]! + links.ms[2 * q + 1]! * le;
+  const tx = net.vx[q + 1]! + links.me[2 * q]! * le;
+  const tz = net.vz[q + 1]! + links.me[2 * q + 1]! * le;
   if ((tx - sx) * dx + (tz - sz) * dz > 0) {
     out[0] = sx + (tx - sx) * f;
     out[1] = sz + (tz - sz) * f;

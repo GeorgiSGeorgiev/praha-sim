@@ -11,6 +11,9 @@ const BUCKETS = 8192; // power of two
 const MASK = BUCKETS - 1;
 /** Levels (agents.ts LEVEL_*): surface, underground. */
 const LEVELS = 2;
+/** Coarse grid of where transit bodies are (transitAround): cell size (m) and hash size. */
+const COARSE = 32;
+const COARSE_BUCKETS = 4096;
 
 const isPed = isPedKind;
 
@@ -34,6 +37,12 @@ export class Obstacles {
   private readonly inGrid: Uint8Array;
   /** Per slot: the chain it is in (level × class × bucket index into `head`). */
   private readonly chainOf: Int32Array;
+  /**
+   * Coarse cells (hashed, any level) with a transit body in or next to them, stamped with the
+   * generation of the rebuild that marked them: a cheap test before an exact corridor query.
+   */
+  private readonly coarse = new Uint32Array(COARSE_BUCKETS);
+  private coarseGen = 1;
 
   constructor(
     capacity: number,
@@ -54,6 +63,7 @@ export class Obstacles {
   rebuild(): void {
     const A = this.pool;
     this.head.fill(-1);
+    this.coarseGen++;
     for (let s = 0; s < A.count; s++) {
       this.inGrid[s] = 0;
       if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_PARKED)) continue;
@@ -84,6 +94,29 @@ export class Obstacles {
     this.head[b] = s;
     this.chainOf[s] = b;
     this.inGrid[s] = 1;
+    if (isTransit(this.pool.kind[s]!)) this.markCoarse(s);
+  }
+
+  /** Marks the coarse cell of transit slot s and its 8 neighbours: every point within COARSE m of it. */
+  private markCoarse(s: number): void {
+    const cx = Math.floor(this.pool.pos[s * 4]! / COARSE);
+    const cz = Math.floor(this.pool.pos[s * 4 + 2]! / COARSE);
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) this.coarse[Obstacles.coarseBucket(cx + dx, cz + dz)] = this.coarseGen;
+  }
+
+  private static coarseBucket(cx: number, cz: number): number {
+    return (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) & (COARSE_BUCKETS - 1);
+  }
+
+  /**
+   * False when no transit body's middle (tram, bus, train section) is within COARSE m of (x, z), any level:
+   * callers then skip an exact query for one. True means maybe (hash collisions, moved bodies).
+   */
+  transitAround(x: number, z: number): boolean {
+    return (
+      this.coarse[Obstacles.coarseBucket(Math.floor(x / COARSE), Math.floor(z / COARSE))] === this.coarseGen
+    );
   }
 
   /**

@@ -1,0 +1,167 @@
+// Frame-time A/B by scene part: node tests/e2e/tools/frameprof.mjs [--only id,id] [--ms 4000]
+//   [--base http://localhost:4173/] [--query k=v] [--json out.json] [--parts a,b]
+// Needs a preview of the current build. Headed Edge (like `npm run perf` on Windows: headless rAF pacing
+// is irregular). At each perf viewpoint it measures the mean frame time and the main thread's time in the
+// app's frame loop ("cpu": from the frame's rAF timestamp to a rAF callback queued after the app's) with
+// everything shown, then with one part hidden at a time (its draw and shadow passes go). Last, the sim
+// worker is stopped and every viewpoint is measured again with agents hidden: the worker's share of the
+// CPU. Means, not p95: frames are quantised to vsync steps.
+import { chromium } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const arg = (n, d) => {
+  const i = process.argv.indexOf(`--${n}`);
+  return i < 0 ? d : process.argv[i + 1];
+};
+const base = arg('base', 'http://localhost:4173/');
+const MS = Number(arg('ms', '4000'));
+const only = arg('only', '').split(',').filter(Boolean);
+const query = arg('query', '');
+const PARTS = arg(
+  'parts',
+  'agents,terrain,roads,walls,bridges,water,buildings,kits,landmarks,trees,props,lenses,other',
+).split(',');
+const vps = JSON.parse(
+  readFileSync(new URL('../../perf/viewpoints.json', import.meta.url)),
+).viewpoints.filter((v) =>
+  only.length
+    ? only.includes(v.id)
+    : ['old-town-square', 'narodni', 'old-town-hall-tower', 'parizska-near', 'wenceslas'].includes(v.id),
+);
+const browser = await chromium.launch({
+  channel: 'msedge',
+  headless: false,
+  args: [
+    '--enable-gpu',
+    '--ignore-gpu-blocklist',
+    '--disable-renderer-backgrounding',
+    '--disable-background-timer-throttling',
+    '--disable-features=CalculateNativeWinOcclusion',
+  ],
+});
+const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+page.on('pageerror', (e) => console.log('pageerror', e.message));
+await page.goto(`${base}?tier=medium&pause=1&debug=1${query ? `&${query}` : ''}`);
+await page.waitForFunction(() => window.__praha?.ready?.() && window.__praha.sim().ready, null, {
+  timeout: 180_000,
+});
+// part classifier: every object in the scene graph gets a part name by its own or an ancestor's name
+await page.evaluate(() => {
+  const app = window.__praha.app;
+  const scene = (() => {
+    let o = app.agents.tunnels.mesh;
+    while (o.parent) o = o.parent;
+    return o;
+  })();
+  const partOf = (o) => {
+    const n = o.name || '';
+    if (n === 'terrain') return 'terrain';
+    if (n === 'roads') return 'roads';
+    if (n === 'walls') return 'walls';
+    if (n === 'bridges') return 'bridges';
+    if (n === 'water') return 'water';
+    if (n.startsWith('buildings')) return 'buildings';
+    if (n === 'kits') return 'kits';
+    if (n.startsWith('landmarks')) return 'landmarks';
+    if (n.startsWith('trees')) return 'trees';
+    if (n === 'traffic-lens' || n.startsWith('path-lens') || n === 'context-ground') return 'lenses';
+    return null;
+  };
+  const agentObjs = new Set([...(app.agents.layer?.objects() ?? []), app.agents.tunnels.mesh]);
+  const props = new Set(); // street props, portals and other unnamed top-level meshes
+  window.__prof = {
+    hide(part) {
+      const hidden = [];
+      scene.traverse((o) => {
+        if (!o.isMesh && !o.isPoints && !o.isLine && !o.isInstancedMesh) return;
+        let p = partOf(o);
+        if (!p && agentObjs.has(o)) p = 'agents';
+        if (!p && o.parent === scene) p = o.isMesh || o.isInstancedMesh ? 'props' : 'other';
+        if (!p) {
+          // inside a tile group but unnamed (terrain steps, portals, railings…): 'other'
+          p = 'other';
+        }
+        if (p === part && o.visible) {
+          o.visible = false;
+          hidden.push(o);
+        }
+      });
+      this.restore = () => hidden.forEach((o) => (o.visible = true));
+      return hidden.length;
+    },
+    restore() {},
+    props,
+  };
+});
+const measure = () =>
+  page.evaluate(
+    (ms) =>
+      new Promise((resolve) => {
+        const d = [];
+        const cpu = [];
+        let last = performance.now();
+        const t0 = last;
+        const step = (now) => {
+          // queued after the app's loop callback for this frame: time spent in the app's loop
+          cpu.push(performance.now() - now);
+          d.push(now - last);
+          last = now;
+          if (now - t0 < ms) requestAnimationFrame(step);
+          else {
+            const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+            resolve({ mean: +mean(d.slice(1)).toFixed(2), cpu: +mean(cpu.slice(1)).toFixed(2), n: d.length });
+          }
+        };
+        requestAnimationFrame(step);
+      }),
+    MS,
+  );
+const goTo = async (v) => {
+  await page.evaluate(async (v) => {
+    const p = window.__praha;
+    const [h, m] = v.t.split(':').map(Number);
+    if (v.season) p.setSeason(v.season);
+    p.setTimeOfDay(h + m / 60);
+    const e = v.at ? { x: v.at[0], z: v.at[1] } : await p.find(v.place, v.kind);
+    p.look(e.x, e.z, v.distance, v.heading, v.pitch);
+  }, v);
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 });
+  await page.waitForTimeout(2500);
+};
+const rows = [];
+for (const v of vps) {
+  await goTo(v);
+  const row = { id: v.id, base: await measure() };
+  for (const part of PARTS) {
+    const n = await page.evaluate((p) => window.__prof.hide(p), part);
+    await page.waitForTimeout(300);
+    row[part] = n ? { ...(await measure()), objs: n } : null;
+    await page.evaluate(() => window.__prof.restore());
+  }
+  row.base2 = await measure();
+  rows.push(row);
+  console.log(JSON.stringify(row));
+}
+// the worker's share: stop the sim, hide agents
+await page.evaluate(() => window.__praha.app.agents.sim.worker.terminate());
+for (const v of vps) {
+  await goTo(v);
+  await page.evaluate(() => window.__prof.hide('agents'));
+  const r = { id: v.id, noWorkerNoAgents: await measure() };
+  await page.evaluate(() => window.__prof.restore());
+  rows.push(r);
+  console.log(JSON.stringify(r));
+}
+// summary: Δ mean (ms) per part, averaged over the viewpoints
+const sum = {};
+for (const r of rows.filter((r) => r.base)) {
+  const b = (r.base.mean + r.base2.mean) / 2;
+  for (const p of PARTS) if (r[p]) (sum[p] ??= []).push(b - r[p].mean);
+}
+console.log('saving per part (ms, mean over viewpoints):');
+for (const [p, a] of Object.entries(sum))
+  console.log(`  ${p}: ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2)}`);
+const out = arg('json', '');
+if (out) writeFileSync(out, JSON.stringify(rows, null, 1));
+await browser.close();

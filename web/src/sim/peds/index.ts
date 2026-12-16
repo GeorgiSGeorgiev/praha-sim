@@ -88,6 +88,7 @@ export class PedSystem implements SimSystem {
     const E = d.net.edgeFrom.length;
     this.data = d;
     this.links = L;
+    this.listRev = -1;
     this.P = new Walkers(budget);
     this.count = new Int32Array(E);
     this.lastDoor = new Float32Array(E).fill(-1e9);
@@ -304,7 +305,11 @@ export class PedSystem implements SimSystem {
     }
   }
 
+  /** Window revision the link list was collected for (it only changes with the window). */
+  private listRev = -1;
   private collect(w: SimWorld): void {
+    if (w.window.rev === this.listRev) return;
+    this.listRev = w.window.rev;
     this.listN = collectLinks(this.links!, w.window.bbox, this.stamp, ++this.gen, this.list);
   }
 

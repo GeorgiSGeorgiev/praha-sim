@@ -92,11 +92,7 @@ export function shapePoint(d: TransitData, s: number, dist: number, out: Float64
   const a = d.shapeStart[s]!;
   const b = d.shapeStart[s + 1]! - 1;
   if (b <= a) {
-    out[0] = d.sx[a]!;
-    out[1] = d.sy[a]!;
-    out[2] = d.sz[a]!;
-    out[3] = 0;
-    out[4] = d.svf[a]! & VF_UNDERGROUND ? 1 : 0;
+    singlePoint(d, a, out);
     return;
   }
   // segment i..i+1 holding dist
@@ -107,7 +103,59 @@ export function shapePoint(d: TransitData, s: number, dist: number, out: Float64
     if (d.sd[mid]! <= dist) lo = mid;
     else hi = mid - 1;
   }
-  const i = lo;
+  segmentPoint(d, lo, dist, out);
+}
+
+function singlePoint(d: TransitData, a: number, out: Float64Array): void {
+  out[0] = d.sx[a]!;
+  out[1] = d.sy[a]!;
+  out[2] = d.sz[a]!;
+  out[3] = 0;
+  out[4] = d.svf[a]! & VF_UNDERGROUND ? 1 : 0;
+}
+
+/**
+ * shapePoint for many nearby distances on one shape (a walk along the track, the sections of one
+ * vehicle): the segment is found from the last call's by a few steps instead of a binary search. The
+ * segment chosen is the same (the last one starting at or before dist), so the points are identical.
+ */
+export class ShapeCursor {
+  private shape = -1;
+  private i = 0;
+
+  at(d: TransitData, s: number, dist: number, out: Float64Array): void {
+    const a = d.shapeStart[s]!;
+    const b = d.shapeStart[s + 1]! - 1;
+    if (b <= a) {
+      singlePoint(d, a, out);
+      return;
+    }
+    const sd = d.sd;
+    let i = this.i;
+    let k = 0;
+    if (s === this.shape && i >= a && i <= b - 1) {
+      for (; k < 8 && i < b - 1 && sd[i + 1]! <= dist; k++) i++;
+      for (; k < 8 && i > a && sd[i]! > dist; k++) i--;
+    } else k = 8;
+    if (k >= 8) {
+      // a new shape or a long way from the last point: the binary search of shapePoint
+      let lo = a;
+      let hi = b - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (sd[mid]! <= dist) lo = mid;
+        else hi = mid - 1;
+      }
+      i = lo;
+    }
+    this.shape = s;
+    this.i = i;
+    segmentPoint(d, i, dist, out);
+  }
+}
+
+/** shapePoint on segment i..i+1. */
+function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array): void {
   const len = d.sd[i + 1]! - d.sd[i]!;
   const f = len > 0 ? (dist - d.sd[i]!) / len : 0;
   const dx = d.sx[i + 1]! - d.sx[i]!;

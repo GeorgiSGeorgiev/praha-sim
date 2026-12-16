@@ -13,7 +13,7 @@ import {
   type NetworkData,
 } from '../../sim/data/network';
 import { decodePeds, WALK } from '../../sim/data/peds';
-import { EDGE_REMOVED, editNetwork } from '../../sim/data/edit-network';
+import { edgeRemoved, editNetwork } from '../../sim/data/edit-network';
 import type { LineEdit } from '../../edits/lines';
 
 export interface GraphUrls {
@@ -118,7 +118,7 @@ export class GraphOverlay {
         const b = g.vertStart[e + 1]!;
         // skip edges whose first vertex is far (edges are short)
         if (Math.hypot(g.vx[a]! - cx, g.vz[a]! - cz) > RADIUS_M) continue;
-        if (g === this.net && g.edgeFlags[e]! & EDGE_REMOVED) continue;
+        if (g === this.net && edgeRemoved(g, e)) continue;
         const c = colour(e);
         for (let k = a; k < b - 1; k++) {
           for (const v of [k, k + 1]) {

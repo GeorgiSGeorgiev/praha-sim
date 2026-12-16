@@ -656,6 +656,70 @@
       "d": 120,
       "h": 0,
       "p": 85
+    },
+    {
+      "name": "u8-bubny-rail-bridge",
+      "x": 1357,
+      "z": -1684,
+      "d": 320,
+      "h": 180,
+      "p": 55
+    },
+    {
+      "name": "u8-holka-footbridge",
+      "x": 1110,
+      "z": -900,
+      "d": 320,
+      "h": 180,
+      "p": 50
+    },
+    {
+      "name": "u8-karlin-ke-stvanici",
+      "x": 1222,
+      "z": -514,
+      "d": 160,
+      "h": 0,
+      "p": 40
+    },
+    {
+      "name": "u8-main-station-vinohrady-portals",
+      "x": 1080,
+      "z": 680,
+      "d": 260,
+      "h": 0,
+      "p": 45
+    },
+    {
+      "name": "u8-nad-muzeem-tunnels",
+      "x": 843,
+      "z": 961,
+      "d": 200,
+      "h": 90,
+      "p": 45
+    },
+    {
+      "name": "u8-nusle-bridge-svatoplukova",
+      "x": 655,
+      "z": 2432,
+      "d": 220,
+      "h": 90,
+      "p": 45
+    },
+    {
+      "name": "u8-smichov-brewery-rail",
+      "x": -800,
+      "z": 2350,
+      "d": 420,
+      "h": 0,
+      "p": 55
+    },
+    {
+      "name": "u8-jirasek-bridge-top",
+      "x": -682,
+      "z": 1328,
+      "d": 260,
+      "h": 0,
+      "p": 80
     }
   ]
 }

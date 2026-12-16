@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LINE_KIND, QMARGIN, QSCALE, type TileLines } from '../../src/data/tile';
 import { applyTileLines, clipPolyline, lineTiles, sanitizeLines } from '../../src/edits/lines';
-import { EDGE_REMOVED, editNetwork, nearestEdge } from '../../src/sim/data/edit-network';
-import type { NetworkData } from '../../src/sim/data/network';
+import { editNetwork, edgeRemoved, nearestEdge } from '../../src/sim/data/edit-network';
+import { EDGE_NARROW, type NetworkData } from '../../src/sim/data/network';
 import { buildLinks } from '../../src/sim/traffic/links';
 
 const q = (m: number) => Math.round((m + QMARGIN) * QSCALE);
@@ -119,12 +119,26 @@ describe('road and rail edits', () => {
     expect(L.valid[7]).toBe(1);
   });
 
+  it('a narrow street (no kerb parking) stays open to cars, with and without edits', () => {
+    // EDGE_NARROW was the editor's "closed" bit too: every narrow street lost its links (2026-12-16)
+    const base = line3();
+    base.edgeFlags[1] = EDGE_NARROW;
+    for (const net of [base, editNetwork(base, [{ op: 'move', x: 100, z: 0, nx: 100, nz: 5 }])]) {
+      expect(edgeRemoved(net, 1)).toBe(false);
+      const L = buildLinks(net);
+      expect(L.valid[2]).toBe(1);
+      expect(L.valid[3]).toBe(1);
+      expect(net.edgeFlags[1]! & EDGE_NARROW).toBe(EDGE_NARROW);
+    }
+  });
+
   it('a cut closes the edge for cars, and a move bends it', () => {
     const net = editNetwork(line3(), [
       { op: 'cut', x: 150, z: 1 },
       { op: 'move', x: 100, z: 0, nx: 100, nz: 30 },
     ]);
-    expect(net.edgeFlags[1]! & EDGE_REMOVED).toBe(EDGE_REMOVED);
+    expect(edgeRemoved(net, 1)).toBe(true);
+    expect(edgeRemoved(net, 0)).toBe(false);
     const L = buildLinks(net);
     expect(L.valid[2]).toBe(0);
     expect(L.valid[3]).toBe(0);

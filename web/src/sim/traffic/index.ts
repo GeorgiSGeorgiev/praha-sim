@@ -77,6 +77,45 @@ export class TrafficSystem implements SimSystem {
       : null;
   }
 
+  /** Tools (query 'link:<id>'): a link's edge, ends, class and the links leaving its end node. */
+  linkInfo(l: number): unknown {
+    const L = this.links;
+    const net = this.net;
+    if (!L || !net || l < 0 || l >= L.n) return null;
+    const end = (m: number) => ({
+      link: m,
+      edge: m >> 1,
+      valid: L.valid[m],
+      cls: L.cls[m],
+      len: Math.round(L.length[m]! * 10) / 10,
+      from: [Math.round(net.nodeX[L.from[m]!]!), Math.round(net.nodeZ[L.from[m]!]!)],
+      to: [Math.round(net.nodeX[L.to[m]!]!), Math.round(net.nodeZ[L.to[m]!]!)],
+      toFlags: net.nodeFlags[L.to[m]!],
+    });
+    const b = L.to[l]!;
+    const out = [];
+    for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) out.push(end(L.outList[k]!));
+    const into = [];
+    for (let k = L.inStart[b]!; k < L.inStart[b + 1]!; k++) into.push(end(L.inList[k]!));
+    return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1] };
+  }
+
+  /** Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not. */
+  linksNear(x: number, z: number, r: number): unknown {
+    const L = this.links;
+    const net = this.net;
+    if (!L || !net) return null;
+    const out: number[][] = [];
+    for (let l = 0; l < L.n; l++) {
+      for (const nd of [net.edgeFrom[l >> 1]!, net.edgeTo[l >> 1]!])
+        if (Math.hypot(net.nodeX[nd]! - x, net.nodeZ[nd]! - z) < r) {
+          out.push([l, L.valid[l]!, nd, L.from[l]!, L.to[l]!, net.edgeFlags[l >> 1]!]);
+          break;
+        }
+    }
+    return out;
+  }
+
   onCommand(w: SimWorld, cmd: MainToSim): void {
     if (cmd.t === 'spawn' && this.veh && this.window) {
       if (this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z))

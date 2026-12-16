@@ -73,6 +73,18 @@ export class SimCore {
       }
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
       if (msg.what === 'bodies') return [{ t: 'query', id: msg.id, result: vehicleBodies(w) }];
+      if (msg.what.startsWith('links-near:')) {
+        const tr = this.systems.find((s) => s.name === 'traffic') as
+          { linksNear?: (x: number, z: number, r: number) => unknown } | undefined;
+        const [x, z, r] = msg.what.slice(11).split(',').map(Number);
+        return [{ t: 'query', id: msg.id, result: tr?.linksNear?.(x!, z!, r ?? 20) ?? null }];
+      }
+      if (msg.what.startsWith('link:')) {
+        // a road link's ends and the links leaving its end node (tools: why a car stops or vanishes)
+        const tr = this.systems.find((s) => s.name === 'traffic') as
+          { linkInfo?: (l: number) => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.linkInfo?.(Number(msg.what.slice(5))) ?? null }];
+      }
       const sys = this.systems.find((s) => s.name === msg.what);
       return [{ t: 'query', id: msg.id, result: sys?.query?.(w) ?? null }];
     }

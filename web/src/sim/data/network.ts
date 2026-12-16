@@ -41,6 +41,8 @@ export interface NetworkData {
   vflags: Uint8Array;
   /** Editor edits only (edit-network.ts): per edge, the published edge it is a piece of, or -1 if drawn. */
   origin?: Int32Array;
+  /** Per edge: 1 if closed by the editor (edit-network.ts edgeRemoved); absent: none closed. */
+  removed?: Uint8Array;
 }
 
 function sec(c: Map<number, TypedArray[]>, id: number): TypedArray[] {

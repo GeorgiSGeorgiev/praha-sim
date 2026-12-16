@@ -1,5 +1,5 @@
 // The editor's road edits (edits/lines.ts) applied to the car network (network.bin): a moved vertex
-// moves the road where cars drive, a cut road is closed (EDGE_REMOVED, its links become invalid), a
+// moves the road where cars drive, a cut road is closed (`removed`, its links become invalid), a
 // drawn road is a new two-way edge joined to the node or road under each end (that road is split
 // there). Edge indices of the published network are kept, so its macro flows still line up; new
 // edges come after them. Pure (the sim worker and the editor both run it).
@@ -7,8 +7,14 @@ import type { LineEdit } from '../../edits/lines';
 import { CUT_M, segDist, SNAP_M } from '../../edits/lines';
 import type { NetworkData } from './network';
 
-/** Edge flag: closed by the editor (no links). */
-export const EDGE_REMOVED = 128;
+/**
+ * True for an edge closed by the editor (no links). Kept apart from the packed edge flags, whose 8 bits
+ * are all used: it was flag 128, which is also EDGE_NARROW, so every street too narrow for kerb
+ * parking was closed to cars and they vanished at its ends (user 2026-12-16, Vinohradská at Muzeum).
+ */
+export function edgeRemoved(net: NetworkData, e: number): boolean {
+  return !!net.removed && net.removed[e] === 1;
+}
 /** Road classes cars drive on (pack/lines.py: 9 service; 10 pedestrian and above are not). */
 export const MAX_CAR_CLS = 9;
 /** A drawn road's end joins a node or road within this distance (the editor snaps it closer). */
@@ -25,6 +31,7 @@ interface Edge {
   lb: number;
   speed: number;
   flags: number;
+  removed: boolean;
   length: number;
   x: number[];
   z: number[];
@@ -47,7 +54,7 @@ export function nearestEdge(
   let out: [number, number, number, number] | null = null;
   const E = net.edgeFrom.length;
   for (let e = 0; e < E; e++) {
-    if (car && net.edgeFlags[e]! & EDGE_REMOVED) continue;
+    if (car && edgeRemoved(net, e)) continue;
     for (let v = net.vertStart[e]!; v + 1 < net.vertStart[e + 1]!; v++) {
       const ax = net.vx[v]!;
       const az = net.vz[v]!;
@@ -92,6 +99,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
       lb: base.lanesBwd[e]!,
       speed: base.speed[e]!,
       flags: base.edgeFlags[e]!,
+      removed: edgeRemoved(base, e),
       length: base.length[e]!,
       x: Array.from(base.vx.subarray(v0, v1)),
       z: Array.from(base.vz.subarray(v0, v1)),
@@ -126,7 +134,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
     bd = JOIN_M;
     for (let e = 0; e < edges.length; e++) {
       const E = edges[e]!;
-      if (E.flags & EDGE_REMOVED) continue;
+      if (E.removed) continue;
       for (let k = 0; k + 1 < E.x.length; k++) {
         const [d, u] = segDist(x, z, E.x[k]!, E.z[k]!, E.x[k + 1]!, E.z[k + 1]!);
         if (d < bd) {
@@ -181,7 +189,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
       let be = -1;
       for (let e = 0; e < edges.length; e++) {
         const E = edges[e]!;
-        if (E.flags & EDGE_REMOVED) continue;
+        if (E.removed) continue;
         for (let k = 0; k + 1 < E.x.length; k++) {
           const [d] = segDist(ed.x, ed.z, E.x[k]!, E.z[k]!, E.x[k + 1]!, E.z[k + 1]!);
           if (d < best) {
@@ -190,7 +198,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
           }
         }
       }
-      if (be >= 0) edges[be]!.flags |= EDGE_REMOVED;
+      if (be >= 0) edges[be]!.removed = true;
     } else if (ed.op === 'add') {
       const k = ed.pts.length;
       const a = joinAt(ed.pts[0]!, ed.pts[1]!);
@@ -213,6 +221,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
         lb: 1,
         speed: (SPEED_KMH[ed.cls] ?? 30) / 3.6,
         flags: 0,
+        removed: false,
         length: 0,
         x,
         z,
@@ -246,6 +255,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
     lanesBwd: Uint8Array.from(edges, (E) => E.lb),
     speed: Float32Array.from(edges, (E) => E.speed),
     edgeFlags: Uint8Array.from(edges, (E) => E.flags),
+    removed: Uint8Array.from(edges, (E) => (E.removed ? 1 : 0)),
     length: Float32Array.from(edges, (E) => E.length),
     vertStart: new Uint32Array(edges.length + 1),
     vx: new Float32Array(nv),

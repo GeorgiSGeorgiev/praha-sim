@@ -32,18 +32,34 @@ jobs:
   # (~1.5 GB) are cached; the key changes only when a source version, sheet index or pinned checksum
   # changes, and restore-keys reuse the previous cache so only changed files are downloaded again.
   # The packed web/public/data goes to the web job as an artifact (never committed).
+  # The pipeline reads only pipeline/, data/curated/ and data/raw (areas.py), so the packed data is
+  # cached by a hash of those inputs (and the month, so a rebuild happens at least monthly): a commit
+  # that touches neither skips the ~8 min build and the ~2.5 min data invariants, which ran on exactly
+  # these inputs when the cache entry was made. The pipeline job (lint, unit tests) always runs.
   data:
     runs-on: ubuntu-latest
-    needs: pipeline
     timeout-minutes: 60
     defaults:
       run:
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v5
+      - name: Key of the pipeline inputs
+        id: inputs
+        working-directory: .
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Restore packed data
+        id: packed
+        uses: actions/cache/restore@v4
+        with:
+          path: web/public/data
+          key: packed-v1-${{ steps.inputs.outputs.month }}-${{ hashFiles('pipeline/**', 'data/curated/**') }}
       - uses: astral-sh/setup-uv@v6
+        if: steps.packed.outputs.cache-hit != 'true'
       - run: uv sync
+        if: steps.packed.outputs.cache-hit != 'true'
       - name: Restore raw downloads
+        if: steps.packed.outputs.cache-hit != 'true'
         id: raw
         uses: actions/cache/restore@v4
         with:
@@ -52,17 +68,28 @@ jobs:
           key: raw-v1-${{ hashFiles('pipeline/prague_pipeline/fetch/sources.py', 'pipeline/prague_pipeline/fetch/*.json') }}
           restore-keys: raw-v1-
       - name: Build pilot (all stages incl. 14_pack)
+        if: steps.packed.outputs.cache-hit != 'true'
         run: uv run pp.py build --area pilot
       - name: Save raw downloads
-        if: always() && steps.raw.outputs.cache-hit != 'true'
+        if: always() && steps.packed.outputs.cache-hit != 'true' && steps.raw.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: data/raw
           key: ${{ steps.raw.outputs.cache-primary-key }}
       - run: uv run pp.py stats --area pilot
+        if: steps.packed.outputs.cache-hit != 'true'
       - name: Data invariants (population exact, valid buildings, determinism, tile budgets)
+        if: steps.packed.outputs.cache-hit != 'true'
         run: uv run python -m pytest -m data -q
       - run: uv run pp.py publish --area pilot
+        if: steps.packed.outputs.cache-hit != 'true'
+      # saved only after the invariants passed on it
+      - name: Save packed data
+        if: steps.packed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: web/public/data
+          key: ${{ steps.packed.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with:
           name: web-data

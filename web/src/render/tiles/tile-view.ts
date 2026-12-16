@@ -116,6 +116,10 @@ export class TileView {
     ]);
     this.receivers.push(terrain);
     terrain.name = 'terrain';
+    // drawn after the buildings and other opaque meshes (0) and before the ground roads (1): the
+    // ground hidden behind a building then fails the depth test instead of being lit and shadowed
+    // and painted over (it was drawn first, created before its tile's buildings at the same depth)
+    terrain.renderOrder = 0.5;
     this.group.add(terrain);
 
     if (p.water) {

@@ -179,6 +179,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   far.rotation.x = -Math.PI / 2;
   far.position.set((b.minX + b.maxX) / 2, index.elevation.min - 6, (b.minZ + b.maxZ) / 2);
   far.name = 'context-ground';
+  far.renderOrder = 0.75; // after the buildings and the terrain (0.5): only the pixels it shows are lit
   scene.add(far);
 
   const fallbackGround = index.elevation.min + 25;

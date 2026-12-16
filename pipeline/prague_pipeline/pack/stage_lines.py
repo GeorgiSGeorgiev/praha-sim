@@ -1,0 +1,199 @@
+"""Roads, rail, walls and their decks for the pack stage (split out of stages/14_pack.py).
+
+Reads the roads and walls, joins tram gaps, spans cuttings, grades the lines (pack/grading.py), lays
+the bridge decks (land ends, IPR's 3D bridges, underpasses, building lifts and caps), the tunnels,
+the terrain steps and the deck outlines, and cuts it all into per-tile lines for each LOD.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .. import landmarks
+from ..boundaries import area_bbox
+from ..context import Context, StageReport
+from ..era.build import load_curated
+from ..fetch.common import ensure
+from ..fetch.sources import IPR_BRIDGES_3D
+from ..io import read_layer
+from . import (
+    bridge_lift,
+    crossings,
+    deck_caps,
+    deck_ends,
+    deck_outline,
+    deck_surface,
+    extras,
+    grading,
+    meta,
+    overpass,
+    rail_prune,
+    sidewalks,
+    slabs,
+    steps,
+    tram_join,
+    underpass,
+    wall_gates,
+    walls,
+    water,
+)
+from . import lines as ln
+from .terrain_tiles import LOD_CELL
+from .tiles import LODS
+
+WALL_CLEAR_M = 0.5  # a wall cut back for a road keeps this far from its drawn edge
+TILE_BUFFER = 300.0  # metres of terrain/ground around the area
+
+
+@dataclass
+class PackedLines:
+    ways: pd.DataFrame
+    lines: pd.DataFrame
+    profiles: Any
+    bh: Any
+    th: Any
+    step_list: list
+    per_lod: dict
+    gates_doc: dict
+    notable_rows: dict[str, list[int]]
+    dem_at: Callable[[float, float], float]
+
+
+def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb, pieces) -> PackedLines:
+    rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
+    ways = meta.scene_frame(read_layer(rgpkg, "ways"))
+    rail = meta.scene_frame(read_layer(rgpkg, "rail"))
+    rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
+    lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))
+    rep.counts["tram_gaps"] = tj
+    # decks over cuttings a ground surface cannot hold (pack/overpass.py)
+    lines, rep.counts["overpass"] = overpass.span_cuttings(lines, dem)
+    lines, ext = overpass.extend_decks(lines, dem)
+    rep.counts["overpass"].update(ext)
+    lines, landed = overpass.land_hanging_ends(lines, dem)
+    rep.counts["overpass"].update(landed)
+    lines = ln.bridge_neighbours(lines)
+    is_tram = (lines["kind"] == ln.KIND_RAIL) & (lines["cls"] == 2)
+    tj["tram_ways_deck_dropped"] = int((is_tram & lines["deck_drop"]).sum())
+    tj["tram_ways_underpass"] = int((is_tram & lines["underpass"]).sum())
+    tj["tram_tunnel_ways"] = int(((lines["kind"] == ln.KIND_RAIL_TUNNEL) & (lines["cls"] == 2)).sum())
+    # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
+    wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
+    rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    wl, gates_doc, wcount = extras.walls(wl, prep.b["fp"].to_numpy(), ways, dem, rail)
+    rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    # no wall stays across the drawn width of a ground road, track or path (pack/crossings.py)
+    wl, wcount["across_lines_cut"] = crossings.cut_walls(wl, lines, WALL_CLEAR_M, wall_gates.MIN_PIECE_M)
+    rep.counts["wall_cuts"] = wcount
+    if len(wl):
+        wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]
+        lines = pd.concat([lines, wl], ignore_index=True)
+    lines, rep.counts["submerged_dropped"] = water.drop_submerged(lines, pieces, dem)
+    rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
+    profiles = grading.profiles(lines, dem)
+    rep.counts["graded_lines"] = len(profiles)
+    rep.counts["profile_humps_flattened"] = profiles.humps
+    rep.counts["tunnel_mouths_lowered"] = profiles.mouth_dips
+    mouths = []
+    for col, k in (("portal_start", 0), ("portal_end", -1)):
+        for g, kind in zip(lines.loc[lines[col], "geometry"], lines.loc[lines[col], "kind"], strict=True):
+            c = g.coords[k]
+            mouths.append([int(kind), round(c[0]), round(c[1])])
+    rep.counts["tunnel_portals"] = len(mouths)
+    rep.counts["tunnel_portals_kind_x_z"] = sorted(mouths)[:60]
+    rep.counts["rail_decks_widened"] = ln.close_rail_deck_gaps(lines)
+    bh = ln.bridge_heights(lines, dem)
+    # land ends at the foot of a quay wall take the height at its top (pack/deck_ends.py)
+    rep.counts["deck_land_ends"] = deck_ends.probe_land_ends(lines, bh, dem, wb)
+    # decks on IPR's 3D bridge model; Metro C hung inside the Nusle bridge (pack/deck_surface.py)
+    rep.counts["deck_hung"] = deck_surface.hang_decks(lines, bh, dem)
+    surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
+        ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
+    )
+    rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf, wb)
+    # roads run straight under decks (no DTM hump) and decks clear a van over them (pack/underpass.py)
+    rep.counts["underpass"] = underpass.lower_roads_under_decks(profiles, lines, bh, dem)
+    # streets crossing right behind an underpass headwall lie over the tube's crown (pack/grading.py);
+    # before the deck ends meet, so a deck end never stands off the street going on
+    rep.counts["roads_over_underpasses"] = grading.raise_roads_over_underpasses(profiles)
+    rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
+    rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
+    rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
+    # retaining walls between ground at two levels: the terrain is cut along them (pack/steps.py)
+    # footways and paths: levels for the steps, and graded where no road grades the ground
+    profiles.paths = grading.profiles(lines, dem, paths=True)
+    rep.counts["graded_paths"] = len(profiles.paths)
+    # a pavement beside a street or track is at its level (pack/sidewalks.py)
+    rep.counts["path_samples_at_street_level"] = sidewalks.follow_streets(profiles.paths, profiles)
+    step_list, rep.counts["terrain_steps"] = steps.find(
+        profiles,
+        profiles.paths,
+        steps.read_osm_walls(ctx, area_bbox(ctx, TILE_BUFFER)),
+        dem,
+        lines,
+        getattr(profiles, "portals", None),
+    )
+    # each wall's planned top and foot, for the data checks (tests/test_data_walls.py); not published
+    (out.parent / "steps.json").write_text(json.dumps(steps.as_json(step_list)), encoding="utf-8")
+    row_of = pd.Series(np.arange(len(prep.b)), index=prep.b["building_id"].to_numpy())
+    notable_rows: dict[str, list[int]] = {}
+    for bid, nid in zip(era["building_id"], era["notable_id"], strict=True):
+        if isinstance(nid, str) and bid in row_of.index:
+            notable_rows.setdefault(nid, []).append(int(row_of[bid]))
+
+    # IPR bodies a landmark model replaces or clips lift no deck: the deck by the 1970s station hall
+    # was raised 5.5 m over the hall's IPR body, which the landmark's deck hall hides (user 2026-12-03)
+    def dem_at(x: float, z: float) -> float:
+        return float(grading.sample_dem(dem, np.array([x]), np.array([z]))[0])
+
+    _, pre_flags, _ = landmarks.build(
+        load_curated("landmark_models"), prep.b, notable_rows, dem_at, None, (prep.faces, prep.face_start)
+    )
+    by_landmark = (pre_flags & (landmarks.FLAG_LM_HIDE | landmarks.FLAG_LM_CLIP)) != 0
+    rep.counts["deck_lift_skips_landmark_bodies"] = int(by_landmark.sum())
+
+    def lift_tops() -> np.ndarray:
+        return np.where(by_landmark, -np.inf, prep.b["ridge_abs"].to_numpy(dtype=float))
+
+    # buildings under a deck stay below it (pack/deck_caps.py); a deck over a low house is raised instead
+    rep.counts["deck_caps_before_lift"] = deck_caps.apply(lines, bh, dem, prep)
+    # car and rail decks clear the roofs of buildings standing under them (pack/bridge_lift.py)
+    rep.counts |= bridge_lift.building_lifts(lines, bh, dem, prep.b["fp"].to_numpy(), lift_tops())
+    # whatever still stands within 0.6 m of the deck as drawn (a lift is tapered at the land ends)
+    rep.counts["deck_caps_after_lift"] = deck_caps.apply(lines, bh, dem, prep, lifted=True)
+    # a building that cannot be capped (the main-station hall) gets the deck raised over its footprint
+    rep.counts["deck_clearance"] = bridge_lift.building_clearance(
+        lines, bh, dem, prep.b["fp"].to_numpy(), lift_tops()
+    )
+    for r in rep.counts["deck_clearance"]["clearance_largest_area"]:
+        r[0] = int(prep.b["building_id"].iat[r[0]])
+    th = ln.tunnel_heights(lines, profiles, dem)
+    rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
+    # one slab under each multi-track railway bridge, filling between the track decks (pack/slabs.py)
+    slab_list = slabs.slab_outlines(lines, bh, dem)
+    rep.counts["deck_slab_railings_cleared"] = slabs.clear_inner_railings(lines, bh, slab_list)
+    # one railing along each whole deck's outline, decks side by side at one level (pack/deck_outline.py)
+    outline = deck_outline.build(lines, bh, dem, profiles)
+    deck_outline.switch_off_parapets(lines, outline)
+    per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th, outline) for lod in LODS}
+    rep.counts["deck_outline"] = {
+        "decks": len(outline.rows),
+        "railing_runs": len(outline.runs),
+        "railing_m": round(sum(float(np.hypot(*np.diff(x, axis=0).T).sum()) for _, x, _ in outline.runs)),
+        "holes_paved": len(outline.fills),
+    }
+    for lod, per_tile in per_lod.items():
+        deck_outline.add_to_tiles(per_tile, outline)
+        slabs.add_to_tiles(per_tile, slab_list, lod)
+        steps.add_to_tiles(per_tile, step_list, lod, LOD_CELL[lod])
+    rep.counts["deck_slabs"] = {
+        "count": len(slab_list),
+        "x_z_verts": [[round(float(c)) for c in r.mean(axis=0)] + [len(r)] for _, r, _ in slab_list][:30],
+    }
+    return PackedLines(ways, lines, profiles, bh, th, step_list, per_lod, gates_doc, notable_rows, dem_at)

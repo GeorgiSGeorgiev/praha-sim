@@ -179,13 +179,16 @@ def test_walking_band_stays_inside_parapets_and_off_building_walls():
 
 
 def test_deck_rises_over_a_building_it_cannot_cap_and_eases_back_at_2_5_percent(monkeypatch):
-    from prague_pipeline.pack import bridge_lift
+    from prague_pipeline.pack import bridge_heights, bridge_lift
     from prague_pipeline.pack import lines as ln
 
     class Dem:  # flat ground at 100 m
         pass
 
-    monkeypatch.setattr(ln, "sample_dem", lambda dem, x, z: np.full(len(x), 100.0))
+    # BridgeHeights samples the DEM in its own module (split out of lines.py)
+    flat = lambda dem, x, z: np.full(len(x), 100.0)  # noqa: E731
+    monkeypatch.setattr(ln, "sample_dem", flat)
+    monkeypatch.setattr(bridge_heights, "sample_dem", flat)
     geom = _line((0, 0), (400, 0))
     lines = _lines([(geom, 0, 3)])
     bh = ln.BridgeHeights(

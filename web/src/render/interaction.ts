@@ -1,5 +1,5 @@
 // Pointer/keyboard picking, selection and lenses, wired to the canvas.
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { shared } from './materials';
 import type { MarkerLayer } from './content/markers';
 import type { LandmarkLayer } from './landmarks/landmark-layer';
@@ -11,6 +11,8 @@ import type { TileManager } from './tiles/tile-manager';
 
 const CLICK_PX = 6;
 const CLICK_MS = 500;
+/** The coordinates tool looks this far along the ray (m). */
+const POINT_FAR_M = 8000;
 
 export interface Interaction {
   pickAt(clientX: number, clientY: number): Selection | null;
@@ -23,6 +25,10 @@ export interface Interaction {
   refreshLens(): void;
   lens(): LensId;
   onSelect(cb: (sel: Selection | null) => void): void;
+  /** A right click (or the C key: the view centre) asks for the scene point there (coordinates tool). */
+  onPoint(cb: (p: { x: number; y: number; z: number }) => void): void;
+  /** The first drawn surface (ground, building, deck) under a screen point, or null (scene metres). */
+  pointAt(clientX: number, clientY: number): THREE.Vector3 | null;
   onTile(v: TileView): void;
   setLandmarks(layer: LandmarkLayer): void;
   setMarkers(layers: MarkerLayer[]): void;
@@ -38,7 +44,33 @@ export function createInteraction(
   const picker = new Picker(tiles, camera);
   const listeners: ((s: Selection | null) => void)[] = [];
   let current: LensId = 'normal';
-  let down: { x: number; y: number; t: number } | null = null;
+  let down: { x: number; y: number; t: number; b: number } | null = null;
+  const pointCbs: ((p: { x: number; y: number; z: number }) => void)[] = [];
+  const ray = new THREE.Raycaster();
+  ray.far = POINT_FAR_M;
+  const ndc = new THREE.Vector2();
+  const shown = (o: THREE.Object3D | null): boolean => {
+    for (let x = o; x; x = x.parent) if (!x.visible) return false;
+    return true;
+  };
+  /** Ray against the tiles' meshes, else marched down onto the drawn terrain. */
+  const pointNdc = (x: number, y: number): THREE.Vector3 | null => {
+    ndc.set(x, y);
+    ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObject(tiles.root, true)) if (shown(h.object)) return h.point.clone();
+    const o = ray.ray.origin;
+    const d = ray.ray.direction;
+    for (let t = 0; t < POINT_FAR_M; t += 2) {
+      const px = o.x + d.x * t;
+      const pz = o.z + d.z * t;
+      const g = tiles.heightAt(px, pz);
+      if (Number.isFinite(g) && o.y + d.y * t <= g) return new THREE.Vector3(px, g, pz);
+    }
+    return null;
+  };
+  const emitPoint = (p: THREE.Vector3 | null) => {
+    if (p) for (const cb of pointCbs) cb({ x: p.x, y: p.y, z: p.z });
+  };
 
   const toNdc = (cx: number, cy: number): [number, number] => {
     const r = canvas.getBoundingClientRect();
@@ -49,17 +81,18 @@ export function createInteraction(
     for (const cb of listeners) cb(sel);
   };
   const onDown = (e: PointerEvent) => {
-    if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (e.button === 0 || e.button === 2)
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button };
   };
   const onUp = (e: PointerEvent) => {
-    if (!down || e.button !== 0) return;
+    if (!down || e.button !== down.b) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     const quick = performance.now() - down.t < CLICK_MS;
     down = null;
-    if (moved <= CLICK_PX && quick) {
-      const [x, y] = toNdc(e.clientX, e.clientY);
-      choose(picker.pick(x, y));
-    }
+    if (moved > CLICK_PX || !quick) return; // a drag pans (left) or turns (right) the camera
+    const [x, y] = toNdc(e.clientX, e.clientY);
+    if (e.button === 0) choose(picker.pick(x, y));
+    else emitPoint(pointNdc(x, y));
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -67,6 +100,8 @@ export function createInteraction(
       choose(picker.pick(0, 0));
     } else if (e.key === 'Escape') {
       choose(null);
+    } else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      emitPoint(pointNdc(0, 0));
     }
   };
   canvas.addEventListener('pointerdown', onDown);
@@ -106,6 +141,11 @@ export function createInteraction(
       for (const v of tiles.views()) applyLens(v);
     },
     onSelect: (cb) => listeners.push(cb),
+    onPoint: (cb) => pointCbs.push(cb),
+    pointAt: (cx, cy) => {
+      const [x, y] = toNdc(cx, cy);
+      return pointNdc(x, y);
+    },
     onTile(v) {
       v.paintGround(palette);
       applyLens(v);

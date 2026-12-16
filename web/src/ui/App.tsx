@@ -11,6 +11,7 @@ import { loadContent, type Content } from '../data/content';
 import { AboutData } from './AboutData';
 import { Collection, openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
+import { PointToast, type ScenePoint } from './PointToast';
 import { InfoPanel } from './InfoPanel';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
@@ -60,6 +61,7 @@ export function App({ state, tier }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [content, setContent] = useState<Content | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [point, setPoint] = useState<ScenePoint | null>(null);
   useEffect(() => {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
@@ -78,6 +80,7 @@ export function App({ state, tier }: Props) {
   useEffect(() => {
     if (!app) return;
     setLensState(app.interaction.lens());
+    app.interaction.onPoint(setPoint);
     app.interaction.onSelect((s) => {
       setSelection(s);
       setAnnounce(s ? t('announce.selected').replace('{name}', t('info.building')) : t('announce.cleared'));
@@ -159,6 +162,7 @@ export function App({ state, tier }: Props) {
         {app && content && <Collection app={app} content={content} />}
       </div>
       {app && <FoundToast rec={latestFind} onOpen={(r) => openPlace(app, r)} />}
+      <PointToast point={point} />
 
       <button
         type="button"

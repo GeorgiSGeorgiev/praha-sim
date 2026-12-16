@@ -455,6 +455,17 @@ button.link {
   border: 2px solid #e69f00;
 }
 
+/* coordinates of a right-clicked point (PointToast.tsx), below the find notice */
+.point-slot {
+  top: auto;
+  bottom: 72px;
+}
+
+.point-text {
+  user-select: all;
+  font-size: 0.85em;
+}
+
 /* district economics (DistrictCard.tsx) */
 .district-card {
   border-top: 1px solid rgba(255, 255, 255, 0.15);

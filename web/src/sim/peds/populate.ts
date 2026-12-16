@@ -1,0 +1,105 @@
+// The pedestrian window (split out of peds/index.ts): the edges in reach, the fill to the hour's
+// density (hidden in the buffer, or at doors in view dissolving in) and the thinning over budget.
+import { FLAG_DRAPE, FLAG_SOURCE } from '../protocol';
+import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
+import { collectLinks, linkPoint } from '../traffic/links';
+import type { SimWorld } from '../world';
+import { archKind, GOALS, HOURLY, sampleArch, sampleArchAt, SPEED } from './archetypes';
+import { DOOR_EVERY_S, STREET_S, FILL_HEADROOM, PedState } from './state';
+
+export abstract class PedPopulate extends PedState {
+  protected collect(w: SimWorld): void {
+    if (w.window.rev === this.listRev) return;
+    this.listRev = w.window.rev;
+    this.listN = collectLinks(this.links!, w.window.bbox, this.stamp, ++this.gen, this.list);
+  }
+
+  /** Edges below their density get one person per tick (hidden), doors in view now and then. */
+  protected fill(w: SimWorld, seeding: boolean): void {
+    const P = this.P!;
+    const L = this.links!;
+    const d = this.data!;
+    const hourly = HOURLY[this.hour]!;
+    // stop below the thinning threshold: filling to the cap made fill and thin trade people every tick
+    const limit = P.cap - FILL_HEADROOM;
+    for (let j = 0; j < this.listN && P.live < limit; j++) {
+      const l = this.list[j]!;
+      if (l & 1) continue; // one pass per edge
+      const e = l >> 1;
+      const dens = this.spots!.dens[e]!;
+      if (!dens) continue;
+      const len = L.length[l]!;
+      const target = Math.floor(dens * hourly * len + (Math.imul(e + 3, 2654435761) >>> 8) / 16777216);
+      if (this.count[e]! < target && ++this.counters.fillTries)
+        this.trySpawn(w, l | (w.rng.next() < 0.5 ? 1 : 0), seeding, 0);
+      // doors in view: people come out at about the rate they would leave a street of this
+      // density (a few minutes each), and only while it is below its target
+      if (seeding || this.count[e]! > target || this.t - this.lastDoor[e]! < DOOR_EVERY_S) continue;
+      const v = d.net.vertStart[e]!;
+      if (w.window.zone(d.net.vx[v]!, d.net.vz[v]!) !== ZONE_VISIBLE) continue;
+      if (w.rng.next() > Math.min(1, (dens * hourly * len * DOOR_EVERY_S) / STREET_S)) continue;
+      this.lastDoor[e] = this.t;
+      if (this.trySpawn(w, l, false, FLAG_SOURCE)) this.counters.doors++;
+    }
+  }
+
+  /** One person on link l at a random point: hidden (or anywhere in the window while seeding), or at a door. */
+  protected trySpawn(w: SimWorld, l: number, seeding: boolean, flags: number): boolean {
+    const P = this.P!;
+    const L = this.links!;
+    const d = this.data!;
+    if (!L.valid[l]) return false;
+    const e = l >> 1;
+    const s = w.rng.next() * L.length[l]!;
+    const sign = this.sideOf(l, w.rng.next() < 0.5 ? 1 : -1);
+    const off = w.rng.next() - 0.5;
+    linkPoint(d.net, L, l, s, d.side[e]! * sign + off * d.width[e]!, 0, this.pt);
+    const x = this.pt[0]!;
+    const z = this.pt[2]!;
+    if (!flags && !(seeding ? w.window.zone(x, z) !== ZONE_OUTSIDE : w.window.hidden(x, z))) return false;
+    // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
+    // every seeding spawn dissolves in: the window the sim seeds by can lag the camera after a fly-to, and an
+    // unfaded spawn there popped in once its first frame was drawn on the ground (e2e pan test, 2026-12-09)
+    if (seeding) flags |= FLAG_SOURCE;
+    const r1 = w.rng.next();
+    const r2 = w.rng.next();
+    const tour = d.tourist?.[e];
+    const a = tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
+    const i = P.add();
+    if (i < 0) return false;
+    const slot = w.agents.spawn(this.owner, archKind(a), flags);
+    if (slot < 0) {
+      P.remove(i);
+      return false;
+    }
+    P.slot[i] = slot;
+    P.arch[i] = a;
+    P.link[i] = l;
+    P.s[i] = s;
+    P.sign[i] = sign;
+    P.off[i] = off;
+    P.v[i] = SPEED[a]! * (0.85 + 0.3 * w.rng.next());
+    P.goals[i] = GOALS[a]! + 1;
+    w.agents.set(slot, x, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, z, this.pt[3]!);
+    if (Number.isNaN(this.pt[1]!)) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
+    this.count[e]!++;
+    this.nextGoal(w, i);
+    this.counters.spawned++;
+    return true;
+  }
+
+  /** Near the budget: hidden people go first. */
+  protected thin(w: SimWorld): void {
+    const P = this.P!;
+    const pos = w.agents.pos;
+    let excess = P.live - (P.cap - 8) + 32;
+    for (let i = 0; i < P.n && excess > 0; i++) {
+      if (!P.alive[i]) continue;
+      const o = P.slot[i]! * 4;
+      if (!w.window.hidden(pos[o]!, pos[o + 2]!)) continue;
+      this.counters.thinned++;
+      this.remove(w, i, false);
+      excess--;
+    }
+  }
+}

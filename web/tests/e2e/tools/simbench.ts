@@ -114,6 +114,10 @@ for (const r of rows) {
       sec: st.systems.transit?.sections,
       railMs: Math.round(st.systems.transit?.railMs ?? -1),
       railStops: st.systems.transit?.railStops,
+      inside: st.systems.traffic?.insideTransit,
+      insideFar: st.systems.traffic?.insideFar,
+      insideByTransit: st.systems.traffic?.insideByTransit,
+      collisions: st.systems.traffic?.collisions,
       ...out,
     }),
   );

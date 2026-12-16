@@ -1,0 +1,185 @@
+// How far a transit vehicle may go this tick (split out of transit/index.ts): its timetable point,
+// held behind whatever is ahead on its track or lane, track claims, red tram signals and rings of
+// vehicles holding each other.
+import { FLAG_UNDERGROUND } from '../protocol';
+import { kindLook } from '../kinds';
+import { isTransit } from '../obstacles';
+import { MODE } from '../data/transit';
+import type { SimWorld } from '../world';
+import { MAX_SECTIONS } from './consists';
+import { brakingOf, pathAhead, safeStep } from './ahead';
+import { INC_COLLISION } from '../incidents';
+import {
+  CROSS_MIN_RAD,
+  MIN_GAP_M,
+  CONTACT_M,
+  CLAIM_MIN_M,
+  CLAIM_MAX_M,
+  CLAIM_S,
+  CLAIM_CLEAR_M,
+  RING_TICKS,
+  CATCH_UP_MPS,
+  TransitState,
+} from './state';
+
+export abstract class TransitHold extends TransitState {
+  /**
+   * Queueing, before the vehicle moves: from the front it drew last tick it looks along its heading
+   * as far as the timetable would take it this tick, plus the clear gap. It advances only into free
+   * track (something in the way, a car heading the same way or a person, holds it: lag grows) and
+   * never moves backwards; with the way clear it catches up with the timetable at CATCH_UP_MPS.
+   * It never drives through anything, however late (user 2026-12-09: the fail-safes that let a tram
+   * drive on after 2 min standing or 800 m behind are gone): a person in its way is asked to step
+   * aside (AgentPool.nudge), a car standing on the track is cleared by traffic's stuck rules.
+   * Returns the front distance to draw.
+   */
+  protected hold(w: SimWorld, key: number, dist: number, gameStep: number, catchUp = CATCH_UP_MPS): number {
+    const s0 = this.slots[key * MAX_SECTIONS]!;
+    if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
+      this.lag[key] = 0;
+      this.heldS[key] = 0;
+      this.vel[key] = 0;
+      return dist;
+    }
+    const last = this.drawnS[key]!;
+    const lag = Math.max(0, this.lag[key]! - catchUp * gameStep);
+    let s = dist - lag;
+    const adv = s - last;
+    // its path ahead for as far as it needs to stop (track space claims, claims.ts)
+    const d0 = this.data!;
+    const shape = d0.patShape[d0.profPattern[d0.tripProfile[key >> 1]!]!]!;
+    const mode = d0.routeMode[d0.tripRoute[key >> 1]!]!;
+    const [brake, emergency] = brakingOf(mode);
+    const dt = Math.max(gameStep, 0.05);
+    const v0 = this.vel[key]!;
+    // the clocks agree (real time): transit and cars move in the same seconds, so braking is physical
+    const phys = w.dt > 0 && gameStep <= 2 * w.dt + 1e-6;
+    // as far as it moves this tick and then needs to stop (at 1× a tram moves up to ~60 m a tick in
+    // timelapse; claiming 40 m let two trams both jump past a merge and land on each other)
+    const look = Math.max(adv, 0) + (v0 * v0) / (2 * brake) + MIN_GAP_M + 2;
+    const reach = Math.min(
+      CLAIM_MAX_M,
+      Math.max(look, CLAIM_MIN_M + (Math.max(adv, 0) / Math.max(gameStep, 0.05)) * CLAIM_S),
+    );
+    const claimGap = this.claims.claim(d0, shape, key, last, reach, w.tick);
+    const claimBy = this.claims.found;
+    if (adv > 0) {
+      const pos = w.agents.pos;
+      const h = pos[s0 * 4 + 3]!;
+      const half = kindLook(w.agents.kind[s0]!).length * 0.5;
+      const fx = pos[s0 * 4]! + Math.cos(h) * half;
+      const fz = pos[s0 * 4 + 2]! + Math.sin(h) * half;
+      // everything on the track except oncoming traffic (cos < -0.8): cars heading the same way and cars
+      // crossing it stop the tram, which cannot steer round them
+      const lvl = w.agents.level[s0]!;
+      // a ring of vehicles each held by the next (noses into each other's sides at a junction, or
+      // placed overlapping): after RING_TICKS the one with the lowest key goes, ignoring the others
+      const ring = this.heldT[key]! >= RING_TICKS && this.ringLeader(key);
+      // its own half width, and its longest section for the bulge on curves (pathAhead)
+      const halfW = w.obstacles.halfW[s0]!;
+      const secLen = 2 * w.obstacles.half[s0]!;
+      // as far as it moves this tick and then needs to stop, along its own track
+      const pa = this.pa;
+      const pb = this.pb;
+      let gap = pathAhead(
+        w,
+        d0,
+        shape,
+        last,
+        look,
+        halfW,
+        secLen,
+        ring ? 5 : 7,
+        -0.8,
+        s0,
+        -1,
+        -1,
+        lvl,
+        pa,
+        pb,
+      );
+      let by = gap < Infinity ? w.obstacles.found : -1;
+      // two trams each standing in the other's way (crossing paths at a junction, Národní divadlo,
+      // user 2026-12-09): the one with the lower key goes first, the other keeps waiting for it
+      for (let r = 0, s1 = -1; r < 2 && by >= 0 && isTransit(w.agents.kind[by]!); r++) {
+        const k2 = this.sectionKey(by);
+        if (k2 < 0 || k2 <= key || this.sectionKey(this.heldBy[k2]!) !== key) break;
+        // only across each other's path: a tram standing ahead on the same track (a stop) is never
+        // skipped (the next tram drove into one standing at Palackého náměstí, user 2026-12-09)
+        let dh = Math.abs(w.agents.pos[by * 4 + 3]! - h) % (2 * Math.PI);
+        if (dh > Math.PI) dh = 2 * Math.PI - dh;
+        if (dh < CROSS_MIN_RAD || dh > Math.PI - CROSS_MIN_RAD) break;
+        if (r === 0) s1 = by;
+        gap = pathAhead(w, d0, shape, last, look, halfW, secLen, 7, -0.8, s0, s1, by, lvl, pa, pb);
+        by = gap < Infinity ? w.obstacles.found : -1;
+      }
+      // whoever stands in its way is told so: a person steps aside, a car stops giving way to the
+      // tram and clears the track (each waiting for the other was a deadlock)
+      if (by >= 0 && !isTransit(w.agents.kind[by]!)) {
+        w.agents.nudge[by] = w.tick;
+        w.agents.nudgeBy[by] = s0;
+      }
+      // a person within a few metres ahead is nudged early, before the tram has to stop
+      if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25) {
+        w.agents.nudge[w.obstacles.found] = w.tick;
+        w.agents.nudgeBy[w.obstacles.found] = s0;
+      }
+      // a red light at a signalled junction ahead: wait at its stop line (trams; trains and the
+      // metro run on their own signals, which the timetable already keeps)
+      // A light turning red too near to stop for even braking hard is driven through, as on amber
+      let body = by >= 0;
+      if (this.rail && mode === MODE.tram) {
+        const red = this.rail.redAhead(shape, last, look) + MIN_GAP_M;
+        if (red < gap && !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M)) {
+          body = false;
+          gap = red;
+          by = -2;
+        }
+      }
+      // another vehicle has the track space ahead (a merge or a crossing): wait short of it
+      // ... and it never moves past the track it claimed
+      if (!ring && Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M < gap) {
+        gap = Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M;
+        by = claimBy >= 0 ? this.slots[claimBy * MAX_SECTIONS]! : -1;
+        body = false;
+      }
+      const room = Math.max(0, gap - MIN_GAP_M);
+      // no farther than lets it still stop short at its service braking: it slows down early
+      let step = safeStep(room, dt, brake);
+      // ... but it cannot shed speed faster than its emergency braking: something that came into its
+      // way too close slows it only that fast, and if it reaches it, that is a collision (an incident;
+      // the bodies touch but never overlap)
+      if (phys && body) {
+        const vMin = Math.max(0, v0 - emergency * dt);
+        const minTravel = (v0 + vMin) * 0.5 * dt;
+        if (step < minTravel) {
+          step = Math.min(minTravel, Math.max(0, gap - CONTACT_M));
+          if (
+            minTravel >= gap - CONTACT_M &&
+            w.incidents.record(w.agents, w.tick, w.time, INC_COLLISION, s0, by, fx, fz)
+          )
+            this.collisions++;
+        }
+      }
+      if (adv > step) {
+        s = last + step;
+        this.held++;
+        this.heldS[key] = room < 0.05 ? this.heldS[key]! + gameStep : 0;
+        this.heldT[key] = room < 0.05 ? this.heldT[key]! + 1 : 0;
+        this.waitAll(w, key, room < 0.05 && by >= 0 ? by : -1);
+        this.heldBy[key] = by;
+      } else {
+        this.heldS[key] = 0;
+        this.heldT[key] = 0;
+        this.waitAll(w, key, -1);
+        this.heldBy[key] = -1;
+      }
+    }
+    if (s < last) s = last; // never backwards
+    // diagnostics: a tram front passing a stop line that shows red (stats.redRuns)
+    if (this.rail && s > last && this.rail.redAhead(shape, last, s - last) < s - last - 0.5) this.redRuns++;
+    this.vel[key] = (s - last) / dt;
+    this.lag[key] = dist - s;
+    return s;
+  }
+}

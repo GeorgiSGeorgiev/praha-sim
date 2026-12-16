@@ -6,11 +6,10 @@
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, JUMP_SEED_TICKS, POSE_SHIFT } from '../protocol';
-import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { decodeNetwork, EDGE_TUNNEL } from '../data/network';
-import { decodePeds, pedsFromNetwork, PF_LEFT_ONLY, PF_RIGHT_ONLY, WALK, type PedData } from '../data/peds';
-import { buildLinks, collectLinks, linkPoint, type Links } from '../traffic/links';
+import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
+import { buildLinks, linkPoint } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { follow, Walkers } from './walkers';
 import { makeRoom, shared } from './make-room';
@@ -18,58 +17,12 @@ import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
 import { mustWait, STEP_BACK_V, waitBack } from './crossing-wait';
 import { PedSpots } from './spots';
-import {
-  ARCH,
-  ARCH_COUNT,
-  archKind,
-  GOALS,
-  HOURLY,
-  indoor,
-  POSE,
-  sampleArch,
-  sampleArchAt,
-  SPEED,
-  stayAt,
-} from './archetypes';
+import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
+import { PedPopulate } from './populate';
+import { ARRIVE_M } from './state';
 
-/** Seconds between door spawns on one edge (in view). */
-const DOOR_EVERY_S = 15;
-/** Typical seconds a person spends on one street (door spawn rate). */
-const STREET_S = 240;
-const ARRIVE_M = 1.5;
-/** The fill stops this many people below the budget (thin() starts 8 below it). */
-const FILL_HEADROOM = 48;
-export class PedSystem implements SimSystem {
+export class PedSystem extends PedPopulate implements SimSystem {
   readonly name = 'peds';
-  data: PedData | null = null;
-  /** Signalled crossings, once the traffic signals are up (crossing-signals.ts). */
-  xsig: CrossingSignals | null = null;
-  private xsigRev = 0;
-  links: Links | null = null;
-  P: Walkers | null = null;
-  private owner = 0;
-  private hour = 8;
-  private hourTick = -1000;
-  private t = 0;
-  private seed = 0;
-  spots: PedSpots | null = null;
-  /** People per edge now (both directions). */
-  private count = new Int32Array(0);
-  private lastDoor = new Float32Array(0);
-  private stamp = new Uint32Array(0);
-  private gen = 0;
-  private list = new Int32Array(0);
-  private listN = 0;
-  private readonly pt = new Float64Array(5);
-  private counters = {
-    spawned: 0,
-    doors: 0,
-    wentIn: 0,
-    removedFar: 0,
-    removedDone: 0,
-    thinned: 0,
-    fillTries: 0,
-  };
 
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
@@ -217,32 +170,6 @@ export class PedSystem implements SimSystem {
     P.s[i] = s;
   }
 
-  /** The side of link n (±1) whose start is nearer the person's drawn position (no crossing over). */
-  private nearSide(i: number, n: number): number {
-    const P = this.P!;
-    const d = this.data!;
-    const e = n >> 1;
-    if (!d.side[e] || !P.placed[i]) return this.sideOf(n, P.sign[i]!);
-    linkPoint(d.net, this.links!, n, 0, d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
-    const ax = this.pt[0]! - P.dispX[i]!;
-    const az = this.pt[2]! - P.dispZ[i]!;
-    linkPoint(d.net, this.links!, n, 0, -d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
-    const bx = this.pt[0]! - P.dispX[i]!;
-    const bz = this.pt[2]! - P.dispZ[i]!;
-    return this.sideOf(n, ax * ax + az * az <= bx * bx + bz * bz ? 1 : -1);
-  }
-
-  /**
-   * `sign` (side of link n) kept to the walkable side of a one-sided sidewalk (PF_RIGHT_ONLY /
-   * PF_LEFT_ONLY: the other side is the median or the other carriageway of a dual road).
-   */
-  private sideOf(n: number, sign: number): number {
-    const f = this.data!.walkFlags[n >> 1]!;
-    if (!(f & (PF_RIGHT_ONLY | PF_LEFT_ONLY))) return sign;
-    const edgeSide = f & PF_RIGHT_ONLY ? 1 : -1;
-    return n & 1 ? -edgeSide : edgeSide;
-  }
-
   /** At the goal: in at a door, or stay a while in a pose. */
   private arrive(w: SimWorld, i: number): void {
     const P = this.P!;
@@ -258,10 +185,6 @@ export class PedSystem implements SimSystem {
       P.pose[i] = pose;
       P.timer[i] = sec;
     } else this.nextGoal(w, i);
-  }
-
-  nextGoal(w: SimWorld, i: number): void {
-    this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
   }
 
   /** Agent positions; people far outside, or done and hidden, leave silently. */
@@ -303,110 +226,6 @@ export class PedSystem implements SimSystem {
       w.agents.flags[slot] =
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
     }
-  }
-
-  /** Window revision the link list was collected for (it only changes with the window). */
-  private listRev = -1;
-  private collect(w: SimWorld): void {
-    if (w.window.rev === this.listRev) return;
-    this.listRev = w.window.rev;
-    this.listN = collectLinks(this.links!, w.window.bbox, this.stamp, ++this.gen, this.list);
-  }
-
-  /** Edges below their density get one person per tick (hidden), doors in view now and then. */
-  private fill(w: SimWorld, seeding: boolean): void {
-    const P = this.P!;
-    const L = this.links!;
-    const d = this.data!;
-    const hourly = HOURLY[this.hour]!;
-    // stop below the thinning threshold: filling to the cap made fill and thin trade people every tick
-    const limit = P.cap - FILL_HEADROOM;
-    for (let j = 0; j < this.listN && P.live < limit; j++) {
-      const l = this.list[j]!;
-      if (l & 1) continue; // one pass per edge
-      const e = l >> 1;
-      const dens = this.spots!.dens[e]!;
-      if (!dens) continue;
-      const len = L.length[l]!;
-      const target = Math.floor(dens * hourly * len + (Math.imul(e + 3, 2654435761) >>> 8) / 16777216);
-      if (this.count[e]! < target && ++this.counters.fillTries)
-        this.trySpawn(w, l | (w.rng.next() < 0.5 ? 1 : 0), seeding, 0);
-      // doors in view: people come out at about the rate they would leave a street of this
-      // density (a few minutes each), and only while it is below its target
-      if (seeding || this.count[e]! > target || this.t - this.lastDoor[e]! < DOOR_EVERY_S) continue;
-      const v = d.net.vertStart[e]!;
-      if (w.window.zone(d.net.vx[v]!, d.net.vz[v]!) !== ZONE_VISIBLE) continue;
-      if (w.rng.next() > Math.min(1, (dens * hourly * len * DOOR_EVERY_S) / STREET_S)) continue;
-      this.lastDoor[e] = this.t;
-      if (this.trySpawn(w, l, false, FLAG_SOURCE)) this.counters.doors++;
-    }
-  }
-
-  /** One person on link l at a random point: hidden (or anywhere in the window while seeding), or at a door. */
-  private trySpawn(w: SimWorld, l: number, seeding: boolean, flags: number): boolean {
-    const P = this.P!;
-    const L = this.links!;
-    const d = this.data!;
-    if (!L.valid[l]) return false;
-    const e = l >> 1;
-    const s = w.rng.next() * L.length[l]!;
-    const sign = this.sideOf(l, w.rng.next() < 0.5 ? 1 : -1);
-    const off = w.rng.next() - 0.5;
-    linkPoint(d.net, L, l, s, d.side[e]! * sign + off * d.width[e]!, 0, this.pt);
-    const x = this.pt[0]!;
-    const z = this.pt[2]!;
-    if (!flags && !(seeding ? w.window.zone(x, z) !== ZONE_OUTSIDE : w.window.hidden(x, z))) return false;
-    // a seeding spawn in view dissolves in: on a slow machine seeding can outlast the jump fade
-    // every seeding spawn dissolves in: the window the sim seeds by can lag the camera after a fly-to, and an
-    // unfaded spawn there popped in once its first frame was drawn on the ground (e2e pan test, 2026-12-09)
-    if (seeding) flags |= FLAG_SOURCE;
-    const r1 = w.rng.next();
-    const r2 = w.rng.next();
-    const tour = d.tourist?.[e];
-    const a = tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
-    const i = P.add();
-    if (i < 0) return false;
-    const slot = w.agents.spawn(this.owner, archKind(a), flags);
-    if (slot < 0) {
-      P.remove(i);
-      return false;
-    }
-    P.slot[i] = slot;
-    P.arch[i] = a;
-    P.link[i] = l;
-    P.s[i] = s;
-    P.sign[i] = sign;
-    P.off[i] = off;
-    P.v[i] = SPEED[a]! * (0.85 + 0.3 * w.rng.next());
-    P.goals[i] = GOALS[a]! + 1;
-    w.agents.set(slot, x, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, z, this.pt[3]!);
-    if (Number.isNaN(this.pt[1]!)) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
-    this.count[e]!++;
-    this.nextGoal(w, i);
-    this.counters.spawned++;
-    return true;
-  }
-
-  /** Near the budget: hidden people go first. */
-  private thin(w: SimWorld): void {
-    const P = this.P!;
-    const pos = w.agents.pos;
-    let excess = P.live - (P.cap - 8) + 32;
-    for (let i = 0; i < P.n && excess > 0; i++) {
-      if (!P.alive[i]) continue;
-      const o = P.slot[i]! * 4;
-      if (!w.window.hidden(pos[o]!, pos[o + 2]!)) continue;
-      this.counters.thinned++;
-      this.remove(w, i, false);
-      excess--;
-    }
-  }
-
-  private remove(w: SimWorld, i: number, fade: boolean): void {
-    const P = this.P!;
-    this.count[P.link[i]! >> 1]!--;
-    w.agents.despawn(P.slot[i]!, fade);
-    P.remove(i);
   }
 
   stats(): Record<string, number> {

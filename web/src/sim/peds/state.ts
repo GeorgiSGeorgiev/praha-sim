@@ -1,0 +1,87 @@
+// State of the pedestrian system shared by its window fill (populate.ts) and its tick (index.ts),
+// split out of peds/index.ts. Its constants live here.
+import { PF_LEFT_ONLY, PF_RIGHT_ONLY, type PedData } from '../data/peds';
+import { linkPoint, type Links } from '../traffic/links';
+import type { SimWorld } from '../world';
+import type { Walkers } from './walkers';
+import type { CrossingSignals } from './crossing-signals';
+import type { PedSpots } from './spots';
+
+/** Seconds between door spawns on one edge (in view). */
+export const DOOR_EVERY_S = 15;
+/** Typical seconds a person spends on one street (door spawn rate). */
+export const STREET_S = 240;
+export const ARRIVE_M = 1.5;
+/** The fill stops this many people below the budget (thin() starts 8 below it). */
+export const FILL_HEADROOM = 48;
+
+export abstract class PedState {
+  data: PedData | null = null;
+  /** Signalled crossings, once the traffic signals are up (crossing-signals.ts). */
+  xsig: CrossingSignals | null = null;
+  protected xsigRev = 0;
+  links: Links | null = null;
+  P: Walkers | null = null;
+  protected owner = 0;
+  protected hour = 8;
+  protected hourTick = -1000;
+  protected t = 0;
+  protected seed = 0;
+  spots: PedSpots | null = null;
+  /** People per edge now (both directions). */
+  protected count = new Int32Array(0);
+  protected lastDoor = new Float32Array(0);
+  protected stamp = new Uint32Array(0);
+  protected gen = 0;
+  protected list = new Int32Array(0);
+  protected listN = 0;
+  protected readonly pt = new Float64Array(5);
+  protected counters = {
+    spawned: 0,
+    doors: 0,
+    wentIn: 0,
+    removedFar: 0,
+    removedDone: 0,
+    thinned: 0,
+    fillTries: 0,
+  };
+  /** Window revision the link list was collected for (it only changes with the window). */
+  protected listRev = -1;
+
+  /** The side of link n (±1) whose start is nearer the person's drawn position (no crossing over). */
+  protected nearSide(i: number, n: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = n >> 1;
+    if (!d.side[e] || !P.placed[i]) return this.sideOf(n, P.sign[i]!);
+    linkPoint(d.net, this.links!, n, 0, d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
+    const ax = this.pt[0]! - P.dispX[i]!;
+    const az = this.pt[2]! - P.dispZ[i]!;
+    linkPoint(d.net, this.links!, n, 0, -d.side[e]! + P.off[i]! * d.width[e]!, 0, this.pt);
+    const bx = this.pt[0]! - P.dispX[i]!;
+    const bz = this.pt[2]! - P.dispZ[i]!;
+    return this.sideOf(n, ax * ax + az * az <= bx * bx + bz * bz ? 1 : -1);
+  }
+
+  /**
+   * `sign` (side of link n) kept to the walkable side of a one-sided sidewalk (PF_RIGHT_ONLY /
+   * PF_LEFT_ONLY: the other side is the median or the other carriageway of a dual road).
+   */
+  protected sideOf(n: number, sign: number): number {
+    const f = this.data!.walkFlags[n >> 1]!;
+    if (!(f & (PF_RIGHT_ONLY | PF_LEFT_ONLY))) return sign;
+    const edgeSide = f & PF_RIGHT_ONLY ? 1 : -1;
+    return n & 1 ? -edgeSide : edgeSide;
+  }
+
+  protected remove(w: SimWorld, i: number, fade: boolean): void {
+    const P = this.P!;
+    this.count[P.link[i]! >> 1]!--;
+    w.agents.despawn(P.slot[i]!, fade);
+    P.remove(i);
+  }
+
+  nextGoal(w: SimWorld, i: number): void {
+    this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
+  }
+}

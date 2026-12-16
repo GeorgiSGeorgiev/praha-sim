@@ -8,7 +8,7 @@ import { LEVEL_UNDER } from '../agents';
 import { segLevel } from './links';
 import { steerHeading, TURN_R, type TurnPath } from './path';
 import type { Parking } from './parking';
-import type { Vehicles } from './vehicles';
+import { senses, type Vehicles } from './vehicles';
 
 const STUCK_S = 90;
 /**
@@ -35,6 +35,7 @@ export interface PlaceCtx {
     stuck: number;
     stuckVisible: number;
     insideTransit: number;
+    insideFar: number;
     insideNew: number;
     insideByTransit: number;
     insideByCarSensed: number;
@@ -100,6 +101,13 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       w.obstacles.ahead(irx, irz, ih, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl) <
         ilen - INSIDE_DEPTH_M
     ) {
+      // a far car out of view does not sense (vehicles.ts senses): running into a tram there is an
+      // artefact of that, not a collision; it leaves unseen and nothing is logged
+      if (!senses(w, pt[0]!, pt[2]!)) {
+        c.counters.insideFar++;
+        c.remove(w, i, false);
+        continue;
+      }
       c.counters.insideTransit++;
       // who moved into whom: the car's agent still stands where it was drawn last tick. Inside the
       // same body there too: the tram, bus or train arrived on it; not placed yet: seeded inside it;

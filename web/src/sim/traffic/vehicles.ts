@@ -2,10 +2,26 @@
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
 import { INC_COLLISION, INC_PERSON } from '../incidents';
 import { isPedKind } from '../kinds';
+import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
+import { IDM } from './idm';
 import type { Links } from './links';
-/** Beyond this from the camera (m) vehicles do not sense obstacles: they are far boxes or hidden. */
+/**
+ * Beyond this from the camera (m) vehicles hidden from view do not sense obstacles (a far, unseen car
+ * is not worth the lookups). Every car in view senses, however far: unsensed ones far down a long
+ * view drove into the rear of trams and trolleybuses in their lane (~30 a minute faded out in view).
+ */
 const SENSE_NEAR_M = 700;
+const SENSE_NEAR2 = SENSE_NEAR_M * SENSE_NEAR_M;
+
+/** Whether a vehicle at (x, z) senses what is ahead (senseAhead): near the camera or in view. */
+export function senses(w: SimWorld, x: number, z: number): boolean {
+  const ex = x - w.window.camX;
+  const ez = z - w.window.camZ;
+  if (ex * ex + ez * ez <= SENSE_NEAR2) return true;
+  // beyond the buffer (not dropped yet) is out of view too
+  return w.window.zone(x, z) !== ZONE_OUTSIDE && !w.window.hidden(x, z);
+}
 
 /** A tram section within this lateral offset (m) and heading cosine of a car is in its lane, going its way. */
 const SAME_LANE_M = 1.8;
@@ -210,6 +226,8 @@ const CAR_RANGE_M = 3;
 const NUDGE_TICKS = 20;
 /** Any car body (also one crossing) this close ahead stops a vehicle (m), however long it waits. */
 const CAR_BUBBLE_M = 2.5;
+/** A nudged car still stops short of a tram or bus body in front of it, seen this far beyond its braking distance (m). */
+const NUDGED_STOP_M = 1.2;
 
 /** Per agent slot: the traffic vehicle index in it, or -1 (rebuilt each sensing tick). */
 let bySlot = new Int32Array(0);
@@ -227,9 +245,6 @@ let bySlot = new Int32Array(0);
  */
 export function senseAhead(w: SimWorld, V: Vehicles): void {
   const pos = w.agents.pos;
-  const cx = w.window.camX;
-  const cz = w.window.camZ;
-  const near2 = SENSE_NEAR_M * SENSE_NEAR_M;
   if (bySlot.length < w.agents.capacity) bySlot = new Int32Array(w.agents.capacity);
   bySlot.fill(-1);
   for (let j = 0; j < V.n; j++) if (V.alive[j] && V.slot[j]! >= 0) bySlot[V.slot[j]!] = j;
@@ -237,9 +252,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
     const slot = V.slot[i]!;
-    const ex = pos[slot * 4]! - cx;
-    const ez = pos[slot * 4 + 2]! - cz;
-    if (ex * ex + ez * ez > near2) {
+    if (!senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {
       V.obs[i] = Infinity;
       V.blk[i] = -1;
       continue;
@@ -322,6 +335,20 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       obsV = 0;
       why = WHY_CROSSER;
       oslot = blk;
+    }
+    // ... and even a nudged car stops short of a tram or bus body right in front of it: clearing the
+    // tram's way through its body was driving into it (a tram standing across a junction, nosed into
+    // by car after car). If the tram waits for it in turn, the ring is broken (traffic/deadlock.ts).
+    if (nudged) {
+      const v = V.v[i]!;
+      const reach = Math.min(range, NUDGED_STOP_M + IDM.s0 + (v * v) / (2 * IDM.b));
+      const body = w.obstacles.ahead(fx, fz, h, reach, 0.8, 2, -2, slot, -1, -1, lvl);
+      if (body < obs) {
+        obs = body;
+        obsV = 0;
+        why = WHY_TRANSIT;
+        oslot = w.obstacles.found;
+      }
     }
     // driving into a body it touches: a collision (incidents.ts, for the police later)
     if (obs < TOUCH_M && oslot >= 0 && V.v[i]! > TOUCH_MPS) {

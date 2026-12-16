@@ -203,3 +203,67 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
   expect(pops.events).toEqual([]);
   expect(pops.popIn + pops.popOut).toBe(0);
 });
+
+test('panning a phone-sized view over people shows zero pop-ins', async () => {
+  test.setTimeout(300_000);
+  const p = page();
+  const size = p.viewportSize();
+  // people walking (the clock may be paused); the narrow layout folds the time buttons away
+  await p.getByRole('button', { name: '1×' }).click();
+  await p.setViewportSize({ width: 412, height: 915 });
+  try {
+    await p.evaluate(async () => {
+      const a = (window as unknown as { __praha: PanApi }).__praha;
+      const m = (await a.find('Staroměstské náměstí', 4)) ?? { x: 0, z: 0 };
+      a.look(m.x, m.z, 160, 0, 40);
+      a.pops('on');
+    });
+    await p.waitForTimeout(400);
+    await p.waitForFunction(
+      () => (window as unknown as { __praha: { idle(): boolean } }).__praha.idle(),
+      null,
+      {
+        timeout: 120_000,
+      },
+    );
+    const people = () =>
+      p.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __praha: { sim(): { stats: { systems: Record<string, { peds?: number }> } } };
+            }
+          ).__praha.sim().stats?.systems.peds?.peds ?? 0,
+      );
+    await expect.poll(people, { timeout: 120_000 }).toBeGreaterThan(40);
+    await p.waitForTimeout(3000);
+    // the counter's first frame after a reset has no previous one: counting starts a moment later
+    await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops('reset'));
+    await p.waitForTimeout(1000);
+    await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops('reset'));
+    // a finger drag: 3 m per sim tick east, then south, then back
+    for (const [dx, dz, n] of [
+      [3, 0, 30],
+      [0, 3, 30],
+      [-3, -3, 30],
+    ] as const)
+      for (let k = 0; k < n; k++)
+        await p.evaluate(
+          async ([dx, dz]: [number, number]) => {
+            const a = (window as unknown as { __praha: PanApi }).__praha;
+            const t0 = a.sim().tick;
+            while (a.sim().tick === t0) await new Promise((r) => requestAnimationFrame(r));
+            const t = a.target();
+            a.moveTarget(t.x + dx, t.z + dz);
+          },
+          [dx, dz] as [number, number],
+        );
+    const pops = await p.evaluate(() => (window as unknown as { __praha: PanApi }).__praha.pops());
+    console.log('phone pan', JSON.stringify({ ...pops, events: pops.events.slice(0, 5) }));
+    expect(pops.frames).toBeGreaterThan(30);
+    expect(pops.inView).toBeGreaterThan(5);
+    expect(pops.popIn + pops.popOut).toBe(0);
+  } finally {
+    if (size) await p.setViewportSize(size);
+  }
+});

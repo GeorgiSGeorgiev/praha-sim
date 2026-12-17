@@ -36,5 +36,6 @@ Coordinates are scene metres: x east, z south, origin at Old Town Square. A righ
 
 ## Pipeline side (in `pipeline/`)
 
-- `uv run pp.py deck-profile <way> [--step M]`: the packed height along a way against the DEM. `<way>` is an OSM id (`w123`), an exact name, or a scene point after `--` (`-- "-700,2325"`: every way within 3 m). Bridges print their group, land ends and members; ground roads and tracks print their graded profile; footways print their level for terrain steps. Use it before reading `grading.py`, `steps.py` or `deck_*.py`.
+- `uv run pp.py deck-profile <way> [--step M]`: the packed height along a way against the DEM. `<way>` is an OSM id (`w123`), an exact name, or a scene point after `--` (`-- "-700,2325"`: every way within 3 m). Bridges print their group, land ends and members; ground roads and tracks print their graded profile; footways print their level for terrain steps. The profiles are the stage's final ones (deck-end ramps included) and the report lines show the largest deck-end gaps and the ends lifted to IPR's deck model. Use it before reading `grading.py`, `steps.py` or `deck_*.py`.
+- `uv run pp.py steps-near -- "x,z" [--radius M]`: the terrain steps (retaining walls) of the last pack near a point, with their source and top and foot levels: a terrace lifting a street or a track shows here.
 - `uv run pp.py inspect <layer> --where "..."`: rows by attribute (geometry is only summarised; find places with `deck-profile` and a point).

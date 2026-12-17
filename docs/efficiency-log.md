@@ -619,3 +619,12 @@ Track whether that actually happens.
 - Hurt / missing: user screenshots without coordinates (the right-click copy now exists); two ad-hoc scripts reading `data/build` were refused (correctly), so diagnostics had to become `pp` subcommands or report counters first; a foreign Edge instance distorted early timings
 - Setup change proposed: report counters for every geometric rule that can silently skip (done for deck outlines); ask the user for right-click coordinates with every visual bug report
 
+### 2026-12-17 — M4 — 7-item visual list (bridge-end humps, deck dips, tram on a bridge, wall gap, Wilsonova lanes)
+- Outcome: partial — 1 Smíchov, 3 Hlavní nádraží wall, 4 Bubenská tram (2 of 53 segments left), 5 Holešovice, 6 Hlávkův V and the Wilsonova lane V fixed; 2 Nusle: walkway dip filled, a bus shape end still drops 6 m; 7 right lane follows IPR 2 m over the left lane, tram bounce at the south Těšnov mouth open
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30; large reads avoided via: `pp deck-profile` (final profiles, "x,z,r"), `pp steps-near`, report counters (`steep_segments_by_mode`, model ends, tram cells), lens segment dumps
+- Rework: the pack was rebuilt 9 times (~6 min each); the probe showed misleading profiles three times (tunnel heights, wrong row, missing later passes) before it printed the final ones; an end-jump rule flattened a ramp end (caught by the unit test); one round measured identical because the dips were a draped end and a node-easing vertex, not deck vertices
+- Helped: a per-mode steep-segment counter in the 14_pack report made map-wide checks one `pp stats` call
+- Hurt / missing: the lens dump cannot say which rule baked a vertex height; a `pp` probe for network edge and transit shape heights near a point would have found the `meet_at_nodes` DEM vertex at once
+- Setup change proposed: `pp sim-heights -- "x,z,r"` printing network and transit vertices with flags near a point

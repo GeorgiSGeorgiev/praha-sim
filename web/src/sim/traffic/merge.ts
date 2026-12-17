@@ -5,14 +5,86 @@
 // lane, left turns from the innermost car lane; lanes used to be kept from the link's entry whatever the
 // turn, and a left turner from the kerb lane cut across a right turner beside it.
 import type { NetworkData } from '../data/network';
-import { type Junctions, TURN_BACK, TURN_LEFT, TURN_RIGHT } from './junctions';
+import { type Junctions, TURN_BACK, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT } from './junctions';
 import type { Links } from './links';
 import type { Vehicles } from './vehicles';
-import { carLane0 } from './window';
+import { carLane0, type TrafficWindow } from './window';
 
-/** The lane of link n a vehicle in lane `lane` enters (advance() and the stop-line checks agree). */
-export function targetLane(net: NetworkData, L: Links, n: number, lane: number): number {
-  return Math.max(Math.min(lane, L.lanes[n]! - 1), carLane0(net, L, n));
+/**
+ * The lane of link n a vehicle in lane `lane` of link l enters (advance() and the stop-line checks
+ * agree). Lanes count from the centre line (0) to the kerb (lanes − 1). Turning right onto n: its
+ * kerb lane; a road of several lanes is joined on the right and the fast lane is reached by a lane
+ * change (user 2026-12-17: cars from a side road took the fast lane, and it stopped for them).
+ * Turning left: its inner lane, the near one. Straight on: where several links join n side by side
+ * and their lanes add up to n's (a road of two lanes and a slip road of one into three), each keeps
+ * its place across the road: the slip road on the right takes the kerb lane (it took the inner one,
+ * crossing the road's own lanes, user 2026-12-17). Otherwise the same lane counted from the kerb, so
+ * a lane added on the left is the fast lane and a lane ending on the left merges right.
+ */
+export function targetLane(
+  net: NetworkData,
+  L: Links,
+  J: Junctions,
+  l: number,
+  n: number,
+  lane: number,
+): number {
+  const hi = L.lanes[n]! - 1;
+  const lo = carLane0(net, L, n);
+  if (hi <= lo) return Math.max(hi, lo);
+  const t = J.turn(l, n);
+  if (t === TURN_RIGHT) return hi;
+  if (t !== TURN_STRAIGHT) return lo;
+  const node = L.from[n]!;
+  const own = J.sideOf(n, l);
+  let left = 0;
+  let total = L.lanes[l]!;
+  for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++) {
+    const m = L.inList[k]!;
+    if (m === l || (m ^ 1) === n || !L.valid[m] || J.turn(m, n) !== TURN_STRAIGHT) continue;
+    total += L.lanes[m]!;
+    if (J.sideOf(n, m) < own) left += L.lanes[m]!;
+  }
+  if (total > L.lanes[l]! && total <= hi - lo + 1) return Math.min(lo + left + lane, hi);
+  return Math.max(Math.min(hi - (L.lanes[l]! - 1 - lane), hi), lo);
+}
+
+/** A leader slower than this share of the vehicle's own desired speed, this close (m), is passed. */
+const PASS_SLOW = 0.75;
+const PASS_GAP_M = 30;
+/** Back to the lane on its right once that lane is free this far ahead and behind (m). */
+const KEEP_RIGHT_M = 45;
+
+/**
+ * Lane of a vehicle between junctions on a road of several lanes (its turn is not chosen yet): it
+ * passes a slow vehicle close ahead (`lead`, −1 none) on the left where there is room, and keeps
+ * right otherwise, as drivers do: the fast lane is for passing.
+ */
+export function freeLane(
+  net: NetworkData,
+  L: Links,
+  V: Vehicles,
+  win: TrafficWindow,
+  i: number,
+  l: number,
+  lead: number,
+): number {
+  const lane = V.lane[i]!;
+  const hi = L.lanes[l]! - 1;
+  const lo = carLane0(net, L, l);
+  if (hi <= lo) return lane;
+  const s = V.s[i]!;
+  const len = V.len[i]!;
+  if (
+    lane > lo &&
+    lead >= 0 &&
+    V.s[lead]! - V.len[lead]! - s < PASS_GAP_M &&
+    V.v[lead]! < PASS_SLOW * L.speed[l]! * V.v0f[i]! &&
+    win.roomAt(V, l, lane - 1, s, len, len + 8)
+  )
+    return lane - 1;
+  if (lane < hi && win.roomAt(V, l, lane + 1, s, len, KEEP_RIGHT_M)) return lane + 1;
+  return lane;
 }
 
 /**
@@ -22,6 +94,7 @@ export function targetLane(net: NetworkData, L: Links, n: number, lane: number):
 export function mergeLeader(
   net: NetworkData,
   L: Links,
+  J: Junctions,
   V: Vehicles,
   l: number,
   i: number,
@@ -29,7 +102,7 @@ export function mergeLeader(
 ): number {
   const lanes = L.lanes[l]!;
   if (lanes < 2) return -1;
-  const into = targetLane(net, L, n, V.lane[i]!);
+  const into = targetLane(net, L, J, l, n, V.lane[i]!);
   const si = V.s[i]!;
   let best = -1;
   for (let k = 0; k < lanes; k++) {
@@ -38,7 +111,7 @@ export function mergeLeader(
     const end = V.laneStart[key + 1]!;
     if (end <= V.laneStart[key]!) continue;
     const j = V.order[end - 1]!;
-    if (V.next[j] !== n || targetLane(net, L, n, k) !== into) continue;
+    if (V.next[j] !== n || targetLane(net, L, J, l, n, k) !== into) continue;
     const sj = V.s[j]!;
     if (sj < si || (sj === si && j > i)) continue;
     if (best < 0 || sj < V.s[best]!) best = j;

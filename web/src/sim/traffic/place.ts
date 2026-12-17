@@ -5,7 +5,7 @@ import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { LEVEL_UNDER } from '../agents';
-import { segLevel } from './links';
+import { segHigh, segLevel } from './links';
 import { steerHeading, TURN_R, type TurnPath } from './path';
 import type { Parking } from './parking';
 import { senses, type Vehicles } from './vehicles';
@@ -86,7 +86,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const tractor = V.kind[i] === KIND.tractor;
     const mid = V.s[i]! - (tractor ? TRACTOR_HALF : V.len[i]! / 2);
     if (V.prev[i]! >= 0 && mid > TURN_R) V.prev[i] = -1;
-    path.point(l, mid, V.lat[i]!, V.lane[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
+    path.point(l, mid, V.lat[i]!, V.lane[i]!, V.latIn[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
     V.hint[i] = pt[4]!;
     if (w.window.farOutside(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.despawnOutside++;
@@ -197,6 +197,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
     const lvl = segLevel(net, l, pt[4]!);
     w.agents.level[slot] = lvl;
+    w.agents.high[slot] = segHigh(net, l, pt[4]!);
     w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
     if (tractor) c.win.hitches?.follow(w, slot);
     V.far[i] = senses(w, pt[0]!, pt[2]!) ? 0 : 1;

@@ -4,7 +4,7 @@
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
 import { isPedKind, isSignalKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
-import { FLAG_LEAVING, FLAG_PARKED } from './protocol';
+import { FLAG_DRAPE, FLAG_LEAVING, FLAG_PARKED } from './protocol';
 
 const CELL = 8; // m
 const BUCKETS = 8192; // power of two
@@ -14,6 +14,10 @@ const LEVELS = 2;
 /** Coarse grid of where transit bodies are (transitAround): cell size (m) and hash size. */
 const COARSE = 32;
 const COARSE_BUCKETS = 4096;
+/** Two agents with known heights this far apart are on different structures (a deck over a deck). */
+const APART_DY_M = 4;
+/** Headings within this cosine of each other: one line (a queue running onto or off a deck). */
+const ONE_LINE_COS = 0.95;
 
 const isPed = isPedKind;
 
@@ -33,6 +37,11 @@ export class Obstacles {
   readonly half: Float32Array;
   /** Per slot: half width (m). */
   readonly halfW: Float32Array;
+  /**
+   * Per slot: where it stands: 0 on the ground (draped on the terrain), 1 with a known height not high
+   * over the ground (a low deck, a cutting), 2 on a high deck (AgentPool.high).
+   */
+  private readonly stand: Uint8Array;
   /** Per slot: 1 if in the hash this tick. */
   private readonly inGrid: Uint8Array;
   /** Per slot: the chain it is in (level × class × bucket index into `head`). */
@@ -52,6 +61,7 @@ export class Obstacles {
     this.half = new Float32Array(capacity);
     this.halfW = new Float32Array(capacity);
     this.inGrid = new Uint8Array(capacity);
+    this.stand = new Uint8Array(capacity);
     this.chainOf = new Int32Array(capacity);
   }
 
@@ -94,7 +104,26 @@ export class Obstacles {
     this.head[b] = s;
     this.chainOf[s] = b;
     this.inGrid[s] = 1;
+    const A = this.pool;
+    this.stand[s] = A.flags[s]! & FLAG_DRAPE ? 0 : A.high[s] ? 2 : 1;
     if (isTransit(this.pool.kind[s]!)) this.markCoarse(s);
+  }
+
+  /**
+   * Mover slot m and obstacle s are on different structures, both on LEVEL_GROUND: one on a high deck
+   * and the other on the ground under it, or both with heights more than APART_DY_M apart, unless
+   * they head along one line (a queue running onto or off a deck: the abutment is low, but a ramp
+   * may be steep). `cosD`: cosine of the angle between their headings. A car on a bridge stopped for
+   * every train crossing under it (user 2026-12-17).
+   */
+  private apart(m: number, s: number, cosD: number): boolean {
+    if (m < 0 || !this.inGrid[m]) return false;
+    const a = this.stand[m]!;
+    const b = this.stand[s]!;
+    if (a + b === 2 && a !== b) return Math.abs(cosD) < ONE_LINE_COS;
+    if (a && b && Math.abs(this.pool.pos[m * 4 + 1]! - this.pool.pos[s * 4 + 1]!) > APART_DY_M)
+      return Math.abs(cosD) < ONE_LINE_COS;
+    return false;
   }
 
   /** Marks the coarse cell of transit slot s and its 8 neighbours: every point within COARSE m of it. */
@@ -206,6 +235,7 @@ export class Obstacles {
             const across = Math.abs(ox * dz - oz * dx);
             if (across > halfWidth + extAcross) continue;
             if (!ped && sameDir > -2 && cosD < sameDir) continue;
+            if (this.apart(skip0, s, ped ? Math.cos(A.pos[s * 4 + 3]! - h) : cosD)) continue;
             const gap = Math.max(0, along - extAlong);
             if (gap < best) {
               best = gap;
@@ -253,6 +283,7 @@ export class Obstacles {
           if (s === skip) continue;
           const oh = A.pos[s * 4 + 3]!;
           if (Math.abs(Math.cos(oh - h)) >= 0.8) continue;
+          if (this.apart(skip, s, 0)) continue;
           // the section's centre line (centre ± half its length) clipped to the corridor: it used to be
           // probed at its middle and ends only, 5 m apart, and a section across the corridor between
           // them (wider than 4.5 m) was missed, so cars drove into passing trams
@@ -292,14 +323,15 @@ export class Obstacles {
   /**
    * True if any vehicle (not a person) on level `lvl` is within r metres of (x, z); `transitOnly`
    * looks for trams, buses and trains only. The slot found is in `found`: a tram, bus or train if
-   * one is in range (people always make room for those), else a car.
+   * one is in range (people always make room for those), else a car. `onGround`: a point on the
+   * ground (a pedestrian crossing): vehicles on a high deck over it do not count.
    */
-  vehicleNear(x: number, z: number, r: number, lvl = 0, transitOnly = false): boolean {
-    if (this.near(x, z, r, lvl, 1)) return true;
-    return !transitOnly && this.near(x, z, r, lvl, 0);
+  vehicleNear(x: number, z: number, r: number, lvl = 0, transitOnly = false, onGround = false): boolean {
+    if (this.near(x, z, r, lvl, 1, onGround)) return true;
+    return !transitOnly && this.near(x, z, r, lvl, 0, onGround);
   }
 
-  private near(x: number, z: number, r: number, lvl: number, cls: number): boolean {
+  private near(x: number, z: number, r: number, lvl: number, cls: number, onGround: boolean): boolean {
     const A = this.pool;
     const c0 = Math.floor((x - r) / CELL);
     const c1 = Math.floor((x + r) / CELL);
@@ -315,7 +347,7 @@ export class Obstacles {
         ) {
           const ox = A.pos[s * 4]! - x;
           const oz = A.pos[s * 4 + 2]! - z;
-          if (ox * ox + oz * oz < r2) {
+          if (ox * ox + oz * oz < r2 && !(onGround && this.stand[s] === 2)) {
             this.found = s;
             return true;
           }

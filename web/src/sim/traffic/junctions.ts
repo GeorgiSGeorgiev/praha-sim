@@ -59,6 +59,8 @@ export class Junctions {
   private readonly resIn: Int32Array;
   private readonly resOut: Int32Array;
   private readonly resVeh: Int32Array;
+  /** Per reservation: the lane of the out-link it enters (−1 unknown). */
+  private readonly resLane: Int8Array;
   private readonly resUntil: Float32Array;
   /** Per node: 1 if three or more links meet (a real junction). */
   readonly isJunction: Uint8Array;
@@ -88,6 +90,7 @@ export class Junctions {
     this.resIn = new Int32Array(N * SLOTS).fill(-1);
     this.resOut = new Int32Array(N * SLOTS).fill(-1);
     this.resVeh = new Int32Array(N * SLOTS).fill(-1);
+    this.resLane = new Int8Array(N * SLOTS).fill(-1);
     this.resUntil = new Float32Array(N * SLOTS);
     this.isJunction = new Uint8Array(N);
     for (let n = 0; n < N; n++) {
@@ -175,10 +178,30 @@ export class Junctions {
     return ax * bz - az * bx > 0 ? TURN_RIGHT : TURN_LEFT;
   }
 
+  /**
+   * Which side of link n's start the start node of link m lies: > 0 right of n's direction, < 0 left
+   * (links joining n side by side, ordered across it).
+   */
+  sideOf(n: number, m: number): number {
+    const a = this.L.from[n]!;
+    const b = this.L.from[m]!;
+    const dx = this.net.nodeX[b]! - this.net.nodeX[a]!;
+    const dz = this.net.nodeZ[b]! - this.net.nodeZ[a]!;
+    return this.dirStart[2 * n]! * dz - this.dirStart[2 * n + 1]! * dx;
+  }
+
   /** Can movement (a → b) run at the same time as (c → d)? */
-  compatible(a: number, b: number, c: number, d: number): boolean {
+  compatible(a: number, b: number, c: number, d: number, la = -1, lc = -1): boolean {
     if (a === c) return true; // the same approach: just following
-    if (b === d) return false; // merging into one link
+    // into one link: a conflict, unless into different lanes and neither turns left across the other
+    // (a car turning right into the kerb lane of a road of two lanes, its fast lane going straight on:
+    // the fast lane stopped for every car turning in, user 2026-12-17)
+    if (b === d) {
+      if (la < 0 || lc < 0 || la === lc) return false;
+      const ta = this.turn(a, b);
+      const tc = this.turn(c, d);
+      return ta !== TURN_LEFT && ta !== TURN_BACK && tc !== TURN_LEFT && tc !== TURN_BACK;
+    }
     const ta = this.turn(a, b);
     const tc = this.turn(c, d);
     if (ta === TURN_RIGHT && tc === TURN_RIGHT) return true;
@@ -219,7 +242,7 @@ export class Junctions {
    * True if the junction at the end of `a` is free for vehicle `veh`'s movement a → b at agent time
    * t. A vehicle already inside the junction (on an internal link) goes on.
    */
-  free(a: number, b: number, t: number, veh = -1, stopT: Float32Array | null = null): boolean {
+  free(a: number, b: number, t: number, veh = -1, stopT: Float32Array | null = null, lane = -1): boolean {
     const node = this.L.to[a]!;
     if (!this.isJunction[node] || this.internal(a)) return true;
     const o = this.cluster[node]! * SLOTS;
@@ -231,7 +254,7 @@ export class Junctions {
       // the box waiting for a tram held a car on the tracks, which held the tram: user 2026-12-09)
       const hv = this.resVeh[o + k]!;
       if (stopT && hv >= 0 && stopT[hv]! >= HOLDER_STILL_S) continue;
-      if (!this.compatible(a, b, this.resIn[o + k]!, this.resOut[o + k]!)) {
+      if (!this.compatible(a, b, this.resIn[o + k]!, this.resOut[o + k]!, lane, this.resLane[o + k]!)) {
         this.holder = this.resVeh[o + k]!;
         return false;
       }
@@ -243,7 +266,7 @@ export class Junctions {
   holder = -1;
 
   /** Vehicle `veh` of length `len` at speed v enters the junction on movement a → b at time t. */
-  reserve(a: number, b: number, t: number, len: number, v: number, veh = -1): void {
+  reserve(a: number, b: number, t: number, len: number, v: number, veh = -1, lane = -1): void {
     const node = this.L.to[a]!;
     if (!this.isJunction[node]) return;
     const c = this.cluster[node]!;
@@ -272,6 +295,8 @@ export class Junctions {
     this.resIn[o + pick] = a;
     this.resOut[o + pick] = b;
     this.resVeh[o + pick] = veh;
+    // the same movement from two lanes: the lane is unknown (it conflicts with any lane)
+    this.resLane[o + pick] = same && this.resLane[o + pick] !== lane ? -1 : lane;
     this.resUntil[o + pick] = same ? Math.max(until, this.resUntil[o + pick]!) : until;
   }
 

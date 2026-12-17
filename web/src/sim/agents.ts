@@ -24,6 +24,12 @@ export class AgentPool {
    */
   readonly level: Uint8Array;
   /**
+   * Per slot: 1 on a high deck (VF_HIGH: a bridge at least 3.5 m over the ground under it). A car up
+   * there and a train or a person on the ground below never meet (obstacles.ts), though both are on
+   * LEVEL_GROUND (user 2026-12-17: cars on a bridge stopped for every train under it).
+   */
+  readonly high: Uint8Array;
+  /**
    * Per slot: the tick a vehicle last found this agent in its way: a person steps aside
    * (peds/make-room.ts), a car a tram waits for clears the track (traffic/vehicles.ts). 0: never
    * (a nudge at tick 0 is lost, harmlessly).
@@ -60,6 +66,7 @@ export class AgentPool {
     this.flags = new Uint8Array(capacity);
     this.owner = new Uint8Array(capacity);
     this.level = new Uint8Array(capacity);
+    this.high = new Uint8Array(capacity);
     this.nudge = new Uint32Array(capacity);
     this.nudgeBy = new Int32Array(capacity).fill(-1);
     this.waitFor = new Int32Array(capacity).fill(-1);
@@ -81,6 +88,7 @@ export class AgentPool {
     this.owner[slot] = owner + 1;
     this.leave[slot] = 0;
     this.level[slot] = 0;
+    this.high[slot] = 0;
     this.nudge[slot] = 0;
     this.nudgeBy[slot] = -1;
     this.waitFor[slot] = -1;

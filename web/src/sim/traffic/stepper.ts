@@ -8,8 +8,8 @@ import type { SimWorld } from '../world';
 import { overallTurn, roomBeyond, transitAtStart, type EntryCtx } from './entry';
 import { IDM, idmAccel, integrateInto } from './idm';
 import { JUNCTION_MAX_WAIT_S, type Junctions, TURN_LEFT } from './junctions';
-import type { Links } from './links';
-import { mergeLeader, targetLane, turnLane } from './merge';
+import { LANE_W, type Links } from './links';
+import { freeLane, mergeLeader, targetLane, turnLane } from './merge';
 import type { Parking } from './parking';
 import { mustYield, yieldRight } from './priority';
 import { AMBER, GREEN, type Signals } from './signals';
@@ -125,8 +125,11 @@ export class Stepper {
       const dt = half ? dt0 * V.farRate : dt0;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
       if (V.next[i] === -1 && toEnd < 80) V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
-      if (V.next[i]! >= 0 && toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V)
-        this.toTurnLane(c, i, l, V.next[i]!);
+      if (toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V) {
+        if (V.next[i]! >= 0) this.toTurnLane(c, i, l, V.next[i]!);
+        else if (((i + w.tick) & 7) === 0)
+          V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
+      }
       let gap = Infinity;
       let vl = 0;
       let why = WHY_FREE;
@@ -204,7 +207,7 @@ export class Stepper {
             toEnd < 20 &&
             V.wait[i]! < JUNCTION_MAX_WAIT_S &&
             canStop &&
-            !c.J.free(l, n, this.t, i, V.stopT)
+            !c.J.free(l, n, this.t, i, V.stopT, targetLane(c.net, L, c.J, l, n, V.lane[i]!))
           ) {
             // a conflicting movement holds the junction: wait at the stop line
             gap = Math.max(toStop, 0);
@@ -227,7 +230,7 @@ export class Stepper {
             why = WHY_NEXT;
             ws = -1;
           } else if (n >= 0) {
-            const nk = L.laneBase[n]! + targetLane(c.net, L, n, V.lane[i]!);
+            const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
             if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
               const j = o[V.laneStart[nk]!]!;
               gap = toEnd + V.s[j]! - V.len[j]!;
@@ -252,7 +255,7 @@ export class Stepper {
                   c.net,
                   L,
                   n,
-                  targetLane(c.net, L, n, V.lane[i]!),
+                  targetLane(c.net, L, c.J, l, n, V.lane[i]!),
                   V.len[i]! + IDM.s0,
                   this.pt,
                 ))
@@ -266,7 +269,7 @@ export class Stepper {
             }
             // another lane of this approach turns into the same lane: zip in behind its leader
             if (toEnd < 40) {
-              const j = mergeLeader(c.net, L, V, l, i, n);
+              const j = mergeLeader(c.net, L, c.J, V, l, i, n);
               if (j >= 0 && V.s[j]! - V.len[j]! - V.s[i]! < gap) {
                 gap = V.s[j]! - V.len[j]! - V.s[i]!;
                 vl = V.v[j]!;
@@ -282,7 +285,7 @@ export class Stepper {
             // is held all the way (it used to be reserved only on leaving, and crossing flows met it)
             const inside = c.J.internal(l);
             if ((toEnd < 20 || inside) && (inside || !canStop || (toStop < 3 && gap - toEnd > V.len[i]! + 1)))
-              c.J.reserve(l, n, this.t, V.len[i]! + toEnd, v, i);
+              c.J.reserve(l, n, this.t, V.len[i]! + toEnd, v, i, targetLane(c.net, L, c.J, l, n, V.lane[i]!));
           }
         }
       }
@@ -375,7 +378,7 @@ export class Stepper {
     }
     // merging into the same lane from two links (or two lanes into one): only one per substep, and
     // only with room behind the lane's last vehicle; otherwise wait at the stop line
-    const lane = targetLane(net, L, n, V.lane[i]!);
+    const lane = targetLane(net, L, c.J, l, n, V.lane[i]!);
     const nk = L.laneBase[n]! + lane;
     const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
     const over = V.s[i]! - L.length[l]!;
@@ -388,12 +391,17 @@ export class Stepper {
       return;
     }
     this.entered[nk] = this.substep;
-    c.J.reserve(l, n, this.t, V.len[i]!, V.v[i]!, i);
+    c.J.reserve(l, n, this.t, V.len[i]!, V.v[i]!, i, lane);
     V.prev[i] = l;
     V.obs[i] = Infinity;
     V.s[i] = over;
     V.link[i] = n;
     V.lane[i] = lane;
+    // the turn curve (path.ts) ends on the new lane: a car from a one-way street, whose lanes are
+    // centred on its line, used to keep its offset and drive on the oncoming side of the two-way
+    // street after it until it had eased across (user 2026-12-17: they met the oncoming cars there)
+    V.latIn[i] = V.lat[i]!;
+    V.lat[i] = L.offset0[n]! + lane * LANE_W;
     V.next[i] = V.next2[i]!;
     V.next2[i] = -1;
     V.hint[i] = 0;

@@ -59,17 +59,17 @@ describe('turn path', () => {
   it('is continuous from one link into the next through the curve', () => {
     const net = grid();
     const L = buildLinks(net);
-    const path = new TurnPath(net, L);
+    const path = new TurnPath(net, L, new Junctions(net, L));
     const a = link(L, W, C);
     const b = link(L, C, S);
     const out = new Float64Array(5);
     const pts: [number, number, number][] = [];
     for (let s = L.length[a]! - 12; s <= L.length[a]!; s += 1) {
-      path.point(a, s, path.laneLat(a, 0), 0, 0, -1, b, out);
+      path.point(a, s, path.laneLat(a, 0), 0, 0, 0, -1, b, out);
       pts.push([out[0]!, out[2]!, out[3]!]);
     }
     for (let s = 0; s <= 12; s += 1) {
-      path.point(b, s, path.laneLat(b, 0), 0, 0, a, -1, out);
+      path.point(b, s, path.laneLat(b, 0), 0, path.laneLat(a, 0), 0, a, -1, out);
       pts.push([out[0]!, out[2]!, out[3]!]);
     }
     for (let k = 1; k < pts.length; k++) {

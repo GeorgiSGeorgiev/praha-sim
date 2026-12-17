@@ -6,6 +6,8 @@ import { decodeContainer, type TypedArray } from '../../data/decode';
 export const DRAPE = 0xffff;
 export const VF_DECK = 1;
 export const VF_UNDERGROUND = 2;
+/** On a deck high over the ground under it (pack/sim_heights.py V_HIGH). */
+export const VF_HIGH = 16;
 
 export const MODE = { tram: 0, metro: 1, rail: 2, bus: 3, ferry: 4, funicular: 7, trolleybus: 11 } as const;
 

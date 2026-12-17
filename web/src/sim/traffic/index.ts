@@ -128,6 +128,8 @@ export class TrafficSystem implements SimSystem {
       edge: m >> 1,
       valid: L.valid[m],
       cls: L.cls[m],
+      lanes: L.lanes[m],
+      offset0: L.offset0[m],
       len: Math.round(L.length[m]! * 10) / 10,
       from: [Math.round(net.nodeX[L.from[m]!]!), Math.round(net.nodeZ[L.from[m]!]!)],
       to: [Math.round(net.nodeX[L.to[m]!]!), Math.round(net.nodeZ[L.to[m]!]!)],
@@ -242,7 +244,7 @@ export class TrafficSystem implements SimSystem {
     }
     this.junctions = new Junctions(net, links);
     this.signals = new Signals(net, links, this.junctions);
-    this.path = new TurnPath(net, links);
+    this.path = new TurnPath(net, links, this.junctions);
     this.window = new TrafficWindow(net, links, this.demand, budget);
     this.window.mix = new Mix(this.logistics);
     this.response = null;

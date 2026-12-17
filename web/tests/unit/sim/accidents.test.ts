@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grid } from './grid';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
-import { FLAG_SOURCE } from '../../../src/sim/protocol';
+import { FLAG_LEAVING, FLAG_SOURCE } from '../../../src/sim/protocol';
 import { KIND } from '../../../src/sim/kinds';
 import { Router } from '../../../src/sim/traffic/routes';
 import { buildLinks } from '../../../src/sim/traffic/links';
@@ -113,7 +113,11 @@ describe('accidents', () => {
     // while closed, few turned in (those already committed to the turn) against 300 s before
     expect(into[sc.l]!).toBeGreaterThan(5);
     expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
-    for (const id of crashed) expect([...w.agents.id.slice(0, w.agents.count)].includes(id)).toBe(false);
+    // gone, or fading out on the tow truck's last ticks
+    for (const id of crashed) {
+      const s = [...w.agents.id.slice(0, w.agents.count)].indexOf(id);
+      expect(s < 0 || (w.agents.flags[s]! & FLAG_LEAVING) !== 0).toBe(true);
+    }
     expect(R.scenes.lastResponse).toBeLessThan(600);
   });
 });

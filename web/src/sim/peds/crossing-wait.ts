@@ -91,5 +91,6 @@ function vehicleAtCrossing(w: SimWorld, d: PedData, e: number, r: number, transi
     r,
     0,
     transit,
+    true,
   );
 }

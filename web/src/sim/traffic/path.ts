@@ -3,7 +3,9 @@
 // meet), so vehicles turn along a curve instead of jumping sideways between two lane offsets. The
 // heading is the curve's tangent.
 import type { NetworkData } from '../data/network';
+import type { Junctions } from './junctions';
 import { LANE_W, linkPoint, type Links } from './links';
+import { targetLane } from './merge';
 
 /** Metres before and after a node that the turn curve covers (at most 45 % of a link). */
 export const TURN_R = 8;
@@ -15,6 +17,7 @@ export class TurnPath {
   constructor(
     private readonly net: NetworkData,
     private readonly L: Links,
+    private readonly J: Junctions,
   ) {}
 
   /** Lateral offset of `lane` on link l (lanes beyond the link's count use its outermost lane). */
@@ -25,13 +28,15 @@ export class TurnPath {
   /**
    * Point of a vehicle on link l at distance s (its middle; negative while it is still on `prev`) with lateral offset `lat`: out = x, y (NaN drape), z,
    * heading, segment hint (for l). `prev` is the link it came from (-1 none), `next` the chosen next
-   * link (-1 none), `lane` its lane (for the lane on the other link).
+   * link (-1 none), `lane` its lane (the lane it takes on `next` follows from it), `latIn` its offset
+   * on `prev` (where the curve after the node starts).
    */
   point(
     l: number,
     s: number,
     lat: number,
     lane: number,
+    latIn: number,
     hint: number,
     prev: number,
     next: number,
@@ -45,17 +50,18 @@ export class TurnPath {
     if (next >= 0 && s > len - r) {
       const rn = Math.min(TURN_R, 0.45 * L.length[next]!);
       linkPoint(net, L, l, len - r, lat, hint, this.p0);
-      linkPoint(net, L, next, rn, this.laneLat(next, lane), 0, this.p2);
+      const into = targetLane(net, L, this.J, l, next, lane);
+      linkPoint(net, L, next, rn, L.offset0[next]! + into * LANE_W, 0, this.p2);
       this.curve((s - (len - r)) / (r + rn), out);
     } else if (prev >= 0 && s < r) {
       const lp = L.length[prev]!;
       const rp = Math.min(TURN_R, 0.45 * lp);
       if (s < -rp) {
         // a long vehicle's middle still before the turn on the link it came from
-        linkPoint(net, L, prev, Math.max(lp + s, 0), this.laneLat(prev, lane), 0, out);
+        linkPoint(net, L, prev, Math.max(lp + s, 0), latIn, 0, out);
         return;
       }
-      linkPoint(net, L, prev, lp - rp, this.laneLat(prev, lane), 0, this.p0);
+      linkPoint(net, L, prev, lp - rp, latIn, 0, this.p0);
       linkPoint(net, L, l, r, lat, 0, this.p2);
       this.curve((rp + s) / (rp + r), out);
     }

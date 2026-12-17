@@ -68,6 +68,8 @@ export class Vehicles {
   readonly v0f: Float32Array;
   /** Current lateral offset (m right of the centreline); eases to the lane centre. */
   readonly lat: Float32Array;
+  /** Its lateral offset on the link it came from (`prev`), where its turn curve starts (path.ts). */
+  readonly latIn: Float32Array;
   readonly heading: Float32Array;
   readonly next: Int32Array;
   /** The link after `next` when `next` runs inside a junction (chosen early for the box check), or -1. */
@@ -135,6 +137,7 @@ export class Vehicles {
     this.blk = new Int32Array(cap).fill(-1);
     this.v0f = new Float32Array(cap);
     this.lat = new Float32Array(cap);
+    this.latIn = new Float32Array(cap);
     this.heading = new Float32Array(cap);
     this.next = new Int32Array(cap).fill(-1);
     this.next2 = new Int32Array(cap).fill(-1);

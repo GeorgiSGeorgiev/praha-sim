@@ -65,6 +65,7 @@ export class Hitches {
     this.az[slot] = kz - dz * PIN_AXLE;
     A.set(t, kx - dx * PIN_MID, A.pos[o + 1]!, kz - dz * PIN_MID, Math.atan2(dz, dx));
     A.level[t] = A.level[slot]!;
+    A.high[t] = A.high[slot]!;
     const own = A.flags[t]! & (FLAG_SOURCE | FLAG_LEAVING);
     A.flags[t] = own | (A.flags[slot]! & (FLAG_DRAPE | FLAG_UNDERGROUND));
   }

@@ -1,6 +1,6 @@
 // Timetable geometry: where a trip is at a given second, as a pure function of the timetable
 // (transit is locked to the game clock; docs/m4-plan.md "Two clocks"). Unit-tested for accuracy.
-import { VF_UNDERGROUND, type TransitData } from '../data/transit';
+import { VF_HIGH, VF_UNDERGROUND, type TransitData } from '../data/transit';
 
 /** A vehicle shows at its first stop this long before departure (layover at the terminus), s. */
 export const PRESHOW_S = 60;
@@ -106,12 +106,16 @@ export function shapePoint(d: TransitData, s: number, dist: number, out: Float64
   segmentPoint(d, lo, dist, out);
 }
 
+/** Bits of a shape point's out[4]: underground; on a high deck (both ends of its segment). */
+export const PT_UNDER = 1;
+export const PT_HIGH = 2;
+
 function singlePoint(d: TransitData, a: number, out: Float64Array): void {
   out[0] = d.sx[a]!;
   out[1] = d.sy[a]!;
   out[2] = d.sz[a]!;
   out[3] = 0;
-  out[4] = d.svf[a]! & VF_UNDERGROUND ? 1 : 0;
+  out[4] = (d.svf[a]! & VF_UNDERGROUND ? PT_UNDER : 0) | (d.svf[a]! & VF_HIGH ? PT_HIGH : 0);
 }
 
 /**
@@ -167,5 +171,7 @@ function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array
   // a height only where both ends have one (deck, tunnel); a ramp end drapes onto the terrain
   out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * Math.min(Math.max(f, 0), 1);
   out[3] = Math.atan2(dz, dx);
-  out[4] = (d.svf[i]! | d.svf[i + 1]!) & VF_UNDERGROUND ? 1 : 0;
+  out[4] =
+    ((d.svf[i]! | d.svf[i + 1]!) & VF_UNDERGROUND ? PT_UNDER : 0) |
+    (d.svf[i]! & d.svf[i + 1]! & VF_HIGH ? PT_HIGH : 0);
 }

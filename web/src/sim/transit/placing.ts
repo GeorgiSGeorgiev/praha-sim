@@ -8,6 +8,7 @@ import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import { consistOf, MAX_SECTIONS } from './consists';
 import { TransitHold } from './hold';
+import { PT_HIGH, PT_UNDER } from './timetable';
 import { SPAWN_CLEAR_M, FRESH_MAX, ENTRY_BACK_M, ENTRY_STEP_M, ENTRY_LEN_M } from './state';
 
 /** Metro line 0 A, 1 B, 2 C: the line colour nearest the route's GTFS colour. */
@@ -44,11 +45,15 @@ export abstract class TransitPlace extends TransitHold {
       const s = dist - back;
       if (s < 0) break;
       this.cur.at(d, shape, s, pt);
-      if (pt[4]) return back === 0 ? dist : s; // underground: unseen
+      if (pt[4]! & PT_UNDER) return back === 0 ? dist : s; // underground: unseen
       if (w.window.zone(pt[0]!, pt[2]!) === ZONE_OUTSIDE) return dist; // past the buffer: as before
       if (!w.window.hidden(pt[0]!, pt[2]!)) continue;
       this.cur.at(d, shape, Math.max(0, s - ENTRY_LEN_M), pt);
-      if (!pt[4] && w.window.zone(pt[0]!, pt[2]!) !== ZONE_OUTSIDE && !w.window.hidden(pt[0]!, pt[2]!))
+      if (
+        !(pt[4]! & PT_UNDER) &&
+        w.window.zone(pt[0]!, pt[2]!) !== ZONE_OUTSIDE &&
+        !w.window.hidden(pt[0]!, pt[2]!)
+      )
         continue;
       this.lag[key] = back;
       if (back > 0) this.entered++;
@@ -162,9 +167,11 @@ export abstract class TransitPlace extends TransitHold {
       const drape = Number.isNaN(sp[o + 1]!);
       w.agents.set(slot, sp[o]!, drape ? 0 : sp[o + 1]!, sp[o + 2]!, sp[o + 3]!);
       const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_LEAVING);
-      w.agents.level[slot] = sp[o + 4] ? LEVEL_UNDER : LEVEL_GROUND;
+      const under = sp[o + 4]! & PT_UNDER;
+      w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
+      w.agents.high[slot] = sp[o + 4]! & PT_HIGH ? 1 : 0;
       w.agents.flags[slot] =
-        keep | (sp[o + 4] ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
+        keep | (under ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
       w.obstacles.update(slot); // the trips after it this tick see it where it now is
     }
     return n;
@@ -187,7 +194,7 @@ export abstract class TransitPlace extends TransitHold {
       const h = sp[o + 3]!;
       const x = sp[o]!;
       const z = sp[o + 2]!;
-      const lvl = sp[o + 4] ? LEVEL_UNDER : LEVEL_GROUND;
+      const lvl = sp[o + 4]! & PT_UNDER ? LEVEL_UNDER : LEVEL_GROUND;
       // with a margin at both ends: a car moving up behind or in front cannot stop in no distance
       const rx = x - Math.cos(h) * (len * 0.5 + SPAWN_CLEAR_M);
       const rz = z - Math.sin(h) * (len * 0.5 + SPAWN_CLEAR_M);

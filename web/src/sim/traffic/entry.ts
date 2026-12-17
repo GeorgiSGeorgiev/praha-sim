@@ -28,7 +28,8 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
   const { L, V, net } = c;
   if (!c.J.internal(n)) return true;
   // a vehicle standing on the inner link itself is in the way too
-  const nk = L.laneBase[n]! + targetLane(net, L, n, V.lane[i]!);
+  const ln = targetLane(net, L, c.J, V.link[i]!, n, V.lane[i]!);
+  const nk = L.laneBase[n]! + ln;
   if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
     const j = V.order[V.laneStart[nk]!]!;
     if (V.v[j]! < 2) return false;
@@ -36,7 +37,7 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
   if (V.next2[i] === -1) V.next2[i] = c.win.nextOf(w, V, i, n, c.hour);
   const m = V.next2[i]!;
   if (m < 0) return true;
-  const mk = L.laneBase[m]! + targetLane(net, L, m, targetLane(net, L, n, V.lane[i]!));
+  const mk = L.laneBase[m]! + targetLane(net, L, c.J, n, m, ln);
   if (V.laneStart[mk + 1]! <= V.laneStart[mk]!) return true;
   const j = V.order[V.laneStart[mk]!]!;
   const room = V.s[j]! - V.len[j]!;

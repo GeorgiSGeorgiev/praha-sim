@@ -8,7 +8,7 @@
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
-import { KIND, laneLength } from '../kinds';
+import { ARTIC_LEN, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
@@ -16,6 +16,9 @@ import type { Demand } from './demand';
 import { equilibriumSpeed, IDM } from './idm';
 import { collectLinks, LANE_W, linkPoint, linkXZ, segLevel, type Links } from './links';
 import type { Vehicles } from './vehicles';
+import { nearestLink } from './query';
+import { pickKind } from './mix';
+import { thinHidden } from './thin';
 
 /**
  * First lane cars use on link l: on a street with tram tracks and two or more lanes per direction the
@@ -27,8 +30,8 @@ export function carLane0(net: NetworkData, L: Links, l: number): number {
 
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
 export const SINK = -2;
-/** The longest road vehicle (m): a bus or truck straddling a node reaches this far back into the link. */
-const MAX_LEN_M = 12;
+/** The longest road vehicle (m): an articulated lorry straddling a node reaches this far back into the link. */
+const MAX_LEN_M = ARTIC_LEN;
 const SPAWN_TRIES = 3;
 /** The shortest road vehicle (m, a car): trySpawn keeps a vehicle's length and more off the link's start. */
 const MIN_LEN_M = 4;
@@ -236,20 +239,8 @@ export class TrafficWindow {
     return (Math.imul(key + 1, 2654435761) >>> 8) / 16777216;
   }
 
-  /**
-   * Vehicle mix on central streets (delivery_profiles.yaml vehicle-mix-prague: 2.06 % lorries counted
-   * by TSK, the split and the van share are estimates): vans 7.5 %, 3.5 t box trucks 1.5 %, rigid
-   * lorries 0.7 % (7.5 t) and 0.9 % (12–18 t), articulated 0.3 %, taxis 5 %.
-   */
   private pickKind(w: SimWorld): number {
-    const r = w.rng.next();
-    if (r < 0.841) return KIND.car;
-    if (r < 0.916) return KIND.van;
-    if (r < 0.966) return KIND.taxi;
-    if (r < 0.981) return KIND.truck35;
-    if (r < 0.988) return KIND.truck;
-    if (r < 0.997) return KIND.truck18;
-    return KIND.tractor;
+    return pickKind(w.rng.next());
   }
 
   /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */
@@ -353,31 +344,9 @@ export class TrafficWindow {
   spawnNear(w: SimWorld, V: Vehicles, owner: number, kind: number, x: number, z: number): boolean {
     const net = this.net;
     const L = this.L;
-    let best = 40 * 40;
-    let bl = -1;
-    let bs = 0;
-    for (let l = 0; l < L.n; l += 2) {
-      const e = l >> 1;
-      if (!L.valid[l] && !L.valid[l + 1]) continue;
-      let acc = 0;
-      for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]! - 1; k++) {
-        const ax = net.vx[k]!;
-        const az = net.vz[k]!;
-        const dx = net.vx[k + 1]! - ax;
-        const dz = net.vz[k + 1]! - az;
-        const len2 = dx * dx + dz * dz || 1;
-        const u = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2));
-        const d2 = (ax + u * dx - x) ** 2 + (az + u * dz - z) ** 2;
-        if (d2 < best) {
-          best = d2;
-          bl = L.valid[l] ? l : l + 1;
-          bs = acc + u * Math.sqrt(len2);
-        }
-        acc += Math.sqrt(len2);
-      }
-    }
-    if (bl < 0) return false;
-    if (bl & 1) bs = L.length[bl]! - bs; // the reverse link runs from the edge's far end
+    if (!nearestLink(net, L, x, z, 40, this.pt)) return false;
+    const bl = this.pt[0]!;
+    const bs = this.pt[1]!;
     const len = laneLength(kind);
     const s = Math.min(Math.max(bs, len), L.length[bl]!);
     const lane = carLane0(net, L, bl);
@@ -430,38 +399,9 @@ export class TrafficWindow {
     }
   }
 
-  /**
-   * Over budget: remove vehicles hidden in the buffer (never in view), on the smallest roads first.
-   * Two passes: count the hidden vehicles per class and share the excess out from class 9 down, then
-   * remove that many per class.
-   */
+  /** Over budget: remove vehicles hidden in the buffer (thin.ts). */
   private thin(w: SimWorld, V: Vehicles): void {
-    const L = this.L;
-    const q = this.quota;
-    const pos = w.agents.pos;
-    q.fill(0);
-    for (let i = 0; i < V.n; i++) {
-      if (!V.alive[i]) continue;
-      const o = V.slot[i]! * 4;
-      if (w.window.hidden(pos[o]!, pos[o + 2]!)) q[L.cls[V.link[i]!]!]!++;
-    }
-    let excess = V.live - this.budget;
-    for (let cls = 9; cls >= 0; cls--) {
-      const take = Math.min(q[cls]!, Math.max(excess, 0));
-      q[cls] = take;
-      excess -= take;
-    }
-    for (let i = 0; i < V.n; i++) {
-      if (!V.alive[i]) continue;
-      const cls = L.cls[V.link[i]!]!;
-      if (q[cls]! <= 0) continue;
-      const slot = V.slot[i]!;
-      if (!w.window.hidden(pos[slot * 4]!, pos[slot * 4 + 2]!)) continue;
-      q[cls]!--;
-      w.agents.despawn(slot, false);
-      V.remove(i);
-      this.thinned++;
-    }
+    this.thinned += thinHidden(w, V, this.L, this.quota, this.budget);
   }
 
   stats(): Record<string, number> {

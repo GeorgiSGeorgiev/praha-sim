@@ -1,8 +1,12 @@
 # M4 report: Simulation core
 
-_Written 2026-12-10, at the end of the user's fourth traffic report round. Sources: `docs/m4-plan.md` (the plan of record), ARCHITECTURE §8 and §11, `docs/STATUS.md`, `docs/efficiency-log.md`, CI history, and probe measurements taken on 2026-12-10 (Edge on the dev PC, Intel UHD 630; pilot area)._
+_Final numbers after the clean-up round (2026-12-16/17) are in section 7; sections 1–6 were written 2026-12-10, at the end of the user's fourth traffic report round. Sources: `docs/m4-plan.md` (the plan of record), ARCHITECTURE §8 and §11, `docs/STATUS.md`, `docs/efficiency-log.md`, CI history, and probe measurements taken on 2026-12-10 (Edge on the dev PC, Intel UHD 630; pilot area)._
 
 ## 1. Verdict
+
+**After the clean-up round (section 7): M4 can close.** Its "done when" criteria are met, CI time is back under 10 minutes, and cars inside trams and phone-view pop-ins are fixed. Three budgets stay missed and move to M5 as its first items: frame time on Medium (28.9 ms), the sim tick (12.5 ms), and macro calibration (34 %).
+
+The verdict as written on 2026-12-10:
 
 **M4's "done when" criteria are met:**
 - The Playwright pan test counts zero pop-ins (local, and on CI from e4046d9 on).
@@ -181,3 +185,31 @@ The criteria are met, so M4 can be closed. Three items should go first in M5, be
 3. Cars inside trams: find who drives into whom. Incidents feed M5's enforcement, so false collisions matter there.
 
 Macro calibration can run in parallel as its own session.
+
+## 7. Clean-up round (2026-12-16/17): final numbers
+
+Measured with `npm run perf -- --tiers medium` (25 viewpoints, Edge on the dev PC's Intel UHD 630, 2026-12-17) unless noted. Commits 4ba44b9..4ac71c7.
+
+| Item | Before (2026-12-10) | After | Status |
+|---|---|---|---|
+| Frame time on Medium, mean of means | 32.9 ms (before M4: 25.66) | **28.9 ms** (20.7–37.5 per view) | Better, still **missed** (16.7 ms for 60 fps; +3.3 ms over pre-M4, agents ≈ 2.5 ms of it) |
+| Sim tick, perf mean | 15.1 ms | **12.5 ms** (7.0–16.8 per view) | Better, still **missed** (8 ms) |
+| One-off tram stop-line build at load | ~210 ms in one tick | laid over the first ticks, 40 % faster, identical lines | Met |
+| CI time | 14–20 min | **8 min 13 s** with the data cache hit (a commit touching `pipeline/` or `data/curated/` rebuilds the data) | Met |
+| Cars inside a tram, bus or train (1×, 4 views) | 547–941 a minute | **7–18** a minute | Better; the rest are trams or buses arriving onto cars standing on the track |
+| Car–person touches logged as incidents | ~10 a minute | not re-measured | **Open** |
+| Pedestrian pop-ins on a phone view | ~1–2 a second | **0** (counter warm-up fixed; new e2e phone pan test) | Met |
+| Buses and trams fading in at a terminus in view | — | unchanged | **Open**: arrival and departure stops differ and the loop between them is on no GTFS shape |
+| Files over ~400 lines (sim, `pack/lines.py`, `14_pack.py`) | 5 | split; probes moved to `web/tests/e2e/tools/` | Met (left: `pack/grading.py` 826, `pack/steps.py` 954) |
+| Macro calibration | 34 % within ±25 % | 34 % (11 of 32 sections; median model/count 1.106) | **Missed**, not worked on |
+| Draw calls | ≤ 311 | ≤ 310 | Met |
+| JS heap | ≤ 892 MB | ≤ 1053 MB | Met (more cars on the reopened streets) |
+
+**What moved the numbers.**
+- Frame: the terrain and the context ground were drawn before the buildings, so every ground pixel behind a house was lit and shadowed, then painted over. Drawing them after the opaque meshes (render order 0.5 and 0.75) saved 4.7 ms in an A/B on the same build, with a pixel-identical scene. A terrain merge and a cheaper terrain shader were tried and dropped (no gain on top).
+- Sim tick: precomputed lane points, cached link lists and densities, cheaper spawn tests, shape cursors, far trams skipped. The tick then rose again by design: the editor's "closed" mark used edge flag 128, which the pipeline also uses for narrow streets, so 4,462 of 11,787 pilot edges had been shut to cars since 2026-12-04. Reopening them made cars stop vanishing over the Muzeum tunnels (user item 8.6) and raised Národní from 2,417 to 3,812 vehicles.
+
+**User item 8 (visual bugs, 2026-12-16).**
+- Done: 0 debugging (right-click coordinates, `simQuery('link:…' | 'links-near:…')`, `pp deck-profile` by point with graded and footway profiles); 1 coordinates; 6 cars vanishing over the tunnels; 7 Nuselský most paths (lines along a bridge keep its deck: steep lens segments at Nusle 323 → 11, pilot 5,077 → 3,855); 9 Jiráskův most outline (75 long straight bridges get parallel sides).
+- Not done: 2 Bubny rail bridge into houses; 3 the footbridge V-dip (Štvanická lávka's packed profile is smooth, the spot was not found from the description); 4 Karlín hump and the red car; 5 the main station's terrace wall piece; 8 Smíchov track humps: the cause is traced (a terrain-step terrace at 201.5 m lifts the north half of the track bed, graded at 197.3 m, west of the Železniční most), not fixed. Flattening tracks like streets was tried and reverted: it raised the pilot's track hump samples from 884 to 1,080.
+

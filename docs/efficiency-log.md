@@ -608,3 +608,14 @@ Track whether that actually happens.
 - Helped: per-tick position traces showed the pacing as a 5-tick sawtooth, which pointed straight at the kerb-vs-waiting-spot mismatch
 - Hurt / missing: the pop counter counts only unfaded pop-ins, so vehicles dissolving in mid-street (what the user sees) needed a separate appear/vanish probe
 - Setup change proposed: count in-view fade-ins (FLAG_SOURCE) next to pop-ins in the pop counter; move the probes into `web/tests/e2e/tools/`
+
+### 2026-12-16/17 — M4 — clean-up round (frame time, sim tick, CI, cars in trams, pop-ins, code health, user item 8)
+- Outcome: partial — frame 32.9 → 28.9 ms and sim tick 15.1 → 12.5 ms (both still over budget), CI 8 min 13 s on a cache hit, cars inside trams 547–941 → 7–18 a minute, phone pop-ins 0, files split; user item 8: 5 of 10 done (0, 1, 6, 7, 9), 8 traced not fixed, 2–5 open; calibration untouched (34 %)
+- Main session tokens / cost: n/a (the session hit the usage limit once)
+- Subagents: none
+- Files read (approx.): 60; large reads avoided via: `pp inspect`, `pp deck-profile` (extended to take a point and print graded profiles), `pp stats` report counters, in-page probes (lens segment dump, ground profiles, `links-near`)
+- Rework: the pack was rebuilt 6 times (each ~6 min) while tuning the bridge outline rule (all-parallel → length share; widest band → typical edges; uneven limit 1.3 → 1.5); track flattening was built, measured worse (track humps 884 → 1,080) and reverted; a first commit was pushed before reading a failed local e2e run (smoke starved by parallel suites; passed alone)
+- Helped: A/B frame profiling with alternating builds (`frameprof.mjs`); the 14_pack report listing which outlines were straightened or left, and why; `links-near` showing the flag-128 clash at once
+- Hurt / missing: user screenshots without coordinates (the right-click copy now exists); two ad-hoc scripts reading `data/build` were refused (correctly), so diagnostics had to become `pp` subcommands or report counters first; a foreign Edge instance distorted early timings
+- Setup change proposed: report counters for every geometric rule that can silently skip (done for deck outlines); ask the user for right-click coordinates with every visual bug report
+

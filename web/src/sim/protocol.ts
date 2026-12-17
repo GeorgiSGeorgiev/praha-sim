@@ -56,6 +56,7 @@ export interface SimDataUrls {
   transit?: string;
   macro?: string;
   peds?: string;
+  logistics?: string;
 }
 
 /**

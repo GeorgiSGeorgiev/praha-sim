@@ -19,7 +19,7 @@ import { equilibriumSpeed, IDM } from './idm';
 import { collectLinks, LANE_W, linkPoint, linkXZ, segLevel, type Links } from './links';
 import type { Vehicles } from './vehicles';
 import { nearestLink } from './query';
-import { pickKind } from './mix';
+import { Mix } from './mix';
 import { thinHidden } from './thin';
 
 /**
@@ -65,6 +65,8 @@ export class TrafficWindow {
   private thinned = 0;
   private sourced = 0;
   private turn = 0;
+  /** Vehicle kinds by hour (traffic/index.ts sets the logistics data and the hour). */
+  mix = new Mix();
   /** Lorry permits for the truck zones (made with the first vehicle). */
   freight: Freight | null = null;
   /** Trailers of articulated lorries (made with the first one). */
@@ -231,7 +233,7 @@ export class TrafficWindow {
   }
 
   private pickKind(w: SimWorld): number {
-    return pickKind(w.rng.next());
+    return this.mix.pick(w.rng.next());
   }
 
   /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */

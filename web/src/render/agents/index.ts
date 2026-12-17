@@ -73,7 +73,13 @@ export class Agents {
     this.sim = new SimClient(
       SIM_SEED,
       tier.agentBudget,
-      { network: abs(g.network), transit: abs(g.transit), macro: abs(g.macro), peds: abs(g.peds) },
+      {
+        network: abs(g.network),
+        transit: abs(g.transit),
+        macro: abs(g.macro),
+        peds: abs(g.peds),
+        logistics: abs(g.logistics),
+      },
       time,
       speed,
     );

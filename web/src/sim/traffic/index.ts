@@ -6,6 +6,8 @@
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
+import { Mix } from './mix';
+import { fetchLogistics, type LogisticsData } from '../data/logistics';
 import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
@@ -49,6 +51,8 @@ export class TrafficSystem implements SimSystem {
   /** The world during parkingTick (for the launch callback, which must not be a per-tick closure). */
   private world: SimWorld | null = null;
   private hour = 8;
+  /** logistics.json (vehicle mix and delivery hours), null until loaded. */
+  logistics: LogisticsData | null = null;
   private hourTick = -1000;
   private readonly pt = new Float64Array(5);
   private stepper: Stepper | null = null;
@@ -161,6 +165,15 @@ export class TrafficSystem implements SimSystem {
         console.warn('macro flows not loaded (class profile used)', err);
       }
     }
+    if (w.data.logistics) {
+      try {
+        this.logistics = await fetchLogistics(w.data.logistics);
+        if (this.window) this.window.mix = new Mix(this.logistics);
+        this.hourTick = -1000;
+      } catch (err) {
+        console.warn('logistics data not loaded (default mix)', err);
+      }
+    }
   }
 
   setNetwork(net: NetworkData, budget: number, parked = 0): void {
@@ -182,6 +195,7 @@ export class TrafficSystem implements SimSystem {
     this.signals = new Signals(net, links, this.junctions);
     this.path = new TurnPath(net, links);
     this.window = new TrafficWindow(net, links, this.demand, budget);
+    this.window.mix = new Mix(this.logistics);
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     // agent time carries over a rebuild (the signal cycles go on)
     const t = this.stepper?.t ?? 0;
@@ -200,6 +214,7 @@ export class TrafficSystem implements SimSystem {
       this.hour = pp.hours;
       this.window.freight ??= new Freight(w.agents.capacity);
       this.window.freight.setTime(pp.year, pp.month, pp.day, pp.hours);
+      this.window.mix.setHour(pp.hours);
       this.hourTick = w.tick;
     }
     let t0 = performance.now();

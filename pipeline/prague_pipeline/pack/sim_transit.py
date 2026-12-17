@@ -237,5 +237,13 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
             "with_lead": int(sum(v > 1.0 for v in snapper.tram_lead_m)),
             "mean_m": round(float(np.mean(snapper.tram_lead_m)), 1) if snapper.tram_lead_m else 0.0,
         },
+        # bus and trolleybus shapes continued along the roads at both ends (M5: a bus no longer
+        # dissolves at a terminus in view)
+        "bus_run_on": {
+            "shapes": len(snapper.bus_run_m),
+            "with_run_out": int(sum(v > 1.0 for v in snapper.bus_run_m)),
+            "with_lead": int(sum(v > 1.0 for v in snapper.bus_lead_m)),
+            "mean_run_out_m": round(float(np.mean(snapper.bus_run_m)), 1) if snapper.bus_run_m else 0.0,
+        },
     }
     return blob, names_bytes, counts

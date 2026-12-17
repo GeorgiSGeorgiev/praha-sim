@@ -20,10 +20,18 @@ TURN_MIN_COS = 0.5  # a junction is passed only onto a track turning less than 6
 
 
 class TrackWalker:
-    """Walks the segments of a LineIndex from a point in a direction (segments meet at shared vertices)."""
+    """Walks the segments of a LineIndex from a point in a direction (segments meet at shared vertices).
+    `radius`: how far the start may lie from a segment. With `oneway` (per way of the index, 1 = one-way
+    along its geometry, as 06 edges) a segment is never walked against its way's direction (roads)."""
 
-    def __init__(self, index: LineIndex):
+    def __init__(self, index: LineIndex, radius: float = START_RADIUS_M, oneway: np.ndarray | None = None):
         self.a, self.b, self.tree = index.a, index.b, index.tree
+        self.radius = radius
+        self.one = (
+            np.asarray(oneway)[index.way].astype(int) == 1
+            if oneway is not None
+            else np.zeros(len(self.a), bool)
+        )
         ka = np.rint(self.a * 100).astype(np.int64)
         kb = np.rint(self.b * 100).astype(np.int64)
         self.key_a = ka[:, 0] * 4_000_000_007 + ka[:, 1]
@@ -38,12 +46,12 @@ class TrackWalker:
         if self.tree is None:
             return None
         best: tuple[float, int, bool, np.ndarray] | None = None
-        for s in self.tree.query(shapely.points(p), predicate="dwithin", distance=START_RADIUS_M).tolist():
+        for s in self.tree.query(shapely.points(p), predicate="dwithin", distance=self.radius).tolist():
             ab = self.b[s] - self.a[s]
             ln = float(np.hypot(*ab))
             u = ab / ln
             c = float(u @ d)
-            if abs(c) < START_MIN_COS:
+            if abs(c) < START_MIN_COS or (self.one[s] and c < 0):
                 continue
             t = min(max(float((p - self.a[s]) @ u) / ln, 0.0), 1.0)
             q = self.a[s] + t * ab
@@ -80,6 +88,8 @@ class TrackWalker:
                 if s2 in seen:
                     continue
                 f2 = (e & 1) == 0  # leaving from its a end: along it
+                if self.one[s2] and not f2:
+                    continue
                 far = self.b[s2] if f2 else self.a[s2]
                 u = far - end
                 ln = float(np.hypot(*u))

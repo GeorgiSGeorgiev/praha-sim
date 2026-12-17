@@ -27,6 +27,10 @@ FAMILY_OF_MODE = {TRAM: "tram", RAIL: "rail", FUNICULAR: "rail", METRO: "subway"
 # trams come in from behind their first stop and drive on past their last one along the tracks this
 # far (transit/extend.py): a terminus in view showed them appear and vanish at the stop (M5 part 1)
 TRAM_RUN_M = 400.0
+# buses likewise along the drivable roads (never against a one-way street), from a shape end within
+# BUS_START_M of a road centreline (GTFS bus shapes follow the centreline, not the kerb lane)
+BUS_RUN_M = 400.0
+BUS_START_M = 8.0
 
 
 @dataclass
@@ -85,7 +89,9 @@ class ShapeSnapper:
                 line=np.array([mp.line_letter(v) or "" for v in r["name"]], dtype=object),
             )
         edges = read_layer(
-            gpkg, "edges", columns=["highway", "oneway", "lanes_fwd", "lanes_bwd", "width_m", "tunnel"]
+            gpkg,
+            "edges",
+            columns=["highway", "oneway", "lanes_fwd", "lanes_bwd", "width_m", "tunnel", "class_id"],
         )
         self.lanes = snap.LaneModel(
             edges.geometry.to_numpy(),
@@ -98,6 +104,14 @@ class ShapeSnapper:
         self.totals = Totals()
         self.tram_walker = TrackWalker(self.family["tram"])
         self.tram_lead_m: list[float] = []
+        # buses run on along roads a bus may use (class <= 7: no service ways, living streets or paths)
+        road = (edges["class_id"].to_numpy() <= 7) | (edges["highway"] == "busway").to_numpy()
+        r = edges[road]
+        self.road_walker = TrackWalker(
+            snap.LineIndex(r.geometry.to_numpy()), BUS_START_M, r["oneway"].to_numpy(dtype=int)
+        )
+        self.bus_lead_m: list[float] = []
+        self.bus_run_m: list[float] = []
         ctx.log.info(
             "[%s] transit snap: tram %d, rail %d, subway %d, road %d segments",
             ctx.area.name, *(len(self.family[k]) for k in ("tram", "rail", "subway")), len(self.lanes.index),
@@ -115,6 +129,10 @@ class ShapeSnapper:
                 xy, idx, right_hand=False, radius=snap.RAIL_RADIUS_M, service=idx.attrs["service"]
             )
         elif mode in (BUS, TROLLEYBUS):
+            n0 = float(np.hypot(*np.diff(xy, axis=0).T).sum())
+            xy, lead = extend_shape(xy, self.road_walker, BUS_RUN_M)
+            self.bus_lead_m.append(lead)
+            self.bus_run_m.append(float(np.hypot(*np.diff(xy, axis=0).T).sum()) - n0 - lead)
             sn, off, _ = snap.offset_shape(xy, self.lanes)
             t.offset_sum += float(off.sum())
             t.offset_n += len(off)
@@ -126,11 +144,16 @@ class ShapeSnapper:
         if mode in (TRAM, RAIL):
             t.add(t.km_snapped, mode, on)
         if len(sn.xy) < 2 or sn.s_new[-1] < 1.0:
+            if mode in (BUS, TROLLEYBUS) and self.bus_lead_m[-1] > 0:  # stops measured from the GTFS start
+                arc = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
+                return xy, Maps(arc - self.bus_lead_m[-1], arc)
             return xy, None
         if mode == TRAM:
             ext, lead = extend_shape(sn.xy, self.tram_walker, TRAM_RUN_M)
             self.tram_lead_m.append(lead)
             return ext, Maps(sn.s_old, sn.s_new + lead)
+        if mode in (BUS, TROLLEYBUS):  # the arcs of the extended shape, less the lead-in: the GTFS ones
+            return sn.xy, Maps(sn.s_old - self.bus_lead_m[-1], sn.s_new)
         return sn.xy, Maps(sn.s_old, sn.s_new)
 
     def process_metro_in(self, xy: np.ndarray) -> np.ndarray:

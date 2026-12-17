@@ -71,9 +71,25 @@ import {
   OPT_TAXI,
   trainShape,
   tramShape,
-  truckShape,
   vanShape,
 } from './vehicle-shapes';
+import {
+  ambulanceParts,
+  lightTruckShape,
+  OPT_AMBULANCE,
+  OPT_BEACON,
+  OPT_BLADE,
+  OPT_CARGO,
+  OPT_COMPACTOR,
+  OPT_FLATBED,
+  OPT_GRITTER,
+  OPT_POLICE,
+  policeParts,
+  rigidShape,
+  sweeperShape,
+  tractorShape,
+  trailerShape,
+} from './service-shapes';
 import {
   carSignalShape,
   pedSignalShape,
@@ -96,6 +112,14 @@ const CAR_COLORS = (() => {
   return out;
 })();
 
+/** Kinds painted from CAR_COLORS by id (cars, taxis' bodies, lorry cabs and trailer rails). */
+const PAINTED = (() => {
+  const p = new Uint8Array(256);
+  for (const k of [KIND.car, KIND.taxi, KIND.truck, KIND.truck35, KIND.truck18, KIND.tractor, KIND.trailer])
+    p[k] = 1;
+  return p;
+})();
+
 export interface AgentLayerOptions {
   /** Agents dissolve out towards this camera distance (m). */
   draw: number;
@@ -113,7 +137,11 @@ const BODY_BOTH = OPT_BODY_FRONT | OPT_BODY_REAR;
 type DetailKey =
   | 'car'
   | 'van'
-  | 'truck'
+  | 'rigid'
+  | 'truck35'
+  | 'tractor'
+  | 'trailer'
+  | 'sweeper'
   | 'bus'
   | 'tram'
   | 't3'
@@ -182,9 +210,13 @@ export class AgentLayer {
     const L = (k: number) => KIND_LOOK[k]!;
     const cap = Math.min(capacity, 4096);
     this.detail = {
-      car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car))),
-      van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van))),
-      truck: new ModelBatch(cap, 'agents-d-truck', truckShape(L(KIND.truck))),
+      car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
+      van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
+      rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
+      truck35: new ModelBatch(cap, 'agents-d-truck35', lightTruckShape(L(KIND.truck35))),
+      tractor: new ModelBatch(cap, 'agents-d-tractor', tractorShape(L(KIND.tractor))),
+      trailer: new ModelBatch(cap, 'agents-d-trailer', trailerShape(L(KIND.trailer))),
+      sweeper: new ModelBatch(cap, 'agents-d-sweeper', sweeperShape(L(KIND.sweeper))),
       bus: new ModelBatch(cap, 'agents-d-bus', busShape(L(KIND.bus))),
       tram: new ModelBatch(cap, 'agents-d-tram', tramShape(L(KIND.tram))),
       t3: new ModelBatch(cap, 'agents-d-t3', t3Shape(L(KIND.tramT3))),
@@ -213,7 +245,17 @@ export class AgentLayer {
     set(KIND.car, D.car);
     set(KIND.taxi, D.car, OPT_TAXI);
     set(KIND.van, D.van);
-    set(KIND.truck, D.truck);
+    set(KIND.police, D.car, OPT_POLICE);
+    set(KIND.ambulance, D.van, OPT_AMBULANCE);
+    set(KIND.truck, D.rigid, OPT_CARGO);
+    set(KIND.truck18, D.rigid, OPT_CARGO);
+    set(KIND.garbage, D.rigid, OPT_COMPACTOR | OPT_BEACON);
+    set(KIND.gritter, D.rigid, OPT_GRITTER | OPT_BLADE | OPT_BEACON);
+    set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
+    set(KIND.truck35, D.truck35);
+    set(KIND.tractor, D.tractor);
+    set(KIND.trailer, D.trailer);
+    set(KIND.sweeper, D.sweeper);
     set(KIND.bus, D.bus);
     set(KIND.trolleybus, D.bus, OPT_POLES);
     set(KIND.tram, D.tram, OPT_PANTO | BODY_BOTH);
@@ -418,7 +460,8 @@ export class AgentLayer {
         continue;
       }
       // vehicles: detailed near, boxes out to the draw distance (no sprites)
-      const paint = k === KIND.car || k === KIND.taxi;
+      // cars and the cabs of lorries in common paint colours; far boxes of lorries in their body colour
+      const paint = PAINTED[k] === 1;
       const colors = paint ? CAR_COLORS : this.colors;
       const ci = paint ? id & 7 : k;
       const det = this.kindDetail[k];
@@ -429,7 +472,8 @@ export class AgentLayer {
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;
         if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
-        else (paint ? this.cars : this.models).push(look, x, y, z, h, colors, ci, fd, f, lit);
+        else if (k === KIND.car || k === KIND.taxi) this.cars.push(look, x, y, z, h, colors, ci, fd, f, lit);
+        else this.models.push(look, x, y, z, h, this.colors, k, fd, f, lit);
       }
     }
     this.models.commit();

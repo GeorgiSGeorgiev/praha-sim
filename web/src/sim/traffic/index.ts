@@ -5,7 +5,7 @@
 // out of and into spaces keeping their agent id.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
-import { kindLook } from '../kinds';
+import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
@@ -258,7 +258,7 @@ export class TrafficSystem implements SimSystem {
     const V = this.veh!;
     const P = this.parking!;
     const kind = P.spKind[k]!;
-    const len = kindLook(kind).length;
+    const len = laneLength(kind);
     const lane = L.lanes[l]! - 1;
     const s = P.spS[k]! + len / 2;
     if (V.live >= V.cap || !this.window!.roomAt(V, l, lane, s, len, 10)) return false;
@@ -332,6 +332,7 @@ export class TrafficSystem implements SimSystem {
         veh: this.veh!,
         path: this.path!,
         parking: this.parking,
+        win: this.window!,
         pt: this.pt,
         counters: this.counters,
         remove: this.removeW,

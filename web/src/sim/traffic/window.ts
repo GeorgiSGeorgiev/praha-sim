@@ -8,7 +8,8 @@
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
-import { KIND, kindLook } from '../kinds';
+import { KIND, laneLength } from '../kinds';
+import { Hitches } from './hitch';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
@@ -60,6 +61,8 @@ export class TrafficWindow {
   private thinned = 0;
   private sourced = 0;
   private turn = 0;
+  /** Trailers of articulated lorries (made with the first one). */
+  hitches: Hitches | null = null;
   /** Per road class: how many hidden vehicles to thin this tick. */
   private readonly quota = new Int32Array(10);
 
@@ -233,9 +236,20 @@ export class TrafficWindow {
     return (Math.imul(key + 1, 2654435761) >>> 8) / 16777216;
   }
 
+  /**
+   * Vehicle mix on central streets (delivery_profiles.yaml vehicle-mix-prague: 2.06 % lorries counted
+   * by TSK, the split and the van share are estimates): vans 7.5 %, 3.5 t box trucks 1.5 %, rigid
+   * lorries 0.7 % (7.5 t) and 0.9 % (12–18 t), articulated 0.3 %, taxis 5 %.
+   */
   private pickKind(w: SimWorld): number {
     const r = w.rng.next();
-    return r < 0.84 ? KIND.car : r < 0.92 ? KIND.van : r < 0.97 ? KIND.taxi : KIND.truck;
+    if (r < 0.841) return KIND.car;
+    if (r < 0.916) return KIND.van;
+    if (r < 0.966) return KIND.taxi;
+    if (r < 0.981) return KIND.truck35;
+    if (r < 0.988) return KIND.truck;
+    if (r < 0.997) return KIND.truck18;
+    return KIND.tractor;
   }
 
   /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */
@@ -267,7 +281,7 @@ export class TrafficWindow {
       )
         continue;
       const kind = this.pickKind(w);
-      const vlen = kindLook(kind).length;
+      const vlen = laneLength(kind);
       const room = Math.min(spacing, 30);
       if (s < vlen + IDM.s0 + 2) continue;
       if (!this.roomAt(V, l, lane, s, vlen, room)) continue;
@@ -301,10 +315,10 @@ export class TrafficWindow {
     this.lastSource[l] = this.t;
     const kind = this.pickKind(w);
     const kerb = L.lanes[l]! - 1;
-    linkPoint(this.net, L, l, kindLook(kind).length, L.offset0[l]! + kerb * LANE_W, 0, this.pt);
+    linkPoint(this.net, L, l, laneLength(kind), L.offset0[l]! + kerb * LANE_W, 0, this.pt);
     if (!w.window.hidden(this.pt[0]!, this.pt[2]!)) return;
-    if (!this.roomAt(V, l, kerb, 0, kindLook(kind).length, 8) || this.transitNear(w, l, this.pt)) return;
-    this.spawnAt(w, V, owner, kind, l, kerb, kindLook(kind).length, 2, FLAG_SOURCE);
+    if (!this.roomAt(V, l, kerb, 0, laneLength(kind), 8) || this.transitNear(w, l, this.pt)) return;
+    this.spawnAt(w, V, owner, kind, l, kerb, laneLength(kind), 2, FLAG_SOURCE);
     this.sourced++;
   }
 
@@ -364,7 +378,7 @@ export class TrafficWindow {
     }
     if (bl < 0) return false;
     if (bl & 1) bs = L.length[bl]! - bs; // the reverse link runs from the edge's far end
-    const len = kindLook(kind).length;
+    const len = laneLength(kind);
     const s = Math.min(Math.max(bs, len), L.length[bl]!);
     const lane = carLane0(net, L, bl);
     if (V.live >= V.cap || !this.roomAt(V, bl, lane, s, len, len + 2)) return false;
@@ -397,7 +411,7 @@ export class TrafficWindow {
     V.lane[i] = lane;
     V.s[i] = s;
     V.v[i] = v;
-    V.len[i] = kindLook(kind).length;
+    V.len[i] = laneLength(kind);
     V.v0f[i] = 0.85 + w.rng.next() * 0.3;
     V.lat[i] = L.offset0[l]! + lane * LANE_W;
     linkPoint(this.net, L, l, s, V.lat[i]!, 0, this.pt);
@@ -410,6 +424,10 @@ export class TrafficWindow {
     if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
     // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
     w.obstacles.update(slot);
+    if (kind === KIND.tractor) {
+      this.hitches ??= new Hitches(w.agents.capacity);
+      this.hitches.attach(w, owner, slot);
+    }
   }
 
   /**

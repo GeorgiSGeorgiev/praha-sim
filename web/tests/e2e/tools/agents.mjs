@@ -3,6 +3,7 @@
 // Usage (in web/, with `npm run preview` on BASE, default http://localhost:4173):
 //   node tests/e2e/tools/agents.mjs <outdir> <x> <z> "<kinds, e.g. 1,12,41,20>" [count] [dist] ["?query"]
 // Kinds: sim/kinds.ts (1 car, 10 bus, 12 tram, 41/42 tram cab sections, 20–28 people).
+// SPAWN="70,71,…" spawns one vehicle of each kind near the point first.
 // VP=phone uses a Pixel 7 viewport; GPU=0 uses SwiftShader (slow). CROP=3 keeps the middle third
 // (the camera stays ≥ 30 m away, so people are small).
 import { chromium, devices } from '@playwright/test';
@@ -32,7 +33,22 @@ await page.goto(new URL(query, base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
 await page.evaluate(([x, z]) => window.__praha.look(x, z, 220, 200, 40), [Number(xs), Number(zs)]);
+// SPAWN="70,71": one vehicle of each kind on the roads around the point (models the mix lacks)
+// at the same road point, 7 s apart (each drives off first), then the clock pauses for the shots
+const spawn = (process.env.SPAWN ?? '').split(',').filter(Boolean);
 await page.waitForTimeout(8000); // the window fills
+const spawned = () => page.evaluate(() => window.__praha.sim().stats?.systems?.traffic?.spawnedByEditor ?? 0);
+for (const k of spawn) {
+  // the road point may be taken by a car: retry until the spawn counter moves
+  for (let tries = 0; tries < 12; tries++) {
+    const before = await spawned();
+    await page.evaluate(([k, x, z]) => window.__praha.spawn(k, x, z), [Number(k), Number(xs), Number(zs)]);
+    await page.waitForTimeout(1000);
+    if ((await spawned()) > before) break;
+  }
+  await page.waitForTimeout(6000); // it starts from rest: room for the next
+}
+if (spawn.length) await page.evaluate(() => window.__praha.setSpeed(0));
 const found = await page.evaluate(([k, n]) => window.__praha.agents(k, n), [kinds, Number(countArg) * 3]);
 const shots = [];
 const used = [];

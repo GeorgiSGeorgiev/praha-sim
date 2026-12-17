@@ -9,6 +9,11 @@ import { segLevel } from './links';
 import { steerHeading, TURN_R, type TurnPath } from './path';
 import type { Parking } from './parking';
 import { senses, type Vehicles } from './vehicles';
+import type { TrafficWindow } from './window';
+import { KIND, KIND_LOOK } from '../kinds';
+
+/** An articulated lorry's tractor: its middle is this far behind its front (the lane length is the whole combination). */
+const TRACTOR_HALF = KIND_LOOK[KIND.tractor]!.length / 2;
 
 const STUCK_S = 90;
 /**
@@ -29,6 +34,7 @@ export interface PlaceCtx {
   veh: Vehicles;
   path: TurnPath;
   parking: Parking | null;
+  win: TrafficWindow;
   pt: Float64Array;
   counters: {
     despawnOutside: number;
@@ -77,7 +83,8 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used
     // to be placed at s, so every vehicle was drawn half a length ahead of where the simulation had it:
     // over the stop line into the junction while waiting, and into the one in front in a queue's turn
-    const mid = V.s[i]! - V.len[i]! / 2;
+    const tractor = V.kind[i] === KIND.tractor;
+    const mid = V.s[i]! - (tractor ? TRACTOR_HALF : V.len[i]! / 2);
     if (V.prev[i]! >= 0 && mid > TURN_R) V.prev[i] = -1;
     path.point(l, mid, V.lat[i]!, V.lane[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
     V.hint[i] = pt[4]!;
@@ -101,7 +108,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // (a transit body reaching more than INSIDE_DEPTH_M into its footprint; its middle alone missed a
     // car standing inside the end of a tram)
     const ih = pt[3]!;
-    const ilen = V.len[i]!;
+    const ilen = tractor ? 2 * TRACTOR_HALF : V.len[i]!;
     const irx = pt[0]! - Math.cos(ih) * ilen * 0.5;
     const irz = pt[2]! - Math.sin(ih) * ilen * 0.5;
     const ilvl = segLevel(net, l, pt[4]!);
@@ -191,6 +198,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const lvl = segLevel(net, l, pt[4]!);
     w.agents.level[slot] = lvl;
     w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
+    if (tractor) c.win.hitches?.follow(w, slot);
     V.far[i] = senses(w, pt[0]!, pt[2]!) ? 0 : 1;
   }
 }

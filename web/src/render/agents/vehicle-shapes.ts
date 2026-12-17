@@ -1,5 +1,6 @@
 // Near models of the vehicles you meet in Prague, low-poly and without any logos:
-// - private cars shaped like the common Czech family liftback, vans, box trucks, taxis with a roof sign;
+// - private cars shaped like the common Czech family liftback, vans, taxis with a roof sign (trucks and
+//   service vehicles are in service-shapes.ts);
 // - PID buses and trolleybuses: red lower body, cream upper band, a glass band, amber destination sign;
 // - trams like the Škoda 15T sections (red and cream, cab ends, pantograph on the middle section);
 //   the Tatra T3 and the Škoda 52T are in tram-shapes.ts;
@@ -33,21 +34,21 @@ export const METRO = fixed(0xc9cdd1);
 const WHITE = fixed(0xf1f1ee);
 
 /** The two side faces of a box (z = ±hw), wound outward: for parts whose other faces are hidden. */
-function sides(b: GeoBuilder, x0: number, x1: number, y0: number, y1: number, hw: number): void {
+export function sides(b: GeoBuilder, x0: number, x1: number, y0: number, y1: number, hw: number): void {
   const c: [number, number, number] = [(x0 + x1) / 2, (y0 + y1) / 2, 0];
   for (const z of [-hw, hw]) b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c);
 }
 
-function wheels(b: GeoBuilder, xs: number[], r: number, w: number): void {
+export function wheels(b: GeoBuilder, xs: number[], r: number, w: number, n = 10): void {
   b.set(1, TYRE);
   for (const x of xs) {
-    b.wheel(x, r, r, w / 2 - 0.28, w / 2 + 0.01);
-    b.wheel(x, r, r, -w / 2 - 0.01, -w / 2 + 0.28);
+    b.wheel(x, r, r, w / 2 - 0.28, w / 2 + 0.01, n);
+    b.wheel(x, r, r, -w / 2 - 0.01, -w / 2 + 0.28, n);
   }
 }
 
 /** Head and tail lights at both ends of a body of length L at height y. */
-function lamps(b: GeoBuilder, L: number, w: number, y: number, inset = 0.25): void {
+export function lamps(b: GeoBuilder, L: number, w: number, y: number, inset = 0.25): void {
   for (const s of [1, -1]) {
     b.set(1, s > 0 ? LIGHT : TAIL);
     const x = (s * L) / 2;
@@ -56,7 +57,10 @@ function lamps(b: GeoBuilder, L: number, w: number, y: number, inset = 0.25): vo
   }
 }
 
-export function carShape(l: KindLook): THREE.BufferGeometry {
+/** `extra` adds optional parts (the police livery, service-shapes.ts). */
+export type Extra = (b: GeoBuilder, length: number, width: number) => void;
+
+export function carShape(l: KindLook, extra?: Extra): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
   const W = l.width;
@@ -96,10 +100,11 @@ export function carShape(l: KindLook): THREE.BufferGeometry {
   b.set(1, SIGN, OPT_TAXI);
   b.box(-0.45, -0.1, 1.42, 1.58, -0.22, 0.22);
   b.optional = 0;
+  extra?.(b, L, W);
   return b.build(L, l.height, W);
 }
 
-export function vanShape(l: KindLook): THREE.BufferGeometry {
+export function vanShape(l: KindLook, extra?: Extra): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
   const W = l.width;
@@ -134,35 +139,7 @@ export function vanShape(l: KindLook): THREE.BufferGeometry {
   b.box(h - 0.05, h + 0.05, 0.3, 0.5, -W / 2, W / 2);
   lamps(b, L, W, 0.85, 0.1);
   wheels(b, [h - 0.95, -h + 1.05], 0.34, W);
-  return b.build(L, l.height, W);
-}
-
-export function truckShape(l: KindLook): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  const L = l.length;
-  const W = l.width;
-  const h = L / 2;
-  b.set(1); // cab in the instance colour
-  b.prism(
-    [
-      [h, 0.6],
-      [h, 2.4],
-      [h - 0.25, 2.9],
-      [h - 1.8, 2.9],
-      [h - 1.8, 0.6],
-    ],
-    -W / 2,
-    W / 2,
-  );
-  b.set(1, GLASS);
-  b.box(h - 0.04, h + 0.02, 1.55, 2.35, -W / 2 + 0.15, W / 2 - 0.15);
-  b.box(h - 1.2, h - 0.35, 1.6, 2.3, -W / 2 - 0.01, W / 2 + 0.01);
-  b.set(1, fixed(0xd8d8d2)); // cargo box
-  b.box(-h, h - 1.95, 0.95, l.height, -W / 2, W / 2);
-  b.set(1, DARK);
-  b.box(-h + 0.3, h - 0.2, 0.45, 0.95, -W / 2 + 0.25, W / 2 - 0.25);
-  lamps(b, L, W, 0.7, 0.1);
-  wheels(b, [h - 1.0, -h + 2.2, -h + 1.0], 0.5, W);
+  extra?.(b, L, W);
   return b.build(L, l.height, W);
 }
 

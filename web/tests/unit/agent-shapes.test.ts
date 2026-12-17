@@ -10,18 +10,30 @@ import {
   metroShape,
   trainShape,
   tramShape,
-  truckShape,
   vanShape,
 } from '../../src/render/agents/vehicle-shapes';
+import {
+  ambulanceParts,
+  lightTruckShape,
+  policeParts,
+  rigidShape,
+  sweeperShape,
+  tractorShape,
+  trailerShape,
+} from '../../src/render/agents/service-shapes';
 
 // Vertex budgets of the instanced agent models: every instance runs every vertex (hidden optional
 // parts collapse in the vertex shader), so people, drawn by the thousand, must stay small.
 const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, number][] = [
   ['person', () => personShape(0.5, 0.5), 1200],
   ['dog and pram', () => personShape(0.5, 0.5, true), 600],
-  ['car', () => carShape(kindLook(KIND.car)), 900],
-  ['van', () => vanShape(kindLook(KIND.van)), 900],
-  ['truck', () => truckShape(kindLook(KIND.truck)), 1000],
+  ['car (with the police parts)', () => carShape(kindLook(KIND.car), policeParts), 900],
+  ['van (with the ambulance parts)', () => vanShape(kindLook(KIND.van), ambulanceParts), 900],
+  ['rigid truck (all bodies)', () => rigidShape(), 1200],
+  ['3.5 t truck', () => lightTruckShape(kindLook(KIND.truck35)), 900],
+  ['tractor', () => tractorShape(kindLook(KIND.tractor)), 900],
+  ['trailer', () => trailerShape(kindLook(KIND.trailer)), 900],
+  ['sweeper', () => sweeperShape(kindLook(KIND.sweeper)), 900],
   ['bus', () => busShape(kindLook(KIND.bus)), 1000],
   ['tram', () => tramShape(kindLook(KIND.tram)), 1000],
   ['tram T3', () => t3Shape(kindLook(KIND.tramT3)), 1000],

@@ -39,6 +39,17 @@ export const KIND = {
   sigTramGo: 64,
   sigPedRed: 65,
   sigPedGreen: 66,
+  // M5 working vehicles (the 7.5 t rigid truck is `truck`)
+  truck35: 70,
+  truck18: 71,
+  tractor: 72,
+  trailer: 73,
+  garbage: 74,
+  sweeper: 75,
+  gritter: 76,
+  police: 77,
+  tow: 78,
+  ambulance: 79,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -83,6 +94,17 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.funicular]: look(13, 2.6, 3.2, 0xb33a2c),
   [KIND.ferry]: look(14, 4.5, 2.4, 0xece9df, -0.6),
   // pedestrians by archetype (peds/archetypes.ts): kind 20 + archetype; colours are typical clothing
+  // working vehicles: plain colours, no liveries or logos (municipal orange, recovery yellow)
+  [KIND.truck35]: look(6.9, 2.2, 3.1, 0xe8e8e4),
+  [KIND.truck18]: look(10.0, 2.55, 3.7, 0xb9bdb6),
+  [KIND.tractor]: look(6.1, 2.55, 3.95, 0x8a96a3),
+  [KIND.trailer]: look(13.6, 2.55, 4.0, 0xcfd2d0), // the far box in the curtain colour
+  [KIND.garbage]: look(9.3, 2.55, 3.5, 0xe5782a),
+  [KIND.sweeper]: look(4.8, 1.6, 2.5, 0xe5782a),
+  [KIND.gritter]: look(9.0, 2.55, 3.3, 0xe5782a),
+  [KIND.police]: look(4.7, 1.8, 1.5, 0xc7cbcf),
+  [KIND.tow]: look(8.0, 2.55, 3.1, 0xe0b21c),
+  [KIND.ambulance]: look(6.0, 2.05, 2.7, 0xf1f1ee),
   [KIND.ped]: look(0.45, 0.5, 1.72, 0x6a6f78), // tourist
   21: look(0.45, 0.5, 1.74, 0x4c5d7a), // student
   22: look(0.45, 0.5, 1.76, 0x2f3238), // office worker
@@ -98,6 +120,22 @@ KIND_LOOK[KIND.tramHead] = KIND_LOOK[KIND.tramTail] = KIND_LOOK[KIND.tram]!;
 KIND_LOOK[KIND.tram52Head] = KIND_LOOK[KIND.tram52Tail] = KIND_LOOK[KIND.tram52]!;
 KIND_LOOK[KIND.trainHead] = KIND_LOOK[KIND.trainTail] = KIND_LOOK[KIND.train]!;
 /** Metro line colours (the stripe): A green, B yellow, C red (the lines' signage colours). */
+/**
+ * Articulated lorry (KIND.tractor pulling KIND.trailer): the tractor's fifth wheel lies FIFTH_WHEEL_M
+ * behind its middle, the trailer's kingpin TRAILER_KINGPIN_M behind its front, and its axle group
+ * TRAILER_AXLE_M in front of its rear. ARTIC_LEN: front of the tractor to the back of the trailer.
+ */
+export const FIFTH_WHEEL_M = 1.25;
+export const TRAILER_KINGPIN_M = 1.4;
+export const TRAILER_AXLE_M = 2.5;
+export const ARTIC_LEN =
+  KIND_LOOK[KIND.tractor]!.length / 2 + FIFTH_WHEEL_M - TRAILER_KINGPIN_M + KIND_LOOK[KIND.trailer]!.length;
+
+/** Length a vehicle of this kind takes in its lane (m): its body, or a lorry with its trailer. */
+export function laneLength(kind: number): number {
+  return kind === KIND.tractor ? ARTIC_LEN : (KIND_LOOK[kind] ?? KIND_LOOK[KIND.car]!).length;
+}
+
 export const METRO_LINE_COLORS = [0x00a562, 0xf8b322, 0xe20a16];
 METRO_LINE_COLORS.forEach((c, line) => {
   for (let k = 0; k < 3; k++) KIND_LOOK[KIND.metroA + 3 * line + k] = { ...KIND_LOOK[KIND.metro]!, color: c };

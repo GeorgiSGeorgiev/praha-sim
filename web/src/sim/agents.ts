@@ -33,6 +33,11 @@ export class AgentPool {
   readonly nudgeBy: Int32Array;
   /** Per slot: the slot this transit vehicle stands held by (−1 not held), for deadlock rings. */
   readonly waitFor: Int32Array;
+  /**
+   * Per slot: the agent it pulls or carries (a lorry's trailer, a towed car), −1 none. It is
+   * despawned with it, fading alike.
+   */
+  readonly tow: Int32Array;
   /** Owning system index (registry order) + 1; 0 = free. */
   readonly owner: Uint8Array;
   /** Ticks left before a leaving agent's slot is freed. */
@@ -58,6 +63,7 @@ export class AgentPool {
     this.nudge = new Uint32Array(capacity);
     this.nudgeBy = new Int32Array(capacity).fill(-1);
     this.waitFor = new Int32Array(capacity).fill(-1);
+    this.tow = new Int32Array(capacity).fill(-1);
     this.leave = new Uint8Array(capacity);
     this.source = new Uint8Array(capacity);
     this.free = new Int32Array(capacity);
@@ -78,6 +84,7 @@ export class AgentPool {
     this.nudge[slot] = 0;
     this.nudgeBy[slot] = -1;
     this.waitFor[slot] = -1;
+    this.tow[slot] = -1;
     this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;
     // not placed yet (a reused slot must not keep its last agent's position)
     this.pos[slot * 4] = this.pos[slot * 4 + 1] = this.pos[slot * 4 + 2] = this.pos[slot * 4 + 3] = 0;
@@ -99,6 +106,11 @@ export class AgentPool {
    */
   despawn(slot: number, fade: boolean): void {
     if (!this.owner[slot] || this.flags[slot]! & FLAG_LEAVING) return;
+    const t = this.tow[slot]!;
+    if (t >= 0) {
+      this.tow[slot] = -1;
+      this.despawn(t, fade);
+    }
     this.live--;
     if (fade) {
       this.flags[slot]! |= FLAG_LEAVING;

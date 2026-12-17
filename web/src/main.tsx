@@ -10,6 +10,7 @@ import { loadContent } from './data/content';
 import { chooseTier } from './core/tier';
 import { parseUrlState } from './core/url-state';
 import type { Season } from './core/season';
+import type { Speed } from './core/clock';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const uiRoot = document.getElementById('ui') as HTMLElement;
@@ -82,6 +83,7 @@ async function start(): Promise<void> {
         .map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z })),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
+    setSpeed: (sp: Speed) => app.setSpeed(sp),
     lens: () => app.interaction.lens(),
     // simulation worker state (tick, systems, stats, agents drawn this frame)
     sim: () => ({
@@ -93,6 +95,8 @@ async function start(): Promise<void> {
       error: app.agents.sim.error,
     }),
     simQuery: (what: string) => app.agents.sim.query(what),
+    // a vehicle of a kind on the road nearest (x, z), like the editor's spawn tool (model sheets)
+    spawn: (kind: number, x: number, z: number) => app.agents.sim.post({ t: 'spawn', kind, x, z }),
     // agents drawn now of the given kinds, nearest the camera target first:
     // [kind, x, z, heading, id, y (0: draped), flags][]
     agents: (kinds: number[], max = 20) => {

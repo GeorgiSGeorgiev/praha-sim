@@ -16,6 +16,11 @@ from .terrain_tiles import sample_dem
 DRAPE = 0xFFFF
 H_OFFSET_M = 150.0  # u16 = (y - 150 m) * 100
 V_DECK, V_UNDER = 1, 2
+# on a deck at least HIGH_M over the ground under it (bit 16: the network uses 4 and 8 for walls). Agents
+# up there and agents on the ground below never meet in the sim (user 2026-12-17: cars on a bridge
+# stopped for every train under it); a low deck (an abutment) still meets the street it lands on.
+V_HIGH = 16
+HIGH_M = 3.5
 DECK_SLACK_M = 1.0  # a vertex is on a deck within half its width + this
 TUNNEL_TOL_M = 3.0
 SURFACE_WINS_M = 0.5  # a tunnel must be this much nearer than any open line of its kind to claim a vertex
@@ -304,6 +309,19 @@ def annotate(
     hm.dips_filled += fill_deck_dips(hm, xz, y, flags)
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return out, flags
+
+
+def mark_high(hm: HeightModel, xz: np.ndarray, y: np.ndarray, flags: np.ndarray) -> np.ndarray:
+    """flags with V_HIGH added where a deck vertex (with a height, not underground) stands HIGH_M or
+    more over the terrain under it. `y`: u16 heights (DRAPE: none)."""
+    on = (y != DRAPE) & ((flags & V_DECK) > 0) & ((flags & V_UNDER) == 0)
+    if not on.any():
+        return flags
+    idx = np.flatnonzero(on)
+    above = y[idx].astype(float) / 100 + H_OFFSET_M - hm.ground(np.asarray(xz)[idx])
+    out = flags.copy()
+    out[idx[np.nan_to_num(above, nan=0.0) >= HIGH_M]] |= np.uint8(V_HIGH)
+    return out
 
 
 WALK_DECK_M = 15.0  # a walkway on a bridge takes the nearest drawn deck within this

@@ -210,6 +210,10 @@ def build(
     tunnel_v = int(sum(int((f & sh.V_UNDER).astype(bool).sum()) for f in vfs))
     half = np.nan_to_num(edges["width_m"].to_numpy(dtype=float), nan=6.0) / 2
     by_wall = wall_sides(out_polys, half, walls or [])
+    high_v = 0
+    for k in np.flatnonzero(bridge):
+        vfs[k] = sh.mark_high(hm, out_polys[k], ys[k], vfs[k])
+        high_v += int((vfs[k] & sh.V_HIGH).astype(bool).sum())
     for k in np.flatnonzero(by_wall.any(axis=1)):
         vfs[k] = vfs[k] | np.uint8(V_WALL_RIGHT * by_wall[k, 0] + V_WALL_LEFT * by_wall[k, 1])
     nv = np.array([len(p) for p in out_polys])
@@ -275,6 +279,7 @@ def build(
         "edges": e,
         "vertices": v,
         "deck_vertices": deck_v,
+        "high_deck_vertices": high_v,
         "edges_wall_beside_kerb": [int(by_wall[:, 0].sum()), int(by_wall[:, 1].sum())],
         "tunnel_vertices": tunnel_v,
         "under": under_counts,

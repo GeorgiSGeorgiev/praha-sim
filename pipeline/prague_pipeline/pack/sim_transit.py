@@ -111,7 +111,7 @@ def _shapes(
     polys = _scene_lines(np.array([shapely.linestrings(c) for c in new_xy], dtype=object))
     len_5514 = np.array([float(np.hypot(*np.diff(c, axis=0).T).sum()) for c in new_xy])
     out, scale = [], np.ones(len(polys))
-    deck_v = tunnel_v = 0
+    deck_v = tunnel_v = high_v = 0
     steep: list = []
     under_counts: dict = {}
     for k, (p, mode) in enumerate(zip(polys, modes, strict=True)):
@@ -130,6 +130,8 @@ def _shapes(
             f = f | np.where(under, sh.V_UNDER, 0).astype(np.uint8)
             min_run = un.MIN_TRAM_RUN_M if mode == ts.TRAM else un.MIN_TRANSIT_RUN_M
             y, f, st = un.settle(p2, y, f, hm.ground, min_run_m=min_run)
+            f = sh.mark_high(hm, p2, y, f)
+            high_v += int((f & sh.V_HIGH).astype(bool).sum())
             un.add_counts(under_counts, st)
             _steep(steep, mode, p2, y, f, hm)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
@@ -139,7 +141,12 @@ def _shapes(
         deck_v += int((f & sh.V_DECK).astype(bool).sum())
         tunnel_v += int((f & sh.V_UNDER).astype(bool).sum())
         out.append((np.rint(p2 * 100).astype(np.int32), y, f))
-    counts = {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v, "under": under_counts}
+    counts = {
+        "deck_vertices": deck_v,
+        "high_deck_vertices": high_v,
+        "tunnel_vertices": tunnel_v,
+        "under": under_counts,
+    }
     counts["tram_vertices_kept_off_road_decks"] = hm.tram_kept_off_road_decks
     counts["tram_kept_cells_x_z"] = sorted(hm.tram_kept_at)[:80]
     counts["network_and_transit_vertices_dips_filled"] = hm.dips_filled

@@ -110,6 +110,7 @@ for (const r of rows) {
       max: +tickMax.toFixed(1),
       agents: st.agents,
       veh: st.systems.traffic?.vehicles,
+      far: st.systems.traffic?.far,
       pedCount: st.systems.peds?.peds,
       sec: st.systems.transit?.sections,
       railMs: Math.round(st.systems.transit?.railMs ?? -1),

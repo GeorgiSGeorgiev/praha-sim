@@ -40,6 +40,7 @@ export interface PlaceCtx {
     insideByTransit: number;
     insideByCarSensed: number;
     insideByCarStale: number;
+    farPlaced: number;
   };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
@@ -49,9 +50,17 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
   const V = c.veh;
   const pt = c.pt;
   const path = c.path;
-  const ease = Math.min(1, w.dt * 8);
+  const rm = V.farRate - 1;
+  const odd = w.tick & rm;
   for (let i = 0; i < V.n; i++) {
     if (!V.alive[i]) continue;
+    // hidden and beyond sensing: every farRate-th tick, that many times the step (nothing sees it, it senses nothing;
+    // the guard band and the predicted view clear the flag before it can be seen)
+    const far = V.far[i]!;
+    if (far && (i & rm) !== odd) continue;
+    if (far) c.counters.farPlaced++;
+    const dt = far ? w.dt * V.farRate : w.dt;
+    const ease = Math.min(1, dt * 8);
     const l = V.link[i]!;
     const pk = V.park[i]!;
     const toSpace = pk >= 0 ? c.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
@@ -60,9 +69,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
     // next lane standing still. Easing into a kerb space may creep (parallel parking).
-    const adv = V.v[i]! * w.dt;
-    const creep = toSpace < PARK_EASE_M ? 0.3 * w.dt : 0;
-    const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(w.dt, 0.1), adv / 3.5 + creep);
+    const adv = V.v[i]! * dt;
+    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : 0;
+    const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
     const shift = Math.max(-maxShift, Math.min(maxShift, dl));
     V.lat[i] = V.lat[i]! + shift;
     // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used
@@ -182,5 +191,6 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const lvl = segLevel(net, l, pt[4]!);
     w.agents.level[slot] = lvl;
     w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
+    V.far[i] = senses(w, pt[0]!, pt[2]!) ? 0 : 1;
   }
 }

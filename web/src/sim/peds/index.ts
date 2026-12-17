@@ -193,8 +193,16 @@ export class PedSystem extends PedPopulate implements SimSystem {
     const L = this.links!;
     const d = this.data!;
     const pt = this.pt;
+    // hidden in the buffer: every 4th tick at 1× (every other one faster) with that many times the
+    // step (the guard band and the predicted view clear the flag before anyone can see it)
+    const rate = w.dt <= 0.115 ? 4 : 2;
+    const rm = rate - 1;
+    const odd = w.tick & rm;
     for (let i = 0; i < P.n; i++) {
       if (!P.alive[i]) continue;
+      const half = P.far[i]!;
+      if (half && (i & rm) !== odd) continue;
+      const dt = half ? w.dt * rate : w.dt;
       const l = P.link[i]!;
       const e = l >> 1;
       const lat = shared(d.net.edgeCls[e]!)
@@ -214,7 +222,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
       }
       const slot = P.slot[i]!;
       const drape = Number.isNaN(pt[1]!);
-      const moving = follow(P, i, pt, w.dt);
+      const moving = follow(P, i, pt, dt);
       // standing people face across the walkway now and then (shop windows, a view)
       const h = P.pose[i] === POSE.walk ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
       w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
@@ -225,6 +233,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
       const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
       w.agents.flags[slot] =
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
+      P.far[i] = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
     }
   }
 

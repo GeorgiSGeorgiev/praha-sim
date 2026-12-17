@@ -149,6 +149,15 @@ export class TransitSystem extends TransitPlace implements SimSystem {
           this.active[n++] = key;
           continue;
         }
+      } else if (!jump && this.hasDrawn[key]) {
+        // past its last stop the shape runs on along the tracks (a terminus loop, the line back:
+        // pack/sim_transit_shapes.py): it drives on there and leaves out of view (M5 part 1)
+        const placed = this.runOut(w, d, key, step);
+        if (placed) {
+          sections += placed;
+          this.active[n++] = key;
+          continue;
+        }
       }
       this.running[key] = 0;
       for (let k = 0; k < MAX_SECTIONS; k++) {
@@ -165,6 +174,29 @@ export class TransitSystem extends TransitPlace implements SimSystem {
    * Running trips: [trip, day offset (0 today, 1 yesterday), timetable front distance m, x, z of that
    * point, lag m (how far the drawn vehicle is held behind it by traffic ahead)].
    */
+  /**
+   * A trip past its last stop drives on along the rest of its shape at FINISH_MPS while its front can
+   * be seen. Returns the sections placed; 0 once its front is hidden or at the shape's end (it then
+   * leaves as before, dissolving only if some of it is still in view).
+   */
+  private runOut(w: SimWorld, d: TransitData, key: number, step: number): number {
+    const shape = d.patShape[d.profPattern[d.tripProfile[key >> 1]!]!]!;
+    const end = d.sd[d.shapeStart[shape + 1]! - 1]!;
+    const from = this.drawnS[key]!;
+    if (end - from < 1) return 0;
+    this.cur.at(d, shape, from, this.pt);
+    if (w.window.hidden(this.pt[0]!, this.pt[2]!) || w.window.farOutside(this.pt[0]!, this.pt[2]!)) return 0;
+    const at = this.hold(w, key, Math.min(end, from + FINISH_MPS * step), step, FINISH_MPS);
+    const placed = this.place(w, d, key, key >> 1, at, false);
+    this.drawnS[key] = at;
+    this.hasDrawn[key] = placed > 0 ? 1 : 0;
+    if (placed) this.ranOut++;
+    return placed;
+  }
+
+  /** Ticks a finished trip drove on past its last stop (runOut), for stats. */
+  private ranOut = 0;
+
   query(w: SimWorld): unknown {
     const d = this.data;
     if (!d) return null;
@@ -222,6 +254,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       sections: this.sections,
       dropped: this.dropped,
       held: this.held,
+      ranOut: this.ranOut,
       collisions: this.collisions,
       railStops: this.rail ? this.rail.s.length : -1,
       redRuns: this.redRuns,

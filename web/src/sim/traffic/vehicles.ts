@@ -94,6 +94,16 @@ export class Vehicles {
   readonly wait: Float32Array;
   /** Parking space reserved by a car about to park (parking.ts), or -1. */
   readonly park: Int32Array;
+  /**
+   * Hidden and beyond sensing range when last placed (place.ts): stepped and placed every `farRate`th
+   * tick (on the ticks matching its index), with that many times the step. Nobody sees it and it
+   * senses nothing.
+   */
+  readonly far: Uint8Array;
+  /** 1, 2 or 4 (a power of two): set per tick so that a far car's step stays ≤ FAR_STEP_MAX_S. */
+  farRate = 2;
+  /** A vehicle was added since the last sort (it is in no lane order yet; removals leave dead entries). */
+  added = false;
   /** Reservations of removed vehicles, for the parking system to release. */
   readonly cancelled: Int32Array;
   cancelledN = 0;
@@ -133,6 +143,7 @@ export class Vehicles {
     this.wait = new Float32Array(cap);
     this.stopT = new Float32Array(cap);
     this.park = new Int32Array(cap).fill(-1);
+    this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
     this.order = new Int32Array(cap);
@@ -155,6 +166,8 @@ export class Vehicles {
     this.stopT[i] = 0;
     this.hint[i] = 0;
     this.park[i] = -1;
+    this.far[i] = 0;
+    this.added = true;
     this.live++;
     return i;
   }
@@ -209,6 +222,7 @@ export class Vehicles {
       o[b + 1] = x;
     }
     for (let a = 0; a < total; a++) this.rank[o[a]!] = a;
+    this.added = false;
   }
 
   private fillBuf = new Int32Array(0);
@@ -252,7 +266,8 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
     const slot = V.slot[i]!;
-    if (!senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {
+    // far (placed out of sensing range, place.ts) or out of it now
+    if (V.far[i] || !senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {
       V.obs[i] = Infinity;
       V.blk[i] = -1;
       continue;

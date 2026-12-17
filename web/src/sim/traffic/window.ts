@@ -39,6 +39,8 @@ const TRANSIT_CLEAR_M = 9.5;
 const CAR_CLEAR_M = 5;
 /** Seconds between source spawns on one link (in view). */
 const SOURCE_EVERY_S = 12;
+/** Links scanned for spawns per tick at least (a third of the window's otherwise). */
+const LINKS_MIN = 400;
 
 export class TrafficWindow {
   private readonly stamp: Uint32Array;
@@ -189,10 +191,13 @@ export class TrafficWindow {
     if (seeding) this.seed--;
     V.sort(this.L);
     const L = this.L;
-    // start at a rotating offset: near the budget, every part of the window gets its turn
+    // a third of the window's links a tick, from where the last tick stopped (every link is seen
+    // within 3 ticks; scanning all ~10k each tick cost ~1 ms at the budget, M5 part 1); seeding scans all
     const n = this.listN;
-    const k0 = n ? (this.turn = (this.turn + 7919) % n) : 0;
-    for (let j = 0; j < n && V.live < this.budget; j++) {
+    const k0 = n ? this.turn % n : 0;
+    const scan = seeding ? n : Math.min(n, Math.max(LINKS_MIN, Math.ceil(n / 3)));
+    let j = 0;
+    for (; j < scan && V.live < this.budget; j++) {
       const k = k0 + j < n ? k0 + j : k0 + j - n;
       const l = this.list[k]!;
       const len = L.length[l]!;
@@ -210,6 +215,7 @@ export class TrafficWindow {
       }
       if (this.source[l] && !seeding) this.trySource(w, V, owner, l, hour);
     }
+    this.turn = n ? (k0 + j) % n : 0;
     if (V.live > this.budget) this.thin(w, V);
   }
 

@@ -45,6 +45,8 @@ export class Parking {
   readonly spKind: Uint8Array;
   /** Fixed per-space fraction in [0, 1): a space is taken when it is below the occupancy. */
   private readonly spFrac: Float32Array;
+  /** Each space's kerb point (x, z), worked out the first time fill() needs it (NaN until then). */
+  private readonly spXZ: Float32Array;
   /** Occupied spaces (indices), for the departure and drop passes. */
   private readonly occ: Int32Array;
   private occN = 0;
@@ -79,6 +81,7 @@ export class Parking {
     this.spSlot = new Int32Array(total).fill(-1);
     this.spKind = new Uint8Array(total);
     this.spFrac = new Float32Array(total);
+    this.spXZ = new Float32Array(2 * total).fill(NaN);
     this.occ = new Int32Array(total);
     this.occAt = new Int32Array(total).fill(-1);
     for (let l = 0; l < n; l++) {
@@ -225,9 +228,14 @@ export class Parking {
         const want = this.spFrac[k]! < target;
         const slot = this.spSlot[k]!;
         if (want === slot >= 0 || slot === -2) continue;
-        linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
-        const x = this.pt[0]!;
-        const z = this.pt[2]!;
+        // fixed points: a space shown in view was worked out again on every fill (~0.3 ms a tick)
+        if (Number.isNaN(this.spXZ[2 * k]!)) {
+          linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
+          this.spXZ[2 * k] = this.pt[0]!;
+          this.spXZ[2 * k + 1] = this.pt[2]!;
+        }
+        const x = this.spXZ[2 * k]!;
+        const z = this.spXZ[2 * k + 1]!;
         if (!(seeding ? w.window.zone(x, z) !== 2 : w.window.hidden(x, z))) continue;
         if (want) {
           if (this.parked >= this.budget) continue;

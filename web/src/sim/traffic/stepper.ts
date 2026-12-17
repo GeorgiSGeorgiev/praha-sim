@@ -92,7 +92,7 @@ export class Stepper {
   }
 
   /** One IDM substep for every vehicle. */
-  step(c: StepCtx, w: SimWorld, dt: number): void {
+  step(c: StepCtx, w: SimWorld, dt0: number): void {
     const L = c.L;
     const V = c.V;
     const sig = c.sig;
@@ -102,6 +102,8 @@ export class Stepper {
     this.etaNextN = 0;
     const o = V.order;
     const total = V.live; // removals during the loop must not shorten it
+    const rm = V.farRate - 1;
+    const odd = w.tick & rm;
     for (let r = 0; r < total; r++) {
       const i = o[r]!;
       if (!V.alive[i]) continue;
@@ -111,6 +113,17 @@ export class Stepper {
       const v = V.v[i]!;
       const len = L.length[l]!;
       const toEnd = len - V.s[i]!;
+      // hidden and beyond sensing (place.ts): every farRate-th tick with that many times the step; on
+      // the others its arrival time at the node still counts for whoever gives way to it
+      const half = V.far[i]!;
+      if (half && (i & rm) !== odd) {
+        if (r + 1 >= laneEnd && toEnd < 60 && v >= ETA_MIN_V) {
+          if (this.etaNext[l] === Infinity) this.etaNextSet[this.etaNextN++] = l;
+          this.etaNext[l] = Math.min(this.etaNext[l]!, toEnd / v);
+        }
+        continue;
+      }
+      const dt = half ? dt0 * V.farRate : dt0;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
       if (V.next[i] === -1 && toEnd < 80) V.next[i] = c.win.chooseNext(w, l, c.entry.hour);
       if (V.next[i]! >= 0 && toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V)
@@ -323,7 +336,7 @@ export class Stepper {
     const tmpN = this.etaN;
     this.etaN = this.etaNextN;
     this.etaNextN = tmpN;
-    this.t += dt;
+    this.t += dt0;
   }
 
   /** Vehicle i on link l moves to the lane of its turn onto n, if that lane has room beside it. */

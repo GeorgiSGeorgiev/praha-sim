@@ -27,6 +27,8 @@ import { trafficRows } from './query';
 import type { EntryCtx } from './entry';
 
 const SUBSTEP_S = 0.25;
+/** The longest IDM step (s) a far, unseen car takes (stepper.ts, place.ts: they step less often). */
+const FAR_STEP_MAX_S = 0.46;
 
 export class TrafficSystem implements SimSystem {
   readonly name = 'traffic';
@@ -57,6 +59,7 @@ export class TrafficSystem implements SimSystem {
     insideByTransit: 0,
     insideByCarSensed: 0,
     insideByCarStale: 0,
+    farPlaced: 0,
     despawnSink: 0,
     despawnOutside: 0,
     stuck: 0,
@@ -205,6 +208,8 @@ export class TrafficSystem implements SimSystem {
     if (dt > 0) {
       const steps = Math.max(1, Math.ceil(dt / SUBSTEP_S));
       const h = dt / steps;
+      // far cars step every farRate-th tick: as rarely as keeps their IDM step ≤ FAR_STEP_MAX_S
+      V.farRate = h * 4 <= FAR_STEP_MAX_S ? 4 : h * 2 <= FAR_STEP_MAX_S ? 2 : 1;
       const c = this.stepCtx();
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
       this.signals!.t = this.stepper!.t;
@@ -241,7 +246,8 @@ export class TrafficSystem implements SimSystem {
       P.drop(w);
     }
     if (dt > 0) {
-      V.sort(this.links!);
+      // the window sorted after this tick's moves; only its spawns since need a new order
+      if (V.added) V.sort(this.links!);
       P.depart(w, this.hour, dt, this.launch);
     }
   }
@@ -336,8 +342,12 @@ export class TrafficSystem implements SimSystem {
   private readonly removeW = (w: SimWorld, i: number, fade: boolean): void => this.remove(w, i, fade);
 
   stats(): Record<string, number> {
+    let far = 0;
+    const V = this.veh;
+    if (V) for (let i = 0; i < V.n; i++) far += V.alive[i]! & V.far[i]!;
     return {
-      vehicles: this.veh?.live ?? 0,
+      vehicles: V?.live ?? 0,
+      far,
       collisions: collisions.n,
       msSense: this.prof[0]!,
       msStep: this.prof[1]!,

@@ -32,6 +32,8 @@ export class Walkers {
   readonly dispH: Float32Array;
   /** 0 until the drawn position is first set. */
   readonly placed: Uint8Array;
+  /** Hidden from view when last placed: placed every other tick with twice the step (peds/index.ts). */
+  readonly far: Uint8Array;
   /** 1 while not moving this tick (waiting at a crossing, stuck): drawn standing. */
   readonly still: Uint8Array;
   /** Seconds waited at the current crossing. */
@@ -68,6 +70,7 @@ export class Walkers {
     this.dispZ = new Float32Array(cap);
     this.dispH = new Float32Array(cap);
     this.placed = new Uint8Array(cap);
+    this.far = new Uint8Array(cap);
     this.still = new Uint8Array(cap);
     this.waitT = new Float32Array(cap);
     this.room = new Uint8Array(cap);
@@ -88,6 +91,7 @@ export class Walkers {
     this.goalSpot[i] = -1;
     this.next[i] = -1;
     this.placed[i] = 0;
+    this.far[i] = 0;
     this.still[i] = 0;
     this.waitT[i] = 0;
     this.room[i] = 0;

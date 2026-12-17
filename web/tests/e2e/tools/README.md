@@ -27,9 +27,14 @@ Use `?debug=1`. The hooks are on `window.__praha`:
 
 - `look(x, z, dist, heading, pitch)` and `find(name, kind)` move the camera.
 - `sim()` returns the stats: tick ms, per-system ms and counters.
-- `simQuery('window' | 'traffic' | 'transit' | 'peds' | 'signals' | 'incidents' | 'bodies')` queries the sim.
+- `simQuery('window' | 'traffic' | 'transit' | 'peds' | 'signals' | 'incidents' | 'bodies')` queries the sim. `simQuery('links-near:x,z,r')` lists the traffic links whose node lies within r metres (`[link, valid, node, from, to, edge flags]`), and `simQuery('link:<id>')` describes one link (its edge, class, flags, links in and out). Use them when cars vanish or never come (flags: 1 one-way, 2 bridge, 4 tunnel, 8 tram, 128 narrow).
 - `pops()` returns the pop-in counter.
 - `ground` gives drawn heights.
 - `app` is the app.
 
 Coordinates are scene metres: x east, z south, origin at Old Town Square. A right click in the app copies the coordinates of the point under the cursor.
+
+## Pipeline side (in `pipeline/`)
+
+- `uv run pp.py deck-profile <way> [--step M]`: the packed height along a way against the DEM. `<way>` is an OSM id (`w123`), an exact name, or a scene point after `--` (`-- "-700,2325"`: every way within 3 m). Bridges print their group, land ends and members; ground roads and tracks print their graded profile; footways print their level for terrain steps. Use it before reading `grading.py`, `steps.py` or `deck_*.py`.
+- `uv run pp.py inspect <layer> --where "..."`: rows by attribute (geometry is only summarised; find places with `deck-profile` and a point).

@@ -49,6 +49,17 @@ MIN_FILL_M2 = 4.0
 PAVE_MIN_M2 = 1.0  # bare ground inside an outline smaller than this is not paved ...
 PAVE_THIN_M = 0.3  # ... nor thinner on average (the outline's simplification leaves slivers)
 KIND_SLAB, CLS_PAVED = 5, 1  # drawn like a slab (line kind 5), cls 1: road paving
+# A long straight bridge is straight with parallel sides (user 2026-12-16, Jiráskův most: its outline
+# stepped in and out where one OSM way ended and the next began, or a pavement was mapped only part of
+# the way): between its end flares the outline is the band between its sides' typical edges (EDGE_PCT).
+STRAIGHT_RATIO = 3.0  # length / width of the deck before its middle is straightened
+EDGE_PCT = 90.0  # ... its sides are where 90 % of the cuts across its middle reach (outliers stick out)
+# ... and that band may be at most this much wider than its median width (Jiráskův most: 22 m against
+# 15 m, the carriageways alone where the pavement is mapped apart; the real deck is about 21 m throughout)
+STRAIGHT_WIDE = 1.5
+STRAIGHT_COS = 0.995  # ... and its centrelines there run within about 6 degrees of the bridge's axis
+STRAIGHT_SHARE = 0.9  # ... for this share of their length (a short link or stair at the side is fine)
+FLARE_SHARE, FLARE_MAX_M = 0.15, 30.0  # each end keeps its own outline for this share of the length
 
 
 @dataclass
@@ -58,6 +69,8 @@ class Outline:
     h: dict[int, np.ndarray] = field(default_factory=dict)  # row -> blended deck heights
     runs: list[tuple[int, np.ndarray, np.ndarray]] = field(default_factory=list)  # (cls, xz, h)
     fills: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)  # paved holes (ring, h)
+    straight: list[tuple[int, int, int]] = field(default_factory=list)  # straightened (x, z, length m)
+    curved: list[tuple[int, int, int, str]] = field(default_factory=list)  # long decks left: (x, z, len, why)
 
     def heights(self, row: int, geom, xz: np.ndarray) -> np.ndarray | None:
         """Blended deck heights of `row` at points on its line (None: not a blended deck)."""
@@ -161,6 +174,14 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
             if part.geom_type == "Polygon" and MIN_FILL_M2 <= part.area < HOLE_FILL_M2:
                 shape = shapely.union(shape, part)  # paved below with the rest of the bare ground
         shape = shapely.simplify(shape, SIMPLIFY_M)
+        shape, why = _straighten(shape, geoms[members])
+        if why:
+            c0 = shapely.get_coordinates(shape.centroid)[0]
+            row = (int(c0[0]), int(c0[1]), int(shapely.length(shapely.oriented_envelope(shape)) / 2))
+            if why == "straight":
+                out.straight.append(row)
+            else:
+                out.curved.append((*row, why))
         cls = CLS_RAILING if (kind[members] == ln.KIND_RAIL).all() else CLS_WALL
         kept = []
         for poly in shapely.get_parts(shapely.orient_polygons(shape)):
@@ -178,6 +199,71 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
         bare = shapely.difference(shapely.union_all(kept), shapely.union_all(pads[members]))
         out.fills.extend((c, deck_h(c, members)) for c in _paving(bare))
     return out
+
+
+def _straighten(shape, centrelines: np.ndarray) -> tuple[object, str]:
+    """The outline of a long straight deck with parallel sides between its end flares (see STRAIGHT_*);
+    anything else unchanged. The axis is the length-weighted mean direction of the decks' centrelines,
+    and STRAIGHT_SHARE of the centreline length between the flares must run along it (a slip lane forking
+    off is left). Returns (outline, why): "straight", a reason it was left, or "" (not a long deck)."""
+    if shape.is_empty or shape.geom_type != "Polygon":
+        return shape, ""
+    segs = []
+    for g in centrelines:
+        q = shapely.get_coordinates(shapely.segmentize(g, 5.0))
+        segs.append(np.column_stack([q[:-1], q[1:]]))
+    seg = np.vstack(segs) if segs else np.empty((0, 4))
+    d = seg[:, 2:] - seg[:, :2]
+    w = np.hypot(d[:, 0], d[:, 1])
+    if w.sum() <= 0:
+        return shape, ""
+    th = np.arctan2(d[:, 1], d[:, 0])
+    ang = 0.5 * np.arctan2((w * np.sin(2 * th)).sum(), (w * np.cos(2 * th)).sum())
+    ax = np.array([np.cos(ang), np.sin(ang)])
+    nx = np.array([-ax[1], ax[0]])
+    c = shapely.get_coordinates(shape.centroid)[0]
+    u = (shapely.get_coordinates(shape.exterior) - c) @ ax
+    u0, u1 = float(u.min()), float(u.max())
+    length = u1 - u0
+    end = min(FLARE_SHARE * length, FLARE_MAX_M)
+    a, b = u0 + end, u1 - end
+    if b - a < 10.0:
+        return shape, ""
+    um = ((seg[:, :2] + seg[:, 2:]) / 2 - c) @ ax
+    inner = (um > a) & (um < b) & (w > 0)
+    along = np.abs(d[inner] @ ax) / w[inner] >= STRAIGHT_COS
+    if not inner.any():
+        return shape, ""
+    long_ = length >= STRAIGHT_RATIO * 6.0  # not worth a reason below a short footbridge
+    if w[inner][along].sum() < STRAIGHT_SHARE * w[inner].sum():
+        return shape, "fork" if long_ else ""
+
+    def band(lo: float, hi: float, v0: float, v1: float):
+        return shapely.Polygon([c + ax * uu + nx * vv for uu, vv in ((lo, v0), (hi, v0), (hi, v1), (lo, v1))])
+
+    # each side's typical edge (not its widest part: one way mapped wider than the rest stepped the
+    # band out), from cuts across the deck every 2 m between the flares
+    us = np.arange(a, b, 2.0)
+    cuts = shapely.intersection(
+        shape, shapely.linestrings([[c + ax * uu - nx * 1e3, c + ax * uu + nx * 1e3] for uu in us])
+    )
+    pts, idx = shapely.get_coordinates(cuts, return_index=True)
+    if not len(pts):
+        return shape, ""
+    v = (pts - c) @ nx
+    lo = np.full(len(us), np.inf)
+    hi = np.full(len(us), -np.inf)
+    np.minimum.at(lo, idx, v)
+    np.maximum.at(hi, idx, v)
+    ok = np.isfinite(lo)
+    v0, v1 = float(np.percentile(lo[ok], 100 - EDGE_PCT)), float(np.percentile(hi[ok], EDGE_PCT))
+    if length < STRAIGHT_RATIO * (v1 - v0):
+        return shape, ""
+    med = float(np.median(hi[ok] - lo[ok]))
+    if v1 - v0 > STRAIGHT_WIDE * med:
+        return shape, f"uneven {v1 - v0:.0f} m / {med:.0f} m"
+    out = shapely.union(shape, band(a, b, v0, v1))
+    return (out, "straight") if out.geom_type == "Polygon" else (shape, "multi")
 
 
 def _paving(bare) -> list[np.ndarray]:

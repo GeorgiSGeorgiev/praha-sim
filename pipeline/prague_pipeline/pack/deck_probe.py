@@ -1,4 +1,6 @@
-"""`pp deck-profile`: the packed deck height along one OSM way, against the DEM below it.
+"""`pp deck-profile`: the packed deck height along one OSM way, against the DEM below it. The way is
+an OSM id (w123), a name, or a scene point "x,z" (the ways within 3 m of it); for a ground line the
+graded profile (pack/grading.py: the height the terrain takes under it) is printed instead of a deck.
 
 A diagnostic for bridge and tunnel heights (the Nusle bridge sagging into the valley): it rebuilds the
 line table and the bridge groups the way 14_pack does (hung decks and the IPR fit, without building
@@ -17,7 +19,7 @@ from ..fetch.common import ensure
 from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer
 from ..terrain import load_dem
-from . import deck_ends, deck_surface, meta, tram_join, water
+from . import deck_ends, deck_surface, grading, meta, tram_join, water
 from . import lines as ln
 from .frame import to_scene
 from .grading import sample_dem
@@ -28,10 +30,18 @@ STEP_M = 25.0
 def _select(df, needle: str):
     if needle.startswith(("w", "r")) and needle[1:].isdigit():
         return df[df["osm_id"].astype(str) == needle]
+    xz = needle.split(",")
+    if len(xz) == 2:
+        try:
+            p = shapely.Point(float(xz[0]), float(xz[1]))
+        except ValueError:
+            p = None
+        if p is not None:
+            return df[df.geometry.distance(p) < 3.0]
     return df[df["name"].astype(str) == needle]
 
 
-def profile(ctx: Context, needle: str) -> int:
+def profile(ctx: Context, needle: str, step: float = STEP_M) -> int:
     dem = load_dem(ctx, "dem2")
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
@@ -62,6 +72,10 @@ def profile(ctx: Context, needle: str) -> int:
     th = ln.tunnel_heights(lines, None, dem)
     geoms = lines["geometry"].to_numpy()
     tree = shapely.STRtree(geoms)
+    P = grading.profiles(lines, dem)
+    PP = grading.profiles(lines, dem, paths=True)
+    graded_row = {int(r): (P, k) for k, r in enumerate(P.row)}
+    graded_row |= {int(r): (PP, k) for k, r in enumerate(PP.row)}
     for df in picked:
         for _, w in df.iterrows():
             g = w.geometry
@@ -99,7 +113,7 @@ def profile(ctx: Context, needle: str) -> int:
                         f"w {float(lines['width_m'].iat[m]):.1f} len {geoms[m].length:.0f} "
                         f"({c[0, 0]:.1f}, {c[0, 1]:.1f}) -> ({c[-1, 0]:.1f}, {c[-1, 1]:.1f})  [{tag}]"
                     )
-            n = max(int(g.length // STEP_M), 1)
+            n = max(int(g.length // step), 1)
             s = np.linspace(0.0, g.length, n + 1)
             p = shapely.line_interpolate_point(g, s)
             xz = np.column_stack([shapely.get_x(p), shapely.get_y(p)])
@@ -113,6 +127,11 @@ def profile(ctx: Context, needle: str) -> int:
             )
             if gid >= 0:
                 deck = bh.heights(row, xz, dem)
+            elif kind in (ln.KIND_ROAD, ln.KIND_RAIL) and row in graded_row:
+                G, k = graded_row[row]
+                gs = np.minimum(np.arange(G.count[k]) * grading.STEP_M, G.length[k])
+                deck = np.interp(s, gs, G.h[G.start[k] : G.start[k] + G.count[k]])
+                print("  ground line: 'deck' is its graded profile (a path: its level for terrain steps)")
             elif th is not None and kind in (ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL):
                 deck = th.heights(row, xz)
             else:

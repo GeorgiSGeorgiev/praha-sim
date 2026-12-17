@@ -213,3 +213,85 @@ def test_a_walkway_beside_the_deck_stays_on_the_bridge():
     far[[0, 2], 1] = 12.0
     y3, _, _, filled3 = sh.walk_heights(hm, far, True)
     assert filled3 == 1 and abs(int(y3[1]) - int(y3[0])) < 50
+
+
+def test_a_bridge_walkway_ending_mid_span_off_the_deck_stays_up():
+    # Nuselský most (user 2026-12-16): a walkway's end node 25 m off the deck mid-span (by a pier or a
+    # stair) was taken for the land and pulled the walkway down into the valley
+    from prague_pipeline.pack import sim_heights as sh
+
+    dem = _valley_dem()
+    df = _lines([ROAD])
+    bh = ln.bridge_heights(df, dem)
+    hm = sh.HeightModel(df, bh, None, dem)
+    xz = np.array([[-60.0, 12.0], [-40.0, 12.0], [-20.0, 12.0], [0.0, 25.0]])  # the last one off every deck
+    y, f, _, _ = sh.walk_heights(hm, xz, True)
+    m = y.astype(float) / 100 + sh.H_OFFSET_M
+    assert abs(m[-1] - m[-2]) < 0.5 and (f[-1] & sh.V_DECK)
+    # at the land end (on the rim past the abutment, the ground near the deck) it still drapes
+    land = np.array([[-240.0, 12.0], [-255.0, 12.0], [-300.0, 30.0]])
+    y2, _, _, _ = sh.walk_heights(hm, land, True)
+    assert float(hm.ground(land[-1:])[0]) > float(y2[0]) / 100 + sh.H_OFFSET_M - sh.END_LAND_M
+    assert y2[-1] == sh.DRAPE
+
+
+def test_a_line_under_a_road_bridge_keeps_its_own_street():
+    # a tram or bus in the valley crossing under a road bridge: its own street and the bridge are both
+    # about 0 m away at the crossing; the street it runs along wins (it zigzagged up to the deck), and a
+    # line running along the bridge keeps the bridge where a valley street crosses under it
+    from prague_pipeline.pack import sim_heights as sh
+
+    bridge = shapely.linestrings([[0.0, -200.0], [0.0, 200.0]])  # north-south deck
+    street = shapely.linestrings([[-200.0, 0.0], [200.0, 0.0]])  # east-west valley street
+    geoms = np.array([bridge, street], dtype=object)
+    gate = sh.road_bridge_gate(geoms, np.array([True, False]))
+    under = np.array([[x, 0.3] for x in np.arange(-20.0, 21.0, 5.0)])  # along the valley street
+    assert not gate(under).any()
+    over = np.array([[0.3, z] for z in np.arange(-20.0, 21.0, 5.0)])  # along the deck
+    assert gate(over).all()
+
+
+def test_a_line_along_a_high_bridge_ignores_a_low_bridge_crossing_under_it():
+    # Nuselský most (user 2026-12-16): a bus along the deck took the height of a small Botič bridge
+    # straight below at one vertex, and its path dropped 43 m to the valley and back
+    from prague_pipeline.pack import sim_heights as sh
+
+    dem = _valley_dem()
+    high = ([(x, 0.0) for x in np.linspace(-300.0, 300.0, 61)], ln.KIND_ROAD, 3, 20.0, 1)
+    low = ([(0.0, -40.0), (0.0, 40.0)], ln.KIND_ROAD, 3, 10.0, 1)  # a creek bridge in the valley
+    df = _lines([high, low])
+    bh = ln.bridge_heights(df, dem)
+    hm = sh.HeightModel(df, bh, None, dem)
+    xz = np.array([[x, 0.5] for x in np.arange(-40.0, 41.0, 10.0)])
+    y, on = hm.deck_heights(xz, ln.KIND_ROAD, np.ones(len(xz), bool))
+    assert on.all() and np.ptp(y) < 1.0  # all on the high deck
+    walk = np.array([[x, 12.0] for x in np.arange(-40.0, 41.0, 10.0)])
+    yw, _ = hm.deck_near(walk, ln.KIND_ROAD, sh.WALK_DECK_M)
+    assert np.ptp(yw) < 1.0
+
+
+def test_a_short_draped_run_on_a_high_bridge_keeps_the_deck_line():
+    # Nuselský most (user 2026-12-16): the gate lost the bridge over 90 m (a valley street right below
+    # was taken for the bus's own) and the bus path dropped 40 m to the valley and climbed back
+    from prague_pipeline.pack import sim_heights as sh
+
+    dem = _valley_dem()
+    df = _lines([ROAD])
+    bh = ln.bridge_heights(df, dem)
+    hm = sh.HeightModel(df, bh, None, dem)
+    xz = np.array([[x, 0.0] for x in np.arange(-100.0, 101.0, 10.0)])
+
+    def gate(p):
+        return ~((p[:, 0] > -50) & (p[:, 0] < 40))  # 90 m in the middle lost
+
+    y, f = sh.annotate(hm, xz, "road", road_gate=gate)
+    m = y.astype(float) / 100 + sh.H_OFFSET_M
+    assert (y != sh.DRAPE).all() and (f & sh.V_DECK).all()
+    assert np.abs(np.diff(m)).max() < 1.0  # no drop to the valley floor
+    # a gap whose ground is up at the deck (a street between two bridges) stays draped
+    y2 = np.full(5, np.nan)
+    f2 = np.array([sh.V_DECK, 0, 0, 0, sh.V_DECK], dtype=np.uint8)
+    rim = np.array([[-300.0, 0.0], [-290.0, 0.0], [-280.0, 0.0], [-270.0, 0.0], [-260.0, 0.0]])
+    g = hm.ground(rim)
+    y2[[0, 4]] = g[[0, 4]]
+    assert sh._fill_deck_gaps(hm, rim, y2, f2) == 0

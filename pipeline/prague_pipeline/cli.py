@@ -86,7 +86,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 def _cmd_deck_profile(args: argparse.Namespace) -> int:
     from .pack.deck_probe import profile
 
-    return profile(_ctx(args), args.way)
+    return profile(_ctx(args), args.way, args.step)
 
 
 def _cmd_publish(args: argparse.Namespace) -> int:
@@ -187,8 +187,9 @@ def main(argv: list[str] | None = None) -> int:
     i.set_defaults(func=_cmd_inspect)
 
     dp = sub.add_parser("deck-profile", help="packed bridge/tunnel heights along an OSM way vs the DEM")
-    dp.add_argument("way", help="OSM id (w123) or exact name")
+    dp.add_argument("way", help='OSM id (w123), exact name, or a scene point "x,z" (ways within 3 m)')
     dp.add_argument("--area", choices=areas, default="pilot")
+    dp.add_argument("--step", type=float, default=25.0, help="profile sample spacing (m)")
     dp.set_defaults(func=_cmd_deck_profile)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")

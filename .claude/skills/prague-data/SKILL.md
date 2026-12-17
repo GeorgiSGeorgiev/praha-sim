@@ -8,7 +8,7 @@ description: Work on the Python data pipeline (pipeline/), which turns open Prag
 ## Golden rules
 - **Never open raw or intermediate data** in `data/raw/` or `data/build/`. Permissions deny it anyway. Use these instead:
   - `uv run pp.py stats`: counts, bounding boxes and per-district population sums for every layer.
-  - `uv run pp.py inspect <layer> --area A --sample 5 [--columns a,b] [--sort col]`: a few rows as a compact table (also for CSV tables such as `zsj_check`). Ad-hoc Python that opens `data/build` is blocked; extend `pp inspect` instead.
+  - `uv run pp.py inspect <layer> --area A --sample 5 [--columns a,b] [--sort col]`: a few rows as a compact table (also for CSV tables such as `zsj_check`). Ad-hoc Python that opens `data/build` is blocked; extend `pp inspect` instead. For heights along a way (bridges, graded roads and tracks, footway levels) use `uv run pp.py deck-profile <w123 | name | -- "x,z"> [--step M]`.
   - Unit tests build **synthetic** inputs in-test (no third-party data is committed). The `fixture` area (the one ZSJ under Old Town Square, ~0.3 km²) is the fast real-data smoke build.
 - Output formats are defined in `docs/schemas.md`. **Update it in the same change** whenever an output changes.
 - Every new source needs four things:

@@ -18,7 +18,14 @@ V_DECK, V_UNDER = 1, 2
 DECK_SLACK_M = 1.0  # a vertex is on a deck within half its width + this
 TUNNEL_TOL_M = 3.0
 SURFACE_WINS_M = 0.5  # a tunnel must be this much nearer than any open line of its kind to claim a vertex
-ROAD_GATE_M = 8.0  # a transit vertex rides a road bridge when the nearest drivable edge within this is one
+ROAD_GATE_M = 8.0  # a transit vertex rides a road bridge when the edge it runs along within this is one
+# ... chosen by distance plus this many metres times (1 - |cos|) of the angle between the line and the
+# edge: a street crossed (under a bridge, or under a bus on one) loses to the street the line runs along
+# (user 2026-12-16, Nuselský most: a line in the valley took the deck height at every crossing vertex)
+ALIGN_M = 10.0
+END_LAND_M = (
+    4.0  # an off-deck end of a bridge walkway is on the land only if the ground is this near the deck
+)
 RAIL_GATE_M = 8.0
 DENSIFY_M = 10.0
 METRO_FALLBACK_DEPTH_M = 15.0  # a metro vertex with no mapped tunnel near it: this far under the ground
@@ -115,10 +122,13 @@ class HeightModel:
         """(y metres, on a deck) for the vertices where `gate` is true and a deck of `kind` is under them."""
         rows, reach, tree = self.deck[kind]
         y = np.full(len(xz), np.nan)
-        cand = np.flatnonzero(gate)
-        i, j, dist = self._nearest(tree, xz[cand], float(reach.max()) if len(reach) else 0.0)
-        ok = dist <= reach[j] if len(j) else np.zeros(0, bool)
-        i, j = cand[i[ok]], j[ok]
+        if tree is None or not gate.any():
+            return y, np.isfinite(y)
+        # the deck the line runs along, not the nearest: a line along the Nuselský most took the height
+        # of a small Botič bridge straight below it (user 2026-12-16)
+        jj, _ = along_edge(tree, tree.geometries, xz, float(reach.max()), reach)
+        i = np.flatnonzero(gate & (jj >= 0))
+        j = jj[i]
         for r in np.unique(j):
             sel = i[j == r]
             y[sel] = self.bh.heights(int(rows[r]), xz[sel], self.dem) + ln.DECK_LIFT_M
@@ -129,9 +139,11 @@ class HeightModel:
         nan and inf where none."""
         rows, _reach, tree = self.deck[kind]
         y = np.full(len(xz), np.nan)
-        dist = np.full(len(xz), np.inf)
-        i, j, d = self._nearest(tree, xz, maxd)
-        dist[i] = d
+        # a crossing deck right under the point loses to a parallel one up to maxd away
+        geoms = tree.geometries if tree is not None else None
+        jj, dist = along_edge(tree, geoms, xz, maxd, align_m=2.0 * maxd)
+        i = np.flatnonzero(jj >= 0)
+        j = jj[i]
         for r in np.unique(j):
             sel = i[j == r]
             y[sel] = self.bh.heights(int(rows[r]), xz[sel], self.dem) + ln.DECK_LIFT_M
@@ -164,6 +176,48 @@ class HeightModel:
         return sample_dem(self.dem, xz[:, 0], xz[:, 1])
 
 
+def along_edge(
+    tree,
+    geoms: np.ndarray,
+    xz: np.ndarray,
+    maxd: float,
+    reach: np.ndarray | None = None,
+    align_m: float = ALIGN_M,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per vertex of the polyline `xz`: (the edge within maxd it runs along, -1 none; its distance, inf
+    none), chosen by distance plus ALIGN_M x (1 - |cos|) of the angle between the polyline and the edge
+    there. With `reach`, an edge counts only within its own reach (a deck's half width + slack)."""
+    out = np.full(len(xz), -1, dtype=np.int64)
+    dist = np.full(len(xz), np.inf)
+    if tree is None or not len(xz):
+        return out, dist
+    pts = shapely.points(xz)
+    i, j = tree.query(pts, predicate="dwithin", distance=maxd)
+    if reach is not None and len(i):
+        keep = shapely.distance(geoms[j], pts[i]) <= reach[j]
+        i, j = i[keep], j[keep]
+    if not len(i):
+        return out, dist
+    # the polyline's direction per vertex (central differences; ends one-sided)
+    t = np.gradient(xz, axis=0) if len(xz) > 1 else np.array([[1.0, 0.0]])
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-9)[:, None]
+    g = geoms[j]
+    s = shapely.line_locate_point(g, pts[i])
+    a = shapely.line_interpolate_point(g, s - 1.0)
+    b = shapely.line_interpolate_point(g, s + 1.0)
+    d = np.column_stack([shapely.get_x(b) - shapely.get_x(a), shapely.get_y(b) - shapely.get_y(a)])
+    d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+    cos = np.abs((d * t[i]).sum(axis=1))
+    dd = shapely.distance(g, pts[i])
+    score = dd + align_m * (1.0 - cos)
+    order = np.lexsort((score, i))  # by vertex, best score first
+    first = np.ones(len(order), dtype=bool)
+    first[1:] = i[order][1:] != i[order][:-1]
+    out[i[order][first]] = j[order][first]
+    dist[i[order][first]] = dd[order][first]
+    return out, dist
+
+
 def road_bridge_gate(edge_geoms: np.ndarray, edge_bridge: np.ndarray, edge_tunnel: np.ndarray | None = None):
     """Gate for transit vertices on roads: the nearest network edge within ROAD_GATE_M is a bridge.
     `gate.tunnel(xz)`: ... is a tunnel (after pack/under.py), so a bus on the street over a road tunnel
@@ -172,8 +226,9 @@ def road_bridge_gate(edge_geoms: np.ndarray, edge_bridge: np.ndarray, edge_tunne
 
     def nearest(xz: np.ndarray, flag: np.ndarray) -> np.ndarray:
         out = np.zeros(len(xz), dtype=bool)
-        i, j, _ = HeightModel._nearest(tree, xz, ROAD_GATE_M)
-        out[i] = flag[j]
+        j, _ = along_edge(tree, edge_geoms, xz, ROAD_GATE_M)
+        ok = j >= 0
+        out[ok] = flag[j[ok]]
         return out
 
     def gate(xz: np.ndarray) -> np.ndarray:
@@ -218,8 +273,43 @@ def annotate(
             under &= road_gate.tunnel(xz)
         y[under] = yt[under]
         flags[under] |= V_UNDER
+    _fill_deck_gaps(hm, xz, y, flags)
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return out, flags
+
+
+DECK_GAP_M = 150.0  # a draped run at most this long between two deck vertices ...
+DECK_GAP_DROP_M = 4.0  # ... with the ground this far below the deck line is part of the bridge
+
+
+def _fill_deck_gaps(hm: HeightModel, xz: np.ndarray, y: np.ndarray, flags: np.ndarray) -> int:
+    """In place: short draped runs between deck vertices, the ground far below, take the deck line
+    between them. A bus along the Nuselský most dropped 40 m to the valley and back over 90 m where a
+    valley street under the deck was taken for its own (user 2026-12-16); nothing climbs like that."""
+    deck = (flags & V_DECK) != 0
+    gap = ~np.isfinite(y) & ((flags & V_UNDER) == 0)
+    if deck.sum() < 2 or not gap.any():
+        return 0
+    cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xz, axis=0).T))])
+    filled = 0
+    i = 0
+    n = len(y)
+    while i < n:
+        if not gap[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and gap[j + 1]:
+            j += 1
+        a, b = i - 1, j + 1
+        if a >= 0 and b < n and deck[a] and deck[b] and cum[b] - cum[a] <= DECK_GAP_M:
+            line = np.interp(cum[i : j + 1], [cum[a], cum[b]], [y[a], y[b]])
+            if (hm.ground(xz[i : j + 1]) < line - DECK_GAP_DROP_M).any():
+                y[i : j + 1] = line
+                flags[i : j + 1] |= V_DECK
+                filled += j + 1 - i
+        i = j + 1
+    return filled
 
 
 WALK_DECK_M = 15.0  # a walkway on a bridge takes the nearest drawn deck within this
@@ -240,15 +330,29 @@ def walk_heights(hm: HeightModel, xz: np.ndarray, bridge: bool) -> tuple[np.ndar
     idx = np.flatnonzero(miss)
     best_y, best_d = np.full(len(idx), np.nan), np.full(len(idx), np.inf)
     for k in (ln.KIND_ROAD, ln.KIND_RAIL):
-        yk, dk = hm.deck_near(xz[idx], k, WALK_DECK_M)
+        yk, dk = hm.deck_near(xz, k, WALK_DECK_M)  # the whole walkway: its direction picks the deck
+        yk, dk = yk[idx], dk[idx]
         better = dk < best_d
         best_y[better], best_d[better] = yk[better], dk[better]
     hit = np.isfinite(best_y)
     y[idx[hit]] = to_u16(best_y[hit])
     f[idx[hit]] |= V_DECK
     miss[idx[hit]] = False
+    # an end still off every deck is on the land (it stays draped) where the ground there is near the
+    # edge's nearest deck height; with the ground far below it is mid-span (a node between two decks,
+    # by a pier or a stair) and keeps that deck height: it was pulled down to the valley floor (user
+    # 2026-12-16, Nuselský most)
+    on = np.flatnonzero(~miss & (y != DRAPE))
+    if len(on):
+        for e in (0, len(y) - 1):
+            if miss[e]:
+                near = on[np.argmin(np.abs(on - e))]
+                if float(hm.ground(xz[[e]])[0]) < y[near] / 100.0 + H_OFFSET_M - END_LAND_M:
+                    y[e] = y[near]
+                    f[e] |= V_DECK
+                    miss[e] = False
     inner = miss.copy()
-    inner[[0, -1]] = False  # an end still off every deck is on the land: it stays draped
+    inner[[0, -1]] = False
     if inner.any() and (y != DRAPE).any():
         cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xz, axis=0).T))])
         ref = y.astype(float)

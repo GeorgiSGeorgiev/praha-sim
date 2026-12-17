@@ -185,6 +185,8 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     rep.counts["deck_outline"] = {
         "decks": len(outline.rows),
         "railing_runs": len(outline.runs),
+        "straightened_x_z_len": outline.straight,
+        "long_left_x_z_len_why": outline.curved[:30],
         "railing_m": round(sum(float(np.hypot(*np.diff(x, axis=0).T).sum()) for _, x, _ in outline.runs)),
         "holes_paved": len(outline.fills),
     }

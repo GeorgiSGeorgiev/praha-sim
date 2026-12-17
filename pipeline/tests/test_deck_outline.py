@@ -153,3 +153,29 @@ def test_a_one_metre_footbridge_has_the_deck_on_the_left_of_its_railings():
         d = xz[1] - xz[0]
         mid = (xz[0] + xz[1]) / 2 + 0.2 * np.array([-d[1], d[0]]) / np.hypot(*d)
         assert abs(mid[1]) < 0.5
+
+
+def test_a_long_straight_bridge_gets_parallel_sides_between_its_flares():
+    # Jiráskův most (user 2026-12-16): the carriageway 300 m long and 16 m wide, a pavement mapped only
+    # along part of it: the outline stepped out and in; between the end flares it is now one band
+    road = shapely.linestrings([[0.0, 0.0], [300.0, 0.0]])
+    walk = shapely.linestrings([[40.0, 10.0], [180.0, 10.0]])
+    pads = shapely.union_all(
+        [shapely.buffer(road, 8.0, cap_style="flat"), shapely.buffer(walk, 2.0, cap_style="flat")]
+    )
+    flare = shapely.box(0.0, -14.0, 20.0, 14.0)  # wider at the west end
+    shape = shapely.union(pads, flare)
+    out, why = do._straighten(shape, np.array([road, walk], dtype=object))
+    assert why == "straight"
+    # across the middle (well past the flares) the width is constant: the widest part, 8 + 12 m
+    for x in (60.0, 150.0, 200.0, 250.0):
+        cut = shapely.intersection(out, shapely.linestrings([[x, -50.0], [x, 50.0]]))
+        assert abs(cut.length - 20.0) < 0.01, x
+    assert out.contains(shape.buffer(-0.01))  # nothing of the decks is cut off
+    assert (
+        abs(shapely.intersection(out, shapely.box(0.0, -50.0, 5.0, 50.0)).area - 5.0 * 28.0) < 1.0
+    )  # flare kept
+    # a curved deck is left alone
+    arc = shapely.linestrings([[100.0 * np.cos(t), 100.0 * np.sin(t)] for t in np.linspace(0, np.pi, 40)])
+    curved = shapely.buffer(arc, 8.0, cap_style="flat")
+    assert do._straighten(curved, np.array([arc], dtype=object))[0].equals(curved)

@@ -6,9 +6,12 @@ import numpy as np
 import pandas as pd
 import shapely
 
+from ..boundaries import layer as boundary_layer
 from ..context import Context
+from ..era.build import load_curated
 from ..io import read_layer
 from . import sim_heights as sh
+from . import truck_zones as tz
 from . import under as un
 from .binfmt import KIND_NETWORK, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene
@@ -52,8 +55,10 @@ def encode(
     xz_cm: np.ndarray,
     y: np.ndarray,
     vflags: np.ndarray,
+    access: np.ndarray | None = None,
 ) -> bytes:
-    """Pure encoder. attrs = (cls, lanesFwd, lanesBwd, speed km/h, flags), one u8 array each."""
+    """Pure encoder. attrs = (cls, lanesFwd, lanesBwd, speed km/h, flags), one u8 array each;
+    `access`: the heavy-vehicle zone bits per edge (truck_zones.py, section 4, optional)."""
     n, e, v = len(node_cm), len(edge_ids), len(xz_cm)
     sections = {
         0: [np.array([1, n, e, v], np.int32)],
@@ -72,6 +77,8 @@ def encode(
         ],
         3: [Arr(xz_cm.astype(np.int32).reshape(-1), delta=2), y.astype(np.uint16), vflags.astype(np.uint8)],
     }
+    if access is not None:
+        sections[4] = [access.astype(np.uint8)]
     return gzip_bytes(encode_container(sections, KIND_NETWORK))
 
 
@@ -240,6 +247,14 @@ def build(
     narrow |= by_facade
     eflags |= (narrow.astype(np.uint8) << 7).astype(np.uint8)
     speed = np.rint(edges["speed_mps"].to_numpy(dtype=float) * 3.6).clip(1, 255).astype(np.uint8)
+    ku = boundary_layer(ctx, "ku")
+    access, access_counts = tz.access_flags(
+        load_curated("truck_rules"),
+        ku["nazev"].to_numpy(dtype=object),
+        ku.geometry.to_numpy(),
+        edges["name"].to_numpy(dtype=object),
+        edges.geometry.to_numpy(),
+    )
     blob = encode(
         np.rint(node_xz * 100).astype(np.int32),
         nflags,
@@ -252,6 +267,7 @@ def build(
         xz_cm,
         np.concatenate(ys),
         np.concatenate(vfs),
+        access,
     )
     n, e, v = len(nodes), len(edges), len(xz)
     counts = {
@@ -267,6 +283,7 @@ def build(
             "facades": int(by_facade.sum()),
             "total": int(narrow.sum()),
         },
+        "truck_zone_edges": access_counts,
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "bytes_network": len(blob),

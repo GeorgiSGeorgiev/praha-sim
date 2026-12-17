@@ -224,5 +224,11 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         "bytes_transit_names": len(names_bytes),
         **c,
         "by_mode": snapper.totals.counts(),
+        # tram shapes continued along the tracks before their first stop (transit/extend.py)
+        "tram_lead_in": {
+            "shapes": len(snapper.tram_lead_m),
+            "with_lead": int(sum(v > 1.0 for v in snapper.tram_lead_m)),
+            "mean_m": round(float(np.mean(snapper.tram_lead_m)), 1) if snapper.tram_lead_m else 0.0,
+        },
     }
     return blob, names_bytes, counts

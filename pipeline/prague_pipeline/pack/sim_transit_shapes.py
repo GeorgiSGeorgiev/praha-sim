@@ -11,6 +11,7 @@ import numpy as np
 from ..context import Context
 from ..io import read_layer
 from ..transit import snap
+from ..transit.extend import TrackWalker, extend_shape
 from . import metro_profile as mp
 from . import rail_prune
 from . import sim_heights as sh
@@ -23,6 +24,9 @@ METRO_RADIUS_M = 8.0
 LINE_RADIUS_M = 60.0  # a metro vertex takes the line letter of the nearest named subway way within this
 FAMILY = {"tram": {"tram"}, "rail": {"rail", "light_rail"}, "subway": {"subway"}}
 FAMILY_OF_MODE = {TRAM: "tram", RAIL: "rail", FUNICULAR: "rail", METRO: "subway"}
+# trams come in from behind their first stop and drive on past their last one along the tracks this
+# far (transit/extend.py): a terminus in view showed them appear and vanish at the stop (M5 part 1)
+TRAM_RUN_M = 400.0
 
 
 @dataclass
@@ -92,6 +96,8 @@ class ShapeSnapper:
             (edges["highway"] == "busway").to_numpy(),
         )
         self.totals = Totals()
+        self.tram_walker = TrackWalker(self.family["tram"])
+        self.tram_lead_m: list[float] = []
         ctx.log.info(
             "[%s] transit snap: tram %d, rail %d, subway %d, road %d segments",
             ctx.area.name, *(len(self.family[k]) for k in ("tram", "rail", "subway")), len(self.lanes.index),
@@ -121,6 +127,10 @@ class ShapeSnapper:
             t.add(t.km_snapped, mode, on)
         if len(sn.xy) < 2 or sn.s_new[-1] < 1.0:
             return xy, None
+        if mode == TRAM:
+            ext, lead = extend_shape(sn.xy, self.tram_walker, TRAM_RUN_M)
+            self.tram_lead_m.append(lead)
+            return ext, Maps(sn.s_old, sn.s_new + lead)
         return sn.xy, Maps(sn.s_old, sn.s_new)
 
     def process_metro_in(self, xy: np.ndarray) -> np.ndarray:

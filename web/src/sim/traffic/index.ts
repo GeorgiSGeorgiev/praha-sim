@@ -264,7 +264,7 @@ export class TrafficSystem implements SimSystem {
       this.hour = pp.hours;
       this.window.freight ??= new Freight(w.agents.capacity);
       this.window.freight.setTime(pp.year, pp.month, pp.day, pp.hours);
-      this.window.mix.setHour(pp.hours);
+      this.window.mix.setTime(pp.year, pp.month, pp.day, pp.hours);
       this.hourTick = w.tick;
     }
     let t0 = performance.now();

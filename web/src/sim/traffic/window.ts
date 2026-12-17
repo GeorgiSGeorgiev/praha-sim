@@ -370,7 +370,8 @@ export class TrafficWindow {
     if (V.live >= V.cap || !this.roomAt(V, bl, lane, s, len, len + 2)) return -1;
     // never inside a tram or bus: it would dissolve at once (place.ts)
     linkPoint(net, L, bl, s, L.offset0[bl]! + lane * LANE_W, 0, this.pt);
-    if (this.transitNear(w, bl, this.pt)) return -1;
+    const lvl = segLevel(net, bl, this.pt[4]!);
+    if (w.obstacles.vehicleNear(this.pt[0]!, this.pt[2]!, TRANSIT_CLEAR_M, lvl, true)) return -1;
     return this.spawnAt(w, V, owner, kind, bl, lane, s, 0, 0);
   }
 

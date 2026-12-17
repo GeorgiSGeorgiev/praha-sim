@@ -23,6 +23,12 @@ export class Mix {
   private stops: Profile | null = null;
   /** Cumulative shares this hour (KINDS order; cars above the last). */
   private readonly cum = new Float64Array(KINDS.length);
+  /** Service vehicles (utility.ts): shares this hour, cumulative after the KINDS. */
+  private readonly svc: Service[];
+  private readonly svcCum = new Float64Array(SERVICE.length);
+  private dayKey = '';
+  private month = 1;
+  private day = 1;
 
   constructor(data: LogisticsData | null = null) {
     const v = data?.mix?.values;
@@ -47,7 +53,16 @@ export class Mix {
     const van: Profile | null = vanShare ? { share: vanShare, days: [], estimate: true } : (parcel ?? null);
     this.profile.push(van, null, shop ?? null, market ?? null, market ?? null, market ?? null);
     this.stops = van;
+    this.svc = SERVICE.map((s) => ({ ...s, profile: P[s.profileId] ?? null }));
     this.setHour(8);
+  }
+
+  /** Shares for a Prague date and fractional hour (service vehicles go by weekday and season). */
+  setTime(year: number, month: number, day: number, h: number): void {
+    this.dayKey = DAY_KEYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
+    this.month = month;
+    this.day = day;
+    this.setHour(h);
   }
 
   /** Shares for fractional hour h. */
@@ -60,6 +75,29 @@ export class Mix {
       c += this.daily[k]! * f;
       this.cum[k] = c;
     }
+    for (let k = 0; k < this.svc.length; k++) {
+      c += this.serviceShare(this.svc[k]!, h);
+      this.svcCum[k] = c;
+    }
+  }
+
+  /** A service kind's share at hour h today: 0 off its days, hours or season. */
+  private serviceShare(s: Service, h: number): number {
+    const p = s.profile;
+    if (this.dayKey && p?.days.length && !p.days.includes(this.dayKey)) return 0;
+    const season = p?.season ?? s.season;
+    if (season && !inSeason(season, this.month, this.day)) return 0;
+    if (p?.share) return s.share * hourFactor(p, h);
+    // event-driven or no data: its fixed hours
+    const hh = ((h % 24) + 24) % 24;
+    return hh >= s.from && hh < s.to ? (s.share * 24) / (s.to - s.from) : 0;
+  }
+
+  /** This hour's share of service kind `kind` (tests). */
+  serviceShareOf(kind: number): number {
+    const k = SERVICE.findIndex((s) => s.kind === kind);
+    if (k < 0) return 0;
+    return this.svcCum[k]! - (k ? this.svcCum[k - 1]! : this.cum[KINDS.length - 1]!);
   }
 
   /** The share of kind index k (KINDS order) this hour. */
@@ -70,8 +108,51 @@ export class Mix {
   /** A kind for r in [0, 1). */
   pick(r: number): number {
     for (let k = 0; k < KINDS.length; k++) if (r < this.cum[k]!) return KINDS[k]!;
+    for (let k = 0; k < SERVICE.length; k++) if (r < this.svcCum[k]!) return SERVICE[k]!.kind;
     return KIND.car;
   }
 }
 
 export const MIX_KINDS = KINDS;
+
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/** Whether month/day lies in a yearly season ["MM-DD", "MM-DD"] (which may wrap over the new year). */
+export function inSeason(season: [string, string], month: number, day: number): boolean {
+  const md = month * 100 + day;
+  const [a, b] = season.map((s) => Number(s.slice(0, 2)) * 100 + Number(s.slice(3, 5))) as [number, number];
+  return a <= b ? md >= a && md <= b : md >= a || md <= b;
+}
+
+interface ServiceDef {
+  kind: number;
+  profileId: string;
+  /** Mean share of the window's vehicles over its hours (estimate: no fleet-on-street counts found). */
+  share: number;
+  /** Its hours when the profile gives none (event-driven): from, to (estimate). */
+  from: number;
+  to: number;
+  /** Its season when the profile gives none (from the same curated record). */
+  season?: [string, string];
+}
+interface Service extends ServiceDef {
+  profile: Profile | null;
+}
+
+/**
+ * Service vehicles (delivery_profiles.yaml): Pražské služby waste collection (Mon–Sat, hourly shape
+ * an estimate), daily machine sweeping, TSK winter maintenance (1 Nov – 31 Mar, event-driven: until
+ * the weather of M7, gritters run the cold early hours 03–09, an estimate). Shares are estimates.
+ */
+const SERVICE: readonly ServiceDef[] = [
+  { kind: KIND.garbage, profileId: 'waste-collection-prazske-sluzby', share: 0.0015, from: 4, to: 18 },
+  { kind: KIND.sweeper, profileId: 'daily-street-sweeping', share: 0.0006, from: 3, to: 23 },
+  {
+    kind: KIND.gritter,
+    profileId: 'winter-maintenance-tsk',
+    share: 0.001,
+    from: 3,
+    to: 9,
+    season: ['11-01', '03-31'],
+  },
+];

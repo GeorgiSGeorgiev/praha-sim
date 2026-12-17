@@ -61,4 +61,54 @@ describe('vehicle mix', () => {
     expect(mix.daily.reduce((a, b) => a + b, 0)).toBeCloseTo(0.159, 6);
     expect(mix.pick(0.999)).toBe(KIND.car);
   });
+
+  it('sends garbage trucks only in their schedule and gritters only from November to March', () => {
+    const waste = [
+      0, 0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    const mix = new Mix(
+      parseLogistics({
+        version: 1,
+        profiles: {
+          'waste-collection-prazske-sluzby': {
+            share: waste,
+            days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
+            estimate: true,
+          },
+          'winter-maintenance-tsk': { share: null, days: [], season: ['11-01', '03-31'], estimate: true },
+        },
+        sites: [],
+      }),
+    );
+    mix.setTime(2026, 12, 16, 9.5); // Wednesday
+    expect(mix.serviceShareOf(KIND.garbage)).toBeGreaterThan(0);
+    mix.setTime(2026, 12, 16, 20.5);
+    expect(mix.serviceShareOf(KIND.garbage)).toBe(0); // after hours
+    mix.setTime(2026, 12, 20, 9.5); // Sunday
+    expect(mix.serviceShareOf(KIND.garbage)).toBe(0);
+    for (const [m, d, on] of [
+      [12, 16, true],
+      [1, 20, true],
+      [3, 31, true],
+      [4, 1, false],
+      [7, 15, false],
+      [10, 31, false],
+      [11, 1, true],
+    ] as [number, number, boolean][]) {
+      mix.setTime(2026, m, d, 5.5);
+      expect(mix.serviceShareOf(KIND.gritter) > 0).toBe(on);
+      mix.setTime(2026, m, d, 14.5);
+      expect(mix.serviceShareOf(KIND.gritter)).toBe(0); // the early hours only (until M7 weather)
+    }
+    // without logistics.json the season still holds
+    const bare = new Mix();
+    bare.setTime(2026, 7, 15, 5.5);
+    expect(bare.serviceShareOf(KIND.gritter)).toBe(0);
+    // picks reach the service kinds: draws just below the top of the cumulative shares
+    mix.setTime(2026, 12, 16, 5.5);
+    const rng = new Rng(9);
+    const seen = new Set<number>();
+    for (let k = 0; k < 400_000; k++) seen.add(mix.pick(rng.next()));
+    expect(seen.has(KIND.garbage) && seen.has(KIND.gritter) && seen.has(KIND.sweeper)).toBe(true);
+  });
 });

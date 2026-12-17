@@ -162,8 +162,9 @@ export class Scenes {
 
   /** One scene's tick; true when it is over. */
   private step(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, sc: Scene, t: number): boolean {
-    // the camera went far away: the scene ends unseen
-    if (w.window.farOutside(sc.x, sc.z)) return true;
+    // the camera went far away: a crash ends unseen (a stopped lorry is kept by enforcement.ts and
+    // its stop runs on, on the timers)
+    if (sc.type === SCENE_CRASH && w.window.farOutside(sc.x, sc.z)) return true;
     for (let k = sc.vis.length - 1; k >= 0; k--) {
       const i = sc.vis[k]!;
       if (!V.alive[i] || V.slot[i] !== sc.slots[k]) {

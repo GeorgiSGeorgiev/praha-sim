@@ -96,7 +96,10 @@ async function start(): Promise<void> {
     }),
     simQuery: (what: string) => app.agents.sim.query(what),
     // a vehicle of a kind on the road nearest (x, z), like the editor's spawn tool (model sheets)
-    spawn: (kind: number, x: number, z: number) => app.agents.sim.post({ t: 'spawn', kind, x, z }),
+    spawn: (kind: number, x: number, z: number, violate = false) =>
+      app.agents.sim.post({ t: 'spawn', kind, x, z, violate }),
+    // a crash of the moving vehicle nearest (x, z) (accidents.ts)
+    accident: (x: number, z: number) => app.agents.sim.post({ t: 'accident', x, z }),
     // agents drawn now of the given kinds, nearest the camera target first:
     // [kind, x, z, heading, id, y (0: draped), flags][]
     agents: (kinds: number[], max = 20) => {

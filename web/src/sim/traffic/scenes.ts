@@ -307,6 +307,7 @@ export class Scenes {
   private finish(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
     if (!sc.secured && sc.type === SCENE_CRASH) win.close(sc.l, false);
     for (const i of sc.vis) if (V.alive[i]) V.hold[i] = Infinity;
+    // (a stopped lorry's keep mark is cleared by enforcement.ts)
     for (const slot of sc.aside) w.agents.despawn(slot, !w.window.hidden(sc.x, sc.z));
     for (const u of sc.units) {
       if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot) continue;

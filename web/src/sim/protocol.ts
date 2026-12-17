@@ -87,7 +87,7 @@ export type MainToSim =
   /** Inspection for tests and tools: the system named `what` answers with plain data. */
   | { t: 'query'; id: number; what: string }
   /** Editor: put a vehicle of `kind` on the road nearest (x, z). */
-  | { t: 'spawn'; kind: number; x: number; z: number }
+  | { t: 'spawn'; kind: number; x: number; z: number; violate?: boolean }
   /** Tools and tests: the moving vehicle nearest (x, z) crashes (traffic/accidents.ts). */
   | { t: 'accident'; x: number; z: number }
   /** Editor: the road and rail edits (edits/lines.ts); the car network is rebuilt with them. */

@@ -238,6 +238,10 @@ export class TrafficWindow {
     if (V.live > this.budget) this.thin(w, V);
   }
 
+  linkLength(l: number): number {
+    return this.L.length[l]!;
+  }
+
   /** Links under the current window (valid until the next update). */
   get links(): Int32Array {
     return this.list;
@@ -352,20 +356,22 @@ export class TrafficWindow {
   /**
    * Editor: a vehicle of `kind` on the drivable link nearest (x, z) (within 40 m), at the nearest point,
    * in the first car lane of the link's direction whose start lies nearer. False when nothing is near
-   * or the lane has no room there.
+   * or the lane has no room there (-1; else its index in V).
    */
-  spawnNear(w: SimWorld, V: Vehicles, owner: number, kind: number, x: number, z: number): boolean {
+  spawnNear(w: SimWorld, V: Vehicles, owner: number, kind: number, x: number, z: number): number {
     const net = this.net;
     const L = this.L;
-    if (!nearestLink(net, L, x, z, 40, this.pt)) return false;
+    if (!nearestLink(net, L, x, z, 40, this.pt)) return -1;
     const bl = this.pt[0]!;
     const bs = this.pt[1]!;
     const len = laneLength(kind);
     const s = Math.min(Math.max(bs, len), L.length[bl]!);
     const lane = carLane0(net, L, bl);
-    if (V.live >= V.cap || !this.roomAt(V, bl, lane, s, len, len + 2)) return false;
-    this.spawnAt(w, V, owner, kind, bl, lane, s, 0, 0);
-    return true;
+    if (V.live >= V.cap || !this.roomAt(V, bl, lane, s, len, len + 2)) return -1;
+    // never inside a tram or bus: it would dissolve at once (place.ts)
+    linkPoint(net, L, bl, s, L.offset0[bl]! + lane * LANE_W, 0, this.pt);
+    if (this.transitNear(w, bl, this.pt)) return -1;
+    return this.spawnAt(w, V, owner, kind, bl, lane, s, 0, 0);
   }
 
   /** A vehicle of `kind` on link l, lane, at s and speed v: its index in V, or -1. */

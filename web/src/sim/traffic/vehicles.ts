@@ -98,6 +98,8 @@ export class Vehicles {
   readonly park: Int32Array;
   /** Stop with the front at this s on the current link (scenes.ts); Infinity: none. */
   readonly hold: Float32Array;
+  /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
+  readonly keep: Uint8Array;
   /**
    * Hidden and beyond sensing range when last placed (place.ts): stepped and placed every `farRate`th
    * tick (on the ticks matching its index), with that many times the step. Nobody sees it and it
@@ -148,6 +150,7 @@ export class Vehicles {
     this.stopT = new Float32Array(cap);
     this.park = new Int32Array(cap).fill(-1);
     this.hold = new Float32Array(cap).fill(Infinity);
+    this.keep = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
@@ -172,6 +175,7 @@ export class Vehicles {
     this.hint[i] = 0;
     this.park[i] = -1;
     this.hold[i] = Infinity;
+    this.keep[i] = 0;
     this.far[i] = 0;
     this.added = true;
     this.live++;

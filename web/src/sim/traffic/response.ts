@@ -5,6 +5,7 @@ import type { LogisticsData } from '../data/logistics';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { Accidents } from './accidents';
+import { Enforcement } from './enforcement';
 import type { Links } from './links';
 import { Router } from './routes';
 import { Scenes } from './scenes';
@@ -15,6 +16,7 @@ export class Response {
   readonly router: Router;
   readonly scenes: Scenes;
   readonly accidents = new Accidents();
+  readonly enforcement: Enforcement;
 
   constructor(
     private readonly net: NetworkData,
@@ -23,6 +25,7 @@ export class Response {
   ) {
     this.router = new Router(net, L);
     this.scenes = new Scenes(net, L, this.router, capacity);
+    this.enforcement = new Enforcement(net);
   }
 
   /** Police stations and tow pounds, and the accident rates, from logistics.json. */
@@ -35,6 +38,7 @@ export class Response {
 
   tick(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, t: number, dt: number): void {
     this.accidents.tick(w, V, this.L, win, this.scenes, t, dt);
+    this.enforcement.tick(w, V, win, this.scenes, t);
     this.scenes.tick(w, V, win, owner, t);
   }
 
@@ -54,6 +58,7 @@ export class Response {
       unitsSent: S.unitsSent,
       unitsArrived: S.unitsArrived,
       lastResponseS: Number.isNaN(S.lastResponse) ? -1 : Math.round(S.lastResponse),
+      ...this.enforcement.stats(),
     };
   }
 }

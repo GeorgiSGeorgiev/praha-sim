@@ -88,12 +88,12 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     if (V.prev[i]! >= 0 && mid > TURN_R) V.prev[i] = -1;
     path.point(l, mid, V.lat[i]!, V.lane[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
     V.hint[i] = pt[4]!;
-    if (w.window.farOutside(pt[0]!, pt[2]!)) {
+    if (w.window.farOutside(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.despawnOutside++;
       c.remove(w, i, false);
       continue;
     }
-    if (V.wait[i]! > STUCK_S && w.window.hidden(pt[0]!, pt[2]!)) {
+    if (V.wait[i]! > STUCK_S && w.window.hidden(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.stuck++;
       c.remove(w, i, false);
       continue;

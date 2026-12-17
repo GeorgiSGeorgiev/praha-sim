@@ -267,3 +267,96 @@ test('panning a phone-sized view over people shows zero pop-ins', async () => {
     if (size) await p.setViewportSize(size);
   }
 });
+
+test('a lorry in the truck zone without a permit is stopped within 8 agent minutes (M5)', async () => {
+  test.setTimeout(600_000);
+  const p = page();
+  type Api = PanApi & {
+    setTimeOfDay(h: number): void;
+    setSpeed(s: number): void;
+    spawn(kind: number, x: number, z: number, violate?: boolean): void;
+  };
+  const traffic = () =>
+    p.evaluate(
+      () =>
+        ((window as unknown as { __praha: Api }).__praha.sim().stats?.systems.traffic ?? {}) as Record<
+          string,
+          number
+        >,
+    );
+  // a street in the over-6 t zone (truck_rules.yaml; access bit 1 on a link within 30 m of the
+  // street's label), barred to 12–18 t lorries at any hour
+  const m = await p.evaluate(async () => {
+    const a = (window as unknown as { __praha: Api & { simQuery(w: string): Promise<unknown> } }).__praha;
+    a.setTimeOfDay(10);
+    let n = { x: 0, z: 0 };
+    for (const name of ['Václavské náměstí', 'Vodičkova', 'Spálená', 'Revoluční', 'Národní']) {
+      const f = await a.find(name, 3);
+      if (!f) continue;
+      const near = (await a.simQuery(`links-near:${f.x},${f.z},30`)) as number[][] | null;
+      if (near?.some((r) => r[1] && (r[6]! & 1) === 1)) {
+        n = f;
+        break;
+      }
+    }
+    a.look(n.x, n.z, 300, 0, 45);
+    a.setSpeed(4);
+    return n;
+  });
+  await expect.poll(async () => (await traffic()).vehicles ?? 0, { timeout: 120_000 }).toBeGreaterThan(20);
+  // the look is a jump: the window drops the old view's vehicles and seeds the new one; spawn after it
+  const t0 = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.sim().tick);
+  await p.waitForFunction((t) => (window as unknown as { __praha: Api }).__praha.sim().tick > t + 80, t0, {
+    timeout: 120_000,
+  });
+  const pick = (st: Record<string, number>) =>
+    JSON.stringify([
+      st.violations,
+      st.lorriesInWindow,
+      st.lorriesNoPermit,
+      st.violationsPending,
+      st.lorriesStopped,
+      st.lorryPermits,
+      st.lorriesBarred,
+      st.scenesOpen,
+      st.unitsSent,
+      st.unitsArrived,
+    ]);
+  let spawned = false;
+  for (let k = 0; k < 12 && !spawned; k++) {
+    const before = (await traffic()).spawnedByEditor ?? 0;
+    await p.evaluate(([x, z]) => (window as unknown as { __praha: Api }).__praha.spawn(71, x, z, true), [
+      m.x + 15 * k,
+      m.z,
+    ] as [number, number]);
+    await expect
+      .poll(async () => (await traffic()).spawnedByEditor ?? 0, { timeout: 5000 })
+      .toBeGreaterThan(before)
+      .then(
+        () => (spawned = true),
+        () => undefined,
+      );
+  }
+  expect(spawned).toBe(true);
+  // 8 agent minutes at 4× are 2 real minutes; slow CI ticks get more time
+  console.log(
+    'enforcement at spawn',
+    pick(await traffic()),
+    await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.sim().tick),
+  );
+  await expect
+    .poll(
+      async () => {
+        const st = await traffic();
+        console.log('enforcement', pick(st));
+        return st.lorriesStopped ?? 0;
+      },
+      { timeout: 420_000, intervals: [15_000] },
+    )
+    .toBeGreaterThan(0);
+  const st = await traffic();
+  console.log('enforcement', JSON.stringify(st));
+  expect(st.violations).toBeGreaterThan(0);
+  expect(st.maxStopDelayS).toBeLessThanOrEqual(8 * 60);
+  await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(0));
+});

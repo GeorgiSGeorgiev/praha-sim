@@ -3,9 +3,11 @@
 // carries its `estimate` flag (the UI marks estimates).
 
 export interface Profile {
-  /** 24 hourly shares, hour 0 = 00:00–00:59, summing to 1. */
-  share: number[];
+  /** 24 hourly shares, hour 0 = 00:00–00:59, summing to 1; null: event-driven (winter maintenance). */
+  share: number[] | null;
   days: string[];
+  /** Yearly season ["MM-DD", "MM-DD"], may wrap over the new year. */
+  season?: [string, string];
   estimate: boolean;
 }
 
@@ -48,7 +50,7 @@ export async function fetchLogistics(url: string): Promise<LogisticsData> {
 
 /** A profile's share at fractional hour h relative to its daily mean (1 = average; 0 when missing). */
 export function hourFactor(p: Profile | undefined, h: number): number {
-  if (!p) return 1;
+  if (!p?.share) return p ? 0 : 1;
   const i = Math.floor(((h % 24) + 24) % 24) % 24;
   return p.share[i]! * 24;
 }

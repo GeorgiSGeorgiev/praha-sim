@@ -27,7 +27,7 @@ export function thinHidden(w: SimWorld, V: Vehicles, L: Links, q: Int32Array, bu
   for (let i = 0; i < V.n; i++) {
     if (!V.alive[i]) continue;
     const cls = L.cls[V.link[i]!]!;
-    if (q[cls]! <= 0) continue;
+    if (q[cls]! <= 0 || V.keep[i]) continue;
     const slot = V.slot[i]!;
     if (!w.window.hidden(pos[slot * 4]!, pos[slot * 4 + 2]!)) continue;
     q[cls]!--;

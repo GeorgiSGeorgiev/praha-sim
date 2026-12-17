@@ -42,7 +42,8 @@ export class Mix {
     const parcel = P['parcel-vans'];
     const market = P['supermarket-deliveries'];
     // vans: parcel rounds and shop supplies alike
-    const vanShare = shop && parcel ? shop.share.map((s, h) => (s + parcel.share[h]!) / 2) : null;
+    const vanShare =
+      shop?.share && parcel?.share ? shop.share.map((s, h) => (s + parcel.share![h]!) / 2) : null;
     const van: Profile | null = vanShare ? { share: vanShare, days: [], estimate: true } : (parcel ?? null);
     this.profile.push(van, null, shop ?? null, market ?? null, market ?? null, market ?? null);
     this.stops = van;

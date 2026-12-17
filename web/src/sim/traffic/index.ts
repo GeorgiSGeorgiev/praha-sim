@@ -5,7 +5,7 @@
 // out of and into spaces keeping their agent id.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
-import { Freight } from './freight';
+import { BAN, Freight } from './freight';
 import { Mix } from './mix';
 import { Response } from './response';
 import { fetchLogistics, type LogisticsData } from '../data/logistics';
@@ -87,6 +87,26 @@ export class TrafficSystem implements SimSystem {
     if (this.w) this.remove(this.w, i, fade);
   };
 
+  /** Barred lorries (query 'lorries'): [slot, kind, link, access bits, permit, keep, hold]. */
+  lorries(): unknown {
+    const V = this.veh;
+    const F = this.window?.freight;
+    if (!V || !F) return null;
+    const out: number[][] = [];
+    for (let i = 0; i < V.n; i++)
+      if (V.alive[i] && BAN[V.kind[i]!])
+        out.push([
+          V.slot[i]!,
+          V.kind[i]!,
+          V.link[i]!,
+          this.net?.access?.[V.link[i]! >> 1] ?? -1,
+          F.permit[V.slot[i]!]!,
+          V.keep[i]!,
+          V.hold[i]!,
+        ]);
+    return out;
+  }
+
   /** Open scenes (query 'scenes'): scenes.ts rows. */
   scenes(): unknown {
     return this.response?.scenes.rows() ?? null;
@@ -130,7 +150,15 @@ export class TrafficSystem implements SimSystem {
     for (let l = 0; l < L.n; l++) {
       for (const nd of [net.edgeFrom[l >> 1]!, net.edgeTo[l >> 1]!])
         if (Math.hypot(net.nodeX[nd]! - x, net.nodeZ[nd]! - z) < r) {
-          out.push([l, L.valid[l]!, nd, L.from[l]!, L.to[l]!, net.edgeFlags[l >> 1]!]);
+          out.push([
+            l,
+            L.valid[l]!,
+            nd,
+            L.from[l]!,
+            L.to[l]!,
+            net.edgeFlags[l >> 1]!,
+            net.access?.[l >> 1] ?? -1,
+          ]);
           break;
         }
     }
@@ -142,8 +170,12 @@ export class TrafficSystem implements SimSystem {
       this.response ??= this.makeResponse(w);
       this.response.crashNear(w, this.veh, this.window, this.stepper.t, cmd.x, cmd.z);
     } else if (cmd.t === 'spawn' && this.veh && this.window) {
-      if (this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z))
+      const i = this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z);
+      if (i >= 0) {
         this.counters.spawnedByEditor++;
+        // tests: a lorry with no permit (a truck-zone violation if it stands in a zone)
+        if (cmd.violate) this.window.freight!.permit[this.veh.slot[i]!] = 0;
+      }
     } else if (cmd.t === 'edits') {
       const prev = JSON.stringify(roadOnly(this.roadEdits));
       this.roadEdits = cmd.lines;

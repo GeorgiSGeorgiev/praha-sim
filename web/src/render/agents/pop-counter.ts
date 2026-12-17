@@ -35,6 +35,8 @@ export class PopCounter {
   inView = 0;
   /** Frames not counted because the sim ran more than a whole leave fade since the last one. */
   gapFrames = 0;
+  /** Per agent kind: agent-frames fully visible in view over the counted frames (new kinds are seen). */
+  readonly seenKind = new Uint32Array(256);
   readonly events: PopEvent[] = [];
   private lastId = new Uint32Array(0);
   private lastVis = new Uint8Array(0);
@@ -52,6 +54,7 @@ export class PopCounter {
   reset(): void {
     this.popIn = this.popOut = this.frames = this.gapFrames = 0;
     this.events.length = 0;
+    this.seenKind.fill(0);
   }
 
   update(
@@ -105,6 +108,7 @@ export class PopCounter {
           if (d < draw * 0.75 && f > 0.5 && this.frustum.containsPoint(this.p)) {
             vis = 1;
             inView++;
+            if (count) this.seenKind[sim.kind[s]!]!++;
             if (prev !== id && count) {
               this.popIn++;
               this.event('in', id, sim.kind[s]!, d, s, sim.flags[s]!);

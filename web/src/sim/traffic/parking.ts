@@ -16,6 +16,17 @@ const VF_ON_DECK = 1;
 const VF_WALL_RIGHT = 4;
 const VF_WALL_LEFT = 8;
 
+/** Chance that a car entering a street with free kerb spaces below the hour's occupancy parks there. */
+const PARK_P = 0.06;
+/**
+ * Chance that a van or 3.5 t box truck entering a street with a free kerb space stops there to
+ * deliver, at an average hour of its delivery profile (Mix.stopFactor scales it; estimate).
+ */
+export const DELIVERY_P = 0.12;
+/** A delivery stop lasts DWELL_MIN_S plus up to DWELL_SPAN_S (estimate: 3–12 min). */
+const DWELL_MIN_S = 180;
+const DWELL_SPAN_S = 540;
+
 /** Kerb length per parallel space (m). */
 export const SPACE_M = 6;
 /** No spaces this close to either end of a link (junctions, crossings). */
@@ -43,6 +54,12 @@ export class Parking {
   /** Agent slot of the parked car, -1 empty, -2 reserved by an arriving car. */
   readonly spSlot: Int32Array;
   readonly spKind: Uint8Array;
+  /** Delivery stop length (s) while reserved, then the agent time it ends; 0 for parked cars. */
+  readonly spUntil: Float32Array;
+  /** Agent time (s), kept by the traffic system. */
+  t = 0;
+  deliveries = 0;
+  delivering = 0;
   /** Fixed per-space fraction in [0, 1): a space is taken when it is below the occupancy. */
   private readonly spFrac: Float32Array;
   /** Each space's kerb point (x, z), worked out the first time fill() needs it (NaN until then). */
@@ -80,6 +97,7 @@ export class Parking {
     this.spS = new Float32Array(total);
     this.spSlot = new Int32Array(total).fill(-1);
     this.spKind = new Uint8Array(total);
+    this.spUntil = new Float32Array(total);
     this.spFrac = new Float32Array(total);
     this.spXZ = new Float32Array(2 * total).fill(NaN);
     this.occ = new Int32Array(total);
@@ -133,12 +151,46 @@ export class Parking {
     return TURNOVER[Math.floor(h) % 24]!;
   }
 
-  /** Free space on link l at or beyond s (m), nearest first; -1 if none. */
-  freeAhead(l: number, s: number): number {
-    for (let k = this.spStart[l]!; k < this.spStart[l + 1]!; k++) {
-      if (this.spS[k]! >= s && this.spSlot[k] === -1) return k;
+  /**
+   * Free space on link l at or beyond s (m), nearest first; -1 if none. A 3.5 t box truck (6.9 m)
+   * fits beside cars and vans in 6 m spaces but not beside another one.
+   */
+  freeAhead(l: number, s: number, kind: number = KIND.car): number {
+    const a = this.spStart[l]!;
+    const b = this.spStart[l + 1]!;
+    for (let k = a; k < b; k++) {
+      if (this.spS[k]! < s || this.spSlot[k] !== -1) continue;
+      if (kind === KIND.truck35 && ((k > a && this.boxAt(k - 1)) || (k + 1 < b && this.boxAt(k + 1))))
+        continue;
+      return k;
     }
     return -1;
+  }
+
+  /** Space k is taken or reserved by a 3.5 t box truck. */
+  private boxAt(k: number): boolean {
+    return this.spSlot[k] !== -1 && this.spKind[k] === KIND.truck35;
+  }
+
+  /**
+   * The kerb space a vehicle entering link n (`over` metres in, on the kerb lane) heads for, or -1:
+   * a delivery stop for vans and 3.5 t trucks (by the delivery profile's hour factor), else parking
+   * below the hour's occupancy for cars and vans.
+   */
+  choose(w: SimWorld, kind: number, n: number, over: number, hour: number, stopFactor: number): number {
+    if ((kind === KIND.van || kind === KIND.truck35) && w.rng.next() < DELIVERY_P * stopFactor) {
+      const k = this.freeAhead(n, over + 20, kind);
+      if (k >= 0) {
+        this.reserve(k, kind, DWELL_MIN_S + w.rng.next() * DWELL_SPAN_S);
+        return k;
+      }
+      return -1;
+    }
+    if (!this.canPark(kind) || w.rng.next() >= PARK_P) return -1;
+    if (this.linkOccupancy(n) >= this.occupancy(hour)) return -1;
+    const k = this.freeAhead(n, over + 20);
+    if (k >= 0) this.reserve(k, kind);
+    return k;
   }
 
   /** Share of link l's spaces that are taken or reserved. */
@@ -170,6 +222,12 @@ export class Parking {
   occupy(w: SimWorld, k: number, slot: number, kind: number, l: number, place = true): void {
     this.spSlot[k] = slot;
     this.spKind[k] = kind;
+    if (this.spUntil[k]! > 0) {
+      // a delivery stop: it leaves when its dwell is over
+      this.spUntil[k] = this.t + this.spUntil[k]!;
+      this.deliveries++;
+      this.delivering++;
+    }
     if (place) {
       linkPoint(this.net, this.L, l, this.spS[k]! + kindLook(kind).length / 2, this.kerbLat(l), 0, this.pt);
       const drape = Number.isNaN(this.pt[1]!);
@@ -187,6 +245,10 @@ export class Parking {
   vacate(k: number): number {
     const slot = this.spSlot[k]!;
     this.spSlot[k] = -1;
+    if (this.spUntil[k]! > 0) {
+      this.spUntil[k] = 0;
+      this.delivering--;
+    }
     const at = this.occAt[k]!;
     if (at >= 0) {
       const last = this.occ[--this.occN]!;
@@ -199,12 +261,16 @@ export class Parking {
   }
 
   /** A car on its way to space k holds it (V.park); released if it gives up or is removed. */
-  reserve(k: number): void {
+  reserve(k: number, kind: number, dwell = 0): void {
     this.spSlot[k] = -2;
+    this.spKind[k] = kind;
+    this.spUntil[k] = dwell;
   }
 
   release(k: number): void {
-    if (this.spSlot[k] === -2) this.spSlot[k] = -1;
+    if (this.spSlot[k] !== -2) return;
+    this.spSlot[k] = -1;
+    this.spUntil[k] = 0;
   }
 
   /** Cars that may park (taxis and trucks do not). */
@@ -273,10 +339,11 @@ export class Parking {
    */
   depart(w: SimWorld, h: number, dt: number, launch: (k: number, l: number, slot: number) => boolean): void {
     const p = (this.turnover(h) * dt) / 3600;
-    if (p <= 0) return;
     for (let i = this.occN - 1; i >= 0; i--) {
-      if (w.rng.next() >= p) continue;
       const k = this.occ[i]!;
+      const until = this.spUntil[k]!;
+      // a delivery leaves when its dwell is over (a few ticks later if its lane has no room)
+      if (until > 0 ? this.t < until : p <= 0 || w.rng.next() >= p) continue;
       const l = this.linkOf(k);
       const slot = this.spSlot[k]!;
       if (launch(k, l, slot)) {
@@ -292,6 +359,13 @@ export class Parking {
   }
 
   stats(): Record<string, number> {
-    return { spaces: this.spaces, parked: this.parked, departed: this.departed, arrived: this.arrived };
+    return {
+      spaces: this.spaces,
+      parked: this.parked,
+      departed: this.departed,
+      arrived: this.arrived,
+      deliveries: this.deliveries,
+      delivering: this.delivering,
+    };
   }
 }

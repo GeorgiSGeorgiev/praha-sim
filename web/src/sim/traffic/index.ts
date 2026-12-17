@@ -257,6 +257,7 @@ export class TrafficSystem implements SimSystem {
     const V = this.veh!;
     const win = this.window!;
     this.world = w;
+    P.t = this.stepper!.t;
     for (let k = 0; k < V.cancelledN; k++) P.release(V.cancelled[k]!);
     V.cancelledN = 0;
     if (!w.window.ready) return;

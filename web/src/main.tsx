@@ -129,6 +129,8 @@ async function start(): Promise<void> {
         gapFrames: p.gapFrames,
         inView: p.inView,
         events: p.events.slice(0, 10),
+        // agent-frames seen per kind (only kinds that were seen)
+        kinds: Object.fromEntries([...p.seenKind].flatMap((c, k) => (c ? [[k, c]] : []))),
       };
     },
     // move the camera without a fly-to (pan tests): shifts target and camera together

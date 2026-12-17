@@ -18,6 +18,9 @@ export class Mix {
   /** Daily share per KINDS entry. */
   readonly daily = new Float64Array(KINDS.length);
   private readonly profile: (Profile | null)[] = [];
+  /** Delivery stops this hour relative to the day's mean (shop deliveries' profile; 1 without data). */
+  stopFactor = 1;
+  private stops: Profile | null = null;
   /** Cumulative shares this hour (KINDS order; cars above the last). */
   private readonly cum = new Float64Array(KINDS.length);
 
@@ -42,11 +45,13 @@ export class Mix {
     const vanShare = shop && parcel ? shop.share.map((s, h) => (s + parcel.share[h]!) / 2) : null;
     const van: Profile | null = vanShare ? { share: vanShare, days: [], estimate: true } : (parcel ?? null);
     this.profile.push(van, null, shop ?? null, market ?? null, market ?? null, market ?? null);
+    this.stops = van;
     this.setHour(8);
   }
 
   /** Shares for fractional hour h. */
   setHour(h: number): void {
+    this.stopFactor = this.stops ? hourFactor(this.stops, h) : 1;
     let c = 0;
     for (let k = 0; k < KINDS.length; k++) {
       const p = this.profile[k];

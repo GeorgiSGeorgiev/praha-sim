@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { buildLinks } from '../../../src/sim/traffic/links';
-import { Parking } from '../../../src/sim/traffic/parking';
+import { DELIVERY_P, Parking } from '../../../src/sim/traffic/parking';
 import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { ZONE_VISIBLE } from '../../../src/sim/lod-window';
 import { grid } from './grid';
+import type { TrafficWindow } from '../../../src/sim/traffic/window';
+import type { Stepper } from '../../../src/sim/traffic/stepper';
+import { KIND } from '../../../src/sim/kinds';
 import { EDGE_BRIDGE } from '../../../src/sim/data/network';
 
 describe('kerb parking', () => {
@@ -109,5 +112,50 @@ describe('kerb parking', () => {
     const held = new Set<number>();
     for (let i = 0; i < V.n; i++) if (V.alive[i] && V.park[i]! >= 0) held.add(V.park[i]!);
     for (let k = 0; k < P.spaces; k++) if (P.spSlot[k] === -2) expect(held.has(k)).toBe(true);
+  });
+
+  it('vans and 3.5 t trucks stop to deliver and leave after 3-12 minutes, box trucks never side by side', () => {
+    const w = createWorld(6, { vehicles: 400, peds: 0, parked: 600 }, {}, 3000);
+    const sys = new TrafficSystem();
+    void sys.init(w, 0);
+    sys.setNetwork(grid(), 400, 600);
+    w.window.set({
+      poly: [400, 400, 600, 400, 600, 600, 400, 600],
+      camX: 500,
+      camZ: 500,
+      camY: 400,
+      draw: 600,
+    });
+    w.time = Date.UTC(2026, 11, 2, 8, 0); // 09:00 Prague
+    w.speed = 1;
+    const inner = sys as unknown as { window: TrafficWindow | null; stepper: Stepper | null };
+    // every van and box truck stops at its first free space
+    inner.window!.mix.stopFactor = 1 / DELIVERY_P;
+    const P = sys.parking!;
+    const start = new Map<number, number>();
+    const dwell: number[] = [];
+    for (let t = 0; t < 2400; t++) {
+      w.tick++;
+      w.dt = 1;
+      sys.tick(w, 1);
+      w.agents.endTick(FLAG_SOURCE);
+      inner.window!.mix.stopFactor = 1 / DELIVERY_P;
+      for (let k = 0; k < P.spaces; k++) {
+        const on = P.spSlot[k]! >= 0 && P.spUntil[k]! > 0;
+        if (on && !start.has(k)) start.set(k, inner.stepper!.t);
+        if (!on && start.has(k)) {
+          dwell.push(inner.stepper!.t - start.get(k)!);
+          start.delete(k);
+        }
+        if (P.spSlot[k] !== -1 && P.spKind[k] === KIND.truck35 && k + 1 < P.spStart[P.linkOf(k) + 1]!)
+          expect(P.spSlot[k + 1] !== -1 && P.spKind[k + 1] === KIND.truck35).toBe(false);
+      }
+    }
+    expect(P.deliveries).toBeGreaterThan(5);
+    const left = dwell.filter((d) => d > 0);
+    expect(left.length).toBeGreaterThan(0);
+    // dropped or filled-away stops end early; those that drove off waited their dwell
+    expect(Math.max(...left)).toBeLessThan(12 * 60 + 30);
+    expect(left.some((d) => d >= 180)).toBe(true);
   });
 });

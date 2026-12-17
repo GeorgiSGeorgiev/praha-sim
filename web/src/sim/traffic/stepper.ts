@@ -43,8 +43,6 @@ const MAX_WAIT_S = 15;
 const LANE_CHANGE_MIN_M = 15;
 /** ... and only while moving at least this fast (m/s): a lane change needs room to steer across. */
 const LANE_CHANGE_MIN_V = 1.5;
-/** Chance that a car entering a street with free kerb spaces below the hour's occupancy parks there. */
-const PARK_P = 0.06;
 
 export interface StepCtx {
   net: NetworkData;
@@ -393,14 +391,7 @@ export class Stepper {
     V.hint[i] = 0;
     V.wait[i] = 0;
     const P = c.parking;
-    if (P && lane === L.lanes[n]! - 1 && P.canPark(V.kind[i]!) && w.rng.next() < PARK_P) {
-      if (P.linkOccupancy(n) < P.occupancy(c.entry.hour)) {
-        const k = P.freeAhead(n, over + 20);
-        if (k >= 0) {
-          P.reserve(k);
-          V.park[i] = k;
-        }
-      }
-    }
+    if (P && lane === L.lanes[n]! - 1)
+      V.park[i] = P.choose(w, V.kind[i]!, n, over, c.entry.hour, c.win.mix.stopFactor);
   }
 }

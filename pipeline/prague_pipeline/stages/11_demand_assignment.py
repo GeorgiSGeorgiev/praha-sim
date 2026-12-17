@@ -1,6 +1,9 @@
 """11_demand_assignment: daily car demand (residents, estimated jobs, cordon trips), gravity
 distribution, BPR/MSA assignment on the 06 graph and calibration to the TSK 2025 counts.
 
+Lorries over 3.5 t are a class of their own (demand/heavy.py): from the curated distribution centres,
+assigned on the final congested times and scaled to the TSK slow-vehicle counts (links.csv daily_heavy).
+
 Writes links.csv (one row per directed link in network.bin order: link 2e = u -> v, 2e + 1 = v -> u),
 zones.csv, calibration.json and meta.json. 14_pack turns links.csv into macro_flows.bin.gz. The whole
 model is in prague_pipeline/demand/; every constant there is an estimate (docs/schemas.md).
@@ -15,14 +18,17 @@ import pandas as pd
 import shapely
 import yaml
 
-from ..areas import DATA_CURATED
+from ..areas import DATA_CURATED, _transformer
 from ..boundaries import area_polygon
+from ..boundaries import layer as boundary_layer
 from ..context import Context, StageReport
 from ..demand import calibrate as cal
 from ..demand import constants as K
-from ..demand import model, network, zones
+from ..demand import heavy, model, network, zones
 from ..demand.sections import Matcher
+from ..era.build import load_curated
 from ..io import read_layer, write_csv, write_json
+from ..pack import truck_zones as tz
 from ..pack.classes import building_use_class
 
 STAGE = "11_demand_assignment"
@@ -70,6 +76,28 @@ def _inputs(ctx: Context, net: network.Net) -> zones.Zones:
     )
 
 
+def _heavy_inputs(ctx: Context, net: network.Net) -> tuple[np.ndarray, np.ndarray]:
+    """Distribution centres (EPSG:5514 xy) and, per 2E link, whether a through lorry is barred there."""
+    sites = [
+        r
+        for r in load_curated("logistics_sites")
+        if r.get("type") in K.HEAVY_SITE_TYPES and r.get("location")
+    ]
+    tr = _transformer("EPSG:4326", "EPSG:5514")
+    xy = np.array([tr.transform(r["location"]["lon"], r["location"]["lat"]) for r in sites]).reshape(-1, 2)
+    edges = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges", columns=["name"])
+    ku = boundary_layer(ctx, "ku")
+    acc, _ = tz.access_flags(
+        load_curated("truck_rules"),
+        ku["nazev"].to_numpy(dtype=object),
+        ku.geometry.to_numpy(),
+        edges["name"].to_numpy(dtype=object),
+        edges.geometry.to_numpy(),
+    )
+    barred = (acc & (tz.ACC_TRUCK6 | tz.ACC_NO_TRANSIT12)) > 0
+    return xy, np.repeat(barred, 2).astype(float)
+
+
 def _records() -> list[dict]:
     path = DATA_CURATED / COUNTS_FILE
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -108,8 +136,15 @@ def run(ctx: Context) -> StageReport:
             f"calibration: {summary['share_within_25pct']:.0%} of the sections are within 25 % (target 70 %)"
         )
 
+    sites_xy, barred = _heavy_inputs(ctx, net)
+    hv = heavy.run(prep, final, matched, sites_xy, barred)
+    ctx.log.info("[%s] heavy vehicles: %s", ctx.area.name, hv.info)
     daily = final.daily
     total = daily.sum(axis=0)
+    by_kind = {
+        kind: sum(daily[g] for g in range(len(K.GROUPS)) if K.group_kind(g) == kind)
+        for kind in ("internal", *K.CORDON_KINDS, "through")
+    }
     cap = net.capacity()
     valid = net.valid
     links = pd.DataFrame(
@@ -127,10 +162,8 @@ def run(ctx: Context) -> StageReport:
             "cap": cap.round(0).astype(int),
             "valid": valid.astype(int),
             "daily_flow": total.round(1),
-            "daily_internal": daily[0].round(1),
-            "daily_cordon_major": daily[1].round(1),
-            "daily_cordon_minor": daily[2].round(1),
-            "daily_through": daily[3].round(1),
+            **{f"daily_{kind}": v.round(1) for kind, v in by_kind.items()},
+            "daily_heavy": hv.daily.round(1),
             "vc_peak": np.divide(final.peak.sum(axis=0), cap, out=np.zeros(net.n_links), where=cap > 0).round(
                 3
             ),
@@ -152,6 +185,7 @@ def run(ctx: Context) -> StageReport:
     )
     rep.outputs["zones.csv"] = write_csv(zdf, out / "zones.csv")
     calib = {"summary": summary, "records": rows, "unmatched": unmatched, "rounds": history}
+    calib["heavy"] = {"summary": hv.info, "records": hv.rows}
     rep.outputs["calibration.json"] = write_json(calib, out / "calibration.json")
     vkt = float((total * net.link_len()).sum() / 1000)
     meta = {
@@ -160,6 +194,7 @@ def run(ctx: Context) -> StageReport:
         "groups": list(K.GROUPS),
         "factors": [round(float(f), 5) for f in factors],
         "run": final.info,
+        "heavy": hv.info,
         "daily_vehicle_km": round(vkt),
         "edge_order": "06 edges layer order (= network.bin); link 2e = u->v, 2e+1 = v->u",
     }
@@ -182,6 +217,8 @@ def run(ctx: Context) -> StageReport:
         "share_within_25pct": summary["share_within_25pct"],
         "median_ratio": summary["median_ratio"],
         "max_daily_flow": round(float(total.max())),
+        "heavy_trips_per_day": hv.info["trips_per_day"],
+        "heavy_share_within_25pct": hv.info["share_within_25pct"],
     }
     return rep
 
@@ -202,5 +239,11 @@ def stats(ctx: Context) -> list[str]:
         f"  worst {r['street']} {r['between']}: model {r['model']} vs {r['count']} (x{r['ratio']})"
         for r in worst
     ]
+    if "heavy" in s:
+        h = s["heavy"]["summary"]
+        lines.append(
+            f"  heavy vehicles: {h['trips_per_day']} trips/day from {h['sites']} distribution centres, "
+            f"factor {h['factor']}; slow-vehicle counts within ±25 %: {h['within_25pct']}/{h['matched']}"
+        )
     lines += [f"  unmatched {u['street']} {u['between']}: {u['reason']}" for u in s["unmatched"]]
     return lines

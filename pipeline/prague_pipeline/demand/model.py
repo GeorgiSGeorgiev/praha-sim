@@ -21,7 +21,7 @@ class Prepared:
     link_ids: np.ndarray  # compact link -> index in the 2E link order
     graph: tuple
     t_min: np.ndarray  # zone-to-zone free-flow minutes
-    group_of_zone: np.ndarray  # (Z,) 0 internal, 1 cordon major, 2 cordon minor
+    group_of_zone: np.ndarray  # (Z,) 0 internal, else the cordon group (constants.GROUPS)
 
 
 @dataclass
@@ -56,20 +56,20 @@ def prepare(net: Net, zones: Zones) -> Prepared:
 
 
 def trip_matrix(prep: Prepared, factors: np.ndarray) -> tuple[np.ndarray, dict]:
-    """Daily trips (Z, Z) for group factors (internal, cordon major, cordon minor)."""
+    """Daily trips (Z, Z) for the group factors (constants.GROUPS)."""
     z = prep.zones
     ext = z.ext_base * factors[prep.group_of_zone[z.n_int :]]
     daily, info = distribute(prep.t_min, z.pop * K.CAR_TRIPS_PER_RESIDENT * factors[0], z.attr, ext)
     both = (prep.group_of_zone[:, None] > 0) & (prep.group_of_zone[None, :] > 0)
-    return np.where(both, daily * factors[3], daily), info  # factor 3 scales the through trips
+    return np.where(both, daily * factors[K.THROUGH], daily), info
 
 
 def group_od(prep: Prepared, daily: np.ndarray) -> np.ndarray:
-    """(4, Z, Z) peak-hour OD: a trip belongs to the cordon group of its cordon end, else internal;
+    """(G, Z, Z) peak-hour OD: a trip belongs to the cordon group of its cordon end, else internal;
     cordon to cordon trips are the through group."""
     g = prep.group_of_zone
     gi = np.where(g[:, None] > 0, g[:, None], g[None, :])
-    gi = np.where((g[:, None] > 0) & (g[None, :] > 0), 3, gi)
+    gi = np.where((g[:, None] > 0) & (g[None, :] > 0), K.THROUGH, gi)
     return np.stack([np.where(gi == k, daily, 0.0) * K.PEAK_SHARE for k in range(len(K.GROUPS))])
 
 

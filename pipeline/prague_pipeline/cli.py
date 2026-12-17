@@ -124,6 +124,34 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_calibration(args: argparse.Namespace) -> int:
+    """Per TSK section: model / count, sorted by ratio, and the calibration rounds (11_demand_assignment)."""
+    path = _ctx(args).paths.build("11_demand_assignment") / "calibration.json"
+    if not path.exists():
+        print(f"[pp] 11_demand_assignment is not built for area={args.area}")
+        return 1
+    cal = json.loads(path.read_text(encoding="utf-8"))
+    print("  ratio   model   count edges  within  street (between) — match")
+    for r in sorted(cal["records"], key=lambda r: r["ratio"]):
+        print(
+            f"  {r['ratio']:5.2f} {r['model']:7d} {r['count']:7d} {r['edges']:5d}"
+            f"  {'yes' if r['within'] else ' - ':6s}  {r['street']} ({r['between']}) — {r.get('note', '')}"
+        )
+    for u in cal["unmatched"]:
+        print(f"  unmatched: {u['street']} ({u['between']}): {u['reason']}")
+    for h in cal["rounds"]:
+        print(
+            f"  round {h['round']}{' *' if h['chosen'] else '  '} share {h['share_within_25pct']}"
+            f" factors {h['factors']}"
+        )
+    sm = cal["summary"]
+    print(
+        f"[pp] within ±25 %: {sm['within_25pct']}/{sm['matched']} ({sm['share_within_25pct']}),"
+        f" median {sm['median_ratio']}"
+    )
+    return 0
+
+
 def _cmd_validate_curated(_: argparse.Namespace) -> int:
     problems = validate_dir()
     for p in problems:
@@ -203,6 +231,12 @@ def main(argv: list[str] | None = None) -> int:
     sn.add_argument("--area", choices=areas, default="pilot")
     sn.add_argument("--radius", type=float, default=40.0)
     sn.set_defaults(func=_cmd_steps_near)
+
+    ca = sub.add_parser(
+        "calibration", help="macro model against the TSK counts, per section (11_demand_assignment)"
+    )
+    ca.add_argument("--area", choices=areas, default="pilot")
+    ca.set_defaults(func=_cmd_calibration)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

@@ -19,7 +19,7 @@ class Zones:
     attr: np.ndarray  # (Zi,) raw one-way attractions per day (jobs + visitors), not yet balanced
     ext_node: np.ndarray  # (Ze,) node index of each cordon zone
     ext_base: np.ndarray  # (Ze,) estimated daily vehicles entering there (before calibration)
-    ext_group: np.ndarray  # (Ze,) 1 = cordon major (class <= 3), 2 = cordon minor
+    ext_group: np.ndarray  # (Ze,) cordon group 1..8: kind (major = class <= 3, minor) x side (constants)
     conn_node: list[np.ndarray]  # per zone (internal first, then cordon): connector node indices
     conn_min: list[np.ndarray]  # per zone: connector cost in minutes
 
@@ -111,8 +111,19 @@ def cordon(net: Net) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     np.minimum.at(best, net.edge_u, net.edge_cls)
     np.minimum.at(best, net.edge_v, net.edge_cls)
     nodes = np.flatnonzero(net.node_boundary & (out + inn > 0))
-    group = np.where(best[nodes] <= K.CORDON_MAJOR_MAX_CLASS, 1, 2)
-    return nodes, 0.5 * (out[nodes] + inn[nodes]), group
+    kind = np.where(best[nodes] <= K.CORDON_MAJOR_MAX_CLASS, 0, 1)
+    return nodes, 0.5 * (out[nodes] + inn[nodes]), 1 + kind * len(K.SIDES) + side_of(net, nodes)
+
+
+def side_of(net: Net, nodes: np.ndarray) -> np.ndarray:
+    """0 north, 1 east, 2 south, 3 west: the quarter (by angle from the centre of the network's bounding
+    box, EPSG:5514 x east / y north) a boundary node lies in."""
+    lo, hi = net.node_xy.min(axis=0), net.node_xy.max(axis=0)
+    d = net.node_xy[nodes] - (lo + hi) / 2
+    ang = np.degrees(np.arctan2(d[:, 1] / max(hi[1] - lo[1], 1.0), d[:, 0] / max(hi[0] - lo[0], 1.0)))
+    return np.select(
+        [(ang >= 45) & (ang < 135), (ang >= -45) & (ang < 45), (ang >= -135) & (ang < -45)], [0, 1, 2], 3
+    )
 
 
 def build(

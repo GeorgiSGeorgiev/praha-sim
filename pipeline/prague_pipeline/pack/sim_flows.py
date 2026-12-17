@@ -16,13 +16,16 @@ HOURS = 24
 BUDGET_BYTES = 1024 * 1024
 
 
-def encode(flow: np.ndarray, speed: np.ndarray) -> bytes:
-    """flow (24, L) u16 veh/h and speed (24, L) u8 km/h, hour-major."""
+def encode(flow: np.ndarray, speed: np.ndarray, heavy: np.ndarray | None = None) -> bytes:
+    """flow (24, L) u16 veh/h and speed (24, L) u8 km/h, hour-major; heavy (L,) u8 lorry share in per
+    mille of the daily flow (section 2, optional)."""
     hours, links = flow.shape
     sections = {
         0: [np.array([1, links, hours], np.int32)],
         1: [flow.astype(np.uint16).reshape(-1), speed.astype(np.uint8).reshape(-1)],
     }
+    if heavy is not None:
+        sections[2] = [heavy.astype(np.uint8)]
     return gzip_bytes(encode_container(sections, KIND_MACRO))
 
 
@@ -41,12 +44,22 @@ def build(ctx: Context) -> tuple[bytes, dict]:
     flow, speed = hourly(
         links["daily_flow"].to_numpy(dtype=float), cap, links["ff_kmh"].to_numpy(dtype=float)
     )
-    blob = encode(flow, speed)
+    heavy = None
+    if "daily_heavy" in links:
+        tot = links["daily_flow"].to_numpy(dtype=float)
+        share = np.divide(
+            links["daily_heavy"].to_numpy(dtype=float), tot, out=np.zeros(len(tot)), where=tot > 0
+        )
+        heavy = np.rint(share * 1000).clip(0, 255)
+    blob = encode(flow, speed, heavy)
     counts = {
         "links": len(links),
         "bytes_macro": len(blob),
         "peak_hour_max_flow": int(flow.max()),
         "flow_clamped_u16": int((links["daily_flow"].to_numpy() * K.HOURLY_SHARE.max() > 65535).sum()),
         "slowest_kmh": int(speed.min()),
+        "heavy_share_mean_permille": round(float(heavy[heavy > 0].mean()), 1)
+        if heavy is not None and (heavy > 0).any()
+        else 0,
     }
     return blob, counts

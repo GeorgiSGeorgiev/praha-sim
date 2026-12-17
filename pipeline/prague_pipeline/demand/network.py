@@ -41,6 +41,7 @@ class Net:
     edge_oneway: np.ndarray  # (E,) bool
     lanes: np.ndarray  # (2E,) 0 where invalid
     speed_kmh: np.ndarray  # (2E,) float, same rounding as network.bin
+    edge_tram: np.ndarray | None = None  # (E,) bool: tram tracks on the carriageway (06 `tram`)
 
     @property
     def n_nodes(self) -> int:
@@ -77,13 +78,19 @@ class Net:
     def capacity(self) -> np.ndarray:
         """veh/h per link (0 where invalid)."""
         per_lane = np.array([0] + [K.CAP_PER_LANE[c] for c in range(1, 10)], dtype=float)
-        return self.lanes * per_lane[self.link_cls()]
+        cap = self.lanes * per_lane[self.link_cls()]
+        if self.edge_tram is not None:
+            cap = np.where(np.repeat(self.edge_tram, 2), cap * K.TRAM_CAP_FACTOR, cap)
+        return cap
 
     def free_flow_min(self) -> np.ndarray:
         """Minutes per link: length at min(limit, class cap) plus the delay at the node it enters."""
         cls = self.link_cls()
         cap = np.array([999.0] + [K.CLASS_SPEED_CAP_KMH.get(c, 999.0) for c in range(1, 10)])[cls]
-        run = self.link_len() / (np.minimum(self.speed_kmh, cap) / 3.6)
+        v = np.minimum(self.speed_kmh, cap)
+        if self.edge_tram is not None:
+            v = np.where(np.repeat(self.edge_tram, 2), v * K.TRAM_SPEED_FACTOR, v)
+        run = self.link_len() / (v / 3.6)
         by_cls = np.array([0.0] + [K.NODE_DELAY_S[c] for c in range(1, 10)])[cls]
         delay = np.where(self.node_signal[self.link_to()], K.SIGNAL_DELAY_S, by_cls)
         return (run + delay) / 60.0
@@ -121,6 +128,7 @@ def from_frames(edges: pd.DataFrame, nodes: pd.DataFrame, boundary: np.ndarray) 
         edge_oneway=one,
         lanes=lanes,
         speed_kmh=np.repeat(speed, 2),
+        edge_tram=edges["tram"].fillna(False).to_numpy(dtype=bool) if "tram" in edges else None,
     )
 
 

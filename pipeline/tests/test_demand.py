@@ -229,3 +229,27 @@ def test_unmatched_records_say_why():
     assert sec is None and "junction" in why
     sec, _ = m.match({"id": "c", "street": "Wilsonova", "between": ["Legerova", "Muzeum"], "length_m": 190})
     assert sec is not None  # one end named, the other found by the length
+
+
+def test_section_value_is_the_length_weighted_mean():
+    net = _street_net()
+    sec, note = Matcher(net).match(
+        {"id": "m", "street": "Wilsonova", "between": ["Legerova", "Anglická"], "length_m": 200}
+    )
+    assert sec is not None, note
+    edge_daily = np.array([1000.0, 0.0, 0.0, 0.0, 5.0, 5.0])  # one carriageway loaded on its first half
+    total, by = group_values(sec, edge_daily[None, :])
+    assert total == pytest.approx(500.0) and by.sum() == pytest.approx(total)
+
+
+def test_cordon_sides_and_tram_streets():
+    from prague_pipeline.demand.zones import side_of
+
+    net = _street_net()
+    sides = side_of(net, np.arange(net.n_nodes))
+    assert (sides[1], sides[3], sides[4]) == (2, 3, 0)  # south middle, north-west and north-east corners
+    assert K.group_kind(0) == "internal" and K.group_kind(K.THROUGH) == "through"
+    assert {K.group_kind(g) for g in range(1, K.THROUGH)} == set(K.CORDON_KINDS)
+    plain = net.capacity().copy()
+    net.edge_tram = np.array([True] + [False] * (net.n_edges - 1))
+    assert net.capacity()[0] == pytest.approx(plain[0] * K.TRAM_CAP_FACTOR) and net.capacity()[2] == plain[2]

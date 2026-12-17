@@ -4,7 +4,9 @@ two-way daily flow on it.
 A section is the set of edges named `street` on or near the shortest street-only path between its two
 junctions. Parallel carriageways are separate (one-way) edges, so the cross-section at an edge sums
 every section edge whose stretch along the corridor contains the edge's midpoint; the section value
-is the largest cross-section over its edges."""
+is the length-weighted mean cross-section over its edges (TSK publishes a section's average, not its
+busiest point: the largest one counted every slip road joining the section, and most sections came out
+too high)."""
 
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ class Section:
     overlap: np.ndarray  # (k, k) bool: edge j is in the cross-section at edge i's midpoint
     length_m: float  # street distance between the two ends
     note: str
+    edge_len: np.ndarray | None = None  # (k,) metres, the weights of the mean cross-section
 
 
 def _edge_index(net: Net) -> dict[str, np.ndarray]:
@@ -101,20 +104,25 @@ class Matcher:
         np.fill_diagonal(ov, True)
         mode = "both ends" if len(j0) and len(j1) else "one end + length"
         note = f"{mode}: {len(edges)} edges, {d_ab:.0f} m of street (TSK {length:.0f} m)"
-        return Section(rec["id"], edges, ov, d_ab, note), note
+        return Section(rec["id"], edges, ov, d_ab, note, net.edge_len[edges].astype(float)), note
 
 
-def section_value(sec: Section, edge_daily: np.ndarray) -> tuple[float, int]:
-    """Largest two-way cross-section (veh/day) over the section's edges and the edge where it occurs.
-    `edge_daily` = both directions' daily flow per 06 edge, shape (E,)."""
-    f = edge_daily[sec.edges]
-    cs = sec.overlap @ f
-    k = int(np.argmax(cs))
-    return float(cs[k]), k
+def _weights(sec: Section) -> np.ndarray:
+    w = sec.edge_len if sec.edge_len is not None else np.ones(len(sec.edges))
+    w = np.maximum(np.asarray(w, dtype=float), 0.0)
+    return w / w.sum() if w.sum() > 0 else np.full(len(w), 1.0 / max(len(w), 1))
+
+
+def section_value(sec: Section, edge_daily: np.ndarray) -> float:
+    """Length-weighted mean two-way cross-section (veh/day) over the section's edges. `edge_daily` =
+    both directions' daily flow per 06 edge, shape (E,)."""
+    return float(_weights(sec) @ (sec.overlap.astype(float) @ edge_daily[sec.edges]))
 
 
 def group_values(sec: Section, edge_daily_by_group: np.ndarray) -> tuple[float, np.ndarray]:
-    """Total value and its split by demand group, from the cross-section at the total's maximum."""
-    total, k = section_value(sec, edge_daily_by_group.sum(axis=0))
-    by = (edge_daily_by_group[:, sec.edges] @ sec.overlap[k].astype(float)) if len(sec.edges) else 0.0
-    return total, np.asarray(by)
+    """Total value and its split by demand group (each the same weighted mean, so they add up)."""
+    if not len(sec.edges):
+        return 0.0, np.zeros(edge_daily_by_group.shape[0])
+    cs = edge_daily_by_group[:, sec.edges] @ sec.overlap.astype(float).T  # (G, k) cross-sections
+    by = cs @ _weights(sec)
+    return float(by.sum()), np.asarray(by)

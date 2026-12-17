@@ -1,0 +1,59 @@
+// The traffic system's scenes and their causes (M5): accidents (accidents.ts) open crash scenes,
+// enforcement opens lorry stops, and scenes.ts sends the police and tow trucks. One per network
+// (made again when the network is rebuilt).
+import type { LogisticsData } from '../data/logistics';
+import type { NetworkData } from '../data/network';
+import type { SimWorld } from '../world';
+import { Accidents } from './accidents';
+import type { Links } from './links';
+import { Router } from './routes';
+import { Scenes } from './scenes';
+import type { Vehicles } from './vehicles';
+import type { TrafficWindow } from './window';
+
+export class Response {
+  readonly router: Router;
+  readonly scenes: Scenes;
+  readonly accidents = new Accidents();
+
+  constructor(
+    private readonly net: NetworkData,
+    private readonly L: Links,
+    capacity: number,
+  ) {
+    this.router = new Router(net, L);
+    this.scenes = new Scenes(net, L, this.router, capacity);
+  }
+
+  /** Police stations and tow pounds, and the accident rates, from logistics.json. */
+  setData(d: LogisticsData | null): void {
+    if (!d) return;
+    this.scenes.police = d.sites.filter((s) => s.type === 'police_station').map((s) => ({ x: s.x, z: s.z }));
+    this.scenes.tow = d.sites.filter((s) => s.type === 'tow_pound').map((s) => ({ x: s.x, z: s.z }));
+    this.accidents.setRates(d.probabilities?.values);
+  }
+
+  tick(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, t: number, dt: number): void {
+    this.accidents.tick(w, V, this.L, win, this.scenes, t, dt);
+    this.scenes.tick(w, V, win, owner, t);
+  }
+
+  /** A crash of the moving vehicle nearest (x, z) (the `accident` command). */
+  crashNear(w: SimWorld, V: Vehicles, win: TrafficWindow, t: number, x: number, z: number): boolean {
+    return this.accidents.crashAt(w, V, this.L, win, this.scenes, t, 0, x, z) !== null;
+  }
+
+  stats(): Record<string, number> {
+    const S = this.scenes;
+    const A = this.accidents;
+    return {
+      crashes: A.crashes,
+      rearEnds: A.rearEnds,
+      scenesOpen: S.list.length,
+      scenesClosed: S.closed,
+      unitsSent: S.unitsSent,
+      unitsArrived: S.unitsArrived,
+      lastResponseS: Number.isNaN(S.lastResponse) ? -1 : Math.round(S.lastResponse),
+    };
+  }
+}

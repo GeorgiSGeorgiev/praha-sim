@@ -88,6 +88,8 @@ export type MainToSim =
   | { t: 'query'; id: number; what: string }
   /** Editor: put a vehicle of `kind` on the road nearest (x, z). */
   | { t: 'spawn'; kind: number; x: number; z: number }
+  /** Tools and tests: the moving vehicle nearest (x, z) crashes (traffic/accidents.ts). */
+  | { t: 'accident'; x: number; z: number }
   /** Editor: the road and rail edits (edits/lines.ts); the car network is rebuilt with them. */
   | { t: 'edits'; lines: LineEdit[] };
 

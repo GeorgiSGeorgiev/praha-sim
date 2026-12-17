@@ -1,0 +1,333 @@
+// Scenes (M5): a crash or a lorry pulled over, and the police car and tow truck sent to it.
+// A scene holds its vehicles where they stand (Vehicles.hold). The units drive there along a route
+// (routes.ts) from the edge of the sensed area on the side of their base (a police station or a tow
+// pound from logistics.json); they are sent so they arrive when a unit from that base would. A scene
+// nobody can see runs on its timers alone, with no unit vehicles. Crash: the lane is blocked and the
+// link closed to new traffic (window.close) until the police have secured it (the cars are pushed to
+// the kerb), then the tow truck loads them. Stop: the police check the lorry, then both drive on.
+// All times are agent seconds; response and work times are estimates.
+import { KIND, laneLength } from '../kinds';
+import type { SimWorld } from '../world';
+import { LANE_W, linkPoint, type Links } from './links';
+import { Routes, type Router } from './routes';
+import { senses, type Vehicles } from './vehicles';
+import { carLane0, type TrafficWindow } from './window';
+import type { NetworkData } from '../data/network';
+
+export const SCENE_CRASH = 1;
+export const SCENE_STOP = 2;
+
+/** Dispatch to departure (s), drive speed (m/s) and detour factor over the straight line (estimates). */
+const POLICE_DISPATCH_S = 90;
+const TOW_DISPATCH_S = 600;
+const UNIT_SPEED = 9;
+const DETOUR = 1.4;
+/** Police on site to the cars pushed to the kerb; tow on site to loaded; lorry check (estimates). */
+const SECURE_S = 120;
+const LOAD_S = 420;
+const CHECK_S = 240;
+/** Without a base in the data: a unit arrives this long after dispatch. */
+const DEFAULT_ARRIVE_S = 600;
+/** Units start from a hidden link about this far from the scene. */
+const ENTRY_MIN_M = 250;
+const ENTRY_MAX_M = 700;
+/** A unit stops this far behind the scene's point (its front). */
+const STOP_BEHIND_M = 12;
+/** A unit's vehicle appears this far along the first link of its route (longer than any unit). */
+const SPAWN_S_M = 12;
+/** A unit held up in the queue this close (m) to the scene is on site. */
+const ARRIVE_M = 120;
+
+export interface Base {
+  x: number;
+  z: number;
+}
+
+interface Unit {
+  kind: number;
+  /** Agent time it arrives (estimated until its vehicle gets there). */
+  due: number;
+  /** Planned (once, when the scene is first sensed): its route in from the edge, or null. */
+  planned: boolean;
+  route: Int32Array | null;
+  /** Agent time its vehicle starts along the route. */
+  sendAt: number;
+  slot: number;
+  vi: number;
+  arrived: number;
+}
+
+export interface Scene {
+  id: number;
+  type: number;
+  l: number;
+  s: number;
+  x: number;
+  z: number;
+  t0: number;
+  /** Agent slots and vehicle indices held (crashed cars, the lorry). */
+  slots: number[];
+  vis: number[];
+  /** Crashed cars pushed to the kerb: agents no longer in Vehicles. */
+  aside: number[];
+  units: Unit[];
+  secured: boolean;
+  done: number;
+}
+
+export class Scenes {
+  readonly list: Scene[] = [];
+  readonly routes: Routes;
+  private nextId = 1;
+  police: Base[] = [];
+  tow: Base[] = [];
+  /** Counters (stats). */
+  opened = 0;
+  closed = 0;
+  unitsSent = 0;
+  unitsArrived = 0;
+  /** Seconds from a scene's start to its first unit on site (last scene; NaN none). */
+  lastResponse = NaN;
+  private readonly pt = new Float64Array(5);
+
+  constructor(
+    private readonly net: NetworkData,
+    private readonly L: Links,
+    private readonly router: Router,
+    capacity: number,
+  ) {
+    this.routes = new Routes(capacity);
+  }
+
+  /** Opens a scene at vehicle i's place, holding the vehicles in `vis` there. */
+  open(w: SimWorld, V: Vehicles, win: TrafficWindow, type: number, vis: number[], t: number): Scene {
+    const i = vis[0]!;
+    const o = V.slot[i]! * 4;
+    const sc: Scene = {
+      id: this.nextId++,
+      type,
+      l: V.link[i]!,
+      s: V.s[i]!,
+      x: w.agents.pos[o]!,
+      z: w.agents.pos[o + 2]!,
+      t0: t,
+      slots: vis.map((j) => V.slot[j]!),
+      vis: vis.slice(),
+      aside: [],
+      units: [],
+      secured: false,
+      done: NaN,
+    };
+    for (const j of vis) V.hold[j] = V.s[j]!;
+    this.units(sc, KIND.police, this.police, POLICE_DISPATCH_S, t);
+    if (type === SCENE_CRASH) {
+      this.units(sc, KIND.tow, this.tow, TOW_DISPATCH_S, t);
+      win.close(sc.l, true);
+      this.reroute(V, sc.l);
+    }
+    this.list.push(sc);
+    this.opened++;
+    return sc;
+  }
+
+  private units(sc: Scene, kind: number, bases: Base[], dispatch: number, t: number): void {
+    let best = Infinity;
+    for (const b of bases) best = Math.min(best, Math.hypot(b.x - sc.x, b.z - sc.z));
+    const due = t + (best < Infinity ? dispatch + (best * DETOUR) / UNIT_SPEED : DEFAULT_ARRIVE_S);
+    sc.units.push({ kind, due, planned: false, route: null, sendAt: NaN, slot: -1, vi: -1, arrived: NaN });
+  }
+
+  /** Vehicles about to turn into the closed link l choose again (they go round). */
+  private reroute(V: Vehicles, l: number): void {
+    const L = this.L;
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i]) continue;
+      const toEnd = L.length[V.link[i]!]! - V.s[i]!;
+      if (V.next[i] === l && toEnd > 25) {
+        V.next[i] = -1;
+        V.next2[i] = -1;
+      } else if (V.next2[i] === l) V.next2[i] = -1;
+    }
+  }
+
+  tick(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, t: number): void {
+    for (let k = this.list.length - 1; k >= 0; k--) {
+      const sc = this.list[k]!;
+      if (this.step(w, V, win, owner, sc, t)) {
+        this.finish(w, V, win, sc);
+        this.list.splice(k, 1);
+      }
+    }
+  }
+
+  /** One scene's tick; true when it is over. */
+  private step(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, sc: Scene, t: number): boolean {
+    // the camera went far away: the scene ends unseen
+    if (w.window.farOutside(sc.x, sc.z)) return true;
+    for (let k = sc.vis.length - 1; k >= 0; k--) {
+      const i = sc.vis[k]!;
+      if (!V.alive[i] || V.slot[i] !== sc.slots[k]) {
+        sc.vis.splice(k, 1);
+        sc.slots.splice(k, 1);
+      }
+    }
+    const seen = senses(w, sc.x, sc.z);
+    for (const u of sc.units) this.unit(w, V, win, owner, sc, u, t, seen);
+    const police = sc.units[0]!;
+    if (sc.type === SCENE_STOP) {
+      // the lorry is checked, or it was lost before the police came
+      if (police.arrived + CHECK_S <= t || (sc.vis.length === 0 && Number.isNaN(police.arrived))) {
+        sc.done = t;
+        return true;
+      }
+      return false;
+    }
+    if (!sc.secured && police.arrived + SECURE_S <= t) this.secure(w, V, win, sc);
+    const tow = sc.units[1]!;
+    if (sc.secured && tow.arrived + LOAD_S <= t) {
+      sc.done = t;
+      return true;
+    }
+    return false;
+  }
+
+  private unit(
+    w: SimWorld,
+    V: Vehicles,
+    win: TrafficWindow,
+    owner: number,
+    sc: Scene,
+    u: Unit,
+    t: number,
+    seen: boolean,
+  ): void {
+    if (u.vi >= 0) {
+      if (!V.alive[u.vi] || V.slot[u.vi] !== u.slot) {
+        // its vehicle was lost on the way (removed by the window): it gets there on its timer
+        u.vi = -1;
+        u.route = null;
+        if (Number.isNaN(u.arrived)) u.due = Math.max(u.due, t + 60);
+        return;
+      }
+      // it stops behind the scene once it gets onto the scene's link (a queue may keep it back)
+      if (V.link[u.vi] === sc.l && V.s[u.vi]! >= sc.s - STOP_BEHIND_M - 30 && V.hold[u.vi] === Infinity)
+        V.hold[u.vi] = Math.max(V.s[u.vi]!, sc.s - STOP_BEHIND_M);
+      if (Number.isNaN(u.arrived)) {
+        const o = u.slot * 4;
+        const d = Math.hypot(w.agents.pos[o]! - sc.x, w.agents.pos[o + 2]! - sc.z);
+        if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) this.arrive(sc, u, t);
+      }
+      return;
+    }
+    if (!Number.isNaN(u.arrived)) return;
+    if (!u.planned && seen) this.plan(w, sc, u, t);
+    if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
+      if (this.send(w, V, win, owner, u)) return;
+    }
+    if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) this.arrive(sc, u, t);
+  }
+
+  /** Spawns the unit's vehicle at the start of its route; false when the lane has no room yet. */
+  private send(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, u: Unit): boolean {
+    const l = u.route![0]!;
+    const L = this.L;
+    const lane = carLane0(this.net, L, l);
+    const len = laneLength(u.kind);
+    const s = SPAWN_S_M;
+    if (!win.roomAt(V, l, lane, s, len, 8)) return false;
+    const vi = win.spawnAt(w, V, owner, u.kind, l, lane, s, 6, 0);
+    if (vi < 0) return false;
+    u.vi = vi;
+    u.slot = V.slot[vi]!;
+    V.v0f[vi] = 1.2;
+    this.routes.set(u.slot, u.route);
+    win.routes = this.routes;
+    this.unitsSent++;
+    return true;
+  }
+
+  private arrive(sc: Scene, u: Unit, t: number): void {
+    u.arrived = t;
+    this.unitsArrived++;
+    if (Number.isNaN(sc.units[0]!.arrived) || u === sc.units[0]) this.lastResponse = t - sc.t0;
+  }
+
+  /** Plans the unit's way in: a hidden link towards its base, routed to the scene, and when to send it. */
+  private plan(w: SimWorld, sc: Scene, u: Unit, t: number): void {
+    u.planned = true;
+    const L = this.L;
+    const base = (u.kind === KIND.tow ? this.tow : this.police)[0];
+    const bx = base ? base.x : sc.x;
+    const bz = base ? base.z : sc.z + 1;
+    let best = -1;
+    let bestD = Infinity;
+    for (let l = 0; l < L.n; l++) {
+      if (!L.valid[l] || L.cls[l]! > 7 || L.length[l]! < SPAWN_S_M + 5) continue;
+      // where its vehicle would appear: never in view
+      linkPoint(this.net, L, l, SPAWN_S_M, L.offset0[l]!, 0, this.pt);
+      const x = this.pt[0]!;
+      const z = this.pt[2]!;
+      const d = Math.hypot(x - sc.x, z - sc.z);
+      if (d < ENTRY_MIN_M || d > ENTRY_MAX_M || !w.window.hidden(x, z)) continue;
+      const db = Math.hypot(x - bx, z - bz);
+      if (db < bestD) {
+        bestD = db;
+        best = l;
+      }
+    }
+    u.route = best >= 0 ? this.router.path(best, sc.l) : null;
+    if (!u.route) return;
+    let len = 0;
+    for (let k = 0; k < u.route.length - 1; k++) len += L.length[u.route[k]!]!;
+    // sent so it arrives when a unit from the base would (now, when that time has passed)
+    u.sendAt = Math.max(t, u.due - len / UNIT_SPEED);
+  }
+
+  /** The police have secured a crash: its cars go to the kerb and the lane opens again. */
+  private secure(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
+    sc.secured = true;
+    win.close(sc.l, false);
+    const L = this.L;
+    const kerb = L.offset0[sc.l]! + (L.lanes[sc.l]! - 1) * LANE_W + LANE_W / 2 + 1.1;
+    for (let k = 0; k < sc.vis.length; k++) {
+      const i = sc.vis[k]!;
+      const slot = sc.slots[k]!;
+      linkPoint(this.net, L, sc.l, Math.max(0, V.s[i]! - V.len[i]! / 2), kerb, 0, this.pt);
+      const o = slot * 4;
+      const y = Number.isNaN(this.pt[1]!) ? w.agents.pos[o + 1]! : this.pt[1]!;
+      w.agents.set(slot, this.pt[0]!, y, this.pt[2]!, this.pt[3]!);
+      V.remove(i);
+      sc.aside.push(slot);
+    }
+    sc.vis.length = 0;
+    sc.slots.length = 0;
+  }
+
+  /** The scene is over: units and held vehicles drive on, cars at the kerb are loaded (fade). */
+  private finish(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
+    if (!sc.secured && sc.type === SCENE_CRASH) win.close(sc.l, false);
+    for (const i of sc.vis) if (V.alive[i]) V.hold[i] = Infinity;
+    for (const slot of sc.aside) w.agents.despawn(slot, !w.window.hidden(sc.x, sc.z));
+    for (const u of sc.units) {
+      if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot) continue;
+      V.hold[u.vi] = Infinity;
+      V.v0f[u.vi] = 1;
+      this.routes.set(u.slot, null);
+    }
+    this.closed++;
+  }
+
+  /** Rows for tools: [id, type, x, z, t0, secured, police arrived, tow arrived]. */
+  rows(): number[][] {
+    return this.list.map((s) => [
+      s.id,
+      s.type,
+      s.x,
+      s.z,
+      s.t0,
+      s.secured ? 1 : 0,
+      s.units[0]?.arrived ?? NaN,
+      s.units[1]?.arrived ?? NaN,
+    ]);
+  }
+}

@@ -7,6 +7,7 @@ import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
 import { Mix } from './mix';
+import { Response } from './response';
 import { fetchLogistics, type LogisticsData } from '../data/logistics';
 import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
@@ -53,6 +54,13 @@ export class TrafficSystem implements SimSystem {
   private hour = 8;
   /** logistics.json (vehicle mix and delivery hours), null until loaded. */
   logistics: LogisticsData | null = null;
+  /** Accidents, lorry stops and the units sent to them (made with the first tick on a network). */
+  response: Response | null = null;
+  private makeResponse(w: SimWorld): Response {
+    const r = new Response(this.net!, this.links!, w.agents.capacity);
+    r.setData(this.logistics);
+    return r;
+  }
   private hourTick = -1000;
   private readonly pt = new Float64Array(5);
   private stepper: Stepper | null = null;
@@ -78,6 +86,11 @@ export class TrafficSystem implements SimSystem {
   private readonly removeFn = (i: number, fade: boolean): void => {
     if (this.w) this.remove(this.w, i, fade);
   };
+
+  /** Open scenes (query 'scenes'): scenes.ts rows. */
+  scenes(): unknown {
+    return this.response?.scenes.rows() ?? null;
+  }
 
   query(w: SimWorld): unknown {
     return this.veh && this.links && this.junctions
@@ -125,7 +138,10 @@ export class TrafficSystem implements SimSystem {
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
-    if (cmd.t === 'spawn' && this.veh && this.window) {
+    if (cmd.t === 'accident' && this.veh && this.window && this.stepper) {
+      this.response ??= this.makeResponse(w);
+      this.response.crashNear(w, this.veh, this.window, this.stepper.t, cmd.x, cmd.z);
+    } else if (cmd.t === 'spawn' && this.veh && this.window) {
       if (this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z))
         this.counters.spawnedByEditor++;
     } else if (cmd.t === 'edits') {
@@ -169,6 +185,7 @@ export class TrafficSystem implements SimSystem {
       try {
         this.logistics = await fetchLogistics(w.data.logistics);
         if (this.window) this.window.mix = new Mix(this.logistics);
+        this.response?.setData(this.logistics);
         this.hourTick = -1000;
       } catch (err) {
         console.warn('logistics data not loaded (default mix)', err);
@@ -196,6 +213,7 @@ export class TrafficSystem implements SimSystem {
     this.path = new TurnPath(net, links);
     this.window = new TrafficWindow(net, links, this.demand, budget);
     this.window.mix = new Mix(this.logistics);
+    this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     // agent time carries over a rebuild (the signal cycles go on)
     const t = this.stepper?.t ?? 0;
@@ -240,6 +258,8 @@ export class TrafficSystem implements SimSystem {
     this.window.update(w, V, this.owner, this.hour);
     t0 = this.lap(3, t0);
     if (this.parking) this.parkingTick(w, dt);
+    this.response ??= this.makeResponse(w);
+    this.response.tick(w, V, this.window, this.owner, this.stepper!.t, dt);
     this.lap(4, t0);
   }
 
@@ -381,6 +401,7 @@ export class TrafficSystem implements SimSystem {
       ...this.counters,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),
+      ...(this.response?.stats() ?? {}),
     };
   }
 }

@@ -72,6 +72,10 @@ export class SimCore {
         return [{ t: 'query', id: msg.id, result }];
       }
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
+      if (msg.what === 'scenes') {
+        const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];
+      }
       if (msg.what === 'bodies') return [{ t: 'query', id: msg.id, result: vehicleBodies(w) }];
       if (msg.what.startsWith('links-near:')) {
         const tr = this.systems.find((s) => s.name === 'traffic') as

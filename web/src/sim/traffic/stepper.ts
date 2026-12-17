@@ -22,6 +22,7 @@ import {
   WHY_MERGE,
   WHY_NEXT,
   WHY_PARK,
+  WHY_HOLD,
   WHY_RIGHT,
   WHY_SIGNAL,
   WHY_YIELD,
@@ -123,8 +124,7 @@ export class Stepper {
       }
       const dt = half ? dt0 * V.farRate : dt0;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
-      if (V.next[i] === -1 && toEnd < 80)
-        V.next[i] = c.win.chooseNext(w, l, c.entry.hour, c.win.forbidOf(V, i));
+      if (V.next[i] === -1 && toEnd < 80) V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
       if (V.next[i]! >= 0 && toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V)
         this.toTurnLane(c, i, l, V.next[i]!);
       let gap = Infinity;
@@ -309,6 +309,14 @@ export class Stepper {
           ws = -1;
         }
       }
+      // held at a scene (scenes.ts): stop at the hold point
+      const hg = V.hold[i]! - V.s[i]!;
+      if (hg < gap) {
+        gap = Math.max(hg, 0);
+        vl = 0;
+        why = WHY_HOLD;
+        ws = -1;
+      }
       V.why[i] = why;
       V.whySlot[i] = ws;
       const v0 = L.speed[l]! * V.v0f[i]!;
@@ -355,7 +363,7 @@ export class Stepper {
     const net = c.net;
     const l = V.link[i]!;
     let n = V.next[i]!;
-    if (n === -1) n = c.win.chooseNext(w, l, c.entry.hour, c.win.forbidOf(V, i));
+    if (n === -1) n = c.win.nextOf(w, V, i, l, c.entry.hour);
     if (n < 0) {
       // natural sink: the network edge, or a dead-end service road (garage, courtyard)
       // any other dead end (a street turning into a pedestrian zone, a courtyard gate): the car turns

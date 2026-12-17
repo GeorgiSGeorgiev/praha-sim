@@ -8,6 +8,8 @@ import type { AgentPool } from './agents';
 export const INC_COLLISION = 1;
 /** A vehicle ran into a person. */
 export const INC_PERSON = 2;
+/** A crash from the accident model (traffic/accidents.ts), opened as a scene the police go to. */
+export const INC_CRASH = 3;
 
 const CAP = 256;
 /** The same two agents are recorded again only after this many ticks (a minute of real time). */

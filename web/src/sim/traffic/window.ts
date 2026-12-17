@@ -21,6 +21,7 @@ import type { Vehicles } from './vehicles';
 import { nearestLink } from './query';
 import { Mix } from './mix';
 import { thinHidden } from './thin';
+import type { Routes } from './routes';
 
 /**
  * First lane cars use on link l: on a street with tram tracks and two or more lanes per direction the
@@ -67,6 +68,8 @@ export class TrafficWindow {
   private turn = 0;
   /** Vehicle kinds by hour (traffic/index.ts sets the logistics data and the hour). */
   mix = new Mix();
+  /** Routes of vehicles driving to a scene (scenes.ts), null until the first dispatch. */
+  routes: Routes | null = null;
   /** Lorry permits for the truck zones (made with the first vehicle). */
   freight: Freight | null = null;
   /** Trailers of articulated lorries (made with the first one). */
@@ -147,6 +150,21 @@ export class TrafficWindow {
     return any;
   }
 
+  /** Next link for vehicle i at the end of l: along its route (scenes.ts), else chooseNext. */
+  nextOf(w: SimWorld, V: Vehicles, i: number, l: number, hour: number): number {
+    const R = this.routes;
+    if (R) {
+      const n = R.after(V.slot[i]!, l);
+      if (n >= 0) return n;
+    }
+    return this.chooseNext(w, l, hour, this.forbidOf(V, i));
+  }
+
+  /** A link closed by a scene is taken only when there is no other way on (like a dead end). */
+  close(l: number, on: boolean): void {
+    this.dead[l] = on ? this.dead[l]! | 2 : this.dead[l]! & ~2;
+  }
+
   /** The access bits vehicle i may not enter now (freight.ts; 0 for most). */
   forbidOf(V: Vehicles, i: number): number {
     return this.freight ? this.freight.forbid(V.kind[i]!, V.slot[i]!) : 0;
@@ -204,6 +222,8 @@ export class TrafficWindow {
       if (len < MIN_SPAWN_LEN_M) continue;
       if (!seeding && this.shownWhole(w, l)) continue;
       const dens = this.density(l, hour);
+      // a link closed by a scene (scenes.ts) gets no new vehicles
+      if (this.dead[l]! & 2) continue;
       for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;
@@ -348,7 +368,8 @@ export class TrafficWindow {
     return true;
   }
 
-  private spawnAt(
+  /** A vehicle of `kind` on link l, lane, at s and speed v: its index in V, or -1. */
+  spawnAt(
     w: SimWorld,
     V: Vehicles,
     owner: number,
@@ -358,13 +379,13 @@ export class TrafficWindow {
     s: number,
     v: number,
     flags: number,
-  ): void {
+  ): number {
     const i = V.add();
-    if (i < 0) return;
+    if (i < 0) return -1;
     const slot = w.agents.spawn(owner, kind, flags);
     if (slot < 0) {
       V.remove(i);
-      return;
+      return -1;
     }
     const L = this.L;
     V.slot[i] = slot;
@@ -392,6 +413,7 @@ export class TrafficWindow {
       this.hitches ??= new Hitches(w.agents.capacity);
       this.hitches.attach(w, owner, slot);
     }
+    return i;
   }
 
   /** Over budget: remove vehicles hidden in the buffer (thin.ts). */

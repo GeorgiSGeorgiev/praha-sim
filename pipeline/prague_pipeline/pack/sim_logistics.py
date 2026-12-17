@@ -31,16 +31,27 @@ def _site(r: dict) -> dict | None:
     }
 
 
+def _season(r: dict) -> list[str] | None:
+    """A yearly season as ["MM-DD", "MM-DD"] (may wrap over the new year), or None."""
+    se = r.get("season")
+    if isinstance(se, dict) and isinstance(se.get("from"), str) and isinstance(se.get("to"), str):
+        return [se["from"], se["to"]]
+    return None
+
+
 def build_json(profiles: list[dict], sites: list[dict], enforcement: list[dict]) -> tuple[bytes, dict]:
     """Pure: the file's bytes and counts from the curated records."""
     hourly, mix = {}, None
     for r in profiles:
         if r.get("type") == "vehicle_mix":
             mix = {"values": r.get("values", {}), "estimate": bool(r.get("estimate"))}
-        elif isinstance(r.get("hourly_share"), list):
+        elif isinstance(r.get("hourly_share"), list) or _season(r):
+            share = r.get("hourly_share")
             hourly[r["id"]] = {
-                "share": [round(float(v), 4) for v in r["hourly_share"]],
+                # null: event-driven (winter maintenance runs with the weather)
+                "share": [round(float(v), 4) for v in share] if isinstance(share, list) else None,
                 "days": r.get("days", []),
+                **({"season": _season(r)} if _season(r) else {}),
                 "estimate": bool(r.get("estimate")),
             }
     placed = [s for s in (_site(r) for r in sites) if s and s["type"] != "note"]

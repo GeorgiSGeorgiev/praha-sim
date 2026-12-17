@@ -18,6 +18,12 @@ def test_logistics_json_keeps_estimates_and_places_sites() -> None:
             "estimate": True,
         },
         {"id": "w", "type": "delivery_profile", "hourly_share": None, "estimate": False},
+        {
+            "id": "win",
+            "type": "delivery_profile",
+            "season": {"from": "11-01", "to": "03-31"},
+            "days": ["mon"],
+        },
         {"id": "m", "type": "vehicle_mix", "values": {"vans": 0.09}, "estimate": True},
     ]
     sites = [
@@ -37,7 +43,8 @@ def test_logistics_json_keeps_estimates_and_places_sites() -> None:
     data, counts = sl.build_json(profiles, sites, enf)
     doc = json.loads(data)
     assert doc["version"] == sl.VERSION
-    assert list(doc["profiles"]) == ["p"] and doc["profiles"]["p"]["estimate"] is True
+    assert list(doc["profiles"]) == ["p", "win"] and doc["profiles"]["p"]["estimate"] is True
+    assert doc["profiles"]["win"]["share"] is None and doc["profiles"]["win"]["season"] == ["11-01", "03-31"]
     assert doc["mix"] == {"values": {"vans": 0.09}, "estimate": True}
     (s,) = doc["sites"]
     x, z = wgs84_to_scene(14.4212, 50.0875)

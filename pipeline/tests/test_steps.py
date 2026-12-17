@@ -163,6 +163,22 @@ def test_pieces_of_one_wall_are_joined_and_levelled():
     assert len(steps._join([a, side])) == 2
 
 
+def test_pieces_meeting_at_a_corner_across_a_short_gap_are_joined():
+    # the main station's terrace wall kept an 11 m hole where its pieces met at 39 degrees (user 2026-12-17)
+    def piece(x0, x1, z):
+        xs = np.arange(x0, x1 + 0.1, 4.0)
+        return steps.Step(
+            np.column_stack([xs, np.full_like(xs, z)]),
+            np.full(len(xs), 200.0),
+            np.full(len(xs), 190.0),
+            "lines",
+        )
+
+    a = piece(0.0, 40.0, 0.0)
+    assert len(steps._join([a, piece(48.5, 90.0, 7.0)])) == 1  # an 11 m gap turning 39 degrees
+    assert len(steps._join([a, piece(45.0, 90.0, 8.7)])) == 2  # 60 degrees: another wall
+
+
 def test_two_footways_on_a_bank_stay_on_the_slope_but_a_sheer_drop_between_them_is_a_wall():
     upper = ([(-150.0, 13.0), (150.0, 13.0)], ln.KIND_ROAD, 11, 2.0)  # edges 10 m apart, 8 m rise
     lower = ([(-150.0, 1.0), (150.0, 1.0)], ln.KIND_ROAD, 13, 2.0)

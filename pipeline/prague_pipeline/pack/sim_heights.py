@@ -10,6 +10,7 @@ import shapely
 
 from ..terrain import Grid
 from . import lines as ln
+from .deck_gaps import fill_deck_dips, fill_deck_gaps  # noqa: F401 (also re-exported)
 from .terrain_tiles import sample_dem
 
 DRAPE = 0xFFFF
@@ -27,6 +28,9 @@ END_LAND_M = (
     4.0  # an off-deck end of a bridge walkway is on the land only if the ground is this near the deck
 )
 RAIL_GATE_M = 8.0
+# a tram vertex whose nearest track within this is a ground one runs on it, whatever road bridge is
+# over it: under Bubenská the timetable shape ran 3-15 m off the mapped rails of the loop (user 2026-12-17)
+ON_TRACK_M = 15.0
 DENSIFY_M = 10.0
 METRO_FALLBACK_DEPTH_M = 15.0  # a metro vertex with no mapped tunnel near it: this far under the ground
 
@@ -77,6 +81,14 @@ class HeightModel:
         rail_rows = np.flatnonzero(kind == ln.KIND_RAIL)
         self.rail_bridge = bridge[rail_rows]
         self.rail_tree = _tree(geoms[rail_rows])
+        # trams look only at tram tracks: under the main station's yard over Seifertova and under the
+        # Negrelli viaduct the nearest track was the railway's, and the trams rode its deck (2026-12-17)
+        tram_rows = np.flatnonzero((kind == ln.KIND_RAIL) & np.isin(cls, RAIL_TUNNEL_CLASSES["tram"]))
+        self.tram_bridge = bridge[tram_rows]
+        self.tram_tree = _tree(geoms[tram_rows])
+        self.tram_kept_off_road_decks = 0  # tram vertices on their own track under a road bridge
+        self.tram_kept_at: set[tuple[int, int]] = set()  # ... where (50 m cells)
+        self.dips_filled = 0  # vertices set by deck_gaps.fill_deck_dips (dips, end jumps, spikes)
 
     # lookups ----------------------------------------------------------------------------------
     @staticmethod
@@ -90,11 +102,19 @@ class HeightModel:
         )
         return res[0], res[1], dist
 
-    def rail_on_bridge(self, xz: np.ndarray) -> np.ndarray:
-        """Per vertex: the nearest track (within RAIL_GATE_M) is a bridge track."""
+    def rail_on_bridge(self, xz: np.ndarray, tram: bool = False) -> np.ndarray:
+        """Per vertex: the nearest track (within RAIL_GATE_M; a tram track with `tram`) is a bridge track."""
         out = np.zeros(len(xz), dtype=bool)
-        i, j, _ = self._nearest(self.rail_tree, xz, RAIL_GATE_M)
-        out[i] = self.rail_bridge[j]
+        tree, flag = (self.tram_tree, self.tram_bridge) if tram else (self.rail_tree, self.rail_bridge)
+        i, j, _ = self._nearest(tree, xz, RAIL_GATE_M)
+        out[i] = flag[j]
+        return out
+
+    def on_ground_track(self, xz: np.ndarray) -> np.ndarray:
+        """Per vertex: the nearest tram track within ON_TRACK_M is no bridge."""
+        out = np.zeros(len(xz), dtype=bool)
+        i, j, _ = self._nearest(self.tram_tree, xz, ON_TRACK_M)
+        out[i] = ~self.tram_bridge[j]
         return out
 
     def deck_width(self, xz: np.ndarray, kind: int = ln.KIND_ROAD) -> np.ndarray:
@@ -256,11 +276,18 @@ def annotate(
     kinds = {"road": [ln.KIND_ROAD], "rail": [ln.KIND_RAIL], "tram": [ln.KIND_RAIL, ln.KIND_ROAD]}[mode]
     for k in kinds:
         if k == ln.KIND_RAIL:
-            gate = hm.rail_on_bridge(xz)
+            gate = hm.rail_on_bridge(xz, tram=mode == "tram")
         elif road_edge_bridge is not None:
             gate = np.full(n, road_edge_bridge)
         else:
             gate = road_gate(xz) if road_gate is not None else np.zeros(n, bool)
+        if mode == "tram" and k == ln.KIND_ROAD and gate.any():
+            # a tram on its own track keeps to it: under Bubenská's road bridge, running along it, a
+            # tram took the deck height 6 m over its rails (user 2026-12-17)
+            own = gate & hm.on_ground_track(xz)
+            hm.tram_kept_off_road_decks += int(own.sum())
+            hm.tram_kept_at.update((int(x) // 50 * 50, int(z) // 50 * 50) for x, z in xz[own])
+            gate = gate & ~own
         yd, on = hm.deck_heights(xz, k, gate & ~np.isfinite(y))
         y[on] = yd[on]
         flags[on] |= V_DECK
@@ -273,43 +300,10 @@ def annotate(
             under &= road_gate.tunnel(xz)
         y[under] = yt[under]
         flags[under] |= V_UNDER
-    _fill_deck_gaps(hm, xz, y, flags)
+    fill_deck_gaps(hm, xz, y, flags)
+    hm.dips_filled += fill_deck_dips(hm, xz, y, flags)
     out = np.where(np.isfinite(y), to_u16(np.nan_to_num(y, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return out, flags
-
-
-DECK_GAP_M = 150.0  # a draped run at most this long between two deck vertices ...
-DECK_GAP_DROP_M = 4.0  # ... with the ground this far below the deck line is part of the bridge
-
-
-def _fill_deck_gaps(hm: HeightModel, xz: np.ndarray, y: np.ndarray, flags: np.ndarray) -> int:
-    """In place: short draped runs between deck vertices, the ground far below, take the deck line
-    between them. A bus along the Nuselský most dropped 40 m to the valley and back over 90 m where a
-    valley street under the deck was taken for its own (user 2026-12-16); nothing climbs like that."""
-    deck = (flags & V_DECK) != 0
-    gap = ~np.isfinite(y) & ((flags & V_UNDER) == 0)
-    if deck.sum() < 2 or not gap.any():
-        return 0
-    cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(xz, axis=0).T))])
-    filled = 0
-    i = 0
-    n = len(y)
-    while i < n:
-        if not gap[i]:
-            i += 1
-            continue
-        j = i
-        while j + 1 < n and gap[j + 1]:
-            j += 1
-        a, b = i - 1, j + 1
-        if a >= 0 and b < n and deck[a] and deck[b] and cum[b] - cum[a] <= DECK_GAP_M:
-            line = np.interp(cum[i : j + 1], [cum[a], cum[b]], [y[a], y[b]])
-            if (hm.ground(xz[i : j + 1]) < line - DECK_GAP_DROP_M).any():
-                y[i : j + 1] = line
-                flags[i : j + 1] |= V_DECK
-                filled += j + 1 - i
-        i = j + 1
-    return filled
 
 
 WALK_DECK_M = 15.0  # a walkway on a bridge takes the nearest drawn deck within this
@@ -363,6 +357,9 @@ def walk_heights(hm: HeightModel, xz: np.ndarray, bridge: bool) -> tuple[np.ndar
                 use[e] = True
         y[inner] = np.rint(np.interp(cum[inner], cum[use], ref[use])).astype(np.uint16)
         f[inner] |= V_DECK
+    ym = np.where(y == DRAPE, np.nan, y / 100.0 + H_OFFSET_M)
+    if fill_deck_dips(hm, xz, ym, f):
+        y = np.where(np.isfinite(ym), to_u16(np.nan_to_num(ym, nan=H_OFFSET_M)), DRAPE).astype(np.uint16)
     return y, f, off, int(inner.sum())
 
 

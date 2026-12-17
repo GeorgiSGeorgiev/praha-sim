@@ -21,6 +21,7 @@ from collections.abc import Callable
 import numpy as np
 
 from . import sim_heights as sh
+from .deck_ends import ROAD_GRADE
 
 COVER_M = 3.0  # ground over the track (DEM, bare earth) for a vertex to count as underground
 GAP_MAX_M = 400.0  # an open stretch longer than this between two underground runs is never joined
@@ -130,9 +131,14 @@ def meet_at_nodes(
             if y[v] != sh.DRAPE or node not in at:
                 continue
             y = y.copy()
-            y[v] = sh.to_u16(np.array([np.mean(at[node])]))[0]
+            end = float(np.mean(at[node]))
+            y[v] = sh.to_u16(np.array([end]))[0]
             if len(y) > 1 and y[w] == sh.DRAPE:
-                y[w] = sh.to_u16(ground(polys[k][[w]]))[0]
+                # never under the road's grade from the end: the DEM stood 5 m under the street graded
+                # onto the Wilsonova ramp's deck end, and the lane dipped into a V (user 2026-12-17)
+                run = float(np.hypot(*(polys[k][v] - polys[k][w])))
+                low = end - ROAD_GRADE * run if end > float(ground(polys[k][[w]])[0]) else -np.inf
+                y[w] = sh.to_u16(np.maximum(ground(polys[k][[w]]), low))[0]
             changed += 1
         ys[k] = y
     return changed

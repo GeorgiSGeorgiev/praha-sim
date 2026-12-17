@@ -33,6 +33,7 @@ from . import (
     grading,
     meta,
     overpass,
+    portal_levels,
     rail_prune,
     sidewalks,
     slabs,
@@ -116,6 +117,7 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     surf, rep.counts["ipr_bridges_3d"] = deck_surface.read_surface(
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, TILE_BUFFER)
     )
+    rep.counts["deck_model_ends"] = deck_ends.lift_model_ends(lines, bh, dem, surf, wb)
     rep.counts["deck_fit"] = deck_surface.fit_decks(lines, bh, dem, surf, wb)
     # roads run straight under decks (no DTM hump) and decks clear a van over them (pack/underpass.py)
     rep.counts["underpass"] = underpass.lower_roads_under_decks(profiles, lines, bh, dem)
@@ -125,6 +127,8 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
+    # an underpass's terrace rises with a street a deck end lifted over its tube (pack/portal_levels.py)
+    rep.counts["portals_under_raised_streets"] = portal_levels.follow_streets(profiles)
     # retaining walls between ground at two levels: the terrain is cut along them (pack/steps.py)
     # footways and paths: levels for the steps, and graded where no road grades the ground
     profiles.paths = grading.profiles(lines, dem, paths=True)

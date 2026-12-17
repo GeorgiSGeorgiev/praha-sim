@@ -49,6 +49,7 @@ WALL_SHARE = 0.55  # (a 1:1.5 bank drops 0.4 of it over 5 m; DEM cells are 5 m)
 DUP_M = 6.0
 JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are joined (no fractions)
 JOIN_COS = 0.8
+CORNER_COS = 0.6  # a gap under JOIN_M may turn this far off both pieces (a wall's corner)
 GAP_BRIDGE_M = 50.0  # ... or this far apart where the DEM shows the wall across the gap (Letná: 47 m)
 GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share of the wall's height)
 # ... or this far apart where a bridge deck passes over the gap: the quay wall goes on under the bridge
@@ -355,9 +356,12 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
                 # points behind the end are dropped (the wall at 1530, -89 stood at a third of its height)
                 ahead = (b.xz - end) @ da > 0.5 * float(np.hypot(*da))
                 back = g <= OVERLAP_M and float(da @ gap) < 0 and ahead.sum() >= 2
-                if cos < JOIN_COS or (
-                    not back and g > 0.5 and float(da @ gap) / (float(np.hypot(*da)) * g or 1.0) < JOIN_COS
-                ):
+                # across a short gap the wall may turn a corner: the main station's terrace wall kept
+                # an 11 m hole where its pieces met at 39 degrees (user 2026-12-17)
+                ca = float(da @ gap) / (float(np.hypot(*da)) * g or 1.0)
+                cb = float(db @ gap) / (float(np.hypot(*db)) * g or 1.0)
+                corner = g <= JOIN_M and ca >= CORNER_COS and cb >= CORNER_COS
+                if cos < JOIN_COS or (not back and g > 0.5 and ca < JOIN_COS and not corner):
                     continue
                 under = (
                     decks is not None

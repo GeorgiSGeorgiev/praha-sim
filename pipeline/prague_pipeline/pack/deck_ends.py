@@ -25,7 +25,7 @@ import pandas as pd
 import shapely
 
 from ..terrain import Grid
-from . import grading
+from . import flatten, grading
 from . import lines as ln
 from .deck_surface import river_groups
 
@@ -164,6 +164,57 @@ def probe_land_ends(
     return counts
 
 
+MODEL_END_RISE_M = 3.0  # IPR's deck this far over a land end's height: the deck goes on, no land end
+MODEL_END_MATCH_M = 2.5  # ...at the height the group's other ends give it there (not a deck above it)
+
+
+def lift_model_ends(
+    lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf, water: np.ndarray | None = None
+) -> dict:
+    """Land ends under IPR's 3D deck take the deck's height (in place, before the deck fit). A way of the
+    Holešovice railway bridge ends mid-river and pulled the deck 13 m down to the water twice; a path of
+    Hlávkův most ending on another one over the embankment road made a 5 m V, and the ramp from Těšnov
+    up to Wilsonova ended on the street under it and fell 4 m into its junction (user 2026-12-17)."""
+    from .deck_surface import deck_at
+
+    counts: dict = {"model_ends_lifted": 0, "model_ends_x_z_m": []}
+    if not len(surf):
+        return counts
+    rivers = river_groups(lines, bh, water)
+
+    def idw(pts: np.ndarray, hs: np.ndarray, j: int, use: np.ndarray) -> float:
+        d = np.maximum(np.hypot(*(pts[use] - pts[j]).T), 0.01)
+        return float((hs[use] / d).sum() / (1.0 / d).sum())
+
+    for gid, (pts, hs) in bh.ends.items():
+        if gid in bh.planes or len(pts) < 2:
+            continue
+        river = gid in rivers
+        idx = np.arange(len(pts))
+        # suspects first, then each judged against the ends that are not: two ends mid-river 60 m
+        # apart each held the other's estimate down
+        model = np.full(len(pts), np.nan)
+        for j in idx:
+            est = idw(pts, hs, j, idx != j)
+            model[j] = deck_at(surf, pts[j : j + 1], np.array([est]), water, dem, river)[0]
+        suspect = np.isfinite(model) & (model - hs > MODEL_END_RISE_M)
+        if not suspect.any() or suspect.all():
+            continue
+        lifted = hs.copy()
+        for j in np.flatnonzero(suspect):
+            est = idw(pts, hs, j, ~suspect)
+            ipr = float(deck_at(surf, pts[j : j + 1], np.array([est]), water, dem, river)[0])
+            if np.isfinite(ipr) and ipr - hs[j] > MODEL_END_RISE_M and abs(ipr - est) < MODEL_END_MATCH_M:
+                counts["model_ends_x_z_m"].append(
+                    [round(float(pts[j, 0])), round(float(pts[j, 1])), round(ipr - float(hs[j]), 1)]
+                )
+                lifted[j] = ipr
+                counts["model_ends_lifted"] += 1
+        hs[:] = lifted
+    counts["model_ends_x_z_m"] = counts["model_ends_x_z_m"][:30]
+    return counts
+
+
 def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid) -> dict:
     """Graded lines touching a (non-slab) deck end ease into its height (in place on P.h)."""
     counts = {"deck_ends_met": 0, "deck_end_gap_max_m": 0.0}
@@ -189,6 +240,7 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
         at_node.setdefault((ka, bool(rail[i])), []).append(i)
         at_node.setdefault((kb, bool(rail[i])), []).append(i)
     sources = []
+    gaps: list[tuple] = []
     for i, g in enumerate(P.geoms):
         for at_end in (False, True):
             p = shapely.get_point(g, -1 if at_end else 0)
@@ -205,13 +257,14 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
                 grading.add_apron(P, p.x, p.y, target, float(P.half[i]))
             if np.isfinite(target) and np.isfinite(v0) and abs(target - v0) > 0.05:
                 sources.append((i, int(at_end), target, target - v0))
+                gaps.append((round(abs(target - v0), 1), round(p.x), round(p.y), row, round(target, 1)))
     # each line takes the largest rise and the largest drop any deck end asks of it, fading from the gap
     # at the deck end to nothing over the ramp. Not an absolute envelope (deck height minus the grade
     # times the distance): on a line steeper than the grade it lifted everything below the deck, the
     # Petřín funicular by 40 m (user 2026-12-07)
     up: dict[int, np.ndarray] = {}
     down: dict[int, np.ndarray] = {}
-    for i0, e0, _target, delta in sources:
+    for i0, e0, target, delta in sources:
         grade = RAIL_GRADE if rail[i0] else ROAD_GRADE
         ramp = min(abs(delta) / grade, RAMP_MAX_M)
         sign = 1.0 if delta > 0 else -1.0
@@ -226,6 +279,14 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
             s = np.minimum(np.arange(n) * grading.STEP_M, length)
             dist = d + (length - s if e else s)
             off = delta * np.clip(1.0 - dist / ramp, 0.0, 1.0)
+            # ...but never past the line at the grade from the deck end: a track already at the deck's
+            # level took the whole 5.4 m gap of a piece dipping at the abutment beside it, and rose
+            # 5 m over the track bed at Smíchov (user 2026-12-17)
+            h = P.h[P.start[i] : P.start[i] + n]
+            if sign > 0:
+                off = np.minimum(off, np.maximum(target - grade * dist - h, 0.0))
+            else:
+                off = np.maximum(off, np.minimum(target + grade * dist - h, 0.0))
             if sign > 0:
                 up[i] = np.maximum(up.get(i, np.zeros(n)), off)
             else:
@@ -238,7 +299,15 @@ def meet_deck_ends(P: grading.Profiles | None, lines: pd.DataFrame, bh: ln.Bridg
                         heapq.heappush(heap, (far, j, 0 if keys[j][0] == other else 1))
         counts["deck_ends_met"] += 1
         counts["deck_end_gap_max_m"] = max(counts["deck_end_gap_max_m"], round(abs(delta), 2))
+    # the largest gaps a ramp closes: [m, x, z, deck line row, deck height]
+    counts["deck_end_gaps_m_x_z_row_h"] = [list(g) for g in sorted(gaps, reverse=True)[:15]]
+    tol = getattr(P, "flat_tol", None)
+    counts["deck_end_lines_evened"] = 0
     for i in set(up) | set(down):
         seg = P.h[P.start[i] : P.start[i] + int(P.count[i])]
         seg += up.get(i, 0.0) + down.get(i, 0.0)
+        # a street eased into a deck end runs on an even grade again: the ramp's fade left a 2 m dip
+        # behind the junction with the Těšnov ramp (user 2026-12-17)
+        if tol is not None and np.isfinite(tol[i]):
+            counts["deck_end_lines_evened"] += flatten.flatten(seg, grading.STEP_M, float(tol[i]))
     return counts

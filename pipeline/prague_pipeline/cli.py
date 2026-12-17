@@ -89,6 +89,12 @@ def _cmd_deck_profile(args: argparse.Namespace) -> int:
     return profile(_ctx(args), args.way, args.step)
 
 
+def _cmd_steps_near(args: argparse.Namespace) -> int:
+    from .pack.step_probe import near
+
+    return near(_ctx(args), args.point, args.radius)
+
+
 def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
@@ -187,10 +193,16 @@ def main(argv: list[str] | None = None) -> int:
     i.set_defaults(func=_cmd_inspect)
 
     dp = sub.add_parser("deck-profile", help="packed bridge/tunnel heights along an OSM way vs the DEM")
-    dp.add_argument("way", help='OSM id (w123), exact name, or a scene point "x,z" (ways within 3 m)')
+    dp.add_argument("way", help='OSM id (w123), name, or a scene point "x,z" or "x,z,r" (ways within r m, 3)')
     dp.add_argument("--area", choices=areas, default="pilot")
     dp.add_argument("--step", type=float, default=25.0, help="profile sample spacing (m)")
     dp.set_defaults(func=_cmd_deck_profile)
+
+    sn = sub.add_parser("steps-near", help="terrain steps (retaining walls) of the last pack near a point")
+    sn.add_argument("point", help='scene point "x,z" (after -- when x is negative)')
+    sn.add_argument("--area", choices=areas, default="pilot")
+    sn.add_argument("--radius", type=float, default=40.0)
+    sn.set_defaults(func=_cmd_steps_near)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

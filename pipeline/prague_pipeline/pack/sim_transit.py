@@ -112,6 +112,7 @@ def _shapes(
     len_5514 = np.array([float(np.hypot(*np.diff(c, axis=0).T).sum()) for c in new_xy])
     out, scale = [], np.ones(len(polys))
     deck_v = tunnel_v = 0
+    steep: list = []
     under_counts: dict = {}
     for k, (p, mode) in enumerate(zip(polys, modes, strict=True)):
         mode = int(mode)
@@ -130,6 +131,7 @@ def _shapes(
             min_run = un.MIN_TRAM_RUN_M if mode == ts.TRAM else un.MIN_TRANSIT_RUN_M
             y, f, st = un.settle(p2, y, f, hm.ground, min_run_m=min_run)
             un.add_counts(under_counts, st)
+            _steep(steep, mode, p2, y, f, hm)
         scale[k] = float(np.hypot(*np.diff(p, axis=0).T).sum()) / max(float(len_5514[k]), 1e-9)
         seg = np.hypot(*np.diff(p2, axis=0).T)
         u = ((f[:-1] & sh.V_UNDER) > 0) & ((f[1:] & sh.V_UNDER) > 0)
@@ -137,7 +139,33 @@ def _shapes(
         deck_v += int((f & sh.V_DECK).astype(bool).sum())
         tunnel_v += int((f & sh.V_UNDER).astype(bool).sum())
         out.append((np.rint(p2 * 100).astype(np.int32), y, f))
-    return out, scale, maps, {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v, "under": under_counts}
+    counts = {"deck_vertices": deck_v, "tunnel_vertices": tunnel_v, "under": under_counts}
+    counts["tram_vertices_kept_off_road_decks"] = hm.tram_kept_off_road_decks
+    counts["tram_kept_cells_x_z"] = sorted(hm.tram_kept_at)[:80]
+    counts["network_and_transit_vertices_dips_filled"] = hm.dips_filled
+    # surface segments climbing or dropping more than STEEP_M at over STEEP_GRADE: a vehicle jumping
+    # onto a deck or off it (user 2026-12-17); one per 50 m cell and mode
+    cells = {(m, int(x) // 50, int(z) // 50): (m, x, z, d) for m, x, z, d in steep}
+    modes = sorted({s[0] for s in steep})
+    counts["steep_segments_by_mode"] = {int(m): sum(1 for s in steep if s[0] == m) for m in modes}
+    by = sorted(cells.values(), key=lambda c: -abs(c[3]))
+    counts["steep_mode_x_z_dy"] = [c for m in modes for c in [b for b in by if b[0] == m][:12]]
+    return out, scale, maps, counts
+
+
+STEEP_M, STEEP_GRADE = 3.0, 0.3
+
+
+def _steep(out: list, mode: int, p: np.ndarray, y: np.ndarray, f: np.ndarray, hm: sh.HeightModel) -> None:
+    """Append (mode, x, z, dy) for each steep surface segment of one shape (heights u16, DRAPE: ground)."""
+    if len(p) < 2:
+        return
+    ym = np.where(y == sh.DRAPE, hm.ground(p), y.astype(float) / 100.0 + sh.H_OFFSET_M)
+    surface = ((f[:-1] | f[1:]) & sh.V_UNDER) == 0
+    dy = np.diff(ym)
+    run = np.hypot(*np.diff(p, axis=0).T)
+    for k in np.flatnonzero(surface & (np.abs(dy) > STEEP_M) & (np.abs(dy) > STEEP_GRADE * run)):
+        out.append((int(mode), round(float(p[k, 0])), round(float(p[k, 1])), round(float(dy[k]), 1)))
 
 
 def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, dict]:

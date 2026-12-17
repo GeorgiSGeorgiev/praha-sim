@@ -32,6 +32,8 @@ from .frame import scene_to_krovak
 KIND_ROAD, KIND_RAIL = 0, 1  # line kinds of pack/lines.py (not imported: lines imports terrain_tiles)
 GRADE_MAX_ROAD_CLASS = 9  # motorway … service (footways and paths follow the ground as it is)
 FLATTEN_MAX_ROAD_CLASS = 7  # motorway … residential lose their humps and dips (tracks: 60 m smoothing)
+MOUTH_NEAR_M = 30.0  # a street passing this near a tunnel mouth (not its own approach) ...
+MOUTH_TOL_M = 3.0  # ... is evened out within this: the DEM there is the cutting, not the street
 STEP_M = 4.0  # profile sample spacing along a line
 ACROSS = (-0.35, 0.0, 0.35)  # lateral sample offsets as a share of the line width
 MEDIAN_N = 5  # running median over 20 m removes single bumps (a wall cell, a kerb)
@@ -145,12 +147,31 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     h = np.empty_like(raw)
     is_rail = (kind[sel] == KIND_RAIL)[ok]
     flat_ok = ~is_rail & (cls[sel][ok] <= FLATTEN_MAX_ROAD_CLASS)
+    tol = np.full(len(geoms), flatten.TOL_M)
+    mouth_loose = 0
+    if not paths and "portal_start" in lines and "portal_end" in lines:
+        # Wilsonova dipped 2.5 m into the Těšnov tram cutting beside the tube's mouth and the cover
+        # over the tube stood through it, with the cars (user 2026-12-17)
+        lg = lines["geometry"].to_numpy()
+        mouths = np.concatenate(
+            [
+                shapely.get_point(lg[lines["portal_start"].to_numpy(dtype=bool)], 0),
+                shapely.get_point(lg[lines["portal_end"].to_numpy(dtype=bool)], -1),
+            ]
+        )
+        own = (lines["portal_start"].to_numpy(dtype=bool) | lines["portal_end"].to_numpy(dtype=bool))[sel][ok]
+        if len(mouths):
+            near, _ = shapely.STRtree(mouths).query(geoms, predicate="dwithin", distance=MOUTH_NEAR_M)
+            close = np.zeros(len(geoms), dtype=bool)
+            close[np.unique(near)] = True
+            tol[close & ~own] = MOUTH_TOL_M
+            mouth_loose = int((close & ~own & flat_ok).sum())
     humps = 0
     for i in range(len(geoms)):
         s, n = start[i], count[i]
         h[s : s + n] = _smooth(raw[s : s + n], bool(is_rail[i]), paths)
         if not paths and flat_ok[i]:  # streets and tracks run on an even grade (pack/flatten.py)
-            humps += flatten.flatten(h[s : s + n], STEP_M)
+            humps += flatten.flatten(h[s : s + n], STEP_M, float(tol[i]))
     portal = None
     dips = 0
     if paths:
@@ -188,6 +209,8 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     P.row = np.flatnonzero(sel)[ok]
     P.portals = _portals(lines, P, dem)
     P.humps = humps
+    P.mouth_loose = mouth_loose
+    P.flat_tol = np.where(flat_ok, tol, np.nan)  # per line: its flatten band, NaN where not flattened
     P.mouth_dips = dips
     return P
 

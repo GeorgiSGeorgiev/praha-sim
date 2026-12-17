@@ -19,7 +19,7 @@ from ..fetch.common import ensure
 from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer
 from ..terrain import load_dem
-from . import deck_ends, deck_surface, grading, meta, tram_join, water
+from . import deck_ends, deck_surface, grading, meta, sidewalks, tram_join, underpass, water
 from . import lines as ln
 from .frame import to_scene
 from .grading import sample_dem
@@ -30,14 +30,15 @@ STEP_M = 25.0
 def _select(df, needle: str):
     if needle.startswith(("w", "r")) and needle[1:].isdigit():
         return df[df["osm_id"].astype(str) == needle]
-    xz = needle.split(",")
-    if len(xz) == 2:
+    xz = needle.split(",")  # "x,z" (ways within 3 m) or "x,z,r" (within r metres)
+    if len(xz) in (2, 3):
         try:
             p = shapely.Point(float(xz[0]), float(xz[1]))
+            r = float(xz[2]) if len(xz) == 3 else 3.0
         except ValueError:
             p = None
         if p is not None:
-            return df[df.geometry.distance(p) < 3.0]
+            return df[df.geometry.distance(p) < r]
     return df[df["name"].astype(str) == needle]
 
 
@@ -67,13 +68,23 @@ def profile(ctx: Context, needle: str, step: float = STEP_M) -> int:
         ensure(ctx, "ipr_bridges_3d", IPR_BRIDGES_3D), area_bbox(ctx, 300.0)
     )
     print("[pp] IPR bridges 3D:", info)
+    print("[pp] model ends:", deck_ends.lift_model_ends(lines, bh, dem, surf, wb))
     print("[pp] fit:", deck_surface.fit_decks(lines, bh, dem, surf, wb))
     rivers = deck_surface.river_groups(lines, bh, wb)
-    th = ln.tunnel_heights(lines, None, dem)
     geoms = lines["geometry"].to_numpy()
     tree = shapely.STRtree(geoms)
+    # the profiles as the pack stage leaves them for the terrain steps (pack/stage_lines.py)
     P = grading.profiles(lines, dem)
+    print("[pp] streets near tunnel mouths, evened out more:", getattr(P, "mouth_loose", None))
+    underpass.lower_roads_under_decks(P, lines, bh, dem)
+    grading.raise_roads_over_underpasses(P)
+    underpass.road_clearance(P, lines, bh, dem)
+    grading.meet_slab_decks(P, lines, bh, dem)
+    met = deck_ends.meet_deck_ends(P, lines, bh, dem)
+    print("[pp] deck ends met:", met)
     PP = grading.profiles(lines, dem, paths=True)
+    sidewalks.follow_streets(PP, P)
+    th = ln.tunnel_heights(lines, P, dem)
     graded_row = {int(r): (P, k) for k, r in enumerate(P.row)}
     graded_row |= {int(r): (PP, k) for k, r in enumerate(PP.row)}
     for df in picked:
@@ -88,10 +99,13 @@ def profile(ctx: Context, needle: str, step: float = STEP_M) -> int:
             if not cand:
                 print("  not in the packed line table")
                 continue
-            row = cand[0]
+            # a bridge's midpoint can lie on the street it crosses: the line most like the whole way
+            row = min(cand, key=lambda i: shapely.hausdorff_distance(geoms[i], g))
             kind = int(lines["kind"].iat[row])
             gid = int(bh.group[row])
-            print(f"  line row {row}: kind {kind}, cls {int(lines['cls'].iat[row])}, group {gid}")
+            ports = [c for c in ("portal_start", "portal_end") if c in lines and bool(lines[c].iat[row])]
+            cls = int(lines["cls"].iat[row])
+            print(f"  line row {row}: kind {kind}, cls {cls}, group {gid} {' '.join(ports)}".rstrip())
             if gid >= 0:
                 pts, hs = bh.ends[gid]
                 members = int((bh.group == gid).sum())

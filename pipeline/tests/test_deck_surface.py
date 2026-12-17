@@ -294,4 +294,4 @@ def test_a_short_draped_run_on_a_high_bridge_keeps_the_deck_line():
     rim = np.array([[-300.0, 0.0], [-290.0, 0.0], [-280.0, 0.0], [-270.0, 0.0], [-260.0, 0.0]])
     g = hm.ground(rim)
     y2[[0, 4]] = g[[0, 4]]
-    assert sh._fill_deck_gaps(hm, rim, y2, f2) == 0
+    assert sh.fill_deck_gaps(hm, rim, y2, f2) == 0

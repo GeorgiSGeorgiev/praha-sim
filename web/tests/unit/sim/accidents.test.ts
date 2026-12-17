@@ -54,6 +54,7 @@ describe('accidents', () => {
     step();
     const R = sys.response!;
     R.accidents.rate.fill(0); // only the crash below
+    R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
     R.scenes.police = [{ x: 1000, z: 1600 }];
     R.scenes.tow = [{ x: 1000, z: 1800 }];
     // turns into each link before the crash (the baseline the closed link is compared with)

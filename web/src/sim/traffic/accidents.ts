@@ -9,7 +9,7 @@ import { hashString, Rng } from '../../core/rng';
 import type { SimWorld } from '../world';
 import { INC_CRASH } from '../incidents';
 import { SCENE_CRASH, type Scenes } from './scenes';
-import type { Vehicles } from './vehicles';
+import { RULE_SPEEDER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import type { Links } from './links';
 
@@ -19,6 +19,16 @@ const DEFAULT_RATE = 1e-6;
 const MAX_OPEN = 2;
 /** A rear-end needs the follower this close (m) behind its leader, both moving. */
 const REAR_END_GAP_M = 4;
+/**
+ * A speeding driver's crash risk per km against the others' (estimate: speed is the cause of 13.8 %
+ * of Czech accidents in 2025, enforcement.yaml, with 10 % of trips speeding; Nilsson's power model
+ * gives about 2x for 15-30 % over the limit).
+ */
+export const SPEED_RISK = 2;
+/** Risk weight of vehicle i: its speed, times SPEED_RISK if it is speeding. */
+function risk(V: Vehicles, i: number): number {
+  return V.rule[i]! & RULE_SPEEDER ? V.v[i]! * SPEED_RISK : V.v[i]!;
+}
 /** Only vehicles at least this fast (m/s) crash. */
 const MIN_V = 4;
 
@@ -34,6 +44,8 @@ export class Accidents {
   surface = 0;
   crashes = 0;
   rearEnds = 0;
+  /** Crashes of a speeding vehicle. */
+  speeding = 0;
   /** Expected crashes accumulated, and the level at which the next one happens (exponential draw). */
   private due = 0;
   private at = NaN;
@@ -52,7 +64,7 @@ export class Accidents {
   tick(w: SimWorld, V: Vehicles, L: Links, win: TrafficWindow, scenes: Scenes, t: number, dt: number): void {
     if (dt <= 0) return;
     let m = 0;
-    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.hold[i] === Infinity) m += V.v[i]!;
+    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.hold[i] === Infinity) m += risk(V, i);
     const gameX = (GAME_SECONDS_PER_REAL_SECOND * w.speed) / agentRate(w.speed);
     this.due += ((m * dt) / 1000) * this.rate[this.surface]! * gameX;
     if (Number.isNaN(this.at)) this.at = -Math.log(1 - this.rng.next());
@@ -86,7 +98,7 @@ export class Accidents {
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i] || V.hold[i] !== Infinity || V.v[i]! < MIN_V || !eligible(V.kind[i]!)) continue;
       if (V.s[i]! < V.len[i]! + 2 || V.s[i]! > L.length[V.link[i]!]! - 5) continue; // not in a junction
-      sum += V.v[i]!;
+      sum += risk(V, i);
       if (Number.isNaN(x)) continue;
       const o = V.slot[i]! * 4;
       const d = Math.hypot(w.agents.pos[o]! - x, w.agents.pos[o + 2]! - z);
@@ -100,7 +112,7 @@ export class Accidents {
       for (let i = 0; i < V.n && best < 0; i++) {
         if (!V.alive[i] || V.hold[i] !== Infinity || V.v[i]! < MIN_V || !eligible(V.kind[i]!)) continue;
         if (V.s[i]! < V.len[i]! + 2 || V.s[i]! > L.length[V.link[i]!]! - 5) continue;
-        left -= V.v[i]!;
+        left -= risk(V, i);
         if (left <= 0) best = i;
       }
     }
@@ -126,6 +138,7 @@ export class Accidents {
       w.agents.pos[o + 2]!,
     );
     this.crashes++;
+    if (V.rule[best]! & RULE_SPEEDER) this.speeding++;
     return scenes.open(w, V, win, SCENE_CRASH, pick, t);
   }
 

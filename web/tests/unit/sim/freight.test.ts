@@ -99,6 +99,7 @@ describe('truck zones', () => {
     for (let k = 0; k < 60; k++) step();
     const R = sys.response!;
     R.accidents.rate.fill(0);
+    R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
     R.scenes.police = [{ x: 1000, z: 1600 }];
     let spawned = false;
     for (let k = 0; k < 12 && !spawned; k++) {

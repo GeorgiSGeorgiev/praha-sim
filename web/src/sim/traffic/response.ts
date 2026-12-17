@@ -7,6 +7,7 @@ import type { SimWorld } from '../world';
 import { Accidents } from './accidents';
 import { Enforcement } from './enforcement';
 import { Utility } from './utility';
+import { Violations } from './violations';
 import type { Links } from './links';
 import { Router } from './routes';
 import { Scenes } from './scenes';
@@ -19,6 +20,7 @@ export class Response {
   readonly accidents = new Accidents();
   readonly enforcement: Enforcement;
   readonly utility: Utility;
+  readonly violations: Violations;
 
   constructor(
     private readonly net: NetworkData,
@@ -29,6 +31,7 @@ export class Response {
     this.scenes = new Scenes(net, L, this.router, capacity);
     this.enforcement = new Enforcement(net);
     this.utility = new Utility(capacity);
+    this.violations = new Violations(net, L);
   }
 
   /** Police stations and tow pounds, and the accident rates, from logistics.json. */
@@ -37,11 +40,13 @@ export class Response {
     this.scenes.police = d.sites.filter((s) => s.type === 'police_station').map((s) => ({ x: s.x, z: s.z }));
     this.scenes.tow = d.sites.filter((s) => s.type === 'tow_pound').map((s) => ({ x: s.x, z: s.z }));
     this.accidents.setRates(d.probabilities?.values);
+    this.violations.setData(d.probabilities?.values, d.sites);
   }
 
   tick(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, t: number, dt: number): void {
     this.accidents.tick(w, V, this.L, win, this.scenes, t, dt);
     this.enforcement.tick(w, V, win, this.scenes, t);
+    this.violations.tick(w, V, dt);
     this.utility.tick(w, V, this.L, t);
     this.scenes.tick(w, V, win, owner, t);
   }
@@ -57,6 +62,7 @@ export class Response {
     return {
       crashes: A.crashes,
       rearEnds: A.rearEnds,
+      speedingCrashes: A.speeding,
       scenesOpen: S.list.length,
       scenesClosed: S.closed,
       unitsSent: S.unitsSent,
@@ -64,6 +70,7 @@ export class Response {
       lastResponseS: Number.isNaN(S.lastResponse) ? -1 : Math.round(S.lastResponse),
       ...this.enforcement.stats(),
       binStops: this.utility.binStops,
+      ...this.violations.stats(),
     };
   }
 }

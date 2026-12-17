@@ -12,7 +12,7 @@ import { LANE_W, type Links } from './links';
 import { freeLane, mergeLeader, targetLane, turnLane } from './merge';
 import type { Parking } from './parking';
 import { mustYield, yieldRight } from './priority';
-import { AMBER, GREEN, type Signals } from './signals';
+import { AMBER, GREEN, RED, type Signals } from './signals';
 import {
   type Vehicles,
   WHY_BOX,
@@ -26,10 +26,14 @@ import {
   WHY_RIGHT,
   WHY_SIGNAL,
   WHY_YIELD,
+  RULE_RAN,
+  RULE_RUNNER,
 } from './vehicles';
 import { SINK, type TrafficWindow } from './window';
 
 const YIELD_ZONE_M = 35;
+/** A red-light runner goes through a red at most this old (s; estimate). */
+const RED_GRACE_S = 2;
 /** A vehicle slower than this is not approaching traffic for giving way (m/s). */
 const ETA_MIN_V = 1;
 /** Critical gaps by movement (straight, right, left, back), s: the time to the next priority vehicle a driver accepts. */
@@ -161,6 +165,15 @@ export class Stepper {
         let sw = WHY_SIGNAL;
         if (sig.group[l] !== 255) {
           stop = toStop > 0 && st !== GREEN && !(st === AMBER && toStop < (v * v) / (2 * IDM.b) + 1);
+          // a red-light runner (violations.ts) goes on amber and through a red under RED_GRACE_S old
+          if (
+            stop &&
+            V.rule[i]! & RULE_RUNNER &&
+            sig.state(L, l, this.t + toEnd / Math.max(v, 1) - RED_GRACE_S) !== RED
+          ) {
+            if (st === RED) V.rule[i] = V.rule[i]! | RULE_RAN;
+            stop = false;
+          }
         } else if (
           L.cls[l]! > this.top[l]! &&
           toStop > 0 &&

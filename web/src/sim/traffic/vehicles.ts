@@ -51,6 +51,12 @@ export const WHY_NEXT = 14;
 /** Held at a scene: crashed, pulled over, a police car or tow truck on site (traffic/scenes.ts). */
 export const WHY_HOLD = 15;
 
+/** Vehicles.rule bits: assessed; a speeding driver; one who runs a fresh red; ran one (stepper). */
+export const RULE_SEEN = 1;
+export const RULE_SPEEDER = 2;
+export const RULE_RUNNER = 4;
+export const RULE_RAN = 8;
+
 export class Vehicles {
   readonly cap: number;
   /** High-water mark of used indices. */
@@ -102,6 +108,8 @@ export class Vehicles {
   readonly hold: Float32Array;
   /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
   readonly keep: Uint8Array;
+  /** Driver behaviour bits RULE_* (violations.ts); 0 until assessed. */
+  readonly rule: Uint8Array;
   /**
    * Hidden and beyond sensing range when last placed (place.ts): stepped and placed every `farRate`th
    * tick (on the ticks matching its index), with that many times the step. Nobody sees it and it
@@ -154,6 +162,7 @@ export class Vehicles {
     this.park = new Int32Array(cap).fill(-1);
     this.hold = new Float32Array(cap).fill(Infinity);
     this.keep = new Uint8Array(cap);
+    this.rule = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
@@ -179,6 +188,7 @@ export class Vehicles {
     this.park[i] = -1;
     this.hold[i] = Infinity;
     this.keep[i] = 0;
+    this.rule[i] = 0;
     this.far[i] = 0;
     this.added = true;
     this.live++;

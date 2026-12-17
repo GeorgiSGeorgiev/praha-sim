@@ -1,0 +1,589 @@
+# Police stations, tow pounds, fixed enforcement cameras and an enforcement note (batch "police").
+# Stations: Policie CR (force: state) and Mestska policie (force: municipal), pilot districts first.
+# Position = OSM address node (or OSM node tagged as the police unit) found via Nominatim on 2026-12-17.
+# Cameras: only those whose junction could be matched to an OSM traffic-signal node are recorded;
+# see note id camera-lists-published for the rest of the official list.
+
+# ---------------------------------------------------------------- state police
+- id: police-state-op-praha-1
+  type: police_station
+  force: state
+  name: { cs: "Obvodní ředitelství policie Praha I", en: "Police CR District Directorate Praha I" }
+  location: { lat: 50.08312, lon: 14.41808, osm: "node/296514284" }
+  district: "Praha 1"
+  summary:
+    en: "State-police directorate for the centre, in Bartolomějská street in Old Town. Local departments and the traffic inspectorate belong to it."
+    cs: "Obvodní ředitelství státní policie pro centrum, v Bartolomějské ulici na Starém Městě. Patří pod něj místní oddělení a dopravní inspektorát."
+  address: "Bartolomějská 347/14, 110 00 Praha 1"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-i", title: "Policie CR, OR Praha I", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296514284", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-state-op-praha-2
+  type: police_station
+  force: state
+  name: { cs: "Obvodní ředitelství policie Praha II", en: "Police CR District Directorate Praha II" }
+  location: { lat: 50.07340, lon: 14.42940, osm: "node/296552711" }
+  district: "Praha 2"
+  summary:
+    en: "State-police directorate on Sokolská street in Nové Město; it covers Praha 2 and Praha 5 with local departments such as Smíchov and Nové Město."
+    cs: "Obvodní ředitelství státní policie v Sokolské ulici na Novém Městě; pokrývá Prahu 2 a 5, např. s místními odděleními Smíchov a Nové Město."
+  address: "Sokolská 1799/38, 120 00 Praha 2"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-ii", title: "Policie CR, OR Praha II", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296552711", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-state-op-praha-3
+  type: police_station
+  force: state
+  name: { cs: "Obvodní ředitelství policie Praha III", en: "Police CR District Directorate Praha III" }
+  location: { lat: 50.12776, lon: 14.45056, osm: "node/296736245" }
+  district: "Praha 8"
+  summary:
+    en: "State-police directorate for the north-east of the city (Praha 3 and Praha 8 area), seated in Trousilova street in Kobylisy."
+    cs: "Obvodní ředitelství státní policie pro severovýchod města (oblast Prahy 3 a 8), sídlí v Trousilově ulici v Kobylisích."
+  address: "Trousilova 1121/3, 182 00 Praha 8"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-iii", title: "Policie CR, OR Praha III", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296736245", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Territory of OR Praha III described from search snippets of the official page (page returned HTTP 503 on 2026-12-17); address and OSM node are solid."
+  image: null
+
+- id: police-state-mo-smichov
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Smíchov", en: "Police CR Local Department Smíchov" }
+  location: { lat: 50.07188, lon: 14.40906, osm: "node/2755986984" }
+  district: "Praha 5"
+  summary:
+    en: "State-police local department for Smíchov, in Na Bělidle street; it belongs to the Praha II directorate."
+    cs: "Místní oddělení státní policie pro Smíchov v ulici Na Bělidle; spadá pod obvodní ředitelství Praha II."
+  address: "Na Bělidle 272/5, 150 00 Praha 5"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-ii", title: "Policie CR, OR Praha II (list of departments)", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/2755986984", title: "OpenStreetMap node tagged as the police department", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-state-mo-letna
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Letná", en: "Police CR Local Department Letná" }
+  location: { lat: 50.09972, lon: 14.43064, osm: "node/144030602" }
+  district: "Praha 7"
+  summary:
+    en: "State-police local department serving Holešovice and Letná, on Františka Křížka street."
+    cs: "Místní oddělení státní policie pro Holešovice a Letnou v ulici Františka Křížka."
+  address: "Františka Křížka 735/24, 170 00 Praha 7"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-i", title: "Policie CR, OR Praha I (Praha 7 departments)", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/144030602", title: "OpenStreetMap node tagged as the police department", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Department name 'Letná' comes from the OSM tag; the official page was unreachable on 2026-12-17 and only gave the address in search snippets."
+  image: null
+
+- id: police-state-mo-ortenovo
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie, Ortenovo náměstí", en: "Police CR Local Department, Ortenovo náměstí" }
+  location: { lat: 50.10933, lon: 14.44957, osm: "node/296627716" }
+  district: "Praha 7"
+  summary:
+    en: "A state-police local office in Holešovice on Ortenovo náměstí, next to the Vltava corridor."
+    cs: "Místní pracoviště státní policie v Holešovicích na Ortenově náměstí, blízko vltavského koridoru."
+  address: "Ortenovo náměstí 542/16, 170 00 Praha 7"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-i", title: "Policie CR, OR Praha I (Praha 7 departments)", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296627716", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Exact unit name not seen on the official page (503 on 2026-12-17); address from search snippet."
+  image: null
+
+- id: police-state-mo-jarov
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie Jarov", en: "Police CR Local Department Jarov" }
+  location: { lat: 50.09092, lon: 14.47027, osm: "node/331181870" }
+  district: "Praha 3"
+  summary:
+    en: "State-police local department in Hartigova street, east Žižkov."
+    cs: "Místní oddělení státní policie v Hartigově ulici na východním Žižkově."
+  address: "Hartigova 2743/103, 130 00 Praha 3"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-iii", title: "Policie CR, OR Praha III", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/331181870", title: "OpenStreetMap node tagged as the police department", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-state-mo-lipanska
+  type: police_station
+  force: state
+  name: { cs: "Místní oddělení policie, Lipanská", en: "Police CR Local Department, Lipanská" }
+  location: { lat: 50.08453, lon: 14.45433, osm: "node/296638033" }
+  district: "Praha 3"
+  summary:
+    en: "State-police local department in Lipanská street, Žižkov."
+    cs: "Místní oddělení státní policie v Lipanské ulici na Žižkově."
+  address: "Lipanská 190/16, 130 00 Praha 3"
+  sources:
+    - { url: "https://policie.gov.cz/hlavni-mesto-praha/obvodni-reditelstvi-policie-praha-iii", title: "Policie CR, OR Praha III", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296638033", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Address from search snippet of the official page; page was unreachable (503) on 2026-12-17."
+  image: null
+
+- id: police-state-di-praha-1
+  type: police_station
+  force: state
+  name: { cs: "OŘP Praha I, dopravní inspektorát (dopravní policie)", en: "Traffic Inspectorate Praha I (traffic police)" }
+  location: { lat: 50.07884, lon: 14.42838, osm: "node/296550546" }
+  district: "Praha 1"
+  summary:
+    en: "Traffic-police base for the city centre in Krakovská street; it also hosts the patrol service of Praha I. Officers here stop trucks and handle zone checks."
+    cs: "Základna dopravní policie pro centrum v Krakovské ulici; sídlí tu i hlídková služba Praha I. Policisté kontrolují mj. nákladní vozidla."
+  address: "Krakovská 1340/16, 110 00 Praha 1"
+  sources:
+    - { url: "https://policie.gov.cz/clanek/orp-praha-i-dopravni-inspektorat.aspx", title: "Policie CR, OŘP Praha I - dopravní inspektorát", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296550546", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "The citywide traffic-police department of the regional directorate was not located; the four district traffic inspectorates (here and Praha III, IV, 9) are what the official site lists. 'Stops trucks' is a general role, not read on this page."
+  image: null
+
+- id: police-state-di-praha-3
+  type: police_station
+  force: state
+  name: { cs: "OŘP Praha III, dopravní inspektorát (dopravní policie)", en: "Traffic Inspectorate Praha III (traffic police)" }
+  location: { lat: 50.08387, lon: 14.45560, osm: "node/296596999" }
+  district: "Praha 3"
+  summary:
+    en: "Traffic-police inspectorate for the eastern inner city, in Lupáčova street in Žižkov."
+    cs: "Dopravní inspektorát státní policie pro východní část vnitřního města v Lupáčově ulici na Žižkově."
+  address: "Lupáčova 1065/11, 130 72 Praha 3"
+  sources:
+    - { url: "https://policie.gov.cz/clanek/orp-praha-iii-dopravni-inspektorat.aspx", title: "Policie CR, OŘP Praha III - dopravní inspektorát", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296596999", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Address from search snippet; page returned 503 on 2026-12-17."
+  image: null
+
+# ---------------------------------------------------------------- municipal police
+- id: police-municipal-or-praha-1
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 1", en: "Municipal Police District Directorate Praha 1" }
+  location: { lat: 50.08267, lon: 14.43139, osm: "node/3467465885" }
+  district: "Praha 1"
+  summary:
+    en: "District directorate of the city police for Praha 1, on Opletalova street near the main railway station."
+    cs: "Obvodní ředitelství městské policie pro Prahu 1 v Opletalově ulici poblíž hlavního nádraží."
+  address: "Opletalova 1441/19, 110 00 Praha 1"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-1", title: "Městská policie hl. m. Prahy, OŘ Praha 1", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/3467465885", title: "OpenStreetMap node tagged Městská policie Praha 1", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-1-lodecka
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Lodecká", en: "Municipal Police beat station Lodecká" }
+  location: { lat: 50.09158, lon: 14.43263, osm: "node/3722700028" }
+  district: "Praha 1"
+  summary:
+    en: "Beat station for Josefov and the northern Old Town, in Lodecká street. Not staffed round the clock."
+    cs: "Okrsková služebna pro Josefov a severní část Starého Města v Lodecké ulici. Není v provozu nonstop."
+  address: "Lodecká 2, 110 00 Praha 1"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-1", title: "Městská policie hl. m. Prahy, OŘ Praha 1", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/3722700028", title: "OpenStreetMap node tagged Městská policie Praha 1", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-1-uhelny-trh
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Staré Město (Uhelný trh)", en: "Municipal Police beat station Old Town (Uhelný trh)" }
+  location: { lat: 50.08351, lon: 14.42049, osm: "node/296604809" }
+  district: "Praha 1"
+  summary:
+    en: "Beat station for the Old Town on Uhelný trh, a short walk from Old Town Square."
+    cs: "Okrsková služebna pro Staré Město na Uhelném trhu, kousek od Staroměstského náměstí."
+  address: "Uhelný trh 10/415, 110 00 Praha 1"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-1", title: "Městská policie hl. m. Prahy, OŘ Praha 1", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296604809", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-1-mala-strana
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Malá Strana (Letenská)", en: "Municipal Police beat station Malá Strana (Letenská)" }
+  location: { lat: 50.08857, lon: 14.40581, osm: "node/296571743" }
+  district: "Praha 1"
+  summary:
+    en: "Beat station for Malá Strana in Letenská street."
+    cs: "Okrsková služebna pro Malou Stranu v Letenské ulici."
+  address: "Letenská 23, 118 00 Praha 1"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-1", title: "Městská policie hl. m. Prahy, OŘ Praha 1", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296571743", title: "OpenStreetMap address node (34/23 Letenská)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-or-praha-2
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 2", en: "Municipal Police District Directorate Praha 2" }
+  location: { lat: 50.07547, lon: 14.44084, osm: "node/296621160" }
+  district: "Praha 2"
+  summary:
+    en: "District directorate of the city police for Praha 2, in Korunní street on the Vinohrady border."
+    cs: "Obvodní ředitelství městské policie pro Prahu 2 v Korunní ulici na hranici s Vinohrady."
+  address: "Korunní 734/15, 120 00 Praha 2"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-2", title: "Městská policie hl. m. Prahy, OŘ Praha 2", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296621160", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-2-v-pevnosti
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna V Pevnosti", en: "Municipal Police beat station V Pevnosti" }
+  location: { lat: 50.06293, lon: 14.42239, osm: "node/296577358" }
+  district: "Praha 2"
+  summary:
+    en: "The only beat station listed for Praha 2, at Vyšehrad in V Pevnosti street. Not open round the clock."
+    cs: "Jediná uvedená okrsková služebna Prahy 2, na Vyšehradě v ulici V Pevnosti. Není otevřena nonstop."
+  address: "V Pevnosti 159/5b, 128 00 Praha 2"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-2", title: "Městská policie hl. m. Prahy, OŘ Praha 2", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296577358", title: "OpenStreetMap address node (40/5 V Pevnosti)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: false
+  note: "Official address is 159/5b; the OSM node found is 40/5 V Pevnosti (nearest match), so the position may be off by a few tens of metres."
+  image: null
+
+- id: police-municipal-or-praha-3
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 3", en: "Municipal Police District Directorate Praha 3" }
+  location: { lat: 50.08383, lon: 14.45612, osm: "node/296561125" }
+  district: "Praha 3"
+  summary:
+    en: "District directorate of the city police for Praha 3, in Lupáčova street in Žižkov."
+    cs: "Obvodní ředitelství městské policie pro Prahu 3 v Lupáčově ulici na Žižkově."
+  address: "Lupáčova 815/14, 130 00 Praha 3"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-3", title: "Městská policie hl. m. Prahy, OŘ Praha 3", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296561125", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-3-vinohrady
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Vinohrady (Vinohradská)", en: "Municipal Police beat station Vinohrady (Vinohradská)" }
+  location: { lat: 50.07842, lon: 14.46688, osm: "node/296455468" }
+  district: "Praha 3"
+  summary:
+    en: "The only beat station listed for Praha 3, on Vinohradská street."
+    cs: "Jediná uvedená okrsková služebna Prahy 3, na Vinohradské třídě."
+  address: "Vinohradská 1835/153, 130 00 Praha 3"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-3", title: "Městská policie hl. m. Prahy, OŘ Praha 3", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296455468", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Official page gives only 'Vinohradská 153'; the OSM node is house 1835/153."
+  image: null
+
+- id: police-municipal-or-praha-5
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 5", en: "Municipal Police District Directorate Praha 5" }
+  location: { lat: 50.07390, lon: 14.39807, osm: "node/2822797651" }
+  district: "Praha 5"
+  summary:
+    en: "District directorate of the city police for Praha 5, in Kobrova street in Smíchov; beat stations in Radotín, Zbraslav and Barrandov."
+    cs: "Obvodní ředitelství městské policie pro Prahu 5 v ulici Kobrova na Smíchově; okrskové služebny v Radotíně, na Zbraslavi a na Barrandově."
+  address: "Kobrova 1366, Praha 5"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-5", title: "Městská policie hl. m. Prahy, OŘ Praha 5", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/2822797651", title: "OpenStreetMap address node (1366/8 Kobrova)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Official page writes 'Kobrova 1366'; the OSM node is 1366/8 and is the only Kobrova 1366 match."
+  image: null
+
+- id: police-municipal-or-praha-7
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 7", en: "Municipal Police District Directorate Praha 7" }
+  location: { lat: 50.10853, lon: 14.44353, osm: "node/296703996" }
+  district: "Praha 7"
+  summary:
+    en: "District directorate of the city police for Praha 7, in Argentinská street in Holešovice; one beat station on Bubenská."
+    cs: "Obvodní ředitelství městské policie pro Prahu 7 v Argentinské ulici v Holešovicích; jedna okrsková služebna v Bubenské."
+  address: "Argentinská 1098/17, 170 00 Praha 7"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-7", title: "Městská policie hl. m. Prahy, OŘ Praha 7", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296703996", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-or-praha-8
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, obvodní ředitelství Praha 8", en: "Municipal Police District Directorate Praha 8" }
+  location: { lat: 50.12971, lon: 14.44936, osm: "node/296671566" }
+  district: "Praha 8"
+  summary:
+    en: "District directorate of the city police for Praha 8, in Balabánova street in Kobylisy; six beat stations including Karlín and Libeň."
+    cs: "Obvodní ředitelství městské policie pro Prahu 8 v Balabánově ulici v Kobylisích; šest okrskových služeben, mj. Karlín a Libeň."
+  address: "Balabánova 1273/2, 182 00 Praha 8"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-8", title: "Městská policie hl. m. Prahy, OŘ Praha 8", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296671566", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+- id: police-municipal-sl-praha-8-karlin
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Karlín (Sokolovská)", en: "Municipal Police beat station Karlín (Sokolovská)" }
+  location: { lat: 50.09452, lon: 14.45431, osm: "node/296832356" }
+  district: "Praha 8"
+  summary:
+    en: "Beat station in Karlín on Sokolovská street, close to the Vltava corridor."
+    cs: "Okrsková služebna v Karlíně v Sokolovské ulici, nedaleko vltavského koridoru."
+  address: "Sokolovská 54/112, 186 00 Praha 8"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-8", title: "Městská policie hl. m. Prahy, OŘ Praha 8", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296832356", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Official page writes 'Sokolovská 56/112'; OSM has two address nodes nearby (54/112 here, and 112/56 about 600 m away); this is the closer match to the Karlín centre."
+  image: null
+
+- id: police-municipal-sl-praha-8-liben
+  type: police_station
+  force: municipal
+  name: { cs: "Městská policie, okrsková služebna Libeň (Primátorská)", en: "Municipal Police beat station Libeň (Primátorská)" }
+  location: { lat: 50.11298, lon: 14.47274, osm: "node/296801872" }
+  district: "Praha 8"
+  summary:
+    en: "Beat station in Libeň on Primátorská street."
+    cs: "Okrsková služebna v Libni v Primátorské ulici."
+  address: "Primátorská 34/539, 180 00 Praha 8"
+  sources:
+    - { url: "https://mppraha.cz/utvary-mp/or-praha-8", title: "Městská policie hl. m. Prahy, OŘ Praha 8", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296801872", title: "OpenStreetMap address node", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+  image: null
+
+# ---------------------------------------------------------------- tow pounds
+- id: tow-pound-bozeny-nemcove
+  type: tow_pound
+  name: { cs: "Odtahové parkoviště Boženy Němcové", en: "Tow pound, Boženy Němcové street" }
+  location: { lat: 50.06884, lon: 14.43144, osm: "way/322839114" }
+  district: "Praha 2"
+  summary:
+    en: "A tow pound mapped in OSM at Boženy Němcové street, Vyšehrad area. Tows in Prague are run by the city's Správa služeb, partly through hired contractors; since September 2024 a full tow costs 3,800 CZK."
+    cs: "Odtahové parkoviště zanesené v OSM v ulici Boženy Němcové u Vyšehradu. Odtahy v Praze zajišťuje Správa služeb hl. m. Prahy, zčásti přes najaté firmy; od září 2024 stojí úplný odtah 3 800 Kč."
+  operator: "Správa služeb hlavního města Prahy (city-run, with contractors)"
+  sources:
+    - { url: "https://www.openstreetmap.org/way/322839114", title: "OpenStreetMap way tagged as tow pound", accessed: 2026-12-17 }
+    - { url: "https://www.novinky.cz/clanek/domaci-ceny-za-odtahy-aut-v-praze-se-od-zari-razantne-zvysi-40481151", title: "Novinky, new tow prices (22 July 2024)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: false
+  note: "No official list of tow pounds was reachable. Nine pounds with 1,165 places are reported by news; whether this lot is still in use in 2026 is unconfirmed (only OSM and a 2007 report). Price from a 2024 news article, not the city's price decree."
+  image: null
+
+- id: tow-pound-kundratka
+  type: tow_pound
+  name: { cs: "Odtahové parkoviště Kundratka (Libeň)", en: "Tow pound Kundratka (Libeň)" }
+  location: { lat: 50.11402, lon: 14.48315, osm: "node/296728612" }
+  district: "Praha 8"
+  summary:
+    en: "A tow pound at Kundratka street in Libeň, reported by a city guide and a 2007 news item. Operated within the city towing system of Správa služeb."
+    cs: "Odtahové parkoviště v ulici Kundratka v Libni, uvedené v průvodci a ve zprávě z roku 2007. Spadá do městského odtahového systému Správy služeb."
+  operator: "Správa služeb hlavního města Prahy (city-run, with contractors)"
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy_region/cisteni_ulic20070404.html", title: "Pražský deník (2007), tow lots list", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/296728612", title: "OpenStreetMap address node 1951/19 Kundratka", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: false
+  note: "Based on a 2007 article and a third-party guide; the OSM node is only the address point (19 Kundratka). Whether the lot is in operation in 2026 was not verified."
+  image: null
+
+# ---------------------------------------------------------------- fixed cameras (pilot districts)
+- id: speed-camera-legerova-rumunska
+  type: speed_camera
+  name: { cs: "Měření rychlosti Legerova (Rumunská), směr centrum", en: "Speed camera Legerova at Rumunská, towards the centre" }
+  location: { lat: 50.07368, lon: 14.43017, osm: "node/1826234888" }
+  district: "Praha 2"
+  road: "Legerova"
+  direction: "towards the centre (pedestrian crossing)"
+  summary:
+    en: "Fixed spot speed measurement on Legerova at the Rumunská junction, set up at a pedestrian crossing. Listed by the city police as stationary measurement no. 125."
+    cs: "Stacionární měření rychlosti na Legerově u křižovatky s Rumunskou, u přechodu pro chodce. Městská policie ho vede jako položku č. 125."
+  sources:
+    - { url: "https://mppraha.cz/dalsi-informace/mereni-rychlosti", title: "Městská policie hl. m. Prahy, seznam míst měření (platnost od 1. 9. 2026)", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/1826234888", title: "OpenStreetMap traffic signal at the Rumunská junction", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Position is the OSM traffic-signal node of the Legerova/Rumunská junction (OSM has no camera node); the camera itself may stand tens of metres away."
+  image: null
+
+- id: speed-camera-sokolska-jecna
+  type: speed_camera
+  name: { cs: "Měření rychlosti Sokolská (Ječná), směr z centra", en: "Speed camera Sokolská at Ječná, away from the centre" }
+  location: { lat: 50.07544, lon: 14.42884, osm: "node/1826234939" }
+  district: "Praha 2"
+  road: "Sokolská"
+  direction: "away from the centre (pedestrian crossing)"
+  summary:
+    en: "Fixed spot speed measurement on Sokolská at the Ječná junction, at a pedestrian crossing. City police list entry no. 126."
+    cs: "Stacionární měření rychlosti na Sokolské u křižovatky s Ječnou, u přechodu pro chodce. Položka č. 126 v seznamu městské policie."
+  sources:
+    - { url: "https://mppraha.cz/dalsi-informace/mereni-rychlosti", title: "Městská policie hl. m. Prahy, seznam míst měření (platnost od 1. 9. 2026)", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/1826234939", title: "OpenStreetMap traffic signal at the Ječná junction", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Position is the OSM traffic-signal node of the Sokolská/Ječná junction, not the camera mast."
+  image: null
+
+- id: red-light-camera-legerova-rumunska
+  type: red_light_camera
+  name: { cs: "Měření průjezdu na červenou Legerova × Rumunská", en: "Red-light camera Legerova x Rumunská" }
+  location: { lat: 50.07368, lon: 14.43017, osm: "node/1826234888" }
+  district: "Praha 2"
+  road: "Legerova"
+  direction: null
+  summary:
+    en: "One of 18 junctions in Prague with red-light enforcement; signal group no. 2.069. TSK runs the system; it is paired with the spot speed camera above."
+    cs: "Jedna z 18 pražských křižovatek se sledováním průjezdu na červenou, signální skupina č. 2.069. Systém provozuje TSK; je spojený s bodovým radarem výše."
+  sources:
+    - { url: "https://autotrip.cz/mapa-prazskych-radaru/", title: "Autotrip, list of the 18 junctions citing the TSK traffic yearbook", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/HYzWe/zpravy-radary-kamery-praha-usekove-mereni-krizovatky-cervena-pokuta-rychlost-mestske-casti", title: "Echo24 (24 Nov 2024), TSK yearbook 2023", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/1826234888", title: "OpenStreetMap traffic signal", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Junction list is from a media summary of the TSK yearbook (the yearbook PDF itself was not opened); this junction is also confirmed by the city police list (entry 125)."
+  image: null
+
+- id: red-light-camera-sokolska-jecna
+  type: red_light_camera
+  name: { cs: "Měření průjezdu na červenou Sokolská × Ječná", en: "Red-light camera Sokolská x Ječná" }
+  location: { lat: 50.07544, lon: 14.42884, osm: "node/1826234939" }
+  district: "Praha 2"
+  road: "Sokolská"
+  direction: null
+  summary:
+    en: "Red-light enforcement at the Sokolská and Ječná junction, signal group no. 2.029, one of 18 such junctions in Prague."
+    cs: "Sledování průjezdu na červenou na křižovatce Sokolská a Ječná, signální skupina č. 2.029, jedna z 18 takových křižovatek v Praze."
+  sources:
+    - { url: "https://autotrip.cz/mapa-prazskych-radaru/", title: "Autotrip, list of the 18 junctions citing the TSK traffic yearbook", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/HYzWe/zpravy-radary-kamery-praha-usekove-mereni-krizovatky-cervena-pokuta-rychlost-mestske-casti", title: "Echo24 (24 Nov 2024), TSK yearbook 2023", accessed: 2026-12-17 }
+    - { url: "https://www.openstreetmap.org/node/1826234939", title: "OpenStreetMap traffic signal", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Junction list is from media summaries of the TSK yearbook, not the yearbook itself."
+  image: null
+
+# ---------------------------------------------------------------- notes
+- id: camera-lists-published
+  type: note
+  name: { cs: "Zveřejněné seznamy radarů a kamer v Praze", en: "Published lists of Prague speed and red-light cameras" }
+  location: { lat: 50.08750, lon: 14.42120, osm: "node/296604809" }
+  district: "Praha 1"
+  summary:
+    en: "Locations ARE officially published. City police list (valid from 1 Sep 2026): 133 entries incl. 32 section, 7 section-or-spot, 11 spot, 83 'safe places' (mobile). TSK yearbook: about 60 section sites, 38 spot sites, 18 red-light junctions."
+    cs: "Místa JSOU oficiálně zveřejněna. Seznam městské policie (od 1. 9. 2026): 133 položek, z toho 32 úsekových, 7 úsekových i bodových, 11 bodových a 83 míst akce Bezpečná místa (mobilní). Ročenka TSK: cca 60 úseků, 38 bodových, 18 křižovatek na červenou."
+  sources:
+    - { url: "https://mppraha.cz/dalsi-informace/mereni-rychlosti", title: "Městská policie hl. m. Prahy, měření rychlosti (platnost od 1. 9. 2026)", accessed: 2026-12-17 }
+    - { url: "https://autotrip.cz/mapa-prazskych-radaru/", title: "Autotrip, summary of the TSK yearbook", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  note: "Only the two Praha 2 pairs are geolocated above. Not yet recorded (street names are in the official list; no OSM junction match was possible because Overpass was unreachable): section measurements on Podolské nábř., Strakonická, Patočkova, Argentinská/V Holešovičkách -> Liberecká, Poděbradská, Jižní spojka, 5. května, Ústecká, Evropská, Bělohorská, Dobříšská, the Strahov, Mrázovka, Brusnice, Dejvice and Bubeneč tunnels; red-light junctions Jiráskův most x Janáčkovo nábř. (Praha 5), Střelničná x Ďáblická (Praha 8) and 14 more. Spot cameras' official entries are by SVO (signal) numbers, no coordinates. Note the city police list covers where police MAY measure; TSK counts devices."
+  image: null
+
+- id: enforcement-practice
+  type: note
+  name: { cs: "Jak se v Praze řeší dopravní přestupky", en: "How traffic offences are handled in Prague" }
+  location: { lat: 50.07520, lon: 14.45507, osm: "way/32062731" }
+  district: "Praha 3"
+  summary:
+    en: "State police (traffic inspectorates) stop and check trucks; city police enforce bans, bus lanes and parking and can order a tow. Fines (Act 361/2000, par. 125c): sign breach 2,000-5,000 CZK, red light 7,000-25,000 CZK (about 5,000 on the spot), speeding 2,000-25,000 CZK."
+    cs: "Státní policie (dopravní inspektoráty) zastavuje nákladní vozidla; městská policie hlídá zákazy, vyhrazené pruhy a parkování a může nařídit odtah. Pokuty (zákon 361/2000, § 125c): značka 2 000-5 000 Kč, červená 7 000-25 000 Kč (na místě cca 5 000 Kč), rychlost 2 000-25 000 Kč."
+  sources:
+    - { url: "https://www.zakonyprolidi.cz/cs/2000-361", title: "Zákon č. 361/2000 Sb. (par. 125c, 125f, 27 odst. 1 písm. i)", accessed: 2026-12-17 }
+    - { url: "https://www.cebia.cz/pruvodce/bodovy-system-a-pokuty", title: "Cebia, fines and points table (secondary)", accessed: 2026-12-17 }
+    - { url: "https://www.arecenze.cz/?p=351402", title: "Arecenze, speeding fine bands citing BESIP (secondary)", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/HRDDA/zpravy-domov-nakladaky-nesmi-do-centra-prahy-presto-magistrat-vydal-pres-2000-povolenek", title: "Echo24, trucks and Prague zone permits", accessed: 2026-12-17 }
+    - { url: "https://www.novinky.cz/clanek/domaci-ceny-za-odtahy-aut-v-praze-se-od-zari-razantne-zvysi-40481151", title: "Novinky, tow prices (22 July 2024)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true
+  note: |
+    Verified in the law text (zakonyprolidi): stopping in a reserved (bus) lane is banned by par. 27(1)(i); par. 125c(5) bands are 2,000-5,000 (e.g. general road-rule breach, letter k), 4,000-10,000, 7,000-25,000 and 25,000-75,000 CZK; on-the-spot fine for letter k is up to 1,500 CZK; the vehicle operator (par. 125f) pays at most 10,000 CZK without proof of who drove.
+    From secondary summaries only (BESIP figures repeated by Cebia/Arecenze): speeding +20 km/h in town 1,500-2,500 on the spot or 2,000-5,000 CZK admin and 2 points; +30 km/h 2,500 or 4,000-10,000 and 4 points; +40 km/h 7,000-25,000, 6 points, 6-12 month ban; red light 4,500-5,500 on the spot, 7,000-25,000 admin, 6 points, ban. The exact letter-and-point mapping after the 2024 amendment was not confirmed.
+    Not found: an official fine for a truck entering a Prague truck zone without a permit (the 3.5 t zone in the historic centre applies Mon-Fri 8-18; permits come from the city's roads office, valid up to a year). Per the law it is a sign breach, so the 2,000-25,000 CZK bands above likely apply; treated as an estimate.
+    Not confirmed from an official source: which force may stop trucks. General practice seen: state-police traffic units run truck checks; city police enforce parking and bus-lane stops and the official tow service (Správa služeb) carries out a tow that a police officer orders, so a car parked in a bus lane can be towed (full tow 3,800 CZK plus 500 CZK per day in the pound since Sept 2024 per Novinky).
+  image: null

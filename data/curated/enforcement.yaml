@@ -1,0 +1,132 @@
+# Base rates behind the enforcement and accident model. Checked 2026-12-17.
+# Records with estimate: false are published numbers; the per-trip record is derived (estimate: true).
+# Not found in any free source: Prague split by cause (speed, give-way, red light, alcohol), drink-driving detections,
+# speeding share from measurements, bus-lane parking or towing counts for the whole city (Městská policie annual report not located).
+
+- id: accidents-prague-2025
+  type: enforcement_rate
+  name: { cs: "Dopravní nehody v Praze, 2025", en: "Police-recorded traffic accidents, Prague, 2025" }
+  value: 11030
+  unit: accidents per year
+  year: 2025
+  scope: prague
+  summary: { en: "About 12.9 % of all accidents in Czechia; second to Central Bohemia.", cs: "Asi 12,9 % všech nehod v ČR; druhé místo za Středočeským krajem." }
+  sources:
+    - { url: "https://csu.gov.cz/jhc/dopravni-nehody-v-jihoceskem-kraji-v-roce-2025", title: "ČSÚ, Dopravní nehody v roce 2025 (regional comparison)", accessed: 2026-12-17 }
+    - { url: "https://policie.gov.cz/statistiky-dopravni-nehodovosti-za-rok-2025", title: "Policie ČR, statistiky dopravní nehodovosti za rok 2025", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+
+- id: accidents-czechia-2025
+  type: enforcement_rate
+  name: { cs: "Dopravní nehody v ČR, 2025", en: "Police-recorded traffic accidents, Czechia, 2025" }
+  value: 85518
+  unit: accidents per year
+  year: 2025
+  scope: czechia
+  extra: { killed: 421, previous_year_accidents_2024: 92217, change_vs_2024: "-7.3 %" }
+  summary: { en: "Down from 92,217 in 2024; 421 people killed.", cs: "Oproti 92 217 v roce 2024 pokles; 421 usmrcených." }
+  sources:
+    - { url: "https://policie.gov.cz/soubor/informace-o-nehodovosti-prosinec-2025-final-pdf.aspx", title: "Policie ČR, Informace o nehodovosti, prosinec 2025 (annual)", accessed: 2026-12-17 }
+    - { url: "https://policie.gov.cz/soubor/informace-o-nehodovosti-prosinec-2024-docx-pdf.aspx", title: "Policie ČR, Informace o nehodovosti, prosinec 2024 (annual)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "The policie.gov.cz PDFs returned HTTP 503 when opened; numbers come from search excerpts quoting them."
+  estimate: false
+
+- id: accidents-speed-share-czechia-2025
+  type: enforcement_rate
+  name: { cs: "Nehody z nepřiměřené rychlosti, ČR, leden-srpen 2025", en: "Accidents caused by inappropriate speed, Czechia, Jan-Aug 2025" }
+  value: 0.138
+  unit: share of accidents (6,723 accidents; 85 killed = 36.2 % of all killed)
+  year: 2025
+  scope: czechia
+  summary: { en: "Speed is a minor share of accident count but over a third of deaths.", cs: "Rychlost je menší podíl nehod, ale přes třetinu usmrcených." }
+  sources:
+    - { url: "https://policie.gov.cz/soubor/informace-o-nehodovosti-srpen-2025-pdf.aspx", title: "Policie ČR, Informace o nehodovosti, srpen 2025", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Period is Jan-Aug only. Give-way (nedání přednosti) share: only a regional figure (South Bohemia, 10.5 %) was found, not national or Prague. Red-light share: not found."
+  estimate: false
+
+- id: accidents-alcohol-czechia-2024
+  type: enforcement_rate
+  name: { cs: "Nehody pod vlivem alkoholu, ČR, 2024", en: "Alcohol-related accidents, Czechia, 2024" }
+  value: 4642
+  unit: accidents per year (about 5 % of all)
+  year: 2024
+  scope: czechia
+  extra: { alcohol_or_other_substances_cdv: 4831 }
+  summary: { en: "Stable around 5 % of accidents for a decade; CDV counts 4,831 with alcohol or other substances.", cs: "Zhruba 5 % nehod, stabilně po dekádu; CDV uvádí 4 831 s alkoholem či jinou látkou." }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/alkohol-prispeje-k-az-5000-nehod-rocne-jedna-se-o-temer-6-vsech-nehod/2845663", title: "ČTK / České noviny, alkohol a nehody", accessed: 2026-12-17 }
+    - { url: "https://cdv.gov.cz/file/tz-pres-nulovou-toleranci-zustava-rizeni-pod-vlivem-vyznamnou-pricinou-smrtelnych-nehod", title: "CDV, tisková zpráva: řízení pod vlivem", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "No Prague figure and no drink-driving detection counts found."
+  estimate: false
+
+- id: wet-road-accident-share-czechia
+  type: enforcement_rate
+  name: { cs: "Podíl nehod na mokré vozovce", en: "Share of accidents on wet roads" }
+  value: 0.2
+  unit: share of accidents, long-run (Dec about 0.38)
+  year: null
+  scope: czechia
+  summary: { en: "About a fifth of accidents happen on wet surface; wet is about three of four of the accidents where surface condition played a role.", cs: "Asi pětina nehod je na mokré vozovce; mokro tvoří tři ze čtyř nehod, kde hrál roli stav povrchu." }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/portal-nehod-na-podzim-pribyva-nehod-na-mokre-silnici-a-za-mlhy/2890319", title: "Portál nehod via ČTK: na podzim přibývá nehod na mokré silnici", accessed: 2026-12-17 }
+    - { url: "https://www.czso.cz/documents/10180/20534694/32025414a08.pdf", title: "ČSÚ / CDV, nehody podle stavu vozovky", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "A published relative-risk factor per vehicle-km for wet, snow or ice was not found. Ice, snow and frost: 1,829 accidents with 10 deaths in the cited year (year not clear from the excerpt), severity 5.5 deaths per 1,000 accidents in 2020; about 53 % on untreated ice."
+  estimate: false
+
+- id: municipal-police-praha1-2025
+  type: enforcement_rate
+  name: { cs: "Městská policie na Praze 1, 2025", en: "Municipal police in Praha 1, 2025" }
+  value: 86564
+  unit: traffic offences detected per year (2,354 tows; 5,765 wheel clamps)
+  year: 2025
+  scope: prague
+  extra: { tows: 2354, wheel_clamps: 5765, fines_summary_proceedings_czk: 16068733, district: "Praha 1" }
+  summary: { en: "District figure only (Praha 1). Tows mostly for parking in paid zones; bus-lane cases are not itemised.", cs: "Jen údaj městské části Praha 1. Odtahy většinou za parkování v placených zónách; autobusové pruhy se nevyčleňují." }
+  sources:
+    - { url: "https://www.praha1.cz/straznici-v-centru-prahy-loni-odhalili-temer-100-tisic-prestupku/", title: "MČ Praha 1, strážníci v centru Prahy loni odhalili téměř 100 tisíc přestupků", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "The page url is also served for earlier years; figures were read as 2025. Citywide tow and bus-lane counts not found."
+  estimate: false
+
+- id: per-trip-probabilities
+  type: enforcement_model
+  name: { cs: "Pravděpodobnosti na jízdu (herní model)", en: "Per-trip probabilities (game model)" }
+  values:
+    truck_strays_into_restricted_zone: 0.01
+    speeding: 0.10
+    red_light_run: 0.001
+    bus_lane_parking: 0.01
+    drink_driving_night: 0.003
+    accident_per_vehicle_km_dry: 1.0e-6
+    accident_per_vehicle_km_wet: 1.8e-6
+    accident_per_vehicle_km_ice: 3.0e-6
+  derivation:
+    truck_strays_into_restricted_zone: "No published basis. Conservative small value: 1 in 100 truck trips that touch a ban boundary."
+    speeding: "No share from measurements found. Speed is the cause of 13.8 % of accidents (Jan-Aug 2025) and 36 % of deaths, so some speeding is common; set small at 0.10 of trips (per trip with a speeding episode)."
+    red_light_run: "No published count. Conservative 1 per 1,000 trips (assumed to cross a few signals each)."
+    bus_lane_parking: "Praha 1 municipal police: 86,564 offences, 2,354 tows in 2025; no bus-lane split. 0.01 per delivery stop is an assumption."
+    drink_driving_night: "Alcohol is in about 5 % of accidents (4,642 of about 92,000 in 2024). If impaired drivers carry about 15x the accident risk, 0.3 % of night trips reproduces about 4 % of accidents; 15x is an assumption."
+    accident_per_vehicle_km_dry: "Prague 11,030 recorded accidents/year (2025) but vehicle-km is not published here, so the base is a placeholder of the right order of magnitude; calibrate in the sim so Prague totals match 11,030."
+    accident_per_vehicle_km_wet: "About 20 % of accidents on wet roads while wet roads are assumed about 12 % of time gives risk about 1.8x dry."
+    accident_per_vehicle_km_ice: "No published factor. Ice, snow and frost cause fewer accidents (1,829 in a year) but surfaces are rare; 3x dry is a conservative assumption."
+  summary:
+    en: "Derived per-trip rates used by the simulation. All are our estimates; derivations show which published numbers they lean on."
+    cs: "Odvozené pravděpodobnosti na jízdu pro simulaci. Všechny jsou náš odhad; odvození uvádí, o jaká zveřejněná čísla se opírají."
+  sources:
+    - { url: "https://policie.gov.cz/soubor/informace-o-nehodovosti-prosinec-2025-final-pdf.aspx", title: "Policie ČR, Informace o nehodovosti 2025", accessed: 2026-12-17 }
+    - { url: "https://www.praha1.cz/straznici-v-centru-prahy-loni-odhalili-temer-100-tisic-prestupku/", title: "MČ Praha 1, Městská policie 2025", accessed: 2026-12-17 }
+    - { url: "https://cdv.gov.cz/file/tz-pres-nulovou-toleranci-zustava-rizeni-pod-vlivem-vyznamnou-pricinou-smrtelnych-nehod", title: "CDV, řízení pod vlivem", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true

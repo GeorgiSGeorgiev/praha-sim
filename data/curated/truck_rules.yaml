@@ -1,0 +1,134 @@
+# Heavy-goods-vehicle access rules for Prague (road zones and edge flags). Written 2026-12-17.
+# No open polygon dataset was found (Geoportal Praha / IPR / TSK / opendata.praha.eu searched);
+# the only official boundary is the TSK zone map (raster PDF, state 1.1.2025). Boundaries below are
+# therefore ordered bounding streets read from that map and from press coverage. No coordinates drawn.
+- id: truck-zone-6t-wider-centre
+  name: { cs: "Zóna zákazu vjezdu nákladních automobilů nad 6 t (širší centrum)", en: "Over-6 t truck ban zone (wider centre)" }
+  rule:
+    max_weight_t: 6                      # total permitted weight; vehicles above are banned
+    days: "all days"                     # the TSK legend gives no time window for this zone
+    hours: "all day"
+    applies_to: [goods vehicles]
+    bus_note: "Buses: parking ban outside designated bus parking (TSK legend); the entry ban for buses applies in the 3.5 t zone only."
+    exceptions:
+      permit: "Povolení vjezdu do zóny (consent from Odbor pozemních komunikací a drah MHMP); up to 1 year, 30-day processing, free; granted for supply, moving, construction, repairs, residents and firms inside; tractor-trailer units rarely approved"
+      euro_class: "Euro 6 or newer (vehicles built since about 2013) for permits since 1 July 2022; Euro 4 was enough before"
+      destination_traffic: "permit-based only; no automatic exemption found"
+    since: 1993
+  area:
+    kind: zone_polygon_not_available
+    boundary_streets:                    # ordered clockwise from the north; the blue line on the TSK map
+      - "Vltava riverbank at Bubeneč / Troja (north limit, Bubenečská Vltava bend)"
+      - "Bubenská / Argentinská / Za Elektrárnou side of Holešovice (north-east limit, east of the Vltava)"
+      - "Wilsonova and the Severojižní magistrála corridor (east limit, Nové Město to Vinohrady)"
+      - "Vinohrady and Vršovice east edge (Francouzská, Otakarova, Na Pankráci side: Michelská toward Jižní spojka)"
+      - "Jižní spojka (south limit, Michle to Braník)"
+      - "Městský okruh Strahov side / Dobříšská and Radlická (south-west and west limit, Smíchov)"
+      - "Plzeňská and Vídeňská area, Jugoslávských partyzánů (west limit, Střešovice/Dejvice)"
+    exclaves: ["Spořilov, bounded by Jižní spojka and Spořilovská (separate blue area on the TSK map)"]
+    inner_hole: "the 3.5 t zone (separate record) lies inside this zone"
+  # The game's stand-in for the missing polygon (pack/truck_zones.py): whole cadastral areas (RÚIAN KÚ)
+  # read against the boundary streets above, so an estimate. Streets that form the boundary stay
+  # outside the zone (the magistrála carries through traffic). Only areas near the pilot are listed.
+  proxy:
+    estimate: true
+    cadastral_areas: [Josefov, Staré Město, Nové Město, Malá Strana, Hradčany, Vinohrady, Vyšehrad, Nusle, Smíchov, Bubeneč, Holešovice, Vršovice]
+    boundary_streets: [Wilsonova, Legerova, Sokolská, Argentinská, Bubenská, Jižní spojka, Strakonická]
+    note: "Karlín and Žižkov lie outside (east of the magistrála); Nusle, Vršovice and Holešovice are only partly inside on the TSK map and are taken whole."
+  geodata: null
+  geodata_note: "No open polygon found. TSK publishes only a raster map: https://cdn.tsk-praha.cz/portal/2025/06/zony-NA-Praha_2025.pdf (cartography (c) Kartografie PRAHA 2010, no open licence stated). Check Geoportal Praha catalogue (CC BY, 'data base (c) IPR Praha') again before M5 closes."
+  summary:
+    en: "Goods vehicles over 6 t may not enter the wide inner-city zone from Bubeneč to Braník and Smíchov to Vinohrady unless they hold a city permit. In force since 1993; permits need Euro 6 since July 2022."
+    cs: "Nákladní vozidla nad 6 t nesmí do širšího centra (Bubeneč až Braník, Smíchov až Vinohrady) bez povolení magistrátu. Platí od roku 1993; od července 2022 povolení jen pro Euro 6 a novější."
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2025/06/zony-NA-Praha_2025.pdf", title: "TSK Praha: Zóny s dopravním omezením pro nákladní automobily a autobusy (stav 1. 1. 2025)", accessed: 2026-12-17 }
+    - { url: "https://www.tsk-praha.cz/caste-dotazy/dopravni-inzenyrstvi/", title: "TSK Praha: časté dotazy, povolení vjezdu do zóny", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/Hnaum/zpravy-domaci-co-delaji-kamiony-v-prazskych-tunelech-dostavaji-povolenky-kvuli-obrim-stavbam", title: "Echo24, 14. 12. 2025: povolenky k vjezdu (1993, Euro 6, vyřízení do 30 dnů)", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/S3p7Y/praha-zprisni-vjezd-pro-nakladni-auta-do-centra-jen-s-euro-6-a-novejsim", title: "Echo24, 23. 11. 2020: Euro 6 od 1. 7. 2022", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Weight, year and Euro rule confirmed by the official TSK map and a 2025 news report. Boundary streets are approximate, read from a raster map; the Euro rule is for permits (exceptions), not a ban on all pre-2013 trucks."
+  estimate: false
+
+- id: truck-zone-3-5t-historic-centre
+  name: { cs: "Zóna s časově omezeným zákazem vjezdu nákladních automobilů nad 3,5 t a zákazem autobusů (historické centrum)", en: "Over-3.5 t truck and bus restriction zone (historic centre)" }
+  rule:
+    max_weight_t: 3.5
+    days: "Monday to Friday (Po-Pá) for goods vehicles"
+    hours: "08:00-18:00 local time for goods vehicles"
+    applies_to: [goods vehicles, buses]
+    bus_note: "The TSK legend lists the bus entry ban without a time window (the 8-18 h bracket follows the truck limit); press reports disagree (one says weekdays 8-18 for buses too). Treat buses as banned at all times, confidence medium. Also restricted parking of all vehicles."
+    exceptions:
+      permit: "Povolení vjezdu do zóny from Odbor pozemních komunikací a drah MHMP (up to 1 year; buses: short-term permit up to 3 days, max 6 per year, with at least 1 month between; hotel buses 1 per hotel per year)"
+      euro_class: "Euro 6 or newer for permits since 1 July 2022 (Euro 4 before)"
+      destination_traffic: "permit-based only; at weekday evenings and weekends trucks may enter without permit"
+    since: 1999
+  area:
+    kind: zone_polygon_not_available
+    boundary_streets:                    # the red line on the TSK map, approximate historic centre
+      - "Vltava at Čechův most / Štefánikův most (north, Josefov and Staré Město)"
+      - "Na Příkopě / Hybernská / Wilsonova side (east edge of Staré Město and Nové Město, up to the main railway station area)"
+      - "Žitná / Ječná / Resslova / Jiráskův most (south edge of Nové Město)"
+      - "Vltava from Jiráskův most to Legií bridge, then Malá Strana and Hradčany west to the Strahov and Pohořelec side (west edge, including Hradčany and Malá Strana)"
+    inner_note: "Covers Staré Město, Josefov, Nové Město (west part), Malá Strana and Hradčany; roughly the Prague Heritage Reservation core, not exactly the reservation boundary."
+  # Stand-in polygon (pack/truck_zones.py): the four cadastral areas whole, plus Nové Město north of a
+  # cut line through the named streets (their vertices from west to east, extended to the area's
+  # edges). The boundary streets stay outside. An estimate.
+  proxy:
+    estimate: true
+    cadastral_areas: [Josefov, Staré Město, Malá Strana, Hradčany]
+    part_of: { area: Nové Město, north_of_streets: [Resslova, Ječná] }
+    boundary_streets: [Wilsonova, Legerova, Hybernská, Na Příkopě, Žitná, Ječná, Resslova]
+    note: "The red zone's south edge follows Žitná / Ječná / Resslova; the cut uses Resslova and Ječná (one line from the river to I. P. Pavlova)."
+  geodata: null
+  geodata_note: "No open polygon found; see truck-zone-6t-wider-centre."
+  summary:
+    en: "Goods vehicles over 3.5 t are banned in the historic centre on weekdays 8-18 h, buses are barred without a time limit, unless a city permit is held. Euro 6 needed for permits since July 2022."
+    cs: "V historickém centru je v pracovní dny 8-18 h zákaz vjezdu nákladních vozidel nad 3,5 t a zákaz autobusů bez časového omezení, vyjma povolení magistrátu. Od července 2022 povolení jen pro Euro 6."
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2025/06/zony-NA-Praha_2025.pdf", title: "TSK Praha: Zóny s dopravním omezením pro nákladní automobily a autobusy (stav 1. 1. 2025)", accessed: 2026-12-17 }
+    - { url: "https://www.echo24.cz/a/Hnaum/zpravy-domaci-co-delaji-kamiony-v-prazskych-tunelech-dostavaji-povolenky-kvuli-obrim-stavbam", title: "Echo24, 14. 12. 2025: 1999, Euro 6, permit terms", accessed: 2026-12-17 }
+    - { url: "https://tn.nova.cz/auto/clanek/422512-praha-vyhani-z-ulic-nakladaky-starsi-vozidla-se-do-centra-nedostanou", title: "TN.cz 2020: Po-Pá 8-18, zákaz autobusů bez omezení", accessed: 2026-12-17 }
+    - { url: "https://www.praha1.cz/faq/mam-avii-s-hmotnosti-nad-35t-a-potrebuji-do-prahy-1-privest-a-slozit-nabytek-za-jakych-podminek-tam-mohu-vjet/", title: "MČ Praha 1: FAQ (2018), Po-Pá 8-18 h", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Area is the red zone on the TSK map (a bit smaller than the whole Heritage Reservation: it does not include Vyšehrad, Žižkov, Vinohrady). Bus time window unresolved."
+  estimate: false
+
+- id: truck-transit-12t-d0-approaches
+  name: { cs: "Zákaz tranzitu nákladních automobilů nad 12 t (výjezdy z Pražského okruhu)", en: "Over-12 t truck transit ban (approaches from the D0 ring)" }
+  rule:
+    max_weight_t: 12
+    days: "all days"
+    hours: "all day"
+    applies_to: [goods vehicles]
+    exceptions:
+      permit: "none: the road authority does not issue individual exemptions for the TRANZIT signs (2022 city press release)"
+      euro_class: null
+      destination_traffic: "allowed only to reach a place of loading or unloading, for vehicle maintenance or repair, or to the seat, premises or usual residence of carrier or driver (supplementary plate TRANZIT)"
+    since: 2023
+  area:
+    kind: sign_locations
+    boundary_streets:                    # sign sites as named by the city and TSK; not a polygon
+      - "D0 exits Ruzyně, Řepy, Třebonice, Jinočany and Chlumecká (EXIT 59) with the B4 12 t sign and TRANZIT plate"
+      - "Grade-separated junctions Kbelská x Novopacká and Cínovecká x Veselská"
+      - "Streets in Praha 5 and 6 with the ban: Evropská, Karlovarská, Drnovská, Na Radosti, Rozvadovská spojka, Poncarova, Strahovský tunel, part of Plzeňská, part of Strakonická, part of Kbelská"
+    older_hard_bans_12t: "Already existing 12 t bans without plate: Jižní spojka, K Barrandovu, Průmyslová, Vídeňská, Blanka tunnel complex"
+  # Sign sites in Praha 5 and 6 and on the D0 exits: none lies in the pilot network (pack/truck_zones.py
+  # flags the named streets inside the network's area, so the city build picks them up).
+  proxy:
+    estimate: true
+    streets: [Evropská, Karlovarská, Drnovská, Na Radosti, Rozvadovská spojka, Poncarova, Strahovský tunel]
+  geodata: null
+  geodata_note: "No open dataset. The sign layout is in TSK local-traffic-design projects (project 04/2025 for Chlumecká) published on the Ministry of Transport notice board."
+  summary:
+    en: "Trucks over 12 t may not leave the D0 ring at listed exits to cross western and northern residential districts (Praha 5, 6), except for loading, repair or their own base. Signs were set from mid-2023."
+    cs: "Nákladní vozidla nad 12 t nesmějí z vybraných exitů Pražského okruhu projíždět rezidenčními částmi Prahy 5 a 6 (tranzit), jen k nakládce, opravě nebo na sídlo dopravce. Značky od poloviny 2023."
+  sources:
+    - { url: "https://praha.eu/w/hlavni_mesto_planuje_omezit_tranzit_3467419", title: "Magistrát hl. m. Prahy, tisková zpráva 2. 9. 2022: omezení tranzitu nad 12 t", accessed: 2026-12-17 }
+    - { url: "https://www.seznamzpravy.cz/clanek/regiony-zpravy-praha-praha-rozsiruje-zakaz-vjezdu-kamionu-nad-12-tun-232703", title: "Seznam Zprávy 16. 6. 2023: značení TSK, platnost od 1. 7.", accessed: 2026-12-17 }
+    - { url: "https://md.gov.cz/getattachment/Ministerstvo/Uredni-deska/c-j-MD-72076-2025-940-5/md_72076_2025_940_5.pdf.aspx", title: "Ministerstvo dopravy, úřední deska č. j. MD-72076/2025: rozšíření zákazu nad 12 t (MÚK Chlumecká, D0 EXIT 59)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Content of the Ministry PDF could not be opened (404 on direct fetch); details taken from the city press release (2022, planned), a June 2023 news report and search snippets of the 2025 notice. Exact in-force dates per junction, and whether every listed exit is signed today, are unverified."
+  estimate: false

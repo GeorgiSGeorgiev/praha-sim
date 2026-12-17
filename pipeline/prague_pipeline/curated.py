@@ -8,13 +8,15 @@ from pathlib import Path
 import yaml
 
 from .areas import AREAS, DATA_CURATED
+from .content.logistics_schema import OUTSIDE_CITY_OK
 from .curated_types import CHECKS
 
 REQUIRED = ("id", "name", "sources", "verified")
 
 
-def validate_records(records: list[dict], source: str) -> list[str]:
-    """Return a list of human-readable problems (empty = valid)."""
+def validate_records(records: list[dict], source: str, outside_ok: bool = False) -> list[str]:
+    """Return a list of human-readable problems (empty = valid). `outside_ok`: locations may lie outside
+    the city (logistics sites by the motorways)."""
     problems: list[str] = []
     seen: set[str] = set()
     min_lon, min_lat, max_lon, max_lat = AREAS["city"].bbox
@@ -37,7 +39,12 @@ def validate_records(records: list[dict], source: str) -> list[str]:
         if verified is not None and not isinstance(verified, dt.date):
             problems.append(f"{where} ({rid}): 'verified' must be an ISO date (YYYY-MM-DD)")
         loc = rec.get("location")
-        if isinstance(loc, dict) and loc.get("lat") is not None and loc.get("lon") is not None:
+        if (
+            not outside_ok
+            and isinstance(loc, dict)
+            and loc.get("lat") is not None
+            and loc.get("lon") is not None
+        ):
             if not (min_lat <= float(loc["lat"]) <= max_lat and min_lon <= float(loc["lon"]) <= max_lon):
                 problems.append(f"{where} ({rid}): location outside the Prague bounding box")
     return problems
@@ -50,7 +57,8 @@ def validate_dir(directory: Path = DATA_CURATED) -> list[str]:
         if not isinstance(data, list):
             problems.append(f"{path.name}: top level must be a list of records")
             continue
-        problems.extend(validate_records(data, path.name))
+        base = path.name.split(".")[0] + ".yaml"
+        problems.extend(validate_records(data, path.name, outside_ok=base in OUTSIDE_CITY_OK))
         # research batches may write parts such as era_params.R1.yaml; they are checked as era_params.yaml
         check = CHECKS.get(path.name.split(".")[0] + ".yaml")
         if check:

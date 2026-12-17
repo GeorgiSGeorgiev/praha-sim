@@ -1,0 +1,383 @@
+# Freight logistics sites around Prague (part B): retail distribution centres, parcel hubs, waste and street-cleaning depots.
+# Researched 2026-12-17. Positions are OSM objects found through Nominatim (way = building outline centroid; node = address point).
+# Many sites are outside the city; `district` then names the municipality. Overpass was down on the day, so only Nominatim lookups were used.
+# Not recorded (no OSM object or address found): Albert DC Klecany, Billa/Penny DC Modletice (REWE), Lidl DC Buštěhrad, Penny DC Jirny,
+# TSK salt stores, Pražské služby winter bases. ZEVO Malešice is already in places.U1.yaml (id zevo-malesice).
+# access_motorway: motorway used to reach the site; null where the sources do not say.
+
+# ---------------- distribution_centre ----------------
+- id: dc-tesco-postrizin
+  type: distribution_centre
+  serves: [supermarket, hypermarket]
+  access_motorway: [D8]
+  name: { cs: "Distribuční centrum Tesco Postřižín", en: "Tesco distribution centre, Postřižín" }
+  location: { lat: 50.24528, lon: 14.38216, osm: "way/43169100" }
+  district: "Postřižín (okres Mělník), outside Prague"
+  summary:
+    en: "Large Tesco warehouse north of Prague, next to the D8 motorway. The 2007 plan gave about 55,000 m2 of floor for fresh and dry goods; it feeds the chain's stores in Prague and Bohemia."
+    cs: "Velký sklad Tesca severně od Prahy u dálnice D8. Podle záměru z roku 2007 má asi 55 000 m2 skladů pro čerstvé a trvanlivé zboží a zásobuje prodejny v Praze a v Čechách."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Průmyslová+500,+Postřižín&format=jsonv2", title: "OpenStreetMap (Nominatim): building named DC Tesco", accessed: 2026-12-17 }
+    - { url: "https://portal.cenia.cz/eiasea/detail/EIA_STC199?lang=en", title: "CENIA EIA: Distribuční centrum D 8 - Úžice - Postřižín", accessed: 2026-12-17 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/tescopostrizin20070418/", title: "Pražský deník, 2007", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Position and site from OSM; floor area is the 2007 plan figure, not a current one. Which stores it serves is inferred from the chain's Bohemian network."
+  estimate: false
+  image: null
+
+- id: dc-kaufland-modletice
+  type: distribution_centre
+  serves: [supermarket, hypermarket]
+  access_motorway: [D1, D0]
+  name: { cs: "Logistické centrum Kaufland Modletice", en: "Kaufland logistics centre, Modletice" }
+  location: { lat: 49.97697, lon: 14.60076, osm: "way/78765276" }
+  district: "Modletice (okres Praha-východ), outside Prague"
+  summary:
+    en: "Kaufland's warehouse site at the D1/D0 junction south-east of Prague, supplying the chain's stores in Bohemia. It was extended in 2019 with a new warehouse, gatehouse and car-park building."
+    cs: "Sklad Kauflandu na křižovatce D1 a D0 jihovýchodně od Prahy, zásobuje prodejny v Čechách. V roce 2019 byl rozšířen o novou skladovou halu, vrátnici a parkovací dům."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Kaufland+Modletice&format=jsonv2", title: "OpenStreetMap (Nominatim): Kaufland warehouse buildings, Modletice", accessed: 2026-12-17 }
+    - { url: "https://portal.cenia.cz/eiasea/detail/EIA_STC2235?lang=en", title: "CENIA EIA STC2235: CS Kaufland Modletice, expansion", accessed: 2026-12-17 }
+    - { url: "https://forbes.cz/investice-za-17-miliardy-kaufland-dokoncil-distribucni-centrum-s-automatickym-systemem/", title: "Forbes.cz on Kaufland's two Czech distribution centres", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "OSM maps two Kaufland warehouse buildings (way/78765276 and way/78764964, about 200 m apart); the first is used as the point. The site also holds other Kaufland operations."
+  estimate: false
+  image: null
+
+- id: dc-rohlik-chrastany
+  type: distribution_centre
+  serves: [online_grocery]
+  access_motorway: [D5, D0]
+  name: { cs: "Rohlík.cz sklad Chrášťany", en: "Rohlík.cz warehouse, Chrášťany" }
+  location: { lat: 50.05118, lon: 14.25679, osm: "node/10066549472" }
+  district: "Chrášťany (okres Praha-západ), outside Prague"
+  summary:
+    en: "Rohlík's main fulfilment warehouse for Prague home delivery, in the Prologis logistics park next to the D5 motorway and the Prague ring road. The company's pick-up point there uses the same address."
+    cs: "Hlavní expediční sklad Rohlíku pro rozvoz po Praze, v logistickém parku Prologis u dálnice D5 a pražského okruhu. Stejnou adresu používá i tamní výdejní místo."
+  sources:
+    - { url: "https://www.rohlik.cz/tema/vydejni-mista-rohlik", title: "Rohlík.cz: pick-up points (address Severní 253, Chrášťany)", accessed: 2026-12-17 }
+    - { url: "https://ce-beta.prologis.com/node/61216", title: "Prologis: Rohlík distribution centre in Prologis Park Prague-Chrášťany", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Severní+253+Chrášťany&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Severní 253", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "OSM point is the address node, not the building outline; the pick-up page gives the address for the pick-up point, and the match with the warehouse is from the Prologis page."
+  estimate: false
+  image: null
+
+- id: dc-penny-radonice
+  type: distribution_centre
+  serves: [supermarket]
+  access_motorway: null
+  name: { cs: "Distribuční centrum Penny Radonice", en: "Penny distribution centre, Radonice" }
+  location: { lat: 50.13386, lon: 14.62074, osm: "node/1434553374" }
+  district: "Radonice (okres Praha-východ), outside Prague"
+  summary:
+    en: "One of six Penny Market distribution centres in the Czech Republic, east of Prague, with a warehouse address in Radonice. It supplies the chain's stores in the capital region."
+    cs: "Jedno ze šesti distribučních center Penny Marketu v Česku, východně od Prahy, s adresou skladu v Radonicích. Zásobuje prodejny v pražském regionu."
+  sources:
+    - { url: "https://www.firmy.cz/pobocky/153110-penny-market", title: "firmy.cz: Penny Market branches (Počernická 257, Radonice)", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Počernická+257,+Radonice&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Počernická 257", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Address from a business directory and a LinkedIn post listing Radonice among six Penny DCs; no official page checked. Which motorway it uses and the stores served are not stated by sources."
+  estimate: false
+  image: null
+
+- id: dc-dhl-supply-chain-jirny
+  type: distribution_centre
+  serves: [contract_logistics, ecommerce]
+  access_motorway: null
+  name: { cs: "DHL Supply Chain Jirny (distribuční centrum)", en: "DHL Supply Chain distribution centre, Jirny" }
+  location: { lat: 50.12415, lon: 14.69566, osm: "way/34260643" }
+  district: "Jirny (okres Praha-východ), outside Prague"
+  summary:
+    en: "DHL's largest distribution centre in Czechia, east of Prague, run for customers such as toy and e-commerce firms. It is a contract warehouse, not a supermarket depot, but its trucks add to freight on the eastern approaches."
+    cs: "Největší distribuční centrum DHL v Česku východně od Prahy, provozované pro zákazníky z hračkářství a e-commerce. Jde o smluvní sklad, ne supermarketový, ale jeho kamiony zatěžují východní příjezdy."
+  sources:
+    - { url: "https://www.dhl.com/cz-en/home/press/press-archive/2025/dhl-supply-chain-brings-one-touch-picking-to-czech-republic-with-fully-automated-packaging-line.html", title: "DHL Supply Chain press release, Dec 2025", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=DHL+Jirny&format=jsonv2", title: "OpenStreetMap (Nominatim): DHL warehouse buildings, Jirny", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "The site is a cluster of DHL halls along Poděbradská (way/34260643, 34260642, 34260646) and Brandýská (way/777761426); one hall is used as the point."
+  estimate: false
+  image: null
+
+# ---------------- parcel_hub ----------------
+- id: ph-ceska-posta-malesice
+  type: parcel_hub
+  serves: [parcels, post]
+  name: { cs: "Česká pošta - přepravní a třídicí uzel Malešice", en: "Czech Post sorting and transport hub, Malešice" }
+  location: { lat: 50.08142, lon: 14.51913, osm: "relation/22085396" }
+  district: "Praha 10"
+  summary:
+    en: "Czech Post's largest parcel and mail sorting site, in operation since 1992. A 2021 report gave about 100,000 parcels a day, 250,000 before Christmas, with some 200 trucks and several trains a day."
+    cs: "Největší třídírna zásilek a pošty České pošty, v provozu od roku 1992. Podle zprávy z roku 2021 zpracuje asi 100 000 balíků denně, před Vánoci 250 000, denně sem jezdí asi 200 kamionů a několik vlaků."
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy-region/malesice-tridirna-baliky-posta/", title: "Pražský deník, 16 Dec 2021", accessed: 2026-12-17 }
+    - { url: "https://www.e15.cz/byznys/obchod-a-sluzby/ceska-posta-planuje-novou-centralu-1361211", title: "E15: Česká pošta plans a new headquarters in Malešice", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Česká+pošta+Malešice+Sazečská&format=jsonv2", title: "OpenStreetMap (Nominatim): Česká pošta, Sazečská", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Volumes are from a 2021 newspaper report, not an official figure. Sources disagree on the exact street number (Sazečská 7 or 9); OSM relation is the postal complex."
+  estimate: false
+  image: null
+
+- id: ph-balikovna-depo-horni-pocernice
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "Česká pošta - Depo Praha 703 (Do Čertous)", en: "Czech Post parcel depot Praha 703, Do Čertous" }
+  location: { lat: 50.12305, lon: 14.61024, osm: "node/2047194319" }
+  district: "Praha 20 (Horní Počernice)"
+  summary:
+    en: "Czech Post depot for the Balíkovna parcel service in the north-east industrial zone of Horní Počernice, from where delivery vans start their rounds."
+    cs: "Depo České pošty pro službu Balíkovna v severovýchodní průmyslové zóně Horních Počernic, odkud vyjíždějí doručovací vozy."
+  sources:
+    - { url: "https://postaonline.cz/en/detail-pobocky/-/pobocky/detail/19007", title: "Česká pošta: Depo Praha 703", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Do+Čertous+2717,+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Do Čertous 2717/5", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "OSM point is the address node."
+  estimate: false
+  image: null
+
+- id: ph-zasilkovna-satalice
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "Zásilkovna - depo Satalice", en: "Packeta depot, Satalice" }
+  location: { lat: 50.12122, lon: 14.57049, osm: "way/17540290" }
+  district: "Praha 9 (Satalice)"
+  summary:
+    en: "Packeta (Zásilkovna) warehouse in Satalice on the north-east edge of Prague, one of its Prague depots feeding pick-up points and home delivery."
+    cs: "Sklad Zásilkovny v Satalicích na severovýchodním okraji Prahy, jedno z jejích pražských depa zásobujících výdejní místa a doručení domů."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Zásilkovna+depo+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): Zásilkovna - depo Satalice", accessed: 2026-12-17 }
+    - { url: "https://www.lupa.cz/aktuality/zasilkovna-otevrela-dalsi-logisticke-centrum-v-nehvizdech-zamestna-60-lidi/", title: "Lupa.cz: Zásilkovna depots incl. Satalice", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: ph-zasilkovna-sterboholy
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "Zásilkovna - depo Štěrboholy", en: "Packeta depot, Štěrboholy" }
+  location: { lat: 50.06723, lon: 14.54203, osm: "way/8097779" }
+  district: "Praha 10 (Štěrboholy)"
+  summary:
+    en: "Packeta (Zásilkovna) depot in the Štěrboholy industrial area on the south-east side, next to the Prague ring road."
+    cs: "Depo Zásilkovny v průmyslové oblasti Štěrboholy na jihovýchodě Prahy poblíž pražského okruhu."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=Zásilkovna+depo+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): Zásilkovna depo Štěrboholy", accessed: 2026-12-17 }
+    - { url: "https://www.zasilkovna.cz/en", title: "Zásilkovna (Packeta) website", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Only OSM names this depot; mapped as a post-office object. No operator source confirms that it is currently active."
+  estimate: false
+  image: null
+
+- id: ph-zasilkovna-nehvizdy
+  type: parcel_hub
+  serves: [parcels]
+  access_motorway: [D10, D11]
+  name: { cs: "Zásilkovna - depo Nehvizdy", en: "Packeta depot, Nehvizdy" }
+  location: { lat: 50.12497, lon: 14.71178, osm: "way/908898676" }
+  district: "Nehvizdy (okres Praha-východ), outside Prague"
+  summary:
+    en: "Packeta logistics centre of about 4,000 m2 east of Prague, opened in 2020 as the company's 14th depot and sized for around 60 staff."
+    cs: "Logistické centrum Zásilkovny o ploše asi 4 000 m2 východně od Prahy, otevřené v roce 2020 jako 14. depo firmy, pro asi 60 zaměstnanců."
+  sources:
+    - { url: "https://blog.packeta.com/zasilkovna-opened-its14th-depot-in-nehvizdy-prague/", title: "Packeta blog: 14th depot in Nehvizdy", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Zásilkovna+Nehvizdy&format=jsonv2", title: "OpenStreetMap (Nominatim): depo Zásilkovna Nehvizdy", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Motorway access (D10/D11 corridor) is inferred from the location, not stated by sources, so it is an estimate."
+  estimate: true
+  image: null
+
+- id: ph-dpd-nehvizdy
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "DPD CZ - depo Nehvizdy", en: "DPD CZ depot, Nehvizdy" }
+  location: { lat: 50.12828, lon: 14.71754, osm: "way/660465843" }
+  district: "Nehvizdy (okres Praha-východ), outside Prague"
+  summary:
+    en: "DPD depot east of Prague, mapped in OpenStreetMap as a parcel depot; a main base for DPD deliveries to the capital."
+    cs: "Depo DPD východně od Prahy, v OpenStreetMap vedené jako depo balíků; hlavní základna DPD pro rozvoz v hlavním městě."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=DPD+depo+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): DPD CZ, Depo Nehvizdy", accessed: 2026-12-17 }
+    - { url: "https://www.dpd.com/cz/en/company/", title: "DPD in the Czech Republic", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Only OSM names the depot; DPD's own pages checked did not give a Prague-area depot list. The statement that it serves Prague is inferred from location."
+  estimate: true
+  image: null
+
+- id: ph-dpd-modletice
+  type: parcel_hub
+  serves: [parcels]
+  access_motorway: [D1]
+  name: { cs: "DPD CZ - depo Modletice", en: "DPD CZ depot, Modletice" }
+  location: { lat: 49.97494, lon: 14.59661, osm: "node/1428269740" }
+  district: "Modletice (okres Praha-východ), outside Prague"
+  summary:
+    en: "DPD depot at the D1/D0 junction south-east of Prague, mapped as a point in OpenStreetMap."
+    cs: "Depo DPD na křižovatce D1 a D0 jihovýchodně od Prahy, v OpenStreetMap vedené jako bod."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=DPD+depo+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): DPD CZ, Depo Modletice", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Single OSM point; no operator source checked. D1 access inferred from the location."
+  estimate: true
+  image: null
+
+- id: ph-ppl-reporyje
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "PPL depo Řeporyje (Poncarova)", en: "PPL depot, Řeporyje (Poncarova)" }
+  location: { lat: 50.03531, lon: 14.29132, osm: "node/5688212762" }
+  district: "Praha 5 (Řeporyje)"
+  summary:
+    en: "PPL depot on the south-western edge of Prague, mapped in OpenStreetMap as a depot numbered 10."
+    cs: "Depo PPL na jihozápadním okraji Prahy, v OpenStreetMap vedené jako depo číslo 10."
+  sources:
+    - { url: "https://nominatim.openstreetmap.org/search?q=PPL+depo+Praha&format=jsonv2", title: "OpenStreetMap (Nominatim): PPL depo 10, Poncarova", accessed: 2026-12-17 }
+    - { url: "https://www.ppl.cz/en/about-us", title: "PPL: who we are", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Only OSM names the depot (tagged as an outpost shop, so it may also be a pick-up counter). PPL's own page gives only its Jažlovice headquarters."
+  estimate: false
+  image: null
+
+- id: ph-gls-rudna
+  type: parcel_hub
+  serves: [parcels]
+  access_motorway: [D5, D0]
+  name: { cs: "GLS Depo 47 Rudná", en: "GLS depot 47, Rudná" }
+  location: { lat: 50.01742, lon: 14.20371, osm: "node/635235317" }
+  district: "Rudná (okres Praha-západ), outside Prague"
+  summary:
+    en: "GLS depot in the Prologis logistics park at Rudná, west of Prague next to the D5 motorway, one of the carrier's Prague-area depots."
+    cs: "Depo GLS v logistickém parku Prologis v Rudné, západně od Prahy u dálnice D5, jedno z pražských depa dopravce."
+  sources:
+    - { url: "https://gls-group.com/CZ/en/about-gls/gls-czech-republic/where-to-find-us/", title: "GLS Czech Republic: where to find us (Depot 47, K Vypichu 1303)", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=K+Vypichu+1303,+Rudná&format=jsonv2", title: "OpenStreetMap (Nominatim): address point K Vypichu 1303", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "OSM point is the address node. D5 access inferred from the location."
+  estimate: false
+  image: null
+
+- id: ph-gls-zapy
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "GLS Depo 16 Zápy (Praha)", en: "GLS depot 16, Zápy (Prague)" }
+  location: { lat: 50.16799, lon: 14.67761, osm: "node/3001535809" }
+  district: "Zápy (okres Praha-východ), outside Prague"
+  summary:
+    en: "GLS depot named 'Praha' by the carrier, in fact located at Zápy near Brandýs nad Labem, north-east of the city."
+    cs: "Depo GLS, které dopravce označuje jako Praha, leží ve skutečnosti v Zápech u Brandýsa nad Labem, severovýchodně od města."
+  sources:
+    - { url: "https://gls-group.com/CZ/en/about-gls/gls-czech-republic/where-to-find-us/", title: "GLS Czech Republic: where to find us (Depot 16, Zápy 253)", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Zápy+253&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Zápy 253", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "OSM point is the address node."
+  estimate: false
+  image: null
+
+- id: ph-gls-kunratice
+  type: parcel_hub
+  serves: [parcels]
+  name: { cs: "GLS Depo 21/22 Praha-Kunratice (Pramenná)", en: "GLS depots 21 and 22, Kunratice (Pramenná)" }
+  location: { lat: 49.99631, lon: 14.47840, osm: "way/1247815287" }
+  district: "Praha 4 (Kunratice)"
+  summary:
+    en: "GLS lists two depots at Pramenná 2 in Kunratice, on the southern edge of Prague near the D1/ring road."
+    cs: "GLS uvádí na adrese Pramenná 2 v Kunraticích dvě depa, na jižním okraji Prahy poblíž D1 a okruhu."
+  sources:
+    - { url: "https://gls-group.com/CZ/en/about-gls/gls-czech-republic/where-to-find-us/", title: "GLS Czech Republic: where to find us (Depots 21 and 22)", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Pramenná+2,+Praha+Kunratice&format=jsonv2", title: "OpenStreetMap (Nominatim): Pramenná street", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "OSM gave only the service road Pramenná, not the building, so the position can be tens of metres off the depot."
+  estimate: false
+  image: null
+
+# ---------------- waste_depot ----------------
+- id: wd-ps-pod-sancemi
+  type: waste_depot
+  serves: [municipal_waste_collection]
+  name: { cs: "Pražské služby - areál Pod Šancemi", en: "Pražské služby main yard, Pod Šancemi" }
+  location: { lat: 50.09779, lon: 14.50198, osm: "way/31458775" }
+  district: "Praha 9 (Hrdlořezy)"
+  summary:
+    en: "Main yard and head office of Pražské služby, the city's waste company. It holds a vehicle wash line, a fuel station, a collection yard and the street-cleaning branch."
+    cs: "Hlavní areál a sídlo Pražských služeb, městské odpadové firmy. Je v něm mycí linka, čerpací stanice, sběrný dvůr a středisko čištění komunikací."
+  sources:
+    - { url: "https://www.firmy.cz/?gId=160625", title: "firmy.cz: Pražské služby branches (Pod šancemi 444/1: mycí linka, čištění komunikací, sběrný dvůr)", accessed: 2026-12-17 }
+    - { url: "https://www.psas.cz/o-nas", title: "Pražské služby: O nás", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Pod+Šancemi+Praha+Pražské+služby&format=jsonv2", title: "OpenStreetMap (Nominatim): building and fuel node Pražské služby", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "It is the company address as well as the yard. Whether collection trucks are parked here, or at other undocumented bases, is not stated by the sources."
+  estimate: false
+  image: null
+
+- id: wd-ps-chrastany-sorting
+  type: waste_depot
+  serves: [waste_sorting]
+  access_motorway: [D5, D0]
+  name: { cs: "Pražské služby - třídicí centrum Chrášťany", en: "Pražské služby sorting centre, Chrášťany" }
+  location: { lat: 50.05296, lon: 14.27104, osm: "node/2879701481" }
+  district: "Chrášťany (okres Praha-západ), outside Prague"
+  summary:
+    en: "Sorting centre of Pražské služby west of Prague, where separately collected waste from the city's bins is processed."
+    cs: "Třídicí centrum Pražských služeb západně od Prahy, kde se zpracovává tříděný odpad z pražských kontejnerů."
+  sources:
+    - { url: "https://www.firmy.cz/?gId=160625", title: "firmy.cz: Pražské služby - třídicí centrum, Sobínská 221, Chrášťany", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Sobínská+221,+Chrášťany&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Sobínská 221", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "Listed only by a business directory; the operator page checked does not mention it. D5/D0 access inferred from the location."
+  estimate: true
+  image: null
+
+# ---------------- street_cleaning_depot ----------------
+- id: scd-ps-pod-sancemi
+  type: street_cleaning_depot
+  serves: [street_cleaning, winter_maintenance_vehicles]
+  name: { cs: "Pražské služby - čištění a údržba komunikací, Pod Šancemi", en: "Pražské služby road cleaning and maintenance, Pod Šancemi" }
+  location: { lat: 50.09779, lon: 14.50198, osm: "way/31458775" }
+  district: "Praha 9 (Hrdlořezy)"
+  summary:
+    en: "Base of the Pražské služby road cleaning and maintenance branch. The firm's sweepers also serve as winter gritters on the city's contracted routes (TSK contract)."
+    cs: "Základna střediska čištění a údržby komunikací Pražských služeb. Zametací vozy firmy v zimě slouží jako sypače na smluvních trasách pro TSK."
+  sources:
+    - { url: "https://www.firmy.cz/?gId=160625", title: "firmy.cz: Pražské služby - Čištění a údržba komunikací, Pod šancemi 444/1", accessed: 2026-12-17 }
+    - { url: "https://www.psas.cz/zimni-udrzba", title: "Pražské služby: Zimní údržba", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  note: "Same site as wd-ps-pod-sancemi. The role of sweepers as gritters is from a TSK statement reported by news media; other bases used by the firm are not documented."
+  estimate: false
+  image: null
+
+# ---------------- winter_depot ----------------
+- id: wnd-ps-hostivar
+  type: winter_depot
+  serves: [winter_maintenance, de_icing_material_store]
+  name: { cs: "Pražské služby - Pražská 1321, Hostivař", en: "Pražské služby site, Pražská 1321, Hostivař" }
+  location: { lat: 50.05923, lon: 14.51957, osm: "node/2824520693" }
+  district: "Praha 15 (Hostivař)"
+  summary:
+    en: "Hostivař address that a district winter-maintenance plan for 2024-25 gives as the contractor address of Pražské služby; directory entries show a road-maintenance business there."
+    cs: "Adresa v Hostivaři, kterou obvodní plán zimní údržby 2024-25 uvádí jako adresu dodavatele Pražské služby; v rejstříku firem je tam firma zabývající se údržbou komunikací."
+  sources:
+    - { url: "https://zuk.praha14.cz/www/Plán ZUK24-25.pdf", title: "Praha 14: Plán zimní údržby 2024/25", accessed: 2026-12-17 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Pražská+1321,+Praha+Hostivař&format=jsonv2", title: "OpenStreetMap (Nominatim): address point Pražská 1321/38", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  note: "The address came from a web-search summary of the plan PDF, which could not be read directly. Whether this is a salt store or vehicle base is not confirmed; TSK and Pražské služby salt-store locations were not found."
+  estimate: true
+  image: null

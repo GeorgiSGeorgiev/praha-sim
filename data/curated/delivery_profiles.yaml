@@ -1,0 +1,168 @@
+# Vehicle activity profiles for the logistics simulation (hours are local time; hourly_share index 0 = 00:00-00:59, 24 numbers, sum 1).
+# Published facts: Praha 1 pedestrian-zone windows, blokové čištění hours, TSK winter plan 2025-2026.
+# Everything else (hourly shapes, supermarket / parcel / waste hours) is an estimate: no Prague source publishes it.
+# Checked 2026-12-17.
+
+- id: supermarket-deliveries
+  type: delivery_profile
+  name: { cs: "Zásobování supermarketů", en: "Supermarket deliveries" }
+  hours: ["03:00-09:00", "11:00-15:00"]
+  days: [mon, tue, wed, thu, fri, sat]
+  hourly_share: [0, 0, 0, 0.02, 0.05, 0.10, 0.14, 0.12, 0.08, 0.06, 0.05, 0.07, 0.08, 0.07, 0.05, 0.04, 0.03, 0.02, 0.02, 0, 0, 0, 0, 0]
+  summary:
+    en: "Two waves: a large early-morning wave before opening and a smaller midday wave. Shape is our assumption; no Prague schedule is published."
+    cs: "Dvě vlny: silná ranní před otevřením a menší polední. Průběh je náš odhad, pražský rozvrh nikdo nezveřejňuje."
+  note: "Searched for a published Prague schedule and found none. Night (22-06) deliveries are limited by the noise regulation (nařízení vlády 272/2011 Sb.; not opened this session), so the profile starts at 03:00 and stays low before 05:00."
+  sources:
+    - { url: "https://www.zakonyprolidi.cz/cs/2011-272", title: "Nařízení vlády 272/2011 Sb., o ochraně zdraví před nepříznivými účinky hluku a vibrací (pointer to the night noise limit)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true
+
+- id: centre-shop-van-deliveries
+  type: delivery_profile
+  name: { cs: "Zásobování obchodů v centru dodávkami", en: "Centre shop deliveries by van" }
+  hours: ["05:00-10:00", "20:00-22:00"]
+  days: [mon, tue, wed, thu, fri, sat, sun]
+  hourly_share: [0, 0, 0, 0, 0, 0.06, 0.16, 0.20, 0.16, 0.10, 0.06, 0.04, 0.03, 0.03, 0.03, 0.03, 0.02, 0.01, 0.01, 0.01, 0.02, 0.02, 0.01, 0]
+  published_windows:
+    - { street: "Na Příkopě", hours: "06:00-09:00; 20:00-22:00", sign: "DO mimo taxi 6-9 20-22" }
+    - { street: "Celetná", hours: "06:00-09:00; 20:00-22:00", sign: "DO mimo taxi 6-9 20-22" }
+    - { street: "Staroměstské náměstí", hours: "06:00-09:00; 20:00-22:00" }
+    - { street: "Václavské náměstí (lower part, horseshoe)", hours: "06:00-09:00" }
+    - { street: "Václavské náměstí (Jindřišská to horseshoe)", hours: "05:00-10:00", kind: "zásobování (delivery)" }
+    - { street: "Karlova", hours: "19:00-09:00", note: "IZS and vehicles with MČ Praha 1 consent" }
+    - { street: "Na Poříčí", hours: "19:00-09:00", sign: "DO mimo taxi 19-9" }
+  summary:
+    en: "Praha 1 lets service traffic into pedestrian zones in short morning (and often evening) windows; outside them a district consent is needed. Loading bays are limited to 15 minutes."
+    cs: "Praha 1 pouští obslužnou dopravu do pěších zón jen v krátkých ranních (často i večerních) oknech, jinak je třeba souhlas městské části. Zásobovací zálivy jsou na 15 minut."
+  note: "Windows are the published part (Praha 1 page, no effective date shown, page seen 2026-12-17). Only Václavské náměstí explicitly says zásobování; for the others the sign says DO (dopravní obsluha), which the district treats as service access. No '10:00' window was found for Na Příkopě. The hourly shape is an estimate that follows the windows."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26089", title: "MČ Praha 1, Obecné informace k parkování a dopravě (table of pedestrian zones)", accessed: 2026-12-17 }
+    - { url: "https://www.praha1.cz/faq/vjezdy-do-pesich-zon-za-ucelem-zasobovani/", title: "MČ Praha 1, Vjezdy do pěších zón za účelem zásobování", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: true
+
+- id: parcel-vans
+  type: delivery_profile
+  name: { cs: "Rozvoz balíků dodávkami", en: "Parcel vans" }
+  hours: ["08:00-20:00"]
+  days: [mon, tue, wed, thu, fri, sat]
+  hourly_share: [0, 0, 0, 0, 0, 0, 0, 0.02, 0.06, 0.09, 0.10, 0.10, 0.09, 0.09, 0.10, 0.10, 0.09, 0.07, 0.05, 0.03, 0.01, 0, 0, 0]
+  summary:
+    en: "Daytime rounds with a small tail into the evening. Shape is our assumption; carriers publish no hourly data."
+    cs: "Denní rozvozové okruhy s menším doběhem do večera. Průběh je náš odhad, dopravci hodinová data nezveřejňují."
+  note: "No published source for hours or shape was found; the pedestrian-zone windows (see centre-shop-van-deliveries) are the only legal constraint cited."
+  sources:
+    - { url: "https://www.praha1.cz/?p=26089", title: "MČ Praha 1, Obecné informace k parkování a dopravě (context: zone access windows)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true
+
+- id: waste-collection-prazske-sluzby
+  type: delivery_profile
+  name: { cs: "Svoz odpadu (Pražské služby)", en: "Waste collection (Pražské služby)" }
+  hours: ["04:00-18:00"]
+  days: [mon, tue, wed, thu, fri, sat]
+  hourly_share: [0, 0, 0, 0, 0.01, 0.06, 0.12, 0.14, 0.14, 0.12, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.02, 0.01, 0, 0, 0, 0, 0]
+  summary:
+    en: "Mixed waste is collected on regular days that residents look up by address; holidays follow the normal plan. Time of day on a given street is not published; shape is our assumption."
+    cs: "Směsný odpad se sváží v pravidelné dny dle adresy, o svátcích platí běžný plán. Hodiny na konkrétní ulici se nezveřejňují, průběh je náš odhad."
+  note: "Not found: per-district collection days, split of mixed waste vs recycling, and fleet counts (Pražské služby point to odpady.mojepraha.eu for per-address calendars). A Praha 1 bio-waste schedule mentions a 06:00-14:00 contact window, which is not the collection time. Holiday press release of 2026-12-03 says collection runs as usual on regular days."
+  sources:
+    - { url: "https://zpravy.kurzy.cz/884414-prazsti-popelari-jsou-pripraveni-na-vanocni-a-novorocni-svoz-odpadu-3-12-2026/", title: "Pražští popeláři jsou připraveni na vánoční a novoroční svoz odpadu (3. 12. 2026)", accessed: 2026-12-17 }
+    - { url: "https://www.praha1.cz/prazsti-popelari-jsou-pripraveni-na-vanocni-a-novorocni-svoz-odpadu/", title: "MČ Praha 1, vánoční a novoroční svoz odpadu", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true
+
+- id: block-street-cleaning
+  type: delivery_profile
+  name: { cs: "Blokové čištění ulic", en: "Block street cleaning" }
+  hours: ["08:00-15:00"]
+  days: [sat, sun]
+  season: { spring: "2026-04-11 to 2026-06-14", autumn: "2026-09-05 to 2026-10-25", scope: "Praha 1 rounds", note: "Autumn 2024 Praha 1 round: 2024-09-07 to 2024-10-20" }
+  hourly_share: [0, 0, 0, 0, 0, 0, 0, 0.02, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  summary:
+    en: "The city is split into blocks, each cleaned once per round on one fixed date, 08:00-15:00, with portable signs about a week ahead; Praha 1 has 16 blocks per round, mostly on weekends."
+    cs: "Město je rozdělené na bloky, každý se čistí v jednom předem daném dni 08:00-15:00; přenosné značky se dávají asi týden předem. Praha 1 má 16 bloků na kolo, většinou o víkendech."
+  note: "Hours and block rule are published (Praha 1 spring 2025 and 2026 notices, Praha 9 autumn 2023 notice). Weekend-only holds for Praha 1; other districts may use weekdays, so days is an estimate for the city as a whole. The citywide TSK map application was not opened. Daily machine sweeping is a separate record. Fines/tow rules not stated on the notices."
+  sources:
+    - { url: "https://www.praha1.cz/komplexni-uklid-komunikaci-jaro-2026/", title: "MČ Praha 1, Komplexní úklid komunikací, jaro 2026", accessed: 2026-12-17 }
+    - { url: "https://www.praha1.cz/komplexni-uklid-komunikaci-jaro-2025/", title: "MČ Praha 1, Komplexní úklid komunikací, jaro 2025", accessed: 2026-12-17 }
+    - { url: "https://praha9.cz/sites/default/files/downloads/2023/07/BLOKOV%C3%89%20%C4%8CI%C5%A0T%C4%9AN%C3%8D%20PODZIM%202023%20-%20info.pdf", title: "MČ Praha 9, Blokové čištění podzim 2023", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: medium
+  estimate: true
+
+- id: daily-street-sweeping
+  type: delivery_profile
+  name: { cs: "Strojní čištění ulic (průběžné)", en: "Daily machine sweeping" }
+  hours: ["03:00-23:00"]
+  days: [mon, tue, wed, thu, fri, sat, sun]
+  hourly_share: [0, 0, 0, 0.05, 0.08, 0.10, 0.10, 0.08, 0.06, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.04, 0.03, 0.02, 0.02, 0.02, 0.02, 0.02, 0.01]
+  summary:
+    en: "Machine sweeping runs all year, mainly on roads without parked cars; New Year clean-up starts around 03:00 in the centre. Other times are our assumption."
+    cs: "Strojní čištění běží celoročně, hlavně na komunikacích bez parkujících aut; novoroční úklid v centru začíná kolem 03:00. Zbytek průběhu je odhad."
+  note: "Only old / event-specific sources found (2007 press item, Praha 1 New Year clean-up page); no current citywide daily schedule. Flushing in one contract: 1 Apr-30 Sep every 14 days (single locality, not citywide)."
+  sources:
+    - { url: "https://www.praha1.cz/praha-se-pripravuje-na-novorocni-uklid/", title: "MČ Praha 1, Praha se připravuje na novoroční úklid", accessed: 2026-12-17 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/cisteniulic20070404/", title: "Pražský deník, čištění ulic (2007, background only)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true
+
+- id: winter-maintenance-tsk
+  type: delivery_profile
+  name: { cs: "Zimní údržba komunikací (TSK)", en: "Winter road maintenance (TSK)" }
+  hours: ["event-driven (weather)"]
+  days: [mon, tue, wed, thu, fri, sat, sun]
+  hourly_share: null
+  season: { from: "11-01", to: "03-31", plan: "2025-2026", note: "Plan approved by the city council; 2026-2027 plan not read" }
+  values:
+    motorist_roads_km: { total: 2192, priority_1: 1378, priority_2: 500, priority_3: 313 }
+    response: { priority_1: "2 or 4 hours from dispatch", priority_2: "12 hours", priority_3: "48 hours after priorities 1 and 2" }
+    pavements_km: { total: 1753, priority_1: 1063, priority_2: 690 }
+    pavement_response: { priority_1: "12 hours", priority_2: "by 17:00 the day after priority 1" }
+    gritters_with_ploughs_priority_1: 74
+    smaller_machines_priority_2_3: 50
+    pavement_multifunction_vehicles: 81
+    standby_gritter_for_rescue_services: 1
+    workers: 868
+    salt_stock_t: { nacl: 22122, cacl2: 4137, crushed_stone: 650, as_of: "2025-10-31" }
+    weather_stations: 23
+    night_shift_pavements: "22:00-06:00 in heavy snowfall"
+  summary:
+    en: "Winter season 1 Nov to 31 Mar. Roads are served by priority: 74 gritter-ploughs on priority 1, 50 smaller machines on the rest, 81 vehicles for pavements, driven by 23 weather stations."
+    cs: "Zimní období 1. 11. až 31. 3. Silnice se ošetřují podle pořadí: 74 sypačů s pluhy na I. pořadí, 50 menších strojů na ostatní, 81 vozů na chodníky, řízeno z 23 meteostanic."
+  note: "All values published by TSK for plan 2025-2026 (article dated 2025-10-20); priority-class km sum to 2191, 1 km short of the stated total. Fleet numbers change yearly. Activity is demand-driven, so there is no hourly shape."
+  sources:
+    - { url: "https://www.tsk-praha.cz/praha-je-pripravena-na-zimu/", title: "TSK Praha, Praha je připravena na zimu (plán zimní údržby 2025-2026)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: high
+  estimate: false
+
+- id: vehicle-mix-prague
+  type: vehicle_mix
+  name: { cs: "Skladba nákladní dopravy v Praze", en: "Vehicle mix in Prague traffic" }
+  unit: "share of all vehicles on central road sections (average working day)"
+  values:
+    published_slow_vehicles_share: 0.0206
+    vans_up_to_3_5_t: 0.09
+    rigid_3_5_to_7_5_t: 0.007
+    rigid_7_5_to_12_t: 0.005
+    rigid_over_12_t: 0.004
+    articulated_trucks: 0.003
+    non_pid_buses_and_other: 0.002
+  estimate_flags: { published_slow_vehicles_share: false, vans_up_to_3_5_t: true, rigid_3_5_to_7_5_t: true, rigid_7_5_to_12_t: true, rigid_over_12_t: true, articulated_trucks: true, non_pid_buses_and_other: true }
+  summary:
+    en: "TSK counts 'slow vehicles' (lorries and non-PID buses) at about 2 % of traffic on 36 central sections in 2025. Vans are counted with cars, so their share and the split of the slow group are our estimates."
+    cs: "TSK počítá 'pomalá vozidla' (nákladní a autobusy mimo PID) asi 2 % provozu na 36 centrálních profilech v roce 2025. Dodávky jsou ve skupině osobních aut, jejich podíl i rozdělení pomalých vozidel jsou náš odhad."
+  note: "Published figure derived by summing slow_vehicles_per_day over vehicles_per_day in data/curated/traffic_counts.yaml (19,900 of 965,200; counts rounded to 100). The Czech national census CSD 2020 and the TSK yearbook cordon tables were not readable here (PDF too large or text not extracted), so no citywide published split was found. The ČT24 piece says heavy trucks can exceed a quarter of flow on first-class roads outside the city, which does not apply to central streets. The split of the 2.06 % (rigid classes, articulated) and the 9 % van share are assumptions."
+  sources:
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/05/Intenzity-dopravy-v-Praze_2025.xlsx", title: "TSK hl. m. Prahy, Intenzity dopravy v Praze 2025 (via traffic_counts.yaml)", accessed: 2026-12-02 }
+    - { url: "https://www.tsk-praha.cz/static/udi-rocenka-2020-vm-cz-HTML/kapitola_03.html", title: "TSK, Ročenka dopravy velkých měst 2020 (index; slow vehicles defined as over 3.5 t)", accessed: 2026-12-17 }
+  verified: 2026-12-17
+  confidence: low
+  estimate: true

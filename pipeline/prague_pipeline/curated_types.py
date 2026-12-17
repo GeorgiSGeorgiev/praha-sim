@@ -198,9 +198,11 @@ CHECKS: dict[str, Callable[[dict], list[str]]] = {
 
 
 def _content_checks() -> None:
+    from .content.logistics_schema import LOGISTICS_CHECKS  # M5 truck rules, profiles, sites
     from .content.schema import CONTENT_CHECKS  # M3 content files (landmarks, curiosities, places …)
 
     CHECKS.update(CONTENT_CHECKS)
+    CHECKS.update(LOGISTICS_CHECKS)
 
 
 _content_checks()

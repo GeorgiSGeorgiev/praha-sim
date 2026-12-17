@@ -8,6 +8,8 @@
 import { hourFactor, type LogisticsData, type Profile } from '../data/logistics';
 import { KIND } from '../kinds';
 
+/** A link's lorry share is at most this many times the daily mean (a quiet street's lorries stay few). */
+export const HEAVY_MAX_FACTOR = 6;
 /** Share of a delivery class whose hours follow its delivery profile (estimate). */
 export const HOURLY_WEIGHT = 0.5;
 const KINDS = [KIND.van, KIND.taxi, KIND.truck35, KIND.truck, KIND.truck18, KIND.tractor] as const;
@@ -105,8 +107,26 @@ export class Mix {
     return this.cum[k]! - (k ? this.cum[k - 1]! : 0);
   }
 
-  /** A kind for r in [0, 1). */
-  pick(r: number): number {
+  /**
+   * A kind for r in [0, 1). `heavy` ≥ 0: the link's share of lorries over 3.5 t (macro heavy class);
+   * the lorry kinds then take that share in place of their daily one (at most HEAVY_MAX_FACTOR times it),
+   * keeping their hourly profile.
+   */
+  pick(r: number, heavy = -1): number {
+    const lorry = this.daily[3]! + this.daily[4]! + this.daily[5]!;
+    if (heavy >= 0 && lorry > 0) {
+      const f = Math.min(HEAVY_MAX_FACTOR, heavy / lorry);
+      let c = 0;
+      for (let k = 0; k < KINDS.length; k++) {
+        c += this.share(k) * (k >= 3 ? f : 1);
+        if (r < c) return KINDS[k]!;
+      }
+      for (let k = 0; k < SERVICE.length; k++) {
+        c += this.svcCum[k]! - (k ? this.svcCum[k - 1]! : this.cum[KINDS.length - 1]!);
+        if (r < c) return SERVICE[k]!.kind;
+      }
+      return KIND.car;
+    }
     for (let k = 0; k < KINDS.length; k++) if (r < this.cum[k]!) return KINDS[k]!;
     for (let k = 0; k < SERVICE.length; k++) if (r < this.svcCum[k]!) return SERVICE[k]!.kind;
     return KIND.car;

@@ -56,6 +56,25 @@ describe('vehicle mix', () => {
     expect(sum / 24).toBeCloseTo(0.1, 6);
   });
 
+  it("takes a link's lorry share from the macro heavy class", () => {
+    const mix = new Mix();
+    mix.setHour(10);
+    const rng = new Rng(7);
+    const lorries = (heavy: number): number => {
+      let n = 0;
+      for (let i = 0; i < 40000; i++) {
+        const k = mix.pick(rng.next(), heavy);
+        if (k === KIND.truck || k === KIND.truck18 || k === KIND.tractor) n++;
+      }
+      return n / 40000;
+    };
+    const base = lorries(-1);
+    expect(lorries(0)).toBe(0);
+    expect(lorries(0.06) / base).toBeGreaterThan(2.3);
+    expect(lorries(0.06) / base).toBeLessThan(4);
+    expect(lorries(0.9)).toBeLessThan(base * 6.5); // capped
+  });
+
   it('falls back to the published split without logistics.json', () => {
     const mix = new Mix();
     expect(mix.daily.reduce((a, b) => a + b, 0)).toBeCloseTo(0.159, 6);

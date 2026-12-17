@@ -17,6 +17,8 @@ export interface MacroFlows {
   speed: Uint8Array;
   /** Links of the published network (Demand.src maps edited links onto them). */
   n: number;
+  /** Per link: lorries over 3.5 t in per mille of the daily flow (11 heavy class; optional). */
+  heavy?: Uint8Array;
 }
 
 export class Demand {
@@ -55,6 +57,13 @@ export class Demand {
     }
     const p = HOURLY[h0]! * (1 - f) + HOURLY[h1]! * f;
     return ((PEAK_DENSITY[L.cls[l]!] ?? 1) * p) / 1000;
+  }
+
+  /** Share of lorries over 3.5 t on link l (macro heavy class), or -1 where it is not known. */
+  heavyShare(l: number): number {
+    const m = this.src ? this.src[l]! : l;
+    const h = this.macro?.heavy;
+    return h && m >= 0 && m < h.length ? h[m]! / 1000 : -1;
   }
 
   /** Weight of link l as the next link at a junction (its flow share). */

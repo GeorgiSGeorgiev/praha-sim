@@ -256,8 +256,9 @@ export class TrafficWindow {
     return (Math.imul(key + 1, 2654435761) >>> 8) / 16777216;
   }
 
-  private pickKind(w: SimWorld): number {
-    return this.mix.pick(w.rng.next());
+  /** A kind for a vehicle appearing on link l: lorries as often as the macro heavy class has them there. */
+  private pickKind(w: SimWorld, l: number): number {
+    return this.mix.pick(w.rng.next(), this.demand.heavyShare(l));
   }
 
   /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */
@@ -288,7 +289,7 @@ export class TrafficWindow {
           : !w.window.hidden(this.pt[0]!, this.pt[2]!)
       )
         continue;
-      const kind = this.pickKind(w);
+      const kind = this.pickKind(w, l);
       const vlen = laneLength(kind);
       const room = Math.min(spacing, 30);
       if (s < vlen + IDM.s0 + 2) continue;
@@ -321,7 +322,7 @@ export class TrafficWindow {
     // rate follows the hour's demand on the road it feeds into
     if (w.rng.next() > Math.min(1, this.density(l, hour) * 400)) return;
     this.lastSource[l] = this.t;
-    const kind = this.pickKind(w);
+    const kind = this.pickKind(w, l);
     const kerb = L.lanes[l]! - 1;
     linkPoint(this.net, L, l, laneLength(kind), L.offset0[l]! + kerb * LANE_W, 0, this.pt);
     if (!w.window.hidden(this.pt[0]!, this.pt[2]!)) return;

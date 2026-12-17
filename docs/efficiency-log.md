@@ -638,3 +638,19 @@ Track whether that actually happens.
 - Helped: `links-near` with access bits for picking an e2e street; the `traffic` query rows (why, blocker slot) for probes
 - Hurt / missing: no way to A/B a sim change in the browser without temporarily patching and rebuilding; the user's "oncoming" report could not be turned into a metric that showed it
 - Setup change proposed: a `?simflags=` URL switch for sim A/B toggles in probes (not applied; needs a design)
+
+### 2026-12-17 — M5 second round — the not-done points (Auto mode)
+- Outcome: partial. Calibration 34 → 44 % (target 70 %). Lorry class, bus run-on, speeding and red-light violations with cameras: done. Sim tick 1 view over 8 ms in the clean run (was 7). Bus lanes, drink-driving and the city feed: open.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 45; large reads avoided via: the new `pp calibration` table (instead of opening calibration.json), `pp inspect` with `--columns name` for street classes, `pp stats` counters (`bus_run_on`, heavy summary)
+- Rework:
+  - Calibration: 8 rebuilds of stage 11 (about 2 min each). 4 ideas made no difference or made it worse.
+  - A pack rebuild picked up half-edited code and had to be stopped and rerun.
+  - The pedestrian fill back-off went through 4 versions before it was reverted. Perf noise of ±30 % on this PC hid whether it helped, and the agent counts showed it thinned the crowds.
+- Helped: the per-system sim breakdown in `npm run perf`; single-view `--only` runs; A/B by flipping one constant and rebuilding.
+- Hurt / missing:
+  - `pp inspect --where` silently needs its column in `--columns`.
+  - CRLF line endings in some `demand/*.py` files broke exact-text edits.
+  - Perf on the dev PC is too noisy for 1–2 ms decisions.
+- Setup change proposed: `pp inspect` adds the `--where` columns automatically (small; not applied in this session).

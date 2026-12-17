@@ -33,7 +33,7 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
     const j = V.order[V.laneStart[nk]!]!;
     if (V.v[j]! < 2) return false;
   }
-  if (V.next2[i] === -1) V.next2[i] = c.win.chooseNext(w, n, c.hour);
+  if (V.next2[i] === -1) V.next2[i] = c.win.chooseNext(w, n, c.hour, c.win.forbidOf(V, i));
   const m = V.next2[i]!;
   if (m < 0) return true;
   const mk = L.laneBase[m]! + targetLane(net, L, m, targetLane(net, L, n, V.lane[i]!));
@@ -51,7 +51,7 @@ export function overallTurn(c: EntryCtx, w: SimWorld, i: number, l: number): num
   const { V, J } = c;
   const n = V.next[i]!;
   if (n < 0) return TURN_STRAIGHT;
-  if (J.internal(n) && V.next2[i] === -1) V.next2[i] = c.win.chooseNext(w, n, c.hour);
+  if (J.internal(n) && V.next2[i] === -1) V.next2[i] = c.win.chooseNext(w, n, c.hour, c.win.forbidOf(V, i));
   const m = J.internal(n) && V.next2[i]! >= 0 ? V.next2[i]! : n;
   return J.turn(l, m);
 }

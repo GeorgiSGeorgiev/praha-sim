@@ -31,6 +31,8 @@ interface Edge {
   lb: number;
   speed: number;
   flags: number;
+  /** Heavy-vehicle access bits (network.ts ACC_*). */
+  access: number;
   removed: boolean;
   length: number;
   x: number[];
@@ -99,6 +101,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
       lb: base.lanesBwd[e]!,
       speed: base.speed[e]!,
       flags: base.edgeFlags[e]!,
+      access: base.access?.[e] ?? 0,
       removed: edgeRemoved(base, e),
       length: base.length[e]!,
       x: Array.from(base.vx.subarray(v0, v1)),
@@ -221,6 +224,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
         lb: 1,
         speed: (SPEED_KMH[ed.cls] ?? 30) / 3.6,
         flags: 0,
+        access: 0,
         removed: false,
         length: 0,
         x,
@@ -255,6 +259,7 @@ export function editNetwork(base: NetworkData, edits: readonly LineEdit[]): Netw
     lanesBwd: Uint8Array.from(edges, (E) => E.lb),
     speed: Float32Array.from(edges, (E) => E.speed),
     edgeFlags: Uint8Array.from(edges, (E) => E.flags),
+    access: Uint8Array.from(edges, (E) => E.access),
     removed: Uint8Array.from(edges, (E) => (E.removed ? 1 : 0)),
     length: Float32Array.from(edges, (E) => E.length),
     vertStart: new Uint32Array(edges.length + 1),

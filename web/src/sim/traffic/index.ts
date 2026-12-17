@@ -5,6 +5,7 @@
 // out of and into spaces keeping their agent id.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
+import { Freight } from './freight';
 import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
@@ -195,7 +196,10 @@ export class TrafficSystem implements SimSystem {
     const V = this.veh;
     if (!net || !L || !V || !this.window) return;
     if (w.tick - this.hourTick >= 50) {
-      this.hour = pragueParts(w.time).hours;
+      const pp = pragueParts(w.time);
+      this.hour = pp.hours;
+      this.window.freight ??= new Freight(w.agents.capacity);
+      this.window.freight.setTime(pp.year, pp.month, pp.day, pp.hours);
       this.hourTick = w.tick;
     }
     let t0 = performance.now();

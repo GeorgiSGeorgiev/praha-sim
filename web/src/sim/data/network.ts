@@ -17,6 +17,16 @@ export const EDGE_LINK = 64;
 /** Too narrow for kerb parking beside its moving lanes (pack/sim_network.py). */
 export const EDGE_NARROW = 128;
 
+/**
+ * Heavy-vehicle access bits per edge (`access`, section 4; pack/truck_zones.py, estimated zone
+ * polygons from truck_rules.yaml): inside the over-6 t zone, inside the over-3.5 t historic centre
+ * (Mon–Fri 08–18), on the over-12 t transit ban, non-PID buses banned.
+ */
+export const ACC_TRUCK6 = 1;
+export const ACC_TRUCK35_DAY = 2;
+export const ACC_NO_TRANSIT12 = 4;
+export const ACC_BUS_NO = 8;
+
 export interface NetworkData {
   nodeX: Float32Array;
   nodeZ: Float32Array;
@@ -31,6 +41,8 @@ export interface NetworkData {
   /** m/s */
   speed: Float32Array;
   edgeFlags: Uint8Array;
+  /** Heavy-vehicle access bits per edge (ACC_*); absent: no restriction anywhere. */
+  access?: Uint8Array;
   /** m */
   length: Float32Array;
   vertStart: Uint32Array;
@@ -72,6 +84,7 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
       Uint32Array,
     ];
   const [xz, y, vflags] = sec(s, 3) as [Int32Array, Uint16Array, Uint8Array];
+  const access = s.get(4)?.[0] as Uint8Array | undefined; // optional (files before M5 have none)
   const [nodeX, nodeZ] = xzToMetres(nodeXz);
   const [vx, vz] = xzToMetres(xz);
   const speed = new Float32Array(speedKmh.length);
@@ -91,6 +104,7 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
     lanesBwd,
     speed,
     edgeFlags,
+    ...(access ? { access } : {}),
     length,
     vertStart,
     vx,

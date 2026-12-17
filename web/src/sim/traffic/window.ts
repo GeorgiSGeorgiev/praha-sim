@@ -10,6 +10,8 @@ import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
 import { ARTIC_LEN, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
+import { BAN, Freight } from './freight';
+import { pickTurn, SINK } from './turns';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
@@ -28,8 +30,7 @@ export function carLane0(net: NetworkData, L: Links, l: number): number {
   return net.edgeFlags[l >> 1]! & EDGE_TRAM && L.lanes[l]! >= 2 ? 1 : 0;
 }
 
-/** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
-export const SINK = -2;
+export { SINK };
 /** The longest road vehicle (m): an articulated lorry straddling a node reaches this far back into the link. */
 const MAX_LEN_M = ARTIC_LEN;
 const SPAWN_TRIES = 3;
@@ -64,6 +65,8 @@ export class TrafficWindow {
   private thinned = 0;
   private sourced = 0;
   private turn = 0;
+  /** Lorry permits for the truck zones (made with the first vehicle). */
+  freight: Freight | null = null;
   /** Trailers of articulated lorries (made with the first one). */
   hitches: Hitches | null = null;
   /** Per road class: how many hidden vehicles to thin this tick. */
@@ -127,36 +130,24 @@ export class TrafficWindow {
     return all === 1;
   }
 
-  /** Next link at the end of l, weighted by flow; SINK at a sink (edge of the network, dead end). */
-  chooseNext(w: SimWorld, l: number, hour: number): number {
-    const L = this.L;
-    const node = L.to[l]!;
-    if (this.net.nodeFlags[node]! & NODE_BOUNDARY) return SINK;
-    // streets that end in a dead end are taken only when there is no other way on: cars drove into
-    // them and stood at the end with a queue behind (user 2026-12-09)
-    let total = 0;
-    let open = 0;
-    for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
-      const m = L.outList[k]!;
-      if (m === (l ^ 1)) continue;
-      const wgt = this.demand.turnWeight(m, hour);
-      total += wgt;
-      if (!this.dead[m]) open += wgt;
-    }
-    if (total <= 0) {
-      // dead end: the vehicle leaves there (a garage, a yard, a car park). Before 2026-12-03 bigger
-      // roads turned back on the spot, which looked like cars reversing (user item 7).
-      return SINK;
-    }
-    const skipDead = open > 0;
-    let r = w.rng.next() * (skipDead ? open : total);
-    for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
-      const m = L.outList[k]!;
-      if (m === (l ^ 1) || (skipDead && this.dead[m])) continue;
-      r -= this.demand.turnWeight(m, hour);
-      if (r <= 0) return m;
-    }
-    return SINK;
+  /**
+   * Next link at the end of l, weighted by flow; SINK at a sink (edge of the network, dead end).
+   * `forbid`: access bits the vehicle may not enter (freight.ts); with no allowed way on it takes
+   * any (Freight.forcedIn).
+   */
+  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0): number {
+    if (this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) return SINK;
+    const fb = this.net.access ? forbid : 0;
+    const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb);
+    if (n !== SINK || !fb) return n;
+    const any = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, 0);
+    if (any >= 0) this.freight!.forcedIn++;
+    return any;
+  }
+
+  /** The access bits vehicle i may not enter now (freight.ts; 0 for most). */
+  forbidOf(V: Vehicles, i: number): number {
+    return this.freight ? this.freight.forbid(V.kind[i]!, V.slot[i]!) : 0;
   }
 
   /** Window revision the link list was collected for (the list only changes with the window). */
@@ -393,6 +384,8 @@ export class TrafficWindow {
     if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
     // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
     w.obstacles.update(slot);
+    this.freight ??= new Freight(w.agents.capacity);
+    if (BAN[kind]) this.freight.admit(slot, kind, this.net.access?.[l >> 1] ?? 0, w.rng.next());
     if (kind === KIND.tractor) {
       this.hitches ??= new Hitches(w.agents.capacity);
       this.hitches.attach(w, owner, slot);
@@ -405,6 +398,16 @@ export class TrafficWindow {
   }
 
   stats(): Record<string, number> {
-    return { windowLinks: this.listN, spawned: this.spawned, sourced: this.sourced, thinned: this.thinned };
+    const f = this.freight;
+    return {
+      windowLinks: this.listN,
+      spawned: this.spawned,
+      sourced: this.sourced,
+      thinned: this.thinned,
+      lorriesBarred: f?.admitted ?? 0,
+      lorryPermits: f?.permits ?? 0,
+      lorriesForcedIn: f?.forcedIn ?? 0,
+      trailers: this.hitches?.attached ?? 0,
+    };
   }
 }

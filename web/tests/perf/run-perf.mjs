@@ -159,6 +159,17 @@ try {
                   simMs: sim ? sim.tickMs : null,
                   simMax: sim ? sim.tickMsMax : null,
                   agents: sim ? sim.agents : null,
+                  // ms per sim system (and traffic's phases) when the slowest views need a breakdown
+                  sys: sim?.systems
+                    ? Object.fromEntries(
+                        Object.entries(sim.systems).map(([k, v]) => [
+                          k,
+                          Object.fromEntries(
+                            Object.entries(v).filter(([n, x]) => /^ms/.test(n) && typeof x === 'number'),
+                          ),
+                        ]),
+                      )
+                    : null,
                 });
               }
             };
@@ -195,6 +206,14 @@ for (const r of results) {
     console.log(
       `| ${r.id} | ${r.tier} | ${f(r.p95)} | ${f(r.mean)} | ${r.calls} | ${(r.tris / 1e6).toFixed(2)} M | ${r.byLod.join('/')} | ${f(r.heapMB, 0)} | ${f(r.simMs, 2)} (${f(r.simMax, 1)}) | ${r.agents ?? '–'} |`,
     );
+}
+const slow = results.filter((r) => r.id !== '_session' && !r.skipped && r.sys && r.simMs > 6);
+if (slow.length) console.log('\nsim ms by system (views over 6 ms):');
+for (const r of slow) {
+  const parts = Object.entries(r.sys).flatMap(([k, v]) =>
+    Object.entries(v).map(([n, x]) => `${n === 'ms' ? k : `${k}.${n.slice(2)}`} ${f(x, 2)}`),
+  );
+  console.log(`  ${r.id}: ${parts.join(', ')}`);
 }
 for (const s of results.filter((r) => r.id === '_session')) {
   console.log(

@@ -48,6 +48,14 @@ export class Agents {
   /** A jump is waiting for its seeded snapshot: presence stays 0 (landT = landing time, 0 in flight). */
   private seeding = false;
   private landT = 0;
+  /**
+   * The snapshot tick when the real view was first sent after landing (0: not yet). The fade-in waits
+   * for two ticks after it: until then the worker spawns by the pinned destination view, whose ground
+   * heights were guessed before the destination's terrain loaded, so parts of the real view could
+   * still count as hidden (CI pan test: 45 people and cars spawned unfaded in the lower half of the
+   * view during a 1.4 s frame stall right after landing, 2026-12-17).
+   */
+  private viewTick = 0;
   /** When the post-jump fade-in started. */
   private fadeInT = -Infinity;
 
@@ -114,7 +122,8 @@ export class Agents {
     if (
       this.seeding &&
       this.landT &&
-      (sim.tick >= this.jumpTick + SEED_TICKS || now - this.landT > SEED_WAIT_MS)
+      ((sim.tick >= this.jumpTick + SEED_TICKS && this.viewTick > 0 && sim.tick >= this.viewTick + 2) ||
+        now - this.landT > SEED_WAIT_MS)
     ) {
       this.seeding = false;
       this.fadeInT = now;
@@ -124,7 +133,10 @@ export class Agents {
       : this.seeding
         ? 0
         : Math.min(1, (now - this.fadeInT) / 1000 / JUMP_IN_S);
-    if (sim.due(now)) sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
+    if (sim.due(now)) {
+      sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
+      if (!this.pinned && this.seeding && this.landT && !this.viewTick) this.viewTick = Math.max(1, sim.tick);
+    }
     sim.update(now);
     const frameS = this.lastNow ? Math.min((now - this.lastNow) / 1000, 0.25) : 0;
     this.lastNow = now;
@@ -152,6 +164,7 @@ export class Agents {
     this.jumpTick = this.sim.tick;
     this.seeding = true;
     this.landT = 0;
+    this.viewTick = 0;
     this.sim.jump(this.pinned);
   }
 

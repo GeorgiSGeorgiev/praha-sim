@@ -13,6 +13,7 @@ import { FLAG_DRAPE, FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from
 const PARK_SAMPLE_M = 1.8;
 import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
+import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
 import { LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
 import { MOUTHS } from '../tiles/portal-mask';
@@ -46,6 +47,11 @@ function inMouth(x: number, z: number, len: number): boolean {
  * river under a deck.
  */
 const DIP_MAX_M = 2.5;
+/**
+ * Agents are drawn only within this of the view frustum (m): the margin covers a body reaching into
+ * view and a shadow cast into it by a low sun (a 3.5 m truck at 5° throws one ~40 m long).
+ */
+const CULL_MARGIN_M = 45;
 import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
 import { t3Shape, tram52Shape } from './tram-shapes';
 import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
@@ -300,6 +306,8 @@ export class AgentLayer {
    * drawn terrain height (NaN where no tile is loaded) for draped agents. `agentDt`: agent seconds
    * since the last frame (0 while paused), for the walk cycle.
    */
+  private readonly cull = new AgentCull();
+
   update(
     sim: SimClient,
     camera: THREE.PerspectiveCamera,
@@ -329,6 +337,8 @@ export class AgentLayer {
     const { draw, modelDist } = this.opts;
     const detailDist = modelDist * DETAIL_SHARE;
     const P = this.ped;
+    const cull = this.cull;
+    cull.set(camera);
     let np = 0;
     for (let s = 0; s < sim.n; s++) {
       if (!sim.id[s]) continue;
@@ -343,6 +353,7 @@ export class AgentLayer {
       const x = sim.pos[o]!;
       const z = sim.pos[o + 2]!;
       if (Math.abs(x - cx) > draw || Math.abs(z - cz) > draw) continue;
+      if (!cull.near(x, z, CULL_MARGIN_M)) continue;
       const fl = sim.flags[s]!;
       let y = sim.pos[o + 1]!;
       if (fl & FLAG_DRAPE) {

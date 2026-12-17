@@ -628,3 +628,13 @@ Track whether that actually happens.
 - Helped: a per-mode steep-segment counter in the 14_pack report made map-wide checks one `pp stats` call
 - Hurt / missing: the lens dump cannot say which rule baked a vertex height; a `pp` probe for network edge and transit shape heights near a point would have found the `meet_at_nodes` DEM vertex at once
 - Setup change proposed: `pp sim-heights -- "x,z,r"` printing network and transit vertices with flags near a point
+
+### 2026-12-17 — M5 — Logistics, enforcement, accidents, utility vehicles (Auto mode) + 3 user traffic notes
+- Outcome: partial — done-when criterion met (e2e stop in 172 s ≤ 480 s); Parts 1, 3, 5, 6, 7 done, Part 4 partly, Part 2 (macro calibration) not started; user notes: bridge-over-train and kerb-lane entry fixed, the oncoming-lane note fixed in code but not reproduced by a probe
+- Main session tokens / cost: n/a
+- Subagents: gis-pipeline × 1 (grading/steps split), fact-researcher (M5 facts; counts in earlier context)
+- Files read (approx.): 60; large reads avoided via: `pp stats` counters (`high_deck_vertices`, `truck_zone_edges`), sim queries (`traffic`, `links-near`, `link:`), probes in the scratchpad
+- Rework: the perf runner's own preview port was taken (used `--base`); the first perf run had stalls from concurrent builds (rerun); a lorry's stop scene ended when the camera moved away (scenes now end out of view only for crashes); a test asserted on a car still fading out
+- Helped: `links-near` with access bits for picking an e2e street; the `traffic` query rows (why, blocker slot) for probes
+- Hurt / missing: no way to A/B a sim change in the browser without temporarily patching and rebuilding; the user's "oncoming" report could not be turned into a metric that showed it
+- Setup change proposed: a `?simflags=` URL switch for sim A/B toggles in probes (not applied; needs a design)

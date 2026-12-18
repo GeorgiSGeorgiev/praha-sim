@@ -1,5 +1,5 @@
-"""`pp` command-line entry point: build, stats, inspect, publish, fetch, fetch-index, validate-curated,
-check-coords."""
+"""`pp` command-line entry point: build, stats, inspect, net-audit, publish, fetch, fetch-index,
+validate-curated, check-coords."""
 
 from __future__ import annotations
 
@@ -93,6 +93,12 @@ def _cmd_steps_near(args: argparse.Namespace) -> int:
     from .pack.step_probe import near
 
     return near(_ctx(args), args.point, args.radius)
+
+
+def _cmd_net_audit(args: argparse.Namespace) -> int:
+    from .roads.netaudit import run
+
+    return run(_ctx(args), args.top)
 
 
 def _cmd_publish(args: argparse.Namespace) -> int:
@@ -237,6 +243,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     ca.add_argument("--area", choices=areas, default="pilot")
     ca.set_defaults(func=_cmd_calibration)
+
+    na = sub.add_parser("net-audit", help="car-network faults of 06_roads (doubled paths, gaps, kinks)")
+    na.add_argument("--area", choices=areas, default="pilot")
+    na.add_argument("--top", type=int, default=20, help="worst places listed per fault")
+    na.set_defaults(func=_cmd_net_audit)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

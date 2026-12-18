@@ -189,6 +189,9 @@ def road_attributes(df: pd.DataFrame) -> pd.DataFrame:
     out["class_id"] = hw.map(CLASS_ID).fillna(0).astype(int)
     out["link"] = hw.str.endswith("_link")
     out["oneway"] = [oneway_code(o, h, j) for o, h, j in zip(df["oneway"], hw, df["junction"], strict=True)]
+    out["roundabout"] = (
+        df["junction"].astype("string").str.lower().isin(["roundabout", "circular"]).fillna(False)
+    )
     kmh = df["maxspeed"].map(parse_maxspeed)
     default = hw.map(DEFAULT_KMH).fillna(URBAN_KMH)
     out["speed_source"] = np.where(kmh.notna(), "tag", "default")

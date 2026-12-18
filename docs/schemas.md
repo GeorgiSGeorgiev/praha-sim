@@ -389,7 +389,15 @@ The same file has layer `roof_faces`: PolygonZ (absolute Z, Bpv) with building_i
 | `ways` | Every OSM highway line within the area + 100 m, for rendering: osm_id, highway, name, drivable, area, width_m, width_estimate, bridge, tunnel, layer, surface, crossing_kind (0 not a crossing; for highway footway / path / cycleway tagged `footway`, `path` or `cycleway` = `crossing`: 1 `crossing=traffic_signals`, 2 marked: `zebra`, `marked`, `uncontrolled` or `crossing:ref=zebra`, 3 unmarked, `no`, `informal` or untagged) |
 | `rail` | rail, tram, subway, light_rail, funicular, narrow_gauge, monorail: osm_id, railway, name, service, bridge, tunnel, layer |
 
-The graph extent is the area + 1 km. Not in M1: turn restrictions and lane connectivity (M4), and the Prague truck-ban zone (a curated fact, M5).
+The graph extent is the area + 1 km. **Network cleanup (M6b, `roads/cleanup.py`, counted in the report under `network_fixes`)**, on the merged edges before the strong-component prune:
+- *doubled paths*: an edge with ≥ 70 % of its length within 4 m of a parallel (≤ 20°, one-ways in opposite directions are never parallel) edge at the same level (bridge, tunnel, layer) is dropped if it is dead-ended (`stubs_dropped`); if it is connected at both ends (within 4 m when ≤ 80 m long, else within 3 m) the one with fewer tags of a pair is dropped when a detour of ≤ 1.5 × its length + 15 m still joins its ends in each direction it allows (`doubles_merged`, else `doubles_kept_no_detour`);
+- *false dead ends*: a dead end of a non-service edge is joined to the nearest car edge at the same level that does not touch it, if the gap is < 4 m (in front of it, or < 1.5 m anywhere) or the names match within 12 m (≤ 60° off straight ahead); the target edge is split at the point unless it is within 2 m of its end node (`gaps_snapped_near`, `gaps_snapped_name`, `edges_split_for_snaps`). A gap stays (`gaps_blocked`) when an OSM barrier (point or line) lies within 1 m of it or a footway, path, cycleway, steps or pedestrian way starts at the dead end;
+- *orphans*: `orphan_edges_before_pruning` counts edges outside the largest connected piece (the prune drops them; they remain in `ways` for drawing);
+- after the prune, *kinked junction approaches*: on an edge with a vertex turning > 25° within 10 m of a node with ≥ 3 edge ends (not a roundabout), the vertices within 10 m of that node are dropped as far as the line moves ≤ 2.5 m (`kink_vertices_removed`).
+
+The drawn `ways` layer is not changed by the cleanup. `pp net-audit --area A [--top N]` prints the remaining faults of each kind with scene coordinates (`roads/netaudit.py`, checks in `roads/netcheck.py`), plus drivable drawn ways that no graph edge follows (`drawn_only_drivable_ways`: pruned one-way pieces, private service roads and the like, which cars never use).
+
+Not in M1: turn restrictions and lane connectivity (M4), and the Prague truck-ban zone (a curated fact, M5).
 
 **07_landuse** writes `landuse.gpkg`, clipped to the area + 100 m. Shared class ids (`kind`):
 

@@ -3,7 +3,8 @@
 The graph is the largest strongly connected component of the car-drivable ways in the read extent
 (area + READ_MARGIN), clipped to the area + GRAPH_BUFFER and pruned again; `area_edges_pruned` counts
 edges inside the area that could not stay (dead-end one-ways, private loops).
-Turn restrictions and GTFS-based transit topology come in M4. Columns: docs/schemas.md.
+Before the prune, roads/cleanup.py drops doubled paths and snaps false dead ends; after it, kinked
+junction approaches are simplified (M6b). Columns: docs/schemas.md.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from ..context import Context, StageReport
 from ..crs import gdf_to_5514, geoms_to_5514
 from ..ids import stable_ids
 from ..io import write_layer
+from ..roads import cleanup, netcheck
 from ..roads.attrs import drivable_mask, flip_side, merge_key, road_attributes
 from ..roads.graph import chain_coords, coord_keys, key_lonlat, merge_degree2, split, strong_component
 
@@ -30,6 +32,7 @@ GRAPH_BUFFER = 1000.0  # graph = SCC edges touching the area buffered by this
 RENDER_BUFFER = 100.0
 TRAM_SNAP_M = 4.0  # an edge carries tram tracks if >= half of it lies within this of a tram track
 RENDER_ATTRS = ("width_m", "width_estimate", "bridge", "tunnel", "layer", "surface", "crossing_kind")
+PATH_KINDS = ("pedestrian", "footway", "path", "cycleway", "steps", "bridleway")  # keep a dead end closed
 RAIL_KINDS = {"rail", "tram", "subway", "light_rail", "funicular", "narrow_gauge", "monorail"}
 
 
@@ -40,6 +43,23 @@ def fetch(ctx: Context):
 def _signals(path, bbox) -> np.ndarray:
     pts = osm.read(path, "points", bbox, where="highway = 'traffic_signals'", to_5514=False)
     return coord_keys(shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy()))
+
+
+def _closures(path, bbox, lines: gpd.GeoDataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Barrier points and lines, and non-car paths (EPSG:5514): a gap they mark is not snapped."""
+    pts = osm.read(path, "points", bbox, where="barrier IS NOT NULL")
+    bl = lines[lines["barrier"].notna()]
+    walk = lines[lines["highway"].isin(PATH_KINDS)]
+    barriers = np.r_[pts.geometry.to_numpy(), geoms_to_5514(bl.geometry.to_numpy())]
+    return barriers, geoms_to_5514(walk.geometry.to_numpy())
+
+
+def clean_network(edges: gpd.GeoDataFrame, barriers, paths) -> tuple[gpd.GeoDataFrame, dict]:
+    """Doubled paths and false dead ends (before the strong-component prune)."""
+    edges, a = cleanup.drop_doubles(edges)
+    edges, b = cleanup.snap_gaps(edges, barriers, paths)
+    orphan = ~netcheck.components(edges["u_key"].to_numpy(), edges["v_key"].to_numpy())
+    return edges, {**a, **b, "orphan_edges_before_pruning": int(orphan.sum())}
 
 
 def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd.GeoDataFrame, dict]:
@@ -103,6 +123,7 @@ def run(ctx: Context) -> StageReport:
     drivable = lines[drivable_mask(lines)].reset_index(drop=True)
     signals = _signals(path, bbox)
     edges, info = build_graph(drivable, signals)
+    edges, fixes = clean_network(edges, *_closures(path, bbox, lines))
     # prune on the whole read extent first, so cuts happen ~1.5 km away; then clip and prune the
     # new stubs at the clip line (far from the area) once more
     in_area = shapely.intersects(edges.geometry.to_numpy(), poly)
@@ -111,6 +132,7 @@ def run(ctx: Context) -> StageReport:
     edges = edges[in_scc]
     edges = edges[shapely.intersects(edges.geometry.to_numpy(), poly.buffer(GRAPH_BUFFER))]
     edges = edges[_scc(edges)[0]]
+    edges, kinks = cleanup.simplify_junctions(edges, edges["roundabout"].to_numpy())
     area_kept = len(area_ids & set(edges.index))
     pruned_in_area = len(area_ids) - area_kept
     edges = edges.reset_index(drop=True)
@@ -266,5 +288,6 @@ def run(ctx: Context) -> StageReport:
             for k, v in rail.assign(l=rail.geometry.length).groupby("railway")["l"].sum().items()
         },
         "edges_by_class": edges["highway"].value_counts().sort_index().to_dict(),
+        "network_fixes": {**fixes, **kinks},
     }
     return rep

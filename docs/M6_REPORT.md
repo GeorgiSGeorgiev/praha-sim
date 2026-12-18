@@ -23,7 +23,7 @@ Budgets:
 ### Done-when criteria
 | Criterion | Target | Result |
 |---|---|---|
-| Fire e2e | fire → units by travel time from real stations → corridor → out → repaired | **Pass** (`sim.spec.ts`; CI runs 50315217274 and 50324642934 green) |
+| Fire e2e | fire → units by travel time from real stations → corridor → out → repaired | **Pass** (`sim.spec.ts`; CI run 50343876931 on 817d7d0, first attempt, 12 cars made way; earlier runs passed only on retry, see §5) |
 | Flood IoU per scenario | reported; Q20 and Q100 ≥ 0.6 | Reported (table below); **Q100 without barriers 0.51: miss** |
 
 ### Flood IoU (pilot, model against the official IPR lines, CC BY 4.0)
@@ -96,4 +96,11 @@ The first version drew 203k 5 m cell instances at Q100. From far away these were
 - The sim tick is over 8 ms in 2 of 25 views.
 
 ## 5. CI
-The flood and event-menu e2e first ran inside `sim.spec.ts`, and that job grew from 8.3 to 11.4 min. They now live in `events.spec.ts`, which is its own matrix job (`deploy.yml`), so the sim job is back to about 8 min.
+The flood and event-menu e2e first ran inside `sim.spec.ts`, and that job grew from 8.3 to 11.4 min. They now live in `events.spec.ts`, which is its own matrix job (`deploy.yml`), so the sim job is back to about 8 min (7.7 min on 817d7d0).
+
+The fire e2e was flaky on CI: its first attempt failed the corridor check on the last three runs, and the retry passed. The cause was in the test, not the sim:
+- The lorry test before it leaves the clock paused elsewhere.
+- The traffic wait counted cars around the window's camera, which lags the `look`, so it passed at once on the old cars.
+- The units then met no one in their 24 s trip from Sokolská. That trip passes in about 1.5 s real at 16×.
+
+The test now runs the clock until more than 20 moving vehicles are within 300 m of the fire. It also reads a cumulative count of cars that began to make way (`traffic.madeWay`) instead of sampling the current one.

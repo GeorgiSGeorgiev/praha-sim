@@ -700,6 +700,7 @@ Track whether that actually happens.
   - The puddle radius was NaN after `setTimeOfDay` jumped the clock back.
   - Events did nothing while paused (signals and road lookup were set only when dt > 0).
   - The flood e2e read the main-thread event and the metro list one tick too early: polls now.
+  - The fire e2e was flaky on CI (first attempt failed, retry passed), which hid behind "green" runs until I read the logs. Two pushes: a cumulative corridor counter, then a traffic wait near the fire instead of near the camera. Lesson: check CI logs for `retry #1`, not only the run's conclusion.
 - Helped: the gis-pipeline agent ran the flood model in parallel with the web work; the shared grid network for event unit tests.
 - Hurt / missing: the plan set the IoU target against "without barriers" before anyone checked what the official lines assume; a 5-minute model check first would have set the right target.
 - Setup change proposed: none.

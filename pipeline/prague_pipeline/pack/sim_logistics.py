@@ -43,8 +43,22 @@ def _season(r: dict) -> list[str] | None:
 EMERGENCY_TYPES = ("fire_station", "volunteer_fire", "ambulance_base", "hospital_er")
 
 
-def _emergency(stations: list[dict], rules: list[dict]) -> dict:
-    """Stations the worker dispatches from, and the rules' numbers (each keeps its estimate flag)."""
+def _metro(protection: list[dict]) -> list[dict]:
+    """Metro stations of flood_protection.yaml: where they are and whether they close before a flood."""
+    out = []
+    for r in protection:
+        if r.get("type") != "metro_gate":
+            continue
+        s = _site(r)
+        if s:
+            s["closes"] = bool(r.get("closes_before_flood"))
+            out.append(s)
+    return out
+
+
+def _emergency(stations: list[dict], rules: list[dict], protection: list[dict] | None = None) -> dict:
+    """Stations the worker dispatches from, the rules' numbers (each keeps its estimate flag) and,
+    since M6 Part 5, the metro stations the flood closes (flood_protection.yaml)."""
     placed = []
     for r in stations:
         if r.get("type") not in EMERGENCY_TYPES:
@@ -64,6 +78,7 @@ def _emergency(stations: list[dict], rules: list[dict]) -> dict:
             for r in rules
             if r.get("type") == "rule"
         },
+        "metro": _metro(protection or []),
     }
 
 
@@ -73,6 +88,7 @@ def build_json(
     enforcement: list[dict],
     stations: list[dict] | None = None,
     rules: list[dict] | None = None,
+    protection: list[dict] | None = None,
 ) -> tuple[bytes, dict]:
     """Pure: the file's bytes and counts from the curated records."""
     hourly, mix = {}, None
@@ -103,7 +119,7 @@ def build_json(
         "sites": placed,
         "rates": rates,
         "probabilities": probs,
-        "emergency": _emergency(stations or [], rules or []),
+        "emergency": _emergency(stations or [], rules or [], protection),
     }
     # (YAML dates become strings)
     data = json.dumps(doc, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
@@ -127,4 +143,5 @@ def build() -> tuple[bytes, dict]:
         load_curated("enforcement"),
         load_curated("emergency_stations"),
         load_curated("emergency_rules"),
+        load_curated("flood_protection"),
     )

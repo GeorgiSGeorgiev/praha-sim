@@ -24,6 +24,7 @@ KIND_TRANSIT = 3
 KIND_MACRO = 4
 KIND_PEDS = 5
 KIND_FIRE = 6
+KIND_FLOOD = 7
 
 DTYPES: dict[int, np.dtype] = {
     1: np.dtype("<u1"),

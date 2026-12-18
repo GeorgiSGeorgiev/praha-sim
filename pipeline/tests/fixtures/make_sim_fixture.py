@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from prague_pipeline.pack.binfmt import decode_container
+from prague_pipeline.pack.sim_flood import encode as encode_flood
 from prague_pipeline.pack.sim_heights import DRAPE, V_DECK, V_UNDER, to_u16
 from prague_pipeline.pack.sim_network import encode as encode_network
 from prague_pipeline.pack.sim_peds import encode as encode_peds
@@ -160,6 +161,28 @@ def peds() -> bytes:
     )
 
 
+def flood() -> bytes:
+    """3 steps, 2 stations, 3 wet cells in a 4 x 5 grid, 2 road and 1 walk edge, one mobile barrier."""
+    wse = to_u16(np.array([[190.0, 191.0, 192.0], [189.5, 190.5, 191.5]]))  # station-major
+    cells = (
+        np.array([4, 5, 11]),
+        to_u16(np.array([190.0, 190.5, 191.0])),
+        np.array([0, 1, 1]),
+        np.array([0, 1500, 3000]),
+        np.array([0, 65535, 6000]),
+    )
+    return encode_flood(
+        [1, 3, 2, 3, 500, -1000, 2000, 4, 5, 2, 1, 1],
+        np.array([1500, 3000, 6000]),
+        np.array([[100, -200], [300, -500]]),
+        wse,
+        cells,
+        (np.array([2000, 65535]), np.array([65535, 65535])),
+        (np.array([1000]), np.array([4000])),
+        (np.array([0, 3]), np.array([[0, 0], [100, 0], [200, 50]]), to_u16(np.array([194.5])), np.array([1])),
+    )
+
+
 def expected(blob: bytes) -> dict:
     kind, sections = decode_container(blob)
     return {
@@ -180,5 +203,9 @@ if __name__ == "__main__":
     (HERE / "peds_fixture.bin.gz").write_bytes(pd_)
     text = json.dumps({"peds": expected(pd_)}) + "\n"
     (HERE / "peds_fixture.json").write_text(text, encoding="utf-8", newline="\n")
+    fl = flood()
+    (HERE / "flood_fixture.bin.gz").write_bytes(fl)
+    text = json.dumps({"flood": expected(fl)}) + "\n"
+    (HERE / "flood_fixture.json").write_text(text, encoding="utf-8", newline="\n")
     sizes = f"{len(net)} and {len(tr)} bytes"
     print(f"wrote network_fixture.bin.gz and transit_fixture.bin.gz ({sizes}), sim_fixture.json")

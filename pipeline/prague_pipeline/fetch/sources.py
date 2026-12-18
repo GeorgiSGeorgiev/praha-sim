@@ -66,6 +66,19 @@ IPR_TREES_WHERE = "kod_vp = 71"  # coded value 71 = "Strom" (single tree); the l
 # kod_drevin: 1 conifer, 2 broadleaf, 3 fruit, 4 mixed
 IPR_TREES_FIELDS = ["objectid", "kod_drevin", "id_strom"]
 
+# IPR flood layers (M6, 12_flood), CC BY 4.0: flood lines of the Vltava and Berounka at Q5/Q20/Q50/Q100
+# (2009 operational maps, no barriers), the observed June 2013 extent and the flood-protection lines.
+IPR_FLOOD_LAYERS = {
+    "q5": "TIV_CUR_TIV_VDS_ZAPL_VLT_Q5_P",
+    "q20": "TIV_CUR_TIV_VDS_ZAPL_VLT_Q20_P",
+    "q50": "TIV_CUR_TIV_VDS_ZAPL_VLT_Q50_P",
+    "q100": "TIV_CUR_TIV_VDS_ZAPL_VLT_Q100_P",
+    "e2013": "TIV_CUR_TIV_VDS_ZAPLAVA_2013_P",
+    "ppo": "TIV_CUR_TIV_VDS_PPO_L",  # fields druh, typ (2 = mobile, inferred), navrh_q (100 or 2002)
+}
+IPR_FLOOD_FIELDS = {"ppo": ["objectid", "druh", "typ", "navrh_q"]}
+IPR_FLOOD_QUERY = "ipr_flood v1"  # listed so the CI data/raw cache key changes
+
 # --- OpenStreetMap via Geofabrik (ODbL 1.0, "© OpenStreetMap contributors") ----------------------
 OSM_DATE = "261101"  # Geofabrik keeps 1st-of-month extracts for ~3 months, then use `latest`
 OSM_BASE = "https://download.geofabrik.de/europe/czech-republic/praha/"
@@ -170,6 +183,18 @@ def ipr_trees(bbox_5514: tuple[float, float, float, float]) -> Remote:
     url = query_url(IPR_TREES_LAYER, bbox_5514, IPR_TREES_FIELDS, where=IPR_TREES_WHERE)
     tag = hashlib.sha1(url.encode()).hexdigest()[:10]
     return Remote(url, f"trees_{tag}.geojson", pinned=False)
+
+
+def ipr_flood(name: str, bbox_5514: tuple[float, float, float, float]) -> Remote:
+    """Paged GeoJSON query of one IPR flood layer (IPR_FLOOD_LAYERS key) for the bbox."""
+    import hashlib
+
+    from .arcgis import query_url
+
+    layer = f"https://mp.iprpraha.cz/arcgis/rest/services/Hosted/{IPR_FLOOD_LAYERS[name]}/FeatureServer/0"
+    url = query_url(layer, bbox_5514, IPR_FLOOD_FIELDS.get(name, ["objectid"]))
+    tag = hashlib.sha1(url.encode()).hexdigest()[:10]
+    return Remote(url, f"flood_{name}_{tag}.geojson", pinned=False)
 
 
 # --- Wikidata (CC0), free public SPARQL endpoint: items with coordinates in the area box ---------

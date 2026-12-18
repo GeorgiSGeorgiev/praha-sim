@@ -104,7 +104,7 @@
     licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
     data_date: "source maps 2009; catalogue item republished 2026-11-20"
     url_status: "200 (layer metadata and a GeoJSON query answered 2026-12-18)"
-    accounts_for_barriers: "not stated; the layer description says nothing about barriers. The 2009 maps predate the completed barrier system (last section approved 2013), so treat it as an unprotected flood line (inference)."
+    accounts_for_barriers: "not stated; the layer description says nothing about barriers. The 2009 maps predate the completed barrier system (last section approved 2013), so treat it as an unprotected flood line (inference). Model check (12_flood, 2026-12-18): the lines match the pilot model far better with the barriers standing (IoU 0.88) than without (0.51); Troja, Karlín and Holešovice are drawn dry, so the lines most likely assume the protection (inference, overrides the guess above)."
     usable: true
   sources:
     - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q100_P/FeatureServer", title: "IPR Praha: Záplavové území (Q100) service", accessed: 2026-12-18 }

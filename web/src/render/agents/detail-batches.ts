@@ -29,6 +29,9 @@ import {
   OPT_CARGO,
   OPT_COMPACTOR,
   OPT_FLATBED,
+  OPT_LADDER,
+  OPT_TANK,
+  fireShape,
   OPT_GRITTER,
   OPT_POLICE,
   policeParts,
@@ -55,6 +58,7 @@ export type DetailKey =
   | 'car'
   | 'van'
   | 'rigid'
+  | 'fire'
   | 'truck35'
   | 'tractor'
   | 'trailer'
@@ -86,6 +90,7 @@ export function detailBatches(capacity: number): DetailBatches {
     car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
     van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
     rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
+    fire: new ModelBatch(cap, 'agents-d-fire', fireShape()),
     truck35: new ModelBatch(cap, 'agents-d-truck35', lightTruckShape(L(KIND.truck35))),
     tractor: new ModelBatch(cap, 'agents-d-tractor', tractorShape(L(KIND.tractor))),
     trailer: new ModelBatch(cap, 'agents-d-trailer', trailerShape(L(KIND.trailer))),
@@ -126,6 +131,8 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.garbage, D.rigid, OPT_COMPACTOR | OPT_BEACON);
   set(KIND.gritter, D.rigid, OPT_GRITTER | OPT_BLADE | OPT_BEACON);
   set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
+  set(KIND.fireEngine, D.fire, OPT_TANK);
+  set(KIND.ladder, D.fire, OPT_LADDER);
   set(KIND.truck35, D.truck35);
   set(KIND.tractor, D.tractor);
   set(KIND.trailer, D.trailer);

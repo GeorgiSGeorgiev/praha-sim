@@ -4,7 +4,7 @@
 // faster than the agents move), and open a crash scene (scenes.ts). A crash is either a rear-end
 // (a moving vehicle close behind its lane leader: both stop) or a single vehicle (a kerb, a post).
 import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../../core/clock';
-import { KIND } from '../kinds';
+import { KIND, isUnitKind } from '../kinds';
 import { hashString, Rng } from '../../core/rng';
 import type { SimWorld } from '../world';
 import { INC_CRASH } from '../incidents';
@@ -34,7 +34,7 @@ const MIN_V = 4;
 
 /** Kinds that never crash here (scene units, transit, the trailer that follows its tractor). */
 function eligible(kind: number): boolean {
-  return kind !== KIND.police && kind !== KIND.tow && kind !== KIND.ambulance && kind !== KIND.trailer;
+  return !isUnitKind(kind) && kind !== KIND.trailer;
 }
 
 export class Accidents {

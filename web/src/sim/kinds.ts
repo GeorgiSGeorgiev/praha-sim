@@ -50,6 +50,9 @@ export const KIND = {
   police: 77,
   tow: 78,
   ambulance: 79,
+  // M6 fire service: the pumper-tanker (CAS) and the aerial ladder (AZ / AP)
+  fireEngine: 80,
+  ladder: 81,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -105,6 +108,9 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.police]: look(4.7, 1.8, 1.5, 0xc7cbcf),
   [KIND.tow]: look(8.0, 2.55, 3.1, 0xe0b21c),
   [KIND.ambulance]: look(6.0, 2.05, 2.7, 0xf1f1ee),
+  // HZS red, no lettering (typical sizes: a CAS 20 on a two-axle chassis, a ladder on a three-axle one)
+  [KIND.fireEngine]: look(8.5, 2.5, 3.2, 0xb8201f),
+  [KIND.ladder]: look(10.5, 2.5, 3.5, 0xb8201f),
   [KIND.ped]: look(0.45, 0.5, 1.72, 0x6a6f78), // tourist
   21: look(0.45, 0.5, 1.74, 0x4c5d7a), // student
   22: look(0.45, 0.5, 1.76, 0x2f3238), // office worker
@@ -130,6 +136,11 @@ export const TRAILER_KINGPIN_M = 1.4;
 export const TRAILER_AXLE_M = 2.5;
 export const ARTIC_LEN =
   KIND_LOOK[KIND.tractor]!.length / 2 + FIFTH_WHEEL_M - TRAILER_KINGPIN_M + KIND_LOOK[KIND.trailer]!.length;
+
+/** Emergency and recovery units (police, tow truck, ambulance, fire engine, ladder): sent to scenes. */
+export function isUnitKind(kind: number): boolean {
+  return kind === KIND.police || kind === KIND.tow || (kind >= KIND.ambulance && kind <= KIND.ladder);
+}
 
 /** Length a vehicle of this kind takes in its lane (m): its body, or a lorry with its trailer. */
 export function laneLength(kind: number): number {

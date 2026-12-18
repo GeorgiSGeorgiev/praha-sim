@@ -120,6 +120,11 @@ export class Vehicles {
   readonly keep: Uint8Array;
   /** 1 while it steps sideways from a standstill into the next lane, round a held vehicle (stepper.ts). */
   readonly sidestep: Uint8Array;
+  /** 1: on an emergency call with blue lights (priority driving, corridor.ts). */
+  readonly blue: Uint8Array;
+  /** Tick it was last told to make way for a blue-light vehicle (corridor.ts), and its sideways offset then (m). */
+  readonly asideT: Uint32Array;
+  readonly shift: Float32Array;
   /** Driver behaviour bits RULE_* (violations.ts); 0 until assessed. */
   readonly rule: Uint8Array;
   /**
@@ -175,6 +180,9 @@ export class Vehicles {
     this.hold = new Float32Array(cap).fill(Infinity);
     this.keep = new Uint8Array(cap);
     this.sidestep = new Uint8Array(cap);
+    this.blue = new Uint8Array(cap);
+    this.asideT = new Uint32Array(cap);
+    this.shift = new Float32Array(cap);
     this.rule = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
@@ -202,6 +210,9 @@ export class Vehicles {
     this.hold[i] = Infinity;
     this.keep[i] = 0;
     this.sidestep[i] = 0;
+    this.blue[i] = 0;
+    this.asideT[i] = 0;
+    this.shift[i] = 0;
     this.rule[i] = 0;
     this.far[i] = 0;
     this.added = true;

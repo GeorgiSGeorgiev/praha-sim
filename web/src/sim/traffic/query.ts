@@ -44,6 +44,7 @@ export function nearestLink(
   if (bl < 0) return false;
   out[0] = bl;
   out[1] = bl & 1 ? L.length[bl]! - bs : bs; // the reverse link runs from the edge's far end
+  out[2] = Math.sqrt(best);
   return true;
 }
 

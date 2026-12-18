@@ -9,6 +9,7 @@ import { BAN, Freight } from './freight';
 import { Mix } from './mix';
 import { Response } from './response';
 import { ReplacementBuses } from './replace';
+import { Corridor } from './corridor';
 import { fetchLogistics, type LogisticsData } from '../data/logistics';
 import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
@@ -70,6 +71,8 @@ export class TrafficSystem implements SimSystem {
   closed: ClosedLinks | null = null;
   /** Replacement buses for trams and buses stopped by a closure (replace.ts). */
   private replace: ReplacementBuses | null = null;
+  /** Vehicles making way for blue lights (corridor.ts). */
+  private corridor: Corridor | null = null;
   private sctx: StepCtx | null = null;
   private counters = {
     insideTransit: 0,
@@ -270,6 +273,7 @@ export class TrafficSystem implements SimSystem {
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap);
     this.replace = new ReplacementBuses(net, links);
+    this.corridor = new Corridor(net, links);
     this.sctx = null;
   }
 
@@ -300,8 +304,9 @@ export class TrafficSystem implements SimSystem {
       V.farRate = h * 4 <= FAR_STEP_MAX_S ? 4 : h * 2 <= FAR_STEP_MAX_S ? 2 : 1;
       const c = this.stepCtx();
       this.closed!.sync(w, V, this.window);
+      this.corridor!.tick(w, V, this.response?.scenes.routes ?? null);
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
-      this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t);
+      this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
       this.signals!.t = this.stepper!.t;
       w.signals = this.signals;
     }
@@ -466,6 +471,9 @@ export class TrafficSystem implements SimSystem {
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),
       uturns: this.closed?.uturns ?? 0,
+      wavedBack: this.closed?.wavedBack ?? 0,
+      blueLights: this.corridor?.blues ?? 0,
+      makingWay: this.corridor?.marked ?? 0,
       busesSpawned: this.replace?.spawned ?? 0,
       busesArrived: this.replace?.arrived ?? 0,
       busesDropped: this.replace?.dropped ?? 0,

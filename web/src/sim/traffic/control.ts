@@ -25,6 +25,7 @@ import {
 } from './vehicles';
 import { SINK } from './window';
 import type { StepCtx } from './stepper';
+import { aside } from './corridor';
 
 const YIELD_ZONE_M = 35;
 /** A red-light runner goes through a red at most this old (s; estimate). */
@@ -41,6 +42,10 @@ const DEAD_END_WAIT_S = 3;
 /** A left-turner waiting at the line this long (s) clears on the amber. */
 const SNEAK_WAIT_S = 5;
 export const MAX_WAIT_S = 15;
+/** A blue-light vehicle crosses a red light or a give-way line at this speed (m/s; 10 km/h, rules). */
+export const BLUE_ENTRY_V = 2.8;
+/** ... and holds its movement through the junction from this far out (m), so others wait. */
+const BLUE_RESERVE_M = 40;
 
 /** What a lane leader keeps to: the gap (m) and the speed of what it is (vl), why, and whose slot. */
 export interface Lead {
@@ -134,6 +139,16 @@ export function leaderControl(
     stop = c.J.oncoming(l, s.eta, crit);
     sw = WHY_YIELD;
   }
+  // blue lights (§41): at a red light or a give-way line it slows to BLUE_ENTRY_V and goes on when
+  // the junction box is free for its movement (it holds the box from BLUE_RESERVE_M out)
+  let blueSlow = false;
+  if (stop && V.blue[i] && V.next[i]! >= 0) {
+    const n = V.next[i]!;
+    if (c.J.free(l, n, s.t, i, V.stopT, targetLane(c.net, L, c.J, l, n, V.lane[i]!))) {
+      stop = false;
+      blueSlow = toStop > 0;
+    }
+  }
   if (stop) {
     gap = Math.max(toStop, 0);
     vl = 0;
@@ -174,8 +189,11 @@ export function leaderControl(
       ws = -1;
     } else if (n >= 0) {
       const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
-      if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
-        const j = o[V.laneStart[nk]!]!;
+      // (a blue-light vehicle passes those making way for it)
+      let q = V.laneStart[nk]!;
+      if (V.blue[i]) while (q < V.laneStart[nk + 1]! && aside(V, o[q]!, w.tick)) q++;
+      if (q < V.laneStart[nk + 1]!) {
+        const j = o[q]!;
         gap = toEnd + V.s[j]! - V.len[j]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
         vl = V.v[j]!;
         why = WHY_NEXT;
@@ -193,7 +211,7 @@ export function leaderControl(
         toEnd < 20 &&
         c.J.entry(l) &&
         ((vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
-          !roomBeyond(c.entry, w, i, n) ||
+          (!V.blue[i] && !roomBeyond(c.entry, w, i, n)) ||
           transitAtStart(
             w,
             c.net,
@@ -229,9 +247,19 @@ export function leaderControl(
       // a vehicle on a short link inside the junction cluster is crossing it: its onward movement
       // is held all the way (it used to be reserved only on leaving, and crossing flows met it)
       const inside = c.J.internal(l);
-      if ((toEnd < 20 || inside) && (inside || !canStop || (toStop < 3 && gap - toEnd > V.len[i]! + 1)))
+      if (
+        (toEnd < 20 || inside || (V.blue[i] && toEnd < BLUE_RESERVE_M)) &&
+        (inside || !canStop || V.blue[i] || (toStop < 3 && gap - toEnd > V.len[i]! + 1))
+      )
         c.J.reserve(l, n, s.t, V.len[i]! + toEnd, v, i, targetLane(c.net, L, c.J, l, n, V.lane[i]!));
     }
+  }
+  // slowing for the red light or give-way line it crosses: a lead moving at BLUE_ENTRY_V past the line
+  if (blueSlow && toStop + 5 < gap) {
+    gap = toStop + 5;
+    vl = BLUE_ENTRY_V;
+    why = WHY_SIGNAL;
+    ws = -1;
   }
   out.gap = gap;
   out.vl = vl;

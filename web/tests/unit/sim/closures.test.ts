@@ -5,9 +5,11 @@ import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { CLOSE_CAR, REASON } from '../../../src/sim/closures';
 import { KIND } from '../../../src/sim/kinds';
+import { EDGE_ONEWAY } from '../../../src/sim/data/network';
 
-function setup(seed: number) {
+function setup(seed: number, oneWay = -1) {
   const net = grid(8, 250);
+  if (oneWay >= 0) net.edgeFlags[oneWay] = net.edgeFlags[oneWay]! | EDGE_ONEWAY;
   const w = createWorld(seed, { vehicles: 500, peds: 0 }, {}, 3000);
   const sys = new TrafficSystem();
   void sys.init(w, 0);
@@ -114,6 +116,57 @@ describe('closures', () => {
       expect(st.busesSpawned).toBe(1);
       expect(st.busesArrived).toBe(1);
       expect(busOnClosed).toBe(0);
+    },
+  );
+
+  it.each([3, 7])(
+    'a closed one-way street: the cars short of the closure are waved back out (seed %i)',
+    (seed) => {
+      // the one-way street from (1250, 1000) north to (1250, 1250)
+      const g = grid(8, 250);
+      let e = -1;
+      for (let k = 0; k < g.edgeFrom.length; k++) {
+        const a = g.edgeFrom[k]!;
+        const b = g.edgeTo[k]!;
+        if (g.nodeX[a] === 1250 && g.nodeZ[a] === 1000 && g.nodeX[b] === 1250 && g.nodeZ[b] === 1250) e = k;
+      }
+      const { w, sys, step } = setup(seed, e);
+      for (let k = 0; k < 400; k++) step();
+      const R = sys.response!;
+      R.accidents.rate.fill(0);
+      R.violations.speedingP = R.violations.redRunP = 0;
+      const l = 2 * e;
+      expect(sys.links!.valid[l + 1]).toBe(0);
+      // two cars on it, well short of where it will be closed
+      for (let k = 0; k < 20 && (sys.stats().spawnedByEditor ?? 0) < 2; k++) {
+        sys.onCommand(w, {
+          t: 'spawn',
+          kind: KIND.car,
+          x: 1251,
+          z: 1040 + 50 * (sys.stats().spawnedByEditor ?? 0),
+        });
+        step();
+      }
+      w.closures.add(REASON.waterMain, CLOSE_CAR, [1240, 1220, 1260, 1220], 5, 0);
+      step();
+      const V = sys.veh!;
+      const C = sys.closed!;
+      const ids = new Set<number>();
+      for (let i = 0; i < V.n; i++)
+        if (V.alive[i] && V.link[i] === l && V.s[i]! < C.b0[l]! - 20) ids.add(w.agents.id[V.slot[i]!]!);
+      let crossed = 0;
+      for (let k = 0; k < 400; k++) {
+        step();
+        for (let i = 0; i < V.n; i++)
+          if (V.alive[i] && V.link[i] === l && V.s[i]! > C.b0[l]! + 1 && ids.has(w.agents.id[V.slot[i]!]!))
+            crossed++;
+      }
+      let still = 0;
+      for (let i = 0; i < V.n; i++) if (V.alive[i] && V.link[i] === l && V.s[i]! < C.b0[l]!) still++;
+      expect(crossed).toBe(0);
+      expect(still).toBeLessThanOrEqual(1);
+      expect(ids.size).toBeGreaterThan(0);
+      expect(sys.stats().wavedBack).toBeGreaterThan(0);
     },
   );
 });

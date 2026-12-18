@@ -24,6 +24,11 @@ import {
   LONG_LEN_M,
 } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
+import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V } from './corridor';
+
+/** A blue-light vehicle drives up to this factor over the limit, and at most BLUE_MAX_V (m/s; rules). */
+const BLUE_V0F = 1.3;
+const BLUE_MAX_V = 22.2;
 
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
@@ -188,8 +193,11 @@ export class Stepper {
       let why: number;
       let leadToStop = -1;
       let ws: number;
-      if (r + 1 < laneEnd) {
-        const j = o[r + 1]!;
+      // a blue-light vehicle's leader is the first one ahead not making way for it (corridor.ts)
+      let r1 = r + 1;
+      if (V.blue[i]) while (r1 < laneEnd && aside(V, o[r1]!, w.tick)) r1++;
+      if (r1 < laneEnd) {
+        const j = o[r1]!;
         gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
         vl = V.v[j]!;
         why = WHY_LEADER;
@@ -244,7 +252,11 @@ export class Stepper {
       }
       V.why[i] = why;
       V.whySlot[i] = ws;
-      const v0 = L.speed[l]! * V.v0f[i]!;
+      let v0 = L.speed[l]! * V.v0f[i]!;
+      if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V);
+      // making way for one: slow to a crawl (gently: no harder than about 1.3 m/s²)
+      else if (V.asideT[i] && aside(V, i, w.tick))
+        v0 = Math.min(v0, Math.max(Math.abs(V.shift[i]!) > 1.1 ? ASIDE_SINGLE_V : ASIDE_MULTI_V, v - 1.5));
       const acc = idmAccel(v, v0, gap, vl);
       integrateInto(v, acc, dt, this.dvds);
       V.v[i] = v + this.dvds[0]!;

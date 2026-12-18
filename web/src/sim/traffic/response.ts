@@ -10,6 +10,7 @@ import { Utility } from './utility';
 import { Violations } from './violations';
 import type { Links } from './links';
 import { Router } from './routes';
+import { AMBULANCES, FIRE_ENGINES, LADDERS, SERVICE, VOLUNTEER_ENGINES } from '../emergency/dispatch';
 import { Scenes } from './scenes';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -39,6 +40,15 @@ export class Response {
     if (!d) return;
     this.scenes.police = d.sites.filter((s) => s.type === 'police_station').map((s) => ({ x: s.x, z: s.z }));
     this.scenes.tow = d.sites.filter((s) => s.type === 'tow_pound').map((s) => ({ x: s.x, z: s.z }));
+    // fire stations and ambulance bases (emergency_stations.yaml): posts the M6 units come from
+    const st = d.emergency?.stations ?? [];
+    const D = this.scenes.dispatch;
+    const named = (t: string) =>
+      st.filter((s) => s.type === t).map((s) => ({ x: s.x, z: s.z, name: s.name }));
+    D.setPosts(SERVICE.fire, named('fire_station'), FIRE_ENGINES);
+    D.addPosts(SERVICE.fire, named('volunteer_fire'), VOLUNTEER_ENGINES);
+    D.setPosts(SERVICE.ladder, named('fire_station'), LADDERS);
+    D.setPosts(SERVICE.ambulance, named('ambulance_base'), AMBULANCES);
     this.accidents.setRates(d.probabilities?.values);
     this.violations.setData(d.probabilities?.values, d.sites);
   }

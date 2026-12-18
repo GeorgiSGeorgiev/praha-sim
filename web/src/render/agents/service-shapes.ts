@@ -5,7 +5,8 @@
 // - an articulated lorry: a cab-over tractor and a 13.6 m curtain-sider trailer (two agents, the
 //   trailer's kingpin on the tractor's fifth wheel, sim/kinds.ts);
 // - a compact street sweeper;
-// - police and ambulance parts added to the car and van models (bands, a light bar).
+// - police and ambulance parts added to the car and van models (bands, a light bar);
+// - fire service trucks (M6): lockers with roller shutters, roof gear or a turntable ladder.
 // The rigid body is authored at one reference size; each kind stretches it to its own (KIND_LOOK).
 import type * as THREE from 'three';
 import { fixed, GeoBuilder, lamp } from './geo-builder';
@@ -19,6 +20,9 @@ export const OPT_GRITTER = 4;
 export const OPT_BLADE = 8;
 export const OPT_FLATBED = 16;
 export const OPT_BEACON = 32;
+/** Fire service batch: the turntable ladder (the ladder truck; the pumper-tanker has a water tank roof). */
+export const OPT_LADDER = 1;
+export const OPT_TANK = 2;
 /** Car and van batches: police bands and light bar (car), ambulance stripe and light bar (van). */
 export const OPT_POLICE = 128;
 export const OPT_AMBULANCE = 128;
@@ -286,4 +290,40 @@ export function ambulanceParts(b: GeoBuilder, L: number, W: number): void {
   b.set(1, fixed(0x2f8f3a), OPT_AMBULANCE);
   sides(b, -h + 0.05, h - 0.05, 1.0, 1.2, W / 2 + 0.012);
   beacons(b, h - 1.25, 2.4, W, BLUE, OPT_AMBULANCE);
+}
+
+/**
+ * Fire service truck (M6), authored 8.5 m long and stretched per kind: a forward-control cab, a body
+ * of equipment lockers behind grey roller shutters in the instance red, blue beacons; the pumper-tanker
+ * (CAS) carries a hose reel and suction hoses on the roof (OPT_TANK), the ladder truck a turntable and
+ * the ladder folded forward over the cab (OPT_LADDER).
+ */
+export function fireShape(): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  const L = 8.5;
+  const W = 2.5;
+  const H = 3.4;
+  const h = L / 2;
+  const back = h - 1.95;
+  cab(b, h, W, 2.9);
+  b.set(1, null); // the body in the instance red, down to the chassis
+  b.box(-h, back, 0.45, 2.75, -W / 2, W / 2);
+  b.set(1, GREY); // roller shutters along each side
+  b.box(-h + 0.2, back - 0.15, 1.1, 2.55, -W / 2 - 0.02, -W / 2);
+  b.box(-h + 0.2, back - 0.15, 1.1, 2.55, W / 2, W / 2 + 0.02);
+  b.set(1, DARK, OPT_TANK); // roof gear: suction hoses along each side, a hose reel at the back
+  b.box(-h + 0.4, back - 0.3, 2.75, 2.9, -W / 2 + 0.15, -W / 2 + 0.45);
+  b.box(-h + 0.4, back - 0.3, 2.75, 2.9, W / 2 - 0.45, W / 2 - 0.15);
+  b.box(-h + 0.3, -h + 1.0, 2.75, 3.15, -0.6, 0.6);
+  b.set(1, DARK, OPT_LADDER); // turntable over the rear axles
+  b.box(-h + 0.6, -h + 2.2, 2.75, 2.95, -0.8, 0.8);
+  b.set(1, fixed(0xd9d9d4), OPT_LADDER); // the ladder: two rails and the rungs between (one plate)
+  b.box(-h + 0.8, h + 0.9, 3.0, 3.3, -0.55, -0.4);
+  b.box(-h + 0.8, h + 0.9, 3.0, 3.3, 0.4, 0.55);
+  b.box(-h + 1.0, h + 0.7, 3.08, 3.14, -0.4, 0.4);
+  b.optional = 0;
+  beacons(b, h - 1.0, 2.9, W, BLUE, 0);
+  lamps(b, L, W, 0.7, 0.1);
+  wheels(b, [h - 1.0, -h + 2.2, -h + 1.0], 0.5, W, 6);
+  return b.build(L, H, W);
 }

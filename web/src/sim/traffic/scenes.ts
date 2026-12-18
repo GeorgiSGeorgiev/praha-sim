@@ -7,6 +7,7 @@
 // the kerb), then the tow truck loads them. Stop: the police check the lorry, then both drive on.
 // All times are agent seconds; response and work times are estimates.
 import { KIND, laneLength } from '../kinds';
+import { FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
 import { Routes, type Router } from './routes';
@@ -14,15 +15,18 @@ import { senses, type Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
+import { Dispatch, SERVICE, type Post } from '../emergency/dispatch';
 
 export const SCENE_CRASH = 1;
 export const SCENE_STOP = 2;
 
-/** Dispatch to departure (s), drive speed (m/s) and detour factor over the straight line (estimates). */
+/** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
 const POLICE_DISPATCH_S = 90;
 const TOW_DISPATCH_S = 600;
 const UNIT_SPEED = 9;
-const DETOUR = 1.4;
+/** Units per post (estimates): police cars per station, tow trucks per pound. */
+const POLICE_UNITS = 2;
+const TOW_UNITS = 2;
 /** Police on site to the cars pushed to the kerb; tow on site to loaded; lorry check (estimates). */
 const SECURE_S = 120;
 const LOAD_S = 420;
@@ -46,13 +50,23 @@ export interface Base {
 
 interface Unit {
   kind: number;
+  /** The post it comes from (emergency/dispatch.ts), null without posts in the data. */
+  post: Post | null;
+  /** On a call with blue lights (the corridor, priority at junctions). */
+  blue: boolean;
   /** Agent time it arrives (estimated until its vehicle gets there). */
   due: number;
   /** Planned (once, when the scene is first sensed): its route in from the edge, or null. */
   planned: boolean;
   route: Int32Array | null;
-  /** Agent time its vehicle starts along the route. */
+  /** Agent time its vehicle starts along the route, where on its first link, and in view there (fades in). */
   sendAt: number;
+  startS: number;
+  startSeen: boolean;
+  /** Travel time from its post (s; dispatch.ts), and the link and s it starts on there. */
+  travel: number;
+  fromLink: number;
+  fromS: number;
   slot: number;
   vi: number;
   arrived: number;
@@ -83,8 +97,13 @@ export class Scenes {
   readonly list: Scene[] = [];
   readonly routes: Routes;
   private nextId = 1;
-  police: Base[] = [];
-  tow: Base[] = [];
+  /** Police stations and tow pounds: posts the units are dispatched from by travel time. */
+  set police(b: Base[]) {
+    this.dispatch.setPosts(SERVICE.police, b, POLICE_UNITS);
+  }
+  set tow(b: Base[]) {
+    this.dispatch.setPosts(SERVICE.tow, b, TOW_UNITS);
+  }
   /** Counters (stats). */
   opened = 0;
   closed = 0;
@@ -99,6 +118,7 @@ export class Scenes {
     private readonly L: Links,
     private readonly router: Router,
     capacity: number,
+    readonly dispatch: Dispatch = new Dispatch(net, L),
   ) {
     this.routes = new Routes(capacity);
   }
@@ -125,9 +145,9 @@ export class Scenes {
       closure: -1,
     };
     for (const j of vis) V.hold[j] = V.s[j]!;
-    this.units(sc, KIND.police, this.police, POLICE_DISPATCH_S, t);
+    this.units(sc, KIND.police, SERVICE.police, POLICE_DISPATCH_S, t, type === SCENE_CRASH, SECURE_S);
     if (type === SCENE_CRASH) {
-      this.units(sc, KIND.tow, this.tow, TOW_DISPATCH_S, t);
+      this.units(sc, KIND.tow, SERVICE.tow, TOW_DISPATCH_S, t, false, LOAD_S);
       win.close(sc.l, true);
       this.reroute(V, sc.l);
       // one lane this way: the street is shut here, and the cars queued behind turn round (closed.ts)
@@ -142,11 +162,35 @@ export class Scenes {
     return sc;
   }
 
-  private units(sc: Scene, kind: number, bases: Base[], dispatch: number, t: number): void {
-    let best = Infinity;
-    for (const b of bases) best = Math.min(best, Math.hypot(b.x - sc.x, b.z - sc.z));
-    const due = t + (best < Infinity ? dispatch + (best * DETOUR) / UNIT_SPEED : DEFAULT_ARRIVE_S);
-    sc.units.push({ kind, due, planned: false, route: null, sendAt: NaN, slot: -1, vi: -1, arrived: NaN });
+  /** The unit of `service` quickest to the scene by travel time (emergency/dispatch.ts). */
+  private units(
+    sc: Scene,
+    kind: number,
+    service: number,
+    turnout: number,
+    t: number,
+    blue: boolean,
+    work: number,
+  ): void {
+    const post = this.dispatch.pick(service, sc.l, sc.s, t, blue, work);
+    const due = t + (post ? turnout + this.dispatch.travel : DEFAULT_ARRIVE_S);
+    sc.units.push({
+      kind,
+      post,
+      blue,
+      due,
+      planned: false,
+      route: null,
+      sendAt: NaN,
+      startS: SPAWN_S_M,
+      startSeen: false,
+      travel: this.dispatch.travel,
+      fromLink: this.dispatch.fromLink,
+      fromS: this.dispatch.fromS,
+      slot: -1,
+      vi: -1,
+      arrived: NaN,
+    });
   }
 
   /** Vehicles about to turn into the closed link l choose again (they go round). */
@@ -249,13 +293,25 @@ export class Scenes {
     const L = this.L;
     const lane = carLane0(this.net, L, l);
     const len = laneLength(u.kind);
-    const s = SPAWN_S_M;
+    const s = Math.min(Math.max(u.startS, len), L.length[l]!);
     if (!win.roomAt(V, l, lane, s, len, 8)) return false;
-    const vi = win.spawnAt(w, V, owner, u.kind, l, lane, s, 6, 0);
+    // out of its station's door (fading in where it can be seen), or in from a hidden link
+    const vi = win.spawnAt(
+      w,
+      V,
+      owner,
+      u.kind,
+      l,
+      lane,
+      s,
+      u.startSeen ? 0 : 6,
+      u.startSeen ? FLAG_SOURCE : 0,
+    );
     if (vi < 0) return false;
     u.vi = vi;
     u.slot = V.slot[vi]!;
     V.v0f[vi] = 1.2;
+    V.blue[vi] = u.blue ? 1 : 0;
     this.routes.set(u.slot, u.route);
     win.routes = this.routes;
     this.unitsSent++;
@@ -272,9 +328,21 @@ export class Scenes {
   private plan(w: SimWorld, sc: Scene, u: Unit, t: number): void {
     u.planned = true;
     const L = this.L;
-    const base = (u.kind === KIND.tow ? this.tow : this.police)[0];
+    // (its own post: it used to be the first police station or tow pound of the list, whichever came)
+    const base = u.post;
     const bx = base ? base.x : sc.x;
     const bz = base ? base.z : sc.z + 1;
+    // a post on the sensed streets: the unit leaves from its door when its turnout is over
+    if (base && this.dispatch.onNetwork(base) && senses(w, base.x, base.z) && !w.window.farOutside(bx, bz)) {
+      const a = u.fromLink;
+      u.route = a < 0 ? null : a === sc.l ? Int32Array.of(sc.l) : this.router.path(a, sc.l);
+      if (u.route) {
+        u.startS = u.fromS;
+        u.startSeen = !w.window.hidden(bx, bz);
+        u.sendAt = Math.max(t, u.due - u.travel);
+        return;
+      }
+    }
     let best = -1;
     let bestD = Infinity;
     for (let l = 0; l < L.n; l++) {

@@ -110,7 +110,7 @@ describe('accidents', () => {
       const entered = new Set<number>();
       let policeSeen = false;
       let securedAt = NaN;
-      for (let k = 0; k < 1300 && R.scenes.list.length; k++) {
+      for (let k = 0; k < 1700 && R.scenes.list.length; k++) {
         step();
         for (let i = 0; i < V.n; i++) {
           if (!V.alive[i]) continue;

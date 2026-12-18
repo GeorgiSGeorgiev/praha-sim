@@ -7,7 +7,7 @@ import { CLOSE_CAR } from '../closures';
 import { bandStretches } from '../closure-map';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
-import { KIND } from '../kinds';
+import { isUnitKind } from '../kinds';
 import { linkPoint, type Links } from './links';
 import type { Parking } from './parking';
 import type { Vehicles } from './vehicles';
@@ -17,6 +17,8 @@ import type { TrafficWindow } from './window';
 export const CLOSED_STOP_M = 3;
 /** A car standing this long (s) at a closure, or queued behind one, turns round. */
 const UTURN_WAIT_S = 4;
+/** On a one-way street, after standing this long (s) the police wave it back out (estimate). */
+const WAVE_BACK_S = 45;
 /** A U-turn in view takes this long (s; a three-point turn on a narrow street). */
 const UTURN_S = 7;
 /** Room needed on the reverse lane behind and ahead of where the car ends (m). */
@@ -44,6 +46,7 @@ export class ClosedLinks {
   private readonly pt = new Float64Array(5);
   /** Counters (stats). */
   uturns = 0;
+  wavedBack = 0;
   closedLinks = 0;
 
   constructor(
@@ -122,7 +125,14 @@ export class ClosedLinks {
   }
 
   /** Cars standing at a closure, or queued behind one, turn round where they can. */
-  tick(w: SimWorld, V: Vehicles, win: TrafficWindow, parking: Parking | null, t: number): void {
+  tick(
+    w: SimWorld,
+    V: Vehicles,
+    win: TrafficWindow,
+    parking: Parking | null,
+    t: number,
+    remove: (i: number, fade: boolean) => void,
+  ): void {
     if (!this.closedList.length && !this.anyTurning) return;
     const L = this.L;
     let turning = false;
@@ -144,9 +154,17 @@ export class ClosedLinks {
       if (this.b0[l] === Infinity || V.s[i]! > this.b0[l]! || V.stopT[i]! < UTURN_WAIT_S) continue;
       // units on a call drive on to the scene; held vehicles are part of it
       const k = V.kind[i]!;
-      if (V.hold[i] !== Infinity || k === KIND.police || k === KIND.tow || k === KIND.ambulance) continue;
+      if (V.hold[i] !== Infinity || isUnitKind(k)) continue;
       const r = l ^ 1;
-      if (r >= L.n || !L.valid[r] || !L.lanes[r]) continue; // one-way: no way back
+      if (r >= L.n || !L.valid[r] || !L.lanes[r]) {
+        // one-way: no way back to turn into; after WAVE_BACK_S the police wave it back out of the
+        // street (it reverses away, drawn as a fade: the network has no reverse lane to put it on)
+        if (V.stopT[i]! >= WAVE_BACK_S) {
+          remove(i, true);
+          this.wavedBack++;
+        }
+        continue;
+      }
       const s = V.s[i]!;
       const len = V.len[i]!;
       const mid = s - len / 2;

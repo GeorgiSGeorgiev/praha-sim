@@ -688,3 +688,18 @@ Track whether that actually happens.
   - Game-time and agent-time scales are easy to confuse in tests at 16×. A note in the sim-system skill would help.
   - The vertex budget of the fire truck (1200) leaves little room for poses.
 - Setup change proposed: add one line to the sim-system skill ("at 16× the game clock runs 960 game s per real s; repair/recovery times in game time pass in seconds") — small; applied below.
+
+### 2026-12-18 — M6 — Parts 5–7: flood, outage, breakdown, water main, city events, event UI, report
+- Outcome: done — M6 closed (`docs/M6_REPORT.md`); flood IoU reported, Q100 without barriers 0.51 is a miss against the plan's 0.6.
+- Main session tokens / cost: n/a
+- Subagents: gis-pipeline × 1 (flood model, stage 12_flood: 301,417 tokens)
+- Files read (approx.): 70; large reads avoided via: `pp stats` (sim_events missing streets, flood counts), `simQuery('flood')` in e2e instead of screenshots
+- Rework:
+  - The first flood layer drew every 5 m cell (203k instances at Q100, +11 ms a frame on the UHD 630); rebuilt as CPU-merged row runs (26,692 quads, ~1 ms). A per-cell ripple drew a chequerboard.
+  - Outages ended before officers came (game clock 60× the agent clock): a minimum agent duration was added.
+  - The puddle radius was NaN after `setTimeOfDay` jumped the clock back.
+  - Events did nothing while paused (signals and road lookup were set only when dt > 0).
+  - The flood e2e read the main-thread event and the metro list one tick too early: polls now.
+- Helped: the gis-pipeline agent ran the flood model in parallel with the web work; the shared grid network for event unit tests.
+- Hurt / missing: the plan set the IoU target against "without barriers" before anyone checked what the official lines assume; a 5-minute model check first would have set the right target.
+- Setup change proposed: none.

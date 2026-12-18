@@ -23,8 +23,19 @@ test('loads the pilot data without console errors and switches language', async 
     ).__praha.stats(),
   );
   expect(stats.tiles.loaded).toBe(stats.tiles.tiles);
-  expect(stats.calls).toBeGreaterThan(10);
-  expect(stats.calls).toBeLessThan(500);
+  // draw calls of a steady frame: the median of 15 frames (a frame that also refreshes the shadow map
+  // draws the scene twice, ~560 calls; one read on such a frame failed CI now and then)
+  const calls = await page.evaluate(async () => {
+    const a = (window as unknown as { __praha: { stats(): { calls: number } } }).__praha;
+    const out: number[] = [];
+    for (let k = 0; k < 15; k++) {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      out.push(a.stats().calls);
+    }
+    return out.sort((x, y) => x - y)[7]!;
+  });
+  expect(calls).toBeGreaterThan(10);
+  expect(calls).toBeLessThan(500);
   // the simulation worker started and ticks (10 Hz, also while the clock is paused)
   await page.waitForFunction(
     () => {

@@ -2,8 +2,13 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M7 — Environment (next; ARCHITECTURE §11)
-Write `docs/m7-plan.md` first.
+## Current: M6b — polish before M7 (`docs/m6b-plan.md`; paused 2026-12-19 for the weekly limit)
+User decisions are at the top of the plan; run mode fully autonomous. **Progress and next steps: the plan's last two sections.**
+- Done and live: Part 0 (monitor, `soak.mjs`), Part 1 (net audit), Part 2a (traffic fixes), Part 3 (UI shell), Part 4a (fire data, spread, evacuation, jets on the board).
+- Next: Part 4b render (spray, ladder, window flames, scaffolding), Part 2 leftovers (Klárov flood in-water, through-pole, Národní stuck), then Parts 5–7.
+- Local `fire.bin` was rebuilt alone (scratch script); CI builds the real one. Rebuild dist (`npx vite build`) before probes.
+
+## Next milestone: M7 — Environment (after M6b; write `docs/m7-plan.md` first)
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).

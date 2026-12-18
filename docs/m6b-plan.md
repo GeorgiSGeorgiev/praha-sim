@@ -358,3 +358,29 @@ Notes:
 - The stuck vehicles are almost all behind a junction wait (`stuck_junction`), not people. At Národní the head of the queue is a tram stopped for hours behind a car that waits at its red light on the tram's path (Lazarská / Spálená).
 - Sideways was judged against the end heading of a two-sample chord, which also counts fast turns at 4×; from now on the chord is judged against the mean heading of its ends.
 - Through-parked and through-pole are mostly trams (tram kinds) over kerb-parked cars and signal heads on car lanes.
+
+## Progress (paused 2026-12-19 for the weekly limit)
+
+Committed and live (GitHub Pages, CI run 50381674509 green; the content e2e needed `retry #1`, fixed in 2b44889 by reading the collection count instead of the transient notice):
+- **Part 1** (6caef4e, side session): `pp.py net-audit`, clean-up in `06_roads` (stubs 8 → 0, kinks 324 → 141, doubles 113 → 98: the rest are slip lanes kept on purpose; 33 false dead ends left for the web's turn-round rule).
+- **Part 2a** (57fa011): signal heads at the kerb by the stop line (`lights.ts`, `traffic/carriageway.ts`), stop lines before tram tracks (`keep-clear.ts`), no kerb parking on tracks, zebras drawn (`render/roads/crossings.ts`), turn signals (`traffic/blink.ts`, amber in `agents/batch.ts`), alternate turns at busy zebras, U-turns behind standing units and before closed streets, unit stands at fires (`stands.ts`), parked cars leave a flood or stay damaged and are towed (`parked-flood.ts`), `traffic/index.ts` split.
+- **Part 3** (d096fe4, side session): UI shell (rail, drawer, top bar, inspector folds, incident cards, world markers). Hand-over: shared notes `m6b-part3-ui-shell.md`.
+- **Part 4a** (f58f192, 9240e21, 2b44889): `occupancy.yaml` (estimates), `fire.bin` v2 (outlines, residents, workers, profiles; 660 kB), spread per decision A, people inside now, evacuation over 5 min (≤ 30 drawn), jets / outlines / repair progress on the event board, card shows repair % and evacuated n/N. **The render side is not done** (nothing draws the jets, window flames, ladder or scaffolding yet).
+
+Soak 2c (2026-12-18, same settings as the baseline; "jump" = transit moving > 45 m/s between samples in timelapse, split out of sideways):
+
+| Place                | Sideways | Through parked | Through pole | Stuck 60 / 120 | Gone in view |
+| -------------------- | -------- | -------------- | ------------ | -------------- | ------------ |
+| Václavské náměstí    | 13 / 2   | 20 / 2         | 0 / 0        | 9 / 0          | 13           |
+| Národní              | 11 / 0   | 3 / 3          | 26 / 0       | 54 / 19        | 41           |
+| Karlovo náměstí      | 15 / 2   | 5 / 0          | 36 / 24      | 24 / 6         | 71           |
+| Náměstí Republiky    | 27 / 4   | 12 / 9         | 33 / 18      | 1 / 1          | 58           |
+| Klárov               | 15 / 4   | 16 / 0         | 5 / 3        | 0 / 0          | 23           |
+| Malostranské náměstí | 10 / 5   | 5 / 0          | 10 / 3       | 7 / 1          | 3            |
+
+Flood soak 2c (q 4020): Klárov in water 55 / 51 in view, gone in view 182; Národní in water 29 / 2. **Misses still open:** through-pole in view at Karlovo (24) and Náměstí Republiky (18); stuck 120 s at Národní (19, junction); gone in view 23–71; Klárov flood: cars counted in water (the counter now counts only cars that drove in: still 51) and many dissolves.
+
+## Next steps (in order)
+1. Part 4b render: `fx/spray-layer.ts` (jets from `e.jets`, nozzle at the unit, sweep across the facade from `e.shape`, steam), ladder raise/lower per slot, window glow and flames from the origin floor (`fire-layer.ts` from `e.shape`, heat), smoke white when `items[8]` (units) > 0, scaffolding while repair 0.2–1 (soot until then). Then engines from all sides (stands on other streets within 25 m), aggressive engines (plan item 3), the inspector line "about n people inside now".
+2. Part 2 leftovers: Klárov flood in-water (find which links; flood closure depth vs the drawing in `sim_flood.py`), through-pole at Karlovo / Náměstí Republiky (rows via `soak.mjs` ROWS=1), stuck at Národní, gone-in-view.
+3. Parts 5, 6, 7 as planned. Files near 400 lines: `fire.ts` 332, `vehicles.ts` ~480, `scenes.ts` ~440.

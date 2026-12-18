@@ -704,3 +704,17 @@ Track whether that actually happens.
 - Helped: the gis-pipeline agent ran the flood model in parallel with the web work; the shared grid network for event unit tests.
 - Hurt / missing: the plan set the IoU target against "without barriers" before anyone checked what the official lines assume; a 5-minute model check first would have set the right target.
 - Setup change proposed: none.
+
+### 2026-12-19 — M6b — watchability fixes, network audit, UI shell, fire data (paused at the weekly limit)
+- Outcome: partial — Parts 0, 1, 2a, 3, 4a committed and live (CI green); Part 4b render, Part 2 leftovers and Parts 5–7 open (`docs/m6b-plan.md`, Progress).
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 1 (occupancy densities: 58,464 tokens); two side sessions (Part 1 pipeline audit, Part 3 UI shell) in the same folder, committed by this session.
+- Files read (approx.): 60; large reads avoided via: `soak.mjs` JSON rows, `pp.py net-audit`, `simQuery` probes, a scratch script that rebuilt only `fire.bin` instead of the 18-min `14_pack`.
+- Rework:
+  - "Sideways" mostly counted trams moving in timelapse (game-clock steps); split into a separate "jump" counter.
+  - In-water counted cars already on a street when the water came; now only cars that drove in.
+  - The evacuation test assumed all people drawn at once; reworked for the staggered flow.
+  - The side sessions' uncommitted work made `tsc` fail for a while; builds went through `npx vite build` meanwhile.
+- Helped: the anomaly monitor and soak tool (every fix measured against the baseline); side sessions for the pipeline and UI parts ran in parallel.
+- Hurt / missing: the content e2e asserted a transient notice (against CLAUDE.md), which retried on CI; fixed.
+- Setup change proposed: none.

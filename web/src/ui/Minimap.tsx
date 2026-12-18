@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import type { AppHandle } from '../render/app';
+import { incidents } from './incidents/store';
 
 interface Districts {
   area: { rings: number[][] };
@@ -12,8 +13,10 @@ interface Districts {
 const SIZE = 200;
 const MARGIN = 300;
 const STEP = 250; // metres per arrow key press
+/** Incident dots (Okabe-Ito, colour-blind safe): vermilion active, orange being dealt with, green over. */
+const DOT = { active: '#d55e00', dealt: '#e69f00', over: '#009e73' } as const;
 
-/** 2D overview: pilot outline, municipal districts, the Vltava and the current view footprint. */
+/** 2D overview: pilot outline, municipal districts, the Vltava, the current view footprint and incidents. */
 export function Minimap({ app, catalog }: { app: AppHandle; catalog: Catalog }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [d, setD] = useState<Districts | null>(null);
@@ -71,6 +74,16 @@ export function Minimap({ app, catalog }: { app: AppHandle; catalog: Catalog }) 
       const tg = app.target();
       ctx.fillStyle = '#e4b34a';
       ctx.fillRect(px(tg.x) - 2, pz(tg.z) - 2, 4, 4);
+      // incidents: a dot each, coloured like their world marker
+      for (const i of incidents.value) {
+        ctx.beginPath();
+        ctx.arc(px(i.view.x), pz(i.view.z), 4, 0, Math.PI * 2);
+        ctx.fillStyle = DOT[i.view.state];
+        ctx.fill();
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     };
     draw();
     const id = window.setInterval(draw, 150);

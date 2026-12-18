@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Signal } from '@preact/signals';
-import { lang, t } from '../i18n';
+import { t } from '../i18n';
 import type { Catalog, DataIndex } from '../data/catalog';
 import { frameDistance, KIND, type SearchEntry } from '../data/search';
 import type { Tier } from '../core/tier';
@@ -9,20 +9,24 @@ import { LENSES, type LensId } from '../render/lens';
 import type { Selection } from '../render/picking';
 import { loadContent, type Content } from '../data/content';
 import { AboutData } from './AboutData';
-import { Collection, openPlace } from './Collection';
+import { openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
 import { PointToast, type ScenePoint } from './PointToast';
 import { InfoPanel } from './InfoPanel';
-import { EventsPanel } from './EventsPanel';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
-import { LensPanel } from './LensPanel';
 import { Minimap } from './Minimap';
-import { Search } from './Search';
-import { Settings } from './Settings';
-import { TimeControl } from './TimeControl';
 import { EditorPanel } from './EditorPanel';
 import { editMode } from '../edits/store';
+import { IncidentTracker } from './incidents/IncidentTracker';
+import { watchIncidents } from './incidents/store';
+import { WorldMarkers } from './incidents/WorldMarkers';
+import { PlaceBar } from './PlaceBar';
+import type { PlaceKind } from './place-mode';
+import { Rail } from './Rail';
+import { toolForKey, type ShellCtx } from './tools';
+import { TopBar } from './TopBar';
+import './tool-defs';
 
 export interface AppState {
   phase: 'loading' | 'running' | 'nodata';
@@ -58,8 +62,9 @@ export function App({ state, tier }: Props) {
   const [lens, setLensState] = useState<LensId>('normal');
   const [xray, setXrayState] = useState(false);
   const [announce, setAnnounce] = useState('');
-  // narrow screens fold the time and settings panel behind a button (styles.css, max-width 720px)
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [drawer, setDrawer] = useState<string | null>(null);
+  const [pop, setPop] = useState<'time' | 'settings' | null>(null);
+  const [placing, setPlacing] = useState<PlaceKind | null>(null);
   const [content, setContent] = useState<Content | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [point, setPoint] = useState<ScenePoint | null>(null);
@@ -97,6 +102,53 @@ export function App({ state, tier }: Props) {
     else u.searchParams.set('lens', id);
     window.history.replaceState(null, '', u);
   };
+
+  useEffect(() => {
+    if (app && st.catalog) return watchIncidents(app, st.catalog, setAnnounce);
+    return undefined;
+  }, [app, st.catalog]);
+
+  // hotkeys of the tools (1, 2, 3…) and Esc: the popover first, then the drawer (the place bar, the
+  // inspector and "About the data" handle their own Esc)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || placing) return;
+      if (e.key === 'Escape') {
+        if (pop) setPop(null);
+        else if (drawer) setDrawer(null);
+        return;
+      }
+      const tool = toolForKey(e);
+      if (tool && app) {
+        e.preventDefault();
+        setDrawer((d) => (d === tool.id ? null : tool.id));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [app, pop, drawer, placing]);
+
+  const ctx: ShellCtx | null =
+    app && st.catalog
+      ? {
+          app,
+          catalog: st.catalog,
+          content,
+          lens,
+          setLens,
+          xray,
+          setXray: (on) => {
+            app.agents.setXray(on);
+            setXrayState(on);
+          },
+          announce: setAnnounce,
+          place: (k) => {
+            setDrawer(null);
+            setPlacing(k);
+          },
+          close: () => setDrawer(null),
+        }
+      : null;
 
   const onSearch = (e: SearchEntry) => {
     if (!app) return;
@@ -140,71 +192,54 @@ export function App({ state, tier }: Props) {
       <div class="sr-only" aria-live="polite" role="status">
         {announce}
       </div>
-      <div class="column left">
-        <header class="panel">
-          <h1>{t('app.title')}</h1>
-          <p class="tagline">{t('app.tagline')}</p>
-          <p class="status" role="status" aria-live="polite">
-            {status}
-          </p>
-        </header>
-        {st.catalog && <Search catalog={st.catalog} onPick={onSearch} />}
-        {app && (
-          <LensPanel
-            lens={lens}
-            onChange={setLens}
-            xray={xray}
-            onXray={(on) => {
-              app.agents.setXray(on);
-              setXrayState(on);
+      <TopBar
+        app={app}
+        catalog={st.catalog}
+        tier={tier}
+        status={status}
+        ready={!!app && progress.ready}
+        onSearch={onSearch}
+        onAbout={() => setAboutOpen(true)}
+        onIncidents={() => document.querySelector<HTMLElement>('#incidents button')?.focus()}
+        pop={pop}
+        setPop={setPop}
+      />
+      {ctx && <Rail ctx={ctx} open={drawer} setOpen={setDrawer} />}
+      {app && <WorldMarkers app={app} />}
+      <div class="column right">
+        {app && <IncidentTracker app={app} announce={setAnnounce} />}
+        {app && st.catalog && selection && (
+          <InfoPanel
+            selection={selection}
+            useClass={useClass}
+            catalog={st.catalog}
+            onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}
+            onClose={() => {
+              app.interaction.select(null);
+              setSelection(null);
+              document.getElementById('scene')?.focus();
             }}
           />
         )}
-        {app && content && <Collection app={app} content={content} />}
       </div>
-      {app && <FoundToast rec={latestFind} onOpen={(r) => openPlace(app, r)} />}
-      <PointToast point={point} />
-
-      <button
-        type="button"
-        class="panel panel-toggle"
-        aria-expanded={settingsOpen}
-        aria-controls="time-panel"
-        onClick={() => setSettingsOpen((v) => !v)}
-      >
-        {settingsOpen ? '×' : '☰'} <span class="toggle-label">{t('hud.timePanel')}</span>
-      </button>
-      <section
-        id="time-panel"
-        class={`panel top-right${settingsOpen ? ' open' : ''}`}
-        aria-label={t('hud.timePanel')}
-      >
-        {app && <TimeControl app={app} />}
-        {app && <EventsPanel app={app} />}
-        <Settings app={app} tier={tier} lang={lang.value} />
-      </section>
-
-      {app && st.catalog && selection && (
-        <InfoPanel
-          selection={selection}
-          useClass={useClass}
-          catalog={st.catalog}
-          onFire={app ? () => app.agents.sim.post({ t: 'fire', id: selection.id }) : undefined}
-          onClose={() => {
-            app.interaction.select(null);
-            setSelection(null);
+      {app && placing && (
+        <PlaceBar
+          app={app}
+          kind={placing}
+          onDone={(placed) => {
+            setPlacing(null);
+            if (!placed) setAnnounce(t('place.cancelled'));
             document.getElementById('scene')?.focus();
           }}
         />
       )}
+      {app && <FoundToast rec={latestFind} onOpen={(r) => openPlace(app, r)} />}
+      <PointToast point={point} />
 
       {app && st.catalog && <Minimap app={app} catalog={st.catalog} />}
       {app && editMode() && <EditorPanel app={app} />}
 
       <footer class="panel bottom">
-        <span id="controls-hint">
-          {t('controls.hint')} · {t('controls.pick')}
-        </span>
         <span>{t('hud.notAffiliated')}</span>
         <button type="button" class="link" aria-haspopup="dialog" onClick={() => setAboutOpen(true)}>
           {t('hud.sources')}

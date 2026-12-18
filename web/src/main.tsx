@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { facadeOverride } from './render/materials';
 import { signal } from '@preact/signals';
 import './styles.css';
+import './styles-shell.css';
 import './styles-narrow.css';
 import { App, type AppState } from './ui/App';
 import { lang } from './i18n';

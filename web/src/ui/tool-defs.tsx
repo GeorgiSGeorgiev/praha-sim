@@ -1,0 +1,46 @@
+// The shell's tools (tools.ts): Lenses, Disasters, Collection. A new feature adds one registerTool
+// call here (an icon in icons.tsx, label keys in en/cs.json and its panel component).
+import { Collection, collectionCount } from './Collection';
+import { DisastersPanel } from './DisastersPanel';
+import { activeCount, incidents } from './incidents/store';
+import { LensPanel } from './LensPanel';
+import { registerTool, type ShellCtx } from './tools';
+
+function LensesTool({ ctx }: { ctx: ShellCtx }) {
+  return <LensPanel lens={ctx.lens} onChange={ctx.setLens} xray={ctx.xray} onXray={ctx.setXray} />;
+}
+
+function CollectionTool({ ctx }: { ctx: ShellCtx }) {
+  return ctx.content ? <Collection app={ctx.app} content={ctx.content} /> : null;
+}
+
+registerTool({
+  id: 'lenses',
+  icon: 'lenses',
+  label: 'shell.lenses',
+  hotkey: '1',
+  order: 10,
+  panel: LensesTool,
+});
+registerTool({
+  id: 'disasters',
+  icon: 'disasters',
+  label: 'shell.disasters',
+  hotkey: '2',
+  order: 20,
+  panel: DisastersPanel,
+  badge: () => {
+    const n = activeCount(incidents.value);
+    return n > 0 ? String(n) : null;
+  },
+});
+registerTool({
+  id: 'collection',
+  icon: 'collection',
+  label: 'collection.title',
+  hotkey: '3',
+  order: 30,
+  panel: CollectionTool,
+  available: (ctx) => !!ctx.content && collectionCount(ctx.content) !== null,
+  badge: (ctx) => (ctx.content ? collectionCount(ctx.content) : null),
+});

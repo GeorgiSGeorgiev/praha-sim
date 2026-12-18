@@ -1,7 +1,6 @@
 // The collection: hidden places the player has found (curiosities; street art joins in part 3).
 // Found entries fly the view there and open their card; the rest show only their district hint.
 // Progress lives in localStorage (data/found.ts) and can be reset.
-import { useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
 import { pick, type Content, type ContentRecord } from '../data/content';
 import { found, resetFound, type FoundKind } from '../data/found';
@@ -76,34 +75,27 @@ function Section({ app, content, kind }: Props & { kind: FoundKind }) {
   );
 }
 
-export function Collection({ app, content }: Props) {
-  const [open, setOpen] = useState(false);
-  const kinds: FoundKind[] = ['curiosity', 'street_art'];
-  const total = kinds.reduce((s, k) => s + hiddenOf(content, k).length, 0);
-  const n = kinds.reduce(
+const KINDS: FoundKind[] = ['curiosity', 'street_art'];
+
+/** Found and total hidden places, for the rail badge ("3/61"); null without any in the area. */
+export function collectionCount(content: Content): string | null {
+  const total = KINDS.reduce((s, k) => s + hiddenOf(content, k).length, 0);
+  if (total === 0) return null;
+  const n = KINDS.reduce(
     (s, k) => s + hiddenOf(content, k).filter((r) => found.value[k].has(r.id)).length,
     0,
   );
-  if (total === 0) return null;
+  return t('collection.count').replace('{n}', String(n)).replace('{total}', String(total));
+}
+
+/** The Collection drawer: the help line and one section per kind. */
+export function Collection({ app, content }: Props) {
   return (
-    <div class="panel collection">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="collection-body"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t('collection.title')}{' '}
-        {t('collection.count').replace('{n}', String(n)).replace('{total}', String(total))}
-      </button>
-      {open && (
-        <div id="collection-body">
-          <p class="small">{t('collection.help')}</p>
-          {kinds.map((k) => (
-            <Section key={k} app={app} content={content} kind={k} />
-          ))}
-        </div>
-      )}
+    <div class="collection">
+      <p class="small">{t('collection.help')}</p>
+      {KINDS.map((k) => (
+        <Section key={k} app={app} content={content} kind={k} />
+      ))}
     </div>
   );
 }

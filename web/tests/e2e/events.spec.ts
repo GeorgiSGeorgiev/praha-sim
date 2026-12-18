@@ -76,19 +76,29 @@ test('a flood: Q100 closes riverside roads and metro stations, the barriers keep
   await expect.poll(floodClosures, { timeout: 30_000 }).toBe(0);
 });
 
-test('the event menu starts an outage by keyboard and the event panel lists it (M6)', async () => {
+test('the Disasters drawer places an outage by keyboard and its incident card tracks it (M6b)', async () => {
   test.setTimeout(120_000);
   const p = page();
-  // the panel sits in the time panel (opened by its toggle on narrow screens)
-  const toggle = p.locator('.panel-toggle');
-  if (await toggle.isVisible()) await toggle.click();
-  const menu = p.getByRole('button', { name: /Start an event|Spustit událost/ });
-  await menu.focus();
+  // the rail button opens the drawer; the kind enters the place mode; Enter places at the view centre
+  const rail = p.getByRole('button', { name: /^(Disasters|Katastrofy)/ });
+  await rail.focus();
   await p.keyboard.press('Enter');
-  const outage = p.getByRole('button', { name: /Power outage here|Výpadek proudu zde/ });
+  await expect(p.locator('#drawer')).toBeVisible();
+  const outage = p.locator('#drawer').getByRole('button', { name: /^(Power outage|Výpadek proudu)$/ });
   await outage.focus();
   await p.keyboard.press('Enter');
-  await expect(p.locator('.event-list')).toContainText(/Power outage|Výpadek proudu/, { timeout: 30_000 });
+  const centre = p.getByRole('button', { name: /Place at view centre|Umístit do středu pohledu/ });
+  await expect(centre).toBeFocused();
+  await p.keyboard.press('Enter');
+  await expect(centre).toHaveCount(0);
+  const card = p.locator('#incidents article').filter({ hasText: /Power outage|Výpadek proudu/ });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByRole('progressbar')).toBeVisible();
+  await card.getByRole('button', { name: /Details|Podrobnosti/ }).click();
+  await expect(card).toContainText(/Dark junctions|Křižovatky bez semaforů/);
+  // Follow flies the view there and stays on
+  await card.getByRole('button', { name: /Follow|Sledovat/ }).click();
+  await expect(card.getByRole('button', { name: /Follow|Sledovat/ })).toHaveAttribute('aria-pressed', 'true');
   type Api = { simQuery(w: string): Promise<unknown> };
   const dark = await p.evaluate(async () => {
     const rows = (await (window as unknown as { __praha: Api }).__praha.simQuery('outage')) as {

@@ -1,13 +1,18 @@
+// The inspector (M6b Part 3): a compact card. The header has the name, the type and three key facts;
+// the sections (history and facts, architecture and building data, district economy, places inside,
+// actions) are folded until opened; "More" opens them all. It scrolls inside 55 % of the window.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { capitalizeFirst } from './text';
 import { lang, t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
-import { loadContent, pick, type Content } from '../data/content';
+import { builtText, loadContent, pick, type Content } from '../data/content';
 import { isFound } from '../data/found';
 import type { Selection } from '../render/picking';
-import { EraInfo, yearText } from './EraInfo';
-import { Estimate } from './Estimate';
+import { eraName, yearText } from './EraInfo';
+import { BuildingData, fmt, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
+import { Icon } from './icons';
 import { PlaceInfo } from './PlaceInfo';
 
 interface Districts {
@@ -15,7 +20,6 @@ interface Districts {
   ku: { kod: string; name: string }[];
   zsj: { kod: string; name: string }[];
 }
-type Codes = Record<'use' | 'construction' | 'heating', Record<string, string>>;
 
 interface Props {
   selection: Selection;
@@ -26,21 +30,32 @@ interface Props {
   onFire?: () => void;
 }
 
-function Row({ label, children }: { label: I18nKey; children: preact.ComponentChildren }) {
+type FoldId = 'facts' | 'arch' | 'econ' | 'places' | 'actions';
+
+function Fold({
+  id,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  id: FoldId;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ComponentChildren;
+}) {
   return (
-    <>
-      <dt>{t(label)}</dt>
-      <dd>{children}</dd>
-    </>
+    <section class={`fold${open ? ' open' : ''}`}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={`fold-${id}`} onClick={onToggle}>
+          {title}
+          <Icon name="chevron" size={14} />
+        </button>
+      </h3>
+      {open && <div id={`fold-${id}`}>{children}</div>}
+    </section>
   );
-}
-
-const fmt = (v: unknown, d = 0) => (typeof v === 'number' ? v.toFixed(d) : '–');
-
-function osmUrl(id: unknown): string | null {
-  if (typeof id !== 'string' || id.length < 2) return null;
-  const kind = { n: 'node', w: 'way', r: 'relation' }[id[0]!];
-  return kind ? `https://www.openstreetmap.org/${kind}/${id.slice(1)}` : null;
 }
 
 export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Props) {
@@ -48,13 +63,14 @@ export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Pro
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
   const [content, setContent] = useState<Content | null>(null);
-  const [showEcon, setShowEcon] = useState(false);
+  const [open, setOpen] = useState<Set<FoldId>>(new Set());
   const [fired, setFired] = useState(-1);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let live = true;
     setRec(null);
+    setOpen(new Set());
     if (selection.id < 0)
       setRec({}); // a place without a building of its own (a statue)
     else catalog.tileAttrs(selection.tx, selection.tz).then((m) => live && setRec(m.get(selection.id) ?? {}));
@@ -73,8 +89,7 @@ export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Pro
   }, []);
   useEffect(() => heading.current?.focus(), [selection.id, selection.place]);
 
-  const code = (list: keyof Codes, v: unknown) =>
-    v === null || v === undefined ? '–' : (codes?.[list][String(v)] ?? String(v));
+  const l = lang.value;
   const place = (k: unknown) => (typeof k === 'string' ? (names?.get(k) ?? k) : '–');
   const own = selection.place ? content?.byId.get(selection.place) : undefined;
   const places = own
@@ -83,21 +98,62 @@ export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Pro
       ? content.forBuilding(selection.id, rec.notable, rec.landmark, (r) => isFound(r.type, r.id))
       : [];
   const first = places[0];
+  const useLabel = useClass !== null ? t(`use.${useClass}` as I18nKey) : null;
+  const named = rec?.name ? capitalizeFirst(rec.name as string) : null;
   const title = first
-    ? pick(first.name, lang.value)
+    ? pick(first.name, l)
     : rec
-      ? (rec.name ? capitalizeFirst(rec.name as string) : null) ||
-        (useClass !== null ? t(`use.${useClass}` as I18nKey) : t('info.building'))
+      ? named || useLabel || t('info.building')
       : t('info.building');
   const isBuilding = selection.id >= 0;
+  const kind = first
+    ? t(`type.${first.type}` as I18nKey)
+    : named
+      ? (useLabel ?? t('info.building'))
+      : rec?.momc
+        ? place(rec.momc)
+        : '';
+  // three key facts: when built (or the era), floors, height; a place: its own dates and height first
+  const facts: string[] = [];
+  const built = first ? builtText(first.built) : null;
+  if (built) facts.push(built);
+  if (first?.height) facts.push(t('inspector.height').replace('{h}', String(first.height.value)));
+  if (rec && isBuilding) {
+    const year = yearText(rec);
+    const era = eraName(rec.era);
+    if (!built && (year || era)) facts.push((year ?? era)!);
+    if (typeof rec.floors === 'number') facts.push(t('inspector.floors').replace('{n}', fmt(rec.floors)));
+    if (!first?.height && typeof rec.eave === 'number')
+      facts.push(t('inspector.height').replace('{h}', fmt(rec.eave)));
+  }
   // district economics for the building's municipal district (matched by its name, "Praha 2")
   const districtName = rec ? place(rec.momc) : null;
   const econ = content?.file.districts?.find((d) => d.district === districtName);
   const cityEcon = content?.file.districts?.find((d) => d.id === 'econ-prague-city');
   const pois = (rec?.pois as [string | null, number, string | null | undefined][] | undefined) ?? [];
-  const poiLabel = (cat: number, kind: string | null | undefined) =>
-    t((kind ? `poi.kind.${kind}` : `poi.${cat}`) as I18nKey);
-  const osm = osmUrl(rec?.osm);
+  const poiLabel = (cat: number, k: string | null | undefined) =>
+    t((k ? `poi.kind.${k}` : `poi.${cat}`) as I18nKey);
+
+  const folds: FoldId[] = [];
+  if (places.length > 0) folds.push('facts');
+  if (rec && isBuilding) folds.push('arch');
+  if (econ) folds.push('econ');
+  if (pois.length > 0) folds.push('places');
+  if (onFire && isBuilding) folds.push('actions');
+  const all = folds.length > 0 && folds.every((f) => open.has(f));
+  const toggle = (f: FoldId) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(f)) n.delete(f);
+      else n.add(f);
+      return n;
+    });
+  const fold = (id: FoldId, key: I18nKey, body: ComponentChildren) =>
+    folds.includes(id) && (
+      <Fold id={id} title={t(key)} open={open.has(id)} onToggle={() => toggle(id)}>
+        {body}
+      </Fold>
+    );
 
   return (
     <section
@@ -105,121 +161,98 @@ export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Pro
       role="dialog"
       aria-modal="false"
       aria-labelledby="info-title"
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        onClose();
+      }}
     >
       <header>
-        <h2 id="info-title" tabIndex={-1} ref={heading}>
-          {title}
-        </h2>
-        <button type="button" class="close" onClick={onClose} aria-label={t('info.close')}>
-          ×
+        <div class="info-head">
+          <h2 id="info-title" tabIndex={-1} ref={heading}>
+            {title}
+          </h2>
+          {kind && <p class="kind">{kind}</p>}
+        </div>
+        <button type="button" class="icon-btn" onClick={onClose} aria-label={t('info.close')}>
+          <Icon name="close" size={16} />
         </button>
       </header>
-      {!rec && <p>{t('info.loading')}</p>}
-      {places.map((p, i) => (
-        <PlaceInfo key={p.id} rec={p} heading={i > 0} />
-      ))}
-      {places.length > 0 && isBuilding && <h3>{t('info.buildingData')}</h3>}
-      {rec && isBuilding && <EraInfo rec={rec} />}
-      {rec && isBuilding && (
-        <dl>
-          <Row label="info.use">
-            {useClass !== null && t(`use.${useClass}` as I18nKey)}
-            {rec.use !== null && rec.use !== undefined && <span class="cz"> ({code('use', rec.use)})</span>}
-          </Row>
-          <Row label="info.height">
-            {t('info.heightValue').replace('{eave}', fmt(rec.eave, 1)).replace('{ridge}', fmt(rec.ridge, 1))}{' '}
-            {rec.estimate === true && <Estimate why="info.heightEstimate" />}
-          </Row>
-          <Row label="info.floors">{fmt(rec.floors)}</Row>
-          <Row label="info.roof">
-            {t(
-              `roof.${['unknown', 'flat', 'gabled', 'hipped', 'pyramidal', 'mansard', 'shed', 'dome', 'complex'].indexOf(String(rec.roof))}` as I18nKey,
-            )}
-          </Row>
-          <Row label="info.year">{yearText(rec) ?? t('info.notRecorded')}</Row>
-          <Row label="info.flats">{fmt(rec.flats)}</Row>
-          <Row label="info.residents">
-            {fmt(rec.population)} <Estimate why="info.residentsEstimate" />
-          </Row>
-          <Row label="info.construction">{code('construction', rec.construction)}</Row>
-          <Row label="info.heating">{code('heating', rec.heating)}</Row>
-          <Row label="info.footprint">{fmt(rec.footprint)} m²</Row>
-          <Row label="info.district">
-            {econ ? (
-              <button
-                type="button"
-                class="link"
-                aria-expanded={showEcon}
-                onClick={() => setShowEcon((v) => !v)}
-              >
-                {place(rec.momc)} · {t('econ.open')}
-              </button>
-            ) : (
-              place(rec.momc)
-            )}
-          </Row>
-          <Row label="info.cadastral">{place(rec.ku)}</Row>
-          <Row label="info.zsj">{place(rec.zsj)}</Row>
-        </dl>
+      {!rec && <p class="small">{t('info.loading')}</p>}
+      {facts.length > 0 && (
+        <ul class="key-facts" aria-label={t('inspector.keyFacts')}>
+          {facts.slice(0, 3).map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
       )}
-      {econ && showEcon && <DistrictCard econ={econ} city={cityEcon} />}
-      {rec?.heritage != null && <p class="small">{t('info.heritage')}</p>}
-      {onFire && isBuilding && (
-        <p class="events">
-          {fired === selection.id ? (
-            <span role="status">{t('events.fireReported')}</span>
-          ) : (
-            <button
-              type="button"
-              class="fire"
-              onClick={() => {
-                onFire();
-                setFired(selection.id);
-              }}
-            >
-              {t('events.startFire')}
-            </button>
-          )}
-        </p>
+      {fold(
+        'facts',
+        'inspector.facts',
+        places.map((p, i) => <PlaceInfo key={p.id} rec={p} heading={i > 0} />),
       )}
-      {pois.length > 0 && (
+      {rec &&
+        fold(
+          'arch',
+          'inspector.architecture',
+          <BuildingData rec={rec} useClass={useClass} codes={codes} place={place} />,
+        )}
+      {econ &&
+        fold(
+          'econ',
+          'inspector.economy',
+          <>
+            <p class="small">{districtName}</p>
+            <DistrictCard econ={econ} city={cityEcon} />
+          </>,
+        )}
+      {fold(
+        'places',
+        'info.places',
         <>
-          <h3>{t('info.places')}</h3>
           <ul class="pois">
-            {pois.slice(0, 8).map(([name, cat, kind], i) => (
+            {pois.slice(0, 8).map(([name, cat, k], i) => (
               <li key={i}>
-                {name ? capitalizeFirst(name) : poiLabel(cat, kind)}{' '}
-                <span class="label">· {poiLabel(cat, kind)}</span>
+                {name ? capitalizeFirst(name) : poiLabel(cat, k)}{' '}
+                <span class="label">· {poiLabel(cat, k)}</span>
               </li>
             ))}
           </ul>
           {pois.length > 8 && (
             <p class="small">{t('info.morePlaces').replace('{n}', String(pois.length - 8))}</p>
           )}
-        </>
+        </>,
       )}
-      {rec && isBuilding && (
-        <p class="small sources">
-          {t('info.sources')}: {rec.source === 'ipr3d' ? 'IPR Praha 3D (2020), ' : ''}ČÚZK RÚIAN
-          {rec.osm ? ', © OpenStreetMap' : ''}, ČSÚ SLDB 2021
-          {(rec.wikidata || osm) && ' · '}
-          {typeof rec.wikidata === 'string' && (
-            <a
-              href={`https://www.wikidata.org/wiki/${rec.wikidata}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Wikidata
-            </a>
-          )}
-          {rec.wikidata && osm && ' · '}
-          {osm && (
-            <a href={osm} target="_blank" rel="noopener noreferrer">
-              OpenStreetMap
-            </a>
-          )}
-        </p>
+      {onFire &&
+        fold(
+          'actions',
+          'inspector.actions',
+          <p class="events">
+            {fired === selection.id ? (
+              <span role="status">{t('events.fireReported')}</span>
+            ) : (
+              <button
+                type="button"
+                class="fire"
+                onClick={() => {
+                  onFire();
+                  setFired(selection.id);
+                }}
+              >
+                <Icon name="fire" size={16} /> {t('events.startFire')}
+              </button>
+            )}
+          </p>,
+        )}
+      {folds.length > 1 && (
+        <button
+          type="button"
+          class="link more"
+          aria-expanded={all}
+          onClick={() => setOpen(all ? new Set() : new Set(folds))}
+        >
+          {all ? t('inspector.less') : t('inspector.more')}
+        </button>
       )}
     </section>
   );

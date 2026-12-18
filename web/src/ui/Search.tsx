@@ -64,7 +64,7 @@ export function Search({ catalog, onPick }: Props) {
           : t(`kind.${e[1]}` as I18nKey);
 
   return (
-    <div class="panel search">
+    <div class="search">
       <label for="search-input" class="sr-only">
         {t('search.label')}
       </label>

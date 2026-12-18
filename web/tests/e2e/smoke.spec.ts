@@ -46,8 +46,11 @@ test('loads the pilot data without console errors and switches language', async 
     { timeout: 60_000 },
   );
 
+  // the language sits in the settings popover of the top bar
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Language').selectOption('cs');
-  await expect(page.getByText('Skutečná současná Praha jako simulace města')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Nástroje' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nastavení' })).toBeVisible();
 
   expect(errors).toEqual([]);
 });

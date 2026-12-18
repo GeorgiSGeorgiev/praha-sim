@@ -24,6 +24,8 @@ test.describe('content', () => {
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Church of Our Lady before Týn', {
       timeout: 30_000,
     });
+    // the inspector's sections are folded: open the facts
+    await panel.getByRole('button', { name: 'History and facts' }).click();
     const facts = panel.getByRole('list', { name: 'Facts' });
     await expect(facts.getByRole('listitem').nth(2)).toBeVisible(); // 3 to 5 facts per landmark
     await expect(panel.getByText(/checked 2026-/).first()).toBeVisible();
@@ -42,9 +44,10 @@ test.describe('content', () => {
       markers(): number;
       look(x: number, z: number, d: number, h: number, p: number): void;
     };
-    const collection = page.locator('.collection > button');
+    // the rail button of the collection drawer carries the count in its name ("Collection 3/61")
+    const collection = page.getByRole('button', { name: /^Collection/ });
     // earlier views may already have found places nearby (Týn holds Tycho Brahe's tomb)
-    const count = async () => Number((await collection.textContent())!.match(/(\d+)\//)![1]);
+    const count = async () => Number((await collection.getAttribute('aria-label'))!.match(/(\d+)\//)![1]);
     const before = await count();
     const markersBefore = await page.evaluate(() =>
       (window as unknown as { __praha: Praha }).__praha.markers(),
@@ -73,10 +76,10 @@ test.describe('content', () => {
       'folimanka-painted-vent',
     );
     // open it from the collection (on a slow CI runner the notice may already have timed out)
-    await page.locator('.collection > button').click();
+    await collection.click();
     await page.locator('.collection-list').getByRole('button', { name: vent!.name.en }).click();
     await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveText(vent!.name.en);
-    await page.locator('.collection > button').click();
+    await collection.click();
   });
 
   test('street art is found the same way and shows a placeholder card in the gallery', async () => {
@@ -95,13 +98,15 @@ test.describe('content', () => {
     );
     const toast = page.locator('.toast');
     await expect(toast).toContainText('Street art found', { timeout: 60_000 });
-    await page.locator('.collection > button').click();
+    const collection = page.getByRole('button', { name: /^Collection/ });
+    await collection.click();
     await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();
     await page.locator('.collection-list').getByRole('button', { name: wall!.name.en }).click();
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText(wall!.name.en);
+    await panel.getByRole('button', { name: 'History and facts' }).click();
     await expect(panel.getByText('never the artwork itself')).toBeVisible();
-    await page.locator('.collection > button').click();
+    await collection.click();
   });
 
   test('a statue without a building of its own opens as a place', async () => {
@@ -112,6 +117,7 @@ test.describe('content', () => {
       timeout: 30_000,
     });
     await expect(panel.getByRole('heading', { name: 'Building data' })).toHaveCount(0);
+    await panel.getByRole('button', { name: 'History and facts' }).click();
     await expect(panel.getByRole('list', { name: 'Facts' })).toBeVisible();
   });
 

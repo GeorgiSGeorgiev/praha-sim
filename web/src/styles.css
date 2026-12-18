@@ -40,45 +40,29 @@ body {
   backdrop-filter: blur(4px);
 }
 
-.top-left {
-  top: 12px;
-  left: 12px;
-  max-width: 420px;
-}
-
-.top-right {
-  top: 12px;
-  right: 12px;
-  display: grid;
-  gap: 6px;
-}
-
 .bottom {
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 68px;
+  bottom: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  font-size: 0.87em;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 3px 10px;
+  font-size: 0.75em;
   color: var(--muted);
+  border-radius: 6px;
 }
 
 h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 17px;
   letter-spacing: 0.02em;
-}
-
-.tagline {
-  margin: 2px 0 6px;
-  color: var(--muted);
 }
 
 .status {
   margin: 0;
   color: var(--accent);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .label {
@@ -171,22 +155,6 @@ button[aria-pressed='true'] {
   padding-left: 18px;
 }
 
-/* M2 part 2: layout of the interactive panels ------------------------------------------------ */
-.column.left {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  width: min(360px, calc(100vw - 24px));
-  display: grid;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.column.left > * {
-  position: static;
-  pointer-events: auto;
-}
-
 .skip {
   position: fixed;
   left: 12px;
@@ -213,11 +181,18 @@ button[aria-pressed='true'] {
 }
 
 .search ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 320px;
   list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 4px;
   max-height: 300px;
   overflow: auto;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  backdrop-filter: blur(4px);
 }
 
 .search li {
@@ -262,12 +237,13 @@ button[aria-pressed='true'] {
 }
 
 .info {
-  top: 210px;
-  right: 12px;
-  width: min(360px, calc(100vw - 24px));
-  max-height: calc(100vh - 500px);
-  min-height: 160px;
+  position: static;
+  width: 100%;
+  max-height: 55vh;
+  min-height: 0;
+  flex-shrink: 1;
   overflow: auto;
+  padding: 8px 12px;
 }
 
 .info header {
@@ -278,13 +254,13 @@ button[aria-pressed='true'] {
 }
 
 .info h2 {
-  margin: 0 0 6px;
-  font-size: 1.15em;
+  margin: 0;
+  font-size: 1.05em;
 }
 
 .info h3 {
   margin: 8px 0 2px;
-  font-size: 1em;
+  font-size: 0.95em;
 }
 
 .info dl {
@@ -380,14 +356,14 @@ button.link {
 
 .minimap {
   right: 12px;
-  bottom: 70px;
-  padding: 6px;
+  bottom: 8px;
+  padding: 4px;
 }
 
 .minimap canvas {
   display: block;
-  width: 200px;
-  height: 200px;
+  width: 168px;
+  height: 168px;
   cursor: crosshair;
 }
 
@@ -414,21 +390,11 @@ button.link {
 }
 
 /* collection of found places (Collection.tsx) and the find notice (FoundToast.tsx) */
-.collection > button {
-  width: 100%;
-  text-align: left;
-}
-
 .collection-list {
   margin: 4px 0;
   padding-left: 0;
   list-style: none;
   font-size: 0.9em;
-}
-
-#collection-body {
-  max-height: calc(100vh - 400px);
-  overflow: auto;
 }
 
 .collection-list li {
@@ -441,7 +407,7 @@ button.link {
 
 .toast-slot {
   position: fixed;
-  top: 12px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -458,7 +424,7 @@ button.link {
 /* coordinates of a right-clicked point (PointToast.tsx), below the find notice */
 .point-slot {
   top: auto;
-  bottom: 72px;
+  bottom: 40px;
 }
 
 .point-text {
@@ -570,8 +536,8 @@ button.link {
 
 /* world editor (?edit) */
 .editor {
-  top: 350px;
-  left: 12px;
+  top: 56px;
+  left: 68px;
   width: 300px;
   max-height: calc(100vh - 440px);
   overflow-y: auto;

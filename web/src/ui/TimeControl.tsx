@@ -4,7 +4,7 @@ import { REAL_TIME, SPEEDS, type Speed } from '../core/clock';
 import { SEASONS, type Season } from '../core/season';
 import type { AppHandle } from '../render/app';
 
-/** Prague time, sun position, time-of-day slider, season and speed buttons (all keyboard reachable). */
+/** Prague time, sun position, time-of-day slider and season (the clock popover of the top bar). */
 export function TimeControl({ app }: { app: AppHandle }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -22,8 +22,6 @@ export function TimeControl({ app }: { app: AppHandle }) {
   }).format(app.clock.date);
   const sun = app.sun();
   const hours = app.clock.hours;
-  const speedLabel = (s: Speed) =>
-    s === 0 ? t('time.pause') : s === REAL_TIME ? t('time.realTime') : `${s}×`;
   return (
     <div class="time">
       <div>
@@ -41,21 +39,6 @@ export function TimeControl({ app }: { app: AppHandle }) {
           onInput={(e) => app.setTimeOfDay(Number((e.currentTarget as HTMLInputElement).value))}
         />
       </label>
-      <div class="speeds" role="group" aria-label={t('time.speed')}>
-        {SPEEDS.map((s) => (
-          <button
-            type="button"
-            key={s}
-            aria-pressed={app.clock.speed === s}
-            onClick={() => {
-              app.setSpeed(s);
-              setTick((n) => n + 1);
-            }}
-          >
-            {speedLabel(s)}
-          </button>
-        ))}
-      </div>
       <label class="small season">
         <span class="label">{t('time.season')}</span>{' '}
         <select
@@ -90,4 +73,40 @@ export function TimeControl({ app }: { app: AppHandle }) {
       </div>
     </div>
   );
+}
+
+/** Pause, real time and the speeds: compact buttons on the top bar (names as before: "Pause", "4×"). */
+export function SpeedButtons({ app }: { app: AppHandle }) {
+  const [, setTick] = useState(0);
+  const label = (s: Speed) => (s === 0 ? t('time.pause') : s === REAL_TIME ? t('time.realTime') : `${s}×`);
+  const glyph = (s: Speed) => (s === 0 ? '⏸' : s === REAL_TIME ? '1:1' : `${s}×`);
+  return (
+    <div class="speeds" role="group" aria-label={t('time.speed')}>
+      {SPEEDS.map((s) => (
+        <button
+          type="button"
+          key={s}
+          aria-pressed={app.clock.speed === s}
+          aria-label={s === 0 || s === REAL_TIME ? label(s) : undefined}
+          title={label(s)}
+          onClick={() => {
+            app.setSpeed(s);
+            setTick((n) => n + 1);
+          }}
+        >
+          {glyph(s)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "Fri 12:33" in Prague time, for the top bar. */
+export function shortTime(app: AppHandle): string {
+  return new Intl.DateTimeFormat(lang.value === 'cs' ? 'cs-CZ' : 'en-GB', {
+    timeZone: 'Europe/Prague',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(app.clock.date);
 }

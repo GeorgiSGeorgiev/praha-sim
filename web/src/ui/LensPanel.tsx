@@ -13,11 +13,8 @@ interface Props {
 export function LensPanel({ lens, onChange, xray, onXray }: Props) {
   const current = LENSES[lens];
   return (
-    <section class="panel lens" aria-labelledby="lens-title">
-      <h2 id="lens-title" class="small-title">
-        {t('lens.title')}
-      </h2>
-      <div role="radiogroup" aria-labelledby="lens-title" class="lens-options">
+    <section class="lens">
+      <div role="radiogroup" aria-label={t('lens.title')} class="lens-options">
         {LENS_IDS.map((id) => (
           <label key={id}>
             <input type="radio" name="lens" value={id} checked={lens === id} onChange={() => onChange(id)} />

@@ -6,16 +6,24 @@ test.describe('view', () => {
 
   test('the population lens toggles and shows its legend', async () => {
     const page = s.page();
+    // the lenses open in the drawer from the left rail
+    const rail = page.getByRole('button', { name: 'Lenses' });
+    await rail.click();
     await page.getByRole('radio', { name: 'Population' }).check();
     await expect(page.getByTestId('legend')).toBeVisible();
     expect(await (await praha(page)).evaluate((p) => p.lens())).toBe('population');
     expect(page.url()).toContain('lens=population');
     await page.getByRole('radio', { name: 'Normal' }).check();
     await expect(page.getByTestId('legend')).toBeHidden();
+    await rail.click();
+    await expect(page.locator('#drawer')).toHaveCount(0);
   });
 
   test('the season picker moves the date and the sun', async () => {
     const page = s.page();
+    // the season and the sun are in the clock's popover on the top bar
+    const clock = page.getByRole('button', { name: /^Time and season/ });
+    await clock.click();
     const season = page.getByRole('combobox', { name: 'Season' });
     await expect(season).toHaveValue('summer');
     await expect(page.locator('.time')).toContainText('Jul');
@@ -23,6 +31,7 @@ test.describe('view', () => {
     await expect(page.locator('.time')).toContainText('Jan', { timeout: 30_000 });
     // the January noon sun in Prague stays below 20°
     await expect(page.locator('.time')).toContainText(/altitude 1\d\.\d°/, { timeout: 30_000 });
+    await clock.click();
   });
 
   // last in this file: it moves the camera away from the start view

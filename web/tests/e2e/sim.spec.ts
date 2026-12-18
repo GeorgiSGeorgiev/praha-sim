@@ -413,20 +413,24 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
     return null;
   });
   expect(at).not.toBeNull();
-  // traffic at the new place first: the earlier tests leave the clock paused elsewhere, and the
-  // window-wide vehicle count passes at once on their cars (the units then met no one on the way)
+  // traffic at the new place first: the earlier tests leave the clock paused elsewhere, and both
+  // the window-wide vehicle count and the bodies near the camera (whose window position lags the
+  // look) pass at once on their cars; so count moving vehicles within 300 m of the fire itself
   await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(1));
   await expect
     .poll(
       () =>
         p.evaluate(
-          async () =>
-            (((await (window as unknown as { __praha: Api }).__praha.simQuery('bodies')) ?? []) as unknown[])
-              .length,
+          async ([x, z]) => {
+            const a = (window as unknown as { __praha: Api }).__praha;
+            const rows = ((await a.simQuery('bodies')) ?? []) as number[][];
+            return rows.filter((r) => Math.hypot(r[2]! - x, r[3]! - z) < 300).length;
+          },
+          [at!.x, at!.z] as [number, number],
         ),
       { timeout: 180_000, intervals: [2_000] },
     )
-    .toBeGreaterThan(25);
+    .toBeGreaterThan(20);
   await expect.poll(async () => (await stats('fire')).fires ?? -1, { timeout: 60_000 }).toBe(0);
   await p.evaluate(
     ([x, z]) => {

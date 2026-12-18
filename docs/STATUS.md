@@ -15,9 +15,16 @@ Done when: a truck violation is stopped within N = 8 agent minutes, tested end t
   - Speeding and red-light running with fixed cameras (`traffic/violations.ts`).
   - Sim breakdown per system in `npm run perf`.
 - User traffic fixes: high decks (`V_HIGH`), kerb-lane entry and keeping right (`merge.ts`), lane-aware junction reservations.
+- 2026-12-18 (M5_REPORT §6):
+  - Junction gridlock at Klárov: tram rings up to 32, box waits name their blocker, people clear a vehicle's way or fade after 15 s.
+  - Turn curves reach past bends near junctions (zigzag −55 %).
+  - 1 m more behind long vehicles.
+  - New probes: `jamprobe.mjs`, `wiggle.mjs`, `overlap.mjs`.
 
 ### Next steps
-1. Watch CI for the second-round push (pipeline change: about 25 min data rebuild). Check with the user that the bridge (1167, −32) and lane (1185, −140) spots look right.
+1. Check with the user that Klárov flows and the turns look smooth.
+   - Open: a car that turned in behind a tram can stand with its nose beside the tram's rear section; it ignores sections whose middle is behind its front (`traffic/vehicles.ts`).
+   - `stepper.ts` is 453 lines; split it.
 2. Calibration to 70 %: route choice is the limit (through traffic 64–76 %; riverside streets too low, Vinohrady too high; class-7 through streets nearly empty). Try turn restrictions from OSM and junction delays by movement.
 3. Sim tick: wenceslas-museum-near 8.5 ms (traffic place 2.4 + window 1.9); the overview's pedestrian fill (4.3 ms, retries in view). A simple back-off thinned the crowds, so it was dropped.
 4. Bus lanes: OSM `lanes:bus`/`busway` into 06_roads, then bus-lane parking and towing. City feed UI.
@@ -47,5 +54,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-17 20:31, UHD 630, Medium, 25 views): frame mean of means **23.87 ms**, at most 310 draws, sim tick mean **5.25 ms** (3.8–8.5; 1 view over 8). Runs vary about ±30 % on this PC.
+- Perf (2026-12-18 01:47, UHD 630, Medium, 25 views): frame mean of means **23.82 ms**, at most 310 draws, sim tick mean **5.38 ms** (4.0–8.7; 1 view over 8). Runs vary about ±30 % on this PC.
 - Visual benchmark: **3.13** (2026-12-01).

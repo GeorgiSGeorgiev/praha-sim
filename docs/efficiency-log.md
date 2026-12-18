@@ -654,3 +654,22 @@ Track whether that actually happens.
   - CRLF line endings in some `demand/*.py` files broke exact-text edits.
   - Perf on the dev PC is too noisy for 1–2 ms decisions.
 - Setup change proposed: `pp inspect` adds the `--where` columns automatically (small; not applied in this session).
+
+### 2026-12-18 — M5 — User notes: junction gridlock, wiggling turns, cars inside long vehicles (Auto mode)
+- Outcome: done.
+  - Klárov gridlock: cars waiting over a minute peaked at 6 (was 42), trams held over a minute at 13 briefly (was 38).
+  - Zigzag at Klárov: 1.48 → 0.67 rad/km.
+  - Same-direction rear overlaps in view: none in 6 min. One tram-beside-car case is left open.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30; large reads avoided via: sim queries (`traffic`, `transit`, `peds`, `bodies`, `window`, `link:`) in probes instead of screenshots
+- Rework:
+  - My first fix for the people case (cars ask people for room) created a new two-way wait: the person in the way then waited for the car. Found by the chain walk and fixed.
+  - The stuck-timer change removed the police car in the freight scenario test; it now applies only to waits for room past a junction.
+  - The extra gap behind long vehicles shifted timings and exposed two old bugs (a same-tick lane entry, and lane changes inside the junction).
+- Helped:
+  - The chain walk (car → tram → person by `whySlot` / `heldBy`) found each deadlock in one run.
+  - The overlap probe needed a view filter: most overlaps are out of view.
+  - Reading the link geometry (`link:` `pts`) explained the wiggle at once.
+- Hurt / missing: the probes ran at night by default (`?t=` is ignored; `setTimeOfDay` works); 6–7 minute probe runs make each try slow.
+- Setup change proposed: the probes are now kept and listed in `web/tests/e2e/tools/README.md` (applied).

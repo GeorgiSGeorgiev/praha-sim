@@ -70,3 +70,29 @@ Started on the user's "start working on the not done points".
 - **Lorry class (Part 4)** (`demand/heavy.py`): see the table above. The web takes a link's lorry share from `macro_flows` section 2 (at most 6× the daily mean).
 - **Bus run-on (Part 1)** (`transit/extend.py` with one-way-aware walking, `pack/sim_transit_shapes.py`).
 - **Violations (Part 6)** (`traffic/violations.ts`; `Vehicles.rule` bits; the stepper lets a runner through a red under 2 s old): speeding, red-light running, both camera types, and speeding as a crash risk (×2, estimate).
+
+## 6. Traffic fixes from the user's notes (2026-12-18)
+
+Measured with the new probes in `web/tests/e2e/tools/`: `jamprobe.mjs` (who waits for whom), `wiggle.mjs` (zigzag in rad per km driven) and `overlap.mjs` (car fronts inside larger bodies).
+
+- **Junctions stuck for minutes (Klárov / Malostranská, 17:00, 7 min).**
+  - Before: cars waiting over a minute peaked at 30–42, trams held over a minute at 36–38, and 40–50 cars were dissolved as stuck.
+  - After: at most 6 cars, about 13 trams briefly, and 1 car. At Muzeum: at most 3 cars and no tram.
+  - The causes, each a pair or ring of agents waiting for each other:
+    - A ring of 8 trams in two queues. The tram ring check followed at most 6; now 32 (`transit/state.ts`).
+    - Cars waiting for room past a junction ("don't block the box") named no blocker, so the car ring check could not see rings through them. They now name the car or tram in the way (`entry.ts` `boxBlock`). The ring check follows up to 40 trams (was 4) and 64 cars (was 8), and spares kept vehicles (police on a call, a lorry being stopped).
+    - People. A person waiting at a living street's mouth stood in a car's way while waiting for that car. People stepped onto a crossing in front of a tram that had stood there a minute.
+      - People a vehicle has in its way now cross and clear it.
+      - A car that waited 10 s for people, or a tram held by a person, asks for room, and the next people wait (`AgentPool.press`).
+      - A person in a vehicle's way for 15 s without a break fades out (about 3 a minute in a busy view).
+    - A wait for room past a junction now counts towards the stuck timers (it was capped below them).
+- **Wiggling through turns.** Some streets' centrelines bend a few metres after the junction. The 8 m turn curve ended on the bend, so cars turned too far and then back.
+  - Fix: the curve now reaches past such a bend (up to 20 m; `path.ts`).
+  - Result at Klárov: zigzag 1.48 → 0.67 rad/km. The worst turn (L14419 → 9086) overshoots by 0.04 rad, down from 0.34.
+- **Cars nosing into long vehicles.**
+  - Cars keep 1 m more behind lorries, buses and trams: a long rigid body on a turn cuts the inside of the curve by up to half a metre.
+  - Fixed while testing:
+    - A car entering a lane could pass, inside the junction, a car that had entered it earlier in the same tick.
+    - Cars changed lanes while still leaving a junction.
+  - In view, same-direction rear-end overlaps are now rare: none in about 6 minutes at 3 places. One different case remains: a tram's rear section ends up beside a car that has just turned in.
+- Unit tests 202 pass (new: a person in a vehicle's way leaves). The sim and smoke e2e tests pass. Perf: sim tick mean 5.38 ms, 1 of 25 views over 8 ms (wenceslas-museum-near 8.7), frame 23.82 ms, at most 310 draws.

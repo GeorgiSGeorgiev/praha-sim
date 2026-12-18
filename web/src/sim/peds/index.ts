@@ -17,6 +17,7 @@ import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
 import { mustWait, STEP_BACK_V, waitBack } from './crossing-wait';
 import { PedSpots } from './spots';
+import { ClosedWalks } from './closed';
 import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
 import { PedPopulate } from './populate';
 import { ARRIVE_M, BLOCK_MAX_S, BLOCK_TICKS } from './state';
@@ -48,7 +49,18 @@ export class PedSystem extends PedPopulate implements SimSystem {
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
     this.spots = new PedSpots(d, L);
+    this.closed = new ClosedWalks(d, L, this.spots);
   }
+
+  /** Walkways shut by closures (fire, flood: closed.ts). */
+  private closed: ClosedWalks | null = null;
+
+  /** Whether walkway edge e is shut by a closure (tests, tools). */
+  shut(e: number): boolean {
+    return this.closed?.isShut(e) ?? false;
+  }
+  private readonly goalW = (i: number): void => this.nextGoal(this.w!, i);
+  private w: SimWorld | null = null;
 
   tick(w: SimWorld, dt: number): void {
     const P = this.P;
@@ -63,6 +75,8 @@ export class PedSystem extends PedPopulate implements SimSystem {
       this.hourTick = w.tick;
     }
     this.t += dt;
+    this.w = w;
+    this.closed?.sync(w, P, this.goalW);
     let t0 = performance.now();
     if (dt > 0) for (let i = 0; i < P.n; i++) if (P.alive[i]) this.step(w, i, dt);
     t0 = this.lap(0, t0);
@@ -252,6 +266,8 @@ export class PedSystem extends PedPopulate implements SimSystem {
       msStep: this.prof[0]!,
       msPlace: this.prof[1]!,
       msFill: this.prof[2]!,
+      closedWalks: this.closed?.closedEdges ?? 0,
+      turnedBack: this.closed?.turned ?? 0,
       ...this.counters,
     };
   }

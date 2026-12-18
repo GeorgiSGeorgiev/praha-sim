@@ -107,7 +107,8 @@ export class TrafficWindow {
   }
 
   /** Per link: it ends in a dead end that is not a garage road or the network's edge. */
-  private readonly dead: Uint8Array;
+  /** Per link: 1 dead end, 2 closed by a scene, 4 a closed stretch (closed.ts). */
+  readonly dead: Uint8Array;
   /** Per link: 1 if every lane point lies in view (shownWhole), valid for window revision shownRev. */
   private readonly shownRev: Int32Array;
   private readonly shown: Uint8Array;

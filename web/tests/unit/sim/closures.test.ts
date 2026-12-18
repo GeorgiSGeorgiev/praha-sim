@@ -4,6 +4,7 @@ import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { CLOSE_CAR, REASON } from '../../../src/sim/closures';
+import { KIND } from '../../../src/sim/kinds';
 
 function setup(seed: number) {
   const net = grid(8, 250);
@@ -87,6 +88,32 @@ describe('closures', () => {
       w.closures.remove(w.closures.list[0]!.id);
       step();
       for (const l of closed) expect(C.b0[l]).toBe(Infinity);
+    },
+  );
+
+  it.each([3, 7, 9])(
+    'a replacement bus drives round the closed street from stop to stop (seed %i)',
+    (seed) => {
+      const { w, sys, step } = setup(seed);
+      for (let k = 0; k < 200; k++) step();
+      // the street from (1000, 1000) to (1250, 1000) closed to everything; stops at its two ends
+      w.closures.add(REASON.waterMain, CLOSE_CAR, [1100, 1000, 1150, 1000], 8, 0);
+      w.closures.askBus(1010, 1000, 1240, 1000);
+      let busOnClosed = 0;
+      const C = sys.closed!;
+      for (let k = 0; k < 900 && !sys.stats().busesArrived; k++) {
+        step();
+        const V = sys.veh!;
+        for (let i = 0; i < V.n; i++) {
+          if (!V.alive[i] || V.kind[i] !== KIND.bus) continue;
+          const l = V.link[i]!;
+          if (C.b0[l] !== Infinity && V.s[i]! > C.b0[l]! && V.s[i]! < C.b1[l]!) busOnClosed++;
+        }
+      }
+      const st = sys.stats();
+      expect(st.busesSpawned).toBe(1);
+      expect(st.busesArrived).toBe(1);
+      expect(busOnClosed).toBe(0);
     },
   );
 });

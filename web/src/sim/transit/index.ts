@@ -15,6 +15,7 @@ import { smoothRailShapes } from './smooth';
 import { RailSignals } from './rail-signals';
 import { TransitPlace } from './placing';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
+import { TransitClosed } from './closed';
 
 export class TransitSystem extends TransitPlace implements SimSystem {
   readonly name = 'transit';
@@ -47,6 +48,31 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     this.vel = new Float32Array(keys);
     this.heldBy = new Int32Array(keys).fill(-1);
     this.activeN = 0;
+    this.closed = new TransitClosed(d);
+  }
+
+  /** Trips at closures (closed.ts). */
+  private closed: TransitClosed | null = null;
+
+  /**
+   * Trip key ends at a closure: its vehicle fades out where it stands, and a replacement bus is asked
+   * for between the stops on each side when it waited there (closed.ts stopA, stopB).
+   */
+  private endAtClosure(w: SimWorld, d: TransitData, key: number, asked: boolean): void {
+    const C = this.closed!;
+    C.ended[key] = 1;
+    C.replaced++;
+    if (asked && C.stopA >= 0 && C.stopB >= 0) {
+      const a = d.patStop[C.stopA]!;
+      const b = d.patStop[C.stopB]!;
+      if (w.closures.askBus(d.stopX[a]!, d.stopZ[a]!, d.stopX[b]!, d.stopZ[b]!)) C.busesAsked++;
+    }
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const slot = this.slots[key * MAX_SECTIONS + k]!;
+      if (slot >= 0) w.agents.despawn(slot, true);
+      this.slots[key * MAX_SECTIONS + k] = -1;
+    }
+    this.hasDrawn[key] = 0;
   }
 
   /** Service-day masks for the Prague date of `time` (weekday bit0, Saturday bit1, Sunday bit2). */
@@ -95,6 +121,8 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     let sections = 0;
     this.held = 0;
     this.claims.swap();
+    const C = this.closed;
+    C?.sync(w);
     for (let o = 0; o < 2; o++) {
       const s = sToday + o * DAY_S;
       const mask = o ? this.maskYesterday : this.maskToday;
@@ -122,7 +150,20 @@ export class TransitSystem extends TransitPlace implements SimSystem {
           this.lag[key] = 0;
           this.hasDrawn[key] = 0;
         }
-        let at = jump ? dist : this.hold(w, key, dist, step);
+        let lim = dist;
+        if (C) {
+          if (C.ended[key]) continue;
+          const was = C.capped[key];
+          lim = C.limit(key, t, dist, this.hasDrawn[key] ? this.drawnS[key]! : NaN, jump ? 0 : step);
+          if (lim < 0) {
+            this.endAtClosure(w, d, key, C.stopA >= 0);
+            continue;
+          }
+          // the closure lifted: it catches up with its timetable from where it stands, no jump
+          if (was && !C.capped[key] && this.hasDrawn[key])
+            this.lag[key] = Math.max(0, dist - this.drawnS[key]!);
+        }
+        let at = jump ? lim : this.hold(w, key, lim, step);
         if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
         const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
         sections += placed;
@@ -139,7 +180,11 @@ export class TransitSystem extends TransitPlace implements SimSystem {
         this.active[n++] = key;
         continue;
       }
-      if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
+      if (C?.capped[key] && this.hasDrawn[key]) {
+        // its trip is over while it waits at a closure: it ends there (limit() finds its stops)
+        C.limit(key, key >> 1, this.dist[key]!, this.drawnS[key]!, 0);
+        this.endAtClosure(w, d, key, C.stopA >= 0);
+      } else if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
         const at = this.hold(w, key, this.dist[key]!, step, FINISH_MPS);
         const placed = this.place(w, d, key, key >> 1, at, false);
         sections += placed;
@@ -160,6 +205,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
         }
       }
       this.running[key] = 0;
+      C?.forget(key);
       for (let k = 0; k < MAX_SECTIONS; k++) {
         const slot = this.slots[key * MAX_SECTIONS + k]!;
         if (slot >= 0) w.agents.despawn(slot, true);
@@ -261,6 +307,9 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       entered: this.entered,
       railMs: this.railMs,
       jumps: this.jumps,
+      closedShapes: this.closed?.cutN ?? 0,
+      replaced: this.closed?.replaced ?? 0,
+      busesAsked: this.closed?.busesAsked ?? 0,
     };
   }
 }

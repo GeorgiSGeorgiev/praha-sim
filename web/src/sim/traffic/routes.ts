@@ -31,12 +31,23 @@ export class Router {
    * access flags (freight.ts) are kept out unless there is no other way. Null when unreachable.
    */
   path(a: number, b: number, avoid = 0): Int32Array | null {
-    return this.run(a, b, avoid) ?? (avoid ? this.run(a, b, 0) : null);
+    return (
+      this.run(a, b, avoid, true) ??
+      (avoid ? this.run(a, b, 0, true) : null) ??
+      (this.shut ? this.run(a, b, 0, false) : null)
+    );
   }
 
-  private run(a: number, b: number, avoid: number): Int32Array | null {
+  /**
+   * The window's link bits (window.ts `dead`): links with a closed stretch (bit 4, traffic/closed.ts)
+   * are kept out of routes, except as the route's own end, unless there is no other way.
+   */
+  shut: Uint8Array | null = null;
+
+  private run(a: number, b: number, avoid: number, keepShut: boolean): Int32Array | null {
     const L = this.L;
     const acc = avoid ? this.net.access : undefined;
+    const shut = keepShut ? this.shut : null;
     const g = ++this.gen;
     const { dist, from, stamp, heap, hkey } = this;
     let hn = 0;
@@ -84,6 +95,7 @@ export class Router {
       for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
         const m = L.outList[k]!;
         if (m === (l ^ 1) || !L.valid[m] || (acc && acc[m >> 1]! & avoid)) continue;
+        if (shut && m !== b && shut[m]! & 4) continue;
         const d = d0 + L.length[m]! / Math.max(L.speed[m]!, 2);
         if (stamp[m] === g && dist[m]! <= d) continue;
         stamp[m] = g;

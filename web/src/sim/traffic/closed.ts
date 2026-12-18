@@ -3,7 +3,8 @@
 // (window.ts `dead`); cars already on one stop short of the closed stretch and, after a few seconds
 // standing, turn round onto the reverse link where there is room (an animated U-turn, never a jump).
 // On a one-way street there is no way back: they wait and, held long, dissolve as stuck cars do.
-import { CLOSE_CAR, distToLine2 } from '../closures';
+import { CLOSE_CAR } from '../closures';
+import { bandStretches } from '../closure-map';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { KIND } from '../kinds';
@@ -23,9 +24,6 @@ const ROOM_BEHIND_M = 45;
 const ROOM_AHEAD_M = 6;
 /** Turns start only this far (m) from either end of the link (never inside a junction). */
 const END_CLEAR_M = 12;
-/** Links are sampled every this many metres to find a closed band's stretch. */
-const SAMPLE_M = 2;
-
 export class ClosedLinks {
   /** Per link: the closed stretch [b0, b1] (m along it); b0 Infinity: open. */
   readonly b0: Float32Array;
@@ -93,7 +91,7 @@ export class ClosedLinks {
     for (const c of C.list) {
       if (!(c.modes & CLOSE_CAR)) continue;
       if (c.link >= 0) this.mark(c.link, c.s0, c.s1);
-      else this.band(c.line, c.hw);
+      else bandStretches(this.net, this.L, c.line, c.hw, this.pt, this.markB);
     }
     for (const l of this.closedList) win.block(l, true);
     this.closedLinks = this.closedList.length;
@@ -110,51 +108,12 @@ export class ClosedLinks {
     }
   }
 
+  private readonly markB = (l: number, s0: number, s1: number): void => this.mark(l, s0, s1);
+
   private mark(l: number, s0: number, s1: number): void {
     if (this.b0[l] === Infinity) this.closedList.push(l);
     this.b0[l] = Math.min(this.b0[l]!, Math.max(0, s0));
     this.b1[l] = Math.max(this.b1[l]!, Math.min(this.L.length[l]!, s1));
-  }
-
-  /** Every car link whose centreline runs within `hw` of `line` is closed over that stretch. */
-  private band(line: readonly number[], hw: number): void {
-    const L = this.L;
-    const net = this.net;
-    let x0 = Infinity;
-    let z0 = Infinity;
-    let x1 = -Infinity;
-    let z1 = -Infinity;
-    for (let k = 0; k < line.length; k += 2) {
-      x0 = Math.min(x0, line[k]! - hw);
-      x1 = Math.max(x1, line[k]! + hw);
-      z0 = Math.min(z0, line[k + 1]! - hw);
-      z1 = Math.max(z1, line[k + 1]! + hw);
-    }
-    const hw2 = hw * hw;
-    for (let e = 0; e < net.edgeFrom.length; e++) {
-      let near = false;
-      for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]! && !near; k++) {
-        const x = net.vx[k]!;
-        const z = net.vz[k]!;
-        near = x >= x0 - 60 && x <= x1 + 60 && z >= z0 - 60 && z <= z1 + 60;
-      }
-      if (!near) continue;
-      for (let d = 0; d < 2; d++) {
-        const l = 2 * e + d;
-        if (l >= L.n || !L.valid[l]) continue;
-        const len = L.length[l]!;
-        let s0 = Infinity;
-        let s1 = -Infinity;
-        for (let s = 0; s <= len; s += SAMPLE_M) {
-          linkPoint(net, L, l, Math.min(s, len), 0, 0, this.pt);
-          if (distToLine2(line, this.pt[0]!, this.pt[2]!) <= hw2) {
-            s0 = Math.min(s0, s);
-            s1 = Math.max(s1, Math.min(s + SAMPLE_M, len));
-          }
-        }
-        if (s0 !== Infinity) this.mark(l, s0 - SAMPLE_M, s1);
-      }
-    }
   }
 
   /** Whether vehicle i is turning round (the stepper holds it; place() draws it). */

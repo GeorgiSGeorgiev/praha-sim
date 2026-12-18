@@ -91,7 +91,11 @@ export type MainToSim =
   /** Tools and tests: the moving vehicle nearest (x, z) crashes (traffic/accidents.ts). */
   | { t: 'accident'; x: number; z: number }
   /** Editor: the road and rail edits (edits/lines.ts); the car network is rebuilt with them. */
-  | { t: 'edits'; lines: LineEdit[] };
+  | { t: 'edits'; lines: LineEdit[] }
+  /** Tools and tests: close a band (x, z pairs, half-width m) to `modes` (sim/closures.ts CLOSE_*). */
+  | { t: 'close'; line: number[]; hw: number; modes: number; reason: number }
+  /** Tools and tests: lift closure `id`. */
+  | { t: 'reopen'; id: number };
 
 export interface SimStats {
   tick: number;

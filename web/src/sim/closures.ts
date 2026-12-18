@@ -46,6 +46,18 @@ export class Closures {
   /** Bumped on every change: systems remap when it differs from the one they mapped. */
   rev = 0;
   private nextId = 1;
+  /**
+   * Replacement buses asked for by transit (transit/closed.ts), taken by traffic (traffic/replace.ts):
+   * x, z of the stop before the closure and of the stop after it, per ask.
+   */
+  readonly busAsks: number[] = [];
+
+  /** Asks for a replacement bus from (ax, az) to (bx, bz); false when too many are waiting. */
+  askBus(ax: number, az: number, bx: number, bz: number): boolean {
+    if (this.busAsks.length >= 4 * 16) return false;
+    this.busAsks.push(ax, az, bx, bz);
+    return true;
+  }
 
   /** Closes the band of half-width `hw` around `line` to `modes`; returns the closure's id. */
   add(reason: number, modes: number, line: readonly number[], hw: number, t0: number): number {

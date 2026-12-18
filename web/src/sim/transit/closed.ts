@@ -1,0 +1,158 @@
+// Trams and buses at a closure (M6 part 2, docs/m6-plan.md). Each shape is mapped once per change of
+// the closures (sim/closures.ts) to the stretch [cut0, cut1] of it that a closure of its mode (tram:
+// CLOSE_TRAM; bus, trolleybus: CLOSE_BUS) covers. A trip short of it holds at its last stop before the
+// stretch; after DIVERT_S there it ends with a fade, counted as replaced, and a replacement bus is asked
+// for (traffic/replace.ts) from that stop to the first stop past the stretch. A trip whose timetable
+// point is already past that stop while it is not drawn ends at once (it would be stuck too). A trip
+// already at or past the stretch drives on. Timetabled vehicles cannot leave their shape, so a bus
+// diverts the same way as a tram (its replacement drives round on the road network).
+import { CLOSE_BUS, CLOSE_TRAM, distToLine2 } from '../closures';
+import { MODE, type TransitData } from '../data/transit';
+import type { SimWorld } from '../world';
+
+/** A tram or bus waits this long at its stop before the closure ends its trip (game estimate). */
+export const DIVERT_S = 300;
+/** The stop it holds at is at least this far short of the closed stretch (m). */
+const STOP_CLEAR_M = 15;
+/** Shapes are sampled every this many metres against the closure bands. */
+const SAMPLE_M = 4;
+
+export class TransitClosed {
+  private rev = 0;
+  /** Per shape: CLOSE_TRAM / CLOSE_BUS for the modes that run on it (0: metro, train, ferry). */
+  private readonly shapeBit: Uint8Array;
+  /** Per shape: the closed stretch (Infinity / -Infinity: none). */
+  private readonly cut0: Float32Array;
+  private readonly cut1: Float32Array;
+  private readonly cutShapes: number[] = [];
+  /** Per trip key: seconds waited at the stop before a closure; 1 while capped. */
+  private readonly waitS: Float32Array;
+  readonly capped: Uint8Array;
+  /** Per trip key: 1 once its trip ended at a closure (no vehicle until it leaves the timetable). */
+  readonly ended: Uint8Array;
+  /** Shapes cut now, trips ended at a closure, replacement buses asked for. */
+  cutN = 0;
+  replaced = 0;
+  busesAsked = 0;
+  /** Set by limit(): the trip's stop before the stretch, and the first stop past it (pattern stop indices, -1 none). */
+  stopA = -1;
+  stopB = -1;
+
+  constructor(private readonly d: TransitData) {
+    const S = d.shapeStart.length - 1;
+    this.shapeBit = new Uint8Array(S);
+    for (let t = 0; t < d.tripRoute.length; t++) {
+      const m = d.routeMode[d.tripRoute[t]!]!;
+      const bit = m === MODE.tram ? CLOSE_TRAM : m === MODE.bus || m === MODE.trolleybus ? CLOSE_BUS : 0;
+      this.shapeBit[d.patShape[d.profPattern[d.tripProfile[t]!]!]!]! |= bit;
+    }
+    this.cut0 = new Float32Array(S).fill(Infinity);
+    this.cut1 = new Float32Array(S).fill(-Infinity);
+    const keys = d.tripStart.length * 2;
+    this.waitS = new Float32Array(keys);
+    this.capped = new Uint8Array(keys);
+    this.ended = new Uint8Array(keys);
+  }
+
+  /** Remaps the shapes on a change of the closures. */
+  sync(w: SimWorld): void {
+    if (w.closures.rev === this.rev) return;
+    this.rev = w.closures.rev;
+    for (const s of this.cutShapes) {
+      this.cut0[s] = Infinity;
+      this.cut1[s] = -Infinity;
+    }
+    this.cutShapes.length = 0;
+    const d = this.d;
+    for (const c of w.closures.list) {
+      const bits = c.modes & (CLOSE_TRAM | CLOSE_BUS);
+      if (!bits || !c.line.length) continue;
+      let x0 = Infinity;
+      let z0 = Infinity;
+      let x1 = -Infinity;
+      let z1 = -Infinity;
+      for (let k = 0; k < c.line.length; k += 2) {
+        x0 = Math.min(x0, c.line[k]! - c.hw);
+        x1 = Math.max(x1, c.line[k]! + c.hw);
+        z0 = Math.min(z0, c.line[k + 1]! - c.hw);
+        z1 = Math.max(z1, c.line[k + 1]! + c.hw);
+      }
+      const hw2 = c.hw * c.hw;
+      for (let s = 0; s < this.shapeBit.length; s++) {
+        if (!(this.shapeBit[s]! & bits)) continue;
+        for (let v = d.shapeStart[s]!; v < d.shapeStart[s + 1]! - 1; v++) {
+          const ax = d.sx[v]!;
+          const az = d.sz[v]!;
+          const bx = d.sx[v + 1]!;
+          const bz = d.sz[v + 1]!;
+          if (
+            Math.max(ax, bx) < x0 ||
+            Math.min(ax, bx) > x1 ||
+            Math.max(az, bz) < z0 ||
+            Math.min(az, bz) > z1
+          )
+            continue;
+          const da = d.sd[v]!;
+          const len = d.sd[v + 1]! - da;
+          for (let u = 0; u <= len; u += SAMPLE_M) {
+            const f = len > 0 ? u / len : 0;
+            if (distToLine2(c.line, ax + (bx - ax) * f, az + (bz - az) * f) > hw2) continue;
+            if (this.cut0[s] === Infinity) this.cutShapes.push(s);
+            this.cut0[s] = Math.min(this.cut0[s]!, da + u);
+            this.cut1[s] = Math.max(this.cut1[s]!, da + u);
+          }
+        }
+      }
+    }
+    this.cutN = this.cutShapes.length;
+  }
+
+  /**
+   * How far trip key (trip t) may go this tick with the timetable at `dist`: `dist`, or its stop before
+   * a closed stretch; -1 when the trip ends here (waited DIVERT_S, or it is out of sight past that
+   * stop). `front` is its drawn front (NaN when not drawn); `step` game seconds this tick.
+   */
+  limit(key: number, t: number, dist: number, front: number, step: number): number {
+    const d = this.d;
+    const p = d.profPattern[d.tripProfile[t]!]!;
+    const shape = d.patShape[p]!;
+    const c0 = this.cut0[shape]!;
+    this.stopA = -1;
+    this.stopB = -1;
+    if (c0 === Infinity) return this.release(key, dist);
+    const first = d.patStart[p]!;
+    const end = d.patStart[p + 1]!;
+    // the closure lies before its first stop, or the trip is at or past it already: it drives on
+    if (c0 <= d.patDist[first]! || front >= c0 - 1) return this.release(key, dist);
+    let a = -1;
+    for (let k = first; k < end && d.patDist[k]! <= c0 - STOP_CLEAR_M; k++) a = k;
+    const stop = a >= 0 ? d.patDist[a]! : c0 - STOP_CLEAR_M;
+    if (Number.isNaN(front) && dist > stop + 1) return -1; // not drawn and already past it: stuck too
+    this.capped[key] = 1;
+    this.stopA = a;
+    for (let k = first; k < end; k++) {
+      if (d.patDist[k]! > this.cut1[shape]! + STOP_CLEAR_M) {
+        this.stopB = k;
+        break;
+      }
+    }
+    if (dist >= stop && (Number.isNaN(front) || front >= stop - 2)) {
+      this.waitS[key] = this.waitS[key]! + step;
+      if (this.waitS[key]! >= DIVERT_S) return -1;
+    }
+    return Math.min(dist, stop);
+  }
+
+  private release(key: number, dist: number): number {
+    this.capped[key] = 0;
+    this.waitS[key] = 0;
+    return dist;
+  }
+
+  /** The trip key's state is reset (the trip left the timetable). */
+  forget(key: number): void {
+    this.ended[key] = 0;
+    this.capped[key] = 0;
+    this.waitS[key] = 0;
+  }
+}

@@ -14,7 +14,15 @@ import { freeLane } from './merge';
 import type { ClosedLinks } from './closed';
 import type { Parking } from './parking';
 import type { Signals } from './signals';
-import { type Vehicles, WHY_LEADER, WHY_PARK, WHY_HOLD, WHY_CLOSED, LONG_GAP_M, LONG_LEN_M } from './vehicles';
+import {
+  type Vehicles,
+  WHY_LEADER,
+  WHY_PARK,
+  WHY_HOLD,
+  WHY_CLOSED,
+  LONG_GAP_M,
+  LONG_LEN_M,
+} from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 
 /** Vehicles change to their turn lane only farther than this from the junction (m). */

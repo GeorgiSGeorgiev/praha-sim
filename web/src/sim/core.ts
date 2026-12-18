@@ -72,6 +72,7 @@ export class SimCore {
         return [{ t: 'query', id: msg.id, result }];
       }
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
+      if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];
       if (msg.what === 'scenes') {
         const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];
@@ -107,6 +108,12 @@ export class SimCore {
       case 'jump':
         w.window.set(msg.view);
         w.jumped = true;
+        break;
+      case 'close':
+        w.closures.add(msg.reason, msg.modes, msg.line, msg.hw, w.time / 1000);
+        break;
+      case 'reopen':
+        w.closures.remove(msg.id);
         break;
       case 'recycle':
         if (msg.buf.byteLength === snapshotBytes(this.capacity)) this.spare.push(msg.buf);

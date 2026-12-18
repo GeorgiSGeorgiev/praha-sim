@@ -8,6 +8,7 @@ import { pragueParts } from '../../core/clock';
 import { BAN, Freight } from './freight';
 import { Mix } from './mix';
 import { Response } from './response';
+import { ReplacementBuses } from './replace';
 import { fetchLogistics, type LogisticsData } from '../data/logistics';
 import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
@@ -67,6 +68,8 @@ export class TrafficSystem implements SimSystem {
   private stepper: Stepper | null = null;
   /** Closed link stretches and cars turning round at them (closed.ts). */
   closed: ClosedLinks | null = null;
+  /** Replacement buses for trams and buses stopped by a closure (replace.ts). */
+  private replace: ReplacementBuses | null = null;
   private sctx: StepCtx | null = null;
   private counters = {
     insideTransit: 0,
@@ -266,6 +269,7 @@ export class TrafficSystem implements SimSystem {
     this.stepper = new Stepper(net, links);
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap);
+    this.replace = new ReplacementBuses(net, links);
     this.sctx = null;
   }
 
@@ -308,7 +312,10 @@ export class TrafficSystem implements SimSystem {
     t0 = this.lap(3, t0);
     if (this.parking) this.parkingTick(w, dt);
     this.response ??= this.makeResponse(w);
+    this.response.router.shut = this.window.dead;
     this.response.tick(w, V, this.window, this.owner, this.stepper!.t, dt);
+    const R = this.response;
+    this.replace!.tick(w, V, this.window, this.owner, R.router, R.scenes.routes, this.closed!, this.removeFn);
     this.lap(4, t0);
   }
 
@@ -371,7 +378,11 @@ export class TrafficSystem implements SimSystem {
   remove(w: SimWorld, i: number, fade: boolean): void {
     const V = this.veh!;
     const slot = V.slot[i]!;
-    if (slot >= 0) w.agents.despawn(slot, fade);
+    if (slot >= 0) {
+      w.agents.despawn(slot, fade);
+      // a route left on the slot would steer the next vehicle given it
+      this.response?.scenes.routes.set(slot, null);
+    }
     this.closed?.forget(i);
     V.remove(i);
   }
@@ -455,6 +466,9 @@ export class TrafficSystem implements SimSystem {
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),
       uturns: this.closed?.uturns ?? 0,
+      busesSpawned: this.replace?.spawned ?? 0,
+      busesArrived: this.replace?.arrived ?? 0,
+      busesDropped: this.replace?.dropped ?? 0,
       closedLinks: this.closed?.closedLinks ?? 0,
     };
   }

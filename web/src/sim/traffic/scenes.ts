@@ -65,8 +65,9 @@ export interface Scene {
   x: number;
   z: number;
   t0: number;
-  /** Agent slots and vehicle indices held (crashed cars, the lorry). */
+  /** Agent slots, their agent ids and vehicle indices held (crashed cars, the lorry). */
   slots: number[];
+  ids: number[];
   vis: number[];
   /** Crashed cars pushed to the kerb: agents no longer in Vehicles. */
   aside: number[];
@@ -112,6 +113,7 @@ export class Scenes {
       z: w.agents.pos[o + 2]!,
       t0: t,
       slots: vis.map((j) => V.slot[j]!),
+      ids: vis.map((j) => w.agents.id[V.slot[j]!]!),
       vis: vis.slice(),
       aside: [],
       units: [],
@@ -167,9 +169,12 @@ export class Scenes {
     if (sc.type === SCENE_CRASH && w.window.farOutside(sc.x, sc.z)) return true;
     for (let k = sc.vis.length - 1; k >= 0; k--) {
       const i = sc.vis[k]!;
-      if (!V.alive[i] || V.slot[i] !== sc.slots[k]) {
+      // (by agent id too: a vehicle index and slot freed and taken again by a new car in the same
+      // tick looked like the held car, and the scene later pushed that one to the kerb)
+      if (!V.alive[i] || V.slot[i] !== sc.slots[k] || w.agents.id[sc.slots[k]!] !== sc.ids[k]) {
         sc.vis.splice(k, 1);
         sc.slots.splice(k, 1);
+        sc.ids.splice(k, 1);
       }
     }
     const seen = senses(w, sc.x, sc.z);
@@ -302,6 +307,7 @@ export class Scenes {
     }
     sc.vis.length = 0;
     sc.slots.length = 0;
+    sc.ids.length = 0;
   }
 
   /** The scene is over: units and held vehicles drive on, cars at the kerb are loaded (fade). */

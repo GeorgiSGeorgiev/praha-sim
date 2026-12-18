@@ -23,6 +23,8 @@ interface Flight {
   t: number;
   start: number; // performance.now() at take-off: the flight is wall-clock timed, not frame-counted
   dur: number;
+  /** Counts take-offs (see CameraRig.lastFlight). */
+  seq: number;
 }
 
 export class CameraRig {
@@ -31,6 +33,9 @@ export class CameraRig {
   reducedMotion = false;
   private readonly keys = new Set<string>();
   private flight: Flight | null = null;
+  /** The latest fly-to, kept after it lands (see lastFlight). */
+  private last: Flight | null = null;
+  private flightSeq = 0;
   /** Dev street view (window.__praha.eye): the camera at eye height, clamps off until the user moves. */
   private eyeMode = false;
   private readonly tmp = new THREE.Vector3();
@@ -137,7 +142,9 @@ export class CameraRig {
       t: 0,
       start: performance.now(),
       dur: 1.4,
+      seq: ++this.flightSeq,
     };
+    this.last = this.flight;
   }
 
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -213,9 +220,14 @@ export class CameraRig {
     return this.flight !== null;
   }
 
-  /** Where the running fly-to ends (camera position and target), or null. */
-  destination(): { pos: THREE.Vector3; target: THREE.Vector3 } | null {
-    return this.flight ? this.flight.to : null;
+  /**
+   * The latest fly-to, also after it has landed. The flight is wall-clock timed, so a frame stall
+   * longer than it (SwiftShader on CI) lands it inside the first frame: a caller that only watched
+   * for a flight in progress would never see it (CI pan test: 45–56 agents shown unfaded after such a jump).
+   * Compare `seq` to see every take-off.
+   */
+  lastFlight(): Readonly<Flight> | null {
+    return this.last;
   }
 
   update(dt: number): void {

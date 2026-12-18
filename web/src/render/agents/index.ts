@@ -166,7 +166,8 @@ export class Agents {
     const fp = { poly: corners, ahead: corners, aheadX: pos.x, aheadZ: pos.z };
     const v = this.setView(fp, { position: pos });
     this.pinned = { ...v, poly: [...v.poly], ahead: [...v.poly] };
-    this.jumpT = now;
+    // a new jump while one runs carries on from the current presence instead of jumping back to 1
+    this.jumpT = now - (1 - this.global) * JUMP_OUT_S * 1000;
     this.jumpTick = this.sim.tick;
     this.seeding = true;
     this.landT = 0;

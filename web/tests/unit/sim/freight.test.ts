@@ -69,51 +69,55 @@ describe('truck zones', () => {
     expect(f.forbid(KIND.car, 0)).toBe(0);
   });
 
-  it('a lorry in a zone without a permit is stopped within 8 agent minutes and fined after the check', () => {
-    const net = grid(8, 250);
-    const access = new Uint8Array(net.edgeFrom.length);
-    for (let e = 0; e < access.length; e++) {
-      const mx = (net.nodeX[net.edgeFrom[e]!]! + net.nodeX[net.edgeTo[e]!]!) / 2;
-      if (mx > 800) access[e] = ACC_TRUCK6;
-    }
-    net.access = access;
-    const w = createWorld(11, { vehicles: 500, peds: 0 }, {}, 3000);
-    const sys = new TrafficSystem();
-    void sys.init(w, 0);
-    sys.setNetwork(net, 500);
-    w.window.set({
-      poly: [850, 850, 1150, 850, 1150, 1150, 850, 1150],
-      camX: 1000,
-      camZ: 1000,
-      camY: 300,
-      draw: 600,
-    });
-    w.time = Date.UTC(2026, 11, 2, 9, 0);
-    w.speed = 1;
-    const step = () => {
-      w.tick++;
-      w.dt = 0.5;
-      sys.tick(w, 0.5);
-      w.agents.endTick(FLAG_SOURCE);
-    };
-    for (let k = 0; k < 60; k++) step();
-    const R = sys.response!;
-    R.accidents.rate.fill(0);
-    R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
-    R.scenes.police = [{ x: 1000, z: 1600 }];
-    let spawned = false;
-    for (let k = 0; k < 12 && !spawned; k++) {
-      const before = sys.stats().spawnedByEditor ?? 0;
-      sys.onCommand(w, { t: 'spawn', kind: KIND.truck18, x: 1000, z: 1000 + 30 * k, violate: true });
-      spawned = (sys.stats().spawnedByEditor ?? 0) > before;
-    }
-    expect(spawned).toBe(true);
-    const E = R.enforcement;
-    for (let k = 0; k < 2 * 20 * 60 && E.fines === 0; k++) step();
-    expect(E.violations).toBeGreaterThanOrEqual(1);
-    expect(E.stopped).toBeGreaterThanOrEqual(1);
-    expect(Math.max(...E.delays)).toBeLessThanOrEqual(STOP_LIMIT_S);
-    expect(E.fines).toBeGreaterThanOrEqual(1);
-    expect(R.scenes.unitsArrived).toBeGreaterThanOrEqual(1);
-  });
+  // seeds 1, 2 and 12 failed before 2026-12-18 (the lorry left at the area's edge before the police came)
+  it.each([1, 2, 11, 12])(
+    'a lorry in a zone without a permit is stopped within 8 agent minutes and fined after the check (seed %i)',
+    (seed) => {
+      const net = grid(8, 250);
+      const access = new Uint8Array(net.edgeFrom.length);
+      for (let e = 0; e < access.length; e++) {
+        const mx = (net.nodeX[net.edgeFrom[e]!]! + net.nodeX[net.edgeTo[e]!]!) / 2;
+        if (mx > 800) access[e] = ACC_TRUCK6;
+      }
+      net.access = access;
+      const w = createWorld(seed, { vehicles: 500, peds: 0 }, {}, 3000);
+      const sys = new TrafficSystem();
+      void sys.init(w, 0);
+      sys.setNetwork(net, 500);
+      w.window.set({
+        poly: [850, 850, 1150, 850, 1150, 1150, 850, 1150],
+        camX: 1000,
+        camZ: 1000,
+        camY: 300,
+        draw: 600,
+      });
+      w.time = Date.UTC(2026, 11, 2, 9, 0);
+      w.speed = 1;
+      const step = () => {
+        w.tick++;
+        w.dt = 0.5;
+        sys.tick(w, 0.5);
+        w.agents.endTick(FLAG_SOURCE);
+      };
+      for (let k = 0; k < 60; k++) step();
+      const R = sys.response!;
+      R.accidents.rate.fill(0);
+      R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
+      R.scenes.police = [{ x: 1000, z: 1600 }];
+      let spawned = false;
+      for (let k = 0; k < 12 && !spawned; k++) {
+        const before = sys.stats().spawnedByEditor ?? 0;
+        sys.onCommand(w, { t: 'spawn', kind: KIND.truck18, x: 1000, z: 1000 + 30 * k, violate: true });
+        spawned = (sys.stats().spawnedByEditor ?? 0) > before;
+      }
+      expect(spawned).toBe(true);
+      const E = R.enforcement;
+      for (let k = 0; k < 2 * 20 * 60 && E.fines === 0; k++) step();
+      expect(E.violations).toBeGreaterThanOrEqual(1);
+      expect(E.stopped).toBeGreaterThanOrEqual(1);
+      expect(Math.max(...E.delays)).toBeLessThanOrEqual(STOP_LIMIT_S);
+      expect(E.fines).toBeGreaterThanOrEqual(1);
+      expect(R.scenes.unitsArrived).toBeGreaterThanOrEqual(1);
+    },
+  );
 });

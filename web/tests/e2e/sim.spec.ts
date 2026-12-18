@@ -162,6 +162,12 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
     const a = (window as unknown as { __praha: PanApi }).__praha;
     const n = (await a.find('Národní', 3)) ?? { x: -300, z: 300 };
     a.fly(n.x, n.z, 450, 90, 45);
+    // a frame stall longer than the flight right after take-off (SwiftShader on CI): the flight lands
+    // inside the first frame, and the jump must still fade the agents and seed the target
+    const t0 = performance.now();
+    while (performance.now() - t0 < 1600) {
+      /* block the main thread */
+    }
   });
   await p.waitForFunction(() => !(window as unknown as { __praha: PanApi }).__praha.flying(), null, {
     timeout: 60_000,

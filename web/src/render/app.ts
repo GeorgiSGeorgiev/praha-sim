@@ -360,22 +360,29 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // a fly-to's destination view, for seeding agents there before landing
   const destCam = new THREE.PerspectiveCamera();
   let wasFlying = false;
+  let seenFlight = 0;
   function watchFlight(now: number): void {
-    const dest = rig.destination();
-    if (dest && !wasFlying) {
+    // by take-off count, not by seeing the flight in progress: a stalled frame can land it unseen
+    const f = rig.lastFlight();
+    if (f && f.seq !== seenFlight) {
+      seenFlight = f.seq;
       destCam.copy(rig.camera);
-      destCam.position.copy(dest.pos);
-      destCam.lookAt(dest.target);
+      destCam.position.copy(f.to.pos);
+      destCam.lookAt(f.to.target);
       destCam.updateMatrixWorld();
       agents.beginFlight(
         now,
-        rig.controls.target,
-        dest.target,
-        simFootprint(destCam, dest.target.y, groundAt),
-        dest.pos,
+        f.from.target,
+        f.to.target,
+        simFootprint(destCam, f.to.target.y, groundAt),
+        f.to.pos,
       );
-    } else if (!dest && wasFlying) agents.endFlight(now);
-    wasFlying = dest !== null;
+      wasFlying = true;
+    }
+    if (wasFlying && !rig.flying) {
+      agents.endFlight(now);
+      wasFlying = false;
+    }
   }
 
   return {

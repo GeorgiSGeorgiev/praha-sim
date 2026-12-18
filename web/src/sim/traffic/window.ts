@@ -140,8 +140,8 @@ export class TrafficWindow {
    * `forbid`: access bits the vehicle may not enter (freight.ts); with no allowed way on it takes
    * any (Freight.forcedIn).
    */
-  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0): number {
-    if (this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) return SINK;
+  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0, stay = false): number {
+    if (!stay && this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) return SINK;
     const fb = this.net.access ? forbid : 0;
     const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb);
     if (n !== SINK || !fb) return n;
@@ -157,7 +157,10 @@ export class TrafficWindow {
       const n = R.after(V.slot[i]!, l);
       if (n >= 0) return n;
     }
-    return this.chooseNext(w, l, hour, this.forbidOf(V, i));
+    // a vehicle the window keeps (a lorry the police are after) stays in the area where it can: it
+    // used to leave at the area's edge before the police came, and the case closed unseen (6 of 16
+    // seeds in the M5 lorry-stop test)
+    return this.chooseNext(w, l, hour, this.forbidOf(V, i), V.keep[i] !== 0);
   }
 
   /** A link closed by a scene is taken only when there is no other way on (like a dead end). */

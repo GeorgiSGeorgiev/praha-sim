@@ -16,9 +16,13 @@ import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
 import { Dispatch, SERVICE, type Post } from '../emergency/dispatch';
+import type { Call } from '../emergency/calls';
+import { stepCall } from './call-scenes';
 
 export const SCENE_CRASH = 1;
 export const SCENE_STOP = 2;
+/** An emergency call (a fire; emergency/calls.ts, call-scenes.ts). */
+export const SCENE_CALL = 3;
 
 /** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
 const POLICE_DISPATCH_S = 90;
@@ -48,7 +52,7 @@ export interface Base {
   z: number;
 }
 
-interface Unit {
+export interface Unit {
   kind: number;
   /** The post it comes from (emergency/dispatch.ts), null without posts in the data. */
   post: Post | null;
@@ -91,6 +95,8 @@ export interface Scene {
   done: number;
   /** The closure of its link's stretch (a crash on a one-lane direction), or -1. */
   closure: number;
+  /** The call it answers (SCENE_CALL), else null. */
+  call: Call | null;
 }
 
 export class Scenes {
@@ -143,6 +149,7 @@ export class Scenes {
       secured: false,
       done: NaN,
       closure: -1,
+      call: null,
     };
     for (const j of vis) V.hold[j] = V.s[j]!;
     this.units(sc, KIND.police, SERVICE.police, POLICE_DISPATCH_S, t, type === SCENE_CRASH, SECURE_S);
@@ -162,8 +169,33 @@ export class Scenes {
     return sc;
   }
 
+  /** A scene answering call c on link l at s (street point x, z): its units come (call-scenes.ts). */
+  openCall(c: Call, l: number, s: number, x: number, z: number, t: number): Scene {
+    const sc: Scene = {
+      id: this.nextId++,
+      type: SCENE_CALL,
+      l,
+      s,
+      x,
+      z,
+      t0: t,
+      slots: [],
+      ids: [],
+      vis: [],
+      aside: [],
+      units: [],
+      secured: false,
+      done: NaN,
+      closure: -1,
+      call: c,
+    };
+    this.list.push(sc);
+    this.opened++;
+    return sc;
+  }
+
   /** The unit of `service` quickest to the scene by travel time (emergency/dispatch.ts). */
-  private units(
+  units(
     sc: Scene,
     kind: number,
     service: number,
@@ -221,6 +253,10 @@ export class Scenes {
     // the camera went far away: a crash ends unseen (a stopped lorry is kept by enforcement.ts and
     // its stop runs on, on the timers)
     if (sc.type === SCENE_CRASH && w.window.farOutside(sc.x, sc.z)) return true;
+    if (sc.type === SCENE_CALL) {
+      for (const u of sc.units) this.unit(w, V, win, owner, sc, u, t, senses(w, sc.x, sc.z));
+      return stepCall(w, this.net, this.L, sc, t);
+    }
     for (let k = sc.vis.length - 1; k >= 0; k--) {
       const i = sc.vis[k]!;
       // (by agent id too: a vehicle index and slot freed and taken again by a new car in the same
@@ -275,7 +311,10 @@ export class Scenes {
       if (Number.isNaN(u.arrived)) {
         const o = u.slot * 4;
         const d = Math.hypot(w.agents.pos[o]! - sc.x, w.agents.pos[o + 2]! - sc.z);
-        if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) this.arrive(sc, u, t);
+        if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) {
+          V.blue[u.vi] = 0; // on site: nothing needs to make way any more
+          this.arrive(sc, u, t);
+        }
       }
       return;
     }
@@ -312,6 +351,7 @@ export class Scenes {
     u.slot = V.slot[vi]!;
     V.v0f[vi] = 1.2;
     V.blue[vi] = u.blue ? 1 : 0;
+    V.keep[vi] = 1; // on a call: the window never drops it at its edge (cleared when it drives on)
     this.routes.set(u.slot, u.route);
     win.routes = this.routes;
     this.unitsSent++;
@@ -353,6 +393,9 @@ export class Scenes {
       const z = this.pt[2]!;
       const d = Math.hypot(x - sc.x, z - sc.z);
       if (d < ENTRY_MIN_M || d > ENTRY_MAX_M || !w.window.hidden(x, z)) continue;
+      // heading towards the scene (one leading away drove out of the area and round the block)
+      const tn = L.to[l]!;
+      if (Math.hypot(this.net.nodeX[tn]! - sc.x, this.net.nodeZ[tn]! - sc.z) > d) continue;
       const db = Math.hypot(x - bx, z - bz);
       if (db < bestD) {
         bestD = db;
@@ -400,7 +443,14 @@ export class Scenes {
       if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot) continue;
       V.hold[u.vi] = Infinity;
       V.v0f[u.vi] = 1;
+      V.blue[u.vi] = 0;
+      V.keep[u.vi] = 0;
       this.routes.set(u.slot, null);
+    }
+    // a call answered: it leaves the list
+    if (sc.call) {
+      const k = w.calls.list.indexOf(sc.call);
+      if (k >= 0) w.calls.list.splice(k, 1);
     }
     this.closed++;
   }

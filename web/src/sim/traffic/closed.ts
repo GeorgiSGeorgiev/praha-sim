@@ -100,7 +100,7 @@ export class ClosedLinks {
     this.closedLinks = this.closedList.length;
     // vehicles about to turn into a closed link choose again (unless already driving into the junction)
     for (let i = 0; i < V.n; i++) {
-      if (!V.alive[i]) continue;
+      if (!V.alive[i] || isUnitKind(V.kind[i]!)) continue;
       const toEnd = L.length[V.link[i]!]! - V.s[i]!;
       const n = V.next[i]!;
       // (also a car standing at the stop line: it can still take another way)
@@ -147,7 +147,7 @@ export class ClosedLinks {
       const l = V.link[i]!;
       // one held at the stop line before turning into a closed link takes another way
       const n = V.next[i]!;
-      if (n >= 0 && this.b0[n] !== Infinity && V.v[i]! < 1 && V.prev[i]! < 0) {
+      if (n >= 0 && this.b0[n] !== Infinity && V.v[i]! < 1 && V.prev[i]! < 0 && !isUnitKind(V.kind[i]!)) {
         V.next[i] = -1;
         V.next2[i] = -1;
       }

@@ -4,6 +4,7 @@
 // the next one (advance.ts).
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
+import { isUnitKind } from '../kinds';
 import { advance, toTurnLane } from './advance';
 import { ETA_MIN_V, leaderControl, MAX_WAIT_S, type Lead } from './control';
 import type { EntryCtx } from './entry';
@@ -242,8 +243,9 @@ export class Stepper {
         why = WHY_HOLD;
         ws = -1;
       }
-      // short of a closed stretch of its link, or of a car turning round across it (closed.ts)
-      const cs = c.closed.stopAt(l, V.s[i]!, this.t);
+      // short of a closed stretch of its link, or of a car turning round across it (closed.ts);
+      // units on a call drive into the closed street to their scene
+      const cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t);
       if (cs - V.s[i]! < gap) {
         gap = Math.max(cs - V.s[i]!, 0);
         vl = 0;

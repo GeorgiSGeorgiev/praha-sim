@@ -18,6 +18,8 @@ import { createWorld, type SimSystem, type SimWorld } from './world';
 const LIGHT_HEADS = 4096;
 
 const STATS_EVERY = 5; // ticks
+/** Changed events go out at most this often (ticks). */
+const EVENTS_EVERY = 5;
 
 export class SimCore {
   world: SimWorld | null = null;
@@ -29,6 +31,8 @@ export class SimCore {
   /** Per system (and the obstacle hash, last): smoothed tick time in ms, for profiling. */
   private sysMs = new Float64Array(0);
   private initDone = false;
+  /** Event board revision last sent. */
+  private eventsRev = 0;
 
   constructor(private readonly makeSystems: () => SimSystem[]) {}
 
@@ -73,6 +77,8 @@ export class SimCore {
       }
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
       if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];
+      if (msg.what === 'events') return [{ t: 'query', id: msg.id, result: w.events.list() }];
+      if (msg.what === 'calls') return [{ t: 'query', id: msg.id, result: w.calls.list }];
       if (msg.what === 'scenes') {
         const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];
@@ -152,6 +158,10 @@ export class SimCore {
     this.tickMsEma = this.tickMsEma ? this.tickMsEma * 0.9 + ms * 0.1 : ms;
     this.tickMsMax = Math.max(this.tickMsMax * 0.995, ms);
     const stats = w.tick % STATS_EVERY === 0 ? this.stats() : null;
+    if (w.events.rev !== this.eventsRev && w.tick % EVENTS_EVERY === 0) {
+      this.eventsRev = w.events.rev;
+      return { t: 'snap', tick: w.tick, time: w.time, count, buf, stats, events: w.events.list() };
+    }
     return { t: 'snap', tick: w.tick, time: w.time, count, buf, stats };
   }
 

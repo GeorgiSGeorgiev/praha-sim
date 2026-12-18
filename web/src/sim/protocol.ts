@@ -57,6 +57,42 @@ export interface SimDataUrls {
   macro?: string;
   peds?: string;
   logistics?: string;
+  /** M6: buildings fires burn in and spread between (pack/sim_fire.py). */
+  fire?: string;
+}
+
+/** Event kinds (the event list and the effects; M6). */
+export const EVENT = {
+  fire: 1,
+  flood: 2,
+  outage: 3,
+  tramBreakdown: 4,
+  waterMain: 5,
+  marathon: 6,
+  demonstration: 7,
+} as const;
+/** Event stages: reported (units on the way), on site (being dealt with), over (damage remains). */
+export const STAGE = { reported: 0, onSite: 1, over: 2 } as const;
+
+/**
+ * An active event, as the main thread sees it (sim/events/board.ts): sent in snapshots when changed.
+ * `items` are per-event places: for a fire, its buildings as [id, heat 0–1 (flames), height m, x, z,
+ * damaged 0/1] each.
+ */
+export interface SimEvent {
+  id: number;
+  kind: number;
+  x: number;
+  z: number;
+  stage: number;
+  /** 0–1: how bad (a fire's heat, a flood's share of the slider's range). */
+  level: number;
+  /** Units sent and on site. */
+  units: number;
+  onSite: number;
+  /** Agent seconds since it began. */
+  age: number;
+  items: number[];
 }
 
 /**
@@ -95,7 +131,12 @@ export type MainToSim =
   /** Tools and tests: close a band (x, z pairs, half-width m) to `modes` (sim/closures.ts CLOSE_*). */
   | { t: 'close'; line: number[]; hw: number; modes: number; reason: number }
   /** Tools and tests: lift closure `id`. */
-  | { t: 'reopen'; id: number };
+  | { t: 'reopen'; id: number }
+  /**
+   * A fire in building `id` (tile attrs id), or the one nearest (x, z). `repairS`: game seconds from
+   * the fire being out to the building repaired (tests shorten it).
+   */
+  | { t: 'fire'; id?: number; x?: number; z?: number; repairS?: number };
 
 export interface SimStats {
   tick: number;
@@ -108,7 +149,16 @@ export interface SimStats {
 
 export type SimToMain =
   | { t: 'ready'; v: number; systems: string[]; capacity: number }
-  | { t: 'snap'; tick: number; time: number; count: number; buf: ArrayBuffer; stats: SimStats | null }
+  | {
+      t: 'snap';
+      tick: number;
+      time: number;
+      count: number;
+      buf: ArrayBuffer;
+      stats: SimStats | null;
+      /** The active events, when they changed since the last snapshot that carried them (M6). */
+      events?: SimEvent[];
+    }
   | { t: 'query'; id: number; result: unknown }
   | { t: 'error'; message: string };
 

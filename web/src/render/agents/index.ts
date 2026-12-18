@@ -79,6 +79,7 @@ export class Agents {
         macro: abs(g.macro),
         peds: abs(g.peds),
         logistics: abs(g.logistics),
+        fire: abs(g.fire),
       },
       time,
       speed,

@@ -50,6 +50,8 @@ export class Dispatch {
   private readonly pt = new Float64Array(5);
   /** Set by pick(): the chosen post's travel time (s). */
   travel = NaN;
+  /** After pick(): the lowest travel time of any post of the service, free or not (tests, tools). */
+  bestAny = NaN;
 
   constructor(
     private readonly net: NetworkData,
@@ -101,12 +103,14 @@ export class Dispatch {
     let bestU = -1;
     let bestL = -1;
     let bestS = 0;
+    let any = Infinity;
     for (const p of this.posts) {
       if (p.service !== service || p.link < 0) continue;
+      const t = this.timeFrom(p);
+      if (t < any) any = t;
       let u = -1;
       for (let k = 0; k < p.free.length; k++) if (p.free[k]! <= now) u = k;
       if (u < 0) continue;
-      const t = this.timeFrom(p);
       if (t < bestT) {
         bestT = t;
         best = p;
@@ -118,6 +122,7 @@ export class Dispatch {
     this.fromLink = bestL;
     this.fromS = bestS;
     this.travel = bestT;
+    this.bestAny = any;
     if (best) best.free[bestU] = now + 2 * bestT + busyFor;
     return best;
   }

@@ -12,6 +12,7 @@ import type { Links } from './links';
 import { Router } from './routes';
 import { AMBULANCES, FIRE_ENGINES, LADDERS, SERVICE, VOLUNTEER_ENGINES } from '../emergency/dispatch';
 import { Scenes } from './scenes';
+import { answerCalls } from './call-scenes';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 
@@ -58,6 +59,8 @@ export class Response {
     this.enforcement.tick(w, V, win, this.scenes, t);
     this.violations.tick(w, V, dt);
     this.utility.tick(w, V, this.L, t);
+    w.calls.now = t;
+    if (w.calls.list.length) answerCalls(w, this.net, this.L, this.scenes, t);
     this.scenes.tick(w, V, win, owner, t);
   }
 

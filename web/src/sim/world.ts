@@ -2,6 +2,8 @@
 import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
 import { Closures } from './closures';
+import { Calls } from './emergency/calls';
+import { EventBoard } from './events/board';
 import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
@@ -18,6 +20,10 @@ export interface SimWorld {
   readonly incidents: Incidents;
   /** Streets closed by events, for every mode (closures.ts). */
   readonly closures: Closures;
+  /** Emergency calls events make and traffic answers (emergency/calls.ts). */
+  readonly calls: Calls;
+  /** Active events for the main thread (events/board.ts). */
+  readonly events: EventBoard;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
   signals: Signals | null;
   /** Bumped when the road network is rebuilt (editor road edits): caches built on it start over. */
@@ -57,6 +63,8 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     obstacles: new Obstacles(capacity, agents),
     incidents: new Incidents(),
     closures: new Closures(),
+    calls: new Calls(),
+    events: new EventBoard(),
     signals: null,
     netRev: 0,
     budget,

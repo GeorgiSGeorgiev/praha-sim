@@ -1,0 +1,94 @@
+// Scenes for emergency calls (M6; emergency/calls.ts): each new call gets a scene on the street
+// nearest it, its units dispatched by travel time from their posts (dispatch.ts) and driving with blue
+// lights. Once the first unit is on site the police close the street around the scene for every mode
+// (sim/closures.ts: cars turn round, trams are held and replaced, people turn back). When the event
+// ends the call, the units drive on and the street opens again. A call with no street near it is
+// answered on timers alone.
+import { CLOSE_ALL, REASON } from '../closures';
+import type { Call } from '../emergency/calls';
+import { SERVICE } from '../emergency/dispatch';
+import type { NetworkData } from '../data/network';
+import { KIND } from '../kinds';
+import type { SimWorld } from '../world';
+import { linkPoint, type Links } from './links';
+import { nearestLink } from './query';
+import type { Scene, Scenes } from './scenes';
+
+/** The street must pass this near the call (m). */
+const CALL_ROAD_M = 150;
+/** Without a street: units are on site this long after the call (s; estimate). */
+const NO_ROAD_ARRIVE_S = 480;
+/** Turnout (call to leaving the station, s; estimates: HZS crews leave within about a minute). */
+const TURNOUT_S: Record<number, number> = {
+  [SERVICE.fire]: 60,
+  [SERVICE.ladder]: 60,
+  [SERVICE.ambulance]: 90,
+};
+const POLICE_TURNOUT_S = 90;
+/** Units are busy this long on site (s; estimate). */
+const WORK_S = 1800;
+/** The police close the street this far either side of the scene (m) and this wide (half, m). */
+const CLOSE_ALONG_M = 45;
+const CLOSE_HW_M = 9;
+
+const pt = new Float64Array(5);
+
+function serviceOf(kind: number): number {
+  if (kind === KIND.fireEngine) return SERVICE.fire;
+  if (kind === KIND.ladder) return SERVICE.ladder;
+  if (kind === KIND.ambulance) return SERVICE.ambulance;
+  return SERVICE.police;
+}
+
+/** Opens scenes for calls not yet answered. */
+export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Scenes, t: number): void {
+  for (const c of w.calls.list) {
+    if (c.answered) continue;
+    c.answered = true;
+    if (!nearestLink(net, L, c.x, c.z, CALL_ROAD_M, pt)) {
+      for (let k = 0; k < c.kinds.length; k++) c.arrived.push(t + NO_ROAD_ARRIVE_S);
+      c.onSite = c.kinds.length;
+      c.firstOnSite = t + NO_ROAD_ARRIVE_S;
+      continue;
+    }
+    const l = pt[0]!;
+    const s = Math.min(Math.max(pt[1]!, 1), L.length[l]!);
+    linkPoint(net, L, l, s, L.offset0[l]!, 0, pt);
+    const sc = scenes.openCall(c, l, s, pt[0]!, pt[2]!, t);
+    for (const kind of c.kinds) {
+      const sv = serviceOf(kind);
+      scenes.units(sc, kind, sv, TURNOUT_S[sv] ?? POLICE_TURNOUT_S, t, true, WORK_S);
+      const u = sc.units[sc.units.length - 1]!;
+      c.posts.push(u.post?.name ?? '');
+      c.travel.push(u.travel);
+      c.bestTravel.push(scenes.dispatch.bestAny);
+      c.arrived.push(NaN);
+    }
+  }
+}
+
+/** A call scene's tick (its units already stepped); true when it is over. */
+export function stepCall(w: SimWorld, net: NetworkData, L: Links, sc: Scene, t: number): boolean {
+  const c = sc.call as Call;
+  let n = 0;
+  let first = NaN;
+  for (let k = 0; k < sc.units.length; k++) {
+    const u = sc.units[k]!;
+    c.arrived[k] = u.arrived;
+    if (Number.isNaN(u.arrived)) continue;
+    n++;
+    if (!(u.arrived >= first)) first = u.arrived;
+  }
+  c.onSite = n;
+  c.firstOnSite = first;
+  // the police close the street round the scene once help is there
+  if (n > 0 && sc.closure < 0 && !c.ended) {
+    const len = L.length[sc.l]!;
+    linkPoint(net, L, sc.l, Math.max(0, sc.s - CLOSE_ALONG_M), 0, 0, pt);
+    const ax = pt[0]!;
+    const az = pt[2]!;
+    linkPoint(net, L, sc.l, Math.min(len, sc.s + CLOSE_ALONG_M), 0, 0, pt);
+    sc.closure = w.closures.add(REASON.fire, CLOSE_ALL, [ax, az, pt[0]!, pt[2]!], CLOSE_HW_M, t);
+  }
+  return c.ended;
+}

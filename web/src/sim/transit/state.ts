@@ -27,9 +27,12 @@ export const CLAIM_CLEAR_M = 2;
 export const FRESH_MAX = 512;
 /** Tram stop lines laid per tick (samples along the shapes, ≈0.4 µs each: ≈4 ms; all in ≈2 s). */
 export const RAIL_SAMPLES_PER_TICK = 10000;
-/** A ring of held vehicles is broken after this many ticks (a few seconds) and is at most this long. */
+/**
+ * A ring of held vehicles is broken after this many ticks (a few seconds) and is at most RING_MAX
+ * long: at Malostranská eight trams in two queues held each other for minutes (user 2026-12-17).
+ */
 export const RING_TICKS = 30;
-export const RING_MAX = 6;
+export const RING_MAX = 32;
 /** Catch-up speed above the timetable once the way is clear (m per game second). */
 export const CATCH_UP_MPS = 3;
 /** A vehicle due in view enters from out of view up to this far back on its route (m, entry()) … */

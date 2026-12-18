@@ -331,7 +331,23 @@ export class Obstacles {
     return !transitOnly && this.near(x, z, r, lvl, 0, onGround);
   }
 
-  private near(x: number, z: number, r: number, lvl: number, cls: number, onGround: boolean): boolean {
+  /**
+   * A car (`transit`: a tram, bus or train section) within r m of (x, z) that asked for room at tick
+   * `since` or later (AgentPool.press).
+   */
+  pressingNear(x: number, z: number, r: number, since: number, transit: boolean, lvl = 0): boolean {
+    return this.near(x, z, r, lvl, transit ? 1 : 0, false, Math.max(since, 1));
+  }
+
+  private near(
+    x: number,
+    z: number,
+    r: number,
+    lvl: number,
+    cls: number,
+    onGround: boolean,
+    pressSince = 0,
+  ): boolean {
     const A = this.pool;
     const c0 = Math.floor((x - r) / CELL);
     const c1 = Math.floor((x + r) / CELL);
@@ -347,7 +363,11 @@ export class Obstacles {
         ) {
           const ox = A.pos[s * 4]! - x;
           const oz = A.pos[s * 4 + 2]! - z;
-          if (ox * ox + oz * oz < r2 && !(onGround && this.stand[s] === 2)) {
+          if (
+            ox * ox + oz * oz < r2 &&
+            !(onGround && this.stand[s] === 2) &&
+            (pressSince === 0 || A.press[s]! >= pressSince)
+          ) {
             this.found = s;
             return true;
           }

@@ -118,6 +118,11 @@ export abstract class TransitHold extends TransitState {
       if (by >= 0 && !isTransit(w.agents.kind[by]!)) {
         w.agents.nudge[by] = w.tick;
         w.agents.nudgeBy[by] = s0;
+        // ... and nobody else steps onto a crossing in front of it (peds/crossing-wait.ts)
+        for (let k = 0; k < MAX_SECTIONS; k++) {
+          const sl = this.slots[key * MAX_SECTIONS + k]!;
+          if (sl >= 0) w.agents.press[sl] = w.tick;
+        }
       }
       // a person within a few metres ahead is nudged early, before the tram has to stop
       if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25) {

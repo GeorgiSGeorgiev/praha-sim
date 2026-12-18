@@ -1,5 +1,6 @@
 // Micro-simulated vehicles: structure-of-arrays state, and the per-tick ordering by lane and
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
+import { PRESS_AFTER_S } from '../agents';
 import { INC_COLLISION, INC_PERSON } from '../incidents';
 import { isPedKind } from '../kinds';
 import { ZONE_OUTSIDE } from '../lod-window';
@@ -52,6 +53,13 @@ export const WHY_NEXT = 14;
 export const WHY_HOLD = 15;
 
 /** Vehicles.rule bits: assessed; a speeding driver; one who runs a fresh red; ran one (stepper). */
+/**
+ * Behind a vehicle longer than LONG_LEN_M (a lorry, a bus, a tram) a car keeps LONG_GAP_M more: a long
+ * rigid body on a turn cuts the inside of the curve, so its rear corner lies up to half a metre nearer
+ * than the distance along the lane, and cars turning after one nosed into its back (user 2026-12-18).
+ */
+export const LONG_LEN_M = 7;
+export const LONG_GAP_M = 1;
 export const RULE_SEEN = 1;
 export const RULE_SPEEDER = 2;
 export const RULE_RUNNER = 4;
@@ -337,6 +345,8 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     if (person) {
       w.agents.nudge[f] = w.tick;
       w.agents.nudgeBy[f] = slot;
+      // waited long behind people (a steady stream over a zebra): the next ones let it through
+      if (V.wait[i]! > PRESS_AFTER_S) w.agents.press[slot] = w.tick;
     }
     let why = person ? WHY_PERSON : WHY_AHEAD;
     let oslot = obs < range ? f : -1;
@@ -393,6 +403,14 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       const type = why === WHY_PERSON ? INC_PERSON : INC_COLLISION;
       if (w.incidents.record(w.agents, w.tick, w.time, type, slot, oslot, fx, fz)) collisions.n++;
     }
+    // ... and the same margin behind a long body going its way (LONG_GAP_M)
+    if (
+      oslot >= 0 &&
+      why !== WHY_PERSON &&
+      2 * w.obstacles.half[oslot]! > LONG_LEN_M &&
+      Math.cos(pos[oslot * 4 + 3]! - h) > 0.5
+    )
+      obs = Math.max(0, obs - LONG_GAP_M);
     V.obsWhy[i] = why;
     V.obsSlot[i] = oslot;
     V.blk[i] = blk;

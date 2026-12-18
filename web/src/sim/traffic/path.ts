@@ -9,16 +9,56 @@ import { targetLane } from './merge';
 
 /** Metres before and after a node that the turn curve covers (at most 45 % of a link). */
 export const TURN_R = 8;
+/**
+ * ... longer where the street still bends beyond it (a kink a few metres from the junction): the
+ * curve ended on the kink, and cars turned too far and then back, a wiggle at every such turn (user
+ * 2026-12-17). Up to this far (m) …
+ */
+const TURN_R_MAX = 20;
+/** … while its heading over the next KINK_LOOK_M m still turns by more than KINK_RAD. */
+const KINK_LOOK_M = 4;
+const KINK_RAD = 0.1;
 
 export class TurnPath {
   private readonly p0 = new Float64Array(5);
   private readonly p2 = new Float64Array(5);
+  /** Per link: the turn curve's length after its start node (m) … */
+  private readonly rOut: Float32Array;
+  /** … and before its end node. */
+  private readonly rIn: Float32Array;
 
   constructor(
     private readonly net: NetworkData,
     private readonly L: Links,
     private readonly J: Junctions,
-  ) {}
+  ) {
+    this.rOut = new Float32Array(L.n);
+    this.rIn = new Float32Array(L.n);
+    const a = this.p0;
+    const b = this.p2;
+    const turn = (s0: number, s1: number, l: number) => {
+      linkPoint(net, L, l, s0, 0, 0, a);
+      linkPoint(net, L, l, s1, 0, 0, b);
+      let d = Math.abs(b[3]! - a[3]!) % (2 * Math.PI);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      return d;
+    };
+    for (let l = 0; l < L.n; l++) {
+      const len = L.length[l]!;
+      const cap = Math.min(TURN_R_MAX, 0.45 * len);
+      let r = Math.min(TURN_R, 0.45 * len);
+      while (r + 2 <= cap && turn(r, Math.min(r + KINK_LOOK_M, len), l) > KINK_RAD) r += 2;
+      this.rOut[l] = r;
+      r = Math.min(TURN_R, 0.45 * len);
+      while (r + 2 <= cap && turn(Math.max(len - r - KINK_LOOK_M, 0), len - r, l) > KINK_RAD) r += 2;
+      this.rIn[l] = r;
+    }
+  }
+
+  /** Metres after link l's start node that the turn onto it covers. */
+  turnOut(l: number): number {
+    return this.rOut[l]!;
+  }
 
   /** Lateral offset of `lane` on link l (lanes beyond the link's count use its outermost lane). */
   laneLat(l: number, lane: number): number {
@@ -45,17 +85,18 @@ export class TurnPath {
     const L = this.L;
     const net = this.net;
     const len = L.length[l]!;
-    const r = Math.min(TURN_R, 0.45 * len);
     linkPoint(net, L, l, Math.min(s, len), lat, hint, out);
+    const r = this.rIn[l]!;
     if (next >= 0 && s > len - r) {
-      const rn = Math.min(TURN_R, 0.45 * L.length[next]!);
+      const rn = this.rOut[next]!;
       linkPoint(net, L, l, len - r, lat, hint, this.p0);
       const into = targetLane(net, L, this.J, l, next, lane);
       linkPoint(net, L, next, rn, L.offset0[next]! + into * LANE_W, 0, this.p2);
       this.curve((s - (len - r)) / (r + rn), out);
-    } else if (prev >= 0 && s < r) {
+    } else if (prev >= 0 && s < this.rOut[l]!) {
+      const r = this.rOut[l]!;
       const lp = L.length[prev]!;
-      const rp = Math.min(TURN_R, 0.45 * lp);
+      const rp = this.rIn[prev]!;
       if (s < -rp) {
         // a long vehicle's middle still before the turn on the link it came from
         linkPoint(net, L, prev, Math.max(lp + s, 0), latIn, 0, out);

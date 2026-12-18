@@ -19,7 +19,7 @@ import { mustWait, STEP_BACK_V, waitBack } from './crossing-wait';
 import { PedSpots } from './spots';
 import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
 import { PedPopulate } from './populate';
-import { ARRIVE_M } from './state';
+import { ARRIVE_M, BLOCK_MAX_S, BLOCK_TICKS } from './state';
 
 export class PedSystem extends PedPopulate implements SimSystem {
   readonly name = 'peds';
@@ -213,6 +213,15 @@ export class PedSystem extends PedPopulate implements SimSystem {
       // people waiting to cross step back along their walkway instead (step())
       if (!P.still[i]) stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0);
       else stepBack(w, P, i, pt, 0, false);
+      // in a vehicle's way for long (each waiting for the other, a stream of them over a crossing): they
+      // leave, fading, like a stuck car (traffic/place.ts); held queues of cars and trams for minutes
+      const nudge = w.agents.nudge[P.slot[i]!]!;
+      P.blockT[i] = nudge > 0 && w.tick - nudge <= BLOCK_TICKS ? P.blockT[i]! + dt : 0;
+      if (P.blockT[i]! > BLOCK_MAX_S) {
+        this.counters.blockers++;
+        this.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
+        continue;
+      }
       const far = w.window.farOutside(pt[0]!, pt[2]!);
       if (far || (P.goals[i] === 0 && w.window.hidden(pt[0]!, pt[2]!))) {
         if (far) this.counters.removedFar++;

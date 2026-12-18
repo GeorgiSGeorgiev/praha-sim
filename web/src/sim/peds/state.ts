@@ -14,6 +14,10 @@ export const STREET_S = 240;
 export const ARRIVE_M = 1.5;
 /** The fill stops this many people below the budget (thin() starts 8 below it). */
 export const FILL_HEADROOM = 48;
+/** A nudge this many ticks old or newer: a vehicle has the person in its way now. */
+export const BLOCK_TICKS = 10;
+/** A person in a vehicle's way this long without a break leaves (s; peds/index.ts). */
+export const BLOCK_MAX_S = 15;
 
 export abstract class PedState {
   data: PedData | null = null;
@@ -41,6 +45,7 @@ export abstract class PedState {
     doors: 0,
     wentIn: 0,
     removedFar: 0,
+    blockers: 0,
     removedDone: 0,
     thinned: 0,
     fillTries: 0,

@@ -11,10 +11,13 @@ import type { Vehicles } from './vehicles';
 
 /** A car stopped this long behind another car may be part of a ring (s). */
 const RING_WAIT_S = 8;
-/** Trams and buses passed through when following a ring. */
-const TRANSIT_HOPS = 4;
+/**
+ * Trams and buses passed through when following a ring: a whole queue of them (at Klárov a ring ran
+ * through ten trams queued behind a car waiting for room past them, user 2026-12-17).
+ */
+const TRANSIT_HOPS = 40;
 /** Longest ring followed. */
-const RING_MAX = 8;
+const RING_MAX = 64;
 const RING_EVERY = 10;
 
 /** Members of the ring found last (vehicle indices). */
@@ -56,14 +59,16 @@ export function breakDeadlocks(w: SimWorld, V: Vehicles, remove: (i: number, fad
     let top = -1;
     for (let r = 0; r < n; r++) top = Math.max(top, ring[r]!);
     if (top !== i) continue;
-    let victim = i;
+    // not one that must stay (a police car on a call, a lorry being stopped): one out of view first
+    let victim = -1;
     for (let r = 0; r < n; r++) {
-      const o = V.slot[ring[r]!]! * 4;
-      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) {
-        victim = ring[r]!;
-        break;
-      }
+      const j = ring[r]!;
+      if (V.keep[j]) continue;
+      const o = V.slot[j]! * 4;
+      if (victim < 0 || w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) victim = j;
+      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) break;
     }
+    if (victim < 0) continue;
     const o = V.slot[victim]! * 4;
     remove(victim, !w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!));
     broken++;

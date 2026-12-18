@@ -94,7 +94,7 @@ describe('pedestrian system', () => {
       for (let s = 0; s < w.agents.count; s++)
         if (w.agents.id[s]) expect(Number.isFinite(w.agents.pos[s * 4]!)).toBe(true);
     }
-    return { sys, spawnedInView, poses };
+    return { sys, spawnedInView, poses, w };
   }
 
   it('fills the window, spawns in view only at doors, walks, stays in poses and goes in', () => {
@@ -105,6 +105,25 @@ describe('pedestrian system', () => {
     expect(poses.has(POSE.walk)).toBe(true);
     expect(poses.has(POSE.stand) || poses.has(POSE.sit) || poses.has(POSE.photo)).toBe(true);
     expect(q.wentIn).toBeGreaterThan(0);
+  });
+
+  it('a person standing in the way of a vehicle for long leaves (each waiting for the other)', () => {
+    const { sys, w } = run(200);
+    const P = sys.P!;
+    let i = 0;
+    while (i < P.n && !P.alive[i]) i++;
+    const slot = P.slot[i]!;
+    const id = w.agents.id[slot]!;
+    const blockers = (sys.query() as { blockers: number }).blockers;
+    for (let t = 0; t < 40; t++) {
+      w.tick++;
+      w.dt = 0.5;
+      w.agents.nudge[slot] = w.tick; // a car finds them in its way at every tick
+      sys.tick(w, 0.5);
+      w.agents.endTick(FLAG_SOURCE);
+    }
+    expect(w.agents.id[slot] === id && P.alive[i]).toBe(false);
+    expect((sys.query() as { blockers: number }).blockers).toBe(blockers + 1);
   });
 
   it('is deterministic', () => {

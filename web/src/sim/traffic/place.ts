@@ -6,9 +6,9 @@ import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { LEVEL_UNDER } from '../agents';
 import { segHigh, segLevel } from './links';
-import { steerHeading, TURN_R, type TurnPath } from './path';
+import { steerHeading, type TurnPath } from './path';
 import type { Parking } from './parking';
-import { senses, type Vehicles } from './vehicles';
+import { senses, WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { KIND, KIND_LOOK } from '../kinds';
 
@@ -85,7 +85,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // over the stop line into the junction while waiting, and into the one in front in a queue's turn
     const tractor = V.kind[i] === KIND.tractor;
     const mid = V.s[i]! - (tractor ? TRACTOR_HALF : V.len[i]! / 2);
-    if (V.prev[i]! >= 0 && mid > TURN_R) V.prev[i] = -1;
+    if (V.prev[i]! >= 0 && mid > path.turnOut(l)) V.prev[i] = -1;
     path.point(l, mid, V.lat[i]!, V.lane[i]!, V.latIn[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
     V.hint[i] = pt[4]!;
     if (w.window.farOutside(pt[0]!, pt[2]!) && !V.keep[i]) {
@@ -93,12 +93,15 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       c.remove(w, i, false);
       continue;
     }
-    if (V.wait[i]! > STUCK_S && w.window.hidden(pt[0]!, pt[2]!) && !V.keep[i]) {
+    // (a wait for room past a junction counts its whole stop: its `wait` is capped below the junction
+    // fail-safe, stepper.ts)
+    const stood = V.why[i] === WHY_BOX ? Math.max(V.wait[i]!, V.stopT[i]!) : V.wait[i]!;
+    if (stood > STUCK_S && w.window.hidden(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.stuck++;
       c.remove(w, i, false);
       continue;
     }
-    if (V.wait[i]! > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
+    if (stood > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
       c.counters.stuckVisible++;
       c.remove(w, i, true);
       continue;

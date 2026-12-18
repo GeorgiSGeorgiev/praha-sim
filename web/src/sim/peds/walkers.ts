@@ -43,6 +43,8 @@ export class Walkers {
   /** Offset (m) a person standing in a vehicle's way has stepped back by (peds/step-back.ts). */
   readonly asideX: Float32Array;
   readonly asideZ: Float32Array;
+  /** Seconds in a vehicle's way without a break (AgentPool.nudge; peds/index.ts lets them leave). */
+  readonly blockT: Float32Array;
   private readonly free: Int32Array;
   private freeTop = 0;
 
@@ -75,6 +77,7 @@ export class Walkers {
     this.waitT = new Float32Array(cap);
     this.room = new Uint8Array(cap);
     this.asideX = new Float32Array(cap);
+    this.blockT = new Float32Array(cap);
     this.asideZ = new Float32Array(cap);
     this.free = new Int32Array(cap);
   }
@@ -96,6 +99,7 @@ export class Walkers {
     this.waitT[i] = 0;
     this.room[i] = 0;
     this.asideX[i] = 0;
+    this.blockT[i] = 0;
     this.asideZ[i] = 0;
     this.live++;
     return i;

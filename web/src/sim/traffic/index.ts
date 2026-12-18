@@ -140,7 +140,16 @@ export class TrafficSystem implements SimSystem {
     for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) out.push(end(L.outList[k]!));
     const into = [];
     for (let k = L.inStart[b]!; k < L.inStart[b + 1]!; k++) into.push(end(L.inList[k]!));
-    return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1] };
+    // its line over the first and last 16 m: [s, x, z, heading]
+    const pts: number[][] = [];
+    const pt = new Float64Array(5);
+    const len = L.length[l]!;
+    for (const s of [0, 2, 4, 6, 8, 12, 16, len - 16, len - 12, len - 8, len - 6, len - 4, len - 2, len]) {
+      if (s < 0 || s > len) continue;
+      linkPoint(net, L, l, s, 0, 0, pt);
+      pts.push([s, pt[0]!, pt[2]!, pt[3]!].map((v) => Math.round(v * 100) / 100));
+    }
+    return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1], pts };
   }
 
   /** Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not. */

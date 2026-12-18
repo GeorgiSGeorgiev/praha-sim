@@ -9,6 +9,12 @@ import { targetLane } from './merge';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 
+/**
+ * Agent slot of what `roomBeyond` or `transitAtStart` last found in the way (-1 none): a vehicle
+ * waiting for room names it as its blocker, so a ring of such waits is seen (traffic/deadlock.ts).
+ */
+export const boxBlock = { slot: -1 };
+
 export interface EntryCtx {
   net: NetworkData;
   L: Links;
@@ -32,7 +38,10 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
   const nk = L.laneBase[n]! + ln;
   if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
     const j = V.order[V.laneStart[nk]!]!;
-    if (V.v[j]! < 2) return false;
+    if (V.v[j]! < 2) {
+      boxBlock.slot = V.slot[j]!;
+      return false;
+    }
   }
   if (V.next2[i] === -1) V.next2[i] = c.win.nextOf(w, V, i, n, c.hour);
   const m = V.next2[i]!;
@@ -41,7 +50,9 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
   if (V.laneStart[mk + 1]! <= V.laneStart[mk]!) return true;
   const j = V.order[V.laneStart[mk]!]!;
   const room = V.s[j]! - V.len[j]!;
-  return V.v[j]! >= 2 || room >= V.len[i]! + IDM.s0;
+  if (V.v[j]! >= 2 || room >= V.len[i]! + IDM.s0) return true;
+  boxBlock.slot = V.slot[j]!;
+  return false;
 }
 
 /**
@@ -76,5 +87,8 @@ export function transitAtStart(
   const back = 2;
   const x = pt[0]! - Math.cos(h) * back;
   const z = pt[2]! - Math.sin(h) * back;
-  return w.obstacles.ahead(x, z, h, need + back, 0.9, 2, -2, -1, -1, -1, segLevel(net, n, 0)) < need + back;
+  if (w.obstacles.ahead(x, z, h, need + back, 0.9, 2, -2, -1, -1, -1, segLevel(net, n, 0)) >= need + back)
+    return false;
+  boxBlock.slot = w.obstacles.found;
+  return true;
 }

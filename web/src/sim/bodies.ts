@@ -6,7 +6,7 @@ import type { SimWorld } from './world';
 
 const BODIES_R_M = 400;
 
-/** [slot, kind, x, z, heading, flags, level] per live, unparked vehicle near the camera. */
+/** [slot, kind, x, z, heading, flags, level, half length, half width] per live, unparked vehicle near the camera. */
 export function vehicleBodies(w: SimWorld): number[][] {
   const A = w.agents;
   const out: number[][] = [];
@@ -19,7 +19,17 @@ export function vehicleBodies(w: SimWorld): number[][] {
     const dx = x - w.window.camX;
     const dz = z - w.window.camZ;
     if (dx * dx + dz * dz > r2) continue;
-    out.push([s, k, x, z, A.pos[s * 4 + 3]!, A.flags[s]!, A.level[s]!]);
+    out.push([
+      s,
+      k,
+      x,
+      z,
+      A.pos[s * 4 + 3]!,
+      A.flags[s]!,
+      A.level[s]!,
+      w.obstacles.half[s]!,
+      w.obstacles.halfW[s]!,
+    ]);
   }
   return out;
 }

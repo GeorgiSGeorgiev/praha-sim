@@ -5,7 +5,7 @@
 import type { NetworkData } from '../data/network';
 import { NODE_BOUNDARY } from '../data/network';
 import type { SimWorld } from '../world';
-import { overallTurn, roomBeyond, transitAtStart, type EntryCtx } from './entry';
+import { boxBlock, overallTurn, roomBeyond, transitAtStart, type EntryCtx } from './entry';
 import { IDM, idmAccel, integrateInto } from './idm';
 import { JUNCTION_MAX_WAIT_S, type Junctions, TURN_LEFT } from './junctions';
 import { LANE_W, type Links } from './links';
@@ -27,6 +27,8 @@ import {
   WHY_SIGNAL,
   WHY_YIELD,
   RULE_RAN,
+  LONG_GAP_M,
+  LONG_LEN_M,
   RULE_RUNNER,
 } from './vehicles';
 import { SINK, type TrafficWindow } from './window';
@@ -46,6 +48,8 @@ const DEAD_END_WAIT_S = 3;
 const MAX_WAIT_S = 15;
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
+/** ... and only once its rear is this far past the link's start (m) … */
+const LANE_CHANGE_AFTER_M = 4;
 /** ... and only while moving at least this fast (m/s): a lane change needs room to steer across. */
 const LANE_CHANGE_MIN_V = 1.5;
 
@@ -77,12 +81,18 @@ export class Stepper {
   private etaNextN = 0;
   /** Per lane key: the substep in which a vehicle last entered it. */
   private readonly entered: Int32Array;
+  /**
+   * ... and that vehicle: the lane order is sorted once a tick, so one that entered in an earlier
+   * substep is not yet the lane's tail, and a car from the other lane drove in ahead of it, through it.
+   */
+  private readonly enteredBy: Int32Array;
   private substep = 0;
   private readonly pt = new Float64Array(5);
   private readonly dvds = new Float64Array(2);
 
   constructor(net: NetworkData, links: Links) {
     this.entered = new Int32Array(links.laneKeys).fill(-1);
+    this.enteredBy = new Int32Array(links.laneKeys).fill(-1);
     this.eta = new Float32Array(links.n).fill(Infinity);
     this.etaNext = new Float32Array(links.n).fill(Infinity);
     this.etaSet = new Int32Array(links.n);
@@ -129,7 +139,14 @@ export class Stepper {
       const dt = half ? dt0 * V.farRate : dt0;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
       if (V.next[i] === -1 && toEnd < 80) V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
-      if (toEnd > LANE_CHANGE_MIN_M && V.park[i]! < 0 && v > LANE_CHANGE_MIN_V) {
+      // (never while still leaving the junction: one that just turned in from the other lane is not in
+      // the lane order until the next tick, and the room check missed it)
+      if (
+        toEnd > LANE_CHANGE_MIN_M &&
+        V.s[i]! > V.len[i]! + LANE_CHANGE_AFTER_M &&
+        V.park[i]! < 0 &&
+        v > LANE_CHANGE_MIN_V
+      ) {
         if (V.next[i]! >= 0) this.toTurnLane(c, i, l, V.next[i]!);
         else if (((i + w.tick) & 7) === 0)
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
@@ -141,7 +158,7 @@ export class Stepper {
       let ws = -1;
       if (r + 1 < laneEnd) {
         const j = o[r + 1]!;
-        gap = V.s[j]! - V.len[j]! - V.s[i]!;
+        gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
         vl = V.v[j]!;
         why = WHY_LEADER;
         ws = V.slot[j]!;
@@ -246,7 +263,7 @@ export class Stepper {
             const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
             if (V.laneStart[nk + 1]! > V.laneStart[nk]!) {
               const j = o[V.laneStart[nk]!]!;
-              gap = toEnd + V.s[j]! - V.len[j]!;
+              gap = toEnd + V.s[j]! - V.len[j]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
               vl = V.v[j]!;
               why = WHY_NEXT;
               ws = V.slot[j]!;
@@ -257,6 +274,7 @@ export class Stepper {
             // room gains nothing (advance() holds it at the link's end, inside the box), and the wait
             // is capped below the junction fail-safe, so a vehicle that waited for room does not then
             // drive through a conflicting movement
+            boxBlock.slot = ws;
             if (
               canStop &&
               toEnd < 20 &&
@@ -276,7 +294,8 @@ export class Stepper {
               gap = Math.min(gap, Math.max(toStop, 0));
               vl = 0;
               why = WHY_BOX;
-              ws = -1;
+              // what it waits for room behind: a ring of such waits is a gridlock (deadlock.ts)
+              ws = boxBlock.slot;
               if (toStop > 0.5) c.J.release(l, i);
               if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, JUNCTION_MAX_WAIT_S - 1);
             }
@@ -395,15 +414,23 @@ export class Stepper {
     const nk = L.laneBase[n]! + lane;
     const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
     const over = V.s[i]! - L.length[l]!;
+    const last = this.enteredBy[nk]!;
     const blocked =
       this.entered[nk] === this.substep ||
-      (tail >= 0 && V.alive[tail] && V.link[tail] === n && V.s[tail]! - V.len[tail]! - over < IDM.s0 * 0.5);
+      (tail >= 0 && V.alive[tail] && V.link[tail] === n && V.s[tail]! - V.len[tail]! - over < IDM.s0 * 0.5) ||
+      (last >= 0 &&
+        last !== i &&
+        V.alive[last] &&
+        V.link[last] === n &&
+        V.lane[last] === lane &&
+        V.s[last]! - V.len[last]! - over < IDM.s0 * 0.5);
     if (blocked) {
       V.s[i] = L.length[l]!;
       V.v[i] = 0;
       return;
     }
     this.entered[nk] = this.substep;
+    this.enteredBy[nk] = i;
     c.J.reserve(l, n, this.t, V.len[i]!, V.v[i]!, i, lane);
     V.prev[i] = l;
     V.obs[i] = Infinity;

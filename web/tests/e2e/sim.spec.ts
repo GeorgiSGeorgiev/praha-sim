@@ -434,7 +434,10 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
   console.log('fire call', JSON.stringify(f0.call));
   expect(f0.call.posts[0]).not.toBe('');
   expect(f0.call.travel[0]).toBeCloseTo(f0.call.bestTravel[0]!, 3);
-  // a corridor: cars making way while units drive with blue lights; then help on site
+  // a corridor: cars making way while units drive with blue lights; then help on site. The trip is
+  // short (a station nearby) and at 16x passes between two polls on SwiftShader, so the check reads
+  // the count of cars that began to make way (cumulative) against its value before the call.
+  const way0 = (await stats('traffic')).madeWay ?? 0;
   let makingWay = 0;
   await expect
     .poll(
@@ -446,8 +449,9 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
       { timeout: 240_000, intervals: [500] },
     )
     .toBeGreaterThan(0);
-  console.log('corridor: cars making way (max)', makingWay);
-  expect(makingWay).toBeGreaterThan(0);
+  const madeWay = ((await stats('traffic')).madeWay ?? 0) - way0;
+  console.log('corridor: cars making way (max seen)', makingWay, 'began to make way', madeWay);
+  expect(madeWay).toBeGreaterThan(0);
   // the event list on the main thread shows it, with flames
   const ev = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
   expect(ev.length).toBeGreaterThan(0);

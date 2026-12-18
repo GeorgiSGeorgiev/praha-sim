@@ -34,6 +34,8 @@ export class Corridor {
   /** Vehicles made to move aside this tick (stats), blue vehicles seen. */
   marked = 0;
   blues = 0;
+  /** Vehicles that began to make way, since the start (a count the tests can sample sparsely). */
+  began = 0;
 
   constructor(
     private readonly net: NetworkData,
@@ -87,6 +89,7 @@ export class Corridor {
       const j = o[q]!;
       if (!V.alive[j] || V.blue[j] || V.link[j] !== l || V.lane[j] !== lane) continue;
       if (V.s[j]! <= s0 || V.s[j]! - V.len[j]! > s1) continue;
+      if (w.tick - V.asideT[j]! > 1) this.began++;
       V.asideT[j] = w.tick;
       V.shift[j] = d;
       this.marked++;

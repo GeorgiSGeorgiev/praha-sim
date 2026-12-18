@@ -438,6 +438,7 @@ export class TrafficSystem implements SimSystem {
       wavedBack: this.closed?.wavedBack ?? 0,
       blueLights: this.corridor?.blues ?? 0,
       makingWay: this.corridor?.marked ?? 0,
+      madeWay: this.corridor?.began ?? 0,
       busesSpawned: this.replace?.spawned ?? 0,
       busesArrived: this.replace?.arrived ?? 0,
       busesDropped: this.replace?.dropped ?? 0,

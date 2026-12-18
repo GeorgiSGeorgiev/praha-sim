@@ -1,0 +1,257 @@
+# People inside buildings by use class (workers and visitors, on top of census residents). Written 2026-12-18.
+# Basis of every density: m2 of GROSS floor area (footprint x floors) per person present at the daily peak.
+# The Czech fire standard ČSN 73 0818 (occupancy by room use) is a paid norm: its table was NOT found in any free source.
+# Design values below are the free UK/Scottish escape-design factors (net room area); typical values are curator judgements
+# converted to gross area (net-to-gross about 0.8 for offices and shops, lower for halls and wards). All typical values: estimate: true.
+# Recommended for the game: m2_per_person_typical. The design value is the cap for evacuation worst cases.
+# Records: type density (id occ-*), type profile (id prof-*), type class_map (id class-map).
+  - id: occ-office
+    name: { cs: "Obsazenost budov: occ-office", en: "Building occupancy: occ-office" }
+    use: office
+    m2_per_person_typical: 18        # gross area; UK BCO: about 9.6 m2 per desk, 12.5 m2 NIA per person, about 55-60% of staff in on a busy day, net-to-gross 0.8
+    m2_per_person_design: 6          # net, escape-design factor for offices (Scotland Table 2.10, England and Wales Approved Document B)
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 occupancy load factors", accessed: 2026-12-18 }
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: floor space factors (Approved Document B)", accessed: 2026-12-18 }
+      - { url: "https://www.bco.org.uk/research-report/office-occupancy-density-and-utilisation", title: "BCO Office Occupancy, Density and Utilisation (2018): average 9.6 m2 per workplace", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: medium
+    note: "Design 6 m2 is published (UK). Typical 18 is derived: 12.5 m2 NIA per person (BCO 2019 position, from search summary, not read on the page) / 0.8 net-to-gross = about 16, rounded up for part-time and empty floors in Prague. Czech ČSN 73 0818 office value not found free; a secondary note suggested about 10 m2 per person, unverified."
+
+  - id: occ-retail
+    name: { cs: "Obsazenost budov: occ-retail", en: "Building occupancy: occ-retail" }
+    use: retail
+    m2_per_person_typical: 15        # gross shop floor incl. stock and back rooms, staff and customers at the busiest hour
+    m2_per_person_design: 2          # net sales area of supermarkets and department stores; 7 for bulky goods
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10", accessed: 2026-12-18 }
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: floor space factors", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 2 (sales area) and 7 (bulky goods) are published; typical 15 is a judgement: sales area is about 70% of gross, and typical customer density is about a fifth of the design crowd. No free Czech figure found."
+
+  - id: occ-school
+    name: { cs: "Obsazenost budov: occ-school", en: "Building occupancy: occ-school" }
+    use: school
+    m2_per_person_typical: 10        # gross area per pupil and staff member while lessons run
+    m2_per_person_design: 2          # judgement for classroom fire load; not found in the free tables
+    sources:
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info: únikové cesty (occupancy set per ČSN 73 0818, design numbers above typical)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "No free table gives a classroom factor (the UK and Scottish tables have none). Both values are judgements: a classroom with 25 pupils in about 60 m2, about 60% of gross area is teaching rooms. Design is the packed classroom case."
+
+  - id: occ-hospital
+    name: { cs: "Obsazenost budov: occ-hospital", en: "Building occupancy: occ-hospital" }
+    use: hospital
+    m2_per_person_typical: 35        # gross area per patient, staff and visitor on a weekday daytime
+    m2_per_person_design: 10         # judgement; Scotland refers hospitals to a separate annex, not read
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022 (hospitals handled in a separate annex)", accessed: 2026-12-18 }
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info: occupancy method per ČSN 73 0818", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Judgement only. Bedrooms in the UK table are 8 m2 net per person; wards, theatres and corridors dilute that to far less people per gross m2. Hospitals run at night, see prof-civic."
+
+  - id: occ-civic-office
+    name: { cs: "Obsazenost budov: occ-civic-office", en: "Building occupancy: occ-civic-office" }
+    use: civic office (state and city offices, public services)
+    m2_per_person_typical: 25        # gross; offices plus counters, meeting and archive rooms
+    m2_per_person_design: 6
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (office 6 m2)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Judgement: like offices but with more archive and meeting space, and visitors at counters."
+
+  - id: occ-hotel
+    name: { cs: "Obsazenost budov: occ-hotel", en: "Building occupancy: occ-hotel" }
+    use: hotel
+    m2_per_person_typical: 40        # gross per person present on a typical night (guests and staff)
+    m2_per_person_design: 8          # bedroom factor, net
+    sources:
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: bedroom 8 m2 per person", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 8 is published (bedroom or study bedroom). Typical 40: a 25 m2 room incl. corridors and shared areas is about 40 m2 gross, 1.7 guests per room at about 70% occupancy gives about 1.2 per room, plus staff."
+
+  - id: occ-industrial
+    name: { cs: "Obsazenost budov: occ-industrial", en: "Building occupancy: occ-industrial" }
+    use: industrial production
+    m2_per_person_typical: 60        # gross, workers on the main shift
+    m2_per_person_design: 5          # factory production area, net
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (factory production 5 m2)", accessed: 2026-12-18 }
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: floor space factors", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 5 is published. Typical 60 is a judgement for mixed workshops, yards and light industry in Prague; it varies a lot with the trade."
+
+  - id: occ-warehouse
+    name: { cs: "Obsazenost budov: occ-warehouse", en: "Building occupancy: occ-warehouse" }
+    use: warehouse and storage
+    m2_per_person_typical: 150       # gross, staff on shift
+    m2_per_person_design: 30         # storage and warehousing, net
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (storage 30 m2)", accessed: 2026-12-18 }
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: storage and warehousing 30", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 30 is published. Typical 150 is a judgement for logistics halls with few staff per floor area."
+
+  - id: occ-transport
+    name: { cs: "Obsazenost budov: occ-transport", en: "Building occupancy: occ-transport" }
+    use: transport building (stations, terminals)
+    m2_per_person_typical: 25        # gross, passengers and staff in a normal hour; rush hour is the profile peak
+    m2_per_person_design: 0.7        # concourse or queuing area, net
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (concourse 0.7 m2)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 0.7 is published for concourses. Typical 25 is a judgement; station halls are mostly empty floor, much of the footprint is tracks and platforms and is not counted here."
+
+  - id: occ-museum
+    name: { cs: "Obsazenost budov: occ-museum", en: "Building occupancy: occ-museum" }
+    use: museum and gallery
+    m2_per_person_typical: 20        # gross, visitors and staff on an open day
+    m2_per_person_design: 5          # museum or art gallery, net
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (museum, art gallery 5 m2)", accessed: 2026-12-18 }
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Northamptonshire Fire and Rescue: museum 5.0", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Design 5 is published. Typical 20 is a judgement (stores, offices and halls below the full-crowd density)."
+
+  - id: occ-other
+    name: { cs: "Obsazenost budov: occ-other", en: "Building occupancy: occ-other" }
+    use: other and unknown buildings (sheds, garages, small outbuildings)
+    m2_per_person_typical: 100
+    m2_per_person_design: 30
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Scottish Building Standards handbook 2022, Table 2.10 (car park and storage 30 m2)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    confidence: low
+    note: "Judgement: very few people in such buildings. Design takes the low-density storage and car park factor."
+
+# Share of the peak occupancy present, hours 0..23 (index = start hour, local time). All judgements: estimate: true.
+# Weekend factor multiplies the whole weekday curve. Sources give only the day-of-week pattern, not the hours.
+  - id: prof-office
+    name: { cs: "Obsazenost budov: prof-office", en: "Building occupancy: prof-office" }
+    weekday: [0.0, 0.0, 0.0, 0.0, 0.0, 0.02, 0.1, 0.35, 0.75, 0.95, 1.0, 0.95, 0.7, 0.9, 1.0, 0.95, 0.8, 0.45, 0.15, 0.07, 0.03, 0.01, 0.0, 0.0]
+    weekend_factor: 0.08
+    friday_factor: 0.75               # Kastle: Friday is the emptiest weekday, about 55% of the Tuesday peak in US data; Prague judged milder
+    sources:
+      - { url: "https://kastle.com/safety-wellness/getting-america-back-to-work/", title: "Kastle Back to Work Barometer: Tuesday busiest, Friday emptiest (US data, 2026)", accessed: 2026-12-18 }
+      - { url: "https://www.bco.org.uk/research-report/office-occupancy-density-and-utilisation", title: "BCO office density and utilisation", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Shape is a judgement (arrival 7-9, lunch dip at 12, leaving 16-18, cleaners and late work in the evening). Weekday-to-weekday pattern from US badge data, not Prague data."
+
+  - id: prof-shop
+    name: { cs: "Obsazenost budov: prof-shop", en: "Building occupancy: prof-shop" }
+    weekday: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.03, 0.1, 0.3, 0.55, 0.75, 0.85, 0.9, 0.85, 0.8, 0.85, 0.95, 1.0, 0.8, 0.45, 0.2, 0.05, 0.0, 0.0]
+    weekend_factor: 0.9              # Saturday busy, Sunday lower (many shops shorter hours); averaged
+    sources:
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Floor space factors (design density only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Pure judgement: staff arrive before opening (about 8-9), customers peak after work. No free Czech footfall profile used."
+
+  - id: prof-school
+    name: { cs: "Obsazenost budov: prof-school", en: "Building occupancy: prof-school" }
+    weekday: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05, 0.4, 0.95, 1.0, 1.0, 1.0, 0.95, 0.7, 0.45, 0.2, 0.1, 0.05, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0]
+    weekend_factor: 0.02
+    holiday_factor: 0.15             # school holidays, staff only
+    sources:
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info (occupancy method only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Judgement: Czech lessons usually start at 8:00 and primary schools finish about 13-15, after-school clubs until about 17."
+
+  - id: prof-home
+    name: { cs: "Obsazenost budov: prof-home", en: "Building occupancy: prof-home" }
+    weekday: [0.95, 0.95, 0.95, 0.95, 0.95, 0.92, 0.8, 0.55, 0.4, 0.35, 0.35, 0.35, 0.38, 0.4, 0.4, 0.45, 0.55, 0.7, 0.8, 0.85, 0.9, 0.92, 0.95, 0.95]
+    weekend_factor: 1.15             # applies to the below-1 values, clamp at 1.0; people stay home longer at weekends
+    sources:
+      - { url: "https://www.czso.cz/csu/czso/census-2021", title: "ČSÚ: census 2021 (residents; the share at home by hour is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Share of the residents present at home. Judgement: includes children, retirees and home workers, so about 35% stay in at midday on weekdays."
+
+  - id: prof-civic
+    name: { cs: "Obsazenost budov: prof-civic", en: "Building occupancy: prof-civic" }
+    weekday: [0.45, 0.45, 0.45, 0.45, 0.45, 0.5, 0.6, 0.8, 0.95, 1.0, 1.0, 0.95, 0.9, 0.95, 1.0, 0.95, 0.85, 0.7, 0.6, 0.55, 0.5, 0.47, 0.45, 0.45]
+    weekend_factor: 0.6
+    sources:
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info (occupancy method only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Judgement for hospitals and hotels (a night floor of patients, guests and night staff). Use prof-office for state offices, prof-school for schools, prof-museum for museums."
+
+  - id: prof-museum
+    name: { cs: "Obsazenost budov: prof-museum", en: "Building occupancy: prof-museum" }
+    weekday: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05, 0.2, 0.6, 0.85, 1.0, 1.0, 0.95, 0.9, 0.8, 0.5, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    weekend_factor: 1.3              # clamp at 1.0
+    sources:
+      - { url: "https://www.northantsfire.gov.uk/floor-space-factors/", title: "Floor space factors (design density only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Judgement: usually open 10-18, visitors peak around noon, weekends busier."
+
+  - id: prof-industrial
+    name: { cs: "Obsazenost budov: prof-industrial", en: "Building occupancy: prof-industrial" }
+    weekday: [0.1, 0.1, 0.1, 0.1, 0.1, 0.4, 0.9, 1.0, 1.0, 1.0, 1.0, 0.9, 0.7, 0.95, 1.0, 0.9, 0.5, 0.2, 0.15, 0.15, 0.15, 0.15, 0.1, 0.1]
+    weekend_factor: 0.15
+    sources:
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info (occupancy method only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Judgement: first shift from 6:00 to 14:00, a thin second shift, a few night staff."
+
+  - id: prof-transport
+    name: { cs: "Obsazenost budov: prof-transport", en: "Building occupancy: prof-transport" }
+    weekday: [0.1, 0.05, 0.03, 0.05, 0.15, 0.4, 0.7, 1.0, 0.9, 0.6, 0.5, 0.5, 0.55, 0.55, 0.6, 0.8, 1.0, 0.9, 0.6, 0.4, 0.3, 0.25, 0.2, 0.15]
+    weekend_factor: 0.6
+    sources:
+      - { url: "https://www.tzb-info.cz/pozarni-bezpecnost-staveb/13656-unikove-cesty", title: "TZB-info (occupancy method only; the curve is a judgement)", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    note: "Judgement: two commuter peaks at 7-8 and 16-17."
+
+# Each game use class (pipeline pack/classes.py) maps to a worker density and a profile.
+# `residents: true` means census residents are added (from the census, profile prof-home), not counted here.
+# ground_floor_retail applies only to the ground-floor share (footprint x 1 floor) of mixed buildings.
+# `by_subtype` lets the game pick a finer density when OSM or Wikidata give the building kind.
+  - id: class-map
+    name: { cs: "Obsazenost budov: class-map", en: "Building occupancy: class-map" }
+    type: class_map
+    sources:
+      - { url: "https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/2-fire/2-9-escape/", title: "Use categories follow the occupancy table; the mapping to game classes is a judgement", accessed: 2026-12-18 }
+    verified: 2026-12-18
+    estimate: true
+    classes:
+        0: { name: unknown, density: occ-other, profile: prof-office, residents: false, scale: 0.5 }
+        1: { name: residential, density: null, profile: prof-home, residents: true }
+        2: { name: commercial, density: occ-office, ground_floor_retail: occ-retail, profile: prof-office, retail_profile: prof-shop, residents: false,
+             note: "offices and shops together: use occ-retail with prof-shop where OSM says shop/retail/mall, otherwise occ-office" }
+        3: { name: civic, density: occ-civic-office, profile: prof-office, residents: false,
+             by_subtype: { school: [occ-school, prof-school], kindergarten: [occ-school, prof-school], university: [occ-school, prof-school],
+                           hospital: [occ-hospital, prof-civic], clinic: [occ-hospital, prof-civic], museum: [occ-museum, prof-museum], gallery: [occ-museum, prof-museum],
+                           hotel: [occ-hotel, prof-civic] } }
+        4: { name: industrial, density: occ-industrial, profile: prof-industrial, residents: false,
+             by_subtype: { warehouse: [occ-warehouse, prof-industrial] } }
+        5: { name: transport, density: occ-transport, profile: prof-transport, residents: false }
+        6: { name: mixed, density: null, ground_floor_retail: occ-retail, profile: prof-home, retail_profile: prof-shop, residents: true,
+             note: "shops on the ground floor only (footprint x 1) plus census residents" }
+        7: { name: other, density: occ-other, profile: prof-office, residents: false, scale: 0.5 }

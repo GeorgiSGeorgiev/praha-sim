@@ -1,10 +1,11 @@
-// The flood on screen (M6 Part 5): floodwater as one instanced mesh of 5 m cells (flood.bin, the cells
-// that can get wet), each lifted in the vertex shader to the water surface of its chainage station at
-// the current discharge and dropped when it is dry (its wet discharge is higher, or the barriers keep
-// it dry). The CPU only uploads the water-surface profile (a row of C floats) when the discharge
-// changes, so a slider drag costs nothing per cell. The mobile flood barriers are instanced panels
-// along their lines that rise section by section with the deployment's progress. Both fade in and out
-// (blend-detail rule). 2 draws while there is a flood, none otherwise.
+// The flood on screen (M6 Part 5): floodwater from flood.bin (the 5 m cells that can get wet, each
+// with the discharge that wets it without and with the barriers). When the discharge or the barriers
+// change, the CPU walks the cells once in grid order and merges the wet ones of each row into runs
+// (same chainage station, same depth band), each run one instance of a unit quad lifted to the water
+// surface of its station: a few thousand long quads instead of 200k 5 m ones, which drew as tiny
+// triangles from afar (+11 ms a frame on the UHD 630 at Q100). The mobile flood barriers are
+// instanced panels along their lines that rise section by section with the deployment's progress.
+// Both fade in and out (blend-detail rule). 2 draws while there is a flood, none otherwise.
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, wseAt, NEVER_Q, type FloodData } from '../../sim/data/flood';
@@ -16,28 +17,23 @@ const EASE = 1.2;
 /** Barrier panels: length along the line, thickness (m). */
 const PANEL_M = 2.5;
 const PANEL_T = 0.35;
+/** Water shallower than this is not drawn (m). */
+const MIN_DEPTH = 0.03;
+/** Depth bands (m): a run ends where the band changes, so shallow edges keep their own colour. */
+const BANDS = [0.3, 0.8, 1.6, 2.5];
+/** Runs allocated at first (the buffers grow when a flood needs more). */
+const START_RUNS = 8192;
 
 const VERT = /* glsl */ `
-attribute vec4 aCell;
-attribute vec2 aQ;
-uniform sampler2D uWse;
-uniform float uQ;
-uniform float uBar;
-uniform float uTime;
+attribute vec4 aRun;
+attribute float aDepth;
 varying float vDepth;
 varying vec2 vXz;
 #include <fog_pars_vertex>
 void main() {
-  float wetQ = uBar > 0.5 ? aQ.y : aQ.x;
-  float wse = texelFetch(uWse, ivec2(int(aCell.w), 0), 0).r;
-  float depth = wse - aCell.z;
-  if (wetQ > uQ || depth < 0.03) {
-    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-    vDepth = 0.0;
-    return;
-  }
-  vec3 p = vec3(aCell.x + position.x, wse, aCell.y + position.z);
-  vDepth = depth;
+  // aRun: west edge x, centre z, length (m), water surface y
+  vec3 p = vec3(aRun.x + position.x * aRun.z, aRun.w, aRun.y + position.z);
+  vDepth = aDepth;
   vXz = p.xz;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
@@ -62,16 +58,25 @@ void main() {
   #include <fog_fragment>
 }`;
 
+function band(depth: number): number {
+  let k = 0;
+  while (k < BANDS.length && depth >= BANDS[k]!) k++;
+  return k;
+}
+
 export class FloodLayer {
   private d: FloodData | null = null;
   private water: THREE.InstancedMesh | null = null;
   private panels: THREE.InstancedMesh | null = null;
-  private wse: Float32Array | null = null;
-  private wseTex: THREE.DataTexture | null = null;
+  /** Water surface per chainage station at the current discharge (m). */
+  private wse = new Float32Array(0);
+  /** Cells in grid order (row-major), so that a row's wet cells come one after another. */
+  private order = new Uint32Array(0);
+  private runA = new Float32Array(0);
+  private depthA = new Float32Array(0);
+  private shownQ = -1;
+  private shownBar = false;
   private readonly uniforms = {
-    uWse: { value: null as THREE.DataTexture | null },
-    uQ: { value: 0 },
-    uBar: { value: 0 },
     uAlpha: { value: 0 },
     uTime: { value: 0 },
   };
@@ -112,28 +117,13 @@ export class FloodLayer {
   private build(d: FloodData): void {
     this.d = d;
     const N = d.index.length;
-    const C = d.chainX.length;
-    this.wse = new Float32Array(C);
-    this.wseTex = new THREE.DataTexture(this.wse, C, 1, THREE.RedFormat, THREE.FloatType);
-    this.wseTex.needsUpdate = true;
-    this.uniforms.uWse.value = this.wseTex;
-    const geo = new THREE.PlaneGeometry(d.cell, d.cell);
+    this.wse = new Float32Array(d.chainX.length);
+    this.order = new Uint32Array(N);
+    for (let i = 0; i < N; i++) this.order[i] = i;
+    this.order.sort((x, y) => d.index[x]! - d.index[y]!);
+    const geo = new THREE.PlaneGeometry(1, d.cell);
     geo.rotateX(-Math.PI / 2);
-    const cellA = new Float32Array(N * 4);
-    const qA = new Float32Array(N * 2);
-    for (let i = 0; i < N; i++) {
-      const idx = d.index[i]!;
-      const ix = idx % d.nx;
-      const iz = (idx - ix) / d.nx;
-      cellA[4 * i] = d.x0 + (ix + 0.5) * d.cell;
-      cellA[4 * i + 1] = d.z0 + (iz + 0.5) * d.cell;
-      cellA[4 * i + 2] = d.ground[i]!;
-      cellA[4 * i + 3] = d.chain[i]!;
-      qA[2 * i] = d.wetQ[i]! === NEVER_Q ? 1e9 : d.wetQ[i]!;
-      qA[2 * i + 1] = d.wetQBar[i]! === NEVER_Q ? 1e9 : d.wetQBar[i]!;
-    }
-    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellA, 4));
-    geo.setAttribute('aQ', new THREE.InstancedBufferAttribute(qA, 2));
+    geo.translate(0.5, 0, 0);
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -143,13 +133,7 @@ export class FloodLayer {
       fog: true,
     });
     Object.assign(mat.uniforms, this.uniforms);
-    const water = new THREE.InstancedMesh(geo, mat, N);
-    water.name = 'fx-flood';
-    water.frustumCulled = false;
-    water.visible = false;
-    water.renderOrder = 1;
-    this.water = water;
-    this.scene.add(water);
+    this.water = this.makeWater(geo, mat, START_RUNS);
 
     // mobile barrier panels along their lines, PANEL_M apart
     const xs: number[] = [];
@@ -208,11 +192,10 @@ export class FloodLayer {
         progress = e.items[1] ?? 0;
         up = (e.items[2] ?? 0) > 0;
       }
-      if (q !== this.q && q > 0) this.setQ(q);
       this.q = q;
       this.progress = progress;
       this.barriersUp = up;
-      this.uniforms.uBar.value = up ? 1 : 0;
+      if (q > 0 && (q !== this.shownQ || up !== this.shownBar)) this.runs(q, up);
     }
     const target = this.q >= this.d.q[0]! * 0.8 ? 1 : 0;
     const u = this.uniforms;
@@ -223,11 +206,100 @@ export class FloodLayer {
     this.updatePanels(dt);
   }
 
-  private setQ(q: number): void {
+  /** An instanced mesh of `cap` runs (its buffers are reused until a flood needs more). */
+  private makeWater(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, cap: number): THREE.InstancedMesh {
+    this.runA = new Float32Array(cap * 4);
+    this.depthA = new Float32Array(cap);
+    geo.setAttribute('aRun', new THREE.InstancedBufferAttribute(this.runA, 4));
+    geo.setAttribute('aDepth', new THREE.InstancedBufferAttribute(this.depthA, 1));
+    const water = new THREE.InstancedMesh(geo, mat, cap);
+    water.name = 'fx-flood';
+    water.frustumCulled = false;
+    water.visible = false;
+    water.count = 0;
+    water.renderOrder = 1;
+    this.scene.add(water);
+    return water;
+  }
+
+  /** Merges the cells wet at discharge q (with the barriers standing or not) into row runs. */
+  private runs(q: number, bar: boolean): void {
     const d = this.d!;
-    for (let c = 0; c < this.wse!.length; c++) this.wse![c] = wseAt(d, c, q);
-    this.wseTex!.needsUpdate = true;
-    this.uniforms.uQ.value = q;
+    this.shownQ = q;
+    this.shownBar = bar;
+    for (let c = 0; c < this.wse.length; c++) this.wse[c] = wseAt(d, c, q);
+    const wet = bar ? d.wetQBar : d.wetQ;
+    const order = this.order;
+    const cell = d.cell;
+    let n = 0;
+    let open = false; // a run is being extended
+    let lastIdx = -2;
+    let rChain = -1;
+    let rBand = -1;
+    let rSum = 0;
+    let rCells = 0;
+    for (let k = 0; k <= order.length; k++) {
+      let idx = -1;
+      let chain = -1;
+      let bd = -1;
+      let depth = 0;
+      if (k < order.length) {
+        const i = order[k]!;
+        const wq = wet[i]!;
+        if (wq !== NEVER_Q && wq <= q) {
+          chain = d.chain[i]!;
+          depth = this.wse[chain]! - d.ground[i]!;
+          if (depth >= MIN_DEPTH) {
+            idx = d.index[i]!;
+            bd = band(depth);
+          }
+        }
+      }
+      if (idx < 0) continue;
+      const joins = open && idx === lastIdx + 1 && idx % d.nx !== 0 && chain === rChain && bd === rBand;
+      if (joins) {
+        this.runA[4 * (n - 1) + 2]! += cell;
+        rSum += depth;
+        rCells++;
+        this.depthA[n - 1] = rSum / rCells;
+      } else {
+        if (n * 4 >= this.runA.length) this.grow();
+        const ix = idx % d.nx;
+        const iz = (idx - ix) / d.nx;
+        this.runA[4 * n] = d.x0 + ix * cell;
+        this.runA[4 * n + 1] = d.z0 + (iz + 0.5) * cell;
+        this.runA[4 * n + 2] = cell;
+        this.runA[4 * n + 3] = this.wse[chain]!;
+        this.depthA[n] = depth;
+        n++;
+        open = true;
+        rChain = chain;
+        rBand = bd;
+        rSum = depth;
+        rCells = 1;
+      }
+      lastIdx = idx;
+    }
+    const w = this.water!;
+    w.count = n;
+    const g = w.geometry;
+    (g.getAttribute('aRun') as THREE.InstancedBufferAttribute).needsUpdate = true;
+    (g.getAttribute('aDepth') as THREE.InstancedBufferAttribute).needsUpdate = true;
+  }
+
+  /** Doubles the run buffers (a new mesh: instanced buffers cannot be resized in place). */
+  private grow(): void {
+    const old = this.water!;
+    const cap = (this.runA.length / 4) * 2;
+    const runA = this.runA;
+    const depthA = this.depthA;
+    this.scene.remove(old);
+    old.dispose();
+    const geo = old.geometry.clone();
+    old.geometry.dispose();
+    this.water = this.makeWater(geo, old.material as THREE.ShaderMaterial, cap);
+    this.runA.set(runA);
+    this.depthA.set(depthA);
   }
 
   /** Panels rise in order along the lines as the deployment progresses (and sink when it is undone). */
@@ -277,6 +349,5 @@ export class FloodLayer {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     }
-    this.wseTex?.dispose();
   }
 }

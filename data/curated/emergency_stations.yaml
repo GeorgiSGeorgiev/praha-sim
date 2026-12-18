@@ -1,0 +1,735 @@
+# Emergency-service bases the M6 dispatch starts from (nearest unit by travel time), checked 2026-12-18.
+# Types: fire_station (HZS hl. m. Prahy), volunteer_fire (JSDH of districts Praha 1-8), ambulance_base (ZZS HMP),
+#        hospital_er (emergency departments), standard (legal numbers). Police stations are in logistics_sites.police.yaml.
+# Positions: OSM building outline or RUIAN address node found through Nominatim (2026-12-18); hospitals reuse the
+#            places.V1.yaml positions (`same_as`). The HZS site hzscr.gov.cz returned HTTP 503 during this pass, so the
+#            station list rests on OSM names, older HZS yearbooks and search-result snippets of HZS station pages.
+# Vehicle types per station are NOT published on the pages that could be read: `units: null`.
+# Known gaps: HZS station "Pražský hrad" (castle unit) and the Vltava fire boat are not recorded; 8 of the 24 ZZS bases
+#             have no verified position (see note id ambulance-bases-gaps).
+
+- id: response-standards
+  type: standard
+  name: { cs: "Zákonné a úřední lhůty pro výjezd a dojezd složek", en: "Legal and official response times for the services" }
+  location: { lat: 50.08750, lon: 14.42120, osm: "node/296604809" }
+  district: "Praha 1"
+  summary:
+    en: "ZZS: every municipality within 20 min of the nearest base (Act 374/2011 s.5). HZS turnout after alarm: 2 min for full-time crews, 5 min mixed, 10 min volunteers (decree 247/2001 s.11). Coverage time table not read."
+    cs: "ZZS: každá obec do 20 min z nejbližší základny (zák. 374/2011 § 5). Výjezd HZS po poplachu: 2 min profesionálové, 5 min smíšené, 10 min dobrovolníci (vyhl. 247/2001 § 11). Tabulka plošného pokrytí nenačtena."
+  values:
+    zzs_arrival_limit_min: 20          # target for every municipality / district from nearest base; clock starts when the crew takes the order
+    zzs_arrival_exceptions: "unforeseen bad traffic or weather and other cases deserving special regard"
+    hzs_turnout_professional_min: 2    # decree 247/2001 s.11(2)(a): units made only of full-time firefighters
+    hzs_turnout_mixed_min: 5           # s.11(2): mixed units or members on stand-by off the workplace
+    hzs_turnout_volunteer_min: 10      # s.11(2): units made only of non-career firefighters
+    hzs_coverage_time_categories_min: null   # 10/15/20 min per hazard level NOT verified (annex of 247/2001 or regional decree)
+    prague_unit_categories: "JPO I = HZS Prague; JPO III = volunteer unit with territorial reach; JPO V = volunteer unit, local reach (Prague decree 13/2011)"
+  sources:
+    - { url: "https://www.dauc.cz/predpisy/673/374-2011-sb", title: "Zákon 374/2011 Sb. o zdravotnické záchranné službě, § 5 odst. 2 a 3", accessed: 2026-12-18 }
+    - { url: "https://www.zakonyprolidi.cz/cs/2001-247", title: "Vyhláška 247/2001 Sb., § 11 odst. 2 (výjezd jednotky), znění od 1. 1. 2025", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/narizeni_c__13_2011_plosne_pokryti_jednotkami_pozarni_ochrany_2566992", title: "Nařízení hl. m. Prahy 13/2011 o plošném pokrytí jednotkami PO (kategorie JPO)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "ZZS 20 min is the legal planning target (a limit with exceptions), not a measured average. The Prague decree 13/2011 is from 2011 and may have been replaced; its coverage table was not available. HZS arrival-time limits per hazard level (commonly quoted as 10/15/20 min) were not confirmed in any source read, so they are left null."
+  estimate: false
+  image: null
+
+# ---------------------------------------------------------------- HZS hl. m. Prahy professional stations (JPO I)
+- id: fire-hs01-sokolska
+  type: fire_station
+  station_no: 1
+  same_as: hzs-central-station-sokolska
+  name: { cs: "Hasičská stanice č. 1 Sokolská (centrální)", en: "Fire station no. 1 Sokolská (central)" }
+  location: { lat: 50.07637, lon: 14.42937, osm: "node/296570892", wikidata: "Q61715546" }
+  district: "Praha 2"
+  summary:
+    en: "Central professional station in Nové Město; its district covers Praha 1, Praha 2 and part of Smíchov."
+    cs: "Centrální profesionální stanice na Novém Městě; hasební obvod zahrnuje Prahu 1, Prahu 2 a část Smíchova."
+  address: "Sokolská 1595/62, 120 00 Praha 2"
+  units: null
+  sources:
+    - { url: "https://hzscr.gov.cz/clanek/hs-sokolska-c-1.aspx", title: "HZS ČR: Centrální hasičská stanice Sokolská (č. 1), district wording seen in search snippet (page returned 503)", accessed: 2026-12-18 }
+    - { url: "https://www.wikidata.org/wiki/Q61715546", title: "Wikidata: fire station in Sokolská street", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Position same as places.V1 record. Vehicle list not published on readable pages. Official page unreachable (503) on 2026-12-18, so the district text comes from a search snippet."
+  estimate: false
+  image: null
+
+- id: fire-hs02-petriny
+  type: fire_station
+  station_no: 2
+  name: { cs: "Hasičská stanice č. 2 Petřiny", en: "Fire station no. 2 Petřiny" }
+  location: { lat: 50.08647, lon: 14.34012, osm: "node/449813480" }
+  district: "Praha 6"
+  summary:
+    en: "Professional station in the Petřiny housing estate in the north-west, rebuilt in 2013; covers the Praha 6 area."
+    cs: "Profesionální stanice na sídlišti Petřiny na severozápadě; rekonstruovaná v roce 2013, obsluhuje území Prahy 6."
+  address: "Heyrovského nám. 1987/1, 162 00 Praha 6"
+  units: null
+  sources:
+    - { url: "https://hzscr.gov.cz/clanek/hs-2-praha-6-petriny.aspx", title: "HZS ČR: Hasičská stanice Petřiny (č. 2), seen in search results (page returned 503)", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/node/449813480", title: "OpenStreetMap: address node Heyrovského nám. 1987/1", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Position is the RUIAN address node, not the building outline (outline not identified). Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs03-holesovice
+  type: fire_station
+  station_no: 3
+  same_as: hzs-prague-hq
+  name: { cs: "Hasičská stanice č. 3 Holešovice", en: "Fire station no. 3 Holešovice" }
+  location: { lat: 50.10733, lon: 14.44418, osm: "way/371625421" }
+  district: "Praha 7"
+  summary:
+    en: "Modern station opened in January 2022 in Holešovice; since March 2026 it is also the seat of the regional directorate. Covers Praha 7 and the north."
+    cs: "Moderní stanice otevřená v lednu 2022 v Holešovicích; od března 2026 je zde i sídlo krajského ředitelství. Obsluhuje Prahu 7 a sever."
+  address: "Argentinská 1630/34a, 170 00 Praha 7"
+  units: null
+  sources:
+    - { url: "https://hzscr.gov.cz/clanek/hasicska-stanice-holesovice-c-3.aspx", title: "HZS ČR: Hasičská stanice Holešovice (č. 3), seen in search results (page returned 503)", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/way/371625421", title: "OpenStreetMap: Hasičská stanice Holešovice", accessed: 2026-12-18 }
+    - { url: "https://mv.gov.cz/npo/fotogalerie/vit-rakusan-otevrel-moderni-hasicskou-stanici-v-praze-holesovicich.aspx", title: "Ministerstvo vnitra: opening of the Holešovice station", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Same building as hzs-prague-hq. A ZZS base also sits in this compound (ambulance-argentinska). Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs04-chodov
+  type: fire_station
+  station_no: 4
+  name: { cs: "Hasičská stanice č. 4 Chodov", en: "Fire station no. 4 Chodov" }
+  location: { lat: 50.03279, lon: 14.50284, osm: "way/43921071" }
+  district: "Praha 11"
+  summary:
+    en: "Professional station in Chodov in the south-east, built in the 1980s, serving Praha 11 and the surrounding estates."
+    cs: "Profesionální stanice na Chodově na jihovýchodě, postavená v 80. letech; obsluhuje Prahu 11 a okolní sídliště."
+  address: "Květnového vítězství 2023/2, 149 00 Praha 11"
+  units: null
+  sources:
+    - { url: "https://www.praha11.cz/cs/bezpecnost-na-jm/bezpecne-jizni-mesto/integrovany-zachranny-system-izs/hzs-hl-m-prahy.html", title: "Praha 11: HZS hl. m. Prahy", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/way/43921071", title: "OpenStreetMap: Hasičská stanice č. 4 - Chodov", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a 2003 station list and directory snippets; OSM building named 'č. 4 - Chodov' (Türkova side). Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs05-strasnice
+  type: fire_station
+  station_no: 5
+  name: { cs: "Hasičská stanice č. 5 Strašnice", en: "Fire station no. 5 Strašnice" }
+  location: { lat: 50.06552, lon: 14.50007, osm: "way/43920867" }
+  district: "Praha 10"
+  summary:
+    en: "Professional station in Strašnice on Průběžná street, serving Praha 10 and the east of the city."
+    cs: "Profesionální stanice ve Strašnicích v ulici Průběžná; obsluhuje Prahu 10 a východ města."
+  address: "Průběžná 3105/74, 100 00 Praha 10"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/way/43920867", title: "OpenStreetMap: Hasičská stanice č. 5 - Strašnice", accessed: 2026-12-18 }
+    - { url: "https://www.pozary.cz/clanek/654-stanice-hzs-praha/", title: "pozary.cz: Stanice HZS Praha (2003, address Průběžná 74)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Official HZS page unreachable; number and address from OSM and a 2003 list. Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs06-krc
+  type: fire_station
+  station_no: 6
+  name: { cs: "Hasičská stanice č. 6 Krč", en: "Fire station no. 6 Krč" }
+  location: { lat: 50.04118, lon: 14.44892, osm: "way/1130880048" }
+  district: "Praha 4"
+  summary:
+    en: "Professional station in Krč in the south, covering Praha 4 and neighbouring districts."
+    cs: "Profesionální stanice v Krči na jihu; obsluhuje Prahu 4 a sousední části."
+  address: "Na Krčské stráni 1366/6, 140 00 Praha 4"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1130880048", title: "OpenStreetMap: Hasičská stanice č. 6 - Krč", accessed: 2026-12-18 }
+    - { url: "https://www.pozary.cz/clanek/654-stanice-hzs-praha/", title: "pozary.cz: Stanice HZS Praha (2003, Na krčské stráni 1366)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "OSM way is near U krčské vodárny; the address is from the older list. Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs07-jinonicka
+  type: fire_station
+  station_no: 7
+  name: { cs: "Hasičská stanice č. 7 Jinonická (Smíchov)", en: "Fire station no. 7 Jinonická (Smíchov)" }
+  location: { lat: 50.05958, lon: 14.37284, osm: "way/364692590" }
+  district: "Praha 5"
+  summary:
+    en: "Professional station for Smíchov and Košíře, in the Waltrovka area on Jinonická street."
+    cs: "Profesionální stanice pro Smíchov a Košíře, v areálu Waltrovka v Jinonické ulici."
+  address: "Jinonická 1226/90b, 158 00 Praha 5"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/way/364692590", title: "OpenStreetMap: Hasičská stanice Praha 5, Jinonická", accessed: 2026-12-18 }
+    - { url: "https://www.pozary.cz/clanek/654-stanice-hzs-praha/", title: "pozary.cz: Stanice HZS Praha (2003, HS-7 Smíchov)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Number 7 and address from HZS yearbooks and a directory snippet (HZS wording 'Smíchov'). Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs08-radotin
+  type: fire_station
+  station_no: 8
+  name: { cs: "Hasičská stanice č. 8 Radotín", en: "Fire station no. 8 Radotín" }
+  location: { lat: 49.99231, lon: 14.34509, osm: "node/296800300" }
+  district: "Praha 16"
+  summary:
+    en: "Professional station in Radotín; its district includes Zbraslav, Lipence, Lochkov, Chuchle and Slivenec, which have no station of their own."
+    cs: "Profesionální stanice v Radotíně; hasební obvod zahrnuje i Zbraslav, Lipence, Lochkov, Chuchle a Slivenec, které vlastní stanici nemají."
+  address: "V Sudech 511/1, 153 00 Praha 16 - Radotín"
+  units: null
+  sources:
+    - { url: "https://hzscr.gov.cz/clanek/hs-8-praha-5-radotin.aspx", title: "HZS ČR: Hasičská stanice Radotín (č. 8), seen in search results (page returned 503)", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/node/296800300", title: "OpenStreetMap: address node V Sudech 511/1", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Position is the RUIAN address node, not the building outline. Vehicle list not obtained."
+  estimate: false
+  image: null
+
+- id: fire-hs10-satalice
+  type: fire_station
+  station_no: 10
+  name: { cs: "Hasičská stanice č. 10 Satalice", en: "Fire station no. 10 Satalice" }
+  location: { lat: 50.12625, lon: 14.57608, osm: "node/296752086" }
+  district: "Praha-Satalice"
+  summary:
+    en: "Professional station in Satalice in the north-east, covering the Praha 9 outskirts and Kbely, Vinoř and Čakovice side."
+    cs: "Profesionální stanice v Satalicích na severovýchodě; obsluhuje okraje Prahy 9 a okolí Kbel, Vinoře a Čakovic."
+  address: "K Radonicům 305/14, 190 15 Praha-Satalice"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/node/296752086", title: "OpenStreetMap: address node K Radonicům 305/14", accessed: 2026-12-18 }
+    - { url: "https://www.pozary.cz/clanek/654-stanice-hzs-praha/", title: "pozary.cz: Stanice HZS Praha (2003, HS-10 Satalice)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Station area wording is our estimate from geography, not from a district list. Position is the address node. Vehicle list not obtained."
+  estimate: true
+  image: null
+
+- id: fire-hs11-modrany
+  type: fire_station
+  station_no: 11
+  name: { cs: "Hasičská stanice č. 11 Modřany", en: "Fire station no. 11 Modřany" }
+  location: { lat: 50.00626, lon: 14.43964, osm: "node/2772158499" }
+  district: "Praha 12"
+  summary:
+    en: "Professional station in the south, in service since 1 December 2013; it also houses the city's divers and a regional operations workplace."
+    cs: "Profesionální stanice na jihu, v provozu od 1. prosince 2013; sídlí tu i pražští potápěči a pracoviště krajského operačního střediska."
+  address: "Generála Šišky 2140, 143 00 Praha 12"
+  units: null
+  sources:
+    - { url: "https://hzscr.gov.cz/soubor/statisticka-rocenka-2013.aspx", title: "HZS Praha statistical yearbook 2013 (start of Modřany station)", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/node/2772158499", title: "OpenStreetMap: address node Generála Šišky 2140", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Position is the address node. Yearbook content read through a search summary only. Vehicle list not obtained."
+  estimate: false
+  image: null
+
+# ---------------------------------------------------------------- volunteer units (JSDH) of Praha 1-8
+- id: jsdh-praha-1
+  type: volunteer_fire
+  jpo_category: null
+  name: { cs: "JSDH Praha 1 (Nové mlýny)", en: "Volunteer fire unit Praha 1 (Nové mlýny)" }
+  location: { lat: 50.09230, lon: 14.42835, osm: "node/296870032" }
+  district: "Praha 1"
+  summary:
+    en: "Volunteer unit founded by the district in 2011 (association 2010); about thirty call-outs in 2023. A new station in Holbova street is planned, not built."
+    cs: "Dobrovolná jednotka založená městskou částí v roce 2011 (spolek 2010); v roce 2023 asi třicet výjezdů. Nová zbrojnice v Holbově ulici se plánuje, nestojí."
+  address: "Nové mlýny 827/3a, 110 00 Praha 1"
+  units: null
+  sources:
+    - { url: "https://www.praha1.cz/jednotce-dobrovolnych-hasicu-prahy-1-krome-starostky-podekoval-i-urad-vlady/", title: "Praha 1: jednotka dobrovolných hasičů (25. 1. 2024)", accessed: 2026-12-18 }
+    - { url: "https://www.praha1.cz/bezpecnost-a-verejny-poradek/sbor-dobrovolnych-hasicu-praha-1/", title: "Praha 1: Sbor dobrovolných hasičů Praha 1", accessed: 2026-12-18 }
+    - { url: "https://www.openstreetmap.org/node/296870032", title: "OpenStreetMap: address node Nové mlýny 827/3a", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Address from a search snippet quoting a Praha 1 page, not read on the page itself. JPO category and vehicles not confirmed (a tank engine is mentioned in training only). Base may move to Holbova."
+  estimate: false
+  image: null
+
+- id: jsdh-praha-3-zizkov
+  type: volunteer_fire
+  jpo_category: "V"
+  name: { cs: "JSDH Praha 3 - Žižkov (Libická)", en: "Volunteer fire unit Praha 3 - Žižkov (Libická)" }
+  location: { lat: 50.07655, lon: 14.45747 }
+  district: "Praha 3"
+  summary:
+    en: "Unit set up by the district in 2021 in an adapted station in Libická street; classed JPO V from 1 January 2026. HZS dispatches it; crews of four, response limit 10 min."
+    cs: "Jednotka zřízená městskou částí v roce 2021 v upravené zbrojnici v Libické ulici; od 1. 1. 2026 zařazena do JPO V. Vyjíždí na pokyn HZS, čtyřčlenné posádky, limit 10 min."
+  address: "Libická, Praha 3 - Žižkov (house number not found)"
+  units: null
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/regiony-zpravy-praha-praha-3-zridi-jednotku-sboru-dobrovolnych-hasicu-186692", title: "Seznam Zprávy: Praha 3 zřídí jednotku (25. 1. 2022)", accessed: 2026-12-18 }
+    - { url: "https://www.praha3.cz/aktualne-z-trojky/zpravy/case:detailPdf/itemId:1204255/cgId:15623", title: "Praha 3: news on JPO V classification (seen in search results, page returned 404)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Only the street is known: the point is the Libická street centroid from Nominatim (way 22754166), probably 50-150 m from the station, and has no osm id. Classification and crew details come from search snippets of Praha 3 pages."
+  estimate: false
+  image: null
+
+# Praha 2, 4, 5, 6, 7, 8: no JSDH unit with a fixed station was found in this pass (not a proof that none exists).
+
+# ---------------------------------------------------------------- ZZS HMP bases (24 in July 2025; 38 day / 31 night RZP crews)
+- id: ambulance-bases-gaps
+  type: note
+  name: { cs: "ZZS HMP: základny bez ověřené polohy", en: "ZZS HMP: bases without a verified position" }
+  location: { lat: 50.07529, lon: 14.45509, osm: "node/296804726", wikidata: "Q10857922" }
+  district: "Praha 10"
+  summary:
+    en: "ZZS HMP lists 26 sites on its website (24 bases in July 2025). Recorded below: 15. Not located: Praha 4 Braník and Krč, Praha 5 Radotín and Stodůlky, Praha 6 Petřiny and Ruzyně, Strašnice, Uhříněves, plus the air-rescue base."
+    cs: "Web ZZS HMP uvádí 26 pracovišť (v červenci 2025 24 základen). Zapsáno 15. Nelokalizováno: Praha 4 Braník a Krč, Praha 5 Radotín a Stodůlky, Praha 6 Petřiny a Ruzyně, Strašnice, Uhříněves a letecká základna."
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: Výjezdové základny (names only, no addresses)", accessed: 2026-12-18 }
+    - { url: "https://www.zzshmp.cz/aktuality/zachranna-sluzba-posiluje-v-praze-trvale-svuj-provoz-vyjezdove-skupiny-pribyly-v-ulici-28-pluku-v-uvn-a-v-bohnicich/", title: "ZZS HMP: 24 bases, 38/31 crews (8. 7. 2025)", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-zpravy-hlavni-mesto-praha-po-zavolani-na-linku-155-vyrazeji-zachranari-v-praze-nove-i-z-bohnic-v-planu-jsou-modrany-a-vysocany-40529421", title: "Novinky: planned bases Běchovice, Modřany, Vysočany, Klánovice, Zbraslav (9. 7. 2025)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Planned bases (not open as of July 2025): Běchovice, Modřany, Vysočany, Klánovice, Zbraslav. The ZZS site gives no per-base crew numbers or addresses; positions below come from directory addresses geocoded in OSM."
+  estimate: false
+  image: null
+
+- id: ambulance-hradcany
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 1 - Hradčany", en: "ZZS HMP ambulance base Praha 1 - Hradčany" }
+  location: { lat: 50.09285, lon: 14.39810, osm: "node/296631130" }
+  district: "Praha 1"
+  summary:
+    en: "Ambulance base in Hradčany at U Prašného mostu, serving the castle area and the west of the centre."
+    cs: "Výjezdová základna na Hradčanech v ulici U Prašného mostu; obsluhuje okolí Hradu a západ centra."
+  address: "U Prašného mostu 55/3, 118 00 Praha 1"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 1 - Hradčany'", accessed: 2026-12-18 }
+    - { url: "https://en.firmy.cz/First-aid-and-health-care/Health-care-services/Paramedic-services/kraj-praha/praha-1", title: "Firmy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a directory (not official); crews per base not published."
+  estimate: false
+  image: null
+
+- id: ambulance-mala-strana
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 1 - Malá Strana", en: "ZZS HMP ambulance base Praha 1 - Malá Strana" }
+  location: { lat: 50.08647, lon: 14.39553, osm: "node/296559024" }
+  district: "Praha 1"
+  summary:
+    en: "Ambulance base in Vlašská street below the castle hill, covering Malá Strana and Smíchov's riverside."
+    cs: "Výjezdová základna ve Vlašské ulici pod Hradčany; obsluhuje Malou Stranu a přilehlý Smíchov."
+  address: "Vlašská 337/38, 118 00 Praha 1"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 1 - Malá Strana'", accessed: 2026-12-18 }
+    - { url: "https://en.firmy.cz/First-aid-and-health-care/Health-care-services/Paramedic-services/kraj-praha/praha-1", title: "Firmy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a directory; OSM places the house in Hradčany cadastral area. Crews not published."
+  estimate: false
+  image: null
+
+- id: ambulance-nove-mesto
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 2 - Nové Město", en: "ZZS HMP ambulance base Praha 2 - Nové Město" }
+  location: { lat: 50.06924, lon: 14.42038, osm: "node/296615505" }
+  district: "Praha 2"
+  summary:
+    en: "Ambulance base on Na Slupi near Vyšehrad, covering the south of Nové Město."
+    cs: "Výjezdová základna na Slupi u Vyšehradu; obsluhuje jih Nového Města."
+  address: "Na Slupi 448/6, 128 00 Praha 2"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 2 - Nové Město'", accessed: 2026-12-18 }
+    - { url: "https://en.firmy.cz/First-aid-and-health-care/Health-care-services/Paramedic-services/kraj-praha/praha-1", title: "Firmy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Which directory address (Na Slupi 448/6 or Ke Karlovu 455/2) is the Nové Město base is not confirmed."
+  estimate: false
+  image: null
+
+- id: ambulance-zizkov
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 3 - Žižkov", en: "ZZS HMP ambulance base Praha 3 - Žižkov" }
+  location: { lat: 50.08383, lon: 14.45860, osm: "node/296623829" }
+  district: "Praha 3"
+  summary:
+    en: "Ambulance base in Chelčického street in Žižkov, covering Praha 3."
+    cs: "Výjezdová základna v Chelčického ulici na Žižkově; obsluhuje Prahu 3."
+  address: "Chelčického 842/39, 130 00 Praha 3"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 3 - Žižkov'", accessed: 2026-12-18 }
+    - { url: "https://en.firmy.cz/First-aid-and-health-care/Health-care-services/Paramedic-services/kraj-praha/praha-1", title: "Firmy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a directory. Crews not published."
+  estimate: false
+  image: null
+
+- id: ambulance-smichov
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 5 - Smíchov (Nádražní)", en: "ZZS HMP ambulance base Praha 5 - Smíchov (Nádražní)" }
+  location: { lat: 50.06407, lon: 14.40890, osm: "node/12516837756" }
+  district: "Praha 5"
+  summary:
+    en: "Ambulance base tagged in OpenStreetMap at Nádražní street in Smíchov; the ZZS site lists only a technical site there."
+    cs: "Výjezdová základna zapsaná v OpenStreetMap v Nádražní ulici na Smíchově; web ZZS tam uvádí jen technický provoz."
+  address: "Nádražní, Praha 5 - Smíchov"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/node/12516837756", title: "OpenStreetMap: ZZS HMP Výjezdová základna Smíchov", accessed: 2026-12-18 }
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: 'Technický provoz Praha 5 - Smíchov, Nádražní'", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "OSM says ambulance base, the official list says technical operation at Nádražní; it may not dispatch crews."
+  estimate: false
+  image: null
+
+- id: ambulance-jinonice
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 5 - Jinonice", en: "ZZS HMP ambulance base Praha 5 - Jinonice" }
+  location: { lat: 50.05934, lon: 14.37290, osm: "node/2823614579" }
+  district: "Praha 5"
+  summary:
+    en: "Ambulance base in Jinonická street, listed in a directory at the same address as the HZS station no. 7."
+    cs: "Výjezdová základna v Jinonické ulici; adresářová databáze ji uvádí na stejné adrese jako hasičskou stanici č. 7."
+  address: "Jinonická 1226/90b, 158 00 Praha 5"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 5 - Jinonice'", accessed: 2026-12-18 }
+    - { url: "https://en.firmy.cz/First-aid-and-health-care/Health-care-services/Paramedic-services/kraj-praha/praha-6", title: "Firmy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Directory address coincides with the fire station address; a shared compound is plausible but not confirmed."
+  estimate: false
+  image: null
+
+- id: ambulance-jizni-mesto
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 4 - Jižní Město", en: "ZZS HMP ambulance base Praha 4 - Jižní Město" }
+  location: { lat: 50.03477, lon: 14.51515, osm: "way/1448469671" }
+  district: "Praha 11"
+  summary:
+    en: "Ambulance base in the Jižní Město/Chodov area on the Květnového vítězství side, serving the south-east."
+    cs: "Výjezdová základna na Jižním Městě u Chodova ze strany Květnového vítězství; obsluhuje jihovýchod."
+  address: "Markušova 1555/18, 149 00 Praha 11 (Chodov)"
+  units: null
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1448469671", title: "OpenStreetMap: Výjezdová základna ZZS HMP Praha 4 - Jižní Město", accessed: 2026-12-18 }
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: base listed as 'Praha 4 - Jižní Město'", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Markušova 18 is the address on a Wikimedia caption for a Chodov base, 60 m from the OSM building; taken to be the same base."
+  estimate: false
+  image: null
+
+- id: ambulance-holesovice-dukelskych
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 7 - Holešovice, Dukelských hrdinů", en: "ZZS HMP ambulance base Praha 7 - Holešovice, Dukelských hrdinů" }
+  location: { lat: 50.09643, lon: 14.43124, osm: "node/296702611" }
+  district: "Praha 7"
+  summary:
+    en: "Older Holešovice base on Dukelských hrdinů; the physician crew stays here after the new Argentinská base opened."
+    cs: "Starší základna v Holešovicích na Dukelských hrdinů; lékařská posádka zde zůstala i po otevření základny v Argentinské."
+  address: "Dukelských hrdinů 342/1, 170 00 Praha 7"
+  units: { physician_crews: 1 }
+  sources:
+    - { url: "https://www.zzshmp.cz/aktuality/otevreli-jsme-novou-zakladnu-v-ulici-argentinska/", title: "ZZS HMP: new base Argentinská (3. 9. 2024)", accessed: 2026-12-18 }
+    - { url: "https://www.nzip.cz/poskytovatel/zachranna-sluzba/00638927000030", title: "NZIP register (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Physician crew stated for 2024; other crews unknown."
+  estimate: false
+  image: null
+
+- id: ambulance-holesovice-argentinska
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 7 - Holešovice, Argentinská", en: "ZZS HMP ambulance base Praha 7 - Holešovice, Argentinská" }
+  location: { lat: 50.10733, lon: 14.44418, osm: "way/371625421" }
+  district: "Praha 7"
+  summary:
+    en: "Base opened September 2024 inside the HZS Holešovice compound: two paramedic crews and a neonatal ambulance now, room for up to four crews."
+    cs: "Základna otevřená v září 2024 v areálu hasičské stanice v Holešovicích: dnes dvě záchranářské posádky a neonatologická sanitka, kapacita až čtyři."
+  address: "Argentinská, 170 00 Praha 7"
+  units: { rzp_crews: 2, neonatal_crews: 1, capacity_crews: 4 }
+  sources:
+    - { url: "https://www.zzshmp.cz/aktuality/otevreli-jsme-novou-zakladnu-v-ulici-argentinska/", title: "ZZS HMP: Otevřeli jsme novou základnu v ulici Argentinská (3. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Position is the HZS station outline (way/371625421) because the ZZS building has no own OSM object; it may be 50-100 m off. Crew numbers are from September 2024."
+  estimate: false
+  image: null
+
+- id: ambulance-liben
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 8 - Libeň (Kundratka)", en: "ZZS HMP ambulance base Praha 8 - Libeň (Kundratka)" }
+  location: { lat: 50.11402, lon: 14.48315, osm: "node/296728612" }
+  district: "Praha 8"
+  summary:
+    en: "Base and technical site in Kundratka street in Libeň, serving Praha 8; the neonatal crew moved from here to Argentinská in 2024."
+    cs: "Základna a technické zázemí v ulici Kundratka v Libni; obsluhuje Prahu 8, neonatologická posádka odtud v roce 2024 odešla do Argentinské."
+  address: "Kundratka 1951/19, 180 00 Praha 8"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: 'Praha 8 - Libeň'", accessed: 2026-12-18 }
+    - { url: "https://www.zzshmp.cz/aktuality/otevreli-jsme-novou-zakladnu-v-ulici-argentinska/", title: "ZZS HMP: Kundratka special base mentioned (3. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a directory. Crews not published."
+  estimate: false
+  image: null
+
+- id: ambulance-prosek
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 9 - Prosek", en: "ZZS HMP ambulance base Praha 9 - Prosek" }
+  location: { lat: 50.12905, lon: 14.48992, osm: "node/296646108" }
+  district: "Praha 9"
+  summary:
+    en: "Ambulance base in Lovosická street at Prosek/Střížkov, covering the north-east of the inner city."
+    cs: "Výjezdová základna v ulici Lovosická na Proseku a Střížkově; obsluhuje severovýchod vnitřního města."
+  address: "Lovosická 440/40, 190 00 Praha 9"
+  units: null
+  sources:
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: 'Praha 9 - Prosek'", accessed: 2026-12-18 }
+    - { url: "https://www.kurzy.cz/nemocnice/vyjezdova-zakladna-zzshmp-praha-1-praha-1-xrt", title: "Kurzy.cz directory (address)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from a directory. Crews not published."
+  estimate: false
+  image: null
+
+- id: ambulance-cerny-most
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 9 - Černý Most", en: "ZZS HMP ambulance base Praha 9 - Černý Most" }
+  location: { lat: 50.10687, lon: 14.57207, osm: "node/296800241" }
+  district: "Praha 14"
+  summary:
+    en: "Ambulance base at Generála Janouška in Černý Most in the east."
+    cs: "Výjezdová základna v ulici Generála Janouška na Černém Mostě na východě."
+  address: "Generála Janouška 902/17, 198 00 Praha 14"
+  units: null
+  sources:
+    - { url: "https://www.vas-lekar.cz/doktori/vyjezdova-zakladna-zzshmp-praha-9-179048/", title: "Vas-lekar.cz directory (address)", accessed: 2026-12-18 }
+    - { url: "https://www.zzshmp.cz/vyjezdove-zakladny/", title: "ZZS HMP: 'Praha 9 - Černý Most'", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Address from directories (the same house also hosts a veterinary clinic per OSM, so the exact entrance may differ)."
+  estimate: false
+  image: null
+
+- id: ambulance-vrsovice-28-pluku
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Praha 10 - Vršovice (28. pluku)", en: "ZZS HMP ambulance base Praha 10 - Vršovice (28. pluku)" }
+  location: { lat: 50.07067, lon: 14.46074 }
+  district: "Praha 10"
+  summary:
+    en: "Base in 28. pluku street, rebuilt and reinforced in the first half of 2025 with one paramedic crew."
+    cs: "Základna v ulici 28. pluku, přestavěná a v první polovině roku 2025 posílená o jednu záchranářskou posádku."
+  address: "28. pluku, Praha 10 - Vršovice (house number not found)"
+  units: { rzp_crews_added_2025: 1 }
+  sources:
+    - { url: "https://www.zzshmp.cz/aktuality/zachranna-sluzba-posiluje-v-praze-trvale-svuj-provoz-vyjezdove-skupiny-pribyly-v-ulici-28-pluku-v-uvn-a-v-bohnicich/", title: "ZZS HMP: base 28. pluku (8. 7. 2025)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Only the street is known (several street segments exist); the point is a point on one of them and may be several hundred metres off. No osm id. 'One crew' is the added crew, the total is not published."
+  estimate: false
+  image: null
+
+- id: ambulance-bohnice
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP Bohnice (areál PN Bohnice)", en: "ZZS HMP ambulance base Bohnice (Bohnice Psychiatric Hospital grounds)" }
+  location: { lat: 50.13691, lon: 14.42189, osm: "way/319062309" }
+  district: "Praha 8"
+  summary:
+    en: "New 24-hour base inside the Bohnice psychiatric hospital campus with one paramedic crew in day and night shifts (2025); closes the gap in the north."
+    cs: "Nová nepřetržitá základna v areálu psychiatrické nemocnice v Bohnicích s jednou záchranářskou posádkou ve dne i v noci (2025); zaplnila mezeru na severu."
+  address: "Ústavní 91, 181 02 Praha 8 (hospital campus)"
+  units: { rzp_crews_day: 1, rzp_crews_night: 1 }
+  sources:
+    - { url: "https://www.zzshmp.cz/aktuality/zachranna-sluzba-posiluje-v-praze-trvale-svuj-provoz-vyjezdove-skupiny-pribyly-v-ulici-28-pluku-v-uvn-a-v-bohnicich/", title: "ZZS HMP: Bohnice base (8. 7. 2025)", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-zpravy-hlavni-mesto-praha-po-zavolani-na-linku-155-vyrazeji-zachranari-v-praze-nove-i-z-bohnic-v-planu-jsou-modrany-a-vysocany-40529421", title: "Novinky (9. 7. 2025)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Exact building inside the campus unknown; the position is the campus outline point and may be 200 m off."
+  estimate: false
+  image: null
+
+- id: ambulance-uvn
+  type: ambulance_base
+  name: { cs: "Výjezdová základna ZZS HMP ÚVN (Střešovice)", en: "ZZS HMP ambulance base ÚVN (Střešovice)" }
+  same_as: uvn-hospital
+  location: { lat: 50.08954, lon: 14.36135, osm: "relation/337169", wikidata: "Q11088520" }
+  district: "Praha 6"
+  summary:
+    en: "Base in the military hospital grounds, running since June 2025 for a joint physician crew of military doctors and ZZS staff."
+    cs: "Základna v areálu vojenské nemocnice, od června 2025 pro společnou lékařskou posádku vojenských lékařů a pracovníků ZZS."
+  address: "U Vojenské nemocnice 1200/1, 162 00 Praha 6"
+  units: { physician_crews: 1 }
+  sources:
+    - { url: "https://www.zzshmp.cz/aktuality/zachranna-sluzba-posiluje-v-praze-trvale-svuj-provoz-vyjezdove-skupiny-pribyly-v-ulici-28-pluku-v-uvn-a-v-bohnicich/", title: "ZZS HMP: ÚVN base (8. 7. 2025)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Position is the hospital campus point from places.V1, not the base building. An older directory also lists an ÚVN/Břevnov site; whether that is a second base is unknown."
+  estimate: false
+  image: null
+
+# ---------------------------------------------------------------- hospitals with an emergency department (urgentní příjem)
+- id: er-vfn
+  type: hospital_er
+  same_as: vfn-hospital
+  name: { cs: "VFN - urgentní příjem (U Nemocnice)", en: "General University Hospital - emergency department" }
+  location: { lat: 50.07252, lon: 14.42073, osm: "relation/1561811", wikidata: "Q11863284" }
+  district: "Praha 2"
+  summary:
+    en: "Adult emergency department of the General University Hospital in Nové Město, in the Ministry of Health list of urgent-reception providers."
+    cs: "Urgentní příjem pro dospělé Všeobecné fakultní nemocnice na Novém Městě; je na seznamu poskytovatelů urgentních příjmů ministerstva."
+  er_adult: true
+  er_children: null
+  trauma_centre: false
+  sources:
+    - { url: "https://mzd.gov.cz/wp-content/uploads/2021/01/Seznam-poskytovatelu-urgentni-prijmy.pdf", title: "MZ ČR: seznam poskytovatelů urgentních příjmů (names read from a search summary)", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: traumacentra (list of 11. 8. 2016, VFN not on it)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "The urgent-reception PDF could not be read directly; inclusion comes from a search summary. Trauma list is from 2016 and a 2026 centre list was not read."
+  estimate: false
+  image: null
+
+- id: er-fnkv
+  type: hospital_er
+  same_as: fnkv-hospital
+  name: { cs: "FN Královské Vinohrady - urgentní příjem", en: "Royal Vinohrady University Hospital - emergency department" }
+  location: { lat: 50.07460, lon: 14.47895, osm: "way/38585515", wikidata: "Q11989336" }
+  district: "Praha 10"
+  summary:
+    en: "Adult emergency department and an official adult trauma centre in the east of the city."
+    cs: "Urgentní příjem pro dospělé a oficiální traumacentrum pro dospělé na východě města."
+  er_adult: true
+  er_children: null
+  trauma_centre: true
+  sources:
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: traumacentra (adult list, 11. 8. 2016)", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/wp-content/uploads/2021/01/Seznam-poskytovatelu-urgentni-prijmy.pdf", title: "MZ ČR: seznam poskytovatelů urgentních příjmů", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Trauma status from the 2016 list; a 2026 highly specialised trauma list also names Královské Vinohrady (search snippet)."
+  estimate: false
+  image: null
+
+- id: er-bulovka
+  type: hospital_er
+  same_as: bulovka-hospital
+  name: { cs: "FN Bulovka - urgentní příjem", en: "Bulovka University Hospital - emergency department" }
+  location: { lat: 50.11556, lon: 14.46067, osm: "relation/17333566", wikidata: "Q12040654" }
+  district: "Praha 8"
+  summary:
+    en: "Adult emergency department for the north of Prague. Not on the 2016 adult trauma-centre list."
+    cs: "Urgentní příjem pro dospělé na severu Prahy. Není na seznamu traumacenter z roku 2016."
+  er_adult: true
+  er_children: null
+  trauma_centre: false
+  sources:
+    - { url: "https://mzd.gov.cz/wp-content/uploads/2021/01/Seznam-poskytovatelu-urgentni-prijmy.pdf", title: "MZ ČR: seznam poskytovatelů urgentních příjmů", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: traumacentra (11. 8. 2016)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "A 2026 Ministry list of highly specialised trauma and burn centres reportedly includes Bulovka (search snippet only, not read), so trauma_centre may be true today."
+  estimate: false
+  image: null
+
+- id: er-motol
+  type: hospital_er
+  same_as: motol-hospital
+  name: { cs: "FN Motol - urgentní příjem (dospělí i děti)", en: "Motol University Hospital - emergency department (adults and children)" }
+  location: { lat: 50.07269, lon: 14.34113, osm: "relation/13062842", wikidata: "Q11989409" }
+  district: "Praha 5"
+  summary:
+    en: "Largest emergency reception in Prague, with a separate children's emergency reception; an official adult and children's trauma centre."
+    cs: "Největší urgentní příjem v Praze s odděleným dětským urgentním příjmem; oficiální traumacentrum pro dospělé i děti."
+  er_adult: true
+  er_children: true
+  trauma_centre: true
+  trauma_centre_children: true
+  sources:
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: traumacentra (adult and children's lists, 11. 8. 2016)", accessed: 2026-12-18 }
+    - { url: "https://benefity.ozp.cz/web/files-c/1608/Detska_LPS_Praha_kraj.pdf", title: "OZP: dětská pohotovost Praha (hours differ between sources)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "'Largest' is our reading of the campus size, not sourced. Children's reception hours differ between listings; 24 h is not confirmed."
+  estimate: true
+  image: null
+
+- id: er-thomayer
+  type: hospital_er
+  same_as: thomayer-hospital
+  name: { cs: "Thomayerova nemocnice - urgentní příjem (dospělí, děti)", en: "Thomayer University Hospital - emergency department" }
+  location: { lat: 50.02831, lon: 14.45939, osm: "way/242634456", wikidata: "Q12058918" }
+  district: "Praha 4"
+  summary:
+    en: "Emergency reception in Krč for the south-east, with children's care; an official children's trauma centre."
+    cs: "Urgentní příjem v Krči pro jihovýchod i s péčí o děti; oficiální dětské traumacentrum."
+  er_adult: true
+  er_children: true
+  trauma_centre: false
+  trauma_centre_children: true
+  sources:
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: dětská traumacentra (11. 8. 2016)", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/wp-content/uploads/2021/01/Seznam-poskytovatelu-urgentni-prijmy.pdf", title: "MZ ČR: seznam poskytovatelů urgentních příjmů", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Children's emergency hours differ between listings; weekday nights may be limited."
+  estimate: false
+  image: null
+
+- id: er-uvn
+  type: hospital_er
+  same_as: uvn-hospital
+  name: { cs: "ÚVN - urgentní příjem", en: "Central Military Hospital - emergency department" }
+  location: { lat: 50.08954, lon: 14.36135, osm: "relation/337169", wikidata: "Q11088520" }
+  district: "Praha 6"
+  summary:
+    en: "Emergency reception of the military hospital in Střešovice and an official adult trauma centre."
+    cs: "Urgentní příjem vojenské nemocnice ve Střešovicích a oficiální traumacentrum pro dospělé."
+  er_adult: true
+  er_children: null
+  trauma_centre: true
+  sources:
+    - { url: "https://mzd.gov.cz/traumacentra/", title: "MZ ČR: traumacentra (adult list, 11. 8. 2016)", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/wp-content/uploads/2021/01/Seznam-poskytovatelu-urgentni-prijmy.pdf", title: "MZ ČR: seznam poskytovatelů urgentních příjmů", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  note: "Position same as places.V1 record (campus point)."
+  estimate: false
+  image: null
+
+- id: er-homolka
+  type: hospital_er
+  name: { cs: "Nemocnice Na Homolce - urgentní příjem", en: "Na Homolce Hospital - emergency department" }
+  location: { lat: 50.07500, lon: 14.35431, wikidata: "Q14923657" }
+  district: "Praha 5"
+  summary:
+    en: "Hospital in Košíře/Motol with an emergency reception; merged with FN Motol from 1 January 2026. Adult/children split and hours not confirmed."
+    cs: "Nemocnice v Košířích u Motola s urgentním příjmem; od 1. 1. 2026 sloučená s FN Motol. Rozdělení dospělí/děti a provoz nepotvrzeny."
+  address: "Roentgenova 2, 150 30 Praha 5"
+  er_adult: null
+  er_children: null
+  trauma_centre: false
+  sources:
+    - { url: "https://www.wikidata.org/wiki/Q14923657", title: "Wikidata: Na Homolce Hospital (coordinates)", accessed: 2026-12-18 }
+    - { url: "https://mzd.gov.cz/tiskove-centrum-mz/ministr-zdravotnictvi-rozhodl-o-spojeni-nemocnice-na-homolce-a-fakultni-nemocnice-v-motole-od-ledna-2026/", title: "MZ ČR: merger with Motol from January 2026", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  note: "Position is the Wikidata point only (no hospital OSM object found; Nominatim gave bus stops). The hospital is not in the 2021 urgent-reception list read, so its ER status is unverified; the Motol merger may change it. The Motol campus record in places.V1 is named 'Motol a Homolka'."
+  estimate: false
+  image: null

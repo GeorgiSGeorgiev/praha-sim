@@ -1,0 +1,205 @@
+# Rules for emergency traffic and incident handling in Prague (M6 events). Written 2026-12-18.
+# `rule:` holds the numbers the simulation reads. Values marked estimate: true are judgements by the
+# curator, not published figures; the record-level `estimate` is true when any key number is a judgement.
+- id: rule-emergency-corridor
+  type: rule
+  name: { cs: "Záchranářská ulička (prostor pro průjezd vozidel s právem přednostní jízdy)", en: "Emergency corridor (gap for priority vehicles)" }
+  summary:
+    en: "On a road with two or more lanes per direction, drivers must open a gap as soon as traffic is queued or crawling and a priority vehicle approaches. Left lane moves left, the rest move right. Only emergency, road-authority and clearance vehicles may use it."
+    cs: "Na silnici se dvěma a více pruhy v jednom směru musí řidiči při koloně (stojící či pomalé) a blížícím se vozidle s přednostní jízdou vytvořit volný prostor. Levý pruh uhýbá doleva, ostatní doprava. Smějí jím jet jen vozidla IZS, správce komunikace a odklízecí vozidla."
+  rule:
+    law: "zákon č. 361/2000 Sb., § 41 odst. 8"
+    wording_in_force_since: "2018-10-01"      # the left-lane-left, others-right wording; amending act number not confirmed
+    min_lanes_per_direction: 2
+    trigger: "queue of standing or slow vehicles blocks the road AND a priority vehicle approaches; do not wait for the siren to be heard"
+    left_lane_moves: left
+    other_lanes_move: right
+    gap_between: "leftmost lane and its neighbour"
+    min_gap_width_m: 3.0
+    min_gap_width_estimate: false             # 3 m is the figure police and HZS advice give
+    may_use_gap: [vozidla s právem přednostní jízdy, vozidla správce komunikace, vozidla odklízející nehodu nebo překážku]
+    may_use_shoulder_or_median: true          # drivers may drive onto the shoulder or dividing strip to make room
+    drivers_keep_gap_until: "all priority vehicles have passed"
+    fine_misuse_czk_max: 2500                 # administrative proceedings; 2000 CZK on the spot (news report, not primary)
+    compliance_share_game: { value: 0.6, estimate: true }   # judgement: share of drivers who form a clean gap
+    delay_if_blocked_s: { value: 30, estimate: true }       # judgement: extra delay per badly formed gap
+  sources:
+    - { url: "https://www.podnikatel.cz/zakony/zakon-c-361-2000-sb-zakon-o-silnicnim-provozu/f2084567/", title: "Zákon č. 361/2000 Sb. § 41 Jízda vozidel s právem přednostní jízdy (znění od 1. 1. 2026)", accessed: 2026-12-18 }
+    - { url: "https://autotrip.cz/zachranarska-ulicka/", title: "autotrip.cz: záchranářská ulička (§ 41 odst. 8, pokuta)", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/finance-od-rijna-plati-pro-motoristy-rada-zmen-40181112", title: "Novinky.cz: od října 2018 se ulička tvoří z levého pruhu", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "Law text and lane rule confirmed in the 2026 consolidated text. The October 2018 date comes from a news report; the number of the amending act was not found. The 'only when the siren is heard' reading is wrong: the trigger is the queue (police/HZS advice)."
+
+- id: rule-priority-vehicle-right-of-way
+  type: rule
+  name: { cs: "Vozidlo s právem přednostní jízdy (modré světlo a zvuk)", en: "Priority vehicle with blue light and siren" }
+  summary:
+    en: "With blue (or blue and red) lights, and normally the siren, emergency vehicles are freed from many traffic rules, including speed limits and signals, but must drive with due care. Other drivers must let them through and stop if needed. Bus lanes are open to them."
+    cs: "S modrým (modrým a červeným) světlem a zpravidla sirénou jsou vozidla IZS zproštěna řady pravidel (včetně rychlosti a signálů), musí ale dbát opatrnosti. Ostatní řidiči je musí nechat projet, případně zastavit. Do buspruhů smějí."
+  rule:
+    law: "zákon č. 361/2000 Sb., § 41 odst. 1, 7, 9"
+    exempt_from_speed_limits: true            # § 18 is among the exempted provisions; due care still required
+    may_pass_red_signal: true                 # only with due care; case law says the duty of care remains
+    must_stop_or_slow_at_red_first: { value: true, estimate: true }   # game: slow to about 10 km/h before entering a red junction
+    entry_speed_red_kmh: { value: 10, estimate: true }
+    bus_lanes_allowed: true                   # PID: IZS and Prague municipal police may enter most bus-lane sections
+    tram_tracks: "not clearly exempted; law allows entering a tram track lengthwise only for overtaking, turning or special circumstances. The game lets them use a tram track only when the road is blocked."
+    opposite_side_allowed: true               # exemption covers the rules of driving on the right
+    driver_min_age: 21
+    other_drivers: "let the vehicle pass safely and without delay; stop if needed; never join the convoy"
+    standing_vehicle_with_lights: "other drivers slow down or stop as the situation requires (odst. 9)"
+    speed_in_town_game_kmh: { value: 80, estimate: true }    # judgement for urban streets; no legal figure
+    speed_factor_vs_traffic: { value: 1.3, estimate: true }
+  sources:
+    - { url: "https://www.podnikatel.cz/zakony/zakon-c-361-2000-sb-zakon-o-silnicnim-provozu/f2084567/", title: "Zákon č. 361/2000 Sb. § 41 (znění od 1. 1. 2026)", accessed: 2026-12-18 }
+    - { url: "https://pid.cz/o-systemu/preference/", title: "PID: preference MHD, buspruhy otevřené pro vozidla IZS a Městskou policii Praha", accessed: 2026-12-18 }
+    - { url: "https://sbirka.nssoud.cz/cz/provoz-na-pozemnich-komunikacich-prekroceni-nejvyssi-povolene-rychlosti-pouziti-zvlastniho-vystrazneho-svetla-spravni-trestani-nezakonne-ziskany-dukaz.p2087.html", title: "NSS 2010: výjimka z rychlosti při použití zvláštního výstražného světla", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "I could read only a summary of the exemption list (§ 18 speed and signal rules named by a search snippet; the full list was truncated). Tram track use is NOT confirmed as allowed; speeds and red-entry behaviour are game judgements."
+
+- id: rule-signal-priority-emergency-prague
+  type: rule
+  name: { cs: "Preference vozidel IZS na světelných křižovatkách v Praze", en: "Signal priority for emergency vehicles in Prague" }
+  summary:
+    en: "No city-wide green for fire or ambulance vehicles. Known cases: signals by the Sokolská fire base are switched by dispatchers, and a Chodov pilot plus two ambulances with a green-request device (2019 report). Tram/bus priority exists, but it is not for IZS."
+    cs: "Plošná zelená pro hasiče a sanitky v Praze není. Známé případy: semafory u hasičské stanice v Sokolské ovládají dispečeři, pilot na Chodově a dvě sanitky s vysílačem zelené (zpráva z r. 2019). Preference tramvají a autobusů se IZS netýká."
+  rule:
+    citywide_priority: false
+    station_exit_signals: "Sokolská fire base: dispatchers switch the signals (report 2019)"
+    pilot: "Chodov junction pilot, about 2017; two ambulances equipped (2019)"
+    status_2019: "citywide system 'in preparation'; TSK had to assess the effect on the junction and decide on cost and responsibility"
+    status_now: "no later source found; treat as not deployed"
+    game_default: "no signal priority; a station-exit signal turns red for cross traffic when a crew leaves (Sokolská and similar)"
+    tram_priority_share_of_signalised_junctions: { value: 0.94, estimate: false, note: "PID news item quoted by ČT24 (2019 era): trams, about 94 %" }
+    time_saved_per_series_s: { value: 30, estimate: true }   # 'tens of seconds' said by a driver in the ČT24 report
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/uz-nikdy-cervena-praha-chysta-system-ktery-umozni-hasicum-nebo-sanitkam-ovladat-semafory-60524", title: "ČT24, 4. 8. 2019: Už nikdy červená! Praha chystá systém, který umožní hasičům nebo sanitkám ovládat semafory", accessed: 2026-12-18 }
+    - { url: "https://pid.cz/o-systemu/preference/", title: "PID: preference (IZS smí do buspruhů, preference se týká MHD)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: true
+  note: "Only a 2019 report was found; no list of junctions near other stations, no newer status. The 94 % tram figure comes from a search summary of the same report, not from the PID page itself."
+
+- id: rule-fire-alarm-levels-prague
+  type: rule
+  name: { cs: "Stupně požárního poplachu v Praze (poplachový plán)", en: "Fire alarm levels in Prague (alarm plan)" }
+  summary:
+    en: "Prague's fire alarm plan has four levels: I up to 4 units, II up to 10, III up to 15 and 'special' above 15, where a unit is a 1+5 or 1+3 crew. The commander at the scene sets the level and can raise it, as at a Žižkov hostel roof fire."
+    cs: "Poplachový plán Prahy má čtyři stupně: I až 4 jednotky, II až 10, III až 15 a zvláštní nad 15; jednotka je družstvo 1+5 nebo 1+3. Stupeň vyhlašuje velitel zásahu a může jej zvýšit, např. při požáru střechy ubytovny na Žižkově."
+  rule:
+    levels:
+      I: { max_units: 4 }
+      II: { max_units: 10 }
+      III: { max_units: 15 }
+      special: { min_units_exclusive: 15 }
+    unit_definition: "družstvo 1+5 or reduced 1+3 (a commander plus 5 or 3 firefighters)"
+    declared_by: "velitel zásahu (incident commander)"
+    example: "Praha 3 hostel roof fire: level II then III within an hour; part of the roof collapsed"
+    plan_approved: "regulation of the Prague council, 28 June 2011; PDF with annexes found on sbirkapp.gov.cz, text not readable here"
+    first_alarm_vehicles_game: { value: "2 CAS (pumper-tanker) + 1 aerial ladder", estimate: true }
+  sources:
+    - { url: "https://sbirkapp.gov.cz/detail/SPPTON5WEFEZFYRK/text", title: "Sbírka právních předpisů: poplachový plán (PDF, text nečitelný pro stroj)", accessed: 2026-12-18 }
+    - { url: "https://www.echo24.cz/a/HMm9A/zpravy-domov-hori-strecha-ubytovny-na-zizkove-hasici-tam-lezou-zebriky", title: "Echo24: požár střechy ubytovny na Žižkově, poplach II. a III. stupně", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "The unit limits per level come from a search summary of the regulation, not read from the PDF myself. Which vehicles go on level I is NOT published in anything found: '2 CAS + 1 ladder' is the caller's guess kept as an estimate."
+
+- id: rule-fire-response-assumptions
+  type: rule
+  name: { cs: "Požár budovy: orientační časy a rozsah nasazení (herní odhady)", en: "Building fire: response times and scale (game estimates)" }
+  summary:
+    en: "No published figures for a Prague flat fire were found, so these are game assumptions. First crew on scene in about 6 to 10 min, a flat fire contained in 20 to 40 min, an attic fire in a block in 2 to 4 h, spread to the next house is rare."
+    cs: "Zveřejněné údaje pro pražský požár bytu se nenašly, jde o herní předpoklady. První jednotka na místě za cca 6 až 10 min, požár bytu zlokalizován za 20 až 40 min, půdy bytového domu za 2 až 4 h, přenos na sousední dům je vzácný."
+  rule:
+    first_unit_arrival_min: { range: [6, 10], estimate: true }
+    first_attack_after_arrival_min: { range: [2, 4], estimate: true }
+    flat_fire_contained_min: { range: [20, 40], estimate: true }
+    attic_roof_fire_block_contained_h: { range: [2, 4], estimate: true }
+    spread_to_neighbouring_building_probability: { value: 0.03, estimate: true, note: "per building fire in a dense block; higher in continuous attics (Old Town) if the first attack is later than 15 min" }
+    units_dense_centre_first_alarm: { value: 3, estimate: true, note: "2 CAS + 1 aerial ladder; level I allows up to 4 units" }
+    units_added_if_roof_fire: { value: 6, estimate: true, note: "level II, as at the Žižkov roof fire" }
+    police_close_street_when: "any fire at level II or higher, or whenever aerial ladders or hose lines occupy the carriageway; one-lane closure for level I"
+    police_closure_radius_m: { value: 100, estimate: true }
+    legal_limit_pointer: "HZS turnout and ZZS 20 min limits are in the station-and-limits records of the sibling batch (not repeated here)"
+  sources:
+    - { url: "https://www.echo24.cz/a/HMm9A/zpravy-domov-hori-strecha-ubytovny-na-zizkove-hasici-tam-lezou-zebriky", title: "Echo24: roof fire of a hostel in Žižkov (level II then III)", accessed: 2026-12-18 }
+    - { url: "https://hzscr.gov.cz/soubor/rocenka-2024-pdf.aspx", title: "HZS ČR statistická ročenka (table 'průměrná doba zásahu'; server unavailable on 2026-12-18, not read)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: true
+  note: "All numbers are judgements. HZS yearbooks publish an average intervention time, but the HZS server answered 503 so no figure was read. Replace with the yearbook values (Praha, fires in buildings) when it is reachable."
+
+- id: rule-dark-signals-power-outage
+  type: rule
+  name: { cs: "Zhasnuté semafory při výpadku proudu: řízení policií", en: "Dark traffic signals in a power outage: police control" }
+  summary:
+    en: "When signals fail, police officers take over the busiest junctions; an officer's gestures override signs and signals. Without an officer, drivers follow the junction's signs, or give way to the right where there are none, and slow down."
+    cs: "Když semafory přestanou fungovat, nejvytíženější křižovatky přebírají policisté; jejich pokyny mají přednost před značkami i signály. Bez policisty se řidiči řídí značkami, případně přednostní zprava, a jedou opatrně."
+  rule:
+    who_directs: ["Policie ČR (dopravní policie)", "Městská policie hl. m. Prahy may help; no source found for its role in 2025"]
+    officer_overrides: [dopravní značky, světelné signály]
+    without_officer: "follow the signs at the junction; right-of-way from the right where there is no sign; left turners give way to oncoming traffic"
+    junctions_manned_in_2025_outage: "busiest junctions only (number not published)"
+    manned_share_game: { value: 0.1, estimate: true }
+    unmanned_junction_capacity_factor: { value: 0.5, estimate: true }
+    officer_junction_capacity_factor: { value: 0.7, estimate: true }
+    fine_ignoring_officer_czk: [4500, 5500]
+    points_ignoring_officer: 6
+  sources:
+    - { url: "https://policie.gov.cz/clanek/rizeni-krizovatky-bez-semaforu-vite-co-znamenaji-pokyny-policisty.aspx", title: "Policie ČR: Řízení křižovatky bez semaforů (server unavailable on fetch; content from the search summary)", accessed: 2026-12-18 }
+    - { url: "https://www.denik.cz/z_domova/blackout-vypadek-elektriny-cesko.html", title: "Deník, 4. 7. 2025: policisté řídí dopravu na vybraných křižovatkách", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "The police page itself could not be loaded (503); the points come from the search summary of it. The 'give way from the right' fallback is the general priority rule, not a statement found for dark signals. Capacity factors and the manned share are game judgements."
+
+- id: rule-tram-breakdown-dpp
+  type: rule
+  name: { cs: "Porucha tramvaje v provozu (DPP)", en: "Tram breakdown handling (DPP)" }
+  summary:
+    en: "A broken tram stops all trams behind it on that track. DPP dispatchers divert lines where a loop or parallel route exists. A track blocked over 10 min is felt across the network; towing a blocking vehicle can take up to 1.5 h. Replacement buses are rare for short faults."
+    cs: "Porouchaná tramvaj zastaví všechny vozy za sebou. Dispečink DPP odkloní linky, pokud je objízdná trasa. Trať zablokovaná déle než 10 min se projeví v celé síti; odtah překážky může trvat až 1,5 h. Náhradní doprava se u krátkých poruch zpravidla nezavádí."
+  rule:
+    network_effect_after_min: 10             # DPP project manager, 2019, about a blocked track
+    tow_wait_max_min: 90                     # about a parked car on the track, used here as an upper bound only
+    typical_clear_time_min: { range: [20, 60], estimate: true }
+    divert_after_min: { value: 15, estimate: true }
+    replacement_bus_after_min: { value: 90, estimate: true }
+    replacement_bus_note: "PID notices for sudden faults often state that no replacement service is set up; planned closures get replacement buses."
+    service_infoline: "DPP infoline 296 19 18 17 (on PID notices)"
+  sources:
+    - { url: "https://www.e15.cz/domaci/jedno-auto-zpomali-tramvaje-v-cele-praze-ridici-blokujici-provoz-unikaji-pokutam-1364531", title: "e15, 26. 11. 2019: jedno auto zpomalí tramvaje v celé Praze (DPP: 10 min, odtah až 90 min)", accessed: 2026-12-18 }
+    - { url: "https://pid.cz/en/zmena/hlavni-nadrazi-viktoria-zizkov-32893-1", title: "PID: sample disruption notice 'technická závada tramvaje'", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: true
+  note: "No DPP document on breakdown procedure (technical-aid vehicle, clearing time, when replacement buses start) was found. Only the 10 min and 90 min figures are sourced, and they describe a blocked track, not a broken tram. Clear and divert times are judgements."
+
+- id: rule-water-main-burst-pvk
+  type: rule
+  name: { cs: "Havárie vodovodního řadu (Pražské vodovody a kanalizace)", en: "Burst water main (PVK)" }
+  summary:
+    en: "PVK fixes the pipe in hours to a day, but the street usually stays shut longer to rebuild the road: days to a few weeks for a big main. Roads are narrowed or closed and trams rerouted if water and soil reach the tracks."
+    cs: "PVK opraví potrubí během hodin až dne, ulice ale zůstává uzavřená déle kvůli obnově vozovky: u velkého řadu dny až týdny. Vozovka se zúží nebo uzavře a tramvaje se odkloní, pokud voda a zemina zasáhnou koleje."
+  rule:
+    pipe_repair_h: { range: [6, 24], estimate: true, examples: ["Dukelských hrdinů 22. 7. 2010: burst about 06:00, pipe fixed 12:30", "Sokolská 28. 11. 2016: burst about 03:30, pipe fix expected same evening"] }
+    road_reopen_days: { range: [1, 3], estimate: true, examples: ["Sokolská: two lanes reopened after about 33 h, the rest by day 3"] }
+    big_dig_closure_weeks: { value: 4, estimate: true, note: "a Vysočanská main closed at least a month (older report)" }
+    failures_per_year: { value: 55, year: 2009, estimate: false, note: "Deník 2009: 40 failures the year before, 55 that year (partial count not confirmed)" }
+    main_causes: [frost and thaw, material fatigue, ageing pipes]
+    tram_effect: "trams rerouted when water, sand and soil are washed onto the track (Line 148 in 2016)"
+    police_role: "closes the street and sets the diversion"
+    customers_cut_off_example: "about 150 people on Na bojišti and Sokolská (2016)"
+  sources:
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/340817-prahu-ochromilo-praskle-potrubi-z-roku-1884-oprava-potrva-dny", title: "TN.cz, 28. 11. 2016: prasklé potrubí z roku 1884, Sokolská", accessed: 2026-12-18 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/v-praze-7-se-u-krizovatky-s-veletrzni-ulici-propadla-cast-silnice-209144", title: "ČT24, 22. 7. 2010: propadlá silnice u Veletržní, havárie vodovodu", accessed: 2026-12-18 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/fd20090118/", title: "Pražský deník, 2009: počet havárií vodovodu", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: true
+  note: "No PVK average repair time or recent annual failure count was found (PVK annual report not searched). Ranges are generalised from two well-reported cases plus an old article."

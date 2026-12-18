@@ -1,0 +1,492 @@
+# M6 flood scenario facts: Vltava discharges at Praha-Chuchle, historic floods, official flood-zone datasets.
+# Researched 2026-12-18. Discharges in m3/s, stages in cm on the gauge, elevations in m n.m. (Bpv).
+
+- id: flood-vltava-chuchle
+  type: scenario
+  name: { cs: "Povodňový scénář: Vltava, profil Praha-Chuchle", en: "Flood scenario: Vltava at the Praha-Chuchle gauge" }
+  location: { lat: 50.02748, lon: 14.39687 }
+  district: "Praha 5"
+  summary:
+    en: "Discharge ladder for the flood slider, read at the ČHMÚ forecast gauge Praha-Chuchle (below the Berounka confluence): N-year flows, historic peaks and flood-activity levels. The 2002 peak is the largest measured one."
+    cs: "Žebříček průtoků pro posuvník povodně na předpovědním profilu ČHMÚ Praha-Chuchle (pod soutokem s Berounkou): N-leté průtoky, historické kulminace a stupně povodňové aktivity."
+  gauge:
+    name: "Praha - Chuchle"
+    chmi_id: "200100"            # ČHMÚ open-data station id; HPPS object 307225
+    river_km: 60.08
+    catchment_km2: 26730.71
+    zero_m_nm: 186.61            # gauge zero, Bpv, evidence sheet updated Nov 2007
+    zero_note: "The current ČHMÚ page shows 186.51 m n.m. for the station; the 2007 sheet says 186.61. A 0.10 m difference: confirm before turning stages into elevations."
+    position_source: "ČHMÚ open-data metadata (lat/lon of the station); not checked against OSM"
+  n_year_discharge_m3s:          # at Praha-Chuchle, below the Berounka confluence
+    Q1:   { value: 856,  confidence: low,    note: "ČHMÚ sheet (Nov 2007). An older table copied by a weather portal gives Q1 = 464, Q5 = 1170, Q10 = 1630, Q50 = 3150; the two sets disagree and only the 2007 sheet is primary." }
+    Q2:   { value: null, note: "Not found in any free source. Interpolate between Q1 and Q5 and mark as an estimate." }
+    Q5:   { value: 1770, confidence: high,   note: "ČHMÚ sheet 2007; equals the Q5 flood-line flow of the IPR layer (2009 operational maps)." }
+    Q10:  { value: 2230, confidence: medium, note: "ČHMÚ sheet 2007 only." }
+    Q20:  { value: 2720, confidence: medium, note: "Not on the ČHMÚ sheet. Taken from the description of the IPR layer 'Záplavové území (Q20)': flood line for 2720 m3/s below the confluence." }
+    Q50:  { value: 3440, confidence: high,   note: "ČHMÚ sheet 2007; equals the Q50 flood-line flow of the IPR layer." }
+    Q100: { value: 4020, confidence: high,   note: "ČHMÚ sheet 2007; IPR layer says 'cca Q100'; both older and newer tables agree." }
+  historic_peaks:
+    - { id: aug-2002, date: 2002-08-14, discharge_m3s: 5160, stage_cm: 782, stage_m_nm_derived: 194.43,
+        confidence: high,
+        note: "Stage 782 cm on 14.08.2002 is the record on the ČHMÚ evidence sheet. 5160 m3/s is the figure ČHMÚ and the City of Prague use (a rating-curve extrapolation); other texts say 5170 or about 5300. The elevation is derived: zero 186.61 + 7.82 m." }
+    - { id: jun-2013, date: 2013-06-04, discharge_m3s: 3210, stage_cm: 545, confidence: medium,
+        note: "Peak at 03:50 on 4 June 2013, 3210 m3/s, from the Ministry of Agriculture summary (27 June 2013). The 545 cm stage comes from a weather portal showing ČHMÚ records, not a primary page." }
+    - { id: mar-1940, date: 1940-03, discharge_m3s: 3240, confidence: low,
+        note: "Largest 20th-century flow before 2002, quoted by Czech Television; not checked against a hydrological source." }
+    - { id: sep-1890, date: 1890-09-04, discharge_m3s: 3975, confidence: medium,
+        note: "Peak in the evening of 4 Sept 1890 (Charles Bridge damaged). Czech Television; a ČHMÚ paper gives 3980." }
+    - { id: mar-1845, date: 1845-03, discharge_m3s: 4500, estimate: true, confidence: low,
+        note: "Estimate of about 4500 m3/s quoted by Czech Television. No stage found. Not confirmed in the ČHMÚ report (its table Tab. 8.1 was not readable)." }
+    - { id: feb-1784, date: 1784-02-27, discharge_m3s: 4580, estimate: true, confidence: low,
+        note: "Ice-jam flood; estimates 4560 to 4580 m3/s. Context only." }
+  flood_activity_levels:         # SPA, ČHMÚ open-data metadata, file dated 2026-12-18
+    - { level: 1, name: { cs: "bdělost", en: "alert" },        discharge_m3s: 450,  stage_cm: 128 }
+    - { level: 2, name: { cs: "pohotovost", en: "readiness" }, discharge_m3s: 1000, stage_cm: 224 }
+    - { level: 3, name: { cs: "ohrožení", en: "danger" },      discharge_m3s: 1500, stage_cm: 306 }
+    - { level: 4, name: { cs: "extrémní povodeň", en: "extreme flood" }, discharge_m3s: 3150, stage_cm: 561 }
+  spa_note: "The discharge thresholds (450 / 1000 / 1500 m3/s) are identical in the 2007 sheet and the 2026 metadata. Stages moved with the rating curve: 127 / 228 / 306 cm (2007) against 128 / 224 / 306 cm (2026). A weather portal shows 140 / 243 / 323 cm; do not use it."
+  central_gauges:
+    - { name: "Praha - Výtoň", river: Vltava, lat: 50.06819, lon: 14.41463, extreme_spa_cm: 416, extreme_spa_m3s: 3160, note: "next to the Old Town / Smíchov embankments; the free sources found give no 2002 stage" }
+    - { name: "Praha - Na Františku", river: Vltava, lat: 50.09325, lon: 14.42336, extreme_spa_cm: 606, extreme_spa_m3s: 3160, note: "by Čechův most; N-year flows on a weather portal: Q100 = 4040" }
+  sources:
+    - { url: "http://www.dppcr.cz/prilohy/hp/209.pdf", title: "ČHMÚ evidence sheet of gauge no. 209 Praha-Chuchle (updated Nov 2007): SPA, Q1-Q100, record stage", accessed: 2026-12-18 }
+    - { url: "https://opendata.chmi.cz/hydrology/now/metadata/meta1.json", title: "ČHMÚ open-data hydrology metadata (SPA thresholds, station 200100), file of 2026-12-18", accessed: 2026-12-18 }
+    - { url: "https://mzp.gov.cz/sites/default/files/tiskove-zpravy/OTM_MZE_20130627.pdf", title: "Ministry of Agriculture: Shrnutí povodně červen 2013 (Chuchle peak 3210 m3/s)", accessed: 2026-12-18 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/pred-130-lety-zaplavila-rozbourena-vltava-temer-tretinu-prahy-a-znicila-karluv-most-45349", title: "Czech Television: 1890 flood (values for 1784, 1845, 1890, 1940, 2002)", accessed: 2026-12-18 }
+    - { url: "https://www.in-pocasi.cz/stavy-rek/praha-chuchle-vltava/", title: "in-pocasi.cz: Chuchle record stages (secondary; used only for the 2013 stage and the old Q table)", accessed: 2026-12-18 }
+    - { url: "https://opendata.geoportalpraha.cz/api/search/v1/collections/all/items?q=zaplav", title: "IPR Praha open-data catalogue: descriptions of the Q5/Q20/Q50/Q100 layers (flows 1770/2720/3440/4020)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Q2 is missing and Q1 is doubtful. Use Q5, Q10, Q20, Q50, Q100 and 2002 for the slider; the scenario ladder may log-interpolate between them (an estimate)."
+  image: null
+
+- id: flood-protection-design-level
+  type: design_level
+  name: { cs: "Návrhová úroveň protipovodňové ochrany Prahy", en: "Design level of Prague's flood protection" }
+  summary:
+    en: "Prague's flood protection (fixed walls and embankments, mobile barriers, pumps, sewer flaps) was built for the 2002 discharge plus a 30 cm freeboard. The city says water would only get in if the flow exceeded that, or if a part failed."
+    cs: "Protipovodňová ochrana Prahy (zdi, valy, mobilní prvky, čerpadla, klapky) je postavena na průtok z roku 2002 s rezervou 30 cm. Voda by se dostala dovnitř jen při vyšším průtoku nebo selhání některého prvku."
+  design_flow_m3s: { value: 5160, confidence: medium, note: "Q2002 as used by the city; the first 1997-98 project assumed 3700 m3/s (from a city presentation, not opened in readable form)" }
+  freeboard_m: 0.3
+  failure_flow_hint:
+    text: "The City of Prague gives about 3800 m3/s at the Chuchle gauge as the flow at which water would reach Invalidovna (Karlín) if the protection failed."
+    value_m3s: 3800
+    estimate: true
+    note: "The city itself calls it an approximation for the nearest place."
+  sources:
+    - { url: "https://eud.praha.eu/pub/deska/6000004/4/6000003%23MHMPAWO0A020%23MHMP100XRFS4%230/6000003%23MHMPAWO0A020%23MHMP100XRFS4/MHMPXPRW127Z.pdf", title: "Magistrát hl. m. Prahy, Odbor bezpečnosti, reply under Act 106/1999, 17.08.2026 (MHMP 807554/2026)", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/praha-je-pred-velkou-vodou-dobre-ochranena-ukazuje-novy-rozlivovy-model-690969", title: "e15, 15 Aug 2011: about 17 km of protection, 6.5 km mobile, 30 cm above 2002 (secondary)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: high
+  estimate: false
+  note: "Barrier lines and deployment times are covered by another batch."
+
+# ---------- datasets: IPR Praha open data (ArcGIS FeatureServer, licence CC BY 4.0, 'data base © IPR Praha') ----------
+
+- id: ipr-flood-q100
+  type: dataset
+  name: { cs: "Záplavové území (Q100), Vltava a Berounka", en: "Flood line Q100, Vltava and Berounka (IPR Praha)" }
+  summary:
+    en: "Polygon of the area flooded at 4020 m3/s below the Berounka confluence (about Q100). Origin: the 2009 operational flood-spread maps of the Vltava and Berounka for Prague."
+    cs: "Polygon rozlivu při průtoku 4020 m3/s pod soutokem (cca Q100) z operačních map rozlivu Vltavy a Berounky pro Prahu (2009)."
+  scenario: { discharge_m3s: 4020, return_period: 100 }
+  dataset:
+    provider: "Institut plánování a rozvoje hl. m. Prahy (IPR Praha)"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q100_P/FeatureServer/0"
+    catalogue_url: "https://opendata.geoportalpraha.cz/api/search/v1/collections/all/items?q=zaplav"
+    catalogue_item_id: "c9dc5fa395b2478a8db0a7cc5be0e447"
+    download_example: "…/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
+    format: "ArcGIS REST Feature Service (JSON, GeoJSON, PBF)"
+    crs: "service native EPSG:3857 (wkid 102100); outSR=5514 or 4326 can be requested"
+    features: 2
+    fields: [q, id_poskyt, poskyt]
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "source maps 2009; catalogue item republished 2026-11-20"
+    url_status: "200 (layer metadata and a GeoJSON query answered 2026-12-18)"
+    accounts_for_barriers: "not stated; the layer description says nothing about barriers. The 2009 maps predate the completed barrier system (last section approved 2013), so treat it as an unprotected flood line (inference)."
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q100_P/FeatureServer", title: "IPR Praha: Záplavové území (Q100) service", accessed: 2026-12-18 }
+    - { url: "https://geoportalpraha.cz/en/data-and-services/open-data", title: "Geoportal Praha: open data, CC BY 4.0, attribution text", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: high
+  estimate: false
+
+- id: ipr-flood-q50
+  type: dataset
+  name: { cs: "Záplavové území (Q50), Vltava a Berounka", en: "Flood line Q50, Vltava and Berounka (IPR Praha)" }
+  summary:
+    en: "Polygon of the area flooded at 3440 m3/s below the Berounka confluence (Q50). Same 2009 operational maps as the other IPR flow layers."
+    cs: "Polygon rozlivu při průtoku 3440 m3/s pod soutokem (Q50), stejné operační mapy 2009."
+  scenario: { discharge_m3s: 3440, return_period: 50 }
+  dataset:
+    provider: "IPR Praha"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q50_P/FeatureServer/0"
+    catalogue_item_id: "040756d41d294971ad730304b792cb03"
+    format: "ArcGIS REST Feature Service (JSON, GeoJSON, PBF)"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 2
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "source maps 2009; catalogue item republished 2026-11-20"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "not stated; likely unprotected (inference, see ipr-flood-q100)"
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q50_P/FeatureServer", title: "IPR Praha: Záplavové území (Q50) service", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-flood-q20
+  type: dataset
+  name: { cs: "Záplavové území (Q20), Vltava a Berounka", en: "Flood line Q20, Vltava and Berounka (IPR Praha)" }
+  summary:
+    en: "Polygon of the area flooded at 2720 m3/s below the Berounka confluence (Q20). Same 2009 maps."
+    cs: "Polygon rozlivu při průtoku 2720 m3/s pod soutokem (Q20), stejné operační mapy 2009."
+  scenario: { discharge_m3s: 2720, return_period: 20 }
+  dataset:
+    provider: "IPR Praha"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q20_P/FeatureServer/0"
+    catalogue_item_id: "fc295e699c5346de9cf6a7e1e634726b"
+    format: "ArcGIS REST Feature Service (JSON, GeoJSON, PBF)"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 1
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "source maps 2009; catalogue item republished 2026-11-20"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "not stated; likely unprotected (inference)"
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q20_P/FeatureServer", title: "IPR Praha: Záplavové území (Q20) service", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-flood-q5
+  type: dataset
+  name: { cs: "Záplavové území (Q5), Vltava a Berounka", en: "Flood line Q5, Vltava and Berounka (IPR Praha)" }
+  summary:
+    en: "Polygon of the area flooded at 1770 m3/s below the Berounka confluence (Q5). Same 2009 maps."
+    cs: "Polygon rozlivu při průtoku 1770 m3/s pod soutokem (Q5), stejné operační mapy 2009."
+  scenario: { discharge_m3s: 1770, return_period: 5 }
+  dataset:
+    provider: "IPR Praha"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q5_P/FeatureServer/0"
+    catalogue_item_id: "c4ef1880cd5d4e62896f8cb845217881"
+    format: "ArcGIS REST Feature Service (JSON, GeoJSON, PBF)"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 3
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "source maps 2009; catalogue item republished 2026-11-20"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "not stated; likely unprotected (inference)"
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPL_VLT_Q5_P/FeatureServer", title: "IPR Praha: Záplavové území (Q5) service", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-flood-zone-categories-vltava
+  type: dataset
+  name: { cs: "Záplavové území (Vltava, Berounka): kategorie", en: "Flood zone with categories, Vltava and Berounka (IPR Praha)" }
+  summary:
+    en: "The official designated flood zone of the two rivers split into five categories: active zone, flow-through, non-flow, area to be protected by the city, area to be protected individually. Use it to validate the modelled depths."
+    cs: "Stanovené záplavové území Vltavy a Berounky v pěti kategoriích (aktivní zóna, průtočná, neprůtočná, chráněná městem, chráněná individuálně)."
+  scenario: { discharge_m3s: 4020, return_period: 100, note: "The record does not name the design flow; the official zone is the Q100 zone (assumed)." }
+  dataset:
+    provider: "IPR Praha (provider code HMP-IPR)"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_VLT_P/FeatureServer/0"
+    catalogue_item_id: "7a4bf2d99de44645ac5768f65d8a9692"
+    format: "ArcGIS REST Feature Service (JSON, GeoJSON, PBF)"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 231
+    fields: { kateg: "1 aktivní, 2 průtočná, 3 neprůtočná, 4 určená k ochraně městem, 5 určená k ochraně individuálně" }
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "catalogue item republished 2026-11-20; date of the underlying decision not stated"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "The zone itself is drawn without barriers: categories 4 and 5 flag the parts inside the zone that the city or owners protect (inference from the category names)."
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_VLT_P/FeatureServer", title: "IPR Praha: Záplavové území (Vltava, Berounka) service", accessed: 2026-12-18 }
+    - { url: "https://uap.iprpraha.cz/en/texts/700/2.2", title: "IPR territorial analysis (UAP 12/2024): flood section lists the layer TIV_VDS_zaplava_VLT_p", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-flood-small-streams
+  type: dataset
+  name: { cs: "Záplavové území (drobné vodní toky)", en: "Flood zones of small streams (IPR Praha)" }
+  summary:
+    en: "Active zone and Q100 flood area of Prague's small streams (Botič, Rokytka and others). Not needed for the Vltava slider, useful for the side streams."
+    cs: "Aktivní zóna a záplava Q100 na drobných vodních tocích Prahy."
+  scenario: { return_period: 100 }
+  dataset:
+    provider: "IPR Praha"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_DVT_P/FeatureServer/0"
+    catalogue_item_id: "00242330738c4326af30663eb7c6d7f9"
+    format: "ArcGIS REST Feature Service"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 2201
+    fields: { kateg: "1 active zone, 2 flood area Q100" }
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "catalogue item republished 2026-11-20"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "not stated"
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_DVT_P/FeatureServer", title: "IPR Praha: Záplavové území (drobné vodní toky) service", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-flood-extent-2013
+  type: dataset
+  name: { cs: "Záplavové území 2013 (hranice rozlivu)", en: "Flood extent June 2013 (IPR Praha)" }
+  summary:
+    en: "Observed outline of the June 2013 flood (peak 3210 m3/s at Chuchle). A real event to validate the model between Q20 and Q50."
+    cs: "Hranice rozlivu povodně v červnu 2013 (kulminace 3210 m3/s v Chuchli)."
+  scenario: { discharge_m3s: 3210, event: "June 2013" }
+  dataset:
+    provider: "IPR Praha"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_2013_P/FeatureServer/0"
+    catalogue_item_id: "09bf264e20ad4a6f8f85740024dce306"
+    format: "ArcGIS REST Feature Service"
+    crs: "service native EPSG:3857; outSR selectable"
+    features: 86
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "data base © IPR Praha", statement_url: "https://geoportalpraha.cz/en/data-and-services/open-data" }
+    data_date: "event June 2013; catalogue item republished 2026-11-20"
+    url_status: "200 (2026-12-18)"
+    accounts_for_barriers: "yes in the sense that it records what actually flooded in 2013, with the barriers as they stood then (parts were still unfinished)"
+    usable: true
+  sources:
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_ZAPLAVA_2013_P/FeatureServer", title: "IPR Praha: Záplavové území 2013 service", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The 'barriers as they stood' remark is a reading of the event, not stated by IPR."
+
+- id: flood-extent-2002-not-found
+  type: dataset
+  name: { cs: "Rozliv povodně 2002 (nenalezeno jako otevřená vrstva)", en: "Extent of the August 2002 flood (no open layer found)" }
+  summary:
+    en: "No openly licensed polygon of the 2002 flood in Prague was found in the IPR open-data catalogue. DIBAVOD D04 'largest recorded natural flood' may cover it but was not checked."
+    cs: "Otevřená vrstva rozlivu z roku 2002 pro Prahu v katalogu IPR nenalezena; možná ji pokrývá DIBAVOD D04 (největší zaznamenaná povodeň), neověřeno."
+  scenario: { discharge_m3s: 5160, event: "August 2002" }
+  dataset:
+    provider: "unknown"
+    format: null
+    usable: false
+    unusable_reason: "not found as an open dataset. Aerial photos of 14 Aug 2002 exist at the City of Prague, but no licence was seen. Use the DEM model plus ipr-flood-zone-categories-vltava and ipr-flood-q100 for validation."
+    check_next: "download dib_D04_ZaplUzemiNejvPrirozPovodne.zip (7.6 MB) and inspect the attribute table for Vltava/Prague"
+  sources:
+    - { url: "https://opendata.geoportalpraha.cz/api/search/v1/collections/all/items?q=2002", title: "IPR open-data catalogue search for 2002/flood: no 2002 extent layer", accessed: 2026-12-18 }
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD structure: layer D04 largest recorded natural flood", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Gap, not a data source."
+
+# ---------- datasets: national (VÚV TGM / Ministry of the Environment) ----------
+
+- id: dibavod-flood-zone-q100
+  type: dataset
+  name: { cs: "DIBAVOD D03: záplavová území stoleté vody", en: "DIBAVOD D03: Q100 flood zones, Czech Republic" }
+  summary:
+    en: "National shapefile of the designated 100-year flood zones, used to cross-check the Prague layer. About 224 MB for the whole country; Prague is a small part."
+    cs: "Celostátní shapefile stanovených záplavových území Q100 (přibližně 224 MB), pro kontrolu pražské vrstvy."
+  scenario: { return_period: 100 }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    download_url: "https://www.dibavod.cz/data/download/dib_D03_ZaplUzemi100Vody.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 223,981,236 bytes"
+    crs: "not stated on the page (check the .prj; DIBAVOD is historically in S-JTSK)"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. / Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    licence_note: "The CC BY 4.0 statement is on the HEIS metadata record of the same flood-zone data; the dibavod.cz page itself states no licence."
+    data_date: "listed 2025-10-30; file last modified 2025-12-11"
+    url_status: "200 (HEAD, not downloaded, 2026-12-18)"
+    accounts_for_barriers: "not stated; the page warns the lines are approximate and binding data come from the water authority"
+    usable: true
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D flood zones", accessed: 2026-12-18 }
+    - { url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi", title: "HEIS VÚV metadata: Záplavová území, CC BY 4.0", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: dibavod-flood-zone-q20
+  type: dataset
+  name: { cs: "DIBAVOD D02: záplavová území dvacetileté vody", en: "DIBAVOD D02: Q20 flood zones, Czech Republic" }
+  summary:
+    en: "National shapefile of the 20-year flood zones (about 223 MB)."
+    cs: "Celostátní shapefile záplavových území Q20 (přibližně 223 MB)."
+  scenario: { return_period: 20 }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    download_url: "https://www.dibavod.cz/data/download/dib_D02_ZaplUzemi20Vody.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 222,908,527 bytes"
+    crs: "not stated on the page"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. / Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    data_date: "listed 2025-10-30; file last modified 2025-12-11"
+    url_status: "200 (HEAD, 2026-12-18)"
+    accounts_for_barriers: "not stated"
+    usable: true
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D flood zones", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: dibavod-flood-zone-q5
+  type: dataset
+  name: { cs: "DIBAVOD D01: záplavová území pětileté vody", en: "DIBAVOD D01: Q5 flood zones, Czech Republic" }
+  summary:
+    en: "National shapefile of the 5-year flood zones (about 175 MB)."
+    cs: "Celostátní shapefile záplavových území Q5 (přibližně 175 MB)."
+  scenario: { return_period: 5 }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    download_url: "https://www.dibavod.cz/data/download/dib_D01_ZaplUzemi5Vody.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 174,788,460 bytes"
+    crs: "not stated on the page"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. / Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    data_date: "listed 2025-10-30; file last modified 2025-12-11"
+    url_status: "200 (HEAD, 2026-12-18)"
+    accounts_for_barriers: "not stated"
+    usable: true
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D flood zones", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: dibavod-active-zone-q100
+  type: dataset
+  name: { cs: "DIBAVOD D05: hranice aktivní zóny (Q100)", en: "DIBAVOD D05: active-zone boundary of the Q100 zone" }
+  summary:
+    en: "National shapefile of the active zone (the part of the flood zone with fast flow where building is banned). About 125 MB. Prague's own active zone is also in the IPR categories layer (kateg = 1)."
+    cs: "Celostátní shapefile aktivních zón záplavového území (přibližně 125 MB); pražská aktivní zóna je i ve vrstvě IPR (kateg = 1)."
+  scenario: { return_period: 100, zone: "active zone" }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    download_url: "https://www.dibavod.cz/data/download/dib_D05_AktivniZony100Vody.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 124,955,976 bytes"
+    crs: "not stated on the page"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. / Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    data_date: "listed 2025-10-30; file last modified 2025-12-11"
+    url_status: "200 (HEAD, 2026-12-18)"
+    accounts_for_barriers: "not stated"
+    usable: true
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D flood zones", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: dibavod-flood-zone-q500
+  type: dataset
+  name: { cs: "DIBAVOD D08: záplavová území pětisetleté vody", en: "DIBAVOD D08: Q500 flood zones, Czech Republic" }
+  summary:
+    en: "National shapefile of the 500-year flood zones (about 104 MB). The 2002 flow (5160 m3/s) is above Q100, so this is the nearest official extent beyond it."
+    cs: "Celostátní shapefile záplavových území Q500 (přibližně 104 MB); nejbližší oficiální rozsah nad Q100."
+  scenario: { return_period: 500 }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    download_url: "https://www.dibavod.cz/data/download/dib_D08_ZaplUzemi500Vody.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 104,194,535 bytes"
+    crs: "not stated on the page"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. / Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    data_date: "listed 2025-10-30; file last modified 2025-12-11"
+    url_status: "200 (HEAD, 2026-12-18)"
+    accounts_for_barriers: "not stated"
+    usable: true
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D flood zones", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Whether a Q500 layer covers the Prague Vltava was not checked; the layer is national."
+
+- id: dibavod-largest-natural-flood
+  type: dataset
+  name: { cs: "DIBAVOD D04: největší zaznamenaná přirozená povodeň", en: "DIBAVOD D04: largest recorded natural flood" }
+  summary:
+    en: "Small national shapefile (8 MB) of the extent of the largest recorded natural flood. Whether it holds the 2002 outline in Prague is unchecked."
+    cs: "Malý celostátní shapefile (8 MB) rozsahu největší zaznamenané přirozené povodně; zda obsahuje Prahu 2002, nebylo ověřeno."
+  scenario: { event: "largest recorded flood (2002 expected)" }
+  dataset:
+    provider: "VÚV TGM"
+    download_url: "https://www.dibavod.cz/data/download/dib_D04_ZaplUzemiNejvPrirozPovodne.zip"
+    info_url: "https://www.dibavod.cz/27/struktura-dibavod.html"
+    format: "ESRI shapefile in ZIP, 7,964,625 bytes"
+    crs: "not stated on the page"
+    licence: { id: "unknown", note: "No licence on the dibavod.cz page and no HEIS record found for this layer. The flood-zone record is CC BY 4.0 but may not cover D04." }
+    data_date: "listed 2025-06-24; file last modified 2025-07-06"
+    url_status: "200 (HEAD, 2026-12-18)"
+    accounts_for_barriers: "not applicable (natural flood)"
+    usable: false
+    unusable_reason: "licence not confirmed for this layer; ask VÚV TGM or find its HEIS metadata record before use"
+  sources:
+    - { url: "https://www.dibavod.cz/27/struktura-dibavod.html", title: "DIBAVOD: Objekty DIBAVOD, section D", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+
+- id: heis-flood-zones-wfs
+  type: dataset
+  name: { cs: "HEIS VÚV: Záplavová území (WMS, WFS, SHP)", en: "HEIS VÚV: flood zones Q5, Q20, Q100 and active zones (services)" }
+  summary:
+    en: "Same national flood zones as DIBAVOD, offered as WMS, WFS and zipped shapefiles (Q5, Q20, Q100, active zones). Updated quarterly; revised 2025-08-31."
+    cs: "Tatáž celostátní záplavová území jako WMS, WFS a shapefile (Q5, Q20, Q100, aktivní zóny); aktualizace čtvrtletně."
+  scenario: { return_periods: [5, 20, 100], zone: "active zone" }
+  dataset:
+    provider: "VÚV TGM (data steward: Ministry of the Environment)"
+    wfs_url: "https://ags2.vuv.cz/arcgis/services/isvs_voda/isvs_voda/MapServer/WFSServer?request=GetCapabilities&service=WFS"
+    wms_url: "https://heis.vuv.cz/data/webmap/wms.dll"
+    info_url: "https://heis.vuv.cz/isvs/zapluz"
+    metadata_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi"
+    format: "WFS (GML), WMS, shapefile ZIPs E_ISVS$ZAPL_UZ5 / UZ20 / UZ100 / UZAZ"
+    crs: "not stated in the metadata (bounding box is in WGS 84 degrees)"
+    scale: "1:10 000"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "VÚV TGM, v.v.i. (provider); Ministerstvo životního prostředí ČR (steward)", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi" }
+    data_date: "created 2011-04-18, revised 2025-08-31, metadata 2025-10-30"
+    url_status: "WFS GetCapabilities 200 (29 kB), WMS GetCapabilities 200 (74 kB) on 2026-12-18; HEAD requests to the WFS return 500, so use GET"
+    accounts_for_barriers: "not stated; the metadata says polygon boundaries are approximate and binding lines come from the water authority"
+    usable: true
+  sources:
+    - { url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-ZaplavUzemi", title: "HEIS VÚV metadata record: Záplavová území", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The direct shapefile download paths were not found; the zip names come from the metadata record."
+
+- id: inspire-flood-extent-q100-fd
+  type: dataset
+  name: { cs: "FD: Rozsah povodně s dobou opakování 100 let", en: "EU Floods Directive: Q100 flood extent, Czech Republic" }
+  summary:
+    en: "Q100 flood extent from the 2013 hazard maps, for EU reporting. Another national view of the same event class, with a clear CC BY 4.0 licence and a ZIP download (67 MB)."
+    cs: "Rozsah povodně Q100 z map povodňového nebezpečí (cyklus 2013) pro reporting EU; ZIP 67 MB, CC BY 4.0."
+  scenario: { return_period: 100 }
+  dataset:
+    provider: "Ministry of the Environment (via VÚV TGM)"
+    download_url: "https://www.dibavod.cz/data/download/atom/inspire_priority_ds/fd_fa.zip"
+    wfs_url: "https://ags.vuv.cz/arcgis/services/inspire_wfs/FD_FA/MapServer/WFSServer?request=GetCapabilities&service=WFS"
+    metadata_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-FD-FA"
+    format: "ESRI shapefile in ZIP (67,260,882 bytes), WFS (GML)"
+    crs: "EPSG:4258 (ETRS89) for the shapefile"
+    licence: { id: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/", attribution: "Ministerstvo životního prostředí ČR", statement_url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-FD-FA" }
+    data_date: "reference date 2013-12-22; file last modified 2021-10-13; metadata updated 2026-04-24"
+    url_status: "download 200 (HEAD), WFS GetCapabilities 200 (GET), 2026-12-18"
+    accounts_for_barriers: "not stated; hazard maps of the first planning cycle normally ignore protection (assumption, not checked)"
+    usable: true
+  sources:
+    - { url: "https://heis.vuv.cz/xmicka/record/basic/CZ-VUV-MD-FD-FA", title: "HEIS VÚV metadata record: FD flooded areas Q100", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false

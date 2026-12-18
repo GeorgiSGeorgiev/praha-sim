@@ -1,0 +1,191 @@
+# Recurring events that close central Prague streets, and well-sourced past events (M6). Written 2026-12-18.
+# Street lists and hours are the organisers' / district announcements for one named year; routes change
+# a little every year, so `route_year` says which edition the list belongs to. All times are approximate.
+- id: event-prague-marathon
+  type: event
+  name: { cs: "Pražský maraton (Volkswagen Maraton Praha, RunCzech)", en: "Prague Marathon (RunCzech)" }
+  location: { lat: 50.0875, lon: 14.42139, wikidata: "Q421678" }   # start and finish: Old Town Square
+  district: "Praha 1"
+  summary:
+    en: "Sunday race in early May, 42.195 km from Old Town Square through Praha 1, 2, 4, 5, 7 and 8 along the river. Streets close in stages between 07:00 and 15:00; Old Town Square and Pařížská stay shut until about 16:15."
+    cs: "Nedělní závod počátkem května, 42,195 km ze Staroměstského náměstí přes Prahu 1, 2, 4, 5, 7 a 8 podél řeky. Ulice se uzavírají postupně od 7:00 do 15:00; Staroměstské náměstí a Pařížská zůstávají zavřené do cca 16:15."
+  recurrence: { kind: yearly, rule: "one Sunday in early May (3 May 2026 confirmed)", latest_confirmed: 2026-05-03, route_year: 2026 }
+  venues:
+    - { name: "Staroměstské náměstí (start, finish)", wikidata: "Q421678" }
+    - { name: "Praha 1 route: Pařížská, Staroměstské nám., Celetná, Ovocný trh, Na Příkopě, Národní, 28. října, 17. listopadu, Křižovnická, Mostecká, Valdštejnská, Klárov, Karlův most, Čechův most, Mánesův most, Most Legií, Jiráskův most, Smetanovo nábřeží, Masarykovo nábřeží, Dvořákovo nábřeží, Těšnovský tunel, Kosárkovo nábřeží", note: "Praha 1 list" }
+    - { name: "Praha 2 and further: Rašínovo nábřeží, Palackého most; Praha 7/8: Bubenské nábřeží, Jankovcova, Libeňský most, Rohanské nábřeží, Voctářova", note: "named in press reports, no complete TSK list found" }
+  effects:
+    race_start: "08:00"
+    race_end_approx: "15:00"
+    closure_window: "07:00 to 15:00, staged along the route (Praha 1 notice)"
+    long_closures: ["Staroměstské náměstí 07:00-16:15", "Pařížská 07:00-16:15", "Celetná 06:00-16:00", "Ovocný trh 05:00-16:00", "Dvořákovo nábřeží (nám. Curieových to nábř. L. Svobody) 07:30-15:00"]
+    bridges_closed: ["Karlův most", "Čechův most", "Mánesův most", "Most Legií", "Jiráskův most"]
+    districts_crossed: 6
+    runners_approx: 11000   # press report of the 2026 edition; the figure is the organisers' expected number
+    tram_bus_effect: "central tram and bus lines diverted or cut; metro recommended"
+    crowd: "spectators along the Old Town Square and riverbank"
+  sources:
+    - { url: "https://www.praha1.cz/vodafone-maraton-praha-2026-prinese-dopravni-omezeni-v-praze-1/", title: "Praha 1: Maraton Praha 2026 - dopravní omezení (3. 5. 2026)", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-zpravy-hlavni-mesto-praha-prahou-v-nedeli-probehne-11-tisic-bezcu-dopravu-ceka-kvuli-maratonu-rada-omezeni-40576154", title: "Novinky: maraton, 11 tisíc běžců, dopravní omezení", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The Praha 1 notice is official; the Praha 2/7/8 street names come from press snippets and no TSK full list was found. Edition name changes with the sponsor."
+  image: null
+
+- id: event-prague-half-marathon
+  type: event
+  name: { cs: "Pražský půlmaraton (Birell Prague Grand Prix / 1/2Maraton Praha, RunCzech)", en: "Prague Half Marathon (RunCzech)" }
+  location: { lat: 50.0875, lon: 14.42139, wikidata: "Q421678" }   # route passes Old Town Square; the start moves between years
+  district: "Praha 1"
+  summary:
+    en: "Saturday race in late March or early April, 21.1 km mostly along the Vltava, with a start that moved between years. Police close streets and junctions step by step, about 09:00 to 13:30, so trams and buses are diverted."
+    cs: "Sobotní závod koncem března či začátkem dubna, 21,1 km převážně podél Vltavy; start se v jednotlivých letech mění. Policie uzavírá ulice a křižovatky postupně zhruba od 9:00 do 13:30, tramvaje a autobusy se odklánějí."
+  recurrence: { kind: yearly, rule: "one Saturday between late March and early April (28 Mar 2026, 5 Apr 2025, 1 Apr 2023)", latest_confirmed: 2026-03-28, route_year: 2026 }
+  venues:
+    - { name: "Bubenské nábřeží, Holešovice (start and finish 2026)", note: "no wikidata id found; Rudolfinum / nám. Jana Palacha was the start in 2023" }
+    - { name: "2026 route per press: along the Vltava, Staroměstské náměstí, Národní třída, Na Příkopě" }
+    - { name: "2023 Praha 1 closures: 17. listopadu, Dvořákovo nábřeží, Čechův most, Jiráskovo nám., Kosárkovo nábřeží, Křižovnická, Mánesův most, Masarykovo nábřeží, Most Legií, nám. Jana Palacha, Smetanovo nábřeží, Těšnovský tunel" }
+    - { name: "2025: Rašínovo nábřeží (Jiráskův most to the Vyšehrad railway bridge) 10:00-12:00", note: "2025 only" }
+  effects:
+    race_start: "10:00"
+    race_end_approx: "13:00"
+    closure_window_2026: "09:00 to 13:30 along the route, reopened as soon as possible"
+    fixed_closures_2026: ["Bubenské nábřeží (Komunardů to Argentinská) from Fri 27 Mar 06:00 to Sat 20:00", "Jateční (Argentinská to U Garáží) no entry Fri 17:00 to Sat 15:30", "Komunardů (Bubenské nábřeží to Jateční) Sat 06:00-13:30"]
+    lines_affected: { tram: 20, bus: 20 }    # press report for 2026, approximate
+    parking_ban: true
+    crowd: "runners and spectators along the river"
+  sources:
+    - { url: "https://www.echo24.cz/a/Hngdy/zpravy-domov-pulmaraton-v-praze-omezeni-dopravy-uzavreni-ulic", title: "Echo24: půlmaraton 28. 3. 2026, omezení dopravy", accessed: 2026-12-18 }
+    - { url: "https://www.praha1.cz/1-2maraton-prehled-dopravnich-omezeni/", title: "Praha 1: 1/2Maraton Praha, přehled dopravních omezení (1. 4. 2023)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The full 2026 street list was not found (only the Holešovice closures and the general window). The 2023 Praha 1 list is shown as a past pattern. 2025 date 5 April comes from a search summary."
+  image: null
+
+- id: event-demonstrations-central-prague
+  type: event
+  name: { cs: "Velké demonstrace v centru Prahy", en: "Large demonstrations in central Prague" }
+  location: { lat: 50.0823, lon: 14.42614, wikidata: "Q847613" }   # Wenceslas Square (Wikidata point)
+  district: "Praha 1"
+  summary:
+    en: "Not scheduled yearly: rallies of thousands to hundreds of thousands gather at Wenceslas Square, Old Town Square or the Letná plain, a few times a year. Trams and traffic around the square stop; crowds sometimes march on."
+    cs: "Nejde o pravidelnou akci: shromáždění tisíců až statisíců lidí se několikrát ročně koná na Václavském náměstí, Staroměstském náměstí nebo na Letné. Kolem náměstí stojí tramvaje a doprava; dav někdy pokračuje průvodem."
+  recurrence: { kind: irregular, rule: "a few large rallies a year; the 17 November anniversary draws gatherings on Národní třída (not sourced here)" }
+  venues:
+    - { name: "Václavské náměstí", wikidata: "Q847613" }
+    - { name: "Staroměstské náměstí", wikidata: "Q421678" }
+    - { name: "Letenská pláň (Letná)", wikidata: "Q121080487" }
+  effects:
+    typical_size: { value: 10000, estimate: true, note: "'thousands' in press; use past_event records for large cases" }
+    large_size: { value: 70000, estimate: false, note: "police estimate, Wenceslas Square 3 Sep 2022" }
+    peak_size: { value: 250000, estimate: false, note: "police estimate, Letná 16 Nov 2019" }
+    closures: "square and adjoining streets closed to traffic; trams diverted; the Wenceslas Square crowd blocked the magistrála in Sep 2022 after the rally"
+    duration_h: { value: 3, estimate: true }
+    police_presence: true
+    noise: "speeches by loudspeaker, chanting"
+  sources:
+    - { url: "https://cnn.iprima.cz/primy-prenos-demisi-demisi-buraci-dav-tisicu-lidi-na-protivladni-demonstraci-185253", title: "CNN Prima: velká demonstrace proti vládě, 70 tisíc lidí", accessed: 2026-12-18 }
+    - { url: "https://www.echo24.cz/a/SgZHS/kolik-lidi-prislo-na-letnou-ctvrt-milionu-nebo-daleko-vic-podle-t-mobile-258-000", title: "Echo24: kolik lidí přišlo na Letnou", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "Typical size and duration are judgements. No past demonstration on Old Town Square was sourced; the venue is listed from general knowledge of Prague practice and should be treated as unconfirmed."
+  image: null
+
+- id: past-demo-wenceslas-square-2022-09-03
+  type: past_event
+  name: { cs: "Demonstrace proti vládě na Václavském náměstí, 3. 9. 2022", en: "Anti-government rally on Wenceslas Square, 3 Sep 2022" }
+  location: { lat: 50.0823, lon: 14.42614, wikidata: "Q847613" }
+  district: "Praha 1"
+  summary:
+    en: "Rally of the movement Česká republika na 1. místě against the Fiala government and energy prices. Police estimated about 70,000 people at 14:30. The crowd later blocked the north-south road at the foot of the square."
+    cs: "Shromáždění hnutí Česká republika na 1. místě proti vládě Petra Fialy a cenám energií. Policie odhadla ve 14:30 asi 70 tisíc lidí. Dav později zablokoval magistrálu pod náměstím."
+  date: 2022-09-03
+  effects: { attendance_police: 70000, duration_h: 3, closures: "Wenceslas Square and the magistrála blocked after the rally" }
+  sources:
+    - { url: "https://cnn.iprima.cz/primy-prenos-demisi-demisi-buraci-dav-tisicu-lidi-na-protivladni-demonstraci-185253", title: "CNN Prima: demonstrace, 70 tisíc lidí", accessed: 2026-12-18 }
+    - { url: "https://echo24.cz/a/HPpRa/zpravy-domov-vaclavske-namesti-demonstrace-cesko-proti-bide", title: "Echo24: dav zablokoval magistrálu (jiná demonstrace Česko proti bídě; potvrzuje blokádu jen při podobné akci)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The 'blocked the magistrála' detail comes from a different Česko proti bídě rally article, so it may belong to another date; kept as unconfirmed for 3 Sep 2022. The 70,000 figure is the police estimate quoted in a search summary."
+  image: null
+
+- id: past-demo-letna-2019
+  type: past_event
+  name: { cs: "Demonstrace Milion chvilek na Letné, 23. 6. 2019 a 16. 11. 2019", en: "Million Moments rallies on Letná, 23 Jun and 16 Nov 2019" }
+  location: { lat: 50.0982, lon: 14.41741, wikidata: "Q121080487" }
+  district: "Praha 7"
+  summary:
+    en: "Two of the largest rallies in Czech history on the Letná plain. Police counted about 200,000 on 23 June and about 250,000 on 16 November; the mobile-network count was 258,000 for June, later revised to 283,000. Organisers claimed more."
+    cs: "Dvě z největších demonstrací v dějinách ČR na Letenské pláni. Policie napočítala 23. června asi 200 tisíc a 16. listopadu asi 250 tisíc; podle mobilní sítě 258 tisíc v červnu, později upřesněno na 283 tisíc. Pořadatelé uváděli více."
+  date: [2019-06-23, 2019-11-16]
+  effects: { attendance_police: [200000, 250000], attendance_t_mobile: [258000, 283000], duration_h: 4, closures: "Letná and approaches closed, trams rerouted" }
+  sources:
+    - { url: "https://www.echo24.cz/a/SgZHS/kolik-lidi-prislo-na-letnou-ctvrt-milionu-nebo-daleko-vic-podle-t-mobile-258-000", title: "Echo24: kolik lidí přišlo na Letnou (T-Mobile 258 000)", accessed: 2026-12-18 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/veda/na-letne-protestovalo-283-tisic-lidi-zpresnuje-cisla-t-mobile-jak-se-pocita-demonstrace-63205", title: "ČT24: na Letné protestovalo 283 tisíc lidí (T-Mobile)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Figures read from search summaries. The 283,000 revision is stated in a ČT24 headline; the article was not opened. The closures effect is a general statement, not sourced."
+  image: null
+
+- id: past-blackout-2025-07-04
+  type: past_event
+  name: { cs: "Blackout v Česku a v Praze, 4. 7. 2025", en: "Czech and Prague power blackout, 4 Jul 2025" }
+  location: null
+  district: "Praha (pravý břeh Vltavy)"
+  summary:
+    en: "A fault on the transmission grid (a fallen phase conductor on line V411, per ČEPS) cut about one million customers around noon. In Prague, metro A, B, C and right-bank trams stopped, signals went dark, and lifts trapped people; police manned busy junctions."
+    cs: "Porucha přenosové soustavy (podle ČEPS spadlý fázový vodič na vedení V411) odpojila kolem poledne asi milion odběratelů. V Praze stálo metro A, B, C a tramvaje na pravém břehu, semafory nesvítily, lidé uvízli ve výtazích; frekventované křižovatky řídila policie."
+  date: 2025-07-04
+  effects:
+    start_local: "about 12:00"
+    metro_lines_stopped: [A, B, C]
+    metro_restored_after_min: 30            # e15; another source says right-bank lines stood about 3 h
+    trams: "right-bank lines 2-26 stopped; left-bank trams kept running (e15); all lines back about 15:00"
+    trolleybus: "line 58 stopped"
+    signals: "traffic lights dark; police directed the busiest junctions (Deník, ČTK)"
+    lifts: "many calls to free people in lifts; smoke reports from buildings with diesel generators"
+    shops_and_atms: "city-centre shops closed, ATMs out"
+    all_substations_back: "before 15:00 (ČEPS); all customers by the evening"
+    customers_affected: 1000000
+    state_of_emergency: "national, lifted at midnight"
+    see_also: "rule-dark-signals-power-outage"
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/cast-ceska-je-bez-elektriny-vypadek-proudu-postihl-osm-rozvoden/2694732", title: "ČTK/České noviny: výpadek proudu postihl osm rozvoden (4. 7. 2025)", accessed: 2026-12-18 }
+    - { url: "https://oenergetice.cz/technologie/elektroenergetika/vypadek-proudu-v-praze-zastavil-dopravu-hasici-jezdi-k-uveznenym-ve-vytazich", title: "oEnergetice: výpadek proudu v Praze zastavil dopravu, hasiči u výtahů", accessed: 2026-12-18 }
+    - { url: "https://www.denik.cz/z_domova/blackout-vypadek-elektriny-cesko.html", title: "Deník: blackout, policisté řídí dopravu na vybraných křižovatkách", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Sources disagree: the Prague trigger was named a failure at the ČEPS Chodov substation by PRE (oEnergetice), while ČEPS named line V411; metro outage 30 min (e15) vs about 3 h on the right bank (Deník). A shorter outage hit Nové Město, Vinohrady and Nusle on 10 Oct 2025 (about 15 min, rozvodna Střed; trams 11:38 to 12:00, metro about 5 min)."
+  image: null
+
+- id: past-water-main-sokolska-2016-11-28
+  type: past_event
+  name: { cs: "Havárie vodovodu v Sokolské, 28. 11. 2016", en: "Water main burst on Sokolská, 28 Nov 2016" }
+  location: { lat: 50.0756, lon: 14.4297, wikidata: "Q11819059" }   # nám. I. P. Pavlova (Wikidata point, precision about 1 km), burst on Sokolská just by it
+  district: "Praha 2"
+  summary:
+    en: "A 350 mm main from 1884 failed about 03:30 near nám. I. P. Pavlova. Water and soil ran onto the tracks, Sokolská closed in the morning and the whole north-south magistrála jammed. Two lanes reopened after about a day and a half."
+    cs: "Řad DN 350 z roku 1884 praskl kolem 3:30 u náměstí I. P. Pavlova. Voda a zemina zaplavily koleje, ráno se Sokolská uzavřela a ucpala se celá severojižní magistrála. Dva pruhy se otevřely asi po jeden a půl dne."
+  date: 2016-11-28
+  effects:
+    burst_time: "about 03:30"
+    pipe: "DN 350, laid 1884, material fatigue"
+    closure: "Sokolská fully closed from about 08:00; two left lanes expected open about noon on 29 Nov, the rest on 30 Nov"
+    tram: "line 148 rerouted with changed stops; track covered by sand, stones and soil"
+    diversion: "via Legerova and Rumunská, two lanes each way"
+    water_cut: "about 150 people on Na bojišti and Sokolská"
+    traffic: "queues across central Prague for most of the day, embankment jammed"
+  sources:
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/340817-prahu-ochromilo-praskle-potrubi-z-roku-1884-oprava-potrva-dny", title: "TN.cz, 28. 11. 2016: prasklé potrubí z roku 1884", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-magistrala-se-castecne-rozjede-v-utery-hotovo-by-mohlo-byt-ve-stredu-40016334", title: "Novinky.cz: magistrála se částečně rozjede v úterý", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Not recent (2016); no well-sourced burst in the centre from 2025-2026 was found. Position is the Wikidata point of nám. I. P. Pavlova, not the exact burst (the street was closed near the square)."
+  image: null

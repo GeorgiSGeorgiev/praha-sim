@@ -1,0 +1,599 @@
+# Flood protection (PPO) of Prague for the M6 flood scenario: barrier sections, deployment, metro gates, shelters.
+# Researched 2026-12-18. Sections follow the city's eight "etapy"; lengths come from the contractor's per-object pages
+# (eko-system.cz) and the city's totals. Anchor points are vertices of the IPR Praha open PPO line layer (CC BY 4.0),
+# not OSM objects: the Overpass servers were unreachable on the research day, so OSM flood walls were not verified.
+
+# ---------------------------------------------------------------- barrier sections
+- id: ppo-0001-stare-mesto-josefov
+  type: barrier_section
+  name: { cs: "PPO etapa 0001: Staré Město a Josefov", en: "Flood protection stage 0001: Old Town and Josefov" }
+  stage: "0001"
+  kind: mobile
+  location: { lat: 50.08305, lon: 14.41311 }
+  district: "Praha 1"
+  summary:
+    en: "First stage, built 1999-2000: aluminium stop-log barriers along the Old Town embankments. It was the only protection standing in the 2002 flood. Being raised to the 2002 level plus 0.3 m (works announced April 2025)."
+    cs: "První etapa z let 1999-2000: hliníková hradidla na nábřežích Starého Města. V povodni 2002 byla jediná hotová ochrana. Zvyšuje se na hladinu 2002 plus 0,3 m (práce oznámeny v dubnu 2025)."
+  length_m: 909.4
+  length_note: "City total for stage 1 (e15). Parts per contractor page: Masarykovo nábřeží 202 m, Smetanovo nábřeží 265 m, Divadelní passage 6 m, Karlovy Lázně 22 m, Dvořákovo nábřeží / Na Františku 310 m, plus 127 m at Four Seasons (Alšovo nábřeží, hotel-funded, outside the official project)."
+  design_level: { text: "Designed 1997 against a 100-year flood; since 2002 the target is the 2002 level plus 0.3 m (30 cm margin).", margin_m: 0.3 }
+  follows: ["Masarykovo nábřeží", "Smetanovo nábřeží", "Alšovo nábřeží (Four Seasons)", "Dvořákovo nábřeží (Na Františku)", "Divadelní street passage (Čapadlo)"]
+  built: [1999, 2000]
+  anchors:
+    - { lat: 50.08305, lon: 14.41311, ipr_objectid: 431, ipr_typ: 2, note: "start of the mobile line near Smetanovo nábřeží" }
+    - { lat: 50.09073, lon: 14.41201, ipr_objectid: 425, ipr_typ: 2, note: "Josefov embankment, north" }
+    - { lat: 50.09154, lon: 14.41282, ipr_objectid: 443, ipr_typ: 2, note: "Josefov, near Čechův most" }
+  status: { value: "upgrade planned or under way", as_of: 2025-04-08, note: "Capital city invests almost 50 million CZK, about 12 months, stainless-steel anchors, part of Na Františku as a concrete wall." }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague (per-stage objects)", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/praha-dala-za-ochranu-pred-povodnemi-ctyri-miliardy-zbyva-ochranit-zoo-zbraslav-a-maniny-1392086", title: "E15: Praha dala za ochranu pred povodnemi ctyri miliardy", accessed: 2026-12-18 }
+    - { url: "https://www.praha1.cz/hlavni-mesto-investuje-temer-50-milionu-korun-do-zlepseni-protipovodnove-ochrany-v-centru/", title: "Praha 1: investice do protipovodnove ochrany v centru (8. 4. 2025)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/web/portalzp/w/flood_control_measures_1742086", title: "praha.eu: Flood control measures (archive text 2004-2005)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Stage length 909.4 m is from a press source; the per-object lengths of the contractor page add up differently (805 m without Four Seasons). Anchors are IPR layer vertices."
+
+- id: ppo-0002-mala-strana-kampa
+  type: barrier_section
+  name: { cs: "PPO etapa 0002: Malá Strana a Kampa", en: "Flood protection stage 0002: Lesser Town and Kampa" }
+  stage: "0002"
+  kind: mixed
+  location: { lat: 50.08357, lon: 14.40803 }
+  district: "Praha 1"
+  summary:
+    en: "Built 2002-2005: stop-log lines and concrete walls from Charles Bridge past Kampa to the Mánes Bridge, with a sliding gate closing the Čertovka channel. The gate is closed at about 450 m3/s, long before any barrier goes up."
+    cs: "Postaveno 2002-2005: hradidla a betonové zdi od Karlova mostu přes Kampu k Mánesovu mostu, Čertovku uzavírají posuvná vrata. Vrata se zavírají už kolem 450 m3/s, dávno před stavbou hrazení."
+  length_m: 1059
+  length_note: "Two mobile lines: 470 m (1.35-3.3 m high) and 589 m (1.31-3.8 m high). Čertovka sliding gate 22 m wide, 6 m high, 45 t, stop logs on top raise it to 9 m."
+  design_level: { text: "Second line built for a 50-year water; the contractor page says higher floods overtop it. Čertovka gate closes at one-year water.", margin_m: null }
+  follows: ["Čertovka mouth", "Hergetova cihelna", "Kampa (Sovovy mlýny, Říční ulice)", "Lichtenštejnský palác", "Kosárkovo nábřeží"]
+  built: [2002, 2005]
+  anchors:
+    - { lat: 50.08357, lon: 14.40803, ipr_objectid: 426, ipr_typ: 2, note: "Kampa, south end" }
+    - { lat: 50.08687, lon: 14.40903, ipr_objectid: 460, ipr_typ: 2, note: "Kampa to Klárov side" }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://cs.wikipedia.org/wiki/Protipovod%C5%88ov%C3%A1_ochrana_Prahy", title: "cs.wikipedia: Protipovodnova ochrana Prahy (facts only)", accessed: 2026-12-18 }
+    - { url: "https://www.praha1.cz/preventivni-uzavreni-vrat-na-certovce-a-naplavek/", title: "Praha 1: preventivni uzavreni vrat na Certovce (16. 4. 2023)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Per-line design level is stated only by the contractor page. Anchors are IPR layer vertices."
+
+- id: ppo-0003-karlin-liben
+  type: barrier_section
+  name: { cs: "PPO etapa 0003: Karlín a Libeň", en: "Flood protection stage 0003: Karlín and Libeň" }
+  stage: "0003"
+  kind: mixed
+  location: { lat: 50.09367, lon: 14.43214 }
+  district: "Praha 8"
+  summary:
+    en: "Built 2004-2006 for about 643.5 million CZK: mobile barriers on nábřeží Ludvíka Svobody, concrete walls and earth embankment along Rohanský ostrov to Libeňský most, Libeň harbour gates and the Rokytka pumping station."
+    cs: "Postaveno 2004-2006 za zhruba 643,5 mil. Kč: mobilní hrazení na nábřeží Ludvíka Svobody, betonové zdi a zemní val podél Rohanského ostrova k Libeňskému mostu, vrata Libeňských doků a čerpací stanice Rokytka."
+  length_m: null
+  length_note: "Total not published. Parts: nábřeží Ludvíka Svobody 416 m mobile; Libeň docks 70 m in two rows (2.15-5 m); Charles University faculty 44 m (2.8-3.87 m). Pumping station: 6 pumps, 20 m3/s in total; harbour gates 10.6 m high, Rokytka gates 8.8 m (cs.wikipedia)."
+  design_level: { text: "2002 level plus 0.3 m. Karlín was among the worst-hit districts in 2002.", margin_m: 0.3 }
+  follows: ["nábřeží Ludvíka Svobody", "Rohanské nábřeží / Rohanský ostrov", "Libeňské doky", "Libeňský most", "Rokytka mouth"]
+  built: [2004, 2006]
+  anchors:
+    - { lat: 50.09367, lon: 14.43214, ipr_objectid: 402, ipr_typ: 2, note: "mobile line on the Karlín riverfront" }
+    - { lat: 50.09345, lon: 14.43, ipr_objectid: 409, ipr_typ: 2, note: "same line, west part" }
+    - { lat: 50.11184, lon: 14.44857, ipr_objectid: 336, ipr_typ: 1, note: "Libeň/Holešovice harbour side, fixed (typ code 1)" }
+  status: { value: "completed", as_of: 2023-11-07, note: "Sewer-side and rear protection of Karlín behind Rohanské nábřeží finished 2023, with a 6,000 m3 retention tank (press); a 2026 article mentions further sewer-network work." }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://ct24.ceskatelevize.cz/regiony/2602292-kdyby-prisla-velka-voda-v-karline-a-libni-probiha-cviceni-proti-povodnim", title: "CT24: cviceni v Karline a Libni (22. 9. 2018)", accessed: 2026-12-18 }
+    - { url: "https://cs.wikipedia.org/wiki/Protipovod%C5%88ov%C3%A1_ochrana_Prahy", title: "cs.wikipedia: Protipovodnova ochrana Prahy (facts only)", accessed: 2026-12-18 }
+    - { url: "https://prazsky.denik.cz/zpravy_region/praha-protipovodnova-ochrana-karlin-stavba-20231107.html", title: "Prazsky denik: Karlin, dokoncena protipovodnova ochrana (7. 11. 2023)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The 2023 completion and tank size are from press search summaries, not read in full. Anchor typ codes are inferred (see ipr-ppo-line-dataset)."
+
+- id: ppo-0004-holesovice-stromovka
+  type: barrier_section
+  name: { cs: "PPO etapa 0004: Holešovice a Stromovka", en: "Flood protection stage 0004: Holešovice and Stromovka" }
+  stage: "0004"
+  kind: mixed
+  location: { lat: 50.1103, lon: 14.4295 }
+  district: "Praha 7"
+  summary:
+    en: "Built 2001-2006 from the Hlávka Bridge round the Holešovice meander to Stromovka: stop-log lines on new railings, concrete walls with passages and closures of two railway underpasses. Bubenské nábřeží was raised after 2002."
+    cs: "Postaveno 2001-2006 od Hlávkova mostu kolem holešovické kličky ke Stromovce: hradidla na nových zábradlích, betonové zdi s průchody a uzávěry dvou železničních podjezdů. Bubenské nábřeží se po roce 2002 zvyšovalo."
+  length_m: 2485
+  length_note: "Sum of mobile objects on the contractor page: nábřeží Kpt. Jaroše 301 m, Bubenské nábřeží 541 m, Nová Jankovcova 688 m, Holešovický přístav 454 m, Za elektrárnou 478 m, Stromovka underpasses 23 m. Wall sections not counted."
+  design_level: { text: "2002 level plus 0.3 m; the Bubenské section was about 1 m below the 2002 water before it was raised.", margin_m: 0.3 }
+  follows: ["nábřeží Kapitána Jaroše", "Bubenské nábřeží", "Nová Jankovcova", "Holešovický přístav", "Za elektrárnou", "Varhulíkova (underpass)", "Stromovka underpasses"]
+  built: [2001, 2006]
+  anchors:
+    - { lat: 50.11035, lon: 14.42949, ipr_objectid: 324, ipr_typ: 2, note: "harbour / Za elektrárnou area" }
+    - { lat: 50.11035, lon: 14.43705, ipr_objectid: 322, ipr_typ: 2, note: "Holešovice port east" }
+    - { lat: 50.10685, lon: 14.40657, ipr_objectid: 325, ipr_typ: 2, note: "Stromovka side" }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://cs.wikipedia.org/wiki/Protipovod%C5%88ov%C3%A1_ochrana_Prahy", title: "cs.wikipedia: Protipovodnova ochrana Prahy (facts only)", accessed: 2026-12-18 }
+    - { url: "https://www.praha7.cz/vystraha-srazky/", title: "Praha 7: povodnove zpravodajstvi, zari 2024", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Anchors are IPR layer vertices; the street each one lies on was not matched."
+
+- id: ppo-0005-vyton-podoli-smichov
+  type: barrier_section
+  name: { cs: "PPO etapa 0005: Výtoň, Podolí a Smíchov", en: "Flood protection stage 0005: Výtoň, Podolí and Smíchov" }
+  stage: "0005"
+  kind: mobile
+  location: { lat: 50.07724, lon: 14.40836 }
+  district: "Praha 5"
+  summary:
+    en: "Built 2003-2005: twelve small mobile objects added to the existing high embankment wall (339 m in total), including Janáčkovo and Hořejší nábřeží and the railway bridge. Rašínovo nábřeží (Praha 2) gets a 450 m extension from 2026."
+    cs: "Postaveno 2003-2005: dvanáct menších mobilních objektů na stávající vysoké nábřežní zdi (celkem 339 m), mj. Janáčkovo a Hořejší nábřeží a železniční most. Rašínovo nábřeží (Praha 2) dostane od roku 2026 prodloužení o 450 m."
+  length_m: 339
+  length_note: "ING PPS site 71 m, Hořejší nábřeží 100 m, Janáčkovo nábřeží 63.5 m, heights 0.43-3.3 m. Výtoň existing barrier 47 m; new Rašínovo nábřeží barrier 450 m (about 125 m north and 325 m south of it) contracted November 2025 for 14.9 million CZK excl. VAT, four months of works."
+  design_level: { text: "Mobile elements sit on walls already built above the 2002 level plus margin; per-object level not published.", margin_m: null }
+  follows: ["Janáčkovo nábřeží", "Hořejší nábřeží", "Rašínovo nábřeží (Výtoň)", "railway bridge at Smíchov"]
+  built: [2003, 2005]
+  anchors:
+    - { lat: 50.07724, lon: 14.40836, ipr_objectid: 454, ipr_typ: 2, note: "Janáčkovo nábřeží area" }
+    - { lat: 50.07169, lon: 14.41068, ipr_objectid: 390, ipr_typ: 2, note: "Hořejší / Smíchov river side" }
+    - { lat: 50.06829, lon: 14.4107, ipr_objectid: 391, ipr_typ: 2, note: "Rašínovo nábřeží south, Výtoň" }
+  status: { value: "extension planned (contractor chosen)", as_of: 2025-11-12, note: "New 450 m mobile barrier at Rašínovo nábřeží, to be finished the following year." }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://www.prumyslovaekologie.cz/info/praha-vybuduje-nove-mobilni-hrazeni-na-rasinove-nabrezi-ochrani-oblast-v-pripade-povodni", title: "Prumyslova ekologie: nove mobilni hrazeni na Rasinove nabrezi (12. 11. 2025)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Anchors are IPR layer vertices; Výtoň and Rašínovo nábřeží lie on the Praha 2 / Nové Město bank, Smíchov and Janáčkovo nábřeží on the Praha 5 bank."
+
+- id: ppo-0007-troja
+  type: barrier_section
+  name: { cs: "PPO etapa 0007: Troja", en: "Flood protection stage 0007: Troja" }
+  stage: "0007"
+  kind: mixed
+  location: { lat: 50.11507, lon: 14.41808 }
+  district: "Praha 7"
+  summary:
+    en: "Mobile barriers at Povltavská and Pod Havránkou finished 2010 (285.5 m, up to 6.27 m high, the tallest in the system, set up with a crane). An embankment and wall stage followed, the newest completed section (June 2022)."
+    cs: "Mobilní hrazení v Povltavské a Pod Havránkou dokončeno 2010 (285,5 m, až 6,27 m vysoké, nejvyšší v systému, staví se s jeřábem). Poté přibyla etapa se zemním valem a zdí, nejnovější dokončená část (červen 2022)."
+  length_m: 285.5
+  length_note: "Mobile part only (616 m2 of barrier; 7 portable shores 6.2 m high, 304 stop logs). The fixed embankment and wall length was not found."
+  design_level: { text: "2002 level plus 0.3 m expected; the Troja bowl was flooded in 2002 and was not protected at all before 2010.", margin_m: 0.3 }
+  follows: ["Povltavská", "Pod Havránkou", "Trojská embankment (earth dyke and concrete wall)"]
+  built: [2010, 2022]
+  anchors:
+    - { lat: 50.11507, lon: 14.41808, ipr_objectid: 370, ipr_typ: 1, note: "fixed embankment line (typ code 1)" }
+    - { lat: 50.11503, lon: 14.41849, ipr_objectid: 374, ipr_typ: 2, note: "mobile passage" }
+    - { lat: 50.11551, lon: 14.41669, ipr_objectid: 376, ipr_typ: 2, note: "mobile passage, north" }
+  sources:
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/praha-dala-za-ochranu-pred-povodnemi-ctyri-miliardy-zbyva-ochranit-zoo-zbraslav-a-maniny-1392086", title: "E15: Troja finished June 2022", accessed: 2026-12-18 }
+    - { url: "https://cs.wikipedia.org/wiki/Protipovod%C5%88ov%C3%A1_ochrana_Prahy", title: "cs.wikipedia: Protipovodnova ochrana Prahy (facts only)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Troja lies in Praha 7 (Troja part) only for the city's stage; the Prague-6/7 cadastral split was not checked. Outside the pilot area if the pilot stops at Holešovice. Fixed-part length not found."
+
+- id: ppo-0006-0008-outer-stages
+  type: barrier_section
+  name: { cs: "PPO etapy 0006 a 0008: Zbraslav, Radotín, Chuchle a Modřany", en: "Flood protection stages 0006 and 0008: Zbraslav, Radotín, Chuchle and Modřany" }
+  stage: "0006,0008"
+  kind: mixed
+  location: { lat: 50.0166, lon: 14.4040 }
+  district: "Praha 5 / Praha 16 / Praha 12"
+  summary:
+    en: "Outer stages, listed only: Zbraslav and Radotín (mobile barriers with concrete walls, 2008-2013, Zbraslav South and North exercised 2023-2024), Velká and Malá Chuchle, and Modřany (sewer and stream works). Outside the pilot detail."
+    cs: "Vnější etapy jen výčtem: Zbraslav a Radotín (mobilní hrazení s betonovými zdmi, 2008-2013, cvičení Zbraslav Jih a Sever 2023-2024), Velká a Malá Chuchle a Modřany (kanalizační a potoční úpravy). Mimo detail pilotu."
+  length_m: null
+  length_note: "Mobile lengths on the contractor page: Zbraslav South 208 m + 257.5 m, Zbraslav North 114 m, Radotín 437.5 m. Zbraslav Sever 2024 exercise barrier was 198 m."
+  design_level: { text: "Radotín: 2002 level plus 0.3 m; Zbraslav about 50 cm lower than first planned (hundred-year flood), per cs.wikipedia.", margin_m: null }
+  follows: ["K přehradám", "Žitavského", "Výpadová (Radotín)", "Strakonická median (Velká Chuchle)"]
+  built: [2008, 2013]
+  anchors: []
+  status: { value: "Zbraslav being upgraded; Radotín stage under construction", as_of: 2022-08-01, note: "E15 (2022): Správa železnic builds Radotín; Zbraslav protection to be extended." }
+  sources:
+    - { url: "https://praha.eu/w/cviceni-na-zbraslavi-proveri-dalsi-cast-protipovodnove-ochrany-prahy", title: "praha.eu: Cviceni Zbraslav Sever 2024", accessed: 2026-12-18 }
+    - { url: "https://www.eko-system.cz/_en/mobile-flood-protection-of-the-capital-city-of-prague/", title: "eko-system.cz: Mobile flood protection of Prague", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/praha-dala-za-ochranu-pred-povodnemi-ctyri-miliardy-zbyva-ochranit-zoo-zbraslav-a-maniny-1392086", title: "E15: stav etap, 2022", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Deliberately a list without detail, as requested. The point is only a rough centre of the outer stages."
+
+- id: ppo-whole-system
+  type: barrier_section
+  name: { cs: "Celý pražský systém PPO (součty)", en: "Prague flood protection system, totals" }
+  stage: "all"
+  kind: mixed
+  district: "Praha"
+  summary:
+    en: "About 19.26 km of protection (earth dykes, concrete walls, aluminium mobile barriers), of which about 6.8 km mobile, 0.2-6.27 m high, about 4 billion CZK. Walls reach impermeable ground, up to 12 m deep. Planned for the 2002 flood plus a 30 cm margin."
+    cs: "Zhruba 19,26 km ochrany (zemní valy, betonové zdi, hliníkové mobilní hrazení), z toho asi 6,8 km mobilní, výška 0,2-6,27 m, přibližně 4 mld. Kč. Zdi sahají k nepropustnému podloží, místy do 12 m. Návrh: povodeň 2002 plus 30 cm."
+  length_m: 19255
+  length_note: "City figure 19.255 km total, 6.795 km mobile (later press: 19.26 km and 6.8 km). An unofficial table (tv-adams.wz.cz) gives 27.3 km, which mixes in other measures; not used."
+  design_level: { text: "2002 flood plus 0.3 m. The design basis in cs.wikipedia is about 5300 m3/s on the Vltava (1997 basis was 4030 m3/s). Discharge values are covered by the separate hydrology file.", margin_m: 0.3 }
+  built: [1999, 2022]
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/domaci-praha-a-velka-voda-opatreni-dnes-je-uplne-jinde-rikaji-exprimatori-259746", title: "Seznam Zpravy: Praha a velka voda (2024)", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/praha-dala-za-ochranu-pred-povodnemi-ctyri-miliardy-zbyva-ochranit-zoo-zbraslav-a-maniny-1392086", title: "E15: Praha dala za ochranu pred povodnemi ctyri miliardy", accessed: 2026-12-18 }
+    - { url: "https://www.prazskypatriot.cz/vltava-v-praze-bude-kulminovat-ze-soboty-na-nedeli-nema-prekrocit-druhy-stupen/", title: "Prazsky patriot: Vltava v Praze bude kulminovat (city totals)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: ipr-ppo-line-dataset
+  type: barrier_section
+  subtype: dataset_note
+  name: { cs: "Otevřená data IPR: Protipovodňová ochrana (liniová vrstva)", en: "IPR Praha open data: flood protection line layer" }
+  kind: mixed
+  district: "Praha"
+  summary:
+    en: "Yes, an open line layer exists: IPR Praha, CC BY 4.0, GeoJSON/Shapefile/CSV/KML and an ArcGIS FeatureService. 243 polylines. Fields: druh, typ, navrh_q (100 or 2002), provider HMP-IPR. Code legends are not published; mobile = typ 2 is inferred."
+    cs: "Ano, otevřená liniová vrstva existuje: IPR Praha, CC BY 4.0, GeoJSON/Shapefile/CSV/KML a ArcGIS FeatureService. 243 polylinií. Atributy: druh, typ, navrh_q (100 nebo 2002), poskytovatel HMP-IPR. Legenda kódů chybí; mobilní = typ 2 je odvozeno."
+  dataset:
+    publisher: "Institut plánování a rozvoje hl. m. Prahy (IPR Praha)"
+    licence: "CC BY 4.0"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    catalog_url: "https://api.lkod.cz/lod/catalog/24e3381e-c173-4061-a705-c3e7a03bff32"
+    geojson_url: "https://lkod-iprpraha.hub.arcgis.com/api/download/v1/items/1a09887626a243aeab7910d3ab2477d2/geojson?layers=0"
+    service_url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_PPO_L/FeatureServer/0"
+    feature_count: 243
+    fields: [objectid, navrh_q, druh, typ, id_poskyt, poskyt]
+    navrh_q_counts: { "2002": 198, "100": 45 }
+    typ_inference: "Summed layer lengths (Web Mercator metres, inflated about 1.58x at this latitude): typ 2 gives about 6.8 km, matching the official 6.795 km of mobile barrier; typ 1 gives about 11.6 km against about 12.5 km of fixed parts. So typ 2 = mobile, typ 1 = fixed (inferred, estimate). druh 2 (3 features, about 3 km) is not understood."
+    other_open: "OSM (ODbL) has wall=flood_wall on about 5,100 ways worldwide (taginfo, 2026-12-17); man_made=flood_wall and barrier=flood_barrier have 0 uses. How many lie in Prague was not checked."
+  sources:
+    - { url: "https://api.lkod.cz/lod/catalog/24e3381e-c173-4061-a705-c3e7a03bff32", title: "Local open-data catalogue record: Protipovodnova ochrana (IPR Praha)", accessed: 2026-12-18 }
+    - { url: "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/TIV_CUR_TIV_VDS_PPO_L/FeatureServer/0", title: "IPR Praha ArcGIS FeatureServer layer TIV_CUR_TIV_VDS_PPO_L", accessed: 2026-12-18 }
+    - { url: "https://taginfo.openstreetmap.org/api/4/tag/stats?key=wall&value=flood_wall", title: "OSM taginfo: wall=flood_wall", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: true
+  note: "Layer fields and counts read from the live service on 2026-12-18; the licence comes from the catalogue metadata. Use the layer from the pipeline fetch stage, not from this file."
+
+# ---------------------------------------------------------------- deployment
+- id: deploy-who-and-how-fast
+  type: deployment
+  name: { cs: "Stavba mobilního hrazení: kdo a jak rychle", en: "Putting up the mobile barriers: who and how fast" }
+  district: "Praha"
+  summary:
+    en: "The city as flood authority orders it. Elements (about 6.7 km, 130 containers) are stored at Dubeč and moved by Správa služeb hl. m. Prahy; volunteer fire brigades, IZS and the Army Active Reserve build. Quoted times: 24 h (2007), 36-48 h, 48 h (2012), 40 h (2013)."
+    cs: "Nařizuje město jako povodňový orgán. Prvky (asi 6,7 km, 130 kontejnerů) leží v Dubči, doprava a řízení stavby patří Správě služeb hl. m. Prahy; staví dobrovolní hasiči, složky IZS a Aktivní zálohy armády. Uváděné doby: 24 h (2007), 36-48 h, 48 h (2012), 40 h (2013)."
+  deploy_hours: { whole_system_min: 24, whole_system_max: 48, per_section: null }
+  time_notes:
+    - "2006 real event: firefighters were ordered to finish by 06:00 on Thursday 30 March; sections were completed between 08:45 on Wednesday and 00:50 on Thursday."
+    - "2007: mayor said the system could be in operation within 24 h; city builders gave 36-48 h."
+    - "2012 exercise: mayor said the whole system can be built in 48 h."
+    - "2013 flood: former mayor said it was built in 40 hours (first time in full)."
+    - "Heavy objects need machinery: Stromovka and Troja shores (over 500 kg, 770 kg) need a crane, stop logs a high-lift platform."
+  builders: ["Hlavní město Praha (povodňový orgán, povodňová komise)", "Správa služeb hl. m. Prahy (storage, transport, build management)", "sbory dobrovolných hasičů", "Hasičský záchranný sbor / IZS", "Aktivní zálohy Armády ČR", "Povodí Vltavy (closes the Čertovka gates)"]
+  sources:
+    - { url: "https://www.e15.cz/domaci/praha-si-cvicenim-pripomnela-desate-vyroci-povodni-904457", title: "E15: cviceni k 10. vyroci povodni (48 h)", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-prahu-uz-chrani-mobilni-protipovodnove-bariery-40115773", title: "Novinky: Prahu uz chrani mobilni bariery (30. 3. 2006)", accessed: 2026-12-18 }
+    - { url: "https://www.seznamzpravy.cz/clanek/domaci-praha-a-velka-voda-opatreni-dnes-je-uplne-jinde-rikaji-exprimatori-259746", title: "Seznam Zpravy: 40 hodin v roce 2013", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/w/cviceni-na-zbraslavi-proveri-dalsi-cast-protipovodnove-ochrany-prahy", title: "praha.eu: Cviceni Zbraslav Sever 2024 (95 people, 198 m)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "Times from press quotes of different years, not from the flood plan itself. No official per-section hours were found. The Dubeč/130 containers figure and the 6.7 km come from a search summary of a city exercise document that could not be opened."
+
+- id: deploy-triggers-chuchle
+  type: deployment
+  name: { cs: "Spouštěče opatření podle průtoku (Chuchle)", en: "Discharge triggers at the Chuchle gauge" }
+  district: "Praha"
+  summary:
+    en: "Observed practice: about 450 m3/s (flood stage 1) closes Čertovka gates, embankments and ferries; 600 m3/s stops navigation (km 46-56.3); the first barriers are at risk from about 700 m3/s; stage 3 was quoted at 1,500 m3/s. Metro closes at the top alert."
+    cs: "Praxe: kolem 450 m3/s (1. SPA) se zavírají vrata na Čertovce, náplavky a přívozy; při 600 m3/s končí plavba (km 46-56,3); první hrazení je ohroženo od zhruba 700 m3/s; 3. SPA se uvádí při 1500 m3/s. Metro se uzavírá při nejvyšším stupni."
+  triggers:
+    - { discharge_m3s: 450, action: "flood stage 1: Čertovka gates closed (Povodí Vltavy), embankments in Praha 1, 2 and 5 closed, ferries stopped", seen: "2023-04-16, 2024-09-12/13" }
+    - { discharge_m3s: 600, action: "navigation stops between river km 46 and 56.3 (Ministry of Transport decree)", seen: "2024-01-03" }
+    - { discharge_m3s: 700, action: "first mobile sections at risk: Čapadlo (Divadelní) and the Four Seasons gates started closing at 19:00 when 700 was expected", seen: "2024-01-03" }
+    - { discharge_m3s: 1000, action: "approximate flood stage 2, not reached in September 2024 (peak above 900)", seen: "2024-09-15" }
+    - { discharge_m3s: 1500, action: "flood stage 3 quoted in 2006", seen: "2006-03-30" }
+  order_example:
+    - "2024-09-13 evening: barriers begin in the centre; 14 Sep: Varhulíkova and Stromovka (Praha 7) built, Sanderova house protection; 16 Sep: city plans no more barriers; 19 Sep: Stromovka, Bubeneč and Braník barriers removed."
+    - "2006-03-30: Hlávkův most-Negrelliho viadukt, Libeň, Hergetova cihelna, Kampa, Výtoň, Smíchov and Masarykovo nábřeží first; Bubenské nábřeží, Čertovka-Lichtenštejnský palác-Sovovy mlýny and underpasses last. Smetanovo nábřeží was left open for trams."
+  sources:
+    - { url: "https://www.praha1.cz/hladina-vltavy-stoupa-zacina-vystavba-prvnich-useku-protipovodnove-ochrany-a-zastavi-se-plavba-lodi/", title: "Praha 1: hladina Vltavy stoupa (3. 1. 2024)", accessed: 2026-12-18 }
+    - { url: "https://www.praha1.cz/preventivni-uzavreni-vrat-na-certovce-a-naplavek/", title: "Praha 1: preventivni uzavreni vrat (16. 4. 2023)", accessed: 2026-12-18 }
+    - { url: "https://www.praha7.cz/vystraha-srazky/", title: "Praha 7: povodnove zpravodajstvi, zari 2024", accessed: 2026-12-18 }
+    - { url: "https://www.novinky.cz/clanek/domaci-prahu-uz-chrani-mobilni-protipovodnove-bariery-40115773", title: "Novinky: 30. 3. 2006", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "These are observed actions, not a published rule table. The official povodňový plán was not found online in readable form. Stage 2 and 3 values differ by source."
+
+# ---------------------------------------------------------------- metro gates
+- id: metro-malostranska
+  type: metro_gate
+  name: { cs: "Metro Malostranská (trasa A)", en: "Malostranská metro station (line A)" }
+  location: { lat: 50.0915233, lon: 14.4093203, osm: "node/5460545206" }
+  district: "Praha 1"
+  gate: "Mobile stop-logs in the street in front of the vestibule entrances, finished around 2005; station closed in advance (closure plan since 1998)."
+  closes_before_flood: true
+  summary:
+    en: "On the 1998 closing plan. Closed on 13 August 2002 at 14:43 and again in June 2013. Mobile street-level stop-logs were fitted before the vestibule entrance after 2002."
+    cs: "V uzavíracím plánu od roku 1998. Zavřena 13. 8. 2002 ve 14:43 a znovu v červnu 2013. Po roce 2002 přibyla mobilní hradítka v uliční úrovni před vstupem do vestibulu."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 12.-16. 8. 2002", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/prace_provedene_v_ramci_protipovodnove_477420", title: "praha.eu: Prace provedene v ramci protipovodnove ochrany metra", accessed: 2026-12-18 }
+    - { url: "https://english.radio.cz/node/8320650", title: "Radio Prague: metro stations closed (2 June 2013)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "The works document is badly encoded; completion year 2005 is approximate."
+
+- id: metro-staromestska
+  type: metro_gate
+  name: { cs: "Metro Staroměstská (trasa A)", en: "Staroměstská metro station (line A)" }
+  location: { lat: 50.0882161, lon: 14.417628, osm: "node/5460545205" }
+  district: "Praha 1"
+  gate: "Mobile stop-logs at street level before the vestibule; completed 30 June 2005 per the works list. Station closed in advance."
+  closes_before_flood: true
+  summary:
+    en: "Closed 13 August 2002 at 14:43 as water came, again in June 2013. One of the stations still named as most exposed in 2024 because it is next to the river."
+    cs: "Zavřena 13. 8. 2002 ve 14:43, znovu v červnu 2013. Ještě v roce 2024 je řazena mezi nejohroženější, protože leží u řeky."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/prace_provedene_v_ramci_protipovodnove_477420", title: "praha.eu: Prace provedene v ramci protipovodnove ochrany metra", accessed: 2026-12-18 }
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/573971-nejzranitelnejsi-stanice-prazskeho-metra-na-lince-b-jich-velka-voda-ohrozuje-nejvic", title: "TN.cz: nejzranitelnejsi stanice metra (15. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: metro-mustek
+  type: metro_gate
+  name: { cs: "Metro Můstek (trasy A, B)", en: "Můstek metro station (lines A, B)" }
+  location: { lat: 50.0834134, lon: 14.4233451, osm: "node/5471247113" }
+  district: "Praha 1"
+  gate: "No station gate published. In 2002 water crossed here from line B into line A through a broken floor and brick wall."
+  closes_before_flood: false
+  summary:
+    en: "Not a closed-in-advance station. In 2002 it was the link through which flood water passed from line B to line A (Muzeum to Dejvická)."
+    cs: "Není v plánu předem uzavíraných stanic. V roce 2002 jím voda přešla z trasy B do trasy A (úsek Muzeum - Dejvická)."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/14242", title: "Ceske noviny: Voda odhalila nedostatky v kvalite prazskeho metra", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Two OSM station nodes exist (5471247113 used, 5460545204 about 80 m east); line A/B split not checked."
+
+- id: metro-narodni-trida
+  type: metro_gate
+  name: { cs: "Metro Národní třída (trasa B)", en: "Národní třída metro station (line B)" }
+  location: { lat: 50.0799521, lon: 14.4202946, osm: "node/5471247114" }
+  district: "Praha 1"
+  gate: "No gate published."
+  closes_before_flood: false
+  summary:
+    en: "Named on the 2002 list of stations flooded or at imminent risk (13 August 18:10). No station-specific protection works were found."
+    cs: "Je na seznamu stanic zaplavených nebo bezprostředně ohrožených z 13. 8. 2002 (18:10). Žádná specifická ochranná opatření stanice jsem nenašel."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "The 2002 station list comes from a badly encoded document; treat as approximate."
+
+- id: metro-florenc
+  type: metro_gate
+  name: { cs: "Metro Florenc (trasy B, C)", en: "Florenc metro station (lines B, C)" }
+  location: { lat: 50.0902191, lon: 14.4392619, osm: "node/5460580012" }
+  district: "Praha 8"
+  gate: "Cannot be sealed in the usual way (structure). Ventilation building raised and strengthened to the design water level; closed to passengers (trains pass) before a flood."
+  closes_before_flood: true
+  summary:
+    en: "Among the eight stations closed in June 2013. In 2002 water reached line C here and two old trainsets left overnight were drowned. Press called it one of the hardest stations to protect."
+    cs: "Mezi osmi stanicemi zavřenými v červnu 2013. V roce 2002 sem voda vnikla na trasu C a utonuly dvě staré soupravy odstavené přes noc. Tisk ji označoval za jednu z nejhůře chránitelných."
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/14242", title: "Ceske noviny: Voda odhalila nedostatky v kvalite prazskeho metra", accessed: 2026-12-18 }
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/573971-nejzranitelnejsi-stanice-prazskeho-metra-na-lince-b-jich-velka-voda-ohrozuje-nejvic", title: "TN.cz: nejzranitelnejsi stanice metra (15. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+  note: "OSM has two station nodes (5460580012 used at the east side, 5471247111 at 50.09047, 14.43754 about 130 m west); which one is B and which C was not checked."
+
+- id: metro-krizikova
+  type: metro_gate
+  name: { cs: "Metro Křižíkova (trasa B)", en: "Křižíkova metro station (line B)" }
+  location: { lat: 50.0933902, lon: 14.4517852, osm: "node/5471247110" }
+  district: "Praha 8"
+  gate: "Closed to passengers before a flood (1998 closing plan); station-specific barrier works not read in detail."
+  closes_before_flood: true
+  summary:
+    en: "On the 1998 closing plan for line B and among the eight stations closed in June 2013, when trains passed through without stopping."
+    cs: "V uzavíracím plánu z roku 1998 pro trasu B a mezi osmi stanicemi zavřenými v červnu 2013, kdy jí vlaky projížděly."
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/prace_provedene_v_ramci_protipovodnove_477420", title: "praha.eu: Prace provedene v ramci protipovodnove ochrany metra", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+
+- id: metro-invalidovna
+  type: metro_gate
+  name: { cs: "Metro Invalidovna (trasa B)", en: "Invalidovna metro station (line B)" }
+  location: { lat: 50.096951, lon: 14.4635262, osm: "node/5471247109" }
+  district: "Praha 8"
+  gate: "Only partial measures possible for structural reasons; closed to passengers before a flood. Flooded first on line B in 2002 (brick partition failed, crack in tunnel wall)."
+  closes_before_flood: true
+  summary:
+    en: "One of the two hardest stations to protect (with Florenc). Closed in June 2013. In 2002 a 9 cm brick partition and a tunnel crack let water in."
+    cs: "Spolu s Florencí jedna z nejhůře chránitelných stanic. Zavřena v červnu 2013. V roce 2002 voda pronikla cihlovou příčkou a trhlinou ve stěně tunelu."
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/14242", title: "Ceske noviny: Voda odhalila nedostatky v kvalite prazskeho metra", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: metro-palmovka
+  type: metro_gate
+  name: { cs: "Metro Palmovka (trasa B)", en: "Palmovka metro station (line B)" }
+  location: { lat: 50.10392, lon: 14.4743404, osm: "node/5482731184" }
+  district: "Praha 8"
+  gate: "Cable ducts re-sealed with new pressure partitions after 2002; closed to passengers before a flood."
+  closes_before_flood: true
+  summary:
+    en: "In 2002 water came in through cable ducts (plugs of about 18 pipes failed) and broke a wall. Closed in June 2013. Pressure seals and ducts were rebuilt after 2002."
+    cs: "V roce 2002 sem voda pronikla kabelovými prostupy (selhaly zátky asi 18 trubek) a protrhla stěnu. Zavřena v červnu 2013. Po roce 2002 se tlakové uzávěry a prostupy přestavěly."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/14242", title: "Ceske noviny: Voda odhalila nedostatky v kvalite prazskeho metra", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/573971-nejzranitelnejsi-stanice-prazskeho-metra-na-lince-b-jich-velka-voda-ohrozuje-nejvic", title: "TN.cz: nejzranitelnejsi stanice metra (15. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: metro-nadrazi-holesovice
+  type: metro_gate
+  name: { cs: "Metro Nádraží Holešovice (trasa C)", en: "Nádraží Holešovice metro station (line C)" }
+  location: { lat: 50.1090092, lon: 14.4401336, osm: "node/5257756517" }
+  district: "Praha 7"
+  gate: "Closed to passengers before a flood (1998 plan); turning-track and tunnel works after 2002. Still named as a most-exposed station in 2024."
+  closes_before_flood: true
+  summary:
+    en: "First part of the metro to flood in 2002: the turning track at about 19:30 on 13 August. Closed in June 2013; seepage had to be fixed afterwards."
+    cs: "V roce 2002 se zde jako první část metra zatopila obratová kolej, 13. 8. kolem 19:30. Zavřena v červnu 2013; poté se řešily průsaky."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/x6_popis_prubehu_zatapeni_metra_a_447592", title: "praha.eu: Popis prubehu zatapeni metra (2002 commission report)", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/573971-nejzranitelnejsi-stanice-prazskeho-metra-na-lince-b-jich-velka-voda-ohrozuje-nejvic", title: "TN.cz: nejzranitelnejsi stanice metra (15. 9. 2024)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: metro-vltavska
+  type: metro_gate
+  name: { cs: "Metro Vltavská (trasa C)", en: "Vltavská metro station (line C)" }
+  location: { lat: 50.1001659, lon: 14.4385073, osm: "node/5257756518" }
+  district: "Praha 7"
+  gate: "Vestibule stop-logs and a re-anchored foundation slab (works after 2002); closed to passengers before a flood."
+  closes_before_flood: true
+  summary:
+    en: "Water entered line C here in 2002, and Vltavská became the main transfer hub for the replacement buses. Closed in June 2013; named as a most-exposed station in 2024."
+    cs: "V roce 2002 sem voda vnikla na trasu C a Vltavská se stala hlavním přestupním uzlem náhradní dopravy. Zavřena v červnu 2013; v roce 2024 řazena mezi nejohroženější."
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/prace_provedene_v_ramci_protipovodnove_477420", title: "praha.eu: Prace provedene v ramci protipovodnove ochrany metra", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-je-v-centru-mesta-uzavreno-993693", title: "E15: Prazske metro je v centru mesta uzavreno (2013)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: medium
+  estimate: false
+
+- id: metro-andel
+  type: metro_gate
+  name: { cs: "Metro Anděl (trasa B)", en: "Anděl metro station (line B)" }
+  location: { lat: 50.0702468, lon: 14.4039192, osm: "node/5463129256" }
+  district: "Praha 5"
+  gate: "No gate published."
+  closes_before_flood: false
+  summary:
+    en: "Named on the 2002 list of stations flooded or at imminent risk (13 August 18:10). Line B was cut off up to Smíchovské nádraží. No station-specific protection found."
+    cs: "Je na seznamu stanic zaplavených nebo ohrožených z 13. 8. 2002 (18:10). Trasa B byla odříznuta až po Smíchovské nádraží. Žádná specifická ochrana nenalezena."
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "The 2002 station list comes from a badly encoded document; treat as approximate."
+
+- id: metro-smichovske-nadrazi
+  type: metro_gate
+  name: { cs: "Metro Smíchovské nádraží (trasa B)", en: "Smíchovské nádraží metro station (line B)" }
+  location: { lat: 50.061198, lon: 14.4090904, osm: "node/5463129257" }
+  district: "Praha 5"
+  gate: "No gate published."
+  closes_before_flood: false
+  summary:
+    en: "In August 2002 line B was cut off at this station, the end of the flooded stretch; replacement service ran between it and Zličín."
+    cs: "V srpnu 2002 byla trasa B u této stanice odříznuta, konec zatopeného úseku; Zličín - Smíchovské nádraží jezdil samostatně."
+  sources:
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/zmeny_mhd260802_doc_539512", title: "praha.eu: Zmeny prazske MHD zpusobene povodni (26. 8. 2002)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+
+- id: metro-flood-2002-facts
+  type: metro_gate
+  subtype: event_2002
+  name: { cs: "Metro v povodni 2002 a po ní", en: "The metro in and after the 2002 flood" }
+  district: "Praha"
+  summary:
+    en: "Sources differ: 16-19 stations flooded or damaged (most often 17-18 of 51), about 19.6 km of tunnel (39 percent). Damage about 6-7 billion CZK, full public transport restored after about eight months. Stage-1 closing plan was built for a hundred-year water."
+    cs: "Zdroje se liší: 16-19 stanic zaplaveno či poškozeno (nejčastěji 17-18 z 51), asi 19,6 km tunelů (39 procent). Škody asi 6-7 mld. Kč, plný provoz MHD obnoven za zhruba osm měsíců. Ochrana byla dimenzována na stoletou vodu."
+  outage: { stations_flooded: [16, 19], stations_total_then: 51, tunnel_km: 19.6, share_of_network: 0.39, months_to_full_service: 8, damage_czk_bn: [6, 7] }
+  causes: ["about one third of the pressure seals stayed open (police finding)", "late closing, since city and DPP kept the metro running", "cable ducts leaking (Palmovka)", "brick partition at Invalidovna and a tunnel crack", "broken floor and wall at Můstek between B and A", "an open gate in the tunnel from Staroměstská"]
+  closure_timeline: ["2002-08-13 14:43 Staroměstská and Malostranská closed", "2002-08-13 about 19:30 turning track at Nádraží Holešovice flooded, the first part of the metro to go", "2002-08-13 18:10 17 stations reported flooded or at imminent risk"]
+  replacement:
+    - "From 26 Aug 2002: line A ran only Skalka to Náměstí Míru, B ran Zličín to Smíchovské nádraží, C ran Háje to Muzeum."
+    - "X-A and X-B replacement tram routes via Hradčanská and Malostranská; X-C replacement bus Nádraží Holešovice (Jankovcova) to Pražského povstání via Muzeum and Hlavní nádraží, plus extended bus lines; Vltavská was the main hub; a replacement rail shuttle Hlavní nádraží to Praha-Smíchov every 20 minutes."
+  closure_2013: "On 2 June 2013 DPP closed eight stations (trains passed through): Staroměstská, Malostranská, Florenc, Křižíkova, Invalidovna, Palmovka, Vltavská, Nádraží Holešovice. Opened again after the water fell; barriers stayed at vestibules."
+  closure_2024: "No metro closure was found in September 2024 reporting (Vltava peaked a little above 900 m3/s, below stage 2); not confirmed."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/14242", title: "Ceske noviny: Voda odhalila nedostatky v kvalite prazskeho metra", accessed: 2026-12-18 }
+    - { url: "https://www.e15.cz/domaci/prazske-metro-podle-odbornika-zcela-pred-povodni-ochranit-nelze-832940", title: "E15: Prazske metro podle odbornika (15. 7. 2012)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/zmeny_mhd260802_doc_539512", title: "praha.eu: Zmeny prazske MHD zpusobene povodni (26. 8. 2002)", accessed: 2026-12-18 }
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+    - { url: "https://english.radio.cz/node/8534295", title: "Radio Prague: one third of pressure seals remained open", accessed: 2026-12-18 }
+    - { url: "https://english.radio.cz/node/8320650", title: "Radio Prague: metro stations closed (2 June 2013)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: true
+  note: "Counts vary by source (16, 17, 18, 19 stations). The 2002 documents on praha.eu are badly encoded, so replacement-line details are approximate; the outage length of 'about 8 months' varies from half a year to March 2003. No source gave the DPP discharge or SPA level at which closing starts, only that it is at the highest alert."
+
+# ---------------------------------------------------------------- shelters
+- id: shelter-praha-1-schools-2002
+  type: shelter
+  name: { cs: "Evakuační školy Prahy 1 (srpen 2002)", en: "Praha 1 evacuation schools (August 2002)" }
+  district: "Praha 1"
+  summary:
+    en: "In 2002 the district named five primary schools for emergency accommodation or assembly: Karmelitská, Uhelný trh, Jindřišská, Mikulandská and Vodičkova 22. No current published list was found."
+    cs: "V roce 2002 radnice určila pět základních škol pro nouzové ubytování či shromáždění: Karmelitská, Uhelný trh, Jindřišská, Mikulandská a Vodičkova 22. Aktuální zveřejněný seznam jsem nenašel."
+  historical: true
+  places: ["ZŠ Karmelitská", "ZŠ Uhelný trh", "ZŠ Jindřišská", "ZŠ Mikulandská", "ZŠ Vodičkova 22"]
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Historical (2002) and not geocoded. The document is badly encoded; school names are approximate."
+
+- id: shelter-praha-5-assembly-2002
+  type: shelter
+  name: { cs: "Shromaždiště Prahy 5 (srpen 2002)", en: "Praha 5 assembly points (August 2002)" }
+  district: "Praha 5"
+  summary:
+    en: "In 2002 the mayor named Palackého náměstí, the space in front of Anděl and the space in front of Smíchovské nádraží as gathering places. No current list found."
+    cs: "V roce 2002 starosta uvedl jako místa shromáždění Palackého náměstí, prostor před Andělem a před Smíchovským nádražím. Aktuální seznam jsem nenašel."
+  historical: true
+  places: ["Palackého náměstí", "před stanicí Anděl", "před Smíchovským nádražím"]
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Historical (2002) and not geocoded."
+
+- id: shelter-praha-8-karlin-liben-2002
+  type: shelter
+  name: { cs: "Shromaždiště Karlín a Libeň (srpen 2002)", en: "Karlín and Libeň assembly points (August 2002)" }
+  district: "Praha 8"
+  summary:
+    en: "A 2002 plan listed five assembly points for Karlín and Libeň, among them the church of Sts Cyril and Methodius in Křižíkova and Lyčkovo náměstí. In 2002 the district expected 20,000-25,000 evacuees."
+    cs: "Plán z roku 2002 uváděl pět shromaždišť pro Karlín a Libeň, mj. u kostela sv. Cyrila a Metoděje v Křižíkově ulici a na Lyčkově náměstí. Radnice počítala s 20-25 tisíci evakuovaných."
+  historical: true
+  places: ["kostel sv. Cyrila a Metoděje, Křižíkova", "Lyčkovo náměstí"]
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/zprava_doc_539214", title: "praha.eu: Monitoring prazskych povodnovych udalosti 2002", accessed: 2026-12-18 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/karlinpovodne20070813/", title: "Prazsky denik: Karlin a povodne (2007 retrospective)", accessed: 2026-12-18 }
+  verified: 2026-12-18
+  confidence: low
+  estimate: false
+  note: "Only two of five points were named in the search summary; not geocoded. No current published evacuation-point list for Praha 1, 2, 5, 7 or 8 was found; Praha 7 (2024) and Praha 1 (2024) flood pages had none. Praha 2 and Praha 7 named none in 2002."

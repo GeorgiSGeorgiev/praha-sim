@@ -2,40 +2,25 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current milestone: M5 — Logistics, truck rules, enforcement, accidents, utility vehicles
-Plan: `docs/m5-plan.md` (7 parts). Report: `docs/M5_REPORT.md`.
-Done when: a truck violation is stopped within N = 8 agent minutes, tested end to end. **Met**: the e2e "a lorry in the truck zone without a permit is stopped within 8 agent minutes (M5)" in `web/tests/e2e/sim.spec.ts` passes; the stop took 172 s locally.
+## Current milestone: M6 — Events (fire, flood, outage, closures, emergency corridor)
+Plan: `docs/m6-plan.md` (7 parts). Report at the end: `docs/M6_REPORT.md`.
+Done when: the fire e2e passes (fire → units by travel time from real stations → corridor → out → repaired) and the flood matches the official zones (IoU per scenario). **Fire half met** (local run 1.6 min; CI pending at the time of writing).
 
-### Done (2026-12-17; details in M5_REPORT §2, §5)
-- Parts 1, 3, 4, 5, 7 done. Part 6 mostly done (bus lanes and drink-driving open). Part 2 at 44 %.
-- Second round (evening):
-  - Calibration 34 → 44 % (`demand/sections.py` mean cross-section, tram streets, cordon by side; `pp calibration`).
-  - Lorry class `demand/heavy.py`, which feeds `macro_flows` section 2.
-  - Bus run-on at termini (`transit/extend.py`).
-  - Speeding and red-light running with fixed cameras (`traffic/violations.ts`).
-  - Sim breakdown per system in `npm run perf`.
-- User traffic fixes: high decks (`V_HIGH`), kerb-lane entry and keeping right (`merge.ts`), lane-aware junction reservations.
-- 2026-12-18 (M5_REPORT §6):
-  - Junction gridlock at Klárov: tram rings up to 32, box waits name their blocker, people clear a vehicle's way or fade after 15 s.
-  - Turn curves reach past bends near junctions (zigzag −55 %).
-  - 1 m more behind long vehicles.
-  - New probes: `jamprobe.mjs`, `wiggle.mjs`, `overlap.mjs`.
+### Done (2026-12-18)
+- Part 1: CI pan fix, stepper split. Part 2: one closure model (`sim/closures.ts`, `closure-map.ts`): cars turn round, trams hold and a replacement bus runs (`transit/closed.ts`, `traffic/replace.ts`), walkways shut (`peds/closed.ts`).
+- Part 3: dispatch by travel time from `emergency_stations.yaml` (`emergency/dispatch.ts`, a reverse Dijkstra); blue lights (1.3× the limit, through red at 10 km/h); the corridor (`traffic/corridor.ts`); fire engine and ladder models.
+- Part 4: `fire.bin.gz` (`pack/sim_fire.py`: 16,686 buildings, 16,074 shared walls); fire model and system (`sim/events/fire-model.ts`, `fire.ts`), calls answered by traffic (`emergency/calls.ts`, `traffic/call-scenes.ts`), the event board in snapshots (`events/board.ts`, protocol `SimEvent`), evacuees and onlookers (`peds/gather.ts`), flames and smoke (`render/fx/fire-layer.ts`, 2 draws), soot tint (record flag bit 2), raised ladder (`KIND.ladderUp`), "Start a fire" in the info panel. Milestone e2e in `sim.spec.ts`.
+- Fixed on the way: units on a call were rerouted away from closed links, stopped short of closures and dropped at the window edge.
 
 ### Next steps
-1. Check with the user that Klárov flows and the turns look smooth.
-   - Open: a car that turned in behind a tram can stand with its nose beside the tram's rear section; it ignores sections whose middle is behind its front (`traffic/vehicles.ts`).
-   - `stepper.ts` is 453 lines; split it.
-2. Calibration to 70 %: route choice is the limit (through traffic 64–76 %; riverside streets too low, Vinohrady too high; class-7 through streets nearly empty). Try turn restrictions from OSM and junction delays by movement.
-3. Sim tick: wenceslas-museum-near 8.5 ms (traffic place 2.4 + window 1.9); the overview's pedestrian fill (4.3 ms, retries in view). A simple back-off thinned the crowds, so it was dropped.
-4. Bus lanes: OSM `lanes:bus`/`busway` into 06_roads, then bus-lane parking and towing. City feed UI.
-5. Bus run-on found a road for only 98 of 294 shapes (8 m start radius, 60° turns).
-6. Seed-fragile scenario tests (police never arrives with seed 12; hitch.test).
-7. Carried from M4:
-   - Wilsonova right lane 2 m over the left one.
-   - Tram bounce at the south Těšnov mouth (1143, −527).
-   - Nusle bus shape drop (666, 2650).
-   - 2 Bubenská tram segments on the deck.
-   - Bubny rail bridge, HolKa V-dip, Karlín hump.
+1. Part 5, flood: pipeline 16_flood (IPR depth rasters with/without barriers, IoU report), runtime slider, closures, metro gates, barriers.
+2. Part 6: outage (dark signals), tram breakdown, water main, marathon/demonstration; event panel and menu (i18n).
+3. Part 7: `npm run perf`, `docs/M6_REPORT.md`.
+4. Gaps to report: signal priority at station exits not built (units cross red slowly instead); dispatch uses free-flow times; buses at closures end like trams; flames look thin on big roofs; landmark models get no soot tint.
+5. Files over 400 lines: `traffic/index.ts` (~480), `traffic/vehicles.ts` (~470), `traffic/scenes.ts` (431), `stepper.ts`.
+
+## M5 — Logistics (done; `docs/M5_REPORT.md`)
+Truck violation stopped within 8 agent minutes (e2e). Open from M5: calibration 44 % (target 70 %), bus lanes, seed-fragile scenario tests, M4 carry-overs (see M5_REPORT).
 
 ## M4 — Simulation core (done; `docs/M4_REPORT.md`)
 Zero pop-ins in the pan tests; the timetable accuracy test passes. The full history of M4 rounds is in git log and M4_REPORT.

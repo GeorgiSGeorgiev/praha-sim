@@ -8,6 +8,7 @@ description: Add or change a simulation system or event in web/src/sim/ (traffic
 ## Architecture contract
 - Everything in `web/src/sim/` runs in the simulation worker: **no Three.js, no DOM, no `Math.random()`**.
 - The fixed tick is about 10 Hz (`dtSim = 0.1 s` game time × speed multiplier). The main thread interpolates.
+- Two clocks: agents (cars, people, fire) advance `w.dt` agent seconds (real time at 1×, ×4 and ×16 at 4×/16×); the game clock `w.time` runs 60 game s per real s at 1×, so 960 at 16×. Anything timed in game time (repairs, recoveries) passes in seconds at 16×: in tests, give it days or scale it.
 - Communication goes only through `web/src/sim/protocol.ts`, as typed, versioned messages:
   - Main → worker: commands, for example `{ t: 'event.start', kind: 'fire', buildingId }`.
   - Worker → main: snapshots (transferable `Float32Array` or `Uint32Array` with positions, headings, type ids and agent ids), plus sparse events (`{ t: 'feed', … }`, `{ t: 'event.update', … }`).

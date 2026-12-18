@@ -673,3 +673,18 @@ Track whether that actually happens.
   - Reading the link geometry (`link:` `pts`) explained the wiggle at once.
 - Hurt / missing: the probes ran at night by default (`?t=` is ignored; `setTimeOfDay` works); 6–7 minute probe runs make each try slow.
 - Setup change proposed: the probes are now kept and listed in `web/tests/e2e/tools/README.md` (applied).
+
+### 2026-12-18 — M6 — Parts 1–4: CI fix, closures, emergency services and corridor, fire
+- Outcome: partial — Parts 1–4 built; the fire milestone e2e passes locally (CI pending at the time of writing). Flood, other events and the report remain.
+- Main session tokens / cost: n/a
+- Subagents: fact-researcher × 4 (curated M6 facts, earlier in the session), gis-pipeline × 1 (fire.bin.gz; 51,885 tokens on its resumed run, the first run was cut by the 5-hour usage limit)
+- Files read (approx.): 90; large reads avoided via: `docs/schemas.md`, `pp stats` counts from the pack report, the grid fixture in unit tests
+- Rework:
+  - The emergency units were rerouted away from closures and dropped at the window edge. An integration test on the grid found it (engine 2 never arrived, seed 4).
+  - Screenshot debugging: the event list looked lost, but at 16× the game clock had finished the "1 h" repair in 4 s. About 6 reruns.
+  - The flame placement put particles inside big buildings, so the footprint was added to the event items.
+- Helped: the shared grid network for integration tests; `simQuery` tools; the gis-pipeline agent running in parallel with the web work.
+- Hurt / missing:
+  - Game-time and agent-time scales are easy to confuse in tests at 16×. A note in the sim-system skill would help.
+  - The vertex budget of the fire truck (1200) leaves little room for poses.
+- Setup change proposed: add one line to the sim-system skill ("at 16× the game clock runs 960 game s per real s; repair/recovery times in game time pass in seconds") — small; applied below.

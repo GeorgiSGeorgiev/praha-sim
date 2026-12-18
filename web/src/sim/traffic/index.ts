@@ -5,13 +5,12 @@
 // out of and into spaces keeping their agent id.
 import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
-import { BAN, Freight } from './freight';
+import { Freight } from './freight';
 import { Mix } from './mix';
 import { Response } from './response';
 import { ReplacementBuses } from './replace';
 import { Corridor } from './corridor';
 import { fetchLogistics, type LogisticsData } from '../data/logistics';
-import { laneLength } from '../kinds';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
@@ -19,7 +18,7 @@ import { editNetwork, roadOnly } from '../data/edit-network';
 import type { LineEdit } from '../../edits/lines';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
-import { buildLinks, LANE_W, linkPoint, type Links } from './links';
+import { buildLinks, type Links } from './links';
 import { breakDeadlocks } from './deadlock';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
@@ -31,9 +30,14 @@ import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
 import { placeVehicles, type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
-import { linkInfo, linksNear, nearestRoadFn, trafficRows } from './query';
+import { linkInfo, linksNear, lorryRows, nearestRoadFn, trafficRows } from './query';
 import type { EntryCtx } from './entry';
 import { ZONE_VISIBLE } from '../lod-window';
+import type { TransitData } from '../data/transit';
+import { keepTracksClear, nearTrack, trackIndex } from './keep-clear';
+import { blinkers } from './blink';
+import { ParkedFlood } from './parked-flood';
+import { pullOut } from './pull-out';
 
 const SUBSTEP_S = 0.25;
 /** The longest IDM step (s) a far, unseen car takes (stepper.ts, place.ts: they step less often). */
@@ -51,6 +55,10 @@ export class TrafficSystem implements SimSystem {
   parking: Parking | null = null;
   private signals: Signals | null = null;
   private junctions: Junctions | null = null;
+  /** The transit data, once loaded (registry): stop lines move back before tram tracks (keep-clear.ts). */
+  transitData: () => TransitData | null = () => null;
+  private keptClear = false;
+  private parkedFlood: ParkedFlood | null = null;
   /** Junction data (stop lines) for the signal heads (lights.ts). */
   get junctionData(): Junctions | null {
     return this.junctions;
@@ -97,6 +105,8 @@ export class TrafficSystem implements SimSystem {
     stuck: 0,
     stuckVisible: 0,
     goneInView: 0,
+    keepClear: 0,
+    offTrack: 0,
     deadlocks: 0,
     spawnedByEditor: 0,
     rebuilds: 0,
@@ -107,24 +117,10 @@ export class TrafficSystem implements SimSystem {
     if (this.w) this.remove(this.w, i, fade);
   };
 
-  /** Barred lorries (query 'lorries'): [slot, kind, link, access bits, permit, keep, hold]. */
+  /** Barred lorries (query 'lorries'): query.ts lorryRows. */
   lorries(): unknown {
-    const V = this.veh;
     const F = this.window?.freight;
-    if (!V || !F) return null;
-    const out: number[][] = [];
-    for (let i = 0; i < V.n; i++)
-      if (V.alive[i] && BAN[V.kind[i]!])
-        out.push([
-          V.slot[i]!,
-          V.kind[i]!,
-          V.link[i]!,
-          this.net?.access?.[V.link[i]! >> 1] ?? -1,
-          F.permit[V.slot[i]!]!,
-          V.keep[i]!,
-          V.hold[i]!,
-        ]);
-    return out;
+    return this.veh && F && this.net ? lorryRows(this.net, this.veh, F) : null;
   }
 
   /** Open scenes (query 'scenes'): scenes.ts rows. */
@@ -233,6 +229,8 @@ export class TrafficSystem implements SimSystem {
     this.window.mix = new Mix(this.logistics);
     this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
+    this.parkedFlood = this.parking ? new ParkedFlood(links, this.parking) : null;
+    if (this.parking && this.parkedFlood) this.parking.noFill = this.parkedFlood.wet;
     // agent time carries over a rebuild (the signal cycles go on)
     const t = this.stepper?.t ?? 0;
     this.stepper = new Stepper(net, links);
@@ -242,6 +240,7 @@ export class TrafficSystem implements SimSystem {
     this.replace = new ReplacementBuses(net, links);
     this.corridor = new Corridor(net, links);
     this.sctx = null;
+    this.keptClear = false;
   }
 
   tick(w: SimWorld, dt: number): void {
@@ -262,6 +261,15 @@ export class TrafficSystem implements SimSystem {
     // events need the signals and the streets while the clock is paused too (an outage started paused)
     w.signals = this.signals;
     w.nearestRoad = this.nearestRoad;
+    if (!this.keptClear && this.junctions) {
+      const d = this.transitData();
+      if (d) {
+        const grid = trackIndex(d);
+        this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
+        this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
+        this.keptClear = true;
+      }
+    }
     if (dt > 0) {
       senseAhead(w, this.veh!);
       this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn);
@@ -280,6 +288,7 @@ export class TrafficSystem implements SimSystem {
       this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
       this.signals!.t = this.stepper!.t;
     }
+    if (dt > 0 && this.junctions) blinkers(w, V, L, this.junctions, this.closed);
     t0 = this.lap(1, t0);
     this.place(w);
     t0 = this.lap(2, t0);
@@ -320,35 +329,13 @@ export class TrafficSystem implements SimSystem {
       // the window sorted after this tick's moves; only its spawns since need a new order
       if (V.added) V.sort(this.links!);
       P.depart(w, this.hour, dt, this.launch);
+      this.parkedFlood?.tick(w, P, this.stepper!.t, this.launch);
     }
   }
 
-  /** A parked car in space k on link l pulls out into the kerb lane (same agent), if there is room. */
-  private readonly launch = (k: number, l: number, slot: number): boolean => {
-    const L = this.links!;
-    const V = this.veh!;
-    const P = this.parking!;
-    const kind = P.spKind[k]!;
-    const len = laneLength(kind);
-    const lane = L.lanes[l]! - 1;
-    const s = P.spS[k]! + len / 2;
-    if (V.live >= V.cap || !this.window!.roomAt(V, l, lane, s, len, 10)) return false;
-    linkPoint(this.net!, L, l, s, L.offset0[l]! + lane * LANE_W, 0, this.pt);
-    if (this.window!.transitNear(this.world!, l, this.pt)) return false;
-    const i = V.add();
-    V.slot[i] = slot;
-    V.kind[i] = kind;
-    V.link[i] = l;
-    V.lane[i] = lane;
-    V.s[i] = s;
-    V.v[i] = 0;
-    V.len[i] = len;
-    const w = this.world!;
-    V.v0f[i] = 0.85 + w.rng.next() * 0.3;
-    V.lat[i] = P.kerbLat(l);
-    V.heading[i] = w.agents.pos[slot * 4 + 3]!;
-    return true;
-  };
+  /** A parked car in space k on link l pulls out into the kerb lane (pull-out.ts). */
+  private readonly launch = (k: number, l: number, slot: number): boolean =>
+    pullOut(this.world!, this.net!, this.links!, this.veh!, this.parking!, this.window!, this.pt, k, l, slot);
 
   remove(w: SimWorld, i: number, fade: boolean): void {
     const V = this.veh!;
@@ -444,6 +431,10 @@ export class TrafficSystem implements SimSystem {
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),
       uturns: this.closed?.uturns ?? 0,
+      floodLeft: this.parkedFlood?.left ?? 0,
+      floodDamaged: this.parkedFlood?.damaged ?? 0,
+      floodTowed: this.parkedFlood?.towed ?? 0,
+      behindUnitTurns: this.closed?.behindUnits ?? 0,
       wavedBack: this.closed?.wavedBack ?? 0,
       blueLights: this.corridor?.blues ?? 0,
       makingWay: this.corridor?.marked ?? 0,

@@ -12,7 +12,7 @@ import { IDM, idmAccel, integrateInto } from './idm';
 import type { Junctions } from './junctions';
 import type { Links } from './links';
 import { freeLane } from './merge';
-import type { ClosedLinks } from './closed';
+import { NEXT_BACK_M, type ClosedLinks } from './closed';
 import type { Parking } from './parking';
 import type { Signals } from './signals';
 import {
@@ -245,7 +245,14 @@ export class Stepper {
       }
       // short of a closed stretch of its link, or of a car turning round across it (closed.ts);
       // units on a call drive into the closed street to their scene
-      const cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t);
+      let cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t);
+      // ... and short of the end of its link when the next one is closed from its start (it chooses
+      // again there and, with no other way on, turns round: closed.ts)
+      const nx = V.next[i]!;
+      if (cs === Infinity && nx >= 0 && !isUnitKind(V.kind[i]!) && c.closed.closedAtStart(nx)) {
+        const at = Math.max(L.length[l]! - NEXT_BACK_M, 0);
+        if (V.s[i]! <= at + 0.5) cs = at;
+      }
       if (cs - V.s[i]! < gap) {
         gap = Math.max(cs - V.s[i]!, 0);
         vl = 0;

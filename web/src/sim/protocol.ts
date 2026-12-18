@@ -37,6 +37,14 @@ export const FLAG_UNDERGROUND = 4;
 export const FLAG_JUMP = 8;
 /** On the ground: the renderer sets y from the terrain it draws (the snapshot y is ignored). */
 export const FLAG_DRAPE = 16;
+/**
+ * Vehicles only (people use these bits for their pose): the left or right turn signal is on
+ * (traffic/blink.ts); the renderer flashes the lamps on that side amber.
+ */
+export const FLAG_BLINK_L = 32;
+export const FLAG_BLINK_R = 64;
+/** With FLAG_PARKED (parked cars never blink): left in a flood, drawn damaged (traffic/parked-flood.ts). */
+export const FLAG_DAMAGED = 32;
 /** A parked car: no obstacle for anyone (it is at the kerb, off the lanes and crossings). */
 export const FLAG_PARKED = 128;
 /** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */

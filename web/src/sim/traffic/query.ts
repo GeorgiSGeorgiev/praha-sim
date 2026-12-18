@@ -5,6 +5,7 @@ import type { Junctions } from './junctions';
 import { linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
 import type { NetworkData } from '../data/network';
+import { BAN, type Freight } from './freight';
 
 /**
  * The valid link nearest (x, z) within `maxD` m (the editor's spawn tool): out[0] the link, out[1] the
@@ -166,4 +167,21 @@ export function nearestRoadFn(net: NetworkData, links: Links): NonNullable<SimWo
     out[3] = links.lanes[l]!;
     return true;
   };
+}
+
+/** Barred lorries (tools, query 'lorries'): [slot, kind, link, access bits, permit, keep, hold]. */
+export function lorryRows(net: NetworkData, V: Vehicles, F: Freight): number[][] {
+  const out: number[][] = [];
+  for (let i = 0; i < V.n; i++)
+    if (V.alive[i] && BAN[V.kind[i]!])
+      out.push([
+        V.slot[i]!,
+        V.kind[i]!,
+        V.link[i]!,
+        net.access?.[V.link[i]! >> 1] ?? -1,
+        F.permit[V.slot[i]!]!,
+        V.keep[i]!,
+        V.hold[i]!,
+      ]);
+  return out;
 }

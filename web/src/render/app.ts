@@ -13,6 +13,7 @@ import { Agents } from './agents';
 import { FireLayer } from './fx/fire-layer';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
+import { CrossingsLayer } from './roads/crossings';
 import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
 import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
@@ -299,6 +300,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   tiles.onShadowsChanged = () => env.invalidateShadows();
   const fireLayer = new FireLayer(scene, tiles);
   const puddleLayer = new PuddleLayer(scene, tiles);
+  const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
@@ -335,6 +337,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     floodLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
+    crossings.update();
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     tiles.tick(now);
@@ -467,6 +470,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       fireLayer.dispose();
       floodLayer.dispose();
       puddleLayer.dispose();
+      crossings.dispose();
       disposed = true;
       landmarks?.dispose();
       props?.dispose();

@@ -15,6 +15,7 @@ import { senses, type Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
+import { STAND_NEAR_M, standOn } from './stands';
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
@@ -251,9 +252,18 @@ export class Scenes {
         if (Number.isNaN(u.arrived)) u.due = Math.max(u.due, t + 60);
         return;
       }
-      // it stops behind the scene once it gets onto the scene's link (a queue may keep it back)
-      if (V.link[u.vi] === sc.l && V.s[u.vi]! >= sc.s - STOP_BEHIND_M - 30 && V.hold[u.vi] === Infinity)
-        V.hold[u.vi] = Math.max(V.s[u.vi]!, sc.s - STOP_BEHIND_M);
+      // at a call it stops at its own stand, from either side (stands.ts); at a crash behind the wreck,
+      // once it gets onto the scene's link (a queue may keep it back)
+      if (V.hold[u.vi] === Infinity) {
+        const l = V.link[u.vi]!;
+        const at =
+          sc.type === SCENE_CALL
+            ? standOn(this.L, sc, u, l, V.len[u.vi]!)
+            : l === sc.l
+              ? sc.s - STOP_BEHIND_M
+              : NaN;
+        if (V.s[u.vi]! >= at - STAND_NEAR_M) V.hold[u.vi] = Math.max(V.s[u.vi]!, at);
+      }
       if (Number.isNaN(u.arrived)) {
         const o = u.slot * 4;
         const d = Math.hypot(w.agents.pos[o]! - sc.x, w.agents.pos[o + 2]! - sc.z);

@@ -34,6 +34,8 @@ import type { SimSystem, SimWorld } from './world';
 const SAMPLE_TICKS = 5;
 const SIDEWAYS_V = 2;
 const SIDEWAYS_COS = Math.cos((35 * Math.PI) / 180);
+/** Faster than this between two samples (m/s) is a jump (a vehicle put somewhere else), not driving. */
+const JUMP_V = 45;
 /** Bodies are shrunk by this much before the overlap test (touching is not passing through, m). */
 const SHRINK_M = 0.15;
 const POLE_R = 0.25;
@@ -45,7 +47,14 @@ const ROWS = 48;
 const CHAIN_MAX = 40;
 
 /** Anomaly kinds in rows. */
-export const ANOMALY = { sideways: 1, throughParked: 2, throughPole: 3, inWater: 4, stuck: 5 } as const;
+export const ANOMALY = {
+  sideways: 1,
+  throughParked: 2,
+  throughPole: 3,
+  inWater: 4,
+  stuck: 5,
+  jump: 6,
+} as const;
 /** Stuck causes (head of the wait chain). */
 export const STUCK_CAUSE = [
   'person',
@@ -67,6 +76,8 @@ export class AnomalySystem implements SimSystem {
   private prevX = new Float32Array(0);
   private prevZ = new Float32Array(0);
   private prevH = new Float32Array(0);
+  /** Per vehicle index: its link at the last sample (an in-water vehicle counts when it drove in). */
+  private prevLink = new Int32Array(0);
   private prevId = new Uint32Array(0);
   /** Per slot: anomaly kinds already counted for the vehicle in it (bit per ANOMALY kind). */
   private seen = new Uint8Array(0);
@@ -74,8 +85,8 @@ export class AnomalySystem implements SimSystem {
   private readonly head = new Int32Array(HASH);
   private slotToV = new Int32Array(0);
   /** Cumulative sample counts (an anomaly seen in one sample counts once). */
-  readonly totals = { sideways: 0, throughParked: 0, throughPole: 0, inWater: 0 };
-  readonly inView = { sideways: 0, throughParked: 0, throughPole: 0, inWater: 0 };
+  readonly totals = { sideways: 0, throughParked: 0, throughPole: 0, inWater: 0, jump: 0 };
+  readonly inView = { sideways: 0, throughParked: 0, throughPole: 0, inWater: 0, jump: 0 };
   /** Snapshot of the last sample. */
   stuckNow = 0;
   stuckLong = 0;
@@ -175,7 +186,13 @@ export class AnomalySystem implements SimSystem {
       if (known) {
         const d = Math.hypot(dx, dz);
         // (a U-turn's ends point opposite ways: no mean, not judged)
-        if (d / sdt > SIDEWAYS_V && mlen > 0.5 && (dx * mx + dz * mz) / (d * mlen) < SIDEWAYS_COS)
+        if (d / sdt > JUMP_V) {
+          if (this.first(s, ANOMALY.jump)) {
+            this.totals.jump++;
+            if (visible) this.inView.jump++;
+            this.row(ANOMALY.jump, x, z, k, -1, d);
+          }
+        } else if (d / sdt > SIDEWAYS_V && mlen > 0.5 && (dx * mx + dz * mz) / (d * mlen) < SIDEWAYS_COS)
           if (this.first(s, ANOMALY.sideways)) {
             this.totals.sideways++;
             if (visible) this.inView.sideways++;
@@ -231,20 +248,24 @@ export class AnomalySystem implements SimSystem {
     this.stuckLong = 0;
     this.stuckBy.fill(0);
     this.inWaterNow = 0;
+    if (this.prevLink.length < V.cap) this.prevLink = new Int32Array(V.cap).fill(-1);
     const f = w.flood;
     const floodOn = f.q > 0;
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i]) continue;
       const slot = V.slot[i]!;
       const unit = isUnitKind(V.kind[i]!);
+      const was = this.prevLink[i]!;
+      this.prevLink[i] = V.link[i]!;
       if (floodOn && !unit && f.roadClosed(V.link[i]! >> 1)) {
         this.inWaterNow++;
-        if (slot >= 0 && this.first(slot, ANOMALY.inWater)) {
+        // one that was on the street as the water came drives out: only one that drove in counts
+        if (slot >= 0 && was !== V.link[i] && this.first(slot, ANOMALY.inWater)) {
           const x = A.pos[slot * 4]!;
           const z = A.pos[slot * 4 + 2]!;
           this.totals.inWater++;
           if (w.window.zone(x, z) === ZONE_VISIBLE) this.inView.inWater++;
-          this.row(ANOMALY.inWater, x, z, V.kind[i]!, V.link[i]!, 0);
+          this.row(ANOMALY.inWater, x, z, V.kind[i]!, V.link[i]!, V.why[i]! * 1000 + Math.round(V.s[i]!));
         }
       }
       if (V.stopT[i]! < STUCK_S) continue;
@@ -312,6 +333,8 @@ export class AnomalySystem implements SimSystem {
       samples: this.samples,
       sideways: this.totals.sideways,
       sidewaysInView: this.inView.sideways,
+      jump: this.totals.jump,
+      jumpInView: this.inView.jump,
       throughParked: this.totals.throughParked,
       throughParkedInView: this.inView.throughParked,
       throughPole: this.totals.throughPole,

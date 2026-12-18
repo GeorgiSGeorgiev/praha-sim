@@ -8,7 +8,7 @@ import { FLAG_LEAVING, FLAG_SOURCE, LEAVE_TICKS, snapshotViews, SOURCE_TICKS } f
  * subways). Bridges stay on the surface level: cars, trams and people on one deck must meet.
  */
 /** A car that has waited this long for people in its way asks them for room (AgentPool.press, s). */
-export const PRESS_AFTER_S = 10;
+export const PRESS_AFTER_S = 6;
 export const LEVEL_GROUND = 0;
 export const LEVEL_UNDER = 1;
 
@@ -45,6 +45,11 @@ export class AgentPool {
    * (peds/crossing-wait.ts). 0: never.
    */
   readonly press: Uint32Array;
+  /**
+   * 1: `press` was its own ask (it waited for people); 2: it follows one that asked, close behind it,
+   * so a busy zebra lets two cars through between people's turns (M6b, user's choice A, 2026-12-18).
+   */
+  readonly pressGen: Uint8Array;
   /** Per slot: the slot this transit vehicle stands held by (−1 not held), for deadlock rings. */
   readonly waitFor: Int32Array;
   /**
@@ -78,6 +83,7 @@ export class AgentPool {
     this.nudge = new Uint32Array(capacity);
     this.nudgeBy = new Int32Array(capacity).fill(-1);
     this.press = new Uint32Array(capacity);
+    this.pressGen = new Uint8Array(capacity);
     this.waitFor = new Int32Array(capacity).fill(-1);
     this.tow = new Int32Array(capacity).fill(-1);
     this.leave = new Uint8Array(capacity);
@@ -101,6 +107,7 @@ export class AgentPool {
     this.nudge[slot] = 0;
     this.nudgeBy[slot] = -1;
     this.press[slot] = 0;
+    this.pressGen[slot] = 0;
     this.waitFor[slot] = -1;
     this.tow[slot] = -1;
     this.source[slot] = flags & FLAG_SOURCE ? SOURCE_TICKS : 0;

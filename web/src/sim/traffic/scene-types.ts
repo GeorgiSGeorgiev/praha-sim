@@ -34,6 +34,8 @@ export interface Unit {
   slot: number;
   vi: number;
   arrived: number;
+  /** Its stand at a call scene, metres from the scene's point along its approach (stands.ts); unset until near. */
+  stand?: number;
 }
 
 export interface Scene {
@@ -57,4 +59,6 @@ export interface Scene {
   closure: number;
   /** The call it answers (SCENE_CALL), else null. */
   call: Call | null;
+  /** Stands given out so far on the scene's link and on its reverse (stands.ts). */
+  standN?: number[];
 }

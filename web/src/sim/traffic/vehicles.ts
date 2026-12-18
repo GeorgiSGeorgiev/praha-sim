@@ -14,6 +14,9 @@ import type { Links } from './links';
  */
 const SENSE_NEAR_M = 700;
 const SENSE_NEAR2 = SENSE_NEAR_M * SENSE_NEAR_M;
+/** A car this close behind one that asks people for room asks too (m), while that ask is this new (ticks). */
+const FOLLOW_PRESS_M = 12;
+const FOLLOW_PRESS_TICKS = 10;
 
 /** Whether a vehicle at (x, z) senses what is ahead (senseAhead): near the camera or in view. */
 export function senses(w: SimWorld, x: number, z: number): boolean {
@@ -363,7 +366,10 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       w.agents.nudge[f] = w.tick;
       w.agents.nudgeBy[f] = slot;
       // waited long behind people (a steady stream over a zebra): the next ones let it through
-      if (V.wait[i]! > PRESS_AFTER_S) w.agents.press[slot] = w.tick;
+      if (V.wait[i]! > PRESS_AFTER_S) {
+        w.agents.press[slot] = w.tick;
+        w.agents.pressGen[slot] = 1;
+      }
     }
     let why = person ? WHY_PERSON : WHY_AHEAD;
     let oslot = obs < range ? f : -1;
@@ -389,6 +395,13 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
       obsV = j >= 0 ? V.v[j]! * Math.max(0, Math.cos(V.heading[j]! - h)) : 0;
       why = WHY_CAR;
       oslot = blk;
+      // close behind a car that asked people for room: it asks too (once: its own follower does not),
+      // so a busy zebra lets two cars through between the people's turns (M6b, choice A)
+      const P = w.agents;
+      if (car < FOLLOW_PRESS_M && P.pressGen[blk] === 1 && w.tick - P.press[blk]! <= FOLLOW_PRESS_TICKS) {
+        P.press[slot] = w.tick;
+        P.pressGen[slot] = 2;
+      }
     }
     // ... a tram or bus too, unless it waits for this car: a car nosed into the corner of a tram
     // standing across its way, which crossingTransit (its middle and ends) missed (user 2026-12-09)

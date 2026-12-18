@@ -5,7 +5,7 @@ import { edgeRemoved } from '../data/edit-network';
 import { EDGE_ONEWAY, EDGE_TUNNEL, type NetworkData } from '../data/network';
 
 export const LANE_W = 3.2;
-const GRID = 100; // m
+export const GRID = 100; // m
 
 export interface Links {
   n: number;

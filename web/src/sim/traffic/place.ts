@@ -1,7 +1,7 @@
 // Vehicle placement each tick (split out of traffic/index.ts): the drawn point on the lane or junction
 // curve, eased lane changes, parking arrivals, leaving when far outside or stuck, and the agent's level.
 import { INC_COLLISION } from '../incidents';
-import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
+import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { LEVEL_UNDER } from '../agents';
@@ -210,7 +210,8 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     }
     const drape = Number.isNaN(pt[1]!);
     w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
-    const keep = w.agents.flags[slot]! & FLAG_SOURCE;
+    // the source fade and the turn signals (blink.ts) carry over
+    const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_BLINK_L | FLAG_BLINK_R);
     // underground only where both vertices of the segment are (pack/under.py): a vehicle in a
     // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
     const lvl = segLevel(net, l, pt[4]!);

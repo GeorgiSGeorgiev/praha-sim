@@ -10,7 +10,8 @@ import type { PedSystem } from './peds';
 import type { TrafficSystem } from './traffic';
 import type { TransitSystem } from './transit';
 import { linkDir } from './traffic/junctions';
-import { LANE_W } from './traffic/links';
+import { linkPoint } from './traffic/links';
+import { inCarriageway, rightKerb, stepOff } from './traffic/carriageway';
 import { AMBER, GREEN } from './traffic/signals';
 import type { SimSystem, SimWorld } from './world';
 
@@ -20,6 +21,13 @@ const PED = 2;
 /** Poles stand this far beyond the kerb line (m); tram heads this far right of the track's middle. */
 const KERB_OUT_M = 0.6;
 const TRAM_SIDE_M = 2.2;
+/** A car pole is moved up to this far back from the stop line to stand off every carriageway (m). */
+const POLE_BACK_M = 8;
+/** Tram and pedestrian heads move up to this far sideways / outwards to the same end (m). */
+const TRAM_OFF_M = 10;
+const PED_OFF_M = 4;
+/** A pole keeps this far from any carriageway's edge (m). */
+const POLE_MARGIN_M = 0.3;
 /** Stop lines of several routes on one track within this far are one head (m). */
 const TRAM_SAME_M = 4;
 /** Aspects are refreshed, and heads spawned or removed, every this many ticks. */
@@ -28,6 +36,8 @@ const EVERY = 5;
 export class LightsSystem implements SimSystem {
   readonly name = 'lights';
   private owner = 0;
+  /** Heads not drawn: no place off every carriageway near their stop line (tools). */
+  skipped = 0;
   private built = false;
   private rev = 0;
   private n = 0;
@@ -52,6 +62,7 @@ export class LightsSystem implements SimSystem {
   }
 
   private build(w: SimWorld): boolean {
+    this.skipped = 0;
     const sig = w.signals;
     const net = this.traffic.net;
     const L = this.traffic.links;
@@ -63,23 +74,37 @@ export class LightsSystem implements SimSystem {
     const ts: number[] = [];
     const rs: number[] = [];
     const d = new Float64Array(2);
+    const pt = new Float64Array(5);
+    const at = new Float64Array(2);
+    const J = this.traffic.junctionData;
     for (let l = 0; l < L.n; l++) {
       if (!L.valid[l] || sig.group[l] === 255) continue;
+      // at the stop line (before the junction box), on the right kerb of its own carriageway: a pole
+      // at the node itself stood in the crossing street (user 2026-12-18); still on a carriageway
+      // (a slip lane, the other road's bell mouth): stepped further back along the approach, or none
+      const len = L.length[l]!;
+      const s0 = Math.max(0, len - (J ? J.stopBack[l]! : 1) - 1);
+      const kerb = rightKerb(L, l) + KERB_OUT_M;
+      let placed = false;
+      for (let back = 0; back <= POLE_BACK_M && !placed; back += 1) {
+        const s = Math.max(0, s0 - back);
+        linkPoint(net, L, l, s, kerb, 0, pt);
+        at[0] = pt[0]!;
+        at[1] = pt[2]!;
+        placed = !inCarriageway(net, L, at[0]!, at[1]!, POLE_MARGIN_M);
+        if (s === 0) break;
+      }
+      if (!placed) {
+        this.skipped++;
+        continue;
+      }
       linkDir(net, l, true, d);
-      const node = L.to[l]!;
-      const lanes = L.lanes[l]! + (L.valid[l ^ 1] ? L.lanes[l ^ 1]! : 0);
-      const kerb = (lanes * LANE_W) / 2 + KERB_OUT_M;
-      // right of travel (x east, z south) is (−dz, dx); the head faces the oncoming vehicles
-      const px = net.nodeX[node]! - d[1]! * kerb;
-      const pz = net.nodeZ[node]! + d[0]! * kerb;
       const face = Math.atan2(-d[1]!, -d[0]!);
       // a stop line on a deck (a bridgehead junction): the head stands on the deck, not on the ground
-      // under it (user 2026-12-07); the edge's vertex at the node carries the deck height
-      const e = l >> 1;
-      const y = net.vy[l & 1 ? net.vertStart[e]! : net.vertStart[e + 1]! - 1]!;
-      xs.push(px);
-      ys.push(y);
-      zs.push(pz);
+      // under it (user 2026-12-07): the link's height there, NaN where it drapes
+      xs.push(at[0]!);
+      ys.push(pt[1]!);
+      zs.push(at[1]!);
       hs.push(face);
       ts.push(CAR);
       rs.push(l);
@@ -94,8 +119,16 @@ export class LightsSystem implements SimSystem {
       for (let i = 0; i < rail.x.length; i++) {
         const ux = rail.dx[i]!;
         const uz = rail.dz[i]!;
-        const px = rail.x[i]! - uz * TRAM_SIDE_M;
-        const pz = rail.z[i]! + ux * TRAM_SIDE_M;
+        // beside the track, then further right until off every carriageway (a track in the street
+        // has car lanes beside it: a head 2.2 m off the rails stood in one)
+        at[0] = rail.x[i]! - uz * TRAM_SIDE_M;
+        at[1] = rail.z[i]! + ux * TRAM_SIDE_M;
+        if (!stepOff(net, L, at, -uz, ux, TRAM_OFF_M, POLE_MARGIN_M)) {
+          this.skipped++;
+          continue;
+        }
+        const px = at[0];
+        const pz = at[1];
         const face = Math.atan2(-uz, -ux);
         const c = Math.floor(px / TRAM_SAME_M);
         const r = Math.floor(pz / TRAM_SAME_M);
@@ -126,13 +159,25 @@ export class LightsSystem implements SimSystem {
         const v1 = pn.vertStart[e + 1]! - 1;
         const dx = pn.vx[v1]! - pn.vx[v0]!;
         const dz = pn.vz[v1]! - pn.vz[v0]!;
-        // at each kerb, facing the people about to cross
-        xs.push(pn.vx[v0]!, pn.vx[v1]!);
-        zs.push(pn.vz[v0]!, pn.vz[v1]!);
-        hs.push(Math.atan2(-dz, -dx), Math.atan2(dz, dx));
-        ys.push(pn.vy[v0]!, pn.vy[v1]!);
-        ts.push(PED, PED);
-        rs.push(e, e);
+        // at each kerb, facing the people about to cross, stepped back onto the pavement if the
+        // crossing's end lies on a carriageway
+        const len = Math.hypot(dx, dz) || 1;
+        for (let end = 0; end < 2; end++) {
+          const v = end ? v1 : v0;
+          const sgn = end ? 1 : -1;
+          at[0] = pn.vx[v]!;
+          at[1] = pn.vz[v]!;
+          if (!stepOff(net, L, at, (sgn * dx) / len, (sgn * dz) / len, PED_OFF_M, POLE_MARGIN_M)) {
+            this.skipped++;
+            continue;
+          }
+          xs.push(at[0]);
+          zs.push(at[1]);
+          hs.push(end ? Math.atan2(dz, dx) : Math.atan2(-dz, -dx));
+          ys.push(pn.vy[v]!);
+          ts.push(PED);
+          rs.push(e);
+        }
       }
     else if (!xsig && this.peds.data) return false; // the crossings come with the next pedestrian tick
     this.n = xs.length;
@@ -214,6 +259,6 @@ export class LightsSystem implements SimSystem {
   stats(): Record<string, number> {
     let live = 0;
     for (let i = 0; i < this.n; i++) if (this.slot[i]! >= 0) live++;
-    return { heads: this.n, live };
+    return { heads: this.n, live, skipped: this.skipped };
   }
 }

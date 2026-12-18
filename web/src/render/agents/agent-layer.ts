@@ -7,7 +7,16 @@
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
 import { drapeLift } from '../surface';
-import { FLAG_DRAPE, FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../../sim/protocol';
+import {
+  FLAG_BLINK_L,
+  FLAG_BLINK_R,
+  FLAG_DAMAGED,
+  FLAG_DRAPE,
+  FLAG_PARKED,
+  FLAG_UNDERGROUND,
+  POSE_MASK,
+  POSE_SHIFT,
+} from '../../sim/protocol';
 
 /** A parked car takes the ground this far towards the road (m): the kerb, not a wall beside it. */
 const PARK_SAMPLE_M = 1.8;
@@ -15,7 +24,7 @@ import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/ki
 import { distancePresence, modelShare } from './blend';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
-import { LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
+import { BLINK_CLOCK, BLINK_L, BLINK_R, LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
 import { MOUTHS } from '../tiles/portal-mask';
 
 /** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
@@ -59,14 +68,20 @@ import { pedLook } from './ped-look';
 
 /** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
 const CAR_COLORS = (() => {
-  const out = new Float32Array(8 * 3);
+  const out = new Float32Array(9 * 3);
   const c = new THREE.Color();
-  [0xe9e9e6, 0x1d1f22, 0x6d7177, 0xb4b8bc, 0x9aa0a6, 0x24345a, 0x8c1f1f, 0xc9bfa6].forEach((hex, i) => {
-    c.setHex(hex);
-    out.set([c.r, c.g, c.b], i * 3);
-  });
+  // the last: a car left in a flood (mud-stained, parked-flood.ts)
+  [0xe9e9e6, 0x1d1f22, 0x6d7177, 0xb4b8bc, 0x9aa0a6, 0x24345a, 0x8c1f1f, 0xc9bfa6, 0x5a4a35].forEach(
+    (hex, i) => {
+      c.setHex(hex);
+      out.set([c.r, c.g, c.b], i * 3);
+    },
+  );
   return out;
 })();
+
+/** CAR_COLORS index of a car damaged by a flood. */
+const MUD = 8;
 
 /** Kinds painted from CAR_COLORS by id (cars, taxis' bodies, lorry cabs and trailer rails). */
 const PAINTED = (() => {
@@ -239,6 +254,7 @@ export class AgentLayer {
     for (let i = 0; i < this.detailList.length; i++) this.detailList[i]!.n = 0;
     this.walkT = (this.walkT + agentDt) % 3600;
     this.peds.uTime.value = this.walkT;
+    BLINK_CLOCK.value = (performance.now() / 1000) % 3600;
     const pp = this.pPos.array as Float32Array;
     const pc = this.pCol.array as Float32Array;
     const pr = this.pRange.array as Float32Array;
@@ -333,11 +349,14 @@ export class AgentLayer {
       // cars and the cabs of lorries in common paint colours; far boxes of lorries in their body colour
       const paint = PAINTED[k] === 1;
       const colors = paint ? CAR_COLORS : this.colors;
-      const ci = paint ? id & 7 : k;
+      const parked = (fl & FLAG_PARKED) !== 0;
+      // a car left in a flood: mud-coloured (FLAG_DAMAGED, only with FLAG_PARKED)
+      const ci = paint ? (parked && fl & FLAG_DAMAGED ? MUD : id & 7) : k;
       const det = this.kindDetail[k];
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
       // a parked car's lamps are off
-      const lit = fl & FLAG_PARKED ? LIGHTS_OFF : 0;
+      // (the blink bits mean something else on a parked car)
+      const lit = parked ? LIGHTS_OFF : (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;

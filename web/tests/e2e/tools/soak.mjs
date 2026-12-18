@@ -70,6 +70,7 @@ for (const name of PLACES) {
       place: name,
       vehicles: Math.round(veh / Math.max(1, n)),
       sideways: [d('sideways'), d('sidewaysInView')],
+      jump: [d('jump'), d('jumpInView')],
       throughParked: [d('throughParked'), d('throughParkedInView')],
       throughPole: [d('throughPole'), d('throughPoleInView')],
       inWater: [d('inWater'), d('inWaterInView')],

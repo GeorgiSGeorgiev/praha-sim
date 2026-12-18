@@ -10,7 +10,7 @@ import type { SimWorld } from '../world';
 import { isUnitKind } from '../kinds';
 import { linkPoint, type Links } from './links';
 import type { Parking } from './parking';
-import type { Vehicles } from './vehicles';
+import { WHY_AHEAD, WHY_CAR, WHY_CLOSED, WHY_LEADER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 
 /** Cars stop this far (m) short of a closed stretch (room for the U-turn's swing). */
@@ -21,6 +21,14 @@ const UTURN_WAIT_S = 4;
 const WAVE_BACK_S = 45;
 /** A U-turn in view takes this long (s; a three-point turn on a narrow street). */
 const UTURN_S = 7;
+/**
+ * A car standing this long (s) right behind a unit that stands in its lane (an engine, an ambulance or
+ * a police car at a scene, before or without a closure) turns round too (M6b, user 2026-12-18: "cars
+ * can wait for some time and then start turning around with a U turn").
+ */
+const BEHIND_UNIT_S = 30;
+/** A car whose next link is closed from its start stops this far before its own link's end (m). */
+export const NEXT_BACK_M = 16;
 /** Room needed on the reverse lane behind and ahead of where the car ends (m). */
 const ROOM_BEHIND_M = 45;
 const ROOM_AHEAD_M = 6;
@@ -79,6 +87,15 @@ export class ClosedLinks {
     return at;
   }
 
+  /**
+   * Link n is closed from its start (a flooded street, a closed scene's street): a car whose next link
+   * it is stops NEXT_BACK_M before its own link's end, with room to turn round there (M6b: cars
+   * drove on into flooded streets when that was their only way on).
+   */
+  closedAtStart(n: number): boolean {
+    return this.b0[n]! <= CLOSED_STOP_M + 1;
+  }
+
   /** Maps the world's closures to link stretches when they changed; cars about to turn in choose again. */
   sync(w: SimWorld, V: Vehicles, win: TrafficWindow): void {
     const C = w.closures;
@@ -133,7 +150,8 @@ export class ClosedLinks {
     t: number,
     remove: (i: number, fade: boolean) => void,
   ): void {
-    if (!this.closedList.length && !this.anyTurning) return;
+    // (cars behind a standing unit are looked for every 10th tick even with nothing closed)
+    if (!this.closedList.length && !this.anyTurning && w.tick % 10 !== 0) return;
     const L = this.L;
     let turning = false;
     for (let i = 0; i < V.n; i++) {
@@ -147,11 +165,23 @@ export class ClosedLinks {
       const l = V.link[i]!;
       // one held at the stop line before turning into a closed link takes another way
       const n = V.next[i]!;
-      if (n >= 0 && this.b0[n] !== Infinity && V.v[i]! < 1 && V.prev[i]! < 0 && !isUnitKind(V.kind[i]!)) {
+      // (once, as it comes to a stand: with no other way on it keeps the closed one and turns round)
+      if (
+        n >= 0 &&
+        this.b0[n] !== Infinity &&
+        V.v[i]! < 1 &&
+        V.stopT[i]! < 1 &&
+        V.prev[i]! < 0 &&
+        !isUnitKind(V.kind[i]!)
+      ) {
         V.next[i] = -1;
         V.next2[i] = -1;
       }
-      if (this.b0[l] === Infinity || V.s[i]! > this.b0[l]! || V.stopT[i]! < UTURN_WAIT_S) continue;
+      const atClosure =
+        V.stopT[i]! >= UTURN_WAIT_S &&
+        ((this.b0[l] !== Infinity && V.s[i]! <= this.b0[l]!) ||
+          (V.why[i] === WHY_CLOSED && n >= 0 && this.closedAtStart(n)));
+      if (!atClosure && !(V.stopT[i]! >= BEHIND_UNIT_S && this.behindUnit(w, V, i))) continue;
       // units on a call drive on to the scene; held vehicles are part of it
       const k = V.kind[i]!;
       if (V.hold[i] !== Infinity || isUnitKind(k)) continue;
@@ -193,6 +223,23 @@ export class ClosedLinks {
   }
 
   private anyTurning = false;
+  /** Cars that turned round behind a standing unit (stats). */
+  behindUnits = 0;
+
+  /** Vehicle i stands right behind a unit standing in its lane (whySlot: what holds it). */
+  private behindUnit(w: SimWorld, V: Vehicles, i: number): boolean {
+    const why = V.why[i]!;
+    if (why !== WHY_LEADER && why !== WHY_CAR && why !== WHY_AHEAD) return false;
+    const u = V.whySlot[i]!;
+    if (u < 0 || !isUnitKind(w.agents.kind[u]!)) return false;
+    for (let j = 0; j < V.n; j++)
+      if (V.alive[j] && V.slot[j] === u) {
+        if (V.stopT[j]! < BEHIND_UNIT_S) return false;
+        this.behindUnits++;
+        return true;
+      }
+    return false;
+  }
 
   private start(w: SimWorld, V: Vehicles, i: number, r: number, sEnd: number, t: number): void {
     const o = V.slot[i]! * 4;

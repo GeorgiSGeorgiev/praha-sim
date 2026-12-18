@@ -10,6 +10,11 @@ import type { KindLook } from '../../sim/kinds';
 
 /** Instance mask bit: lamps stay dark at night (a parked car, user 2026-12-09). */
 export const LIGHTS_OFF = 1 << 12;
+/** Instance mask bits: the left or right turn signal flashes (traffic/blink.ts, FLAG_BLINK_L/R). */
+export const BLINK_L = 1 << 13;
+export const BLINK_R = 1 << 14;
+/** Seconds, for the turn signals' flashing (set once a frame by the agent layer). */
+export const BLINK_CLOCK = { value: 0 };
 
 /**
  * Agents entering a tunnel vanish into its mouth front first (user 2026-12-09: "fading from the front
@@ -150,6 +155,7 @@ export class ModelBatch {
         : '';
       if (poses) s.uniforms.uTime = this.uTime;
       s.uniforms.uNight = shared.uNight;
+      s.uniforms.uBlinkT = BLINK_CLOCK;
       if (!xray) {
         s.uniforms.uPortA = PORTAL_A;
         s.uniforms.uPortB = PORTAL_B;
@@ -166,6 +172,7 @@ attribute float aMask;
 varying vec2 vRange;
 varying vec4 vFixed;
 varying float vLit;
+varying float vBlink;
 ${xray ? '' : `varying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}
 ${pv}`,
         )
@@ -176,6 +183,8 @@ vRange = aRange;
 vFixed = aFixed;
 int opt = int(aOpt + 0.5);
 vLit = (int(aMask + 0.5) & ${LIGHTS_OFF}) == 0 ? 1.0 : 0.0;
+// a lamp on the side whose turn signal is on (+z is the right of travel)
+vBlink = ((int(aMask + 0.5) & ${BLINK_L}) != 0 && position.z < 0.0) || ((int(aMask + 0.5) & ${BLINK_R}) != 0 && position.z > 0.0) ? 1.0 : 0.0;
 if (opt != 0 && (int(aMask + 0.5) & opt) == 0) transformed = vec3(0.0);
 ${poses ? POSE_VERTEX : ''}`,
         )
@@ -194,12 +203,15 @@ ${MOUTH_NEAR}`,
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nvarying float vLit;\nuniform float uNight;${xray ? '' : `\nvarying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}${poses ? '\nvarying vec3 vCol2;' : ''}`,
+          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nvarying float vLit;\nvarying float vBlink;\nuniform float uNight;\nuniform float uBlinkT;${xray ? '' : `\nvarying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}${poses ? '\nvarying vec3 vCol2;' : ''}`,
         )
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, vFixed.rgb, min(vFixed.w, 1.0));
+// turn signal: the lamps on that side flash amber at 1.5 Hz
+float blinkOn = vBlink * step(1.5, vFixed.w) * step(0.5, fract(uBlinkT * 1.5));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.45, 0.02), blinkOn);
 ${poses ? 'if (vCol2.r >= 0.0) diffuseColor.rgb = vCol2;' : ''}
 ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);' : ''}`,
         )
@@ -210,7 +222,7 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
         .replace(
           '#include <emissivemap_fragment>',
           // head and tail lamps (aFixed weight 2, geo-builder.ts lamp) light up at night (user, 2026-12-04)
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6;',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6 * (1.0 - blinkOn);\ntotalEmissiveRadiance += vec3(1.0, 0.45, 0.02) * blinkOn * (2.0 + uNight);',
         );
     };
     mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;

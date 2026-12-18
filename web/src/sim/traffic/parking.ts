@@ -27,6 +27,11 @@ export const DELIVERY_P = 0.12;
 const DWELL_MIN_S = 180;
 const DWELL_SPAN_S = 540;
 
+/** spSlot of a space never used: a parked car there would stand on a tram track (avoidTracks). */
+const OFF = -3;
+/** A parked car's centre keeps this far from a tram track's centre (half a car, half a tram, a margin; m). */
+const TRACK_CLEAR_M = 2.9;
+
 /** Kerb length per parallel space (m). */
 export const SPACE_M = 6;
 /** No spaces this close to either end of a link (junctions, crossings). */
@@ -56,6 +61,8 @@ export class Parking {
   readonly spKind: Uint8Array;
   /** Delivery stop length (s) while reserved, then the agent time it ends; 0 for parked cars. */
   readonly spUntil: Float32Array;
+  /** Per link, 1: its spaces are not filled (a flooded street, parked-flood.ts); null: none. */
+  noFill: Uint8Array | null = null;
   /** Agent time (s), kept by the traffic system. */
   t = 0;
   deliveries = 0;
@@ -199,8 +206,13 @@ export class Parking {
     const c = this.spStart[l + 1]! - a;
     if (!c) return 1;
     let t = 0;
-    for (let k = a; k < a + c; k++) if (this.spSlot[k] !== -1) t++;
-    return t / c;
+    let used = 0;
+    for (let k = a; k < a + c; k++) {
+      if (this.spSlot[k] === OFF) continue;
+      used++;
+      if (this.spSlot[k] !== -1) t++;
+    }
+    return used ? t / used : 1;
   }
 
   /** Link of space k (binary search over spStart). */
@@ -288,12 +300,12 @@ export class Parking {
       const l = links[j]!;
       const a = this.spStart[l]!;
       const b = this.spStart[l + 1]!;
-      if (a === b) continue;
+      if (a === b || (this.noFill && this.noFill[l])) continue;
       const lat = this.kerbLat(l);
       for (let k = a; k < b; k++) {
         const want = this.spFrac[k]! < target;
         const slot = this.spSlot[k]!;
-        if (want === slot >= 0 || slot === -2) continue;
+        if (want === slot >= 0 || slot <= -2) continue;
         // fixed points: a space shown in view was worked out again on every fill (~0.3 ms a tick)
         if (Number.isNaN(this.spXZ[2 * k]!)) {
           linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
@@ -315,6 +327,42 @@ export class Parking {
         }
       }
     }
+  }
+
+  /**
+   * Spaces where a parked car would stand on a tram track are not used (the M6b soak: trams drove
+   * through cars parked at the kerb of streets whose tracks lie beside the car lanes). `near` tells
+   * whether a point is within a distance of a track. A car parked there now leaves (fading in view).
+   * Returns how many spaces were taken out.
+   */
+  avoidTracks(w: SimWorld, near: (x: number, z: number, r: number) => boolean): number {
+    let off = 0;
+    for (let l = 0; l < this.L.n; l++) {
+      const a = this.spStart[l]!;
+      const b = this.spStart[l + 1]!;
+      if (a === b) continue;
+      const lat = this.kerbLat(l);
+      for (let k = a; k < b; k++) {
+        if (this.spSlot[k] === OFF) continue;
+        linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
+        // the car's ends as well as its middle (a track turning away near one end)
+        const hx = Math.cos(this.pt[3]!) * 2.2;
+        const hz = Math.sin(this.pt[3]!) * 2.2;
+        const x = this.pt[0]!;
+        const z = this.pt[2]!;
+        if (
+          !near(x, z, TRACK_CLEAR_M) &&
+          !near(x + hx, z + hz, TRACK_CLEAR_M) &&
+          !near(x - hx, z - hz, TRACK_CLEAR_M)
+        )
+          continue;
+        const slot = this.spSlot[k]!;
+        if (slot >= 0) w.agents.despawn(this.vacate(k), !w.window.hidden(x, z));
+        this.spSlot[k] = OFF;
+        off++;
+      }
+    }
+    return off;
   }
 
   /** Every parked car is removed (the network is rebuilt). */

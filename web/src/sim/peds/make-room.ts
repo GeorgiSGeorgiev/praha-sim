@@ -10,7 +10,8 @@ import { isTransit } from '../obstacles';
 import type { SimWorld } from '../world';
 import type { Walkers } from './walkers';
 
-export const YIELD_P = 0.8;
+/** Raised from 0.8 in M6b (user 2026-12-18: "the pedestrians need to give more way to the vehicles"). */
+export const YIELD_P = 0.95;
 /** A vehicle this close (m) to a person on a shared surface is an encounter. */
 const NEAR_M = 14;
 /** Shared surfaces: people walk at least this share of the half-width out from the middle (0–1). */

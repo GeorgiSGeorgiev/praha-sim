@@ -64,9 +64,7 @@ def write(
         .tolist()
     )
     if len(edge_names) != len(edge_geoms):
-        ctx.warn(
-            f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched"
-        )
+        ctx.warn(f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched")
         edge_names = [""] * len(edge_geoms)
     events, ecount = sim_events.build(edge_names, edge_geoms)
     files = {
@@ -94,7 +92,8 @@ def write(
     if len(flood) > sim_flood.BUDGET_BYTES:
         ctx.warn(f"flood.bin.gz is {len(flood) / 1e6:.2f} MB, over the 1.5 MB budget")
     if len(fire) > sim_fire.BUDGET_BYTES:
-        ctx.warn(f"fire.bin.gz is {len(fire) / 1e3:.0f} kB, over the 400 kB budget")
+        budget = sim_fire.BUDGET_BYTES // 1024
+        ctx.warn(f"fire.bin.gz is {len(fire) / 1e3:.0f} kB, over the {budget} kB budget")
     if len(macro) > sim_flows.BUDGET_BYTES:
         ctx.warn(f"macro_flows is {len(macro) / 1e6:.2f} MB gz, over the 1 MB budget")
     total = len(net) + len(tr)

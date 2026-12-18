@@ -6,6 +6,7 @@ import { OutageSystem } from './events/outage';
 import { WaterMainSystem } from './events/water-main';
 import { CityEventSystem } from './events/city-events';
 import { LightsSystem } from './lights';
+import { AnomalySystem } from './anomalies';
 import { PedSystem } from './peds';
 import { TrafficSystem } from './traffic';
 import { TransitSystem } from './transit';
@@ -25,5 +26,6 @@ export function createSystems(): SimSystem[] {
     new WaterMainSystem(),
     new CityEventSystem(),
     new LightsSystem(traffic, peds, transit),
+    new AnomalySystem(traffic),
   ];
 }

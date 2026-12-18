@@ -33,6 +33,7 @@ import { placeVehicles, type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
 import { linkInfo, linksNear, nearestRoadFn, trafficRows } from './query';
 import type { EntryCtx } from './entry';
+import { ZONE_VISIBLE } from '../lod-window';
 
 const SUBSTEP_S = 0.25;
 /** The longest IDM step (s) a far, unseen car takes (stepper.ts, place.ts: they step less often). */
@@ -50,6 +51,10 @@ export class TrafficSystem implements SimSystem {
   parking: Parking | null = null;
   private signals: Signals | null = null;
   private junctions: Junctions | null = null;
+  /** Junction data (stop lines) for the signal heads (lights.ts). */
+  get junctionData(): Junctions | null {
+    return this.junctions;
+  }
   private path: TurnPath | null = null;
   private window: TrafficWindow | null = null;
   private owner = 0;
@@ -91,6 +96,7 @@ export class TrafficSystem implements SimSystem {
     despawnOutside: 0,
     stuck: 0,
     stuckVisible: 0,
+    goneInView: 0,
     deadlocks: 0,
     spawnedByEditor: 0,
     rebuilds: 0,
@@ -348,6 +354,9 @@ export class TrafficSystem implements SimSystem {
     const V = this.veh!;
     const slot = V.slot[i]!;
     if (slot >= 0) {
+      // watchability (anomalies.ts): a vehicle dissolving where people can see it
+      if (fade && w.window.zone(w.agents.pos[slot * 4]!, w.agents.pos[slot * 4 + 2]!) === ZONE_VISIBLE)
+        this.counters.goneInView++;
       w.agents.despawn(slot, fade);
       // a route left on the slot would steer the next vehicle given it
       this.response?.scenes.routes.set(slot, null);

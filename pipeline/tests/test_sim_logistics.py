@@ -51,3 +51,27 @@ def test_logistics_json_keeps_estimates_and_places_sites() -> None:
     assert s["id"] == "s" and abs(s["x"] - x) < 0.1 and abs(s["z"] - z) < 0.1 and abs(s["x"]) < 5
     assert doc["rates"]["r"]["value"] == 5 and doc["probabilities"]["values"]["speeding"] == 0.1
     assert counts["sites"] == {"police_station": 1}
+
+
+def test_emergency_stations_and_rules():
+    stations = [
+        {
+            "id": "hs1",
+            "type": "fire_station",
+            "station_no": 1,
+            "name": {"cs": "Stanice 1"},
+            "location": {"lat": 50.0875, "lon": 14.4212},
+        },
+        {"id": "er", "type": "hospital_er", "trauma_centre": True, "location": {"lat": 50.08, "lon": 14.42}},
+        {"id": "std", "type": "standard"},  # not a place
+    ]
+    rules = [
+        {"id": "rule-x", "type": "rule", "rule": {"speed": {"value": 80, "estimate": True}}, "estimate": True}
+    ]
+    data, counts = sl.build_json([], [], [], stations, rules)
+    doc = json.loads(data)
+    em = doc["emergency"]
+    assert [s["id"] for s in em["stations"]] == ["hs1", "er"]
+    assert em["stations"][0]["no"] == 1 and em["stations"][1]["trauma"] is True
+    assert em["rules"]["rule-x"]["rule"]["speed"]["value"] == 80 and em["rules"]["rule-x"]["estimate"] is True
+    assert counts["emergency"] == 2

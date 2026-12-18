@@ -2,8 +2,9 @@
 
 From `delivery_profiles.yaml` (hourly shares and the vehicle mix), `logistics_sites.yaml` and its
 parts (depots, distribution centres, police stations, tow pounds) and `enforcement.yaml` (the game's
-per-trip probabilities). Positions go to the scene frame. Every value keeps its `estimate` flag so
-the UI can mark it. Format: docs/schemas.md ("logistics.json").
+per-trip probabilities); since M6 also `emergency_stations.yaml` (fire stations, ambulance bases,
+emergency departments) and the numbers of `emergency_rules.yaml`. Positions go to the scene frame.
+Every value keeps its `estimate` flag so the UI can mark it. Format: docs/schemas.md.
 """
 
 from __future__ import annotations
@@ -39,7 +40,40 @@ def _season(r: dict) -> list[str] | None:
     return None
 
 
-def build_json(profiles: list[dict], sites: list[dict], enforcement: list[dict]) -> tuple[bytes, dict]:
+EMERGENCY_TYPES = ("fire_station", "volunteer_fire", "ambulance_base", "hospital_er")
+
+
+def _emergency(stations: list[dict], rules: list[dict]) -> dict:
+    """Stations the worker dispatches from, and the rules' numbers (each keeps its estimate flag)."""
+    placed = []
+    for r in stations:
+        if r.get("type") not in EMERGENCY_TYPES:
+            continue
+        s = _site(r)
+        if not s:
+            continue
+        if r.get("station_no") is not None:
+            s["no"] = r["station_no"]
+        if r.get("trauma_centre"):
+            s["trauma"] = True
+        placed.append(s)
+    return {
+        "stations": placed,
+        "rules": {
+            r["id"]: {"rule": r.get("rule", {}), "estimate": bool(r.get("estimate"))}
+            for r in rules
+            if r.get("type") == "rule"
+        },
+    }
+
+
+def build_json(
+    profiles: list[dict],
+    sites: list[dict],
+    enforcement: list[dict],
+    stations: list[dict] | None = None,
+    rules: list[dict] | None = None,
+) -> tuple[bytes, dict]:
     """Pure: the file's bytes and counts from the curated records."""
     hourly, mix = {}, None
     for r in profiles:
@@ -69,15 +103,28 @@ def build_json(profiles: list[dict], sites: list[dict], enforcement: list[dict])
         "sites": placed,
         "rates": rates,
         "probabilities": probs,
+        "emergency": _emergency(stations or [], rules or []),
     }
-    data = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    # (YAML dates become strings)
+    data = json.dumps(doc, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
     types: dict[str, int] = {}
     for s in placed:
         types[s["type"]] = types.get(s["type"], 0) + 1
-    return data, {"profiles": len(hourly), "sites": types, "rates": len(rates), "bytes": len(data)}
+    em = doc["emergency"]["stations"]
+    return data, {
+        "profiles": len(hourly),
+        "sites": types,
+        "rates": len(rates),
+        "emergency": len(em),
+        "bytes": len(data),
+    }
 
 
 def build() -> tuple[bytes, dict]:
     return build_json(
-        load_curated("delivery_profiles"), load_curated("logistics_sites"), load_curated("enforcement")
+        load_curated("delivery_profiles"),
+        load_curated("logistics_sites"),
+        load_curated("enforcement"),
+        load_curated("emergency_stations"),
+        load_curated("emergency_rules"),
     )

@@ -26,6 +26,35 @@ export interface LogisticsData {
   sites: Site[];
   rates: Record<string, { value: number; unit: string; estimate: boolean }>;
   probabilities: { values: Record<string, number>; estimate: boolean } | null;
+  /** Since M6: emergency stations and the rules' numbers (empty in older files). */
+  emergency: Emergency;
+}
+
+/** A fire station, ambulance base or hospital with an emergency department. */
+export interface Station {
+  id: string;
+  type: 'fire_station' | 'volunteer_fire' | 'ambulance_base' | 'hospital_er';
+  x: number;
+  z: number;
+  name: string;
+  /** HZS station number. */
+  no?: number;
+  trauma?: boolean;
+}
+
+export interface Emergency {
+  stations: Station[];
+  /** By rule id: its numbers as curated (a judged number is `{ value, estimate: true }`). */
+  rules: Record<string, { rule: Record<string, unknown>; estimate: boolean }>;
+}
+
+/** A rule's number: plain, or `{ value }` (estimates); `fallback` when missing. */
+export function ruleNumber(e: Emergency, rule: string, key: string, fallback: number): number {
+  const v = e.rules[rule]?.rule[key];
+  if (typeof v === 'number') return v;
+  if (v && typeof v === 'object' && typeof (v as { value?: unknown }).value === 'number')
+    return (v as { value: number }).value;
+  return fallback;
 }
 
 export function parseLogistics(doc: unknown): LogisticsData {
@@ -39,6 +68,7 @@ export function parseLogistics(doc: unknown): LogisticsData {
     sites: d.sites ?? [],
     rates: d.rates ?? {},
     probabilities: d.probabilities ?? null,
+    emergency: { stations: d.emergency?.stations ?? [], rules: d.emergency?.rules ?? {} },
   };
 }
 

@@ -38,6 +38,8 @@ const IMPATIENT_S = 20;
 const GAP_IMPATIENT_S = 3;
 /** A vehicle held this long (s) short of a dead end turns in there anyway (it fades). */
 const DEAD_END_WAIT_S = 3;
+/** A left-turner waiting at the line this long (s) clears on the amber. */
+const SNEAK_WAIT_S = 5;
 export const MAX_WAIT_S = 15;
 
 /** What a lane leader keeps to: the gap (m) and the speed of what it is (vl), why, and whose slot. */
@@ -124,7 +126,10 @@ export function leaderControl(
     c.J.entry(l) &&
     toStop > (v * v) / (2 * IDM.bMax) &&
     toEnd < YIELD_ZONE_M &&
-    (sig.group[l] !== 255 || L.cls[l]! <= s.top[l]!)
+    (sig.group[l] !== 255 || L.cls[l]! <= s.top[l]!) &&
+    // one that waited through the green for a gap goes on the amber, as the oncoming flow stops (a
+    // starved left-turner held its lane for minutes and the queue behind it spilled back, M6)
+    !(sig.group[l] !== 255 && st === AMBER && V.wait[i]! > SNEAK_WAIT_S && toStop < 3)
   ) {
     stop = c.J.oncoming(l, s.eta, crit);
     sw = WHY_YIELD;

@@ -25,6 +25,7 @@ import { Parking } from './parking';
 import { Signals } from './signals';
 import { senseAhead, Vehicles, collisions } from './vehicles';
 import { TrafficWindow } from './window';
+import { ClosedLinks } from './closed';
 import { placeVehicles, type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
 import { trafficRows } from './query';
@@ -64,6 +65,8 @@ export class TrafficSystem implements SimSystem {
   private hourTick = -1000;
   private readonly pt = new Float64Array(5);
   private stepper: Stepper | null = null;
+  /** Closed link stretches and cars turning round at them (closed.ts). */
+  closed: ClosedLinks | null = null;
   private sctx: StepCtx | null = null;
   private counters = {
     insideTransit: 0,
@@ -262,6 +265,7 @@ export class TrafficSystem implements SimSystem {
     const t = this.stepper?.t ?? 0;
     this.stepper = new Stepper(net, links);
     this.stepper.t = t;
+    this.closed = new ClosedLinks(net, links, this.veh.cap);
     this.sctx = null;
   }
 
@@ -291,7 +295,9 @@ export class TrafficSystem implements SimSystem {
       // far cars step every farRate-th tick: as rarely as keeps their IDM step ≤ FAR_STEP_MAX_S
       V.farRate = h * 4 <= FAR_STEP_MAX_S ? 4 : h * 2 <= FAR_STEP_MAX_S ? 2 : 1;
       const c = this.stepCtx();
+      this.closed!.sync(w, V, this.window);
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
+      this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t);
       this.signals!.t = this.stepper!.t;
       w.signals = this.signals;
     }
@@ -366,6 +372,7 @@ export class TrafficSystem implements SimSystem {
     const V = this.veh!;
     const slot = V.slot[i]!;
     if (slot >= 0) w.agents.despawn(slot, fade);
+    this.closed?.forget(i);
     V.remove(i);
   }
 
@@ -400,6 +407,7 @@ export class TrafficSystem implements SimSystem {
         J: this.junctions!,
         win: this.window!,
         parking: this.parking,
+        closed: this.closed!,
         entry: this.ectx(),
         counters: this.counters,
         remove: this.removeW,
@@ -416,6 +424,7 @@ export class TrafficSystem implements SimSystem {
         path: this.path!,
         parking: this.parking,
         win: this.window!,
+        closed: this.closed!,
         pt: this.pt,
         counters: this.counters,
         remove: this.removeW,
@@ -445,6 +454,8 @@ export class TrafficSystem implements SimSystem {
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),
+      uturns: this.closed?.uturns ?? 0,
+      closedLinks: this.closed?.closedLinks ?? 0,
     };
   }
 }

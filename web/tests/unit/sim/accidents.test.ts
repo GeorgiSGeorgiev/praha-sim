@@ -30,95 +30,122 @@ describe('routes', () => {
 });
 
 describe('accidents', () => {
-  it('a crash blocks its lane, traffic goes round, the police and tow truck come and clear it', () => {
-    const net = grid(8, 250);
-    const w = createWorld(3, { vehicles: 500, peds: 0 }, {}, 3000);
-    const sys = new TrafficSystem();
-    void sys.init(w, 0);
-    sys.setNetwork(net, 500);
-    w.window.set({
-      poly: [850, 850, 1150, 850, 1150, 1150, 850, 1150],
-      camX: 1000,
-      camZ: 1000,
-      camY: 300,
-      draw: 600,
-    });
-    w.time = Date.UTC(2026, 11, 2, 9, 0);
-    w.speed = 1;
-    const step = () => {
-      w.tick++;
-      w.dt = 1;
-      sys.tick(w, 1);
-      w.agents.endTick(FLAG_SOURCE);
-    };
-    step();
-    const R = sys.response!;
-    R.accidents.rate.fill(0); // only the crash below
-    R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
-    R.scenes.police = [{ x: 1000, z: 1600 }];
-    R.scenes.tow = [{ x: 1000, z: 1800 }];
-    // turns into each link before the crash (the baseline the closed link is compared with)
-    const into = new Float64Array(sys.links!.n);
-    const lastLink = new Int32Array(w.agents.capacity).fill(-1);
-    for (let k = 0; k < 400; k++) {
+  // seeds 4, 13 and 14 failed before 2026-12-18 (cars stood behind the crash in its lane, a
+  // starved left-turner held the queue the police were in); a 16-seed sweep passes
+  it.each([3, 4, 14])(
+    'a crash on the busiest link blocks its lane, traffic goes round, the police and tow truck come and clear it (seed %i)',
+    (seed) => {
+      const net = grid(8, 250);
+      const w = createWorld(seed, { vehicles: 500, peds: 0 }, {}, 3000);
+      const sys = new TrafficSystem();
+      void sys.init(w, 0);
+      sys.setNetwork(net, 500);
+      w.window.set({
+        poly: [850, 850, 1150, 850, 1150, 1150, 850, 1150],
+        camX: 1000,
+        camZ: 1000,
+        camY: 300,
+        draw: 600,
+      });
+      w.time = Date.UTC(2026, 11, 2, 9, 0);
+      w.speed = 1;
+      const step = () => {
+        w.tick++;
+        w.dt = 1;
+        sys.tick(w, 1);
+        w.agents.endTick(FLAG_SOURCE);
+      };
       step();
+      const R = sys.response!;
+      R.accidents.rate.fill(0); // only the crash below
+      R.violations.speedingP = R.violations.redRunP = 0; // this scenario, not the drivers' violations
+      R.scenes.police = [{ x: 1000, z: 1600 }];
+      R.scenes.tow = [{ x: 1000, z: 1800 }];
+      // turns into each link before the crash (the baseline the closed link is compared with)
+      const into = new Float64Array(sys.links!.n);
+      const lastLink = new Int32Array(w.agents.capacity).fill(-1);
+      for (let k = 0; k < 400; k++) {
+        step();
+        const V0 = sys.veh!;
+        for (let i = 0; i < V0.n; i++) {
+          if (!V0.alive[i]) continue;
+          const sl = V0.slot[i]!;
+          if (k > 100 && V0.prev[i]! >= 0 && lastLink[sl] !== V0.link[i]) into[V0.link[i]!]!++;
+          lastLink[sl] = V0.link[i]!;
+        }
+      }
+      // crash on the busiest link in view, so the closure has a baseline whatever the seed
+      const Ls = sys.links!;
+      let busy = -1;
+      for (let l = 0; l < Ls.n; l++) {
+        const mx = (net.nodeX[Ls.from[l]!]! + net.nodeX[Ls.to[l]!]!) / 2;
+        const mz = (net.nodeZ[Ls.from[l]!]! + net.nodeZ[Ls.to[l]!]!) / 2;
+        if (mx < 870 || mx > 1130 || mz < 870 || mz > 1130) continue;
+        if (busy < 0 || into[l]! > into[busy]!) busy = l;
+      }
+      // (at a car moving along it: the link's middle is also the opposite direction's)
       const V0 = sys.veh!;
-      for (let i = 0; i < V0.n; i++) {
-        if (!V0.alive[i]) continue;
-        const sl = V0.slot[i]!;
-        if (k > 100 && V0.prev[i]! >= 0 && lastLink[sl] !== V0.link[i]) into[V0.link[i]!]!++;
-        lastLink[sl] = V0.link[i]!;
+      let at = -1;
+      for (let k = 0; k < 60 && at < 0; k++) {
+        step();
+        for (let i = 0; i < V0.n && at < 0; i++) {
+          const s = V0.s[i]!;
+          if (V0.alive[i] && V0.link[i] === busy && V0.v[i]! > 3 && s > 15 && s < Ls.length[busy]! - 15)
+            at = i;
+        }
       }
-    }
-    sys.onCommand(w, { t: 'accident', x: 1000, z: 1000 });
-    expect(R.scenes.list.length).toBe(1);
-    const sc = R.scenes.list[0]!;
-    const win = (sys as unknown as { window: TrafficWindow }).window;
-    const V = sys.veh!;
-    const dead = (win as unknown as { dead: Uint8Array }).dead;
-    expect(dead[sc.l]! & 2).toBe(2);
-    const crashed = sc.slots.map((s) => w.agents.id[s]!);
-    // vehicles on the crash link now, and those that drive into it later (only with no other way on)
-    const before = new Set<number>();
-    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.link[i] === sc.l) before.add(w.agents.id[V.slot[i]!]!);
-    const entered = new Set<number>();
-    let policeSeen = false;
-    let securedAt = NaN;
-    for (let k = 0; k < 1300 && R.scenes.list.length; k++) {
-      step();
-      for (let i = 0; i < V.n; i++) {
-        if (!V.alive[i]) continue;
-        const id = w.agents.id[V.slot[i]!]!;
-        if (V.kind[i] === KIND.police) policeSeen = true;
-        if (
-          k > 30 &&
-          Number.isNaN(securedAt) &&
-          V.link[i] === sc.l &&
-          V.prev[i]! >= 0 &&
-          !before.has(id) &&
-          V.kind[i]! < 70
-        )
-          entered.add(id); // came in from another link while it was closed
+      const o = V0.slot[at]! * 4;
+      sys.onCommand(w, { t: 'accident', x: w.agents.pos[o]!, z: w.agents.pos[o + 2]! });
+      expect(R.scenes.list.length).toBe(1);
+      const sc = R.scenes.list[0]!;
+      const win = (sys as unknown as { window: TrafficWindow }).window;
+      const V = sys.veh!;
+      const dead = (win as unknown as { dead: Uint8Array }).dead;
+      expect(dead[sc.l]! & 2).toBe(2);
+      const crashed = sc.slots.map((s) => w.agents.id[s]!);
+      // vehicles on the crash link now, and those that drive into it later (only with no other way on)
+      const before = new Set<number>();
+      for (let i = 0; i < V.n; i++)
+        if (V.alive[i] && V.link[i] === sc.l) before.add(w.agents.id[V.slot[i]!]!);
+      const entered = new Set<number>();
+      let policeSeen = false;
+      let securedAt = NaN;
+      for (let k = 0; k < 1300 && R.scenes.list.length; k++) {
+        step();
+        for (let i = 0; i < V.n; i++) {
+          if (!V.alive[i]) continue;
+          const id = w.agents.id[V.slot[i]!]!;
+          if (V.kind[i] === KIND.police) policeSeen = true;
+          if (
+            k > 30 &&
+            Number.isNaN(securedAt) &&
+            V.link[i] === sc.l &&
+            V.prev[i]! >= 0 &&
+            !before.has(id) &&
+            V.kind[i]! < 70
+          )
+            entered.add(id); // came in from another link while it was closed
+        }
+        // held cars stand still until secured
+        if (!sc.secured) for (const i of sc.vis) expect(V.v[i]!).toBe(0);
+        if (sc.secured && Number.isNaN(securedAt)) {
+          securedAt = sys['stepper']!.t;
+          expect(dead[sc.l]! & 2).toBe(0); // the lane is open again
+        }
       }
-      // held cars stand still until secured
-      if (!sc.secured) for (const i of sc.vis) expect(V.v[i]!).toBe(0);
-      if (sc.secured && Number.isNaN(securedAt)) {
-        securedAt = sys['stepper']!.t;
-        expect(dead[sc.l]! & 2).toBe(0); // the lane is open again
+      expect(policeSeen).toBe(true); // a police car drove there
+      expect(R.scenes.unitsArrived).toBe(2);
+      expect(Number.isNaN(securedAt)).toBe(false);
+      expect(R.scenes.list.length).toBe(0); // the tow truck loaded the cars
+      // while closed, few turned in (those already committed to the turn) against 300 s before
+      expect(into[sc.l]!).toBeGreaterThan(5);
+      expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
+      // gone, or fading out on the tow truck's last ticks
+      for (const id of crashed) {
+        const s = [...w.agents.id.slice(0, w.agents.count)].indexOf(id);
+        expect(s < 0 || (w.agents.flags[s]! & FLAG_LEAVING) !== 0).toBe(true);
       }
-    }
-    expect(policeSeen).toBe(true); // a police car drove there
-    expect(R.scenes.unitsArrived).toBe(2);
-    expect(Number.isNaN(securedAt)).toBe(false);
-    expect(R.scenes.list.length).toBe(0); // the tow truck loaded the cars
-    // while closed, few turned in (those already committed to the turn) against 300 s before
-    expect(into[sc.l]!).toBeGreaterThan(5);
-    expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
-    // gone, or fading out on the tow truck's last ticks
-    for (const id of crashed) {
-      const s = [...w.agents.id.slice(0, w.agents.count)].indexOf(id);
-      expect(s < 0 || (w.agents.flags[s]! & FLAG_LEAVING) !== 0).toBe(true);
-    }
-    expect(R.scenes.lastResponse).toBeLessThan(600);
-  });
+      expect(R.scenes.lastResponse).toBeLessThan(600);
+    },
+  );
 });

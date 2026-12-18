@@ -168,6 +168,11 @@ export class TrafficWindow {
     this.dead[l] = on ? this.dead[l]! | 2 : this.dead[l]! & ~2;
   }
 
+  /** A link with a closed stretch (closed.ts) is taken only when there is no other way on. */
+  block(l: number, on: boolean): void {
+    this.dead[l] = on ? this.dead[l]! | 4 : this.dead[l]! & ~4;
+  }
+
   /** The access bits vehicle i may not enter now (freight.ts; 0 for most). */
   forbidOf(V: Vehicles, i: number): number {
     return this.freight ? this.freight.forbid(V.kind[i]!, V.slot[i]!) : 0;
@@ -226,7 +231,7 @@ export class TrafficWindow {
       if (!seeding && this.shownWhole(w, l)) continue;
       const dens = this.density(l, hour);
       // a link closed by a scene (scenes.ts) gets no new vehicles
-      if (this.dead[l]! & 2) continue;
+      if (this.dead[l]! & 6) continue; // (no spawns on links closed by a scene or a closure)
       for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;

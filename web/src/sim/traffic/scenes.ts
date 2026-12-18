@@ -13,6 +13,7 @@ import { Routes, type Router } from './routes';
 import { senses, type Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
+import { REASON } from '../closures';
 
 export const SCENE_CRASH = 1;
 export const SCENE_STOP = 2;
@@ -74,6 +75,8 @@ export interface Scene {
   units: Unit[];
   secured: boolean;
   done: number;
+  /** The closure of its link's stretch (a crash on a one-lane direction), or -1. */
+  closure: number;
 }
 
 export class Scenes {
@@ -119,6 +122,7 @@ export class Scenes {
       units: [],
       secured: false,
       done: NaN,
+      closure: -1,
     };
     for (const j of vis) V.hold[j] = V.s[j]!;
     this.units(sc, KIND.police, this.police, POLICE_DISPATCH_S, t);
@@ -126,6 +130,12 @@ export class Scenes {
       this.units(sc, KIND.tow, this.tow, TOW_DISPATCH_S, t);
       win.close(sc.l, true);
       this.reroute(V, sc.l);
+      // one lane this way: the street is shut here, and the cars queued behind turn round (closed.ts)
+      if (this.L.lanes[sc.l]! - carLane0(this.net, this.L, sc.l) <= 1) {
+        let rear = sc.s;
+        for (const j of vis) if (V.link[j] === sc.l) rear = Math.min(rear, V.s[j]! - V.len[j]!);
+        sc.closure = w.closures.addLink(REASON.crash, sc.l, rear - 1, sc.s + 1, t);
+      }
     }
     this.list.push(sc);
     this.opened++;
@@ -293,6 +303,7 @@ export class Scenes {
   private secure(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
     sc.secured = true;
     win.close(sc.l, false);
+    this.lift(w, sc);
     const L = this.L;
     const kerb = L.offset0[sc.l]! + (L.lanes[sc.l]! - 1) * LANE_W + LANE_W / 2 + 1.1;
     for (let k = 0; k < sc.vis.length; k++) {
@@ -313,6 +324,7 @@ export class Scenes {
   /** The scene is over: units and held vehicles drive on, cars at the kerb are loaded (fade). */
   private finish(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
     if (!sc.secured && sc.type === SCENE_CRASH) win.close(sc.l, false);
+    this.lift(w, sc);
     for (const i of sc.vis) if (V.alive[i]) V.hold[i] = Infinity;
     // (a stopped lorry's keep mark is cleared by enforcement.ts)
     for (const slot of sc.aside) w.agents.despawn(slot, !w.window.hidden(sc.x, sc.z));
@@ -323,6 +335,11 @@ export class Scenes {
       this.routes.set(u.slot, null);
     }
     this.closed++;
+  }
+
+  private lift(w: SimWorld, sc: Scene): void {
+    if (sc.closure >= 0) w.closures.remove(sc.closure);
+    sc.closure = -1;
   }
 
   /** Rows for tools: [id, type, x, z, t0, secured, police arrived, tow arrived]. */

@@ -1,6 +1,7 @@
 // Shared state every simulation system sees, and the system contract (sim-system skill).
 import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
+import { Closures } from './closures';
 import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
@@ -15,6 +16,8 @@ export interface SimWorld {
   readonly obstacles: Obstacles;
   /** Collisions and other incidents (incidents.ts), for the police later. */
   readonly incidents: Incidents;
+  /** Streets closed by events, for every mode (closures.ts). */
+  readonly closures: Closures;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
   signals: Signals | null;
   /** Bumped when the road network is rebuilt (editor road edits): caches built on it start over. */
@@ -53,6 +56,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     window: new LodWindow(),
     obstacles: new Obstacles(capacity, agents),
     incidents: new Incidents(),
+    closures: new Closures(),
     signals: null,
     netRev: 0,
     budget,

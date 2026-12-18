@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { grid } from './grid';
+import { TrafficSystem } from '../../../src/sim/traffic';
+import { createWorld } from '../../../src/sim/world';
+import { FLAG_SOURCE } from '../../../src/sim/protocol';
+import { CLOSE_CAR, REASON } from '../../../src/sim/closures';
+
+function setup(seed: number) {
+  const net = grid(8, 250);
+  const w = createWorld(seed, { vehicles: 500, peds: 0 }, {}, 3000);
+  const sys = new TrafficSystem();
+  void sys.init(w, 0);
+  sys.setNetwork(net, 500);
+  w.window.set({
+    poly: [850, 850, 1400, 850, 1400, 1150, 850, 1150],
+    camX: 1100,
+    camZ: 1000,
+    camY: 300,
+    draw: 600,
+  });
+  w.time = Date.UTC(2026, 11, 2, 9, 0);
+  w.speed = 1;
+  const step = () => {
+    w.tick++;
+    w.dt = 0.5;
+    sys.tick(w, 0.5);
+    w.agents.endTick(FLAG_SOURCE);
+  };
+  return { net, w, sys, step };
+}
+
+describe('closures', () => {
+  it.each([3, 7])(
+    'a closed street: nothing turns in, and the cars on it turn round and leave (seed %i)',
+    (seed) => {
+      const { w, sys, step } = setup(seed);
+      for (let k = 0; k < 400; k++) step();
+      const R = sys.response!;
+      R.accidents.rate.fill(0);
+      R.violations.speedingP = R.violations.redRunP = 0;
+      // a band across the street between (1000, 1000) and (1250, 1000), both directions
+      w.closures.add(REASON.police, CLOSE_CAR, [1150, 990, 1150, 1010], 5, 0);
+      step();
+      const C = sys.closed!;
+      const L = sys.links!;
+      const closed: number[] = [];
+      for (let l = 0; l < L.n; l++) if (C.b0[l] !== Infinity) closed.push(l);
+      expect(closed.length).toBe(2);
+      const V = sys.veh!;
+      // the cars short of the stretch now (they must turn or drive on out of it)
+      const before = new Map<number, number>();
+      for (let i = 0; i < V.n; i++) {
+        if (!V.alive[i] || !closed.includes(V.link[i]!)) continue;
+        if (V.s[i]! < C.b0[V.link[i]!]!) before.set(w.agents.id[V.slot[i]!]!, V.link[i]!);
+      }
+      let entered = 0;
+      let crossed = 0;
+      const seenOn = new Map<number, number>();
+      for (let k = 0; k < 240; k++) {
+        step();
+        for (let i = 0; i < V.n; i++) {
+          if (!V.alive[i]) continue;
+          const l = V.link[i]!;
+          const id = w.agents.id[V.slot[i]!]!;
+          if (!closed.includes(l)) continue;
+          // came in from another link after the first few seconds
+          if (k > 10 && !before.has(id) && !seenOn.has(id) && V.s[i]! < 30) {
+            entered++;
+            entered++;
+          }
+          seenOn.set(id, l);
+          // nobody drives through the closed stretch from short of it (a car that turned round is on
+          // the reverse link, past the stretch there)
+          if (before.get(id) === l && V.s[i]! > C.b0[l]! && V.s[i]! - V.len[i]! < C.b1[l]!) crossed++;
+          expect(Number.isNaN(V.s[i]!)).toBe(false);
+        }
+      }
+      expect(crossed).toBe(0);
+      expect(entered).toBeLessThanOrEqual(1);
+      // after 2 minutes none of those cars is still waiting short of the closed stretch
+      let still = 0;
+      for (let i = 0; i < V.n; i++)
+        if (V.alive[i] && before.get(w.agents.id[V.slot[i]!]!) === V.link[i]) still++;
+      expect(still).toBe(0);
+      if (before.size > 0) expect(sys.stats().uturns).toBeGreaterThan(0);
+      // lifted: the street is open again
+      w.closures.remove(w.closures.list[0]!.id);
+      step();
+      for (const l of closed) expect(C.b0[l]).toBe(Infinity);
+    },
+  );
+});

@@ -7,6 +7,7 @@ import type { SimWorld } from '../world';
 import { LEVEL_UNDER } from '../agents';
 import { segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
+import type { ClosedLinks } from './closed';
 import type { Parking } from './parking';
 import { senses, WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -35,6 +36,7 @@ export interface PlaceCtx {
   path: TurnPath;
   parking: Parking | null;
   win: TrafficWindow;
+  closed: ClosedLinks;
   pt: Float64Array;
   counters: {
     despawnOutside: number;
@@ -60,6 +62,11 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
   const odd = w.tick & rm;
   for (let i = 0; i < V.n; i++) {
     if (!V.alive[i]) continue;
+    // turning round at a closure: drawn on its U (closed.ts)
+    if (c.closed.turnT[i]! >= 0) {
+      c.closed.place(w, V, i);
+      continue;
+    }
     // hidden and beyond sensing: every farRate-th tick, that many times the step (nothing sees it, it senses nothing;
     // the guard band and the predicted view clear the flag before it can be seen)
     const far = V.far[i]!;
@@ -76,7 +83,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
     // next lane standing still. Easing into a kerb space may creep (parallel parking).
     const adv = V.v[i]! * dt;
-    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : 0;
+    // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts)
+    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : V.sidestep[i] ? 0.5 * dt : 0;
+    if (V.sidestep[i] && Math.abs(dl) < 0.05) V.sidestep[i] = 0;
     const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
     const shift = Math.max(-maxShift, Math.min(maxShift, dl));
     V.lat[i] = V.lat[i]! + shift;

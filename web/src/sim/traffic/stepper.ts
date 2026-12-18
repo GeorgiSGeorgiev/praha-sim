@@ -11,10 +11,11 @@ import { IDM, idmAccel, integrateInto } from './idm';
 import type { Junctions } from './junctions';
 import type { Links } from './links';
 import { freeLane } from './merge';
+import type { ClosedLinks } from './closed';
 import type { Parking } from './parking';
 import type { Signals } from './signals';
-import { type Vehicles, WHY_LEADER, WHY_PARK, WHY_HOLD, LONG_GAP_M, LONG_LEN_M } from './vehicles';
-import type { TrafficWindow } from './window';
+import { type Vehicles, WHY_LEADER, WHY_PARK, WHY_HOLD, WHY_CLOSED, LONG_GAP_M, LONG_LEN_M } from './vehicles';
+import { carLane0, type TrafficWindow } from './window';
 
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
@@ -22,6 +23,38 @@ const LANE_CHANGE_MIN_M = 15;
 const LANE_CHANGE_AFTER_M = 4;
 /** ... and only while moving at least this fast (m/s): a lane change needs room to steer across. */
 const LANE_CHANGE_MIN_V = 1.5;
+/** A vehicle standing this long (s) behind a held one steps round it. */
+const SIDESTEP_WAIT_S = 3;
+/** Held vehicles this far ahead in the lane (m) are stepped round. */
+const SIDESTEP_LOOK_M = 60;
+
+/** A held vehicle (V.hold) stands within SIDESTEP_LOOK_M ahead of rank r in its lane. */
+function heldAhead(V: Vehicles, o: Int32Array, r: number, laneEnd: number, l: number): boolean {
+  const i = o[r]!;
+  for (let q = r + 1; q < laneEnd && q <= r + 8; q++) {
+    const j = o[q]!;
+    if (!V.alive[j] || V.link[j] !== l) continue;
+    if (V.s[j]! - V.s[i]! > SIDESTEP_LOOK_M) return false;
+    if (V.hold[j] !== Infinity && V.v[j]! < 0.3) return true;
+  }
+  return false;
+}
+
+/** Into the lane beside (left first) if it has room there; it edges across (place.ts creep). */
+function sidestep(c: StepCtx, i: number, l: number): void {
+  const V = c.V;
+  const lane = V.lane[i]!;
+  const lo = carLane0(c.net, c.L, l);
+  const len = V.len[i]!;
+  for (let d = -1; d <= 1; d += 2) {
+    const to = lane + d;
+    if (to < lo || to >= c.L.lanes[l]!) continue;
+    if (!c.win.roomAt(V, l, to, V.s[i]!, len, len + 4)) continue;
+    V.lane[i] = to;
+    V.sidestep[i] = 1;
+    return;
+  }
+}
 
 export interface StepCtx {
   net: NetworkData;
@@ -31,6 +64,7 @@ export interface StepCtx {
   J: Junctions;
   win: TrafficWindow;
   parking: Parking | null;
+  closed: ClosedLinks;
   entry: EntryCtx;
   counters: { despawnSink: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
@@ -96,6 +130,11 @@ export class Stepper {
     for (let r = 0; r < total; r++) {
       const i = o[r]!;
       if (!V.alive[i]) continue;
+      // turning round at a closure (closed.ts): it stands in its lane until the turn is done
+      if (c.closed.turnT[i]! >= 0) {
+        V.v[i] = 0;
+        continue;
+      }
       const l = V.link[i]!;
       const key = L.laneBase[l]! + V.lane[i]!;
       const laneEnd = V.laneStart[key + 1]!;
@@ -124,6 +163,18 @@ export class Stepper {
         else if (((i + w.tick) & 7) === 0)
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
       }
+      // standing behind a held vehicle (a crash, a stopped lorry) in its lane: step round it into the
+      // next lane where there is room (they used to wait behind it until the scene was cleared, and
+      // the queue spilled back over the junctions; the police were stuck in it)
+      else if (
+        v < LANE_CHANGE_MIN_V &&
+        V.stopT[i]! > SIDESTEP_WAIT_S &&
+        ((i + w.tick) & 7) === 0 &&
+        L.lanes[l]! > 1 &&
+        V.hold[i] === Infinity &&
+        heldAhead(V, o, r, laneEnd, l)
+      )
+        sidestep(c, i, l);
       let gap: number;
       let vl: number;
       let why: number;
@@ -173,6 +224,14 @@ export class Stepper {
         gap = Math.max(hg, 0);
         vl = 0;
         why = WHY_HOLD;
+        ws = -1;
+      }
+      // short of a closed stretch of its link, or of a car turning round across it (closed.ts)
+      const cs = c.closed.stopAt(l, V.s[i]!, this.t);
+      if (cs - V.s[i]! < gap) {
+        gap = Math.max(cs - V.s[i]!, 0);
+        vl = 0;
+        why = WHY_CLOSED;
         ws = -1;
       }
       V.why[i] = why;

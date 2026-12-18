@@ -51,6 +51,8 @@ export const WHY_PARK = 13;
 export const WHY_NEXT = 14;
 /** Held at a scene: crashed, pulled over, a police car or tow truck on site (traffic/scenes.ts). */
 export const WHY_HOLD = 15;
+/** Stopped short of a closed stretch of its link (traffic/closed.ts). */
+export const WHY_CLOSED = 16;
 
 /** Vehicles.rule bits: assessed; a speeding driver; one who runs a fresh red; ran one (stepper). */
 /**
@@ -116,6 +118,8 @@ export class Vehicles {
   readonly hold: Float32Array;
   /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
   readonly keep: Uint8Array;
+  /** 1 while it steps sideways from a standstill into the next lane, round a held vehicle (stepper.ts). */
+  readonly sidestep: Uint8Array;
   /** Driver behaviour bits RULE_* (violations.ts); 0 until assessed. */
   readonly rule: Uint8Array;
   /**
@@ -170,6 +174,7 @@ export class Vehicles {
     this.park = new Int32Array(cap).fill(-1);
     this.hold = new Float32Array(cap).fill(Infinity);
     this.keep = new Uint8Array(cap);
+    this.sidestep = new Uint8Array(cap);
     this.rule = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
@@ -196,6 +201,7 @@ export class Vehicles {
     this.park[i] = -1;
     this.hold[i] = Infinity;
     this.keep[i] = 0;
+    this.sidestep[i] = 0;
     this.rule[i] = 0;
     this.far[i] = 0;
     this.added = true;

@@ -27,12 +27,26 @@ export function pickTurn(
   // them and stood at the end with a queue behind (user 2026-12-09)
   let total = 0;
   let open = 0;
+  let openN = 0;
   for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
     const m = L.outList[k]!;
     if (m === (l ^ 1) || (fb && acc![m >> 1]! & fb)) continue;
     const wgt = demand.turnWeight(m, hour);
     total += wgt;
-    if (!dead[m]) open += wgt;
+    if (!dead[m]) {
+      open += wgt;
+      openN++;
+    }
+  }
+  // the only weighted ways on are closed (closures, scenes), but others are open: one of those, evenly
+  // (cars drove into a closed street because the streets around it carried no flow at this hour)
+  if (open <= 0 && openN > 0 && total > 0) {
+    let r = Math.floor(w.rng.next() * openN);
+    for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
+      const m = L.outList[k]!;
+      if (m === (l ^ 1) || (fb && acc![m >> 1]! & fb) || dead[m]) continue;
+      if (r-- === 0) return m;
+    }
   }
   if (total <= 0) {
     // dead end: the vehicle leaves there (a garage, a yard, a car park). Before 2026-12-03 bigger

@@ -96,3 +96,4 @@ Measured with the new probes in `web/tests/e2e/tools/`: `jamprobe.mjs` (who wait
     - Cars changed lanes while still leaving a junction.
   - In view, same-direction rear-end overlaps are now rare: none in about 6 minutes at 3 places. One different case remains: a tram's rear section ends up beside a car that has just turned in.
 - Unit tests 202 pass (new: a person in a vehicle's way leaves). The sim and smoke e2e tests pass. Perf: sim tick mean 5.38 ms, 1 of 25 views over 8 ms (wenceslas-museum-near 8.7), frame 23.82 ms, at most 310 draws.
+- The smoke test's draw-call flake (CI failed twice on 567 calls): a frame that also redraws the shadow map draws the scene twice. Locally 119 of 120 frames drew 223 calls and one drew 567. The test now checks the median of 15 frames.

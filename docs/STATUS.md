@@ -45,7 +45,7 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
 
 ## Blockers / decisions for you
 - None blocking.
-- The smoke test once read 554 draw calls in CI (a rerun passed; locally 223). Watch for it.
+- The smoke draw-call flake is explained: a frame that redraws the shadow map draws the scene twice (567 against 223). The test now takes the median of 15 frames.
 - Carried over:
   - Era accuracy is 57.4 % against the 85 % target.
   - Orthophoto roof colours have no stated licence.

@@ -413,9 +413,20 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
     return null;
   });
   expect(at).not.toBeNull();
+  // traffic at the new place first: the earlier tests leave the clock paused elsewhere, and the
+  // window-wide vehicle count passes at once on their cars (the units then met no one on the way)
+  await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(1));
   await expect
-    .poll(async () => (await stats('traffic')).vehicles ?? 0, { timeout: 120_000 })
-    .toBeGreaterThan(20);
+    .poll(
+      () =>
+        p.evaluate(
+          async () =>
+            (((await (window as unknown as { __praha: Api }).__praha.simQuery('bodies')) ?? []) as unknown[])
+              .length,
+        ),
+      { timeout: 180_000, intervals: [2_000] },
+    )
+    .toBeGreaterThan(25);
   await expect.poll(async () => (await stats('fire')).fires ?? -1, { timeout: 60_000 }).toBe(0);
   await p.evaluate(
     ([x, z]) => {

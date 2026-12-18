@@ -6,9 +6,10 @@ import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
 import { FLAG_DAMAGED, FLAG_PARKED, FLAG_SOURCE } from '../../../src/sim/protocol';
 import { NEVER_Q } from '../../../src/sim/data/flood';
+import { REASON } from '../../../src/sim/closures';
 
 describe('parked cars in a flood', () => {
-  it('mostly leave, the rest are damaged, and are towed after', () => {
+  it('mostly leave, the rest are damaged and towed after, and every street reopens', () => {
     const net = grid(8, 250);
     const w = createWorld(5, { vehicles: 600, peds: 0 }, {}, 3000);
     const sys = new TrafficSystem();
@@ -50,6 +51,7 @@ describe('parked cars in a flood', () => {
     w.flood.q = 2000;
     w.flood.rev++;
     for (let k = 0; k < 120; k++) step();
+    expect(sys.stats().closedLinks).toBeGreaterThan(0);
     const [n1, d1] = parked();
     expect(d1).toBeGreaterThan(0);
     expect(d1).toBeLessThan(n0 * 0.35);
@@ -60,5 +62,10 @@ describe('parked cars in a flood', () => {
     for (let k = 0; k < 400; k++) step();
     const [, d2] = parked();
     expect(d2).toBeLessThan(d1);
+    // and every street is open again: no flood closure, no closed link left
+    expect(w.closures.list.filter((c) => c.reason === REASON.flood)).toHaveLength(0);
+    const st = sys.stats();
+    expect(st.floodedRoads).toBe(0);
+    expect(st.closedLinks).toBe(0);
   });
 });

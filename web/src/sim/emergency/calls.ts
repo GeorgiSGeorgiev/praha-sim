@@ -31,6 +31,8 @@ export interface Call {
   travel: number[];
   bestTravel: number[];
   arrived: number[];
+  /** Set by traffic, per unit: its agent slot while its vehicle is drawn (the jets aim from it), else -1. */
+  slots: number[];
   /** Set by the event: help is no longer needed (the units leave, the street opens). */
   ended: boolean;
   /** The police close the street round the scene once help is there (a fire), or not (an officer). */
@@ -58,6 +60,7 @@ export class Calls {
       travel: [],
       bestTravel: [],
       arrived: [],
+      slots: [],
       ended: false,
       closeStreet,
     };

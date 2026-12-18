@@ -46,7 +46,10 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
     if (c.answered) continue;
     c.answered = true;
     if (!nearestLink(net, L, c.x, c.z, CALL_ROAD_M, pt)) {
-      for (let k = 0; k < c.kinds.length; k++) c.arrived.push(t + NO_ROAD_ARRIVE_S);
+      for (let k = 0; k < c.kinds.length; k++) {
+        c.arrived.push(t + NO_ROAD_ARRIVE_S);
+        c.slots.push(-1);
+      }
       c.onSite = c.kinds.length;
       c.firstOnSite = t + NO_ROAD_ARRIVE_S;
       continue;
@@ -63,6 +66,7 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
       c.travel.push(u.travel);
       c.bestTravel.push(scenes.dispatch.bestAny);
       c.arrived.push(NaN);
+      c.slots.push(-1);
     }
   }
 }
@@ -75,6 +79,7 @@ export function stepCall(w: SimWorld, net: NetworkData, L: Links, sc: Scene, t: 
   for (let k = 0; k < sc.units.length; k++) {
     const u = sc.units[k]!;
     c.arrived[k] = u.arrived;
+    c.slots[k] = u.slot;
     if (Number.isNaN(u.arrived)) continue;
     n++;
     if (!(u.arrived >= first)) first = u.arrived;

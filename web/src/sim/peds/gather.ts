@@ -1,5 +1,5 @@
-// People at events (M6 Part 4): when a home catches fire its residents come out of the door and walk
-// to a spot 60–100 m away, where they wait; once help is on site onlookers come and stand outside
+// People at events (M6 Part 4): when a building catches fire its people come out of the door (as the
+// event counts them evacuated, over a few minutes: M6b) and walk to a spot 60–100 m away, where they wait; once help is on site onlookers come and stand outside
 // the closed street. When the fire is over they all fade out. Read from the event board once a second
 // (events/board.ts), only for events near the camera; at most a dozen people per event, all estimates.
 // In a power outage, a police officer stands at each dark junction the police have reached.
@@ -13,8 +13,8 @@ import type { Walkers } from './walkers';
 
 export const ROLE = { none: 0, evacuee: 1, onlooker: 2, officer: 3 } as const;
 
-/** Drawn evacuees at most (the event's people estimate can be far more). */
-const MAX_EVACUEES = 10;
+/** Drawn evacuees at most (the event's people estimate can be far more: the card counts them all). */
+const MAX_EVACUEES = 30;
 const ONLOOKERS = 6;
 /** Evacuees wait this far from the building (m), onlookers this far from the scene. */
 const EVAC_M: readonly [number, number] = [60, 100];
@@ -41,6 +41,8 @@ export interface GatherHost {
 export class Gather {
   /** Event id → what has been done for it (bit 1 evacuated, bit 2 onlookers came). */
   private readonly done = new Map<number, number>();
+  /** Fire event id → evacuees drawn so far. */
+  private readonly drawn = new Map<number, number>();
   private readonly pt = new Float64Array(5);
   evacuees = 0;
   onlookers = 0;
@@ -72,10 +74,7 @@ export class Gather {
       }
       if (w.window.farOutside(e.x, e.z)) continue;
       let b = bits;
-      if (!(b & 1)) {
-        this.evacuate(w, h, e, hour);
-        b |= 1;
-      }
+      if (!(b & 1) && this.evacuate(w, h, e, hour)) b |= 1;
       if (!(b & 2) && e.stage === STAGE.onSite) {
         this.gather(w, h, e, hour);
         b |= 2;
@@ -87,27 +86,33 @@ export class Gather {
       if (!w.events.get(id)) {
         this.release(w, h, id);
         this.done.delete(id);
+        this.drawn.delete(id);
       }
   }
 
-  private evacuate(w: SimWorld, h: GatherHost, e: SimEvent, hour: number): void {
-    const n = Math.min(MAX_EVACUEES, e.people ?? 0);
+  /** Draws the people out so far (their share of the event's evacuated); true once all are drawn. */
+  private evacuate(w: SimWorld, h: GatherHost, e: SimEvent, hour: number): boolean {
+    const people = e.people ?? 0;
+    const n = Math.min(MAX_EVACUEES, people);
     const d = h.data!;
     const L = h.links!;
-    if (!n || !nearestLink(d.net, L, e.x, e.z, 50, this.pt)) return;
+    if (!n || !nearestLink(d.net, L, e.x, e.z, 50, this.pt)) return true;
     const l = this.pt[0]!;
     const s = this.pt[1]!;
-    for (let k = 0; k < n; k++) {
+    const k0 = this.drawn.get(e.id) ?? 0;
+    const want = e.evacuated === undefined ? n : Math.min(n, Math.round((n * e.evacuated) / people));
+    if (want > k0) this.drawn.set(e.id, want);
+    for (let k = k0; k < want; k++) {
       const i = h.spawnAt(
         w,
         l,
-        Math.max(0, Math.min(L.length[l]!, s + (k - n / 2) * 0.6)),
+        Math.max(0, Math.min(L.length[l]!, s + (k - n / 2) * 0.35)),
         1,
         0,
         FLAG_SOURCE,
         sampleArch(hour, w.rng.next()),
       );
-      if (i < 0) return;
+      if (i < 0) return false;
       if (!this.aim(w, h, i, e.x, e.z, EVAC_M)) {
         h.leave(w, i);
         continue;
@@ -116,6 +121,7 @@ export class Gather {
       P(h).roleEv[i] = e.id;
       this.evacuees++;
     }
+    return want >= n;
   }
 
   /** Outage items: [r, junctions, left s, then x, z, on site per officer]; one person per officer there. */

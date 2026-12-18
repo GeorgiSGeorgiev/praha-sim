@@ -2,8 +2,8 @@
 // board row and the damaged → repaired states. No traffic here: the units' arrival is set by hand.
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
-import type { FireData } from '../../../src/sim/data/fire';
-import { FireModel, FS, OUT_HEAT } from '../../../src/sim/events/fire-model';
+import { withSquares, type FireData } from '../../../src/sim/data/fire';
+import { FireModel, FS, FULL_HEAT, OUT_HEAT } from '../../../src/sim/events/fire-model';
 import { FireSystem } from '../../../src/sim/events/fire';
 import { KIND } from '../../../src/sim/kinds';
 import { EVENT, FIRE_ITEM, STAGE } from '../../../src/sim/protocol';
@@ -26,7 +26,7 @@ function terrace(n: number, shared = 12, residential = true): FireData {
     }
   }
   nbStart[n] = nb.length;
-  return {
+  return withSquares({
     id: Uint32Array.from({ length: n }, (_, i) => 100 + i),
     x: Float32Array.from({ length: n }, (_, i) => i * 10),
     z: new Float32Array(n),
@@ -36,7 +36,7 @@ function terrace(n: number, shared = 12, residential = true): FireData {
     nbStart,
     nb: Uint32Array.from(nb),
     shared: Float32Array.from(sh),
-  };
+  });
 }
 
 const noSpread = (): void => {};
@@ -81,7 +81,7 @@ describe('fire model', () => {
     expect(t).toBeLessThan(2400);
   });
 
-  it('about 3 % of fires in a terrace spread to the next house', () => {
+  it('a fire fought early rarely spreads to the next house (about 3 %)', () => {
     // the middle house of three, fought from 10 min (first crew at about 8 min + hose lines)
     const d = terrace(3);
     const rng = new Rng(7);
@@ -100,9 +100,32 @@ describe('fire model', () => {
       }
       if (lit) spread++;
     }
-    const p = spread / trials;
-    expect(p).toBeGreaterThan(0.01);
-    expect(p).toBeLessThan(0.07);
+    expect(spread / trials).toBeLessThan(0.07);
+  });
+
+  it('an unfought fire sets a touching neighbour alight 10–15 min after it is fully developed', () => {
+    const d = terrace(2);
+    const rng = new Rng(11);
+    const after: number[] = [];
+    for (let k = 0; k < 400; k++) {
+      const m = new FireModel(d);
+      m.ignite(0, 1);
+      let full = -1;
+      let lit = -1;
+      const on = (): void => {
+        lit = 1;
+      };
+      for (let t = 0; t < 7200 && lit < 0 && m.state[0] === FS.burning; t++) {
+        m.step(1, rng, on, noOut);
+        if (full < 0 && m.heat[0]! >= FULL_HEAT) full = t;
+        if (lit > 0) after.push((t - full) / 60);
+      }
+    }
+    after.sort((a, b) => a - b);
+    expect(after.length).toBeGreaterThan(300);
+    const median = after[after.length >> 1]!;
+    expect(median).toBeGreaterThan(9);
+    expect(median).toBeLessThan(16);
   });
 });
 

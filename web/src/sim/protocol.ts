@@ -83,8 +83,11 @@ export const EVENT = {
   marathon: 6,
   demonstration: 7,
 } as const;
-/** Values per building in a fire event's items: id, heat, smoke, height, x, z, damaged, footprint m². */
-export const FIRE_ITEM = 8;
+/**
+ * Values per building in a fire event's items: id, heat, smoke, height, x, z, damaged, footprint m²,
+ * units working on it, repair progress (-1 before the fire is out, then 0–1), people inside at ignition.
+ */
+export const FIRE_ITEM = 11;
 /** Event stages: reported (units on the way), on site (being dealt with), over (damage remains). */
 export const STAGE = { reported: 0, onSite: 1, over: 2 } as const;
 
@@ -111,6 +114,12 @@ export interface SimEvent {
   /** Names it concerns (a flood: the closed metro stations). */
   names?: string[];
   items: number[];
+  /** A fire: people out of its buildings so far (estimate; of `people`). */
+  evacuated?: number;
+  /** A fire: the outlines of its buildings, in item order: corner count, then x, z pairs (scene m). */
+  shape?: number[];
+  /** A fire: water jets, [agent slot, unit kind, item index of the building it aims at] each. */
+  jets?: number[];
 }
 
 /**

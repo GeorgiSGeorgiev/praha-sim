@@ -16,8 +16,8 @@ const row = (o: Partial<SimEvent>): SimEvent => ({
   ...o,
 });
 
-/** A fire's building item: id, heat, smoke, height, x, z, damaged, footprint. */
-const building = (x: number, burning: boolean, height = 20) => [
+/** A fire's building item: id, heat, smoke, height, x, z, damaged, footprint, units, repair, people. */
+const building = (x: number, burning: boolean, height = 20, repair = -1) => [
   7,
   0.5,
   0.5,
@@ -26,6 +26,9 @@ const building = (x: number, burning: boolean, height = 20) => [
   0,
   burning ? 0 : 1,
   200,
+  0,
+  repair,
+  4,
 ];
 
 suite('incident cards', () => {
@@ -52,14 +55,16 @@ suite('incident cards', () => {
     expect(out.stage).toEqual({ key: 'incident.fire.out', vars: { n: 2 } });
     expect(out.progress).toBe(1);
     expect(out.state).toBe('over');
-    expect(FIRE_ITEM).toBe(8);
+    expect(FIRE_ITEM).toBe(11);
+    const fixing = describe(row({ stage: STAGE.over, items: building(10, false, 20, 0.4) }));
+    expect(fixing.stage).toEqual({ key: 'incident.fire.repair', vars: { n: 1, pct: '40 %' } });
   });
 
   it('marks estimated numbers (people evacuated)', () => {
-    const v = describe(row({ people: 12, items: building(0, true) }));
+    const v = describe(row({ people: 12, evacuated: 5, items: building(0, true) }));
     expect(v.numbers.find((n) => n.key === 'incident.n.evacuated')).toEqual({
       key: 'incident.n.evacuated',
-      value: '12',
+      value: '5/12',
       estimate: true,
     });
   });

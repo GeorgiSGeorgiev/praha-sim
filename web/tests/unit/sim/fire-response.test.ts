@@ -3,7 +3,7 @@
 // the fire out, the units leave and the street opens again.
 import { describe, expect, it } from 'vitest';
 import { grid } from './grid';
-import type { FireData } from '../../../src/sim/data/fire';
+import { withSquares, type FireData } from '../../../src/sim/data/fire';
 import { SERVICE } from '../../../src/sim/emergency/dispatch';
 import { FireSystem } from '../../../src/sim/events/fire';
 import { KIND } from '../../../src/sim/kinds';
@@ -14,7 +14,7 @@ import { createWorld } from '../../../src/sim/world';
 
 /** Two houses sharing a wall by the primary road (z = 1000), between x 1000 and 1250. */
 function houses(): FireData {
-  return {
+  return withSquares({
     id: Uint32Array.from([500, 501]),
     x: Float32Array.from([1110, 1125]),
     z: Float32Array.from([1018, 1018]),
@@ -24,7 +24,7 @@ function houses(): FireData {
     nbStart: Uint32Array.from([0, 1, 2]),
     nb: Uint32Array.from([1, 0]),
     shared: Float32Array.from([12, 12]),
-  };
+  });
 }
 
 describe('a fire answered by the emergency services', () => {

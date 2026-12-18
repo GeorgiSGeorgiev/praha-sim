@@ -69,11 +69,13 @@ function fire(e: SimEvent): IncidentView {
   const n = Math.floor(it.length / FIRE_ITEM);
   let burning = 0;
   let top = 0;
+  let repair = -1;
   let sx = 0;
   let sz = 0;
   for (let k = 0; k < n; k++) {
     const o = k * FIRE_ITEM;
     top = Math.max(top, it[o + 3] ?? 0);
+    repair = Math.max(repair, it[o + 9] ?? -1);
     if (it[o + 6] === 0) {
       burning++;
       sx += it[o + 4] ?? 0;
@@ -84,7 +86,11 @@ function fire(e: SimEvent): IncidentView {
   let stage: Line;
   let progress: number;
   if (e.stage === STAGE.over) {
-    stage = { key: 'incident.fire.out', vars: { n } };
+    // the repair once it is under way (the scaffolding is up), else just out
+    stage =
+      repair > 0 && repair < 1
+        ? { key: 'incident.fire.repair', vars: { n, pct: pct(repair) } }
+        : { key: 'incident.fire.out', vars: { n } };
     progress = 1;
   } else if (e.stage === STAGE.onSite) {
     stage =
@@ -102,7 +108,13 @@ function fire(e: SimEvent): IncidentView {
     { key: 'incident.n.buildings', value: String(n) },
     { key: 'incident.n.burning', value: String(burning) },
   ];
-  if (e.people) numbers.push({ key: 'incident.n.evacuated', value: String(e.people), estimate: true });
+  if (e.people)
+    numbers.push({
+      key: 'incident.n.evacuated',
+      value: e.evacuated !== undefined ? `${e.evacuated}/${e.people}` : String(e.people),
+      estimate: true,
+    });
+  if (repair >= 0) numbers.push({ key: 'incident.n.repair', value: pct(repair) });
   return {
     icon: 'fire',
     kind: 'events.kind.fire',

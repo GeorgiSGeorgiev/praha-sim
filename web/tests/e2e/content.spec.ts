@@ -66,9 +66,9 @@ test.describe('content', () => {
       (v) => (window as unknown as { __praha: Praha }).__praha.look(v!.x, v!.z, 220, 0, 45),
       vent,
     );
-    const toast = page.locator('.toast');
-    await expect(toast).toContainText('Curiosity found', { timeout: 60_000 });
-    await expect.poll(count, { timeout: 60_000 }).toBe(before + 1);
+    // the find is read from the collection count, not the notice (a transient toast: on a slow CI
+    // runner it can come and go between polls; CLAUDE.md testing notes)
+    await expect.poll(count, { timeout: 90_000 }).toBe(before + 1);
     expect(await page.evaluate(() => (window as unknown as { __praha: Praha }).__praha.markers())).toBe(
       markersBefore + 1,
     );

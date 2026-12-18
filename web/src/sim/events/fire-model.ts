@@ -1,10 +1,13 @@
 // Building fire dynamics (M6, docs/m6-plan.md Part 4): per building a heat 0–1 and the fuel left.
 // Heat grows logistically up to the fuel (a flat fire is fully developed in about 8 min), fire-fighting
 // takes it down at a rate per working unit, and the fuel burns away so an unfought fire still ends.
-// Every SPREAD_EVERY_S a burning building may set a neighbour alight through a shared wall, with a
-// probability ∝ heat × shared wall / the neighbour's perimeter, less while units fight it. All numbers
-// are estimates (data/curated/emergency_rules.yaml, rule-fire-response-assumptions: a flat fire is
-// contained in 20–40 min, about 3 % of building fires spread to the next house).
+// Spread (M6b, user decision A: an unfought, fully developed fire sets a touching neighbour alight
+// within about 10–15 min, a fought one rarely): once a building has burnt fully developed (heat ≥
+// FULL_HEAT) for WALL_S, every SPREAD_EVERY_S it may set each neighbour alight through the shared wall,
+// with a chance ∝ the wall's share of the neighbour's perimeter (full from WALL_SHARE), far less while
+// units fight it. All numbers are estimates (data/curated/emergency_rules.yaml,
+// rule-fire-response-assumptions: a flat fire is contained in 20–40 min, about 3 % of building fires
+// spread to the next house: fires fought early rarely reach WALL_S).
 // O(burning buildings) per tick, no allocations.
 import type { Rng } from '../../core/rng';
 import type { FireData } from '../data/fire';
@@ -25,12 +28,17 @@ const EMBER_DECAY = 0.002;
 export const SUPPRESS = 0.00125;
 /** Below this the fire is out. */
 export const OUT_HEAT = 0.02;
-/** Spread check interval (s), the heat a building must have to spread, and the scale. */
+/** Spread check interval (s). */
 export const SPREAD_EVERY_S = 10;
-export const SPREAD_HEAT = 0.4;
-export const SPREAD_K = 0.0019;
-/** While units fight it, spread is this much less likely (they protect the neighbours). */
-export const SPREAD_FOUGHT = 0.25;
+/** Fully developed from this heat; it spreads after burning so for WALL_S (s; the wall heats through). */
+export const FULL_HEAT = 0.8;
+export const WALL_S = 360;
+/** Chance per check for a full shared wall: a mean of about 6 min once the wall is through. */
+export const SPREAD_K = SPREAD_EVERY_S / 360;
+/** A wall this share of the neighbour's perimeter or more counts fully. */
+const WALL_SHARE = 0.15;
+/** While units fight it, spread is this much less likely (they cool the wall, protect the neighbours). */
+export const SPREAD_FOUGHT = 0.05;
 
 export class FireModel {
   readonly n: number;
@@ -41,6 +49,8 @@ export class FireModel {
   readonly attack: Float32Array;
   /** The event a building belongs to (fire.ts), -1 none. */
   readonly event: Int32Array;
+  /** Seconds it has burnt fully developed (spread starts after WALL_S). */
+  readonly exposed: Float32Array;
   /** Burning building indices. */
   readonly burning: number[] = [];
   private spreadT = 0;
@@ -56,6 +66,7 @@ export class FireModel {
     this.fuel = new Float32Array(n);
     this.attack = new Float32Array(n);
     this.event = new Int32Array(n).fill(-1);
+    this.exposed = new Float32Array(n);
   }
 
   /** Sets building b alight (false when it is burning or still damaged). */
@@ -65,6 +76,7 @@ export class FireModel {
     this.heat[b] = IGNITE_HEAT;
     this.fuel[b] = 1;
     this.attack[b] = 0;
+    this.exposed[b] = 0;
     this.event[b] = event;
     this.burning.push(b);
     return true;
@@ -97,7 +109,10 @@ export class FireModel {
         B.pop();
         this.out++;
         onOut(b);
-      } else this.heat[b] = Math.min(1, h);
+      } else {
+        this.heat[b] = Math.min(1, h);
+        if (h >= FULL_HEAT) this.exposed[b] = this.exposed[b]! + dt;
+      }
     }
     this.spreadT += dt;
     if (this.spreadT < SPREAD_EVERY_S) return;
@@ -106,14 +121,13 @@ export class FireModel {
     const n0 = B.length;
     for (let k = 0; k < n0; k++) {
       const b = B[k]!;
-      const h = this.heat[b]!;
-      if (h < SPREAD_HEAT) continue;
+      if (this.exposed[b]! < WALL_S || this.heat[b]! < FULL_HEAT) continue;
       const fought = this.attack[b]! > 0 ? SPREAD_FOUGHT : 1;
       for (let j = d.nbStart[b]!; j < d.nbStart[b + 1]!; j++) {
         const nb = d.nb[j]!;
         if (this.state[nb] !== FS.none) continue;
         const perim = 4 * Math.sqrt(Math.max(d.area[nb]!, 15));
-        if (rng.next() < SPREAD_K * h * fought * (d.shared[j]! / perim)) {
+        if (rng.next() < SPREAD_K * fought * Math.min(1, d.shared[j]! / perim / WALL_SHARE)) {
           this.spread++;
           onSpread(b, nb);
         }

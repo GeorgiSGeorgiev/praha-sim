@@ -46,6 +46,8 @@ describe('people at a fire', () => {
       age: 0,
       items: [],
       people: 30,
+      // a third out so far: a third of the drawn ones (M6b: the building empties over minutes)
+      evacuated: 10,
     };
     w.events.set(row);
     for (let t = 0; t < 20; t++) step();
@@ -68,6 +70,10 @@ describe('people at a fire', () => {
     w.events.set({ ...row, stage: STAGE.onSite });
     for (let t = 0; t < 20; t++) step();
     expect(roles(ROLE.onlooker).length).toBeGreaterThanOrEqual(4);
+    // everybody out: 30 drawn (the cap)
+    w.events.set({ ...row, stage: STAGE.onSite, evacuated: 30 });
+    for (let t = 0; t < 20; t++) step();
+    expect(roles(ROLE.evacuee).length).toBe(30);
     w.events.set({ ...row, stage: STAGE.over });
     for (let t = 0; t < 20; t++) step();
     expect(roles(ROLE.evacuee).length + roles(ROLE.onlooker).length).toBe(0);

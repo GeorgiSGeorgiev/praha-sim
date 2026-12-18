@@ -7,9 +7,14 @@
 // and the street opens. The buildings stay damaged (a charred tint, smoke for a while) until repaired
 // days later in game time. Active fires go to the event board (events/board.ts) for the event list,
 // the flames and smoke and the tint.
+// M6b Part 4: the people inside now (residents and workers, occupancy.yaml) leave over EVAC_S and the
+// event counts them; each working engine and the ladder aim a jet at the burning building nearest them
+// (the board's `jets`, drawn by render/fx/spray-layer.ts); the outlines go with the event (`shape`) for
+// the window flames and the scaffolding; after the fire the repair runs (`items` repair progress).
+import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
 import { CALL_FIRE, type Call } from '../emergency/calls';
-import { decodeFire, fireIndex, fireNearest, FIRE_RESIDENTIAL, type FireData } from '../data/fire';
+import { decodeFire, fireIndex, fireNearest, FIRE_RESIDENTIAL, peopleNow, type FireData } from '../data/fire';
 import { KIND } from '../kinds';
 import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
@@ -27,11 +32,15 @@ const SMOULDER_S = 600;
 const REPAIR_S = 3 * 86400;
 /** The board is refreshed this often (ticks). */
 const BOARD_EVERY = 10;
+/** A burning building empties over this long from its ignition (agent s; estimate). */
+const EVAC_S = 300;
 
 interface FireEvent {
   id: number;
-  /** Building indices, in the order they caught fire. */
+  /** Building indices, in the order they caught fire, when each did (agent s) and its people then. */
   bs: number[];
+  ign: number[];
+  ppl: number[];
   call: Call;
   /** Agent time (s) it started, the last building went out, NaN while burning. */
   t0: number;
@@ -91,7 +100,8 @@ export class FireSystem implements SimSystem {
     const id = w.events.newId();
     if (!m.ignite(b, id)) return false;
     const kinds: number[] = [KIND.fireEngine, KIND.fireEngine, KIND.ladder, KIND.police];
-    if (d.flags[b]! & FIRE_RESIDENTIAL) kinds.push(KIND.ambulance);
+    const people = this.peopleIn(w, b);
+    if (d.flags[b]! & FIRE_RESIDENTIAL || people > 0) kinds.push(KIND.ambulance);
     const call = w.calls.open(CALL_FIRE, d.x[b]!, d.z[b]!, kinds, w.calls.now);
     const row: SimEvent = {
       id,
@@ -104,13 +114,23 @@ export class FireSystem implements SimSystem {
       onSite: 0,
       age: 0,
       items: [],
-      // residents: about one per 35 m² of floor (floors from the height; estimate)
-      people:
-        d.flags[b]! & FIRE_RESIDENTIAL
-          ? Math.max(1, Math.round((d.area[b]! * Math.max(1, Math.floor(d.height[b]! / 3.2))) / 35))
-          : 0,
+      people,
+      evacuated: 0,
+      shape: [],
+      jets: [],
     };
-    const f: FireEvent = { id, bs: [b], call, t0: this.t, outT: NaN, repairAt: NaN, repairS, row };
+    const f: FireEvent = {
+      id,
+      bs: [b],
+      ign: [this.t],
+      ppl: [people],
+      call,
+      t0: this.t,
+      outT: NaN,
+      repairAt: NaN,
+      repairS,
+      row,
+    };
     this.fires.push(f);
     this.byId.set(id, f);
     this.started++;
@@ -165,6 +185,16 @@ export class FireSystem implements SimSystem {
     const f = this.byId.get(m.event[from]!);
     if (!f || !m.ignite(to, f.id)) return;
     f.bs.push(to);
+    f.ign.push(this.t);
+    f.ppl.push(this.w ? this.peopleIn(this.w, to) : 0);
+    f.row.shape!.length = 0;
+  }
+
+  /** People in building b now (residents at home, workers and visitors present; estimate). */
+  private peopleIn(w: SimWorld, b: number): number {
+    const p = pragueParts(w.time);
+    const dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+    return peopleNow(this.d!, b, p.hours, dow === 0 || dow === 6);
   }
 
   /** Refreshes the event's board row. */
@@ -176,7 +206,13 @@ export class FireSystem implements SimSystem {
     const smoulder = out ? Math.max(0, 1 - (this.t - f.outT) / SMOULDER_S) : 0;
     r.items.length = 0;
     let level = 0;
-    for (const b of f.bs) {
+    // the repair: 0 when the fire is out, 1 when done (the scaffolding goes up part way, render)
+    const repair =
+      out && !Number.isNaN(f.repairAt) ? clamp01(1 - (f.repairAt - w.time) / (f.repairS * 1000)) : -1;
+    let people = 0;
+    let evac = 0;
+    for (let k = 0; k < f.bs.length; k++) {
+      const b = f.bs[k]!;
       const h = m.heat[b]!;
       if (h > level) level = h;
       const burning = m.state[b] === FS.burning;
@@ -190,13 +226,65 @@ export class FireSystem implements SimSystem {
         d.z[b]!,
         burning ? 0 : 1,
         d.area[b]!,
+        round2(m.attack[b]!),
+        round2(repair),
+        f.ppl[k]!,
       );
+      people += f.ppl[k]!;
+      evac += Math.round(f.ppl[k]! * Math.min(1, (this.t - f.ign[k]!) / EVAC_S));
     }
+    r.people = people;
+    r.evacuated = evac;
+    if (!r.shape!.length) this.shapeOf(f, r.shape!);
+    this.jets(w, f, r.jets!);
     r.level = round2(level);
     r.onSite = f.call.onSite;
     r.stage = out ? STAGE.over : f.call.onSite > 0 ? STAGE.onSite : STAGE.reported;
     r.age = Math.round(this.t - f.t0);
     w.events.set(r);
+  }
+
+  /** Outlines of the event's buildings: per building its corner count, then x, z (scene m). */
+  private shapeOf(f: FireEvent, out: number[]): void {
+    const d = this.d!;
+    for (const b of f.bs) {
+      const a = d.oStart[b]!;
+      const e = d.oStart[b + 1]!;
+      out.push(e - a);
+      for (let v = a; v < e; v++)
+        out.push(round2(d.x[b]! + d.oxz[2 * v]!), round2(d.z[b]! + d.oxz[2 * v + 1]!));
+    }
+  }
+
+  /** Working engines and ladders: [agent slot, kind, item index of the burning building nearest it]. */
+  private jets(w: SimWorld, f: FireEvent, out: number[]): void {
+    out.length = 0;
+    const m = this.model!;
+    const d = this.d!;
+    const c = f.call;
+    const pos = w.agents.pos;
+    for (let k = 0; k < c.kinds.length; k++) {
+      const kind = c.kinds[k]!;
+      if (kind !== KIND.fireEngine && kind !== KIND.ladder) continue;
+      const a = c.arrived[k];
+      const slot = c.slots[k] ?? -1;
+      if (slot < 0 || a === undefined || !(w.calls.now - a >= SETUP_S) || w.agents.kind[slot] !== kind)
+        continue;
+      const ux = pos[slot * 4]!;
+      const uz = pos[slot * 4 + 2]!;
+      let best = -1;
+      let bd = Infinity;
+      for (let j = 0; j < f.bs.length; j++) {
+        const b = f.bs[j]!;
+        if (m.state[b] !== FS.burning) continue;
+        const dd = (d.x[b]! - ux) ** 2 + (d.z[b]! - uz) ** 2;
+        if (dd < bd) {
+          bd = dd;
+          best = j;
+        }
+      }
+      if (best >= 0) out.push(slot, kind, best);
+    }
   }
 
   stats(): Record<string, number> {
@@ -233,6 +321,10 @@ export class FireSystem implements SimSystem {
       },
     }));
   }
+}
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 function round2(v: number): number {

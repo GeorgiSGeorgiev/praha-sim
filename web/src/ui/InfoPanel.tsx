@@ -22,6 +22,8 @@ interface Props {
   useClass: number | null;
   catalog: Catalog;
   onClose: () => void;
+  /** Starts a fire in the selected building (M6 events); absent without the simulation. */
+  onFire?: () => void;
 }
 
 function Row({ label, children }: { label: I18nKey; children: preact.ComponentChildren }) {
@@ -41,12 +43,13 @@ function osmUrl(id: unknown): string | null {
   return kind ? `https://www.openstreetmap.org/${kind}/${id.slice(1)}` : null;
 }
 
-export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
+export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Props) {
   const [rec, setRec] = useState<BuildingAttrs | null>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
   const [content, setContent] = useState<Content | null>(null);
   const [showEcon, setShowEcon] = useState(false);
+  const [fired, setFired] = useState(-1);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -162,6 +165,24 @@ export function InfoPanel({ selection, useClass, catalog, onClose }: Props) {
       )}
       {econ && showEcon && <DistrictCard econ={econ} city={cityEcon} />}
       {rec?.heritage != null && <p class="small">{t('info.heritage')}</p>}
+      {onFire && isBuilding && (
+        <p class="events">
+          {fired === selection.id ? (
+            <span role="status">{t('events.fireReported')}</span>
+          ) : (
+            <button
+              type="button"
+              class="fire"
+              onClick={() => {
+                onFire();
+                setFired(selection.id);
+              }}
+            >
+              {t('events.startFire')}
+            </button>
+          )}
+        </p>
+      )}
       {pois.length > 0 && (
         <>
           <h3>{t('info.places')}</h3>

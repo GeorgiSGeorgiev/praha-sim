@@ -10,6 +10,7 @@ import {
   type MainToSim,
   type SimBudget,
   type SimDataUrls,
+  type SimEvent,
   type SimStats,
   type SimToMain,
   type SimView,
@@ -33,6 +34,9 @@ export class SimClient {
   systems: string[] = [];
   stats: SimStats | null = null;
   error: string | null = null;
+  /** Active events (fires, floods…), as the worker last sent them; `eventsRev` counts the updates. */
+  events: SimEvent[] = [];
+  eventsRev = 0;
   private prev: Frame | null = null;
   private cur: Frame | null = null;
   private lastSend = -Infinity;
@@ -79,6 +83,10 @@ export class SimClient {
       console.error('sim:', m.message);
     } else if (m.t === 'snap') {
       if (m.stats) this.stats = m.stats;
+      if (m.events) {
+        this.events = m.events;
+        this.eventsRev++;
+      }
       if (this.prev) this.post({ t: 'recycle', buf: this.prev.buf }, [this.prev.buf]);
       this.prev = this.cur;
       this.cur = {

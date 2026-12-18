@@ -18,8 +18,9 @@ import { createWorld, type SimSystem, type SimWorld } from './world';
 const LIGHT_HEADS = 4096;
 
 const STATS_EVERY = 5; // ticks
-/** Changed events go out at most this often (ticks). */
+/** Changed events go out at most this often (ticks), and all of them every EVENTS_RESEND ticks. */
 const EVENTS_EVERY = 5;
+const EVENTS_RESEND = 50;
 
 export class SimCore {
   world: SimWorld | null = null;
@@ -33,6 +34,7 @@ export class SimCore {
   private initDone = false;
   /** Event board revision last sent. */
   private eventsRev = 0;
+  private eventsSentAny = false;
 
   constructor(private readonly makeSystems: () => SimSystem[]) {}
 
@@ -158,7 +160,11 @@ export class SimCore {
     this.tickMsEma = this.tickMsEma ? this.tickMsEma * 0.9 + ms * 0.1 : ms;
     this.tickMsMax = Math.max(this.tickMsMax * 0.995, ms);
     const stats = w.tick % STATS_EVERY === 0 ? this.stats() : null;
-    if (w.events.rev !== this.eventsRev && w.tick % EVENTS_EVERY === 0) {
+    // changed events go out at once (at most every EVENTS_EVERY ticks), and the whole list again every
+    // EVENTS_RESEND ticks while there are any: a client that missed one (a restart) catches up
+    const resend = w.tick % EVENTS_RESEND === 0 && (w.events.size > 0 || this.eventsSentAny);
+    if ((w.events.rev !== this.eventsRev && w.tick % EVENTS_EVERY === 0) || resend) {
+      this.eventsSentAny = w.events.size > 0;
       this.eventsRev = w.events.rev;
       return { t: 'snap', tick: w.tick, time: w.time, count, buf, stats, events: w.events.list() };
     }

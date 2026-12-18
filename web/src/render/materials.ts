@@ -153,6 +153,7 @@ uniform float uLens;
 uniform vec3 uKitRadius;
 varying vec3 vBColor;
 varying float vSel;
+varying float vDmg;
 varying float vKitFade;
 varying float vUp;
 ${FACADE_VERTEX_DECL}
@@ -182,8 +183,11 @@ if (uLens > 0.5) {
 }
 // soft ground contact: walls darken towards their foot
 float ao = (kind == 0 || kind == 2) ? mix(0.72, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
+float recFlags = floor(wallRec.a * 255.0 + 0.5);
+vSel = mod(recFlags, 2.0);
+// fire damage (record flag bit 2, render/fx/fire-layer.ts): soot over walls, trims and roof
+vDmg = mod(floor(recFlags / 2.0), 2.0);
 vBColor = srgb2lin(base) * ao;
-vSel = mod(floor(wallRec.a * 255.0 + 0.5), 2.0);
 vUp = normalize(objectNormal).y;`,
       );
     s.fragmentShader = s.fragmentShader
@@ -192,6 +196,7 @@ vUp = normalize(objectNormal).y;`,
         `#include <common>
 varying vec3 vBColor;
 varying float vSel;
+varying float vDmg;
 varying float vKitFade;
 varying float vUp;
 uniform float uSnow;
@@ -207,6 +212,7 @@ if (vKitFade < 0.999 && vKitFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy
 #endif
 vec3 facadeGlow;
 vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );
+if (vDmg > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.010, 0.009), 0.8); facadeGlow *= 0.0; }
 if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, vUp, uSnow);`,
       )
       .replace(
@@ -215,7 +221,7 @@ if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, v
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v3' : 'praha-building-v7');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v4' : 'praha-building-v8');
   return m;
 }
 

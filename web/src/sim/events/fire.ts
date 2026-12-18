@@ -27,8 +27,6 @@ const SMOULDER_S = 600;
 const REPAIR_S = 3 * 86400;
 /** The board is refreshed this often (ticks). */
 const BOARD_EVERY = 10;
-/** Values per building in an event's items (protocol SimEvent). */
-export const FIRE_ITEM = 7;
 
 interface FireEvent {
   id: number;
@@ -106,6 +104,11 @@ export class FireSystem implements SimSystem {
       onSite: 0,
       age: 0,
       items: [],
+      // residents: about one per 35 m² of floor (floors from the height; estimate)
+      people:
+        d.flags[b]! & FIRE_RESIDENTIAL
+          ? Math.max(1, Math.round((d.area[b]! * Math.max(1, Math.floor(d.height[b]! / 3.2))) / 35))
+          : 0,
     };
     const f: FireEvent = { id, bs: [b], call, t0: this.t, outT: NaN, repairAt: NaN, repairS, row };
     this.fires.push(f);
@@ -178,7 +181,16 @@ export class FireSystem implements SimSystem {
       if (h > level) level = h;
       const burning = m.state[b] === FS.burning;
       const smoke = burning ? Math.max(0.3, h) : 0.4 * smoulder;
-      r.items.push(d.id[b]!, round2(h), round2(smoke), d.height[b]!, d.x[b]!, d.z[b]!, burning ? 0 : 1);
+      r.items.push(
+        d.id[b]!,
+        round2(h),
+        round2(smoke),
+        d.height[b]!,
+        d.x[b]!,
+        d.z[b]!,
+        burning ? 0 : 1,
+        d.area[b]!,
+      );
     }
     r.level = round2(level);
     r.onSite = f.call.onSite;

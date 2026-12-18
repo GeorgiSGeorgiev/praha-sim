@@ -55,6 +55,8 @@
   "legend.landuseNote": "Ground: IPR Praha current land use (OSM fills the gaps). Buildings: their use in RÚIAN.",
   "info.building": "Building",
   "info.close": "Close",
+  "events.startFire": "Start a fire",
+  "events.fireReported": "Fire reported: the fire brigade is on its way.",
   "info.loading": "Loading details…",
   "info.use": "Use",
   "info.height": "Height",

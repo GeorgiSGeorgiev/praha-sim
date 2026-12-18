@@ -15,14 +15,12 @@ import { senses, type Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
-import { Dispatch, SERVICE, type Post } from '../emergency/dispatch';
+import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
+import { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit } from './scene-types';
 
-export const SCENE_CRASH = 1;
-export const SCENE_STOP = 2;
-/** An emergency call (a fire; emergency/calls.ts, call-scenes.ts). */
-export const SCENE_CALL = 3;
+export { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit };
 
 /** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
 const POLICE_DISPATCH_S = 90;
@@ -46,58 +44,6 @@ const STOP_BEHIND_M = 12;
 const SPAWN_S_M = 12;
 /** A unit held up in the queue this close (m) to the scene is on site. */
 const ARRIVE_M = 120;
-
-export interface Base {
-  x: number;
-  z: number;
-}
-
-export interface Unit {
-  kind: number;
-  /** The post it comes from (emergency/dispatch.ts), null without posts in the data. */
-  post: Post | null;
-  /** On a call with blue lights (the corridor, priority at junctions). */
-  blue: boolean;
-  /** Agent time it arrives (estimated until its vehicle gets there). */
-  due: number;
-  /** Planned (once, when the scene is first sensed): its route in from the edge, or null. */
-  planned: boolean;
-  route: Int32Array | null;
-  /** Agent time its vehicle starts along the route, where on its first link, and in view there (fades in). */
-  sendAt: number;
-  startS: number;
-  startSeen: boolean;
-  /** Travel time from its post (s; dispatch.ts), and the link and s it starts on there. */
-  travel: number;
-  fromLink: number;
-  fromS: number;
-  slot: number;
-  vi: number;
-  arrived: number;
-}
-
-export interface Scene {
-  id: number;
-  type: number;
-  l: number;
-  s: number;
-  x: number;
-  z: number;
-  t0: number;
-  /** Agent slots, their agent ids and vehicle indices held (crashed cars, the lorry). */
-  slots: number[];
-  ids: number[];
-  vis: number[];
-  /** Crashed cars pushed to the kerb: agents no longer in Vehicles. */
-  aside: number[];
-  units: Unit[];
-  secured: boolean;
-  done: number;
-  /** The closure of its link's stretch (a crash on a one-lane direction), or -1. */
-  closure: number;
-  /** The call it answers (SCENE_CALL), else null. */
-  call: Call | null;
-}
 
 export class Scenes {
   readonly list: Scene[] = [];
@@ -313,6 +259,8 @@ export class Scenes {
         const d = Math.hypot(w.agents.pos[o]! - sc.x, w.agents.pos[o + 2]! - sc.z);
         if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) {
           V.blue[u.vi] = 0; // on site: nothing needs to make way any more
+          // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
+          if (u.kind === KIND.ladder && sc.type === SCENE_CALL) this.setKind(w, V, u.vi, KIND.ladderUp);
           this.arrive(sc, u, t);
         }
       }
@@ -445,6 +393,7 @@ export class Scenes {
       V.v0f[u.vi] = 1;
       V.blue[u.vi] = 0;
       V.keep[u.vi] = 0;
+      if (V.kind[u.vi] === KIND.ladderUp) this.setKind(w, V, u.vi, KIND.ladder);
       this.routes.set(u.slot, null);
     }
     // a call answered: it leaves the list
@@ -453,6 +402,11 @@ export class Scenes {
       if (k >= 0) w.calls.list.splice(k, 1);
     }
     this.closed++;
+  }
+
+  private setKind(w: SimWorld, V: Vehicles, i: number, kind: number): void {
+    V.kind[i] = kind;
+    w.agents.kind[V.slot[i]!] = kind;
   }
 
   private lift(w: SimWorld, sc: Scene): void {

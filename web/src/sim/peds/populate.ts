@@ -45,7 +45,6 @@ export abstract class PedPopulate extends PedState {
 
   /** One person on link l at a random point: hidden (or anywhere in the window while seeding), or at a door. */
   protected trySpawn(w: SimWorld, l: number, seeding: boolean, flags: number): boolean {
-    const P = this.P!;
     const L = this.links!;
     const d = this.data!;
     if (!L.valid[l]) return false;
@@ -65,12 +64,26 @@ export abstract class PedPopulate extends PedState {
     const r2 = w.rng.next();
     const tour = d.tourist?.[e];
     const a = tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
-    const i = P.add();
+    const i = this.spawnAt(w, l, s, sign, off, flags, a);
     if (i < 0) return false;
+    this.nextGoal(w, i);
+    return true;
+  }
+
+  /** Person of archetype a on link l at s, side `sign`, spread `off` (−0.5…0.5); index or -1. */
+  spawnAt(w: SimWorld, l: number, s: number, sign: number, off: number, flags: number, a: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = l >> 1;
+    const i = P.add();
+    if (i < 0) return -1;
+    linkPoint(d.net, this.links!, l, s, d.side[e]! * sign + off * d.width[e]!, 0, this.pt);
+    const x = this.pt[0]!;
+    const z = this.pt[2]!;
     const slot = w.agents.spawn(this.owner, archKind(a), flags);
     if (slot < 0) {
       P.remove(i);
-      return false;
+      return -1;
     }
     P.slot[i] = slot;
     P.arch[i] = a;
@@ -83,9 +96,8 @@ export abstract class PedPopulate extends PedState {
     w.agents.set(slot, x, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, z, this.pt[3]!);
     if (Number.isNaN(this.pt[1]!)) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
     this.count[e]!++;
-    this.nextGoal(w, i);
     this.counters.spawned++;
-    return true;
+    return i;
   }
 
   /** Near the budget: hidden people go first. */

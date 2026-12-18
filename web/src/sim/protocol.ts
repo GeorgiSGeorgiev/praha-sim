@@ -71,6 +71,8 @@ export const EVENT = {
   marathon: 6,
   demonstration: 7,
 } as const;
+/** Values per building in a fire event's items: id, heat, smoke, height, x, z, damaged, footprint m². */
+export const FIRE_ITEM = 8;
 /** Event stages: reported (units on the way), on site (being dealt with), over (damage remains). */
 export const STAGE = { reported: 0, onSite: 1, over: 2 } as const;
 
@@ -92,6 +94,8 @@ export interface SimEvent {
   onSite: number;
   /** Agent seconds since it began. */
   age: number;
+  /** People affected (a fire: residents who leave the building; estimate). */
+  people?: number;
   items: number[];
 }
 

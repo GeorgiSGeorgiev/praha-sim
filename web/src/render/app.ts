@@ -10,6 +10,7 @@ import { writeCam, type CamState, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { standHeight } from './stand';
 import { Agents } from './agents';
+import { FireLayer } from './fx/fire-layer';
 import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
 import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
@@ -294,9 +295,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     },
   );
   tiles.onShadowsChanged = () => env.invalidateShadows();
+  const fireLayer = new FireLayer(scene, tiles);
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
     interaction.onTile(v);
+    fireLayer.onTile(v);
     for (const cb of tileCbs) cb(v);
   };
   const tileCbs: ((v: TileView) => void)[] = [];
@@ -325,6 +328,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     rig.update(dt);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
+    fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     tiles.tick(now);
@@ -454,6 +458,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       editorNow?.dispose();
       paintings.dispose();
       agents.dispose();
+      fireLayer.dispose();
       disposed = true;
       landmarks?.dispose();
       props?.dispose();

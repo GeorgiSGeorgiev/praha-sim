@@ -55,6 +55,8 @@
   "legend.landuseNote": "Terén: současné využití území IPR Praha (mezery doplňuje OSM). Budovy: způsob využití podle RÚIAN.",
   "info.building": "Budova",
   "info.close": "Zavřít",
+  "events.startFire": "Založit požár",
+  "events.fireReported": "Požár nahlášen: hasiči jsou na cestě.",
   "info.loading": "Načítání podrobností…",
   "info.use": "Využití",
   "info.height": "Výška",

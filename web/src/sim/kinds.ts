@@ -53,6 +53,8 @@ export const KIND = {
   // M6 fire service: the pumper-tanker (CAS) and the aerial ladder (AZ / AP)
   fireEngine: 80,
   ladder: 81,
+  /** The ladder truck at work: its ladder raised (call-scenes.ts sets it on site). */
+  ladderUp: 82,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -111,6 +113,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
   // HZS red, no lettering (typical sizes: a CAS 20 on a two-axle chassis, a ladder on a three-axle one)
   [KIND.fireEngine]: look(8.5, 2.5, 3.2, 0xb8201f),
   [KIND.ladder]: look(10.5, 2.5, 3.5, 0xb8201f),
+  [KIND.ladderUp]: look(10.5, 2.5, 3.5, 0xb8201f),
   [KIND.ped]: look(0.45, 0.5, 1.72, 0x6a6f78), // tourist
   21: look(0.45, 0.5, 1.74, 0x4c5d7a), // student
   22: look(0.45, 0.5, 1.76, 0x2f3238), // office worker
@@ -139,7 +142,7 @@ export const ARTIC_LEN =
 
 /** Emergency and recovery units (police, tow truck, ambulance, fire engine, ladder): sent to scenes. */
 export function isUnitKind(kind: number): boolean {
-  return kind === KIND.police || kind === KIND.tow || (kind >= KIND.ambulance && kind <= KIND.ladder);
+  return kind === KIND.police || kind === KIND.tow || (kind >= KIND.ambulance && kind <= KIND.ladderUp);
 }
 
 /** Length a vehicle of this kind takes in its lane (m): its body, or a lorry with its trailer. */

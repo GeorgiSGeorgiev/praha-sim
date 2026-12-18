@@ -30,6 +30,7 @@ import {
   OPT_COMPACTOR,
   OPT_FLATBED,
   OPT_LADDER,
+  OPT_LADDER_UP,
   OPT_TANK,
   fireShape,
   OPT_GRITTER,
@@ -133,6 +134,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
   set(KIND.fireEngine, D.fire, OPT_TANK);
   set(KIND.ladder, D.fire, OPT_LADDER);
+  set(KIND.ladderUp, D.fire, OPT_LADDER_UP);
   set(KIND.truck35, D.truck35);
   set(KIND.tractor, D.tractor);
   set(KIND.trailer, D.trailer);

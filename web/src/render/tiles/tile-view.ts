@@ -324,9 +324,14 @@ export class TileView {
   }
 
   /** Set the flag byte (wall texel alpha) of one building; bit 0 = selected. */
-  setFlag(index: number, value: number): void {
+  /** Sets or clears flag bit(s) of a building's record (bit 1 selected, bit 2 fire damage). */
+  setFlag(index: number, bit: number, on: boolean): void {
     if (index < 0) return;
-    (this.records.image.data as Uint8Array)[index * TEXELS_PER_BUILDING * 4 + 3] = value;
+    const d = this.records.image.data as Uint8Array;
+    const k = index * TEXELS_PER_BUILDING * 4 + 3;
+    const v = on ? d[k]! | bit : d[k]! & ~bit;
+    if (v === d[k]) return;
+    d[k] = v;
     this.records.needsUpdate = true;
   }
 

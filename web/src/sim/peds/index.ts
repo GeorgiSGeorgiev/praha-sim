@@ -21,9 +21,12 @@ import { ClosedWalks } from './closed';
 import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
 import { PedPopulate } from './populate';
 import { ARRIVE_M, BLOCK_MAX_S, BLOCK_TICKS } from './state';
+import { Gather, ROLE } from './gather';
 
 export class PedSystem extends PedPopulate implements SimSystem {
   readonly name = 'peds';
+  /** Evacuees and onlookers at events (gather.ts). */
+  private readonly gather = new Gather();
 
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
@@ -92,7 +95,13 @@ export class PedSystem extends PedPopulate implements SimSystem {
       this.fill(w, seeding);
     }
     if (P.live > P.cap - 8) this.thin(w);
+    this.gather.tick(w, this, this.hour);
     this.lap(2, t0);
+  }
+
+  /** A person fades out where they are (gather.ts: the event is over). */
+  leave(w: SimWorld, i: number): void {
+    this.remove(w, i, true);
   }
 
   /** Smoothed ms per tick phase (step, place, fill), for profiling in stats. */
@@ -187,6 +196,12 @@ export class PedSystem extends PedPopulate implements SimSystem {
   /** At the goal: in at a door, or stay a while in a pose. */
   private arrive(w: SimWorld, i: number): void {
     const P = this.P!;
+    // at an event: wait there until it is over (gather.ts lets them go)
+    if (P.role[i]) {
+      P.pose[i] = P.role[i] === ROLE.onlooker && w.rng.next() < 0.3 ? POSE.photo : POSE.stand;
+      P.timer[i] = 1e7;
+      return;
+    }
     const spot = P.goalSpot[i]!;
     const kind = spot >= 0 ? this.data!.spotKind[spot]! : 0;
     if (spot >= 0 && indoor(kind) && P.arch[i] !== ARCH.police && P.arch[i] !== ARCH.jogger) {
@@ -268,6 +283,9 @@ export class PedSystem extends PedPopulate implements SimSystem {
       msFill: this.prof[2]!,
       closedWalks: this.closed?.closedEdges ?? 0,
       turnedBack: this.closed?.turned ?? 0,
+      evacuees: this.gather.evacuees,
+      onlookers: this.gather.onlookers,
+      leftEvents: this.gather.left,
       ...this.counters,
     };
   }

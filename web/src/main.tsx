@@ -93,8 +93,14 @@ async function start(): Promise<void> {
       stats: app.agents.sim.stats,
       drawn: app.agents.layer?.drawn ?? 0,
       error: app.agents.sim.error,
+      eventsRev: app.agents.sim.eventsRev,
     }),
     simQuery: (what: string) => app.agents.sim.query(what),
+    // a fire in building id, or the one nearest (x, z) (M6); repairS shortens the repair (tests)
+    fire: (o: { id?: number; x?: number; z?: number; repairS?: number }) =>
+      app.agents.sim.post({ t: 'fire', ...o }),
+    // the drawn fire particles and the events the main thread holds (M6)
+    events: () => app.agents.sim.events,
     // a vehicle of a kind on the road nearest (x, z), like the editor's spawn tool (model sheets)
     spawn: (kind: number, x: number, z: number, violate = false) =>
       app.agents.sim.post({ t: 'spawn', kind, x, z, violate }),

@@ -65,16 +65,16 @@ export class Picker {
   }
 
   select(sel: Selection | null): void {
-    this.apply(this.selected, 0);
+    this.apply(this.selected, false);
     this.selected = sel;
-    this.apply(sel, FLAG_SELECTED);
+    this.apply(sel, true);
     this.landmarks?.highlight(sel);
   }
 
   /** Re-apply the highlight when a tile is (re)loaded at another LOD. */
   onTile(view: TileView): void {
     const s = this.selected;
-    if (s && s.tx === view.tx && s.tz === view.tz) view.setFlag(view.indexOf(s.id), FLAG_SELECTED);
+    if (s && s.tx === view.tx && s.tz === view.tz) view.setFlag(view.indexOf(s.id), FLAG_SELECTED, true);
   }
 
   /** Tile holding a building id among the loaded views (for search results that carry an id). */
@@ -83,9 +83,9 @@ export class Picker {
     return null;
   }
 
-  private apply(s: Selection | null, flag: number): void {
+  private apply(s: Selection | null, on: boolean): void {
     if (!s || s.id < 0) return;
     const v = this.tiles.view(s.tx, s.tz);
-    if (v) v.setFlag(v.indexOf(s.id), flag);
+    if (v) v.setFlag(v.indexOf(s.id), FLAG_SELECTED, on);
   }
 }

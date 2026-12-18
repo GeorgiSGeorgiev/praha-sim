@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng';
 import type { FireData } from '../../../src/sim/data/fire';
 import { FireModel, FS, OUT_HEAT } from '../../../src/sim/events/fire-model';
-import { FireSystem, FIRE_ITEM } from '../../../src/sim/events/fire';
+import { FireSystem } from '../../../src/sim/events/fire';
 import { KIND } from '../../../src/sim/kinds';
-import { EVENT, STAGE } from '../../../src/sim/protocol';
+import { EVENT, FIRE_ITEM, STAGE } from '../../../src/sim/protocol';
 import { createWorld } from '../../../src/sim/world';
 
 /** A terrace of n houses 10 m apart, each sharing `shared` m with the next; 200 m² each. */
@@ -151,7 +151,7 @@ describe('fire system', () => {
     const items = row().items;
     expect(items.length % FIRE_ITEM).toBe(0);
     expect(items[0]).toBe(101);
-    expect(items[FIRE_ITEM - 1]).toBe(1); // damaged
+    expect(items[6]).toBe(1); // damaged
     // repaired an hour (game) after going out; the event leaves the board
     tick(w, sys, 3700);
     expect(w.events.size).toBe(0);

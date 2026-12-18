@@ -366,3 +366,99 @@ test('a lorry in the truck zone without a permit is stopped within 8 agent minut
   expect(st.maxStopDelayS).toBeLessThanOrEqual(8 * 60);
   await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(0));
 });
+
+test('a fire: units by travel time, a corridor, the fire out, damaged then repaired (M6)', async () => {
+  test.setTimeout(600_000);
+  const p = page();
+  type FireRow = {
+    id: number;
+    out: boolean;
+    heat: number[];
+    call: { posts: string[]; travel: number[]; bestTravel: number[]; arrived: number[]; onSite: number };
+  };
+  type Api = PanApi & {
+    setTimeOfDay(h: number): void;
+    setSpeed(s: number): void;
+    simQuery(w: string): Promise<unknown>;
+    fire(o: { x: number; z: number; repairS: number }): void;
+    events(): { kind: number; stage: number; items: number[] }[];
+  };
+  const stats = (sys: string) =>
+    p.evaluate(
+      (s) =>
+        ((window as unknown as { __praha: Api }).__praha.sim().stats?.systems[s] ?? {}) as Record<
+          string,
+          number
+        >,
+      sys,
+    );
+  const fires = () =>
+    p.evaluate(async () => {
+      const a = (window as unknown as { __praha: Api }).__praha;
+      return ((await a.simQuery('fire')) ?? []) as FireRow[];
+    });
+  // a building by a multi-lane street of the pilot (Národní, Spálená, Žitná…): its label point, 20 m off
+  const at = await p.evaluate(async () => {
+    const a = (window as unknown as { __praha: Api }).__praha;
+    a.setTimeOfDay(10);
+    for (const name of ['Národní', 'Spálená', 'Žitná', 'Resslova', 'Revoluční']) {
+      const f = await a.find(name, 3);
+      if (!f) continue;
+      const near = (await a.simQuery(`links-near:${f.x},${f.z},30`)) as number[][] | null;
+      if (near?.some((r) => r[1] && (r[7] ?? 1) >= 2)) {
+        a.look(f.x, f.z, 350, 0, 45);
+        return f;
+      }
+    }
+    return null;
+  });
+  expect(at).not.toBeNull();
+  await expect
+    .poll(async () => (await stats('traffic')).vehicles ?? 0, { timeout: 120_000 })
+    .toBeGreaterThan(20);
+  await expect.poll(async () => (await stats('fire')).fires ?? -1, { timeout: 60_000 }).toBe(0);
+  await p.evaluate(
+    ([x, z]) => {
+      const a = (window as unknown as { __praha: Api }).__praha;
+      a.fire({ x, z: z + 20, repairS: 1800 });
+      a.setSpeed(16);
+    },
+    [at!.x, at!.z] as [number, number],
+  );
+  await expect.poll(async () => (await fires()).length, { timeout: 30_000 }).toBe(1);
+  // the units come from the posts with the lowest travel time
+  await expect
+    .poll(async () => (await fires())[0]!.call.posts.length, { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  const f0 = (await fires())[0]!;
+  console.log('fire call', JSON.stringify(f0.call));
+  expect(f0.call.posts[0]).not.toBe('');
+  expect(f0.call.travel[0]).toBeCloseTo(f0.call.bestTravel[0]!, 3);
+  // a corridor: cars making way while units drive with blue lights; then help on site
+  let makingWay = 0;
+  await expect
+    .poll(
+      async () => {
+        const t = await stats('traffic');
+        makingWay = Math.max(makingWay, t.makingWay ?? 0);
+        return (await fires())[0]?.call.onSite ?? 0;
+      },
+      { timeout: 240_000, intervals: [500] },
+    )
+    .toBeGreaterThan(0);
+  console.log('corridor: cars making way (max)', makingWay);
+  expect(makingWay).toBeGreaterThan(0);
+  // the event list on the main thread shows it, with flames
+  const ev = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
+  expect(ev.length).toBeGreaterThan(0);
+  // out, then repaired (the event leaves the board)
+  await expect
+    .poll(async () => (await fires())[0]?.out ?? true, { timeout: 300_000, intervals: [5_000] })
+    .toBe(true);
+  const damaged = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
+  console.log('after the fire', JSON.stringify(damaged.map((e) => [e.kind, e.stage, e.items.slice(0, 7)])));
+  expect(damaged[0]?.items[6]).toBe(1);
+  await expect.poll(async () => (await stats('fire')).repaired ?? 0, { timeout: 240_000 }).toBeGreaterThan(0);
+  console.log('fire stats', JSON.stringify(await stats('fire')));
+  await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(0));
+});

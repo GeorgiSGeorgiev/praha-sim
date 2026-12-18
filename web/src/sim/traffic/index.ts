@@ -161,7 +161,10 @@ export class TrafficSystem implements SimSystem {
     return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1], pts };
   }
 
-  /** Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not. */
+  /**
+   * Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not, as
+   * [link, valid, node, from, to, edge flags, access, lanes].
+   */
   linksNear(x: number, z: number, r: number): unknown {
     const L = this.links;
     const net = this.net;
@@ -178,6 +181,7 @@ export class TrafficSystem implements SimSystem {
             L.to[l]!,
             net.edgeFlags[l >> 1]!,
             net.access?.[l >> 1] ?? -1,
+            L.lanes[l]!,
           ]);
           break;
         }

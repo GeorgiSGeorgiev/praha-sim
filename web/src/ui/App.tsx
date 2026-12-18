@@ -187,6 +187,7 @@ export function App({ state, tier }: Props) {
           selection={selection}
           useClass={useClass}
           catalog={st.catalog}
+          onFire={app ? () => app.agents.sim.post({ t: 'fire', id: selection.id }) : undefined}
           onClose={() => {
             app.interaction.select(null);
             setSelection(null);

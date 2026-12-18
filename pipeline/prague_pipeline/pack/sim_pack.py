@@ -1,5 +1,5 @@
 """Simulation globals written by 14_pack: network.bin.gz, transit.bin.gz, transitNames.json,
-macro_flows.bin.gz, peds.bin.gz, logistics.json.
+macro_flows.bin.gz, peds.bin.gz, logistics.json, fire.bin.gz.
 
 Heights come from the same deck and tunnel models the renderer draws (`pack/lines.py`), see
 pack/sim_heights.py. Formats: docs/schemas.md ("Simulation globals").
@@ -17,7 +17,7 @@ from ..boundaries import area_polygon
 from ..context import Context, StageReport
 from ..terrain import Grid
 from . import lines as ln
-from . import sim_flows, sim_logistics, sim_network, sim_peds, sim_transit
+from . import sim_fire, sim_flows, sim_logistics, sim_network, sim_peds, sim_transit
 from . import sim_heights as sh
 
 BUDGET_BYTES = 3 * 1024 * 1024  # network + transit, gzip, for the pilot
@@ -45,6 +45,7 @@ def write(
     macro, mcount = sim_flows.build(ctx)
     peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls)
     logistics, lcount = sim_logistics.build()
+    fire, fcount = sim_fire.build(ctx, area_polygon(ctx))
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,
@@ -52,6 +53,7 @@ def write(
         "macro_flows.bin.gz": macro,
         "peds.bin.gz": peds,
         "logistics.json": logistics,
+        "fire.bin.gz": fire,
     }
     for name, data in files.items():
         (out / name).write_bytes(data)
@@ -61,6 +63,9 @@ def write(
     rep.counts["sim_macro"] = mcount
     rep.counts["sim_peds"] = pcount
     rep.counts["sim_logistics"] = lcount
+    rep.counts["sim_fire"] = fcount
+    if len(fire) > sim_fire.BUDGET_BYTES:
+        ctx.warn(f"fire.bin.gz is {len(fire) / 1e3:.0f} kB, over the 400 kB budget")
     if len(macro) > sim_flows.BUDGET_BYTES:
         ctx.warn(f"macro_flows is {len(macro) / 1e6:.2f} MB gz, over the 1 MB budget")
     total = len(net) + len(tr)
@@ -77,4 +82,5 @@ def write(
         "macro": "macro_flows.bin.gz",
         "peds": "peds.bin.gz",
         "logistics": "logistics.json",
+        "fire": "fire.bin.gz",
     }

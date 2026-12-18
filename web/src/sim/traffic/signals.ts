@@ -44,6 +44,13 @@ export const GREEN = 0;
 export const AMBER = 1;
 export const RED = 2;
 
+/** Controller power (M6 outage, events/outage.ts): lit, dark, or directed by a police officer. */
+export const POWER_ON = 0;
+export const POWER_DARK = 1;
+export const POWER_OFFICER = 2;
+/** An officer runs longer phases than the lights (estimate): the cycle at this rate, 80 s → 133 s. */
+const OFFICER_RATE = 0.6;
+
 /** What the signals need of the junctions (traffic/junctions.ts). */
 export interface JunctionNodes {
   isJunction: Uint8Array;
@@ -73,11 +80,16 @@ export class Signals {
   added: Int32Array<ArrayBufferLike> = new Int32Array(0);
   /** Agent time (s) of the traffic system, which drives the cycles (set each traffic tick). */
   t = 0;
+  /** Per controller node: POWER_ON, POWER_DARK (no lights: priority rules) or POWER_OFFICER. */
+  readonly power: Uint8Array;
+  /** Controllers not POWER_ON (0: the lights everywhere, no lookups in the hot path). */
+  unpowered = 0;
 
   constructor(net: NetworkData, links: Links, junc?: JunctionNodes) {
     const N = net.nodeX.length;
     this.group = new Uint8Array(links.n).fill(255);
     this.ctrl = new Int32Array(N).fill(-1);
+    this.power = new Uint8Array(N);
     this.offset = new Float32Array(N);
     const juncs: number[] = [];
     /** Per signal node: the junction cluster it was matched to (-1 none). */
@@ -251,7 +263,9 @@ export class Signals {
 
   /** GREEN, AMBER or RED of phase group g at controller c at agent time t (s). */
   phase(c: number, g: number, t: number): number {
-    const cyc = (t + this.offset[c]!) % CYCLE_S;
+    const cyc =
+      ((this.unpowered && this.power[c] === POWER_OFFICER ? t * OFFICER_RATE : t) + this.offset[c]!) %
+      CYCLE_S;
     const three = this.groups[c] === 3;
     const green = three ? GREEN3_S : GREEN_S;
     const start = g * (three ? GREEN3_S + AMBER_S + ALL_RED_S : B_START);
@@ -264,6 +278,21 @@ export class Signals {
     const g = this.group[l]!;
     if (g === 255) return GREEN;
     return this.phase(this.ctrl[links.to[l]!]!, g, t);
+  }
+
+  /** Whether link l ends at a working light (signalled and not dark): else the priority rules apply. */
+  on(links: Links, l: number): boolean {
+    if (this.group[l] === 255) return false;
+    return !this.unpowered || this.power[this.ctrl[links.to[l]!]!] !== POWER_DARK;
+  }
+
+  /** Sets controller c's power (an outage, an officer); returns whether it changed. */
+  setPower(c: number, p: number): boolean {
+    const was = this.power[c]!;
+    if (was === p) return false;
+    this.power[c] = p;
+    this.unpowered += (p !== POWER_ON ? 1 : 0) - (was !== POWER_ON ? 1 : 0);
+    return true;
   }
 }
 

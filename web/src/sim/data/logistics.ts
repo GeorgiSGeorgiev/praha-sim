@@ -42,8 +42,21 @@ export interface Station {
   trauma?: boolean;
 }
 
+/** A metro station the flood threatens (flood_protection.yaml). */
+export interface MetroGate {
+  id: string;
+  x: number;
+  z: number;
+  /** Czech name, with its lines: "Metro Florenc (trasy B, C)". */
+  name: string;
+  /** On the closing plan: shut before the water comes (else only when it floods). */
+  closes: boolean;
+}
+
 export interface Emergency {
   stations: Station[];
+  /** Since M6 Part 5: metro stations the flood closes. */
+  metro?: MetroGate[];
   /** By rule id: its numbers as curated (a judged number is `{ value, estimate: true }`). */
   rules: Record<string, { rule: Record<string, unknown>; estimate: boolean }>;
 }
@@ -68,7 +81,11 @@ export function parseLogistics(doc: unknown): LogisticsData {
     sites: d.sites ?? [],
     rates: d.rates ?? {},
     probabilities: d.probabilities ?? null,
-    emergency: { stations: d.emergency?.stations ?? [], rules: d.emergency?.rules ?? {} },
+    emergency: {
+      stations: d.emergency?.stations ?? [],
+      rules: d.emergency?.rules ?? {},
+      metro: d.emergency?.metro ?? [],
+    },
   };
 }
 

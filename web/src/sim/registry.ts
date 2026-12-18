@@ -1,6 +1,10 @@
 // System order is fixed (sim-system skill): clock → demand → transit → traffic → peds → services →
 // events → environment → stats. Systems are added here as the milestones build them.
 import { FireSystem } from './events/fire';
+import { FloodSystem } from './events/flood';
+import { OutageSystem } from './events/outage';
+import { WaterMainSystem } from './events/water-main';
+import { CityEventSystem } from './events/city-events';
 import { LightsSystem } from './lights';
 import { PedSystem } from './peds';
 import { TrafficSystem } from './traffic';
@@ -11,5 +15,15 @@ export function createSystems(): SimSystem[] {
   const traffic = new TrafficSystem();
   const peds = new PedSystem();
   const transit = new TransitSystem();
-  return [transit, traffic, peds, new FireSystem(), new LightsSystem(traffic, peds, transit)];
+  return [
+    transit,
+    traffic,
+    peds,
+    new FireSystem(),
+    new FloodSystem(),
+    new OutageSystem(),
+    new WaterMainSystem(),
+    new CityEventSystem(),
+    new LightsSystem(traffic, peds, transit),
+  ];
 }

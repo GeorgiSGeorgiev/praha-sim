@@ -3,7 +3,7 @@ import { MODE, type TransitData } from '../../../src/sim/data/transit';
 import { TransitSystem } from '../../../src/sim/transit';
 import { createWorld } from '../../../src/sim/world';
 import { CLOSE_TRAM, REASON } from '../../../src/sim/closures';
-import { FLAG_SOURCE } from '../../../src/sim/protocol';
+import { EVENT, FLAG_SOURCE } from '../../../src/sim/protocol';
 
 /** One tram line east along z = 0: stops at x = 0, 400, 800, 1200, 1600; 100 s between stops. */
 function line(): TransitData {
@@ -77,5 +77,60 @@ describe('trams at a closure (M6 part 2)', () => {
     w.tick++;
     sys.tick(w);
     expect(sys.stats().closedShapes).toBe(0);
+  });
+});
+
+describe('a tram breaks down (M6 part 6)', () => {
+  const at = (h: number, m: number, s = 0) => Date.UTC(2026, 11, 2, h - 1, m, s);
+
+  it('stops where it is, the tram behind holds, the line is diverted, then it is towed off', () => {
+    const w = createWorld(1, { vehicles: 10, peds: 10 }, {}, 200);
+    const sys = new TransitSystem();
+    void sys.init(w, 0);
+    sys.setData(line());
+    w.speed = 1;
+    w.window.set({
+      poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
+      camX: 0,
+      camZ: 0,
+      camY: 300,
+      draw: 9000,
+    });
+    // the first tram leaves at 10:00; it breaks down at about 10:01:40 near x = 500
+    w.time = at(9, 59, 50);
+    const front = () => {
+      let maxX = -Infinity;
+      for (let s = 0; s < w.agents.count; s++)
+        if (w.agents.id[s]) maxX = Math.max(maxX, w.agents.pos[s * 4]!);
+      return maxX;
+    };
+    const step = () => {
+      w.time += 1000;
+      w.tick++;
+      sys.tick(w);
+      w.agents.endTick(FLAG_SOURCE);
+    };
+    for (let k = 0; k < 115; k++) step();
+    const x0 = front();
+    expect(x0).toBeGreaterThan(350);
+    sys.onCommand(w, { t: 'tramBreakdown', x: x0, z: 0, divertS: 120, clearS: 400 });
+    expect(sys.breakdown.active).toBe(true);
+    expect(w.events.list().some((e) => e.kind === EVENT.tramBreakdown)).toBe(true);
+    for (let k = 0; k < 150; k++) step();
+    // it has not moved; after divertS the track is closed at it
+    expect(front()).toBeLessThan(x0 + 2);
+    expect(w.closures.list.some((c) => c.reason === REASON.breakdown)).toBe(true);
+    // the tram behind (10:05) has caught up with it and holds behind it
+    for (let k = 0; k < 240; k++) step();
+    expect(front()).toBeLessThan(x0 + 2);
+    let n = 0;
+    for (let s = 0; s < w.agents.count; s++) if (w.agents.id[s]) n++;
+    expect(n).toBe(2);
+    for (let k = 0; k < 60; k++) step();
+    // towed off: the breakdown is over, the closure lifted, the row gone
+    expect(sys.breakdown.active).toBe(false);
+    expect(sys.stats().brokenCleared).toBe(1);
+    expect(w.closures.list.some((c) => c.reason === REASON.breakdown)).toBe(false);
+    expect(w.events.list().some((e) => e.kind === EVENT.tramBreakdown)).toBe(false);
   });
 });

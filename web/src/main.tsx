@@ -100,6 +100,18 @@ async function start(): Promise<void> {
     fire: (o: { id?: number; x?: number; z?: number; repairS?: number }) =>
       app.agents.sim.post({ t: 'fire', ...o }),
     // the drawn fire particles and the events the main thread holds (M6)
+    /** M6 flood: the discharge (m³/s) and the barriers (see MainToSim 'flood'). */
+    flood: (o: { q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number }) =>
+      app.agents.sim.post({ t: 'flood', ...o }),
+    /** M6 events: outage (x, z or end), tram breakdown, water main, city event (see MainToSim). */
+    outage: (o: { x?: number; z?: number; r?: number; durationS?: number; end?: boolean }) =>
+      app.agents.sim.post({ t: 'outage', ...o }),
+    tramBreakdown: (o: { x: number; z: number; clearS?: number; divertS?: number }) =>
+      app.agents.sim.post({ t: 'tramBreakdown', ...o }),
+    waterMain: (o: { x: number; z: number; repairS?: number }) =>
+      app.agents.sim.post({ t: 'waterMain', ...o }),
+    cityEvent: (o: { id: string; durationS?: number; end?: boolean }) =>
+      app.agents.sim.post({ t: 'cityEvent', ...o }),
     events: () => app.agents.sim.events,
     // a vehicle of a kind on the road nearest (x, z), like the editor's spawn tool (model sheets)
     spawn: (kind: number, x: number, z: number, violate = false) =>

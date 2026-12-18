@@ -16,6 +16,9 @@ import { RailSignals } from './rail-signals';
 import { TransitPlace } from './placing';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
 import { TransitClosed } from './closed';
+import { TramBreakdown } from './breakdown';
+import { MODE } from '../data/transit';
+import { FLAG_UNDERGROUND, type MainToSim } from '../protocol';
 
 export class TransitSystem extends TransitPlace implements SimSystem {
   readonly name = 'transit';
@@ -53,6 +56,50 @@ export class TransitSystem extends TransitPlace implements SimSystem {
 
   /** Trips at closures (closed.ts). */
   private closed: TransitClosed | null = null;
+  /** A broken-down tram (breakdown.ts). */
+  readonly breakdown = new TramBreakdown();
+
+  /** M6: a tram breaks down, the drawn one nearest (x, z) within 500 m (times in game s for tests). */
+  onCommand(w: SimWorld, cmd: MainToSim): void {
+    if (cmd.t !== 'tramBreakdown' || !this.data || this.breakdown.active) return;
+    const d = this.data;
+    let best = -1;
+    let bestD = 500 * 500;
+    for (let i = 0; i < this.activeN; i++) {
+      const key = this.active[i]!;
+      const s0 = this.slots[key * MAX_SECTIONS]!;
+      if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) continue;
+      if (d.routeMode[d.tripRoute[key >> 1]!] !== MODE.tram || this.closed?.ended[key]) continue;
+      const dx = w.agents.pos[s0 * 4]! - cmd.x;
+      const dz = w.agents.pos[s0 * 4 + 2]! - cmd.z;
+      if (dx * dx + dz * dz < bestD) {
+        bestD = dx * dx + dz * dz;
+        best = key;
+      }
+    }
+    if (best < 0) return;
+    const s0 = this.slots[best * MAX_SECTIONS]!;
+    this.breakdown.start(
+      w,
+      best,
+      this.drawnS[best]!,
+      w.agents.pos[s0 * 4]!,
+      w.agents.pos[s0 * 4 + 2]!,
+      cmd.clearS,
+      cmd.divertS,
+    );
+  }
+
+  /** The broken tram is towed off: it fades out where it stands until its trip leaves the timetable. */
+  private tow(w: SimWorld, key: number): void {
+    if (this.closed) this.closed.ended[key] = 1;
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const slot = this.slots[key * MAX_SECTIONS + k]!;
+      if (slot >= 0) w.agents.despawn(slot, true);
+      this.slots[key * MAX_SECTIONS + k] = -1;
+    }
+    this.hasDrawn[key] = 0;
+  }
 
   /**
    * Trip key ends at a closure: its vehicle fades out where it stands, and a replacement bus is asked
@@ -123,6 +170,11 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     this.claims.swap();
     const C = this.closed;
     C?.sync(w);
+    const B = this.breakdown;
+    // a broken tram whose trip left the timetable (a clock jump) ends its breakdown
+    if (B.active && !this.running[B.key]) B.end(w);
+    const towKey = B.tick(w);
+    if (towKey >= 0) this.tow(w, towKey);
     for (let o = 0; o < 2; o++) {
       const s = sToday + o * DAY_S;
       const mask = o ? this.maskYesterday : this.maskToday;
@@ -163,6 +215,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
           if (was && !C.capped[key] && this.hasDrawn[key])
             this.lag[key] = Math.max(0, dist - this.drawnS[key]!);
         }
+        if (key === B.key) lim = B.limit(key, lim);
         let at = jump ? lim : this.hold(w, key, lim, step);
         if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
         const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
@@ -184,8 +237,13 @@ export class TransitSystem extends TransitPlace implements SimSystem {
         // its trip is over while it waits at a closure: it ends there (limit() finds its stops)
         C.limit(key, key >> 1, this.dist[key]!, this.drawnS[key]!, 0);
         this.endAtClosure(w, d, key, C.stopA >= 0);
+      } else if (!jump && key === B.key && this.hasDrawn[key]) {
+        // a broken-down tram stays where it stopped past its trip's end, until it is towed off
+        sections += this.place(w, d, key, key >> 1, B.s, false);
+        this.active[n++] = key;
+        continue;
       } else if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
-        const at = this.hold(w, key, this.dist[key]!, step, FINISH_MPS);
+        const at = this.hold(w, key, B.limit(key, this.dist[key]!), step, FINISH_MPS);
         const placed = this.place(w, d, key, key >> 1, at, false);
         sections += placed;
         this.drawnS[key] = at;
@@ -308,6 +366,8 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       railMs: this.railMs,
       jumps: this.jumps,
       closedShapes: this.closed?.cutN ?? 0,
+      breakdowns: this.breakdown.started,
+      brokenCleared: this.breakdown.cleared,
       replaced: this.closed?.replaced ?? 0,
       busesAsked: this.closed?.busesAsked ?? 0,
     };

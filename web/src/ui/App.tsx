@@ -13,6 +13,7 @@ import { Collection, openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
 import { PointToast, type ScenePoint } from './PointToast';
 import { InfoPanel } from './InfoPanel';
+import { EventsPanel } from './EventsPanel';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
 import { LensPanel } from './LensPanel';
@@ -179,6 +180,7 @@ export function App({ state, tier }: Props) {
         aria-label={t('hud.timePanel')}
       >
         {app && <TimeControl app={app} />}
+        {app && <EventsPanel app={app} />}
         <Settings app={app} tier={tier} lang={lang.value} />
       </section>
 

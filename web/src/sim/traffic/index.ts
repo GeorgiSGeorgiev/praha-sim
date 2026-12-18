@@ -28,9 +28,10 @@ import { Signals } from './signals';
 import { senseAhead, Vehicles, collisions } from './vehicles';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
+import { FloodedRoads } from './flooded';
 import { placeVehicles, type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
-import { trafficRows } from './query';
+import { linkInfo, linksNear, nearestRoadFn, trafficRows } from './query';
 import type { EntryCtx } from './entry';
 
 const SUBSTEP_S = 0.25;
@@ -69,6 +70,10 @@ export class TrafficSystem implements SimSystem {
   private stepper: Stepper | null = null;
   /** Closed link stretches and cars turning round at them (closed.ts). */
   closed: ClosedLinks | null = null;
+  /** The street point nearest a spot (world.nearestRoad). */
+  private nearestRoad: SimWorld['nearestRoad'] = null;
+  /** Roads under the flood, closed while it lasts (flooded.ts). */
+  flooded: FloodedRoads | null = null;
   /** Replacement buses for trams and buses stopped by a closure (replace.ts). */
   private replace: ReplacementBuses | null = null;
   /** Vehicles making way for blue lights (corridor.ts). */
@@ -127,66 +132,14 @@ export class TrafficSystem implements SimSystem {
       : null;
   }
 
-  /** Tools (query 'link:<id>'): a link's edge, ends, class and the links leaving its end node. */
+  /** Tools (query 'link:<id>'): query.ts linkInfo. */
   linkInfo(l: number): unknown {
-    const L = this.links;
-    const net = this.net;
-    if (!L || !net || l < 0 || l >= L.n) return null;
-    const end = (m: number) => ({
-      link: m,
-      edge: m >> 1,
-      valid: L.valid[m],
-      cls: L.cls[m],
-      lanes: L.lanes[m],
-      offset0: L.offset0[m],
-      len: Math.round(L.length[m]! * 10) / 10,
-      from: [Math.round(net.nodeX[L.from[m]!]!), Math.round(net.nodeZ[L.from[m]!]!)],
-      to: [Math.round(net.nodeX[L.to[m]!]!), Math.round(net.nodeZ[L.to[m]!]!)],
-      toFlags: net.nodeFlags[L.to[m]!],
-    });
-    const b = L.to[l]!;
-    const out = [];
-    for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) out.push(end(L.outList[k]!));
-    const into = [];
-    for (let k = L.inStart[b]!; k < L.inStart[b + 1]!; k++) into.push(end(L.inList[k]!));
-    // its line over the first and last 16 m: [s, x, z, heading]
-    const pts: number[][] = [];
-    const pt = new Float64Array(5);
-    const len = L.length[l]!;
-    for (const s of [0, 2, 4, 6, 8, 12, 16, len - 16, len - 12, len - 8, len - 6, len - 4, len - 2, len]) {
-      if (s < 0 || s > len) continue;
-      linkPoint(net, L, l, s, 0, 0, pt);
-      pts.push([s, pt[0]!, pt[2]!, pt[3]!].map((v) => Math.round(v * 100) / 100));
-    }
-    return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1], pts };
+    return this.links && this.net ? linkInfo(this.net, this.links, l) : null;
   }
 
-  /**
-   * Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not, as
-   * [link, valid, node, from, to, edge flags, access, lanes].
-   */
+  /** Tools (query 'links-near:x,z,r'): query.ts linksNear. */
   linksNear(x: number, z: number, r: number): unknown {
-    const L = this.links;
-    const net = this.net;
-    if (!L || !net) return null;
-    const out: number[][] = [];
-    for (let l = 0; l < L.n; l++) {
-      for (const nd of [net.edgeFrom[l >> 1]!, net.edgeTo[l >> 1]!])
-        if (Math.hypot(net.nodeX[nd]! - x, net.nodeZ[nd]! - z) < r) {
-          out.push([
-            l,
-            L.valid[l]!,
-            nd,
-            L.from[l]!,
-            L.to[l]!,
-            net.edgeFlags[l >> 1]!,
-            net.access?.[l >> 1] ?? -1,
-            L.lanes[l]!,
-          ]);
-          break;
-        }
-    }
-    return out;
+    return this.links && this.net ? linksNear(this.net, this.links, x, z, r) : null;
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
@@ -242,6 +195,8 @@ export class TrafficSystem implements SimSystem {
         this.logistics = await fetchLogistics(w.data.logistics);
         if (this.window) this.window.mix = new Mix(this.logistics);
         this.response?.setData(this.logistics);
+        w.flood.metro = this.logistics.emergency.metro ?? [];
+        w.flood.rev++;
         this.hourTick = -1000;
       } catch (err) {
         console.warn('logistics data not loaded (default mix)', err);
@@ -266,6 +221,7 @@ export class TrafficSystem implements SimSystem {
     }
     this.junctions = new Junctions(net, links);
     this.signals = new Signals(net, links, this.junctions);
+    this.nearestRoad = nearestRoadFn(net, links);
     this.path = new TurnPath(net, links, this.junctions);
     this.window = new TrafficWindow(net, links, this.demand, budget);
     this.window.mix = new Mix(this.logistics);
@@ -276,6 +232,7 @@ export class TrafficSystem implements SimSystem {
     this.stepper = new Stepper(net, links);
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap);
+    this.flooded = new FloodedRoads(net, links);
     this.replace = new ReplacementBuses(net, links);
     this.corridor = new Corridor(net, links);
     this.sctx = null;
@@ -296,6 +253,9 @@ export class TrafficSystem implements SimSystem {
     }
     let t0 = performance.now();
     this.w = w;
+    // events need the signals and the streets while the clock is paused too (an outage started paused)
+    w.signals = this.signals;
+    w.nearestRoad = this.nearestRoad;
     if (dt > 0) {
       senseAhead(w, this.veh!);
       this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn);
@@ -307,12 +267,12 @@ export class TrafficSystem implements SimSystem {
       // far cars step every farRate-th tick: as rarely as keeps their IDM step ≤ FAR_STEP_MAX_S
       V.farRate = h * 4 <= FAR_STEP_MAX_S ? 4 : h * 2 <= FAR_STEP_MAX_S ? 2 : 1;
       const c = this.stepCtx();
+      this.flooded!.sync(w, this.stepper!.t);
       this.closed!.sync(w, V, this.window);
       this.corridor!.tick(w, V, this.response?.scenes.routes ?? null);
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
       this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
       this.signals!.t = this.stepper!.t;
-      w.signals = this.signals;
     }
     t0 = this.lap(1, t0);
     this.place(w);
@@ -482,6 +442,7 @@ export class TrafficSystem implements SimSystem {
       busesArrived: this.replace?.arrived ?? 0,
       busesDropped: this.replace?.dropped ?? 0,
       closedLinks: this.closed?.closedLinks ?? 0,
+      floodedRoads: this.flooded?.edges ?? 0,
     };
   }
 }

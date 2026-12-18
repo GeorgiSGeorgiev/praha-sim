@@ -4,7 +4,7 @@
 // it, however long). The lights system draws a head at each end (sim/lights.ts).
 import type { NetworkData } from '../data/network';
 import { WALK } from '../data/peds';
-import { GREEN, type Signals } from '../traffic/signals';
+import { GREEN, POWER_DARK, type Signals } from '../traffic/signals';
 
 /** A crossing whose middle lies this close to a controller's centre is signalled (m). */
 const CROSSING_CTRL_M = 30;
@@ -58,6 +58,17 @@ export class CrossingSignals {
   walk(e: number): boolean {
     const q = this.ctrl[e]!;
     if (q < 0) return true;
-    return this.signals.phase(this.signals.ctrlList[q]!, this.group[e]!, this.signals.t) === GREEN;
+    const c = this.signals.ctrlList[q]!;
+    // a dark crossing (a power outage): people cross as at an unsignalled one
+    if (this.signals.unpowered && this.signals.power[c] === POWER_DARK) return true;
+    return this.signals.phase(c, this.group[e]!, this.signals.t) === GREEN;
+  }
+
+  /** Whether crossing e's lights are dark (an outage). */
+  dark(e: number): boolean {
+    const q = this.ctrl[e]!;
+    return (
+      q >= 0 && this.signals.unpowered > 0 && this.signals.power[this.signals.ctrlList[q]!] === POWER_DARK
+    );
   }
 }

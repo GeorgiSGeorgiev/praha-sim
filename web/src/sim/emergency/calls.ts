@@ -5,6 +5,8 @@
 // Plain state shared through the world: no system imports another.
 
 export const CALL_FIRE = 1;
+/** A dark junction in a power outage: a police officer directs the traffic (events/outage.ts). */
+export const CALL_OUTAGE = 2;
 
 export interface Call {
   readonly id: number;
@@ -31,6 +33,8 @@ export interface Call {
   arrived: number[];
   /** Set by the event: help is no longer needed (the units leave, the street opens). */
   ended: boolean;
+  /** The police close the street round the scene once help is there (a fire), or not (an officer). */
+  readonly closeStreet: boolean;
 }
 
 export class Calls {
@@ -39,7 +43,7 @@ export class Calls {
   now = 0;
   private nextId = 1;
 
-  open(type: number, x: number, z: number, kinds: readonly number[], t0: number): Call {
+  open(type: number, x: number, z: number, kinds: readonly number[], t0: number, closeStreet = true): Call {
     const c: Call = {
       id: this.nextId++,
       type,
@@ -55,6 +59,7 @@ export class Calls {
       bestTravel: [],
       arrived: [],
       ended: false,
+      closeStreet,
     };
     this.list.push(c);
     return c;

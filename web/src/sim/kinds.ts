@@ -39,6 +39,9 @@ export const KIND = {
   sigTramGo: 64,
   sigPedRed: 65,
   sigPedGreen: 66,
+  /** M6 outage: dark heads (no lamp lit). */
+  sigCarDark: 67,
+  sigPedDark: 68,
   // M5 working vehicles (the 7.5 t rigid truck is `truck`)
   truck35: 70,
   truck18: 71,
@@ -168,10 +171,12 @@ for (let k = KIND.ped; k < KIND.ped + PED_KINDS; k++) KIND_LOOK[k]!.sprite = 1.3
 for (let k = KIND.sigCarRed; k <= KIND.sigCarGreen; k++) KIND_LOOK[k] = look(0.35, 0.35, 3.6, 0x2a2c2f);
 for (let k = KIND.sigTramStop; k <= KIND.sigTramGo; k++) KIND_LOOK[k] = look(0.35, 0.35, 3.9, 0x2a2c2f);
 for (let k = KIND.sigPedRed; k <= KIND.sigPedGreen; k++) KIND_LOOK[k] = look(0.3, 0.3, 2.9, 0x2a2c2f);
+KIND_LOOK[KIND.sigCarDark] = KIND_LOOK[KIND.sigCarRed]!;
+KIND_LOOK[KIND.sigPedDark] = KIND_LOOK[KIND.sigPedRed]!;
 
 /** Signal heads (fixtures: drawn near only, never an obstacle). */
 export function isSignalKind(kind: number): boolean {
-  return kind >= KIND.sigCarRed && kind <= KIND.sigPedGreen;
+  return kind >= KIND.sigCarRed && kind <= KIND.sigPedDark;
 }
 
 export function kindLook(kind: number): KindLook {

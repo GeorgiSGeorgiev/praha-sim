@@ -2,7 +2,7 @@
 // link nearest a point (the editor's spawn tool).
 import type { SimWorld } from '../world';
 import type { Junctions } from './junctions';
-import type { Links } from './links';
+import { linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
 import type { NetworkData } from '../data/network';
 
@@ -94,4 +94,76 @@ export function trafficRows(w: SimWorld, V: Vehicles, L: Links, J: Junctions): n
     ]);
   }
   return out;
+}
+
+/** Tools (query 'link:<id>'): a link's edge, ends, class and the links leaving its end node. */
+export function linkInfo(net: NetworkData, L: Links, l: number): unknown {
+  if (l < 0 || l >= L.n) return null;
+  const end = (m: number) => ({
+    link: m,
+    edge: m >> 1,
+    valid: L.valid[m],
+    cls: L.cls[m],
+    lanes: L.lanes[m],
+    offset0: L.offset0[m],
+    len: Math.round(L.length[m]! * 10) / 10,
+    from: [Math.round(net.nodeX[L.from[m]!]!), Math.round(net.nodeZ[L.from[m]!]!)],
+    to: [Math.round(net.nodeX[L.to[m]!]!), Math.round(net.nodeZ[L.to[m]!]!)],
+    toFlags: net.nodeFlags[L.to[m]!],
+  });
+  const b = L.to[l]!;
+  const out = [];
+  for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) out.push(end(L.outList[k]!));
+  const into = [];
+  for (let k = L.inStart[b]!; k < L.inStart[b + 1]!; k++) into.push(end(L.inList[k]!));
+  // its line over the first and last 16 m: [s, x, z, heading]
+  const pts: number[][] = [];
+  const pt = new Float64Array(5);
+  const len = L.length[l]!;
+  for (const s of [0, 2, 4, 6, 8, 12, 16, len - 16, len - 12, len - 8, len - 6, len - 4, len - 2, len]) {
+    if (s < 0 || s > len) continue;
+    linkPoint(net, L, l, s, 0, 0, pt);
+    pts.push([s, pt[0]!, pt[2]!, pt[3]!].map((v) => Math.round(v * 100) / 100));
+  }
+  return { ...end(l), out, into, edgeFlags: net.edgeFlags[l >> 1], pts };
+}
+
+/**
+ * Tools (query 'links-near:x,z,r'): links with an end node within r m, valid or not, as
+ * [link, valid, node, from, to, edge flags, access, lanes].
+ */
+export function linksNear(net: NetworkData, L: Links, x: number, z: number, r: number): unknown {
+  const out: number[][] = [];
+  for (let l = 0; l < L.n; l++) {
+    for (const nd of [net.edgeFrom[l >> 1]!, net.edgeTo[l >> 1]!])
+      if (Math.hypot(net.nodeX[nd]! - x, net.nodeZ[nd]! - z) < r) {
+        out.push([
+          l,
+          L.valid[l]!,
+          nd,
+          L.from[l]!,
+          L.to[l]!,
+          net.edgeFlags[l >> 1]!,
+          net.access?.[l >> 1] ?? -1,
+          L.lanes[l]!,
+        ]);
+        break;
+      }
+  }
+  return out;
+}
+
+/** The street point nearest a spot, for events (world.nearestRoad): x, z, link, its lanes. */
+export function nearestRoadFn(net: NetworkData, links: Links): NonNullable<SimWorld['nearestRoad']> {
+  const near = new Float64Array(5);
+  return (x, z, r, out) => {
+    if (!nearestLink(net, links, x, z, r, near)) return false;
+    const l = near[0]!;
+    linkPoint(net, links, l, Math.min(Math.max(near[1]!, 0), links.length[l]!), 0, 0, near);
+    out[0] = near[0]!;
+    out[1] = near[2]!;
+    out[2] = l;
+    out[3] = links.lanes[l]!;
+    return true;
+  };
 }

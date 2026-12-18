@@ -82,7 +82,7 @@ export function stepCall(w: SimWorld, net: NetworkData, L: Links, sc: Scene, t: 
   c.onSite = n;
   c.firstOnSite = first;
   // the police close the street round the scene once help is there
-  if (n > 0 && sc.closure < 0 && !c.ended) {
+  if (n > 0 && sc.closure < 0 && !c.ended && c.closeStreet) {
     const len = L.length[sc.l]!;
     linkPoint(net, L, sc.l, Math.max(0, sc.s - CLOSE_ALONG_M), 0, 0, pt);
     const ax = pt[0]!;

@@ -59,6 +59,10 @@ export interface SimDataUrls {
   logistics?: string;
   /** M6: buildings fires burn in and spread between (pack/sim_fire.py). */
   fire?: string;
+  /** M6: the flood model (pack/sim_flood.py). */
+  flood?: string;
+  /** M6: city events' closures and venues (pack/sim_events.py). */
+  cityEvents?: string;
 }
 
 /** Event kinds (the event list and the effects; M6). */
@@ -96,6 +100,8 @@ export interface SimEvent {
   age: number;
   /** People affected (a fire: residents who leave the building; estimate). */
   people?: number;
+  /** Names it concerns (a flood: the closed metro stations). */
+  names?: string[];
   items: number[];
 }
 
@@ -140,7 +146,21 @@ export type MainToSim =
    * A fire in building `id` (tile attrs id), or the one nearest (x, z). `repairS`: game seconds from
    * the fire being out to the building repaired (tests shorten it).
    */
-  | { t: 'fire'; id?: number; x?: number; z?: number; repairS?: number };
+  | { t: 'fire'; id?: number; x?: number; z?: number; repairS?: number }
+  /**
+   * The river's discharge at Chuchle (m³/s; 0 ends the flood) and the barriers: 'deploy' builds the
+   * mobile sections over the curated time (game time; `deployS` shortens it for tests), 'remove' takes
+   * them down, 'up' puts them up at once.
+   */
+  | { t: 'flood'; q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number }
+  /** A power outage within r m of (x, z) for durationS game s (defaults: events/outage.ts); end: all back. */
+  | { t: 'outage'; x?: number; z?: number; r?: number; durationS?: number; end?: boolean }
+  /** A tram breaks down: the drawn one nearest (x, z); clearS and divertS (game s) shorten it for tests. */
+  | { t: 'tramBreakdown'; x: number; z: number; clearS?: number; divertS?: number }
+  /** A water main bursts under the street nearest (x, z); repairS (game s) shortens it for tests. */
+  | { t: 'waterMain'; x: number; z: number; repairS?: number }
+  /** A city event from events_calendar.yaml (the marathon's closures, a demonstration); end: called off. */
+  | { t: 'cityEvent'; id: string; durationS?: number; end?: boolean };
 
 export interface SimStats {
   tick: number;

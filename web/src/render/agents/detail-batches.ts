@@ -122,6 +122,8 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.sigTramGo, D.sigTram, SIG_GO);
   set(KIND.sigPedRed, D.sigPed, SIG_RED);
   set(KIND.sigPedGreen, D.sigPed, SIG_GO);
+  set(KIND.sigCarDark, D.sigCar, 0);
+  set(KIND.sigPedDark, D.sigPed, 0);
   set(KIND.car, D.car);
   set(KIND.taxi, D.car, OPT_TAXI);
   set(KIND.van, D.van);

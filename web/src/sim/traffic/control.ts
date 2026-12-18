@@ -104,7 +104,7 @@ export function leaderControl(
   const crit = V.wait[i]! > IMPATIENT_S ? GAP_IMPATIENT_S : CRITICAL_GAP_S[tn]!;
   let stop = false;
   let sw = WHY_SIGNAL;
-  if (sig.group[l] !== 255) {
+  if (sig.on(L, l)) {
     stop = toStop > 0 && st !== GREEN && !(st === AMBER && toStop < (v * v) / (2 * IDM.b) + 1);
     // a red-light runner (violations.ts) goes on amber and through a red under RED_GRACE_S old
     if (
@@ -131,10 +131,10 @@ export function leaderControl(
     c.J.entry(l) &&
     toStop > (v * v) / (2 * IDM.bMax) &&
     toEnd < YIELD_ZONE_M &&
-    (sig.group[l] !== 255 || L.cls[l]! <= s.top[l]!) &&
+    (sig.on(L, l) || L.cls[l]! <= s.top[l]!) &&
     // one that waited through the green for a gap goes on the amber, as the oncoming flow stops (a
     // starved left-turner held its lane for minutes and the queue behind it spilled back, M6)
-    !(sig.group[l] !== 255 && st === AMBER && V.wait[i]! > SNEAK_WAIT_S && toStop < 3)
+    !(sig.on(L, l) && st === AMBER && V.wait[i]! > SNEAK_WAIT_S && toStop < 3)
   ) {
     stop = c.J.oncoming(l, s.eta, crit);
     sw = WHY_YIELD;

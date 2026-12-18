@@ -148,9 +148,14 @@ export class LightsSystem implements SimSystem {
 
   private aspect(w: SimWorld, i: number): number {
     const r = this.ref[i]!;
-    if (this.type[i] === PED) return this.peds.xsig!.walk(r) ? KIND.sigPedGreen : KIND.sigPedRed;
+    if (this.type[i] === PED) {
+      const x = this.peds.xsig!;
+      return x.dark(r) ? KIND.sigPedDark : x.walk(r) ? KIND.sigPedGreen : KIND.sigPedRed;
+    }
     if (this.type[i] === TRAM) return this.transit.rail!.go(r) ? KIND.sigTramGo : KIND.sigTramStop;
-    const st = w.signals!.state(this.traffic.links!, r, w.signals!.t);
+    const sig = w.signals!;
+    if (sig.unpowered && !sig.on(this.traffic.links!, r)) return KIND.sigCarDark;
+    const st = sig.state(this.traffic.links!, r, sig.t);
     return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
   }
 

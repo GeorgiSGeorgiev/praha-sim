@@ -4,6 +4,7 @@ import { AgentPool } from './agents';
 import { Closures } from './closures';
 import { Calls } from './emergency/calls';
 import { EventBoard } from './events/board';
+import { FloodState } from './flood-state';
 import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
@@ -24,8 +25,15 @@ export interface SimWorld {
   readonly calls: Calls;
   /** Active events for the main thread (events/board.ts). */
   readonly events: EventBoard;
+  /** The river's discharge and what it floods (flood-state.ts). */
+  readonly flood: FloodState;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
   signals: Signals | null;
+  /**
+   * The street point nearest (x, z) within r m, written to out[0] x and out[1] z, and the link and its
+   * direction's lanes to out[2], out[3]; false when none (set by traffic: events snap to a street).
+   */
+  nearestRoad: ((x: number, z: number, r: number, out: Float64Array) => boolean) | null;
   /** Bumped when the road network is rebuilt (editor road edits): caches built on it start over. */
   netRev: number;
   readonly budget: SimBudget;
@@ -65,7 +73,9 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     closures: new Closures(),
     calls: new Calls(),
     events: new EventBoard(),
+    flood: new FloodState(),
     signals: null,
+    nearestRoad: null,
     netRev: 0,
     budget,
     data,

@@ -2,6 +2,7 @@
 // to a spot 60–100 m away, where they wait; once help is on site onlookers come and stand outside
 // the closed street. When the fire is over they all fade out. Read from the event board once a second
 // (events/board.ts), only for events near the camera; at most a dozen people per event, all estimates.
+// In a power outage, a police officer stands at each dark junction the police have reached.
 import { FLAG_SOURCE, STAGE, EVENT, type SimEvent } from '../protocol';
 import type { PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
@@ -10,7 +11,7 @@ import type { SimWorld } from '../world';
 import { sampleArch } from './archetypes';
 import type { Walkers } from './walkers';
 
-export const ROLE = { none: 0, evacuee: 1, onlooker: 2 } as const;
+export const ROLE = { none: 0, evacuee: 1, onlooker: 2, officer: 3 } as const;
 
 /** Drawn evacuees at most (the event's people estimate can be far more). */
 const MAX_EVACUEES = 10;
@@ -21,6 +22,13 @@ const LOOK_M: readonly [number, number] = [55, 75];
 /** Onlookers come from this far away. */
 const LOOK_FROM_M = 130;
 const EVERY_TICKS = 10;
+/** A city event's crowd drawn at its venue (the real one is thousands), and spectators per route point. */
+const CROWD_MAX = 40;
+const CROWD_M: readonly [number, number] = [4, 45];
+const SPECTATORS = 4;
+const SPECTATE_M: readonly [number, number] = [6, 16];
+/** An officer stands this far from the junction's centre (m), on the walkway at a corner. */
+const OFFICER_M: readonly [number, number] = [6, 14];
 
 export interface GatherHost {
   readonly P: Walkers | null;
@@ -37,12 +45,24 @@ export class Gather {
   evacuees = 0;
   onlookers = 0;
   left = 0;
+  officerCount = 0;
 
   tick(w: SimWorld, h: GatherHost, hour: number): void {
     if (w.tick % EVERY_TICKS !== 0 || (!w.events.size && !this.done.size)) return;
     const P = h.P;
     if (!P || !h.data || !h.links) return;
     for (const e of w.events.rows()) {
+      if (e.kind === EVENT.outage) {
+        this.officers(w, h, e, hour);
+        continue;
+      }
+      if (e.kind === EVENT.marathon || e.kind === EVENT.demonstration) {
+        if (!this.done.has(e.id) && !w.window.farOutside(e.x, e.z)) {
+          this.done.set(e.id, 1);
+          this.crowd(w, h, e, hour);
+        }
+        continue;
+      }
       if (e.kind !== EVENT.fire) continue;
       const bits = this.done.get(e.id) ?? 0;
       if (e.stage === STAGE.over) {
@@ -96,6 +116,77 @@ export class Gather {
       P(h).roleEv[i] = e.id;
       this.evacuees++;
     }
+  }
+
+  /** Outage items: [r, junctions, left s, then x, z, on site per officer]; one person per officer there. */
+  private officers(w: SimWorld, h: GatherHost, e: SimEvent, hour: number): void {
+    const bits = this.done.get(e.id) ?? 0;
+    let b = bits;
+    for (let k = 0; 3 + 3 * k + 2 < e.items.length && k < 8; k++) {
+      const bit = 8 << k;
+      if (b & bit || !e.items[3 + 3 * k + 2]) continue;
+      const x = e.items[3 + 3 * k]!;
+      const z = e.items[3 + 3 * k + 1]!;
+      if (w.window.farOutside(x, z)) continue;
+      b |= bit;
+      if (!nearestLink(h.data!.net, h.links!, x, z, 30, this.pt)) continue;
+      const flags = w.window.hidden(x, z) ? 0 : FLAG_SOURCE;
+      const i = h.spawnAt(w, this.pt[0]!, this.pt[1]!, 1, 0, flags, sampleArch(hour, w.rng.next()));
+      if (i < 0) continue;
+      if (!this.aim(w, h, i, x, z, OFFICER_M)) {
+        h.leave(w, i);
+        continue;
+      }
+      P(h).role[i] = ROLE.officer;
+      P(h).roleEv[i] = e.id;
+      this.officerCount++;
+    }
+    if (b !== bits) this.done.set(e.id, b);
+  }
+
+  /**
+   * A city event's crowd: people standing round the venue, and spectators at the route points in its
+   * items (after the seconds left: x, z pairs). They come from nearby, as onlookers do.
+   */
+  private crowd(w: SimWorld, h: GatherHost, e: SimEvent, hour: number): void {
+    const n = Math.min(CROWD_MAX, e.people ?? 0);
+    for (let k = 0; k < n; k++) this.joinAt(w, h, e, e.x, e.z, CROWD_M, hour);
+    for (let p = 1; p + 1 < e.items.length; p += 2)
+      for (let k = 0; k < SPECTATORS; k++)
+        this.joinAt(w, h, e, e.items[p]!, e.items[p + 1]!, SPECTATE_M, hour);
+  }
+
+  private joinAt(
+    w: SimWorld,
+    h: GatherHost,
+    e: SimEvent,
+    x: number,
+    z: number,
+    r: readonly [number, number],
+    hour: number,
+  ): void {
+    const a = w.rng.next() * Math.PI * 2;
+    const fx = x + Math.cos(a) * (r[1] + 40);
+    const fz = z + Math.sin(a) * (r[1] + 40);
+    if (!nearestLink(h.data!.net, h.links!, fx, fz, 40, this.pt)) return;
+    const flags = w.window.hidden(fx, fz) ? 0 : FLAG_SOURCE;
+    const i = h.spawnAt(
+      w,
+      this.pt[0]!,
+      this.pt[1]!,
+      1,
+      w.rng.next() - 0.5,
+      flags,
+      sampleArch(hour, w.rng.next()),
+    );
+    if (i < 0) return;
+    if (!this.aim(w, h, i, x, z, r)) {
+      h.leave(w, i);
+      return;
+    }
+    P(h).role[i] = ROLE.onlooker;
+    P(h).roleEv[i] = e.id;
+    this.onlookers++;
   }
 
   private gather(w: SimWorld, h: GatherHost, e: SimEvent, hour: number): void {

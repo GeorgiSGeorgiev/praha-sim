@@ -11,6 +11,8 @@ import { CameraRig } from './camera';
 import { standHeight } from './stand';
 import { Agents } from './agents';
 import { FireLayer } from './fx/fire-layer';
+import { FloodLayer } from './fx/flood-layer';
+import { PuddleLayer } from './fx/puddle-layer';
 import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
 import { createInteraction, type Interaction } from './interaction';
 import { MarkerLayer } from './content/markers';
@@ -296,6 +298,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   );
   tiles.onShadowsChanged = () => env.invalidateShadows();
   const fireLayer = new FireLayer(scene, tiles);
+  const puddleLayer = new PuddleLayer(scene, tiles);
+  const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
     interaction.onTile(v);
@@ -329,6 +333,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
+    floodLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
+    puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     tiles.tick(now);
@@ -459,6 +465,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       paintings.dispose();
       agents.dispose();
       fireLayer.dispose();
+      floodLayer.dispose();
+      puddleLayer.dispose();
       disposed = true;
       landmarks?.dispose();
       props?.dispose();

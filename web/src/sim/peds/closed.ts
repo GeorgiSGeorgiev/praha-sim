@@ -1,7 +1,8 @@
 // Walkways inside a closed band (a fire, a flood; sim/closures.ts, CLOSE_PED) are shut: their density
 // is set to 0 while closed (spots.ts), so nobody is placed there, routes into them or picks a goal on
 // them (chooseNext turns back at a dead end), and people already on them turn round and choose a new
-// goal. Run once per change of the closures.
+// goal. Walkways under the flood (sim/flood-state.ts) are shut the same way. Run once per change of
+// the closures or of the flood.
 import { CLOSE_PED } from '../closures';
 import { bandStretches } from '../closure-map';
 import type { PedData } from '../data/peds';
@@ -13,6 +14,7 @@ import type { Walkers } from './walkers';
 
 export class ClosedWalks {
   private rev = 0;
+  private floodRev = 0;
   /** Edges shut now, and their density before. */
   private readonly shut: number[] = [];
   private readonly was: number[] = [];
@@ -46,8 +48,9 @@ export class ClosedWalks {
 
   /** Remaps on a change of the closures; people on a newly shut walkway turn round. */
   sync(w: SimWorld, P: Walkers, newGoal: (i: number) => void): void {
-    if (w.closures.rev === this.rev) return;
+    if (w.closures.rev === this.rev && w.flood.rev === this.floodRev) return;
     this.rev = w.closures.rev;
+    this.floodRev = w.flood.rev;
     for (let k = 0; k < this.shut.length; k++) {
       this.spots.dens[this.shut[k]!] = this.was[k]!;
       this.mark[this.shut[k]!] = 0;
@@ -57,6 +60,10 @@ export class ClosedWalks {
     for (const c of w.closures.list) {
       if (c.modes & CLOSE_PED && c.line.length)
         bandStretches(this.d.net, this.L, c.line, c.hw, this.pt, this.add);
+    }
+    if (w.flood.q > 0 && w.flood.walkQ) {
+      const E = Math.min(w.flood.walkQ.length, this.mark.length);
+      for (let e = 0; e < E; e++) if (w.flood.walkClosed(e)) this.add(2 * e);
     }
     this.closedEdges = this.shut.length;
     if (!this.shut.length) return;

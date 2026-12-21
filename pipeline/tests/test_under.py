@@ -131,3 +131,15 @@ def test_surface_line_beside_a_tunnel_wins():
     _, on_street = hm.tunnel_heights(np.array([[50.0, 0.2]]), ln.KIND_ROAD)
     _, in_tube = hm.tunnel_heights(np.array([[50.0, 1.6]]), ln.KIND_ROAD)
     assert not on_street[0] and in_tube[0]
+
+
+def test_the_approach_to_a_covered_stretch_keeps_the_ground_height():
+    # Vyšehrad (user 2026-12-21): draped by the mouth, trams climbed the rock face of the 10 m height
+    # field; the DEM height holds out to MOUTH_LEVEL_M from the cover, farther out they drape
+    xz = line(12, step=5.0)
+    y = np.full(12, sh.DRAPE, dtype=np.uint16)
+    y[6:] = sh.to_u16(np.full(6, GROUND_M - 20))  # a covered stretch from x 30 m
+    y2, _, st = un.settle(xz, y, np.zeros(12, dtype=np.uint8), flat, join=False)
+    m = metres(y2)
+    assert np.allclose(m[3:6], GROUND_M) and st["mouth"] == 2  # 15 m: 1 grounded + 2 more
+    assert np.isnan(m[:3]).all()

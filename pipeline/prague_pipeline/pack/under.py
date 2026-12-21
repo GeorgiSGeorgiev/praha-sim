@@ -32,6 +32,8 @@ MIN_TRANSIT_RUN_M = 50.0
 # trams in the pilot run through no tunnel, only under railway viaducts and building passages (up to
 # ~90 m under the tracks by Praha hlavní nádraží): they blinked out there (user 2026-12-09)
 MIN_TRAM_RUN_M = 200.0
+# draped vertices this close to a covered stretch keep the ground's (DEM) height (m; past a 10 m cell)
+MOUTH_LEVEL_M = 15.0
 
 Ground = Callable[[np.ndarray], np.ndarray]
 
@@ -61,7 +63,7 @@ def settle(
     runs shorter than `min_run_m` stay on the surface level: those that had no heights drape, the
     others (an underpass) keep theirs."""
     n = len(xz)
-    stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "grounded": 0}
+    stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "grounded": 0, "mouth": 0}
     if n == 0:
         return y_u16, flags, stats
     y = _metres(y_u16)
@@ -112,6 +114,21 @@ def settle(
     if low.any():
         y[low] = g[low]
         stats["grounded"] += int(low.sum())
+    # ... and so do the draped vertices out to MOUTH_LEVEL_M from a covered stretch (ground over the
+    # track): draped there, a vehicle stood on the terrain's 10 m height field, which slopes up the rock
+    # face over the mouth (trams 12-22 m up at Vyšehrad and Muzeum, user 2026-12-21)
+    cover = np.isfinite(y) & (g - y >= COVER_M)
+    if cover.any():
+        for i in np.flatnonzero(cover):
+            for step in (1, -1):
+                k = i + step
+                while 0 <= k < n and abs(cum[k] - cum[i]) <= MOUTH_LEVEL_M:
+                    if np.isfinite(y[k]) and not low[k]:
+                        break
+                    if not np.isfinite(y[k]):
+                        y[k] = g[k]
+                        stats["mouth"] += 1
+                    k += step
     out = np.where(np.isfinite(y), sh.to_u16(np.nan_to_num(y, nan=sh.H_OFFSET_M)), sh.DRAPE)
     return out.astype(np.uint16), f, stats
 

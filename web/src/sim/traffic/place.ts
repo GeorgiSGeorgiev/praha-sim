@@ -116,7 +116,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       c.remove(w, i, false);
       continue;
     }
-    if (stood > STUCK_VISIBLE_S && V.v[i]! < 0.1) {
+    // (a unit held at its stand waits there on purpose: dissolved, the engines at a fire vanished and
+    // came back over and over, M6b Part 4b; one stuck on its way still dissolves and arrives on its timer)
+    if (stood > STUCK_VISIBLE_S && V.v[i]! < 0.1 && !(V.keep[i] && V.hold[i] !== Infinity)) {
       c.counters.stuckVisible++;
       c.remove(w, i, true);
       continue;

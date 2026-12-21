@@ -282,12 +282,50 @@ export class Scenes {
       }
       return;
     }
-    if (!Number.isNaN(u.arrived)) return;
+    if (!Number.isNaN(u.arrived)) {
+      // on site but not drawn (it arrived unseen, or the window dropped it): it fades in at its stand
+      // once the scene can be seen; the engines at a fire spray only from a drawn unit
+      if (seen && sc.type === SCENE_CALL && w.tick % 10 === 0) {
+        this.standIn(w, V, win, owner, sc, u);
+        if (u.vi >= 0 && u.kind === KIND.ladder) this.setKind(w, V, u.vi, KIND.ladderUp);
+      }
+      return;
+    }
     if (!u.planned && seen) this.plan(w, sc, u, t);
     if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
       if (this.send(w, V, win, owner, u)) return;
     }
-    if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) this.arrive(sc, u, t);
+    if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) {
+      // due without a vehicle (lost on the way, or never sent): where the scene can be seen it fades in
+      // at its stand, so a fire is never fought by engines nobody sees (M6b Part 4b: no jets, no ladder)
+      if (seen && sc.type === SCENE_CALL) this.standIn(w, V, win, owner, sc, u);
+      this.arrive(sc, u, t);
+      if (u.vi >= 0 && u.kind === KIND.ladder) this.setKind(w, V, u.vi, KIND.ladderUp);
+    }
+  }
+
+  /** Spawns unit u standing at its stand on the scene's link (fading in); nothing when there is no room. */
+  private standIn(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, sc: Scene, u: Unit): void {
+    const l = sc.l;
+    if (l < 0) return;
+    const len = laneLength(u.kind);
+    const at = standOn(this.L, sc, u, l, len);
+    if (Number.isNaN(at)) return;
+    const lane = carLane0(this.net, this.L, l);
+    if (!win.roomAt(V, l, lane, at, len, len)) return;
+    // not onto a tram standing or passing there (it dissolved again at once: insideTransit)
+    linkPoint(this.net, this.L, l, at - len, 0, 0, this.pt);
+    const h = this.pt[3]!;
+    if (w.obstacles.ahead(this.pt[0]!, this.pt[2]!, h, len + 6, 1.6, 2, -2, -1, -1, -1) < len + 6) return;
+    let vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
+    if (vi < 0 && this.makeRoom?.(w)) vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
+    if (vi < 0) return;
+    u.vi = vi;
+    u.slot = V.slot[vi]!;
+    V.hold[vi] = V.s[vi]!;
+    V.v[vi] = 0;
+    V.blue[vi] = 0;
+    V.keep[vi] = 1;
   }
 
   /** Spawns the unit's vehicle at the start of its route; false when the lane has no room yet. */

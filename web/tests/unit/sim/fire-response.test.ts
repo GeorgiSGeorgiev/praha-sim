@@ -73,13 +73,18 @@ describe('a fire answered by the emergency services', () => {
     const call = w.calls.list[0]!;
     let blueSeen = 0;
     let closedSeen = false;
+    const jetKinds = new Set<number>();
     let t = 0;
     const V = traffic.veh!;
     for (; t < 4000 && !call.ended; t += 0.5) {
       step(0.5);
       if (w.tick % 20 === 0) for (let j = 0; j < V.n; j++) if (V.alive[j] && V.blue[j]) blueSeen++;
       if (w.closures.list.some((c) => c.reason === REASON.fire)) closedSeen = true;
+      // the working engines and the raised ladder spray (render/fx/spray-layer.ts)
+      for (const e of w.events.rows())
+        for (let q = 1; q < (e.jets?.length ?? 0); q += 3) jetKinds.add(e.jets![q]!);
     }
+    expect([...jetKinds]).toEqual(expect.arrayContaining([KIND.fireEngine, KIND.ladder]));
     expect(call.answered).toBe(true);
     expect(call.posts.slice(0, 3)).toEqual(['near', 'near', 'near']);
     expect(call.travel[0]).toBeCloseTo(call.bestTravel[0]!, 6);

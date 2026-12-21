@@ -237,6 +237,8 @@ export class FireSystem implements SimSystem {
     r.evacuated = evac;
     if (!r.shape!.length) this.shapeOf(f, r.shape!);
     this.jets(w, f, r.jets!);
+    this.kindAt = (s) => w.agents.kind[s]!;
+    this.now = w.calls.now;
     r.level = round2(level);
     r.onSite = f.call.onSite;
     r.stage = out ? STAGE.over : f.call.onSite > 0 ? STAGE.onSite : STAGE.reported;
@@ -268,8 +270,10 @@ export class FireSystem implements SimSystem {
       if (kind !== KIND.fireEngine && kind !== KIND.ladder) continue;
       const a = c.arrived[k];
       const slot = c.slots[k] ?? -1;
-      if (slot < 0 || a === undefined || !(w.calls.now - a >= SETUP_S) || w.agents.kind[slot] !== kind)
-        continue;
+      // (a ladder at work is drawn raised: KIND.ladderUp in its slot)
+      const now = w.agents.kind[slot];
+      if (slot < 0 || a === undefined || !(w.calls.now - a >= SETUP_S)) continue;
+      if (now !== kind && !(kind === KIND.ladder && now === KIND.ladderUp)) continue;
       const ux = pos[slot * 4]!;
       const uz = pos[slot * 4 + 2]!;
       let best = -1;
@@ -318,9 +322,16 @@ export class FireSystem implements SimSystem {
         arrived: f.call.arrived,
         onSite: f.call.onSite,
         ended: f.call.ended,
+        // the units' agent slots and the kinds drawn there (-1: none), and the call clock (tools)
+        slots: f.call.slots,
+        slotKinds: f.call.slots.map((s) => (s >= 0 ? this.kindAt(s) : -1)),
+        now: this.now,
       },
     }));
   }
+
+  private kindAt: (slot: number) => number = () => -1;
+  private now = 0;
 }
 
 function clamp01(v: number): number {

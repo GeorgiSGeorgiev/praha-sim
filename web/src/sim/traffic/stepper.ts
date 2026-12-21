@@ -80,7 +80,7 @@ export interface StepCtx {
   parking: Parking | null;
   closed: ClosedLinks;
   entry: EntryCtx;
-  counters: { despawnSink: number };
+  counters: { despawnSink: number; courtesy: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
 

@@ -285,6 +285,61 @@ describe('transit system', () => {
     expect(front()).toBeGreaterThan(last);
   });
 
+  it('never deadlocks a follower whose track claim ran past the tram ahead (Národní, 2026-12-21)', () => {
+    // the leader is trip 1 (09:59), the follower trip 0 (10:00): the follower has the lower key, so the
+    // ring rule (lowest key goes) picked it, and it could not pass the leader's body
+    const d = line();
+    d.tripProfile[1] = 0;
+    d.tripStart[1] = 35940;
+    const w = createWorld(1, { vehicles: 10, peds: 10 }, {}, 200);
+    const sys = new TransitSystem();
+    void sys.init(w, 0);
+    sys.setData(d);
+    w.speed = 1;
+    w.window.set({
+      poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
+      camX: 0,
+      camZ: 0,
+      camY: 300,
+      draw: 9000,
+    });
+    const car = w.agents.spawn(1, KIND.car, 0);
+    w.agents.set(car, 600, 0, 0, 0);
+    // the leader's claims are lost for a while (the claims table was full in a busy view): the
+    // follower's claim then covered the track ahead of the leader
+    const claims = (sys as unknown as { claims: { claim: (...a: number[]) => number; found: number } })
+      .claims;
+    const real = claims.claim.bind(claims);
+    let drop = true;
+    claims.claim = (dd: number, shape: number, key: number, from: number, reach: number, now: number) => {
+      if (drop && key === 2) {
+        claims.found = -1;
+        return Infinity;
+      }
+      return real(dd, shape, key, from, reach, now);
+    };
+    w.time = at(10, 0);
+    for (let i = 0; i < 20; i++) {
+      w.time += 6000;
+      w.obstacles.rebuild();
+      sys.tick(w);
+    }
+    const leaderX = () => {
+      const rows = (sys.query(w) as { trips: number[][] }).trips;
+      const r = rows.find((q) => q[0] === 1)!;
+      return r[2]! - r[5]!; // drawn front: timetable distance minus lag
+    };
+    drop = false;
+    w.agents.despawn(car, false);
+    const x0 = leaderX();
+    for (let i = 0; i < 5; i++) {
+      w.time += 6000;
+      w.obstacles.rebuild();
+      sys.tick(w);
+    }
+    expect(leaderX()).toBeGreaterThan(x0 + 20);
+  });
+
   it('stops for a car crossing its track', () => {
     const { w, sys } = world();
     const car = w.agents.spawn(1, KIND.car, 0);

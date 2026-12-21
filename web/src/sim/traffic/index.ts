@@ -76,6 +76,7 @@ export class TrafficSystem implements SimSystem {
   private makeResponse(w: SimWorld): Response {
     const r = new Response(this.net!, this.links!, w.agents.capacity);
     r.setData(this.logistics);
+    r.scenes.makeRoom = this.evictHidden;
     return r;
   }
   private hourTick = -1000;
@@ -101,6 +102,7 @@ export class TrafficSystem implements SimSystem {
     insideByCarStale: 0,
     farPlaced: 0,
     despawnSink: 0,
+    courtesy: 0,
     despawnOutside: 0,
     stuck: 0,
     stuckVisible: 0,
@@ -336,6 +338,19 @@ export class TrafficSystem implements SimSystem {
   /** A parked car in space k on link l pulls out into the kerb lane (pull-out.ts). */
   private readonly launch = (k: number, l: number, slot: number): boolean =>
     pullOut(this.world!, this.net!, this.links!, this.veh!, this.parking!, this.window!, this.pt, k, l, slot);
+
+  /** Removes one ordinary vehicle out of view (not on a call, not kept), for a unit; false if none. */
+  private readonly evictHidden = (w: SimWorld): boolean => {
+    const V = this.veh!;
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i] || V.blue[i] || V.keep[i]) continue;
+      const slot = V.slot[i]!;
+      if (slot < 0 || !w.window.hidden(w.agents.pos[slot * 4]!, w.agents.pos[slot * 4 + 2]!)) continue;
+      this.remove(w, i, false);
+      return true;
+    }
+    return false;
+  };
 
   remove(w: SimWorld, i: number, fade: boolean): void {
     const V = this.veh!;

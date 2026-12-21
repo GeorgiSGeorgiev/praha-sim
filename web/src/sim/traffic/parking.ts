@@ -5,7 +5,7 @@
 // out of view are filled or emptied to the hour's occupancy (an estimate) without being seen, and
 // parked cars well outside the buffer are dropped.
 import { KIND, kindLook } from '../kinds';
-import { FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
+import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
 import { EDGE_BRIDGE, EDGE_NARROW, EDGE_TUNNEL, type NetworkData } from '../data/network';
@@ -246,8 +246,10 @@ export class Parking {
       w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
       w.agents.flags[slot] = (w.agents.flags[slot]! & FLAG_SOURCE) | (drape ? FLAG_DRAPE : 0);
     }
-    // a car pulling out gets its flags rewritten by the traffic system, which clears this
-    w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_PARKED;
+    // a car pulling out gets its flags rewritten by the traffic system, which clears this; its turn
+    // signal goes off (FLAG_BLINK_L is FLAG_DAMAGED on a parked car: one parked still signalling
+    // left was drawn mud-stained and counted as flooded, 2026-12-21)
+    w.agents.flags[slot] = (w.agents.flags[slot]! & ~(FLAG_BLINK_L | FLAG_BLINK_R)) | FLAG_PARKED;
     this.occAt[k] = this.occN;
     this.occ[this.occN++] = k;
     this.parked++;

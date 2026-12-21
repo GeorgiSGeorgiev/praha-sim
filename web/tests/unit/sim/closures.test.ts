@@ -6,6 +6,7 @@ import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { CLOSE_CAR, REASON } from '../../../src/sim/closures';
 import { KIND } from '../../../src/sim/kinds';
 import { EDGE_ONEWAY } from '../../../src/sim/data/network';
+import { CLOSED_STOP_M } from '../../../src/sim/traffic/closed';
 
 function setup(seed: number, oneWay = -1) {
   const net = grid(8, 250);
@@ -50,11 +51,14 @@ describe('closures', () => {
       for (let l = 0; l < L.n; l++) if (C.b0[l] !== Infinity) closed.push(l);
       expect(closed.length).toBe(2);
       const V = sys.veh!;
-      // the cars short of the stretch now (they must turn or drive on out of it)
+      // the cars short of the stretch now that can still stop before it (they must turn round)
       const before = new Map<number, number>();
       for (let i = 0; i < V.n; i++) {
         if (!V.alive[i] || !closed.includes(V.link[i]!)) continue;
-        if (V.s[i]! < C.b0[V.link[i]!]!) before.set(w.agents.id[V.slot[i]!]!, V.link[i]!);
+        // (closed.ts stops cars CLOSED_STOP_M short of it; one nearer, or that cannot stop there any
+        // more braking hard, is already as good as in it and drives out)
+        if (V.s[i]! + (V.v[i]! * V.v[i]!) / (2 * 6) < C.b0[V.link[i]!]! - CLOSED_STOP_M + 0.5)
+          before.set(w.agents.id[V.slot[i]!]!, V.link[i]!);
       }
       let entered = 0;
       let crossed = 0;

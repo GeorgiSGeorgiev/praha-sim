@@ -26,6 +26,8 @@ class Table {
   readonly head = new Float32Array(SIZE);
   readonly used = new Int32Array(SIZE);
   n = 0;
+  /** Claims not recorded because the table was full (stats). */
+  dropped = 0;
 
   clear(): void {
     for (let k = 0; k < this.n; k++) this.cell[this.used[k]!] = EMPTY;
@@ -44,7 +46,10 @@ class Table {
   }
 
   put(c: number, owner: number, since: number, head: number): void {
-    if (this.n >= SIZE / 2) return; // full enough: no more claims this tick
+    if (this.n >= SIZE / 2) {
+      this.dropped++; // full enough: no more claims this tick
+      return;
+    }
     let h = Math.imul(c, 0x9e3779b1) >>> 18;
     for (let p = 0; p < SIZE; p++, h = (h + 1) & MASK) {
       const v = this.cell[h]!;
@@ -66,6 +71,11 @@ export class TrackClaims {
   private cur = new Table();
   private readonly pt = new Float64Array(5);
   private readonly cursor = new ShapeCursor();
+  /** Claims dropped by a full table so far (stats: a missed claim can let a follower claim past). */
+  get dropped(): number {
+    return this.prev.dropped + this.cur.dropped;
+  }
+
   /** The trip key whose claim stopped the last claim() call (−1 none). */
   found = -1;
 

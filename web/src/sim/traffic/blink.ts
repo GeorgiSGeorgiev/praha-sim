@@ -5,12 +5,13 @@
 // - inside a junction or its turn curve: kept as it was set before the node;
 // - turning round at a closure, or standing at one about to: left;
 // - away from its lane's centre (pulling out of a kerb space, changing lane, stepping round): towards the lane;
-// - within BLINK_M of a junction where it turns: left or right (a U-turn there: left);
+// - within BLINK_M of a junction where it turns: left or right (a U-turn there: left); a node where
+//   the road only bends is no junction;
 // - else off.
 import { FLAG_BLINK_L, FLAG_BLINK_R } from '../protocol';
 import type { SimWorld } from '../world';
 import type { ClosedLinks } from './closed';
-import { TURN_BACK, TURN_LEFT, TURN_RIGHT, type Junctions } from './junctions';
+import { TURN_BACK, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT, type Junctions } from './junctions';
 import { LANE_W, type Links } from './links';
 import { WHY_CLOSED, type Vehicles } from './vehicles';
 
@@ -35,9 +36,18 @@ export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, close
       if (Math.abs(off) > ACROSS_M) b = off < 0 ? FLAG_BLINK_L : FLAG_BLINK_R;
       else {
         const n = V.next[i]!;
-        if (n >= 0 && L.length[l]! - V.s[i]! < BLINK_M) {
-          const m = J.internal(n) && V.next2[i]! >= 0 ? V.next2[i]! : n;
-          const t = J.turn(l, m);
+        const toEnd = L.length[l]! - V.s[i]!;
+        if (n >= 0 && toEnd < BLINK_M) {
+          // only at a junction (a node where the road merely bends is no turn: user 2026-12-21, cars
+          // blinked on curves); a junction just past a short link ahead is signalled already now
+          let a = l;
+          let m = n;
+          if (!J.isJunction[L.to[l]!]) {
+            const n2 = V.next2[i]!;
+            a = n2 >= 0 && toEnd + L.length[n]! < BLINK_M && J.isJunction[L.to[n]!] ? n : -1;
+            m = n2;
+          } else if (J.internal(n) && V.next2[i]! >= 0) m = V.next2[i]!;
+          const t = a >= 0 && m >= 0 ? J.turn(a, m) : TURN_STRAIGHT;
           b = t === TURN_LEFT || t === TURN_BACK ? FLAG_BLINK_L : t === TURN_RIGHT ? FLAG_BLINK_R : 0;
         }
       }

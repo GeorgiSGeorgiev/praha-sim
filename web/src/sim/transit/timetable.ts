@@ -158,6 +158,9 @@ export class ShapeCursor {
   }
 }
 
+/** A segment this long or shorter with a height at one end only takes that height (m). */
+const RAMP_HOLD_M = 10;
+
 /** shapePoint on segment i..i+1. */
 function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array): void {
   const len = d.sd[i + 1]! - d.sd[i]!;
@@ -168,8 +171,20 @@ function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array
   out[2] = d.sz[i]! + dz * f;
   const y0 = d.sy[i]!;
   const y1 = d.sy[i + 1]!;
-  // a height only where both ends have one (deck, tunnel); a ramp end drapes onto the terrain
-  out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * Math.min(Math.max(f, 0), 1);
+  // a height where both ends have one (deck, tunnel). A short segment with one: the pipeline gave the
+  // draped neighbour of a deck or tunnel end the ground's height (pack/under.py), so that height holds
+  // for it. Draped instead, a tram at a portal stood on the coarse drawn terrain of the rock face over
+  // the mouth, 20 m up (Vyšehrad, user 2026-12-21: "they climb the hill before disappearing").
+  const n0 = Number.isNaN(y0);
+  const n1 = Number.isNaN(y1);
+  out[1] =
+    !n0 && !n1
+      ? y0 + (y1 - y0) * Math.min(Math.max(f, 0), 1)
+      : n0 === n1 || len > RAMP_HOLD_M
+        ? NaN
+        : n0
+          ? y1
+          : y0;
   out[3] = Math.atan2(dz, dx);
   out[4] =
     ((d.svf[i]! | d.svf[i + 1]!) & VF_UNDERGROUND ? PT_UNDER : 0) |

@@ -327,6 +327,8 @@ export class PedSystem extends PedPopulate implements SimSystem {
         Math.round(P.asideX[i]! * 100) / 100,
         Math.round(P.asideZ[i]! * 100) / 100,
         Math.round(P.waitT[i]! * 10) / 10,
+        P.link[i]!,
+        P.role[i]!,
       ]);
     }
     return out;

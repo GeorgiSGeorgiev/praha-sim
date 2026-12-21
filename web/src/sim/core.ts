@@ -96,6 +96,18 @@ export class SimCore {
         const [x, z, r] = msg.what.slice(11).split(',').map(Number);
         return [{ t: 'query', id: msg.id, result: tr?.linksNear?.(x!, z!, r ?? 20) ?? null }];
       }
+      if (msg.what.startsWith('shape-near:')) {
+        const tr = this.systems.find((s) => s.name === 'transit') as
+          { shapeNear?: (x: number, z: number, r: number) => unknown } | undefined;
+        const [x, z, r] = msg.what.slice(11).split(',').map(Number);
+        return [{ t: 'query', id: msg.id, result: tr?.shapeNear?.(x!, z!, r ?? 30) ?? null }];
+      }
+      if (msg.what.startsWith('kinks')) {
+        // zig-zags in transit shapes (tools): 'kinks' trams, 'kinks:<mode>' another mode
+        const tr = this.systems.find((s) => s.name === 'transit') as
+          { kinks?: (m: number) => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.kinks?.(Number(msg.what.split(':')[1] ?? 0)) ?? null }];
+      }
       if (msg.what.startsWith('link:')) {
         // a road link's ends and the links leaving its end node (tools: why a car stops or vanishes)
         const tr = this.systems.find((s) => s.name === 'traffic') as

@@ -58,4 +58,38 @@ describe('turn signals', () => {
     expect(right).toBeGreaterThan(5);
     expect(wrong).toBe(0);
   });
+
+  it('lets a left-turner with a queue behind it take a short gap, the oncoming driver waiting (2026-12-21)', () => {
+    const w = createWorld(5, { vehicles: 900, peds: 0 }, {}, 2000);
+    const traffic = new TrafficSystem();
+    void traffic.init(w, 0);
+    traffic.setNetwork(grid(), 900);
+    w.window.set({
+      poly: [300, 300, 700, 300, 700, 700, 300, 700],
+      camX: 500,
+      camZ: 500,
+      camY: 400,
+      draw: 600,
+    });
+    w.time = Date.UTC(2026, 11, 2, 7, 0);
+    w.speed = 1;
+    const waits = new Map<number, number>();
+    for (let k = 0; k < 3000; k++) {
+      w.tick++;
+      w.dt = 0.1;
+      w.time += 100;
+      traffic.tick(w, 0.1);
+      w.agents.endTick(FLAG_SOURCE);
+      const V = traffic.veh!;
+      const J = traffic.junctionData!;
+      for (let i = 0; i < V.n; i++)
+        if (V.alive[i] && V.why[i] === 3 && V.next[i]! >= 0 && J.turn(V.link[i]!, V.next[i]!) === TURN_LEFT)
+          waits.set(w.agents.id[V.slot[i]!]!, Math.max(waits.get(w.agents.id[V.slot[i]!]!) ?? 0, V.wait[i]!));
+    }
+    const st = traffic.stats() as { courtesy: number };
+    // (on this grid the effect is small: left-turners held over 30 s went from 10 to 8 of about 100,
+    // most long waits there are at lights and give-way lines, not for the oncoming flow)
+    expect([...waits.values()].filter((x) => x > 30).length).toBeLessThanOrEqual(10);
+    expect(st.courtesy).toBeGreaterThan(0);
+  }, 30_000); // 3000 ticks of 900 vehicles: about 2 s alone, over 5 s beside other runs
 });

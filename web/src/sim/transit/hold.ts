@@ -19,6 +19,7 @@ import {
   CLAIM_CLEAR_M,
   RING_TICKS,
   CATCH_UP_MPS,
+  BOX_M,
   TransitState,
 } from './state';
 
@@ -61,8 +62,34 @@ export abstract class TransitHold extends TransitState {
       CLAIM_MAX_M,
       Math.max(look, CLAIM_MIN_M + (Math.max(adv, 0) / Math.max(gameStep, 0.05)) * CLAIM_S),
     );
-    const claimGap = this.claims.claim(d0, shape, key, last, reach, w.tick);
-    const claimBy = this.claims.found;
+    // ... but never past a tram or bus ahead on its own track: a follower lagging its timetable claimed
+    // 160 m through the tram in front, which then waited for that claim while the follower waited for
+    // its body, for good (Národní třída, user 2026-12-21)
+    const lvl0 = w.agents.level[s0]!;
+    const ahead0 = pathAhead(
+      w,
+      d0,
+      shape,
+      last,
+      reach,
+      w.obstacles.halfW[s0]!,
+      2 * w.obstacles.half[s0]!,
+      2,
+      -0.8,
+      s0,
+      -1,
+      -1,
+      lvl0,
+      this.pa,
+      this.pb,
+    );
+    const claimGap = this.claims.claim(d0, shape, key, last, Math.min(reach, Math.max(1, ahead0)), w.tick);
+    let claimBy = this.claims.found;
+    // a claim by a trip held by this one's body (a ring of two left by a jump or a spawn): ignored
+    // after RING_TICKS, as the tram held by the claim is the one that can move
+    const claimRing =
+      claimBy >= 0 && this.heldT[key]! >= RING_TICKS && this.sectionKey(this.heldBy[claimBy]!) === key;
+    if (claimRing) claimBy = -1;
     if (adv > 0) {
       const pos = w.agents.pos;
       const h = pos[s0 * 4 + 3]!;
@@ -133,20 +160,61 @@ export abstract class TransitHold extends TransitState {
       // metro run on their own signals, which the timetable already keeps)
       // A light turning red too near to stop for even braking hard is driven through, as on amber
       let body = by >= 0;
+      let why = by >= 0 ? 1 : 4;
       if (this.rail && mode === MODE.tram) {
         const red = this.rail.redAhead(shape, last, look) + MIN_GAP_M;
         if (red < gap && !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M)) {
           body = false;
           gap = red;
           by = -2;
+          why = 2;
+        }
+      }
+      // ... and on green it enters the junction only with room beyond it for the whole tram: a queue
+      // behind a red further on reached back through a junction, the last tram stood across it and the
+      // cross traffic, waiting for it, locked the junction for good (I. P. Pavlova, user 2026-12-21)
+      if (this.rail && mode === MODE.tram && by !== -2) {
+        const line = this.rail.lineAhead(shape, last, look);
+        if (line < gap && line > 0.5) {
+          let len = 0;
+          for (let k = 0; k < MAX_SECTIONS; k++) {
+            const sl = this.slots[key * MAX_SECTIONS + k]!;
+            if (sl >= 0) len += 2 * w.obstacles.half[sl]! + 1;
+          }
+          const need = BOX_M + len + MIN_GAP_M;
+          const beyond = pathAhead(
+            w,
+            d0,
+            shape,
+            last + line,
+            need,
+            halfW,
+            secLen,
+            3,
+            0.5,
+            s0,
+            -1,
+            -1,
+            lvl,
+            pa,
+            pb,
+          );
+          if (beyond < need && !(phys && (v0 * v0) / (2 * emergency) > line)) {
+            body = false;
+            gap = line + MIN_GAP_M;
+            by = w.obstacles.found;
+            why = 5;
+            this.boxWaits++;
+          }
         }
       }
       // another vehicle has the track space ahead (a merge or a crossing): wait short of it
       // ... and it never moves past the track it claimed
-      if (!ring && Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M < gap) {
+      if (!ring && !claimRing && Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M < gap) {
         gap = Math.min(claimGap, reach) + MIN_GAP_M - CLAIM_CLEAR_M;
         by = claimBy >= 0 ? this.slots[claimBy * MAX_SECTIONS]! : -1;
         body = false;
+        why = 3;
       }
       const room = Math.max(0, gap - MIN_GAP_M);
       // no farther than lets it still stop short at its service braking: it slows down early
@@ -173,7 +241,10 @@ export abstract class TransitHold extends TransitState {
         this.heldT[key] = room < 0.05 ? this.heldT[key]! + 1 : 0;
         this.waitAll(w, key, room < 0.05 && by >= 0 ? by : -1);
         this.heldBy[key] = by;
+        this.holdWhy[key] = why;
+        this.lost[why] = this.lost[why]! + (adv - step);
       } else {
+        this.holdWhy[key] = 0;
         this.heldS[key] = 0;
         this.heldT[key] = 0;
         this.waitAll(w, key, -1);

@@ -32,6 +32,8 @@ export const RAIL_SAMPLES_PER_TICK = 10000;
  * long: at Malostranská eight trams in two queues held each other for minutes (user 2026-12-17).
  */
 export const RING_TICKS = 30;
+/** A tram enters a signalled junction only with this much free track past its stop line plus its length (m; the box, an estimate). */
+export const BOX_M = 18;
 export const RING_MAX = 32;
 /** Catch-up speed above the timetable once the way is clear (m per game second). */
 export const CATCH_UP_MPS = 3;
@@ -90,6 +92,12 @@ export abstract class TransitState {
   protected heldT = new Int32Array(0);
   /** Per trip key: what held it last (agent slot; -2 a red light; -1 nothing), for the tools. */
   protected heldBy = new Int32Array(0);
+  /** Why it was held last (tools): 0 free, 1 a body, 2 red, 3 a claim, 4 braking only, 5 no room past a junction. */
+  protected holdWhy = new Uint8Array(0);
+  /** Metres of timetable lost while held, by holdWhy (tools: stats lostBody, lostRed, lostClaim, lostBrake). */
+  readonly lost = new Float64Array(6);
+  /** Ticks trams waited at a stop line for room beyond the junction (stats). */
+  protected boxWaits = 0;
   /** Per agent slot: the trip key whose section it was given to (check slots[] before trusting it). */
   protected keyOf = new Int32Array(0);
   protected held = 0;

@@ -7,8 +7,13 @@
 // stops and timetables) are left as they are: the path changes by a few metres, its length hardly.
 import { MODE, type TransitData } from '../data/transit';
 
-/** Half the kernel width along the shape (m), per mode. */
-const WINDOW_M: Partial<Record<number, number>> = { [MODE.rail]: 30, [MODE.metro]: 15 };
+/**
+ * Half the kernel width along the shape (m), per mode. Trams (user 2026-12-21: wagons swayed left and
+ * right while the front ran straight, rear ones fell behind and caught up): their shapes step sideways
+ * by up to 2 m over a few metres where snapping changed segment (230 such places in the pilot,
+ * simQuery('kinks')); 5 m smooths those and moves a real curve of 20 m radius by about 0.1 m.
+ */
+const WINDOW_M: Partial<Record<number, number>> = { [MODE.rail]: 30, [MODE.metro]: 15, [MODE.tram]: 5 };
 
 /** Mode of the routes run on each shape (-1: no trip uses it). */
 export function shapeModes(d: TransitData): Int16Array {
@@ -21,7 +26,7 @@ export function shapeModes(d: TransitData): Int16Array {
   return mode;
 }
 
-/** Smooth the train and metro shapes in place (x and z; heights and distances unchanged). */
+/** Smooth the train, metro and tram shapes in place (x and z; heights and distances unchanged). */
 export function smoothRailShapes(d: TransitData): void {
   const mode = shapeModes(d);
   const tmp = { buf: new Float64Array(0) };

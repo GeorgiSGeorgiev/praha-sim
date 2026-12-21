@@ -39,6 +39,16 @@ const IMPATIENT_S = 20;
 const GAP_IMPATIENT_S = 3;
 /** A vehicle held this long (s) short of a dead end turns in there anyway (it fades). */
 const DEAD_END_WAIT_S = 3;
+/**
+ * Courtesy (user 2026-12-21: "if there is a lot of traffic behind the turning vehicle, the oncoming
+ * vehicles will let it turn"): a left-turner held by oncoming traffic for COURTESY_ASK_S with at least
+ * COURTESY_QUEUE vehicles behind it takes the short gap an impatient driver takes, in about COURTESY_SHARE of the
+ * tries (one try per COURTESY_ASK_S; estimates): the oncoming driver then waits for it at the box.
+ */
+const COURTESY_ASK_S = 6;
+const COURTESY_QUEUE = 2;
+const COURTESY_SHARE = 0.6;
+const COURTESY_GAP_S = GAP_IMPATIENT_S; // (what an impatient driver takes, safe for the oncoming to stop)
 /** A left-turner waiting at the line this long (s) clears on the amber. */
 const SNEAK_WAIT_S = 5;
 export const MAX_WAIT_S = 15;
@@ -136,8 +146,18 @@ export function leaderControl(
     // starved left-turner held its lane for minutes and the queue behind it spilled back, M6)
     !(sig.on(L, l) && st === AMBER && V.wait[i]! > SNEAK_WAIT_S && toStop < 3)
   ) {
-    stop = c.J.oncoming(l, s.eta, crit);
+    // courtesy: held this long with a queue behind it, it takes a short gap, and the oncoming driver
+    // lets it go (it holds the junction box once it moves in: the oncoming car waits for it there)
+    const n = V.next[i]!;
+    const kind =
+      V.wait[i]! > COURTESY_ASK_S &&
+      n >= 0 &&
+      followers(c, l, i) >= COURTESY_QUEUE &&
+      roomBeyond(c.entry, w, i, n) &&
+      courteous(w.agents.id[V.slot[i]!]! + Math.floor(V.wait[i]! / COURTESY_ASK_S));
+    stop = c.J.oncoming(l, s.eta, kind ? COURTESY_GAP_S : crit);
     sw = WHY_YIELD;
+    if (kind && !stop && c.J.oncoming(l, s.eta, crit)) c.counters.courtesy++;
   }
   // blue lights (§41): at a red light or a give-way line it slows to BLUE_ENTRY_V and goes on when
   // the junction box is free for its movement (it holds the box from BLUE_RESERVE_M out)
@@ -265,4 +285,15 @@ export function leaderControl(
   out.vl = vl;
   out.why = why;
   out.ws = ws;
+}
+
+/** Vehicles behind lane leader i in its lane of link l. */
+function followers(c: StepCtx, l: number, i: number): number {
+  const k = c.L.laneBase[l]! + c.V.lane[i]!;
+  return c.V.laneStart[k + 1]! - c.V.laneStart[k]! - 1;
+}
+
+/** A stable share of approaches (by the turner's agent id and the link) let a waiting left-turner go. */
+function courteous(id: number): boolean {
+  return ((Math.imul(id, 0x9e3779b1) >>> 8) % 1000) / 1000 < COURTESY_SHARE;
 }

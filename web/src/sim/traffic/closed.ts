@@ -12,9 +12,12 @@ import { linkPoint, type Links } from './links';
 import type { Parking } from './parking';
 import { WHY_AHEAD, WHY_CAR, WHY_CLOSED, WHY_LEADER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
+import { IDM } from './idm';
 
 /** Cars stop this far (m) short of a closed stretch (room for the U-turn's swing). */
 export const CLOSED_STOP_M = 3;
+/** Slower than this (m/s), a car behind where a turning car ends is standing, not coming up. */
+const STANDING_V = 0.3;
 /** A car standing this long (s) at a closure, or queued behind one, turns round. */
 const UTURN_WAIT_S = 4;
 /** On a one-way street, after standing this long (s) the police wave it back out (estimate). */
@@ -205,21 +208,30 @@ export class ClosedLinks {
       if (this.b0[r] !== Infinity && sEnd >= this.b0[r]! - CLOSED_STOP_M && sEnd - len <= this.b1[r]!)
         continue;
       // (room from well behind where it ends, so cars coming up can stop, to a little ahead)
-      if (
-        !win.roomAt(
-          V,
-          r,
-          0,
-          sEnd + (ROOM_AHEAD_M - ROOM_BEHIND_M) / 2,
-          len,
-          (ROOM_AHEAD_M + ROOM_BEHIND_M) / 2,
-        )
-      )
-        continue;
+      if (!this.roomToTurn(V, r, sEnd, len)) continue;
       this.start(w, V, i, r, sEnd, t);
       turning = true;
     }
     this.anyTurning = turning;
+  }
+
+  /**
+   * Room on lane 0 of link r for a car turning in with its front at sEnd: nothing from its rear to
+   * ROOM_AHEAD_M ahead, and nothing coming up from ROOM_BEHIND_M behind. A car standing back there is
+   * not coming: both ways closed, the cars stopped on either side needed that room on the other side,
+   * where the others stood, and nobody ever turned round (M6b, 2026-12-21).
+   */
+  private roomToTurn(V: Vehicles, r: number, sEnd: number, len: number): boolean {
+    const key = this.L.laneBase[r]!;
+    for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
+      const j = V.order[q]!;
+      const front = V.s[j]!;
+      const rear = front - V.len[j]!;
+      if (rear > sEnd + ROOM_AHEAD_M || front < sEnd - ROOM_BEHIND_M) continue;
+      if (front < sEnd - len - IDM.s0 && V.v[j]! < STANDING_V) continue; // standing well behind
+      return false;
+    }
+    return true;
   }
 
   private anyTurning = false;

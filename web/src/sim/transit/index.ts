@@ -12,6 +12,7 @@ import type { SimSystem, SimWorld } from '../world';
 import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
+import { shapeKinks, shapeNear } from './kinks';
 import { RailSignals } from './rail-signals';
 import { TransitPlace } from './placing';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
@@ -50,6 +51,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     this.heldT = new Int32Array(keys);
     this.vel = new Float32Array(keys);
     this.heldBy = new Int32Array(keys).fill(-1);
+    this.holdWhy = new Uint8Array(keys);
     this.activeN = 0;
     this.closed = new TransitClosed(d);
   }
@@ -301,6 +303,16 @@ export class TransitSystem extends TransitPlace implements SimSystem {
   /** Ticks a finished trip drove on past its last stop (runOut), for stats. */
   private ranOut = 0;
 
+  /** Zig-zags in the shapes of one mode (tools: simQuery('kinks:<mode>')). */
+  kinks(mode: number): unknown {
+    return this.data ? shapeKinks(this.data, mode) : null;
+  }
+
+  /** Shape vertices near a point (tools: simQuery('shape-near:x,z,r')). */
+  shapeNear(x: number, z: number, r: number): unknown {
+    return this.data ? shapeNear(this.data, x, z, r) : null;
+  }
+
   query(w: SimWorld): unknown {
     const d = this.data;
     if (!d) return null;
@@ -341,6 +353,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
         this.ringLeader(k) ? 1 : 0,
         this.drawnS[k]!,
         this.vel[k]!,
+        this.holdWhy[k]!,
       ]),
       // drawn head section per trip: [head slot, x, z, heading]
       drawn: trips.map((r) => {
@@ -365,6 +378,13 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       entered: this.entered,
       railMs: this.railMs,
       jumps: this.jumps,
+      claimsDropped: this.claims.dropped,
+      lostBody: Math.round(this.lost[1]!),
+      lostRed: Math.round(this.lost[2]!),
+      lostClaim: Math.round(this.lost[3]!),
+      lostBrake: Math.round(this.lost[4]!),
+      lostBox: Math.round(this.lost[5]!),
+      boxWaits: this.boxWaits,
       closedShapes: this.closed?.cutN ?? 0,
       breakdowns: this.breakdown.started,
       brokenCleared: this.breakdown.cleared,

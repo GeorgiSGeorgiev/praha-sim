@@ -24,6 +24,9 @@ import { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit }
 export { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit };
 
 /** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
+/** A unit entering from a hidden link tries this much further back each time its spot is taken (m). */
+const SEND_BACK_M = 15;
+const SEEN_BACK_M = 45;
 const POLICE_DISPATCH_S = 90;
 const TOW_DISPATCH_S = 600;
 const UNIT_SPEED = 9;
@@ -75,6 +78,9 @@ export class Scenes {
   ) {
     this.routes = new Routes(capacity);
   }
+
+  /** Frees a vehicle slot for a unit when the pool is full (set by the traffic system). */
+  makeRoom: ((w: SimWorld) => boolean) | null = null;
 
   /** Opens a scene at vehicle i's place, holding the vehicles in `vis` there. */
   open(w: SimWorld, V: Vehicles, win: TrafficWindow, type: number, vis: number[], t: number): Scene {
@@ -290,21 +296,24 @@ export class Scenes {
     const L = this.L;
     const lane = carLane0(this.net, L, l);
     const len = laneLength(u.kind);
-    const s = Math.min(Math.max(u.startS, len), L.length[l]!);
-    if (!win.roomAt(V, l, lane, s, len, 8)) return false;
+    let s = Math.min(Math.max(u.startS, len), L.length[l]!);
+    // further back along its first link when that spot is queued (a station door by a junction: the
+    // cars waiting there kept a police car in until it was due, and it arrived unseen); out of a
+    // door it fades in at most SEEN_BACK_M from it
+    const s0 = s;
+    while (!win.roomAt(V, l, lane, s, len, 8)) {
+      if (s - SEND_BACK_M < len || (u.startSeen && s0 - s + SEND_BACK_M > SEEN_BACK_M)) return false;
+      s -= SEND_BACK_M;
+    }
     // out of its station's door (fading in where it can be seen), or in from a hidden link
-    const vi = win.spawnAt(
-      w,
-      V,
-      owner,
-      u.kind,
-      l,
-      lane,
-      s,
-      u.startSeen ? 0 : 6,
-      u.startSeen ? FLAG_SOURCE : 0,
-    );
-    if (vi < 0) return false;
+    let vi = win.spawnAt(w, V, owner, u.kind, l, lane, s, u.startSeen ? 0 : 6, u.startSeen ? FLAG_SOURCE : 0);
+    // a full pool never keeps a unit in: an ordinary car out of view makes room (traffic/index.ts)
+    const vj =
+      vi < 0 && this.makeRoom?.(w)
+        ? win.spawnAt(w, V, owner, u.kind, l, lane, s, u.startSeen ? 0 : 6, u.startSeen ? FLAG_SOURCE : 0)
+        : vi;
+    if (vj < 0) return false;
+    vi = vj;
     u.vi = vi;
     u.slot = V.slot[vi]!;
     V.v0f[vi] = 1.2;

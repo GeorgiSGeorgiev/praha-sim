@@ -190,6 +190,16 @@ export class RailSignals {
     return this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t) === GREEN;
   }
 
+  /** Distance from `front` along shape `sh` to the first stop line ahead within `range`, any colour. */
+  lineAhead(sh: number, front: number, range: number): number {
+    for (let i = this.start[sh]!; i < this.start[sh + 1]!; i++) {
+      const gap = this.s[i]! - front;
+      if (gap < 0) continue;
+      return gap > range ? Infinity : gap;
+    }
+    return Infinity;
+  }
+
   /**
    * Distance from a tram front at `front` along shape `sh` to the first stop line ahead within `range`
    * that is not green (amber when it is still far enough to stop), or Infinity.

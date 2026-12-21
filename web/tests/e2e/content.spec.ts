@@ -96,8 +96,11 @@ test.describe('content', () => {
       (v) => (window as unknown as { __praha: Praha }).__praha.look(v!.x, v!.z, 220, 90, 45),
       wall,
     );
-    const toast = page.locator('.toast');
-    await expect(toast).toContainText('Street art found', { timeout: 60_000 });
+    // the find is read from the stored finds, not the notice (a transient toast: it came and went
+    // between polls on CI, run 50913455647; CLAUDE.md testing notes)
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('found.streetArt') ?? ''), { timeout: 90_000 })
+      .toContain('lennon-wall');
     const collection = page.getByRole('button', { name: /^Collection/ });
     await collection.click();
     await expect(page.getByRole('heading', { name: /Street-art gallery 1\/\d+/ })).toBeVisible();

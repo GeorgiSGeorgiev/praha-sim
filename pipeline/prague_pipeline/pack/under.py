@@ -58,9 +58,10 @@ def settle(
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """(heights, flags, counts) of one polyline with its underground runs joined, checked against the
     ground and its height runs brought down to the ground at their draped neighbours. Underground
-    runs shorter than `min_run_m` stay on the surface level (keeping their heights)."""
+    runs shorter than `min_run_m` stay on the surface level: those that had no heights drape, the
+    others (an underpass) keep theirs."""
     n = len(xz)
-    stats = {"joined": 0, "dropped": 0, "short": 0, "grounded": 0}
+    stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "grounded": 0}
     if n == 0:
         return y_u16, flags, stats
     y = _metres(y_u16)
@@ -95,6 +96,13 @@ def settle(
             if cum[min(b, n - 1)] - cum[max(a - 1, 0)] < min_run_m:
                 f[a:b] &= ~np.uint8(sh.V_UNDER)
                 stats["short"] += 1
+                # a short cover without heights of its own (a building passage: no OSM layer, only
+                # tunnel=building_passage) is at street level: given FALLBACK_DEPTH_M, the tram drawn
+                # 8 m under the street vanished inside a passage one can see through (Klementinum,
+                # user 2026-12-21). A short underpass with its own heights (Těšnov) keeps its dip.
+                guess = hole[a:b]
+                y[a:b][guess] = np.nan
+                stats["passage"] += int(guess.sum())
     # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
     has = np.isfinite(y)
     nb = np.zeros(n, dtype=bool)

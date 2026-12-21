@@ -88,6 +88,20 @@ def test_short_transit_cover_stays_on_the_surface_level():
     assert (f3[2:5] & sh.V_UNDER).all()  # 120 m: a real tunnel
 
 
+def test_a_short_passage_is_at_street_level_not_under_it():
+    # Klementinum (user 2026-12-21): a passage with no heights of its own was drawn FALLBACK_DEPTH_M
+    # under the street and the tram vanished in it; a short underpass with heights keeps its dip
+    xz = line(9, step=10.0)
+    y = np.full(9, sh.DRAPE, dtype=np.uint16)
+    f = np.array([0, 0, 2, 2, 2, 0, 0, 0, 0], dtype=np.uint8)  # a 30 m passage
+    y2, f2, st = un.settle(xz, y, f, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)
+    assert not (f2 & sh.V_UNDER).any() and st["passage"] == 3
+    assert np.isnan(metres(y2)).all()  # drapes on the street
+    dip = sh.to_u16(np.array([GROUND_M] * 2 + [GROUND_M - 5] * 3 + [GROUND_M] * 4))
+    y3, _, st3 = un.settle(xz, dip, f, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)
+    assert st3["passage"] == 0 and np.allclose(metres(y3)[2:5], GROUND_M - 5)
+
+
 def test_surface_line_beside_a_tunnel_wins():
     """A bus on the street over a road tunnel (Blanka under Milady Horákové) is not in the tunnel."""
     import pandas as pd

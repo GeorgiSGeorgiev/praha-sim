@@ -98,9 +98,10 @@ export class SimCore {
       }
       if (msg.what.startsWith('shape-near:')) {
         const tr = this.systems.find((s) => s.name === 'transit') as
-          { shapeNear?: (x: number, z: number, r: number) => unknown } | undefined;
-        const [x, z, r] = msg.what.slice(11).split(',').map(Number);
-        return [{ t: 'query', id: msg.id, result: tr?.shapeNear?.(x!, z!, r ?? 30) ?? null }];
+          { shapeNear?: (x: number, z: number, r: number, only?: number) => unknown } | undefined;
+        // 'shape-near:x,z,r[,shape]'
+        const [x, z, r, only] = msg.what.slice(11).split(',').map(Number);
+        return [{ t: 'query', id: msg.id, result: tr?.shapeNear?.(x!, z!, r ?? 30, only ?? -1) ?? null }];
       }
       if (msg.what.startsWith('kinks')) {
         // zig-zags in transit shapes (tools): 'kinks' trams, 'kinks:<mode>' another mode

@@ -75,11 +75,11 @@ function turn(d: TransitData, i: number): number {
  * Shape vertices within r m of (x, z) (tools: simQuery('shape-near:x,z,r')): [shape, mode, x, z, y
  * (NaN: draped), flags (VF_*), distance along]; at most 200.
  */
-export function shapeNear(d: TransitData, x: number, z: number, r: number): number[][] {
+export function shapeNear(d: TransitData, x: number, z: number, r: number, only = -1): number[][] {
   const modes = shapeModes(d);
   const out: number[][] = [];
   for (let s = 0; s < modes.length && out.length < 200; s++) {
-    if (modes[s]! < 0) continue;
+    if (modes[s]! < 0 || (only >= 0 && s !== only)) continue;
     for (let i = d.shapeStart[s]!; i < d.shapeStart[s + 1]! && out.length < 200; i++) {
       if (Math.hypot(d.sx[i]! - x, d.sz[i]! - z) > r) continue;
       out.push([

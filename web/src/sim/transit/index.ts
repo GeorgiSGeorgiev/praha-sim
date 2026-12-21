@@ -19,7 +19,7 @@ import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
 import { TransitClosed } from './closed';
 import { TramBreakdown } from './breakdown';
 import { MODE } from '../data/transit';
-import { FLAG_UNDERGROUND, type MainToSim } from '../protocol';
+import { FLAG_DRAPE, FLAG_UNDERGROUND, type MainToSim } from '../protocol';
 
 export class TransitSystem extends TransitPlace implements SimSystem {
   readonly name = 'transit';
@@ -309,8 +309,8 @@ export class TransitSystem extends TransitPlace implements SimSystem {
   }
 
   /** Shape vertices near a point (tools: simQuery('shape-near:x,z,r')). */
-  shapeNear(x: number, z: number, r: number): unknown {
-    return this.data ? shapeNear(this.data, x, z, r) : null;
+  shapeNear(x: number, z: number, r: number, only = -1): unknown {
+    return this.data ? shapeNear(this.data, x, z, r, only) : null;
   }
 
   query(w: SimWorld): unknown {
@@ -347,13 +347,15 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       maskYesterday: this.maskYesterday,
       drops: this.drops,
       trips,
-      // per trip: [ticks standing, ring leader (0/1), drawn front distance, speed]
+      // per trip: [ticks standing, ring leader (0/1), drawn front distance, speed, hold reason, shape, draped sections]
       state: Array.from(this.active.subarray(0, this.activeN), (k) => [
         this.heldT[k]!,
         this.ringLeader(k) ? 1 : 0,
         this.drawnS[k]!,
         this.vel[k]!,
         this.holdWhy[k]!,
+        d.patShape[d.profPattern[d.tripProfile[k >> 1]!]!]!,
+        this.drapedMask(w, k),
       ]),
       // drawn head section per trip: [head slot, x, z, heading]
       drawn: trips.map((r) => {
@@ -363,6 +365,16 @@ export class TransitSystem extends TransitPlace implements SimSystem {
           : [-1, 0, 0, 0];
       }),
     };
+  }
+
+  /** Bit k: section k of trip `key` is drawn draped on the terrain (tools). */
+  private drapedMask(w: SimWorld, key: number): number {
+    let m = 0;
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const sl = this.slots[key * MAX_SECTIONS + k]!;
+      if (sl >= 0 && w.agents.flags[sl]! & FLAG_DRAPE) m |= 1 << k;
+    }
+    return m;
   }
 
   stats(): Record<string, number> {

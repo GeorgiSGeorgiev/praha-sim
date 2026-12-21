@@ -165,7 +165,9 @@ export function App({ state, tier }: Props) {
         const cur = app.interaction.selected();
         if (place && cur?.place !== place) return; // the user picked something else meanwhile
         const sel = app.interaction.find(id);
-        if (sel) app.interaction.select(sel);
+        // (it keeps the place: without it the card fell back to "Building" until the tile's
+        // attributes loaded, over 30 s on a slow device; content e2e on CI)
+        if (sel) app.interaction.select(place ? { ...sel, place } : sel);
         else if (performance.now() - t0 < 60_000) window.setTimeout(tryPick, 400);
       };
       window.setTimeout(tryPick, 600);

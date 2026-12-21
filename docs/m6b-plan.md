@@ -381,6 +381,9 @@ Soak 2c (2026-12-18, same settings as the baseline; "jump" = transit moving > 45
 Flood soak 2c (q 4020): Klárov in water 55 / 51 in view, gone in view 182; Národní in water 29 / 2. **Misses still open:** through-pole in view at Karlovo (24) and Náměstí Republiky (18); stuck 120 s at Národní (19, junction); gone in view 23–71; Klárov flood: cars counted in water (the counter now counts only cars that drove in: still 51) and many dissolves.
 
 ## Next steps (in order)
+
+**Superseded 2026-12-21:** Part 4b and points A–E are live; the current list is `docs/M6b_REPORT.md`, "Open".
+
 1. Part 4b render: `fx/spray-layer.ts` (jets from `e.jets`, nozzle at the unit, sweep across the facade from `e.shape`, steam), ladder raise/lower per slot, window glow and flames from the origin floor (`fire-layer.ts` from `e.shape`, heat), smoke white when `items[8]` (units) > 0, scaffolding while repair 0.2–1 (soot until then). Then engines from all sides (stands on other streets within 25 m), aggressive engines (plan item 3), the inspector line "about n people inside now".
 2. Part 2 leftovers: Klárov flood in-water (find which links; flood closure depth vs the drawing in `sim_flood.py`), through-pole at Karlovo / Náměstí Republiky (rows via `soak.mjs` ROWS=1), stuck at Národní, gone-in-view.
 3. Parts 5, 6, 7 as planned. Files near 400 lines: `fire.ts` 332, `vehicles.ts` ~480, `scenes.ts` ~440.

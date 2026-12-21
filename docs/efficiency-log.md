@@ -718,3 +718,17 @@ Track whether that actually happens.
 - Helped: the anomaly monitor and soak tool (every fix measured against the baseline); side sessions for the pipeline and UI parts ran in parallel.
 - Hurt / missing: the content e2e asserted a transient notice (against CLAUDE.md), which retried on CI; fixed.
 - Setup change proposed: none.
+
+### 2026-12-21 — M6b — user points A–E and the fire render (Part 4b)
+- Outcome: partial. A, B, C and 4b are done; D and E are partly fixed (misses listed in `docs/M6b_REPORT.md`). Parts 5–7 are open.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 45. Large reads avoided by using `simQuery` probes (shape-near, kinks, fire unit slots) and the pack's `under` stats instead of opening data.
+- Rework:
+  - The first passage rule in `under.py` was too broad (2,366 vertices).
+  - The truncated `test_under.py` was restored from HEAD.
+  - The spray shader failed to compile (`mvPosition` name).
+  - 4 browser runs chased missing jets while the engines were never drawn (they arrived unseen, then dissolved as stuck).
+- Helped: unit tests in the sim before browser checks (the jets test proved the sim side in seconds); per-rule counts in the pack stats.
+- Hurt / missing: screenshot probes at 16× drift into night and miss short-lived states; no shared probe helper; single soak runs too noisy to judge regressions.
+- Setup change proposed: the `sim-system` skill should ask for a `simQuery` row with each entity's state (slot, drawn kind, hold reason). Not applied: auto mode blocked the edit of `.claude/skills/sim-system/SKILL.md`; left for the user.

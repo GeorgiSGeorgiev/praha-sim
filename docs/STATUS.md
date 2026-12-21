@@ -2,11 +2,11 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: M6b — polish before M7 (`docs/m6b-plan.md`; paused 2026-12-19 for the weekly limit)
-User decisions are at the top of the plan; run mode fully autonomous. **Progress and next steps: the plan's last two sections.**
-- Done and live: Part 0 (monitor, `soak.mjs`), Part 1 (net audit), Part 2a (traffic fixes), Part 3 (UI shell), Part 4a (fire data, spread, evacuation, jets on the board).
-- Next: Part 4b render (spray, ladder, window flames, scaffolding), Part 2 leftovers (Klárov flood in-water, through-pole, Národní stuck), then Parts 5–7.
-- Local `fire.bin` was rebuilt alone (scratch script); CI builds the real one. Rebuild dist (`npx vite build`) before probes.
+## Current: M6b — polish before M7 (`docs/m6b-plan.md`, interim report `docs/M6b_REPORT.md`)
+User decisions are at the top of the plan; run mode fully autonomous.
+- Done and live (2026-12-21): Parts 0–3, Part 4 (fire data and render: jets, window flames, white smoke, scaffolding), user points A–E (trams at Národní, blinkers and courtesy, tram smoothing, portals, building passages).
+- Misses: Vyšehrad and Muzeum portals still rise 12–26 m; Klementinum passage has two shapes off street level; stuck vehicles at Karlovo and Republiky; zig-zags 245.
+- Next, in order: `docs/M6b_REPORT.md` "Open". Rebuild dist (`npx vite build`) before probes; probes live in the scratchpad only.
 
 ## Next milestone: M7 — Environment (after M6b; write `docs/m7-plan.md` first)
 

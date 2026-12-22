@@ -109,14 +109,40 @@ Performance (Intel UHD 630, Medium, 25 views, on a paused city as in earlier run
 
 Split: `vehicles.ts` (488 → 253, `sense.ts`), `transit/index.ts` (450 → 344, `report.ts`), `app.ts` (513 → 433, `app-handle.ts`, `flight-watch.ts`), `scenes.ts` (474 → 435, `scene-report.ts`).
 
+## Fifth round (2026-12-22): the open list, and lights, crossings and fires as in a real street
+
+Measured with the real simulation in Node (`tests/e2e/tools/watch.ts` for streets; scratch probes for fires, not kept), at fixed seeds. One run per setting, so small differences are noise.
+
+**Streets (your points at Karlova and Klementinum; the rules are general, checked at up to 24 places):**
+- **Red lights.** Trams on red: 0 in 100 s at 24 places. Cars: 4 of about 700 crossings, nearly all at stop lines 20–25 m before the junction. Trams used to jump to full speed and to look only at the nearest obstacle.
+- **Turn lanes and arrows.** OSM has `turn:lanes` for 1256 roads of the pilot. They now decide the lane, and a left or right lane of its own gets its own arrow stage and arrow head. The arrows are painted in the lanes. Phase plans of Prague's junctions are not published: the stages are derived from each junction (estimates).
+- **People.** They cross on green, wait in a group off the kerb, let trams and blue lights pass, and do not stop on the road. Waiting through a green fell from 1356 s to 84–220 s over 6 places; seconds inside a tram from 1296 to about 27.
+- **U-turns** in narrow streets are gone from the rules; what the counter still shows are drives round small blocks and turns at wide junctions.
+- **Zebras and arrows** are laid on the street at eight points each, above the rails.
+
+**Fires (your screenshot):**
+- Engines drive to the burning facade and stand on the building's side. The ladder has three sections, turns to the building and reaches the roof's edge. Water starts at the engine's roof or at the ladder's tip, and only once hoses are laid (within 45 m).
+- "On site" now means standing there. The card counts engines, ladders, police and ambulances apart. Over 8 fires, 28 of 29 drawn units arrived within 35 m of the facade; one of 30 was not drawn when it arrived.
+
+**The open list:**
+
+| Point | Before | Now |
+|---|---|---|
+| Tick at the Lesser Town bridge tower, city running | 12.7–16.3 ms (with a flood or fire) | 8.6 ms (no event; 5.5 ms in the Node benchmark) |
+| Stuck over 2 min round a fire | 5 % | 0.6 % (0.4 % at the same places without a fire) |
+| Units: planned / measured arrival | 170 / 247 s | 248 / 259 s |
+| Signal heads without a place | 279 | 0 |
+| Barrier lorries, mud after a flood | none | both; the mud fades over 30 game hours (estimate) |
+| Zig-zags in tram shapes | 245 | 10 (7 of them near 1170–1420, -1220 to -1325) |
+| Longest source file | 543 lines | 449 lines |
+
 ## Open
 
-1. Sim tick over 8 ms at the Lesser Town bridge tower with the city running (12.7–16.3 ms).
-2. Vehicles stuck over 2 minutes round a fire (5 %), and the ones still fading in view.
-3. Units later than their estimate; 279 signal heads without a place.
-4. Barrier trucks and the mud tint after a flood.
-5. Zig-zags in the tram shapes (245, mostly under 2 m): needs smoothing in the pipeline.
-6. Files still over 400 lines: `terrain-steps.ts` 543, `traffic/index.ts` 475, `window.ts` 454, `links.ts` 454, `scenes.ts` 435, `app.ts` 433, `obstacles.ts` 430, `parking.ts` 421, `fire-layer.ts` 416, `agent-layer.ts` 412.
+1. Sim tick over 8 ms with the city running in three dense views: Old Town Hall tower 11.0, Národní 9.7, bridge tower 8.6 ms (browser). The traffic, people and light changes of this round did not add to it at Národní and the bridge tower (Node: 8.65 → 8.62, 5.93 → 5.54 ms) and cost about 1 ms at the Old Town Hall tower (7.18 → 8.36).
+2. The perf run with a fire and a flood was not repeated after this round.
+3. Cars that still run a red now and then at stop lines far before the junction.
+4. Vehicles still fading in view: not measured again.
+5. Nine files between 400 and 449 lines (`app.ts`, `transit/index.ts` and `obstacles.ts` the longest).
 
 ## Debugging: what to do better next time
 
@@ -131,3 +157,5 @@ Split: `vehicles.ts` (488 → 253, `sense.ts`), `transit/index.ts` (450 → 344,
 9. **Look at the longest tick, not only the mean.** The 1.9 s freeze at the start of a flood most likely dates from M6 (that code had not changed): the mean tick looked fine, and only the maximum in the scenario perf run gave it away. `npm run perf -- --scen fire|flood` now exists; run it for every new event.
 10. **Check whether a file exists before writing a test with that name.** I overwrote `keep-clear.test.ts` with a new test; only the falling test count showed it (restored from git).
 11. **A green run can hide a retry (again).** The last push was green with the fire e2e passing only on its second try: it read the main thread's event list once, right after the worker said the fire was out. Wait on the state you assert, not on a neighbour of it.
+12. **Compare old and new code in the same benchmark before blaming a change.** The browser tick looked 2 ms worse; the old sources run through the same Node benchmark showed no change at two of three places.
+13. **Measure an estimate against what it is used for.** Raising the units' estimate only made them set off later, so they stayed just as late. The fault was the moment they left.

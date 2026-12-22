@@ -7,11 +7,12 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 - Part 5: floods with a course (`events/flood-course.ts`), barrier sections (`data/flood-sections.ts`), evacuation (`events/flood-evac.ts`), metro through shut stations (`transit/metro-flood.ts`), `ui/FloodCourse.tsx`.
 - Part 6: random disasters, off by default (`events/random.ts`, `data/random-setting.ts`, `ui/RandomDisasters.tsx`).
 - Part 7: soak and perf in the report; the 1.9 s freeze at the start of a flood fixed (`transit/segment-grid.ts`); modules split.
-- Misses: "Open" in the report (tick over budget at the bridge tower, cars stuck round a fire, late units, barrier trucks, files over 400 lines).
+- Fifth round (open list + user points): lights per movement with arrow stages from OSM turn lanes (`traffic/{movements,signal-stages,lanes0}.ts`), trams on a service clock (`transit/service-clock.ts`), waiting groups (`peds/waiting.ts`), marks on the road (`render/roads/road-marks.ts`), fires (`fx/ladder-layer.ts`, `traffic/{stands,sides,call-scenes}.ts`), barrier lorries (`events/barrier-trucks.ts`), mud (`fx/mud-layer.ts`).
+- Misses: "Open" in the report (tick 8.6–11 ms in three dense views with the city running, nine files at 400–449 lines).
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
-2. The report's "Open" list, tick budget first.
+2. The report's "Open" list, tick budget first (`tests/e2e/tools/simbench.ts` compares two versions).
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).

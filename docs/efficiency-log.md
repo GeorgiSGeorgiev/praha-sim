@@ -769,3 +769,16 @@ Track whether that actually happens.
 - Helped: the scenario perf run found a 1.9 s freeze that the mean tick hid; unit tests of the flood course before the browser.
 - Hurt / missing: one soak run per setting is still too few to judge small changes; soak runs one place at a time (about 80 s each).
 - Setup change proposed: none applied to skills (auto mode blocks skill edits); `--scen fire|flood` added to the perf script and `docs/M6b_REPORT.md` lessons 9–10.
+
+### 2026-12-22 — M6b — fifth round: the open list, lights, crossings, fires
+- Outcome: done, with misses listed in the report ("Open").
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: `simQuery`, Node probes on the real simulation
+- Rework:
+  - Cars clearing a one-way street ahead of an engine, and waiting at the stop line for it, both made arrivals later; taken out again.
+  - The later estimate for units first only delayed them (they set off by it).
+  - The first mud layer covered the river and was cut off at a cell limit.
+- Helped: running the real simulation in Node in three processes (about a minute per check) instead of the browser; `watch.ts` counts each fault per place.
+- Hurt / missing: a pipeline change makes CI rebuild all data (10 min) before the web tests start.
+- Setup change proposed: none

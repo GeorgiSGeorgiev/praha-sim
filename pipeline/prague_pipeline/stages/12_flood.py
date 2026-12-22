@@ -13,6 +13,7 @@ import json
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 
 from .. import osm
@@ -21,6 +22,7 @@ from ..context import Context, StageReport
 from ..fetch.arcgis import paged_transport
 from ..fetch.common import ensure
 from ..fetch.sources import IPR_FLOOD_LAYERS, ipr_flood
+from ..flood import barriers as barriers_model
 from ..flood import inputs, model, profile, validate
 from ..flood.grid import FloodGrid, propagate_labels, rasterize_lines, rasterize_polygons
 from ..io import write_json, write_layer
@@ -108,6 +110,20 @@ def station_profile(ctx, got, dem, line, chan, barrier_geom, n_st, rep: dict):
     return anchors, profile.ladder(STEPS, np.array([q for _, q in SCENARIOS]), anchors)
 
 
+def _with_extra(barriers: gpd.GeoDataFrame, extra: list) -> gpd.GeoDataFrame:
+    """`barriers` with the lines `extra` (scene frame) appended as mobile ones."""
+
+    def back(xy: np.ndarray) -> np.ndarray:
+        return np.column_stack(scene_to_krovak(xy[:, 0], xy[:, 1]))
+
+    add = gpd.GeoDataFrame(
+        {"typ": [2] * len(extra)},
+        geometry=shapely.transform(np.array(extra, dtype=object), back),
+        crs=barriers.crs,
+    )
+    return gpd.GeoDataFrame(pd.concat([barriers, add], ignore_index=True), crs=barriers.crs)
+
+
 def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE)
     got = fetch(ctx)
@@ -166,14 +182,35 @@ def run(ctx: Context) -> StageReport:
 
     # barriers ------------------------------------------------------------------------------------
     b_scene = to_scene(barriers.geometry.to_numpy()) if len(barriers) else np.empty(0, dtype=object)
-    walls = rasterize_lines(grid, b_scene)
     i_design = STEPS.index(DESIGN_Q)
+    river = barriers_model.main_river(grid, channel)
+    mapped = len(barriers)
+    # the pieces that close the mapped lines are barriers like them (mobile, an estimate): water that stops
+    # at a line nobody sees would look like a fault
+    extra: list = []
+    if mapped:
+        depth = np.where(label >= 0, wse[i_design][np.maximum(label, 0)] - ground, -1.0)
+        depth = np.nan_to_num(depth, nan=-1.0)
+        extra = [
+            *barriers_model.joints(b_scene),
+            *barriers_model.ties(grid, depth, river, b_scene),
+        ]
+    if extra:
+        b_scene = np.concatenate([b_scene, np.array(extra, dtype=object)])
+        barriers = _with_extra(barriers, extra)
+    walls = rasterize_lines(grid, b_scene)
+    walls = barriers_model.close_gaps(grid, walls, river)
+    along = grid.index_of(st_scene[:, 0], st_scene[:, 1])
+    river = barriers_model.main_river(grid, channel, walls, along[along >= 0])
     crest = np.where(walls, wse[i_design][np.maximum(label, 0)] + FREEBOARD_M, -np.inf)
     mobile = (barriers["typ"].to_numpy() == 2) if len(barriers) else np.zeros(0, bool)
 
     q = np.array(STEPS)
     free = model.run_variant(grid, ground.astype(float), channel, label, wse, q)
-    held = model.run_variant(grid, ground.astype(float), channel, label, wse, q, walls, crest)
+    # what they keep dry: the ground the water could reach only across them, at the design flood
+    shut = barriers_model.behind(grid, free[0.0] <= DESIGN_Q, river, walls)
+    shut_q = barriers_model.crest_q(q, wse, label, i_design, FREEBOARD_M)
+    held = model.run_variant(grid, ground.astype(float), channel, label, wse, q, walls, crest, shut, shut_q)
     cross = {"free": {t: qu16(v) for t, v in free.items()}, "bar": {t: qu16(v) for t, v in held.items()}}
 
     # validation ----------------------------------------------------------------------------------
@@ -254,7 +291,9 @@ def run(ctx: Context) -> StageReport:
         "wet_cells_6000_without_barriers": n_cells,
         "wet_km2_in_area_by_step": area_km2,
         "barrier_lines": len(barriers),
+        "barrier_lines_added": len(barriers) - mapped,
         "barrier_cells": int(walls.sum()),
+        "cells_behind_barriers": int(shut.sum()),
         "iou": {k: (v["with_channel"]["iou"], v["land_only"]["iou"]) for k, v in checks.items()},
     }
     return rep

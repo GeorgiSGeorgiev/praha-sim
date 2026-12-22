@@ -51,6 +51,7 @@ class Profiles:
     row: np.ndarray | None = None  # per line: its row in the prepared line table
     paths: Profiles | None = None  # footways and paths, graded where no road or track grades the ground
     humps: int = 0  # humps and dips flattened (pack/flatten.py)
+    mouths_carried: int = 0  # road pieces held down behind a mouth's first one (carry_approaches)
     mouth_dips: int = 0  # tunnel mouths lowered under the ground over their tube (_headroom)
     aprons: list | None = None  # deck ends a ground line continues: [x, z, deck height, half width]
 

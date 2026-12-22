@@ -81,6 +81,7 @@ from .grading_mouths import (  # noqa: F401
     _headroom,
     _shared_mouths,
     _track_from_deck,
+    carry_approaches,
 )
 from .grading_under import (  # noqa: F401
     UNDER_MARGIN_TOP_M,
@@ -188,7 +189,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
         if not paths and flat_ok[i]:  # streets and tracks run on an even grade (pack/flatten.py)
             humps += flatten.flatten(h[s : s + n], STEP_M, float(tol[i]))
     portal = None
-    dips = 0
+    dips = carried = 0
     if paths:
         P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms))
         P.rail = is_rail
@@ -219,6 +220,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
                         dips += _dip(seg, at_end, cap, float(grade_max[i]))
                     _approach(seg, at_end, float(grade_max[i]), flat=bool(grade_max[i] == RAIL_GRADE_MAX))
         dips += _shared_mouths(geoms, start, count, h, ps, pe, is_rail, grade_max)
+        carried = carry_approaches(geoms, start, count, length, h, ps, pe, is_rail, ROAD_GRADE_MAX)
     P = Profiles(geoms, width / 2, start, count, length, h, shapely.STRtree(geoms), portal)
     P.rail = is_rail
     P.row = np.flatnonzero(sel)[ok]
@@ -227,6 +229,7 @@ def profiles(lines: pd.DataFrame, dem: Grid, paths: bool = False) -> Profiles:
     P.mouth_loose = mouth_loose
     P.flat_tol = np.where(flat_ok, tol, np.nan)  # per line: its flatten band, NaN where not flattened
     P.mouth_dips = dips
+    P.mouths_carried = carried
     return P
 
 

@@ -11,6 +11,7 @@ import shapely
 from ..terrain import Grid
 from . import lines as ln
 from .deck_gaps import fill_deck_dips, fill_deck_gaps  # noqa: F401 (also re-exported)
+from .grading_base import profile_height
 from .terrain_tiles import sample_dem
 
 DRAPE = 0xFFFF
@@ -37,6 +38,7 @@ RAIL_GATE_M = 8.0
 # over it: under Bubenská the timetable shape ran 3-15 m off the mapped rails of the loop (user 2026-12-17)
 ON_TRACK_M = 15.0
 DENSIFY_M = 10.0
+ROAD_LEVEL_M = 2.0  # a point this near a graded road's line is on that road
 METRO_FALLBACK_DEPTH_M = 15.0  # a metro vertex with no mapped tunnel near it: this far under the ground
 
 
@@ -59,6 +61,7 @@ class HeightModel:
         if not lines.index.equals(pd.RangeIndex(len(lines))):
             raise ValueError("lines must have a positional index")
         self.bh, self.th, self.dem = bh, th, dem
+        self.profiles = None  # the graded roads (grading.Profiles), for road_level
         kind = lines["kind"].to_numpy()
         geoms = lines["geometry"].to_numpy()
         width = lines["width_m"].to_numpy(dtype=float)
@@ -199,6 +202,30 @@ class HeightModel:
 
     def ground(self, xz: np.ndarray) -> np.ndarray:
         return sample_dem(self.dem, xz[:, 0], xz[:, 1])
+
+    def road_level(self, xz: np.ndarray) -> np.ndarray:
+        """The ground as drawn under a road: the graded profile of the road the point is on, else the DEM.
+        In front of a tunnel the DEM is the hill the road is cut into, metres over it: a car took that
+        height at the mouth and jumped onto the hill (user 2026-12-22)."""
+        out = self.ground(xz)
+        P = self.profiles
+        if P is None or not len(P) or not len(xz):
+            return out
+        rail = P.rail if P.rail is not None else np.zeros(len(P.geoms), dtype=bool)
+        pts = shapely.points(xz)
+        i, j = P.tree.query(pts, predicate="dwithin", distance=ROAD_LEVEL_M)
+        keep = ~rail[j]
+        i, j = i[keep], j[keep]
+        if not len(i):
+            return out
+        d = shapely.distance(pts[i], P.geoms[j])
+        order = np.lexsort((d, i))
+        first = np.r_[True, i[order][1:] != i[order][:-1]]
+        v, line = i[order][first], j[order][first]
+        h = profile_height(P, line, shapely.line_locate_point(P.geoms[line], pts[v]))
+        ok = np.isfinite(h)
+        out[v[ok]] = h[ok]
+        return out
 
 
 def along_edge(

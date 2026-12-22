@@ -9,11 +9,15 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import shapely
 
-from ..boundaries import area_polygon
+from .. import osm
+from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..io import read_layer
 from ..terrain import Grid
@@ -29,6 +33,7 @@ from . import (
     sim_transit,
 )
 from . import sim_heights as sh
+from .frame import krovak_to_scene
 
 BUDGET_BYTES = 3 * 1024 * 1024  # network + transit, gzip, for the pilot
 
@@ -44,12 +49,19 @@ def write(
     foot=None,
     portals=None,
     walls: list | None = None,
+    profiles=None,
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
-    net, ncount, edge_geoms, edge_bridge, edge_tunnel = sim_network.build(
-        ctx, hm, area_polygon(ctx), walls, foot
+    hm.profiles = profiles
+    bbox = area_bbox(ctx, 100.0)
+    pts = osm.read(osm.fetch(ctx), "points", bbox, "amenity = 'parking_entrance'")
+    e, n = shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy())
+    entrances = np.column_stack(krovak_to_scene(e, n)) if len(pts) else np.empty((0, 2))
+    net, ncount, edge_geoms, edge_bridge, edge_tunnel, ramps = sim_network.build(
+        ctx, hm, area_polygon(ctx), walls, foot, entrances
     )
+    ncount["parking_entrances"] = len(entrances)
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge, edge_tunnel)
     tr, names, tcount = sim_transit.build(ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
@@ -66,7 +78,7 @@ def write(
     if len(edge_names) != len(edge_geoms):
         ctx.warn(f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched")
         edge_names = [""] * len(edge_geoms)
-    events, ecount = sim_events.build(edge_names, edge_geoms)
+    events, ecount = sim_events.build(ctx, hm, edge_names, edge_geoms, edge_bridge, edge_tunnel)
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,
@@ -77,6 +89,7 @@ def write(
         "fire.bin.gz": fire,
         "flood.bin.gz": flood,
         "city_events.json": events,
+        "garages.json": json.dumps({"version": 1, "ramps": ramps}, separators=(",", ":")).encode(),
     }
     for name, data in files.items():
         (out / name).write_bytes(data)
@@ -113,4 +126,5 @@ def write(
         "fire": "fire.bin.gz",
         "flood": "flood.bin.gz",
         "cityEvents": "city_events.json",
+        "garages": "garages.json",
     }

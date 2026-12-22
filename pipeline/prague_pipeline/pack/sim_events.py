@@ -3,7 +3,9 @@ data/curated/events_calendar.yaml matched by name to the simulation network's ed
 
 The Prague Marathon closes its Praha 1 route list (the venue named "Praha 1 route: ..."); a
 demonstration fills Václavské náměstí. Each street becomes merged polylines in scene metres, in
-the network's edge order (the worker closes a band along each: web/src/sim/events/city-events.ts).
+the network's edge order (the worker closes a band along each: web/src/sim/events/city-events.ts), at its
+level: a race through a tunnel leaves the road over it open. The race itself runs one course from start to
+finish (course.py) through streets with and without cars, with the height of its bridges and tunnels.
 Format: docs/schemas.md ("Simulation globals").
 """
 
@@ -16,9 +18,12 @@ import numpy as np
 import shapely
 
 from ..era.build import load_curated
-from .frame import wgs84_to_scene
+from ..io import read_layer
+from . import course as cs
+from . import sim_heights as sh
+from .frame import krovak_to_scene, wgs84_to_scene
 
-VERSION = 1
+VERSION = 2
 # People drawn at the venue and along the route: a token crowd (the real one is thousands).
 PEOPLE = {"marathon": 30, "demonstration": 40}
 # Closure hours when the record gives none (estimate): the marathon's 07:00-15:00 window.
@@ -49,17 +54,19 @@ def _value(v, fallback: float) -> float:
 
 
 def _lines(
-    names: list[str], edge_names: list[str], edge_geoms: np.ndarray
-) -> tuple[list[list[float]], list[str]]:
-    """Merged scene polylines of the edges named in `names`; and the names that matched no edge."""
+    names: list[str], edge_names: list[str], edge_geoms: np.ndarray, edge_level: np.ndarray
+) -> tuple[list[list[float]], list[int], list[str]]:
+    """Merged scene polylines of the edges named in `names`, per level (course.py); the level of each;
+    and the names that matched no edge."""
     want = {_norm(n) for n in names}
     found: set[str] = set()
     out: list[list[float]] = []
-    by_name: dict[str, list] = {}
+    levels: list[int] = []
+    by_name: dict[tuple[str, int], list] = {}
     for i, n in enumerate(edge_names):
         key = _norm(n) if n else ""
         if key in want and edge_geoms[i] is not None:
-            by_name.setdefault(key, []).append(edge_geoms[i])
+            by_name.setdefault((key, int(edge_level[i])), []).append(edge_geoms[i])
             found.add(key)
     for key in sorted(by_name):
         merged = shapely.line_merge(shapely.multilinestrings(by_name[key]))
@@ -68,11 +75,51 @@ def _lines(
             g = shapely.simplify(g, 1.0)
             xy = np.asarray(g.coords)[:, :2]
             out.append([round(float(v), 1) for v in xy.reshape(-1)])
+            levels.append(key[1])
     missing = [n for n in names if _norm(n) not in found]
-    return out, missing
+    return out, levels, missing
 
 
-def build_json(events: list[dict], edge_names: list[str], edge_geoms: np.ndarray) -> tuple[bytes, dict]:
+def _course(rec: dict, ways: cs.Ways, start: tuple[float, float], heights) -> tuple[dict, dict]:
+    """The record's course: points (x, z, height or null: on the terrain, half width) and the stretches of
+    one level; and counts. `heights(xz, level)`: metres along a bridge or in a tunnel (NaN: none)."""
+    order = [_norm(n) for n in (rec.get("course_order") or {}).get("value") or []]
+    named = {_norm(n) for n in _route_names(rec)} | set(order)
+    route, missing = cs.find(ways, order, named, start)
+    xz, level, half = cs.points(ways, cs.without_spurs(route))
+    y = np.full(len(xz), np.nan)
+    runs: list[list[int]] = []
+    cut = np.flatnonzero(np.diff(level)) + 1
+    for a, b in zip([0, *cut], [*cut, len(level)], strict=True):
+        if b <= a:
+            continue
+        runs.append([int(level[a]), int(a), int(b)])
+        if level[a] != cs.GROUND:
+            y[a:b] = heights(xz[a:b], int(level[a]))
+    row = [
+        v
+        for (px, pz), h, w in zip(xz, y, half, strict=True)
+        for v in (
+            round(float(px), 1),
+            round(float(pz), 1),
+            None if np.isnan(h) else round(float(h), 2),
+            round(float(w), 1),
+        )
+    ]
+    counts = {"points": len(xz), "km": round(len(xz) * cs.STEP_M / 1000, 1), "unreached": missing}
+    return {"course": row, "runs": runs}, counts
+
+
+def build_json(
+    events: list[dict],
+    edge_names: list[str],
+    edge_geoms: np.ndarray,
+    edge_level: np.ndarray | None = None,
+    ways: cs.Ways | None = None,
+    heights=None,
+) -> tuple[bytes, dict]:
+    if edge_level is None:
+        edge_level = np.zeros(len(edge_geoms), dtype=int)
     out = []
     counts: dict = {}
     for rec in events:
@@ -89,7 +136,10 @@ def build_json(events: list[dict], edge_names: list[str], edge_geoms: np.ndarray
             continue
         loc = rec.get("location") or {}
         x, z = wgs84_to_scene(float(loc["lon"]), float(loc["lat"]))
-        lines, missing = _lines(names, edge_names, edge_geoms)
+        lines, levels, missing = _lines(names, edge_names, edge_geoms, edge_level)
+        track, track_counts = {}, {}
+        if kind == "marathon" and ways is not None:
+            track, track_counts = _course(rec, ways, (float(x), float(z)), heights)
         name = rec.get("name") or {}
         out.append(
             {
@@ -99,14 +149,49 @@ def build_json(events: list[dict], edge_names: list[str], edge_geoms: np.ndarray
                 "x": round(float(x), 1),
                 "z": round(float(z), 1),
                 "lines": lines,
+                "levels": levels,
+                **track,
                 "hours": hours,
                 "people": PEOPLE[kind],
             }
         )
-        counts[kind] = {"lines": len(lines), "missing": missing}
+        counts[kind] = {"lines": len(lines), "missing": missing, **track_counts}
     data = json.dumps({"version": VERSION, "events": out}, ensure_ascii=False, separators=(",", ":"))
     return data.encode("utf-8"), counts
 
 
-def build(edge_names: list[str], edge_geoms: np.ndarray) -> tuple[bytes, dict]:
-    return build_json(load_curated("events_calendar"), edge_names, edge_geoms)
+def build(
+    ctx,
+    hm: sh.HeightModel,
+    edge_names: list[str],
+    edge_geoms: np.ndarray,
+    edge_bridge: np.ndarray,
+    edge_tunnel: np.ndarray,
+) -> tuple[bytes, dict]:
+    level = np.where(edge_tunnel, cs.TUNNEL, np.where(edge_bridge, cs.BRIDGE, cs.GROUND))
+    w = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
+    w = w[w.geometry.geom_type == "LineString"]
+    coords = shapely.get_coordinates(w.geometry.to_numpy())
+    x, z = krovak_to_scene(coords[:, 0], coords[:, 1])
+    ends = np.cumsum(shapely.get_num_coordinates(w.geometry.to_numpy()))[:-1]
+    ways = cs.Ways(
+        np.split(np.column_stack([x, z]), ends),
+        [_norm(n) if isinstance(n, str) else "" for n in w["name"]],
+        w["highway"].fillna("").tolist(),
+        w["bridge"].to_numpy(dtype=bool),
+        w["tunnel"].to_numpy(dtype=bool),
+        w["width_m"].fillna(6.0),
+    )
+
+    def heights(xz: np.ndarray, lev: int) -> np.ndarray:
+        if lev == cs.BRIDGE:
+            y = sh.walk_heights(hm, xz, True)[0]
+        else:
+            y = sh.annotate(hm, xz, "road", road_edge_bridge=False)[0]
+        m = y.astype(float) / 100 + sh.H_OFFSET_M
+        m[y == sh.DRAPE] = np.nan
+        ok = np.isfinite(m)
+        # (gaps between known heights are filled along the way)
+        return np.interp(np.arange(len(m)), np.flatnonzero(ok), m[ok]) if ok.any() else m
+
+    return build_json(load_curated("events_calendar"), edge_names, edge_geoms, level, ways, heights)

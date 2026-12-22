@@ -101,6 +101,7 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     rep.counts["graded_lines"] = len(profiles)
     rep.counts["profile_humps_flattened"] = profiles.humps
     rep.counts["tunnel_mouths_lowered"] = profiles.mouth_dips
+    rep.counts["tunnel_approach_pieces_carried_on"] = profiles.mouths_carried
     mouths = []
     for col, k in (("portal_start", 0), ("portal_end", -1)):
         for g, kind in zip(lines.loc[lines[col], "geometry"], lines.loc[lines[col], "kind"], strict=True):
@@ -177,7 +178,8 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     )
     for r in rep.counts["deck_clearance"]["clearance_largest_area"]:
         r[0] = int(prep.b["building_id"].iat[r[0]])
-    th = ln.tunnel_heights(lines, profiles, dem)
+    th = ln.tunnel_heights(lines, profiles, dem, bh)
+    rep.counts["road_tunnel_ends_at_ground"] = th.loose
     rep.counts["tunnel_lines"] = int(lines["kind"].isin([ln.KIND_ROAD_TUNNEL, ln.KIND_RAIL_TUNNEL]).sum())
     # one slab under each multi-track railway bridge, filling between the track decks (pack/slabs.py)
     slab_list = slabs.slab_outlines(lines, bh, dem)

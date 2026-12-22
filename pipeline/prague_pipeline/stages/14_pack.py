@@ -303,6 +303,7 @@ def run(ctx: Context) -> StageReport:
         profiles.portals if profiles else None,
         # every wall, a portal's headwall too: a car parked beside one stood on its top (user 2026-12-09)
         [st.xz for st in step_list],
+        profiles,
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

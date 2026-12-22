@@ -187,7 +187,10 @@ def test_network_file_decodes_and_matches_the_graph(area):
     tun = edges["tunnel"].to_numpy(dtype=bool)
     short = un.short_covers(polys, ni.get_indexer(edges["u"]), ni.get_indexer(edges["v"]), tun)
     expect = int((tun & ~short).sum())
-    assert 0.9 * expect <= n_tunnel <= expect + 10
+    # ... nor an underpass drawn at street level, or a way into a car park with no room for a ramp; and a dead
+    # end at a mapped car park entrance is one (pack/garages.py)
+    ramps = json.loads((_out(area) / "garages.json").read_text(encoding="utf-8"))["ramps"]
+    assert 0.6 * expect <= n_tunnel <= expect + 10 + len(ramps)
     deck = (vf & 1) > 0
     assert (
         (deck.sum() > 0 or area == "fixture")  # the fixture's tile buffer draws no bridge decks
@@ -203,7 +206,9 @@ def test_network_file_decodes_and_matches_the_graph(area):
     assert nflags[nodes["signals"].to_numpy(dtype=bool)].min() & 1
     # node positions agree with a fresh projection of the 06 nodes
     x, z = krovak_to_scene(shapely.get_x(nodes.geometry.to_numpy()), shapely.get_y(nodes.geometry.to_numpy()))
-    assert np.abs(pos - np.rint(np.column_stack([x, z]) * 100)).max() <= 1
+    # (a way that ends in a car park is drawn out under the ground, with its end node: pack/garages.py)
+    off = np.abs(pos - np.rint(np.column_stack([x, z]) * 100)).max(axis=1)
+    assert (off[(nflags & 4) == 0] <= 1).all() and (off <= 1700).all()
 
 
 @pack_params
@@ -277,6 +282,9 @@ def test_agents_go_underground_only_at_a_tunnel_mouth(area):
     if not portals:
         pytest.skip(f"{area}: no portals")
     pp = np.array([[p["x"], p["z"]] for p in portals])
+    # the mouth of a car park's ramp is one too: cars drive on, seen through it (garage-ramps.ts)
+    ramps = json.loads((out / "garages.json").read_text(encoding="utf-8"))["ramps"]
+    gp = np.array([[r["x"] + r["dx"] * r["len"], r["z"] + r["dz"] * r["len"]] for r in ramps] or [[1e9, 1e9]])
     # portals are built inside the area only: switches outside it are not drawn near the camera
     poly = area_polygon(Context.for_area(area))
     bx0, bz0 = pp.min(axis=0) - 200
@@ -303,6 +311,8 @@ def test_agents_go_underground_only_at_a_tunnel_mouth(area):
     for k, x, z in _under_switches(vstart, gx, vf, both=True):
         if not (s[2][7][k] >> 2) & 1 or not (bx0 < x < bx1 and bz0 < z < bz1) or not inside(x, z):
             continue  # roads: only tunnel edges go underground
+        if np.hypot(gp[:, 0] - x, gp[:, 1] - z).min() < 1.0:
+            continue
         d = np.hypot(pp[:, 0] - x, pp[:, 1] - z).min()
         if d > MOUTH_REACH_M:
             far.append(("edge", k, round(x), round(z), round(d)))

@@ -24,6 +24,9 @@
     runners_approx: 11000   # press report of the 2026 edition; the figure is the organisers' expected number
     tram_bus_effect: "central tram and bus lines diverted or cut; metro recommended"
     crowd: "spectators along the Old Town Square and riverbank"
+  course_order:   # game loop through the closed Praha 1 streets, not the official course (its street order was not found)
+    value: [Pařížská, Čechův most, Kosárkovo nábřeží, Klárov, Valdštejnská, Mostecká, Karlův most, Smetanovo nábřeží, Masarykovo nábřeží, Jiráskův most, most Legií, Národní, 28. října, Na Příkopě, Těšnovský tunel, Dvořákovo nábřeží, 17. listopadu, Křižovnická]
+    estimate: true
   sources:
     - { url: "https://www.praha1.cz/vodafone-maraton-praha-2026-prinese-dopravni-omezeni-v-praze-1/", title: "Praha 1: Maraton Praha 2026 - dopravní omezení (3. 5. 2026)", accessed: 2026-12-18 }
     - { url: "https://www.novinky.cz/clanek/domaci-zpravy-hlavni-mesto-praha-prahou-v-nedeli-probehne-11-tisic-bezcu-dopravu-ceka-kvuli-maratonu-rada-omezeni-40576154", title: "Novinky: maraton, 11 tisíc běžců, dopravní omezení", accessed: 2026-12-18 }

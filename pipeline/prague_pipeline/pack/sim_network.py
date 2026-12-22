@@ -10,6 +10,7 @@ from ..boundaries import layer as boundary_layer
 from ..context import Context
 from ..era.build import load_curated
 from ..io import read_layer
+from . import garages
 from . import sim_heights as sh
 from . import truck_zones as tz
 from . import under as un
@@ -32,6 +33,12 @@ def _scene_lines(geoms: np.ndarray) -> list[np.ndarray]:
     x, z = krovak_to_scene(coords[:, 0], coords[:, 1])
     xz = np.column_stack([x, z])
     return np.split(xz, np.cumsum(counts)[:-1])
+
+
+# node flags beside NODE_SIGNAL (1) and NODE_BOUNDARY (2): cars come and go there
+NODE_GARAGE = 4  # ... under the ground (pack/garages.py)
+NODE_DOOR = 8  # ... at a building
+DOOR_M = 4.0
 
 
 def _interpolate_missing(y: np.ndarray, xz: np.ndarray) -> np.ndarray:
@@ -165,8 +172,10 @@ def build(
     area_5514,
     walls: list[np.ndarray] | None = None,
     foot: np.ndarray | None = None,
-) -> tuple[bytes, dict, np.ndarray, np.ndarray]:
-    """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags);
+    entrances: np.ndarray | None = None,
+) -> tuple[bytes, dict, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+    """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags, edge tunnel
+    flags, car park ramps); `entrances`: mapped car park entrances (scene xz);
     `walls`: terrain step polylines (pack/steps.py), no kerb parking beside them; `foot`: building
     footprints (scene xz), no kerb parking between fronts too close together."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
@@ -203,9 +212,40 @@ def build(
         ys.append(y)
         vfs.append(f)
     tunnel = tunnel.copy()
+    # ways into underground car parks: ramps, and the level under the street (pack/garages.py)
+    width_half = np.nan_to_num(edges["width_m"].to_numpy(dtype=float), nan=6.0) / 2
+    parks = garages.find(
+        out_polys,
+        ys,
+        vfs,
+        frm,
+        to,
+        edges["class_id"].to_numpy(dtype=int),
+        tunnel,
+        bridge,
+        width_half,
+        edges["oneway"].to_numpy(dtype=int) != 1,
+        entrances if entrances is not None else np.empty((0, 2)),
+        hm.road_level,
+        foot,
+        node_xz,
+    )
+    in_park = np.zeros(len(tunnel), dtype=bool)
+    in_park[list(parks.edges)] = True
+    # an underpass drawn at ground level (lines.py FLAG_UNDERPASS: no tube of its own) is at ground level
+    # for the vehicles too: at a default depth they fell 8 m under the street (user 2026-12-22)
+    flat = np.array(
+        [
+            bool(t) and not p and bool((y == sh.DRAPE).all())
+            for t, p, y in zip(tunnel, in_park, ys, strict=True)
+        ]
+    )
+    for k in np.flatnonzero(flat):
+        vfs[k] = vfs[k] & ~np.uint8(sh.V_UNDER)
+    tunnel &= ~flat
     # a short cover (a building passage) is at street level: its own heights near the ground and those
     # it has none for drape, and it is no tunnel for the vehicles on it (a deep short underpass keeps its dip)
-    short = un.short_covers(out_polys, frm, to, tunnel)
+    short = un.short_covers(out_polys, frm, to, tunnel & ~in_park)
     for k in np.flatnonzero(short):
         y = un._metres(ys[k])
         near = ~np.isfinite(y) | (np.abs(hm.ground(out_polys[k]) - y) < un.COVER_M)
@@ -214,15 +254,17 @@ def build(
     tunnel &= ~short
     under_counts = {
         "short_cover_edges": int(short.sum()),
+        "flat_underpass_edges": int(flat.sum()),
+        "car_parks": parks.counts,
         "joined_edges": un.join_edges(out_polys, ys, vfs, frm, to, tunnel, hm.ground),
     }
-    for k in np.flatnonzero(tunnel | bridge):
-        ys[k], vfs[k], st = un.settle(out_polys[k], ys[k], vfs[k], hm.ground)
+    for k in np.flatnonzero((tunnel | bridge) & ~in_park):
+        ys[k], vfs[k], st = un.settle(out_polys[k], ys[k], vfs[k], hm.ground, level=hm.road_level)
         un.add_counts(under_counts, st)
         if tunnel[k] and not (vfs[k] & sh.V_UNDER).any():
             tunnel[k] = False  # nowhere under COVER_M of ground: not a tunnel for the vehicles on it
             under_counts["false_tunnel_edges"] = under_counts.get("false_tunnel_edges", 0) + 1
-    under_counts["ends_met"] = un.meet_at_nodes(out_polys, ys, frm, to, hm.ground)
+    under_counts["ends_met"] = un.meet_at_nodes(out_polys, ys, frm, to, hm.road_level)
     tunnel_v = int(sum(int((f & sh.V_UNDER).astype(bool).sum()) for f in vfs))
     half = np.nan_to_num(edges["width_m"].to_numpy(dtype=float), nan=6.0) / 2
     by_wall = wall_sides(out_polys, half, walls or [])
@@ -243,6 +285,13 @@ def build(
 
     boundary = boundary_mask(nodes.geometry.to_numpy(), area_5514)
     nflags = nodes["signals"].to_numpy(dtype=bool).astype(np.uint8) | (boundary.astype(np.uint8) << 1)
+    nflags[list(parks.nodes)] |= NODE_GARAGE
+    # a dead end at a building: a gate or a garage door cars come out of
+    if foot is not None and len(foot):
+        doors = np.unique(
+            shapely.STRtree(foot).query(shapely.points(node_xz), predicate="dwithin", distance=DOOR_M)[0]
+        )
+        nflags[doors] |= NODE_DOOR
 
     hgv = edges["hgv"].to_numpy(dtype=int)
     eflags = (
@@ -314,4 +363,4 @@ def build(
     }
     geoms = np.empty(len(out_polys), dtype=object)
     geoms[:] = [shapely.linestrings(p) for p in out_polys]
-    return blob, counts, geoms, bridge, tunnel
+    return blob, counts, geoms, bridge, tunnel, parks.ramps

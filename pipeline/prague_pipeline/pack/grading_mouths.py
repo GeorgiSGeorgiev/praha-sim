@@ -41,6 +41,61 @@ def _track_from_deck(i, at_end, geoms, length, is_rail, ends, deck_ends) -> bool
     return False
 
 
+CARRY_M = 160.0  # an approach is followed this far over the road pieces that go on from it
+CARRY_COS = 0.75  # a piece goes on when it leaves within about 40 degrees of the way the last one ran
+
+
+def carry_approaches(geoms, start, count, length, h, ps, pe, is_rail, grade: float) -> int:
+    """From a road tunnel's mouth the road climbs at most at `grade` until it meets the ground, also
+    over the pieces of road after the first (in place; returns the pieces changed). The limit ended with
+    the first line: 14 m from the Blanka mouth at Letná the next piece rode 7 m up a ridge in the DEM and
+    down again behind it (user 2026-12-22: "bumpy, too low")."""
+    ends = shapely.STRtree(np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)]))
+    n = len(geoms)
+    changed = 0
+    for i in np.flatnonzero((ps | pe) & ~is_rail):
+        for from_end in (False, True):
+            if not (pe[i] if from_end else ps[i]):
+                continue
+            level = float(h[start[i] + (count[i] - 1 if from_end else 0)])
+            todo = [(int(i), from_end, 0.0)]
+            seen = {int(i)}
+            while todo:
+                j, rev, s0 = todo.pop()
+                seg = h[start[j] : start[j] + count[j]]
+                v = seg[::-1] if rev else seg
+                lim = level + grade * (s0 + np.minimum(np.arange(len(v)) * STEP_M, length[j]))
+                over = v > lim + 0.01
+                if over.any():
+                    np.minimum(v, lim, out=v)
+                    changed += 1
+                s1 = s0 + float(length[j])
+                if (not over[-1] and s0 > 0) or s1 > CARRY_M:
+                    continue
+                g = geoms[j]
+                far = shapely.get_point(g, 0 if rev else -1)
+                out = _heading(g, not rev)
+                for q in ends.query(far, predicate="dwithin", distance=0.5):
+                    m, at_end = int(q % n), bool(q >= n)
+                    if m in seen or is_rail[m] or ps[m] or pe[m]:
+                        continue
+                    # (a side street too where this one is still held down: they meet at one height)
+                    if not over[-1] and float(np.dot(out, -_heading(geoms[m], at_end))) < CARRY_COS:
+                        continue
+                    seen.add(m)
+                    todo.append((m, at_end, s1))
+    return changed
+
+
+def _heading(g, at_end: bool) -> np.ndarray:
+    """Unit direction out of line g at its end (or start)."""
+    L = float(g.length)
+    a, b = (max(L - 5.0, 0.0), L) if at_end else (min(5.0, L), 0.0)
+    p, q = g.interpolate(a), g.interpolate(b)
+    d = np.array([q.x - p.x, q.y - p.y])
+    return d / (float(np.hypot(*d)) or 1.0)
+
+
 SHARED_MOUTH_M = 8.0  # a road mouth this close to a track's mouth shares its tunnel (trams in the road)
 
 

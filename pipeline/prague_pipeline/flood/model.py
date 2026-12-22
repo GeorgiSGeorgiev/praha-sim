@@ -59,11 +59,16 @@ def run_variant(
     q: np.ndarray,
     walls: np.ndarray | None = None,
     crest: np.ndarray | None = None,
+    shut: np.ndarray | None = None,
+    shut_q: np.ndarray | None = None,
 ) -> dict[float, np.ndarray]:
     """First-exceedance discharge per threshold of THRESHOLDS_M, for the grid (flat arrays).
 
     `ground` m (NaN: no terrain), `channel` bool (the river: always wet), `label` station per cell (-1:
-    none), `wse` (steps, stations), `walls`/`crest`: barrier cells and their crest elevation."""
+    none), `wse` (steps, stations), `walls`/`crest`: barrier cells and their crest elevation, `shut`: the
+    ground behind them, dry up to the discharges `shut_q` (barriers.py); then as without barriers."""
+    if shut is not None:
+        free = run_variant(grid, ground, channel, label, wse, q)
     lab = np.where(label >= 0, label, 0)
     heads: list[np.ndarray] = []
     for k in range(len(q)):
@@ -76,11 +81,18 @@ def run_variant(
             held = walls & (level <= crest)
             cand &= ~held
             seeds &= ~held
+        if shut is not None:
+            dry = shut & (q[k] <= shut_q)
+            cand &= ~dry
+            seeds &= ~dry
         wet = connected_to_seeds(grid, cand, seeds)
         lv = np.where(wet | (np.nan_to_num(head, nan=1.0) <= 0), head, -np.inf)
         heads.append(np.nan_to_num(lv, nan=-np.inf))
     out = {t: first_exceedance(heads, q, t) for t in THRESHOLDS_M}
     out[0.0][channel] = 0.0
+    if shut is not None:
+        for t in THRESHOLDS_M:
+            out[t][shut] = np.maximum(free[t][shut], shut_q[shut])
     return out
 
 

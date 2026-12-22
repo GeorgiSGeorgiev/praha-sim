@@ -59,11 +59,13 @@ def settle(
     ground: Ground,
     join: bool = True,
     min_run_m: float = 0.0,
+    level: Ground | None = None,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """(heights, flags, counts) of one polyline with its underground runs joined, checked against the
     ground and its height runs brought down to the ground at their draped neighbours. Underground
     runs shorter than `min_run_m` stay on the surface level: those that had no heights drape, the
-    others (an underpass) keep theirs."""
+    others (an underpass) keep theirs. `level`: the street as drawn (its graded road), where the heights
+    come up to it; the DEM without it."""
     n = len(xz)
     stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "level": 0, "grounded": 0, "mouth": 0}
     if n == 0:
@@ -110,8 +112,8 @@ def settle(
     # a short stretch of heights near the ground between draped vertices, neither underground nor on a
     # deck (a building passage with heights from the data, dropped as too shallow): at street level.
     # Two vertices 1.6 m over and 2.6 m under the street by Klementinum kept trams off the road there.
-    level = np.isfinite(y) & ((f & (sh.V_UNDER | sh.V_DECK)) == 0) & (np.abs(g - y) < COVER_M)
-    for a, b in _runs(level):
+    shallow_run = np.isfinite(y) & ((f & (sh.V_UNDER | sh.V_DECK)) == 0) & (np.abs(g - y) < COVER_M)
+    for a, b in _runs(shallow_run):
         if (
             a > 0
             and b < n
@@ -121,6 +123,7 @@ def settle(
         ):
             y[a:b] = np.nan
             stats["level"] += int(b - a)
+    street = level(xz) if level is not None else g
     # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
     has = np.isfinite(y)
     nb = np.zeros(n, dtype=bool)
@@ -128,7 +131,7 @@ def settle(
     nb[:-1] |= has[1:]
     low = ~has & nb
     if low.any():
-        y[low] = g[low]
+        y[low] = street[low]
         stats["grounded"] += int(low.sum())
     # ... and so do the draped vertices out to MOUTH_LEVEL_M from a covered stretch (ground over the
     # track): draped there, a vehicle stood on the terrain's 10 m height field, which slopes up the rock
@@ -142,7 +145,7 @@ def settle(
                     if np.isfinite(y[k]) and not low[k]:
                         break
                     if not np.isfinite(y[k]):
-                        y[k] = g[k]
+                        y[k] = street[k]
                         stats["mouth"] += 1
                     k += step
     out = np.where(np.isfinite(y), sh.to_u16(np.nan_to_num(y, nan=sh.H_OFFSET_M)), sh.DRAPE)

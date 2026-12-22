@@ -24,6 +24,7 @@ import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/ki
 import { distancePresence, modelShare } from './blend';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
+import { LadderMotion } from './ladder';
 import { BLINK_CLOCK, BLINK_L, BLINK_R, LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
 import { MOUTHS } from '../tiles/portal-mask';
 
@@ -106,6 +107,7 @@ const DETAIL_BAND = 25;
 export class AgentLayer {
   /** Far boxes: vans, trucks, the ferry. */
   readonly models: ModelBatch;
+  private readonly ladders: LadderMotion;
   /** Far boxes of transit vehicles, in their liveries (the bands of the near models). */
   readonly transit: ModelBatch;
   /** Per kind: livery bits of the far transit box (0 = a plain far box). */
@@ -145,6 +147,7 @@ export class AgentLayer {
     private readonly opts: AgentLayerOptions,
   ) {
     this.models = new ModelBatch(capacity, 'agents', boxShape());
+    this.ladders = new LadderMotion();
     this.cars = new ModelBatch(capacity, 'agents-cars', carBoxShape());
     this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
@@ -253,6 +256,7 @@ export class AgentLayer {
     this.companions.n = 0;
     for (let i = 0; i < this.detailList.length; i++) this.detailList[i]!.n = 0;
     this.walkT = (this.walkT + agentDt) % 3600;
+    this.ladders.begin(agentDt);
     this.peds.uTime.value = this.walkT;
     BLINK_CLOCK.value = (performance.now() / 1000) % 3600;
     const pp = this.pPos.array as Float32Array;
@@ -356,7 +360,13 @@ export class AgentLayer {
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
       // a parked car's lamps are off
       // (the blink bits mean something else on a parked car)
-      const lit = parked ? LIGHTS_OFF : (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
+      // (on a ladder truck at work the blink bits are its ladder's motion: ladder.ts)
+      const lit =
+        k === KIND.ladderUp
+          ? this.ladders.bits(id, fl)
+          : parked
+            ? LIGHTS_OFF
+            : (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;

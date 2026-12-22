@@ -45,6 +45,14 @@ export const FLAG_BLINK_L = 32;
 export const FLAG_BLINK_R = 64;
 /** With FLAG_PARKED (parked cars never blink): left in a flood, drawn damaged (traffic/parked-flood.ts). */
 export const FLAG_DAMAGED = 32;
+/**
+ * On a ladder truck at work (KIND.ladderUp, which never blinks): its ladder is going up or coming down
+ * (traffic/scenes.ts, LADDER_RAISE_S / LADDER_LOWER_S agent seconds); neither: it is up.
+ */
+export const FLAG_LADDER_RAISING = 32;
+export const FLAG_LADDER_LOWERING = 64;
+export const LADDER_RAISE_S = 40;
+export const LADDER_LOWER_S = 30;
 /** A parked car: no obstacle for anyone (it is at the kerb, off the lanes and crossings). */
 export const FLAG_PARKED = 128;
 /** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */

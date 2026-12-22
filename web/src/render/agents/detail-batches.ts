@@ -91,7 +91,7 @@ export function detailBatches(capacity: number): DetailBatches {
     car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
     van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
     rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
-    fire: new ModelBatch(cap, 'agents-d-fire', fireShape()),
+    fire: new ModelBatch(cap, 'agents-d-fire', fireShape(), { ladder: true }),
     truck35: new ModelBatch(cap, 'agents-d-truck35', lightTruckShape(L(KIND.truck35))),
     tractor: new ModelBatch(cap, 'agents-d-tractor', tractorShape(L(KIND.tractor))),
     trailer: new ModelBatch(cap, 'agents-d-trailer', trailerShape(L(KIND.trailer))),

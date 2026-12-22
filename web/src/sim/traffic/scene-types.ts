@@ -55,6 +55,8 @@ export interface Scene {
   units: Unit[];
   secured: boolean;
   done: number;
+  /** A call scene: agent time it was over and its raised ladders started coming down (NaN before). */
+  lowerAt?: number;
   /** The closure of its link's stretch (a crash on a one-lane direction), or -1. */
   closure: number;
   /** The call it answers (SCENE_CALL), else null. */

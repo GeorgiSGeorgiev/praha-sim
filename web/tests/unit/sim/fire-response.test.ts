@@ -8,7 +8,7 @@ import { SERVICE } from '../../../src/sim/emergency/dispatch';
 import { FireSystem } from '../../../src/sim/events/fire';
 import { KIND } from '../../../src/sim/kinds';
 import { REASON } from '../../../src/sim/closures';
-import { FLAG_SOURCE } from '../../../src/sim/protocol';
+import { FLAG_SOURCE, LADDER_LOWER_S } from '../../../src/sim/protocol';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
 
@@ -95,8 +95,9 @@ describe('a fire answered by the emergency services', () => {
     expect(call.arrived.every((a) => Number.isFinite(a))).toBe(true);
     expect(call.ended).toBe(true);
     expect(fire.stats().out).toBeGreaterThanOrEqual(1);
-    // the scene closes: the street opens and the call leaves the list
-    for (let k = 0; k < 20; k++) step(0.5);
+    // the scene closes once the ladder is down: the street opens and the call leaves the list
+    expect(w.calls.list.length).toBe(1);
+    for (let k = 0; k < (LADDER_LOWER_S + 10) * 2; k++) step(0.5);
     expect(w.closures.list.some((c) => c.reason === REASON.fire)).toBe(false);
     expect(w.calls.list.length).toBe(0);
   });

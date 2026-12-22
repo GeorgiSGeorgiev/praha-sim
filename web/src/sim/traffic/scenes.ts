@@ -7,7 +7,7 @@
 // the kerb), then the tow truck loads them. Stop: the police check the lorry, then both drive on.
 // All times are agent seconds; response and work times are estimates.
 import { KIND, laneLength } from '../kinds';
-import { FLAG_SOURCE } from '../protocol';
+import { FLAG_LADDER_LOWERING, FLAG_LADDER_RAISING, FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
 import { Routes, type Router } from './routes';
@@ -16,6 +16,7 @@ import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
 import { STAND_NEAR_M, standOn } from './stands';
+import { ladders, planUnit, setKind, SPAWN_S_M, standIn, type UnitCtx } from './scene-units';
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
@@ -29,7 +30,6 @@ const SEND_BACK_M = 15;
 const SEEN_BACK_M = 45;
 const POLICE_DISPATCH_S = 90;
 const TOW_DISPATCH_S = 600;
-const UNIT_SPEED = 9;
 /** Units per post (estimates): police cars per station, tow trucks per pound. */
 const POLICE_UNITS = 2;
 const TOW_UNITS = 2;
@@ -39,17 +39,12 @@ const LOAD_S = 420;
 const CHECK_S = 240;
 /** Without a base in the data: a unit arrives this long after dispatch. */
 const DEFAULT_ARRIVE_S = 600;
-/** Units start from a hidden link about this far from the scene. */
-const ENTRY_MIN_M = 250;
-const ENTRY_MAX_M = 700;
 /** A unit stops this far behind the scene's point (its front). */
 const STOP_BEHIND_M = 12;
-/** A unit's vehicle appears this far along the first link of its route (longer than any unit). */
-const SPAWN_S_M = 12;
 /** A unit held up in the queue this close (m) to the scene is on site. */
 const ARRIVE_M = 120;
 
-export class Scenes {
+export class Scenes implements UnitCtx {
   readonly list: Scene[] = [];
   readonly routes: Routes;
   private nextId = 1;
@@ -67,12 +62,12 @@ export class Scenes {
   unitsArrived = 0;
   /** Seconds from a scene's start to its first unit on site (last scene; NaN none). */
   lastResponse = NaN;
-  private readonly pt = new Float64Array(5);
+  readonly pt = new Float64Array(5);
 
   constructor(
-    private readonly net: NetworkData,
-    private readonly L: Links,
-    private readonly router: Router,
+    readonly net: NetworkData,
+    readonly L: Links,
+    readonly router: Router,
     capacity: number,
     readonly dispatch: Dispatch = new Dispatch(net, L),
   ) {
@@ -208,7 +203,11 @@ export class Scenes {
     if (sc.type === SCENE_CRASH && w.window.farOutside(sc.x, sc.z)) return true;
     if (sc.type === SCENE_CALL) {
       for (const u of sc.units) this.unit(w, V, win, owner, sc, u, t, senses(w, sc.x, sc.z));
-      return stepCall(w, this.net, this.L, sc, t);
+      const over = stepCall(w, this.net, this.L, sc, t);
+      // the call is over: a raised ladder comes down before its truck leaves (user 2026-12-18:
+      // "ladder raised and lowered")
+      if (over && sc.lowerAt === undefined) sc.lowerAt = t;
+      return ladders(w, V, sc, t) && over;
     }
     for (let k = sc.vis.length - 1; k >= 0; k--) {
       const i = sc.vis[k]!;
@@ -276,7 +275,7 @@ export class Scenes {
         if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) {
           V.blue[u.vi] = 0; // on site: nothing needs to make way any more
           // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
-          if (u.kind === KIND.ladder && sc.type === SCENE_CALL) this.setKind(w, V, u.vi, KIND.ladderUp);
+          if (u.kind === KIND.ladder && sc.type === SCENE_CALL) setKind(w, V, u.vi, KIND.ladderUp);
           this.arrive(sc, u, t);
         }
       }
@@ -286,46 +285,22 @@ export class Scenes {
       // on site but not drawn (it arrived unseen, or the window dropped it): it fades in at its stand
       // once the scene can be seen; the engines at a fire spray only from a drawn unit
       if (seen && sc.type === SCENE_CALL && w.tick % 10 === 0) {
-        this.standIn(w, V, win, owner, sc, u);
-        if (u.vi >= 0 && u.kind === KIND.ladder) this.setKind(w, V, u.vi, KIND.ladderUp);
+        standIn(this, w, V, win, owner, sc, u);
+        if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
       }
       return;
     }
-    if (!u.planned && seen) this.plan(w, sc, u, t);
+    if (!u.planned && seen) planUnit(this, w, sc, u, t);
     if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
       if (this.send(w, V, win, owner, u)) return;
     }
     if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) {
       // due without a vehicle (lost on the way, or never sent): where the scene can be seen it fades in
       // at its stand, so a fire is never fought by engines nobody sees (M6b Part 4b: no jets, no ladder)
-      if (seen && sc.type === SCENE_CALL) this.standIn(w, V, win, owner, sc, u);
+      if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, sc, u);
       this.arrive(sc, u, t);
-      if (u.vi >= 0 && u.kind === KIND.ladder) this.setKind(w, V, u.vi, KIND.ladderUp);
+      if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
     }
-  }
-
-  /** Spawns unit u standing at its stand on the scene's link (fading in); nothing when there is no room. */
-  private standIn(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, sc: Scene, u: Unit): void {
-    const l = sc.l;
-    if (l < 0) return;
-    const len = laneLength(u.kind);
-    const at = standOn(this.L, sc, u, l, len);
-    if (Number.isNaN(at)) return;
-    const lane = carLane0(this.net, this.L, l);
-    if (!win.roomAt(V, l, lane, at, len, len)) return;
-    // not onto a tram standing or passing there (it dissolved again at once: insideTransit)
-    linkPoint(this.net, this.L, l, at - len, 0, 0, this.pt);
-    const h = this.pt[3]!;
-    if (w.obstacles.ahead(this.pt[0]!, this.pt[2]!, h, len + 6, 1.6, 2, -2, -1, -1, -1) < len + 6) return;
-    let vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
-    if (vi < 0 && this.makeRoom?.(w)) vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
-    if (vi < 0) return;
-    u.vi = vi;
-    u.slot = V.slot[vi]!;
-    V.hold[vi] = V.s[vi]!;
-    V.v[vi] = 0;
-    V.blue[vi] = 0;
-    V.keep[vi] = 1;
   }
 
   /** Spawns the unit's vehicle at the start of its route; false when the lane has no room yet. */
@@ -369,52 +344,6 @@ export class Scenes {
     if (Number.isNaN(sc.units[0]!.arrived) || u === sc.units[0]) this.lastResponse = t - sc.t0;
   }
 
-  /** Plans the unit's way in: a hidden link towards its base, routed to the scene, and when to send it. */
-  private plan(w: SimWorld, sc: Scene, u: Unit, t: number): void {
-    u.planned = true;
-    const L = this.L;
-    // (its own post: it used to be the first police station or tow pound of the list, whichever came)
-    const base = u.post;
-    const bx = base ? base.x : sc.x;
-    const bz = base ? base.z : sc.z + 1;
-    // a post on the sensed streets: the unit leaves from its door when its turnout is over
-    if (base && this.dispatch.onNetwork(base) && senses(w, base.x, base.z) && !w.window.farOutside(bx, bz)) {
-      const a = u.fromLink;
-      u.route = a < 0 ? null : a === sc.l ? Int32Array.of(sc.l) : this.router.path(a, sc.l);
-      if (u.route) {
-        u.startS = u.fromS;
-        u.startSeen = !w.window.hidden(bx, bz);
-        u.sendAt = Math.max(t, u.due - u.travel);
-        return;
-      }
-    }
-    let best = -1;
-    let bestD = Infinity;
-    for (let l = 0; l < L.n; l++) {
-      if (!L.valid[l] || L.cls[l]! > 7 || L.length[l]! < SPAWN_S_M + 5) continue;
-      // where its vehicle would appear: never in view
-      linkPoint(this.net, L, l, SPAWN_S_M, L.offset0[l]!, 0, this.pt);
-      const x = this.pt[0]!;
-      const z = this.pt[2]!;
-      const d = Math.hypot(x - sc.x, z - sc.z);
-      if (d < ENTRY_MIN_M || d > ENTRY_MAX_M || !w.window.hidden(x, z)) continue;
-      // heading towards the scene (one leading away drove out of the area and round the block)
-      const tn = L.to[l]!;
-      if (Math.hypot(this.net.nodeX[tn]! - sc.x, this.net.nodeZ[tn]! - sc.z) > d) continue;
-      const db = Math.hypot(x - bx, z - bz);
-      if (db < bestD) {
-        bestD = db;
-        best = l;
-      }
-    }
-    u.route = best >= 0 ? this.router.path(best, sc.l) : null;
-    if (!u.route) return;
-    let len = 0;
-    for (let k = 0; k < u.route.length - 1; k++) len += L.length[u.route[k]!]!;
-    // sent so it arrives when a unit from the base would (now, when that time has passed)
-    u.sendAt = Math.max(t, u.due - len / UNIT_SPEED);
-  }
-
   /** The police have secured a crash: its cars go to the kerb and the lane opens again. */
   private secure(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
     sc.secured = true;
@@ -450,7 +379,10 @@ export class Scenes {
       V.v0f[u.vi] = 1;
       V.blue[u.vi] = 0;
       V.keep[u.vi] = 0;
-      if (V.kind[u.vi] === KIND.ladderUp) this.setKind(w, V, u.vi, KIND.ladder);
+      if (V.kind[u.vi] === KIND.ladderUp) {
+        setKind(w, V, u.vi, KIND.ladder);
+        w.agents.flags[u.slot] = w.agents.flags[u.slot]! & ~(FLAG_LADDER_RAISING | FLAG_LADDER_LOWERING);
+      }
       this.routes.set(u.slot, null);
     }
     // a call answered: it leaves the list
@@ -459,11 +391,6 @@ export class Scenes {
       if (k >= 0) w.calls.list.splice(k, 1);
     }
     this.closed++;
-  }
-
-  private setKind(w: SimWorld, V: Vehicles, i: number, kind: number): void {
-    V.kind[i] = kind;
-    w.agents.kind[V.slot[i]!] = kind;
   }
 
   private lift(w: SimWorld, sc: Scene): void {

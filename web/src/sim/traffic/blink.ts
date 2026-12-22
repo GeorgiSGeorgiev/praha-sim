@@ -8,6 +8,7 @@
 // - within BLINK_M of a junction where it turns: left or right (a U-turn there: left); a node where
 //   the road only bends is no junction;
 // - else off.
+import { KIND } from '../kinds';
 import { FLAG_BLINK_L, FLAG_BLINK_R } from '../protocol';
 import type { SimWorld } from '../world';
 import type { ClosedLinks } from './closed';
@@ -24,7 +25,8 @@ const MASK = FLAG_BLINK_L | FLAG_BLINK_R;
 export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, closed: ClosedLinks | null): void {
   const F = w.agents.flags;
   for (let i = 0; i < V.n; i++) {
-    if (!V.alive[i]) continue;
+    // (a ladder truck at work carries its ladder's motion in these bits: traffic/scenes.ts)
+    if (!V.alive[i] || V.kind[i] === KIND.ladderUp) continue;
     const slot = V.slot[i]!;
     const was = F[slot]! & MASK;
     let b = 0;

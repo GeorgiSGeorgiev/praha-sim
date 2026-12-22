@@ -1,0 +1,142 @@
+// The units of a scene (traffic/scenes.ts): how each plans its way in, fades in at its stand where the
+// scene is seen, and the motion of a raised ladder (split out of scenes.ts).
+import type { NetworkData } from '../data/network';
+import type { Dispatch } from '../emergency/dispatch';
+import { KIND, laneLength } from '../kinds';
+import {
+  FLAG_LADDER_LOWERING,
+  FLAG_LADDER_RAISING,
+  FLAG_SOURCE,
+  LADDER_LOWER_S,
+  LADDER_RAISE_S,
+} from '../protocol';
+import type { SimWorld } from '../world';
+import { linkPoint, type Links } from './links';
+import type { Router } from './routes';
+import type { Scene, Unit } from './scene-types';
+import { standOn } from './stands';
+import { senses, type Vehicles } from './vehicles';
+import { carLane0, type TrafficWindow } from './window';
+
+/** Units start from a hidden link about this far from the scene. */
+const ENTRY_MIN_M = 250;
+const ENTRY_MAX_M = 700;
+/** A unit drives in at about this speed (m/s), for when to send it. */
+const UNIT_SPEED = 9;
+/** A unit's vehicle appears this far along the first link of its route (longer than any unit). */
+export const SPAWN_S_M = 12;
+
+/** What the unit functions need of the scenes. */
+export interface UnitCtx {
+  readonly net: NetworkData;
+  readonly L: Links;
+  readonly router: Router;
+  readonly dispatch: Dispatch;
+  readonly pt: Float64Array;
+  makeRoom: ((w: SimWorld) => boolean) | null;
+}
+
+/** Plans the unit's way in: a hidden link towards its base, routed to the scene, and when to send it. */
+export function planUnit(c: UnitCtx, w: SimWorld, sc: Scene, u: Unit, t: number): void {
+  u.planned = true;
+  const L = c.L;
+  // (its own post: it used to be the first police station or tow pound of the list, whichever came)
+  const base = u.post;
+  const bx = base ? base.x : sc.x;
+  const bz = base ? base.z : sc.z + 1;
+  // a post on the sensed streets: the unit leaves from its door when its turnout is over
+  if (base && c.dispatch.onNetwork(base) && senses(w, base.x, base.z) && !w.window.farOutside(bx, bz)) {
+    const a = u.fromLink;
+    u.route = a < 0 ? null : a === sc.l ? Int32Array.of(sc.l) : c.router.path(a, sc.l);
+    if (u.route) {
+      u.startS = u.fromS;
+      u.startSeen = !w.window.hidden(bx, bz);
+      u.sendAt = Math.max(t, u.due - u.travel);
+      return;
+    }
+  }
+  let best = -1;
+  let bestD = Infinity;
+  for (let l = 0; l < L.n; l++) {
+    if (!L.valid[l] || L.cls[l]! > 7 || L.length[l]! < SPAWN_S_M + 5) continue;
+    // where its vehicle would appear: never in view
+    linkPoint(c.net, L, l, SPAWN_S_M, L.offset0[l]!, 0, c.pt);
+    const x = c.pt[0]!;
+    const z = c.pt[2]!;
+    const d = Math.hypot(x - sc.x, z - sc.z);
+    if (d < ENTRY_MIN_M || d > ENTRY_MAX_M || !w.window.hidden(x, z)) continue;
+    // heading towards the scene (one leading away drove out of the area and round the block)
+    const tn = L.to[l]!;
+    if (Math.hypot(c.net.nodeX[tn]! - sc.x, c.net.nodeZ[tn]! - sc.z) > d) continue;
+    const db = Math.hypot(x - bx, z - bz);
+    if (db < bestD) {
+      bestD = db;
+      best = l;
+    }
+  }
+  u.route = best >= 0 ? c.router.path(best, sc.l) : null;
+  if (!u.route) return;
+  let len = 0;
+  for (let k = 0; k < u.route.length - 1; k++) len += L.length[u.route[k]!]!;
+  // sent so it arrives when a unit from the base would (now, when that time has passed)
+  u.sendAt = Math.max(t, u.due - len / UNIT_SPEED);
+}
+
+/** Spawns unit u standing at its stand on the scene's link (fading in); nothing when there is no room. */
+export function standIn(
+  c: UnitCtx,
+  w: SimWorld,
+  V: Vehicles,
+  win: TrafficWindow,
+  owner: number,
+  sc: Scene,
+  u: Unit,
+): void {
+  const l = sc.l;
+  if (l < 0) return;
+  const len = laneLength(u.kind);
+  const at = standOn(c.L, sc, u, l, len);
+  if (Number.isNaN(at)) return;
+  const lane = carLane0(c.net, c.L, l);
+  if (!win.roomAt(V, l, lane, at, len, len)) return;
+  // not onto a tram standing or passing there (it dissolved again at once: insideTransit)
+  linkPoint(c.net, c.L, l, at - len, 0, 0, c.pt);
+  const h = c.pt[3]!;
+  if (w.obstacles.ahead(c.pt[0]!, c.pt[2]!, h, len + 6, 1.6, 2, -2, -1, -1, -1) < len + 6) return;
+  let vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
+  if (vi < 0 && c.makeRoom?.(w)) vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
+  if (vi < 0) return;
+  u.vi = vi;
+  u.slot = V.slot[vi]!;
+  V.hold[vi] = V.s[vi]!;
+  V.v[vi] = 0;
+  V.blue[vi] = 0;
+  V.keep[vi] = 1;
+}
+
+/**
+ * The motion of the raised ladders at a call (agent flags, FLAG_LADDER_*): going up over
+ * LADDER_RAISE_S from arrival, down over LADDER_LOWER_S once the call is over. False while one is
+ * still coming down.
+ */
+export function ladders(w: SimWorld, V: Vehicles, sc: Scene, t: number): boolean {
+  let down = true;
+  for (const u of sc.units) {
+    if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot || V.kind[u.vi] !== KIND.ladderUp) continue;
+    const lowering = sc.lowerAt !== undefined && t - sc.lowerAt < LADDER_LOWER_S;
+    if (lowering) down = false;
+    const raising = !lowering && sc.lowerAt === undefined && t - u.arrived < LADDER_RAISE_S;
+    const F = w.agents.flags;
+    F[u.slot] =
+      (F[u.slot]! & ~(FLAG_LADDER_RAISING | FLAG_LADDER_LOWERING)) |
+      (raising ? FLAG_LADDER_RAISING : 0) |
+      (lowering ? FLAG_LADDER_LOWERING : 0);
+  }
+  return down;
+}
+
+/** Vehicle i is drawn as another kind of the same size (a ladder truck raising its ladder). */
+export function setKind(w: SimWorld, V: Vehicles, i: number, kind: number): void {
+  V.kind[i] = kind;
+  w.agents.kind[V.slot[i]!] = kind;
+}

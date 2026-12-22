@@ -98,6 +98,27 @@ export function standOn(
   return Math.max(s, 1);
 }
 
+/** The police let the engines go first at a fire until one is this late (s; estimate). */
+const LATE_S = 90;
+/** Once they need not wait any more they are due this soon (s). */
+const THEN_S = 30;
+
+/**
+ * At a fire the engines and the ladder come into the street first: the police (or the ambulance) keep back
+ * until those stand there. A police car that came first stood in a one-way street with the traffic queued
+ * behind it, and the engines at the end of that queue (user 2026-12-22: "not aggressive enough").
+ */
+export function afterEngines(sc: Site, mates: readonly Unit[], u: Unit, t: number): boolean {
+  if (!sc.fire || (u.kind !== KIND.police && u.kind !== KIND.ambulance)) return false;
+  for (const m of mates) {
+    if (m.site || !Number.isNaN(m.arrived) || m.gone || t > m.due + LATE_S) continue;
+    if (m.kind !== KIND.fireEngine && m.kind !== KIND.ladder) continue;
+    u.due = Math.max(u.due, t + THEN_S);
+    return true;
+  }
+  return false;
+}
+
 const pt = new Float64Array(5);
 const AIM = new Float64Array(4);
 

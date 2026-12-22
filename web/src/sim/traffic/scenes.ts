@@ -15,7 +15,7 @@ import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
-import { STAND_NEAR_M, standLat, standOn, waterFrom } from './stands';
+import { afterEngines, STAND_NEAR_M, standLat, standOn, waterFrom } from './stands';
 import {
   ladders,
   planUnit,
@@ -341,6 +341,7 @@ export class Scenes implements UnitCtx {
       }
       return;
     }
+    if (seen && !u.planned && afterEngines(to, sc.units, u, t)) return;
     if (!u.planned && seen) planUnit(this, w, to, u, t);
     if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
       if (sendUnit(this, w, V, win, owner, u)) return;

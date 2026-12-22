@@ -102,6 +102,22 @@ def test_a_short_passage_is_at_street_level_not_under_it():
     assert st3["passage"] == 0 and np.allclose(metres(y3)[2:5], GROUND_M - 5)
 
 
+def test_a_short_stretch_of_heights_by_the_street_drapes():
+    # Klementinum (user 2026-12-21): two vertices of a passage kept heights from the data, 1.6 m over
+    # and 2.6 m under the street, between draped vertices; a deck of the same shape keeps its heights
+    xz = line(9, step=5.0)
+    nan = sh.DRAPE
+    y = np.array([nan, nan, nan, 0, 0, nan, nan, nan, nan], dtype=np.uint16)
+    y[3:5] = sh.to_u16(np.array([GROUND_M + 1.6, GROUND_M - 2.6]))
+    f = np.zeros(9, dtype=np.uint8)
+    y2, _, st = un.settle(xz, y, f, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)
+    assert st["level"] == 2 and np.isnan(metres(y2)).all()
+    deck = f.copy()
+    deck[3:5] = sh.V_DECK
+    y3, _, st3 = un.settle(xz, y, deck, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)
+    assert st3["level"] == 0 and np.isfinite(metres(y3)[3:5]).all()
+
+
 def test_surface_line_beside_a_tunnel_wins():
     """A bus on the street over a road tunnel (Blanka under Milady Horákové) is not in the tunnel."""
     import pandas as pd

@@ -34,6 +34,8 @@ MIN_TRANSIT_RUN_M = 50.0
 MIN_TRAM_RUN_M = 200.0
 # draped vertices this close to a covered stretch keep the ground's (DEM) height (m; past a 10 m cell)
 MOUTH_LEVEL_M = 15.0
+# a stretch of heights within COVER_M of the ground, between draped vertices and shorter than this, drapes
+PASSAGE_LEVEL_M = 40.0
 
 Ground = Callable[[np.ndarray], np.ndarray]
 
@@ -63,7 +65,7 @@ def settle(
     runs shorter than `min_run_m` stay on the surface level: those that had no heights drape, the
     others (an underpass) keep theirs."""
     n = len(xz)
-    stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "grounded": 0, "mouth": 0}
+    stats = {"joined": 0, "dropped": 0, "short": 0, "passage": 0, "level": 0, "grounded": 0, "mouth": 0}
     if n == 0:
         return y_u16, flags, stats
     y = _metres(y_u16)
@@ -105,6 +107,20 @@ def settle(
                 guess = hole[a:b]
                 y[a:b][guess] = np.nan
                 stats["passage"] += int(guess.sum())
+    # a short stretch of heights near the ground between draped vertices, neither underground nor on a
+    # deck (a building passage with heights from the data, dropped as too shallow): at street level.
+    # Two vertices 1.6 m over and 2.6 m under the street by Klementinum kept trams off the road there.
+    level = np.isfinite(y) & ((f & (sh.V_UNDER | sh.V_DECK)) == 0) & (np.abs(g - y) < COVER_M)
+    for a, b in _runs(level):
+        if (
+            a > 0
+            and b < n
+            and not np.isfinite(y[a - 1])
+            and not np.isfinite(y[b])
+            and cum[b] - cum[a - 1] < PASSAGE_LEVEL_M
+        ):
+            y[a:b] = np.nan
+            stats["level"] += b - a
     # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
     has = np.isfinite(y)
     nb = np.zeros(n, dtype=bool)

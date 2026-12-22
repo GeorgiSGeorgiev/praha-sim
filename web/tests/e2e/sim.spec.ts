@@ -470,13 +470,21 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
   // the event list on the main thread shows it, with flames
   const ev = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
   expect(ev.length).toBeGreaterThan(0);
-  // out, then repaired (the event leaves the board)
+  // out, then repaired (the event leaves the board). Waits on the main thread's own event list: it
+  // follows the worker by a snapshot, so reading it once after the worker's answer was a race
+  const events = () => p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
+  let damaged = await events();
   await expect
-    .poll(async () => (await fires())[0]?.out ?? true, { timeout: 300_000, intervals: [5_000] })
-    .toBe(true);
-  const damaged = await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
+    .poll(
+      async () => {
+        damaged = await events();
+        return damaged[0]?.items[6];
+      },
+      { timeout: 300_000, intervals: [500] },
+    )
+    .toBe(1);
   console.log('after the fire', JSON.stringify(damaged.map((e) => [e.kind, e.stage, e.items.slice(0, 7)])));
-  expect(damaged[0]?.items[6]).toBe(1);
+  expect((await fires())[0]?.out ?? true).toBe(true);
   await expect.poll(async () => (await stats('fire')).repaired ?? 0, { timeout: 240_000 }).toBeGreaterThan(0);
   console.log('fire stats', JSON.stringify(await stats('fire')));
   await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.setSpeed(0));

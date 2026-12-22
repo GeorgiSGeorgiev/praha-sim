@@ -27,6 +27,17 @@ TRAM_EXTRA_HALF_M = 3.3
 WATER_SHRINK_M = 1.5
 WATER_MAX_INSIDE_M = 2.0
 GATE_RADIUS_M = 1.5  # extra radius around a wall gate's half width where a walkway may cross a wall
+# a narrow tram street (Křižovnická by Klementinum: two tracks, no room for a sidewalk): a mapped footway
+# or path along it whose line lies this close beyond the track zone has its walkers on the road (user
+# 2026-12-22); it is dropped, and people take the arcade or the street's crossings
+ALONGSIDE_M = (
+    12.0  # a road with a mapped footway or pedestrian street this near on most of it gets no sidewalk
+)
+ALONGSIDE_SHARE = 0.7
+NARROW_TRAM_M = 8.0
+NARROW_TRAM_MARGIN_M = 2.0
+NARROW_TRAM_SHARE = 0.6
+ALONG_COS = 0.8  # a footway this parallel to the street (cos of the angle) runs along it
 
 
 def _tangent(geoms: np.ndarray, idx: np.ndarray, s: np.ndarray) -> np.ndarray:
@@ -140,3 +151,73 @@ def water_from_gpkg(gpkg) -> np.ndarray:
         to_scene(ipr.geometry.to_numpy())[ipr["class_id"].to_numpy() == wt.WATER_CLASS],
         to_scene(osm.geometry.to_numpy())[osm["class_id"].to_numpy() == wt.WATER_CLASS],
     )
+
+
+class NarrowTram:
+    """The carriageways of narrow tram streets (scene frame), for footways that would run on them."""
+
+    def __init__(self, lines: list[np.ndarray], width_m: np.ndarray):
+        half = np.maximum(np.nan_to_num(width_m, nan=NARROW_TRAM_M) / 2, TRAM_EXTRA_HALF_M)
+        keep = [k for k, ln in enumerate(lines) if len(ln) >= 2]
+        self.zones = np.array(
+            [shapely.buffer(shapely.LineString(lines[k]), half[k] + NARROW_TRAM_MARGIN_M) for k in keep],
+            dtype=object,
+        )
+        self.lines = np.array([shapely.LineString(lines[k]) for k in keep], dtype=object)
+        self.tree = shapely.STRtree(self.zones) if len(self.zones) else None
+
+    def on_road(self, line) -> bool:
+        """True if most of the line (NARROW_TRAM_SHARE of its length) lies in one narrow tram street and
+        runs along it (a footway across the street is a crossing, kept)."""
+        if self.tree is None or line.length <= 0:
+            return False
+        c = shapely.get_coordinates(line)
+        d = c[-1] - c[0]
+        dn = float(np.hypot(*d))
+        if dn < 1e-6:
+            return False
+        for h in self.tree.query(line, predicate="intersects"):
+            inside = shapely.length(shapely.intersection(line, self.zones[int(h)]))
+            if inside < NARROW_TRAM_SHARE * line.length:
+                continue
+            road = self.lines[int(h)]
+            s = road.project(line.interpolate(0.5, normalized=True))
+            a = road.interpolate(max(s - TANGENT_M, 0.0))
+            b = road.interpolate(min(s + TANGENT_M, road.length))
+            t = np.array([b.x - a.x, b.y - a.y])
+            tn = float(np.hypot(*t))
+            if tn > 1e-6 and abs(float(d @ t)) / (dn * tn) >= ALONG_COS:
+                return True
+        return False
+
+
+def narrow_tram(edges, to_scene) -> NarrowTram:
+    """NarrowTram of the 06 `edges` (EPSG:5514) with trams, at most NARROW_TRAM_M wide."""
+    width = edges["width_m"].to_numpy(dtype=float)
+    sel = edges["tram"].fillna(False).to_numpy(dtype=bool) & (
+        np.nan_to_num(width, nan=NARROW_TRAM_M) <= NARROW_TRAM_M
+    )
+    lines = []
+    for g in edges.geometry.to_numpy()[sel]:
+        c = shapely.get_coordinates(g)
+        lines.append(np.column_stack(to_scene(c[:, 0], c[:, 1])))
+    return NarrowTram(lines, width[sel])
+
+
+def sidewalk_needed(road_geoms: np.ndarray, foot_geoms: np.ndarray) -> np.ndarray:
+    """False for a road that has a mapped footway or pedestrian street within ALONGSIDE_M along most of it."""
+    out = np.ones(len(road_geoms), dtype=bool)
+    if not len(foot_geoms):
+        return out
+    tree = shapely.STRtree(foot_geoms)
+    length = shapely.length(road_geoms)
+    n = np.maximum(1, np.ceil(length / SAMPLE_M).astype(int))
+    idx = np.repeat(np.arange(len(road_geoms)), n)
+    t = (np.concatenate([np.arange(k) + 0.5 for k in n]) / n[idx]) * length[idx]
+    pts = shapely.line_interpolate_point(road_geoms[idx], t)
+    hit = np.zeros(len(pts), dtype=bool)
+    near = tree.query(pts, predicate="dwithin", distance=ALONGSIDE_M)
+    hit[np.unique(near[0])] = True
+    share = np.bincount(idx, weights=hit, minlength=len(road_geoms)) / n
+    out[share >= ALONGSIDE_SHARE] = False
+    return out

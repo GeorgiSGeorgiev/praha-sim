@@ -12,8 +12,9 @@ import pytest
 import shapely
 
 from prague_pipeline.pack import binfmt
+from prague_pipeline.pack.peds_rules import sidewalk_needed
 from prague_pipeline.pack.peds_spots import SNAP_M, Spots, park_points, snap
-from prague_pipeline.pack.sim_peds import sidewalk_needed, split_at_shared
+from prague_pipeline.pack.sim_peds import split_at_shared
 
 FIX = Path(__file__).parent / "fixtures"
 sys.path.insert(0, str(FIX))

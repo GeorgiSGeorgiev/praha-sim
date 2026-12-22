@@ -11,6 +11,7 @@ from ..context import Context
 from ..io import read_layer
 from . import footfall as ff
 from . import peds_clip as pc
+from . import peds_cross as pcx
 from . import peds_rules as pr
 from . import portals as pt
 from . import sim_heights as sh
@@ -41,10 +42,6 @@ ROAD_MIN_CLASS = 3  # classes 1-2 (motorway, trunk) have no sidewalk; tunnels no
 LIVING_CLASS = 8
 SIDE_PAD_M = 1.0  # sidewalk line: half the carriageway + this
 SIDE_MAX_M = 25.0
-ALONGSIDE_M = (
-    12.0  # a road with a mapped footway or pedestrian street this near on most of it gets no sidewalk
-)
-ALONGSIDE_SHARE = 0.7
 SAMPLE_M = 10.0
 
 
@@ -83,25 +80,6 @@ def split_at_shared(
             if nid[j] != nid[j + 1] or shapely.length(shapely.linestrings(seg)) > 1.0:
                 pieces.append((i, seg, int(nid[j]), int(nid[j + 1])))
     return node_xy, pieces
-
-
-def sidewalk_needed(road_geoms: np.ndarray, foot_geoms: np.ndarray) -> np.ndarray:
-    """False for a road that has a mapped footway or pedestrian street within ALONGSIDE_M along most of it."""
-    out = np.ones(len(road_geoms), dtype=bool)
-    if not len(foot_geoms):
-        return out
-    tree = shapely.STRtree(foot_geoms)
-    length = shapely.length(road_geoms)
-    n = np.maximum(1, np.ceil(length / SAMPLE_M).astype(int))
-    idx = np.repeat(np.arange(len(road_geoms)), n)
-    t = (np.concatenate([np.arange(k) + 0.5 for k in n]) / n[idx]) * length[idx]
-    pts = shapely.line_interpolate_point(road_geoms[idx], t)
-    hit = np.zeros(len(pts), dtype=bool)
-    near = tree.query(pts, predicate="dwithin", distance=ALONGSIDE_M)
-    hit[np.unique(near[0])] = True
-    share = np.bincount(idx, weights=hit, minlength=len(road_geoms)) / n
-    out[share >= ALONGSIDE_SHARE] = False
-    return out
 
 
 def encode(
@@ -191,6 +169,8 @@ def build(
     cls = edges["class_id"].to_numpy(dtype=np.int64)
     walk = (cls >= ROAD_MIN_CLASS) & ~edges["tunnel"].fillna(False).to_numpy(dtype=bool)
     egeom = edges.geometry.to_numpy()
+    # a walkway running over a road at street level crosses it there (pack/peds_cross.py)
+    wgeom, wat, crossings_added = pcx.split_at_roads(wgeom, wat, (FOOTWAY, PEDESTRIAN, PATH), CROSSING, edges)
     foot = wgeom[np.isin(wat["type"], [FOOTWAY, PEDESTRIAN])]
     living = cls == LIVING_CLASS
     no_foot = edges["foot_no"].fillna(False).to_numpy(dtype=bool)
@@ -200,7 +180,9 @@ def build(
     drop_foot_no = walk & no_foot
     drop_tag = walk & ~no_foot & ~living & (tag == 0)
     drop_dual = walk & ~no_foot & ~living & (tag != 0) & ~allow_l & ~allow_r
-    drop_alongside = walk & ~living & ~(drop_foot_no | drop_tag | drop_dual) & ~sidewalk_needed(egeom, foot)
+    drop_alongside = (
+        walk & ~living & ~(drop_foot_no | drop_tag | drop_dual) & ~pr.sidewalk_needed(egeom, foot)
+    )
     road = walk & ~no_foot & ~drop_tag & ~drop_dual & ~drop_alongside
     rtype = np.where(living[road], LIVING, SIDEWALK)
     one_right = road & ~living & allow_r & ~allow_l
@@ -259,7 +241,8 @@ def build(
     wall_tree = shapely.STRtree(headwalls) if headwalls else None
     dropped_portal = 0
     obst = pr.Obstacles(pr.load_water(ctx), walls, gates)
-    dropped_water = dropped_wall = 0
+    narrow_tram = pr.narrow_tram(edges, krovak_to_scene)
+    dropped_water = dropped_wall = dropped_tram = 0
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
         p = seg.copy()
@@ -281,6 +264,9 @@ def build(
                 continue
             if t != STEPS and obst.crosses_wall(line):
                 dropped_wall += 1
+                continue
+            if t in (FOOTWAY, PATH) and narrow_tram.on_road(line):
+                dropped_tram += 1
                 continue
         if br or tu:
             p = sh.densify_flagged(p, np.ones(len(p), dtype=bool))
@@ -371,6 +357,8 @@ def build(
         "edges_dropped_portal_headwall": dropped_portal,
         "edges_dropped_water": dropped_water,
         "edges_dropped_wall": dropped_wall,
+        "edges_dropped_narrow_tram": dropped_tram,
+        "crossings_added": crossings_added,
         **sw_counts,
         "crossings_by_kind": {
             k: int(((types == CROSSING) & (flag_a & m > 0)).sum())

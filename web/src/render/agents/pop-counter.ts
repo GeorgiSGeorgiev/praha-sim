@@ -77,11 +77,13 @@ export class PopCounter {
     this.cam = camera;
     // a frame gap longer than a leave fade (a stalled software-rendered frame on CI) cannot show
     // any fade, so such a frame says nothing about pops
-    const gap = this.tick > 0 && sim.tick - this.tick >= LEAVE_TICKS - 2;
+    const first = this.tick === 0;
+    const gap = !first && sim.tick - this.tick >= LEAVE_TICKS - 2;
     this.tick = sim.tick;
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);
-    const count = global >= 1 && !gap;
+    // the first frame has nothing to compare with: everything on screen would count as new
+    const count = global >= 1 && !gap && !first;
     if (gap && global >= 1) this.gapFrames++;
     if (count) this.frames++;
     let inView = 0;

@@ -15,7 +15,8 @@ import { linkPoint, type Links } from './links';
 import type { Router } from './routes';
 import type { Scene, Site, Unit } from './scene-types';
 import { STANDS_M, standOn } from './stands';
-import { senses, type Vehicles } from './vehicles';
+import { senses } from './sense';
+import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 
 /** Units start from a hidden link about this far from the scene. */

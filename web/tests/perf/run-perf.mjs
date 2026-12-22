@@ -6,6 +6,7 @@
 //   --viewpoints <file.json>  another viewpoint list (same format); --out <dir> screenshot folder (default bench-shots)
 //   --measure <ms> frame-time sample length per viewpoint (default 5000; use 500 for screenshot-only runs)
 //   --size WxH    viewport size (default 1920x1080); a fill-rate A/B
+//   --scen fire|flood  a fire at each viewpoint, or a 100-year flood, runs at 1x while measuring
 //   --base <url>  use a preview that is already running (serves the current dist) instead of starting one
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
@@ -24,6 +25,7 @@ const query = String(arg('query', '')); // extra URL parameters, e.g. --query fa
 // A window opens for a few minutes. --headless forces headless (frame times then only indicative).
 const headed =
   process.argv.includes('--headed') || (process.platform === 'win32' && !process.argv.includes('--headless'));
+const scen = arg('scen', null);
 const only = arg('only', null);
 const PORT = 4174;
 // --base <url>: measure an already running preview of the current build (Vite starts only one
@@ -125,13 +127,21 @@ try {
         p.look(e.x, e.z, v.distance, v.heading, v.pitch);
         return true;
       }, vp);
+      if (scen)
+        await page.evaluate((k) => {
+          const p = window.__praha;
+          p.setSpeed(1);
+          const at = p.target();
+          if (k === 'fire') p.fire({ x: at.x, z: at.z, repairS: 60 });
+          else p.flood({ q: 4020 });
+        }, scen);
       if (!placed) {
         results.push({ id: vp.id, tier, skipped: 'place not in the search index' });
         continue;
       }
       await page.waitForTimeout(400);
       await page.waitForFunction(() => window.__praha.idle(), null, { timeout: 120_000 });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(scen ? 15_000 : 1500); // (a scenario gets going: units, water, smoke)
       const m = await page.evaluate(
         (ms) =>
           new Promise((resolve) => {

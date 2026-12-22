@@ -10,19 +10,18 @@ import { fetchBinary } from '../../data/decode';
 import { decodeTransit, type TransitData } from '../data/transit';
 import type { SimSystem, SimWorld } from '../world';
 import { MetroFlood } from './metro-flood';
-import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
+import { distAt, LINGER_S, PRESHOW_S, spreadEqualTimes } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
-import { shapeKinks, shapeNear } from './kinks';
 import { RailSignals } from './rail-signals';
-import { TransitPlace } from './placing';
+import { TransitReport } from './report';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
 import { TransitClosed } from './closed';
 import { TramBreakdown } from './breakdown';
 import { MODE } from '../data/transit';
-import { FLAG_DRAPE, FLAG_UNDERGROUND, type MainToSim } from '../protocol';
+import { FLAG_UNDERGROUND, type MainToSim } from '../protocol';
 
-export class TransitSystem extends TransitPlace implements SimSystem {
+export class TransitSystem extends TransitReport implements SimSystem {
   readonly name = 'transit';
 
   async init(w: SimWorld, owner: number): Promise<void> {
@@ -292,10 +291,6 @@ export class TransitSystem extends TransitPlace implements SimSystem {
   }
 
   /**
-   * Running trips: [trip, day offset (0 today, 1 yesterday), timetable front distance m, x, z of that
-   * point, lag m (how far the drawn vehicle is held behind it by traffic ahead)].
-   */
-  /**
    * A trip past its last stop drives on along the rest of its shape at FINISH_MPS while its front can
    * be seen. Returns the sections placed; 0 once its front is hidden or at the shape's end (it then
    * leaves as before, dissolving only if some of it is still in view).
@@ -317,107 +312,6 @@ export class TransitSystem extends TransitPlace implements SimSystem {
 
   /** Ticks a finished trip drove on past its last stop (runOut), for stats. */
   private ranOut = 0;
-
-  /** Zig-zags in the shapes of one mode (tools: simQuery('kinks:<mode>')). */
-  kinks(mode: number): unknown {
-    return this.data ? shapeKinks(this.data, mode) : null;
-  }
-
-  /** Shape vertices near a point (tools: simQuery('shape-near:x,z,r')). */
-  shapeNear(x: number, z: number, r: number, only = -1): unknown {
-    return this.data ? shapeNear(this.data, x, z, r, only) : null;
-  }
-
-  /**
-   * The transit section drawn as agent `id` (tools: simQuery('agent:<id>')): [slot, kind, flags, x, y,
-   * z, trip, half, section, shape, dist of the trip's front, drawn front, lag], or the slot alone.
-   */
-  agentInfo(w: SimWorld, id: number): unknown {
-    const d = this.data;
-    let slot = -1;
-    for (let i = 0; i < w.agents.capacity; i++) if (w.agents.id[i] === id) slot = i;
-    if (slot < 0 || !d) return null;
-    const A = w.agents;
-    const key = this.sectionKey(slot);
-    const row: number[] = [
-      slot,
-      A.kind[slot]!,
-      A.flags[slot]!,
-      A.pos[slot * 4]!,
-      A.pos[slot * 4 + 1]!,
-      A.pos[slot * 4 + 2]!,
-    ];
-    if (key < 0) return row;
-    const t = key >> 1;
-    let k = 0;
-    while (k < MAX_SECTIONS && this.slots[key * MAX_SECTIONS + k] !== slot) k++;
-    const shape = d.patShape[d.profPattern[d.tripProfile[t]!]!]!;
-    return [...row, t, key & 1, k, shape, this.dist[key]!, this.drawnS[key]!, this.lag[key]!];
-  }
-
-  query(w: SimWorld): unknown {
-    const d = this.data;
-    if (!d) return null;
-    const trips: number[][] = [];
-    for (let i = 0; i < this.activeN; i++) {
-      const key = this.active[i]!;
-      const t = key >> 1;
-      const shape = d.patShape[d.profPattern[d.tripProfile[t]!]!]!;
-      shapePoint(d, shape, this.dist[key]!, this.pt);
-      // [trip, half, dist, x, z, lag, head slot, seconds held, held by (slot; -2 red; -1), its kind and flags, other sections' slots…]
-      trips.push([
-        t,
-        key & 1,
-        this.dist[key]!,
-        this.pt[0]!,
-        this.pt[2]!,
-        this.lag[key]!,
-        this.slots[key * MAX_SECTIONS]!,
-        this.heldS[key]!,
-        this.heldBy[key]!,
-        this.heldBy[key]! >= 0 ? w.agents.kind[this.heldBy[key]!]! : -1,
-        this.heldBy[key]! >= 0 ? w.agents.flags[this.heldBy[key]!]! : -1,
-        ...Array.from(this.slots.subarray(key * MAX_SECTIONS + 1, key * MAX_SECTIONS + MAX_SECTIONS)).filter(
-          (v) => v >= 0,
-        ),
-      ]);
-    }
-    return {
-      time: w.time,
-      sToday: this.sToday,
-      maskToday: this.maskToday,
-      maskYesterday: this.maskYesterday,
-      drops: this.drops,
-      trips,
-      // per trip: [ticks standing, ring leader (0/1), drawn front distance, speed, hold reason, shape, draped sections]
-      state: Array.from(this.active.subarray(0, this.activeN), (k) => [
-        this.heldT[k]!,
-        this.ringLeader(k) ? 1 : 0,
-        this.drawnS[k]!,
-        this.vel[k]!,
-        this.holdWhy[k]!,
-        d.patShape[d.profPattern[d.tripProfile[k >> 1]!]!]!,
-        this.drapedMask(w, k),
-      ]),
-      // drawn head section per trip: [head slot, x, z, heading]
-      drawn: trips.map((r) => {
-        const o = r[6]! * 4;
-        return r[6]! >= 0
-          ? [r[6]!, w.agents.pos[o]!, w.agents.pos[o + 2]!, w.agents.pos[o + 3]!]
-          : [-1, 0, 0, 0];
-      }),
-    };
-  }
-
-  /** Bit k: section k of trip `key` is drawn draped on the terrain (tools). */
-  private drapedMask(w: SimWorld, key: number): number {
-    let m = 0;
-    for (let k = 0; k < MAX_SECTIONS; k++) {
-      const sl = this.slots[key * MAX_SECTIONS + k]!;
-      if (sl >= 0 && w.agents.flags[sl]! & FLAG_DRAPE) m |= 1 << k;
-    }
-    return m;
-  }
 
   stats(): Record<string, number> {
     return {

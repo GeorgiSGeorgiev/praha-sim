@@ -1,16 +1,18 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
 import type { Catalog } from '../data/catalog';
-import { GameClock, pragueParts, type Speed } from '../core/clock';
-import { sunAt, type SunState } from '../core/sun';
+import { GameClock, pragueParts } from '../core/clock';
+import { sunAt } from '../core/sun';
 import { loadRandom, randomCommand } from '../data/random-setting';
-import { isSeason, type Season } from '../core/season';
+import { isSeason } from '../core/season';
 import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
-import { writeCam, type CamState, type UrlState } from '../core/url-state';
+import { writeCam, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { standHeight } from './stand';
 import { Agents } from './agents';
+import type { AppHandle } from './app-handle';
+import { flightWatch } from './flight-watch';
 import { FireLayer } from './fx/fire-layer';
 import { ScaffoldLayer } from './fx/scaffold-layer';
 import { SprayLayer } from './fx/spray-layer';
@@ -18,8 +20,8 @@ import { FireCrews } from './fx/fire-crews';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
 import { CrossingsLayer } from './roads/crossings';
-import { footprintOf, simFootprint, ViewPredictor } from './agents/footprint';
-import { createInteraction, type Interaction } from './interaction';
+import { footprintOf, ViewPredictor } from './agents/footprint';
+import { createInteraction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
@@ -33,70 +35,14 @@ import { dataTexture, shared, detailLevel } from './materials';
 import { Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
 import { MeshPool } from './tiles/mesh-pool';
-import { TileManager, type TileStats } from './tiles/tile-manager';
+import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 import { editMode, EditStore } from '../edits/store';
-import { attachPaintings, type PaintingLayer } from './art/paintings';
+import { attachPaintings } from './art/paintings';
 import { EditorController } from './editor/controller';
 import { TILE } from '../data/tile';
 
-export interface FrameStats {
-  calls: number;
-  triangles: number;
-  geometries: number;
-  textures: number;
-  frameMsP50: number;
-  frameMsP95: number;
-  shadowRenders: number;
-  tiles: TileStats;
-}
-
-export interface AppHandle {
-  readonly clock: GameClock;
-  readonly tiles: TileManager;
-  readonly rig: CameraRig;
-  readonly renderer: THREE.WebGLRenderer;
-  readonly scene: THREE.Scene;
-  sun(): SunState;
-  setSpeed(s: Speed): void;
-  setTimeOfDay(hours: number): void;
-  /** Moves the game clock ahead by this many hours (a flood's course goes with it). */
-  skipTime(hours: number): void;
-  /** Move the date to a representative day of the season (sun and trees follow). */
-  setSeason(s: Season): void;
-  /** Snow cover on/off; it shows only in winter. */
-  setSnow(on: boolean): void;
-  readonly snow: boolean;
-  state(): CamState;
-  look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
-  /**
-   * Dev street view: the eye `eyeH` m above the drawn surface at (x, z), or above `base` (m) when given
-   * (tests/e2e/tools/street.mjs; tests/visual/hotspots.mjs looks into tunnel mouths from their level).
-   */
-  eye(x: number, z: number, eyeH: number, heading: number, pitch: number, base?: number): void;
-  setReducedMotion(on: boolean): void;
-  stats(): FrameStats;
-  isReady(): boolean;
-  onFrame(cb: () => void): void;
-  onTile(cb: (v: TileView) => void): void;
-  readonly interaction: Interaction;
-  /** Simulation worker client and the agents on screen. */
-  readonly agents: Agents;
-  /** Markers of curated places without a building: pins (curiosities), boards (street art). */
-  readonly markers: Record<MarkerShape, MarkerLayer>;
-  /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */
-  viewFootprint(): [number, number][];
-  target(): { x: number; z: number };
-  /** Move the view target to (x, z) keeping distance and orientation. */
-  moveTarget(x: number, z: number): void;
-  /** World edits (published, or the editor's draft with ?edit): applied to every tile meshed. */
-  readonly edits: Promise<EditStore>;
-  /** The world editor (with ?edit only), once the edits are loaded. */
-  readonly editor: Promise<EditorController | null>;
-  /** Paintings hung with the editor (published or draft). */
-  readonly paintings: PaintingLayer;
-  dispose(): void;
-}
+export type { AppHandle, FrameStats } from './app-handle';
 
 const FRAME_SAMPLES = 240;
 
@@ -384,33 +330,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // the LOD window's view: the footprint over the terrain's heights, and where the camera is heading
   const predictor = new ViewPredictor(groundAt);
   const simView = (now: number) => predictor.get(rig.camera, rig.controls.target, now, frameSmooth);
-  // a fly-to's destination view, for seeding agents there before landing
-  const destCam = new THREE.PerspectiveCamera();
-  let wasFlying = false;
-  let seenFlight = 0;
-  function watchFlight(now: number): void {
-    // by take-off count, not by seeing the flight in progress: a stalled frame can land it unseen
-    const f = rig.lastFlight();
-    if (f && f.seq !== seenFlight) {
-      seenFlight = f.seq;
-      destCam.copy(rig.camera);
-      destCam.position.copy(f.to.pos);
-      destCam.lookAt(f.to.target);
-      destCam.updateMatrixWorld();
-      agents.beginFlight(
-        now,
-        f.from.target,
-        f.to.target,
-        simFootprint(destCam, f.to.target.y, groundAt),
-        f.to.pos,
-      );
-      wasFlying = true;
-    }
-    if (wasFlying && !rig.flying) {
-      agents.endFlight(now);
-      wasFlying = false;
-    }
-  }
+  const watchFlight = flightWatch(rig, agents, groundAt);
 
   return {
     viewFootprint,

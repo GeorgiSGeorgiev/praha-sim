@@ -1,0 +1,74 @@
+// What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type * as THREE from 'three';
+import type { GameClock, Speed } from '../core/clock';
+import type { SunState } from '../core/sun';
+import type { Season } from '../core/season';
+import type { CamState } from '../core/url-state';
+import type { CameraRig } from './camera';
+import type { Agents } from './agents';
+import type { Interaction } from './interaction';
+import type { MarkerLayer } from './content/markers';
+import type { MarkerShape } from './content/marker-shapes';
+import type { TileManager, TileStats } from './tiles/tile-manager';
+import type { TileView } from './tiles/tile-view';
+import type { EditStore } from '../edits/store';
+import type { PaintingLayer } from './art/paintings';
+import type { EditorController } from './editor/controller';
+
+export interface FrameStats {
+  calls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  frameMsP50: number;
+  frameMsP95: number;
+  shadowRenders: number;
+  tiles: TileStats;
+}
+
+export interface AppHandle {
+  readonly clock: GameClock;
+  readonly tiles: TileManager;
+  readonly rig: CameraRig;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  sun(): SunState;
+  setSpeed(s: Speed): void;
+  setTimeOfDay(hours: number): void;
+  /** Moves the game clock ahead by this many hours (a flood's course goes with it). */
+  skipTime(hours: number): void;
+  /** Move the date to a representative day of the season (sun and trees follow). */
+  setSeason(s: Season): void;
+  /** Snow cover on/off; it shows only in winter. */
+  setSnow(on: boolean): void;
+  readonly snow: boolean;
+  state(): CamState;
+  look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
+  /**
+   * Dev street view: the eye `eyeH` m above the drawn surface at (x, z), or above `base` (m) when given
+   * (tests/e2e/tools/street.mjs; tests/visual/hotspots.mjs looks into tunnel mouths from their level).
+   */
+  eye(x: number, z: number, eyeH: number, heading: number, pitch: number, base?: number): void;
+  setReducedMotion(on: boolean): void;
+  stats(): FrameStats;
+  isReady(): boolean;
+  onFrame(cb: () => void): void;
+  onTile(cb: (v: TileView) => void): void;
+  readonly interaction: Interaction;
+  /** Simulation worker client and the agents on screen. */
+  readonly agents: Agents;
+  /** Markers of curated places without a building: pins (curiosities), boards (street art). */
+  readonly markers: Record<MarkerShape, MarkerLayer>;
+  /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */
+  viewFootprint(): [number, number][];
+  target(): { x: number; z: number };
+  /** Move the view target to (x, z) keeping distance and orientation. */
+  moveTarget(x: number, z: number): void;
+  /** World edits (published, or the editor's draft with ?edit): applied to every tile meshed. */
+  readonly edits: Promise<EditStore>;
+  /** The world editor (with ?edit only), once the edits are loaded. */
+  readonly editor: Promise<EditorController | null>;
+  /** Paintings hung with the editor (published or draft). */
+  readonly paintings: PaintingLayer;
+  dispose(): void;
+}

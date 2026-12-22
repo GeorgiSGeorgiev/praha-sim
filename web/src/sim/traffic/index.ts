@@ -24,7 +24,9 @@ import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { Parking } from './parking';
 import { Signals } from './signals';
-import { senseAhead, Vehicles, collisions } from './vehicles';
+import { Vehicles } from './vehicles';
+import { collisions, senseAhead } from './sense';
+import { sceneRows, unitRows } from './scene-report';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
@@ -126,14 +128,14 @@ export class TrafficSystem implements SimSystem {
     return this.veh && F && this.net ? lorryRows(this.net, this.veh, F) : null;
   }
 
-  /** Units of the open calls (query 'units'): scenes.ts unitRows, and the clock. */
+  /** Units of the open calls (query 'units'): scene-report.ts, and the clock. */
   units(): unknown {
-    return this.veh && { t: this.stepper?.t, rows: this.response?.scenes.unitRows(this.veh) };
+    return this.veh && { t: this.stepper?.t, rows: unitRows(this.response?.scenes.list ?? [], this.veh) };
   }
 
   /** Open scenes (query 'scenes'): scenes.ts rows. */
   scenes(): unknown {
-    return this.response?.scenes.rows() ?? null;
+    return this.response ? sceneRows(this.response.scenes.list) : null;
   }
 
   query(w: SimWorld): unknown {

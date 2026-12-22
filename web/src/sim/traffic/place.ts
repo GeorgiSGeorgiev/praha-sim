@@ -9,7 +9,8 @@ import { segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
 import type { ClosedLinks } from './closed';
 import type { Parking } from './parking';
-import { senses, WHY_BOX, type Vehicles } from './vehicles';
+import { senses } from './sense';
+import { WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { KIND, KIND_LOOK } from '../kinds';
 

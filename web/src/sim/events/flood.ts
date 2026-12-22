@@ -12,7 +12,8 @@ import { fetchBinary } from '../../data/decode';
 import { decodeFlood, NEVER_Q, type FloodData } from '../data/flood';
 import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
-import { floodSections, standing, type FloodSections } from '../data/flood-sections';
+import { floodPanels } from '../data/flood-panels';
+import { builtShare, floodSections, standing, type FloodSections } from '../data/flood-sections';
 import { courseQ, COURSE_H, phaseAt, PHASE } from './flood-course';
 import { FloodEvac } from './flood-evac';
 import { FloodMetro } from './flood-metro';
@@ -68,6 +69,8 @@ export class FloodSystem implements SimSystem {
     f.walkQ = d.walkQ;
     f.walkQBar = d.walkQBar;
     f.sections = this.sec = floodSections(d);
+    f.panels = floodPanels(d, this.sec);
+    f.shares = new Float32Array(this.sec.n);
     f.rev++;
   }
 
@@ -199,6 +202,14 @@ export class FloodSystem implements SimSystem {
     }
     const up = standing(S, this.progress, this.lost);
     f.barriers = up === 2 ** S.n - 1;
+    for (let k = 0; k < S.n; k++) {
+      // (a section the water beat keeps the panels it had)
+      const built = up & (1 << k) ? 1 : builtShare(S, k, this.progress);
+      const now = this.lost & (1 << k) ? Math.min(f.shares[k]!, built) : built;
+      if (now === f.shares[k]) continue;
+      f.shares[k] = now;
+      f.panelRev++;
+    }
     f.working =
       this.rate === 0
         ? []

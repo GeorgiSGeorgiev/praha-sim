@@ -15,9 +15,11 @@ import { freeLane } from './merge';
 import { NEXT_BACK_M, type ClosedLinks } from './closed';
 import type { Movements } from './movements';
 import { overallTurn } from './entry';
+import { ESCAPE_V } from './escape';
 import type { Parking } from './parking';
 import type { Signals } from './signals';
 import {
+  WHY_FREE,
   type Vehicles,
   WHY_LEADER,
   WHY_PARK,
@@ -229,6 +231,13 @@ export class Stepper {
         why = this.lead.why;
         ws = this.lead.ws;
         leadToStop = this.lead.toStop;
+        // on its way out of a trap past its stop line: only what stands on its own line (escape.ts)
+        if (V.esc[i] && leadToStop <= 0) {
+          gap = Infinity;
+          vl = 0;
+          why = WHY_FREE;
+          ws = -1;
+        }
       }
       // a tram or bus ahead in the lane, or a person on the carriageway (sensed at the tick start)
       const og = V.obs[i]! - (V.s[i]! - V.obsS[i]!);
@@ -290,6 +299,7 @@ export class Stepper {
       V.whySlot[i] = ws;
       let v0 = L.speed[l]! * V.v0f[i]!;
       if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V);
+      else if (V.esc[i]) v0 = Math.min(v0, ESCAPE_V);
       // making way for one: slow to a crawl (gently: no harder than about 1.3 m/s²)
       else if (
         V.asideT[i] &&

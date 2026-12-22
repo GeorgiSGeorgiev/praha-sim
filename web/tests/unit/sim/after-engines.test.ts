@@ -10,14 +10,16 @@ const unit = (kind: number, due: number, arrived = NaN): Unit =>
 describe('who comes first at a fire', () => {
   const fire = { fire: {} } as unknown as Site;
 
-  it('keeps the police back until the engines stand there, or are long overdue', () => {
+  it('keeps the police back until the first engine stands there, or are long overdue', () => {
     const engine = unit(KIND.fireEngine, 200);
     const police = unit(KIND.police, 120);
-    const all = [engine, police];
-    expect(afterEngines(fire, all, police, 100)).toBe(true);
-    expect(police.due).toBe(130);
+    const second = unit(KIND.fireEngine, 220);
+    const all = [engine, second, police];
+    expect(afterEngines(fire, all, police, 110)).toBe(true);
+    expect(police.due).toBe(125);
     expect(afterEngines(fire, all, engine, 100)).toBe(false);
     expect(afterEngines(fire, all, police, 291)).toBe(false);
+    // (the second is still on its way)
     engine.arrived = 150;
     expect(afterEngines(fire, all, police, 151)).toBe(false);
   });

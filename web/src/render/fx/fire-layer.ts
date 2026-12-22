@@ -1,97 +1,55 @@
-// Fires on screen (M6 Part 4): flames and smoke as camera-facing particles in two instanced meshes
-// (2 draws while anything burns or smoulders, none otherwise), and the charred tint of the buildings in
-// a fire (record flag bit 2, materials.ts). The worker sends the active events (sim/events/board.ts);
-// each burning building gets fixed particle slots whose intensity follows its heat and smoke, so fires
-// fade in and out (blend-detail rule). The motion (rise, drift with the wind, growth) runs in the
-// vertex shader from a per-particle seed: the CPU only eases intensities, at most CAP particles a frame.
+// Fires on screen (M6 Part 4; flames anew 2026-12-22, user: "fire needs to be more satisfying and scary
+// at the same time"): two instanced meshes (2 draws while anything burns or smoulders, none otherwise) and
+// the charred tint of the buildings in a fire (record flag bit 2, materials.ts). The worker sends the
+// active events (sim/events/board.ts). Each burning building gets fixed slots at its real windows and on
+// its real roof (fire-spots.ts): the fire starts in one window, takes those above and beside it as the
+// heat grows, and breaks through the roof. At each window the room glows, tongues lean out and balls of
+// fire roll up from them; embers fly and the light falls on the street (flame-material.ts). Strengths are
+// eased, so everything fades in and out (blend-detail rule); the CPU touches a site's slots only while they change.
 import * as THREE from 'three';
 import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
 import type { TileView } from '../tiles/tile-view';
+import { FLAME, flameMaterial, smokeMaterial } from './flame-material';
+import { fract, roofSpots, windowSpots, type FireSpot } from './fire-spots';
 import { outlines } from './spray-layer';
 
-const FLAME_PER = 12;
-const SMOKE_PER = 16;
-/** Burning buildings drawn at once (the rest still tint): ≤ 14 × 28 = 392 particles. */
+/** Windows and roof spots a building burns at, and the quads at each. */
+const WINDOWS = 14;
+const ROOFS = 7;
+const AT_WINDOW = [FLAME.window, FLAME.tongue, FLAME.tongue, FLAME.ball, FLAME.ball, FLAME.ball] as const;
+const AT_ROOF = [FLAME.tongue, FLAME.tongue, FLAME.ball, FLAME.ball, FLAME.ball] as const;
+const EMBERS = 24;
+const LIGHTS = 2;
+const ROOF0 = WINDOWS * AT_WINDOW.length;
+const EMBER0 = ROOF0 + ROOFS * AT_ROOF.length;
+const LIGHT0 = EMBER0 + EMBERS;
+const FLAME_PER = LIGHT0 + LIGHTS;
+/** Smoke: the first ones out of the windows, the rest over the roof. */
+const SMOKE_PER = 24;
+const SMOKE_WINDOWS = 10;
+/** Burning buildings drawn at once (the rest still tint). */
 const MAX_SITES = 14;
-const FLAME_CAP = FLAME_PER * MAX_SITES;
-const SMOKE_CAP = SMOKE_PER * MAX_SITES;
-/** Intensity eases towards its target at this rate (1/s): about 1.5 s to fade. */
+/** Strength eases towards its target at this rate (1/s): about 1.5 s to fade. */
 const EASE = 2;
 /** Wind until M7 weather: a fixed westerly drift (towards +x, east), m per metre risen. */
 const WIND = new THREE.Vector2(0.35, -0.08);
 const FLAG_DAMAGE = 2;
-/**
- * Flames of a site with an outline out of its windows (M6b Part 4b, user: "flames come out of the
- * windows and lick up the facade, spread to the floors above, break through the roof when fully
- * developed"): the first FACADE_PER at window heights along the walls, lit from the lowest up as the
- * heat grows; the rest on the roof, only once the heat passes ROOF_HEAT.
- */
-const FACADE_PER = 8;
-const ROOF_HEAT = 0.65;
-/** Storey height (m) and the first window row over the ground. */
-const STOREY_M = 3.2;
-
-const VERT = /* glsl */ `
-attribute vec4 aBase;
-attribute vec4 aParam;
-uniform float uTime;
-uniform float uSmoke;
-uniform vec2 uWind;
-varying vec2 vUv;
-varying float vA;
-varying float vPh;
-varying float vW;
-#include <fog_pars_vertex>
-void main() {
-  float seed = aBase.w;
-  float smoke = uSmoke;
-  float period = mix(1.1, 2.0, fract(seed * 7.13)) * mix(1.0, 6.0, smoke);
-  float ph = fract(uTime / period + seed);
-  vec3 p = aBase.xyz;
-  float rise = aParam.y;
-  p.y += ph * rise;
-  p.xz += uWind * ph * rise * mix(0.15, 1.0, smoke);
-  float wob = mix(0.5, 2.5, smoke) * ph;
-  p.x += sin(seed * 91.0 + uTime * 1.7) * wob;
-  p.z += cos(seed * 53.0 + uTime * 1.3) * wob;
-  float size = aParam.x * mix(mix(1.0, 0.45, ph), mix(0.6, 3.0, ph), smoke);
-  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-  // flames are tongues (taller than wide), smoke puffs round
-  mvPosition.xy += position.xy * size * vec2(1.0, mix(2.0, 1.0, smoke));
-  gl_Position = projectionMatrix * mvPosition;
-  vUv = uv;
-  vPh = ph;
-  vW = aParam.w;
-  vA = aParam.z * smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.55, 1.0, ph));
-  #include <fog_vertex>
-}`;
-
-const FRAG = /* glsl */ `
-uniform float uSmoke;
-varying vec2 vUv;
-varying float vA;
-varying float vPh;
-varying float vW;
-#include <fog_pars_fragment>
-void main() {
-  float d = length(vUv - 0.5) * 2.0;
-  float a = (1.0 - smoothstep(0.25, 1.0, d)) * vA;
-  if (a < 0.01) discard;
-  vec3 c = uSmoke > 0.5
-    ? mix(mix(vec3(0.10, 0.095, 0.09), vec3(0.36, 0.35, 0.34), vPh), mix(vec3(0.62, 0.62, 0.61), vec3(0.86, 0.86, 0.85), vPh), vW)
-    : mix(vec3(1.0, 0.78, 0.30), vec3(0.95, 0.22, 0.03), vPh) * 2.4;
-  gl_FragColor = vec4(c, uSmoke > 0.5 ? a * 0.8 : a);
-  #include <fog_fragment>
-}`;
+/** The fire is through the roof from this heat, all over it at the second. */
+const ROOF_HEAT = 0.35;
+const ROOF_FULL = 0.75;
+/** A window with water on it burns this much weaker; it recovers over this long (s). */
+const WET_CUT = 0.6;
+const WET_S = 3;
 
 interface Pool {
   mesh: THREE.InstancedMesh;
+  per: number;
   base: Float32Array;
   param: Float32Array;
-  baseAttr: THREE.InstancedBufferAttribute;
-  paramAttr: THREE.InstancedBufferAttribute;
-  /** Eased and target intensity per particle. */
+  dir: Float32Array;
+  attrs: THREE.InstancedBufferAttribute[];
+  /** Eased and target strength per quad. */
   cur: Float32Array;
   target: Float32Array;
 }
@@ -104,66 +62,50 @@ interface Site {
   x: number;
   z: number;
   height: number;
-  /** Half the footprint's side (m), as if square: flames spread over the roof within it. */
+  /** Half the footprint's side (m), as if square. */
   half: number;
-  /** Ground under it (NaN until its tile is in). */
+  /** Ground under it (NaN: not placed yet). */
   y: number;
   live: boolean;
-  /** Outline (x, z pairs; empty: flames on the roof only). */
+  /** Outline (x, z pairs; may be empty). */
   ring: number[];
+  windows: FireSpot[];
+  /** How wet each window is (1: a jet is on it now). */
+  wet: Float32Array;
   /** Water on it (a jet aims at it): its smoke turns from black to grey and white. */
   water: boolean;
 }
 
-function pool(cap: number, smoke: boolean, time: { value: number }): Pool {
+function pool(per: number, name: string, mat: THREE.Material): Pool {
+  const cap = per * MAX_SITES;
   const geo = new THREE.PlaneGeometry(1, 1);
   const base = new Float32Array(cap * 4);
   const param = new Float32Array(cap * 4);
-  const baseAttr = new THREE.InstancedBufferAttribute(base, 4);
-  const paramAttr = new THREE.InstancedBufferAttribute(param, 4);
-  baseAttr.setUsage(THREE.DynamicDrawUsage);
-  paramAttr.setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('aBase', baseAttr);
-  geo.setAttribute('aParam', paramAttr);
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      { uSmoke: { value: smoke ? 1 : 0 }, uWind: { value: WIND } },
-    ]),
-    transparent: true,
-    depthWrite: false,
-    blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
-    fog: true,
+  const dir = new Float32Array(cap * 3);
+  const attrs = [
+    new THREE.InstancedBufferAttribute(base, 4),
+    new THREE.InstancedBufferAttribute(param, 4),
+    new THREE.InstancedBufferAttribute(dir, 3),
+  ];
+  ['aBase', 'aParam', 'aDir'].forEach((n, i) => {
+    attrs[i]!.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute(n, attrs[i]!);
   });
-  mat.uniforms.uTime = time;
   const mesh = new THREE.InstancedMesh(geo, mat, cap);
-  mesh.name = smoke ? 'fx-smoke' : 'fx-flames';
+  mesh.name = name;
   mesh.frustumCulled = false;
   mesh.count = 0;
   mesh.visible = false;
-  mesh.renderOrder = smoke ? 3 : 2;
-  return {
-    mesh,
-    base,
-    param,
-    baseAttr,
-    paramAttr,
-    cur: new Float32Array(cap),
-    target: new Float32Array(cap),
-  };
+  return { mesh, per, base, param, dir, attrs, cur: new Float32Array(cap), target: new Float32Array(cap) };
 }
 
 export class FireLayer {
   private readonly time = { value: 0 };
-  private readonly flames = pool(FLAME_CAP, false, this.time);
-  private readonly smoke = pool(SMOKE_CAP, true, this.time);
+  private readonly flames = pool(FLAME_PER, 'fx-flames', flameMaterial(this.time, WIND));
+  private readonly smoke = pool(SMOKE_PER, 'fx-smoke', smokeMaterial(this.time, WIND));
   private readonly sites: (Site | null)[] = new Array<Site | null>(MAX_SITES).fill(null);
   /** Buildings tinted (id → still in an event this update). */
   private readonly tinted = new Map<number, boolean>();
-  /** Per flame: its height share of the building (facade flames light from the lowest up; roof: -1). */
-  private readonly level = new Float32Array(FLAME_CAP);
   /** Per site: eased whiteness of its smoke (0 black, 1 white steam). */
   private readonly white = new Float32Array(MAX_SITES);
   private rev = -1;
@@ -172,12 +114,16 @@ export class FireLayer {
     scene: THREE.Scene,
     private readonly tiles: TileManager,
   ) {
+    // the smoke first: the fire shines through it
+    this.smoke.mesh.renderOrder = 2;
+    this.flames.mesh.renderOrder = 3;
     scene.add(this.flames.mesh, this.smoke.mesh);
   }
 
-  /** Re-apply the tint when a tile is (re)loaded. */
+  /** A tile (re)loaded: the tint again, and its fires at the windows drawn now. */
   onTile(v: TileView): void {
     for (const id of this.tinted.keys()) v.setFlag(v.indexOf(id), FLAG_DAMAGE, true);
+    for (const s of this.sites) if (s && v.indexOf(s.id) >= 0) s.y = NaN;
   }
 
   update(now: number, dt: number, events: readonly SimEvent[], rev: number): void {
@@ -185,31 +131,81 @@ export class FireLayer {
       this.rev = rev;
       this.apply(events);
     }
-    let anyLive = false;
-    for (const s of this.sites) if (s) anyLive = true;
-    if (!anyLive) {
-      this.flames.mesh.visible = this.smoke.mesh.visible = false;
-      return;
-    }
+    let last = -1;
     this.time.value = (now / 1000) % 3600;
     const k = 1 - Math.exp(-EASE * dt);
     for (let i = 0; i < MAX_SITES; i++) {
       const s = this.sites[i];
       if (!s) continue;
+      last = i;
       if (Number.isNaN(s.y)) {
-        s.y = this.tiles.heightAt(s.x, s.z);
-        if (!Number.isNaN(s.y)) this.place(s);
+        const y = this.tiles.heightAt(s.x, s.z);
+        if (!Number.isNaN(y)) this.place(s, y);
       }
-      let live = s.live;
-      live = this.ease(this.flames, i * FLAME_PER, FLAME_PER, k) || live;
-      live = this.ease(this.smoke, i * SMOKE_PER, SMOKE_PER, k) || live;
-      const wt = s.water ? 1 : 0;
-      this.white[i] = this.white[i]! + (wt - this.white[i]!) * k * 0.3;
-      for (let q = i * SMOKE_PER; q < (i + 1) * SMOKE_PER; q++) this.smoke.param[q * 4 + 3] = this.white[i]!;
+      let wet = false;
+      for (let q = 0; q < s.wet.length; q++)
+        if (s.wet[q]! > 0) {
+          s.wet[q] = Math.max(0, s.wet[q]! - dt / WET_S);
+          wet = true;
+        }
+      if (wet) this.targets(s);
+      let live = this.ease(this.flames, i, k) || s.live;
+      live = this.ease(this.smoke, i, k) || live;
+      const was = this.white[i]!;
+      this.white[i] = was + ((s.water ? 1 : 0) - was) * k * 0.3;
+      if (Math.abs(this.white[i]! - was) > 1e-4) {
+        for (let q = i * SMOKE_PER; q < (i + 1) * SMOKE_PER; q++)
+          this.smoke.param[q * 4 + 3] = this.white[i]!;
+        this.smoke.attrs[1]!.needsUpdate = true;
+      }
       if (!live) this.sites[i] = null;
     }
-    this.show(this.flames, FLAME_PER);
-    this.show(this.smoke, SMOKE_PER);
+    for (const p of [this.flames, this.smoke]) {
+      p.mesh.count = (last + 1) * p.per;
+      p.mesh.visible = last >= 0;
+    }
+  }
+
+  /**
+   * The burning window of building `id` a jet from the street plays on: of those within `off` m of the
+   * stretch (ax, az)–(bx, bz) of its wall and no higher than `top` m over the ground, the `n`th strongest
+   * (they take turns). Null: none burns there. `douse` it while water lands on it.
+   */
+  windowNear(
+    id: number,
+    ax: number,
+    az: number,
+    bx: number,
+    bz: number,
+    off: number,
+    top: number,
+    n: number,
+  ): number {
+    const s = this.sites.find((q) => q?.id === id);
+    if (!s || Number.isNaN(s.y)) return -1;
+    const ex = bx - ax;
+    const ez = bz - az;
+    const l2 = ex * ex + ez * ez;
+    let count = 0;
+    let first = -1;
+    for (let k = 0; k < s.windows.length; k++) {
+      const w = s.windows[k]!;
+      if (w.y - s.y > top || this.flames.target[s.slot * FLAME_PER + k * AT_WINDOW.length]! < 0.05) continue;
+      const g = l2 > 0 ? Math.min(Math.max(((w.x - ax) * ex + (w.z - az) * ez) / l2, 0), 1) : 0;
+      if (Math.hypot(w.x - ax - ex * g, w.z - az - ez * g) > off) continue;
+      if (first < 0) first = k;
+      if (count++ === n) return k;
+    }
+    return count ? this.windowNear(id, ax, az, bx, bz, off, top, n % count) : first;
+  }
+
+  windowOf(id: number, k: number): FireSpot | null {
+    return this.sites.find((q) => q?.id === id)?.windows[k] ?? null;
+  }
+
+  douse(id: number, k: number): void {
+    const s = this.sites.find((q) => q?.id === id);
+    if (s && k < s.wet.length) s.wet[k] = 1;
   }
 
   /** New events: sites follow the buildings in fires, the tint follows the buildings in events. */
@@ -233,25 +229,28 @@ export class FireLayer {
         if (!s && heat + smoke > 0) {
           const slot = this.sites.indexOf(null);
           if (slot < 0) continue;
-          const x = it[j + 4]!;
-          const z = it[j + 5]!;
           s = {
             id,
             slot,
             heat,
             smoke,
-            x,
-            z,
+            x: it[j + 4]!,
+            z: it[j + 5]!,
             height: it[j + 3]! || 12,
             half: Math.min(Math.sqrt(it[j + 7]! || 150) / 2, 22),
-            y: this.tiles.heightAt(x, z),
+            y: NaN,
             live: true,
             ring: rings[item] ?? [],
+            windows: [],
+            wet: new Float32Array(WINDOWS),
             water: false,
           };
           this.white[slot] = 0;
           this.sites[slot] = s;
-          if (!Number.isNaN(s.y)) this.place(s);
+          for (const p of [this.flames, this.smoke]) {
+            p.cur.fill(0, slot * p.per, (slot + 1) * p.per);
+            p.target.fill(0, slot * p.per, (slot + 1) * p.per);
+          }
         }
         if (!s) continue;
         s.live = heat + smoke > 0;
@@ -275,128 +274,134 @@ export class FireLayer {
     }
   }
 
-  /** Particle bases of a site: flames over its roof (the fire breaks through it), smoke above. */
-  private place(s: Site): void {
-    const r = s.half * 0.7;
-    const facade = s.ring.length >= 6 ? this.placeFacade(s) : 0;
-    for (let k = facade; k < FLAME_PER; k++) {
-      const i = s.slot * FLAME_PER + k;
-      this.level[i] = facade ? -1 : 0;
-      const seed = fract(Math.sin((s.id % 9973) * 12.9898 + k * 78.233) * 43758.5453);
-      const a = seed * Math.PI * 2;
-      const B = this.flames.base;
-      const rr = r * Math.sqrt(fract(seed * 17.3));
-      B[i * 4] = s.x + Math.cos(a) * rr;
-      B[i * 4 + 1] = s.y + s.height * (0.85 + 0.15 * fract(seed * 3.7)) + 1;
-      B[i * 4 + 2] = s.z + Math.sin(a) * rr;
-      B[i * 4 + 3] = seed;
-      this.flames.param[i * 4] = 4 + 3 * fract(seed * 5.3);
-      this.flames.param[i * 4 + 1] = 4 + 5 * fract(seed * 9.1);
+  /** The quads of a site, at the windows and roof spots of its building as drawn; `y` is its ground. */
+  private place(s: Site, y: number): void {
+    s.y = y;
+    s.windows = windowSpots(this.tiles, s.id, s.ring, y, s.height, WINDOWS);
+    const roofs = roofSpots(this.tiles, s.id, s.x, s.z, s.half, y, s.height, ROOFS);
+    const F = this.flames;
+    const at = (i: number): number => fract(Math.sin((s.id % 9973) * 12.9898 + i * 78.233) * 43758.5453);
+    const set = (
+      p: Pool,
+      q: number,
+      o: FireSpot,
+      py: number,
+      a: number,
+      b: number,
+      c: number,
+      lean: number,
+    ) => {
+      const i = s.slot * p.per + q;
+      p.base.set([o.x, py, o.z, at(q)], i * 4);
+      p.param[i * 4] = a;
+      p.param[i * 4 + 1] = b;
+      p.param[i * 4 + 3] = c;
+      p.dir.set([o.nx, o.nz, lean], i * 3);
+    };
+    s.windows.forEach((w, k) => {
+      AT_WINDOW.forEach((kind, j) => {
+        const q = k * AT_WINDOW.length + j;
+        const r = at(q + 500);
+        const sill = w.y - w.h / 2;
+        if (kind === FLAME.window) set(F, q, w, w.y, w.w, w.h, kind, 0);
+        else if (kind === FLAME.tongue)
+          set(
+            F,
+            q,
+            w,
+            sill + 0.15,
+            w.w * (j === 1 ? 2.6 : 1.7),
+            w.h * (j === 1 ? 2.7 : 1.6) + 2 * r,
+            kind,
+            0.7 + 0.5 * r,
+          );
+        else set(F, q, w, w.y + w.h * 0.25, w.w * (1.6 + 0.7 * r), 3.2 + 2.6 * r, kind, 1.2 + 0.6 * r);
+      });
+    });
+    roofs.forEach((o, k) => {
+      const big = Math.min(1.3, 0.75 + s.half / 25);
+      AT_ROOF.forEach((kind, j) => {
+        const q = ROOF0 + k * AT_ROOF.length + j;
+        const r = at(q + 500);
+        if (kind === FLAME.tongue) set(F, q, o, o.y - 0.4, (3 + 2 * r) * big, (4.5 + 3.5 * r) * big, kind, 0);
+        else set(F, q, o, o.y + 0.8, (2.8 + 1.8 * r) * big, (6 + 4 * r) * big, kind, 0);
+      });
+    });
+    for (let k = 0; k < EMBERS; k++) {
+      const o = k % 3 && s.windows.length ? s.windows[k % Math.min(s.windows.length, 8)]! : roofs[k % ROOFS]!;
+      set(F, EMBER0 + k, o, o.y, 0.13 + 0.1 * at(k), 9 + 13 * at(k + 70), FLAME.ember, 0);
     }
+    const w0 = s.windows[0] ?? roofs[0]!;
+    set(F, LIGHT0, w0, w0.y, 16, 16, FLAME.light, 0);
+    set(F, LIGHT0 + 1, roofs[0]!, roofs[0]!.y + 2, 12 + s.half * 1.5, 1, FLAME.light, 0);
     for (let k = 0; k < SMOKE_PER; k++) {
-      const i = s.slot * SMOKE_PER + k;
-      const seed = fract(Math.sin((s.id % 9973) * 4.1414 + k * 31.77) * 24634.6345);
-      const a = seed * Math.PI * 2;
-      const B = this.smoke.base;
-      B[i * 4] = s.x + Math.cos(a) * r * 0.5;
-      B[i * 4 + 1] = s.y + s.height + 1;
-      B[i * 4 + 2] = s.z + Math.sin(a) * r * 0.5;
-      B[i * 4 + 3] = seed;
-      this.smoke.param[i * 4] = 8 + 6 * fract(seed * 2.9);
-      this.smoke.param[i * 4 + 1] = 30 + 25 * fract(seed * 6.1);
+      const win = k < SMOKE_WINDOWS && s.windows.length > 0;
+      const o = win ? s.windows[k % s.windows.length]! : roofs[k % ROOFS]!;
+      const r = at(k + 900);
+      set(
+        this.smoke,
+        k,
+        o,
+        win ? o.y + 0.8 : o.y + 0.5,
+        win ? 4.5 + 3 * r : 9 + 6 * r,
+        win ? 16 + 10 * r : 30 + 26 * r,
+        this.white[s.slot]!,
+        0,
+      );
     }
-    this.flames.baseAttr.needsUpdate = this.smoke.baseAttr.needsUpdate = true;
+    for (const p of [this.flames, this.smoke]) for (const a of p.attrs) a.needsUpdate = true;
     this.targets(s);
   }
 
-  /**
-   * Facade flames of a site: FACADE_PER spots spread round the outline at window rows, 0.4 m out of the
-   * wall, the lower rows first in slot order. Returns how many.
-   */
-  private placeFacade(s: Site): number {
-    const r = s.ring;
-    const n = r.length >> 1;
-    let per = 0;
-    for (let i = 0; i < n; i++)
-      per += Math.hypot(r[2 * ((i + 1) % n)]! - r[2 * i]!, r[2 * ((i + 1) % n) + 1]! - r[2 * i + 1]!);
-    const rows = Math.max(1, Math.floor((s.height - 1) / STOREY_M));
-    for (let k = 0; k < FACADE_PER; k++) {
-      const i = s.slot * FLAME_PER + k;
-      const seed = fract(Math.sin((s.id % 9973) * 12.9898 + k * 78.233) * 43758.5453);
-      // the origin floor first, then round the walls and up (a fire spreads along a floor and upwards)
-      const row = Math.min(rows - 1, Math.floor((k / FACADE_PER) * rows * 0.999));
-      let at = fract(seed + k * 0.618) * per;
-      let px = r[0]!;
-      let pz = r[1]!;
-      for (let e = 0; e < n; e++) {
-        const ax = r[2 * e]!;
-        const az = r[2 * e + 1]!;
-        const ex = r[2 * ((e + 1) % n)]! - ax;
-        const ez = r[2 * ((e + 1) % n) + 1]! - az;
-        const len = Math.hypot(ex, ez);
-        if (at <= len && len > 0) {
-          // 0.4 m out of the wall, away from the building's centre
-          const nx = -ez / len;
-          const nz = ex / len;
-          const out = (ax + ex * (at / len) - s.x) * nx + (az + ez * (at / len) - s.z) * nz > 0 ? 0.4 : -0.4;
-          px = ax + ex * (at / len) + nx * out;
-          pz = az + ez * (at / len) + nz * out;
-          break;
-        }
-        at -= len;
-      }
-      const B = this.flames.base;
-      B[i * 4] = px;
-      B[i * 4 + 1] = s.y + 1.4 + row * STOREY_M;
-      B[i * 4 + 2] = pz;
-      B[i * 4 + 3] = seed;
-      // window tongues: smaller, licking up about a storey
-      this.flames.param[i * 4] = 3 + 2 * fract(seed * 5.3);
-      this.flames.param[i * 4 + 1] = 3.5 + 3.5 * fract(seed * 9.1);
-      this.level[i] = (row + 0.5) / rows;
-    }
-    return FACADE_PER;
-  }
-
-  /**
-   * Intensity targets: a roof-only site shows slot k when heat × count passes k; with an outline the
-   * window flames light from the lowest row up as the heat grows, the roof ones past ROOF_HEAT.
-   */
+  /** Strengths: the first window burns from the start, the others and then the roof as the heat grows. */
   private targets(s: Site): void {
     const ok = !Number.isNaN(s.y) && s.live;
-    for (let k = 0; k < FLAME_PER; k++) {
-      const i = s.slot * FLAME_PER + k;
-      const lv = this.level[i]!;
-      const on =
-        lv > 0
-          ? clamp01((s.heat * 1.25 - lv) * 6)
-          : lv < 0
-            ? clamp01((s.heat - ROOF_HEAT) * 4)
-            : clamp01(s.heat * FLAME_PER * 1.15 - k);
-      this.flames.target[i] = ok ? on * (0.55 + 0.45 * s.heat) : 0;
+    const T = this.flames.target;
+    const i0 = s.slot * FLAME_PER;
+    const v = ok && s.heat > 0 ? Math.min(1, 1.15 * Math.pow(s.heat, 0.55)) : 0;
+    for (let k = 0; k < WINDOWS; k++) {
+      const on = k < s.windows.length ? clamp01((v * 1.15 - k / WINDOWS) * 5) : 0;
+      const g = on * (0.4 + 0.6 * v) * (1 - WET_CUT * s.wet[k]!);
+      T.fill(g, i0 + k * AT_WINDOW.length, i0 + (k + 1) * AT_WINDOW.length);
     }
-    for (let k = 0; k < SMOKE_PER; k++)
-      this.smoke.target[s.slot * SMOKE_PER + k] = ok ? clamp01(s.smoke * SMOKE_PER * 1.1 - k) * s.smoke : 0;
+    const vr = ok ? clamp01((s.heat - ROOF_HEAT) / (ROOF_FULL - ROOF_HEAT)) : 0;
+    for (let k = 0; k < ROOFS; k++)
+      T.fill(
+        clamp01((vr * 1.2 - k / ROOFS) * 4) * (0.5 + 0.5 * vr),
+        i0 + ROOF0 + k * AT_ROOF.length,
+        i0 + ROOF0 + (k + 1) * AT_ROOF.length,
+      );
+    for (let k = 0; k < EMBERS; k++) T[i0 + EMBER0 + k] = clamp01(v * 1.3 - (k % 3 ? 0.15 : 0.6 - vr));
+    T[i0 + LIGHT0] = v;
+    T[i0 + LIGHT0 + 1] = vr;
+    const heat = ok ? v : 0;
+    const j0 = s.slot * SMOKE_PER;
+    const D = this.smoke.dir;
+    for (let k = 0; k < SMOKE_PER; k++) {
+      this.smoke.target[j0 + k] = ok
+        ? clamp01(s.smoke * SMOKE_PER * 1.6 - (k % 12) * 2) * (0.45 + 0.55 * s.smoke)
+        : 0;
+      D[(j0 + k) * 3 + 2] = k < SMOKE_WINDOWS ? heat : vr;
+    }
+    this.smoke.attrs[2]!.needsUpdate = true;
   }
 
-  /** Eases a site's particles; true while any is still visible. */
-  private ease(p: Pool, i0: number, n: number, k: number): boolean {
+  /** Eases a site's quads; true while any is still visible. */
+  private ease(p: Pool, slot: number, k: number): boolean {
     let any = false;
-    for (let i = i0; i < i0 + n; i++) {
-      const c = p.cur[i]! + (p.target[i]! - p.cur[i]!) * k;
-      p.cur[i] = c < 0.005 && p.target[i] === 0 ? 0 : c;
+    let moved = false;
+    for (let i = slot * p.per; i < (slot + 1) * p.per; i++) {
+      const c0 = p.cur[i]!;
+      const t = p.target[i]!;
+      if (c0 > 0 || t > 0) any = true;
+      if (c0 === t) continue;
+      const c = c0 + (t - c0) * k;
+      p.cur[i] = Math.abs(c - t) < 0.004 ? t : c;
       p.param[i * 4 + 2] = p.cur[i]!;
-      if (p.cur[i]! > 0 || p.target[i]! > 0) any = true;
+      moved = true;
     }
+    if (moved) p.attrs[1]!.needsUpdate = true;
     return any;
-  }
-
-  private show(p: Pool, per: number): void {
-    let last = -1;
-    for (let i = 0; i < MAX_SITES; i++) if (this.sites[i]) last = i;
-    p.mesh.count = (last + 1) * per;
-    p.mesh.visible = p.mesh.count > 0;
-    p.paramAttr.needsUpdate = true;
   }
 
   dispose(): void {
@@ -406,10 +411,6 @@ export class FireLayer {
       (p.mesh.material as THREE.Material).dispose();
     }
   }
-}
-
-function fract(v: number): number {
-  return v - Math.floor(v);
 }
 
 function clamp01(v: number): number {

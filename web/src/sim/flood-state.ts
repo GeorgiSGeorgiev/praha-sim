@@ -4,6 +4,7 @@
 // links, people's walkways shut and the people on them are led away.
 import { NEVER_Q } from './data/flood';
 import { edgeSections, type FloodSections } from './data/flood-sections';
+import type { FloodPanels } from './data/flood-panels';
 import type { MetroGate } from './data/logistics';
 
 /** Vertices of a network's edges (network.bin, peds.bin). */
@@ -24,6 +25,10 @@ export class FloodState {
   /** Bits of the sections that stand (data/flood-sections.ts). */
   up = 0;
   sections: FloodSections | null = null;
+  /** The barriers' panels, how much of each section stands (0–1; also of one the water beat), bumped as they do. */
+  panels: FloodPanels | null = null;
+  shares = new Float32Array(0);
+  panelRev = 0;
   /** Bumped on every change of q, the barriers or the data. */
   rev = 0;
   roadQ: Uint16Array | null = null;

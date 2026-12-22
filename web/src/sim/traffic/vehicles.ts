@@ -109,6 +109,8 @@ export class Vehicles {
   readonly blue: Uint8Array;
   /** 1: a blue-light vehicle passing what stands in its lane (overtake.ts). */
   readonly over: Uint8Array;
+  /** 1: an ordinary car on its way out of a trap, on a line of its own (escape.ts). */
+  readonly esc: Uint8Array;
   /** Tick it was last told to make way for a blue-light vehicle (corridor.ts), and its sideways offset then (m). */
   readonly asideT: Uint32Array;
   readonly shift: Float32Array;
@@ -179,6 +181,7 @@ export class Vehicles {
     this.sidestep = new Uint8Array(cap);
     this.blue = new Uint8Array(cap);
     this.over = new Uint8Array(cap);
+    this.esc = new Uint8Array(cap);
     this.crash = new Uint8Array(cap);
     this.asideT = new Uint32Array(cap);
     this.shift = new Float32Array(cap);
@@ -220,6 +223,7 @@ export class Vehicles {
     this.sidestep[i] = 0;
     this.blue[i] = 0;
     this.over[i] = 0;
+    this.esc[i] = 0;
     this.asideT[i] = 0;
     this.shift[i] = 0;
     this.flushT[i] = 0;

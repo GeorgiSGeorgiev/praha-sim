@@ -27,6 +27,7 @@ import { senseAhead } from './sense';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
+import { BarrierGates } from './gates';
 import { placeVehicles } from './place';
 import { Stepper } from './stepper';
 import { nearestRoadFn } from './query';
@@ -139,8 +140,10 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap, this.junctions);
     this.flooded = new FloodedRoads(net, links);
+    this.gates = new BarrierGates(net, links);
     this.replace = new ReplacementBuses(net, links);
     this.corridor = new Corridor(net, links, this.veh.cap, this.closed);
+    this.closed!.ways = this.corridor.ways;
     this.corridor.ways.path = this.path;
     this.corridor.ways.parking = this.parking;
     this.sctx = null;
@@ -187,7 +190,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     }
     if (dt > 0) {
       senseAhead(w, this.veh!);
-      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn);
+      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn, this.askOut);
     }
     t0 = this.lap(0, t0);
     if (dt > 0) {
@@ -197,6 +200,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       V.farRate = h * 4 <= FAR_STEP_MAX_S ? 4 : h * 2 <= FAR_STEP_MAX_S ? 2 : 1;
       const c = this.stepCtx();
       this.flooded!.sync(w, this.stepper!.t);
+      this.gates!.sync(w, this.stepper!.t);
       this.closed!.sync(w, V, this.window);
       this.corridor!.tick(
         w,
@@ -255,6 +259,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
   /** A parked car in space k on link l pulls out into the kerb lane (pull-out.ts). */
   private readonly launch = (k: number, l: number, slot: number): boolean =>
     pullOut(this.world!, this.net!, this.links!, this.veh!, this.parking!, this.window!, this.pt, k, l, slot);
+
+  /** A car in a ring looks for a way out (escape.ts). */
+  private readonly askOut = (i: number): boolean => this.corridor!.escape.ask(this.veh!, i);
 
   /** Removes one ordinary vehicle out of view (not on a call, not kept), for a unit; false if none. */
   protected readonly evictHidden = (w: SimWorld): boolean => {

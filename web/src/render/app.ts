@@ -266,7 +266,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   tiles.onShadowsChanged = () => env.invalidateShadows();
   const fireLayer = new FireLayer(scene, tiles);
   const ladderLayer = new LadderLayer(scene, tiles, agents.sim, (id) => agents.ladderLevel(id));
-  const sprayLayer = new SprayLayer(scene, tiles, agents.sim, ladderLayer);
+  const sprayLayer = new SprayLayer(scene, tiles, agents.sim, ladderLayer, fireLayer);
   const fireCrews = new FireCrews(scene, sprayLayer, ladderLayer);
   const scaffoldLayer = new ScaffoldLayer(scene, tiles);
   const puddleLayer = new PuddleLayer(scene, tiles);
@@ -310,7 +310,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
-    sprayLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
+    // what people and crews do goes as fast as the agents (user 2026-12-22: a rally gathers faster at 4×)
+    const pace = clock.speed > 0 ? dt * agentRate(clock.speed) : 0;
+    sprayLayer.update(now, dt, pace, agents.sim.events, agents.sim.eventsRev);
     fireCrews.update(now);
     scaffoldLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     floodLayer.update(
@@ -325,8 +327,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     );
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
-    // what people and crews do goes as fast as the agents (user 2026-12-22: a rally gathers faster at 4×)
-    const pace = clock.speed > 0 ? dt * agentRate(clock.speed) : 0;
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();

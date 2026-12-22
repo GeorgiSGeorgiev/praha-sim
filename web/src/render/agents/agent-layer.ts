@@ -40,6 +40,7 @@ import {
 } from './batch';
 import { onRamp } from '../tiles/garage-ramps';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
+import { StepEase } from './step-ease';
 
 /** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
 const MOUTH_OUT_M = 40;
@@ -151,6 +152,7 @@ export class AgentLayer {
   private readonly ped = pedLook();
   /** Agent seconds for the walk cycle (stands still while the clock is paused). */
   private walkT = 0;
+  private readonly ease: StepEase;
   /** Agents drawn this frame (models + sprites), for stats. */
   drawn = 0;
   xray = false;
@@ -161,6 +163,7 @@ export class AgentLayer {
   ) {
     this.models = new ModelBatch(capacity, 'agents', boxShape());
     this.ladders = new LadderMotion();
+    this.ease = new StepEase(capacity);
     this.cars = new ModelBatch(capacity, 'agents-cars', carBoxShape());
     this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
@@ -285,6 +288,7 @@ export class AgentLayer {
     const cull = this.cull;
     cull.set(camera);
     let np = 0;
+    this.ease.next();
     for (let s = 0; s < sim.n; s++) {
       if (!sim.id[s]) continue;
       // underground: only in the x-ray view, or in a tunnel's mouth (its outside part still shows and
@@ -319,6 +323,7 @@ export class AgentLayer {
         if (g > y && g - y < DIP_MAX_M && Number.isNaN(onRamp(x, z))) y += (g - y) * liftAt(x, z);
       }
       if (Number.isNaN(y)) continue;
+      if (!isPedKind(sim.kind[s]!)) y = this.ease.at(s, sim.id[s]!, x, y, z, agentDt);
       const dx = x - cx;
       const dy = y - cy;
       const dz = z - cz;

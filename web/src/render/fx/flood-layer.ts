@@ -6,15 +6,21 @@
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, type FloodData } from '../../sim/data/flood';
+import { floodPanels, PANEL_M } from '../../sim/data/flood-panels';
 import { builtShare, floodSections, type FloodSections } from '../../sim/data/flood-sections';
 import { EVENT, FLOOD_ITEM, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
-import { PANEL_M, panelShape } from './flood-panel';
+import { panelShape } from './flood-panel';
 import { FloodWater } from './flood-water';
 import { MudLayer, type Washers } from './mud-layer';
 
 /** Fades at this rate (1/s). */
 const EASE = 1.2;
+/** A panel stands at least this high over the street (m), its foot this far down in it. */
+const LEAST_M = 1.1;
+const FOOT_M = 0.3;
+const CHECK_N = 40;
+
 export class FloodLayer {
   private d: FloodData | null = null;
   private mud: MudLayer | null = null;
@@ -33,15 +39,17 @@ export class FloodLayer {
   private secLost = 0;
   private rev = -1;
   /** Panels: centre x, z, direction, and ground (NaN until its tile is in), per panel. */
-  private px = new Float32Array(0);
-  private pz = new Float32Array(0);
-  private pa = new Float32Array(0);
-  private pSec = new Int8Array(0);
+  private px: Float32Array = new Float32Array(0);
+  private pz: Float32Array = new Float32Array(0);
+  private pa: Float32Array = new Float32Array(0);
+  private pSec: Int8Array = new Int8Array(0);
   /** Where along its section a panel stands (0–1): they rise in this order. */
-  private pAt = new Float32Array(0);
-  private pTop = new Float32Array(0);
+  private pAt: Float32Array = new Float32Array(0);
+  private pTop: Float32Array = new Float32Array(0);
   private pGround = new Float32Array(0);
   private pShown = new Float32Array(0);
+  /** The ground under the panels is looked up again all the time, a few per frame: a finer tile came in. */
+  private pNext = 0;
   private pKey = '';
   private pMoving = false;
   private readonly m = new THREE.Matrix4();
@@ -72,45 +80,16 @@ export class FloodLayer {
     const mud = this.mud;
     this.water = new FloodWater(this.scene, d, this.sec, (i) => mud.reach(i));
 
-    // mobile barrier panels along their lines, PANEL_M apart
-    const xs: number[] = [];
-    const zs: number[] = [];
-    const as: number[] = [];
-    const tops: number[] = [];
-    const secs: number[] = [];
-    for (let b = 0; b + 1 < d.barStart.length; b++) {
-      if (!d.barMobile[b]) continue;
-      for (let v = d.barStart[b]!; v + 1 < d.barStart[b + 1]!; v++) {
-        const ax = d.barX[v]!;
-        const az = d.barZ[v]!;
-        const ex = d.barX[v + 1]! - ax;
-        const ez = d.barZ[v + 1]! - az;
-        const len = Math.hypot(ex, ez);
-        const n = Math.max(1, Math.round(len / PANEL_M));
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n;
-          xs.push(ax + t * ex);
-          zs.push(az + t * ez);
-          as.push(Math.atan2(-ez, ex));
-          tops.push(d.barTop[b]!);
-          secs.push(this.sec.ofLine[b]!);
-        }
-      }
-    }
-    const P = xs.length;
+    // the mobile barrier's panels (sim/data/flood-panels.ts)
+    const F = floodPanels(d, this.sec);
+    const P = F.n;
     if (P) {
-      this.px = Float32Array.from(xs);
-      this.pz = Float32Array.from(zs);
-      this.pa = Float32Array.from(as);
-      this.pTop = Float32Array.from(tops);
-      this.pSec = Int8Array.from(secs);
-      const count = new Map<number, number>();
-      const at = secs.map((s) => {
-        const k = count.get(s) ?? 0;
-        count.set(s, k + 1);
-        return k;
-      });
-      this.pAt = Float32Array.from(at, (k, i) => (k + 0.5) / count.get(secs[i]!)!);
+      this.px = F.x;
+      this.pz = F.z;
+      this.pa = F.a;
+      this.pTop = F.top;
+      this.pSec = F.sec;
+      this.pAt = F.at;
       this.pGround = new Float32Array(P).fill(NaN);
       this.pShown = new Float32Array(P);
       const box = panelShape();
@@ -174,6 +153,7 @@ export class FloodLayer {
     const panels = this.panels;
     if (!panels) return;
     const P = this.px.length;
+    this.checkGround();
     const key = `${this.progress}|${this.secLost}|${this.secUp}`;
     if (key === this.pKey && !this.pMoving) return;
     this.pKey = key;
@@ -198,23 +178,46 @@ export class FloodLayer {
       if (ns <= 0) continue;
       let g = this.pGround[i]!;
       if (Number.isNaN(g)) {
-        g = this.tiles.heightAt(this.px[i]!, this.pz[i]!);
+        g = this.groundAt(i);
         if (Number.isNaN(g)) {
           this.pMoving = true;
           continue;
         }
         this.pGround[i] = g;
       }
-      const h = Math.max(0.5, this.pTop[i]! - g);
+      const h = Math.max(LEAST_M, this.pTop[i]! - g);
       this.qt.setFromAxisAngle(this.up, this.pa[i]!);
-      this.v.set(this.px[i]!, g, this.pz[i]!);
-      this.s.set(1, h * ns, 1);
+      this.v.set(this.px[i]!, g - FOOT_M, this.pz[i]!);
+      this.s.set(1, (h + FOOT_M) * ns, 1);
       this.m.compose(this.v, this.qt, this.s);
       panels.setMatrixAt(count++, this.m);
     }
     panels.count = count;
     panels.visible = count > 0;
     if (count) panels.instanceMatrix.needsUpdate = true;
+  }
+
+  /** The highest ground under panel i, its middle or an end (it sank into a street that slopes), or NaN. */
+  private groundAt(i: number): number {
+    const c = (Math.cos(this.pa[i]!) * PANEL_M) / 2;
+    const s = (-Math.sin(this.pa[i]!) * PANEL_M) / 2;
+    const x = this.px[i]!;
+    const z = this.pz[i]!;
+    const T = this.tiles;
+    return Math.max(T.heightAt(x, z), T.heightAt(x - c, z - s), T.heightAt(x + c, z + s));
+  }
+
+  private checkGround(): void {
+    const P = this.px.length;
+    for (let k = 0; k < Math.min(CHECK_N, P); k++) {
+      const i = (this.pNext = (this.pNext + 1) % P);
+      const was = this.pGround[i]!;
+      if (Number.isNaN(was)) continue;
+      const g = this.groundAt(i);
+      if (Number.isNaN(g) || Math.abs(g - was) < 0.03) continue;
+      this.pGround[i] = g;
+      this.pMoving = true;
+    }
   }
 
   dispose(): void {

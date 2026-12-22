@@ -14,7 +14,9 @@ import { type Links } from './links';
 import type { Routes } from './routes';
 import { WHY_PERSON, type Vehicles } from './vehicles';
 import type { ClosedLinks } from './closed';
+import { Escape } from './escape';
 import { Overtake } from './overtake';
+import { parkedBeside } from './standing';
 import { Ways } from './ways';
 import { carLane0 } from './window';
 
@@ -61,6 +63,8 @@ export class Corridor {
   readonly over: Overtake;
   /** The line each unit on a call takes through the street (ways.ts). */
   readonly ways: Ways;
+  /** Cars that get out of a trap by themselves (escape.ts). */
+  readonly escape: Escape;
 
   constructor(
     private readonly net: NetworkData,
@@ -70,6 +74,7 @@ export class Corridor {
   ) {
     this.ways = new Ways(net, L, capacity);
     this.over = new Overtake(net, L, capacity);
+    this.escape = new Escape(this.ways, capacity);
   }
 
   tick(w: SimWorld, V: Vehicles, routes: Routes | null, patient: Uint8Array | null = null, t = 0): void {
@@ -77,8 +82,10 @@ export class Corridor {
     this.blues = 0;
     const calls = w.calls;
     calls.blueN = 0;
+    this.escape.begin(t);
     for (let b = 0; b < V.n; b++) {
       if (!V.alive[b] || !V.blue[b]) {
+        if (V.alive[b] && (V.esc[b] || !V.over[b]) && this.escape.tick(w, V, b, patient?.[b] === 1)) continue;
         this.ways.forget(V, b);
         // a car held up behind a standing unit goes round it like a unit does (patient.ts), and so does a tow truck
         if (V.alive[b] && (V.over[b] || patient?.[b] || V.kind[b] === KIND.tow))
@@ -118,6 +125,7 @@ export class Corridor {
       if ((this.ways.left[b] || this.go) && at - HOLD_M > HOLD_MIN_M)
         this.closed?.holdAt(r, at - HOLD_M, t + HOLD_S);
     }
+    this.escape.done();
   }
 
   /** The cars ahead of the unit at hand must drive on: it cannot pass them. */
@@ -174,7 +182,9 @@ export class Corridor {
       // no further right than the parked cars beside it let it
       const kerb = d > 0 && lane === this.L.lanes[l]! - 1;
       V.shift[j] =
-        kerb && this.ways.parkedBeside(l, V.s[j]! - V.len[j]!, V.s[j]! + 6) ? Math.min(d, PARKED_SHIFT_M) : d;
+        kerb && parkedBeside(this.ways.parking, l, V.s[j]! - V.len[j]!, V.s[j]! + 6)
+          ? Math.min(d, PARKED_SHIFT_M)
+          : d;
       this.marked++;
     }
   }

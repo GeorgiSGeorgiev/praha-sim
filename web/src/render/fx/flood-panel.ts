@@ -1,9 +1,9 @@
 // A section of the mobile flood barrier (flood-layer.ts).
 import * as THREE from 'three';
+import { PANEL_M } from '../../sim/data/flood-panels';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-/** Barrier panels: length along the line, thickness (m). */
-export const PANEL_M = 2.5;
+/** Barrier panels: thickness (m); their length is PANEL_M. */
 export const PANEL_T = 0.35;
 
 /**

@@ -14,6 +14,7 @@ import type { SimWorld } from '../world';
 import { rightKerb } from './carriageway';
 import { LANE_W, linkPoint, segLevel, type Links } from './links';
 import type { Parking } from './parking';
+import { houseAt, parkedAt } from './standing';
 import type { TurnPath } from './path';
 import { WHY_CAR, WHY_PERSON, type Vehicles } from './vehicles';
 import { carLane0 } from './lanes0';
@@ -25,6 +26,8 @@ const STEP_M = 2;
 const LINE_M = 0.45;
 /** It swings over by this much per metre driven (place.ts moves it the same). */
 export const SWING = 0.3;
+/** ... and a car at walking pace by this much. */
+export const SWING_CAR = 0.55;
 /** Clear space it keeps beside its body, and at the least where it squeezes by what it is beside already (m). */
 const CLEAR_M = 0.2;
 const TIGHT_M = 0.04;
@@ -43,9 +46,6 @@ const ENOUGH_M = 32;
 const STAND_OFF_M = 4.5;
 /** Vehicles moving are judged where they will be in this long (s). */
 const LEAD_S = 1.6;
-/** Half a parked car's width and length, with some room (m). */
-const PARKED_W = 1.0;
-const PARKED_L = 2.6;
 /** It looks for a better line every so many ticks. */
 const EVERY = 3;
 /** People this near its body's side are in its way (m). */
@@ -58,6 +58,12 @@ const NEXT_LINE_M = 0.9;
 const BACK_AFTER_S = 3;
 const BACK_M = 6;
 const BACK_V = 1.2;
+/**
+ * Held this long by nothing but a parked car or a house beside its line (s), it squeezes by, this far (m): the
+ * outlines are not exact, and an engine stood at a corner for minutes (user 2026-12-22, (1200, -300)).
+ */
+const SQUEEZE_AFTER_S = 5;
+const SQUEEZE_M = 14;
 /** A body may reach over the kerb by this much anywhere (m). */
 const OVER_KERB_M = 0.65;
 
@@ -74,6 +80,8 @@ export class Ways {
   readonly left: Uint8Array;
   /** Per vehicle: how far it has backed up lately (m). */
   private readonly backed: Float32Array;
+  /** Per vehicle: up to this s on its link it squeezes by what is parked or built there. */
+  private readonly tight: Float32Array;
   private readonly pt = new Float64Array(5);
   /** What the last trace met: an agent slot, or -1 (a parked car, a house, people on the walkway). */
   private met = -1;
@@ -105,6 +113,7 @@ export class Ways {
     this.shut = new Uint8Array(capacity);
     this.left = new Uint8Array(capacity);
     this.backed = new Float32Array(capacity);
+    this.tight = new Float32Array(capacity).fill(-1);
   }
 
   forget(V: Vehicles, i: number): void {
@@ -113,6 +122,7 @@ export class Ways {
     this.line[i] = NaN;
     this.backed[i] = 0;
     this.link[i] = -1;
+    this.tight[i] = -1;
     V.over[i] = 0;
     V.latNext[i] = NaN;
   }
@@ -139,9 +149,12 @@ export class Ways {
     const range = Math.min(RANGE_M, Math.max(V.hold[i]! - V.s[i]!, 0) + STEP_M);
     if (this.link[i] !== l || Number.isNaN(this.line[i]!)) {
       this.link[i] = l;
+      this.tight[i] = -1;
       // (the line it came out of the junction on)
       this.line[i] = Number.isNaN(this.line[i]!) || V.prev[i]! < 0 ? usual : V.lat[i]!;
     }
+    if (V.stopT[i]! > SQUEEZE_AFTER_S && V.obs[i]! < 2 * STEP_M && V.obsSlot[i]! < 0)
+      this.tight[i] = V.s[i]! + SQUEEZE_M;
     this.beside(w, V, i, hw);
     this.to = V.latNext[i]!;
     let free = this.trace(w, V, i, this.line[i]!, hw, range);
@@ -252,6 +265,33 @@ export class Ways {
     V.obsS[i] = V.s[i]!;
   }
 
+  /**
+   * Whether a body `len` m long and 2 hw wide gets along link l from s0 to s1 on one line past all that
+   * stands there: vehicles, parked cars, houses (over the kerb a little too, as the police wave it).
+   */
+  room(w: SimWorld, l: number, s0: number, s1: number, len: number, hw: number, self: number): boolean {
+    const L = this.L;
+    const hi = rightKerb(L, l);
+    const lo = L.valid[l ^ 1] ? -rightKerb(L, l ^ 1) : -hi;
+    const a = lo + hw - KERB_M / 2;
+    const b = hi - hw + KERB_M / 2;
+    const n = Math.max(1, Math.ceil((b - a) / LINE_M));
+    const pt = this.pt;
+    for (let k = 0; k <= n; k++) {
+      const c = b - ((b - a) * k) / n;
+      let ok = true;
+      for (let s = s0; ok && s <= s1; s += len) {
+        linkPoint(this.net, L, l, s, c, 0, pt);
+        ok =
+          w.obstacles.hits(pt[0]!, pt[2]!, pt[3]!, len / 2, hw + TIGHT_M, 3, self, -1, -1, 0) < 0 &&
+          !parkedAt(this.L, this.parking, l, s, c, len / 2, hw) &&
+          !houseAt(w, pt[0]!, pt[2]!, pt[3]!, len / 2, hw);
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
   private offRoad(c: number, hw: number): boolean {
     return c + hw > this.hi + OVER_KERB_M || c - hw < this.lo - OVER_KERB_M;
   }
@@ -316,6 +356,7 @@ export class Ways {
     const hl = V.len[i]! / 2;
     const mid = V.s[i]! - hl;
     const cur = V.lat[i]!;
+    const swing = V.esc[i] ? SWING_CAR : SWING;
     const next = V.next[i]!;
     const end = L.length[l]!;
     const past = next >= 0 ? path.turnOut(next) : 0;
@@ -326,7 +367,7 @@ export class Ways {
     for (let d = STEP_M; d <= range; d += STEP_M) {
       const s = mid + d;
       const dl = c - cur;
-      const lat = cur + Math.max(-SWING * d, Math.min(SWING * d, dl));
+      const lat = cur + Math.max(-swing * d, Math.min(swing * d, dl));
       let on = l;
       if (s <= end + past) {
         path.point(l, s, lat, V.lane[i]!, V.latIn[i]!, V.hint[i]!, V.prev[i]!, next, pt, this.to);
@@ -339,8 +380,8 @@ export class Ways {
       }
       const x = pt[0]!;
       const z = pt[2]!;
-      const swing = on === l && Math.abs(dl) > SWING * d ? Math.atan(SWING) * Math.sign(dl) : 0;
-      const h = pt[3]! + swing;
+      const yaw = on === l && Math.abs(dl) > swing * d ? Math.atan(swing) * Math.sign(dl) : 0;
+      const h = pt[3]! + yaw;
       const at = segLevel(net, on, pt[4]!);
       let j = O.hits(
         x,
@@ -374,55 +415,16 @@ export class Ways {
           this.people = d - STEP_M;
         }
       }
-      if (on !== l || s > end) continue;
-      if (this.parkedAt(l, s, lat, hl, hw)) return d - STEP_M;
+      if (on !== l || s > end || this.tight[i]! > V.s[i]!) continue;
+      if (parkedAt(this.L, this.parking, l, s, lat, hl, hw)) return d - STEP_M;
       if (lat + hw > this.hi + 0.1 || lat - hw < this.lo - 0.1) {
         // on the walkway: nobody there, no house, not at a junction's corner
         const deep = lat + hw > this.hi + OVER_KERB_M || lat - hw < this.lo - OVER_KERB_M;
         if (deep && Math.abs(c - cur) > 0.3 && (s < KERB_ENDS_M || s > end - KERB_ENDS_M)) return d - STEP_M;
         if (deep && O.hits(x, z, h, hl, hw + 0.5, 4, slot, -1, -1, lvl) >= 0) return d - STEP_M;
-        if (this.house(w, x, z, h, hl, hw)) return d - STEP_M;
+        if (houseAt(w, x, z, h, hl, hw)) return d - STEP_M;
       }
     }
     return range;
-  }
-
-  /** A parked car on either kerb of link l reaches into the body at s, `lat`. */
-  private parkedAt(l: number, s: number, lat: number, hl: number, hw: number): boolean {
-    const K = this.parking;
-    if (!K) return false;
-    for (let side = 0; side < 2; side++) {
-      const k = side ? l ^ 1 : l;
-      if (!this.L.valid[k]) continue;
-      const a = K.spStart[k]!;
-      const b = K.spStart[k + 1]!;
-      if (a === b || (side ? -lat : lat) + hw < K.kerbLat(k) - PARKED_W) continue;
-      if ((side ? -lat : lat) - hw > K.kerbLat(k) + PARKED_W) continue;
-      const at = side ? this.L.length[l]! - s : s;
-      for (let q = a; q < b; q++)
-        if (K.spSlot[q]! >= 0 && Math.abs(K.spS[q]! - at) < hl + PARKED_L) return true;
-    }
-    return false;
-  }
-
-  /** A parked car on link l's kerb between s0 and s1. */
-  parkedBeside(l: number, s0: number, s1: number): boolean {
-    const K = this.parking;
-    if (!K) return false;
-    for (let q = K.spStart[l]!; q < K.spStart[l + 1]!; q++)
-      if (K.spSlot[q]! >= 0 && K.spS[q]! + PARKED_L > s0 && K.spS[q]! - PARKED_L < s1) return true;
-    return false;
-  }
-
-  /** A house reaches into the body at (x, z), heading h. */
-  private house(w: SimWorld, x: number, z: number, h: number, hl: number, hw: number): boolean {
-    const B = w.buildings;
-    if (!B) return false;
-    const c = Math.cos(h);
-    const s = Math.sin(h);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b += 2)
-        if (B.at(x + c * hl * a - s * hw * b, z + s * hl * a + c * hw * b, 0.15)) return true;
-    return false;
   }
 }

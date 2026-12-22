@@ -5,7 +5,9 @@
 // the closures or of the flood. Where whole streets are under water, turning round was not enough: people
 // wandered on in it from one shut walkway to the next (user 2026-12-22: "during floods, people continue
 // walking"). So each junction inside knows the way to the nearest dry walkway (`exit`) and people hurry
-// along it; those too far from any go indoors: they fade out, a few at a time.
+// along it; those too far from any go indoors: they fade out, a few at a time. A bit of walkway the water
+// cuts off from the rest (a landing, a pier) is shut with it: people stood there with water all round (user
+// 2026-12-22: "during floods some people may get stuck at weird places").
 import { CLOSE_PED } from '../closures';
 import { bandStretches } from '../closure-map';
 import type { PedData } from '../data/peds';
@@ -20,6 +22,8 @@ const EXIT_MAX_M = 120;
 /** ... and this share of them each time it is looked at (every INDOORS_EVERY ticks). */
 const INDOORS_P = 0.25;
 const INDOORS_EVERY = 10;
+/** Open walkways the water cuts off are an island when they are shorter than this in all (m). */
+const ISLAND_M = 500;
 /** They turn round only for a way out this much shorter (m), so a rising flood does not turn them to and fro. */
 const TURN_GAIN_M = 2;
 /** People leaving a closed walkway walk this much faster. */
@@ -40,6 +44,8 @@ export class ClosedWalks {
   /** Edges shut now (stats), and people who turned round. */
   closedEdges = 0;
   turned = 0;
+  /** Walkways shut because the water cuts them off (stats). */
+  islands = 0;
   /** People who went indoors, too far from any open walkway. */
   indoors = 0;
 
@@ -70,6 +76,46 @@ export class ClosedWalks {
   /** The next link for someone on a shut walkway who comes to node a: out of the closed area (-1: open here). */
   exit(a: number): number {
     return this.way[a]!;
+  }
+
+  /** Shuts the open walkways that only shut ones join to the rest. */
+  private cutOff(): void {
+    const { L, mark } = this;
+    const seen = new Set<number>();
+    // (nodes known to belong to the rest of the city)
+    const city = new Set<number>();
+    const edges = this.shut.length;
+    for (let q = 0; q < edges; q++)
+      for (const start of [L.to[2 * this.shut[q]!]!, L.to[2 * this.shut[q]! + 1]!]) {
+        if (seen.has(start)) continue;
+        seen.add(start);
+        const nodes = [start];
+        const found = new Set<number>();
+        let sum = 0;
+        let island = true;
+        for (let k = 0; k < nodes.length && island; k++)
+          for (let j = L.outStart[nodes[k]!]!; j < L.outStart[nodes[k]! + 1]!; j++) {
+            const m = L.outList[j]!;
+            if (mark[m >> 1] || found.has(m >> 1)) continue;
+            found.add(m >> 1);
+            sum += L.length[m]!;
+            const b = L.to[m]!;
+            if (city.has(b) || sum > ISLAND_M) {
+              island = false;
+              break;
+            }
+            if (!seen.has(b)) {
+              seen.add(b);
+              nodes.push(b);
+            }
+          }
+        if (!island) {
+          for (const b of nodes) city.add(b);
+          continue;
+        }
+        for (const e of found) this.add(2 * e);
+        this.islands += found.size;
+      }
   }
 
   /** The way out from every node of the shut walkways (from the open ones inwards, shortest first enough). */
@@ -144,6 +190,8 @@ export class ClosedWalks {
       const E = Math.min(w.flood.walkQ.length, this.mark.length);
       for (let e = 0; e < E; e++) if (w.flood.walkClosed(e)) this.add(2 * e);
     }
+    this.islands = 0;
+    if (w.flood.q > 0) this.cutOff();
     this.closedEdges = this.shut.length;
     this.exits();
     if (!this.shut.length) return;

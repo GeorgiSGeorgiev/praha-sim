@@ -1,8 +1,8 @@
 // Cars held up by a closed street or by a unit standing in it (user 2026-12-22: "I saw the trapped car
 // just disappear. I'm not sure this is the best way to handle the situation"). Where there was no room to
 // turn round, such a car used to dissolve in front of the viewer after 45 s. Now, as in a real street:
-// - where the closed street has a second lane, the police wave the cars caught at its end through, and they
-//   go round the standing units one by one (overtake.ts);
+// - where there is room past the standing units, the police wave the cars caught at its end through, and
+//   they go round them one by one (escape.ts), as do those caught inside;
 // - a car boxed in with no room to pass waits, engine off, until the units leave, and drives on;
 // - only one nobody sees is taken away.
 import { isUnitKind } from '../kinds';
@@ -47,6 +47,7 @@ export class Patient {
     for (let i = 0; i < V.n; i++) {
       const was = this.on[i]!;
       this.on[i] = 0;
+      if (this.thru[i]! >= 0 && V.link[i] !== this.thru[i] && V.next[i] !== this.thru[i]) this.thru[i] = -1;
       if (!V.alive[i] || V.stopT[i]! < 2 || isUnitKind(V.kind[i]!) || V.hold[i] !== Infinity) continue;
       const s = V.whySlot[i]!;
       // (behind another waiting car: known from this pass or the last one)

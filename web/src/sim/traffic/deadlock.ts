@@ -11,6 +11,8 @@ import type { Vehicles } from './vehicles';
 
 /** A car stopped this long behind another car may be part of a ring (s). */
 const RING_WAIT_S = 8;
+/** In view its cars first look for a way out by themselves (escape.ts), this long (s). */
+const ESCAPE_S = 22;
 /**
  * Trams and buses passed through when following a ring: a whole queue of them (at Klárov a ring ran
  * through ten trams queued behind a car waiting for room past them, user 2026-12-17).
@@ -26,7 +28,12 @@ const ring = new Int32Array(RING_MAX);
 let bySlot = new Int32Array(0);
 
 /** One car of every deadlocked ring is removed via `remove(i, fade)`; returns how many. */
-export function breakDeadlocks(w: SimWorld, V: Vehicles, remove: (i: number, fade: boolean) => void): number {
+export function breakDeadlocks(
+  w: SimWorld,
+  V: Vehicles,
+  remove: (i: number, fade: boolean) => void,
+  ask?: (i: number) => boolean,
+): number {
   if (w.tick % RING_EVERY !== 0) return 0;
   const cap = w.agents.capacity;
   if (bySlot.length < cap) bySlot = new Int32Array(cap);
@@ -70,7 +77,16 @@ export function breakDeadlocks(w: SimWorld, V: Vehicles, remove: (i: number, fad
     }
     if (victim < 0) continue;
     const o = V.slot[victim]! * 4;
-    remove(victim, !w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!));
+    const seen = !w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!);
+    if (seen && ask) {
+      let least = Infinity;
+      for (let r = 0; r < n; r++) {
+        ask(ring[r]!);
+        least = Math.min(least, V.stopT[ring[r]!]!);
+      }
+      if (least < ESCAPE_S) continue;
+    }
+    remove(victim, seen);
     broken++;
   }
   return broken;

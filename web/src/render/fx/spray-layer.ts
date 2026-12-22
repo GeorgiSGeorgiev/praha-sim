@@ -1,17 +1,20 @@
 // Water jets at a fire (M6b Part 4b, user decision A): each working pumper-tanker sprays from the monitor
 // on its roof, the ladder truck from the top of its raised ladder (ladder-layer.ts), an arc of droplets onto the burning
 // building's facade nearest it. The worker names the jets (the fire event's `jets`: unit slot, kind,
-// building item) and the outlines (`shape`); the aim point sweeps slowly along that facade and the
-// droplets turn to mist and steam where they hit. One instanced mesh (one draw while anything sprays);
+// building item) and the stretch of facade each reaches; there it plays on one burning window after the
+// other (fire-layer.ts), or sweeps along the wall or roof as drawn (user 2026-12-22: "water still doesn't
+// connect in all cases with the building"); the droplets turn to mist and steam where they hit. One instanced mesh (one draw while anything sprays);
 // the flight of a droplet (a parabola) runs in the vertex shader, the CPU writes the ends of each jet
 // every frame and eases its strength, so jets fade in and out (blend-detail rule).
 import * as THREE from 'three';
 import { KIND } from '../../sim/kinds';
-import { hoseAim, MONITOR_M, monitorAim, NOZZLE_M } from '../../sim/events/fire-aim';
+import { MONITOR_M, NOZZLE_M } from '../../sim/events/fire-aim';
 import { EVENT, FIRE_ITEM, JET_MONITOR, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
 import { ROAD_LIFT } from '../surface';
+import type { FireLayer } from './fire-layer';
+import { jetEnds, jetLands, type JetAim } from './spray-aim';
 import type { LadderLayer } from './ladder-layer';
 
 /**
@@ -29,10 +32,9 @@ const WALK_MPS = 1.5;
 export const PANEL_M = 1.7;
 /** Strength eases towards its target at this rate (1/s). */
 const EASE = 1.5;
-/** The ladder's water lands this far inside the roof's edge (m). */
-const ROOF_IN_M = 2;
-/** The aim sweeps the stretch of facade the worker found clear, back and forth over this many seconds. */
-const SWEEP_S = 14;
+/** Windows this high at most are sprayed from the monitor, and by hand (m). */
+const MONITOR_TOP_M = 22;
+const HOSE_TOP_M = 8;
 
 const VERT = /* glsl */ `
 attribute vec4 aFrom;
@@ -44,14 +46,15 @@ varying vec2 vUv;
 #include <fog_pars_vertex>
 void main() {
   float seed = fract(aFrom.w);
-  float hose = step(1.0, aFrom.w);
+  float hose = step(1.0, aFrom.w) * (1.0 - step(2.0, aFrom.w));
+  float ladder = step(2.0, aFrom.w);
   float t = fract(uTime * mix(0.55, 0.75, fract(seed * 13.7)) + seed);
   vec3 a = aFrom.xyz;
   vec3 b = aTo.xyz;
   float len = distance(a.xz, b.xz);
   vec3 p = mix(a, b, t);
   // a jet rises and falls (more for a long throw); droplets scatter a little sideways
-  p.y += mix(1.5 + 0.12 * len, 0.3 + 0.04 * len, hose) * 4.0 * t * (1.0 - t);
+  p.y += mix(1.5 + 0.12 * len, 0.3 + 0.04 * len, max(hose, ladder)) * 4.0 * t * (1.0 - t);
   float spread = 0.08 + 0.6 * t * t;
   p.x += (fract(seed * 91.3) - 0.5) * spread * 2.0;
   p.z += (fract(seed * 47.9) - 0.5) * spread * 2.0;
@@ -84,14 +87,11 @@ void main() {
   #include <fog_fragment>
 }`;
 
-interface Jet {
+interface Jet extends JetAim {
   /** Unit slot and kind, the building's height, its water (JET_MONITOR | JET_HOSE). */
   slot: number;
   kind: number;
-  height: number;
   water: number;
-  /** The ends of the stretch of facade its water reaches (x, z each; sim/events/fire-aim.ts). */
-  aim: Float64Array;
   /** Eased and target strength. */
   cur: number;
   target: number;
@@ -126,6 +126,7 @@ export class SprayLayer {
     private readonly tiles: TileManager,
     private readonly sim: SimClient,
     private readonly ladders: LadderLayer,
+    private readonly fire: FireLayer,
   ) {
     const geo = new THREE.PlaneGeometry(1, 1);
     this.fromAttr = new THREE.InstancedBufferAttribute(this.from, 4);
@@ -154,7 +155,8 @@ export class SprayLayer {
     scene.add(this.mesh);
   }
 
-  update(now: number, dt: number, events: readonly SimEvent[], rev: number): void {
+  /** `pace`: seconds the crews live through this frame (more at higher speeds). */
+  update(now: number, dt: number, pace: number, events: readonly SimEvent[], rev: number): void {
     if (rev !== this.rev) {
       this.rev = rev;
       this.apply(events);
@@ -178,7 +180,7 @@ export class SprayLayer {
         continue;
       }
       last = j;
-      this.write(j, jet, t, dt);
+      this.write(j, jet, t, dt, pace);
     }
     this.mesh.count = last >= 0 ? HOSES + (last + 1) * DROPS : 0;
     this.mesh.visible = last >= 0;
@@ -194,7 +196,7 @@ export class SprayLayer {
       for (let q = 0; q + JET_ROW <= e.jets.length; q += JET_ROW) {
         if (!e.jets[q + 3]) continue; // on site, not spraying
         const slot = e.jets[q]!;
-        const item = e.jets[q + 2]!;
+        const item: number = e.jets[q + 2]!;
         if ((item + 1) * FIRE_ITEM > it.length) continue;
         let jet = this.jets.find((x) => x?.slot === slot) ?? null;
         if (!jet) {
@@ -203,9 +205,13 @@ export class SprayLayer {
           jet = {
             slot,
             kind: 0,
+            id: -1,
             height: 0,
             water: 0,
             aim: new Float64Array(4),
+            ends: new Float64Array(12),
+            known: false,
+            hit: new Float64Array(6).fill(NaN),
             cur: 0,
             mon: 0,
             target: 0,
@@ -220,7 +226,12 @@ export class SprayLayer {
         jet.kind = e.jets[q + 1]!;
         jet.height = it[o + 3]! || 12;
         jet.water = e.jets[q + 3]!;
-        for (let v = 0; v < 4; v++) jet.aim[v] = e.jets[q + 4 + v]!;
+        if (jet.id !== it[o]!) jet.known = false;
+        jet.id = it[o]!;
+        for (let v = 0; v < 4; v++) {
+          if (jet.aim[v] !== e.jets[q + 4 + v]!) jet.known = false;
+          jet.aim[v] = e.jets[q + 4 + v]!;
+        }
         // (the crew goes where the hose lies clear of the buildings; sent elsewhere it walks out anew)
         const hx = e.jets[q + 8]!;
         const hz = e.jets[q + 9]!;
@@ -233,8 +244,8 @@ export class SprayLayer {
     }
   }
 
-  /** Droplet ends of jet j: from the nozzle to a point sweeping along the facade facing the unit. */
-  private write(j: number, jet: Jet, t: number, dt: number): void {
+  /** Droplet ends of jet j: from the nozzle to where its water lands. */
+  private write(j: number, jet: Jet, t: number, dt: number, pace: number): void {
     const p = this.sim.pos;
     const o = jet.slot * 4;
     const ux = p[o]!;
@@ -242,35 +253,33 @@ export class SprayLayer {
     const uy = p[o + 1]! || this.tiles.heightAt(ux, uz) + ROAD_LIFT;
     if (Number.isNaN(uy)) return;
     const ladder = jet.kind === KIND.ladder;
-    const g = 0.5 + 0.5 * Math.sin((t / SWEEP_S) * Math.PI * 2 + j * 1.7);
-    let ax = jet.aim[0]! + (jet.aim[2]! - jet.aim[0]!) * g;
-    let az = jet.aim[1]! + (jet.aim[3]! - jet.aim[1]!) * g;
     jet.mon += ((jet.water & JET_MONITOR ? 1 : 0) - jet.mon) * (1 - Math.exp(-EASE * dt));
     let nx: number;
     let ny: number;
     let nz: number;
-    let ty: number;
     let on = jet.cur * jet.mon;
     if (ladder) {
-      // from the top of the raised ladder (ladder-layer.ts) down onto the roof's edge; nothing before it is up
+      // from the top of the raised ladder (ladder-layer.ts); nothing before it is up
       const L = this.ladders.of(jet.slot);
-      if (!L?.up) on = 0;
+      if (!L?.up) {
+        on = 0;
+        jet.known = false;
+      } else if (!jet.known) jetEnds(this.tiles, jet, ux, uy, uz, L.tip);
       nx = L ? L.tip[0]! : ux;
       ny = L ? L.tip[1]! : uy + MONITOR_M;
       nz = L ? L.tip[2]! : uz;
-      const inx = ax - nx;
-      const inz = az - nz;
-      const il = Math.hypot(inx, inz) || 1;
-      ax += (inx / il) * ROOF_IN_M;
-      az += (inz / il) * ROOF_IN_M;
-      ty = Math.min(uy + jet.height, ny - 0.5);
+      if (jet.known) jetLands(this.fire, j, jet, 0, 0, t, dt, on);
     } else {
+      if (!jet.known) jetEnds(this.tiles, jet, ux, uy, uz, null);
       nx = ux;
       nz = uz;
       ny = uy + MONITOR_M;
-      ty = uy + monitorAim(jet.height);
+      jetLands(this.fire, j, jet, 0, MONITOR_TOP_M, t, dt, on);
+      jetLands(this.fire, j, jet, 1, HOSE_TOP_M, t, dt, jet.hose);
+      this.hose(j, jet, ux, uy, uz, p[o + 3]!, dt, pace);
     }
-    if (!ladder) this.hose(j, jet, ux, uy, uz, p[o + 3]!, ax, az, dt);
+    const [ax, ty, az] = jet.hit as unknown as [number, number, number];
+    if (Number.isNaN(ax)) on = 0;
     const c = this.crewN++ * CREW_STRIDE;
     this.crew[c] = ux;
     this.crew[c + 1] = uy;
@@ -287,6 +296,7 @@ export class SprayLayer {
       this.from[i * 4] = nx;
       this.from[i * 4 + 1] = ny;
       this.from[i * 4 + 2] = nz;
+      this.from[i * 4 + 3] = (this.from[i * 4 + 3]! % 1) + (ladder ? 2 : 0);
       this.to[i * 4] = ax;
       this.to[i * 4 + 1] = ty;
       this.to[i * 4 + 2] = az;
@@ -308,10 +318,11 @@ export class SprayLayer {
     uy: number,
     uz: number,
     h: number,
-    ax: number,
-    az: number,
     dt: number,
+    pace: number,
   ): void {
+    const ax = jet.hit[3]!;
+    const az = jet.hit[5]!;
     if (Number.isNaN(jet.hx)) {
       // no way for a hose here: no crew out, no water from it
       this.at[0] = this.at[1] = NaN;
@@ -325,7 +336,7 @@ export class SprayLayer {
     const x0 = ux + sx * side;
     const z0 = uz + sz * side;
     const way = Math.hypot(jet.hx - x0, jet.hz - z0) || 1;
-    if (jet.target > 0) jet.out = Math.min(way, jet.out + WALK_MPS * dt);
+    if (jet.target > 0) jet.out = Math.min(way, jet.out + WALK_MPS * pace);
     const g = jet.out / way;
     const x = (this.at[0] = x0 + (jet.hx - x0) * g);
     const z = (this.at[1] = z0 + (jet.hz - z0) * g);
@@ -338,7 +349,7 @@ export class SprayLayer {
       this.from[i * 4 + 1] = uy + NOZZLE_M;
       this.from[i * 4 + 2] = z + Math.sin(hd) * 0.75;
       this.to[i * 4] = ax;
-      this.to[i * 4 + 1] = uy + hoseAim(jet.height);
+      this.to[i * 4 + 1] = jet.hit[4]!;
       this.to[i * 4 + 2] = az;
       this.to[i * 4 + 3] = Math.min(jet.hose, jet.cur);
     }

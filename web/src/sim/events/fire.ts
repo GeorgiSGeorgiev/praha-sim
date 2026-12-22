@@ -22,8 +22,8 @@ import type { SimSystem, SimWorld } from '../world';
 import { aimStretch, hoseSpot, MONITOR_M } from './fire-aim';
 import { FireModel, FS } from './fire-model';
 
-/** Engines fight the fire this long after arriving (hose lines laid; s, estimate). */
-const SETUP_S = 120;
+/** Engines fight the fire this long after arriving (from the tank at once; hoses follow; s, estimate). */
+const SETUP_S = 12;
 /** Effective units: an engine counts 1, a ladder half. */
 const LADDER_ATTACK = 0.5;
 /** After the last flame: the crews check for embers before they leave (agent s, estimate). */

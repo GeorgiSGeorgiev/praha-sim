@@ -3,12 +3,13 @@
 // (window.ts `dead`); cars already on one stop short of the closed stretch and, after a few seconds
 // standing, turn round onto the reverse link where there is room (an animated U-turn, never a jump).
 // Only on wide streets (mayTurn): on a narrow or one-way street there is no way back: they are waved
-// through where there is a second lane, or wait (patient.ts).
+// through where there is room past the units, or wait (patient.ts).
 import { CLOSE_CAR, REASON } from '../closures';
 import { bandStretches } from '../closure-map';
 import { EDGE_BRIDGE, EDGE_TRAM, EDGE_TUNNEL, type NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
-import { isUnitKind } from '../kinds';
+import { isUnitKind, KIND_LOOK } from '../kinds';
+import type { Ways } from './ways';
 import { LANE_W, linkPoint, type Links } from './links';
 import type { Junctions } from './junctions';
 import type { Parking } from './parking';
@@ -35,8 +36,8 @@ const NO_UTURN = EDGE_BRIDGE | EDGE_TUNNEL | EDGE_TRAM;
 const UTURN_LEN_M = 6;
 /** At a long closure (water, a repair) where a car cannot turn round it is waved back out after standing this long (s; estimate). */
 const WAVE_BACK_S = 45;
-/** At a closed street with a second lane the police wave a car through after this long (s; estimate). */
-const WAVE_THRU_S = 15;
+/** At a closed street with room past what stands there the police wave a car through after this long (s; estimate). */
+const WAVE_THRU_S = 8;
 /** A U-turn in view takes this long (s; a three-point turn on a narrow street). */
 const UTURN_S = 7;
 /**
@@ -281,7 +282,7 @@ export class ClosedLinks {
           V.stopT[i]! >= WAVE_THRU_S &&
           this.patient.thru[i] !== at
         ) {
-          if (L.lanes[at]! + (L.valid[at ^ 1] ? L.lanes[at ^ 1]! : 0) >= 2) {
+          if ((w.tick + i) % 5 === 0 && this.roomThrough(w, V, i, at)) {
             this.patient.thru[i] = at;
             this.patient.waved++;
           }
@@ -322,6 +323,19 @@ export class ClosedLinks {
       return false;
     }
     return true;
+  }
+
+  /** The lines past what stands in a street (ways.ts), once made. */
+  ways: Ways | null = null;
+
+  /** Vehicle i can drive through the closed stretch of link `at`, and nobody comes through towards it. */
+  private roomThrough(w: SimWorld, V: Vehicles, i: number, at: number): boolean {
+    if (!this.ways) return false;
+    for (let j = 0; j < V.n; j++) if (V.alive[j] && this.patient.thru[j] === (at ^ 1)) return false;
+    const len = V.len[i]!;
+    const s0 = Math.max(this.b0[at]! + len / 2, 0);
+    const s1 = Math.min(this.b1[at]!, this.L.length[at]!) - len / 2;
+    return this.ways.room(w, at, s0, s1, len, KIND_LOOK[V.kind[i]!]!.width / 2, V.slot[i]!);
   }
 
   private anyTurning = false;

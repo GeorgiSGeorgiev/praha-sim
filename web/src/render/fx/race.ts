@@ -9,6 +9,7 @@ import type { Path } from './crowd-place';
 import { SHIRTS, type CrowdProps, POSE } from './crowd-props';
 import { FAN_SIGNS, FENCE_M, RALLY_SIGNS } from './crowd-shapes';
 import { clamp01, hash, PEOPLE_M, shownAt, wave } from './crowd-util';
+import { barred, NO_FANS, NO_FENCE } from './race-clear';
 import { Gantry } from './race-shapes';
 
 /** Metres between two points of a course (course.ts STEP_M, course.py). */
@@ -32,6 +33,7 @@ const FANS_GO_S = 30;
 const DOWN_S = 42;
 export const GONE_S = 62;
 /** Fences fade in over the last metres of this distance from the camera; bars only near it (m). */
+const FENCE_STEP = FENCE_M + 0.05;
 const FENCE_FAR_M = 620;
 const FENCE_EDGE_M = 140;
 const BARS_M = 170;
@@ -54,6 +56,8 @@ export class Race {
   private readonly p0: Float32Array;
   private readonly lat: Float32Array;
   private readonly on: Uint8Array;
+  /** Where fences and fans would stand in the course's own way (race-clear.ts). */
+  private readonly bar: Uint8Array;
   private readonly startOn = new Uint8Array(STARTERS).fill(1);
   private readonly gates: Gantry[] = [];
   private readonly at = new Float64Array(5);
@@ -72,6 +76,7 @@ export class Race {
     this.p0 = new Float32Array(this.n);
     this.lat = new Float32Array(this.n);
     this.on = new Uint8Array(this.n);
+    this.bar = barred(p, STEP, FENCE_STEP / 2, FENCE_STEP);
     for (let i = 0; i < this.n; i++) {
       this.v[i] = speedOf(i);
       this.p0[i] = hash(i, 31);
@@ -232,7 +237,7 @@ export class Race {
 
   fences(P: CrowdProps, t: number, over: number): void {
     this.stand(P, t, over);
-    const step = FENCE_M + 0.05;
+    const step = FENCE_STEP;
     const reach = FENCE_FAR_M + STEP;
     for (let s = step / 2, i = 0; s < this.m; s += step, i++) {
       const k = Math.min(Math.floor(s / STEP), this.p.n - 2);
@@ -247,6 +252,7 @@ export class Race {
       const lat = o[4]! + 0.1;
       const boards = Math.min(Math.abs(s - START_M), Math.abs(s - this.m + FINISH_M)) < BOARDS_M;
       for (const side of [-1, 1]) {
+        if (this.bar[2 * i + (side > 0 ? 1 : 0)]! & NO_FENCE) continue;
         const x = x0 - Math.sin(h) * lat * side;
         const z = z0 + Math.cos(h) * lat * side;
         const y = this.ground(x, z, y0);
@@ -270,7 +276,7 @@ export class Race {
 
   /** Fans behind the fences, in clusters, thicker by the start and finish. */
   fans(P: CrowdProps, t: number, over: number): void {
-    const step = FENCE_M + 0.05;
+    const step = FENCE_STEP;
     const reach = PEOPLE_M + STEP;
     for (let s = step / 2, i = 0; s < this.m; s += step, i++) {
       const c = Math.min(Math.floor(s / STEP), this.p.n - 2);
@@ -286,6 +292,7 @@ export class Race {
       if (this.deep(x0, z0, y0)) continue;
       const line = Math.min(Math.abs(s - START_M), Math.abs(s - this.m + FINISH_M));
       for (const side of [-1, 1]) {
+        if (this.bar[2 * i + (side > 0 ? 1 : 0)]! & NO_FANS) continue;
         const thick = FANS_PER_M * (0.35 + 0.9 * wave(s / 23 + side * 5) + 1.6 * Math.exp(-line / 45));
         const n = Math.floor(thick * step + hash(i, side + 3));
         for (let k = 0; k < n; k++) {

@@ -77,7 +77,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
   // half the vehicles each tick: the gap is carried forward by the distance driven (obsS)
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
-    if (V.blue[i]) continue; // (a unit on a call: ways.ts)
+    if (V.blue[i] || V.esc[i]) continue; // (a unit on a call, a car getting out of a trap: ways.ts)
     const slot = V.slot[i]!;
     // far (placed out of sensing range, place.ts) or out of it now
     if (V.far[i] || !senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {

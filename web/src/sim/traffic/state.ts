@@ -19,6 +19,7 @@ import { sceneRows, unitRows } from './scene-report';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
+import { BarrierGates } from './gates';
 import { type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
 import { arrowMarks } from './arrow-marks';
@@ -84,6 +85,8 @@ export abstract class TrafficState {
   protected nearestRoad: SimWorld['nearestRoad'] = null;
   /** Roads under the flood, closed while it lasts (flooded.ts). */
   flooded: FloodedRoads | null = null;
+  /** Streets the flood barriers bar (gates.ts). */
+  gates: BarrierGates | null = null;
   /** Replacement buses for trams and buses stopped by a closure (replace.ts). */
   protected replace: ReplacementBuses | null = null;
   /** Vehicles making way for blue lights (corridor.ts). */
@@ -245,12 +248,15 @@ export abstract class TrafficState {
       overtakes: (this.corridor?.over.onTracks ?? 0) + (this.corridor?.over.oncoming ?? 0),
       overtakesOncoming: (this.corridor?.over.oncoming ?? 0) + (this.corridor?.ways.oncoming ?? 0),
       overtakesWalkway: this.corridor?.ways.walkway ?? 0,
+      escapesTried: this.corridor?.escape.tried ?? 0,
+      escapes: this.corridor?.escape.out ?? 0,
       overtakesAborted: this.corridor?.over.aborted ?? 0,
       madeWay: this.corridor?.began ?? 0,
       busesSpawned: this.replace?.spawned ?? 0,
       busesArrived: this.replace?.arrived ?? 0,
       busesDropped: this.replace?.dropped ?? 0,
       closedLinks: this.closed?.closedLinks ?? 0,
+      barredStreets: this.gates?.shut ?? 0,
       floodedRoads: this.flooded?.edges ?? 0,
     };
   }

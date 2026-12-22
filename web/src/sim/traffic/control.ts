@@ -244,7 +244,7 @@ export function leaderControl(
         ws = V.slot[j]!;
       }
       // (a unit on a call: what stands on its own line, ways.ts)
-      if (V.over[i] && V.blue[i]) {
+      if (V.over[i] && (V.blue[i] || V.esc[i])) {
         gap = V.obs[i]! - (V.s[i]! - V.obsS[i]!);
         vl = gap < Infinity ? V.obsV[i]! : 0;
         ws = gap < Infinity ? V.obsSlot[i]! : -1;

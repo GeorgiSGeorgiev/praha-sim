@@ -12,8 +12,9 @@ import type { NetworkData } from '../data/network';
 import { aimStretch, MONITOR_M } from '../events/fire-aim';
 import { KIND, laneLength } from '../kinds';
 import type { SimWorld } from '../world';
-import { LANE_W, linkPoint, type Links } from './links';
+import { LANE_W, linkPoint, segLevel, type Links } from './links';
 import type { Site, Unit } from './scene-types';
+import { sideOf } from './sides';
 import type { Vehicles } from './vehicles';
 
 /** Stands of engines, ladders and ambulances by order of arrival (m from the scene's point, + is on). */
@@ -99,24 +100,25 @@ export function standOn(
 }
 
 /** The police let the engines go first at a fire until one is this late (s; estimate). */
-const LATE_S = 90;
+const LATE_S = 45;
 /** Once they need not wait any more they are due this soon (s). */
-const THEN_S = 30;
+const THEN_S = 15;
 
 /**
  * At a fire the engines and the ladder come into the street first: the police (or the ambulance) keep back
- * until those stand there. A police car that came first stood in a one-way street with the traffic queued
+ * until the first of those stands there. A police car that came first stood in a one-way street with the traffic queued
  * behind it, and the engines at the end of that queue (user 2026-12-22: "not aggressive enough").
  */
 export function afterEngines(sc: Site, mates: readonly Unit[], u: Unit, t: number): boolean {
   if (!sc.fire || (u.kind !== KIND.police && u.kind !== KIND.ambulance)) return false;
+  let wait = false;
   for (const m of mates) {
-    if (m.site || !Number.isNaN(m.arrived) || m.gone || t > m.due + LATE_S) continue;
-    if (m.kind !== KIND.fireEngine && m.kind !== KIND.ladder) continue;
-    u.due = Math.max(u.due, t + THEN_S);
-    return true;
+    if (m.site || m.gone || (m.kind !== KIND.fireEngine && m.kind !== KIND.ladder)) continue;
+    if (!Number.isNaN(m.arrived)) return false;
+    if (t <= m.due + LATE_S) wait = true;
   }
-  return false;
+  if (wait) u.due = Math.max(u.due, t + THEN_S);
+  return wait;
 }
 
 const pt = new Float64Array(5);
@@ -129,6 +131,42 @@ export function waterFrom(w: SimWorld, sc: Site, kind: number, x: number, z: num
   const ladder = kind === KIND.ladder;
   const reach = ladder ? LADDER_M : WATER_M;
   return aimStretch(w.buildings, c.outline, c.building, c.height!, x, MONITOR_M, z, reach, AIM, ladder);
+}
+
+/** On its way past the fire a unit whose water reaches this far (m) from where it could stop stands there. */
+const PASSING_M = 26;
+/** ... on a street at least this long (m), stopping this gently (m/s²). */
+const PASSING_LINK_M = 25;
+const BRAKE = 2;
+
+/**
+ * A place of its own for unit u, driving past the burning building in another street than its scene's: it
+ * stops there. An engine passed 20 m from the fire on the other carriageway, went on to turn round and stood
+ * in the queue of the scene's own (user 2026-12-22, (1200, -300)). Null: it goes on.
+ */
+export function passingSite(
+  w: SimWorld,
+  net: NetworkData,
+  L: Links,
+  V: Vehicles,
+  sc: Site,
+  u: Unit,
+): Site | null {
+  const c = sc.fire;
+  const i = u.vi;
+  if (!c || (u.kind !== KIND.fireEngine && u.kind !== KIND.ladder)) return null;
+  const l = V.link[i]!;
+  if (l >> 1 === sc.l >> 1 || (V.next[i]! >= 0 && V.next[i]! >> 1 === sc.l >> 1)) return null;
+  const ll = L.length[l]!;
+  const s = V.s[i]! + (V.v[i]! * V.v[i]!) / (2 * BRAKE) + 2;
+  if (ll < PASSING_LINK_M || s > ll - 2) return null;
+  linkPoint(net, L, l, Math.max(s - V.len[i]! / 2, 0), L.offset0[l]!, 0, pt);
+  const x = pt[0]!;
+  const z = pt[2]!;
+  if (segLevel(net, l, pt[4]!) !== 0 || waterFrom(w, sc, u.kind, x, z) > PASSING_M) return null;
+  const at: Site = { l, s, x, z, fire: c };
+  at.side = sideOf(net, L, at, c.x, c.z);
+  return at;
 }
 
 /**

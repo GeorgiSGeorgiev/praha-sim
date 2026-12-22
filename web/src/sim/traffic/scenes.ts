@@ -15,7 +15,7 @@ import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
-import { afterEngines, STAND_NEAR_M, standLat, standOn, waterFrom } from './stands';
+import { afterEngines, passingSite, STAND_NEAR_M, standLat, standOn, waterFrom } from './stands';
 import {
   ladders,
   planUnit,
@@ -285,7 +285,7 @@ export class Scenes implements UnitCtx {
     t: number,
     seen: boolean,
   ): void {
-    const to = u.site ?? sc;
+    let to = u.site ?? sc;
     if (u.gone) return;
     if (u.vi >= 0) {
       if (!V.alive[u.vi] || V.slot[u.vi] !== u.slot) {
@@ -299,6 +299,13 @@ export class Scenes implements UnitCtx {
       // once it gets onto the scene's link (a queue may keep it back)
       // (asked again until it stands there: another unit may have stopped short of its own stand)
       const coming = sc.type === SCENE_CALL && Number.isNaN(u.arrived) && V.v[u.vi]! > 0.3;
+      if (coming && V.hold[u.vi] === Infinity && to.fire && w.tick % 3 === 0) {
+        const near = passingSite(w, this.net, this.L, V, to, u);
+        if (near) {
+          to = u.site = near;
+          u.stand = undefined;
+        }
+      }
       if (V.hold[u.vi] === Infinity || coming) {
         const l = V.link[u.vi]!;
         const call = sc.type === SCENE_CALL;

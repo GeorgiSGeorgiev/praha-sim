@@ -12,6 +12,7 @@ import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
 import { ROAD_LIFT } from '../surface';
+import { roofAt } from './fire-spots';
 
 const MAX = 8;
 const SECTIONS = 3;
@@ -22,9 +23,11 @@ const REACH_M = 25;
 const FOOT_BACK_M = 2.85;
 const FOOT_UP_M = 3.05;
 const PITCH_MAX = (78 * Math.PI) / 180;
-/** Its top stands this far out from the facade (m), this far above the roof's edge at most. */
+/** Its top stands this far out from the facade (m), this far above the roof's edge as drawn. */
 const OFF_FACADE_M = 2.5;
-const OVER_ROOF_M = 1.5;
+const OVER_ROOF_M = 2.2;
+/** The edge is looked for this far behind the facade (m). */
+const EDGE_IN_M = [0.8, 2] as const;
 /** It moves to the level the simulation says at most this fast (1/s), and grows in over this long (s). */
 const RATE = 0.6;
 /** The cage: half its length and width, and its floor below the ladder's top (m). */
@@ -40,6 +43,9 @@ export interface Ladder {
   x: number;
   z: number;
   top: number;
+  /** The building (id), and whether `top` is its drawn roof's edge (else the height in the data). */
+  bid: number;
+  drawn: boolean;
   level: number;
   grow: number;
   /** The nozzle at the front of its cage (m), and whether it is fully out. */
@@ -143,6 +149,8 @@ export class LadderLayer {
             x: NaN,
             z: NaN,
             top: 0,
+            bid: -1,
+            drawn: false,
             level: 0,
             grow: 0,
             tip: new Float64Array(3),
@@ -152,8 +160,14 @@ export class LadderLayer {
           this.ladders.push(a);
         }
         // (the middle of the stretch of facade it reaches past the other buildings: sim/events/fire-aim.ts)
-        a.x = (e.jets[q + 4]! + e.jets[q + 6]!) / 2;
-        a.z = (e.jets[q + 5]! + e.jets[q + 7]!) / 2;
+        const ax = (e.jets[q + 4]! + e.jets[q + 6]!) / 2;
+        const az = (e.jets[q + 5]! + e.jets[q + 7]!) / 2;
+        const bid = e.items[o]!;
+        if (ax === a.x && az === a.z && bid === a.bid) continue;
+        a.x = ax;
+        a.z = az;
+        a.bid = bid;
+        a.drawn = false;
         a.top = (e.items[o + 3]! || 12) + OVER_ROOF_M;
       }
     }
@@ -171,6 +185,17 @@ export class LadderLayer {
     const dx = a.x - x;
     const dz = a.z - z;
     const d = Math.hypot(dx, dz) || 1;
+    // the height in the data is the ridge's: the top hung in the air above the eaves (user 2026-12-22:
+    // "water still doesn't connect ... the guy on the ladder")
+    if (!a.drawn) {
+      a.drawn = true;
+      for (const m of EDGE_IN_M) {
+        const edge = roofAt(this.tiles, a.bid, a.x + (dx / d) * m, a.z + (dz / d) * m, ground + a.top + 40);
+        if (Number.isNaN(edge)) continue;
+        a.top = edge - ground + OVER_ROOF_M;
+        break;
+      }
+    }
     // to a point just off the facade at the roof's edge, as far as it reaches
     const out = Math.max(d - OFF_FACADE_M, 1);
     const rise = a.top - FOOT_UP_M;

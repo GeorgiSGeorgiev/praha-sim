@@ -57,7 +57,7 @@ export const FLAG_DAMAGED = 32;
  */
 export const FLAG_LADDER_RAISING = 32;
 export const FLAG_LADDER_LOWERING = 64;
-export const LADDER_RAISE_S = 40;
+export const LADDER_RAISE_S = 22;
 export const LADDER_LOWER_S = 30;
 /** Numbers per entry of a fire event's `jets`. */
 export const JET_ROW = 10;

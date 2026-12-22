@@ -12,7 +12,7 @@ import type { ClosedLinks } from './closed';
 import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
-import { SWING } from './ways';
+import { SWING, SWING_CAR } from './ways';
 import { WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { isUnitKind, KIND, KIND_LOOK } from '../kinds';
@@ -132,14 +132,15 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const creep =
       toSpace < PARK_EASE_M
         ? 0.3 * dt
-        : !V.blue[i] && (V.sidestep[i] || V.asideT[i] || !Number.isNaN(stands))
+        : !V.blue[i] && !V.esc[i] && (V.sidestep[i] || V.asideT[i] || !Number.isNaN(stands))
           ? 0.5 * dt
           : 0;
     if (V.sidestep[i] && Math.abs(dl) < 0.05) V.sidestep[i] = 0;
     if (V.asideT[i] && !shifted && Math.abs(dl) < 0.05) V.asideT[i] = 0;
-    const maxShift = V.blue[i]
-      ? adv * SWING
-      : Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
+    const maxShift =
+      V.blue[i] || V.esc[i]
+        ? adv * (V.esc[i] ? SWING_CAR : SWING)
+        : Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
     const shift = Math.max(-maxShift, Math.min(maxShift, dl));
     V.lat[i] = V.lat[i]! + shift;
     // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used

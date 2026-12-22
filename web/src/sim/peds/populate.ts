@@ -14,6 +14,9 @@ export abstract class PedPopulate extends PedState {
     this.listN = collectLinks(this.links!, w.window.bbox, this.stamp, ++this.gen, this.list);
   }
 
+  /** Where in the edge list the next fill starts. */
+  private fillAt = 0;
+
   /** Edges below their density get one person per tick (hidden), doors in view now and then. */
   protected fill(w: SimWorld, seeding: boolean): void {
     const P = this.P!;
@@ -22,16 +25,24 @@ export abstract class PedPopulate extends PedState {
     const hourly = HOURLY[this.hour]!;
     // stop below the thinning threshold: filling to the cap made fill and thin trade people every tick
     const limit = P.cap - FILL_HEADROOM;
-    for (let j = 0; j < this.listN && P.live < limit; j++) {
-      const l = this.list[j]!;
+    // a third of the edges a tick, from where the last tick stopped (as traffic/window.ts); seeding: all
+    const n = this.listN;
+    const k0 = n ? this.fillAt % n : 0;
+    const scan = seeding ? n : Math.ceil(n / 3);
+    let j = 0;
+    for (; j < scan && P.live < limit; j++) {
+      const l = this.list[k0 + j < n ? k0 + j : k0 + j - n]!;
       if (l & 1) continue; // one pass per edge
       const e = l >> 1;
       const dens = this.spots!.dens[e]!;
       if (!dens) continue;
       const len = L.length[l]!;
       const target = Math.floor(dens * hourly * len + (Math.imul(e + 3, 2654435761) >>> 8) / 16777216);
-      if (this.count[e]! < target && ++this.counters.fillTries)
+      // (as many tries as ticks since its last turn: the streets fill as fast as when all were seen each tick)
+      for (let t = seeding ? 1 : 3; t > 0 && this.count[e]! < target && P.live < limit; t--) {
+        this.counters.fillTries++;
         this.trySpawn(w, l | (w.rng.next() < 0.5 ? 1 : 0), seeding, 0);
+      }
       // doors in view: people come out at about the rate they would leave a street of this
       // density (a few minutes each), and only while it is below its target
       if (seeding || this.count[e]! > target || this.t - this.lastDoor[e]! < DOOR_EVERY_S) continue;
@@ -41,6 +52,7 @@ export abstract class PedPopulate extends PedState {
       this.lastDoor[e] = this.t;
       if (this.trySpawn(w, l, false, FLAG_SOURCE)) this.counters.doors++;
     }
+    this.fillAt = n ? (k0 + j) % n : 0;
   }
 
   /** One person on link l at a random point: hidden (or anywhere in the window while seeding), or at a door. */

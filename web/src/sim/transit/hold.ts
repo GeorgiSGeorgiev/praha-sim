@@ -9,6 +9,7 @@ import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
 import { brakingOf, pathAhead, pathReaches, safeStep } from './ahead';
 import { INC_COLLISION } from '../incidents';
+import { senses } from '../traffic/sense';
 import {
   CROSS_MIN_RAD,
   MIN_GAP_M,
@@ -25,6 +26,8 @@ import {
 
 /** ... this far from the crossing's node (m). */
 const KEEP_CLEAR_M = 8;
+/** Ticks between looks for people well ahead of a vehicle. */
+const EARLY_TICKS = 4;
 
 export abstract class TransitHold extends TransitState {
   /**
@@ -108,6 +111,10 @@ export abstract class TransitHold extends TransitState {
       // its own half width, and its longest section for the bulge on curves (pathAhead)
       const halfW = w.obstacles.halfW[s0]!;
       const secLen = 2 * w.obstacles.half[s0]!;
+      // hidden and beyond sensing: it queues behind other trams, buses and trains only. Cars there do
+      // not sense it either, and one it runs onto leaves unseen (traffic/place.ts insideFar)
+      const near = senses(w, fx, fz);
+      const all = near ? 7 : 2;
       // as far as it moves this tick and then needs to stop, along its own track
       const pa = this.pa;
       const pb = this.pb;
@@ -119,7 +126,7 @@ export abstract class TransitHold extends TransitState {
         look,
         halfW,
         secLen,
-        ring ? 5 : 7,
+        ring ? all & 5 : all,
         -0.8,
         s0,
         -1,
@@ -140,7 +147,7 @@ export abstract class TransitHold extends TransitState {
         if (dh > Math.PI) dh = 2 * Math.PI - dh;
         if (dh < CROSS_MIN_RAD || dh > Math.PI - CROSS_MIN_RAD) break;
         if (r === 0) s1 = by;
-        gap = pathAhead(w, d0, shape, last, look, halfW, secLen, 7, -0.8, s0, s1, by, lvl, pa, pb);
+        gap = pathAhead(w, d0, shape, last, look, halfW, secLen, all, -0.8, s0, s1, by, lvl, pa, pb);
         by = gap < Infinity ? w.obstacles.found : -1;
       }
       // whoever stands in its way is told so: a person steps aside, a car stops giving way to the
@@ -154,8 +161,13 @@ export abstract class TransitHold extends TransitState {
           if (sl >= 0) w.agents.press[sl] = w.tick;
         }
       }
-      // a person within a few metres ahead is nudged early, before the tram has to stop
-      if (w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25) {
+      // a person within a few metres ahead is nudged early, before the tram has to stop (looked for every
+      // EARLY_TICKS ticks: a nudge holds for longer)
+      if (
+        near &&
+        (w.tick + key) % EARLY_TICKS === 0 &&
+        w.obstacles.ahead(fx, fz, h, 25, 1.6, 4, -2, s0, -1, -1, lvl) < 25
+      ) {
         w.agents.nudge[w.obstacles.found] = w.tick;
         w.agents.nudgeBy[w.obstacles.found] = s0;
       }

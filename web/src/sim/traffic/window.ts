@@ -217,11 +217,11 @@ export class TrafficWindow {
     if (seeding) this.seed--;
     V.sort(this.L);
     const L = this.L;
-    // a third of the window's links a tick, from where the last tick stopped (every link is seen
-    // within 3 ticks; scanning all ~10k each tick cost ~1 ms at the budget, M5 part 1); seeding scans all
+    // a fifth of the window's links a tick, from where the last tick stopped (every link is seen
+    // within 5 ticks; scanning all ~10k each tick cost ~1 ms at the budget, M5 part 1); seeding scans all
     const n = this.listN;
     const k0 = n ? this.turn % n : 0;
-    const scan = seeding ? n : Math.min(n, Math.max(LINKS_MIN, Math.ceil(n / 3)));
+    const scan = seeding ? n : Math.min(n, Math.max(LINKS_MIN, Math.ceil(n / 5)));
     let j = 0;
     for (; j < scan && V.live < this.budget; j++) {
       const k = k0 + j < n ? k0 + j : k0 + j - n;

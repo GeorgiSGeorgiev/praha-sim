@@ -208,18 +208,15 @@ export class Vehicles {
   sort(links: Links): void {
     const ls = this.laneStart;
     ls.fill(0);
-    for (let i = 0; i < this.n; i++) {
-      if (this.alive[i]) ls[links.laneBase[this.link[i]!]! + this.lane[i]! + 1]!++;
-    }
-    for (let k = 0; k + 1 < ls.length; k++) ls[k + 1]! += ls[k]!;
-    // fill using rank as a temporary cursor per lane: reuse `rank` after
+    // `rank` holds each vehicle's lane key until the order is known
     const cursor = this.rank;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       const key = links.laneBase[this.link[i]!]! + this.lane[i]!;
-      // place at the end of the lane's filled part: count placed so far is tracked in laneStart shift
       cursor[i] = key;
+      ls[key + 1]!++;
     }
+    for (let k = 1, sum = 0; k < ls.length; k++) ls[k] = sum += ls[k]!;
     const fill = this.fillPos(ls.length);
     fill.set(ls);
     for (let i = 0; i < this.n; i++) {
@@ -232,10 +229,10 @@ export class Vehicles {
     const total = ls[ls.length - 1]!;
     for (let a = 1; a < total; a++) {
       const x = o[a]!;
-      const key = links.laneBase[this.link[x]!]! + this.lane[x]!;
-      const lo = ls[key]!;
+      const lo = ls[cursor[x]!]!;
+      const sx = s[x]!;
       let b = a - 1;
-      while (b >= lo && s[o[b]!]! > s[x]!) {
+      while (b >= lo && s[o[b]!]! > sx) {
         o[b + 1] = o[b]!;
         b--;
       }

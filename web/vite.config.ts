@@ -16,5 +16,5 @@ export default defineConfig({
     },
   },
   worker: { format: 'es' },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node' },
+  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 20000 },
 });

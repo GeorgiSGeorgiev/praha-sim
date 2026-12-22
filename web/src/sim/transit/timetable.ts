@@ -167,6 +167,15 @@ export class ShapeCursor {
 /** A segment this long or shorter with a height at one end only takes that height (m). */
 const RAMP_HOLD_M = 10;
 
+/** Every segment's heading, once: an atan2 per shape point was most of a point's cost (M6b open list). */
+function headings(d: TransitData): Float64Array {
+  const sh = new Float64Array(d.sx.length);
+  for (let i = 0; i + 1 < sh.length; i++)
+    sh[i] = Math.atan2(d.sz[i + 1]! - d.sz[i]!, d.sx[i + 1]! - d.sx[i]!);
+  d.sh = sh;
+  return sh;
+}
+
 /** shapePoint on segment i..i+1. */
 function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array): void {
   const len = d.sd[i + 1]! - d.sd[i]!;
@@ -191,7 +200,7 @@ function segmentPoint(d: TransitData, i: number, dist: number, out: Float64Array
         : n0
           ? y1
           : y0;
-  out[3] = Math.atan2(dz, dx);
+  out[3] = (d.sh ?? headings(d))[i]!;
   out[4] =
     ((d.svf[i]! | d.svf[i + 1]!) & VF_UNDERGROUND ? PT_UNDER : 0) |
     (d.svf[i]! & d.svf[i + 1]! & VF_HIGH ? PT_HIGH : 0);

@@ -2,7 +2,6 @@
 import { PRESS_AFTER_S } from '../agents';
 import { INC_COLLISION, INC_PERSON } from '../incidents';
 import { isPedKind } from '../kinds';
-import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import { IDM } from './idm';
 import {
@@ -33,7 +32,7 @@ export function senses(w: SimWorld, x: number, z: number): boolean {
   const ez = z - w.window.camZ;
   if (ex * ex + ez * ez <= SENSE_NEAR2) return true;
   // beyond the buffer (not dropped yet) is out of view too
-  return w.window.zone(x, z) !== ZONE_OUTSIDE && !w.window.hidden(x, z);
+  return w.window.shown(x, z);
 }
 
 /** A tram section within this lateral offset (m) and heading cosine of a car is in its lane, going its way. */

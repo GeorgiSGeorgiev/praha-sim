@@ -9,6 +9,8 @@ import { ShapeCursor } from './timetable';
 
 /** One cursor for the walk (a worker runs one tick at a time). */
 const cursor = new ShapeCursor();
+/** Scratch: the end of the piece a straight one may be joined with. */
+const c = new Float64Array(5);
 
 /**
  * Braking (m/s²; estimates for typical vehicles, not measured Prague data): service braking, and
@@ -23,6 +25,10 @@ const BRAKE_RAIL: [number, number] = [0.8, 1.2];
 
 /** Length of one straight piece of the look along a curved track (m). */
 const PIECE_M = 4;
+/** On a straight track the pieces are joined up to this long (m): fewer looks at the same corridor. */
+const JOIN_M = 16;
+/** ... while the track's heading stays within this of the piece's start (rad: 8 cm across in 16 m). */
+const STRAIGHT_RAD = 0.005;
 /**
  * A section is drawn as the chord between its ends, so on a curve its middle bulges inside the track
  * by its sagitta, len²/(8R) = len² · dθ / (8 · PIECE_M) for a heading change dθ over a piece; the look
@@ -36,7 +42,7 @@ export function brakingOf(mode: number): [number, number] {
 
 /**
  * Nearest obstacle (w.obstacles.ahead's arguments) along `shape` from distance `from` over `look`
- * metres, checked as straight pieces of PIECE_M following the track. Returns the distance along the
+ * metres, checked as straight pieces of PIECE_M (joined where the track is straight) following it. Returns the distance along the
  * track to it (Infinity: none; w.obstacles.found is its slot). `a` and `b` are scratch (5 floats).
  */
 export function pathAhead(
@@ -57,9 +63,16 @@ export function pathAhead(
   b: Float64Array,
 ): number {
   cursor.at(d, shape, from, a);
-  for (let x = 0; x < look; x += PIECE_M) {
-    const len = Math.min(PIECE_M, look - x);
+  for (let x = 0, len: number; x < look; x += len) {
+    len = Math.min(PIECE_M, look - x);
     cursor.at(d, shape, from + x + len, b);
+    while (len < JOIN_M && x + len < look && Math.abs(b[3]! - a[3]!) < STRAIGHT_RAD) {
+      const more = Math.min(PIECE_M, look - x - len);
+      cursor.at(d, shape, from + x + len + more, c);
+      if (Math.abs(c[3]! - a[3]!) >= STRAIGHT_RAD) break;
+      len += more;
+      for (let k = 0; k < 4; k++) b[k] = c[k]!;
+    }
     const dx = b[0]! - a[0]!;
     const dz = b[2]! - a[2]!;
     const h = dx * dx + dz * dz > 1e-6 ? Math.atan2(dz, dx) : a[3]!;

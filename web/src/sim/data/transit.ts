@@ -27,6 +27,8 @@ export interface TransitData {
   svf: Uint8Array;
   /** Cumulative distance along its shape per vertex (m). */
   sd: Float32Array;
+  /** Heading of the segment starting at each vertex (rad), made on first use (transit/timetable.ts). */
+  sh?: Float64Array;
   patShape: Uint16Array;
   patStart: Uint32Array;
   patStop: Uint16Array;

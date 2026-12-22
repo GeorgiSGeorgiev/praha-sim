@@ -167,13 +167,23 @@ export class LodWindow {
    * without a fade.
    */
   hidden(x: number, z: number): boolean {
-    if (this.zone(x, z) !== ZONE_BUFFER) return false;
+    return this.zone(x, z) === ZONE_BUFFER && !this.near(x, z);
+  }
+
+  /** Within the guard band round the view, or round the view predicted a moment ahead. */
+  private near(x: number, z: number): boolean {
     let dx = x - this.camX;
     let dz = z - this.camZ;
-    if (dx * dx + dz * dz <= this.reach2 && this.view.contains(x, z, GUARD_M)) return false;
+    if (dx * dx + dz * dz <= this.reach2 && this.view.contains(x, z, GUARD_M)) return true;
     dx = x - this.aheadX;
     dz = z - this.aheadZ;
-    return !(dx * dx + dz * dz <= this.reach2 && this.ahead.contains(x, z, GUARD_M));
+    return dx * dx + dz * dz <= this.reach2 && this.ahead.contains(x, z, GUARD_M);
+  }
+
+  /** In the window and not hidden: in view, in the guard band or in the view predicted a moment ahead. */
+  shown(x: number, z: number): boolean {
+    const zone = this.zone(x, z);
+    return zone === ZONE_VISIBLE || (zone === ZONE_BUFFER && this.near(x, z));
   }
 
   /** The window for tools (`simQuery('window')`): camera, draw distance, view and buffer corners. */

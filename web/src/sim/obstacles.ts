@@ -15,6 +15,8 @@ const LEVELS = 2;
 /** Coarse grid of where transit bodies are (transitAround): cell size (m) and hash size. */
 const COARSE = 32;
 const COARSE_BUCKETS = 4096;
+/** No transit section is longer than twice this (m; unit test). */
+export const TRANSIT_HALF_MAX_M = 14;
 /** Two agents with known heights this far apart are on different structures (a deck over a deck). */
 const APART_DY_M = 4;
 /** Headings within this cosine of each other: one line (a queue running onto or off a deck). */
@@ -210,6 +212,8 @@ export class Obstacles {
     this.found = -1;
     for (let cls = 0; cls < 3; cls++) {
       if (!(filter & (1 << cls))) continue;
+      // no tram, bus or train near enough to reach into a corridor this short
+      if (cls === 1 && range <= COARSE - TRANSIT_HALF_MAX_M && !this.transitAround(x, z)) continue;
       const ped = cls === 2;
       const hb = (lvl * 3 + cls) * BUCKETS;
       for (let r = r0; r <= r1; r++)

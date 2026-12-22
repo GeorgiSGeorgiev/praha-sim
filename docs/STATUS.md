@@ -5,7 +5,8 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 ## Current: M6b — polish before M7 (`docs/m6b-plan.md`, interim report `docs/M6b_REPORT.md`)
 User decisions are at the top of the plan; run mode fully autonomous.
 - Done and live (2026-12-21): Parts 0–3, Part 4 (fire data and render: jets, window flames, white smoke, scaffolding), user points A–E (trams at Národní, blinkers and courtesy, tram smoothing, portals, building passages).
-- Misses: Vyšehrad and Muzeum portals still rise 12–26 m; Klementinum passage has two shapes off street level; stuck vehicles at Karlovo and Republiky; zig-zags 245.
+- Done and live (2026-12-22): portal climbs (render interpolation, `sim-client.ts`), Klementinum passage (`under.py` level rule), main roads keep both lanes through a bend (`mainRoad`, merge.ts), left turns wait only for oncoming through traffic (4.1 s gap), ladder raise/lower (`scene-units.ts`, `render/agents/ladder.ts`). No tram over 60 s at 8 places.
+- Misses: Národní queues end in box waits; left-turn change not checked in the app; zig-zags 245.
 - Next, in order: `docs/M6b_REPORT.md` "Open". Rebuild dist (`npx vite build`) before probes; probes live in the scratchpad only.
 
 ## Next milestone: M7 — Environment (after M6b; write `docs/m7-plan.md` first)

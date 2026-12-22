@@ -1,4 +1,4 @@
-# M6b report (interim, 2026-12-21)
+# M6b report (interim, 2026-12-21; updated 2026-12-22)
 
 M6b is the polish round before M7 (`docs/m6b-plan.md`). This report covers what is live after the push of 2026-12-21: Parts 0–3, Part 4 (fire) and the user's points A–E of 2026-12-21. **Parts 5 (floods over time), 6 (random disasters) and 7 (soak, perf, file splits) are not started.**
 
@@ -41,12 +41,20 @@ Two bugs found on the way:
 - **Units at a fire were never drawn.** They arrived on their timers while the camera was away. Then the "stuck in view" rule dissolved them after 150 s, so no jets showed. Now a unit due or on site fades in at its stand when the scene is in view, and a unit held at its stand never counts as stuck.
 - **Parked cars kept their turn-signal bit.** That bit is the same as the flood-damaged bit, so a parked car still signalling counted as damaged.
 
+## Second round (2026-12-22)
+
+- **D, portal climbs: fixed.** The cause was in the render, not the shapes. A tram catching up on its timetable moves tens of metres per tick, and the render interpolated it from a draped point (y = 0, "on the ground") to a tunnel point, so it rode over the hill. Now the known height holds across a draped/height change, and a draped vehicle that jumps more than 20 m in a tick is not interpolated (`render/agents/sim-client.ts`). Vyšehrad portals 1, 10 and 24: rise 15–27 m → at most 1.4 m. Portals 15 and 16 rise 3–4 m. Portal 19 (Muzeum, 12 m) is a false positive: trams on the street at 222 m above a road tunnel whose floor is at 209.6 m. A new query, `simQuery('agent:<id>')`, maps an agent to its trip, section and drawn distance.
+- **E, Klementinum: fixed.** A new pipeline rule, `level`, drapes any short stretch (under 40 m) of transit heights within 3 m of the ground between draped vertices (`pack/under.py`, with a pytest). All shapes through the passage now drape at street level. The first CI build failed: the rule's count was a numpy int64, which the JSON stage report could not write. Fixed in cad76ca.
+- **Your hint, two-lane bottlenecks: fixed where the main road bends.** At Karlovo náměstí a two-lane one-way street (link 22160) bends at a junction into another two-lane street, with a one-lane side street leaving. The bend counted as a right turn, so both lanes were squeezed into the kerb lane at every such bend. Now a main road (same class, two lanes in and out, every other exit a smaller road) keeps its lanes side by side (`mainRoad` in `traffic/merge.ts`, with a unit test). Karlovo over 90 s: queued-car waits 147 → 89, heads waiting on a merge 38 → 8, heads waiting on the next link 42 → 21. **Not fixed:** at Národní (-340, 662) queues still end in box waits (63 with no holder: room beyond the junction, or a tram at the next link's start).
+- **Your hint, too-careful left turns.** A left-turner now waits only for oncoming cars going straight through (not left-turners, and not cars braking for their own red), with the 4.1 s critical gap from the HCM, and never on a main road that bends. On the grid test the effect is within noise: 4 seeds, mean long wait 16–18 s for every variant. The courtesy test bound was loosened from 10 to 12 (observed 6–11 over seeds 5–8). I have not checked this in the app.
+- **Stuck trams:** 8 places at 4×, 150 s each (Národní divadlo, Karlovo náměstí, Lazarská, Náměstí Republiky, Malostranské náměstí, Palackého náměstí, Václavské náměstí, Hlavní nádraží). No tram stood over 60 s; the longest stand was 58 s at Palackého. No two trams held each other. At Hlavní nádraží, buses at one stop (shape 392) and rail trains at the station platform (shape start) wait about 62 s each behind the one ahead. This is a queue that moves, not a deadlock.
+- **4b, ladder: done.** The ladder truck turns its ladder up and then runs it out over 40 s after it arrives. Once the call is over it lowers the ladder over 30 s, and the call stays open until it is down (`sim/traffic/scene-units.ts`, the `ladder` vertex code in `render/agents/batch.ts`, per-truck progress in `render/agents/ladder.ts`). The fire-response test checks that the call waits for it. Checked in the app at Spálená: raised at work, then down, then gone. Unit planning moved out of `scenes.ts` (520 → 420 lines).
+
 ## Open (next session, in order)
 
-1. D: trace the draped sections at Vyšehrad and Muzeum. E: extend the passage rule to every shape through a short cover.
-2. Karlovo and Republiky stuck vehicles (the person by the track, timetable bunching); through-pole at Karlovo and Republiky; the Klárov flood in-water count; gone in view.
-3. The rest of 4b: the ladder animation, the work light, firefighters, engines on all sides, aggressive engines.
-4. Parts 5, 6 and 7 as planned. Files over 400 lines: `scenes.ts` (about 480), `vehicles.ts`, `transit/index.ts`, `app.ts` (498), `fire-layer.ts` (416).
+1. Národní box waits (queues ending at a full junction exit); check the left-turn change in the app; through-pole at Karlovo and Republiky; the Klárov flood in-water count; gone in view.
+2. The rest of 4b: the work light, firefighters with hoses, engines on all sides, aggressive engines.
+3. Parts 5, 6 and 7 as planned. Files over 400 lines: `scenes.ts` (420), `vehicles.ts`, `transit/index.ts`, `app.ts` (498), `fire-layer.ts` (416), `agent-layer.ts` (412).
 
 ## Debugging: what to do better next time
 
@@ -56,3 +64,5 @@ Two bugs found on the way:
 4. **Measure twice before blaming a fix.** The soak at 5 min against the 2.5-min baseline, run once, cannot tell a regression from noise (Republiky 17 against 4 with one rule off). Soaks need 2–3 runs per setting, or a fixed seed with the same camera path.
 5. **Change data rules narrowly, and count what they touch.** The first passage rule in `under.py` touched 2,366 vertices, including real underpasses. Printing the count per rule (the stage's `under` stats) caught it at once. Every new pipeline rule should log its count and have a pytest on the fixture before the 7-minute pack build.
 6. **Read every CI log for `retry #`**, not just the run status (kept from M6). This round it caught two more flaky tests in the content e2e: a test waiting on the transient street-art toast (84031b4), and a real race where a landmark opened from search fell back to "Building" while its tile loaded (0ace75f). Both had been hidden behind green runs that passed only on retry.
+7. **Suspect the render before the data.** For the portal climbs I first checked every shape vertex in the data (all right) before tracing one tram through the render interpolation, where the cause was. Rule: when the sim's own position is right and the picture is wrong, trace one agent frame by frame on the main thread first (`agent:<id>` gives its trip and section).
+8. **Test what the stage writes, not only what it computes.** The `level` rule passed its pytest and failed in CI, because a numpy count could not be written as JSON. Stage tests now `json.dumps` the stats.

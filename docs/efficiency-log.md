@@ -732,3 +732,17 @@ Track whether that actually happens.
 - Helped: unit tests in the sim before browser checks (the jets test proved the sim side in seconds); per-rule counts in the pack stats.
 - Hurt / missing: screenshot probes at 16× drift into night and miss short-lived states; no shared probe helper; single soak runs too noisy to judge regressions.
 - Setup change proposed: the `sim-system` skill should ask for a `simQuery` row with each entity's state (slot, drawn kind, hold reason). Not applied: auto mode blocked the edit of `.claude/skills/sim-system/SKILL.md`; left for the user.
+
+### 2026-12-22 — M6b — open list: portals, passages, bottlenecks, left turns, ladder
+- Outcome: partial. D and E fixed, the two-lane bend bottleneck fixed, left-turn gap changed, the ladder raise/lower done; no stuck trams at 8 places. The rest of 4b (work light, firefighters, engines on all sides, aggressive engines) and Parts 5–7 are open.
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 30. Large reads avoided by `simQuery` (`agent:<id>`, `shape-near`, traffic rows with why codes) and the pack's `under` stats.
+- Rework:
+  - The portal climbs were first chased in the shape data (all right); the cause was in the render interpolation.
+  - The `level` rule broke the CI pack build (a numpy int64 in the JSON stats).
+  - A first left-turn change (no eta for any stopping car) broke the corridor and fire tests.
+  - A tram probe crashed because `dist` was rebuilt under it.
+- Helped: the user's hint pointed straight at the lane-collapse at bends; the `why` codes per queue head (oppwait.mjs) measured it.
+- Hurt / missing: single-seed grid tests cannot show a left-turn change; a probe and a build sharing `dist` crash the page.
+- Setup change proposed: none new (the `sim-system` debug-query note from 2026-12-21 is still unapplied: auto mode blocks skill edits).

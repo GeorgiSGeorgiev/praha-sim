@@ -25,7 +25,8 @@
     tram_bus_effect: "central tram and bus lines diverted or cut; metro recommended"
     crowd: "spectators along the Old Town Square and riverbank"
   course_order:   # game loop through the closed Praha 1 streets, not the official course (its street order was not found)
-    value: [Pařížská, Čechův most, Kosárkovo nábřeží, Klárov, Valdštejnská, Mostecká, Karlův most, Smetanovo nábřeží, Masarykovo nábřeží, Jiráskův most, most Legií, Národní, 28. října, Na Příkopě, Těšnovský tunel, Dvořákovo nábřeží, 17. listopadu, Křižovnická]
+    # (in an order in which the loop never crosses itself)
+    value: [Kaprova, 17. listopadu, Čechův most, Kosárkovo nábřeží, Klárov, Karlův most, Smetanovo nábřeží, most Legií, Jiráskův most, Masarykovo nábřeží, Národní, 28. října, Na Příkopě, Těšnovský tunel, Dvořákovo nábřeží, Pařížská]
     estimate: true
   sources:
     - { url: "https://www.praha1.cz/vodafone-maraton-praha-2026-prinese-dopravni-omezeni-v-praze-1/", title: "Praha 1: Maraton Praha 2026 - dopravní omezení (3. 5. 2026)", accessed: 2026-12-18 }

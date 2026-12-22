@@ -90,3 +90,20 @@ def test_streets_of_another_level_are_their_own_lines():
     m = json.loads(data)["events"][0]
     assert sorted(m["levels"]) == [0, 1] and len(m["lines"]) == 2
     assert len(m["course"]) == 4 * counts["marathon"]["points"]
+
+
+def test_course_keeps_clear_of_houses_and_of_itself():
+    w = _ways()
+    # a house in the corner where the smoothed line would cut across
+    house = shapely.box(3, 3, 40, 97)
+    houses = cs.Houses([house, shapely.box(3, 104, 60, 120)])
+    w.houses(houses)
+    route, _ = cs.find(w, ["b"], {"a", "b"}, (0, 0))
+    xz, level, half = cs.points(w, cs.without_spurs(route), houses)
+    line = shapely.linestrings(xz)
+    assert not line.intersects(house)
+    d = houses.distance(shapely.points(xz))
+    assert (half <= d + 1e-6).all()
+    cross = np.array([[0, 0], [300, 0], [300, 200], [150, 200], [150, -200], [400, -200]], float)
+    pts = np.concatenate([np.linspace(a, b, 30)[:-1] for a, b in zip(cross[:-1], cross[1:], strict=True)])
+    assert len(cs.crossings(pts, np.zeros(len(pts), int))) >= 1

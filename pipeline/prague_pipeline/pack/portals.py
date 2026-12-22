@@ -43,6 +43,7 @@ DECK_M = 0.8
 MIN_OPEN = {KIND_ROAD: 4.2, KIND_RAIL: 4.6}  # clearance at the crown (web: tunnel-portal.ts)
 SHOULDER_M = 5.0  # the cover reaches this far beyond the opening on each side
 COVER_DEPTH_M = 30.0  # how far into the hill the cover is enforced
+WALL_GAP_M = 0.8  # a ground line ending farther than this before its portal's wall is drawn out to it
 CUT_M = 14.0  # cutting at track level in front of the headwall
 TWIN_COS = 0.9  # mouths within about 25 degrees of each other ...
 TWIN_ALONG_M = 12.0  # ... headwalls this close along the tube ...
@@ -209,6 +210,34 @@ def find_portals(lines: pd.DataFrame) -> list[Portal]:
             Portal(x + r[0] * mid + d[0] * along, z + r[1] * mid + d[1] * along, d[0], d[1], (hi - lo) / 2, k)
         )
     return out
+
+
+def reach_walls(lines: pd.DataFrame) -> int:
+    """Ground lines drawn on to the wall of their portal (in place): the mouths of one portal stand in one
+    wall, at the farthest of them, and a carriageway whose own mouth is mapped nearer the open ended in the
+    grass before it (Těšnov, 10 m, user 2026-12-22). Returns the lines drawn out."""
+    portals = find_portals(lines)
+    if not portals:
+        return 0
+    geoms = lines["geometry"].to_numpy().copy()
+    kind = lines["kind"].to_numpy()
+    done = 0
+    for col, k in (("portal_start", 0), ("portal_end", -1)):
+        if col not in lines:
+            continue
+        for i in np.flatnonzero(lines[col].to_numpy(dtype=bool)):
+            c = shapely.get_coordinates(geoms[i])
+            for p in portals:
+                gap = (p.x - c[k][0]) * p.dx + (p.z - c[k][1]) * p.dz
+                side = abs((c[k][0] - p.x) * -p.dz + (c[k][1] - p.z) * p.dx)
+                if p.kind != kind[i] or side > p.half or not WALL_GAP_M < gap < JOIN_M:
+                    continue
+                tip = c[k] + gap * np.array([p.dx, p.dz])
+                geoms[i] = shapely.LineString(np.vstack([tip, c] if k == 0 else [c, tip]))
+                done += 1
+                break
+    lines["geometry"] = geoms
+    return done
 
 
 BACK_NEAR_M = 3.0  # vertices this close to the headwall's final step line take its side

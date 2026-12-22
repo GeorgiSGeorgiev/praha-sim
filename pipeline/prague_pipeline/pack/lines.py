@@ -31,6 +31,9 @@ FLAG_PORTAL_START, FLAG_PORTAL_END = 8, 16
 FLAG_UNDERPASS = 32  # ground lines only (bridges use bit 5 for "no parapet left"): a short underpass
 PORTAL_DECK_M = 6.0  # a line end this close to a bridge deck gets no portal
 PORTAL_MIN_TUNNEL_M = 60.0  # shorter "tunnels" are building passages and underpasses: no portal
+PORTAL_MAX_HILL_CLASS = (
+    7  # … or down to a residential street that goes under another (Divadelní under Národní)
+)
 PORTAL_MAX_ROAD_CLASS = 5  # trunk … tertiary (a service road through a courtyard gate gets none)
 PORTAL_SNAP_M = 0.5
 
@@ -66,10 +69,16 @@ def road_class(highway: str) -> int:
 
 
 HILL_RISE_M = 3.0  # a short tunnel whose ground rises this much over its ends goes through a hill
+# ... the ground before a mouth, not on the slope over it: the road under the head of Štefánikův most (5.5 m
+# under the junction) counted as a passage at street level and its cars drove over it (user 2026-12-22)
+HILL_OUT_M = (6.0, 12.0)
+# ... and this much is enough where the way is mapped below the ground (layer < 0; a building passage has
+# none): the embankment road under the head of Čechův most
+BELOW_RISE_M = 1.5
 
 
 def hill_rise(geoms: np.ndarray, dem) -> np.ndarray:
-    """Per way: how far the ground over its middle rises above the higher of its two ends (m)."""
+    """Per way: how far the ground over its middle rises above that before the higher of its two ends (m)."""
     out = np.zeros(len(geoms))
     if dem is None or not len(geoms):
         return out
@@ -80,8 +89,21 @@ def hill_rise(geoms: np.ndarray, dem) -> np.ndarray:
             g, np.array([0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]), normalized=True
         )
         h = sample_dem(dem, shapely.get_x(pts), shapely.get_y(pts))
-        out[i] = float(np.nanmax(h[1:-1]) - np.nanmax(h[[0, -1]]))
+        c = shapely.get_coordinates(g)
+        ends = []
+        for end, inner, k in ((c[0], c[1], 0), (c[-1], c[-2], -1)):
+            u = (end - inner) / max(float(np.hypot(*(end - inner))), 1e-6)
+            q = np.array([end + u * d for d in HILL_OUT_M])
+            ends.append(np.nanmin([h[k], *sample_dem(dem, q[:, 0], q[:, 1])]))
+        out[i] = float(np.nanmax(h[1:-1]) - max(ends))
     return out
+
+
+def through_hill(ways: pd.DataFrame, dem) -> np.ndarray:
+    """Per tunnel way: the ground rises over it, so it is a real tunnel, however short. (06_roads keeps the
+    OSM layer without its sign, roads/attrs.py `_num`: of a tunnel any layer but 0 is below the ground.)"""
+    rise = hill_rise(ways.geometry.to_numpy(), dem)
+    return (rise > HILL_RISE_M) | ((rise > BELOW_RISE_M) & (_layer(ways) != 0))
 
 
 def _tunnel_mouths(geoms: np.ndarray, force: np.ndarray | None = None) -> shapely.STRtree | None:
@@ -200,9 +222,12 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
     rail, _ = bury_subway_gaps(rail)
     tun_w = ways[ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
     tun_r = rail[rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
-    hill_w = hill_rise(tun_w.geometry.to_numpy(), dem) > HILL_RISE_M
+    hill_w = through_hill(tun_w, dem)
     hill_r = hill_rise(tun_r.geometry.to_numpy(), dem) > HILL_RISE_M
-    portal_roads = tun_w["highway"].map(road_class).to_numpy() <= PORTAL_MAX_ROAD_CLASS
+    tcls = tun_w["highway"].map(road_class).to_numpy()
+    portal_roads = tcls <= PORTAL_MAX_ROAD_CLASS
+    minor_hill = hill_w & (tcls > PORTAL_MAX_ROAD_CLASS) & (tcls <= PORTAL_MAX_HILL_CLASS)
+    minor_mouths = _tunnel_mouths(tun_w.geometry.to_numpy()[minor_hill], hill_w[minor_hill])
     road_mouths = _tunnel_mouths(tun_w.geometry.to_numpy()[portal_roads], hill_w[portal_roads])
     rail_mouths = _tunnel_mouths(tun_r.geometry.to_numpy(), hill_r)
     w = ways[~ways["tunnel"].astype(bool) & ~ways["area"].astype(bool)]
@@ -229,6 +254,13 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
         road_mouths,
         (cls <= PORTAL_MAX_ROAD_CLASS) & ~roads["bridge"].to_numpy(),
     )
+    minor = (cls > PORTAL_MAX_ROAD_CLASS) & (cls <= PORTAL_MAX_HILL_CLASS) & ~roads["bridge"].to_numpy()
+    for col, flags in zip(
+        ("portal_start", "portal_end"),
+        _portal_flags(roads["geometry"].to_numpy(), minor_mouths, minor),
+        strict=True,
+    ):
+        roads[col] |= flags
     r = rail[~rail["tunnel"].astype(bool) & rail["railway"].isin(list(RAIL_CLASS))]
     rcls = r["railway"].map(RAIL_CLASS).to_numpy()
     rails = pd.DataFrame(
@@ -286,8 +318,16 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             if len(idx):
                 pts = shapely.get_point(out["geometry"].to_numpy()[idx], k)
                 near, _ = dtree.query(pts, predicate="dwithin", distance=PORTAL_DECK_M)
-                out.loc[idx[np.unique(near)], col] = False
+                # (a road goes on under the deck beside its end, unless that deck is its own: no portal
+                # stood where the embankment road goes under the head of Štefánikův most, user 2026-12-22)
+                own, _ = dtree.query(pts, predicate="dwithin", distance=1.0)
+                road = out["kind"].to_numpy()[idx] == KIND_ROAD
+                near = np.unique(near)
+                out.loc[idx[near[~road[near] | np.isin(near, own)]], col] = False
     out = out[np.isin(shapely.get_type_id(out["geometry"].to_numpy()), [1])].reset_index(drop=True)
+    from .portals import reach_walls
+
+    reach_walls(out)
     return out
 
 

@@ -23,6 +23,7 @@ import numpy as np
 from . import sim_heights as sh
 from .deck_ends import ROAD_GRADE
 
+BURY_M, BURY_GRADE, BURY_FROM_M = 5.5, 0.09, 12.0  # road tunnels under crossing streets (bury)
 COVER_M = 3.0  # ground over the track (DEM, bare earth) for a vertex to count as underground
 GAP_MAX_M = 400.0  # an open stretch longer than this between two underground runs is never joined
 FALLBACK_DEPTH_M = 8.0  # an underground vertex with no height at all: this far under the ground
@@ -186,6 +187,46 @@ def meet_at_nodes(
             changed += 1
         ys[k] = y
     return changed
+
+
+def bury(
+    polys: list[np.ndarray],
+    ys: list[np.ndarray],
+    frm: np.ndarray,
+    to: np.ndarray,
+    tunnel: np.ndarray,
+    ground: Ground,
+) -> int:
+    """Road tunnels go down from their mouths at BURY_GRADE until BURY_M of ground is over them, where the
+    line between the mouths' heights runs higher: a street crosses over them there, and their cars came up
+    through it (the Malovanka ramps, 0.8 m under the street). Returns the edges lowered."""
+    import igraph
+
+    ks = np.flatnonzero(tunnel)
+    if not len(ks):
+        return 0
+    n = int(max(frm.max(), to.max())) + 1
+    length = np.array([float(np.hypot(*np.diff(polys[k], axis=0).T).sum()) for k in ks])
+    g = igraph.Graph(n=n, edges=np.column_stack([frm[ks], to[ks]]).tolist())
+    inside = np.zeros(n, dtype=bool)
+    inside[frm[ks]] = inside[to[ks]] = True
+    open_ = np.zeros(n, dtype=bool)
+    open_[frm[~tunnel]] = open_[to[~tunnel]] = True
+    mouths = np.flatnonzero(inside & open_)
+    if not len(mouths):
+        return 0
+    d = np.array(g.distances(mouths.tolist(), weights=length.tolist())).min(axis=0)
+    lowered = 0
+    for k, whole in zip(ks, length, strict=True):
+        y = _metres(ys[k])
+        s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(polys[k], axis=0).T))])
+        way = np.minimum(d[frm[k]] + s, d[to[k]] + whole - s)
+        deep = np.minimum(BURY_M, BURY_GRADE * np.maximum(way - BURY_FROM_M, 0.0))
+        low = np.where(np.isfinite(y) & (deep > 0), np.fmin(y, ground(polys[k]) - deep), y)
+        if (low < y - 0.05).any():
+            ys[k] = np.where(np.isfinite(y), sh.to_u16(low), ys[k]).astype(np.uint16)
+            lowered += 1
+    return lowered
 
 
 def short_covers(

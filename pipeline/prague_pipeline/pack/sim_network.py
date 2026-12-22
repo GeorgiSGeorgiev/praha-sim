@@ -240,14 +240,26 @@ def build(
             for t, p, y in zip(tunnel, in_park, ys, strict=True)
         ]
     )
+    # (a long one without heights is no passage in the street: it goes down like any tunnel, below)
+    long_flat = flat & ~un.short_covers(out_polys, frm, to, flat)
+    for k in np.flatnonzero(long_flat):
+        ys[k] = sh.to_u16(hm.ground(out_polys[k]))
+    flat &= ~long_flat
     for k in np.flatnonzero(flat):
         vfs[k] = vfs[k] & ~np.uint8(sh.V_UNDER)
     tunnel &= ~flat
     # a short cover (a building passage) is at street level: its own heights near the ground and those
     # it has none for drape, and it is no tunnel for the vehicles on it (a deep short underpass keeps its dip)
     short = un.short_covers(out_polys, frm, to, tunnel & ~in_park)
+    deep_short = 0
     for k in np.flatnonzero(short):
         y = un._metres(ys[k])
+        d = hm.ground(out_polys[k]) - y
+        if np.isfinite(d).any() and np.nanmax(d) >= un.COVER_M:
+            # a real underpass: what drives on it is under what drives over it (user 2026-12-22)
+            short[k] = False
+            deep_short += 1
+            continue
         near = ~np.isfinite(y) | (np.abs(hm.ground(out_polys[k]) - y) < un.COVER_M)
         ys[k] = np.where(near, sh.DRAPE, ys[k]).astype(np.uint16)
         vfs[k] = vfs[k] & ~np.uint8(sh.V_UNDER)
@@ -255,6 +267,13 @@ def build(
     under_counts = {
         "short_cover_edges": int(short.sum()),
         "flat_underpass_edges": int(flat.sum()),
+        "flat_underpass_x_z_m": [
+            [*(round(float(v)) for v in out_polys[k].mean(axis=0)), round(garages._length(out_polys[k]))]
+            for k in np.flatnonzero(flat & (edges["class_id"].to_numpy(dtype=int) <= 7))
+        ][:40],
+        "deep_short_edges": deep_short,
+        "long_flat_edges": int(long_flat.sum()),
+        "buried_edges": un.bury(out_polys, ys, frm, to, tunnel & ~in_park, hm.ground),
         "car_parks": parks.counts,
         "joined_edges": un.join_edges(out_polys, ys, vfs, frm, to, tunnel, hm.ground),
     }
@@ -298,7 +317,7 @@ def build(
         edges["oneway"].to_numpy(dtype=int).clip(0, 1)
         | (bridge.astype(int) << 1)
         | (tunnel.astype(int) << 2)
-        | (edges["tram"].to_numpy(dtype=bool).astype(int) << 3)
+        | ((edges["tram"].to_numpy(dtype=bool) & ~tunnel).astype(int) << 3)
         | ((hgv == 1).astype(int) << 4)
         | ((hgv == 2).astype(int) << 5)
         | (edges["link"].to_numpy(dtype=bool).astype(int) << 6)

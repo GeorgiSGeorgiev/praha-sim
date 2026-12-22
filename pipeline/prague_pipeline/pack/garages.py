@@ -20,6 +20,7 @@ import numpy as np
 import shapely
 
 from . import sim_heights as sh
+from . import tunnel_graph
 
 SERVICE_CLASS = 9
 DEPTH_M = 3.0  # the floor of the car park under the street (estimate)
@@ -29,6 +30,7 @@ RAMP_MIN_M = DEPTH_M / SLOPE_MAX  # ... and at least
 COVER_M = 6.5  # the way goes on at least this far behind the ramp, under cover: a car's length and more
 STREET_GAP_M = 1.5  # the ramp starts this far past the edge of the street it leaves
 BEND_M = 0.7  # a ramp's lane strays at most this far from the straight line between its ends
+LOW_M = 2.4  # the least depth of a covered way
 HALF_M = {1: 1.9, 2: 3.1}  # half the width between its walls, one lane or two (estimate)
 EXTEND_M = 16.0  # a way that ends in the car park is drawn out under the ground at most this far
 SNAP_M = 14.0  # a mapped entrance this near a dead end belongs to it
@@ -126,6 +128,9 @@ def find(
         if len(made) == len(mouths) and made:
             out.ramps.extend(made)
             out.nodes.update(ends)
+            _even(polys, ys, vfs, sorted({*comp, *(k for r in made for k in r["way"])}), made, ground)
+            for r in made:
+                del r["way"]
             continue
         # no ramp fits: it stays in the street, a gate in a wall where it ends
         for k, (p, _, f) in before.items():
@@ -149,12 +154,45 @@ def find(
             far = int(to[k]) if int(frm[k]) == n else int(frm[k])
             r = site.ramp([k], far, True)
             if r is not None:
+                del r["way"]
                 out.ramps.append(r)
                 out.edges.add(k)
                 out.nodes.add(n)
                 tunnel[k] = True
     out.counts = {"ramps": len(out.ramps), "ends": len(out.nodes), "skipped": skipped}
     return out
+
+
+def _even(
+    polys: list[np.ndarray],
+    ys: list[np.ndarray],
+    vfs: list[np.ndarray],
+    edges: list[int],
+    made: list[dict],
+    ground: Ground,
+) -> None:
+    """The covered ways run evenly from the foot of one ramp to the foot of the next. At DEPTH_M under
+    every bump of the street, two ramps under the main station met a floor 3 m higher (user 2026-12-22)."""
+    runs = []
+    for k in edges:
+        under = np.flatnonzero(vfs[k] & sh.V_UNDER)
+        if len(under) > 1 and _length(polys[k][under]) > 0.1:
+            runs.append((k, under))
+    if not runs:
+        return
+    feet = np.array([[r["x"] + r["dx"] * r["len"], r["z"] + r["dz"] * r["len"]] for r in made])
+    floor = np.array([r["floor"] for r in made])
+
+    def blind(p: np.ndarray) -> np.ndarray:  # an end inside the car park: level with the ramp nearest it
+        return floor[np.argmin(np.hypot(*(p[:, None] - feet[None]).transpose(2, 0, 1)), axis=1)]
+
+    solved, _ = tunnel_graph.solve([shapely.LineString(polys[k][u]) for k, u in runs], feet, floor, blind)
+    for (k, u), (at, h) in zip(runs, solved, strict=True):
+        if len(at) < 2:
+            continue
+        s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(polys[k][u], axis=0).T))])
+        # never out of the ground where it falls away between them
+        ys[k][u] = sh.to_u16(np.minimum(np.interp(s, at, h), ground(polys[k][u]) - LOW_M))
 
 
 @dataclass
@@ -275,6 +313,7 @@ def _ramp(site: _Site, way: list[int], start: int, ends_here: bool) -> dict | No
         site.node_xz[n] = tip
     site.out.edges.update(way)
     return {
+        "way": list(way),
         "x": round(float(a[0]), 2),
         "z": round(float(a[1]), 2),
         "dx": round(float(d[0]), 4),

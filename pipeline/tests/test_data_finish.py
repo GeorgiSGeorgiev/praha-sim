@@ -65,7 +65,8 @@ ALLOWED_DECK_PAIRS = 0.03  # share of deck vertices beside another deck (ratchet
 # portals: the drawn ground on the approach, 2-12 m in front of the headwall, at the mouth's level
 APPROACH_M = (6.0, 14.0)  # from one LOD 0 cell out: the headwall step cuts the cell at the mouth
 APPROACH_TOL_M = 0.5
-ALLOWED_PORTALS = 6  # (ratchet; pilot 2026-12-08: 6, worst the Blanka mouths at Sparta 1.4-2.1 m)
+ROAD_RAMP = 0.09  # the steepest a road is graded towards a tunnel (pack/under.py BURY_GRADE)
+ALLOWED_PORTALS = 4  # (ratchet; pilot 2026-12-22: 4, worst two rail mouths 20 m apart at 1124, 1986, 2.6 m)
 # pits: ground this much below the lowest point of a ring around it, in every direction
 PIT_RING_M = (30.0, 60.0)
 PIT_DEPTH_M = 3.0
@@ -286,7 +287,10 @@ def test_portal_approaches_are_level_with_the_mouth(area):
         z = p["z"] - p["dz"] * s
         h = g.at(x, z)
         if np.isfinite(h).all():
-            d = float(np.abs(h - p["y"]).max())
+            # a road may come down to its mouth on a ramp; a track may not
+            ramp = ROAD_RAMP * s if p["kind"] == 0 else 0.0
+            over = h - p["y"]
+            d = float(np.maximum(over - ramp, -over).max())
             if d > APPROACH_TOL_M:
                 off.append((d, p["x"], p["z"]))
     assert len(off) <= ALLOWED_PORTALS, _report(

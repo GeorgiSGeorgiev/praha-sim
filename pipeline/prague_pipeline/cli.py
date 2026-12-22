@@ -101,6 +101,12 @@ def _cmd_net_audit(args: argparse.Namespace) -> int:
     return run(_ctx(args), args.top)
 
 
+def _cmd_course(args: argparse.Namespace) -> int:
+    from .pack.sim_events import report_course
+
+    return report_course(_ctx(args))
+
+
 def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
@@ -248,6 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     na.add_argument("--area", choices=areas, default="pilot")
     na.add_argument("--top", type=int, default=20, help="worst places listed per fault")
     na.set_defaults(func=_cmd_net_audit)
+
+    co = sub.add_parser("course", help="the marathon's course: crossings, houses in the way, narrow places")
+    co.add_argument("--area", choices=areas, default="pilot")
+    co.set_defaults(func=_cmd_course)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

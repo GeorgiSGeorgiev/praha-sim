@@ -50,10 +50,20 @@ Two bugs found on the way:
 - **Stuck trams:** 8 places at 4×, 150 s each (Národní divadlo, Karlovo náměstí, Lazarská, Náměstí Republiky, Malostranské náměstí, Palackého náměstí, Václavské náměstí, Hlavní nádraží). No tram stood over 60 s; the longest stand was 58 s at Palackého. No two trams held each other. At Hlavní nádraží, buses at one stop (shape 392) and rail trains at the station platform (shape start) wait about 62 s each behind the one ahead. This is a queue that moves, not a deadlock.
 - **4b, ladder: done.** The ladder truck turns its ladder up and then runs it out over 40 s after it arrives. Once the call is over it lowers the ladder over 30 s, and the call stays open until it is down (`sim/traffic/scene-units.ts`, the `ladder` vertex code in `render/agents/batch.ts`, per-truck progress in `render/agents/ladder.ts`). The fire-response test checks that the call waits for it. Checked in the app at Spálená: raised at work, then down, then gone. Unit planning moved out of `scenes.ts` (520 → 420 lines).
 
+## Third round (2026-12-22, your Klementinum points)
+
+- **Cars sinking in the building passage (your point 3): fixed.** For roads, the pack had no short-cover rule. A passage has no heights of its own, so its vertices were put 8 m under the street. They kept the underground flag, and cars were drawn there in the x-ray tint, sunk into the road. Now a connected run of road tunnel edges shorter than 50 m in all is a short cover: at street level, and no tunnel (`under.short_covers`, 87 edges in the pilot; pytest). Watched for 90 s at the passage: 2,759 vehicle samples, none underground or below the ground.
+- **Walkers on the narrow tram street (your point 1): fixed.** OSM maps footways along Křižovnická that lie on the edge of the carriageway, beside the tracks. A footway or path running along a tram street up to 8 m wide, within 2 m of its track zone, is now dropped (`peds_rules.NarrowTram`; 329 pieces in the pilot). People take the arcade and the crossings. A footway across the street is kept. **To watch:** this also removes separately mapped narrow pavements along other narrow tram streets.
+- **The missing crossing at Karlova (your point 2): fixed.** Karlova's pedestrian street and the bridge approach meet on Křižovnická without a mapped crossing, so nothing was drawn and people crossed as on a pavement. Now a walkway running over a street at grade, or two walkways meeting on it from both sides, gets a crossing over the carriageway (`pack/peds_cross.py`, streets of class 1–7 only; 403 added; pytest). The Karlova crossing has a zebra and pedestrian lights (its junction's signal controller is 30 m away).
+- **Left turns, checked in the app.** Over 90 s at Karlovo náměstí, Národní and a third junction, no car waited more than 10 s at a give-way line, and no queue ended behind a left-turner.
+- **Národní box waits: not a bug.** The queue heads wait for room behind trams queued at the Národní divadlo stop just past the junction, or behind cars. On the side street at (-342, 659) cars wait for gaps in the main-road flow, and the 20 s fail-safe lets them in.
+- **4b:** firefighters at each engine (a pump operator, and a hose crew of two on a hose run toward the facade; one at the ladder's turntable), and a work light at the repair scaffolding. Both dissolve in and out with their scene (`render/fx/fire-crews.ts`, `scaffold-layer.ts`). Engines on every side and aggressive engines are not done.
+- **New tools:** `simQuery('ped-near:x,z,r')` lists the walking edges by a point with their type, width and signal controller. `__praha.agentsNear(x,z,r)` lists the drawn agents with their flags and heights.
+
 ## Open (next session, in order)
 
-1. Národní box waits (queues ending at a full junction exit); check the left-turn change in the app; through-pole at Karlovo and Republiky; the Klárov flood in-water count; gone in view.
-2. The rest of 4b: the work light, firefighters with hoses, engines on all sides, aggressive engines.
+1. Through-pole at Karlovo and Republiky; the Klárov flood in-water count; gone in view.
+2. The rest of 4b: engines on all sides, aggressive engines.
 3. Parts 5, 6 and 7 as planned. Files over 400 lines: `scenes.ts` (420), `vehicles.ts`, `transit/index.ts`, `app.ts` (498), `fire-layer.ts` (416), `agent-layer.ts` (412).
 
 ## Debugging: what to do better next time

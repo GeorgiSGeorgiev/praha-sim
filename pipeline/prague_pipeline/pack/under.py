@@ -120,7 +120,7 @@ def settle(
             and cum[b] - cum[a - 1] < PASSAGE_LEVEL_M
         ):
             y[a:b] = np.nan
-            stats["level"] += b - a
+            stats["level"] += int(b - a)
     # a draped vertex next to a height: on the ground, so the segment between them ramps down to it
     has = np.isfinite(y)
     nb = np.zeros(n, dtype=bool)

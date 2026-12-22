@@ -1,6 +1,8 @@
 """pack/under.py: underground runs joined under cover, false tunnels dropped, ramps grounded; and
 pack/sim_network.facade_narrow (no kerb parking between building fronts too close together)."""
 
+import json
+
 import numpy as np
 import shapely
 
@@ -112,6 +114,7 @@ def test_a_short_stretch_of_heights_by_the_street_drapes():
     f = np.zeros(9, dtype=np.uint8)
     y2, _, st = un.settle(xz, y, f, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)
     assert st["level"] == 2 and np.isnan(metres(y2)).all()
+    json.dumps(st)  # the stage report is JSON (a numpy count broke the CI pack build)
     deck = f.copy()
     deck[3:5] = sh.V_DECK
     y3, _, st3 = un.settle(xz, y, deck, flat, join=False, min_run_m=un.MIN_TRAM_RUN_M)

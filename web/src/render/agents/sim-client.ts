@@ -1,6 +1,7 @@
 // Main-thread side of the simulation worker: sends the clock and the camera window at 10 Hz,
 // receives snapshots, and interpolates every slot between the last two of them per frame.
 import {
+  FLAG_DRAPE,
   FLAG_JUMP,
   FLAG_LEAVING,
   FLAG_SOURCE,
@@ -26,6 +27,9 @@ interface Frame {
   time: number;
   recv: number;
 }
+
+/** A draped agent moving more than this in one tick (m, |dx| + |dz|) is not interpolated. */
+const DRAPE_STEP_M = 20;
 
 export class SimClient {
   private readonly worker: Worker;
@@ -162,15 +166,34 @@ export class SimClient {
       this.kind[s] = cur.v.kind[s]!;
       this.flags[s] = f;
       const o = s * 4;
-      if (prev && s < prev.count && prev.v.ids[s] === id && !(f & FLAG_JUMP)) {
-        const pp = prev.v.pos;
+      const pp = prev?.v.pos;
+      if (
+        prev &&
+        pp &&
+        s < prev.count &&
+        prev.v.ids[s] === id &&
+        !(f & FLAG_JUMP) &&
+        // a draped vehicle that moved more than DRAPE_STEP_M in one tick is shown where it is now: a tram
+        // catching up crossed a short tunnel within one tick, and its interpolated point, draped, stood
+        // on the hill over it (Vyšehrad, Muzeum)
+        !(
+          (pp[o + 1] === 0 || cp[o + 1] === 0) &&
+          Math.abs(cp[o]! - pp[o]!) + Math.abs(cp[o + 2]! - pp[o + 2]!) > DRAPE_STEP_M
+        )
+      ) {
         this.pos[o] = pp[o]! + (cp[o]! - pp[o]!) * a;
-        // y 0 means "draped on the terrain": between a draped and a height snapshot the height is not
-        // interpolated (it ran from 0 m to the deck's ~195 m over one tick, drawing the vehicle deep
-        // underground for a moment at every bridge end and ramp: user 2026-12-09)
+        // y 0 means "draped on the terrain". Between a draped and a height snapshot the height is not
+        // interpolated (from 0 m to a deck's ~195 m it drew vehicles deep underground at every bridge
+        // end, user 2026-12-09); the known height holds instead: a tram catching up on its
+        // timetable moves tens of metres a tick, so at a tunnel portal its interpolated point was still
+        // under the hill while the new snapshot said "draped": it was drawn on the hilltop, 25 m up
+        // (Vyšehrad, user 2026-12-21). The known height is the track's by the mouth or the deck's end.
         const y0 = pp[o + 1]!;
         const y1 = cp[o + 1]!;
-        this.pos[o + 1] = y0 === 0 || y1 === 0 ? y1 : y0 + (y1 - y0) * a;
+        if ((y0 === 0) !== (y1 === 0)) {
+          this.pos[o + 1] = y0 === 0 ? y1 : y0;
+          this.flags[s] = f & ~FLAG_DRAPE;
+        } else this.pos[o + 1] = y0 === 0 ? 0 : y0 + (y1 - y0) * a;
         this.pos[o + 2] = pp[o + 2]! + (cp[o + 2]! - pp[o + 2]!) * a;
         this.pos[o + 3] = lerpAngle(pp[o + 3]!, cp[o + 3]!, a);
       } else {

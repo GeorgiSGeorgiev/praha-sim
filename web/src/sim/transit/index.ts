@@ -313,6 +313,33 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     return this.data ? shapeNear(this.data, x, z, r, only) : null;
   }
 
+  /**
+   * The transit section drawn as agent `id` (tools: simQuery('agent:<id>')): [slot, kind, flags, x, y,
+   * z, trip, half, section, shape, dist of the trip's front, drawn front, lag], or the slot alone.
+   */
+  agentInfo(w: SimWorld, id: number): unknown {
+    const d = this.data;
+    let slot = -1;
+    for (let i = 0; i < w.agents.capacity; i++) if (w.agents.id[i] === id) slot = i;
+    if (slot < 0 || !d) return null;
+    const A = w.agents;
+    const key = this.sectionKey(slot);
+    const row: number[] = [
+      slot,
+      A.kind[slot]!,
+      A.flags[slot]!,
+      A.pos[slot * 4]!,
+      A.pos[slot * 4 + 1]!,
+      A.pos[slot * 4 + 2]!,
+    ];
+    if (key < 0) return row;
+    const t = key >> 1;
+    let k = 0;
+    while (k < MAX_SECTIONS && this.slots[key * MAX_SECTIONS + k] !== slot) k++;
+    const shape = d.patShape[d.profPattern[d.tripProfile[t]!]!]!;
+    return [...row, t, key & 1, k, shape, this.dist[key]!, this.drawnS[key]!, this.lag[key]!];
+  }
+
   query(w: SimWorld): unknown {
     const d = this.data;
     if (!d) return null;

@@ -2,13 +2,14 @@
 // links, and the cars that meet one. No car turns into a closed link while it has another way on
 // (window.ts `dead`); cars already on one stop short of the closed stretch and, after a few seconds
 // standing, turn round onto the reverse link where there is room (an animated U-turn, never a jump).
-// On a one-way street there is no way back: they wait and, held long, dissolve as stuck cars do.
+// Only on wide streets (mayTurn): on a narrow or one-way street there is no way back: they wait and,
+// held long, dissolve as stuck cars do.
 import { CLOSE_CAR } from '../closures';
 import { bandStretches } from '../closure-map';
-import type { NetworkData } from '../data/network';
+import { EDGE_BRIDGE, EDGE_TRAM, EDGE_TUNNEL, type NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { isUnitKind } from '../kinds';
-import { linkPoint, type Links } from './links';
+import { LANE_W, linkPoint, type Links } from './links';
 import type { Parking } from './parking';
 import { WHY_AHEAD, WHY_CAR, WHY_CLOSED, WHY_LEADER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -20,7 +21,16 @@ export const CLOSED_STOP_M = 3;
 const STANDING_V = 0.3;
 /** A car standing this long (s) at a closure, or queued behind one, turns round. */
 const UTURN_WAIT_S = 4;
-/** On a one-way street, after standing this long (s) the police wave it back out (estimate). */
+/**
+ * Cars turn round only on a carriageway at least this wide (m; three lanes): not on narrow streets, and
+ * never across tram tracks, on a bridge or in a tunnel, where Czech road rules forbid it or there is no
+ * room (user 2026-12-22: "vehicles shouldn't be allowed to perform U-turns on narrow roads").
+ */
+const UTURN_WIDTH_M = 9;
+const NO_UTURN = EDGE_BRIDGE | EDGE_TUNNEL | EDGE_TRAM;
+/** A longer vehicle never turns round in the street (m). */
+const UTURN_LEN_M = 6;
+/** On a one-way or narrow street, after standing this long (s) the police wave it back out (estimate). */
 const WAVE_BACK_S = 45;
 /** A U-turn in view takes this long (s; a three-point turn on a narrow street). */
 const UTURN_S = 7;
@@ -144,6 +154,15 @@ export class ClosedLinks {
     return this.turnT[i]! >= 0;
   }
 
+  /** A vehicle `len` m long may turn round on link l: two-way, wide enough, no tracks, bridge or tunnel. */
+  mayTurn(l: number, len: number): boolean {
+    const L = this.L;
+    const r = l ^ 1;
+    if (!L.valid[r] || !L.lanes[r] || len > UTURN_LEN_M || this.net.edgeFlags[l >> 1]! & NO_UTURN)
+      return false;
+    return (L.lanes[l]! + L.lanes[r]!) * LANE_W >= UTURN_WIDTH_M;
+  }
+
   /** Cars standing at a closure, or queued behind one, turn round where they can. */
   tick(
     w: SimWorld,
@@ -189,8 +208,8 @@ export class ClosedLinks {
       const k = V.kind[i]!;
       if (V.hold[i] !== Infinity || isUnitKind(k)) continue;
       const r = l ^ 1;
-      if (r >= L.n || !L.valid[r] || !L.lanes[r]) {
-        // one-way: no way back to turn into; after WAVE_BACK_S the police wave it back out of the
+      if (r >= L.n || !this.mayTurn(l, V.len[i]!)) {
+        // one-way or narrow: no way back to turn into; after WAVE_BACK_S the police wave it back out of the
         // street (it reverses away, drawn as a fade: the network has no reverse lane to put it on)
         if (V.stopT[i]! >= WAVE_BACK_S) {
           remove(i, true);

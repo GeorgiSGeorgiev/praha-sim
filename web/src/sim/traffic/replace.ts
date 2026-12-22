@@ -20,6 +20,8 @@ const STOP_ROAD_M = 60;
 const ASK_TICKS = 100;
 /** Where it may appear relative to the stop when the stop itself is taken (m along the link). */
 const SLIDE_M = [0, -15, -30, -45, 15];
+/** One with no way on left stands this long before it fades out (s). */
+const LEAVE_S = 5;
 /** Replacement buses on the road at once, at most. */
 const MAX_BUSES = 12;
 
@@ -90,6 +92,16 @@ export class ReplacementBuses {
         this.arrived++;
         continue;
       }
+      // the street ahead closed since it set out: another way round, or it leaves short of it
+      const n1 = routes.after(slot, V.link[i]!);
+      if (n1 >= 0 && closed.b0[n1] !== Infinity && !this.reroute(router, routes, closed, slot, V.link[i]!)) {
+        if (V.stopT[i]! > LEAVE_S) {
+          routes.set(slot, null);
+          remove(i, true);
+          this.dropped++;
+          continue;
+        }
+      }
       this.vi[m] = i;
       this.slot[m] = slot;
       this.goal[m] = this.goal[k]!;
@@ -97,6 +109,20 @@ export class ReplacementBuses {
       m++;
     }
     this.vi.length = this.slot.length = this.goal.length = this.goalS.length = m;
+  }
+
+  /** Gives the bus on link l another route to its goal round what is closed now; false if none. */
+  private reroute(router: Router, routes: Routes, closed: ClosedLinks, slot: number, l: number): boolean {
+    const r = router.path(l, routes.goal(slot));
+    if (!r || this.shutOn(closed, r)) return false;
+    routes.set(slot, r);
+    return true;
+  }
+
+  /** A closed link lies on route r, past its first one (the stop's own street is checked by send()). */
+  private shutOn(closed: ClosedLinks, r: Int32Array): boolean {
+    for (let k = 1; k < r.length; k++) if (closed.closedAtStart(r[k]!)) return true;
+    return false;
   }
 
   /** A way from the end of link l round to its start again (the far stop lies behind on l). */
@@ -161,7 +187,8 @@ export class ReplacementBuses {
     const len = laneLength(KIND.bus);
     sa = Math.min(Math.max(sa, len), L.length[la]!);
     const route = la !== lb ? router.path(la, lb) : sb > sa ? Int32Array.of(la) : this.loop(router, la);
-    if (!route) return false;
+    // (the router goes through a closure when there is no other way: a bus does not, it is not sent)
+    if (!route || this.shutOn(closed, route)) return false;
     this.noRoad = false;
     if (V.live >= V.cap) return false;
     // at the stop, or a little before it where a queue leaves room; the kerb lane first (a bus stop)

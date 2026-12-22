@@ -9,6 +9,7 @@
 // place for the tools (`simQuery('anomalies')`). No allocations per sample.
 import { isPedKind, isSignalKind, isUnitKind } from './kinds';
 import { ZONE_VISIBLE } from './lod-window';
+import { overlap } from './obb';
 import { FLAG_PARKED } from './protocol';
 import type { TrafficSystem } from './traffic';
 import {
@@ -78,6 +79,8 @@ export class AnomalySystem implements SimSystem {
   private prevH = new Float32Array(0);
   /** Per vehicle index: its link at the last sample (an in-water vehicle counts when it drove in). */
   private prevLink = new Int32Array(0);
+  /** … and the agent it was then (an index reused by a car pulling out there did not drive in). */
+  private prevVid = new Uint32Array(0);
   private prevId = new Uint32Array(0);
   /** Per slot: anomaly kinds already counted for the vehicle in it (bit per ANOMALY kind). */
   private seen = new Uint8Array(0);
@@ -248,7 +251,10 @@ export class AnomalySystem implements SimSystem {
     this.stuckLong = 0;
     this.stuckBy.fill(0);
     this.inWaterNow = 0;
-    if (this.prevLink.length < V.cap) this.prevLink = new Int32Array(V.cap).fill(-1);
+    if (this.prevLink.length < V.cap) {
+      this.prevLink = new Int32Array(V.cap).fill(-1);
+      this.prevVid = new Uint32Array(V.cap);
+    }
     const f = w.flood;
     const floodOn = f.q > 0;
     for (let i = 0; i < V.n; i++) {
@@ -257,10 +263,13 @@ export class AnomalySystem implements SimSystem {
       const unit = isUnitKind(V.kind[i]!);
       const was = this.prevLink[i]!;
       this.prevLink[i] = V.link[i]!;
+      const vid = slot >= 0 ? A.id[slot]! : 0;
+      const same = vid !== 0 && this.prevVid[i] === vid;
+      this.prevVid[i] = vid;
       if (floodOn && !unit && f.roadClosed(V.link[i]! >> 1)) {
         this.inWaterNow++;
         // one that was on the street as the water came drives out: only one that drove in counts
-        if (slot >= 0 && was !== V.link[i] && this.first(slot, ANOMALY.inWater)) {
+        if (same && was !== V.link[i] && this.first(slot, ANOMALY.inWater)) {
           const x = A.pos[slot * 4]!;
           const z = A.pos[slot * 4 + 2]!;
           this.totals.inWater++;
@@ -366,54 +375,4 @@ export class AnomalySystem implements SimSystem {
     }
     return out;
   }
-}
-
-/** Do two oriented rectangles (centre, heading, half length, half width) overlap? (separating axes) */
-function overlap(
-  ax: number,
-  az: number,
-  ah: number,
-  al: number,
-  aw: number,
-  bx: number,
-  bz: number,
-  bh: number,
-  bl: number,
-  bw: number,
-): boolean {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const r = al + aw + bl + bw;
-  if (dx * dx + dz * dz > r * r) return false;
-  const ac = Math.cos(ah);
-  const as = Math.sin(ah);
-  const bc = Math.cos(bh);
-  const bs = Math.sin(bh);
-  // the four axes: a's length and width, b's length and width
-  return (
-    within(dx, dz, ac, as, ac, as, al, aw, bc, bs, bl, bw) &&
-    within(dx, dz, -as, ac, ac, as, al, aw, bc, bs, bl, bw) &&
-    within(dx, dz, bc, bs, ac, as, al, aw, bc, bs, bl, bw) &&
-    within(dx, dz, -bs, bc, ac, as, al, aw, bc, bs, bl, bw)
-  );
-}
-
-/** The projections of both rectangles on axis (ux, uz) overlap. */
-function within(
-  dx: number,
-  dz: number,
-  ux: number,
-  uz: number,
-  ac: number,
-  as: number,
-  al: number,
-  aw: number,
-  bc: number,
-  bs: number,
-  bl: number,
-  bw: number,
-): boolean {
-  const pa = al * Math.abs(ac * ux + as * uz) + aw * Math.abs(-as * ux + ac * uz);
-  const pb = bl * Math.abs(bc * ux + bs * uz) + bw * Math.abs(-bs * ux + bc * uz);
-  return Math.abs(dx * ux + dz * uz) <= pa + pb;
 }

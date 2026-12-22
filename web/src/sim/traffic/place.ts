@@ -24,11 +24,17 @@ const STUCK_S = 90;
  */
 const STUCK_VISIBLE_S = 150;
 const LANE_SHIFT_MPS = 1.6;
-/** A car is inside a transit body reaching this far (m) into its footprint, within INSIDE_HALF_W of its middle line. */
-const INSIDE_DEPTH_M = 0.6;
-const INSIDE_HALF_W = 0.5;
+/** A car is inside a transit body that reaches this far (m) into its own (less is a graze: they touch). */
+const INSIDE_M = 0.6;
 /** A parking car starts easing to the kerb this far before its space (m). */
 export const PARK_EASE_M = 25;
+
+/**
+ * The last cars found inside a tram or bus (tools: `simQuery('inside')`): [cause 0 new 1 the transit moved
+ * 2 the car sensed 3 the car on a stale gap, x, z, kind, transit kind, along, across the transit body from
+ * its middle (m), the angle between them (°), car v, its why, link, s].
+ */
+export const insideRows: number[][] = [];
 
 export interface PlaceCtx {
   net: NetworkData;
@@ -51,6 +57,31 @@ export interface PlaceCtx {
     farPlaced: number;
   };
   remove(w: SimWorld, i: number, fade: boolean): void;
+}
+
+function noteInside(w: SimWorld, V: Vehicles, i: number, pt: Float64Array, cause: number): void {
+  const t = w.obstacles.found;
+  if (t < 0) return;
+  const P = w.agents.pos;
+  const th = P[t * 4 + 3]!;
+  const dx = pt[0]! - P[t * 4]!;
+  const dz = pt[2]! - P[t * 4 + 2]!;
+  const r = (v: number): number => Math.round(v * 10) / 10;
+  if (insideRows.length >= 64) insideRows.shift();
+  insideRows.push([
+    cause,
+    r(pt[0]!),
+    r(pt[2]!),
+    V.kind[i]!,
+    w.agents.kind[t]!,
+    r(dx * Math.cos(th) + dz * Math.sin(th)),
+    r(-dx * Math.sin(th) + dz * Math.cos(th)),
+    Math.round((Math.acos(Math.cos(pt[3]! - th)) * 180) / Math.PI),
+    r(V.v[i]!),
+    V.why[i]!,
+    V.link[i]!,
+    r(V.s[i]!),
+  ]);
 }
 
 export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
@@ -125,17 +156,13 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     }
     // inside a tram, bus or train (seeded there before the transit vehicle was known, or one ran onto
     // it): it dissolves; no car may share a body with one (user 2026-12-09)
-    // (a transit body reaching more than INSIDE_DEPTH_M into its footprint; its middle alone missed a
-    // car standing inside the end of a tram)
     const ih = pt[3]!;
     const ilen = tractor ? 2 * TRACTOR_HALF : V.len[i]!;
-    const irx = pt[0]! - Math.cos(ih) * ilen * 0.5;
-    const irz = pt[2]! - Math.sin(ih) * ilen * 0.5;
+    const ihw = KIND_LOOK[V.kind[i]!]!.width / 2 - INSIDE_M;
     const ilvl = segLevel(net, l, pt[4]!);
     if (
       w.obstacles.transitAround(pt[0]!, pt[2]!) &&
-      w.obstacles.ahead(irx, irz, ih, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl) <
-        ilen - INSIDE_DEPTH_M
+      w.obstacles.insideTransit(pt[0]!, pt[2]!, ih, ilen / 2 - INSIDE_M, ihw, V.slot[i]!, ilvl)
     ) {
       // a far car out of view does not sense (vehicles.ts senses): running into a tram there is an
       // artefact of that, not a collision; it leaves unseen and nothing is logged
@@ -145,6 +172,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         continue;
       }
       c.counters.insideTransit++;
+      let cause = 0;
       // who moved into whom: the car's agent still stands where it was drawn last tick. Inside the
       // same body there too: the tram, bus or train arrived on it; not placed yet: seeded inside it;
       // else the car drove in (on a tick its senseAhead ran, or on one that carried the last gap on)
@@ -155,14 +183,20 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       if (ox === 0 && oz === 0) c.counters.insideNew++;
       else {
         const oh = V.heading[i]!;
-        const orx = ox - Math.cos(oh) * ilen * 0.5;
-        const orz = oz - Math.sin(oh) * ilen * 0.5;
-        const was = w.obstacles.ahead(orx, orz, oh, ilen, INSIDE_HALF_W, 2, -2, V.slot[i]!, -1, -1, ilvl);
-        if (was < ilen - INSIDE_DEPTH_M && w.obstacles.found === hit) c.counters.insideByTransit++;
-        else if ((i & 1) === (w.tick & 1)) c.counters.insideByCarSensed++;
-        else c.counters.insideByCarStale++;
+        const was = w.obstacles.insideTransit(ox, oz, oh, ilen / 2 - INSIDE_M, ihw, V.slot[i]!, ilvl);
+        if (was && w.obstacles.found === hit) {
+          c.counters.insideByTransit++;
+          cause = 1;
+        } else if ((i & 1) === (w.tick & 1)) {
+          c.counters.insideByCarSensed++;
+          cause = 2;
+        } else {
+          c.counters.insideByCarStale++;
+          cause = 3;
+        }
         w.obstacles.found = hit;
       }
+      noteInside(w, V, i, pt, cause);
       w.incidents.record(
         w.agents,
         w.tick,

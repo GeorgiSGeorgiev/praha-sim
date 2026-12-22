@@ -4,6 +4,7 @@
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
 import { isPedKind, isSignalKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
+import { overlap } from './obb';
 import { FLAG_DRAPE, FLAG_LEAVING, FLAG_PARKED } from './protocol';
 
 const CELL = 8; // m
@@ -221,22 +222,46 @@ export class Obstacles {
             // a vehicle's extent along and across the corridor from its heading: one standing across
             // the corridor reaches into it by half its length (its centre alone used to be tested
             // against its half width, so a car's nose sticking into the lane was driven into)
-            let extAlong = 0.3;
-            let extAcross = this.halfW[s]!;
+            let gap: number;
             let cosD = 1;
-            if (!ped) {
-              cosD = Math.cos(A.pos[s * 4 + 3]! - h);
+            if (ped) {
+              if (along + 0.3 <= 0 || along - 0.3 > range) continue;
+              if (Math.abs(ox * dz - oz * dx) > halfWidth + this.halfW[s]!) continue;
+              gap = Math.max(0, along - 0.3);
+            } else {
+              // its centre line clipped to the corridor widened by its half width: the box round a
+              // diagonal tram reaches metres beside it, and cars stood for trams that were not in
+              // their way, or counted as inside one 9 m off (user 2026-12-22: vanishing in view)
+              const oh = A.pos[s * 4 + 3]!;
+              cosD = Math.cos(oh - h);
               const c = Math.abs(cosD);
               const sn = Math.sqrt(Math.max(0, 1 - c * c));
-              extAlong = c * this.half[s]! + sn * this.halfW[s]!;
-              extAcross = sn * this.half[s]! + c * this.halfW[s]!;
+              const w = this.halfW[s]!;
+              const aH = cosD * this.half[s]!;
+              if (along + Math.abs(aH) + sn * w <= 0 || along - Math.abs(aH) - sn * w > range) continue;
+              const lC = ox * dz - oz * dx;
+              const lH = (Math.cos(oh) * dz - Math.sin(oh) * dx) * this.half[s]!;
+              const wb = halfWidth + c * w;
+              let e0 = -1;
+              let e1 = 1;
+              if (Math.abs(lH) < 1e-6) {
+                if (Math.abs(lC) > wb) continue;
+              } else {
+                const ea = (-wb - lC) / lH;
+                const eb = (wb - lC) / lH;
+                e0 = Math.max(-1, Math.min(ea, eb));
+                e1 = Math.min(1, Math.max(ea, eb));
+                if (e0 > e1) continue;
+              }
+              const a0 = along + e0 * aH;
+              const a1 = along + e1 * aH;
+              if (Math.max(a0, a1) + sn * w <= 0) continue;
+              const near = Math.min(a0, a1) - sn * w;
+              if (near > range) continue;
+              gap = Math.max(0, near);
             }
-            if (along + extAlong <= 0 || along - extAlong > range) continue;
-            const across = Math.abs(ox * dz - oz * dx);
-            if (across > halfWidth + extAcross) continue;
             if (!ped && sameDir > -2 && cosD < sameDir) continue;
             if (this.apart(skip0, s, ped ? Math.cos(A.pos[s * 4 + 3]! - h) : cosD)) continue;
-            const gap = Math.max(0, along - extAlong);
             if (gap < best) {
               best = gap;
               this.found = s;
@@ -244,6 +269,34 @@ export class Obstacles {
           }
     }
     return best;
+  }
+
+  /**
+   * Whether a tram, bus or train body overlaps the rectangle at (x, z) heading h (half length hl, half
+   * width hw; exact, so a graze beside a diagonal tram is none). The slot found is in `found`.
+   */
+  insideTransit(x: number, z: number, h: number, hl: number, hw: number, skip: number, lvl = 0): boolean {
+    const A = this.pool;
+    const g = hl + 11; // (the longest section's half length and a little)
+    const c0 = Math.floor((x - g) / CELL);
+    const c1 = Math.floor((x + g) / CELL);
+    const r0 = Math.floor((z - g) / CELL);
+    const r1 = Math.floor((z + g) / CELL);
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++)
+        for (
+          let s = this.head[(lvl * 3 + 1) * BUCKETS + Obstacles.bucket(c, r)]!;
+          s >= 0;
+          s = this.next[s]!
+        ) {
+          if (s === skip || this.apart(skip, s, Math.cos(A.pos[s * 4 + 3]! - h))) continue;
+          const o = s * 4;
+          const l = this.half[s]!;
+          if (!overlap(x, z, h, hl, hw, A.pos[o]!, A.pos[o + 2]!, A.pos[o + 3]!, l, this.halfW[s]!)) continue;
+          this.found = s;
+          return true;
+        }
+    return false;
   }
 
   /**

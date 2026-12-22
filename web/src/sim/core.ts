@@ -1,5 +1,6 @@
 // The simulation without the worker shell: message handling, the fixed tick, snapshots. Tests drive
 // it directly in Node; worker.ts only wires it to postMessage and a 10 Hz timer.
+import { insideRows } from './traffic/place';
 import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../core/clock';
 import {
   FLAG_JUMP,
@@ -77,6 +78,7 @@ export class SimCore {
             : null;
         return [{ t: 'query', id: msg.id, result }];
       }
+      if (msg.what === 'inside') return [{ t: 'query', id: msg.id, result: insideRows }];
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
       if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];
       if (msg.what === 'events') return [{ t: 'query', id: msg.id, result: w.events.list() }];

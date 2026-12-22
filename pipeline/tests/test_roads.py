@@ -6,7 +6,13 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import LineString
 
-from prague_pipeline.roads.attrs import drivable_mask, oneway_code, parse_maxspeed, road_attributes
+from prague_pipeline.roads.attrs import (
+    drivable_mask,
+    oneway_code,
+    parse_maxspeed,
+    road_attributes,
+    turn_mask,
+)
 from prague_pipeline.roads.graph import coord_keys, merge_degree2, split, strong_component
 
 r06 = importlib.import_module("prague_pipeline.stages.06_roads")
@@ -14,7 +20,7 @@ LON, LAT = 14.42, 50.087
 D = 0.001  # ~70 m east, ~110 m north
 
 TAGS = ["sidewalk", "foot", "highway", "name", "ref", "service", "oneway", "junction", "lanes",
-        "lanes_forward", "lanes_backward",
+        "lanes_forward", "lanes_backward", "turn_lanes", "turn_lanes_forward", "turn_lanes_backward",
         "maxspeed", "hgv", "maxweight", "maxweight_hgv", "maxheight", "access", "motor_vehicle", "motorcar",
         "vehicle", "bridge", "tunnel", "layer", "surface", "width", "area"]  # fmt: skip
 
@@ -57,6 +63,19 @@ def test_attributes_and_drivable_rules():
         a.loc[6, "speed_mps"], 20 / 3.6, abs_tol=1e-3
     )
     assert a.loc[6, "width_estimate"] and a.loc[6, "lanes_estimate"]
+
+
+def test_turn_lanes():
+    assert turn_mask("left|through|through;right", 3) == 1 | 2 << 3 | 6 << 6
+    assert turn_mask("left|through", 3) == 0 and turn_mask(None, 1) == 0
+    assert turn_mask("none|slight_right", 2) == 4 << 3
+    w = _ways([
+        ("w1", [(0, 0), (1, 0)], {"lanes": "3", "lanes_forward": "2", "turn_lanes_forward": "left|through"}),
+        ("w2", [(0, 0), (0, 1)], {"oneway": "yes", "lanes": "2", "turn_lanes": "through|right"}),
+        ("w3", [(0, 0), (1, 1)], {"lanes": "4", "turn_lanes": "left|through|through|right"}),
+    ])  # fmt: skip
+    a = road_attributes(w)
+    assert a["turn_fwd"].tolist() == [1 | 2 << 3, 2 | 4 << 3, 0] and a["turn_bwd"].tolist() == [0, 0, 0]
 
 
 def test_split_at_shared_vertices_and_forced_nodes():

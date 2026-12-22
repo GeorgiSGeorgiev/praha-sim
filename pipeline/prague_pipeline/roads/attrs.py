@@ -163,6 +163,40 @@ def oneway_code(oneway: object, highway: str, junction: object) -> int:
     return 1 if implied else 0
 
 
+TURN_BITS = {"left": 1, "slight_left": 1, "sharp_left": 1, "through": 2, "right": 4, "slight_right": 4}
+TURN_BITS |= {"sharp_right": 4, "reverse": 1}
+TURN_LANES_MAX = 5  # 3 bits a lane in a u16
+
+
+def turn_mask(v: object, lanes: int) -> int:
+    """`turn:lanes` ("left|through;right") as 3 bits per lane (1 left, 2 straight, 4 right) from the
+    innermost lane out; a lane without an arrow gets 0. 0 when there is no tag, or it does not have
+    `lanes` lanes (bus lanes and the like: which arrow is whose is unknown)."""
+    if not isinstance(v, str):
+        return 0
+    parts = v.split("|")
+    if len(parts) != lanes or lanes > TURN_LANES_MAX:
+        return 0
+    mask = 0
+    for k, part in enumerate(parts):
+        for t in part.split(";"):
+            mask |= TURN_BITS.get(t.strip(), 0) << (3 * k)
+    return mask
+
+
+def turn_masks(df: pd.DataFrame, out: pd.DataFrame) -> tuple[list[int], list[int]]:
+    """Turn-lane masks per way along and against it (`out`: its oneway and lanes)."""
+    one = out["oneway"].to_numpy()
+    plain, fwd, bwd = _col(df, "turn_lanes"), _col(df, "turn_lanes_forward"), _col(df, "turn_lanes_backward")
+    f, b = [], []
+    for k in range(len(df)):
+        alone = plain.iloc[k] if one[k] else None  # undirected only on a one-way
+        tf = fwd.iloc[k] if isinstance(fwd.iloc[k], str) else alone
+        f.append(turn_mask(tf, int(out["lanes_fwd"].iloc[k])))
+        b.append(turn_mask(bwd.iloc[k], int(out["lanes_bwd"].iloc[k])))
+    return f, b
+
+
 def drivable_mask(df: pd.DataFrame) -> np.ndarray:
     """Ways a private car may use (bus-only, private and parking-aisle ways excluded)."""
     hw = df["highway"].astype("string").fillna("")
@@ -210,6 +244,7 @@ def road_attributes(df: pd.DataFrame) -> pd.DataFrame:
     out["lanes_fwd"] = np.maximum(lf, 1).astype(int)
     out["lanes_bwd"] = lb.astype(int)
     out["lanes_estimate"] = (lanes.isna() & fwd.isna()).to_numpy()
+    out["turn_fwd"], out["turn_bwd"] = turn_masks(df, out)
     width = df["width"].map(_num)
     est_w = (out["lanes_fwd"] + out["lanes_bwd"]) * LANE_M + 1.0
     out["width_estimate"] = width.isna().to_numpy()

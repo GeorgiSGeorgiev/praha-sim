@@ -77,6 +77,7 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
     chains = merge_degree2(seg, key[seg.way], attrs["oneway"].to_numpy()[seg.way] != 0, signals)
     rows, lines = [], []
     side_way = attrs["sidewalk_side"].to_numpy()
+    turn_f, turn_b = attrs["turn_fwd"].to_numpy(), attrs["turn_bwd"].to_numpy()
     side_conflicts = 0
     osm_ids = lines_wgs84["osm_id"].to_numpy()
     for segs, rev in chains:
@@ -92,9 +93,15 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
             for s, r in zip(segs, rev, strict=True)
         }
         side_conflicts += len(sides) > 1
-        rows.append((seg.way[first], u, v, ";".join(ways), len(segs), sides.pop() if len(sides) == 1 else -1))
+        # the arrows that count are those of the way that reaches the junction at each end
+        tf = (turn_b if rev[-1] else turn_f)[seg.way[last]]
+        tb = (turn_f if rev[0] else turn_b)[seg.way[first]]
+        side = sides.pop() if len(sides) == 1 else -1
+        rows.append((seg.way[first], u, v, ";".join(ways), len(segs), side, int(tf), int(tb)))
         lines.append(coords)
-    df = pd.DataFrame(rows, columns=["way_row", "u_key", "v_key", "osm_ways", "segments", "side_chain"])
+    df = pd.DataFrame(
+        rows, columns=["way_row", "u_key", "v_key", "osm_ways", "segments", "side_chain", "tf", "tb"]
+    )
     edges = gpd.GeoDataFrame(
         pd.concat([df, attrs.iloc[df["way_row"].to_numpy()].reset_index(drop=True)], axis=1),
         geometry=shapely.linestrings(
@@ -105,6 +112,7 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
         crs="EPSG:5514",
     )
     edges["sidewalk_side"] = edges.pop("side_chain")
+    edges["turn_fwd"], edges["turn_bwd"] = edges.pop("tf"), edges.pop("tb")
     info = {"segments": len(seg.u), "edges_merged": len(edges), "sidewalk_side_conflicts": side_conflicts}
     return edges.drop(columns=["way_row"]), info
 
@@ -214,6 +222,8 @@ def run(ctx: Context) -> StageReport:
         "lanes_fwd",
         "lanes_bwd",
         "lanes_estimate",
+        "turn_fwd",
+        "turn_bwd",
         "width_m",
         "width_estimate",
         "hgv",

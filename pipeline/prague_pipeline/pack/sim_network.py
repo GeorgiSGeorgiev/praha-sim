@@ -56,9 +56,11 @@ def encode(
     y: np.ndarray,
     vflags: np.ndarray,
     access: np.ndarray | None = None,
+    turns: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> bytes:
     """Pure encoder. attrs = (cls, lanesFwd, lanesBwd, speed km/h, flags), one u8 array each;
-    `access`: the heavy-vehicle zone bits per edge (truck_zones.py, section 4, optional)."""
+    `access`: the heavy-vehicle zone bits per edge (truck_zones.py, section 4, optional);
+    `turns`: turn-lane arrows per edge along and against it (attrs.turn_mask, section 5, optional)."""
     n, e, v = len(node_cm), len(edge_ids), len(xz_cm)
     sections = {
         0: [np.array([1, n, e, v], np.int32)],
@@ -79,6 +81,8 @@ def encode(
     }
     if access is not None:
         sections[4] = [access.astype(np.uint8)]
+    if turns is not None:
+        sections[5] = [t.astype(np.uint16) for t in turns]
     return gzip_bytes(encode_container(sections, KIND_NETWORK))
 
 
@@ -271,6 +275,7 @@ def build(
         edges["name"].to_numpy(dtype=object),
         edges.geometry.to_numpy(),
     )
+    turns = tuple(edges[c].to_numpy(dtype=np.uint16) for c in ("turn_fwd", "turn_bwd"))
     blob = encode(
         np.rint(node_xz * 100).astype(np.int32),
         nflags,
@@ -284,6 +289,7 @@ def build(
         np.concatenate(ys),
         np.concatenate(vfs),
         access,
+        turns,
     )
     n, e, v = len(nodes), len(edges), len(xz)
     counts = {
@@ -301,6 +307,7 @@ def build(
             "total": int(narrow.sum()),
         },
         "truck_zone_edges": access_counts,
+        "turn_lane_edges": int(((turns[0] > 0) | (turns[1] > 0)).sum()),
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "bytes_network": len(blob),

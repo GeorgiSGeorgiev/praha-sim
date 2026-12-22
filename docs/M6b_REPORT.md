@@ -1,6 +1,6 @@
-# M6b report (interim, 2026-12-21; updated 2026-12-22)
+# M6b report (2026-12-22)
 
-M6b is the polish round before M7 (`docs/m6b-plan.md`). This report covers what is live after the push of 2026-12-21: Parts 0–3, Part 4 (fire) and the user's points A–E of 2026-12-21. **Parts 5 (floods over time), 6 (random disasters) and 7 (soak, perf, file splits) are not started.**
+M6b is the polish round before M7 (`docs/m6b-plan.md`). All seven parts are done; what fell short is marked **Miss** or **Not done** in each section. The sections below are in the order the work was done, so an early miss may be fixed in a later round (see "Fourth round" and "Open").
 
 ## What is live
 
@@ -60,11 +60,63 @@ Two bugs found on the way:
 - **4b:** firefighters at each engine (a pump operator, and a hose crew of two on a hose run toward the facade; one at the ladder's turntable), and a work light at the repair scaffolding. Both dissolve in and out with their scene (`render/fx/fire-crews.ts`, `scaffold-layer.ts`). Engines on every side and aggressive engines are not done.
 - **New tools:** `simQuery('ped-near:x,z,r')` lists the walking edges by a point with their type, width and signal controller. `__praha.agentsNear(x,z,r)` lists the drawn agents with their flags and heights.
 
-## Open (next session, in order)
+## Fourth round (2026-12-22: the open list, your Karlova points, Parts 5–7)
 
-1. Through-pole at Karlovo and Republiky; the Klárov flood in-water count; gone in view.
-2. The rest of 4b: engines on all sides, aggressive engines.
-3. Parts 5, 6 and 7 as planned. Files over 400 lines: `scenes.ts` (420), `vehicles.ts`, `transit/index.ts`, `app.ts` (498), `fire-layer.ts` (416), `agent-layer.ts` (412).
+**The open list and your points** (commits 0ed2087, 6dca9f6, ea1cf88)
+- **Signal poles:** they stand off everything a tram, bus or turning lorry sweeps (`sim/swept.ts`). Vehicles touching a pole: 23 → 2 and 19 → 2 at the two worst places. **Miss:** 279 signal heads have no free place and are not drawn.
+- **Vehicles vanishing in view:** 6 → 2, 15 → 3 and 4 → 0 at the three places measured (exact body shapes, `sim/obb.ts`). At Klárov in a flood, cars in the water: 22 → 1.
+- **Waiting people (your point):** they wait and cross within the zebra, and nobody waits on the join of its two halves. People on a refuge that lies on the tram track walk on.
+- **U-turns (your point):** only cars, only on wide streets without tracks, never at junctions. **Trade-off:** cars caught at a closure in a narrow street fade out after 45 s, since they may not turn round.
+- **Národní trams:** the mean stand fell from 87 s to 17 s. The cause was a tram and a person on a refuge waiting for each other. Republiky: mean 26 s, longest 82 s.
+- **Fire engines on every side** (`traffic/sides.ts`): one stand per facade with a street within 25 m, up to three more. **Overtaking** (`traffic/overtake.ts`): on the tram track, or in the oncoming lane when it is clear with a 4 s margin. **Miss:** units still arrive later than their estimated travel time. At one fire the first was due after 159 s and came after 220 s; at Republiky due after 89 s, there after 179 s.
+
+**Part 5, floods over time** (4a99753)
+- Pick a flood by its peak (Q5 to 2002) and it runs its course in game time: 12 h warning, 48 h rise, 24 h peak, 72 h fall, 24 h clearing up (`events/flood-course.ts`; the shape is an estimate after June 2013). The card shows the discharge as a small chart, and buttons skip 12, 24 or 48 h. The slider is under "advanced".
+- The mobile barriers go up in 24 sections, lowest streets first, about 40 h in all (`data/flood-sections.ts`). A section the water reaches first is given up and its streets flood. They come down in reverse as the water falls.
+- Run through in the app at Q100: 24 of 24 sections stood in time, 318 roads closed at the peak, and 0 flood closures were left at the end. 13,166 residents left first (31,056 for 2002; census residents of the buildings the water would reach without barriers).
+- Metro: trains run through shut stations without stopping. The whole network closes at the 2002 discharge, or when a late section lets water into a station; buses then follow the lines.
+- **Simplified:** which section protects a street is "the nearest one", because the model only knows all barriers or none. Leaving residents walk off to somewhere 120–260 m away, not to a real shelter.
+- **Not done:** trucks at the barrier sections (only crews of five), the mud tint after the water.
+
+**Part 6, random disasters**
+- Off by default, in the Disasters drawer: rare, normal or often (about 2, 5 or 12 per game day, game settings and not real frequencies), and a tick per kind. Floods and city events only when ticked. They happen near the view, at most four events at once, and the setting stays in this browser.
+- Checked in the app at 16×: 6 started in about 50 s.
+
+**Part 7, soak, performance, file sizes**
+Soak at 17:00, 4×, 1 real minute per place (the baseline used 2.5, so compare rates, not totals); one run. "In view" counts what a viewer could see.
+
+| Place | stuck 60 s / 120 s | sideways in view | through parked in view | through pole in view | gone in view |
+|---|---|---|---|---|---|
+| Václavské náměstí | 4 / 0 | 0 | 2 | 0 | 0 |
+| Národní | 26 / 0 | 1 | 1 | 0 | 7 |
+| Karlovo náměstí | 3 / 0 | 2 | 0 | 1 | 6 |
+| Náměstí Republiky | 3 / 0 | 5 | 4 | 0 | 13 |
+| Klárov | 5 / 0 | 3 | 0 | 0 | 5 |
+| Malostranské náměstí | 2 / 1 | 2 | 0 | 0 | 3 |
+| Národní, with a fire | 6 / 4 | 3 | 0 | 0 | 11 |
+| Náměstí Republiky, with a fire | 13 / 10 | 1 | 0 | 1 | 21 |
+| Klárov, Q100 flood | 0 / 0 | 11 | 2 | 0 | 8 |
+| Malostranské náměstí, Q100 flood | 0 / 0 | 3 | 1 | 0 | 3 |
+
+Against the targets of Part 0:
+- **Met:** stuck over 2 minutes under 1 % (1 of about 980 vehicles) on an ordinary day; no pop-ins or pop-outs (also 0 in the e2e pan tests).
+- **Missed:** with a fire, 14 of about 260 vehicles were stuck over 2 minutes (5 %). Sideways, through-parked and vanishing in view are far fewer but not 0; about 34 vehicles faded in view in 6 minutes. In the flood, 9 cars drove into water (3 in view).
+- The soak printed 200–400 "pop-ins" at the first place of every run, in earlier rounds too. That was the counter: on its first frame everything on screen counted as new. Fixed after this run.
+
+Performance (Intel UHD 630, Medium, 25 views, on a paused city as in earlier runs): frame mean of means 24.3 ms (24.0 before), at most 314 draws (budget 500), sim tick mean 6.35 ms (5.53 before; runs vary about ±30 %). **Miss:** 3 views over 8 ms: overview 19.1 (the first view, still loading), seifertova 9.1, parizska-near 9.0. With the city running and a flood: 7.4 ms at Václavské náměstí and 12.7 ms at the Lesser Town bridge tower; with a fire 8.0 and 16.3 ms. The bridge tower is over budget.
+
+**Found by this:** starting a Q100 flood froze the simulation for 1.9 s, because every tram and bus line was compared with every closed street. Now only streets whose state changed are touched, and only lines near a new closure are compared (`transit/segment-grid.ts`, `traffic/flooded.ts`): longest tick 150 ms at the start, no spike while the water rises.
+
+Split: `vehicles.ts` (488 → 253, `sense.ts`), `transit/index.ts` (450 → 344, `report.ts`), `app.ts` (513 → 433, `app-handle.ts`, `flight-watch.ts`), `scenes.ts` (474 → 435, `scene-report.ts`).
+
+## Open
+
+1. Sim tick over 8 ms at the Lesser Town bridge tower with the city running (12.7–16.3 ms).
+2. Vehicles stuck over 2 minutes round a fire (5 %), and the ones still fading in view.
+3. Units later than their estimate; 279 signal heads without a place.
+4. Barrier trucks and the mud tint after a flood.
+5. Zig-zags in the tram shapes (245, mostly under 2 m): needs smoothing in the pipeline.
+6. Files still over 400 lines: `terrain-steps.ts` 543, `traffic/index.ts` 475, `window.ts` 454, `links.ts` 454, `scenes.ts` 435, `app.ts` 433, `obstacles.ts` 430, `parking.ts` 421, `fire-layer.ts` 416, `agent-layer.ts` 412.
 
 ## Debugging: what to do better next time
 
@@ -76,3 +128,5 @@ Two bugs found on the way:
 6. **Read every CI log for `retry #`**, not just the run status (kept from M6). This round it caught two more flaky tests in the content e2e: a test waiting on the transient street-art toast (84031b4), and a real race where a landmark opened from search fell back to "Building" while its tile loaded (0ace75f). Both had been hidden behind green runs that passed only on retry.
 7. **Suspect the render before the data.** For the portal climbs I first checked every shape vertex in the data (all right) before tracing one tram through the render interpolation, where the cause was. Rule: when the sim's own position is right and the picture is wrong, trace one agent frame by frame on the main thread first (`agent:<id>` gives its trip and section).
 8. **Test what the stage writes, not only what it computes.** The `level` rule passed its pytest and failed in CI, because a numpy count could not be written as JSON. Stage tests now `json.dumps` the stats.
+9. **Look at the longest tick, not only the mean.** The 1.9 s freeze at the start of a flood most likely dates from M6 (that code had not changed): the mean tick looked fine, and only the maximum in the scenario perf run gave it away. `npm run perf -- --scen fire|flood` now exists; run it for every new event.
+10. **Check whether a file exists before writing a test with that name.** I overwrote `keep-clear.test.ts` with a new test; only the falling test count showed it (restored from git).

@@ -746,3 +746,26 @@ Track whether that actually happens.
 - Helped: the user's hint pointed straight at the lane-collapse at bends; the `why` codes per queue head (oppwait.mjs) measured it.
 - Hurt / missing: single-seed grid tests cannot show a left-turn change; a probe and a build sharing `dist` crash the page.
 - Setup change proposed: none new (the `sim-system` debug-query note from 2026-12-21 is still unapplied: auto mode blocks skill edits).
+
+### 2026-12-22 — M6b — third round: Klementinum passage, narrow tram street, firefighters
+- Outcome: done — the user's three points fixed, firefighters and work light added (`docs/M6b_REPORT.md`, "Third round").
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: `simQuery('ped-near')`, `__praha.agentsNear`, pack stats
+- Rework: n/a
+- Helped: new point queries (`ped-near`, `agentsNear`) showed the data fault at once
+- Hurt / missing: n/a
+- Setup change proposed: none
+
+### 2026-12-22 — M6b — fourth round and Parts 5–7: poles, U-turns, engines, floods over time, random disasters, soak
+- Outcome: done, with misses listed in the report ("Open").
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): 60; large reads avoided via: `simQuery` rows (`units`, `flood`, `closures`), soak JSON rows, scratch probes
+- Rework:
+  - Overwrote the existing `keep-clear.test.ts`; noticed from the falling test count, restored from git.
+  - Unit tests run next to a browser probe timed out (4 false failures).
+  - "Barriers up at once" left sections marked as lost; the unit test caught it.
+- Helped: the scenario perf run found a 1.9 s freeze that the mean tick hid; unit tests of the flood course before the browser.
+- Hurt / missing: one soak run per setting is still too few to judge small changes; soak runs one place at a time (about 80 s each).
+- Setup change proposed: none applied to skills (auto mode blocks skill edits); `--scen fire|flood` added to the perf script and `docs/M6b_REPORT.md` lessons 9–10.

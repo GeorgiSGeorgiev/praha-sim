@@ -136,6 +136,30 @@ Measured with the real simulation in Node (`tests/e2e/tools/watch.ts` for street
 | Zig-zags in tram shapes | 245 | 10 (7 of them near 1170–1420, -1220 to -1325) |
 | Longest source file | 543 lines | 449 lines |
 
+## Sixth round: every disaster with a crew, an order of work and an end (2026-12-22)
+
+| Your point | Now |
+|---|---|
+| The line on the ground, stiff crew | It was the hose. It bends over the ground, the crew braces and moves, and water leaves the hose's nozzle too. A firefighter stands on the ladder where its jet starts |
+| Police hit the engine; the trapped car vanished | Units keep a guard distance to each other (1 overlap over 9 fires, 17 before). Trapped cars wait or are waved through (10 vanished in view, 49 before) |
+| Burst water main | Water spreads, people keep out, the street closes. A digger opens a pit, the pipe is mended, the pit filled, a second crew lays asphalt, the street opens. Cars caught inside drive out within 30 s (6 places) |
+| Outage | The whole district goes dark: windows, street and shop lights. A few windows keep a weak candle light |
+| Crash | Always two vehicles: the one behind, ahead or oncoming hits the clicked one, both dent at the contact. Police, a tow truck for the first car, a second for the other |
+| Flood: people in the water | They walk out or go indoors: 1027 people in the water at six places, 89 a minute later (one game hour) |
+| Flood barriers | Drawn as aluminium panels with posts; also when the discharge is set by hand |
+| Marathon | Fences along the course, runners, cheering fans behind the fences, an arch at the start |
+| Demonstration | A crowd before a stage, speakers with loudhailers, flags, signs with (invented, neutral) messages |
+| Tram breakdown | After about 20 s a yellow recovery tram backs up, couples and pulls it away; the track opens as they set off. 6 of 6 places, 62-146 s in all |
+
+Measured on the UHD 630 at 1280 x 720: the demonstration costs 48.5 to 45.6 fps and 3 draws, the marathon 50.5 to 44.9 fps and 4 draws; the sim tick stays at 4.3-7.0 ms on average. Fire units arrive as before: 28 of 30 on site within 540 s at six fires with the old and the new code, on average after 302 and 292 s.
+
+Misses:
+- Crash: at 1 of 9 places no second vehicle was near, so nothing happened; at 1 a tram stood on the spot and the wreck faded instead of being towed.
+- The fixed flood walls (not the mobile barriers) are still not drawn.
+- In the water a minute after a flood starts: 89 of the 1027, still on their way out.
+- Fire engines still clip the corners of waiting cars (137 overlaps over 9 fires, 128 before).
+- Times of the crews, the look of the recovery tram and of the works vehicles are estimates.
+
 ## Open
 
 1. Sim tick over 8 ms with the city running in three dense views: Old Town Hall tower 11.0, Národní 9.7, bridge tower 8.6 ms (browser). The traffic, people and light changes of this round did not add to it at Národní and the bridge tower (Node: 8.65 → 8.62, 5.93 → 5.54 ms) and cost about 1 ms at the Old Town Hall tower (7.18 → 8.36).
@@ -159,3 +183,4 @@ Measured with the real simulation in Node (`tests/e2e/tools/watch.ts` for street
 11. **A green run can hide a retry (again).** The last push was green with the fire e2e passing only on its second try: it read the main thread's event list once, right after the worker said the fire was out. Wait on the state you assert, not on a neighbour of it.
 12. **Compare old and new code in the same benchmark before blaming a change.** The browser tick looked 2 ms worse; the old sources run through the same Node benchmark showed no change at two of three places.
 13. **Measure an estimate against what it is used for.** Raising the units' estimate only made them set off later, so they stayed just as late. The fault was the moment they left.
+14. **Aim the camera at the thing, then check it is there.** The first flood pictures of the sixth round looked at a street that stays dry, and the first count of people used a wrong filter and gave 0. A count in Node against the water cells settled it in a minute.

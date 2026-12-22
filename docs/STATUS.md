@@ -8,7 +8,8 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 - Part 6: random disasters, off by default (`events/random.ts`, `data/random-setting.ts`, `ui/RandomDisasters.tsx`).
 - Part 7: soak and perf in the report; the 1.9 s freeze at the start of a flood fixed (`transit/segment-grid.ts`); modules split.
 - Fifth round (open list + user points): lights per movement with arrow stages from OSM turn lanes (`traffic/{movements,signal-stages,lanes0}.ts`), trams on a service clock (`transit/service-clock.ts`), waiting groups (`peds/waiting.ts`), marks on the road (`render/roads/road-marks.ts`), fires (`fx/ladder-layer.ts`, `traffic/{stands,sides,call-scenes}.ts`), barrier lorries (`events/barrier-trucks.ts`), mud (`fx/mud-layer.ts`).
-- Misses: "Open" in the report (tick 8.6–11 ms in three dense views with the city running, nine files at 400–449 lines).
+- Sixth round (disasters with crews): crashes of two with tow trucks (`traffic/{impact,scene-crash,load}.ts`), street works (`events/water-main.ts`, `fx/works-layer.ts`), dark districts (`fx/power.ts`), recovery tram (`transit/recovery.ts`), race and rally (`events/course.ts`, `fx/crowd-*.ts`), people leaving the water (`peds/closed.ts`).
+- Misses: "Open" and "Sixth round" in the report (tick 8.6–11 ms in three dense views with the city running, nine files at 400–449 lines).
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
@@ -19,7 +20,7 @@ Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with b
 - Parts 1–4: closures (`sim/closures.ts`), dispatch by travel time, corridor, fire (`fire.bin.gz`, `events/fire*.ts`, `fx/fire-layer.ts`).
 - Part 5: flood stage `12_flood` (`pipeline/prague_pipeline/flood/`, `flood.bin.gz`), runtime `events/flood.ts`, `flood-metro.ts`, `traffic/flooded.ts`, water as merged row runs (`fx/flood-layer.ts`, ~1 ms at Q100), `ui/FloodControl.tsx`.
 - Part 6: outage (dark signals, officers: `events/outage.ts`, `traffic/signals.ts`), tram breakdown (`transit/breakdown.ts`), water main (`events/water-main.ts`, `fx/puddle-layer.ts`), marathon/demonstration (`events/city-events.ts`, `pack/sim_events.py` → `city_events.json`), `ui/EventsPanel.tsx`.
-- Open from M6: flood pumping; DPP/PVK vans; runners on the street; buses at closures; free-flow dispatch; no soot on landmarks.
+- Open from M6: flood pumping; fixed flood walls not drawn; buses at closures; free-flow dispatch; no soot on landmarks.
 
 ## M5 — Logistics (done; `docs/M5_REPORT.md`)
 Truck violation stopped within 8 agent minutes (e2e). Open from M5: calibration 44 % (target 70 %), bus lanes, seed-fragile scenario tests, M4 carry-overs (see M5_REPORT).

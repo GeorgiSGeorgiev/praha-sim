@@ -782,3 +782,16 @@ Track whether that actually happens.
 - Helped: running the real simulation in Node in three processes (about a minute per check) instead of the browser; `watch.ts` counts each fault per place.
 - Hurt / missing: a pipeline change makes CI rebuild all data (10 min) before the web tests start.
 - Setup change proposed: none
+
+### 2026-12-22 — M6b — sixth round: disasters with crews, race, rally, recovery tram
+- Outcome: done, with misses listed in the report ("Sixth round")
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: `simQuery`, Node probes on the real simulation
+- Rework:
+  - Tow trucks first queued behind the police car; they now come on the other side or back up from ahead.
+  - A car stayed in the pit twice: first a parked one, then one stopped by the closure of its next link.
+  - The rally first faced a kiosk; the crowd now stands along the square's long axis.
+- Helped: Node probes at 6-9 places in three processes; one contact sheet per scene.
+- Hurt / missing: probes with a wrong place or filter looked like results (report, lesson 14).
+- Setup change proposed: none

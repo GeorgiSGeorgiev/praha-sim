@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { capitalizeFirst } from './text';
 import { lang, t, type I18nKey } from '../i18n';
 import type { BuildingAttrs, Catalog } from '../data/catalog';
-import { builtText, loadContent, pick, type Content } from '../data/content';
+import { builtText, pick, type Content } from '../data/content';
 import { isFound } from '../data/found';
 import type { Selection } from '../render/picking';
 import { eraName, yearText } from './EraInfo';
@@ -22,6 +22,8 @@ interface Districts {
 }
 
 interface Props {
+  /** The curated places, loaded by the app: a place's card has its name from the first draw. */
+  content: Content | null;
   selection: Selection;
   useClass: number | null;
   catalog: Catalog;
@@ -58,11 +60,10 @@ function Fold({
   );
 }
 
-export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Props) {
+export function InfoPanel({ selection, content, useClass, catalog, onClose, onFire }: Props) {
   const [rec, setRec] = useState<BuildingAttrs | null>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
-  const [content, setContent] = useState<Content | null>(null);
   const [open, setOpen] = useState<Set<FoldId>>(new Set());
   const [fired, setFired] = useState(-1);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -79,7 +80,6 @@ export function InfoPanel({ selection, useClass, catalog, onClose, onFire }: Pro
     };
   }, [selection.tx, selection.tz, selection.id]);
   useEffect(() => {
-    void loadContent(catalog).then(setContent);
     catalog.global<Codes>('codes').then(setCodes);
     catalog.global<Districts>('districts').then((d) => {
       const m = new Map<string, string>();

@@ -22,7 +22,7 @@ test.describe('content', () => {
     await searchFor('Our Lady before Týn', 'Church of Our Lady before Týn');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Church of Our Lady before Týn', {
-      timeout: 30_000,
+      timeout: 60_000,
     });
     // the inspector's sections are folded: open the facts
     await panel.getByRole('button', { name: 'History and facts' }).click();

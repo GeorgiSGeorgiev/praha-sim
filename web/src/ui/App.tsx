@@ -213,6 +213,7 @@ export function App({ state, tier }: Props) {
         {app && st.catalog && selection && (
           <InfoPanel
             selection={selection}
+            content={content}
             useClass={useClass}
             catalog={st.catalog}
             onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}

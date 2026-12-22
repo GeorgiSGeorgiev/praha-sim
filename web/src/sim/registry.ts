@@ -2,6 +2,7 @@
 // events → environment → stats. Systems are added here as the milestones build them.
 import { FireSystem } from './events/fire';
 import { FloodSystem } from './events/flood';
+import { RandomDisasters } from './events/random';
 import { OutageSystem } from './events/outage';
 import { WaterMainSystem } from './events/water-main';
 import { CityEventSystem } from './events/city-events';
@@ -17,7 +18,7 @@ export function createSystems(): SimSystem[] {
   const peds = new PedSystem();
   const transit = new TransitSystem();
   traffic.transitData = () => transit.data;
-  return [
+  const systems: SimSystem[] = [
     transit,
     traffic,
     peds,
@@ -26,7 +27,11 @@ export function createSystems(): SimSystem[] {
     new OutageSystem(),
     new WaterMainSystem(),
     new CityEventSystem(),
+    new RandomDisasters((w, cmd) => {
+      for (const s of systems) s.onCommand?.(w, cmd);
+    }),
     new LightsSystem(traffic, peds, transit),
     new AnomalySystem(traffic),
   ];
+  return systems;
 }

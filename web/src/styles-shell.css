@@ -611,3 +611,20 @@
 .flood .advanced {
   margin: 8px 0;
 }
+
+.random {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #ffffff22);
+}
+.random .speeds {
+  margin: 6px 0;
+}
+.random fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

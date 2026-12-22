@@ -212,7 +212,9 @@ export type MainToSim =
   /** A water main bursts under the street nearest (x, z); repairS (game s) shortens it for tests. */
   | { t: 'waterMain'; x: number; z: number; repairS?: number }
   /** A city event from events_calendar.yaml (the marathon's closures, a demonstration); end: called off. */
-  | { t: 'cityEvent'; id: string; durationS?: number; end?: boolean };
+  | { t: 'cityEvent'; id: string; durationS?: number; end?: boolean }
+  /** Random disasters (events/random.ts): expected number per game day (0: off) and which kinds. */
+  | { t: 'random'; perDay: number; kinds: readonly string[] };
 
 export interface SimStats {
   tick: number;

@@ -1,16 +1,17 @@
 // The Disasters drawer (M6b Part 3): a compact grid of disaster kinds. A kind with a place enters the
 // place mode (a click on the map, or Enter for the view centre); the city events start at once; the
-// flood opens its scenario card here. More sections (random disasters, Part 6) join DISASTER_SECTIONS.
+// flood opens its scenario card here. More sections (random disasters) join DISASTER_SECTIONS.
 import type { ComponentType } from 'preact';
 import { useState } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import { FloodControl } from './FloodControl';
 import { Icon, type IconName } from './icons';
 import { PLACE, type PlaceKind } from './place-mode';
+import { RandomDisasters } from './RandomDisasters';
 import type { ShellCtx } from './tools';
 
-/** Further sections of the drawer, in order (e.g. random disasters). */
-export const DISASTER_SECTIONS: ComponentType<{ ctx: ShellCtx }>[] = [];
+/** Further sections of the drawer, in order. */
+export const DISASTER_SECTIONS: ComponentType<{ ctx: ShellCtx }>[] = [RandomDisasters];
 
 interface Now {
   icon: IconName;

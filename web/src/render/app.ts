@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Catalog } from '../data/catalog';
 import { GameClock, pragueParts, type Speed } from '../core/clock';
 import { sunAt, type SunState } from '../core/sun';
+import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason, type Season } from '../core/season';
 import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
 import type { Tier } from '../core/tier';
@@ -209,6 +210,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     o.visible = v;
   });
   // road edits reach the car network in the sim worker (sim/data/edit-network.ts)
+  const random = loadRandom();
+  if (random.on) agents.sim.post(randomCommand(random));
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);

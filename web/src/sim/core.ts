@@ -96,6 +96,12 @@ export class SimCore {
         const [x, z, r] = msg.what.slice(11).split(',').map(Number);
         return [{ t: 'query', id: msg.id, result: tr?.linksNear?.(x!, z!, r ?? 20) ?? null }];
       }
+      if (msg.what.startsWith('ped-near:')) {
+        const pd = this.systems.find((s) => s.name === 'peds') as
+          { edgesNear?: (x: number, z: number, r: number) => unknown } | undefined;
+        const [x, z, r] = msg.what.slice(9).split(',').map(Number);
+        return [{ t: 'query', id: msg.id, result: pd?.edgesNear?.(x!, z!, r ?? 20) ?? null }];
+      }
       if (msg.what.startsWith('agent:')) {
         const tr = this.systems.find((s) => s.name === 'transit') as
           { agentInfo?: (w: SimWorld, id: number) => unknown } | undefined;

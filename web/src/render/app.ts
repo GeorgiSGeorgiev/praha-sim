@@ -13,6 +13,7 @@ import { Agents } from './agents';
 import { FireLayer } from './fx/fire-layer';
 import { ScaffoldLayer } from './fx/scaffold-layer';
 import { SprayLayer } from './fx/spray-layer';
+import { FireCrews } from './fx/fire-crews';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
 import { CrossingsLayer } from './roads/crossings';
@@ -302,6 +303,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   tiles.onShadowsChanged = () => env.invalidateShadows();
   const fireLayer = new FireLayer(scene, tiles);
   const sprayLayer = new SprayLayer(scene, tiles, agents.sim);
+  const fireCrews = new FireCrews(scene, sprayLayer);
   const scaffoldLayer = new ScaffoldLayer(scene, tiles);
   const puddleLayer = new PuddleLayer(scene, tiles);
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
@@ -340,6 +342,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     sprayLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
+    fireCrews.update();
     scaffoldLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     floodLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
@@ -475,6 +478,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       agents.dispose();
       fireLayer.dispose();
       sprayLayer.dispose();
+      fireCrews.dispose();
       scaffoldLayer.dispose();
       floodLayer.dispose();
       puddleLayer.dispose();

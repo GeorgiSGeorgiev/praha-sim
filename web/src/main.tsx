@@ -97,6 +97,17 @@ async function start(): Promise<void> {
       eventsRev: app.agents.sim.eventsRev,
     }),
     simQuery: (what: string) => app.agents.sim.query(what),
+    // drawn agents within r of x, z as interpolated this frame: [slot, kind, flags, x, y, z] (tools)
+    agentsNear: (x: number, z: number, r: number) => {
+      const s = app.agents.sim;
+      const out: number[][] = [];
+      for (let i = 0; i < s.n; i++) {
+        const o = i * 4;
+        if (s.kind[i] && Math.hypot(s.pos[o]! - x, s.pos[o + 2]! - z) < r)
+          out.push([i, s.kind[i]!, s.flags[i]!, s.pos[o]!, s.pos[o + 1]!, s.pos[o + 2]!]);
+      }
+      return out;
+    },
     // a fire in building id, or the one nearest (x, z) (M6); repairS shortens the repair (tests)
     fire: (o: { id?: number; x?: number; z?: number; repairS?: number }) =>
       app.agents.sim.post({ t: 'fire', ...o }),

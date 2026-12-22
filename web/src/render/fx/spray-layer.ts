@@ -12,9 +12,10 @@ import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
 
 /** Jets drawn at once and droplets per jet: ≤ 10 × 48 = 480 particles. */
-const MAX_JETS = 10;
+export const MAX_JETS = 10;
 const DROPS = 48;
 const CAP = MAX_JETS * DROPS;
+export const CREW_STRIDE = 8;
 /** Strength eases towards its target at this rate (1/s). */
 const EASE = 1.5;
 /** The monitor on a pumper's roof (m over the ground), and the reach of a jet (m; estimate). */
@@ -99,6 +100,12 @@ export class SprayLayer {
   private readonly jets: (Jet | null)[] = new Array<Jet | null>(MAX_JETS).fill(null);
   private rev = -1;
   private readonly aim = new Float64Array(3);
+  /**
+   * Per drawn jet this frame, for the crews (fire-crews.ts): unit x, y, z, aim x, z, strength, kind,
+   * unit heading; `crewN` of them.
+   */
+  readonly crew = new Float32Array(MAX_JETS * CREW_STRIDE);
+  crewN = 0;
 
   constructor(
     scene: THREE.Scene,
@@ -137,6 +144,7 @@ export class SprayLayer {
       this.apply(events);
     }
     let last = -1;
+    this.crewN = 0;
     const k = 1 - Math.exp(-EASE * dt);
     const t = now / 1000;
     this.time.value = t % 3600;
@@ -236,6 +244,15 @@ export class SprayLayer {
       ny = uy + MONITOR_M;
       ty = uy + Math.min(jet.height * 0.55, 3 + REACH_M * 0.3);
     }
+    const c = this.crewN++ * CREW_STRIDE;
+    this.crew[c] = ux;
+    this.crew[c + 1] = uy;
+    this.crew[c + 2] = uz;
+    this.crew[c + 3] = ax;
+    this.crew[c + 4] = az;
+    this.crew[c + 5] = jet.cur;
+    this.crew[c + 6] = jet.kind;
+    this.crew[c + 7] = p[o + 3]!;
     for (let i = j * DROPS; i < (j + 1) * DROPS; i++) {
       this.from[i * 4] = nx;
       this.from[i * 4 + 1] = ny;

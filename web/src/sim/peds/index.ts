@@ -55,6 +55,39 @@ export class PedSystem extends PedPopulate implements SimSystem {
     this.closed = new ClosedWalks(d, L, this.spots);
   }
 
+  /**
+   * Walking edges with a vertex within r of x,z (tools: why people walk somewhere): rows of
+   * [edge, type, side offset, width, walkFlags, edgeFlags, first x, z, last x, z, signal controller or -1].
+   */
+  edgesNear(x: number, z: number, r: number): number[][] {
+    const d = this.data;
+    if (!d) return [];
+    const n = d.net;
+    const out: number[][] = [];
+    for (let e = 0; e < n.edgeFrom.length; e++) {
+      const a = n.vertStart[e]!;
+      const b = n.vertStart[e + 1]!;
+      for (let k = a; k < b; k++)
+        if (Math.hypot(n.vx[k]! - x, n.vz[k]! - z) < r) {
+          out.push([
+            e,
+            n.edgeCls[e]!,
+            d.side[e]!,
+            d.width[e]!,
+            d.walkFlags[e]!,
+            n.edgeFlags[e]!,
+            n.vx[a]!,
+            n.vz[a]!,
+            n.vx[b - 1]!,
+            n.vz[b - 1]!,
+            this.xsig ? this.xsig.ctrl[e]! : -1,
+          ]);
+          break;
+        }
+    }
+    return out;
+  }
+
   /** Walkways shut by closures (fire, flood: closed.ts). */
   private closed: ClosedWalks | null = null;
 

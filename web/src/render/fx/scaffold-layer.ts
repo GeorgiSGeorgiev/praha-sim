@@ -22,6 +22,9 @@ const TUBE_M = 0.06;
 const RISE = 0.08;
 /** Grown share eases at this rate (1/s). */
 const EASE = 0.8;
+/** The work light: on a pole this high, this far out from the scaffold's first corner (m). */
+const LAMP_POLE_M = 4.5;
+const LAMP_OUT_M = 2.5;
 
 interface Site {
   id: number;
@@ -34,10 +37,16 @@ interface Site {
   cur: number;
   /** Tubes laid out for this site (at full height). */
   tubes: number;
+  /** Where its work light stands (x, z) and the way it faces (yaw, towards the building). */
+  lx: number;
+  lz: number;
+  lyaw: number;
 }
 
 export class ScaffoldLayer {
   private readonly mesh: THREE.InstancedMesh;
+  /** Work-light heads: unlit warm white, so they read as lit by day and by night (1 draw). */
+  private readonly lamps: THREE.InstancedMesh;
   private readonly sites: (Site | null)[] = new Array<Site | null>(MAX_SITES).fill(null);
   /** Per tube at full height: centre x, y over the ground, z, length, yaw, upright (1) or level (0). */
   private readonly tube = new Float32Array(CAP * 6);
@@ -60,6 +69,13 @@ export class ScaffoldLayer {
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
+    const lg = new THREE.BoxGeometry(0.55, 0.4, 0.25);
+    this.lamps = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), MAX_SITES);
+    this.lamps.name = 'fx-work-light';
+    this.lamps.count = 0;
+    this.lamps.visible = false;
+    this.lamps.frustumCulled = false;
+    scene.add(this.lamps);
   }
 
   update(dt: number, events: readonly SimEvent[], rev: number): void {
@@ -69,6 +85,7 @@ export class ScaffoldLayer {
     }
     const k = 1 - Math.exp(-EASE * dt);
     let n = 0;
+    let nl = 0;
     let moved = false;
     for (let i = 0; i < MAX_SITES; i++) {
       const s = this.sites[i];
@@ -87,11 +104,15 @@ export class ScaffoldLayer {
         continue;
       }
       n = this.write(s, n);
+      if (n < CAP) n = this.light(s, n, nl++);
     }
     if (!moved && n === this.mesh.count) return;
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.lamps.count = nl;
+    this.lamps.visible = nl > 0;
+    this.lamps.instanceMatrix.needsUpdate = true;
   }
 
   /** Buildings under repair: up over the first RISE of it, down over the last. */
@@ -110,7 +131,19 @@ export class ScaffoldLayer {
         if (!s) {
           const slot = this.sites.indexOf(null);
           if (slot < 0) continue;
-          s = { id, slot, ring, height: it[j + 3]! || 12, y: NaN, target: 0, cur: 0, tubes: 0 };
+          s = {
+            id,
+            slot,
+            ring,
+            height: it[j + 3]! || 12,
+            y: NaN,
+            target: 0,
+            cur: 0,
+            tubes: 0,
+            lx: 0,
+            lz: 0,
+            lyaw: 0,
+          };
           this.sites[slot] = s;
           this.layout(s);
         }
@@ -154,6 +187,31 @@ export class ScaffoldLayer {
       }
     }
     s.tubes = t - s.slot * PER_SITE;
+    // the work light stands out from the middle of the first wall, facing it
+    const ex = r[2]! - r[0]!;
+    const ez = r[3]! - r[1]!;
+    const len = Math.hypot(ex, ez) || 1;
+    const out = OUT_M + LAMP_OUT_M;
+    s.lx = r[0]! + ex / 2 + (-ez / len) * out * sign;
+    s.lz = r[1]! + ez / 2 + (ex / len) * out * sign;
+    s.lyaw = Math.atan2(ez, ex);
+  }
+
+  /** Site s's work light: its pole (a tube, instance n) and its head (lamp instance k), grown with it. */
+  private light(s: Site, n: number, k: number): number {
+    const g = Math.min(1, s.cur * 3);
+    const h = LAMP_POLE_M * g;
+    this.e.set(0, -s.lyaw, 0);
+    this.q.setFromEuler(this.e);
+    this.p.set(s.lx, s.y + h / 2, s.lz);
+    this.s.set(TUBE_M * 1.5, Math.max(h, 0.01), TUBE_M * 1.5);
+    this.m.compose(this.p, this.q, this.s);
+    this.mesh.setMatrixAt(n, this.m);
+    this.p.set(s.lx, s.y + h + 0.2 * g, s.lz);
+    this.s.set(g, g, g);
+    this.m.compose(this.p, this.q, this.s);
+    this.lamps.setMatrixAt(k, this.m);
+    return n + 1;
   }
 
   private set(t: number, x: number, y: number, z: number, len: number, yaw: number, up: number): void {
@@ -188,5 +246,8 @@ export class ScaffoldLayer {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
+    this.lamps.removeFromParent();
+    this.lamps.geometry.dispose();
+    (this.lamps.material as THREE.Material).dispose();
   }
 }

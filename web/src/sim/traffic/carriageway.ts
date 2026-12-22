@@ -56,24 +56,22 @@ export function inCarriageway(net: NetworkData, L: Links, x: number, z: number, 
 }
 
 /**
- * Moves (out[0], out[1]) along (ux, uz) in 0.5 m steps, up to `maxM`, until it is off every
- * carriageway (with `margin`). False if it never is (the caller then draws nothing there).
+ * Moves (out[0], out[1]) along (ux, uz) in 0.5 m steps, up to `maxM`, until `free` holds there.
+ * False if it never does (the caller then draws nothing there).
  */
 export function stepOff(
-  net: NetworkData,
-  L: Links,
+  free: (x: number, z: number) => boolean,
   out: Float64Array,
   ux: number,
   uz: number,
   maxM: number,
-  margin: number,
 ): boolean {
   const x0 = out[0]!;
   const z0 = out[1]!;
   for (let d = 0; d <= maxM; d += 0.5) {
     const x = x0 + ux * d;
     const z = z0 + uz * d;
-    if (!inCarriageway(net, L, x, z, margin)) {
+    if (free(x, z)) {
       out[0] = x;
       out[1] = z;
       return true;

@@ -63,7 +63,7 @@ export class TrafficSystem implements SimSystem {
   get junctionData(): Junctions | null {
     return this.junctions;
   }
-  private path: TurnPath | null = null;
+  path: TurnPath | null = null;
   private window: TrafficWindow | null = null;
   private owner = 0;
   /** The world during parkingTick (for the launch callback, which must not be a per-tick closure). */

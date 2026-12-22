@@ -60,6 +60,16 @@ export class TurnPath {
     return this.rOut[l]!;
   }
 
+  /** Metres before link l's end node that the turn off it covers. */
+  turnIn(l: number): number {
+    return this.rIn[l]!;
+  }
+
+  /** The lane on `next` that a vehicle in `lane` of link l takes. */
+  laneInto(l: number, next: number, lane: number): number {
+    return targetLane(this.net, this.L, this.J, l, next, lane);
+  }
+
   /** Lateral offset of `lane` on link l (lanes beyond the link's count use its outermost lane). */
   laneLat(l: number, lane: number): number {
     return this.L.offset0[l]! + Math.min(lane, this.L.lanes[l]! - 1) * LANE_W;

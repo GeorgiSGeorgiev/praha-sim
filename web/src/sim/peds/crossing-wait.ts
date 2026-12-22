@@ -1,7 +1,8 @@
 // When people wait to cross, and where they stand while they do (peds/index.ts decides it at the
 // waiting spot, a step before the kerb, so they stand still there instead of pacing to the kerb and
 // back, user 2026-12-10).
-import { PF_PRIORITY, type PedData } from '../data/peds';
+import { PF_PRIORITY, WALK, type PedData } from '../data/peds';
+import type { Links } from '../traffic/links';
 import type { SimWorld } from '../world';
 import type { CrossingSignals } from './crossing-signals';
 import { shared } from './make-room';
@@ -19,6 +20,20 @@ const CROSS_MAX_WAIT_S = 25;
 const TRAM_CLEAR_M = 30;
 /** … unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
 const TRAM_MAX_WAIT_S = 60;
+/**
+ * … and at a signalled crossing showing green only one this close (m): its body stands on the crossing.
+ * The trams across it have red then: people waited out their green for a tram standing at its own
+ * light, and the next one, for minutes (Karlova, user 2026-12-22).
+ */
+const TRAM_ON_M = 7;
+/** People waiting stand in up to this much of depth behind the first row (m), each at a place of their own. */
+const ROWS_M = 2.5;
+/** The width of a crossing people keep to, as drawn (render/roads/crossings.ts), less a margin (m). */
+const ZEBRA_MIN_M = 2.5;
+const ZEBRA_MAX_M = 4;
+const ZEBRA_MARGIN_M = 0.8;
+/** People head for the zebra over the last metres of a walkway without a side of its own (m). */
+export const APPROACH_M = 9;
 /**
  * A car that has waited for people in its way PRESS_AFTER_S asks for room (traffic/vehicles.ts), and
  * nobody else steps onto a crossing within CROSS_CLEAR_M of it until it has passed (a steady stream
@@ -53,6 +68,52 @@ function hash01(a: number, b: number): number {
 }
 
 /**
+ * The crossing that goes on from the end of crossing link n (a crossing drawn in two halves that meet
+ * on the road), or -1.
+ */
+function onward(d: PedData, L: Links, n: number): number {
+  const node = L.to[n]!;
+  for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
+    const m = L.outList[k]!;
+    if (m !== (n ^ 1) && d.net.edgeCls[m >> 1] === WALK.crossing) return m;
+  }
+  return -1;
+}
+
+/**
+ * Whether person i, on link l, must stop before link n: only before a crossing, and not in the middle
+ * of the road, on the first half of one whose second half has the same lights (people waited there).
+ */
+export function holdBefore(
+  w: SimWorld,
+  P: Walkers,
+  d: PedData,
+  L: Links,
+  xsig: CrossingSignals | null,
+  i: number,
+  l: number,
+  n: number,
+): boolean {
+  if (d.net.edgeCls[n >> 1] !== WALK.crossing) return false;
+  if (d.net.edgeCls[l >> 1] === WALK.crossing && (!xsig || xsig.ctrl[l >> 1] === xsig.ctrl[n >> 1]))
+    return false;
+  if (mustWait(w, P, d, xsig, i, n >> 1)) return true;
+  // (a tram, or a car standing, on its second half: the whole crossing must be free)
+  const m = onward(d, L, n);
+  if (m < 0 || P.waitT[i]! >= TRAM_MAX_WAIT_S) return false;
+  const green = xsig !== null && xsig.ctrl[m >> 1]! >= 0;
+  return (
+    vehicleAtCrossing(w, d, m >> 1, green ? TRAM_ON_M : TRAM_CLEAR_M, true) ||
+    vehicleAtCrossing(w, d, m >> 1, ON_CROSSING_M, false)
+  );
+}
+
+/** Lateral position (m) within the drawn zebra of a crossing `width` m wide, from the share `off`. */
+export function zebraLat(off: number, width: number): number {
+  return off * (Math.min(ZEBRA_MAX_M, Math.max(ZEBRA_MIN_M, width)) - ZEBRA_MARGIN_M);
+}
+
+/**
  * Whether person i must wait before crossing edge ce: at a signalled one for green; never in front of
  * a tram; on a zebra they walk on (cars give way) unless they are one who lets cars pass; elsewhere
  * they wait while a vehicle is near it (then cross anyway after a while: the cars stop).
@@ -76,10 +137,12 @@ export function mustWait(
   const blocker = nudge > 0 && w.tick - nudge <= BLOCKER_TICKS;
   if (blocker && shared(d.net.edgeCls[P.link[i]! >> 1]!))
     return vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true);
+  // at a green light only a tram on the crossing itself holds them
+  const tramM = xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce) ? TRAM_ON_M : TRAM_CLEAR_M;
   return (
     (!blocker && pressingAtCrossing(w, d, ce)) ||
     (P.waitT[i]! < TRAM_MAX_WAIT_S &&
-      (vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true) ||
+      (vehicleAtCrossing(w, d, ce, tramM, true) ||
         // a car standing on the crossing itself (queued over it): nobody walks through it
         vehicleAtCrossing(w, d, ce, ON_CROSSING_M, false))) ||
     ((!zebra || patient) &&
@@ -94,9 +157,10 @@ export function mustWait(
  * back while a vehicle finds them in its way (a tram passing a narrow island: stepping sideways put
  * them in the car lane).
  */
-export function waitBack(w: SimWorld, P: Walkers, i: number): number {
+export function waitBack(w: SimWorld, P: Walkers, i: number, zebra: boolean): number {
   const nudge = w.agents.nudge[P.slot[i]!]!;
-  return WAIT_BACK_M + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
+  const row = zebra ? hash01(w.agents.id[P.slot[i]!]!, 7) * ROWS_M : 0;
+  return WAIT_BACK_M + row + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
 }
 
 /**

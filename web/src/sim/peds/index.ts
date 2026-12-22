@@ -15,7 +15,7 @@ import { follow, Walkers } from './walkers';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
-import { mustWait, STEP_BACK_V, waitBack } from './crossing-wait';
+import { APPROACH_M, holdBefore, STEP_BACK_V, waitBack, zebraLat } from './crossing-wait';
 import { PedSpots } from './spots';
 import { ClosedWalks } from './closed';
 import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
@@ -53,7 +53,14 @@ export class PedSystem extends PedPopulate implements SimSystem {
     this.list = new Int32Array(L.n);
     this.spots = new PedSpots(d, L);
     this.closed = new ClosedWalks(d, L, this.spots);
+    this.toZebra = new Uint8Array(L.n);
+    for (let l = 0; l < L.n; l++)
+      for (let k = L.outStart[L.to[l]!]!; k < L.outStart[L.to[l]! + 1]!; k++)
+        if (d.net.edgeCls[L.outList[k]! >> 1] === WALK.crossing) this.toZebra[l] = 1;
   }
+
+  /** Per link: a crossing leaves its end node. */
+  private toZebra = new Uint8Array(0);
 
   /**
    * Walking edges with a vertex within r of x,z (tools: why people walk somewhere): rows of
@@ -177,12 +184,13 @@ export class PedSystem extends PedPopulate implements SimSystem {
     // walked people up to it each tick and set them back to the spot: they paced to and fro for as
     // long as they waited (user 2026-12-10)
     let cleared = -1;
-    const back = waitBack(w, P, i);
-    if (s >= L.length[l]! - back) {
+    const back = waitBack(w, P, i, this.toZebra[l] === 1);
+    if (s >= L.length[l]! - (this.toZebra[l] ? Math.max(back, APPROACH_M) : back)) {
+      // (chosen a little ahead: people head for the zebra, place())
       if (P.next[i]! < 0) P.next[i] = this.spots!.chooseNext(w, P, i, l);
       const n = P.next[i]!;
-      if (n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
-        if (mustWait(w, P, this.data!, this.xsig, i, n >> 1)) {
+      if (s >= L.length[l]! - back && n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
+        if (holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
           P.waitT[i] = P.waitT[i]! + dt;
           // walk up to the spot, or step back to it at a walking pace (a vehicle nudged them)
           const stop = Math.max(L.length[l]! - back, 0);
@@ -204,11 +212,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
         break;
       }
       // a crossing reached within this step (short walkways): the same rule, at the kerb
-      if (
-        n !== cleared &&
-        this.data!.net.edgeCls[n >> 1] === WALK.crossing &&
-        mustWait(w, P, this.data!, this.xsig, i, n >> 1)
-      ) {
+      if (n !== cleared && holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
         P.next[i] = n;
         P.waitT[i] = P.waitT[i]! + dt;
         s = Math.max(L.length[l]! - back, 0);
@@ -267,9 +271,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
       const dt = half ? w.dt * rate : w.dt;
       const l = P.link[i]!;
       const e = l >> 1;
-      const lat = shared(d.net.edgeCls[e]!)
-        ? makeRoom(w, P, i, P.off[i]!, d.width[e]!)
-        : d.side[e]! * P.sign[i]! + P.off[i]! * d.width[e]!;
+      const lat = this.lateral(w, i, l);
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
       // people waiting to cross step back along their walkway instead (step())
@@ -306,6 +308,31 @@ export class PedSystem extends PedPopulate implements SimSystem {
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
       P.far[i] = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
     }
+  }
+
+  /**
+   * Lateral position of person i on link l (m right of its line): in their share of its width, within
+   * the drawn zebra on a crossing, and closing in on the zebra on the last metres before one. A crossing
+   * of a 10 m wide pedestrian street took its width: people stood and crossed up to 5 m beside the
+   * zebra, in the corner of a house (Karlova, user 2026-12-22).
+   */
+  private lateral(w: SimWorld, i: number, l: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = l >> 1;
+    const width = d.width[e]!;
+    const cls = d.net.edgeCls[e]!;
+    if (cls === WALK.crossing) return d.side[e]! * P.sign[i]! + zebraLat(P.off[i]!, width);
+    const lat = shared(cls)
+      ? makeRoom(w, P, i, P.off[i]!, width)
+      : d.side[e]! * P.sign[i]! + P.off[i]! * width;
+    const n = P.next[i]!;
+    if (n < 0 || d.side[e] || d.net.edgeCls[n >> 1] !== WALK.crossing) return lat;
+    // 0 where the approach begins, 1 at the place people wait at
+    const left = this.links!.length[l]! - P.s[i]!;
+    const u = Math.min(1, Math.max(0, (APPROACH_M - left) / (APPROACH_M - 4)));
+    const z = zebraLat(P.off[i]!, d.width[n >> 1]!);
+    return Math.abs(z) < Math.abs(lat) ? lat + (z - lat) * u : lat;
   }
 
   stats(): Record<string, number> {

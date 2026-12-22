@@ -139,7 +139,7 @@ Measured with the real simulation in Node (`tests/e2e/tools/watch.ts` for street
 ## Open
 
 1. Sim tick over 8 ms with the city running in three dense views: Old Town Hall tower 11.0, Národní 9.7, bridge tower 8.6 ms (browser). The traffic, people and light changes of this round did not add to it at Národní and the bridge tower (Node: 8.65 → 8.62, 5.93 → 5.54 ms) and cost about 1 ms at the Old Town Hall tower (7.18 → 8.36).
-2. The perf run with a fire and a flood was not repeated after this round.
+2. With an event running the bridge tower stays over budget too: sum of the systems 8.8 ms with a fire (16.3 before), 9.9 ms with a flood (12.7 before); Václavské náměstí 7.9 ms with a fire (8.0 before).
 3. Cars that still run a red now and then at stop lines far before the junction.
 4. Vehicles still fading in view: not measured again.
 5. Nine files between 400 and 449 lines (`app.ts`, `transit/index.ts` and `obstacles.ts` the longest).

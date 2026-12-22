@@ -6,9 +6,10 @@
 // point is already past that stop while it is not drawn ends at once (it would be stuck too). A trip
 // already at or past the stretch drives on. Timetabled vehicles cannot leave their shape, so a bus
 // diverts the same way as a tram (its replacement drives round on the road network).
-import { CLOSE_BUS, CLOSE_TRAM, distToLine2 } from '../closures';
+import { CLOSE_BUS, CLOSE_TRAM, distToLine2, type Closure } from '../closures';
 import { MODE, type TransitData } from '../data/transit';
 import type { SimWorld } from '../world';
+import { SegmentGrid } from './segment-grid';
 
 /** A tram or bus waits this long at its stop before the closure ends its trip (game estimate). */
 export const DIVERT_S = 300;
@@ -25,6 +26,9 @@ export class TransitClosed {
   private readonly cut0: Float32Array;
   private readonly cut1: Float32Array;
   private readonly cutShapes: number[] = [];
+  /** Per closure (id): the stretches it covers (cutBy). */
+  private cuts = new Map<number, number[]>();
+  private grid: SegmentGrid | null = null;
   /** Per trip key: seconds waited at the stop before a closure; 1 while capped. */
   private readonly waitS: Float32Array;
   readonly capped: Uint8Array;
@@ -54,7 +58,7 @@ export class TransitClosed {
     this.ended = new Uint8Array(keys);
   }
 
-  /** Remaps the shapes on a change of the closures. */
+  /** Remaps the shapes on a change of the closures; only closures not seen before are compared with them. */
   sync(w: SimWorld): void {
     if (w.closures.rev === this.rev) return;
     this.rev = w.closures.rev;
@@ -63,48 +67,59 @@ export class TransitClosed {
       this.cut1[s] = -Infinity;
     }
     this.cutShapes.length = 0;
-    const d = this.d;
+    const old = this.cuts;
+    this.cuts = new Map();
     for (const c of w.closures.list) {
-      const bits = c.modes & (CLOSE_TRAM | CLOSE_BUS);
-      if (!bits || !c.line.length) continue;
-      let x0 = Infinity;
-      let z0 = Infinity;
-      let x1 = -Infinity;
-      let z1 = -Infinity;
-      for (let k = 0; k < c.line.length; k += 2) {
-        x0 = Math.min(x0, c.line[k]! - c.hw);
-        x1 = Math.max(x1, c.line[k]! + c.hw);
-        z0 = Math.min(z0, c.line[k + 1]! - c.hw);
-        z1 = Math.max(z1, c.line[k + 1]! + c.hw);
-      }
-      const hw2 = c.hw * c.hw;
-      for (let s = 0; s < this.shapeBit.length; s++) {
-        if (!(this.shapeBit[s]! & bits)) continue;
-        for (let v = d.shapeStart[s]!; v < d.shapeStart[s + 1]! - 1; v++) {
-          const ax = d.sx[v]!;
-          const az = d.sz[v]!;
-          const bx = d.sx[v + 1]!;
-          const bz = d.sz[v + 1]!;
-          if (
-            Math.max(ax, bx) < x0 ||
-            Math.min(ax, bx) > x1 ||
-            Math.max(az, bz) < z0 ||
-            Math.min(az, bz) > z1
-          )
-            continue;
-          const da = d.sd[v]!;
-          const len = d.sd[v + 1]! - da;
-          for (let u = 0; u <= len; u += SAMPLE_M) {
-            const f = len > 0 ? u / len : 0;
-            if (distToLine2(c.line, ax + (bx - ax) * f, az + (bz - az) * f) > hw2) continue;
-            if (this.cut0[s] === Infinity) this.cutShapes.push(s);
-            this.cut0[s] = Math.min(this.cut0[s]!, da + u);
-            this.cut1[s] = Math.max(this.cut1[s]!, da + u);
-          }
-        }
+      if (!(c.modes & (CLOSE_TRAM | CLOSE_BUS)) || !c.line.length) continue;
+      const cut = old.get(c.id) ?? this.cutBy(c);
+      this.cuts.set(c.id, cut);
+      for (let k = 0; k < cut.length; k += 3) {
+        const s = cut[k]!;
+        if (this.cut0[s] === Infinity) this.cutShapes.push(s);
+        this.cut0[s] = Math.min(this.cut0[s]!, cut[k + 1]!);
+        this.cut1[s] = Math.max(this.cut1[s]!, cut[k + 2]!);
       }
     }
     this.cutN = this.cutShapes.length;
+  }
+
+  /** The stretches closure c covers: shape, from, to (m along it) each. */
+  private cutBy(c: Closure): number[] {
+    const d = this.d;
+    this.grid ??= new SegmentGrid(d, (s) => this.shapeBit[s] !== 0);
+    const grid = this.grid;
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (let k = 0; k < c.line.length; k += 2) {
+      x0 = Math.min(x0, c.line[k]! - c.hw);
+      x1 = Math.max(x1, c.line[k]! + c.hw);
+      z0 = Math.min(z0, c.line[k + 1]! - c.hw);
+      z1 = Math.max(z1, c.line[k + 1]! + c.hw);
+    }
+    const hw2 = c.hw * c.hw;
+    const from = new Map<number, number>();
+    const to = new Map<number, number>();
+    grid.near(x0, z0, x1, z1, (v) => {
+      const s = grid.shapeOf[v]!;
+      if (!(this.shapeBit[s]! & c.modes)) return;
+      const ax = d.sx[v]!;
+      const az = d.sz[v]!;
+      const ex = d.sx[v + 1]! - ax;
+      const ez = d.sz[v + 1]! - az;
+      const da = d.sd[v]!;
+      const len = d.sd[v + 1]! - da;
+      for (let u = 0; u <= len; u += SAMPLE_M) {
+        const f = len > 0 ? u / len : 0;
+        if (distToLine2(c.line, ax + ex * f, az + ez * f) > hw2) continue;
+        from.set(s, Math.min(from.get(s) ?? Infinity, da + u));
+        to.set(s, Math.max(to.get(s) ?? -Infinity, da + u));
+      }
+    });
+    const out: number[] = [];
+    for (const [s, a] of from) out.push(s, a, to.get(s)!);
+    return out;
   }
 
   /**

@@ -15,6 +15,9 @@ import {
   WARN_H,
 } from '../../../src/sim/events/flood-course';
 import { FloodSystem } from '../../../src/sim/events/flood';
+import { FloodedRoads } from '../../../src/sim/traffic/flooded';
+import { buildLinks } from '../../../src/sim/traffic/links';
+import { grid } from './grid';
 import { FloodMetro, METRO_ALL_Q } from '../../../src/sim/events/flood-metro';
 import { distAt } from '../../../src/sim/transit/timetable';
 import { createWorld } from '../../../src/sim/world';
@@ -202,5 +205,35 @@ describe('people and the metro in a flood', () => {
     w.flood.rev++;
     m.tick(w, null);
     expect(w.flood.metroOff).toBe(false);
+  });
+});
+
+describe('rising water', () => {
+  it('closes only the streets it newly reaches, and opens each as it falls', () => {
+    const net = grid();
+    const w = createWorld(1, { vehicles: 0, peds: 0 }, {}, 10);
+    const roads = new FloodedRoads(net, buildLinks(net));
+    const Q = new Uint16Array(net.edgeFrom.length).fill(NEVER_Q);
+    Q[0] = 1000;
+    Q[1] = 2000;
+    w.flood.roadQ = Q;
+    w.flood.roadQBar = Q;
+    const at = (q: number) => {
+      w.flood.q = q;
+      w.flood.rev++;
+      roads.sync(w, 0);
+      return w.closures.list.map((c) => c.id);
+    };
+    const first = at(1000);
+    expect(first.length).toBeGreaterThan(0);
+    const rev = w.closures.rev;
+    expect(at(1500)).toEqual(first); // nothing new under water: nothing for the systems to remap
+    expect(w.closures.rev).toBe(rev);
+    const both = at(2000);
+    expect(both.slice(0, first.length)).toEqual(first);
+    expect(both.length).toBeGreaterThan(first.length);
+    expect(at(1500)).toEqual(first);
+    expect(at(0)).toEqual([]);
+    expect(roads.edges).toBe(0);
   });
 });

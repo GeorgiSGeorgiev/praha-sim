@@ -32,7 +32,7 @@ export function targetLane(
   const hi = L.lanes[n]! - 1;
   const lo = carLane0(net, L, n);
   if (hi <= lo) return Math.max(hi, lo);
-  const t = J.turn(l, n);
+  const t = mainRoad(L, l, n) ? TURN_STRAIGHT : J.turn(l, n);
   if (t === TURN_RIGHT) return hi;
   if (t !== TURN_STRAIGHT) return lo;
   const node = L.from[n]!;
@@ -47,6 +47,24 @@ export function targetLane(
   }
   if (total > L.lanes[l]! && total <= hi - lo + 1) return Math.min(lo + left + lane, hi);
   return Math.max(Math.min(hi - (L.lanes[l]! - 1 - lane), hi), lo);
+}
+
+/**
+ * True if n is the main road's own way on from l through a bend at a junction: of l's class, with
+ * several lanes, while every other way on is a smaller road. Its lanes then go on side by side, as on
+ * a straight road. The bend counted as a turn, so both lanes squeezed into one before it: one lane
+ * waited for the other at every such bend (user 2026-12-22: "whenever two lane road shares only one
+ * path ... one lane waits until the other lane is free").
+ */
+export function mainRoad(L: Links, l: number, n: number): boolean {
+  if (L.lanes[l]! < 2 || L.lanes[n]! < 2 || L.cls[n] !== L.cls[l]) return false;
+  const b = L.to[l]!;
+  for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) {
+    const m = L.outList[k]!;
+    if (m === n || m === (l ^ 1) || !L.valid[m]) continue;
+    if (L.cls[m]! <= L.cls[l]!) return false;
+  }
+  return true;
 }
 
 /** A leader slower than this share of the vehicle's own desired speed, this close (m), is passed. */
@@ -134,7 +152,7 @@ export function turnLane(
 ): number {
   const lo = carLane0(net, L, l);
   const hi = L.lanes[l]! - 1;
-  if (hi <= lo || !J.isJunction[L.to[l]!]) return lane;
+  if (hi <= lo || !J.isJunction[L.to[l]!] || mainRoad(L, l, n)) return Math.max(lane, lo);
   const t = J.turn(l, n);
   if (t === TURN_RIGHT) return hi;
   if (t === TURN_LEFT || t === TURN_BACK) return lo;

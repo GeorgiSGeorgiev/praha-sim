@@ -5,8 +5,8 @@ import { NODE_BOUNDARY } from '../data/network';
 import type { SimWorld } from '../world';
 import { boxBlock, overallTurn, roomBeyond, transitAtStart } from './entry';
 import { IDM } from './idm';
-import { JUNCTION_MAX_WAIT_S, TURN_LEFT } from './junctions';
-import { mergeLeader, targetLane } from './merge';
+import { JUNCTION_MAX_WAIT_S, TURN_BACK, TURN_LEFT } from './junctions';
+import { mainRoad, mergeLeader, targetLane } from './merge';
 import { mustYield, yieldRight } from './priority';
 import { AMBER, GREEN, RED } from './signals';
 import {
@@ -37,6 +37,12 @@ const CRITICAL_GAP_S = [4.5, 3.5, 5, 5];
 /** After waiting this long (s) a driver accepts a shorter gap. */
 const IMPATIENT_S = 20;
 const GAP_IMPATIENT_S = 3;
+/**
+ * The gap a permissive left-turner accepts in the oncoming flow (s; HCM base critical headway for a
+ * left turn from the major road, 4.1 s). It was the 5 s of a left turn out of a side street: drivers
+ * waited for cars still far off (user 2026-12-22: "the turning car waits").
+ */
+const LEFT_ONCOMING_GAP_S = 4.1;
 /** A vehicle held this long (s) short of a dead end turns in there anyway (it fades). */
 const DEAD_END_WAIT_S = 3;
 /**
@@ -74,8 +80,9 @@ export interface LeadState {
   readonly t: number;
   readonly top: Uint8Array;
   readonly eta: Float32Array;
+  readonly etaThru: Float32Array;
   readonly pt: Float64Array;
-  markEta(l: number, eta: number): void;
+  markEta(l: number, eta: number, thru?: boolean): void;
 }
 
 /** The junction control for lane leader i on link l (speed v, toEnd to the link's end). */
@@ -101,10 +108,6 @@ export function leaderControl(
   out.removed = false;
   out.toStop = -1;
   // lane leader: junction control, then the tail of the next link
-  // only a moving vehicle is traffic others give way to: one standing at the node (itself waiting
-  // or giving way) is not, as a driver sees (one standing there kept a side street waiting until
-  // the fail-safe sent its cars in anyway)
-  if (toEnd < 60 && v >= ETA_MIN_V) s.markEta(l, toEnd / v);
   const st = sig.state(L, l, s.t + toEnd / Math.max(v, 1));
   // the stop line lies before the junction box (junctions.stopBack); past it, a vehicle goes on
   const toStop = toEnd - c.J.stopBack[l]!;
@@ -139,6 +142,8 @@ export function leaderControl(
     !stop &&
     tn === TURN_LEFT &&
     c.J.entry(l) &&
+    // (the main road bending left at a junction: the side street opposite gives way to it)
+    !(V.next[i]! >= 0 && mainRoad(L, l, V.next[i]!)) &&
     toStop > (v * v) / (2 * IDM.bMax) &&
     toEnd < YIELD_ZONE_M &&
     (sig.on(L, l) || L.cls[l]! <= s.top[l]!) &&
@@ -155,10 +160,19 @@ export function leaderControl(
       followers(c, l, i) >= COURTESY_QUEUE &&
       roomBeyond(c.entry, w, i, n) &&
       courteous(w.agents.id[V.slot[i]!]! + Math.floor(V.wait[i]! / COURTESY_ASK_S));
-    stop = c.J.oncoming(l, s.eta, kind ? COURTESY_GAP_S : crit);
+    // only oncoming traffic that goes on through counts: one turning left passes in front of it, one
+    // braking for its own red light or give-way line does not come (etaThru, marked below)
+    const lgap = Math.min(crit, LEFT_ONCOMING_GAP_S);
+    stop = c.J.oncoming(l, s.etaThru, kind ? COURTESY_GAP_S : lgap);
     sw = WHY_YIELD;
-    if (kind && !stop && c.J.oncoming(l, s.eta, crit)) c.counters.courtesy++;
+    if (kind && !stop && c.J.oncoming(l, s.etaThru, lgap)) c.counters.courtesy++;
   }
+  // only a moving vehicle is traffic others give way to: one standing at the node (itself waiting or
+  // giving way) is not, as a driver sees (one standing there kept a side street waiting until the
+  // fail-safe sent its cars in anyway), nor one braking for its own red light. (One braking for a
+  // give-way line still is: two cars giving way to the right each went on, unseen by the other.)
+  if (toEnd < 60 && v >= ETA_MIN_V && !(stop && sw === WHY_SIGNAL && toStop > 0))
+    s.markEta(l, toEnd / v, tn !== TURN_LEFT && tn !== TURN_BACK);
   // blue lights (§41): at a red light or a give-way line it slows to BLUE_ENTRY_V and goes on when
   // the junction box is free for its movement (it holds the box from BLUE_RESERVE_M out)
   let blueSlow = false;

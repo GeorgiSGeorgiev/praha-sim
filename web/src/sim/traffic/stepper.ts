@@ -92,6 +92,9 @@ export class Stepper {
   /** Per link: seconds until its lane leader reaches the end (last tick), for yielding. */
   eta: Float32Array;
   private etaNext: Float32Array;
+  /** ... of lane leaders going on through the node, not turning left (an oncoming left-turner's view). */
+  etaThru: Float32Array;
+  private etaThruNext: Float32Array;
   /** Links written in eta / etaNext (only lane leaders near the end write), for a cheap reset. */
   private etaSet: Int32Array;
   private etaNextSet: Int32Array;
@@ -114,6 +117,8 @@ export class Stepper {
     this.enteredBy = new Int32Array(links.laneKeys).fill(-1);
     this.eta = new Float32Array(links.n).fill(Infinity);
     this.etaNext = new Float32Array(links.n).fill(Infinity);
+    this.etaThru = new Float32Array(links.n).fill(Infinity);
+    this.etaThruNext = new Float32Array(links.n).fill(Infinity);
     this.etaSet = new Int32Array(links.n);
     this.etaNextSet = new Int32Array(links.n);
     const top = new Uint8Array(net.nodeX.length).fill(255);
@@ -125,9 +130,10 @@ export class Stepper {
 
   /** One IDM substep for every vehicle. */
   /** Marks link l's lane leader due at its end in `eta` s (for those giving way to it). */
-  markEta(l: number, eta: number): void {
+  markEta(l: number, eta: number, thru = true): void {
     if (this.etaNext[l] === Infinity) this.etaNextSet[this.etaNextN++] = l;
     this.etaNext[l] = Math.min(this.etaNext[l]!, eta);
+    if (thru) this.etaThruNext[l] = Math.min(this.etaThruNext[l]!, eta);
   }
 
   step(c: StepCtx, w: SimWorld, dt0: number): void {
@@ -135,7 +141,10 @@ export class Stepper {
     const V = c.V;
     V.sort(L);
     this.substep++;
-    for (let k = 0; k < this.etaNextN; k++) this.etaNext[this.etaNextSet[k]!] = Infinity;
+    for (let k = 0; k < this.etaNextN; k++) {
+      this.etaNext[this.etaNextSet[k]!] = Infinity;
+      this.etaThruNext[this.etaNextSet[k]!] = Infinity;
+    }
     this.etaNextN = 0;
     const o = V.order;
     const total = V.live; // removals during the loop must not shorten it
@@ -283,6 +292,9 @@ export class Stepper {
     const tmp = this.eta;
     this.eta = this.etaNext;
     this.etaNext = tmp;
+    const tmpThru = this.etaThru;
+    this.etaThru = this.etaThruNext;
+    this.etaThruNext = tmpThru;
     const tmpSet = this.etaSet;
     this.etaSet = this.etaNextSet;
     this.etaNextSet = tmpSet;

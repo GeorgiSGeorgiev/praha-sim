@@ -7,7 +7,7 @@ import { Obstacles } from '../../../src/sim/obstacles';
 import { FLAG_DRAPE } from '../../../src/sim/protocol';
 import { buildLinks, type Links } from '../../../src/sim/traffic/links';
 import { Junctions, TURN_LEFT, TURN_RIGHT } from '../../../src/sim/traffic/junctions';
-import { targetLane } from '../../../src/sim/traffic/merge';
+import { mainRoad, targetLane } from '../../../src/sim/traffic/merge';
 import { grid } from './grid';
 
 function link(L: Links, from: number, to: number): number {
@@ -45,6 +45,29 @@ describe('lanes', () => {
     const b = link(L2, 1, 2);
     L2.lanes[b] = 2; // the street widens to two lanes after node 1
     expect(targetLane(net2, L2, J2, a, b, 0)).toBe(1);
+  });
+
+  it('the main road bending at a junction keeps its lanes side by side (2026-12-22)', () => {
+    // node 12: the main road comes up from the south (two lanes) and bends right to the east; the ways
+    // on west and north are smaller streets. Its two lanes used to squeeze into the kerb lane of the bend
+    const net = grid();
+    const L = buildLinks(net);
+    const J = new Junctions(net, L);
+    const fromS = link(L, 17, 12);
+    const toE = link(L, 12, 13);
+    L.lanes[fromS] = 2;
+    L.cls[fromS] = L.cls[toE]!;
+    const main = L.cls[toE]!;
+    L.cls[link(L, 12, 11)] = main + 2;
+    L.cls[link(L, 12, 7)] = main + 2;
+    expect(J.turn(fromS, toE)).toBe(TURN_RIGHT);
+    expect(mainRoad(L, fromS, toE)).toBe(true);
+    expect(targetLane(net, L, J, fromS, toE, 0)).toBe(0);
+    expect(targetLane(net, L, J, fromS, toE, 1)).toBe(1);
+    // a way on of the same class (a real junction of two main roads): a turn as before
+    L.cls[link(L, 12, 11)] = main;
+    expect(mainRoad(L, fromS, toE)).toBe(false);
+    expect(targetLane(net, L, J, fromS, toE, 0)).toBe(1);
   });
 
   it('agents on a high deck and agents on the ground under it never meet, unless on one line', () => {

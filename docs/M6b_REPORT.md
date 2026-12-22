@@ -212,7 +212,7 @@ Misses:
 - Tunnel ends that still do not fit: Mrázovka (-1634, 1825), a step of 2.1 m; (1311, 439) inside a building, 3.3 m; (1307, 1846), 1.6 m; the Strahov and Malovanka ramps (-1373, -1049), (-1452, -954), (-1803, -738), (-1834, -858), about 2.5 m; (2855, 2278) and (2945, 2249) at the edge of the area. A vehicle makes up such a step over the next metres instead of jumping.
 - Service lanes that cross a main road in a tunnel at one height: (901, 618), (917, 619), (1004, 393), (-1373, 1529), (-1457 to -1482, 1665).
 - Bridge decks only 1.6 m above a road: (-778, 1653) and (1150, -1157).
-- A flood at a moderate discharge was not checked again for people left behind.
+- A car caught on the street while a barrier goes up stands beside it for up to about 50 s before it gets away (seen at 2,600 m³/s, where nobody was left behind at (-705, -161) either).
 - Fires: units at (1200, -300) arrive after 184 and 231 s (272 before), still slow.
 - `closed.ts`, `scenes.ts` and `fire-layer.ts` are 418 to 448 lines long.
 

@@ -119,8 +119,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
     // next lane standing still. Easing into a kerb space may creep (parallel parking).
     const adv = V.v[i]! * dt;
-    // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts)
-    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : V.sidestep[i] || V.asideT[i] ? 0.5 * dt : 0;
+    // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts; so does a unit
+    // with blue lights: one that had stopped behind a car moving aside stayed behind it for good)
+    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : V.sidestep[i] || V.asideT[i] || V.blue[i] ? 0.5 * dt : 0;
     if (V.sidestep[i] && Math.abs(dl) < 0.05) V.sidestep[i] = 0;
     if (V.asideT[i] && !shifted && Math.abs(dl) < 0.05) V.asideT[i] = 0;
     const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);

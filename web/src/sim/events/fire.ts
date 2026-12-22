@@ -103,6 +103,7 @@ export class FireSystem implements SimSystem {
     const people = this.peopleIn(w, b);
     if (d.flags[b]! & FIRE_RESIDENTIAL || people > 0) kinds.push(KIND.ambulance);
     const call = w.calls.open(CALL_FIRE, d.x[b]!, d.z[b]!, kinds, w.calls.now);
+    call.outline = this.outline(b);
     const row: SimEvent = {
       id,
       kind: EVENT.fire,
@@ -244,6 +245,14 @@ export class FireSystem implements SimSystem {
     r.stage = out ? STAGE.over : f.call.onSite > 0 ? STAGE.onSite : STAGE.reported;
     r.age = Math.round(this.t - f.t0);
     w.events.set(r);
+  }
+
+  private outline(b: number): number[] {
+    const d = this.d!;
+    const out: number[] = [];
+    for (let v = d.oStart[b]!; v < d.oStart[b + 1]!; v++)
+      out.push(d.x[b]! + d.oxz[2 * v]!, d.z[b]! + d.oxz[2 * v + 1]!);
+    return out;
   }
 
   /** Outlines of the event's buildings: per building its corner count, then x, z (scene m). */

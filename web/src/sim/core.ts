@@ -87,6 +87,10 @@ export class SimCore {
         const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];
       }
+      if (msg.what === 'units') {
+        const tr = this.systems.find((s) => s.name === 'traffic') as { units?: () => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.units?.() ?? null }];
+      }
       if (msg.what === 'lorries') {
         const tr = this.systems.find((s) => s.name === 'traffic') as { lorries?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.lorries?.() ?? null }];

@@ -85,6 +85,24 @@ export function pathAhead(
   return Infinity;
 }
 
+/** Distance along `shape` from `from` to where it comes within `r` m of (x, z), up to `look` m (Infinity: not). */
+export function pathReaches(
+  d: TransitData,
+  shape: number,
+  from: number,
+  look: number,
+  x: number,
+  z: number,
+  r: number,
+  a: Float64Array,
+): number {
+  for (let s = 0; s <= look; s += 1.5) {
+    cursor.at(d, shape, from + s, a);
+    if ((a[0]! - x) ** 2 + (a[2]! - z) ** 2 < r * r) return s;
+  }
+  return Infinity;
+}
+
 /**
  * The farthest a vehicle may move in `dt` s with `room` metres to where it must stand, so that it can
  * still stop there braking at `brake` m/s² (the safe speed of Gipps' car-following model with a

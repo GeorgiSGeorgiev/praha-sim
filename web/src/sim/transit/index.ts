@@ -423,6 +423,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       lostClaim: Math.round(this.lost[3]!),
       lostBrake: Math.round(this.lost[4]!),
       lostBox: Math.round(this.lost[5]!),
+      lostKeep: Math.round(this.lost[6]!),
       boxWaits: this.boxWaits,
       closedShapes: this.closed?.cutN ?? 0,
       breakdowns: this.breakdown.started,

@@ -12,7 +12,8 @@ import { KIND } from '../kinds';
 import type { SimWorld } from '../world';
 import { linkPoint, type Links } from './links';
 import { nearestLink } from './query';
-import type { Scene, Scenes } from './scenes';
+import type { Scene, Scenes, Site } from './scenes';
+import { sideSites } from './sides';
 
 /** The street must pass this near the call (m). */
 const CALL_ROAD_M = 150;
@@ -29,6 +30,8 @@ const POLICE_TURNOUT_S = 90;
 const WORK_S = 1800;
 /** The police close the street this far either side of the scene (m) and this wide (half, m). */
 const CLOSE_ALONG_M = 45;
+/** ... and a side street round its engine (m). */
+const SIDE_ALONG_M = 25;
 const CLOSE_HW_M = 9;
 
 const pt = new Float64Array(5);
@@ -58,9 +61,14 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
     const s = Math.min(Math.max(pt[1]!, 1), L.length[l]!);
     linkPoint(net, L, l, s, L.offset0[l]!, 0, pt);
     const sc = scenes.openCall(c, l, s, pt[0]!, pt[2]!, t);
+    // the first engine, the ladder, the police and the ambulance come to the nearest street, the other
+    // engines one to each other side of the building that has a street
+    if (c.outline) sc.sides = sideSites(net, L, c.outline, sc);
+    let engines = 0;
     for (const kind of c.kinds) {
+      const side = kind === KIND.fireEngine ? sc.sides?.[engines++ - 1] : undefined;
       const sv = serviceOf(kind);
-      scenes.units(sc, kind, sv, TURNOUT_S[sv] ?? POLICE_TURNOUT_S, t, true, WORK_S);
+      scenes.units(sc, kind, sv, TURNOUT_S[sv] ?? POLICE_TURNOUT_S, t, true, WORK_S, side);
       const u = sc.units[sc.units.length - 1]!;
       c.posts.push(u.post?.name ?? '');
       c.travel.push(u.travel);
@@ -69,6 +77,15 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
       c.slots.push(-1);
     }
   }
+}
+
+/** Closes the street `along` m either side of a site; the closure's id. */
+function closeRound(w: SimWorld, net: NetworkData, L: Links, at: Site, along: number, t: number): number {
+  linkPoint(net, L, at.l, Math.max(0, at.s - along), 0, 0, pt);
+  const ax = pt[0]!;
+  const az = pt[2]!;
+  linkPoint(net, L, at.l, Math.min(L.length[at.l]!, at.s + along), 0, 0, pt);
+  return w.closures.add(REASON.fire, CLOSE_ALL, [ax, az, pt[0]!, pt[2]!], CLOSE_HW_M, t);
 }
 
 /** A call scene's tick (its units already stepped); true when it is over. */
@@ -88,12 +105,12 @@ export function stepCall(w: SimWorld, net: NetworkData, L: Links, sc: Scene, t: 
   c.firstOnSite = first;
   // the police close the street round the scene once help is there
   if (n > 0 && sc.closure < 0 && !c.ended && c.closeStreet) {
-    const len = L.length[sc.l]!;
-    linkPoint(net, L, sc.l, Math.max(0, sc.s - CLOSE_ALONG_M), 0, 0, pt);
-    const ax = pt[0]!;
-    const az = pt[2]!;
-    linkPoint(net, L, sc.l, Math.min(len, sc.s + CLOSE_ALONG_M), 0, 0, pt);
-    sc.closure = w.closures.add(REASON.fire, CLOSE_ALL, [ax, az, pt[0]!, pt[2]!], CLOSE_HW_M, t);
+    sc.closure = closeRound(w, net, L, sc, CLOSE_ALONG_M, t);
   }
+  // ... and a side street once its engine stands there
+  if (!c.ended && c.closeStreet)
+    for (const u of sc.units)
+      if (u.site && !Number.isNaN(u.arrived) && (u.site.closure ?? -1) < 0)
+        u.site.closure = closeRound(w, net, L, u.site, SIDE_ALONG_M, t);
   return c.ended;
 }

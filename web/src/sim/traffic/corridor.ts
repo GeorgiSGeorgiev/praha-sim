@@ -11,6 +11,7 @@ import type { SimWorld } from '../world';
 import { LANE_W, type Links } from './links';
 import type { Routes } from './routes';
 import type { Vehicles } from './vehicles';
+import { Overtake } from './overtake';
 import { carLane0 } from './window';
 
 /** Vehicles this far ahead (m) make way. */
@@ -19,7 +20,7 @@ const CORRIDOR_M = 150;
 const ONCOMING_M = 60;
 /** Sideways moves (m): lanes of a multi-lane road, and a one-lane road (estimates). */
 const MULTI_SHIFT_M = 1;
-const SINGLE_SHIFT_M = 1.3;
+const SINGLE_SHIFT_M = 1.5;
 /** Speed (m/s) of vehicles making way: a crawl on a multi-lane road, almost stopped on a one-lane one. */
 export const ASIDE_MULTI_V = 2.5;
 export const ASIDE_SINGLE_V = 0.5;
@@ -37,16 +38,25 @@ export class Corridor {
   /** Vehicles that began to make way, since the start (a count the tests can sample sparsely). */
   began = 0;
 
+  /** Units going round a tram, a bus or a standing unit (overtake.ts). */
+  readonly over: Overtake;
+
   constructor(
     private readonly net: NetworkData,
     private readonly L: Links,
-  ) {}
+    capacity: number,
+  ) {
+    this.over = new Overtake(net, L, capacity);
+  }
 
   tick(w: SimWorld, V: Vehicles, routes: Routes | null): void {
     this.marked = 0;
     this.blues = 0;
     for (let b = 0; b < V.n; b++) {
-      if (!V.alive[b] || !V.blue[b]) continue;
+      if (!V.alive[b] || !V.blue[b]) {
+        this.over.forget(V, b);
+        continue;
+      }
       this.blues++;
       const L = this.L;
       const l = V.link[b]!;
@@ -56,6 +66,8 @@ export class Corridor {
       // it drives between lanes 0 and 1, or left of the single lane's centre
       if (multi && V.lane[b]! !== lane0) V.lane[b] = lane0;
       V.shift[b] = multi ? LANE_W / 2 : -SINGLE_SHIFT_M;
+      const round = this.over.tick(w, V, b);
+      if (round !== 0) V.shift[b] = round;
       this.ahead(w, V, l, sb - 1, sb + CORRIDOR_M);
       const rest = CORRIDOR_M - (L.length[l]! - sb);
       if (rest > 0) {

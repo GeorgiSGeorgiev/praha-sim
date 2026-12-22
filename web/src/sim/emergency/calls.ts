@@ -20,6 +20,8 @@ export interface Call {
   readonly t0: number;
   /** Set by traffic: answered (a scene is open), units on site, the first one's arrival (agent s, NaN). */
   answered: boolean;
+  /** Set by the event: the building's outline (x, z pairs), for stands on all its sides (a fire). */
+  outline?: readonly number[];
   onSite: number;
   firstOnSite: number;
   /**

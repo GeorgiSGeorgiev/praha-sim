@@ -3,6 +3,7 @@ import { Rng } from '../core/rng';
 import { AgentPool } from './agents';
 import { Closures } from './closures';
 import { Calls } from './emergency/calls';
+import { KeepClear } from './emergency/keep-clear';
 import { EventBoard } from './events/board';
 import { FloodState } from './flood-state';
 import { Incidents } from './incidents';
@@ -23,6 +24,8 @@ export interface SimWorld {
   readonly closures: Closures;
   /** Emergency calls events make and traffic answers (emergency/calls.ts). */
   readonly calls: Calls;
+  /** Crossings a unit waits to get into past trams (emergency/keep-clear.ts). */
+  readonly keepClear: KeepClear;
   /** Active events for the main thread (events/board.ts). */
   readonly events: EventBoard;
   /** The river's discharge and what it floods (flood-state.ts). */
@@ -72,6 +75,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     incidents: new Incidents(),
     closures: new Closures(),
     calls: new Calls(),
+    keepClear: new KeepClear(),
     events: new EventBoard(),
     flood: new FloodState(),
     signals: null,

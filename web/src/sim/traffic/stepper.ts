@@ -205,7 +205,8 @@ export class Stepper {
       let ws: number;
       // a blue-light vehicle's leader is the first one ahead not making way for it (corridor.ts)
       let r1 = r + 1;
-      if (V.blue[i]) while (r1 < laneEnd && aside(V, o[r1]!, w.tick)) r1++;
+      if (V.over[i]) r1 = laneEnd;
+      else if (V.blue[i]) while (r1 < laneEnd && aside(V, o[r1]!, w.tick)) r1++;
       if (r1 < laneEnd) {
         const j = o[r1]!;
         gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);

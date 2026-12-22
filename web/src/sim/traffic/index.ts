@@ -77,6 +77,7 @@ export class TrafficSystem implements SimSystem {
     const r = new Response(this.net!, this.links!, w.agents.capacity);
     r.setData(this.logistics);
     r.scenes.makeRoom = this.evictHidden;
+    r.scenes.drop = this.removeFn;
     return r;
   }
   private hourTick = -1000;
@@ -123,6 +124,11 @@ export class TrafficSystem implements SimSystem {
   lorries(): unknown {
     const F = this.window?.freight;
     return this.veh && F && this.net ? lorryRows(this.net, this.veh, F) : null;
+  }
+
+  /** Units of the open calls (query 'units'): scenes.ts unitRows, and the clock. */
+  units(): unknown {
+    return this.veh && { t: this.stepper?.t, rows: this.response?.scenes.unitRows(this.veh) };
   }
 
   /** Open scenes (query 'scenes'): scenes.ts rows. */
@@ -240,7 +246,7 @@ export class TrafficSystem implements SimSystem {
     this.closed = new ClosedLinks(net, links, this.veh.cap);
     this.flooded = new FloodedRoads(net, links);
     this.replace = new ReplacementBuses(net, links);
-    this.corridor = new Corridor(net, links);
+    this.corridor = new Corridor(net, links, this.veh.cap);
     this.sctx = null;
     this.keptClear = false;
   }
@@ -453,6 +459,9 @@ export class TrafficSystem implements SimSystem {
       wavedBack: this.closed?.wavedBack ?? 0,
       blueLights: this.corridor?.blues ?? 0,
       makingWay: this.corridor?.marked ?? 0,
+      overtakes: (this.corridor?.over.onTracks ?? 0) + (this.corridor?.over.oncoming ?? 0),
+      overtakesOncoming: this.corridor?.over.oncoming ?? 0,
+      overtakesAborted: this.corridor?.over.aborted ?? 0,
       madeWay: this.corridor?.began ?? 0,
       busesSpawned: this.replace?.spawned ?? 0,
       busesArrived: this.replace?.arrived ?? 0,

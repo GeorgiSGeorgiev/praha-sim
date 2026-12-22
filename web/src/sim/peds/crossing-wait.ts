@@ -3,6 +3,7 @@
 // back, user 2026-12-10).
 import { PF_PRIORITY, WALK, type PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
+import { isTransit } from '../obstacles';
 import type { SimWorld } from '../world';
 import type { CrossingSignals } from './crossing-signals';
 import { shared } from './make-room';
@@ -26,6 +27,8 @@ const TRAM_MAX_WAIT_S = 60;
  * light, and the next one, for minutes (Karlova, user 2026-12-22).
  */
 const TRAM_ON_M = 7;
+/** Waiting in a tram's way this long (s), a person walks on out of it. */
+const HOLDS_TRAM_S = 3;
 /** People waiting stand in up to this much of depth behind the first row (m), each at a place of their own. */
 const ROWS_M = 2.5;
 /** The width of a crossing people keep to, as drawn (render/roads/crossings.ts), less a margin (m). */
@@ -97,6 +100,12 @@ export function holdBefore(
   if (d.net.edgeCls[n >> 1] !== WALK.crossing) return false;
   if (d.net.edgeCls[l >> 1] === WALK.crossing && (!xsig || xsig.ctrl[l >> 1] === xsig.ctrl[n >> 1]))
     return false;
+  if (holdsTram(w, P, i))
+    // they clear the track, even at red, once no other tram and no car is right there
+    return (
+      vehicleAtCrossing(w, d, n >> 1, TRAM_ON_M, true) ||
+      vehicleAtCrossing(w, d, n >> 1, CROSS_CLEAR_M, false)
+    );
   if (mustWait(w, P, d, xsig, i, n >> 1)) return true;
   // (a tram, or a car standing, on its second half: the whole crossing must be free)
   const m = onward(d, L, n);
@@ -106,6 +115,20 @@ export function holdBefore(
     vehicleAtCrossing(w, d, m >> 1, green ? TRAM_ON_M : TRAM_CLEAR_M, true) ||
     vehicleAtCrossing(w, d, m >> 1, ON_CROSSING_M, false)
   );
+}
+
+/**
+ * Person i has waited a moment at a crossing with a tram held by them: a refuge between two halves of a
+ * crossing can lie on the track (Národní divadlo, 2026-12-22), and they waited there for the tram to
+ * pass while it waited for them, one after another: trams stood along all of Národní for minutes.
+ */
+function holdsTram(w: SimWorld, P: Walkers, i: number): boolean {
+  const A = w.agents;
+  const slot = P.slot[i]!;
+  const nudge = A.nudge[slot]!;
+  if (nudge <= 0 || w.tick - nudge > BLOCKER_TICKS || P.waitT[i]! < HOLDS_TRAM_S) return false;
+  const by = A.nudgeBy[slot]!;
+  return by >= 0 && isTransit(A.kind[by]!) && w.tick - A.press[by]! <= BLOCKER_TICKS;
 }
 
 /** Lateral position (m) within the drawn zebra of a crossing `width` m wide, from the share `off`. */

@@ -3,6 +3,7 @@
 // merges. One call per lane leader per substep; the result goes into a reused Lead (no allocation).
 import { NODE_BOUNDARY } from '../data/network';
 import type { SimWorld } from '../world';
+import { isTransit } from '../obstacles';
 import { boxBlock, overallTurn, roomBeyond, transitAtStart } from './entry';
 import { IDM } from './idm';
 import { JUNCTION_MAX_WAIT_S, TURN_BACK, TURN_LEFT } from './junctions';
@@ -261,6 +262,11 @@ export function leaderControl(
         why = WHY_BOX;
         // what it waits for room behind: a ring of such waits is a gridlock (deadlock.ts)
         ws = boxBlock.slot;
+        // a unit on a call held by trams across the crossing: the next ones wait short of it
+        if (V.blue[i] && ws >= 0 && isTransit(w.agents.kind[ws]!)) {
+          const node = L.to[l]!;
+          w.keepClear.ask(c.net.nodeX[node]!, c.net.nodeZ[node]!, w.tick);
+        }
         if (toStop > 0.5) c.J.release(l, i);
         if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, JUNCTION_MAX_WAIT_S - 1);
       }

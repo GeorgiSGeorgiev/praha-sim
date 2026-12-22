@@ -13,8 +13,8 @@ import {
 import type { SimWorld } from '../world';
 import { linkPoint, type Links } from './links';
 import type { Router } from './routes';
-import type { Scene, Unit } from './scene-types';
-import { standOn } from './stands';
+import type { Scene, Site, Unit } from './scene-types';
+import { STANDS_M, standOn } from './stands';
 import { senses, type Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 
@@ -37,7 +37,7 @@ export interface UnitCtx {
 }
 
 /** Plans the unit's way in: a hidden link towards its base, routed to the scene, and when to send it. */
-export function planUnit(c: UnitCtx, w: SimWorld, sc: Scene, u: Unit, t: number): void {
+export function planUnit(c: UnitCtx, w: SimWorld, sc: Site, u: Unit, t: number): void {
   u.planned = true;
   const L = c.L;
   // (its own post: it used to be the first police station or tow pound of the list, whichever came)
@@ -89,7 +89,7 @@ export function standIn(
   V: Vehicles,
   win: TrafficWindow,
   owner: number,
-  sc: Scene,
+  sc: Site,
   u: Unit,
 ): void {
   const l = sc.l;
@@ -97,14 +97,27 @@ export function standIn(
   const len = laneLength(u.kind);
   const at = standOn(c.L, sc, u, l, len);
   if (Number.isNaN(at)) return;
-  const lane = carLane0(c.net, c.L, l);
-  if (!win.roomAt(V, l, lane, at, len, len)) return;
-  // not onto a tram standing or passing there (it dissolved again at once: insideTransit)
-  linkPoint(c.net, c.L, l, at - len, 0, 0, c.pt);
-  const h = c.pt[3]!;
-  if (w.obstacles.ahead(c.pt[0]!, c.pt[2]!, h, len + 6, 1.6, 2, -2, -1, -1, -1) < len + 6) return;
-  let vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
-  if (vi < 0 && c.makeRoom?.(w)) vi = win.spawnAt(w, V, owner, u.kind, l, lane, at, 0, FLAG_SOURCE);
+  let spot = -1;
+  let on = l;
+  // its own stand; with a queue standing there, the nearest free one on either side of the street (the
+  // engines of a fire on a busy street never appeared at all, M6b)
+  if (freeStand(c, w, V, win, l, at, len)) spot = at;
+  for (let r = 0; r < 2 && spot < 0; r++) {
+    on = r ? l ^ 1 : l;
+    if (!c.L.valid[on]) continue;
+    const mid = r ? c.L.length[on]! - sc.s : sc.s;
+    for (let k = 0; k < STANDS_M.length && spot < 0; k++) {
+      const s = mid + STANDS_M[k]!;
+      if (s >= len && s <= c.L.length[on]! - 2 && freeStand(c, w, V, win, on, s, len)) {
+        spot = s;
+        u.stand = STANDS_M[k]!;
+      }
+    }
+  }
+  if (spot < 0) return;
+  const lane = carLane0(c.net, c.L, on);
+  let vi = win.spawnAt(w, V, owner, u.kind, on, lane, spot, 0, FLAG_SOURCE);
+  if (vi < 0 && c.makeRoom?.(w)) vi = win.spawnAt(w, V, owner, u.kind, on, lane, spot, 0, FLAG_SOURCE);
   if (vi < 0) return;
   u.vi = vi;
   u.slot = V.slot[vi]!;
@@ -112,6 +125,22 @@ export function standIn(
   V.v[vi] = 0;
   V.blue[vi] = 0;
   V.keep[vi] = 1;
+}
+
+/** Room for a unit's body with its front at s in the first car lane of link l: no car, no tram there. */
+function freeStand(
+  c: UnitCtx,
+  w: SimWorld,
+  V: Vehicles,
+  win: TrafficWindow,
+  l: number,
+  s: number,
+  len: number,
+): boolean {
+  if (!win.roomAt(V, l, carLane0(c.net, c.L, l), s, len, len)) return false;
+  // not onto a tram standing or passing there (it dissolved again at once: insideTransit)
+  linkPoint(c.net, c.L, l, s - len, 0, 0, c.pt);
+  return w.obstacles.ahead(c.pt[0]!, c.pt[2]!, c.pt[3]!, len + 6, 1.6, 2, -2, -1, -1, -1) >= len + 6;
 }
 
 /**

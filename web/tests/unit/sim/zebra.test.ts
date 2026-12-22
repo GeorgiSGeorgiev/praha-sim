@@ -47,6 +47,26 @@ describe('crossings', () => {
     expect(holdBefore(red.w, red.P, red.d, red.L, red.xsig, red.i, red.l, red.n)).toBe(false);
   });
 
+  it('walk on out of the way of a tram that waits for them, even at red', () => {
+    const { d, L, n, l, w, P, i, xsig } = setup(false);
+    const slot = P.slot[i]!;
+    // a tram 20 m off, held by this person (transit/hold.ts)
+    const e = n >> 1;
+    const v0 = d.net.vertStart[e]!;
+    const tram = w.agents.spawn(0, KIND.tram, 0);
+    w.agents.set(tram, d.net.vx[v0]! + 60, 0, d.net.vz[v0]! + 60, 0);
+    w.obstacles.rebuild();
+    w.tick = 100;
+    P.waitT[i] = 5;
+    expect(holdBefore(w, P, d, L, xsig, i, l, n)).toBe(true);
+    w.agents.nudge[slot] = 100;
+    w.agents.nudgeBy[slot] = tram;
+    w.agents.press[tram] = 100;
+    expect(holdBefore(w, P, d, L, xsig, i, l, n)).toBe(false);
+    P.waitT[i] = 1; // only after a moment
+    expect(holdBefore(w, P, d, L, xsig, i, l, n)).toBe(true);
+  });
+
   it('go at green past a tram 15 m away, not through one on the crossing', () => {
     const { d, L, n, l, w, P, i, xsig } = setup(true);
     const e = n >> 1;

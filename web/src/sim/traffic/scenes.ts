@@ -20,9 +20,17 @@ import { ladders, planUnit, setKind, SPAWN_S_M, standIn, type UnitCtx } from './
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
-import { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit } from './scene-types';
+import {
+  SCENE_CALL,
+  SCENE_CRASH,
+  SCENE_STOP,
+  type Base,
+  type Scene,
+  type Site,
+  type Unit,
+} from './scene-types';
 
-export { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Unit };
+export { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Site, type Unit };
 
 /** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
 /** A unit entering from a hidden link tries this much further back each time its spot is taken (m). */
@@ -151,8 +159,10 @@ export class Scenes implements UnitCtx {
     t: number,
     blue: boolean,
     work: number,
+    site?: Site,
   ): void {
-    const post = this.dispatch.pick(service, sc.l, sc.s, t, blue, work);
+    const to = site ?? sc;
+    const post = this.dispatch.pick(service, to.l, to.s, t, blue, work);
     const due = t + (post ? turnout + this.dispatch.travel : DEFAULT_ARRIVE_S);
     sc.units.push({
       kind,
@@ -170,6 +180,7 @@ export class Scenes implements UnitCtx {
       slot: -1,
       vi: -1,
       arrived: NaN,
+      ...(site ? { site } : {}),
     });
   }
 
@@ -249,6 +260,7 @@ export class Scenes implements UnitCtx {
     t: number,
     seen: boolean,
   ): void {
+    const to = u.site ?? sc;
     if (u.vi >= 0) {
       if (!V.alive[u.vi] || V.slot[u.vi] !== u.slot) {
         // its vehicle was lost on the way (removed by the window): it gets there on its timer
@@ -263,7 +275,7 @@ export class Scenes implements UnitCtx {
         const l = V.link[u.vi]!;
         const at =
           sc.type === SCENE_CALL
-            ? standOn(this.L, sc, u, l, V.len[u.vi]!)
+            ? standOn(this.L, to, u, l, V.len[u.vi]!)
             : l === sc.l
               ? sc.s - STOP_BEHIND_M
               : NaN;
@@ -271,7 +283,7 @@ export class Scenes implements UnitCtx {
       }
       if (Number.isNaN(u.arrived)) {
         const o = u.slot * 4;
-        const d = Math.hypot(w.agents.pos[o]! - sc.x, w.agents.pos[o + 2]! - sc.z);
+        const d = Math.hypot(w.agents.pos[o]! - to.x, w.agents.pos[o + 2]! - to.z);
         if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) {
           V.blue[u.vi] = 0; // on site: nothing needs to make way any more
           // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
@@ -285,23 +297,38 @@ export class Scenes implements UnitCtx {
       // on site but not drawn (it arrived unseen, or the window dropped it): it fades in at its stand
       // once the scene can be seen; the engines at a fire spray only from a drawn unit
       if (seen && sc.type === SCENE_CALL && w.tick % 10 === 0) {
-        standIn(this, w, V, win, owner, sc, u);
+        standIn(this, w, V, win, owner, to, u);
         if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
       }
       return;
     }
-    if (!u.planned && seen) planUnit(this, w, sc, u, t);
+    if (!u.planned && seen) planUnit(this, w, to, u, t);
     if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
       if (this.send(w, V, win, owner, u)) return;
     }
     if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) {
       // due without a vehicle (lost on the way, or never sent): where the scene can be seen it fades in
       // at its stand, so a fire is never fought by engines nobody sees (M6b Part 4b: no jets, no ladder)
-      if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, sc, u);
+      if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, to, u);
       this.arrive(sc, u, t);
       if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
     }
   }
+
+  /** Ordinary cars standing where a unit sets off, out of view, are taken away (silently: nobody sees it). */
+  private clearStart(w: SimWorld, V: Vehicles, l: number, lane: number, s: number, len: number): void {
+    const key = this.L.laneBase[l]! + lane;
+    for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
+      const j = V.order[q]!;
+      if (!V.alive[j] || V.keep[j] || V.link[j] !== l) continue;
+      if (Math.abs(V.s[j]! - s) > len + 10) continue; // (roomAt's need)
+      const o = V.slot[j]! * 4;
+      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) this.drop?.(j, false);
+    }
+  }
+
+  /** Removes a vehicle (set by the traffic system). */
+  drop: ((i: number, fade: boolean) => void) | null = null;
 
   /** Spawns the unit's vehicle at the start of its route; false when the lane has no room yet. */
   private send(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, u: Unit): boolean {
@@ -315,7 +342,10 @@ export class Scenes implements UnitCtx {
     // door it fades in at most SEEN_BACK_M from it
     const s0 = s;
     while (!win.roomAt(V, l, lane, s, len, 8)) {
-      if (s - SEND_BACK_M < len || (u.startSeen && s0 - s + SEND_BACK_M > SEEN_BACK_M)) return false;
+      if (s - SEND_BACK_M < len || (u.startSeen && s0 - s + SEND_BACK_M > SEEN_BACK_M)) {
+        if (u.blue && !u.startSeen) this.clearStart(w, V, l, lane, s0, len);
+        return false;
+      }
       s -= SEND_BACK_M;
     }
     // out of its station's door (fading in where it can be seen), or in from a hidden link
@@ -396,6 +426,36 @@ export class Scenes implements UnitCtx {
   private lift(w: SimWorld, sc: Scene): void {
     if (sc.closure >= 0) w.closures.remove(sc.closure);
     sc.closure = -1;
+    for (const s of sc.sides ?? []) {
+      if ((s.closure ?? -1) >= 0) w.closures.remove(s.closure!);
+      s.closure = -1;
+    }
+  }
+
+  /**
+   * Units of the call scenes (tools): [kind, link it goes to, route length (-1 none), send time, due,
+   * arrived, vehicle index, stand, the link it is on, its s there, why held], and the clock `t`.
+   */
+  unitRows(V: Vehicles): (number | null)[][] {
+    const out: (number | null)[][] = [];
+    for (const sc of this.list)
+      for (const u of sc.units) {
+        const on = u.vi >= 0 && V.alive[u.vi];
+        out.push([
+          u.kind,
+          (u.site ?? sc).l,
+          u.route?.length ?? -1,
+          Math.round(u.sendAt),
+          Math.round(u.due),
+          Math.round(u.arrived),
+          u.vi,
+          u.stand ?? null,
+          on ? V.link[u.vi]! : -1,
+          on ? Math.round(V.s[u.vi]!) : -1,
+          on ? V.why[u.vi]! : -1,
+        ]);
+      }
+    return out;
   }
 
   /** Rows for tools: [id, type, x, z, t0, secured, police arrived, tow arrived]. */

@@ -12,6 +12,18 @@ export interface Base {
   z: number;
 }
 
+/** A place on a street units go to: the scene itself, or another side of its building (sides.ts). */
+export interface Site {
+  l: number;
+  s: number;
+  x: number;
+  z: number;
+  /** Stands given out so far on its link and on the reverse (stands.ts). */
+  standN?: number[];
+  /** The closure of its street round the stands (a side of a call scene), or -1/unset. */
+  closure?: number;
+}
+
 export interface Unit {
   kind: number;
   /** The post it comes from (emergency/dispatch.ts), null without posts in the data. */
@@ -34,17 +46,15 @@ export interface Unit {
   slot: number;
   vi: number;
   arrived: number;
+  /** Where it goes: another side of the building, or unset: the scene's own place. */
+  site?: Site;
   /** Its stand at a call scene, metres from the scene's point along its approach (stands.ts); unset until near. */
   stand?: number;
 }
 
-export interface Scene {
+export interface Scene extends Site {
   id: number;
   type: number;
-  l: number;
-  s: number;
-  x: number;
-  z: number;
   t0: number;
   /** Agent slots, their agent ids and vehicle indices held (crashed cars, the lorry). */
   slots: number[];
@@ -61,6 +71,6 @@ export interface Scene {
   closure: number;
   /** The call it answers (SCENE_CALL), else null. */
   call: Call | null;
-  /** Stands given out so far on the scene's link and on its reverse (stands.ts). */
-  standN?: number[];
+  /** Other sides of the burning building with a street (sides.ts). */
+  sides?: Site[];
 }

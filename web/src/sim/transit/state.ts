@@ -94,8 +94,8 @@ export abstract class TransitState {
   protected heldBy = new Int32Array(0);
   /** Why it was held last (tools): 0 free, 1 a body, 2 red, 3 a claim, 4 braking only, 5 no room past a junction. */
   protected holdWhy = new Uint8Array(0);
-  /** Metres of timetable lost while held, by holdWhy (tools: stats lostBody, lostRed, lostClaim, lostBrake). */
-  readonly lost = new Float64Array(6);
+  /** Metres of timetable lost while held, by holdWhy (tools: stats lostBody, lostRed, lostClaim, lostBrake, lostBox, lostKeep). */
+  readonly lost = new Float64Array(7);
   /** Ticks trams waited at a stop line for room beyond the junction (stats). */
   protected boxWaits = 0;
   /** Per agent slot: the trip key whose section it was given to (check slots[] before trusting it). */

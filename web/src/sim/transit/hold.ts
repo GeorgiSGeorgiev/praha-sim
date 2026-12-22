@@ -7,7 +7,7 @@ import { isTransit } from '../obstacles';
 import { MODE } from '../data/transit';
 import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
-import { brakingOf, pathAhead, safeStep } from './ahead';
+import { brakingOf, pathAhead, pathReaches, safeStep } from './ahead';
 import { INC_COLLISION } from '../incidents';
 import {
   CROSS_MIN_RAD,
@@ -22,6 +22,9 @@ import {
   BOX_M,
   TransitState,
 } from './state';
+
+/** ... this far from the crossing's node (m). */
+const KEEP_CLEAR_M = 8;
 
 export abstract class TransitHold extends TransitState {
   /**
@@ -206,6 +209,29 @@ export abstract class TransitHold extends TransitState {
             why = 5;
             this.boxWaits++;
           }
+        }
+      }
+      // a crossing a unit on a call waits to get into: short of it, unless its front is there already
+      if (w.keepClear.any(w.tick) && mode !== MODE.metro) {
+        for (let k = 0; k < w.keepClear.size; k++) {
+          if (!w.keepClear.wanted(k, w.tick)) continue;
+          const far = look + KEEP_CLEAR_M;
+          const at = pathReaches(
+            d0,
+            shape,
+            last,
+            far,
+            w.keepClear.x[k]!,
+            w.keepClear.z[k]!,
+            KEEP_CLEAR_M,
+            pa,
+          );
+          if (at < 0.5 || at + MIN_GAP_M >= gap) continue;
+          if (phys && (v0 * v0) / (2 * emergency) > at) continue; // too near to stop
+          body = false;
+          gap = at + MIN_GAP_M;
+          by = -1;
+          why = 6;
         }
       }
       // another vehicle has the track space ahead (a merge or a crossing): wait short of it

@@ -7,20 +7,20 @@
 // street's far side, so they are never between the engines and the fire.
 import { KIND } from '../kinds';
 import type { Links } from './links';
-import type { Scene, Unit } from './scene-types';
+import type { Site, Unit } from './scene-types';
 
 /** Stands of engines, ladders and ambulances by order of arrival (m from the scene's point, + is on). */
-const STANDS_M = [14, 2, -10, -22, -34, -46];
+export const STANDS_M = [14, 2, -10, -22, -34, -46];
 /** The police stand this far on beyond the scene (m). */
 const POLICE_M = 38;
 /** A unit takes its stand once it is this close to it on the scene's link (m). */
 export const STAND_NEAR_M = 30;
 
 /**
- * The s on link `l` where unit u's front stops at call scene sc, or NaN when l is neither the scene's
+ * The s on link `l` where unit u's front stops at site sc (the scene, or a side of it), or NaN when l is neither the scene's
  * link nor its reverse. `len` is the unit's length.
  */
-export function standOn(L: Links, sc: Scene, u: Unit, l: number, len: number): number {
+export function standOn(L: Links, sc: Site, u: Unit, l: number, len: number): number {
   const side = l === sc.l ? 0 : l === (sc.l ^ 1) ? 1 : -1;
   if (side < 0) return NaN;
   const ll = L.length[l]!;

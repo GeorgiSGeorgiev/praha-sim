@@ -162,3 +162,15 @@ def test_the_approach_to_a_covered_stretch_keeps_the_ground_height():
     m = metres(y2)
     assert np.allclose(m[3:6], GROUND_M) and st["mouth"] == 2  # 15 m: 1 grounded + 2 more
     assert np.isnan(m[:3]).all()
+
+
+def test_a_short_run_of_tunnel_edges_is_a_passage_but_a_long_one_is_not():
+    # two edges of 15 m through a building (0-1-2), and a chain of three 30 m edges (3-4-5-6)
+    def seg(x0: float, x1: float) -> np.ndarray:
+        return np.array([[x0, 0.0], [x1, 0.0]])
+
+    polys = [seg(0, 15), seg(15, 30), seg(100, 130), seg(130, 160), seg(160, 190), seg(30, 60)]
+    frm = np.array([0, 1, 3, 4, 5, 2])
+    to = np.array([1, 2, 4, 5, 6, 7])
+    tunnel = np.array([True, True, True, True, True, False])
+    assert un.short_covers(polys, frm, to, tunnel).tolist() == [True, True, False, False, False, False]

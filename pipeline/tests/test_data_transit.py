@@ -15,6 +15,7 @@ from prague_pipeline.areas import DATA_BUILD, DATA_RAW
 from prague_pipeline.boundaries import area_polygon
 from prague_pipeline.context import Context
 from prague_pipeline.io import read_layer, write_csv
+from prague_pipeline.pack import under as un
 from prague_pipeline.pack.binfmt import KIND_NETWORK, KIND_TRANSIT, decode_container
 from prague_pipeline.pack.frame import krovak_to_scene
 
@@ -179,8 +180,14 @@ def test_network_file_decodes_and_matches_the_graph(area):
     assert (length > 0).all() and (speed > 0).all()
     # a tunnel edge with no vertex under COVER_M of ground is no tunnel (pack/under.py: false tunnels)
     assert ((flags >> 1) & 1).sum() == edges["bridge"].sum()
+    # ... and a short cover (a building passage, a run of tunnel edges under 50 m) is none either
     n_tunnel = ((flags >> 2) & 1).sum()
-    assert 0.9 * edges["tunnel"].sum() <= n_tunnel <= edges["tunnel"].sum() + 10
+    ni = pd.Index(nodes["node_id"])
+    polys = [shapely.get_coordinates(g) for g in edges.geometry.to_numpy()]
+    tun = edges["tunnel"].to_numpy(dtype=bool)
+    short = un.short_covers(polys, ni.get_indexer(edges["u"]), ni.get_indexer(edges["v"]), tun)
+    expect = int((tun & ~short).sum())
+    assert 0.9 * expect <= n_tunnel <= expect + 10
     deck = (vf & 1) > 0
     assert (
         (deck.sum() > 0 or area == "fixture")  # the fixture's tile buffer draws no bridge decks

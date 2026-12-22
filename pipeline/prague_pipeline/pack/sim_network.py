@@ -199,7 +199,19 @@ def build(
         ys.append(y)
         vfs.append(f)
     tunnel = tunnel.copy()
-    under_counts = {"joined_edges": un.join_edges(out_polys, ys, vfs, frm, to, tunnel, hm.ground)}
+    # a short cover (a building passage) is at street level: its own heights near the ground and those
+    # it has none for drape, and it is no tunnel for the vehicles on it (a deep short underpass keeps its dip)
+    short = un.short_covers(out_polys, frm, to, tunnel)
+    for k in np.flatnonzero(short):
+        y = un._metres(ys[k])
+        near = ~np.isfinite(y) | (np.abs(hm.ground(out_polys[k]) - y) < un.COVER_M)
+        ys[k] = np.where(near, sh.DRAPE, ys[k]).astype(np.uint16)
+        vfs[k] = vfs[k] & ~np.uint8(sh.V_UNDER)
+    tunnel &= ~short
+    under_counts = {
+        "short_cover_edges": int(short.sum()),
+        "joined_edges": un.join_edges(out_polys, ys, vfs, frm, to, tunnel, hm.ground),
+    }
     for k in np.flatnonzero(tunnel | bridge):
         ys[k], vfs[k], st = un.settle(out_polys[k], ys[k], vfs[k], hm.ground)
         un.add_counts(under_counts, st)

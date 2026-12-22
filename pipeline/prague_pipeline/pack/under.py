@@ -185,6 +185,40 @@ def meet_at_nodes(
     return changed
 
 
+def short_covers(
+    polys: list[np.ndarray],
+    frm: np.ndarray,
+    to: np.ndarray,
+    tunnel: np.ndarray,
+    max_m: float = MIN_TRANSIT_RUN_M,
+) -> np.ndarray:
+    """Tunnel road edges in a connected run of tunnel edges shorter than `max_m` in all: a building
+    passage or a short cover, at street level. Given FALLBACK_DEPTH_M (no heights of their own), cars
+    there were drawn 8 m under the street in the x-ray tint, sunk into the road at the Klementinum
+    passage (user 2026-12-22)."""
+    parent = np.arange(int(max(frm.max(initial=0), to.max(initial=0))) + 1)
+
+    def root(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = int(parent[a])
+        return a
+
+    ks = np.flatnonzero(tunnel)
+    for k in ks:
+        ra, rb = root(int(frm[k])), root(int(to[k]))
+        if ra != rb:
+            parent[ra] = rb
+    total: dict[int, float] = {}
+    for k in ks:
+        r = root(int(frm[k]))
+        total[r] = total.get(r, 0.0) + float(np.hypot(*np.diff(polys[k], axis=0).T).sum())
+    out = np.zeros(len(tunnel), dtype=bool)
+    for k in ks:
+        out[k] = total[root(int(frm[k]))] < max_m
+    return out
+
+
 def join_edges(
     polys: list[np.ndarray],
     ys: list[np.ndarray],

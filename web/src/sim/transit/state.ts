@@ -5,6 +5,7 @@ import type { SimWorld } from '../world';
 import { ShapeCursor } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { TrackClaims } from './claims';
+import { ServiceClock } from './service-clock';
 import type { Signals } from '../traffic/signals';
 import type { RailSignals } from './rail-signals';
 
@@ -62,7 +63,12 @@ export abstract class TransitState {
   protected nextMidnight = NaN;
   protected maskToday = 1;
   protected maskYesterday = 1;
-  protected lastTime = NaN;
+  /** The clock the timetable runs on (service-clock.ts). */
+  protected readonly clock = new ServiceClock();
+  /** Per key: when its trip started (epoch ms, transit clock), for one still on its run after the clock moved; else NaN. */
+  protected startAt = new Float64Array(0);
+  /** Per key: 1 while it waits out of sight to join after the clock moved. */
+  protected mute = new Uint8Array(0);
   protected readonly pt = new Float64Array(5);
   /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
   protected readonly cur = new ShapeCursor();

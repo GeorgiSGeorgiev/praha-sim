@@ -43,6 +43,11 @@ export interface NetworkData {
   edgeFlags: Uint8Array;
   /** Heavy-vehicle access bits per edge (ACC_*); absent: no restriction anywhere. */
   access?: Uint8Array;
+  /**
+   * Painted turn arrows per directed link (2e along edge e, 2e + 1 against it), 3 bits per lane from the
+   * innermost lane out: 1 left, 2 straight, 4 right (OSM turn:lanes); 0 or absent: not mapped.
+   */
+  turns?: Uint16Array;
   /** m */
   length: Float32Array;
   vertStart: Uint32Array;
@@ -85,6 +90,15 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
     ];
   const [xz, y, vflags] = sec(s, 3) as [Int32Array, Uint16Array, Uint8Array];
   const access = s.get(4)?.[0] as Uint8Array | undefined; // optional (files before M5 have none)
+  const arrows = s.get(5) as [Uint16Array, Uint16Array] | undefined; // optional (files before 2026-12-22)
+  let turns: Uint16Array | undefined;
+  if (arrows) {
+    turns = new Uint16Array(2 * edgeCls.length);
+    for (let e = 0; e < edgeCls.length; e++) {
+      turns[2 * e] = arrows[0][e]!;
+      turns[2 * e + 1] = arrows[1][e]!;
+    }
+  }
   const [nodeX, nodeZ] = xzToMetres(nodeXz);
   const [vx, vz] = xzToMetres(xz);
   const speed = new Float32Array(speedKmh.length);
@@ -105,6 +119,7 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
     speed,
     edgeFlags,
     ...(access ? { access } : {}),
+    ...(turns ? { turns } : {}),
     length,
     vertStart,
     vx,

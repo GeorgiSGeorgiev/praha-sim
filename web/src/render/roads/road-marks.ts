@@ -1,0 +1,226 @@
+// Painted marks on the carriageway, one instanced draw per set: zebra bars (crossings.ts) and lane arrows
+// (lane-arrows.ts). A mark is a strip along a–b laid on the street: its height is taken at four stations
+// on both of its edges, so it follows a sloping or cambered street, and it lies above the highest street
+// surface, a tram track's rails (user 2026-12-22: "the zebras are not always on top of the road, almost
+// every zebra": they were flat quads at the height of their middle, 1 cm under a tram track's bed).
+import * as THREE from 'three';
+import type { TileManager } from '../tiles/tile-manager';
+import { TRAM_LIFT, TRAM_RAIL_TOP } from '../surface';
+
+/** Marks are not drawn beyond this (m; faded over the last FADE_M). */
+const FAR_M = 600;
+const FADE_M = 150;
+/** Above the terrain grid: clear of the asphalt, a street tram track's bed and its rail heads (m). */
+const LIFT_M = TRAM_LIFT + TRAM_RAIL_TOP + 0.02;
+/** … above a bridge deck's own height. */
+const DECK_LIFT_M = LIFT_M - 0.25;
+/** Marks draped per frame while they wait for their tile. */
+const LOOKUPS = 60;
+const STATIONS = 4;
+
+/** One mark: a–b on the ground, deck heights (NaN: drape on the terrain), width, and what it shows. */
+export interface Mark {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  ya: number;
+  yb: number;
+  width: number;
+  /** 0: zebra bars; else arrow bits (left 1, straight 2, right 4). */
+  kind: number;
+}
+
+const VERT = /* glsl */ `
+attribute vec4 aSeg;
+attribute vec2 aWK;
+attribute vec4 aYl;
+attribute vec4 aYr;
+varying vec2 vP;
+varying float vLen;
+varying float vDist;
+flat varying float vKind;
+#include <fog_pars_vertex>
+void main() {
+  vec2 d = aSeg.zw - aSeg.xy;
+  float len = max(length(d), 0.01);
+  vec2 u = d / len;
+  vec2 n = vec2(-u.y, u.x);
+  // position.x in [0, 1] along the mark, position.z -0.5 its left edge, 0.5 its right one
+  vP = vec2(position.x * len, position.z * aWK.x);
+  vec2 p = aSeg.xy + u * vP.x + n * vP.y;
+  int s = int(position.x * ${(STATIONS - 1).toFixed(1)} + 0.5);
+  float y = position.z < 0.0 ? aYl[s] : aYr[s];
+  vLen = len;
+  vKind = aWK.y;
+  vec4 mvPosition = modelViewMatrix * vec4(p.x, y, p.y, 1.0);
+  vDist = -mvPosition.z;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+
+const FRAG = /* glsl */ `
+uniform float uFar;
+uniform float uFade;
+varying vec2 vP;
+varying float vLen;
+varying float vDist;
+flat varying float vKind;
+#include <fog_pars_fragment>
+float box(vec2 p, vec2 c, vec2 h) {
+  vec2 q = abs(p - c) - h;
+  return max(q.x, q.y);
+}
+/** An arrow head with its tip at t pointing along dir, length 1.2, half width hw at its base. */
+float tip(vec2 p, vec2 t, vec2 dir, float l, float hw) {
+  vec2 q = p - t;
+  float a = -dot(q, dir);
+  float b = abs(q.x * dir.y - q.y * dir.x);
+  return max(a - l, b - a * hw / l);
+}
+void main() {
+  float ink;
+  if (vKind < 0.5) {
+    // bars 0.5 m wide every 1 m, none on the last 0.3 m at each kerb
+    if (vP.x < 0.3 || vP.x > vLen - 0.3) discard;
+    float w = fwidth(vP.x);
+    float f = fract(vP.x);
+    ink = smoothstep(0.5 - w, 0.5 + w, f) * (1.0 - smoothstep(1.0 - w, 1.0, f));
+  } else {
+    int k = int(vKind + 0.5);
+    float L = vLen;
+    bool on = (k & 2) != 0;
+    float d = box(vP, vec2(on ? (L - 1.2) * 0.5 : L * 0.3, 0.0), vec2(on ? (L - 1.2) * 0.5 : L * 0.3, 0.08));
+    if (on) d = min(d, tip(vP, vec2(L, 0.0), vec2(1.0, 0.0), 1.3, 0.32));
+    for (int q = 0; q < 2; q++) {
+      if ((k & (q == 0 ? 1 : 4)) == 0) continue;
+      float s = q == 0 ? -1.0 : 1.0;
+      d = min(d, box(vP, vec2(L * 0.6 - 0.12, s * 0.2), vec2(0.12, 0.28)));
+      d = min(d, tip(vP, vec2(L * 0.6 - 0.12, s * 0.95), vec2(0.0, s), 0.5, 0.6));
+    }
+    float w = fwidth(d) + 1e-4;
+    ink = 1.0 - smoothstep(-w, w, d);
+  }
+  float a = ink * (1.0 - smoothstep(uFar - uFade, uFar, vDist)) * 0.85;
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(vec3(0.86, 0.86, 0.82), a);
+  #include <fog_fragment>
+}`;
+
+export class RoadMarks {
+  private mesh: THREE.InstancedMesh | null = null;
+  private yl = new Float32Array(0);
+  private yr = new Float32Array(0);
+  private marks: readonly Mark[] = [];
+  private pending: number[] = [];
+  private cursor = 0;
+
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly tiles: TileManager,
+    private readonly name: string,
+  ) {}
+
+  get count(): number {
+    return this.marks.length;
+  }
+
+  set(marks: readonly Mark[]): void {
+    this.dispose();
+    this.marks = marks;
+    const n = marks.length;
+    if (!n) return;
+    const geo = new THREE.PlaneGeometry(1, 1, STATIONS - 1, 1);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0.5, 0, 0);
+    this.yl = new Float32Array(STATIONS * n).fill(-1e4); // out of sight until its height is known
+    this.yr = new Float32Array(STATIONS * n).fill(-1e4);
+    this.pending = [];
+    this.cursor = 0;
+    const seg = new Float32Array(4 * n);
+    const wk = new Float32Array(2 * n);
+    marks.forEach((m, i) => {
+      seg.set([m.ax, m.az, m.bx, m.bz], 4 * i);
+      wk.set([m.width, m.kind], 2 * i);
+      if (Number.isNaN(m.ya) || Number.isNaN(m.yb)) this.pending.push(i);
+      else
+        for (let s = 0; s < STATIONS; s++)
+          this.yl[STATIONS * i + s] = this.yr[STATIONS * i + s] =
+            m.ya + ((m.yb - m.ya) * s) / (STATIONS - 1) + DECK_LIFT_M;
+    });
+    geo.setAttribute('aSeg', new THREE.InstancedBufferAttribute(seg, 4));
+    geo.setAttribute('aWK', new THREE.InstancedBufferAttribute(wk, 2));
+    geo.setAttribute('aYl', new THREE.InstancedBufferAttribute(this.yl, 4));
+    geo.setAttribute('aYr', new THREE.InstancedBufferAttribute(this.yr, 4));
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        { uFar: { value: FAR_M }, uFade: { value: FADE_M } },
+      ]),
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -8,
+    });
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    mesh.name = this.name;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    this.mesh = mesh;
+    this.scene.add(mesh);
+  }
+
+  /** Drapes some marks a frame whose tile has come in. */
+  update(): void {
+    if (!this.mesh || !this.pending.length) return;
+    let changed = false;
+    const P = this.pending;
+    // a rotating cursor, so no mark waits behind unloaded ones for long
+    for (let tries = 0; tries < LOOKUPS && P.length; tries++) {
+      if (this.cursor >= P.length) this.cursor = 0;
+      const i = P[this.cursor]!;
+      if (!this.drape(i)) {
+        this.cursor++;
+        continue;
+      }
+      P[this.cursor] = P[P.length - 1]!;
+      P.pop();
+      changed = true;
+    }
+    if (!changed) return;
+    this.mesh.geometry.getAttribute('aYl').needsUpdate = true;
+    this.mesh.geometry.getAttribute('aYr').needsUpdate = true;
+  }
+
+  private drape(i: number): boolean {
+    const m = this.marks[i]!;
+    if (Number.isNaN(this.tiles.heightAt((m.ax + m.bx) / 2, (m.az + m.bz) / 2))) return false;
+    const len = Math.hypot(m.bx - m.ax, m.bz - m.az) || 1;
+    const nx = (-(m.bz - m.az) / len) * (m.width / 2);
+    const nz = ((m.bx - m.ax) / len) * (m.width / 2);
+    for (let s = 0; s < STATIONS; s++) {
+      const u = s / (STATIONS - 1);
+      const x = m.ax + (m.bx - m.ax) * u;
+      const z = m.az + (m.bz - m.az) * u;
+      const l = this.tiles.heightAt(x - nx, z - nz);
+      const r = this.tiles.heightAt(x + nx, z + nz);
+      if (Number.isNaN(l) || Number.isNaN(r)) return false; // its other tile is still to come
+      this.yl[STATIONS * i + s] = l + LIFT_M;
+      this.yr[STATIONS * i + s] = r + LIFT_M;
+    }
+    return true;
+  }
+
+  dispose(): void {
+    if (!this.mesh) return;
+    this.scene.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+    this.mesh = null;
+  }
+}

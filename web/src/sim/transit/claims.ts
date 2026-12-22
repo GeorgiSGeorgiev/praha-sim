@@ -15,8 +15,11 @@ const CELL_M = 2;
 const STEP_M = 1;
 const SIZE = 1 << 14;
 const MASK = SIZE - 1;
-/** Paths meeting at more than this heading difference are oncoming (parallel tracks), not in conflict. */
-const ONCOMING_RAD = 2.6;
+/**
+ * Paths meeting at more than this heading difference (170°) are oncoming (parallel tracks), not in
+ * conflict. It was 149°, which let a tram turning across the other track at a flat angle through.
+ */
+const ONCOMING_RAD = 2.97;
 const EMPTY = -1;
 
 class Table {

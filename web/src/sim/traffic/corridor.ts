@@ -5,7 +5,8 @@
 // and the others right, opening a gap between lanes 0 and 1 that the blue vehicle drives along; on a
 // one-lane road they pull right and stop, and it passes left of the lane centre (oncoming vehicles
 // within ONCOMING_M pull right too). Vehicles making way crawl (stepper.ts); the blue vehicle's leader
-// search skips them. Once it is past, they are no longer marked and ease back into their lanes.
+// search skips them. One that has crossed its stop line clears the junction first
+// (they crept through it, and the blue vehicle waited for the box). Once it is past, they are no longer marked and ease back into their lanes.
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { LANE_W, type Links } from './links';
@@ -52,12 +53,18 @@ export class Corridor {
   tick(w: SimWorld, V: Vehicles, routes: Routes | null): void {
     this.marked = 0;
     this.blues = 0;
+    const calls = w.calls;
+    calls.blueN = 0;
     for (let b = 0; b < V.n; b++) {
       if (!V.alive[b] || !V.blue[b]) {
         this.over.forget(V, b);
         continue;
       }
       this.blues++;
+      if (3 * calls.blueN < calls.blue.length) {
+        const p = V.slot[b]! * 4;
+        calls.blue.set([w.agents.pos[p]!, w.agents.pos[p + 2]!, w.agents.pos[p + 3]!], 3 * calls.blueN++);
+      }
       const L = this.L;
       const l = V.link[b]!;
       const sb = V.s[b]!;

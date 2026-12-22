@@ -66,3 +66,46 @@ export function pedSignalShape(l: KindLook): THREE.BufferGeometry {
   lamp(b, 2.17, 0.1, GREEN, SIG_GO);
   return b.build(l.length, l.height, l.width);
 }
+
+/** The part of the arrow head's mask that shows its body: on the left or the right of the main head. */
+export const SIG_LEFT = 8;
+export const SIG_RIGHT = 16;
+/** Lamps of the right one: the bits of the left one shifted by this. */
+export const SIG_RIGHT_SHIFT = 5;
+
+/** An arrow pointing to the driver's left (side 1, +z) or right (-1) in the lit colour. */
+function arrowLamp(
+  b: GeoBuilder,
+  z0: number,
+  y: number,
+  side: number,
+  color: ReturnType<typeof fixed>,
+  bit: number,
+): void {
+  b.set(1, color, bit);
+  const bar = (z: number, w: number, h: number): void => {
+    const a = z0 + side * z;
+    const c = z0 + side * (z + w);
+    b.box(0.13, 0.16, y - h, y + h, Math.min(a, c), Math.max(a, c));
+  };
+  bar(-0.11, 0.12, 0.028);
+  bar(0.01, 0.034, 0.1);
+  bar(0.044, 0.034, 0.064);
+  bar(0.078, 0.034, 0.028);
+}
+
+/** A three-lamp head with arrows beside the main one, on the same pole. */
+export function arrowSignalShape(l: KindLook): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  for (const side of [1, -1]) {
+    const z = side * 0.37;
+    const shift = side > 0 ? 0 : SIG_RIGHT_SHIFT;
+    b.set(1, HEAD, side > 0 ? SIG_LEFT : SIG_RIGHT);
+    b.box(-0.12, 0.12, 2.45, 3.45, z - 0.17, z + 0.17);
+    b.box(-0.04, 0.04, 2.9, 3.0, Math.min(0, z), Math.max(0, z));
+    arrowLamp(b, z, 3.22, side, RED, SIG_RED << shift);
+    arrowLamp(b, z, 2.95, side, AMBER, SIG_AMBER << shift);
+    arrowLamp(b, z, 2.68, side, GREEN, SIG_GREEN << shift);
+  }
+  return b.build(l.length, l.height, l.width);
+}

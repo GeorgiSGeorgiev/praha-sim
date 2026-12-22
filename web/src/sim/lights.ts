@@ -13,12 +13,17 @@ import { linkDir } from './traffic/junctions';
 import { linkPoint } from './traffic/links';
 import { inCarriageway, rightKerb, stepOff } from './traffic/carriageway';
 import { AMBER, GREEN } from './traffic/signals';
+import { ARROW_L, ARROW_R } from './traffic/movements';
+import { TURN_LEFT, TURN_RIGHT } from './traffic/junctions';
 import { SWEPT_ALL, SWEPT_CAR, SWEPT_TRANSIT, SweptPaths } from './swept';
 import type { SimSystem, SimWorld } from './world';
 
 const CAR = 0;
 const TRAM = 1;
 const PED = 2;
+/** Heads with an arrow, on the pole of the main head: the movement has a lane and a light of its own. */
+const LEFT = 3;
+const RIGHT = 4;
 /** Poles stand this far beyond the kerb line (m); tram heads this far right of the track's middle. */
 const KERB_OUT_M = 0.6;
 const TRAM_SIDE_M = 2.2;
@@ -142,12 +147,15 @@ export class LightsSystem implements SimSystem {
       const face = Math.atan2(-d[1]!, -d[0]!);
       // a stop line on a deck (a bridgehead junction): the head stands on the deck, not on the ground
       // under it (user 2026-12-07): the link's height there, NaN where it drapes
-      xs.push(at[0]!);
-      ys.push(pt[1]!);
-      zs.push(at[1]!);
-      hs.push(face);
-      ts.push(CAR);
-      rs.push(l);
+      for (const type of [CAR, LEFT, RIGHT]) {
+        if (type !== CAR && !(sig.own[l]! & (type === LEFT ? ARROW_L : ARROW_R))) continue;
+        xs.push(at[0]!);
+        ys.push(pt[1]!);
+        zs.push(at[1]!);
+        hs.push(face);
+        ts.push(type);
+        rs.push(l);
+      }
     }
     // tram heads at the trams' own stop lines (transit/rail-signals.ts), one per track and direction
     if (rail) {
@@ -246,7 +254,15 @@ export class LightsSystem implements SimSystem {
     }
     if (this.type[i] === TRAM) return this.transit.rail!.go(r) ? KIND.sigTramGo : KIND.sigTramStop;
     const sig = w.signals!;
-    if (sig.unpowered && !sig.on(this.traffic.links!, r)) return KIND.sigCarDark;
+    const dark = sig.unpowered > 0 && !sig.on(this.traffic.links!, r);
+    if (this.type[i] !== CAR) {
+      const left = this.type[i] === LEFT;
+      const k = left ? KIND.sigLeftRed : KIND.sigRightRed; // … amber, green, dark follow it
+      if (dark) return k + 3;
+      const a = sig.state(this.traffic.links!, r, sig.t, left ? TURN_LEFT : TURN_RIGHT);
+      return a === GREEN ? k + 2 : a === AMBER ? k + 1 : k;
+    }
+    if (dark) return KIND.sigCarDark;
     const st = sig.state(this.traffic.links!, r, sig.t);
     return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
   }

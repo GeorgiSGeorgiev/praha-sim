@@ -7,6 +7,9 @@
 // last APPROACH_M of every lane are walked against the tram tracks near them, and the stop line moves
 // back to before the first crossing (a track running along the lane is not a crossing).
 import type { NetworkData } from '../data/network';
+import { WALK, type PedData } from '../data/peds';
+import { crossedLinks } from './cross-links';
+import type { Signals } from './signals';
 import { MODE, VF_UNDERGROUND, type TransitData } from '../data/transit';
 import type { Junctions } from './junctions';
 import { LANE_W, linkPoint, type Links } from './links';
@@ -23,6 +26,10 @@ const TRAM_HALF_M = 1.7;
 const SLANT_MAX_M = 6;
 /** A track and a lane more than this apart in height do not meet (a deck over a street, m). */
 const LEVEL_M = 3;
+/** Cosine from which a path runs along a track (37°). */
+const ALONG_COS = 0.8;
+/** Before a stop line at least this much of the link is left (m). */
+const STOP_ROOM_M = 3;
 /** The stop line moves back at most this share of the approach's length. */
 const SHARE_MAX = 0.6;
 
@@ -131,6 +138,37 @@ export function keepTracksClear(
   return moved;
 }
 
+/** A zebra whose middle lies this near the end of an approach has its stop line before it (m). */
+const ZEBRA_REACH_M = 22;
+/** Half a zebra's depth and the gap a stop line keeps to it (m). */
+const ZEBRA_HALF_M = 3;
+
+/**
+ * Moves the stop line of every approach that ends at a junction or a light back to before a crossing
+ * just ahead of it: cars waited for their green standing on the zebra, and the people whose green it
+ * was waited for the cars (user 2026-12-22). Returns how many approaches moved.
+ */
+export function keepZebrasClear(net: NetworkData, L: Links, J: Junctions, sig: Signals, p: PedData): number {
+  const n = p.net;
+  let moved = 0;
+  for (let e = 0; e < n.edgeCls.length; e++) {
+    if (n.edgeCls[e] !== WALK.crossing) continue;
+    const a = n.vertStart[e]!;
+    const b = n.vertStart[e + 1]! - 1;
+    if (Number.isFinite(n.vy[a]!)) continue; // on a deck or in an underpass
+    crossedLinks(net, L, n.vx[a]!, n.vz[a]!, n.vx[b]!, n.vz[b]!, (l, s, sin) => {
+      const light = sig.group[l] !== 255;
+      if (!light && (!J.isJunction[L.to[l]!] || J.internal(l))) return;
+      const len = L.length[l]!;
+      const need = len - s + ZEBRA_HALF_M / sin;
+      if (len - s > ZEBRA_REACH_M || need > len - STOP_ROOM_M || need <= J.stopBack[l]!) return;
+      J.stopBack[l] = need;
+      moved++;
+    });
+  }
+  return moved;
+}
+
 let lastSin = 1;
 
 /** Fraction along p→q where it crosses a track segment of `list` at a real angle, or −1. */
@@ -196,4 +234,46 @@ export function nearTrack(
       }
     }
   return false;
+}
+
+/**
+ * How far (x, z) must move to stand r m from the middle of a tram track that runs along heading h there
+ * (a footpath drawn on or right beside the rails): the shift in `out`; false when none is that near.
+ */
+export function besideTrack(
+  d: TransitData,
+  grid: Map<number, number[]>,
+  x: number,
+  z: number,
+  h: number,
+  r: number,
+  out: Float64Array,
+): boolean {
+  let best = r;
+  let found = false;
+  const hx = Math.cos(h);
+  const hz = Math.sin(h);
+  for (let dc = -1; dc <= 1; dc++)
+    for (let dr = -1; dr <= 1; dr++) {
+      const list = grid.get(cellKey(x + dc * CELL_M, z + dr * CELL_M));
+      if (!list) continue;
+      for (const i of list) {
+        const sx = d.sx[i + 1]! - d.sx[i]!;
+        const sz = d.sz[i + 1]! - d.sz[i]!;
+        const l = Math.hypot(sx, sz);
+        if (l < 1e-6 || Math.abs(sx * hx + sz * hz) < ALONG_COS * l) continue;
+        const ex = x - d.sx[i]!;
+        const ez = z - d.sz[i]!;
+        const u = (ex * sx + ez * sz) / (l * l);
+        if (u < -0.05 || u > 1.05) continue;
+        const across = (sx * ez - sz * ex) / l; // + right of the track
+        if (Math.abs(across) >= best) continue;
+        best = Math.abs(across);
+        const need = (across >= 0 ? 1 : -1) * r - across;
+        out[0] = (-sz / l) * need;
+        out[1] = (sx / l) * need;
+        found = true;
+      }
+    }
+  return found;
 }

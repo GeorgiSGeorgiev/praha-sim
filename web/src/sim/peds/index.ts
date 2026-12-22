@@ -15,13 +15,27 @@ import { follow, Walkers } from './walkers';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
 import { CrossingSignals } from './crossing-signals';
-import { APPROACH_M, holdBefore, STEP_BACK_V, waitBack, zebraLat } from './crossing-wait';
+import { APPROACH_M, holdBefore, STEP_BACK_V, zebraLat } from './crossing-wait';
 import { PedSpots } from './spots';
 import { ClosedWalks } from './closed';
 import { ARCH, ARCH_COUNT, indoor, POSE, stayAt } from './archetypes';
 import { PedPopulate } from './populate';
 import { ARRIVE_M, BLOCK_MAX_S, BLOCK_TICKS } from './state';
 import { Gather, ROLE } from './gather';
+import { Waiting } from './waiting';
+import { inCarriageway } from '../traffic/carriageway';
+
+/** A group waiting to cross is at most this deep (m): people ask about the crossing from there on. */
+const GROUP_M = 5.5;
+/** A body this near ahead stops a walker (m). */
+const BODY_AHEAD_M = 1;
+/** Nobody stands this near the middle of a tram track (m). */
+const TRACK_CLEAR_M = 1.9;
+/** Nobody steps this near a track's middle with a tram coming this near (m). */
+const TRACK_STEP_M = 1.6;
+const TRAM_COMING_M = 22;
+/** People walking along a track keep this far from its middle (m). */
+const BESIDE_TRACK_M = 1.9;
 
 export class PedSystem extends PedPopulate implements SimSystem {
   readonly name = 'peds';
@@ -47,6 +61,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
     this.links = L;
     this.listRev = -1;
     this.P = new Walkers(budget);
+    this.waiting = new Waiting(d, L, budget);
     this.count = new Int32Array(E);
     this.lastDoor = new Float32Array(E).fill(-1e9);
     this.stamp = new Uint32Array(L.n);
@@ -184,13 +199,21 @@ export class PedSystem extends PedPopulate implements SimSystem {
     // walked people up to it each tick and set them back to the spot: they paced to and fro for as
     // long as they waited (user 2026-12-10)
     let cleared = -1;
-    const back = waitBack(w, P, i, this.toZebra[l] === 1);
-    if (s >= L.length[l]! - (this.toZebra[l] ? Math.max(back, APPROACH_M) : back)) {
+    const W = this.waiting!;
+    if (!W.has(i, l)) W.free(i); // turned round, or on another way
+    const first = this.toZebra[l] ? W.base(l, P.sign[i]!, w.signals) : 0;
+    let back = first + 0.5;
+    if (this.toZebra[l] && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
       // (chosen a little ahead: people head for the zebra, place())
       if (P.next[i]! < 0) P.next[i] = this.spots!.chooseNext(w, P, i, l);
       const n = P.next[i]!;
-      if (s >= L.length[l]! - back && n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing) {
+      const zebra = n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing;
+      // asked from the back of the group on; one who must wait walks to a place of their own in it
+      const ask = Math.min(first + GROUP_M, L.length[l]!);
+      if (zebra && s >= L.length[l]! - ask) {
         if (holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
+          W.take(P, i, l);
+          back = first + W.depth(i);
           P.waitT[i] = P.waitT[i]! + dt;
           // walk up to the spot, or step back to it at a walking pace (a vehicle nudged them)
           const stop = Math.max(L.length[l]! - back, 0);
@@ -202,6 +225,11 @@ export class PedSystem extends PedPopulate implements SimSystem {
         }
         cleared = n;
       }
+    }
+    // nobody walks into the side of a vehicle: they stand until it has moved on
+    if (this.bodyAhead(w, i, l)) {
+      P.still[i] = 1;
+      return;
     }
     while (s >= L.length[l]!) {
       s -= L.length[l]!;
@@ -221,6 +249,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
       }
       P.next[i] = -1;
       P.waitT[i] = 0;
+      W.free(i);
       this.count[l >> 1]!--;
       this.count[n >> 1]!++;
       P.sign[i] = this.nearSide(i, n);
@@ -229,6 +258,69 @@ export class PedSystem extends PedPopulate implements SimSystem {
     }
     P.s[i] = s;
   }
+
+  /**
+   * A vehicle's body lies within a step of person i's way (user 2026-12-22: "people walk straight
+   * through trams when crossing on a zebra, they should wait for the tram to move"). Not for one it has
+   * nudged: they stand before its nose and must get off its way; nor for one already inside a body.
+   */
+  private bodyAhead(w: SimWorld, i: number, l: number): boolean {
+    const P = this.P!;
+    if (P.far[i] || !P.placed[i]) return false;
+    const crossing = this.data!.net.edgeCls[l >> 1] === WALK.crossing;
+    const x = P.dispX[i]!;
+    const z = P.dispZ[i]!;
+    if (!crossing && !w.obstacles.transitAround(x, z)) return false;
+    const slot = P.slot[i]!;
+    const nudge = w.agents.nudge[slot]!;
+    if (nudge > 0 && w.tick - nudge <= BLOCK_TICKS) return false;
+    if (this.tramComing(w, i, x, z)) return true;
+    const gap = w.obstacles.ahead(
+      x,
+      z,
+      P.dispH[i]!,
+      BODY_AHEAD_M,
+      0.25,
+      crossing ? 3 : 2,
+      -2,
+      -1,
+      -1,
+      -1,
+      w.agents.level[slot]!,
+    );
+    return gap > 0.01 && gap < BODY_AHEAD_M;
+  }
+
+  /**
+   * Person i would step onto a tram track now with a tram coming: trams go first everywhere, also where
+   * a footpath crosses their bed with no zebra. (One standing at its stop does not count.)
+   */
+  private tramComing(w: SimWorld, i: number, x: number, z: number): boolean {
+    const near = w.signals?.nearTrack;
+    if (!near || !w.obstacles.transitAround(x, z)) return false;
+    const h = this.P!.dispH[i]!;
+    const lvl = w.agents.level[this.P!.slot[i]!]!;
+    if (lvl !== LEVEL_GROUND || !w.obstacles.vehicleNear(x, z, TRAM_COMING_M, lvl, true)) return false;
+    const t = w.obstacles.found;
+    const pos = w.agents.pos;
+    const hx = Math.cos(pos[t * 4 + 3]!);
+    const hz = Math.sin(pos[t * 4 + 3]!);
+    // (metres per second it moved by; and only one that is not past)
+    if (w.agents.vel[t]! < 0.5 || (x - pos[t * 4]!) * hx + (z - pos[t * 4 + 2]!) * hz < 0) return false;
+    if (near(x, z, TRACK_STEP_M)) return false; // on the track already: on, and off it
+    return near(x + Math.cos(h) * BODY_AHEAD_M, z + Math.sin(h) * BODY_AHEAD_M, TRACK_STEP_M);
+  }
+
+  /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
+  private offTrack(w: SimWorld, i: number, pt: Float64Array): void {
+    const beside = w.signals?.besideTrack;
+    if (!beside || !w.obstacles.transitAround(pt[0]!, pt[2]!)) return;
+    if (w.agents.level[this.P!.slot[i]!] !== LEVEL_GROUND) return;
+    if (!beside(pt[0]!, pt[2]!, pt[3]!, BESIDE_TRACK_M, this.shift)) return;
+    pt[0] = pt[0]! + this.shift[0]!;
+    pt[2] = pt[2]! + this.shift[1]!;
+  }
+  private readonly shift = new Float64Array(2);
 
   /** At the goal: in at a door, or stay a while in a pose. */
   private arrive(w: SimWorld, i: number): void {
@@ -247,10 +339,21 @@ export class PedSystem extends PedPopulate implements SimSystem {
       return;
     }
     const [pose, sec] = stayAt(P.arch[i]!, kind, w.rng.next());
-    if (sec > 0) {
+    // nobody stops to stand in the road (a lane shared with cars, a spot snapped onto it)
+    if (sec > 0 && !this.onRoad(w, i)) {
       P.pose[i] = pose;
       P.timer[i] = sec;
     } else this.nextGoal(w, i);
+  }
+
+  /** Person i stands where cars drive or trams run. */
+  private onRoad(w: SimWorld, i: number): boolean {
+    const sig = w.signals;
+    const P = this.P!;
+    if (!sig || w.agents.level[P.slot[i]!] !== LEVEL_GROUND) return false;
+    const x = P.dispX[i]!;
+    const z = P.dispZ[i]!;
+    return inCarriageway(sig.net, sig.links, x, z, 0) || (sig.nearTrack?.(x, z, TRACK_CLEAR_M) ?? false);
   }
 
   /** Agent positions; people far outside, or done and hidden, leave silently. */
@@ -274,6 +377,7 @@ export class PedSystem extends PedPopulate implements SimSystem {
       const lat = this.lateral(w, i, l);
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
+      if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt);
       // people waiting to cross step back along their walkway instead (step())
       if (!P.still[i]) stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0);
       else stepBack(w, P, i, pt, 0, false);
@@ -326,6 +430,13 @@ export class PedSystem extends PedPopulate implements SimSystem {
     const lat = shared(cls)
       ? makeRoom(w, P, i, P.off[i]!, width)
       : d.side[e]! * P.sign[i]! + P.off[i]! * width;
+    // waiting: at their place in the group
+    if (this.waiting!.has(i, l)) {
+      const a = this.waiting!.across(i);
+      // (a sidewalk of its own width: the group keeps to it)
+      const mid = d.side[e]! * P.sign[i]! + this.waiting!.aside(l, P.sign[i]!);
+      return d.side[e] ? mid + Math.max(-width / 2, Math.min(width / 2, a)) : mid + a;
+    }
     const n = P.next[i]!;
     if (n < 0 || d.side[e] || d.net.edgeCls[n >> 1] !== WALK.crossing) return lat;
     // 0 where the approach begins, 1 at the place people wait at

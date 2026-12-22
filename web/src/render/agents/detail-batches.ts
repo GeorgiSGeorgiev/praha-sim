@@ -30,7 +30,6 @@ import {
   OPT_COMPACTOR,
   OPT_FLATBED,
   OPT_LADDER,
-  OPT_LADDER_UP,
   OPT_TANK,
   fireShape,
   OPT_GRITTER,
@@ -42,11 +41,15 @@ import {
   trailerShape,
 } from './service-shapes';
 import {
+  arrowSignalShape,
   carSignalShape,
   pedSignalShape,
   SIG_AMBER,
   SIG_GO,
   SIG_GREEN,
+  SIG_LEFT,
+  SIG_RIGHT,
+  SIG_RIGHT_SHIFT,
   SIG_RED,
   SIG_STOP,
   tramSignalShape,
@@ -73,6 +76,7 @@ export type DetailKey =
   | 'funicular'
   | 'ferry'
   | 'sigCar'
+  | 'sigArrow'
   | 'sigTram'
   | 'sigPed';
 
@@ -91,7 +95,7 @@ export function detailBatches(capacity: number): DetailBatches {
     car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
     van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
     rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
-    fire: new ModelBatch(cap, 'agents-d-fire', fireShape(), { ladder: true }),
+    fire: new ModelBatch(cap, 'agents-d-fire', fireShape()),
     truck35: new ModelBatch(cap, 'agents-d-truck35', lightTruckShape(L(KIND.truck35))),
     tractor: new ModelBatch(cap, 'agents-d-tractor', tractorShape(L(KIND.tractor))),
     trailer: new ModelBatch(cap, 'agents-d-trailer', trailerShape(L(KIND.trailer))),
@@ -105,6 +109,7 @@ export function detailBatches(capacity: number): DetailBatches {
     funicular: new ModelBatch(cap, 'agents-d-funicular', funicularShape(L(KIND.funicular))),
     ferry: new ModelBatch(cap, 'agents-d-ferry', ferryShape(L(KIND.ferry))),
     sigCar: new ModelBatch(cap, 'agents-d-sig-car', carSignalShape(L(KIND.sigCarRed))),
+    sigArrow: new ModelBatch(cap, 'agents-d-sig-arrow', arrowSignalShape(L(KIND.sigLeftRed))),
     sigTram: new ModelBatch(cap, 'agents-d-sig-tram', tramSignalShape(L(KIND.sigTramStop))),
     sigPed: new ModelBatch(cap, 'agents-d-sig-ped', pedSignalShape(L(KIND.sigPedRed))),
   };
@@ -118,6 +123,10 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.sigCarRed, D.sigCar, SIG_RED);
   set(KIND.sigCarAmber, D.sigCar, SIG_AMBER);
   set(KIND.sigCarGreen, D.sigCar, SIG_GREEN);
+  [SIG_RED, SIG_AMBER, SIG_GREEN, 0].forEach((lit, i) => {
+    set(KIND.sigLeftRed + i, D.sigArrow, SIG_LEFT | lit);
+    set(KIND.sigRightRed + i, D.sigArrow, SIG_RIGHT | (lit << SIG_RIGHT_SHIFT));
+  });
   set(KIND.sigTramStop, D.sigTram, SIG_STOP);
   set(KIND.sigTramGo, D.sigTram, SIG_GO);
   set(KIND.sigPedRed, D.sigPed, SIG_RED);
@@ -136,7 +145,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
   set(KIND.fireEngine, D.fire, OPT_TANK);
   set(KIND.ladder, D.fire, OPT_LADDER);
-  set(KIND.ladderUp, D.fire, OPT_LADDER_UP);
+  set(KIND.ladderUp, D.fire); // (its raised ladder: render/fx/ladder-layer.ts)
   set(KIND.truck35, D.truck35);
   set(KIND.tractor, D.tractor);
   set(KIND.trailer, D.trailer);

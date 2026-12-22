@@ -14,7 +14,7 @@ import type { SimWorld } from '../world';
 import { linkPoint, type Links } from './links';
 import type { Router } from './routes';
 import type { Scene, Site, Unit } from './scene-types';
-import { STANDS_M, standOn } from './stands';
+import { STANDS_M, standLat, standOn } from './stands';
 import { senses } from './sense';
 import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
@@ -123,6 +123,7 @@ export function standIn(
   u.vi = vi;
   u.slot = V.slot[vi]!;
   V.hold[vi] = V.s[vi]!;
+  V.standLat[vi] = V.lat[vi] = standLat(c.L, sc, on);
   V.v[vi] = 0;
   V.blue[vi] = 0;
   V.keep[vi] = 1;
@@ -155,7 +156,7 @@ export function ladders(w: SimWorld, V: Vehicles, sc: Scene, t: number): boolean
     if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot || V.kind[u.vi] !== KIND.ladderUp) continue;
     const lowering = sc.lowerAt !== undefined && t - sc.lowerAt < LADDER_LOWER_S;
     if (lowering) down = false;
-    const raising = !lowering && sc.lowerAt === undefined && t - u.arrived < LADDER_RAISE_S;
+    const raising = !lowering && sc.lowerAt === undefined && t - (u.raiseT ?? u.arrived) < LADDER_RAISE_S;
     const F = w.agents.flags;
     F[u.slot] =
       (F[u.slot]! & ~(FLAG_LADDER_RAISING | FLAG_LADDER_LOWERING)) |

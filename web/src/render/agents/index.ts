@@ -104,6 +104,11 @@ export class Agents {
     return v;
   }
 
+  /** How far the ladder of agent `id` is up (0–1; fx/ladder-layer.ts). */
+  ladderLevel(id: number): number {
+    return this.layer?.ladders.at(id) ?? 0;
+  }
+
   update(
     now: number,
     time: number,

@@ -58,6 +58,16 @@ export const KIND = {
   ladder: 81,
   /** The ladder truck at work: its ladder raised (call-scenes.ts sets it on site). */
   ladderUp: 82,
+  // arrow heads beside the main signal head (one kind per aspect, sim/lights.ts); the numbers keep a
+  // person's or a car's lift (render/surface.ts: kind & 63)
+  sigLeftRed: 84,
+  sigLeftAmber: 85,
+  sigLeftGreen: 86,
+  sigLeftDark: 87,
+  sigRightRed: 88,
+  sigRightAmber: 89,
+  sigRightGreen: 90,
+  sigRightDark: 91,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -174,9 +184,14 @@ for (let k = KIND.sigPedRed; k <= KIND.sigPedGreen; k++) KIND_LOOK[k] = look(0.3
 KIND_LOOK[KIND.sigCarDark] = KIND_LOOK[KIND.sigCarRed]!;
 KIND_LOOK[KIND.sigPedDark] = KIND_LOOK[KIND.sigPedRed]!;
 
+for (let k = KIND.sigLeftRed; k <= KIND.sigRightDark; k++) KIND_LOOK[k] = KIND_LOOK[KIND.sigCarRed]!;
+
 /** Signal heads (fixtures: drawn near only, never an obstacle). */
 export function isSignalKind(kind: number): boolean {
-  return kind >= KIND.sigCarRed && kind <= KIND.sigPedDark;
+  return (
+    (kind >= KIND.sigCarRed && kind <= KIND.sigPedDark) ||
+    (kind >= KIND.sigLeftRed && kind <= KIND.sigRightDark)
+  );
 }
 
 export function kindLook(kind: number): KindLook {

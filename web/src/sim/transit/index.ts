@@ -10,7 +10,7 @@ import { fetchBinary } from '../../data/decode';
 import { decodeTransit, type TransitData } from '../data/transit';
 import type { SimSystem, SimWorld } from '../world';
 import { MetroFlood } from './metro-flood';
-import { distAt, LINGER_S, PRESHOW_S, spreadEqualTimes } from './timetable';
+import { distAt, LINGER_S, PRESHOW_S, PT_UNDER, spreadEqualTimes } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { RailSignals } from './rail-signals';
@@ -45,6 +45,8 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.active = new Int32Array(keys);
     this.dist = new Float64Array(keys);
     this.lag = new Float32Array(keys);
+    this.startAt = new Float64Array(keys).fill(NaN);
+    this.mute = new Uint8Array(keys);
     this.drawnS = new Float64Array(keys);
     this.hasDrawn = new Uint8Array(keys);
     this.heldS = new Float32Array(keys);
@@ -163,15 +165,17 @@ export class TransitSystem extends TransitReport implements SimSystem {
       }
       this.railMs += performance.now() - t0;
     }
-    this.updateDay(w.time);
-    const sToday = (w.time - this.midnight) / 1000;
+    const clock = this.clock;
+    clock.tick(w, this.levelAt);
+    const now = clock.t;
+    this.updateDay(now);
+    const sToday = (now - this.midnight) / 1000;
     this.sToday = sToday;
     // a clock jump (time slider, season) moves every vehicle discontinuously: no interpolation
-    const step = Math.abs(w.time - this.lastTime) / 1000;
-    const expected = 0.1 * 60 * w.speed;
-    const jump = Number.isNaN(step) || step > Math.max(30, 3 * expected);
-    this.lastTime = w.time;
+    const step = clock.step;
+    const jump = clock.jumped;
     if (jump) this.jumps++;
+    if (clock.moved) this.keepShown(w, clock.moved);
     const gen = ++this.gen;
     const starts = d.tripStart;
     let sections = 0;
@@ -179,8 +183,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.claims.swap();
     const C = this.closed;
     C?.sync(w);
-    const M = this.metroFlood;
-    M?.sync(w.flood);
+    this.metroFlood?.sync(w.flood);
     const B = this.breakdown;
     // a broken tram whose trip left the timetable (a clock jump) ends its breakdown
     if (B.active && !this.running[B.key]) B.end(w);
@@ -191,55 +194,25 @@ export class TransitSystem extends TransitReport implements SimSystem {
       const mask = o ? this.maskYesterday : this.maskToday;
       // trips whose start lies in [s − maxDuration − linger, s + preshow]
       const from = s - d.maxDuration - LINGER_S;
-      let lo = 0;
-      let hi = starts.length;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (starts[mid]! < from) lo = mid + 1;
-        else hi = mid;
-      }
-      for (let t = lo; t < starts.length && starts[t]! <= s + PRESHOW_S; t++) {
+      for (let t = firstFrom(starts, from); t < starts.length && starts[t]! <= s + PRESHOW_S; t++) {
         if (!(d.tripDays[t]! & mask)) continue;
-        const dist = distAt(d, d.tripProfile[t]!, s - starts[t]!, M?.skips(t));
-        if (Number.isNaN(dist)) continue;
         const key = t * 2 + o;
-        this.seen[key] = gen;
-        this.dist[key] = dist;
-        if (!this.running[key]) {
-          this.running[key] = 1;
-          this.active[this.activeN++] = key;
+        // still on its run from before the clock moved (below)
+        if (!Number.isNaN(this.startAt[key]!)) {
+          if (!jump) continue;
+          this.startAt[key] = NaN;
         }
-        if (jump) {
-          this.lag[key] = 0;
-          this.hasDrawn[key] = 0;
-        }
-        // the whole metro is closed: its trains leave (underground: a fade nobody sees)
-        if (w.flood.metroOff && M?.isMetro(t)) {
-          if (this.hasDrawn[key]) this.fadeOut(w, key);
-          continue;
-        }
-        let lim = dist;
-        if (C) {
-          if (C.ended[key]) continue;
-          const was = C.capped[key];
-          lim = C.limit(key, t, dist, this.hasDrawn[key] ? this.drawnS[key]! : NaN, jump ? 0 : step);
-          if (lim < 0) {
-            this.endAtClosure(w, d, key, C.stopA >= 0);
-            continue;
-          }
-          // the closure lifted: it catches up with its timetable from where it stands, no jump
-          if (was && !C.capped[key] && this.hasDrawn[key])
-            this.lag[key] = Math.max(0, dist - this.drawnS[key]!);
-        }
-        if (key === B.key) lim = B.limit(key, lim);
-        let at = jump ? lim : this.hold(w, key, lim, step);
-        if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
-        const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
-        sections += placed;
-        this.drawnS[key] = at;
-        this.hasDrawn[key] = placed > 0 ? 1 : 0;
+        sections += this.runTrip(w, d, key, s - starts[t]!, jump, step);
       }
     }
+    // vehicles in view when the clock moved finish their run on the times they had
+    if (!jump)
+      for (let i = 0; i < this.activeN; i++) {
+        const key = this.active[i]!;
+        if (Number.isNaN(this.startAt[key]!)) continue;
+        sections += this.runTrip(w, d, key, (now - this.startAt[key]!) / 1000, false, step);
+        if (this.seen[key] === gen && !this.hasDrawn[key]) this.startAt[key] = NaN; // out of view
+      }
     // trips no longer out leave at their last stop (or everywhere after a clock jump); one held up
     // behind its timetable first runs on to its last stop, so it does not vanish mid-street
     let n = 0;
@@ -279,6 +252,8 @@ export class TransitSystem extends TransitReport implements SimSystem {
         }
       }
       this.running[key] = 0;
+      this.startAt[key] = NaN;
+      this.mute[key] = 0;
       C?.forget(key);
       for (let k = 0; k < MAX_SECTIONS; k++) {
         const slot = this.slots[key * MAX_SECTIONS + k]!;
@@ -288,6 +263,121 @@ export class TransitSystem extends TransitReport implements SimSystem {
     }
     this.activeN = n;
     this.sections = sections;
+  }
+
+  /** Trip `key`, `into` s after its start: claims, queueing, placing. Returns the sections drawn. */
+  private runTrip(
+    w: SimWorld,
+    d: TransitData,
+    key: number,
+    into: number,
+    jump: boolean,
+    step: number,
+  ): number {
+    const t = key >> 1;
+    const C = this.closed;
+    const B = this.breakdown;
+    const M = this.metroFlood;
+    const dist = distAt(d, d.tripProfile[t]!, into, M?.skips(t));
+    if (Number.isNaN(dist)) return 0;
+    this.seen[key] = this.gen;
+    this.dist[key] = dist;
+    if (!this.running[key]) {
+      this.running[key] = 1;
+      this.active[this.activeN++] = key;
+    }
+    if (jump) {
+      this.lag[key] = 0;
+      this.hasDrawn[key] = 0;
+      this.mute[key] = 0;
+    }
+    // the clock has just moved and it would stand in view, where the old service still runs: it joins
+    // once it is out of view
+    if (this.clock.moved && this.slots[key * MAX_SECTIONS]! < 0) this.mute[key] = 1;
+    if (this.mute[key]) {
+      this.cur.at(d, d.patShape[d.profPattern[d.tripProfile[t]!]!]!, dist, this.pt);
+      if (!(this.pt[4]! & PT_UNDER) && w.window.shown(this.pt[0]!, this.pt[2]!)) return 0;
+      this.mute[key] = 0;
+    }
+    // the whole metro is closed: its trains leave (underground: a fade nobody sees)
+    if (w.flood.metroOff && M?.isMetro(t)) {
+      if (this.hasDrawn[key]) this.fadeOut(w, key);
+      return 0;
+    }
+    let lim = dist;
+    if (C) {
+      if (C.ended[key]) return 0;
+      const was = C.capped[key];
+      lim = C.limit(key, t, dist, this.hasDrawn[key] ? this.drawnS[key]! : NaN, jump ? 0 : step);
+      if (lim < 0) {
+        this.endAtClosure(w, d, key, C.stopA >= 0);
+        return 0;
+      }
+      // the closure lifted: it catches up with its timetable from where it stands, no jump
+      if (was && !C.capped[key] && this.hasDrawn[key]) this.lag[key] = Math.max(0, dist - this.drawnS[key]!);
+    }
+    if (key === B.key) lim = B.limit(key, lim);
+    let at = jump ? lim : this.hold(w, key, lim, step);
+    if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
+    const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const sl = this.slots[key * MAX_SECTIONS + k]!;
+      if (sl >= 0) w.agents.vel[sl] = Math.max(0, this.vel[key]!);
+    }
+    this.drawnS[key] = at;
+    this.hasDrawn[key] = placed > 0 ? 1 : 0;
+    return placed;
+  }
+
+  /** Vehicles out at `time` (epoch ms), for the service clock. */
+  private readonly levelAt = (time: number): number => {
+    const d = this.data!;
+    this.updateDay(time);
+    const s0 = (time - this.midnight) / 1000;
+    const starts = d.tripStart;
+    let n = 0;
+    for (let o = 0; o < 2; o++) {
+      const s = s0 + o * DAY_S;
+      const mask = o ? this.maskYesterday : this.maskToday;
+      for (let t = firstFrom(starts, s - d.maxDuration); t < starts.length && starts[t]! <= s; t++) {
+        if (!(d.tripDays[t]! & mask)) continue;
+        const f = d.tripProfile[t]!;
+        if (starts[t]! + d.arr[d.profStart[f + 1]! - 1]! >= s) n++;
+      }
+    }
+    return n;
+  };
+
+  /** The clock moved by `ms`: vehicles in view keep the times they had, the others leave unseen. */
+  private keepShown(w: SimWorld, ms: number): void {
+    const old = this.clock.t - ms;
+    for (let i = 0; i < this.activeN; i++) {
+      const key = this.active[i]!;
+      if (!Number.isNaN(this.startAt[key]!)) {
+        this.startAt[key] = this.startAt[key]! + ms;
+        continue;
+      }
+      const s0 = this.slots[key * MAX_SECTIONS]!;
+      if (s0 < 0 || !this.hasDrawn[key]) continue;
+      let shown = false;
+      for (let k = 0; k < MAX_SECTIONS && !shown; k++) {
+        const s = this.slots[key * MAX_SECTIONS + k]!;
+        if (s < 0 || w.agents.flags[s]! & FLAG_UNDERGROUND) continue;
+        shown = w.window.shown(w.agents.pos[s * 4]!, w.agents.pos[s * 4 + 2]!);
+      }
+      if (shown || key === this.breakdown.key) {
+        // (its start on the old clock, moved with it: day offset 1 started the day before)
+        const start = this.oldMidnight(old) + (this.data!.tripStart[key >> 1]! - (key & 1) * DAY_S) * 1000;
+        this.startAt[key] = start + ms;
+      } else this.fadeOut(w, key);
+    }
+  }
+
+  private oldMidnight(time: number): number {
+    this.updateDay(time);
+    const m = this.midnight;
+    this.updateDay(this.clock.t);
+    return m;
   }
 
   /**
@@ -326,6 +416,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       entered: this.entered,
       railMs: this.railMs,
       jumps: this.jumps,
+      clockMoves: this.clock.moves,
       claimsDropped: this.claims.dropped,
       lostBody: Math.round(this.lost[1]!),
       lostRed: Math.round(this.lost[2]!),
@@ -341,4 +432,16 @@ export class TransitSystem extends TransitReport implements SimSystem {
       busesAsked: this.closed?.busesAsked ?? 0,
     };
   }
+}
+
+/** First index of the sorted `a` with a value of at least `v`. */
+function firstFrom(a: ArrayLike<number>, v: number): number {
+  let lo = 0;
+  let hi = a.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid]! < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }

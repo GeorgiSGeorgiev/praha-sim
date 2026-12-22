@@ -6,12 +6,14 @@
 //   and the network's edge, dissolving in;
 // - over budget, vehicles are thinned only in the buffer;
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
-import { EDGE_TRAM, NODE_BOUNDARY, type NetworkData } from '../data/network';
+import { NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
 import { ARTIC_LEN, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
 import { BAN, Freight } from './freight';
-import { pickTurn, SINK } from './turns';
+import { goesOn, pickTurn, SINK } from './turns';
+import type { Junctions } from './junctions';
+import type { Movements } from './movements';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
@@ -20,16 +22,11 @@ import { collectLinks, LANE_W, linkPoint, linkXZ, segLevel, type Links } from '.
 import type { Vehicles } from './vehicles';
 import { nearestLink } from './query';
 import { Mix } from './mix';
+import { carLane0 } from './lanes0';
 import { thinHidden } from './thin';
 import type { Routes } from './routes';
 
-/**
- * First lane cars use on link l: on a street with tram tracks and two or more lanes per direction the
- * inner lane (lane 0, where the tracks run) is left to the trams.
- */
-export function carLane0(net: NetworkData, L: Links, l: number): number {
-  return net.edgeFlags[l >> 1]! & EDGE_TRAM && L.lanes[l]! >= 2 ? 1 : 0;
-}
+export { carLane0 };
 
 export { SINK };
 /** The longest road vehicle (m): an articulated lorry straddling a node reaches this far back into the link. */
@@ -82,6 +79,8 @@ export class TrafficWindow {
     private readonly L: Links,
     private readonly demand: Demand,
     private readonly budget: number,
+    private readonly J: Junctions | null = null,
+    private readonly M: Movements | null = null,
   ) {
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
@@ -103,6 +102,9 @@ export class TrafficWindow {
       let on = 0;
       for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) if (L.outList[k] !== (l ^ 1)) on++;
       if (!on && L.cls[l]! < 8 && !(net.nodeFlags[b]! & NODE_BOUNDARY)) this.dead[l] = 1;
+      // ... or whose only ways on double back: cars turned round there in the width of a lane (user
+      // 2026-12-22), so nobody drives in while there is another way
+      else if (J && on && L.cls[l]! < 9 && !J.internal(l) && !goesOn(net, L, J, l, l)) this.dead[l] = 1;
     }
   }
 
@@ -141,12 +143,12 @@ export class TrafficWindow {
    * `forbid`: access bits the vehicle may not enter (freight.ts); with no allowed way on it takes
    * any (Freight.forcedIn).
    */
-  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0, stay = false): number {
+  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0, stay = false, from = -1): number {
     if (!stay && this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) return SINK;
     const fb = this.net.access ? forbid : 0;
-    const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb);
+    const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb, from, this.J);
     if (n !== SINK || !fb) return n;
-    const any = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, 0);
+    const any = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, 0, from, this.J);
     if (any >= 0) this.freight!.forcedIn++;
     return any;
   }
@@ -161,7 +163,20 @@ export class TrafficWindow {
     // a vehicle the window keeps (a lorry the police are after) stays in the area where it can: it
     // used to leave at the area's edge before the police came, and the case closed unseen (6 of 16
     // seeds in the M5 lorry-stop test)
-    return this.chooseNext(w, l, hour, this.forbidOf(V, i), V.keep[i] !== 0);
+    return this.chooseNext(w, l, hour, this.forbidOf(V, i), V.keep[i] !== 0, this.cameBy(V, i, l));
+  }
+
+  /** The link vehicle i enters (or entered) the junction by, when l lies inside it, else -1. */
+  private cameBy(V: Vehicles, i: number, l: number): number {
+    const M = this.M;
+    if (!M || !M.passing[l]) return -1;
+    const at = V.link[i]!;
+    return M.passing[at] && V.ent[i]! >= 0 ? V.ent[i]! : at === l ? -1 : at;
+  }
+
+  /** Vehicle i follows a route on from link l (scenes.ts). */
+  routed(V: Vehicles, i: number, l: number): boolean {
+    return this.routes !== null && this.routes.after(V.slot[i]!, l) >= 0;
   }
 
   /** A link closed by a scene is taken only when there is no other way on (like a dead end). */

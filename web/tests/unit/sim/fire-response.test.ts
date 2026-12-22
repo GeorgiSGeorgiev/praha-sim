@@ -8,7 +8,7 @@ import { SERVICE } from '../../../src/sim/emergency/dispatch';
 import { FireSystem } from '../../../src/sim/events/fire';
 import { KIND } from '../../../src/sim/kinds';
 import { REASON } from '../../../src/sim/closures';
-import { FLAG_SOURCE, LADDER_LOWER_S } from '../../../src/sim/protocol';
+import { FLAG_SOURCE, JET_ROW, LADDER_LOWER_S } from '../../../src/sim/protocol';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
 
@@ -82,7 +82,8 @@ describe('a fire answered by the emergency services', () => {
       if (w.closures.list.some((c) => c.reason === REASON.fire)) closedSeen = true;
       // the working engines and the raised ladder spray (render/fx/spray-layer.ts)
       for (const e of w.events.rows())
-        for (let q = 1; q < (e.jets?.length ?? 0); q += 3) jetKinds.add(e.jets![q]!);
+        for (let q = 0; q < (e.jets?.length ?? 0); q += JET_ROW)
+          if (e.jets![q + 3]) jetKinds.add(e.jets![q + 1]!);
     }
     expect([...jetKinds]).toEqual(expect.arrayContaining([KIND.fireEngine, KIND.ladder]));
     expect(call.answered).toBe(true);

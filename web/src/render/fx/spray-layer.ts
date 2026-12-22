@@ -1,5 +1,5 @@
 // Water jets at a fire (M6b Part 4b, user decision A): each working pumper-tanker sprays from the monitor
-// on its roof, the ladder truck from the top of its raised ladder, an arc of droplets onto the burning
+// on its roof, the ladder truck from the top of its raised ladder (ladder-layer.ts), an arc of droplets onto the burning
 // building's facade nearest it. The worker names the jets (the fire event's `jets`: unit slot, kind,
 // building item) and the outlines (`shape`); the aim point sweeps slowly along that facade and the
 // droplets turn to mist and steam where they hit. One instanced mesh (one draw while anything sprays);
@@ -7,9 +7,12 @@
 // every frame and eases its strength, so jets fade in and out (blend-detail rule).
 import * as THREE from 'three';
 import { KIND } from '../../sim/kinds';
-import { EVENT, FIRE_ITEM, type SimEvent } from '../../sim/protocol';
+import { nearestOnRing } from '../../sim/outline';
+import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
+import { ROAD_LIFT } from '../surface';
+import type { LadderLayer } from './ladder-layer';
 
 /** Jets drawn at once and droplets per jet: ≤ 10 × 48 = 480 particles. */
 export const MAX_JETS = 10;
@@ -20,10 +23,9 @@ export const CREW_STRIDE = 8;
 const EASE = 1.5;
 /** The monitor on a pumper's roof (m over the ground), and the reach of a jet (m; estimate). */
 const MONITOR_M = 3.4;
-const REACH_M = 40;
-/** A ladder works this far below the building's top, at most this high (m; an AZ 30 class ladder). */
-const LADDER_BELOW_M = 3;
-const LADDER_MAX_M = 30;
+const REACH_M = 45;
+/** The ladder's water lands this far inside the roof's edge (m). */
+const ROOF_IN_M = 2;
 /** The aim sweeps this share of the facade's length, back and forth over this many seconds. */
 const SWEEP = 0.35;
 const SWEEP_S = 14;
@@ -111,6 +113,7 @@ export class SprayLayer {
     scene: THREE.Scene,
     private readonly tiles: TileManager,
     private readonly sim: SimClient,
+    private readonly ladders: LadderLayer,
   ) {
     const geo = new THREE.PlaneGeometry(1, 1);
     this.fromAttr = new THREE.InstancedBufferAttribute(this.from, 4);
@@ -175,7 +178,8 @@ export class SprayLayer {
       if (e.kind !== EVENT.fire || !e.jets) continue;
       const rings = outlines(e);
       const it = e.items;
-      for (let q = 0; q + 3 <= e.jets.length; q += 3) {
+      for (let q = 0; q + JET_ROW <= e.jets.length; q += JET_ROW) {
+        if (!e.jets[q + 3]) continue; // on site, not spraying
         const slot = e.jets[q]!;
         const item = e.jets[q + 2]!;
         if ((item + 1) * FIRE_ITEM > it.length) continue;
@@ -204,7 +208,7 @@ export class SprayLayer {
     const o = jet.slot * 4;
     const ux = p[o]!;
     const uz = p[o + 2]!;
-    const uy = p[o + 1]! || this.tiles.heightAt(ux, uz);
+    const uy = p[o + 1]! || this.tiles.heightAt(ux, uz) + ROAD_LIFT;
     if (Number.isNaN(uy)) return;
     const ladder = jet.kind === KIND.ladder;
     nearestOnRing(
@@ -230,14 +234,20 @@ export class SprayLayer {
     let ny: number;
     let nz: number;
     let ty: number;
+    let on = jet.cur;
     if (ladder) {
-      // the ladder leans towards the building: its top stands a few metres out from the facade
-      const top = Math.min(Math.max(jet.height - LADDER_BELOW_M, 8), LADDER_MAX_M);
-      const f = dist > 6 ? (dist - 5) / dist : 0;
-      nx = ux + dx * f;
-      nz = uz + dz * f;
-      ny = uy + top;
-      ty = ny - 2;
+      // from the top of the raised ladder (ladder-layer.ts) down onto the roof's edge; nothing before it is up
+      const L = this.ladders.of(jet.slot);
+      if (!L?.up) on = 0;
+      nx = L ? L.tip[0]! : ux;
+      ny = L ? L.tip[1]! : uy + MONITOR_M;
+      nz = L ? L.tip[2]! : uz;
+      const inx = ax - nx;
+      const inz = az - nz;
+      const il = Math.hypot(inx, inz) || 1;
+      ax += (inx / il) * ROOF_IN_M;
+      az += (inz / il) * ROOF_IN_M;
+      ty = Math.min(uy + jet.height, ny - 0.5);
     } else {
       nx = ux;
       nz = uz;
@@ -260,7 +270,7 @@ export class SprayLayer {
       this.to[i * 4] = ax;
       this.to[i * 4 + 1] = ty;
       this.to[i * 4 + 2] = az;
-      this.to[i * 4 + 3] = jet.cur;
+      this.to[i * 4 + 3] = on;
     }
   }
 
@@ -286,46 +296,6 @@ export function outlines(e: SimEvent): number[][] {
     i += 1 + 2 * n;
   }
   return out;
-}
-
-/**
- * The point of the outline nearest (ux, uz), moved `shift` × the edge's length along that edge (clamped
- * to it), into out[0], out[1]. Without an outline: the building's centre.
- */
-export function nearestOnRing(
-  ring: readonly number[],
-  cx: number,
-  cz: number,
-  ux: number,
-  uz: number,
-  shift: number,
-  out: Float64Array,
-): void {
-  const n = ring.length >> 1;
-  out[0] = cx;
-  out[1] = cz;
-  if (n < 2) return;
-  let best = Infinity;
-  for (let i = 0; i < n; i++) {
-    const ax = ring[2 * i]!;
-    const az = ring[2 * i + 1]!;
-    const bx = ring[2 * ((i + 1) % n)]!;
-    const bz = ring[2 * ((i + 1) % n) + 1]!;
-    const ex = bx - ax;
-    const ez = bz - az;
-    const l2 = ex * ex + ez * ez;
-    if (l2 < 1e-6) continue;
-    const f = Math.min(Math.max(((ux - ax) * ex + (uz - az) * ez) / l2, 0), 1);
-    const px = ax + ex * f;
-    const pz = az + ez * f;
-    const d = (px - ux) ** 2 + (pz - uz) ** 2;
-    if (d < best) {
-      best = d;
-      const g = Math.min(Math.max(f + shift, 0.05), 0.95);
-      out[0] = ax + ex * g;
-      out[1] = az + ez * g;
-    }
-  }
 }
 
 function fract(v: number): number {

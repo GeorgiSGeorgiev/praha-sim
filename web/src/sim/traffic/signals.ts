@@ -5,20 +5,15 @@
 // own cycle from its own offset, so crossing approaches of one junction could be green together and
 // the junction reservations deadlocked). A controller splits its approaches into phase groups by
 // axis (signal-plan.ts: two, or three at a skewed junction); the groups take turns on an 80 s cycle
-// with amber and all-red, and each controller has its own offset (from its id), so there is no false
+// with amber and all-red (signal-stages.ts: left-arrow stages too), and each controller has its own offset (from its id), so there is no false
 // green wave. Every arm of a signalled junction gets the light, tagged or not (signal-plan.ts).
 import { NODE_SIGNAL, type NetworkData } from '../data/network';
-import type { Links } from './links';
+import { linkPoint, type Links } from './links';
+import { AMBER, CYCLE_S, GREEN, LEFT0, RED, RIGHT0, SignalStages } from './signal-stages';
+import { ARROW_L, ARROW_R, ARROW_S, type Movements } from './movements';
+import { TURN_BACK, TURN_LEFT, TURN_RIGHT } from './junctions';
 import { addUnmarked, approach, phaseAxes } from './signal-plan';
 
-export const CYCLE_S = 80;
-const GREEN_S = 35;
-const AMBER_S = 3;
-const ALL_RED_S = 2;
-/** Phase B starts after A's green, amber and all-red. */
-const B_START = GREEN_S + AMBER_S + ALL_RED_S;
-/** A three-phase controller (a skewed junction): each phase's green; A, B, C fill the cycle. */
-const GREEN3_S = 21;
 /** nearby() looks this far (m); a controller's radius is capped at RADIUS_MAX_M. */
 const NEAR_M = 60;
 const RADIUS_MIN_M = 6;
@@ -40,9 +35,7 @@ const CONTROLLER_M = 35;
 /** Controllers whose centres are this close are one junction's (m). */
 const MERGE_M = 30;
 
-export const GREEN = 0;
-export const AMBER = 1;
-export const RED = 2;
+export { AMBER, CYCLE_S, GREEN, RED };
 
 /** Controller power (M6 outage, events/outage.ts): lit, dark, or directed by a police officer. */
 export const POWER_ON = 0;
@@ -68,6 +61,10 @@ export class Signals {
   readonly axes: Float32Array;
   /** Per controller node: its phase groups, 2 or 3 (a skewed junction runs three phases). */
   readonly groups: Uint8Array;
+  /** Per controller node: its stages (signal-stages.ts). */
+  readonly stages: SignalStages;
+  /** Per link: ARROW_L / ARROW_R where that movement has a lane and a light (arrow) of its own. */
+  readonly own: Uint8Array;
   /** Controllers: node ids and centres (the mean of their signal nodes), in a grid for lookups. */
   readonly ctrlList: Int32Array;
   readonly ctrlX: Float32Array;
@@ -85,7 +82,26 @@ export class Signals {
   /** Controllers not POWER_ON (0: the lights everywhere, no lookups in the hot path). */
   unpowered = 0;
 
-  constructor(net: NetworkData, links: Links, junc?: JunctionNodes) {
+  /** A tram track lies within r m of (x, z), once the tracks are known (traffic/index.ts); `groundRev` counts that. */
+  nearTrack: ((x: number, z: number, r: number) => boolean) | null = null;
+  /** The shift that takes a point off a track running along heading h (keep-clear.ts besideTrack). */
+  besideTrack: ((x: number, z: number, h: number, r: number, out: Float64Array) => boolean) | null = null;
+  groundRev = 0;
+  private readonly pt = new Float64Array(5);
+
+  /** Unit direction of travel of link l at s metres along it. */
+  dirAt(l: number, s: number, out: Float64Array): void {
+    linkPoint(this.net, this.links, l, s, 0, 0, this.pt);
+    out[0] = Math.cos(this.pt[3]!);
+    out[1] = Math.sin(this.pt[3]!);
+  }
+
+  constructor(
+    readonly net: NetworkData,
+    readonly links: Links,
+    junc?: JunctionNodes,
+    moves?: Movements,
+  ) {
     const N = net.nodeX.length;
     this.group = new Uint8Array(links.n).fill(255);
     this.ctrl = new Int32Array(N).fill(-1);
@@ -156,6 +172,10 @@ export class Signals {
       const [dx, dz] = approach(net, l);
       this.group[l] = this.axisGroup(this.ctrl[links.to[l]!]!, dx, dz);
     }
+    this.own = new Uint8Array(links.n);
+    this.stages = new SignalStages(N, this.groups);
+    const left = moves ? this.arrows(net, links, moves, apprL) : new Uint8Array(N);
+    for (const c of list) this.stages.lay(c, left[c]!);
     // each controller's radius: its farthest signal or joined junction node from its centre
     const idx = new Int32Array(N).fill(-1);
     for (let k = 0; k < list.length; k++) idx[list[k]!] = k;
@@ -172,6 +192,34 @@ export class Signals {
     const fill = this.gridStart.slice(0, GRID * GRID);
     this.gridList = new Int32Array(list.length);
     for (let k = 0; k < list.length; k++) this.gridList[fill[cell(this.ctrlX[k]!, this.ctrlZ[k]!)]!++] = k;
+  }
+
+  /**
+   * Which approaches get arrows (`own`), and per controller the axes with a left stage (bits): a left
+   * lane of its own whose turn crosses traffic coming the other way.
+   */
+  private arrows(net: NetworkData, links: Links, M: Movements, apprL: readonly number[]): Uint8Array {
+    const left = new Uint8Array(this.ctrl.length);
+    for (const l of apprL) {
+      if (!M.ownLane(l, ARROW_L)) continue;
+      const c = this.ctrl[links.to[l]!]!;
+      const [dx, dz] = approach(net, l);
+      for (const m of apprL) {
+        if (m === l || this.ctrl[links.to[m]!] !== c || this.group[m] !== this.group[l]) continue;
+        if (!(M.ways[m]! & (ARROW_S | ARROW_R))) continue;
+        const [ex, ez] = approach(net, m);
+        if (dx * ex + dz * ez > -0.7) continue;
+        this.own[l] = ARROW_L;
+        left[c] = left[c]! | (1 << this.group[l]!);
+        break;
+      }
+    }
+    for (const l of apprL) {
+      const c = this.ctrl[links.to[l]!]!;
+      // (a right arrow only where another axis has a left stage: else it would show what the light shows)
+      if (left[c]! & ~(1 << this.group[l]!) && M.ownLane(l, ARROW_R)) this.own[l] = this.own[l]! | ARROW_R;
+    }
+    return left;
   }
 
   /** Controllers (indices into ctrlList) whose centres lie within NEAR_M of (x, z), appended to out. */
@@ -261,23 +309,33 @@ export class Signals {
     return Math.abs(dx * ax[o + 4]! + dz * ax[o + 5]!) > Math.max(a, b) ? 2 : g;
   }
 
-  /** GREEN, AMBER or RED of phase group g at controller c at agent time t (s). */
-  phase(c: number, g: number, t: number): number {
-    const cyc =
+  /** Second of controller c's cycle at agent time t. */
+  cycleAt(c: number, t: number): number {
+    return (
       ((this.unpowered && this.power[c] === POWER_OFFICER ? t * OFFICER_RATE : t) + this.offset[c]!) %
-      CYCLE_S;
-    const three = this.groups[c] === 3;
-    const green = three ? GREEN3_S : GREEN_S;
-    const start = g * (three ? GREEN3_S + AMBER_S + ALL_RED_S : B_START);
-    const local = (cyc - start + CYCLE_S) % CYCLE_S;
-    return local < green ? GREEN : local < green + AMBER_S ? AMBER : RED;
+      this.stages.cycle[c]!
+    );
   }
 
-  /** GREEN, AMBER or RED for a vehicle on link l reaching its end node at agent time t (s). */
-  state(links: Links, l: number, t: number): number {
+  /** GREEN, AMBER or RED of light `g` (signal-stages.ts codes) at controller c at agent time t (s). */
+  phase(c: number, g: number, t: number): number {
+    return this.stages.state(c, g, this.cycleAt(c, t));
+  }
+
+  /** The light vehicles on link l making movement `turn` (TURN_*) obey: its axis, or its own arrow. */
+  codeOf(l: number, turn: number): number {
     const g = this.group[l]!;
-    if (g === 255) return GREEN;
-    return this.phase(this.ctrl[links.to[l]!]!, g, t);
+    const own = this.own[l]!;
+    if (!own) return g;
+    if (own & ARROW_L && (turn === TURN_LEFT || turn === TURN_BACK)) return LEFT0 + g;
+    if (own & ARROW_R && turn === TURN_RIGHT) return RIGHT0 + g;
+    return g;
+  }
+
+  /** GREEN, AMBER or RED for a vehicle on link l making `turn` at its end node at agent time t (s). */
+  state(links: Links, l: number, t: number, turn = 0): number {
+    if (this.group[l] === 255) return GREEN;
+    return this.phase(this.ctrl[links.to[l]!]!, this.codeOf(l, turn), t);
   }
 
   /** Whether link l ends at a working light (signalled and not dark): else the priority rules apply. */

@@ -3,7 +3,9 @@
 import type { SimWorld } from '../world';
 import { IDM } from './idm';
 import { LANE_W } from './links';
+import { carLane0 } from './lanes0';
 import { targetLane, turnLane } from './merge';
+import { arrowOf } from './movements';
 import type { StepCtx } from './stepper';
 
 /** The stepper's per-lane entry marks (advance() lets one vehicle into a lane per substep). */
@@ -16,10 +18,13 @@ export interface EntryState {
   readonly enteredBy: Int32Array;
 }
 
-/** Vehicle i on link l moves to the lane of its turn onto n, if that lane has room beside it. */
-export function toTurnLane(c: StepCtx, i: number, l: number, n: number): void {
+/** Vehicle i on link l moves to the lane of its movement `turn` through the junction (n next), if that lane has room beside it. */
+export function toTurnLane(c: StepCtx, i: number, l: number, n: number, turn: number): void {
   const V = c.V;
-  const want = turnLane(c.net, c.L, c.J, l, n, V.lane[i]!);
+  const lo = carLane0(c.net, c.L, l);
+  // the lane its arrow is painted on, else the kerb or the inner lane (merge.ts)
+  const marked = c.M.laneFor(l, V.lane[i]!, arrowOf(turn), lo);
+  const want = marked >= 0 ? marked : turnLane(c.net, c.L, c.J, l, n, V.lane[i]!, turn);
   if (want === V.lane[i]) return;
   // one lane at a time, towards the wanted one
   const step = want > V.lane[i]! ? V.lane[i]! + 1 : V.lane[i]! - 1;
@@ -78,7 +83,11 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
   V.latIn[i] = V.lat[i]!;
   V.lat[i] = L.offset0[n]! + lane * LANE_W;
   V.next[i] = V.next2[i]!;
-  V.next2[i] = -1;
+  V.next2[i] = V.next3[i]!;
+  V.next3[i] = -1;
+  V.asked[i] = 255;
+  // through a junction of several nodes it remembers the way it came in by (turns.ts)
+  V.ent[i] = c.M.passing[n] ? (c.M.passing[l] && V.ent[i]! >= 0 ? V.ent[i]! : l) : -1;
   V.hint[i] = 0;
   V.wait[i] = 0;
   const P = c.parking;

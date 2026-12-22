@@ -1,3 +1,4 @@
+import { REAL_TIME } from '../../../src/core/clock';
 import { describe, expect, it } from 'vitest';
 import { MODE, type TransitData } from '../../../src/sim/data/transit';
 import { distAt, shapePoint, spreadEqualTimes } from '../../../src/sim/transit/timetable';
@@ -119,7 +120,7 @@ describe('transit system', () => {
     const sys = new TransitSystem();
     void sys.init(w, 0);
     sys.setData(line(mode));
-    w.speed = 1;
+    w.speed = REAL_TIME; // (the timetable clock is the game clock)
     // the camera sees the whole line
     w.window.set({
       poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
@@ -295,7 +296,7 @@ describe('transit system', () => {
     const sys = new TransitSystem();
     void sys.init(w, 0);
     sys.setData(d);
-    w.speed = 1;
+    w.speed = REAL_TIME; // (the timetable clock is the game clock)
     w.window.set({
       poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
       camX: 0,

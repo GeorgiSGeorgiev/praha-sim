@@ -23,8 +23,6 @@ export const OPT_BEACON = 32;
 /** Fire service batch: the turntable ladder (the ladder truck; the pumper-tanker has a water tank roof). */
 export const OPT_LADDER = 1;
 export const OPT_TANK = 2;
-/** The ladder raised over the turntable (a ladder truck at work, KIND.ladderUp). */
-export const OPT_LADDER_UP = 4;
 /** Car and van batches: police bands and light bar (car), ambulance stripe and light bar (van). */
 export const OPT_POLICE = 128;
 export const OPT_AMBULANCE = 128;
@@ -317,16 +315,12 @@ export function fireShape(): THREE.BufferGeometry {
   b.box(-h + 0.4, back - 0.3, 2.75, 2.9, -W / 2 + 0.15, -W / 2 + 0.45);
   b.box(-h + 0.4, back - 0.3, 2.75, 2.9, W / 2 - 0.45, W / 2 - 0.15);
   b.box(-h + 0.3, -h + 1.0, 2.75, 3.15, -0.6, 0.6);
-  b.set(1, DARK, OPT_LADDER | OPT_LADDER_UP); // turntable over the rear axles
+  b.set(1, DARK, 0); // turntable over the rear axles (on a pumper it lies under the hose reel)
   b.box(-h + 0.6, -h + 2.2, 2.75, 2.95, -0.8, 0.8);
   b.set(1, fixed(0xd9d9d4), OPT_LADDER); // the ladder folded forward: two rails, the rungs between
   b.beam([-h + 0.8, 3.15, -0.48], [h + 0.9, 3.15, -0.48], 0.15);
   b.beam([-h + 0.8, 3.15, 0.48], [h + 0.9, 3.15, 0.48], 0.15);
   b.box(-h + 1.0, h + 0.7, 3.08, 3.14, -0.4, 0.4);
-  // raised at about 60° towards the building, 14 m: two rails (the rungs are too fine to see there)
-  b.set(1, fixed(0xd9d9d4), OPT_LADDER_UP);
-  b.beam([-h + 1.4, 3.0, -0.45], [-h + 8.4, 15.1, -0.45], 0.18);
-  b.beam([-h + 1.4, 3.0, 0.45], [-h + 8.4, 15.1, 0.45], 0.18);
   b.optional = 0;
   beacons(b, h - 1.0, 2.9, W, BLUE, 0);
   lamps(b, L, W, 0.7, 0.1);

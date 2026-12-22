@@ -13,6 +13,8 @@ import type { Junctions } from './junctions';
 import type { Links } from './links';
 import { freeLane } from './merge';
 import { NEXT_BACK_M, type ClosedLinks } from './closed';
+import type { Movements } from './movements';
+import { overallTurn } from './entry';
 import type { Parking } from './parking';
 import type { Signals } from './signals';
 import {
@@ -76,6 +78,7 @@ export interface StepCtx {
   V: Vehicles;
   sig: Signals;
   J: Junctions;
+  M: Movements;
   win: TrafficWindow;
   parking: Parking | null;
   closed: ClosedLinks;
@@ -182,8 +185,9 @@ export class Stepper {
         V.park[i]! < 0 &&
         v > LANE_CHANGE_MIN_V
       ) {
-        if (V.next[i]! >= 0) toTurnLane(c, i, l, V.next[i]!);
-        else if (((i + w.tick) & 7) === 0)
+        if (V.next[i]! >= 0) {
+          if (c.L.lanes[l]! > 1) toTurnLane(c, i, l, V.next[i]!, overallTurn(c.entry, w, i, l));
+        } else if (((i + w.tick) & 7) === 0)
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
       }
       // standing behind a held vehicle (a crash, a stopped lorry) in its lane: step round it into the
@@ -274,7 +278,11 @@ export class Stepper {
       let v0 = L.speed[l]! * V.v0f[i]!;
       if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V);
       // making way for one: slow to a crawl (gently: no harder than about 1.3 m/s²)
-      else if (V.asideT[i] && aside(V, i, w.tick))
+      else if (
+        V.asideT[i] &&
+        aside(V, i, w.tick) &&
+        !(c.J.internal(l) || toEnd <= c.J.stopBack[l]! || (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8))
+      )
         v0 = Math.min(v0, Math.max(Math.abs(V.shift[i]!) > 1.1 ? ASIDE_SINGLE_V : ASIDE_MULTI_V, v - 1.5));
       const acc = idmAccel(v, v0, gap, vl);
       integrateInto(v, acc, dt, this.dvds);

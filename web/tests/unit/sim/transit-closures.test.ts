@@ -1,3 +1,4 @@
+import { REAL_TIME } from '../../../src/core/clock';
 import { describe, expect, it } from 'vitest';
 import { MODE, type TransitData } from '../../../src/sim/data/transit';
 import { TransitSystem } from '../../../src/sim/transit';
@@ -44,7 +45,7 @@ describe('trams at a closure (M6 part 2)', () => {
     const sys = new TransitSystem();
     void sys.init(w, 0);
     sys.setData(line());
-    w.speed = 1;
+    w.speed = REAL_TIME; // (the timetable clock is the game clock)
     w.window.set({
       poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
       camX: 0,
@@ -88,7 +89,7 @@ describe('a tram breaks down (M6 part 6)', () => {
     const sys = new TransitSystem();
     void sys.init(w, 0);
     sys.setData(line());
-    w.speed = 1;
+    w.speed = REAL_TIME; // (the timetable clock is the game clock)
     w.window.set({
       poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
       camX: 0,

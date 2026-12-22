@@ -2,7 +2,7 @@
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import type { Demand } from './demand';
-import { linkDir } from './junctions';
+import { type Junctions, linkDir } from './junctions';
 import type { Links } from './links';
 
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
@@ -21,6 +21,45 @@ export function doublesBack(net: NetworkData, l: number, m: number): boolean {
   return a[0]! * b[0]! + a[1]! * b[1]! < DOUBLE_BACK_COS;
 }
 
+/** Some way on from the end of `at` (through the junction's inner links) does not double back on `from`. */
+export function goesOn(
+  net: NetworkData,
+  L: Links,
+  J: Junctions,
+  from: number,
+  at: number,
+  depth = 3,
+): boolean {
+  const node = L.to[at]!;
+  for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
+    const m = L.outList[k]!;
+    if (m === (at ^ 1) || m === (from ^ 1)) continue;
+    if (J.internal(m)) {
+      if (depth <= 0 || goesOn(net, L, J, from, m, depth - 1)) return true;
+    } else if (!doublesBack(net, from, m)) return true;
+  }
+  return false;
+}
+
+/**
+ * Going from l onto m doubles back, at this node or through the junction as a whole: `from` is the link
+ * the vehicle came into it by (-1: l itself). A junction of two carriageways is several nodes, and a turn
+ * back made of two left turns over the short link between them was seen at neither (user 2026-12-22).
+ */
+function turnsBack(
+  net: NetworkData,
+  L: Links,
+  J: Junctions | null,
+  l: number,
+  m: number,
+  from: number,
+): boolean {
+  if (doublesBack(net, l, m)) return true;
+  if (!J) return false;
+  const e = from >= 0 ? from : l;
+  return J.internal(m) ? !goesOn(net, L, J, e, m) : e !== l && doublesBack(net, e, m);
+}
+
 /**
  * The next link at the end of l among those whose access bits miss `fb`, weighted by the hour's turn
  * flows; dead ends only when there is no other way on; SINK when there is none (window.ts chooseNext).
@@ -34,6 +73,8 @@ export function pickTurn(
   l: number,
   hour: number,
   fb: number,
+  from = -1,
+  J: Junctions | null = null,
   back = false,
 ): number {
   const acc = net.access;
@@ -48,7 +89,7 @@ export function pickTurn(
     const m = L.outList[k]!;
     if (m === (l ^ 1) || (fb && acc![m >> 1]! & fb)) continue;
     // a street that doubles back (the other carriageway, a hairpin) only when nothing else goes on
-    if (!back && doublesBack(net, l, m)) {
+    if (!back && turnsBack(net, L, J, l, m, from)) {
       skipped = true;
       continue;
     }
@@ -59,7 +100,7 @@ export function pickTurn(
       openN++;
     }
   }
-  if (skipped && open <= 0) return pickTurn(w, net, L, demand, dead, l, hour, fb, true);
+  if (skipped && open <= 0) return pickTurn(w, net, L, demand, dead, l, hour, fb, from, J, true);
   // the only weighted ways on are closed (closures, scenes), but others are open: one of those, evenly
   // (cars drove into a closed street because the streets around it carried no flow at this hour)
   if (open <= 0 && openN > 0 && total > 0) {
@@ -67,7 +108,7 @@ export function pickTurn(
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
       if (m === (l ^ 1) || (fb && acc![m >> 1]! & fb) || dead[m]) continue;
-      if (!back && doublesBack(net, l, m)) continue;
+      if (!back && turnsBack(net, L, J, l, m, from)) continue;
       if (r-- === 0) return m;
     }
   }
@@ -81,7 +122,7 @@ export function pickTurn(
   for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
     const m = L.outList[k]!;
     if (m === (l ^ 1) || (skipDead && dead[m]) || (fb && acc![m >> 1]! & fb)) continue;
-    if (!back && doublesBack(net, l, m)) continue;
+    if (!back && turnsBack(net, L, J, l, m, from)) continue;
     r -= demand.turnWeight(m, hour);
     if (r <= 0) return m;
   }

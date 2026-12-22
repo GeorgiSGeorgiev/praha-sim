@@ -18,6 +18,7 @@ export function createSystems(): SimSystem[] {
   const peds = new PedSystem();
   const transit = new TransitSystem();
   traffic.transitData = () => transit.data;
+  traffic.pedData = () => peds.data;
   const systems: SimSystem[] = [
     transit,
     traffic,

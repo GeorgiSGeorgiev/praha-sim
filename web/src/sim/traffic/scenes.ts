@@ -16,7 +16,7 @@ import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
-import { STAND_NEAR_M, standOn } from './stands';
+import { STAND_NEAR_M, standLat, standOn } from './stands';
 import { ladders, planUnit, setKind, SPAWN_S_M, standIn, type UnitCtx } from './scene-units';
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
@@ -46,12 +46,17 @@ const TOW_UNITS = 2;
 const SECURE_S = 120;
 const LOAD_S = 420;
 const CHECK_S = 240;
+/** Streets are not empty: a trip takes this much longer than on free roads (measured in the simulation). */
+const TRAFFIC_FACTOR = 1.6;
 /** Without a base in the data: a unit arrives this long after dispatch. */
 const DEFAULT_ARRIVE_S = 600;
 /** A unit stops this far behind the scene's point (its front). */
 const STOP_BEHIND_M = 12;
-/** A unit held up in the queue this close (m) to the scene is on site. */
+/** A unit held up this close (m) to the scene works from there after STUCK_NEAR_S (s); one within ARRIVE_M counts after STUCK_FAR_S. */
+const NEAR_M = 40;
+const STUCK_NEAR_S = 8;
 const ARRIVE_M = 120;
+const STUCK_FAR_S = 60;
 
 export class Scenes implements UnitCtx {
   readonly list: Scene[] = [];
@@ -164,7 +169,7 @@ export class Scenes implements UnitCtx {
   ): void {
     const to = site ?? sc;
     const post = this.dispatch.pick(service, to.l, to.s, t, blue, work);
-    const due = t + (post ? turnout + this.dispatch.travel : DEFAULT_ARRIVE_S);
+    const due = t + (post ? turnout + this.dispatch.travel * TRAFFIC_FACTOR : DEFAULT_ARRIVE_S);
     sc.units.push({
       kind,
       post,
@@ -193,8 +198,8 @@ export class Scenes implements UnitCtx {
       const toEnd = L.length[V.link[i]!]! - V.s[i]!;
       if (V.next[i] === l && toEnd > 25) {
         V.next[i] = -1;
-        V.next2[i] = -1;
-      } else if (V.next2[i] === l) V.next2[i] = -1;
+        V.next2[i] = V.next3[i] = -1;
+      } else if (V.next2[i] === l) V.next2[i] = V.next3[i] = -1;
     }
   }
 
@@ -215,7 +220,7 @@ export class Scenes implements UnitCtx {
     if (sc.type === SCENE_CRASH && w.window.farOutside(sc.x, sc.z)) return true;
     if (sc.type === SCENE_CALL) {
       for (const u of sc.units) this.unit(w, V, win, owner, sc, u, t, senses(w, sc.x, sc.z));
-      const over = stepCall(w, this.net, this.L, sc, t);
+      const over = stepCall(w, this.net, this.L, sc, t, senses(w, sc.x, sc.z));
       // the call is over: a raised ladder comes down before its truck leaves (user 2026-12-18:
       // "ladder raised and lowered")
       if (over && sc.lowerAt === undefined) sc.lowerAt = t;
@@ -274,24 +279,14 @@ export class Scenes implements UnitCtx {
       // once it gets onto the scene's link (a queue may keep it back)
       if (V.hold[u.vi] === Infinity) {
         const l = V.link[u.vi]!;
-        const at =
-          sc.type === SCENE_CALL
-            ? standOn(this.L, to, u, l, V.len[u.vi]!)
-            : l === sc.l
-              ? sc.s - STOP_BEHIND_M
-              : NaN;
-        if (V.s[u.vi]! >= at - STAND_NEAR_M) V.hold[u.vi] = Math.max(V.s[u.vi]!, at);
-      }
-      if (Number.isNaN(u.arrived)) {
-        const o = u.slot * 4;
-        const d = Math.hypot(w.agents.pos[o]! - to.x, w.agents.pos[o + 2]! - to.z);
-        if (V.hold[u.vi] !== Infinity || (d < ARRIVE_M && V.v[u.vi]! < 0.5)) {
-          V.blue[u.vi] = 0; // on site: nothing needs to make way any more
-          // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
-          if (u.kind === KIND.ladder && sc.type === SCENE_CALL) setKind(w, V, u.vi, KIND.ladderUp);
-          this.arrive(sc, u, t);
+        const call = sc.type === SCENE_CALL;
+        const at = call ? standOn(this.L, to, u, l, V.len[u.vi]!) : l === sc.l ? sc.s - STOP_BEHIND_M : NaN;
+        if (V.s[u.vi]! >= at - STAND_NEAR_M) {
+          V.hold[u.vi] = Math.max(V.s[u.vi]!, at);
+          if (call) V.standLat[u.vi] = standLat(this.L, to, l);
         }
       }
+      this.reached(w, V, sc, to, u, t);
       return;
     }
     if (!Number.isNaN(u.arrived)) {
@@ -299,7 +294,10 @@ export class Scenes implements UnitCtx {
       // once the scene can be seen; the engines at a fire spray only from a drawn unit
       if (seen && sc.type === SCENE_CALL && w.tick % 10 === 0) {
         standIn(this, w, V, win, owner, to, u);
-        if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
+        if (u.vi >= 0 && u.kind === KIND.ladder) {
+          setKind(w, V, u.vi, KIND.ladderUp);
+          u.raiseT = t;
+        }
       }
       return;
     }
@@ -312,8 +310,38 @@ export class Scenes implements UnitCtx {
       // at its stand, so a fire is never fought by engines nobody sees (M6b Part 4b: no jets, no ladder)
       if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, to, u);
       this.arrive(sc, u, t);
-      if (u.vi >= 0 && u.kind === KIND.ladder) setKind(w, V, u.vi, KIND.ladderUp);
+      if (u.vi >= 0 && u.kind === KIND.ladder) {
+        setKind(w, V, u.vi, KIND.ladderUp);
+        u.raiseT = t;
+      }
     }
+  }
+
+  /**
+   * Unit u's vehicle is on site once it stands at its stand; one that cannot get there (a queue, another
+   * unit) stays where it stands when that is near enough to work from, and counts as there after a while
+   * when it is stuck further off: its crew walks. (It used to count from anywhere within 120 m, user
+   * 2026-12-22: "the UI says 5 units arrived, but I see 2 police cars and 1 fire engine only".)
+   */
+  private reached(w: SimWorld, V: Vehicles, sc: Scene, to: Site, u: Unit, t: number): void {
+    const i = u.vi;
+    const raise = u.kind === KIND.ladder && sc.type === SCENE_CALL && V.kind[i] === KIND.ladder;
+    if (!Number.isNaN(u.arrived) && !raise) return;
+    if (V.v[i]! > 0.3) return;
+    const o = u.slot * 4;
+    const d = Math.hypot(w.agents.pos[o]! - to.x, w.agents.pos[o + 2]! - to.z);
+    const stopped = V.stopT[i]!;
+    const there = V.hold[i]! - V.s[i]! < 2 || (d < NEAR_M && stopped > STUCK_NEAR_S);
+    if (there) {
+      if (V.hold[i] === Infinity) V.hold[i] = V.s[i]!;
+      V.blue[i] = 0; // on site: nothing needs to make way any more
+      // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
+      if (raise) {
+        setKind(w, V, i, KIND.ladderUp);
+        u.raiseT = t;
+      }
+    } else if (!(d < ARRIVE_M && stopped > STUCK_FAR_S)) return;
+    if (Number.isNaN(u.arrived)) this.arrive(sc, u, t);
   }
 
   /** Ordinary cars standing where a unit sets off, out of view, are taken away (silently: nobody sees it). */
@@ -407,6 +435,7 @@ export class Scenes implements UnitCtx {
     for (const u of sc.units) {
       if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot) continue;
       V.hold[u.vi] = Infinity;
+      V.standLat[u.vi] = NaN;
       V.v0f[u.vi] = 1;
       V.blue[u.vi] = 0;
       V.keep[u.vi] = 0;

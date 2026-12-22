@@ -1,14 +1,14 @@
 // How far each ladder truck's ladder is up and out (0–1), from the sim's phase in its agent flags
 // (FLAG_LADDER_RAISING / FLAG_LADDER_LOWERING on KIND.ladderUp, traffic/scenes.ts): it goes up over
 // LADDER_RAISE_S and down over LADDER_LOWER_S agent seconds, and otherwise moves to fully up, so a
-// truck first seen mid-way never jumps. The level goes to the fire batch in mask bits 16–23 (batch.ts).
+// truck first seen mid-way never jumps.
+// The ladder itself is drawn by render/fx/ladder-layer.ts.
 import {
   FLAG_LADDER_LOWERING,
   FLAG_LADDER_RAISING,
   LADDER_LOWER_S,
   LADDER_RAISE_S,
 } from '../../sim/protocol';
-import { LADDER_SHIFT } from './batch';
 
 /** Ladders not seen for this many frames are forgotten. */
 const FORGET_FRAMES = 600;
@@ -32,8 +32,13 @@ export class LadderMotion {
 
   private dt = 0;
 
-  /** The instance mask bits of agent `id` with agent flags `fl` (a ladder at work). */
-  bits(id: number, fl: number): number {
+  /** How far agent `id`'s ladder is up (0–1; 0 when it is not drawn). */
+  at(id: number): number {
+    return this.level.get(id) ?? 0;
+  }
+
+  /** Moves the ladder of agent `id` with agent flags `fl` (a ladder at work) for this frame. */
+  move(id: number, fl: number): void {
     const lowering = (fl & FLAG_LADDER_LOWERING) !== 0;
     const raising = (fl & FLAG_LADDER_RAISING) !== 0;
     let v = this.level.get(id) ?? (raising ? 0 : 1);
@@ -42,6 +47,5 @@ export class LadderMotion {
       this.level.set(id, v);
       this.seen.set(id, this.frame);
     }
-    return Math.round(v * 255) << LADDER_SHIFT;
   }
 }

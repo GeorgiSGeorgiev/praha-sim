@@ -65,6 +65,24 @@ function stateOfStage(stage: number): IncidentState {
   return stage === STAGE.over ? 'over' : stage === STAGE.onSite ? 'dealt' : 'active';
 }
 
+/** Units on site of those sent, by kind ("5 units" while two stand round the corner says little). */
+function crewNumbers(e: SimEvent): Number_[] {
+  if (!e.crew?.length) return [{ key: 'incident.n.units', value: `${e.onSite}/${e.units}` }];
+  const out: Number_[] = [];
+  CREW_KEYS.forEach((key, q) => {
+    const sent = e.crew![2 * q + 1] ?? 0;
+    if (sent) out.push({ key, value: `${e.crew![2 * q]}/${sent}` });
+  });
+  return out;
+}
+/** In the order of protocol.ts CREW_KINDS. */
+const CREW_KEYS = [
+  'incident.n.engines',
+  'incident.n.ladders',
+  'incident.n.police',
+  'incident.n.ambulances',
+] as const;
+
 function fire(e: SimEvent): IncidentView {
   const it = e.items;
   const n = Math.floor(it.length / FIRE_ITEM);
@@ -105,7 +123,7 @@ function fire(e: SimEvent): IncidentView {
   }
   const numbers: Number_[] = [
     { key: 'incident.n.intensity', value: pct(e.level) },
-    { key: 'incident.n.units', value: `${e.onSite}/${e.units}` },
+    ...crewNumbers(e),
     { key: 'incident.n.buildings', value: String(n) },
     { key: 'incident.n.burning', value: String(burning) },
   ];

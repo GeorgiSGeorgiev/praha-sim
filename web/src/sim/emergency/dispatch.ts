@@ -127,6 +127,13 @@ export class Dispatch {
     return best;
   }
 
+  /** Some post of `service` has a way to link b at s (a yard or a street cut off from the rest: none). */
+  reaches(service: number, b: number, s: number): boolean {
+    this.times(b, s, true);
+    for (const p of this.posts) if (p.service === service && this.timeFrom(p) < Infinity) return true;
+    return false;
+  }
+
   /** Travel time (s) from post p to the scene of the last times() call. */
   timeFrom(p: Post): number {
     if (p.link < 0) return Infinity;

@@ -4,6 +4,7 @@ import { PF_LEFT_ONLY, PF_RIGHT_ONLY, type PedData } from '../data/peds';
 import { linkPoint, type Links } from '../traffic/links';
 import type { SimWorld } from '../world';
 import type { Walkers } from './walkers';
+import type { Waiting } from './waiting';
 import type { CrossingSignals } from './crossing-signals';
 import type { PedSpots } from './spots';
 
@@ -26,6 +27,8 @@ export abstract class PedState {
   protected xsigRev = 0;
   links: Links | null = null;
   P: Walkers | null = null;
+  /** Places at the kerbs (waiting.ts). */
+  waiting: Waiting | null = null;
   protected owner = 0;
   protected hour = 8;
   protected hourTick = -1000;
@@ -82,6 +85,7 @@ export abstract class PedState {
   protected remove(w: SimWorld, i: number, fade: boolean): void {
     const P = this.P!;
     this.count[P.link[i]! >> 1]!--;
+    this.waiting!.free(i);
     w.agents.despawn(P.slot[i]!, fade);
     P.remove(i);
   }

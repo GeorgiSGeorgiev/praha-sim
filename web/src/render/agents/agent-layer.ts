@@ -107,7 +107,7 @@ const DETAIL_BAND = 25;
 export class AgentLayer {
   /** Far boxes: vans, trucks, the ferry. */
   readonly models: ModelBatch;
-  private readonly ladders: LadderMotion;
+  readonly ladders: LadderMotion;
   /** Far boxes of transit vehicles, in their liveries (the bands of the near models). */
   readonly transit: ModelBatch;
   /** Per kind: livery bits of the far transit box (0 = a plain far box). */
@@ -363,10 +363,11 @@ export class AgentLayer {
       // (on a ladder truck at work the blink bits are its ladder's motion: ladder.ts)
       const lit =
         k === KIND.ladderUp
-          ? this.ladders.bits(id, fl)
+          ? 0
           : parked
             ? LIGHTS_OFF
             : (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
+      if (k === KIND.ladderUp) this.ladders.move(id, fl);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;

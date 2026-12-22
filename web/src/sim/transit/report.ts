@@ -72,7 +72,7 @@ export abstract class TransitReport extends TransitPlace {
       ]);
     }
     return {
-      time: w.time,
+      time: this.clock.t,
       sToday: this.sToday,
       maskToday: this.maskToday,
       maskYesterday: this.maskYesterday,

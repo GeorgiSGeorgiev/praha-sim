@@ -111,8 +111,10 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const toSpace = pk >= 0 ? c.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
     // (moved aside for a blue-light vehicle, or one driving along the corridor: corridor.ts)
     const shifted = V.blue[i] || (V.asideT[i] !== 0 && w.tick - V.asideT[i]! <= 1);
-    const target =
-      toSpace < PARK_EASE_M
+    const stands = V.standLat[i]!;
+    const target = !Number.isNaN(stands)
+      ? stands
+      : toSpace < PARK_EASE_M
         ? c.parking!.kerbLat(l)
         : path.laneLat(l, V.lane[i]!) + (shifted ? V.shift[i]! : 0);
     const dl = target - V.lat[i]!;
@@ -122,7 +124,12 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const adv = V.v[i]! * dt;
     // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts; so does a unit
     // with blue lights: one that had stopped behind a car moving aside stayed behind it for good)
-    const creep = toSpace < PARK_EASE_M ? 0.3 * dt : V.sidestep[i] || V.asideT[i] || V.blue[i] ? 0.5 * dt : 0;
+    const creep =
+      toSpace < PARK_EASE_M
+        ? 0.3 * dt
+        : V.sidestep[i] || V.asideT[i] || V.blue[i] || !Number.isNaN(stands)
+          ? 0.5 * dt
+          : 0;
     if (V.sidestep[i] && Math.abs(dl) < 0.05) V.sidestep[i] = 0;
     if (V.asideT[i] && !shifted && Math.abs(dl) < 0.05) V.asideT[i] = 0;
     const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);

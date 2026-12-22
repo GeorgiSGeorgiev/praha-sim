@@ -13,7 +13,7 @@ import type { SimWorld } from '../world';
 import { linkPoint, type Links } from './links';
 import { nearestLink } from './query';
 import type { Scene, Scenes, Site } from './scenes';
-import { sideSites } from './sides';
+import { facadeSite, sideOf, sideSites } from './sides';
 
 /** The street must pass this near the call (m). */
 const CALL_ROAD_M = 150;
@@ -34,6 +34,9 @@ const CLOSE_ALONG_M = 45;
 const SIDE_ALONG_M = 25;
 const CLOSE_HW_M = 9;
 
+/** Streets at the facade tried until one has a way for the engines. */
+const FACE_TRIES = 5;
+
 const pt = new Float64Array(5);
 
 function serviceOf(kind: number): number {
@@ -48,7 +51,20 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
   for (const c of w.calls.list) {
     if (c.answered) continue;
     c.answered = true;
-    if (!nearestLink(net, L, c.x, c.z, CALL_ROAD_M, pt)) {
+    // the street at the burning building's own facade; without an outline the one nearest its middle
+    let face: Site | null = null;
+    const no = new Set<number>();
+    for (let k = 0; c.outline && k < FACE_TRIES; k++) {
+      face = facadeSite(net, L, c.outline, no);
+      if (!face || scenes.dispatch.reaches(serviceOf(c.kinds[0]!), face.l, face.s)) break;
+      no.add(face.l >> 1); // no way there for them
+      face = null;
+    }
+    if (face) {
+      pt[0] = face.l;
+      pt[1] = face.s;
+    }
+    if (!face && !nearestLink(net, L, c.x, c.z, CALL_ROAD_M, pt)) {
       for (let k = 0; k < c.kinds.length; k++) {
         c.arrived.push(t + NO_ROAD_ARRIVE_S);
         c.slots.push(-1);
@@ -63,7 +79,12 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
     const sc = scenes.openCall(c, l, s, pt[0]!, pt[2]!, t);
     // the first engine, the ladder, the police and the ambulance come to the nearest street, the other
     // engines one to each other side of the building that has a street
-    if (c.outline) sc.sides = sideSites(net, L, c.outline, sc);
+    sc.side = sideOf(net, L, sc, c.x, c.z);
+    if (c.outline)
+      sc.sides = sideSites(net, L, c.outline, sc).filter((at) =>
+        scenes.dispatch.reaches(SERVICE.fire, at.l, at.s),
+      );
+    for (const at of sc.sides ?? []) at.side = sideOf(net, L, at, c.x, c.z);
     let engines = 0;
     for (const kind of c.kinds) {
       const side = kind === KIND.fireEngine ? sc.sides?.[engines++ - 1] : undefined;
@@ -89,19 +110,33 @@ function closeRound(w: SimWorld, net: NetworkData, L: Links, at: Site, along: nu
 }
 
 /** A call scene's tick (its units already stepped); true when it is over. */
-export function stepCall(w: SimWorld, net: NetworkData, L: Links, sc: Scene, t: number): boolean {
+export function stepCall(
+  w: SimWorld,
+  net: NetworkData,
+  L: Links,
+  sc: Scene,
+  t: number,
+  seen: boolean,
+): boolean {
   const c = sc.call as Call;
   let n = 0;
+  let shown = 0;
   let first = NaN;
   for (let k = 0; k < sc.units.length; k++) {
     const u = sc.units[k]!;
     c.arrived[k] = u.arrived;
-    c.slots[k] = u.slot;
+    c.slots[k] = u.vi >= 0 ? u.slot : -1;
+    c.shown[k] = false;
     if (Number.isNaN(u.arrived)) continue;
     n++;
+    // where the scene is seen only a unit that stands there counts (the card says how many are on site)
+    if (!seen || u.vi >= 0) {
+      c.shown[k] = true;
+      shown++;
+    }
     if (!(u.arrived >= first)) first = u.arrived;
   }
-  c.onSite = n;
+  c.onSite = shown;
   c.firstOnSite = first;
   // the police close the street round the scene once help is there
   if (n > 0 && sc.closure < 0 && !c.ended && c.closeStreet) {

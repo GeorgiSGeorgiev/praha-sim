@@ -7,6 +7,7 @@ import { isTransit } from '../obstacles';
 import { boxBlock, overallTurn, roomBeyond, transitAtStart } from './entry';
 import { IDM } from './idm';
 import { JUNCTION_MAX_WAIT_S, TURN_BACK, TURN_LEFT } from './junctions';
+import { arrowOf } from './movements';
 import { mainRoad, mergeLeader, targetLane } from './merge';
 import { mustYield, yieldRight } from './priority';
 import { AMBER, GREEN, RED } from './signals';
@@ -29,6 +30,11 @@ import type { StepCtx } from './stepper';
 import { aside } from './corridor';
 
 const YIELD_ZONE_M = 35;
+/** This near the junction (m) a vehicle in a lane without its arrow goes where the lane goes. */
+const WRONG_LANE_M = 25;
+const LANE_TRIES = 6;
+/** A light this far on, past the next link's start, is seen (m). */
+const LIGHT_AHEAD_M = 45;
 /** A red-light runner goes through a red at most this old (s; estimate). */
 const RED_GRACE_S = 2;
 /** A vehicle slower than this is not approaching traffic for giving way (m/s). */
@@ -109,23 +115,25 @@ export function leaderControl(
   out.removed = false;
   out.toStop = -1;
   // lane leader: junction control, then the tail of the next link
-  const st = sig.state(L, l, s.t + toEnd / Math.max(v, 1));
   // the stop line lies before the junction box (junctions.stopBack); past it, a vehicle goes on
   const toStop = toEnd - c.J.stopBack[l]!;
   out.toStop = toStop;
   // the gap a driver accepts depends on the movement (critical gaps, HCM ch. 20, urban values)
-  const tn = overallTurn(c.entry, w, i, l);
+  let tn = overallTurn(c.entry, w, i, l);
+  // in a lane whose arrows do not have its way (no room to change in time): it goes where the lane goes
+  if (c.M.arrows[l]! && toStop > 0 && toEnd < WRONG_LANE_M && V.lane[i] !== V.asked[i])
+    tn = goWithLane(c, w, i, l, tn);
+  // what the light shows now. (It used to be asked about the moment the car would arrive, at its speed
+  // of the moment: a car standing 4 m before the node set off 4 s before its green, and one before a
+  // line far back 17 s before it, user 2026-12-22 "vehicles ignored the traffic light".)
+  const st = sig.state(L, l, s.t, tn);
   const crit = V.wait[i]! > IMPATIENT_S ? GAP_IMPATIENT_S : CRITICAL_GAP_S[tn]!;
   let stop = false;
   let sw = WHY_SIGNAL;
   if (sig.on(L, l)) {
     stop = toStop > 0 && st !== GREEN && !(st === AMBER && toStop < (v * v) / (2 * IDM.b) + 1);
     // a red-light runner (violations.ts) goes on amber and through a red under RED_GRACE_S old
-    if (
-      stop &&
-      V.rule[i]! & RULE_RUNNER &&
-      sig.state(L, l, s.t + toEnd / Math.max(v, 1) - RED_GRACE_S) !== RED
-    ) {
+    if (stop && V.rule[i]! & RULE_RUNNER && sig.state(L, l, s.t - RED_GRACE_S, tn) !== RED) {
       if (st === RED) V.rule[i] = V.rule[i]! | RULE_RAN;
       stop = false;
     }
@@ -234,6 +242,17 @@ export function leaderControl(
         why = WHY_NEXT;
         ws = V.slot[j]!;
       }
+      // a light at the end of a short link ahead: seen from here (a car came onto the link at full speed
+      // and could not stop on it any more)
+      if (sig.group[n] !== 255 && sig.on(L, n) && !V.blue[i] && !V.over[i]) {
+        const far = toEnd + L.length[n]! - c.J.stopBack[n]!;
+        if (far < LIGHT_AHEAD_M && far + IDM.s0 < gap && allRed(sig, L, n, s.t)) {
+          gap = far;
+          vl = 0;
+          why = WHY_SIGNAL;
+          ws = -1;
+        }
+      }
       // don't block the box: at a junction, wait at the stop line until the next link has room
       // for the whole vehicle (it used to enter with a metre of room and stand across the
       // junction, its rear in the way of the other approaches). No time-out: entering without
@@ -244,7 +263,7 @@ export function leaderControl(
       if (
         canStop &&
         toEnd < 20 &&
-        c.J.entry(l) &&
+        (c.J.entry(l) || c.M.gate[l]! >= 0) &&
         ((vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
           (!V.blue[i] && !roomBeyond(c.entry, w, i, n)) ||
           transitAtStart(
@@ -305,6 +324,34 @@ export function leaderControl(
   out.vl = vl;
   out.why = why;
   out.ws = ws;
+}
+
+/**
+ * Lane leader i stands in a lane whose arrows do not have its movement: it chooses among the ways the
+ * lane has (a few tries by the turn flows). A vehicle on a route keeps its way. Asked once per lane.
+ */
+function goWithLane(c: StepCtx, w: SimWorld, i: number, l: number, turn: number): number {
+  const V = c.V;
+  V.asked[i] = V.lane[i]!;
+  if (c.M.allows(l, V.lane[i]!, arrowOf(turn)) || c.win.routed(V, i, l)) return turn;
+  const was = [V.next[i]!, V.next2[i]!, V.next3[i]!];
+  for (let k = 0; k < LANE_TRIES; k++) {
+    V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
+    V.next2[i] = V.next3[i] = -1;
+    const t = overallTurn(c.entry, w, i, l);
+    if (c.M.allows(l, V.lane[i]!, arrowOf(t))) return t;
+  }
+  V.next[i] = was[0]!;
+  V.next2[i] = was[1]!;
+  V.next3[i] = was[2]!;
+  return turn;
+}
+
+/** No movement from link n has green or amber now. */
+function allRed(sig: StepCtx['sig'], L: StepCtx['L'], n: number, t: number): boolean {
+  for (let turn = 0; turn < 3; turn++)
+    if ((turn === 0 || sig.own[n]) && sig.state(L, n, t, turn) !== RED) return false;
+  return true;
 }
 
 /** Vehicles behind lane leader i in its lane of link l. */

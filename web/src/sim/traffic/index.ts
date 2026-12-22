@@ -32,11 +32,14 @@ import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
 import { placeVehicles, type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
+import { arrowMarks } from './arrow-marks';
 import { linkInfo, linksNear, lorryRows, nearestRoadFn, trafficRows } from './query';
 import type { EntryCtx } from './entry';
 import { ZONE_VISIBLE } from '../lod-window';
 import type { TransitData } from '../data/transit';
-import { keepTracksClear, nearTrack, trackIndex } from './keep-clear';
+import type { PedData } from '../data/peds';
+import { Movements } from './movements';
+import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
 import { blinkers } from './blink';
 import { ParkedFlood } from './parked-flood';
 import { pullOut } from './pull-out';
@@ -60,11 +63,16 @@ export class TrafficSystem implements SimSystem {
   /** The transit data, once loaded (registry): stop lines move back before tram tracks (keep-clear.ts). */
   transitData: () => TransitData | null = () => null;
   private keptClear = false;
+  /** The walkways, once loaded (registry): stop lines lie before the zebras (keep-clear.ts). */
+  pedData: () => PedData | null = () => null;
+  private zebrasClear = false;
   private parkedFlood: ParkedFlood | null = null;
   /** Junction data (stop lines) for the signal heads (lights.ts). */
   get junctionData(): Junctions | null {
     return this.junctions;
   }
+  /** Lane arrows and the movements through each junction (movements.ts). */
+  moves: Movements | null = null;
   path: TurnPath | null = null;
   private window: TrafficWindow | null = null;
   private owner = 0;
@@ -111,6 +119,8 @@ export class TrafficSystem implements SimSystem {
     stuckVisible: 0,
     goneInView: 0,
     keepClear: 0,
+    /** Stop lines moved back before a zebra (keep-clear.ts). */
+    zebraLines: 0,
     offTrack: 0,
     deadlocks: 0,
     spawnedByEditor: 0,
@@ -141,6 +151,13 @@ export class TrafficSystem implements SimSystem {
   query(w: SimWorld): unknown {
     return this.veh && this.links && this.junctions
       ? trafficRows(w, this.veh, this.links, this.junctions)
+      : null;
+  }
+
+  /** The arrows painted in the lanes (query 'lane-arrows', render/roads/lane-arrows.ts). */
+  laneArrows(): unknown {
+    return this.links && this.net && this.junctions && this.moves
+      ? arrowMarks(this.net, this.links, this.junctions, this.moves)
       : null;
   }
 
@@ -232,10 +249,11 @@ export class TrafficSystem implements SimSystem {
       this.demand.src = src;
     }
     this.junctions = new Junctions(net, links);
-    this.signals = new Signals(net, links, this.junctions);
+    this.moves = new Movements(net, links, this.junctions);
+    this.signals = new Signals(net, links, this.junctions, this.moves);
     this.nearestRoad = nearestRoadFn(net, links);
     this.path = new TurnPath(net, links, this.junctions);
-    this.window = new TrafficWindow(net, links, this.demand, budget);
+    this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
     this.window.mix = new Mix(this.logistics);
     this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
@@ -251,6 +269,7 @@ export class TrafficSystem implements SimSystem {
     this.corridor = new Corridor(net, links, this.veh.cap);
     this.sctx = null;
     this.keptClear = false;
+    this.zebrasClear = false;
   }
 
   tick(w: SimWorld, dt: number): void {
@@ -277,7 +296,17 @@ export class TrafficSystem implements SimSystem {
         const grid = trackIndex(d);
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
         this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
+        this.signals!.nearTrack = (x, z, r) => nearTrack(d, grid, x, z, r);
+        this.signals!.besideTrack = (x, z, h, r, out) => besideTrack(d, grid, x, z, h, r, out);
+        this.signals!.groundRev++;
         this.keptClear = true;
+      }
+    }
+    if (!this.zebrasClear && this.junctions) {
+      const p = this.pedData();
+      if (p) {
+        this.counters.zebraLines = keepZebrasClear(net, L, this.junctions, this.signals!, p);
+        this.zebrasClear = true;
       }
     }
     if (dt > 0) {
@@ -389,6 +418,7 @@ export class TrafficSystem implements SimSystem {
         L: this.links!,
         V: this.veh!,
         J: this.junctions!,
+        M: this.moves!,
         win: this.window!,
         hour: 8,
       };
@@ -404,6 +434,7 @@ export class TrafficSystem implements SimSystem {
         V: this.veh!,
         sig: this.signals!,
         J: this.junctions!,
+        M: this.moves!,
         win: this.window!,
         parking: this.parking,
         closed: this.closed!,

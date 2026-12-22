@@ -23,6 +23,8 @@ export interface Call {
   /** Set by the event: the building's outline (x, z pairs), for stands on all its sides (a fire). */
   outline?: readonly number[];
   onSite: number;
+  /** Per unit of `kinds`: it is on site, drawn where the scene can be seen (set by traffic). */
+  shown: boolean[];
   firstOnSite: number;
   /**
    * Set by traffic, per unit of `kinds`: the post it comes from (name), its travel time (s), the
@@ -41,11 +43,28 @@ export interface Call {
   readonly closeStreet: boolean;
 }
 
+const BLUE_MAX = 24;
+
 export class Calls {
   readonly list: Call[] = [];
   /** Traffic's agent clock (s), set every tick: compare with a call's `arrived`. */
   now = 0;
+  /** Vehicles driving with blue lights now (traffic/corridor.ts): x, z, heading each; people let them pass. */
+  readonly blue = new Float32Array(3 * BLUE_MAX);
+  blueN = 0;
   private nextId = 1;
+
+  /** One with blue lights comes this way within r m of (x, z). */
+  blueComing(x: number, z: number, r: number): boolean {
+    for (let k = 0; k < this.blueN; k++) {
+      const dx = x - this.blue[3 * k]!;
+      const dz = z - this.blue[3 * k + 1]!;
+      const h = this.blue[3 * k + 2]!;
+      const d = Math.hypot(dx, dz);
+      if (d < r && dx * Math.cos(h) + dz * Math.sin(h) > 0.5 * d) return true;
+    }
+    return false;
+  }
 
   open(type: number, x: number, z: number, kinds: readonly number[], t0: number, closeStreet = true): Call {
     const c: Call = {
@@ -57,6 +76,7 @@ export class Calls {
       t0,
       answered: false,
       onSite: 0,
+      shown: [],
       firstOnSite: NaN,
       posts: [],
       travel: [],

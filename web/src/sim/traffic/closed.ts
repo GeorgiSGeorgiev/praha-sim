@@ -136,8 +136,8 @@ export class ClosedLinks {
       // (also a car standing at the stop line: it can still take another way)
       if (n >= 0 && this.b0[n] !== Infinity && (toEnd > 25 || V.v[i]! < 1)) {
         V.next[i] = -1;
-        V.next2[i] = -1;
-      } else if (V.next2[i]! >= 0 && this.b0[V.next2[i]!] !== Infinity) V.next2[i] = -1;
+        V.next2[i] = V.next3[i] = -1;
+      } else if (V.next2[i]! >= 0 && this.b0[V.next2[i]!] !== Infinity) V.next2[i] = V.next3[i] = -1;
     }
   }
 
@@ -197,7 +197,7 @@ export class ClosedLinks {
         !isUnitKind(V.kind[i]!)
       ) {
         V.next[i] = -1;
-        V.next2[i] = -1;
+        V.next2[i] = V.next3[i] = -1;
       }
       const atClosure =
         V.stopT[i]! >= UTURN_WAIT_S &&
@@ -342,9 +342,9 @@ export class ClosedLinks {
     V.lane[i] = 0;
     V.lat[i] = this.L.offset0[r]!;
     V.latIn[i] = V.lat[i]!;
-    V.prev[i] = -1;
+    V.prev[i] = V.ent[i] = -1;
     V.next[i] = -1;
-    V.next2[i] = -1;
+    V.next2[i] = V.next3[i] = -1;
     V.hint[i] = 0;
     V.v[i] = 1;
     V.wait[i] = 0;

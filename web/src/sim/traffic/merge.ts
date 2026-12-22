@@ -140,7 +140,7 @@ export function mergeLeader(
 /**
  * The lane of link l a vehicle in `lane` should be in for its turn onto n at l's end (only before a
  * junction): the kerb lane (highest index) for a right turn, the innermost car lane for a left turn
- * or U-turn, its own lane otherwise.
+ * or U-turn, its own lane otherwise. `turn`: the movement through the whole junction (entry.ts).
  */
 export function turnLane(
   net: NetworkData,
@@ -149,11 +149,12 @@ export function turnLane(
   l: number,
   n: number,
   lane: number,
+  turn = J.isJunction[L.to[l]!] ? J.turn(l, n) : TURN_STRAIGHT,
 ): number {
   const lo = carLane0(net, L, l);
   const hi = L.lanes[l]! - 1;
-  if (hi <= lo || !J.isJunction[L.to[l]!] || mainRoad(L, l, n)) return Math.max(lane, lo);
-  const t = J.turn(l, n);
+  if (hi <= lo || mainRoad(L, l, n)) return Math.max(lane, lo);
+  const t = turn;
   if (t === TURN_RIGHT) return hi;
   if (t === TURN_LEFT || t === TURN_BACK) return lo;
   return Math.max(lane, lo);

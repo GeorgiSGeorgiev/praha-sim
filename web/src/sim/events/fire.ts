@@ -16,7 +16,8 @@ import { fetchBinary } from '../../data/decode';
 import { CALL_FIRE, type Call } from '../emergency/calls';
 import { decodeFire, fireIndex, fireNearest, FIRE_RESIDENTIAL, peopleNow, type FireData } from '../data/fire';
 import { KIND } from '../kinds';
-import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
+import { nearestOnRing } from '../outline';
+import { CREW_KINDS, EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
 import { FireModel, FS } from './fire-model';
 
@@ -34,6 +35,10 @@ const REPAIR_S = 3 * 86400;
 const BOARD_EVERY = 10;
 /** A burning building empties over this long from its ignition (agent s; estimate). */
 const EVAC_S = 300;
+
+/** A jet of water reaches this far (m; estimate). */
+const JET_REACH_M = 45;
+const AT = new Float64Array(2);
 
 interface FireEvent {
   id: number;
@@ -126,6 +131,7 @@ export class FireSystem implements SimSystem {
       evacuated: 0,
       shape: [],
       jets: [],
+      crew: [],
     };
     const f: FireEvent = {
       id,
@@ -249,6 +255,17 @@ export class FireSystem implements SimSystem {
     this.now = w.calls.now;
     r.level = round2(level);
     r.onSite = f.call.onSite;
+    CREW_KINDS.forEach((kind, q) => {
+      let on = 0;
+      let sent = 0;
+      f.call.kinds.forEach((k, u) => {
+        if (k !== kind) return;
+        sent++;
+        if (f.call.shown[u] ?? f.call.onSite === f.call.kinds.length) on++;
+      });
+      r.crew![2 * q] = on;
+      r.crew![2 * q + 1] = sent;
+    });
     r.stage = out ? STAGE.over : f.call.onSite > 0 ? STAGE.onSite : STAGE.reported;
     r.age = Math.round(this.t - f.t0);
     w.events.set(r);
@@ -274,11 +291,10 @@ export class FireSystem implements SimSystem {
     }
   }
 
-  /** Working engines and ladders: [agent slot, kind, item index of the burning building nearest it]. */
+  /** Engines and ladders on site (protocol.ts JET_ROW): slot, kind, the burning building they face, spraying. */
   private jets(w: SimWorld, f: FireEvent, out: number[]): void {
     out.length = 0;
     const m = this.model!;
-    const d = this.d!;
     const c = f.call;
     const pos = w.agents.pos;
     for (let k = 0; k < c.kinds.length; k++) {
@@ -288,7 +304,7 @@ export class FireSystem implements SimSystem {
       const slot = c.slots[k] ?? -1;
       // (a ladder at work is drawn raised: KIND.ladderUp in its slot)
       const now = w.agents.kind[slot];
-      if (slot < 0 || a === undefined || !(w.calls.now - a >= SETUP_S)) continue;
+      if (slot < 0 || a === undefined || !(w.calls.now >= a)) continue;
       if (now !== kind && !(kind === KIND.ladder && now === KIND.ladderUp)) continue;
       const ux = pos[slot * 4]!;
       const uz = pos[slot * 4 + 2]!;
@@ -297,15 +313,23 @@ export class FireSystem implements SimSystem {
       for (let j = 0; j < f.bs.length; j++) {
         const b = f.bs[j]!;
         if (m.state[b] !== FS.burning) continue;
-        const dd = (d.x[b]! - ux) ** 2 + (d.z[b]! - uz) ** 2;
+        const dd = this.facadeDistance(b, ux, uz);
         if (dd < bd) {
           bd = dd;
           best = j;
         }
       }
-      if (best >= 0) out.push(slot, kind, best);
+      if (best >= 0) out.push(slot, kind, best, w.calls.now - a >= SETUP_S && bd <= JET_REACH_M ? 1 : 0);
     }
   }
+
+  private facadeDistance(b: number, x: number, z: number): number {
+    const d = this.d!;
+    let ring = this.rings.get(b);
+    if (!ring) this.rings.set(b, (ring = this.outline(b)));
+    return nearestOnRing(ring, d.x[b]!, d.z[b]!, x, z, 0, AT);
+  }
+  private readonly rings = new Map<number, number[]>();
 
   stats(): Record<string, number> {
     const m = this.model;

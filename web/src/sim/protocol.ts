@@ -3,6 +3,7 @@
 // (`recycle`), so steady state allocates nothing.
 
 import type { LineEdit } from '../edits/lines';
+import { KIND } from './kinds';
 
 export const PROTOCOL_VERSION = 2;
 
@@ -53,6 +54,8 @@ export const FLAG_LADDER_RAISING = 32;
 export const FLAG_LADDER_LOWERING = 64;
 export const LADDER_RAISE_S = 40;
 export const LADDER_LOWER_S = 30;
+/** Numbers per entry of a fire event's `jets`. */
+export const JET_ROW = 4;
 /** A parked car: no obstacle for anyone (it is at the kerb, off the lanes and crossings). */
 export const FLAG_PARKED = 128;
 /** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */
@@ -146,9 +149,17 @@ export interface SimEvent {
   evacuated?: number;
   /** A fire: the outlines of its buildings, in item order: corner count, then x, z pairs (scene m). */
   shape?: number[];
-  /** A fire: water jets, [agent slot, unit kind, item index of the building it aims at] each. */
+  /**
+   * A fire: its engines and ladders on site, JET_ROW numbers each: agent slot, unit kind, item index of the
+   * building it works on, 1 when it sprays (0: laying its hoses, or its water does not reach).
+   */
   jets?: number[];
+  /** A fire: per CREW_KINDS entry the units of that kind on site and sent (what the card counts). */
+  crew?: number[];
 }
+
+/** The kinds of units a fire event counts, in the order of its `crew`. */
+export const CREW_KINDS = [KIND.fireEngine, KIND.ladder, KIND.police, KIND.ambulance];
 
 /**
  * The camera's view for the LOD window (ARCHITECTURE §7.3b): the view footprint as a convex polygon

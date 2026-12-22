@@ -37,6 +37,8 @@ export class AgentPool {
    * (a nudge at tick 0 is lost, harmlessly).
    */
   readonly nudge: Uint32Array;
+  /** Speed (m/s) of transit sections, set by transit (0 for others). */
+  readonly vel: Float32Array;
   /** The slot of the vehicle that nudged it last (with `nudge`). */
   readonly nudgeBy: Int32Array;
   /**
@@ -81,6 +83,7 @@ export class AgentPool {
     this.level = new Uint8Array(capacity);
     this.high = new Uint8Array(capacity);
     this.nudge = new Uint32Array(capacity);
+    this.vel = new Float32Array(capacity);
     this.nudgeBy = new Int32Array(capacity).fill(-1);
     this.press = new Uint32Array(capacity);
     this.pressGen = new Uint8Array(capacity);
@@ -105,6 +108,7 @@ export class AgentPool {
     this.level[slot] = 0;
     this.high[slot] = 0;
     this.nudge[slot] = 0;
+    this.vel[slot] = 0;
     this.nudgeBy[slot] = -1;
     this.press[slot] = 0;
     this.pressGen[slot] = 0;

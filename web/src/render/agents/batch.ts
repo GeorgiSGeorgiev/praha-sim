@@ -7,7 +7,6 @@ import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_N } from '../tiles/portal-mask';
 import type { KindLook } from '../../sim/kinds';
-import { OPT_LADDER_UP } from './service-shapes';
 
 /** Instance mask bit: lamps stay dark at night (a parked car, user 2026-12-09). */
 export const LIGHTS_OFF = 1 << 12;
@@ -94,30 +93,7 @@ export interface BatchOptions {
   xray?: boolean;
   /** People: poses and the trousers colour. */
   poses?: boolean;
-  /** Fire service: the ladder parts (OPT_LADDER_UP) turn up and run out by the level in mask bits 16–23. */
-  ladder?: boolean;
 }
-
-/** Instance mask bits 16–23: how far a ladder is up and out (0–255; ladder.ts). */
-export const LADDER_SHIFT = 16;
-
-// The raised ladder of service-shapes.ts fireShape (authored 8.5 x 3.4 m, normalised): turned about its
-// foot on the turntable from flat (0) to its 60 degrees (first 60 % of the level), then run out from
-// 58 % to its full length (the rest), and back the same way when it comes down.
-const LADDER_VERTEX = `
-if (opt == ${OPT_LADDER_UP}) {
-  float lv = float((int(aMask + 0.5) >> ${LADDER_SHIFT}) & 255) / 255.0;
-  vec2 foot = vec2(-2.85, 3.0);
-  vec2 p = vec2(transformed.x * 8.5, transformed.y * 3.4) - foot;
-  vec2 u = vec2(0.5003, 0.8659);
-  float along = dot(p, u);
-  float across = dot(p, vec2(-u.y, u.x));
-  float a = radians(60.0) * smoothstep(0.0, 0.6, lv);
-  float s = mix(0.58, 1.0, smoothstep(0.6, 1.0, lv));
-  vec2 q = foot + along * s * vec2(cos(a), sin(a)) + across * vec2(-sin(a), cos(a));
-  transformed.x = q.x / 8.5;
-  transformed.y = q.y / 3.4;
-}`;
 
 /** Fill the vertex attributes a plain geometry lacks (the old box shapes). */
 function ensureAttrs(geo: THREE.BufferGeometry): void {
@@ -146,7 +122,7 @@ export class ModelBatch {
   n = 0;
 
   constructor(capacity: number, name: string, geo: THREE.BufferGeometry, opts: BatchOptions = {}) {
-    const { xray = false, poses = false, ladder = false } = opts;
+    const { xray = false, poses = false } = opts;
     ensureAttrs(geo);
     this.range = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
     this.range.setUsage(THREE.DynamicDrawUsage);
@@ -210,7 +186,6 @@ vLit = (int(aMask + 0.5) & ${LIGHTS_OFF}) == 0 ? 1.0 : 0.0;
 // a lamp on the side whose turn signal is on (+z is the right of travel)
 vBlink = ((int(aMask + 0.5) & ${BLINK_L}) != 0 && position.z < 0.0) || ((int(aMask + 0.5) & ${BLINK_R}) != 0 && position.z > 0.0) ? 1.0 : 0.0;
 if (opt != 0 && (int(aMask + 0.5) & opt) == 0) transformed = vec3(0.0);
-${ladder ? LADDER_VERTEX : ''}
 ${poses ? POSE_VERTEX : ''}`,
         )
         .replace(
@@ -250,8 +225,7 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6 * (1.0 - blinkOn);\ntotalEmissiveRadiance += vec3(1.0, 0.45, 0.02) * blinkOn * (2.0 + uNight);',
         );
     };
-    mat.customProgramCacheKey = () =>
-      `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}${ladder ? '-ladder' : ''}`;
+    mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);

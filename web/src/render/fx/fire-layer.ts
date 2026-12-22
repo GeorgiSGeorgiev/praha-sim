@@ -5,7 +5,7 @@
 // fade in and out (blend-detail rule). The motion (rise, drift with the wind, growth) runs in the
 // vertex shader from a per-particle seed: the CPU only eases intensities, at most CAP particles a frame.
 import * as THREE from 'three';
-import { EVENT, FIRE_ITEM, type SimEvent } from '../../sim/protocol';
+import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
 import type { TileView } from '../tiles/tile-view';
 import { outlines } from './spray-layer';
@@ -221,7 +221,8 @@ export class FireLayer {
       const it = e.items;
       const rings = outlines(e);
       const wet = new Set<number>();
-      for (let q = 2; q < (e.jets?.length ?? 0); q += 3) wet.add(e.jets![q]!);
+      const J = e.jets ?? [];
+      for (let q = 0; q + JET_ROW <= J.length; q += JET_ROW) if (J[q + 3]) wet.add(J[q + 2]!);
       for (let j = 0, item = 0; j + FIRE_ITEM <= it.length; j += FIRE_ITEM, item++) {
         const id = it[j]!;
         if (!this.tinted.has(id)) this.tint(id, true);

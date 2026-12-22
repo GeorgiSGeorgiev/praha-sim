@@ -21,16 +21,14 @@ const CROSS_MAX_WAIT_S = 25;
 const TRAM_CLEAR_M = 30;
 /** … unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
 const TRAM_MAX_WAIT_S = 60;
-/**
- * … and at a signalled crossing showing green only one this close (m): its body stands on the crossing.
- * The trams across it have red then: people waited out their green for a tram standing at its own
- * light, and the next one, for minutes (Karlova, user 2026-12-22).
- */
+/** A tram this close is on the crossing people clear at red (m). */
 const TRAM_ON_M = 7;
+/** People wait for blue lights coming within this (m). */
+const BLUE_NEAR_M = 60;
+/** Half the width of the way across that must be free of bodies before anyone starts (m). */
+const WAY_HALF_M = 1.2;
 /** Waiting in a tram's way this long (s), a person walks on out of it. */
 const HOLDS_TRAM_S = 3;
-/** People waiting stand in up to this much of depth behind the first row (m), each at a place of their own. */
-const ROWS_M = 2.5;
 /** The width of a crossing people keep to, as drawn (render/roads/crossings.ts), less a margin (m). */
 const ZEBRA_MIN_M = 2.5;
 const ZEBRA_MAX_M = 4;
@@ -48,10 +46,6 @@ const PRESS_TICKS = 30;
 const BLOCKER_TICKS = 10;
 /** A vehicle this close to a crossing's middle stands on it (m). */
 const ON_CROSSING_M = 3.5;
-/** People waiting to cross stand this far back from the end of their walkway (m) … */
-const WAIT_BACK_M = 1.5;
-/** … and this much further while a vehicle has nudged them (m). */
-const NUDGED_BACK_M = 3;
 /** People step back to their waiting spot this fast (m/s). */
 export const STEP_BACK_V = 1.2;
 /**
@@ -110,9 +104,9 @@ export function holdBefore(
   // (a tram, or a car standing, on its second half: the whole crossing must be free)
   const m = onward(d, L, n);
   if (m < 0 || P.waitT[i]! >= TRAM_MAX_WAIT_S) return false;
-  const green = xsig !== null && xsig.ctrl[m >> 1]! >= 0;
+  if (xsig !== null && xsig.ctrl[m >> 1]! >= 0) return bodyOnWay(w, d, m >> 1);
   return (
-    vehicleAtCrossing(w, d, m >> 1, green ? TRAM_ON_M : TRAM_CLEAR_M, true) ||
+    vehicleAtCrossing(w, d, m >> 1, TRAM_CLEAR_M, true) ||
     vehicleAtCrossing(w, d, m >> 1, ON_CROSSING_M, false)
   );
 }
@@ -150,6 +144,15 @@ export function mustWait(
   ce: number,
 ): boolean {
   if (xsig !== null && !xsig.walk(ce)) return true;
+  // blue lights coming: everyone lets them pass, at green too
+  if (w.calls.blueN) {
+    const m = d.net.vertStart[ce]!;
+    if (w.calls.blueComing(d.net.vx[m]!, d.net.vz[m]!, BLUE_NEAR_M)) return true;
+  }
+  // at green nothing holds them but a body standing on their way over: the cars and trams across it have
+  // red. (A third of them let the cars near a zebra go first, at green too, where those cars stood at
+  // their red: people stood through one green after another, user 2026-12-22)
+  if (xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce)) return bodyOnWay(w, d, ce);
   const zebra = (d.walkFlags[ce]! & PF_PRIORITY) !== 0;
   const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
   // waiting on a surface cars drive on too (a living street's mouth) with a vehicle stopped behind
@@ -160,30 +163,16 @@ export function mustWait(
   const blocker = nudge > 0 && w.tick - nudge <= BLOCKER_TICKS;
   if (blocker && shared(d.net.edgeCls[P.link[i]! >> 1]!))
     return vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true);
-  // at a green light only a tram on the crossing itself holds them
-  const tramM = xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce) ? TRAM_ON_M : TRAM_CLEAR_M;
   return (
     (!blocker && pressingAtCrossing(w, d, ce)) ||
     (P.waitT[i]! < TRAM_MAX_WAIT_S &&
-      (vehicleAtCrossing(w, d, ce, tramM, true) ||
+      (vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true) ||
         // a car standing on the crossing itself (queued over it): nobody walks through it
         vehicleAtCrossing(w, d, ce, ON_CROSSING_M, false))) ||
     ((!zebra || patient) &&
       P.waitT[i]! < CROSS_MAX_WAIT_S &&
       vehicleAtCrossing(w, d, ce, CROSS_CLEAR_M, false))
   );
-}
-
-/**
- * How far before the end of their walkway person i waits to cross (m): a sidewalk drawn along its road
- * ends at the junction node, inside the crossing street, where people stood in the cars' way; further
- * back while a vehicle finds them in its way (a tram passing a narrow island: stepping sideways put
- * them in the car lane).
- */
-export function waitBack(w: SimWorld, P: Walkers, i: number, zebra: boolean): number {
-  const nudge = w.agents.nudge[P.slot[i]!]!;
-  const row = zebra ? hash01(w.agents.id[P.slot[i]!]!, 7) * ROWS_M : 0;
-  return WAIT_BACK_M + row + (nudge > 0 && w.tick - nudge <= 10 ? NUDGED_BACK_M : 0);
 }
 
 /**
@@ -203,6 +192,19 @@ function pressingAtCrossing(w: SimWorld, d: PedData, e: number): boolean {
     w.obstacles.pressingNear(x, z, CROSS_CLEAR_M, since, false) ||
     w.obstacles.pressingNear(x, z, TRAM_CLEAR_M, since, true)
   );
+}
+
+/** Any vehicle's body lies across crossing edge e (its exact outline, not its distance). */
+function bodyOnWay(w: SimWorld, d: PedData, e: number): boolean {
+  const net = d.net;
+  const v0 = net.vertStart[e]!;
+  const v1 = net.vertStart[e + 1]! - 1;
+  const x = net.vx[v0]!;
+  const z = net.vz[v0]!;
+  const dx = net.vx[v1]! - x;
+  const dz = net.vz[v1]! - z;
+  const len = Math.hypot(dx, dz);
+  return w.obstacles.ahead(x, z, Math.atan2(dz, dx), len, WAY_HALF_M, 3, -2, -1, -1, -1) < len;
 }
 
 /** A vehicle (`transit`: a tram, bus or train) within r m of the middle of crossing edge e. */

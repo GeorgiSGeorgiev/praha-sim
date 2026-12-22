@@ -7,6 +7,7 @@
 // head at each one. Prague's tram signals run with the parallel road phase (a simplification of their
 // own priority phases).
 import { AMBER, GREEN, type Signals } from '../traffic/signals';
+import { LEFT0 } from '../traffic/signal-stages';
 import type { TransitData } from '../data/transit';
 import { MODE, VF_UNDERGROUND } from '../data/transit';
 import { shapePoint } from './timetable';
@@ -22,6 +23,14 @@ const NEAR_M = 60;
 const ZONE_MAX_M = 30 + 4;
 /** At amber a tram closer than this to its stop line goes on (m). */
 const AMBER_GO_M = 12;
+/** Sine of the turn from which a tram turns left (45°). */
+const LEFT_SIN = 0.7;
+/**
+ * A tram stops this far short of its line (m), and one this little past it still waits for it: it used
+ * to stop on the line itself, and a rounding error later it was past it and drove on at red.
+ */
+const SHORT_M = 0.6;
+const PAST_M = 0.6;
 
 export class RailSignals {
   /** Per shape: its stop lines (CSR into the arrays below), sorted by distance along it. */
@@ -120,15 +129,20 @@ export class RailSignals {
       const ux = q[0]! - pt[0]!;
       const uz = q[2]! - pt[2]!;
       const ul = Math.hypot(ux, uz) || 1;
-      // the group is the direction through the junction (closest point), not at the stop line
-      shapePoint(d, sh, Math.max(0, sMin - 2), pt);
-      shapePoint(d, sh, Math.min(len, sMin + 2), q);
-      const gx = q[0]! - pt[0]!;
-      const gz = q[2]! - pt[2]!;
-      const gl = Math.hypot(gx, gz) || 1;
+      // the light of the approach it comes in by (one turning in the junction had that of the half-way
+      // direction, by chance either road's); turning left it goes with that axis' left arrow, if any
       const id = sig.ctrlList[k]!;
+      const g = sig.axisGroup(id, ux / ul, uz / ul);
+      const out1 = Math.min(len, sMin + (sMin - s));
+      shapePoint(d, sh, Math.max(0, out1 - 2), pt);
+      shapePoint(d, sh, out1, q);
+      const vx = q[0]! - pt[0]!;
+      const vz = q[2]! - pt[2]!;
+      const vl = Math.hypot(vx, vz) || 1;
+      const left = (ux * vz - uz * vx) / (ul * vl) < -LEFT_SIN && sig.stages.hasLeft(id, g);
+      const code = left ? LEFT0 + g : g;
       shapePoint(d, sh, s, pt);
-      out.push(s, id, sig.axisGroup(id, gx / gl, gz / gl), pt[0]!, pt[2]!, ux / ul, uz / ul);
+      out.push(s, id, code, pt[0]!, pt[2]!, ux / ul, uz / ul);
     };
     // samples every STEP_M along the shape, walking its segments (no search per sample)
     let seg = a0;
@@ -200,6 +214,18 @@ export class RailSignals {
     return Infinity;
   }
 
+  /** A stop line showing red lies between `from` and `to` along shape sh (stats). */
+  passedRed(sh: number, from: number, to: number): boolean {
+    for (let i = this.start[sh]!; i < this.start[sh + 1]!; i++)
+      if (
+        this.s[i]! >= from &&
+        this.s[i]! < to &&
+        this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t) === 2
+      )
+        return true;
+    return false;
+  }
+
   /**
    * Distance from a tram front at `front` along shape `sh` to the first stop line ahead within `range`
    * that is not green (amber when it is still far enough to stop), or Infinity.
@@ -210,11 +236,11 @@ export class RailSignals {
     // first stop line past the front (the lists are short: a scan)
     for (let i = a; i < b; i++) {
       const gap = this.s[i]! - front;
-      if (gap < 0) continue;
-      if (gap > range) return Infinity;
+      if (gap < -PAST_M) continue;
+      if (gap > range + SHORT_M) return Infinity;
       const st = this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t);
       if (st === GREEN || (st === AMBER && gap < AMBER_GO_M)) continue;
-      return gap;
+      return Math.max(0, gap - SHORT_M);
     }
     return Infinity;
   }

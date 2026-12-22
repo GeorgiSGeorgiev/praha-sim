@@ -58,6 +58,12 @@ export class Vehicles {
   readonly next: Int32Array;
   /** The link after `next` when `next` runs inside a junction (chosen early for the box check), or -1. */
   readonly next2: Int32Array;
+  /** ... and the one after that (through a junction of several nodes), -1 while not chosen. */
+  readonly next3: Int32Array;
+  /** The lane whose arrows it last checked on this link (control.ts), 255 none. */
+  readonly asked: Uint8Array;
+  /** On a link inside a junction or behind its stop line: the link it came into it by, else -1. */
+  readonly ent: Int32Array;
   /** The link it came from while it is still in the turn curve after a node (path.ts), else -1. */
   readonly prev: Int32Array;
   /** Clear distance to the obstacle ahead (transit, people) found at the start of the tick, and s then. */
@@ -84,6 +90,8 @@ export class Vehicles {
   readonly park: Int32Array;
   /** Stop with the front at this s on the current link (scenes.ts); Infinity: none. */
   readonly hold: Float32Array;
+  /** Where across the street it stands at a scene (stands.ts), NaN: in its lane. */
+  readonly standLat: Float32Array;
   /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
   readonly keep: Uint8Array;
   /** 1 while it steps sideways from a standstill into the next lane, round a held vehicle (stepper.ts). */
@@ -136,6 +144,9 @@ export class Vehicles {
     this.heading = new Float32Array(cap);
     this.next = new Int32Array(cap).fill(-1);
     this.next2 = new Int32Array(cap).fill(-1);
+    this.next3 = new Int32Array(cap).fill(-1);
+    this.ent = new Int32Array(cap).fill(-1);
+    this.asked = new Uint8Array(cap).fill(255);
     this.prev = new Int32Array(cap).fill(-1);
     this.obs = new Float32Array(cap).fill(Infinity);
     this.obsS = new Float32Array(cap);
@@ -148,6 +159,7 @@ export class Vehicles {
     this.stopT = new Float32Array(cap);
     this.park = new Int32Array(cap).fill(-1);
     this.hold = new Float32Array(cap).fill(Infinity);
+    this.standLat = new Float32Array(cap).fill(NaN);
     this.keep = new Uint8Array(cap);
     this.sidestep = new Uint8Array(cap);
     this.blue = new Uint8Array(cap);
@@ -171,6 +183,9 @@ export class Vehicles {
     this.alive[i] = 1;
     this.next[i] = -1;
     this.next2[i] = -1;
+    this.next3[i] = -1;
+    this.ent[i] = -1;
+    this.asked[i] = 255;
     this.prev[i] = -1;
     this.obs[i] = Infinity;
     this.blk[i] = -1;
@@ -179,6 +194,7 @@ export class Vehicles {
     this.hint[i] = 0;
     this.park[i] = -1;
     this.hold[i] = Infinity;
+    this.standLat[i] = NaN;
     this.keep[i] = 0;
     this.sidestep[i] = 0;
     this.blue[i] = 0;

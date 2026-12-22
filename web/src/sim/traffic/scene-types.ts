@@ -18,8 +18,10 @@ export interface Site {
   s: number;
   x: number;
   z: number;
-  /** Stands given out so far on its link and on the reverse (stands.ts). */
-  standN?: number[];
+  /** The rearmost stand given out so far on its link and on the reverse (stands.ts). */
+  tail?: number[];
+  /** The burning building lies right (1) or left (-1) of its link; unset: not known. */
+  side?: number;
   /** The closure of its street round the stands (a side of a call scene), or -1/unset. */
   closure?: number;
 }
@@ -46,6 +48,8 @@ export interface Unit {
   slot: number;
   vi: number;
   arrived: number;
+  /** A ladder truck: agent time its ladder began to go up. */
+  raiseT?: number;
   /** Where it goes: another side of the building, or unset: the scene's own place. */
   site?: Site;
   /** Its stand at a call scene, metres from the scene's point along its approach (stands.ts); unset until near. */

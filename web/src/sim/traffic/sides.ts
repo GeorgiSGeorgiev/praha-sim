@@ -4,6 +4,7 @@
 import { EDGE_TUNNEL, type NetworkData } from '../data/network';
 import { GRID, linkPoint, type Links } from './links';
 import type { Site } from './scene-types';
+import { nearestOnRing } from '../outline';
 
 /** A street this near a facade serves it (m, from the facade's middle to the street's centreline). */
 const SIDE_ROAD_M = 25;
@@ -108,4 +109,64 @@ function near(
   if (bl < 0) return null;
   linkPoint(net, L, bl, bs, L.offset0[bl]!, 0, pt);
   return { l: bl, s: bs, x: pt[0]!, z: pt[2]! };
+}
+
+/** Of the places on a street about equally near the facade (within this, m), the one before its middle. */
+const ABOUT_M = 2;
+/** The facade's own street lies within this of it (m). */
+const FACADE_ROAD_M = 40;
+
+/** The place on the street nearest any facade of outline `ring`: where the first engines stand; null: none near. `not`: edges left out. */
+export function facadeSite(
+  net: NetworkData,
+  L: Links,
+  ring: readonly number[],
+  not: ReadonlySet<number>,
+): Site | null {
+  const n = ring.length >> 1;
+  if (n < 3) return null;
+  let cx = 0;
+  let cz = 0;
+  for (let i = 0; i < n; i++) {
+    cx += ring[2 * i]! / n;
+    cz += ring[2 * i + 1]! / n;
+  }
+  let best = FACADE_ROAD_M;
+  let mid = Infinity;
+  let bl = -1;
+  let bs = 0;
+  const c = Math.floor((cx - L.minX) / GRID);
+  const r = Math.floor((cz - L.minZ) / GRID);
+  const at = new Float64Array(2);
+  const seen = new Set<number>(not);
+  for (let rr = Math.max(0, r - 1); rr <= Math.min(L.rows - 1, r + 1); rr++)
+    for (let cc = Math.max(0, c - 1); cc <= Math.min(L.cols - 1, c + 1); cc++)
+      for (let k = L.gridStart[rr * L.cols + cc]!; k < L.gridStart[rr * L.cols + cc + 1]!; k++) {
+        const l = L.gridList[k]!;
+        const e = l >> 1;
+        if (seen.has(e) || !L.valid[l] || L.length[l]! < LINK_MIN_M || L.cls[l]! > CLASS_MAX) continue;
+        if (net.edgeFlags[e]! & EDGE_TUNNEL) continue;
+        seen.add(e);
+        for (let s = 2; s < L.length[l]!; s += 3) {
+          linkPoint(net, L, l, s, 0, 0, pt);
+          const d = nearestOnRing(ring, cx, cz, pt[0]!, pt[2]!, 0, at);
+          const m = Math.hypot(pt[0]! - cx, pt[2]! - cz);
+          if (d > best + ABOUT_M || (d > best - ABOUT_M && m >= mid)) continue;
+          best = Math.min(best, d);
+          mid = m;
+          bl = l;
+          bs = s;
+        }
+      }
+  if (bl < 0) return null;
+  linkPoint(net, L, bl, bs, L.offset0[bl]!, 0, pt);
+  return { l: bl, s: bs, x: pt[0]!, z: pt[2]! };
+}
+
+/** On which side of the site's link (x, z) lies: 1 right, -1 left. */
+export function sideOf(net: NetworkData, L: Links, at: Site, x: number, z: number): number {
+  linkPoint(net, L, at.l, at.s, 0, 0, pt);
+  const hx = Math.cos(pt[3]!);
+  const hz = Math.sin(pt[3]!);
+  return hx * (z - pt[2]!) - hz * (x - pt[0]!) >= 0 ? 1 : -1;
 }

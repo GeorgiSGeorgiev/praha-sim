@@ -26,6 +26,10 @@ import {
 
 /** ... this far from the crossing's node (m). */
 const KEEP_CLEAR_M = 8;
+/** Rounding allowed when asking whether a stop at a line is still possible (m). */
+const STOP_SLACK_M = 0.5;
+/** The most a tram, bus or train gathers speed by (m/s², typical service value). */
+const ACCEL_MPS2 = 1.3;
 /** Ticks between looks for people well ahead of a vehicle. */
 const EARLY_TICKS = 4;
 
@@ -45,22 +49,29 @@ export abstract class TransitHold extends TransitState {
     if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
       this.lag[key] = 0;
       this.heldS[key] = 0;
-      this.vel[key] = 0;
+      this.vel[key] = -1; // at its timetable's speed when it is first drawn: not known yet
       return dist;
     }
     const last = this.drawnS[key]!;
     const lag = Math.max(0, this.lag[key]! - catchUp * gameStep);
     let s = dist - lag;
-    const adv = s - last;
+    let adv = s - last;
     // its path ahead for as far as it needs to stop (track space claims, claims.ts)
     const d0 = this.data!;
     const shape = d0.patShape[d0.profPattern[d0.tripProfile[key >> 1]!]!]!;
     const mode = d0.routeMode[d0.tripRoute[key >> 1]!]!;
     const [brake, emergency] = brakingOf(mode);
     const dt = Math.max(gameStep, 0.05);
-    const v0 = this.vel[key]!;
+    const fresh = this.vel[key]! < 0;
+    const v0 = Math.max(0, this.vel[key]!);
     // the clocks agree (real time): transit and cars move in the same seconds, so braking is physical
     const phys = w.dt > 0 && gameStep <= 2 * w.dt + 1e-6;
+    // it gathers speed like a tram (one released by a light with minutes to catch up was at full speed
+    // within a tenth of a second)
+    if (phys && !fresh && adv > (v0 + ACCEL_MPS2 * dt) * dt) {
+      adv = (v0 + ACCEL_MPS2 * dt) * dt;
+      s = last + adv;
+    }
     // as far as it moves this tick and then needs to stop (at 1× a tram moves up to ~60 m a tick in
     // timelapse; claiming 40 m let two trams both jump past a merge and land on each other)
     const look = Math.max(adv, 0) + (v0 * v0) / (2 * brake) + MIN_GAP_M + 2;
@@ -176,9 +187,14 @@ export abstract class TransitHold extends TransitState {
       // A light turning red too near to stop for even braking hard is driven through, as on amber
       let body = by >= 0;
       let why = by >= 0 ? 1 : 4;
+      let cap = Infinity; // the room to the nearest line it must stop at (m)
       if (this.rail && mode === MODE.tram) {
         const red = this.rail.redAhead(shape, last, look) + MIN_GAP_M;
-        if (red < gap && !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M)) {
+        // (every limit counts at once, not only the nearest thing: a tram following another one looked at
+        // that alone until the line was nearer, and was then too near it to stop, user 2026-12-22)
+        const must = !(phys && (v0 * v0) / (2 * emergency) > red - MIN_GAP_M + STOP_SLACK_M);
+        if (must) cap = Math.min(cap, red - MIN_GAP_M);
+        if (red < gap && must) {
           body = false;
           gap = red;
           by = -2;
@@ -190,7 +206,7 @@ export abstract class TransitHold extends TransitState {
       // cross traffic, waiting for it, locked the junction for good (I. P. Pavlova, user 2026-12-21)
       if (this.rail && mode === MODE.tram && by !== -2) {
         const line = this.rail.lineAhead(shape, last, look);
-        if (line < gap && line > 0.5) {
+        if (line > 0.5 && line < Infinity) {
           let len = 0;
           for (let k = 0; k < MAX_SECTIONS; k++) {
             const sl = this.slots[key * MAX_SECTIONS + k]!;
@@ -215,10 +231,13 @@ export abstract class TransitHold extends TransitState {
             pb,
           );
           if (beyond < need && !(phys && (v0 * v0) / (2 * emergency) > line)) {
-            body = false;
-            gap = line + MIN_GAP_M;
-            by = w.obstacles.found;
-            why = 5;
+            cap = Math.min(cap, line);
+            if (line + MIN_GAP_M < gap) {
+              body = false;
+              gap = line + MIN_GAP_M;
+              by = w.obstacles.found;
+              why = 5;
+            }
             this.boxWaits++;
           }
         }
@@ -238,8 +257,10 @@ export abstract class TransitHold extends TransitState {
             KEEP_CLEAR_M,
             pa,
           );
-          if (at < 0.5 || at + MIN_GAP_M >= gap) continue;
+          if (at < 0.5 || at === Infinity) continue;
           if (phys && (v0 * v0) / (2 * emergency) > at) continue; // too near to stop
+          cap = Math.min(cap, at);
+          if (at + MIN_GAP_M >= gap) continue;
           body = false;
           gap = at + MIN_GAP_M;
           by = -1;
@@ -256,7 +277,7 @@ export abstract class TransitHold extends TransitState {
       }
       const room = Math.max(0, gap - MIN_GAP_M);
       // no farther than lets it still stop short at its service braking: it slows down early
-      let step = safeStep(room, dt, brake);
+      let step = safeStep(Math.min(room, cap), dt, brake);
       // ... but it cannot shed speed faster than its emergency braking: something that came into its
       // way too close slows it only that fast, and if it reaches it, that is a collision (an incident;
       // the bodies touch but never overlap)
@@ -291,7 +312,7 @@ export abstract class TransitHold extends TransitState {
     }
     if (s < last) s = last; // never backwards
     // diagnostics: a tram front passing a stop line that shows red (stats.redRuns)
-    if (this.rail && s > last && this.rail.redAhead(shape, last, s - last) < s - last - 0.5) this.redRuns++;
+    if (this.rail && s > last && this.rail.passedRed(shape, last, s)) this.redRuns++;
     this.vel[key] = (s - last) / dt;
     this.lag[key] = dist - s;
     return s;

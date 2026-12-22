@@ -5,6 +5,7 @@ import type { SimWorld } from '../world';
 import { IDM } from './idm';
 import { TURN_STRAIGHT, type Junctions } from './junctions';
 import { LANE_W, linkPoint, segLevel, type Links } from './links';
+import type { Movements } from './movements';
 import { targetLane } from './merge';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -20,6 +21,7 @@ export interface EntryCtx {
   L: Links;
   V: Vehicles;
   J: Junctions;
+  M: Movements;
   win: TrafficWindow;
   hour: number;
 }
@@ -32,7 +34,7 @@ export interface EntryCtx {
  */
 export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): boolean {
   const { L, V, net } = c;
-  if (!c.J.internal(n)) return true;
+  if (!c.J.internal(n) && !c.M.passing[n]) return true;
   // a vehicle standing on the inner link itself is in the way too
   const ln = targetLane(net, L, c.J, V.link[i]!, n, V.lane[i]!);
   const nk = L.laneBase[n]! + ln;
@@ -61,11 +63,21 @@ export function roomBeyond(c: EntryCtx, w: SimWorld, i: number, n: number): bool
  */
 export function overallTurn(c: EntryCtx, w: SimWorld, i: number, l: number): number {
   const { V, J } = c;
-  const n = V.next[i]!;
-  if (n < 0) return TURN_STRAIGHT;
-  if (J.internal(n) && V.next2[i] === -1) V.next2[i] = c.win.nextOf(w, V, i, n, c.hour);
-  const m = J.internal(n) && V.next2[i]! >= 0 ? V.next2[i]! : n;
-  return J.turn(l, m);
+  const P = c.M.passing;
+  let m = V.next[i]!;
+  if (m < 0) return TURN_STRAIGHT;
+  if (P[m]) {
+    if (V.next2[i] === -1) V.next2[i] = c.win.nextOf(w, V, i, m, c.hour);
+    if (V.next2[i]! >= 0) {
+      m = V.next2[i]!;
+      if (P[m]) {
+        if (V.next3[i] === -1) V.next3[i] = c.win.nextOf(w, V, i, m, c.hour);
+        if (V.next3[i]! >= 0) m = V.next3[i]!;
+      }
+    }
+  }
+  const g = c.M.gate[l]!;
+  return J.turn(g >= 0 ? g : l, m);
 }
 
 /**

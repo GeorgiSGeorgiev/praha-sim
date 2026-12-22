@@ -7,170 +7,44 @@ import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
 import { Mix } from './mix';
-import { Response } from './response';
 import { ReplacementBuses } from './replace';
 import { Corridor } from './corridor';
-import { fetchLogistics, type LogisticsData } from '../data/logistics';
+import { fetchLogistics } from '../data/logistics';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
 import { editNetwork, roadOnly } from '../data/edit-network';
-import type { LineEdit } from '../../edits/lines';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
-import { buildLinks, type Links } from './links';
+import { buildLinks } from './links';
 import { breakDeadlocks } from './deadlock';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
-import { collisions, senseAhead } from './sense';
-import { sceneRows, unitRows } from './scene-report';
+import { senseAhead } from './sense';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
 import { FloodedRoads } from './flooded';
-import { placeVehicles, type PlaceCtx } from './place';
-import { Stepper, type StepCtx } from './stepper';
-import { arrowMarks } from './arrow-marks';
-import { linkInfo, linksNear, lorryRows, nearestRoadFn, trafficRows } from './query';
-import type { EntryCtx } from './entry';
+import { placeVehicles } from './place';
+import { Stepper } from './stepper';
+import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
-import type { TransitData } from '../data/transit';
-import type { PedData } from '../data/peds';
 import { Movements } from './movements';
 import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
 import { blinkers } from './blink';
 import { ParkedFlood } from './parked-flood';
 import { pullOut } from './pull-out';
 
+import { TrafficState } from './state';
+
 const SUBSTEP_S = 0.25;
 /** The longest IDM step (s) a far, unseen car takes (stepper.ts, place.ts: they step less often). */
 const FAR_STEP_MAX_S = 0.46;
 
-export class TrafficSystem implements SimSystem {
+export class TrafficSystem extends TrafficState implements SimSystem {
   readonly name = 'traffic';
-  net: NetworkData | null = null;
-  /** The published network; `net` is it with the editor's road edits applied. */
-  private base: NetworkData | null = null;
-  private roadEdits: readonly LineEdit[] = [];
-  links: Links | null = null;
-  veh: Vehicles | null = null;
-  demand: Demand | null = null;
-  parking: Parking | null = null;
-  private signals: Signals | null = null;
-  private junctions: Junctions | null = null;
-  /** The transit data, once loaded (registry): stop lines move back before tram tracks (keep-clear.ts). */
-  transitData: () => TransitData | null = () => null;
-  private keptClear = false;
-  /** The walkways, once loaded (registry): stop lines lie before the zebras (keep-clear.ts). */
-  pedData: () => PedData | null = () => null;
-  private zebrasClear = false;
-  private parkedFlood: ParkedFlood | null = null;
-  /** Junction data (stop lines) for the signal heads (lights.ts). */
-  get junctionData(): Junctions | null {
-    return this.junctions;
-  }
-  /** Lane arrows and the movements through each junction (movements.ts). */
-  moves: Movements | null = null;
-  path: TurnPath | null = null;
-  private window: TrafficWindow | null = null;
-  private owner = 0;
-  /** The world during parkingTick (for the launch callback, which must not be a per-tick closure). */
-  private world: SimWorld | null = null;
-  private hour = 8;
-  /** logistics.json (vehicle mix and delivery hours), null until loaded. */
-  logistics: LogisticsData | null = null;
-  /** Accidents, lorry stops and the units sent to them (made with the first tick on a network). */
-  response: Response | null = null;
-  private makeResponse(w: SimWorld): Response {
-    const r = new Response(this.net!, this.links!, w.agents.capacity);
-    r.setData(this.logistics);
-    r.scenes.makeRoom = this.evictHidden;
-    r.scenes.drop = this.removeFn;
-    return r;
-  }
-  private hourTick = -1000;
-  private readonly pt = new Float64Array(5);
-  private stepper: Stepper | null = null;
-  /** Closed link stretches and cars turning round at them (closed.ts). */
-  closed: ClosedLinks | null = null;
-  /** The street point nearest a spot (world.nearestRoad). */
-  private nearestRoad: SimWorld['nearestRoad'] = null;
-  /** Roads under the flood, closed while it lasts (flooded.ts). */
-  flooded: FloodedRoads | null = null;
-  /** Replacement buses for trams and buses stopped by a closure (replace.ts). */
-  private replace: ReplacementBuses | null = null;
-  /** Vehicles making way for blue lights (corridor.ts). */
-  private corridor: Corridor | null = null;
-  private sctx: StepCtx | null = null;
-  private counters = {
-    insideTransit: 0,
-    insideFar: 0,
-    insideNew: 0,
-    insideByTransit: 0,
-    insideByCarSensed: 0,
-    insideByCarStale: 0,
-    farPlaced: 0,
-    despawnSink: 0,
-    courtesy: 0,
-    despawnOutside: 0,
-    stuck: 0,
-    stuckVisible: 0,
-    goneInView: 0,
-    keepClear: 0,
-    /** Stop lines moved back before a zebra (keep-clear.ts). */
-    zebraLines: 0,
-    offTrack: 0,
-    deadlocks: 0,
-    spawnedByEditor: 0,
-    rebuilds: 0,
-  };
-  /** remove() bound once (the deadlock check calls it; no closure per tick). */
-  private w: SimWorld | null = null;
-  private readonly removeFn = (i: number, fade: boolean): void => {
-    if (this.w) this.remove(this.w, i, fade);
-  };
-
-  /** Barred lorries (query 'lorries'): query.ts lorryRows. */
-  lorries(): unknown {
-    const F = this.window?.freight;
-    return this.veh && F && this.net ? lorryRows(this.net, this.veh, F) : null;
-  }
-
-  /** Units of the open calls (query 'units'): scene-report.ts, and the clock. */
-  units(): unknown {
-    return this.veh && { t: this.stepper?.t, rows: unitRows(this.response?.scenes.list ?? [], this.veh) };
-  }
-
-  /** Open scenes (query 'scenes'): scenes.ts rows. */
-  scenes(): unknown {
-    return this.response ? sceneRows(this.response.scenes.list) : null;
-  }
-
-  query(w: SimWorld): unknown {
-    return this.veh && this.links && this.junctions
-      ? trafficRows(w, this.veh, this.links, this.junctions)
-      : null;
-  }
-
-  /** The arrows painted in the lanes (query 'lane-arrows', render/roads/lane-arrows.ts). */
-  laneArrows(): unknown {
-    return this.links && this.net && this.junctions && this.moves
-      ? arrowMarks(this.net, this.links, this.junctions, this.moves)
-      : null;
-  }
-
-  /** Tools (query 'link:<id>'): query.ts linkInfo. */
-  linkInfo(l: number): unknown {
-    return this.links && this.net ? linkInfo(this.net, this.links, l) : null;
-  }
-
-  /** Tools (query 'links-near:x,z,r'): query.ts linksNear. */
-  linksNear(x: number, z: number, r: number): unknown {
-    return this.links && this.net ? linksNear(this.net, this.links, x, z, r) : null;
-  }
-
   onCommand(w: SimWorld, cmd: MainToSim): void {
     if (cmd.t === 'accident' && this.veh && this.window && this.stepper) {
       this.response ??= this.makeResponse(w);
@@ -342,8 +216,6 @@ export class TrafficSystem implements SimSystem {
     this.lap(4, t0);
   }
 
-  /** Smoothed ms per tick phase (sense, step, place, window, parking), for profiling in stats. */
-  private readonly prof = new Float64Array(5);
   private lap(k: number, t0: number): number {
     const t = performance.now();
     this.prof[k] = this.prof[k]! * 0.9 + (t - t0) * 0.1;
@@ -377,7 +249,7 @@ export class TrafficSystem implements SimSystem {
     pullOut(this.world!, this.net!, this.links!, this.veh!, this.parking!, this.window!, this.pt, k, l, slot);
 
   /** Removes one ordinary vehicle out of view (not on a call, not kept), for a unit; false if none. */
-  private readonly evictHidden = (w: SimWorld): boolean => {
+  protected readonly evictHidden = (w: SimWorld): boolean => {
     const V = this.veh!;
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i] || V.blue[i] || V.keep[i]) continue;
@@ -407,100 +279,5 @@ export class TrafficSystem implements SimSystem {
   /** Agent positions from link, lane and s; vehicles left outside the window are dropped. */
   private place(w: SimWorld): void {
     placeVehicles(this.placeCtx(), w);
-  }
-
-  private ctx: PlaceCtx | null = null;
-  private ectxV: EntryCtx | null = null;
-  private ectx(): EntryCtx {
-    if (!this.ectxV || this.ectxV.net !== this.net || this.ectxV.V !== this.veh)
-      this.ectxV = {
-        net: this.net!,
-        L: this.links!,
-        V: this.veh!,
-        J: this.junctions!,
-        M: this.moves!,
-        win: this.window!,
-        hour: 8,
-      };
-    this.ectxV.hour = this.hour;
-    return this.ectxV;
-  }
-
-  private stepCtx(): StepCtx {
-    if (!this.sctx || this.sctx.V !== this.veh)
-      this.sctx = {
-        net: this.net!,
-        L: this.links!,
-        V: this.veh!,
-        sig: this.signals!,
-        J: this.junctions!,
-        M: this.moves!,
-        win: this.window!,
-        parking: this.parking,
-        closed: this.closed!,
-        entry: this.ectx(),
-        counters: this.counters,
-        remove: this.removeW,
-      };
-    this.sctx.entry = this.ectx();
-    return this.sctx;
-  }
-
-  private placeCtx(): PlaceCtx {
-    if (!this.ctx || this.ctx.net !== this.net || this.ctx.veh !== this.veh)
-      this.ctx = {
-        net: this.net!,
-        veh: this.veh!,
-        path: this.path!,
-        parking: this.parking,
-        win: this.window!,
-        closed: this.closed!,
-        pt: this.pt,
-        counters: this.counters,
-        remove: this.removeW,
-      };
-    return this.ctx;
-  }
-
-  private readonly removeW = (w: SimWorld, i: number, fade: boolean): void => this.remove(w, i, fade);
-
-  stats(): Record<string, number> {
-    let far = 0;
-    const V = this.veh;
-    if (V) for (let i = 0; i < V.n; i++) far += V.alive[i]! & V.far[i]!;
-    return {
-      vehicles: V?.live ?? 0,
-      far,
-      collisions: collisions.n,
-      msSense: this.prof[0]!,
-      msStep: this.prof[1]!,
-      msPlace: this.prof[2]!,
-      msWindow: this.prof[3]!,
-      msParking: this.prof[4]!,
-      macro: this.demand?.macro ? 1 : 0,
-      edges: this.net?.edgeFrom.length ?? 0,
-      links: this.links ? this.links.outList.length : 0,
-      ...this.counters,
-      ...(this.window?.stats() ?? {}),
-      ...(this.parking?.stats() ?? {}),
-      ...(this.response?.stats() ?? {}),
-      uturns: this.closed?.uturns ?? 0,
-      floodLeft: this.parkedFlood?.left ?? 0,
-      floodDamaged: this.parkedFlood?.damaged ?? 0,
-      floodTowed: this.parkedFlood?.towed ?? 0,
-      behindUnitTurns: this.closed?.behindUnits ?? 0,
-      wavedBack: this.closed?.wavedBack ?? 0,
-      blueLights: this.corridor?.blues ?? 0,
-      makingWay: this.corridor?.marked ?? 0,
-      overtakes: (this.corridor?.over.onTracks ?? 0) + (this.corridor?.over.oncoming ?? 0),
-      overtakesOncoming: this.corridor?.over.oncoming ?? 0,
-      overtakesAborted: this.corridor?.over.aborted ?? 0,
-      madeWay: this.corridor?.began ?? 0,
-      busesSpawned: this.replace?.spawned ?? 0,
-      busesArrived: this.replace?.arrived ?? 0,
-      busesDropped: this.replace?.dropped ?? 0,
-      closedLinks: this.closed?.closedLinks ?? 0,
-      floodedRoads: this.flooded?.edges ?? 0,
-    };
   }
 }

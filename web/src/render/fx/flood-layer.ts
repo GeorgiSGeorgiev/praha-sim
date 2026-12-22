@@ -5,13 +5,15 @@
 // surface of its station: a few thousand long quads instead of 200k 5 m ones, which drew as tiny
 // triangles from afar (+11 ms a frame on the UHD 630 at Q100). The mobile flood barriers are
 // instanced panels along their lines that rise section by section with the deployment's progress.
-// Both fade in and out (blend-detail rule). 2 draws while there is a flood, none otherwise.
+// Both fade in and out (blend-detail rule). 2 draws while there is a flood, none otherwise,
+// and one for the mud it leaves (mud-layer.ts).
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, wseAt, NEVER_Q, type FloodData } from '../../sim/data/flood';
 import { builtShare, floodSections, type FloodSections } from '../../sim/data/flood-sections';
 import { EVENT, FLOOD_ITEM, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
+import { MudLayer } from './mud-layer';
 
 /** Fades at this rate (1/s). */
 const EASE = 1.2;
@@ -67,6 +69,7 @@ function band(depth: number): number {
 
 export class FloodLayer {
   private d: FloodData | null = null;
+  private mud: MudLayer | null = null;
   private water: THREE.InstancedMesh | null = null;
   private panels: THREE.InstancedMesh | null = null;
   /** Water surface per chainage station at the current discharge (m). */
@@ -125,6 +128,7 @@ export class FloodLayer {
   private build(d: FloodData): void {
     this.d = d;
     this.sec = floodSections(d);
+    this.mud = new MudLayer(this.scene, this.tiles, d);
     const N = d.index.length;
     this.wse = new Float32Array(d.chainX.length);
     this.order = new Uint32Array(N);
@@ -198,7 +202,16 @@ export class FloodLayer {
     this.rev = -1;
   }
 
-  update(now: number, dt: number, events: readonly SimEvent[], rev: number): void {
+  /** `time`: the game clock (ms); x, z: where the camera looks (the mud near it is drawn). */
+  update(
+    now: number,
+    dt: number,
+    events: readonly SimEvent[],
+    rev: number,
+    time: number,
+    x: number,
+    z: number,
+  ): void {
     if (!this.d || !this.water) return;
     if (rev !== this.rev) {
       this.rev = rev;
@@ -228,6 +241,7 @@ export class FloodLayer {
       Math.sign(target - u.uAlpha.value) * Math.min(Math.abs(target - u.uAlpha.value), EASE * dt);
     u.uTime.value = now / 1000;
     this.water.visible = u.uAlpha.value > 0.001;
+    this.mud!.update(target > 0, time, x, z);
     this.updatePanels(dt);
   }
 
@@ -279,6 +293,7 @@ export class FloodLayer {
           chain = d.chain[i]!;
           depth = this.wse[chain]! - d.ground[i]!;
           if (depth >= MIN_DEPTH) {
+            this.mud!.reach(i);
             idx = d.index[i]!;
             bd = band(depth);
           }
@@ -376,6 +391,7 @@ export class FloodLayer {
 
   dispose(): void {
     this.disposed = true;
+    this.mud?.dispose();
     for (const m of [this.water, this.panels]) {
       if (!m) continue;
       this.scene.remove(m);

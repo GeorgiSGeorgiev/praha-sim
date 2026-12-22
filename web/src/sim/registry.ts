@@ -2,6 +2,7 @@
 // events → environment → stats. Systems are added here as the milestones build them.
 import { FireSystem } from './events/fire';
 import { FloodSystem } from './events/flood';
+import { BarrierTrucks } from './events/barrier-trucks';
 import { RandomDisasters } from './events/random';
 import { OutageSystem } from './events/outage';
 import { WaterMainSystem } from './events/water-main';
@@ -25,6 +26,7 @@ export function createSystems(): SimSystem[] {
     peds,
     new FireSystem(),
     new FloodSystem(),
+    new BarrierTrucks(traffic),
     new OutageSystem(),
     new WaterMainSystem(),
     new CityEventSystem(),

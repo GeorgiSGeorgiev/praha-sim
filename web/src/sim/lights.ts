@@ -11,7 +11,7 @@ import type { TrafficSystem } from './traffic';
 import type { TransitSystem } from './transit';
 import { linkDir } from './traffic/junctions';
 import { linkPoint } from './traffic/links';
-import { inCarriageway, rightKerb, stepOff } from './traffic/carriageway';
+import { inCarriageway, rightKerb, stepNear, stepOff } from './traffic/carriageway';
 import { AMBER, GREEN } from './traffic/signals';
 import { ARROW_L, ARROW_R } from './traffic/movements';
 import { TURN_LEFT, TURN_RIGHT } from './traffic/junctions';
@@ -34,6 +34,8 @@ const POLE_OUT_M = 3;
 /** Tram and pedestrian heads move up to this far sideways / outwards to the same end (m). */
 const TRAM_OFF_M = 10;
 const PED_OFF_M = 6;
+/** … and where there is no place that way either, the nearest free one within this (m; an island, a corner). */
+const NEAR_M = 14;
 /** A pole keeps this far from any carriageway's edge (m). */
 const POLE_MARGIN_M = 0.3;
 /** … and this far from any body passing (the pole's own half width and a little air, m). */
@@ -107,6 +109,10 @@ export class LightsSystem implements SimSystem {
       for (bits of TIERS) if (stepOff(free, at, ux, uz, maxM)) return true;
       return false;
     };
+    const near = (): boolean => {
+      for (bits of TIERS) if (stepNear(free, at, NEAR_M)) return true;
+      return false;
+    };
     const xs: number[] = [];
     const zs: number[] = [];
     const hs: number[] = [];
@@ -138,6 +144,12 @@ export class LightsSystem implements SimSystem {
           if (s === 0) break;
         }
         if (placed) break;
+      }
+      if (!placed) {
+        linkPoint(net, L, l, s0, kerb, 0, pt);
+        at[0] = pt[0]!;
+        at[1] = pt[2]!;
+        placed = near();
       }
       if (!placed) {
         this.skip(CAR);
@@ -173,7 +185,7 @@ export class LightsSystem implements SimSystem {
           // no place on the right: on the left of the track
           at[0] = rail.x[i]! + uz * TRAM_SIDE_M;
           at[1] = rail.z[i]! - ux * TRAM_SIDE_M;
-          if (!off(uz, -ux, TRAM_OFF_M)) {
+          if (!off(uz, -ux, TRAM_OFF_M) && !near()) {
             this.skip(TRAM);
             continue;
           }
@@ -218,7 +230,7 @@ export class LightsSystem implements SimSystem {
           const sgn = end ? 1 : -1;
           at[0] = pn.vx[v]!;
           at[1] = pn.vz[v]!;
-          if (!off((sgn * dx) / len, (sgn * dz) / len, PED_OFF_M)) {
+          if (!off((sgn * dx) / len, (sgn * dz) / len, PED_OFF_M) && !near()) {
             this.skip(PED);
             continue;
           }

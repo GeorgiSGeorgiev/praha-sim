@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { LINE_KIND, QMARGIN, QSCALE, type TileLines } from '../../src/data/tile';
 import { Mesh } from '../../src/render/worker/ribbon-mesh';
 import { heightAt, terrainMesh, type TerrainGrid } from '../../src/render/worker/terrain-mesh';
-import { STEP_CLS_PORTAL, addStepCuts, stepWalls } from '../../src/render/worker/terrain-steps';
+import { STEP_CLS_PORTAL, addStepCuts } from '../../src/render/worker/terrain-steps';
+import { stepWalls } from '../../src/render/worker/terrain-step-walls';
 
 const UP = 8; // m above the tile base north of the wall (small z)
 const N = 6; // vertices per side, 10 m cells: the tile spans 0..50 m

@@ -22,8 +22,10 @@ import { carLane0, type TrafficWindow } from './window';
 /** Units start from a hidden link about this far from the scene. */
 const ENTRY_MIN_M = 250;
 const ENTRY_MAX_M = 700;
-/** A unit drives in at about this speed (m/s), for when to send it. */
-const UNIT_SPEED = 9;
+/** A unit gets through the streets at about this speed (m/s; measured), for when to send it. */
+const UNIT_SPEED = 4.5;
+/** Streets are not empty: a trip takes this much longer than on free roads (measured in the simulation). */
+export const TRAFFIC_FACTOR = 2;
 /** A unit's vehicle appears this far along the first link of its route (longer than any unit). */
 export const SPAWN_S_M = 12;
 
@@ -52,7 +54,7 @@ export function planUnit(c: UnitCtx, w: SimWorld, sc: Site, u: Unit, t: number):
     if (u.route) {
       u.startS = u.fromS;
       u.startSeen = !w.window.hidden(bx, bz);
-      u.sendAt = Math.max(t, u.due - u.travel);
+      u.sendAt = Math.max(t, u.due - u.travel * TRAFFIC_FACTOR);
       return;
     }
   }

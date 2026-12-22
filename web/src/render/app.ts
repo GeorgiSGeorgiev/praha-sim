@@ -300,7 +300,15 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     sprayLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     fireCrews.update();
     scaffoldLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
-    floodLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
+    floodLayer.update(
+      now,
+      dt,
+      agents.sim.events,
+      agents.sim.eventsRev,
+      clock.time,
+      rig.controls.target.x,
+      rig.controls.target.z,
+    );
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     crossings.update();
     laneArrows.update();

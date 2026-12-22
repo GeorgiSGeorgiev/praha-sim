@@ -17,7 +17,8 @@ import {
 import { buildRibbons } from './ribbons';
 import { terrainGrid, terrainMesh } from './terrain-mesh';
 import { buildWater, quayWalls } from './water-mesh';
-import { addStepCuts, stepWalls } from './terrain-steps';
+import { addStepCuts } from './terrain-steps';
+import { stepWalls } from './terrain-step-walls';
 import { buildBvh } from './bvh';
 import { buildTrees } from './trees';
 import { buildKits } from './kits';

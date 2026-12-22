@@ -79,3 +79,22 @@ export function stepOff(
   }
   return false;
 }
+
+/** Moves (out[0], out[1]) to the nearest place within `maxM` where `free` holds, any way from it. */
+export function stepNear(free: (x: number, z: number) => boolean, out: Float64Array, maxM: number): boolean {
+  const x0 = out[0]!;
+  const z0 = out[1]!;
+  for (let d = 0.5; d <= maxM; d += 0.5) {
+    const n = Math.max(8, Math.ceil((2 * Math.PI * d) / 0.8));
+    for (let k = 0; k < n; k++) {
+      const a = (2 * Math.PI * k) / n;
+      const x = x0 + Math.cos(a) * d;
+      const z = z0 + Math.sin(a) * d;
+      if (!free(x, z)) continue;
+      out[0] = x;
+      out[1] = z;
+      return true;
+    }
+  }
+  return false;
+}

@@ -298,6 +298,7 @@ export class FloodSystem implements SimSystem {
       up: w.flood.up,
       lost: this.lost,
       sections: this.sec ? Array.from(this.sec.need) : [],
+      working: this.sec ? w.flood.working.map((k) => [this.sec!.x[k], this.sec!.z[k]]) : [],
       peak: this.peak,
       hours: this.hours,
       phase: this.peak ? phaseAt(this.hours) : 0,

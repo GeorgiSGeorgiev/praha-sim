@@ -7,9 +7,9 @@
 // the kerb), then the tow truck loads them. Stop: the police check the lorry, then both drive on.
 // All times are agent seconds; response and work times are estimates.
 import { KIND, laneLength } from '../kinds';
-import { FLAG_LADDER_LOWERING, FLAG_LADDER_RAISING, FLAG_SOURCE } from '../protocol';
+import { FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
-import { LANE_W, linkPoint, type Links } from './links';
+import { type Links } from './links';
 import { Routes, type Router } from './routes';
 import { senses } from './sense';
 import type { Vehicles } from './vehicles';
@@ -17,10 +17,11 @@ import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
 import { STAND_NEAR_M, standLat, standOn } from './stands';
-import { ladders, planUnit, setKind, SPAWN_S_M, standIn, type UnitCtx } from './scene-units';
+import { ladders, planUnit, setKind, SPAWN_S_M, standIn, TRAFFIC_FACTOR, type UnitCtx } from './scene-units';
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
+import { finish, secure } from './scene-end';
 import {
   SCENE_CALL,
   SCENE_CRASH,
@@ -46,8 +47,6 @@ const TOW_UNITS = 2;
 const SECURE_S = 120;
 const LOAD_S = 420;
 const CHECK_S = 240;
-/** Streets are not empty: a trip takes this much longer than on free roads (measured in the simulation). */
-const TRAFFIC_FACTOR = 1.6;
 /** Without a base in the data: a unit arrives this long after dispatch. */
 const DEFAULT_ARRIVE_S = 600;
 /** A unit stops this far behind the scene's point (its front). */
@@ -207,7 +206,7 @@ export class Scenes implements UnitCtx {
     for (let k = this.list.length - 1; k >= 0; k--) {
       const sc = this.list[k]!;
       if (this.step(w, V, win, owner, sc, t)) {
-        this.finish(w, V, win, sc);
+        this.over(w, V, win, sc);
         this.list.splice(k, 1);
       }
     }
@@ -247,7 +246,7 @@ export class Scenes implements UnitCtx {
       }
       return false;
     }
-    if (!sc.secured && police.arrived + SECURE_S <= t) this.secure(w, V, win, sc);
+    if (!sc.secured && police.arrived + SECURE_S <= t) secure(this, w, V, win, sc);
     const tow = sc.units[1]!;
     if (sc.secured && tow.arrived + LOAD_S <= t) {
       sc.done = t;
@@ -403,62 +402,8 @@ export class Scenes implements UnitCtx {
     if (Number.isNaN(sc.units[0]!.arrived) || u === sc.units[0]) this.lastResponse = t - sc.t0;
   }
 
-  /** The police have secured a crash: its cars go to the kerb and the lane opens again. */
-  private secure(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
-    sc.secured = true;
-    win.close(sc.l, false);
-    this.lift(w, sc);
-    const L = this.L;
-    const kerb = L.offset0[sc.l]! + (L.lanes[sc.l]! - 1) * LANE_W + LANE_W / 2 + 1.1;
-    for (let k = 0; k < sc.vis.length; k++) {
-      const i = sc.vis[k]!;
-      const slot = sc.slots[k]!;
-      linkPoint(this.net, L, sc.l, Math.max(0, V.s[i]! - V.len[i]! / 2), kerb, 0, this.pt);
-      const o = slot * 4;
-      const y = Number.isNaN(this.pt[1]!) ? w.agents.pos[o + 1]! : this.pt[1]!;
-      w.agents.set(slot, this.pt[0]!, y, this.pt[2]!, this.pt[3]!);
-      V.remove(i);
-      sc.aside.push(slot);
-    }
-    sc.vis.length = 0;
-    sc.slots.length = 0;
-    sc.ids.length = 0;
-  }
-
-  /** The scene is over: units and held vehicles drive on, cars at the kerb are loaded (fade). */
-  private finish(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
-    if (!sc.secured && sc.type === SCENE_CRASH) win.close(sc.l, false);
-    this.lift(w, sc);
-    for (const i of sc.vis) if (V.alive[i]) V.hold[i] = Infinity;
-    // (a stopped lorry's keep mark is cleared by enforcement.ts)
-    for (const slot of sc.aside) w.agents.despawn(slot, !w.window.hidden(sc.x, sc.z));
-    for (const u of sc.units) {
-      if (u.vi < 0 || !V.alive[u.vi] || V.slot[u.vi] !== u.slot) continue;
-      V.hold[u.vi] = Infinity;
-      V.standLat[u.vi] = NaN;
-      V.v0f[u.vi] = 1;
-      V.blue[u.vi] = 0;
-      V.keep[u.vi] = 0;
-      if (V.kind[u.vi] === KIND.ladderUp) {
-        setKind(w, V, u.vi, KIND.ladder);
-        w.agents.flags[u.slot] = w.agents.flags[u.slot]! & ~(FLAG_LADDER_RAISING | FLAG_LADDER_LOWERING);
-      }
-      this.routes.set(u.slot, null);
-    }
-    // a call answered: it leaves the list
-    if (sc.call) {
-      const k = w.calls.list.indexOf(sc.call);
-      if (k >= 0) w.calls.list.splice(k, 1);
-    }
+  private over(w: SimWorld, V: Vehicles, win: TrafficWindow, sc: Scene): void {
+    finish(this, w, V, win, sc);
     this.closed++;
-  }
-
-  private lift(w: SimWorld, sc: Scene): void {
-    if (sc.closure >= 0) w.closures.remove(sc.closure);
-    sc.closure = -1;
-    for (const s of sc.sides ?? []) {
-      if ((s.closure ?? -1) >= 0) w.closures.remove(s.closure!);
-      s.closure = -1;
-    }
   }
 }

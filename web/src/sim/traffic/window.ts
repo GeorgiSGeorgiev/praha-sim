@@ -7,11 +7,11 @@
 // - over budget, vehicles are thinned only in the buffer;
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { NODE_BOUNDARY, type NetworkData } from '../data/network';
-import { FLAG_DRAPE, FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
-import { ARTIC_LEN, KIND, laneLength } from '../kinds';
+import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
+import { ARTIC_LEN, laneLength } from '../kinds';
 import { Hitches } from './hitch';
-import { BAN, Freight } from './freight';
-import { goesOn, pickTurn, SINK } from './turns';
+import { Freight } from './freight';
+import { pickTurn, SINK } from './turns';
 import type { Junctions } from './junctions';
 import type { Movements } from './movements';
 import { ZONE_OUTSIDE } from '../lod-window';
@@ -25,6 +25,7 @@ import { Mix } from './mix';
 import { carLane0 } from './lanes0';
 import { thinHidden } from './thin';
 import type { Routes } from './routes';
+import { markEnds, spawnVehicle } from './spawn';
 
 export { carLane0 };
 
@@ -54,7 +55,7 @@ export class TrafficWindow {
   /** Per link: true for a natural source (dead-end service road, edge of the network). */
   private readonly source: Uint8Array;
   private readonly lastSource: Float32Array;
-  private readonly pt = new Float64Array(5);
+  readonly pt = new Float64Array(5);
   private seed = 0;
   /** True while the view is seeded after a jump (this tick). */
   seeding = false;
@@ -75,8 +76,8 @@ export class TrafficWindow {
   private readonly quota = new Int32Array(10);
 
   constructor(
-    private readonly net: NetworkData,
-    private readonly L: Links,
+    readonly net: NetworkData,
+    readonly L: Links,
     private readonly demand: Demand,
     private readonly budget: number,
     private readonly J: Junctions | null = null,
@@ -89,26 +90,9 @@ export class TrafficWindow {
     this.dead = new Uint8Array(L.n);
     this.shownRev = new Int32Array(L.n).fill(-1);
     this.shown = new Uint8Array(L.n);
-    for (let l = 0; l < L.n; l++) {
-      if (!L.valid[l]) continue;
-      const a = L.from[l]!;
-      // a link leaving a node whose only other link is its own reverse: a dead end (garage, yard)
-      const outs = L.outStart[a + 1]! - L.outStart[a]!;
-      const ins = L.inStart[a + 1]! - L.inStart[a]!;
-      const deadEnd = outs <= 1 && ins <= 1;
-      if ((deadEnd && L.cls[l]! >= 7) || net.nodeFlags[a]! & NODE_BOUNDARY) this.source[l] = 1;
-      // a link into a dead end (no way on but back) that is no garage road nor the network's edge
-      const b = L.to[l]!;
-      let on = 0;
-      for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) if (L.outList[k] !== (l ^ 1)) on++;
-      if (!on && L.cls[l]! < 8 && !(net.nodeFlags[b]! & NODE_BOUNDARY)) this.dead[l] = 1;
-      // ... or whose only ways on double back: cars turned round there in the width of a lane (user
-      // 2026-12-22), so nobody drives in while there is another way
-      else if (J && on && L.cls[l]! < 9 && !J.internal(l) && !goesOn(net, L, J, l, l)) this.dead[l] = 1;
-    }
+    markEnds(net, L, J, this.source, this.dead);
   }
 
-  /** Per link: it ends in a dead end that is not a garage road or the network's edge. */
   /** Per link: 1 dead end, 2 closed by a scene, 4 a closed stretch (closed.ts). */
   readonly dead: Uint8Array;
   /** Per link: 1 if every lane point lies in view (shownWhole), valid for window revision shownRev. */
@@ -412,40 +396,7 @@ export class TrafficWindow {
     v: number,
     flags: number,
   ): number {
-    const i = V.add();
-    if (i < 0) return -1;
-    const slot = w.agents.spawn(owner, kind, flags);
-    if (slot < 0) {
-      V.remove(i);
-      return -1;
-    }
-    const L = this.L;
-    V.slot[i] = slot;
-    V.kind[i] = kind;
-    V.link[i] = l;
-    V.lane[i] = lane;
-    V.s[i] = s;
-    V.v[i] = v;
-    V.len[i] = laneLength(kind);
-    V.v0f[i] = 0.85 + w.rng.next() * 0.3;
-    V.lat[i] = L.offset0[l]! + lane * LANE_W;
-    linkPoint(this.net, L, l, s, V.lat[i]!, 0, this.pt);
-    V.heading[i] = this.pt[3]!;
-    V.hint[i] = this.pt[4]!;
-    // its first snapshot already on the ground: it was sent at height 0 (≈ 190 m under the streets)
-    // until the next placement, and drawn there for a frame
-    const drape = Number.isNaN(this.pt[1]!);
-    w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
-    if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
-    // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
-    w.obstacles.update(slot);
-    this.freight ??= new Freight(w.agents.capacity);
-    if (BAN[kind]) this.freight.admit(slot, kind, this.net.access?.[l >> 1] ?? 0, w.rng.next());
-    if (kind === KIND.tractor) {
-      this.hitches ??= new Hitches(w.agents.capacity);
-      this.hitches.attach(w, owner, slot);
-    }
-    return i;
+    return spawnVehicle(this, w, V, owner, kind, l, lane, s, v, flags);
   }
 
   /** Over budget: remove vehicles hidden in the buffer (thin.ts). */

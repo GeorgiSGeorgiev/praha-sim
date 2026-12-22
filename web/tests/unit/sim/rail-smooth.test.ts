@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MODE, type TransitData } from '../../../src/sim/data/transit';
+import { shapeKinks } from '../../../src/sim/transit/kinks';
 import { smoothRailShapes } from '../../../src/sim/transit/smooth';
 
 /** One shape along x every 5 m whose snapped track hops between two tracks 4.5 m apart. */
@@ -81,5 +82,35 @@ describe('rail shape smoothing', () => {
     expect(Math.abs(d.sz[62]!)).toBeLessThan(0.01);
     expect(d.sz[150]).toBeCloseTo(3.5, 5);
     expect(Math.abs(d.sz[88]!)).toBeLessThan(0.01);
+  });
+
+  it('eases a zig-zag of a tram shape with uneven vertices and leaves a plain curve alone', () => {
+    const d = hopping(MODE.tram);
+    // 5 m apart with a 1.6 m step to the side and back over 10 m; then a quarter circle of 25 m radius
+    const x: number[] = [];
+    const z: number[] = [];
+    for (let i = 0; i <= 20; i++) {
+      x.push(i * 5);
+      z.push(i === 10 || i === 11 ? 1.6 : 0);
+    }
+    for (let k = 1; k <= 12; k++) {
+      const a = (k / 12) * (Math.PI / 2);
+      x.push(100 + 25 * Math.sin(a));
+      z.push(25 - 25 * Math.cos(a));
+    }
+    const n = x.length;
+    const sd = new Float32Array(n);
+    for (let i = 1; i < n; i++) sd[i] = sd[i - 1]! + Math.hypot(x[i]! - x[i - 1]!, z[i]! - z[i - 1]!);
+    Object.assign(d, {
+      sx: Float32Array.from(x),
+      sz: Float32Array.from(z),
+      sd,
+      sy: new Float32Array(n).fill(NaN),
+      svf: new Uint8Array(n),
+      shapeStart: new Uint32Array([0, n]),
+    });
+    smoothRailShapes(d);
+    expect(shapeKinks(d).count).toBe(0);
+    for (let i = 23; i < n - 2; i++) expect(Math.hypot(d.sx[i]! - x[i]!, d.sz[i]! - z[i]!)).toBeLessThan(0.3);
   });
 });

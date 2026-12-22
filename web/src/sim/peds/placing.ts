@@ -1,0 +1,165 @@
+// Where each person is drawn (split out of index.ts): their place across the walkway, off the tram tracks
+// and out of a vehicle's way, and the rows the tools read.
+import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, POSE_SHIFT } from '../protocol';
+import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
+import { EDGE_TUNNEL } from '../data/network';
+import { WALK } from '../data/peds';
+import { linkPoint } from '../traffic/links';
+import type { SimWorld } from '../world';
+import { follow } from './walkers';
+import { makeRoom, shared } from './make-room';
+import { stepBack } from './step-back';
+import { APPROACH_M, zebraLat } from './crossing-wait';
+import { ARCH_COUNT, POSE } from './archetypes';
+import { PedPopulate } from './populate';
+import { BLOCK_MAX_S, BLOCK_TICKS } from './state';
+
+/** People walking along a track keep this far from its middle (m). */
+const BESIDE_TRACK_M = 1.9;
+
+export class PedPlacing extends PedPopulate {
+  /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
+  protected offTrack(w: SimWorld, i: number, pt: Float64Array): void {
+    const beside = w.signals?.besideTrack;
+    if (!beside || !w.obstacles.transitAround(pt[0]!, pt[2]!)) return;
+    if (w.agents.level[this.P!.slot[i]!] !== LEVEL_GROUND) return;
+    if (!beside(pt[0]!, pt[2]!, pt[3]!, BESIDE_TRACK_M, this.shift)) return;
+    pt[0] = pt[0]! + this.shift[0]!;
+    pt[2] = pt[2]! + this.shift[1]!;
+  }
+  protected readonly shift = new Float64Array(2);
+
+  /** Agent positions; people far outside, or done and hidden, leave silently. */
+  protected place(w: SimWorld): void {
+    const P = this.P!;
+    const L = this.links!;
+    const d = this.data!;
+    const pt = this.pt;
+    // hidden in the buffer: every 4th tick at 1× (every other one faster) with that many times the
+    // step (the guard band and the predicted view clear the flag before anyone can see it)
+    const rate = w.dt <= 0.115 ? 4 : 2;
+    const rm = rate - 1;
+    const odd = w.tick & rm;
+    for (let i = 0; i < P.n; i++) {
+      if (!P.alive[i]) continue;
+      const half = P.far[i]!;
+      if (half && (i & rm) !== odd) continue;
+      const dt = half ? w.dt * rate : w.dt;
+      const l = P.link[i]!;
+      const e = l >> 1;
+      const lat = this.lateral(w, i, l);
+      linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
+      P.hint[i] = pt[4]!;
+      if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt);
+      // people waiting to cross step back along their walkway instead (step())
+      if (!P.still[i]) stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0);
+      else stepBack(w, P, i, pt, 0, false);
+      // in a vehicle's way for long (each waiting for the other, a stream of them over a crossing): they
+      // leave, fading, like a stuck car (traffic/place.ts); held queues of cars and trams for minutes
+      const nudge = w.agents.nudge[P.slot[i]!]!;
+      P.blockT[i] = nudge > 0 && w.tick - nudge <= BLOCK_TICKS ? P.blockT[i]! + dt : 0;
+      if (P.blockT[i]! > BLOCK_MAX_S) {
+        this.counters.blockers++;
+        this.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
+        continue;
+      }
+      const far = w.window.farOutside(pt[0]!, pt[2]!);
+      if (far || (P.goals[i] === 0 && w.window.hidden(pt[0]!, pt[2]!))) {
+        if (far) this.counters.removedFar++;
+        else this.counters.removedDone++;
+        this.remove(w, i, false);
+        continue;
+      }
+      const slot = P.slot[i]!;
+      const drape = Number.isNaN(pt[1]!);
+      const moving = follow(P, i, pt, dt);
+      // standing people face across the walkway now and then (shop windows, a view)
+      const h = P.pose[i] === POSE.walk ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
+      w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
+      const keep = w.agents.flags[slot]! & FLAG_SOURCE;
+      const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
+      w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
+      // walking but not moving (waiting, paused clock): drawn standing, not marching on the spot
+      const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
+      w.agents.flags[slot] =
+        keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
+      P.far[i] = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
+    }
+  }
+
+  /**
+   * Lateral position of person i on link l (m right of its line): in their share of its width, within
+   * the drawn zebra on a crossing, and closing in on the zebra on the last metres before one. A crossing
+   * of a 10 m wide pedestrian street took its width: people stood and crossed up to 5 m beside the
+   * zebra, in the corner of a house (Karlova, user 2026-12-22).
+   */
+  protected lateral(w: SimWorld, i: number, l: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = l >> 1;
+    const width = d.width[e]!;
+    const cls = d.net.edgeCls[e]!;
+    if (cls === WALK.crossing) return d.side[e]! * P.sign[i]! + zebraLat(P.off[i]!, width);
+    const lat = shared(cls)
+      ? makeRoom(w, P, i, P.off[i]!, width)
+      : d.side[e]! * P.sign[i]! + P.off[i]! * width;
+    // waiting: at their place in the group
+    if (this.waiting!.has(i, l)) {
+      const a = this.waiting!.across(i);
+      // (a sidewalk of its own width: the group keeps to it)
+      const mid = d.side[e]! * P.sign[i]! + this.waiting!.aside(l, P.sign[i]!);
+      return d.side[e] ? mid + Math.max(-width / 2, Math.min(width / 2, a)) : mid + a;
+    }
+    const n = P.next[i]!;
+    if (n < 0 || d.side[e] || d.net.edgeCls[n >> 1] !== WALK.crossing) return lat;
+    // 0 where the approach begins, 1 at the place people wait at
+    const left = this.links!.length[l]! - P.s[i]!;
+    const u = Math.min(1, Math.max(0, (APPROACH_M - left) / (APPROACH_M - 4)));
+    const z = zebraLat(P.off[i]!, d.width[n >> 1]!);
+    return Math.abs(z) < Math.abs(lat) ? lat + (z - lat) * u : lat;
+  }
+
+  /**
+   * Counts by archetype and pose, and `rows` per live person (tools): [slot, x, z, walkway type, still,
+   * pose, ticks since nudged, aside x, aside z, wait s].
+   */
+  query(w?: SimWorld): unknown {
+    const P = this.P;
+    const arch = new Array<number>(ARCH_COUNT).fill(0);
+    const pose = new Array<number>(4).fill(0);
+    if (P)
+      for (let i = 0; i < P.n; i++)
+        if (P.alive[i]) {
+          arch[P.arch[i]!]!++;
+          pose[P.pose[i]!]!++;
+        }
+    return { live: P?.live ?? 0, arch, pose, ...this.counters, rows: w ? this.rows(w) : [] };
+  }
+
+  protected rows(w: SimWorld): number[][] {
+    const P = this.P;
+    const d = this.data;
+    const out: number[][] = [];
+    if (!P || !d) return out;
+    for (let i = 0; i < P.n; i++) {
+      if (!P.alive[i]) continue;
+      const slot = P.slot[i]!;
+      const nudge = w.agents.nudge[slot]!;
+      out.push([
+        slot,
+        Math.round(w.agents.pos[slot * 4]! * 10) / 10,
+        Math.round(w.agents.pos[slot * 4 + 2]! * 10) / 10,
+        d.net.edgeCls[P.link[i]! >> 1]!,
+        P.still[i]!,
+        P.pose[i]!,
+        nudge ? w.tick - nudge : -1,
+        Math.round(P.asideX[i]! * 100) / 100,
+        Math.round(P.asideZ[i]! * 100) / 100,
+        Math.round(P.waitT[i]! * 10) / 10,
+        P.link[i]!,
+        P.role[i]!,
+      ]);
+    }
+    return out;
+  }
+}

@@ -187,6 +187,35 @@ Misses:
 - 101 mapped car park entrances got no ramp: 58 are passages, 20 lie in a building, 12 are too bent, 11 have no room.
 - Longest single ticks with an event reach 190 to 320 ms (when the area loads).
 
+## Eighth round: water on the wall, flames, a clean course, barriers that stop cars, missing underpasses (2026-12-22)
+
+| Your point | Now |
+|---|---|
+| Water and ladder do not reach the building | Each jet lands on a point worked out on the burning house as drawn: a burning window it reaches, else the wall. From the raised ladder the water lands on the roof. The jet sweeps only the stretch of facade with a clear path |
+| Preparations too slow | Crews start water after 12 s at the stand (estimate); the ladder is up after 22 s |
+| Trapped cars; cars standing beside the engine | A car caught at the scene looks for a way round, turns, or, after a wait, fades out of view. Cars beside an engine with room pass it |
+| Flames | New flame material: tongues that lick up from the windows, embers, glow on the wall, darker smoke. Still 2 draws |
+| Marathon "cross-section" | The course met itself: it went twice to the middle of a street and back, and crossed the river once more than it had to. Fences were drawn along each pass, so one lay across the other. The course is now one line of 10.4 km that never meets itself, and no fence or fan stands on it |
+| Marathon through buildings (791, -448) | The course keeps to streets clear of houses. One building is left on it: the gate of the Old Town Bridge Tower, which runners do go through |
+| Flood: people stuck (-705, -161) | A path that only shut paths join to the rest is shut too, and the people on it go indoors or turn back. 32 went indoors, 91 turned back there, nobody was left |
+| Barriers in the ground, cars through them (-695, -287) | Panels stand on the highest ground under them. A standing panel closes the street, its tram track and the walkways on it (58 streets with the whole line up); a bridge above stays open |
+| Missing tunnel under the bridge (386, -862) | A portal on both sides, 5 m under the bridge head. The same fault was in the head of Čechův most (-333, -701) and under Národní at Divadelní (-532, 679): both have tunnels now |
+| Tunnels crossing streets at the same height | Tunnels go down to 5.5 m under the ground. Shallow crossings in all data: 36 before, 22 now, of about 250. The Strahov and Malovanka ones are gone |
+| Těšnov (817, -665) | The road is paved up to the tunnel wall, on both carriageways. The step is gone |
+
+Tunnel and ramp ends in the detailed area that do not fit, same script on the old and the new data: 13 of 70 before, 18 of 78 now; with a step over 1 m 6 and 11. The number went up because of my change: at the Strahov and Malovanka ramps the cars used to drive on the surface over the tunnel, across the streets above it. They are under the ground now and come up in a step of about 2.5 m. (The 17 of 70 in the seventh round was partly wrong: the script read the ground before the detailed tile had loaded.)
+
+Performance (UHD 630, Medium): marathon at most 236 draws in eight views (569 before; the finish moved). With a fire at the bridge tower the tick is 8.7 and 8.5 ms, and 8.8 and 8.5 ms with the version before, measured in turn: **still over the 8 ms budget**, and not because of the fire (its systems take under 0.05 ms). With a fire at Václavské náměstí 6.8 ms, with a flood at the bridge tower 6.8 ms. The new flames do not change the frame time (33 ms mean at the bridge tower, before and after).
+
+Misses:
+- The road down to the new Čechův most tunnel has a bump in the ground about 12 m before the west mouth: the cutting is narrower than the terrain grid can show. Cars dip behind it for a few metres.
+- Tunnel ends that still do not fit: Mrázovka (-1634, 1825), a step of 2.1 m; (1311, 439) inside a building, 3.3 m; (1307, 1846), 1.6 m; the Strahov and Malovanka ramps (-1373, -1049), (-1452, -954), (-1803, -738), (-1834, -858), about 2.5 m; (2855, 2278) and (2945, 2249) at the edge of the area. A vehicle makes up such a step over the next metres instead of jumping.
+- Service lanes that cross a main road in a tunnel at one height: (901, 618), (917, 619), (1004, 393), (-1373, 1529), (-1457 to -1482, 1665).
+- Bridge decks only 1.6 m above a road: (-778, 1653) and (1150, -1157).
+- A flood at a moderate discharge was not checked again for people left behind.
+- Fires: units at (1200, -300) arrive after 184 and 231 s (272 before), still slow.
+- `closed.ts`, `scenes.ts` and `fire-layer.ts` are 418 to 448 lines long.
+
 ## Open
 
 1. Sim tick over 8 ms with the city running in three dense views: Old Town Hall tower 11.0, Národní 9.7, bridge tower 8.6 ms (browser). The traffic, people and light changes of this round did not add to it at Národní and the bridge tower (Node: 8.65 → 8.62, 5.93 → 5.54 ms) and cost about 1 ms at the Old Town Hall tower (7.18 → 8.36).

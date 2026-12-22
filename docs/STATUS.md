@@ -10,7 +10,8 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 - Fifth round (open list + user points): lights per movement with arrow stages from OSM turn lanes (`traffic/{movements,signal-stages,lanes0}.ts`), trams on a service clock (`transit/service-clock.ts`), waiting groups (`peds/waiting.ts`), marks on the road (`render/roads/road-marks.ts`), fires (`fx/ladder-layer.ts`, `traffic/{stands,sides,call-scenes}.ts`), barrier lorries (`events/barrier-trucks.ts`), mud (`fx/mud-layer.ts`).
 - Sixth round (disasters with crews): crashes of two with tow trucks (`traffic/{impact,scene-crash,load}.ts`), street works (`events/water-main.ts`, `fx/works-layer.ts`), dark districts (`fx/power.ts`), recovery tram (`transit/recovery.ts`), race and rally (`events/course.ts`, `fx/crowd-*.ts`), people leaving the water (`peds/closed.ts`).
 - Seventh round: unit lines through traffic (`traffic/{ways,stands}.ts`, `events/fire-aim.ts`), no circling (`traffic/loops.ts`), car park ramps (`pack/garages.py`, `tiles/garage-ramps.ts`), tunnel heights (`pack/tunnel_graph.py`), barrier leaks (`flood/barriers.py`), smooth water (`fx/flood-water.ts`), washed mud, marathon (`fx/race*.ts`, `pack/course.py`).
-- Misses: "Open", "Sixth round" and "Seventh round" in the report (8 tunnel ends in the detailed area, marathon finish 569 draws, tick near 8 ms with a fire).
+- Eighth round: jets and ladder on the wall (`fx/{spray-aim,fire-spots,flame-material}.ts`), trapped cars get out (`traffic/escape.ts`), barriers close streets (`data/flood-panels.ts`, `traffic/gates.ts`), cut-off people (`peds/closed.ts`), a course that never meets itself (`pack/course.py`, `pp.py course`), underpasses with portals (`lines.through_hill`, `under.bury`).
+- Misses: "Open" and the last three rounds in the report (11 tunnel ends with a step over 1 m, bridge tower tick 8.5 ms, bump before the Čechův most tunnel).
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
@@ -43,5 +44,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-22, UHD 630, Medium): at most **315 draws**; sim tick 2.7–8.8 ms paused in single 3 s runs; with a fire 8.4 and 7.7 ms, with a flood 6.5 and 6.8 ms (bridge tower, Václavské náměstí). Runs vary about ±30 % on this PC. While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Perf (2026-12-22, UHD 630, Medium): at most **315 draws** (marathon 236); sim tick with a fire 8.5–8.7 ms at the bridge tower (same as before this round), 6.8 ms at Václavské náměstí; with a flood 6.8 ms. Runs vary about ±30 % on this PC. While another preview runs: `npm run perf -- --base http://localhost:4173`.
 - Visual benchmark: **3.13** (2026-12-01).

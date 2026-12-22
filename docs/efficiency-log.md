@@ -808,3 +808,15 @@ Track whether that actually happens.
 - Helped: old and new code in the same Node probe at the same fires.
 - Hurt / missing: `npm run perf` cannot start its own server while another preview runs (use `--base`).
 - Setup change proposed: none
+
+### 2026-12-22 — M6b — eighth round: water on the wall, flames, clean course, barriers, underpasses
+- Outcome: done, with misses listed in the report ("Eighth round")
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: `pp.py deck-profile`, `pp.py course`, Node probes on the published network
+- Rework:
+  - The pack stage was built three times: the OSM layer had lost its sign, then residential underpasses had no portal.
+  - The ramp check read the ground before the detailed tile had loaded: false alarms, measured again on both versions.
+- Helped: the same script against the live site and the local build tells a regression from an old fault.
+- Hurt / missing: a full pack stage takes about 6 minutes for one portal; browser probes crash (memory) while it runs.
+- Setup change proposed: none

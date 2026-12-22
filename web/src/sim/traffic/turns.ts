@@ -46,7 +46,7 @@ export function goesOn(
  * the vehicle came into it by (-1: l itself). A junction of two carriageways is several nodes, and a turn
  * back made of two left turns over the short link between them was seen at neither (user 2026-12-22).
  */
-function turnsBack(
+export function turnsBack(
   net: NetworkData,
   L: Links,
   J: Junctions | null,

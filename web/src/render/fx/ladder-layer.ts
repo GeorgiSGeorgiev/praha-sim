@@ -2,8 +2,9 @@
 // building"): it used to be a part of the truck's model, always leaning forward along the truck at 60
 // degrees. Now it is three telescopic sections on the turntable, turned to the burning building: raised,
 // swung round and run out until its top stands just off the facade at the roof's edge, and back the same
-// way when the call is over. How far it is up comes from the simulation (agents/ladder.ts); the water of
-// the ladder's nozzle starts at `tip` (spray-layer.ts). One draw.
+// way when the call is over. A cage hangs level at its top with a firefighter at the nozzle (user
+// 2026-12-22: "there is no one there on the ladder to spray the roof"; drawn by fire-crews.ts). How far it is up comes from the simulation (agents/ladder.ts); the water of
+// the ladder's nozzle starts at `tip` (spray-layer.ts). Two draws.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KIND } from '../../sim/kinds';
@@ -28,6 +29,10 @@ const OFF_FACADE_M = 2.5;
 const OVER_ROOF_M = 1.5;
 /** It moves to the level the simulation says at most this fast (1/s), and grows in over this long (s). */
 const RATE = 0.6;
+/** The cage: half its length and width, and its floor below the ladder's top (m). */
+const CAGE_L = 0.6;
+const CAGE_W = 0.75;
+const CAGE_DOWN_M = 0.35;
 const GROW_S = 0.6;
 
 export interface Ladder {
@@ -39,14 +44,17 @@ export interface Ladder {
   top: number;
   level: number;
   grow: number;
-  /** The nozzle at its top (m), and whether it is fully out. */
+  /** The nozzle at the front of its cage (m), and whether it is fully out. */
   tip: Float64Array;
+  /** The cage's floor: x, y, z, and the way it looks. */
+  cage: Float64Array;
   up: boolean;
 }
 
 export class LadderLayer {
   readonly ladders: Ladder[] = [];
   private readonly mesh: THREE.InstancedMesh;
+  private readonly cages: THREE.InstancedMesh;
   private rev = -1;
   private readonly at = new Float64Array(4);
   private readonly m = new THREE.Matrix4();
@@ -72,6 +80,12 @@ export class LadderLayer {
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
     scene.add(this.mesh);
+    this.cages = new THREE.InstancedMesh(cageShape(), this.mesh.material as THREE.Material, MAX);
+    this.cages.name = 'fx-ladder-cages';
+    this.cages.count = 0;
+    this.cages.visible = false;
+    this.cages.frustumCulled = false;
+    scene.add(this.cages);
   }
 
   update(dt: number, events: readonly SimEvent[], rev: number): void {
@@ -86,15 +100,26 @@ export class LadderLayer {
       this.apply(events);
     }
     let n = 0;
+    let c = 0;
     for (const a of list) {
       const want = this.levelOf(a.id);
       a.level += Math.min(Math.max(want - a.level, -RATE * dt), RATE * dt);
       a.grow = Math.min(1, a.grow + dt / GROW_S);
-      n = this.write(a, n);
+      const n1 = this.write(a, n);
+      if (n1 === n) continue;
+      n = n1;
+      const g = a.cage;
+      this.ux.set(Math.cos(g[3]!) * a.grow, 0, Math.sin(g[3]!) * a.grow);
+      this.uz.set(-Math.sin(g[3]!) * a.grow, 0, Math.cos(g[3]!) * a.grow);
+      this.m.makeBasis(this.ux, this.uy.set(0, a.grow, 0), this.uz).setPosition(g[0]!, g[1]!, g[2]!);
+      this.cages.setMatrixAt(c++, this.m);
     }
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (n) this.mesh.instanceMatrix.needsUpdate = true;
+    this.cages.count = c;
+    this.cages.visible = c > 0;
+    if (c) this.cages.instanceMatrix.needsUpdate = true;
   }
 
   /** The ladder at agent slot `slot`, if one is raised there. */
@@ -125,6 +150,7 @@ export class LadderLayer {
             level: 0,
             grow: 0,
             tip: new Float64Array(3),
+            cage: new Float64Array(4),
             up: false,
           };
           this.ladders.push(a);
@@ -180,15 +206,23 @@ export class LadderLayer {
       );
       this.mesh.setMatrixAt(n++, this.m);
     }
-    a.tip[0] = x + this.ux.x * len;
-    a.tip[1] = y + this.ux.y * len;
-    a.tip[2] = z + this.ux.z * len;
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    a.cage[0] = x + this.ux.x * len + cy * CAGE_L;
+    a.cage[1] = y + this.ux.y * len - CAGE_DOWN_M;
+    a.cage[2] = z + this.ux.z * len + sy * CAGE_L;
+    a.cage[3] = yaw;
+    a.tip[0] = a.cage[0]! + cy * (CAGE_L + 0.25);
+    a.tip[1] = a.cage[1]! + 1.2;
+    a.tip[2] = a.cage[2]! + sy * (CAGE_L + 0.25);
     a.up = v > 0.97;
     return n;
   }
 
   dispose(): void {
     this.mesh.removeFromParent();
+    this.cages.removeFromParent();
+    this.cages.geometry.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
   }
@@ -199,6 +233,28 @@ const SCALE = new THREE.Vector3();
 function smooth(a: number, b: number, v: number): number {
   const t = Math.min(Math.max((v - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
+}
+
+/** The cage at the ladder's top, looking along +x: a floor, posts, two rails and the nozzle at its front. */
+function cageShape(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const box = (x: number, y: number, z: number, lx: number, ly: number, lz: number): void => {
+    const g = new THREE.BoxGeometry(lx, ly, lz);
+    g.translate(x, y, z);
+    parts.push(g);
+  };
+  box(0, -0.03, 0, 2 * CAGE_L, 0.06, 2 * CAGE_W);
+  for (const y of [0.55, 1.05]) {
+    for (const s of [-1, 1]) {
+      box(s * CAGE_L, y, 0, 0.05, 0.05, 2 * CAGE_W);
+      box(0, y, s * CAGE_W, 2 * CAGE_L, 0.05, 0.05);
+    }
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * CAGE_L, 0.52, sz * CAGE_W, 0.05, 1.05, 0.05);
+  box(CAGE_L + 0.05, 1.15, 0, 0.5, 0.12, 0.12);
+  const g = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return g;
 }
 
 /** One section along +x: two rails with a handrail each, and the rungs between them. */

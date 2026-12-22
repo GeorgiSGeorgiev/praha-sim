@@ -200,34 +200,54 @@ function outage(e: SimEvent, first: number | undefined): IncidentView {
   };
 }
 
+/** By what the recovery tram does (sim/transit/recovery.ts TOW). */
+const TOW_KEY: Record<number, I18nKey> = {
+  1: 'incident.tram.coming',
+  2: 'incident.tram.coupling',
+  3: 'incident.tram.towed',
+};
+
 function tram(e: SimEvent, first: number | undefined): IncidentView {
-  const [divert = 0, clear = 0] = e.items;
+  const [divert = 0, clear = 0, tow = 0] = e.items;
   return {
     icon: 'tram',
     kind: 'events.kind.tramBreakdown',
     stage:
-      e.stage === STAGE.onSite
-        ? { key: 'incident.tram.diverted', vars: { left: duration(clear) } }
-        : { key: 'incident.tram.reported', vars: { left: duration(divert) } },
-    progress: countdown(clear, first),
-    state: stateOfStage(e.stage),
-    numbers: [{ key: 'incident.n.timeLeft', value: duration(clear) }],
+      tow > 0
+        ? { key: TOW_KEY[tow] ?? 'incident.tram.coming', vars: {} }
+        : e.stage === STAGE.onSite
+          ? { key: 'incident.tram.diverted', vars: { left: duration(clear) } }
+          : { key: 'incident.tram.reported', vars: { left: duration(divert) } },
+    progress: tow > 0 ? 0.55 + 0.15 * tow : 0.6 * countdown(clear, first),
+    state: tow > 0 ? 'dealt' : stateOfStage(e.stage),
+    numbers: tow > 0 ? [] : [{ key: 'incident.n.timeLeft', value: duration(clear) }],
     lift: 15,
     x: e.x,
     z: e.z,
   };
 }
 
+/** By repair phase (protocol WORKS). */
+const WORKS_KEY: I18nKey[] = [
+  'incident.waterMain.burst',
+  'incident.waterMain.drain',
+  'incident.waterMain.dig',
+  'incident.waterMain.repair',
+  'incident.waterMain.fill',
+  'incident.waterMain.asphalt',
+  'incident.waterMain.clear',
+];
+
 function waterMain(e: SimEvent, first: number | undefined): IncidentView {
-  const [r = 0, left = 0] = e.items;
+  const [r = 0, left = 0, phase = 0] = e.items;
   return {
     icon: 'waterMain',
     kind: 'events.kind.waterMain',
-    stage: { key: 'incident.waterMain.repair', vars: { left: duration(left) } },
+    stage: { key: WORKS_KEY[phase] ?? WORKS_KEY[0]!, vars: { left: duration(left) } },
     progress: countdown(left, first),
-    state: 'dealt',
+    state: phase ? 'dealt' : 'active',
     numbers: [
-      { key: 'incident.n.puddle', value: `${r} m` },
+      ...(r > 0 ? [{ key: 'incident.n.puddle' as const, value: `${r} m` }] : []),
       { key: 'incident.n.timeLeft', value: duration(left) },
     ],
     lift: 15,

@@ -14,11 +14,25 @@ import type { TileManager } from '../tiles/tile-manager';
 import { ROAD_LIFT } from '../surface';
 import type { LadderLayer } from './ladder-layer';
 
-/** Jets drawn at once and droplets per jet: ≤ 10 × 48 = 480 particles. */
+/**
+ * Jets drawn at once and droplets per jet: 10 from the engines' roofs or the ladders, 10 from the hoses of
+ * their crews, ≤ 20 × 48 = 960 particles.
+ */
 export const MAX_JETS = 10;
 const DROPS = 48;
-const CAP = MAX_JETS * DROPS;
-export const CREW_STRIDE = 8;
+const HOSES = MAX_JETS * DROPS;
+const CAP = 2 * HOSES;
+export const CREW_STRIDE = 12;
+/** The hose crew stands this share of the way to the facade, at least this far from it (m). */
+const HOSE_SHARE = 0.6;
+const HOSE_CLEAR_M = 4;
+/** They walk out there from the engine at this pace (m/s), then open the nozzle, held this high (m). */
+const WALK_MPS = 1.5;
+const NOZZLE_M = 1.12;
+/** Their water goes in at the lower windows (m). */
+const HOSE_AIM_M = 4.5;
+/** The pump panel: beside the engine's middle (m). */
+export const PANEL_M = 1.7;
 /** Strength eases towards its target at this rate (1/s). */
 const EASE = 1.5;
 /** The monitor on a pumper's roof (m over the ground), and the reach of a jet (m; estimate). */
@@ -39,14 +53,15 @@ varying float vT;
 varying vec2 vUv;
 #include <fog_pars_vertex>
 void main() {
-  float seed = aFrom.w;
+  float seed = fract(aFrom.w);
+  float hose = step(1.0, aFrom.w);
   float t = fract(uTime * mix(0.55, 0.75, fract(seed * 13.7)) + seed);
   vec3 a = aFrom.xyz;
   vec3 b = aTo.xyz;
   float len = distance(a.xz, b.xz);
   vec3 p = mix(a, b, t);
   // a jet rises and falls (more for a long throw); droplets scatter a little sideways
-  p.y += (1.5 + 0.12 * len) * 4.0 * t * (1.0 - t);
+  p.y += mix(1.5 + 0.12 * len, 0.3 + 0.04 * len, hose) * 4.0 * t * (1.0 - t);
   float spread = 0.08 + 0.6 * t * t;
   p.x += (fract(seed * 91.3) - 0.5) * spread * 2.0;
   p.z += (fract(seed * 47.9) - 0.5) * spread * 2.0;
@@ -54,7 +69,7 @@ void main() {
   // the last stretch is mist and steam: bigger, slower to fade
   float mist = smoothstep(0.82, 1.0, t);
   // drawn larger than real droplets (a jet reads as a stream from 100 m), mist puffs where it hits
-  float size = mix(0.7, 0.45, t) + mist * 3.0;
+  float size = mix(mix(0.7, 0.45, t), 0.32, hose) + mist * mix(3.0, 1.8, hose);
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   mvPosition.xy += position.xy * size;
   gl_Position = projectionMatrix * mvPosition;
@@ -90,6 +105,12 @@ interface Jet {
   /** Eased and target strength. */
   cur: number;
   target: number;
+  /** Metres its hose crew has walked out, and the crew's place (fixed once known; NaN before). */
+  out: number;
+  hx: number;
+  hz: number;
+  /** Hose water strength, eased. */
+  hose: number;
 }
 
 export class SprayLayer {
@@ -104,7 +125,7 @@ export class SprayLayer {
   private readonly aim = new Float64Array(3);
   /**
    * Per drawn jet this frame, for the crews (fire-crews.ts): unit x, y, z, aim x, z, strength, kind,
-   * unit heading; `crewN` of them.
+   * unit heading, the hose crew's x, z now, whether they still walk, 0; `crewN` of them.
    */
   readonly crew = new Float32Array(MAX_JETS * CREW_STRIDE);
   crewN = 0;
@@ -137,7 +158,8 @@ export class SprayLayer {
     this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.renderOrder = 2;
-    for (let i = 0; i < CAP; i++) this.from[i * 4 + 3] = fract(Math.sin(i * 12.9898) * 43758.5453);
+    for (let i = 0; i < CAP; i++)
+      this.from[i * 4 + 3] = fract(Math.sin(i * 12.9898) * 43758.5453) * 0.999 + (i >= HOSES ? 1 : 0);
     scene.add(this.mesh);
   }
 
@@ -160,13 +182,14 @@ export class SprayLayer {
       jet.cur += (jet.target - jet.cur) * k;
       if (jet.cur < 0.01 && jet.target === 0) {
         this.jets[j] = null;
-        for (let i = j * DROPS; i < (j + 1) * DROPS; i++) this.to[i * 4 + 3] = 0;
+        for (let i = j * DROPS; i < (j + 1) * DROPS; i++)
+          this.to[i * 4 + 3] = this.to[(HOSES + i) * 4 + 3] = 0;
         continue;
       }
       last = j;
-      this.write(j, jet, t);
+      this.write(j, jet, t, dt);
     }
-    this.mesh.count = (last + 1) * DROPS;
+    this.mesh.count = last >= 0 ? HOSES + (last + 1) * DROPS : 0;
     this.mesh.visible = last >= 0;
     if (last >= 0) this.fromAttr.needsUpdate = this.toAttr.needsUpdate = true;
   }
@@ -187,7 +210,20 @@ export class SprayLayer {
         if (!jet) {
           const free = this.jets.indexOf(null);
           if (free < 0) continue;
-          jet = { slot, kind: 0, bx: 0, bz: 0, height: 0, ring: [], cur: 0, target: 0 };
+          jet = {
+            slot,
+            kind: 0,
+            bx: 0,
+            bz: 0,
+            height: 0,
+            ring: [],
+            cur: 0,
+            target: 0,
+            out: 0,
+            hx: NaN,
+            hz: NaN,
+            hose: 0,
+          };
           this.jets[free] = jet;
         }
         const o = item * FIRE_ITEM;
@@ -203,7 +239,7 @@ export class SprayLayer {
   }
 
   /** Droplet ends of jet j: from the nozzle to a point sweeping along the facade facing the unit. */
-  private write(j: number, jet: Jet, t: number): void {
+  private write(j: number, jet: Jet, t: number, dt: number): void {
     const p = this.sim.pos;
     const o = jet.slot * 4;
     const ux = p[o]!;
@@ -254,6 +290,7 @@ export class SprayLayer {
       ny = uy + MONITOR_M;
       ty = uy + Math.min(jet.height * 0.55, 3 + REACH_M * 0.3);
     }
+    if (!ladder) this.hose(j, jet, ux, uy, uz, p[o + 3]!, ax, az, dt);
     const c = this.crewN++ * CREW_STRIDE;
     this.crew[c] = ux;
     this.crew[c + 1] = uy;
@@ -263,6 +300,9 @@ export class SprayLayer {
     this.crew[c + 5] = jet.cur;
     this.crew[c + 6] = jet.kind;
     this.crew[c + 7] = p[o + 3]!;
+    this.crew[c + 8] = this.at[0]!;
+    this.crew[c + 9] = this.at[1]!;
+    this.crew[c + 10] = this.at[2]!;
     for (let i = j * DROPS; i < (j + 1) * DROPS; i++) {
       this.from[i * 4] = nx;
       this.from[i * 4 + 1] = ny;
@@ -271,6 +311,58 @@ export class SprayLayer {
       this.to[i * 4 + 1] = ty;
       this.to[i * 4 + 2] = az;
       this.to[i * 4 + 3] = on;
+    }
+  }
+
+  /** The hose crew's place now (x, z) and whether they still walk (1). */
+  private readonly at = new Float64Array(3);
+
+  /**
+   * The crew's hose: laid out as they walk from the pump panel to their place (which stays put while the
+   * aim sweeps), then the nozzle opens and plays on the lower windows.
+   */
+  private hose(
+    j: number,
+    jet: Jet,
+    ux: number,
+    uy: number,
+    uz: number,
+    h: number,
+    ax: number,
+    az: number,
+    dt: number,
+  ): void {
+    if (Number.isNaN(jet.hx)) {
+      nearestOnRing(jet.ring, jet.bx, jet.bz, ux, uz, 0, this.aim);
+      const dx = this.aim[0]! - ux;
+      const dz = this.aim[1]! - uz;
+      const d = Math.hypot(dx, dz) || 1;
+      const reach = Math.max(Math.min(d * HOSE_SHARE, d - HOSE_CLEAR_M), 2.6);
+      jet.hx = ux + (dx / d) * reach;
+      jet.hz = uz + (dz / d) * reach;
+    }
+    const sx = -Math.sin(h);
+    const sz = Math.cos(h);
+    const side = sx * (jet.hx - ux) + sz * (jet.hz - uz) >= 0 ? PANEL_M : -PANEL_M;
+    const x0 = ux + sx * side;
+    const z0 = uz + sz * side;
+    const way = Math.hypot(jet.hx - x0, jet.hz - z0) || 1;
+    if (jet.target > 0) jet.out = Math.min(way, jet.out + WALK_MPS * dt);
+    const g = jet.out / way;
+    const x = (this.at[0] = x0 + (jet.hx - x0) * g);
+    const z = (this.at[1] = z0 + (jet.hz - z0) * g);
+    this.at[2] = jet.out < way ? 1 : 0;
+    const open = jet.out >= way && jet.target > 0 ? 1 : 0;
+    jet.hose += (open - jet.hose) * (1 - Math.exp(-EASE * dt));
+    const hd = Math.atan2(az - z, ax - x);
+    for (let i = HOSES + j * DROPS; i < HOSES + (j + 1) * DROPS; i++) {
+      this.from[i * 4] = x + Math.cos(hd) * 0.75;
+      this.from[i * 4 + 1] = uy + NOZZLE_M;
+      this.from[i * 4 + 2] = z + Math.sin(hd) * 0.75;
+      this.to[i * 4] = ax;
+      this.to[i * 4 + 1] = uy + Math.min(HOSE_AIM_M, jet.height * 0.4);
+      this.to[i * 4 + 2] = az;
+      this.to[i * 4 + 3] = Math.min(jet.hose, jet.cur);
     }
   }
 

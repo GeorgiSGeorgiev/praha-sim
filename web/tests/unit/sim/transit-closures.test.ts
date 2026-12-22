@@ -5,6 +5,7 @@ import { TransitSystem } from '../../../src/sim/transit';
 import { createWorld } from '../../../src/sim/world';
 import { CLOSE_TRAM, REASON } from '../../../src/sim/closures';
 import { EVENT, FLAG_SOURCE } from '../../../src/sim/protocol';
+import { KIND } from '../../../src/sim/kinds';
 
 /** One tram line east along z = 0: stops at x = 0, 400, 800, 1200, 1600; 100 s between stops. */
 function line(): TransitData {
@@ -127,8 +128,22 @@ describe('a tram breaks down (M6 part 6)', () => {
     let n = 0;
     for (let s = 0; s < w.agents.count; s++) if (w.agents.id[s]) n++;
     expect(n).toBe(2);
-    for (let k = 0; k < 60; k++) step();
-    // towed off: the breakdown is over, the closure lifted, the row gone
+    // then the recovery tram comes, couples up and pulls it away; the track opens as they go
+    let came = false;
+    let far = 0;
+    for (let k = 0; k < 400 && sys.breakdown.active; k++) {
+      step();
+      for (let s = 0; s < w.agents.count; s++)
+        if (w.agents.id[s] && w.agents.kind[s] === KIND.tramTow) came = true;
+      if (sys.breakdown.recovery.phase === 3) {
+        far = Math.max(far, sys.breakdown.s);
+        expect(w.closures.list.some((c) => c.reason === REASON.breakdown)).toBe(false);
+      }
+    }
+    expect(came).toBe(true);
+    expect(far).toBeGreaterThan(x0 + 100);
+    expect(sys.stats().brokenTowed).toBe(1);
+    // the breakdown is over, the closure lifted, the row gone
     expect(sys.breakdown.active).toBe(false);
     expect(sys.stats().brokenCleared).toBe(1);
     expect(w.closures.list.some((c) => c.reason === REASON.breakdown)).toBe(false);

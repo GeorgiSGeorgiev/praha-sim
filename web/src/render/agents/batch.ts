@@ -12,6 +12,9 @@ import type { KindLook } from '../../sim/kinds';
 export const LIGHTS_OFF = 1 << 12;
 /** Instance mask bits: the left or right turn signal flashes (traffic/blink.ts, FLAG_BLINK_L/R). */
 export const BLINK_L = 1 << 13;
+/** Instance mask bits: crumpled in front or at the back (traffic/impact.ts, FLAG_WRECK). */
+export const DENT_F = 1 << 15;
+export const DENT_R = 1 << 16;
 export const BLINK_R = 1 << 14;
 /** Seconds, for the turn signals' flashing (set once a frame by the agent layer). */
 export const BLINK_CLOCK = { value: 0 };
@@ -78,14 +81,94 @@ if (pose < 0.5) {
     transformed.x += t * 1.2;
     transformed.y = 0.26 + (1.0 - t) * 0.2 - t * 0.02;
   } else if (part < 6.0) transformed.y -= 0.21;
-} else if (pose > 2.5 && arm) {
+} else if (pose > 2.5 && pose < 3.5 && arm) {
   // taking a photo: forearms up in front of the face
   transformed.y = 0.74 + (transformed.y - 0.48) * 0.25;
   transformed.x += 0.75;
   transformed.z *= 0.6;
+} else if (pose > 3.5 && pose < 4.5) {
+  // braced on a hose nozzle: one leg forward, both hands on it before the belly, giving with its push
+  float sway = sin(uTime * aPose.w + aPose.y) + 0.5 * sin(uTime * aPose.w * 2.3 + aPose.y * 3.0);
+  if (leg) transformed.x += (part < 1.5 ? -0.75 : 0.65) * (0.477 - transformed.y);
+  else {
+    if (arm) {
+      float d = max(0.81 - transformed.y, 0.0);
+      transformed.x += d * 2.1;
+      transformed.y += d * 0.6;
+      transformed.z *= 1.0 - d * 1.5;
+    }
+    transformed.x += (transformed.y - 0.477) * (0.28 + 0.05 * sway);
+    transformed.z += (transformed.y - 0.477) * 0.04 * sway;
+  }
+} else if (pose > 5.5 && pose < 6.5) {
+  // running: long strides, the lower leg kicked up behind, arms bent and swinging, both feet off the ground
+  float ph = uTime * aPose.w + aPose.y;
+  float sw = sin(ph);
+  if (leg) {
+    float sd = part < 1.5 ? 1.0 : -1.0;
+    float d = max(0.477 - transformed.y, 0.0);
+    float knee = max(d - 0.22, 0.0);
+    float kick = max(-cos(ph) * sd, 0.0);
+    transformed.x += sw * sd * d * 1.7 - knee * kick * 2.4;
+    transformed.y += knee * kick * 0.75;
+  } else if (arm) {
+    float sd = part < 3.5 ? 1.0 : -1.0;
+    float d = max(0.81 - transformed.y, 0.0);
+    float fore = max(d - 0.17, 0.0);
+    transformed.x += -sw * sd * d * 1.3 + fore * 3.4;
+    transformed.y += fore * 1.1;
+  }
+  transformed.x += max(transformed.y - 0.477, 0.0) * 0.35;
+  transformed.y += 0.03 * abs(cos(ph));
+} else if (pose > 6.5 && pose < 7.5) {
+  // cheering: both arms up, waving, a hop now and then
+  float ph = uTime * aPose.w + aPose.y;
+  if (arm) {
+    float d = max(0.81 - transformed.y, 0.0);
+    float sd = part < 3.5 ? -1.0 : 1.0;
+    transformed.y += d * (1.75 + 0.15 * sin(ph));
+    transformed.z += sd * d * (0.35 + 0.3 * sin(ph + aPose.y));
+  }
+  transformed.y += 0.045 * max(sin(ph * 0.5), 0.0) * step(0.4, sin(uTime * 0.31 + aPose.y * 7.0));
+} else if (pose > 7.5) {
+  // holding something up in the right hand (fx/crowd-layer.ts: a flag, a sign)
+  if (part > 3.5 && part < 4.5) transformed.y += max(0.81 - transformed.y, 0.0) * 1.9;
+  if (part > 2.5 && part < 3.5) transformed.x += sin(uTime * 0.7 + aPose.y) * max(0.81 - transformed.y, 0.0) * 0.25;
+} else if (pose > 4.5) {
+  // at work: bent over, straightening up between the strokes, the arms going down and up
+  float k = 0.5 + 0.5 * sin(uTime * aPose.w + aPose.y);
+  if (leg) transformed.x += (part < 1.5 ? -0.35 : 0.35) * (0.477 - transformed.y);
+  else {
+    if (arm) {
+      float d = max(0.81 - transformed.y, 0.0);
+      transformed.x += d * (1.1 + 0.9 * k);
+      transformed.y += d * 0.35 * k;
+      transformed.z *= 1.0 - d * 0.9;
+    }
+    float b = transformed.y - 0.477;
+    float bend = 0.35 + 0.75 * (1.0 - k);
+    transformed.x += b * bend * 2.2;
+    transformed.y -= b * bend * 0.35;
+  }
 }
 // trousers (vertex shade 0.6, no fixed colour) take the second colour
 vCol2 = color.r < 0.65 && aFixed.w < 0.5 ? aCol2 : vec3(-1.0);
+`;
+
+/**
+ * A crumpled end: pushed in, more on one side, the bonnet or boot lid buckled up and the bumper down. (The
+ * shapes are one unit long, wide and high.)
+ */
+const DENT_VERTEX = /* glsl */ `
+int dentBits = int(aMask + 0.5) & ${DENT_F | DENT_R};
+if (dentBits != 0) {
+  float end = dentBits == ${DENT_F} ? 1.0 : -1.0;
+  float in0 = smoothstep(0.24, 0.5, transformed.x * end);
+  float rough = 0.5 + 0.5 * sin(transformed.z * 23.0 + transformed.y * 17.0);
+  transformed.x -= end * in0 * (0.055 + 0.05 * (transformed.z + 0.5) + 0.03 * rough);
+  transformed.y += in0 * (transformed.y > 0.38 ? 0.05 + 0.07 * rough : -0.04) * step(transformed.y, 0.8);
+  transformed.z *= 1.0 - 0.1 * in0;
+}
 `;
 
 export interface BatchOptions {
@@ -186,7 +269,7 @@ vLit = (int(aMask + 0.5) & ${LIGHTS_OFF}) == 0 ? 1.0 : 0.0;
 // a lamp on the side whose turn signal is on (+z is the right of travel)
 vBlink = ((int(aMask + 0.5) & ${BLINK_L}) != 0 && position.z < 0.0) || ((int(aMask + 0.5) & ${BLINK_R}) != 0 && position.z > 0.0) ? 1.0 : 0.0;
 if (opt != 0 && (int(aMask + 0.5) & opt) == 0) transformed = vec3(0.0);
-${poses ? POSE_VERTEX : ''}`,
+${poses ? POSE_VERTEX : DENT_VERTEX}`,
         )
         .replace(
           '#include <project_vertex>',

@@ -1,5 +1,6 @@
 // The traffic system's tool query (split out of traffic/index.ts): one row per live vehicle; the
 // link nearest a point (the editor's spawn tool).
+import { rightKerb } from './carriageway';
 import type { SimWorld } from '../world';
 import type { Junctions } from './junctions';
 import { linkPoint, type Links } from './links';
@@ -154,17 +155,27 @@ export function linksNear(net: NetworkData, L: Links, x: number, z: number, r: n
   return out;
 }
 
-/** The street point nearest a spot, for events (world.nearestRoad): x, z, link, its lanes. */
+/**
+ * The street point nearest a spot, for events (world.nearestRoad): x, z, link, its lanes, its direction,
+ * the kerbs right and left of its centreline, and the way back and on to its link's ends (m).
+ */
 export function nearestRoadFn(net: NetworkData, links: Links): NonNullable<SimWorld['nearestRoad']> {
   const near = new Float64Array(5);
   return (x, z, r, out) => {
     if (!nearestLink(net, links, x, z, r, near)) return false;
     const l = near[0]!;
-    linkPoint(net, links, l, Math.min(Math.max(near[1]!, 0), links.length[l]!), 0, 0, near);
+    const s = near[1]!;
+    linkPoint(net, links, l, Math.min(Math.max(s, 0), links.length[l]!), 0, 0, near);
     out[0] = near[0]!;
     out[1] = near[2]!;
+    if (out.length > 9) out[9] = near[1]!;
     out[2] = l;
     out[3] = links.lanes[l]!;
+    out[4] = near[3]!;
+    out[5] = rightKerb(links, l);
+    out[6] = links.valid[l ^ 1] ? rightKerb(links, l ^ 1) : out[5]!;
+    out[7] = Math.min(Math.max(s, 0), links.length[l]!);
+    out[8] = links.length[l]! - out[7]!;
     return true;
   };
 }

@@ -20,6 +20,9 @@ import { SprayLayer } from './fx/spray-layer';
 import { FireCrews } from './fx/fire-crews';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
+import { PowerLayer } from './fx/power';
+import { CrowdLayer } from './fx/crowd-layer';
+import { WorksLayer } from './fx/works-layer';
 import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
 import { footprintOf, ViewPredictor } from './agents/footprint';
@@ -257,9 +260,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const fireLayer = new FireLayer(scene, tiles);
   const ladderLayer = new LadderLayer(scene, tiles, agents.sim, (id) => agents.ladderLevel(id));
   const sprayLayer = new SprayLayer(scene, tiles, agents.sim, ladderLayer);
-  const fireCrews = new FireCrews(scene, sprayLayer);
+  const fireCrews = new FireCrews(scene, sprayLayer, ladderLayer);
   const scaffoldLayer = new ScaffoldLayer(scene, tiles);
   const puddleLayer = new PuddleLayer(scene, tiles);
+  const worksLayer = new WorksLayer(scene, tiles);
+  const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
+  const powerLayer = new PowerLayer();
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
@@ -298,7 +304,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     sprayLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
-    fireCrews.update();
+    fireCrews.update(now);
     scaffoldLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     floodLayer.update(
       now,
@@ -310,6 +316,15 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       rig.controls.target.z,
     );
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
+    powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
+    worksLayer.update(clock.speed > 0 ? dt : 0, agents.sim.events, agents.sim.eventsRev);
+    crowdLayer.update(
+      clock.speed > 0 ? dt : 0,
+      agents.sim.events,
+      agents.sim.eventsRev,
+      rig.controls.target.x,
+      rig.controls.target.z,
+    );
     crossings.update();
     laneArrows.update();
     tiles.update(rig.camera, rig.controls.target, now);
@@ -428,6 +443,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       scaffoldLayer.dispose();
       floodLayer.dispose();
       puddleLayer.dispose();
+      worksLayer.dispose();
+      crowdLayer.dispose();
+      powerLayer.dispose();
       crossings.dispose();
       laneArrows.dispose();
       disposed = true;

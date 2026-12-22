@@ -13,13 +13,11 @@ import { decodeFlood, wseAt, NEVER_Q, type FloodData } from '../../sim/data/floo
 import { builtShare, floodSections, type FloodSections } from '../../sim/data/flood-sections';
 import { EVENT, FLOOD_ITEM, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
+import { PANEL_M, panelShape } from './flood-panel';
 import { MudLayer } from './mud-layer';
 
 /** Fades at this rate (1/s). */
 const EASE = 1.2;
-/** Barrier panels: length along the line, thickness (m). */
-const PANEL_M = 2.5;
-const PANEL_T = 0.35;
 /** Water shallower than this is not drawn (m). */
 const MIN_DEPTH = 0.03;
 /** Depth bands (m): a run ends where the band changes, so shallow edges keep their own colour. */
@@ -88,6 +86,8 @@ export class FloodLayer {
   private q = 0;
   private progress = 0;
   private barriersUp = false;
+  /** Per section: the share built when the water came over it. */
+  private readonly lostAt: number[] = [];
   /** Bits of the barrier sections that stand, and of those the water beat. */
   private secUp = 0;
   private secLost = 0;
@@ -189,9 +189,8 @@ export class FloodLayer {
       this.pAt = Float32Array.from(at, (k, i) => (k + 0.5) / count.get(secs[i]!)!);
       this.pGround = new Float32Array(P).fill(NaN);
       this.pShown = new Float32Array(P);
-      const box = new THREE.BoxGeometry(PANEL_M * 0.98, 1, PANEL_T);
-      box.translate(0, 0.5, 0);
-      const pm = new THREE.MeshLambertMaterial({ color: 0x8a8f94 });
+      const box = panelShape();
+      const pm = new THREE.MeshLambertMaterial({ vertexColors: true });
       const panels = new THREE.InstancedMesh(box, pm, P);
       panels.name = 'fx-barriers';
       panels.count = 0;
@@ -356,8 +355,13 @@ export class FloodLayer {
     this.pKey = key;
     const S = this.sec!;
     const share = Array.from({ length: S.n }, (_, k) =>
-      this.secUp & (1 << k) ? 1 : this.secLost & (1 << k) ? 0 : builtShare(S, k, this.progress),
+      this.secUp & (1 << k) ? 1 : builtShare(S, k, this.progress),
     );
+    // a section the water beat keeps the panels it had: they stand in the water (they used to sink, and a
+    // big flood showed no barriers at all)
+    for (let k = 0; k < S.n; k++)
+      if (!(this.secLost & (1 << k))) this.lostAt[k] = share[k]!;
+      else share[k] = this.lostAt[k] = Math.min(this.lostAt[k] ?? 0, share[k]!);
     this.pMoving = false;
     let count = 0;
     for (let i = 0; i < P; i++) {

@@ -4,15 +4,17 @@ import { INC_COLLISION } from '../incidents';
 import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
+import { BACKING } from './impact';
 import { LEVEL_UNDER } from '../agents';
 import { segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
 import type { ClosedLinks } from './closed';
+import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
 import { WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
-import { KIND, KIND_LOOK } from '../kinds';
+import { isUnitKind, KIND, KIND_LOOK } from '../kinds';
 
 /** An articulated lorry's tractor: its middle is this far behind its front (the lane length is the whole combination). */
 const TRACTOR_HALF = KIND_LOOK[KIND.tractor]!.length / 2;
@@ -92,6 +94,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
   const path = c.path;
   const rm = V.farRate - 1;
   const odd = w.tick & rm;
+  gatherUnits(V);
   for (let i = 0; i < V.n; i++) {
     if (!V.alive[i]) continue;
     // turning round at a closure: drawn on its U (closed.ts)
@@ -110,7 +113,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const pk = V.park[i]!;
     const toSpace = pk >= 0 ? c.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
     // (moved aside for a blue-light vehicle, or one driving along the corridor: corridor.ts)
-    const shifted = V.blue[i] || (V.asideT[i] !== 0 && w.tick - V.asideT[i]! <= 1);
+    const shifted = V.blue[i] || V.over[i] || (V.asideT[i] !== 0 && w.tick - V.asideT[i]! <= 1);
     const stands = V.standLat[i]!;
     const target = !Number.isNaN(stands)
       ? stands
@@ -235,8 +238,10 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       if (ddx * ddx + ddz * ddz < 36) {
         const hx = Math.cos(V.heading[i]!);
         const hz = Math.sin(V.heading[i]!);
-        const along = Math.max(0, ddx * hx + ddz * hz);
-        const side = Math.max(-along * 0.2 - 0.004, Math.min(along * 0.2 + 0.004, ddz * hx - ddx * hz));
+        // (only a tow truck backs up, scene-crash.ts)
+        const along = Math.max(V.crash[i] === BACKING ? -1 : 0, ddx * hx + ddz * hz);
+        const most = Math.abs(along) * 0.2 + 0.004;
+        const side = Math.max(-most, Math.min(most, ddz * hx - ddx * hz));
         pt[0] = px + hx * along - hz * side;
         pt[2] = pz + hz * along + hx * side;
       }
@@ -245,6 +250,22 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // actually moved allows (steerHeading)
     const moved = placed ? Math.hypot(pt[0]! - px, pt[2]! - pz) : adv;
     V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, Math.min(moved, adv + 0.5), ease);
+    // never into a unit's body (unit-guard.ts): straight on without the step across, or not at all
+    if (placed && (V.over[i] || isUnitKind(V.kind[i]!)) && intoUnit(w, V, i, pt[0]!, pt[2]!, V.heading[i]!)) {
+      const h = w.agents.pos[o + 3]!;
+      const x = px + Math.cos(h) * moved;
+      const z = pz + Math.sin(h) * moved;
+      V.lat[i] = V.lat[i]! - shift;
+      V.heading[i] = h;
+      if (moved > 0.01 && Math.abs(shift) > 1e-3 && !intoUnit(w, V, i, x, z, h)) {
+        pt[0] = x;
+        pt[2] = z;
+      } else {
+        V.s[i] = Math.max(V.s[i]! - adv, 0);
+        V.v[i] = 0;
+        continue;
+      }
+    }
     if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
       // at the kerb and stopped: the car is parked (same agent, now a parked car)
       V.park[i] = -1;

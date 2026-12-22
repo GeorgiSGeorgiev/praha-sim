@@ -42,7 +42,8 @@ export function FloodControl({ app }: { app: AppHandle }) {
   const value = q === 0 ? t('flood.none') : `${q} m³/s${mark ? ` · ${mark}` : ''}`;
   const send = (v: number) => {
     setQ(v);
-    app.agents.sim.post({ t: 'flood', q: v });
+    // set by hand out of nothing: the city has its barriers up before the water comes
+    app.agents.sim.post(ev || !v ? { t: 'flood', q: v } : { t: 'flood', q: v, barriers: 'up' });
   };
   const peak = ev ? (ev.items[FLOOD_ITEM.peak] ?? 0) : 0;
   return (

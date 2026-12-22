@@ -15,7 +15,7 @@ import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
 import { APPROACH_M, holdBefore, STEP_BACK_V } from './crossing-wait';
 import { PedSpots } from './spots';
-import { ClosedWalks } from './closed';
+import { ClosedWalks, HURRY } from './closed';
 import { ARCH, indoor, POSE, stayAt } from './archetypes';
 import { PedPlacing } from './placing';
 import { ARRIVE_M, BLOCK_TICKS } from './state';
@@ -113,6 +113,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
   shut(e: number): boolean {
     return this.closed?.isShut(e) ?? false;
   }
+  private readonly leaveW = (i: number): void => this.remove(this.w!, i, true);
   private readonly goalW = (i: number): void => this.nextGoal(this.w!, i);
   private w: SimWorld | null = null;
 
@@ -131,6 +132,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.t += dt;
     this.w = w;
     this.closed?.sync(w, P, this.goalW);
+    this.closed?.goIndoors(w, P, this.leaveW);
     let t0 = performance.now();
     if (dt > 0) for (let i = 0; i < P.n; i++) if (P.alive[i]) this.step(w, i, dt);
     t0 = this.lap(0, t0);
@@ -176,7 +178,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
     }
     let l = P.link[i]!;
     P.still[i] = 0;
-    let s = P.s[i]! + P.v[i]! * dt;
+    // on a walkway just shut (water, a fire): straight out of it, at a hurried walk
+    const out = this.shut(l >> 1);
+    let s = P.s[i]! + P.v[i]! * (out ? HURRY : 1) * dt;
     // on the goal's edge: walk to its point, turning round if it is behind
     if (l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;
@@ -201,6 +205,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     let back = first + 0.5;
     if (this.toZebra[l] && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
       // (chosen a little ahead: people head for the zebra, place())
+      if (P.next[i]! < 0 && out) P.next[i] = this.closed!.exit(L.to[l]!);
       if (P.next[i]! < 0) P.next[i] = this.spots!.chooseNext(w, P, i, l);
       const n = P.next[i]!;
       const zebra = n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing;
@@ -229,7 +234,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
     }
     while (s >= L.length[l]!) {
       s -= L.length[l]!;
-      const n = P.next[i]! >= 0 ? P.next[i]! : this.spots!.chooseNext(w, P, i, l);
+      let n = P.next[i]!;
+      if (n < 0 && this.shut(l >> 1)) n = this.closed!.exit(L.to[l]!);
+      if (n < 0) n = this.spots!.chooseNext(w, P, i, l);
       if (n < 0) {
         s = L.length[l]!;
         P.still[i] = 1;
@@ -349,6 +356,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       msFill: this.prof[2]!,
       closedWalks: this.closed?.closedEdges ?? 0,
       turnedBack: this.closed?.turned ?? 0,
+      wentIndoors: this.closed?.indoors ?? 0,
       evacuees: this.gather.evacuees,
       onlookers: this.gather.onlookers,
       leftEvents: this.gather.left,

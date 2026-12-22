@@ -2,7 +2,7 @@
 // drawn with and the optional parts it shows (a taxi sign, a cab end, a police livery).
 import { KIND, KIND_LOOK } from '../../sim/kinds';
 import { ModelBatch } from './batch';
-import { t3Shape, tram52Shape } from './tram-shapes';
+import { recoveryTramShape, t3Shape, tram52Shape } from './tram-shapes';
 import {
   busShape,
   carShape,
@@ -70,6 +70,7 @@ export type DetailKey =
   | 'bus'
   | 'tram'
   | 't3'
+  | 'tramTow'
   | 't52'
   | 'metro'
   | 'train'
@@ -103,6 +104,7 @@ export function detailBatches(capacity: number): DetailBatches {
     bus: new ModelBatch(cap, 'agents-d-bus', busShape(L(KIND.bus))),
     tram: new ModelBatch(cap, 'agents-d-tram', tramShape(L(KIND.tram))),
     t3: new ModelBatch(cap, 'agents-d-t3', t3Shape(L(KIND.tramT3))),
+    tramTow: new ModelBatch(16, 'agents-d-tram-tow', recoveryTramShape(L(KIND.tramTow))),
     t52: new ModelBatch(cap, 'agents-d-t52', tram52Shape(L(KIND.tram52))),
     metro: new ModelBatch(cap, 'agents-d-metro', metroShape(L(KIND.metro))),
     train: new ModelBatch(cap, 'agents-d-train', trainShape(L(KIND.train))),
@@ -156,6 +158,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.tramHead, D.tram, OPT_CAB_FRONT | OPT_BODY_REAR);
   set(KIND.tramTail, D.tram, OPT_CAB_REAR | OPT_BODY_FRONT);
   set(KIND.tramT3, D.t3, OPT_CAB_FRONT | OPT_CAB_REAR | OPT_PANTO);
+  set(KIND.tramTow, D.tramTow, OPT_CAB_FRONT | OPT_CAB_REAR | OPT_PANTO);
   set(KIND.tram52Head, D.t52, OPT_CAB_FRONT | OPT_PANTO | OPT_BODY_REAR);
   set(KIND.tram52, D.t52, BODY_BOTH);
   set(KIND.tram52Tail, D.t52, OPT_CAB_REAR | OPT_BODY_FRONT);

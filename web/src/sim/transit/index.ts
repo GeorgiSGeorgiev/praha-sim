@@ -187,7 +187,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     const B = this.breakdown;
     // a broken tram whose trip left the timetable (a clock jump) ends its breakdown
     if (B.active && !this.running[B.key]) B.end(w);
-    const towKey = B.tick(w);
+    const towKey = B.tick(w, this.owner, d, step);
     if (towKey >= 0) this.tow(w, towKey);
     for (let o = 0; o < 2; o++) {
       const s = sToday + o * DAY_S;
@@ -232,7 +232,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
         this.active[n++] = key;
         continue;
       } else if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
-        const at = this.hold(w, key, B.limit(key, this.dist[key]!), step, FINISH_MPS);
+        const at = this.hold(w, key, this.dist[key]!, step, FINISH_MPS);
         const placed = this.place(w, d, key, key >> 1, at, false);
         sections += placed;
         this.drawnS[key] = at;
@@ -304,6 +304,13 @@ export class TransitSystem extends TransitReport implements SimSystem {
       if (this.hasDrawn[key]) this.fadeOut(w, key);
       return 0;
     }
+    // broken down: it stands, or hangs on the recovery tram
+    if (key === B.key) {
+      const n = this.place(w, d, key, t, B.s, jump);
+      this.drawnS[key] = B.s;
+      this.hasDrawn[key] = n > 0 ? 1 : 0;
+      return n;
+    }
     let lim = dist;
     if (C) {
       if (C.ended[key]) return 0;
@@ -316,7 +323,6 @@ export class TransitSystem extends TransitReport implements SimSystem {
       // the closure lifted: it catches up with its timetable from where it stands, no jump
       if (was && !C.capped[key] && this.hasDrawn[key]) this.lag[key] = Math.max(0, dist - this.drawnS[key]!);
     }
-    if (key === B.key) lim = B.limit(key, lim);
     let at = jump ? lim : this.hold(w, key, lim, step);
     if (!jump && this.slots[key * MAX_SECTIONS]! < 0) at = this.entry(w, d, key, t, at);
     const placed = this.place(w, d, key, t, Math.max(at, 0), jump);
@@ -428,6 +434,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       closedShapes: this.closed?.cutN ?? 0,
       breakdowns: this.breakdown.started,
       brokenCleared: this.breakdown.cleared,
+      brokenTowed: this.breakdown.towed,
       replaced: this.closed?.replaced ?? 0,
       busesAsked: this.closed?.busesAsked ?? 0,
     };

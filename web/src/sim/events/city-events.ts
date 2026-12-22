@@ -1,13 +1,15 @@
 // City events (M6 Part 6; events_calendar.yaml, packed by pack/sim_events.py into city_events.json):
 // the Prague Marathon closes its Praha 1 route and a demonstration fills its square. Each street of
 // the event is closed to cars, trams and buses (sim/closures.ts: cars turn round and reroute, trams
-// hold and replacement buses run); people still walk there. A crowd gathers at the venue
+// hold and replacement buses run); people still walk there, but not on the race's own track between its
+// barriers (drawn with the runners and fans by render/fx/crowd-layer.ts, which asks for the course). A crowd gathers at the venue
 // (peds/gather.ts: the event's `people` people stand there, at most a few dozen drawn), and along the
 // marathon route spectators stand. It lasts the curated hours (game time), then everything opens.
 import { fetchJson } from '../../data/decode';
-import { CLOSE_BUS, CLOSE_CAR, CLOSE_TRAM, REASON } from '../closures';
+import { CLOSE_BUS, CLOSE_CAR, CLOSE_PED, CLOSE_TRAM, REASON } from '../closures';
 import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
+import { courseOf } from './course';
 
 export interface CityEventDef {
   id: string;
@@ -32,6 +34,10 @@ export interface CityEventsFile {
 /** Half-width of a closed street (m). */
 const STREET_HW_M = 9;
 const BOARD_EVERY = 10;
+/** The street is this near a point of the course (m). */
+const ROAD_M = 12;
+/** People keep off the race between its barriers: half its width (m). */
+const RACE_HW_M = 3;
 
 interface Running {
   def: CityEventDef;
@@ -82,6 +88,10 @@ export class CityEventSystem implements SimSystem {
             w.calls.now,
           ),
         );
+    if (def.kind === 'marathon')
+      for (const line of def.lines)
+        if (line.length >= 2)
+          closures.push(w.closures.add(this.reason(def), CLOSE_PED, line, RACE_HW_M, w.calls.now));
     const id = w.events.newId();
     const row: SimEvent = {
       id,
@@ -100,6 +110,14 @@ export class CityEventSystem implements SimSystem {
     this.running.push({ def, until: w.time + (cmd.durationS ?? def.hours * 3600) * 1000, closures, row });
     this.started++;
     this.board(w, this.running[this.running.length - 1]!);
+  }
+
+  /** The course of running event `id` for the drawing (course.ts), or null. */
+  course(w: SimWorld, id: number): (number | null)[][] | null {
+    const r = this.running.find((q) => q.row.id === id);
+    return r
+      ? courseOf(r.def.lines, w.nearestRoad && ((x, z, out) => w.nearestRoad!(x, z, ROAD_M, out)))
+      : null;
   }
 
   private reason(def: CityEventDef): number {

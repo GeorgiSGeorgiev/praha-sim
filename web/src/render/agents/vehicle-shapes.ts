@@ -193,6 +193,8 @@ export function railShape(
   roof: ReturnType<typeof fixed>,
   nose: number,
   panto: boolean,
+  /** Adds parts of its own before the shape is built. */
+  more?: (b: GeoBuilder) => void,
 ): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
@@ -280,6 +282,7 @@ export function railShape(
     b.box(-0.9, 0.1, y + 1.08, y + 1.14, -0.8, 0.8);
   }
   b.optional = 0;
+  more?.(b);
   return b.build(L, l.height, W);
 }
 

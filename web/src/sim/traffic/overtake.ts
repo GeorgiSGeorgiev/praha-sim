@@ -85,7 +85,7 @@ export class Overtake {
       const need = pass + (pass / PASS_V + MARGIN_S) * this.L.speed[r]!;
       if (
         this.clear(w, V, i, over - own, pass + GAP_M) &&
-        this.noneComing(V, r, this.L.length[r]! - V.s[i]!, need)
+        this.noneComing(V, r, this.L.length[r]! - V.s[i]!, need, V.blue[i] ? Infinity : pass + GAP_M)
       ) {
         shift = over - own;
         this.oncoming++;
@@ -154,13 +154,18 @@ export class Overtake {
     return this.clear(w, V, i, -this.shift[i]!, GAP_M);
   }
 
-  /** No vehicle on link r with its front within `need` m short of `at`. */
-  private noneComing(V: Vehicles, r: number, at: number, need: number): boolean {
+  /**
+   * No vehicle on link r with its front within `need` m short of `at`. One standing further than `still` m
+   * off is not coming (the queue at the other end of a closed street, for a car going round a unit in it).
+   */
+  private noneComing(V: Vehicles, r: number, at: number, need: number, still: number): boolean {
     const L = this.L;
     for (let k = L.laneBase[r]!; k < L.laneBase[r]! + L.lanes[r]!; k++)
       for (let q = V.laneStart[k]!; q < V.laneStart[k + 1]!; q++) {
         const j = V.order[q]!;
-        if (V.alive[j] && V.link[j] === r && V.s[j]! < at && V.s[j]! > at - need) return false;
+        if (!V.alive[j] || V.link[j] !== r || V.s[j]! >= at || V.s[j]! <= at - need) continue;
+        if (V.v[j]! < 0.3 && V.s[j]! < at - still) continue;
+        return false;
       }
     return true;
   }

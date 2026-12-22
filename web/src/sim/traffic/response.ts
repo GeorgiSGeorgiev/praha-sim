@@ -64,9 +64,9 @@ export class Response {
     this.scenes.tick(w, V, win, owner, t);
   }
 
-  /** A crash of the moving vehicle nearest (x, z) (the `accident` command). */
-  crashNear(w: SimWorld, V: Vehicles, win: TrafficWindow, t: number, x: number, z: number): boolean {
-    return this.accidents.crashAt(w, V, this.L, win, this.scenes, t, 0, x, z) !== null;
+  /** A crash of the vehicle nearest (x, z) with another one (the `accident` command). */
+  crashNear(w: SimWorld, V: Vehicles, x: number, z: number): void {
+    this.accidents.ask(w, V, this.L, x, z);
   }
 
   stats(): Record<string, number> {

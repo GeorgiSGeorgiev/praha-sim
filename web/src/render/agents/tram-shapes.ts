@@ -27,6 +27,42 @@ export function t3Shape(l: KindLook): THREE.BufferGeometry {
   );
 }
 
+/**
+ * A service tram for towing (transit/recovery.ts): one short car in works yellow with a dark stripe, a cab
+ * at each end, amber beacons, and a tow bar with its hook at the rear. A plain vehicle, no real one's copy.
+ */
+export function recoveryTramShape(l: KindLook): THREE.BufferGeometry {
+  return railShape(
+    l,
+    [
+      [0.4, 0.75, fixed(0x24262a)],
+      [0.75, 2.75, null],
+    ],
+    [[1.6, 2.4]],
+    GREY,
+    1.2,
+    true,
+    (b) => {
+      const h = l.length / 2;
+      const w = l.width / 2;
+      b.set(1, fixed(0xffa318), 0);
+      for (const x of [-h + 1.6, h - 1.6]) b.box(x - 0.12, x + 0.12, 2.97, 3.2, w - 0.6, w - 0.35);
+      for (const x of [-h + 1.6, h - 1.6]) b.box(x - 0.12, x + 0.12, 2.97, 3.2, -w + 0.35, -w + 0.6);
+      // tow bar and hook
+      b.set(1, fixed(0x3a3d42), 0);
+      b.box(-h - 1.15, -h + 0.4, 0.55, 0.7, -0.09, 0.09);
+      b.box(-h - 1.25, -h - 1.05, 0.45, 0.85, -0.16, 0.16);
+      // striped ends (red and white, as on works vehicles)
+      for (const s of [-1, 1])
+        for (let k = 0; k < 6; k++) {
+          b.set(1, fixed(k & 1 ? 0xf0f0ea : 0xc22a20), 0);
+          const z = -w + 0.2 + (k * (2 * w - 0.4)) / 6;
+          b.box(s * (h + 0.02) - 0.02, s * (h + 0.02) + 0.02, 0.8, 1.0, z, z + (2 * w - 0.4) / 6);
+        }
+    },
+  );
+}
+
 /** Škoda 52T section: red skirt, tall windows, white upper body (short cab noses: 6.3 m sections). */
 export function tram52Shape(l: KindLook): THREE.BufferGeometry {
   return railShape(

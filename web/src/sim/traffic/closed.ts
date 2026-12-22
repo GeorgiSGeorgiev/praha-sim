@@ -2,15 +2,18 @@
 // links, and the cars that meet one. No car turns into a closed link while it has another way on
 // (window.ts `dead`); cars already on one stop short of the closed stretch and, after a few seconds
 // standing, turn round onto the reverse link where there is room (an animated U-turn, never a jump).
-// Only on wide streets (mayTurn): on a narrow or one-way street there is no way back: they wait and,
-// held long, dissolve as stuck cars do.
-import { CLOSE_CAR } from '../closures';
+// Only on wide streets (mayTurn): on a narrow or one-way street there is no way back: they are waved
+// through where there is a second lane, or wait (patient.ts).
+import { CLOSE_CAR, REASON } from '../closures';
 import { bandStretches } from '../closure-map';
 import { EDGE_BRIDGE, EDGE_TRAM, EDGE_TUNNEL, type NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { isUnitKind } from '../kinds';
 import { LANE_W, linkPoint, type Links } from './links';
+import type { Junctions } from './junctions';
 import type { Parking } from './parking';
+import { Patient } from './patient';
+import { leadIn } from './lead-in';
 import { WHY_AHEAD, WHY_CAR, WHY_CLOSED, WHY_LEADER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { IDM } from './idm';
@@ -30,8 +33,10 @@ const UTURN_WIDTH_M = 9;
 const NO_UTURN = EDGE_BRIDGE | EDGE_TUNNEL | EDGE_TRAM;
 /** A longer vehicle never turns round in the street (m). */
 const UTURN_LEN_M = 6;
-/** On a one-way or narrow street, after standing this long (s) the police wave it back out (estimate). */
+/** At a long closure (water, a repair) where a car cannot turn round it is waved back out after standing this long (s; estimate). */
 const WAVE_BACK_S = 45;
+/** At a closed street with a second lane the police wave a car through after this long (s; estimate). */
+const WAVE_THRU_S = 15;
 /** A U-turn in view takes this long (s; a three-point turn on a narrow street). */
 const UTURN_S = 7;
 /**
@@ -55,6 +60,15 @@ export class ClosedLinks {
   private readonly tStop: Float32Array;
   private readonly tUntil: Float32Array;
   private readonly closedList: number[] = [];
+  /** Links whose every way on is closed (window.ts `dead` bit 8), and what closed a link: 0 a fire or a crash, 1 the police, 2 something long (water, a repair, a march). */
+  private readonly backList: number[] = [];
+  private readonly long: Uint8Array;
+  /** Per link, 1: its closed stretch must be free of parked cars (a dig, a race, a rally; parked-flood.ts). */
+  readonly bare: Uint8Array;
+  /** Bumped with every remap. */
+  maps = 0;
+  /** Cars held up at a closure or behind a unit (patient.ts). */
+  readonly patient: Patient;
   private rev = -1;
   /** Per vehicle index: seconds into its U-turn (-1: none), its length, start pose and end. */
   readonly turnT: Float32Array;
@@ -74,7 +88,11 @@ export class ClosedLinks {
     private readonly net: NetworkData,
     private readonly L: Links,
     capacity: number,
+    private readonly J: Junctions | null = null,
   ) {
+    this.long = new Uint8Array(L.n);
+    this.bare = new Uint8Array(L.n);
+    this.patient = new Patient(capacity);
     this.b0 = new Float32Array(L.n).fill(Infinity);
     this.b1 = new Float32Array(L.n).fill(-Infinity);
     this.tStop = new Float32Array(L.n).fill(Infinity);
@@ -92,9 +110,10 @@ export class ClosedLinks {
    * Where a vehicle at s on link l must stop for a closure (m along l), or Infinity. Inside the
    * stretch it drives out; past it nothing holds it.
    */
-  stopAt(l: number, s: number, t: number): number {
+  stopAt(l: number, s: number, t: number, i = -1): number {
     let at = Infinity;
     const b0 = this.b0[l]!;
+    if (i >= 0 && this.patient.thru[i] === l) return at;
     if (b0 !== Infinity && s <= b0 - CLOSED_STOP_M + 0.5) at = b0 - CLOSED_STOP_M;
     if (this.tUntil[l]! > t && s <= this.tStop[l]! + 0.5) at = Math.min(at, this.tStop[l]!);
     return at;
@@ -109,24 +128,40 @@ export class ClosedLinks {
     return this.b0[n]! <= CLOSED_STOP_M + 1;
   }
 
+  /**
+   * At s on link l a car was caught inside a stretch that must be cleared (a dig, a race, a rally): it
+   * drives on out of it, also where the next link is closed too (a car stood in the pit, 2026-12-22).
+   */
+  caughtIn(l: number, s: number): boolean {
+    return this.bare[l] === 1 && s > this.b0[l]! - CLOSED_STOP_M + 0.5;
+  }
+
   /** Maps the world's closures to link stretches when they changed; cars about to turn in choose again. */
   sync(w: SimWorld, V: Vehicles, win: TrafficWindow): void {
     const C = w.closures;
     if (C.rev === this.rev) return;
     this.rev = C.rev;
+    this.maps++;
     const L = this.L;
     for (const l of this.closedList) {
       this.b0[l] = Infinity;
       this.b1[l] = -Infinity;
       win.block(l, false);
+      this.long[l] = this.bare[l] = 0;
     }
-    this.closedList.length = 0;
+    for (const l of this.backList) win.blockWay(l, false);
+    this.closedList.length = this.backList.length = 0;
     for (const c of C.list) {
       if (!(c.modes & CLOSE_CAR)) continue;
+      this.sort =
+        c.reason === REASON.fire || c.reason === REASON.crash ? 0 : c.reason === REASON.police ? 1 : 2;
+      this.clears =
+        c.reason === REASON.waterMain || c.reason === REASON.marathon || c.reason === REASON.demonstration;
       if (c.link >= 0) this.mark(c.link, c.s0, c.s1);
       else bandStretches(this.net, this.L, c.line, c.hw, this.pt, this.markB);
     }
     for (const l of this.closedList) win.block(l, true);
+    leadIn(this.net, this.L, this.J, win, this.closedList, this.backList);
     this.closedLinks = this.closedList.length;
     // vehicles about to turn into a closed link choose again (unless already driving into the junction)
     for (let i = 0; i < V.n; i++) {
@@ -134,17 +169,21 @@ export class ClosedLinks {
       const toEnd = L.length[V.link[i]!]! - V.s[i]!;
       const n = V.next[i]!;
       // (also a car standing at the stop line: it can still take another way)
-      if (n >= 0 && this.b0[n] !== Infinity && (toEnd > 25 || V.v[i]! < 1)) {
+      if (n >= 0 && (this.b0[n] !== Infinity || win.dead[n]! & 8) && (toEnd > 25 || V.v[i]! < 1)) {
         V.next[i] = -1;
         V.next2[i] = V.next3[i] = -1;
       } else if (V.next2[i]! >= 0 && this.b0[V.next2[i]!] !== Infinity) V.next2[i] = V.next3[i] = -1;
     }
   }
 
+  private sort = 0;
+  private clears = false;
   private readonly markB = (l: number, s0: number, s1: number): void => this.mark(l, s0, s1);
 
   private mark(l: number, s0: number, s1: number): void {
     if (this.b0[l] === Infinity) this.closedList.push(l);
+    if (this.clears) this.bare[l] = 1;
+    this.long[l] = Math.max(this.long[l]!, this.sort);
     this.b0[l] = Math.min(this.b0[l]!, Math.max(0, s0));
     this.b1[l] = Math.max(this.b1[l]!, Math.min(this.L.length[l]!, s1));
   }
@@ -172,6 +211,7 @@ export class ClosedLinks {
     t: number,
     remove: (i: number, fade: boolean) => void,
   ): void {
+    this.patient.tick(w, V, remove);
     // (cars behind a standing unit are looked for every 10th tick even with nothing closed)
     if (!this.closedList.length && !this.anyTurning && w.tick % 10 !== 0) return;
     const L = this.L;
@@ -209,11 +249,26 @@ export class ClosedLinks {
       if (V.hold[i] !== Infinity || isUnitKind(k)) continue;
       const r = l ^ 1;
       if (r >= L.n || !this.mayTurn(l, V.len[i]!)) {
-        // one-way or narrow: no way back to turn into; after WAVE_BACK_S the police wave it back out of the
-        // street (it reverses away, drawn as a fade: the network has no reverse lane to put it on)
-        if (V.stopT[i]! >= WAVE_BACK_S) {
-          remove(i, true);
-          this.wavedBack++;
+        // one-way or narrow: no way back to turn into. With a second lane it is waved through, round the
+        // units; else it waits for the street to open (patient.ts). Only at a long closure (water, a repair) it still leaves
+        // by itself (drawn as a fade: the network has no reverse lane to back out on)
+        const at = this.b0[l] !== Infinity ? l : n;
+        if (at >= 0 && this.long[at] === 2) {
+          if (V.stopT[i]! >= WAVE_BACK_S) {
+            remove(i, true);
+            this.wavedBack++;
+          }
+        } else if (
+          atClosure &&
+          at >= 0 &&
+          !this.long[at] &&
+          V.stopT[i]! >= WAVE_THRU_S &&
+          this.patient.thru[i] !== at
+        ) {
+          if (L.lanes[at]! + (L.valid[at ^ 1] ? L.lanes[at ^ 1]! : 0) >= 2) {
+            this.patient.thru[i] = at;
+            this.patient.waved++;
+          }
         }
         continue;
       }
@@ -358,5 +413,6 @@ export class ClosedLinks {
   /** A removed vehicle's turn is dropped (the index may be reused). */
   forget(i: number): void {
     this.turnT[i] = -1;
+    this.patient.forget(i);
   }
 }

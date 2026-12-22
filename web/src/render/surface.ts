@@ -22,6 +22,7 @@ for (const k of [
   KIND.tramHead,
   KIND.tramTail,
   KIND.tramT3,
+  KIND.tramTow,
   KIND.tram52Head,
   KIND.tram52,
   KIND.tram52Tail,

@@ -1,0 +1,72 @@
+// Cars held up by a closed street or by a unit standing in it (user 2026-12-22: "I saw the trapped car
+// just disappear. I'm not sure this is the best way to handle the situation"). Where there was no room to
+// turn round, such a car used to dissolve in front of the viewer after 45 s. Now, as in a real street:
+// - where the closed street has a second lane, the police wave the cars caught at its end through, and they
+//   go round the standing units one by one (overtake.ts);
+// - a car boxed in with no room to pass waits, engine off, until the units leave, and drives on;
+// - only one nobody sees is taken away.
+import { isUnitKind } from '../kinds';
+import type { SimWorld } from '../world';
+import type { Vehicles } from './vehicles';
+import { WHY_CLOSED } from './vehicles';
+
+const EVERY = 5;
+/** A waiting car out of view leaves after this long (s). */
+const UNSEEN_LEAVE_S = 45;
+
+export class Patient {
+  /** Per vehicle: it waits for a closure or a standing unit, itself or behind others that do. */
+  readonly on: Uint8Array;
+  /** Per vehicle: the police wave it through the closed stretch of this link (-1: none). */
+  readonly thru: Int32Array;
+  private bySlot = new Int32Array(0);
+  /** Cars waiting now, waved through and gone unseen (stats). */
+  waiting = 0;
+  waved = 0;
+  left = 0;
+
+  constructor(capacity: number) {
+    this.on = new Uint8Array(capacity);
+    this.thru = new Int32Array(capacity).fill(-1);
+  }
+
+  /** Whether agent slot s is a unit that stands at a scene, or a crashed car. */
+  private unitStands(w: SimWorld, V: Vehicles, s: number): boolean {
+    const j = this.bySlot[s]!;
+    if (j < 0 || (!isUnitKind(w.agents.kind[s]!) && !V.crash[j])) return false;
+    return V.hold[j] !== Infinity;
+  }
+
+  /** Marks the waiting cars; their fail-safe timers rest, and unseen ones go. */
+  tick(w: SimWorld, V: Vehicles, remove: (i: number, fade: boolean) => void): void {
+    if (w.tick % EVERY !== 0) return;
+    if (this.bySlot.length < w.agents.capacity) this.bySlot = new Int32Array(w.agents.capacity);
+    const by = this.bySlot.fill(-1);
+    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.slot[i]! >= 0) by[V.slot[i]!] = i;
+    this.waiting = 0;
+    for (let i = 0; i < V.n; i++) {
+      const was = this.on[i]!;
+      this.on[i] = 0;
+      if (!V.alive[i] || V.stopT[i]! < 2 || isUnitKind(V.kind[i]!) || V.hold[i] !== Infinity) continue;
+      const s = V.whySlot[i]!;
+      // (behind another waiting car: known from this pass or the last one)
+      const j = s >= 0 ? by[s]! : -1;
+      if (!(V.why[i] === WHY_CLOSED || (s >= 0 && (this.unitStands(w, V, s) || (j >= 0 && this.on[j])))))
+        continue;
+      this.on[i] = 1;
+      this.waiting++;
+      V.wait[i] = 0;
+      if (!was || V.stopT[i]! < UNSEEN_LEAVE_S || V.keep[i]) continue;
+      const o = V.slot[i]! * 4;
+      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) {
+        this.left++;
+        remove(i, false);
+      }
+    }
+  }
+
+  forget(i: number): void {
+    this.on[i] = 0;
+    this.thru[i] = -1;
+  }
+}

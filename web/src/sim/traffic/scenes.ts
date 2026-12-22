@@ -3,11 +3,10 @@
 // (routes.ts) from the edge of the sensed area on the side of their base (a police station or a tow
 // pound from logistics.json); they are sent so they arrive when a unit from that base would. A scene
 // nobody can see runs on its timers alone, with no unit vehicles. Crash: the lane is blocked and the
-// link closed to new traffic (window.close) until the police have secured it (the cars are pushed to
-// the kerb), then the tow truck loads them. Stop: the police check the lorry, then both drive on.
+// link closed to new traffic (window.close) until both cars are gone; the police secure it (the crash is
+// recorded), then a tow truck takes one car away and a second one the other (load.ts). Stop: the police check the lorry, then both drive on.
 // All times are agent seconds; response and work times are estimates.
-import { KIND, laneLength } from '../kinds';
-import { FLAG_SOURCE } from '../protocol';
+import { KIND } from '../kinds';
 import type { SimWorld } from '../world';
 import { type Links } from './links';
 import { Routes, type Router } from './routes';
@@ -17,11 +16,22 @@ import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
 import { STAND_NEAR_M, standLat, standOn } from './stands';
-import { ladders, planUnit, setKind, SPAWN_S_M, standIn, TRAFFIC_FACTOR, type UnitCtx } from './scene-units';
+import {
+  ladders,
+  planUnit,
+  sendUnit,
+  setKind,
+  SPAWN_S_M,
+  standIn,
+  TRAFFIC_FACTOR,
+  type UnitCtx,
+} from './scene-units';
 import { Dispatch, SERVICE } from '../emergency/dispatch';
 import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
-import { finish, secure } from './scene-end';
+import { finish } from './scene-end';
+import { Loads, towSite } from './load';
+import { backing, crashIn, crashStand, patrol, SECURE_S, stepCrash, stuckOnWay } from './scene-crash';
 import {
   SCENE_CALL,
   SCENE_CRASH,
@@ -34,23 +44,27 @@ import {
 
 export { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Base, type Scene, type Site, type Unit };
 
-/** Dispatch to departure (s), and the drive speed for timing a unit sent from the edge (estimates). */
-/** A unit entering from a hidden link tries this much further back each time its spot is taken (m). */
-const SEND_BACK_M = 15;
-const SEEN_BACK_M = 45;
+/** Dispatch to departure (s; estimates). */
 const POLICE_DISPATCH_S = 90;
-const TOW_DISPATCH_S = 600;
+const TOW_DISPATCH_S = [90, 150] as const;
+/**
+ * At a crash the nearest unit out on the streets comes when a post is further than this (s after the crash;
+ * short, so the whole of it can be watched: from the real pounds a tow truck took up to 16 min). Estimates.
+ */
+const POLICE_BY_S = 110;
+const TOW_BY_S = [170, 240] as const;
 /** Units per post (estimates): police cars per station, tow trucks per pound. */
 const POLICE_UNITS = 2;
 const TOW_UNITS = 2;
-/** Police on site to the cars pushed to the kerb; tow on site to loaded; lorry check (estimates). */
-const SECURE_S = 120;
-const LOAD_S = 420;
+/** A tow truck's work; lorry check (short, to be watched; estimates). */
+const LOAD_S = 40;
 const CHECK_S = 240;
 /** Without a base in the data: a unit arrives this long after dispatch. */
 const DEFAULT_ARRIVE_S = 600;
 /** A unit stops this far behind the scene's point (its front). */
 const STOP_BEHIND_M = 12;
+/** A unit nothing brings to a crash (the police on foot, a tow truck) counts as there this late (s). */
+const GIVE_UP_S = [45, 240] as const;
 /** A unit held up this close (m) to the scene works from there after STUCK_NEAR_S (s); one within ARRIVE_M counts after STUCK_FAR_S. */
 const NEAR_M = 40;
 const STUCK_NEAR_S = 8;
@@ -60,6 +74,8 @@ const STUCK_FAR_S = 60;
 export class Scenes implements UnitCtx {
   readonly list: Scene[] = [];
   readonly routes: Routes;
+  /** Crashed cars on tow trucks. */
+  readonly loads = new Loads();
   private nextId = 1;
   /** Police stations and tow pounds: posts the units are dispatched from by travel time. */
   set police(b: Base[]) {
@@ -105,7 +121,6 @@ export class Scenes implements UnitCtx {
       slots: vis.map((j) => V.slot[j]!),
       ids: vis.map((j) => w.agents.id[V.slot[j]!]!),
       vis: vis.slice(),
-      aside: [],
       units: [],
       secured: false,
       done: NaN,
@@ -114,8 +129,12 @@ export class Scenes implements UnitCtx {
     };
     for (const j of vis) V.hold[j] = V.s[j]!;
     this.units(sc, KIND.police, SERVICE.police, POLICE_DISPATCH_S, t, type === SCENE_CRASH, SECURE_S);
+    if (type === SCENE_CRASH) patrol(sc, t + POLICE_BY_S);
     if (type === SCENE_CRASH) {
-      this.units(sc, KIND.tow, SERVICE.tow, TOW_DISPATCH_S, t, false, LOAD_S);
+      for (let k = 0; k < 2; k++) {
+        this.units(sc, KIND.tow, SERVICE.tow, TOW_DISPATCH_S[k]!, t, false, LOAD_S, towSite(this.L, sc));
+        patrol(sc, t + TOW_BY_S[k]!);
+      }
       win.close(sc.l, true);
       this.reroute(V, sc.l);
       // one lane this way: the street is shut here, and the cars queued behind turn round (closed.ts)
@@ -124,6 +143,10 @@ export class Scenes implements UnitCtx {
         for (const j of vis) if (V.link[j] === sc.l) rear = Math.min(rear, V.s[j]! - V.len[j]!);
         sc.closure = w.closures.addLink(REASON.crash, sc.l, rear - 1, sc.s + 1, t);
       }
+      // a head-on crash blocks the other side too
+      for (const j of vis)
+        if (V.link[j] !== sc.l && this.L.lanes[V.link[j]!]! - carLane0(this.net, this.L, V.link[j]!) <= 1)
+          sc.closure2 = w.closures.addLink(REASON.crash, V.link[j]!, V.s[j]! - V.len[j]! - 1, V.s[j]! + 1, t);
     }
     this.list.push(sc);
     this.opened++;
@@ -143,7 +166,6 @@ export class Scenes implements UnitCtx {
       slots: [],
       ids: [],
       vis: [],
-      aside: [],
       units: [],
       secured: false,
       done: NaN,
@@ -210,6 +232,7 @@ export class Scenes implements UnitCtx {
         this.list.splice(k, 1);
       }
     }
+    this.loads.tick(w, w.dt);
   }
 
   /** One scene's tick; true when it is over. */
@@ -246,13 +269,7 @@ export class Scenes implements UnitCtx {
       }
       return false;
     }
-    if (!sc.secured && police.arrived + SECURE_S <= t) secure(this, w, V, win, sc);
-    const tow = sc.units[1]!;
-    if (sc.secured && tow.arrived + LOAD_S <= t) {
-      sc.done = t;
-      return true;
-    }
-    return false;
+    return stepCrash(this, w, V, sc, this.loads, t);
   }
 
   private unit(
@@ -266,6 +283,7 @@ export class Scenes implements UnitCtx {
     seen: boolean,
   ): void {
     const to = u.site ?? sc;
+    if (u.gone) return;
     if (u.vi >= 0) {
       if (!V.alive[u.vi] || V.slot[u.vi] !== u.slot) {
         // its vehicle was lost on the way (removed by the window): it gets there on its timer
@@ -276,13 +294,31 @@ export class Scenes implements UnitCtx {
       }
       // at a call it stops at its own stand, from either side (stands.ts); at a crash behind the wreck,
       // once it gets onto the scene's link (a queue may keep it back)
-      if (V.hold[u.vi] === Infinity) {
+      // (asked again until it stands there: another unit may have stopped short of its own stand)
+      const coming = sc.type === SCENE_CALL && Number.isNaN(u.arrived) && V.v[u.vi]! > 0.3;
+      if (V.hold[u.vi] === Infinity || coming) {
         const l = V.link[u.vi]!;
         const call = sc.type === SCENE_CALL;
-        const at = call ? standOn(this.L, to, u, l, V.len[u.vi]!) : l === sc.l ? sc.s - STOP_BEHIND_M : NaN;
+        const at = call
+          ? standOn(this.L, V, to, sc.units, u, l, V.len[u.vi]!)
+          : sc.type === SCENE_CRASH
+            ? crashStand(V, this.L, sc, u, l)
+            : l === sc.l
+              ? sc.s - STOP_BEHIND_M
+              : NaN;
         if (V.s[u.vi]! >= at - STAND_NEAR_M) {
           V.hold[u.vi] = Math.max(V.s[u.vi]!, at);
           if (call) V.standLat[u.vi] = standLat(this.L, to, l);
+        }
+      }
+      if (sc.type === SCENE_CRASH) {
+        if (backing(V, u, w.dt)) return;
+        // held up on its way: it is taken off the street and comes another way (below)
+        if (stuckOnWay(w, V, u, t)) {
+          this.drop?.(u.vi, true);
+          u.vi = -1;
+          u.route = null;
+          return;
         }
       }
       this.reached(w, V, sc, to, u, t);
@@ -292,7 +328,7 @@ export class Scenes implements UnitCtx {
       // on site but not drawn (it arrived unseen, or the window dropped it): it fades in at its stand
       // once the scene can be seen; the engines at a fire spray only from a drawn unit
       if (seen && sc.type === SCENE_CALL && w.tick % 10 === 0) {
-        standIn(this, w, V, win, owner, to, u);
+        standIn(this, w, V, win, owner, to, sc.units, u);
         if (u.vi >= 0 && u.kind === KIND.ladder) {
           setKind(w, V, u.vi, KIND.ladderUp);
           u.raiseT = t;
@@ -302,12 +338,19 @@ export class Scenes implements UnitCtx {
     }
     if (!u.planned && seen) planUnit(this, w, to, u, t);
     if (u.route && seen && t >= u.sendAt && t < u.due + 60) {
-      if (this.send(w, V, win, owner, u)) return;
+      if (sendUnit(this, w, V, win, owner, u)) return;
     }
     if (t >= u.due && (!u.route || !seen || t >= u.due + 60)) {
+      if (seen && sc.type === SCENE_CRASH) {
+        // (a truck waits for the police, and for the one before it to have left)
+        const early = u.kind === KIND.tow && !sc.secured;
+        if (early || w.tick % 5 !== 0) return;
+        if (crashIn(this, w, V, win, owner, sc, u) || t < u.due + GIVE_UP_S[u.kind === KIND.tow ? 1 : 0]!)
+          return;
+      }
       // due without a vehicle (lost on the way, or never sent): where the scene can be seen it fades in
       // at its stand, so a fire is never fought by engines nobody sees (M6b Part 4b: no jets, no ladder)
-      if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, to, u);
+      if (seen && sc.type === SCENE_CALL) standIn(this, w, V, win, owner, to, sc.units, u);
       this.arrive(sc, u, t);
       if (u.vi >= 0 && u.kind === KIND.ladder) {
         setKind(w, V, u.vi, KIND.ladderUp);
@@ -330,71 +373,25 @@ export class Scenes implements UnitCtx {
     const o = u.slot * 4;
     const d = Math.hypot(w.agents.pos[o]! - to.x, w.agents.pos[o + 2]! - to.z);
     const stopped = V.stopT[i]!;
-    const there = V.hold[i]! - V.s[i]! < 2 || (d < NEAR_M && stopped > STUCK_NEAR_S);
+    // (a tow truck lifts nothing from afar: it is there when it stands at the wreck, else see stuckOnWay)
+    const tow = u.kind === KIND.tow;
+    const there = V.hold[i]! - V.s[i]! < 2 || (!tow && d < NEAR_M && stopped > STUCK_NEAR_S);
     if (there) {
       if (V.hold[i] === Infinity) V.hold[i] = V.s[i]!;
       V.blue[i] = 0; // on site: nothing needs to make way any more
+      // (in its lane: it came down the middle, and a tow truck could not get past it)
+      if (sc.type === SCENE_CRASH) V.standLat[i] = this.L.offset0[V.link[i]!]!;
       // a ladder truck at a fire raises its ladder (drawn as another kind; the same size)
       if (raise) {
         setKind(w, V, i, KIND.ladderUp);
         u.raiseT = t;
       }
-    } else if (!(d < ARRIVE_M && stopped > STUCK_FAR_S)) return;
+    } else if (tow || !(d < ARRIVE_M && stopped > STUCK_FAR_S)) return;
     if (Number.isNaN(u.arrived)) this.arrive(sc, u, t);
-  }
-
-  /** Ordinary cars standing where a unit sets off, out of view, are taken away (silently: nobody sees it). */
-  private clearStart(w: SimWorld, V: Vehicles, l: number, lane: number, s: number, len: number): void {
-    const key = this.L.laneBase[l]! + lane;
-    for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
-      const j = V.order[q]!;
-      if (!V.alive[j] || V.keep[j] || V.link[j] !== l) continue;
-      if (Math.abs(V.s[j]! - s) > len + 10) continue; // (roomAt's need)
-      const o = V.slot[j]! * 4;
-      if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) this.drop?.(j, false);
-    }
   }
 
   /** Removes a vehicle (set by the traffic system). */
   drop: ((i: number, fade: boolean) => void) | null = null;
-
-  /** Spawns the unit's vehicle at the start of its route; false when the lane has no room yet. */
-  private send(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, u: Unit): boolean {
-    const l = u.route![0]!;
-    const L = this.L;
-    const lane = carLane0(this.net, L, l);
-    const len = laneLength(u.kind);
-    let s = Math.min(Math.max(u.startS, len), L.length[l]!);
-    // further back along its first link when that spot is queued (a station door by a junction: the
-    // cars waiting there kept a police car in until it was due, and it arrived unseen); out of a
-    // door it fades in at most SEEN_BACK_M from it
-    const s0 = s;
-    while (!win.roomAt(V, l, lane, s, len, 8)) {
-      if (s - SEND_BACK_M < len || (u.startSeen && s0 - s + SEND_BACK_M > SEEN_BACK_M)) {
-        if (u.blue && !u.startSeen) this.clearStart(w, V, l, lane, s0, len);
-        return false;
-      }
-      s -= SEND_BACK_M;
-    }
-    // out of its station's door (fading in where it can be seen), or in from a hidden link
-    let vi = win.spawnAt(w, V, owner, u.kind, l, lane, s, u.startSeen ? 0 : 6, u.startSeen ? FLAG_SOURCE : 0);
-    // a full pool never keeps a unit in: an ordinary car out of view makes room (traffic/index.ts)
-    const vj =
-      vi < 0 && this.makeRoom?.(w)
-        ? win.spawnAt(w, V, owner, u.kind, l, lane, s, u.startSeen ? 0 : 6, u.startSeen ? FLAG_SOURCE : 0)
-        : vi;
-    if (vj < 0) return false;
-    vi = vj;
-    u.vi = vi;
-    u.slot = V.slot[vi]!;
-    V.v0f[vi] = 1.2;
-    V.blue[vi] = u.blue ? 1 : 0;
-    V.keep[vi] = 1; // on a call: the window never drops it at its edge (cleared when it drives on)
-    this.routes.set(u.slot, u.route);
-    win.routes = this.routes;
-    this.unitsSent++;
-    return true;
-  }
 
   private arrive(sc: Scene, u: Unit, t: number): void {
     u.arrived = t;

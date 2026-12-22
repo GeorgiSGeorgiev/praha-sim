@@ -21,6 +21,8 @@ export const KIND = {
   tramTail: 42,
   // Tatra T3: one 14 m car (cab at the front, a rounded rear end), alone or as a coupled pair
   tramT3: 43,
+  /** A short service tram with a tow hook, for a broken-down one (transit/recovery.ts). */
+  tramTow: 44,
   // Škoda 52T ForCity Plus: five short sections (head, three middles, tail)
   tram52Head: 47,
   tram52: 48,
@@ -106,6 +108,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.tram]: look(10.3, 2.46, 3.45, 0xc8382d), // one section of a 31 m 15T (three sections)
   // tram_fleet.yaml: T3 14.0 × 2.5 × 3.05 m; 52T 31.99 m in five sections (equal split, estimate)
   [KIND.tramT3]: look(14.0, 2.5, 3.05, 0xc8382d),
+  [KIND.tramTow]: look(9.5, 2.5, 3.05, 0xe2a01e), // yellow service livery and size: estimates
   [KIND.tram52]: look(6.3, 2.5, 3.6, 0xc8382d),
   [KIND.metro]: look(19.2, 2.7, 3.6, 0xb8c0c4),
   [KIND.train]: look(26.4, 2.8, 4.6, 0x1f5aa6), // double-deck suburban unit, blue

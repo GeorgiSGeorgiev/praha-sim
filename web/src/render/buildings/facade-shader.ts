@@ -36,6 +36,8 @@ varying vec4 vEdge; // role | corner << 3, bays, ground-floor type, entrance bay
 varying float vEdgeLen;
 varying float vKind;
 varying vec2 vUV;
+uniform vec4 uOutage[MAX_OUTAGES]; // power outages: x, z, radius, how dark
+varying float vPower; // 1 the power is on, 0 out
 varying float vFresnel; // 1 - |cos| of the view angle: glass reflects the sky at grazing angles
 `;
 
@@ -66,6 +68,9 @@ vKind = float(kind);
 vUV = aFacade;
 vec3 facWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vFresnel = 1.0 - abs(dot(normalize(objectNormal), normalize(cameraPosition - facWp)));
+vPower = 1.0;
+for (int i = 0; i < MAX_OUTAGES; i++)
+  vPower *= 1.0 - uOutage[i].w * (1.0 - smoothstep(uOutage[i].z - 12.0, uOutage[i].z + 12.0, distance(facWp.xz, uOutage[i].xy)));
 bool hasFacade = r2.x > 0.5 && (r6.x + r6.y + r6.z) > 0.5;
 if (hasFacade) base = (kind == 1 || kind == 3) ? vec3(r7.z, r7.w, r8.x) / 255.0 : r6.xyz / 255.0;
 `;
@@ -117,6 +122,7 @@ varying vec4 vEdge;
 varying float vEdgeLen;
 varying float vKind;
 varying vec2 vUV;
+varying float vPower;
 varying float vFresnel;
 
 // window glass: dark interior plus a sky reflection that grows towards grazing view angles
@@ -156,7 +162,7 @@ ${GROUND_FRAGMENT}
 vec3 facTower(vec3 wall, float y, vec2 fw, float pix, float pixMax, out vec3 glow) {
   vec3 dark = facReflect(vec3(0.07, 0.08, 0.09), 0.6);
   vec3 avg = mix(wall, dark, 0.05);
-  glow = vec3(1.0, 0.76, 0.42) * (0.02 * uNight);
+  glow = vec3(1.0, 0.76, 0.42) * (0.02 * (uNight * vPower));
   float detail = (1.0 - smoothstep(0.35, 1.1, pix)) * (1.0 - smoothstep(1.6, 2.5, pixMax));
   if (detail <= 0.0) return avg;
   float cols = max(1.0, floor(vEdgeLen / 6.0 + 0.5));
@@ -171,7 +177,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   glow = vec3(0.0);
   int kind = int(vKind + 0.5);
   if (kind >= 4) { // LOD0 kit pieces: flat colour; dormer glass lights up at night
-    if (kind == 8 && uLens < 0.5) glow = vec3(1.0, 0.76, 0.42) * (0.5 * uNight * step(0.6, facHash(floor(vUV.xyx * 0.7))));
+    if (kind == 8 && uLens < 0.5) glow = vec3(1.0, 0.76, 0.42) * (0.5 * (uNight * vPower) * step(0.6, facHash(floor(vUV.xyx * 0.7))));
     return wall;
   }
   if (uFacade < 0.5 || uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
@@ -197,7 +203,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   if (pix > 1.1 || pixMax > 2.5) { // far, or so oblique that floor bands would be sub-pixel anyway
     // far away: average wall and glass colour only (the detailed path fades to the same value)
     float g = facGlass(shape);
-    glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * uNight);
+    glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * (uNight * vPower));
     if (streetGround) return groundAvg;
     return mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
@@ -296,11 +302,12 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   glass = facReflect(glass, shape == 8 ? 1.4 : 1.0);
   col = mix(col, glass, win);
 
-  float lit = step(h, 0.36) * uNight;
+  // in an outage a candle or a torch behind a window here and there
+  float lit = step(h, mix(0.012, 0.36, vPower)) * uNight * mix(0.1, 1.0, vPower);
   glow = win * lit * vec3(1.0, 0.76, 0.42) * 0.7;
   float gr = facGlass(shape);
   vec3 avg = mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
-  glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * uNight), glow, detail);
+  glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * (uNight * vPower)), glow, detail);
   return mix(avg, col, detail);
 }
 `;

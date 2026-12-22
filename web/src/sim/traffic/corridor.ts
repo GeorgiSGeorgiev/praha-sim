@@ -8,6 +8,7 @@
 // search skips them. One that has crossed its stop line clears the junction first
 // (they crept through it, and the blue vehicle waited for the box). Once it is past, they are no longer marked and ease back into their lanes.
 import type { NetworkData } from '../data/network';
+import { KIND } from '../kinds';
 import type { SimWorld } from '../world';
 import { LANE_W, type Links } from './links';
 import type { Routes } from './routes';
@@ -50,14 +51,17 @@ export class Corridor {
     this.over = new Overtake(net, L, capacity);
   }
 
-  tick(w: SimWorld, V: Vehicles, routes: Routes | null): void {
+  tick(w: SimWorld, V: Vehicles, routes: Routes | null, patient: Uint8Array | null = null): void {
     this.marked = 0;
     this.blues = 0;
     const calls = w.calls;
     calls.blueN = 0;
     for (let b = 0; b < V.n; b++) {
       if (!V.alive[b] || !V.blue[b]) {
-        this.over.forget(V, b);
+        // a car held up behind a standing unit goes round it like a unit does (patient.ts), and so does a tow truck
+        if (V.alive[b] && (V.over[b] || patient?.[b] || V.kind[b] === KIND.tow))
+          V.shift[b] = this.over.tick(w, V, b);
+        else this.over.forget(V, b);
         continue;
       }
       this.blues++;

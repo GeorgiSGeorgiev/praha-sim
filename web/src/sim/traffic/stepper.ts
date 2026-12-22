@@ -157,6 +157,8 @@ export class Stepper {
       const i = o[r]!;
       if (!V.alive[i]) continue;
       // turning round at a closure (closed.ts): it stands in its lane until the turn is done
+      // in a crash: impact.ts moves it, then it stands
+      if (V.crash[i]) continue;
       if (c.closed.turnT[i]! >= 0) {
         V.v[i] = 0;
         continue;
@@ -259,11 +261,18 @@ export class Stepper {
       }
       // short of a closed stretch of its link, or of a car turning round across it (closed.ts);
       // units on a call drive into the closed street to their scene
-      let cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t);
+      let cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t, i);
       // ... and short of the end of its link when the next one is closed from its start (it chooses
       // again there and, with no other way on, turns round: closed.ts)
       const nx = V.next[i]!;
-      if (cs === Infinity && nx >= 0 && !isUnitKind(V.kind[i]!) && c.closed.closedAtStart(nx)) {
+      if (
+        cs === Infinity &&
+        nx >= 0 &&
+        !isUnitKind(V.kind[i]!) &&
+        c.closed.closedAtStart(nx) &&
+        !c.closed.caughtIn(l, V.s[i]!) &&
+        c.closed.patient.thru[i] !== nx
+      ) {
         const at = Math.max(L.length[l]! - NEXT_BACK_M, 0);
         if (V.s[i]! <= at + 0.5) cs = at;
       }

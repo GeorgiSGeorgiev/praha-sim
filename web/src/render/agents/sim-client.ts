@@ -31,6 +31,9 @@ interface Frame {
 /** A draped agent moving more than this in one tick (m, |dx| + |dz|) is not interpolated. */
 const DRAPE_STEP_M = 20;
 
+/** Heights below this are metres over the street, not the network's (Prague lies above 170 m). */
+const LIFT_MAX_M = 10;
+
 export class SimClient {
   private readonly worker: Worker;
   capacity = 0;
@@ -190,10 +193,11 @@ export class SimClient {
         // (Vyšehrad, user 2026-12-21). The known height is the track's by the mouth or the deck's end.
         const y0 = pp[o + 1]!;
         const y1 = cp[o + 1]!;
-        if ((y0 === 0) !== (y1 === 0)) {
+        // (a car lifted off the street: metres over it, protocol FLAG_WRECK)
+        if ((y0 === 0) !== (y1 === 0) && Math.max(y0, y1) > LIFT_MAX_M) {
           this.pos[o + 1] = y0 === 0 ? y1 : y0;
           this.flags[s] = f & ~FLAG_DRAPE;
-        } else this.pos[o + 1] = y0 === 0 ? 0 : y0 + (y1 - y0) * a;
+        } else this.pos[o + 1] = y0 + (y1 - y0) * a;
         this.pos[o + 2] = pp[o + 2]! + (cp[o + 2]! - pp[o + 2]!) * a;
         this.pos[o + 3] = lerpAngle(pp[o + 3]!, cp[o + 3]!, a);
       } else {

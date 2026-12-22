@@ -100,6 +100,11 @@ export class SimCore {
           { laneArrows?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.laneArrows?.() ?? null }];
       }
+      if (msg.what.startsWith('course:')) {
+        const ev = this.systems.find((s) => s.name === 'cityEvents') as
+          { course?: (w: SimWorld, id: number) => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: ev?.course?.(w, Number(msg.what.slice(7))) ?? null }];
+      }
       if (msg.what === 'bodies') return [{ t: 'query', id: msg.id, result: vehicleBodies(w) }];
       if (msg.what.startsWith('links-near:')) {
         const tr = this.systems.find((s) => s.name === 'traffic') as

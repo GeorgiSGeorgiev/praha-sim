@@ -11,6 +11,8 @@ import {
   FLAG_BLINK_L,
   FLAG_BLINK_R,
   FLAG_DAMAGED,
+  FLAG_JUMP,
+  FLAG_WRECK,
   FLAG_DRAPE,
   FLAG_PARKED,
   FLAG_UNDERGROUND,
@@ -25,7 +27,17 @@ import { distancePresence, modelShare } from './blend';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
 import { LadderMotion } from './ladder';
-import { BLINK_CLOCK, BLINK_L, BLINK_R, LIGHTS_OFF, ModelBatch, MOUTH_CLIP_M, RANGE_DECL } from './batch';
+import {
+  BLINK_CLOCK,
+  BLINK_L,
+  BLINK_R,
+  DENT_F,
+  DENT_R,
+  LIGHTS_OFF,
+  ModelBatch,
+  MOUTH_CLIP_M,
+  RANGE_DECL,
+} from './batch';
 import { MOUTHS } from '../tiles/portal-mask';
 
 /** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
@@ -295,7 +307,9 @@ export class AgentLayer {
         y =
           (fl & FLAG_PARKED
             ? ground(x + PARK_SAMPLE_M * Math.sin(hh), z - PARK_SAMPLE_M * Math.cos(hh))
-            : ground(x, z)) + drapeLift(sim.kind[s]!);
+            : ground(x, z)) +
+          drapeLift(sim.kind[s]!) +
+          ((fl & FLAG_WRECK) === FLAG_WRECK && y < 10 ? y : 0);
       } else if (!under) {
         const g = ground(x, z) + drapeLift(sim.kind[s]!);
         if (g > y && g - y < DIP_MAX_M) y = g;
@@ -366,7 +380,9 @@ export class AgentLayer {
           ? 0
           : parked
             ? LIGHTS_OFF
-            : (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
+            : (fl & FLAG_BLINK_L ? BLINK_L : 0) |
+              (fl & FLAG_BLINK_R ? BLINK_R : 0) |
+              ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
       if (k === KIND.ladderUp) this.ladders.move(id, fl);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
@@ -397,6 +413,13 @@ export class AgentLayer {
       }
     }
     this.drawn = this.models.n + this.transit.n + this.cars.n + this.under.n + this.peds.n + nd + np;
+  }
+
+  /** Agent ids of crashed cars hit at the back (few; the flag for it comes only at first). */
+  private readonly rearHit = new Set<number>();
+  private dent(id: number, fl: number): number {
+    if (fl & FLAG_JUMP) this.rearHit.add(id);
+    return this.rearHit.has(id) ? DENT_R : DENT_F;
   }
 
   dispose(): void {

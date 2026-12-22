@@ -48,7 +48,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
   onCommand(w: SimWorld, cmd: MainToSim): void {
     if (cmd.t === 'accident' && this.veh && this.window && this.stepper) {
       this.response ??= this.makeResponse(w);
-      this.response.crashNear(w, this.veh, this.window, this.stepper.t, cmd.x, cmd.z);
+      this.response.crashNear(w, this.veh, cmd.x, cmd.z);
     } else if (cmd.t === 'spawn' && this.veh && this.window) {
       const i = this.window.spawnNear(w, this.veh, this.owner, cmd.kind, cmd.x, cmd.z);
       if (i >= 0) {
@@ -132,12 +132,12 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     this.parkedFlood = this.parking ? new ParkedFlood(links, this.parking) : null;
-    if (this.parking && this.parkedFlood) this.parking.noFill = this.parkedFlood.wet;
+    if (this.parking && this.parkedFlood) this.parking.noFill = this.parkedFlood.noFill;
     // agent time carries over a rebuild (the signal cycles go on)
     const t = this.stepper?.t ?? 0;
     this.stepper = new Stepper(net, links);
     this.stepper.t = t;
-    this.closed = new ClosedLinks(net, links, this.veh.cap);
+    this.closed = new ClosedLinks(net, links, this.veh.cap, this.junctions);
     this.flooded = new FloodedRoads(net, links);
     this.replace = new ReplacementBuses(net, links);
     this.corridor = new Corridor(net, links, this.veh.cap);
@@ -196,7 +196,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       const c = this.stepCtx();
       this.flooded!.sync(w, this.stepper!.t);
       this.closed!.sync(w, V, this.window);
-      this.corridor!.tick(w, V, this.response?.scenes.routes ?? null);
+      this.corridor!.tick(w, V, this.response?.scenes.routes ?? null, this.closed!.patient.on);
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
       this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
       this.signals!.t = this.stepper!.t;
@@ -240,7 +240,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       // the window sorted after this tick's moves; only its spawns since need a new order
       if (V.added) V.sort(this.links!);
       P.depart(w, this.hour, dt, this.launch);
-      this.parkedFlood?.tick(w, P, this.stepper!.t, this.launch);
+      this.parkedFlood?.tick(w, P, this.closed!, this.stepper!.t, this.launch);
     }
   }
 

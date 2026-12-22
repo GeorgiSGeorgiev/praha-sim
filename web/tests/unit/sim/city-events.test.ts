@@ -32,7 +32,12 @@ describe('city events', () => {
     sys.onCommand(w, { t: 'cityEvent', id: 'nope' });
     expect(w.closures.list.length).toBe(0);
     sys.onCommand(w, { t: 'cityEvent', id: 'm' });
-    const cl = w.closures.list.filter((c) => c.reason === REASON.marathon);
+    // the streets to traffic, and the race's own track between its barriers to people on foot
+    const all = w.closures.list.filter((c) => c.reason === REASON.marathon);
+    const track = all.filter((c) => c.modes === CLOSE_PED);
+    const cl = all.filter((c) => c.modes !== CLOSE_PED);
+    expect(track.length).toBe(2);
+    expect(track.every((c) => c.hw <= 3)).toBe(true);
     expect(cl.length).toBe(2);
     for (const c of cl) {
       expect(c.modes & CLOSE_CAR).toBeTruthy();
@@ -57,7 +62,7 @@ describe('city events', () => {
     expect(w.closures.list.length).toBe(0);
     // called off early
     sys.onCommand(w, { t: 'cityEvent', id: 'm' });
-    expect(w.closures.list.length).toBe(2);
+    expect(w.closures.list.length).toBe(4);
     sys.onCommand(w, { t: 'cityEvent', id: 'm', end: true });
     expect(w.closures.list.length).toBe(0);
     expect(sys.stats().ended).toBe(2);

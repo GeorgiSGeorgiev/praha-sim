@@ -92,6 +92,8 @@ export class Vehicles {
   readonly hold: Float32Array;
   /** Where across the street it stands at a scene (stands.ts), NaN: in its lane. */
   readonly standLat: Float32Array;
+  /** In a crash (impact.ts): 1 on its way into it, 2 hit in front, 3 hit at the back, 4 a tow truck backing up to it; 0 not. */
+  readonly crash: Uint8Array;
   /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
   readonly keep: Uint8Array;
   /** 1 while it steps sideways from a standstill into the next lane, round a held vehicle (stepper.ts). */
@@ -164,6 +166,7 @@ export class Vehicles {
     this.sidestep = new Uint8Array(cap);
     this.blue = new Uint8Array(cap);
     this.over = new Uint8Array(cap);
+    this.crash = new Uint8Array(cap);
     this.asideT = new Uint32Array(cap);
     this.shift = new Float32Array(cap);
     this.rule = new Uint8Array(cap);
@@ -195,6 +198,7 @@ export class Vehicles {
     this.park[i] = -1;
     this.hold[i] = Infinity;
     this.standLat[i] = NaN;
+    this.crash[i] = 0;
     this.keep[i] = 0;
     this.sidestep[i] = 0;
     this.blue[i] = 0;

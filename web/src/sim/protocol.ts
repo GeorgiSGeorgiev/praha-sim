@@ -44,6 +44,11 @@ export const FLAG_DRAPE = 16;
  */
 export const FLAG_BLINK_L = 32;
 export const FLAG_BLINK_R = 64;
+/**
+ * Both turn signals: a crashed car, its hazard lights on, drawn dented (traffic/impact.ts): in front, or at
+ * the back where FLAG_JUMP came with it once. With FLAG_DRAPE its y is metres over the street (0 on it).
+ */
+export const FLAG_WRECK = FLAG_BLINK_L | FLAG_BLINK_R;
 /** With FLAG_PARKED (parked cars never blink): left in a flood, drawn damaged (traffic/parked-flood.ts). */
 export const FLAG_DAMAGED = 32;
 /**
@@ -83,6 +88,13 @@ export interface SimDataUrls {
   /** M6: city events' closures and venues (pack/sim_events.py). */
   cityEvents?: string;
 }
+
+/**
+ * Phases of a burst water main's repair (its event's items[2]; items: puddle radius, game s left, phase,
+ * share of the phase done, street direction, the pit's place right of the centreline, the kerb right and
+ * left of it, how far back and on along the street its barriers stand).
+ */
+export const WORKS = { burst: 0, drain: 1, dig: 2, repair: 3, fill: 4, asphalt: 5, clear: 6 } as const;
 
 /** Event kinds (the event list and the effects; M6). */
 export const EVENT = {

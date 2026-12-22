@@ -12,11 +12,15 @@ import { FADE_NOISE_GLSL } from './fade';
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
 
+/** Power outages drawn at a time (fx/power.ts). */
+export const MAX_OUTAGES = 4;
+
 /** Uniforms shared by every building material (lens mode, palette, night, detail level). */
 export const shared = {
   uLens: { value: 0 },
   uLensPalette: { value: null as THREE.Texture | null },
   uNight: { value: 0 }, // 0 day … 1 night (window lights)
+  uOutage: { value: Array.from({ length: MAX_OUTAGES }, () => new THREE.Vector4()) }, // x, z, radius, dark 0–1
   uDetail: { value: 1 }, // facade detail: 0 low, 1 medium, 2 high (graphics tier)
   uFacade: { value: 1 }, // 0 = facade shading off (profiling override ?facade=0)
   uKitRadius: { value: new THREE.Vector3() }, // LOD0 kit radius per band (far, mid, near), metres
@@ -130,13 +134,14 @@ patchShadowCascades();
 export function buildingMaterial(records: THREE.DataTexture, kit = false): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const uRecords = { value: records };
-  if (kit) m.defines = { KIT_FADE: '' };
+  m.defines = kit ? { MAX_OUTAGES, KIT_FADE: '' } : { MAX_OUTAGES };
   m.onBeforeCompile = (s) => {
     s.uniforms.uKitRadius = shared.uKitRadius;
     s.uniforms.uRecords = uRecords;
     s.uniforms.uLens = shared.uLens;
     s.uniforms.uLensPalette = shared.uLensPalette;
     s.uniforms.uNight = shared.uNight;
+    s.uniforms.uOutage = shared.uOutage;
     s.uniforms.uDetail = shared.uDetail;
     s.uniforms.uFacade = shared.uFacade;
     s.uniforms.uSnow = shared.uSnow;

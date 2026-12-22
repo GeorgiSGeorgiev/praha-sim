@@ -37,11 +37,11 @@ vec3 facGround(vec3 wall, float y, float gfH, float bw, float bi, float lx, vec2
     if (dr) frame = max(frame, 1.0 - smoothstep(0.03, 0.03 + fw.x, abs(abs(lx - 0.5 * bw) - 0.55)));
     vec3 frameC = lobby ? vec3(0.13, 0.14, 0.15) : hb < 0.5 ? vec3(0.09, 0.08, 0.07) : vec3(0.17, 0.21, 0.18);
     vec3 shop = mix(vec3(0.12, 0.11, 0.09), vec3(0.21, 0.18, 0.14), facHash(vec3(seed, bi, 3.0)));
-    vec3 gl = facReflect(shop, 0.6);
+    vec3 gl = facReflect(shop * mix(0.25, 1.0, vPower), 0.6); // (no light inside in an outage)
     col = mix(col, gl, glass);
     col = mix(col, frameC, glass * frame * fine);
     float open = hb < 0.85 ? 1.0 : 0.15; // a few shops are closed at night
-    glow = glass * (1.0 - frame) * uNight * open * vec3(1.0, 0.82, 0.55) * 1.15;
+    glow = glass * (1.0 - frame) * (uNight * vPower) * open * vec3(1.0, 0.82, 0.55) * 1.15;
     glassShare = 0.72;
     if (!lobby && y > gfH - 0.5 && y < gfH - 0.14) col = srgb2lin(facSign(seed)); // sign band
     return col;
@@ -82,7 +82,7 @@ vec3 facGround(vec3 wall, float y, float gfH, float bw, float bi, float lx, vec2
     col = mix(col, vTrim, 0.85 * sur * fine); // stone door surround on ornate fronts
     col = mix(col, wood, d);
     col = mix(col, facReflect(vec3(0.08, 0.09, 0.1), 0.8), fan);
-    glow = fan * uNight * vec3(1.0, 0.8, 0.5) * 0.6;
+    glow = fan * (uNight * vPower) * vec3(1.0, 0.8, 0.5) * 0.6;
     glassShare = 0.3;
     return col;
   }
@@ -96,7 +96,7 @@ vec3 facGround(vec3 wall, float y, float gfH, float bw, float bi, float lx, vec2
     float bar = 1.0 - smoothstep(0.012, 0.012 + fw.x, abs(fract((lx - 0.5 * bw) / 0.16) - 0.5) * 0.16);
     g = mix(g, vec3(0.06), bar * fine * 0.8);
   }
-  glow = w * step(hb, 0.3) * uNight * vec3(1.0, 0.76, 0.42) * 0.6;
+  glow = w * step(hb, 0.3) * (uNight * vPower) * vec3(1.0, 0.76, 0.42) * 0.6;
   glassShare = 0.2;
   return mix(col, g, w);
 }

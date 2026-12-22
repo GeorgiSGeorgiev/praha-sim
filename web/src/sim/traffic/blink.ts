@@ -26,7 +26,7 @@ export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, close
   const F = w.agents.flags;
   for (let i = 0; i < V.n; i++) {
     // (a ladder truck at work carries its ladder's motion in these bits: traffic/scenes.ts)
-    if (!V.alive[i] || V.kind[i] === KIND.ladderUp) continue;
+    if (!V.alive[i] || V.kind[i] === KIND.ladderUp || V.crash[i]! > 1) continue;
     const slot = V.slot[i]!;
     const was = F[slot]! & MASK;
     let b = 0;

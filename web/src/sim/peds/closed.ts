@@ -2,7 +2,10 @@
 // is set to 0 while closed (spots.ts), so nobody is placed there, routes into them or picks a goal on
 // them (chooseNext turns back at a dead end), and people already on them turn round and choose a new
 // goal. Walkways under the flood (sim/flood-state.ts) are shut the same way. Run once per change of
-// the closures or of the flood.
+// the closures or of the flood. Where whole streets are under water, turning round was not enough: people
+// wandered on in it from one shut walkway to the next (user 2026-12-22: "during floods, people continue
+// walking"). So each junction inside knows the way to the nearest dry walkway (`exit`) and people hurry
+// along it; those too far from any go indoors: they fade out, a few at a time.
 import { CLOSE_PED } from '../closures';
 import { bandStretches } from '../closure-map';
 import type { PedData } from '../data/peds';
@@ -12,6 +15,16 @@ import { POSE } from './archetypes';
 import type { PedSpots } from './spots';
 import type { Walkers } from './walkers';
 
+/** Nobody walks further than this through a closed area to get out (m): they go into a house. */
+const EXIT_MAX_M = 120;
+/** ... and this share of them each time it is looked at (every INDOORS_EVERY ticks). */
+const INDOORS_P = 0.25;
+const INDOORS_EVERY = 10;
+/** They turn round only for a way out this much shorter (m), so a rising flood does not turn them to and fro. */
+const TURN_GAIN_M = 2;
+/** People leaving a closed walkway walk this much faster. */
+export const HURRY = 1.5;
+
 export class ClosedWalks {
   private rev = 0;
   private floodRev = 0;
@@ -20,9 +33,15 @@ export class ClosedWalks {
   private readonly was: number[] = [];
   private readonly mark: Uint8Array;
   private readonly pt = new Float64Array(3);
+  /** Per node: metres to the nearest open walkway along shut ones, and the link to take (-1: it is here). */
+  private readonly far: Float32Array;
+  private readonly way: Int32Array;
+  private readonly touched: number[] = [];
   /** Edges shut now (stats), and people who turned round. */
   closedEdges = 0;
   turned = 0;
+  /** People who went indoors, too far from any open walkway. */
+  indoors = 0;
 
   constructor(
     private readonly d: PedData,
@@ -30,6 +49,8 @@ export class ClosedWalks {
     private readonly spots: PedSpots,
   ) {
     this.mark = new Uint8Array(d.net.edgeFrom.length);
+    this.far = new Float32Array(d.net.nodeX.length).fill(Infinity);
+    this.way = new Int32Array(d.net.nodeX.length).fill(-1);
   }
 
   private readonly add = (l: number): void => {
@@ -44,6 +65,63 @@ export class ClosedWalks {
   /** Whether walkway edge e is shut now. */
   isShut(e: number): boolean {
     return this.mark[e] === 1;
+  }
+
+  /** The next link for someone on a shut walkway who comes to node a: out of the closed area (-1: open here). */
+  exit(a: number): number {
+    return this.way[a]!;
+  }
+
+  /** The way out from every node of the shut walkways (from the open ones inwards, shortest first enough). */
+  private exits(): void {
+    const { L, far, way, touched } = this;
+    for (const a of touched) {
+      far[a] = Infinity;
+      way[a] = -1;
+    }
+    touched.length = 0;
+    for (const e of this.shut)
+      for (const a of [L.to[2 * e]!, L.to[2 * e + 1]!]) {
+        if (far[a] === 0) continue;
+        for (let k = L.outStart[a]!; k < L.outStart[a + 1]!; k++)
+          if (this.spots.dens[L.outList[k]! >> 1]! > 0) {
+            far[a] = 0;
+            touched.push(a);
+            break;
+          }
+      }
+    for (let q = 0; q < touched.length; q++) {
+      const a = touched[q]!;
+      for (let k = L.outStart[a]!; k < L.outStart[a + 1]!; k++) {
+        const m = L.outList[k]!;
+        if (!this.mark[m >> 1] || !L.valid[m ^ 1]) continue;
+        const b = L.to[m]!;
+        const d = far[a]! + L.length[m]!;
+        if (d >= far[b]! || d > 2 * EXIT_MAX_M) continue;
+        far[b] = d;
+        way[b] = m ^ 1;
+        touched.push(b);
+      }
+    }
+  }
+
+  /** Metres from s on link l to an open walkway, going on. */
+  private ahead(l: number, s: number): number {
+    return this.far[this.L.to[l]!]! + this.L.length[l]! - s;
+  }
+
+  /** People too far from any open walkway go into the houses, a few at a time. */
+  goIndoors(w: SimWorld, P: Walkers, leave: (i: number) => void): void {
+    if (!this.shut.length || w.tick % INDOORS_EVERY !== 0) return;
+    for (let i = 0; i < P.n; i++) {
+      if (!P.alive[i]) continue;
+      const l = P.link[i]!;
+      if (!this.mark[l >> 1] || this.ahead(l, P.s[i]!) <= EXIT_MAX_M) continue;
+      const o = P.slot[i]! * 4;
+      if (w.rng.next() > INDOORS_P && !w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) continue;
+      this.indoors++;
+      leave(i);
+    }
   }
 
   /** Remaps on a change of the closures; people on a newly shut walkway turn round. */
@@ -67,16 +145,21 @@ export class ClosedWalks {
       for (let e = 0; e < E; e++) if (w.flood.walkClosed(e)) this.add(2 * e);
     }
     this.closedEdges = this.shut.length;
+    this.exits();
     if (!this.shut.length) return;
     const L = this.L;
     for (let i = 0; i < P.n; i++) {
       if (!P.alive[i]) continue;
       const l = P.link[i]!;
       if (this.mark[l >> 1]) {
-        // back the way they came (they are drawn following the path point: a turn, not a jump)
-        P.link[i] = l ^ 1;
-        P.s[i] = Math.max(0, L.length[l]! - P.s[i]!);
-        P.sign[i] = -P.sign[i]!;
+        // the shorter way out; on or back (they are drawn following the path point: a turn, not a jump)
+        const s = P.s[i]!;
+        const back = Math.max(0, L.length[l]! - s);
+        if (this.ahead(l ^ 1, back) + TURN_GAIN_M < this.ahead(l, s)) {
+          P.link[i] = l ^ 1;
+          P.s[i] = back;
+          P.sign[i] = -P.sign[i]!;
+        }
         P.next[i] = -1;
         P.timer[i] = 0;
         P.pose[i] = POSE.walk;

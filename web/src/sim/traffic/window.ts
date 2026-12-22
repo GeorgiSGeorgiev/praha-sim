@@ -93,7 +93,7 @@ export class TrafficWindow {
     markEnds(net, L, J, this.source, this.dead);
   }
 
-  /** Per link: 1 dead end, 2 closed by a scene, 4 a closed stretch (closed.ts). */
+  /** Per link: 1 dead end, 2 closed by a scene, 4 a closed stretch, 8 leads only into those (closed.ts). */
   readonly dead: Uint8Array;
   /** Per link: 1 if every lane point lies in view (shownWhole), valid for window revision shownRev. */
   private readonly shownRev: Int32Array;
@@ -173,6 +173,11 @@ export class TrafficWindow {
     this.dead[l] = on ? this.dead[l]! | 4 : this.dead[l]! & ~4;
   }
 
+  /** A link whose every way on is closed (closed.ts) is not driven into either. */
+  blockWay(l: number, on: boolean): void {
+    this.dead[l] = on ? this.dead[l]! | 8 : this.dead[l]! & ~8;
+  }
+
   /** The access bits vehicle i may not enter now (freight.ts; 0 for most). */
   forbidOf(V: Vehicles, i: number): number {
     return this.freight ? this.freight.forbid(V.kind[i]!, V.slot[i]!) : 0;
@@ -231,7 +236,7 @@ export class TrafficWindow {
       if (!seeding && this.shownWhole(w, l)) continue;
       const dens = this.density(l, hour);
       // a link closed by a scene (scenes.ts) gets no new vehicles
-      if (this.dead[l]! & 6) continue; // (no spawns on links closed by a scene or a closure)
+      if (this.dead[l]! & 14) continue; // (no spawns on links closed by a scene or a closure)
       for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;
@@ -322,7 +327,7 @@ export class TrafficWindow {
   /** A vehicle leaves a garage, courtyard or the network edge out of view (rate-limited). */
   private trySource(w: SimWorld, V: Vehicles, owner: number, l: number, hour: number): void {
     const L = this.L;
-    if (this.t - this.lastSource[l]! < SOURCE_EVERY_S) return;
+    if (this.t - this.lastSource[l]! < SOURCE_EVERY_S || this.dead[l]! & 14) return;
     const a = L.from[l]!;
     // only out of view: a car dissolving in on a street in view was one "popping out of nowhere"
     // (user 2026-12-10); a dead end or the network's edge is a garage or the rest of the city

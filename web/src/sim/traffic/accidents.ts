@@ -1,13 +1,13 @@
 // Accidents (M5): crashes happen at the per-vehicle-km rate of logistics.json
 // (enforcement.yaml enforcement-model: dry / wet / icy road; estimates) over the kilometres the
 // window's vehicles drive, counted in game time (the clock runs GAME_SECONDS_PER_REAL_SECOND times
-// faster than the agents move), and open a crash scene (scenes.ts). A crash is either a rear-end
-// (a moving vehicle close behind its lane leader: both stop) or a single vehicle (a kerb, a post).
+// faster than the agents move), and open a crash scene (scenes.ts). It is always one of two
+// vehicles that really meet (impact.ts).
 import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../../core/clock';
-import { KIND, isUnitKind } from '../kinds';
 import { hashString, Rng } from '../../core/rng';
 import type { SimWorld } from '../world';
 import { INC_CRASH } from '../incidents';
+import { Impacts, partnerOf, REAR, type Pair } from './impact';
 import { SCENE_CRASH, type Scenes } from './scenes';
 import { RULE_SPEEDER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -17,8 +17,9 @@ import type { Links } from './links';
 const DEFAULT_RATE = 1e-6;
 /** At most this many crash scenes at a time in the window. */
 const MAX_OPEN = 2;
-/** A rear-end needs the follower this close (m) behind its leader, both moving. */
-const REAR_END_GAP_M = 4;
+/** A crash asked for at a point happens at most this far from it (m), and within this time (s). */
+const PICK_M = 180;
+const ASK_S = 60;
 /**
  * A speeding driver's crash risk per km against the others' (estimate: speed is the cause of 13.8 %
  * of Czech accidents in 2025, enforcement.yaml, with 10 % of trips speeding; Nilsson's power model
@@ -29,14 +30,6 @@ export const SPEED_RISK = 2;
 function risk(V: Vehicles, i: number): number {
   return V.rule[i]! & RULE_SPEEDER ? V.v[i]! * SPEED_RISK : V.v[i]!;
 }
-/** Only vehicles at least this fast (m/s) crash. */
-const MIN_V = 4;
-
-/** Kinds that never crash here (scene units, transit, the trailer that follows its tractor). */
-function eligible(kind: number): boolean {
-  return !isUnitKind(kind) && kind !== KIND.trailer;
-}
-
 export class Accidents {
   /** Per vehicle-km, by road surface: dry, wet, icy. */
   readonly rate = new Float64Array([DEFAULT_RATE, 1.8 * DEFAULT_RATE, 3 * DEFAULT_RATE]);
@@ -51,7 +44,9 @@ export class Accidents {
   private at = NaN;
   /** Its own random stream: the other systems' draws do not shift with the accident model's. */
   private readonly rng = new Rng(hashString('accidents'));
-  private readonly pick: number[] = [];
+  readonly impacts = new Impacts();
+  private readonly pair: Pair = { a: -1, b: -1, how: REAR };
+  private readonly asked: { x: number; z: number; left: number }[] = [];
 
   setRates(values: Record<string, number> | undefined): void {
     if (!values) return;
@@ -63,93 +58,86 @@ export class Accidents {
   /** Accumulates the window's vehicle-km this tick and opens a crash when one is due. */
   tick(w: SimWorld, V: Vehicles, L: Links, win: TrafficWindow, scenes: Scenes, t: number, dt: number): void {
     if (dt <= 0) return;
+    this.impacts.tick(w, V, L, dt, (p) => this.crashed(w, V, win, scenes, t, p));
+    for (let k = this.asked.length - 1; k >= 0; k--) {
+      const a = this.asked[k]!;
+      a.left -= dt;
+      if (a.left < 0 || (w.tick % 5 === 0 && this.crashAt(w, V, L, 0, a.x, a.z))) this.asked.splice(k, 1);
+    }
     let m = 0;
     for (let i = 0; i < V.n; i++) if (V.alive[i] && V.hold[i] === Infinity) m += risk(V, i);
     const gameX = (GAME_SECONDS_PER_REAL_SECOND * w.speed) / agentRate(w.speed);
     this.due += ((m * dt) / 1000) * this.rate[this.surface]! * gameX;
     if (Number.isNaN(this.at)) this.at = -Math.log(1 - this.rng.next());
     if (this.due < this.at) return;
-    this.due -= this.at;
-    this.at = -Math.log(1 - this.rng.next());
     let open = 0;
     for (const s of scenes.list) if (s.type === SCENE_CRASH) open++;
-    if (open >= MAX_OPEN) return;
-    this.crashAt(w, V, L, win, scenes, t, this.rng.next());
+    // (nobody near another one now: tried again)
+    if (
+      open + this.impacts.list.length < MAX_OPEN &&
+      (w.tick % 5 !== 0 || !this.crashAt(w, V, L, this.rng.next()))
+    )
+      return;
+    this.due -= this.at;
+    this.at = -Math.log(1 - this.rng.next());
   }
 
   /**
-   * A crash of a moving vehicle drawn at r in [0, 1) (by speed) or, with (x, z), of the moving one
-   * nearest that point (tools, tests, a later intervention). Returns the scene, or null.
+   * A crash of a moving vehicle drawn at r in [0, 1) (by speed) or, with (x, z), of the one nearest that
+   * point, with the vehicle behind it, ahead of it or coming (impact.ts). False when none has a partner now.
    */
-  crashAt(
-    w: SimWorld,
-    V: Vehicles,
-    L: Links,
-    win: TrafficWindow,
-    scenes: Scenes,
-    t: number,
-    r: number,
-    x = NaN,
-    z = NaN,
-  ): ReturnType<Scenes['open']> | null {
+  crashAt(w: SimWorld, V: Vehicles, L: Links, r: number, x = NaN, z = NaN): boolean {
     let best = -1;
     let bestD = Infinity;
     let sum = 0;
+    const here = !Number.isNaN(x);
     for (let i = 0; i < V.n; i++) {
-      if (!V.alive[i] || V.hold[i] !== Infinity || V.v[i]! < MIN_V || !eligible(V.kind[i]!)) continue;
-      if (V.s[i]! < V.len[i]! + 2 || V.s[i]! > L.length[V.link[i]!]! - 5) continue; // not in a junction
-      sum += risk(V, i);
-      if (Number.isNaN(x)) continue;
+      if (!V.alive[i] || !partnerOf(V, L, i, this.pair)) continue;
       const o = V.slot[i]! * 4;
-      const d = Math.hypot(w.agents.pos[o]! - x, w.agents.pos[o + 2]! - z);
+      const d = here ? Math.hypot(w.agents.pos[o]! - x, w.agents.pos[o + 2]! - z) : 0;
       if (d < bestD) {
         bestD = d;
         best = i;
       }
+      sum += risk(V, i);
     }
-    if (Number.isNaN(x)) {
+    if (best < 0 || (here && bestD > PICK_M)) return false;
+    if (!here) {
       let left = r * sum;
-      for (let i = 0; i < V.n && best < 0; i++) {
-        if (!V.alive[i] || V.hold[i] !== Infinity || V.v[i]! < MIN_V || !eligible(V.kind[i]!)) continue;
-        if (V.s[i]! < V.len[i]! + 2 || V.s[i]! > L.length[V.link[i]!]! - 5) continue;
+      for (let i = 0; i < V.n && left > 0; i++) {
+        if (!V.alive[i] || !partnerOf(V, L, i, this.pair)) continue;
         left -= risk(V, i);
-        if (left <= 0) best = i;
+        best = i;
       }
     }
-    if (best < 0) return null;
-    const pick = this.pick;
-    pick.length = 0;
-    pick.push(best);
-    const lead = this.leader(V, L, best);
-    if (lead >= 0 && eligible(V.kind[lead]!)) {
-      pick.push(lead);
-      this.rearEnds++;
-    }
-    for (const i of pick) V.v[i] = 0;
-    const o = V.slot[best]! * 4;
+    this.impacts.start(w, V, partnerOf(V, L, best, this.pair)!);
+    return true;
+  }
+
+  /** Asked for at (x, z): at once, or as soon as two vehicles there can meet. */
+  ask(w: SimWorld, V: Vehicles, L: Links, x: number, z: number): void {
+    if (!this.crashAt(w, V, L, 0, x, z)) this.asked.push({ x, z, left: ASK_S });
+  }
+
+  /** The two have hit and stand: a scene. */
+  private crashed(w: SimWorld, V: Vehicles, win: TrafficWindow, scenes: Scenes, t: number, p: Pair): void {
+    // (the one behind first: the scene, its closure and the units are placed by it)
+    const first = p.how === REAR ? p.b : p.a;
+    const second = p.how === REAR ? p.a : p.b;
+    const o = V.slot[first]! * 4;
+    if (p.how === REAR) this.rearEnds++;
     w.incidents.record(
       w.agents,
       w.tick,
       w.time,
       INC_CRASH,
-      V.slot[best]!,
-      lead >= 0 ? V.slot[lead]! : -1,
+      V.slot[first]!,
+      V.slot[second]!,
       w.agents.pos[o]!,
       w.agents.pos[o + 2]!,
     );
     this.crashes++;
-    if (V.rule[best]! & RULE_SPEEDER) this.speeding++;
-    return scenes.open(w, V, win, SCENE_CRASH, pick, t);
-  }
-
-  /** The vehicle just ahead in i's lane on its link, if close enough for a rear-end; else -1. */
-  private leader(V: Vehicles, L: Links, i: number): number {
-    const r = V.rank[i]!;
-    const key = L.laneBase[V.link[i]!]! + V.lane[i]!;
-    if (r + 1 >= V.laneStart[key + 1]!) return -1;
-    const j = V.order[r + 1]!;
-    if (!V.alive[j] || V.link[j] !== V.link[i]) return -1;
-    const gap = V.s[j]! - V.len[j]! - V.s[i]!;
-    return gap < REAR_END_GAP_M && V.v[j]! >= MIN_V * 0.5 ? j : -1;
+    if (V.rule[p.b]! & RULE_SPEEDER) this.speeding++;
+    scenes.open(w, V, win, SCENE_CRASH, [first, second], t);
   }
 }

@@ -27,9 +27,15 @@ const CAP = fixed(0x182338);
 /**
  * Built in metres for a 1.72 m person (the kind's look scales it to its own height). `companion`
  * builds only the dog and the pram, a separate small batch drawn for the few people who have one,
- * so everyone else does not run their vertices.
+ * so everyone else does not run their vertices. `crew` dresses people at work (fx/fire-crews.ts,
+ * fx/works-layer.ts): a helmet and reflective bands, and a shovel for the works.
  */
-export function personShape(length: number, width: number, companion = false): THREE.BufferGeometry {
+export function personShape(
+  length: number,
+  width: number,
+  companion = false,
+  crew: 'fire' | 'works' | null = null,
+): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const H = 1.72;
   if (companion) {
@@ -78,6 +84,7 @@ export function personShape(length: number, width: number, companion = false): T
     [0.92, 1.66],
     [0.55, 1.72],
   ]);
+  if (crew) dressed(b, crew);
   // accessories
   carried(b);
   b.optional = 0;
@@ -102,6 +109,27 @@ function companions(b: GeoBuilder): void {
   b.wheel(0.98, 0.12, 0.12, 0.25, 0.3, 6);
   b.beam([0.35, 0.8, -0.22], [0.12, 1.0, -0.22], 0.03);
   b.beam([0.35, 0.8, 0.22], [0.12, 1.0, 0.22], 0.03);
+  b.optional = 0;
+}
+
+/** Helmet, reflective bands and, for road works, a shovel in the right hand. */
+function dressed(b: GeoBuilder, crew: 'fire' | 'works'): void {
+  b.set(1, fixed(crew === 'fire' ? 0xe9e6d8 : 0xf0c020), 0, 5);
+  b.lathe(0, 0, 0.135, 0.12, [
+    [1.15, 1.6],
+    [1, 1.64],
+    [0.9, 1.72],
+    [0.45, 1.78],
+  ]);
+  b.set(1, fixed(crew === 'fire' ? 0xd8dc4a : 0xe4e6e2), 0, 0);
+  b.box(-0.125, 0.125, 1.02, 1.07, -0.185, 0.185);
+  b.box(-0.135, 0.135, 1.2, 1.25, -0.2, 0.2);
+  if (crew === 'works') {
+    b.set(1, fixed(0x8a6a42), 0, 4);
+    b.box(-0.02, 0.02, 0.3, 1.15, 0.2, 0.24);
+    b.set(1, fixed(0x4a4d50), 0, 4);
+    b.box(-0.015, 0.03, 0.02, 0.32, 0.12, 0.32);
+  }
   b.optional = 0;
 }
 

@@ -29,7 +29,7 @@ export class PuddleLayer {
     private readonly scene: THREE.Scene,
     private readonly tiles: TileManager,
   ) {
-    const geo = new THREE.CircleGeometry(1, 28);
+    const geo = new THREE.CircleGeometry(1, 40);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshPhongMaterial({
       color: 0x4d5a5c,
@@ -42,6 +42,21 @@ export class PuddleLayer {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
+    // an uneven, soft edge (it was a hard dark disc)
+    mat.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vDisc;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDisc = position.xz;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vDisc;')
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  float an = atan(vDisc.y, vDisc.x);
+  float rim = 0.84 + 0.07 * sin(an * 3.0 + 1.0) + 0.05 * sin(an * 7.0) + 0.03 * sin(an * 13.0 + 2.0);
+  diffuseColor.a *= 1.0 - smoothstep(rim - 0.14, rim, length(vDisc));`,
+        );
+    };
     this.mesh = new THREE.InstancedMesh(geo, mat, CAP);
     this.mesh.name = 'fx-puddles';
     this.mesh.count = 0;

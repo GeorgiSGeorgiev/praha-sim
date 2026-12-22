@@ -18,8 +18,6 @@ export interface Site {
   s: number;
   x: number;
   z: number;
-  /** The rearmost stand given out so far on its link and on the reverse (stands.ts). */
-  tail?: number[];
   /** The burning building lies right (1) or left (-1) of its link; unset: not known. */
   side?: number;
   /** The closure of its street round the stands (a side of a call scene), or -1/unset. */
@@ -52,6 +50,11 @@ export interface Unit {
   raiseT?: number;
   /** Where it goes: another side of the building, or unset: the scene's own place. */
   site?: Site;
+  /** A tow truck at a crash: agent time it began to load a car (load.ts), and that it has driven off. */
+  loadT?: number;
+  gone?: boolean;
+  /** ... and where it backs up to (m along its link; scene-crash.ts), while it does. */
+  backTo?: number;
   /** Its stand at a call scene, metres from the scene's point along its approach (stands.ts); unset until near. */
   stand?: number;
 }
@@ -64,8 +67,6 @@ export interface Scene extends Site {
   slots: number[];
   ids: number[];
   vis: number[];
-  /** Crashed cars pushed to the kerb: agents no longer in Vehicles. */
-  aside: number[];
   units: Unit[];
   secured: boolean;
   done: number;
@@ -73,6 +74,8 @@ export interface Scene extends Site {
   lowerAt?: number;
   /** The closure of its link's stretch (a crash on a one-lane direction), or -1. */
   closure: number;
+  /** ... and of the oncoming lane (a head-on crash), or -1/unset. */
+  closure2?: number;
   /** The call it answers (SCENE_CALL), else null. */
   call: Call | null;
   /** Other sides of the burning building with a street (sides.ts). */

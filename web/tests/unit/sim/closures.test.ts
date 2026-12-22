@@ -84,10 +84,16 @@ describe('closures', () => {
       }
       expect(crossed).toBe(0);
       expect(entered).toBeLessThanOrEqual(1);
-      // after 2 minutes none of those cars is still waiting short of the closed stretch
+      // after 2 minutes none of those that can turn round here is still waiting short of the closed
+      // stretch (a longer vehicle waits for the street to open: patient.ts)
       let still = 0;
       for (let i = 0; i < V.n; i++)
-        if (V.alive[i] && before.get(w.agents.id[V.slot[i]!]!) === V.link[i]) still++;
+        if (
+          V.alive[i] &&
+          C.mayTurn(V.link[i]!, V.len[i]!) &&
+          before.get(w.agents.id[V.slot[i]!]!) === V.link[i]
+        )
+          still++;
       expect(still).toBe(0);
       if (before.size > 0) expect(sys.stats().uturns).toBeGreaterThan(0);
       // lifted: the street is open again
@@ -170,7 +176,8 @@ describe('closures', () => {
       expect(crossed).toBe(0);
       expect(still).toBeLessThanOrEqual(1);
       expect(ids.size).toBeGreaterThan(0);
-      expect(sys.stats().wavedBack).toBeGreaterThan(0);
+      // (waved out, or gone unseen: patient.ts)
+      expect(sys.stats().wavedBack! + sys.stats().leftUnseen!).toBeGreaterThan(0);
     },
   );
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grid } from './grid';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { createWorld } from '../../../src/sim/world';
-import { FLAG_LEAVING, FLAG_SOURCE } from '../../../src/sim/protocol';
+import { FLAG_LEAVING, FLAG_SOURCE, FLAG_WRECK } from '../../../src/sim/protocol';
 import { KIND } from '../../../src/sim/kinds';
 import { Router } from '../../../src/sim/traffic/routes';
 import { buildLinks } from '../../../src/sim/traffic/links';
@@ -96,12 +96,19 @@ describe('accidents', () => {
       }
       const o = V0.slot[at]! * 4;
       sys.onCommand(w, { t: 'accident', x: w.agents.pos[o]!, z: w.agents.pos[o + 2]! });
+      for (let k = 0; k < 90 && !R.scenes.list.length; k++) step();
       expect(R.scenes.list.length).toBe(1);
       const sc = R.scenes.list[0]!;
       const win = (sys as unknown as { window: TrafficWindow }).window;
       const V = sys.veh!;
       const dead = (win as unknown as { dead: Uint8Array }).dead;
       expect(dead[sc.l]! & 2).toBe(2);
+      // two vehicles, and they touch
+      expect(sc.vis.length).toBe(2);
+      const [pa, pb] = sc.slots.map((s) => w.agents.pos.slice(s * 4, s * 4 + 4));
+      const apart = Math.hypot(pa![0]! - pb![0]!, pa![2]! - pb![2]!);
+      expect(apart).toBeLessThan((V.len[sc.vis[0]!]! + V.len[sc.vis[1]!]!) / 2 + 0.6);
+      expect(sc.slots.every((s) => (w.agents.flags[s]! & FLAG_WRECK) === FLAG_WRECK)).toBe(true);
       const crashed = sc.slots.map((s) => w.agents.id[s]!);
       // vehicles on the crash link now, and those that drive into it later (only with no other way on)
       const before = new Set<number>();
@@ -109,6 +116,7 @@ describe('accidents', () => {
         if (V.alive[i] && V.link[i] === sc.l) before.add(w.agents.id[V.slot[i]!]!);
       const entered = new Set<number>();
       let policeSeen = false;
+      let firstGone = false;
       let securedAt = NaN;
       for (let k = 0; k < 1700 && R.scenes.list.length; k++) {
         step();
@@ -127,20 +135,26 @@ describe('accidents', () => {
             entered.add(id); // came in from another link while it was closed
         }
         // held cars stand still until secured
-        if (!sc.secured) for (const i of sc.vis) expect(V.v[i]!).toBe(0);
-        if (sc.secured && Number.isNaN(securedAt)) {
+        for (const i of sc.vis) expect(V.v[i]!).toBe(0);
+        // one car goes, then the other, each on its own truck; the lane is shut until then
+        if (sc.vis.length === 1) firstGone = true;
+        if (R.scenes.list.length) expect(dead[sc.l]! & 2).toBe(2);
+        if (!R.scenes.list.length) {
           securedAt = sys['stepper']!.t;
-          expect(dead[sc.l]! & 2).toBe(0); // the lane is open again
+          expect(dead[sc.l]! & 2).toBe(0);
         }
       }
       expect(policeSeen).toBe(true); // a police car drove there
-      expect(R.scenes.unitsArrived).toBe(2);
+      expect(R.scenes.unitsArrived).toBe(3);
+      expect(firstGone).toBe(true);
+      expect(R.scenes.loads.loaded).toBe(2);
       expect(Number.isNaN(securedAt)).toBe(false);
       expect(R.scenes.list.length).toBe(0); // the tow truck loaded the cars
       // while closed, few turned in (those already committed to the turn) against 300 s before
       expect(into[sc.l]!).toBeGreaterThan(5);
       expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
-      // gone, or fading out on the tow truck's last ticks
+      // gone with the trucks, or fading out with them
+      for (let k = 0; k < 400; k++) step();
       for (const id of crashed) {
         const s = [...w.agents.id.slice(0, w.agents.count)].indexOf(id);
         expect(s < 0 || (w.agents.flags[s]! & FLAG_LEAVING) !== 0).toBe(true);

@@ -157,7 +157,7 @@ export class SweptPaths {
       if (m === (l ^ 1) || !L.valid[m]) continue;
       const end = Math.min(path.turnOut(m) + LORRY[0], L.length[m]!);
       for (let lane = 0; lane < L.lanes[l]!; lane++) {
-        const lat = path.laneLat(l, lane);
+        const lat = path.laneLat(l, lane, len);
         for (let s = Math.max(0, len - path.turnIn(l) - LORRY[0]); s < len; s += STEP_M) {
           path.point(l, s, lat, lane, lat, 0, -1, m, pt);
           this.lay(pt);

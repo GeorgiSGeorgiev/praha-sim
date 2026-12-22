@@ -99,11 +99,13 @@ export class FireCrews {
       // the pump operator beside the engine, on the building's side, facing the panel
       const sx = -Math.sin(h);
       const sz = Math.cos(h);
-      const side = sx * (hx - ux) + sz * (hz - uz) >= 0 ? 1 : -1;
+      const out = !Number.isNaN(hx); // (no hose laid: only the operator)
+      const side = sx * ((out ? hx : c[o + 3]!) - ux) + sz * ((out ? hz : c[o + 4]!) - uz) >= 0 ? 1 : -1;
       const px = ux + sx * side * PANEL_M;
       const pz = uz + sz * side * PANEL_M;
       const back = -(side * Math.PI) / 2;
       this.put(px + Math.cos(h) * 1.1, uy, pz + Math.sin(h) * 1.1, h + back, f, WORKING, 1.3, j * 2.1);
+      if (!out) continue;
       // the hose crew: walking out, then facing where the water goes
       const face = walk ? Math.atan2(hz - pz, hx - px) : Math.atan2(c[o + 4]! - hz, c[o + 3]! - hx);
       const fx = Math.cos(face);

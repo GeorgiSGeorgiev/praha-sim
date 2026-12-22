@@ -34,6 +34,7 @@ export class FloodedRoads {
     for (const [e, ids] of this.ids) {
       if (f.roadClosed(e)) continue;
       for (const id of ids) C.remove(id);
+      f.leaveMud(e, w.time);
       this.ids.delete(e);
     }
     this.edges = this.ids.size;

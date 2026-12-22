@@ -7,8 +7,8 @@
 // every frame and eases its strength, so jets fade in and out (blend-detail rule).
 import * as THREE from 'three';
 import { KIND } from '../../sim/kinds';
-import { nearestOnRing } from '../../sim/outline';
-import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
+import { hoseAim, MONITOR_M, monitorAim, NOZZLE_M } from '../../sim/events/fire-aim';
+import { EVENT, FIRE_ITEM, JET_MONITOR, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
 import { ROAD_LIFT } from '../surface';
@@ -23,25 +23,15 @@ const DROPS = 48;
 const HOSES = MAX_JETS * DROPS;
 const CAP = 2 * HOSES;
 export const CREW_STRIDE = 12;
-/** The hose crew stands this share of the way to the facade, at least this far from it (m). */
-const HOSE_SHARE = 0.6;
-const HOSE_CLEAR_M = 4;
-/** They walk out there from the engine at this pace (m/s), then open the nozzle, held this high (m). */
+/** They walk out from the engine at this pace (m/s), then open the nozzle. */
 const WALK_MPS = 1.5;
-const NOZZLE_M = 1.12;
-/** Their water goes in at the lower windows (m). */
-const HOSE_AIM_M = 4.5;
 /** The pump panel: beside the engine's middle (m). */
 export const PANEL_M = 1.7;
 /** Strength eases towards its target at this rate (1/s). */
 const EASE = 1.5;
-/** The monitor on a pumper's roof (m over the ground), and the reach of a jet (m; estimate). */
-const MONITOR_M = 3.4;
-const REACH_M = 45;
 /** The ladder's water lands this far inside the roof's edge (m). */
 const ROOF_IN_M = 2;
-/** The aim sweeps this share of the facade's length, back and forth over this many seconds. */
-const SWEEP = 0.35;
+/** The aim sweeps the stretch of facade the worker found clear, back and forth over this many seconds. */
 const SWEEP_S = 14;
 
 const VERT = /* glsl */ `
@@ -95,17 +85,19 @@ void main() {
 }`;
 
 interface Jet {
-  /** Unit slot and kind; building item's centre, height and outline (x, z pairs, or empty). */
+  /** Unit slot and kind, the building's height, its water (JET_MONITOR | JET_HOSE). */
   slot: number;
   kind: number;
-  bx: number;
-  bz: number;
   height: number;
-  ring: number[];
+  water: number;
+  /** The ends of the stretch of facade its water reaches (x, z each; sim/events/fire-aim.ts). */
+  aim: Float64Array;
   /** Eased and target strength. */
   cur: number;
   target: number;
-  /** Metres its hose crew has walked out, and the crew's place (fixed once known; NaN before). */
+  /** Monitor strength, eased. */
+  mon: number;
+  /** Metres its hose crew has walked out, and the crew's place (NaN: none). */
   out: number;
   hx: number;
   hz: number;
@@ -122,7 +114,6 @@ export class SprayLayer {
   private readonly toAttr: THREE.InstancedBufferAttribute;
   private readonly jets: (Jet | null)[] = new Array<Jet | null>(MAX_JETS).fill(null);
   private rev = -1;
-  private readonly aim = new Float64Array(3);
   /**
    * Per drawn jet this frame, for the crews (fire-crews.ts): unit x, y, z, aim x, z, strength, kind,
    * unit heading, the hose crew's x, z now, whether they still walk, 0; `crewN` of them.
@@ -199,7 +190,6 @@ export class SprayLayer {
     for (const jet of this.jets) if (jet) jet.target = 0;
     for (const e of events) {
       if (e.kind !== EVENT.fire || !e.jets) continue;
-      const rings = outlines(e);
       const it = e.items;
       for (let q = 0; q + JET_ROW <= e.jets.length; q += JET_ROW) {
         if (!e.jets[q + 3]) continue; // on site, not spraying
@@ -213,11 +203,11 @@ export class SprayLayer {
           jet = {
             slot,
             kind: 0,
-            bx: 0,
-            bz: 0,
             height: 0,
-            ring: [],
+            water: 0,
+            aim: new Float64Array(4),
             cur: 0,
+            mon: 0,
             target: 0,
             out: 0,
             hx: NaN,
@@ -228,10 +218,15 @@ export class SprayLayer {
         }
         const o = item * FIRE_ITEM;
         jet.kind = e.jets[q + 1]!;
-        jet.bx = it[o + 4]!;
-        jet.bz = it[o + 5]!;
         jet.height = it[o + 3]! || 12;
-        jet.ring = rings[item] ?? [];
+        jet.water = e.jets[q + 3]!;
+        for (let v = 0; v < 4; v++) jet.aim[v] = e.jets[q + 4 + v]!;
+        // (the crew goes where the hose lies clear of the buildings; sent elsewhere it walks out anew)
+        const hx = e.jets[q + 8]!;
+        const hz = e.jets[q + 9]!;
+        if (hx !== jet.hx || hz !== jet.hz) jet.out = 0;
+        jet.hx = hx;
+        jet.hz = hz;
         // stronger on a hotter fire (the crews open up the nozzles)
         jet.target = 0.7 + 0.3 * Math.min(1, it[o + 1]! * 2);
       }
@@ -247,30 +242,15 @@ export class SprayLayer {
     const uy = p[o + 1]! || this.tiles.heightAt(ux, uz) + ROAD_LIFT;
     if (Number.isNaN(uy)) return;
     const ladder = jet.kind === KIND.ladder;
-    nearestOnRing(
-      jet.ring,
-      jet.bx,
-      jet.bz,
-      ux,
-      uz,
-      Math.sin((t / SWEEP_S) * Math.PI * 2 + j * 1.7) * SWEEP,
-      this.aim,
-    );
-    let ax = this.aim[0]!;
-    let az = this.aim[1]!;
-    // out of reach: aim at the nearest point the jet reaches
-    const dx = ax - ux;
-    const dz = az - uz;
-    const dist = Math.hypot(dx, dz);
-    if (dist > REACH_M) {
-      ax = ux + (dx / dist) * REACH_M;
-      az = uz + (dz / dist) * REACH_M;
-    }
+    const g = 0.5 + 0.5 * Math.sin((t / SWEEP_S) * Math.PI * 2 + j * 1.7);
+    let ax = jet.aim[0]! + (jet.aim[2]! - jet.aim[0]!) * g;
+    let az = jet.aim[1]! + (jet.aim[3]! - jet.aim[1]!) * g;
+    jet.mon += ((jet.water & JET_MONITOR ? 1 : 0) - jet.mon) * (1 - Math.exp(-EASE * dt));
     let nx: number;
     let ny: number;
     let nz: number;
     let ty: number;
-    let on = jet.cur;
+    let on = jet.cur * jet.mon;
     if (ladder) {
       // from the top of the raised ladder (ladder-layer.ts) down onto the roof's edge; nothing before it is up
       const L = this.ladders.of(jet.slot);
@@ -288,7 +268,7 @@ export class SprayLayer {
       nx = ux;
       nz = uz;
       ny = uy + MONITOR_M;
-      ty = uy + Math.min(jet.height * 0.55, 3 + REACH_M * 0.3);
+      ty = uy + monitorAim(jet.height);
     }
     if (!ladder) this.hose(j, jet, ux, uy, uz, p[o + 3]!, ax, az, dt);
     const c = this.crewN++ * CREW_STRIDE;
@@ -333,13 +313,11 @@ export class SprayLayer {
     dt: number,
   ): void {
     if (Number.isNaN(jet.hx)) {
-      nearestOnRing(jet.ring, jet.bx, jet.bz, ux, uz, 0, this.aim);
-      const dx = this.aim[0]! - ux;
-      const dz = this.aim[1]! - uz;
-      const d = Math.hypot(dx, dz) || 1;
-      const reach = Math.max(Math.min(d * HOSE_SHARE, d - HOSE_CLEAR_M), 2.6);
-      jet.hx = ux + (dx / d) * reach;
-      jet.hz = uz + (dz / d) * reach;
+      // no way for a hose here: no crew out, no water from it
+      this.at[0] = this.at[1] = NaN;
+      jet.hose = 0;
+      for (let i = HOSES + j * DROPS; i < HOSES + (j + 1) * DROPS; i++) this.to[i * 4 + 3] = 0;
+      return;
     }
     const sx = -Math.sin(h);
     const sz = Math.cos(h);
@@ -360,7 +338,7 @@ export class SprayLayer {
       this.from[i * 4 + 1] = uy + NOZZLE_M;
       this.from[i * 4 + 2] = z + Math.sin(hd) * 0.75;
       this.to[i * 4] = ax;
-      this.to[i * 4 + 1] = uy + Math.min(HOSE_AIM_M, jet.height * 0.4);
+      this.to[i * 4 + 1] = uy + hoseAim(jet.height);
       this.to[i * 4 + 2] = az;
       this.to[i * 4 + 3] = Math.min(jet.hose, jet.cur);
     }

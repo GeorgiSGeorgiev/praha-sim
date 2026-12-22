@@ -140,7 +140,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.closed = new ClosedLinks(net, links, this.veh.cap, this.junctions);
     this.flooded = new FloodedRoads(net, links);
     this.replace = new ReplacementBuses(net, links);
-    this.corridor = new Corridor(net, links, this.veh.cap);
+    this.corridor = new Corridor(net, links, this.veh.cap, this.closed);
+    this.corridor.ways.path = this.path;
+    this.corridor.ways.parking = this.parking;
     this.sctx = null;
     this.keptClear = false;
     this.zebrasClear = false;
@@ -196,7 +198,13 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       const c = this.stepCtx();
       this.flooded!.sync(w, this.stepper!.t);
       this.closed!.sync(w, V, this.window);
-      this.corridor!.tick(w, V, this.response?.scenes.routes ?? null, this.closed!.patient.on);
+      this.corridor!.tick(
+        w,
+        V,
+        this.response?.scenes.routes ?? null,
+        this.closed!.patient.on,
+        this.stepper!.t,
+      );
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
       this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
       this.signals!.t = this.stepper!.t;

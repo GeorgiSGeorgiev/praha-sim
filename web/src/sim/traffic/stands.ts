@@ -8,8 +8,11 @@
 // begin at its end: they were all cut to that one spot, and the units queued behind each other.) A unit
 // stands at the kerb on the building's side of the street (user 2026-12-22: "the fire engine parks too
 // far away"), the opposite one too: the street is closed.
+import type { NetworkData } from '../data/network';
+import { aimStretch, MONITOR_M } from '../events/fire-aim';
 import { KIND, laneLength } from '../kinds';
-import { LANE_W, type Links } from './links';
+import type { SimWorld } from '../world';
+import { LANE_W, linkPoint, type Links } from './links';
 import type { Site, Unit } from './scene-types';
 import type { Vehicles } from './vehicles';
 
@@ -19,8 +22,21 @@ export const STANDS_M = [14, 2, -10, -22, -34, -46];
 export const STAND_GAP_M = 3;
 /** The first unit goes on at most this much further so that those behind it have room on a short street (m). */
 const MAKE_ROOM_M = 25;
-/** The police stand this far on beyond the scene (m). */
+/** The police stand this far on beyond the scene, an ambulance too (m); once an engine stands there, behind. */
 const POLICE_M = 38;
+const AMBULANCE_M = 27;
+const BEHIND_M = -32;
+/** Stands tried by an engine or a ladder at a burning building: from, to, every (m from the scene's point). */
+const TRY_FROM_M = 24;
+const TRY_TO_M = -48;
+const TRY_STEP_M = 4;
+/** Water and a ladder reach this far (m); stands nearer than this to the facade are all as good (m). */
+const WATER_M = 45;
+const LADDER_M = 27;
+const NEAR_ENOUGH_M = 11;
+/** Metres of facade distance a stand is worth less: per metre further back, and beyond a unit that stands. */
+const BACK_COST = 0.12;
+const PASS_COST = 14;
 /** A unit takes its stand once it is this close to it on the scene's link (m). */
 export const STAND_NEAR_M = 30;
 
@@ -32,6 +48,8 @@ export const STAND_NEAR_M = 30;
  * until the unit stands: one ahead may have stopped short of its own stand.
  */
 export function standOn(
+  w: SimWorld,
+  net: NetworkData,
   L: Links,
   V: Vehicles,
   sc: Site,
@@ -54,8 +72,11 @@ export function standOn(
       else if (Number.isNaN(m.arrived)) behind += laneLength(m.kind) + STAND_GAP_M;
     }
     const want = at + STANDS_M[0]!;
-    u.stand =
-      first && u.kind === KIND.police ? POLICE_M : Math.min(Math.max(want, behind), want + MAKE_ROOM_M) - at;
+    const best = sc.fire ? fireStand(w, net, L, V, sc, mates, u, l, at, len) : NaN;
+    if (!Number.isNaN(best)) u.stand = best;
+    else if (u.kind === KIND.police || (sc.fire && u.kind === KIND.ambulance))
+      u.stand = !first ? BEHIND_M : u.kind === KIND.police ? POLICE_M : AMBULANCE_M;
+    else u.stand = Math.min(Math.max(want, behind), want + MAKE_ROOM_M) - at;
   }
   let s = Math.min(at + u.stand, ll - 2);
   // back until its body is clear of the others' (each pass clears at least one of them)
@@ -75,6 +96,63 @@ export function standOn(
     if (!moved) break;
   }
   return Math.max(s, 1);
+}
+
+const pt = new Float64Array(5);
+const AIM = new Float64Array(4);
+
+/** Distance (m) from a unit at (x, z) to the part of the burning building its water (or ladder) reaches. */
+export function waterFrom(w: SimWorld, sc: Site, kind: number, x: number, z: number): number {
+  const c = sc.fire;
+  if (!c?.outline || c.building === undefined) return Infinity;
+  const ladder = kind === KIND.ladder;
+  const reach = ladder ? LADDER_M : WATER_M;
+  return aimStretch(w.buildings, c.outline, c.building, c.height!, x, MONITOR_M, z, reach, AIM, ladder);
+}
+
+/**
+ * The stand (m from the scene's point along l) from which unit u's water reaches the burning building past
+ * the others: the nearest to the facade, among equals the one furthest on, clear of the units that stand
+ * there already. NaN: none, or not a unit that sprays (user 2026-12-22: "often the fire engines park too
+ * far away", "the water stream gets through another building").
+ */
+function fireStand(
+  w: SimWorld,
+  net: NetworkData,
+  L: Links,
+  V: Vehicles,
+  sc: Site,
+  mates: readonly Unit[],
+  u: Unit,
+  l: number,
+  at: number,
+  len: number,
+): number {
+  if (u.kind !== KIND.fireEngine && u.kind !== KIND.ladder) return NaN;
+  const lat = standLat(L, sc, l);
+  const ll = L.length[l]!;
+  let best = Infinity;
+  let stand = NaN;
+  for (let o = TRY_FROM_M; o >= TRY_TO_M; o -= TRY_STEP_M) {
+    const s = at + o;
+    if (s < Math.min(len, ll - 2) || s > ll - 2) continue;
+    let cost = -BACK_COST * o;
+    for (const m of mates) {
+      const j = m.vi;
+      if (m === u || j < 0 || !V.alive[j] || V.link[j]! >> 1 !== l >> 1 || V.hold[j] === Infinity) continue;
+      const front =
+        V.link[j] === l ? Math.max(V.hold[j]!, V.s[j]!) : ll - Math.max(V.hold[j]!, V.s[j]!) + V.len[j]!;
+      if (s > front - V.len[j]! - STAND_GAP_M && s - len < front + STAND_GAP_M) cost = Infinity;
+      else if (s > front) cost += PASS_COST;
+    }
+    if (cost >= best) continue;
+    linkPoint(net, L, l, Math.max(s - len / 2, 0), lat, 0, pt);
+    cost += Math.max(waterFrom(w, sc, u.kind, pt[0]!, pt[2]!), NEAR_ENOUGH_M);
+    if (cost >= best) continue;
+    best = cost;
+    stand = o;
+  }
+  return stand;
 }
 
 /** Where across link l a unit stands at site sc: the middle of the outermost lane on the building's side. */

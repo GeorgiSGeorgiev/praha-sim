@@ -5,7 +5,9 @@
 import type { NetworkData } from '../data/network';
 import type { Junctions } from './junctions';
 import { LANE_W, linkPoint, type Links } from './links';
-import { targetLane } from './merge';
+import { joinLeft, targetLane } from './merge';
+import { TURN_STRAIGHT } from './junctions';
+import { carLane0 } from './window';
 
 /** Metres before and after a node that the turn curve covers (at most 45 % of a link). */
 export const TURN_R = 8;
@@ -19,7 +21,16 @@ const TURN_R_MAX = 20;
 const KINK_LOOK_M = 4;
 const KINK_RAD = 0.1;
 
+/** Metres before the end of a link that joins another side by side over which its lanes move apart. */
+const JOIN_EASE_M = 30;
+
 export class TurnPath {
+  /**
+   * Per link: how far (m, right positive) its lanes lie beside its own line at its end, where it joins
+   * a wider road next to another link. Every link ends on the node's one point, so the lanes of the two
+   * lay over each other there: each side's cars stood in the other's way for good (user 2026-12-22).
+   */
+  readonly joinShift: Float32Array;
   private readonly p0 = new Float64Array(5);
   private readonly p2 = new Float64Array(5);
   /** Per link: the turn curve's length after its start node (m) … */
@@ -43,6 +54,20 @@ export class TurnPath {
       if (d > Math.PI) d = 2 * Math.PI - d;
       return d;
     };
+    this.joinShift = new Float32Array(L.n);
+    for (let l = 0; l < L.n; l++) {
+      if (!L.valid[l]) continue;
+      const b = L.to[l]!;
+      let only = -1;
+      for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) {
+        const m = L.outList[k]!;
+        if (m !== (l ^ 1) && L.valid[m]) only = only < 0 ? m : -2;
+      }
+      if (only < 0 || J.turn(l, only) !== TURN_STRAIGHT) continue;
+      const lo = carLane0(net, L, only);
+      const left = joinLeft(L, J, l, only, L.lanes[only]! - lo);
+      if (left >= 0) this.joinShift[l] = L.offset0[only]! + (lo + left) * LANE_W - L.offset0[l]!;
+    }
     for (let l = 0; l < L.n; l++) {
       const len = L.length[l]!;
       const cap = Math.min(TURN_R_MAX, 0.45 * len);
@@ -70,16 +95,19 @@ export class TurnPath {
     return targetLane(this.net, this.L, this.J, l, next, lane);
   }
 
-  /** Lateral offset of `lane` on link l (lanes beyond the link's count use its outermost lane). */
-  laneLat(l: number, lane: number): number {
-    return this.L.offset0[l]! + Math.min(lane, this.L.lanes[l]! - 1) * LANE_W;
+  /** Lateral offset of `lane` on link l at distance s (lanes beyond the link's count use its outermost lane). */
+  laneLat(l: number, lane: number, s = 0): number {
+    const at = this.L.offset0[l]! + Math.min(lane, this.L.lanes[l]! - 1) * LANE_W;
+    const join = this.joinShift[l]!;
+    if (join === 0) return at;
+    return at + join * Math.min(Math.max((s - this.L.length[l]!) / JOIN_EASE_M + 1.3, 0), 1);
   }
 
   /**
    * Point of a vehicle on link l at distance s (its middle; negative while it is still on `prev`) with lateral offset `lat`: out = x, y (NaN drape), z,
    * heading, segment hint (for l). `prev` is the link it came from (-1 none), `next` the chosen next
    * link (-1 none), `lane` its lane (the lane it takes on `next` follows from it), `latIn` its offset
-   * on `prev` (where the curve after the node starts).
+   * on `prev` (where the curve after the node starts), `latNext` its offset on `next` (NaN: that lane's).
    */
   point(
     l: number,
@@ -91,6 +119,7 @@ export class TurnPath {
     prev: number,
     next: number,
     out: Float64Array,
+    latNext = NaN,
   ): void {
     const L = this.L;
     const net = this.net;
@@ -100,8 +129,11 @@ export class TurnPath {
     if (next >= 0 && s > len - r) {
       const rn = this.rOut[next]!;
       linkPoint(net, L, l, len - r, lat, hint, this.p0);
-      const into = targetLane(net, L, this.J, l, next, lane);
-      linkPoint(net, L, next, rn, L.offset0[next]! + into * LANE_W, 0, this.p2);
+      // (a unit on a call may choose where across the next street it comes out: ways.ts)
+      const to = Number.isNaN(latNext)
+        ? L.offset0[next]! + targetLane(net, L, this.J, l, next, lane) * LANE_W
+        : latNext;
+      linkPoint(net, L, next, rn, to, 0, this.p2);
       this.curve((s - (len - r)) / (r + rn), out);
     } else if (prev >= 0 && s < this.rOut[l]!) {
       const r = this.rOut[l]!;

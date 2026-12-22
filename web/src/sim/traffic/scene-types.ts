@@ -20,6 +20,8 @@ export interface Site {
   z: number;
   /** The burning building lies right (1) or left (-1) of its link; unset: not known. */
   side?: number;
+  /** The call whose building the water must reach from here (a fire). */
+  fire?: Call;
   /** The closure of its street round the stands (a side of a call scene), or -1/unset. */
   closure?: number;
 }

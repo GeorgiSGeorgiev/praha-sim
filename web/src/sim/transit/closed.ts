@@ -6,8 +6,8 @@
 // point is already past that stop while it is not drawn ends at once (it would be stuck too). A trip
 // already at or past the stretch drives on. Timetabled vehicles cannot leave their shape, so a bus
 // diverts the same way as a tram (its replacement drives round on the road network).
-import { CLOSE_BUS, CLOSE_TRAM, distToLine2, type Closure } from '../closures';
-import { MODE, type TransitData } from '../data/transit';
+import { CLOSE_BUS, CLOSE_TRAM, distToLine2, LEVEL, type Closure } from '../closures';
+import { MODE, SVF_DECK, SVF_UNDER, type TransitData } from '../data/transit';
 import type { SimWorld } from '../world';
 import { SegmentGrid } from './segment-grid';
 
@@ -104,6 +104,9 @@ export class TransitClosed {
     grid.near(x0, z0, x1, z1, (v) => {
       const s = grid.shapeOf[v]!;
       if (!(this.shapeBit[s]! & c.modes)) return;
+      const f0 = d.svf[v]! & d.svf[v + 1]!;
+      const lev = f0 & SVF_UNDER ? LEVEL.tunnel : f0 & SVF_DECK ? LEVEL.bridge : LEVEL.ground;
+      if (c.level !== LEVEL.any && lev !== c.level) return;
       const ax = d.sx[v]!;
       const az = d.sz[v]!;
       const ex = d.sx[v + 1]! - ax;

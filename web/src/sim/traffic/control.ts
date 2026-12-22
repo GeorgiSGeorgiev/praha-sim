@@ -27,7 +27,7 @@ import {
 } from './vehicles';
 import { SINK } from './window';
 import type { StepCtx } from './stepper';
-import { aside } from './corridor';
+import { aside, flushed } from './corridor';
 
 const YIELD_ZONE_M = 35;
 /** This near the junction (m) a vehicle in a lane without its arrow goes where the lane goes. */
@@ -185,7 +185,8 @@ export function leaderControl(
   // blue lights (§41): at a red light or a give-way line it slows to BLUE_ENTRY_V and goes on when
   // the junction box is free for its movement (it holds the box from BLUE_RESERVE_M out)
   let blueSlow = false;
-  if (stop && V.blue[i] && V.next[i]! >= 0) {
+  // (so does a car in the way of one that cannot pass it: it clears the street)
+  if (stop && (V.blue[i] || flushed(V, i, w.tick)) && V.next[i]! >= 0) {
     const n = V.next[i]!;
     if (c.J.free(l, n, s.t, i, V.stopT, targetLane(c.net, L, c.J, l, n, V.lane[i]!))) {
       stop = false;
@@ -242,6 +243,12 @@ export function leaderControl(
         why = WHY_NEXT;
         ws = V.slot[j]!;
       }
+      // (a unit on a call: what stands on its own line, ways.ts)
+      if (V.over[i] && V.blue[i]) {
+        gap = V.obs[i]! - (V.s[i]! - V.obsS[i]!);
+        vl = gap < Infinity ? V.obsV[i]! : 0;
+        ws = gap < Infinity ? V.obsSlot[i]! : -1;
+      }
       // a light at the end of a short link ahead: seen from here (a car came onto the link at full speed
       // and could not stop on it any more)
       if (sig.group[n] !== 255 && sig.on(L, n) && !V.blue[i] && !V.over[i]) {
@@ -264,7 +271,8 @@ export function leaderControl(
         canStop &&
         toEnd < 20 &&
         (c.J.entry(l) || c.M.gate[l]! >= 0) &&
-        ((vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
+        // (a unit on a call goes in: it stands there a moment, where it can swing round what is ahead)
+        ((!V.blue[i] && vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
           (!V.blue[i] && !roomBeyond(c.entry, w, i, n)) ||
           transitAtStart(
             w,
@@ -290,7 +298,7 @@ export function leaderControl(
         if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, JUNCTION_MAX_WAIT_S - 1);
       }
       // another lane of this approach turns into the same lane: zip in behind its leader
-      if (toEnd < 40) {
+      if (toEnd < 40 && !V.blue[i]) {
         const j = mergeLeader(c.net, L, c.J, V, l, i, n);
         if (j >= 0 && V.s[j]! - V.len[j]! - V.s[i]! < gap) {
           gap = V.s[j]! - V.len[j]! - V.s[i]!;

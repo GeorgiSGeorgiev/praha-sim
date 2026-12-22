@@ -85,6 +85,10 @@ export function answerCalls(w: SimWorld, net: NetworkData, L: Links, scenes: Sce
         scenes.dispatch.reaches(SERVICE.fire, at.l, at.s),
       );
     for (const at of sc.sides ?? []) at.side = sideOf(net, L, at, c.x, c.z);
+    if (c.building !== undefined) {
+      sc.fire = c;
+      for (const at of sc.sides ?? []) at.fire = c;
+    }
     let engines = 0;
     for (const kind of c.kinds) {
       const side = kind === KIND.fireEngine ? sc.sides?.[engines++ - 1] : undefined;

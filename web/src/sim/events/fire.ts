@@ -13,12 +13,13 @@
 // the window flames and the scaffolding; after the fire the repair runs (`items` repair progress).
 import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
+import { Buildings } from '../buildings';
 import { CALL_FIRE, type Call } from '../emergency/calls';
 import { decodeFire, fireIndex, fireNearest, FIRE_RESIDENTIAL, peopleNow, type FireData } from '../data/fire';
 import { KIND } from '../kinds';
-import { nearestOnRing } from '../outline';
-import { CREW_KINDS, EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
+import { CREW_KINDS, EVENT, JET_HOSE, JET_MONITOR, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
+import { aimStretch, hoseSpot, MONITOR_M } from './fire-aim';
 import { FireModel, FS } from './fire-model';
 
 /** Engines fight the fire this long after arriving (hose lines laid; s, estimate). */
@@ -38,7 +39,22 @@ const EVAC_S = 300;
 
 /** A jet of water reaches this far (m; estimate). */
 const JET_REACH_M = 45;
-const AT = new Float64Array(2);
+/** ... and a raised ladder (from the turntable to the facade; ladder-layer.ts). */
+const LADDER_REACH_M = 27;
+/** Height of a building without one in the data (m). */
+const UNKNOWN_H_M = 12;
+const AIM = new Float64Array(4);
+const SPOT = new Float64Array(2);
+
+/** A unit's aim: where it stood, the item it works on, its water (JET_ROW's last six), what it can give. */
+interface Aim {
+  x: number;
+  z: number;
+  b: number;
+  n: number;
+  row: number[];
+  can: number;
+}
 
 interface FireEvent {
   id: number;
@@ -54,6 +70,8 @@ interface FireEvent {
   repairAt: number;
   repairS: number;
   row: SimEvent;
+  /** Per unit of the call: where its water goes. */
+  aims: (Aim | undefined)[];
 }
 
 export class FireSystem implements SimSystem {
@@ -77,6 +95,7 @@ export class FireSystem implements SimSystem {
       const d = decodeFire(await fetchBinary(w.data.fire));
       this.setData(d);
       this.share(w, d);
+      w.buildings = new Buildings(d);
     } catch (err) {
       console.warn('fire data not loaded', err);
     }
@@ -116,6 +135,8 @@ export class FireSystem implements SimSystem {
     if (d.flags[b]! & FIRE_RESIDENTIAL || people > 0) kinds.push(KIND.ambulance);
     const call = w.calls.open(CALL_FIRE, d.x[b]!, d.z[b]!, kinds, w.calls.now);
     call.outline = this.outline(b);
+    call.building = b;
+    call.height = d.height[b]! || UNKNOWN_H_M;
     const row: SimEvent = {
       id,
       kind: EVENT.fire,
@@ -144,6 +165,7 @@ export class FireSystem implements SimSystem {
       repairAt: NaN,
       repairS,
       row,
+      aims: [],
     };
     this.fires.push(f);
     this.byId.set(id, f);
@@ -291,7 +313,7 @@ export class FireSystem implements SimSystem {
     }
   }
 
-  /** Engines and ladders on site (protocol.ts JET_ROW): slot, kind, the burning building they face, spraying. */
+  /** Engines and ladders on site and where their water goes (protocol.ts JET_ROW). */
   private jets(w: SimWorld, f: FireEvent, out: number[]): void {
     out.length = 0;
     const m = this.model!;
@@ -306,28 +328,60 @@ export class FireSystem implements SimSystem {
       const now = w.agents.kind[slot];
       if (slot < 0 || a === undefined || !(w.calls.now >= a)) continue;
       if (now !== kind && !(kind === KIND.ladder && now === KIND.ladderUp)) continue;
-      const ux = pos[slot * 4]!;
-      const uz = pos[slot * 4 + 2]!;
-      let best = -1;
-      let bd = Infinity;
-      for (let j = 0; j < f.bs.length; j++) {
-        const b = f.bs[j]!;
-        if (m.state[b] !== FS.burning) continue;
-        const dd = this.facadeDistance(b, ux, uz);
-        if (dd < bd) {
-          bd = dd;
-          best = j;
-        }
-      }
-      if (best >= 0) out.push(slot, kind, best, w.calls.now - a >= SETUP_S && bd <= JET_REACH_M ? 1 : 0);
+      const x = pos[slot * 4]!;
+      const z = pos[slot * 4 + 2]!;
+      let J = f.aims[k];
+      if (!J) J = f.aims[k] = { x: NaN, z: NaN, b: -1, n: 0, row: new Array<number>(6).fill(NaN), can: 0 };
+      // aimed anew when it moved, its building is out, or another one caught fire
+      if (
+        !(Math.hypot(J.x - x, J.z - z) < 0.5) ||
+        m.state[f.bs[J.b] ?? -1] !== FS.burning ||
+        J.n !== f.bs.length
+      )
+        this.aim(w, f, J, kind === KIND.ladder, x, z, pos[slot * 4 + 3]!);
+      if (J.b < 0) continue;
+      out.push(slot, kind, J.b, w.calls.now - a >= SETUP_S ? J.can : 0, ...J.row);
     }
   }
 
-  private facadeDistance(b: number, x: number, z: number): number {
+  /** The burning building a unit at (x, z), heading h works on, the nearest its water reaches (fire-aim.ts). */
+  private aim(w: SimWorld, f: FireEvent, J: Aim, ladder: boolean, x: number, z: number, h: number): void {
+    const m = this.model!;
     const d = this.d!;
-    let ring = this.rings.get(b);
-    if (!ring) this.rings.set(b, (ring = this.outline(b)));
-    return nearestOnRing(ring, d.x[b]!, d.z[b]!, x, z, 0, AT);
+    J.x = x;
+    J.z = z;
+    J.n = f.bs.length;
+    J.b = -1;
+    J.can = 0;
+    J.row.fill(NaN);
+    let bd = Infinity;
+    let first = -1;
+    for (let j = 0; j < f.bs.length; j++) {
+      const b = f.bs[j]!;
+      if (m.state[b] !== FS.burning) continue;
+      if (first < 0) first = j;
+      let ring = this.rings.get(b);
+      if (!ring) this.rings.set(b, (ring = this.outline(b)));
+      const high = d.height[b]! || UNKNOWN_H_M;
+      const reach = ladder ? LADDER_REACH_M : JET_REACH_M;
+      const dd = aimStretch(w.buildings, ring, b, high, x, MONITOR_M, z, reach, AIM, ladder);
+      if (dd >= bd) continue;
+      bd = dd;
+      J.b = j;
+      J.can = JET_MONITOR;
+      for (let q = 0; q < 4; q++) J.row[q] = round2(AIM[q]!);
+      J.row[4] = J.row[5] = NaN;
+      if (!ladder && hoseSpot(w.buildings, b, high, x, z, AIM, SPOT)) {
+        J.can |= JET_HOSE;
+        J.row[4] = round2(SPOT[0]!);
+        J.row[5] = round2(SPOT[1]!);
+      }
+    }
+    if (J.b >= 0 || first < 0) return;
+    // nothing in reach: a ladder goes up over its own cab, an engine gives no water
+    J.b = first;
+    J.row[0] = J.row[2] = round2(x + 9 * Math.cos(h));
+    J.row[1] = J.row[3] = round2(z + 9 * Math.sin(h));
   }
   private readonly rings = new Map<number, number[]>();
 

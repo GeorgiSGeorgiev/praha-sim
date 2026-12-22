@@ -55,15 +55,17 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
   const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
   const over = V.s[i]! - L.length[l]!;
   const last = st.enteredBy[nk]!;
+  // (a unit on a call goes where its own line is free: ways.ts)
   const blocked =
-    st.entered[nk] === st.substep ||
-    (tail >= 0 && V.alive[tail] && V.link[tail] === n && V.s[tail]! - V.len[tail]! - over < IDM.s0 * 0.5) ||
-    (last >= 0 &&
-      last !== i &&
-      V.alive[last] &&
-      V.link[last] === n &&
-      V.lane[last] === lane &&
-      V.s[last]! - V.len[last]! - over < IDM.s0 * 0.5);
+    !V.blue[i] &&
+    (st.entered[nk] === st.substep ||
+      (tail >= 0 && V.alive[tail] && V.link[tail] === n && V.s[tail]! - V.len[tail]! - over < IDM.s0 * 0.5) ||
+      (last >= 0 &&
+        last !== i &&
+        V.alive[last] &&
+        V.link[last] === n &&
+        V.lane[last] === lane &&
+        V.s[last]! - V.len[last]! - over < IDM.s0 * 0.5));
   if (blocked) {
     V.s[i] = L.length[l]!;
     V.v[i] = 0;
@@ -72,6 +74,7 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
   st.entered[nk] = st.substep;
   st.enteredBy[nk] = i;
   c.J.reserve(l, n, st.t, V.len[i]!, V.v[i]!, i, lane);
+  c.win.loops.passed(V, i, l, n);
   V.prev[i] = l;
   V.obs[i] = Infinity;
   V.s[i] = over;
@@ -81,7 +84,8 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
   // centred on its line, used to keep its offset and drive on the oncoming side of the two-way
   // street after it until it had eased across (user 2026-12-17: they met the oncoming cars there)
   V.latIn[i] = V.lat[i]!;
-  V.lat[i] = L.offset0[n]! + lane * LANE_W;
+  V.lat[i] = Number.isNaN(V.latNext[i]!) ? L.offset0[n]! + lane * LANE_W : V.latNext[i]!;
+  V.latNext[i] = NaN;
   V.next[i] = V.next2[i]!;
   V.next2[i] = V.next3[i]!;
   V.next3[i] = -1;

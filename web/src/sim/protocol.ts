@@ -60,7 +60,10 @@ export const FLAG_LADDER_LOWERING = 64;
 export const LADDER_RAISE_S = 40;
 export const LADDER_LOWER_S = 30;
 /** Numbers per entry of a fire event's `jets`. */
-export const JET_ROW = 4;
+export const JET_ROW = 10;
+/** ... its water: from the monitor on its roof (or the ladder's top), from a hose crew. */
+export const JET_MONITOR = 1;
+export const JET_HOSE = 2;
 /** A parked car: no obstacle for anyone (it is at the kerb, off the lanes and crossings). */
 export const FLAG_PARKED = 128;
 /** Pedestrian pose in flag bits 5–6 (peds/archetypes.ts POSE: walk, stand, sit, photo). */
@@ -163,7 +166,9 @@ export interface SimEvent {
   shape?: number[];
   /**
    * A fire: its engines and ladders on site, JET_ROW numbers each: agent slot, unit kind, item index of the
-   * building it works on, 1 when it sprays (0: laying its hoses, or its water does not reach).
+   * building it works on, JET_MONITOR | JET_HOSE for the water it gives (0: laying its hoses, or its water
+   * does not reach), the two ends (x, z) of the stretch of facade its water reaches past the other buildings
+   * (a ladder: where its top goes), its hose crew's place (x, z; NaN: none).
    */
   jets?: number[];
   /** A fire: per CREW_KINDS entry the units of that kind on site and sent (what the card counts). */

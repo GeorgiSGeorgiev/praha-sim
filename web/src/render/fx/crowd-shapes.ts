@@ -1,29 +1,10 @@
-// Shapes of a race and a rally (crowd-layer.ts): crowd-control fences, a start and finish arch, a stage with
+// Shapes of a race and a rally (crowd-layer.ts): the length of a fence, a stage with
 // loudspeakers, megaphones, flags and signs with short messages. The messages are our own and take no
 // side; as everything written in the street they are in Czech. No logos, sponsors or real slogans.
 import * as THREE from 'three';
 import { box, merged, paint } from './works-shapes';
 
 export const FENCE_M = 2.2;
-
-/** A steel crowd-control fence along x, 2.2 m long. */
-export function fenceShape(): THREE.BufferGeometry {
-  const steel = 0xb4b9bd;
-  const h = FENCE_M / 2 - 0.03;
-  const parts = [
-    box(-h, h, 1.04, 1.08, -0.02, 0.02, steel),
-    box(-h, h, 0.2, 0.24, -0.02, 0.02, steel),
-    box(-h, -h + 0.04, 0.1, 1.08, -0.02, 0.02, steel),
-    box(h - 0.04, h, 0.1, 1.08, -0.02, 0.02, steel),
-    box(-h + 0.2, -h + 0.26, 0, 0.12, -0.3, 0.3, steel),
-    box(h - 0.26, h - 0.2, 0, 0.12, -0.3, 0.3, steel),
-  ];
-  for (let k = 1; k < 10; k++) {
-    const x = -h + (2 * h * k) / 10;
-    parts.push(box(x - 0.012, x + 0.012, 0.22, 1.06, -0.01, 0.01, steel));
-  }
-  return merged(parts);
-}
 
 /** A hand megaphone, its horn along x from the mouth (origin). */
 export function megaphoneShape(): THREE.BufferGeometry {
@@ -56,19 +37,7 @@ export function stageShape(): THREE.BufferGeometry {
   return merged(parts);
 }
 
-/** An inflatable arch over the track (across z, 1 unit = 1 m; its legs at ±half). */
-export function archShape(half: number): THREE.BufferGeometry {
-  const c = 0x2f6fb2;
-  const parts = [box(-0.5, 0.5, 3.7, 4.9, -half - 1, half + 1, c)];
-  for (const s of [-1, 1]) {
-    const leg = new THREE.CylinderGeometry(0.5, 0.6, 4, 12);
-    leg.translate(0, 2, s * (half + 0.5));
-    parts.push(paint(leg, c));
-  }
-  return merged(parts);
-}
-
-/** Cells of the sign atlas (4 × 4): rally signs first, then what fans hold up, then the arch. */
+/** Cells of the sign atlas (4 × 4): rally signs first, then what fans hold up. */
 export const RALLY_SIGNS = 10;
 export const FAN_SIGNS = 5;
 const TEXTS = [
@@ -87,7 +56,6 @@ const TEXTS = [
   'JEŠTĚ KOUSEK!',
   'MÁMO, DÁŠ TO!',
   'HOP HOP HOP',
-  'START · CÍL',
 ];
 const PAPER = ['#f4f1e6', '#f3dc6a', '#c9a676', '#f4f1e6', '#e9efe9'];
 const INK = ['#1c1c1e', '#a51f1a', '#1c1c1e', '#1f3f86', '#1d5a33'];
@@ -102,23 +70,21 @@ export function signAtlas(): THREE.CanvasTexture {
   TEXTS.forEach((t, k) => {
     const x = (k % 4) * 256;
     const y = (k >> 2) * 128;
-    const arch = k === TEXTS.length - 1;
-    g.fillStyle = arch ? '#2f6fb2' : PAPER[k % PAPER.length]!;
+    g.fillStyle = PAPER[k % PAPER.length]!;
     g.fillRect(x, y, 256, 128);
-    g.fillStyle = arch ? '#ffffff' : INK[(k * 3) % INK.length]!;
+    g.fillStyle = INK[(k * 3) % INK.length]!;
     // long messages on two lines
     const words = t.split(' ');
-    const two = !arch && t.length > 9 && words.length > 1;
+    const two = t.length > 9 && words.length > 1;
     const cut = Math.ceil(words.length / 2);
     const lines = two ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [t];
     const longest = Math.max(...lines.map((l) => l.length));
     const size = Math.min(two ? 54 : 72, 400 / longest);
     g.font = `bold ${size}px "Segoe Print", "Comic Sans MS", Arial, sans-serif`;
-    if (arch) g.font = 'bold 42px Arial, sans-serif';
     lines.forEach((l, i) => {
       g.save();
       g.translate(x + 128, y + 64 + (i - (lines.length - 1) / 2) * size * 1.08);
-      if (!arch) g.rotate(((k % 3) - 1) * 0.03);
+      g.rotate(((k % 3) - 1) * 0.03);
       g.fillText(l, 0, 0, 240);
       g.restore();
     });

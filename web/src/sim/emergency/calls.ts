@@ -22,6 +22,9 @@ export interface Call {
   answered: boolean;
   /** Set by the event: the building's outline (x, z pairs), for stands on all its sides (a fire). */
   outline?: readonly number[];
+  /** ... and which building it is (index in the fire data) and its height (m): water must reach it. */
+  building?: number;
+  height?: number;
   onSite: number;
   /** Per unit of `kinds`: it is on site, drawn where the scene can be seen (set by traffic). */
   shown: boolean[];

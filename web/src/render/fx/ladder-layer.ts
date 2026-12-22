@@ -8,12 +8,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KIND } from '../../sim/kinds';
-import { nearestOnRing } from '../../sim/outline';
 import { EVENT, FIRE_ITEM, JET_ROW, type SimEvent } from '../../sim/protocol';
 import type { SimClient } from '../agents/sim-client';
 import type { TileManager } from '../tiles/tile-manager';
 import { ROAD_LIFT } from '../surface';
-import { outlines } from './spray-layer';
 
 const MAX = 8;
 const SECTIONS = 3;
@@ -56,7 +54,6 @@ export class LadderLayer {
   private readonly mesh: THREE.InstancedMesh;
   private readonly cages: THREE.InstancedMesh;
   private rev = -1;
-  private readonly at = new Float64Array(4);
   private readonly m = new THREE.Matrix4();
   private readonly ux = new THREE.Vector3();
   private readonly uy = new THREE.Vector3();
@@ -132,7 +129,6 @@ export class LadderLayer {
     const S = this.sim;
     for (const e of events) {
       if (e.kind !== EVENT.fire || !e.jets?.length) continue;
-      const rings = outlines(e);
       for (let q = 0; q + JET_ROW <= e.jets.length; q += JET_ROW) {
         if (e.jets[q + 1] !== KIND.ladder) continue;
         const slot = e.jets[q]!;
@@ -155,11 +151,9 @@ export class LadderLayer {
           };
           this.ladders.push(a);
         }
-        const p = slot * 4;
-        const ring = rings[e.jets[q + 2]!] ?? [];
-        nearestOnRing(ring, e.items[o + 4]!, e.items[o + 5]!, S.pos[p]!, S.pos[p + 2]!, 0, this.at);
-        a.x = this.at[0]!;
-        a.z = this.at[1]!;
+        // (the middle of the stretch of facade it reaches past the other buildings: sim/events/fire-aim.ts)
+        a.x = (e.jets[q + 4]! + e.jets[q + 6]!) / 2;
+        a.z = (e.jets[q + 5]! + e.jets[q + 7]!) / 2;
         a.top = (e.items[o + 3]! || 12) + OVER_ROOF_M;
       }
     }

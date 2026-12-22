@@ -20,6 +20,7 @@ export const OPT_GRITTER = 4;
 export const OPT_BLADE = 8;
 export const OPT_FLATBED = 16;
 export const OPT_BEACON = 32;
+export const OPT_WASHER = 64;
 /** Fire service batch: the turntable ladder (the ladder truck; the pumper-tanker has a water tank roof). */
 export const OPT_LADDER = 1;
 export const OPT_TANK = 2;
@@ -123,6 +124,21 @@ export function rigidShape(): THREE.BufferGeometry {
     -W / 2 - 0.35,
     W / 2 + 0.35,
   );
+  b.set(1, null, OPT_WASHER); // water tank, a spray bar under the front bumper
+  b.prism(
+    [
+      [back, 1.0],
+      [back, 2.7],
+      [back - 0.3, 3.0],
+      [-h + 0.4, 3.0],
+      [-h + 0.1, 2.7],
+      [-h + 0.1, 1.0],
+    ],
+    -W / 2 + 0.12,
+    W / 2 - 0.12,
+  );
+  b.set(1, GREY, OPT_WASHER);
+  b.box(h - 0.05, h + 0.2, 0.3, 0.45, -W / 2, W / 2);
   b.set(1, DARK, OPT_FLATBED); // recovery deck and head board
   b.box(-h, back, 0.95, 1.15, -W / 2, W / 2);
   b.box(back - 0.25, back, 1.15, 2.3, -W / 2 + 0.1, W / 2 - 0.1);

@@ -275,6 +275,51 @@ export class Obstacles {
     return best;
   }
 
+  /** Whether the body of slot s overlaps the rectangle at (x, z) heading h (half length hl, half width hw). */
+  touches(s: number, x: number, z: number, h: number, hl: number, hw: number): boolean {
+    const P = this.pool.pos;
+    const o = s * 4;
+    return overlap(x, z, h, hl, hw, P[o]!, P[o + 2]!, P[o + 3]!, this.half[s]!, this.halfW[s]!);
+  }
+
+  /**
+   * An agent whose body overlaps that rectangle: its slot, or -1. `filter` bits as in `ahead`; skip0 is
+   * the mover, skip1 and skip2 are left out too.
+   */
+  hits(
+    x: number,
+    z: number,
+    h: number,
+    hl: number,
+    hw: number,
+    filter: number,
+    skip0: number,
+    skip1: number,
+    skip2: number,
+    lvl = 0,
+  ): number {
+    const c = Math.abs(Math.cos(h));
+    const n = Math.abs(Math.sin(h));
+    for (let cls = 0; cls < 3; cls++) {
+      if (!(filter & (1 << cls)) || (cls === 1 && !this.transitAround(x, z))) continue;
+      const hb = (lvl * 3 + cls) * BUCKETS;
+      const g = cls === 2 ? 0.5 : cls === 1 ? TRANSIT_HALF_MAX_M : 7;
+      const gx = c * hl + n * hw + g;
+      const gz = n * hl + c * hw + g;
+      const c1 = Math.floor((x + gx) / CELL);
+      const r1 = Math.floor((z + gz) / CELL);
+      for (let r = Math.floor((z - gz) / CELL); r <= r1; r++)
+        for (let q = Math.floor((x - gx) / CELL); q <= c1; q++)
+          for (let s = this.head[hb + Obstacles.bucket(q, r)]!; s >= 0; s = this.next[s]!) {
+            if (s === skip0 || s === skip1 || s === skip2) continue;
+            if (!this.touches(s, x, z, h, hl, hw)) continue;
+            if (this.apart(skip0, s, Math.cos(this.pool.pos[s * 4 + 3]! - h))) continue;
+            return s;
+          }
+    }
+    return -1;
+  }
+
   /**
    * Whether a tram, bus or train body overlaps the rectangle at (x, z) heading h (half length hl, half
    * width hw; exact, so a graze beside a diagonal tram is none). The slot found is in `found`.

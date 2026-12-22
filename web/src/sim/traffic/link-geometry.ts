@@ -18,15 +18,15 @@ export const VF_HIGH = 16;
 
 /**
  * The level (agents.ts LEVEL_*) of segment `i` (linkPoint's out[4]) of link l: underground where both
- * its vertices are (a tunnel edge's vertices near a mouth are not: the vehicle is still in the
- * cutting), else the surface.
+ * its vertices are (a tunnel's vertices near a mouth are not: the vehicle is still in the cutting; a
+ * service road's are behind the ramp into a car park, pipeline pack/garages.py), else the surface.
  */
 export function segLevel(net: NetworkData, l: number, i: number): number {
   const e = l >> 1;
   const a = net.vertStart[e]!;
   const p = a + Math.min(Math.max(i | 0, 0), Math.max(net.vertStart[e + 1]! - 2 - a, 0));
   const f = net.vflags[p]! & net.vflags[p + 1]!;
-  return f & VF_UNDER && net.edgeFlags[e]! & EDGE_TUNNEL ? 1 : 0;
+  return f & VF_UNDER ? 1 : 0;
 }
 
 /** 1 where both vertices of segment `i` of link l are on a high deck (VF_HIGH), else 0. */

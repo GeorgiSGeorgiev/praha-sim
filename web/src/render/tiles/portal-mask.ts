@@ -38,6 +38,30 @@ export const PORTAL_B = { value: Array.from({ length: PORTAL_N }, () => new THRE
  */
 export const MOUTHS = { n: 0, a: new Float32Array(0) };
 
+/** Along a tunnel's axis (m, into the hill): from where in front of the mouth, and how far in, liftAt rules. */
+const LIFT_OUT_M = 12;
+const LIFT_FREE_M = 3;
+const LIFT_IN_M = 90;
+
+/**
+ * How much of the drawn ground's height over a vehicle's own counts at (x, z): 1 in the open, 0 at a tunnel's
+ * mouth and in the tunnel, where the drawn ground is the hill over it. Vehicles were lifted onto the
+ * hill as they drove in ("teleport to the top of the tunnel", user 2026-12-22).
+ */
+export function liftAt(x: number, z: number): number {
+  const M = MOUTHS.a;
+  let share = 1;
+  for (let o = 0; o < MOUTHS.n * 5; o += 5) {
+    const rx = x - M[o]!;
+    const rz = z - M[o + 1]!;
+    const along = rx * M[o + 2]! + rz * M[o + 3]!;
+    if (along < -LIFT_OUT_M || along > LIFT_IN_M) continue;
+    if (Math.abs(rz * M[o + 2]! - rx * M[o + 3]!) > M[o + 4]! + 2) continue;
+    share = Math.min(share, Math.max(0, (-along - LIFT_FREE_M) / (LIFT_OUT_M - LIFT_FREE_M)));
+  }
+  return share;
+}
+
 export const PORTAL_DECL = /* glsl */ `
 uniform vec4 uPortA[${PORTAL_N}];
 uniform vec4 uPortB[${PORTAL_N}];

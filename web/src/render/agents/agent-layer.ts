@@ -38,7 +38,8 @@ import {
   MOUTH_CLIP_M,
   RANGE_DECL,
 } from './batch';
-import { MOUTHS } from '../tiles/portal-mask';
+import { onRamp } from '../tiles/garage-ramps';
+import { liftAt, MOUTHS } from '../tiles/portal-mask';
 
 /** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
 const MOUTH_OUT_M = 40;
@@ -290,7 +291,10 @@ export class AgentLayer {
       // the shader clips the rest, batch.ts MOUTH_CLIP)
       let under = (sim.flags[s]! & FLAG_UNDERGROUND) !== 0;
       if (under && !this.xray) {
-        if (!inMouth(sim.pos[s * 4]!, sim.pos[s * 4 + 2]!, kindLook(sim.kind[s]!).length)) continue;
+        const ax = sim.pos[s * 4]!;
+        const az = sim.pos[s * 4 + 2]!;
+        // (on the covered way behind a car park's ramp the street hides it: drawn on, seen through the mouth)
+        if (!inMouth(ax, az, kindLook(sim.kind[s]!).length) && Number.isNaN(onRamp(ax, az))) continue;
         under = false;
       }
       const o = s * 4;
@@ -312,7 +316,7 @@ export class AgentLayer {
           ((fl & FLAG_WRECK) === FLAG_WRECK && y < 10 ? y : 0);
       } else if (!under) {
         const g = ground(x, z) + drapeLift(sim.kind[s]!);
-        if (g > y && g - y < DIP_MAX_M) y = g;
+        if (g > y && g - y < DIP_MAX_M && Number.isNaN(onRamp(x, z))) y += (g - y) * liftAt(x, z);
       }
       if (Number.isNaN(y)) continue;
       const dx = x - cx;

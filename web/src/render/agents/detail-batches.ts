@@ -31,6 +31,7 @@ import {
   OPT_FLATBED,
   OPT_LADDER,
   OPT_TANK,
+  OPT_WASHER,
   fireShape,
   OPT_GRITTER,
   OPT_POLICE,
@@ -144,6 +145,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.truck18, D.rigid, OPT_CARGO);
   set(KIND.garbage, D.rigid, OPT_COMPACTOR | OPT_BEACON);
   set(KIND.gritter, D.rigid, OPT_GRITTER | OPT_BLADE | OPT_BEACON);
+  set(KIND.washer, D.rigid, OPT_WASHER | OPT_BEACON);
   set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
   set(KIND.fireEngine, D.fire, OPT_TANK);
   set(KIND.ladder, D.fire, OPT_LADDER);

@@ -1,13 +1,22 @@
 // The mud a flood leaves on the streets (M6b open list): every cell the water reached keeps a brown film,
-// drawn under the water while it stands and seen as it falls; it fades over MUD_H game hours once the
-// river is back in its bed (streets are washed: an estimate). Only the cells within FAR_M of the view
-// are drawn, laid on the terrain at their corners, a few hundred a frame. One draw, none without mud.
+// drawn under the water while it stands and seen as it falls. It fades over MUD_H game hours once the river
+// is back in its bed (rain, crews and residents: an estimate), and the washing trucks that go round the
+// streets then (sim/traffic/utility.ts) leave them clean where they pass (user 2026-12-22: "send trucks that
+// clean it slowly"). Only the cells within FAR_M of the view are drawn, laid on the terrain at their corners,
+// a few hundred a frame; the film's edge is smoothed over the grid (flood-water.ts). One draw, none without mud.
 import * as THREE from 'three';
 import { wseAt, type FloodData } from '../../sim/data/flood';
+import { KIND } from '../../sim/kinds';
 import { TRAM_LIFT } from '../surface';
 import type { TileManager } from '../tiles/tile-manager';
+import { GRID_GLSL, gridTexture, gridUniforms } from './flood-water';
 
-const MUD_H = 30;
+const MUD_H = 48;
+/** A washing truck cleans this far to its sides (m), a share WASH_RATE of the film per second beside it. */
+const WASH_M = 7;
+const WASH_RATE = 1.4;
+/** The mud map goes to the GPU at most this often while trucks wash (s). */
+const UPLOAD_S = 0.2;
 const FAR_M = 450;
 const FADE_M = 120;
 /** The cells are chosen again when the view has moved this far (m). */
@@ -40,6 +49,7 @@ const FRAG = /* glsl */ `
 uniform float uAlpha;
 uniform float uFar;
 uniform float uFade;
+uniform sampler2D uMud;
 varying vec2 vXz;
 varying float vDist;
 #include <fog_pars_fragment>
@@ -50,21 +60,38 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
+${GRID_GLSL}
 void main() {
+  float film = smoothstep(0.3, 0.75, gridAt(uMud, vXz).r);
+  if (film < 0.01) discard;
   // patches and streaks; the thin film dries out first
   float n = 0.6 * noise(vXz * 0.23) + 0.4 * noise(vXz * 0.9 + 17.0);
   float a = smoothstep(0.75 - uAlpha * 0.7, 1.05 - uAlpha * 0.5, n + 0.25) * 0.62 * min(1.0, uAlpha * 2.0);
+  a *= film;
   a *= 1.0 - smoothstep(uFar - uFade, uFar, vDist);
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(vec3(0.33, 0.26, 0.17), vec3(0.45, 0.37, 0.26), n), a);
   #include <fog_fragment>
 }`;
 
+/** The agents as the sim client holds them: which are washing trucks and where. */
+export interface Washers {
+  kind: ArrayLike<number>;
+  pos: ArrayLike<number>;
+  capacity: number;
+}
+
 export class MudLayer {
   private mesh: THREE.InstancedMesh | null = null;
   /** Per cell of flood.bin: the water has been there. */
   private readonly muddy: Uint8Array;
   private any = false;
+  /** The film over the grid: 255 mud, 0 clean. */
+  private readonly film: Uint8Array<ArrayBuffer>;
+  private readonly tex: THREE.DataTexture;
+  private filmStale = false;
+  private sent = 0;
+  private washed = 0;
   private stale = false;
   private readonly at: Float32Array;
   private readonly y: Float32Array;
@@ -84,6 +111,8 @@ export class MudLayer {
     private readonly d: FloodData,
   ) {
     this.muddy = new Uint8Array(d.index.length);
+    this.film = new Uint8Array(d.nx * d.nz);
+    this.tex = gridTexture(this.film, d, 1);
     this.at = new Float32Array(2 * CAP);
     this.y = new Float32Array(4 * CAP);
     this.ground = new Float32Array(4 * d.index.length).fill(NaN);
@@ -92,8 +121,13 @@ export class MudLayer {
 
   /** The water stands on cell i. */
   reach(i: number): void {
-    if (this.muddy[i]) return;
     const d = this.d;
+    // (mud again where a truck had washed)
+    if (this.film[d.index[i]!] !== 255) {
+      this.film[d.index[i]!] = 255;
+      this.filmStale = true;
+    }
+    if (this.muddy[i]) return;
     const bed = wseAt(d, d.chain[i]!, d.q[0]!) - d.ground[i]! > BED_M;
     this.muddy[i] = bed ? BED : 1;
     if (bed) return;
@@ -101,7 +135,7 @@ export class MudLayer {
   }
 
   /** `water`: the river is out of its bed now; `time`: the game clock (ms); x, z: where the camera looks. */
-  update(water: boolean, time: number, x: number, z: number): void {
+  update(water: boolean, time: number, x: number, z: number, washers: Washers): void {
     if (!this.any) return;
     const h = Number.isNaN(this.last) ? 0 : Math.max(0, (time - this.last) / 3.6e6);
     this.last = time;
@@ -114,12 +148,45 @@ export class MudLayer {
     this.wet = water;
     if (u.value <= 0) {
       this.muddy.fill(0);
+      this.film.fill(0);
+      this.filmStale = true;
       this.any = false;
       this.drop();
       return;
     }
     if (this.stale || Math.hypot(x - this.cx, z - this.cz) > MOVE_M) this.choose(x, z);
     this.lay();
+    const now = performance.now() / 1000;
+    const dt = Math.min(now - this.washed, 0.25);
+    this.washed = now;
+    // (paused: the clock stands, and so do the trucks)
+    if (!water && h > 0) this.wash(washers, dt);
+    if (this.filmStale && now - this.sent > UPLOAD_S) {
+      this.sent = now;
+      this.filmStale = false;
+      this.tex.needsUpdate = true;
+    }
+  }
+
+  /** The film goes beside every washing truck. */
+  private wash(w: Washers, dt: number): void {
+    const d = this.d;
+    const R = Math.ceil(WASH_M / d.cell);
+    for (let s = 0; s < w.capacity; s++) {
+      if (w.kind[s] !== KIND.washer) continue;
+      const x = (w.pos[4 * s]! - d.x0) / d.cell - 0.5;
+      const z = (w.pos[4 * s + 2]! - d.z0) / d.cell - 0.5;
+      const ix = Math.round(x);
+      const iz = Math.round(z);
+      for (let j = Math.max(0, iz - R); j <= Math.min(d.nz - 1, iz + R); j++)
+        for (let i = Math.max(0, ix - R); i <= Math.min(d.nx - 1, ix + R); i++) {
+          const g = j * d.nx + i;
+          const f = this.film[g]!;
+          if (!f || Math.hypot(i - x, j - z) * d.cell > WASH_M) continue;
+          this.film[g] = Math.max(0, Math.floor(f - 255 * WASH_RATE * dt));
+          this.filmStale = true;
+        }
+    }
   }
 
   private choose(x: number, z: number): void {
@@ -188,6 +255,7 @@ export class MudLayer {
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
         { uFar: { value: FAR_M }, uFade: { value: FADE_M } },
+        gridUniforms(this.d),
       ]),
       transparent: true,
       depthWrite: false,
@@ -197,7 +265,7 @@ export class MudLayer {
       polygonOffsetUnits: -4,
     });
     this.uniforms.uCell.value = this.d.cell;
-    Object.assign(mat.uniforms, this.uniforms);
+    Object.assign(mat.uniforms, this.uniforms, { uMud: { value: this.tex } });
     const mesh = new THREE.InstancedMesh(geo, mat, CAP);
     mesh.name = 'fx-mud';
     mesh.frustumCulled = false;
@@ -216,5 +284,6 @@ export class MudLayer {
 
   dispose(): void {
     this.drop();
+    this.tex.dispose();
   }
 }

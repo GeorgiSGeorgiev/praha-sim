@@ -1,5 +1,6 @@
 // Micro-simulated vehicles: structure-of-arrays state, and the per-tick ordering by lane and
 // position that gives each vehicle its leader (counting sort by lane, insertion sort by s).
+import { MEMORY } from './loops';
 import type { Links } from './links';
 /** Why a vehicle is held (Vehicles.why): free road, or the nearest limit on its gap. */
 export const WHY_FREE = 0;
@@ -54,6 +55,8 @@ export class Vehicles {
   readonly lat: Float32Array;
   /** Its lateral offset on the link it came from (`prev`), where its turn curve starts (path.ts). */
   readonly latIn: Float32Array;
+  /** The offset it takes on `next` (a unit on a call, ways.ts), NaN: its lane there. */
+  readonly latNext: Float32Array;
   readonly heading: Float32Array;
   readonly next: Int32Array;
   /** The link after `next` when `next` runs inside a junction (chosen early for the box check), or -1. */
@@ -92,6 +95,10 @@ export class Vehicles {
   readonly hold: Float32Array;
   /** Where across the street it stands at a scene (stands.ts), NaN: in its lane. */
   readonly standLat: Float32Array;
+  /** The last streets driven (edges, a ring of MEMORY per vehicle), where the next goes, and the angle turned (loops.ts). */
+  readonly been: Int32Array;
+  readonly beenAt: Uint8Array;
+  readonly turned: Float32Array;
   /** In a crash (impact.ts): 1 on its way into it, 2 hit in front, 3 hit at the back, 4 a tow truck backing up to it; 0 not. */
   readonly crash: Uint8Array;
   /** 1: the window keeps it even outside the buffer or stuck (a lorry with a violation pending). */
@@ -105,6 +112,8 @@ export class Vehicles {
   /** Tick it was last told to make way for a blue-light vehicle (corridor.ts), and its sideways offset then (m). */
   readonly asideT: Uint32Array;
   readonly shift: Float32Array;
+  /** Tick it was last told to drive on out of a unit's way, at a red light too (corridor.ts). */
+  readonly flushT: Uint32Array;
   /** Driver behaviour bits RULE_* (violations.ts); 0 until assessed. */
   readonly rule: Uint8Array;
   /**
@@ -143,6 +152,7 @@ export class Vehicles {
     this.v0f = new Float32Array(cap);
     this.lat = new Float32Array(cap);
     this.latIn = new Float32Array(cap);
+    this.latNext = new Float32Array(cap).fill(NaN);
     this.heading = new Float32Array(cap);
     this.next = new Int32Array(cap).fill(-1);
     this.next2 = new Int32Array(cap).fill(-1);
@@ -162,6 +172,9 @@ export class Vehicles {
     this.park = new Int32Array(cap).fill(-1);
     this.hold = new Float32Array(cap).fill(Infinity);
     this.standLat = new Float32Array(cap).fill(NaN);
+    this.been = new Int32Array(cap * MEMORY).fill(-1);
+    this.beenAt = new Uint8Array(cap);
+    this.turned = new Float32Array(cap);
     this.keep = new Uint8Array(cap);
     this.sidestep = new Uint8Array(cap);
     this.blue = new Uint8Array(cap);
@@ -169,6 +182,7 @@ export class Vehicles {
     this.crash = new Uint8Array(cap);
     this.asideT = new Uint32Array(cap);
     this.shift = new Float32Array(cap);
+    this.flushT = new Uint32Array(cap);
     this.rule = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.cancelled = new Int32Array(cap);
@@ -196,8 +210,11 @@ export class Vehicles {
     this.stopT[i] = 0;
     this.hint[i] = 0;
     this.park[i] = -1;
+    this.latNext[i] = NaN;
     this.hold[i] = Infinity;
     this.standLat[i] = NaN;
+    this.been.fill(-1, i * MEMORY, (i + 1) * MEMORY);
+    this.turned[i] = 0;
     this.crash[i] = 0;
     this.keep[i] = 0;
     this.sidestep[i] = 0;
@@ -205,6 +222,7 @@ export class Vehicles {
     this.over[i] = 0;
     this.asideT[i] = 0;
     this.shift[i] = 0;
+    this.flushT[i] = 0;
     this.rule[i] = 0;
     this.far[i] = 0;
     this.added = true;

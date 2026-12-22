@@ -2,8 +2,8 @@
 // hours, shows on the board with its crowd, and opens everything when it ends or is called off.
 import { describe, expect, it } from 'vitest';
 import { CityEventSystem } from '../../../src/sim/events/city-events';
-import { CLOSE_CAR, CLOSE_PED, REASON } from '../../../src/sim/closures';
-import { EVENT } from '../../../src/sim/protocol';
+import { CLOSE_CAR, CLOSE_PED, LEVEL, REASON } from '../../../src/sim/closures';
+import { EVENT, STAGE } from '../../../src/sim/protocol';
 import { createWorld } from '../../../src/sim/world';
 
 describe('city events', () => {
@@ -12,7 +12,7 @@ describe('city events', () => {
     w.time = Date.UTC(2026, 4, 3, 6, 0);
     const sys = new CityEventSystem();
     sys.setData({
-      version: 1,
+      version: 2,
       events: [
         {
           id: 'm',
@@ -58,13 +58,55 @@ describe('city events', () => {
       w.time += 60_000;
       sys.tick(w);
     }
+    // over: the streets stay shut while the last runners come in and the barriers go
+    expect(row()!.stage).toBe(STAGE.over);
+    expect(w.closures.list.length).toBe(4);
+    w.calls.now += 200;
+    sys.tick(w);
     expect(row()).toBeUndefined();
     expect(w.closures.list.length).toBe(0);
     // called off early
     sys.onCommand(w, { t: 'cityEvent', id: 'm' });
     expect(w.closures.list.length).toBe(4);
     sys.onCommand(w, { t: 'cityEvent', id: 'm', end: true });
+    expect(row()!.stage).toBe(STAGE.over);
+    w.calls.now += 200;
+    sys.tick(w);
     expect(w.closures.list.length).toBe(0);
     expect(sys.stats().ended).toBe(2);
+  });
+
+  it('a race closes its one course, each stretch at its own level', () => {
+    const w = createWorld(1, { vehicles: 0, peds: 0 }, {}, 50);
+    const sys = new CityEventSystem();
+    const course = [0, 0, null, 3, 8, 0, null, 3, 16, 0, 180, 3, 24, 0, 180, 3];
+    sys.setData({
+      version: 2,
+      events: [
+        {
+          id: 'm',
+          kind: 'marathon',
+          name: { cs: 'Maraton', en: 'Marathon' },
+          x: 0,
+          z: 0,
+          lines: [[0, 50, 100, 50]],
+          levels: [LEVEL.ground],
+          course,
+          runs: [
+            [LEVEL.ground, 0, 2],
+            [LEVEL.tunnel, 2, 4],
+          ],
+          hours: 1,
+          people: 30,
+        },
+      ],
+    });
+    sys.onCommand(w, { t: 'cityEvent', id: 'm' });
+    const track = w.closures.list.filter((c) => c.modes === CLOSE_PED);
+    expect(track.map((c) => c.level)).toEqual([LEVEL.ground, LEVEL.tunnel]);
+    // no gap between the stretches
+    expect(track[0]!.line).toEqual([0, 0, 8, 0, 16, 0]);
+    expect(track[1]!.line).toEqual([16, 0, 24, 0]);
+    expect(sys.course(w, w.events.list()[0]!.id)).toEqual([course]);
   });
 });

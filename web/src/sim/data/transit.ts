@@ -11,6 +11,10 @@ export const VF_HIGH = 16;
 
 export const MODE = { tram: 0, metro: 1, rail: 2, bus: 3, ferry: 4, funicular: 7, trolleybus: 11 } as const;
 
+/** Bits of a shape vertex (`svf`): on a bridge deck; underground (pipeline pack/sim_heights.py). */
+export const SVF_DECK = 1;
+export const SVF_UNDER = 2;
+
 export interface TransitData {
   /** Service dates (yyyymmdd): weekday, Saturday, Sunday. */
   days: number[];

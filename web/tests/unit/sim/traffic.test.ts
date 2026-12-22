@@ -215,14 +215,13 @@ describe('signals by junction', () => {
         if (L.from[L.inList[k]!] === node + 1) return L.inList[k]!;
       return -1;
     };
-    // its 12 m node joins the junction cluster (a node with two ways in), so the light stands there,
-    // on the link in from the far end
-    const north = into(3);
+    // the light stands at the junction itself, on the arm's last link (its 12 m node is no junction)
+    const north = armIn(L, 1);
     expect(north).toBeGreaterThanOrEqual(0);
     expect(sig.group[north]).not.toBe(255);
     expect(Array.from(sig.added)).toEqual([north]);
     // the tagged arms' stretch past their stop line gets no second light
-    for (const i of [0, 1, 2, 3]) expect(sig.group[armIn(L, i)]).toBe(255);
+    for (const i of [0, 2, 3]) expect(sig.group[armIn(L, i)]).toBe(255);
     // north runs with south (whose light is its stop-line node), against east
     const south = into(7);
     const east = into(1);

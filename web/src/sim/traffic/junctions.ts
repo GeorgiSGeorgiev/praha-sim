@@ -54,6 +54,16 @@ export function linkDir(net: NetworkData, l: number, end: boolean, out: Float64A
   out[1] = dz / len;
 }
 
+/** Roads (edges, both ways of one counted once) that meet at node n. */
+export function roadsAt(L: Links, n: number): number {
+  let k = L.outStart[n + 1]! - L.outStart[n]!;
+  for (let q = L.inStart[n]!; q < L.inStart[n + 1]!; q++) {
+    const back = L.inList[q]! ^ 1;
+    if (!L.valid[back] || L.from[back] !== n) k++;
+  }
+  return k;
+}
+
 export class Junctions {
   /** Per cluster root: SLOTS × (in-link, out-link, vehicle), and when each reservation ends (agent s). */
   private readonly resIn: Int32Array;
@@ -93,11 +103,11 @@ export class Junctions {
     this.resLane = new Int8Array(N * SLOTS).fill(-1);
     this.resUntil = new Float32Array(N * SLOTS);
     this.isJunction = new Uint8Array(N);
-    for (let n = 0; n < N; n++) {
-      const deg = L.outStart[n + 1]! - L.outStart[n]! + (L.inStart[n + 1]! - L.inStart[n]!);
-      // a two-way road through a node counts 4 (2 in, 2 out); a junction has more
-      this.isJunction[n] = deg > 4 || (deg > 2 && L.inStart[n + 1]! - L.inStart[n]! >= 2) ? 1 : 0;
-    }
+    // roads meet at a junction: three or more of them, two of which lead in. (A two-way road through a
+    // node, 2 links in and 2 out, was one too: the light on an arm of a crossing was then a junction of
+    // its own, and the crossing got a second set of lights behind it, user 2026-12-22)
+    for (let n = 0; n < N; n++)
+      this.isJunction[n] = roadsAt(L, n) >= 3 && L.inStart[n + 1]! - L.inStart[n]! >= 2 ? 1 : 0;
     // clusters: junction nodes joined by short links (union-find, path halving)
     const root = new Int32Array(N);
     for (let n = 0; n < N; n++) root[n] = n;
@@ -273,11 +283,13 @@ export class Junctions {
     const o = c * SLOTS;
     // capped: a slow approach held the box for up to half a minute with nobody in it
     const until = t + Math.min((BOX_M + this.extent[c]! + len) / Math.max(v, 2.5), RES_MAX_S);
-    // the same movement extends its reservation; else the first expired slot (or the oldest)
+    // the same movement into the same lane extends its reservation; else the first expired slot (or the
+    // oldest). (Lanes shared one, and once two had used it, it stood for every lane for good: a road
+    // joining beside it never found its own lane free, user 2026-12-22)
     let pick = -1;
     let oldest = Infinity;
     for (let k = 0; k < SLOTS; k++) {
-      if (this.resIn[o + k] === a && this.resOut[o + k] === b) {
+      if (this.resIn[o + k] === a && this.resOut[o + k] === b && this.resLane[o + k] === lane) {
         pick = k;
         break;
       }
@@ -291,12 +303,11 @@ export class Junctions {
         pick = k;
       }
     }
-    const same = this.resIn[o + pick] === a && this.resOut[o + pick] === b;
+    const same = this.resIn[o + pick] === a && this.resOut[o + pick] === b && this.resLane[o + pick] === lane;
     this.resIn[o + pick] = a;
     this.resOut[o + pick] = b;
     this.resVeh[o + pick] = veh;
-    // the same movement from two lanes: the lane is unknown (it conflicts with any lane)
-    this.resLane[o + pick] = same && this.resLane[o + pick] !== lane ? -1 : lane;
+    this.resLane[o + pick] = lane;
     this.resUntil[o + pick] = same ? Math.max(until, this.resUntil[o + pick]!) : until;
   }
 
@@ -323,11 +334,13 @@ export class Junctions {
     const node = this.L.to[a]!;
     if (!this.isJunction[node]) return;
     const o = this.cluster[node]! * SLOTS;
-    for (let k = 0; k < SLOTS; k++)
-      if (this.resIn[o + k] === a && this.resOut[o + k] === b) {
-        this.resUntil[o + k] = Math.max(this.resUntil[o + k]!, t + s);
-        this.resVeh[o + k] = veh;
-        return;
-      }
+    let at = -1;
+    for (let k = 0; k < SLOTS; k++) {
+      if (this.resIn[o + k] !== a || this.resOut[o + k] !== b) continue;
+      if (at < 0 || this.resVeh[o + k] === veh) at = o + k;
+    }
+    if (at < 0) return;
+    this.resUntil[at] = Math.max(this.resUntil[at]!, t + s);
+    this.resVeh[at] = veh;
   }
 }

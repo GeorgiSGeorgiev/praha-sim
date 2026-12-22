@@ -15,7 +15,7 @@ import type { Vehicles } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import type { NetworkData } from '../data/network';
 import { REASON } from '../closures';
-import { STAND_NEAR_M, standLat, standOn } from './stands';
+import { STAND_NEAR_M, standLat, standOn, waterFrom } from './stands';
 import {
   ladders,
   planUnit,
@@ -68,6 +68,9 @@ const GIVE_UP_S = [45, 240] as const;
 /** A unit held up this close (m) to the scene works from there after STUCK_NEAR_S (s); one within ARRIVE_M counts after STUCK_FAR_S. */
 const NEAR_M = 40;
 const STUCK_NEAR_S = 8;
+/** ... an engine at a fire: with the facade this near past every building at once, further after this long. */
+const WATER_NEAR_M = 26;
+const STUCK_WATER_S = 30;
 const ARRIVE_M = 120;
 const STUCK_FAR_S = 60;
 
@@ -300,7 +303,7 @@ export class Scenes implements UnitCtx {
         const l = V.link[u.vi]!;
         const call = sc.type === SCENE_CALL;
         const at = call
-          ? standOn(this.L, V, to, sc.units, u, l, V.len[u.vi]!)
+          ? standOn(w, this.net, this.L, V, to, sc.units, u, l, V.len[u.vi]!)
           : sc.type === SCENE_CRASH
             ? crashStand(V, this.L, sc, u, l)
             : l === sc.l
@@ -313,13 +316,15 @@ export class Scenes implements UnitCtx {
       }
       if (sc.type === SCENE_CRASH) {
         if (backing(V, u, w.dt)) return;
+        // (first: one just put at its stand was taken away again before it counted, over and over)
+        this.reached(w, V, sc, to, u, t);
         // held up on its way: it is taken off the street and comes another way (below)
         if (stuckOnWay(w, V, u, t)) {
           this.drop?.(u.vi, true);
           u.vi = -1;
           u.route = null;
-          return;
         }
+        return;
       }
       this.reached(w, V, sc, to, u, t);
       return;
@@ -368,14 +373,22 @@ export class Scenes implements UnitCtx {
   private reached(w: SimWorld, V: Vehicles, sc: Scene, to: Site, u: Unit, t: number): void {
     const i = u.vi;
     const raise = u.kind === KIND.ladder && sc.type === SCENE_CALL && V.kind[i] === KIND.ladder;
-    if (!Number.isNaN(u.arrived) && !raise) return;
+    if (!Number.isNaN(u.arrived) && !raise && !(V.blue[i] && to.fire)) return;
     if (V.v[i]! > 0.3) return;
     const o = u.slot * 4;
     const d = Math.hypot(w.agents.pos[o]! - to.x, w.agents.pos[o + 2]! - to.z);
     const stopped = V.stopT[i]!;
     // (a tow truck lifts nothing from afar: it is there when it stands at the wreck, else see stuckOnWay)
     const tow = u.kind === KIND.tow;
-    const there = V.hold[i]! - V.s[i]! < 2 || (!tow && d < NEAR_M && stopped > STUCK_NEAR_S);
+    let there = V.hold[i]! - V.s[i]! < 2;
+    if (!there && !tow && stopped > STUCK_NEAR_S) {
+      // an engine or a ladder short of its stand works from there only if its water reaches the fire
+      if (to.fire && (u.kind === KIND.fireEngine || u.kind === KIND.ladder)) {
+        const r = waterFrom(w, to, u.kind, w.agents.pos[o]!, w.agents.pos[o + 2]!);
+        there = r < (stopped > STUCK_WATER_S ? Infinity : WATER_NEAR_M);
+      } else there = d < NEAR_M;
+      if (there) V.standLat[i] = V.lat[i]!;
+    }
     if (there) {
       if (V.hold[i] === Infinity) V.hold[i] = V.s[i]!;
       V.blue[i] = 0; // on site: nothing needs to make way any more

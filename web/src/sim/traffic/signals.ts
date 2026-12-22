@@ -12,6 +12,7 @@ import { linkPoint, type Links } from './links';
 import { AMBER, CYCLE_S, GREEN, LEFT0, RED, RIGHT0, SignalStages } from './signal-stages';
 import { ARROW_L, ARROW_R, ARROW_S, type Movements } from './movements';
 import { TURN_BACK, TURN_LEFT, TURN_RIGHT } from './junctions';
+import { loneCrossings, mergeControllers } from './signal-merge';
 import { addUnmarked, approach, phaseAxes } from './signal-plan';
 
 /** nearby() looks this far (m); a controller's radius is capped at RADIUS_MAX_M. */
@@ -32,8 +33,6 @@ function cell(x: number, z: number): number {
 const LEAVING_M = 4;
 /** A signal node this close to a junction node is one of that junction's lights (m). */
 const CONTROLLER_M = 35;
-/** Controllers whose centres are this close are one junction's (m). */
-const MERGE_M = 30;
 
 export { AMBER, CYCLE_S, GREEN, RED };
 
@@ -128,9 +127,13 @@ export class Signals {
         }
       }
       this.ctrl[node] = c;
-      this.offset[c] = (Math.imul(net.nodeId[c]!, 2654435761) >>> 0) % CYCLE_S;
     }
-    mergeControllers(net, this.ctrl);
+    if (junc) loneCrossings(net, links, junc, this.ctrl, matched);
+    for (let node = 0; node < N; node++) {
+      const c = this.ctrl[node]!;
+      if (c >= 0) this.offset[c] = (Math.imul(net.nodeId[c]!, 2654435761) >>> 0) % CYCLE_S;
+    }
+    mergeControllers(net, links, this.ctrl, matched, junc);
     // controller centres: the mean of their signal nodes
     const sx = new Float64Array(N);
     const sz = new Float64Array(N);
@@ -352,47 +355,4 @@ export class Signals {
     this.unpowered += (p !== POWER_ON ? 1 : 0) - (was !== POWER_ON ? 1 : 0);
     return true;
   }
-}
-
-/**
- * One junction, one controller: controllers whose centres (the mean of their signal nodes) lie within
- * MERGE_M of each other are joined (union by the lower node). A junction whose lights were nearest to
- * different junction nodes ran two cycles with their own offsets, so its crossing approaches were
- * sometimes green together (user 2026-12-09: "green for all sides").
- */
-function mergeControllers(net: NetworkData, ctrl: Int32Array): void {
-  const N = ctrl.length;
-  const sx = new Float64Array(N);
-  const sz = new Float64Array(N);
-  const cnt = new Int32Array(N);
-  for (let n = 0; n < N; n++) {
-    const c = ctrl[n]!;
-    if (c < 0) continue;
-    sx[c] = sx[c]! + net.nodeX[n]!;
-    sz[c] = sz[c]! + net.nodeZ[n]!;
-    cnt[c] = cnt[c]! + 1;
-  }
-  const list: number[] = [];
-  for (let c = 0; c < N; c++) if (cnt[c]) list.push(c);
-  const parent = list.map((_, i) => i);
-  const root = (i: number): number => {
-    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
-    return i;
-  };
-  const m2 = MERGE_M * MERGE_M;
-  for (let i = 0; i < list.length; i++) {
-    const a = list[i]!;
-    for (let j = i + 1; j < list.length; j++) {
-      const b = list[j]!;
-      const dx = sx[a]! / cnt[a]! - sx[b]! / cnt[b]!;
-      const dz = sz[a]! / cnt[a]! - sz[b]! / cnt[b]!;
-      if (dx * dx + dz * dz > m2) continue;
-      const ra = root(i);
-      const rb = root(j);
-      if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
-    }
-  }
-  const to = new Int32Array(N).fill(-1);
-  for (let i = 0; i < list.length; i++) to[list[i]!] = list[root(i)]!;
-  for (let n = 0; n < N; n++) if (ctrl[n]! >= 0) ctrl[n] = to[ctrl[n]!]!;
 }

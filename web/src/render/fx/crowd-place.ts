@@ -1,4 +1,4 @@
-// Where a race's arch or a rally's stage stands on the event's streets (crowd-layer.ts).
+// Where a rally's stage stands on the event's streets (crowd-layer.ts).
 
 /** A path of the course, a point every few metres (sim/events/course.ts). */
 export interface Path {
@@ -13,17 +13,12 @@ export interface Path {
 export type Front = [number, number, number, number];
 
 interface Venue {
-  race: boolean;
   x: number;
   z: number;
   paths: Path[] | null;
 }
 
-/**
- * Where the arch or the stage stands and the way the race runs, or the crowd looks: for a race the point
- * of the course nearest the venue; for a rally the middle of the square there, the crowd along its longer
- * side.
- */
+/** Where the stage stands and the way the crowd looks: the middle of the square, along its longer side. */
 export function frontOf(e: Venue): Front | null {
   if (!e.paths) return null;
   let best: Front | null = null;
@@ -41,7 +36,7 @@ export function frontOf(e: Venue): Front | null {
       bestD = d;
       best = [p.x[k]!, p.z[k]!, Math.atan2(p.z[k + 1]! - p.z[k]!, p.x[k + 1]! - p.x[k]!), p.y[k]!];
     }
-  if (best && !e.race) {
+  if (best) {
     // the square's long axis, through the middle of its streets
     mx /= n;
     mz /= n;

@@ -1,7 +1,7 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
 import type { Catalog } from '../data/catalog';
-import { GameClock, pragueParts } from '../core/clock';
+import { agentRate, GameClock, pragueParts } from '../core/clock';
 import { sunAt } from '../core/sun';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason } from '../core/season';
@@ -31,6 +31,7 @@ import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
 import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
+import { GarageRamps, type GarageRamp } from './tiles/garage-ramps';
 import { PortalMask, type PortalRec } from './tiles/portal-mask';
 import { clipList, type LandmarkFile } from './landmarks/types';
 import { isLensId } from './lens';
@@ -243,11 +244,17 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   });
   // wall gates and doors (optional globals of 14_pack)
   let props: StreetProps | null = null;
-  const optional = <T>(name: 'wallGates' | 'entrances' | 'portals'): Promise<T | null> =>
+  const optional = <T>(name: 'wallGates' | 'entrances' | 'portals' | 'garages'): Promise<T | null> =>
     index.globals[name] ? catalog.global<T>(name).catch(() => null) : Promise.resolve(null);
   let portalMask: PortalMask | null = null; // no grass inside the tunnel mouths (tiles/portal-mask.ts)
   void optional<{ portals: PortalRec[] }>('portals').then((f) => {
     if (f && !disposed) portalMask = new PortalMask(f.portals);
+  });
+  let garages: GarageRamps | null = null; // ramps into underground car parks (tiles/garage-ramps.ts)
+  void optional<{ ramps: GarageRamp[] }>('garages').then((f) => {
+    if (!f || disposed) return;
+    garages = new GarageRamps(f.ramps);
+    scene.add(garages.mesh);
   });
   void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
     ([g, e]) => {
@@ -314,21 +321,19 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       clock.time,
       rig.controls.target.x,
       rig.controls.target.z,
+      agents.sim,
     );
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
-    worksLayer.update(clock.speed > 0 ? dt : 0, agents.sim.events, agents.sim.eventsRev);
-    crowdLayer.update(
-      clock.speed > 0 ? dt : 0,
-      agents.sim.events,
-      agents.sim.eventsRev,
-      rig.controls.target.x,
-      rig.controls.target.z,
-    );
+    // what people and crews do goes as fast as the agents (user 2026-12-22: a rally gathers faster at 4×)
+    const pace = clock.speed > 0 ? dt * agentRate(clock.speed) : 0;
+    worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
+    crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
     laneArrows.update();
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
+    garages?.update(rig.camera.position);
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);

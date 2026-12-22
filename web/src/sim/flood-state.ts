@@ -13,6 +13,9 @@ interface EdgeLines {
   vz: ArrayLike<number>;
 }
 
+/** Washing trucks go round a flooded street this long after the water has left it (game h; estimate). */
+const MUD_H = 36;
+
 export class FloodState {
   /** Discharge at Chuchle (m³/s); 0 = no flood. */
   q = 0;
@@ -43,6 +46,21 @@ export class FloodState {
   /** Buildings being evacuated now (indices into homes) and the barrier sections being worked on. */
   leaving: number[] = [];
   working: number[] = [];
+
+  /** Washing trucks on the road now (counted by traffic/utility.ts). */
+  washers = 0;
+  /** Per road edge: until when (game ms) the mud the water left on it is washed off; null: no flood yet. */
+  mudUntil: Float64Array | null = null;
+
+  /** Road edge e has come up out of the water at `time` (game ms). */
+  leaveMud(e: number, time: number): void {
+    if (!this.roadQ) return;
+    (this.mudUntil ??= new Float64Array(this.roadQ.length))[e] = time + MUD_H * 3.6e6;
+  }
+
+  muddy(e: number, time: number): boolean {
+    return this.mudUntil !== null && this.mudUntil[e]! > time;
+  }
 
   mapRoads(net: EdgeLines): void {
     if (!this.roadSec && this.sections && this.roadQ && this.roadQBar)

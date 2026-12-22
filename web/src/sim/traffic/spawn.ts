@@ -1,5 +1,5 @@
 // Where vehicles may come from, and a new vehicle put on its lane (split out of window.ts).
-import { NODE_BOUNDARY, type NetworkData } from '../data/network';
+import { NODE_BOUNDARY, NODE_DOOR, NODE_GARAGE, type NetworkData } from '../data/network';
 import { FLAG_DRAPE } from '../protocol';
 import { KIND, laneLength } from '../kinds';
 import type { SimWorld } from '../world';
@@ -10,7 +10,13 @@ import { LANE_W, linkPoint, type Links } from './links';
 import { goesOn } from './turns';
 import type { Vehicles } from './vehicles';
 
-/** Marks the natural sources (dead-end service roads, the network's edge) and the dead ends. */
+/** At these ends of roads cars come and go. */
+const COME_AND_GO = NODE_BOUNDARY | NODE_GARAGE | NODE_DOOR;
+
+/**
+ * Marks the natural sources (car parks under the ground, dead ends at a building, the network's edge) and
+ * the dead ends. A stub in the open is none: cars appeared and vanished on it (user 2026-12-22).
+ */
 export function markEnds(
   net: NetworkData,
   L: Links,
@@ -22,15 +28,17 @@ export function markEnds(
     if (!L.valid[l]) continue;
     const a = L.from[l]!;
     // a link leaving a node whose only other link is its own reverse: a dead end (garage, yard)
-    const outs = L.outStart[a + 1]! - L.outStart[a]!;
-    const ins = L.inStart[a + 1]! - L.inStart[a]!;
-    const deadEnd = outs <= 1 && ins <= 1;
-    if ((deadEnd && L.cls[l]! >= 7) || net.nodeFlags[a]! & NODE_BOUNDARY) source[l] = 1;
+    // (a node two one-way pieces of a street meet at has one link out and one in too: 964 places on
+    // ordinary streets counted as yards, and cars appeared there; user 2026-12-22)
+    let deadEnd = L.outStart[a + 1]! - L.outStart[a]! <= 1;
+    for (let k = L.inStart[a]!; k < L.inStart[a + 1]!; k++) if (L.inList[k] !== (l ^ 1)) deadEnd = false;
+    const at = net.nodeFlags[a]!;
+    if ((deadEnd && L.cls[l]! >= 7 && at & COME_AND_GO) || at & NODE_BOUNDARY) source[l] = 1;
     // a link into a dead end (no way on but back) that is no garage road nor the network's edge
     const b = L.to[l]!;
     let on = 0;
     for (let k = L.outStart[b]!; k < L.outStart[b + 1]!; k++) if (L.outList[k] !== (l ^ 1)) on++;
-    if (!on && L.cls[l]! < 8 && !(net.nodeFlags[b]! & NODE_BOUNDARY)) dead[l] = 1;
+    if (!on && !(net.nodeFlags[b]! & (L.cls[l]! < 7 ? NODE_BOUNDARY : COME_AND_GO))) dead[l] = 1;
     // ... or whose only ways on double back: cars turned round there in the width of a lane (user
     // 2026-12-22), so nobody drives in while there is another way
     else if (J && on && L.cls[l]! < 9 && !J.internal(l) && !goesOn(net, L, J, l, l)) dead[l] = 1;

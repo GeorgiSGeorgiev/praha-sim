@@ -35,6 +35,16 @@ export function targetLane(
   const t = mainRoad(L, l, n) ? TURN_STRAIGHT : J.turn(l, n);
   if (t === TURN_RIGHT) return hi;
   if (t !== TURN_STRAIGHT) return lo;
+  const left = joinLeft(L, J, l, n, hi - lo + 1);
+  if (left >= 0) return Math.min(lo + left + lane, hi);
+  return Math.max(Math.min(hi - (L.lanes[l]! - 1 - lane), hi), lo);
+}
+
+/**
+ * Links joining n side by side whose lanes all find a place on n (`room` lanes): the lanes to the
+ * left of l's own there; −1 where l joins nothing beside another, or there is no room for all.
+ */
+export function joinLeft(L: Links, J: Junctions, l: number, n: number, room: number): number {
   const node = L.from[n]!;
   const own = J.sideOf(n, l);
   let left = 0;
@@ -45,8 +55,7 @@ export function targetLane(
     total += L.lanes[m]!;
     if (J.sideOf(n, m) < own) left += L.lanes[m]!;
   }
-  if (total > L.lanes[l]! && total <= hi - lo + 1) return Math.min(lo + left + lane, hi);
-  return Math.max(Math.min(hi - (L.lanes[l]! - 1 - lane), hi), lo);
+  return total > L.lanes[l]! && total <= room ? left : -1;
 }
 
 /**

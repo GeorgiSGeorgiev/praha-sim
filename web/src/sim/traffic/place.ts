@@ -12,6 +12,7 @@ import type { ClosedLinks } from './closed';
 import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
+import { SWING } from './ways';
 import { WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { isUnitKind, KIND, KIND_LOOK } from '../kinds';
@@ -115,27 +116,30 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // (moved aside for a blue-light vehicle, or one driving along the corridor: corridor.ts)
     const shifted = V.blue[i] || V.over[i] || (V.asideT[i] !== 0 && w.tick - V.asideT[i]! <= 1);
     const stands = V.standLat[i]!;
-    const target = !Number.isNaN(stands)
-      ? stands
-      : toSpace < PARK_EASE_M
-        ? c.parking!.kerbLat(l)
-        : path.laneLat(l, V.lane[i]!) + (shifted ? V.shift[i]! : 0);
+    const target =
+      !Number.isNaN(stands) && !V.blue[i]
+        ? stands
+        : toSpace < PARK_EASE_M
+          ? c.parking!.kerbLat(l)
+          : path.laneLat(l, V.lane[i]!, V.s[i]!) + (shifted ? V.shift[i]! : 0);
     const dl = target - V.lat[i]!;
     // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
     // next lane standing still. Easing into a kerb space may creep (parallel parking).
     const adv = V.v[i]! * dt;
-    // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts; so does a unit
-    // with blue lights: one that had stopped behind a car moving aside stayed behind it for good)
+    // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts; a unit with
+    // blue lights swings out as it drives, from further back: ways.ts)
     const creep =
       toSpace < PARK_EASE_M
         ? 0.3 * dt
-        : V.sidestep[i] || V.asideT[i] || V.blue[i] || !Number.isNaN(stands)
+        : !V.blue[i] && (V.sidestep[i] || V.asideT[i] || !Number.isNaN(stands))
           ? 0.5 * dt
           : 0;
     if (V.sidestep[i] && Math.abs(dl) < 0.05) V.sidestep[i] = 0;
     if (V.asideT[i] && !shifted && Math.abs(dl) < 0.05) V.asideT[i] = 0;
-    const maxShift = Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
+    const maxShift = V.blue[i]
+      ? adv * SWING
+      : Math.min(LANE_SHIFT_MPS * Math.max(dt, 0.1), adv / 3.5 + creep);
     const shift = Math.max(-maxShift, Math.min(maxShift, dl));
     V.lat[i] = V.lat[i]! + shift;
     // s is the vehicle's front; the agent (and the drawn model, and senseAhead) is its middle. It used
@@ -144,7 +148,18 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const tractor = V.kind[i] === KIND.tractor;
     const mid = V.s[i]! - (tractor ? TRACTOR_HALF : V.len[i]! / 2);
     if (V.prev[i]! >= 0 && mid > path.turnOut(l)) V.prev[i] = -1;
-    path.point(l, mid, V.lat[i]!, V.lane[i]!, V.latIn[i]!, V.hint[i]!, V.prev[i]!, V.next[i]!, pt);
+    path.point(
+      l,
+      mid,
+      V.lat[i]!,
+      V.lane[i]!,
+      V.latIn[i]!,
+      V.hint[i]!,
+      V.prev[i]!,
+      V.next[i]!,
+      pt,
+      V.latNext[i]!,
+    );
     V.hint[i] = pt[4]!;
     if (w.window.farOutside(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.despawnOutside++;
@@ -240,7 +255,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         const hz = Math.sin(V.heading[i]!);
         // (only a tow truck backs up, scene-crash.ts)
         const along = Math.max(V.crash[i] === BACKING ? -1 : 0, ddx * hx + ddz * hz);
-        const most = Math.abs(along) * 0.2 + 0.004;
+        const most = Math.abs(along) * (V.blue[i] ? 0.4 : 0.2) + 0.004;
         const side = Math.max(-most, Math.min(most, ddz * hx - ddx * hz));
         pt[0] = px + hx * along - hz * side;
         pt[2] = pz + hz * along + hx * side;

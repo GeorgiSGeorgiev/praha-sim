@@ -107,7 +107,7 @@ export function standIn(
   const l = sc.l;
   if (l < 0) return;
   const len = laneLength(u.kind);
-  const at = standOn(c.L, V, sc, mates, u, l, len);
+  const at = standOn(w, c.net, c.L, V, sc, mates, u, l, len);
   if (Number.isNaN(at)) return;
   if (V.added) V.sort(c.L);
   let spot = -1;

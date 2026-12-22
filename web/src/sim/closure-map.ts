@@ -1,19 +1,19 @@
 // Maps a closure's band (a line with a half-width, sim/closures.ts) onto the links of a graph: the
 // car network (traffic/closed.ts) and the walkway network (peds/closed.ts) share it. Run once per
 // change of the closures, never per tick: links near the band's box are sampled every SAMPLE_M.
-import type { NetworkData } from './data/network';
-import { distToLine2 } from './closures';
+import { distToLine2, LEVEL } from './closures';
+import { EDGE_BRIDGE, EDGE_TUNNEL, type NetworkData } from './data/network';
 import { linkPoint, type Links } from './traffic/links';
 
 /** Links are sampled every this many metres to find a closed band's stretch. */
 export const SAMPLE_M = 2;
 
 /** The geometry part of a network that the band scan reads. */
-type EdgeGeometry = Pick<NetworkData, 'edgeFrom' | 'vertStart' | 'vx' | 'vz'>;
+type EdgeGeometry = Pick<NetworkData, 'edgeFrom' | 'edgeFlags' | 'vertStart' | 'vx' | 'vz'>;
 
 /**
  * Calls `out(l, s0, s1)` for every valid link whose centreline runs within `hw` of `line`, with the
- * stretch [s0, s1] (m along l) that does. `pt` is scratch (3 numbers).
+ * stretch [s0, s1] (m along l) that does. `pt` is scratch (3 numbers). `level`: only links on that level.
  */
 export function bandStretches(
   net: EdgeGeometry,
@@ -22,6 +22,7 @@ export function bandStretches(
   hw: number,
   pt: Float64Array,
   out: (l: number, s0: number, s1: number) => void,
+  level: number = LEVEL.any,
 ): void {
   let x0 = Infinity;
   let z0 = Infinity;
@@ -35,6 +36,7 @@ export function bandStretches(
   }
   const hw2 = hw * hw;
   for (let e = 0; e < net.edgeFrom.length; e++) {
+    if (level !== LEVEL.any && levelOf(net.edgeFlags[e]!) !== level) continue;
     // an edge with no vertex near the box (or a vertex beyond it on each side: a long straight edge)
     let near = false;
     let ex0 = Infinity;
@@ -68,4 +70,8 @@ export function bandStretches(
       if (s0 !== Infinity) out(l, Math.max(0, s0 - SAMPLE_M), Math.min(len, s1 + SAMPLE_M));
     }
   }
+}
+
+function levelOf(flags: number): number {
+  return flags & EDGE_TUNNEL ? LEVEL.tunnel : flags & EDGE_BRIDGE ? LEVEL.bridge : LEVEL.ground;
 }

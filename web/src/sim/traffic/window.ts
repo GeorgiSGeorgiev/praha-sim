@@ -8,9 +8,10 @@
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
-import { ARTIC_LEN, laneLength } from '../kinds';
+import { ARTIC_LEN, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
 import { Freight } from './freight';
+import { Loops } from './loops';
 import { pickTurn, SINK } from './turns';
 import type { Junctions } from './junctions';
 import type { Movements } from './movements';
@@ -45,6 +46,10 @@ const CAR_CLEAR_M = 5;
 const SOURCE_EVERY_S = 12;
 /** Links scanned for spawns per tick at least (a third of the window's otherwise). */
 const LINKS_MIN = 400;
+/** Of the vehicles appearing on a street a flood left muddy, this share are washing trucks (estimate). */
+const WASH_SHARE = 0.25;
+/** ... and no more than this many of them at once (estimate). */
+const WASH_MAX = 8;
 
 export class TrafficWindow {
   private readonly stamp: Uint32Array;
@@ -87,6 +92,7 @@ export class TrafficWindow {
     this.list = new Int32Array(L.n);
     this.source = new Uint8Array(L.n);
     this.lastSource = new Float32Array(L.n).fill(-1e9);
+    this.loops = new Loops(net, L.length);
     this.dead = new Uint8Array(L.n);
     this.shownRev = new Int32Array(L.n).fill(-1);
     this.shown = new Uint8Array(L.n);
@@ -95,6 +101,8 @@ export class TrafficWindow {
 
   /** Per link: 1 dead end, 2 closed by a scene, 4 a closed stretch, 8 leads only into those (closed.ts). */
   readonly dead: Uint8Array;
+  /** What drivers remember of their way (no circling). */
+  readonly loops: Loops;
   /** Per link: 1 if every lane point lies in view (shownWhole), valid for window revision shownRev. */
   private readonly shownRev: Int32Array;
   private readonly shown: Uint8Array;
@@ -127,12 +135,20 @@ export class TrafficWindow {
    * `forbid`: access bits the vehicle may not enter (freight.ts); with no allowed way on it takes
    * any (Freight.forcedIn).
    */
-  chooseNext(w: SimWorld, l: number, hour: number, forbid = 0, stay = false, from = -1): number {
+  chooseNext(
+    w: SimWorld,
+    l: number,
+    hour: number,
+    forbid = 0,
+    stay = false,
+    from = -1,
+    loops: Loops | null = null,
+  ): number {
     if (!stay && this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) return SINK;
     const fb = this.net.access ? forbid : 0;
-    const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb, from, this.J);
+    const n = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, fb, from, this.J, false, loops);
     if (n !== SINK || !fb) return n;
-    const any = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, 0, from, this.J);
+    const any = pickTurn(w, this.net, this.L, this.demand, this.dead, l, hour, 0, from, this.J, false, loops);
     if (any >= 0) this.freight!.forcedIn++;
     return any;
   }
@@ -147,7 +163,15 @@ export class TrafficWindow {
     // a vehicle the window keeps (a lorry the police are after) stays in the area where it can: it
     // used to leave at the area's edge before the police came, and the case closed unseen (6 of 16
     // seeds in the M5 lorry-stop test)
-    return this.chooseNext(w, l, hour, this.forbidOf(V, i), V.keep[i] !== 0, this.cameBy(V, i, l));
+    return this.chooseNext(
+      w,
+      l,
+      hour,
+      this.forbidOf(V, i),
+      V.keep[i] !== 0,
+      this.cameBy(V, i, l),
+      this.loops.at(V, i, l),
+    );
   }
 
   /** The link vehicle i enters (or entered) the junction by, when l lies inside it, else -1. */
@@ -271,6 +295,11 @@ export class TrafficWindow {
 
   /** A kind for a vehicle appearing on link l: lorries as often as the macro heavy class has them there. */
   private pickKind(w: SimWorld, l: number): number {
+    const F = w.flood;
+    if (F.washers < WASH_MAX && F.muddy(l >> 1, w.time) && w.rng.next() < WASH_SHARE) {
+      F.washers++;
+      return KIND.washer;
+    }
     return this.mix.pick(w.rng.next(), this.demand.heavyShare(l));
   }
 

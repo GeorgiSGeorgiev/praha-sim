@@ -110,13 +110,29 @@ export class ClosedLinks {
    * Where a vehicle at s on link l must stop for a closure (m along l), or Infinity. Inside the
    * stretch it drives out; past it nothing holds it.
    */
-  stopAt(l: number, s: number, t: number, i = -1): number {
+  stopAt(l: number, s: number, t: number, i = -1, pushed = false): number {
     let at = Infinity;
-    const b0 = this.b0[l]!;
+    const b0 = pushed && this.passable(l) ? Infinity : this.b0[l]!;
     if (i >= 0 && this.patient.thru[i] === l) return at;
     if (b0 !== Infinity && s <= b0 - CLOSED_STOP_M + 0.5) at = b0 - CLOSED_STOP_M;
     if (this.tUntil[l]! > t && s <= this.tStop[l]! + 0.5) at = Math.min(at, this.tStop[l]!);
     return at;
+  }
+
+  /**
+   * A stretch closed round a fire or a crash only: a car with a unit right behind it drives on through
+   * rather than stand in its way (the second engine stood behind the cars the closure of the first one's
+   * scene had stopped, 90 m from the fire; user 2026-12-22).
+   */
+  passable(l: number): boolean {
+    return this.long[l] === 0 && this.bare[l] === 0;
+  }
+
+  /** Vehicles on link l that have not reached `at` stop there until agent time `until` (a unit comes on their side). */
+  holdAt(l: number, at: number, until: number): void {
+    if (this.tUntil[l]! > until) return;
+    this.tStop[l] = Math.max(at, 0);
+    this.tUntil[l] = until;
   }
 
   /**
@@ -158,7 +174,7 @@ export class ClosedLinks {
       this.clears =
         c.reason === REASON.waterMain || c.reason === REASON.marathon || c.reason === REASON.demonstration;
       if (c.link >= 0) this.mark(c.link, c.s0, c.s1);
-      else bandStretches(this.net, this.L, c.line, c.hw, this.pt, this.markB);
+      else bandStretches(this.net, this.L, c.line, c.hw, this.pt, this.markB, c.level);
     }
     for (const l of this.closedList) win.block(l, true);
     leadIn(this.net, this.L, this.J, win, this.closedList, this.backList);

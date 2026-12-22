@@ -5,6 +5,7 @@ import { KIND, kindLook } from '../../sim/kinds';
 import { ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import * as shapes from './crowd-shapes';
+import { barShape, boardMaterial, boardShape, railShape } from './race-shapes';
 
 export const POSE = { walk: 0, stand: 1, photo: 3, run: 6, cheer: 7, hold: 8 } as const;
 
@@ -31,14 +32,22 @@ const FLAGS = [0x000000, 0x000000, 0x2f6fb2, 0x2fa55a, 0xf2c21c, 0xf2f2ee].map((
 /** Where a raised right hand is (m): over the ground, to the right. */
 const HAND_Y = 2.02;
 const HAND_R = 0.14;
-const PEOPLE = 700;
-const FENCES = 640;
+const PEOPLE = 1500;
+const RUNNERS = 900;
+/** Fences: rails as far as one sees them, bars and feet near the camera, boards by the start and finish. */
+const FENCES = 3600;
+const BARS = 1100;
+const BOARDS = 200;
+const HELD = 160;
+const BOARD_COLORS = [0x1d5fae, 0xf2f2ee, 0xf2c21c, 0x2fa55a].map((h) => new THREE.Color(h));
 
 export class CrowdProps {
   readonly runners: ModelBatch;
   readonly people: ModelBatch;
   readonly time = { value: 0 };
-  readonly fences: THREE.InstancedMesh;
+  readonly rails: THREE.InstancedMesh;
+  readonly bars: THREE.InstancedMesh;
+  readonly boards: THREE.InstancedMesh;
   readonly signs: THREE.InstancedMesh;
   readonly flags: THREE.InstancedMesh;
   readonly horns: THREE.InstancedMesh;
@@ -48,26 +57,32 @@ export class CrowdProps {
   readonly mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   private readonly look = kindLook(KIND.ped);
   private readonly m = new THREE.Matrix4();
-  private readonly meshes: THREE.InstancedMesh[];
+  /** What stands, and what people hold: laid out apart. */
+  private readonly stands: THREE.InstancedMesh[];
+  private readonly inHand: THREE.InstancedMesh[];
 
-  constructor(private readonly scene: THREE.Scene) {
+  constructor(readonly scene: THREE.Scene) {
     const person = (name: string, n: number): ModelBatch => {
       const b = new ModelBatch(n, name, personShape(this.look.length, this.look.width), { poses: true });
       scene.add(b.mesh);
       return b;
     };
-    this.runners = person('fx-crowd-runners', PEOPLE);
+    this.runners = person('fx-crowd-runners', RUNNERS);
     this.people = person('fx-crowd-people', PEOPLE);
     const sign = shapes.signShape();
-    this.cell = new THREE.InstancedBufferAttribute(new Float32Array(120), 1);
+    this.cell = new THREE.InstancedBufferAttribute(new Float32Array(HELD), 1);
     this.cell.setUsage(THREE.DynamicDrawUsage);
     sign.setAttribute('aCell', this.cell);
-    this.fences = this.add('fx-crowd-fences', shapes.fenceShape(), this.mat, FENCES);
-    this.signs = this.add('fx-crowd-signs', sign, this.signMat, 120);
-    this.flags = this.add('fx-crowd-flags', shapes.flagShape(), shapes.flagMaterial(this.time), 120);
+    this.rails = this.add('fx-crowd-fences', railShape(), this.mat, FENCES);
+    this.bars = this.add('fx-crowd-bars', barShape(), this.mat, BARS);
+    this.boards = this.add('fx-crowd-boards', boardShape(), boardMaterial(), BOARDS);
+    this.boards.setColorAt(0, BOARD_COLORS[0]!);
+    this.signs = this.add('fx-crowd-signs', sign, this.signMat, HELD);
+    this.flags = this.add('fx-crowd-flags', shapes.flagShape(), shapes.flagMaterial(this.time), HELD);
     this.flags.setColorAt(0, FLAGS[0]!);
     this.horns = this.add('fx-crowd-horns', shapes.megaphoneShape(), this.mat, 40);
-    this.meshes = [this.fences, this.signs, this.flags, this.horns];
+    this.stands = [this.rails, this.bars, this.boards];
+    this.inHand = [this.signs, this.flags, this.horns];
   }
 
   private add(name: string, g: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh {
@@ -80,17 +95,34 @@ export class CrowdProps {
     return mesh;
   }
 
-  /** Starts laying out the standing crowd and everything held or put up again. */
-  clear(): void {
+  /** Starts laying out the standing crowd and what it holds again. */
+  clearPeople(): void {
     this.people.n = 0;
-    for (const mesh of this.meshes) mesh.count = 0;
+    for (const mesh of this.inHand) mesh.count = 0;
   }
 
-  commit(): void {
-    for (const mesh of this.meshes) {
+  /** Starts laying out the fences again. */
+  clearFences(): void {
+    for (const mesh of this.stands) mesh.count = 0;
+  }
+
+  private send(meshes: readonly THREE.InstancedMesh[]): void {
+    for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
-      if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
+      if (!mesh.count) continue;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  commitFences(): void {
+    this.send(this.stands);
+    if (this.boards.count && this.boards.instanceColor) this.boards.instanceColor.needsUpdate = true;
+  }
+
+  commitPeople(): void {
+    this.send(this.inHand);
     this.cell.needsUpdate = true;
     if (this.flags.count && this.flags.instanceColor) this.flags.instanceColor.needsUpdate = true;
     this.people.commit();
@@ -107,9 +139,9 @@ export class CrowdProps {
     rate: number,
     seed: number,
     hi: number,
+    colors = batch === this.runners ? SHIRTS : JACKETS,
   ): void {
-    if (batch.n >= PEOPLE || hi <= 0) return;
-    const colors = batch === this.runners ? SHIRTS : JACKETS;
+    if (batch.n >= (batch === this.runners ? RUNNERS : PEOPLE) || hi <= 0) return;
     batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi);
     batch.setPose(pose, seed * 1.7, rate, LEGS, (seed * 7) % (LEGS.length / 3));
   }
@@ -122,9 +154,19 @@ export class CrowdProps {
     return mesh.count++;
   }
 
-  /** A fence along direction h; it grows up out of the street as it is put there. */
-  fence(x: number, y: number, z: number, h: number, high: number): void {
-    this.put(this.fences, x, y, z, h, high);
+  /**
+   * A fence along direction h; it grows up out of the street as it is put there. `near` (0–1): how much of
+   * its bars and feet is drawn (they are finer than a pixel from afar).
+   */
+  fence(x: number, y: number, z: number, h: number, high: number, near = 1): void {
+    this.put(this.rails, x, y, z, h, high);
+    this.put(this.bars, x, y, z, h, high * near);
+  }
+
+  /** A board fence in plain colour `seed`. */
+  board(x: number, y: number, z: number, h: number, high: number, seed: number): void {
+    const k = this.put(this.boards, x, y, z, h, high);
+    if (k >= 0) this.boards.setColorAt(k, BOARD_COLORS[seed % BOARD_COLORS.length]!);
   }
 
   /** What the person at (x, y, z) looking along h holds up in the right hand. */
@@ -154,7 +196,7 @@ export class CrowdProps {
   }
 
   dispose(): void {
-    for (const mesh of this.meshes) {
+    for (const mesh of [...this.stands, ...this.inHand]) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();

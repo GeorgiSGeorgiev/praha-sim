@@ -13,6 +13,8 @@ import type { Links } from './links';
 
 /** A signal node this far back along an approach is its stop line (m). */
 const UPSTREAM_M = 60;
+/** A link this short between two nodes of one controller lies inside its junction (m). */
+const INNER_M = 31;
 /** Class 9 service ways (driveways, car parks) keep giving way at a signalled junction. */
 const SERVICE_CLS = 9;
 /** An approach farther than this off its phase axis gets a third phase (°). */
@@ -53,7 +55,7 @@ export function addUnmarked(
     const c = cOf[junc.cluster[j]!]!;
     if (c < 0) continue;
     const f = links.from[l]!;
-    if (junc.isJunction[f] && junc.cluster[f] === junc.cluster[j]) continue; // inside the junction
+    if (junc.isJunction[f] && cOf[junc.cluster[f]!] === c && links.length[l]! < INNER_M) continue; // inside the junction
     if (signalUpstream(links, ctrl, l, c)) continue;
     extra.push(l);
   }

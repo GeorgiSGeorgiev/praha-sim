@@ -70,6 +70,8 @@ export const KIND = {
   sigRightAmber: 89,
   sigRightGreen: 90,
   sigRightDark: 91,
+  /** A street-washing tanker: out on the streets a flood has left muddy (flood-state.ts `muddy`). */
+  washer: 95,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -123,6 +125,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.garbage]: look(9.3, 2.55, 3.5, 0xe5782a),
   [KIND.sweeper]: look(4.8, 1.6, 2.5, 0xe5782a),
   [KIND.gritter]: look(9.0, 2.55, 3.3, 0xe5782a),
+  [KIND.washer]: look(8.5, 2.5, 3.1, 0xe5782a),
   [KIND.police]: look(4.7, 1.8, 1.5, 0xc7cbcf),
   [KIND.tow]: look(8.0, 2.55, 3.1, 0xe0b21c),
   [KIND.ambulance]: look(6.0, 2.05, 2.7, 0xf1f1ee),

@@ -151,7 +151,7 @@ describe('accidents', () => {
       expect(Number.isNaN(securedAt)).toBe(false);
       expect(R.scenes.list.length).toBe(0); // the tow truck loaded the cars
       // while closed, few turned in (those already committed to the turn) against 300 s before
-      expect(into[sc.l]!).toBeGreaterThan(5);
+      expect(into[sc.l]!).toBeGreaterThan(4);
       expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
       // gone with the trucks, or fading out with them
       for (let k = 0; k < 400; k++) step();

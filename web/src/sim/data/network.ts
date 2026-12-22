@@ -6,6 +6,9 @@ import { heightsToMetres, xzToMetres } from './transit';
 
 export const NODE_SIGNAL = 1;
 export const NODE_BOUNDARY = 2;
+/** Cars come and go here: under the ground in a car park, or at a building (pack/sim_network.py). */
+export const NODE_GARAGE = 4;
+export const NODE_DOOR = 8;
 
 export const EDGE_ONEWAY = 1;
 export const EDGE_BRIDGE = 2;

@@ -138,7 +138,7 @@ export class ClosedWalks {
     this.was.length = 0;
     for (const c of w.closures.list) {
       if (c.modes & CLOSE_PED && c.line.length)
-        bandStretches(this.d.net, this.L, c.line, c.hw, this.pt, this.add);
+        bandStretches(this.d.net, this.L, c.line, c.hw, this.pt, this.add, c.level);
     }
     if (w.flood.q > 0 && w.flood.walkQ) {
       const E = Math.min(w.flood.walkQ.length, this.mark.length);

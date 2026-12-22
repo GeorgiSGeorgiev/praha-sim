@@ -9,6 +9,7 @@ import { FloodState } from './flood-state';
 import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
+import type { Buildings } from './buildings';
 import type { Signals } from './traffic/signals';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
@@ -30,6 +31,8 @@ export interface SimWorld {
   readonly events: EventBoard;
   /** The river's discharge and what it floods (flood-state.ts). */
   readonly flood: FloodState;
+  /** The buildings as bodies (set by the fire system once its data is loaded). */
+  buildings: Buildings | null;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
   signals: Signals | null;
   /**
@@ -78,6 +81,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     keepClear: new KeepClear(),
     events: new EventBoard(),
     flood: new FloodState(),
+    buildings: null,
     signals: null,
     nearestRoad: null,
     netRev: 0,

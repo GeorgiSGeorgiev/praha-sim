@@ -4,6 +4,7 @@
 // away. Snow, paving and water are left as baked (the detail keys on green-dominant pixels).
 import * as THREE from 'three';
 import { XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
+import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './garage-ramps';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
 const GRASS_DECL = /* glsl */ `
@@ -44,6 +45,7 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
+    Object.assign(s.uniforms, GARAGE_UNIFORMS);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWp;')
       .replace(
@@ -51,13 +53,16 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
         '#include <begin_vertex>\nvGroundWp = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}\n${GARAGE_DECL}`,
+      )
       .replace(
         '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>\n${XRAY_DISCARD}\n${PORTAL_DISCARD}`,
+        `#include <clipping_planes_fragment>\n${XRAY_DISCARD}\n${PORTAL_DISCARD}\n${garageDiscard('vGroundWp')}`,
       )
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v3-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v4-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

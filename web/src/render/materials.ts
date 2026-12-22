@@ -1,5 +1,6 @@
 // Materials: Lambert (cheap on integrated GPUs, keeps fog and shadows) with small shader injections.
 import * as THREE from 'three';
+import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './tiles/garage-ramps';
 import {
   FACADE_FRAGMENT_DECL,
   FACADE_VERTEX_DECL,
@@ -244,8 +245,23 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
       '#include <color_vertex>',
       '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));',
     );
+    if (!ground) return;
+    // cut open over the ramps into car parks, like the terrain (tiles/garage-ramps.ts)
+    Object.assign(s.uniforms, GARAGE_UNIFORMS);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLineWp;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvLineWp = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vLineWp;\n${GARAGE_DECL}`)
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>\n${garageDiscard('vLineWp')}`,
+      );
   };
-  m.customProgramCacheKey = () => 'praha-line-v1';
+  m.customProgramCacheKey = () => (ground ? 'praha-line-ground-v2' : 'praha-line-v1');
   return m;
 }
 

@@ -4,12 +4,25 @@ import type { SimWorld } from '../world';
 import type { Demand } from './demand';
 import { type Junctions, linkDir } from './junctions';
 import type { Links } from './links';
+import type { Loops } from './loops';
 
 /** chooseNext's answer for "leave the network here" (vehicles keep -1 for "not chosen yet"). */
 export const SINK = -2;
 
 /** A turn sharper than this (cosine of the angle between the ways in and out: 150°) doubles back. */
 const DOUBLE_BACK_COS = -0.866;
+/**
+ * From a street, a service road counts this share of its flow: nobody cuts through a hotel's forecourt or
+ * a passage (user 2026-12-22, by Těšnov: cars and lorries went round and round through a building there).
+ */
+const SERVICE = 9;
+const SERVICE_SHARE = 0.06;
+
+/** The share of its flow a turn from l onto m counts with, by what kind of road it is. */
+function roadShare(L: Links, l: number, m: number): number {
+  return L.cls[m] === SERVICE && L.cls[l] !== SERVICE ? SERVICE_SHARE : 1;
+}
+
 const a = new Float64Array(2);
 const b = new Float64Array(2);
 
@@ -76,6 +89,8 @@ export function pickTurn(
   from = -1,
   J: Junctions | null = null,
   back = false,
+  /** What its driver remembers of the way so far (loops.ts). */
+  loops: Loops | null = null,
 ): number {
   const acc = net.access;
   const node = L.to[l]!;
@@ -93,14 +108,14 @@ export function pickTurn(
       skipped = true;
       continue;
     }
-    const wgt = demand.turnWeight(m, hour);
+    const wgt = demand.turnWeight(m, hour) * roadShare(L, l, m) * (loops ? loops.share(m) : 1);
     total += wgt;
     if (!dead[m]) {
       open += wgt;
       openN++;
     }
   }
-  if (skipped && open <= 0) return pickTurn(w, net, L, demand, dead, l, hour, fb, from, J, true);
+  if (skipped && open <= 0) return pickTurn(w, net, L, demand, dead, l, hour, fb, from, J, true, loops);
   // the only weighted ways on are closed (closures, scenes), but others are open: one of those, evenly
   // (cars drove into a closed street because the streets around it carried no flow at this hour)
   if (open <= 0 && openN > 0 && total > 0) {
@@ -123,7 +138,7 @@ export function pickTurn(
     const m = L.outList[k]!;
     if (m === (l ^ 1) || (skipDead && dead[m]) || (fb && acc![m >> 1]! & fb)) continue;
     if (!back && turnsBack(net, L, J, l, m, from)) continue;
-    r -= demand.turnWeight(m, hour);
+    r -= demand.turnWeight(m, hour) * roadShare(L, l, m) * (loops ? loops.share(m) : 1);
     if (r <= 0) return m;
   }
   return SINK;

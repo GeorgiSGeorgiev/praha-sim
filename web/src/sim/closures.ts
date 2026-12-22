@@ -11,6 +11,9 @@ export const CLOSE_BUS = 4;
 export const CLOSE_PED = 8;
 export const CLOSE_ALL = CLOSE_CAR | CLOSE_TRAM | CLOSE_BUS | CLOSE_PED;
 
+/** Levels of a closed line (pipeline pack/course.py). */
+export const LEVEL = { any: -1, ground: 0, tunnel: 1, bridge: 2 } as const;
+
 /** Why a street is closed (the event panel shows it). */
 export const REASON = {
   crash: 1,
@@ -33,6 +36,11 @@ export interface Closure {
   readonly line: readonly number[];
   /** Half-width of the closed band around the line (m). */
   readonly hw: number;
+  /**
+   * The level the band closes: ways on the ground, in a tunnel or on a bridge (the line alone also shut the
+   * street over a race through a tunnel, user 2026-12-22); ANY_LEVEL: whatever lies within the band.
+   */
+  readonly level: number;
   /** A single car link closed over [s0, s1] (m along it), or -1. */
   readonly link: number;
   readonly s0: number;
@@ -60,9 +68,16 @@ export class Closures {
   }
 
   /** Closes the band of half-width `hw` around `line` to `modes`; returns the closure's id. */
-  add(reason: number, modes: number, line: readonly number[], hw: number, t0: number): number {
+  add(
+    reason: number,
+    modes: number,
+    line: readonly number[],
+    hw: number,
+    t0: number,
+    level: number = LEVEL.any,
+  ): number {
     const id = this.nextId++;
-    this.list.push({ id, reason, modes, line: line.slice(), hw, link: -1, s0: 0, s1: 0, t0 });
+    this.list.push({ id, reason, modes, line: line.slice(), hw, level, link: -1, s0: 0, s1: 0, t0 });
     this.rev++;
     return id;
   }
@@ -70,7 +85,7 @@ export class Closures {
   /** Closes car link `link` over [s0, s1] (one direction only); returns the closure's id. */
   addLink(reason: number, link: number, s0: number, s1: number, t0: number): number {
     const id = this.nextId++;
-    this.list.push({ id, reason, modes: CLOSE_CAR, line: [], hw: 0, link, s0, s1, t0 });
+    this.list.push({ id, reason, modes: CLOSE_CAR, line: [], hw: 0, level: LEVEL.any, link, s0, s1, t0 });
     this.rev++;
     return id;
   }

@@ -15,6 +15,7 @@ const DWELL_SPAN_S = 35;
 /** Desired speed as a share of the street's: sweeping (about 10 km/h on a 30–50 km/h street), gritting. */
 export const SWEEP_V0F = 0.3;
 export const GRIT_V0F = 0.75;
+export const WASH_V0F = 0.35;
 
 export class Utility {
   /** Per agent slot: the hold point this module set (NaN none) and when the dwell there ends. */
@@ -31,13 +32,19 @@ export class Utility {
   }
 
   tick(w: SimWorld, V: Vehicles, L: Links, t: number): void {
+    let washers = 0;
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i]) continue;
       const kind = V.kind[i]!;
       if (kind === KIND.sweeper) V.v0f[i] = SWEEP_V0F;
       else if (kind === KIND.gritter) V.v0f[i] = GRIT_V0F;
-      else if (kind === KIND.garbage) this.garbage(w, V, L, i, t);
+      // (washing where the flood left mud; on its way there it drives like the others)
+      else if (kind === KIND.washer) {
+        washers++;
+        V.v0f[i] = w.flood.muddy(V.link[i]! >> 1, w.time) ? WASH_V0F : 1;
+      } else if (kind === KIND.garbage) this.garbage(w, V, L, i, t);
     }
+    w.flood.washers = washers;
   }
 
   private garbage(w: SimWorld, V: Vehicles, L: Links, i: number, t: number): void {

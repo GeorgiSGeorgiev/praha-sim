@@ -27,9 +27,11 @@ import {
   LONG_LEN_M,
 } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
-import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V } from './corridor';
+import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V, flushed } from './corridor';
 
 /** A blue-light vehicle drives up to this factor over the limit, and at most BLUE_MAX_V (m/s; rules). */
+/** A vehicle leaving a junction faster than this (m/s) keeps its movement reserved until its rear is out. */
+const TAIL_HOLD_V = 2.5;
 const BLUE_V0F = 1.3;
 const BLUE_MAX_V = 22.2;
 
@@ -261,7 +263,8 @@ export class Stepper {
       }
       // short of a closed stretch of its link, or of a car turning round across it (closed.ts);
       // units on a call drive into the closed street to their scene
-      let cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t, i);
+      const pushed = V.flushT[i] !== 0 && flushed(V, i, w.tick);
+      let cs = isUnitKind(V.kind[i]!) ? Infinity : c.closed.stopAt(l, V.s[i]!, this.t, i, pushed);
       // ... and short of the end of its link when the next one is closed from its start (it chooses
       // again there and, with no other way on, turns round: closed.ts)
       const nx = V.next[i]!;
@@ -270,6 +273,7 @@ export class Stepper {
         nx >= 0 &&
         !isUnitKind(V.kind[i]!) &&
         c.closed.closedAtStart(nx) &&
+        !(pushed && c.closed.passable(nx)) &&
         !c.closed.caughtIn(l, V.s[i]!) &&
         c.closed.patient.thru[i] !== nx
       ) {
@@ -290,6 +294,7 @@ export class Stepper {
       else if (
         V.asideT[i] &&
         aside(V, i, w.tick) &&
+        !flushed(V, i, w.tick) &&
         !(c.J.internal(l) || toEnd <= c.J.stopBack[l]! || (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8))
       )
         v0 = Math.min(v0, Math.max(Math.abs(V.shift[i]!) > 1.1 ? ASIDE_SINGLE_V : ASIDE_MULTI_V, v - 1.5));
@@ -304,7 +309,10 @@ export class Stepper {
       if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
       else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
       // still in the junction box (rear within 8 m of its entry): keep the movement reserved
-      if (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8) c.J.hold(V.prev[i]!, l, this.t, i);
+      // (not one creeping in a queue that ends there: the crossing flow lost its whole green to it, light
+      // after light, though its own sensing keeps it clear of the body, user 2026-12-22)
+      if (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8 && V.v[i]! > TAIL_HOLD_V)
+        c.J.hold(V.prev[i]!, l, this.t, i);
       if (V.s[i]! >= len) advance(c, w, this, i);
     }
     const tmp = this.eta;

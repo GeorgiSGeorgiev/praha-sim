@@ -795,3 +795,16 @@ Track whether that actually happens.
 - Helped: Node probes at 6-9 places in three processes; one contact sheet per scene.
 - Hurt / missing: probes with a wrong place or filter looked like results (report, lesson 14).
 - Setup change proposed: none
+
+### 2026-12-22 — M6b — seventh round: engines, car parks, tunnels, flood edge, marathon, mud
+- Outcome: done, with misses listed in the report ("Seventh round")
+- Main session tokens / cost: n/a
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: stage counts, `simQuery`, Node probes on the real simulation
+- Rework:
+  - Published once before the pack stage had finished: old figures measured, run again.
+  - Two data tests and the tunnel count had to learn that car park ramps are tunnel mouths.
+  - The police went first to fires; seen only in the last picture.
+- Helped: old and new code in the same Node probe at the same fires.
+- Hurt / missing: `npm run perf` cannot start its own server while another preview runs (use `--base`).
+- Setup change proposed: none

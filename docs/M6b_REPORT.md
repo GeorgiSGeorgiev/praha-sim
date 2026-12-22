@@ -160,6 +160,33 @@ Misses:
 - Fire engines still clip the corners of waiting cars (137 overlaps over 9 fires, 128 before).
 - Times of the crews, the look of the recovery tram and of the works vehicles are estimates.
 
+## Seventh round: engines at the fire, car parks, tunnels, a smooth flood edge (2026-12-22)
+
+| Your point | Now |
+|---|---|
+| Fire engines too far away, water through a building, not aggressive | A unit looks 44 m ahead and picks a line: its own lane, the tram track, the oncoming lane, or the walkway when nobody is on it. Its stand is the one nearest the facade with a clear path for the water. The engines come into the street before the police, who used to stand in front of them with a queue behind |
+| Cars circling (-517, 1310) and elsewhere | Route choice remembers where a car has been. Cars that came past the same spot three times: 0 at five of seven places, 1 at (-300, 700) and 1 at (1167, -691) |
+| Palladium: dead ends, cars out of nowhere | 49 ramps into underground car parks, built from the mapped car park entrances and joined to the streets, with walls, a height bar and a P sign. In view, cars come and go only at the map edge, a ramp or a building's door |
+| Double traffic lights | A two-way road passing through a light counted as a junction of its own, so a crossing got a second set. Now only a node where three roads meet is one, and the lights of one junction share a controller |
+| Flood edge pixelated, Kampa floods | The depth is a smoothed texture. Two leaks closed (a 17 m gap and the open north end): behind the Kampa and Klárov barriers it stays dry up to 5,435 m³/s (about 3,000 before) |
+| Marathon: sudden start and finish, gaps, closed upper road | Start and finish gantries with a clock, a start crowd, continuous course, runners at road height. Only the level the race runs on is closed. Barriers stay when you zoom |
+| Demonstration gathers slowly | The crowd gathers on simulation time, so 4x and 16x speed it up |
+| Tunnels | Heights along a tube are worked out between its mouths, and the streets are graded to meet them. Tunnel ends that do not fit: 35 of 117 (49 of 58 before the rule, ramps not yet counted); inside the detailed area 17 of 70, 11 of them with a step over 1 m |
+| Cars waiting for ever, the odd junction (1167, -692) | Two causes, fixed for the whole network: roads that join side by side now each keep their own lanes, and a lane's reserved place no longer blocks the other lanes for good |
+| Mud | At most 48 game hours: about 48 real minutes at 1x, 3 at 16x. Up to 8 washing trucks go round for the first 36 hours and leave a clean strip |
+
+Police held back until the engines stand there, same three fires, 300 s, old and new: the first engine arrives as before (133 and 169 s). At (-300, 700) a second engine comes 7.5 m from the facade after 189 s (before: a ladder 40 m away after 257 s). At (1200, -300) one engine arrives after 272 s (before: none). At (477, -260) the police and the ambulance are no longer there within 300 s (before: 136 and 299 s).
+
+Performance (UHD 630, Medium): paused, at most 315 draws and 8.8 ms tick in single runs (4.2 and 5.1 ms when the two highest were measured again for 12 s). With a fire 8.4 ms (bridge tower) and 7.7 ms (Václavské náměstí), with a flood 6.5 and 6.8 ms.
+
+Misses:
+- Tunnel ends still wrong inside the detailed area: Mrázovka (-1661, 1817), (-1634, 1825), (-1649, 1620); the main station garages (941, 603), (925, 539), (930, 530); (1311, 439) inside a building; Těšnov (817, -665), a step of 2.3 m.
+- At the west mouth of the Těšnov tunnel half of the road has no asphalt drawn (older than this round).
+- Fire at (1200, -300): engines still brush waiting cars (10 in 300 s) and are slow; at (900, 900) they stand 31 to 37 m away without a clear path for the water.
+- The finish of the marathon draws 569 calls in one view, over the budget of 500.
+- 101 mapped car park entrances got no ramp: 58 are passages, 20 lie in a building, 12 are too bent, 11 have no room.
+- Longest single ticks with an event reach 190 to 320 ms (when the area loads).
+
 ## Open
 
 1. Sim tick over 8 ms with the city running in three dense views: Old Town Hall tower 11.0, Národní 9.7, bridge tower 8.6 ms (browser). The traffic, people and light changes of this round did not add to it at Národní and the bridge tower (Node: 8.65 → 8.62, 5.93 → 5.54 ms) and cost about 1 ms at the Old Town Hall tower (7.18 → 8.36).
@@ -184,3 +211,4 @@ Misses:
 12. **Compare old and new code in the same benchmark before blaming a change.** The browser tick looked 2 ms worse; the old sources run through the same Node benchmark showed no change at two of three places.
 13. **Measure an estimate against what it is used for.** Raising the units' estimate only made them set off later, so they stayed just as late. The fault was the moment they left.
 14. **Aim the camera at the thing, then check it is there.** The first flood pictures of the sixth round looked at a street that stays dry, and the first count of people used a wrong filter and gave 0. A count in Node against the water cells settled it in a minute.
+15. **Look at the picture after the numbers are good.** The distances and delays of the engines had improved, but the first picture showed the engine at the end of a queue behind the police car.

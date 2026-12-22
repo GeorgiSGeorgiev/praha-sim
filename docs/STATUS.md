@@ -9,7 +9,8 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 - Part 7: soak and perf in the report; the 1.9 s freeze at the start of a flood fixed (`transit/segment-grid.ts`); modules split.
 - Fifth round (open list + user points): lights per movement with arrow stages from OSM turn lanes (`traffic/{movements,signal-stages,lanes0}.ts`), trams on a service clock (`transit/service-clock.ts`), waiting groups (`peds/waiting.ts`), marks on the road (`render/roads/road-marks.ts`), fires (`fx/ladder-layer.ts`, `traffic/{stands,sides,call-scenes}.ts`), barrier lorries (`events/barrier-trucks.ts`), mud (`fx/mud-layer.ts`).
 - Sixth round (disasters with crews): crashes of two with tow trucks (`traffic/{impact,scene-crash,load}.ts`), street works (`events/water-main.ts`, `fx/works-layer.ts`), dark districts (`fx/power.ts`), recovery tram (`transit/recovery.ts`), race and rally (`events/course.ts`, `fx/crowd-*.ts`), people leaving the water (`peds/closed.ts`).
-- Misses: "Open" and "Sixth round" in the report (tick 8.6–11 ms in three dense views with the city running, nine files at 400–449 lines).
+- Seventh round: unit lines through traffic (`traffic/{ways,stands}.ts`, `events/fire-aim.ts`), no circling (`traffic/loops.ts`), car park ramps (`pack/garages.py`, `tiles/garage-ramps.ts`), tunnel heights (`pack/tunnel_graph.py`), barrier leaks (`flood/barriers.py`), smooth water (`fx/flood-water.ts`), washed mud, marathon (`fx/race*.ts`, `pack/course.py`).
+- Misses: "Open", "Sixth round" and "Seventh round" in the report (8 tunnel ends in the detailed area, marathon finish 569 draws, tick near 8 ms with a fire).
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
@@ -42,5 +43,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-22, UHD 630, Medium, 25 views, paused): frame mean of means **24.3 ms**, at most 314 draws, sim tick mean **6.35 ms** (3 views over 8). Running with a flood: 7.4 and 12.7 ms at two views. Runs vary about ±30 % on this PC. `npm run perf -- --scen fire|flood` measures a scenario.
+- Perf (2026-12-22, UHD 630, Medium): at most **315 draws**; sim tick 2.7–8.8 ms paused in single 3 s runs; with a fire 8.4 and 7.7 ms, with a flood 6.5 and 6.8 ms (bridge tower, Václavské náměstí). Runs vary about ±30 % on this PC. While another preview runs: `npm run perf -- --base http://localhost:4173`.
 - Visual benchmark: **3.13** (2026-12-01).

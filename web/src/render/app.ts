@@ -59,6 +59,8 @@ export interface AppHandle {
   sun(): SunState;
   setSpeed(s: Speed): void;
   setTimeOfDay(hours: number): void;
+  /** Moves the game clock ahead by this many hours (a flood's course goes with it). */
+  skipTime(hours: number): void;
   /** Move the date to a representative day of the season (sun and trees follow). */
   setSeason(s: Season): void;
   /** Snow cover on/off; it shows only in winter. */
@@ -437,6 +439,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       clock.setTimeOfDay(h);
       agents.sim.clock(clock.time, clock.speed);
       updateSun();
+    },
+    skipTime: (h) => {
+      clock.time += h * 3_600_000;
+      agents.sim.clock(clock.time, clock.speed);
+      updateSun();
+      env.invalidateShadows();
     },
     setSeason: (se) => {
       clock.setSeason(se);

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import type { AppHandle } from '../render/app';
-import { EVENT } from '../sim/protocol';
+import { EVENT, FLOOD_ITEM } from '../sim/protocol';
 import { Estimate } from './Estimate';
+import { FloodCourse } from './FloodCourse';
 
 /** Named discharges at Chuchle (m³/s; data/curated/flood.yaml). The years are proper names, kept as is. */
 const MARKS: [number, string][] = [
@@ -20,8 +21,8 @@ function nearestMark(q: number): string {
 }
 
 /**
- * The flood (M6 Part 5): the Vltava's discharge at Chuchle on a slider (0 = no flood) and the flood
- * barriers. Shows what the flood shuts. All keyboard reachable; the slider names the scenario it is on.
+ * The flood: pick one by its peak and it runs its course over about a week of game time (M6b Part 5), or set
+ * the Vltava's discharge at Chuchle and the barriers by hand under "advanced". Shows what it shuts.
  */
 export function FloodControl({ app }: { app: AppHandle }) {
   const [asked, setQ] = useState(0);
@@ -43,50 +44,69 @@ export function FloodControl({ app }: { app: AppHandle }) {
     setQ(v);
     app.agents.sim.post({ t: 'flood', q: v });
   };
+  const peak = ev ? (ev.items[FLOOD_ITEM.peak] ?? 0) : 0;
   return (
     <div class="flood">
-      <label class="slider">
-        <span class="label">{t('flood.title')}</span> {value}
-        <input
-          type="range"
-          min={0}
-          max={6000}
-          step={10}
-          value={q}
-          list="flood-marks"
-          aria-valuetext={value}
-          onChange={(e) => send(Number((e.currentTarget as HTMLInputElement).value))}
-        />
-        <datalist id="flood-marks">
-          {MARKS.map(([v, name]) => (
-            <option key={v} value={v} label={name} />
-          ))}
-        </datalist>
-      </label>
+      <p class="small">{t('flood.pick')}</p>
       <div class="speeds" role="group" aria-label={t('flood.scenarios')}>
         {MARKS.map(([v, name]) => (
-          <button type="button" key={v} aria-pressed={q === v} onClick={() => send(v)}>
+          <button
+            type="button"
+            key={v}
+            aria-pressed={peak === v}
+            aria-label={`${name}, ${v} m³/s`}
+            onClick={() => app.agents.sim.post({ t: 'flood', course: v })}
+          >
             {name}
           </button>
         ))}
-        <button type="button" aria-pressed={q === 0} onClick={() => send(0)}>
+        <button
+          type="button"
+          disabled={!ev}
+          onClick={() => {
+            setQ(0);
+            app.agents.sim.post({ t: 'flood', course: 0 });
+          }}
+        >
           {t('flood.off')}
         </button>
       </div>
-      <div class="small">
-        <button
-          type="button"
-          onClick={() =>
-            app.agents.sim.post({ t: 'flood', barriers: progress > 0 || up ? 'remove' : 'deploy' })
-          }
-        >
-          {progress > 0 || up ? t('flood.removeBarriers') : t('flood.deployBarriers')}
-        </button>{' '}
-        {progress > 0 && progress < 1 && (
-          <span>{t('flood.building').replace('{p}', String(Math.round(progress * 100)))}</span>
-        )}
-        {up && <span>{t('flood.barriersUp')}</span>}
-      </div>
+      {ev && <FloodCourse app={app} e={ev} />}
+      <details class="advanced">
+        <summary>{t('flood.advanced')}</summary>
+        <label class="slider">
+          <span class="label">{t('flood.title')}</span> {value}
+          <input
+            type="range"
+            min={0}
+            max={6000}
+            step={10}
+            value={q}
+            list="flood-marks"
+            aria-valuetext={value}
+            onChange={(e) => send(Number((e.currentTarget as HTMLInputElement).value))}
+          />
+          <datalist id="flood-marks">
+            {MARKS.map(([v, name]) => (
+              <option key={v} value={v} label={name} />
+            ))}
+          </datalist>
+        </label>
+        <div class="small">
+          <button
+            type="button"
+            onClick={() =>
+              app.agents.sim.post({ t: 'flood', barriers: progress > 0 || up ? 'remove' : 'deploy' })
+            }
+          >
+            {progress > 0 || up ? t('flood.removeBarriers') : t('flood.deployBarriers')}
+          </button>{' '}
+          {progress > 0 && progress < 1 && (
+            <span>{t('flood.building').replace('{p}', String(Math.round(progress * 100)))}</span>
+          )}
+          {up && <span>{t('flood.barriersUp')}</span>}
+        </div>
+      </details>
       {q > 0 && (
         <div class="small" role="status">
           {t('flood.closed').replace('{roads}', String(roads)).replace('{walks}', String(walks))}

@@ -9,6 +9,7 @@ import { pragueParts } from '../../core/clock';
 import { fetchBinary } from '../../data/decode';
 import { decodeTransit, type TransitData } from '../data/transit';
 import type { SimSystem, SimWorld } from '../world';
+import { MetroFlood } from './metro-flood';
 import { distAt, LINGER_S, PRESHOW_S, shapePoint, spreadEqualTimes } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
@@ -54,10 +55,12 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     this.holdWhy = new Uint8Array(keys);
     this.activeN = 0;
     this.closed = new TransitClosed(d);
+    this.metroFlood = new MetroFlood(d);
   }
 
   /** Trips at closures (closed.ts). */
   private closed: TransitClosed | null = null;
+  private metroFlood: MetroFlood | null = null;
   /** A broken-down tram (breakdown.ts). */
   readonly breakdown = new TramBreakdown();
 
@@ -116,6 +119,11 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       const b = d.patStop[C.stopB]!;
       if (w.closures.askBus(d.stopX[a]!, d.stopZ[a]!, d.stopX[b]!, d.stopZ[b]!)) C.busesAsked++;
     }
+    this.fadeOut(w, key);
+  }
+
+  /** The vehicle of trip `key` fades out where it is. */
+  private fadeOut(w: SimWorld, key: number): void {
     for (let k = 0; k < MAX_SECTIONS; k++) {
       const slot = this.slots[key * MAX_SECTIONS + k]!;
       if (slot >= 0) w.agents.despawn(slot, true);
@@ -172,6 +180,8 @@ export class TransitSystem extends TransitPlace implements SimSystem {
     this.claims.swap();
     const C = this.closed;
     C?.sync(w);
+    const M = this.metroFlood;
+    M?.sync(w.flood);
     const B = this.breakdown;
     // a broken tram whose trip left the timetable (a clock jump) ends its breakdown
     if (B.active && !this.running[B.key]) B.end(w);
@@ -191,7 +201,7 @@ export class TransitSystem extends TransitPlace implements SimSystem {
       }
       for (let t = lo; t < starts.length && starts[t]! <= s + PRESHOW_S; t++) {
         if (!(d.tripDays[t]! & mask)) continue;
-        const dist = distAt(d, d.tripProfile[t]!, s - starts[t]!);
+        const dist = distAt(d, d.tripProfile[t]!, s - starts[t]!, M?.skips(t));
         if (Number.isNaN(dist)) continue;
         const key = t * 2 + o;
         this.seen[key] = gen;
@@ -203,6 +213,11 @@ export class TransitSystem extends TransitPlace implements SimSystem {
         if (jump) {
           this.lag[key] = 0;
           this.hasDrawn[key] = 0;
+        }
+        // the whole metro is closed: its trains leave (underground: a fade nobody sees)
+        if (w.flood.metroOff && M?.isMetro(t)) {
+          if (this.hasDrawn[key]) this.fadeOut(w, key);
+          continue;
         }
         let lim = dist;
         if (C) {

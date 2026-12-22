@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, wseAt, NEVER_Q, type FloodData } from '../../sim/data/flood';
-import { EVENT, type SimEvent } from '../../sim/protocol';
+import { builtShare, floodSections, type FloodSections } from '../../sim/data/flood-sections';
+import { EVENT, FLOOD_ITEM, type SimEvent } from '../../sim/protocol';
 import type { TileManager } from '../tiles/tile-manager';
 
 /** Fades at this rate (1/s). */
@@ -75,7 +76,8 @@ export class FloodLayer {
   private runA = new Float32Array(0);
   private depthA = new Float32Array(0);
   private shownQ = -1;
-  private shownBar = false;
+  private shownUp = -1;
+  private sec: FloodSections | null = null;
   private readonly uniforms = {
     uAlpha: { value: 0 },
     uTime: { value: 0 },
@@ -83,15 +85,21 @@ export class FloodLayer {
   private q = 0;
   private progress = 0;
   private barriersUp = false;
+  /** Bits of the barrier sections that stand, and of those the water beat. */
+  private secUp = 0;
+  private secLost = 0;
   private rev = -1;
   /** Panels: centre x, z, direction, and ground (NaN until its tile is in), per panel. */
   private px = new Float32Array(0);
   private pz = new Float32Array(0);
   private pa = new Float32Array(0);
+  private pSec = new Int8Array(0);
+  /** Where along its section a panel stands (0–1): they rise in this order. */
+  private pAt = new Float32Array(0);
   private pTop = new Float32Array(0);
   private pGround = new Float32Array(0);
   private pShown = new Float32Array(0);
-  private pWant = 0;
+  private pKey = '';
   private pMoving = false;
   private readonly m = new THREE.Matrix4();
   private readonly qt = new THREE.Quaternion();
@@ -116,6 +124,7 @@ export class FloodLayer {
   /** Builds the water cells and the barrier panels once the data is in. */
   private build(d: FloodData): void {
     this.d = d;
+    this.sec = floodSections(d);
     const N = d.index.length;
     this.wse = new Float32Array(d.chainX.length);
     this.order = new Uint32Array(N);
@@ -140,6 +149,7 @@ export class FloodLayer {
     const zs: number[] = [];
     const as: number[] = [];
     const tops: number[] = [];
+    const secs: number[] = [];
     for (let b = 0; b + 1 < d.barStart.length; b++) {
       if (!d.barMobile[b]) continue;
       for (let v = d.barStart[b]!; v + 1 < d.barStart[b + 1]!; v++) {
@@ -155,6 +165,7 @@ export class FloodLayer {
           zs.push(az + t * ez);
           as.push(Math.atan2(-ez, ex));
           tops.push(d.barTop[b]!);
+          secs.push(this.sec.ofLine[b]!);
         }
       }
     }
@@ -164,6 +175,14 @@ export class FloodLayer {
       this.pz = Float32Array.from(zs);
       this.pa = Float32Array.from(as);
       this.pTop = Float32Array.from(tops);
+      this.pSec = Int8Array.from(secs);
+      const count = new Map<number, number>();
+      const at = secs.map((s) => {
+        const k = count.get(s) ?? 0;
+        count.set(s, k + 1);
+        return k;
+      });
+      this.pAt = Float32Array.from(at, (k, i) => (k + 0.5) / count.get(secs[i]!)!);
       this.pGround = new Float32Array(P).fill(NaN);
       this.pShown = new Float32Array(P);
       const box = new THREE.BoxGeometry(PANEL_M * 0.98, 1, PANEL_T);
@@ -186,16 +205,22 @@ export class FloodLayer {
       let q = 0;
       let progress = 0;
       let up = false;
+      let secUp = 0;
+      let secLost = 0;
       for (const e of events) {
         if (e.kind !== EVENT.flood) continue;
         q = e.items[0] ?? 0;
         progress = e.items[1] ?? 0;
         up = (e.items[2] ?? 0) > 0;
+        secUp = e.items[FLOOD_ITEM.up] ?? 0;
+        secLost = e.items[FLOOD_ITEM.lost] ?? 0;
       }
       this.q = q;
       this.progress = progress;
       this.barriersUp = up;
-      if (q > 0 && (q !== this.shownQ || up !== this.shownBar)) this.runs(q, up);
+      this.secUp = secUp;
+      this.secLost = secLost;
+      if (q > 0 && (q !== this.shownQ || secUp !== this.shownUp)) this.runs(q);
     }
     const target = this.q >= this.d.q[0]! * 0.8 ? 1 : 0;
     const u = this.uniforms;
@@ -222,13 +247,15 @@ export class FloodLayer {
     return water;
   }
 
-  /** Merges the cells wet at discharge q (with the barriers standing or not) into row runs. */
-  private runs(q: number, bar: boolean): void {
+  /** Merges the cells wet at discharge q (behind the barrier sections that stand or not) into row runs. */
+  private runs(q: number): void {
     const d = this.d!;
     this.shownQ = q;
-    this.shownBar = bar;
+    this.shownUp = this.secUp;
     for (let c = 0; c < this.wse.length; c++) this.wse[c] = wseAt(d, c, q);
-    const wet = bar ? d.wetQBar : d.wetQ;
+    const ofCell = this.sec!.ofCell;
+    const secUp = this.secUp;
+    const allUp = this.barriersUp;
     const order = this.order;
     const cell = d.cell;
     let n = 0;
@@ -245,7 +272,9 @@ export class FloodLayer {
       let depth = 0;
       if (k < order.length) {
         const i = order[k]!;
-        const wq = wet[i]!;
+        const s = ofCell[i]!;
+        const kept = s >= 0 ? (secUp & (1 << s)) !== 0 : allUp;
+        const wq = kept ? d.wetQBar[i]! : d.wetQ[i]!;
         if (wq !== NEVER_Q && wq <= q) {
           chain = d.chain[i]!;
           depth = this.wse[chain]! - d.ground[i]!;
@@ -302,18 +331,22 @@ export class FloodLayer {
     this.depthA.set(depthA);
   }
 
-  /** Panels rise in order along the lines as the deployment progresses (and sink when it is undone). */
+  /** Panels rise in order along each section as it is built (and sink when it is taken down or given up). */
   private updatePanels(dt: number): void {
     const panels = this.panels;
     if (!panels) return;
     const P = this.px.length;
-    const want = Math.round(this.progress * P);
-    if (want === this.pWant && !this.pMoving) return;
-    this.pWant = want;
+    const key = `${this.progress}|${this.secLost}|${this.secUp}`;
+    if (key === this.pKey && !this.pMoving) return;
+    this.pKey = key;
+    const S = this.sec!;
+    const share = Array.from({ length: S.n }, (_, k) =>
+      this.secUp & (1 << k) ? 1 : this.secLost & (1 << k) ? 0 : builtShare(S, k, this.progress),
+    );
     this.pMoving = false;
     let count = 0;
     for (let i = 0; i < P; i++) {
-      const target = i < want ? 1 : 0;
+      const target = this.pAt[i]! <= (share[this.pSec[i]!] ?? 0) ? 1 : 0;
       const sh = this.pShown[i]!;
       if (sh === 0 && target === 0) continue;
       const ns = sh + Math.sign(target - sh) * Math.min(Math.abs(target - sh), EASE * dt);

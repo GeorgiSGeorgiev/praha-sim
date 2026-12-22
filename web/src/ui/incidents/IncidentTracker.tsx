@@ -5,7 +5,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import type { AppHandle } from '../../render/app';
+import { EVENT } from '../../sim/protocol';
 import { Estimate } from '../Estimate';
+import { FloodCourse } from '../FloodCourse';
 import { Icon } from '../icons';
 import { fill } from './describe';
 import { incidents, type Incident } from './store';
@@ -75,6 +77,7 @@ function Card({
       >
         <span style={{ width: `${p}%` }} />
       </div>
+      {inc.e.kind === EVENT.flood && <FloodCourse app={app} e={inc.e} />}
       {details && (
         <div id={`${id}-d`}>
           <dl class="numbers">

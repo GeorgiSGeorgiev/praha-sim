@@ -11,6 +11,16 @@ import type { SimWorld } from '../world';
 import { sampleArch } from './archetypes';
 import type { Walkers } from './walkers';
 
+/** roleEv of the crew at barrier section k: CREW_ID − k (events have ids from 1). */
+const CREW_ID = -1000;
+/** Barrier crews: people per section worked on, this near its middle (m); people leaving home at a time. */
+const CREW = 5;
+const CREW_M: readonly [number, number] = [1, 12];
+const LEAVERS = 24;
+/** They leave homes this near the camera's view, for somewhere this far off (m). */
+const LEAVE_NEAR_M = 260;
+const LEAVE_M: readonly [number, number] = [120, 260];
+
 export const ROLE = { none: 0, evacuee: 1, onlooker: 2, officer: 3 } as const;
 
 /** Drawn evacuees at most (the event's people estimate can be far more: the card counts them all). */
@@ -48,8 +58,14 @@ export class Gather {
   onlookers = 0;
   left = 0;
   officerCount = 0;
+  /** Crews at the flood barriers and people who left home before a flood, so far. */
+  crews = 0;
+  leavers = 0;
+  /** Barrier sections with a crew drawn (bits). */
+  private crewed = 0;
 
   tick(w: SimWorld, h: GatherHost, hour: number): void {
+    if (w.tick % EVERY_TICKS === 0 && h.P && h.data && h.links) this.flood(w, h, hour);
     if (w.tick % EVERY_TICKS !== 0 || (!w.events.size && !this.done.size)) return;
     const P = h.P;
     if (!P || !h.data || !h.links) return;
@@ -88,6 +104,59 @@ export class Gather {
         this.done.delete(id);
         this.drawn.delete(id);
       }
+  }
+
+  /** Before a flood: crews at the barrier sections being built or taken down, and people leaving home. */
+  private flood(w: SimWorld, h: GatherHost, hour: number): void {
+    const f = w.flood;
+    const S = f.sections;
+    if (S && (f.working.length || this.crewed)) {
+      for (let k = 0; k < S.n; k++) {
+        const bit = 1 << k;
+        const here = f.working.includes(k) && !w.window.farOutside(S.x[k]!, S.z[k]!);
+        if (!here && this.crewed & bit) {
+          this.release(w, h, CREW_ID - k);
+          this.crewed &= ~bit;
+        } else if (here && !(this.crewed & bit)) {
+          this.crewed |= bit;
+          for (let c = 0; c < CREW; c++) this.crew(w, h, k, S.x[k]!, S.z[k]!, hour);
+        }
+      }
+    }
+    const homes = f.homes;
+    if (!homes || !f.leaving.length) return;
+    // a few at a time from homes near the view; they walk off as anybody else does
+    const cx = w.window.camX;
+    const cz = w.window.camZ;
+    for (let t = 0, n = 0; t < LEAVERS && n < 3; t++) {
+      const b = f.leaving[Math.floor(w.rng.next() * f.leaving.length)]!;
+      const x = homes.x[b]!;
+      const z = homes.z[b]!;
+      if (Math.hypot(x - cx, z - cz) > LEAVE_NEAR_M || w.window.farOutside(x, z)) continue;
+      if (!nearestLink(h.data!.net, h.links!, x, z, 40, this.pt)) continue;
+      const flags = w.window.hidden(x, z) ? 0 : FLAG_SOURCE;
+      const off = w.rng.next() - 0.5;
+      const i = h.spawnAt(w, this.pt[0]!, this.pt[1]!, 1, off, flags, sampleArch(hour, w.rng.next()));
+      if (i < 0) return;
+      n++;
+      if (this.aim(w, h, i, x, z, LEAVE_M)) this.leavers++;
+      else h.leave(w, i);
+    }
+  }
+
+  private crew(w: SimWorld, h: GatherHost, k: number, x: number, z: number, hour: number): void {
+    if (!nearestLink(h.data!.net, h.links!, x, z, 40, this.pt)) return;
+    const flags = w.window.hidden(x, z) ? 0 : FLAG_SOURCE;
+    const off = w.rng.next() - 0.5;
+    const i = h.spawnAt(w, this.pt[0]!, this.pt[1]!, 1, off, flags, sampleArch(hour, w.rng.next()));
+    if (i < 0) return;
+    if (!this.aim(w, h, i, x, z, CREW_M)) {
+      h.leave(w, i);
+      return;
+    }
+    P(h).role[i] = ROLE.officer;
+    P(h).roleEv[i] = CREW_ID - k;
+    this.crews++;
   }
 
   /** Draws the people out so far (their share of the event's evacuated); true once all are drawn. */

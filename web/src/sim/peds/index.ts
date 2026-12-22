@@ -346,6 +346,8 @@ export class PedSystem extends PedPopulate implements SimSystem {
       evacuees: this.gather.evacuees,
       onlookers: this.gather.onlookers,
       leftEvents: this.gather.left,
+      floodCrews: this.gather.crews,
+      floodLeavers: this.gather.leavers,
       ...this.counters,
     };
   }

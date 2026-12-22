@@ -13,7 +13,8 @@ test('a flood: Q100 closes riverside roads and metro stations, the barriers keep
     look(x: number, z: number, d: number, h: number, p: number): void;
     setSpeed(s: number): void;
     simQuery(w: string): Promise<unknown>;
-    flood(o: { q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number }): void;
+    flood(o: { q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number; course?: number }): void;
+    skipTime(h: number): void;
     events(): { kind: number; items: number[]; names?: string[] }[];
   };
   type FloodQuery = {
@@ -23,6 +24,10 @@ test('a flood: Q100 closes riverside roads and metro stations, the barriers keep
     roadsClosed: number;
     walksClosed: number;
     metro: string[];
+    up: number;
+    phase: number;
+    hours: number;
+    evacuated: number;
   };
   const flood = () =>
     p.evaluate(async () => {
@@ -73,6 +78,21 @@ test('a flood: Q100 closes riverside roads and metro stations, the barriers keep
   await p.evaluate(() =>
     (window as unknown as { __praha: Api }).__praha.flood({ q: 0, barriers: 'remove', deployS: 5 }),
   );
+  await expect.poll(floodClosures, { timeout: 30_000 }).toBe(0);
+  // a flood with a course (M6b Part 5), skipped through: its peak, then its end with everything open
+  const skip = (h: number) =>
+    p.evaluate((n) => (window as unknown as { __praha: Api }).__praha.skipTime(n), h);
+  await p.evaluate(() => (window as unknown as { __praha: Api }).__praha.flood({ course: 4020 }));
+  await expect.poll(async () => (await flood()).phase, { timeout: 30_000 }).toBe(1);
+  await skip(66);
+  await expect.poll(async () => (await flood()).q, { timeout: 30_000 }).toBe(4020);
+  const peak = await flood();
+  console.log('the course at its peak', JSON.stringify(peak));
+  expect(peak.up).toBeGreaterThan(0); // barrier sections built on the way
+  expect(peak.evacuated).toBeGreaterThan(0);
+  expect(peak.roadsClosed).toBeLessThan(q100.roadsClosed);
+  await skip(130);
+  await expect.poll(async () => (await flood()).q, { timeout: 30_000 }).toBe(0);
   await expect.poll(floodClosures, { timeout: 30_000 }).toBe(0);
 });
 

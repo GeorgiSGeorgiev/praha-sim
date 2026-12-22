@@ -27,6 +27,7 @@ export class FloodedRoads {
     const f = w.flood;
     if (f.rev === this.rev) return;
     this.rev = f.rev;
+    f.mapRoads(this.net);
     const C = w.closures;
     for (const id of this.ids) C.remove(id);
     this.ids.length = 0;

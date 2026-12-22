@@ -3,7 +3,8 @@
 // (sim/protocol.ts SimEvent; the item layouts are in sim/events/*.ts and sim/transit/breakdown.ts).
 // Pure: i18n keys and values only, so it is unit tested without the DOM.
 import type { I18nKey } from '../../i18n';
-import { EVENT, FIRE_ITEM, STAGE, type SimEvent } from '../../sim/protocol';
+import { COURSE_H } from '../../sim/events/flood-course';
+import { EVENT, FIRE_ITEM, STAGE, type SimEvent, FLOOD_ITEM } from '../../sim/protocol';
 import type { IconName } from '../icons';
 
 /** active: red (nobody on it yet / getting worse); dealt: amber (being dealt with); over: green. */
@@ -131,6 +132,7 @@ function fire(e: SimEvent): IncidentView {
 function flood(e: SimEvent): IncidentView {
   const [q = 0, barriers = 0, up = 0, roads = 0, walks = 0, metro = 0] = e.items;
   const wet = roads + walks > 0;
+  const peak = e.items[FLOOD_ITEM.peak] ?? 0;
   const built = up > 0 ? 1 : barriers;
   return {
     icon: 'flood',
@@ -138,7 +140,8 @@ function flood(e: SimEvent): IncidentView {
     stage: wet
       ? { key: 'incident.flood.wet', vars: { roads, walks } }
       : { key: 'incident.flood.dry', vars: { q } },
-    progress: built,
+    // a course: how much of it is over; one set by hand: the barriers
+    progress: peak ? Math.min(1, (e.items[FLOOD_ITEM.hours] ?? 0) / COURSE_H) : built,
     state: q <= 0 ? 'over' : wet ? 'active' : 'dealt',
     numbers: [
       { key: 'incident.n.discharge', value: `${q} m³/s` },
@@ -146,6 +149,9 @@ function flood(e: SimEvent): IncidentView {
       { key: 'incident.n.roads', value: String(roads) },
       { key: 'incident.n.walks', value: String(walks) },
       { key: 'incident.n.metro', value: String(metro), estimate: metro > 0 },
+      ...(e.people
+        ? [{ key: 'incident.n.evacuated' as const, value: `${e.evacuated ?? 0}/${e.people}`, estimate: true }]
+        : []),
     ],
     lift: 30,
     x: e.x,

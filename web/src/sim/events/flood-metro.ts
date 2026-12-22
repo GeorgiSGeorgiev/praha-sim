@@ -12,6 +12,11 @@ import type { SimWorld } from '../world';
  * stations were closed on 2 June 2013 ahead of a 3210 m³/s peak; the plan's trigger is not published.
  */
 export const METRO_CLOSE_Q = 2000;
+/**
+ * Above this the whole network closes, as in August 2002 (5160 m³/s, when the metro flooded): also when
+ * the water gets past a barrier section that was not up in time and reaches a station (estimate).
+ */
+export const METRO_ALL_Q = 5160;
 /** A replacement bus each way between two closed stations of a line this often (agent s; estimate). */
 const BUS_EVERY_S = 300;
 /** A station floods when the model's water is this near it (m). */
@@ -31,6 +36,8 @@ export class FloodMetro {
   private readonly pairs: number[] = [];
   private t = 0;
   private lastBus = -Infinity;
+  /** Bus rides still to ask for (the queue takes a few a tick): ax, az, bx, bz each. */
+  private readonly asks: number[] = [];
   buses = 0;
 
   tick(w: SimWorld, d: FloodData | null): void {
@@ -43,21 +50,41 @@ export class FloodMetro {
       if (f.q > 0) {
         for (let i = 0; i < f.metro.length; i++) {
           const s = f.metro[i]!;
-          if ((s.closes && f.q >= METRO_CLOSE_Q) || (d && wetNear(d, s, f.q, f.barriers)))
-            this.closed.push(i);
+          if ((s.closes && f.q >= METRO_CLOSE_Q) || (d && wetNear(d, s, w))) this.closed.push(i);
         }
         this.pair(f.metro);
       }
+      // the whole network: buses along every line, station by station
+      const off =
+        f.q >= METRO_ALL_Q ||
+        (!!d && !!f.sections && this.closed.some((i) => !!lateWater(d, f.metro[i]!, w)));
+      f.metroOff = off;
+      f.metroShut = this.closed.flatMap((i) => [f.metro[i]!.x, f.metro[i]!.z]);
+      f.metroRev++;
     }
-    if (this.pairs.length && this.t - this.lastBus >= BUS_EVERY_S) {
+    if ((this.pairs.length || f.metroOff) && this.t - this.lastBus >= BUS_EVERY_S) {
       this.lastBus = this.t;
-      const M = f.metro;
-      for (let k = 0; k < this.pairs.length; k += 2) {
-        const a = M[this.pairs[k]!]!;
-        const b = M[this.pairs[k + 1]!]!;
-        if (w.closures.askBus(a.x, a.z, b.x, b.z)) this.buses++;
-        if (w.closures.askBus(b.x, b.z, a.x, a.z)) this.buses++;
+      if (f.metroOff) {
+        this.asks.length = 0;
+        for (const l of f.metroLines)
+          for (let k = 0; k + 3 < l.length; k += 2)
+            this.asks.push(
+              ...[l[k]!, l[k + 1]!, l[k + 2]!, l[k + 3]!],
+              ...[l[k + 2]!, l[k + 3]!, l[k]!, l[k + 1]!],
+            );
+      } else {
+        const M = f.metro;
+        for (let k = 0; k < this.pairs.length; k += 2) {
+          const a = M[this.pairs[k]!]!;
+          const b = M[this.pairs[k + 1]!]!;
+          this.asks.push(a.x, a.z, b.x, b.z, b.x, b.z, a.x, a.z);
+        }
       }
+    }
+    const A = this.asks;
+    while (A.length && w.closures.askBus(A[0]!, A[1]!, A[2]!, A[3]!)) {
+      A.splice(0, 4);
+      this.buses++;
     }
   }
 
@@ -97,12 +124,20 @@ function dist2(s: MetroGate, x: number, z: number): number {
   return (s.x - x) ** 2 + (s.z - z) ** 2;
 }
 
-/** Whether the model has water within NEAR_M of the station at discharge q. */
-function wetNear(d: FloodData, s: MetroGate, q: number, bar: boolean): boolean {
+/** Water at the station that its barrier section would have kept out (it was not up in time). */
+function lateWater(d: FloodData, s: MetroGate, w: SimWorld): boolean {
+  return s.closes && wetNear(d, s, w, true);
+}
+
+/**
+ * Whether the model has water within NEAR_M of the station now; `late`: only where a barrier section
+ * would have kept it dry.
+ */
+function wetNear(d: FloodData, s: MetroGate, w: SimWorld, late = false): boolean {
+  const { q, up, barriers, sections } = w.flood;
   const r = Math.ceil(NEAR_M / d.cell);
   const ix0 = Math.floor((s.x - d.x0) / d.cell);
   const iz0 = Math.floor((s.z - d.z0) / d.cell);
-  const wet = bar ? d.wetQBar : d.wetQ;
   for (let iz = iz0 - r; iz <= iz0 + r; iz++) {
     if (iz < 0 || iz >= d.nz) continue;
     // cells are sorted by index: binary search the row's first cell
@@ -116,7 +151,10 @@ function wetNear(d: FloodData, s: MetroGate, q: number, bar: boolean): boolean {
       else b = m;
     }
     for (let k = a; k < d.index.length && d.index[k]! <= hi; k++) {
-      const wq = wet[k]!;
+      const sec = sections ? sections.ofCell[k]! : -1;
+      const kept = sec >= 0 ? (up & (1 << sec)) !== 0 : barriers;
+      const wq = kept ? d.wetQBar[k]! : d.wetQ[k]!;
+      if (late && (d.wetQBar[k]! <= q || kept)) continue;
       if (wq !== NEVER_Q && wq <= q && wseAt(d, d.chain[k]!, q) - d.ground[k]! > 0.05) return true;
     }
   }

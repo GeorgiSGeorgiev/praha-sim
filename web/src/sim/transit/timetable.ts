@@ -59,8 +59,9 @@ export function spreadEqualTimes(d: TransitData): number {
 /**
  * Distance along the pattern's shape (m) `t` seconds after the trip start, or NaN when the vehicle
  * is not out (before PRESHOW_S ahead of departure, after LINGER_S past the last arrival).
+ * `skip` (per stop, 1: shut) makes it run through those stops from the one before to the one after.
  */
-export function distAt(d: TransitData, profile: number, t: number): number {
+export function distAt(d: TransitData, profile: number, t: number, skip: Uint8Array | null = null): number {
   const k0 = d.profStart[profile]!;
   const n = d.profStart[profile + 1]! - k0;
   const p0 = d.patStart[d.profPattern[profile]!]!;
@@ -74,14 +75,19 @@ export function distAt(d: TransitData, profile: number, t: number): number {
     if (d.dep[k0 + mid]! <= t) lo = mid;
     else hi = mid - 1;
   }
-  const k = lo;
+  let k = lo;
   if (k >= n - 1) return d.patDist[p0 + n - 1]!;
+  let b = k + 1;
+  if (skip) {
+    while (k > 0 && skip[d.patStop[p0 + k]!]) k--;
+    while (b < n - 1 && skip[d.patStop[p0 + b]!]) b++;
+  }
   const t0 = d.dep[k0 + k]!;
-  const t1 = d.arr[k0 + k + 1]!;
-  if (t >= t1) return d.patDist[p0 + k + 1]!; // dwelling at the next stop
+  const t1 = d.arr[k0 + b]!;
+  if (t >= t1) return d.patDist[p0 + b]!; // dwelling at the next stop
   const f = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
   const a = d.patDist[p0 + k]!;
-  return a + (d.patDist[p0 + k + 1]! - a) * ease(f);
+  return a + (d.patDist[p0 + b]! - a) * ease(f);
 }
 
 /** Output of shapePoint: x, y (NaN = drape), z, heading (atan2(dz, dx)), underground (0/1). */

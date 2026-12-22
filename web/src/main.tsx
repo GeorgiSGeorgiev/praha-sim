@@ -113,7 +113,8 @@ async function start(): Promise<void> {
       app.agents.sim.post({ t: 'fire', ...o }),
     // the drawn fire particles and the events the main thread holds (M6)
     /** M6 flood: the discharge (m³/s) and the barriers (see MainToSim 'flood'). */
-    flood: (o: { q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number }) =>
+    skipTime: (h: number) => app.skipTime(h),
+    flood: (o: { q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number; course?: number }) =>
       app.agents.sim.post({ t: 'flood', ...o }),
     /** M6 events: outage (x, z or end), tram breakdown, water main, city event (see MainToSim). */
     outage: (o: { x?: number; z?: number; r?: number; durationS?: number; end?: boolean }) =>

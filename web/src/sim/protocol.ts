@@ -104,6 +104,26 @@ export const STAGE = { reported: 0, onSite: 1, over: 2 } as const;
  * `items` are per-event places: for a fire, its buildings as [id, heat 0–1 (flames), height m, x, z,
  * damaged 0/1] each.
  */
+/** Places in a flood event's items (events/flood.ts). */
+export const FLOOD_ITEM = {
+  q: 0,
+  progress: 1,
+  barriers: 2,
+  roads: 3,
+  walks: 4,
+  metro: 5,
+  /** Bits of the barrier sections that stand, bits of those the water beat, and how many there are. */
+  up: 6,
+  lost: 7,
+  sections: 8,
+  /** Of a flood with a course: its peak (0: none), hours since the warning, phase (flood-course.ts). */
+  peak: 9,
+  hours: 10,
+  phase: 11,
+  /** The whole metro is closed. */
+  metroOff: 12,
+} as const;
+
 export interface SimEvent {
   id: number;
   kind: number;
@@ -177,7 +197,14 @@ export type MainToSim =
    * mobile sections over the curated time (game time; `deployS` shortens it for tests), 'remove' takes
    * them down, 'up' puts them up at once.
    */
-  | { t: 'flood'; q?: number; barriers?: 'deploy' | 'remove' | 'up'; deployS?: number }
+  | {
+      t: 'flood';
+      q?: number;
+      barriers?: 'deploy' | 'remove' | 'up';
+      deployS?: number;
+      /** A flood with a course over time, of this peak discharge (events/flood-course.ts; 0: called off). */
+      course?: number;
+    }
   /** A power outage within r m of (x, z) for durationS game s (defaults: events/outage.ts); end: all back. */
   | { t: 'outage'; x?: number; z?: number; r?: number; durationS?: number; end?: boolean }
   /** A tram breaks down: the drawn one nearest (x, z); clearS and divertS (game s) shorten it for tests. */

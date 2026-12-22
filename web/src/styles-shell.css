@@ -580,3 +580,34 @@
   display: grid;
   place-items: center;
 }
+
+/* a flood's course: its discharge over time (FloodCourse.tsx) */
+.flood-course p {
+  margin: 4px 0;
+}
+.flood-course svg {
+  display: block;
+  width: 100%;
+  height: 48px;
+}
+.flood-course .area {
+  fill: #3b82c4;
+  opacity: 0.35;
+}
+.flood-course .line {
+  fill: none;
+  stroke: #7db8ea;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.flood-course line.now {
+  stroke: #ffd166;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.flood-course circle.now {
+  fill: #ffd166;
+}
+.flood .advanced {
+  margin: 8px 0;
+}

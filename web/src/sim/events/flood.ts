@@ -1,21 +1,35 @@
-// The flood (M6 Part 5): the user sets the Vltava's discharge at Chuchle (a slider, 0–6000 m³/s) and
-// can deploy the flood barriers. The model is precomputed in the pipeline (flood.bin: which cells, roads
-// and walkways go under water at which discharge, with and without barriers); this system holds the
-// state in `w.flood` for the others to map (traffic closes flooded links, people's walkways shut), and
-// shows the flood on the event board: its discharge, the barriers' progress and what is closed.
-// Mobile barriers take about 40 h to build in full (2013; flood_protection.yaml, estimate), counted in
-// game time; they protect only once complete.
+// The flood (M6 Part 5; its course over time M6b Part 5). Either the user picks a flood by its peak, which
+// then runs its course in game time (flood-course.ts: warning, rise, peak, fall), or sets the Vltava's
+// discharge at Chuchle by hand (0–6000 m³/s). The model is precomputed in the pipeline (flood.bin: which
+// cells, roads and walkways go under water at which discharge, with and without barriers); this system
+// holds the state in `w.flood` for the others to map (traffic closes flooded links, people's walkways
+// shut), and shows the flood on the event board.
+// The mobile barriers go up section by section (data/flood-sections.ts), about 40 h in all (2013;
+// flood_protection.yaml, estimate), counted in game time. Each keeps its own streets dry once it stands;
+// one the water reaches first is given up until the water has gone. In a course the crews start with
+// the warning and take the sections down again, in reverse order, behind the falling water.
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, NEVER_Q, type FloodData } from '../data/flood';
 import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
 import type { SimSystem, SimWorld } from '../world';
+import { floodSections, standing, type FloodSections } from '../data/flood-sections';
+import { courseQ, COURSE_H, phaseAt, PHASE } from './flood-course';
+import { FloodEvac } from './flood-evac';
 import { FloodMetro } from './flood-metro';
 
 /** Full deployment of the mobile barriers (game s): 40 h, as in June 2013 (estimate). */
 const DEPLOY_S = 40 * 3600;
 /** Discharges are applied in steps of this (m³/s): a slider drag does not remap every tick. */
 const Q_STEP = 10;
+/** ... and of a course in coarser ones: at 16× it rises by thousands in a minute. */
+const COURSE_STEP = 50;
+/** A course is followed in steps of this many hours at most (a skip jumps many hours at once). */
+const SUB_H = 0.5;
+/** Hours after the warning when the crews start. */
+const CREWS_H = 2;
 const BOARD_EVERY = 10;
+/** A section is taken down once the discharge is this far below what reaches its streets. */
+const CLEAR_F = 0.85;
 
 export class FloodSystem implements SimSystem {
   readonly name = 'flood';
@@ -28,6 +42,12 @@ export class FloodSystem implements SimSystem {
   private row: SimEvent | null = null;
   readonly metro = new FloodMetro();
   private q = 0;
+  /** The course under way: its peak (0: none), hours since the warning. */
+  private peak = 0;
+  private hours = 0;
+  private sec: FloodSections | null = null;
+  private lost = 0;
+  private readonly evac = new FloodEvac();
   roadsClosed = 0;
   walksClosed = 0;
 
@@ -47,44 +67,145 @@ export class FloodSystem implements SimSystem {
     f.roadQBar = d.roadQBar;
     f.walkQ = d.walkQ;
     f.walkQBar = d.walkQBar;
+    f.sections = this.sec = floodSections(d);
     f.rev++;
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
     if (cmd.t !== 'flood') return;
     const f = w.flood;
+    if (cmd.course !== undefined) this.startCourse(w, Math.max(0, Math.min(6000, cmd.course)));
     if (cmd.q !== undefined) {
-      const q = Math.max(0, Math.min(6000, Math.round(cmd.q / Q_STEP) * Q_STEP));
-      if (q !== f.q) {
-        f.q = this.q = q;
-        f.rev++;
-      }
+      // the slider takes over from a course where it is
+      if (this.peak) this.endCourse(w);
+      this.setQ(w, Math.max(0, Math.min(6000, Math.round(cmd.q / Q_STEP) * Q_STEP)));
     }
-    if (cmd.barriers === 'up') this.setProgress(w, 1);
-    else if (cmd.barriers === 'deploy') this.rate = 1 / (cmd.deployS ?? DEPLOY_S);
+    if (cmd.barriers === 'up') {
+      // at once, wherever the water is
+      if (this.sec) f.up = 2 ** this.sec.n - 1;
+      this.lost = 0;
+      f.rev++;
+      this.setProgress(w, 1);
+    } else if (cmd.barriers === 'deploy') this.rate = 1 / (cmd.deployS ?? DEPLOY_S);
     else if (cmd.barriers === 'remove') this.rate = -1 / (cmd.deployS ?? DEPLOY_S / 2);
     this.count(w);
     this.board(w);
   }
 
+  private startCourse(w: SimWorld, peak: number): void {
+    this.endCourse(w);
+    this.setQ(w, 0);
+    this.setProgress(w, 0);
+    this.rate = 0;
+    if (!peak || !this.d) return;
+    this.peak = peak;
+    this.hours = 0;
+    this.evac.plan(w, this.d, peak);
+  }
+
+  private endCourse(w: SimWorld): void {
+    this.peak = 0;
+    this.hours = 0;
+    this.evac.clear(w);
+  }
+
+  private setQ(w: SimWorld, q: number): void {
+    const f = w.flood;
+    if (q === f.q) return;
+    f.q = this.q = q;
+    f.rev++;
+    this.sections(w);
+  }
+
   tick(w: SimWorld): void {
-    this.metro.tick(w, this.d);
-    const dtGame = Number.isNaN(this.lastTime) ? 0 : (w.time - this.lastTime) / 1000;
+    let dt = Number.isNaN(this.lastTime) ? 0 : (w.time - this.lastTime) / 1000;
     this.lastTime = w.time;
-    if (this.rate !== 0 && dtGame > 0) {
-      const p = Math.max(0, Math.min(1, this.progress + this.rate * dtGame));
-      if (p === 0 || p === 1) this.rate = 0;
-      this.setProgress(w, p);
+    // (the clock set back: nothing runs backwards)
+    if (dt < 0) dt = 0;
+    if (this.peak) {
+      const end = this.hours + dt / 3600;
+      while (this.peak && this.hours < end - 1e-9) {
+        const h = Math.min(SUB_H, end - this.hours);
+        this.hours += h;
+        this.follow(w);
+        this.build(w, h * 3600);
+      }
+    } else this.build(w, dt);
+    this.metro.tick(w, this.d);
+    if (this.row && w.tick % BOARD_EVERY === 0) {
+      this.count(w);
+      this.board(w);
     }
-    if (this.row && w.tick % BOARD_EVERY === 0) this.board(w);
+  }
+
+  /** The course at its present hour: the discharge, the crews, the people leaving. */
+  private follow(w: SimWorld): void {
+    if (this.hours >= COURSE_H) {
+      this.endCourse(w);
+      this.setQ(w, 0);
+      this.rate = 0;
+      this.setProgress(w, 0);
+      return;
+    }
+    const phase = phaseAt(this.hours);
+    const q = courseQ(this.peak, this.hours);
+    this.setQ(w, phase === PHASE.peak ? q : Math.round(q / COURSE_STEP) * COURSE_STEP);
+    this.evac.tick(w, this.hours);
+    if (phase < PHASE.falling) {
+      this.rate = this.hours >= CREWS_H && this.progress < 1 ? 1 / DEPLOY_S : 0;
+      return;
+    }
+    // falling: the last section standing comes down once the water is well clear of what it protects
+    const S = this.sec;
+    if (!S || this.progress <= 0) {
+      this.rate = 0;
+      return;
+    }
+    let k = S.n - 1;
+    while (k > 0 && S.from[k]! >= this.progress) k--;
+    this.rate = w.flood.q < S.need[k]! * CLEAR_F ? -1 / (DEPLOY_S / 2) : 0;
+  }
+
+  /** The crews' work over dt game seconds. */
+  private build(w: SimWorld, dt: number): void {
+    if (this.rate === 0 || dt <= 0) return;
+    const p = Math.max(0, Math.min(1, this.progress + this.rate * dt));
+    if (p === 0 || p === 1) this.rate = 0;
+    this.setProgress(w, p);
   }
 
   private setProgress(w: SimWorld, p: number): void {
     this.progress = p;
-    const up = p >= 1;
-    if (up !== w.flood.barriers) {
-      w.flood.barriers = up;
-      w.flood.rev++;
+    this.sections(w);
+  }
+
+  /** Which sections stand, which the water beat, and where the crews are. */
+  private sections(w: SimWorld): void {
+    const S = this.sec;
+    const f = w.flood;
+    if (!S || !S.n) {
+      const up = this.progress >= 1;
+      if (up !== f.barriers) {
+        f.barriers = up;
+        f.rev++;
+        this.count(w);
+      }
+      return;
+    }
+    for (let k = 0; k < S.n; k++) {
+      const bit = 1 << k;
+      if (f.q < S.need[k]!) this.lost &= ~bit;
+      else if (!(f.up & bit)) this.lost |= bit;
+    }
+    const up = standing(S, this.progress, this.lost);
+    f.barriers = up === 2 ** S.n - 1;
+    f.working =
+      this.rate === 0
+        ? []
+        : [...Array(S.n).keys()].filter((k) => this.progress >= S.from[k]! && this.progress < S.to[k]!);
+    if (up !== f.up) {
+      f.up = up;
+      f.rev++;
       this.count(w);
     }
   }
@@ -103,7 +224,7 @@ export class FloodSystem implements SimSystem {
   /** The flood's row on the event board: while there is water or barriers. */
   private board(w: SimWorld): void {
     const f = w.flood;
-    if (f.q <= 0 && this.progress <= 0 && this.rate === 0) {
+    if (f.q <= 0 && this.progress <= 0 && this.rate === 0 && !this.peak) {
       if (this.row) w.events.remove(this.row.id);
       this.row = null;
       return;
@@ -136,7 +257,21 @@ export class FloodSystem implements SimSystem {
       this.roadsClosed,
       this.walksClosed,
       this.metro.closed.length,
+      f.up,
+      this.lost,
+      this.sec?.n ?? 0,
+      this.peak,
+      Math.round(this.hours * 10) / 10,
+      this.peak ? phaseAt(this.hours) : 0,
+      f.metroOff ? 1 : 0,
     );
+    if (this.evac.people) {
+      r.people = this.evac.people;
+      r.evacuated = this.evac.out;
+    } else {
+      delete r.people;
+      delete r.evacuated;
+    }
     w.events.set(r);
   }
 
@@ -149,6 +284,7 @@ export class FloodSystem implements SimSystem {
       barrierProgress: this.progress,
       metroClosed: this.metro.closed.length,
       metroBuses: this.metro.buses,
+      evacuated: this.evac.out,
     };
   }
 
@@ -159,6 +295,15 @@ export class FloodSystem implements SimSystem {
       q: w.flood.q,
       barriers: w.flood.barriers,
       progress: this.progress,
+      up: w.flood.up,
+      lost: this.lost,
+      sections: this.sec ? Array.from(this.sec.need) : [],
+      peak: this.peak,
+      hours: this.hours,
+      phase: this.peak ? phaseAt(this.hours) : 0,
+      people: this.evac.people,
+      evacuated: this.evac.out,
+      metroOff: w.flood.metroOff,
       roadsClosed: this.roadsClosed,
       walksClosed: this.walksClosed,
       metro: this.metro.names(w),

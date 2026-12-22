@@ -69,7 +69,9 @@ export class FireSystem implements SimSystem {
     this.w = w;
     if (!w.data.fire) return;
     try {
-      this.setData(decodeFire(await fetchBinary(w.data.fire)));
+      const d = decodeFire(await fetchBinary(w.data.fire));
+      this.setData(d);
+      this.share(w, d);
     } catch (err) {
       console.warn('fire data not loaded', err);
     }
@@ -78,6 +80,11 @@ export class FireSystem implements SimSystem {
   setData(d: FireData): void {
     this.d = d;
     this.model = new FireModel(d);
+  }
+
+  /** The homes a flood may empty (events/flood-evac.ts). */
+  private share(w: SimWorld, d: FireData): void {
+    w.flood.homes = { x: d.x, z: d.z, people: d.residents };
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {

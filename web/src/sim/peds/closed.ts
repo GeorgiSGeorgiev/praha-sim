@@ -51,6 +51,7 @@ export class ClosedWalks {
     if (w.closures.rev === this.rev && w.flood.rev === this.floodRev) return;
     this.rev = w.closures.rev;
     this.floodRev = w.flood.rev;
+    w.flood.mapWalks(this.d.net);
     for (let k = 0; k < this.shut.length; k++) {
       this.spots.dens[this.shut[k]!] = this.was[k]!;
       this.mark[this.shut[k]!] = 0;

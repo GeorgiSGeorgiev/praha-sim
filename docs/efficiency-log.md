@@ -820,3 +820,16 @@ Track whether that actually happens.
 - Helped: the same script against the live site and the local build tells a regression from an old fault.
 - Hurt / missing: a full pack stage takes about 6 minutes for one portal; browser probes crash (memory) while it runs.
 - Setup change proposed: none
+
+### 2026-12-23 — fix round before M7 — user points, tick, era, two-wheelers, people, volumes, look
+- Outcome: done, with misses listed in `docs/FIX_ROUND_REPORT.md`
+- Main session tokens / cost: n/a
+- Subagents: used for research and scoring; tokens n/a
+- Files read (approx.): n/a; large reads avoided via: `pp.py stats`, `simQuery`, Node probes on the real simulation
+- Rework:
+  - Bridge gaps failed in CI three times while they passed here: geometry differs by a rounding error, and rounding to the tile grid folded narrow tips. Shaking the input with tiny noise showed it locally.
+  - Winter twigs made every near tree 6 times heavier; seen only when frame time was measured at the end.
+  - A committed module was overwritten by a new one of the same name; restored from git.
+- Helped: old and new build side by side on two ports (`BASE=` for `soak.mjs`, `--base` for perf).
+- Hurt / missing: e2e with 6 workers starves itself on this PC (5 false failures); `npx playwright test --workers=1` passes in 10 minutes.
+- Setup change proposed, not applied: a line in the `perf-check` skill to measure frame time and triangles right after adding geometry to anything instanced, and the one-worker e2e command.

@@ -268,7 +268,7 @@ These are shown in the info panel, e.g. "historicist tenement c. 1890 (estimate,
 **7.3b Smooth simulation window (your concern): yes, achievable**
 - **Three zones** around the camera's ground footprint:
   - *visible*: simulated and rendered
-  - *buffer*: 40–60% wider; simulated, not rendered
+  - *buffer*: 25% past the draw distance, at least 250 m (40–60% until the fix round before M7); simulated, not rendered
   - *outside*: macro flows only
 - Agents spawn only in the buffer outside the view, or at natural sources (garages, car parks, side streets, tunnel portals). They despawn only outside both the buffer and the view, or at natural sinks. **No pop-in or pop-out at the screen edges.**
 - The buffer is pre-filled from macro density and speed, so roads you pan to already carry the right traffic.

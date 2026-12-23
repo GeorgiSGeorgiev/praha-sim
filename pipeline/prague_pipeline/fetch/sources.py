@@ -59,6 +59,17 @@ IPR_LANDUSE_LAYER = (  # "Současný stav využití území" (ÚAP), whole city,
     "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/URK_CUR_URK_SS_VYUZITIZAKL_P/FeatureServer/0"
 )
 IPR_LANDUSE_FIELDS = ["objectid", "kod", "zastupna_funkce", "verej_pristup", "forma"]
+# "Ortofotomapa Prahy - poslední snímkování (pixel 10 cm)", CC BY 4.0 by its record in the IPR open-data
+# catalogue (item 325519f7f44a4172bb0925e217be2ba7, read 2026-12-23); asked for at 0.5 m
+IPR_ORTHO_SERVICE = (
+    "https://gs-pub.praha.eu/imgs/rest/services/ort/letecke_snimkovani/ImageServer/exportImage"
+)
+ORTHO_PX_M = 0.5
+ORTHO_CHUNK_M = 2000.0  # 4000 px a side (the service allows 15000 x 4100)
+IPR_AGE_LAYER = (  # "Stáří zástavby": period of the oldest map a footprint appears on, CC BY 4.0
+    "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/URK_CUR_URK_STARIZASTAVBY_P/FeatureServer/0"
+)
+IPR_AGE_FIELDS = ["objectid", "obdobi", "rok"]
 IPR_TREES_LAYER = (  # "Sdílená data o zeleni – vegetační prvky – body" (Jednotná zeleň), CC BY 4.0
     "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/OPK_CUR_OPK_SMZ_VP_B/FeatureServer/0"
 )
@@ -183,6 +194,34 @@ def ipr_trees(bbox_5514: tuple[float, float, float, float]) -> Remote:
     url = query_url(IPR_TREES_LAYER, bbox_5514, IPR_TREES_FIELDS, where=IPR_TREES_WHERE)
     tag = hashlib.sha1(url.encode()).hexdigest()[:10]
     return Remote(url, f"trees_{tag}.geojson", pinned=False)
+
+
+def ipr_age(bbox_5514: tuple[float, float, float, float]) -> Remote:
+    """Paged GeoJSON query of IPR building periods in the bbox (era/ipr_age.py)."""
+    import hashlib
+
+    from .arcgis import query_url
+
+    url = query_url(IPR_AGE_LAYER, bbox_5514, IPR_AGE_FIELDS)
+    tag = hashlib.sha1(url.encode()).hexdigest()[:10]
+    return Remote(url, f"age_{tag}.geojson", pinned=False)
+
+
+def ipr_ortho(bbox_5514: tuple[float, float, float, float]) -> dict[tuple[float, float], Remote]:
+    """Chunks of the IPR colour orthophoto covering the bbox, by their south-west corner on a fixed
+    S-JTSK grid (stable cache names): roof colours only (facade/roof_photo.py), never published."""
+    px = int(ORTHO_CHUNK_M / ORTHO_PX_M)
+    e0, n0, e1, n1 = (int(v // ORTHO_CHUNK_M) for v in bbox_5514)
+    out = {}
+    for w, s in (
+        (e * ORTHO_CHUNK_M, n * ORTHO_CHUNK_M) for n in range(n0, n1 + 1) for e in range(e0, e1 + 1)
+    ):
+        q = (
+            f"bbox={w:.0f},{s:.0f},{w + ORTHO_CHUNK_M:.0f},{s + ORTHO_CHUNK_M:.0f}&bboxSR=5514&imageSR=5514"
+            f"&size={px},{px}&format=jpg&compressionQuality=85&interpolation=RSP_BilinearInterpolation&f=image"
+        )
+        out[w, s] = Remote(f"{IPR_ORTHO_SERVICE}?{q}", f"ort_{w:.0f}_{s:.0f}.jpg", pinned=False)
+    return out
 
 
 def ipr_flood(name: str, bbox_5514: tuple[float, float, float, float]) -> Remote:

@@ -32,6 +32,7 @@ TUNED = (
     "osm_date",
     "ruian_exact",
     "model_new",
+    "ipr_age",
     "wd_style",
 )
 

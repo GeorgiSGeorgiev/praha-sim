@@ -3,21 +3,27 @@
 Writes facade.csv (one row per building: floors, storey heights, bay width, ground-floor type,
 corner, ornament, roof material, dormers, colours) and edges.csv (one row per footprint edge, in
 EPSG:5514: role, bays, corner flag), which 14_pack maps onto the packed footprints (section 3).
-Everything comes from real data plus data/curated/era_params and era_palettes; colours are
-estimates (no licensed imagery).
+Everything comes from real data plus data/curated/era_params and era_palettes. Roof colours and
+materials are measured in the IPR orthophoto (facade/roof_photo.py) where a clear roof shows; wall and
+trim colours, and the other roofs, are estimates.
 """
 
 from __future__ import annotations
 
+import imagecodecs
 import numpy as np
 import pandas as pd
 import shapely
 
+from ..boundaries import area_bbox
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..facade import edges as E
 from ..facade import params as F
+from ..facade import roof_photo as R
 from ..facade.palettes import Palettes
+from ..fetch.common import ensure
+from ..fetch.sources import ipr_ortho
 from ..io import read_layer, write_csv
 
 STAGE = "05_facade_params"
@@ -51,6 +57,17 @@ def _edge_aggregates(seg: pd.DataFrame, role: np.ndarray, corner: np.ndarray, n:
     arc = np.bincount(rows[short_street], minlength=n) >= 4
     chamfer = np.bincount(rows[st & (length < CHAMFER_MAX_M) & (corner > 0)], minlength=n) > 0
     return pd.DataFrame({"street_m": street_m, "street_corners": corners, "arc": arc, "chamfer": chamfer})
+
+
+def _roofs(ctx: Context, b: pd.DataFrame) -> pd.DataFrame:
+    """Measured roof class and colour per building (roof_photo.COLUMNS)."""
+    chunks = ipr_ortho(area_bbox(ctx, 0.0))
+
+    def load(west: float, south: float) -> np.ndarray | None:
+        rem = chunks.get((west, south))
+        return imagecodecs.imread(str(ensure(ctx, "ipr_ortho", rem))) if rem else None
+
+    return R.sample(b.geometry.to_numpy(), load)
 
 
 def run(ctx: Context) -> StageReport:
@@ -106,8 +123,9 @@ def run(ctx: Context) -> StageReport:
     floors = pd.to_numeric(b["floors_ipr"], errors="coerce")
     floors = floors.where(floors > 0, pd.to_numeric(b["floors_ruian"], errors="coerce")).to_numpy(dtype=float)
 
+    roofs = _roofs(ctx, b)
     out = []
-    for i in range(len(b)):
+    for i, photo in enumerate(roofs.itertuples(index=False)):
         e = era.iloc[i]
         code = str(e["era"]) if isinstance(e["era"], str) else "E05"
         typ = e["typology"] if isinstance(e["typology"], str) else ""
@@ -130,10 +148,19 @@ def run(ctx: Context) -> StageReport:
         p = F.building(
             row, F.era_record(params, code, typ, var), wealth.get(ku, "mixed"), bool(prominent[i]), ov
         )
+        clear = R.seen(photo)
+        if clear and not (ov and ov.get("roof_material")):
+            rgb = (photo.roof_r, photo.roof_g, photo.roof_b)
+            p["roof_material"] = R.material(
+                photo.roof_class, rgb, row["roof_shape"] == "flat", p["roof_material"]
+            )
         block = int(e["block"]) if not pd.isna(e["block"]) else row["building_id"]
         wall = pal.pick(code, "wall", ku, var, row["building_id"], block)
         trim = pal.pick(code, "trim", ku, var, row["building_id"], block)
         roof = pal.roof(code, p["roof_material"], ku, row["building_id"], block)
+        measured = clear and photo.roof_class != R.PLANTS
+        if measured:
+            roof = tuple(round(v) for v in rgb)
         if ov:
             wall = _hex(ov.get("wall")) or wall
             trim = _hex(ov.get("trim")) or trim
@@ -147,6 +174,7 @@ def run(ctx: Context) -> StageReport:
                 "wall": _to_hex(wall),
                 "trim": _to_hex(trim),
                 "roof": _to_hex(roof),
+                "roof_source": "orthophoto" if measured else "palette",
             }
         )
     fac = pd.DataFrame(out)
@@ -180,6 +208,8 @@ def run(ctx: Context) -> StageReport:
         "ground_floor": fac["ground_floor"].value_counts().to_dict(),
         "corner": fac["corner"].value_counts().to_dict(),
         "roof_material": fac["roof_material"].value_counts().to_dict(),
+        "roof_source": fac["roof_source"].value_counts().to_dict(),
+        "roof_class_seen": roofs["roof_class"].value_counts().to_dict(),
         "window": fac["window"].value_counts().to_dict(),
         "kits": {k: int((fac["kit_bits"] & v).astype(bool).sum()) for k, v in F.KIT.items()}
         | {k: int((fac["kit_extra"] & v).astype(bool).sum()) for k, v in F.KIT_EXTRA.items()}

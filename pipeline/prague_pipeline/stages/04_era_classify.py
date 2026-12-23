@@ -14,16 +14,18 @@ from __future__ import annotations
 import hashlib
 from types import SimpleNamespace
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
 
 from ..boundaries import area_bbox
 from ..context import Context, StageReport
-from ..crs import s5514_to_wgs84, wgs84_to_5514
+from ..crs import gdf_to_5514, s5514_to_wgs84, wgs84_to_5514
 from ..era import adjacency as adj
 from ..era import build as B
 from ..era import crosscheck
+from ..era import ipr_age as ipr
 from ..era import labels as L
 from ..era import layering as Y
 from ..era import scorer as S
@@ -32,7 +34,9 @@ from ..era.context import neighbour_weights
 from ..era.evidence import typology
 from ..era.features import morphology
 from ..fetch import wikidata as wd
+from ..fetch.arcgis import paged_transport
 from ..fetch.common import Remote, ensure
+from ..fetch.sources import ipr_age
 from ..io import read_layer, write_csv, write_json
 
 STAGE = "04_era_classify"
@@ -52,6 +56,11 @@ def fetch(ctx: Context):
     tag = hashlib.sha1(url.encode()).hexdigest()[:10]
     rem = Remote(url, f"wikidata_{tag}.json", pinned=False)
     return ensure(ctx, "wikidata", rem, transport=wd.sparql_transport)
+
+
+def fetch_age(ctx: Context):
+    rem = ipr_age(area_bbox(ctx, WD_MARGIN_M))
+    return ensure(ctx, "ipr_age", rem, transport=paged_transport)
 
 
 def _keys(col) -> np.ndarray:
@@ -93,6 +102,8 @@ def prepare(ctx: Context) -> SimpleNamespace:
     feat = morphology(b, fp, rf, party)
     t = wgs84_to_5514()
     ev = B.evidence_frame(b, fp, items, t.transform, style_map, table.start, notable, labels_cur)
+    age = gdf_to_5514(gpd.read_file(fetch_age(ctx)).set_crs("EPSG:4326", allow_override=True))
+    ev = ev.join(ipr.join(fp, age.geometry.to_numpy(), age["obdobi"].to_numpy(), age["rok"].to_numpy()))
     # cross-check RÚIAN years against independent dates; OSM start_date equal to the RÚIAN year is a
     # copy of it (Czech OSM imports) and stops counting as a second, independent date
     year_check = crosscheck.ruian_vs_independent(ev)
@@ -138,7 +149,7 @@ def run(ctx: Context) -> StageReport:
     eras = np.array(S.CODES)[S.ambiguous_draw(post, b["building_id"].to_numpy(), comp)]  # rendered era
     struct = np.array(S.CODES)[struct_i]
     # no date evidence at all: the structure era is the facade era
-    dated = ev[["wd_lo0", "osm_lo", "ruian_lo", "cur_lo"]].notna().any(axis=1).to_numpy()
+    dated = ev[["wd_lo0", "osm_lo", "ruian_lo", "cur_lo", "ia_lo"]].notna().any(axis=1).to_numpy()
     struct = np.where(dated, struct, eras)
     lab = B.evaluate(P.lab, ku, feat, ev, table, priors, nb=P.nb, post=post1, keys=P.keys)
     acc = {
@@ -230,6 +241,7 @@ def run(ctx: Context) -> StageReport:
         "accuracy_train": acc["train"]["overall"],
         "accuracy_test_rendered_era": acc["rendered_era_accuracy_test"],
         "by_era_most_likely": pd.Series(era_map).value_counts().sort_index().to_dict(),
+        "with_ipr_age": int(ev["ia_lo"].notna().sum()),
         "infill": int(out["infill"].sum()),
         "roof_mod": int(out["roof_mod"].sum()),
         "shared_wall_pairs": len(pairs),
@@ -253,6 +265,9 @@ def stats(ctx: Context) -> list[str]:
     a = read_json(p)["test"]
     lines = [f"  era accuracy (held-out)     {a['overall']}"]
     lines.append(f"    facade buildings only      {a.get('facade_buildings')}")
-    lines += [f"    {k:<26} {v}" for k, v in {**a["by_kind"], **a["by_source"]}.items()]
+    lines += [
+        f"    {k:<26} {v}"
+        for k, v in {**a["by_kind"], **a["by_source"], **a["by_era"], **a["by_period"]}.items()
+    ]
     lines += [f"    error {src:<12} want {w:<6} got {g}: {n}" for src, w, g, n in a["errors"][:12]]
     return lines

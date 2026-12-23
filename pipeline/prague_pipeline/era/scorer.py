@@ -20,29 +20,31 @@ CODES = list(ERAS)
 N = len(CODES)
 EPS = 1e-4
 
-# Tuned on the training split only with era/tune.py (2026-11-29, pilot); all >= 0. storey = 0: the
+# Tuned on the training split only with era/tune.py (2026-12-23, pilot); all >= 0. storey = 0: the
 # researched storey-height ranges did not separate eras on the training labels.
 WEIGHTS: dict[str, float] = {
     "override": 8.0,
     "curated": 8.0,
     "wd_style": 2.0,
-    "wd_date": 3.0,
-    "osm_date": 4.0,
+    "wd_date": 4.0,
+    "osm_date": 1.0,
     "ruian_exact": 4.0,
-    "ruian_period": 3.0,
+    "ruian_period": 2.0,
     "construction": 2.0,
     "storey": 0.25,
-    "floors": 2.0,
+    "floors": 4.0,
     "roof": 3.0,
-    "party": 1.5,
-    "context": 4.0,
+    "party": 1.0,
+    "context": 0.25,
     "definition": 1.0,
-    "model_new": 3.0,
+    "model_new": 1.5,
+    "ipr_age": 3.0,
 }
 DATE_MARGIN = 5  # years of tolerance around an era's range
 LEAK_BEFORE = 0.02  # chance a dated structure carries a later facade (refaced older house)
 LEAK_AFTER = 0.01  # chance of an older-looking facade on a newer structure (historicising copy)
-PERIOD_NOISE = 0.15  # chance a RÚIAN census-period year is wrong (placeholder entered for an old house)
+IPR_AGE_NOISE = 0.05  # chance that IPR's map period is wrong (its own stated error rate)
+PERIOD_NOISE = 0.05  # chance a RÚIAN census-period year is wrong (placeholder entered for an old house)
 
 
 @dataclass

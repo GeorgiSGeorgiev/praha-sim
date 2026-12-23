@@ -10,6 +10,7 @@ from ..areas import DATA_CURATED
 from . import evidence as ev
 from . import scorer as S
 from .dates import CENSUS_PERIOD_ENDS, osm_interval
+from .ipr_age import STATES
 
 NEW_SINCE = (2015, 2026)  # years for buildings missing from the 2020 IPR 3D model
 
@@ -131,9 +132,10 @@ def terms(
         kw = {"leak_before": 0.01, "leak_after": 0.01} if strict else {"leak_before": leak_before}
         return S.rebuilt_like(a, b, t, share, **kw)
 
-    def noisy(like):
-        # with probability period_noise the census-period year is a placeholder unrelated to the date
-        return (1 - period_noise) * like + period_noise / len(CENSUS_PERIOD_ENDS)
+    def noisy(like, noise, periods):
+        # with probability `noise` the period is unrelated to the date (RÚIAN: a placeholder year);
+        # rows without evidence stay neutral, since every era gets the same factor
+        return (1 - noise) * like + noise / periods
 
     morph = {
         "storey": S.range_like(f["storey_h"].to_numpy(dtype=float), t.storey, 0.35, 0.03),
@@ -155,17 +157,19 @@ def terms(
         "wd_date": dl("wd_lo", "wd_hi"),
         "osm_date": dl("osm_lo", "osm_hi"),
         "ruian_exact": rebuilt("rx_lo", "rx_hi"),
-        "ruian_period": noisy(dl("rp_lo", "rp_hi")),
+        "ruian_period": noisy(dl("rp_lo", "rp_hi"), period_noise, len(CENSUS_PERIOD_ENDS)),
         "model_new": dl("new_lo", "new_hi"),
+        "ipr_age": noisy(dl("ia_lo", "ia_hi"), S.IPR_AGE_NOISE, len(STATES)),
         **morph,
     }
     struct = {
         "wd_date": dl("wd_lo0", "wd_hi0", strict=True),
         "osm_date": dl("osm_lo", "osm_hi", strict=True),
         "ruian_exact": rebuilt("rx_lo", "rx_hi", strict=True),
-        "ruian_period": noisy(dl("rp_lo", "rp_hi", strict=True)),
+        "ruian_period": noisy(dl("rp_lo", "rp_hi", strict=True), period_noise, len(CENSUS_PERIOD_ENDS)),
         "curated": dl("cur_lo", "cur_hi", strict=True),
         "model_new": dl("new_lo", "new_hi", strict=True),
+        "ipr_age": noisy(dl("ia_lo", "ia_hi", strict=True), S.IPR_AGE_NOISE, len(STATES)),
         **morph,
     }
     return fac, struct

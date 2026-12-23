@@ -61,6 +61,10 @@ def collect(ev: pd.DataFrame) -> pd.DataFrame:
     return lab[~ev["notable"].to_numpy()[lab["row"].to_numpy()]].reset_index(drop=True)
 
 
+# bounds of the periods the accuracy of dated buildings is reported by
+PERIODS = (0, 1500, 1620, 1780, 1850, 1890, 1919, 1946, 1960, 1990, 2100)
+
+
 def correct(
     lab: pd.DataFrame, era_pred: np.ndarray, struct_pred: np.ndarray, years: np.ndarray
 ) -> np.ndarray:
@@ -86,6 +90,14 @@ def summary(lab: pd.DataFrame, ok: np.ndarray, ku: np.ndarray) -> dict:
     out = {"overall": acc(np.ones(len(lab), dtype=bool))}
     for col, key in (("kind", "by_kind"), ("family", "by_source")):
         out[key] = {str(v): acc(lab[col].to_numpy() == v) for v in sorted(lab[col].unique())}
+    # per era: style labels by the era they name, dates by their period (one date fits several styles)
+    fac = lab["kind"].to_numpy() == "facade"
+    era = lab["era"].astype(str).to_numpy()
+    out["by_era"] = {e: acc(fac & (era == e)) for e in sorted(set(era[fac]))}
+    mid = lab[["lo", "hi"]].astype(float).mean(axis=1).to_numpy()
+    out["by_period"] = {
+        f"{a}-{b}": acc(~fac & (mid >= a) & (mid < b)) for a, b in zip(PERIODS, PERIODS[1:], strict=False)
+    }
     k = ku[lab["row"].to_numpy()]
     out["by_ku"] = {str(v): acc(k == v) for v in sorted(set(k))}
     if "facade_kit" in lab:

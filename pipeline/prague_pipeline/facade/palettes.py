@@ -3,7 +3,7 @@
 The research gives each palette a variation width. `wide` (historic streets) picks per building;
 `narrow` (one panel estate, one developer block) picks per wall-joined block, so neighbours share
 a colour as they do in reality; `medium` picks per building with a smaller lightness jitter.
-All palettes are estimates (the IPR orthophoto that would give real roof colours is not licensed).
+All palettes are estimates; a roof seen clearly in the orthophoto takes its real colour (roof_photo.py).
 """
 
 from __future__ import annotations

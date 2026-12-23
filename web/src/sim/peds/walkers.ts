@@ -50,6 +50,8 @@ export class Walkers {
   readonly trackZ: Float32Array;
   /** Seconds in a vehicle's way without a break (AgentPool.nudge; peds/index.ts lets them leave). */
   readonly blockT: Float32Array;
+  /** 1 + the busker this person listens to (peds/street-life.ts), or 0. */
+  readonly hears: Int32Array;
   /** At an event (peds/gather.ts): 0 none, 1 evacuated resident, 2 onlooker; and the event id. */
   readonly role: Uint8Array;
   readonly roleEv: Int32Array;
@@ -90,6 +92,7 @@ export class Walkers {
     this.trackX = new Float32Array(cap);
     this.trackZ = new Float32Array(cap);
     this.asideZ = new Float32Array(cap);
+    this.hears = new Int32Array(cap);
     this.role = new Uint8Array(cap);
     this.roleEv = new Int32Array(cap);
     this.free = new Int32Array(cap);
@@ -117,6 +120,7 @@ export class Walkers {
     this.trackX[i] = 0;
     this.trackZ[i] = 0;
     this.asideZ[i] = 0;
+    this.hears[i] = 0;
     this.role[i] = 0;
     this.live++;
     return i;

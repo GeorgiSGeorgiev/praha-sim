@@ -25,6 +25,7 @@ import { CrowdLayer } from './fx/crowd-layer';
 import { WorksLayer } from './fx/works-layer';
 import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
+import { ParkedBikes } from './props/parked-bikes';
 import { footprintOf, ViewPredictor } from './agents/footprint';
 import { createInteraction } from './interaction';
 import { MarkerLayer } from './content/markers';
@@ -274,6 +275,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const powerLayer = new PowerLayer();
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
+  const parkedBikes = new ParkedBikes(scene, groundAt, dataUrl(g.cycling), tier.agentModelDistance);
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
   tiles.onTileAdded = (v) => {
@@ -285,8 +287,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const tileCbs: ((v: TileView) => void)[] = [];
 
   /** Sun, light and tree season from the clock (every 30 game seconds, and at once on a change). */
+  let month = 1;
   function updateSun(): void {
     sun = sunAt(clock.date);
+    month = clock.date.getMonth() + 1;
     env.setSun(sun);
     setTreeSeason(clock.season);
     const snowy = snow && clock.season === 'winter';
@@ -331,6 +335,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
     laneArrows.update();
+    parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
     garages?.update(rig.camera.position);
@@ -453,6 +458,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       powerLayer.dispose();
       crossings.dispose();
       laneArrows.dispose();
+      parkedBikes.dispose();
       disposed = true;
       landmarks?.dispose();
       props?.dispose();

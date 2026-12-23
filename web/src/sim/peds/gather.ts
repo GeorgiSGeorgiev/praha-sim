@@ -21,7 +21,7 @@ const LEAVERS = 24;
 const LEAVE_NEAR_M = 260;
 const LEAVE_M: readonly [number, number] = [120, 260];
 
-export const ROLE = { none: 0, evacuee: 1, onlooker: 2, officer: 3 } as const;
+export const ROLE = { none: 0, evacuee: 1, onlooker: 2, officer: 3, busker: 4 } as const;
 
 /** Drawn evacuees at most (the event's people estimate can be far more: the card counts them all). */
 const MAX_EVACUEES = 30;

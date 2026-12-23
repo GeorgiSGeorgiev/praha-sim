@@ -1,0 +1,417 @@
+# Street people: buskers, night life, people without a home. Checked 2026-12-23.
+# For portraying them respectfully and placing them by TIME and PLACE only, never by a district's
+# reputation. Public aggregate facts only; nothing about any individual.
+#
+# Field notes
+#   kind: busking_rule | busking_place | busking_ban | night_rule | night_place | night_stat |
+#         homeless_stat | homeless_daytime | homeless_service
+#   location.estimate: true  = the point only marks the street/stretch, not an exact spot.
+#   hours: local time. weekdays: mo..su.
+#
+# Not found in free sources (checked 2026-12-23):
+#   - no DPP "metro busking" scheme; the city page lists metro vestibules as places where busking is not allowed
+#   - no hour-by-hour or weekday profile of night life, drunkenness or homelessness
+#   - no citywide count of police drunkenness contacts (only Praha 1, below)
+#   - no Prague-only split of people without a roof into outdoors / night shelter
+#   - no source naming Kampa as a designated or usual busking place
+
+# ---------------- Busking: rules ----------------
+
+- id: street-busking-hours
+  kind: busking_rule
+  name: { cs: "Busking: povolené hodiny", en: "Busking: allowed hours" }
+  hours: { open: "09:00", close: "21:00", weekdays: [mo, tu, we, th, fr, sa, su] }
+  acoustic_slots:
+    left_bank_and_bridges_islands: ["09-10", "11-12", "13-14", "15-16", "17-18", "19-20"]
+    right_bank: ["10-11", "12-13", "14-15", "16-17", "18-19", "20-21"]
+    max_minutes_in_one_go: 60
+    basis: "Sound performances alternate by river bank hour by hour and must end before the hour ends; 60 minutes follows from that."
+  summary: { en: "Street performance is allowed daily 9:00-21:00. Performances with sound take turns: left bank, bridges and islands in odd-numbered hours, right bank in even-numbered hours.", cs: "Pouliční produkce je povolena denně 9-21 h. Zvukové produkce se střídají: levý břeh, mosty a ostrovy v lichých hodinách, pravý břeh v sudých." }
+  sources:
+    - { url: "https://praha.eu/web/kultura/poulicni-umelecke-verejne-produkce", title: "Praha.eu: pouliční umělecké veřejné produkce (OZV 1/2016 as amended by 13/2019 and 16/2024)", accessed: 2026-12-23 }
+    - { url: "https://sbirkapp.gov.cz/detail/SPPBUEJEHR5QLDOS", title: "Collection of local regulations: OZV 16/2024, in force 13 November 2024", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-busking-limits
+  kind: busking_rule
+  name: { cs: "Busking: nástroje a prostor", en: "Busking: instruments and space" }
+  area_m2: { solo: 2, group: 12 }
+  heritage_reserve:
+    amplification: false
+    banned: ["drums and loud ethnic instruments", "objects used as instruments", "high-pitched instruments, e.g. bagpipes"]
+    mute_required: "brass and other loud instruments"
+    costumes_banned: "animal or film/TV/game characters, and oversized costumes"
+  banned_everywhere: ["animals taking part or present", "bubble making", "aerosol-paint art", "clearly loud or disruptive shows"]
+  summary: { en: "No permit is needed. One performer may use 2 m2, a group 12 m2, without blocking walkers, doors or metro entrances. In the historic reserve there is no amplification and no loud or shrill instruments.", cs: "Povolení není potřeba. Jeden umělec smí zabrat 2 m2, skupina 12 m2, bez omezení chodců a vchodů. V památkové rezervaci bez zesilovačů a hlasitých nástrojů." }
+  sources:
+    - { url: "https://praha.eu/web/kultura/poulicni-umelecke-verejne-produkce", title: "Praha.eu: pouliční umělecké veřejné produkce", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-busking-banned-everywhere
+  kind: busking_ban
+  name: { cs: "Místa se zákazem buskingu", en: "Places where busking is banned" }
+  all_forms_place_types:
+    - "children's playgrounds"
+    - "by churches around services"
+    - "by schools on school days"
+    - "by health facilities"
+    - "public transport islands and platforms"
+    - "places where another event is held (markets, gatherings)"
+    - "anywhere not under open sky (arcades, passages, metro vestibules)"
+  all_forms_named:
+    - "Staroměstské náměstí"
+    - "Křižovnické náměstí"
+    - "Nerudova"
+    - "Velkopřevorské náměstí"
+    - "Spálená (Purkyňova to Národní)"
+    - "Jugoslávská (Legerova to Bělehradská)"
+    - "náměstí I. P. Pavlova"
+    - "náměstí Míru"
+    - "Tylovo náměstí"
+    - "Letenské náměstí"
+    - "park in Tusarova street"
+  sound_only_banned_plus_25m:
+    - "Celetná"
+    - "Hradčanské náměstí (part)"
+    - "Husova"
+    - "Jilská"
+    - "Jindřišská"
+    - "Jungmannovo náměstí"
+    - "Karlova"
+    - "Kožná"
+    - "Malé náměstí"
+    - "Melantrichova"
+    - "Mostecká"
+    - "náměstí Republiky (part, weekdays)"
+    - "Národní"
+    - "Na Perštýně"
+    - "Na příkopě"
+    - "Na Můstku"
+    - "Ovocný trh"
+    - "Vodičkova"
+    - "Týnská"
+    - "Týnská ulička"
+    - "Václavské náměstí (Na příkopě to 28. října)"
+    - "Zámecké schody (upper half)"
+    - "Železná"
+    - "28. října"
+  summary: { en: "Named squares and streets where no street shows may take place, and central streets where only silent ones may. Sound is also banned within 25 m of the latter.", cs: "Jmenovaná náměstí a ulice s úplným zákazem produkcí a centrální ulice se zákazem zvukových produkcí, a to i do 25 m od nich." }
+  note: "The full-ban list is the 2019 amendment (13/2019) as submitted to the city assembly; the city page confirms 13/2019 passed. The 16/2024 text itself was not read, so check whether it changed the list."
+  sources:
+    - { url: "https://www.praha1.cz/app/uploads/2019/09/vyhlaska_busking.pdf", title: "Praha assembly print for the 2019 amendment of OZV 1/2016, with marked full text", accessed: 2026-12-23 }
+    - { url: "https://praha.eu/web/kultura/poulicni-umelecke-verejne-produkce", title: "Praha.eu: pouliční umělecké veřejné produkce", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+# ---------------- Busking: places ----------------
+
+- id: street-busking-old-town-square-banned
+  kind: busking_ban
+  name: { cs: "Staroměstské náměstí (bez buskingu)", en: "Old Town Square (no busking)" }
+  location: { lat: 50.08745, lon: 14.42097, osm: "relation/2362716" }
+  district: "Praha 1"
+  summary: { en: "No street performance of any kind on the whole square, so the game should not place buskers here.", cs: "Na celém náměstí je jakákoli pouliční produkce zakázána, hra sem proto buskery neumisťuje." }
+  sources:
+    - { url: "https://www.praha1.cz/app/uploads/2019/09/vyhlaska_busking.pdf", title: "Praha assembly print for the 2019 amendment of OZV 1/2016", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-busking-charles-bridge
+  kind: busking_place
+  name: { cs: "Karlův most (hudebníci s povolením)", en: "Charles Bridge (licensed musicians)" }
+  location: { lat: 50.08649, lon: 14.41137, osm: "way/4053134", estimate: true }
+  district: "Praha 1"
+  hours: { open: "08:00", close: "22:00", weekdays: [mo, tu, we, th, fr, sa, su] }
+  music: { max_groups_at_once: 4, other_shows_at_once: 1, max_playing_hours_per_block: 2, block_hours: 3, acoustic_only: true }
+  summary: { en: "Performers need a permit from the bridge artists' association. Music only over the water on the Old Town side, at most four groups at once, acoustic, up to 2 hours of playing in a 3-hour block.", cs: "Vystupující potřebují povolení Sdružení výtvarníků Karlova mostu. Hudba jen nad vodou na staroměstské straně, nejvýše čtyři skupiny, akusticky, 2 h hraní ve 3h bloku." }
+  note: "Hours are the bridge's sales hours; no separate music hours were found. The point is on the bridge's eastern part, not a marked pitch."
+  sources:
+    - { url: "https://www.karluvmost.cz/prodejni-rad-karlova-mostu/", title: "Prodejní řád Karlova mostu", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Karl%C5%AFv+most%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-busking-naplavka-rasin
+  kind: busking_place
+  name: { cs: "Náplavka Rašínovo nábřeží", en: "Rašín Embankment riverside" }
+  location: { lat: 50.07469, lon: 14.41381, osm: "way/476039111", estimate: true }
+  district: "Praha 2"
+  bank: right
+  hours: { open: "14:00", close: "20:00" }
+  spots: 2
+  summary: { en: "Busking pitches run by the embankment operator: free, booked at least 3 days ahead, 14:00-20:00, no amplification. Right bank, so even-numbered hours.", cs: "Stanoviště správce náplavek: zdarma, rezervace nejméně 3 dny předem, 14-20 h, bez zesilovačů. Pravý břeh, tedy sudé hodiny." }
+  note: "The point is on the road above the quay; the operator publishes its pitches only on a map."
+  sources:
+    - { url: "https://prazskenaplavky.cz/busking/", title: "Pražské náplavky: busking", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Ra%C5%A1%C3%ADnovo+n%C3%A1b%C5%99e%C5%BE%C3%AD%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: false
+
+- id: street-busking-naplavka-horejsi
+  kind: busking_place
+  name: { cs: "Náplavka Hořejší nábřeží", en: "Hořejší Embankment riverside" }
+  location: { lat: 50.07375, lon: 14.40978, osm: "way/547933470", estimate: true }
+  district: "Praha 5"
+  bank: left
+  hours: { open: "14:00", close: "20:00" }
+  spots: 2
+  summary: { en: "Two booked busking pitches on the Smíchov riverside, 14:00-20:00, no amplification. Left bank, so odd-numbered hours.", cs: "Dvě rezervovaná stanoviště na smíchovské náplavce, 14-20 h, bez zesilovačů. Levý břeh, tedy liché hodiny." }
+  note: "The point is on the road above the quay; exact pitches are only on the operator's map."
+  sources:
+    - { url: "https://prazskenaplavky.cz/busking/", title: "Pražské náplavky: busking", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Ho%C5%99ej%C5%A1%C3%AD+n%C3%A1b%C5%99e%C5%BE%C3%AD%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: false
+
+- id: street-busking-naplavka-dvorak
+  kind: busking_place
+  name: { cs: "Náplavka Dvořákovo nábřeží", en: "Dvořák Embankment riverside" }
+  location: { lat: 50.09151, lon: 14.41625, osm: "way/172382121", estimate: true }
+  district: "Praha 1"
+  bank: right
+  hours: { open: "14:00", close: "20:00" }
+  summary: { en: "The operator also maps a busking pitch on this riverside; 14:00-20:00, right bank, even-numbered hours.", cs: "Správce náplavek zakresluje stanoviště i na tomto nábřeží; 14-20 h, pravý břeh, sudé hodiny." }
+  note: "The page shows a map for this embankment but does not list it as a choice in the booking request, so it may not be bookable."
+  sources:
+    - { url: "https://prazskenaplavky.cz/busking/", title: "Pražské náplavky: busking", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Dvo%C5%99%C3%A1kovo+n%C3%A1b%C5%99e%C5%BE%C3%AD%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: false
+
+# ---------------- Night life ----------------
+
+- id: street-night-quiet-hours
+  kind: night_rule
+  name: { cs: "Noční klid", en: "Night quiet hours" }
+  hours: { from: "22:00", to: "06:00", weekdays: [mo, tu, we, th, fr, sa, su] }
+  summary: { en: "National night quiet runs 22:00-06:00 every day. As of September 2026 Prague had no decree of its own changing it, according to a secondary source.", cs: "Zákonný noční klid platí denně 22-6 h. Podle sekundárního zdroje Praha k září 2026 neměla vlastní vyhlášku, která by ho měnila." }
+  note: "Secondary source quoting Act 251/2016 Sb.; article of 13 October 2026."
+  sources:
+    - { url: "https://domovniasistent.cz/blog/nocni-klid-a-hluk-pres-den/", title: "Noční klid: od kdy do kdy platí", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-night-pub-crawl-ban
+  kind: night_rule
+  name: { cs: "Zákaz organizovaných tahů po hospodách", en: "Ban on organised pub crawls" }
+  hours: { from: "22:00", to: "06:00" }
+  approved: 2024-10-14
+  summary: { en: "Approved on 14 October 2024 for the whole city: agency-led bar tours are not allowed at night. Guided walks with commentary remain.", cs: "Schváleno 14. 10. 2024 pro celé město: agenturami vedené noční tahy po barech jsou zakázány. Výklad průvodce zůstává povolen." }
+  note: "Effective about early November 2024 (15 days after posting, per a city spokesperson); exact date not confirmed."
+  sources:
+    - { url: "https://prazska.drbna.cz/kultura/15673-praha-zakazala-nocni-organizovane-tahy-po-barech-na-dodrzovani-dohledne-mestska-policie.html", title: "Pražská Drbna: ban 22:00-06:00 (15. 10. 2024)", accessed: 2026-12-23 }
+    - { url: "https://zpravy.aktualne.cz/domaci/praha-zakazala-pub-crawls-agenturami-organizovane-nocni-tahy/r~21e711908a3911ef9af20cc47ab5f122/", title: "Aktuálně.cz: Praha zakázala pub crawls (14. 10. 2024)", accessed: 2026-12-23 }
+    - { url: "https://www.praha1.cz/hlavni-mesto-prijalo-pripominky-prahy-1-aktualizovany-trzni-rad-zakaze-organizovane-tahy-po-barech/", title: "MČ Praha 1: aktualizovaný tržní řád", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-night-closing-hours
+  kind: night_rule
+  name: { cs: "Obvyklé zavírací hodiny", en: "Typical closing times" }
+  typical_close: { bars_pubs: ["01:00", "03:00"], clubs: ["04:00", "05:00"] }
+  later_nights: [fr, sa]
+  summary: { en: "A sample of venues mostly closes at 1:00-3:00 for bars and 4:00-5:00 or later for clubs, with longer hours on Friday and Saturday. No citywide closing-time rule was found.", cs: "Vzorek podniků: bary zavírají většinou v 1-3 h, kluby ve 4-5 h i později, v pátek a sobotu déle. Celoměstské omezení otevírací doby nebylo nalezeno." }
+  note: "Estimate from one commercial guide's venue table (checked by it 2 November 2026); not a survey."
+  sources:
+    - { url: "https://aroundprague.cz/en/guides/prague-nightlife-guide-best-areas-bars-clubs", title: "Around Prague: nightlife guide (venue hours)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: true
+
+- id: street-night-transit
+  kind: night_stat
+  name: { cs: "Noční tramvaje o víkendu", en: "Night trams at weekends" }
+  night_service: { from: "00:00", to: "04:30" }
+  tram_headway_min: { default: 30, fri_sat_and_sat_sun_nights: 20 }
+  summary: { en: "Night trams 91-99 run about 0:00-4:30, every 30 minutes, and every 20 minutes on the nights after Friday and Saturday: a sign that those are the busier nights.", cs: "Noční tramvaje 91-99 jezdí zhruba 0-4.30 po 30 minutách, v nocích z pátku na sobotu a ze soboty na neděli po 20 minutách." }
+  note: "Reading this as higher night-time demand is our inference."
+  sources:
+    - { url: "https://www.dpp.cz/kontakt/casto-kladene-dotazy/detail/44_75-jak-jezdi-nocni-spoje", title: "DPP: Jak jezdí noční spoje?", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-night-dlouha
+  kind: night_place
+  name: { cs: "Dlouhá a okolí", en: "Dlouhá Street area" }
+  location: { lat: 50.09030, lon: 14.42498, osm: "way/133322252", estimate: true }
+  district: "Praha 1"
+  streets: ["Dlouhá", "V Kolkovně", "Rámová", "Masná", "Kozí", "Rybná", "Dušní"]
+  busy_nights: [fr, sa]
+  hours: { from: "22:00", to: "03:00" }
+  summary: { en: "An area with many bars and clubs where the city's night mayor trialled a ban on non-resident cars and taxis, 22:00-3:00, on weekends in April 2019.", cs: "Oblast s mnoha bary a kluby, kde noční starosta v dubnu 2019 o víkendech zkoušel omezit vjezd nerezidentů a taxi mezi 22. a 3. hodinou." }
+  note: "Dated 2019: shows where and when night activity was an official concern, not a current restriction."
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/regiony/nocni-starosta-zkousi-v-praze-ztlumit-nocni-hluk-urady-omezi-vjezd-do-dlouhe-ulice-raje-baru-a-klubu-67036", title: "ČT24: noční starosta zkouší v Praze ztlumit noční hluk (1. 4. 2019)", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Dlouh%C3%A1%2C+Star%C3%A9+M%C4%9Bsto%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-night-sobering-praha1
+  kind: night_stat
+  name: { cs: "Převozy na záchytnou stanici (Praha 1, 2025)", en: "Transfers to the sobering station (Praha 1, 2025)" }
+  district: "Praha 1"
+  year: 2025
+  persons: 2127
+  of_which_foreigners: 866
+  summary: { en: "In 2025, 2,127 people were taken to the sobering station from Praha 1, 866 of them foreigners. No weekday or hourly breakdown is published there.", cs: "V roce 2025 bylo z Prahy 1 převezeno na záchytnou stanici 2 127 osob, z toho 866 cizinců. Rozdělení podle dnů či hodin uvedeno není." }
+  sources:
+    - { url: "https://www.praha1.cz/straznici-v-centru-prahy-loni-odhalili-temer-100-tisic-prestupku/", title: "MČ Praha 1: strážníci v centru Prahy (3. 2. 2026)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+# ---------------- People without a home ----------------
+
+- id: street-homeless-count-2025
+  kind: homeless_stat
+  name: { cs: "Lidé bez střechy v Praze (sčítání 2025)", en: "People without a roof in Prague (2025 count)" }
+  year: 2025
+  counted: "12-18 May 2025"
+  without_roof_prague: 2607
+  without_roof_prague_2019: 2075
+  asylum_houses_prague: { facilities: 27, persons: 706 }
+  usual_sleeping_place_national: { outdoors: 0.627, night_shelter: 0.216, occupied_building: 0.152 }
+  summary: { en: "The national ETHOS count found 2,607 people without a roof in Prague, and 706 living in asylum houses. Nationally 63% of people without a roof usually sleep outdoors and 22% in night shelters.", cs: "Sčítání ETHOS zjistilo v Praze 2 607 lidí bez střechy a 706 osob v azylových domech. V celé ČR 63 % lidí bez střechy obvykle přespává venku a 22 % na noclehárně." }
+  note: "Sleeping-place shares are for the whole country, not Prague. NADĚJE calls about 2,600 a minimum, since hidden homelessness is under-counted."
+  sources:
+    - { url: "https://socialnibydleni.mpsv.cz/download/Konference_2025/ETHOS_konference-Socialni-bydleni-2025_SocioFactor.pdf", title: "SocioFactor for MPSV: Sčítání osob v bytové nouzi podle ETHOS 2025", accessed: 2026-12-23 }
+    - { url: "https://nadeje.cz/o-bezdomovectvi-v-praze-jednim-cislem/", title: "NADĚJE: O bezdomovectví v Praze jedním číslem?", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-homeless-daytime-place-types
+  kind: homeless_daytime
+  name: { cs: "Typy míst, kde lidé bez domova bývají", en: "Types of places where people without a home spend time" }
+  place_types:
+    - "low-threshold day centres"
+    - "surroundings of public transport stops"
+    - "parks and streets"
+    - "surroundings of the main railway station"
+    - "under bridges"
+    - "around shopping centres"
+    - "empty buildings, woods and out-of-the-way land"
+  summary: { en: "Outreach workers and the official count name these kinds of places. None gives hours or numbers per type, so spread people thinly and mostly as ordinary passers-by.", cs: "Tyto typy míst uvádějí terénní pracovníci a oficiální sčítání. Žádný zdroj neudává hodiny ani počty podle typu místa." }
+  note: "Type of place only, on purpose: no coordinates. The advice on density is our design guidance, not a sourced fact."
+  sources:
+    - { url: "https://www.csspraha.cz/post/tp-rozhovor", title: "CSSP: interview about outreach programmes", accessed: 2026-12-23 }
+    - { url: "https://socialnibydleni.mpsv.cz/download/Konference_2025/ETHOS_konference-Socialni-bydleni-2025_SocioFactor.pdf", title: "SocioFactor: ETHOS 2025 category definitions", accessed: 2026-12-23 }
+    - { url: "https://www.novinykraje.cz/praha/2026/06/16/u-hlavniho-nadrazi-vznikne-pomnik-lhostejnosti/", title: "Noviny kraje, 16. 6. 2026: the main station area as a frequent gathering place", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-homeless-winter-measures
+  kind: homeless_service
+  name: { cs: "Zimní humanitární opatření 2026/2027", en: "Winter humanitarian measures 2026/2027" }
+  season: { from: 2026-12-01, to: 2027-03-31 }
+  places: { total: 630, for_poor_health: 121, warm_chairs: 105, emergency_reserve_min: 70 }
+  outreach_night_hours: { from: "20:00", to: "07:00" }
+  previous_season_average_per_night: 572
+  summary: { en: "From 1 December to 31 March the city adds night places (630 in all, including the year-round boat shelter) and night outreach runs daily 20:00-07:00.", cs: "Od 1. prosince do 31. března město posiluje noclehy (celkem 630 míst včetně celoroční noclehárny na lodi) a noční terén běží denně 20-7 h." }
+  sources:
+    - { url: "https://www.csspraha.cz/post/zho2627-1", title: "CSSP: Praha spouští zimní humanitární opatření 2026/2027", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-day-centre-u-bulhara
+  kind: homeless_service
+  name: { cs: "Denní centrum NADĚJE U Bulhara", en: "NADĚJE day centre U Bulhara" }
+  location: { lat: 50.08577, lon: 14.43642 }
+  district: "Praha 2"
+  address: "U Bulhara 46, Praha 2"
+  hours: { open: ["08:30-12:00", "13:00-16:30", "17:30-19:30"], weekdays: [mo, tu, we, th, fr, sa, su] }
+  summary: { en: "Low-threshold day centre for adults, open daily. NADĚJE reported about 250 visitors each working day in December 2026.", cs: "Nízkoprahové denní centrum pro dospělé, otevřené denně. NADĚJE v prosinci 2026 uvedla asi 250 lidí každý pracovní den." }
+  note: "Position from the map link on the provider's page; no OSM id looked up."
+  sources:
+    - { url: "https://nadeje.cz/praha/phndcubulhara", title: "NADĚJE: Denní centrum U Bulhara", accessed: 2026-12-23 }
+    - { url: "https://nadeje.cz/praha/phaktuality/", title: "NADĚJE Praha: aktuality", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-day-centre-bolzanova
+  kind: homeless_service
+  name: { cs: "Denní centrum NADĚJE Bolzanova", en: "NADĚJE day centre Bolzanova" }
+  location: { lat: 50.08586, lon: 14.43609, osm: "node/296529843" }
+  district: "Praha 1"
+  address: "Bolzanova 1604/7, Praha 1"
+  hours: { open: ["08:30-11:30", "12:30-16:00"], weekdays: [mo, tu, we, th, fr] }
+  summary: { en: "Day centre for young people aged 18-26, weekdays.", cs: "Denní centrum pro mladé lidi 18-26 let, v pracovní dny." }
+  sources:
+    - { url: "https://nadeje.cz/praha/phdennicentra/phndcbolzanova/", title: "NADĚJE: Denní centrum Bolzanova", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Bolzanova+1604%2F7%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-day-centre-michle
+  kind: homeless_service
+  name: { cs: "Denní centrum NADĚJE Michle", en: "NADĚJE day centre Michle" }
+  location: { lat: 50.05249, lon: 14.47601, osm: "node/2834028213" }
+  district: "Praha 4"
+  address: "Chodovská 3256/4, Praha 4"
+  hours: { open: ["08:30-19:30"], weekdays: [mo, tu, we, th, fr, sa, su] }
+  summary: { en: "Day centre for adults in poor health, open daily.", cs: "Denní centrum pro dospělé se zhoršeným zdravím, otevřené denně." }
+  sources:
+    - { url: "https://nadeje.cz/praha/phndcmichle", title: "NADĚJE: Denní centrum Michle", accessed: 2026-12-23 }
+    - { url: "https://nadeje.cz/praha/phdennicentra/", title: "NADĚJE: denní centra v Praze", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Chodovsk%C3%A1+3256%2F4%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: street-day-centre-malesice
+  kind: homeless_service
+  name: { cs: "Denní centrum Armády spásy, Malešice", en: "Salvation Army day centre, Malešice" }
+  location: { lat: 50.08473, lon: 14.51206, osm: "node/449776358" }
+  district: "Praha 10"
+  address: "Malešické náměstí 107/8, Praha 10"
+  hours: { open: ["07:00-19:00"], weekdays: [mo, tu, we, th, fr, sa, su] }
+  summary: { en: "Day centre for older men without a home, open daily. The Tusarova day centre in Praha 7 closed on 30 April 2026.", cs: "Denní centrum pro starší muže bez domova, otevřené denně. Denní centrum v Tusarově (Praha 7) skončilo 30. 4. 2026." }
+  note: "The provider's page gives the age limit as both 18+ and 55+."
+  sources:
+    - { url: "https://www.armadaspasy.cz/sluzby/nizkoprahove-denni-centrum-pro-muze/", title: "Armáda spásy: nízkoprahové denní centrum pro muže", accessed: 2026-12-23 }
+    - { url: "https://www.armadaspasy.cz/o-nas/novinky/tusarova/", title: "Armáda spásy: end of the Tusarova day centre", accessed: 2026-12-23 }
+    - { url: "https://nominatim.openstreetmap.org/search?q=Male%C5%A1ick%C3%A9+n%C3%A1m%C4%9Bst%C3%AD+107%2F8%2C+Praha&format=json", title: "OpenStreetMap (Nominatim)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: street-sim-values
+  kind: assumptions
+  name: { cs: "Hodnoty použité v simulaci", en: "Values used by the simulation" }
+  # what the simulation reads (pack/street_life.py -> streetLife.json)
+  values:
+    # people without a roof per km2: the count of 2025 over the whole city's area (496 km2), the same
+    # everywhere on purpose (no district is given more)
+    homeless_per_km2: 5.3
+    winter_night_factor: 0.75 # December to March, 20:00-07:00: 630 night places are open (street-homeless-winter-measures)
+    # of the people out at that hour near bars, those who have clearly had a drink, by hour 0-23
+    drunk_share: [0.14, 0.18, 0.2, 0.2, 0.16, 0.08, 0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.01, 0.03, 0.06, 0.1]
+    drunk_weekend_factor: 1.6 # nights after Friday and Saturday
+    drunk_area_factor: 1.5 # within the area of street-night-dlouha
+    drunk_area_radius_m: 250
+    busker_audience: 6 # people stopping at one busker at most
+  note: "Our estimates, anchored on the records above. Nobody's mood changes in the game because of them."
+  sources:
+    - { url: "https://socialnibydleni.mpsv.cz/download/Konference_2025/ETHOS_konference-Socialni-bydleni-2025_SocioFactor.pdf", title: "SocioFactor for MPSV: ETHOS count 2025 (anchor for the density)", accessed: 2026-12-23 }
+    - { url: "https://aroundprague.cz/en/guides/prague-nightlife-guide-best-areas-bars-clubs", title: "Around Prague: venue hours (anchor for the hours)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: true

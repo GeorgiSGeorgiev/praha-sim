@@ -7,6 +7,7 @@
 // evenly; cars take the remainder.
 import { hourFactor, type LogisticsData, type Profile } from '../data/logistics';
 import { KIND } from '../kinds';
+import type { TwoWheelMix } from './two-wheel';
 
 /** A link's lorry share is at most this many times the daily mean (a quiet street's lorries stay few). */
 export const HEAVY_MAX_FACTOR = 6;
@@ -23,6 +24,8 @@ export class Mix {
   /** Delivery stops this hour relative to the day's mean (shop deliveries' profile; 1 without data). */
   stopFactor = 1;
   private stops: Profile | null = null;
+  /** Motorcycles, bicycles and scooters (null until cycling.json is loaded). */
+  two: TwoWheelMix | null = null;
   /** Cumulative shares this hour (KINDS order; cars above the last). */
   private readonly cum = new Float64Array(KINDS.length);
   /** Service vehicles (utility.ts): shares this hour, cumulative after the KINDS. */
@@ -64,6 +67,7 @@ export class Mix {
     this.dayKey = DAY_KEYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
     this.month = month;
     this.day = day;
+    this.two?.setTime(month, h);
     this.setHour(h);
   }
 
@@ -112,7 +116,9 @@ export class Mix {
    * the lorry kinds then take that share in place of their daily one (at most HEAVY_MAX_FACTOR times it),
    * keeping their hourly profile.
    */
-  pick(r: number, heavy = -1): number {
+  pick(r: number, heavy = -1, bikes = false, laned = false): number {
+    const t = this.two?.pick(r, bikes, laned);
+    if (t) return t;
     const lorry = this.daily[3]! + this.daily[4]! + this.daily[5]!;
     if (heavy >= 0 && lorry > 0) {
       const f = Math.min(HEAVY_MAX_FACTOR, heavy / lorry);

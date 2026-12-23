@@ -10,11 +10,13 @@ import {
   ACC_CAMERA,
   ACC_CAP,
   ACC_DOG,
+  ACC_GUITAR,
   ACC_HAT,
+  ACC_HELMET,
   ACC_PRAM,
 } from './person-shape';
 
-function palette(hex: number[]): Float32Array {
+export function palette(hex: number[]): Float32Array {
   const out = new Float32Array(hex.length * 3);
   const c = new THREE.Color();
   hex.forEach((h, i) => {
@@ -28,6 +30,7 @@ const EVERYDAY = palette([0x2b3a55, 0x6b6f75, 0x8c3b32, 0x3d5a45, 0xb9ab92, 0x1f
 const TOURIST = palette([0xe8d9b5, 0x6fa8d6, 0xd9534f, 0xf2efe6, 0x7fb069, 0xf0a04b, 0x9b8ec4, 0x3f8f8a]);
 const OFFICE = palette([0x23272d, 0x2c3e50, 0x4a4f57, 0x1b1d21, 0xdfe3e6, 0x2e3440, 0x3b3f45, 0xcdd3d8]);
 const POLICE = palette([0x1d2a44, 0x1d2a44, 0x1d2a44, 0x1d2a44, 0x1d2a44, 0x1d2a44, 0x1d2a44, 0x1d2a44]);
+const MOTO = palette([0x1c1d20, 0x1c1d20, 0x2a2c30, 0x3a3d42, 0x5c1f1c, 0x23304a, 0x1c1d20, 0x4a4438]);
 const JOGGER = palette([0xd2553a, 0x2a9d8f, 0xe9c46a, 0x4361ee, 0xf72585, 0x90be6d, 0xff7f11, 0x9b5de5]);
 const TROUSERS = palette([0x2b3442, 0x3d5a80, 0x1d1f22, 0x6b6f75, 0xb9ab92, 0x4a3b2e, 0x2f3e46, 0x8a8f96]);
 const TOURIST_LEGS = palette([
@@ -44,6 +47,12 @@ const A_DOG = 5;
 const A_PRAM = 6;
 const A_ELDERLY = 7;
 const A_SHOPPER = 8;
+export const A_CYCLIST = 9;
+/** Riders in the traffic look up their clothes by these (agent-layer.ts). */
+export const A_MOTO = 40;
+const A_HOMELESS = 10;
+export const A_DRUNK = 11;
+export const A_BUSKER = 12;
 
 export function pedLook() {
   return {
@@ -54,9 +63,11 @@ export function pedLook() {
           ? OFFICE
           : a === A_POLICE
             ? POLICE
-            : a === A_JOGGER
-              ? JOGGER
-              : EVERYDAY;
+            : a === A_MOTO
+              ? MOTO
+              : a === A_JOGGER || a === A_CYCLIST
+                ? JOGGER
+                : EVERYDAY;
     },
     topIndex(_a: number, id: number): number {
       return id & 7;
@@ -64,7 +75,7 @@ export function pedLook() {
     trousers(a: number): Float32Array {
       return a === A_TOURIST
         ? TOURIST_LEGS
-        : a === A_OFFICE || a === A_POLICE || a === A_JOGGER
+        : a === A_OFFICE || a === A_POLICE || a === A_JOGGER || a === A_MOTO
           ? DARK_LEGS
           : TROUSERS;
     },
@@ -91,6 +102,14 @@ export function pedLook() {
           return r < 80 ? ACC_HAT : 0;
         case A_SHOPPER:
           return ACC_BAGS;
+        case A_CYCLIST: // helmets: about half of them, and some backpacks (estimates)
+          return (r < 128 ? ACC_HELMET : 0) | (r % 5 < 2 ? ACC_BACKPACK : 0);
+        case A_MOTO:
+          return ACC_HELMET;
+        case A_HOMELESS: // their things in a backpack and a bag; clothes like anybody's
+          return ACC_BACKPACK | (r < 110 ? ACC_BAGS : 0);
+        case A_BUSKER:
+          return ACC_GUITAR | (r < 90 ? ACC_HAT : 0);
         default:
           return 0;
       }

@@ -72,6 +72,12 @@ export const KIND = {
   sigRightDark: 91,
   /** A street-washing tanker: out on the streets a flood has left muddy (flood-state.ts `muddy`). */
   washer: 95,
+  // two-wheelers in the traffic, each drawn with its rider (render/agents/riders.ts); people on
+  // bicycles on the cycle paths are people (peds/cyclists.ts, kind 29)
+  motorcycle: 96,
+  moped: 97,
+  bicycle: 98,
+  escooter: 99,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -142,6 +148,16 @@ export const KIND_LOOK: Record<number, KindLook> = {
   26: look(0.45, 0.5, 1.68, 0x8a7a8c), // parent with a pram (the pram is part of the model)
   27: look(0.45, 0.5, 1.64, 0x7d746a), // elderly person
   28: look(0.45, 0.5, 1.7, 0x6f5f74), // shopper (the bags are part of the model)
+  // peds/street-life.ts: a person without a home, one on the way home from a bar, a busker
+  30: look(0.45, 0.5, 1.72, 0x4b4f57),
+  31: look(0.45, 0.5, 1.74, 0x5a4a6e),
+  32: look(0.45, 0.5, 1.75, 0x8c3b32),
+  29: look(1.8, 0.6, 1.74, 0x3c6e71), // cyclist on a path, riding or pushing the bicycle
+  // two_wheelers.yaml: bicycle 1.8 m (TP 179), the other sizes are estimates
+  [KIND.motorcycle]: look(2.1, 0.8, 1.15, 0x2b2d31),
+  [KIND.moped]: look(1.8, 0.7, 1.1, 0xb6bcc2),
+  [KIND.bicycle]: look(1.8, 0.6, 1.05, 0x3c6e71),
+  [KIND.escooter]: look(1.15, 0.45, 1.15, 0x2b2d31),
 };
 
 KIND_LOOK[KIND.tramHead] = KIND_LOOK[KIND.tramTail] = KIND_LOOK[KIND.tram]!;
@@ -175,10 +191,21 @@ METRO_LINE_COLORS.forEach((c, line) => {
 });
 
 /** Pedestrian kinds: 20 + archetype (peds/archetypes.ts). */
-export const PED_KINDS = 9;
+export const PED_KINDS = 13;
 export function isPedKind(kind: number): boolean {
   return kind >= KIND.ped && kind < KIND.ped + PED_KINDS;
 }
+
+/** A person on two wheels, on a path or in the traffic. */
+export function isRiderKind(kind: number): boolean {
+  return kind === KIND.ped + 9 || (kind >= KIND.motorcycle && kind <= KIND.escooter);
+}
+
+/** A bicycle or a scooter with the rights of one: slow, at the edge of its lane (traffic/two-wheel.ts). */
+export function isSlowKind(kind: number): boolean {
+  return kind === KIND.bicycle || kind === KIND.escooter;
+}
+for (let k = KIND.motorcycle; k <= KIND.escooter; k++) KIND_LOOK[k]!.sprite = 1.3;
 
 // people are small dots far away
 for (let k = KIND.ped; k < KIND.ped + PED_KINDS; k++) KIND_LOOK[k]!.sprite = 1.3;

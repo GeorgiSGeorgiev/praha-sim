@@ -15,10 +15,20 @@ export const ARCH = {
   elderly: 7,
   /** Out shopping, carrying bags. */
   shopper: 8,
+  /** On a bicycle on the cycle paths, or pushing it elsewhere (cyclists.ts). */
+  cyclist: 9,
+  /** Without a home (street-life.ts): an ordinary passer-by who carries their things. */
+  homeless: 10,
+  /** On the way home from a bar at night (street-life.ts). */
+  drunk: 11,
+  /** Playing in the street (street-life.ts). */
+  busker: 12,
 } as const;
-export const ARCH_COUNT = 9;
+/** The archetypes of the hourly mix (MIX rows); the others come by their own rules. */
+const MIXED = 9;
+export const ARCH_COUNT = 13;
 
-/** Agent kind of an archetype (kinds.ts: ped kinds 20–28). */
+/** Agent kind of an archetype (kinds.ts: ped kinds 20–32). */
 export function archKind(a: number): number {
   return KIND.ped + a;
 }
@@ -27,7 +37,7 @@ export function archKind(a: number): number {
 export const POSE = { walk: 0, stand: 1, sit: 2, photo: 3 } as const;
 
 /** Walking speed (m/s). */
-export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85, 1.15];
+export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85, 1.15, 4.6, 1.0, 1.0, 1.25];
 
 /** Weight of each archetype by hour of day (estimates). */
 const MIX: number[][] = [
@@ -74,7 +84,7 @@ export const HOURLY = (() => {
   let max = 0;
   for (let h = 0; h < 24; h++) {
     let t = 0;
-    for (let a = 0; a < ARCH_COUNT; a++) t += MIX[a]![h]!;
+    for (let a = 0; a < MIXED; a++) t += MIX[a]![h]!;
     out[h] = t;
     max = Math.max(max, t);
   }
@@ -84,14 +94,14 @@ export const HOURLY = (() => {
 
 /** Cumulative archetype weights per hour, for sampling with one random number. */
 const CUM = (() => {
-  const out = new Float32Array(24 * ARCH_COUNT);
+  const out = new Float32Array(24 * MIXED);
   for (let h = 0; h < 24; h++) {
     let t = 0;
-    for (let a = 0; a < ARCH_COUNT; a++) t += MIX[a]![h]!;
+    for (let a = 0; a < MIXED; a++) t += MIX[a]![h]!;
     let c = 0;
-    for (let a = 0; a < ARCH_COUNT; a++) {
+    for (let a = 0; a < MIXED; a++) {
       c += MIX[a]![h]! / t;
-      out[h * ARCH_COUNT + a] = c;
+      out[h * MIXED + a] = c;
     }
   }
   return out;
@@ -99,10 +109,10 @@ const CUM = (() => {
 
 /** The tourist share of the mix at hour h relative to its daily peak (0–1). */
 /** The largest tourist share of the hourly mix (for touristHour). */
-const TOURIST_PEAK = Math.max(1e-6, ...Array.from({ length: 24 }, (_, h) => CUM[h * ARCH_COUNT] ?? 0));
+const TOURIST_PEAK = Math.max(1e-6, ...Array.from({ length: 24 }, (_, h) => CUM[h * MIXED] ?? 0));
 
 export function touristHour(h: number): number {
-  return (CUM[(Math.floor(h) % 24) * ARCH_COUNT] ?? 0) / TOURIST_PEAK;
+  return (CUM[(Math.floor(h) % 24) * MIXED] ?? 0) / TOURIST_PEAK;
 }
 
 /**
@@ -111,16 +121,16 @@ export function touristHour(h: number): number {
  */
 export function sampleArchAt(h: number, t: number, r1: number, r2: number): number {
   if (r1 < t * touristHour(h)) return ARCH.tourist;
-  const o = (Math.floor(h) % 24) * ARCH_COUNT;
+  const o = (Math.floor(h) % 24) * MIXED;
   const t0 = CUM[o]!;
   // the others: r2 spread over the mix above the tourist share
   return sampleArch(h, t0 + r2 * (1 - t0));
 }
 
 export function sampleArch(h: number, r: number): number {
-  const o = (Math.floor(h) % 24) * ARCH_COUNT;
-  for (let a = 0; a < ARCH_COUNT - 1; a++) if (r < CUM[o + a]!) return a;
-  return ARCH_COUNT - 1;
+  const o = (Math.floor(h) % 24) * MIXED;
+  for (let a = 0; a < MIXED - 1; a++) if (r < CUM[o + a]!) return a;
+  return MIXED - 1;
 }
 
 /** How much each spot kind draws an archetype (row: archetype, column: spot kind 0–9). */
@@ -135,6 +145,10 @@ const PULL: number[][] = [
   [0, 0.5, 1.5, 0, 0, 0.2, 1, 4, 0.5, 0],
   [0, 1, 2, 0, 0, 0.2, 3, 2, 1.5, 2],
   [0, 1.5, 8, 0, 0, 0.3, 0.5, 0.3, 2, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0.2, 0.2, 0, 0, 0, 5, 4, 1.5, 0.3],
+  [0, 1.5, 0, 0, 0, 0, 1, 0, 4, 0],
+  [0, 0.5, 0.3, 0, 0, 0, 0.5, 0, 4, 0],
 ];
 
 export function pull(a: number, kind: number): number {
@@ -156,6 +170,9 @@ export function indoor(kind: number): boolean {
 /** Pose and seconds spent at an outdoor spot (or at a random goal: kind 0), by archetype. */
 export function stayAt(a: number, kind: number, r: number): [pose: number, seconds: number] {
   if (a === ARCH.jogger) return [POSE.stand, r < 0.2 ? 10 + 20 * r : 0];
+  if (a === ARCH.homeless)
+    return kind === SPOT.bench ? [POSE.sit, 240 + 600 * r] : [POSE.stand, r < 0.5 ? 20 + 60 * r : 0];
+  if (a === ARCH.drunk) return [kind === SPOT.bench ? POSE.sit : POSE.stand, r < 0.5 ? 8 + 30 * r : 0];
   if (kind === SPOT.bench) return [POSE.sit, 60 + 240 * r];
   if (a === ARCH.tourist && (kind === SPOT.sight || r < 0.25)) return [POSE.photo, 8 + 25 * r];
   if (a === ARCH.police) return [POSE.stand, 30 + 120 * r];
@@ -165,7 +182,7 @@ export function stayAt(a: number, kind: number, r: number): [pose: number, secon
 }
 
 /** Goal radius (m): how far an archetype heads for its next goal. */
-export const REACH = [350, 450, 400, 300, 700, 300, 300, 200, 350];
+export const REACH = [350, 450, 400, 300, 700, 300, 300, 200, 350, 900, 400, 400, 400];
 
 /** How many goals a person visits before going in somewhere (or out of the window). */
-export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3, 4];
+export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3, 4, 200, 10, 2, 2];

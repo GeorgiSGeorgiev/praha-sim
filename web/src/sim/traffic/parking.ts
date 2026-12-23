@@ -146,6 +146,11 @@ export class Parking {
   }
 
   /** Lateral offset of a parked car's centre on link l (m right of the centreline). */
+  /** Parking spaces along link l. */
+  spacesOn(l: number): number {
+    return this.spStart[l + 1]! - this.spStart[l]!;
+  }
+
   kerbLat(l: number): number {
     return this.L.offset0[l]! + (this.L.lanes[l]! - 1) * LANE_W + KERB_OFFSET_M;
   }

@@ -22,7 +22,7 @@ import {
 
 /** A parked car takes the ground this far towards the road (m): the kerb, not a wall beside it. */
 const PARK_SAMPLE_M = 1.8;
-import { isPedKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
+import { isPedKind, isRiderKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
@@ -78,8 +78,9 @@ const DIP_MAX_M = 2.5;
 const CULL_MARGIN_M = 45;
 import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
 import { detailBatches, type DetailKey } from './detail-batches';
-import { ACC_DOG, ACC_PRAM, personShape } from './person-shape';
-import { pedLook } from './ped-look';
+import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
+import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook } from './ped-look';
+import { POSE_PLAY, RIDER, Riders } from './riders';
 
 /** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
 const CAR_COLORS = (() => {
@@ -139,6 +140,8 @@ export class AgentLayer {
   /** Dogs and prams of the people who have one (a small batch beside the people). */
   readonly companions: ModelBatch;
   private readonly companionCap: number;
+  /** Bicycles, motorcycles and who rides them. */
+  readonly riders: Riders;
   /** Underground vehicles in the x-ray view, see-through, drawn through the ground. */
   readonly under: ModelBatch;
   readonly points: THREE.Points;
@@ -175,6 +178,7 @@ export class AgentLayer {
       'agents-companions',
       personShape(ped.length, ped.width, true),
     );
+    this.riders = new Riders(capacity);
     const d = detailBatches(capacity);
     this.detail = d.detail;
     this.kindDetail = d.kindDetail;
@@ -241,6 +245,8 @@ export class AgentLayer {
       this.cars.mesh,
       this.peds.mesh,
       this.companions.mesh,
+      this.riders.bikes.mesh,
+      this.riders.motos.mesh,
       this.under.mesh,
       ...this.detailList.map((b) => b.mesh),
       this.points,
@@ -270,6 +276,7 @@ export class AgentLayer {
     this.under.n = 0;
     this.peds.n = 0;
     this.companions.n = 0;
+    this.riders.begin();
     for (let i = 0; i < this.detailList.length; i++) this.detailList[i]!.n = 0;
     this.walkT = (this.walkT + agentDt) % 3600;
     this.ladders.begin(agentDt);
@@ -340,28 +347,41 @@ export class AgentLayer {
         this.under.push(look, x, y, z, h, this.colors, k, 0, f);
         continue;
       }
-      if (isPedKind(k)) {
+      const rider = isRiderKind(k);
+      if (rider || isPedKind(k)) {
         const fm = f * modelShare(d, modelDist);
-        if (fm > 0.001) {
-          const a = k - KIND.ped;
-          const mask = P.mask(a, id);
+        const traffic = k >= KIND.motorcycle;
+        const a = traffic ? (k <= KIND.moped ? A_MOTO : A_CYCLIST) : k - KIND.ped;
+        if (rider) {
+          const R = this.riders;
+          R.look(s, id, k, traffic || (fl & POSE_MASK) >> POSE_SHIFT === 2, x, z, agentDt);
+          if (fm > 0.001 && this.peds.n < this.peds.capacity) {
+            R.push(k, x, y, z, h, CAR_COLORS, (id >> 2) & 7, fm, traffic ? this.signals(fl) : LIGHTS_OFF);
+            this.peds.push(RIDER, x, y, z, h, P.top(a), P.topIndex(a, id), 0, fm, P.mask(a, id));
+            this.peds.setPose(R.pose, R.crank, 0, P.trousers(a), P.trousersIndex(a, id), R.style);
+          }
+        } else if (fm > 0.001) {
+          // (a busker on the way to or from their pitch carries no guitar in the hands)
+          const plays = a === A_BUSKER && (fl & POSE_MASK) >> POSE_SHIFT === 1;
+          const mask = P.mask(a, id) & (plays ? ~0 : ~ACC_GUITAR);
           this.peds.push(look, x, y, z, h, P.top(a), P.topIndex(a, id), 0, fm, mask);
-          if (mask & (ACC_DOG | ACC_PRAM) && this.companions.n < this.companionCap)
+          if (mask & (ACC_DOG | ACC_PRAM | ACC_GUITAR) && this.companions.n < this.companionCap)
             this.companions.push(look, x, y, z, h, P.top(a), 0, 0, fm, mask);
           this.peds.setPose(
-            (sim.flags[s]! & POSE_MASK) >> POSE_SHIFT,
+            plays ? POSE_PLAY : (fl & POSE_MASK) >> POSE_SHIFT,
             (id % 97) * 0.37,
             a === 4 ? 11 : 6.5 + (id % 7) * 0.15,
             P.trousers(a),
             P.trousersIndex(a, id),
+            a === A_DRUNK ? 1 : 0,
           );
         }
         if (f - fm > 0.001) {
           pp[np * 3] = x;
           pp[np * 3 + 1] = y + look.height * 0.6;
           pp[np * 3 + 2] = z;
-          const col = P.top(k - KIND.ped);
-          const ci = P.topIndex(k - KIND.ped, id);
+          const col = P.top(a);
+          const ci = P.topIndex(a, id);
           pc[np * 3] = col[ci * 3]!;
           pc[np * 3 + 1] = col[ci * 3 + 1]!;
           pc[np * 3 + 2] = col[ci * 3 + 2]!;
@@ -389,9 +409,7 @@ export class AgentLayer {
           ? 0
           : parked
             ? LIGHTS_OFF
-            : (fl & FLAG_BLINK_L ? BLINK_L : 0) |
-              (fl & FLAG_BLINK_R ? BLINK_R : 0) |
-              ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
+            : this.signals(fl) | ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
       if (k === KIND.ladderUp) this.ladders.move(id, fl);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {
@@ -407,6 +425,7 @@ export class AgentLayer {
     this.under.commit();
     this.peds.commit();
     this.companions.commit();
+    this.riders.commit();
     let nd = 0;
     for (let i = 0; i < this.detailList.length; i++) {
       this.detailList[i]!.commit();
@@ -421,7 +440,20 @@ export class AgentLayer {
         a.needsUpdate = true;
       }
     }
-    this.drawn = this.models.n + this.transit.n + this.cars.n + this.under.n + this.peds.n + nd + np;
+    this.drawn =
+      this.models.n +
+      this.transit.n +
+      this.cars.n +
+      this.under.n +
+      this.peds.n +
+      nd +
+      np +
+      this.riders.bikes.n +
+      this.riders.motos.n;
+  }
+
+  private signals(fl: number): number {
+    return (fl & FLAG_BLINK_L ? BLINK_L : 0) | (fl & FLAG_BLINK_R ? BLINK_R : 0);
   }
 
   /** Agent ids of crashed cars hit at the back (few; the flag for it comes only at first). */
@@ -438,6 +470,7 @@ export class AgentLayer {
     this.under.dispose();
     this.peds.dispose();
     this.companions.dispose();
+    this.riders.dispose();
     for (const b of this.detailList) b.dispose();
     this.points.geometry.dispose();
     (this.points.material as THREE.Material).dispose();

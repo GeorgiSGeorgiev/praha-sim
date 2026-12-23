@@ -4,7 +4,7 @@ import { FLAG_DRAPE, FLAG_SOURCE } from '../protocol';
 import { ZONE_OUTSIDE, ZONE_VISIBLE } from '../lod-window';
 import { collectLinks, linkPoint } from '../traffic/links';
 import type { SimWorld } from '../world';
-import { archKind, GOALS, HOURLY, sampleArch, sampleArchAt, SPEED } from './archetypes';
+import { ARCH, archKind, GOALS, HOURLY, sampleArch, sampleArchAt, SPEED } from './archetypes';
 import { DOOR_EVERY_S, STREET_S, FILL_HEADROOM, PedState } from './state';
 
 export abstract class PedPopulate extends PedState {
@@ -34,6 +34,10 @@ export abstract class PedPopulate extends PedState {
       const l = this.list[k0 + j < n ? k0 + j : k0 + j - n]!;
       if (l & 1) continue; // one pass per edge
       const e = l >> 1;
+      if (this.bikes && this.bikes.count[e]! < this.bikes.target(e))
+        this.trySpawn(w, l, seeding, 0, ARCH.cyclist);
+      if (this.life && this.life.count[e]! < this.life.target(e))
+        this.trySpawn(w, l, seeding, 0, ARCH.homeless);
       const dens = this.spots!.dens[e]!;
       if (!dens) continue;
       const len = L.length[l]!;
@@ -56,7 +60,8 @@ export abstract class PedPopulate extends PedState {
   }
 
   /** One person on link l at a random point: hidden (or anywhere in the window while seeding), or at a door. */
-  protected trySpawn(w: SimWorld, l: number, seeding: boolean, flags: number): boolean {
+  protected trySpawn(w: SimWorld, l0: number, seeding: boolean, flags: number, own = -1): boolean {
+    const l = own >= 0 && w.rng.next() < 0.5 ? l0 ^ 1 : l0;
     const L = this.links!;
     const d = this.data!;
     if (!L.valid[l]) return false;
@@ -75,9 +80,12 @@ export abstract class PedPopulate extends PedState {
     const r1 = w.rng.next();
     const r2 = w.rng.next();
     const tour = d.tourist?.[e];
-    const a = tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
+    let a =
+      own >= 0 ? own : tour === undefined ? sampleArch(this.hour, r1) : sampleArchAt(this.hour, tour, r1, r2);
+    if (own < 0 && this.life) a = this.life.late(e, a, w.rng.next());
     const i = this.spawnAt(w, l, s, sign, off, flags, a);
     if (i < 0) return false;
+    if (own === ARCH.cyclist) return true;
     this.nextGoal(w, i);
     return true;
   }
@@ -107,7 +115,7 @@ export abstract class PedPopulate extends PedState {
     P.goals[i] = GOALS[a]! + 1;
     w.agents.set(slot, x, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, z, this.pt[3]!);
     if (Number.isNaN(this.pt[1]!)) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
-    this.count[e]!++;
+    this.tally(i, l, 1);
     this.counters.spawned++;
     return i;
   }

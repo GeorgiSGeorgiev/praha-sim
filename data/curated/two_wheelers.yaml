@@ -1,0 +1,248 @@
+# Two-wheelers in Prague for the traffic simulation: motorcycles, mopeds, bicycles, shared bikes, e-scooters.
+# Checked 2026-12-23. Shares are fractions (0.01 = 1 %). `estimate: true` = our assumption, not a published figure.
+# Not found in any free page that could be read: motorcycle share by season or hour, a CSD 2020 motorcycle share for Prague
+# (Prague local roads are outside that census), an hour-of-day profile of the cycle counters, a rain effect in numbers,
+# the split of cyclists between paths and carriageway, a citywide count of motorcycle parking spaces, a measured mean
+# cycling speed. The TSK yearbook PDFs (2025 and older) are too large for the reading tool, so they were not read directly.
+
+- id: tw-motorcycle-traffic-share
+  name: { cs: "Podíl motocyklů v dopravním proudu", en: "Motorcycle share of motor traffic" }
+  kind: traffic_share
+  reference_year: 2025
+  basis: "TSK yearbook 2025, section 2.3, p. 12: weekday 0-24 h vehicle mix, as quoted by a third-party page"
+  shares:
+    central_cordon: 0.020
+    outer_cordon: 0.004
+  note: "Secondary source only; the primary PDF could not be read. Check against the yearbook before relying on it. No seasonal split found."
+  sources:
+    - { url: "https://github.com/jnd-cz/prague-transport-sim/issues/864", title: "Public issue quoting the TSK yearbook 2025 traffic mix", accessed: 2026-12-23 }
+    - { url: "https://cdn.tsk-praha.cz/portal/2026/07/Rocenka-dopravy-2025.pdf", title: "TSK, Ročenka dopravy 2025 (primary; not readable here, too large)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: false
+
+- id: tw-motorcycles-registered
+  name: { cs: "Registrované motocykly v Praze", en: "Motorcycles registered in Prague" }
+  kind: fleet
+  count: { value: 110791, as_of: "start of 2026" }
+  all_vehicles_rounded: 1360000
+  note: "Registrations include company fleets and vehicles used elsewhere, so this is not the number on Prague streets."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2856503", title: "ČTK on the TSK yearbook 2025 (2026-07-30)", accessed: 2026-12-23 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/registrovanych-vozidel-v-praze-loni-opet-pribylo-jezdi-uz-jich-136-milionu/", title: "Pražský deník, registered vehicles in Prague", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: tw-motorcycle-parking
+  name: { cs: "Parkování motocyklů v zónách placeného stání", en: "Motorcycle parking in paid zones" }
+  kind: parking_rule
+  district: "Praha 6"
+  free_of_charge: true
+  dedicated_spaces: "exist, placed mainly where a car space does not fit; no count published"
+  citywide_space_count: null
+  note: "Read in the Praha 6 leaflet (undated). Applying it to other districts is an assumption."
+  sources:
+    - { url: "https://system.praha6.cz/system/file.php?File=f889_589.pdf&crc=fdb2e3f28fb3cce98e161b6ede9be988", title: "Praha 6, information on paid parking zones", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-cycling-modal-split
+  name: { cs: "Podíl cyklistů na dělbě přepravní práce", en: "Cycling share of trips" }
+  kind: modal_split
+  reference_year: 2025
+  shares: { bicycle: 0.01, walking: 0.35 }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2856503", title: "ČTK on the TSK yearbook 2025 (2026-07-30)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: tw-cycle-counters-2025
+  name: { cs: "Automatické cyklosčítače 2025", en: "Automatic cycle counters 2025" }
+  kind: counter_totals
+  reference_year: 2025
+  counters: 31
+  total_passages_rounded: 5600000
+  index_change_vs_2024: 0.004
+  busiest_month: 8
+  sites:
+    - { name: "Modřany (Vltavanů / U Kina)", annual: 578016 }
+    - { name: "Troja, Povltavská south of Trojský zámek", annual: 540656 }
+  sources:
+    - { url: "https://www.prazskypatriot.cz/scitace-v-praze-loni-napocitaly-5-6-milionu-cyklistu-podobne-jako-v-roce-2024/", title: "ČTK on TSK counter results 2025 (2026-08-25)", accessed: 2026-12-23 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/praha-kolare-neodradila-loni-jich-po-cyklostezkach-projelo-56-milionu/", title: "Pražský deník, cycle counters 2025", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: tw-cycle-counters-2024
+  name: { cs: "Cyklosčítače 2024 po místech", en: "Cycle counters 2024 by site" }
+  kind: counter_totals
+  reference_year: 2024
+  total_passages: 5367011
+  busiest_month: 7
+  sites:
+    - { name: "Modřany", annual: 591578 }
+    - { name: "Troja, Povltavská", annual: 502031 }
+    - { name: "Podolské nábřeží", annual: 431414 }
+    - { name: "Rohanské nábřeží", annual: 322794 }
+  note: "Counters have outages and closures, so site totals are not comparable year to year without correction. On Podolské nábřeží the path rose 38 % and the on-road lanes fell 31 % (roadworks); no absolute split published."
+  sources:
+    - { url: "https://mestemnakole.cz/2025/08/intenzita-cyklodopravy-v-praze-mezirocne-narostla-o-pet-procent/", title: "Městem na kole, counter results 2024", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-cycling-winter
+  name: { cs: "Pokles cyklistiky v zimě", en: "Winter drop in cycling" }
+  kind: season_factor
+  winter_months: [12, 1, 2, 3]
+  winter_to_season_ratio:
+    typical: 0.30
+    mild_winter_2019_20: 0.37
+    commuter_sites_min: 0.40
+    recreational_troja: 0.20
+  rain_factor: null
+  note: "Analysis from 2020 of daily counter data; 'season' means the warm months. Older than the current network. No rain figure found."
+  sources:
+    - { url: "https://mestemnakole.cz/2020/12/scitace-cyklistu-v-praze-hlasi-nejvetsi-narust-od-roku-2011/", title: "Městem na kole, counter analysis (2020-12-14)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-podoli-counter-first-year
+  name: { cs: "Sčítač na Podolském nábřeží, první rok", en: "Podolí embankment counter, first year" }
+  kind: daily_counts
+  period: "2018-09 to 2019-09"
+  people_per_year_rounded: 900000
+  cyclist_share: 0.42
+  people_per_day_mean: 2500
+  weekend_to_weekday_ratio: 1.0
+  peak_day: { date: 2019-05-08, people: 5705 }
+  note: "Counts pedestrians and cyclists together. The weekday/weekend similarity is for all users at this one site."
+  sources:
+    - { url: "https://ekolist.cz/cz/zpravodajstvi/zpravy/unikatni-scitac-na-podolskem-nabrezi-nameril-za-rok-fungovani-vice-nez-devet-set-tisic-chodcu-a-cyklistu", title: "Ekolist, Podolské nábřeží counter after one year", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-shared-bikes-rules
+  name: { cs: "Sdílená kola: pravidla od 2026", en: "Shared bikes: rules from 2026" }
+  kind: shared_bikes
+  operators: ["Rekola", "nextbike", "Lime"]
+  cap_2026: 9000
+  parking: "only at places designated by the city; marked spots are being added gradually"
+  wrong_parking_removal_hours_weekdays: 6
+  fleet_late_2025:
+    lime_ebikes: 1000
+    rekola_classic_min: 1000
+    nextbike_classic_min: 1000
+  citywide_parking_spot_count: null
+  note: "Fleet figures date from 2025-11-12; no newer count found. The cap is a ceiling, not the number in the streets. On 2026-12-14 the city chose Rekola, nextbike and Lime for the Lítačka ride scheme."
+  sources:
+    - { url: "https://mestemnakole.cz/2026/01/praha-sdilene-elektrokolobezky-z-ulic-zmizely-provoz-sdilenych-kol-je-prisnejsi-a-drazsi/", title: "Městem na kole, new shared mobility rules (2026-01-13)", accessed: 2026-12-23 }
+    - { url: "https://mestemnakole.cz/2025/11/lime-v-praze-reaguje-na-zakaz-kolobezek-navysuje-pocet-elektrokol-na-1000/", title: "Městem na kole, Lime fleet (2025-11-12)", accessed: 2026-12-23 }
+    - { url: "https://www.novinykraje.cz/2026/12/15/litacka-nabidne-take-jizdy-na-elektrokolech-praha-chce-rozsirit-sdilena-kola-za-centrum", title: "Noviny kraje, Lítačka shared bikes (2026-12-15)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-shared-bikes-usage
+  name: { cs: "Sdílená kola: denní rytmus výpůjček", en: "Shared bikes: daily rhythm of rentals" }
+  kind: hourly_pattern
+  period: "2021-10-11 to 2022-01-10"
+  rentals: 71777
+  peak_hours: [[7, 8], [14, 17]]
+  night_rentals_per_night: 40
+  typical_ride_minutes: 5
+  note: "Lítačka free rides only, in autumn and winter; not the whole cycling traffic. The morning window [7, 8] is our reading of 'around 7 a.m.'."
+  sources:
+    - { url: "https://pid.cz/ctvrt-roku-sdilenych-kol-s-litackou-zdarma/", title: "PID, first quarter of free shared bikes with Lítačka", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-shared-escooters
+  name: { cs: "Sdílené elektrokoloběžky", en: "Shared e-scooters" }
+  kind: shared_escooters
+  present_in_city: false
+  since: 2026-01-01
+  count: 0
+  scope: "shared scooters on city land; privately owned scooters are not affected"
+  note: "The city gives shared scooters no parking places, which ended the service. Show none as shared scooters in the present-day game."
+  sources:
+    - { url: "https://mestemnakole.cz/2026/01/praha-sdilene-elektrokolobezky-z-ulic-zmizely-provoz-sdilenych-kol-je-prisnejsi-a-drazsi/", title: "Městem na kole, shared scooters gone (2026-01-13)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: tw-escooter-law
+  name: { cs: "Elektrokoloběžka v provozu", en: "E-scooter in road traffic" }
+  kind: traffic_rule
+  bicycle_status_max_speed_kmh: 25
+  bicycle_status_max_power_kw: 1.0
+  behaves_like: bicycle
+  sidewalk_riding_allowed: false
+  note: "25 km/h is the threshold for being treated as a bicycle, not a general speed limit; the author calls the reading an interpretation of an unclear law."
+  sources:
+    - { url: "https://www.pravniprostor.cz/clanky/spravni-pravo/elektrokolobezky-v-silnicnim-provozu", title: "Právní prostor, e-scooters in road traffic (2026-04-23)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+
+- id: tw-bicycle-design
+  name: { cs: "Rozměry a rychlost jízdního kola", en: "Bicycle size and speed" }
+  kind: dimensions
+  bicycle: { length_m: 1.8, height_m: [1.0, 1.3], rider_width_m: 0.6 }
+  lane_width_one_way_m: 1.0
+  design_speed_kmh: [20, 25]
+  note: "Design values from the ministry guideline TP 179 (summary brochure), not measured traffic speeds."
+  sources:
+    - { url: "https://mestemnakole.cz/app/uploads/2021/04/TP179_strucne-predstaveni_2017-09_web_view.pdf", title: "Ministry of Transport, TP 179 short presentation (2017)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: high
+  estimate: false
+
+- id: tw-sim-assumptions
+  name: { cs: "Předpoklady simulace pro jednostopá vozidla", en: "Simulation assumptions for two-wheelers" }
+  kind: assumptions
+  speeds_kmh:
+    bicycle_city_mean: [15, 20]
+    ebike_city_mean: [18, 22]
+    escooter_private_mean: [15, 22]
+    motorcycle: "same as surrounding car traffic"
+  sizes_m:
+    motorcycle: { length: 2.1, width: 0.8 }
+    moped_scooter: { length: 1.8, width: 0.7 }
+    escooter: { length: 1.15, width: 0.45 }
+  note: "All values are our assumptions; no source gives them. The link is only the design-speed and bicycle-size reference used as an anchor."
+  sources:
+    - { url: "https://mestemnakole.cz/app/uploads/2021/04/TP179_strucne-predstaveni_2017-09_web_view.pdf", title: "Ministry of Transport, TP 179 short presentation (anchor only)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: true
+
+- id: tw-sim-shares
+  name: { cs: "Podíly jednostopých vozidel v simulaci", en: "Two-wheeler shares used by the simulation" }
+  kind: assumptions
+  # what the simulation reads (pack/cycling.py -> cycling.json `shares`)
+  values:
+    motorcycle: 0.02 # of motor traffic on a mean day (tw-motorcycle-traffic-share, inner cordon, low confidence)
+    moped: 0.3 # of those, mopeds and small scooters
+    bicycle: 0.012 # of the vehicles in a street in the riding season, at the daily peak
+    escooter: 0.15 # of those, private e-scooters
+    lane_factor: 2 # times that where a cycle lane is mapped
+    path_per_m: 0.006 # cyclists per metre of cycle path at the season's daily peak
+    stand_use: 0.45 # share of the places at a mapped stand taken in season
+    bicycle_month: [0.3, 0.3, 0.4, 0.8, 1, 1.1, 1.1, 1.1, 1, 0.8, 0.5, 0.3]
+    motorcycle_month: [0.25, 0.3, 0.6, 1.1, 1.5, 1.7, 1.7, 1.6, 1.4, 1, 0.5, 0.35]
+    bicycle_hour: [0.04, 0.02, 0.01, 0.01, 0.02, 0.08, 0.3, 0.85, 1, 0.6, 0.45, 0.45, 0.5, 0.55, 0.75, 0.9, 1, 0.95, 0.75, 0.5, 0.35, 0.25, 0.15, 0.08]
+  note: "Our estimates, anchored on the records above: the inner-cordon motorcycle share, cycling's 1 % of trips, winter cycling at about 0.30 of the season, and the morning and afternoon peaks of the counters."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2856503", title: "ČTK on the TSK yearbook 2025 (cycling share of trips; anchor only)", accessed: 2026-12-23 }
+    - { url: "https://mestemnakole.cz/2020/12/scitace-cyklistu-v-praze-hlasi-nejvetsi-narust-od-roku-2011/", title: "Městem na kole, counter analysis (season and hours; anchor only)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  estimate: true

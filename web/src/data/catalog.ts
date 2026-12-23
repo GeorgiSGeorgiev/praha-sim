@@ -35,6 +35,8 @@ export interface DataIndex {
     entrances?: string;
     portals?: string;
     garages?: string;
+    cycling?: string;
+    streetLife?: string;
     passages?: string;
   };
   attribution: string[];

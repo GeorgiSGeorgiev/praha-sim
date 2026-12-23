@@ -4,12 +4,12 @@
 // delivering there (it holds the permit); one spawned outside holds a permit with PERMIT_SHARE. A
 // lorry without one picks its turns among the links it may take (window.ts chooseNext); where none
 // is left it goes on anyway (`forcedIn`, the violations enforcement will catch, M5 part 6).
-import { ACC_NO_TRANSIT12, ACC_TRUCK35_DAY, ACC_TRUCK6 } from '../data/network';
-import { KIND } from '../kinds';
+import { ACC_NO_BIKE, ACC_NO_TRANSIT12, ACC_TRUCK35_DAY, ACC_TRUCK6 } from '../data/network';
+import { isSlowKind, KIND } from '../kinds';
 
 /** Share of barred lorries entering from outside the zones that hold a zone permit (estimate). */
 export const PERMIT_SHARE = 0.5;
-const ALWAYS = ACC_TRUCK6 | ACC_NO_TRANSIT12;
+const ALWAYS = ACC_TRUCK6 | ACC_NO_TRANSIT12 | ACC_NO_BIKE;
 
 /** Per kind: the zone bits it is barred from without a permit (by weight class). */
 export const BAN = (() => {
@@ -17,6 +17,7 @@ export const BAN = (() => {
   b[KIND.truck] = ACC_TRUCK6 | ACC_TRUCK35_DAY; // 7.5 t
   b[KIND.truck18] = ACC_TRUCK6 | ACC_TRUCK35_DAY | ACC_NO_TRANSIT12;
   b[KIND.tractor] = ACC_TRUCK6 | ACC_TRUCK35_DAY | ACC_NO_TRANSIT12;
+  b[KIND.bicycle] = b[KIND.escooter] = ACC_NO_BIKE;
   return b;
 })();
 
@@ -49,6 +50,10 @@ export class Freight {
   /** A barred lorry of `kind` (BAN) spawned in `slot` on an edge with access bits `access`; r in [0, 1). */
   admit(slot: number, kind: number, access: number, r: number): void {
     const ban = BAN[kind]!;
+    if (isSlowKind(kind)) {
+      this.permit[slot] = 0;
+      return;
+    }
     this.admitted++;
     const p = access & ban || r < PERMIT_SHARE ? 1 : 0;
     this.permit[slot] = p;

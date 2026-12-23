@@ -15,6 +15,9 @@ import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
 import { APPROACH_M, holdBefore, STEP_BACK_V } from './crossing-wait';
 import { PedSpots } from './spots';
+import { Cyclists } from './cyclists';
+import { StreetLife } from './street-life';
+import { fetchStreetLife } from '../data/street-life';
 import { ClosedWalks, HURRY } from './closed';
 import { ARCH, indoor, POSE, stayAt } from './archetypes';
 import { PedPlacing } from './placing';
@@ -48,6 +51,13 @@ export class PedSystem extends PedPlacing implements SimSystem {
     } catch (err) {
       console.warn('pedestrian data not loaded', err);
     }
+    if (w.data.streetLife)
+      try {
+        w.streetLife = await fetchStreetLife(w.data.streetLife);
+        this.hourTick = -1000;
+      } catch (err) {
+        console.warn('street life not loaded', err);
+      }
   }
 
   setData(d: PedData, budget: number): void {
@@ -126,8 +136,14 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.xsigRev = w.netRev;
     }
     if (w.tick - this.hourTick >= 50) {
-      this.hour = Math.floor(pragueParts(w.time).hours) % 24;
+      const pp = pragueParts(w.time);
+      this.hour = Math.floor(pp.hours) % 24;
       this.hourTick = w.tick;
+      if (!this.bikes && w.cycling && this.data) this.bikes = new Cyclists(this.data, this.links, w.cycling);
+      this.bikes?.setTime(pp.month, pp.hours);
+      if (!this.life && w.streetLife && this.data)
+        this.life = new StreetLife(this.data, this.links, w.streetLife);
+      this.life?.setTime(pp.month, weekday(pp.year, pp.month, pp.day), pp.hours);
     }
     this.t += dt;
     this.w = w;
@@ -149,6 +165,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     }
     if (P.live > P.cap - 8) this.thin(w);
     this.gather.tick(w, this, this.hour);
+    this.life?.tick(w, this);
     this.lap(2, t0);
   }
 
@@ -165,6 +182,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
     return t;
   }
 
+  private choose(w: SimWorld, i: number, l: number): number {
+    if (this.P!.arch[i] === ARCH.cyclist && this.bikes) return this.bikes.chooseNext(w, l);
+    return this.spots!.chooseNext(w, this.P!, i, l);
+  }
+
   /** One person for dt seconds: walking on, arriving, staying. */
   private step(w: SimWorld, i: number, dt: number): void {
     const P = this.P!;
@@ -173,16 +195,19 @@ export class PedSystem extends PedPlacing implements SimSystem {
       P.timer[i] = P.timer[i]! - dt;
       if (P.timer[i]! > 0) return;
       P.pose[i] = POSE.walk;
+      P.hears[i] = 0;
       this.nextGoal(w, i);
       return;
     }
     let l = P.link[i]!;
     P.still[i] = 0;
+    const bike = P.arch[i] === ARCH.cyclist && this.bikes !== null;
+    if (bike) this.bikes!.drive(w, P, i, dt);
     // on a walkway just shut (water, a fire): straight out of it, at a hurried walk
     const out = this.shut(l >> 1);
     let s = P.s[i]! + P.v[i]! * (out ? HURRY : 1) * dt;
     // on the goal's edge: walk to its point, turning round if it is behind
-    if (l >> 1 === P.goalEdge[i]) {
+    if (!bike && l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;
       if (target < P.s[i]! - ARRIVE_M) {
         P.link[i] = l ^= 1;
@@ -206,7 +231,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (this.toZebra[l] && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
       // (chosen a little ahead: people head for the zebra, place())
       if (P.next[i]! < 0 && out) P.next[i] = this.closed!.exit(L.to[l]!);
-      if (P.next[i]! < 0) P.next[i] = this.spots!.chooseNext(w, P, i, l);
+      if (P.next[i]! < 0) P.next[i] = this.choose(w, i, l);
       const n = P.next[i]!;
       const zebra = n >= 0 && this.data!.net.edgeCls[n >> 1] === WALK.crossing;
       // asked from the back of the group on; one who must wait walks to a place of their own in it
@@ -236,7 +261,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       s -= L.length[l]!;
       let n = P.next[i]!;
       if (n < 0 && this.shut(l >> 1)) n = this.closed!.exit(L.to[l]!);
-      if (n < 0) n = this.spots!.chooseNext(w, P, i, l);
+      if (n < 0) n = this.choose(w, i, l);
       if (n < 0) {
         s = L.length[l]!;
         P.still[i] = 1;
@@ -253,8 +278,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
       P.next[i] = -1;
       P.waitT[i] = 0;
       W.free(i);
-      this.count[l >> 1]!--;
-      this.count[n >> 1]!++;
+      this.tally(i, l, -1);
+      this.tally(i, n, 1);
       P.sign[i] = this.nearSide(i, n);
       P.link[i] = l = n;
       P.hint[i] = 0;
@@ -359,10 +384,16 @@ export class PedSystem extends PedPlacing implements SimSystem {
       wentIndoors: this.closed?.indoors ?? 0,
       evacuees: this.gather.evacuees,
       onlookers: this.gather.onlookers,
+      listened: this.life?.listened ?? 0,
       leftEvents: this.gather.left,
       floodCrews: this.gather.crews,
       floodLeavers: this.gather.leavers,
       ...this.counters,
     };
   }
+}
+
+/** 0 Sunday … 6 Saturday. */
+function weekday(y: number, m: number, d: number): number {
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }

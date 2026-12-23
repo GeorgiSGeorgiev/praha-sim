@@ -15,7 +15,7 @@ import { senses } from './sense';
 import { SWING, SWING_CAR } from './ways';
 import { WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
-import { isUnitKind, KIND, KIND_LOOK } from '../kinds';
+import { isSlowKind, isUnitKind, KIND, KIND_LOOK } from '../kinds';
 
 /** An articulated lorry's tractor: its middle is this far behind its front (the lane length is the whole combination). */
 const TRACTOR_HALF = KIND_LOOK[KIND.tractor]!.length / 2;
@@ -124,7 +124,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         ? stands
         : toSpace < PARK_EASE_M
           ? c.parking!.kerbLat(l)
-          : path.laneLat(l, V.lane[i]!, V.s[i]!) + (shifted ? V.shift[i]! : 0);
+          : path.laneLat(l, V.lane[i]!, V.s[i]!) +
+            (shifted ? V.shift[i]! : 0) +
+            (isSlowKind(V.kind[i]!) && c.win.two ? c.win.two.offset(l, V.lane[i]!, c.parking) : 0);
     const dl = target - V.lat[i]!;
     // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the

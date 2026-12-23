@@ -90,6 +90,10 @@ export interface SimDataUrls {
   flood?: string;
   /** M6: city events' closures and venues (pack/sim_events.py). */
   cityEvents?: string;
+  /** Cycle paths, lanes and stands (pack/cycling.py). */
+  cycling?: string;
+  /** Buskers, late drinkers, people without a home (pack/street_life.py). */
+  streetLife?: string;
 }
 
 /**

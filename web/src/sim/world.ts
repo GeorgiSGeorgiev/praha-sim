@@ -10,6 +10,8 @@ import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
 import type { Buildings } from './buildings';
+import type { CyclingData } from './data/cycling';
+import type { StreetLifeData } from './data/street-life';
 import type { Signals } from './traffic/signals';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
@@ -40,6 +42,10 @@ export interface SimWorld {
    * direction's lanes to out[2], out[3]; false when none (set by traffic: events snap to a street).
    */
   nearestRoad: ((x: number, z: number, r: number, out: Float64Array) => boolean) | null;
+  /** Where bicycles ride and stand, once loaded (traffic loads it, people on bicycles read it). */
+  cycling: CyclingData | null;
+  /** Buskers, late drinkers and people without a home, once loaded (peds/street-life.ts). */
+  streetLife: StreetLifeData | null;
   /** Bumped when the road network is rebuilt (editor road edits): caches built on it start over. */
   netRev: number;
   readonly budget: SimBudget;
@@ -84,6 +90,8 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     buildings: null,
     signals: null,
     nearestRoad: null,
+    cycling: null,
+    streetLife: null,
     netRev: 0,
     budget,
     data,

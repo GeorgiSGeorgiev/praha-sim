@@ -7,6 +7,8 @@ import { fetchBinary } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
 import { Mix } from './mix';
+import { TwoWheel, TwoWheelMix } from './two-wheel';
+import { type CyclingData, fetchCycling } from '../data/cycling';
 import { ReplacementBuses } from './replace';
 import { Corridor } from './corridor';
 import { fetchLogistics } from '../data/logistics';
@@ -98,12 +100,20 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       try {
         this.logistics = await fetchLogistics(w.data.logistics);
         if (this.window) this.window.mix = new Mix(this.logistics);
+        this.setCycling(this.cycling);
         this.response?.setData(this.logistics);
         w.flood.metro = this.logistics.emergency.metro ?? [];
         w.flood.rev++;
         this.hourTick = -1000;
       } catch (err) {
         console.warn('logistics data not loaded (default mix)', err);
+      }
+    }
+    if (w.data.cycling) {
+      try {
+        this.setCycling((w.cycling = await fetchCycling(w.data.cycling)));
+      } catch (err) {
+        console.warn('cycling data not loaded (no two-wheelers)', err);
       }
     }
   }
@@ -130,6 +140,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.path = new TurnPath(net, links, this.junctions);
     this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
     this.window.mix = new Mix(this.logistics);
+    this.setCycling(this.cycling);
     this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
     this.parkedFlood = this.parking ? new ParkedFlood(links, this.parking) : null;
@@ -149,6 +160,16 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.sctx = null;
     this.keptClear = false;
     this.zebrasClear = false;
+  }
+
+  private cycling: CyclingData | null = null;
+  /** Two-wheelers join the traffic with cycling.json (two-wheel.ts). */
+  setCycling(d: CyclingData | null): void {
+    this.cycling = d;
+    if (!d || !this.window || !this.net || !this.links) return;
+    this.window.two = new TwoWheel(this.net, this.links, d);
+    this.window.mix.two = new TwoWheelMix(d);
+    this.hourTick = -1000;
   }
 
   tick(w: SimWorld, dt: number): void {

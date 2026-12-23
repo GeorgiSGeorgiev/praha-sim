@@ -82,6 +82,8 @@ export class Agents {
         fire: abs(g.fire),
         flood: abs(g.flood),
         cityEvents: abs(g.cityEvents),
+        cycling: abs(g.cycling),
+        streetLife: abs(g.streetLife),
       },
       time,
       speed,

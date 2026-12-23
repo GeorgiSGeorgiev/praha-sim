@@ -10,7 +10,7 @@ import { follow } from './walkers';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
 import { APPROACH_M, zebraLat } from './crossing-wait';
-import { ARCH_COUNT, POSE } from './archetypes';
+import { ARCH, ARCH_COUNT, POSE } from './archetypes';
 import { PedPopulate } from './populate';
 import { BLOCK_MAX_S, BLOCK_TICKS } from './state';
 
@@ -61,7 +61,7 @@ export class PedPlacing extends PedPopulate {
       if (half && (i & rm) !== odd) continue;
       // standing where they are drawn and nobody asks them to move: looked at every 4th tick (a third of
       // the people in view stand: at stops, crossings, shop windows)
-      const onFoot = P.pose[i] === POSE.walk;
+      const onFoot = P.pose[i] === POSE.walk || P.arch[i] === ARCH.cyclist;
       const stands = P.still[i]! | (onFoot ? 0 : 1);
       if (!half && stands && P.settled[i] && ((i + w.tick) & 3) !== 0) {
         const nudged = w.agents.nudge[P.slot[i]!]!;
@@ -70,7 +70,8 @@ export class PedPlacing extends PedPopulate {
       const dt = half ? w.dt * rate : w.dt;
       const l = P.link[i]!;
       const e = l >> 1;
-      const lat = this.lateral(w, i, l);
+      let lat = this.lateral(w, i, l);
+      if (P.arch[i] === ARCH.drunk && this.life && !stands) lat += this.life.sway(i, this.t);
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
       if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt);
@@ -98,7 +99,7 @@ export class PedPlacing extends PedPopulate {
       const moving = follow(P, i, pt, dt);
       P.settled[i] = stands && !moving && P.asideX[i] === 0 && P.asideZ[i] === 0 ? 1 : 0;
       // standing people face across the walkway now and then (shop windows, a view)
-      const h = onFoot ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
+      const h = onFoot ? P.dispH[i]! : this.faces(i, pt[3]!);
       w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
       const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
@@ -109,6 +110,16 @@ export class PedPlacing extends PedPopulate {
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
       P.far[i] = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
     }
+  }
+
+  /** Which way someone standing turns: to the music, a busker to the middle of the way. */
+  private faces(i: number, along: number): number {
+    const P = this.P!;
+    const b = P.hears[i]! - 1;
+    if (b >= 0) return Math.atan2(P.dispZ[b]! - P.dispZ[i]!, P.dispX[b]! - P.dispX[i]!);
+    // (spawned on the right-hand side of the link)
+    if (P.arch[i] === ARCH.busker) return along - (Math.PI / 2) * Math.sign(P.off[i]! || 1);
+    return along + P.sign[i]! * 1.2;
   }
 
   /**

@@ -4,7 +4,7 @@
 // the next one (advance.ts).
 import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
-import { isUnitKind } from '../kinds';
+import { isSlowKind, isUnitKind } from '../kinds';
 import { advance, toTurnLane } from './advance';
 import { ETA_MIN_V, leaderControl, MAX_WAIT_S, type Lead } from './control';
 import type { EntryCtx } from './entry';
@@ -30,6 +30,7 @@ import {
 } from './vehicles';
 import { carLane0, type TrafficWindow } from './window';
 import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V, flushed } from './corridor';
+import { passes, TOP_SPEED } from './two-wheel';
 
 /** A blue-light vehicle drives up to this factor over the limit, and at most BLUE_MAX_V (m/s; rules). */
 /** A vehicle leaving a junction faster than this (m/s) keeps its movement reserved until its rear is out. */
@@ -193,7 +194,7 @@ export class Stepper {
       ) {
         if (V.next[i]! >= 0) {
           if (c.L.lanes[l]! > 1) toTurnLane(c, i, l, V.next[i]!, overallTurn(c.entry, w, i, l));
-        } else if (((i + w.tick) & 7) === 0)
+        } else if (((i + w.tick) & 7) === 0 && !isSlowKind(V.kind[i]!))
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
       }
       // standing behind a held vehicle (a crash, a stopped lorry) in its lane: step round it into the
@@ -217,6 +218,8 @@ export class Stepper {
       let r1 = r + 1;
       if (V.over[i]) r1 = laneEnd;
       else if (V.blue[i]) while (r1 < laneEnd && aside(V, o[r1]!, w.tick)) r1++;
+      // (a rider in the cycle lane beside the cars, and the cars beside the rider: two-wheel.ts)
+      else while (r1 < laneEnd && passes(V, i, o[r1]!)) r1++;
       if (r1 < laneEnd) {
         const j = o[r1]!;
         gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
@@ -297,7 +300,7 @@ export class Stepper {
       }
       V.why[i] = why;
       V.whySlot[i] = ws;
-      let v0 = L.speed[l]! * V.v0f[i]!;
+      let v0 = Math.min(L.speed[l]!, TOP_SPEED[V.kind[i]!]!) * V.v0f[i]!;
       if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V);
       else if (V.esc[i]) v0 = Math.min(v0, ESCAPE_V);
       // making way for one: slow to a crawl (gently: no harder than about 1.3 m/s²)

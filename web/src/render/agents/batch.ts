@@ -130,6 +130,64 @@ if (pose < 0.5) {
     transformed.z += sd * d * (0.35 + 0.3 * sin(ph + aPose.y));
   }
   transformed.y += 0.045 * max(sin(ph * 0.5), 0.0) * step(0.4, sin(uTime * 0.31 + aPose.y * 7.0));
+} else if (pose > 10.5) {
+  // playing the guitar: the left hand on the neck, the right one strumming, a foot tapping
+  float d = clamp((0.81 - transformed.y) / 0.38, 0.0, 1.0);
+  float ph = uTime * 5.5 + aPose.y;
+  if (part > 2.5 && part < 3.5)
+    transformed += vec3(d * 0.5, d * 0.27, -d * 0.35 * smoothstep(0.3, 1.0, d) + 0.35 * d * (1.0 - d));
+  if (part > 3.5 && part < 4.5) transformed += vec3(d * 0.62, d * (0.17 + 0.035 * sin(ph)), -d * 0.42);
+  if (part > 4.5 && part < 5.5) transformed.z += 0.02 * sin(ph * 0.25);
+  if (part > 0.5 && part < 1.5) transformed.y += 0.012 * max(sin(ph * 0.5), 0.0) * step(transformed.y, 0.1);
+} else if (pose > 8.5) {
+  // on two wheels (riders.ts): 9 walks beside it, 10 rides; metres from the vehicle's middle at the ground
+  float on = pose - 9.0;
+  float st = aPose.z;
+  float sd = part < 0.5 || part > 4.5 ? 0.0 : (part < 1.5 || (part > 2.5 && part < 3.5) ? 1.0 : -1.0);
+  float sw = sin(aPose.y);
+  vec3 p = vec3(transformed.x * 0.45, transformed.y * 1.72, transformed.z * 0.5);
+  vec3 walk = p;
+  if (leg) walk.x += sw * sd * (0.82 - p.y) * 0.45;
+  // the right hand holds the bar, the left arm swings
+  if (arm) {
+    float a = clamp((1.4 - p.y) / 0.64, 0.0, 1.0);
+    if (part > 3.5) walk = mix(p, vec3(0.42, 1.02, 0.28) + vec3(p.x, 0.0, p.z - 0.25), a);
+    else walk.x -= sw * (1.4 - p.y) * 0.4;
+  }
+  walk.z -= 0.42;
+  walk.x -= 0.1;
+  vec2 hip = st < 0.5 ? vec2(-0.24, 0.93) : st < 1.5 ? vec2(-0.28, 0.84) : st < 2.5 ? vec2(-0.42, 0.84) : vec2(-0.1, 1.0);
+  vec2 foot = st < 0.5 ? vec2(-0.08 + 0.17 * cos(aPose.y) * sd, 0.3 + 0.17 * sin(aPose.y) * sd)
+    : st < 1.5 ? vec2(-0.12, 0.3) : st < 2.5 ? vec2(0.12, 0.34) : vec2(-0.1 + 0.13 * sd, 0.18);
+  vec2 hand = st < 0.5 ? vec2(0.32, 1.03) : st < 1.5 ? vec2(0.38, 1.0) : st < 2.5 ? vec2(0.38, 1.07) : vec2(0.33, 1.1);
+  float lean = st < 0.5 ? 0.42 : st < 1.5 ? 0.3 : st < 2.5 ? 0.08 : 0.04;
+  vec3 ride = p;
+  if (leg) {
+    float d = clamp((0.82 - p.y) / 0.82, 0.0, 1.0);
+    vec2 mid = 0.5 * (hip + foot);
+    vec2 along = foot - hip;
+    float len = max(length(along), 0.01);
+    float bend = sqrt(max(0.1849 - 0.25 * len * len, 0.0));
+    vec2 knee = mid + vec2(-along.y, along.x) / len * bend;
+    vec2 q = d < 0.5 ? mix(hip, knee, d * 2.0) : mix(knee, foot, d * 2.0 - 1.0);
+    ride.xy = q + vec2(p.x * 0.9, 0.0);
+    ride.z = p.z * (st > 0.5 && st < 1.5 ? 1.5 : 1.0);
+  } else {
+    float up = p.y - 0.82;
+    ride.x = p.x + hip.x + up * lean;
+    ride.y = hip.y + up * (1.0 - 0.4 * lean * lean);
+    if (part > 4.5) ride.y -= 0.02;
+    if (arm) {
+      float a = clamp((1.4 - p.y) / 0.64, 0.0, 1.0);
+      vec3 sh = vec3(hip.x + 0.58 * lean, hip.y + 0.58 * (1.0 - 0.4 * lean * lean), -sd * 0.23);
+      vec3 hd = vec3(hand, -sd * 0.25);
+      vec3 el = mix(sh, hd, 0.5) - vec3(0.02, 0.09, sd * 0.05);
+      vec3 q = a < 0.5 ? mix(sh, el, a * 2.0) : mix(el, hd, a * 2.0 - 1.0);
+      ride = q + vec3(p.x * 0.9, 0.0, p.z + sd * 0.25);
+    }
+  }
+  p = mix(walk, ride, on);
+  transformed = vec3(p.x / 0.45, p.y / 1.72, p.z / 0.5);
 } else if (pose > 7.5) {
   // holding something up in the right hand (fx/crowd-layer.ts: a flag, a sign)
   if (part > 3.5 && part < 4.5) transformed.y += max(0.81 - transformed.y, 0.0) * 1.9;
@@ -150,6 +208,12 @@ if (pose < 0.5) {
     transformed.x += b * bend * 2.2;
     transformed.y -= b * bend * 0.35;
   }
+}
+// (aPose.z beside a two-wheeler is its kind) after a drink: a slow lean from side to side while walking
+if (pose < 1.5 && aPose.z > 0.5) {
+  float lean = 0.13 * sin(uTime * 1.1 + aPose.y) + 0.05 * sin(uTime * 0.43 + aPose.y * 3.0);
+  transformed.z += lean * transformed.y * transformed.y;
+  transformed.x += 0.12 * transformed.y * transformed.y;
 }
 // trousers (vertex shade 0.6, no fixed colour) take the second colour
 vCol2 = color.r < 0.65 && aFixed.w < 0.5 ? aCol2 : vec3(-1.0);
@@ -204,7 +268,12 @@ export class ModelBatch {
   readonly uTime = { value: 0 };
   n = 0;
 
-  constructor(capacity: number, name: string, geo: THREE.BufferGeometry, opts: BatchOptions = {}) {
+  constructor(
+    readonly capacity: number,
+    name: string,
+    geo: THREE.BufferGeometry,
+    opts: BatchOptions = {},
+  ) {
     const { xray = false, poses = false } = opts;
     ensureAttrs(geo);
     this.range = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
@@ -305,7 +374,7 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
         .replace(
           '#include <emissivemap_fragment>',
           // head and tail lamps (aFixed weight 2, geo-builder.ts lamp) light up at night (user, 2026-12-04)
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6 * (1.0 - blinkOn);\ntotalEmissiveRadiance += vec3(1.0, 0.45, 0.02) * blinkOn * (2.0 + uNight);',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * uNight * vLit * 1.6 * (1.0 - blinkOn);\ntotalEmissiveRadiance += vec3(1.0, 0.45, 0.02) * blinkOn * (2.0 + uNight);\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.7, 0.4) * 0.3 * uNight;',
         );
     };
     mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;
@@ -377,14 +446,14 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
   }
 
   /** Pose of the person just pushed: pose id, cycle offset, cycle rate, and the trousers colour. */
-  setPose(pose: number, offset: number, rate: number, colors: Float32Array, k: number): void {
+  setPose(pose: number, offset: number, rate: number, colors: Float32Array, k: number, style = 0): void {
     const p = this.pz;
     const c2 = this.c2;
     if (!p || !c2) return;
     const o = (this.n - 1) * 4;
     p[o] = pose;
     p[o + 1] = offset;
-    p[o + 2] = 0;
+    p[o + 2] = style;
     p[o + 3] = rate;
     const c = (this.n - 1) * 3;
     c2[c] = colors[k * 3]!;

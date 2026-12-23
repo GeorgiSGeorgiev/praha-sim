@@ -13,6 +13,10 @@ export const ACC_BRIEFCASE = 16;
 export const ACC_CAMERA = 32;
 export const ACC_HAT = 64;
 export const ACC_CAP = 128;
+/** A rider's helmet. */
+export const ACC_HELMET = 256;
+/** A guitar held before the body, and its open case on the ground. */
+export const ACC_GUITAR = 512;
 
 const SKIN = fixed(0xc9977c);
 const HAIR = fixed(0x3a2a20);
@@ -103,12 +107,28 @@ function companions(b: GeoBuilder): void {
   b.box(0.35, 1.05, 0.3, 0.8, -0.27, 0.27);
   b.box(0.3, 0.55, 0.8, 1.02, -0.27, 0.27); // hood
   b.set(1, fixed(0x101010), ACC_PRAM, 7);
-  b.wheel(0.42, 0.12, 0.12, -0.3, -0.25, 6);
-  b.wheel(0.42, 0.12, 0.12, 0.25, 0.3, 6);
-  b.wheel(0.98, 0.12, 0.12, -0.3, -0.25, 6);
-  b.wheel(0.98, 0.12, 0.12, 0.25, 0.3, 6);
+  b.wheel(0.42, 0.12, 0.12, -0.3, -0.25, 5);
+  b.wheel(0.42, 0.12, 0.12, 0.25, 0.3, 5);
+  b.wheel(0.98, 0.12, 0.12, -0.3, -0.25, 5);
+  b.wheel(0.98, 0.12, 0.12, 0.25, 0.3, 5);
   b.beam([0.35, 0.8, -0.22], [0.12, 1.0, -0.22], 0.03);
   b.beam([0.35, 0.8, 0.22], [0.12, 1.0, 0.22], 0.03);
+  // guitar (body on the right hip, neck to the left hand) and its case, open for coins
+  b.set(1, fixed(0xa8672f), ACC_GUITAR, 0);
+  b.prism(
+    [
+      [0.16, 0.86],
+      [0.26, 0.86],
+      [0.26, 1.18],
+      [0.16, 1.18],
+    ],
+    -0.06,
+    0.24,
+  );
+  b.set(1, fixed(0x2a1c12), ACC_GUITAR, 0);
+  b.beam([0.23, 1.04, -0.05], [0.24, 1.24, -0.52], 0.045);
+  b.set(1, fixed(0x4a1c26), ACC_GUITAR, 0);
+  b.box(0.75, 1.05, 0, 0.09, -0.5, 0.5);
   b.optional = 0;
 }
 
@@ -157,7 +177,7 @@ function carried(b: GeoBuilder): void {
       [0.55, 1.68],
       [0.5, 1.78],
     ],
-    6,
+    5,
   );
   b.set(1, CAP, ACC_CAP, 5); // police cap
   b.lathe(
@@ -170,7 +190,20 @@ function carried(b: GeoBuilder): void {
       [1.1, 1.74],
       [1.05, 1.77],
     ],
-    6,
+    5,
   );
   b.box(0.08, 0.17, 1.64, 1.66, -0.08, 0.08); // visor
+  b.set(1, fixed(0x2a2d33), ACC_HELMET, 5);
+  b.lathe(
+    0,
+    0,
+    0.135,
+    0.125,
+    [
+      [0.92, 1.54],
+      [1, 1.68],
+      [0.55, 1.79],
+    ],
+    5,
+  );
 }

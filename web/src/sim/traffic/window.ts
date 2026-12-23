@@ -23,6 +23,7 @@ import { collectLinks, LANE_W, linkPoint, linkXZ, segLevel, type Links } from '.
 import type { Vehicles } from './vehicles';
 import { nearestLink } from './query';
 import { Mix } from './mix';
+import { TOP_SPEED, type TwoWheel } from './two-wheel';
 import { carLane0 } from './lanes0';
 import { thinHidden } from './thin';
 import type { Routes } from './routes';
@@ -71,6 +72,8 @@ export class TrafficWindow {
   private turn = 0;
   /** Vehicle kinds by hour (traffic/index.ts sets the logistics data and the hour). */
   mix = new Mix();
+  /** Cycle lanes and where bicycles may ride (two-wheel.ts; null until cycling.json is loaded). */
+  two: TwoWheel | null = null;
   /** Routes of vehicles driving to a scene (scenes.ts), null until the first dispatch. */
   routes: Routes | null = null;
   /** Lorry permits for the truck zones (made with the first vehicle). */
@@ -300,7 +303,13 @@ export class TrafficWindow {
       F.washers++;
       return KIND.washer;
     }
-    return this.mix.pick(w.rng.next(), this.demand.heavyShare(l));
+    const T = this.two;
+    return this.mix.pick(
+      w.rng.next(),
+      this.demand.heavyShare(l),
+      T !== null && T.rideable(l),
+      T !== null && T.lane[l] === 1,
+    );
   }
 
   /** One vehicle on (l, lane) at a random point in the buffer with room in front and behind; false if none. */
@@ -342,6 +351,7 @@ export class TrafficWindow {
       const v = Math.min(
         equilibriumSpeed(spacing, vlen, L.speed[l]!),
         Math.sqrt(2 * IDM.b * (len - s - IDM.s0)),
+        TOP_SPEED[kind]!,
       );
       // every seeding spawn dissolves in: the window the sim seeds by can lag the camera after a fly-to, and an
       // unfaded spawn there popped in once its first frame was drawn on the ground (e2e pan test, 2026-12-09)

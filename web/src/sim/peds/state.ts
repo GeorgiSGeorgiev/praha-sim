@@ -7,6 +7,9 @@ import type { Walkers } from './walkers';
 import type { Waiting } from './waiting';
 import type { CrossingSignals } from './crossing-signals';
 import type { PedSpots } from './spots';
+import type { Cyclists } from './cyclists';
+import type { StreetLife } from './street-life';
+import { ARCH } from './archetypes';
 
 /** Seconds between door spawns on one edge (in view). */
 export const DOOR_EVERY_S = 15;
@@ -35,6 +38,10 @@ export abstract class PedState {
   protected t = 0;
   protected seed = 0;
   spots: PedSpots | null = null;
+  /** People on bicycles (cyclists.ts; null until cycling.json is loaded). */
+  bikes: Cyclists | null = null;
+  /** Buskers, late drinkers, people without a home (street-life.ts; null until streetLife.json is loaded). */
+  life: StreetLife | null = null;
   /** People per edge now (both directions). */
   protected count = new Int32Array(0);
   protected lastDoor = new Float32Array(0);
@@ -82,9 +89,18 @@ export abstract class PedState {
     return n & 1 ? -edgeSide : edgeSide;
   }
 
+  /** Person i is on link l now (on = 1), or no longer (-1): cyclists and people
+   * without a home are counted apart (they do not take the place of anybody else). */
+  protected tally(i: number, l: number, on: number): void {
+    const a = this.P!.arch[i];
+    if (a === ARCH.cyclist && this.bikes) this.bikes.count[l >> 1]! += on;
+    else if (a === ARCH.homeless && this.life) this.life.count[l >> 1]! += on;
+    else this.count[l >> 1]! += on;
+  }
+
   protected remove(w: SimWorld, i: number, fade: boolean): void {
     const P = this.P!;
-    this.count[P.link[i]! >> 1]!--;
+    this.tally(i, P.link[i]!, -1);
     this.waiting!.free(i);
     w.agents.despawn(P.slot[i]!, fade);
     P.remove(i);

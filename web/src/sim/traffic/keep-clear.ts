@@ -251,6 +251,7 @@ export function besideTrack(
 ): boolean {
   let best = r;
   let found = false;
+  const cos2 = ALONG_COS * ALONG_COS;
   const hx = Math.cos(h);
   const hz = Math.sin(h);
   for (let dc = -1; dc <= 1; dc++)
@@ -260,12 +261,14 @@ export function besideTrack(
       for (const i of list) {
         const sx = d.sx[i + 1]! - d.sx[i]!;
         const sz = d.sz[i + 1]! - d.sz[i]!;
-        const l = Math.hypot(sx, sz);
-        if (l < 1e-6 || Math.abs(sx * hx + sz * hz) < ALONG_COS * l) continue;
         const ex = x - d.sx[i]!;
         const ez = z - d.sz[i]!;
-        const u = (ex * sx + ez * sz) / (l * l);
-        if (u < -0.05 || u > 1.05) continue;
+        const l2 = sx * sx + sz * sz;
+        const c = sx * hx + sz * hz;
+        if (l2 < 1e-12 || c * c < cos2 * l2) continue;
+        const u = ex * sx + ez * sz;
+        if (u < -0.05 * l2 || u > 1.05 * l2) continue;
+        const l = Math.sqrt(l2);
         const across = (sx * ez - sz * ex) / l; // + right of the track
         if (Math.abs(across) >= best) continue;
         best = Math.abs(across);

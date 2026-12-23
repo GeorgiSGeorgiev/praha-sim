@@ -36,6 +36,8 @@ describe('turn signals', () => {
       const J = traffic.junctionData!;
       for (let i = 0; i < V.n; i++) {
         if (!V.alive[i]) continue;
+        // (the lamps are set every other tick, rarer out of view: a turn chosen in between shows then)
+        if ((i & 1) !== (w.tick & 1) || V.far[i]) continue;
         const f = w.agents.flags[V.slot[i]!]!;
         expect(f & FLAG_BLINK_L && f & FLAG_BLINK_R).toBeFalsy();
         const l = V.link[i]!;

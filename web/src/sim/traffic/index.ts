@@ -249,16 +249,28 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       P.drop(w);
     }
     if (dt > 0) {
-      // the window sorted after this tick's moves; only its spawns since need a new order
-      if (V.added) V.sort(this.links!);
       P.depart(w, this.hour, dt, this.launch);
       this.parkedFlood?.tick(w, P, this.closed!, this.stepper!.t, this.launch);
     }
   }
 
   /** A parked car in space k on link l pulls out into the kerb lane (pull-out.ts). */
-  private readonly launch = (k: number, l: number, slot: number): boolean =>
-    pullOut(this.world!, this.net!, this.links!, this.veh!, this.parking!, this.window!, this.pt, k, l, slot);
+  private readonly launch = (k: number, l: number, slot: number): boolean => {
+    // the window sorted after this tick's moves; only what was added since needs a new order
+    if (this.veh!.added) this.veh!.sort(this.links!);
+    return pullOut(
+      this.world!,
+      this.net!,
+      this.links!,
+      this.veh!,
+      this.parking!,
+      this.window!,
+      this.pt,
+      k,
+      l,
+      slot,
+    );
+  };
 
   /** A car in a ring looks for a way out (escape.ts). */
   private readonly askOut = (i: number): boolean => this.corridor!.escape.ask(this.veh!, i);

@@ -32,7 +32,7 @@ import {
 } from './traffic/vehicles';
 import type { SimSystem, SimWorld } from './world';
 
-const SAMPLE_TICKS = 5;
+const SAMPLE_TICKS = 10;
 const SIDEWAYS_V = 2;
 const SIDEWAYS_COS = Math.cos((35 * Math.PI) / 180);
 /** Faster than this between two samples (m/s) is a jump (a vehicle put somewhere else), not driving. */

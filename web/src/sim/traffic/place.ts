@@ -88,6 +88,9 @@ function noteInside(w: SimWorld, V: Vehicles, i: number, pt: Float64Array, cause
   ]);
 }
 
+/** (Math.hypot guards against overflow and is several times slower.) */
+const dist = (dx: number, dz: number): number => Math.sqrt(dx * dx + dz * dz);
+
 export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
   const net = c.net;
   const V = c.veh;
@@ -264,7 +267,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     }
     // heading: the path's tangent, turned towards a lane change, at most as fast as the distance
     // actually moved allows (steerHeading)
-    const moved = placed ? Math.hypot(pt[0]! - px, pt[2]! - pz) : adv;
+    const moved = placed ? dist(pt[0]! - px, pt[2]! - pz) : adv;
     V.heading[i] = steerHeading(V.heading[i]!, pt[3]!, shift, Math.min(moved, adv + 0.5), ease);
     // never into a unit's body (unit-guard.ts): straight on without the step across, or not at all
     if (placed && (V.over[i] || isUnitKind(V.kind[i]!)) && intoUnit(w, V, i, pt[0]!, pt[2]!, V.heading[i]!)) {

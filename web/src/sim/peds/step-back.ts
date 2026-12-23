@@ -33,6 +33,8 @@ export function stepBack(
   const slot = P.slot[i]!;
   const nudge = w.agents.nudge[slot]!;
   const nudged = nudge > 0 && w.tick - nudge <= NUDGE_TICKS;
+  // nobody in the way and no offset left: nothing to do (nearly everyone, nearly always)
+  if (!nudged && P.asideX[i] === 0 && P.asideZ[i] === 0) return;
   let tx = 0;
   let tz = 0;
   const v = w.agents.nudgeBy[slot]!;
@@ -61,7 +63,7 @@ export function stepBack(
       tx += -hz * side * need;
       tz += hx * side * need;
     }
-    const m = Math.hypot(tx, tz);
+    const m = Math.sqrt(tx * tx + tz * tz);
     if (m > MAX_ASIDE_M) {
       tx *= MAX_ASIDE_M / m;
       tz *= MAX_ASIDE_M / m;
@@ -69,7 +71,7 @@ export function stepBack(
   }
   const dx = tx - P.asideX[i]!;
   const dz = tz - P.asideZ[i]!;
-  const d = Math.hypot(dx, dz);
+  const d = Math.sqrt(dx * dx + dz * dz);
   const step = STEP_MPS * w.dt;
   if (d > step) {
     P.asideX[i] = P.asideX[i]! + (dx * step) / d;

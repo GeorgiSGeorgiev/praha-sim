@@ -15,6 +15,8 @@ const LEVELS = 2;
 /** Coarse grid of where transit bodies are (transitAround): cell size (m) and hash size. */
 const COARSE = 32;
 const COARSE_BUCKETS = 4096;
+/** A vehicle's middle may lie this much farther beside a corridor than its width reaches (a lorry across it, m). */
+const CORRIDOR_PAD_M = 3;
 /** No transit section is longer than twice this (m; unit test). */
 export const TRANSIT_HALF_MAX_M = 14;
 /** Two agents with known heights this far apart are on different structures (a deck over a deck). */
@@ -23,6 +25,13 @@ const APART_DY_M = 4;
 const ONE_LINE_COS = 0.95;
 
 const isPed = isPedKind;
+/** Half length and width per kind (kinds.ts looks): read for every agent every tick. */
+const HALF_LEN = Float32Array.from({ length: 256 }, (_, k) => kindLook(k).length / 2);
+const HALF_WID = Float32Array.from({ length: 256 }, (_, k) => kindLook(k).width / 2);
+/** Chain class per kind: 0 vehicles, 1 transit, 2 people. */
+const CHAIN_CLS = Uint8Array.from({ length: 256 }, (_, k) => (isPed(k) ? 2 : isTransit(k) ? 1 : 0));
+/** Signal heads: their poles stand on the kerb. */
+const IS_SIGNAL = Uint8Array.from({ length: 256 }, (_, k) => (isSignalKind(k) ? 1 : 0));
 
 /** True for transit kinds (bus … ferry, including section kinds 40–59). */
 export function isTransit(kind: number): boolean {
@@ -83,7 +92,7 @@ export class Obstacles {
       const x = A.pos[s * 4]!;
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
-      if (isSignalKind(A.kind[s]!)) continue; // a signal pole stands on the kerb
+      if (IS_SIGNAL[A.kind[s]!]) continue; // a signal pole stands on the kerb
       this.link(s);
     }
   }
@@ -91,7 +100,7 @@ export class Obstacles {
   private chain(s: number): number {
     const A = this.pool;
     const k = A.kind[s]!;
-    const cls = isPed(k) ? 2 : isTransit(k) ? 1 : 0;
+    const cls = CHAIN_CLS[k]!;
     const lvl = Math.min(A.level[s]!, LEVELS - 1);
     const x = A.pos[s * 4]!;
     const z = A.pos[s * 4 + 2]!;
@@ -99,9 +108,9 @@ export class Obstacles {
   }
 
   private link(s: number): void {
-    const look = kindLook(this.pool.kind[s]!);
-    this.half[s] = look.length / 2;
-    this.halfW[s] = look.width / 2;
+    const k = this.pool.kind[s]!;
+    this.half[s] = HALF_LEN[k]!;
+    this.halfW[s] = HALF_WID[k]!;
     const b = this.chain(s);
     this.next[s] = this.head[b]!;
     this.head[b] = s;
@@ -208,6 +217,8 @@ export class Obstacles {
     const c1 = Math.floor((Math.max(x, ex) + g) / CELL);
     const r0 = Math.floor((Math.min(z, ez) - g) / CELL);
     const r1 = Math.floor((Math.max(z, ez) + g) / CELL);
+    const wide = g + CORRIDOR_PAD_M;
+    const slant = range > 2 * CELL && Math.abs(dz) > 0.2 && Math.abs(dx) > 0.2;
     let best = Infinity;
     this.found = -1;
     for (let cls = 0; cls < 3; cls++) {
@@ -216,8 +227,20 @@ export class Obstacles {
       if (cls === 1 && range <= COARSE - TRANSIT_HALF_MAX_M && !this.transitAround(x, z)) continue;
       const ped = cls === 2;
       const hb = (lvl * 3 + cls) * BUCKETS;
-      for (let r = r0; r <= r1; r++)
-        for (let c = c0; c <= c1; c++)
+      for (let r = r0; r <= r1; r++) {
+        // a slanting corridor touches a few cells of each row, not the whole box round it (a tram is
+        // long: its middle may be anywhere in the box)
+        let ca = c0;
+        let cb = c1;
+        if (cls !== 1 && slant) {
+          const ta = (r * CELL - z - wide) / dz;
+          const tb = ((r + 1) * CELL - z + wide) / dz;
+          const xa = x + dx * Math.min(range, Math.max(0, ta));
+          const xb = x + dx * Math.min(range, Math.max(0, tb));
+          ca = Math.max(c0, Math.floor((Math.min(xa, xb) - wide) / CELL));
+          cb = Math.min(c1, Math.floor((Math.max(xa, xb) + wide) / CELL));
+        }
+        for (let c = ca; c <= cb; c++)
           for (let s = this.head[hb + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
             if (s === skip0 || s === skip1 || s === skip2) continue;
             const ox = A.pos[s * 4]! - x;
@@ -271,6 +294,7 @@ export class Obstacles {
               this.found = s;
             }
           }
+      }
     }
     return best;
   }

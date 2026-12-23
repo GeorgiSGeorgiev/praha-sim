@@ -34,6 +34,8 @@ export class Walkers {
   readonly placed: Uint8Array;
   /** Hidden from view when last placed: placed every other tick with twice the step (peds/index.ts). */
   readonly far: Uint8Array;
+  /** 1 when standing and drawn where they stand: placed again only every few ticks (peds/placing.ts). */
+  readonly settled: Uint8Array;
   /** 1 while not moving this tick (waiting at a crossing, stuck): drawn standing. */
   readonly still: Uint8Array;
   /** Seconds waited at the current crossing. */
@@ -43,6 +45,9 @@ export class Walkers {
   /** Offset (m) a person standing in a vehicle's way has stepped back by (peds/step-back.ts). */
   readonly asideX: Float32Array;
   readonly asideZ: Float32Array;
+  /** The shift off a tram track under the path (m), looked up every few ticks (peds/placing.ts offTrack). */
+  readonly trackX: Float32Array;
+  readonly trackZ: Float32Array;
   /** Seconds in a vehicle's way without a break (AgentPool.nudge; peds/index.ts lets them leave). */
   readonly blockT: Float32Array;
   /** At an event (peds/gather.ts): 0 none, 1 evacuated resident, 2 onlooker; and the event id. */
@@ -77,10 +82,13 @@ export class Walkers {
     this.placed = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
     this.still = new Uint8Array(cap);
+    this.settled = new Uint8Array(cap);
     this.waitT = new Float32Array(cap);
     this.room = new Uint8Array(cap);
     this.asideX = new Float32Array(cap);
     this.blockT = new Float32Array(cap);
+    this.trackX = new Float32Array(cap);
+    this.trackZ = new Float32Array(cap);
     this.asideZ = new Float32Array(cap);
     this.role = new Uint8Array(cap);
     this.roleEv = new Int32Array(cap);
@@ -101,10 +109,13 @@ export class Walkers {
     this.placed[i] = 0;
     this.far[i] = 0;
     this.still[i] = 0;
+    this.settled[i] = 0;
     this.waitT[i] = 0;
     this.room[i] = 0;
     this.asideX[i] = 0;
     this.blockT[i] = 0;
+    this.trackX[i] = 0;
+    this.trackZ[i] = 0;
     this.asideZ[i] = 0;
     this.role[i] = 0;
     this.live++;
@@ -140,7 +151,7 @@ export function follow(P: Walkers, i: number, pt: Float64Array, dt: number): boo
   }
   const dx = pt[0]! - P.dispX[i]!;
   const dz = pt[2]! - P.dispZ[i]!;
-  const dist = Math.hypot(dx, dz);
+  const dist = Math.sqrt(dx * dx + dz * dz);
   if (dist > SNAP_M) {
     P.dispX[i] = pt[0]!;
     P.dispZ[i] = pt[2]!;

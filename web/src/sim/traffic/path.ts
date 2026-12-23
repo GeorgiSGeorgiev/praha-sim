@@ -167,7 +167,7 @@ export class TurnPath {
     const det = t0x * t2z - t0z * t2x;
     if (Math.abs(det) > 0.05) {
       const t = (dx * t2z - dz * t2x) / det;
-      const span = Math.hypot(dx, dz);
+      const span = Math.sqrt(dx * dx + dz * dz);
       if (t > 0 && t < 1.5 * span) {
         cx = a[0]! + t0x * t;
         cz = a[2]! + t0z * t;

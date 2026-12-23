@@ -16,16 +16,31 @@ import { BLOCK_MAX_S, BLOCK_TICKS } from './state';
 
 /** People walking along a track keep this far from its middle (m). */
 const BESIDE_TRACK_M = 1.9;
+/** Ticks between two looks for a track under a person's path (a power of two). */
+const TRACK_TICKS = 4;
 
 export class PedPlacing extends PedPopulate {
   /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
   protected offTrack(w: SimWorld, i: number, pt: Float64Array): void {
-    const beside = w.signals?.besideTrack;
-    if (!beside || !w.obstacles.transitAround(pt[0]!, pt[2]!)) return;
-    if (w.agents.level[this.P!.slot[i]!] !== LEVEL_GROUND) return;
-    if (!beside(pt[0]!, pt[2]!, pt[3]!, BESIDE_TRACK_M, this.shift)) return;
-    pt[0] = pt[0]! + this.shift[0]!;
-    pt[2] = pt[2]! + this.shift[1]!;
+    const P = this.P!;
+    // the tracks are searched every TRACK_TICKS ticks (0.5 m of walking), the shift holds in between
+    // (a person placed for the first time is looked at right away)
+    if (!P.placed[i] || ((i + w.tick) & (TRACK_TICKS - 1)) === 0 || P.far[i]) {
+      P.trackX[i] = 0;
+      P.trackZ[i] = 0;
+      const beside = w.signals?.besideTrack;
+      if (
+        beside &&
+        w.agents.level[P.slot[i]!] === LEVEL_GROUND &&
+        w.obstacles.transitAround(pt[0]!, pt[2]!) &&
+        beside(pt[0]!, pt[2]!, pt[3]!, BESIDE_TRACK_M, this.shift)
+      ) {
+        P.trackX[i] = this.shift[0]!;
+        P.trackZ[i] = this.shift[1]!;
+      }
+    }
+    pt[0] = pt[0]! + P.trackX[i]!;
+    pt[2] = pt[2]! + P.trackZ[i]!;
   }
   protected readonly shift = new Float64Array(2);
 
@@ -44,6 +59,14 @@ export class PedPlacing extends PedPopulate {
       if (!P.alive[i]) continue;
       const half = P.far[i]!;
       if (half && (i & rm) !== odd) continue;
+      // standing where they are drawn and nobody asks them to move: looked at every 4th tick (a third of
+      // the people in view stand: at stops, crossings, shop windows)
+      const onFoot = P.pose[i] === POSE.walk;
+      const stands = P.still[i]! | (onFoot ? 0 : 1);
+      if (!half && stands && P.settled[i] && ((i + w.tick) & 3) !== 0) {
+        const nudged = w.agents.nudge[P.slot[i]!]!;
+        if (!nudged || w.tick - nudged > BLOCK_TICKS) continue;
+      }
       const dt = half ? w.dt * rate : w.dt;
       const l = P.link[i]!;
       const e = l >> 1;
@@ -73,8 +96,9 @@ export class PedPlacing extends PedPopulate {
       const slot = P.slot[i]!;
       const drape = Number.isNaN(pt[1]!);
       const moving = follow(P, i, pt, dt);
+      P.settled[i] = stands && !moving && P.asideX[i] === 0 && P.asideZ[i] === 0 ? 1 : 0;
       // standing people face across the walkway now and then (shop windows, a view)
-      const h = P.pose[i] === POSE.walk ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
+      const h = onFoot ? P.dispH[i]! : pt[3]! + P.sign[i]! * 1.2;
       w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
       const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;

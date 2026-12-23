@@ -1,6 +1,6 @@
 // Turn signals (M6b Part 2, user 2026-12-18: "vehicles should use turn signals that work correctly,
-// before left turns at junctions or before non-trivial detours; also useful for debugging"). Each tick,
-// after the vehicles moved, every vehicle's indicator is set in its agent flags (FLAG_BLINK_L/R; the
+// before left turns at junctions or before non-trivial detours; also useful for debugging"). Every other
+// tick, after the vehicles moved, every vehicle's indicator is set in its agent flags (FLAG_BLINK_L/R; the
 // renderer flashes the lamps on that side amber):
 // - inside a junction or its turn curve: kept as it was set before the node;
 // - turning round at a closure, or standing at one about to: left;
@@ -24,7 +24,10 @@ const MASK = FLAG_BLINK_L | FLAG_BLINK_R;
 
 export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, closed: ClosedLinks | null): void {
   const F = w.agents.flags;
-  for (let i = 0; i < V.n; i++) {
+  // half the vehicles each tick (a lamp 0.1 s later is not seen), those out of view every farRate-th
+  const rm = V.farRate - 1;
+  for (let i = w.tick & 1; i < V.n; i += 2) {
+    if (V.far[i] && (((i >> 1) + (w.tick >> 1)) & rm) !== 0) continue;
     // (a ladder truck at work carries its ladder's motion in these bits: traffic/scenes.ts)
     if (!V.alive[i] || V.kind[i] === KIND.ladderUp || V.crash[i]! > 1) continue;
     const slot = V.slot[i]!;

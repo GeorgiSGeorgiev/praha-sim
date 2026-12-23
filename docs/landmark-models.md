@@ -12,7 +12,7 @@ data/curated/landmark_models.*.yaml   sourced records (curate-facts rules + this
   └─ pipeline/prague_pipeline/landmarks/placement.py position (5514 frame), wall snapping, hide/clip of the IPR massing
        -> web/public/data/landmarks.json              (docs/schemas.md "landmarks.json")
   └─ web/src/render/landmarks/generators/<type>.ts   one generator per part type (registry in generators/index.ts)
-  └─ web/src/render/landmarks/landmark-layer.ts      all landmarks in three meshes (main, near detail, far shell)
+  └─ web/src/render/landmarks/landmark-layer.ts      all landmarks in three meshes per cell (main, near detail, far shell)
 ```
 
 ## Record
@@ -42,10 +42,26 @@ Common keys: `name`, `type`, `lat`/`lon` (part centre), `osm`, `plan` (square|re
 | `hall` | a rectangular block with its roof (a nave, a station hall, a pavilion); hides IPR buildings mostly inside it | `body_top_m` (eave), `roof` (gabled, hipped, barrel, mansard, flat, skillion), `roof_top_m` (ridge), `apse {diameter_m, top_m}` (at the back), `windows {rows, per_side, shape}` |
 | `shed` | an arched steel-and-glass train shed or a platform canopy; hides IPR buildings mostly inside it like a hall | `plan: rect`, `plan_w_m` (span), `plan_d_m` (length along the tracks), `azimuth_deg` (along the tracks), `body_top_m` (springing: column tops), `roof_top_m` (crown), `bay_m` (rib and column spacing), `glazed_share` (glass share of the span round the crown), `end_clear_m` (open height under the end screens), `column_rows` (2 at the sides, 1 central for a canopy); colours: wall = steel, roof = glass, trim = sheet metal |
 | `facade` | a composed front on a real wall: wall plane, window grid, ground floor, giant or storey orders, cornice, attic with balustrade and statues, central or side projections, pediment, gable | `from {lat, lon}`, `to {lat, lon}` (wall ends, measured on the OSM outline), `faces_deg`, `base_m`, `eave_m`, `storeys`, `bays`, `ground` (plain, rusticated, arcade, portal, shopfront), `order {kind: pilaster or column or half_column, style: tuscan or doric or ionic or corinthian, count, from_m, to_m}`, `attic {height_m, balustrade, statues}`, `risalit {at: centre or ends or both, width_m, protrude_m, top_m}`, `pediment {width_m, height_m, shape: triangle or segment}`, `gable {shape: triangle or stepped or curved or volute, width_m, height_m, steps}` |
+| `fronts` | a composed front on **every** outer wall of the landmark's own building (`landmarks/fronts.py`): walls from the IPR outline, heights from the IPR roof edge over each wall; party walls, walls with a `facade` of their own and tower models are left out | `eave_m` (the wall height the tiers are written for), `bay_m`, `tiers`, `stretch: true` (always fill the wall), `eave_fixed: true`, `cap_m` (flat top behind the front), `courts: true`, `faces_deg` + `faces_spread_deg`, `min_len_m` |
+| `crest` | gilding of a big roof: a railing round the flat top and studs on the steep sides, placed on the IPR roof faces | `above_m`, `grid_m`, `lat`/`lon` + `radius_m` |
 | `portico` | free-standing columns with entablature and a pediment in front of a facade | `faces_deg`, `width_m`, `depth_m`, `columns`, `column_h_m`, `base_m`, `pediment_h_m` (0 = flat attic), `style` |
 | `statue` | a stylised monument on a plinth (never a reproduction of the artwork) | `form` (equestrian, standing, group, column, obelisk), `plinth_w_m`, `plinth_d_m`, `plinth_h_m`, `figure_h_m`, `azimuth_deg` (where the figure faces) |
 | `lattice` | an open steel lattice tower (Petřín) | `profile_m [{height_m, width_m}]`, `ring_m`, `ring_w_m`, `cabin_bottom_m`, `cabin_top_m`, `mast_top_m` |
 | `tv-tower`, `dancing-house` | one-off generators | see `landmark_models.A.yaml` |
+
+### Tiers (`facade`, `fronts`, `tower`)
+`tiers` compose a wall from bottom to top; on a `tower` they go round every side (or side of the drum). They
+replace the window grid, orders and openings of the older keys. The numbers are read off how the building
+looks, so the part carries `tiers_estimate: true`; shapes are plain and our own (no ornament is copied).
+Per tier: `from`, `to` (m above ground), `kind` (rect, arch, segment, lancet, round, louvre, loggia, blind,
+clock, clock-dark, pediment, none), `bays`, `w`, `h`, `sill`, `panes: [across, up]`, `order` (pilaster,
+column, paired), `shaft` (half width), `rust`, `cornice` (depth), `hood` (triangle, segment), `balustrade`,
+`statues`, `proud` (m in front of the wall), `span: [0..1, 0..1]`, colours `wall`, `frame`, `glass`.
+Church towers and domes without tiers get stages, louvred belfry windows and drum windows by themselves
+(`churchTiers` in `generators/tower.ts`). `finial: cross|ball|none` tops a tower, inside its height.
+`notable: <id>` names the record of the body in `notable_buildings*.yaml` when the ids differ.
+`snap: false` keeps a facade line inside the outline (a wall behind a terrace) where it is written.
+Preview without a pack: `uv run pp.py landmarks --out FILE` writes the landmarks.json in seconds.
 
 ## Placement (pipeline)
 - Positions go through EPSG:5514 (`pack/frame.wgs84_to_scene`), never straight from WGS84 to the local frame.
@@ -56,7 +72,7 @@ Common keys: `name`, `type`, `lat`/`lon` (part centre), `osm`, `plan` (square|re
   `hall` and `shed` parts hide buildings mostly inside them. `facade`, `portico` and `statue` never hide or clip.
 
 ## Rendering
-- Everything is merged into three meshes: `main` (always drawn), `near` (fine detail: lattice members,
+- Everything is merged into three meshes per 400 m cell: `main` (always drawn), `near` (fine detail: lattice members,
   balusters, window panels, statues, column flutes; dissolves out between 450 and 850 m) and `far`
   (a see-through shell for open structures; dissolves in over the same band). Both use the same dither
   as `render/fade.ts`, so detail always blends and never pops.

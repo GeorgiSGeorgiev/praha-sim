@@ -833,3 +833,16 @@ Track whether that actually happens.
 - Helped: old and new build side by side on two ports (`BASE=` for `soak.mjs`, `--base` for perf).
 - Hurt / missing: e2e with 6 workers starves itself on this PC (5 false failures); `npx playwright test --workers=1` passes in 10 minutes.
 - Setup change proposed, not applied: a line in the `perf-check` skill to measure frame time and triangles right after adding geometry to anything instanced, and the one-worker e2e command.
+
+### 2026-12-23 — fix round 2 before M7 — ground, trains, zebras, vines, gardens, landmarks, colours
+- Outcome: done, with misses listed in `docs/FIX_ROUND2_REPORT.md`
+- Main session tokens / cost: n/a (one context compaction)
+- Subagents: none after the compaction; n/a before
+- Files read (approx.): n/a; large reads avoided via: `pp.py stats`, `pp.py steps-near`, `pp.py ground`, `pp.py landmarks --out`
+- Rework:
+  - The pack stage was built 13 times. The last four were for wall faults that a picture of one place showed and a general rule fixed.
+  - One terrace rule was right at the station and wrong at Čechův most; the data tests caught it.
+  - Stronger building colours turned red roofs signal red and one copper roof neon green: colours that are strong already now gain less.
+- Helped: the landmark preview without a pack (8 s instead of 6 minutes); a probe that prints one ground point after every pass.
+- Hurt / missing: browser pictures crash (memory) while a pack runs.
+- Setup change proposed: none

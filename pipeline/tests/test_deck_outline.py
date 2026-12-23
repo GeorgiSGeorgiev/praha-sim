@@ -6,6 +6,7 @@ import shapely
 
 from prague_pipeline.pack import deck_outline as do
 from prague_pipeline.pack import lines as ln
+from prague_pipeline.pack import outline_gaps
 from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
 from prague_pipeline.terrain import Grid
 
@@ -179,3 +180,18 @@ def test_a_long_straight_bridge_gets_parallel_sides_between_its_flares():
     arc = shapely.linestrings([[100.0 * np.cos(t), 100.0 * np.sin(t)] for t in np.linspace(0, np.pi, 40)])
     curved = shapely.buffer(arc, 8.0, cap_style="flat")
     assert do._straighten(curved, np.array([arc], dtype=object))[0].equals(curved)
+
+
+def test_a_gap_beside_a_railway_slab_or_under_a_crossing_deck_is_paved():
+    """Two level pads 2 m apart, a third deck passing 8 m over them, and a slab 2 m beside a pad."""
+    box = shapely.box
+    pads = np.array([box(0, 0, 10, 4), box(0, 6, 10, 10), box(4, -20, 6, 30)], dtype=object)
+    heights = [lambda p, z=z: np.full(len(p), z) for z in (200.0, 200.4, 208.0)]
+    slab = (np.array([[12.0, 0.0], [20.0, 0.0], [20.0, 4.0], [12.0, 4.0]]), np.full(4, 200.2))
+    out = do.Outline(np.arange(3))
+    gaps = outline_gaps.level_gaps(pads, heights, out, [slab])
+    area = shapely.union_all([g for g, _ in gaps]).area
+    assert area > 20.0  # 2 x (10 - 2) between the pads, 2 x 4 beside the slab
+    for g, h_at in gaps:
+        c = shapely.get_coordinates(shapely.point_on_surface(g))
+        assert abs(float(h_at(c)[0]) - 200.2) < 0.3  # never at the crossing deck's height

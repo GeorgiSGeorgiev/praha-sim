@@ -222,7 +222,7 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
     slab_list = slabs.slab_outlines(lines, bh, dem)
     rep.counts["deck_slab_railings_cleared"] = slabs.clear_inner_railings(lines, bh, slab_list)
     # one railing along each whole deck's outline, decks side by side at one level (pack/deck_outline.py)
-    outline = deck_outline.build(lines, bh, dem, profiles)
+    outline = deck_outline.build(lines, bh, dem, profiles, slab_list)
     deck_outline.switch_off_parapets(lines, outline)
     per_lod = {lod: ln.tile_lines(lines, lod, bh, dem, th, outline) for lod in LODS}
     rep.counts["deck_outline"] = {
@@ -232,6 +232,7 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
         "long_left_x_z_len_why": outline.curved[:30],
         "railing_m": round(sum(float(np.hypot(*np.diff(x, axis=0).T).sum()) for _, x, _ in outline.runs)),
         "holes_paved": len(outline.fills),
+        "gaps_left_m2_x_z_heights": sorted(outline.gaps_left, reverse=True)[:20],
     }
     for lod, per_tile in per_lod.items():
         deck_outline.add_to_tiles(per_tile, outline)

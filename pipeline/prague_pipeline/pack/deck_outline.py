@@ -26,13 +26,12 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import grading
+from . import grading, outline_gaps
 from . import lines as ln
+from .outline_gaps import CLOSE_M, SAME_LEVEL_M
 
 KIND_PARAPET = 7
 CLS_WALL, CLS_RAILING = 0, 1  # a road or foot bridge's 1.1 m wall; a railway bridge's 1 m railing
-CLOSE_M = 1.5  # decks this close (gap up to 3 m) are one deck (lines.PARAPET_GAP_M)
-SAME_LEVEL_M = 1.5  # ... when their heights there differ less than this; else one passes over the other
 BLEND_M = 3.0  # side by side heights blend fully where the pads touch, not at all this far apart
 SAMPLE_M = 2.0
 LAND_M = 1.2  # ground this close to the deck top just outside the edge: the bridge has landed there
@@ -46,8 +45,6 @@ SIMPLIFY_M = 0.25
 HOLE_FILL_M2 = 2000.0
 NOTCH_M = 10.0  # ... and so is a notch in its edge up to this wide (slip lanes forking at the bridgehead)
 MIN_FILL_M2 = 4.0
-PAVE_MIN_M2 = 1.0  # bare ground inside an outline smaller than this is not paved ...
-PAVE_THIN_M = 0.3  # ... nor thinner on average (the outline's simplification leaves slivers)
 KIND_SLAB, CLS_PAVED = 5, 1  # drawn like a slab (line kind 5), cls 1: road paving
 # A long straight bridge is straight with parallel sides (user 2026-12-16, Jiráskův most: its outline
 # stepped in and out where one OSM way ended and the next began, or a pavement was mapped only part of
@@ -71,6 +68,7 @@ class Outline:
     fills: list[tuple[np.ndarray, np.ndarray]] = field(default_factory=list)  # paved holes (ring, h)
     straight: list[tuple[int, int, int]] = field(default_factory=list)  # straightened (x, z, length m)
     curved: list[tuple[int, int, int, str]] = field(default_factory=list)  # long decks left: (x, z, len, why)
+    gaps_left: list[tuple[float, int, int, list]] = field(default_factory=list)  # (m2, x, z, deck heights)
 
     def heights(self, row: int, geom, xz: np.ndarray) -> np.ndarray | None:
         """Blended deck heights of `row` at points on its line (None: not a blended deck)."""
@@ -102,8 +100,15 @@ def _components(pads: np.ndarray, rep_h) -> np.ndarray:
     return np.array([find(i) for i in range(n)])
 
 
-def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: grading.Profiles | None) -> Outline:
-    """Outlines, railings and blended heights of every drawn deck."""
+def build(
+    lines: pd.DataFrame,
+    bh: ln.BridgeHeights,
+    dem: Grid,
+    profiles: grading.Profiles | None,
+    slabs: list[tuple[int, np.ndarray, np.ndarray]] = (),
+) -> Outline:
+    """Outlines, railings and blended heights of every drawn deck. `slabs`: the railway bridges' slabs
+    (pack/slabs.py), which close a gap beside them too."""
     bridge = lines["bridge"].to_numpy(dtype=bool) & (bh.group >= 0)
     if "deck_drop" in lines:
         bridge &= ~lines["deck_drop"].to_numpy(dtype=bool)
@@ -129,6 +134,8 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
         return np.interp(shapely.line_locate_point(geoms[k], shapely.points(xz)), S[k], H[k])
 
     pads = shapely.buffer(geoms, half, cap_style="flat", join_style="mitre")
+    # what a deck covers as drawn: a mitred pad reaches metres past a sharp bend, over bare ground
+    cover = shapely.buffer(geoms, half, cap_style="flat")
     comp = _components(pads, own_h)
     # heights of decks side by side blended across, weighted by width
     line_tree = shapely.STRtree(geoms)
@@ -196,28 +203,11 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
         # everything inside the outline that no deck covers is paved: small holes, notches, and the
         # gaps up to 2 x CLOSE_M between lanes that the outline closes over (water showed through a
         # strip between the carriageway and the pavement at the Jiráskův most bridgehead, user 2026-12-08)
-        bare = shapely.difference(shapely.union_all(kept), shapely.union_all(pads[members]))
-        out.fills.extend((c, deck_h(c, members)) for c in _paving(bare))
-    drawn = [shapely.make_valid(shapely.Polygon(c)) for c, _ in out.fills if len(c) >= 3]
-    for part, near in _level_gaps(pads, drawn, own_h):
-        out.fills.extend((c, deck_h(c, near)) for c in _paving(part))
-    return out
-
-
-def _level_gaps(pads: np.ndarray, fills: list, own_h) -> list[tuple[object, np.ndarray]]:
-    """Gaps up to 2 x CLOSE_M left between decks of different outlines (they part in height further on,
-    but lie at one level here): (gap, the pads round it)."""
-    deck = shapely.union_all([*pads, *fills])
-    closed = shapely.buffer(shapely.buffer(deck, CLOSE_M, join_style="mitre"), -CLOSE_M, join_style="mitre")
-    tree, out = shapely.STRtree(pads), []
-    for part in shapely.get_parts(shapely.difference(closed, deck)):
-        if part.geom_type != "Polygon" or part.area < PAVE_MIN_M2:
-            continue
-        c = shapely.point_on_surface(part)
-        near = np.sort(tree.query(c, predicate="dwithin", distance=2 * CLOSE_M + 0.5))
-        h = [float(own_h(int(k), np.array([[c.x, c.y]]))[0]) for k in near]
-        if len(h) >= 2 and max(h) - min(h) < SAME_LEVEL_M:
-            out.append((part, near))
+        bare = shapely.difference(shapely.union_all(kept), shapely.union_all(cover[members]))
+        out.fills.extend((c, deck_h(c, members)) for c in outline_gaps.paving(bare))
+    drawn_h = [lambda xz, k=k: deck_h(xz, np.array([k])) for k in range(len(rows))]
+    for part, h_at in outline_gaps.level_gaps(cover, drawn_h, out, [(c, h) for _, c, h in slabs]):
+        out.fills.extend((c, h_at(c)) for c in outline_gaps.paving(part))
     return out
 
 
@@ -284,26 +274,6 @@ def _straighten(shape, centrelines: np.ndarray) -> tuple[object, str]:
         return shape, f"uneven {v1 - v0:.0f} m / {med:.0f} m"
     out = shapely.union(shape, band(a, b, v0, v1))
     return (out, "straight") if out.geom_type == "Polygon" else (shape, "multi")
-
-
-def _paving(bare) -> list[np.ndarray]:
-    """Rings paving `bare` (holes in it split into triangles), dropping crumbs and slivers."""
-    out = []
-    for part in shapely.get_parts(bare):
-        if part.geom_type != "Polygon" or part.area < PAVE_MIN_M2:
-            continue
-        if 2 * part.area / part.length < PAVE_THIN_M:  # thinner than this on average
-            continue
-        pieces = (
-            [part]
-            if not len(part.interiors)
-            else shapely.get_parts(shapely.constrained_delaunay_triangles(part))
-        )
-        for q in pieces:
-            c = np.asarray(shapely.simplify(q, SIMPLIFY_M / 2).exterior.coords)[:-1, :2]
-            if len(c) >= 3:
-                out.append(c)
-    return out
 
 
 def _railing(ring, poly, members, deck_h, dem: Grid, ground_sets) -> list[tuple[np.ndarray, np.ndarray]]:

@@ -29,6 +29,42 @@ if (lmN < 1.0 - ${SHELL_COVER.toFixed(2)} * lmFar) discard;
 #endif
 `;
 
+/** Stone courses, bricks and roof tiles drawn on the flat colours (no texture files): a tint per block, dark
+ * joints and broad weathering. Each pattern fades out before it gets finer than the pixels. */
+const PATTERN_GLSL = /* glsl */ `
+float lmHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1147)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
+float lmNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lmHash(i), lmHash(i + vec2(1, 0)), f.x), mix(lmHash(i + vec2(0, 1)), lmHash(i + vec2(1, 1)), f.x), f.y);
+}
+float lmPattern(vec3 p, vec3 n, float mat) {
+  float m = floor(mat + 0.5);
+  bool roofed = m >= 4.0;
+  float wall = roofed ? m - 4.0 : m;
+  float up = abs(n.y);
+  vec2 side = normalize(n.xz + vec2(1e-5, 0.0));
+  float u = dot(p.xz, vec2(-side.y, side.x));
+  vec2 size;
+  float v = p.y;
+  float amp;
+  if (up < 0.3 && wall > 0.5) { size = wall > 1.5 ? vec2(0.6, 0.3) : vec2(0.95, 0.46); amp = wall > 1.5 ? 0.2 : 0.36; }
+  else if (roofed && up > 0.12 && up < 0.96) { size = vec2(0.42, 0.42); v = p.y / sqrt(max(1.0 - up * up, 0.02)); amp = 0.26; }
+  else return 1.0;
+  float row = floor(v / size.y);
+  float c = u / size.x + 0.5 * mod(row, 2.0) + 0.3 * lmHash(vec2(row, 3.0));
+  float fine = 1.0 - smoothstep(0.25, 0.7, max(fwidth(v / size.y), fwidth(u / size.x)));
+  float tint = (lmHash(vec2(floor(c), row)) - 0.5) * amp;
+  vec2 j = vec2(fract(c) * size.x, fract(v / size.y) * size.y);
+  float joint = 1.0 - smoothstep(0.02, 0.05, min(min(j.x, size.x - j.x), min(j.y, size.y - j.y)));
+  float broad = (lmNoise(vec2(u * 0.16, p.y * 0.3)) - 0.5) * (amp * 0.7);
+  return 1.0 + broad + fine * (tint - 0.2 * joint);
+}
+`;
+
+/** `?holes=1`: back faces in magenta. A closed model shows none, so any magenta is a hole or a loose panel
+ * (tests/visual/hotspots.mjs --set holes). */
+const HOLES = typeof location !== 'undefined' && new URLSearchParams(location.search).get('holes') === '1';
+
 export class LandmarkLayer {
   readonly meshes: THREE.Mesh[] = [];
   readonly list: Landmark[];
@@ -115,29 +151,34 @@ export class LandmarkLayer {
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute float aLandmark;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uSel;',
+          '#include <common>\nattribute float aLandmark;\nattribute float aMat;\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uSel;',
         )
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;',
+          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;\nvMatLm = aMat;\nvPosLm = position;\nvNrmLm = objectNormal;',
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\nuniform float uNight;\n${SNOW_GLSL}`,
+          `#include <common>\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\nuniform float uNight;\n${SNOW_GLSL}${PATTERN_GLSL}`,
         )
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${BAND_GLSL}`)
         .replace(
           '#include <color_fragment>',
           // lenses colour buildings by data; a landmark model stays a neutral light grey there
-          '#include <color_fragment>\nif (uLens > 0.5) diffuseColor.rgb = vec3(0.55);\nelse if (uSnow > 0.0) diffuseColor.rgb = snowCover(diffuseColor.rgb, gl_FrontFacing ? vUpLm : -vUpLm, uSnow);',
+          '#include <color_fragment>\ndiffuseColor.rgb *= lmPattern(vPosLm, vNrmLm, vMatLm);\nif (uLens > 0.5) diffuseColor.rgb = vec3(0.55);\nelse if (uSnow > 0.0) diffuseColor.rgb = snowCover(diffuseColor.rgb, gl_FrontFacing ? vUpLm : -vUpLm, uSnow);',
         )
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);\n// floodlit at night, as Prague lights its landmarks: walls more than roofs\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.78, 0.5) * (1.0 - 0.75 * abs(vUpLm)) * uNight * step(uLens, 0.5);',
         );
+      if (HOLES)
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          '#include <dithering_fragment>\ngl_FragColor = gl_FrontFacing ? vec4(0.25, 0.25, 0.25, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);',
+        );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v3-${band}`;
+    m.customProgramCacheKey = () => `praha-landmark-v4-${band}-${HOLES}`;
     return m;
   }
 }

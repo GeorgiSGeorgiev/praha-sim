@@ -9,9 +9,11 @@ import { shade, type Geom, type Rgb } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { CAP_LIFT, type Look } from './roofs';
+import { clocks } from './clocks';
+import { canopy } from './canopy';
 import { attic, gable, pediment } from './facade-crown';
 import { paintTiers } from './tiers';
-import { block, column, face, proudAt, pt, type Wall } from './wall';
+import { block, column, face, proudAt, pt, type Wall, outward } from './wall';
 
 const SASH: Rgb = [0.5, 0.47, 0.4];
 
@@ -209,6 +211,11 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
     nz: p.nz ?? 1,
     L,
   };
+  outward(G, w, () => front(G, lm, p, w, look));
+}
+
+function front(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, w: Wall, look: Look): void {
+  const L = w.L;
   const g = G.main;
   const y0 = p.y0;
   const top = y0 - (p.base ?? 0) + (p.eave ?? Math.max(8, (lm.height ?? 16) * 0.7));
@@ -218,12 +225,24 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
   if (p.tiers) {
     // composed front: the tiers carry windows, orders and cornices themselves
     paintTiers(G, w, y0 - (p.base ?? 0), p.tiers, look);
+    if (p.extra)
+      clocks(
+        g,
+        { x: pt(w, L / 2, 0, 0).x, z: pt(w, L / 2, 0, 0).z, fx: w.nx, fz: w.nz, rx: -w.nz, rz: w.nx },
+        { ...p, d: 0 },
+        lm,
+      );
     const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
     pediment(g, p, w, crown, look);
-    gable(g, p, w, crown, look);
+    gable(G, p, w, crown, look);
+    canopy(G, p, w, y0);
     // a flat top reaching back from a front that stands above a sloping roof edge
-    if (p.cap)
-      g.quad(pt(w, 0, 0, top), pt(w, L, 0, top), pt(w, L, -p.cap, top), pt(w, 0, -p.cap, top), look.roof);
+    if (p.cap) {
+      const c = p.cap;
+      g.quad(pt(w, 0, 0, top), pt(w, L, 0, top), pt(w, L, -c, top), pt(w, 0, -c, top), look.roof);
+      g.quad(pt(w, 0, -c, y0), pt(w, 0, 0, y0), pt(w, 0, 0, top), pt(w, 0, -c, top), look.wall);
+      g.quad(pt(w, L, 0, y0), pt(w, L, -c, y0), pt(w, L, -c, top), pt(w, L, 0, top), look.wall);
+    }
     return;
   }
   risalits(g, p, w, y0, top, look);
@@ -234,5 +253,5 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
   block(g, w, 0, L, 0.7, top - 0.6, top + CAP_LIFT, look.trim); // main cornice (above risalit tops)
   const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
   pediment(g, p, w, crown, look);
-  gable(g, p, w, crown, look);
+  gable(G, p, w, crown, look);
 }

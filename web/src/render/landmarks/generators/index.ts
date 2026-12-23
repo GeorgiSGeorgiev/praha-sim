@@ -4,6 +4,7 @@
 // House are one-off generators chosen by the landmark's kind.
 import { rgb, shade, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
+import { body } from './body';
 import { crest } from './crest';
 import { facade } from './facade';
 import { hall } from './hall';
@@ -12,7 +13,8 @@ import { parapet } from './parapet';
 import { portico } from './portico';
 import { shed } from './shed';
 import type { Look } from './roofs';
-import { dancingHouse, tvTower } from './special';
+import { dancingHouse } from './dancing';
+import { tvTower } from './special';
 import { statue } from './statue';
 import { tower } from './tower';
 
@@ -65,6 +67,7 @@ export const GENERATORS: Record<string, Generator> = {
   statue,
   parapet,
   crest,
+  body,
 };
 
 /** The generator name of a part (older landmarks.json files carry no type: towers). */
@@ -84,11 +87,20 @@ function partLook(look: Look, c: LandmarkPart['colours']): Look {
   };
 }
 
+/** The surface pattern of a landmark's materials (`Geom.mat`). */
+export function patternOf(m: Record<string, string> | undefined): number {
+  const wall = m?.wall ?? '';
+  const stone = /^(sandstone|stone|limestone|opuka)$/.test(wall);
+  return (stone ? 1 : wall === 'brick' ? 2 : 0) + (/tile|slate/.test(m?.roof ?? '') ? 4 : 0);
+}
+
 /** Every part of one landmark into the geometry bands. */
 export function buildLandmark(G: LandmarkGeoms, lm: Landmark): void {
   const look = lookOf(lm);
+  const pattern = lm.kind === 'monument' || lm.kind === 'bridge' ? 0 : patternOf(lm.materials);
+  G.main.mat = G.near.mat = G.far.mat = pattern;
   if (lm.kind === 'tv-tower') return tvTower(G.main, lm, look);
-  if (lm.kind === 'dancing-house') return dancingHouse(G.main, lm, look);
+  if (lm.kind === 'dancing-house') return dancingHouse(G, lm, look);
   const style = STYLE[lm.kind] ?? 'none';
   let tallest = -1;
   lm.parts.forEach((p, i) => {
@@ -96,7 +108,10 @@ export function buildLandmark(G: LandmarkGeoms, lm: Landmark): void {
     if (tallest < 0 || (p.roofTop ?? 0) > (lm.parts[tallest]!.roofTop ?? 0)) tallest = i;
   });
   lm.parts.forEach((p, i) => {
-    const gen = GENERATORS[typeOf(lm, p, i)];
+    const type = typeOf(lm, p, i);
+    G.main.mat = G.near.mat =
+      type === 'statue' || type === 'parapet' ? 0 : p.materials ? patternOf(p.materials) : pattern;
+    const gen = GENERATORS[type];
     gen?.(G, lm, p, partLook(look, p.colours), { style: p.openings ?? style, tallest: i === tallest });
   });
 }

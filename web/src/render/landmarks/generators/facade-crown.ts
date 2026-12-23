@@ -1,11 +1,11 @@
 // Crown of a facade: the attic (a balustrade with statues), the pediment and the gable (triangle,
 // stepped, curved, volute), above the main cornice.
-import type { Geom } from '../geom';
+import { rgb, shade, type Geom, type Rgb } from '../geom';
 import type { LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import type { Look } from './roofs';
 import { statueFigure } from './statue';
-import { block, proudAt, pt, type Wall } from './wall';
+import { block, face, proudAt, pt, type Wall } from './wall';
 
 export function attic(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look: Look): number {
   const a = p.attic;
@@ -47,6 +47,11 @@ export function gableOutline(shape: string, gw: number, gh: number, steps: numbe
     out.push([h, 0]);
     return out;
   }
+  if (shape === 'arch')
+    return Array.from({ length: 25 }, (_, i) => {
+      const a = Math.PI * (1 - i / 24);
+      return [h * Math.cos(a), gh * Math.sin(a)] as [number, number];
+    });
   if (shape === 'curved' || shape === 'volute') {
     const out: [number, number][] = [];
     const k = 10;
@@ -68,21 +73,119 @@ export function gableOutline(shape: string, gw: number, gh: number, steps: numbe
   ];
 }
 
-export function gable(g: Geom, p: LandmarkPart, w: Wall, top: number, look: Look): void {
+/** Upright strips up to the outline, with a sunk dark panel between each two. */
+function ribs(
+  g: Geom,
+  w: Wall,
+  m: number,
+  d: number,
+  top: number,
+  pts: [number, number][],
+  n: number,
+  col: Rgb,
+): void {
+  const half = Math.abs(pts[0]![0]);
+  const high = (s: number) => {
+    let y = 0;
+    for (let i = 0; i + 1 < pts.length; i++)
+      if (pts[i]![0] <= s && s <= pts[i + 1]![0] && pts[i + 1]![0] > pts[i]![0])
+        y = Math.max(y, Math.min(pts[i]![1], pts[i + 1]![1]));
+    return y;
+  };
+  const step = (2 * half) / n;
+  for (let i = 0; i <= n; i++) {
+    const s = Math.max(-half + 0.2, Math.min(half - 0.2, -half + i * step));
+    const y = high(s);
+    if (y > 0.5) block(g, w, m + s - 0.17, m + s + 0.17, d + 0.22, top, top + y - 0.05, shade(col, 1.12));
+    const y1 = Math.min(high(s + 0.3 * step), high(s + 0.7 * step));
+    if (i < n && y1 > 1.6)
+      face(
+        g,
+        w,
+        m + s + 0.27 * step,
+        m + s + 0.73 * step,
+        d + 0.03,
+        top + 0.5,
+        top + y1 - 0.6,
+        shade(col, 0.62),
+      );
+  }
+}
+
+/** Rows of small blind arches over the whole gable field (`row` metres high), as on Renaissance gables. */
+function niches(
+  g: Geom,
+  w: Wall,
+  m: number,
+  d: number,
+  top: number,
+  pts: [number, number][],
+  row: number,
+  col: Rgb,
+): void {
+  const high = Math.max(...pts.map((q) => q[1]));
+  for (let y = 0.25; y + row < high; y += row) {
+    // the half width the outline leaves at the top of this row
+    let half = 0;
+    for (const [s, h] of pts) if (h >= y + row - 0.05) half = Math.max(half, Math.abs(s));
+    const n = Math.floor((2 * half - 0.3) / (0.72 * row));
+    if (n < 1) continue;
+    const step = (2 * half - 0.3) / n;
+    block(g, w, m - half + 0.05, m + half - 0.05, d + 0.12, top + y - 0.12, top + y, shade(col, 1.06));
+    for (let i = 0; i < n; i++) {
+      const s = m - half + 0.15 + step * (i + 0.5);
+      const r = 0.38 * step;
+      face(g, w, s - r, s + r, d + 0.03, top + y + 0.12, top + y + row - 0.3 - r, shade(col, 0.8), r);
+    }
+  }
+}
+
+export function gable(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look: Look): void {
+  for (const at of p.gable?.at ?? [0.5]) oneGable(G, p, w, top, look, at * w.L);
+}
+
+function oneGable(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look: Look, m: number): void {
+  const g = G.main;
   const gb = p.gable;
   if (!gb) return;
   const gw = Math.min(gb.w ?? w.L, w.L);
   const gh = gb.h ?? gw * 0.6;
   const pts = gableOutline(gb.shape ?? 'triangle', gw, gh, gb.steps ?? 4);
-  const m = w.L / 2;
   const d = proudAt(p, w, m);
   const c = pt(w, m, d, top);
+  const col = gb.wall ? rgb(gb.wall, '#8a5a44') : look.wall;
+  const back = pt(w, m, d - 0.6, top);
+  if (gb.panel) {
+    // a field inside the outline, plain tones only (no picture is copied)
+    const field = rgb(gb.panel, '#b9a77e');
+    const inner = (k: number, o: number, tone: Rgb): void => {
+      for (let i = 0; i + 1 < pts.length; i++)
+        g.tri(
+          pt(w, m, d + o, top + 0.25),
+          pt(w, m + pts[i + 1]![0] * k, d + o, top + 0.25 + pts[i + 1]![1] * k),
+          pt(w, m + pts[i]![0] * k, d + o, top + 0.25 + pts[i]![1] * k),
+          tone,
+        );
+    };
+    inner(0.86, 0.06, look.trim);
+    inner(0.8, 0.1, field);
+    inner(0.5, 0.13, shade(field, 0.78));
+  }
+  if (gb.tracery) niches(G.near, w, m, d, top, pts, gb.tracery, col);
+  if (gb.ribs) ribs(g, w, m, d, top, pts, gb.ribs, col);
   for (let i = 0; i + 1 < pts.length; i++) {
     g.tri(
       c,
-      pt(w, m + pts[i]![0], d, top + pts[i]![1]),
       pt(w, m + pts[i + 1]![0], d, top + pts[i + 1]![1]),
-      look.wall,
+      pt(w, m + pts[i]![0], d, top + pts[i]![1]),
+      col,
+    );
+    // its back: a gable stands above the roof behind it
+    g.tri(
+      back,
+      pt(w, m + pts[i]![0], d - 0.6, top + pts[i]![1]),
+      pt(w, m + pts[i + 1]![0], d - 0.6, top + pts[i + 1]![1]),
+      col,
     );
     // a thin coping on the outline
     g.quad(

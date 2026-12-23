@@ -7,7 +7,8 @@
 import { rgb, shade, type Rgb } from '../geom';
 import type { LandmarkGeoms } from './index';
 import type { Look } from './roofs';
-import { block, column, face, pt, type Wall } from './wall';
+import { buttress, flyer, niche, pointed, portal, rose } from './gothic';
+import { block, column, face, pt, type Wall, outward } from './wall';
 
 /** One tier of a composed wall (landmarks.json `tiers`, curated `tiers`; docs/landmark-models.md). */
 export interface Tier {
@@ -38,6 +39,12 @@ export interface Tier {
   balustrade?: boolean;
   statues?: number;
   hood?: string;
+  /** On a tower or drum: only every n-th side has the openings, the sides between them the statues. */
+  every?: number;
+  /** Pinnacles this high (m) on the buttresses (`order: buttress`) or on the flying buttresses' piers. */
+  pin?: number;
+  /** Flying buttresses at the bay edges, reaching this far (m) out from the wall. */
+  flyers?: number;
 }
 
 export const GLASS: Rgb = [0.05, 0.068, 0.085];
@@ -81,10 +88,14 @@ function opening(
     disc(G, w, s, o + 0.1, y + r, r, glass);
     return;
   }
+  if (kind === 'rose') return rose(G, w, s, o, y + ow / 2, ow / 2, look, glass);
+  if (kind === 'portal') return portal(G, w, s, o, y, ow, oh, look, wall);
+  if (kind === 'niche') return niche(G, w, s, o, y, ow, oh, look, wall);
+  const sharp = kind === 'lancet';
   const m = Math.min(0.28, 0.16 * ow);
   // the surround, its sill and its key stone or hood
   face(G.main, w, a - m, b + m, o + 0.05, y - (kind === 'loggia' ? 0 : 0.1), yt, frame);
-  if (rise > 0) fan(G, w, s, o + 0.05, yt, ow / 2 + m, rise * (1 + (2 * m) / ow), frame);
+  if (rise > 0) fan(G, w, s, o + 0.05, yt, ow / 2 + m, rise * (1 + (2 * m) / ow), frame, false, sharp);
   else face(G.main, w, a - m, b + m, o + 0.05, yt, yt + m, frame);
   if (kind !== 'loggia') block(G.near, w, a - m * 1.6, b + m * 1.6, o + 0.22, y - 0.28, y - 0.1, frame);
   if (t.hood) {
@@ -114,18 +125,21 @@ function opening(
     return;
   }
   face(G.main, w, a, b, o + 0.1, y, yt, glass);
-  if (rise > 0) fan(G, w, s, o + 0.1, yt, ow / 2, rise, glass);
+  if (rise > 0) fan(G, w, s, o + 0.1, yt, ow / 2, rise, glass, false, sharp);
   if (kind === 'louvre') {
     for (let k = 0.35; k < yt - y; k += 0.45)
       face(G.near, w, a, b, o + 0.17, y + k, y + k + 0.16, [0.17, 0.13, 0.09]);
     return;
   }
   const [px, py] = t.panes ?? [ow > 1.1 ? 2 : 1, Math.max(2, Math.round(oh / 1.1))];
-  const bar = Math.min(0.09, ow * 0.05);
+  const bar = ow > 8 ? 0.28 : Math.min(0.09, ow * 0.05);
   const bars = t.glass ? shade(frame, 0.9) : ([0.5, 0.47, 0.4] as Rgb);
   for (let k = 1; k < px; k++) {
     const u = a + (ow * k) / px;
-    const up = rise > 0 ? rise * Math.sqrt(Math.max(0, 1 - ((u - s) / (ow / 2)) ** 2)) : 0;
+    const up =
+      rise > 0
+        ? rise * (sharp ? pointed((u - s) / (ow / 2)) : Math.sqrt(Math.max(0, 1 - ((u - s) / (ow / 2)) ** 2)))
+        : 0;
     face(G.near, w, u - bar / 2, u + bar / 2, o + 0.14, y, yt + up, bars);
   }
   for (let k = 1; k < py; k++) {
@@ -146,16 +160,18 @@ export function fan(
   rise: number,
   c: Rgb,
   near = false,
+  sharp = false,
 ): void {
   const g = near ? G.near : G.main;
+  const up = (a: number): number => rise * (sharp ? pointed(Math.cos(a)) : Math.sin(a));
   const n = r > 4 ? 24 : r > 1 ? 10 : 6;
   for (let i = 0; i < n; i++) {
     const a0 = (Math.PI * i) / n;
     const a1 = (Math.PI * (i + 1)) / n;
     g.tri(
       pt(w, s, o, y),
-      pt(w, s + r * Math.cos(a0), o, y + rise * Math.sin(a0)),
-      pt(w, s + r * Math.cos(a1), o, y + rise * Math.sin(a1)),
+      pt(w, s + r * Math.cos(a0), o, y + up(a0)),
+      pt(w, s + r * Math.cos(a1), o, y + up(a1)),
       c,
     );
   }
@@ -187,15 +203,43 @@ export function clockFace(
 ): void {
   disc(G, w, s, o, y, r, GOLD);
   disc(G, w, s, o + 0.05, y, r * 0.9, dark ? [0.012, 0.014, 0.03] : [0.75, 0.73, 0.66]);
-  const c: Rgb = dark ? GOLD : [0.02, 0.02, 0.02];
+  dial(G, w, s, o + 0.1, y, r, dark ? GOLD : [0.02, 0.02, 0.02]);
+}
+
+/** Hour marks and hands. */
+function dial(G: LandmarkGeoms, w: Wall, s: number, o: number, y: number, r: number, c: Rgb): void {
   const ray = (a: number, r0: number, r1: number, b: number): void => {
     const [u, v] = [Math.sin(a), Math.cos(a)];
-    const p = (rr: number, q: number) => pt(w, s + u * rr + v * q, o + 0.1, y + v * rr - u * q);
+    const p = (rr: number, q: number) => pt(w, s + u * rr + v * q, o, y + v * rr - u * q);
     G.near.quad(p(r0, b), p(r0, -b), p(r1, -b), p(r1, b), c);
   };
   for (let k = 0; k < 12; k++) ray((k * Math.PI) / 6, r * 0.68, r * 0.84, r * 0.035);
   ray(-Math.PI / 3 + 0.08, 0, r * 0.5, r * 0.05);
   ray(Math.PI / 3, 0, r * 0.76, r * 0.035);
+}
+
+/** Rows of small light stones set in a dark brick wall (Plečnik's church), every other row shifted. */
+function studs(
+  G: LandmarkGeoms,
+  w: Wall,
+  t: Tier,
+  s0: number,
+  s1: number,
+  lo: number,
+  hi: number,
+  o: number,
+  c: Rgb,
+): void {
+  const [sw, sh] = [t.w ?? 0.16, t.h ?? 0.4];
+  const n = Math.max(1, Math.round((s1 - s0) / 1.3));
+  const rows = Math.max(1, Math.round((hi - lo) / 1.05));
+  const step = (s1 - s0) / n;
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < n; i++) {
+      const s = s0 + step * (i + (r % 2 ? 0.75 : 0.25));
+      const y = lo + ((hi - lo) * (r + 0.5)) / rows;
+      face(G.near, w, s - sw / 2, s + sw / 2, o + 0.09, y - sh / 2, y + sh / 2, c);
+    }
 }
 
 function shafts(
@@ -210,6 +254,23 @@ function shafts(
   const r = t.shaft ?? 0.35;
   const base = y0 + t.from;
   const top = y0 + t.to - (t.cornice ? 0.55 : 0);
+  if (t.order === 'buttress') {
+    const wall = t.wall ? rgb(t.wall, '#c9bfa8') : look.wall;
+    for (const s of edges)
+      buttress(
+        G.main,
+        w,
+        Math.min(Math.max(s, r), w.L - r),
+        r,
+        o,
+        base,
+        y0 + t.to,
+        t.pin ?? 0,
+        wall,
+        look.trim,
+      );
+    return;
+  }
   const spots = t.order === 'paired' ? edges.flatMap((s) => [s - r * 1.5, s + r * 1.5]) : edges;
   for (const s0 of spots) {
     const s = Math.min(Math.max(s0, r * 1.2), w.L - r * 1.2);
@@ -227,6 +288,10 @@ function shafts(
 
 /** Every tier of a composed wall; `y0` is the landmark's ground. */
 export function paintTiers(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonly Tier[], look: Look): void {
+  outward(G, w, () => paint(G, w, y0, tiers, look));
+}
+
+function paint(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonly Tier[], look: Look): void {
   for (const t of tiers) {
     const [f0, f1] = t.span ?? [0, 1];
     const s0 = w.L * f0;
@@ -240,6 +305,19 @@ export function paintTiers(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonl
     if (t.kind === 'clock' || t.kind === 'clock-dark') {
       const r = (t.w ?? 2) / 2;
       clockFace(G, w, (s0 + s1) / 2, o + 0.1, (lo + hi) / 2, r, t.kind === 'clock-dark');
+      continue;
+    }
+    if (t.kind === 'clock-glass') {
+      // a glazed clock: panes behind a light rim, marks and hands
+      const [s, y, r] = [(s0 + s1) / 2, (lo + hi) / 2, (t.w ?? 6) / 2];
+      disc(G, w, s, o + 0.06, y, r * 1.16, shade(look.dark, 0.8));
+      disc(G, w, s, o + 0.1, y, r * 1.04, look.trim);
+      disc(G, w, s, o + 0.14, y, r * 0.93, t.glass ? rgb(t.glass, '#5b6b78') : GLASS);
+      dial(G, w, s, o + 0.18, y, r, look.trim);
+      continue;
+    }
+    if (t.kind === 'studs') {
+      studs(G, w, t, s0, s1, lo, hi, o, look.trim);
       continue;
     }
     if (t.kind === 'pediment') {
@@ -273,6 +351,10 @@ export function paintTiers(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonl
     const bay = (s1 - s0) / n;
     if (t.kind !== 'none')
       for (let i = 0; i < n; i++) opening(G, w, t, s0 + bay * (i + 0.5), o, y0, look, wall);
+    if (t.flyers)
+      // between the bays; a wall of one short bay (the choir's polygon) has one at its corner
+      for (let i = n > 1 ? 1 : 0; i < (n > 1 ? n : bay < 5.5 ? 1 : 0); i++)
+        flyer(G.main, w, s0 + bay * i, t.flyers, lo, hi, t.pin ?? 5, wall, look.trim);
     if (t.order && t.order !== 'none') {
       const edges = Array.from({ length: n + 1 }, (_, i) => s0 + bay * i);
       shafts(G, w, t, edges, o, y0, look);

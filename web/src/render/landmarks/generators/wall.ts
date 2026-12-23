@@ -14,6 +14,14 @@ export interface Wall {
   L: number;
 }
 
+/** Runs `draw` with the flat pieces turned so that they face outwards whichever way the wall runs. */
+export function outward(g: { main: Geom; near: Geom; far: Geom }, w: Wall, draw: () => void): void {
+  const was = g.main.mirror;
+  g.main.mirror = g.near.mirror = g.far.mirror = -w.uz * w.nx + w.ux * w.nz < 0;
+  draw();
+  g.main.mirror = g.near.mirror = g.far.mirror = was;
+}
+
 export const pt = (w: Wall, s: number, o: number, y: number) => ({
   x: w.ax + s * w.ux + o * w.nx,
   y,
@@ -75,7 +83,8 @@ export function column(g: Geom, w: Wall, s: number, r: number, y0: number, y1: n
     const a0 = (2 * Math.PI * i) / n;
     const a1 = (2 * Math.PI * (i + 1)) / n;
     const p = (a: number, y: number) => pt(w, s + r * Math.cos(a), r * 1.05 + r * Math.sin(a), y);
-    g.quad(p(a0, y0), p(a1, y0), p(a1, y1), p(a0, y1), c);
+    g.quad(p(a1, y0), p(a0, y0), p(a0, y1), p(a1, y1), c);
+    g.tri(p(0, y1), p(a1, y1), p(a0, y1), shade(c, 1.05));
   }
 }
 

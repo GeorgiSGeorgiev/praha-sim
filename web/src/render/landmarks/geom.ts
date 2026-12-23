@@ -49,8 +49,13 @@ export class Geom {
   private nrm: number[] = [];
   private col: number[] = [];
   private own: number[] = [];
+  private mats: number[] = [];
   /** Landmark index stamped on every vertex (picking and the selection tint). */
   owner = 0;
+  /** Surface pattern stamped on every vertex: 1 stone blocks, 2 bricks on walls; + 4 tiles or slates on roofs. */
+  mat = 0;
+  /** Turns every flat piece round: set while painting a wall whose frame runs the other way (generators/wall.ts). */
+  mirror = false;
 
   get triangles(): number {
     return this.pos.length / 9;
@@ -58,6 +63,7 @@ export class Geom {
 
   /** One flat-shaded triangle (counter-clockwise seen from outside). */
   tri(a: THREE.Vector3Like, b: THREE.Vector3Like, c: THREE.Vector3Like, col: Rgb): void {
+    if (this.mirror) [b, c] = [c, b];
     const ux = b.x - a.x;
     const uy = b.y - a.y;
     const uz = b.z - a.z;
@@ -77,6 +83,7 @@ export class Geom {
       this.nrm.push(nx, ny, nz);
       this.col.push(col[0], col[1], col[2]);
       this.own.push(this.owner);
+      this.mats.push(this.mat);
     }
   }
 
@@ -97,6 +104,8 @@ export class Geom {
    * the last s > 0 and `cap` is set.
    */
   lathe(f: Frame, sides: number, w: number, d: number, prof: Profile, col: Rgb, cap = true, rot = 0): void {
+    const mirror = this.mirror;
+    this.mirror = false;
     const ring = (s: number, y: number) => {
       const out: THREE.Vector3Like[] = [];
       const k = 1 / Math.cos(Math.PI / sides);
@@ -125,6 +134,7 @@ export class Geom {
       const c = { x: f.x, y: last[1], z: f.z };
       for (let i = 0; i < sides; i++) this.tri(c, prev[i]!, prev[(i + 1) % sides]!, col);
     }
+    this.mirror = mirror;
   }
 
   /** Box of w × d (frame axes) from y0 to y1. */
@@ -149,6 +159,8 @@ export class Geom {
     const dz = b.z - a.z;
     const l = Math.hypot(dx, dy, dz);
     if (l < 1e-6) return;
+    const mirror = this.mirror;
+    this.mirror = false;
     const ax = dx / l;
     const ay = dy / l;
     const az = dz / l;
@@ -185,6 +197,7 @@ export class Geom {
       const [s1, r1] = sq[(i + 1) % 4]!;
       this.quad(corner(a, s0, r0), corner(a, s1, r1), corner(b, s1, r1), corner(b, s0, r0), col);
     }
+    this.mirror = mirror;
   }
 
   /**
@@ -204,6 +217,8 @@ export class Geom {
     col: Rgb,
     arch = 0,
   ): void {
+    const mirror = this.mirror;
+    this.mirror = false;
     // along-face direction: the normal turned 90° (left of the normal when seen from outside)
     const tu = nv;
     const tv = -nu;
@@ -219,6 +234,7 @@ export class Geom {
     const d = p(h, y1);
     this.quad(a, b, c, d, col);
     if (arch > 0) this.tri(d, c, p(0, y1 + arch), col);
+    this.mirror = mirror;
   }
 
   /** Flat disc facing (nu, nv) at (u, v, y) — a clock dial. */
@@ -231,11 +247,14 @@ export class Geom {
       return { x: f.x + uu * f.rx + vv * f.fx, y: y + t, z: f.z + uu * f.rz + vv * f.fz };
     };
     const c = at(0, 0);
+    const mirror = this.mirror;
+    this.mirror = false;
     for (let i = 0; i < n; i++) {
       const a0 = (2 * Math.PI * i) / n;
       const a1 = (2 * Math.PI * (i + 1)) / n;
       this.tri(c, at(r * Math.cos(a1), r * Math.sin(a1)), at(r * Math.cos(a0), r * Math.sin(a0)), col);
     }
+    this.mirror = mirror;
   }
 
   build(): THREE.BufferGeometry {
@@ -244,6 +263,7 @@ export class Geom {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aLandmark', new THREE.Float32BufferAttribute(this.own, 1));
+    g.setAttribute('aMat', new THREE.Uint8BufferAttribute(this.mats, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;

@@ -3,6 +3,26 @@
 
 import type { Tier } from './generators/tiers';
 
+/** One piece of a composed memorial (curated `pieces`; generators/figures.ts). Places are metres across
+ * the front (u) and towards it (v), `y` above the monument's ground, `turn` degrees. */
+export interface MonumentPiece {
+  kind: string;
+  u?: number;
+  v?: number;
+  y?: number;
+  w?: number;
+  d?: number;
+  h?: number;
+  turn?: number;
+  n?: number;
+  tread?: number;
+  round?: boolean;
+  train?: number;
+  lean?: number;
+  /** stone (default) | bronze | trim. */
+  of?: string;
+}
+
 /** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute.
  * `type` names the generator (render/landmarks/generators/; docs/landmark-models.md); older files
  * without it are towers. Placed parts carry x, z, plan, w, d, az; facades carry their wall line. */
@@ -11,6 +31,8 @@ export interface LandmarkPart {
   name?: string;
   /** Part colours overriding the landmark's. */
   colours?: { wall?: string; roof?: string; trim?: string; ribs?: string };
+  /** Its own materials where they differ from the record's (a stone tower on a plastered house). */
+  materials?: Record<string, string>;
   /** Opening style of a tower (gate, church, plain, none). */
   openings?: string;
   x: number;
@@ -46,11 +68,24 @@ export interface LandmarkPart {
   /** Lattice taper: [height above ground, width across flats]. */
   profile?: [number, number][];
   turretBottom?: number;
+  /** A memorial composed of pieces. */
+  pieces?: MonumentPiece[];
+  /** Parts of a `body` in colours of their own. */
+  areas?: { roofTris: number[][]; walls: number[][]; colours: Record<string, string> }[];
+  /** The archway of `passage` is round, not pointed. */
+  passageRound?: boolean;
+  /** Height of the merlons round the top (m). */
+  battlements?: number;
+  /** `onion`: small copper turrets with a bulb. */
+  turretCap?: string;
   turretD?: number;
   /** [count, base, top, diameter] of small spires round the foot of the spire. */
   spirelets?: [number, number | null, number, number];
   /** Stages above the body: [sides, width across, from, to] (m above ground); the last carries the roof. */
   stages?: [number, number, number, number][];
+  /** Sides of a round tower or drum (default 20) and oval windows round its dome. */
+  sides?: number;
+  lucarnes?: number;
   /** Drum under a dome: [sides, width across]. */
   drum?: [number, number];
   // hall
@@ -75,7 +110,22 @@ export interface LandmarkPart {
   attic?: { h?: number; balustrade?: boolean; statues?: number };
   risalit?: { at?: string; w?: number; protrude?: number; top?: number };
   pediment?: { w?: number; h?: number; shape?: string };
-  gable?: { shape?: string; w?: number; h?: number; steps?: number };
+  /** `ribs`: upright strips with sunk panels between them (Gothic brick gables); `wall`: its own colour. */
+  gable?: {
+    shape?: string;
+    w?: number;
+    h?: number;
+    steps?: number;
+    ribs?: number;
+    wall?: string;
+    panel?: string;
+    /** Where along the wall (0..1), several for a row of gables; default the middle. */
+    at?: number[];
+    /** Rows of blind arches this high (m) all over the field. */
+    tracery?: number;
+  };
+  /** A glazed marquee over the entrance: width, depth, height of its edge (m); bowed or straight. */
+  canopy?: { w?: number; depth?: number; y?: number; round?: boolean };
   /** Composed wall: tiers of openings, orders and cornices (generators/tiers.ts), of a facade or of every
    * side of a tower. */
   tiers?: Tier[];
@@ -86,6 +136,10 @@ export interface LandmarkPart {
   // crest (roof gilding): [x, z, y] rings of a railing and [x, z, y, nx, ny, nz] studs on roof sides
   lines?: [number, number, number][][];
   studs?: number[][];
+  // body: the landmark's own building: roof triangles [x, y, z] × 3 and walls under its edges
+  // [x0, z0, top0, x1, z1, top1, bottom0, bottom1], absolute heights
+  roofTris?: number[][];
+  walls?: number[][];
   // portico
   columns?: number;
   colH?: number;

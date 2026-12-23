@@ -13,6 +13,7 @@ import {
   GREEN_FAR,
   jetGeometry,
   stoneMaterial,
+  wallFountainGeometry,
 } from './greens-look';
 
 export interface GreensData {
@@ -21,16 +22,20 @@ export interface GreensData {
   hedges: number[][];
   flowers: number[][];
   figures: [number, number][];
-  fountains: [number, number, number][];
+  /** x, z, radius; and the bearing it faces when it stands in a wall on steep ground. */
+  fountains: number[][];
 }
 
 const CELL_M = 160;
 const PIECE_M = 2.5;
 /** Cells draped per frame at most (each one waits until its whole ground is there). */
 const DRAPES = 1;
-const VINE_H = 1.35;
-const VINE_FOOT = 0.55;
-const VINE_W = 0.8;
+/** Vines stand one by one on their stakes this far apart along the row (user 2026-12-23; estimate). */
+const VINE_STEP_M = 1.15;
+const VINE_H = 1.55;
+const VINE_FOOT = 0.3;
+const VINE_W = 0.85;
+const STAKE_H = 2.05;
 
 interface Cell {
   key: string;
@@ -40,16 +45,16 @@ interface Cell {
   bars: number[];
   posts: number[];
   figures: [number, number][];
-  fountains: [number, number, number][];
+  fountains: number[][];
   group: THREE.Group | null;
 }
 
-/** A polyline cut into bars of at most PIECE_M. */
-export function cutBars(line: readonly number[], from = 0): number[] {
+/** A polyline cut into bars of at most `piece` metres. */
+export function cutBars(line: readonly number[], from = 0, piece = PIECE_M): number[] {
   const out: number[] = [];
   for (let k = from; k + 3 < line.length; k += 2) {
     const [ax, az, bx, bz] = [line[k]!, line[k + 1]!, line[k + 2]!, line[k + 3]!];
-    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / PIECE_M));
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / piece));
     for (let i = 0; i < n; i++)
       out.push(
         ax + ((bx - ax) * i) / n,
@@ -72,6 +77,7 @@ export class Greens {
   private readonly stone = stoneMaterial();
   private readonly figure = figureGeometry();
   private readonly fountain = fountainGeometry();
+  private readonly wallFountain = wallFountainGeometry();
   private readonly jet = jetGeometry();
   private readonly jetMat = stoneMaterial();
   private readonly jets: THREE.InstancedMesh[] = [];
@@ -119,7 +125,7 @@ export class Greens {
 
   private build(d: GreensData): void {
     const add = (line: number[], from: number, w: number, h: number, kind: number, lift: number): void => {
-      const b = cutBars(line, from);
+      const b = cutBars(line, from, kind === GREEN.vine ? VINE_STEP_M : PIECE_M);
       for (let k = 0; k < b.length; k += 4) {
         const c = this.cell((b[k]! + b[k + 2]!) / 2, (b[k + 1]! + b[k + 3]!) / 2);
         c.bars.push(b[k]!, b[k + 1]!, b[k + 2]!, b[k + 3]!, w, h, kind, lift);
@@ -127,14 +133,16 @@ export class Greens {
         const l = Math.hypot(b[k + 2]! - b[k]!, b[k + 3]! - b[k + 1]!) || 1;
         const ux = ((b[k + 2]! - b[k]!) / l) * 0.09;
         const uz = ((b[k + 3]! - b[k + 1]!) / l) * 0.09;
-        c.posts.push(b[k]!, b[k + 1]!, b[k]! + ux, b[k + 1]! + uz, 0.09, 2, GREEN.post, 0);
+        const mx = (b[k]! + b[k + 2]!) / 2;
+        const mz = (b[k + 1]! + b[k + 3]!) / 2;
+        c.posts.push(mx, mz, mx + ux, mz + uz, 0.08, STAKE_H, GREEN.post, 0);
       }
     };
     for (const v of d.vines) add(v, 0, VINE_W, VINE_H, GREEN.vine, VINE_FOOT);
     for (const h of d.hedges) add(h, 1, 0.55, h[0]!, GREEN.hedge, 0);
     for (const f of d.flowers) add(f, 0, 0.9, 0.32, GREEN.flowers, 0);
     for (const p of d.figures) this.cell(p[0], p[1]).figures.push(p);
-    for (const f of d.fountains) this.cell(f[0], f[1]).fountains.push(f);
+    for (const f of d.fountains) this.cell(f[0]!, f[1]!).fountains.push(f);
     this.waiting = [...this.cells.values()];
   }
 
@@ -170,10 +178,12 @@ export class Greens {
       if (!m) return false;
       g.add(m);
     }
+    const round = c.fountains.filter((f) => f.length < 4);
     const spots = [
       [c.figures.map((f) => [f[0], f[1], 1]), this.figure, this.stone],
-      [c.fountains, this.fountain, this.stone],
-      [c.fountains, this.jet, this.jetMat],
+      [round, this.fountain, this.stone],
+      [round, this.jet, this.jetMat],
+      [c.fountains.filter((f) => f.length > 3), this.wallFountain, this.stone],
     ] as const;
     for (const [list, geo, mat] of spots) {
       if (!list.length) continue;
@@ -182,7 +192,19 @@ export class Greens {
       const e = new THREE.Vector3(0, 1, 0);
       for (let i = 0; i < list.length; i++) {
         const [x, z, r] = list[i]! as [number, number, number];
-        const y = this.tiles.heightAt(x, z);
+        let y = this.tiles.heightAt(x, z);
+        if (geo === this.wallFountain) {
+          // the terrace floor lies level with the slope at its back wall
+          const a = (list[i]![3]! * Math.PI) / 180;
+          y = this.tiles.heightAt(x - 1.2 * Math.sin(a), z + 1.2 * Math.cos(a));
+          if (Number.isNaN(y)) return false;
+          q.setFromAxisAngle(e, Math.PI - a);
+          m.setMatrixAt(
+            i,
+            new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)),
+          );
+          continue;
+        }
         if (Number.isNaN(y)) return false;
         q.setFromAxisAngle(e, (x * 7.3 + z * 3.1) % 6.28);
         const up = geo === this.figure ? 1 : Math.min(1.6, 0.6 + r * 0.2);
@@ -241,7 +263,8 @@ export class Greens {
       if (o instanceof THREE.InstancedMesh) o.dispose();
       else if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
     });
-    for (const g of [this.bar, this.post, this.figure, this.fountain, this.jet]) g.dispose();
+    for (const g of [this.bar, this.post, this.figure, this.fountain, this.wallFountain, this.jet])
+      g.dispose();
     for (const m of [this.mats.look, this.mats.depth, this.stone, this.jetMat]) m.dispose();
   }
 }

@@ -2,12 +2,14 @@
 // plinth, gallery, staged upper body, roof, corner turrets, spirelets, finial, clock dials and dark
 // openings. Sizes come from the curated record (landmarks.json); missing ones fall back to the
 // proportions noted here, and the info panel says the model uses estimates.
-import { frame, Geom, shade, shifted, type Frame, type Rgb } from '../geom';
+import { frame, Geom, shade, shifted, type Frame } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
+import { clocks } from './clocks';
+import { archedBody, battlements } from './gate';
 import { GOLD as GILT, paintTiers, type Tier } from './tiers';
 import type { Wall } from './wall';
-import { CAP_LIFT, pairs, prism, roof, sidesOf, type Look } from './roofs';
+import { CAP_LIFT, lucarnes, pairs, prism, roof, sidesOf, type Look } from './roofs';
 
 /** Kinds whose towers end in a cross. */
 const CROSSED = new Set(['church', 'church-towers']);
@@ -63,6 +65,24 @@ function turrets(
   const shaft = tip > body ? Math.max(bottom + 1, body + 0.25 * (tip - body)) : bottom + 0.6 * (tip - bottom);
   for (const [su, sv] of corners) {
     const c = shifted(f, (su * gw) / 2, (sv * gd) / 2);
+    if (p.turretCap === 'onion') {
+      // a copper turret: a short drum, a bulb and a spike
+      const u = tip - bottom;
+      const prof = [
+        0.8, 0, 0.8, 0.22, 1.1, 0.25, 0.75, 0.32, 0.62, 0.4, 1.12, 0.52, 1.1, 0.6, 0.5, 0.72, 0.16, 0.8, 0,
+        0.98,
+      ];
+      g.lathe(
+        c,
+        8,
+        2 * r,
+        2 * r,
+        pairs(prof).map(([s, t]): [number, number] => [s, bottom + t * u]),
+        look.roof,
+      );
+      g.lathe(c, 6, 0.5 * r, 0.5 * r, pairs([0, tip - 0.5, 1, tip - 0.2, 0, tip + 0.1]), GILT);
+      continue;
+    }
     prism(g, c, 8, 2 * r, 2 * r, bottom, shaft, look.wall);
     g.lathe(c, 8, 2 * r, 2 * r, pairs([1.12, shaft, 0, tip]), look.roof);
     g.lathe(c, 6, 0.4 * r, 0.4 * r, pairs([0, tip - 0.35, 1, tip, 0, tip + 0.35]), GILT);
@@ -105,44 +125,6 @@ function openings(
     g.panel(f, u, v, nu, nv, ww, body - 0.2 * h, body - 0.06 * h, look.dark, 0.45 * ww);
     for (const t of [0.38, 0.6])
       g.panel(f, u, v, nu, nv, ww * 0.35, y0 + t * h, y0 + (t + 0.05) * h, look.dark, 0.2 * ww);
-  }
-}
-
-const GOLD = shade([0.62, 0.45, 0.12], 1);
-const DIAL = [0.03, 0.06, 0.16] as Rgb;
-const STONE = [0.45, 0.4, 0.32] as Rgb;
-
-/** Clock dials on the front face (astronomical clock, calendar plate): our own simple discs. */
-function clocks(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark): void {
-  const e = p.extra;
-  if (!e) return;
-  const v = p.d / 2 + 0.3; // a little in front of the wall, which the mapped body may place slightly off
-  for (const [dk, yk, face] of [
-    ['clock_d_m', 'clock_y_m', DIAL],
-    ['calendar_d_m', 'calendar_y_m', GOLD],
-  ] as const) {
-    const dm = e[dk];
-    const ym = e[yk];
-    if (dm === undefined || ym === undefined) continue;
-    const y = lm.ground + ym;
-    g.panel(f, 0, v - 0.05, 0, 1, dm * 1.15, y - dm * 0.58, y + dm * 0.58, STONE);
-    g.disc(f, 0, v, 0, 1, y, dm / 2, GOLD);
-    g.disc(f, 0, v + 0.04, 0, 1, y, dm * 0.44, face as Rgb);
-    if (face !== DIAL) {
-      g.disc(f, 0, v + 0.08, 0, 1, y, dm * 0.2, DIAL); // the calendar plate: gilt fields round a dark middle
-      continue;
-    }
-    // the astrolabe: a sky-blue field over a warm horizon inside a gilt ring, one long hand with the sun
-    g.disc(f, 0, v + 0.08, 0, 1, y, dm * 0.34, GOLD);
-    g.disc(f, 0, v + 0.12, 0, 1, y, dm * 0.32, [0.06, 0.2, 0.42]);
-    g.disc(f, 0, v + 0.16, 0, 1, y - dm * 0.13, dm * 0.18, [0.5, 0.2, 0.06]);
-    g.disc(f, 0, v + 0.2, 0, 1, y, dm * 0.05, GOLD);
-    const hand = (a: number, r: number) => {
-      const c = shifted(f, Math.sin(a) * r, v + 0.24);
-      return { x: c.x, y: y + Math.cos(a) * r, z: c.z };
-    };
-    g.beam(hand(0.9, -dm * 0.2), hand(0.9, dm * 0.42), 0.07, GOLD);
-    g.disc(f, Math.sin(0.9) * dm * 0.25, v + 0.26, 0, 1, y + Math.cos(0.9) * dm * 0.25, dm * 0.05, GOLD);
   }
 }
 
@@ -235,6 +217,12 @@ export function churchTiers(lm: Landmark, p: LandmarkPart, y0: number, body: num
   return out;
 }
 
+/** What side `i` of a tower shows of a tier that alternates (`every`). */
+function onSide(t: Tier, i: number): Tier {
+  if (!t.every) return t;
+  return i % t.every === 0 ? { ...t, statues: undefined } : { ...t, kind: 'none' };
+}
+
 /** A gilt ball and cross on the very top. */
 function finial(g: Geom, f: Frame, tip: number, k: number, cross: boolean): void {
   // it stands inside the published height: the ball sits a little below the tip of the roof
@@ -268,7 +256,7 @@ export function tower(
 ): void {
   const g = G.main;
   const f = frame(p.x, p.z, p.az);
-  const sides = sidesOf(p.plan);
+  const sides = p.sides ?? sidesOf(p.plan);
   const h = heights(lm, p);
   const { y0, top } = h;
   // staged towers: the body ends where the first stage starts; the last stage carries the roof
@@ -278,16 +266,24 @@ export function tower(
     prism(g, f, p.drum[0], p.drum[1], p.drum[1], y0, body, look.wall);
   } else if (p.passage && sides === 4) {
     const [pw, ph] = p.passage;
-    const pier = Math.max(0.5, (p.w - pw) / 2);
-    const pt = Math.min(lm.ground + ph, body - 1);
-    for (const s of [-1, 1]) g.box(shifted(f, s * (pw / 2 + pier / 2), 0), pier, p.d, y0, body, look.wall);
-    g.box(f, pw + 0.02, p.d, pt, body, look.wall);
+    const wide = Math.min(pw, p.w - 1);
+    const crown = Math.min(lm.ground + ph, body - 1);
+    archedBody(g, f, p.w, p.d, wide, y0, crown, body, look.wall, look.trim, p.passageRound);
   } else {
     prism(g, f, sides, p.w, p.d, y0, body, look.wall);
   }
   prism(g, f, sides, p.w, p.d, body - 0.5, body + CAP_LIFT, look.trim, 1.06); // cornice
-  if (y0 <= lm.ground + 0.5) prism(g, f, sides, p.w, p.d, y0, y0 + 1.2, shade(look.wall, 0.85), 1.04); // plinth
-  if (p.gallery !== undefined) {
+  if (y0 <= lm.ground + 0.5 && !p.passage)
+    prism(g, f, sides, p.w, p.d, y0, y0 + 1.2, shade(look.wall, 0.85), 1.04); // plinth
+  if (p.battlements) {
+    // a corbelled walk with merlons round the top
+    const by = lm.ground + (p.gallery ?? body - lm.ground);
+    const k = 1.08;
+    prism(g, f, sides, p.w, p.d, by - 0.9, by - 0.45, shade(look.trim, 0.9), 1.04);
+    prism(g, f, sides, p.w, p.d, by - 0.45, by, look.trim, k);
+    if (by < body - 0.5) prism(g, f, sides, p.w, p.d, by, body, look.wall, k);
+    battlements(g, towerWalls(f, sides, p.w * k, p.d * k), Math.max(by, body), p.battlements, look.wall);
+  } else if (p.gallery !== undefined) {
     const gy = lm.ground + p.gallery;
     // the walk runs between the turrets where the gallery's size is known
     const gw = p.extra?.gallery_w_m;
@@ -309,6 +305,7 @@ export function tower(
     roof(g, f, sides, p.w, p.d, body, top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, Math.min(p.w, p.d), look);
   }
+  if (p.lucarnes) lucarnes(g, f, p.lucarnes, p.w, body, top, look.roof);
   if (p.turrets)
     turrets(
       g,
@@ -330,8 +327,16 @@ export function tower(
     (style === 'church' || CROSSED.has(lm.kind) || p.roof === 'dome'
       ? churchTiers(lm, p, y0, body, drum.n)
       : null);
-  if (tiers) towerWalls(f, drum.n, drum.w, drum.d).forEach((w) => paintTiers(G, w, lm.ground, tiers, look));
-  else openings(g, f, p.w, p.d, y0, body, sides === 4 || sides === 8 ? style : 'none', look);
+  if (tiers) {
+    // each tier on the wall that stands at its height: the body, or the stage above it
+    const at = (t: Tier): [number, number, number] => {
+      const s = st.find(([, , a, b]) => (t.from + t.to) / 2 >= a && (t.from + t.to) / 2 < b);
+      return s ? [s[0], s[1], s[1]] : [drum.n, drum.w, drum.d];
+    };
+    for (const t of tiers)
+      towerWalls(f, ...at(t)).forEach((w, i) => paintTiers(G, w, lm.ground, [onSide(t, i)], look));
+  }
+  if (!tiers) openings(g, f, p.w, p.d, y0, body, sides === 4 || sides === 8 ? style : 'none', look);
   // a cross on churches, a gilt ball on other domes; only on a tip slender enough to carry it
   const kind = p.finial ?? (CROSSED.has(lm.kind) ? 'cross' : lm.kind === 'dome-building' ? 'ball' : 'none');
   const rise = lantern !== undefined ? lantern - top : top - body;

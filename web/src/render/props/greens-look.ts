@@ -90,12 +90,17 @@ const BAR_SHAPE = /* glsl */ `
   float across = position.z;
   float up = position.y;
   if (aKind.x < 0.5) {
-    // a vine row: clumps of leaves of uneven width and height; bare canes in winter
-    float n1 = sin(gq.x * 2.3 + gq.y * 1.7) * sin(gq.y * 2.9 - gq.x * 0.7);
-    float n2 = sin(gq.x * 5.1 - gq.y * 3.3 + up * 4.0);
-    float bare = uSeasonG < 0.5 ? 0.22 : 1.0;
-    across *= (0.85 + 0.35 * n1 + 0.2 * n2) * bare;
-    h *= 0.88 + 0.16 * n1;
+    // one vine on its stake: a leafy column, wide in the middle and thin at the foot and the tip, no two
+    // alike; only a cane in winter
+    vec2 vid = floor(aSeg.xy * 10.0 + 0.5);
+    float n1 = fract(sin(dot(vid, vec2(12.9898, 78.233))) * 43758.5453);
+    float n2 = fract(sin(dot(vid, vec2(39.346, 11.135))) * 24634.6345);
+    float bare = uSeasonG < 0.5 ? 0.2 : 1.0;
+    float mid = sin(3.1416 * clamp(position.x, 0.04, 0.96));
+    float girth = (0.55 + 0.6 * sin(3.1416 * clamp(0.18 + 0.72 * up, 0.0, 1.0))) * (0.8 + 0.4 * n2) * bare;
+    gq = mix(aSeg.xy, aSeg.zw, 0.5 + (position.x - 0.5) * girth * 0.95);
+    across *= girth * (0.35 + 0.75 * mid);
+    h *= (0.72 + 0.4 * n1) * (0.55 + 0.45 * mid);
   } else if (aKind.x > 1.5 && aKind.x < 2.5) {
     across *= 0.95 + 0.12 * sin(gq.x * 3.0 + gq.y * 4.0);
     h *= uSeasonG < 0.5 ? 0.25 : 1.0;
@@ -205,7 +210,7 @@ const lathe = (p: [number, number][], n: number): THREE.BufferGeometry =>
     p.map(([r, y]) => new THREE.Vector2(r, y)),
     n,
   );
-const STONE = [0.56, 0.51, 0.42] as const;
+const STONE: readonly [number, number, number] = [0.56, 0.51, 0.42];
 const BRONZE = [0.1, 0.14, 0.11] as const;
 
 /** A plain standing figure on a stone pedestal, 3.2 m in all: a placeholder, not the real sculpture. */
@@ -261,6 +266,29 @@ export function fountainGeometry(): THREE.BufferGeometry {
   );
   const water = new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2).translate(0, 0.38, 0);
   return mergeGeometries([painted(rim, STONE), painted(stem, STONE), painted(water, [0.1, 0.22, 0.25])])!;
+}
+
+/** A wall fountain on its own small terrace, for steep ground: front to +z, y 0 the terrace floor. */
+export function wallFountainGeometry(): THREE.BufferGeometry {
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, c = STONE) =>
+    painted(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c);
+  const dark = [0.3, 0.27, 0.22] as const;
+  const basin = new THREE.CylinderGeometry(1.15, 1.2, 0.55, 14, 1, true, -Math.PI / 2, Math.PI);
+  const rim = new THREE.RingGeometry(0.95, 1.2, 14, 1, Math.PI, Math.PI).rotateX(-Math.PI / 2);
+  const water = new THREE.CircleGeometry(1.0, 14, Math.PI, Math.PI).rotateX(-Math.PI / 2);
+  return mergeGeometries([
+    box(4.4, 3.2, 2.8, 0, -3.2, 0.3), // the terrace and its foot in the slope
+    box(4.4, 2.5, 0.45, 0, 0, -1.1),
+    box(4.7, 0.18, 0.65, 0, 2.5, -1.1),
+    box(0.45, 0.8, 2.3, -1.98, 0, 0.3),
+    box(0.45, 0.8, 2.3, 1.98, 0, 0.3),
+    box(1.3, 1.35, 0.06, 0, 0.75, -0.87, dark),
+    box(0.3, 0.22, 0.3, 0, 1.45, -0.75),
+    box(0.07, 0.95, 0.07, 0, 0.5, -0.6, [0.7, 0.8, 0.86]),
+    painted(basin.translate(0, 0.275, -0.88), STONE),
+    painted(rim.translate(0, 0.55, -0.88), STONE),
+    painted(water.translate(0, 0.46, -0.88), [0.1, 0.22, 0.25]),
+  ])!;
 }
 
 /** The jet: a slim plume and the falling rim of water. */

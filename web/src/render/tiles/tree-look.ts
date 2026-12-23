@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { seasonIndex, type Season } from '../../core/season';
 import { FADE_FRAGMENT_DECL, type FadeUniform } from '../fade';
 import { shared } from '../materials';
-import { CROWN, mergeParts, TRUNK } from './tree-shape';
+import { CROWN, mergeParts, setBareTrees, TRUNK } from './tree-shape';
 
 export { treeGeometry } from './tree-shape';
 
@@ -20,6 +20,7 @@ export const TREE_SWAP: readonly [number, number] = [300, 450];
 
 export function setTreeSeason(s: Season): void {
   uSeason.value = seasonIndex(s);
+  setBareTrees(s === 'winter');
 }
 
 let farGeometry: THREE.BufferGeometry | null = null;

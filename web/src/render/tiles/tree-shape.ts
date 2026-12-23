@@ -3,6 +3,7 @@
 // (tree-look.ts) collapses the parts a tree does not show. Parts are told apart by the vertex colour's
 // red and green: trunk and limbs brown, crown green, twigs a marker with green 0.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash as hash01 } from '../fx/crowd-util';
 
 export const TRUNK: [number, number, number] = [0.25, 0.18, 0.12];
@@ -12,12 +13,14 @@ export const TWIG: [number, number, number] = [0.21, 0.0, 0.16];
 
 type Part = [THREE.BufferGeometry, [number, number, number]];
 
-/** Concatenate parts, each painted with one vertex colour. */
+/** Concatenate parts, each painted with one vertex colour; vertices a part shares stay shared. */
 export function mergeParts(parts: Part[]): THREE.BufferGeometry {
   const pos: number[] = [];
   const nrm: number[] = [];
   const col: number[] = [];
+  const index: number[] = [];
   for (const [g, rgb] of parts) {
+    const base = pos.length / 3;
     const p = g.getAttribute('position');
     const n = g.getAttribute('normal');
     for (let i = 0; i < p.count; i++) {
@@ -25,11 +28,14 @@ export function mergeParts(parts: Part[]): THREE.BufferGeometry {
       nrm.push(n.getX(i), n.getY(i), n.getZ(i));
       col.push(...rgb);
     }
+    if (g.index) for (let i = 0; i < g.index.count; i++) index.push(base + g.index.getX(i));
+    else for (let i = 0; i < p.count; i++) index.push(base + i);
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setIndex(index);
   return out;
 }
 
@@ -48,7 +54,8 @@ function crown(): THREE.BufferGeometry {
     p.setXYZ(i, d.x * 0.37 * r, 0.63 + d.y * 0.36 * r, d.z * 0.37 * r);
     n.setXYZ(i, d.x, d.y, d.z);
   }
-  return g.index ? g.toNonIndexed() : g;
+  g.deleteAttribute('uv');
+  return mergeVertices(g); // 42 vertices instead of 240
 }
 
 /** An open three-sided cone from `a` to `b` (6 triangles). */
@@ -59,7 +66,7 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number): THREE
     new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()),
   );
   g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-  return g.toNonIndexed();
+  return g;
 }
 
 const LIMBS = 7;
@@ -101,13 +108,23 @@ function branches(): Part[] {
 }
 
 let near: THREE.BufferGeometry | null = null;
+/** Indices of the trunk and the crown; limbs and twigs follow them. */
+let leafy = 0;
+let bare = false;
 
-/** Unit-height tree near the camera (about 200 triangles, of which a tree shows about 100). */
+/** Limbs and twigs are drawn in winter only: the rest of the year half of the model is left out. */
+export function setBareTrees(b: boolean): void {
+  bare = b;
+  near?.setDrawRange(0, bare ? Infinity : leafy);
+}
+
+/** Unit-height tree near the camera (90 triangles, 195 in winter). */
 export function treeGeometry(): THREE.BufferGeometry {
   if (near) return near;
-  const trunk = new THREE.CylinderGeometry(0.022, 0.034, 0.42, 5, 1, true)
-    .translate(0, 0.21, 0)
-    .toNonIndexed();
-  near = mergeParts([[trunk, TRUNK], [crown(), CROWN], ...branches()]);
+  const trunk = new THREE.CylinderGeometry(0.022, 0.034, 0.42, 5, 1, true).translate(0, 0.21, 0);
+  const top = crown();
+  leafy = trunk.index!.count + top.index!.count;
+  near = mergeParts([[trunk, TRUNK], [top, CROWN], ...branches()]);
+  setBareTrees(bare);
   return near;
 }

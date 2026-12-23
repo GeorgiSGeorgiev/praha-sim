@@ -45,6 +45,7 @@ test.describe('view', () => {
     await expect(page.getByRole('option').first()).toBeVisible();
     await page.keyboard.press('Enter');
     // the fly-to is wall-clock timed (1.4 s, instant with reduced motion): wait until it has landed
+    // (its first frames load the new place: up to a minute on SwiftShader CI)
     await page.waitForFunction(
       (b) => {
         const p = (window as unknown as { __praha: Praha }).__praha;
@@ -52,7 +53,7 @@ test.describe('view', () => {
         return !p.flying() && Math.hypot(st.x - b.x, st.z - b.z) > 200;
       },
       before,
-      { timeout: 60_000 },
+      { timeout: 180_000 },
     );
   });
 });

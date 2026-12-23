@@ -96,12 +96,20 @@ export class TileManager {
     }
   }
 
+  private nearTrees(p: THREE.Vector3): void {
+    for (const s of this.slots.values()) {
+      s.view?.updateNearTrees(p.x, p.y, p.z);
+      s.prev?.updateNearTrees(p.x, p.y, p.z);
+    }
+  }
+
   /** Call every frame; does real work every UPDATE_MS. */
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3, now: number): void {
     this.hCache.tx.fill(NaN);
+    const p = camera.position;
+    this.nearTrees(p);
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
-    const p = camera.position;
     for (const s of this.slots.values()) s.view?.kits?.update(p.x, p.y - s.view.base, p.z, this.kitRadius);
     if (this.shadows) {
       for (const s of this.slots.values()) {
@@ -128,6 +136,7 @@ export class TileManager {
       const visible = this.frustum.intersectsBox(s.bounds);
       queue.push({ slot: s, score: (s.view ? 1e7 : 0) + (visible ? 0 : 1e6) + s.dist });
     }
+    this.nearTrees(p); // tiles whose full models were just switched on
     queue.sort((a, b) => a.score - b.score);
     let free = this.pool.size * 2 - this.pool.inFlight;
     for (const { slot } of queue) {

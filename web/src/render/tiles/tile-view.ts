@@ -18,7 +18,8 @@ import type { BuildingInfo, TilePayload } from '../worker/protocol';
 import { chunkGeometries } from './chunks';
 import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
-import { treeDepthMaterial, treeGeometry, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
+import { NearTrees } from './near-trees';
+import { treeDepthMaterial, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
 import { addFade, type FadeUniform } from '../fade';
 import { heightAt, type MeshBuffers, type TerrainGrid } from '../worker/terrain-mesh';
 
@@ -64,7 +65,7 @@ export class TileView {
   private readonly chunkGeoms: THREE.BufferGeometry[] = [];
   readonly trees: THREE.InstancedMesh | null = null;
   /** The full tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
-  readonly treesNear: THREE.InstancedMesh | null = null;
+  readonly treesNear: NearTrees | null = null;
   /** Cross-fade state (render/fade.ts): 1 = steady. */
   readonly uFade: FadeUniform = { value: 1 };
   private fading = false;
@@ -156,23 +157,19 @@ export class TileView {
     }
 
     if (p.trees) {
-      const matrices = new THREE.InstancedBufferAttribute(p.trees.matrices, 16);
-      const colors = new THREE.InstancedBufferAttribute(p.trees.colors, 3);
-      const make = (near: boolean) => {
-        const m = treeMaterial(near, this.uFade);
-        this.materials.push(m);
-        const t = new THREE.InstancedMesh(near ? treeGeometry() : treeGeometryFar(), m, p.trees!.count);
-        t.instanceMatrix = matrices;
-        t.instanceColor = colors;
-        t.customDepthMaterial = treeDepthMaterial();
-        t.computeBoundingSphere();
-        t.name = near ? 'trees near' : 'trees';
-        this.group.add(t);
-        return t;
-      };
-      this.trees = make(false);
-      this.treesNear = make(true);
-      this.treesNear.visible = false;
+      const { matrices, colors, count } = p.trees;
+      const far = treeMaterial(false, this.uFade);
+      const near = treeMaterial(true, this.uFade);
+      this.materials.push(far, near);
+      const t = new THREE.InstancedMesh(treeGeometryFar(), far, count);
+      t.instanceMatrix = new THREE.InstancedBufferAttribute(matrices, 16);
+      t.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
+      t.customDepthMaterial = treeDepthMaterial();
+      t.computeBoundingSphere();
+      t.name = 'trees';
+      this.trees = t;
+      this.treesNear = new NearTrees(matrices, colors, count, near, t.boundingSphere!);
+      this.group.add(t, this.treesNear.mesh);
       // only the cheap model casts: the swap does not show in a shadow, and it halves tree passes
       this.casters.push(this.trees);
     }
@@ -247,8 +244,13 @@ export class TileView {
    */
   setTreeDetail(minDist: number, maxDist: number, radius: number): void {
     if (!this.trees || !this.treesNear) return;
-    this.treesNear.visible = minDist < TREE_SWAP[1];
+    this.treesNear.mesh.visible = minDist < TREE_SWAP[1];
     this.trees.visible = maxDist > TREE_SWAP[0] && minDist < radius;
+  }
+
+  /** Every frame: the trees near enough for the full model (camera in scene coordinates). */
+  updateNearTrees(x: number, y: number, z: number): void {
+    this.treesNear?.update(x - this.tx * TILE, y - this.base, z - this.tz * TILE);
   }
 
   /**
@@ -357,7 +359,7 @@ export class TileView {
 
   dispose(): void {
     this.group.traverse((o) => {
-      if (o === this.trees || o === this.treesNear) {
+      if (o === this.trees || o === this.treesNear?.mesh) {
         (o as THREE.InstancedMesh).dispose(); // keeps the shared geometry
       } else if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;

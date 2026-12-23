@@ -3,9 +3,9 @@
 // and the vehicles that appeared or vanished in view. One JSON line per place.
 // Env: MIN (real minutes per place, default 2.5 = 10 agent minutes at 4x), SPEED (default 4), H (hour,
 // default 17), PLACES (comma-separated names, default six busy places), SCEN ('fire' | 'flood' | ''),
-// ROWS=1 prints the last anomaly rows of each place too.
+// ROWS=1 prints the last anomaly rows of each place too, BASE (another preview, to compare builds).
 import { chromium } from '@playwright/test';
-const base = 'http://localhost:4173/';
+const base = process.env.BASE ?? 'http://localhost:4173/';
 const MIN = Number(process.env.MIN ?? 2.5);
 const SPEED = Number(process.env.SPEED ?? 4);
 const PLACES = (

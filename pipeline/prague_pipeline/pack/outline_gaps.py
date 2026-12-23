@@ -6,6 +6,8 @@ from __future__ import annotations
 import numpy as np
 import shapely
 
+from .frame import QSCALE
+
 CLOSE_M = 1.5  # decks this close (gap up to 3 m) are one deck (lines.PARAPET_GAP_M)
 SAME_LEVEL_M = 1.5  # ... when their heights there differ less than this; else one passes over the other
 PAVE_MIN_M2 = 1.0  # bare ground inside an outline smaller than this is not paved ...
@@ -45,11 +47,18 @@ def paving(bare) -> list[np.ndarray]:
             if not len(part.interiors)
             else shapely.get_parts(shapely.constrained_delaunay_triangles(part))
         )
-        for q in pieces:
-            c = np.asarray(shapely.simplify(q, SIMPLIFY_M).exterior.coords)[:-1, :2]
-            if len(c) >= 3:
-                out.append(c)
+        # laid on the tiles' own grid here, where the shape stays valid: rounded point by point when it
+        # was packed, every seventh ring folded over itself at a narrow tip and was drawn with a hole
+        for q in shapely.get_parts(shapely.set_precision(shapely.simplify(pieces, SIMPLIFY_M), 1 / QSCALE)):
+            if q.geom_type == "Polygon" and not q.is_empty:
+                out.extend(np.asarray(t.exterior.coords)[:-1, :2] for t in _without_holes(q))
     return out
+
+
+def _without_holes(q) -> list:
+    if not len(q.interiors):
+        return [q]
+    return list(shapely.get_parts(shapely.constrained_delaunay_triangles(q)))
 
 
 def _ring_h(ring: np.ndarray, h: np.ndarray):

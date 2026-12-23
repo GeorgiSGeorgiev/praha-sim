@@ -72,6 +72,16 @@ def test_no_open_ground_inside_a_bridge(area):
 
 
 @params
+def test_paving_inside_a_bridge_does_not_cross_itself(area):
+    """A paved ring that folds over itself on the tile grid is drawn with a hole (35 of 245 did)."""
+    rings = [xz for _k, _n, cls, _f, _w, xz, _h in _tile_lines(_ground(area), (5,)) if cls == 1]
+    if not rings:
+        pytest.skip(f"no paving in {area}")
+    bad = [xz.mean(axis=0) for xz in rings if not shapely.Polygon(xz).is_valid]
+    assert not bad, f"{len(bad)} of {len(rings)} paved rings cross themselves, e.g. at {np.round(bad[:5])}"
+
+
+@params
 def test_ground_before_a_wall_is_level_with_its_foot(area):
     """On a wall's lower side, 2-6 m out, the drawn ground stands at its foot: the hill does not go on
     in front of it (the ends of walls under Letná lifted triangles of hillside before the foot)."""

@@ -28,6 +28,7 @@ from ..areas import TILE_SIZE
 from ..terrain import Grid
 from . import grading, outline_gaps
 from . import lines as ln
+from .frame import QSCALE
 from .outline_gaps import CLOSE_M, SAME_LEVEL_M
 
 KIND_PARAPET = 7
@@ -135,7 +136,9 @@ def build(
 
     pads = shapely.buffer(geoms, half, cap_style="flat", join_style="mitre")
     # what a deck covers as drawn: a mitred pad reaches metres past a sharp bend, over bare ground
-    cover = shapely.buffer(geoms, half, cap_style="flat")
+    # (the line on the tiles' grid, as it is packed)
+    drawn = shapely.transform(geoms, lambda c: np.round(c * QSCALE) / QSCALE)
+    cover = shapely.buffer(drawn, half, cap_style="flat")
     comp = _components(pads, own_h)
     # heights of decks side by side blended across, weighted by width
     line_tree = shapely.STRtree(geoms)

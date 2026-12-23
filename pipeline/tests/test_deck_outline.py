@@ -195,3 +195,12 @@ def test_a_gap_beside_a_railway_slab_or_under_a_crossing_deck_is_paved():
     for g, h_at in gaps:
         c = shapely.get_coordinates(shapely.point_on_surface(g))
         assert abs(float(h_at(c)[0]) - 200.2) < 0.3  # never at the crossing deck's height
+
+
+def test_a_gap_with_a_hair_thin_strip_is_paved_and_stays_valid_on_the_tile_grid():
+    gap = shapely.box(0, 0, 3, 3).union(shapely.Polygon([(3, 1), (60, 1.0), (60, 1.01), (3, 1.05)]))
+    rings = outline_gaps.paving(gap)
+    assert abs(sum(shapely.Polygon(r).area for r in rings) - 9.0) < 0.5
+    for r in rings:
+        assert np.allclose(r * 32, np.round(r * 32))
+        assert shapely.Polygon(r).is_valid

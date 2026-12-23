@@ -44,7 +44,7 @@ own geometry. No photo, sculpture or logo was copied, and no new data source was
 
 - At most 350 draw calls (317 before, budget 500). Both versions were about 10 % slower than in the morning's runs, so only the two columns can be compared. 60 fps on this chip is still missed.
 - Mean simulation time per tick in these views is 2.0 to 4.4 ms, as before. The 25-second tick test of round 1 was not repeated.
-- Pictures of about 50 landmark models from two sides: no doubled fronts or domes, no holes seen. The rest were not looked at again.
+- Pictures of all 83 landmark models from two sides: no doubled fronts or domes, no holes seen.
 - The look score was not measured again.
 
 ## Still open

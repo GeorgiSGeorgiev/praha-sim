@@ -524,7 +524,7 @@
       roof_top_m: { value: 9, source: 0 }
       openings_style: gate
       passage: { width_m: { value: 3, estimate: true }, height_m: { value: 3.5, estimate: true } }
-  colours: { wall: "#BDB09A", roof: "#A5483A", trim: "#A89C86", estimate: true }
+  colours: { wall: "#BDB09A", roof: "#9C6650", trim: "#A89C86", estimate: true }
   materials: { wall: sandstone, roof: tile }
   window: rect
   sources:

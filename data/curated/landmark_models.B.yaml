@@ -60,7 +60,7 @@
       roof: pyramid
       roof_top_m: { value: 48, source: 0 }
       openings: "steep gabled roof, ridge along the long axis; the west gable rises between the towers"
-  colours: { wall: "#8F8A7E", roof: "#6B4A43", trim: "#6E6A60", estimate: true }
+  colours: { wall: "#8F8A7E", roof: "#55565A", trim: "#6E6A60", estimate: true }
   materials: { wall: sandstone, roof: roof_tiles }
   window: lancet
   sources:
@@ -68,7 +68,7 @@
     - { url: "https://www.prague.eu/cs/objekt/mista/76/chram-matky-bozi-pred-tynem", title: "Prague.eu (official city portal): towers about 80 m, south tower about 1 m taller", accessed: 2026-11-30 }
   verified: 2026-11-30
   confidence: medium
-  note: "Tower positions, plans, body top (58), spire tops (80), corner turrets and spire-base spirelets all come from OSM parts. Spire octagon 8 m is a bounding box of a 2.9 m-edge octagon. OSM mapped 7 of the 8 body-corner pinnacles (3 on the north tower); the pattern is assumed to be 4 per tower. Spirelet outlines sit about 3-4 m from the tower axis. The nave roof part is tagged roof:shape=gabled, firebrick, height 48 with roof:height 15 (so eaves at 33): the pyramid enum in `roof` is a placeholder, treat it as a gabled roof. The roof colour is from the OSM tag (firebrick) softened to a dark brownish red; other sources describe it as dark, so treat it as uncertain. Spire and tower trim colours are the OSM darkgray tag. Official nave interior height figures (44 m) differ from the OSM ridge height; not used."
+  note: "Tower positions, plans, body top (58), spire tops (80), corner turrets and spire-base spirelets all come from OSM parts. Spire octagon 8 m is a bounding box of a 2.9 m-edge octagon. OSM mapped 7 of the 8 body-corner pinnacles (3 on the north tower); the pattern is assumed to be 4 per tower. Spirelet outlines sit about 3-4 m from the tower axis. The nave roof part is tagged roof:shape=gabled, firebrick, height 48 with roof:height 15 (so eaves at 33): the pyramid enum in `roof` is a placeholder, treat it as a gabled roof. The roof colour is that of the spires, OSM tag darkgray, as a dark grey (estimate); until 2026-12-23 they wore the nave roof's tag (firebrick), which this model does not draw. Tower trim is the OSM darkgray tag too. Official nave interior height figures (44 m) differ from the OSM ridge height; not used."
 
 - id: st-vitus-cathedral
   name: { cs: "Katedrála svatého Víta, Václava a Vojtěcha", en: "St Vitus Cathedral" }

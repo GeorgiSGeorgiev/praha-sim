@@ -860,3 +860,16 @@ Track whether that actually happens.
 - Helped: landmark preview with new models over the old tiles (1.5 min); the see-through check in four parallel parts (10 s) that names the code behind each hole.
 - Hurt / missing: a `match: point` that misses its building fails silently (the Castle's middle wing kept its old colours for hours).
 - Setup change proposed, not applied: `validate-curated` should report `match: point` records that hit no building.
+
+### 2026-12-24 — fix round 4 before M7 — 17 places, search by coordinates, light by time of day and season
+- Outcome: done, checklist and misses in `docs/FIX_ROUND4_REPORT.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp.py landmarks --out`, `pp.py ground`, `pp.py steps-near`
+- Rework:
+  - The first light build was 15-20 % slower: haze, glass tint and far shadows were worked out per pixel. Haze per vertex and fixed `textureLod` taps fixed most of it.
+  - The wall change at tunnel mouths put a street across another opening. Only the sheet of all portals showed it; a data test covers it now.
+  - The pack stage was built 30 times.
+- Helped: old and new build on two ports, measured in both orders (the first tab reads up to 12 % off); flicker and 32-picture scripts, now in the repo.
+- Hurt / missing: killing browser scripts with `timeout` leaves orphan Edge processes that fill the memory.
+- Setup change proposed, not applied: run the portal sheet after every change to steps or approaches (a line in the `prague-data` skill).

@@ -2,18 +2,17 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: fix round 3 before M7, done (2026-12-23; `docs/FIX_ROUND3_REPORT.md`, with a checklist of all places)
-- 31 places with the user's photos, all churches: a landmark carries its own building (`body`), so two never overlap; roofs are cut under towers; towers fit the measured ones (`landmarks/{body,cut,towerfit,audit}.py`).
-- Checks: `pp landmarks` prints the audit; `web/tests/unit/landmark-holes` (CI) looks into every landmark from 16 sides; `?holes=1`.
-- Joined IPR bodies are split (`building_splits.yaml`), car lanes keep clear of houses (`roads/clearance.py`; 06 now needs 03).
-- Rounds 1 and 2: `docs/FIX_ROUND_REPORT.md`, `docs/FIX_ROUND2_REPORT.md`. Misses: era 67.4 % (85 %), look 2.89 (4.0), 60 fps on the UHD 630.
+## Current: fix round 4 before M7, done (2026-12-24; `docs/FIX_ROUND4_REPORT.md`, with a checklist of all places)
+- Light by sun height, season and morning/evening (`docs/lighting.md`; all values in `render/light-config.ts`; `?debug=1` panel, `?date=`, `?fx=`).
+- 17 reported places, tunnel mouths (`test_the_way_into_a_tunnel_is_free`), broken tops in the landmark audit, search by x z and GPS.
+- Rounds 1-3: `docs/FIX_ROUND_REPORT.md`, `FIX_ROUND2_REPORT.md`, `FIX_ROUND3_REPORT.md`. Misses: era 67.4 % (85 %), look 2.89 (4.0), 60 fps on the UHD 630.
 
 ## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
-2. "Still open" in the three fix round reports.
+2. "Still open" in the four fix round reports.
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).

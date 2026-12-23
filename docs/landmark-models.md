@@ -71,6 +71,11 @@ More roofs: `wedge` and `flared-wedge` (gate towers), `flared` (hollow-sided cap
 blind arches this high), `ribs`, `panel`, `wall`. `facade`: `canopy`, `cap_m` (closes a front that stands before a
 set-back wall). `materials` put stone blocks, bricks or tiles on the surfaces (`aMat`, fades with distance).
 
+Round 4 (2026-12-23). Roofs: `square-dome`, `orb`, `cross`, `lantern-onion`, `square-lantern`, `tile-cone`. Tower keys:
+`roof_w_m` (roof narrower than the walls), `from_ground` (the model draws the walls too), `pinnacles`, `obelisk`, `star`.
+Facade keys: `bow` (curved front), `balconies`, `crown`, `knobs`, and gables `baroque` and `stepped-bay` with `window_m`.
+`outline` on a `body`: a generator of its own draws the building over this outline (Dancing House).
+
 ## Buildings the IPR model joins
 `data/curated/building_splits.yaml` cuts one IPR body into several buildings (castle wings, Powder Tower and Municipal
 House); stage 03 does it. `match: point` in `notable_buildings*.yaml` ties a record to the building at that point only.
@@ -89,7 +94,7 @@ House); stage 03 does it. `match: point` in `notable_buildings*.yaml` ties a rec
 
 ## Checks (run them after every landmark change)
 1. `uv run pp.py landmarks --out FILE` prints the audit: roof holes, remnants of measured towers beside a model, doubled
-   parts. All must be 0 (Emmaus' twin spires really cross).
+   parts, broken tops. All must be 0 (Emmaus' twin spires really cross; two tops are left to the IPR model).
 2. `LM=FILE npx vitest run landmark-holes` looks at every landmark from 16 sides and fails where one looks into a model
    (`ONLY=id,id` for some, `PART=0/4` to run in parts, `TRACE=1` names the code that drew the open surface). CI runs it on
    the built data. Naturally open models are listed in `OPEN`.

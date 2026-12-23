@@ -418,6 +418,7 @@
       stages:
         - { name: "upper storeys", plan: square, across_m: { value: 6.2, estimate: true }, from_m: 22.6, to_m: 35.8 }
       roof: flared
+      lucarnes: 4
       roof_top_m: { value: 49.3, measured: ipr }
       finial: cross
       colours: { roof: "#6FA08C", estimate: true }
@@ -428,6 +429,7 @@
         - { from: 22.6, to: 27, kind: clock-dark, w: 3 }
         - { from: 26.4, to: 27, kind: none, cornice: 0.5 }
         - { from: 27, to: 35.8, kind: louvre, bays: 1, w: 2.2, h: 5, sill: 1.4, order: pilaster, shaft: 0.45, cornice: 0.6 }
+        - { from: 35.8, to: 37.2, kind: pediment }
     - name: "south west tower"
       lat: 50.0733
       lon: 14.40438
@@ -439,6 +441,7 @@
       stages:
         - { name: "upper storeys", plan: square, across_m: { value: 6.2, estimate: true }, from_m: 22.6, to_m: 35.8 }
       roof: flared
+      lucarnes: 4
       roof_top_m: { value: 49.3, measured: ipr }
       finial: cross
       colours: { roof: "#6FA08C", estimate: true }
@@ -449,6 +452,7 @@
         - { from: 22.6, to: 27, kind: clock-dark, w: 3 }
         - { from: 26.4, to: 27, kind: none, cornice: 0.5 }
         - { from: 27, to: 35.8, kind: louvre, bays: 1, w: 2.2, h: 5, sill: 1.4, order: pilaster, shaft: 0.45, cornice: 0.6 }
+        - { from: 35.8, to: 37.2, kind: pediment }
     - type: facade
       name: "west front"
       from: { lat: 50.073439, lon: 14.404324 }
@@ -554,22 +558,31 @@
   name: { cs: "Kostel svatého Prokopa (Žižkov)", en: "Church of St Procopius (Žižkov)" }
   kind: church-towers
   location: { lat: 50.08410, lon: 14.45058, osm: "way/27895500", wikidata: "Q1296673" }
-  height_m: { value: 40, measured: osm }
+  height_m: { value: 68.8, measured: ipr }
   parts:
     - type: body  # the building's own measured walls and roofs, drawn by the model
       name: "church"
     - name: "west tower"
-      lat: 50.08414
-      lon: 14.45028
+      lat: 50.0841349
+      lon: 14.4502762
       osm: "way/456737335"
       plan: square
-      plan_w_m: { value: 7.3, measured: osm }
-      plan_d_m: { value: 7.2, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 29, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 40, measured: osm }
-      openings: "tall belfry openings in the upper stage under a pyramidal roof"
+      plan_w_m: { value: 7.5, measured: ipr }
+      plan_d_m: { value: 7.5, measured: ipr }
+      azimuth_deg: { value: 279, measured: ipr }
+      from_ground: true
+      body_top_m: { value: 31.5, measured: ipr }
+      roof: spire
+      roof_top_m: { value: 68.8, measured: ipr }
+      finial: cross
+      turrets: 4
+      turret_top_m: { value: 41, estimate: true }
+      tiers_estimate: true  # plain neo-Gothic storeys of our own
+      tiers:
+        - { from: 0, to: 9, kind: lancet, w: 1.9, h: 5, sill: 2.4, order: pilaster, shaft: 0.5, cornice: 0.3 }
+        - { from: 9, to: 19, kind: lancet, w: 1.7, h: 5.2, sill: 2, order: pilaster, shaft: 0.5, cornice: 0.35 }
+        - { from: 19, to: 31, kind: lancet, bays: 2, w: 1.3, h: 7, sill: 2, glass: "#1B1917", order: pilaster, shaft: 0.5 }
+        - { from: 31, to: 31.5, kind: none, cornice: 0.5 }
     - name: "ridge turret"
       lat: 50.08410
       lon: 14.45067
@@ -611,7 +624,7 @@
     - { url: "https://www.openstreetmap.org/way/27895500", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-12-01)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: low
-  note: "Single OSM source for heights (tower top 40 with an 11 m pyramidal roof, nave ridge 25 with a 10 m roof, ridge turret top 32). No official height checked. Colours have no OSM tag at all, so they are pure guesses. Tower sits at the west end; azimuth is an axis-aligned guess. The turret bottom_m 25 is an estimate (nave eave 15 plus part of the roof)."
+  note: "The west tower is the IPR model's (68.8 m; OSM maps 40 m, so the tower had been left out before 2026-12-23); other heights from OSM ( nave ridge 25 with a 10 m roof, ridge turret top 32). No official height checked. Colours have no OSM tag at all, so they are pure guesses. Tower sits at the west end; azimuth is an axis-aligned guess. The turret bottom_m 25 is an estimate (nave eave 15 plus part of the roof)."
 
 - id: sacred-heart-vinohrady
   name: { cs: "Kostel Nejsvětějšího Srdce Páně", en: "Church of the Most Sacred Heart of Our Lord (Vinohrady)" }
@@ -622,7 +635,6 @@
     - type: body  # the church's own measured walls and roofs, drawn by the model
       name: "church"
       areas:
-        - { lat: 50.078032, lon: 14.450936, radius_m: { value: 2.3, measured: ipr }, above_m: { value: 43.2, measured: ipr }, colours: { wall: "#8FB3A0", roof: "#8FB3A0" } }
         - { lat: 50.078144, lon: 14.450928, radius_m: { value: 1.6, measured: ipr }, above_m: { value: 21.1, measured: ipr }, colours: { wall: "#5C4A46", roof: "#5C4A46" } }
         - { lat: 50.077922, lon: 14.450946, radius_m: { value: 1.6, measured: ipr }, above_m: { value: 21.1, measured: ipr }, colours: { wall: "#5C4A46", roof: "#5C4A46" } }
     - type: facade
@@ -775,19 +787,20 @@
       tiers:
         - { from: 21.2, to: 36.4, kind: studs, wall: "#5C4A46" }
         - { from: 36.4, to: 42.2, kind: rect, bays: 1, w: 1.4, h: 2.3, sill: 0.7, cornice: 0.6 }
-    - name: "cross"
+    - name: "ball and cross"
       lat: 50.078032
       lon: 14.450936
       plan: circle
-      plan_w_m: { value: 0.4, estimate: true }
-      bottom_m: { value: 46.6, measured: ipr }
-      body_top_m: { value: 47.4, estimate: true }
-      roof: pyramid
-      roof_top_m: { value: 50.6, estimate: true }
-      finial: cross
+      plan_w_m: { value: 2.9, estimate: true }
+      azimuth_deg: { value: 265, measured: ipr }
+      bottom_m: { value: 43.3, measured: ipr }
+      body_top_m: { value: 43.7, estimate: true }
+      roof: orb
+      roof_top_m: { value: 46.8, measured: ipr }
+      lantern_top_m: { value: 51.6, estimate: true }
       openings_style: none
       snap: false
-      colours: { wall: "#4E5652", roof: "#4E5652", estimate: true }
+      colours: { wall: "#E9E4D8", roof: "#6FA38C", trim: "#E9E4D8", estimate: true }
   colours: { wall: "#E9E4D8", roof: "#8C9A92", trim: "#F1EDE3", estimate: true }  # clinker brick with light stone (Plečnik)
   materials: { wall: plaster, roof: copper }
   window: rect
@@ -797,7 +810,7 @@
     - { url: "https://ct24.ceskatelevize.cz/regiony/1007531-plecnikuv-kostel-na-namesti-jiriho-z-podebrad-v-praze-miri-do-unesco", title: "CT24: tower 42 m with a small copper dome and a cross; parish priest gives the clock as nearly 7.5 m", accessed: 2026-12-01 }
   verified: 2026-12-23
   confidence: medium
-  note: "Rebuilt on 2026-12-23: walls, roofs, the slab tower (42.2-43.6 m), the pylons and the ball (46.8 m) are the IPR 3D model's. The brick field below and the white band above, the light stones in the brick, windows and doors are estimates read off reference photos; the clock's 7.6 m is published. The cross is an estimate."
+  note: "Rebuilt on 2026-12-23: walls, roofs, the slab tower (42.2-43.6 m), the pylons and the ball's top (46.8 m) are the IPR 3D model's. The brick field below and the white band above, the light stones in the brick, windows and doors are estimates read off reference photos; the clock's 7.6 m is published. The ball is round (the IPR model has a cone) and carries one plain cross; both are drawn after photos."
 
 - id: st-francis-crusaders
   name: { cs: "Kostel svatého Františka z Assisi", en: "Church of St Francis of Assisi (Knights of the Cross)" }
@@ -858,48 +871,71 @@
   name: { cs: "Kostel svatého Jana Nepomuckého na Skalce", en: "Church of St John of Nepomuk on the Rock" }
   kind: church-towers
   location: { lat: 50.07228, lon: 14.41858, osm: "way/28518986", wikidata: "Q455175" }
-  height_m: { value: 23, measured: osm }
+  height_m: { value: 38.5, estimate: true }
+  keep_heights: true
   parts:
     - type: body  # the building's own measured walls and roofs, drawn by the model
       name: "church"
       colours: { roof: "#A06A52", estimate: true }
     - name: "north tower"
-      lat: 50.07233
-      lon: 14.41838
-      osm: "way/751641252"
+      lat: 50.0723252
+      lon: 14.4183853
       plan: square
-      plan_w_m: { value: 7.3, measured: osm }
-      plan_d_m: { value: 7.4, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 16, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 23, measured: osm }
-      openings: "a baroque tower with a copper pyramidal roof"
+      plan_w_m: { value: 5.6, measured: ipr }
+      plan_d_m: { value: 5.6, measured: ipr }
+      azimuth_deg: { value: 237.5, measured: ipr }
+      from_ground: true
+      body_top_m: { value: 25.8, measured: ipr }
+      roof: square-lantern
+      roof_top_m: { value: 38.5, estimate: true }
+      finial: cross
+      colours: { roof: "#7FA596", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 2, kind: none, wall: "#D8CBA8", cornice: 0.15 }
+        - { from: 2, to: 15.6, kind: niche, w: 1.3, h: 3.4, sill: 6.4, order: pilaster, shaft: 0.4, hood: segment }
+        - { from: 15.6, to: 16.5, kind: none, cornice: 0.7 }
+        - { from: 17.4, to: 25.2, kind: louvre, w: 1.5, h: 3.4, sill: 1.5, glass: "#7E3324", order: pilaster, shaft: 0.4, hood: segment }
+        - { from: 25.2, to: 25.8, kind: none, cornice: 0.6 }
     - name: "south tower"
-      lat: 50.07222
-      lon: 14.41839
-      osm: "way/751641251"
+      lat: 50.0722160
+      lon: 14.4183884
       plan: square
-      plan_w_m: { value: 7.5, measured: osm }
-      plan_d_m: { value: 7.6, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 16, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 23, measured: osm }
-      openings: "same as the north tower"
-    - name: "east choir"
-      role: skip
-      lat: 50.07228
-      lon: 14.41877
-      osm: "way/521864182"
-      plan: rect
-      plan_w_m: { value: 22.1, measured: osm }
-      plan_d_m: { value: 7.0, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 8, measured: osm }
-      roof: hipped
-      roof_top_m: { value: 13, measured: osm }
-      openings: "hipped tile roof over the choir"
+      plan_w_m: { value: 5.6, measured: ipr }
+      plan_d_m: { value: 5.6, measured: ipr }
+      azimuth_deg: { value: 299.5, measured: ipr }
+      from_ground: true
+      body_top_m: { value: 25.8, measured: ipr }
+      roof: square-lantern
+      roof_top_m: { value: 38.5, estimate: true }
+      finial: cross
+      colours: { roof: "#7FA596", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 2, kind: none, wall: "#D8CBA8", cornice: 0.15 }
+        - { from: 2, to: 15.6, kind: niche, w: 1.3, h: 3.4, sill: 6.4, order: pilaster, shaft: 0.4, hood: segment }
+        - { from: 15.6, to: 16.5, kind: none, cornice: 0.7 }
+        - { from: 17.4, to: 25.2, kind: louvre, w: 1.5, h: 3.4, sill: 1.5, glass: "#7E3324", order: pilaster, shaft: 0.4, hood: segment }
+        - { from: 25.2, to: 25.8, kind: none, cornice: 0.6 }
+    - name: "west front"
+      type: facade
+      from: { lat: 50.0722524, lon: 14.4183699 }
+      to: { lat: 50.0722892, lon: 14.4183685 }
+      faces_deg: { value: 268.6, measured: ipr }
+      eave_m: { value: 17.4, estimate: true }
+      cap_m: { value: 1.6, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.4, kind: segment, bays: 1, w: 2, h: 4, sill: 1.7, frame: "#A87A55", glass: "#59616A", hood: segment, panes: [4, 6], order: column, shaft: 0.34 }
+        - { from: 8.4, to: 16.3, kind: segment, bays: 1, w: 2.2, h: 4.4, sill: 1, hood: triangle, panes: [4, 6], order: column, shaft: 0.34 }
+        - { from: 16.3, to: 17.4, kind: none, cornice: 0.8 }
+      gable: { shape: arch, width_m: { value: 3.9, estimate: true }, height_m: { value: 1.7, estimate: true } }
+      pinnacles: [[0.5, 17.6, 19.8, 24.4, 1.3]]
+      pinnacles_estimate: true
+      star: [0.5, 0, 23.9, 0.62, 16]
+      star_estimate: true
+      knobs: [[0.1, 1.9], [0.9, 1.9]]
+      knobs_estimate: true
     - type: fronts
       name: "baroque walls"
       eave_m: { value: 16, estimate: true }
@@ -917,4 +953,4 @@
     - { url: "https://www.openstreetmap.org/way/28518986", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-12-01)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: medium
-  note: "Single OSM source: both towers height 23 with a 7 m pyramidal copper roof (body 16); plans are bounding boxes. Towers stand at the west end where the church is entered. The oval nave and the external staircase in front are not modelled. The next-door Church of Our Lady on the Slavs (way 28518985) is a separate building and not part of this record. No official height checked; azimuth is an axis-aligned guess."
+  note: "Tower plans, their directions and the height of their walls are the IPR model's (it was taller than the 23 m mapped in OSM, so the towers had been left out before 2026-12-23); the copper caps, openings and the gilt rays over the front are read off photos. The double staircase in front comes from the mapped paths and steps. No official height checked."

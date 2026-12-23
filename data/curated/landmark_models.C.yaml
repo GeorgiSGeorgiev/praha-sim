@@ -713,7 +713,6 @@
       to: { lat: 50.079703, lon: 14.414262 }
       faces_deg: { value: 325, measured: ipr }
       eave_m: { value: 26, measured: ipr }
-      gable: { shape: arch, width_m: { value: 7, estimate: true }, height_m: { value: 4.2, estimate: true }, panel: "#5E6B70" }
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
         - { from: 0, to: 6.6, kind: rect, bays: 1, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45, span: [0, 0.24] }
@@ -726,30 +725,36 @@
         - { from: 16.2, to: 20.6, kind: rect, bays: 1, w: 1.3, h: 2.6, sill: 0.9, span: [0.76, 1] }
         - { from: 20.6, to: 26, kind: rect, bays: 1, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6, span: [0, 0.24] }
         - { from: 20.6, to: 26, kind: rect, bays: 1, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6, span: [0.76, 1] }
-        - { from: 20, to: 26, kind: rect, bays: 3, w: 0.9, h: 2.6, sill: 1.6, span: [0.34, 0.66], cornice: 0.6, balustrade: false }
-    - name: "round bay over the entrance"
-      lat: 50.079660
-      lon: 14.414187
-      plan: circle
-      plan_w_m: { value: 8.4, estimate: true }
-      plan_d_m: { value: 8.4, estimate: true }
-      from_ground: true
-      snap: false
-      body_top_m: { value: 18.4, estimate: true }
-      roof: flat
-      openings_style: none
-      tiers_estimate: true  # read off the building's look; own plain shapes
-      tiers:
-        - { from: 0, to: 6.6, kind: none, rust: true, cornice: 0.4 }
-        - { from: 6.6, to: 12, kind: rect, w: 1, h: 3.6, sill: 0.7, every: 2 }
-        - { from: 12, to: 18.4, kind: arch, w: 1, h: 3.8, sill: 0.8, every: 2, cornice: 0.5, balustrade: true }
+        - { from: 18.6, to: 26, kind: none, span: [0.25, 0.75], proud: 0.4, order: pilaster, shaft: 0.5, cornice: 0.6 }
+        - { from: 21, to: 25.4, kind: rect, bays: 3, w: 0.95, h: 2.8, sill: 0.5, span: [0.36, 0.64], proud: 0.42 }
+      bow:
+        width_m: { value: 8.6, estimate: true }
+        depth_m: { value: 1.9, estimate: true }
+        top_m: { value: 18.4, estimate: true }
+        foot_m: { value: 6.6, estimate: true }
+        bays: 3
+        door: true
+        tiers_estimate: true  # read off the building's look; own plain shapes
+        tiers:
+          - { from: 6.6, to: 12, kind: rect, w: 1.55, h: 3.6, sill: 0.9, panes: [2, 3] }
+          - { from: 11.8, to: 13, kind: none, wall: "#CFC79F" }
+          - { from: 12.6, to: 18, kind: segment, w: 1.55, h: 3.9, sill: 0.6, panes: [2, 3] }
+      balconies: [[0.5, 4.2, 21.2, 1.0, 0.4]]
+      balconies_estimate: true
+      crown: { width_m: { value: 7.2, estimate: true }, attic_m: { value: 2.3, estimate: true }, height_m: { value: 3, estimate: true }, figure_h_m: { value: 2.7, estimate: true }, sun_m: { value: 0.75, estimate: true }, chimneys: true }
+      knobs: [[0.05, 2.9], [0.95, 2.9]]
+      knobs_estimate: true
     - type: facade
       name: "front to the river"
       from: { lat: 50.079614, lon: 14.414092 }
       to: { lat: 50.079401, lon: 14.414155 }
       faces_deg: { value: 259, measured: ipr }
       eave_m: { value: 26, measured: ipr }
-      gable: { shape: curved, width_m: { value: 6, estimate: true }, height_m: { value: 3.6, estimate: true } }
+      gable: { shape: arch, width_m: { value: 4.6, estimate: true }, height_m: { value: 3.2, estimate: true }, at: [0.17, 0.83] }
+      balconies: [[0.5, 9.6, 16.4, 1.2]]
+      balconies_estimate: true
+      knobs: [[0.33, 1.3], [0.44, 1.3], [0.56, 1.3], [0.67, 1.3]]
+      knobs_estimate: true
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
         - { from: 0, to: 6.6, kind: rect, bays: 7, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45 }
@@ -763,7 +768,9 @@
       to: { lat: 50.079608, lon: 14.414583 }
       faces_deg: { value: 27, measured: ipr }
       eave_m: { value: 26, measured: ipr }
-      gable: { shape: curved, width_m: { value: 6, estimate: true }, height_m: { value: 3.6, estimate: true } }
+      gable: { shape: arch, width_m: { value: 4.6, estimate: true }, height_m: { value: 3.2, estimate: true }, at: [0.17, 0.83] }
+      knobs: [[0.33, 1.3], [0.44, 1.3], [0.56, 1.3], [0.67, 1.3]]
+      knobs_estimate: true
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
         - { from: 0, to: 6.6, kind: rect, bays: 7, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45 }
@@ -779,7 +786,7 @@
     - { url: "https://pragitecture.eu/masarykovo-nabrezi-22432-goethe/", title: "Pragitecture: Masarykovo nábřeží 224/32 (built 1904-5)", accessed: 2026-12-23 }
   verified: 2026-12-23
   confidence: medium
-  note: "Walls, eaves (26 m) and roofs (35.3 m) are the IPR 3D model's. The round bay, gables, windows and colours are estimates read off reference photos; the copper figures and the sun are not copied."
+  note: "Walls, eaves (26 m) and roofs (35.3 m) are the IPR 3D model's. The round bay, gables, windows and colours are estimates read off reference photos; the figures, the sun and the reliefs are plain stand-ins, not copies."
 
 - id: dp-dispatch-centre
   name: { cs: "Centrální dispečink MHD", en: "Central Dispatch Centre of Prague Public Transport" }

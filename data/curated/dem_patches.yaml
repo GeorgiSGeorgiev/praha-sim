@@ -76,3 +76,30 @@
   verified: 2026-12-23
   confidence: medium
   estimate: true
+
+- id: dem-main-station-covered-lane
+  name: { cs: "Hlavní nádraží, zakrytá obslužná komunikace", en: "Main station, covered service lane" }
+  location: { lat: 50.08193, lon: 14.43422 }
+  polygon:
+    - [14.433943, 50.081459]
+    - [14.434138, 50.081459]
+    - [14.434334, 50.081746]
+    - [14.434390, 50.081908]
+    - [14.434515, 50.082106]
+    - [14.434515, 50.082358]
+    - [14.434250, 50.082358]
+    - [14.434124, 50.082106]
+    - [14.433970, 50.081746]
+  method: fill_to_rim_plane
+  ring_m: 5
+  feather_m: 1.5
+  why: >-
+    A service lane dips 2.5 m here and runs on under cover (OSM: tunnel). The terrain model has the open cut but not
+    its cover, so the lane ended at a wall across it and looked like a blocked car park entrance (user 2026-12-23).
+    The ground is drawn level with the forecourt around it; the real lane dips under it. A simplification of ours.
+  sources:
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK Geoportál: DMR 5G, level of the ground around the cut", accessed: 2026-12-23 }
+    - { url: "https://www.openstreetmap.org/#map=19/50.08193/14.43422", title: "OpenStreetMap: service lane with tunnel=yes", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: true

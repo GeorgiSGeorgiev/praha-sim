@@ -525,10 +525,24 @@
   height_m: { value: 34.4, measured: ipr, note: "roof of the glass tower; OSM tags 28-29 m" }
   storeys: { above: { value: 9, source: 0 }, below: { value: 2, source: 1 }, note: "OSM building:levels says 8" }
   parts:
-    - type: body  # the office block's own measured walls and roofs, drawn by the model
+    - type: body  # the the office block, drawn by the model over its measured outline
       name: "office block"
-      areas:  # the glazed top floor under the metal roof
-        - { lat: 50.07541, lon: 14.414160, radius_m: { value: 24, estimate: true }, above_m: { value: 27, measured: ipr }, colours: { wall: "#6C8084", roof: "#A9B0AE" } }
+      outline:  # of the IPR model without the flare of the glass tower, drawn as one plain volume there
+        - { lat: 50.0754348, lon: 14.4140391 }
+        - { lat: 50.0754051, lon: 14.4140154 }
+        - { lat: 50.0753628, lon: 14.4140084 }
+        - { lat: 50.0753089, lon: 14.4140098 }
+        - { lat: 50.0752586, lon: 14.4140154 }
+        - { lat: 50.0752631, lon: 14.4142696 }
+        - { lat: 50.0753107, lon: 14.4142641 }
+        - { lat: 50.0753269, lon: 14.4142696 }
+        - { lat: 50.0753368, lon: 14.4142822 }
+        - { lat: 50.0753431, lon: 14.4142976 }
+        - { lat: 50.0753458, lon: 14.4143283 }
+        - { lat: 50.0755031, lon: 14.4142976 }
+        - { lat: 50.0754959, lon: 14.4141453 }
+        - { lat: 50.0754572, lon: 14.4141369 }
+        - { lat: 50.0754348, lon: 14.4140978 }
     - name: "Fred (solid concrete tower)"
       lat: 50.075482
       lon: 14.414067
@@ -556,9 +570,10 @@
       roof_top_m: { value: 36.4, estimate: true }
       note: "Tube frame with a stainless mesh skin per cs.wikipedia; its height is read off photos."
     - name: "Ginger (glass tower)"
-      lat: 50.075525
-      lon: 14.414193
+      lat: 50.0755256
+      lon: 14.4141942
       osm: "way/1201366338"
+      snap: false
       plan: circle
       plan_w_m: { value: 8, measured: ipr }
       plan_d_m: { value: 8, measured: ipr }
@@ -569,7 +584,7 @@
       roof: flat
       roof_top_m: { value: 34.4, measured: ipr }
       openings: "Glazed tower pinched at a waist, its skirt flaring out over a cluster of slanted concrete legs."
-  colours: { wall: "#D9D5CA", roof: "#A9B0AE", trim: "#8FB0AE", estimate: true }
+  colours: { wall: "#E2E0DA", roof: "#A9B0AE", trim: "#8FB0AE", estimate: true }
   materials: { wall: concrete, roof: glass }
   sources:
     - { url: "https://en.wikipedia.org/wiki/Dancing_House", title: "en.wikipedia Dancing House (9 floors, 2 underground, 99 panels, glass tower narrows at half height)", accessed: 2026-11-30 }

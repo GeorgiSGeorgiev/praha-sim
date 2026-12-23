@@ -504,22 +504,56 @@
   parts:
     - type: body  # the museum's own measured walls and roofs, drawn by the model
       name: "museum"
-    - name: "central dome"
-      lat: 50.07910
-      lon: 14.43067
-      osm: "way/454864679"
-      plan: circle
-      plan_w_m: { value: 19.6, measured: osm }
-      plan_d_m: { value: 19.6, measured: osm }
-      azimuth_deg: { value: 48, measured: osm }
-      body_top_m: { value: 48, source: 0 }
-      roof: dome
-      roof_top_m: { value: 59, source: 0 }
+    - name: "main tower"
+      lat: 50.079092
+      lon: 14.430681
+      plan: square
+      plan_w_m: { value: 16.7, measured: ipr }
+      plan_d_m: { value: 16.7, measured: ipr }
+      azimuth_deg: { value: 318, measured: ipr }
+      snap: false
+      bottom_m: { value: 32.5, measured: ipr }
+      body_top_m: { value: 45.4, measured: ipr }
+      roof: square-dome
+      roof_w_m: { value: 12.7, measured: ipr }
+      roof_top_m: { value: 57.6, measured: ipr }
       lantern_top_m: { value: 69, source: 0 }
-      drum: { osm: "way/483435057", plan: octagon, across_m: { value: 22, measured: osm } }
-      lantern: { osm: "way/483435056", plan: square, plan_w_m: { value: 3.1, measured: osm }, base_m: 65, roof: pyramid }
-      turrets: { count: 4, top_m: { value: 53, source: 0 }, base_m: { value: 40, estimate: true, note: "on the main roof around the drum; without a base they started at the drum top (48 m) and floated, user 2026-12-02" }, plan_w_m: 3, roof: pyramid, note: "slim pinnacles around the dome base (ways 654980944-947)" }
-      openings: "tall arched windows in the drum between pilasters"
+      turrets: { count: 4, cap: obelisk, bottom_m: { value: 45.4, measured: ipr }, top_m: { value: 53, source: 0 }, dia_m: { value: 1.9, estimate: true } }
+      gallery_w_m: { value: 14.6, estimate: true }
+      gallery_d_m: { value: 14.6, estimate: true }
+      colours: { roof: "#9DBBAE", ribs: "#C9A03A", estimate: true }
+      materials: { roof: copper }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 32.5, to: 35.6, kind: none, cornice: 0.35 }
+        - { from: 35.6, to: 43.4, kind: arch, bays: 3, w: 2.7, h: 5.8, sill: 0.7, panes: [3, 4], span: [0.12, 0.88], order: column, shaft: 0.32 }
+        - { from: 43.4, to: 45.4, kind: none, cornice: 0.8, balustrade: true }
+        - { from: 45.4, to: 47.2, kind: pediment, span: [0.33, 0.67], proud: 0.3 }
+      openings: "a square hall with three tall arched windows a side between columns"
+    - type: statue
+      name: "group on the left corner"
+      form: group
+      lat: 50.0791
+      lon: 14.430482
+      plinth_w_m: { value: 3.4, estimate: true }
+      plinth_d_m: { value: 3.4, estimate: true }
+      plinth_h_m: { value: 0.8, estimate: true }
+      figure_h_m: { value: 4.2, estimate: true }
+      azimuth_deg: { value: 318, measured: ipr }
+      bottom_m: { value: 32.5, measured: ipr }
+      colours: { roof: "#B7AB92", estimate: true }
+    - type: statue
+      name: "group on the right corner"
+      form: group
+      lat: 50.079217
+      lon: 14.430688
+      plinth_w_m: { value: 3.4, estimate: true }
+      plinth_d_m: { value: 3.4, estimate: true }
+      plinth_h_m: { value: 0.8, estimate: true }
+      figure_h_m: { value: 4.2, estimate: true }
+      azimuth_deg: { value: 318, measured: ipr }
+      bottom_m: { value: 32.5, measured: ipr }
+      colours: { roof: "#B7AB92", estimate: true }
     - name: "corner dome west"
       lat: 50.078845
       lon: 14.430167
@@ -529,7 +563,8 @@
       azimuth_deg: { value: 48, measured: ipr }
       bottom_m: { value: 28.4, measured: ipr }
       body_top_m: { value: 33.9, measured: ipr }
-      roof: dome
+      roof: square-dome
+      roof_w_m: { value: 9.4, estimate: true }
       roof_top_m: { value: 37.6, measured: ipr }
       lantern_top_m: { value: 42.5, estimate: true, note: "the gilt spike; the IPR model ends at 39.4 m" }
       finial: none
@@ -546,7 +581,8 @@
       azimuth_deg: { value: 48, measured: ipr }
       bottom_m: { value: 28.4, measured: ipr }
       body_top_m: { value: 33.9, measured: ipr }
-      roof: dome
+      roof: square-dome
+      roof_w_m: { value: 9.4, estimate: true }
       roof_top_m: { value: 37.6, measured: ipr }
       lantern_top_m: { value: 42.5, estimate: true, note: "the gilt spike; the IPR model ends at 39.4 m" }
       finial: none
@@ -563,7 +599,8 @@
       azimuth_deg: { value: 48, measured: ipr }
       bottom_m: { value: 28.4, measured: ipr }
       body_top_m: { value: 33.9, measured: ipr }
-      roof: dome
+      roof: square-dome
+      roof_w_m: { value: 9.4, estimate: true }
       roof_top_m: { value: 37.6, measured: ipr }
       lantern_top_m: { value: 42.5, estimate: true, note: "the gilt spike; the IPR model ends at 39.4 m" }
       finial: none
@@ -580,7 +617,8 @@
       azimuth_deg: { value: 48, measured: ipr }
       bottom_m: { value: 28.4, measured: ipr }
       body_top_m: { value: 33.9, measured: ipr }
-      roof: dome
+      roof: square-dome
+      roof_w_m: { value: 9.4, estimate: true }
       roof_top_m: { value: 37.6, measured: ipr }
       lantern_top_m: { value: 42.5, estimate: true, note: "the gilt spike; the IPR model ends at 39.4 m" }
       finial: none
@@ -594,10 +632,11 @@
       bay_m: { value: 4.4, estimate: true }
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 7.4, kind: rect, w: 1.5, h: 2.6, sill: 2.6, rust: true, cornice: 0.35 }
-        - { from: 7.4, to: 18.6, kind: arch, w: 2.0, h: 6.2, sill: 2.2, order: column, shaft: 0.42, cornice: 0.5 }
-        - { from: 18.6, to: 26.6, kind: arch, w: 1.7, h: 4.6, sill: 1.6, order: pilaster, shaft: 0.42 }
-        - { from: 26.6, to: 28, kind: none, cornice: 0.9, balustrade: true }
+        - { from: 0, to: 5, kind: rect, w: 1.5, h: 2.2, sill: 1.6, rust: true, cornice: 0.3 }
+        - { from: 5, to: 12, kind: arch, w: 1.9, h: 4.4, sill: 1.2, rust: true, cornice: 0.5 }
+        - { from: 12, to: 18.6, kind: arch, w: 1.9, h: 4.6, sill: 1, order: pilaster, shaft: 0.36 }
+        - { from: 18.6, to: 25.6, kind: rect, w: 1.8, h: 3.8, sill: 1.6, order: pilaster, shaft: 0.36 }
+        - { from: 25.6, to: 28, kind: none, cornice: 1, balustrade: true }
     - type: facade
       name: "central front over the ramp"
       from: { lat: 50.079140, lon: 14.430453 }
@@ -607,9 +646,9 @@
       snap: false
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 4.2, to: 12, kind: arch, bays: 5, w: 2.3, h: 5.8, sill: 0.2, rust: true, cornice: 0.4 }
-        - { from: 12, to: 24.4, kind: arch, bays: 5, w: 2.3, h: 7.6, sill: 2, order: column, shaft: 0.46, cornice: 0.7 }
-        - { from: 24.4, to: 28.4, kind: rect, bays: 5, w: 1.6, h: 1.7, sill: 1, order: pilaster, shaft: 0.42, cornice: 0.8 }
+        - { from: 4.2, to: 12, kind: arch, bays: 3, w: 2.6, h: 5.8, sill: 0.2, rust: true, cornice: 0.4 }
+        - { from: 12, to: 24.4, kind: rect, bays: 3, w: 3, h: 8.6, sill: 2, order: column, shaft: 0.5, cornice: 0.7 }
+        - { from: 24.4, to: 28.4, kind: none, cornice: 0.8 }
         - { from: 28.4, to: 32.6, kind: pediment }
     - type: facade
       name: "beside the central front 1"
@@ -622,7 +661,7 @@
       tiers:
         - { from: 4.2, to: 12, kind: arch, bays: 1, w: 2.3, h: 5.8, sill: 0.2, rust: true, cornice: 0.4 }
         - { from: 12, to: 24.4, kind: arch, bays: 1, w: 2.3, h: 7.6, sill: 2, order: column, shaft: 0.46, cornice: 0.7 }
-        - { from: 24.4, to: 28.4, kind: rect, bays: 1, w: 1.6, h: 1.7, sill: 1, order: pilaster, shaft: 0.42, cornice: 0.8 }
+        - { from: 24.4, to: 28.4, kind: none, cornice: 0.8 }
     - type: facade
       name: "beside the central front 2"
       from: { lat: 50.079231, lon: 14.430648 }
@@ -634,55 +673,7 @@
       tiers:
         - { from: 4.2, to: 12, kind: arch, bays: 1, w: 2.3, h: 5.8, sill: 0.2, rust: true, cornice: 0.4 }
         - { from: 12, to: 24.4, kind: arch, bays: 1, w: 2.3, h: 7.6, sill: 2, order: column, shaft: 0.46, cornice: 0.7 }
-        - { from: 24.4, to: 28.4, kind: rect, bays: 1, w: 1.6, h: 1.7, sill: 1, order: pilaster, shaft: 0.42, cornice: 0.8 }
-    - type: facade
-      name: "block under the drum, side 1"
-      from: { lat: 50.079097, lon: 14.430514 }
-      to: { lat: 50.079198, lon: 14.430689 }
-      faces_deg: { value: 318, estimate: true }
-      eave_m: { value: 45.2, estimate: true }
-      snap: false
-      base_m: { value: 32.6, estimate: true }
-      tiers_estimate: true  # read off the building's look; own plain shapes
-      tiers:
-        - { from: 32.6, to: 44, kind: arch, bays: 3, w: 2, h: 5.6, sill: 3, order: pilaster, shaft: 0.45 }
-        - { from: 44, to: 45.2, kind: none, cornice: 0.7, balustrade: true }
-    - type: facade
-      name: "block under the drum, side 2"
-      from: { lat: 50.079198, lon: 14.430689 }
-      to: { lat: 50.079087, lon: 14.430847 }
-      faces_deg: { value: 48, estimate: true }
-      eave_m: { value: 45.2, estimate: true }
-      snap: false
-      base_m: { value: 32.6, estimate: true }
-      tiers_estimate: true  # read off the building's look; own plain shapes
-      tiers:
-        - { from: 32.6, to: 44, kind: arch, bays: 3, w: 2, h: 5.6, sill: 3, order: pilaster, shaft: 0.45 }
-        - { from: 44, to: 45.2, kind: none, cornice: 0.7, balustrade: true }
-    - type: facade
-      name: "block under the drum, side 3"
-      from: { lat: 50.079087, lon: 14.430847 }
-      to: { lat: 50.078987, lon: 14.430671 }
-      faces_deg: { value: 138, estimate: true }
-      eave_m: { value: 45.2, estimate: true }
-      snap: false
-      base_m: { value: 32.6, estimate: true }
-      tiers_estimate: true  # read off the building's look; own plain shapes
-      tiers:
-        - { from: 32.6, to: 44, kind: arch, bays: 3, w: 2, h: 5.6, sill: 3, order: pilaster, shaft: 0.45 }
-        - { from: 44, to: 45.2, kind: none, cornice: 0.7, balustrade: true }
-    - type: facade
-      name: "block under the drum, side 4"
-      from: { lat: 50.078987, lon: 14.430671 }
-      to: { lat: 50.079097, lon: 14.430514 }
-      faces_deg: { value: 228, estimate: true }
-      eave_m: { value: 45.2, estimate: true }
-      snap: false
-      base_m: { value: 32.6, estimate: true }
-      tiers_estimate: true  # read off the building's look; own plain shapes
-      tiers:
-        - { from: 32.6, to: 44, kind: arch, bays: 3, w: 2, h: 5.6, sill: 3, order: pilaster, shaft: 0.45 }
-        - { from: 44, to: 45.2, kind: none, cornice: 0.7, balustrade: true }
+        - { from: 24.4, to: 28.4, kind: none, cornice: 0.8 }
   colours: { wall: "#CDBD9C", roof: "#45545F", trim: "#DED2B8", ribs: "#C9A03A", estimate: true }
   materials: { wall: sandstone, roof: copper }
   window: arched
@@ -690,7 +681,7 @@
     - { url: "https://www.openstreetmap.org/relation/3366506", title: "OpenStreetMap museum building and building:part outlines (Overpass query 2026-11-30)", accessed: 2026-11-30 }
   verified: 2026-12-23
   confidence: medium
-  note: "2026-12-23: walls, roofs and the four corner domes are the IPR 3D model's; until then the corner towers were built from the ground at a wrong bearing (7 instead of 48 degrees) and cut through the measured ones. For the main dome: sizes, positions and heights are OSM parts (central dome way 454864679: drum top 48, dome top 59; lantern way 483435056 top 69; four corner domes each 12 m wide, top 41 with drum about 33). No second source for the heights was checked. Corner names (NW/SW/SE/NE) are assigned by position on the map, building axis about 48 deg. Besides the domes, OSM maps two big hipped glass roofs over inner halls (ways 31518628, 31518629, height 33, white glass) and a hipped middle block (way 483435055, height 35). Wall colour: OSM tag 'sand', refined to a light sandstone tone (estimate). Dome colour: OSM tag copper, drawn as green patina (estimate); gilded trim on the lantern is not modelled."
+  note: "2026-12-23: the main tower is a square hall of 16.7 m with a square dome of 12.7 m behind a walk, as measured in the IPR 3D model; until then it was drawn as an octagon with a round dome (OSM parts) and floating round turrets. Walls, roofs and the corner domes are the IPR model's too. The top of the lantern (69 m) and of the obelisks (53 m) are OSM's, not checked against a second source. Windows, orders, obelisks, statue groups and all colours are estimates read off reference photos."
 
 - id: national-theatre
   name: { cs: "Národní divadlo", en: "National Theatre" }

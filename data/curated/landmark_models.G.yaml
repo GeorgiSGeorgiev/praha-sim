@@ -567,21 +567,78 @@
   name: { cs: "Rotunda sv. Martina", en: "Rotunda of St Martin (Vyšehrad)" }
   kind: church
   location: { lat: 50.06366, lon: 14.42157, osm: "way/560209917", wikidata: "Q12049842" }
-  height_m: { value: 10, estimate: true }
+  height_m: { value: 17.2, measured: ipr }
+  replace: true
+  keep_heights: true
   parts:
     - name: "rotunda"
-      lat: 50.063660
-      lon: 14.421565
-      osm: "way/560209917"
+      lat: 50.0636567
+      lon: 14.4215533
       plan: circle
-      plan_w_m: { value: 8.4, source: 1, note: "6.5 m inner diameter plus walls up to 0.95 m" }
-      plan_d_m: { value: 8.4, source: 1 }
-      azimuth_deg: { value: 70, estimate: true }
-      body_top_m: { value: 6.5, estimate: true }
-      roof: tented
-      roof_top_m: { value: 10, estimate: true }
-      openings: "a few small round-arched windows; a Baroque portal on the west side"
-  colours: { wall: "#CFC6AE", roof: "#8A5A44", trim: "#D8D0BC", estimate: true }
+      plan_w_m: { value: 9.1, measured: ipr }
+      plan_d_m: { value: 9.1, measured: ipr }
+      azimuth_deg: { value: 152, estimate: true }
+      body_top_m: { value: 11, measured: ipr }
+      roof: tile-cone
+      roof_top_m: { value: 14, measured: ipr }
+      snap: false
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      finial: none
+      tiers:
+        - { from: 0, to: 1.1, kind: none, wall: "#9C9384", cornice: 0.14 }
+        - { from: 5.6, to: 10, kind: arch, w: 1.05, h: 2.9, sill: 0.4, every: 5, frame: "#E6E0D2" }
+        - { from: 9.7, to: 9.85, kind: none, cornice: 0.05 }
+        - { from: 10.2, to: 10.6, kind: none, wall: "#DCD6C6", cornice: 0.2 }
+        - { from: 10.6, to: 11, kind: none, wall: "#DCD6C6", cornice: 0.38 }
+    - name: "lantern"
+      lat: 50.0636567
+      lon: 14.4215533
+      plan: circle
+      plan_w_m: { value: 2.7, measured: ipr }
+      plan_d_m: { value: 2.7, measured: ipr }
+      azimuth_deg: { value: 152, estimate: true }
+      bottom_m: { value: 11.6, measured: ipr }
+      body_top_m: { value: 15.4, measured: ipr }
+      roof: tile-cone
+      roof_top_m: { value: 17.2, measured: ipr }
+      snap: false
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      finial: cross
+      sides: 12
+      tiers:
+        - { from: 13.2, to: 15.1, kind: arch, w: 0.5, h: 1.4, sill: 0.2, every: 3, glass: "#17140F", frame: "#B9AB8C" }
+        - { from: 15.1, to: 15.4, kind: none, wall: "#DCD6C6", cornice: 0.2 }
+    - name: "apse"
+      lat: 50.0636653
+      lon: 14.4216148
+      plan: circle
+      plan_w_m: { value: 4.9, measured: ipr }
+      plan_d_m: { value: 4.9, measured: ipr }
+      azimuth_deg: { value: 152, estimate: true }
+      body_top_m: { value: 8.2, measured: ipr }
+      roof: tile-cone
+      roof_top_m: { value: 9.6, measured: ipr }
+      snap: false
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      finial: none
+      tiers:
+        - { from: 0, to: 1, kind: none, wall: "#9C9384", cornice: 0.12 }
+        - { from: 7.7, to: 8.2, kind: none, wall: "#DCD6C6", cornice: 0.28 }
+    - name: "south door"
+      type: facade
+      from: { lat: 50.0636164, lon: 14.4215821 }
+      to: { lat: 50.0636125, lon: 14.4215477 }
+      snap: false
+      faces_deg: { value: 170, estimate: true }
+      eave_m: { value: 4.1, estimate: true }
+      cap_m: { value: 0.8, estimate: true }
+      gable: { shape: arch, width_m: { value: 2.5, estimate: true }, height_m: { value: 1.2, estimate: true } }
+      colours: { wall: "#B98F62", trim: "#8F7A5E", roof: "#8F7A5E", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 0.7, kind: none, wall: "#8E8674", cornice: 0.3 }
+        - { from: 0.7, to: 4.1, kind: rect, bays: 1, w: 1.1, h: 2.5, sill: 0.05, glass: "#2A1C12", order: pilaster, shaft: 0.16, cornice: 0.18 }
+  colours: { wall: "#C2BAA8", roof: "#8C5D4B", trim: "#DCD6C6", estimate: true }
   materials: { wall: limestone, roof: tile }
   window: round
   sources:
@@ -589,4 +646,4 @@
     - { url: "https://cs.wikipedia.org/wiki/Rotunda_sv%C3%A1t%C3%A9ho_Martina_(Vy%C5%A1ehrad)", title: "cs.wikipedia Rotunda svatého Martina (inner diameter 6.5 m, walls to 95 cm, apse projects 2.2 m; numbers only)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: low
-  note: "The circle diameter is derived from the published inner diameter and wall thickness; the OSM outline (about 11 x 9 m with the apse) agrees roughly. No height is published in the article I read, so body, roof and total heights are estimates. The 2.2 m apse is not modelled (the tower type has no apse); azimuth of the apse (east-north-east) is read from the outline shape only."
+  note: "Plan, apse, lantern and all heights are the IPR model's (the old estimate of 10 m was wrong, so the model had been left out before 2026-12-23). Windows and door are read off photos; which way they face is an estimate from those photos."

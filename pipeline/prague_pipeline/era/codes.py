@@ -96,6 +96,8 @@ OVERRIDE_KEYS = (
     "style_variant",
     "typology",
     "floors",
+    "eave_h",
+    "storey_h",
     "wall",
     "trim",
     "roof",

@@ -37,6 +37,7 @@ class Inputs:
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
+    slopes: Layer | None = None  # overgrown slopes painted as gardens (slopes.py)
     over: Layer | None = None  # IPR's bridges and passages (ground.split_forms)
     terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
     ground0: dict | None = None  # (tx, tz) -> LOD 0 tile_terrain result, computed once (drawn_ground.py)
@@ -140,6 +141,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             water_here,
             inp.vineyards,
             inp.over,
+            inp.slopes,
         )
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]

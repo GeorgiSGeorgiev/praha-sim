@@ -150,8 +150,10 @@ def check_notable_buildings(rec: dict) -> list[str]:
     if rec.get("typology") is not None and not C.is_typology(rec["typology"]):
         out.append(f"'typology' = {rec['typology']!r} is not T01–T08")
     loc = rec.get("location")
-    if not isinstance(loc, dict) or not (loc.get("osm") or loc.get("wikidata")):
-        out.append("'location' needs an 'osm' or 'wikidata' id to match the building")
+    if not isinstance(loc, dict) or not (
+        loc.get("osm") or loc.get("wikidata") or loc.get("match") == "point"
+    ):
+        out.append("'location' needs an 'osm' or 'wikidata' id (or 'match: point') to match the building")
     ov = rec.get("override") or {}
     if not isinstance(ov, dict):
         out.append("'override' must be a mapping")

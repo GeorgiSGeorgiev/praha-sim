@@ -67,7 +67,28 @@ def fill_to_rim_plane(
     return int((np.abs(lift) > 0.01).sum())
 
 
-METHODS = ("fill_to_rim_plane", "level_to_rim_plane")
+def level_to_height(grid, poly: shapely.Polygon, height: float) -> int:
+    """The ground inside `poly` at one known height: the floor of a gateway the survey has no points on."""
+    rows, cols = grid.data.shape
+    e0, s0, e1, n0 = poly.bounds
+    cc, rr = np.meshgrid(
+        np.arange(
+            max(int((e0 - grid.origin_e) / grid.cell), 0),
+            min(int((e1 - grid.origin_e) / grid.cell) + 1, cols),
+        ),
+        np.arange(
+            max(int((grid.origin_n - n0) / grid.cell), 0),
+            min(int((grid.origin_n - s0) / grid.cell) + 1, rows),
+        ),
+    )
+    e = grid.origin_e + (cc + 0.5) * grid.cell
+    n = grid.origin_n - (rr + 0.5) * grid.cell
+    inside = shapely.contains_xy(poly, e, n)
+    grid.data[rr[inside], cc[inside]] = height
+    return int(inside.sum())
+
+
+METHODS = ("fill_to_rim_plane", "level_to_rim_plane", "level_to_height")
 
 
 def apply(grid, patches: list[dict] | None = None) -> dict[str, int]:
@@ -81,6 +102,9 @@ def apply(grid, patches: list[dict] | None = None) -> dict[str, int]:
             raise ValueError(f"{rec.get('id')}: unknown DEM patch method {rec.get('method')!r}")
         poly = _polygon_5514(rec)
         if not poly.intersects(frame):
+            continue
+        if rec["method"] == "level_to_height":
+            done[rec["id"]] = level_to_height(grid, poly, float(rec["height_m"]))
             continue
         done[rec["id"]] = fill_to_rim_plane(
             grid, poly, float(rec["ring_m"]), float(rec["feather_m"]), rec["method"] == "level_to_rim_plane"

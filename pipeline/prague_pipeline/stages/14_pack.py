@@ -18,17 +18,20 @@ import shapely
 from .. import landmarks
 from ..areas import ORIGIN_LAT, ORIGIN_LON, TILE_SIZE
 from ..boundaries import area_polygon
+from ..content import greens
 from ..context import Context, StageReport
 from ..era.build import load_curated
 from ..fetch.common import ensure
 from ..fetch.sources import IPR_BRIDGES_3D
 from ..io import read_layer, write_json
+from ..landuse import CLASS_ID
 from ..pack import (
     alignment,
     drawn_ground,
     facade_pack,
     meta,
     sim_pack,
+    slopes,
     stage_globals,
     stage_lines,
     steps,
@@ -120,6 +123,7 @@ def run(ctx: Context) -> StageReport:
         ipr_scene[ipr["class_id"].to_numpy() == water.WATER_CLASS],
         osm_scene[osm["class_id"].to_numpy() == water.WATER_CLASS],
     )
+    wb = water.without_fountains(wb, greens.fountain_shapes(ctx))
     pieces = water.split_by_tiles(wb, dem)
 
     pk = stage_lines.build(ctx, rep, out, dem, prep, era, wb, pieces)
@@ -166,6 +170,11 @@ def run(ctx: Context) -> StageReport:
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
     rep.counts["vineyards"] = int(vine.sum())
+    # steep unbuilt ground inside building plots is an overgrown garden slope, no paving (pack/slopes.py)
+    prints = to_scene(bld.geometry.to_numpy())
+    green = slopes.patches(ipr_scene, ipr["class_id"].to_numpy(), dem, prints)
+    inp.slopes = Layer(green, np.full(len(green), CLASS_ID["garden"])) if len(green) else None
+    rep.counts["overgrown_slopes"] = [len(green), round(float(shapely.area(green).sum()))]
     check = [t for t in [(0, 0), (0, 1), (-1, 0), (1, 0), (1, 1), (0, -1)] if t in set(tiles)]
     rep.counts["ground_alignment"] = alignment.offsets(check, inp.ipr, inp.osm, lines)
 
@@ -180,6 +189,13 @@ def run(ctx: Context) -> StageReport:
         ln.deck_snapper(lines, bh, dem),
     )
     prep.b["flags"] = prep.b["flags"].to_numpy() | lm_flags
+    # the mapped roofs end at the models' walls (landmarks/cut.py); then every landmark is measured for
+    # holes, left-over towers and doubled parts (landmarks/audit.py; tests/test_data_landmarks.py)
+    measured = (prep.faces, prep.face_start)
+    rep.counts["landmark_roofs_cut"] = landmarks.cut_clipped(prep, lm_json)
+    rep.counts["landmark_audit"] = landmarks.audit(
+        lm_json, prep.b["building_id"].to_numpy(), measured, (prep.faces, prep.face_start)
+    )
     rep.counts["landmarks"] = len(lm_json["landmarks"])
     # tower parts raised to the IPR body inside their outline (they would have sunk into it)
     rep.counts["landmark_parts_raised_to_ipr"] = lm_json.pop("lowerThanIpr")
@@ -194,6 +210,7 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_decks"] = lm_json.pop("decks")
     # galleries moved onto the IPR corner turrets, and pointed IPR roofs still standing at a tower part
     rep.counts["landmark_turrets_fitted_to_ipr"] = lm_json.pop("turretFits")
+    rep.counts["landmark_towers_fitted_to_ipr"] = lm_json.pop("towerFits")
     rep.counts["landmark_ipr_tops_beside_parts"] = lm_json.pop("iprBeside")
     painted = lm_json.pop("painted")
     rep.counts["landmark_bodies_painted"] = len(painted)
@@ -237,6 +254,12 @@ def run(ctx: Context) -> StageReport:
                 flags,
             ]
         )
+        width = pd.to_numeric(ways["width_m"], errors="coerce").fillna(2.0).to_numpy()
+        drawn = shapely.buffer(ways.geometry.to_numpy(), width / 2)
+        more = slopes.bushes(green, prints, drawn, shapely.points(arr[:, 0], arr[:, 1]))
+        rep.counts["bushes_on_slopes"] = len(more)
+        arr = np.concatenate([arr, more])
+        tx_, tz_ = (np.floor(arr[:, k] / TILE_SIZE).astype(int) for k in (0, 1))
         inp.trees = {}
         for key in set(zip(tx_.tolist(), tz_.tolist(), strict=True)):
             sel = (tx_ == key[0]) & (tz_ == key[1])

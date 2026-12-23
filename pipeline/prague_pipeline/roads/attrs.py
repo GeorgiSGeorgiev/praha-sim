@@ -256,7 +256,7 @@ def road_attributes(df: pd.DataFrame) -> pd.DataFrame:
     out["maxweight_t"] = mw
     out["maxheight_m"] = df["maxheight"].map(_num)
     out["bridge"] = df["bridge"].notna() & ~df["bridge"].astype("string").isin(["no"]).fillna(False)
-    out["tunnel"] = df["tunnel"].notna() & ~df["tunnel"].astype("string").isin(["no"]).fillna(False)
+    out["tunnel"], out["passage"] = tunnel_tags(df["tunnel"])
     out["layer"] = df["layer"].map(_num).fillna(0).astype(int)
     out["surface"] = df["surface"].astype("string")
     out["name"] = df["name"].astype("string")
@@ -265,6 +265,15 @@ def road_attributes(df: pd.DataFrame) -> pd.DataFrame:
     out["sidewalk_side"] = sidewalk_side(df)
     out["crossing_kind"] = crossing_kind(df)
     return out
+
+
+def tunnel_tags(tag: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """(tunnel, passage) of an OSM `tunnel` tag. A passage through a building is at street level, not under
+    the ground: read as a tunnel, the street under the Old Town Bridge Tower ended there, so Charles Bridge
+    got a parapet across its end and people vanished in the gate (user 2026-12-23)."""
+    s = tag.astype("string")
+    passage = s.eq("building_passage").fillna(False).astype(bool)
+    return tag.notna() & ~s.isin(["no"]).fillna(False).astype(bool) & ~passage, passage
 
 
 MERGE_KEYS = [
@@ -279,6 +288,7 @@ MERGE_KEYS = [
     "maxheight_m",
     "bridge",
     "tunnel",
+    "passage",
     "layer",
     "surface",
     "name",

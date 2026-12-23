@@ -19,6 +19,7 @@ MIN_M2 = 20.0
 LEVEL_PERCENTILE = 10
 SAMPLE_STEP = 5.0
 WATER_CLASS = 14
+FOUNTAIN_MAX_M2 = 450.0  # a pond with a jet in it is larger and stays
 
 
 def bodies(ipr_geoms: np.ndarray, osm_geoms: np.ndarray) -> np.ndarray:
@@ -30,6 +31,17 @@ def bodies(ipr_geoms: np.ndarray, osm_geoms: np.ndarray) -> np.ndarray:
     parts = shapely.get_parts(merged)
     parts = parts[np.isin(shapely.get_type_id(parts), [3])]  # polygons only
     return parts[shapely.area(parts) >= MIN_M2]
+
+
+def without_fountains(wb: np.ndarray, fountains: np.ndarray) -> np.ndarray:
+    """The bodies that are no fountain basin: `props/greens` draws those with their own water, and a second
+    sheet at the terrain's level lay over it (user 2026-12-23, the National Museum's fountain)."""
+    if not len(wb) or not len(fountains):
+        return wb
+    near = shapely.STRtree(fountains).query(wb, predicate="dwithin", distance=1.0)[0]
+    drop = np.zeros(len(wb), dtype=bool)
+    drop[near] = True
+    return wb[~(drop & (shapely.area(wb) < FOUNTAIN_MAX_M2))]
 
 
 def piece_level(dem: Grid, piece) -> float:
@@ -59,6 +71,33 @@ def split_by_tiles(geoms: np.ndarray, dem: Grid) -> dict[tuple[int, int], list[t
                     if piece.geom_type == "Polygon" and piece.area >= MIN_M2:
                         out.setdefault((tx, tz), []).append((piece, piece_level(dem, piece)))
     return out
+
+
+SHORE_M = 2.5  # a low wall further out in the water than this is no bank wall
+LOW_WALL_M = 5.0
+WALL_PIECE_M = 2.0
+
+
+def cut_low_walls(walls, pieces: dict) -> tuple:
+    """Low walls end at the shore: a wall drawn on the river bed ran down from the Old Town bridge tower
+    into the water like a ramp (user 2026-12-23). City walls and walls over LOW_WALL_M stay whole.
+    Returns (walls, metres cut)."""
+    flat = [g for ps in pieces.values() for g, _ in ps]
+    if not flat or not len(walls):
+        return walls, 0
+    wet = shapely.buffer(shapely.union_all(np.array(flat, dtype=object), grid_size=0.01), -SHORE_M)
+    geoms = walls["geometry"].to_numpy()
+    low = ~walls["city_wall"].to_numpy(dtype=bool) & (walls["cls"].to_numpy() < LOW_WALL_M * 4)
+    low &= shapely.intersects(geoms, wet)
+    if not low.any():
+        return walls, 0
+    dry = geoms.copy()
+    dry[low] = shapely.difference(geoms[low], wet)
+    cut = float(shapely.length(geoms[low]).sum() - shapely.length(dry[low]).sum())
+    out = walls.assign(geometry=dry).explode("geometry", ignore_index=True)
+    g = out["geometry"].to_numpy()
+    keep = (shapely.get_type_id(g) == 1) & (shapely.length(g) >= WALL_PIECE_M)
+    return out[keep].reset_index(drop=True), round(cut)
 
 
 SUBMERGED_SHARE = 0.6  # a line this much inside the water lies in the river, not on its bank

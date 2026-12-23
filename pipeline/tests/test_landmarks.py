@@ -135,7 +135,7 @@ def test_tower_moves_onto_the_ipr_tower_beside_its_osm_point():
     out, _, _ = lm.build([_rec("tower", [part])], b, {}, roof_faces=(faces, np.array([0, len(faces)])))
     p = out["landmarks"][0]["parts"][0]
     assert abs(p["x"] - cx) < 0.3 and abs(p["z"] - z) < 0.3
-    assert out["snappedToIpr"] and out["snappedToIpr"][0][2] == 3.0
+    assert not out["snappedToIpr"] and out["towerFits"][0][2] == 3.0
 
 
 def test_deck_hall_roof_meets_the_forecourt_and_domes_sit_on_it():

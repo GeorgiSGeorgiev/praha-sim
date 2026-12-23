@@ -21,8 +21,11 @@ import pandas as pd
 import shapely
 
 from ..pack.frame import wgs84_to_scene
-from . import schema, turrets
-from .fronts import crest, expand
+from . import schema, towerfit, turrets
+from .body import auto_upper, tower_foot, upper_fronts
+from .body import body as own_body
+from .crest import crest
+from .fronts import expand, shared
 from .ipr_fit import FIT_SEARCH_M, fit_round
 from .parts import convert, is_estimate, num
 from .walls import snap_wall
@@ -40,11 +43,12 @@ CLIP_ABOVE_M = 0.5  # faces up to this far above a part's top still count as rep
 PLAN_HIDE_MARGIN_M = 1.5  # a building this close to a tower's plan may be hidden as part of it
 REPLACE_HIDE_MARGIN_M = 3.0  # ... and 3 m for a replace kind, whose model draws the whole building (turrets)
 REPLACE_CLIP_MARGIN_M = 1.0  # faces this far outside a replace model's plan are dropped too (its overhangs)
+BODY_SINK_M = 3.0  # a part on a `body` starts this far under its eave
 BESIDE_M = 3.0  # pointed IPR roofs this near a tower's plan are listed when nothing clips them
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 RECT_TYPES = {"hall", "shed"}  # rectangular parts standing on the ground, hiding what is inside
-FREE_TYPES = {"facade", "portico", "statue", "parapet", "fronts", "crest"}  # never hide or clip
+FREE_TYPES = {"facade", "portico", "statue", "parapet", "fronts", "crest", "body"}  # never hide or clip
 
 Ground = Callable[[float, float], float]
 
@@ -330,6 +334,7 @@ def build(
     snapped: list[list] = []  # [landmark, part, dx, dz]: tower parts moved onto the IPR tower
     kept_heights: list[list] = []  # [landmark, part, model top, IPR top]: keep_heights, IPR clipped
     fits: list[list] = []  # [landmark, part, dx, dz, old w, new w, roundness]: fit_ipr parts
+    tower_fits: list[list] = []  # towerfit.fit: [landmark, part, dx, dz, old w, d, az, body, new ones]
     on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
     turret_fits: list[list] = []  # [landmark, part, dx, dz, old w, old d, new w, new d, turrets clipped]
     beside: list[list] = []  # [landmark, part, x, z, top above ground]: pointed IPR roofs left at a part
@@ -396,8 +401,20 @@ def build(
                     fits.append([rec["id"], p.get("name"), *fitted])
                     moves.append((ox, oz, orad, p["x"] - ox, p["z"] - oz))
             if roof_faces is not None and not replace and fitted is None:
-                _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
+                got = None
+                if t == "tower" and rec.get("kind") in towerfit.KINDS:
+                    look = shapely.Point(p["x"], p["z"]).buffer(max(p["w"], p["d"]) + towerfit.SEARCH_M)
+                    close = [int(i) for i in tree.query(look, predicate="intersects")]
+                    if close:
+                        under = tree.query(_plan_poly(p, 0.5), predicate="intersects")
+                        low = float(np.nanmin(base_abs[under if len(under) else close]))
+                        got = towerfit.fit(p, *roof_faces, close, low, rec.get("keep_heights") is not True)
+                if got is not None:
+                    tower_fits.append([rec["id"], p.get("name"), *got])
+                else:
+                    _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
                 extra = p["_clip_extra"]
+            p.pop("measured", None)
             if roof_faces is not None and not replace and p.get("turrets"):
                 reach = _plan_poly(p, 3 * turrets.CORNER_REACH)
                 tops = turrets.pointed_tops(
@@ -444,6 +461,43 @@ def build(
             for q in parts:
                 if ("bottom" in q or q.get("onRoof")) and math.hypot(q["x"] - ox, q["z"] - oz) <= orad:
                     q["x"], q["z"] = round(q["x"] + dx, 2), round(q["z"] + dz, 2)
+        # the landmark's own building drawn by the model: hidden in the city layer, its roof cut out
+        # under the towers and domes standing on it
+        body_rows: list[int] = []
+        for j, p in enumerate(parts):
+            if p["type"] != "body":
+                continue
+            body_rows = [i for i in matched if i not in hide]
+            if not body_rows:
+                # not in notable_buildings: the building there and those its towers rise from
+                here = tree.query(shapely.Point(x0, z0), predicate="intersects").tolist()
+                stands = {rest[0] for _p, _r, _own, rest in hosts if rest}
+                body_rows = sorted((stands | set(here)) - hide)
+            for q in p.pop("_also", []):  # the neighbours the record names as its own
+                more = tree.query(shapely.Point(q), predicate="intersects").tolist()
+                body_rows = sorted((set(body_rows) | set(more)) - hide)
+            plans = [_plan_poly(q, 0.0) for q, *_ in hosts if not q.get("_skip")]
+            made = own_body(p, body_rows, plans, roof_faces, base_abs, tree)
+            if made is None:
+                body_rows = []
+                parts.pop(j)
+            else:
+                parts[j] = made
+                made["ids"] = [int(ids[i]) for i in body_rows]
+                hide.update(body_rows)
+                own = [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in parts if q["type"] == "facade"]
+                base = float(np.nanmin(base_abs[body_rows]))
+                walls_of = made | {"walls": sum((a["walls"] for a in made.get("areas", [])), made["walls"])}
+                ups = [p["upper"]] if p.get("upper") else []
+                if not ups and "church" in str(rec.get("kind")):
+                    sharp = any(t.get("kind") == "lancet" for q in parts for t in q.get("tiers") or [])
+                    bay = next((q["bay"] for q in parts if q["type"] == "fronts"), 5.0)
+                    ups = auto_upper(made, base, "lancet" if sharp else "arch", bay)
+                for up in ups:
+                    new = upper_fronts({"upper": up}, walls_of, base, own, plans)
+                    own += [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in new]
+                    parts += new
+            break
         # facades: snap to the outline of the building they belong to
         walls: list[int] = []
         for p in parts:
@@ -453,7 +507,7 @@ def build(
                     walls.append(row)
         # composed fronts on every other outer wall of the landmark's own building
         if any(p["type"] in ("fronts", "crest") for p in parts):
-            own_rows = [i for i in matched if i not in hide]
+            own_rows = body_rows or [i for i in matched if i not in hide]
             if not own_rows:
                 # no body of its own in notable_buildings: the building each tower rises out of most
                 here = tree.query(shapely.Point(x0, z0), predicate="intersects").tolist()
@@ -476,6 +530,8 @@ def build(
                         painted.setdefault(int(ids[i]), {k: cols[k] for k in ("wall", "trim") if k in cols})
                     p["_taken"], p["_towers"] = taken, feet
                     got = expand(p, own_rows, fp, tree, base_abs, eave_abs, roof_faces)
+                    named = [q for q in parts if q["type"] == "facade"]
+                    got = [g for g in got if all(min(shared(q, g)) <= 1.0 for q in named)]
                     taken = taken + [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in got]
                     grown += got
                 elif p["type"] == "crest":
@@ -573,6 +629,10 @@ def build(
             top = p.get("bodyTop") if p.get("bodyTop") is not None else p.get("roofTop")
             if top is not None:
                 y0 = min(y0, ground + max(float(top) - 3.0, 0.0))
+            if any(i in body_rows for i in rest):
+                # its roof is cut out under the part: close it below
+                low = tower_foot(_plan_poly(p, 0.0), body_rows, fp, roof_faces)
+                y0 = ground if low is None else max(ground, min(y0, low) - BODY_SINK_M)
             p["y0"] = round(y0, 2)
             if rest:
                 p["r"] = round(r, 2)
@@ -637,7 +697,7 @@ def build(
             flags[i] |= FLAG_LM_CLIP
         for i in rows:
             owner.setdefault(int(ids[i]), rec["id"])
-        pick = sorted(hide) or rows
+        pick = sorted(hide & set(matched)) or sorted(hide) or rows
         tx, tz = int(math.floor(x0 / 1000)), int(math.floor(z0 / 1000))
         out.append(
             {
@@ -673,6 +733,7 @@ def build(
             "onRoof": on_roof,
             "decks": decks,
             "turretFits": turret_fits,
+            "towerFits": tower_fits,
             "iprBeside": beside,
             "painted": painted,
         },

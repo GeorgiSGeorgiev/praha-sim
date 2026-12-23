@@ -161,3 +161,11 @@ def test_slender_tall_non_residential_buildings_are_towers():
     q = F.building(_row(residential=True, ridge_h=40.0, footprint_m2=200.0), E05, "mixed", False, None)
     assert q["window"] == "rect"
     assert not F.is_tower({"ridge_h": 25.0, "eave_h": 20.0, "footprint_m2": 600.0, "residential": False})
+
+
+def test_a_strong_tile_red_is_calmed_and_a_measured_one_stays():
+    from prague_pipeline.facade.palettes import TILE_SAT, calm_tile
+
+    r, g, b = calm_tile((0xB1, 0x5C, 0x38))
+    assert r == 0xB1 and abs((r - b) / r - TILE_SAT) < 0.01 and r > g > b
+    assert calm_tile((0x80, 0x61, 0x50)) == (0x80, 0x61, 0x50)

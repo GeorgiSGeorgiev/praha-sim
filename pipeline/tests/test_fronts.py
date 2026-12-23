@@ -4,6 +4,7 @@ import numpy as np
 import shapely
 
 from prague_pipeline.landmarks import fronts, schema
+from prague_pipeline.landmarks.crest import crest
 
 TIERS = [
     {"from": 0, "to": 5, "kind": "rect", "w": 1.4, "h": 2.4, "sill": 1.2},
@@ -74,7 +75,7 @@ def test_no_second_front_where_the_record_has_one_and_none_up_a_tower_model():
 def test_crest_lies_on_the_roof_faces():
     slope = shapely.Polygon([(0, 0, 210), (20, 0, 210), (20, 5, 216), (0, 5, 216)])
     faces = np.array([slope, _flat(0, 5, 20, 15, 216.0)], dtype=object)
-    q = fronts.crest({"above": 9.0, "grid": 2.5}, [0], (faces, np.array([0, 2])), 200.0)
+    q = crest({"above": 9.0, "grid": 2.5}, [0], (faces, np.array([0, 2])), 200.0)
     assert len(q["lines"]) == 1 and len(q["studs"]) > 5
     for _x, z, y, *n in q["studs"]:
         assert abs(y - (210 + z * 6 / 5)) < 0.05

@@ -12,6 +12,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
+from . import terrace_spikes
 from .frame import scene_to_krovak
 from .grading import Profiles, deck_aprons, grade
 
@@ -82,6 +83,8 @@ def tile_terrain(
     grade(profiles, h, x, z, cell)
     if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
         terrace.apply(h, x, z, cell)
+        if lod == 0:  # no single vertex stands up among close terraces (pack/terrace_spikes.py)
+            terrace_spikes.level(h, n + 2, terrace_spikes.crowded(terrace.tree, x, z, profiles))
     deck_aprons(profiles, h, x, z, cell, terrace)  # decks land on ground at their height, not across a wall
     low = getattr(profiles, "low", None)  # lines under decks keep their ground (pack/abutments.py)
     if profiles is not None and profiles.portals:

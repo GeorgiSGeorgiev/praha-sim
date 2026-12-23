@@ -34,3 +34,11 @@ def test_the_curated_patches_are_valid_records():
     for rec in dem_patch.load_patches():
         assert rec["method"] in dem_patch.METHODS
         assert len(rec["polygon"]) >= 3
+
+
+def test_a_gateway_gets_its_known_height():
+    g = _grid()
+    before = g.data.copy()
+    assert dem_patch.level_to_height(g, shapely.box(20.0, 20.0, 28.0, 30.0), 210.0) == 4 * 5
+    assert (g.data == 210.0).sum() == 20
+    assert ((g.data == before) | (g.data == 210.0)).all()

@@ -20,19 +20,29 @@ from ..boundaries import area_bbox, area_polygon
 from ..context import Context, StageReport
 from ..crs import gdf_to_5514, geoms_to_5514
 from ..ids import stable_ids
-from ..io import write_layer
+from ..io import read_layer, write_layer
 from ..roads import cleanup, netcheck
-from ..roads.attrs import drivable_mask, flip_side, merge_key, road_attributes
+from ..roads.attrs import drivable_mask, flip_side, merge_key, road_attributes, tunnel_tags
+from ..roads.clearance import Clearance
 from ..roads.graph import chain_coords, coord_keys, key_lonlat, merge_degree2, split, strong_component
 
 STAGE = "06_roads"
-DEPENDS = ["01_boundaries"]
+DEPENDS = ["01_boundaries", "03_buildings"]
 GPKG = "roads.gpkg"
 READ_MARGIN = 1500.0  # read roads well beyond the area so the graph is cut far from it
 GRAPH_BUFFER = 1000.0  # graph = SCC edges touching the area buffered by this
 RENDER_BUFFER = 100.0
 TRAM_SNAP_M = 4.0  # an edge carries tram tracks if >= half of it lies within this of a tram track
-RENDER_ATTRS = ("width_m", "width_estimate", "bridge", "tunnel", "layer", "surface", "crossing_kind")
+RENDER_ATTRS = (
+    "width_m",
+    "width_estimate",
+    "bridge",
+    "tunnel",
+    "passage",
+    "layer",
+    "surface",
+    "crossing_kind",
+)
 PATH_KINDS = ("pedestrian", "footway", "path", "cycleway", "steps", "bridleway")  # keep a dead end closed
 RAIL_KINDS = {"rail", "tram", "subway", "light_rail", "funicular", "narrow_gauge", "monorail"}
 
@@ -180,7 +190,8 @@ def run(ctx: Context) -> StageReport:
                 "name": rail["name"],
                 "service": rail["service"],
                 "bridge": rail["bridge"].notna(),
-                "tunnel": rail["tunnel"].notna(),
+                "tunnel": tunnel_tags(rail["tunnel"])[0],
+                "passage": tunnel_tags(rail["tunnel"])[1],
                 "layer": rail["layer"],
             },
             geometry=rail.geometry,
@@ -256,22 +267,33 @@ def run(ctx: Context) -> StageReport:
     render = gdf_to_5514(render)
     render = render[shapely.intersects(render.geometry.to_numpy(), poly.buffer(RENDER_BUFFER))]
     rattrs = road_attributes(render)
-    ways = (
-        gpd.GeoDataFrame(
-            {
-                "osm_id": render["osm_id"].to_numpy(),
-                "highway": render["highway"].to_numpy(),
-                "name": render["name"].to_numpy(),
-                "drivable": drivable_mask(render),
-                "area": render["area"].astype("string").str.lower().eq("yes").fillna(False).to_numpy(),
-                **{c: rattrs[c].to_numpy() for c in RENDER_ATTRS},
-            },
-            geometry=render.geometry.to_numpy(),
-            crs="EPSG:5514",
-        )
-        .sort_values("osm_id")
-        .reset_index(drop=True)
+    ways = gpd.GeoDataFrame(
+        {
+            "osm_id": render["osm_id"].to_numpy(),
+            "highway": render["highway"].to_numpy(),
+            "name": render["name"].to_numpy(),
+            "drivable": drivable_mask(render),
+            "area": render["area"].astype("string").str.lower().eq("yes").fillna(False).to_numpy(),
+            **{c: rattrs[c].to_numpy() for c in RENDER_ATTRS},
+        },
+        geometry=render.geometry.to_numpy(),
+        crs="EPSG:5514",
     )
+    order = np.argsort(ways["osm_id"].to_numpy(), kind="stable")
+    ways = ways.iloc[order].reset_index(drop=True)
+
+    # car lanes off the house walls (roads/clearance.py), the same shift for ways, graph and nodes
+    hw = ways["highway"]
+    car = ways["drivable"].to_numpy() | hw.eq("busway").to_numpy() | hw.eq("service").to_numpy()
+    fixed = (ways[["bridge", "tunnel", "passage"]].any(axis=1) | ways["layer"].ne(0)).to_numpy()
+    lanes = (rattrs["lanes_fwd"] + rattrs["lanes_bwd"]).to_numpy()[order]
+    houses = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings").geometry.to_numpy()
+    car &= shapely.get_type_id(ways.geometry.to_numpy()) == 1
+    clear = Clearance(ways.geometry.to_numpy()[car], lanes[car], fixed[car], shapely.force_2d(houses))
+    ways["geometry"] = clear.move(ways.geometry.to_numpy(), only_shared=~car)
+    edges["geometry"] = clear.move(edges.geometry.to_numpy())
+    edges["length_m"] = edges.geometry.length.round(2)
+    nodes["geometry"] = clear.move(nodes.geometry.to_numpy())
 
     rep = StageReport()
     for name, g in (("edges", edges), ("nodes", nodes), ("ways", ways), ("rail", rail)):
@@ -307,5 +329,6 @@ def run(ctx: Context) -> StageReport:
         },
         "edges_by_class": edges["highway"].value_counts().sort_index().to_dict(),
         "network_fixes": {**fixes, **kinks},
+        "lanes_off_houses": clear.counts(),
     }
     return rep

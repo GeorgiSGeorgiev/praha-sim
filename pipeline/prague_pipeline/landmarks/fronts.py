@@ -86,7 +86,11 @@ def _stretches(a: np.ndarray, b: np.ndarray, taken: list, towers: list) -> list[
     cuts: list[tuple[float, float, float | None]] = []
     for t in taken:
         q = np.asarray(t, dtype=float) - a
-        if np.abs(q @ n).max() <= 1.0:
+        along = np.clip(q @ u, 0, length)
+        off = np.interp(
+            along, *zip(*sorted(zip((q @ u).tolist(), (q @ n).tolist(), strict=True)), strict=True)
+        )
+        if np.abs(off).max() <= 1.0 and np.ptp(along) > 0.2:
             lo, hi = sorted((q @ u).tolist())
             cuts.append((lo, hi, None))
     line = shapely.LineString([a - n * 0.5, b - n * 0.5])
@@ -106,6 +110,25 @@ def _stretches(a: np.ndarray, b: np.ndarray, taken: list, towers: list) -> list[
         at = hi
     out.append((at, length, None))
     return [r for r in out if r[1] - r[0] > 0.01]
+
+
+STEP_M = 2.2  # a jump of the roof along the wall between two samples ...
+STEP_AT_M = 0.5  # ... this far apart
+
+
+def _level_runs(faces, a, b, n, s0: float, s1: float) -> list[tuple[float, float]]:
+    """The stretch s0 .. s1 cut where the roof over the wall jumps: one front as high as the taller part
+    stood free in the air over the lower one (dispatch centre, 2026-12-23)."""
+    if not len(faces) or s1 - s0 < 2 * STEP_AT_M:
+        return [(s0, s1)]
+    u = (b - a) / float(np.hypot(*(b - a)))
+    s = np.arange(s0 + STEP_AT_M / 2, s1, STEP_AT_M)
+    h = np.array([np.nan if (y := _roof_at(faces, *(a + u * t - n * INSIDE_M))) is None else y for t in s])
+    ok = np.isfinite(h)
+    s, h = s[ok], h[ok]
+    cuts = [float((s[k] + s[k + 1]) / 2) for k in np.flatnonzero(np.abs(np.diff(h)) > STEP_M)]
+    ends = [s0, *cuts, s1]
+    return list(zip(ends[:-1], ends[1:], strict=True))
 
 
 def expand(
@@ -130,7 +153,12 @@ def expand(
             az = math.degrees(math.atan2(n[0], -n[1])) % 360
             if want is not None and abs((az - want + 180) % 360 - 180) > spread:
                 continue
-            for s0, s1, cap in _stretches(a, b, taken, towers):
+            runs = [
+                (c0, c1, cap)
+                for s0, s1, cap in _stretches(a, b, taken, towers)
+                for c0, c1 in _level_runs(faces, a, b, n, s0, s1)
+            ]
+            for s0, s1, cap in runs:
                 if s1 - s0 < p.get("minLen", MIN_LEN_M):
                     continue
                 out += _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs)
@@ -144,7 +172,7 @@ def _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs) -> l
     s = np.linspace(0, 1, max(3, int(length / SAMPLE_M)))[1:-1]
     pts = a + (b - a) * s[:, None] - n * INSIDE_M
     tops = [y for x, z in pts if (y := _roof_at(faces, x, z)) is not None] if len(faces) else []
-    top = (float(np.percentile(tops, 20)) if tops else float(eave_abs[i])) - float(base_abs[i])
+    top = (float(np.percentile(tops, 6)) if tops else float(eave_abs[i])) - float(base_abs[i])
     if p.get("eaveFixed"):
         top = float(p["eave"])
     if cap is not None:
@@ -180,49 +208,19 @@ def _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs) -> l
     return [out]
 
 
-def crest(p: dict, rows: list[int], roof_faces: tuple | None, base: float) -> dict | None:
-    """Gilt railing round the flat top of a roof and gilt studs in rows on its steep sides, read off
-    the measured IPR roof faces above `above_m`."""
-    if roof_faces is None:
-        return None
-    f, start = roof_faces
-    lines, studs = [], []
-    for i in rows:
-        for q in f[start[i] : start[i + 1]]:
-            c = shapely.get_coordinates(q, include_z=True)
-            if c[:, 2].min() < base + p["above"] - 0.05:
-                continue
-            if "radius" in p and np.hypot(*(c[:, :2].mean(axis=0) - (p["x"], p["z"]))) > p["radius"]:
-                continue
-            flat = np.ptp(c[:, 2]) < 0.4
-            if flat and shapely.area(q) > 60:
-                ring = shapely.LineString(shapely.get_exterior_ring(q)).simplify(0.4)
-                k = np.asarray(ring.coords)[:, :2]
-                lines.append(
-                    [[round(float(x), 2), round(float(z), 2), round(float(c[:, 2].mean()), 2)] for x, z in k]
-                )
-            elif not flat and shapely.area(q) > 12:
-                a = np.column_stack([c[:, 0], c[:, 1], np.ones(len(c))])
-                o = c.mean(axis=0)
-                a[:, :2] -= o[:2]
-                k, *_ = np.linalg.lstsq(a, c[:, 2], rcond=None)
-                g = p.get("grid", 2.6)
-                n = np.array([-k[0], 1.0, -k[1]])
-                n /= np.linalg.norm(n)
-                up = np.array([k[0], k[1]])
-                up /= np.hypot(*up) or 1.0
-                along = np.array([-up[1], up[0]])
-                rel = c[:, :2] - o[:2]
-                su, sa = rel @ up, rel @ along
-                inner = shapely.buffer(shapely.force_2d(q), -0.5)
-                step = g * n[1]  # rows one grid apart measured on the slope
-                for row, u in enumerate(np.arange(su.min() + step / 2, su.max(), max(step, 0.6))):
-                    for v in np.arange(sa.min() + (g / 2 if row % 2 else g), sa.max(), g):
-                        x, z = o[:2] + up * u + along * v
-                        if shapely.contains_xy(inner, x, z):
-                            y = k[0] * (x - o[0]) + k[1] * (z - o[1]) + k[2]
-                            studs.append([round(float(t), 2) for t in (x, z, y, *n)])
-    if not lines and not studs:
-        return None
-    return {"type": "crest", "name": p.get("name"), "lines": lines, "studs": studs, "y0": round(base, 2),
-            **({"colours": p["colours"]} if p.get("colours") else {})}  # fmt: skip
+FRONT_M = 0.4  # two parallel fronts nearer than this are on one wall
+
+
+def shared(a: dict, b: dict) -> tuple[float, float]:
+    """Metres along and up that two facade parts share on one wall (0, 0: different walls)."""
+    p, q = np.array([a["x0"], a["z0"]]), np.array([a["x1"], a["z1"]])
+    length = max(float(np.hypot(*(q - p))), 1e-6)
+    u = (q - p) / length
+    d = np.array([[b[f"x{k}"], b[f"z{k}"]] for k in (0, 1)]) - p
+    v = d[1] - d[0]
+    if abs(v @ u) < 0.98 * np.hypot(*v) or np.abs(d @ [-u[1], u[0]]).max() > FRONT_M:
+        return 0.0, 0.0
+    s = np.sort(d @ u)
+    along = min(s[1], length) - max(s[0], 0.0)
+    up = min(a.get("eave") or 0, b.get("eave") or 0) - max(a.get("base") or 0, b.get("base") or 0)
+    return float(along), float(up)

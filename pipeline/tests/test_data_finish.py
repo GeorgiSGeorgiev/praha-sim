@@ -349,7 +349,10 @@ def test_no_deck_end_far_off_the_line_going_on(area):
             continue
         for j in (0, -1):
             if len(trees[kind].query(shapely.Point(xz[j]), predicate="dwithin", distance=1.5)):
-                d = abs(float(g.at(xz[[j], 0], xz[[j], 1])[0]) - float(h[j]))
+                # at the end, or half a metre along the line going on: an abutment wall may stand right there
+                out = xz[j] - xz[1 if j == 0 else -2]
+                p = xz[j] + np.outer([0.0, 0.5], out / max(float(np.hypot(*out)), 1e-6))
+                d = float(np.abs(g.at(p[:, 0], p[:, 1]) - float(h[j])).min())
                 if d > DECK_END_MAX_M:
                     bad.append((d, xz[j, 0], xz[j, 1]))
     assert not bad, _report(bad, f"{len(bad)} deck ends more than {DECK_END_MAX_M} m off the line going on")

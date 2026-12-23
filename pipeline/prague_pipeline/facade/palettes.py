@@ -94,3 +94,16 @@ class Palettes:
         t = 0.3 + 0.4 * _hash("drift", building)
         mix = [(1 - t) * c + t * tc for c, tc in zip((r, g, b), target, strict=True)]
         return tuple(int(max(0, min(255, round(c * w)))) for c in mix)
+
+
+TILE_SAT = 0.42  # aerial photos give Prague's tile roofs 0.31 on average, 0.41 at most in 97 of 100
+
+
+def calm_tile(rgb: tuple) -> tuple:
+    """A tile roof's palette or record colour, no stronger than the roofs measured on the aerial photo:
+    the renderer makes roofs livelier, and a strong red on top of that glowed orange (user 2026-12-23)."""
+    hi, lo = max(rgb), min(rgb)
+    if hi <= 0 or (hi - lo) / hi <= TILE_SAT:
+        return tuple(rgb)
+    k = TILE_SAT * hi / (hi - lo)
+    return tuple(round(hi - (hi - v) * k) for v in rgb)

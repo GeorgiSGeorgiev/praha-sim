@@ -12,6 +12,7 @@ import pandas as pd
 from ..boundaries import layer
 from ..context import Context, StageReport
 from ..io import write_json
+from ..landmarks import FLAG_LM_HIDE
 from . import extras, meta, passages
 
 
@@ -88,7 +89,11 @@ def write(
 
     rep.outputs["wallGates.json"] = write_json(gates_doc, out / "wallGates.json")
     fp_all = prep.b["fp"].to_numpy()
-    ent_doc, ent_counts = extras.entrances(ctx, fp_all, ways, dem, passages.openings(pas, fp_all))
+    # no door on a building its landmark model replaces: one hung in the arch of the Old Town Bridge
+    # Tower, where the city model has a wall (user 2026-12-23)
+    hidden = fp_all[(prep.b["flags"].to_numpy(dtype=np.int64) & FLAG_LM_HIDE) > 0]
+    openings = np.concatenate([np.asarray(passages.openings(pas, fp_all), dtype=object), hidden])
+    ent_doc, ent_counts = extras.entrances(ctx, fp_all, ways, dem, openings)
     rep.counts["entrances"] = ent_counts
     rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
     return search

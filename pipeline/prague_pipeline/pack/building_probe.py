@@ -80,6 +80,13 @@ def landmarks_report(ctx: Context, out: Path | None = None) -> int:
         None,
         (prep.faces, prep.face_start),
     )
+    before = (prep.faces, prep.face_start)
+    print("cut:", landmarks.cut_clipped(prep, doc))
+    ids = prep.b["building_id"].to_numpy()
+    for key, rows in landmarks.audit(doc, ids, before, (prep.faces, prep.face_start)).items():
+        print(f"audit {key}: {len(rows)}")
+        for r in rows:
+            print("   ", *r)
     if out:
         out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for r in doc["landmarks"]:
@@ -88,7 +95,7 @@ def landmarks_report(ctx: Context, out: Path | None = None) -> int:
             print(
                 "fronts", r["id"], n, "eaves", sorted({round(p["eave"]) for p in r["parts"] if p.get("eave")})
             )
-    for key in ("turretFits", "iprBeside", "snappedToIpr"):
+    for key in ("towerFits", "turretFits", "iprBeside", "snappedToIpr"):
         print(f"{key}: {len(doc[key])}")
         for r in doc[key]:
             print("   ", *r)

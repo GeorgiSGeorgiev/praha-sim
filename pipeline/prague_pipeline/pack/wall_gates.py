@@ -96,6 +96,7 @@ def cut_gates(
 ) -> tuple[pd.DataFrame, list[list[float]], dict]:
     """Open a gate in each wall piece where a way or a rail line crosses it. Returns walls, gates, counts."""
     tunnel = ways["tunnel"].fillna(False).astype(bool).to_numpy()
+    gate = tunnel | (ways["passage"].fillna(False).astype(bool).to_numpy() if "passage" in ways else False)
     short = shapely.length(ways["geometry"].to_numpy()) <= PASSAGE_MAX_M
     ok = (
         ~ways["highway"].isin(SKIP_WAY).to_numpy()
@@ -104,7 +105,7 @@ def cut_gates(
         & ~ways["area"].fillna(False).astype(bool).to_numpy()
     )
     ways = ways[ok]
-    passage = tunnel[ok]  # short tunnels through a wall (gateways)
+    passage = gate[ok]  # short tunnels through a wall (gateways)
     n_ways = len(ways)
     wgeom = ways["geometry"].to_numpy()
     width = np.clip(way_widths(ways) + GATE_PAD_M, GATE_MIN_M, GATE_MAX_M)

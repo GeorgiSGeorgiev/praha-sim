@@ -106,10 +106,12 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     # historic and garden walls join as line kind 4 (pack/walls.py; height in cls, thickness in width)
     wl = walls.read_walls(ctx, area_bbox(ctx, TILE_BUFFER))
     rep.counts["walls_read"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
+    wl, in_water = water.cut_low_walls(wl, pieces)
     wl, gates_doc, wcount = extras.walls(wl, footprints, ways, dem, rail)
     rep.counts["walls"] = [len(wl), int(wl["city_wall"].sum()) if len(wl) else 0]
     # no wall stays across the drawn width of a ground road, track or path (pack/crossings.py)
     wl, wcount["across_lines_cut"] = crossings.cut_walls(wl, lines, WALL_CLEAR_M, wall_gates.MIN_PIECE_M)
+    wcount["in_water_m"] = in_water
     rep.counts["wall_cuts"] = wcount
     if len(wl):
         wl = wl.assign(deck_drop=False, deck_flags=0, underpass=False, layer=0)[list(lines.columns)]

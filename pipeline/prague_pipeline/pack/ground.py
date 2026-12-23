@@ -105,6 +105,7 @@ def tile_raster(
     water: list[tuple[object, float]] | None = None,
     vineyards: Layer | None = None,
     over: Layer | None = None,
+    slopes: Layer | None = None,
 ) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
@@ -121,6 +122,9 @@ def tile_raster(
     if over is not None and open_px.any():
         for i in over.in_box(box):
             fill(canvas, shapely.intersection(over.geoms[i], box), int(over.classes[i]), x0, z0, res, open_px)
+    if slopes is not None:
+        for i in slopes.in_box(box):
+            fill(canvas, shapely.intersection(slopes.geoms[i], box), int(slopes.classes[i]), x0, z0, res)
     if lod in CANOPY_LODS and trees is not None and len(trees):
         paint_canopy(canvas, canopy_mask(trees, tx, tz))
     if vineyards is not None:

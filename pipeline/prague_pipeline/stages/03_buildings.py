@@ -13,7 +13,7 @@ import pandas as pd
 import shapely
 
 from ..boundaries import area_bbox, area_polygon, layer
-from ..buildings import inputs, ipr3d, merge
+from ..buildings import inputs, ipr3d, merge, split
 from ..buildings.roofs import ROOF_ID, ROOF_SHAPES
 from ..context import Context, StageReport
 from ..io import write_csv, write_layer
@@ -61,6 +61,7 @@ def run(ctx: Context) -> StageReport:
     got = inputs.fetch(ctx, bbox)
 
     faces = inputs.read_ipr3d_faces(got["ipr_3d"], bbox)
+    faces, split_done = split.apply(faces)  # wings held as one body (data/curated/building_splits.yaml)
     bld, roof_faces = ipr3d.assemble(faces)
     bld["source"] = "ipr3d"
     n_ipr = len(bld)
@@ -227,6 +228,7 @@ def run(ctx: Context) -> StageReport:
         raise RuntimeError("building ids are not unique")
     report.counts = {
         "buildings": len(bld),
+        **split_done,
         "by_source": bld["source"].value_counts().sort_index().to_dict(),
         "so_in_bbox": len(so),
         "so_matched_pct": round(100 * float((m["b"] >= 0).mean()), 1) if len(m) else 0.0,

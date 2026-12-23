@@ -61,6 +61,7 @@ def entrances(
         np.isin(hw, list(FOOT_WAYS) + ["service"])
         & ~ways["bridge"].fillna(False).astype(bool).to_numpy()
         & ~ways["tunnel"].fillna(False).astype(bool).to_numpy()
+        & ~ways["passage"].fillna(False).astype(bool).to_numpy()  # it ends in the arch, not at a door
     )
     sel = ways[ok]
     geoms = sel["geometry"].to_numpy()

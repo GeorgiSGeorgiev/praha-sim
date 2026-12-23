@@ -21,7 +21,7 @@ from ..era.build import load_curated
 from ..facade import edges as E
 from ..facade import params as F
 from ..facade import roof_photo as R
-from ..facade.palettes import Palettes
+from ..facade.palettes import Palettes, calm_tile
 from ..fetch.common import ensure
 from ..fetch.sources import ipr_ortho
 from ..io import read_layer, write_csv
@@ -165,6 +165,8 @@ def run(ctx: Context) -> StageReport:
             wall = _hex(ov.get("wall")) or wall
             trim = _hex(ov.get("trim")) or trim
             roof = _hex(ov.get("roof")) or roof
+        if p["roof_material"] == "tile":
+            roof = calm_tile(roof)
         out.append(
             {
                 "building_id": row["building_id"],

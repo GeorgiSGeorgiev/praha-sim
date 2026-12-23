@@ -24,6 +24,7 @@ OSM_SNAP_M = 3.0
 WAY_SNAP_M = 1.0
 SPOT_SNAP_M = 15.0
 DEDUPE_M = 2.0
+CLEAR_M = 1.0  # no door where another building stands this near in front of it (it stuck out of its roof)
 W_DEFAULT, W_MAIN = 1.6, 3.0
 MAIN, SHOP_K, SERVICE, GARAGE = 0, 1, 2, 3
 OSM_KIND = {"main": MAIN, "shop": SHOP_K, "service": SERVICE, "delivery": SERVICE, "garage": GARAGE,
@@ -54,6 +55,12 @@ class Outlines:
         self.owner = owner
         self.rings = shapely.get_exterior_ring(parts)
         self.tree = shapely.STRtree(self.rings)
+
+    def built_up(self, xz: np.ndarray) -> np.ndarray:
+        """Whether each point lies inside a building."""
+        out = np.zeros(len(xz), dtype=bool)
+        out[shapely.STRtree(self.poly).query(shapely.points(xz), predicate="within")[0]] = True
+        return out
 
     def project(
         self, xz: np.ndarray, max_snap: np.ndarray
@@ -168,6 +175,7 @@ def build(
         ]
     )
     keep, foot, nrm, _ = outlines.project(xz, snap)
+    keep &= ~outlines.built_up(foot + CLEAR_M * nrm)
     idx = np.flatnonzero(keep)
     idx = idx[np.lexsort((np.arange(len(idx)), src[idx]))]  # priority by source, then input order
     sel = dedupe(foot, idx)

@@ -30,19 +30,37 @@ PART_TYPES = (
     "dancing-house",
     "fronts",
     "crest",
+    "body",
 )
 # kinds whose parts default to a one-off generator instead of `tower`
 KIND_PART_TYPE = {"tv-tower": "tv-tower", "dancing-house": "dancing-house"}
 PLANS = {"square", "rect", "octagon", "hexagon", "circle"}
-TOWER_ROOFS = {"pyramid", "hipped", "spire", "helmet", "onion", "dome", "tented", "flat", "cap", "gabled"}
+TOWER_ROOFS = {
+    "pyramid",
+    "hipped",
+    "spire",
+    "helmet",
+    "onion",
+    "dome",
+    "tented",
+    "flat",
+    "cap",
+    "gabled",
+    "double-lantern",
+    "wedge",
+    "flared-wedge",
+    "bell-lantern",
+    "bulb-lantern",
+    "flared",
+}
 HALL_ROOFS = {"gabled", "hipped", "barrel", "mansard", "flat", "skillion", "dome", "pyramid"}
 GROUND = {"plain", "rusticated", "arcade", "portal", "shopfront"}
 ORDER_KINDS = {"pilaster", "column", "half_column"}
 ORDER_STYLES = {"tuscan", "doric", "ionic", "corinthian", "composite", "none"}
-GABLES = {"triangle", "stepped", "curved", "volute"}
+GABLES = {"triangle", "arch", "stepped", "curved", "volute"}
 RISALIT_AT = {"centre", "ends", "both"}
 PEDIMENTS = {"triangle", "segment"}
-STATUE_FORMS = {"equestrian", "standing", "group", "column", "obelisk", "metronome"}
+STATUE_FORMS = {"equestrian", "standing", "group", "column", "obelisk", "metronome", "composed"}
 WINDOWS = {"rect", "arched", "segmental", "lancet", "round", "square"}
 FINIALS = {"cross", "ball", "none"}
 OPENINGS = {"gate", "church", "plain", "none"}
@@ -115,12 +133,13 @@ def _point(v) -> bool:
 
 TIER_KINDS = {
     "none", "rect", "arch", "segment", "lancet", "round", "louvre", "loggia", "blind", "clock", "clock-dark",
-    "pediment",
+    "pediment", "rose", "portal", "niche", "clock-glass", "studs",
 }  # fmt: skip
-TIER_ORDERS = {"none", "pilaster", "column", "paired"}
+TIER_ORDERS = {"none", "pilaster", "column", "paired", "buttress"}
 TIER_KEYS = {
     "from", "to", "bays", "w", "h", "sill", "shaft", "cornice", "proud", "statues", "kind", "wall", "frame",
     "glass", "order", "hood", "rust", "balustrade", "span", "panes",
+    "every", "pin", "flyers",
 }  # fmt: skip
 
 
@@ -144,6 +163,32 @@ def check_tiers(rows: object, j: int, est: object) -> list[str]:
             for k in ("wall", "frame", "glass")
             if k in t and not HEX.match(str(t[k]))
         ]
+    return out
+
+
+PIECES = {
+    "steps", "drum", "block", "pedestal", "balustrade", "column", "grille", "figure", "seated", "lying",
+    "mound", "horse", "slab", "halo",
+}  # fmt: skip
+PIECE_NUM = {"u", "v", "y", "w", "d", "h", "turn", "n", "tread", "train", "lean"}
+
+
+def check_pieces(rows: object, j: int, est: object) -> list[str]:
+    """`pieces`: a composed memorial, read off how it looks, so the part must say `pieces_estimate: true`."""
+    if not isinstance(rows, list) or not all(isinstance(q, dict) for q in rows):
+        return [f"parts[{j}].pieces must be a list of mappings"]
+    out = [] if est is True else [f"parts[{j}].pieces needs 'pieces_estimate: true'"]
+    for i, q in enumerate(rows):
+        at = f"parts[{j}].pieces[{i}]"
+        if q.get("kind") not in PIECES:
+            out.append(f"{at}: kind {q.get('kind')!r} is not one of {sorted(PIECES)}")
+        if q.get("of", "stone") not in ("stone", "bronze", "trim"):
+            out.append(f"{at}: of {q['of']!r} is not stone, bronze or trim")
+        for k, v in q.items():
+            if k in ("kind", "of") or (k == "round" and v is True):
+                continue
+            if k not in PIECE_NUM or not isinstance(v, int | float):
+                out.append(f"{at}: bad key or value {k!r}: {v!r}")
     return out
 
 
@@ -173,8 +218,25 @@ def check_part(rec: dict, p: dict, j: int) -> list[str]:
     for k in ("from", "to"):
         if k in p and not _point(p[k]):
             out.append(f"parts[{j}].{k} must be {{lat, lon}}")
+    if "pieces" in p:
+        out += check_pieces(p["pieces"], j, p.get("pieces_estimate"))
     if "tiers" in p:
         out += check_tiers(p["tiers"], j, p.get("tiers_estimate"))
+    for i, a in enumerate(p.get("areas") or []):
+        if t != "body" or not _point(a) or not is_measure(a.get("radius_m")) or not a.get("colours"):
+            out.append(f"parts[{j}].areas[{i}] belongs to a body and needs lat, lon, radius_m and colours")
+    if "also" in p and (t != "body" or not all(_point(a) for a in p["also"])):
+        out.append(f"parts[{j}].also belongs to a body and needs a list of lat, lon")
+    up = p.get("upper")
+    if up is not None:
+        if (
+            t != "body"
+            or not isinstance(up, dict)
+            or not all(is_number(up.get(k)) for k in ("from_m", "bay_m"))
+        ):
+            out.append(f"parts[{j}].upper belongs to a body and needs from_m, bay_m and tiers")
+        else:
+            out += check_tiers(up.get("tiers"), j, up.get("tiers_estimate"))
     if t == "parapet":
         st = p.get("statues")
         if not isinstance(st, list) or not all(

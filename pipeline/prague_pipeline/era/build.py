@@ -47,8 +47,9 @@ def _match_curated(
     pending = []
     for r in recs:
         loc = r.get("location") or {}
-        row = by_osm.get(ev.osm_key(loc.get("osm")) or "")
-        if row is None and loc.get("wikidata"):
+        by_point = loc.get("match") == "point"  # several parts share the ids (building_splits.yaml)
+        row = None if by_point else by_osm.get(ev.osm_key(loc.get("osm")) or "")
+        if row is None and loc.get("wikidata") and not by_point:
             row = by_wd.get(str(loc["wikidata"]))
         if row is None and loc.get("lat") and loc.get("lon"):
             pending.append(r)

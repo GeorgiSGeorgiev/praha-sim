@@ -58,7 +58,7 @@ def _rebuild_identical(area, stage, deps, tmp_path):
 
 @area_params("06_roads")
 def test_roads_rebuild_is_identical(area, tmp_path):
-    _rebuild_identical(area, "06_roads", ["01_boundaries"], tmp_path)
+    _rebuild_identical(area, "06_roads", ["01_boundaries", "03_buildings"], tmp_path)
 
 
 def _valid_geoms(geoms):

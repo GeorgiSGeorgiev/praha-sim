@@ -116,8 +116,10 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
     roof_shape, residential, shops, street_m, block."""
     bid = row["building_id"]
     ov = override or {}
-    eave = max(float(row["eave_h"] or 0.0), 2.0)
+    eave = max(float(ov.get("eave_h") or row["eave_h"] or 0.0), 2.0)
     shops = row["shops"] > 0
+    if ov.get("storey_h"):  # a building the typology's dimensions do not fit
+        p = p | {"storey_h": [float(ov["storey_h"])] * 2, "ground_h": [float(ov["storey_h"])] * 2}
     gh = _mid(p.get("ground_h", [3.5, 4.0]), 0.85 if shops else 0.4)
     st_mid = _mid(p.get("storey_h", [3.0, 3.4]))
     floors = row["floors"] if row["floors"] and not math.isnan(row["floors"]) else None
@@ -125,7 +127,12 @@ def building(row: dict, p: dict, wealth: str, prominent: bool, override: dict | 
         floors = None  # halls (churches): the data floor count is not a storey grid of the facade
     body = main_body_height(eave, row.get("ridge_h"), row.get("roof_shape"))
     raised = False
-    if floors and body > eave + 4.0 and floors * p.get("storey_h", [2.6, 4.5])[1] < 0.6 * body:
+    if (
+        floors
+        and not ov.get("eave_h")
+        and body > eave + 4.0
+        and floors * p.get("storey_h", [2.6, 4.5])[1] < 0.6 * body
+    ):
         # the floor count and the eave describe a low wing (complex LOD2 roofs): the facade of the
         # main body would get one huge storey, so derive the storeys from the body height instead
         floors, eave, raised = None, body, True

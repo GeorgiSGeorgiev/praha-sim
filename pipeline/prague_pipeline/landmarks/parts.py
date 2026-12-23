@@ -77,6 +77,9 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
         out["bottom"] = num(p["bottom_m"])
     if p.get("from_ground"):
         out["fromGround"] = True
+    pw = p.get("plan_w_m")
+    if p.get("snap") is False or (isinstance(pw, dict) and pw.get("measured") == "ipr"):
+        out["measured"] = True  # placed by hand on the 3D model already (towerfit.py leaves it)
     if p.get("deck"):
         out["deck"] = True  # a hall whose flat roof is a deck at the level of the ground round it
     if p.get("on_roof"):
@@ -92,7 +95,21 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
     return out
 
 
-TIER_NUM = ("from", "to", "bays", "w", "h", "sill", "shaft", "cornice", "proud", "statues")
+TIER_NUM = (
+    "from",
+    "to",
+    "bays",
+    "w",
+    "h",
+    "sill",
+    "shaft",
+    "cornice",
+    "proud",
+    "statues",
+    "every",
+    "pin",
+    "flyers",
+)
 TIER_STR = ("kind", "wall", "frame", "glass", "order", "hood")
 
 
@@ -117,7 +134,8 @@ TOWER_KEYS = {
     "body_top_m", "roof_top_m", "lantern_top_m", "gallery_m", "waist_m", "turrets", "passage",
     "platforms", "tubes", "pods", "openings", "openings_style", "note", "from_ground", "role", "bottom_m",
     "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours", "clip_margin_m", "on_roof",
-    "fit_ipr", "tiers", "finial",
+    "fit_ipr", "tiers", "finial", "sides", "lucarnes",
+    "battlements_m", "materials",
 }  # fmt: skip
 
 
@@ -146,6 +164,8 @@ def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
             ("turretD", "dia_m"),
         ):
             _put(out, key, num(tt.get(src)))
+        if tt.get("cap") == "onion":
+            out["turretCap"] = "onion"
     sp = p.get("spirelets")
     if isinstance(sp, dict) and num(sp.get("count")) and num(sp.get("top_m")) is not None:
         out["spirelets"] = [
@@ -184,6 +204,8 @@ def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
     ps = p.get("passage")
     if isinstance(ps, dict) and num(ps.get("width_m")) and num(ps.get("height_m")):
         out["passage"] = [num(ps["width_m"]), num(ps["height_m"])]
+        if ps.get("arch") == "round":
+            out["passageRound"] = True  # pointed otherwise (the Gothic gates)
     pl = p.get("platforms")
     if isinstance(pl, list):
         out["platforms"] = [
@@ -193,6 +215,10 @@ def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
         ]
     _put(out, "tiers", tiers(p))
     _put(out, "finial", p.get("finial"))
+    _put(out, "battlements", num(p.get("battlements_m")))
+    for key in ("sides", "lucarnes"):
+        if num(p.get(key)):
+            out[key] = int(num(p[key]) or 0)
     extra = {k: num(v) for k, v in p.items() if k not in TOWER_KEYS and num(v) is not None}
     if extra:
         out["extra"] = extra
@@ -245,7 +271,9 @@ def _sub(v, keys: dict[str, str]) -> dict | None:
     out = {}
     for src, dst in keys.items():
         x = v.get(src)
-        if isinstance(x, str | bool):
+        if isinstance(x, list):
+            out[dst] = [float(q) for q in x]
+        elif isinstance(x, str | bool):
             out[dst] = x
         elif num(x) is not None:
             out[dst] = num(x)
@@ -273,6 +301,8 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
     }
     if p.get("snap") is False:
         out["free"] = True
+    dials = {k: num(p.get(k)) for k in ("clock_d_m", "clock_y_m", "calendar_d_m", "calendar_y_m") if p.get(k)}
+    _put(out, "extra", dials or None)
     _put(out, "faces", num(p.get("faces_deg")))
     _put(out, "window", p.get("window"))
     _put(out, "tiers", tiers(p))
@@ -298,8 +328,28 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
     _put(
         out,
         "gable",
-        _sub(p.get("gable"), {"shape": "shape", "width_m": "w", "height_m": "h", "steps": "steps"}),
+        _sub(
+            p.get("gable"),
+            {
+                "shape": "shape",
+                "width_m": "w",
+                "height_m": "h",
+                "steps": "steps",
+                "ribs": "ribs",
+                "wall": "wall",
+                "panel": "panel",
+                "at": "at",
+                "tracery": "tracery",
+            },
+        ),
     )
+    _put(
+        out,
+        "canopy",
+        _sub(p.get("canopy"), {"width_m": "w", "depth_m": "depth", "y_m": "y", "round": "round"}),
+    )
+    _put(out, "materials", p.get("materials"))
+    _put(out, "cap", num(p.get("cap_m")))
     _put(out, "colours", _colours(p))
     return {k: v for k, v in out.items() if v is not None}
 
@@ -337,6 +387,26 @@ def crest(p: dict, x0: float, z0: float, t: str = "crest") -> dict:
     return out
 
 
+def body(p: dict, x0: float, z0: float, t: str = "body") -> dict:
+    """The landmark's own IPR building, drawn by the model instead of the city layer (landmarks/body.py)."""
+    out = {"type": t, "name": p.get("name")}
+    if isinstance(p.get("areas"), list):  # parts of the body in colours of their own
+        out["areas"] = []
+        for a in p["areas"]:
+            x, z = _xz(a, x0, z0)
+            q = {"x": x, "z": z, "radius": num(a["radius_m"]), "colours": _colours(a) or {}}
+            _put(q, "above", num(a.get("above_m")))
+            out["areas"].append(q)
+    if isinstance(p.get("also"), list):  # further IPR buildings that belong to it
+        out["_also"] = [_xz(a, x0, z0) for a in p["also"]]
+    up = p.get("upper")
+    if isinstance(up, dict):  # a composed front on the walls standing on lower roofs (a clerestory)
+        out["upper"] = {"from": num(up["from_m"]), "bay": num(up["bay_m"]), "tiers": tiers(up) or []}
+        _put(out["upper"], "minLen", num(up.get("min_len_m")))
+    _put(out, "colours", _colours(p))
+    return out
+
+
 def portico(p: dict, x0: float, z0: float, t: str = "portico") -> dict:
     out = _plan(p, x0, z0, t)
     out["w"] = num(p.get("width_m")) or out["w"]
@@ -353,6 +423,8 @@ def portico(p: dict, x0: float, z0: float, t: str = "portico") -> dict:
 def statue(p: dict, x0: float, z0: float, t: str = "statue") -> dict:
     out = _plan(p, x0, z0, t)
     out["form"] = p.get("form") or "standing"
+    if isinstance(p.get("pieces"), list):  # a composed memorial (web generators/figures.ts)
+        out["pieces"] = [{k: v for k, v in q.items() if v is not None} for q in p["pieces"]]
     out["w"] = num(p.get("plinth_w_m")) or out["w"]
     out["d"] = num(p.get("plinth_d_m")) or out["w"]
     out["plinthH"] = num(p.get("plinth_h_m")) or 2.0
@@ -430,6 +502,7 @@ CONVERTERS: dict[str, Callable[..., dict]] = {
     "parapet": parapet,
     "fronts": fronts,
     "crest": crest,
+    "body": body,
 }
 
 

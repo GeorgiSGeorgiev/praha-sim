@@ -108,6 +108,13 @@ def wikidata_points(qids: set[str], cache_dir: Path) -> dict[str, tuple[float, f
     return out
 
 
+def _covers(walls: shapely.STRtree, p: shapely.Point) -> bool:
+    if not len(walls.geometries):
+        return False
+    x0, y0, x1, y1 = shapely.total_bounds(walls.geometries)
+    return bool(x0 <= p.x <= x1 and y0 <= p.y <= y1)
+
+
 def check_records(
     records: list[tuple[str, dict]],
     shapes: dict[str, shapely.Geometry],
@@ -160,7 +167,9 @@ def check_records(
             near = walls.query_nearest(p, max_distance=WALL_M, return_distance=True)
             if len(near[0]):
                 c.checked_by.append("building")
-        if not c.checked_by and rec.get("confidence") != "low":
+        # a record pinned to a building (no ids) can only be confirmed where the area's buildings are
+        away = walls is not None and not (ref or qid) and not _covers(walls, p)
+        if not c.checked_by and rec.get("confidence") != "low" and not away:
             c.problems.append("no OSM shape or Wikidata point confirms the position")
         c.ok = not c.problems
     return out

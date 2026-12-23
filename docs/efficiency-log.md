@@ -846,3 +846,17 @@ Track whether that actually happens.
 - Helped: the landmark preview without a pack (8 s instead of 6 minutes); a probe that prints one ground point after every pass.
 - Hurt / missing: browser pictures crash (memory) while a pack runs.
 - Setup change proposed: none
+
+### 2026-12-23 — fix round 3 before M7 — 31 places the user sent with photos, all churches, self-running checks
+- Outcome: done, checklist and misses in `docs/FIX_ROUND3_REPORT.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: none after the last compaction; n/a before
+- Files read (approx.): n/a; large reads avoided via: `pp.py landmarks --out`, `pp.py inspect`, `pp.py deck-profile`, `pp.py ground`
+- Rework:
+  - The first see-through check flagged 62 landmarks because walls were drawn inside out; the winding had to be fixed before it could be trusted.
+  - Rebuilding only the late stages left the unit test of an earlier stage stale; a full rebuild settled it.
+  - A smoothing rule for garden terraces looked like the cause of a failed bridge test; the test itself read the ground on the wall's edge.
+  - Bridge statues seemed to hang in the river: the quick landmark preview has no deck heights.
+- Helped: landmark preview with new models over the old tiles (1.5 min); the see-through check in four parallel parts (10 s) that names the code behind each hole.
+- Hurt / missing: a `match: point` that misses its building fails silently (the Castle's middle wing kept its old colours for hours).
+- Setup change proposed, not applied: `validate-curated` should report `match: point` records that hit no building.

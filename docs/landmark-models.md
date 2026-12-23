@@ -43,6 +43,7 @@ Common keys: `name`, `type`, `lat`/`lon` (part centre), `osm`, `plan` (square|re
 | `shed` | an arched steel-and-glass train shed or a platform canopy; hides IPR buildings mostly inside it like a hall | `plan: rect`, `plan_w_m` (span), `plan_d_m` (length along the tracks), `azimuth_deg` (along the tracks), `body_top_m` (springing: column tops), `roof_top_m` (crown), `bay_m` (rib and column spacing), `glazed_share` (glass share of the span round the crown), `end_clear_m` (open height under the end screens), `column_rows` (2 at the sides, 1 central for a canopy); colours: wall = steel, roof = glass, trim = sheet metal |
 | `facade` | a composed front on a real wall: wall plane, window grid, ground floor, giant or storey orders, cornice, attic with balustrade and statues, central or side projections, pediment, gable | `from {lat, lon}`, `to {lat, lon}` (wall ends, measured on the OSM outline), `faces_deg`, `base_m`, `eave_m`, `storeys`, `bays`, `ground` (plain, rusticated, arcade, portal, shopfront), `order {kind: pilaster or column or half_column, style: tuscan or doric or ionic or corinthian, count, from_m, to_m}`, `attic {height_m, balustrade, statues}`, `risalit {at: centre or ends or both, width_m, protrude_m, top_m}`, `pediment {width_m, height_m, shape: triangle or segment}`, `gable {shape: triangle or stepped or curved or volute, width_m, height_m, steps}` |
 | `fronts` | a composed front on **every** outer wall of the landmark's own building (`landmarks/fronts.py`): walls from the IPR outline, heights from the IPR roof edge over each wall; party walls, walls with a `facade` of their own and tower models are left out | `eave_m` (the wall height the tiers are written for), `bay_m`, `tiers`, `stretch: true` (always fill the wall), `eave_fixed: true`, `cap_m` (flat top behind the front), `courts: true`, `faces_deg` + `faces_spread_deg`, `min_len_m` |
+| `body` | the landmark's **own building**, drawn once by the model from its measured roof faces and walls; the city layer leaves it out and the roof is cut open under the record's towers (`landmarks/{body,cut}.py`). Use it for every church and palace: it is what keeps two buildings from showing | `areas [{lat, lon, radius_m, above_m, colours}]`, `also [{lat, lon}]` (more IPR buildings that belong to it), `upper {from_m, bay_m, min_len_m, tiers}` (walls over lower roofs; a church without it gets windows there by itself), `colours` |
 | `crest` | gilding of a big roof: a railing round the flat top and studs on the steep sides, placed on the IPR roof faces | `above_m`, `grid_m`, `lat`/`lon` + `radius_m` |
 | `portico` | free-standing columns with entablature and a pediment in front of a facade | `faces_deg`, `width_m`, `depth_m`, `columns`, `column_h_m`, `base_m`, `pediment_h_m` (0 = flat attic), `style` |
 | `statue` | a stylised monument on a plinth (never a reproduction of the artwork) | `form` (equestrian, standing, group, column, obelisk), `plinth_w_m`, `plinth_d_m`, `plinth_h_m`, `figure_h_m`, `azimuth_deg` (where the figure faces) |
@@ -63,6 +64,17 @@ Church towers and domes without tiers get stages, louvred belfry windows and dru
 `snap: false` keeps a facade line inside the outline (a wall behind a terrace) where it is written.
 Preview without a pack: `uv run pp.py landmarks --out FILE` writes the landmarks.json in seconds.
 
+More tier kinds: `portal`, `niche`, `rose`, `studs`, `clock-glass`; order `buttress` (with `pin`, `flyers`).
+More roofs: `wedge` and `flared-wedge` (gate towers), `flared` (hollow-sided cap), `bulb-lantern`, `bell-lantern`,
+`double-lantern`. More tower keys: `battlements_m`, `dormer_clock_d_m`/`dormer_clock_y_m`, `spire_base`, `materials`
+(where a part differs from the record). `gable`: also `arch`, `at: [0..1, …]` (a row of gables), `tracery` (rows of
+blind arches this high), `ribs`, `panel`, `wall`. `facade`: `canopy`, `cap_m` (closes a front that stands before a
+set-back wall). `materials` put stone blocks, bricks or tiles on the surfaces (`aMat`, fades with distance).
+
+## Buildings the IPR model joins
+`data/curated/building_splits.yaml` cuts one IPR body into several buildings (castle wings, Powder Tower and Municipal
+House); stage 03 does it. `match: point` in `notable_buildings*.yaml` ties a record to the building at that point only.
+
 ## Placement (pipeline)
 - Positions go through EPSG:5514 (`pack/frame.wgs84_to_scene`), never straight from WGS84 to the local frame.
 - `facade` ends snap to the nearest parallel IPR footprint edge within 4 m (the OSM and IPR outlines differ by
@@ -70,6 +82,21 @@ Preview without a pack: `uv run pp.py landmarks --out FILE` writes the landmarks
 - `tower` parts hide buildings mostly inside them and clip the faces of a larger host above its eave.
 - A `tower` part (not `plan: rect`) moves onto the IPR model's own tower when a compact IPR peak at least 0.6 x the part's top stands 0.7-4 m from its point (the top 30 % of the roof points there); an IPR roof wider than the model is clipped above the body. The 14_pack report lists the moves (`landmark_parts_snapped_to_ipr`).
   `hall` and `shed` parts hide buildings mostly inside them. `facade`, `portico` and `statue` never hide or clip.
+
+- **Towers fit the measured ones** (`towerfit.py`): a church, gate or town-hall tower is moved, turned and sized onto the
+  tower the IPR model measures there, with its eaves. Not fitted: `snap: false`, stages, a drum, or a plan written as
+  `measured: ipr`. The log lists them as `towerFits`.
+
+## Checks (run them after every landmark change)
+1. `uv run pp.py landmarks --out FILE` prints the audit: roof holes, remnants of measured towers beside a model, doubled
+   parts. All must be 0 (Emmaus' twin spires really cross).
+2. `LM=FILE npx vitest run landmark-holes` looks at every landmark from 16 sides and fails where one looks into a model
+   (`ONLY=id,id` for some, `PART=0/4` to run in parts, `TRACE=1` names the code that drew the open surface). CI runs it on
+   the built data. Naturally open models are listed in `OPEN`.
+3. `?holes=1` in the app paints surfaces seen from behind magenta.
+4. `node tests/visual/hotspots.mjs OUT --set landmarks`, and look at the sheets.
+
+A preview with new landmarks over old tiles still shows the city layer's old building inside a new `body`; the pack removes it.
 
 ## Rendering
 - Everything is merged into three meshes per 400 m cell: `main` (always drawn), `near` (fine detail: lattice members,

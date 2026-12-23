@@ -2,19 +2,18 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: fix round 2 before M7, done (2026-12-23; `docs/FIX_ROUND2_REPORT.md`)
-- Ground: smeared wall feet, walls cut by a bending path, pits beside walls without height (`pack/{step_smear,step_core,step_terrace,deck_level}.py`).
-- Trains, stuck cars, zebras (`38cf3b5`); vines, hedges, garden walls (`content/greens.py`, `formal_gardens.yaml`, `garden_walls.yaml`).
-- Landmarks: part types `fronts`, `crest`, `tiers` (`docs/landmark-models.md`); preview without a pack: `pp landmarks --out`.
-- Building colours: `VIVID` in `render/light.ts`.
-- Round 1 (`docs/FIX_ROUND_REPORT.md`): deck ends, era 67.4 %, traffic volumes 70.8 %, look 2.89. Misses: era (85 %), look (4.0), 60 fps on the UHD 630.
+## Current: fix round 3 before M7, done (2026-12-23; `docs/FIX_ROUND3_REPORT.md`, with a checklist of all places)
+- 31 places with the user's photos, all churches: a landmark carries its own building (`body`), so two never overlap; roofs are cut under towers; towers fit the measured ones (`landmarks/{body,cut,towerfit,audit}.py`).
+- Checks: `pp landmarks` prints the audit; `web/tests/unit/landmark-holes` (CI) looks into every landmark from 16 sides; `?holes=1`.
+- Joined IPR bodies are split (`building_splits.yaml`), car lanes keep clear of houses (`roads/clearance.py`; 06 now needs 03).
+- Rounds 1 and 2: `docs/FIX_ROUND_REPORT.md`, `docs/FIX_ROUND2_REPORT.md`. Misses: era 67.4 % (85 %), look 2.89 (4.0), 60 fps on the UHD 630.
 
 ## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
 1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
-2. "Still open" in both fix round reports.
+2. "Still open" in the three fix round reports.
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).
@@ -43,5 +42,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-23, UHD 630, Medium, 1080p; old and new one after the other): same within 5 %: 23 ms overview, 35 old town, 38.6 bridge tower; at most **350 draws**. Sim tick of round 1: 7.1 / 6.5 / 7.8 ms, not repeated. While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Perf (2026-12-23, round 3, UHD 630, Medium, 1080p): 32.6 ms Old Town Square, 33.2 Pařížská, 35.1 bridge tower; at most **352 draws**; no slower than round 2. While another preview runs: `npm run perf -- --base http://localhost:4173`.
 - Visual benchmark: **2.89** (2026-12-23, stricter reviewer; 2.78 at the start of the round, 3.13 on 2026-12-01).

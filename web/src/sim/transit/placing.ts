@@ -2,14 +2,13 @@
 // split out of transit/index.ts.
 import { FLAG_DRAPE, FLAG_JUMP, FLAG_LEAVING, FLAG_SOURCE, FLAG_UNDERGROUND } from '../protocol';
 import { kindLook, METRO_LINE_COLORS } from '../kinds';
-import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { MODE, type TransitData } from '../data/transit';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
 import { consistOf, MAX_SECTIONS } from './consists';
 import { TransitHold } from './hold';
 import { PT_HIGH, PT_UNDER } from './timetable';
-import { SPAWN_CLEAR_M, FRESH_MAX, ENTRY_BACK_M, ENTRY_STEP_M, ENTRY_LEN_M } from './state';
+import { levelOf, SPAWN_CLEAR_M, FRESH_MAX, ENTRY_BACK_M, ENTRY_STEP_M, ENTRY_LEN_M } from './state';
 
 /** Metro line 0 A, 1 B, 2 C: the line colour nearest the route's GTFS colour. */
 export function metroLine(rgb: number): number {
@@ -144,7 +143,7 @@ export abstract class TransitPlace extends TransitHold {
       // not on top of another tram, bus or train: two trips with the same timetable (route variants)
       // were given vehicles in one place, each then standing in the other's way for good (Karlovo
       // náměstí, user 2026-12-09); the trip waits unseen until its place is free
-      if (this.occupied(w, n, kinds)) return 0;
+      if (this.occupied(w, n, kinds, mode)) return 0;
       // always dissolving in: transit runs at clock speed, so a vehicle entering the buffer out of
       // view can be on screen by the next (slow) frame
       const flags = FLAG_SOURCE;
@@ -168,7 +167,7 @@ export abstract class TransitPlace extends TransitHold {
       w.agents.set(slot, sp[o]!, drape ? 0 : sp[o + 1]!, sp[o + 2]!, sp[o + 3]!);
       const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_LEAVING);
       const under = sp[o + 4]! & PT_UNDER;
-      w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
+      w.agents.level[slot] = levelOf(mode, under !== 0);
       w.agents.high[slot] = sp[o + 4]! & PT_HIGH ? 1 : 0;
       w.agents.flags[slot] =
         keep | (under ? FLAG_UNDERGROUND : 0) | (drape ? FLAG_DRAPE : 0) | (jump ? FLAG_JUMP : 0);
@@ -181,7 +180,7 @@ export abstract class TransitPlace extends TransitHold {
    * Another transit vehicle stands where the n sections in secPts would go: one already drawn (the
    * obstacle grid) or one given its vehicles earlier this tick (`fresh`, after a jump all trips are).
    */
-  protected occupied(w: SimWorld, n: number, kinds: ArrayLike<number>): boolean {
+  protected occupied(w: SimWorld, n: number, kinds: ArrayLike<number>, mode: number): boolean {
     const sp = this.secPts;
     if (w.tick !== this.freshTick) {
       this.freshTick = w.tick;
@@ -194,7 +193,7 @@ export abstract class TransitPlace extends TransitHold {
       const h = sp[o + 3]!;
       const x = sp[o]!;
       const z = sp[o + 2]!;
-      const lvl = sp[o + 4]! & PT_UNDER ? LEVEL_UNDER : LEVEL_GROUND;
+      const lvl = levelOf(mode, (sp[o + 4]! & PT_UNDER) !== 0);
       // with a margin at both ends: a car moving up behind or in front cannot stop in no distance
       const rx = x - Math.cos(h) * (len * 0.5 + SPAWN_CLEAR_M);
       const rz = z - Math.sin(h) * (len * 0.5 + SPAWN_CLEAR_M);

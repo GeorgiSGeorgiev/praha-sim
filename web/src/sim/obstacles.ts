@@ -10,8 +10,8 @@ import { FLAG_DRAPE, FLAG_LEAVING, FLAG_PARKED } from './protocol';
 const CELL = 8; // m
 const BUCKETS = 8192; // power of two
 const MASK = BUCKETS - 1;
-/** Levels (agents.ts LEVEL_*): surface, underground. */
-const LEVELS = 2;
+/** Levels (agents.ts LEVEL_*): surface, underground, railway. */
+const LEVELS = 3;
 /** Coarse grid of where transit bodies are (transitAround): cell size (m) and hash size. */
 const COARSE = 32;
 const COARSE_BUCKETS = 4096;

@@ -15,7 +15,7 @@ import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { RailSignals } from './rail-signals';
 import { TransitReport } from './report';
-import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS } from './state';
+import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS, STAND_ON_S } from './state';
 import { TransitClosed } from './closed';
 import { TramBreakdown } from './breakdown';
 import { MODE } from '../data/transit';
@@ -50,6 +50,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.drawnS = new Float64Array(keys);
     this.hasDrawn = new Uint8Array(keys);
     this.heldS = new Float32Array(keys);
+    this.stoodOn = new Float32Array(keys);
     this.heldT = new Int32Array(keys);
     this.vel = new Float32Array(keys);
     this.heldBy = new Int32Array(keys).fill(-1);
@@ -181,6 +182,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     let sections = 0;
     this.held = 0;
     this.claims.swap();
+    this.railClaims.swap();
     const C = this.closed;
     C?.sync(w);
     this.metroFlood?.sync(w.flood);
@@ -244,7 +246,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       } else if (!jump && this.hasDrawn[key]) {
         // past its last stop the shape runs on along the tracks (a terminus loop, the line back:
         // pack/sim_transit_shapes.py): it drives on there and leaves out of view (M5 part 1)
-        const placed = this.runOut(w, d, key, step);
+        const placed = this.runOut(w, d, key, step) || this.standOn(w, d, key, step);
         if (placed) {
           sections += placed;
           this.active[n++] = key;
@@ -252,6 +254,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
         }
       }
       this.running[key] = 0;
+      this.stoodOn[key] = 0;
       this.startAt[key] = NaN;
       this.mute[key] = 0;
       C?.forget(key);
@@ -404,6 +407,29 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.hasDrawn[key] = placed > 0 ? 1 : 0;
     if (placed) this.ranOut++;
     return placed;
+  }
+
+  /**
+   * A train whose trip is over stays at its platform while people can see it, for up to STAND_ON_S and
+   * unless another train waits for the track (it dissolved in front of the viewer 30 s after arriving).
+   */
+  private standOn(w: SimWorld, d: TransitData, key: number, step: number): number {
+    const s0 = this.slots[key * MAX_SECTIONS]!;
+    if (s0 < 0 || d.routeMode[d.tripRoute[key >> 1]!] !== MODE.rail) return 0;
+    this.stoodOn[key] = this.stoodOn[key]! + step;
+    if (this.stoodOn[key]! > STAND_ON_S || w.agents.flags[s0]! & FLAG_UNDERGROUND) return 0;
+    let shown = false;
+    for (let k = 0; k < MAX_SECTIONS && !shown; k++) {
+      const s = this.slots[key * MAX_SECTIONS + k]!;
+      if (s >= 0) shown = w.window.shown(w.agents.pos[s * 4]!, w.agents.pos[s * 4 + 2]!);
+    }
+    if (!shown) return 0;
+    for (let i = 0; i < this.activeN; i++) {
+      const by = this.heldBy[this.active[i]!]!;
+      if (by >= 0 && this.active[i] !== key && this.sectionKey(by) === key) return 0;
+    }
+    this.vel[key] = 0;
+    return this.place(w, d, key, key >> 1, this.drawnS[key]!, false);
   }
 
   /** Ticks a finished trip drove on past its last stop (runOut), for stats. */

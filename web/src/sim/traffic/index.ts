@@ -28,6 +28,7 @@ import { Vehicles } from './vehicles';
 import { senseAhead } from './sense';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
+import { OtherWay } from './other-way';
 import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { placeVehicles } from './place';
@@ -150,6 +151,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.stepper = new Stepper(net, links);
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap, this.junctions);
+    this.otherWay = new OtherWay(net, links, this.junctions, this.window!.dead, this.veh.cap);
+    this.inside = new Float32Array(this.veh.cap);
     this.flooded = new FloodedRoads(net, links);
     this.gates = new BarrierGates(net, links);
     this.replace = new ReplacementBuses(net, links);
@@ -211,7 +214,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     }
     if (dt > 0) {
       senseAhead(w, this.veh!);
-      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn, this.askOut);
+      this.otherWay!.begin(this.stepper!.t);
+      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn, this.askOut, this.anotherWay);
     }
     t0 = this.lap(0, t0);
     if (dt > 0) {
@@ -321,6 +325,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       this.response?.scenes.routes.set(slot, null);
     }
     this.closed?.forget(i);
+    this.otherWay?.forget(i);
+    if (this.inside.length) this.inside[i] = 0;
     V.remove(i);
   }
 

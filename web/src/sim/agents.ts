@@ -11,6 +11,12 @@ import { FLAG_LEAVING, FLAG_SOURCE, LEAVE_TICKS, snapshotViews, SOURCE_TICKS } f
 export const PRESS_AFTER_S = 6;
 export const LEVEL_GROUND = 0;
 export const LEVEL_UNDER = 1;
+/**
+ * Railway tracks: trains meet only trains. Streets pass over and under them (none crosses on the level in
+ * the pilot area), but the drawn tracks share the ground level: a train stood at a tunnel mouth for the
+ * cars on the street above it (user 2026-12-23).
+ */
+export const LEVEL_RAIL = 2;
 
 export class AgentPool {
   readonly capacity: number;

@@ -46,7 +46,17 @@ export abstract class TransitHold extends TransitState {
    */
   protected hold(w: SimWorld, key: number, dist: number, gameStep: number, catchUp = CATCH_UP_MPS): number {
     const s0 = this.slots[key * MAX_SECTIONS]!;
-    if (s0 < 0 || !this.hasDrawn[key] || w.agents.flags[s0]! & FLAG_UNDERGROUND) {
+    const under = s0 >= 0 && (w.agents.flags[s0]! & FLAG_UNDERGROUND) !== 0;
+    if (under && this.hasDrawn[key] && this.lag[key]! > 0.5) {
+      // held up before the tunnel: it makes the time up under way. (It was put at its timetable place at
+      // once: a train's front reached the tunnel and the whole train was gone, user 2026-12-23)
+      const at = Math.max(this.drawnS[key]!, dist - Math.max(0, this.lag[key]! - catchUp * gameStep));
+      this.lag[key] = dist - at;
+      this.vel[key] = (at - this.drawnS[key]!) / Math.max(gameStep, 0.05);
+      this.heldS[key] = 0;
+      return at;
+    }
+    if (s0 < 0 || !this.hasDrawn[key] || under) {
       this.lag[key] = 0;
       this.heldS[key] = 0;
       this.vel[key] = -1; // at its timetable's speed when it is first drawn: not known yet
@@ -100,8 +110,9 @@ export abstract class TransitHold extends TransitState {
       this.pa,
       this.pb,
     );
-    const claimGap = this.claims.claim(d0, shape, key, last, Math.min(reach, Math.max(1, ahead0)), w.tick);
-    let claimBy = this.claims.found;
+    const claims = mode === MODE.rail ? this.railClaims : this.claims;
+    const claimGap = claims.claim(d0, shape, key, last, Math.min(reach, Math.max(1, ahead0)), w.tick);
+    let claimBy = claims.found;
     // a claim by a trip held by this one's body (a ring of two left by a jump or a spawn): ignored
     // after RING_TICKS, as the tram held by the claim is the one that can move
     const claimRing =

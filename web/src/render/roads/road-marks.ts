@@ -29,17 +29,21 @@ export interface Mark {
   width: number;
   /** 0: zebra bars; else arrow bits (left 1, straight 2, right 4). */
   kind: number;
+  /** Zebra: where its first bar starts (m from a; before a on a later piece) and how many bars it has. */
+  bar0?: number;
+  bars?: number;
 }
 
 const VERT = /* glsl */ `
 attribute vec4 aSeg;
-attribute vec2 aWK;
+attribute vec4 aWK;
 attribute vec4 aYl;
 attribute vec4 aYr;
 varying vec2 vP;
 varying float vLen;
 varying float vDist;
 flat varying float vKind;
+flat varying vec2 vBar;
 #include <fog_pars_vertex>
 void main() {
   vec2 d = aSeg.zw - aSeg.xy;
@@ -53,6 +57,7 @@ void main() {
   float y = position.z < 0.0 ? aYl[s] : aYr[s];
   vLen = len;
   vKind = aWK.y;
+  vBar = aWK.zw;
   vec4 mvPosition = modelViewMatrix * vec4(p.x, y, p.y, 1.0);
   vDist = -mvPosition.z;
   gl_Position = projectionMatrix * mvPosition;
@@ -66,6 +71,7 @@ varying vec2 vP;
 varying float vLen;
 varying float vDist;
 flat varying float vKind;
+flat varying vec2 vBar;
 #include <fog_pars_fragment>
 float box(vec2 p, vec2 c, vec2 h) {
   vec2 q = abs(p - c) - h;
@@ -81,11 +87,13 @@ float tip(vec2 p, vec2 t, vec2 dir, float l, float hw) {
 void main() {
   float ink;
   if (vKind < 0.5) {
-    // bars 0.5 m wide every 1 m, none on the last 0.3 m at each kerb
-    if (vP.x < 0.3 || vP.x > vLen - 0.3) discard;
-    float w = fwidth(vP.x);
-    float f = fract(vP.x);
-    ink = smoothstep(0.5 - w, 0.5 + w, f) * (1.0 - smoothstep(1.0 - w, 1.0, f));
+    // bar k covers [vBar.x + k, vBar.x + k + 0.5], whole bars only (zebra-lines.ts)
+    float q = vP.x - vBar.x;
+    float k = clamp(floor(q + 0.25), 0.0, vBar.y - 1.0);
+    float d = abs(q - k - 0.25) - 0.25;
+    float w = fwidth(vP.x) + 1e-4;
+    // far away the bars blur into an even grey
+    ink = mix(clamp(0.5 - d / w, 0.0, 1.0), d < 0.5 ? 0.5 : 0.0, smoothstep(0.4, 1.0, w));
   } else {
     int k = int(vKind + 0.5);
     float L = vLen;
@@ -138,10 +146,10 @@ export class RoadMarks {
     this.pending = [];
     this.cursor = 0;
     const seg = new Float32Array(4 * n);
-    const wk = new Float32Array(2 * n);
+    const wk = new Float32Array(4 * n);
     marks.forEach((m, i) => {
       seg.set([m.ax, m.az, m.bx, m.bz], 4 * i);
-      wk.set([m.width, m.kind], 2 * i);
+      wk.set([m.width, m.kind, m.bar0 ?? 0, m.bars ?? 0], 4 * i);
       if (Number.isNaN(m.ya) || Number.isNaN(m.yb)) this.pending.push(i);
       else
         for (let s = 0; s < STATIONS; s++)
@@ -149,7 +157,7 @@ export class RoadMarks {
             m.ya + ((m.yb - m.ya) * s) / (STATIONS - 1) + DECK_LIFT_M;
     });
     geo.setAttribute('aSeg', new THREE.InstancedBufferAttribute(seg, 4));
-    geo.setAttribute('aWK', new THREE.InstancedBufferAttribute(wk, 2));
+    geo.setAttribute('aWK', new THREE.InstancedBufferAttribute(wk, 4));
     geo.setAttribute('aYl', new THREE.InstancedBufferAttribute(this.yl, 4));
     geo.setAttribute('aYr', new THREE.InstancedBufferAttribute(this.yr, 4));
     const mat = new THREE.ShaderMaterial({

@@ -9,6 +9,7 @@ import { LEVEL_UNDER } from '../agents';
 import { segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
 import type { ClosedLinks } from './closed';
+import { inMovingQueue } from './deadlock';
 import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
@@ -27,6 +28,12 @@ const STUCK_S = 90;
  * of the road and refused to move). Normal waits (a red light, a queue) never come near it.
  */
 const STUCK_VISIBLE_S = 150;
+/** ... or, in a queue that is moving, this long (s). */
+const STUCK_ANYWAY_S = 600;
+/** ... after it has looked for another way on from this long (s; other-way.ts). */
+const OTHER_WAY_S = 50;
+/** A car a tram or bus has run onto drives on out of it; one still inside after this long (s) dissolves. */
+const INSIDE_S = 15;
 const LANE_SHIFT_MPS = 1.6;
 /** A car is inside a transit body that reaches this far (m) into its own (less is a graze: they touch). */
 const INSIDE_M = 0.6;
@@ -48,6 +55,10 @@ export interface PlaceCtx {
   win: TrafficWindow;
   closed: ClosedLinks;
   pt: Float64Array;
+  /** Vehicle i takes another exit (other-way.ts). */
+  otherWay: (i: number) => boolean;
+  /** Per vehicle: seconds inside a tram or bus. */
+  inside: Float32Array;
   counters: {
     despawnOutside: number;
     stuck: number;
@@ -58,6 +69,7 @@ export interface PlaceCtx {
     insideByTransit: number;
     insideByCarSensed: number;
     insideByCarStale: number;
+    stoppedShort: number;
     farPlaced: number;
   };
   remove(w: SimWorld, i: number, fade: boolean): void;
@@ -180,9 +192,15 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       c.remove(w, i, false);
       continue;
     }
+    if (stood > OTHER_WAY_S && (w.tick + i) % 20 === 0 && V.v[i]! < 0.1) c.otherWay(i);
     // (a unit held at its stand waits there on purpose: dissolved, the engines at a fire vanished and
     // came back over and over, M6b Part 4b; one stuck on its way still dissolves and arrives on its timer)
-    if (stood > STUCK_VISIBLE_S && V.v[i]! < 0.1 && !(V.keep[i] && V.hold[i] !== Infinity)) {
+    if (
+      stood > STUCK_VISIBLE_S &&
+      V.v[i]! < 0.1 &&
+      !(V.keep[i] && V.hold[i] !== Infinity) &&
+      (stood > STUCK_ANYWAY_S || !inMovingQueue(w, V, i))
+    ) {
       c.counters.stuckVisible++;
       c.remove(w, i, true);
       continue;
@@ -204,7 +222,6 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         c.remove(w, i, false);
         continue;
       }
-      c.counters.insideTransit++;
       let cause = 0;
       // who moved into whom: the car's agent still stands where it was drawn last tick. Inside the
       // same body there too: the tram, bus or train arrived on it; not placed yet: seeded inside it;
@@ -217,7 +234,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       else {
         const oh = V.heading[i]!;
         const was = w.obstacles.insideTransit(ox, oz, oh, ilen / 2 - INSIDE_M, ihw, V.slot[i]!, ilvl);
-        if (was && w.obstacles.found === hit) {
+        if (was) {
           c.counters.insideByTransit++;
           cause = 1;
         } else if ((i & 1) === (w.tick & 1)) {
@@ -229,20 +246,33 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         }
         w.obstacles.found = hit;
       }
-      noteInside(w, V, i, pt, cause);
-      w.incidents.record(
-        w.agents,
-        w.tick,
-        w.time,
-        INC_COLLISION,
-        V.slot[i]!,
-        w.obstacles.found,
-        pt[0]!,
-        pt[2]!,
-      );
-      c.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
-      continue;
-    }
+      if (cause === 1 && (c.inside[i] = c.inside[i]! + dt) < INSIDE_S) {
+        // it was run onto: drawn on below, it drives on out of it
+        if (c.inside[i] === dt) noteInside(w, V, i, pt, cause);
+      } else if (cause >= 2) {
+        // it would drive into it: it stops where it is (it used to dissolve there, user 2026-12-23)
+        V.s[i] = Math.max(V.s[i]! - adv, 0);
+        V.lat[i] = V.lat[i]! - shift;
+        V.v[i] = 0;
+        c.counters.stoppedShort++;
+        continue;
+      } else {
+        c.counters.insideTransit++;
+        noteInside(w, V, i, pt, cause);
+        w.incidents.record(
+          w.agents,
+          w.tick,
+          w.time,
+          INC_COLLISION,
+          V.slot[i]!,
+          w.obstacles.found,
+          pt[0]!,
+          pt[2]!,
+        );
+        c.remove(w, i, !w.window.hidden(pt[0]!, pt[2]!));
+        continue;
+      }
+    } else c.inside[i] = 0;
     const slot = V.slot[i]!;
     // drawn like a car moves: forwards along its body, never backwards, and sideways only a little
     // (at most 1 m per 5 m driven). The path can step back or across where it switches between a

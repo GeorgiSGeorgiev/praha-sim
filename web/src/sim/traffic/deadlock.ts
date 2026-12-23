@@ -13,6 +13,8 @@ import type { Vehicles } from './vehicles';
 const RING_WAIT_S = 8;
 /** In view its cars first look for a way out by themselves (escape.ts), this long (s). */
 const ESCAPE_S = 22;
+/** ... and one dissolves only when neither helped for this long (s). */
+const LAST_S = 75;
 /**
  * Trams and buses passed through when following a ring: a whole queue of them (at Klárov a ring ran
  * through ten trams queued behind a car waiting for room past them, user 2026-12-17).
@@ -27,12 +29,34 @@ const ring = new Int32Array(RING_MAX);
 /** Agent slot → vehicle index (-1 none), rebuilt per check. */
 let bySlot = new Int32Array(0);
 
+/** The head of a queue that has stood for less than this (s): the queue is moving, however slowly. */
+const MOVING_S = 60;
+
+/**
+ * Vehicle i waits in a queue that is moving: the car at its head (behind however many others, trams and
+ * buses) has not stood long. Such a car is held up by traffic, not stuck: it waits its turn (user
+ * 2026-12-23: cars in the slow queues of the rush hour dissolved after 150 s).
+ */
+export function inMovingQueue(w: SimWorld, V: Vehicles, i: number): boolean {
+  let s = V.whySlot[i]!;
+  for (let q = 0; q < RING_MAX && s >= 0; q++) {
+    const k = s < bySlot.length ? bySlot[s]! : -1;
+    if (k === i) return false;
+    if (k < 0) s = w.agents.waitFor[s]!;
+    else if (V.slot[k] !== s || !V.alive[k]) return false;
+    else if (V.stopT[k]! < MOVING_S) return true;
+    else s = V.whySlot[k]!;
+  }
+  return false;
+}
+
 /** One car of every deadlocked ring is removed via `remove(i, fade)`; returns how many. */
 export function breakDeadlocks(
   w: SimWorld,
   V: Vehicles,
   remove: (i: number, fade: boolean) => void,
   ask?: (i: number) => boolean,
+  otherWay?: (i: number) => boolean,
 ): number {
   if (w.tick % RING_EVERY !== 0) return 0;
   const cap = w.agents.capacity;
@@ -85,6 +109,10 @@ export function breakDeadlocks(
         least = Math.min(least, V.stopT[ring[r]!]!);
       }
       if (least < ESCAPE_S) continue;
+      // one of them takes another exit, and the ring opens
+      let opened = false;
+      for (let r = 0; r < n && !opened && otherWay; r++) opened = otherWay(ring[r]!);
+      if (opened || least < LAST_S) continue;
     }
     remove(victim, seen);
     broken++;

@@ -18,6 +18,7 @@ import { collisions } from './sense';
 import { sceneRows, unitRows } from './scene-report';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
+import type { OtherWay } from './other-way';
 import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { type PlaceCtx } from './place';
@@ -99,6 +100,7 @@ export abstract class TrafficState {
     insideByTransit: 0,
     insideByCarSensed: 0,
     insideByCarStale: 0,
+    stoppedShort: 0,
     farPlaced: 0,
     despawnSink: 0,
     courtesy: 0,
@@ -116,6 +118,11 @@ export abstract class TrafficState {
   };
   /** remove() bound once (the deadlock check calls it; no closure per tick). */
   protected w: SimWorld | null = null;
+  /** Drivers stuck before a junction take another exit (other-way.ts); seconds inside a tram, per vehicle. */
+  protected otherWay: OtherWay | null = null;
+  protected inside = new Float32Array(0);
+  protected readonly anotherWay = (i: number): boolean =>
+    !!this.w && !!this.otherWay && this.otherWay.take(this.w, this.veh!, i);
   protected readonly removeFn = (i: number, fade: boolean): void => {
     if (this.w) this.remove(this.w, i, fade);
   };
@@ -211,6 +218,8 @@ export abstract class TrafficState {
         win: this.window!,
         closed: this.closed!,
         pt: this.pt,
+        otherWay: this.anotherWay,
+        inside: this.inside,
         counters: this.counters,
         remove: this.removeW,
       };
@@ -236,6 +245,7 @@ export abstract class TrafficState {
       edges: this.net?.edgeFrom.length ?? 0,
       links: this.links ? this.links.outList.length : 0,
       ...this.counters,
+      otherWay: this.otherWay?.taken ?? 0,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),

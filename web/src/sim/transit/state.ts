@@ -5,6 +5,8 @@ import type { SimWorld } from '../world';
 import { ShapeCursor } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { TrackClaims } from './claims';
+import { MODE } from '../data/transit';
+import { LEVEL_GROUND, LEVEL_RAIL, LEVEL_UNDER } from '../agents';
 import { ServiceClock } from './service-clock';
 import type { Signals } from '../traffic/signals';
 import type { RailSignals } from './rail-signals';
@@ -46,6 +48,14 @@ export const ENTRY_LEN_M = 30;
 /** Speed of a held-up vehicle finishing its run after its timetable ended (m per game second). */
 export const FINISH_MPS = 8;
 
+/** The level a vehicle of `mode` moves on. */
+export function levelOf(mode: number, under: boolean): number {
+  return mode === MODE.rail ? LEVEL_RAIL : under ? LEVEL_UNDER : LEVEL_GROUND;
+}
+
+/** A finished train stands at its last stop in view at most this long (s), then it leaves. */
+export const STAND_ON_S = 900;
+
 export abstract class TransitState {
   data: TransitData | null = null;
   protected owner = 0;
@@ -73,6 +83,10 @@ export abstract class TransitState {
   /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
   protected readonly cur = new ShapeCursor();
   protected readonly claims = new TrackClaims();
+  /** Trains claim apart from the trams and buses on the streets over them. */
+  protected readonly railClaims = new TrackClaims();
+  /** Per key: seconds a train has stood on at its last stop past its time (index.ts standOn). */
+  protected stoodOn = new Float32Array(0);
   protected dropped = 0;
   /** Recent silent removals (left the buffer): [tick, x, z, camX, camZ] for tests and debugging. */
   protected readonly drops: number[][] = [];

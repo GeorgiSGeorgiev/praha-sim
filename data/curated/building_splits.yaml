@@ -1,0 +1,99 @@
+# Buildings the IPR 3D model holds as one body although they are several houses or wings with different
+# walls and roofs. Read by pipeline/prague_pipeline/buildings/split.py in stage 03_buildings: every part
+# becomes a building of its own (era, colours and windows per part); what no polygon covers keeps the IPR id.
+# The cut lines follow the joints of the roof faces in the IPR model.
+#
+#   ipr_id:  ID_BUD of the body in the IPR 3D model
+#   parts:   polygon [[lon, lat], …] WGS84 of each part taken out; n gives it the stable id ipr_id * 1000 + n
+
+- id: split-prague-castle
+  name: { cs: "Pražský hrad: Nový palác, střední křídlo, Starý královský palác", en: "Prague Castle: New Palace, middle wing, Old Royal Palace" }
+  location: { lat: 50.09047, lon: 14.39990 }
+  ipr_id: 70087
+  parts:
+    - n: 1
+      name: "middle wing between the second and third courtyards"
+      polygon:
+        - [14.399051, 50.090779]
+        - [14.399219, 50.090851]
+        - [14.399428, 50.090784]
+        - [14.400016, 50.089921]
+        - [14.399820, 50.089907]
+        - [14.399540, 50.090063]
+        - [14.399340, 50.090321]
+    - n: 2
+      name: "Old Royal Palace"
+      polygon:
+        - [14.400980, 50.090254]
+        - [14.401287, 50.090254]
+        - [14.401427, 50.090195]
+        - [14.403733, 50.090196]
+        - [14.403732, 50.091095]
+        - [14.400979, 50.091094]
+  why: >-
+    One IPR body of 16,700 m2 holds the New Palace round the first courtyard and along the south, the middle wing and
+    the Old Royal Palace. As one building it had one era, one wall colour and one brown roof (user 2026-12-23); aerial
+    photos show slate-grey roofs on the west, north and south wings and red tiles on the middle wing and the old palace.
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/6311645", title: "OpenStreetMap relation 6311645 (Old Royal Palace outline)", accessed: 2026-11-29 }
+  verified: 2026-12-23
+
+- id: split-municipal-house
+  name: { cs: "Obecní dům a Prašná brána", en: "Municipal House and Powder Tower" }
+  location: { lat: 50.08750, lon: 14.42780 }
+  ipr_id: 80330
+  parts:
+    - n: 1
+      name: "Powder Tower"
+      polygon:
+        - [14.427626, 50.087205]
+        - [14.427700, 50.087327]
+        - [14.427770, 50.087303]
+        - [14.427871, 50.087282]
+        - [14.427892, 50.087291]
+        - [14.427832, 50.087147]
+    - n: 2
+      name: "walk over the arch between the two"
+      polygon:
+        - [14.427770, 50.087303]
+        - [14.427812, 50.087379]
+        - [14.427913, 50.087360]
+        - [14.427871, 50.087282]
+  why: >-
+    One IPR body holds the Gothic gate tower, the walk over the arch beside it and the Art Nouveau house, so the
+    house's windows were painted on the tower (user 2026-12-23).
+  sources:
+    - { url: "https://www.openstreetmap.org/way/27124370", title: "OpenStreetMap way 27124370 (Powder Tower outline)", accessed: 2026-11-30 }
+    - { url: "https://www.openstreetmap.org/way/27124435", title: "OpenStreetMap way 27124435 (Municipal House outline)", accessed: 2026-11-30 }
+  verified: 2026-12-23
+
+- id: split-national-museum
+  name: { cs: "Národní muzeum: budova a rampa", en: "National Museum: building and ramp" }
+  location: { lat: 50.07900, lon: 14.43070 }
+  ipr_id: 95801
+  parts:
+    - n: 1
+      name: "terrace in front of the entrance"
+      polygon:
+        - [14.430443, 50.079046]
+        - [14.430301, 50.079147]
+        - [14.430259, 50.079176]
+        - [14.430345, 50.079227]
+        - [14.430477, 50.079309]
+        - [14.430588, 50.079367]
+        - [14.430628, 50.07934]
+        - [14.430774, 50.079235]
+        - [14.430752, 50.079224]
+        - [14.430697, 50.07926]
+        - [14.430648, 50.079231]
+        - [14.430639, 50.079239]
+        - [14.430453, 50.07914]
+        - [14.430467, 50.079128]
+        - [14.430421, 50.079103]
+        - [14.43047, 50.079061]
+  why: >-
+    The stone terrace over the drive is a 4 m high part of the museum's body, so it was drawn like a house with
+    windows and a slate roof, with the museum's doors standing out of it (user 2026-12-23).
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/3366506", title: "OpenStreetMap relation 3366506 (museum outline)", accessed: 2026-11-30 }
+  verified: 2026-12-23

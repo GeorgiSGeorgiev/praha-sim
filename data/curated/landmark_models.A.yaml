@@ -167,25 +167,26 @@
   location: { lat: 50.087046, lon: 14.420668, osm: "way/255771323", wikidata: "Q2332231" }
   height_m: { value: 69.5, source: 0 }
   parts:
+    - type: body  # the town hall's own measured walls and roofs, drawn by the model
+      name: "town hall"
+      colours: { wall: "#E3D3AE", roof: "#A06A52", estimate: true }
+      areas:  # the chapel's slate roof and its oriel
+        - { lat: 50.087068, lon: 14.420767, radius_m: { value: 6.2, estimate: true }, above_m: { value: 14, estimate: true }, colours: { roof: "#454C57" } }
     - name: "clock tower"
-      lat: 50.087046
-      lon: 14.420668
+      lat: 50.087037
+      lon: 14.42067
       osm: "way/481986574"
       plan: rect
-      plan_w_m: { value: 8.37, source: 0, note: "south side" }
-      plan_d_m: { value: 7.91, source: 0, note: "east side" }
+      plan_w_m: { value: 9.4, measured: ipr, note: "source 0 gives 8.37 m for the south side; the measured walls stand 9.4 m apart" }
+      plan_d_m: { value: 9.2, measured: ipr, note: "source 0: 7.91 m, east side" }
       gallery_plan_m: { w: { value: 11.6, measured: osm }, d: { value: 12.3, measured: osm }, note: "OSM outline way 481986574 of the gallery level; its corners are the corner-turret centres" }
-      azimuth_deg: { value: 156, measured: osm, note: "normal of the south (clock) wall, whose bearing is 66 deg; plan_w runs along that wall. Centre is the mean of the four OSM gallery corners." }
+      azimuth_deg: { value: 154, measured: ipr, note: "normal of the south (clock) wall, whose bearing is 66 deg; plan_w runs along that wall. Centre is the mean of the four OSM gallery corners." }
       gallery_w_m: { value: 11.6, measured: osm }
       gallery_d_m: { value: 12.3, measured: osm }
-      clock_d_m: { value: 3.0, source: 2 }
-      clock_y_m: { value: 7.5, estimate: true, note: "see clock.astronomical_dial" }
-      calendar_d_m: { value: 2.7, source: 3 }
-      calendar_y_m: { value: 4.5, estimate: true, note: "see clock.calendar_dial" }
       body_top_m: { value: 44, measured: osm, note: "gallery parapet top, OSM part 41-44 m" }
       gallery_m: { value: 42.5, source: 1 }
-      roof: hipped
-      clip_margin_m: 2.5   # the IPR tower roof and its corner turrets overhang the 8.4 x 7.9 m plan: drop them too, so only the model's roof shows
+      roof: wedge
+      colours: { wall: "#B9A37A", trim: "#9C8762", roof: "#3C4552", estimate: true }
       roof_top_m: { value: 60, measured: osm, note: "OSM hipped roof 44 m to 60 m (roof:height 16), ridge across. The remaining ~9.5 m to 69.5 m is presumably lantern, finial and weather vane, not confirmed." }
       turrets: { count: 4, top_m: { value: 52, measured: osm }, bottom_m: { value: 40, measured: osm }, diameter_m: { value: 2.3, measured: osm }, roof: pyramid, note: "round turrets at the four corners of the gallery, pyramidal caps 8 m high" }
       chapel_oriel: { osm: "way/482235438", lat: 50.086993, lon: 14.420710, bottom_m: { value: 14, measured: osm }, body_top_m: { value: 17, measured: osm, note: "derived: 25 m minus 8 m roof" }, top_m: { value: 25, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, roof_colour_hint: "copper", note: "mapped as a small round copper-roofed turret on the south face; the oriel is five-sided on the east side of the chapel per source 0, so this is a simplification" }
@@ -196,20 +197,82 @@
       finial: ball
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 14, to: 24, kind: rect, w: 0.9, h: 1.8, sill: 4, cornice: 0.25 }
-        - { from: 24, to: 33.6, kind: lancet, w: 1.5, h: 4.2, sill: 2.6, cornice: 0.3 }
-        - { from: 33.6, to: 40.6, kind: clock-dark, w: 4.4 }
+        - { from: 18, to: 26, kind: rect, w: 1.1, h: 2.4, sill: 3.4, panes: [2, 3] }
+        - { from: 26, to: 32.6, kind: rect, w: 1.3, h: 2.6, sill: 1.6, panes: [2, 3], cornice: 0.3 }
+        - { from: 33.4, to: 39, kind: none, span: [0.24, 0.76], proud: 0.12, wall: "#D8C79C" }
+        - { from: 33.9, to: 38.9, kind: clock-dark, w: 4.2, proud: 0.14, span: [0.25, 0.75] }
+        - { from: 40.2, to: 44, kind: arch, bays: 6, w: 0.95, h: 2.3, sill: 0.9, cornice: 0.5 }
       openings: "Mostly plain walled shaft with a few small windows (pattern not measured; model as sparse). Two small shuttered windows sit above the astronomical dial (source 2)."
-    - name: "chapel oriel (OSM approximation)"
+    - name: "small spire over the astronomical clock"
       lat: 50.086993
       lon: 14.420710
       osm: "way/482235438"
       plan: octagon
       plan_w_m: { value: 2.1, measured: osm }
       bottom_m: { value: 14, measured: osm }
-      body_top_m: { value: 17, measured: osm }
+      body_top_m: { value: 19, estimate: true }
       roof: pyramid
       roof_top_m: { value: 25, measured: osm }
+      openings_style: none
+      colours: { wall: "#6E7F74", roof: "#5D7468", trim: "#7C8C80", estimate: true }
+    - name: "chapel oriel"
+      lat: 50.087082
+      lon: 14.420789
+      plan: octagon
+      from_ground: true
+      plan_w_m: { value: 4, measured: ipr }
+      plan_d_m: { value: 4, measured: ipr }
+      azimuth_deg: { value: 64, measured: ipr }
+      body_top_m: { value: 17.5, measured: ipr }
+      roof: spire
+      roof_top_m: { value: 29, estimate: true }
+      finial: ball
+      colours: { wall: "#BBA57C", trim: "#9C8762", roof: "#454C57", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: none, cornice: 0.3 }
+        - { from: 6.6, to: 17.4, kind: lancet, w: 0.95, h: 7.4, sill: 1.6, order: buttress, shaft: 0.16, pin: 2, cornice: 0.3 }
+    - type: facade
+      name: "astronomical clock"
+      from: { lat: 50.086966, lon: 14.420651 }
+      to: { lat: 50.087002, lon: 14.42077 }
+      faces_deg: { value: 154, measured: ipr }
+      eave_m: { value: 17, measured: ipr }
+      colours: { wall: "#B9A37A", trim: "#8F7B58", estimate: true }
+      clock_d_m: { value: 3.0, source: 2, note: "outer ring of the old Czech time scale about 300 cm" }
+      clock_y_m: { value: 7.9, estimate: true, note: "no published height found; read off photos" }
+      calendar_d_m: { value: 2.7, source: 3, note: "almost 270 cm" }
+      calendar_y_m: { value: 4.6, estimate: true, note: "directly below the astronomical dial" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 13.4, kind: none, span: [0.29, 0.71], proud: 0.25, wall: "#8A7859", order: buttress, shaft: 0.28, pin: 2.4 }
+        - { from: 10.2, to: 12, kind: rect, bays: 2, w: 0.8, h: 1.1, sill: 0.3, span: [0.36, 0.64], proud: 0.3 }
+        - { from: 12.4, to: 14.4, kind: pediment, span: [0.27, 0.73], wall: "#8A7859" }
+        - { from: 16.4, to: 17, kind: none, cornice: 0.4 }
+    - type: facade
+      name: "chapel, east wall"
+      from: { lat: 50.087034, lon: 14.420816 }
+      to: { lat: 50.08711, lon: 14.42076 }
+      faces_deg: { value: 64, measured: ipr }
+      eave_m: { value: 16.6, measured: ipr }
+      colours: { wall: "#BBA57C", trim: "#9C8762", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: none, cornice: 0.3 }
+        - { from: 6.6, to: 16.6, kind: lancet, bays: 3, w: 1.7, h: 7, sill: 1.4, cornice: 0.4 }
+    - type: facade
+      name: "red neo-Gothic fragment"
+      from: { lat: 50.08711, lon: 14.42076 }
+      to: { lat: 50.087173, lon: 14.420714 }
+      faces_deg: { value: 64, measured: ipr }
+      eave_m: { value: 22, measured: ipr }
+      colours: { wall: "#8E3F36", trim: "#C9B794", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: lancet, w: 2.6, h: 4.6, sill: 0.2, order: buttress, shaft: 0.35 }
+        - { from: 6, to: 10.8, kind: arch, bays: 2, w: 1.2, h: 2.8, sill: 1.1, span: [0.25, 0.75], order: pilaster, shaft: 0.2 }
+        - { from: 10.8, to: 16, kind: rect, w: 2.6, h: 3.2, sill: 1, panes: [3, 3] }
+        - { from: 16, to: 22, kind: rect, w: 2.6, h: 3.4, sill: 1.2, panes: [3, 3], cornice: 0.5 }
     - type: facade
       name: "gothic house with the portal"
       from: { lat: 50.086978, lon: 14.420623 }
@@ -259,6 +322,16 @@
         - { from: 0, to: 5.4, kind: arch, bays: 4, w: 2.2, h: 3.9, sill: 0.1, rust: true, cornice: 0.3, glass: "#38302A" }
         - { from: 5.4, to: 11.4, kind: rect, bays: 5, w: 1.3, h: 2.9, sill: 1.2, order: pilaster, shaft: 0.22, hood: segment, cornice: 0.3 }
         - { from: 11.4, to: 17.2, kind: rect, bays: 5, w: 1.2, h: 2.3, sill: 1.2, order: pilaster, shaft: 0.22, cornice: 0.7 }
+    - type: fronts
+      name: "other walls"
+      eave_m: { value: 18, measured: ipr }
+      bay_m: { value: 4.2, estimate: true }
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: rect, w: 1.3, h: 2.4, sill: 1.8 }
+        - { from: 6, to: 12, kind: rect, w: 1.3, h: 2.6, sill: 1.4 }
+        - { from: 12, to: 18, kind: rect, w: 1.3, h: 2.4, sill: 1.4, cornice: 0.4 }
   colours: { wall: "#CDB88F", roof: "#3A3F49", trim: "#DCCDAA", estimate: true }
   materials: { wall: stone, roof: slate }
   sources:
@@ -289,8 +362,15 @@
       azimuth_deg: { value: 105, measured: osm, note: "bearing of the passage and of the bridge axis; the sculpted facade faces east to the Old Town" }
       body_top_m: { value: 31, measured: osm, note: "top of the gallery parapet; OSM parts: wall to 26 m, parapet 26-31 m" }
       gallery_m: { value: 26, measured: osm }
-      roof: hipped
-      roof_top_m: { value: 50, measured: osm }
+      battlements_m: { value: 1.7, estimate: true }
+      roof: wedge
+      roof_top_m: { value: 47, source: 0 }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:  # the front faces the Old Town; every: 4 = that side only, every: 2 = both gate sides
+        - { from: 10.6, to: 17.4, kind: niche, bays: 5, w: 1.3, h: 4.6, sill: 0.8, every: 4, span: [0.12, 0.88], cornice: 0.3 }
+        - { from: 17.4, to: 18, kind: none, cornice: 0.35 }
+        - { from: 18, to: 25.2, kind: rect, bays: 4, w: 1.1, h: 2, sill: 1.6, span: [0.14, 0.86], glass: "#4A5058" }
+        - { from: 21.6, to: 25.2, kind: blind, bays: 9, w: 0.7, h: 2, sill: 0.9 }
       turrets: { count: 4, top_m: { value: 38, measured: osm }, bottom_m: { value: 24, measured: osm }, diameter_m: { value: 2.0, measured: osm }, roof: pyramid, note: "small round corner turrets with pyramid caps 7 m high" }
       stair_turret: { osm: "way/482310110", lat: 50.086112, lon: 14.413580, top_m: { value: 42, measured: osm }, size_m: { value: 2.2, measured: osm }, note: "spiral stair (138 steps) on the south wall, pyramidal cap 11 m" }
       passage: { width_m: { value: 8, source: 0, note: "net-vaulted gate arch" }, height_m: { value: 9, measured: osm, note: "min_height of the OSM outline; pointed arch apex" } }
@@ -304,12 +384,12 @@
       body_top_m: { value: 31, measured: osm, note: "42 m top minus the 11 m cap" }
       roof: pyramid
       roof_top_m: { value: 42, measured: osm }
-  colours: { wall: "#CDB98F", roof: "#4A4D52", trim: "#B7A57E", estimate: true }
+  colours: { wall: "#9A8566", roof: "#4B4D52", trim: "#8A765A", estimate: true }
   materials: { wall: sandstone, roof: slate }
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Staroměstská_mostecká_věž", title: "cs.wikipedia Staroměstská mostecká věž (47 m, square plan, 8 m arch, 138 steps, 4 turrets)", accessed: 2026-11-30 }
     - { url: "https://www.openstreetmap.org/way/839278890", title: "OpenStreetMap way 839278890 and parts 93479848, 482247472-479, 482310110", accessed: 2026-11-30 }
-  verified: 2026-11-30
+  verified: 2026-12-23
   confidence: medium
   note: "Gallery height (26 m), roof and turret heights and passage height are OSM measurements; no published figure found (prague.eu page failed to open). Official total 47 m vs OSM 50 m. Plan is about 11.5 x 11.9 m including wall thickness; the sculpted east facade is the 11.9 m side. Bridge axis (about 106 deg) measured between the two bridge-tower centres."
 
@@ -324,12 +404,19 @@
       lon: 14.406854
       osm: "way/839278891"
       plan: rect
-      plan_w_m: { value: 10.4, measured: osm, note: "east-west; walls only, 11.4 m including corner turrets" }
-      plan_d_m: { value: 10.3, measured: osm, note: "north-south; 11.3 m including turrets" }
-      azimuth_deg: { value: 2, measured: osm, note: "faces are almost exactly north-south and east-west; bridge passage runs east-west (about 92 deg)" }
+      plan_d_m: { value: 10.4, measured: osm, note: "east-west; walls only, 11.4 m including corner turrets" }
+      plan_w_m: { value: 10.3, measured: osm, note: "north-south; 11.3 m including turrets" }
+      azimuth_deg: { value: 92, measured: osm, note: "bearing of the side to the bridge (it carries the niches); faces are almost exactly north-south and east-west; bridge passage runs east-west (about 92 deg)" }
       body_top_m: { value: 29, measured: osm, note: "wall to 26 m, then parapet 26-29 m" }
       gallery_m: { value: 26, source: 0, note: "walkway over the gate; OSM agrees" }
-      roof: hipped
+      battlements_m: { value: 1.6, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:  # every: 4 = the side to the bridge only
+        - { from: 9.6, to: 10, kind: none, cornice: 0.2 }
+        - { from: 10, to: 16.4, kind: rect, w: 1.3, h: 2.6, sill: 1.6 }
+        - { from: 16.4, to: 17, kind: none, cornice: 0.3 }
+        - { from: 17, to: 25.2, kind: niche, bays: 5, w: 1.1, h: 4.4, sill: 1.4, every: 4, span: [0.1, 0.9] }
+      roof: wedge
       roof_top_m: { value: 43.5, source: 0, note: "OSM roof apex at 46 m; cs.wikipedia gives 45 m total; 43.5 m is the city tourism figure without finials" }
       roof_alt_top_m: [ { value: 46, measured: osm }, { value: 45, source: 1 } ]
       turrets: { count: 4, top_m: { value: 36, measured: osm }, bottom_m: { value: 25, measured: osm }, diameter_m: { value: 2.0, measured: osm }, roof: pyramid }
@@ -342,8 +429,12 @@
       plan_w_m: { value: 9.9, source: 2, note: "short side (east-west); OSM outline 10.2 m wide" }
       plan_d_m: { value: 11.1, source: 2, note: "OSM outline 12.0 m north-south, includes attached pieces" }
       azimuth_deg: { value: 2, measured: osm }
-      body_top_m: { value: 14, estimate: true, note: "OSM tags roof part 15-29 m with roof:height 17 which do not add up (eaves 12-15 m); source 2 gives 'around 20 m' for the stone tower" }
-      roof: hipped
+      body_top_m: { value: 17, estimate: true, note: "raised from 14 on 2026-12-23: on reference photos the eave stands clearly over the gate's battlements (13 m); OSM tags roof part 15-29 m with roof:height 17 which do not add up (eaves 12-15 m); source 2 gives 'around 20 m' for the stone tower" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 6, to: 11.4, kind: rect, bays: 2, w: 1.1, h: 1.7, sill: 2.4, span: [0.15, 0.85] }
+        - { from: 11.4, to: 17, kind: rect, bays: 2, w: 1.2, h: 2, sill: 1.6, span: [0.15, 0.85], cornice: 0.5 }
+      roof: flared-wedge
       roof_top_m: { value: 29, measured: osm, note: "cs.wikipedia: almost 30 m" }
       roof_alt_top_m: [ { value: 30, source: 1 } ]
       turrets: null
@@ -356,18 +447,19 @@
       plan_d_m: { value: 9.0, estimate: true, note: "about the depth of the towers' walls" }
       azimuth_deg: { value: 92, measured: osm, note: "the passage runs east-west" }
       passage: { width_m: { value: 4.9, measured: osm, note: "gap between the 9 m plinth parts of the two towers (OSM 460016964/460016965); the overall gap between the tower bodies is 6.7 m" }, height_m: { value: 7.5, estimate: true, note: "pointed arch; a photo (user, 2026-12-02) shows the crown at about 2.5 van heights. Source 1 says the gate has two Gothic arches" } }
+      battlements_m: { value: 1.6, estimate: true }
       gallery_m: { value: 13, estimate: true, note: "crenellated walkway over the gate; source 1's 26 m is the tall tower's gallery, the gate's battlement sits at about a third of the 45 m tower (user photo 2026-12-02)" }
       body_top_m: { value: 13, estimate: true }
       roof: flat
       openings_style: gate
-  colours: { wall: "#CDB98F", roof: "#4A4D52", trim: "#B7A57E", estimate: true }
+  colours: { wall: "#9A8566", roof: "#4B4D52", trim: "#8A765A", estimate: true }
   materials: { wall: sandstone, roof: slate }
   sources:
     - { url: "https://www.prague.eu/cs/objekt/mista/204/malostranske-mostecke-veze", title: "Prague City Tourism: Malostranské mostecké věže (about 43.5 m without finials, gallery at 26 m; per search excerpt)", accessed: 2026-11-30 }
     - { url: "https://cs.wikipedia.org/wiki/Malostranská_mostecká_věž", title: "cs.wikipedia Malostranská mostecká věž (45 m; Judith tower almost 30 m; gallery 26 m)", accessed: 2026-11-30 }
     - { url: "https://www.estav.cz/cz/11298.juditina-vez-u-karlova-mostu-ukryva-staleti-neobjasnenou-zahadu", title: "Estav.cz: Juditina věž (plan 9.9 x 11.1 m, about 20 m; per search excerpt)", accessed: 2026-11-30 }
     - { url: "https://www.openstreetmap.org/way/839278891", title: "OpenStreetMap ways 839278891, 389652950 and parts 389652949, 482310111-118, 460016964-965", accessed: 2026-11-30 }
-  verified: 2026-11-30
+  verified: 2026-12-23
   confidence: medium
   note: "Towers stand north (taller) and south (Judith) of an east-west gate; their centres are about 18.5 m apart. Judith tower dimensions are the weakest: published plan 9.9 x 11.1 m and 'around 20 m' (probably to the eaves) vs almost 30 m total; its eave height is an estimate. Passage height is an estimate; the 4.9 m width is a gap read off OSM and should be treated as approximate. OSM outline way 839278891 is a thin U-shaped wall ring of the taller tower only. The Estav and prague.eu pages were taken from search excerpts (direct fetch failed)."
 
@@ -375,101 +467,114 @@
   name: { cs: "Prašná brána", en: "Powder Tower" }
   kind: gate-tower
   location: { lat: 50.08724, lon: 14.42776, osm: "way/27124370", wikidata: "Q1488700" }
-  height_m: { value: 65, source: 0 }
+  height_m: { value: 57, measured: ipr }
+  height_alt_m:
+    - { value: 65, source: 0, note: "published total; the IPR 3D model ends at 57 m" }
   parts:
     - name: "gate tower"
       lat: 50.08724
       lon: 14.42776
       osm: "way/27124370"
       plan: rect
-      plan_w_m: { value: 14.5, measured: osm, note: "east and west faces (sides along ~17 deg); source 0 only says the plan is square" }
-      plan_d_m: { value: 12.7, measured: osm, note: "depth along the passage; walls 2.1 m thick on north and south (source 0)" }
+      plan_w_m: { value: 12, measured: ipr, note: "along the front" }
+      plan_d_m: { value: 11.4, measured: ipr, note: "depth along the passage" }
       azimuth_deg: { value: 108, measured: osm, note: "bearing of the passage; main facades face east and west" }
-      body_top_m: { value: 47, measured: osm, note: "top of the parapet: OSM parts 44-47 m" }
-      gallery_m: { value: 44, source: 1 }
-      roof: hipped
-      roof_top_m: { value: 65, source: 0, note: "OSM hipped roof 47 to 65 m (roof:height 18), ridge along the passage direction; two finials on the ridge ends, heights not published" }
-      turrets: { count: 4, top_m: { value: 54, measured: osm }, bottom_m: { value: 43, measured: osm }, diameter_m: { value: 2.1, measured: osm }, roof: pyramid, note: "round corner turrets with 7 m pyramid caps. A lower round stair turret (15 m, OSM way 482524686) sits on the east face." }
-      passage: { width_m: { value: 6.36, source: 0, note: "the facade openings are 8.1 m wide" }, height_m: { value: 10, measured: osm, note: "min_height of the OSM outline" } }
-      openings: "Sculpted facade with a pointed entrance arch, small windows and a row of royal-town coats of arms on the gallery balustrade."
-  colours: { wall: "#5A4D47", roof: "#3F5E4F", trim: "#6A5A52", estimate: true }  # blackened sandstone; OSM's #372927 rendered as pure black (user report 2026-12-02)
+      body_top_m: { value: 39.4, measured: ipr, note: "top of the parapet in the IPR model; OSM says 47 m, which made the tower too slim" }
+      gallery_m: { value: 36, measured: ipr }
+      battlements_m: { value: 1.2, estimate: true }
+      roof: wedge
+      roof_top_m: { value: 57, measured: ipr, note: "ridge without the finials" }
+      turrets: { count: 4, top_m: { value: 46.5, measured: ipr }, bottom_m: { value: 35, estimate: true }, diameter_m: { value: 1.9, measured: ipr }, roof: pyramid, note: "round corner turrets with pyramid caps" }
+      passage: { width_m: { value: 6.4, source: 0, note: "the facade openings are 8.1 m wide" }, height_m: { value: 9.6, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 11, to: 20.4, kind: niche, bays: 5, w: 1.2, h: 5.6, sill: 1.6, span: [0.1, 0.9], order: buttress, shaft: 0.22, cornice: 0.35 }
+        - { from: 20.4, to: 28.4, kind: lancet, bays: 3, w: 1.3, h: 4.4, sill: 1.6, span: [0.14, 0.86], order: buttress, shaft: 0.22, cornice: 0.35, glass: "#3A3A38" }
+        - { from: 28.4, to: 35.4, kind: rect, bays: 2, w: 1.5, h: 3.6, sill: 1.4, span: [0.2, 0.8], cornice: 0.3, glass: "#3A3A38" }
+      openings: "Sculpted facade with a pointed entrance arch, niches and small windows below the gallery."
+    - name: "arch to the Municipal House"
+      lat: 50.087334
+      lon: 14.427841
+      plan: rect
+      plan_w_m: { value: 8.2, measured: ipr, note: "along the street front" }
+      plan_d_m: { value: 6.4, measured: ipr }
+      azimuth_deg: { value: 108, measured: ipr }
+      snap: false
+      from_ground: true
+      body_top_m: { value: 14.2, measured: ipr }
+      roof: flat
+      passage: { width_m: { value: 4.4, estimate: true }, height_m: { value: 7.8, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 9, to: 13.4, kind: arch, bays: 3, w: 1.3, h: 2.6, sill: 0.7, span: [0.1, 0.9], every: 2, cornice: 0.4, balustrade: true }
+      openings: "a covered walk with small arched windows over an open arch for walkers"
+  colours: { wall: "#64574E", roof: "#454E50", trim: "#75675B", estimate: true }  # blackened sandstone; OSM's #372927 rendered as pure black (user report 2026-12-02)
   materials: { wall: sandstone, roof: slate }
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Prašná_brána", title: "cs.wikipedia Prašná brána (65 m, passage 6.36 m, openings 8.1 m, gallery 44 m, 186 steps)", accessed: 2026-11-30 }
     - { url: "https://prague.eu/cs/550/", title: "Prague City Tourism: 550 years of the Powder Tower (65 m, gallery 44 m, 186 steps; per search excerpt)", accessed: 2026-11-30 }
     - { url: "https://www.openstreetmap.org/way/27124370", title: "OpenStreetMap way 27124370 and parts 482524681-689", accessed: 2026-11-30 }
-  verified: 2026-11-30
+  verified: 2026-12-23
   confidence: medium
-  note: "Plan sizes are read from the OSM outline of the gallery parapet (corners at turret centres), so they include wall thickness; the cs.wikipedia plan description is only 'square'. Colour 'wall' is lightened from the OSM building:colour tag #372927 (blackened stone), which rendered as black. Roof colour from cs.wikipedia (green slate), OSM says dark grey: low-certainty estimate. Orientation: facades face about 288/108 deg, i.e. almost east-west."
+  note: "Rebuilt on 2026-12-23. The IPR 3D model holds the tower, the walk over the arch and the Municipal House as one body; data/curated/building_splits.yaml cuts them apart. Wall top, gallery, roof and turrets are now the IPR model's (parapet 39.4 m, ridge 57 m over its ground); the published total of 65 m is kept as the record's height and is not explained by the model. Niches, windows, the arch's opening and all colours are estimates read off reference photos."
 
 - id: dancing-house
   name: { cs: "Tančící dům", en: "Dancing House" }
   kind: dancing-house
   location: { lat: 50.07542, lon: 14.41417, osm: "relation/6751056", wikidata: "Q244816" }
-  # The measured IPR body is taller than the OSM tags: Fred's flat roof is 31.5 m and the roof of the
-  # office block 33-35 m above the street. Towers kept at the OSM heights (26 and 29 m) left the IPR
-  # shell open above them, with roof pieces floating over the gap (user report 2026-12-04). So the
-  # pipeline scales them to the IPR: Fred to its own fitted flat roof (not the taller block beside it,
-  # which buried the Medusa dome, 2026-12-03), the Medusa rising with it, and Ginger to the IPR top in its plan.
-  height_m: { value: 28, measured: osm, note: "height tag on relation 6751056; the glass tower part is tagged 29 m" }
+  height_m: { value: 34.4, measured: ipr, note: "roof of the glass tower; OSM tags 28-29 m" }
   storeys: { above: { value: 9, source: 0 }, below: { value: 2, source: 1 }, note: "OSM building:levels says 8" }
   parts:
+    - type: body  # the office block's own measured walls and roofs, drawn by the model
+      name: "office block"
+      areas:  # the glazed top floor under the metal roof
+        - { lat: 50.07541, lon: 14.414160, radius_m: { value: 24, estimate: true }, above_m: { value: 27, measured: ipr }, colours: { wall: "#6C8084", roof: "#A9B0AE" } }
     - name: "Fred (solid concrete tower)"
-      lat: 50.075497
-      lon: 14.414075
+      lat: 50.075482
+      lon: 14.414067
       osm: "way/456783389"
       plan: circle
-      plan_w_m: { value: 9.5, measured: osm, note: "bounding box of the OSM outline" }
-      plan_d_m: { value: 9.5, measured: osm }
-      body_top_m: { value: 26, measured: osm }
+      plan_w_m: { value: 12.3, measured: ipr }
+      plan_d_m: { value: 12.3, measured: ipr }
+      body_top_m: { value: 31.5, measured: ipr }
       roof: flat
-      roof_top_m: { value: 26, measured: osm, note: "the Medusa dome (next part) reaches 30 m" }
+      roof_top_m: { value: 31.5, measured: ipr }
       from_ground: true
-      # the OSM outline stands about 3 m north-east of the IPR model's measured cylinder: centre and
-      # plan size come from the IPR tower's flat roof, so its walls and roof are replaced whole (an
-      # IPR roof disc floated over Medusa with open walls under it, user report 2026-12-04)
-      fit_ipr: true
       role: fred
-      openings: "Punched window openings in a solid concrete cylinder (pattern not measured; model as a regular grid)."
+      openings: "about ten windows a floor in projecting frames, waving round the tower; it stands on one thick pillar over the pavement"
     - name: "Medusa (metal dome on Fred)"
-      lat: 50.075498
-      lon: 14.414076
+      lat: 50.075482
+      lon: 14.414067
       osm: "way/456783391"
       plan: circle
-      plan_w_m: { value: 6.0, measured: osm }
-      plan_d_m: { value: 6.0, measured: osm }
-      bottom_m: { value: 26, measured: osm, note: "top of Fred" }
-      body_top_m: { value: 27, estimate: true, note: "derived from OSM top 30 m minus roof:height 3 m" }
+      plan_w_m: { value: 7.4, estimate: true }
+      plan_d_m: { value: 7.4, estimate: true }
+      bottom_m: { value: 31.5, measured: ipr }
+      body_top_m: { value: 32, estimate: true }
       role: medusa
       roof: dome
-      roof_top_m: { value: 30, measured: osm }
-      note: "Tube frame with a stainless mesh skin per cs.wikipedia; OSM height of the dome 3 m."
+      roof_top_m: { value: 36.4, estimate: true }
+      note: "Tube frame with a stainless mesh skin per cs.wikipedia; its height is read off photos."
     - name: "Ginger (glass tower)"
-      lat: 50.075535
-      lon: 14.414195
+      lat: 50.075525
+      lon: 14.414193
       osm: "way/1201366338"
       plan: circle
-      plan_w_m: { value: 8.8, measured: osm }
-      plan_d_m: { value: 8.6, measured: osm }
-      body_top_m: { value: 29, measured: osm }
+      plan_w_m: { value: 8, measured: ipr }
+      plan_d_m: { value: 8, measured: ipr }
+      body_top_m: { value: 34.4, measured: ipr }
       from_ground: true
       role: ginger
-      waist_m: { value: 14.5, estimate: true, note: "en.wikipedia says the glass tower narrows at about half its height; 29 m / 2. No measured waist height published." }
+      waist_m: { value: 18, estimate: true }
       roof: flat
-      roof_top_m: { value: 29, measured: osm }
-      openings: "Glazed tower on a slanted frame, pinched at a waist. OSM also maps lower glass volumes (ways 1201366339-41, 13 m high) attached beside it."
-    - name: "main body (wavy panel block)"
-      role: skip
-      osm: "way/456783390"
-      body_top_m: { value: 24, measured: osm, note: "OSM part 4-24 m; neighbouring part 456783389 reaches 26 m" }
-      roof: flat
-      openings: "Wavy concrete facade with 99 differently shaped panels (source 0) and window openings of varying size, tilting inward in places."
-  colours: { wall: "#E6E1D3", roof: "#B8BCC0", trim: "#9FB7BD", estimate: true }
+      roof_top_m: { value: 34.4, measured: ipr }
+      openings: "Glazed tower pinched at a waist, its skirt flaring out over a cluster of slanted concrete legs."
+  colours: { wall: "#D9D5CA", roof: "#A9B0AE", trim: "#8FB0AE", estimate: true }
   materials: { wall: concrete, roof: glass }
   sources:
     - { url: "https://en.wikipedia.org/wiki/Dancing_House", title: "en.wikipedia Dancing House (9 floors, 2 underground, 99 panels, glass tower narrows at half height)", accessed: 2026-11-30 }
     - { url: "https://cs.wikipedia.org/wiki/Tančící_dům", title: "cs.wikipedia Tančící dům (9 floors, stainless mesh dome)", accessed: 2026-11-30 }
     - { url: "https://www.openstreetmap.org/relation/6751056", title: "OpenStreetMap relation 6751056 and parts 456783389-391, 1201366338-341", accessed: 2026-11-30 }
-  verified: 2026-11-30
+  verified: 2026-12-23
   confidence: medium
-  note: "Tower positions and sizes read from OSM building:part outlines (2026-11-30). Fred stands on the west/river-side part of the plot; Ginger is about 9 m east and 4 m north of Fred, the street-corner side. I could not confirm in a free source which street corner (Resslova vs Jiráskovo náměstí) each tower occupies; do not treat the corner label as verified. Waist height is an estimate. Medusa diameter is OSM-measured (6 m); no published figure. Floors: sources say 9 above ground (OSM 8). Earlier OSM-based 'building height 28 m' is lower than the Ginger part tag (29 m)."
+  note: "Rebuilt on 2026-12-23 as one model: plan, eaves (27.3 m), the top floor and both tower tops are the IPR 3D model's. The pillar, legs, waist, windows and the dome are estimates read off reference photos."

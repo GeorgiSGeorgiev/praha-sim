@@ -698,3 +698,140 @@
   verified: 2026-12-01
   confidence: low
   note: "Wall ends (42 m on the west side facing the square) and direction are from the OSM outline; neo-Renaissance and wall colour sand are OSM tags. Wikipedia cs says 2 storeys, OSM says 4 levels: both disagree, so storeys 3, eave 15 and total height 18 are estimates, bays too. Which side is the main front is my reading of the address (namesti Miru 9) and the position of the square."
+
+- id: goethe-institut
+  name: { cs: "Goethe-Institut (bývalá První česká zajišťovací banka)", en: "Goethe-Institut (former First Czech Reinsurance Bank)" }
+  kind: palace
+  location: { lat: 50.079543, lon: 14.414173, wikidata: "Q28132874" }
+  height_m: { value: 35.3, measured: ipr }
+  parts:
+    - type: body  # the house's own measured walls and roofs, drawn by the model
+      name: "house"
+    - type: facade
+      name: "corner front"
+      from: { lat: 50.079631, lon: 14.414097 }
+      to: { lat: 50.079703, lon: 14.414262 }
+      faces_deg: { value: 325, measured: ipr }
+      eave_m: { value: 26, measured: ipr }
+      gable: { shape: arch, width_m: { value: 7, estimate: true }, height_m: { value: 4.2, estimate: true }, panel: "#5E6B70" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: rect, bays: 1, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45, span: [0, 0.24] }
+        - { from: 0, to: 6.6, kind: rect, bays: 1, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45, span: [0.76, 1] }
+        - { from: 6.6, to: 11.4, kind: rect, bays: 1, w: 1.5, h: 3.2, sill: 0.9, span: [0, 0.24] }
+        - { from: 6.6, to: 11.4, kind: rect, bays: 1, w: 1.5, h: 3.2, sill: 0.9, span: [0.76, 1] }
+        - { from: 11.4, to: 16.2, kind: rect, bays: 1, w: 1.5, h: 3.3, sill: 0.8, cornice: 0.25, span: [0, 0.24] }
+        - { from: 11.4, to: 16.2, kind: rect, bays: 1, w: 1.5, h: 3.3, sill: 0.8, cornice: 0.25, span: [0.76, 1] }
+        - { from: 16.2, to: 20.6, kind: rect, bays: 1, w: 1.3, h: 2.6, sill: 0.9, span: [0, 0.24] }
+        - { from: 16.2, to: 20.6, kind: rect, bays: 1, w: 1.3, h: 2.6, sill: 0.9, span: [0.76, 1] }
+        - { from: 20.6, to: 26, kind: rect, bays: 1, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6, span: [0, 0.24] }
+        - { from: 20.6, to: 26, kind: rect, bays: 1, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6, span: [0.76, 1] }
+        - { from: 20, to: 26, kind: rect, bays: 3, w: 0.9, h: 2.6, sill: 1.6, span: [0.34, 0.66], cornice: 0.6, balustrade: false }
+    - name: "round bay over the entrance"
+      lat: 50.079660
+      lon: 14.414187
+      plan: circle
+      plan_w_m: { value: 8.4, estimate: true }
+      plan_d_m: { value: 8.4, estimate: true }
+      from_ground: true
+      snap: false
+      body_top_m: { value: 18.4, estimate: true }
+      roof: flat
+      openings_style: none
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: none, rust: true, cornice: 0.4 }
+        - { from: 6.6, to: 12, kind: rect, w: 1, h: 3.6, sill: 0.7, every: 2 }
+        - { from: 12, to: 18.4, kind: arch, w: 1, h: 3.8, sill: 0.8, every: 2, cornice: 0.5, balustrade: true }
+    - type: facade
+      name: "front to the river"
+      from: { lat: 50.079614, lon: 14.414092 }
+      to: { lat: 50.079401, lon: 14.414155 }
+      faces_deg: { value: 259, measured: ipr }
+      eave_m: { value: 26, measured: ipr }
+      gable: { shape: curved, width_m: { value: 6, estimate: true }, height_m: { value: 3.6, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: rect, bays: 7, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45 }
+        - { from: 6.6, to: 11.4, kind: rect, bays: 7, w: 1.5, h: 3.2, sill: 0.9 }
+        - { from: 11.4, to: 16.2, kind: arch, bays: 7, w: 1.5, h: 3.3, sill: 0.8, cornice: 0.25 }
+        - { from: 16.2, to: 20.6, kind: rect, bays: 7, w: 1.3, h: 2.6, sill: 0.9 }
+        - { from: 20.6, to: 26, kind: rect, bays: 7, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6 }
+    - type: facade
+      name: "front to the street"
+      from: { lat: 50.079707, lon: 14.414283 }
+      to: { lat: 50.079608, lon: 14.414583 }
+      faces_deg: { value: 27, measured: ipr }
+      eave_m: { value: 26, measured: ipr }
+      gable: { shape: curved, width_m: { value: 6, estimate: true }, height_m: { value: 3.6, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.6, kind: rect, bays: 7, w: 1.3, h: 2.8, sill: 2.4, rust: true, cornice: 0.45 }
+        - { from: 6.6, to: 11.4, kind: rect, bays: 7, w: 1.5, h: 3.2, sill: 0.9 }
+        - { from: 11.4, to: 16.2, kind: arch, bays: 7, w: 1.5, h: 3.3, sill: 0.8, cornice: 0.25 }
+        - { from: 16.2, to: 20.6, kind: rect, bays: 7, w: 1.3, h: 2.6, sill: 0.9 }
+        - { from: 20.6, to: 26, kind: rect, bays: 7, w: 1.3, h: 2.4, sill: 0.9, cornice: 0.6 }
+  colours: { wall: "#DED6AE", roof: "#A06A52", trim: "#EDE7CB", estimate: true }
+  materials: { wall: plaster, roof: tile }
+  window: rect
+  sources:
+    - { url: "https://www.goethe.de/ins/cz/cs/ueb/ser.html", title: "Goethe-Institut: Naše budova (Jiří Stibral, 1905, floral Art Nouveau, bank's seat)", accessed: 2026-12-23 }
+    - { url: "https://pragitecture.eu/masarykovo-nabrezi-22432-goethe/", title: "Pragitecture: Masarykovo nábřeží 224/32 (built 1904-5)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Walls, eaves (26 m) and roofs (35.3 m) are the IPR 3D model's. The round bay, gables, windows and colours are estimates read off reference photos; the copper figures and the sun are not copied."
+
+- id: dp-dispatch-centre
+  name: { cs: "Centrální dispečink MHD", en: "Central Dispatch Centre of Prague Public Transport" }
+  kind: palace
+  location: { lat: 50.074239, lon: 14.428185, osm: "way/32062517", wikidata: "Q62015679" }
+  height_m: { value: 45.2, measured: ipr }
+  parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "three joined blocks"
+    - type: facade
+      name: "street front of the main block"
+      from: { lat: 50.074381, lon: 14.428626 }
+      to: { lat: 50.074, lon: 14.428207 }
+      faces_deg: { value: 124, measured: ipr }
+      eave_m: { value: 29.8, measured: ipr }
+      cap_m: { value: 1.6, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 3.4, kind: none, wall: "#C6B08A" }
+        - { from: 3.4, to: 4.3, kind: rect, bays: 20, w: 1.8, h: 0.7, sill: 0.1, wall: "#262422", frame: "#262422", glass: "#A8A38C" }
+        - { from: 4.3, to: 9.4, kind: rect, bays: 26, w: 1.1, h: 1.7, sill: 2.9, wall: "#4B4641", frame: "#2C2A28", glass: "#7E8E98", order: pilaster, shaft: 0.16 }
+        - { from: 9.4, to: 11.6, kind: none, wall: "#5A5550", proud: 0.9 }
+        - { from: 11.6, to: 13.4, kind: rect, bays: 26, w: 1.1, h: 1.5, sill: 0.15, wall: "#4B4641", frame: "#2C2A28", glass: "#7E8E98" }
+        - { from: 13.4, to: 15.6, kind: none, wall: "#5A5550", proud: 0.9 }
+        - { from: 15.6, to: 18.9, kind: rect, bays: 26, w: 1.1, h: 1.8, sill: 0.8, wall: "#4B4641", frame: "#2C2A28", glass: "#7E8E98", order: pilaster, shaft: 0.16 }
+        - { from: 18.9, to: 22.2, kind: rect, bays: 26, w: 1.1, h: 1.8, sill: 0.8, wall: "#4B4641", frame: "#2C2A28", glass: "#7E8E98", order: pilaster, shaft: 0.16 }
+        - { from: 22.2, to: 25.6, kind: rect, bays: 26, w: 1.1, h: 1.8, sill: 0.8, wall: "#4B4641", frame: "#2C2A28", glass: "#7E8E98", order: pilaster, shaft: 0.16 }
+        - { from: 25.6, to: 29.8, kind: none, wall: "#55504B", proud: 0.5 }
+    - type: facade
+      name: "ribbed low wing"
+      from: { lat: 50.073985, lon: 14.42819 }
+      to: { lat: 50.073815, lon: 14.428025 }
+      faces_deg: { value: 124, measured: ipr }
+      eave_m: { value: 15.8, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 3.6, kind: none, wall: "#C6B08A" }
+        - { from: 3.6, to: 15.8, kind: none, bays: 9, wall: "#4B4641", order: pilaster, shaft: 1.3 }
+    - type: fronts
+      name: "ribbed metal walls"
+      eave_m: { value: 29.8, measured: ipr }
+      bay_m: { value: 2.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 29.8, kind: none, order: pilaster, shaft: 0.5 }
+  colours: { wall: "#4B4641", roof: "#5A5A58", trim: "#2F2D2B", estimate: true }
+  materials: { wall: metal, roof: flat }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/way/32062517", title: "OpenStreetMap way 32062517", accessed: 2026-12-23 }
+    - { url: "https://mapamatky.cz/en/seznam-mapamatek/the-central-dispatch-center-of-the-public-transit-company/", title: "Mapamátky: Central Dispatch Center (Vratislav Růžička, Eva Růžičková; completed 1978; black metal facade, three joined blocks)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Walls and heights are the IPR 3D model's. Window rows, bands, ribs and colours are estimates read off reference photos; the operator's sign is left out."

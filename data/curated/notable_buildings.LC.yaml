@@ -20,7 +20,7 @@
   built: [1545, 1574]
   architect: "Ulrico Aostalli (1573-1574); Nicolo Pacassi, built by Anselmo Lurago (rebuild 1753-1756)"
   facade_notes: { en: "Long plain plastered front in pale Theresian yellow-cream, regular rows of rectangular windows with simple frames, a modest cornice and a tall tiled roof.", cs: "Dlouhé hladké omítnuté průčelí ve světlé tereziánské žluté až krémové, pravidelné řady obdélných oken s jednoduchým orámováním, střídmá římsa a vysoká taškovaná střecha." }
-  override: { era: E03, wall: "#E6DCB8", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [cornice, window_surround] }
+  override: { era: E03, wall: "#E8D5A0", trim: "#F5EFDD", roof: "#A06A52", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [cornice, window_surround] }
 
 # Notable record added 2026-12-02 (user: "broken facade"): the IPR nave of Plečnik's church was drawn
 # with the generic facade kit (grey plaster, rows of windows); the real front is dark clinker brick.

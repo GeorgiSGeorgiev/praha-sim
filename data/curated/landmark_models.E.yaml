@@ -14,6 +14,9 @@
   location: { lat: 50.08872, lon: 14.40563, osm: "way/30765613", wikidata: "Q3498498" }
   height_m: { value: 68, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "west tower"
       lat: 50.088773  # position moved onto the IPR 3D model's tower top (measured, 2026-12-02): the OSM point was ~4-5 m off and the IPR tower stood beside the model's
       lon: 14.405245
@@ -96,6 +99,9 @@
   location: { lat: 50.08569, lon: 14.40348, osm: "way/30027491", wikidata: "Q1503199" }
   height_m: { value: 57, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "west tower"
       lat: 50.085627  # position moved onto the IPR 3D model's tower top (measured, 2026-12-02): the OSM point was ~4-5 m off and the IPR tower stood beside the model's
       lon: 14.403356
@@ -105,9 +111,8 @@
       plan_d_m: { value: 11.5, measured: osm }
       azimuth_deg: { value: 90, estimate: true }
       body_top_m: { value: 42, measured: osm }
-      roof: onion
+      roof: bulb-lantern
       roof_top_m: { value: 57, measured: osm }
-      drum: { plan: octagon, across_m: { value: 7.5, measured: osm } }
       openings: "round-arched belfry openings in the upper body, a copper onion roof on a narrower drum"
       colours: { wall: "#E4D7B5", roof: "#8DAA9A", trim: "#CFC3A2", estimate: true }
     - name: "nave"
@@ -148,6 +153,9 @@
   location: { lat: 50.08928, lon: 14.39180, osm: "way/42743295", wikidata: "Q1064659" }
   height_m: { value: 15, estimate: true }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "west front on Loretánské náměstí"
       type: facade
       from: { lat: 50.089003, lon: 14.391550 }
@@ -184,6 +192,9 @@
   location: { lat: 50.08650, lon: 14.38930, osm: "way/34638497", wikidata: "Q4867402" }
   height_m: { value: 50, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "south tower"
       lat: 50.08639
       lon: 14.38962
@@ -193,9 +204,8 @@
       plan_d_m: { value: 9.9, measured: osm }
       azimuth_deg: { value: 90, estimate: true }
       body_top_m: { value: 35, measured: osm }
-      roof: onion
+      roof: bulb-lantern
       roof_top_m: { value: 50, measured: osm }
-      drum: { plan: square, across_m: { value: 5.5, measured: osm } }
       openings: "plain white body with round-arched openings under a copper onion roof on a narrower square lantern"
       colours: { wall: "#F1EFE6", roof: "#8DAA9A", trim: "#D8D4C6", estimate: true }
     - name: "north tower"
@@ -207,9 +217,8 @@
       plan_d_m: { value: 9.9, measured: osm }
       azimuth_deg: { value: 90, estimate: true }
       body_top_m: { value: 35, measured: osm }
-      roof: onion
+      roof: bulb-lantern
       roof_top_m: { value: 50, measured: osm }
-      drum: { plan: square, across_m: { value: 5.5, measured: osm } }
       openings: "same as the south tower"
       colours: { wall: "#F1EFE6", roof: "#8DAA9A", trim: "#D8D4C6", estimate: true }
     - name: "nave"
@@ -250,57 +259,91 @@
   location: { lat: 50.09119, lon: 14.40258, osm: "way/1568419057", wikidata: "Q1437065" }
   height_m: { value: 41, source: 1 }
   parts:
+    - type: body  # the basilica's own measured walls and roofs, drawn by the model
+      name: "nave and chapels"
     - name: "north tower (Eve)"
-      role: skip  # kept as the IPR 3D model's own part (measured, larger than this model part; both showed: doubled or mottled), 2026-12-02
-      lat: 50.09133
-      lon: 14.40266
+      lat: 50.091336
+      lon: 14.402657
       osm: "way/456778886"
       plan: square
-      plan_w_m: { value: 7.5, measured: osm }
-      plan_d_m: { value: 7.4, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 28, measured: osm }
+      from_ground: true
+      plan_w_m: { value: 5.6, measured: ipr }
+      plan_d_m: { value: 5.6, measured: ipr }
+      azimuth_deg: { value: 69, measured: ipr }
+      body_top_m: { value: 29.4, measured: ipr }
       roof: pyramid
       roof_top_m: { value: 41, source: 1 }
-      openings: "plain white stone body, narrow round-arched openings in the upper part, a steep white pyramidal roof"
-      colours: { wall: "#EEE6CC", roof: "#EEE6CC", trim: "#F4EEDC", estimate: true }
+      finial: cross
+      colours: { wall: "#EAE0C6", roof: "#DDD2B6", trim: "#F4EEDC", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 17, kind: none }
+        - { from: 17, to: 23, kind: arch, bays: 2, w: 0.9, h: 2.6, sill: 1.8, cornice: 0.2 }
+        - { from: 23, to: 29.2, kind: arch, bays: 2, w: 1.3, h: 3.4, sill: 1.3, cornice: 0.35 }
+      openings: "plain white stone body, paired round-arched openings in the upper storeys, a steep white pyramid"
     - name: "south tower (Adam)"
-      role: skip  # kept as the IPR 3D model's own part (measured, larger than this model part; both showed: doubled or mottled), 2026-12-02
-      lat: 50.09119
-      lon: 14.40274
+      lat: 50.091172
+      lon: 14.402762
       osm: "way/456778887"
       plan: square
-      plan_w_m: { value: 7.5, measured: osm }
-      plan_d_m: { value: 7.3, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 28, measured: osm }
+      from_ground: true
+      plan_w_m: { value: 6.7, measured: ipr }
+      plan_d_m: { value: 6.7, measured: ipr }
+      azimuth_deg: { value: 69, measured: ipr }
+      body_top_m: { value: 29.4, measured: ipr }
       roof: pyramid
       roof_top_m: { value: 41, source: 1 }
-      openings: "same as the north tower"
-      colours: { wall: "#EEE6CC", roof: "#EEE6CC", trim: "#F4EEDC", estimate: true }
-    - name: "nave"
-      role: skip
-      lat: 50.09122
-      lon: 14.40256
-      osm: "way/456778884"
-      plan: rect
-      plan_w_m: { value: 21.5, measured: osm }
-      plan_d_m: { value: 41.7, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 15, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 22, measured: osm }
-      openings: "red gabled tile roof; the baroque west front faces the castle square on the west side"
-  colours: { wall: "#EEE6CC", roof: "#9A4A3C", trim: "#F4EEDC", estimate: true }
+      finial: cross
+      colours: { wall: "#EAE0C6", roof: "#DDD2B6", trim: "#F4EEDC", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 17, kind: none }
+        - { from: 17, to: 23, kind: arch, bays: 2, w: 0.9, h: 2.6, sill: 1.8, cornice: 0.2 }
+        - { from: 23, to: 29.2, kind: arch, bays: 2, w: 1.3, h: 3.4, sill: 1.3, cornice: 0.35 }
+      openings: "plain white stone body, paired round-arched openings in the upper storeys, a steep white pyramid"
+    - type: facade
+      name: "Baroque west front"
+      from: { lat: 50.091104, lon: 14.402301 }
+      to: { lat: 50.09122, lon: 14.402223 }
+      faces_deg: { value: 247, measured: ipr }
+      eave_m: { value: 15.8, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 10.3, measured: ipr }, height_m: { value: 4.9, measured: ipr } }
+      colours: { wall: "#B9604C", trim: "#F1E6CB", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9.6, kind: arch, bays: 3, w: 1.7, h: 4.6, sill: 3, order: pilaster, shaft: 0.5, cornice: 0.6, hood: segment }
+        - { from: 9.6, to: 15.8, kind: arch, bays: 3, w: 1.5, h: 3.2, sill: 1.4, order: pilaster, shaft: 0.45, cornice: 0.7 }
+        - { from: 15.8, to: 19, kind: round, w: 1.3, sill: 0.9 }
+    - type: fronts
+      name: "chapel of St John of Nepomuk"
+      faces_deg: { value: 247, measured: ipr }
+      faces_spread_deg: { value: 12, estimate: true }
+      min_len_m: { value: 6, estimate: true }
+      eave_m: { value: 10.4, measured: ipr }
+      bay_m: { value: 6.6, estimate: true }
+      stretch: true
+      colours: { wall: "#B9604C", trim: "#F1E6CB", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 10.4, kind: arch, w: 2, h: 5.4, sill: 0.6, order: paired, shaft: 0.28, cornice: 0.7, hood: segment }
+    - type: fronts
+      name: "walls"
+      eave_m: { value: 15.8, measured: ipr }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15.8, kind: arch, w: 1.2, h: 3, sill: 9.6, cornice: 0.3 }
+  colours: { wall: "#E6DCC0", roof: "#A06A52", trim: "#F4EEDC", estimate: true }
   materials: { wall: stone, roof: roof_tiles }
   window: arched
   sources:
     - { url: "https://www.openstreetmap.org/way/1568419057", title: "OpenStreetMap basilica outline and building:part outlines (Overpass query 2026-12-01)", accessed: 2026-12-01 }
     - { url: "https://prague.eu/cs/objevujte/prazsky-hrad-bazilika-sv-jiri/", title: "Prague.eu: two white stone towers, 41 m", accessed: 2026-12-01 }
     - { url: "https://www.kudyznudy.cz/aktivity/bazilika-sv-jiri", title: "Kudy z nudy: towers 41 m, the leaning one is narrower", accessed: 2026-12-01 }
-  verified: 2026-12-01
+  verified: 2026-12-23
   confidence: medium
-  note: "Two towers stand at the east end flanking the choir. OSM gives top 40 (roof 12), official sources 41, so top 41 is used with body 28 from OSM (roof about 13). OSM draws both towers about 7.4 m square; Kudy z nudy gives 6.3 m (south) and 5 m (north, leaning 40 cm), so OSM plans may be a little large. The red baroque west facade is not modelled (wall ends not measured). Azimuth is an axis-aligned guess."
+  note: "Two towers stand at the east end flanking the choir; their positions, plans (5.6 and 6.7 m) and eaves (29.4 m) were measured on 2026-12-23 in the IPR 3D model, whose own body is now drawn by this model. Tops: official 41 m. Kudy z nudy gives 6.3 m (south) and 5 m (north, leaning 40 cm; drawn upright). The red and cream Baroque west front stands on the measured gable wall; its composition and all colours are estimates read off reference photos."
 
 - id: our-lady-beneath-the-chain
   name: { cs: "Kostel Panny Marie pod řetězem", en: "Church of Our Lady beneath the Chain" }
@@ -308,6 +351,9 @@
   location: { lat: 50.08658, lon: 14.40648, osm: "way/30874540", wikidata: "Q1506384" }
   height_m: { value: 30, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "north Gothic tower"
       lat: 50.08659
       lon: 14.40586
@@ -320,7 +366,7 @@
       roof: pyramid
       roof_top_m: { value: 30, measured: osm }
       openings: "massive stone Gothic body with small narrow openings, a low pyramidal tile roof"
-      colours: { wall: "#E6E0D2", roof: "#8E4A3F", trim: "#C9C2B0", estimate: true }
+      colours: { wall: "#E6E0D2", roof: "#A06A52", trim: "#C9C2B0", estimate: true }
     - name: "south Gothic tower"
       lat: 50.08640
       lon: 14.40591
@@ -333,7 +379,7 @@
       roof: pyramid
       roof_top_m: { value: 30, measured: osm }
       openings: "same as the north tower"
-      colours: { wall: "#E6E0D2", roof: "#8E4A3F", trim: "#C9C2B0", estimate: true }
+      colours: { wall: "#E6E0D2", roof: "#A06A52", trim: "#C9C2B0", estimate: true }
     - type: fronts
       name: "gothic walls"
       eave_m: { value: 16, estimate: true }
@@ -343,7 +389,7 @@
       tiers:
         - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
         - { from: 15, to: 16, kind: none, cornice: 0.45 }
-  colours: { wall: "#E6E0D2", roof: "#8E4A3F", trim: "#C9C2B0", estimate: true }
+  colours: { wall: "#E6E0D2", roof: "#A06A52", trim: "#C9C2B0", estimate: true }
   materials: { wall: stone, roof: roof_tiles }
   window: lancet
   sources:
@@ -358,62 +404,86 @@
   location: { lat: 50.07339, lon: 14.40472, osm: "way/28550301", wikidata: "Q2672457" }
   height_m: { value: 50, source: 1 }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#7F9A8C", estimate: true }
     - name: "north west tower"
-      lat: 50.07348
-      lon: 14.40439
-      osm: "way/414232968"
+      lat: 50.073472
+      lon: 14.404385
       plan: square
-      plan_w_m: { value: 5.7, measured: osm }
-      plan_d_m: { value: 6.5, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 42, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 50, source: 1 }
-      openings: "tall belfry openings in the upper body under a green copper pyramid"
+      plan_w_m: { value: 7.1, measured: ipr }
+      plan_d_m: { value: 7.1, measured: ipr }
+      azimuth_deg: { value: 270, measured: ipr }
+      body_top_m: { value: 35.8, measured: ipr }
+      stages:
+        - { name: "upper storeys", plan: square, across_m: { value: 6.2, estimate: true }, from_m: 22.6, to_m: 35.8 }
+      roof: flared
+      roof_top_m: { value: 49.3, measured: ipr }
+      finial: cross
+      colours: { roof: "#6FA08C", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 13.4, kind: rect, w: 1.5, h: 1, sill: 9.6, order: pilaster, shaft: 0.5, cornice: 0.7 }
+        - { from: 13.4, to: 22.6, kind: arch, w: 1.2, h: 3.2, sill: 2.6, hood: triangle, order: pilaster, shaft: 0.45, cornice: 0.5 }
+        - { from: 22.6, to: 27, kind: clock-dark, w: 3 }
+        - { from: 26.4, to: 27, kind: none, cornice: 0.5 }
+        - { from: 27, to: 35.8, kind: louvre, bays: 1, w: 2.2, h: 5, sill: 1.4, order: pilaster, shaft: 0.45, cornice: 0.6 }
     - name: "south west tower"
-      lat: 50.07330
+      lat: 50.0733
       lon: 14.40438
-      osm: "way/414232970"
       plan: square
-      plan_w_m: { value: 5.6, measured: osm }
-      plan_d_m: { value: 6.3, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 42, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 50, source: 1 }
-      openings: "same as the north west tower"
-    - name: "nave"
-      role: skip
-      lat: 50.07339
-      lon: 14.40469
-      osm: "way/516288952"
-      plan: rect
-      plan_w_m: { value: 13.8, measured: osm }
-      plan_d_m: { value: 49.9, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 24, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 28, measured: osm }
-      openings: "low gabled copper roof (the `pyramid` enum is a placeholder for gabled)"
+      plan_w_m: { value: 7.1, measured: ipr }
+      plan_d_m: { value: 7.1, measured: ipr }
+      azimuth_deg: { value: 270, measured: ipr }
+      body_top_m: { value: 35.8, measured: ipr }
+      stages:
+        - { name: "upper storeys", plan: square, across_m: { value: 6.2, estimate: true }, from_m: 22.6, to_m: 35.8 }
+      roof: flared
+      roof_top_m: { value: 49.3, measured: ipr }
+      finial: cross
+      colours: { roof: "#6FA08C", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 13.4, kind: rect, w: 1.5, h: 1, sill: 9.6, order: pilaster, shaft: 0.5, cornice: 0.7 }
+        - { from: 13.4, to: 22.6, kind: arch, w: 1.2, h: 3.2, sill: 2.6, hood: triangle, order: pilaster, shaft: 0.45, cornice: 0.5 }
+        - { from: 22.6, to: 27, kind: clock-dark, w: 3 }
+        - { from: 26.4, to: 27, kind: none, cornice: 0.5 }
+        - { from: 27, to: 35.8, kind: louvre, bays: 1, w: 2.2, h: 5, sill: 1.4, order: pilaster, shaft: 0.45, cornice: 0.6 }
+    - type: facade
+      name: "west front"
+      from: { lat: 50.073439, lon: 14.404324 }
+      to: { lat: 50.07333, lon: 14.404318 }
+      faces_deg: { value: 270, measured: ipr }
+      eave_m: { value: 22.6, measured: ipr }
+      pediment: { shape: triangle, width_m: { value: 12, estimate: true }, height_m: { value: 3.6, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 13.4, kind: rect, bays: 1, w: 0.8, h: 1.2, sill: 8.8, order: pilaster, shaft: 0.45, cornice: 0.7, span: [0, 0.3] }
+        - { from: 0, to: 13.4, kind: rect, bays: 1, w: 0.8, h: 1.2, sill: 8.8, order: pilaster, shaft: 0.45, cornice: 0.7, span: [0.7, 1] }
+        - { from: 0, to: 13.4, kind: arch, bays: 1, w: 2.8, h: 7, sill: 0.4, hood: triangle, frame: "#D9CDB2", glass: "#3B2A20", cornice: 0.7, span: [0.3, 0.7] }
+        - { from: 13.4, to: 22.6, kind: rose, bays: 1, w: 4.4, sill: 2.2, frame: "#D9CDB2", span: [0.25, 0.75] }
+        - { from: 13.4, to: 22.6, kind: none, bays: 1, order: pilaster, shaft: 0.45, span: [0, 0.25] }
+        - { from: 13.4, to: 22.6, kind: none, bays: 1, order: pilaster, shaft: 0.45, span: [0.75, 1] }
+        - { from: 21.8, to: 22.6, kind: none, cornice: 0.7 }
     - type: fronts
-      name: "round-arched walls"
-      eave_m: { value: 16, estimate: true }
-      bay_m: { value: 5.0, estimate: true }
+      name: "aisle walls"
+      eave_m: { value: 12.5, measured: ipr }
+      bay_m: { value: 5, estimate: true }
       stretch: true
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 5, kind: none, cornice: 0.3 }
-        - { from: 5, to: 15, kind: arch, w: 1.7, h: 6, sill: 1.8, order: pilaster, shaft: 0.4 }
-        - { from: 15, to: 16, kind: none, cornice: 0.55 }
-  colours: { wall: "#C9B99C", roof: "#86A797", trim: "#DED2B8", estimate: true }
+        - { from: 0, to: 2.6, kind: none, wall: "#CDBE9E", cornice: 0.2 }
+        - { from: 2.6, to: 10.8, kind: arch, w: 2.2, h: 5, sill: 1.2, hood: triangle, frame: "#D9CDB2", order: pilaster, shaft: 0.45, panes: [2, 4] }
+        - { from: 10.8, to: 12.5, kind: none, wall: "#C58468", cornice: 0.7 }
+  colours: { wall: "#BDB196", roof: "#7F9A8C", trim: "#C58468", estimate: true }  # buff brick fields between terracotta-red pilasters
   materials: { wall: brick, roof: copper }
   window: arched
   sources:
     - { url: "https://www.openstreetmap.org/way/28550301", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-12-01)", accessed: 2026-12-01 }
     - { url: "https://prague.eu/cs/objevujte/kostel-sv-vaclava/", title: "Prague.eu: towers 50 m tall, a district landmark of Smíchov", accessed: 2026-12-01 }
-  verified: 2026-12-01
+  verified: 2026-12-23
   confidence: high
-  note: "OSM towers: height 50 with an 8 m pyramidal copper roof (body 42), which matches the official 50 m. Plans are bounding boxes (5.7 x 6.5 and 5.6 x 6.3 m). Nave part is height 28 with a 4 m gabled roof (eave 24), 13.8 x 49.9 m; the transept/choir part at the east end is 12.9 x 7.1 m (way 454893464). Wall colour is the OSM brick tag #927571, roof the OSM green #2aa16f softened (estimates). Azimuth is a guess from axis-aligned bounding boxes."
+  note: "Rebuilt on 2026-12-23: tower plans (7.1 m), eaves (35.8 m) and tips (49.3 m; the city portal says 50) and the church walls and roofs are the IPR 3D model's. Its aisle roofs rise straight to the nave eaves, so the clerestory windows of the real church do not show. Windows, clocks, pediments and colours are estimates read off reference photos."
 
 - id: sts-cyril-methodius-karlin
   name: { cs: "Kostel svatého Cyrila a Metoděje (Karlín)", en: "Church of Sts Cyril and Methodius (Karlín)" }
@@ -421,6 +491,8 @@
   location: { lat: 50.09131, lon: 14.44806, osm: "way/28552886", wikidata: "Q3503833" }
   height_m: { value: 75, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
     - name: "west front tower"
       lat: 50.09114
       lon: 14.44798
@@ -484,6 +556,8 @@
   location: { lat: 50.08410, lon: 14.45058, osm: "way/27895500", wikidata: "Q1296673" }
   height_m: { value: 40, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
     - name: "west tower"
       lat: 50.08414
       lon: 14.45028
@@ -545,46 +619,185 @@
   location: { lat: 50.07802, lon: 14.45072, osm: "way/28553161", wikidata: "Q1164329" }
   height_m: { value: 52, measured: osm }
   parts:
-    - name: "slab tower with the big clock"
-      lat: 50.07803
-      lon: 14.45092
-      osm: "way/455314023"
-      plan: rect
-      plan_w_m: { value: 22.5, measured: osm }
-      plan_d_m: { value: 10.0, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 42, measured: osm }
-      roof: flat
-      turrets: { count: 2, base_m: { value: 20, measured: osm }, top_m: { value: 38, measured: osm }, dia_m: { value: 1.5, measured: osm } }
-      clock_d_m: { value: 7.6, source: 1 }
-      clock_y_m: { value: 32, estimate: true }
-      openings: "a blank wide brick slab with a huge glazed round clock in the upper part, a shallow gable on top, two slim pylons at the ends and a small onion with a cross in the middle"
-      colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }  # clinker brick (rendered lighter than the real dark purple-brown, which read as black), light stone bands
-    - name: "nave"
-      type: hall  # drawn by the model (2026-12-02): the IPR block showed the generic white facade kit
-      colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }
-      windows: { rows: 1, per_side: 6, shape: rect }
-      lat: 50.07802
-      lon: 14.45060
-      osm: "way/481767600"
-      plan: rect
-      plan_w_m: { value: 29.9, measured: osm }
-      plan_d_m: { value: 39.9, measured: osm }
-      azimuth_deg: { value: 90, estimate: true }
-      body_top_m: { value: 19, measured: osm }
-      roof: flat
-      roof_top_m: { value: 20, measured: osm }
-      openings: "plain light box with a nearly flat green roof, a long hall with a ship-like silhouette"
-  colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }  # clinker brick with light stone (Plečnik)
+    - type: body  # the church's own measured walls and roofs, drawn by the model
+      name: "church"
+      areas:
+        - { lat: 50.078032, lon: 14.450936, radius_m: { value: 2.3, measured: ipr }, above_m: { value: 43.2, measured: ipr }, colours: { wall: "#8FB3A0", roof: "#8FB3A0" } }
+        - { lat: 50.078144, lon: 14.450928, radius_m: { value: 1.6, measured: ipr }, above_m: { value: 21.1, measured: ipr }, colours: { wall: "#5C4A46", roof: "#5C4A46" } }
+        - { lat: 50.077922, lon: 14.450946, radius_m: { value: 1.6, measured: ipr }, above_m: { value: 21.1, measured: ipr }, colours: { wall: "#5C4A46", roof: "#5C4A46" } }
+    - type: facade
+      name: "west front"
+      snap: false
+      from: { lat: 50.077872, lon: 14.450352 }
+      to: { lat: 50.07813, lon: 14.450314 }
+      faces_deg: { value: 265, measured: ipr }
+      base_m: { value: 2.5, measured: ipr }
+      eave_m: { value: 17, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 28.8, measured: ipr }, height_m: { value: 2.1, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 2.5, to: 11.6, kind: studs, wall: "#5C4A46" }
+        - { from: 2.5, to: 11.4, kind: rect, bays: 1, w: 2.2, h: 4.6, sill: 0.1, span: [0.4, 0.6], proud: 0.5, wall: "#E9E4D8" }
+        - { from: 2.5, to: 8.6, kind: rect, bays: 1, w: 1.8, h: 3.4, sill: 0.1, span: [0.1, 0.24], proud: 0.4, wall: "#E9E4D8" }
+        - { from: 2.5, to: 8.6, kind: rect, bays: 1, w: 1.8, h: 3.4, sill: 0.1, span: [0.76, 0.9], proud: 0.4, wall: "#E9E4D8" }
+        - { from: 11.6, to: 17, kind: rect, bays: 8, w: 1.4, h: 2.4, sill: 0.5, span: [0.08, 0.92], cornice: 0.6 }
+    - type: facade
+      name: "north side"
+      snap: false
+      from: { lat: 50.07813, lon: 14.450314 }
+      to: { lat: 50.078156, lon: 14.450866 }
+      faces_deg: { value: 356, measured: ipr }
+      eave_m: { value: 17, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11.6, kind: studs, wall: "#5C4A46" }
+        - { from: 11.6, to: 17, kind: rect, bays: 14, w: 1.2, h: 2, sill: 1.2, cornice: 0.5 }
+    - type: facade
+      name: "south side"
+      snap: false
+      from: { lat: 50.077901, lon: 14.450897 }
+      to: { lat: 50.077872, lon: 14.450352 }
+      faces_deg: { value: 175, measured: ipr }
+      eave_m: { value: 17, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11.6, kind: studs, wall: "#5C4A46" }
+        - { from: 11.6, to: 17, kind: rect, bays: 14, w: 1.2, h: 2, sill: 1.2, cornice: 0.5 }
+    - type: facade
+      name: "north foot of the tower"
+      snap: false
+      from: { lat: 50.078156, lon: 14.450866 }
+      to: { lat: 50.078162, lon: 14.450974 }
+      faces_deg: { value: 356, measured: ipr }
+      eave_m: { value: 21.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9, kind: rect, bays: 1, w: 1.6, h: 3.6, sill: 0.1, hood: flat }
+        - { from: 9, to: 21.2, kind: rect, bays: 1, w: 1.4, h: 3, sill: 2.6, cornice: 0.5 }
+    - type: facade
+      name: "south foot of the tower"
+      snap: false
+      from: { lat: 50.077906, lon: 14.451004 }
+      to: { lat: 50.077901, lon: 14.450897 }
+      faces_deg: { value: 175, measured: ipr }
+      eave_m: { value: 21.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9, kind: rect, bays: 1, w: 1.6, h: 3.6, sill: 0.1, hood: flat }
+        - { from: 9, to: 21.2, kind: rect, bays: 1, w: 1.4, h: 3, sill: 2.6, cornice: 0.5 }
+    - type: facade
+      name: "east end"
+      snap: false
+      from: { lat: 50.078167, lon: 14.451091 }
+      to: { lat: 50.077912, lon: 14.451126 }
+      faces_deg: { value: 85, measured: ipr }
+      eave_m: { value: 14.2, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 28.4, measured: ipr }, height_m: { value: 1.9, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9.6, kind: studs, wall: "#5C4A46" }
+        - { from: 0, to: 5.4, kind: rect, bays: 5, w: 1.3, h: 2.6, sill: 1.6, span: [0.06, 0.94], frame: "#E9E4D8" }
+        - { from: 5.4, to: 9.6, kind: rect, bays: 5, w: 1.2, h: 1.9, sill: 1, span: [0.06, 0.94] }
+        - { from: 9.6, to: 14.2, kind: rect, bays: 6, w: 0.8, h: 0.6, sill: 0.8, cornice: 0.5 }
+    - type: facade
+      name: "north side of the east end"
+      snap: false
+      from: { lat: 50.078162, lon: 14.450974 }
+      to: { lat: 50.078167, lon: 14.451091 }
+      faces_deg: { value: 356, measured: ipr }
+      eave_m: { value: 14.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9.6, kind: studs, wall: "#5C4A46" }
+        - { from: 9.6, to: 14.2, kind: none, cornice: 0.5 }
+    - type: facade
+      name: "south side of the east end"
+      snap: false
+      from: { lat: 50.077912, lon: 14.451126 }
+      to: { lat: 50.077906, lon: 14.451004 }
+      faces_deg: { value: 175, measured: ipr }
+      eave_m: { value: 14.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 9.6, kind: studs, wall: "#5C4A46" }
+        - { from: 9.6, to: 14.2, kind: none, cornice: 0.5 }
+    - type: facade
+      name: "tower, east side"
+      snap: false
+      from: { lat: 50.078135, lon: 14.450975 }
+      to: { lat: 50.077936, lon: 14.451 }
+      faces_deg: { value: 85, measured: ipr }
+      base_m: { value: 14.5, measured: ipr }
+      eave_m: { value: 42.2, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 22.3, measured: ipr }, height_m: { value: 1.4, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 17.6, to: 22.4, kind: none, cornice: 0.2 }
+        - { from: 22.4, to: 36.4, kind: studs, wall: "#5C4A46" }
+        - { from: 24.4, to: 34.4, kind: clock-glass, w: 7.6, glass: "#5B6B78" }
+        - { from: 36.4, to: 42.2, kind: rect, bays: 6, w: 1.4, h: 2.3, sill: 0.7, span: [0.06, 0.94], cornice: 0.6 }
+    - type: facade
+      name: "tower, west side"
+      snap: false
+      from: { lat: 50.07793, lon: 14.450896 }
+      to: { lat: 50.078131, lon: 14.450871 }
+      faces_deg: { value: 265, measured: ipr }
+      base_m: { value: 17.5, measured: ipr }
+      eave_m: { value: 42.2, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 22.3, measured: ipr }, height_m: { value: 1.4, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 17.6, to: 22.4, kind: none, cornice: 0.2 }
+        - { from: 22.4, to: 36.4, kind: studs, wall: "#5C4A46" }
+        - { from: 24.4, to: 34.4, kind: clock-glass, w: 7.6, glass: "#5B6B78" }
+        - { from: 36.4, to: 42.2, kind: rect, bays: 6, w: 1.4, h: 2.3, sill: 0.7, span: [0.06, 0.94], cornice: 0.6 }
+    - type: facade
+      name: "tower, north end"
+      snap: false
+      from: { lat: 50.078131, lon: 14.450871 }
+      to: { lat: 50.078135, lon: 14.450975 }
+      faces_deg: { value: 356, measured: ipr }
+      base_m: { value: 21.2, measured: ipr }
+      eave_m: { value: 42.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 21.2, to: 36.4, kind: studs, wall: "#5C4A46" }
+        - { from: 36.4, to: 42.2, kind: rect, bays: 1, w: 1.4, h: 2.3, sill: 0.7, cornice: 0.6 }
+    - type: facade
+      name: "tower, south end"
+      snap: false
+      from: { lat: 50.077936, lon: 14.451 }
+      to: { lat: 50.07793, lon: 14.450896 }
+      faces_deg: { value: 175, measured: ipr }
+      base_m: { value: 21.2, measured: ipr }
+      eave_m: { value: 42.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 21.2, to: 36.4, kind: studs, wall: "#5C4A46" }
+        - { from: 36.4, to: 42.2, kind: rect, bays: 1, w: 1.4, h: 2.3, sill: 0.7, cornice: 0.6 }
+    - name: "cross"
+      lat: 50.078032
+      lon: 14.450936
+      plan: circle
+      plan_w_m: { value: 0.4, estimate: true }
+      bottom_m: { value: 46.6, measured: ipr }
+      body_top_m: { value: 47.4, estimate: true }
+      roof: pyramid
+      roof_top_m: { value: 50.6, estimate: true }
+      finial: cross
+      openings_style: none
+      snap: false
+      colours: { wall: "#4E5652", roof: "#4E5652", estimate: true }
+  colours: { wall: "#E9E4D8", roof: "#8C9A92", trim: "#F1EDE3", estimate: true }  # clinker brick with light stone (Plečnik)
   materials: { wall: plaster, roof: copper }
   window: rect
   sources:
     - { url: "https://www.openstreetmap.org/way/28553161", title: "OpenStreetMap church outline and building:part outlines (Overpass query 2026-12-01)", accessed: 2026-12-01 }
     - { url: "https://www.prague.eu/cs/objekt/mista/459/kostel-nejsvetejsiho-srdce-pane", title: "Prague.eu (official city portal): glazed clock dials 7.6 m across, the largest in the Czech Republic", accessed: 2026-12-01 }
     - { url: "https://ct24.ceskatelevize.cz/regiony/1007531-plecnikuv-kostel-na-namesti-jiriho-z-podebrad-v-praze-miri-do-unesco", title: "CT24: tower 42 m with a small copper dome and a cross; parish priest gives the clock as nearly 7.5 m", accessed: 2026-12-01 }
-  verified: 2026-12-01
+  verified: 2026-12-23
   confidence: medium
-  note: "Tower slab: OSM part 455314023 (22.5 x 10.0 m, to 33) with an upper block (way 481767607, 20.9 x 8.3 m, 33 to 42, nearly flat 1 m gabled roof), top 42 matching the 42 m given by CT24. Pylons (ways 481767602/3, 1.5 m, 20 to 38 incl. a 13 m pyramid) and the central onion (way 455314024, 42 to 50) plus the cross to 52 are OSM parts. Clock diameter: city portal 7.6 m, the parish priest says almost 7.5. Clock centre height 32 m is an ESTIMATE (no source). The tower is at the east end facing the square (azimuth estimated axis-aligned). Colours: OSM tags #381b05 (dark brown), #fff4f0 (nave) and #7ed98c (roof) are mixed with a guess for the brick-pattern front."
+  note: "Rebuilt on 2026-12-23: walls, roofs, the slab tower (42.2-43.6 m), the pylons and the ball (46.8 m) are the IPR 3D model's. The brick field below and the white band above, the light stones in the brick, windows and doors are estimates read off reference photos; the clock's 7.6 m is published. The cross is an estimate."
 
 - id: st-francis-crusaders
   name: { cs: "Kostel svatého Františka z Assisi", en: "Church of St Francis of Assisi (Knights of the Cross)" }
@@ -592,6 +805,8 @@
   location: { lat: 50.08646, lon: 14.41430, osm: "way/28552795", wikidata: "Q1165856" }
   height_m: { value: 43, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
     - name: "dome"
       role: skip  # kept as the IPR 3D model's own dome (measured, about twice the model's width): a smaller model dome inside it showed two cupolas (2026-12-02)
       lat: 50.08642
@@ -645,6 +860,9 @@
   location: { lat: 50.07228, lon: 14.41858, osm: "way/28518986", wikidata: "Q455175" }
   height_m: { value: 23, measured: osm }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "church"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "north tower"
       lat: 50.07233
       lon: 14.41838

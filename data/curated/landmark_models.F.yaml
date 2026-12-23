@@ -10,29 +10,52 @@
   name: { cs: "Staronová synagoga", en: "Old New Synagogue" }
   kind: synagogue
   location: { lat: 50.09007, lon: 14.41860, osm: "way/27376006", wikidata: "Q443107" }
-  height_m: { value: 16, estimate: true, note: "no published height; top of the brick gable estimated from the 20 m long, about 10 m wide hall" }
+  height_m: { value: 20.6, estimate: true, note: "ridge 19.2 m in the IPR model; the gables' tops stand a little over it" }
   parts:
-    - name: "north brick gable front"
-      type: facade
-      from: { lat: 50.090148, lon: 14.418470 }
-      to: { lat: 50.090165, lon: 14.418667 }
-      faces_deg: { value: 355, measured: osm, note: "normal of the north end wall (wall bearing 85 deg); the hall ridge runs north-south" }
-      base_m: { value: 0, estimate: true }
-      eave_m: { value: 9, estimate: true }
-      storeys: { value: 1, estimate: true }
-      bays: { value: 3, estimate: true, note: "narrow pointed windows and buttresses; count not verified" }
-      ground: plain
-      gable: { shape: stepped, width_m: { value: 10, estimate: true }, height_m: { value: 7, estimate: true }, steps: { value: 7, estimate: true, note: "step count per side not published" } }
-  colours: { wall: "#B08E72", roof: "#8A8A86", trim: "#D8C9A8", estimate: true }
-  materials: { wall: brick, roof: tile }
+    - type: body  # the synagogue's own measured walls and roofs, drawn by the model
+      name: "hall and annexes"
+    - type: facade
+      name: "west brick gable"
+      snap: false
+      from: { lat: 50.090114, lon: 14.418495 }
+      to: { lat: 50.090009, lon: 14.4185 }
+      faces_deg: { value: 268, measured: ipr }
+      base_m: { value: 3.9, measured: ipr }
+      eave_m: { value: 8, measured: ipr }
+      gable: { shape: stepped, width_m: { value: 11.6, measured: ipr }, height_m: { value: 12.6, estimate: true }, steps: { value: 6, estimate: true }, ribs: { value: 9, estimate: true }, wall: "#7A4E3C" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 3.9, to: 8, kind: lancet, bays: 2, w: 1, h: 2.7, sill: 0.4, span: [0.2, 0.8], cornice: 0.3 }
+    - type: facade
+      name: "east brick gable"
+      snap: false
+      from: { lat: 50.090025, lon: 14.418731 }
+      to: { lat: 50.090129, lon: 14.418703 }
+      faces_deg: { value: 80, measured: ipr }
+      base_m: { value: 3.9, measured: ipr }
+      eave_m: { value: 8, measured: ipr }
+      gable: { shape: stepped, width_m: { value: 11.6, measured: ipr }, height_m: { value: 12.6, estimate: true }, steps: { value: 6, estimate: true }, ribs: { value: 9, estimate: true }, wall: "#7A4E3C" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 3.9, to: 8, kind: lancet, bays: 2, w: 1, h: 2.7, sill: 0.4, span: [0.2, 0.8], cornice: 0.3 }
+    - type: fronts
+      name: "annexe walls"
+      eave_m: { value: 2.9, measured: ipr }
+      bay_m: { value: 3.6, estimate: true }
+      min_len_m: { value: 3, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 2.8, kind: rect, w: 0.7, h: 0.8, sill: 1.2, cornice: 0.15 }
+  colours: { wall: "#CDB487", roof: "#A06A52", trim: "#B79B6E", estimate: true }
+  materials: { wall: plaster, roof: tile }
   window: lancet
   sources:
     - { url: "https://www.openstreetmap.org/way/27376006", title: "OpenStreetMap way 27376006 (outline, built 1270)", accessed: 2026-12-01 }
     - { url: "https://cs.wikipedia.org/wiki/Staronová_synagoga", title: "cs.wikipedia Staronová synagoga (two Gothic brick gables, buttresses, twelve pointed windows; numbers only)", accessed: 2026-12-01 }
     - { url: "https://pamatkovykatalog.cz/staronova-synagoga-23331470", title: "Památkový katalog NPÚ (heritage record)", accessed: 2026-12-01 }
-  verified: 2026-12-01
-  confidence: low
-  note: "Only the north gable end is modelled. Which short OSM edge is the north gable wall is read from the outline (annexes touch it), so from/to are +-2 m. Outline spans about 22 x 20 m including annexes; the hall is narrower. Height, eave and gable numbers are estimates; no height was found in a free source."
+  verified: 2026-12-23
+  confidence: medium
+  note: "Rebuilt on 2026-12-23: the gable of 2026-12-01 stood on the wall of the low annexe instead of the hall. Hall, annexes, eaves (8 m) and ridge (19.2 m) are the IPR 3D model's; the hall's ridge runs west-east and both ends carry a stepped brick gable. Steps, ribs, windows and colours are estimates read off reference photos."
 
 - id: spanish-synagogue
   name: { cs: "Španělská synagoga", en: "Spanish Synagogue" }
@@ -40,6 +63,9 @@
   location: { lat: 50.09036, lon: 14.42083, osm: "way/28517451", wikidata: "Q990003" }
   height_m: { value: 22, estimate: true, note: "top of the central dome, no published figure" }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "synagogue"
+      colours: { roof: "#6E8B7A", estimate: true }
     - name: "west street front"
       type: facade
       from: { lat: 50.090235, lon: 14.420744 }
@@ -63,6 +89,14 @@
       body_top_m: { value: 16, estimate: true }
       roof: dome
       roof_top_m: { value: 22, estimate: true }
+    - type: fronts
+      name: "side walls"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11, kind: arch, w: 1.4, h: 5, sill: 3, order: pilaster, shaft: 0.3, cornice: 0.5 }
   colours: { wall: "#C9A96E", roof: "#6E8B7A", trim: "#E8D9A8", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -79,6 +113,9 @@
   location: { lat: 50.08478, lon: 14.43215, osm: "way/30094075", wikidata: "Q942102" }
   height_m: { value: 20, estimate: true, note: "top of the gable with the tablets; no published figure" }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "synagogue"
+      colours: { roof: "#7C7F83", estimate: true }
     - name: "Jeruzalémská street front"
       type: facade
       from: { lat: 50.0849876, lon: 14.4323242 }
@@ -113,6 +150,14 @@
       body_top_m: { value: 15, estimate: true }
       roof: pyramid
       roof_top_m: { value: 18, estimate: true }
+    - type: fronts
+      name: "side walls"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11, kind: arch, w: 1.4, h: 5, sill: 3, order: pilaster, shaft: 0.3, cornice: 0.5 }
   colours: { wall: "#C98B6B", roof: "#7C7F83", trim: "#E4D7B8", estimate: true }
   materials: { wall: plaster, roof: sheet }
   window: arched
@@ -129,6 +174,9 @@
   location: { lat: 50.08881, lon: 14.41885, osm: "way/28518987", wikidata: "Q517766" }
   height_m: { value: 17, estimate: true, note: "no published height" }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "synagogue"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "Maiselova street front"
       type: facade
       from: { lat: 50.088702, lon: 14.418707 }
@@ -140,6 +188,14 @@
       bays: { value: 5, estimate: true }
       ground: plain
       gable: { shape: triangle, width_m: { value: 9, estimate: true }, height_m: { value: 5, estimate: true }, steps: { value: 0, estimate: true } }
+    - type: fronts
+      name: "side walls"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11, kind: arch, w: 1.4, h: 5, sill: 3, order: pilaster, shaft: 0.3, cornice: 0.5 }
   colours: { wall: "#D9CDB0", roof: "#6F7377", trim: "#EFE6CF", estimate: true }
   materials: { wall: plaster, roof: slate }
   window: lancet
@@ -156,6 +212,9 @@
   location: { lat: 50.08925, lon: 14.41700, osm: "way/179183380", wikidata: "Q599211" }
   height_m: { value: 14, estimate: true, note: "no published height" }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "synagogue"
+      colours: { roof: "#A06A52", estimate: true }
     - name: "west front on U Staré školy"
       type: facade
       from: { lat: 50.089156, lon: 14.416871 }
@@ -167,6 +226,14 @@
       bays: { value: 4, estimate: true }
       ground: plain
       gable: { shape: curved, width_m: { value: 10, estimate: true }, height_m: { value: 4, estimate: true }, steps: { value: 0, estimate: true } }
+    - type: fronts
+      name: "side walls"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11, kind: arch, w: 1.4, h: 5, sill: 3, order: pilaster, shaft: 0.3, cornice: 0.5 }
   colours: { wall: "#D8CBA9", roof: "#8C5A45", trim: "#EDE3C8", estimate: true }
   materials: { wall: plaster, roof: tile }
   window: arched
@@ -182,17 +249,17 @@
   location: { lat: 50.08989, lon: 14.41723, osm: "way/27376005", wikidata: "Q898588" }
   height_m: { value: 14, estimate: true, note: "no published height" }
   parts:
-    - name: "north front on U Starého hřbitova"
-      type: facade
-      from: { lat: 50.089963, lon: 14.417046 }
-      to: { lat: 50.089963, lon: 14.417427 }
-      faces_deg: { value: 0, measured: osm, note: "normal of the 27 m north wall (wall bearing 90 deg); front side not verified" }
-      base_m: { value: 0, estimate: true }
-      eave_m: { value: 10, estimate: true }
-      storeys: { value: 2, source: 0, note: "OSM building:levels 2" }
-      bays: { value: 5, estimate: true }
-      ground: plain
-      gable: { shape: curved, width_m: { value: 10, estimate: true }, height_m: { value: 4, estimate: true }, steps: { value: 0, estimate: true } }
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "synagogue"
+      colours: { roof: "#A06A52", estimate: true }
+    - type: fronts
+      name: "side walls"
+      eave_m: { value: 11, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 11, kind: arch, w: 1.4, h: 5, sill: 3, order: pilaster, shaft: 0.3, cornice: 0.5 }
   colours: { wall: "#E0D2B0", roof: "#8C5A45", trim: "#F1E8D0", estimate: true }
   materials: { wall: plaster, roof: tile }
   window: arched
@@ -203,54 +270,96 @@
   note: "Outline about 29 x 16 m. Heights, bays and gable form are estimates. The building is closed for reconstruction until 2028 per the OSM opening_hours tag."
 
 - id: new-town-hall
-  name: { cs: "Novoměstská radnice (věž a průčelí)", en: "New Town Hall tower and Karlovo náměstí front" }
+  name: { cs: "Novoměstská radnice", en: "New Town Hall" }
   kind: town-hall-tower
-  location: { lat: 50.07815, lon: 14.42131, osm: "relation/76777", wikidata: "Q1981883" }
+  location: { lat: 50.07822, lon: 14.42107, osm: "relation/76777", wikidata: "Q1981883" }  # the hall
   height_m: { value: 69, source: 0 }
   parts:
-    - name: "south-east corner tower"
-      type: tower
-      lat: 50.07815
-      lon: 14.42131
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "hall and wings"
+      colours: { roof: "#A85F47", estimate: true }
+    - name: "corner tower"
+      lat: 50.078157
+      lon: 14.421305
       plan: square
-      plan_w_m: { value: 8, estimate: true, note: "not published; tower sits in the south-east corner of the outline" }
-      plan_d_m: { value: 8, estimate: true }
-      azimuth_deg: { value: 175, estimate: true }
-      body_top_m: { value: 52, estimate: true }
-      gallery_m: { value: 50, estimate: true, note: "gallery reached by 221 steps; height not published" }
-      roof: helmet
-      roof_top_m: { value: 69, source: 0 }
-      openings_style: plain
-    - name: "Karlovo náměstí front (south wing)"
-      type: facade
-      from: { lat: 50.078143, lon: 14.420923 }
-      to: { lat: 50.078159, lon: 14.421231 }
-      faces_deg: { value: 175, measured: osm, note: "normal of the south wall (wall bearing 85 deg)" }
-      base_m: { value: 0, estimate: true }
-      eave_m: { value: 13, estimate: true }
-      storeys: { value: 3, estimate: true }
-      bays: { value: 6, estimate: true }
-      ground: plain
-      gable: { shape: curved, width_m: { value: 8, estimate: true }, height_m: { value: 5, estimate: true }, steps: { value: 0, estimate: true }, note: "source 0 mentions high Renaissance gables; shape not given" }
+      plan_w_m: { value: 11.8, measured: ipr }
+      plan_d_m: { value: 11.3, measured: ipr }
+      azimuth_deg: { value: 183, measured: ipr }
+      body_top_m: { value: 44.9, measured: ipr }
+      roof: wedge
+      roof_top_m: { value: 56.6, measured: ipr }
+      gallery_m: { value: 45.4, measured: ipr }
+      gallery_w_m: { value: 13, estimate: true }
+      gallery_d_m: { value: 13, estimate: true }
+      turrets: { count: 4, bottom_m: { value: 43, estimate: true }, top_m: { value: 53, estimate: true }, diameter_m: { value: 1.9, estimate: true } }
+      colours: { wall: "#B7A88C", roof: "#454A4E", trim: "#4A443C", estimate: true }  # sandstone blocks, dark gallery
+      materials: { wall: sandstone, roof: slate }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: rect, w: 0.9, h: 1.4, sill: 3.6, every: 2, cornice: 0.3 }
+        - { from: 6, to: 20, kind: rect, w: 0.9, h: 1.5, sill: 9, every: 2, cornice: 0.35 }
+        - { from: 20, to: 33, kind: rect, w: 1, h: 1.6, sill: 5, every: 2, cornice: 0.4 }
+        - { from: 33, to: 44.9, kind: lancet, bays: 1, w: 2.1, h: 6, sill: 1.8, glass: "#2B2622", panes: [2, 1], cornice: 0.6 }
+    - name: "lantern"
+      lat: 50.078157
+      lon: 14.421305
+      plan: octagon
+      plan_w_m: { value: 2.6, estimate: true }
+      plan_d_m: { value: 2.6, estimate: true }
+      bottom_m: { value: 55, estimate: true }
+      body_top_m: { value: 60.5, estimate: true }
+      roof: onion
+      roof_top_m: { value: 71.8, source: 0 }
+      snap: false
+      materials: { wall: metal, roof: metal }
+      finial: ball
+      colours: { wall: "#3F4448", roof: "#3F4448", trim: "#8C7A45", estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 57, to: 60.3, kind: arch, w: 0.7, h: 2.3, sill: 0.4 }
+    - type: facade
+      name: "gabled front to the square"
+      from: { lat: 50.07814, lon: 14.420923 }
+      to: { lat: 50.078156, lon: 14.421222 }
+      faces_deg: { value: 175, measured: ipr }
+      eave_m: { value: 18, measured: ipr }
+      gable: { shape: stepped, width_m: { value: 7.1, estimate: true }, height_m: { value: 10.6, estimate: true }, steps: 7, at: [0.167, 0.5, 0.833], tracery: 1.5, wall: "#EFEADF" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: rect, bays: 2, w: 2.3, h: 2.6, sill: 2.1, panes: [4, 2], frame: "#B9A988", span: [0, 0.38] }
+        - { from: 0, to: 6, kind: arch, bays: 1, w: 2.2, h: 4, sill: 0.2, panes: [2, 4], glass: "#6B3B33", frame: "#B9A988", span: [0.4, 0.58] }
+        - { from: 0, to: 6, kind: rect, bays: 2, w: 1.8, h: 2.6, sill: 2.1, panes: [2, 2], frame: "#B9A988", span: [0.6, 1] }
+        - { from: 6, to: 13.8, kind: rect, bays: 4, w: 2.6, h: 3.8, sill: 1.5, panes: [4, 2], frame: "#B9A988", hood: flat, cornice: 0.2 }
+        - { from: 13.8, to: 18, kind: rect, bays: 8, w: 0.95, h: 1.2, sill: 0.8, cornice: 0.2 }
+    - type: facade
+      name: "west gable end"
+      from: { lat: 50.078272, lon: 14.420886 }
+      to: { lat: 50.07814, lon: 14.420923 }
+      faces_deg: { value: 260, measured: ipr }
+      eave_m: { value: 18, measured: ipr }
+      gable: { shape: stepped, width_m: { value: 14.4, estimate: true }, height_m: { value: 14, estimate: true }, steps: 11, tracery: 1.6, wall: "#EFEADF" }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 18, kind: none }
     - type: fronts
-      name: "palace walls"
+      name: "wings"
       eave_m: { value: 16, estimate: true }
-      bay_m: { value: 4.1, estimate: true }
+      bay_m: { value: 3.6, estimate: true }
       stretch: true
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
-        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
-        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
-  colours: { wall: "#D8C7A0", roof: "#7A5C4A", trim: "#EADFC2", estimate: true }
-  materials: { wall: plaster, roof: tile }
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, cornice: 0.3 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 2.6, sill: 1.3, frame: "#B9A988", cornice: 0.2 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, frame: "#B9A988", cornice: 0.6 }
+  colours: { wall: "#EFEADF", roof: "#A85F47", trim: "#DDD5C2", estimate: true }  # white plaster, stone frames
+  materials: { wall: plaster, roof: roof_tiles }
   window: rect
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Novoměstská_radnice", title: "cs.wikipedia Novoměstská radnice (tower 69 m at the south-east corner, 221 steps, Renaissance gables; numbers only)", accessed: 2026-12-01 }
     - { url: "https://www.openstreetmap.org/relation/76777", title: "OpenStreetMap relation 76777 (outline) and ticket node 6734411585", accessed: 2026-12-01 }
-  verified: 2026-12-01
-  confidence: low
-  note: "Only the 69 m height is sourced. Tower centre is read from the OSM ticket-office node near the south-east corner, plan and stage heights are estimates. Facade ends are two OSM outline nodes on the south wall; bays, storeys, gable form are estimates."
+  verified: 2026-12-23
+  confidence: medium
+  note: "Rebuilt on 2026-12-23: walls, roofs, tower plan (11.8 x 11.3 m) and tower eaves are the IPR 3D model's; the sourced 69 m count from the tower's foot, 2.8 m over the lowest ground of the building, so the point stands at 71.8 m here. Gables, windows, lantern, corner turrets and colours are estimates read off reference photos."
 
 - id: old-town-water-tower
   name: { cs: "Staroměstská vodárenská věž", en: "Old Town Water Tower" }
@@ -377,13 +486,29 @@
   parts:
     - name: "column on plinth"
       type: statue
-      form: column
+      form: composed
       plinth_w_m: { value: 7.4, measured: osm, note: "outline of the base, about 7.4 x 7.7 m" }
       plinth_d_m: { value: 7.7, measured: osm }
       plinth_h_m: { value: 3, estimate: true }
       figure_h_m: { value: 13, estimate: true, note: "shaft plus statue above the base; original shaft about 6 m, gilded Virgin about 2 m" }
       azimuth_deg: { value: 342, measured: osm, note: "base sides run at 72 and 342 deg" }
-  colours: { wall: "#C9BFA8", roof: "#C9BFA8", trim: "#C9A24A", estimate: true }
+      pieces_estimate: true  # masses and places read off reference photos; own plain shapes
+      pieces:  # metres: u across the front, v towards it, y above the ground
+        - { kind: steps, w: 7.4, d: 7.7, h: 0.72, n: 4, tread: 0.36 }
+        - { kind: balustrade, y: 0.72, w: 4.1, d: 4.4, h: 0.95 }
+        - { kind: block, y: 0.72, w: 2.1, d: 2.1, h: 3.3 }
+        - { kind: grille, y: 1.75, w: 1.15, d: 2.1, h: 1.45 }
+        - { kind: pedestal, u: 1.05, v: 1.05, y: 0.72, w: 0.95, h: 3.4 }
+        - { kind: pedestal, u: -1.05, v: 1.05, y: 0.72, w: 0.95, h: 3.4 }
+        - { kind: pedestal, u: 1.05, v: -1.05, y: 0.72, w: 0.95, h: 3.4 }
+        - { kind: pedestal, u: -1.05, v: -1.05, y: 0.72, w: 0.95, h: 3.4 }
+        - { kind: block, y: 4.02, w: 2.5, d: 2.5, h: 0.3 }
+        - { kind: pedestal, y: 4.3, w: 1.45, h: 2.5 }
+        - { kind: column, y: 6.8, w: 0.78, h: 6.8 }
+        - { kind: mound, y: 13.6, w: 0.75, d: 0.7, h: 0.3 }
+        - { kind: figure, y: 13.75, h: 2, train: 0.1 }
+        - { kind: halo, y: 15.65, w: 0.62 }
+  colours: { wall: "#D9CDB2", roof: "#D9CDB2", trim: "#C9A24A", estimate: true }
   materials: { wall: sandstone }
   window: rect
   sources:
@@ -391,7 +516,7 @@
     - { url: "https://www.openstreetmap.org/way/815041625", title: "OpenStreetMap way 815041625 (outline; its wikidata tag is Q378455)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: medium
-  note: "Stylised column, not a reproduction. Wikidata Q98398922 from cs.wikipedia, the OSM tag says Q378455 (probably the original column). Plinth height and statue size are estimates."
+  note: "Stylised column, not a reproduction; composed on 2026-12-23 after reference photos (steps, balustrade with balls, four corner piers round a barred opening, panelled pedestal, column with a leafed capital, figure with a halo). Wikidata Q98398922 from cs.wikipedia, the OSM tag says Q378455 (probably the original column). Plinth height and statue size are estimates."
 
 - id: st-wenceslas-monument
   name: { cs: "Pomník svatého Václava", en: "Saint Wenceslas Monument" }
@@ -401,12 +526,26 @@
   parts:
     - name: "equestrian group on plinth"
       type: statue
-      form: equestrian
+      form: composed
       plinth_w_m: { value: 6.8, measured: osm }
       plinth_d_m: { value: 11.1, measured: osm, note: "long axis along bearing 138/318 deg" }
       plinth_h_m: { value: 2.7, estimate: true }
       figure_h_m: { value: 4.5, estimate: true, note: "derived so that plinth + figure matches the 7.2 m total" }
       azimuth_deg: { value: 318, source: 0, note: "front faces north-west, down the square; bearing refined from the OSM outline axis" }
+      pieces_estimate: true  # masses and places read off reference photos; own plain shapes
+      pieces:  # metres: u across the front, v towards it, y above the ground
+        - { kind: steps, w: 6.8, d: 11.1, h: 0.45, n: 3, tread: 0.4 }
+        - { kind: block, y: 0.45, w: 4.4, d: 7, h: 0.55 }
+        - { kind: pedestal, y: 1, w: 2.1, d: 4.6, h: 2.6 }
+        - { kind: horse, of: bronze, y: 3.6, h: 4.2 }
+        - { kind: pedestal, u: 1.9, v: 3.1, y: 0.45, w: 0.85, h: 1.15 }
+        - { kind: pedestal, u: -1.9, v: 3.1, y: 0.45, w: 0.85, h: 1.15 }
+        - { kind: pedestal, u: 1.9, v: -3.1, y: 0.45, w: 0.85, h: 1.15 }
+        - { kind: pedestal, u: -1.9, v: -3.1, y: 0.45, w: 0.85, h: 1.15 }
+        - { kind: figure, of: bronze, u: 1.9, v: 3.1, y: 1.6, h: 2.3 }
+        - { kind: figure, of: bronze, u: -1.9, v: 3.1, y: 1.6, h: 2.3 }
+        - { kind: figure, of: bronze, u: 1.9, v: -3.1, y: 1.6, h: 2.3, turn: 180 }
+        - { kind: figure, of: bronze, u: -1.9, v: -3.1, y: 1.6, h: 2.3, turn: 180 }
   colours: { wall: "#8E8C86", roof: "#5E6B55", trim: "#7A7873", estimate: true }
   materials: { wall: granite, roof: bronze }
   window: rect
@@ -415,31 +554,49 @@
     - { url: "https://www.openstreetmap.org/way/172997075", title: "OpenStreetMap way 172997075 (plinth outline 11.1 x 6.8 m)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: low
-  note: "Plinth footprint measured from OSM. The split between plinth and horse and rider is an estimate because the 7.2 m figure is ambiguous. Stylised, not a reproduction."
+  note: "Plinth footprint measured from OSM. The split between plinth and horse and rider is an estimate because the 7.2 m figure is ambiguous. Composed on 2026-12-23: the rider on a tall pedestal with four robed saints at its corners (the group is described in source 0). Stylised, not a reproduction."
 
 - id: jan-hus-memorial
   name: { cs: "Pomník mistra Jana Husa", en: "Jan Hus Memorial" }
   kind: monument
   location: { lat: 50.08772, lon: 14.42114, osm: "way/176442801", wikidata: "Q3499497" }
-  height_m: { value: 6, estimate: true, note: "OSM height tag is 4; plinth plus figure estimated" }
+  height_m: { value: 7.5, estimate: true, note: "OSM height tag is 4; plinth plus figure estimated" }
   parts:
     - name: "group on elliptical plinth"
       type: statue
-      form: group
+      form: composed
       plinth_w_m: { value: 20, measured: osm, note: "outline east-west about 21.5 m, north-south 18 m, rounded; simplified" }
       plinth_d_m: { value: 17, measured: osm }
       plinth_h_m: { value: 2, estimate: true }
       figure_h_m: { value: 4, estimate: true, note: "OSM height tag 4" }
-      azimuth_deg: { value: 95, estimate: true, note: "central figure faces the Týn church, to the east (source 0)" }
-  colours: { wall: "#7A6B4E", roof: "#7A6B4E", trim: "#8E8C86", estimate: true }
-  materials: { wall: bronze }
+      azimuth_deg: { value: 165, estimate: true, note: "front of the plinth to the open square in the south (reference photos); the central figure is turned towards the Týn church, to the east (source 0)" }
+      pieces_estimate: true  # masses and places read off reference photos; own plain shapes
+      pieces:  # metres: u across the front, v towards it, y above the ground
+        - { kind: steps, w: 20, d: 17, h: 0.75, n: 5, tread: 0.7, round: true }
+        - { kind: drum, u: 1.2, v: 0.6, y: 0.7, w: 8.4, d: 7, h: 2.25 }
+        - { kind: drum, u: -2.4, v: -1, y: 0.7, w: 8.6, d: 6.2, h: 1.8 }
+        - { kind: mound, of: bronze, u: 1, v: 0.4, y: 2.9, w: 6.2, d: 4.4, h: 0.75 }
+        - { kind: figure, of: bronze, u: 0.4, v: 0.5, y: 3.2, h: 4.3, train: 0.32, turn: -35 }
+        - { kind: mound, of: bronze, u: 3.1, v: 0.1, y: 2.9, w: 3.2, d: 3, h: 1.3 }
+        - { kind: seated, of: bronze, u: 2.7, v: 0.9, y: 3.2, h: 1.7, turn: 30 }
+        - { kind: seated, of: bronze, u: 3.3, v: -0.7, y: 3.2, h: 1.6, turn: 150 }
+        - { kind: lying, of: bronze, u: 2.2, v: 2.1, y: 2.95, h: 2, turn: 160 }
+        - { kind: mound, of: bronze, u: -3, v: -1, y: 2.45, w: 6.4, d: 4.2, h: 0.9 }
+        - { kind: figure, of: bronze, u: -3.9, v: -0.7, y: 2.7, h: 2.9, turn: -20 }
+        - { kind: figure, of: bronze, u: -4.5, v: -1.5, y: 2.7, h: 2.6, turn: -60 }
+        - { kind: figure, of: bronze, u: -3.1, v: -1.7, y: 2.7, h: 2.7, turn: 160 }
+        - { kind: figure, of: bronze, u: -2.3, v: -1.3, y: 2.7, h: 2.3, turn: 20 }
+        - { kind: slab, of: bronze, u: -2.9, v: 0.5, y: 2.6, w: 1.5, d: 0.35, h: 2.3, lean: 0.9, turn: -15 }
+        - { kind: lying, of: bronze, u: -5.1, v: 0.4, y: 2.5, h: 1.9, turn: 200 }
+  colours: { wall: "#8A8378", roof: "#55645A", trim: "#8E8C86", estimate: true }
+  materials: { wall: granite, roof: bronze }
   window: rect
   sources:
     - { url: "https://cs.wikipedia.org/wiki/Pomník_mistra_Jana_Husa", title: "cs.wikipedia Pomník mistra Jana Husa (group, elliptical granite plinth, Hus faces Týn church)", accessed: 2026-12-01 }
     - { url: "https://www.openstreetmap.org/way/176442801", title: "OpenStreetMap way 176442801 (outline, height 4)", accessed: 2026-12-01 }
   verified: 2026-12-01
   confidence: low
-  note: "No height or plinth dimensions in free sources; only the outline is measured and may include steps. Stylised mass, never a reproduction of the artwork."
+  note: "No height or plinth dimensions in free sources; only the outline is measured and may include steps. Composed on 2026-12-23 after reference photos (stepped round base, two overlapping curved plinths, the tall robed figure, a low group beside it and a standing group behind a leaning slab). Stylised masses, never a reproduction of the artwork."
 
 - id: castle-obelisk
   name: { cs: "Obelisk na III. nádvoří Pražského hradu", en: "Obelisk in the Third Courtyard of Prague Castle" }
@@ -500,3 +657,167 @@
   verified: 2026-12-07
   confidence: low
   note: "Free sources give only: 25 m total including pendulum, 7 t, 60 deg swing, 2 t counterweight on a balance lever, drive in a three-sided pyramid, red (repainted green in 2016, then red again). No source gives arm length, taper, bob, housing size, or plinth size/height, so those are estimates (the sliding bob is an assumption from the standard metronome form). The metronome moves again since Aug 2025. Position is the Wikidata point, on the terrace relation named Bývalý Stalinův pomník."
+
+- id: law-faculty
+  name: { cs: "Právnická fakulta Univerzity Karlovy", en: "Charles University Faculty of Law" }
+  kind: palace
+  location: { lat: 50.091438, lon: 14.417008, osm: "relation/67239", wikidata: "Q12047389" }
+  height_m: { value: 35.6, measured: ipr }
+  parts:
+    - type: body  # the faculty's own measured walls and roofs, drawn by the model
+      name: "faculty"
+    - type: facade
+      name: "main front to the square"
+      snap: false
+      from: { lat: 50.09177, lon: 14.417371 }
+      to: { lat: 50.091616, lon: 14.417558 }
+      faces_deg: { value: 52, measured: ipr }
+      base_m: { value: 8.4, measured: ipr }
+      eave_m: { value: 22.6, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 21.8, measured: ipr }, height_m: { value: 13, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 8.4, to: 18.4, kind: rect, bays: 5, w: 2.3, h: 8.4, sill: 0.8, span: [0.12, 0.88], order: pilaster, shaft: 0.5, cornice: 0.5 }
+        - { from: 18.4, to: 22.6, kind: rect, bays: 5, w: 1.5, h: 2.2, sill: 0.9, span: [0.12, 0.88], cornice: 0.5 }
+        - { from: 24, to: 30, kind: rect, bays: 3, w: 1.1, h: 1.9, sill: 1.6, span: [0.32, 0.68] }
+    - type: facade
+      name: "portico"
+      from: { lat: 50.091836, lon: 14.417356 }
+      to: { lat: 50.091553, lon: 14.417702 }
+      faces_deg: { value: 52, measured: ipr }
+      eave_m: { value: 8.5, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.5, kind: arch, bays: 9, w: 2.7, h: 6.2, sill: 0.1, order: pilaster, shaft: 0.5, cornice: 0.6, glass: "#2B2925" }
+    - type: facade
+      name: "gable to the river, north"
+      from: { lat: 50.091485, lon: 14.417642 }
+      to: { lat: 50.091413, lon: 14.417502 }
+      faces_deg: { value: 141, measured: ipr }
+      eave_m: { value: 22.6, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 12.8, measured: ipr }, height_m: { value: 7.3, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.8, kind: rect, bays: 4, w: 1.6, h: 2.8, sill: 1, cornice: 0.35 }
+        - { from: 4.8, to: 9.2, kind: rect, bays: 4, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 9.2, to: 13.6, kind: rect, bays: 4, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 13.6, to: 18, kind: rect, bays: 4, w: 1.6, h: 2.7, sill: 0.8, order: pilaster, shaft: 0.32, cornice: 0.7 }
+        - { from: 18, to: 22.6, kind: rect, bays: 4, w: 1.5, h: 2.2, sill: 1, cornice: 0.6 }
+    - type: facade
+      name: "gable to the river, south"
+      from: { lat: 50.091085, lon: 14.416899 }
+      to: { lat: 50.091009, lon: 14.416777 }
+      faces_deg: { value: 136, measured: ipr }
+      eave_m: { value: 22.6, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 12.2, measured: ipr }, height_m: { value: 7.3, measured: ipr } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.8, kind: rect, bays: 4, w: 1.6, h: 2.8, sill: 1, cornice: 0.35 }
+        - { from: 4.8, to: 9.2, kind: rect, bays: 4, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 9.2, to: 13.6, kind: rect, bays: 4, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 13.6, to: 18, kind: rect, bays: 4, w: 1.6, h: 2.7, sill: 0.8, order: pilaster, shaft: 0.32, cornice: 0.7 }
+        - { from: 18, to: 22.6, kind: rect, bays: 4, w: 1.5, h: 2.2, sill: 1, cornice: 0.6 }
+    - type: fronts
+      name: "storeys"
+      eave_m: { value: 22.6, measured: ipr }
+      bay_m: { value: 3.5, estimate: true }
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.8, kind: rect, w: 1.6, h: 2.8, sill: 1, cornice: 0.35 }
+        - { from: 4.8, to: 9.2, kind: rect, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 9.2, to: 13.6, kind: rect, w: 1.6, h: 2.9, sill: 0.8, order: pilaster, shaft: 0.32 }
+        - { from: 13.6, to: 18, kind: rect, w: 1.6, h: 2.7, sill: 0.8, order: pilaster, shaft: 0.32, cornice: 0.7 }
+        - { from: 18, to: 22.6, kind: rect, w: 1.5, h: 2.2, sill: 1, cornice: 0.6 }
+  colours: { wall: "#C9BC9F", roof: "#A06A52", trim: "#DDD2B8", estimate: true }
+  materials: { wall: plaster, roof: tile }
+  window: rect
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/67239", title: "OpenStreetMap relation 67239 (outline, 5 levels)", accessed: 2026-12-23 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2021/01/02.pdf", title: "Staletá Praha 2021/1 (Jan Kotěra's design, finished by Ladislav Machoň)", accessed: 2026-12-23 }
+    - { url: "https://www.archiweb.cz/en/n/home/pravnicka-fakulta-uk-vydala-publikaci-o-sve-historii", title: "archiweb.cz (first occupied by students in 1931)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Walls, eaves (22.6 m), portico (8.5 m) and ridges (29-35.6 m) are the IPR 3D model's. Windows, orders and colours are estimates read off a reference photo; no lettering or arms."
+
+- id: municipal-court
+  name: { cs: "Městský soud v Praze", en: "Municipal Court in Prague" }
+  kind: palace
+  location: { lat: 50.07815, lon: 14.42041 }
+  height_m: { value: 39.9, measured: ipr }
+  parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "court buildings"
+      also: [{ lat: 50.07811, lon: 14.41994 }]  # the west half, a separate building in the IPR model
+    - name: "ridge turret"
+      lat: 50.078132
+      lon: 14.420404
+      plan: square
+      plan_w_m: { value: 3.4, estimate: true }
+      plan_d_m: { value: 3.4, estimate: true }
+      azimuth_deg: { value: 172, measured: ipr }
+      bottom_m: { value: 27, estimate: true }
+      body_top_m: { value: 33.5, estimate: true }
+      roof: bulb-lantern
+      roof_top_m: { value: 44, estimate: true }
+      snap: false
+      finial: ball
+      colours: { wall: "#33363A", roof: "#33363A", trim: "#4A4E52", estimate: true }
+    - type: facade
+      name: "right wing"
+      from: { lat: 50.078104, lon: 14.420563 }
+      to: { lat: 50.078137, lon: 14.420865 }
+      faces_deg: { value: 172, measured: ipr }
+      eave_m: { value: 18.8, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.0, kind: rect, bays: 7, w: 1.3, h: 2.4, sill: 2.4, rust: true, cornice: 0.35 }
+        - { from: 6.0, to: 12.0, kind: rect, bays: 7, w: 1.3, h: 2.5, sill: 1.7, rust: true, hood: flat }
+        - { from: 12.0, to: 18.8, kind: rect, bays: 7, w: 1.2, h: 2.4, sill: 1.6, cornice: 0.9 }
+    - type: facade
+      name: "middle block"
+      from: { lat: 50.078075, lon: 14.42025 }
+      to: { lat: 50.078104, lon: 14.420563 }
+      faces_deg: { value: 172, measured: ipr }
+      eave_m: { value: 18.8, measured: ipr }
+      gable: { shape: curved, width_m: { value: 9.5, estimate: true }, height_m: { value: 7.5, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: rect, bays: 7, w: 1.3, h: 2.4, sill: 2.4, rust: true, cornice: 0.4 }
+        - { from: 6, to: 12, kind: rect, bays: 2, w: 1.3, h: 2.6, sill: 1.6, rust: true, hood: triangle, span: [0, 0.27] }
+        - { from: 6, to: 12, kind: rect, bays: 2, w: 1.3, h: 2.6, sill: 1.6, rust: true, hood: triangle, span: [0.73, 1] }
+        - { from: 12, to: 18.8, kind: rect, bays: 2, w: 1.2, h: 2.4, sill: 1.6, cornice: 0.9, span: [0, 0.27] }
+        - { from: 12, to: 18.8, kind: rect, bays: 2, w: 1.2, h: 2.4, sill: 1.6, cornice: 0.9, span: [0.73, 1] }
+        - { from: 6, to: 7, kind: none, proud: 1.3, balustrade: true, span: [0.3, 0.7] }
+        - { from: 7, to: 17, kind: rect, bays: 3, w: 1.4, h: 6.6, sill: 1, order: column, shaft: 0.7, panes: [2, 4], span: [0.3, 0.7] }
+        - { from: 17, to: 18.8, kind: none, proud: 0.5, cornice: 0.9, span: [0.27, 0.73] }
+    - type: facade
+      name: "left wing"
+      from: { lat: 50.078048, lon: 14.419959 }
+      to: { lat: 50.078075, lon: 14.42025 }
+      faces_deg: { value: 172, measured: ipr }
+      eave_m: { value: 21.2, measured: ipr }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.8, kind: rect, bays: 7, w: 1.3, h: 2.4, sill: 2.7, rust: true, cornice: 0.35 }
+        - { from: 6.8, to: 13.5, kind: rect, bays: 7, w: 1.3, h: 2.5, sill: 1.9, rust: true, hood: flat }
+        - { from: 13.5, to: 21.2, kind: rect, bays: 7, w: 1.2, h: 2.4, sill: 1.8, cornice: 0.9 }
+    - type: fronts
+      name: "court walls"
+      eave_m: { value: 21, estimate: true }
+      bay_m: { value: 3.2, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.7, kind: rect, w: 1.3, h: 2.4, sill: 2.7, rust: true, cornice: 0.35 }
+        - { from: 6.7, to: 13.4, kind: rect, w: 1.3, h: 2.5, sill: 1.9, rust: true, hood: flat }
+        - { from: 13.4, to: 21, kind: rect, w: 1.2, h: 2.4, sill: 1.8, cornice: 0.9 }
+  colours: { wall: "#E2D09A", roof: "#8B9092", trim: "#EFE4BE", estimate: true }
+  materials: { wall: plaster, roof: slate }
+  window: rect
+  sources:
+    - { url: "https://wikiwand.com/cs/M%C4%9Bstsk%C3%BD_soud_v_Praze", title: "Městský soud v Praze: the main building in Spálená 6, former provincial criminal court", accessed: 2026-12-23 }
+    - { url: "https://download.osmand.net/wiki/Category:M%C4%9Bstsk%C3%BD_soud_v_Praze_(main_building)", title: "Wikimedia Commons category text: architect Emil von Förster, 1901-1903", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Walls, eaves and roofs are the IPR 3D model's. The turret's storeys, the gable, windows, columns and colours are estimates read off reference photos; statues, masks and coats of arms are left out."

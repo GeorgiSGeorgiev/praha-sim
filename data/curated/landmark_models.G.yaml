@@ -12,77 +12,78 @@
   name: { cs: "Praha hlavní nádraží, Fantova budova", en: "Prague main station, Fanta building" }
   kind: station
   location: { lat: 50.08320, lon: 14.43530, osm: "way/456119703" }
-  height_m: { value: 35, source: 0 }
+  height_m: { value: 43.4, measured: ipr }
   parts:
+    - type: body  # the building's own measured walls and roofs, drawn by the model
+      name: "station"
     - name: "south tower"
-      lat: 50.0831007
-      lon: 14.4350618
-      osm: "way/456119701"
-      plan: square
-      plan_w_m: { value: 7.2, measured: osm, note: "minimum rectangle of the OSM outline (the 9 m was its bounding box)" }
-      plan_d_m: { value: 7.2, measured: osm }
-      from_ground: true
-      azimuth_deg: { value: 115, measured: osm }
-      body_top_m: { value: 32, measured: osm }
+      lat: 50.083093
+      lon: 14.435077
+      plan: circle
+      plan_w_m: { value: 5.2, measured: ipr }
+      plan_d_m: { value: 5.2, measured: ipr }
+      bottom_m: { value: 27, measured: ipr }
+      azimuth_deg: { value: 295, measured: ipr }
+      body_top_m: { value: 31.6, measured: ipr }
+      stages:
+        - { plan: circle, across_m: { value: 4.6, estimate: true }, from_m: { value: 31.6, measured: ipr }, to_m: { value: 39, estimate: true } }
+        - { plan: circle, across_m: { value: 3.9, estimate: true }, from_m: { value: 39, estimate: true }, to_m: { value: 43.4, measured: ipr } }
       roof: dome
-      roof_top_m: { value: 35, source: 0 }
+      roof_top_m: { value: 42.2, estimate: true }
+      lantern_top_m: { value: 43.4, measured: ipr }
+      colours: { wall: "#CDB487", roof: "#56666B", trim: "#D9C49A", estimate: true }
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 7, kind: rect, w: 1.4, h: 2.6, sill: 2.2, rust: true, cornice: 0.35 }
-        - { from: 7, to: 19.6, kind: arch, w: 2.2, h: 6, sill: 3, order: pilaster, shaft: 0.5, cornice: 0.6 }
-        - { from: 19.6, to: 25.4, kind: clock, w: 3.4 }
-        - { from: 25.4, to: 31.4, kind: arch, w: 2.6, h: 4.2, sill: 0.8, order: column, shaft: 0.34 }
-      openings: "tall arched windows in the upper stage"
+        - { from: 27, to: 31.6, kind: rect, w: 0.55, h: 1.7, sill: 1.6, cornice: 0.7 }
+        - { from: 31.6, to: 39, kind: rect, w: 0.45, h: 2.8, sill: 1.8, cornice: 0.6 }
+      openings: "two round stages with rings of windows under a glazed dome"
     - name: "north tower"
-      lat: 50.0833442
-      lon: 14.4352433
-      osm: "way/456119702"
-      plan: square
-      plan_w_m: { value: 7.4, measured: osm }
-      plan_d_m: { value: 7.0, measured: osm }
-      from_ground: true
-      azimuth_deg: { value: 115, measured: osm }
-      body_top_m: { value: 32, measured: osm }
+      lat: 50.083339
+      lon: 14.435257
+      plan: circle
+      plan_w_m: { value: 5.2, measured: ipr }
+      plan_d_m: { value: 5.2, measured: ipr }
+      bottom_m: { value: 27, measured: ipr }
+      azimuth_deg: { value: 295, measured: ipr }
+      body_top_m: { value: 31.6, measured: ipr }
+      stages:
+        - { plan: circle, across_m: { value: 4.6, estimate: true }, from_m: { value: 31.6, measured: ipr }, to_m: { value: 39, estimate: true } }
+        - { plan: circle, across_m: { value: 3.9, estimate: true }, from_m: { value: 39, estimate: true }, to_m: { value: 43.4, measured: ipr } }
       roof: dome
-      roof_top_m: { value: 35, source: 0 }
+      roof_top_m: { value: 42.2, estimate: true }
+      lantern_top_m: { value: 43.4, measured: ipr }
+      colours: { wall: "#CDB487", roof: "#56666B", trim: "#D9C49A", estimate: true }
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 7, kind: rect, w: 1.4, h: 2.6, sill: 2.2, rust: true, cornice: 0.35 }
-        - { from: 7, to: 19.6, kind: arch, w: 2.2, h: 6, sill: 3, order: pilaster, shaft: 0.5, cornice: 0.6 }
-        - { from: 19.6, to: 25.4, kind: clock, w: 3.4 }
-        - { from: 25.4, to: 31.4, kind: arch, w: 2.6, h: 4.2, sill: 0.8, order: column, shaft: 0.34 }
-      openings: "same as the south tower"
-    - name: "central hall"
-      role: skip  # the IPR 3D model has the hall; this plain block stood on top of it (2026-12-03)
-      lat: 50.08319
-      lon: 14.43528
-      osm: "way/456119703"
-      plan: rect
-      plan_w_m: { value: 31, measured: osm, note: "distance between the tower centres, along the front" }
-      plan_d_m: { value: 25, measured: osm }
-      azimuth_deg: { value: 295, measured: osm }
-      body_top_m: { value: 20, source: 0 }
-      roof: gabled
-      roof_top_m: { value: 26, source: 0 }
-      windows: { rows: 1, per_side: 3, shape: arched }
+        - { from: 27, to: 31.6, kind: rect, w: 0.55, h: 1.7, sill: 1.6, cornice: 0.7 }
+        - { from: 31.6, to: 39, kind: rect, w: 0.45, h: 2.8, sill: 1.8, cornice: 0.6 }
+      openings: "two round stages with rings of windows under a glazed dome"
     - type: facade
-      name: "front between the towers"
-      from: { lat: 50.083080, lon: 14.435013 }
-      to: { lat: 50.083325, lon: 14.435198 }
-      faces_deg: { value: 295, measured: osm }
-      base_m: 0
-      eave_m: { value: 20, source: 0 }
-      storeys: { value: 3, estimate: true }
-      bays: { value: 5, estimate: true }
-      ground: portal
-      gable: { shape: stepped, steps: 4, width_m: { value: 20, estimate: true }, height_m: { value: 6, estimate: true } }
+      name: "front with the great window"
+      snap: false
+      from: { lat: 50.083073, lon: 14.435022 }
+      to: { lat: 50.083376, lon: 14.435236 }
+      faces_deg: { value: 295, measured: ipr }
+      eave_m: { value: 27, measured: ipr }
+      gable: { shape: triangle, width_m: { value: 13, estimate: true }, height_m: { value: 4.5, measured: ipr }, wall: "#A9583F" }
+      canopy: { width_m: { value: 20, estimate: true }, depth_m: { value: 4.2, estimate: true }, y_m: { value: 8.2, estimate: true }, round: false }
       tiers_estimate: true  # read off the building's look; own plain shapes
       tiers:
-        - { from: 0, to: 6, kind: arch, bays: 5, w: 3.2, h: 5, sill: 0.1, rust: true, cornice: 0.4, glass: "#3E4A45", frame: "#4E7A62" }
-        - { from: 5.1, to: 5.7, kind: none, span: [0.08, 0.92], proud: 3.2, wall: "#4E7A62" }
-        - { from: 6, to: 18.6, kind: none, rust: true, cornice: 0.7 }
-        - { from: 6, to: 17.8, kind: arch, span: [0.17, 0.83], bays: 1, w: 16.6, h: 10.6, sill: 0.6, proud: 0.2, glass: "#8DA7A8", frame: "#4E7A62", panes: [9, 3] }
-
+        - { from: 0, to: 8.4, kind: rect, bays: 3, w: 1.1, h: 2.4, sill: 1, rust: true, span: [0, 0.176], cornice: 0.35 }
+        - { from: 0, to: 8.4, kind: rect, bays: 3, w: 1.1, h: 2.4, sill: 1, rust: true, span: [0.824, 1], cornice: 0.35 }
+        - { from: 8.4, to: 13.4, kind: segment, bays: 1, w: 2.4, h: 3, sill: 0.9, span: [0, 0.176], cornice: 0.5, balustrade: true }
+        - { from: 13.4, to: 19.4, kind: rect, bays: 1, w: 2.6, h: 4, sill: 1.2, span: [0, 0.176] }
+        - { from: 19.4, to: 24.6, kind: clock, w: 2.8, span: [0, 0.176] }
+        - { from: 24.6, to: 27, kind: none, span: [0, 0.176], cornice: 0.7 }
+        - { from: 8.4, to: 13.4, kind: segment, bays: 1, w: 2.4, h: 3, sill: 0.9, span: [0.824, 1], cornice: 0.5, balustrade: true }
+        - { from: 13.4, to: 19.4, kind: rect, bays: 1, w: 2.6, h: 4, sill: 1.2, span: [0.824, 1] }
+        - { from: 19.4, to: 24.6, kind: clock, w: 2.8, span: [0.824, 1] }
+        - { from: 24.6, to: 27, kind: none, span: [0.824, 1], cornice: 0.7 }
+        - { from: 19.6, to: 27, kind: rect, bays: 8, w: 0.9, h: 1.7, sill: 4.6, wall: "#A9583F", span: [0.18, 0.82], order: pilaster, shaft: 0.26 }
+        - { from: 0, to: 24.6, kind: arch, bays: 1, w: 22.4, h: 15.6, sill: 9, span: [0.18, 0.82], glass: "#E2D6B8", frame: "#EFE7D2", panes: [1, 1] }
+        - { from: 0, to: 9, kind: none, span: [0.176, 0.824], cornice: 0.4, rust: true }
+        - { from: 0, to: 22, kind: arch, bays: 1, w: 16.2, h: 12, sill: 9.4, span: [0.18, 0.82], proud: 0.16, glass: "#70807C", frame: "#4E7A62", panes: [5, 1] }
+        - { from: 0, to: 7.6, kind: segment, bays: 5, w: 2.7, h: 5.4, sill: 0.1, span: [0.27, 0.73], glass: "#4A2A1C", frame: "#6B4630" }
     - type: fronts
       name: "wings"
       eave_m: { value: 13, estimate: true }
@@ -91,15 +92,15 @@
       tiers:
         - { from: 0, to: 5.6, kind: arch, w: 2.2, h: 3.8, sill: 0.8, rust: true, cornice: 0.3 }
         - { from: 5.6, to: 13, kind: segment, w: 1.8, h: 3.8, sill: 1.6, order: pilaster, shaft: 0.35, cornice: 0.7 }
-  colours: { wall: "#DFD0AC", roof: "#5E8C78", trim: "#EEE6D0", estimate: true }
+  colours: { wall: "#DFD0AC", roof: "#A06A52", trim: "#EEE6D0", estimate: true }
   materials: { wall: plaster-sandstone, roof: tile-metal }
   window: arched
   sources:
     - { url: "https://www.openstreetmap.org/way/456119703", title: "OpenStreetMap building:part ways of the station (Overpass query 2026-12-01)", accessed: 2026-12-01 }
     - { url: "https://cs.wikipedia.org/wiki/Praha_hlavn%C3%AD_n%C3%A1dra%C5%BE%C3%AD", title: "cs.wikipedia Praha hlavní nádraží (Fanta building 1901-1909, honey plaster, two sandstone towers; numbers only)", accessed: 2026-12-01 }
-  verified: 2026-12-01
-  confidence: low
-  note: "Tower heights (35, dome 3 m), hall eave 20 and ridge 26, and the part outlines are OSM building:part tags with no second source. The OSM front line (bearing 25 deg, front faces 295 deg) is inferred from the tower and hall edges; I did not verify which side faces Wilsonova. Storeys, bays and the curved gable are my estimates. The 233 m platform hall (18 m high steel arches) is not modelled: no outline or position was obtained. No Wikidata id or whole-building OSM id was found."
+  verified: 2026-12-23
+  confidence: medium
+  note: "Rebuilt on 2026-12-23: the front of 2026-12-01 ran from tower centre to tower centre and was drawn off the building's axis, so the great window sat to one side. The front now is the whole measured front wall (37 m, eaves 27 m, gable 31.5 m) and the towers stand on its ends; walls, roofs and tower heights (31.6, 43.4 m) are the IPR 3D model's. OSM's 35 m for the towers is dropped. Windows, doors, canopy, brick fields and colours are estimates read off reference photos; no sculpture is copied."
 
 - id: main-station-train-shed
   name: { cs: "Praha hlavní nádraží, nástupištní hala", en: "Prague main station, platform hall" }
@@ -523,7 +524,7 @@
       roof: hipped
       roof_top_m: { value: 9, source: 0 }
       openings_style: gate
-      passage: { width_m: { value: 3, estimate: true }, height_m: { value: 3.5, estimate: true } }
+      passage: { arch: round, width_m: { value: 3, estimate: true }, height_m: { value: 3.5, estimate: true } }
   colours: { wall: "#BDB09A", roof: "#9C6650", trim: "#A89C86", estimate: true }
   materials: { wall: sandstone, roof: tile }
   window: rect
@@ -551,7 +552,7 @@
       body_top_m: { value: 9, estimate: true }
       roof: flat
       openings_style: gate
-      passage: { width_m: { value: 4, estimate: true }, height_m: { value: 5, estimate: true } }
+      passage: { arch: round, width_m: { value: 4, estimate: true }, height_m: { value: 5, estimate: true } }
   colours: { wall: "#B8AE98", roof: "#8F8A80", trim: "#CFC6B0", estimate: true }
   materials: { wall: sandstone-stucco, roof: flat }
   window: rect

@@ -8,6 +8,7 @@
 #             three quarters, so a hollow on the rim does not pull it down) and the ground inside is raised
 #             to it, never lowered; the change fades in over feather_m from the polygon edge.
 #             level_to_rim_plane: the same, but heaps above the plane are cut down to it too.
+#             level_to_height: the ground inside is set to height_m (m Bpv); no ring or feather.
 #   ring_m:   width of the ring the plane is fitted to.
 #   feather_m: fade-in distance inside the polygon.
 
@@ -53,5 +54,25 @@
     - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK Geoportál: DMR 5G (survey 2009–2013) and the current orthophoto", accessed: 2026-12-07 }
     - { url: "https://cs.wikipedia.org/wiki/Tunelov%C3%BD_komplex_Blanka", title: "Tunelový komplex Blanka (Wikipedie): construction 2007–2015", accessed: 2026-12-07 }
   verified: 2026-12-07
+  confidence: medium
+  estimate: true
+
+- id: dem-old-town-bridge-tower-gateway
+  name: { cs: "Staroměstská mostecká věž, průjezd", en: "Old Town Bridge Tower, gateway" }
+  location: { lat: 50.08617, lon: 14.41362 }
+  polygon:
+    - [14.413508, 50.086232]
+    - [14.413745, 50.086232]
+    - [14.413745, 50.086108]
+    - [14.413508, 50.086108]
+  method: level_to_height
+  height_m: 194.0
+  why: >-
+    The terrain model has no ground points under the tower and slopes from the square (193.9 m) to the river bank
+    (190 m) through its gateway, while Charles Bridge arrives at 194.3 m in the IPR bridge model. The bridge ended
+    in a step with a railing across the gate (user 2026-12-23). In reality the roadway runs level through the tower.
+  sources:
+    - { url: "https://geoportal.cuzk.cz/", title: "ČÚZK Geoportál: DMR 5G, ground level in the square east of the tower", accessed: 2026-12-23 }
+  verified: 2026-12-23
   confidence: medium
   estimate: true

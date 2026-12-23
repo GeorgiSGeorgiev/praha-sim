@@ -1223,11 +1223,11 @@
   built: [1344, 1929]
   architect: "Matthias of Arras, Peter Parler, Josef Kranner, Josef Mocker, Kamil Hilbert"
   facade_notes: { en: "Dark, weathered grey stone with buttresses, pinnacles and flying arches, a steep roof and a Baroque tower cap with a copper-covered lantern.", cs: "Tmavý zvětralý šedý kámen s opěráky, fiálami a létacími oblouky, strmá střecha a barokní helmice věže s měděnou lucernou." }
-  override: { era: E01, wall: "#8A8780", roof: "#5A5A5E", wall_material: stone, roof_material: slate, window: lancet, ornament: 7, details: [pilaster, window_surround, portal] }
+  override: { era: E01, wall: "#B7AA92", roof: "#6B6E70", wall_material: stone, roof_material: slate, window: lancet, ornament: 7, details: [pilaster, window_surround, portal] }
 
 - id: old-royal-palace
   name: { cs: "Starý královský palác", en: "Old Royal Palace" }
-  location: { lat: 50.09058, lon: 14.40166, osm: "relation/6311645", wikidata: "Q2340793" }
+  location: { lat: 50.09058, lon: 14.40166, osm: "relation/6311645", wikidata: "Q2340793", match: point }
   district: "Praha 1"
   summary: { en: "Oldest palace complex in the Castle, with the late Gothic Vladislav Hall inside, seen from the south as a long plain block.", cs: "Nejstarší palácový komplex na Hradě s pozdně gotickým Vladislavským sálem uvnitř, z jihu viditelný jako dlouhý hladký blok." }
   sources:
@@ -1245,7 +1245,49 @@
   built: [1135, 1502]
   architect: "Benedikt Rejt (Vladislav Hall)"
   facade_notes: { en: "Long plain plastered and stone block with large Gothic windows on the south and a steep roof with a row of dormers.", cs: "Dlouhý hladký omítnutý a kamenný blok s velkými gotickými okny na jižní straně a strmou střechou s řadou vikýřů." }
-  override: { era: E01, wall: "#C9BDA6", wall_material: plaster, roof_material: tile, window: lancet, ornament: 3, details: [window_surround, dormer] }
+  override: { era: E01, wall: "#D8C69C", trim: "#EFE8D6", roof: "#80604F", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [window_surround, dormer] }
+
+- id: new-royal-palace-castle
+  name: { cs: "Nový palác (Pražský hrad)", en: "New Royal Palace (Prague Castle)" }
+  location: { lat: 50.08985, lon: 14.4006, match: point }
+  district: "Praha 1"
+  summary: { en: "The long wings round the first courtyard and along the south side of the Castle, unified in the 18th century under Maria Theresa.", cs: "Dlouhá křídla kolem prvního nádvoří a podél jižní strany Hradu, sjednocená v 18. století za Marie Terezie." }
+  sources:
+    - { url: "https://english.radio.cz/reconstruction-prague-castle-under-empress-maria-theresa-8192375", title: "Radio Prague: the Castle's reconstruction under Maria Theresa, almost 20 years, designs by the court architect Nicolo Pacassi", accessed: 2026-12-23 }
+    - { url: "https://hrad.cz/en/prague-castle-for-visitors/other/the-state-rooms-10336", title: "hrad.cz: the State Rooms in the western and northern wings", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Years are an estimate from 'almost 20 years' in the source. Wall and roof colours read off reference photos given by the user on 2026-12-23 (light cream walls, slate-grey roofs)."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: palace
+  typology: null
+  built: [1755, 1775]
+  architect: "Nicolo Pacassi"
+  facade_notes: { en: "Long, plain, light plastered front with regular rows of framed rectangular windows and a low cornice.", cs: "Dlouhé střídmé světlé omítnuté průčelí s pravidelnými řadami rámovaných obdélných oken a nízkou římsou." }
+  override: { era: E04, eave_h: 31.4, floors: 7, storey_h: 4.5, ground_floor: plain, wall: "#E9E1CB", trim: "#F6F2E6", roof: "#737A80", wall_material: plaster, roof_material: slate, window: rect, ornament: 3, details: [cornice, window_surround] }
+
+- id: castle-middle-wing
+  name: { cs: "Střední křídlo (Pražský hrad)", en: "Middle wing (Prague Castle)" }
+  location: { lat: 50.090465, lon: 14.39945, match: point }
+  district: "Praha 1"
+  summary: { en: "Wing between the second and third courtyards of the Castle, in front of the cathedral's west towers.", cs: "Křídlo mezi druhým a třetím nádvořím Hradu, před západními věžemi katedrály." }
+  sources:
+    - { url: "https://english.radio.cz/reconstruction-prague-castle-under-empress-maria-theresa-8192375", title: "Radio Prague: the Castle's reconstruction under Maria Theresa, almost 20 years, designs by the court architect Nicolo Pacassi", accessed: 2026-12-23 }
+    - { url: "https://hrad.cz/en/prague-castle-for-visitors/other/the-state-rooms-10336", title: "hrad.cz: the State Rooms in the western and northern wings", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Years are an estimate from 'almost 20 years' in the source and the wing holds older parts. Colours read off a reference aerial photo given by the user on 2026-12-23 (light cream walls, bright red-orange tiles)."
+  estimate: true
+  image: null
+  era: E04
+  style_variant: palace
+  typology: null
+  built: [1755, 1775]
+  architect: "Nicolo Pacassi"
+  facade_notes: { en: "Long, plain, light plastered front with regular rows of framed rectangular windows and a low cornice.", cs: "Dlouhé střídmé světlé omítnuté průčelí s pravidelnými řadami rámovaných obdélných oken a nízkou římsou." }
+  override: { era: E04, eave_h: 31.4, floors: 7, storey_h: 4.5, ground_floor: plain, wall: "#E9E1CB", trim: "#F6F2E6", roof: "#82604E", wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [cornice, window_surround] }
 
 - id: lobkowicz-palace-castle
   name: { cs: "Lobkowiczký palác (Pražský hrad)", en: "Lobkowicz Palace (Prague Castle)" }
@@ -1599,3 +1641,83 @@
   architect: "Josef Gočár"
   facade_notes: { en: "Massive stone-clad block with an arcade at street level, a sculpted entrance with legionnaire figures and rounded and angular rondocubist ornament.", cs: "Mohutný kamenem obložený blok s arkádou v přízemí, sochařsky zdobeným vchodem s postavami legionářů a oblými i hranatými rondokubistickými ornamenty." }
   override: { era: E07, wall_material: stone, window: rect, ornament: 6, ground_floor: arcade, details: [arcade, portal, string_course, cornice, window_surround] }
+
+- id: law-faculty
+  name: { cs: "Právnická fakulta Univerzity Karlovy", en: "Charles University Faculty of Law" }
+  location: { lat: 50.091438, lon: 14.417008, osm: "relation/67239", wikidata: "Q12047389", match: point }
+  district: "Praha 1"
+  summary: { en: "University building by the river, designed by Jan Kotěra and finished after his death by Ladislav Machoň.", cs: "Univerzitní budova u řeky podle návrhu Jana Kotěry, kterou po jeho smrti dokončil Ladislav Machoň." }
+  sources:
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2021/01/02.pdf", title: "Staletá Praha 2021/1 (Kotěra's design, Machoň's completion)", accessed: 2026-12-23 }
+    - { url: "https://www.archiweb.cz/en/n/home/pravnicka-fakulta-uk-vydala-publikaci-o-sve-historii", title: "archiweb.cz (first occupied by students in 1931)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "1931 is the year the first students moved in. The style variant is not named by the sources."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: null
+  typology: T02
+  built: 1931
+  architect: "Jan Kotěra, Ladislav Machoň"
+  facade_notes: { en: "Long plastered fronts with even rows of windows between flat pilasters, steep tiled roofs with triangular gables and an arcaded portico to the square.", cs: "Dlouhá omítaná průčelí s pravidelnými řadami oken mezi plochými pilastry, strmé taškové střechy s trojúhelnými štíty a arkádový portikus do náměstí." }
+  override: { era: E08, wall: "#C9BC9F", roof: "#A06A52", wall_material: plaster, roof_material: tile, window: rect }
+
+- id: goethe-institut
+  name: { cs: "Goethe-Institut (bývalá První česká zajišťovací banka)", en: "Goethe-Institut (former First Czech Reinsurance Bank)" }
+  location: { lat: 50.079543, lon: 14.414173, wikidata: "Q28132874", match: point }
+  district: "Praha 1"
+  summary: { en: "Art Nouveau corner house on the embankment, built for a reinsurance bank and used by the Goethe-Institut since 1991.", cs: "Secesní nárožní dům na nábřeží postavený pro zajišťovací banku, od roku 1991 v něm sídlí Goethe-Institut." }
+  sources:
+    - { url: "https://www.goethe.de/ins/cz/cs/ueb/ser.html", title: "Goethe-Institut: Naše budova", accessed: 2026-12-23 }
+    - { url: "https://pragitecture.eu/masarykovo-nabrezi-22432-goethe/", title: "Pragitecture: Masarykovo nábřeží 224/32", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+  image: null
+  era: E06
+  style_variant: floral
+  typology: null
+  built: [1904, 1905]
+  architect: "Jiří Stibral"
+  facade_notes: { en: "Pale plaster fronts with curved gables, a round bay over the pillared entrance and small copper balconies.", cs: "Světlá omítaná průčelí s křivkovými štíty, oblý arkýř nad vchodem se sloupy a měděné balkonky." }
+  override: { era: E06, wall: "#DED6AE", roof: "#A06A52", wall_material: plaster, roof_material: tile, window: rect }
+
+- id: dp-dispatch-centre
+  name: { cs: "Centrální dispečink MHD", en: "Central Dispatch Centre of Prague Public Transport" }
+  location: { lat: 50.074239, lon: 14.428185, osm: "way/32062517", wikidata: "Q62015679", match: point }
+  district: "Praha 2"
+  summary: { en: "Late-modern control centre of the metro, trams and buses, clad in dark ribbed metal over a pale stone base.", cs: "Pozdně moderní řídicí centrum metra, tramvají a autobusů s tmavým žebrovaným kovovým pláštěm nad světlou kamennou podnoží." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/32062517", title: "OpenStreetMap way 32062517", accessed: 2026-12-23 }
+    - { url: "https://mapamatky.cz/en/seznam-mapamatek/the-central-dispatch-center-of-the-public-transit-company/", title: "Mapamátky: Central Dispatch Center", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+  image: null
+  era: E13
+  style_variant: null
+  typology: null
+  built: [1978, 1978]
+  architect: "Vratislav Růžička, Eva Růžičková"
+  facade_notes: { en: "Dark ribbed metal cladding with bands of windows and closed parapets.", cs: "Tmavý žebrovaný kovový plášť s pásy oken a plnými parapety." }
+  override: { era: E13, wall: "#3B3835", roof: "#5A5A58", wall_material: metal, roof_material: flat, window: rect }
+
+- id: municipal-court
+  name: { cs: "Městský soud v Praze", en: "Municipal Court in Prague" }
+  location: { lat: 50.07815, lon: 14.42041, match: point }
+  district: "Praha 2"
+  summary: { en: "The court building beside the New Town Hall, built for the provincial criminal court.", cs: "Soudní budova vedle Novoměstské radnice, postavená pro zemský trestní soud." }
+  sources:
+    - { url: "https://download.osmand.net/wiki/Category:M%C4%9Bstsk%C3%BD_soud_v_Praze_(main_building)", title: "Wikimedia Commons category text (Emil von Förster, 1901-1903)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: medium
+  estimate: false
+  image: null
+  era: E06
+  style_variant: null
+  typology: null
+  built: [1901, 1903]
+  architect: "Emil von Förster"
+  facade_notes: { en: "Yellow rusticated plaster, columned middle block with a scrolled gable, dark ridge turret.", cs: "Žlutá bosovaná omítka, střední část se sloupy a volutovým štítem, tmavá sanktusová věžička." }
+  override: { era: E06, wall: "#E8D084", roof: "#8B9092", wall_material: plaster, roof_material: slate, window: rect }

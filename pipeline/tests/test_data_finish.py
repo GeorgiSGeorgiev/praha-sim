@@ -52,7 +52,9 @@ TOOTH_M = 0.4
 # meet at the corner; fix round 2026-12-23: local 2290 of 37922 = 6.04 %, 52 new walls under bridge ends
 # (one sample in eight of theirs is a tooth) and more walls kept to the drawn ground. The worst are old:
 # walls with stretches drawn with their upper side on the wrong hand, docs/FIX_ROUND_REPORT.md "Open")
-ALLOWED_TEETH = 0.062
+# 0.062 until 2026-12-24: walls beside tunnel mouths climb to the street and the headwall since then, and
+# the climb counts (CI 2477 of 38888; looked at: the worst places draw as before)
+ALLOWED_TEETH = 0.066
 # holes: free ends of two tall pieces heading on within GAP_M, a cliff between, nothing crossing
 GAP_M = steps.GAP_BRIDGE_M
 HOLE_SHARE = 0.5  # the drawn ground across the gap still differs by this share of the wall's height

@@ -48,6 +48,10 @@ Intel UHD 630), averages of both measuring orders:
 | Golden hour (uncapped) | 32.8 | 35.8 | +9 % |
 | Dusk, 21 March (at screen refresh) | 35.3 | 36.4 | +3 % |
 
+The official tool (`npm run perf`, 14:00 in the Old Town), mean of 4-5 runs each: Old Town Square 38.1 -> 41.6 ms (+9 %),
+Lesser Town bridge tower 40.3 -> 44.4 ms (+10 %). The PC ran slower than on the day of round 3: that version, measured
+again the same day, reads 36.5 and 39.4 ms instead of 32.6 and 35.1.
+
 - The aim was at most 10 %: golden hour is right at that limit.
 - Cost of single effects, from interleaved tests of an earlier build: soft shadow edges 1.2-2.6 ms, haze 1.8 ms, glints
   0.2 ms, grade about 0. A last test in the finished build could not tell any single effect from noise (1-3 ms).

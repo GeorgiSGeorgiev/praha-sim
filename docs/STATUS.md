@@ -41,5 +41,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-23, round 3, UHD 630, Medium, 1080p): 32.6 ms Old Town Square, 33.2 Pařížská, 35.1 bridge tower; at most **352 draws**; no slower than round 2. While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Perf (2026-12-24, round 4, UHD 630, Medium, 1080p): 41.6 ms Old Town Square, 44.4 bridge tower, at most **353 draws**; the new light costs 9-10 % (38.1 and 40.3 without it, same day). While another preview runs: `npm run perf -- --base http://localhost:4173`.
 - Visual benchmark: **2.89** (2026-12-23, stricter reviewer; 2.78 at the start of the round, 3.13 on 2026-12-01).

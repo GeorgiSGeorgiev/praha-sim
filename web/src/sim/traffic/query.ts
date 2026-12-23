@@ -155,6 +155,26 @@ export function linksNear(net: NetworkData, L: Links, x: number, z: number, r: n
   return out;
 }
 
+/** Road vertices near a spot (tools: cars above or under the street): [edge, class, flags, x, z, y or -1, vflags]. */
+export function vertsNear(net: NetworkData, x: number, z: number, r: number): number[][] {
+  const out: number[][] = [];
+  for (let e = 0; e < net.edgeCls.length; e++)
+    for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]!; k++)
+      if (Math.hypot(net.vx[k]! - x, net.vz[k]! - z) < r) {
+        const y = net.vy[k]!;
+        out.push([
+          e,
+          net.edgeCls[e]!,
+          net.edgeFlags[e]!,
+          Math.round(net.vx[k]! * 10) / 10,
+          Math.round(net.vz[k]! * 10) / 10,
+          Number.isFinite(y) ? Math.round(y * 100) / 100 : -1,
+          net.vflags[k]!,
+        ]);
+      }
+  return out;
+}
+
 /**
  * The street point nearest a spot, for events (world.nearestRoad): x, z, link, its lanes, its direction,
  * the kerbs right and left of its centreline, and the way back and on to its link's ends (m).

@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import shapely
 
+from .grading import STEP_M
 from .step_core import (
     ACROSS_OWN_M,
     CUT_END_M,
@@ -226,3 +227,20 @@ class Terrace:
             changed += int((np.abs(new - h[v]) > 0.01).sum())
             h[v] = new
         return changed
+
+
+def terrace_of(step_list: list[Step], profiles) -> Terrace:
+    """The terrace of these steps, with the graded lines and footpaths that own ground beside them."""
+    paths = profiles.paths
+    return Terrace(
+        step_list,
+        np.concatenate([profiles.geoms, paths.geoms]),
+        np.concatenate([profiles.half, paths.half]),
+        np.concatenate([profiles.rail, np.zeros(len(paths), dtype=bool)]),
+        (
+            np.concatenate([profiles.start, paths.start + len(profiles.h)]),
+            np.concatenate([profiles.count, paths.count]),
+            np.concatenate([profiles.h, paths.h]),
+            STEP_M,
+        ),
+    )

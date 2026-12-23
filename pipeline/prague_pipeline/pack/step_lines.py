@@ -201,6 +201,36 @@ def from_walls(walls: np.ndarray, dem: Grid, near: list[Step]) -> list[Step]:
     return out
 
 
+LINE_BESIDE_M = 4.0  # a line this close beyond a wall's face runs on its top or along its foot
+LINE_OFF_M = 2.5  # ... within this of its level (more: another level of ground)
+
+
+def level_on_lines(steps: list[Step], levels: Profiles) -> int:
+    """Walls from the DEM take the level of the graded line or footway running along them (in place):
+    a line nearer the top's level raises the top to it, one nearer the foot's lowers the foot (the DEM
+    smears a wall, it never makes one higher). The DEM 5 m off the wall
+    under the ramp to Hlávkův most lay 1.8 m under the ramp, and the terrace pulled its end down with it
+    (user 2026-12-22). Returns the points changed."""
+    n = 0
+    for st in steps:
+        p = shapely.points(st.xz)
+        pi, li = levels.tree.query(p, predicate="dwithin", distance=float(levels.half.max()) + LINE_BESIDE_M)
+        ok = shapely.distance(p[pi], levels.geoms[li]) - levels.half[li] <= LINE_BESIDE_M
+        pi, li = pi[ok], li[ok]
+        if not len(pi):
+            continue
+        h = profile_height(levels, li, shapely.line_locate_point(levels.geoms[li], p[pi]))
+        up = np.abs(h - st.top[pi]) < np.abs(h - st.bottom[pi])
+        for mine, level, fn in ((up, st.top, np.fmax), (~up, st.bottom, np.fmin)):
+            v = np.full(len(level), np.nan)
+            fn.at(v, pi[mine], h[mine])
+            off = (v - level) if level is st.top else (level - v)
+            on = np.isfinite(v) & (off > 0) & (off < LINE_OFF_M)
+            n += int((np.abs(v[on] - level[on]) > 0.05).sum())
+            level[on] = v[on]
+    return n
+
+
 def clear_crossings(
     steps: list[Step], lines: pd.DataFrame, max_rise: float = CROSS_MAX_RISE_M, keep: list | None = None
 ) -> tuple[list[Step], int]:

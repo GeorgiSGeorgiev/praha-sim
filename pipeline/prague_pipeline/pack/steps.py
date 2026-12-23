@@ -14,7 +14,8 @@ render/worker/terrain-steps.ts). Steps come from:
   difference (the step lies mid-way between them); of steps found by several pairs the nearest
   pair's is kept;
 - OSM `barrier=retaining_wall` lines, with the DEM WALL_PROBE_M off each side as the two levels,
-  where no line pair already put a step within DEDUPE_M.
+  where no line pair already put a step within DEDUPE_M;
+- abutments beside roads and tracks under bridge decks (pack/abutments.py).
 
 Pieces of one wall are joined, top and bottom are smoothed along it (a level or steadily climbing
 terrace), and a step is cut where a road, path or track crosses it (a ramp between the levels). Near
@@ -31,7 +32,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import edge_walls, step_grid
+from . import abutments, edge_walls, path_corners, step_grid
 from .grading import (
     STEP_M,  # noqa: F401
     Profiles,
@@ -102,11 +103,13 @@ from .step_core import (  # noqa: F401
     _merge,
     _orient,
     _resample,
+    simplify,
 )
 from .step_lines import (  # noqa: F401
     clear_crossings,
     from_lines,
     from_walls,
+    level_on_lines,
     read_osm_walls,
 )
 from .step_portals import (  # noqa: F401
@@ -119,6 +122,7 @@ from .step_terrace import (  # noqa: F401
     Terrace,
     _crossed_ends,
     free_ends,
+    terrace_of,
 )
 
 
@@ -129,9 +133,10 @@ def find(
     dem: Grid,
     lines: pd.DataFrame,
     portals: list | None = None,
+    bh=None,
 ) -> tuple[list[Step], dict]:
     """All steps (line pairs, then mapped retaining walls), cut at crossings, and one behind each
-    tunnel portal's headwall."""
+    tunnel portal's headwall; with the deck heights `bh`, also the abutments under bridge decks."""
     base = graded if graded is not None and len(graded) else paths
     derived = []
     if base is not None:
@@ -154,9 +159,20 @@ def find(
             lines["geometry"].to_numpy()[bridge], lines["width_m"].to_numpy(dtype=float)[bridge] / 2
         )
     )
-    steps, cuts = clear_crossings(
-        [_level(s) for s in _join(derived + _join(mapped + edged, decks=decks), dem, decks)], lines
-    )
+    walls_all = [_level(s) for s in _join(derived + _join(mapped + edged, decks=decks), dem, decks)]
+    if base is not None:  # a mapped wall's top and foot are the lines' running along it, not the DEM's
+        dem_walls = [s for s in walls_all if s.source in ("osm", "edge")]
+        on_lines = level_on_lines(dem_walls, merged)
+    else:
+        on_lines = 0
+    steps, cuts = clear_crossings(walls_all, lines)
+    # the abutments beside roads under decks, which no data shows (pack/abutments.py)
+    under = abutments.find(graded, paths, dem, lines, bh, steps) if bh is not None else []
+    if under:
+        under, more = clear_crossings([_level(s) for s in under], lines)
+        abutments.reach_walls(under, steps)
+        steps, cuts = steps + under, cuts + more
+    corners = path_corners.step_round(steps, paths)
     # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
     # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
     # no wall stands in a tunnel portal's own ground (its cutting, banks and cover): the edge walls
@@ -193,9 +209,7 @@ def find(
         # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth;
         # simplified here, not when tiling: that undid the grid clearance below and a line passed a
         # vertex on its wrong side, a green notch in the Letná wall at 470, -921 (2026-12-07)
-        r = _resample(st, shapely.LineString(st.xz).simplify(SIMPLIFY_M))
-        if r is not None:
-            steps[k] = st = Step(r.xz, r.top, r.bottom, st.source)
+        steps[k] = st if st.done else (simplify(st, SIMPLIFY_M) or st)
     for st in steps:  # off the terrain grid's vertices (pack/step_grid.py)
         st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
         moved += m
@@ -223,6 +237,17 @@ def find(
         "from_lines": len(derived),
         "from_osm_walls": len(mapped),
         "from_line_edges": len(edged),
+        "wall_levels_on_lines": on_lines,
+        **corners,
+        "abutments_under_decks": len(under),
+        "abutments_x_z_m": [
+            [
+                round(float(s.xz[:, 0].mean())),
+                round(float(s.xz[:, 1].mean())),
+                round(float((s.top - s.bottom).max()), 1),
+            ]
+            for s in sorted(under, key=lambda s: -float((s.top - s.bottom).max()))[:40]
+        ],
         "osm_retaining_walls": len(walls),
         "crossings_cut": cuts,
         "portal_headwalls": sum(st.source == "portal" for st in at_portals),

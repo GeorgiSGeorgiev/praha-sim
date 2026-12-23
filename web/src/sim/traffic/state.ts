@@ -23,7 +23,7 @@ import { BarrierGates } from './gates';
 import { type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
 import { arrowMarks } from './arrow-marks';
-import { linkInfo, linksNear, lorryRows, trafficRows } from './query';
+import { linkInfo, linksNear, lorryRows, trafficRows, vertsNear } from './query';
 import type { EntryCtx } from './entry';
 import type { TransitData } from '../data/transit';
 import type { PedData } from '../data/peds';
@@ -152,6 +152,11 @@ export abstract class TrafficState {
   /** Tools (query 'link:<id>'): query.ts linkInfo. */
   linkInfo(l: number): unknown {
     return this.links && this.net ? linkInfo(this.net, this.links, l) : null;
+  }
+
+  /** Tools (query 'verts-near:x,z,r'): query.ts vertsNear. */
+  vertsNear(x: number, z: number, r: number): unknown {
+    return this.net ? vertsNear(this.net, x, z, r) : null;
   }
 
   /** Tools (query 'links-near:x,z,r'): query.ts linksNear. */

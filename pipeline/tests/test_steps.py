@@ -10,6 +10,7 @@ from shapely.geometry import LineString
 from prague_pipeline.pack import grading, steps
 from prague_pipeline.pack import lines as ln
 from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
+from prague_pipeline.pack.step_core import Step, simplify
 from prague_pipeline.terrain import Grid
 
 UPPER, LOWER, WALL_Z = 200.0, 192.0, 7.0
@@ -303,3 +304,14 @@ def test_a_road_under_a_bank_gets_no_edge_wall():
     road = ([(-150.0, 0.0), (150.0, 0.0)], ln.KIND_ROAD, 3, 8.0)
     found, counts = _find([road], bank=12.0)  # 8 m over 12 m: a 1:1.5 bank
     assert counts["from_line_edges"] == 0 and counts["kept"] == 0
+
+
+def test_a_straight_wall_keeps_the_heights_along_it_when_simplified():
+    # the foot follows the road down and rises to the top only at the headwall
+    x = np.arange(0.0, 41.0, 2.0)
+    foot = np.r_[np.linspace(191.0, 189.0, 20), 195.5]
+    st = Step(np.column_stack([x, np.zeros(21)]), np.full(21, 195.5), foot, "approach")
+    r = simplify(st, 0.5)
+    assert len(r.xz) <= 5
+    s = np.interp(x, r.xz[:, 0], r.bottom)
+    assert np.abs(s - foot).max() < 0.25 and np.allclose(r.top, 195.5)

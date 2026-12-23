@@ -41,13 +41,20 @@ function turrets(
   const r = p.turretD ? p.turretD / 2 : Math.max(1.0, 0.12 * Math.min(p.w, p.d));
   // a turret never starts above the body it stands on (pipeline tests/test_landmark_support.py)
   const bottom = Math.min(p.turretBottom !== undefined ? lm.ground + p.turretBottom : body - 2.5, body);
-  const corners: [number, number][] = [
+  // the same places as the pipeline (landmarks/turrets.py `signs`): a pair stands at the two ends
+  const all: [number, number][] = [
     [1, 1],
     [-1, 1],
     [-1, -1],
     [1, -1],
-  ].slice(0, n >= 4 ? 4 : n) as [number, number][];
-  const shaft = Math.max(bottom + 1, body + 0.25 * (tip - body));
+  ];
+  const ends: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+  ];
+  const corners = n === 2 ? ends : all.slice(0, Math.min(n, 4));
+  // a turret ending below the body's top (a pylon beside a slab) keeps its cap in its own height
+  const shaft = tip > body ? Math.max(bottom + 1, body + 0.25 * (tip - body)) : bottom + 0.6 * (tip - bottom);
   for (const [su, sv] of corners) {
     const c = shifted(f, (su * gw) / 2, (sv * gd) / 2);
     prism(g, c, 8, 2 * r, 2 * r, bottom, shaft, look.wall);
@@ -163,7 +170,9 @@ export function tower(
   if (y0 <= lm.ground + 0.5) prism(g, f, sides, p.w, p.d, y0, y0 + 1.2, shade(look.wall, 0.85), 1.04); // plinth
   if (p.gallery !== undefined) {
     const gy = lm.ground + p.gallery;
-    const gs = Math.max(1.2, (p.extra?.gallery_w_m ?? 0) / p.w);
+    // the walk runs between the turrets where the gallery's size is known
+    const gw = p.extra?.gallery_w_m;
+    const gs = gw !== undefined ? Math.max(1.08, gw / p.w) : 1.2;
     prism(g, f, sides, p.w, p.d, gy - 0.35, gy, look.trim, gs);
     prism(g, f, sides, p.w, p.d, gy, gy + 1.1, shade(look.trim, 0.9), gs, false);
   }

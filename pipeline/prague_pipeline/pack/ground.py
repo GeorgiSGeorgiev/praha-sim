@@ -2,6 +2,10 @@
 
 IPR ground-level polygons are painted first (largest first, so small features win where the
 partition overlaps), then OSM polygons fill pixels that are still unknown or outside IPR coverage.
+IPR's map is one partition: where a street lies over a tunnel or on a bridge its polygon carries the
+form ("Tunel", "Most") and nothing else covers the place. Over a tunnel it is the surface itself
+(SURFACE_FORMS); a bridge or a passage only fills what OSM leaves open. Dropped, they left pale holes:
+no asphalt over the Těšnov road tunnel (user 2026-12-22).
 """
 
 from __future__ import annotations
@@ -12,6 +16,7 @@ import shapely
 from ..areas import TILE_SIZE
 from .raster import fill
 
+SURFACE_FORMS = ("Tunel", "Podchod")  # IPR forms whose polygon is the ground above the structure
 LOD_RASTER = {0: 1024, 1: 256, 2: 64}
 OUTSIDE = 255
 UNKNOWN = 0
@@ -48,6 +53,13 @@ class Layer:
 
     def in_box(self, box) -> np.ndarray:
         return np.sort(self.tree.query(box, predicate="intersects"))
+
+
+def split_forms(ipr):
+    """IPR polygons as (ground, over): the ground with the surfaces above tunnels, and the rest that
+    stands over the ground (bridges, passages), for the pixels nothing else covers."""
+    flat = ipr["ground"].astype(bool) | ipr["overlay"].isin(SURFACE_FORMS)
+    return ipr[flat], ipr[~flat]
 
 
 def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
@@ -92,6 +104,7 @@ def tile_raster(
     trees: np.ndarray | None = None,
     water: list[tuple[object, float]] | None = None,
     vineyards: Layer | None = None,
+    over: Layer | None = None,
 ) -> np.ndarray:
     size = LOD_RASTER[lod]
     res = TILE_SIZE / size
@@ -104,6 +117,10 @@ def tile_raster(
     if open_px.any():
         for i in osm.in_box(box):
             fill(canvas, shapely.intersection(osm.geoms[i], box), int(osm.classes[i]), x0, z0, res, open_px)
+    open_px = (canvas == OUTSIDE) | (canvas == UNKNOWN)
+    if over is not None and open_px.any():
+        for i in over.in_box(box):
+            fill(canvas, shapely.intersection(over.geoms[i], box), int(over.classes[i]), x0, z0, res, open_px)
     if lod in CANOPY_LODS and trees is not None and len(trees):
         paint_canopy(canvas, canopy_mask(trees, tx, tz))
     if vineyards is not None:

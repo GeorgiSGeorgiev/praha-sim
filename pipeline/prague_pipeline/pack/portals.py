@@ -240,6 +240,8 @@ def reach_walls(lines: pd.DataFrame) -> int:
     return done
 
 
+OVER_MIN_M = 3.0  # a line this far over the track behind the headwall runs over the tube
+OVER_OFF_M = 1.5  # ... and one within this of the terrace is the street there
 BACK_NEAR_M = 3.0  # vertices this close to the headwall's final step line take its side
 
 
@@ -275,10 +277,11 @@ def _along(p: Portal, x: np.ndarray, z: np.ndarray) -> np.ndarray:
 
 
 def shape_terrain(
-    portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float, on_line=None
+    portals: list[Portal], h: np.ndarray, x: np.ndarray, z: np.ndarray, cell: float, on_line=None, over=None
 ) -> int:
     """Cut the approach, raise its banks, back-fill the headwall and cover the tube around each portal
-    (heights `h` in place). `on_line(x, z)`: True where a graded line owns the ground (no bank there)."""
+    (heights `h` in place). `on_line(x, z)`: True where a graded line owns the ground (no bank there);
+    `over(x, z)`: the level of the highest graded line owning the ground (NaN: none)."""
     changed = 0
     for p in portals:
         if not np.isfinite(p.track):
@@ -329,9 +332,17 @@ def shape_terrain(
             new = h[idx] * (1 - wgt) + top * wgt
             if on_line is not None:
                 kept = on_line(x[idx], z[idx])
+                # the line in the tube is graded a cell past the mouth: its band is no street behind the
+                # headwall, and a street over the tube has its own level there, not that one's. The
+                # street over the Těšnov road tunnel broke off at the headwall (user 2026-12-22)
+                lv = over(x[idx], z[idx]) if over is not None else np.full(len(idx), np.nan)
+                kept &= ~(lv < p.track + OVER_MIN_M)
                 # (under a street a graded line keeps its own level: the terrace lifted the street
                 # beside the north Těšnov tram mouth 3 m where it ran onto it, user 2026-12-08)
-                new[kept] = h[idx][kept] if p.under else np.maximum(h[idx][kept], new[kept])
+                # (a line far off the terrace is on another structure: the ground stays as it was)
+                street = np.isfinite(lv) & (np.abs(lv - p.top) <= OVER_OFF_M)
+                own = np.where(street, lv, h[idx])
+                new[kept] = own[kept] if p.under else np.maximum(own[kept], new[kept])
             changed += int((np.abs(new - h[idx]) > 0.01).sum())
             h[idx] = new
         # cover behind: from right behind the headwall, at least crown + cover over the tube

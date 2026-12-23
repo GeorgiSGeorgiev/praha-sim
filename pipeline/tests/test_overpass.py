@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import shapely
 from shapely.geometry import LineString
 
-from prague_pipeline.pack import overpass
+from prague_pipeline.pack import deck_ends, overpass
 from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
 from prague_pipeline.terrain import Grid
 
@@ -100,3 +102,54 @@ def test_a_short_ground_piece_between_two_decks_is_deck():
     out, counts = overpass.land_hanging_ends(_lines([a, b, stub, street]), dem)
     assert counts["deck_links"] == 1 and counts["decks_landed"] == 0
     assert out["bridge"].to_numpy(dtype=bool).sum() == 3
+
+
+def test_a_deck_goes_on_until_the_ground_carries_its_whole_width():
+    # the abutment runs at an angle: on the axis the bank begins at z = 6, under one edge 3 m later
+    dem = _dem(lambda x, z: np.where(z > 6 + x, 200.0, 194.0))
+    deck = ([(0.0, -30.0), (0.0, 6.5)], 0, 6.0, True)
+    ground = ([(0.0, 6.5), (0.0, 60.0)], 0, 6.0, False)
+    out, counts = overpass.land_full_width(_lines([deck, ground]), dem)
+    assert counts["decks_landed_full_width"] == 1
+    far = max(
+        shapely.get_coordinates(g)[:, 1].max()
+        for g, b in zip(out["geometry"], out["bridge"], strict=True)
+        if b
+    )
+    assert 9.0 <= far <= 14.0
+
+
+def test_a_deck_landing_square_on_its_bank_stays():
+    dem = _dem(lambda x, z: np.where(z > 5, 200.0, 194.0))
+    lines = _lines([([(0.0, -30.0), (0.0, 7.5)], 0, 6.0, True), ([(0.0, 7.5), (0.0, 60.0)], 0, 6.0, False)])
+    assert overpass.land_full_width(lines, dem)[1]["decks_landed_full_width"] == 0
+
+
+class _Deck:
+    """IPR deck faces at one height everywhere."""
+
+    def __init__(self, h: float):
+        self.h = h
+
+    def __len__(self) -> int:
+        return 1
+
+    def candidates(self, xz):
+        return np.arange(len(xz)), np.full(len(xz), self.h)
+
+
+def _ends(h: float):
+    return SimpleNamespace(ends={0: (np.array([[0.0, 0.0]]), np.array([h]))}, planes=set())
+
+
+def test_a_land_end_in_a_cuttings_edge_takes_iprs_deck():
+    # the DEM dips to 198.8 at the deck's last metre; the road going on lies at the deck's height
+    dem = _dem(lambda x, z: np.where(z > 4, 200.0, 194.0))
+    road = _lines([([(0.0, 0.0), (0.0, 60.0)], 0, 6.0, False)])
+    bh = _ends(198.8)
+    got = deck_ends.model_land_ends(road, bh, dem, _Deck(200.1))
+    assert got["land_ends_on_model"] == 1 and bh.ends[0][1][0] == 200.1
+    # ... and not when the road going on lies far below IPR's deck (a deck above another one)
+    bh = _ends(198.8)
+    assert deck_ends.model_land_ends(road, bh, dem, _Deck(201.5))["land_ends_on_model"] == 0
+    assert bh.ends[0][1][0] == 198.8

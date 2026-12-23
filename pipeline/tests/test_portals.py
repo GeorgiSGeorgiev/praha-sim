@@ -313,3 +313,18 @@ def test_an_underpass_trench_leaves_the_road_beside_its_opening():
     h[:] = 205.4
     trenches([p], h, x, z, 5.0)  # without the roads: the cell of margin is cut as before
     assert np.allclose(h[roads], 198.7)
+
+
+def test_a_street_over_the_tube_keeps_its_own_level_not_the_tunnels():
+    p = Portal(0.0, 0.0, 1.0, 0.0, 3.0, 0, track=100.0, cover=False, level=106.0)
+    x, z = np.array([4.0, 4.0]), np.array([0.0, 4.0])
+    h = np.array([100.0, 100.0])  # the tunnel's own road, graded a cell past the mouth, pulled both down
+
+    def on_line(x, z):
+        return np.ones(len(x), dtype=bool)
+
+    def over(x, z):
+        return np.array([106.0, np.nan])[: len(x)]
+
+    shape_terrain([p], h, x, z, cell=5.0, on_line=on_line, over=over)
+    assert h[0] == 106.0

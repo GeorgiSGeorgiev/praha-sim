@@ -229,6 +229,62 @@ def land_hanging_ends(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dic
     }
 
 
+FULL_FALL_M = 1.5  # ground this far under a deck's landing, somewhere across its width, does not carry it
+FULL_LAND_M = 0.6  # ... carried again where the ground is within this of the top over the whole width
+FULL_MAX_CLASS = 9  # streets and service ways; a footway lands on stairs
+FULL_REACH_M = 10  # ... at most this far on (whole metres); a line along an embankment never is
+FULL_EDGE_M = 0.8  # the width is looked at this far beyond the edge
+
+
+def land_full_width(lines: pd.DataFrame, dem: Grid) -> tuple[pd.DataFrame, dict]:
+    """A deck goes on until the ground carries the line's whole width. OSM ends a bridge where its axis
+    meets the abutment, often at an angle: the ramp onto Hlávkův most ended with the DEM 2.9 m lower
+    under its outer edge, so the road broke off and dipped (user 2026-12-22)."""
+    kind, cls = lines["kind"].to_numpy(), lines["cls"].to_numpy()
+    geoms = lines["geometry"].to_numpy()
+    half = lines["width_m"].to_numpy(dtype=float) / 2
+    bridge = lines["bridge"].to_numpy(dtype=bool)
+    ground = np.flatnonzero(~bridge & ((kind == 1) | ((kind == 0) & (cls <= FULL_MAX_CLASS))))
+    decks = np.flatnonzero(np.isin(kind, (0, 1)) & bridge)
+    out: dict = {"decks_landed_full_width": 0}
+    if not len(ground) or not len(decks):
+        return lines, out
+    tree = shapely.STRtree(
+        np.concatenate([shapely.get_point(geoms[decks], 0), shapely.get_point(geoms[decks], -1)])
+    )
+    spans: dict[int, list[tuple[float, float]]] = {}
+    found = []
+    for at_start in (True, False):
+        ends = shapely.get_point(geoms[ground], 0 if at_start else -1)
+        for k in np.unique(tree.query(ends, predicate="dwithin", distance=0.3)[0]).tolist():
+            r = int(ground[k])
+            g = geoms[r]
+            s = np.arange(0.0, min(g.length - 1.0, FULL_REACH_M + 2) + 0.1, 1.0)
+            if len(s) < 3:
+                continue
+            at = s if at_start else g.length - s
+            a = shapely.get_coordinates(shapely.line_interpolate_point(g, np.clip(at - 0.5, 0, g.length)))
+            b = shapely.get_coordinates(shapely.line_interpolate_point(g, np.clip(at + 0.5, 0, g.length)))
+            u = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-9)[:, None]
+            n = np.column_stack([-u[:, 1], u[:, 0]]) * (half[r] + FULL_EDGE_M)
+            mid = (a + b) / 2
+            h = np.array([sample_dem(dem, q[:, 0], q[:, 1]) for q in (mid, mid + n, mid - n)])
+            if not np.isfinite(h).all():
+                continue
+            fall = h[0, : FULL_REACH_M - 1].max() - h.min(axis=0)
+            lands = np.flatnonzero((fall[:-1] < FULL_LAND_M) & (fall[1:] < FULL_LAND_M))
+            if fall[0] < FULL_FALL_M or not len(lands) or lands[0] > FULL_REACH_M:
+                continue
+            e = float(max(s[lands[0]], 1.0))
+            spans.setdefault(r, []).append((0.0, e) if at_start else (g.length - e, g.length))
+            found.append([round(float(fall[0]), 1), round(ends[k].x), round(ends[k].y), e])
+    if not spans:
+        return lines, out
+    out["decks_landed_full_width"] = len(found)
+    out["decks_landed_full_width_fall_x_z_m"] = sorted(found, reverse=True)[:30]
+    return _apply(lines, spans), out
+
+
 def _apply(lines: pd.DataFrame, spans: dict[int, list[tuple[float, float]]]) -> pd.DataFrame:
     geoms = lines["geometry"].to_numpy()
     keep = np.ones(len(lines), dtype=bool)

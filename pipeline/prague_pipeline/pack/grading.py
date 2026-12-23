@@ -309,7 +309,17 @@ def grade(P: Profiles | None, h: np.ndarray, x: np.ndarray, z: np.ndarray, cell:
             out[src] = dist - P.half[line] < BANK_LINE_GAP_M
             return out
 
-        n += shape_terrain(P.portals, h, x, z, cell, on_line)
+        def over(px: np.ndarray, pz: np.ndarray) -> np.ndarray:
+            q = shapely.points(px, pz)
+            pi, li = P.tree.query(q, predicate="dwithin", distance=float(P.half.max()) + BANK_LINE_GAP_M)
+            near = shapely.distance(q[pi], P.geoms[li]) - P.half[li] < BANK_LINE_GAP_M
+            pi, li = pi[near], li[near]
+            lv = profile_height(P, li, shapely.line_locate_point(P.geoms[li], q[pi]))
+            out = np.full(len(px), np.nan)
+            np.fmax.at(out, pi, lv)
+            return out
+
+        n += shape_terrain(P.portals, h, x, z, cell, on_line, over)
     return n
 
 

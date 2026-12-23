@@ -37,6 +37,7 @@ class Inputs:
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
+    over: Layer | None = None  # IPR's bridges and passages (ground.split_forms)
     terrace: object | None = None  # steps.Terrace: terrain terraced beside retaining walls
     ground0: dict | None = None  # (tx, tz) -> LOD 0 tile_terrain result, computed once (drawn_ground.py)
 
@@ -130,7 +131,15 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             SEC_BUILDINGS: bp.encode(inp.buildings, rows_lod[lod], lod, tx, tz, base, extra),
         }
         raster = tile_raster(
-            tx, tz, lod, inp.ipr, inp.osm, (inp.trees or {}).get((tx, tz)), water_here, inp.vineyards
+            tx,
+            tz,
+            lod,
+            inp.ipr,
+            inp.osm,
+            (inp.trees or {}).get((tx, tz)),
+            water_here,
+            inp.vineyards,
+            inp.over,
         )
         if inp.facade is not None:
             sections[SEC_FACADE] = [Arr(inp.facade[rows_lod[lod]].reshape(-1))]

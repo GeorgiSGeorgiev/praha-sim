@@ -27,7 +27,6 @@ from ..pack import (
     alignment,
     drawn_ground,
     facade_pack,
-    grading,
     meta,
     sim_pack,
     stage_globals,
@@ -39,7 +38,7 @@ from ..pack import buildings_pack as bp
 from ..pack import lines as ln
 from ..pack.classes import use_from_places
 from ..pack.frame import scene_to_krovak, to_scene
-from ..pack.ground import Layer
+from ..pack.ground import Layer, split_forms
 from ..pack.stage_globals import write_bytes as _write_bytes
 from ..pack.stage_lines import TILE_BUFFER
 from ..pack.terrain_tiles import tile_terrain
@@ -113,7 +112,7 @@ def run(ctx: Context) -> StageReport:
 
     lgpkg = ctx.paths.build("07_landuse") / "landuse.gpkg"
     ipr = read_layer(lgpkg, "landuse")
-    ipr = ipr[ipr["ground"].astype(bool)]
+    ipr, over = split_forms(ipr)
     osm = read_layer(lgpkg, "osm_landuse")
     ipr_scene = to_scene(ipr.geometry.to_numpy())
     osm_scene = to_scene(osm.geometry.to_numpy())
@@ -152,18 +151,8 @@ def run(ctx: Context) -> StageReport:
         {k: np.array(v, dtype=np.int64) for k, v in rows_by_tile.items()},
     )
     inp.profiles = profiles
-    inp.terrace = steps.Terrace(
-        step_list,
-        np.concatenate([profiles.geoms, profiles.paths.geoms]),
-        np.concatenate([profiles.half, profiles.paths.half]),
-        np.concatenate([profiles.rail, np.zeros(len(profiles.paths), dtype=bool)]),
-        (
-            np.concatenate([profiles.start, profiles.paths.start + len(profiles.h)]),
-            np.concatenate([profiles.count, profiles.paths.count]),
-            np.concatenate([profiles.h, profiles.paths.h]),
-            grading.STEP_M,
-        ),
-    )
+    inp.over = Layer(to_scene(over.geometry.to_numpy()), over["class_id"].to_numpy())
+    inp.terrace = steps.terrace_of(step_list, profiles)
     # LOD 0 drawn ground once; wall bottoms settle onto it (cuttings and terraces under corners)
     inp.ground0 = {
         (tx, tz): tile_terrain(dem, tx, tz, 0, near_water(inp, tx, tz), profiles, inp.terrace)
@@ -203,6 +192,9 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_parts_fitted_to_ipr"] = lm_json.pop("fittedToIpr")
     rep.counts["landmark_parts_on_roof"] = lm_json.pop("onRoof")
     rep.counts["landmark_decks"] = lm_json.pop("decks")
+    # galleries moved onto the IPR corner turrets, and pointed IPR roofs still standing at a tower part
+    rep.counts["landmark_turrets_fitted_to_ipr"] = lm_json.pop("turretFits")
+    rep.counts["landmark_ipr_tops_beside_parts"] = lm_json.pop("iprBeside")
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
     rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
 

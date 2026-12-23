@@ -21,7 +21,7 @@ import pandas as pd
 import shapely
 
 from ..pack.frame import wgs84_to_scene
-from . import schema
+from . import schema, turrets
 from .ipr_fit import FIT_SEARCH_M, fit_round
 from .parts import convert, is_estimate, num
 from .walls import snap_wall
@@ -39,6 +39,7 @@ CLIP_ABOVE_M = 0.5  # faces up to this far above a part's top still count as rep
 PLAN_HIDE_MARGIN_M = 1.5  # a building this close to a tower's plan may be hidden as part of it
 REPLACE_HIDE_MARGIN_M = 3.0  # ... and 3 m for a replace kind, whose model draws the whole building (turrets)
 REPLACE_CLIP_MARGIN_M = 1.0  # faces this far outside a replace model's plan are dropped too (its overhangs)
+BESIDE_M = 3.0  # pointed IPR roofs this near a tower's plan are listed when nothing clips them
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 RECT_TYPES = {"hall", "shed"}  # rectangular parts standing on the ground, hiding what is inside
@@ -325,6 +326,8 @@ def build(
     kept_heights: list[list] = []  # [landmark, part, model top, IPR top]: keep_heights, IPR clipped
     fits: list[list] = []  # [landmark, part, dx, dz, old w, new w, roundness]: fit_ipr parts
     on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
+    turret_fits: list[list] = []  # [landmark, part, dx, dz, old w, old d, new w, new d, turrets clipped]
+    beside: list[list] = []  # [landmark, part, x, z, top above ground]: pointed IPR roofs left at a part
     decks: list[list] = []  # [landmark, part, IPR hidden, IPR clipped above the deck, ground, deck top]
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
@@ -389,6 +392,15 @@ def build(
             if roof_faces is not None and not replace and fitted is None:
                 _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
                 extra = p["_clip_extra"]
+            if roof_faces is not None and not replace and p.get("turrets"):
+                reach = _plan_poly(p, 3 * turrets.CORNER_REACH)
+                tops = turrets.pointed_tops(
+                    roof_faces, [int(i) for i in tree.query(reach, predicate="intersects")], reach
+                )
+                moved, got = turrets.fit(p, tops)
+                p["_turret_tops"] = got
+                if moved is not None or got:
+                    turret_fits.append([rec["id"], p.get("name"), *(moved or ["not moved"]), len(got)])
             if p["plan"] == "circle":
                 r = 0.5 * max(p["w"], p["d"]) + CLIP_MARGIN_M + extra
             else:
@@ -552,6 +564,16 @@ def build(
                             round(ceiling, 2),
                         ]
                     )
+            for t in p.pop("_turret_tops", []):
+                if t.row in rest:
+                    clips.setdefault(t.row, []).append(turrets.clip(t, p["y0"] - CLIP_BELOW_M))
+            if roof_faces is not None and rest:
+                area_ = _plan_poly(p, BESIDE_M)
+                for t in turrets.pointed_tops(roof_faces, rest, area_):
+                    if t.y > p["y0"] + 0.5 and not turrets.clipped(t, clips.get(t.row, [])):
+                        beside.append(
+                            [rec["id"], p.get("name"), round(t.x), round(t.z), round(t.y - ground, 1)]
+                        )
         parts = [p for p in parts if not p.pop("_skip", False)]
         if not parts:
             continue
@@ -610,6 +632,8 @@ def build(
             "fittedToIpr": fits,
             "onRoof": on_roof,
             "decks": decks,
+            "turretFits": turret_fits,
+            "iprBeside": beside,
         },
         flags,
         owner,

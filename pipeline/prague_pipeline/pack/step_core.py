@@ -90,6 +90,7 @@ class Step:
     top: np.ndarray  # (k,) m Bpv
     bottom: np.ndarray
     source: str  # "lines" or "osm"
+    done: bool = False  # already simplified (path_corners.py): not again
 
 
 def _merge(a: Profiles, b: Profiles | None) -> Profiles:
@@ -254,6 +255,43 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
                 break
         steps = [s for s in steps if s is not None]
     return steps
+
+
+FOOT_TOL_M = 0.2  # a simplified approach wall keeps its foot to this ...
+TOP_TOL_M = 0.6  # ... and its top to this (finer, and the coping follows every tooth of the DEM)
+
+
+def simplify(st: Step, tol: float) -> Step | None:
+    """The wall's line simplified to `tol`. An approach wall keeps its heights: a point more wherever foot
+    or top would be more than FOOT_TOL_M or TOP_TOL_M off between the line's points. By the line alone,
+    the straight wall beside the ramp into the Čechův most tunnel lost every point but its ends, so its
+    foot rose evenly from the road to the street over 37 m and the ground bulged 2.6 m over the lane
+    (M6b miss)."""
+    r = _resample(st, shapely.LineString(st.xz).simplify(tol))
+    if r is None or st.source != "approach":
+        return r
+    line, own = shapely.LineString(r.xz), shapely.LineString(st.xz)
+    cum = np.r_[0.0, np.cumsum(np.hypot(*np.diff(st.xz, axis=0).T))]
+    corner = np.r_[0.0, np.cumsum(np.hypot(*np.diff(r.xz, axis=0).T))]
+    s = np.unique(np.r_[shapely.line_locate_point(line, shapely.points(st.xz)), corner])
+    at = shapely.line_locate_point(own, shapely.line_interpolate_point(line, s))
+    top, foot = np.interp(at, cum, st.top), np.interp(at, cum, st.bottom)
+    keep = np.isin(s, corner)
+    while True:
+        k = np.flatnonzero(keep)
+        off = np.maximum(
+            np.abs(np.interp(s, s[k], foot[k]) - foot) / FOOT_TOL_M,
+            np.abs(np.interp(s, s[k], top[k]) - top) / TOP_TOL_M,
+        )
+        worst = [a + int(np.argmax(off[a : b + 1])) for a, b in zip(k[:-1], k[1:], strict=True)]
+        worst = [j for j in worst if off[j] > 1.0]
+        if not worst:
+            break
+        keep[worst] = True
+    k = np.flatnonzero(keep)
+    k = k[np.r_[True, np.diff(s[k]) > 0.1]]  # a point within a decimetre of the last is the same one
+    xz = shapely.get_coordinates(shapely.line_interpolate_point(line, s[k]))
+    return Step(xz, np.maximum(top[k], foot[k]), foot[k], st.source)
 
 
 def _resample(step: Step, part: shapely.LineString) -> Step | None:

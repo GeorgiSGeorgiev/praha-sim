@@ -83,6 +83,7 @@ def tile_terrain(
     if terrace is not None:  # pack/steps.py: each side of a retaining wall at its own level
         terrace.apply(h, x, z, cell)
     deck_aprons(profiles, h, x, z, cell, terrace)  # decks land on ground at their height, not across a wall
+    low = getattr(profiles, "low", None)  # lines under decks keep their ground (pack/abutments.py)
     if profiles is not None and profiles.portals:
         # last of the ground passes: the approach stays at the mouth's level. A terrace beside it lifted
         # spikes in front of the Letná mouth, and the apron of the street deck over the Blanka mouths
@@ -94,6 +95,12 @@ def tile_terrain(
         # the streets over the Těšnov tram tube humpy, user 2026-12-08); the trenches cut after
         roads = np.zeros(len(h), dtype=bool)
         roads_on_their_level(profiles, h, x, z, cell, roads)
+        if low is not None:
+            low.keep(h, x, z)
         trenches(profiles.portals, h, x, z, cell, roads)
+        if low is not None:  # a tunnel's cover raised beside it is not raised over a road under a deck
+            low.keep(h, x, z, down=True)
+    elif low is not None:
+        low.keep(h, x, z)
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

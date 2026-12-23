@@ -112,6 +112,12 @@ export class SimCore {
         const [x, z, r] = msg.what.slice(11).split(',').map(Number);
         return [{ t: 'query', id: msg.id, result: tr?.linksNear?.(x!, z!, r ?? 20) ?? null }];
       }
+      if (msg.what.startsWith('verts-near:')) {
+        const tr = this.systems.find((s) => s.name === 'traffic') as
+          { vertsNear?: (x: number, z: number, r: number) => unknown } | undefined;
+        const [x, z, r] = msg.what.slice(11).split(',').map(Number);
+        return [{ t: 'query', id: msg.id, result: tr?.vertsNear?.(x!, z!, r ?? 20) ?? null }];
+      }
       if (msg.what.startsWith('ped-near:')) {
         const pd = this.systems.find((s) => s.name === 'peds') as
           { edgesNear?: (x: number, z: number, r: number) => unknown } | undefined;

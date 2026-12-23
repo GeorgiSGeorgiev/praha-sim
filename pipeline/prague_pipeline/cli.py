@@ -95,6 +95,24 @@ def _cmd_steps_near(args: argparse.Namespace) -> int:
     return near(_ctx(args), args.point, args.radius)
 
 
+def _cmd_ground(args: argparse.Namespace) -> int:
+    from .pack.ground_probe import report
+
+    return report(_ctx(args), args.points, args.radius)
+
+
+def _cmd_faces_near(args: argparse.Namespace) -> int:
+    from .pack.building_probe import near
+
+    return near(_ctx(args), args.point, args.radius, args.min_h)
+
+
+def _cmd_landmarks(args: argparse.Namespace) -> int:
+    from .pack.building_probe import landmarks_report
+
+    return landmarks_report(_ctx(args))
+
+
 def _cmd_net_audit(args: argparse.Namespace) -> int:
     from .roads.netaudit import run
 
@@ -243,6 +261,23 @@ def main(argv: list[str] | None = None) -> int:
     sn.add_argument("--area", choices=areas, default="pilot")
     sn.add_argument("--radius", type=float, default=40.0)
     sn.set_defaults(func=_cmd_steps_near)
+
+    gr = sub.add_parser("ground", help="drawn ground near scene points; ground in the way under all decks")
+    gr.add_argument("points", nargs="*", help='scene points "x,z" (after -- when x is negative)')
+    gr.add_argument("--area", choices=areas, default="pilot")
+    gr.add_argument("--radius", type=float, default=30.0)
+    gr.set_defaults(func=_cmd_ground)
+
+    fn = sub.add_parser("faces-near", help="buildings and roof faces near a scene point (landmark checks)")
+    fn.add_argument("point", help='scene point "x,z" (after -- when x is negative)')
+    fn.add_argument("--area", choices=areas, default="pilot")
+    fn.add_argument("--radius", type=float, default=10.0)
+    fn.add_argument("--min-h", type=float, default=0.0, help="only faces reaching this height above the base")
+    fn.set_defaults(func=_cmd_faces_near)
+
+    lm = sub.add_parser("landmarks", help="landmark models against the IPR model: turrets, doubled tops")
+    lm.add_argument("--area", choices=areas, default="pilot")
+    lm.set_defaults(func=_cmd_landmarks)
 
     ca = sub.add_parser(
         "calibration", help="macro model against the TSK counts, per section (11_demand_assignment)"

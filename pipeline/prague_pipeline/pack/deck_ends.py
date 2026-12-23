@@ -11,6 +11,8 @@ its last 27 m: a hill down to the water (user 2026-12-03).
   pulled the deck down to the street mid-viaduct); a land end whose graded ground line (road or track)
   rises sharply just past it (more than PROBE_RISE_M within PROBE_M) takes the height at the top, and
   a slab's plane (lines.fit_plane) is fitted again through its raised ends.
+- `model_land_ends`: a land end a little off IPR's 3D deck takes the deck's height when the ground line
+  going on agrees with it (a DEM dip at the edge of a cutting).
 - `meet_deck_ends`: graded ground lines at a deck end ease into the deck's height along the connected
   ground network at the line's grade limit (an embankment ramp, no step), the way
   grading.meet_slab_decks does for slab decks.
@@ -166,6 +168,51 @@ def probe_land_ends(
 
 MODEL_END_RISE_M = 3.0  # IPR's deck this far over a land end's height: the deck goes on, no land end
 MODEL_END_MATCH_M = 2.5  # ...at the height the group's other ends give it there (not a deck above it)
+
+
+LAND_END_TOL_M = 0.4  # IPR's deck within this of a land end: nothing to correct
+LAND_END_GROUND_M = 0.8  # the ground line past the end is this near IPR's deck somewhere in PROBE_M
+
+
+def model_land_ends(
+    lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, surf, water: np.ndarray | None = None
+) -> dict:
+    """Land ends off IPR's 3D deck by less than a wall take its height, when the ground line going on
+    agrees (in place, before the deck fit). At the edge of a cutting the DEM dips under the deck's last
+    metre: the ramp onto Hlávkův most ended 1.3 m under the deck and 2.4 m over the drawn ground, a
+    break in the road (user 2026-12-22)."""
+    from .deck_surface import deck_at
+
+    counts: dict = {"land_ends_on_model": 0, "land_ends_on_model_x_z_m": []}
+    rows = np.flatnonzero(_graded(lines))
+    if not len(surf) or not len(rows):
+        return counts
+    geoms = lines["geometry"].to_numpy()[rows]
+    heads = np.concatenate([shapely.get_point(geoms, 0), shapely.get_point(geoms, -1)])
+    tree = shapely.STRtree(heads)
+    rivers = river_groups(lines, bh, water)
+    moved = []
+    for gid, (pts, hs) in bh.ends.items():
+        if gid in bh.planes or not len(pts):
+            continue
+        ipr = deck_at(surf, pts, hs, water, dem, gid in rivers)
+        off = np.abs(ipr - hs)
+        for j in np.flatnonzero(np.isfinite(ipr) & (off > LAND_END_TOL_M) & (off < MODEL_END_RISE_M)):
+            agrees = False
+            for k in tree.query(shapely.Point(pts[j]), predicate="dwithin", distance=JOIN_M).tolist():
+                g = geoms[k % len(rows)]
+                s = PROBE_M[PROBE_M <= g.length]
+                q = shapely.line_interpolate_point(g, g.length - s if k >= len(rows) else s)
+                v = grading.sample_dem(dem, shapely.get_x(q), shapely.get_y(q)) + ln.BRIDGE_CLEARANCE
+                agrees |= bool((np.abs(v - ipr[j]) < LAND_END_GROUND_M).any())
+            if agrees:
+                moved.append(
+                    [round(float(pts[j, 0])), round(float(pts[j, 1])), round(float(ipr[j] - hs[j]), 1)]
+                )
+                hs[j] = ipr[j]
+    counts["land_ends_on_model"] = len(moved)
+    counts["land_ends_on_model_x_z_m"] = sorted(moved, key=lambda r: -abs(r[2]))[:30]
+    return counts
 
 
 def lift_model_ends(

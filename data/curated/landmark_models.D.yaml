@@ -557,8 +557,10 @@
       bays: { value: 5, estimate: true }
       ground: portal
     - name: "south tower"
-      lat: 50.085501
-      lon: 14.422236
+      # moved onto the IPR 3D model's tower (2026-12-22): the point from the OSM outline stood 5 m off it
+      # and both towers showed
+      lat: 50.085521
+      lon: 14.422298
       plan: square
       plan_w_m: { value: 6, estimate: true }
       plan_d_m: { value: 6, estimate: true }

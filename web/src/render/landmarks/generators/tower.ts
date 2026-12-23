@@ -6,6 +6,7 @@ import { frame, Geom, shade, shifted, type Frame } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { clocks } from './clocks';
+import { cross, sideDormers } from './tops';
 import { archedBody, battlements } from './gate';
 import { GOLD as GILT, paintTiers, type Tier } from './tiers';
 import type { Wall } from './wall';
@@ -81,6 +82,24 @@ function turrets(
         look.roof,
       );
       g.lathe(c, 6, 0.5 * r, 0.5 * r, pairs([0, tip - 0.5, 1, tip - 0.2, 0, tip + 0.1]), GILT);
+      continue;
+    }
+    if (p.turretCap === 'obelisk') {
+      // a pedestal, a gilt collar and a slim obelisk with a gilt ball
+      const u = tip - bottom;
+      prism(g, c, 4, 2 * r, 2 * r, bottom, bottom + 0.3 * u, look.wall);
+      prism(g, c, 4, 2.2 * r, 2.2 * r, bottom + 0.3 * u, bottom + 0.35 * u, look.trim);
+      g.lathe(c, 4, 1.7 * r, 1.7 * r, pairs([1, bottom + 0.35 * u, 0.8, bottom + 0.44 * u]), GILT);
+      g.lathe(
+        c,
+        4,
+        1.25 * r,
+        1.25 * r,
+        pairs([1, bottom + 0.44 * u, 0.6, bottom + 0.87 * u]),
+        look.wall,
+        true,
+      );
+      g.lathe(c, 6, 0.9 * r, 0.9 * r, pairs([0.3, bottom + 0.86 * u, 1, bottom + 0.92 * u, 0, tip]), GILT);
       continue;
     }
     prism(g, c, 8, 2 * r, 2 * r, bottom, shaft, look.wall);
@@ -259,6 +278,7 @@ export function tower(
   const sides = p.sides ?? sidesOf(p.plan);
   const h = heights(lm, p);
   const { y0, top } = h;
+  if (p.roof === 'cross') return cross(g, f, y0, top, look.roof);
   // staged towers: the body ends where the first stage starts; the last stage carries the roof
   const st = p.stages ?? [];
   const body = st.length ? Math.max(y0 + 1, lm.ground + st[0]![2]) : h.body;
@@ -293,19 +313,30 @@ export function tower(
   }
   const lantern = p.lanternTop !== undefined ? lm.ground + p.lanternTop : undefined;
   if (st.length) {
-    for (let i = 0; i + 1 < st.length; i++) {
+    // the last stage carries the roof: a spire from its foot, or walls of its own when a tier is painted
+    // on it (St Catherine's upper octagon was drawn as the spire, its windows hung in the air)
+    const [, , la, lb] = st[st.length - 1]!;
+    const walled = p.tiers?.some((t) => (t.from + t.to) / 2 >= la && (t.from + t.to) / 2 < lb) ?? false;
+    for (let i = 0; i + (walled ? 0 : 1) < st.length; i++) {
       const [n, w, a, b] = st[i]!;
       prism(g, f, n, w, w, lm.ground + a, lm.ground + b, look.wall);
       prism(g, f, n, w, w, lm.ground + b - 0.4, lm.ground + b + CAP_LIFT, look.trim, 1.08);
     }
-    const [n, w, a] = st[st.length - 1]!;
-    roof(g, f, n, w, w, lm.ground + a, top, p.roof, look.roof, lantern, look.ribs);
+    const [n, w, a, b] = st[st.length - 1]!;
+    roof(g, f, n, w, w, lm.ground + (walled ? b : a), top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, w, look);
   } else {
-    roof(g, f, sides, p.w, p.d, body, top, p.roof, look.roof, lantern, look.ribs);
+    // a dome narrower than its tower stands behind a walk
+    const rw = p.extra?.roof_w_m ?? p.w;
+    if (rw < p.w) prism(g, f, sides, p.w, p.d, body, body + 2 * CAP_LIFT, look.trim, 0.98);
+    roof(g, f, sides, rw, (p.d * rw) / p.w, body, top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, Math.min(p.w, p.d), look);
   }
-  if (p.lucarnes) lucarnes(g, f, p.lucarnes, p.w, body, top, look.roof);
+  if (p.roof === 'orb' && lantern !== undefined) cross(g, f, top - 0.15, lantern, shade(look.roof, 0.3));
+  if (p.lucarnes && p.roof === 'flared') {
+    const l = st[st.length - 1];
+    sideDormers(g, f, l ? l[1] : p.w, l ? lm.ground + l[3] : body, top, look.roof);
+  } else if (p.lucarnes) lucarnes(g, f, p.lucarnes, p.w, body, top, look.roof);
   if (p.turrets)
     turrets(
       g,
@@ -330,7 +361,8 @@ export function tower(
   if (tiers) {
     // each tier on the wall that stands at its height: the body, or the stage above it
     const at = (t: Tier): [number, number, number] => {
-      const s = st.find(([, , a, b]) => (t.from + t.to) / 2 >= a && (t.from + t.to) / 2 < b);
+      const mid = (t.from + t.to) / 2;
+      const s = st.find(([, , a, b]) => mid >= a && mid < b) ?? st.filter(([, , a]) => mid >= a).pop();
       return s ? [s[0], s[1], s[1]] : [drum.n, drum.w, drum.d];
     };
     for (const t of tiers)
@@ -342,6 +374,6 @@ export function tower(
   const rise = lantern !== undefined ? lantern - top : top - body;
   const slender =
     lantern !== undefined || rise > 1.6 * Math.min(p.w, p.d) || p.roof === 'helmet' || p.roof === 'onion';
-  if (kind !== 'none' && slender && p.roof !== 'flat')
+  if (kind !== 'none' && slender && p.roof !== 'flat' && !/^(square-dome|orb)$/.test(p.roof))
     finial(g, f, lantern ?? top, Math.min(1, Math.max(0.4, rise / 9)), kind === 'cross');
 }

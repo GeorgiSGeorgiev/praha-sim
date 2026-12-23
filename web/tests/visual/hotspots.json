@@ -881,6 +881,16 @@
     { "name": "municipal-court", "x": -55, "z": 1042, "d": 95, "h": 10, "p": 28 },
     { "name": "st-wenceslas-smichov", "x": -1200, "z": 1570, "d": 95, "h": 85, "p": 28 },
     { "name": "strahov-basilica", "x": -2262, "z": 108, "d": 110, "h": 280, "p": 26 },
-    { "name": "karlin-church", "x": 1920, "z": -430, "d": 140, "h": 40, "p": 28 }
+    { "name": "karlin-church", "x": 1920, "z": -430, "d": 140, "h": 40, "p": 28 },
+    { "name": "letna-embankment-ramps", "x": -315.6, "z": -504.4, "d": 60, "h": 40, "p": 35 },
+    { "name": "main-station-car-park", "x": 937.8, "z": 611, "d": 45, "h": 200, "p": 35 },
+    { "name": "station-tunnel-west", "x": 848, "z": 900, "d": 30, "h": 210, "p": 30 },
+    { "name": "station-tunnel-mouth", "x": 900.2, "z": 920.9, "d": 55, "h": 200, "p": 35 },
+    { "name": "powder-tower-joint", "x": 452, "z": 12, "d": 45, "h": 60, "p": 20 },
+    { "name": "jindrisska-joint", "x": 625, "z": 262, "d": 45, "h": 290, "p": 22 },
+    { "name": "maisel-synagogue", "x": -168, "z": -146, "d": 60, "h": 100, "p": 30 },
+    { "name": "st-john-on-the-rock", "x": -188, "z": 1693, "d": 60, "h": 40, "p": 22 },
+    { "name": "rotunda-st-martin", "x": 26, "z": 2651, "d": 30, "h": 330, "p": 18 },
+    { "name": "st-procopius", "x": 2081, "z": 376, "d": 40, "h": 325, "p": 40 }
   ]
 }

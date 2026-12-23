@@ -11,6 +11,9 @@ import type { LandmarkGeoms } from './index';
 import { CAP_LIFT, type Look } from './roofs';
 import { clocks } from './clocks';
 import { canopy } from './canopy';
+import { balconies, bow } from './bow';
+import { crown, knobs } from './crown';
+import { pinnacles } from './pinnacles';
 import { attic, gable, pediment } from './facade-crown';
 import { paintTiers } from './tiers';
 import { block, column, face, proudAt, pt, type Wall, outward } from './wall';
@@ -232,9 +235,14 @@ function front(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, w: Wall, look: L
         { ...p, d: 0 },
         lm,
       );
-    const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
-    pediment(g, p, w, crown, look);
-    gable(G, p, w, crown, look);
+    const over = attic(G, p, w, top + 2 * CAP_LIFT, look);
+    pediment(g, p, w, over, look);
+    gable(G, p, w, over, look);
+    bow(G, p, w, y0, look);
+    balconies(G, p, w, y0, look);
+    crown(G, p, w, top, look);
+    knobs(G, p, w, top, look);
+    pinnacles(G, p, w, y0, look);
     canopy(G, p, w, y0);
     // a flat top reaching back from a front that stands above a sloping roof edge
     if (p.cap) {
@@ -251,7 +259,7 @@ function front(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, w: Wall, look: L
   order(G, p, w, y0, top, gfH, look);
   if (storeys > 1) block(G.near, w, 0, L, 0.25, y0 + gfH - 0.3, y0 + gfH, look.trim); // string course
   block(g, w, 0, L, 0.7, top - 0.6, top + CAP_LIFT, look.trim); // main cornice (above risalit tops)
-  const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
-  pediment(g, p, w, crown, look);
-  gable(G, p, w, crown, look);
+  const over = attic(G, p, w, top + 2 * CAP_LIFT, look);
+  pediment(g, p, w, over, look);
+  gable(G, p, w, over, look);
 }

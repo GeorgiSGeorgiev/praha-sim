@@ -123,12 +123,44 @@ export interface LandmarkPart {
     at?: number[];
     /** Rows of blind arches this high (m) all over the field. */
     tracery?: number;
+    /** Width of an arched window in it, with pilasters and a small pediment (a Baroque gable). */
+    window?: number;
   };
   /** A glazed marquee over the entrance: width, depth, height of its edge (m); bowed or straight. */
   canopy?: { w?: number; depth?: number; y?: number; round?: boolean };
   /** Composed wall: tiers of openings, orders and cornices (generators/tiers.ts), of a facade or of every
    * side of a tower. */
   tiers?: Tier[];
+  /** A bowed bay in front of a facade (generators/bow.ts): width, depth and height, the height of its
+   * ground storey, window bays with their tiers, a columned doorway. */
+  bow?: {
+    w: number;
+    depth: number;
+    top: number;
+    foot?: number;
+    bays?: number;
+    door?: boolean;
+    tiers?: Tier[];
+  };
+  /** Iron balconies: [place along the wall 0..1, width, floor height, depth, depth of the wall under it]. */
+  balconies?: [number, number, number, number?, number?][];
+  /** An attic with an arched gable over the middle (generators/crown.ts). */
+  crown?: {
+    w: number;
+    h: number;
+    attic?: number;
+    proud?: number;
+    back?: number;
+    figure?: number;
+    sun?: number;
+    chimneys?: boolean;
+  };
+  /** Buttress strips with pinnacles: [place 0..1, foot, shoulder, tip, width]. */
+  pinnacles?: [number, number, number, number, number][];
+  /** A gilt star on a ball and rod: [place 0..1, distance behind the wall, foot, radius, rays round a cloud]. */
+  star?: [number, number, number, number, number?];
+  /** Scrolled stones on the cornice: [place 0..1, height]. */
+  knobs?: [number, number][];
   /** Depth (m) of a flat top behind the front's upper edge. */
   cap?: number;
   /** What tops a tower: cross, ball or none (default by the landmark's kind). */
@@ -140,6 +172,8 @@ export interface LandmarkPart {
   // [x0, z0, top0, x1, z1, top1, bottom0, bottom1], absolute heights
   roofTris?: number[][];
   walls?: number[][];
+  /** Its outline [x, z] where a special generator draws the building itself (Dancing House). */
+  outline?: [number, number][];
   // portico
   columns?: number;
   colH?: number;

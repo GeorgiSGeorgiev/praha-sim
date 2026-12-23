@@ -1,6 +1,8 @@
 // Shared shapes of the landmark generators: the plan polygons, roof profiles (spire, helmet, onion,
 // pyramid, dome with lantern, hipped), prisms, and the colour set (Look) every generator paints with.
-import { Geom, shade, type Frame, type Profile, type Rgb } from '../geom';
+import { squareDome } from './square-dome';
+import { lanternOnion, orb, squareLantern, tileCone } from './tops';
+import { Geom, shade, shifted, type Frame, type Profile, type Rgb } from '../geom';
 import { wedge } from './gate';
 
 export interface Look {
@@ -125,6 +127,16 @@ export function roof(
       return bellLantern(g, f, w, d, y0, h, col);
     case 'double-lantern':
       return doubleLantern(g, f, w, d, y0, h, col);
+    case 'lantern-onion':
+      return lanternOnion(g, f, w, y0, y1, col);
+    case 'square-lantern':
+      return squareLantern(g, f, w, y0, y1, col);
+    case 'tile-cone':
+      return tileCone(g, f, w, y0, y1, col);
+    case 'orb':
+      return orb(g, f, w, y0, y1, col);
+    case 'square-dome':
+      return squareDome(g, f, w, d, y0, y1, col, lantern, ribCol ?? shade(col, 0.78));
     case 'helmet':
       return g.lathe(f, Math.max(sides, 8), w, d, at(HELMET), col);
     case 'onion':
@@ -146,7 +158,7 @@ export function roof(
         const a = (Math.PI * i) / 4;
         prism(
           g,
-          shiftedBy(f, (Math.cos(a) * lw) / 2, (Math.sin(a) * ld) / 2),
+          shifted(f, (Math.cos(a) * lw) / 2, (Math.sin(a) * ld) / 2),
           4,
           0.1 * lw,
           0.1 * ld,
@@ -184,12 +196,6 @@ export function roof(
   }
 }
 
-const shiftedBy = (f: Frame, u: number, v: number): Frame => ({
-  ...f,
-  x: f.x + u * f.rx + v * f.fx,
-  z: f.z + u * f.rz + v * f.fz,
-});
-
 /** Raised seams of a metal dome, from its foot to the lantern. */
 function ribs(g: Geom, f: Frame, w: number, d: number, y0: number, h: number, col: Rgb): void {
   const n = 12;
@@ -199,7 +205,7 @@ function ribs(g: Geom, f: Frame, w: number, d: number, y0: number, h: number, co
     let last: { x: number; y: number; z: number } | null = null;
     for (const [s, k] of DOME) {
       if (s < 0.2) break;
-      const q = shiftedBy(f, Math.cos(a) * (w / 2) * s * 1.005, Math.sin(a) * (d / 2) * s * 1.005);
+      const q = shifted(f, Math.cos(a) * (w / 2) * s * 1.005, Math.sin(a) * (d / 2) * s * 1.005);
       const p = { x: q.x, y: y0 + k * h, z: q.z };
       if (last) g.beam(last, p, t, col);
       last = p;
@@ -224,7 +230,7 @@ function doubleLantern(g: Geom, f: Frame, w: number, d: number, y0: number, h: n
     prism(g, f, 8, w * s * 0.72, d * s * 0.72, y0 + t0 * h, y0 + t1 * h, [0.05, 0.07, 0.07]);
     for (let i = 0; i < 8; i++) {
       const a = (Math.PI * (i + 0.5)) / 4;
-      const q = shiftedBy(f, (Math.cos(a) * w * s) / 2, (Math.sin(a) * d * s) / 2);
+      const q = shifted(f, (Math.cos(a) * w * s) / 2, (Math.sin(a) * d * s) / 2);
       prism(g, q, 4, 0.2 * w * s, 0.2 * d * s, y0 + t0 * h, y0 + t1 * h, light);
     }
     prism(g, f, 8, w * s * 1.18, d * s * 1.18, y0 + t0 * h, y0 + (t0 + 0.02) * h, light);
@@ -251,7 +257,7 @@ function bellLantern(g: Geom, f: Frame, w: number, d: number, y0: number, h: num
   prism(g, f, 8, w * 0.34, d * 0.34, y0 + 0.2 * h, y0 + 0.52 * h, [0.03, 0.04, 0.04]);
   for (let i = 0; i < 8; i++) {
     const a = (Math.PI * (i + 0.5)) / 4;
-    const q = shiftedBy(f, Math.cos(a) * w * 0.26, Math.sin(a) * d * 0.26);
+    const q = shifted(f, Math.cos(a) * w * 0.26, Math.sin(a) * d * 0.26);
     prism(g, q, 4, 0.1 * w, 0.1 * d, y0 + 0.2 * h, y0 + 0.52 * h, dark);
   }
   prism(g, f, 8, w * 0.64, d * 0.64, y0 + 0.2 * h, y0 + 0.25 * h, dark);
@@ -281,7 +287,7 @@ function bulbLantern(g: Geom, f: Frame, w: number, d: number, y0: number, h: num
   prism(g, f, 8, w * 0.18, d * 0.18, y0 + 0.38 * h, y0 + 0.57 * h, [0.03, 0.04, 0.04]);
   for (let i = 0; i < 8; i++) {
     const a = (Math.PI * (i + 0.5)) / 4;
-    const q = shiftedBy(f, Math.cos(a) * w * 0.155, Math.sin(a) * d * 0.155);
+    const q = shifted(f, Math.cos(a) * w * 0.155, Math.sin(a) * d * 0.155);
     prism(g, q, 4, 0.06 * w, 0.06 * d, y0 + 0.38 * h, y0 + 0.57 * h, dark);
   }
   prism(g, f, 8, w * 0.44, d * 0.44, y0 + 0.56 * h, y0 + 0.59 * h, col);
@@ -299,7 +305,7 @@ export function lucarnes(g: Geom, f: Frame, n: number, w: number, y0: number, y1
     const y = y0 + 0.4 * h;
     const r = 0.05 * w;
     // a short hood from the shell out to the window, its frame and its dark glass
-    g.box(shiftedBy(q, 0, 0.43 * w), r * 1.5, 0.09 * w, y - r, y + r * 0.7, shade(col, 0.95));
+    g.box(shifted(q, 0, 0.43 * w), r * 1.5, 0.09 * w, y - r, y + r * 0.7, shade(col, 0.95));
     g.disc(q, 0, 0.476 * w, 0, 1, y, r * 1.12, shade(col, 1.12), 12);
     g.disc(q, 0, 0.479 * w, 0, 1, y, r * 0.82, [0.6, 0.42, 0.12], 12);
     g.disc(q, 0, 0.482 * w, 0, 1, y, r * 0.62, [0.05, 0.06, 0.07], 12);

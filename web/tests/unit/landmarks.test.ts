@@ -109,6 +109,8 @@ describe('landmark geometry', () => {
             plan: kind === 'lattice-tower' ? 'octagon' : 'square',
             role: kind === 'tv-tower' ? 'tube' : 'fred',
           },
+          // (the Dancing House is drawn as a pair)
+          ...(kind === 'dancing-house' ? [{ ...part, x: 12, role: 'ginger' }] : []),
         ],
       });
       const g = G.main;

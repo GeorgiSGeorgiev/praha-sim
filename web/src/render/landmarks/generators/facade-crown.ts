@@ -7,6 +7,8 @@ import type { Look } from './roofs';
 import { statueFigure } from './statue';
 import { block, face, proudAt, pt, type Wall } from './wall';
 
+const SASH: Rgb = [0.5, 0.47, 0.4];
+
 export function attic(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look: Look): number {
   const a = p.attic;
   if (!a) return top;
@@ -52,6 +54,22 @@ export function gableOutline(shape: string, gw: number, gh: number, steps: numbe
       const a = Math.PI * (1 - i / 24);
       return [h * Math.cos(a), gh * Math.sin(a)] as [number, number];
     });
+  if (shape === 'stepped-bay') {
+    // slopes up to a stepped middle bay that rises over them, a small gabled head on top
+    const side: [number, number][] = [[-1, 0], [-0.36, 0.44], [-0.36, 0.6], [-0.26, 0.6], [-0.26, 0.72], [-0.16, 0.72], [-0.16, 0.84], [-0.08, 0.84], [-0.08, 0.94]]; // prettier-ignore
+    const back = side.map(([s, y]): [number, number] => [-s, y]).reverse();
+    return [...side, [0, 1] as [number, number], ...back].map(([s, y]) => [s * h, y * gh]);
+  }
+  if (shape === 'baroque') {
+    // hollow flanks up to a narrower head with straight sides under a rounded top
+    const side: [number, number][] = [[-1, 0], [-0.97, 0.08], [-0.8, 0.16], [-0.66, 0.28], [-0.58, 0.44], [-0.56, 0.5], [-0.5, 0.52], [-0.5, 0.78]]; // prettier-ignore
+    const head = Array.from({ length: 13 }, (_, i): [number, number] => {
+      const a = Math.PI * (1 - i / 12);
+      return [0.42 * Math.cos(a), 0.78 + 0.22 * Math.sin(a)];
+    });
+    const all = [...side, ...head, ...side.map(([s, y]): [number, number] => [-s, y]).reverse()];
+    return all.map(([s, y]) => [s * h, y * gh]);
+  }
   if (shape === 'curved' || shape === 'volute') {
     const out: [number, number][] = [];
     const k = 10;
@@ -170,6 +188,37 @@ function oneGable(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look:
     inner(0.86, 0.06, look.trim);
     inner(0.8, 0.1, field);
     inner(0.5, 0.13, shade(field, 0.78));
+  }
+  if (gb.window) {
+    // an arched window under a small triangular pediment, pilasters up the straight head
+    const [ow, y] = [gb.window, top + 0.16 * gh];
+    const head = 0.5 * gh;
+    face(g, w, m - ow / 2 - 0.2, m + ow / 2 + 0.2, d + 0.06, y - 0.15, y + 1.5 * ow, look.trim, ow / 2 + 0.2);
+    face(g, w, m - ow / 2, m + ow / 2, d + 0.1, y, y + 1.5 * ow, look.dark, ow / 2);
+    face(G.near, w, m - 0.05, m + 0.05, d + 0.13, y, y + 1.9 * ow, SASH);
+    face(G.near, w, m - ow / 2, m + ow / 2, d + 0.13, y + 1.2 * ow, y + 1.2 * ow + 0.08, SASH);
+    for (const s of [-1, 1]) {
+      block(g, w, m + s * 0.225 * gw - 0.3, m + s * 0.225 * gw + 0.3, d + 0.2, top, top + head, look.trim);
+      block(
+        g,
+        w,
+        m + s * 0.36 * gw - 0.25,
+        m + s * 0.36 * gw + 0.25,
+        d + 0.2,
+        top,
+        top + 0.24 * gh,
+        look.trim,
+      );
+    }
+    block(g, w, m - 0.29 * gw, m + 0.29 * gw, d + 0.4, top + head, top + head + 0.35, look.trim);
+    const p3 = (s: number, h: number, o = 0.3) => pt(w, m + s, d + o, top + head + 0.35 + h);
+    g.tri(p3(-0.29 * gw, 0), p3(0.29 * gw, 0), p3(0, 0.15 * gh), look.trim);
+    g.tri(
+      p3(-0.2 * gw, 0.02 * gh, 0.34),
+      p3(0.2 * gw, 0.02 * gh, 0.34),
+      p3(0, 0.12 * gh, 0.34),
+      shade(col, 0.85),
+    );
   }
   if (gb.tracery) niches(G.near, w, m, d, top, pts, gb.tracery, col);
   if (gb.ribs) ribs(g, w, m, d, top, pts, gb.ribs, col);

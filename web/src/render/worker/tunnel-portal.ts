@@ -287,6 +287,21 @@ export function tunnelPortal(
     const u1 = side * (outer + WING_M * WING_SPLAY);
     const n: V = [rx * -side, 0, rz * -side];
     quad(m, at(u0, 0, foot), at(u1, -WING_M, foot), at(u1, -WING_M, py + 1), at(u0, 0, top), n, STONE);
+    // its outer face and its end: from the bank one looked through the wall (user 2026-12-23)
+    const o0 = u0 + side * 0.6;
+    const o1 = u1 + side * 0.6;
+    const out: V = [rx * side, 0, rz * side];
+    quad(m, at(o0, 0, foot), at(o1, -WING_M, foot), at(o1, -WING_M, py + 1), at(o0, 0, top), out, STONE);
+    quad(
+      m,
+      at(u1, -WING_M, foot),
+      at(o1, -WING_M, foot),
+      at(o1, -WING_M, py + 1),
+      at(u1, -WING_M, py + 1),
+      front,
+      STONE,
+    );
+    quad(m, at(u0, 0, foot), at(o0, 0, foot), at(o0, 0, top), at(u0, 0, top), back, STONE);
     quad(
       m,
       at(u0, 0, top),

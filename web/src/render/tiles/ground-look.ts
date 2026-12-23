@@ -3,12 +3,13 @@
 // fades out with distance, so the ground has texture near the camera and no shimmer or edge far
 // away. Snow, paving and water are left as baked (the detail keys on green-dominant pixels).
 import * as THREE from 'three';
-import { XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
+import { lampLit, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './garage-ramps';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
 const GRASS_DECL = /* glsl */ `
 varying vec3 vGroundWp;
+varying float vGroundUp;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p);
@@ -22,6 +23,13 @@ const GRASS_MAIN = /* glsl */ `
 #include <map_fragment>
 {
   float gDist = distance(vGroundWp, cameraPosition);
+  // steep ground in a pale built-up class is no paving but an overgrown slope (gardens under the
+  // Castle, cuttings): the pale colour made it look like a heap of snow
+  vec3 g0 = diffuseColor.rgb;
+  float slope = 1.0 - smoothstep(0.84, 0.955, vGroundUp);
+  float pale = smoothstep(0.2, 0.32, min(g0.r, min(g0.g, g0.b))) * (1.0 - smoothstep(0.55, 0.62, g0.b));
+  float shrub = 0.8 + 0.4 * gNoise(vGroundWp.xz * 0.23);
+  diffuseColor.rgb = mix(g0, vec3(0.17, 0.2, 0.085) * shrub, slope * pale);
   float gFade = 1.0 - smoothstep(60.0, 280.0, gDist);
   vec3 gc = diffuseColor.rgb;
   float green = smoothstep(0.01, 0.05, gc.g - max(gc.r, gc.b));
@@ -41,16 +49,18 @@ const GRASS_MAIN = /* glsl */ `
 /** The terrain's ground material: baked colours (`map`), grass detail, and `alphaTest` under water. */
 export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest });
+  m.defines = { MAX_OUTAGES };
   m.onBeforeCompile = (s) => {
+    lampLit(s, 'diffuseColor.rgb');
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
     Object.assign(s.uniforms, GARAGE_UNIFORMS);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWp;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWp;\nvarying float vGroundUp;')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvGroundWp = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        '#include <begin_vertex>\nvGroundWp = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvGroundUp = normalize(objectNormal).y;',
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -63,6 +73,6 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
       )
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v4-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v6-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

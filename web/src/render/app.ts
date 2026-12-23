@@ -1,5 +1,6 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
+import { installToneMapping } from './light';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
 import { sunAt } from '../core/sun';
@@ -63,7 +64,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
   // Khronos PBR Neutral keeps the hue and saturation of plaster, roof tiles and grass (ACES
   // desaturated and darkened them)
-  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMapping = installToneMapping() ? THREE.CustomToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false;
   if (tier.shadowMapSize > 0) {
@@ -292,6 +293,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     sun = sunAt(clock.date);
     month = clock.date.getMonth() + 1;
     env.setSun(sun);
+    renderer.toneMappingExposure = env.exposure;
     setTreeSeason(clock.season);
     const snowy = snow && clock.season === 'winter';
     shared.uSnow.value = snowy ? 1 : 0;

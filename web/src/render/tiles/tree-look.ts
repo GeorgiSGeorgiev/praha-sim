@@ -2,11 +2,15 @@
 // instanceColor: r = brightness tint, g = flags / 8 (bit0 conifer, bit2 fruit tree), b = a seeded
 // 0..1 value per tree. Conifers stay green all year. Broadleaf crowns are fresh green in spring
 // (fruit trees blossom white or pink), deep green in summer, yellow, orange or rust in autumn, and
-// bare in winter: a smaller grey-brown twig crown with see-through gaps. Conifers are dark, slim cones.
+// bare in winter: limbs and twigs near the camera (tree-shape.ts), a smaller half-transparent crown
+// from afar. Conifers are dark, slim cones.
 import * as THREE from 'three';
 import { seasonIndex, type Season } from '../../core/season';
 import { FADE_FRAGMENT_DECL, type FadeUniform } from '../fade';
 import { shared } from '../materials';
+import { CROWN, mergeParts, TRUNK } from './tree-shape';
+
+export { treeGeometry } from './tree-shape';
 
 const uSeason = { value: 2 };
 /** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
@@ -18,62 +22,18 @@ export function setTreeSeason(s: Season): void {
   uSeason.value = seasonIndex(s);
 }
 
-let geometry: THREE.BufferGeometry | null = null;
 let farGeometry: THREE.BufferGeometry | null = null;
 let depth: THREE.MeshDepthMaterial | null = null;
-
-/** Concatenate parts, each painted with one vertex colour (trunk brown, crown green marker). */
-function merge(parts: [THREE.BufferGeometry, [number, number, number]][]): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const nrm: number[] = [];
-  const col: number[] = [];
-  for (const [g, rgb] of parts) {
-    const p = g.getAttribute('position');
-    const n = g.getAttribute('normal');
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      nrm.push(n.getX(i), n.getY(i), n.getZ(i));
-      col.push(...rgb);
-    }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return out;
-}
-
-const TRUNK: [number, number, number] = [0.25, 0.18, 0.12];
-const CROWN: [number, number, number] = [0.2, 0.33, 0.13];
-
-/** Unit-height tree near the camera (open 5-sided trunk + icosahedron crown, 30 triangles). */
-export function treeGeometry(): THREE.BufferGeometry {
-  if (geometry) return geometry;
-  const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.35, 5, 1, true)
-    .translate(0, 0.175, 0)
-    .toNonIndexed();
-  const crown = new THREE.IcosahedronGeometry(0.5, 0)
-    .scale(0.72, 0.7, 0.72)
-    .translate(0, 0.63, 0)
-    .toNonIndexed();
-  geometry = merge([
-    [trunk, TRUNK],
-    [crown, CROWN],
-  ]);
-  return geometry;
-}
 
 /** The same tree for tiles away from the camera: 3-sided trunk + octahedron crown (14 triangles). */
 export function treeGeometryFar(): THREE.BufferGeometry {
   if (farGeometry) return farGeometry;
-  const trunk = new THREE.CylinderGeometry(0.06, 0.08, 0.35, 3, 1, true)
-    .translate(0, 0.175, 0)
-    .toNonIndexed();
+  const trunk = new THREE.CylinderGeometry(0.026, 0.038, 0.4, 3, 1, true).translate(0, 0.2, 0).toNonIndexed();
   const crown = new THREE.OctahedronGeometry(0.5, 0)
     .scale(0.74, 0.72, 0.74)
     .translate(0, 0.63, 0)
     .toNonIndexed();
-  farGeometry = merge([
+  farGeometry = mergeParts([
     [trunk, TRUNK],
     [crown, CROWN],
   ]);
@@ -92,10 +52,12 @@ bool crown = color.y > 0.25;
 int season = int(uSeason + 0.5);
 bool bare = crown && !conifer && season == 0;
 vTwig = bare ? 1.0 : 0.0;
+bool twig = color.y < 0.05; // limbs and twigs of the near model: broadleaf trees in winter only
+if (twig) vTreeColor = vec3(0.15, 0.125, 0.105);
 if (crown) {
   vec3 leaf;
   if (conifer) leaf = treeRnd < 0.5 ? vec3(0.06, 0.17, 0.07) : vec3(0.08, 0.2, 0.09); // dark spruce and pine green
-  else if (season == 0) leaf = vec3(0.24, 0.21, 0.19); // bare twigs, grey-brown
+  else if (season == 0) leaf = vec3(0.25, 0.21, 0.18); // bare twigs, grey-brown
   else if (season == 1) {
     // fresh foliage in several greens, a few flowering trees (chestnut candles, ornamental cherries);
     // the fruit trees in IPR's data blossom white or pink
@@ -112,6 +74,8 @@ if (crown) {
     else if (treeRnd < 0.78) leaf = vec3(0.62, 0.30, 0.06); // orange
     else leaf = vec3(0.40, 0.18, 0.07); // brown and rust
   } else leaf = vec3(0.19, 0.33, 0.10);
+  // light through the top of the crown, shade towards its foot
+  leaf *= mix(0.72, 1.14, smoothstep(0.32, 0.92, position.y));
   vTreeColor = leaf;
 }
 vTreeColor *= treeTint;
@@ -132,7 +96,7 @@ if (crown) {
   // irregular silhouette: every crown corner moves in or out by a seeded amount per tree
   float j = fract(sin(dot(transformed, vec3(12.9898, 78.233, 37.719)) + treeRnd * 91.7) * 43758.5453);
   vec3 c = vec3(0.0, 0.63, 0.0);
-  transformed = c + (transformed - c) * (0.84 + 0.32 * j);
+  transformed = c + (transformed - c) * (0.88 + 0.24 * j);
 }
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float treeDist = distance(treeRoot.xyz, cameraPosition);
@@ -140,7 +104,16 @@ float treeDist = distance(treeRoot.xyz, cameraPosition);
 vTreeFade = 1.0 - smoothstep(0.5 * uTreeRadius, uTreeRadius, treeDist);
 // near model -> far model: 0 near, 1 far, dissolved per tree with complementary dither (TREE_SWAP)
 vTreeSwap = smoothstep(${TREE_SWAP[0].toFixed(1)}, ${TREE_SWAP[1].toFixed(1)}, treeDist);
-if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.82, 0.9, 0.82);
+#ifdef TREE_NEAR
+// the near model shows its limbs and twigs instead of a crown
+if (bare || (twig && (conifer || season != 0))) transformed = vec3(0.0);
+else if (twig) {
+  float ta = treeRnd * 6.2831853;
+  transformed.xz = mat2(cos(ta), sin(ta), -sin(ta), cos(ta)) * transformed.xz;
+}
+#else
+if (bare) transformed = vec3(0.0, 0.63, 0.0) + (transformed - vec3(0.0, 0.63, 0.0)) * vec3(0.8, 0.88, 0.8);
+#endif
 // a tree whose every pixel the fragment stage would discard (outside its swap band, or faded out
 // past the tree distance) collapses to a point: no triangles to rasterise, the same picture
 #ifdef TREE_NEAR
@@ -162,13 +135,10 @@ if (treeN >= 1.0 - vTreeSwap) discard;
 if (treeN < 1.0 - vTreeSwap) discard;
 #endif
 if (fadeDiscard()) discard;
-if (vTwig > 0.5) {
-  // see-through twig crown: fixed gaps in crown space, dropped once they are smaller than a pixel
-  vec3 cell = floor(vTreeLocal * 15.0);
-  float gap = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  float px = length(fwidth(vTreeLocal * 15.0));
-  if (gap < 0.45 * (1.0 - smoothstep(0.6, 1.2, px))) discard;
-}
+#ifndef TREE_NEAR
+// a bare crown from afar: every other pixel, so the ground shows through the twigs
+if (vTwig > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 0.5) discard;
+#endif
 `;
 
 /**
@@ -176,7 +146,10 @@ if (vTwig > 0.5) {
  * are shared (two variants); the instance only carries the tile's fade uniform.
  */
 export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const material = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    side: near ? THREE.DoubleSide : THREE.FrontSide, // twigs are single flat blades
+  });
   if (near) material.defines = { TREE_NEAR: '' };
   material.onBeforeCompile = (s) => {
     s.uniforms.uSeason = uSeason;
@@ -209,7 +182,7 @@ ${vary}`,
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => (near ? 'praha-tree-v6-near' : 'praha-tree-v6-far');
+  material.customProgramCacheKey = () => (near ? 'praha-tree-v7-near' : 'praha-tree-v7-far');
   return material;
 }
 

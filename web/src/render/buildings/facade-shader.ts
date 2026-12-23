@@ -1,4 +1,5 @@
 import { GROUND_FRAGMENT } from './ground-shader';
+import { ROOF_FRAGMENT, ROOF_VERTEX_DECL } from './roof-shader';
 // No `flat` varyings: on Windows (ANGLE → D3D11) they force every indexed draw to be rewritten,
 // which cost 2× frame time on the UHD 630. All vertices of a wall share the same values anyway.
 // LOD1 facade shader (M2b part 2): windows, ground floors and relief drawn on the massing walls
@@ -39,6 +40,7 @@ varying vec2 vUV;
 uniform vec4 uOutage[MAX_OUTAGES]; // power outages: x, z, radius, how dark
 varying float vPower; // 1 the power is on, 0 out
 varying float vFresnel; // 1 - |cos| of the view angle: glass reflects the sky at grazing angles
+${ROOF_VERTEX_DECL}
 `;
 
 /** Runs after `bi`, `kind` and the base colour are known; may replace `base` with record colours. */
@@ -67,6 +69,7 @@ vEdgeLen = aEdgeLen;
 vKind = float(kind);
 vUV = aFacade;
 vec3 facWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vRoofP = facWp;
 vFresnel = 1.0 - abs(dot(normalize(objectNormal), normalize(cameraPosition - facWp)));
 vPower = 1.0;
 for (int i = 0; i < MAX_OUTAGES; i++)
@@ -127,7 +130,7 @@ varying float vFresnel;
 
 // window glass: dark interior plus a sky reflection that grows towards grazing view angles
 vec3 facReflect(vec3 glass, float strength) {
-  vec3 sky = vec3(0.30, 0.42, 0.58) * (1.0 - 0.85 * uNight);
+  vec3 sky = vec3(0.40, 0.48, 0.57) * (1.0 - 0.85 * uNight);
   float f = vFresnel * vFresnel * vFresnel;
   return mix(glass, sky, clamp((0.1 + 0.6 * f) * strength, 0.0, 0.85));
 }
@@ -150,13 +153,14 @@ float facBox(vec2 p, vec2 lo, vec2 hi, vec2 fw) {
 
 // far-away tone of a street ground floor of type gf (the near path in facGround fades to it)
 vec3 facGroundAvg(vec3 wall, int gf) {
-  vec3 base = wall * 0.55 + vec3(0.06, 0.055, 0.05);
-  if (gf == 2 || gf == 7) return mix(base, vec3(0.14, 0.13, 0.115), 0.6);
+  vec3 base = wall * 0.72 + vec3(0.05, 0.046, 0.04);
+  if (gf == 2 || gf == 7) return mix(base, vec3(0.24, 0.21, 0.17), 0.6);
   if (gf == 5) return mix(base, vec3(0.34, 0.35, 0.36), 0.5);
   if (gf == 4) return mix(base, vec3(0.07, 0.065, 0.06), 0.45);
   return mix(base, vec3(0.08, 0.08, 0.08), 0.12);
 }
 ${GROUND_FRAGMENT}
+${ROOF_FRAGMENT}
 // towers (bell, gate, lookout) and slender volumes above the eave: small arched openings in a
 // column every ~6 m, one row every 7.5 m, none in the lowest 4 m; never a storey grid
 vec3 facTower(vec3 wall, float y, vec2 fw, float pix, float pixMax, out vec3 glow) {
@@ -180,7 +184,9 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     if (kind == 8 && uLens < 0.5) glow = vec3(1.0, 0.76, 0.42) * (0.5 * (uNight * vPower) * step(0.6, facHash(floor(vUV.xyx * 0.7))));
     return wall;
   }
-  if (uFacade < 0.5 || uLens > 0.5 || vFac1.x < 0.5 || kind == 1 || kind == 3) return wall;
+  if (uFacade < 0.5 || uLens > 0.5) return wall;
+  if (kind == 1 || kind == 3) return roofShade(wall, vUp);
+  if (vFac1.x < 0.5) return wall;
   vec2 fw = max(fwidth(vUV), vec2(1e-4));
   // vertical metres per pixel decide how much detail shows; at grazing angles only the horizontal
   // footprint grows, so windows blur sideways into floor bands instead of vanishing
@@ -289,6 +295,16 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
       vec2 hi2 = hi + vec2(sur, sur * (orn >= 5.0 ? 2.4 : 1.0));
       float frame = clamp(facBox(p, lo - vec2(sur, sur * 0.6), hi2, fw) - win, 0.0, 1.0);
       col = mix(col, vTrim, frame * fine);
+      // ornate fronts: a pediment over the windows of the first upper floor (and the second on the
+      // richest), triangular or segmental by house, with its shadow below
+      if (orn >= 4.0 && (era == 5 || era == 6) && fi > 0.5 && fi < (orn >= 5.0 ? 2.5 : 1.5)) {
+        float hw = ww * 0.5 + 0.22;
+        float ty = p.y - hi2.y;
+        float rise = facHash(vec3(vFac2.w, 4.0, 4.0)) < 0.5 ? 1.0 - abs(p.x) / hw : sqrt(max(1.0 - p.x * p.x / (hw * hw), 0.0));
+        float ped = smoothstep(-fw.y, fw.y, ty) * (1.0 - smoothstep(-fw.y, fw.y, ty - 0.12 - 0.32 * rise)) * step(abs(p.x), hw);
+        col = mix(col, vTrim * 1.06, ped * fine);
+        col *= 1.0 - 0.3 * fine * step(abs(p.x), hw) * step(-0.07, ty) * step(ty, 0.0);
+      }
     }
   }
   // cornice: a band of trim colour under the eave with a strong shadow below it (bolder on ornate eras)
@@ -297,9 +313,23 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   else if (y > top - cw - 0.25) col *= 0.62;
 
   float h = facHash(vec3(vFac2.w, bi, fi));
-  vec3 glass = mix(vec3(0.05, 0.065, 0.08), vec3(0.16, 0.19, 0.23), h * 0.7);
+  vec3 glass = mix(vec3(0.055, 0.062, 0.068), vec3(0.17, 0.18, 0.19), h * 0.8);
   if (shape == 8) glass = mix(vec3(0.16, 0.21, 0.26), vec3(0.24, 0.29, 0.33), h); // curtain walls: tinted, not black
   glass = facReflect(glass, shape == 8 ? 1.4 : 1.0);
+  if (shape != 8 && uDetail > 0.5 && fine > 0.01) {
+    // the window itself: painted frame, mullion and transom, and curtains in part of the windows
+    float close = 1.0 - smoothstep(0.03, 0.1, pixMax);
+    float half_ = 0.045 + 0.4 * pixMax;
+    vec2 q = p - lo;
+    float edge = min(min(q.x, hi.x - p.x), min(q.y, hi.y - p.y));
+    float bars = 1.0 - smoothstep(half_, half_ + fw.x, edge);
+    float pane = shape == 6 || shape == 7 || shape == 9 ? 1.1 : ww * 0.5;
+    bars = max(bars, 1.0 - smoothstep(half_ * 0.7, half_ * 0.7 + fw.x, abs(mod(q.x + 0.5 * pane, pane) - 0.5 * pane)));
+    if (era <= 10 && shape != 6) bars = max(bars, 1.0 - smoothstep(half_ * 0.7, half_ * 0.7 + fw.y, abs(q.y - wh * 0.68)));
+    vec3 paint = facHash(vec3(vFac2.w, 3.0, 8.0)) < 0.62 ? vec3(0.66, 0.64, 0.59) : vec3(0.20, 0.13, 0.08);
+    if (h > 0.55) glass = mix(glass, vec3(0.42, 0.40, 0.36), 0.5 * fine * step(ww * (0.55 - 0.35 * h), abs(p.x))); // curtains
+    glass = mix(glass, paint, bars * mix(0.45 * fine, 1.0, close));
+  }
   col = mix(col, glass, win);
 
   // in an outage a candle or a torch behind a window here and there

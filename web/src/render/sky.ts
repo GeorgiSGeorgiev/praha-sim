@@ -5,6 +5,7 @@ import { shared } from './materials';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import type { SunState } from '../core/sun';
 import { GradientSky } from './gradient-sky';
+import { exposureAt } from './light';
 import { SunShadows } from './shadows';
 
 const SKY_SCALE = 40000;
@@ -13,12 +14,14 @@ export class Environment {
   readonly sky: Sky | GradientSky;
   readonly sun = new THREE.DirectionalLight(0xffffff, 2.5);
   // blue sky light and a warm ground bounce: shaded faces turn cool against the warm sun
-  readonly hemi = new THREE.HemisphereLight(0xbcd0ff, 0x7d7360, 0.6);
+  readonly hemi = new THREE.HemisphereLight(0xe2e6ee, 0xa08f74, 0.6);
   /** Unshadowed fill from the sky opposite the sun: shaded faces keep their form and colour. */
-  readonly fill = new THREE.DirectionalLight(0xc8d8ff, 0.4);
+  readonly fill = new THREE.DirectionalLight(0xe6e4e6, 0.4);
   readonly fog: THREE.Fog;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
   readonly shadows: SunShadows | null = null;
+  /** Tone-mapping exposure for the present sun (the app hands it to the renderer). */
+  exposure = 1;
   private readonly fogDay = new THREE.Color(0xc4d3e2);
   private readonly fogNight = new THREE.Color(0x10162a);
 
@@ -51,7 +54,9 @@ export class Environment {
     const day = THREE.MathUtils.clamp((st.altitudeDeg + 6) / 18, 0, 1); // fades through civil twilight
     shared.uNight.value = 1 - day;
     const low = THREE.MathUtils.clamp(st.altitudeDeg / 25, 0, 1);
+    this.exposure = exposureAt(st.altitudeDeg);
     if (this.sky instanceof GradientSky) {
+      this.sky.material.uniforms.uGain!.value = 1 / this.exposure;
       this.fog.color.copy(this.sky.setSun(this.sunDir, day, low));
     } else {
       this.sky.material.uniforms.sunPosition!.value.copy(this.sunDir);
@@ -64,8 +69,8 @@ export class Environment {
     this.sun.intensity = (2.2 + 1.0 * high) * rise;
     // warm sunlight, golden when low (a clear-sky daylight look under neutral tone mapping)
     this.sun.color.setRGB(1, 0.8 + 0.14 * low, 0.62 + 0.22 * low);
-    this.hemi.intensity = 0.1 + (0.85 - 0.25 * high) * day;
-    this.fill.intensity = 0.22 * day;
+    this.hemi.intensity = 0.2 + (0.95 - 0.3 * high) * day;
+    this.fill.intensity = 0.3 * day;
     this.fill.position.set(-this.sunDir.x, 0.6, -this.sunDir.z);
     if (!(this.sky instanceof GradientSky)) this.fog.color.lerpColors(this.fogNight, this.fogDay, day);
   }

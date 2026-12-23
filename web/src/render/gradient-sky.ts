@@ -18,6 +18,7 @@ export class GradientSky extends THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMa
         uZenith: { value: ZENITH_DAY.clone() },
         uHorizon: { value: HORIZON_DAY.clone() },
         uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+        uGain: { value: 1 }, // undoes the exposure: the sky keeps its colour, and the fog's
         uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
       },
       vertexShader: `varying vec3 vDir;
@@ -30,6 +31,7 @@ void main() {
 uniform vec3 uHorizon;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
+uniform float uGain;
 varying vec3 vDir;
 void main() {
   vec3 d = normalize(vDir);
@@ -37,7 +39,7 @@ void main() {
   vec3 c = mix(uHorizon, uZenith, pow(h, 0.55));
   float s = max(dot(d, uSunDir), 0.0);
   c += uSunColor * (pow(s, 600.0) * 4.0 + pow(s, 12.0) * 0.25);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c * uGain, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

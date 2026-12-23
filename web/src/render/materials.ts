@@ -9,6 +9,7 @@ import {
   SIGN_COLOR,
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
+import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL } from './light';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
@@ -188,7 +189,7 @@ if (uLens > 0.5) {
   base = texelFetch(uLensPalette, ivec2(lv, 0), 0).rgb;
 }
 // soft ground contact: walls darken towards their foot
-float ao = (kind == 0 || kind == 2) ? mix(0.72, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
+float ao = (kind == 0 || kind == 2) ? mix(0.84, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;
 float recFlags = floor(wallRec.a * 255.0 + 0.5);
 vSel = mod(recFlags, 2.0);
 // fire damage (record flag bit 2, render/fx/fire-layer.ts): soot over walls, trims and roof
@@ -209,7 +210,8 @@ uniform float uSnow;
 ${SRGB}
 ${SIGN_COLOR}
 ${FACADE_FRAGMENT_DECL}
-${SNOW_GLSL}`,
+${SNOW_GLSL}
+${WALL_LIGHT_GLSL}`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -218,6 +220,10 @@ if (vKitFade < 0.999 && vKitFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy
 #endif
 vec3 facadeGlow;
 vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );
+if (uNight > 0.0 && uLens < 0.5 && vKind != 1.0 && vKind != 3.0) {
+  float lampRole = mod(floor(vEdge.x + 0.5), 8.0);
+  facadeGlow += lampWall(diffuseColor.rgb, vUV.y, (lampRole == 1.0 || vKind > 3.5 ? 1.0 : 0.3) * uNight * vPower);
+}
 if (vDmg > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.010, 0.009), 0.8); facadeGlow *= 0.0; }
 if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, vUp, uSnow);`,
       )
@@ -227,13 +233,35 @@ if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, v
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v4' : 'praha-building-v8');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v5' : 'praha-building-v10');
   return m;
+}
+
+/** Street light at night on a ground, road or deck material (light.ts); `albedo` is its GLSL colour. */
+export function lampLit(s: THREE.WebGLProgramParametersWithUniforms, albedo: string): void {
+  s.uniforms.uNight = shared.uNight;
+  s.uniforms.uOutage = shared.uOutage;
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vLampP;')
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvLampP = (modelMatrix * vec4(transformed, 1.0)).xz;',
+    );
+  s.fragmentShader = s.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>\nvarying vec2 vLampP;\nuniform float uNight;\nuniform vec4 uOutage[MAX_OUTAGES];\n${STREET_LIGHT_GLSL}`,
+    )
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\nif (uNight > 0.0) totalEmissiveRadiance += lampGround(${albedo}, vLampP);`,
+    );
 }
 
 /** Vertex-coloured lines (sRGB bytes). Ground roads don't write depth and sit on the terrain via offset. */
 export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.defines = { MAX_OUTAGES };
   if (ground) {
     m.depthWrite = false;
     m.polygonOffset = true;
@@ -245,6 +273,7 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
       '#include <color_vertex>',
       '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));',
     );
+    lampLit(s, 'diffuseColor.rgb');
     if (!ground) return;
     // cut open over the ramps into car parks, like the terrain (tiles/garage-ramps.ts)
     Object.assign(s.uniforms, GARAGE_UNIFORMS);
@@ -261,7 +290,7 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
         `#include <clipping_planes_fragment>\n${garageDiscard('vLineWp')}`,
       );
   };
-  m.customProgramCacheKey = () => (ground ? 'praha-line-ground-v2' : 'praha-line-v1');
+  m.customProgramCacheKey = () => (ground ? 'praha-line-ground-v3' : 'praha-line-v2');
   return m;
 }
 
@@ -290,12 +319,12 @@ export function wallMaterial(): THREE.MeshLambertMaterial {
 if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist)) discard;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-wall-v1';
+  m.customProgramCacheKey = () => 'praha-wall-v2';
   return m;
 }
 
 export function waterMaterial(): THREE.MeshPhongMaterial {
-  const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x8899aa, shininess: 90 });
+  const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x1c2328, shininess: 40 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uXray = XRAY;
     s.fragmentShader = s.fragmentShader

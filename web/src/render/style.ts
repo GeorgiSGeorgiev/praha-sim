@@ -87,7 +87,7 @@ export const CANOPY_CLASS = 30;
 // a far crown mass by season: a mix of conifers and broadleaves (spring paler, autumn warm, winter
 // grey-brown twigs over green conifers)
 const CANOPY_BY_SEASON: Record<string, string> = {
-  winter: '#5a5848',
+  winter: '#7d7862',
   spring: '#4f7134',
   summer: '#3f5a30',
   autumn: '#6c5a2c',

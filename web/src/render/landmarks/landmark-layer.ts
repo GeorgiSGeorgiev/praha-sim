@@ -93,6 +93,7 @@ export class LandmarkLayer {
       s.uniforms.uLens = shared.uLens;
       s.uniforms.uSel = this.uSel;
       s.uniforms.uSnow = shared.uSnow;
+      s.uniforms.uNight = shared.uNight;
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -105,7 +106,7 @@ export class LandmarkLayer {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\n${SNOW_GLSL}`,
+          `#include <common>\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\nuniform float uNight;\n${SNOW_GLSL}`,
         )
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${BAND_GLSL}`)
         .replace(
@@ -115,10 +116,10 @@ export class LandmarkLayer {
         )
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);\n// floodlit at night, as Prague lights its landmarks: walls more than roofs\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.78, 0.5) * (1.0 - 0.75 * abs(vUpLm)) * uNight * step(uLens, 0.5);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v2-${band}`;
+    m.customProgramCacheKey = () => `praha-landmark-v3-${band}`;
     return m;
   }
 }

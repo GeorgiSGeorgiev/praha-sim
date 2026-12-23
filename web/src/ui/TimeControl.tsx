@@ -1,8 +1,28 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
-import { REAL_TIME, SPEEDS, type Speed } from '../core/clock';
+import { pragueDate } from '../core/sun-moments';
+import { pragueParts, REAL_TIME, SPEEDS, type Speed } from '../core/clock';
 import { SEASONS, type Season } from '../core/season';
 import type { AppHandle } from '../render/app';
+
+/** The game date; the time of day stays. */
+export function DateInput({ app }: { app: AppHandle }) {
+  const p = pragueParts(app.clock.time);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return (
+    <label class="small date">
+      <span class="label">{t('time.date')}</span>{' '}
+      <input
+        type="date"
+        value={`${p.year}-${two(p.month)}-${two(p.day)}`}
+        onChange={(e) => {
+          const at = pragueDate((e.currentTarget as HTMLInputElement).value, app.clock.hours);
+          if (at !== null) app.setTime(at);
+        }}
+      />
+    </label>
+  );
+}
 
 /** Prague time, sun position, time-of-day slider and season (the clock popover of the top bar). */
 export function TimeControl({ app }: { app: AppHandle }) {
@@ -39,6 +59,7 @@ export function TimeControl({ app }: { app: AppHandle }) {
           onInput={(e) => app.setTimeOfDay(Number((e.currentTarget as HTMLInputElement).value))}
         />
       </label>
+      <DateInput app={app} />
       <label class="small season">
         <span class="label">{t('time.season')}</span>{' '}
         <select

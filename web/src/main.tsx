@@ -11,6 +11,8 @@ import { loadContent } from './data/content';
 import { chooseTier } from './core/tier';
 import { parseUrlState } from './core/url-state';
 import type { Season } from './core/season';
+import { momentTime, type Moment } from './core/sun-moments';
+import type { EffectName } from './render/light-config';
 import type { Speed } from './core/clock';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
@@ -83,6 +85,15 @@ async function start(): Promise<void> {
       ((await loadContent(catalog))?.file.records ?? [])
         .filter((r) => r.inArea && (r.type === 'curiosity' || r.type === 'street_art'))
         .map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z })),
+    // a date and a moment of its sun (core/sun-moments.ts), for the light comparison pictures
+    moment: (y: number, m: number, d: number, at: Moment) => {
+      const t = momentTime(y, m, d, at);
+      app.setTime(t);
+      return { time: t, ...app.sun() };
+    },
+    setTime: (t: number) => app.setTime(t),
+    setEffect: (n: EffectName, on: boolean) => app.setEffect(n, on),
+    light: () => app.light(),
     setTimeOfDay: (h: number) => app.setTimeOfDay(h),
     setSeason: (s: Season) => app.setSeason(s),
     setSpeed: (sp: Speed) => app.setSpeed(sp),

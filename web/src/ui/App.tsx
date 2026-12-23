@@ -23,6 +23,7 @@ import { watchIncidents } from './incidents/store';
 import { WorldMarkers } from './incidents/WorldMarkers';
 import { PlaceBar } from './PlaceBar';
 import type { PlaceKind } from './place-mode';
+import { LightPanel } from './LightPanel';
 import { Rail } from './Rail';
 import { toolForKey, type ShellCtx } from './tools';
 import { TopBar } from './TopBar';
@@ -53,6 +54,8 @@ function useTileProgress(app: AppHandle | null): { loaded: number; total: number
   }, [app]);
   return p;
 }
+
+const DEBUG = new URLSearchParams(window.location.search).get('debug') === '1';
 
 export function App({ state, tier }: Props) {
   const st = state.value;
@@ -206,6 +209,7 @@ export function App({ state, tier }: Props) {
         pop={pop}
         setPop={setPop}
       />
+      {DEBUG && ctx && <LightPanel app={ctx.app} />}
       {ctx && <Rail ctx={ctx} open={drawer} setOpen={setDrawer} />}
       {app && <WorldMarkers app={app} />}
       <div class="column right">

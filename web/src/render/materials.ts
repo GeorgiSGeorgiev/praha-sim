@@ -9,6 +9,8 @@ import {
   SIGN_COLOR,
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
+import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, RIVER_GLINT, STREET_GLINT } from './air';
+import { SOFT_SHADOW } from './light-config';
 import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL, VIVID, VIVID_GLSL } from './light';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
@@ -83,6 +85,48 @@ function patchShadowEdges(): void {
 }
 patchShadowEdges();
 
+const NEAR_R = SOFT_SHADOW.near.toFixed(2);
+/** Five taps on three's Vogel disk, turned per pixel by one rotation (a, b) instead of five. */
+const DISK = Array.from({ length: 5 }, (_, i) => {
+  const r = Math.sqrt((i + 0.5) / 5);
+  const th = i * 2.399963229728653;
+  const [u, v] = [(r * Math.cos(th)).toFixed(4), (r * Math.sin(th)).toFixed(4)];
+  return `textureLod( map, vec3( c.xy + a * ${u} + b * ${v}, c.z ), 0.0 )`;
+}).join(' + ');
+const FAR_R = SOFT_SHADOW.far.toFixed(2);
+/**
+ * The sun's own map: five taps as three does it. At a low sun (uAir[1].w) a second look with a wider disk
+ * sees only casters farther than SOFT_SHADOW.from metres up the ray (uAir[3].w, in depth units) and
+ * softens the edges of their shadows: a kerb stays crisp, the shadow of a roof across the square does not.
+ * textureLod, not texture: with gradients inside, D3D would run the branch for every pixel all day (5 ms).
+ */
+const SUN_SHADOW_GLSL = /* glsl */ `
+${AIR_DECL}
+float sunShadow( sampler2DShadow map, vec2 size, float bias, vec4 coord, float fade ) {
+  vec3 c = coord.xyz / coord.w;
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+  const float toSun = 1.0;
+  #else
+  const float toSun = -1.0;
+  #endif
+  c.z -= toSun * bias;
+  if ( c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0 ) return 1.0;
+  vec2 t = 1.0 / size;
+  float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+  vec2 a = vec2( cos( phi ), sin( phi ) ) * t * ${NEAR_R};
+  vec2 b = vec2( a.y, -a.x ) * size.yx * t; // the same a quarter turn on
+  float s = ( ${DISK} ) * 0.2;
+  float soft = uAir[1].w;
+  if ( soft > 0.0 ) {
+    vec3 e = vec3( t * ${FAR_R}, c.z + toSun * uAir[3].w );
+    // four fixed taps whose filtered footprints touch: smooth, where a noisy disk drew dots on walls
+    float far = 0.25 * ( textureLod( map, vec3( c.xy + e.xy, e.z ), 0.0 ) + textureLod( map, vec3( c.xy - e.xy, e.z ), 0.0 ) +
+      textureLod( map, vec3( c.x + e.x, c.y - e.y, e.z ), 0.0 ) + textureLod( map, vec3( c.x - e.x, c.y + e.y, e.z ), 0.0 ) );
+    s = mix( s, far, soft * smoothstep( 0.0, 0.35, 4.0 * far * ( 1.0 - far ) ) );
+  }
+  return mix( 1.0, s, fade );
+}`;
+
 /**
  * Two shadow cascades (render/shadows.ts): the sun's own map near the view target and a wider,
  * coarser one carried by a dark copy of the sun (directional light 1, which adds no light). The sun's
@@ -99,11 +143,20 @@ function patchShadowCascades(): void {
   const cascade = `// praha cascades
 #if NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
 #if UNROLLED_LOOP_INDEX == 0
-if ( directLight.visible && receiveShadow ) {
+// (nothing to look up after sunset or on walls turned away from the sun: no sunlight reaches them anyway)
+if ( directLight.color.g <= 0.0 || dot( geometryNormal, directLight.direction ) <= 0.0 ) {
+#ifdef PRAHA_AIR
+  airSunLit = 0.0;
+#endif
+} else if ( directLight.visible && receiveShadow ) {
   float w0 = shadowEdgeFade( vDirectionalShadowCoord[ 0 ] );
-  float sh0 = w0 > 0.0 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;
+  float sh0 = w0 > 0.0 ? sunShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], w0 ) : 1.0;
   float sh1 = w0 < 0.999 ? farShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] ) : 1.0;
-  directLight.color *= sh0 - ( 1.0 - w0 ) * ( 1.0 - sh1 );
+  float sunLit = sh0 - ( 1.0 - w0 ) * ( 1.0 - sh1 );
+  directLight.color *= sunLit;
+#ifdef PRAHA_AIR
+  airSunLit = sunLit;
+#endif
 }
 #endif
 #else
@@ -113,6 +166,7 @@ ${line}
   // the far cascade: one hardware-filtered tap (2 × 2 PCF) instead of five, it is seen from afar
   THREE.ShaderChunk.shadowmap_pars_fragment += `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
+${SUN_SHADOW_GLSL}
 float farShadow( sampler2DShadow shadowMap, float shadowIntensity, float shadowBias, vec4 shadowCoord ) {
   shadowCoord.xyz /= shadowCoord.w;
   #ifdef USE_REVERSED_DEPTH_BUFFER
@@ -121,7 +175,7 @@ float farShadow( sampler2DShadow shadowMap, float shadowIntensity, float shadowB
   shadowCoord.z += shadowBias;
   #endif
   if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;
-  return mix( 1.0, texture( shadowMap, shadowCoord.xyz ), shadowIntensity * shadowEdgeFade( shadowCoord ) );
+  return mix( 1.0, textureLod( shadowMap, shadowCoord.xyz, 0.0 ), shadowIntensity * shadowEdgeFade( shadowCoord ) );
 }
 #endif
 `;
@@ -163,6 +217,9 @@ varying float vSel;
 varying float vDmg;
 varying float vKitFade;
 varying float vUp;
+${AIR_DECL}
+${AIR_SKY}
+${GLASS_VERTEX}
 ${FACADE_VERTEX_DECL}
 ${SRGB}
 ${SIGN_COLOR}
@@ -214,9 +271,13 @@ varying float vUp;
 uniform float uSnow;
 ${SRGB}
 ${SIGN_COLOR}
-${FACADE_FRAGMENT_DECL}
 ${SNOW_GLSL}
 ${WALL_LIGHT_GLSL}`,
+      )
+      // (after the fog and normal chunks: windows mirror the sky, render/air.ts)
+      .replace(
+        '#include <lights_lambert_pars_fragment>',
+        `#include <lights_lambert_pars_fragment>\n${GLASS_GLSL}\n${FACADE_FRAGMENT_DECL}`,
       )
       .replace(
         'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -238,7 +299,7 @@ if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, v
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v6' : 'praha-building-v11');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v7' : 'praha-building-v12');
   return m;
 }
 
@@ -264,7 +325,7 @@ export function lampLit(s: THREE.WebGLProgramParametersWithUniforms, albedo: str
 }
 
 /** Vertex-coloured lines (sRGB bytes). Ground roads don't write depth and sit on the terrain via offset. */
-export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
+export function lineMaterial(ground: boolean, cut = ground): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.defines = { MAX_OUTAGES };
   if (ground) {
@@ -279,7 +340,12 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
       '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));',
     );
     lampLit(s, 'diffuseColor.rgb');
-    if (!ground) return;
+    if (ground)
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>\n${STREET_GLINT}`,
+      );
+    if (!cut) return;
     // cut open over the ramps into car parks, like the terrain (tiles/garage-ramps.ts)
     Object.assign(s.uniforms, GARAGE_UNIFORMS);
     s.vertexShader = s.vertexShader
@@ -295,7 +361,8 @@ export function lineMaterial(ground: boolean): THREE.MeshLambertMaterial {
         `#include <clipping_planes_fragment>\n${garageDiscard('vLineWp')}`,
       );
   };
-  m.customProgramCacheKey = () => (ground ? 'praha-line-ground-v3' : 'praha-line-v2');
+  m.customProgramCacheKey = () =>
+    ground ? 'praha-line-ground-v4' : cut ? 'praha-line-cut' : 'praha-line-v2';
   return m;
 }
 
@@ -308,7 +375,8 @@ export const WALL_BAND = { value: new THREE.Vector2(500, 750) };
  * appearing with the LOD 0 tile.
  */
 export function wallMaterial(): THREE.MeshLambertMaterial {
-  const m = lineMaterial(false);
+  // (a garden or terrace wall mapped across a ramp into a car park is open there too)
+  const m = lineMaterial(false, true);
   const prev = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (s, r) => {
     prev(s, r);
@@ -324,12 +392,13 @@ export function wallMaterial(): THREE.MeshLambertMaterial {
 if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist)) discard;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-wall-v2';
+  m.customProgramCacheKey = () => 'praha-wall-v3';
   return m;
 }
 
 export function waterMaterial(): THREE.MeshPhongMaterial {
   const m = new THREE.MeshPhongMaterial({ color: 0x3f5c66, specular: 0x1c2328, shininess: 40 });
+  m.defines = { HAZE_PIXEL: '' };
   m.onBeforeCompile = (s) => {
     s.uniforms.uXray = XRAY;
     s.fragmentShader = s.fragmentShader
@@ -342,9 +411,10 @@ ${XRAY_DECL}`,
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
 ${XRAY_DISCARD}`,
-      );
+      )
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIVER_GLINT}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v1';
+  m.customProgramCacheKey = () => 'praha-water-v2';
   return m;
 }
 

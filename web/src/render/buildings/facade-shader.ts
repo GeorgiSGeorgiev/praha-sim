@@ -39,6 +39,7 @@ varying float vKind;
 varying vec2 vUV;
 uniform vec4 uOutage[MAX_OUTAGES]; // power outages: x, z, radius, how dark
 varying float vPower; // 1 the power is on, 0 out
+varying vec3 vGlass; // colour of the sky the windows mirror (render/air.ts)
 varying float vFresnel; // 1 - |cos| of the view angle: glass reflects the sky at grazing angles
 ${ROOF_VERTEX_DECL}
 `;
@@ -70,6 +71,7 @@ vKind = float(kind);
 vUV = aFacade;
 vec3 facWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vRoofP = facWp;
+vGlass = airGlassTint(facWp, normalize(objectNormal));
 vFresnel = 1.0 - abs(dot(normalize(objectNormal), normalize(cameraPosition - facWp)));
 vPower = 1.0;
 for (int i = 0; i < MAX_OUTAGES; i++)
@@ -130,7 +132,7 @@ varying float vFresnel;
 
 // window glass: dark interior plus a sky reflection that grows towards grazing view angles
 vec3 facReflect(vec3 glass, float strength) {
-  vec3 sky = vec3(0.40, 0.48, 0.57) * (1.0 - 0.85 * uNight);
+  vec3 sky = vGlass * 0.47 * (1.0 - 0.85 * uNight);
   float f = vFresnel * vFresnel * vFresnel;
   return mix(glass, sky, clamp((0.1 + 0.6 * f) * strength, 0.0, 0.85));
 }
@@ -211,6 +213,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     float g = facGlass(shape);
     glow = vec3(1.0, 0.76, 0.42) * (0.25 * g * (uNight * vPower));
     if (streetGround) return groundAvg;
+    airFlare(0.45 * g, 0.3);
     return mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
   float floors = max(vFac0.x, 1.0);
@@ -333,11 +336,14 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   col = mix(col, glass, win);
 
   // in an outage a candle or a torch behind a window here and there
-  float lit = step(h, mix(0.012, 0.36, vPower)) * uNight * mix(0.1, 1.0, vPower);
+  // at dusk the windows light up one by one
+  float share = mix(0.012, 0.36, vPower) * uNight;
+  float lit = smoothstep(h - 0.004, h + 0.004, share) * min(1.0, 3.0 * uNight) * mix(0.1, 1.0, vPower);
   glow = win * lit * vec3(1.0, 0.76, 0.42) * 0.7;
   float gr = facGlass(shape);
   vec3 avg = mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);
   glow = mix(vec3(1.0, 0.76, 0.42) * (0.25 * gr * (uNight * vPower)), glow, detail);
+  airFlare(mix(0.45 * gr, win, detail), h);
   return mix(avg, col, detail);
 }
 `;

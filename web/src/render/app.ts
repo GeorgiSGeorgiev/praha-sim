@@ -1,9 +1,10 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
-import { installToneMapping } from './light';
+import { installToneMapping } from './air';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
 import { sunAt } from '../core/sun';
+import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason } from '../core/season';
 import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
@@ -41,7 +42,8 @@ import { isLensId } from './lens';
 import { PathLens } from './path-lens';
 import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
-import { Environment } from './sky';
+import { Bloom } from './bloom';
+import { effectsFor, Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
@@ -63,8 +65,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.maxPixelRatio));
-  // Khronos PBR Neutral keeps the hue and saturation of plaster, roof tiles and grass (ACES
-  // desaturated and darkened them)
   renderer.toneMapping = installToneMapping() ? THREE.CustomToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.info.autoReset = false;
@@ -74,7 +74,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   }
 
   const scene = new THREE.Scene();
-  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, tier.physicalSky);
+  const env = new Environment(scene, tier.shadowMapSize, tier.shadowExtent, effectsFor(tier.name, url.fx));
+  const bloom = new Bloom(renderer);
   const palette = { bytes: paletteBytes(GROUND_NATURAL), version: 0 };
   shared.uLensPalette.value = dataTexture(paletteBytes({}), 256, 1, THREE.RGBAFormat);
   shared.uDetail.value = detailLevel(tier.name === 'low' ? 0 : tier.name === 'medium' ? 1 : 2);
@@ -141,6 +142,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     new THREE.PlaneGeometry(60000, 60000),
     new THREE.MeshLambertMaterial({ color: 0x7d8572 }),
   );
+  far.material.defines = { HAZE_PIXEL: '' };
   far.rotation.x = -Math.PI / 2;
   far.position.set((b.minX + b.maxX) / 2, index.elevation.min - 6, (b.minZ + b.maxZ) / 2);
   far.name = 'context-ground';
@@ -156,6 +158,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
 
   const clock = new GameClock(Date.now(), url.paused ? 0 : (url.speed ?? 1));
   if (isSeason(url.season)) clock.setSeason(url.season);
+  const start = url.date ? pragueDate(url.date, clock.hours) : null;
+  if (start !== null) clock.time = start;
   if (url.hours !== null) clock.setTimeOfDay(url.hours);
   const agents = new Agents(catalog, tier, scene, clock.time, clock.speed, (o) => {
     // compileAsync collects the programs synchronously, so the object needs to be visible only now
@@ -170,7 +174,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);
-  env.setSun(sun);
+  env.setSun(sun, clock.time);
   setTreeSeason(clock.season);
 
   let urlTimer = 0;
@@ -289,13 +293,24 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   };
   const tileCbs: ((v: TileView) => void)[] = [];
 
-  /** Sun, light and tree season from the clock (every 30 game seconds, and at once on a change). */
+  /** The sun and its light, every frame: a step every half second was visible at dusk. */
+  function updateLight(now: number): void {
+    if (clock.time === litTime && !lightDirty) return;
+    litTime = clock.time;
+    lightDirty = false;
+    sun = sunAt(clock.date);
+    env.setSun(sun, clock.time, now / 1000);
+    renderer.toneMappingExposure = env.exposure;
+  }
+  let litTime = NaN;
+  let lightDirty = true;
+
+  /** Season of trees and ground, snow (every 30 game seconds, and at once on a change). */
   let month = 1;
   function updateSun(): void {
-    sun = sunAt(clock.date);
     month = clock.date.getMonth() + 1;
-    env.setSun(sun);
-    renderer.toneMappingExposure = env.exposure;
+    lightDirty = true;
+    updateLight(performance.now());
     setTreeSeason(clock.season);
     const snowy = snow && clock.season === 'winter';
     shared.uSnow.value = snowy ? 1 : 0;
@@ -313,6 +328,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     last = now;
     clock.tick(dt * 1000);
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
+    updateLight(now);
     rig.update(dt);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
@@ -354,6 +370,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     editorNow?.frame(now, rig.controls.target.x, rig.controls.target.z);
     renderer.info.reset();
     renderer.render(scene, rig.camera);
+    if (env.bloom > 0.01) bloom.render(env.bloom);
     if (!ready && tiles.idle) {
       ready = true;
       document.documentElement.dataset.ready = '1';
@@ -420,6 +437,18 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       updateSun();
       env.invalidateShadows();
     },
+    setTime: (epochMs) => {
+      clock.time = epochMs;
+      agents.sim.clock(clock.time, clock.speed);
+      updateSun();
+      env.invalidateShadows();
+    },
+    effects: env.effects,
+    setEffect: (name, on) => {
+      env.effects[name] = on;
+      lightDirty = true;
+    },
+    light: () => env.light,
     setSnow: (on) => {
       snow = on;
       updateSun();
@@ -477,6 +506,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       interaction.dispose();
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
+      bloom.dispose();
       trafficLens.dispose();
       pathLens.dispose();
       renderer.dispose();

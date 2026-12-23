@@ -22,7 +22,6 @@ export interface Tier {
   /** Micro-simulated vehicles and pedestrians (ARCHITECTURE §8). */
   agentBudget: { vehicles: number; peds: number; parked: number };
   antialias: boolean;
-  physicalSky: boolean; // three's scattering Sky shader (~3 ms/frame on integrated GPUs)
   workers: number;
 }
 
@@ -39,7 +38,6 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     kitRadius: [260, 130, 0],
     treeRadius: 1500,
     antialias: false,
-    physicalSky: false,
   },
   medium: {
     name: 'medium',
@@ -53,7 +51,6 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     kitRadius: [500, 280, 140],
     treeRadius: 2500,
     antialias: false,
-    physicalSky: false,
   },
   high: {
     name: 'high',
@@ -67,7 +64,6 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     kitRadius: [800, 450, 250],
     treeRadius: 4000,
     antialias: true,
-    physicalSky: true,
   },
 };
 

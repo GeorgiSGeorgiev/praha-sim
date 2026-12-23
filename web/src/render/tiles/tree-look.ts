@@ -62,17 +62,17 @@ if (crown) {
   else if (season == 1) {
     // fresh foliage in several greens, a few flowering trees (chestnut candles, ornamental cherries);
     // the fruit trees in IPR's data blossom white or pink
-    if (treeRnd < 0.3) leaf = vec3(0.36, 0.58, 0.12); // lime green
-    else if (treeRnd < 0.62) leaf = vec3(0.26, 0.50, 0.12); // fresh green
-    else if (treeRnd < 0.86) leaf = vec3(0.44, 0.56, 0.14); // yellow-green
+    if (treeRnd < 0.3) leaf = vec3(0.31, 0.47, 0.13); // lime green
+    else if (treeRnd < 0.62) leaf = vec3(0.23, 0.42, 0.12); // fresh green
+    else if (treeRnd < 0.86) leaf = vec3(0.38, 0.46, 0.14); // yellow-green
     else if (treeRnd < 0.94) leaf = vec3(0.62, 0.66, 0.46); // white-flowering, green showing through
     else leaf = vec3(0.70, 0.50, 0.52); // pink-flowering
     if (fruit) leaf = treeRnd < 0.55 ? vec3(0.86, 0.84, 0.80) : vec3(0.86, 0.56, 0.66); // blossom
   } else if (season == 3) {
     if (treeRnd < 0.16) leaf = vec3(0.26, 0.34, 0.10); // still green
     else if (treeRnd < 0.30) leaf = vec3(0.46, 0.46, 0.10); // turning, yellow-green
-    else if (treeRnd < 0.58) leaf = vec3(0.70, 0.50, 0.08); // yellow
-    else if (treeRnd < 0.78) leaf = vec3(0.62, 0.30, 0.06); // orange
+    else if (treeRnd < 0.58) leaf = vec3(0.62, 0.42, 0.08); // yellow
+    else if (treeRnd < 0.78) leaf = vec3(0.55, 0.26, 0.06); // orange
     else leaf = vec3(0.40, 0.18, 0.07); // brown and rust
   } else leaf = vec3(0.19, 0.33, 0.10);
   // light through the top of the crown, shade towards its foot

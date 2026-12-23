@@ -628,3 +628,29 @@
   padding: 0;
   border: 0;
 }
+
+.light-debug {
+  position: absolute;
+  right: 12px;
+  bottom: 212px; /* above the mini-map */
+  width: 350px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.light-debug h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.light-debug th {
+  font-weight: 500;
+  text-align: left;
+}
+.light-debug fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}

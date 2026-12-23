@@ -20,8 +20,8 @@ export interface SearchIndex {
   folded: string[];
 }
 
-/** place = a curated record from content.json (landmarks, government, companies …). */
-export const KIND = { momc: 0, ku: 1, zsj: 2, street: 3, poi: 4, place: 5 } as const;
+/** point = coordinates typed in (point-query.ts); place = a curated record from content.json (landmarks, government, companies …). */
+export const KIND = { momc: 0, ku: 1, zsj: 2, street: 3, poi: 4, place: 5, point: 6 } as const;
 
 /** Lower case without diacritics ("Václavské náměstí" -> "vaclavske namesti"). */
 export function fold(s: string): string {
@@ -92,5 +92,5 @@ export function search(idx: SearchIndex, query: string, limit = 10): SearchEntry
 
 /** Camera distance that frames a result of this kind. */
 export function frameDistance(kind: number): number {
-  return [3200, 2200, 1000, 450, 260, 320][kind] ?? 500;
+  return [3200, 2200, 1000, 450, 260, 320, 140][kind] ?? 500;
 }

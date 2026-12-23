@@ -4,6 +4,7 @@ import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import { loadContent, type Content } from '../data/content';
 import { found, isFound } from '../data/found';
+import { parsePoint, pointEntry } from '../data/point-query';
 import { buildIndex, KIND, mergePlaces, search, type SearchEntry, type SearchIndex } from '../data/search';
 
 interface Props {
@@ -47,7 +48,10 @@ export function Search({ catalog, onPick }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = idx ? search(idx, q) : [];
+  // coordinates win over names; they need no index
+  const typed = pointEntry(q, catalog.index.bounds);
+  const results = typed ? [typed] : idx ? search(idx, q) : [];
+  const outside = !typed && parsePoint(q) !== null;
   const choose = (e: SearchEntry | undefined) => {
     if (!e) return;
     setQ(e[0]);
@@ -104,7 +108,7 @@ export function Search({ catalog, onPick }: Props) {
       />
       {open && q.trim().length >= 2 && (
         <ul id="search-results" role="listbox" aria-label={t('search.label')}>
-          {results.length === 0 && <li class="none">{t('search.none')}</li>}
+          {results.length === 0 && <li class="none">{t(outside ? 'search.outside' : 'search.none')}</li>}
           {results.map((e, i) => (
             <li
               key={`${e[0]}-${e[2]}-${e[3]}`}

@@ -4,6 +4,9 @@ import type { GameClock, Speed } from '../core/clock';
 import type { SunState } from '../core/sun';
 import type { Season } from '../core/season';
 import type { CamState } from '../core/url-state';
+import type { Effects } from './sky';
+import type { EffectName } from './light-config';
+import type { LightState } from './light-state';
 import type { CameraRig } from './camera';
 import type { Agents } from './agents';
 import type { Interaction } from './interaction';
@@ -39,6 +42,13 @@ export interface AppHandle {
   skipTime(hours: number): void;
   /** Move the date to a representative day of the season (sun and trees follow). */
   setSeason(s: Season): void;
+  /** Set the game clock (epoch ms); light, trees and simulation follow. */
+  setTime(epochMs: number): void;
+  /** Light effects that cost frame time, and their switch. */
+  readonly effects: Readonly<Effects>;
+  setEffect(name: EffectName, on: boolean): void;
+  /** The light of this moment (debug panel). */
+  light(): Readonly<LightState>;
   /** Snow cover on/off; it shows only in winter. */
   setSnow(on: boolean): void;
   readonly snow: boolean;

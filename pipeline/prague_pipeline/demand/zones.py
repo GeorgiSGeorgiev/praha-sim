@@ -1,5 +1,5 @@
 """Traffic zones: a 250 m grid of internal zones (population, jobs, visitors) and one external
-(cordon) zone per network boundary node, each linked to the graph by connectors."""
+(cordon) zone per road leaving the area, each linked to the graph by connectors."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import numpy as np
 
 from . import constants as K
 from .network import Net
+from .tsk import CountNetwork
 
 
 @dataclass
@@ -17,9 +18,10 @@ class Zones:
     pop: np.ndarray  # (Zi,) residents
     jobs: np.ndarray  # (Zi,) estimated jobs
     attr: np.ndarray  # (Zi,) raw one-way attractions per day (jobs + visitors), not yet balanced
-    ext_node: np.ndarray  # (Ze,) node index of each cordon zone
-    ext_base: np.ndarray  # (Ze,) estimated daily vehicles entering there (before calibration)
-    ext_group: np.ndarray  # (Ze,) cordon group 1..8: kind (major = class <= 3, minor) x side (constants)
+    ext_node: np.ndarray  # (Ze,) a node of each cordon zone (gate)
+    ext_base: np.ndarray  # (Ze,) daily vehicles entering there
+    ext_group: np.ndarray  # (Ze,) K.MAJOR or K.MINOR
+    ext_counted: np.ndarray  # (Ze,) bool: ext_base is a TSK count, else an estimate
     conn_node: list[np.ndarray]  # per zone (internal first, then cordon): connector node indices
     conn_min: list[np.ndarray]  # per zone: connector cost in minutes
 
@@ -100,30 +102,69 @@ def connectors(
     return nodes, mins
 
 
-def cordon(net: Net) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Boundary nodes, the daily vehicles entering each (lane capacity x class factor, averaged over the
-    node's out- and in-links) and its calibration group."""
-    cap = net.capacity() * np.array([0] + [K.CORDON_DAILY_PER_CAP[c] for c in range(1, 10)])[net.link_cls()]
-    frm, to = net.link_from(), net.link_to()
-    out = np.bincount(frm, weights=cap, minlength=net.n_nodes)
-    inn = np.bincount(to, weights=cap, minlength=net.n_nodes)
+@dataclass
+class Gates:
+    """Where roads leave the area: one gate per street, both carriageways together."""
+
+    nodes: list[np.ndarray]  # per gate: its boundary nodes
+    base: np.ndarray  # daily vehicles entering (and leaving) there
+    group: np.ndarray  # calibration group (constants.GROUPS): major = class <= 3, else minor
+    counted: np.ndarray  # bool: from a TSK count, else estimated from the lane capacity
+
+
+def gate_nodes(net: Net) -> list[np.ndarray]:
+    """Boundary nodes grouped into gates: the nodes of one street within GATE_M of each other."""
+    cut = np.flatnonzero(net.node_boundary)
+    at = np.zeros(net.n_nodes, dtype=bool)
+    at[cut] = True
+    names = [set() for _ in range(net.n_nodes)]
+    best = np.full(net.n_nodes, 99)
+    for e in np.flatnonzero(at[net.edge_u] | at[net.edge_v]):  # the street a node ends is its best one
+        for n in (int(net.edge_u[e]), int(net.edge_v[e])):
+            if net.edge_cls[e] < best[n]:
+                best[n], names[n] = net.edge_cls[e], set()
+            if net.edge_cls[e] == best[n]:
+                names[n].add(net.edge_name[e])
+    parent = {int(n): int(n) for n in cut}
+
+    def find(n: int) -> int:
+        while parent[n] != n:
+            n = parent[n]
+        return n
+
+    for i, a in enumerate(cut.tolist()):
+        away = np.hypot(*(net.node_xy[cut[i + 1 :]] - net.node_xy[a]).T)
+        for b, d in zip(cut[i + 1 :].tolist(), away.tolist(), strict=True):
+            both = names[a] & names[b]
+            if d <= K.GATE_M and (both - {""} or (both and d <= K.GATE_UNNAMED_M)):
+                parent[find(b)] = find(a)
+    out: dict[int, list[int]] = {}
+    for n in cut.tolist():
+        out.setdefault(find(n), []).append(n)
+    return [np.array(v, dtype=np.int64) for v in out.values()]
+
+
+def cordon(net: Net, counts: CountNetwork | None = None) -> Gates:
+    """The gates and the daily vehicles entering at each: half the TSK two-way count of the street that
+    leaves there, else lane capacity x class factor (averaged over the out- and in-links)."""
+    per_cap = np.array([0] + [K.CORDON_DAILY_PER_CAP[c] for c in range(1, 10)])[net.link_cls()]
+    cap = net.capacity() * per_cap
+    out = np.bincount(net.link_from(), weights=cap, minlength=net.n_nodes)
+    inn = np.bincount(net.link_to(), weights=cap, minlength=net.n_nodes)
     best = np.full(net.n_nodes, 99)
     np.minimum.at(best, net.edge_u, net.edge_cls)
     np.minimum.at(best, net.edge_v, net.edge_cls)
-    nodes = np.flatnonzero(net.node_boundary & (out + inn > 0))
-    kind = np.where(best[nodes] <= K.CORDON_MAJOR_MAX_CLASS, 0, 1)
-    return nodes, 0.5 * (out[nodes] + inn[nodes]), 1 + kind * len(K.SIDES) + side_of(net, nodes)
-
-
-def side_of(net: Net, nodes: np.ndarray) -> np.ndarray:
-    """0 north, 1 east, 2 south, 3 west: the quarter (by angle from the centre of the network's bounding
-    box, EPSG:5514 x east / y north) a boundary node lies in."""
-    lo, hi = net.node_xy.min(axis=0), net.node_xy.max(axis=0)
-    d = net.node_xy[nodes] - (lo + hi) / 2
-    ang = np.degrees(np.arctan2(d[:, 1] / max(hi[1] - lo[1], 1.0), d[:, 0] / max(hi[0] - lo[0], 1.0)))
-    return np.select(
-        [(ang >= 45) & (ang < 135), (ang >= -45) & (ang < 45), (ang >= -135) & (ang < -45)], [0, 1, 2], 3
-    )
+    # a one-way street that leaves the area alone is no entry: its trips would have no way back
+    nodes = [n for n in gate_nodes(net) if out[n].sum() > 0 and inn[n].sum() > 0]
+    base = np.array([0.5 * (out[n] + inn[n]).sum() for n in nodes])
+    counted = np.zeros(len(nodes), dtype=bool)
+    if counts is not None:
+        for i, n in enumerate(nodes):
+            v = counts.gate_volume(n)
+            if v:
+                base[i], counted[i] = v / 2.0, True
+    major = np.array([best[n].min() <= K.CORDON_MAJOR_MAX_CLASS for n in nodes])
+    return Gates(nodes, base, np.where(major, K.MAJOR, K.MINOR), counted)
 
 
 def build(
@@ -134,6 +175,7 @@ def build(
     b_floor_m2: np.ndarray,
     p_xy: np.ndarray,
     p_visitors: np.ndarray,
+    counts: CountNetwork | None = None,
 ) -> Zones:
     """Zones from buildings (xy, residents, use class, floor area) and places (xy, visitors per day)."""
     jobs = building_jobs(b_use, b_floor_m2)
@@ -142,8 +184,9 @@ def build(
     jb = np.concatenate([jobs, np.zeros(len(p_xy))])
     vis = np.concatenate([np.zeros(len(b_xy)), p_visitors])
     cxy, zpop, zjobs, zattr = internal_zones(xy, pop, jb, vis)
-    en, base, group = cordon(net)
+    g = cordon(net, counts)
     cn, cm = connectors(cxy, net)
-    cn += [np.array([n]) for n in en]
-    cm += [np.zeros(1) for _ in en]
-    return Zones(cxy, zpop, zjobs, zattr, en, base, group, cn, cm)
+    cn += g.nodes
+    cm += [np.zeros(len(n)) for n in g.nodes]
+    first = np.array([n[0] for n in g.nodes], dtype=np.int64)
+    return Zones(cxy, zpop, zjobs, zattr, first, g.base, g.group, g.counted, cn, cm)

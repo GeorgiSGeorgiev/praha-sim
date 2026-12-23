@@ -13,12 +13,14 @@ import pytest
 from shapely.geometry import Point
 
 from prague_pipeline.demand import constants as K
-from prague_pipeline.demand.assign import Problem, bpr_speed, build_graph, msa
-from prague_pipeline.demand.calibrate import fit
-from prague_pipeline.demand.distribute import distribute, furness
+from prague_pipeline.demand.assign import Problem, Sections, Use, bpr_speed, build_graph, msa
+from prague_pipeline.demand.distribute import distribute, furness, through_direction
+from prague_pipeline.demand.matrix import estimate, section_flow
 from prague_pipeline.demand.network import from_frames, norm_name
 from prague_pipeline.demand.profile import hourly
 from prague_pipeline.demand.sections import Matcher, group_values
+from prague_pipeline.demand.tsk import CountNetwork, Row, pattern
+from prague_pipeline.demand.zones import cordon
 from prague_pipeline.pack import binfmt, sim_flows
 
 
@@ -122,17 +124,25 @@ def test_furness_marginals():
     assert np.allclose(t.sum(0), a * p.sum() / a.sum(), rtol=1e-6)
 
 
-def test_distribute_symmetric_total_and_through_cap():
+def test_distribute_keeps_entry_volumes_and_residents_trips():
     rng = np.random.default_rng(2)
     zi, ze = 5, 4
     t = rng.random((zi + ze, zi + ze)) * 20 + 1
     p_int, a_int = rng.random(zi) * 100 + 10, rng.random(zi) * 100 + 10
-    ext = np.full(ze, 5000.0)  # far more than the internal productions: the cap turns the rest to through
+    ext = np.array([5000.0, 3000.0, 4000.0, 2000.0])  # far more than the residents' trips
     m, info = distribute(t, p_int, a_int, ext)
     assert np.allclose(m, m.T)
-    assert m.sum() == pytest.approx(2 * (p_int.sum() + ext.sum() / 2))
-    assert info["internal_share_of_cordon"] < 1 - K.THROUGH_SHARE
+    assert np.allclose(m.sum(axis=1)[zi:], ext, rtol=1e-3)  # leave = enter = the count of the entry
+    assert (
+        m[zi:, :zi].sum() >= K.CORDON_TO_AREA * ext.sum()
+    )  # people from outside, however few residents there are
+    assert info["through_trips_per_day"] == pytest.approx(m[zi:, zi:].sum(), abs=0.1)
     assert (m >= 0).all() and np.isfinite(m).all()
+
+
+def test_through_trips_prefer_opposite_entries():
+    d = through_direction(np.array([[0.0, 100.0], [5.0, 100.0], [0.0, -100.0]]), np.zeros(2))
+    assert d[0, 2] == pytest.approx(1.0) and d[0, 1] == K.THROUGH_MIN_DIRECTION
 
 
 def test_hourly_profile_and_speed():
@@ -164,13 +174,20 @@ def test_macro_flows_container_roundtrip():
     assert blob == sim_flows.encode(flow, speed)  # deterministic bytes
 
 
-def test_fit_recovers_group_multipliers():
-    rng = np.random.default_rng(3)
-    c = rng.random((30, 3)) * 1000
-    truth = np.array([1.5, 0.7, 1.1])
-    y = c @ truth
-    m = fit(c, y, ridge=1e-6)
-    assert np.allclose(m, truth, rtol=0.02)
+def test_section_use_and_matrix_fit():
+    # one trip 0 -> 1 on link 0 (section 0), 0 -> 2 on links 0 and 1 (sections 0 and 1)
+    table = Sections.of(3, 4, np.array([0, 1, 1]), np.array([0, 1, 2]), np.array([1.0, 0.5, 1.0]))
+    use = table.used(np.array([0, 0, 1, 3]), np.array([1, 2, 2, 2]))
+    assert use.pair.tolist() == [1, 2, 2, 2] and use.sect.tolist() == [0, 0, 1, 2]
+    assert use.part.tolist() == [1.0, 1.0, 0.5, 1.0]
+    prior = np.array([[0.0, 100.0, 100.0], [0.0] * 3, [0.0] * 3])
+    assert section_flow(prior, use, 3).tolist() == [200.0, 50.0, 100.0]
+    trips, x = estimate(prior, use, np.array([300.0, 75.0, 7.0]), np.array([True, True, False]))
+    got = section_flow(trips, use, 3)
+    assert got[0] == pytest.approx(300.0, rel=0.05) and got[1] == pytest.approx(75.0, rel=0.05)
+    assert x[2] == 0.0  # a section kept out of the fit has no say
+    twice = Use.total([use, use], 3)
+    assert np.allclose(twice.part, 2 * use.part)
 
 
 def _street_net():
@@ -242,14 +259,45 @@ def test_section_value_is_the_length_weighted_mean():
     assert total == pytest.approx(500.0) and by.sum() == pytest.approx(total)
 
 
-def test_cordon_sides_and_tram_streets():
-    from prague_pipeline.demand.zones import side_of
-
+def test_tram_streets_and_expressways():
     net = _street_net()
-    sides = side_of(net, np.arange(net.n_nodes))
-    assert (sides[1], sides[3], sides[4]) == (2, 3, 0)  # south middle, north-west and north-east corners
-    assert K.group_kind(0) == "internal" and K.group_kind(K.THROUGH) == "through"
-    assert {K.group_kind(g) for g in range(1, K.THROUGH)} == set(K.CORDON_KINDS)
+    net.node_signal = np.zeros(net.n_nodes, dtype=bool)
+    express = net.capacity().copy()
+    assert express[0] == 2 * K.EXPRESS_CAP  # a one-way carriageway, two lanes, no signals
+    net.node_signal = ~net.node_signal
     plain = net.capacity().copy()
+    assert plain[0] == 2 * K.CAP_PER_LANE[2]
     net.edge_tram = np.array([True] + [False] * (net.n_edges - 1))
     assert net.capacity()[0] == pytest.approx(plain[0] * K.TRAM_CAP_FACTOR) and net.capacity()[2] == plain[2]
+
+
+def test_abbreviated_names():
+    assert pattern("MALOSTRAN.N.").match("malostranske namesti")
+    assert pattern("28.ŘÍJNA").match("28. rijna") and pattern("NÁB.E.BENEŠE").match("nabrezi edvarda benese")
+    assert not pattern("ŽITNÁ").match("zitna brana")
+
+
+def test_count_network_places_junctions_sections_and_entries():
+    net = _street_net()
+    rows = [
+        Row(1, 2, "WILSON.", "LEGEROVA", "ANGLICKÁ", 200.0, 40000.0, 900.0),
+        Row(1, 3, "LEGEROVA", "WILSON.", "ELSEWHERE", 60.0, 12000.0, 100.0),  # its other end lies outside
+    ]
+    c = CountNetwork(net, rows)
+    assert {k: v.tolist() for k, v in c.junction.items()} == {1: [0], 2: [2]}
+    ok, bad = c.match()
+    assert not bad and [r.id for r, _ in ok] == ["tsk25-1-2"]
+    assert sorted(ok[0][1].edges.tolist()) == [0, 1, 2, 3]
+    assert c.counted_edges(ok).tolist() == [True, True, True, True, True, False]
+    net.node_boundary = np.array([False, False, False, True, True])
+    g = cordon(net, c)
+    assert [n.tolist() for n in g.nodes] == [[3], [4]]
+    assert g.counted.tolist() == [True, False] and g.base[0] == 6000.0  # half of it enters
+
+
+def test_counted_side_street_ranks_as_a_city_street():
+    net = _street_net()
+    net.edge_cls = np.where(np.arange(net.n_edges) == 4, 7, net.edge_cls)
+    slow = net.free_flow_min()[8]
+    net.edge_counted = np.arange(net.n_edges) == 4
+    assert net.free_flow_min()[8] < slow and net.link_rank()[8] == K.COUNTED_CLASS

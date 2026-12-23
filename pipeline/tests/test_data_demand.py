@@ -10,6 +10,7 @@ import pytest
 from helpers import area_params
 
 from prague_pipeline.areas import DATA_BUILD
+from prague_pipeline.demand import constants as K
 from prague_pipeline.io import read_layer
 from prague_pipeline.pack.binfmt import KIND_MACRO, decode_container
 
@@ -50,13 +51,28 @@ def test_calibration_is_reported_and_lists_unmatched(area):
     sm = cal["summary"]
     assert sm["target"] == 0.7
     assert sm["matched"] == len(cal["records"])
-    assert sm["matched"] + len(cal["unmatched"]) == 36  # data/curated/traffic_counts.yaml
+    assert cal["m5"]["summary"]["matched"] + len(cal["m5"]["unmatched"]) == 36  # traffic_counts.yaml
     assert all(u["reason"] for u in cal["unmatched"])
     if sm["matched"]:
         assert sm["share_within_25pct"] is not None
         assert sm["within_25pct"] == sum(r["within"] for r in cal["records"])
         assert all(r["model"] >= 0 and r["count"] > 0 for r in cal["records"])
-        assert any(r["chosen"] for r in cal["rounds"])
+        assert len(cal["rounds"]) == K.CALIBRATION_ROUNDS
+        # ratchet: the pilot's target, and the streets that were kept out of the fit
+        if area == "pilot":
+            assert sm["share_within_25pct"] >= 0.65 and sm["share_held_out"] >= 0.4
+        assert sm["held_out"] >= sm["matched"] // 6
+
+
+@demand_params
+def test_main_roads_enter_with_their_counts(area):
+    if area != "pilot":
+        pytest.skip("the counts at the edge are the pilot's")
+    meta = json.loads((_d(area) / "meta.json").read_text(encoding="utf-8"))
+    assert meta["gates"]["counted"] >= 25
+    z = pd.read_csv(_d(area) / "zones.csv")
+    big = z.loc[z["kind"] == "cordon", "cordon_daily_in"].nlargest(3)
+    assert big.min() > 30000  # Dobříšská, 5. května and Liberecká: half of 73 400 to 93 300 a day
 
 
 @pack_params

@@ -198,6 +198,26 @@ def build(lines: pd.DataFrame, bh: ln.BridgeHeights, dem: Grid, profiles: gradin
         # strip between the carriageway and the pavement at the Jiráskův most bridgehead, user 2026-12-08)
         bare = shapely.difference(shapely.union_all(kept), shapely.union_all(pads[members]))
         out.fills.extend((c, deck_h(c, members)) for c in _paving(bare))
+    drawn = [shapely.make_valid(shapely.Polygon(c)) for c, _ in out.fills if len(c) >= 3]
+    for part, near in _level_gaps(pads, drawn, own_h):
+        out.fills.extend((c, deck_h(c, near)) for c in _paving(part))
+    return out
+
+
+def _level_gaps(pads: np.ndarray, fills: list, own_h) -> list[tuple[object, np.ndarray]]:
+    """Gaps up to 2 x CLOSE_M left between decks of different outlines (they part in height further on,
+    but lie at one level here): (gap, the pads round it)."""
+    deck = shapely.union_all([*pads, *fills])
+    closed = shapely.buffer(shapely.buffer(deck, CLOSE_M, join_style="mitre"), -CLOSE_M, join_style="mitre")
+    tree, out = shapely.STRtree(pads), []
+    for part in shapely.get_parts(shapely.difference(closed, deck)):
+        if part.geom_type != "Polygon" or part.area < PAVE_MIN_M2:
+            continue
+        c = shapely.point_on_surface(part)
+        near = np.sort(tree.query(c, predicate="dwithin", distance=2 * CLOSE_M + 0.5))
+        h = [float(own_h(int(k), np.array([[c.x, c.y]]))[0]) for k in near]
+        if len(h) >= 2 and max(h) - min(h) < SAME_LEVEL_M:
+            out.append((part, near))
     return out
 
 

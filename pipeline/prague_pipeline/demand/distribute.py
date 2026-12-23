@@ -1,4 +1,8 @@
-"""Trip distribution: doubly constrained gravity (Furness) with exp(-beta t), internal and cordon zones."""
+"""Trip distribution: doubly constrained gravity (Furness) with exp(-beta t), internal and cordon zones.
+
+Three kinds of trip: residents to places inside the area or out of it, people from outside to the jobs and
+places inside (Prague's centre has far more jobs than residents, so these follow the jobs), and through
+traffic between two entries."""
 
 from __future__ import annotations
 
@@ -22,34 +26,44 @@ def furness(
     return f * r[:, None] * c[None, :]
 
 
+def through_direction(xy: np.ndarray, centre: np.ndarray) -> np.ndarray:
+    """(Ze, Ze) how much a trip between two entries leads through the area: 1 for opposite sides, near 0
+    for neighbours, which are joined by roads outside."""
+    a = np.arctan2(xy[:, 1] - centre[1], xy[:, 0] - centre[0])
+    return np.maximum((1.0 - np.cos(a[:, None] - a[None, :])) / 2.0, K.THROUGH_MIN_DIRECTION)
+
+
 def distribute(
-    t_min: np.ndarray, p_int: np.ndarray, a_int: np.ndarray, ext_daily: np.ndarray
+    t_min: np.ndarray,
+    p_int: np.ndarray,
+    a_int: np.ndarray,
+    ext_daily: np.ndarray,
+    direction: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict]:
     """Daily trips between all zones (internal first, then cordon): a symmetric matrix (outbound legs
-    plus their return legs). `ext_daily` = vehicles entering each cordon zone per day.
-
-    Cordon trips split into through traffic (cordon to cordon, THROUGH_SHARE, less time-sensitive) and
-    trips to internal zones; the latter are capped at CORDON_INTERNAL_CAP x the internal productions
-    (the rest becomes through traffic), which keeps the doubly constrained problem feasible.
-    """
+    plus their return legs). `ext_daily` = vehicles entering each cordon zone per day; the trips of a
+    cordon zone add up to it. `direction` (Ze, Ze) weighs the through pairs (through_direction)."""
     zi, n = len(p_int), len(t_min)
-    pe = ext_daily / 2.0  # outbound legs; the transpose adds the return legs
-    inner_total = float(pe.sum())
-    share = 1.0 - K.THROUGH_SHARE
-    if inner_total * share > K.CORDON_INTERNAL_CAP * p_int.sum():
-        share = K.CORDON_INTERNAL_CAP * p_int.sum() / inner_total
-    p_main = np.concatenate([p_int, pe * share])
-    a_main = np.concatenate([a_int * (p_int.sum() / a_int.sum()), pe * share])
+    # of the vehicles entering: outsiders on their way in, residents on their way back, and through
+    # traffic, which enters once on its outbound and once on its return leg
+    total = float(ext_daily.sum())
+    out = np.zeros(len(ext_daily))  # residents leaving the area, over the entries by their volume
+    if total > 0:
+        leave = min(K.RESIDENTS_LEAVING * float(p_int.sum()), (1.0 - K.CORDON_TO_AREA) * total)
+        out = leave * ext_daily / total
+    into = K.CORDON_TO_AREA * ext_daily
+    through = (ext_daily - into - out) / 2.0
+    stay = float(p_int.sum() + into.sum() - out.sum())
     f = np.exp(-K.GRAVITY_BETA * t_min)
     f[zi:, zi:] = 0.0  # cordon to cordon is the through matrix
-    g = furness(f, p_main, a_main)
-    if pe.size > 1 and share < 1.0:
+    g = furness(f, np.concatenate([p_int, into]), np.concatenate([a_int * (stay / a_int.sum()), out]))
+    if len(ext_daily) > 1 and through.sum() > 0:
         fe = np.exp(-K.THROUGH_BETA * t_min[zi:, zi:])
+        fe = fe if direction is None else fe * direction
         np.fill_diagonal(fe, 0.0)
-        g[zi:, zi:] += furness(fe, pe * (1 - share), pe * (1 - share))
+        g[zi:, zi:] += furness(fe, through, through, 3 * K.FURNESS_ITERATIONS)
     t = g + g.T
     info = {
-        "internal_share_of_cordon": round(share, 4),
         "through_trips_per_day": round(float(g[zi:, zi:].sum() * 2), 1),
         "trips_per_day": round(float(t.sum()), 1),
         "row_error": round(float(np.abs(g.sum(1)[:zi] - p_int).max() / max(p_int.max(), 1e-9)), 4),

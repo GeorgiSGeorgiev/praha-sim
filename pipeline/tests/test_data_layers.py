@@ -10,8 +10,10 @@ import pytest
 import shapely
 from helpers import area_params
 
-from prague_pipeline.areas import DATA_BUILD, DATA_RAW
-from prague_pipeline.context import Context
+from prague_pipeline.areas import AREAS, DATA_BUILD, DATA_RAW
+from prague_pipeline.boundaries import area_polygon
+from prague_pipeline.context import Context, Paths
+from prague_pipeline.pack.sim_network import boundary_mask
 from prague_pipeline.roads.graph import strong_component
 from prague_pipeline.runner import run_stage
 
@@ -25,9 +27,19 @@ def _layer(area, stage, gpkg, layer, **kw):
 @area_params("06_roads")
 def test_road_graph_is_one_strongly_connected_component(area):
     e = _layer(area, "06_roads", "roads.gpkg", "edges", read_geometry=False)
-    n = _layer(area, "06_roads", "roads.gpkg", "nodes", read_geometry=False)
-    mask, comps = strong_component(e["u"].to_numpy(), e["v"].to_numpy(), e["oneway"].to_numpy())
-    assert mask.all() and comps == 1
+    n = _layer(area, "06_roads", "roads.gpkg", "nodes")
+    # the roads outside join the nodes at the cut (boundary nodes: cars come and go there)
+    cut = boundary_mask(n.geometry.to_numpy(), area_polygon(Context(AREAS[area], Paths(area))))
+    mask, comps = strong_component(
+        e["u"].to_numpy(), e["v"].to_numpy(), e["oneway"].to_numpy(), n["node_id"].to_numpy()[cut]
+    )
+    assert mask.all()
+    # every main road that leaves the area does so on both carriageways: traffic can come and go there
+    ends = set(n["node_id"].to_numpy()[cut])
+    main = e[e["class_id"] <= 3]
+    out = main["v"].isin(ends) | ((main["oneway"] == 0) & main["u"].isin(ends))
+    into = main["u"].isin(ends) | ((main["oneway"] == 0) & main["v"].isin(ends))
+    assert out.sum() >= 5 and into.sum() >= 5
     assert e["edge_id"].is_unique and n["node_id"].is_unique
     assert set(e["u"]) | set(e["v"]) == set(n["node_id"])
     assert (e["length_m"] > 0).all() and (e["speed_mps"] > 0).all() and (e["lanes_fwd"] >= 1).all()

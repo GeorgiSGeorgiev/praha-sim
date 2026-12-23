@@ -8,7 +8,6 @@ import pandas as pd
 import pytest
 from shapely.geometry import Point
 
-from prague_pipeline.demand import constants as K
 from prague_pipeline.demand import heavy, model, zones
 from prague_pipeline.demand.network import from_frames
 
@@ -74,7 +73,7 @@ def test_entries_face_the_distribution_centre():
 
 def test_heavy_trips_and_assignment():
     net, prep = _grid()
-    final = model.run(prep, np.ones(len(K.GROUPS)), iterations=2)
+    final = model.run(prep, model.trip_matrix(prep)[0], iterations=2)
     entry = heavy.entry_weights(prep, np.array([[50_000.0, 400.0]]))
     deliver, through = heavy.trip_matrices(prep, 1000.0, entry)
     assert deliver.sum() + through.sum() == pytest.approx(1000.0)

@@ -31,6 +31,17 @@ class Section:
     edge_len: np.ndarray | None = None  # (k,) metres, the weights of the mean cross-section
 
 
+def cross_section(
+    record_id: str, edges: np.ndarray, ta: np.ndarray, tb: np.ndarray, length_m: float, note: str, edge_len
+) -> Section:
+    """The section of `edges`, given how far along the street both ends of each lie."""
+    lo, hi = np.minimum(ta, tb), np.maximum(ta, tb)
+    mid = (lo + hi) / 2
+    ov = (mid[:, None] > lo[None, :] + 1.0) & (mid[:, None] < hi[None, :] - 1.0)
+    np.fill_diagonal(ov, True)
+    return Section(record_id, edges, ov, length_m, note, np.asarray(edge_len, dtype=float))
+
+
 def _edge_index(net: Net) -> dict[str, np.ndarray]:
     names = net.edge_name
     out: dict[str, list[int]] = {}
@@ -98,13 +109,9 @@ class Matcher:
             return None, "no edge on the corridor"
         ta = da[[pos[int(x)] for x in net.edge_u[edges]]]
         tb = da[[pos[int(x)] for x in net.edge_v[edges]]]
-        lo, hi = np.minimum(ta, tb), np.maximum(ta, tb)
-        mid = (lo + hi) / 2
-        ov = (mid[:, None] > lo[None, :] + 1.0) & (mid[:, None] < hi[None, :] - 1.0)
-        np.fill_diagonal(ov, True)
         mode = "both ends" if len(j0) and len(j1) else "one end + length"
         note = f"{mode}: {len(edges)} edges, {d_ab:.0f} m of street (TSK {length:.0f} m)"
-        return Section(rec["id"], edges, ov, d_ab, note, net.edge_len[edges].astype(float)), note
+        return cross_section(rec["id"], edges, ta, tb, d_ab, note, net.edge_len[edges]), note
 
 
 def _weights(sec: Section) -> np.ndarray:

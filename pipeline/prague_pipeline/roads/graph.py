@@ -122,9 +122,18 @@ def chain_coords(seg: Segments, segs: list[int], rev: list[bool]) -> np.ndarray:
     return np.vstack(parts)
 
 
-def strong_component(u: np.ndarray, v: np.ndarray, oneway: np.ndarray) -> tuple[np.ndarray, int]:
-    """Mask of edges inside the largest strongly connected component, and the component count."""
+def strong_component(
+    u: np.ndarray, v: np.ndarray, oneway: np.ndarray, outside: np.ndarray | None = None
+) -> tuple[np.ndarray, int]:
+    """Mask of edges inside the largest strongly connected component, and the component count.
+
+    `outside` (node keys) are the nodes where the graph was cut off: they count as one node, for the
+    roads beyond the cut join them. Without it the carriageways of a dual carriageway leaving the area
+    are one-way dead ends, and the pruning takes them back to their last junction with a two-way street."""
     nodes, inv = np.unique(np.r_[u, v], return_inverse=True)
+    if outside is not None and len(outside):
+        out = np.isin(nodes, outside)
+        inv = np.where(out[inv], int(np.argmax(out)), inv) if out.any() else inv
     iu, iv = inv[: len(u)], inv[len(u) :]
     two = oneway == 0
     arcs = np.column_stack([np.r_[iu, iv[two]], np.r_[iv, iu[two]]])

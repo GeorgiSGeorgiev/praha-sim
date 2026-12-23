@@ -1,5 +1,5 @@
 """11_demand_assignment: daily car demand (residents, estimated jobs, cordon trips), gravity
-distribution, BPR/MSA assignment on the 06 graph and calibration to the TSK 2025 counts.
+distribution, BPR/MSA assignment on the 06 graph and a trip table fitted to the TSK 2025 counts.
 
 Lorries over 3.5 t are a class of their own (demand/heavy.py): from the curated distribution centres,
 assigned on the final congested times and scaled to the TSK slow-vehicle counts (links.csv daily_heavy).
@@ -26,6 +26,7 @@ from ..demand import calibrate as cal
 from ..demand import constants as K
 from ..demand import heavy, model, network, zones
 from ..demand.sections import Matcher
+from ..demand.tsk import CountNetwork, rows_of
 from ..era.build import load_curated
 from ..io import read_layer, write_csv, write_json
 from ..pack import truck_zones as tz
@@ -33,10 +34,11 @@ from ..pack.classes import building_use_class
 
 STAGE = "11_demand_assignment"
 DEPENDS = ["01_boundaries", "03_buildings", "06_roads", "08_pois", "09_population"]
-COUNTS_FILE = "traffic_counts.yaml"
+COUNTS_FILE = "traffic_counts.yaml"  # the 36 sections of M5, kept as a comparison over time
+NETWORK_RECORDS = "tsk_sections_2025"  # every TSK section in and around the area: entries, fit and check
 
 
-def _inputs(ctx: Context, net: network.Net) -> zones.Zones:
+def _inputs(ctx: Context, net: network.Net, counts: CountNetwork | None = None) -> zones.Zones:
     b = read_layer(
         ctx.paths.build("03_buildings") / "buildings.gpkg",
         "buildings",
@@ -73,6 +75,7 @@ def _inputs(ctx: Context, net: network.Net) -> zones.Zones:
         fa,
         np.column_stack([shapely.get_x(pg), shapely.get_y(pg)]),
         vis[keep],
+        counts,
     )
 
 
@@ -106,21 +109,24 @@ def _records() -> list[dict]:
 def run(ctx: Context) -> StageReport:
     out = ctx.out(STAGE)
     net = network.load(ctx, area_polygon(ctx))
-    z = _inputs(ctx, net)
+    tsk_net = CountNetwork(net, [r for rec in load_curated(NETWORK_RECORDS) for r in rows_of(rec)])
+    counts = cal.network_counts(tsk_net)
+    net.edge_counted = tsk_net.counted_edges(tsk_net.match()[0])
+    z = _inputs(ctx, net, tsk_net)
     ctx.log.info(
         "[%s] %s: %d edges, %d links, %d internal zones, %d cordon zones, %.0f residents, %.0f jobs",
         ctx.area.name, STAGE, net.n_edges, int(net.valid.sum()), z.n_int, z.n_ext, z.pop.sum(), z.jobs.sum(),
     )  # fmt: skip
     prep = model.prepare(net, z)
 
-    matched, unmatched = cal.match_records(Matcher(net), _records())
-    ctx.log.info("[%s] counts matched: %d, unmatched: %d", ctx.area.name, len(matched), len(unmatched))
-    if matched:
-        factors, final, history = cal.calibrate(prep, matched)
-    else:
-        factors, final, history = np.ones(len(K.GROUPS)), model.run(prep, np.ones(len(K.GROUPS))), []
-    tot, _ = cal.evaluate(final, matched) if matched else (np.zeros(0), None)
-    rows, summary = cal.report_rows(matched, tot)
+    matched, unmatched = counts.matched, counts.unmatched
+    ctx.log.info("[%s] sections matched: %d, unmatched: %d", ctx.area.name, len(matched), len(unmatched))
+    trips, final, history = cal.calibrate(prep, counts)
+    tot = cal.evaluate(final, matched)
+    rows, summary = cal.report_rows(matched, tot, counts.held)
+    m5, m5_bad = cal.match_records(Matcher(net), _records())
+    m5_rows, m5_summary = cal.report_rows(m5, cal.evaluate(final, m5))
+    ctx.log.info("[%s] sections: %s; the M5 sections: %s", ctx.area.name, summary, m5_summary)
     for r in rows:
         ctx.log.info(
             "  %-24s %-34s model %6d count %6d ratio %.2f",
@@ -141,10 +147,7 @@ def run(ctx: Context) -> StageReport:
     ctx.log.info("[%s] heavy vehicles: %s", ctx.area.name, hv.info)
     daily = final.daily
     total = daily.sum(axis=0)
-    by_kind = {
-        kind: sum(daily[g] for g in range(len(K.GROUPS)) if K.group_kind(g) == kind)
-        for kind in ("internal", *K.CORDON_KINDS, "through")
-    }
+    by_kind = dict(zip(K.GROUPS, daily, strict=True))
     cap = net.capacity()
     valid = net.valid
     links = pd.DataFrame(
@@ -185,6 +188,7 @@ def run(ctx: Context) -> StageReport:
     )
     rep.outputs["zones.csv"] = write_csv(zdf, out / "zones.csv")
     calib = {"summary": summary, "records": rows, "unmatched": unmatched, "rounds": history}
+    calib["m5"] = {"summary": m5_summary, "records": m5_rows, "unmatched": m5_bad}
     calib["heavy"] = {"summary": hv.info, "records": hv.rows}
     rep.outputs["calibration.json"] = write_json(calib, out / "calibration.json")
     vkt = float((total * net.link_len()).sum() / 1000)
@@ -192,7 +196,7 @@ def run(ctx: Context) -> StageReport:
         "version": 1,
         "constants": K.meta(),
         "groups": list(K.GROUPS),
-        "factors": [round(float(f), 5) for f in factors],
+        "gates": {"total": z.n_ext, "counted": int(z.ext_counted.sum())},
         "run": final.info,
         "heavy": hv.info,
         "daily_vehicle_km": round(vkt),
@@ -209,12 +213,18 @@ def run(ctx: Context) -> StageReport:
         "daily_vehicle_km": round(vkt),
         "msa_gap": final.info["msa_gap"],
         "unreachable_veh_h": final.info["unreachable_veh_h"],
-        "factors": meta["factors"],
+        "cordon_zones_counted": int(z.ext_counted.sum()),
+        "cordon_volume_counted": round(float(z.ext_base[z.ext_counted].sum() / z.ext_base.sum()), 3)
+        if z.n_ext
+        else 0.0,
         "links": net.n_links,
         "links_loaded": int((total > 0).sum()),
         "counts_matched": summary["matched"],
         "counts_unmatched": len(unmatched),
         "share_within_25pct": summary["share_within_25pct"],
+        "share_fitted": summary.get("share_fitted"),
+        "share_held_out": summary.get("share_held_out"),
+        "m5_sections_within_25pct": m5_summary["share_within_25pct"],
         "median_ratio": summary["median_ratio"],
         "max_daily_flow": round(float(total.max())),
         "heavy_trips_per_day": hv.info["trips_per_day"],
@@ -232,6 +242,7 @@ def stats(ctx: Context) -> list[str]:
     lines = [
         f"CALIBRATION  {sm['matched']} sections matched, {len(s['unmatched'])} unmatched; "
         f"within ±25 %: {sm['within_25pct']} ({sm['share_within_25pct']}), target {sm['target']}; "
+        f"fitted {sm.get('share_fitted')}, held out {sm.get('share_held_out')} of {sm.get('held_out')}; "
         f"median model/count {sm['median_ratio']}"
     ]
     worst = sorted(s["records"], key=lambda r: abs(np.log(max(r["ratio"], 1e-3))), reverse=True)[:5]

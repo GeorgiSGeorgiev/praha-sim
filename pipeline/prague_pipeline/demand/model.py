@@ -1,4 +1,4 @@
-"""One model run: zones + network + group factors -> trip matrix -> assigned link flows."""
+"""The model's parts put together: zones + network -> prior trip table -> assigned link flows."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import constants as K
-from .assign import Problem, build_graph, free_flow_matrix, msa
-from .distribute import distribute
+from .assign import Assignment, Problem, Sections, build_graph, free_flow_matrix, msa
+from .distribute import distribute, through_direction
 from .network import Net
 from .zones import Zones
 
@@ -55,13 +55,11 @@ def prepare(net: Net, zones: Zones) -> Prepared:
     return Prepared(net, zones, pr, ids, graph, t, zg)
 
 
-def trip_matrix(prep: Prepared, factors: np.ndarray) -> tuple[np.ndarray, dict]:
-    """Daily trips (Z, Z) for the group factors (constants.GROUPS)."""
-    z = prep.zones
-    ext = z.ext_base * factors[prep.group_of_zone[z.n_int :]]
-    daily, info = distribute(prep.t_min, z.pop * K.CAR_TRIPS_PER_RESIDENT * factors[0], z.attr, ext)
-    both = (prep.group_of_zone[:, None] > 0) & (prep.group_of_zone[None, :] > 0)
-    return np.where(both, daily * factors[K.THROUGH], daily), info
+def trip_matrix(prep: Prepared) -> tuple[np.ndarray, dict]:
+    """The prior: daily trips (Z, Z) before any fit to counts."""
+    z, xy = prep.zones, prep.net.node_xy
+    way = through_direction(xy[z.ext_node], (xy.min(axis=0) + xy.max(axis=0)) / 2) if z.n_ext else None
+    return distribute(prep.t_min, z.pop * K.CAR_TRIPS_PER_RESIDENT, z.attr, z.ext_base, way)
 
 
 def group_od(prep: Prepared, daily: np.ndarray) -> np.ndarray:
@@ -73,10 +71,29 @@ def group_od(prep: Prepared, daily: np.ndarray) -> np.ndarray:
     return np.stack([np.where(gi == k, daily, 0.0) * K.PEAK_SHARE for k in range(len(K.GROUPS))])
 
 
-def run(prep: Prepared, factors: np.ndarray, iterations: int = K.MSA_ITERATIONS) -> Run:
-    daily, info = trip_matrix(prep, np.asarray(factors, dtype=float))
-    a = msa(prep.problem, group_od(prep, daily), iterations, prep.graph)
-    peak = np.zeros((a.flow.shape[0], prep.net.n_links))
-    peak[:, prep.link_ids] = a.flow
-    info = info | {"msa_gap": round(a.gap, 5), "unreachable_veh_h": round(a.unreachable, 2)}
-    return Run(peak, a.gap, a.unreachable, info, a.conn_flow)
+def assign_total(prep: Prepared, daily: np.ndarray, sections: Sections) -> Assignment:
+    """The whole trip table as one group, with the count sections every pair drives."""
+    od = daily[None] * K.PEAK_SHARE
+    return msa(prep.problem, od, graph=prep.graph, sections=sections, perceive=True)
+
+
+def run(
+    prep: Prepared,
+    daily: np.ndarray,
+    routes_of: np.ndarray | None = None,
+    iterations: int = K.MSA_ITERATIONS,
+    info: dict | None = None,
+) -> Run:
+    """Link flows of the trip table by demand group. `routes_of`: another trip table whose traffic sets
+    the link times, so that `daily` drives on its routes (else on those of its own traffic)."""
+    lead = daily if routes_of is None else routes_of
+    od = np.concatenate([lead[None] * K.PEAK_SHARE, group_od(prep, daily)])
+    a = msa(prep.problem, od, iterations, prep.graph, perceive=True, lead=True)
+    peak = np.zeros((len(K.GROUPS), prep.net.n_links))
+    peak[:, prep.link_ids] = a.flow[1:]
+    info = (info or {}) | {
+        "trips_per_day": round(float(daily.sum()), 1),
+        "msa_gap": round(a.gap, 5),
+        "unreachable_veh_h": round(a.unreachable, 2),
+    }
+    return Run(peak, a.gap, a.unreachable, info, a.conn_flow[1:])

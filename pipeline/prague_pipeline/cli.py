@@ -165,20 +165,19 @@ def _cmd_calibration(args: argparse.Namespace) -> int:
     for r in sorted(cal["records"], key=lambda r: r["ratio"]):
         print(
             f"  {r['ratio']:5.2f} {r['model']:7d} {r['count']:7d} {r['edges']:5d}"
-            f"  {'yes' if r['within'] else ' - ':6s}  {r['street']} ({r['between']}) — {r.get('note', '')}"
+            f"  {'yes' if r['within'] else ' - ':4s}{'held' if r['held_out'] else '    '}"
+            f"  {r['street']} ({r['between']}) — {r.get('note', '')}"
         )
     for u in cal["unmatched"]:
         print(f"  unmatched: {u['street']} ({u['between']}): {u['reason']}")
     for h in cal["rounds"]:
+        print("  round " + " ".join(f"{k} {v}" for k, v in h.items()))
+    for name, sm in (("all sections", cal["summary"]), ("the M5 sections", cal["m5"]["summary"])):
         print(
-            f"  round {h['round']}{' *' if h['chosen'] else '  '} share {h['share_within_25pct']}"
-            f" factors {h['factors']}"
+            f"[pp] {name}: within ±25 %: {sm['within_25pct']}/{sm['matched']} ({sm['share_within_25pct']}),"
+            f" fitted {sm.get('share_fitted')}, held out {sm.get('share_held_out')} of {sm.get('held_out')},"
+            f" median {sm['median_ratio']}"
         )
-    sm = cal["summary"]
-    print(
-        f"[pp] within ±25 %: {sm['within_25pct']}/{sm['matched']} ({sm['share_within_25pct']}),"
-        f" median {sm['median_ratio']}"
-    )
     return 0
 
 

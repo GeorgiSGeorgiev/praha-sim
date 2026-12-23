@@ -2,7 +2,8 @@
 
 The graph is the largest strongly connected component of the car-drivable ways in the read extent
 (area + READ_MARGIN), clipped to the area + GRAPH_BUFFER and pruned again; `area_edges_pruned` counts
-edges inside the area that could not stay (dead-end one-ways, private loops).
+edges inside the area that could not stay (dead-end one-ways, private loops). Roads cut off at the clip
+line count as joined outside it, so the dual carriageways leaving the area keep both directions.
 Before the prune, roads/cleanup.py drops doubled paths and snaps false dead ends; after it, kinked
 junction approaches are simplified (M6b). Columns: docs/schemas.md.
 """
@@ -117,8 +118,14 @@ def build_graph(lines_wgs84: gpd.GeoDataFrame, signals: np.ndarray) -> tuple[gpd
     return edges.drop(columns=["way_row"]), info
 
 
-def _scc(edges: gpd.GeoDataFrame) -> tuple[np.ndarray, int]:
-    return strong_component(edges["u_key"].to_numpy(), edges["v_key"].to_numpy(), edges["oneway"].to_numpy())
+def _scc(edges: gpd.GeoDataFrame, clip) -> tuple[np.ndarray, int]:
+    """The strong component, with every node beyond `clip` joined to the others by the roads outside."""
+    keys = np.unique(np.r_[edges["u_key"], edges["v_key"]])
+    pts = geoms_to_5514(shapely.points(*key_lonlat(keys)))
+    outside = keys[~shapely.contains_xy(clip, shapely.get_x(pts), shapely.get_y(pts))]
+    return strong_component(
+        edges["u_key"].to_numpy(), edges["v_key"].to_numpy(), edges["oneway"].to_numpy(), outside
+    )
 
 
 def run(ctx: Context) -> StageReport:
@@ -136,10 +143,11 @@ def run(ctx: Context) -> StageReport:
     # new stubs at the clip line (far from the area) once more
     in_area = shapely.intersects(edges.geometry.to_numpy(), poly)
     area_ids = set(edges.index[in_area])
-    in_scc, n_comp = _scc(edges)
+    clip = poly.buffer(GRAPH_BUFFER)
+    in_scc, n_comp = _scc(edges, clip)
     edges = edges[in_scc]
-    edges = edges[shapely.intersects(edges.geometry.to_numpy(), poly.buffer(GRAPH_BUFFER))]
-    edges = edges[_scc(edges)[0]]
+    edges = edges[shapely.intersects(edges.geometry.to_numpy(), clip)]
+    edges = edges[_scc(edges, clip)[0]]
     edges, kinks = cleanup.simplify_junctions(edges, edges["roundabout"].to_numpy())
     area_kept = len(area_ids & set(edges.index))
     pruned_in_area = len(area_ids) - area_kept

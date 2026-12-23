@@ -120,6 +120,16 @@ def test_strong_component_prunes_one_way_dead_ends():
     assert mask.all()
 
 
+def test_dual_carriageway_leaving_the_area_stays():
+    # two-way street 1-2; carriageway 2->3->4 runs out of the area, 5->6->1 comes in from it
+    u, v = np.array([1, 2, 3, 5, 6]), np.array([2, 3, 4, 6, 1])
+    oneway = np.array([0, 1, 1, 1, 1])
+    assert strong_component(u, v, oneway)[0].tolist() == [True, False, False, False, False]
+    assert strong_component(u, v, oneway, outside=np.array([4, 5]))[0].all()
+    # a carriageway that ends inside the area is still a dead end
+    assert strong_component(u, v, oneway, outside=np.array([4]))[0].tolist() == [True] + [False] * 4
+
+
 def test_merge_degree2_closed_loop():
     w = _ways(
         [

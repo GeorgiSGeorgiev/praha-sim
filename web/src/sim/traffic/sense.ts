@@ -19,8 +19,9 @@ import {
  * Beyond this from the camera (m) vehicles hidden from view do not sense obstacles (a far, unseen car
  * is not worth the lookups). Every car in view senses, however far: unsensed ones far down a long
  * view drove into the rear of trams and trolleybuses in their lane (~30 a minute faded out in view).
+ * (700 m until 2026-12-23: a third of the unseen cars ran at the full rate for nobody.)
  */
-const SENSE_NEAR_M = 700;
+const SENSE_NEAR_M = 300;
 const SENSE_NEAR2 = SENSE_NEAR_M * SENSE_NEAR_M;
 /** A car this close behind one that asks people for room asks too (m), while that ask is this new (ticks). */
 const FOLLOW_PRESS_M = 12;

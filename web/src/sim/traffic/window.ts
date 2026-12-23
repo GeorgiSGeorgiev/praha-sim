@@ -4,7 +4,8 @@
 //   tick, only at points in the buffer (never in view), at the equilibrium speed for that density;
 // - in view, vehicles enter only at natural sources: dead-end service roads (garages, courtyards)
 //   and the network's edge, dissolving in;
-// - over budget, vehicles are thinned only in the buffer;
+// - over budget, vehicles are thinned only in the buffer; so are lanes there that hold far more cars
+//   than the macro density once the window as a whole holds too many (thin.ts Balance);
 // - after a jump the new view is seeded at once (the renderer has faded the agents out meanwhile).
 import { NODE_BOUNDARY, type NetworkData } from '../data/network';
 import { FLAG_SOURCE, JUMP_SEED_TICKS } from '../protocol';
@@ -25,7 +26,7 @@ import { nearestLink } from './query';
 import { Mix } from './mix';
 import { TOP_SPEED, type TwoWheel } from './two-wheel';
 import { carLane0 } from './lanes0';
-import { thinHidden } from './thin';
+import { Balance, thinHidden } from './thin';
 import type { Routes } from './routes';
 import { markEnds, spawnVehicle } from './spawn';
 
@@ -70,6 +71,7 @@ export class TrafficWindow {
   private thinned = 0;
   private sourced = 0;
   private turn = 0;
+  private readonly balance: Balance;
   /** Vehicle kinds by hour (traffic/index.ts sets the logistics data and the hour). */
   mix = new Mix();
   /** Cycle lanes and where bicycles may ride (two-wheel.ts; null until cycling.json is loaded). */
@@ -91,6 +93,7 @@ export class TrafficWindow {
     private readonly J: Junctions | null = null,
     private readonly M: Movements | null = null,
   ) {
+    this.balance = new Balance(L.n);
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
     this.source = new Uint8Array(L.n);
@@ -246,6 +249,8 @@ export class TrafficWindow {
     this.collect(w);
     const seeding = (this.seeding = this.seed > 0);
     if (seeding) this.seed--;
+    const B = this.balance;
+    if (seeding) B.reset();
     V.sort(this.L);
     const L = this.L;
     // a fifth of the window's links a tick, from where the last tick stopped (every link is seen
@@ -257,6 +262,8 @@ export class TrafficWindow {
     for (; j < scan && V.live < this.budget; j++) {
       const k = k0 + j < n ? k0 + j : k0 + j - n;
       const l = this.list[k]!;
+      if (k === 0) B.lap();
+      if (!seeding) B.count(w, this.net, L, l, this.density(l, hour));
       const len = L.length[l]!;
       // too short for any vehicle clear of both ends (trySpawn): its tries could only fail
       if (len < MIN_SPAWN_LEN_M) continue;
@@ -269,7 +276,11 @@ export class TrafficWindow {
         const count = V.laneStart[key + 1]! - V.laneStart[key]!;
         // stochastic rounding with a fixed per-lane fraction: short streets get a car only sometimes
         const target = Math.floor(dens * len + this.frac(key));
-        if (count >= target) continue;
+        if (count >= target) {
+          if (!seeding && B.crowded(V.live, count, dens * len)) this.thinned += B.relieve(w, V, key);
+          continue;
+        }
+        if (!seeding && B.full(V.live)) continue;
         this.trySpawn(w, V, owner, l, lane, dens, seeding);
       }
       if (this.source[l] && !seeding) this.trySource(w, V, owner, l, hour);

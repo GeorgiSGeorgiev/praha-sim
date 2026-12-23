@@ -1,6 +1,6 @@
 // The smooth simulation window (ARCHITECTURE §7.3b, docs/m4-plan.md "LOD window"):
 //   visible = the camera's ground footprint ∩ the agent draw distance around the camera;
-//   buffer  = the footprint grown 50 % (at least BUFFER_MIN m) ∩ 1.5 × the draw distance;
+//   buffer  = the footprint grown 50 % (at least BUFFER_MIN m) ∩ the draw distance + BUFFER_REACH;
 //   outside = everything else (macro flows only).
 // Systems spawn only in the buffer outside the view (or at natural sources) and despawn only outside
 // both. The footprint is convex (a projected frustum over a height range), so the tests are cross
@@ -13,6 +13,13 @@ export const ZONE_OUTSIDE = 2;
 
 const BUFFER_GROW = 1.5;
 const BUFFER_MIN = 150;
+/**
+ * The buffer ends this share of the draw distance, and at least 250 m, beyond it. It reached half as far
+ * again until 2026-12-23: most of the simulated cars were then past the drawn distance, over the budget,
+ * and none of them could be seen before the camera had moved 500 m.
+ */
+const BUFFER_REACH = 0.25;
+const bufferRadius = (draw: number): number => draw + Math.max(250, draw * BUFFER_REACH);
 const MAX_CORNERS = 8;
 /** Guard band (m) around the view in which nothing is spawned or removed without a fade. */
 export const GUARD_M = 20;
@@ -115,9 +122,9 @@ export class LodWindow {
     this.aheadZ = v.aheadZ ?? v.camZ;
     this.draw = v.draw;
     this.draw2 = v.draw * v.draw;
-    this.buffer2 = (v.draw * BUFFER_GROW) ** 2;
+    this.buffer2 = bufferRadius(v.draw) ** 2;
     this.reach2 = (v.draw + GUARD_M) ** 2;
-    this.farR = v.draw * BUFFER_GROW + HYSTERESIS_M;
+    this.farR = bufferRadius(v.draw) + HYSTERESIS_M;
     this.far2 = this.farR ** 2;
     // grow about the centroid by 50 %, and push every corner at least BUFFER_MIN further out
     const q = this.view.p;
@@ -144,6 +151,13 @@ export class LodWindow {
       this.bbox[2] = Math.max(this.bbox[2]!, bx);
       this.bbox[3] = Math.max(this.bbox[3]!, bz);
     }
+    // nothing lies in the buffer beyond its radius: a view to the horizon has a footprint 10 km long,
+    // and all its streets were looked through for spawns
+    const r = bufferRadius(v.draw);
+    this.bbox[0] = Math.max(this.bbox[0]!, v.camX - r);
+    this.bbox[1] = Math.max(this.bbox[1]!, v.camZ - r);
+    this.bbox[2] = Math.min(this.bbox[2]!, v.camX + r);
+    this.bbox[3] = Math.min(this.bbox[3]!, v.camZ + r);
     this.grown.set(this.tmp.subarray(0, 2 * n));
     this.ready = true;
   }

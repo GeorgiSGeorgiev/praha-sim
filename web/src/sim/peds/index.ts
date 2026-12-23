@@ -20,7 +20,7 @@ import { StreetLife } from './street-life';
 import { fetchStreetLife } from '../data/street-life';
 import { ClosedWalks, HURRY } from './closed';
 import { ARCH, indoor, POSE, stayAt } from './archetypes';
-import { PedPlacing } from './placing';
+import { hiddenRate, PedPlacing } from './placing';
 import { ARRIVE_M, BLOCK_TICKS } from './state';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
@@ -150,7 +150,16 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.closed?.sync(w, P, this.goalW);
     this.closed?.goIndoors(w, P, this.leaveW);
     let t0 = performance.now();
-    if (dt > 0) for (let i = 0; i < P.n; i++) if (P.alive[i]) this.step(w, i, dt);
+    if (dt > 0) {
+      // (hidden in the buffer: as seldom as they are placed, with that many times the step)
+      const rate = hiddenRate(w);
+      const odd = w.tick & (rate - 1);
+      for (let i = 0; i < P.n; i++) {
+        if (!P.alive[i]) continue;
+        if (!P.far[i]) this.step(w, i, dt);
+        else if ((i & (rate - 1)) === odd) this.step(w, i, dt * rate);
+      }
+    }
     t0 = this.lap(0, t0);
     this.place(w);
     t0 = this.lap(1, t0);

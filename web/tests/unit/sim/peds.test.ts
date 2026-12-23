@@ -122,7 +122,8 @@ describe('pedestrian system', () => {
       sys.tick(w, 0.5);
       w.agents.endTick(FLAG_SOURCE);
     }
-    expect(w.agents.id[slot] === id && P.alive[i]).toBe(false);
+    // (a newcomer may have taken the freed index i since: with another agent slot)
+    expect(P.alive[i] === 1 && P.slot[i] === slot && w.agents.id[slot] === id).toBe(false);
     expect((sys.query() as { blockers: number }).blockers).toBe(blockers + 1);
   });
 

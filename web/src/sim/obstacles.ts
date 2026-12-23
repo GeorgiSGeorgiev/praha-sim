@@ -259,15 +259,21 @@ export class Obstacles {
               // its centre line clipped to the corridor widened by its half width: the box round a
               // diagonal tram reaches metres beside it, and cars stood for trams that were not in
               // their way, or counted as inside one 9 m off (user 2026-12-22: vanishing in view)
+              const w = this.halfW[s]!;
+              const hl = this.half[s]!;
+              // no turn of it reaches the corridor (most of the bodies in these cells: no sine needed)
+              const lC = ox * dz - oz * dx;
+              if (along + hl + w <= 0 || along - hl - w > range || Math.abs(lC) > halfWidth + hl + w)
+                continue;
               const oh = A.pos[s * 4 + 3]!;
-              cosD = Math.cos(oh - h);
+              const ch = Math.cos(oh);
+              const sh = Math.sin(oh);
+              cosD = ch * dx + sh * dz;
               const c = Math.abs(cosD);
               const sn = Math.sqrt(Math.max(0, 1 - c * c));
-              const w = this.halfW[s]!;
-              const aH = cosD * this.half[s]!;
+              const aH = cosD * hl;
               if (along + Math.abs(aH) + sn * w <= 0 || along - Math.abs(aH) - sn * w > range) continue;
-              const lC = ox * dz - oz * dx;
-              const lH = (Math.cos(oh) * dz - Math.sin(oh) * dx) * this.half[s]!;
+              const lH = (ch * dz - sh * dx) * hl;
               const wb = halfWidth + c * w;
               let e0 = -1;
               let e1 = 1;

@@ -19,6 +19,9 @@ const BESIDE_TRACK_M = 1.9;
 /** Ticks between two looks for a track under a person's path (a power of two). */
 const TRACK_TICKS = 4;
 
+/** People hidden in the buffer are looked at every this many ticks (a power of two). */
+export const hiddenRate = (w: SimWorld): number => (w.dt <= 0.115 ? 4 : 2);
+
 export class PedPlacing extends PedPopulate {
   /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
   protected offTrack(w: SimWorld, i: number, pt: Float64Array): void {
@@ -52,7 +55,7 @@ export class PedPlacing extends PedPopulate {
     const pt = this.pt;
     // hidden in the buffer: every 4th tick at 1× (every other one faster) with that many times the
     // step (the guard band and the predicted view clear the flag before anyone can see it)
-    const rate = w.dt <= 0.115 ? 4 : 2;
+    const rate = hiddenRate(w);
     const rm = rate - 1;
     const odd = w.tick & rm;
     for (let i = 0; i < P.n; i++) {

@@ -129,7 +129,7 @@ describe('closures', () => {
     },
   );
 
-  it.each([3, 7])(
+  it.each([3, 4, 7, 11])(
     'a closed one-way street: the cars short of the closure are waved back out (seed %i)',
     (seed) => {
       // the one-way street from (1250, 1000) north to (1250, 1250)
@@ -165,7 +165,8 @@ describe('closures', () => {
       for (let i = 0; i < V.n; i++)
         if (V.alive[i] && V.link[i] === l && V.s[i]! < C.b0[l]! - 20) ids.add(w.agents.id[V.slot[i]!]!);
       let crossed = 0;
-      for (let k = 0; k < 400; k++) {
+      // 80 s: over 12 seeds up to three cars still waited their turn after 40 s, none after 80 s
+      for (let k = 0; k < 800; k++) {
         step();
         for (let i = 0; i < V.n; i++)
           if (V.alive[i] && V.link[i] === l && V.s[i]! > C.b0[l]! + 1 && ids.has(w.agents.id[V.slot[i]!]!))
@@ -174,7 +175,7 @@ describe('closures', () => {
       let still = 0;
       for (let i = 0; i < V.n; i++) if (V.alive[i] && V.link[i] === l && V.s[i]! < C.b0[l]!) still++;
       expect(crossed).toBe(0);
-      expect(still).toBeLessThanOrEqual(1);
+      expect(still).toBe(0);
       expect(ids.size).toBeGreaterThan(0);
       // (waved out, or gone unseen: patient.ts)
       expect(sys.stats().wavedBack! + sys.stats().leftUnseen!).toBeGreaterThan(0);

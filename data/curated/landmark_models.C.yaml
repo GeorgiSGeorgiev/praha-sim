@@ -111,6 +111,16 @@
       body_top_m: { value: 22, measured: osm }
       roof: hipped
       roof_top_m: { value: 25, measured: osm }
+    - type: fronts
+      name: "hall walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: rect, w: 1.7, h: 2.6, sill: 1.4, rust: true, cornice: 0.4 }
+        - { from: 5, to: 14.4, kind: arch, w: 2.3, h: 6.4, sill: 1.4, order: column, shaft: 0.42, cornice: 0.5 }
+        - { from: 14.4, to: 16, kind: none, cornice: 0.9, balustrade: true }
   colours: { wall: "#D9C2A0", roof: "#8DAA96", trim: "#C8B896", estimate: true }
   materials: { wall: brick-sandstone, roof: copper }
   window: arched
@@ -174,6 +184,16 @@
       body_top_m: { value: 18, estimate: true }
       roof: hipped
       roof_top_m: { value: 21, measured: osm }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D8C7A0", roof: "#7D9C8A", trim: "#BBAA85", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -199,6 +219,16 @@
       storeys: { value: 3, estimate: true }
       bays: { value: 7, estimate: true }
       ground: plain
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#C9BFA8", roof: "#8C5A4A", trim: "#E0D8C4", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: rect
@@ -220,7 +250,12 @@
       from: { lat: 50.089719, lon: 14.405394 }
       to: { lat: 50.090314, lon: 14.405354 }
       faces_deg: { value: 268, measured: osm }
-      eave_m: { value: 15, estimate: true }
+      eave_m: { value: 17.7, estimate: true }  # the IPR roof edge over this wall
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.2, kind: rect, bays: 17, w: 1.4, h: 2.8, sill: 1.8, cornice: 0.25 }
+        - { from: 6.2, to: 12.2, kind: rect, bays: 17, w: 1.4, h: 3.1, sill: 1.4, hood: triangle }
+        - { from: 12.2, to: 17.7, kind: rect, bays: 17, w: 1.4, h: 2.5, sill: 1.3, cornice: 0.6 }
       storeys: { value: 3, measured: osm }
       bays: { value: 17, estimate: true }
       ground: plain
@@ -230,11 +265,25 @@
       from: { lat: 50.089762, lon: 14.406070 }
       to: { lat: 50.090049, lon: 14.406049 }
       faces_deg: { value: 90, measured: osm }
-      eave_m: { value: 12, estimate: true }
+      eave_m: { value: 17.7, estimate: true }  # the IPR roof edge over this wall
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15.4, kind: loggia, bays: 3, w: 7.2, h: 13.6, sill: 0.3, order: paired, shaft: 0.5, glass: "#D6AC7C", frame: "#FBF5E4" }
+        - { from: 15.4, to: 17.7, kind: none, cornice: 0.8, balustrade: true }
+
       storeys: { value: 1, estimate: true }
       bays: { value: 3, source: 1 }
       ground: arcade
-  colours: { wall: "#D8C7A0", roof: "#9A5B48", trim: "#E3DAC2", estimate: true }
+    - type: fronts
+      name: "fronts"
+      eave_m: { value: 11.7, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      courts: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: rect, w: 1.3, h: 2.4, sill: 1.4, cornice: 0.25 }
+        - { from: 5.4, to: 11.7, kind: rect, w: 1.35, h: 2.9, sill: 1.3, hood: triangle, cornice: 0.6 }
+  colours: { wall: "#EDE1C4", roof: "#C25A3C", trim: "#FBF5E4", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: rect
   sources:
@@ -314,6 +363,16 @@
       body_top_m: { value: 32, estimate: true }
       roof: onion
       roof_top_m: { value: 42, estimate: true }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D2B98A", roof: "#7FA08E", trim: "#C8B68E", estimate: true }
   materials: { wall: plaster-sandstone, roof: copper }
   window: arched
@@ -367,6 +426,16 @@
       body_top_m: { value: 21, estimate: true }
       roof: pyramid
       roof_top_m: { value: 22, measured: osm }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#E6D9A8", roof: "#8CA797", trim: "#EFE6C8", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -418,6 +487,16 @@
       storeys: { value: 3, estimate: true }
       bays: { value: 9, estimate: true }
       ground: plain
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#E3C9A5", roof: "#8C5D4C", trim: "#F0E7D6", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: rect
@@ -482,6 +561,16 @@
       bays: { value: 23, estimate: true }
       ground: plain
       risalit: { at: centre, width_m: { value: 20, estimate: true }, protrude_m: { value: 1.5, estimate: true }, top_m: { value: 20, estimate: true } }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#E1CDA9", roof: "#6F6A66", trim: "#EFE5CC", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: rect
@@ -509,6 +598,7 @@
       ground: arcade
     - name: "west pylon"
       type: tower
+      role: skip  # drawn on one side only (the IPR body is taller on the other), it stood as a bare slab
       osm: "way/642572580"
       lat: 50.076070
       lon: 14.436888
@@ -521,6 +611,7 @@
       roof_top_m: { value: 17, estimate: true }
     - name: "east pylon"
       type: tower
+      role: skip  # drawn on one side only (the IPR body is taller on the other), it stood as a bare slab
       osm: "way/642572579"
       lat: 50.076052
       lon: 14.437085
@@ -553,6 +644,16 @@
       figure_h_m: { value: 4, estimate: true }
       bottom_m: { value: 17, estimate: true }
       azimuth_deg: { value: 195, estimate: true }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D8C9A8", roof: "#7FA08E", trim: "#EAE0C4", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -578,6 +679,16 @@
       storeys: { value: 3, estimate: true }
       bays: { value: 11, estimate: true }
       ground: plain
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#DCC9A4", roof: "#8A6A58", trim: "#EFE4C8", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: rect

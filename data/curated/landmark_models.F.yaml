@@ -23,7 +23,7 @@
       bays: { value: 3, estimate: true, note: "narrow pointed windows and buttresses; count not verified" }
       ground: plain
       gable: { shape: stepped, width_m: { value: 10, estimate: true }, height_m: { value: 7, estimate: true }, steps: { value: 7, estimate: true, note: "step count per side not published" } }
-  colours: { wall: "#B5714F", roof: "#8A8A86", trim: "#D8C9A8", estimate: true }
+  colours: { wall: "#B08E72", roof: "#8A8A86", trim: "#D8C9A8", estimate: true }
   materials: { wall: brick, roof: tile }
   window: lancet
   sources:
@@ -232,6 +232,16 @@
       bays: { value: 6, estimate: true }
       ground: plain
       gable: { shape: curved, width_m: { value: 8, estimate: true }, height_m: { value: 5, estimate: true }, steps: { value: 0, estimate: true }, note: "source 0 mentions high Renaissance gables; shape not given" }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D8C7A0", roof: "#7A5C4A", trim: "#EADFC2", estimate: true }
   materials: { wall: plaster, roof: tile }
   window: rect

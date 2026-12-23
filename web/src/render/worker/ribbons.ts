@@ -160,6 +160,8 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
 
 /** Rail class of a tram track (docs/schemas.md). */
 const RAIL_CLS_TRAM = 2;
+/** Half the drawn width of a street tram track's bed (m). */
+const TRAM_BED_HALF = 1.3;
 
 const ASPHALT_MAJOR: RGB = [72, 74, 78];
 const ASPHALT: RGB = [84, 86, 90];
@@ -323,7 +325,13 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         continue;
       }
       const top = ys.map((y) => y + lift);
-      strip(bridges, off, top, top, color);
+      if (tram && half > TRAM_BED_HALF + 0.2) {
+        // the pipeline widens a deck to close the gap to its neighbour: that part is roadway, not track
+        // (Čechův most: 5 m wide patches of track lay over the next line's rails, user 2026-12-23)
+        const pad = ys.map((y) => y + ROAD_LIFT - 0.02);
+        strip(bridges, off, pad, pad, roadStyle(SLAB_PAVED_CLS).color);
+        strip(bridges, offsets(xs, zs, TRAM_BED_HALF), top, top, color);
+      } else strip(bridges, off, top, top, color);
       const lx: number[] = [];
       const lz: number[] = [];
       const rx: number[] = [];

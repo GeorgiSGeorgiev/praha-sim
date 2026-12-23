@@ -8,6 +8,7 @@
 # Every colour is an estimate. Statues are stylised shapes only.
 
 - id: main-station-fanta
+  notable: fanta-building  # its body in notable_buildings.yaml
   name: { cs: "Praha hlavní nádraží, Fantova budova", en: "Prague main station, Fanta building" }
   kind: station
   location: { lat: 50.08320, lon: 14.43530, osm: "way/456119703" }
@@ -25,6 +26,12 @@
       body_top_m: { value: 32, measured: osm }
       roof: dome
       roof_top_m: { value: 35, source: 0 }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 7, kind: rect, w: 1.4, h: 2.6, sill: 2.2, rust: true, cornice: 0.35 }
+        - { from: 7, to: 19.6, kind: arch, w: 2.2, h: 6, sill: 3, order: pilaster, shaft: 0.5, cornice: 0.6 }
+        - { from: 19.6, to: 25.4, kind: clock, w: 3.4 }
+        - { from: 25.4, to: 31.4, kind: arch, w: 2.6, h: 4.2, sill: 0.8, order: column, shaft: 0.34 }
       openings: "tall arched windows in the upper stage"
     - name: "north tower"
       lat: 50.0833442
@@ -38,6 +45,12 @@
       body_top_m: { value: 32, measured: osm }
       roof: dome
       roof_top_m: { value: 35, source: 0 }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 7, kind: rect, w: 1.4, h: 2.6, sill: 2.2, rust: true, cornice: 0.35 }
+        - { from: 7, to: 19.6, kind: arch, w: 2.2, h: 6, sill: 3, order: pilaster, shaft: 0.5, cornice: 0.6 }
+        - { from: 19.6, to: 25.4, kind: clock, w: 3.4 }
+        - { from: 25.4, to: 31.4, kind: arch, w: 2.6, h: 4.2, sill: 0.8, order: column, shaft: 0.34 }
       openings: "same as the south tower"
     - name: "central hall"
       role: skip  # the IPR 3D model has the hall; this plain block stood on top of it (2026-12-03)
@@ -62,8 +75,23 @@
       storeys: { value: 3, estimate: true }
       bays: { value: 5, estimate: true }
       ground: portal
-      gable: { shape: curved, width_m: { value: 18, estimate: true }, height_m: { value: 6, estimate: true } }
-  colours: { wall: "#E2CDA2", roof: "#B97756", trim: "#CDBB93", estimate: true }
+      gable: { shape: stepped, steps: 4, width_m: { value: 20, estimate: true }, height_m: { value: 6, estimate: true } }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6, kind: arch, bays: 5, w: 3.2, h: 5, sill: 0.1, rust: true, cornice: 0.4, glass: "#3E4A45", frame: "#4E7A62" }
+        - { from: 5.1, to: 5.7, kind: none, span: [0.08, 0.92], proud: 3.2, wall: "#4E7A62" }
+        - { from: 6, to: 18.6, kind: none, rust: true, cornice: 0.7 }
+        - { from: 6, to: 17.8, kind: arch, span: [0.17, 0.83], bays: 1, w: 16.6, h: 10.6, sill: 0.6, proud: 0.2, glass: "#8DA7A8", frame: "#4E7A62", panes: [9, 3] }
+
+    - type: fronts
+      name: "wings"
+      eave_m: { value: 13, estimate: true }
+      bay_m: { value: 4.4, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.6, kind: arch, w: 2.2, h: 3.8, sill: 0.8, rust: true, cornice: 0.3 }
+        - { from: 5.6, to: 13, kind: segment, w: 1.8, h: 3.8, sill: 1.6, order: pilaster, shaft: 0.35, cornice: 0.7 }
+  colours: { wall: "#DFD0AC", roof: "#5E8C78", trim: "#EEE6D0", estimate: true }
   materials: { wall: plaster-sandstone, roof: tile-metal }
   window: arched
   sources:
@@ -418,6 +446,16 @@
       storeys: { value: 4, source: 1 }
       bays: { value: 14, estimate: true }
       ground: rusticated
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D9C7A0", roof: "#6B6B6B", trim: "#EDE4CF", estimate: true }
   materials: { wall: plaster, roof: slate }
   window: rect
@@ -447,6 +485,16 @@
       order: { kind: pilaster, style: corinthian, count: 4, from_m: 4, to_m: 14 }
       risalit: { at: centre, width_m: { value: 10, estimate: true }, protrude_m: { value: 3.5, measured: osm }, top_m: { value: 19, estimate: true } }
       pediment: { width_m: { value: 10, estimate: true }, height_m: { value: 2.5, estimate: true }, shape: triangle }
+    - type: fronts
+      name: "palace walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 4.1, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
+        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
+        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
   colours: { wall: "#D8C09A", roof: "#6E6A64", trim: "#EAD9B6", estimate: true }
   materials: { wall: plaster-stone, roof: slate }
   window: arched

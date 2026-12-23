@@ -1,0 +1,21 @@
+# Walls of well-known gardens that OpenStreetMap does not show (or only in part).
+# Read by pipeline/prague_pipeline/pack/walls.py; drawn like the mapped walls, with openings where paths cross.
+#   line: [[lat, lon], …] WGS84; height_m, thickness_m.
+
+- id: wallenstein-garden-letenska-wall
+  name: { cs: "Ohradní zeď Valdštejnské zahrady podél Letenské", en: "Wallenstein Garden wall along Letenská" }
+  location: { lat: 50.08945, lon: 14.40716 }
+  line:
+    - [50.089252, 14.406866]
+    - [50.089342, 14.407038]
+    - [50.089387, 14.407092]
+    - [50.089455, 14.407156]
+    - [50.089544, 14.407254]
+    - [50.090037, 14.407821]
+  height_m: 4.5
+  thickness_m: 0.8
+  estimate: true  # that the wall is there and high is sourced; its height and exact line are estimates
+  sources:
+    - { url: "https://virtualni.praha.eu/night/wallenstein-garden", title: "Virtual Prague: Wallenstein Garden (high boundary wall along Letenská)", accessed: 2026-12-23 }
+    - { url: "https://prague.eu/cs/objevujte/valdstejnska-zahrada/", title: "Prague City Tourism: Valdštejnská zahrada (enclosed by a wall between the palace, the riding school and Letenská)", accessed: 2026-12-23 }
+  verified: 2026-12-23

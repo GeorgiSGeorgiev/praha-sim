@@ -44,3 +44,22 @@
   architect: "Jože Plečnik"
   facade_notes: { en: "Dark clinker brick with protruding granite blocks, a light stone band and cornice, few wide-spaced windows, flat roof.", cs: "Tmavé klinkerové cihly s vystupujícími žulovými kvádry, světlý kamenný pás a římsa, málo oken v širokých rozestupech, plochá střecha." }
   override: { era: E08, wall: "#74524A", trim: "#E3DCCF", wall_material: brick, window: square, bay_w: 6.0, ornament: 2, details: [cornice] }
+
+- id: czech-national-bank-head-office
+  name: { cs: "Česká národní banka", en: "Czech National Bank" }
+  location: { lat: 50.08661, lon: 14.42866, osm: "way/290298830" }
+  district: "Praha 1"
+  summary: { en: "Head office of the country's central bank, a pale stone palace block on Na Příkopě.", cs: "Ústředí centrální banky, světlý kamenný palácový blok v ulici Na Příkopě." }
+  sources:
+    - { url: "https://www.cnb.cz/cs/verejnost/kontakty/", title: "cnb.cz - Kontakty (address of the head office)", accessed: 2026-12-01 }
+  verified: 2026-12-23
+  confidence: medium
+  note: "Added for its look only; colours are estimates, the composed fronts are in landmark_models.I.yaml. Construction years and architect were not checked and are left out."
+  estimate: true
+  image: null
+  era: E08
+  style_variant: null
+  typology: null
+  built: null
+  architect: null
+  override: { era: E08, wall: "#D9D4C6", roof: "#8A8F92", trim: "#E8E4D8", wall_material: stone, window: rect, ornament: 3, ground_floor: rusticated, details: [pilaster, cornice] }

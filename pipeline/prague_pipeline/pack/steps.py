@@ -32,7 +32,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import abutments, edge_walls, path_corners, step_grid
+from . import abutments, edge_walls, path_corners, step_grid, step_smear
 from .grading import (
     STEP_M,  # noqa: F401
     Profiles,
@@ -165,6 +165,7 @@ def find(
         on_lines = level_on_lines(dem_walls, merged)
     else:
         on_lines = 0
+    walls_all, smeared = step_smear.lift_feet(walls_all, graded)
     steps, cuts = clear_crossings(walls_all, lines)
     # the abutments beside roads under decks, which no data shows (pack/abutments.py)
     under = abutments.find(graded, paths, dem, lines, bh, steps) if bh is not None else []
@@ -173,6 +174,13 @@ def find(
         abutments.reach_walls(under, steps)
         steps, cuts = steps + under, cuts + more
     corners = path_corners.step_round(steps, paths)
+    before = len(steps)
+    for k, st in enumerate(steps):  # simplified as below: a joined wall keeps the points of both pieces
+        steps[k] = st if st.done else (simplify(st, SIMPLIFY_M) or st)
+        steps[k].done = True
+    ground = lines["kind"].isin([0, 1]).to_numpy() & ~lines["bridge"].to_numpy(dtype=bool)
+    steps = _join(steps, dem, block=shapely.STRtree(lines["geometry"].to_numpy()[ground]))
+    rejoined = before - len(steps)
     # a road or path over a tunnel mouth crosses the cut behind its headwall: cut there too, or the road
     # dropped 7 m at the headwall line (primary road over the tram portal at 1153, -528; user 2026-12-07)
     # no wall stands in a tunnel portal's own ground (its cutting, banks and cover): the edge walls
@@ -238,6 +246,8 @@ def find(
         "from_osm_walls": len(mapped),
         "from_line_edges": len(edged),
         "wall_levels_on_lines": on_lines,
+        **smeared,
+        "rejoined_after_cuts": rejoined,
         **corners,
         "abutments_under_decks": len(under),
         "abutments_x_z_m": [

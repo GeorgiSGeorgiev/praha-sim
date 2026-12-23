@@ -41,6 +41,34 @@ export function installToneMapping(): boolean {
   return THREE.ShaderChunk.tonemapping_pars_fragment.includes(TONE_MAPPING);
 }
 
+/**
+ * How much stronger the colours of buildings are than their records (user 2026-12-23: "slightly more
+ * vibrant", without touching trees, grass, roads or vehicles). Greys stay grey; roofs gain a little more
+ * than walls, as Prague's red tiles stand out most.
+ */
+export const VIVID = { wall: 1.3, roof: 1.38 } as const;
+
+/** `buildingColour(linear rgb, strength)`: more saturation at the same brightness. Colours that are strong
+ * already (saturation over 0.75) gain less and less, so a brick red never turns signal red. */
+export const VIVID_GLSL = /* glsl */ `
+vec3 buildingColour(vec3 c, float k) {
+  float hi = max(c.r, max(c.g, c.b));
+  float sat = hi > 0.0 ? 1.0 - min(c.r, min(c.g, c.b)) / hi : 0.0;
+  float kk = 1.0 + (k - 1.0) * (1.0 - smoothstep(0.75, 0.95, sat));
+  return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, kk), 0.0);
+}
+`;
+
+/** The same on the CPU, for the landmark models' vertex colours. */
+export function vivid(c: readonly [number, number, number], k: number): [number, number, number] {
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const hi = Math.max(...c);
+  const t = Math.min(Math.max(((hi > 0 ? 1 - Math.min(...c) / hi : 0) - 0.75) / 0.2, 0), 1);
+  const kk = 1 + (k - 1) * (1 - t * t * (3 - 2 * t));
+  const f = (v: number): number => Math.max(l + (v - l) * kk, 0);
+  return [f(c[0]), f(c[1]), f(c[2])];
+}
+
 /** Colour of the street lighting (linear). */
 const LAMP = 'vec3(1.0, 0.70, 0.40)';
 

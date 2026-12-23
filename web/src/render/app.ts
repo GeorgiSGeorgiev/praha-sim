@@ -24,6 +24,7 @@ import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
 import { CrowdLayer } from './fx/crowd-layer';
 import { WorksLayer } from './fx/works-layer';
+import { Greens } from './props/greens';
 import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
 import { ParkedBikes } from './props/parked-bikes';
@@ -275,6 +276,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const powerLayer = new PowerLayer();
+  const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
   const parkedBikes = new ParkedBikes(scene, groundAt, dataUrl(g.cycling), tier.agentModelDistance);
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
@@ -336,6 +338,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
+    landmarks?.update(rig.camera.position);
+    greens.update(rig.camera, clock.season === 'winter');
     laneArrows.update();
     parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
@@ -459,6 +463,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       crowdLayer.dispose();
       powerLayer.dispose();
       crossings.dispose();
+      greens.dispose();
       laneArrows.dispose();
       parkedBikes.dispose();
       disposed = true;

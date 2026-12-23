@@ -4,6 +4,7 @@
 // House are one-off generators chosen by the landmark's kind.
 import { rgb, shade, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
+import { crest } from './crest';
 import { facade } from './facade';
 import { hall } from './hall';
 import { lattice } from './lattice';
@@ -36,7 +37,7 @@ export function lookOf(lm: Landmark): Look {
     wall,
     roof: rgb(c.roof, '#4f5356'),
     trim: c.trim ? rgb(c.trim, '#d8d0bc') : shade(wall, 1.08),
-    dark: [0.012, 0.012, 0.014],
+    dark: [0.034, 0.044, 0.054],
   };
 }
 
@@ -55,7 +56,7 @@ export type Generator = (
 ) => void;
 
 export const GENERATORS: Record<string, Generator> = {
-  tower: (G, lm, p, look, ctx) => tower(G.main, lm, p, look, ctx.style, ctx.tallest),
+  tower: (G, lm, p, look, ctx) => tower(G, lm, p, look, ctx.style, ctx.tallest),
   lattice: (G, lm, p, look) => lattice(G, lm, p, look),
   hall,
   shed,
@@ -63,6 +64,7 @@ export const GENERATORS: Record<string, Generator> = {
   portico,
   statue,
   parapet,
+  crest,
 };
 
 /** The generator name of a part (older landmarks.json files carry no type: towers). */
@@ -77,6 +79,7 @@ function partLook(look: Look, c: LandmarkPart['colours']): Look {
     wall: c.wall ? rgb(c.wall, '#c9bfa8') : look.wall,
     roof: c.roof ? rgb(c.roof, '#4f5356') : look.roof,
     trim: c.trim ? rgb(c.trim, '#d8d0bc') : look.trim,
+    ribs: c.ribs ? rgb(c.ribs, '#c9a227') : look.ribs,
     dark: look.dark,
   };
 }

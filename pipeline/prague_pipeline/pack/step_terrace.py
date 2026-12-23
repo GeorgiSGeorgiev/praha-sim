@@ -26,6 +26,9 @@ from .step_core import (
     _dirs,
 )
 
+NO_STEP_M = 0.1  # an approach wall starts with no height at the headwall
+HOLD_FULL_WGT = 0.25  # from this share of the terrace on, no side crosses the wall's other level
+
 
 def free_ends(geoms: np.ndarray, dist: float = FREE_END_M) -> np.ndarray:
     """(n, 2) flags: the start / end of each line has no other line within `dist`."""
@@ -161,6 +164,7 @@ class Terrace:
             # only the top comes down: the foot stays level with the road in front. Tapered to the
             # middle, the ledge lifted the foot into a triangle of hillside before each wall end
             # (under Letná and Vyšehrad, user 2026-12-08)
+            full = top
             top = bottom + (top - bottom) * end
             # a vertex already graded to one level keeps that side: at the curled end of a short step
             # the side by direction flipped, and tracks at the foot were lifted 9 m onto the top (by
@@ -209,10 +213,16 @@ class Terrace:
             flat = min(max(TERRACE_FLAT_CELLS * cell, TERRACE_FLAT_MIN_M), TERRACE_MAX_M / 2)
             t = np.clip((d_of[v] - flat) / max(reach - flat, 1e-6), 0.0, 1.0)
             wgt = 1.0 - t * t * (3.0 - 2.0 * t)
-            target = np.where(upper, top, bottom)
+            # (the taper holds the wall back, not the ground: where the upper side is high by itself up to
+            # the wall's end, it stays. A street behind the end of the main station's wall fell 14 m into
+            # a slot, 1117, 685; found from the user's report of 2026-12-23)
+            target = np.where(upper, np.maximum(top, np.minimum(h[v], full)), bottom)
             new = h[v] * (1.0 - wgt) + target * wgt
             # never across the wall: the upper side stays above the foot, the lower below the top
-            new = np.where(upper, np.maximum(new, bottom + 0.5 * (top - bottom)), np.minimum(new, top))
+            # (fading out with the terrace: held in full to the edge of its reach, a point 30 m from the
+            # tram tunnel's approach wall fell 10 m, a pit in the station's tracks, 1177, 212; 2026-12-23)
+            held = np.where(upper, np.maximum(new, bottom + 0.5 * (top - bottom)), np.minimum(new, top))
+            new = new + (held - new) * np.minimum(wgt / HOLD_FULL_WGT, 1.0)
             new = np.where(wgt >= 1.0, target, new)
             # the terrace only takes out the slope the DEM smears across the wall: the upper side is
             # never lowered, the lower side never raised. Below the Castle's south wall the foot's level
@@ -224,6 +234,8 @@ class Terrace:
             # (user 2026-12-07). A line owning the vertex at another level keeps it (a road on the bank).
             ledge = (d_of[v] <= LEDGE_CELLS * cell) & ~(own & (np.abs(lh - target) > SIDE_BY_HEIGHT * dh))
             new = np.where(ledge, target, new)
+            # (no wall here: only the ground right at its line, a cutting's edge, follows it)
+            new = np.where((full - bottom < NO_STEP_M) & (d_of[v] > LEDGE_CELLS * cell), h[v], new)
             changed += int((np.abs(new - h[v]) > 0.01).sum())
             h[v] = new
         return changed

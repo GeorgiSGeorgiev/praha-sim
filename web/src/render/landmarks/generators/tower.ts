@@ -4,7 +4,13 @@
 // proportions noted here, and the info panel says the model uses estimates.
 import { frame, Geom, shade, shifted, type Frame, type Rgb } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
+import type { LandmarkGeoms } from './index';
+import { GOLD as GILT, paintTiers, type Tier } from './tiers';
+import type { Wall } from './wall';
 import { CAP_LIFT, pairs, prism, roof, sidesOf, type Look } from './roofs';
+
+/** Kinds whose towers end in a cross. */
+const CROSSED = new Set(['church', 'church-towers']);
 
 /** Default share of the height taken by the masonry body when the record gives no body top. */
 const BODY_SHARE: Record<string, number> = {
@@ -59,6 +65,7 @@ function turrets(
     const c = shifted(f, (su * gw) / 2, (sv * gd) / 2);
     prism(g, c, 8, 2 * r, 2 * r, bottom, shaft, look.wall);
     g.lathe(c, 8, 2 * r, 2 * r, pairs([1.12, shaft, 0, tip]), look.roof);
+    g.lathe(c, 6, 0.4 * r, 0.4 * r, pairs([0, tip - 0.35, 1, tip, 0, tip + 0.35]), GILT);
   }
 }
 
@@ -120,7 +127,22 @@ function clocks(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark): void {
     const y = lm.ground + ym;
     g.panel(f, 0, v - 0.05, 0, 1, dm * 1.15, y - dm * 0.58, y + dm * 0.58, STONE);
     g.disc(f, 0, v, 0, 1, y, dm / 2, GOLD);
-    g.disc(f, 0, v + 0.03, 0, 1, y, dm * 0.4, face as Rgb);
+    g.disc(f, 0, v + 0.04, 0, 1, y, dm * 0.44, face as Rgb);
+    if (face !== DIAL) {
+      g.disc(f, 0, v + 0.08, 0, 1, y, dm * 0.2, DIAL); // the calendar plate: gilt fields round a dark middle
+      continue;
+    }
+    // the astrolabe: a sky-blue field over a warm horizon inside a gilt ring, one long hand with the sun
+    g.disc(f, 0, v + 0.08, 0, 1, y, dm * 0.34, GOLD);
+    g.disc(f, 0, v + 0.12, 0, 1, y, dm * 0.32, [0.06, 0.2, 0.42]);
+    g.disc(f, 0, v + 0.16, 0, 1, y - dm * 0.13, dm * 0.18, [0.5, 0.2, 0.06]);
+    g.disc(f, 0, v + 0.2, 0, 1, y, dm * 0.05, GOLD);
+    const hand = (a: number, r: number) => {
+      const c = shifted(f, Math.sin(a) * r, v + 0.24);
+      return { x: c.x, y: y + Math.cos(a) * r, z: c.z };
+    };
+    g.beam(hand(0.9, -dm * 0.2), hand(0.9, dm * 0.42), 0.07, GOLD);
+    g.disc(f, Math.sin(0.9) * dm * 0.25, v + 0.26, 0, 1, y + Math.cos(0.9) * dm * 0.25, dm * 0.05, GOLD);
   }
 }
 
@@ -139,15 +161,112 @@ function spirelets(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark, base: numbe
   }
 }
 
+/** The sides of a regular tower plan (as geom.lathe lays them) as wall frames, seen from outside. */
+export function towerWalls(f: Frame, sides: number, w: number, d: number): Wall[] {
+  const k = 1 / Math.cos(Math.PI / sides);
+  const at = (i: number): { x: number; z: number } => {
+    const a = (2 * Math.PI * i) / sides + Math.PI / sides;
+    const u = Math.cos(a) * (w / 2) * k;
+    const v = Math.sin(a) * (d / 2) * k;
+    return { x: f.x + u * f.rx + v * f.fx, z: f.z + u * f.rz + v * f.fz };
+  };
+  return Array.from({ length: sides }, (_, i) => {
+    const a = at(i);
+    const b = at(i + 1);
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    const mx = (a.x + b.x) / 2 - f.x;
+    const mz = (a.z + b.z) / 2 - f.z;
+    let nx = -(b.z - a.z) / L;
+    let nz = (b.x - a.x) / L;
+    if (nx * mx + nz * mz < 0) [nx, nz] = [-nx, -nz];
+    return { ax: a.x, az: a.z, ux: (b.x - a.x) / L, uz: (b.z - a.z) / L, nx, nz, L };
+  });
+}
+
+/** What a church tower or a drum shows when its record says no more: stages between cornices with corner
+ * strips, small windows below and a tall louvred opening to the bells on top; a drum has tall windows. */
+export function churchTiers(lm: Landmark, p: LandmarkPart, y0: number, body: number, sides: number): Tier[] {
+  const lo = y0 - lm.ground;
+  const hi = body - 0.55 - lm.ground;
+  const h = hi - lo;
+  const w = sides === 4 ? Math.min(p.w, p.d) : (Math.PI * (p.drum?.[1] ?? p.w)) / sides;
+  const gothic = lm.window === 'lancet';
+  if (h < 3 || w < 1.2) return [];
+  if (sides > 4) {
+    // (one window a side; a many-sided drum stands for a round one)
+    const ow = Math.min(0.5 * w, 2.4);
+    const oh = Math.min(0.62 * h, 3.4 * ow);
+    const shaft = Math.min(0.3, 0.09 * w);
+    return [
+      {
+        from: lo,
+        to: hi,
+        kind: gothic ? 'lancet' : 'arch',
+        w: ow,
+        h: oh,
+        sill: 0.55 * (h - oh),
+        order: 'pilaster',
+        shaft,
+        cornice: 0.35,
+      },
+    ];
+  }
+  const n = Math.min(4, Math.max(1, Math.round(h / 10)));
+  const out: Tier[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = lo + (h * i) / n;
+    const b = lo + (h * (i + 1)) / n;
+    const top = i === n - 1;
+    const sh = b - a;
+    const ow = top ? Math.min(0.34 * w, 2.8) : Math.min(0.17 * w, 1.3);
+    const oh = Math.min((top ? 0.66 : 0.34) * sh, (gothic ? 3.6 : 3) * ow);
+    out.push({
+      from: a,
+      to: b,
+      kind: gothic ? 'lancet' : top ? 'louvre' : 'arch',
+      w: ow,
+      h: oh,
+      sill: 0.5 * (sh - oh),
+      order: 'pilaster',
+      shaft: Math.min(0.55, 0.075 * w),
+      cornice: top ? undefined : 0.3,
+    });
+  }
+  return out;
+}
+
+/** A gilt ball and cross on the very top. */
+function finial(g: Geom, f: Frame, tip: number, k: number, cross: boolean): void {
+  // it stands inside the published height: the ball sits a little below the tip of the roof
+  const y = tip - (cross ? 2.3 : 0.85) * k;
+  g.lathe(
+    f,
+    8,
+    0.8 * k,
+    0.8 * k,
+    pairs([0.3, y - 0.5 * k, 0.35, y, 1, y + 0.25 * k, 1, y + 0.55 * k, 0.3, y + 0.8 * k, 0, y + 0.85 * k]),
+    GILT,
+  );
+  if (!cross) return;
+  g.beam({ x: f.x, y: y + 0.7 * k, z: f.z }, { x: f.x, y: tip, z: f.z }, 0.14 * k, GILT);
+  g.beam(
+    { x: f.x - 0.45 * k * f.rx, y: y + 1.75 * k, z: f.z - 0.45 * k * f.rz },
+    { x: f.x + 0.45 * k * f.rx, y: y + 1.75 * k, z: f.z + 0.45 * k * f.rz },
+    0.14 * k,
+    GILT,
+  );
+}
+
 /** A tower: body (with a gate passage), cornice, gallery, roof, turrets, finial, clocks, openings. */
 export function tower(
-  g: Geom,
+  G: LandmarkGeoms,
   lm: Landmark,
   p: LandmarkPart,
   look: Look,
   style: string,
   tallest = false,
 ): void {
+  const g = G.main;
   const f = frame(p.x, p.z, p.az);
   const sides = sidesOf(p.plan);
   const h = heights(lm, p);
@@ -184,10 +303,10 @@ export function tower(
       prism(g, f, n, w, w, lm.ground + b - 0.4, lm.ground + b + CAP_LIFT, look.trim, 1.08);
     }
     const [n, w, a] = st[st.length - 1]!;
-    roof(g, f, n, w, w, lm.ground + a, top, p.roof, look.roof, lantern);
+    roof(g, f, n, w, w, lm.ground + a, top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, w, look);
   } else {
-    roof(g, f, sides, p.w, p.d, body, top, p.roof, look.roof, lantern);
+    roof(g, f, sides, p.w, p.d, body, top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, Math.min(p.w, p.d), look);
   }
   if (p.turrets)
@@ -205,5 +324,19 @@ export function tower(
   if (tallest && p.roof !== 'flat' && total > top + 1.5)
     g.beam({ x: f.x, y: top - 0.5, z: f.z }, { x: f.x, y: total, z: f.z }, 0.35, look.roof);
   clocks(g, f, p, lm);
-  openings(g, f, p.w, p.d, y0, body, sides === 4 || sides === 8 ? style : 'none', look);
+  const drum = p.drum ? { n: p.drum[0], w: p.drum[1], d: p.drum[1] } : { n: sides, w: p.w, d: p.d };
+  const tiers =
+    p.tiers ??
+    (style === 'church' || CROSSED.has(lm.kind) || p.roof === 'dome'
+      ? churchTiers(lm, p, y0, body, drum.n)
+      : null);
+  if (tiers) towerWalls(f, drum.n, drum.w, drum.d).forEach((w) => paintTiers(G, w, lm.ground, tiers, look));
+  else openings(g, f, p.w, p.d, y0, body, sides === 4 || sides === 8 ? style : 'none', look);
+  // a cross on churches, a gilt ball on other domes; only on a tip slender enough to carry it
+  const kind = p.finial ?? (CROSSED.has(lm.kind) ? 'cross' : lm.kind === 'dome-building' ? 'ball' : 'none');
+  const rise = lantern !== undefined ? lantern - top : top - body;
+  const slender =
+    lantern !== undefined || rise > 1.6 * Math.min(p.w, p.d) || p.roof === 'helmet' || p.roof === 'onion';
+  if (kind !== 'none' && slender && p.roof !== 'flat')
+    finial(g, f, lantern ?? top, Math.min(1, Math.max(0.4, rise / 9)), kind === 'cross');
 }

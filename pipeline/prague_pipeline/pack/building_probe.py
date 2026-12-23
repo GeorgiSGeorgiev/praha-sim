@@ -6,6 +6,9 @@ turret drawn twice, a hole after a clip). Per building: id, base, eave and ridge
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import shapely
 
@@ -47,9 +50,10 @@ def near(ctx: Context, point: str, radius: float = 10.0, min_h: float = 0.0) -> 
     return 0
 
 
-def landmarks_report(ctx: Context) -> int:
+def landmarks_report(ctx: Context, out: Path | None = None) -> int:
     """`pp landmarks`: how the landmark models meet the IPR model, without the 7 minute pack stage:
-    galleries moved onto IPR turrets, and pointed IPR roofs left standing at a tower part."""
+    galleries moved onto IPR turrets, and pointed IPR roofs left standing at a tower part. With
+    `--out FILE` the landmarks.json it gives is written too."""
     import pandas as pd
 
     from .. import landmarks
@@ -76,6 +80,14 @@ def landmarks_report(ctx: Context) -> int:
         None,
         (prep.faces, prep.face_start),
     )
+    if out:
+        out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for r in doc["landmarks"]:
+        n = sum(p["type"] == "facade" for p in r["parts"])
+        if n > 3:
+            print(
+                "fronts", r["id"], n, "eaves", sorted({round(p["eave"]) for p in r["parts"] if p.get("eave")})
+            )
     for key in ("turretFits", "iprBeside", "snappedToIpr"):
         print(f"{key}: {len(doc[key])}")
         for r in doc[key]:

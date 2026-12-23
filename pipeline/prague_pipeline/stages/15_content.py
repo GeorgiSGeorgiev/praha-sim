@@ -3,7 +3,8 @@
 Reads data/curated content files (content/load.py), checks each record's position against its OSM
 object and Wikidata point (content/coords.py; a failure stops the build), links records to the
 buildings they describe and writes `out/content.json.gz`. `pp publish` copies it next to the
-14_pack output and lists it in index.json.
+14_pack output and lists it in index.json; so does `out/greens.json` (content/greens.py: vines, hedges,
+flower strips, garden figures and fountains).
 """
 
 from __future__ import annotations
@@ -19,19 +20,20 @@ from .. import osm
 from ..areas import AREAS
 from ..boundaries import area_polygon
 from ..content import coords as cc
+from ..content import greens
 from ..content.load import load_records, merged
 from ..content.osm_shapes import read_shapes
 from ..content.pack import content_json, districts_json, record
 from ..context import Context, StageReport
 from ..crs import wgs84_to_5514
 from ..era.build import load_curated
-from ..io import read_layer
+from ..io import read_layer, write_json
 from ..pack.frame import to_scene
 from ..pack.grading import sample_dem
 from ..terrain import load_dem
 
 STAGE = "15_content"
-DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify"]
+DEPENDS = ["01_boundaries", "02_terrain", "03_buildings", "04_era_classify", "06_roads"]
 LINK_SHARE = 0.5  # a building belongs to a polygon place when this share of its footprint is inside
 LINK_MAX_M2 = 20000.0  # larger non-building polygons (parks, cemeteries) link only the building at the point
 VENUE_MAX_M2 = 800000.0  # a venue (stadium, pool, cemetery) links its buildings up to this size
@@ -158,6 +160,8 @@ def run(ctx: Context) -> StageReport:
     blob = gzip.compress(json.dumps(data, ensure_ascii=False, sort_keys=True).encode(), mtime=0)
     (out / "content.json.gz").write_bytes(blob)
     rep.outputs["content.json.gz"] = str(len(blob))
+    doc, rep.counts["greens"] = greens.build(ctx, dem, to_scene(bld.geometry.to_numpy()))
+    rep.outputs["greens.json"] = write_json(doc, out / "greens.json")
     rep.counts |= {
         "records": len(recs),
         "in_area": int(in_area.sum()),

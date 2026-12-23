@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import shapely
 from shapely.geometry import LineString
 
 from prague_pipeline.pack import grading, steps
 from prague_pipeline.pack import lines as ln
 from prague_pipeline.pack.frame import krovak_to_scene, scene_to_krovak
-from prague_pipeline.pack.step_core import Step, simplify
+from prague_pipeline.pack.step_core import Step, _join, simplify
 from prague_pipeline.terrain import Grid
 
 UPPER, LOWER, WALL_Z = 200.0, 192.0, 7.0
@@ -315,3 +316,30 @@ def test_a_straight_wall_keeps_the_heights_along_it_when_simplified():
     assert len(r.xz) <= 5
     s = np.interp(x, r.xz[:, 0], r.bottom)
     assert np.abs(s - foot).max() < 0.25 and np.allclose(r.top, 195.5)
+
+
+def test_a_wall_cut_for_a_path_that_does_not_cross_it_is_whole_again():
+    """The Petřín terrace at -1639, 1272 kept a 13 m hole where a path bends at the wall's edge."""
+    dem = _wall_dem()
+
+    def piece(x0: float, x1: float) -> Step:
+        return Step(np.array([[x0, WALL_Z], [x1, WALL_Z]]), np.full(2, UPPER), np.full(2, LOWER), "osm")
+
+    beside = shapely.STRtree([LineString([(-10, WALL_Z + 20), (0, WALL_Z + 4), (10, WALL_Z + 20)])])
+    through = shapely.STRtree([LineString([(0, WALL_Z - 20), (0, WALL_Z + 20)])])
+    assert len(_join([piece(-30, -6), piece(7, 30)], dem, block=beside)) == 1
+    assert len(_join([piece(-30, -6), piece(7, 30)], dem, block=through)) == 2
+
+
+def test_ground_beside_a_wall_without_height_stays_where_it_is():
+    """An approach wall starts with no height: a pit 10 m deep in the main station's tracks (1177, 212)."""
+    top = np.array([194.0, 194.0, 199.0, 199.0])
+    wall = Step(np.array([[-40.0, 0.0], [0.0, 0.0], [5.0, 0.0], [40.0, 0.0]]), top, np.full(4, 194.0), "osm")
+    track = np.array([LineString([(-40, -30), (0, -30)])], dtype=object)
+    levels = (np.array([0]), np.array([11]), np.full(11, 205.0), 4.0)
+    h = np.full(40, 205.0)
+    z = -np.arange(1.0, 41.0)
+    steps.Terrace([wall], track, np.array([1.6]), np.array([True]), levels).apply(
+        h, np.full(40, -20.0), z, 5.0
+    )
+    assert np.allclose(h[10:], 205.0)

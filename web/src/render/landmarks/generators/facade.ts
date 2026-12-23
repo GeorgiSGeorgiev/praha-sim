@@ -5,12 +5,15 @@
 // cornice, an attic with a balustrade and statues, central or end projections (risalits), a
 // pediment and a gable (triangle, stepped, curved, volute). Fine pieces (window surrounds,
 // balusters, rustication) go to the near band, which dissolves out with distance.
-import { shade, type Geom } from '../geom';
+import { shade, type Geom, type Rgb } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { CAP_LIFT, type Look } from './roofs';
 import { attic, gable, pediment } from './facade-crown';
-import { block, column, face, proudAt, type Wall } from './wall';
+import { paintTiers } from './tiers';
+import { block, column, face, proudAt, pt, type Wall } from './wall';
+
+const SASH: Rgb = [0.5, 0.47, 0.4];
 
 function risalits(g: Geom, p: LandmarkPart, w: Wall, y0: number, top: number, look: Look): void {
   const r = p.risalit;
@@ -72,6 +75,18 @@ function windows(
         arch,
       );
       face(G.near, w, s - ww / 2 - 0.25, s + ww / 2 + 0.25, o + 0.02, wy0 - 0.22, wy0 - 0.08, look.trim);
+      // the sash: an upright and a transom
+      face(G.near, w, s - 0.05, s + 0.05, o + 0.05, wy0, wy1 + arch * 0.95, SASH);
+      face(
+        G.near,
+        w,
+        s - ww / 2,
+        s + ww / 2,
+        o + 0.05,
+        wy0 + 0.62 * (wy1 - wy0),
+        wy0 + 0.62 * (wy1 - wy0) + 0.09,
+        SASH,
+      );
     }
   }
 }
@@ -200,6 +215,17 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
   const storeys = Math.max(1, p.storeys ?? Math.round((top - y0) / 4.2));
   const gfH = storeys > 1 ? Math.min(5.5, 1.2 * ((top - y0) / storeys)) : top - y0;
   face(g, w, 0, L, 0, y0, top, look.wall); // the wall plane
+  if (p.tiers) {
+    // composed front: the tiers carry windows, orders and cornices themselves
+    paintTiers(G, w, y0 - (p.base ?? 0), p.tiers, look);
+    const crown = attic(G, p, w, top + 2 * CAP_LIFT, look);
+    pediment(g, p, w, crown, look);
+    gable(g, p, w, crown, look);
+    // a flat top reaching back from a front that stands above a sloping roof edge
+    if (p.cap)
+      g.quad(pt(w, 0, 0, top), pt(w, L, 0, top), pt(w, L, -p.cap, top), pt(w, 0, -p.cap, top), look.roof);
+    return;
+  }
   risalits(g, p, w, y0, top, look);
   groundFloor(G, p, w, y0, gfH, look);
   windows(G, p, w, y0, top, look, gfH);

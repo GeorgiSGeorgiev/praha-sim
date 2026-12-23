@@ -195,12 +195,17 @@ def run(ctx: Context) -> StageReport:
     # galleries moved onto the IPR corner turrets, and pointed IPR roofs still standing at a tower part
     rep.counts["landmark_turrets_fitted_to_ipr"] = lm_json.pop("turretFits")
     rep.counts["landmark_ipr_tops_beside_parts"] = lm_json.pop("iprBeside")
+    painted = lm_json.pop("painted")
+    rep.counts["landmark_bodies_painted"] = len(painted)
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
     rep.counts["landmark_clipped_buildings"] = int(((lm_flags & landmarks.FLAG_LM_CLIP) > 0).sum())
 
     inp.facade = facade_pack.records(prep.b, era)
     fdir = ctx.paths.build("05_facade_params")
     fac = pd.read_csv(fdir / "facade.csv")
+    for key in ("wall", "trim"):  # bodies with composed fronts: one colour with them
+        own = fac["building_id"].map({bid: c.get(key) for bid, c in painted.items()})
+        fac[key] = own.where(own.notna(), fac[key])
     facade_pack.fill_params(inp.facade, prep.b, fac)
     edges = pd.read_csv(fdir / "edges.csv")
     for a in ("0", "1"):

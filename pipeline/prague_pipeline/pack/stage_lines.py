@@ -28,6 +28,7 @@ from . import (
     crossings,
     deck_caps,
     deck_ends,
+    deck_level,
     deck_outline,
     deck_surface,
     extras,
@@ -145,6 +146,8 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     # before the deck ends meet, so a deck end never stands off the street going on
     rep.counts["roads_over_underpasses"] = grading.raise_roads_over_underpasses(profiles)
     rep.counts["deck_road_clearance"] = underpass.road_clearance(profiles, lines, bh, dem)
+    # decks that meet lie on one surface, tracks on top of the roads (pack/deck_level.py)
+    rep.counts["decks_even"] = deck_level.even_decks(lines, bh, dem)
     rep.counts["line_ends_met_slab_decks"] = grading.meet_slab_decks(profiles, lines, bh, dem)
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
     # an underpass's terrace rises with a street a deck end lifted over its tube (pack/portal_levels.py)
@@ -158,6 +161,7 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     rep.counts["underpass_footways"] = pu["underpass_roads"]
     # a pavement beside a street or track is at its level (pack/sidewalks.py)
     rep.counts["path_samples_at_street_level"] = sidewalks.follow_streets(profiles.paths, profiles)
+    profiles.under = deck_level.Under(lines, bh, dem)
     profiles.low = abutments.LowBands(profiles, profiles.paths, lines, bh, dem)
     step_list, rep.counts["terrain_steps"] = steps.find(
         profiles,

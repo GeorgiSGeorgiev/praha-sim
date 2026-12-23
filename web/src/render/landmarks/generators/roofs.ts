@@ -6,6 +6,8 @@ export interface Look {
   wall: Rgb;
   roof: Rgb;
   trim: Rgb;
+  /** Seams and lantern of a dome (gilt on some); without it a darker tone of the roof. */
+  ribs?: Rgb;
   dark: Rgb;
 }
 
@@ -80,6 +82,7 @@ export function roof(
   form: string,
   col: Rgb,
   lantern?: number,
+  ribCol?: Rgb,
 ): void {
   const h = y1 - y0;
   const at = (prof: Profile): Profile => prof.map(([s, t]) => [s, y0 + t * h]);
@@ -113,12 +116,74 @@ export function roof(
       open.push([0.16, 0.985]);
       g.lathe(f, n, w, d, at(open), col);
       const lh = lantern - y1;
-      prism(g, f, 8, w * 0.16, d * 0.16, y1 - 0.2, y1 + 0.55 * lh, shade(col, 1.1));
-      g.lathe(f, 8, w * 0.16, d * 0.16, pairs([1.15, y1 + 0.55 * lh, 0.6, y1 + 0.7 * lh, 0, lantern]), col);
+      ribs(g, f, w, d, y0, h, ribCol ?? shade(col, 0.78));
+      // the lantern: a glazed core behind eight posts, a cornice, a small cupola and a point
+      const lw = 0.17 * w;
+      const ld = 0.17 * d;
+      prism(g, f, 8, lw * 1.25, ld * 1.25, y1 - 0.35, y1 + 0.06 * lh, shade(col, 1.12));
+      prism(g, f, 8, lw * 0.8, ld * 0.8, y1, y1 + 0.5 * lh, [0.06, 0.08, 0.1]);
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * i) / 4;
+        prism(
+          g,
+          shiftedBy(f, (Math.cos(a) * lw) / 2, (Math.sin(a) * ld) / 2),
+          4,
+          0.1 * lw,
+          0.1 * ld,
+          y1,
+          y1 + 0.5 * lh,
+          shade(col, 1.2),
+        );
+      }
+      prism(g, f, 8, lw * 1.2, ld * 1.2, y1 + 0.5 * lh, y1 + 0.55 * lh, shade(col, 1.2));
+      g.lathe(
+        f,
+        12,
+        lw,
+        ld,
+        pairs([
+          1.1,
+          y1 + 0.55 * lh,
+          1.02,
+          y1 + 0.64 * lh,
+          0.7,
+          y1 + 0.74 * lh,
+          0.22,
+          y1 + 0.81 * lh,
+          0.16,
+          y1 + 0.9 * lh,
+          0,
+          lantern,
+        ]),
+        col,
+      );
       return;
     }
     default:
       return g.lathe(f, sides, w, d, at(PYRAMID), col); // pyramid, tented
+  }
+}
+
+const shiftedBy = (f: Frame, u: number, v: number): Frame => ({
+  ...f,
+  x: f.x + u * f.rx + v * f.fx,
+  z: f.z + u * f.rz + v * f.fz,
+});
+
+/** Raised seams of a metal dome, from its foot to the lantern. */
+function ribs(g: Geom, f: Frame, w: number, d: number, y0: number, h: number, col: Rgb): void {
+  const n = 12;
+  const t = Math.max(0.12, 0.016 * w);
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    let last: { x: number; y: number; z: number } | null = null;
+    for (const [s, k] of DOME) {
+      if (s < 0.2) break;
+      const q = shiftedBy(f, Math.cos(a) * (w / 2) * s * 1.005, Math.sin(a) * (d / 2) * s * 1.005);
+      const p = { x: q.x, y: y0 + k * h, z: q.z };
+      if (last) g.beam(last, p, t, col);
+      last = p;
+    }
   }
 }
 

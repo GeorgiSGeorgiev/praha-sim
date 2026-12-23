@@ -9,7 +9,7 @@ import {
   SIGN_COLOR,
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
-import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL } from './light';
+import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL, VIVID, VIVID_GLSL } from './light';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
@@ -166,6 +166,7 @@ varying float vUp;
 ${FACADE_VERTEX_DECL}
 ${SRGB}
 ${SIGN_COLOR}
+${VIVID_GLSL}
 ivec2 recordTexel(int t) { return ivec2(t % ${RECORD_WIDTH}, t / ${RECORD_WIDTH}); }`,
       )
       .replace(
@@ -195,6 +196,10 @@ vSel = mod(recFlags, 2.0);
 // fire damage (record flag bit 2, render/fx/fire-layer.ts): soot over walls, trims and roof
 vDmg = mod(floor(recFlags / 2.0), 2.0);
 vBColor = srgb2lin(base) * ao;
+if (uLens < 0.5) {
+  vBColor = buildingColour(vBColor, kind == 1 || kind == 3 || kind == 7 ? ${VIVID.roof.toFixed(2)} : ${VIVID.wall.toFixed(2)});
+  vTrim = buildingColour(vTrim, ${VIVID.wall.toFixed(2)});
+}
 vUp = normalize(objectNormal).y;`,
       );
     s.fragmentShader = s.fragmentShader
@@ -233,7 +238,7 @@ if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, v
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v5' : 'praha-building-v10');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v6' : 'praha-building-v11');
   return m;
 }
 

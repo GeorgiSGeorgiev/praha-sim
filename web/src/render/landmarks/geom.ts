@@ -2,6 +2,7 @@
 // polygon (prisms, pyramids, spires, domes, helmets), beams and flat panels, in a local frame
 // (u across, v along the front, y up) placed at a part's centre and compass azimuth.
 import * as THREE from 'three';
+import { vivid } from '../light';
 
 /** A part's local frame: centre in the scene, front direction (compass azimuth), right direction. */
 export interface Frame {
@@ -27,10 +28,13 @@ export function shifted(f: Frame, u: number, v: number): Frame {
 export type Rgb = [number, number, number];
 
 /** sRGB hex (#RRGGBB) to linear RGB. */
+/** Landmark colours are picked per building; only a touch more colour than written. */
+const LANDMARK_VIVID = 1.1;
+
 export function rgb(hex: string | undefined, fallback: string): Rgb {
   const h = hex && /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : fallback;
   const c = (i: number) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2);
-  return [c(1), c(3), c(5)];
+  return vivid([c(1), c(3), c(5)], LANDMARK_VIVID);
 }
 
 export function shade(c: Rgb, k: number): Rgb {

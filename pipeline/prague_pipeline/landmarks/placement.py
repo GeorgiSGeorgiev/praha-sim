@@ -22,6 +22,7 @@ import shapely
 
 from ..pack.frame import wgs84_to_scene
 from . import schema, turrets
+from .fronts import crest, expand
 from .ipr_fit import FIT_SEARCH_M, fit_round
 from .parts import convert, is_estimate, num
 from .walls import snap_wall
@@ -43,7 +44,7 @@ BESIDE_M = 3.0  # pointed IPR roofs this near a tower's plan are listed when not
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 RECT_TYPES = {"hall", "shed"}  # rectangular parts standing on the ground, hiding what is inside
-FREE_TYPES = {"facade", "portico", "statue", "parapet"}  # never hide or clip
+FREE_TYPES = {"facade", "portico", "statue", "parapet", "fronts", "crest"}  # never hide or clip
 
 Ground = Callable[[float, float], float]
 
@@ -127,6 +128,10 @@ def _scale_heights(p: dict, k: float) -> None:
         p["spirelets"] = [n, None if base is None else round(base * k, 2), round(tip * k, 2), dia]
     if p.get("platforms"):
         p["platforms"] = [[round(h * k, 2), w] for h, w in p["platforms"]]
+    for t in p.get("tiers") or []:
+        for key in ("from", "to", "h", "sill"):
+            if key in t:
+                t[key] = round(t[key] * k, 2)
     for key, v in list((p.get("extra") or {}).items()):
         if key.endswith("_y_m"):
             p["extra"][key] = round(v * k, 2)
@@ -332,11 +337,12 @@ def build(
     flags = np.zeros(len(b), dtype=np.int64)
     owner: dict[int, str] = {}
     clips: dict[int, list[list[float]]] = {}
+    painted: dict[int, dict[str, str]] = {}  # building id -> wall and trim colour of its landmark
     out = []
     ids = b["building_id"].to_numpy(dtype=np.int64)
     for rec in recs:
         loc = rec.get("location") or {}
-        matched = notable_rows.get(rec["id"], [])
+        matched = notable_rows.get(rec.get("notable") or rec["id"], [])
         if loc.get("lat") is not None and loc.get("lon") is not None:
             x0, z0 = wgs84_to_scene(float(loc["lon"]), float(loc["lat"]))
         elif matched:
@@ -445,6 +451,40 @@ def build(
                 row = snap_wall(p, fp, tree)
                 if row is not None:
                     walls.append(row)
+        # composed fronts on every other outer wall of the landmark's own building
+        if any(p["type"] in ("fronts", "crest") for p in parts):
+            own_rows = [i for i in matched if i not in hide]
+            if not own_rows:
+                # no body of its own in notable_buildings: the building each tower rises out of most
+                here = tree.query(shapely.Point(x0, z0), predicate="intersects").tolist()
+                own_rows = sorted({rest[0] for _p, _r, _own, rest in hosts if rest} | set(here) - hide)
+            eave_abs = b["eave_abs"].to_numpy(dtype=float)
+            taken = [[(p["x0"], p["z0"]), (p["x1"], p["z1"])] for p in parts if p["type"] == "facade"]
+            grown = []
+            # where a tower model stands on the building: its plan and where it starts (None: the ground)
+            feet = []
+            for q, _r, own, rest in hosts:
+                foot = None if own or not rest else float(b["eave_abs"].iat[rest[0]])
+                if foot is not None and q.get("bodyTop") is not None:
+                    foot = min(foot, float(base_abs[rest[0]]) + max(float(q["bodyTop"]) - 3.0, 0.0))
+                feet.append((_plan_poly(q, 0.8), foot))
+            for p in parts:
+                if p["type"] == "fronts":
+                    # the rest of the body takes the fronts' colours (a green tower stood on red walls)
+                    cols = (rec.get("colours") or {}) | (p.get("colours") or {})
+                    for i in own_rows:
+                        painted.setdefault(int(ids[i]), {k: cols[k] for k in ("wall", "trim") if k in cols})
+                    p["_taken"], p["_towers"] = taken, feet
+                    got = expand(p, own_rows, fp, tree, base_abs, eave_abs, roof_faces)
+                    taken = taken + [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in got]
+                    grown += got
+                elif p["type"] == "crest":
+                    base = float(np.nanmin(base_abs[own_rows])) if own_rows else 0.0
+                    if own_rows and (q := crest(p, own_rows, roof_faces, base)):
+                        grown.append(q)
+                else:
+                    grown.append(p)
+            parts = grown
         rows = sorted(hide | clip | set(matched) | set(walls) | {i for _p, over in deck_over for i in over})
         if rows:
             ground = float(np.nanmin(base_abs[rows]))
@@ -634,6 +674,7 @@ def build(
             "decks": decks,
             "turretFits": turret_fits,
             "iprBeside": beside,
+            "painted": painted,
         },
         flags,
         owner,

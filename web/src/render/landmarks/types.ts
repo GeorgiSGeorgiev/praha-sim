@@ -1,6 +1,8 @@
 // landmarks.json (pipeline pack/landmarks.py, docs/schemas.md "Landmarks"): sourced dimensions of
 // the recognisable landmarks, turned into our own parametric models by render/landmarks/.
 
+import type { Tier } from './generators/tiers';
+
 /** A model part. Heights (bodyTop, roofTop …) are metres above the landmark's ground; y0 is absolute.
  * `type` names the generator (render/landmarks/generators/; docs/landmark-models.md); older files
  * without it are towers. Placed parts carry x, z, plan, w, d, az; facades carry their wall line. */
@@ -8,7 +10,7 @@ export interface LandmarkPart {
   type?: string;
   name?: string;
   /** Part colours overriding the landmark's. */
-  colours?: { wall?: string; roof?: string; trim?: string };
+  colours?: { wall?: string; roof?: string; trim?: string; ribs?: string };
   /** Opening style of a tower (gate, church, plain, none). */
   openings?: string;
   x: number;
@@ -74,6 +76,16 @@ export interface LandmarkPart {
   risalit?: { at?: string; w?: number; protrude?: number; top?: number };
   pediment?: { w?: number; h?: number; shape?: string };
   gable?: { shape?: string; w?: number; h?: number; steps?: number };
+  /** Composed wall: tiers of openings, orders and cornices (generators/tiers.ts), of a facade or of every
+   * side of a tower. */
+  tiers?: Tier[];
+  /** Depth (m) of a flat top behind the front's upper edge. */
+  cap?: number;
+  /** What tops a tower: cross, ball or none (default by the landmark's kind). */
+  finial?: string;
+  // crest (roof gilding): [x, z, y] rings of a railing and [x, z, y, nx, ny, nz] studs on roof sides
+  lines?: [number, number, number][][];
+  studs?: number[][];
   // portico
   columns?: number;
   colH?: number;

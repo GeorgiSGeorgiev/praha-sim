@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 import shapely
+import shapely.ops
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
@@ -171,6 +172,42 @@ def _portal_flags(
     return start, end
 
 
+LANDING_M = 1.2  # a deck that runs straight into a tunnel stands on the ground for this last piece
+
+
+def land_at_mouths(roads: pd.DataFrame, mouths: shapely.STRtree | None) -> tuple[pd.DataFrame, int]:
+    """A ramp whose deck meets the tunnel at one point gets a short ground piece there, and with it a
+    portal. OSM maps such a piece on two of the three ramps at the Mrázovka tunnel; the third ended in
+    the air before a closed slope (-1634, 1822; user 2026-12-23)."""
+    if mouths is None or not len(roads):
+        return roads, 0
+    geoms = roads["geometry"].to_numpy()
+    brg = roads["bridge"].to_numpy(dtype=bool)
+    ok = (roads["cls"].to_numpy() <= PORTAL_MAX_ROAD_CLASS) & (shapely.length(geoms) > 4 * LANDING_M)
+    start, end = _portal_flags(geoms, mouths, ok & brg)
+    ground = geoms[~brg]
+    gtree = shapely.STRtree(np.concatenate([shapely.get_point(ground, 0), shapely.get_point(ground, -1)]))
+    out = roads.copy()
+    col = out.columns.get_loc("geometry")
+    new = []
+    for i, at_start in [(int(i), True) for i in np.flatnonzero(start)] + [
+        (int(i), False) for i in np.flatnonzero(end)
+    ]:
+        g = out.iat[i, col]
+        if len(gtree.query(shapely.get_point(g, 0 if at_start else -1), predicate="dwithin", distance=1.0)):
+            continue  # a ground road goes on from here
+        cut = LANDING_M if at_start else g.length - LANDING_M
+        a, b = shapely.ops.substring(g, 0, cut), shapely.ops.substring(g, cut, g.length)
+        out.iat[i, col] = b if at_start else a
+        row = out.iloc[i].copy()
+        row["geometry"], row["bridge"], row["layer"] = (a if at_start else b), False, 0
+        new.append(row)
+    if not new:
+        return roads, 0
+    out = pd.concat([out, pd.DataFrame(new)], ignore_index=True)
+    return out.astype({c: roads[c].dtype for c in roads.columns}), len(new)
+
+
 def _layer(df: pd.DataFrame) -> np.ndarray:
     """OSM `layer` as an int (missing or unparsable = 0)."""
     if "layer" not in df:
@@ -249,6 +286,8 @@ def prepare(ways: pd.DataFrame, rail: pd.DataFrame, dem=None) -> pd.DataFrame:
             "layer": _layer(w),
         }
     )
+    roads, _ = land_at_mouths(roads, road_mouths)
+    cls = roads["cls"].to_numpy()
     roads["portal_start"], roads["portal_end"] = _portal_flags(
         roads["geometry"].to_numpy(),
         road_mouths,

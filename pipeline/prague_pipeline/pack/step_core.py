@@ -22,6 +22,7 @@ JOIN_M = 14.0  # pieces of one wall whose ends are this close, heading on, are j
 JOIN_COS = 0.8
 CORNER_COS = 0.6  # a gap under JOIN_M may turn this far off both pieces (a wall's corner)
 GAP_BRIDGE_M = 50.0  # ... or this far apart where the DEM shows the wall across the gap (Letná: 47 m)
+GAP_CLEAR_M = 1.0  # a ground line this near a gap left by a crossing keeps it open
 GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share of the wall's height)
 # ... or this far apart where a bridge deck passes over the gap: the quay wall goes on under the bridge
 # (the DTM has no wall under a deck). Cut there, the Náplavka wall left a 50 m bowl at the Palackého most
@@ -186,12 +187,15 @@ def _dem_wall(a: np.ndarray, b: np.ndarray, height: float, dem: Grid) -> bool:
     return bool(np.isfinite(d).all() and (d >= GAP_WALL_SHARE * height).all())
 
 
-def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
+def _join(steps: list[Step], dem: Grid | None = None, decks=None, block=None) -> list[Step]:
     """Join pieces of one wall: the end of one within JOIN_M of the start of another, both heading
     on along the gap (the upper side stays on the left). A run broke wherever the DEM or a third line
     hid the wall for a few samples, and the wall stood in fractions (user 2026-12-04). With `dem`,
     pieces up to GAP_BRIDGE_M apart are joined where the DEM shows the wall all along the gap: holes
-    stayed in the Letná and the main station's walls where the finders lost them (user 2026-12-07)."""
+    stayed in the Letná and the main station's walls where the finders lost them (user 2026-12-07).
+    `block` (an STRtree of ground lines): the second pass, after the crossings are cut. Only gaps no line
+    runs through are closed, and only where the DEM shows the wall: a path that merely bends at the
+    wall's edge left a 13 m hole in the Petřín terrace (-1639, 1272; 2026-12-23)."""
     reach = GAP_BRIDGE_M if dem is not None else JOIN_M
     if decks is not None:  # `decks`: the bridge decks' pads (one geometry)
         reach = max(reach, GAP_UNDER_DECK_M)
@@ -223,7 +227,8 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
                 ca = float(da @ gap) / (float(np.hypot(*da)) * g or 1.0)
                 cb = float(db @ gap) / (float(np.hypot(*db)) * g or 1.0)
                 corner = g <= JOIN_M and ca >= CORNER_COS and cb >= CORNER_COS
-                if cos < JOIN_COS or (not back and g > 0.5 and ca < JOIN_COS and not corner):
+                turn = corner and block is not None  # after the cuts the DEM must show the wall anyway
+                if (cos < JOIN_COS and not turn) or (not back and g > 0.5 and ca < JOIN_COS and not corner):
                     continue
                 under = (
                     decks is not None
@@ -232,8 +237,17 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
                 )
                 if g > GAP_BRIDGE_M and not under:
                     continue
+                if block is not None and (
+                    g < 0.5
+                    or len(
+                        block.query(
+                            shapely.LineString([end, b.xz[0]]).buffer(GAP_CLEAR_M), predicate="intersects"
+                        )
+                    )
+                ):
+                    continue
                 if (
-                    g > JOIN_M
+                    (g > JOIN_M or block is not None)
                     and not under
                     and not (
                         dem is not None
@@ -249,6 +263,7 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None) -> list[Step]:
                     np.r_[a.top, b.top[keep]],
                     np.r_[a.bottom, b.bottom[keep]],
                     a.source,
+                    a.done or b.done,
                 )
                 steps[j] = None
                 joined = True

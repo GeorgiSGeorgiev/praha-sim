@@ -12,7 +12,7 @@ import { CROWN, mergeParts, setBareTrees, TRUNK } from './tree-shape';
 
 export { treeGeometry } from './tree-shape';
 
-const uSeason = { value: 2 };
+export const uSeason = { value: 2 };
 /** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
 export const uTreeRadius = { value: 2500 };
 /** Per-tree distance band (m) over which the near model dissolves into the far one. */

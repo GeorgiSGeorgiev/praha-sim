@@ -73,6 +73,16 @@
       body_top_m: { value: 18, measured: osm }
       roof: gabled
       roof_top_m: { value: 28, measured: osm }
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#D8C9A8", roof: "#9A4A3C", trim: "#EFE6CF", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -116,7 +126,16 @@
       roof: pyramid
       roof_top_m: { value: 52, measured: osm }
       openings: "slim copper-roofed turret above the roof ridge"
-  colours: { wall: "#B9B1A0", roof: "#A5493A", trim: "#8C8678", estimate: true }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
+  colours: { wall: "#B9B1A0", roof: "#9C6650", trim: "#8C8678", estimate: true }
   materials: { wall: stone, roof: roof_tiles }
   window: lancet
   sources:
@@ -179,6 +198,16 @@
       body_top_m: { value: 20, measured: osm }
       roof: hipped
       roof_top_m: { value: 28, measured: osm }
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#E9E4D6", roof: "#9A5A48", trim: "#F5F1E6", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -228,6 +257,16 @@
       body_top_m: { value: 12, estimate: true }
       roof: gabled
       roof_top_m: { value: 17, estimate: true }
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#D9C9A6", roof: "#7C4C3C", trim: "#EDE3C8", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -256,6 +295,15 @@
       roof: onion
       roof_top_m: { value: 46, source: 1 }
       openings: "small belfry openings under a copper onion cap"
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#D8CDB4", roof: "#7F5A4C", trim: "#EDE6D2", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: lancet
@@ -352,6 +400,15 @@
       body_top_m: { value: 22, measured: osm }
       roof: gabled
       roof_top_m: { value: 30, measured: osm }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#C9BFA5", roof: "#6E6A66", trim: "#E4DCC6", estimate: true }
   materials: { wall: plaster, roof: slate }
   window: arched
@@ -381,6 +438,16 @@
       roof: pyramid
       roof_top_m: { value: 51.3, source: 1 }
       openings: "baroque windows in the lower storeys, gothic windows in the two octagonal storeys under an octagonal pyramid with finial and cross"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#D6C9A9", roof: "#6C7A6E", trim: "#EDE5CE", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: lancet
@@ -436,6 +503,15 @@
       roof_top_m: { value: 25, measured: osm }
       lantern_top_m: { value: 35, measured: osm }
       openings: "small cupola with a slender lantern"
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#D9CFB5", roof: "#4F4F52", trim: "#EEE7D4", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -477,6 +553,15 @@
       body_top_m: { value: 14, estimate: true }
       roof: gabled
       roof_top_m: { value: 20, estimate: true }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#D2C3A0", roof: "#6B6E70", trim: "#E6DCC0", estimate: true }
   materials: { wall: plaster, roof: slate }
   window: lancet
@@ -531,6 +616,15 @@
       body_top_m: { value: 30, measured: osm }
       roof: gabled
       roof_top_m: { value: 35, measured: osm }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#E3D6B8", roof: "#8A5A48", trim: "#F0EBDD", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -580,6 +674,16 @@
       roof: helmet
       roof_top_m: { value: 51, source: 1 }
       openings: "same as the south tower"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#D4C7A6", roof: "#7A6A5C", trim: "#EAE2CC", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -622,6 +726,15 @@
       body_top_m: { value: 24, measured: osm }
       roof: hipped
       roof_top_m: { value: 32, measured: osm }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#C9BE9F", roof: "#7A4638", trim: "#E2D9BE", estimate: true }
   materials: { wall: stone, roof: roof_tiles }
   window: lancet

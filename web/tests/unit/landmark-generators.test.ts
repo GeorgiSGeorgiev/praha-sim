@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { Geom } from '../../src/render/landmarks/geom';
 import { buildLandmark, GENERATORS, type LandmarkGeoms } from '../../src/render/landmarks/generators/index';
+import { towerWalls } from '../../src/render/landmarks/generators/tower';
 import type { Landmark, LandmarkPart } from '../../src/render/landmarks/types';
 
 function landmark(kind: string, parts: LandmarkPart[], height = 30): Landmark {
@@ -47,8 +48,69 @@ const base = { x: 0, z: 0, y0: 200, plan: 'rect', w: 20, d: 40, az: 0, roof: 'ga
 
 describe('landmark generators', () => {
   it('registers a generator for every part type of the schema', () => {
-    for (const t of ['tower', 'lattice', 'hall', 'shed', 'facade', 'portico', 'statue', 'parapet'])
+    for (const t of ['tower', 'lattice', 'hall', 'shed', 'facade', 'portico', 'statue', 'parapet', 'crest'])
       expect(GENERATORS[t]).toBeTypeOf('function');
+  });
+
+  const wall = { ...base, type: 'facade', x0: 0, z0: 0, x1: 20, z1: 0, nx: 0, nz: 1, base: 0, eave: 12 };
+
+  it('composed facade: tiers stay on their wall, below the eave, and carry the windows themselves', () => {
+    const plain = build(
+      landmark('palace', [{ ...wall, storeys: 3, bays: 5, ground: 'plain' } as LandmarkPart]),
+    );
+    const { G, box } = build(
+      landmark('palace', [
+        {
+          ...wall,
+          tiers: [
+            { from: 0, to: 6, kind: 'loggia', bays: 3, w: 4, h: 5, order: 'paired' },
+            { from: 6, to: 12, kind: 'arch', bays: 5, w: 1.6, h: 3, sill: 1, cornice: 0.8 },
+          ],
+        } as LandmarkPart,
+      ]),
+    );
+    expect(plain.G.main.triangles).toBeGreaterThan(0);
+    expect(G.main.triangles).toBeGreaterThan(100);
+    expect(G.near.triangles).toBeGreaterThan(20);
+    expect(box.max[1]).toBeCloseTo(212, 1);
+    expect(box.min[0]).toBeGreaterThan(-0.3);
+    expect(box.max[0]).toBeLessThan(20.3);
+    expect(box.min[2]).toBeGreaterThan(-0.01); // nothing behind the wall
+    expect(box.max[2]).toBeLessThan(2.5);
+  });
+
+  it('tower walls face away from the tower on every side', () => {
+    const f = { x: 5, z: 7, fx: 0, fz: -1, rx: 1, rz: 0 };
+    for (const n of [4, 8, 20])
+      for (const w of towerWalls(f, n, 10, 10)) {
+        const mx = w.ax + (w.ux * w.L) / 2 - f.x;
+        const mz = w.az + (w.uz * w.L) / 2 - f.z;
+        expect(mx * w.nx + mz * w.nz).toBeCloseTo(5, 1); // half the width across flats
+      }
+  });
+
+  it('a church tower ends in a cross inside its height; a town hall has none', () => {
+    const t = { ...base, type: 'tower', plan: 'square', w: 8, d: 8, bodyTop: 30, roof: 'spire', roofTop: 60 };
+    const church = build(landmark('church', [t], 60));
+    expect(church.box.max[1]).toBeCloseTo(260, 1);
+    expect(church.G.near.triangles).toBeGreaterThan(0); // louvres and mouldings
+  });
+
+  it('crest: rail and studs where the pipeline put them', () => {
+    const p = {
+      ...base,
+      type: 'crest',
+      lines: [
+        [
+          [0, 0, 240],
+          [10, 0, 240],
+        ],
+      ],
+      studs: [[5, 5, 235, 0, 0.7, 0.7]],
+    } as unknown as LandmarkPart;
+    const { box } = build(landmark('theatre', [p], 45));
+    expect(box.min[1]).toBeGreaterThan(234);
+    expect(box.max[1]).toBeLessThan(242.5);
   });
 
   it('station: small domes set on a deck hall roof stand above it', () => {

@@ -102,5 +102,8 @@ def tile_terrain(
             low.keep(h, x, z, down=True)
     elif low is not None:
         low.keep(h, x, z)
+    under = getattr(profiles, "under", None)  # no ground stands over a deck (pack/deck_level.py)
+    if under is not None:
+        under.cap(h, x, z, cell)
     carve(h, x, z, pieces, SHORE_KEEP_CELLS * cell)
     return h, n

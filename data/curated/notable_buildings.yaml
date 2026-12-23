@@ -24,7 +24,7 @@
   built: 1338
   architect: null
   facade_notes: { en: "Joined burgher houses in pale plaster and stone with a tall stone tower; Gothic oriel chapel and window frames, Renaissance and later additions on the face.", cs: "Spojené měšťanské domy ve světlé omítce a kameni s vysokou kamennou věží; gotický arkýř a ostění oken, renesanční a pozdější úpravy na průčelí." }
-  override: { era: E01, wall: "#CFC6B2", wall_material: stone, window: lancet, ornament: 5, details: [oriel, window_surround, portal, cornice] }
+  override: { roof: "#9A6E58", era: E01, wall: "#D8C49A", wall_material: stone, window: lancet, ornament: 5, details: [oriel, window_surround, portal, cornice] }
 
 - id: tyn-church
   name: { cs: "Kostel Matky Boží před Týnem", en: "Church of Our Lady before Týn" }
@@ -112,7 +112,7 @@
   built: [1732, 1737]
   architect: "Kilian Ignaz Dientzenhofer"
   facade_notes: { en: "Pale grey-cream stone front with bulging central bay, paired pilasters and statues; large dome with green copper covering and a lantern.", cs: "Světle šedokrémové kamenné průčelí s vyklenutým středem, dvojicemi pilastrů a sochami; velká kupole se zelenou měděnou krytinou a lucernou." }
-  override: { era: E03, wall: "#D6D0C2", roof: "#6E9C8A", wall_material: stone, roof_material: copper, window: arched, ornament: 5, details: [pilaster, cornice, window_surround, pediment_segmental] }
+  override: { era: E03, wall: "#D6D0C2", roof: "#7F9E90", wall_material: stone, roof_material: copper, window: arched, ornament: 5, details: [pilaster, cornice, window_surround, pediment_segmental] }
 
 - id: house-at-the-minute
   name: { cs: "Dům U Minuty", en: "House at the Minute" }
@@ -267,7 +267,7 @@
   built: [1905, 1912]
   architect: "Antonín Balšánek, Osvald Polívka"
   facade_notes: { en: "Cream stone front with sculpture groups, a glazed iron-and-glass entrance canopy, a large semicircular mosaic above it and a green patinated copper dome.", cs: "Krémové kamenné průčelí se sousošími, zasklenou kovovou vstupní stříškou, velkou půlkruhovou mozaikou nad ní a zelenou patinovanou měděnou kupolí." }
-  override: { era: E06, wall: "#DCCFB1", roof: "#6FA08A", wall_material: stone, roof_material: copper, window: arched, ornament: 7, details: [canopy, mosaic, stucco_floral, cornice, window_surround] }
+  override: { era: E06, wall: "#DCCFB1", roof: "#7E9C8E", wall_material: stone, roof_material: copper, window: arched, ornament: 7, details: [canopy, mosaic, stucco_floral, cornice, window_surround] }
 
 - id: parizska-20
   name: { cs: "Pařížská 20", en: "Pařížská 20" }
@@ -422,7 +422,7 @@
   built: [1637, 1811]
   architect: "Carlo Lurago (church, 1637-1661); Josef Zobel and Jiří Fischer (remodelling 1808-1811)"
   facade_notes: { en: "Massive Empire front with heavy Doric columns forming a portico, a plain smooth wall behind and a heavy entablature with a crowning attic; a free copy of a Berlin mint front. Colours assumed pale plaster and grey stone (unverified).", cs: "Mohutné empírové průčelí s těžkými dórskými sloupy tvořícími portikus, hladkou zdí za nimi, těžkou římsou a zakončením atikou; volná replika berlínské mincovny. Barvy odhadnuty jako světlá omítka a šedý kámen (neověřeno)." }
-  override: { era: E04, wall: "#E3D9C0", trim: "#B9B2A3", wall_material: plaster, window: rect, ornament: 3, ground_floor: portal, details: [pilaster, cornice, attic_storey] }
+  override: { roof: "#7B8784", era: E04, wall: "#D9C8A2", trim: "#ECE2CA", wall_material: plaster, window: rect, ornament: 3, ground_floor: portal, details: [pilaster, cornice, attic_storey] }
 
 - id: myslbek
   name: { cs: "Palác Myslbek", en: "Myslbek Palace" }
@@ -578,7 +578,7 @@
   built: [1885, 1891]
   architect: "Josef Schulz"
   facade_notes: { en: "Sandstone and plaster front with a rusticated base, rows of arched windows, pilasters, sculpture and a central dome with a green copper roof.", cs: "Pískovcové a omítnuté průčelí s bosovaným soklem, řadami obloukových oken, pilastry, sochami a střední kupolí se zelenou měděnou střechou." }
-  override: { era: E05, wall: "#D2C6AE", roof: "#7A9E8C", wall_material: stone, roof_material: copper, window: arched, ornament: 6, details: [rustication, pilaster, cornice, string_course, window_surround, attic_storey] }
+  override: { era: E05, wall: "#CDBD9C", roof: "#6A6E70", wall_material: stone, roof_material: copper, window: arched, ornament: 6, details: [rustication, pilaster, cornice, string_course, window_surround, attic_storey] }
 
 - id: national-museum-new
   name: { cs: "Nová budova Národního muzea (bývalé Federální shromáždění)", en: "National Museum, new building (former Federal Assembly)" }
@@ -777,7 +777,7 @@
   built: [1868, 1883]
   architect: "Josef Zítek, Josef Schulz"
   facade_notes: { en: "Pale sandstone front with an arcaded loggia, pilasters, sculpture groups and a gilded crowned roof over the auditorium; copper-covered domes and a flat roof elsewhere.", cs: "Světlé pískovcové průčelí s arkádovou lodžií, pilastry, sousošími a zlaceným zakončením střechy nad hledištěm; měděné kupole a plochá střecha jinde." }
-  override: { era: E05, wall: "#CDBE9F", roof: "#2E3A55", wall_material: stone, window: arched, ornament: 6, ground_floor: arcade, details: [loggia, pilaster, cornice, attic_storey, window_surround] }
+  override: { era: E05, wall: "#CBB388", roof: "#2C303B", wall_material: stone, window: arched, ornament: 6, ground_floor: arcade, details: [loggia, pilaster, cornice, attic_storey, window_surround] }
 
 - id: nova-scena
   name: { cs: "Nová scéna Národního divadla", en: "Nová scéna (National Theatre New Stage)" }
@@ -799,7 +799,7 @@
   built: [1977, 1983]
   architect: "Karel Prager"
   facade_notes: { en: "Cuboid volume faced in rows of glass blocks on a steel grid, with dark metal framing and a recessed entrance.", cs: "Kvádrový objem obložený řadami skleněných tvárnic na ocelovém roštu s tmavým kovovým rámováním a ustoupeným vchodem." }
-  override: { era: E13, wall_material: glass, window: panel, ornament: 1, details: [panel_joint] }
+  override: { wall: "#857B66", era: E13, wall_material: glass, window: panel, ornament: 1, details: [panel_joint] }
 
 - id: obchodni-dum-maj
   name: { cs: "Obchodní dům Máj", en: "Máj department store" }
@@ -1355,7 +1355,7 @@
   built: [1623, 1630]
   architect: "Andrea Spezza, Giovanni Pieroni, Nicolò Sebregondi"
   facade_notes: { en: "Long plain plastered street fronts with simple window frames and a high roof, grouped round courtyards.", cs: "Dlouhá hladká omítnutá uliční průčelí s jednoduchými ostěními oken a vysokou střechou, seskupená kolem nádvoří." }
-  override: { era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [window_surround, cornice, dormer] }
+  override: { wall: "#EDE1C4", era: E03, wall_material: plaster, roof_material: tile, window: rect, ornament: 3, details: [window_surround, cornice, dormer] }
 
 - id: st-george-basilica
   name: { cs: "Bazilika svatého Jiří", en: "St George's Basilica" }

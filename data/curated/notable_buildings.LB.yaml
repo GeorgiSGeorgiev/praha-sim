@@ -22,7 +22,7 @@
   built: [1703, 1755]
   architect: "Christoph Dientzenhofer, Kilián Ignaz Dientzenhofer, Anselmo Lurago"
   facade_notes: { en: "Light plaster walls with pale stone pilasters and a strongly curved Baroque west front, a large copper dome with lantern and a separate bell tower with a copper helmet.", cs: "Světlé omítané stěny s pilastry z pískovce a výrazně vlnitým barokním průčelím, velká měděná kupole s lucernou a samostatná zvonice s měděnou helmicí." }
-  override: { era: E03, wall: "#E9DDB0", trim: "#F2EBD3", roof: "#A8C7B8", wall_material: plaster, roof_material: copper, window: arched, ornament: 7, details: [pilaster, cornice, window_surround, portal] }
+  override: { era: E03, wall: "#E4D7B2", trim: "#F1EAD8", roof: "#9A6E58", wall_material: plaster, roof_material: tile, window: arched, ornament: 7, details: [pilaster, cornice, window_surround, portal] }
 
 - id: vysehrad-basilica
   name: { cs: "Bazilika svatého Petra a Pavla", en: "Basilica of Sts Peter and Paul (Vyšehrad)" }

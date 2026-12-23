@@ -92,13 +92,32 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
     return out
 
 
+TIER_NUM = ("from", "to", "bays", "w", "h", "sill", "shaft", "cornice", "proud", "statues")
+TIER_STR = ("kind", "wall", "frame", "glass", "order", "hood")
+
+
+def tiers(p: dict) -> list[dict] | None:
+    """The composed wall of a facade or tower (`tiers`; schema.check_tiers), as the web reads it."""
+    rows = p.get("tiers")
+    if not isinstance(rows, list):
+        return None
+    out = []
+    for t in rows:
+        q = {k: num(t[k]) for k in TIER_NUM if num(t.get(k)) is not None}
+        q |= {k: t[k] for k in TIER_STR if isinstance(t.get(k), str)}
+        q |= {k: True for k in ("rust", "balustrade") if t.get(k) is True}
+        q |= {k: [num(v) for v in t[k]] for k in ("span", "panes") if isinstance(t.get(k), list)}
+        out.append(q)
+    return out
+
+
 # keys the tower converter reads; the rest of a tower part's numbers go to `extra`
 TOWER_KEYS = {
     "name", "type", "lat", "lon", "osm", "plan", "plan_w_m", "plan_d_m", "diameter_m", "azimuth_deg", "roof",
     "body_top_m", "roof_top_m", "lantern_top_m", "gallery_m", "waist_m", "turrets", "passage",
     "platforms", "tubes", "pods", "openings", "openings_style", "note", "from_ground", "role", "bottom_m",
     "profile_m", "across_flats_m", "spirelets", "stages", "drum", "colours", "clip_margin_m", "on_roof",
-    "fit_ipr",
+    "fit_ipr", "tiers", "finial",
 }  # fmt: skip
 
 
@@ -172,6 +191,8 @@ def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
             for q in pl
             if isinstance(q, dict) and num(q.get("height_m")) is not None
         ]
+    _put(out, "tiers", tiers(p))
+    _put(out, "finial", p.get("finial"))
     extra = {k: num(v) for k, v in p.items() if k not in TOWER_KEYS and num(v) is not None}
     if extra:
         out["extra"] = extra
@@ -250,8 +271,11 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
         "bays": int(num(p.get("bays")) or 0) or None,
         "ground": p.get("ground") or "plain",
     }
+    if p.get("snap") is False:
+        out["free"] = True
     _put(out, "faces", num(p.get("faces_deg")))
     _put(out, "window", p.get("window"))
+    _put(out, "tiers", tiers(p))
     _put(
         out,
         "order",
@@ -278,6 +302,39 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
     )
     _put(out, "colours", _colours(p))
     return {k: v for k, v in out.items() if v is not None}
+
+
+def fronts(p: dict, x0: float, z0: float, t: str = "fronts") -> dict:
+    """A composed front for every outer wall of the building; fronts.py turns it into facade parts."""
+    out = {
+        "type": t,
+        "name": p.get("name"),
+        "eave": num(p["eave_m"]),
+        "bay": num(p["bay_m"]),
+        "tiers": tiers(p),
+        "courts": p.get("courts") is True,
+        "eaveFixed": p.get("eave_fixed") is True,
+        "stretch": p.get("stretch") is True,
+    }
+    for key, name in (
+        ("faces_deg", "faces"),
+        ("faces_spread_deg", "facesSpread"),
+        ("min_len_m", "minLen"),
+        ("cap_m", "cap"),
+    ):
+        _put(out, name, num(p.get(key)))
+    _put(out, "colours", _colours(p))
+    return out
+
+
+def crest(p: dict, x0: float, z0: float, t: str = "crest") -> dict:
+    out = {"type": t, "name": p.get("name"), "above": num(p["above_m"])}
+    _put(out, "grid", num(p.get("grid_m")))
+    if num(p.get("radius_m")):
+        out["x"], out["z"] = _xz(p, x0, z0)
+        out["radius"] = num(p["radius_m"])
+    _put(out, "colours", _colours(p))
+    return out
 
 
 def portico(p: dict, x0: float, z0: float, t: str = "portico") -> dict:
@@ -371,6 +428,8 @@ CONVERTERS: dict[str, Callable[..., dict]] = {
     "portico": portico,
     "statue": statue,
     "parapet": parapet,
+    "fronts": fronts,
+    "crest": crest,
 }
 
 

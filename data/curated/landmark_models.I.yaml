@@ -1,0 +1,126 @@
+# Landmark models, batch I: buildings whose own look a generic front cannot give (user 2026-12-23).
+# Wall lines and heights come from the IPR 3D model; the compositions (tiers) are estimates of how each
+# building looks, drawn with our own plain shapes. Schema: docs/landmark-models.md.
+
+- id: nova-scena
+  name: { cs: "Nová scéna Národního divadla", en: "Nová scéna (National Theatre New Stage)" }
+  kind: theatre
+  location: { lat: 50.081189, lon: 14.414522 }
+  height_m: { value: 25.8, estimate: true }
+  parts:
+    - type: fronts
+      name: "glass-block shell"
+      eave_m: { value: 24.6, estimate: true }
+      bay_m: { value: 3.8, estimate: true }
+      eave_fixed: true
+      cap_m: { value: 2.6, estimate: true }
+      min_len_m: { value: 2.2, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 4.6, kind: rect, w: 3.3, h: 3.9, sill: 0.2, wall: "#34312D", frame: "#4B463E", glass: "#5C6B70" }
+        - { from: 4.6, to: 8.6, kind: rect, w: 3.5, h: 3.7, sill: 0.15, proud: 0.45, wall: "#857B66", frame: "#9A8F77", glass: "#BDAE88", panes: [3, 3] }
+        - { from: 8.6, to: 12.6, kind: rect, w: 3.5, h: 3.7, sill: 0.15, proud: 0.45, wall: "#857B66", frame: "#9A8F77", glass: "#BDAE88", panes: [3, 3] }
+        - { from: 12.6, to: 16.6, kind: rect, w: 3.5, h: 3.7, sill: 0.15, proud: 0.45, wall: "#857B66", frame: "#9A8F77", glass: "#BDAE88", panes: [3, 3] }
+        - { from: 16.6, to: 20.6, kind: rect, w: 3.5, h: 3.7, sill: 0.15, proud: 0.45, wall: "#857B66", frame: "#9A8F77", glass: "#BDAE88", panes: [3, 3] }
+        - { from: 20.6, to: 24.6, kind: rect, w: 3.5, h: 3.7, sill: 0.15, proud: 0.45, wall: "#857B66", frame: "#9A8F77", glass: "#BDAE88", panes: [3, 3] }
+  colours: { wall: "#857B66", roof: "#6F6A60", trim: "#9A8F77", estimate: true }
+  materials: { wall: glass, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  note: "Glass-block shell over a recessed dark ground floor; panel grid, colours and heights of the bands are estimates."
+
+- id: u-hybernu
+  name: { cs: "Dům U Hybernů", en: "U Hybernů (former Hibernian church)" }
+  kind: theatre
+  location: { lat: 50.087401, lon: 14.428990 }
+  height_m: { value: 29.2, estimate: true }
+  parts:
+    - type: facade
+      name: "west front"
+      from: { lat: 50.087538, lon: 14.428642 }
+      to: { lat: 50.087273, lon: 14.428646 }
+      faces_deg: { value: 269, estimate: true }
+      eave_m: { value: 25.4, estimate: true }
+      attic: { height_m: { value: 1.2, estimate: true }, statues: 0 }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 7, kind: rect, bays: 5, w: 1.6, h: 3.2, sill: 1.6, rust: true, cornice: 0.4 }
+        - { from: 0, to: 6.6, kind: arch, span: [0.38, 0.62], bays: 1, w: 3, h: 5.2, sill: 0.1, proud: 0.9, order: column, shaft: 0.42, glass: "#4A2E1E", cornice: 0.3 }
+        - { from: 7, to: 17, kind: rect, bays: 5, w: 1.8, h: 4.6, sill: 2, order: pilaster, shaft: 0.62, hood: triangle, cornice: 1.0 }
+        - { from: 17, to: 25.4, kind: none, cornice: 0.7 }
+        - { from: 17, to: 20.9, kind: pediment, span: [0.12, 0.88], wall: "#E0D3B4" }
+        - { from: 17.7, to: 19.6, kind: round, span: [0.46, 0.54], w: 1.5, proud: 0.25, glass: "#C79A2E", frame: "#D9B14A" }
+        - { from: 21.1, to: 24.4, kind: arch, span: [0.36, 0.64], w: 5.2, h: 2.7, sill: 0.2 }
+    - type: fronts
+      name: "sides"
+      eave_m: { value: 14, estimate: true }
+      bay_m: { value: 5.2, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.2, kind: rect, w: 1.4, h: 2.6, sill: 1.8, rust: true, cornice: 0.35 }
+        - { from: 6.2, to: 14, kind: blind, w: 2.8, h: 5.4, sill: 0.9, order: pilaster, shaft: 0.45, cornice: 0.8 }
+  colours: { wall: "#D9C8A2", roof: "#6E7C78", trim: "#ECE2CA", estimate: true }
+  materials: { wall: plaster, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  note: "Empire front with a pediment under a stepped attic, blind arches on the long sides; proportions and colours are estimates."
+
+- id: czech-national-bank
+  notable: czech-national-bank-head-office
+  name: { cs: "Česká národní banka", en: "Czech National Bank" }
+  kind: hall
+  location: { lat: 50.086628, lon: 14.428550 }
+  height_m: { value: 35.5, estimate: true }
+  parts:
+    - type: facade
+      name: "front to Na Prikope"
+      from: { lat: 50.086731, lon: 14.427862 }
+      to: { lat: 50.086920, lon: 14.428223 }
+      faces_deg: { value: 321, estimate: true }
+      eave_m: { value: 25.8, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.4, kind: rect, bays: 7, w: 2.2, h: 4.4, sill: 0.6, rust: true, cornice: 0.5, glass: "#4A2C22", frame: "#7A4634" }
+        - { from: 6.4, to: 10.5, kind: rect, bays: 9, w: 1.6, h: 2.5, sill: 0.9, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 10.5, to: 14.6, kind: rect, bays: 9, w: 1.6, h: 2.5, sill: 0.9, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 14.6, to: 18.7, kind: rect, bays: 9, w: 1.6, h: 2.5, sill: 0.9, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 18.7, to: 22.8, kind: rect, bays: 9, w: 1.6, h: 2.5, sill: 0.9, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 22.8, to: 25.8, kind: none, cornice: 0.8 }
+        - { from: 6.4, to: 23.4, kind: rect, span: [0.28, 0.72], bays: 3, w: 2.5, h: 14.6, sill: 1, proud: 0.8, order: pilaster, shaft: 0.55, glass: "#5A3226", frame: "#8A5038", panes: [3, 10], cornice: 0.5 }
+    - type: fronts
+      name: "fronts"
+      eave_m: { value: 25.8, estimate: true }
+      bay_m: { value: 4.2, estimate: true }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 6.4, kind: rect, w: 1.9, h: 3.6, sill: 1.3, rust: true, cornice: 0.4 }
+        - { from: 6.4, to: 10.5, kind: rect, w: 1.7, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.42, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 10.5, to: 14.6, kind: rect, w: 1.7, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.42, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 14.6, to: 18.7, kind: rect, w: 1.7, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.42, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 18.7, to: 22.8, kind: rect, w: 1.7, h: 2.5, sill: 0.9, order: pilaster, shaft: 0.42, glass: "#5A3226", frame: "#7A4634" }
+        - { from: 22.8, to: 25.8, kind: rect, w: 1.5, h: 1.5, sill: 0.6, glass: "#5A3226", frame: "#7A4634", cornice: 0.8 }
+    - type: statue
+      name: "figure on the front, placeholder"
+      lat: 50.086808
+      lon: 14.428068
+      form: standing
+      azimuth_deg: { value: 321, estimate: true }
+      base_m: { value: 26.0, estimate: true }
+      plinth_w_m: { value: 2.4, estimate: true }
+      plinth_h_m: { value: 3.6, estimate: true }
+      figure_h_m: { value: 4.5, estimate: true }
+      colours: { wall: "#D9D4C6", roof: "#4B5F50", estimate: true }
+  colours: { wall: "#D9D4C6", roof: "#8A8F92", trim: "#E8E4D8", estimate: true }
+  materials: { wall: stone, roof: metal }
+  window: rect
+  sources:
+    - { url: "https://www.geoportalpraha.cz/en/data-and-services/open-data", title: "IPR Praha, Budovy 3D: outline, wall lines and heights (CC BY 4.0, ATTRIBUTION.md)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+  confidence: low
+  note: "Pale stone fronts with vertical piers and red-brown windows, a centre with three tall glazed strips to Na Prikope; the compositions are estimates."

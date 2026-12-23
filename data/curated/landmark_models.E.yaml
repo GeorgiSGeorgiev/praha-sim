@@ -70,6 +70,16 @@
       roof: pyramid
       roof_top_m: { value: 38, measured: osm }
       openings: "gabled red tile roof along the long axis (the `pyramid` enum is a placeholder for gabled)"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#EBDCAA", roof: "#8E4A3F", trim: "#CBBFA0", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -113,6 +123,16 @@
       roof: pyramid
       roof_top_m: { value: 36, measured: osm }
       openings: "gabled tile roof (the `pyramid` enum is a placeholder for gabled)"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#E4D7B5", roof: "#8E4A3F", trim: "#CFC3A2", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -137,6 +157,16 @@
       storeys: { value: 2, source: 0 }
       bays: { value: 13, estimate: true }
       ground: plain
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#E3D2A8", roof: "#8E4A3F", trim: "#F0E8D2", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: rect
@@ -195,6 +225,16 @@
       roof: pyramid
       roof_top_m: { value: 30, measured: osm }
       openings: "gabled firebrick tile roof (the `pyramid` enum is a placeholder for gabled)"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#F1EFE6", roof: "#8E4A3F", trim: "#D8D4C6", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
@@ -294,6 +334,15 @@
       roof_top_m: { value: 30, measured: osm }
       openings: "same as the north tower"
       colours: { wall: "#E6E0D2", roof: "#8E4A3F", trim: "#C9C2B0", estimate: true }
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#E6E0D2", roof: "#8E4A3F", trim: "#C9C2B0", estimate: true }
   materials: { wall: stone, roof: roof_tiles }
   window: lancet
@@ -346,7 +395,17 @@
       roof: pyramid
       roof_top_m: { value: 28, measured: osm }
       openings: "low gabled copper roof (the `pyramid` enum is a placeholder for gabled)"
-  colours: { wall: "#927571", roof: "#4F9C80", trim: "#B09A8F", estimate: true }
+    - type: fronts
+      name: "round-arched walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: none, cornice: 0.3 }
+        - { from: 5, to: 15, kind: arch, w: 1.7, h: 6, sill: 1.8, order: pilaster, shaft: 0.4 }
+        - { from: 15, to: 16, kind: none, cornice: 0.55 }
+  colours: { wall: "#C9B99C", roof: "#86A797", trim: "#DED2B8", estimate: true }
   materials: { wall: brick, roof: copper }
   window: arched
   sources:
@@ -399,6 +458,16 @@
       roof: pyramid
       roof_top_m: { value: 35, measured: osm }
       openings: "gabled darkgray roof (the `pyramid` enum is a placeholder for gabled); nave interior 27.5 m high per the city source"
+    - type: fronts
+      name: "round-arched walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.0, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 5, kind: none, cornice: 0.3 }
+        - { from: 5, to: 15, kind: arch, w: 1.7, h: 6, sill: 1.8, order: pilaster, shaft: 0.4 }
+        - { from: 15, to: 16, kind: none, cornice: 0.55 }
   colours: { wall: "#CDB48A", roof: "#6B6B6B", trim: "#E0D2B0", estimate: true }
   materials: { wall: brick, roof: slate }
   window: arched
@@ -452,6 +521,15 @@
       roof: pyramid
       roof_top_m: { value: 25, measured: osm }
       openings: "gabled roof (the `pyramid` enum is a placeholder for gabled)"
+    - type: fronts
+      name: "gothic walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.4, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
+        - { from: 15, to: 16, kind: none, cornice: 0.45 }
   colours: { wall: "#D9C9A3", roof: "#7A7A7A", trim: "#EFE6CC", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
@@ -481,10 +559,10 @@
       clock_d_m: { value: 7.6, source: 1 }
       clock_y_m: { value: 32, estimate: true }
       openings: "a blank wide brick slab with a huge glazed round clock in the upper part, a shallow gable on top, two slim pylons at the ends and a small onion with a cross in the middle"
-      colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # clinker brick (rendered lighter than the real dark purple-brown, which read as black), light stone bands
+      colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }  # clinker brick (rendered lighter than the real dark purple-brown, which read as black), light stone bands
     - name: "nave"
       type: hall  # drawn by the model (2026-12-02): the IPR block showed the generic white facade kit
-      colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }
+      colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }
       windows: { rows: 1, per_side: 6, shape: rect }
       lat: 50.07802
       lon: 14.45060
@@ -497,7 +575,7 @@
       roof: flat
       roof_top_m: { value: 20, measured: osm }
       openings: "plain light box with a nearly flat green roof, a long hall with a ship-like silhouette"
-  colours: { wall: "#74524A", roof: "#7ED98C", trim: "#E3DCCF", estimate: true }  # clinker brick with light stone (Plečnik)
+  colours: { wall: "#74524A", roof: "#8FB3A0", trim: "#E3DCCF", estimate: true }  # clinker brick with light stone (Plečnik)
   materials: { wall: plaster, roof: copper }
   window: rect
   sources:
@@ -528,7 +606,7 @@
       roof_top_m: { value: 38, measured: osm }
       lantern_top_m: { value: 43, measured: osm }
       openings: "a drum with windows carrying a green copper dome and a small lantern"
-      colours: { wall: "#DDC27A", roof: "#8EA89B", trim: "#EDE2BC", estimate: true }
+      colours: { wall: "#DDCB98", roof: "#8EA89B", trim: "#EDE2BC", estimate: true }
     - name: "church body"
       role: skip
       lat: 50.08646
@@ -542,7 +620,17 @@
       roof: hipped
       roof_top_m: { value: 20, measured: osm }
       openings: "ochre plastered block with a low hipped copper roof around the dome"
-  colours: { wall: "#DDC27A", roof: "#8EA89B", trim: "#EDE2BC", estimate: true }
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
+  colours: { wall: "#DDCB98", roof: "#8EA89B", trim: "#EDE2BC", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched
   sources:
@@ -594,6 +682,16 @@
       roof: hipped
       roof_top_m: { value: 13, measured: osm }
       openings: "hipped tile roof over the choir"
+    - type: fronts
+      name: "baroque walls"
+      eave_m: { value: 16, estimate: true }
+      bay_m: { value: 5.6, estimate: true }
+      stretch: true
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 0, to: 8.6, kind: segment, w: 1.9, h: 4, sill: 2.8, order: pilaster, shaft: 0.42, cornice: 0.45 }
+        - { from: 8.6, to: 15, kind: arch, w: 1.9, h: 4, sill: 1.3, order: pilaster, shaft: 0.42, hood: segment }
+        - { from: 15, to: 16, kind: none, cornice: 0.8 }
   colours: { wall: "#E7D9B6", roof: "#8DAA9A", trim: "#F2EBD4", estimate: true }
   materials: { wall: plaster, roof: copper }
   window: arched

@@ -13,12 +13,15 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import shapely
+from pyproj import Transformer
 
 from .. import osm
 from ..context import Context
+from ..era.build import load_curated
 from .frame import to_scene
 
 KIND_WALL = 4
+_TO_KROVAK = Transformer.from_crs(4326, 5514, always_xy=True)
 CITY_WALL_H = 8.0  # m, estimate for fortification walls without a height tag
 CITY_WALL_T = 2.0  # m thick
 WALL_H = 2.2  # m, estimate for garden and boundary walls
@@ -72,6 +75,13 @@ def read_walls(ctx: Context, bbox_5514: tuple[float, float, float, float]) -> pd
                 for q in shapely.get_parts(p):  # boundaries of multipolygons are multilinestrings
                     if q.geom_type == "LineString" and q.length >= MIN_LEN_M:
                         rows.append((q, h, thick, r["osm_id"], city))
+    # walls no map shows, from curated facts (data/curated/garden_walls.yaml)
+    x0, y0, x1, y1 = bbox_5514
+    for r in load_curated("garden_walls"):
+        lat, lon = np.asarray(r["line"], dtype=float).T
+        q = shapely.linestrings(np.column_stack(_TO_KROVAK.transform(lon, lat)))
+        if shapely.intersects(q, shapely.box(x0, y0, x1, y1)):
+            rows.append((q, float(r["height_m"]), float(r["thickness_m"]), r["id"], False))
     if not rows:
         return pd.DataFrame(
             columns=["geometry", "kind", "cls", "width_m", "bridge", "drivable", "portal_start", "portal_end"]

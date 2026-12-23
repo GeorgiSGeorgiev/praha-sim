@@ -720,6 +720,134 @@
       "d": 260,
       "h": 0,
       "p": 80
+    },
+    {
+      "name": "u9-terrace-wall-dip",
+      "x": 942,
+      "z": 869,
+      "d": 55,
+      "h": 60,
+      "p": 30
+    },
+    {
+      "name": "u9-station-yard-wall-corner",
+      "x": 1117,
+      "z": 685,
+      "d": 40,
+      "h": 90,
+      "p": 30
+    },
+    {
+      "name": "u9-vineyard-south-slope",
+      "x": -989,
+      "z": -522,
+      "d": 60,
+      "h": 0,
+      "p": 25
+    },
+    {
+      "name": "u9-senate-garden-wall",
+      "x": -1009,
+      "z": -206,
+      "d": 55,
+      "h": 0,
+      "p": 20
+    },
+    {
+      "name": "u9-wallenstein-loggia",
+      "x": -1078,
+      "z": -267,
+      "d": 60,
+      "h": 270,
+      "p": 20
+    },
+    {
+      "name": "u9-st-nicholas-mala-strana",
+      "x": -1262,
+      "z": -52,
+      "d": 130,
+      "h": 340,
+      "p": 28
+    },
+    {
+      "name": "u9-old-town-hall-houses",
+      "x": -60,
+      "z": 66,
+      "d": 45,
+      "h": 330,
+      "p": 35
+    },
+    {
+      "name": "u9-nova-scena",
+      "x": -470,
+      "z": 703,
+      "d": 80,
+      "h": 350,
+      "p": 30
+    },
+    {
+      "name": "u9-national-theatre",
+      "x": -550,
+      "z": 722,
+      "d": 120,
+      "h": 70,
+      "p": 30
+    },
+    {
+      "name": "u9-u-hybernu",
+      "x": 545,
+      "z": 11,
+      "d": 60,
+      "h": 80,
+      "p": 14
+    },
+    {
+      "name": "u9-national-bank",
+      "x": 486,
+      "z": 73,
+      "d": 70,
+      "h": 140,
+      "p": 30
+    },
+    {
+      "name": "u9-fanta-building",
+      "x": 995,
+      "z": 478,
+      "d": 80,
+      "h": 115,
+      "p": 16
+    },
+    {
+      "name": "u9-national-museum",
+      "x": 672,
+      "z": 926,
+      "d": 90,
+      "h": 130,
+      "p": 18
+    },
+    {
+      "name": "u9-mrazovka-ramp-mouth",
+      "x": -1634,
+      "z": 1822,
+      "d": 60,
+      "h": 0,
+      "p": 30
+    },
+    {
+      "name": "u9-cechuv-most-tracks",
+      "x": -341,
+      "z": -702,
+      "d": 70,
+      "h": 0,
+      "p": 45
+    },
+    {
+      "name": "u9-zebra-u7",
+      "x": -497.5,
+      "z": 1156.4,
+      "d": 30,
+      "h": 0,
+      "p": 60
     }
   ]
 }

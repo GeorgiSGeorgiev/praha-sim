@@ -1,4 +1,4 @@
-// All landmark models in three meshes, built once on the main thread from landmarks.json: `main`
+// All landmark models in three meshes per cell of the city, built once on the main thread from landmarks.json: `main`
 // (always drawn), `near` (fine detail such as lattice members, dissolving out with distance) and
 // `far` (a see-through silhouette shell dissolving in over the same band). The two dither from one
 // noise (as render/fade.ts does), so the change from lattice to shell is a blend, never a pop; nothing
@@ -12,6 +12,8 @@ import type { Landmark, LandmarkFile } from './types';
 
 /** Distance band (m) over which near detail dissolves out and the far shell in. */
 const BAND: [number, number] = [450, 850];
+/** Landmarks are drawn in cells of this size, so those out of view or far off cost nothing. */
+const CELL_M = 400;
 /** Share of pixels the far shell covers when fully in (a lattice is mostly air). */
 const SHELL_COVER = 0.55;
 
@@ -30,12 +32,16 @@ if (lmN < 1.0 - ${SHELL_COVER.toFixed(2)} * lmFar) discard;
 export class LandmarkLayer {
   readonly meshes: THREE.Mesh[] = [];
   readonly list: Landmark[];
+  private readonly nearMeshes: THREE.Mesh[] = [];
   private readonly uSel = { value: -1 };
 
   constructor(file: LandmarkFile) {
     this.list = file.landmarks;
-    const g: LandmarkGeoms = { main: new Geom(), near: new Geom(), far: new Geom() };
+    const cells = new Map<string, LandmarkGeoms>();
     this.list.forEach((lm, i) => {
+      const key = `${Math.floor(lm.x / CELL_M)},${Math.floor(lm.z / CELL_M)}`;
+      let g = cells.get(key);
+      if (!g) cells.set(key, (g = { main: new Geom(), near: new Geom(), far: new Geom() }));
       g.main.owner = g.near.owner = g.far.owner = i;
       try {
         buildLandmark(g, lm);
@@ -43,16 +49,28 @@ export class LandmarkLayer {
         console.warn('landmark model failed', lm.id, err);
       }
     });
-    (['main', 'near', 'far'] as const).forEach((band, i) => {
-      if (g[band].triangles === 0) return;
-      const mesh = new THREE.Mesh(g[band].build(), this.material(i));
-      mesh.name = `landmarks-${band}`;
-      mesh.castShadow = band !== 'far'; // the shell would cast a solid shadow under a lattice
-      mesh.receiveShadow = true;
-      mesh.matrixAutoUpdate = false;
-      mesh.updateMatrix();
-      this.meshes.push(mesh);
-    });
+    const materials = [0, 1, 2].map((i) => this.material(i));
+    for (const g of cells.values())
+      (['main', 'near', 'far'] as const).forEach((band, i) => {
+        if (g[band].triangles === 0) return;
+        const mesh = new THREE.Mesh(g[band].build(), materials[i]);
+        mesh.name = `landmarks-${band}`;
+        mesh.castShadow = band !== 'far'; // the shell would cast a solid shadow under a lattice
+        mesh.receiveShadow = true;
+        mesh.matrixAutoUpdate = false;
+        mesh.updateMatrix();
+        mesh.geometry.computeBoundingSphere();
+        this.meshes.push(mesh);
+        if (band === 'near') this.nearMeshes.push(mesh);
+      });
+  }
+
+  /** Skip the fine detail of cells where all of it is dissolved out already (every frame). */
+  update(eye: THREE.Vector3): void {
+    for (const m of this.nearMeshes) {
+      const s = m.geometry.boundingSphere!;
+      m.visible = s.center.distanceTo(eye) - s.radius < BAND[1];
+    }
   }
 
   get triangles(): number {

@@ -7,6 +7,7 @@ import argparse
 import json
 import logging
 import sys
+from pathlib import Path
 
 from .areas import AREAS, LOCAL_PROJ, ORIGIN_LAT, ORIGIN_LON, wgs84_to_local
 from .context import Context
@@ -110,7 +111,7 @@ def _cmd_faces_near(args: argparse.Namespace) -> int:
 def _cmd_landmarks(args: argparse.Namespace) -> int:
     from .pack.building_probe import landmarks_report
 
-    return landmarks_report(_ctx(args))
+    return landmarks_report(_ctx(args), Path(args.out) if args.out else None)
 
 
 def _cmd_net_audit(args: argparse.Namespace) -> int:
@@ -143,6 +144,10 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         idx_path = WEB_DATA / "index.json"
         idx = json.loads(idx_path.read_text(encoding="utf-8"))
         idx["globals"]["content"] = content.name
+        greens = content.with_name("greens.json")
+        if greens.exists():
+            shutil.copy2(greens, WEB_DATA / greens.name)
+            idx["globals"]["greens"] = greens.name
         idx_path.write_text(
             json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -276,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
 
     lm = sub.add_parser("landmarks", help="landmark models against the IPR model: turrets, doubled tops")
     lm.add_argument("--area", choices=areas, default="pilot")
+    lm.add_argument("--out", help="also write the landmarks.json it gives to this file")
     lm.set_defaults(func=_cmd_landmarks)
 
     ca = sub.add_parser(

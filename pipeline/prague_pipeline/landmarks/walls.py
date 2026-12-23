@@ -43,7 +43,8 @@ def snap_wall(p: dict, fp: np.ndarray, tree: shapely.STRtree) -> int | None:
     ux, uz = dx / length, dz / length
     line = shapely.LineString([(ax, az), (bx, bz)])
     best: tuple[float, int, np.ndarray] | None = None
-    for i in tree.query(line.buffer(MAX_OFFSET_M), predicate="intersects"):
+    free = p.pop("free", False)  # `snap: false`: a wall inside the outline (over a terrace), as written
+    for i in [] if free else tree.query(line.buffer(MAX_OFFSET_M), predicate="intersects"):
         for e in _edges(fp[i]):
             ex, ez = e[2] - e[0], e[3] - e[1]
             el = math.hypot(ex, ez)

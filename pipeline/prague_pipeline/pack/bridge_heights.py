@@ -34,6 +34,9 @@ class BridgeHeights:
     # row -> (host row, metres): a deck inside a higher deck (Metro C in the Nusle bridge girder)
     hung: dict[int, tuple[int, float]] = field(default_factory=dict)
 
+    # row -> (geometry, s, metres): decks that meet lie on one surface (pack/deck_level.py), last of all
+    even: dict[int, tuple[object, np.ndarray, np.ndarray]] = field(default_factory=dict)
+
     def heights(self, row: int, xz: np.ndarray, dem: Grid, lift: bool = True) -> np.ndarray:
         if row in self.hung:
             host, drop = self.hung[row]
@@ -62,6 +65,9 @@ class BridgeHeights:
             from .bridge_lift import clearance_profile
 
             h = h + clearance_profile(xz, *self.clear[gid])
+        if lift and row in self.even:
+            geom, s, d = self.even[row]
+            h = h + np.interp(shapely.line_locate_point(geom, shapely.points(xz)), s, d)
         return h
 
 

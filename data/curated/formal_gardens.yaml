@@ -1,0 +1,33 @@
+# Formal (geometric) gardens: their lawns get clipped hedges and flower strips along the paths, and OSM's
+# sculptures there stand as plain figures on pedestals. Read by pipeline/prague_pipeline/content/greens.py.
+#   osm: the garden's OpenStreetMap area. planting: estimate (which beds are planted, and with what, is not mapped).
+
+- id: formal-wallenstein-garden
+  name: { cs: "Valdštejnská zahrada", en: "Wallenstein Garden" }
+  osm: [r19469326]
+  hedge_m: 0.6
+  flowers: true
+  estimate: true
+  sources:
+    - { url: "https://prague.eu/en/objevujte/wallenstein-garden/", title: "Prague City Tourism: Waldstein Garden (strictly geometric early Baroque garden, 1623-1629)", accessed: 2026-12-23 }
+  verified: 2026-12-23
+
+- id: formal-vrtba-garden
+  name: { cs: "Vrtbovská zahrada", en: "Vrtba Garden" }
+  osm: [w57970336]
+  hedge_m: 0.6
+  flowers: true
+  estimate: true
+  sources:
+    - { url: "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/urban-architecture/c-baroque-vrtba-garden-prague", title: "Visit Czechia: Baroque Vrtba Garden", accessed: 2026-12-23 }
+  verified: 2026-12-23
+
+- id: formal-palace-gardens
+  name: { cs: "Palácové zahrady pod Pražským hradem", en: "Palace Gardens below Prague Castle" }
+  osm: [w210028548, w210028549, w210028550, w210028552, r13616741, r12245225]
+  hedge_m: 0.5
+  flowers: true
+  estimate: true
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/zahrady-pod-prazskym-hradem/", title: "Prague City Tourism: palace gardens below the Castle (five terraced Baroque gardens)", accessed: 2026-12-23 }
+  verified: 2026-12-23

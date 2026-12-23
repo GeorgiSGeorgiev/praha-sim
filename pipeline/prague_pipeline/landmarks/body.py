@@ -14,7 +14,7 @@ import math
 import numpy as np
 import shapely
 
-from .cut import AROUND_M, cut, flat, plane
+from .cut import AROUND_M, cut, flat, plane, set_on
 from .walls import PROUD_M
 
 CLEAR_M = 1.0  # an upper front keeps this far from a tower's plan
@@ -131,9 +131,10 @@ def body(
     roof_faces: tuple | None,
     base_abs,
     tree: shapely.STRtree | None = None,
+    tops: list[tuple] | None = None,
 ) -> dict | None:
     """The part of the buildings `rows`; `plans` are the plans of the record's towers and domes on them,
-    `tree` the footprints of all buildings."""
+    `tree` the footprints of all buildings, `tops` the plans and feet (above the base) of parts set on it."""
     if roof_faces is None or not rows:
         return None
     f, start = roof_faces
@@ -141,6 +142,7 @@ def body(
     beside = _beside(rows, plans, f, start, tree)
     for i in rows:
         roof, _ = cut(f[start[i] : start[i + 1]], [(q, -np.inf, np.inf, q) for q in plans], beside)
+        roof = set_on(roof, [(q, float(np.nanmin(base_abs[rows])) + y) for q, y in tops or []])
         for q, k in roof:
             if t := _tris(q, k):
                 faces.append(t)
@@ -154,6 +156,9 @@ def body(
     out["y0"] = round(float(np.nanmin(base_abs[rows])), 2)
     if p.get("colours"):
         out["colours"] = p["colours"]
+    if p.get("outline"):  # drawn over its outline by a generator of its own
+        out |= {"outline": p["outline"], "roofTris": [], "faceTris": [], "walls": []}
+        out.pop("areas", None)
     return out
 
 

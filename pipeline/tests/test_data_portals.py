@@ -22,6 +22,12 @@ params = area_params("14_pack")
 BEHIND_M = (4.0, 9.0)  # the ground over the tube this far behind the headwall ...
 HILL_M = 1.5  # ... stands at most this over the street level behind it (portals.json "level")
 ALLOWED_HILLS = 0  # underpass portals (ratchet)
+FRONT_M = (2.0, 12.0)  # the way in, this far before the headwall, over the middle of the opening ...
+BLOCKED_M = 1.2  # ... stands at most this over the mouth, plus a steep ramp's climb
+RAMP_SLOPE = 0.09
+ALLOWED_BLOCKED = (
+    10  # (ratchet; pilot 2026-12-23: 9, corner cells where a headwall and a wall share a grid cell)
+)
 
 
 def _portals(area):
@@ -53,4 +59,24 @@ def test_an_underpass_raises_no_hill_over_the_street(area):
                 hills.append((over, p["x"], p["z"]))
     assert len(hills) <= ALLOWED_HILLS, _report(
         hills, f"{len(hills)} underpasses raise the ground over their tube > {HILL_M} m over the street (m)"
+    )
+
+
+@params
+def test_the_way_into_a_tunnel_is_free(area):
+    """No ground stands in an opening: a street above, held by no wall, spilled over the ramp under it."""
+    g = _ground(area)
+    blocked = []
+    for p in _portals(area):
+        if p.get("y") is None:
+            continue
+        a, s = np.meshgrid(np.linspace(*FRONT_M, 6), np.linspace(-0.6, 0.6, 5) * p["half"])
+        x = p["x"] - p["dx"] * a.ravel() - p["dz"] * s.ravel()
+        z = p["z"] - p["dz"] * a.ravel() + p["dx"] * s.ravel()
+        over = g.at(x, z) - p["y"] - RAMP_SLOPE * a.ravel()
+        if np.isfinite(over).any() and np.nanmax(over) > BLOCKED_M:
+            k = int(np.nanargmax(over))
+            blocked.append((float(over[k]), float(x[k]), float(z[k])))
+    assert len(blocked) <= ALLOWED_BLOCKED, _report(
+        blocked, f"{len(blocked)} tunnel mouths with ground in the way > {BLOCKED_M} m (m)"
     )

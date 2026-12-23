@@ -211,7 +211,12 @@ def find(
     # headwalls first: the renderer keeps the first step line through a cell (terrain-steps.ts record),
     # and where an approach wall crossed the headwall line the wall won, the cell behind the opening's
     # corner stayed one side and the ground sloped up across the Vyšehrad opening (user 2026-12-08)
-    steps = at_portals + steps
+    joined = []
+    if portals:
+        from .approach_joins import join, over_tubes
+
+        joined = join(steps, at_portals, lines["geometry"].to_numpy()[ground], over_tubes(portals))
+    steps = at_portals + steps + joined
     moved = 0
     for k, st in enumerate(steps):
         # small wiggles (OSM walls traced vertex by vertex) would cross terrain cells back and forth;
@@ -263,6 +268,7 @@ def find(
         "portal_headwalls": sum(st.source == "portal" for st in at_portals),
         "portal_runs": sum(st.source == "portal_run" for st in at_portals),
         "portal_cuts_crossed": portal_cuts,
+        "walls_joined_to_portals": [np.round(s.xz.mean(axis=0)).tolist() for s in joined],
         "moved_off_grid_vertices": moved,
         "kept": len(steps),
         "length_m": round(sum(float(np.hypot(*np.diff(s.xz, axis=0).T).sum()) for s in steps)),

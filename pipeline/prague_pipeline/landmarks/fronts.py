@@ -23,6 +23,7 @@ PARTY_M = 1.0  # a wall with another building this close outside is a party wall
 PARTY_LOW = 0.6  # ... unless that building is lower than this share of the wall
 STRETCH = (0.8, 1.3)  # tiers follow the wall's height within this
 MIN_TOP_M = 3.0
+LAID_FLAT_M = 1.0  # a wall's front may stand this much over the roof drawn behind it (an attic)
 SIMPLIFY_M = 0.35  # small steps of the outline are one wall (within PROUD_M + a hand)
 
 
@@ -116,6 +117,28 @@ STEP_M = 2.2  # a jump of the roof along the wall between two samples ...
 STEP_AT_M = 0.5  # ... this far apart
 
 
+def drawn_roof(parts: list[dict]) -> np.ndarray:
+    """The roofs of the record's own bodies as they are drawn: laid flat round its towers (body.py)."""
+    tris = [
+        t
+        for p in parts
+        if p.get("type") == "body"
+        for q in (p, *(p.get("areas") or []))
+        for t in q["roofTris"]
+    ]
+    if not tris:
+        return np.array([], dtype=object)
+    v = np.asarray(tris, dtype=float).reshape(-1, 3, 3)[:, :, [0, 2, 1]]
+    return shapely.polygons(np.concatenate([v, v[:, :1]], axis=1))
+
+
+def _drawn_top(drawn: np.ndarray, pts: np.ndarray) -> float:
+    """Height of the drawn roof over the points just inside a wall (inf without one)."""
+    near = drawn[shapely.dwithin(drawn, shapely.MultiPoint(pts), 0.01)] if len(drawn) else drawn
+    got = [y for x, z in pts if (y := _roof_at(near, x, z)) is not None]
+    return float(np.median(got)) if len(got) > len(pts) / 2 else math.inf
+
+
 def _level_runs(faces, a, b, n, s0: float, s1: float) -> list[tuple[float, float]]:
     """The stretch s0 .. s1 cut where the roof over the wall jumps: one front as high as the taller part
     stood free in the air over the lower one (dispatch centre, 2026-12-23)."""
@@ -139,9 +162,11 @@ def expand(
     base_abs: np.ndarray,
     eave_abs: np.ndarray,
     roof_faces: tuple | None,
+    drawn: np.ndarray | None = None,
 ) -> list[dict]:
-    """The facade parts of a `fronts` part on the walls of the buildings `rows`."""
+    """The facade parts of a `fronts` part on the walls of the buildings `rows`; `drawn`: `drawn_roof`."""
     out = []
+    drawn = np.array([], dtype=object) if drawn is None else drawn
     want, spread = p.get("faces"), p.get("facesSpread", 40.0)
     taken, towers = p.get("_taken") or [], p.get("_towers") or []
     for i in rows:
@@ -161,11 +186,11 @@ def expand(
             for s0, s1, cap in runs:
                 if s1 - s0 < p.get("minLen", MIN_LEN_M):
                     continue
-                out += _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs)
+                out += _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs, drawn)
     return out
 
 
-def _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs) -> list[dict]:
+def _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs, drawn) -> list[dict]:
     """The facade part on the stretch s0 .. s1 of a wall, or none (too low, a party wall)."""
     u = (b - a) / float(np.hypot(*(b - a)))
     a, b, length = a + u * s0, a + u * s1, s1 - s0
@@ -177,6 +202,9 @@ def _front(p, i, a, b, n, s0, s1, cap, faces, fp, tree, base_abs, eave_abs) -> l
         top = float(p["eave"])
     if cap is not None:
         top = min(top, cap - float(base_abs[i]))  # a tower model stands on this stretch from there up
+    # a strip of the measured tower beside the model is laid flat: no parapet stands on over it
+    if (low := _drawn_top(drawn, pts) - float(base_abs[i])) < top - LAID_FLAT_M:
+        top = low
     if top < MIN_TOP_M:
         return []
     probe = shapely.points(a + (b - a) * np.array([[0.2], [0.5], [0.8]]) + n * PARTY_M)

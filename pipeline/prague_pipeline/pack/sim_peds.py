@@ -16,9 +16,10 @@ from . import peds_rules as pr
 from . import portals as pt
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
-from .frame import krovak_to_scene, scene_to_krovak
+from .frame import krovak_to_scene, scene_to_krovak, to_scene
 from .peds_spots import collect, mall_points, snap
 from .sim_network import boundary_mask
+from .water import loose_ways
 
 # edge types (docs/schemas.md)
 SIDEWALK, FOOTWAY, PEDESTRIAN, STEPS, PATH, LIVING, CROSSING = 1, 2, 3, 4, 5, 6, 7
@@ -146,6 +147,8 @@ def build(
         "ways",
         columns=["highway", "drivable", "width_m", "width_estimate", "bridge", "tunnel", "crossing_kind"],
     )
+    water = pr.load_water(ctx)
+    ways = ways[~loose_ways(ways, to_scene(ways.geometry.to_numpy()), water)]  # nobody walks into the river
     ways = ways[~ways["drivable"].astype(bool) & ways["highway"].isin(list(WAY_TYPE))]
     wtype = ways["highway"].map(WAY_TYPE).to_numpy(dtype=np.int64)
     xkind = ways["crossing_kind"].fillna(0).to_numpy(dtype=np.int64)
@@ -240,7 +243,7 @@ def build(
     holes = [pt.opening(q) for q in portals or []]
     wall_tree = shapely.STRtree(headwalls) if headwalls else None
     dropped_portal = 0
-    obst = pr.Obstacles(pr.load_water(ctx), walls, gates)
+    obst = pr.Obstacles(water, walls, gates)
     narrow_tram = pr.narrow_tram(edges, krovak_to_scene)
     dropped_water = dropped_wall = dropped_tram = 0
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated

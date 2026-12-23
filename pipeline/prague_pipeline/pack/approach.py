@@ -15,6 +15,7 @@ import shapely
 from shapely.ops import substring
 
 from ..terrain import Grid
+from .approach_joins import beside_level
 from .grading import STEP_M, Profiles, sample_dem
 from .portals import same_opening
 
@@ -139,6 +140,9 @@ def find(portals: list, P: Profiles | None, dem: Grid):
             top = sample_dem(
                 dem, qx + sgn * nx * (off + GROUND_PROBE_M), qz + sgn * nz * (off + GROUND_PROBE_M)
             )
+            # the street or path beside it, where the DEM shows only the cutting's slope
+            args = (wx, wz, sgn * nx, sgn * nz, hp)
+            top = np.fmax(top, np.fmax(beside_level(P, *args, skip=i), beside_level(P.paths, *args)))
             drop = top - hp
             run = np.flatnonzero(~(drop >= APPROACH_MIN_DROP_M))
             end = int(run[run > 0][0]) if (run > 0).any() else len(s)

@@ -53,3 +53,21 @@ def test_nothing_to_do_without_water():
     lines = _lines([([(0, 0), (10, 0)], 0, 13, False)])
     out, counts = water.drop_submerged(lines, {}, _flat_dem())
     assert len(out) == 1 and counts["lines"] == 0
+
+
+def test_a_gangway_to_a_boat_goes_and_real_footbridges_stay():
+    river = np.array([shapely.box(0, 0, 100, 400)], dtype=object)
+    rows = [
+        ([(-20, 50), (0, 50)], False),  # path on the quay
+        ([(0, 50), (6, 50)], True),  # gangway in two pieces ...
+        ([(6, 50), (12, 50)], True),
+        ([(12, 50), (12, 80)], False),  # ... to a pontoon, which is not drawn
+        ([(0, 200), (40, 200)], True),  # a footbridge over the river, mapped in three pieces
+        ([(40, 200), (70, 200)], True),
+        ([(70, 200), (100, 200)], True),
+        ([(-1, 300), (0.5, 300)], True),  # a landing that ends at the quay's edge
+    ]
+    g = np.array([LineString(r[0]) for r in rows], dtype=object)
+    br = np.array([r[1] for r in rows])
+    drop = water.gangways(g, br, np.ones(len(g), dtype=bool), river)
+    assert drop.tolist() == [False, True, True, False, False, False, False, False]

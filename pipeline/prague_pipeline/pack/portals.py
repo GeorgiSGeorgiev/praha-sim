@@ -387,12 +387,32 @@ def trenches(
             # the bank's height, and the drawn ground leant up into the approach (Sparta, 2 m)
             margin = p.wall_off - p.half - 0.1 if p.walled else max(CUT_SIDE_M if p.cover else 0.5, cell)
             core = (along < WALL_T_M) & (along > -CUT_M) & (side < p.half + margin)
-            core &= np.abs(h - p.track) > 0.01
             if roads is not None and p.under:
                 core &= ~(roads & (side > p.half + 0.5))
+            core = (core | _inside_walls(p, x, z, along, side)) & (np.abs(h - p.track) > 0.01)
             h[core] = p.track
             n += int(core.sum())
     return n + _twin_medians(portals, h, x, z)
+
+
+def _inside_walls(p: Portal, x: np.ndarray, z: np.ndarray, along: np.ndarray, side: np.ndarray) -> np.ndarray:
+    """Beside the opening, on the lower side of an approach wall as drawn. By the planned line a grid
+    corner between the two kept the street's level, and the street sloped down across the opening
+    (96, -1184; Čechův most, 2026-12-23)."""
+    from .step_grid import CLEAR_M
+
+    out = np.zeros(len(x), dtype=bool)
+    if p.floor is None:
+        return out
+    lat = (x - p.x) * p.dz - (z - p.z) * p.dx  # > 0: side 1.0 (approach.find)
+    front = (along < WALL_T_M) & (along > -min(CUT_M, p.floor[3])) & (side > p.half)
+    for sd, off, wl in zip(p.wall_sides, p.wall_offs, p.wall_lines or (), strict=False):
+        if wl is None:
+            continue
+        near = np.flatnonzero(front & (lat * sd > 0) & (side < off + CLEAR_M + WALL_DRIFT_M))
+        if len(near):
+            out[near] = _below(wl, x[near], z[near])
+    return out
 
 
 WALL_DRIFT_M = 1.0  # a wall's final line stands at most this far past the planned one (step_grid)

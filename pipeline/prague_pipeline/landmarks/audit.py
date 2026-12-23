@@ -7,6 +7,9 @@ Run on every pack (report `landmark_audit`, checked by tests/test_data_landmarks
 - hole:     roof of the mapped building that nothing covers any more
 - remnant:  pieces of the building's own tower or dome still standing round a model tower
 - doubled:  two model towers in one place, or two fronts on one stretch of wall
+- tops:     a tower that is not finished: windows or cornices above its walls, a gap between two stages, or
+            a record so much lower than the measured tower that its part was left out (St Catherine and
+            St Wenceslas in Smíchov, user 2026-12-23: "the top of the church is broken")
 """
 
 from __future__ import annotations
@@ -21,6 +24,8 @@ HOLE_M2 = 0.6
 REMNANT_M2 = 3.0  # smaller pieces are hidden by the mouldings
 OVERLAP_M = 1.0
 SHARE = 0.4  # of the smaller plan (a choir may reach into its rotunda)
+TOP_GAP_M = 0.3
+PEDIMENT_M = 2.0
 SAME_TOP = 0.25  # towers in one place are doubled when their tops differ by less than this share
 
 
@@ -39,6 +44,35 @@ def _towers(lm: dict) -> list[tuple[str, shapely.Polygon, float, float, bool]]:
         )
         free = "bottom" in p or p["type"] in RECT_TYPES
         out.append((p.get("name") or p["type"], q, p["y0"], lm["ground"] + part_top(p), free))
+    return out
+
+
+def _tops(lm: dict) -> list[list]:
+    """Unfinished tower tops. The walls end at the last stage (`stages` rows: sides, width, from, to), or at
+    the body's top; a last stage without a tier of its own is the roof (web generators/tower.ts). A tier above
+    the walls hangs in the air; a pediment may rise from their top."""
+    out = []
+    for p in lm["parts"]:
+        if p["type"] != "tower" or p.get("roof") == "cross":
+            continue
+        st = p.get("stages") or []
+        tiers = p.get("tiers") or []
+        walls = p.get("bodyTop")
+        if st:
+            _, _, a, b = st[-1]
+            walls = b if any(a <= (t["from"] + t["to"]) / 2 < b for t in tiers) else a
+        if walls is None:
+            continue
+        name = p.get("name") or "tower"
+        for t in tiers:
+            pediment = t["from"] <= walls + TOP_GAP_M and t["to"] <= walls + PEDIMENT_M
+            if t["to"] > walls + TOP_GAP_M and not pediment:
+                out.append([lm["id"], name, "tier above the walls", round(t["to"] - walls, 1)])
+        for a, b in zip(st, st[1:], strict=False):
+            if b[2] > a[3] + TOP_GAP_M:
+                out.append([lm["id"], name, "gap between stages", round(b[2] - a[3], 1)])
+        if p.get("roofTop") is not None and p["roofTop"] < walls - TOP_GAP_M:
+            out.append([lm["id"], name, "roof inside the walls", round(walls - p["roofTop"], 1)])
     return out
 
 
@@ -106,14 +140,18 @@ def audit(doc: dict, ids: np.ndarray, before: tuple, after: tuple) -> dict[str, 
     own: dict[str, list[int]] = {}
     clips = {row[int(i)]: v for i, v in doc["clips"].items() if int(i) in row}
     holes, remnants, doubled = [], [], []
+    tops = [[*k[:2], "part left out, lower than measured", *k[2:]] for k in doc.get("keptIpr") or []]
     for lm in doc["landmarks"]:
         towers = _towers(lm)
+        tops += _tops(lm)
         body = [row[i] for p in lm["parts"] if p["type"] == "body" for i in p.get("ids", []) if i in row]
         centres = {(round(p["x"], 2), round(p["z"], 2)) for p in lm["parts"] if p.get("w") is not None}
         clipped = [i for i, v in clips.items() if any((c[0], c[1]) in centres for c in v) and i not in body]
         own[lm["id"]] = body + clipped
         pieces = _pieces(lm, clipped, *after)
-        if own[lm["id"]] and pieces:
+        # a building drawn over its outline by a generator of its own (the Dancing House, whose glass
+        # tower stands on legs over the pavement) has no measured roof; the see-through test looks at it
+        if own[lm["id"]] and pieces and not any(p.get("outline") for p in lm["parts"]):
             f, s = before
             was = shapely.union_all(
                 [shapely.buffer(flat(g), 0) for i in own[lm["id"]] for g in f[s[i] : s[i + 1]]]
@@ -138,4 +176,4 @@ def audit(doc: dict, ids: np.ndarray, before: tuple, after: tuple) -> dict[str, 
                 ):
                     doubled.append([lm["id"], f"{a[0]} / {b[0]}", round(float(share), 2)])
         doubled += _doubled_fronts(lm)
-    return {"holes": holes, "remnants": remnants, "doubled": doubled}
+    return {"holes": holes, "remnants": remnants, "doubled": doubled, "tops": tops}

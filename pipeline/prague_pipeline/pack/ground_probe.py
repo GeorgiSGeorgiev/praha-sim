@@ -156,6 +156,9 @@ def deck_steps(G: Ground) -> list[list]:
     return sorted(out, key=lambda r: -abs(r[0]))
 
 
+PORTAL_NEAR_M = 20.0  # tunnel mouths this near a probed point are described
+
+
 def report(ctx: Context, points: list[str], radius: float) -> int:
     t0 = time.perf_counter()
     G = Ground(ctx)
@@ -182,6 +185,17 @@ def report(ctx: Context, points: list[str], radius: float) -> int:
                     f"  step ({st.source}) {d:.1f} m off, ({a[0]:.0f}, {a[1]:.0f}) -> "
                     f"({b[0]:.0f}, {b[1]:.0f}): top {st.top.min():.1f}-{st.top.max():.1f}, "
                     f"foot {st.bottom.min():.1f}-{st.bottom.max():.1f}"
+                )
+        for p in G.gl.profiles.portals or []:
+            if np.hypot(p.x - x, p.z - z) < radius + PORTAL_NEAR_M and np.isfinite(p.track):
+                walls = [
+                    f"{sd:+.0f}: {off:.1f} m planned, "
+                    + ("no drawn line" if wl is None else f"drawn from {np.round(wl.coords[0], 1).tolist()}")
+                    for sd, off, wl in zip(p.wall_sides, p.wall_offs, p.wall_lines or (), strict=False)
+                ]
+                print(
+                    f"  tunnel mouth ({p.x:.1f}, {p.z:.1f}) into ({p.dx:.2f}, {p.dz:.2f}): "
+                    f"track {p.track:.1f}, top {p.top:.1f}, half {p.half:.1f}; walls {walls or 'none'}"
                 )
     bad = under_decks(G)
     print(f"\n[pp] lines under a deck with the ground over {OVER_M} m in their way: {len(bad)}")

@@ -100,3 +100,28 @@ def test_approach_is_held_down_over_the_next_piece():
     n = carry_approaches(geoms, start, count, length, h, np.array([True, False]), f, f, 0.08)
     assert n == 1
     assert (h[start[1] :] <= 100 + 0.08 * (12 + s) + 0.02).all()
+
+
+def _off_street(**kw):
+    net = _net(
+        [[(-50, 0), (0, 0)], [(0, 0), (50, 0)], [(0, 0), (0, 25)], [(0, 25), (0, 60)], *kw.pop("more", [])],
+        [0, 1, 1, 3, *kw.pop("frm", [])],
+        [1, 2, 3, 4, *kw.pop("to", [])],
+        [False, False, False, True, *kw.pop("under", [])],
+        [5, 5, 9, 9, *kw.pop("cls", [])],
+    )
+    return garages.find(**net, entrances=np.empty((0, 2)), ground=_flat, **kw)
+
+
+def test_no_ramp_where_something_stands_in_its_width():
+    # (user 2026-12-23: an entrance with barriers and walls on top of it)
+    free = shapely.box(-100, -100, 100, 100)
+    assert len(_off_street(area=free).ramps) == 1
+    # a house reaching half way into the lane, not to its middle
+    house = np.array([shapely.box(0.6, 8, 20, 22)], dtype=object)
+    assert _off_street(foot=house).counts["skipped"]["in_building"] == 1
+    assert _off_street(area=shapely.box(-100, -100, 100, 15)).counts["skipped"]["outside"] == 1
+    assert _off_street(barred=shapely.box(-1, 18, 1, 20)).counts["skipped"]["blocked"] == 1
+    # another street crosses the open cut
+    got = _off_street(more=[[(-20, 15), (20, 15)]], frm=[5], to=[6], under=[False], cls=[5])
+    assert not got.ramps and got.counts["skipped"]["blocked"] == 1

@@ -46,7 +46,9 @@ BREAK_M = 0.8
 # third round 1257 of 37133 m: walls joined under bridge decks are planned there, and the ground
 # under a deck does not step yet; seventh round, 2026-12-09: pilot 1350 of 37790 m, CI's cached data
 # 1399 of 37836 m)
-ALLOWED_GAP = 0.038
+# 0.038 until 2026-12-23: tunnel walls are planned up to the street beside them since then, and where the
+# ground climbs to it as a slope the lower drawn wall counts as a gap
+ALLOWED_GAP = 0.040
 ALLOWED_TENTS = 0.02  # share of the cells beside walls
 ALLOWED_BREAKS = 0.0008  # share of line samples
 ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (pilot 16, CI's cached data 17)

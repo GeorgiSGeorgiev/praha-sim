@@ -51,13 +51,19 @@ TOWER_ROOFS = {
     "flared-wedge",
     "bell-lantern",
     "bulb-lantern",
+    "square-dome",
+    "orb",
+    "square-lantern",
+    "tile-cone",
+    "lantern-onion",
+    "cross",
     "flared",
 }
 HALL_ROOFS = {"gabled", "hipped", "barrel", "mansard", "flat", "skillion", "dome", "pyramid"}
 GROUND = {"plain", "rusticated", "arcade", "portal", "shopfront"}
 ORDER_KINDS = {"pilaster", "column", "half_column"}
 ORDER_STYLES = {"tuscan", "doric", "ionic", "corinthian", "composite", "none"}
-GABLES = {"triangle", "arch", "stepped", "curved", "volute"}
+GABLES = {"baroque", "stepped-bay", "triangle", "arch", "stepped", "curved", "volute"}
 RISALIT_AT = {"centre", "ends", "both"}
 PEDIMENTS = {"triangle", "segment"}
 STATUE_FORMS = {"equestrian", "standing", "group", "column", "obelisk", "metronome", "composed"}
@@ -166,6 +172,8 @@ def check_tiers(rows: object, j: int, est: object) -> list[str]:
     return out
 
 
+BOW_KEYS = ("width_m", "depth_m", "top_m")
+CROWN_KEYS = ("width_m", "height_m")
 PIECES = {
     "steps", "drum", "block", "pedestal", "balustrade", "column", "grille", "figure", "seated", "lying",
     "mound", "horse", "slab", "halo",
@@ -225,6 +233,22 @@ def check_part(rec: dict, p: dict, j: int) -> list[str]:
     for i, a in enumerate(p.get("areas") or []):
         if t != "body" or not _point(a) or not is_measure(a.get("radius_m")) or not a.get("colours"):
             out.append(f"parts[{j}].areas[{i}] belongs to a body and needs lat, lon, radius_m and colours")
+    if "bow" in p:
+        b = p["bow"]
+        if t != "facade" or not isinstance(b, dict) or not all(is_number(b.get(k)) for k in BOW_KEYS):
+            out.append(f"parts[{j}].bow belongs to a facade and needs {', '.join(BOW_KEYS)}")
+        else:
+            out += check_tiers(b.get("tiers") or [], j, b.get("tiers_estimate"))
+    if "crown" in p and (t != "facade" or not all(is_number(p["crown"].get(k)) for k in CROWN_KEYS)):
+        out.append(f"parts[{j}].crown belongs to a facade and needs {', '.join(CROWN_KEYS)}")
+    for key, n in (("balconies", 3), ("knobs", 2), ("pinnacles", 5)):
+        rows = p.get(key) or []
+        if rows and p.get(f"{key}_estimate") is not True:
+            out.append(f"parts[{j}].{key} needs '{key}_estimate: true'")
+        if not all(len(r) >= n and all(isinstance(v, int | float) for v in r) for r in rows):
+            out.append(f"parts[{j}].{key} must be rows of {n} or more numbers")
+    if "outline" in p and (t != "body" or len(p["outline"]) < 3 or not all(_point(a) for a in p["outline"])):
+        out.append(f"parts[{j}].outline belongs to a body and needs three or more of {{lat, lon}}")
     if "also" in p and (t != "body" or not all(_point(a) for a in p["also"])):
         out.append(f"parts[{j}].also belongs to a body and needs a list of lat, lon")
     up = p.get("upper")

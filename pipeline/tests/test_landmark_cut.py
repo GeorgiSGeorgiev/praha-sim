@@ -54,7 +54,7 @@ def run_audit(lm, before, after):
 def test_audit_names_holes_remnants_and_doubled_towers():
     good = faces(*ROOF, (10, 9, 16, 10, 10), (10, 14, 16, 15, 10), (10, 10, 11, 14, 10), (15, 10, 16, 14, 10))
     whole = faces(*ROOF, TOWER)
-    assert run_audit(landmark(), whole, good) == {"holes": [], "remnants": [], "doubled": []}
+    assert run_audit(landmark(), whole, good) == {"holes": [], "remnants": [], "doubled": [], "tops": []}
     assert run_audit(landmark(), whole, faces(*ROOF))["holes"]
     assert run_audit(landmark(), whole, whole)["remnants"]
     two = landmark()

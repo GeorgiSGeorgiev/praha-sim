@@ -62,7 +62,7 @@ def write(
     e, n = shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy())
     entrances = np.column_stack(krovak_to_scene(e, n)) if len(pts) else np.empty((0, 2))
     net, ncount, edge_geoms, edge_bridge, edge_tunnel, ramps = sim_network.build(
-        ctx, hm, area_polygon(ctx), walls, foot, entrances
+        ctx, hm, area_polygon(ctx), walls, foot, entrances, portals
     )
     ncount["parking_entrances"] = len(entrances)
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge, edge_tunnel)

@@ -15,7 +15,8 @@ from . import sim_heights as sh
 from . import truck_zones as tz
 from . import under as un
 from .binfmt import KIND_NETWORK, Arr, encode_container, gzip_bytes
-from .frame import krovak_to_scene
+from .frame import krovak_to_scene, to_scene
+from .portals import footprint
 
 BOUNDARY_INSET_M = 50.0  # a node this close to the cut at area + 1 km (or beyond it) is a boundary node
 GRAPH_BUFFER_M = 1000.0  # 06_roads GRAPH_BUFFER
@@ -173,6 +174,7 @@ def build(
     walls: list[np.ndarray] | None = None,
     foot: np.ndarray | None = None,
     entrances: np.ndarray | None = None,
+    portals: list | None = None,
 ) -> tuple[bytes, dict, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
     """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags, edge tunnel
     flags, car park ramps); `entrances`: mapped car park entrances (scene xz);
@@ -229,6 +231,8 @@ def build(
         hm.road_level,
         foot,
         node_xz,
+        to_scene(np.array([area_5514], dtype=object))[0],
+        footprint(portals) if portals else None,
     )
     in_park = np.zeros(len(tunnel), dtype=bool)
     in_park[list(parks.edges)] = True

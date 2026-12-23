@@ -101,8 +101,49 @@ def cut_low_walls(walls, pieces: dict) -> tuple:
 
 
 SUBMERGED_SHARE = 0.6  # a line this much inside the water lies in the river, not on its bank
+GANGWAY_MAX_M = 60.0  # a longer footbridge ending over water is a mapping gap, not a gangway
+OFF_SHORE_M = 1.0
+JOIN_M = 0.3
+
+
+def gangways(geoms: np.ndarray, bridge: np.ndarray, foot: np.ndarray, bodies: np.ndarray) -> np.ndarray:
+    """Mask of the footbridges leading nowhere: gangways to boats and pontoons, which are not drawn, so
+    the bridges hung in the air off the quay (user 2026-12-23, Dvorakovo nabrezi). One end lies over the
+    water and no way goes on from it but another gangway or a path on a pontoon (dropped as submerged)."""
+    out = np.zeros(len(geoms), dtype=bool)
+    if not len(geoms) or not len(bodies):
+        return out
+    length = shapely.length(geoms)
+    tree = shapely.STRtree(bodies)
+    li, wi = tree.query(geoms, predicate="intersects")
+    wet = np.zeros(len(geoms))
+    np.add.at(wet, li, shapely.length(shapely.intersection(geoms[li], bodies[wi])))
+    afloat = ~bridge & (wet > SUBMERGED_SHARE * np.maximum(length, 1e-9))
+    cand = np.flatnonzero(bridge & foot & (length <= GANGWAY_MAX_M) & (wet > 0))
+    ways = shapely.STRtree(geoms)
+    ends = {}
+    for k in cand.tolist():
+        for at in (0, -1):
+            p = shapely.get_point(geoms[k], at)
+            w = tree.query(p, predicate="within")
+            if len(w) and shapely.distance(shapely.boundary(bodies[w]), p).min() > OFF_SHORE_M:
+                near = ways.query(p, predicate="dwithin", distance=JOIN_M)
+                ends.setdefault(k, []).append(near[near != k])
+    while True:  # a gangway may be mapped in pieces: the outer one goes first
+        loose = [k for k, e in ends.items() if not out[k] and any((out[n] | afloat[n]).all() for n in e)]
+        if not loose:
+            return out
+        out[loose] = True
+
+
 WALL_SHOW_M = 0.5  # a wall whose top stays this little above the water level is a drowned outline
 WALL_KIND = 4  # lines.KIND_WALL (pack/walls.py: cls = height in 1/4 m)
+
+
+def loose_ways(ways, geoms: np.ndarray, bodies: np.ndarray) -> np.ndarray:
+    """`gangways` over the mapped ways (06_roads `ways`, `geoms` in the scene frame)."""
+    bridge = ways["bridge"].fillna(False).to_numpy(dtype=bool)
+    return gangways(geoms, bridge, ~ways["drivable"].to_numpy(dtype=bool), bodies)
 
 
 def drop_submerged(lines, pieces: dict, dem: Grid) -> tuple:

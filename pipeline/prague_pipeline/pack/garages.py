@@ -34,6 +34,8 @@ LOW_M = 2.4  # the least depth of a covered way
 HALF_M = {1: 1.9, 2: 3.1}  # half the width between its walls, one lane or two (estimate)
 EXTEND_M = 16.0  # a way that ends in the car park is drawn out under the ground at most this far
 SNAP_M = 14.0  # a mapped entrance this near a dead end belongs to it
+IN_BUILDING_M2 = 1.5  # a ramp may overlap a building by this much (its mouth in the wall)
+CROSS_DEG = 35.0  # another lane crossing the open cut at a steeper angle than this is a street over it
 PASSAGE_MAX_M = 50.0  # a through way under cover shorter than this is a passage at street level
 
 Ground = Callable[[np.ndarray], np.ndarray]
@@ -66,10 +68,13 @@ def find(
     ground: Ground,
     foot: np.ndarray | None = None,
     node_xz: np.ndarray | None = None,
+    area=None,
+    barred=None,
 ) -> Found:
     """The car park ramps; sets heights, flags and `tunnel` of their edges in place (and adds vertices to
     `polys` where a ramp begins and ends). `entrances`: (n, 2) mapped car park entrances, scene m;
-    `foot`: building footprints; `node_xz`: node positions, moved with the end of a way drawn out."""
+    `foot`: building footprints; `node_xz`: node positions, moved with the end of a way drawn out;
+    `area`: the ground drawn in detail, no ramp outside it; `barred`: ground of tunnel portals."""
     out = Found()
     at: dict[int, list[int]] = {}
     for k in range(len(polys)):
@@ -78,7 +83,17 @@ def find(
     service = (cls == SERVICE_CLASS) & ~bridge
     built = shapely.STRtree(np.asarray(foot, dtype=object)) if foot is not None and len(foot) else None
     site = _Site(out, polys, ys, vfs, frm, to, at, half, two_way, ground, built, node_xz)
-    skipped = site.skipped = {"passage": 0, "no_room": 0, "bent": 0, "in_building": 0}
+    site.area, site.barred = area, barred
+    lanes = np.flatnonzero(~tunnel & ~bridge)
+    site.lanes, site.lane_tree = lanes, shapely.STRtree([shapely.LineString(polys[k]) for k in lanes])
+    skipped = site.skipped = {
+        "passage": 0,
+        "no_room": 0,
+        "bent": 0,
+        "in_building": 0,
+        "outside": 0,
+        "blocked": 0,
+    }
 
     # the ways in tunnels, piece by piece: the edges joined under the ground
     seen: set[int] = set()
@@ -210,11 +225,40 @@ class _Site:
     built: shapely.STRtree | None
     node_xz: np.ndarray | None
     skipped: dict = field(default_factory=dict)
+    area: shapely.Geometry | None = None
+    barred: shapely.Geometry | None = None
+    lanes: np.ndarray | None = None
+    lane_tree: shapely.STRtree | None = None
 
     def ramp(self, way: list[int], start: int, ends_here: bool) -> dict | None:
         """One ramp down the edges `way` from node `start` (at the street); None where it does not fit.
         `ends_here`: the way ends in the car park, so it may be drawn out under the ground."""
         return _ramp(self, way, start, ends_here)
+
+
+def _blocked(site: _Site, way: list[int], a: np.ndarray, b: np.ndarray, w: float) -> str | None:
+    """What stands in the ramp's whole width (its middle line alone missed walls and houses in half of
+    it, user 2026-12-23: "barriers and walls on top of the entrance")."""
+    d = (b - a) / max(float(np.hypot(*(b - a))), 1e-6)
+    side = np.array([-d[1], d[0]]) * (w + 0.2)
+    box = shapely.Polygon([a - side, a + side, b + d + side, b + d - side])
+    if site.area is not None and not shapely.contains(site.area, box):
+        return "outside"
+    if site.built is not None:
+        near = site.built.geometries[site.built.query(box, predicate="intersects")]
+        if shapely.area(shapely.intersection(near, box)).sum() > IN_BUILDING_M2:
+            return "in_building"
+    if site.barred is not None and shapely.intersects(site.barred, box):
+        return "blocked"
+    cut = shapely.LineString([a + d, b])
+    for i in site.lane_tree.query(cut, predicate="intersects") if site.lane_tree is not None else []:
+        if int(site.lanes[i]) in way:
+            continue
+        c = shapely.get_coordinates(shapely.intersection(site.lane_tree.geometries[i], box))
+        v = c[-1] - c[0] if len(c) > 1 else d
+        if abs(v @ d) < np.cos(np.radians(CROSS_DEG)) * np.hypot(*v):
+            return "blocked"
+    return None
 
 
 def _ramp(site: _Site, way: list[int], start: int, ends_here: bool) -> dict | None:
@@ -276,6 +320,10 @@ def _ramp(site: _Site, way: list[int], start: int, ends_here: bool) -> dict | No
             if shapely.length(shapely.intersection(cut, site.built.geometries[m])) > 1.0:
                 skipped["in_building"] += 1
                 return None
+    w = HALF_M[2 if any(site.two_way[k] for k in way) else 1]
+    if (why := _blocked(site, way, a, b, w)) is not None:
+        skipped[why] += 1
+        return None
     g = ground(np.vstack([a, b]))
     top, floor = float(g[0]), float(g[1]) - DEPTH_M
     # heights: the street down to s0, the floor's plane to s1, then under the ground
@@ -304,7 +352,6 @@ def _ramp(site: _Site, way: list[int], start: int, ends_here: bool) -> dict | No
         base = float(c[-1])
     d = (b - a) / max(float(np.hypot(*(b - a))), 1e-6)
     side = np.array([-d[1], d[0]])
-    w = HALF_M[2 if any(site.two_way[k] for k in way) else 1]
     # the street beside it, left and right of the way down, at its top and at its mouth
     beside = ground(
         np.vstack([a - side * (w + 0.6), a + side * (w + 0.6), b - side * (w + 0.6), b + side * (w + 0.6)])

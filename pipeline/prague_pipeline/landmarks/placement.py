@@ -25,7 +25,7 @@ from . import schema, towerfit, turrets
 from .body import auto_upper, tower_foot, upper_fronts
 from .body import body as own_body
 from .crest import crest
-from .fronts import expand, shared
+from .fronts import drawn_roof, expand, shared
 from .ipr_fit import FIT_SEARCH_M, fit_round
 from .parts import convert, is_estimate, num
 from .walls import snap_wall
@@ -477,7 +477,14 @@ def build(
                 more = tree.query(shapely.Point(q), predicate="intersects").tolist()
                 body_rows = sorted((set(body_rows) | set(more)) - hide)
             plans = [_plan_poly(q, 0.0) for q, *_ in hosts if not q.get("_skip")]
-            made = own_body(p, body_rows, plans, roof_faces, base_abs, tree)
+            tops = [
+                (q, float(o["bottom"]))
+                for o in parts
+                if o["type"] in TOWER_TYPES and "bottom" in o
+                for q in [_plan_poly(o, 0.0)]
+                if not any(shapely.covers(h, shapely.centroid(q)) for h in plans)
+            ]
+            made = own_body(p, body_rows, plans, roof_faces, base_abs, tree, tops)
             if made is None:
                 body_rows = []
                 parts.pop(j)
@@ -522,6 +529,7 @@ def build(
                 if foot is not None and q.get("bodyTop") is not None:
                     foot = min(foot, float(base_abs[rest[0]]) + max(float(q["bodyTop"]) - 3.0, 0.0))
                 feet.append((_plan_poly(q, 0.8), foot))
+            roofs_drawn = drawn_roof(parts)
             for p in parts:
                 if p["type"] == "fronts":
                     # the rest of the body takes the fronts' colours (a green tower stood on red walls)
@@ -529,7 +537,7 @@ def build(
                     for i in own_rows:
                         painted.setdefault(int(ids[i]), {k: cols[k] for k in ("wall", "trim") if k in cols})
                     p["_taken"], p["_towers"] = taken, feet
-                    got = expand(p, own_rows, fp, tree, base_abs, eave_abs, roof_faces)
+                    got = expand(p, own_rows, fp, tree, base_abs, eave_abs, roof_faces, roofs_drawn)
                     named = [q for q in parts if q["type"] == "facade"]
                     got = [g for g in got if all(min(shared(q, g)) <= 1.0 for q in named)]
                     taken = taken + [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in got]

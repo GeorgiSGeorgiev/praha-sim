@@ -164,8 +164,8 @@ def tower(p: dict, x0: float, z0: float, t: str = "tower") -> dict:
             ("turretD", "dia_m"),
         ):
             _put(out, key, num(tt.get(src)))
-        if tt.get("cap") == "onion":
-            out["turretCap"] = "onion"
+        if tt.get("cap") in ("onion", "obelisk"):
+            out["turretCap"] = tt["cap"]
     sp = p.get("spirelets")
     if isinstance(sp, dict) and num(sp.get("count")) and num(sp.get("top_m")) is not None:
         out["spirelets"] = [
@@ -340,9 +340,36 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
                 "panel": "panel",
                 "at": "at",
                 "tracery": "tracery",
+                "window_m": "window",
             },
         ),
     )
+    b = _sub(
+        p.get("bow"),
+        {f"{k}_m": k for k in ("depth", "top", "foot")} | {"width_m": "w", "bays": "bays", "door": "door"},
+    )
+    if b:
+        _put(b, "tiers", tiers(p["bow"]))
+        out["bow"] = b
+    _put(
+        out,
+        "crown",
+        _sub(
+            p.get("crown"),
+            {
+                "width_m": "w",
+                "height_m": "h",
+                "attic_m": "attic",
+                "proud_m": "proud",
+                "back_m": "back",
+                "figure_h_m": "figure",
+                "sun_m": "sun",
+                "chimneys": "chimneys",
+            },
+        ),
+    )
+    for key in ("balconies", "knobs", "pinnacles", "star"):
+        _put(out, key, p.get(key))
     _put(
         out,
         "canopy",
@@ -397,6 +424,8 @@ def body(p: dict, x0: float, z0: float, t: str = "body") -> dict:
             q = {"x": x, "z": z, "radius": num(a["radius_m"]), "colours": _colours(a) or {}}
             _put(q, "above", num(a.get("above_m")))
             out["areas"].append(q)
+    if isinstance(p.get("outline"), list):  # a special generator draws the building over this outline
+        out["outline"] = [list(_xz(a, x0, z0)) for a in p["outline"]]
     if isinstance(p.get("also"), list):  # further IPR buildings that belong to it
         out["_also"] = [_xz(a, x0, z0) for a in p["also"]]
     up = p.get("upper")

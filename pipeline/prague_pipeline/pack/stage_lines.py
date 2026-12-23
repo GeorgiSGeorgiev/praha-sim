@@ -84,6 +84,10 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     steps. Shared with `pp ground` (pack/ground_probe.py), which rebuilds them without the pack."""
     rgpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = meta.scene_frame(read_layer(rgpkg, "ways"))
+    loose = water.loose_ways(ways, ways.geometry.to_numpy(), wb)
+    at = [ways.geometry.iloc[k].centroid for k in np.flatnonzero(loose)]
+    rep.counts["gangways_dropped_x_z"] = [[round(p.x), round(p.y)] for p in at]
+    ways = ways[~loose].reset_index(drop=True)
     rail = meta.scene_frame(read_layer(rgpkg, "rail"))
     rail, rep.counts["rail_stubs_pruned"] = rail_prune.prune_stubs(rail)
     lines, tj = tram_join.join_gaps(ln.prepare(ways, rail, dem))

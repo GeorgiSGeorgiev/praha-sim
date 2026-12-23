@@ -17,6 +17,7 @@ from ..crs import geoms_to_5514
 
 SPLIT_FILE = "building_splits.yaml"
 MIN_PIECE_M2 = 0.02
+THIN_M = 0.8  # a strip narrower than this along a cut line is no part of a house
 
 
 def load(directory=DATA_CURATED) -> list[dict]:
@@ -39,11 +40,49 @@ def _on_plane(ring: np.ndarray, piece: shapely.Polygon) -> shapely.Polygon:
     )
 
 
+def _thin(g, beside) -> list:
+    """The strips of `g` narrower than THIN_M that touch `beside`: outlines never match to the centimetre."""
+    r = THIN_M / 2
+    core = shapely.buffer(shapely.buffer(g, -r, join_style="mitre"), r * 1.02, join_style="mitre")
+    near = shapely.buffer(beside, 0.1)
+    return [
+        q
+        for q in shapely.get_parts(shapely.difference(g, core))
+        if q.geom_type == "Polygon" and shapely.intersects(q, near)
+    ]
+
+
+def fitted(flat: list, parts: list[tuple[str, shapely.Polygon]]) -> list[tuple[str, shapely.Geometry]]:
+    """The parts' polygons fitted to the body's own outline (`flat`: its faces from above): strips left along
+    a cut go to the other side. The Municipal House's yellow walls stood up the Powder Tower on three slivers
+    of 0.3-0.8 m2, and a 15 m spike of the museum's outline stood as a wall by its door (user 2026-12-23)."""
+    body = shapely.buffer(shapely.union_all([shapely.buffer(q, 0.005) for q in flat]), 0)
+    out = []
+    for k, (new, poly) in enumerate(parts):
+        others = shapely.union_all([p for _, p in out] + [p for _, p in parts[k + 1 :]])
+        rest = shapely.difference(body, shapely.union(poly, others))
+        mine = shapely.intersection(body, poly)
+        give = [shapely.buffer(q, 0.02) for q in _thin(mine, rest)] if not rest.is_empty else []
+        take = [shapely.buffer(q, 0.02) for q in _thin(rest, mine)] if not mine.is_empty else []
+        poly = shapely.union_all([shapely.difference(poly, shapely.union_all(give)), *take])
+        out.append((new, shapely.difference(poly, others)))
+    return out
+
+
 def cut_faces(
     faces: gpd.GeoDataFrame, ipr_id: str, parts: list[tuple[str, shapely.Polygon]]
 ) -> gpd.GeoDataFrame:
     """`faces` with those of building `ipr_id` handed to the parts [(new id, polygon in the faces' CRS)]."""
     mine = (faces["id_bud"] == ipr_id).to_numpy()
+    seen = [
+        f if shapely.is_valid(f) else shapely.make_valid(f)
+        for k, f in zip(
+            faces["kind"].to_numpy()[mine], shapely.force_2d(faces.geometry.to_numpy()[mine]), strict=True
+        )
+        if k in ("roof", "base") and shapely.area(f) > MIN_PIECE_M2
+    ]
+    if seen:
+        parts = fitted(seen, parts)
     ids, kinds, geoms = [], [], []
     for kind, g in zip(faces["kind"].to_numpy()[mine], faces.geometry.to_numpy()[mine], strict=True):
         flat = shapely.force_2d(g)

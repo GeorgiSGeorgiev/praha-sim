@@ -149,6 +149,30 @@ def cut(faces, clips: list[Clip], context: list[Piece] | None = None) -> tuple[l
     return pieces, changed
 
 
+def set_on(pieces: list[Piece], tops: list[tuple[shapely.Polygon, float]]) -> list[Piece]:
+    """The roof under parts set on it (`tops`: plan and foot): the building's own turret or dome there is
+    taken off down to the foot, inside the plan and round it. It stood through the model as grey panels
+    (Municipal Court, user 2026-12-23)."""
+    for p, y in tops:
+        inner = shapely.buffer(p, -CUT_IN_M, join_style="mitre")
+        out: list[Piece] = []
+        for q, k in pieces:
+            part = shapely.intersection(q, inner)
+            c = shapely.get_coordinates(part)
+            if shapely.area(part) < 0.02 or float((c @ k[:2] + k[2]).max()) <= y + CUT_IN_M:
+                out.append((q, k))
+                continue
+            out += [(r, k) for r in _polys(shapely.difference(q, inner))]
+            out += [(r, np.array([0.0, 0.0, y])) for r in _polys(part)]
+        around = Around(out, p)
+        for n, (q, k) in enumerate(out):
+            h = height(q, k)
+            if h > y + 1.0 and around.stands_out(q, h, math.inf):
+                out[n] = (q, np.array([0.0, 0.0, around.level(q)]))
+        pieces = out
+    return pieces
+
+
 def lift(piece: Piece) -> shapely.Polygon:
     q, k = piece
 

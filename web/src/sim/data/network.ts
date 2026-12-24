@@ -61,6 +61,8 @@ export interface NetworkData {
   /** m Bpv; NaN = drape on the drawn terrain. */
   vy: Float32Array;
   vflags: Uint8Array;
+  /** Retaining walls near signalled junctions (polylines: first vertex per wall, x, z); absent in old files. */
+  walls?: { start: Uint32Array; x: Float64Array | Float32Array; z: Float64Array | Float32Array };
   /** Editor edits only (edit-network.ts): per edge, the published edge it is a piece of, or -1 if drawn. */
   origin?: Int32Array;
   /** Per edge: 1 if closed by the editor (edit-network.ts edgeRemoved); absent: none closed. */
@@ -96,6 +98,8 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
   const [xz, y, vflags] = sec(s, 3) as [Int32Array, Uint16Array, Uint8Array];
   const access = s.get(4)?.[0] as Uint8Array | undefined; // optional (files before M5 have none)
   const arrows = s.get(5) as [Uint16Array, Uint16Array] | undefined; // optional (files before 2026-12-22)
+  const wall = s.get(6) as [Uint32Array, Int32Array] | undefined; // optional (files before 2026-12-24)
+  const wallXz = wall && xzToMetres(wall[1]);
   let turns: Uint16Array | undefined;
   if (arrows) {
     turns = new Uint16Array(2 * edgeCls.length);
@@ -125,6 +129,7 @@ export function decodeNetwork(buf: ArrayBuffer): NetworkData {
     edgeFlags,
     ...(access ? { access } : {}),
     ...(turns ? { turns } : {}),
+    ...(wall && wallXz ? { walls: { start: wall[0], x: wallXz[0], z: wallXz[1] } } : {}),
     length,
     vertStart,
     vx,

@@ -10,7 +10,7 @@ import { cross, sideDormers } from './tops';
 import { archedBody, battlements } from './gate';
 import { GOLD as GILT, paintTiers, type Tier } from './tiers';
 import type { Wall } from './wall';
-import { CAP_LIFT, lucarnes, pairs, prism, roof, sidesOf, type Look } from './roofs';
+import { CAP_LIFT, lucarnes, pairs, prism, roof, sidesOf, spireScale, type Look } from './roofs';
 
 /** Kinds whose towers end in a cross. */
 const CROSSED = new Set(['church', 'church-towers']);
@@ -147,18 +147,49 @@ function openings(
   }
 }
 
-/** Small spires standing round the foot of a spire (Týn): on the diagonals of the roof base. */
-function spirelets(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark, base: number, look: Look): void {
+/** Small turrets growing out of a spire half way up (Týn), on its diagonal faces: a corbel leads from the
+ * spire to the shaft, which stands half in the spire's face as wide as the spire is at that height. (At one
+ * distance from the axis they hung in the air round the narrower upper spire, user 2026-12-24.) */
+function spirelets(
+  g: Geom,
+  f: Frame,
+  p: LandmarkPart,
+  lm: Landmark,
+  spire: { w: number; from: number; to: number },
+  look: Look,
+): void {
   if (!p.spirelets) return;
   const [n, from, tip, dia] = p.spirelets;
   const y0 = lm.ground + (from ?? tip - 8);
   const y1 = lm.ground + tip;
-  const r = 0.42 * base;
+  const eave = y0 + 0.3 * (y1 - y0);
+  const half = (y: number): number => (spire.w / 2) * spireScale((y - spire.from) / (spire.to - spire.from));
+  const r = half(eave) + 0.3 * dia;
+  const drop = 0.9 * dia;
   for (let i = 0; i < n; i++) {
     const a = (2 * Math.PI * i) / n + Math.PI / 4;
-    const c = shifted(f, r * Math.cos(a), r * Math.sin(a));
-    prism(g, c, 8, dia, dia, y0, y0 + 0.3 * (y1 - y0), look.wall);
-    g.lathe(c, 8, dia, dia, pairs([1.1, y0 + 0.3 * (y1 - y0), 0, y1]), look.roof);
+    const at = (q: number): Frame => shifted(f, q * Math.cos(a), q * Math.sin(a));
+    const c = at(r);
+    // the corbel: rings that widen from a point on the spire's face
+    g.lathe(
+      at(half(y0 - drop) + 0.1 * dia),
+      8,
+      dia,
+      dia,
+      pairs([0, y0 - drop, 0.45, y0 - 0.45 * drop]),
+      look.trim,
+    );
+    g.lathe(
+      c,
+      8,
+      dia,
+      dia,
+      pairs([0.35, y0 - 0.6 * drop, 0.8, y0 - 0.2 * drop, 1.12, y0, 1.12, y0 + 0.2]),
+      look.trim,
+    );
+    prism(g, c, 8, dia, dia, y0, eave, look.wall);
+    g.lathe(c, 8, dia, dia, pairs([1.12, eave, 0, y1]), look.roof);
+    g.lathe(c, 6, 0.2 * dia, 0.2 * dia, pairs([0, y1 - 0.35, 1, y1, 0, y1 + 0.35]), GILT);
   }
 }
 
@@ -324,13 +355,13 @@ export function tower(
     }
     const [n, w, a, b] = st[st.length - 1]!;
     roof(g, f, n, w, w, lm.ground + (walled ? b : a), top, p.roof, look.roof, lantern, look.ribs);
-    spirelets(g, f, p, lm, w, look);
+    spirelets(g, f, p, lm, { w, from: lm.ground + (walled ? b : a), to: top }, look);
   } else {
     // a dome narrower than its tower stands behind a walk
     const rw = p.extra?.roof_w_m ?? p.w;
     if (rw < p.w) prism(g, f, sides, p.w, p.d, body, body + 2 * CAP_LIFT, look.trim, 0.98);
     roof(g, f, sides, rw, (p.d * rw) / p.w, body, top, p.roof, look.roof, lantern, look.ribs);
-    spirelets(g, f, p, lm, Math.min(p.w, p.d), look);
+    spirelets(g, f, p, lm, { w: Math.min(rw, p.d), from: body, to: top }, look);
   }
   if (p.roof === 'orb' && lantern !== undefined) cross(g, f, top - 0.15, lantern, shade(look.roof, 0.3));
   if (p.lucarnes && p.roof === 'flared') {

@@ -7,7 +7,7 @@ import { fetchBinary } from '../../data/decode';
 import { decodePeds, PF_SIGNALS } from '../../sim/data/peds';
 import type { TileManager } from '../tiles/tile-manager';
 import { RoadMarks, type Mark } from './road-marks';
-import { zebraLines } from './zebra-lines';
+import { zebraLines } from '../../sim/peds/zebra-lines';
 
 /** The drawn width of a crossing across it (m). */
 const WIDTH_MIN = 2.5;

@@ -10,7 +10,7 @@ from ..boundaries import layer as boundary_layer
 from ..context import Context
 from ..era.build import load_curated
 from ..io import read_layer
-from . import garages
+from . import garages, signal_walls
 from . import sim_heights as sh
 from . import truck_zones as tz
 from . import under as un
@@ -65,10 +65,12 @@ def encode(
     vflags: np.ndarray,
     access: np.ndarray | None = None,
     turns: tuple[np.ndarray, np.ndarray] | None = None,
+    walls: list[np.ndarray] | None = None,
 ) -> bytes:
     """Pure encoder. attrs = (cls, lanesFwd, lanesBwd, speed km/h, flags), one u8 array each;
     `access`: the heavy-vehicle zone bits per edge (truck_zones.py, section 4, optional);
-    `turns`: turn-lane arrows per edge along and against it (attrs.turn_mask, section 5, optional)."""
+    `turns`: turn-lane arrows per edge along and against it (attrs.turn_mask, section 5, optional);
+    `walls`: retaining walls near signals (signal_walls.py, section 6, optional)."""
     n, e, v = len(node_cm), len(edge_ids), len(xz_cm)
     sections = {
         0: [np.array([1, n, e, v], np.int32)],
@@ -91,6 +93,8 @@ def encode(
         sections[4] = [access.astype(np.uint8)]
     if turns is not None:
         sections[5] = [t.astype(np.uint16) for t in turns]
+    if walls is not None:
+        sections[6] = signal_walls.section(walls)
     return gzip_bytes(encode_container(sections, KIND_NETWORK))
 
 
@@ -175,6 +179,7 @@ def build(
     foot: np.ndarray | None = None,
     entrances: np.ndarray | None = None,
     portals: list | None = None,
+    ground=None,
 ) -> tuple[bytes, dict, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
     """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags, edge tunnel
     flags, car park ramps); `entrances`: mapped car park entrances (scene xz);
@@ -348,6 +353,10 @@ def build(
         edges.geometry.to_numpy(),
     )
     turns = tuple(edges[c].to_numpy(dtype=np.uint16) for c in ("turn_fwd", "turn_bwd"))
+    lit = nodes["signals"].to_numpy(dtype=bool)
+    by_signals = signal_walls.near(node_xz, lit, walls or [])
+    if ground is not None:
+        by_signals += signal_walls.steep(node_xz, lit, ground)
     blob = encode(
         np.rint(node_xz * 100).astype(np.int32),
         nflags,
@@ -362,6 +371,7 @@ def build(
         np.concatenate(vfs),
         access,
         turns,
+        by_signals,
     )
     n, e, v = len(nodes), len(edges), len(xz)
     counts = {
@@ -382,6 +392,7 @@ def build(
         "turn_lane_edges": int(((turns[0] > 0) | (turns[1] > 0)).sum()),
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
+        "walls_by_signals": len(by_signals),
         "bytes_network": len(blob),
     }
     geoms = np.empty(len(out_polys), dtype=object)

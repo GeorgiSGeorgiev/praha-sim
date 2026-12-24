@@ -1,10 +1,12 @@
 // Hall generator (part type `hall`): a rectangular block with its roof (a nave, a station hall, an
 // exhibition palace, a pavilion), an optional apse at the back and rows of windows on the long
-// sides. The pipeline hides the generic massing inside the hall's rectangle.
+// sides or a composed wall (`tiers`) on all four. The pipeline hides the generic massing inside the hall's rectangle.
 import { frame, shade, shifted, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { anyRoof, CAP_LIFT, pairs, type Look } from './roofs';
+import { paintTiers } from './tiers';
+import { towerWalls } from './tower';
 
 const APSE_SIDES = 10; // segments of the half circle
 
@@ -77,4 +79,5 @@ export function hall(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Look
   anyRoof(g, f, 4, p.w, p.d, body, top, p.roof, look.roof, look.wall);
   apse(g, lm, p, body, look);
   windows(G, p, body, look);
+  if (p.tiers) for (const w of towerWalls(f, 4, p.w, p.d)) paintTiers(G, w, lm.ground, p.tiers, look);
 }

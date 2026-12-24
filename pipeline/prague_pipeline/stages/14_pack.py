@@ -28,6 +28,7 @@ from ..landuse import CLASS_ID
 from ..pack import (
     alignment,
     drawn_ground,
+    evenness,
     facade_pack,
     meta,
     sim_pack,
@@ -162,10 +163,11 @@ def run(ctx: Context) -> StageReport:
         (tx, tz): tile_terrain(dem, tx, tz, 0, near_water(inp, tx, tz), profiles, inp.terrace)
         for tx, tz in tiles
     }
-    rep.counts["wall_bottom_settled"] = drawn_ground.settle(
-        prep.b,
-        drawn_ground.DrawnGround(inp.ground0, [shapely.LineString(st.xz) for st in step_list]),
-        bp.SKIRT_M,
+    drawn_now = drawn_ground.DrawnGround(inp.ground0, [shapely.LineString(st.xz) for st in step_list])
+    rep.counts["wall_bottom_settled"] = drawn_ground.settle(prep.b, drawn_now, bp.SKIRT_M)
+    # streets and tracks that ride humps or step where they meet (tests/test_data_ground.py)
+    rep.counts["street_evenness"] = evenness.report(
+        profiles, lines["cls"].to_numpy()[profiles.row], drawn_now.at
     )
     vine = (osm["tag"] == "landuse=vineyard").to_numpy() if "tag" in osm else np.zeros(len(osm), bool)
     inp.vineyards = Layer(osm_scene[vine], np.full(int(vine.sum()), 32)) if vine.any() else None
@@ -212,6 +214,9 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_turrets_fitted_to_ipr"] = lm_json.pop("turretFits")
     rep.counts["landmark_towers_fitted_to_ipr"] = lm_json.pop("towerFits")
     rep.counts["landmark_ipr_tops_beside_parts"] = lm_json.pop("iprBeside")
+    # composed fronts moved out over a mapped wall that stood in front of them, and those still behind one
+    rep.counts["landmark_fronts_moved_out"] = lm_json.pop("movedOut")
+    rep.counts["landmark_fronts_behind_walls"] = lm_json.pop("behindWalls")
     painted = lm_json.pop("painted")
     rep.counts["landmark_bodies_painted"] = len(painted)
     rep.counts["landmark_hidden_buildings"] = int(((lm_flags & landmarks.FLAG_LM_HIDE) > 0).sum())
@@ -324,6 +329,7 @@ def run(ctx: Context) -> StageReport:
         # every wall, a portal's headwall too: a car parked beside one stood on its top (user 2026-12-09)
         [st.xz for st in step_list],
         profiles,
+        drawn_now.at,
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

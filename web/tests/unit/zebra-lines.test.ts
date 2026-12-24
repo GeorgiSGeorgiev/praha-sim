@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { zebraLines } from '../../src/render/roads/zebra-lines';
+import { zebraLines } from '../../src/sim/peds/zebra-lines';
 
 /** Edges as point lists with their node ids and walkway type. */
 function net(edges: [number, number, number, [number, number][]][]) {

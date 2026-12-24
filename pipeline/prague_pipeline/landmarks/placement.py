@@ -21,7 +21,7 @@ import pandas as pd
 import shapely
 
 from ..pack.frame import wgs84_to_scene
-from . import schema, towerfit, turrets
+from . import schema, through, towerfit, turrets
 from .body import auto_upper, tower_foot, upper_fronts
 from .body import body as own_body
 from .crest import crest
@@ -337,6 +337,8 @@ def build(
     tower_fits: list[list] = []  # towerfit.fit: [landmark, part, dx, dz, old w, d, az, body, new ones]
     on_roof: list[list] = []  # [landmark, part, base, top]: parts set on a deck roof (absolute m)
     turret_fits: list[list] = []  # [landmark, part, dx, dz, old w, old d, new w, new d, turrets clipped]
+    moved_out: list[list] = []  # [landmark, front, by]: fronts moved out over a wall standing before them
+    behind: list[list] = []  # [landmark, front, length, depth, x, z]: fronts a wall still comes through
     beside: list[list] = []  # [landmark, part, x, z, top above ground]: pointed IPR roofs left at a part
     decks: list[list] = []  # [landmark, part, IPR hidden, IPR clipped above the deck, ground, deck top]
     flags = np.zeros(len(b), dtype=np.int64)
@@ -496,10 +498,10 @@ def build(
                 base = float(np.nanmin(base_abs[body_rows]))
                 walls_of = made | {"walls": sum((a["walls"] for a in made.get("areas", [])), made["walls"])}
                 ups = [p["upper"]] if p.get("upper") else []
-                if not ups and "church" in str(rec.get("kind")):
+                if not ups and (p.get("autoUpper") or "church" in str(rec.get("kind"))):
                     sharp = any(t.get("kind") == "lancet" for q in parts for t in q.get("tiers") or [])
                     bay = next((q["bay"] for q in parts if q["type"] == "fronts"), 5.0)
-                    ups = auto_upper(made, base, "lancet" if sharp else "arch", bay)
+                    ups = auto_upper(made, base, p.get("autoUpper") or ("lancet" if sharp else "arch"), bay)
                 for up in ups:
                     new = upper_fronts({"upper": up}, walls_of, base, own, plans)
                     own += [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in new]
@@ -512,6 +514,9 @@ def build(
                 row = snap_wall(p, fp, tree)
                 if row is not None:
                     walls.append(row)
+        if walls:  # the named fronts first, so that no other front takes the wall they move onto
+            foot = float(np.nanmin(base_abs[walls]))
+            moved_out += through.move_out(rec["id"], parts, foot, fp, tree, roof_faces, True)[0]
         # composed fronts on every other outer wall of the landmark's own building
         if any(p["type"] in ("fronts", "crest") for p in parts):
             own_rows = body_rows or [i for i in matched if i not in hide]
@@ -538,10 +543,13 @@ def build(
                         painted.setdefault(int(ids[i]), {k: cols[k] for k in ("wall", "trim") if k in cols})
                     p["_taken"], p["_towers"] = taken, feet
                     got = expand(p, own_rows, fp, tree, base_abs, eave_abs, roof_faces, roofs_drawn)
+                    through.set_statues(p.pop("_statues", []), got)
                     named = [q for q in parts if q["type"] == "facade"]
                     got = [g for g in got if all(min(shared(q, g)) <= 1.0 for q in named)]
                     taken = taken + [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in got]
-                    grown += got
+                    more, rows_ = through.give_back(rec["id"], p.pop("_plain", []), got)
+                    moved_out += rows_
+                    grown += got + more
                 elif p["type"] == "crest":
                     base = float(np.nanmin(base_abs[own_rows])) if own_rows else 0.0
                     if own_rows and (q := crest(p, own_rows, roof_faces, base)):
@@ -699,6 +707,9 @@ def build(
                 _shift_heights(p, base - ground)
                 on_roof.append([rec["id"], p.get("name"), round(base, 2), round(ground + part_top(p), 2)])
             p.setdefault("y0", round(ground, 2))
+        got_out, got_left = through.move_out(rec["id"], parts, ground, fp, tree, roof_faces)
+        moved_out += got_out
+        behind += got_left
         for i in hide:
             flags[i] |= FLAG_LM_HIDE
         for i in clip - hide:
@@ -744,6 +755,8 @@ def build(
             "towerFits": tower_fits,
             "iprBeside": beside,
             "painted": painted,
+            "movedOut": moved_out,
+            "behindWalls": behind,
         },
         flags,
         owner,

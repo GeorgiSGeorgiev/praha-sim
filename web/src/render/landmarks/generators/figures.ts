@@ -126,7 +126,9 @@ function lying(g: Geom, f: Frame, y: number, h: number, col: Rgb): void {
     const b = shifted(f, u1 * h, 0);
     g.beam({ ...a, y: y + y0 * h }, { ...b, y: y + y1 * h }, (r0 + r1) * h, i % 2 ? shade(col, 0.9) : col);
   }
+  const n = shifted(f, 0.4 * h, 0);
   const c = shifted(f, 0.5 * h, 0);
+  g.beam({ ...n, y: y + 0.42 * h }, { ...c, y: y + 0.52 * h }, 0.08 * h, col); // neck
   ball(g, { ...f, x: c.x, z: c.z }, y + 0.52 * h, 0.07 * h, shade(col, 1.06));
 }
 
@@ -170,7 +172,7 @@ export function horseRider(g: Geom, f: Frame, y: number, h: number, col: Rgb): v
     g.beam(at(0, v0, t0), at(0, v1, t1), ((r0 + r1) / 2) * h, i % 2 ? shade(col, 0.95) : col);
   }
   g.beam(at(0, 0.51, 0.7), at(0, 0.7, 0.6), 0.085 * h, col); // head
-  g.beam(at(0, -0.45, 0.45), at(0, -0.56, 0.2), 0.05 * h, shade(col, 0.85)); // tail
+  g.beam(at(0, -0.38, 0.47), at(0, -0.56, 0.2), 0.05 * h, shade(col, 0.85)); // tail
   for (const [u, v, k] of [
     [-0.06, 0.3, 0.1],
     [0.06, 0.28, -0.03],

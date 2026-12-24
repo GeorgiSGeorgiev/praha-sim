@@ -179,3 +179,18 @@ def test_ground_roads_and_rails_do_not_jump(area):
         assert len(bad) <= ALLOWED_KIND[kind] * n[kind], _report(
             bad, f"kind {kind}: {len(bad)} of {n[kind]} 5 m steps steeper than {MAX_GRADE[kind]}"
         )
+
+
+# Ratchet (whole area, 2026-12-24): before the profiles were settled together (pack/level_lines.py) 1455 bumps
+# and 1306 joints. What is left lies at tunnel mouths, walls and deck ends. Lower these as they get fixed.
+MAX_BUMPS, MAX_BUMPS_30, MAX_JOINTS = 800, 260, 40
+
+
+def test_streets_and_tracks_run_evenly():
+    path = DATA_BUILD / "pilot" / "14_pack" / "report.json"
+    if not path.exists():
+        pytest.skip("not built")
+    got = json.loads(path.read_text(encoding="utf-8"))["counts"]["street_evenness"]
+    assert got["joints"] <= MAX_JOINTS, got["worst_joints"]
+    assert got["bumps"] <= MAX_BUMPS, got["worst_bumps"]
+    assert got["bumps_over_30_cm"] <= MAX_BUMPS_30, got["worst_bumps"]

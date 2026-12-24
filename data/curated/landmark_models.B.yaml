@@ -689,6 +689,9 @@
   location: { lat: 50.08084, lon: 14.41354, osm: "way/7649971", wikidata: "Q23042822" }
   height_m: { value: 38, source: 0 }
   parts:
+    - type: body  # the theatre's own measured walls and roofs, drawn by the model: no city windows behind the fronts
+      name: "theatre"
+      auto_upper: rect  # the walls of the auditorium and the stage house over the lower roofs
     - name: "auditorium roof"
       role: skip
       lat: 50.08101

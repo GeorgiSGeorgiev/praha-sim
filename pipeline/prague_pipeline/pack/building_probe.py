@@ -95,7 +95,7 @@ def landmarks_report(ctx: Context, out: Path | None = None) -> int:
             print(
                 "fronts", r["id"], n, "eaves", sorted({round(p["eave"]) for p in r["parts"] if p.get("eave")})
             )
-    for key in ("towerFits", "turretFits", "iprBeside", "snappedToIpr"):
+    for key in ("towerFits", "turretFits", "iprBeside", "snappedToIpr", "movedOut", "behindWalls"):
         print(f"{key}: {len(doc[key])}")
         for r in doc[key]:
             print("   ", *r)

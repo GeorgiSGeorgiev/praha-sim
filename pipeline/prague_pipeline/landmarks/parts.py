@@ -244,6 +244,7 @@ def hall(p: dict, x0: float, z0: float, t: str = "hall") -> dict:
             int(num(wn.get("per_side")) or 0),
             wn.get("shape") or "rect",
         ]
+    _put(out, "tiers", tiers(p))
     return out
 
 
@@ -428,6 +429,7 @@ def body(p: dict, x0: float, z0: float, t: str = "body") -> dict:
         out["outline"] = [list(_xz(a, x0, z0)) for a in p["outline"]]
     if isinstance(p.get("also"), list):  # further IPR buildings that belong to it
         out["_also"] = [_xz(a, x0, z0) for a in p["also"]]
+    _put(out, "autoUpper", p.get("auto_upper"))  # windows of this kind on every wall over a lower roof
     up = p.get("upper")
     if isinstance(up, dict):  # a composed front on the walls standing on lower roofs (a clerestory)
         out["upper"] = {"from": num(up["from_m"]), "bay": num(up["bay_m"]), "tiers": tiers(up) or []}

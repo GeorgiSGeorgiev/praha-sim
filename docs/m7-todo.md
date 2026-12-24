@@ -1,0 +1,96 @@
+# M7 to-do list
+
+Written 2026-12-24, on `ac50a42` (CI green, live). Coordinates are scene metres (x, z).
+Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason and the number behind it.
+
+## A. The user's new points (first)
+
+- [x] **A1. Church of Our Lady before Týn (108, -23): floating turrets.** On both spires the upper ring of small turrets
+  hangs in the air around the spire. The lower ring on the tower corners is fine. They must grow out of the spire.
+  **Done:** the ring stood at a fixed radius while the spire narrows; every turret now sits on the spire as it is at that height.
+- [x] **A2. Stronger check for floating parts.** The landmark audit and the see-through test both passed A1. The check has to
+  catch any part that does not touch the body it belongs to (turrets, pinnacles, finials, statues, balconies, clocks,
+  cornices, props on roofs). Prove it: it must fail on the Týn Church as it is now. Then run it over every landmark, fix
+  what it finds, and keep it in CI.
+  **Done:** `web/tests/unit/landmark-floating.test.ts` judges every drawn part of all 90 landmarks. Old models: 11 loose parts
+  (8 Týn, 2 Jan Hus Memorial, 1 Vítkov); now 0.
+- [x] **A3. National Theatre (-548, 741): two facades clip through each other.** On the long front along the tram tracks, near the
+  rear part, the composed stone front and the plain yellow city facade with its own windows both show. In the same
+  place windows are cut into strips. Look for the same doubling on every landmark with a composed front, and add a check.
+  **Done:** composed fronts stood on a simplified straight line while the real wall bows or steps out up to 2.4 m. 75 of 1002
+  fronts in about 45 landmarks had it; 2 are left (St Nicholas Lesser Town 1.0 m at -1253,-65 and St Gall 1.5 m at 67,202).
+  Check: `landmarks/through.py` and `test_data_landmarks.py`.
+- [x] **A4. Doubled and tripled traffic lights**, for example at (405.8, -861.5), "in many places". They were fixed once in
+  the seventh M6b round and are back, so find out what brought them back.
+  **Done:** one head was made for both ends of every piece of a crossing in the pedestrian net (commits 5a18c40, 94e1416, c26fd79).
+  Heads 3140 → 2756, doubled 279 → 0.
+- [x] **A5. Traffic light under the bridge and under water** at (410.6, -845.2), y 181. Find the root cause and fix every such case:
+  each light stands on the surface of its own road level. Probably related to A4 (not checked).
+  **Done:** tram and pedestrian heads were always laid on the ground, also for a street on a bridge. In water 5 → 0, off their
+  own street by over 1.5 m → 0, in a house 0.
+- [x] **A6. Automatic check for A4 and A5** over the whole area: no two heads for the same movement at one stop line, none
+  below the road it serves, none in water or inside a building. Give the count before and after.
+  **Done:** `web/tests/unit/sim/lights-pilot.test.ts`, whole area.
+- [x] **A7. Very bumpy road at (-314.8, -721.8)**, by Čechův most. It got worse in the last rounds. Find which change did it. The slivers between
+  the tram tracks and the rough ground round the tram ramp at (-366, -689) are next to it: solve them together.
+  **Done:** every line had a height profile of its own; tracks and streets side by side differed by decimetres. All are settled
+  together now (`pack/level_lines.py`). Bumpy places 1455 → 736 in the whole area, steps where lines meet 1306 → 26.
+  Check: `test_data_ground.py`. Cost: 20 m more of wall gaps (4.0 % of wall length, limit 4.1 %).
+
+## B. Still open from the earlier rounds
+
+### Things one can see
+- [ ] B1. Vehicles fading out in view: 4 in 24 agent-minutes at 4x speed; target 0.
+- [ ] B2. Tunnel mouths: 9 of 41 keep a small piece of ground at a corner (two walls share one 5 m grid cell).
+- [ ] B3. Footpaths with a visible jump over 1 m: 209 places.
+- [ ] B4. Small teeth in the paving along the terrace wall at (942, 869), and on wall tops in general (test limit now 6.6 %).
+- [x] B5. (with A3) National Theatre: the upper auditorium walls keep the old window grid (do it with A3). State Opera: the stage block is blank.
+- [ ] B6. The zebra at (-497.5, 1156.4) ends about 3 m short of the west pavement.
+- [ ] B7. Covered service lane at the main station (937.8, 611) is level; the real one dips 2.5 m.
+- [ ] B8. St Peter at Poříčí and Hanavský Pavilion: upper parts still come from the IPR model.
+- [ ] B9. Leaf colours switch by month at midnight; they should change day by day, tree by tree (sketch in `docs/lighting.md`). Belongs to C1.
+- [ ] B10. Deck ends off the road they meet: about 30 over 0.5 m, worst 1.8 m. Decks that block a line below: 20. (Round 1 figures, measure again.)
+
+### Speed (Intel UHD 630, Medium, 1080p)
+- [ ] B11. Frame time 41.6 ms at Old Town Square and 44.4 ms at the Lesser Town bridge tower; 60 fps would be 16.7 ms. The new light
+  costs 9 to 10 %. Win time back before the weather adds more, without touching the look or the shadows.
+- [ ] B12. Sim tick: 7.8 ms mean at the bridge tower, two of three runs over 8 ms. Repeat the 25-second test; rounds 2 to 4 did not.
+- [ ] B13. Measure the faster graphics card (RTX 2070) too, if a headless run can be made to use it. It has never been measured.
+
+### Behaviour
+- [ ] B14. Parking in bus lanes, with tow truck; drink-driving at night (open since M5).
+- [ ] B15. Flood: fire engines pump; fixed flood walls drawn; people go to real shelters.
+- [ ] B16. Railway signals (OSM `railway=signal`).
+- [ ] B17. School groups and food couriers (planned people types; never built).
+
+### Targets missed, not planned for M7 unless there is time
+- [ ] B18. Look score 2.89 of 5 (target 4), last measured before rounds 2 to 4. **Score it again at the end of M7.** What cost most then: ground floors, repeated
+  window grids, grey modern boxes at Wenceslas Square and Národní, cubist villas and Zlatý Anděl, few chimneys.
+- [ ] B19. Building era 67.4 % (target 85 %): the limit of the free data, see `FIX_ROUND_REPORT.md`.
+- [ ] B20. Traffic volumes: 70.8 % overall, but about 55 % on streets left out of the tuning; lorries 18 %. Part of it needs the whole city (M9).
+- [ ] B21. Source files over 400 lines.
+
+## C. M7 itself: weather, seasons, river, air, sound
+
+Numbers as in the user's plan. ★ = asked for by the user.
+
+- [ ] **C1 (M7.1) Weather:** rain, snow, fog, heat, wind, storms; wet roads, puddles, snow on roofs, trees and ground, all fading in and out.
+  Builds on the new light (`docs/lighting.md`) and the existing snow-cover switch. Seasonal defaults, and a control to choose the weather.
+- [ ] **C2 (M7.2) Reactions:** umbrellas, fewer tourists, more people on public transport, slower traffic and longer gaps, more crashes on wet and
+  icy roads (the `surface` flag from M5 is ready), snowploughs and gritters driven by the weather instead of the calendar, heat → river banks, pools and shade.
+- [ ] **C3 (M7.3) ★ Christmas:** street decorations and lights, markets on Old Town Square (with the big tree), Wenceslas Square, náměstí Míru and
+  náměstí Republiky, carp sellers before Christmas Eve, New Year's Eve crowds. Also Easter markets.
+- [ ] **C4 (M7.4) ★ Festivals:** beer and food festivals at Náplavka and in parks (Letná, Riegrovy sady, Stromovka where inside the area), the Saturday
+  farmers' market, and the other yearly events of the plan. Dates sourced in `events_calendar.yaml`.
+- [ ] **C5 (M7.5) Air and noise:** a coarse grid from traffic, heating type and weather (★ worse in winter), each with a map lens, checked against
+  published measurements where they are free.
+- [ ] **C6 (M7.6) Boats:** tourist boats, steamers, pedal boats, rowers, barges, moored boats; locks as timed stops. None in a flood.
+- [ ] **C7 (M7.7) ★ Birds** in the sky, on the river and on squares.
+- [ ] **C8 (M7.8) Airports:** Ruzyně, Kbely, Letňany and Točná lie outside the pilot area, so now: aircraft on real approach paths where they can be seen from
+  the area, and hospital helipads with the air ambulance. The airport grounds come with M9.
+- [ ] **C9 (M7.9) ★ Sound only where its source is:** trams, bells of the real churches, the Astronomical Clock, river, birds by season, traffic, crowds,
+  sirens, works, weather; also the buskers, silent until now. Volume control, mute, subtitles.
+- [ ] **C10 (M7.10) ★ "Příští zastávka …"** when following a bus or tram, from the timetable's stop names, spoken by a free voice. No recordings of DPP.
+
+**Finish test (ARCHITECTURE §11):** weather and season switches change the measured behaviour of people and traffic; no sound
+plays where its source is not.

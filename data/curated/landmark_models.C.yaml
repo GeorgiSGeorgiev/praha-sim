@@ -158,6 +158,10 @@
       body_top_m: { value: 32, measured: osm }
       roof: gabled
       roof_top_m: { value: 33, measured: osm }
+      tiers_estimate: true  # read off the building's look; own plain shapes
+      tiers:
+        - { from: 21.4, to: 30.6, kind: rect, bays: 5, w: 1.2, h: 2.2, sill: 4.6, order: pilaster, shaft: 0.34, cornice: 0.5 }
+        - { from: 30.6, to: 32, kind: none, cornice: 0.7 }
     - name: "stage tower block"
       type: hall
       osm: "way/652777713"

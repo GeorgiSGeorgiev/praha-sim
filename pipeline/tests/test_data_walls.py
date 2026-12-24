@@ -48,7 +48,10 @@ BREAK_M = 0.8
 # 1399 of 37836 m)
 # 0.038 until 2026-12-23: tunnel walls are planned up to the street beside them since then, and where the
 # ground climbs to it as a slope the lower drawn wall counts as a gap
-ALLOWED_GAP = 0.040
+# 0.040 until 2026-12-24: streets and tracks are settled to one even surface since then (pack/level_lines.py);
+# in the 5 m grid that closed 211 m of gaps and opened 231 m elsewhere (1581 of 39466 m), whatever the
+# height within which lines are joined (tried 0.8, 1.0 and 1.3 m)
+ALLOWED_GAP = 0.041
 ALLOWED_TENTS = 0.02  # share of the cells beside walls
 ALLOWED_BREAKS = 0.0008  # share of line samples
 ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (pilot 16, CI's cached data 17)

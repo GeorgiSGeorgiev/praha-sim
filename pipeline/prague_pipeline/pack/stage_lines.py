@@ -33,6 +33,7 @@ from . import (
     deck_surface,
     extras,
     grading,
+    level_lines,
     meta,
     mouth_shift,
     overpass,
@@ -123,6 +124,7 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     lines, rep.counts["submerged_dropped"] = water.drop_submerged(lines, pieces, dem)
     rep.counts["bridge_decks_merged"] = int(lines["deck_drop"].sum())
     profiles = grading.profiles(lines, dem)
+    as_graded = profiles.h.copy()
     rep.counts["graded_lines"] = len(profiles)
     rep.counts["profile_humps_flattened"] = profiles.humps
     rep.counts["tunnel_mouths_lowered"] = profiles.mouth_dips
@@ -158,6 +160,8 @@ def ground(ctx: Context, rep: StageReport, dem, footprints: np.ndarray, wb, piec
     rep.counts["deck_ends_met"] = deck_ends.meet_deck_ends(profiles, lines, bh, dem)
     # an underpass's terrace rises with a street a deck end lifted over its tube (pack/portal_levels.py)
     rep.counts["portals_under_raised_streets"] = portal_levels.follow_streets(profiles)
+    # streets and tracks that meet, overlap or go on in each other: one even surface (pack/level_lines.py)
+    rep.counts["lines_settled"] = level_lines.settle(profiles, as_graded)
     # retaining walls between ground at two levels: the terrain is cut along them (pack/steps.py)
     # footways and paths: levels for the steps, and graded where no road grades the ground
     profiles.paths = grading.profiles(lines, dem, paths=True)

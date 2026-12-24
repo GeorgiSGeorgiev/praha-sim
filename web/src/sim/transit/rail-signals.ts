@@ -31,6 +31,7 @@ const LEFT_SIN = 0.7;
  */
 const SHORT_M = 0.6;
 const PAST_M = 0.6;
+const COLS = 8;
 
 export class RailSignals {
   /** Per shape: its stop lines (CSR into the arrays below), sorted by distance along it. */
@@ -44,11 +45,13 @@ export class RailSignals {
   z = new Float32Array(0);
   dx = new Float32Array(0);
   dz = new Float32Array(0);
+  /** Height of the track there on a deck (m), NaN where it lies on the ground. */
+  y = new Float32Array(0);
   /** True once every shape is laid (until then no shape has stop lines: redAhead sees none). */
   ready = false;
 
   private readonly tram: Uint8Array;
-  private readonly out: number[] = []; // s, ctrl, grp, x, z, dx, dz per stop line
+  private readonly out: number[] = []; // COLS numbers per stop line: s, ctrl, grp, x, z, dx, dz, y
   private readonly pt = new Float64Array(5);
   private readonly q = new Float64Array(5);
   private readonly near: number[] = [];
@@ -88,9 +91,9 @@ export class RailSignals {
     if (this.next < S) return false;
     const out = this.out;
     this.start.set(this.built.subarray(0, S));
-    this.start[S] = out.length / 7;
-    const n = out.length / 7;
-    const col = (j: number): number[] => Array.from({ length: n }, (_, i) => out[7 * i + j]!);
+    this.start[S] = out.length / COLS;
+    const n = out.length / COLS;
+    const col = (j: number): number[] => Array.from({ length: n }, (_, i) => out[COLS * i + j]!);
     this.s = Float32Array.from(col(0));
     this.ctrl = Int32Array.from(col(1));
     this.grp = Uint8Array.from(col(2));
@@ -98,6 +101,7 @@ export class RailSignals {
     this.z = Float32Array.from(col(4));
     this.dx = Float32Array.from(col(5));
     this.dz = Float32Array.from(col(6));
+    this.y = Float32Array.from(col(7));
     out.length = 0;
     this.ready = true;
     return true;
@@ -110,7 +114,7 @@ export class RailSignals {
     const out = this.out;
     const { pt, q, near, bestD, bestS, active } = this;
     let samples = 1;
-    this.built[sh] = out.length / 7;
+    this.built[sh] = out.length / COLS;
     if (!this.tram[sh]) return samples;
     const a0 = d.shapeStart[sh]!;
     const b0 = d.shapeStart[sh + 1]! - 1;
@@ -142,7 +146,7 @@ export class RailSignals {
       const left = (ux * vz - uz * vx) / (ul * vl) < -LEFT_SIN && sig.stages.hasLeft(id, g);
       const code = left ? LEFT0 + g : g;
       shapePoint(d, sh, s, pt);
-      out.push(s, id, code, pt[0]!, pt[2]!, ux / ul, uz / ul);
+      out.push(s, id, code, pt[0]!, pt[2]!, ux / ul, uz / ul, pt[1]!);
     };
     // samples every STEP_M along the shape, walking its segments (no search per sample)
     let seg = a0;
@@ -192,9 +196,9 @@ export class RailSignals {
     // sort this shape's stop lines by distance along it
     const a = this.built[sh]!;
     const rows: number[][] = [];
-    for (let i = a; i < out.length / 7; i++) rows.push(out.slice(7 * i, 7 * i + 7));
+    for (let i = a; i < out.length / COLS; i++) rows.push(out.slice(COLS * i, COLS * i + COLS));
     rows.sort((u, v) => u[0]! - v[0]!);
-    out.length = 7 * a;
+    out.length = COLS * a;
     for (const r of rows) out.push(...r);
     return samples;
   }

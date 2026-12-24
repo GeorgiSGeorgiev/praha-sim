@@ -251,6 +251,8 @@ def check_part(rec: dict, p: dict, j: int) -> list[str]:
         out.append(f"parts[{j}].outline belongs to a body and needs three or more of {{lat, lon}}")
     if "also" in p and (t != "body" or not all(_point(a) for a in p["also"])):
         out.append(f"parts[{j}].also belongs to a body and needs a list of lat, lon")
+    if "auto_upper" in p and (t != "body" or p["auto_upper"] not in ("rect", "arch", "lancet")):
+        out.append(f"parts[{j}].auto_upper belongs to a body: rect, arch or lancet")
     up = p.get("upper")
     if up is not None:
         if (

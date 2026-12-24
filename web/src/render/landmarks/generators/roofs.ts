@@ -30,6 +30,15 @@ export function pairs(flat: number[]): Profile {
 
 // roof profiles: (polygon scale, share of the roof height)
 const SPIRE = pairs([1, 0, 0.82, 0.06, 0, 1]);
+/** How wide a spire is, as a share of its foot, at share `t` of its height. */
+export function spireScale(t: number): number {
+  for (let i = 1; i < SPIRE.length; i++) {
+    const [s0, t0] = SPIRE[i - 1]!;
+    const [s1, t1] = SPIRE[i]!;
+    if (t <= t1) return s0 + ((s1 - s0) * (Math.max(t, t0) - t0)) / (t1 - t0);
+  }
+  return 0;
+}
 const HELMET = pairs([
   1.02, 0, 0.98, 0.12, 0.55, 0.32, 0.62, 0.42, 0.3, 0.56, 0.2, 0.7, 0.25, 0.76, 0.08, 0.9, 0, 1,
 ]);

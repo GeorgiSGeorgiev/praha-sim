@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { agentRate } from '../../core/clock';
 import type { Catalog } from '../../data/catalog';
 import type { Tier } from '../../core/tier';
+import type { SkyState } from '../../sim/weather-effects';
 import { JUMP_SEED_TICKS, type SimView } from '../../sim/protocol';
 import { AgentLayer } from './agent-layer';
 import type { SimFootprint } from './footprint';
@@ -34,6 +35,7 @@ const SIM_SEED = 0x50524148; // "PRAH"
 export class Agents {
   readonly sim: SimClient;
   layer: AgentLayer | null = null;
+  private sky: SkyState | null = null;
   readonly pops = new PopCounter();
   /** See-through tunnels in the x-ray view. */
   readonly tunnels: TunnelLayer;
@@ -84,6 +86,7 @@ export class Agents {
         cityEvents: abs(g.cityEvents),
         cycling: abs(g.cycling),
         streetLife: abs(g.streetLife),
+        fairs: abs(g.fairs),
       },
       time,
       speed,
@@ -104,6 +107,13 @@ export class Agents {
     v.camZ = camera.position.z;
     v.draw = this.tier.agentDistance;
     return v;
+  }
+
+  /** The weather, for how people and traffic behave and for the umbrellas. */
+  setWeather(sky: SkyState): void {
+    this.sky = sky;
+    this.sim.weather(sky);
+    this.layer?.umbrellas.setWeather(sky);
   }
 
   /** How far the ladder of agent `id` is up (0–1; fx/ladder-layer.ts). */
@@ -128,6 +138,7 @@ export class Agents {
         modelDist: this.tier.agentModelDistance,
       });
       this.layer.xray = this.xray;
+      if (this.sky) this.layer.umbrellas.setWeather(this.sky);
       const objs = this.layer.objects();
       this.scene.add(...objs);
       // the meshes stay hidden until agents arrive: compile now so the first ones do not stall a frame

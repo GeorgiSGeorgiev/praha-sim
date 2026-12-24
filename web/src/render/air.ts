@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { GLINT, MIST, PICTURE } from './light-config';
 
-const ROWS = 12;
+const ROWS = 16;
 export const AIR = new Float32Array(ROWS * 4);
 
 /** Row of `AIR` per value (each a vec4): the shader below names what is in x, y, z and w. */
@@ -25,6 +25,11 @@ export const AIR_ROW = {
   shade: 8, // shadow tint − 1; contrast
   glint: 9, // the sun's light for reflections
   side: 11, // towards the sun on the map (x, z), how much windows mirror their side of the sky
+  // what lies on the city and the day of the year on the ground (weather-look.ts)
+  wet: 12, // wetness, puddles, snow on the ground, on roofs
+  street: 13, // snow on carriageways, ice, rainfall, cloud cover
+  grass: 14, // tint of living grass; its share
+  canopy: 15, // colour of far tree canopies
   lit: 10, // light on flat ground for unlit things (markings, sprites); 1 / exposure
 } as const;
 

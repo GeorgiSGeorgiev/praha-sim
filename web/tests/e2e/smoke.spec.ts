@@ -8,7 +8,7 @@ test('loads the pilot data without console errors and switches language', async 
   });
   page.on('pageerror', (err) => errors.push(err.message));
 
-  await page.goto('/?pause=1');
+  await page.goto('/?pause=1&weather=clear');
   await expect(page.locator('#scene')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Praha Sim' })).toBeVisible();
   // every tile of the start view loaded and meshed (set by render/app.ts)

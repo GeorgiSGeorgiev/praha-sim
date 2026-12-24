@@ -7,7 +7,7 @@ import { sharedPage } from './shared';
 
 // Simulation e2e (docs/m4-plan.md): the timetable accuracy test against the published data, and
 // (part 5) the pan pop-in test. One shared page, the clock paused at 08:00.
-const { page } = sharedPage('?tier=low&pause=1&t=08:00', { width: 800, height: 500 });
+const { page } = sharedPage('?tier=low&pause=1&weather=clear&t=08:00', { width: 800, height: 500 });
 
 type TransitQuery = {
   time: number;

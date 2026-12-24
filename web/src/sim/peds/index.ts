@@ -3,7 +3,8 @@
 // activity spots by archetype and hour, stand, sit or take photos there, and go in at doors (cafés,
 // shops, schools, stops), fading out. The LOD window rules are the traffic ones: spawns are hidden in
 // the buffer, or at doors in view dissolving in; silent removals only where hidden or far outside.
-import { fetchBinary } from '../../data/decode';
+import type { FairsFile } from '../../core/fairs';
+import { fetchBinary, fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { JUMP_SEED_TICKS } from '../protocol';
 import { LEVEL_GROUND } from '../agents';
@@ -22,6 +23,7 @@ import { ClosedWalks, HURRY } from './closed';
 import { ARCH, indoor, POSE, stayAt } from './archetypes';
 import { hiddenRate, PedPlacing } from './placing';
 import { ARRIVE_M, BLOCK_TICKS } from './state';
+import { FairCrowds } from './fair-crowds';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
 import { inCarriageway } from '../traffic/carriageway';
@@ -35,6 +37,8 @@ const TRACK_CLEAR_M = 1.9;
 /** Nobody steps this near a track's middle with a tram coming this near (m). */
 const TRACK_STEP_M = 1.6;
 const TRAM_COMING_M = 22;
+/** Sitting on a wet or icy bench ends this many times sooner. */
+const WET_BENCH = 25;
 
 export class PedSystem extends PedPlacing implements SimSystem {
   readonly name = 'peds';
@@ -51,6 +55,12 @@ export class PedSystem extends PedPlacing implements SimSystem {
     } catch (err) {
       console.warn('pedestrian data not loaded', err);
     }
+    if (w.data.fairs)
+      try {
+        this.fairsFile = await fetchJson<FairsFile>(w.data.fairs);
+      } catch (err) {
+        console.warn('fairs not loaded', err);
+      }
     if (w.data.streetLife)
       try {
         w.streetLife = await fetchStreetLife(w.data.streetLife);
@@ -79,6 +89,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
       for (let k = L.outStart[L.to[l]!]!; k < L.outStart[L.to[l]! + 1]!; k++)
         if (d.net.edgeCls[L.outList[k]! >> 1] === WALK.crossing) this.toZebra[l] = 1;
   }
+
+  fairsFile: FairsFile | null = null;
 
   /** Per link: a crossing leaves its end node. */
   private toZebra = new Uint8Array(0);
@@ -140,7 +152,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.hour = Math.floor(pp.hours) % 24;
       this.hourTick = w.tick;
       if (!this.bikes && w.cycling && this.data) this.bikes = new Cyclists(this.data, this.links, w.cycling);
-      this.bikes?.setTime(pp.month, pp.hours);
+      if (!this.fairs && this.fairsFile && this.data) this.fairs = FairCrowds.of(this.data, this.fairsFile);
+      this.fairs?.setTime(w.time, Math.min(1, w.weather.tourists));
+      this.bikes?.setTime(pp.month, pp.hours, w.weather.cyclists);
       if (!this.life && w.streetLife && this.data)
         this.life = new StreetLife(this.data, this.links, w.streetLife);
       this.life?.setTime(pp.month, weekday(pp.year, pp.month, pp.day), pp.hours);
@@ -172,7 +186,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.collect(w);
       this.fill(w, seeding);
     }
-    if (P.live > P.cap - 8) this.thin(w);
+    if (P.live > this.room(w) - 8) this.thin(w);
     this.gather.tick(w, this, this.hour);
     this.life?.tick(w, this);
     this.lap(2, t0);
@@ -201,7 +215,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const P = this.P!;
     const L = this.links!;
     if (P.timer[i]! > 0) {
-      P.timer[i] = P.timer[i]! - dt;
+      // rain or cold: nobody stays on a bench (a few at a time get up)
+      const sits = P.pose[i] === POSE.sit && w.weather.seating < 0.5 && !P.role[i];
+      P.timer[i] = P.timer[i]! - (sits ? dt * WET_BENCH : dt);
       if (P.timer[i]! > 0) return;
       P.pose[i] = POSE.walk;
       P.hears[i] = 0;
@@ -214,7 +230,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (bike) this.bikes!.drive(w, P, i, dt);
     // on a walkway just shut (water, a fire): straight out of it, at a hurried walk
     const out = this.shut(l >> 1);
-    let s = P.s[i]! + P.v[i]! * (out ? HURRY : 1) * dt;
+    let s = P.s[i]! + P.v[i]! * (out ? HURRY : bike ? w.weather.speed : w.weather.walk) * dt;
     // on the goal's edge: walk to its point, turning round if it is behind
     if (!bike && l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;
@@ -364,7 +380,10 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.remove(w, i, true);
       return;
     }
-    const [pose, sec] = stayAt(P.arch[i]!, kind, w.rng.next());
+    const [pose, stay] = stayAt(P.arch[i]!, kind, w.rng.next());
+    // in the rain, snow or cold fewer stop, and nobody sits down
+    const dryness = Math.min(1, w.weather.seating);
+    const sec = pose === POSE.sit && dryness < 0.5 ? 0 : stay * (0.25 + 0.75 * dryness);
     // nobody stops to stand in the road (a lane shared with cars, a spot snapped onto it)
     if (sec > 0 && !this.onRoad(w, i)) {
       P.pose[i] = pose;

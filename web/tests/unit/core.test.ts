@@ -57,7 +57,7 @@ describe('game clock', () => {
 
 describe('URL state and tiers', () => {
   it('parses and formats camera bookmarks', () => {
-    const s = parseUrlState('?cam=-250,330,330,35,32&t=14:00&lens=population&pause=1');
+    const s = parseUrlState('?cam=-250,330,330,35,32&t=14:00&lens=population&pause=1&weather=clear');
     expect(s.cam).toEqual({ x: -250, y: 330, z: 330, heading: 35, pitch: 32 });
     expect(s.hours).toBe(14);
     expect(s.lens).toBe('population');

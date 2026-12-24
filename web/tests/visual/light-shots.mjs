@@ -38,7 +38,7 @@ page.on('console', (m) => {
   if (m.type() === 'error') console.error('console', m.text().slice(0, 1500));
 });
 const base = process.env.BASE ?? 'http://localhost:4173/';
-await page.goto(new URL(`?debug=1&pause=1&tier=medium&${arg('query', '')}`, base).href);
+await page.goto(new URL(`?debug=1&pause=1&weather=clear&tier=medium&${arg('query', '')}`, base).href);
 await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
 await page.addStyleTag({ content: '#ui { display: none !important; }' });
 for (const cam of eyes ? Object.keys(eyes) : cams) {

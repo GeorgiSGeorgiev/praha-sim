@@ -5,6 +5,7 @@
 // one 12–18 t class, taxis stay at 5 % (M4). Over the day, HOURLY_WEIGHT of each delivery class
 // follows its delivery profile (parcel and shop vans, supermarket lorries; estimates), the rest drives
 // evenly; cars take the remainder.
+import { SURFACE } from '../weather-effects';
 import { hourFactor, type LogisticsData, type Profile } from '../data/logistics';
 import { KIND } from '../kinds';
 import type { TwoWheelMix } from './two-wheel';
@@ -67,8 +68,18 @@ export class Mix {
     this.dayKey = DAY_KEYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
     this.month = month;
     this.day = day;
-    this.two?.setTime(month, h);
+    this.two?.setTime(month, h, this.riders);
     this.setHour(h);
+  }
+
+  /** Streets icy or snowed on; the temperature: they send the gritters out (weather-effects.ts). */
+  private slippery = false;
+  private temp = 0;
+  private riders = 1;
+  setWeather(w: { surface: number; temp: number; cyclists: number }): void {
+    this.slippery = w.surface === SURFACE.icy;
+    this.temp = w.temp;
+    this.riders = w.cyclists;
   }
 
   /** Shares for fractional hour h. */
@@ -90,6 +101,10 @@ export class Mix {
   /** A service kind's share at hour h today: 0 off its days, hours or season. */
   private serviceShare(s: Service, h: number): number {
     const p = s.profile;
+    if (s.kind === KIND.gritter) {
+      if (this.slippery) return s.share * GRITTING;
+      if (this.temp > FROST_C) return 0;
+    }
     if (this.dayKey && p?.days.length && !p.days.includes(this.dayKey)) return 0;
     const season = p?.season ?? s.season;
     if (season && !inSeason(season, this.month, this.day)) return 0;
@@ -161,15 +176,19 @@ interface ServiceDef {
   /** Its season when the profile gives none (from the same curated record). */
   season?: [string, string];
 }
+/** Gritters look after the bridges on mornings colder than this (°C). */
+const FROST_C = 2;
 interface Service extends ServiceDef {
   profile: Profile | null;
 }
 
 /**
  * Service vehicles (delivery_profiles.yaml): Pražské služby waste collection (Mon–Sat, hourly shape
- * an estimate), daily machine sweeping, TSK winter maintenance (1 Nov – 31 Mar, event-driven: until
- * the weather of M7, gritters run the cold early hours 03–09, an estimate). Shares are estimates.
+ * an estimate), daily machine sweeping, TSK winter maintenance (1 Nov – 31 Mar, event-driven: gritters
+ * run at any hour while the streets are icy or snowed on, `GRITTING` times as many as in the cold early
+ * hours 03–09 of a frosty day; estimates). Shares are estimates.
  */
+const GRITTING = 9;
 const SERVICE: readonly ServiceDef[] = [
   { kind: KIND.garbage, profileId: 'waste-collection-prazske-sluzby', share: 0.0015, from: 4, to: 18 },
   { kind: KIND.sweeper, profileId: 'daily-street-sweeping', share: 0.0006, from: 3, to: 23 },

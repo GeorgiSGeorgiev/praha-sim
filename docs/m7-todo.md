@@ -52,14 +52,20 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
 - [ ] B6. The zebra at (-497.5, 1156.4) ends about 3 m short of the west pavement.
 - [ ] B7. Covered service lane at the main station (937.8, 611) is level; the real one dips 2.5 m.
 - [ ] B8. St Peter at Poříčí and Hanavský Pavilion: upper parts still come from the IPR model.
-- [ ] B9. Leaf colours switch by month at midnight; they should change day by day, tree by tree (sketch in `docs/lighting.md`). Belongs to C1.
+- [x] B9. Leaf colours switch by month at midnight; they should change day by day, tree by tree (sketch in `docs/lighting.md`). Belongs to C1.
+  **Done:** the day of the year goes to the tree and ground shaders; every tree turns on its own days.
 - [ ] B10. Deck ends off the road they meet: about 30 over 0.5 m, worst 1.8 m. Decks that block a line below: 20. (Round 1 figures, measure again.)
 
 ### Speed (Intel UHD 630, Medium, 1080p)
-- [ ] B11. Frame time 41.6 ms at Old Town Square and 44.4 ms at the Lesser Town bridge tower; 60 fps would be 16.7 ms. The new light
+- [-] B11. Frame time 41.6 ms at Old Town Square and 44.4 ms at the Lesser Town bridge tower; 60 fps would be 16.7 ms. The new light
   costs 9 to 10 %. Win time back before the weather adds more, without touching the look or the shadows.
-- [ ] B12. Sim tick: 7.8 ms mean at the bridge tower, two of three runs over 8 ms. Repeat the 25-second test; rounds 2 to 4 did not.
-- [ ] B13. Measure the faster graphics card (RTX 2070) too, if a headless run can be made to use it. It has never been measured.
+  **Missed:** 36 to 43 ms, as before (target 16.7). It is the number of corners the chip has to work through: 20 of 26 ms at Old Town Square, 28 of 32 ms at
+  the bridge tower. House details outside the picture are skipped now (their triangles halved, 40 fewer draw calls), which pays for the weather's own work and the
+  Christmas markets. On top come rain 1.8 ms, snow 2.3, fog 1.7, storm 1.2. What would help is fewer triangles in walls, which means a poorer look.
+- [x] B12. Sim tick: 7.8 ms mean at the bridge tower, two of three runs over 8 ms. Repeat the 25-second test; rounds 2 to 4 did not.
+  **Done:** 3.3 ms paused, 5.7 ms at 1x at the bridge tower over 25 s; 3.4 to 5.5 ms at the other five views (budget 8 ms).
+- [x] B13. Measure the faster graphics card (RTX 2070) too, if a headless run can be made to use it. It has never been measured.
+  **Done:** `npm run perf -- --gpu fast`. 13.3 ms at all six views, which is the 75 Hz limit of the display: at least 60 fps.
 
 ### Behaviour
 - [ ] B14. Parking in bus lanes, with tow truck; drink-driving at night (open since M5).

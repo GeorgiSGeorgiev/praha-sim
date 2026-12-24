@@ -3,6 +3,7 @@
 import { Collection, collectionCount } from './Collection';
 import { DisastersPanel } from './DisastersPanel';
 import { activeCount, incidents } from './incidents/store';
+import { FairsPanel } from './FairsPanel';
 import { LensPanel } from './LensPanel';
 import { registerTool, type ShellCtx } from './tools';
 
@@ -33,6 +34,15 @@ registerTool({
     const n = activeCount(incidents.value);
     return n > 0 ? String(n) : null;
   },
+});
+registerTool({
+  id: 'fairs',
+  icon: 'fairs',
+  label: 'fairs.title',
+  hotkey: '4',
+  order: 25,
+  panel: FairsPanel,
+  available: (ctx) => ctx.app.fairs().length > 0,
 });
 registerTool({
   id: 'collection',

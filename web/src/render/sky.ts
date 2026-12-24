@@ -17,6 +17,8 @@ import {
 import { dayOfYear, lightAt, lightState, linear } from './light-state';
 import { shared } from './materials';
 import { SunShadows } from './shadows';
+import { weatherLight } from './weather-light';
+import type { Air } from '../core/weather-climate';
 
 const SKY_RADIUS = 20000;
 /** The edge of the map dissolves into the sky between these distances (m). */
@@ -49,6 +51,9 @@ export class Environment {
   /** Strength of the bloom at this moment, 0 when it is off (the app runs the pass only above 0). */
   bloom = 0;
   exposure = 1;
+  /** The weather over the light, and lightning right now (0 – 1). */
+  weather: Air | null = null;
+  flash = 0;
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
 
   constructor(
@@ -69,6 +74,7 @@ export class Environment {
   /** The light for a sun position and game time; `seconds` moves the ripples on the river. */
   setSun(st: SunState, epochMs: number, seconds = 0): void {
     const L = lightAt(st.altitudeDeg, st.azimuthDeg, dayOfYear(epochMs), this.light);
+    if (this.weather) weatherLight(L, this.weather, this.flash);
     const fx = this.effects;
     const d = this.sunDir.set(st.dir[0], st.dir[1], st.dir[2]).normalize();
     this.shadows?.setSunDir(d);

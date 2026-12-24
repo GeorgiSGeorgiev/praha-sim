@@ -12,7 +12,9 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1200, height: 675 } });
 page.on('pageerror', (e) => console.error('pageerror', e.message));
-await page.goto(new URL('?debug=1&pause=1&tier=medium', process.env.BASE ?? 'http://localhost:4173/').href);
+await page.goto(
+  new URL('?debug=1&pause=1&weather=clear&tier=medium', process.env.BASE ?? 'http://localhost:4173/').href,
+);
 await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
 await page.evaluate(() => window.__praha.look(-300, 60, 700, 262, 25));
 await page.waitForTimeout(800);

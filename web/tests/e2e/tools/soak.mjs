@@ -18,7 +18,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.error('pageerror', e.message));
-await page.goto(new URL('?pause=1&tier=medium', base).href);
+await page.goto(new URL('?pause=1&weather=clear&tier=medium', base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 const stats = () =>
   page.evaluate(() => {

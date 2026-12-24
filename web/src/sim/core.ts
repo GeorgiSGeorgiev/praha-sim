@@ -156,6 +156,9 @@ export class SimCore {
         w.time = msg.time;
         w.speed = msg.speed;
         break;
+      case 'weather':
+        w.weather.set(msg.sky);
+        break;
       case 'window':
         w.window.set(msg.view);
         break;

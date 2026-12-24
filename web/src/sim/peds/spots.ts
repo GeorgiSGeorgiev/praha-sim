@@ -1,10 +1,10 @@
 // Where people walk and go: the peak density of each walkway edge (its type plus the activity spots
 // on it), the next link at a node (towards the goal, with some wander), and goal picking weighted by
 // the pull of the spots for each archetype (archetypes.ts).
-import type { PedData } from '../data/peds';
+import { SPOT, type PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
 import type { SimWorld } from '../world';
-import { pull, REACH } from './archetypes';
+import { ARCH, pull, REACH } from './archetypes';
 import type { Walkers } from './walkers';
 
 /** People per metre of walkway at the daily peak, by walkway type 0–7 (estimates). */
@@ -19,6 +19,8 @@ export class PedSpots {
   /** Spots per edge (CSR). */
   private readonly spotStart: Int32Array;
   private readonly spotList: Int32Array;
+  private readonly stops: Int32Array;
+  private readonly parks: Int32Array;
 
   constructor(
     private readonly d: PedData,
@@ -32,6 +34,9 @@ export class PedSpots {
     const fill = this.spotStart.slice(0, E);
     this.spotList = new Int32Array(S);
     for (let i = 0; i < S; i++) this.spotList[fill[d.spotEdge[i]!]!++] = i;
+    const of = (kind: number): Int32Array => this.spotList.filter((k) => d.spotKind[k] === kind);
+    this.stops = of(SPOT.stop);
+    this.parks = of(SPOT.park);
     this.dens = new Float32Array(E);
     for (let e = 0; e < E; e++) {
       const len = Math.max(L.length[2 * e]!, 1);
@@ -83,6 +88,16 @@ export class PedSpots {
     const o = P.slot[i]! * 4;
     const px = w.agents.pos[o]!;
     const pz = w.agents.pos[o + 2]!;
+    // bad weather sends some to a stop instead of all the way on foot, heat some into the shade of a park
+    const r = w.rng.next();
+    const { transit, shade } = w.weather;
+    if (r < transit + shade && a !== ARCH.jogger && a !== ARCH.police) {
+      const sp = this.nearest(w, r < transit ? this.stops : this.parks, px, pz, Math.sqrt(reach2));
+      if (sp >= 0) {
+        this.setGoal(P, i, d.spotEdge[sp]!, sp, d.spotS[sp]!);
+        return;
+      }
+    }
     let pick = -1;
     let pickW = 0;
     let total = 0;
@@ -118,12 +133,36 @@ export class PedSpots {
         }
       }
     }
-    P.goalEdge[i] = pick;
+    this.setGoal(P, i, pick, spot, spot >= 0 ? d.spotS[spot]! : w.rng.next() * L.length[2 * pick]!);
+  }
+
+  private setGoal(P: Walkers, i: number, edge: number, spot: number, s: number): void {
+    const net = this.d.net;
+    P.goalEdge[i] = edge;
     P.goalSpot[i] = spot;
-    P.goalS[i] = spot >= 0 ? d.spotS[spot]! : w.rng.next() * L.length[2 * pick]!;
-    const v = d.net.vertStart[pick]!;
-    const vEnd = d.net.vertStart[pick + 1]! - 1;
-    P.goalX[i] = (d.net.vx[v]! + d.net.vx[vEnd]!) / 2;
-    P.goalZ[i] = (d.net.vz[v]! + d.net.vz[vEnd]!) / 2;
+    P.goalS[i] = s;
+    const v = net.vertStart[edge]!;
+    const vEnd = net.vertStart[edge + 1]! - 1;
+    P.goalX[i] = (net.vx[v]! + net.vx[vEnd]!) / 2;
+    P.goalZ[i] = (net.vz[v]! + net.vz[vEnd]!) / 2;
+  }
+
+  /** One of the nearest of these spots within `reach` metres of (x, z), or -1. */
+  private nearest(w: SimWorld, spots: Int32Array, x: number, z: number, reach: number): number {
+    const { net, spotEdge } = this.d;
+    let best = -1;
+    let bestD = Infinity;
+    for (let k = 0; k < spots.length; k++) {
+      const e = spotEdge[spots[k]!]!;
+      const v = net.vertStart[e]!;
+      const d = Math.hypot(net.vx[v]! - x, net.vz[v]! - z);
+      if (d > reach || !this.dens[e]) continue;
+      const score = d * (0.6 + 0.8 * w.rng.next());
+      if (score < bestD) {
+        bestD = score;
+        best = spots[k]!;
+      }
+    }
+    return best;
   }
 }

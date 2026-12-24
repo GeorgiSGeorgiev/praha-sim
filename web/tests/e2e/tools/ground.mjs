@@ -19,7 +19,7 @@ const args =
     : ['--enable-gpu', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, args });
 const page = await (await browser.newContext({ viewport: { width: 640, height: 480 } })).newPage();
-await page.goto(new URL('?pause=1', base).href);
+await page.goto(new URL('?pause=1&weather=clear', base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 for (const a of lines) {
   const p = a.split(',').map(Number);

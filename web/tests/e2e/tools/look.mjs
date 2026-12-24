@@ -8,7 +8,7 @@ import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { contactSheet } from './sheet.mjs';
 
-const [out, json, query = '?pause=1&t=11:00&season=summer'] = process.argv.slice(2);
+const [out, json, query = '?pause=1&weather=clear&t=11:00&season=summer'] = process.argv.slice(2);
 if (!out || !json) {
   console.error(`usage: node tests/e2e/tools/look.mjs outdir '[["name",x,z,d,h,p],…]' ["?query"]`);
   process.exit(1);

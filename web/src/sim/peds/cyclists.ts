@@ -52,8 +52,9 @@ export class Cyclists {
   }
   private readonly shares: CyclingData['shares'];
 
-  setTime(month: number, h: number): void {
-    this.level = bicycleLevel(this.shares, month, h);
+  /** `weather`: the share still riding in it. */
+  setTime(month: number, h: number, weather = 1): void {
+    this.level = bicycleLevel(this.shares, month, h) * weather;
     this.perM = this.shares.pathPerM * this.level;
   }
 

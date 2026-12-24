@@ -3,9 +3,10 @@
 // (`recycle`), so steady state allocates nothing.
 
 import type { LineEdit } from '../edits/lines';
+import type { Air, Stores } from '../core/weather-climate';
 import { KIND } from './kinds';
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** Sim tick: 10 Hz of real time. Agents advance 0.1 s × agentRate(speed) per tick (core/clock.ts). */
 export const TICK_MS = 100;
@@ -94,6 +95,8 @@ export interface SimDataUrls {
   cycling?: string;
   /** Buskers, late drinkers, people without a home (pack/street_life.py). */
   streetLife?: string;
+  /** Markets and festivals (core/fairs.ts). */
+  fairs?: string;
 }
 
 /**
@@ -203,6 +206,8 @@ export interface SimView {
 export type MainToSim =
   | { t: 'init'; v: number; seed: number; budget: SimBudget; data: SimDataUrls; time: number; speed: number }
   | { t: 'clock'; time: number; speed: number }
+  /** The weather of the moment, when it changed (render/weather-view.ts). */
+  | { t: 'weather'; sky: Air & Stores }
   | { t: 'window'; view: SimView }
   /** Search or teleport: seed the target view at equilibrium before the camera arrives. */
   | { t: 'jump'; view: SimView }

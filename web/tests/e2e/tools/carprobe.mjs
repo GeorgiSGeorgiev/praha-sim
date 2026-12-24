@@ -10,7 +10,7 @@ const browser = await chromium.launch({
 });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto(`http://localhost:4173/?t=${hour.padStart(2, '0')}:00&season=summer`);
+await page.goto(`http://localhost:4173/?t=${hour.padStart(2, '0')}:00&season=summer&weather=clear`);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 const at = await page.evaluate(
   async ([place, xz]) => {

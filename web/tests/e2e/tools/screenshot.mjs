@@ -1,5 +1,5 @@
 // Dev helper: screenshots of the running app once all tiles are ready.
-// Usage (in web/): node tests/e2e/tools/screenshot.mjs <out.png> "<query, e.g. ?cam=x,y,z,heading,pitch&t=14:00&pause=1>" [...more pairs]
+// Usage (in web/): node tests/e2e/tools/screenshot.mjs <out.png> "<query, e.g. ?cam=x,y,z,heading,pitch&t=14:00&pause=1&weather=clear>" [...more pairs]
 // BASE defaults to http://localhost:5173 (npm run dev); set BASE for the preview server.
 // GPU=1 uses the real GPU; otherwise SwiftShader (like CI).
 import { chromium } from '@playwright/test';

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { praha, sharedPage, type Praha } from './shared';
 
 test.describe('view', () => {
-  const s = sharedPage('?pause=1&tier=low&t=12:00&season=summer');
+  const s = sharedPage('?pause=1&weather=clear&tier=low&t=12:00&season=summer');
 
   test('the population lens toggles and shows its legend', async () => {
     const page = s.page();
@@ -29,8 +29,25 @@ test.describe('view', () => {
     await expect(page.locator('.time')).toContainText('Jul');
     await season.selectOption('winter');
     await expect(page.locator('.time')).toContainText('Jan', { timeout: 30_000 });
+    await expect(page.locator('.time input[type=date]')).toHaveValue(/-01-/);
     // the January noon sun in Prague stays below 20°
     await expect(page.locator('.time')).toContainText(/altitude 1\d\.\d°/, { timeout: 30_000 });
+    await clock.click();
+  });
+
+  test('the weather picker wets the streets and dries them again (M7)', async () => {
+    const page = s.page();
+    const clock = page.getByRole('button', { name: /^Time and season/ });
+    await clock.click();
+    const weather = page.getByRole('combobox', { name: 'Weather' });
+    const line = page.locator('.time');
+    await expect(weather).toHaveValue('clear');
+    await weather.selectOption('rain');
+    await expect(line).toContainText('wet streets', { timeout: 60_000 });
+    // a kind the month does not have cannot be chosen (the test before set the date to winter)
+    await expect(weather.locator('option[value="heat"]')).toBeDisabled();
+    await weather.selectOption('clear');
+    await expect(line).not.toContainText('wet streets', { timeout: 60_000 });
     await clock.click();
   });
 

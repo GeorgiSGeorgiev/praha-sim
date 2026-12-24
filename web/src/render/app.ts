@@ -7,7 +7,9 @@ import { sunAt } from '../core/sun';
 import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason } from '../core/season';
-import { setTreeSeason, uTreeRadius } from './tiles/tree-look';
+import { uTreeRadius } from './tiles/tree-look';
+import { CALM, factorsOf } from '../sim/weather-effects';
+import { WeatherView } from './weather-view';
 import type { Tier } from '../core/tier';
 import { writeCam, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
@@ -23,6 +25,7 @@ import { FireCrews } from './fx/fire-crews';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
+import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
 import { WorksLayer } from './fx/works-layer';
 import { Greens } from './props/greens';
@@ -44,7 +47,7 @@ import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Bloom } from './bloom';
 import { effectsFor, Environment } from './sky';
-import { GROUND_NATURAL, paletteBytes, setGroundSeason } from './style';
+import { GROUND_NATURAL, paletteBytes } from './style';
 import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
@@ -174,8 +177,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);
+  const weather = new WeatherView(scene, tier.name, env, url.weather, clock.time);
+  for (const o of weather.objects()) void renderer.compileAsync(o, rig.camera, scene);
+  const going = { ...CALM };
+  weather.tell = (sky) => {
+    agents.setWeather(sky);
+    fairsLayer.setOutdoors(factorsOf(sky, going).tourists);
+  };
   env.setSun(sun, clock.time);
-  setTreeSeason(clock.season);
 
   let urlTimer = 0;
   function scheduleUrl(): void {
@@ -229,8 +238,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
         return editorNow;
       })
     : Promise.resolve(null);
-  let snow = url.snow;
-  setGroundSeason(clock.season, snow && clock.season === 'winter');
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
   let disposed = false;
@@ -279,6 +286,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const puddleLayer = new PuddleLayer(scene, tiles);
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
+  const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
@@ -305,17 +313,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let litTime = NaN;
   let lightDirty = true;
 
-  /** Season of trees and ground, snow (every 30 game seconds, and at once on a change). */
+  /** The month and the light (every 30 game seconds, and at once on a change). */
   let month = 1;
   function updateSun(): void {
     month = clock.date.getMonth() + 1;
     lightDirty = true;
     updateLight(performance.now());
-    setTreeSeason(clock.season);
-    const snowy = snow && clock.season === 'winter';
-    shared.uSnow.value = snowy ? 1 : 0;
-    // ground greens and the far canopy follow the season (and snow); the palette is rebuilt only on a change
-    if (setGroundSeason(clock.season, snowy)) interaction.setLens(interaction.lens());
     lastSunUpdate = clock.time;
   }
 
@@ -328,8 +331,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     last = now;
     clock.tick(dt * 1000);
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
-    updateLight(now);
     rig.update(dt);
+    if (weather.update(clock.time, dt, rig.camera, canvas.height)) lightDirty = true;
+    updateLight(now);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
@@ -352,6 +356,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
+    fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
     landmarks?.update(rig.camera.position);
@@ -449,18 +454,20 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       lightDirty = true;
     },
     light: () => env.light,
-    setSnow: (on) => {
-      snow = on;
-      updateSun();
+    weather: weather.now,
+    setWeather: (c) => {
+      weather.choice = c;
     },
-    get snow() {
-      return snow;
-    },
+    fairs: () => fairsLayer.fairs,
+    fairStats: () => fairsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
     eye: (x, z, eyeH, h, p, base) =>
       rig.eye(x, z, eyeH, h, p, base ?? standHeight(scene, x, z, tiles.heightAt(x, z))),
-    setReducedMotion: (on) => rig.setReducedMotion(on),
+    setReducedMotion: (on) => {
+      rig.setReducedMotion(on);
+      weather.reducedMotion = on;
+    },
     stats: () => ({
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
@@ -490,6 +497,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       puddleLayer.dispose();
       worksLayer.dispose();
       crowdLayer.dispose();
+      fairsLayer.dispose();
       powerLayer.dispose();
       crossings.dispose();
       greens.dispose();
@@ -507,6 +515,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
       bloom.dispose();
+      weather.dispose();
       trafficLens.dispose();
       pathLens.dispose();
       renderer.dispose();

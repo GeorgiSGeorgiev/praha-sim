@@ -8,6 +8,7 @@ import type { Waiting } from './waiting';
 import type { CrossingSignals } from './crossing-signals';
 import type { PedSpots } from './spots';
 import type { Cyclists } from './cyclists';
+import type { FairCrowds } from './fair-crowds';
 import type { StreetLife } from './street-life';
 import { ARCH } from './archetypes';
 
@@ -40,6 +41,8 @@ export abstract class PedState {
   spots: PedSpots | null = null;
   /** People on bicycles (cyclists.ts; null until cycling.json is loaded). */
   bikes: Cyclists | null = null;
+  /** The markets and festivals (fair-crowds.ts; null until fairs.json is loaded). */
+  fairs: FairCrowds | null = null;
   /** Buskers, late drinkers, people without a home (street-life.ts; null until streetLife.json is loaded). */
   life: StreetLife | null = null;
   /** People per edge now (both directions). */

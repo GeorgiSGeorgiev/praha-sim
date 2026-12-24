@@ -42,7 +42,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
 page.on('pageerror', (e) => console.error('pageerror', e.message));
-const url = new URL('?pause=1&t=11:00&season=summer', base).href;
+const url = new URL('?pause=1&weather=clear&t=11:00&season=summer', base).href;
 await page.goto(url);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 // markers set: mark every hidden place as found (so its marker is drawn), then reload

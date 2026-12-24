@@ -2,7 +2,7 @@
 //   [--only id,id] [--base http://localhost:4173/] [--query k=v&k=v] [--json out.json]
 // Needs a preview of the current build (npx vite preview --port 4173). Prints one row per viewpoint:
 // tick mean (EMA) and max, agents, and each system's smoothed ms (sim/core.ts sysMs). Speed 0 is what
-// `npm run perf` measures (?pause=1); speed 1 is play at 1×.
+// `npm run perf` measures (?pause=1&weather=clear); speed 1 is play at 1×.
 import { chromium } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -28,7 +28,7 @@ const browser = await chromium.launch({
 });
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-const sp = speed === '0' ? 'pause=1' : `speed=${speed}`;
+const sp = speed === '0' ? 'pause=1&weather=clear' : `speed=${speed}`;
 await page.goto(`${base}?tier=medium&${sp}${query ? `&${query}` : ''}`);
 await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
 const rows = [];

@@ -11,6 +11,8 @@ import {
 import { FADE_NOISE_GLSL } from './fade';
 import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, RIVER_GLINT, STREET_GLINT } from './air';
 import { SOFT_SHADOW } from './light-config';
+import { WEATHER_GLSL, WET_MIRROR } from './weather-look';
+import { WET } from './weather-config';
 import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL, VIVID, VIVID_GLSL } from './light';
 
 export const RECORD_WIDTH = 256; // texels per row of a building record texture
@@ -291,7 +293,10 @@ if (uNight > 0.0 && uLens < 0.5 && vKind != 1.0 && vKind != 3.0) {
   facadeGlow += lampWall(diffuseColor.rgb, vUV.y, (lampRole == 1.0 || vKind > 3.5 ? 1.0 : 0.3) * uNight * vPower);
 }
 if (vDmg > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.010, 0.009), 0.8); facadeGlow *= 0.0; }
-if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, vUp, uSnow);`,
+if (uLens < 0.5) {
+  diffuseColor.rgb *= 1.0 - uAir[12].x * (vUp > 0.25 ? ${WET.roofs.toFixed(2)} : ${WET.walls.toFixed(2)});
+  if (uSnow > 0.0) diffuseColor.rgb = snowCover(diffuseColor.rgb, vUp, uSnow);
+}`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -299,7 +304,7 @@ if (uSnow > 0.0 && uLens < 0.5) diffuseColor.rgb = snowCover(diffuseColor.rgb, v
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v7' : 'praha-building-v12');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v8' : 'praha-building-v13');
   return m;
 }
 
@@ -340,10 +345,25 @@ export function lineMaterial(ground: boolean, cut = ground): THREE.MeshLambertMa
       '#include <color_vertex>\nvColor.rgb = pow(vColor.rgb, vec3(2.2));',
     );
     lampLit(s, 'diffuseColor.rgb');
-    if (ground)
-      s.fragmentShader = s.fragmentShader.replace(
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vLineUp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLineUp = normalize(objectNormal).y;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLineUp;')
+      .replace(
+        '#include <lights_lambert_pars_fragment>',
+        `#include <lights_lambert_pars_fragment>\n${WEATHER_GLSL}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+if (uAir[12].x + uAir[12].z + uAir[13].x + uAir[13].y > 0.0)
+  // (carriageways and track beds are dark, pavements and walls light)
+  diffuseColor.rgb = wGround(diffuseColor.rgb, vLampP, vLineUp, 0.0, 1.0 - smoothstep(0.12, 0.28, diffuseColor.g));`,
+      )
+      .replace(
         '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>\n${STREET_GLINT}`,
+        `#include <lights_fragment_end>\n${ground ? STREET_GLINT : ''}\n${WET_MIRROR}`,
       );
     if (!cut) return;
     // cut open over the ramps into car parks, like the terrain (tiles/garage-ramps.ts)
@@ -362,7 +382,7 @@ export function lineMaterial(ground: boolean, cut = ground): THREE.MeshLambertMa
       );
   };
   m.customProgramCacheKey = () =>
-    ground ? 'praha-line-ground-v4' : cut ? 'praha-line-cut' : 'praha-line-v2';
+    ground ? 'praha-line-ground-v5' : cut ? 'praha-line-cut-v2' : 'praha-line-v3';
   return m;
 }
 
@@ -392,7 +412,7 @@ export function wallMaterial(): THREE.MeshLambertMaterial {
 if (${FADE_NOISE_GLSL} >= 1.0 - smoothstep(uWallBand.x, uWallBand.y, vWallDist)) discard;`,
       );
   };
-  m.customProgramCacheKey = () => 'praha-wall-v3';
+  m.customProgramCacheKey = () => 'praha-wall-v4';
   return m;
 }
 

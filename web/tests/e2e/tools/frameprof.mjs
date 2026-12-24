@@ -41,7 +41,7 @@ const browser = await chromium.launch({
 });
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto(`${base}?tier=medium&pause=1&debug=1${query ? `&${query}` : ''}`);
+await page.goto(`${base}?tier=medium&pause=1&weather=clear&debug=1${query ? `&${query}` : ''}`);
 await page.waitForFunction(() => window.__praha?.ready?.() && window.__praha.sim().ready, null, {
   timeout: 180_000,
 });

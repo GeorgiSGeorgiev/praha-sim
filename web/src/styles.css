@@ -397,6 +397,9 @@ button.link {
   font-size: 0.9em;
 }
 
+.collection-list button.link {
+  text-align: start;
+}
 .collection-list li {
   padding: 2px 0;
 }

@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
 import { pragueDate } from '../core/sun-moments';
 import { pragueParts, REAL_TIME, SPEEDS, type Speed } from '../core/clock';
 import { SEASONS, type Season } from '../core/season';
+import { possible, WEATHER_KINDS, type WeatherChoice } from '../core/weather-climate';
 import type { AppHandle } from '../render/app';
+import { useTick } from './use-tick';
+import { WeatherLine } from './WeatherLine';
 
 /** The game date; the time of day stays. */
 export function DateInput({ app }: { app: AppHandle }) {
+  useTick();
   const p = pragueParts(app.clock.time);
   const two = (n: number) => String(n).padStart(2, '0');
   return (
@@ -26,11 +30,7 @@ export function DateInput({ app }: { app: AppHandle }) {
 
 /** Prague time, sun position, time-of-day slider and season (the clock popover of the top bar). */
 export function TimeControl({ app }: { app: AppHandle }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((n) => n + 1), 500);
-    return () => window.clearInterval(id);
-  }, []);
+  const now = useTick();
   const locale = lang.value === 'cs' ? 'cs-CZ' : 'en-GB';
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: 'Europe/Prague',
@@ -42,6 +42,7 @@ export function TimeControl({ app }: { app: AppHandle }) {
   }).format(app.clock.date);
   const sun = app.sun();
   const hours = app.clock.hours;
+  const month = pragueParts(app.clock.time).month;
   return (
     <div class="time">
       <div>
@@ -66,7 +67,7 @@ export function TimeControl({ app }: { app: AppHandle }) {
           value={app.clock.season}
           onChange={(e) => {
             app.setSeason((e.currentTarget as HTMLSelectElement).value as Season);
-            setTick((n) => n + 1);
+            now();
           }}
         >
           {SEASONS.map((s) => (
@@ -76,18 +77,23 @@ export function TimeControl({ app }: { app: AppHandle }) {
           ))}
         </select>
       </label>{' '}
-      <label class="small snow">
-        <input
-          type="checkbox"
-          checked={app.snow}
-          disabled={app.clock.season !== 'winter'}
+      <label class="small weather">
+        <span class="label">{t('weather.title')}</span>{' '}
+        <select
+          value={possible(app.weather.choice, month) ? app.weather.choice : 'auto'}
           onChange={(e) => {
-            app.setSnow((e.currentTarget as HTMLInputElement).checked);
-            setTick((n) => n + 1);
+            app.setWeather((e.currentTarget as HTMLSelectElement).value as WeatherChoice);
+            now();
           }}
-        />{' '}
-        {t('time.snow')}
+        >
+          {(['auto', ...WEATHER_KINDS] as WeatherChoice[]).map((k) => (
+            <option key={k} value={k} disabled={!possible(k, month)}>
+              {t(`weather.${k}` as I18nKey)}
+            </option>
+          ))}
+        </select>
       </label>
+      <WeatherLine app={app} />
       <div class="small">
         <span class="label">{t('hud.sun')}</span> {t('hud.altitude')} {sun.altitudeDeg.toFixed(1)}° ·{' '}
         {t('hud.azimuth')} {sun.azimuthDeg.toFixed(0)}°

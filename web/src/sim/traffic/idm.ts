@@ -1,5 +1,6 @@
 // Intelligent Driver Model (Treiber, Hennecke & Helbing 2000): car-following acceleration.
-// Parameters are typical urban values (estimates, not calibrated per vehicle class yet).
+// Parameters are typical urban values (estimates, not calibrated per vehicle class yet); the weather sets
+// `speed`, T and b (weather-effects.ts).
 
 export const IDM = {
   /** max acceleration (m/s²) */
@@ -12,6 +13,8 @@ export const IDM = {
   s0: 2.0,
   /** hard braking limit (m/s²) */
   bMax: 8.0,
+  /** share of the free speed driven in this weather (1 on a dry road) */
+  speed: 1,
 };
 
 /**

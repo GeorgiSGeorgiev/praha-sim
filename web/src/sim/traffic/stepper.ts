@@ -300,8 +300,8 @@ export class Stepper {
       }
       V.why[i] = why;
       V.whySlot[i] = ws;
-      let v0 = Math.min(L.speed[l]!, TOP_SPEED[V.kind[i]!]!) * V.v0f[i]!;
-      if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V);
+      let v0 = Math.min(L.speed[l]!, TOP_SPEED[V.kind[i]!]!) * V.v0f[i]! * IDM.speed;
+      if (V.blue[i]) v0 = Math.min(L.speed[l]! * BLUE_V0F, BLUE_MAX_V) * IDM.speed;
       else if (V.esc[i]) v0 = Math.min(v0, ESCAPE_V);
       // making way for one: slow to a crawl (gently: no harder than about 1.3 m/s²)
       else if (

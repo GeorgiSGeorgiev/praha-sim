@@ -128,7 +128,7 @@ const browser = await chromium.launch({
 });
 const page = await (await browser.newContext({ viewport: { width: 960, height: 720 } })).newPage();
 page.on('pageerror', (e) => console.error('pageerror', e.message));
-await page.goto(new URL('?pause=1&t=11:00&season=summer', base).href);
+await page.goto(new URL('?pause=1&weather=clear&t=11:00&season=summer', base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
 const pairs = [];

@@ -10,8 +10,15 @@ import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { contactSheet } from './sheet.mjs';
 
-const [out, xs, zs, kindsArg, countArg = '6', distArg = '25', query = '?t=11:00&season=summer'] =
-  process.argv.slice(2);
+const [
+  out,
+  xs,
+  zs,
+  kindsArg,
+  countArg = '6',
+  distArg = '25',
+  query = '?t=11:00&season=summer&weather=clear',
+] = process.argv.slice(2);
 if (!out || !kindsArg) {
   console.error('usage: node tests/e2e/tools/agents.mjs outdir x z "1,12,20" [count] [dist] ["?query"]');
   process.exit(1);

@@ -13,6 +13,7 @@ import type { Buildings } from './buildings';
 import type { CyclingData } from './data/cycling';
 import type { StreetLifeData } from './data/street-life';
 import type { Signals } from './traffic/signals';
+import { SimWeather } from './weather-effects';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
 export interface SimWorld {
@@ -33,6 +34,8 @@ export interface SimWorld {
   readonly events: EventBoard;
   /** The river's discharge and what it floods (flood-state.ts). */
   readonly flood: FloodState;
+  /** The weather's factors on people and traffic (weather-effects.ts). */
+  readonly weather: SimWeather;
   /** The buildings as bodies (set by the fire system once its data is loaded). */
   buildings: Buildings | null;
   /** Junction signals (set by the traffic system once its network is loaded; trams obey them too). */
@@ -87,6 +90,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     keepClear: new KeepClear(),
     events: new EventBoard(),
     flood: new FloodState(),
+    weather: new SimWeather(),
     buildings: null,
     signals: null,
     nearestRoad: null,

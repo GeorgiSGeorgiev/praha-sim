@@ -96,12 +96,13 @@ export class TwoWheelMix {
 
   constructor(private readonly data: CyclingData) {}
 
-  setTime(month: number, h: number): void {
+  /** `weather`: the share still riding in it. */
+  setTime(month: number, h: number, weather = 1): void {
     const s = this.data.shares;
-    const m = s.motorcycle * (s.motorcycleMonth[month - 1] ?? 1);
+    const m = s.motorcycle * (s.motorcycleMonth[month - 1] ?? 1) * weather;
     this.moped = m * s.moped;
     this.motorcycle = m - this.moped;
-    const b = s.bicycle * bicycleLevel(s, month, h);
+    const b = s.bicycle * bicycleLevel(s, month, h) * weather;
     this.escooter = b * s.escooter;
     this.bicycle = b - this.escooter;
     this.laneFactor = s.laneFactor;

@@ -38,6 +38,7 @@ export interface DataIndex {
     cycling?: string;
     streetLife?: string;
     greens?: string;
+    fairs?: string;
     passages?: string;
   };
   attribution: string[];

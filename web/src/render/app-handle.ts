@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import type { GameClock, Speed } from '../core/clock';
 import type { SunState } from '../core/sun';
+import type { Fair } from '../core/fairs';
 import type { Season } from '../core/season';
 import type { CamState } from '../core/url-state';
 import type { Effects } from './sky';
@@ -13,6 +14,8 @@ import type { Interaction } from './interaction';
 import type { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import type { TileManager, TileStats } from './tiles/tile-manager';
+import type { WeatherNow } from '../core/weather';
+import type { WeatherChoice } from '../core/weather-climate';
 import type { TileView } from './tiles/tile-view';
 import type { EditStore } from '../edits/store';
 import type { PaintingLayer } from './art/paintings';
@@ -49,9 +52,13 @@ export interface AppHandle {
   setEffect(name: EffectName, on: boolean): void;
   /** The light of this moment (debug panel). */
   light(): Readonly<LightState>;
-  /** Snow cover on/off; it shows only in winter. */
-  setSnow(on: boolean): void;
-  readonly snow: boolean;
+  /** The weather right now, and the choice of another ('auto': the date's own). */
+  readonly weather: Readonly<WeatherNow>;
+  setWeather(c: WeatherChoice): void;
+  /** Markets and festivals of the year (empty until loaded). */
+  fairs(): readonly Fair[];
+  /** What of them is drawn now (tests). */
+  fairStats(): Record<string, number>;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   /**

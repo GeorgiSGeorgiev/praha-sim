@@ -33,7 +33,7 @@ function risk(V: Vehicles, i: number): number {
 export class Accidents {
   /** Per vehicle-km, by road surface: dry, wet, icy. */
   readonly rate = new Float64Array([DEFAULT_RATE, 1.8 * DEFAULT_RATE, 3 * DEFAULT_RATE]);
-  /** Road surface: 0 dry, 1 wet, 2 icy (weather is a placeholder until M7). */
+  /** Road surface: 0 dry, 1 wet, 2 icy (the weather's, weather-effects.ts surfaceOf). */
   surface = 0;
   crashes = 0;
   rearEnds = 0;
@@ -58,6 +58,7 @@ export class Accidents {
   /** Accumulates the window's vehicle-km this tick and opens a crash when one is due. */
   tick(w: SimWorld, V: Vehicles, L: Links, win: TrafficWindow, scenes: Scenes, t: number, dt: number): void {
     if (dt <= 0) return;
+    this.surface = w.weather.surface;
     this.impacts.tick(w, V, L, dt, (p) => this.crashed(w, V, win, scenes, t, p));
     for (let k = this.asked.length - 1; k >= 0; k--) {
       const a = this.asked[k]!;
@@ -67,7 +68,7 @@ export class Accidents {
     let m = 0;
     for (let i = 0; i < V.n; i++) if (V.alive[i] && V.hold[i] === Infinity) m += risk(V, i);
     const gameX = (GAME_SECONDS_PER_REAL_SECOND * w.speed) / agentRate(w.speed);
-    this.due += ((m * dt) / 1000) * this.rate[this.surface]! * gameX;
+    this.due += ((m * dt) / 1000) * this.rate[this.surface]! * w.weather.crash * gameX;
     if (Number.isNaN(this.at)) this.at = -Math.log(1 - this.rng.next());
     if (this.due < this.at) return;
     let open = 0;

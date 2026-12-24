@@ -4,7 +4,7 @@ import { sharedPage } from './shared';
 // M3 content: curated places from content.json.gz, found through search and shown in the info panel.
 // On CI (SwiftShader) the camera settles slowly, so discovery can take tens of seconds: 60 s waits.
 test.describe('content', () => {
-  const s = sharedPage('?pause=1&tier=low&t=12:00');
+  const s = sharedPage('?pause=1&weather=clear&tier=low&t=12:00');
 
   const searchFor = async (text: string, first: string) => {
     const page = s.page();

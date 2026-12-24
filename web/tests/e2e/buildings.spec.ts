@@ -10,7 +10,7 @@ async function openFold(page: Page, name: RegExp): Promise<void> {
 }
 
 test.describe('buildings', () => {
-  const s = sharedPage('?pause=1&tier=low&cam=-328,330,417,35,32');
+  const s = sharedPage('?pause=1&weather=clear&tier=low&cam=-328,330,417,35,32');
 
   test('the info panel opens on a building, with estimates marked', async () => {
     const page = s.page();

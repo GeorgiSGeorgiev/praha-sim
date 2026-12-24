@@ -1,5 +1,6 @@
 // Main-thread side of the simulation worker: sends the clock and the camera window at 10 Hz,
 // receives snapshots, and interpolates every slot between the last two of them per frame.
+import type { Air, Stores } from '../../core/weather-climate';
 import {
   FLAG_DRAPE,
   FLAG_JUMP,
@@ -133,6 +134,11 @@ export class SimClient {
   /** Clock change (time slider, speed buttons): sent at once. */
   clock(time: number, speed: number): void {
     this.post({ t: 'clock', time, speed });
+  }
+
+  /** The weather changed. */
+  weather(sky: Air & Stores): void {
+    this.post({ t: 'weather', sky });
   }
 
   /** Ask a system for plain data (tests, tools). */

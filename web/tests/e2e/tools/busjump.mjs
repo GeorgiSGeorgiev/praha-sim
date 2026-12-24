@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   args: ['--enable-gpu', '--ignore-gpu-blocklist'],
 });
 const page = await (await browser.newContext({ viewport: { width: 412, height: 915 } })).newPage();
-await page.goto(`http://localhost:4173/?t=08:00&season=summer`);
+await page.goto(`http://localhost:4173/?t=08:00&season=summer&weather=clear`);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 const at = await page.evaluate(async (place) => {
   const a = window.__praha;

@@ -12,7 +12,7 @@ const browser = await chromium.launch({
 });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto('http://localhost:4173/?t=08:15&season=summer');
+await page.goto('http://localhost:4173/?t=08:15&season=summer&weather=clear');
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.evaluate(([x, z]) => window.__praha.look(x, z, 160, 20, 55), [X, Z]);
 await page.getByRole('button', { name: speedBtn, exact: true }).click();

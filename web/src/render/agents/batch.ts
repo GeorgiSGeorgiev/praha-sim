@@ -70,10 +70,18 @@ float part = aPart;
 float pose = aPose.x;
 bool leg = part > 0.5 && part < 2.5;
 bool arm = part > 2.5 && part < 4.5;
+// under an umbrella (umbrellas.ts) the right hand holds it before the chest
+bool holds = pose < 1.5 && aPose.z > 1.5 && part > 3.5 && part < 4.5;
+if (holds) {
+  float d = max(0.81 - transformed.y, 0.0);
+  transformed.x += d * 1.3;
+  transformed.y += d * 0.55;
+  transformed.z -= d * 0.7;
+}
 if (pose < 0.5) {
   float sw = sin(uTime * aPose.w + aPose.y);
   if (leg) transformed.x += sw * (part < 1.5 ? 1.0 : -1.0) * (0.477 - transformed.y) * 0.9;
-  if (arm) transformed.x -= sw * (part < 3.5 ? 1.0 : -1.0) * (0.81 - transformed.y) * 0.8;
+  if (arm && !holds) transformed.x -= sw * (part < 3.5 ? 1.0 : -1.0) * (0.81 - transformed.y) * 0.8;
 } else if (pose > 1.5 && pose < 2.5) {
   // sitting: thighs forward at seat height, the body lowered
   if (leg) {
@@ -210,7 +218,7 @@ if (pose < 0.5) {
   }
 }
 // (aPose.z beside a two-wheeler is its kind) after a drink: a slow lean from side to side while walking
-if (pose < 1.5 && aPose.z > 0.5) {
+if (pose < 1.5 && aPose.z > 0.5 && aPose.z < 1.5) {
   float lean = 0.13 * sin(uTime * 1.1 + aPose.y) + 0.05 * sin(uTime * 0.43 + aPose.y * 3.0);
   transformed.z += lean * transformed.y * transformed.y;
   transformed.x += 0.12 * transformed.y * transformed.y;

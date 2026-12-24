@@ -360,7 +360,7 @@ export class TrafficWindow {
       if (this.transitNear(w, l, this.pt)) continue;
       // no faster than it could stop for a standing vehicle just past the link's end
       const v = Math.min(
-        equilibriumSpeed(spacing, vlen, L.speed[l]!),
+        equilibriumSpeed(spacing, vlen, L.speed[l]! * IDM.speed),
         Math.sqrt(2 * IDM.b * (len - s - IDM.s0)),
         TOP_SPEED[kind]!,
       );

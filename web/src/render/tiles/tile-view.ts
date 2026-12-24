@@ -10,7 +10,8 @@ import {
   TEXELS_PER_BUILDING,
   waterMaterial,
 } from '../materials';
-import { roofColor, wallColor, WATER_MESH_CLASS } from '../style';
+import { CANOPY_CLASS, isGreenClass, roofColor, wallColor, WATER_MESH_CLASS } from '../style';
+import { GROUND_CODE } from '../weather-look';
 
 const VINE_CLASS = 32; // OSM landuse=vineyard (pack/ground.py)
 import { FACADE_BYTES, type TileLines } from '../../data/tile';
@@ -29,6 +30,16 @@ const TILE = 1000;
 const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
 const wallSolid = wallMaterial();
+/** What each land-use class is to the seasons and the weather (alpha of the baked ground). */
+const CODE = Uint8Array.from({ length: 256 }, (_, c) =>
+  c === WATER_MESH_CLASS
+    ? GROUND_CODE.water
+    : c === CANOPY_CLASS
+      ? GROUND_CODE.canopy
+      : isGreenClass(c)
+        ? GROUND_CODE.green
+        : GROUND_CODE.paved,
+);
 const water = waterMaterial();
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
@@ -306,7 +317,7 @@ export class TileView {
       out[o + 1] = pal[c + 1]! * row;
       out[o + 2] = pal[c + 2]! * row;
       // under a drawn water piece the terrain is see-through (alphaTest), so it ends at the bank
-      out[o + 3] = cls[i] === WATER_MESH_CLASS ? 0 : 255;
+      out[o + 3] = CODE[cls[i]!]!;
     }
     this.ground.needsUpdate = true;
   }

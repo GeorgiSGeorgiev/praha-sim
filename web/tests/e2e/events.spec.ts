@@ -4,7 +4,7 @@ import { sharedPage } from './shared';
 // M6 event e2e (docs/m6-plan.md Parts 5-6), apart from sim.spec.ts so that CI runs it as its own job:
 // the flood slider closes riverside roads and metro stations, and the event menu works by keyboard.
 // (The fire milestone e2e stays in sim.spec.ts.) One shared page, the clock paused at 08:00.
-const { page } = sharedPage('?tier=low&pause=1&t=08:00', { width: 800, height: 500 });
+const { page } = sharedPage('?tier=low&pause=1&weather=clear&t=08:00', { width: 800, height: 500 });
 
 test('a flood: Q100 closes riverside roads and metro stations, the barriers keep them open (M6)', async () => {
   test.setTimeout(300_000);

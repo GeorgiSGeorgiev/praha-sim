@@ -57,6 +57,8 @@ async function start(): Promise<void> {
     ready: () => app.isReady(),
     idle: () => app.tiles.idle,
     stats: () => app.stats(),
+    fairStats: () => app.fairStats(),
+    time: () => app.clock.time,
     state: () => app.state(),
     tier: tier.name,
     find: async (name: string, kind?: number) => {

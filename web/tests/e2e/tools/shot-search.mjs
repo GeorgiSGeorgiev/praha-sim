@@ -4,7 +4,8 @@
 // BASE defaults to http://localhost:4173 (preview). GPU=1 uses the real GPU; otherwise SwiftShader.
 import { chromium } from '@playwright/test';
 
-const [out, text, query = '?pause=1&t=11:00&season=summer', lang = 'en'] = process.argv.slice(2);
+const [out, text, query = '?pause=1&weather=clear&t=11:00&season=summer', lang = 'en'] =
+  process.argv.slice(2);
 if (!out || !text) {
   console.error('usage: node tests/e2e/tools/shot-search.mjs out.png "search text" ["?query"] [lang]');
   process.exit(1);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
-import { uSeason } from '../tiles/tree-look';
+import { LEAF_GLSL, uLeafDay } from '../weather-look';
 
 export const GREEN = { vine: 0, hedge: 1, flowers: 2, post: 3 } as const;
 /** They dissolve between these distances (m). */
@@ -74,7 +74,7 @@ attribute vec2 aKind; // GREEN, lift of the foot
 varying vec3 vGp;
 varying float vGk;
 varying float vUpY;
-uniform float uSeasonG;
+${LEAF_GLSL}
 `;
 /** The bar's own frame (shared by the colour and the shadow pass). */
 const BAR_FRAME = /* glsl */ `
@@ -95,7 +95,7 @@ const BAR_SHAPE = /* glsl */ `
     vec2 vid = floor(aSeg.xy * 10.0 + 0.5);
     float n1 = fract(sin(dot(vid, vec2(12.9898, 78.233))) * 43758.5453);
     float n2 = fract(sin(dot(vid, vec2(39.346, 11.135))) * 24634.6345);
-    float bare = uSeasonG < 0.5 ? 0.2 : 1.0;
+    float bare = mix(0.2, 1.0, leafYear(n1).x);
     float mid = sin(3.1416 * clamp(position.x, 0.04, 0.96));
     float girth = (0.55 + 0.6 * sin(3.1416 * clamp(0.18 + 0.72 * up, 0.0, 1.0))) * (0.8 + 0.4 * n2) * bare;
     gq = mix(aSeg.xy, aSeg.zw, 0.5 + (position.x - 0.5) * girth * 0.95);
@@ -103,7 +103,7 @@ const BAR_SHAPE = /* glsl */ `
     h *= (0.72 + 0.4 * n1) * (0.55 + 0.45 * mid);
   } else if (aKind.x > 1.5 && aKind.x < 2.5) {
     across *= 0.95 + 0.12 * sin(gq.x * 3.0 + gq.y * 4.0);
-    h *= uSeasonG < 0.5 ? 0.25 : 1.0;
+    h *= mix(0.25, 1.0, leafYear(0.5).x);
   }
   gq += vec2(-gd.y, gd.x) * across * w;
   transformed = vec3(gq.x, mix(aBar.x, aBar.y, position.x) + aKind.y + up * h, gq.y);
@@ -123,23 +123,22 @@ const BAR_COLOR = /* glsl */ `
   float n = fract(sin(dot(floor(vGp.xz * 3.0), vec2(127.1, 311.7))) * 43758.5453);
   float m = fract(sin(dot(floor(vGp.xz * 7.0) + floor(vGp.y * 6.0), vec2(269.5, 183.3))) * 43758.5453);
   vec3 c;
+  vec4 year = leafYear(n);
   if (vGk < 0.5) {
-    c = uSeasonG < 0.5 ? vec3(0.16, 0.11, 0.075)
-      : uSeasonG < 1.5 ? vec3(0.27, 0.42, 0.09)
-      : uSeasonG < 2.5 ? vec3(0.17, 0.32, 0.075)
-      : mix(vec3(0.5, 0.4, 0.07), vec3(0.45, 0.17, 0.05), step(0.6, n));
+    c = mix(vec3(0.17, 0.32, 0.075), vec3(0.27, 0.42, 0.09), year.y);
+    c = mix(c, mix(vec3(0.5, 0.4, 0.07), vec3(0.45, 0.17, 0.05), step(0.6, n)), year.z);
+    c = mix(vec3(0.16, 0.11, 0.075), c, year.x);
     c *= (0.72 + 0.5 * m) * (0.7 + 0.45 * vUpY);
   } else if (vGk < 1.5) {
     c = vec3(0.075, 0.17, 0.045) * (0.85 + 0.35 * m) * (0.75 + 0.35 * vUpY);
   } else if (vGk < 2.5) {
-    if (uSeasonG < 0.5) c = vec3(0.13, 0.095, 0.06);
-    else {
-      vec3 leaf = vec3(0.12, 0.25, 0.06);
-      vec3 bloom = uSeasonG < 1.5 ? (n < 0.4 ? vec3(0.78, 0.09, 0.05) : n < 0.75 ? vec3(0.92, 0.66, 0.07) : vec3(0.85, 0.8, 0.72))
-        : uSeasonG < 2.5 ? (n < 0.4 ? vec3(0.72, 0.13, 0.2) : n < 0.7 ? vec3(0.86, 0.45, 0.08) : vec3(0.5, 0.25, 0.55))
-        : (n < 0.5 ? vec3(0.62, 0.32, 0.07) : vec3(0.4, 0.12, 0.12));
-      c = mix(leaf, bloom, step(0.35, m) * smoothstep(0.3, 0.8, vUpY));
-    }
+    // spring bulbs, summer flowers, autumn asters; earth and mulch in winter
+    vec3 spring = n < 0.4 ? vec3(0.78, 0.09, 0.05) : n < 0.75 ? vec3(0.92, 0.66, 0.07) : vec3(0.85, 0.8, 0.72);
+    vec3 summer = n < 0.4 ? vec3(0.72, 0.13, 0.2) : n < 0.7 ? vec3(0.86, 0.45, 0.08) : vec3(0.5, 0.25, 0.55);
+    vec3 autumn = n < 0.5 ? vec3(0.62, 0.32, 0.07) : vec3(0.4, 0.12, 0.12);
+    vec3 bloom = mix(mix(summer, spring, year.y), autumn, year.z);
+    c = mix(vec3(0.12, 0.25, 0.06), bloom, step(0.35, m) * smoothstep(0.3, 0.8, vUpY));
+    c = mix(vec3(0.13, 0.095, 0.06), c, year.x);
   } else c = vec3(0.22, 0.17, 0.12);
   c = mix(c, vec3(0.8, 0.82, 0.86), uSnowG * smoothstep(0.75, 1.0, vUpY) * 0.7);
   diffuseColor.rgb = c;
@@ -149,7 +148,7 @@ const BAR_COLOR = /* glsl */ `
 export function barMaterial(): { look: THREE.Material; depth: THREE.Material } {
   const look = new THREE.MeshLambertMaterial();
   look.onBeforeCompile = (s) => {
-    s.uniforms.uSeasonG = uSeason;
+    s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uSnowG = shared.uSnow;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${BAR_DECL}`)
@@ -162,20 +161,20 @@ vec3 objectNormal = vec3(gd.x * normal.x - gd.y * normal.z, normal.y, gd.y * nor
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vGp;\nvarying float vGk;\nvarying float vUpY;\nuniform float uSeasonG;\nuniform float uSnowG;',
+        `#include <common>\nvarying vec3 vGp;\nvarying float vGk;\nvarying float vUpY;\n${LEAF_GLSL}\nuniform float uSnowG;`,
       )
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE_OUT}`)
       .replace('#include <map_fragment>', BAR_COLOR);
   };
-  look.customProgramCacheKey = () => 'greens-bar';
+  look.customProgramCacheKey = () => 'greens-bar-v2';
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = (s) => {
-    s.uniforms.uSeasonG = uSeason;
+    s.uniforms.uLeafDay = uLeafDay;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${BAR_DECL}`)
       .replace('#include <begin_vertex>', `vec3 transformed;\n${BAR_FRAME}${BAR_SHAPE}`);
   };
-  depth.customProgramCacheKey = () => 'greens-bar-depth';
+  depth.customProgramCacheKey = () => 'greens-bar-depth-v2';
   return { look, depth };
 }
 

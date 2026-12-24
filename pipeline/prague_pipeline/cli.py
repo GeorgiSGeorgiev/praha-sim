@@ -120,6 +120,12 @@ def _cmd_net_audit(args: argparse.Namespace) -> int:
     return run(_ctx(args), args.top)
 
 
+def _cmd_fairs(args: argparse.Namespace) -> int:
+    from .pack.fairs import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_course(args: argparse.Namespace) -> int:
     from .pack.sim_events import report_course
 
@@ -298,6 +304,11 @@ def main(argv: list[str] | None = None) -> int:
     co = sub.add_parser("course", help="the marathon's course: crossings, houses in the way, narrow places")
     co.add_argument("--area", choices=areas, default="pilot")
     co.set_defaults(func=_cmd_course)
+
+    fa = sub.add_parser("fairs", help="plans of the markets and festivals: stalls placed, trees, garlands")
+    fa.add_argument("--area", choices=areas, default="pilot")
+    fa.add_argument("--out", type=Path, help="write fairs.json here")
+    fa.set_defaults(func=_cmd_fairs)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

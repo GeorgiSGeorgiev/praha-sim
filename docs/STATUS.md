@@ -2,17 +2,22 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: fix round 4 before M7, done (2026-12-24; `docs/FIX_ROUND4_REPORT.md`, with a checklist of all places)
-- Light by sun height, season and morning/evening (`docs/lighting.md`; all values in `render/light-config.ts`; `?debug=1` panel, `?date=`, `?fx=`).
-- 17 reported places, tunnel mouths (`test_the_way_into_a_tunnel_is_free`), broken tops in the landmark audit, search by x z and GPS.
-- Rounds 1-3: `docs/FIX_ROUND_REPORT.md`, `FIX_ROUND2_REPORT.md`, `FIX_ROUND3_REPORT.md`. Misses: era 67.4 % (85 %), look 2.89 (4.0), 60 fps on the UHD 630.
+## Current: M7 environment, done (2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
+Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
+- Weather `core/weather*.ts`, `render/weather-*.ts`; fairs and Christmas `core/fairs.ts`, `render/fairs/`; boats and birds `core/{boats,birds}.ts`.
+- Air and noise lenses; sound `web/src/audio/` (all synthesised); rides `ui/ride.ts`; aircraft `core/aviation.ts`.
+- Railway signals `core/rail-signals.ts` (`rail_signals.json`), school classes `sim/peds/school-groups.ts`, drink-driving `sim/traffic/violations.ts`.
+- Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
+
+## Fix rounds 1-4 before M7 (done; `docs/FIX_ROUND*_REPORT.md`)
 
 ## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
-1. M7 — Environment: write `docs/m7-plan.md` first (ARCHITECTURE §11).
-2. "Still open" in the four fix round reports.
+1. The user listens to the sounds and checks the buildings listed in `docs/M7_REPORT.md`.
+2. M8 — Citizens and constructions (ARCHITECTURE §11), plan first.
+3. Look score: ground floors, window grids, grey blocks (`docs/visual-benchmark.md`, last row). Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).
@@ -41,5 +46,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-24, round 4, UHD 630, Medium, 1080p): 41.6 ms Old Town Square, 44.4 bridge tower, at most **353 draws**; the new light costs 9-10 % (38.1 and 40.3 without it, same day). While another preview runs: `npm run perf -- --base http://localhost:4173`.
-- Visual benchmark: **2.89** (2026-12-23, stricter reviewer; 2.78 at the start of the round, 3.13 on 2026-12-01).
+- Perf (2026-12-24, end of M7, UHD 630, Medium, 1080p): 34.3 ms Old Town Hall tower, 37.2 bridge tower, 331 draws; rain +1.8, snow +2.3. While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Visual benchmark: **2.86** (2026-12-24; 2.89 the day before, 3.13 on 2026-12-01).

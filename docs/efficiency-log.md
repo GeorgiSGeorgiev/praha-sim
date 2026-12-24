@@ -873,3 +873,16 @@ Track whether that actually happens.
 - Helped: old and new build on two ports, measured in both orders (the first tab reads up to 12 % off); flicker and 32-picture scripts, now in the repo.
 - Hurt / missing: killing browser scripts with `timeout` leaves orphan Edge processes that fill the memory.
 - Setup change proposed, not applied: run the portal sheet after every change to steps or approaches (a line in the `prague-data` skill).
+
+### 2026-12-24 — M7 — weather, seasons, river, air, sound; the user's five points first
+- Outcome: done, checklist and misses in `docs/M7_REPORT.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: visual-reviewer × 1 (91,174 tokens); fact-researcher runs before the last compaction: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp.py landmarks`, `ground`, `fairs`, `boats`, `rail-signals`
+- Rework:
+  - Railway signals first guessed a train's track from its direction: 11 of 21 trains passed a red. They now use the train's own way from the simulation.
+  - Swaying trees moved one pixel in the first version; only a comparison of tree edges showed it, since rain changes pixels too.
+  - The list of changed buildings kept from memory had one wrong entry; comparing the model exports before and after settled it.
+- Helped: one `pp.py` command per new data file (seconds instead of an 11 minute pack); old and new build side by side to tell a slow CI runner from slow code.
+- Hurt / missing: e2e limits that measure the runner's speed (skipped frames) instead of what was compared.
+- Setup change proposed: none

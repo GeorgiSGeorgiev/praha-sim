@@ -14,6 +14,16 @@ export { treeGeometry } from './tree-shape';
 
 /** Tree draw distance (m): crowns dissolve over its outer 30 %, tiles beyond it hide their trees. */
 export const uTreeRadius = { value: 2500 };
+/** x: how far the wind bends a tree at its top (share of its height), y: the phase of its sway. */
+export const uTreeWind = { value: new THREE.Vector2() };
+
+/** The wind (m/s) bends the near trees and rocks them, a gust at a time (sizes: estimates). `still`: no motion. */
+export function blowTrees(wind: number, dt: number, still: boolean): void {
+  const w = uTreeWind.value;
+  const to = still ? 0 : Math.min(0.11, 0.007 * Math.max(0, wind - 1));
+  w.x += (to - w.x) * (1 - Math.exp(-dt));
+  w.y = (w.y + dt * (1.1 + 0.08 * Math.min(wind, 20))) % 628.3185;
+}
 /** Per-tree distance band (m) over which the near model dissolves into the far one. */
 export const TREE_SWAP: readonly [number, number] = [300, 450];
 
@@ -118,6 +128,13 @@ else if (twig) {
   float ta = treeRnd * 6.2831853;
   transformed.xz = mat2(cos(ta), sin(ta), -sin(ta), cos(ta)) * transformed.xz;
 }
+if (uTreeWind.x > 0.0) {
+  // the west wind: every tree leans a little and rocks in its own time, gusts run through the rows
+  float p = uTreeWind.y + treeRnd * 6.283;
+  float gust = 0.35 + 0.5 * sin(p) + 0.35 * sin(uTreeWind.y * 0.4 - 0.045 * treeRoot.x);
+  vec3 lee = normalize(vec3(1.0, 0.0, 0.3) * mat3(instanceMatrix));
+  transformed.xz += lee.xz * uTreeWind.x * gust * transformed.y * transformed.y;
+}
 #endif
 // a tree whose every pixel the fragment stage would discard (outside its swap band, or faded out
 // past the tree distance) collapses to a point: no triangles to rasterise, the same picture
@@ -165,6 +182,7 @@ export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambe
   material.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uTreeRadius = uTreeRadius;
+    s.uniforms.uTreeWind = uTreeWind;
     s.uniforms.uFade = uFade;
     s.uniforms.uSnow = shared.uSnow;
     const vary = `varying float vThin;
@@ -178,6 +196,7 @@ varying float vTreeSwap;`;
         `#include <common>
 ${LEAF_GLSL}
 uniform float uTreeRadius;
+uniform vec2 uTreeWind;
 uniform float uSnow;
 ${vary}`,
       )
@@ -193,7 +212,7 @@ ${vary}`,
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => (near ? 'praha-tree-v8-near' : 'praha-tree-v8-far');
+  material.customProgramCacheKey = () => (near ? 'praha-tree-v9-near' : 'praha-tree-v9-far');
   return material;
 }
 

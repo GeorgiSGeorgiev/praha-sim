@@ -9,7 +9,7 @@ import { Precipitation } from './fx/precipitation';
 import { dayOfYear } from './light-state';
 import { shared } from './materials';
 import type { Environment } from './sky';
-import { setTreeDay } from './tiles/tree-look';
+import { blowTrees, setTreeDay } from './tiles/tree-look';
 import { SKY_WEATHER } from './weather-config';
 import { setGroundYear, setSurface } from './weather-look';
 
@@ -113,6 +113,7 @@ export class WeatherView {
       this.unsent = this.now.moving; // (the last value goes out once it stands still)
       this.tell(this.now.sky());
     }
+    blowTrees(this.now.wind, dt, this.reducedMotion);
     this.fall.update(this.now, dt, cam, px, this.reducedMotion);
     const was = this.env.flash;
     this.env.flash = this.lightning(dt);

@@ -91,11 +91,16 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
   carry a delivery box without a name on it. Both numbers are estimates.
 
 ### Targets missed, not planned for M7 unless there is time
-- [ ] B18. Look score 2.89 of 5 (target 4), last measured before rounds 2 to 4. **Score it again at the end of M7.** What cost most then: ground floors, repeated
+- [-] B18. Look score 2.89 of 5 (target 4), last measured before rounds 2 to 4. **Score it again at the end of M7.** What cost most then: ground floors, repeated
   window grids, grey modern boxes at Wenceslas Square and Národní, cubist villas and Zlatý Anděl, few chimneys.
-- [ ] B19. Building era 67.4 % (target 85 %): the limit of the free data, see `FIX_ROUND_REPORT.md`.
-- [ ] B20. Traffic volumes: 70.8 % overall, but about 55 % on streets left out of the tuning; lorries 18 %. Part of it needs the whole city (M9).
-- [ ] B21. Source files over 400 lines.
+  **Missed:** scored again: 2.86 (target 4), 12 of 19 views below 3, lowest Wenceslas Square 2.17, best Castle panorama 3.50. Costs most: ground floors,
+  one window grid repeated, grey blocks at Wenceslas Square, Národní and Anděl.
+- [-] B19. Building era 67.4 % (target 85 %): the limit of the free data, see `FIX_ROUND_REPORT.md`.
+  **Not worked on.**
+- [-] B20. Traffic volumes: 70.8 % overall, but about 55 % on streets left out of the tuning; lorries 18 %. Part of it needs the whole city (M9).
+  **Not worked on.**
+- [-] B21. Source files over 400 lines.
+  **Not worked on.**
 
 ## C. M7 itself: weather, seasons, river, air, sound
 
@@ -103,7 +108,7 @@ Numbers as in the user's plan. ★ = asked for by the user.
 
 - [x] **C1 (M7.1) Weather:** rain, snow, fog, heat, wind, storms; wet roads, puddles, snow on roofs, trees and ground, all fading in and out.
   Builds on the new light (`docs/lighting.md`) and the existing snow-cover switch. Seasonal defaults, and a control to choose the weather.
-  Done, live 9dccae4. Cost on the Intel UHD 630: rain +1.8 ms, snow +2.3, fog +1.7, storm +1.2.
+  Done, live 9dccae4; near trees also bend and rock in the wind, still with "Reduce motion", no measurable cost. Cost on the Intel UHD 630: rain +1.8 ms, snow +2.3, fog +1.7, storm +1.2.
 - [x] **C2 (M7.2) Reactions:** umbrellas, fewer tourists, more people on public transport, slower traffic and longer gaps, more crashes on wet and
   icy roads (the `surface` flag from M5 is ready), snowploughs and gritters driven by the weather instead of the calendar, heat → river banks, pools and shade.
   Done, live. Storm: people 1452 → 1002, stops 1 → 16 %; snow: cars 29.1 → 22.1 km/h; heat: people in parks 0.2 → 11 %. **Miss:** in heat people go to parks only, not to the river banks and pools; misting stations are not drawn.

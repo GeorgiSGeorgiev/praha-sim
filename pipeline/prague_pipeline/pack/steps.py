@@ -32,7 +32,7 @@ import shapely
 
 from ..areas import TILE_SIZE
 from ..terrain import Grid
-from . import abutments, edge_walls, path_corners, step_grid, step_smear
+from . import abutments, edge_walls, path_corners, step_grid, step_smear, wall_deck_ends
 from .grading import (
     STEP_M,  # noqa: F401
     Profiles,
@@ -223,6 +223,7 @@ def find(
         # simplified here, not when tiling: that undid the grid clearance below and a line passed a
         # vertex on its wrong side, a green notch in the Letná wall at 470, -921 (2026-12-07)
         steps[k] = st if st.done else (simplify(st, SIMPLIFY_M) or st)
+    at_decks = wall_deck_ends.settle(steps, wall_deck_ends.deck_ends(lines))
     for st in steps:  # off the terrain grid's vertices (pack/step_grid.py)
         st.xz, st.top, st.bottom, m = step_grid.clear_all(st.xz, st.top, st.bottom, GRID_CELL_M)
         moved += m
@@ -254,6 +255,7 @@ def find(
         **smeared,
         "rejoined_after_cuts": rejoined,
         **corners,
+        "walls_at_deck_ends_x_z": at_decks,
         "abutments_under_decks": len(under),
         "abutments_x_z_m": [
             [

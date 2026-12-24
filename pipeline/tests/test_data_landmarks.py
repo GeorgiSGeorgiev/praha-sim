@@ -65,7 +65,8 @@ def test_named_fronts_are_not_sunk_into_the_street():
             t = np.linspace(0.1, 0.9, 9)
             x = p["x0"] + t * (p["x1"] - p["x0"]) + p["nx"] * 2.5
             z = p["z0"] + t * (p["z1"] - p["z0"]) + p["nz"] * 2.5
-            share = (p["y0"] + p["eave"] - float(np.nanmedian(ground.at(x, z)))) / p["eave"]
-            if share < 0.75:
+            under = float(np.nanmedian(ground.at(x, z))) - p["y0"]
+            share = 1 - under / p["eave"]
+            if share < 0.75 and under > 3.0:  # (less: a porch or a door over its steps)
                 sunk.append((m["id"], p.get("name"), round(share, 2)))
     assert sunk == []

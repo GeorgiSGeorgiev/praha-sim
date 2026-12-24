@@ -20,9 +20,9 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
   **Done:** composed fronts stood on a simplified straight line while the real wall bows or steps out up to 2.4 m. 75 of 1002
   fronts in about 45 landmarks had it; 2 are left (St Nicholas Lesser Town 1.0 m at -1253,-65 and St Gall 1.5 m at 67,202).
   Check: `landmarks/through.py` and `test_data_landmarks.py`.
-  Found on the way: five named fronts stood 4 to 10 m deep in the street and their walls were bare above them: Archbishop's
-  Palace (-1691, -261), Schwarzenberg (-1786, -187), Czernin (-2176, -73), St Nicholas Lesser Town west front, the New Town Hall's
-  west gable (-22, 1026). They stand on the ground before them now (`landmarks/foot.py`).
+  Found on the way: three named fronts stood 8 to 10 m deep in the street: Archbishop's Palace (-1691, -261), Schwarzenberg
+  (-1786, -187), Czernin (-2176, -73). They stand on the ground before them now (`landmarks/foot.py`). Two are still 4 m deep,
+  St Nicholas Lesser Town's west front and the New Town Hall's west gable: raised, their backs showed over the wall.
 - [x] **A4. Doubled and tripled traffic lights**, for example at (405.8, -861.5), "in many places". They were fixed once in
   the seventh M6b round and are back, so find out what brought them back.
   **Done:** one head was made for both ends of every piece of a crossing in the pedestrian net (commits 5a18c40, 94e1416, c26fd79).

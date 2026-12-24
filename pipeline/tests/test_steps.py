@@ -343,3 +343,21 @@ def test_ground_beside_a_wall_without_height_stays_where_it_is():
         h, np.full(40, -20.0), z, 5.0
     )
     assert np.allclose(h[10:], 205.0)
+
+
+def test_a_wall_joined_under_a_deck_reaches_the_ground_behind_it(monkeypatch):
+    # straight from end to end it stood 3 m under the abutment: a trench across the tracks (1141, -1163)
+    monkeypatch.setattr(
+        "prague_pipeline.pack.step_core.sample_dem", lambda d, x, z: np.where(z > 0, 9.0, 4.0)
+    )
+
+    def piece(x0, x1):
+        x = np.arange(x0, x1 + 1, 4.0)
+        return Step(np.column_stack([x, 0 * x]), np.full(len(x), 6.0), np.full(len(x), 3.0), "osm")
+
+    decks = shapely.box(30, -20, 60, 20)
+    (w,) = _join([piece(0, 24), piece(64, 90)], object(), decks)
+    mid = (w.xz[:, 0] > 26) & (w.xz[:, 0] < 62)
+    assert mid.sum() >= 5
+    assert (w.top[mid] == 9).all() and (w.bottom[mid] == 3).all()
+    assert (w.top[~mid] == 6).all()

@@ -28,6 +28,7 @@ GAP_WALL_SHARE = 0.5  # (the DEM WALL_PROBE_M either side differs by this share 
 # (the DTM has no wall under a deck). Cut there, the Náplavka wall left a 50 m bowl at the Palackého most
 # bridgehead and the wall's ends rose beside the deck (user 2026-12-08)
 GAP_UNDER_DECK_M = 80.0
+GAP_POINT_M = 4.0  # a wall joined across such a gap gets a point this often
 UNDER_DECK_MIN_M = 3.0  # the gap's chord runs at least this far under a deck
 OVERLAP_M = 6.0  # ... or overlapping by up to this much
 LEVEL_N = 9  # top and bottom: a running mean over this many points (36 m), a steady incline
@@ -187,6 +188,20 @@ def _dem_wall(a: np.ndarray, b: np.ndarray, height: float, dem: Grid) -> bool:
     return bool(np.isfinite(d).all() and (d >= GAP_WALL_SHARE * height).all())
 
 
+def _gap_fill(a: Step, b: Step, dem: Grid) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Points of the wall across a long gap from a to b: its top on the ground behind it. Straight from end
+    to end, a wall joined under Hlávkův most stood 3 m below the abutment, and the ground behind it with it:
+    a trench across the tracks at (1141, -1163), 2026-12-24."""
+    p0, g = a.xz[-1], b.xz[0] - a.xz[-1]
+    length = float(np.hypot(*g))
+    t = np.linspace(0.0, 1.0, max(2, int(length / GAP_POINT_M)) + 1)[1:-1]
+    left = np.array([-g[1], g[0]]) / length * WALL_PROBE_M
+    p = p0 + g * t[:, None]
+    top = a.top[-1] + (b.top[0] - a.top[-1]) * t
+    behind = sample_dem(dem, p[:, 0] + left[0], p[:, 1] + left[1])
+    return p, np.fmax(top, behind), a.bottom[-1] + (b.bottom[0] - a.bottom[-1]) * t
+
+
 def _join(steps: list[Step], dem: Grid | None = None, decks=None, block=None) -> list[Step]:
     """Join pieces of one wall: the end of one within JOIN_M of the start of another, both heading
     on along the gap (the upper side stays on the left). A run broke wherever the DEM or a third line
@@ -258,10 +273,13 @@ def _join(steps: list[Step], dem: Grid | None = None, decks=None, block=None) ->
                 ):
                     continue
                 keep = ahead if back else np.ones(len(b.xz), dtype=bool)
+                fill = (np.empty((0, 2)), np.empty(0), np.empty(0))
+                if under and g > JOIN_M and dem is not None:
+                    fill = _gap_fill(a, b, dem)
                 steps[i] = Step(
-                    np.vstack([a.xz, b.xz[keep]]),
-                    np.r_[a.top, b.top[keep]],
-                    np.r_[a.bottom, b.bottom[keep]],
+                    np.vstack([a.xz, fill[0], b.xz[keep]]),
+                    np.r_[a.top, fill[1], b.top[keep]],
+                    np.r_[a.bottom, fill[2], b.bottom[keep]],
                     a.source,
                     a.done or b.done,
                 )

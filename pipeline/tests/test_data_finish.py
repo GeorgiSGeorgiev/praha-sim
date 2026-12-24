@@ -358,3 +358,33 @@ def test_no_deck_end_far_off_the_line_going_on(area):
                 if d > DECK_END_MAX_M:
                     bad.append((d, xz[j, 0], xz[j, 1]))
     assert not bad, _report(bad, f"{len(bad)} deck ends more than {DECK_END_MAX_M} m off the line going on")
+
+
+ABUTMENT_LOW_M = 2.6  # (ten walls are 1.5 to 2.5 m low, 2026-12-24: docs/m7-todo.md A7)
+
+
+@params
+def test_walls_at_deck_ends_reach_the_deck(area):
+    """A wall a street or track deck ends at holds the ground the line goes on over: its top is not far
+    below the deck. The walls joined under Hlávkův most were 3 m low, a trench across the tracks
+    (1141, -1163), which the check along the line alone does not see (2026-12-24)."""
+    g = _ground(area)
+    walls = [a for a in _planned(area)]
+    at = np.array([shapely.LineString(a[:, :2]) for a in walls], dtype=object)
+    tree = shapely.STRtree(at)
+    bad = []
+    for _key, kind, xz, h in _decks(g):
+        if kind not in (0, 1):
+            continue
+        for j in (0, -1):
+            p = shapely.Point(xz[j])
+            for k in tree.query(p, predicate="dwithin", distance=2.0):
+                a = walls[k]
+                s = shapely.line_locate_point(at[k], shapely.points(a[:, :2]))
+                f = float(at[k].project(p))
+                if not 6.0 < f < at[k].length - 6.0:  # (a wall's end tapers)
+                    continue
+                low = float(h[j]) - float(np.interp(f, s, a[:, 2]))
+                if low > ABUTMENT_LOW_M:
+                    bad.append((low, xz[j, 0], xz[j, 1]))
+    assert not bad, _report(bad, f"{len(bad)} deck ends stand over a wall more than {ABUTMENT_LOW_M} m lower")

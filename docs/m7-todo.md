@@ -39,6 +39,7 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
   **Done:** every line had a height profile of its own; tracks and streets side by side differed by decimetres. All are settled
   together now (`pack/level_lines.py`). Bumpy places 1455 → 736 in the whole area, steps where lines meet 1306 → 26.
   Check: `test_data_ground.py`. Cost: 20 m more of wall gaps (4.0 % of wall length, limit 4.1 %).
+  Side effect found by comparing pictures and fixed: with even streets, two walls under Hlávkův most were joined across a 45 m gap 3 m too low, a trench across the tracks at (1141, -1163). A wall joined under a deck now reaches the ground behind it (`step_core._gap_fill`), and a data check holds every wall at a deck end within 2.6 m of the deck. Left: ten such walls are 1.5 to 2.5 m low (most at (1377, -1240) and (-756, 2335)); no trench shows there.
 
 ## B. Still open from the earlier rounds
 

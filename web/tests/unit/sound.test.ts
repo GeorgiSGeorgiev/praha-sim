@@ -16,7 +16,7 @@ function world(list: Agent[]): SoundWorld {
     pos: new Float32Array(list.flatMap((a) => [a[1], 0, a[2], 0])),
     presence: new Float32Array(n).fill(1),
   };
-  return { agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], works: [], ground: () => 0, rain: 0, wind: 0, day: true }; // prettier-ignore
+  return { agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], works: [], air: [], ground: () => 0, rain: 0, wind: 0, day: true }; // prettier-ignore
 }
 const ear: Ear = { x: 0, y: 5, z: 0, over: 5 };
 /** Looks twice, the agents `v` m/s farther on the second time. */

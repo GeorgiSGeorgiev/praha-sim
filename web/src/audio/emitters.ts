@@ -33,6 +33,8 @@ export interface SoundWorld {
   fairs: readonly { id: string; kind: string; x: number; z: number; busy: number }[];
   fires: readonly { id: number; x: number; z: number; heat: number }[];
   works: readonly { id: number; x: number; z: number }[];
+  /** Aircraft: a jet, or the helicopter with its rotor 0–1. */
+  air: readonly { id: string; sound: 'jet' | 'rotor'; x: number; y: number; z: number; power: number }[];
   ground: (x: number, z: number) => number;
   /** mm/h of rain, m/s of wind. */
   rain: number;
@@ -110,6 +112,16 @@ export class Emitters {
     for (const f of w.fires)
       this.add(`fire-${f.id}`, 'fire', f.x, w.ground(f.x, f.z) + 8, f.z, 0.7 * f.heat, 14);
     for (const f of w.works) this.add(`works-${f.id}`, 'works', f.x, w.ground(f.x, f.z) + 1, f.z, 0.5, 10);
+    for (const f of w.air)
+      this.add(
+        `air-${f.id}`,
+        f.sound,
+        f.x,
+        f.y,
+        f.z,
+        (f.sound === 'jet' ? 0.55 : 0.8) * f.power,
+        f.sound === 'jet' ? 300 : 45,
+      );
     // rain is heard where it falls, round the listener; wind in the open air above the roofs
     if (w.rain > 0.1) this.add('rain', 'rain', ear.x, ear.y, ear.z, Math.min(0.5, 0.12 + w.rain * 0.06), 10);
     const windy = Math.min(1, Math.max(0, (w.wind - 2) / 14)) + Math.min(0.25, ear.over / 1200);

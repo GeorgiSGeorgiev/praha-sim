@@ -103,8 +103,10 @@ Numbers as in the user's plan. ★ = asked for by the user.
   Done. About 0.7 ms a frame together with the birds and the lenses.
 - [x] **C7 (M7.7) ★ Birds** in the sky, on the river and on squares.
   Done.
-- [ ] **C8 (M7.8) Airports:** Ruzyně, Kbely, Letňany and Točná lie outside the pilot area, so now: aircraft on real approach paths where they can be seen from
+- [x] **C8 (M7.8) Airports:** Ruzyně, Kbely, Letňany and Točná lie outside the pilot area, so now: aircraft on real approach paths where they can be seen from
   the area, and hospital helipads with the air ambulance. The airport grounds come with M9.
+  Done. Planes pass 7.3 km north or 5.7 km south-west of Old Town Square, as in reality, so they are small. The air ambulance lands at
+  Zítkovy sady (`-460, 1700`), about every third day (estimate) or when asked for. **Miss:** police flights (no source); the other helipads lie outside.
 - [x] **C9 (M7.9) ★ Sound only where its source is:** trams, bells of the real churches, the Astronomical Clock, river, birds by season, traffic, crowds,
   sirens, works, weather; also the buskers, silent until now. Volume control, mute, subtitles.
   Done. All sounds are synthesised, none recorded. **Miss:** the daily noon and evening bells and most strike notes are estimates; nobody has listened to the sounds yet.

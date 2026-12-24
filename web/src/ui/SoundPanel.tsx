@@ -2,6 +2,7 @@
 // subtitles and the announcements are written at the foot of the picture (Captions).
 import { useEffect, useState } from 'preact/hooks';
 import { captions, setSound, soundSettings } from '../audio/soundscape';
+import { HELIPAD } from '../core/aviation';
 import { lang, t } from '../i18n';
 import type { ShellCtx } from './tools';
 import { announced, czechVoice, getOff, getOn, ride, type TransitNames } from './ride';
@@ -60,9 +61,21 @@ export function SoundPanel({ ctx }: { ctx: ShellCtx }) {
         </button>
       )}
       {none && !r && <p role="status">{t('ride.none')}</p>}
+      <h3>{t('heli.title')}</h3>
+      <button type="button" onClick={() => watchHeli(ctx)}>
+        {t('heli.watch')}
+      </button>
+      <p class="small">{t('heli.note')}</p>
       <p class="small">{voice ? t('ride.note') : t('ride.noVoice')}</p>
     </section>
   );
+}
+
+function watchHeli({ app, announce }: ShellCtx): void {
+  getOff();
+  app.aviation.callHeli();
+  app.look(HELIPAD.x, HELIPAD.z, 75, 125, 20, true);
+  announce(t('heli.went'));
 }
 
 /** Subtitles and announcements at the foot of the picture. */

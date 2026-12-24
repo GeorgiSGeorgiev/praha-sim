@@ -60,6 +60,7 @@ async function start(): Promise<void> {
     fairStats: () => app.fairStats(),
     boatStats: () => app.boatStats(),
     birdStats: () => app.birdStats(),
+    airStats: () => app.aviation.stats(),
     voices: () => app.sound.player.voiceCount,
     heard: () => app.sound.emitters.out.map((e) => ({ sound: e.sound, x: e.x, z: e.z, heard: e.heard })),
     time: () => app.clock.time,

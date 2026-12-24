@@ -7,6 +7,7 @@ import { sharedPage } from './shared';
 interface Hooks {
   boatStats(): Record<string, number>;
   birdStats(): Record<string, number>;
+  airStats(): Record<string, number>;
   voices(): number;
   heard(): { sound: string; x: number; z: number; heard: number }[];
   state(): { x: number; z: number };
@@ -71,5 +72,13 @@ test.describe('life of the city', () => {
       .toBeGreaterThan(20);
     await page.getByRole('button', { name: 'Get off' }).click();
     await expect(page.getByTestId('ride')).toHaveCount(0);
+  });
+
+  test('the air ambulance sets out when it is asked for', async () => {
+    const page = s.page();
+    await page.getByRole('button', { name: 'Watch it land at Zítkovy sady' }).click();
+    await expect
+      .poll(async () => (await ask(page, (p) => p.airStats())).heli, { timeout: 60_000 })
+      .toBeGreaterThan(0);
   });
 });

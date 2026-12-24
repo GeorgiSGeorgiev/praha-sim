@@ -28,6 +28,7 @@ import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
 import { Soundscape } from '../audio/soundscape';
 import { SoundWorldView } from '../audio/world';
+import { AviationLayer } from './aviation/layer';
 import { BirdsLayer } from './birds/layer';
 import { BoatsLayer } from './boats/layer';
 import { FieldLens } from './field-lens';
@@ -295,6 +296,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6));
+  const aviation = new AviationLayer(scene, groundAt);
   const boatsLayer = new BoatsLayer(
     scene,
     (x, y, z) => floodLayer.riseAt(x, y, z),
@@ -337,7 +339,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   }
 
   const soundscape = new Soundscape();
-  const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, groundAt);
+  const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, aviation, groundAt);
   const river = { hour: 12, month: 1, rain: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
   let raf = 0;
   const loop = (now: number): void => {
@@ -382,6 +384,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.day = dayShare(clock.time);
     river.wind = weather.now.wind;
     birdsLayer.update(dt, pace, river, rig.camera);
+    // (the local date: its midnight, rounded to a day)
+    const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);
+    aviation.update(pace, clock.hours, today, 1 - Math.min(1, 1.4 * weather.now.fog));
     fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
     soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
@@ -492,6 +497,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     boatStats: () => boatsLayer.stats(),
     fieldHere: () => fieldLens.read(rig.controls.target.x, rig.controls.target.z),
     sound: soundscape,
+    aviation,
     birdStats: () => birdsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
@@ -533,6 +539,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       fairsLayer.dispose();
       boatsLayer.dispose();
       birdsLayer.dispose();
+      aviation.dispose();
       soundscape.dispose();
       fieldLens.dispose();
       powerLayer.dispose();

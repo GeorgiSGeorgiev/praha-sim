@@ -1,4 +1,5 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { AviationLayer } from './aviation/layer';
 import type { Soundscape } from '../audio/soundscape';
 import type { FieldReading } from './field-lens';
 import type * as THREE from 'three';
@@ -63,6 +64,8 @@ export interface AppHandle {
   fairStats(): Record<string, number>;
   /** Boats under way by fleet (tests). */
   boatStats(): Record<string, number>;
+  /** Aircraft, and the air ambulance to call. */
+  readonly aviation: AviationLayer;
   /** What is heard (tests). */
   readonly sound: Soundscape;
   /** Air and noise at the view centre while that lens is open (null: not worked out yet). */

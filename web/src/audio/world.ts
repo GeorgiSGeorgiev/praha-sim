@@ -2,6 +2,7 @@
 import type { PerspectiveCamera } from 'three';
 import { agentRate } from '../core/clock';
 import type { SimClient } from '../render/agents/sim-client';
+import type { AviationLayer } from '../render/aviation/layer';
 import type { BirdsLayer } from '../render/birds/layer';
 import type { BoatsLayer } from '../render/boats/layer';
 import type { FairsLayer } from '../render/fairs/layer';
@@ -17,6 +18,14 @@ export class SoundWorldView {
   private readonly fairs: { id: string; kind: string; x: number; z: number; busy: number }[] = [];
   private readonly fires: { id: number; x: number; z: number; heat: number }[] = [];
   private readonly works: { id: number; x: number; z: number }[] = [];
+  private readonly air: {
+    id: string;
+    sound: 'jet' | 'rotor';
+    x: number;
+    y: number;
+    z: number;
+    power: number;
+  }[] = [];
   private readonly ear: Ear = { x: 0, y: 0, z: 0, over: 0 };
   private readonly dir: [number, number, number] = [0, 0, -1];
   private rev = -1;
@@ -27,11 +36,12 @@ export class SoundWorldView {
     private readonly boats: BoatsLayer,
     private readonly birds: BirdsLayer,
     private readonly fairsLayer: FairsLayer,
+    private readonly aviation: AviationLayer,
     ground: (x: number, z: number) => number,
   ) {
     this.w = {
       agents: sim, boats: [], flocks: birds.flocks, weirs: [], river: null, fairs: this.fairs, fires: this.fires,
-      works: this.works, ground, rain: 0, wind: 0, day: true,
+      works: this.works, air: this.air, ground, rain: 0, wind: 0, day: true,
     }; // prettier-ignore
   }
 
@@ -53,6 +63,19 @@ export class SoundWorldView {
       w.weirs = at;
     }
     this.fairsLayer.sounds(this.fairs);
+    const A = this.aviation;
+    this.air.length = 0;
+    for (const p of A.planes)
+      this.air.push({ id: `${p.id}`, sound: 'jet', x: p.x, y: p.y, z: p.z, power: p.up });
+    if (A.heliT >= 0 && !Number.isNaN(A.ground))
+      this.air.push({
+        id: 'heli',
+        sound: 'rotor',
+        x: A.heli.x,
+        y: A.ground + A.heli.up + 2,
+        z: A.heli.z,
+        power: A.heli.rotor * A.heli.on,
+      });
     if (sim.eventsRev !== this.rev) {
       this.rev = sim.eventsRev;
       this.fires.length = this.works.length = 0;

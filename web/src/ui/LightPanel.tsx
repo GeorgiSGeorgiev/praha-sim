@@ -28,7 +28,7 @@ export function LightPanel({ app }: { app: AppHandle }) {
   return (
     <section class="panel light-debug" aria-label={t('light.title')}>
       <h2>{t('light.title')}</h2>
-      <DateInput app={app} />
+      <DateInput app={app} time={app.clock.time} />
       <table>
         <thead>
           <tr>

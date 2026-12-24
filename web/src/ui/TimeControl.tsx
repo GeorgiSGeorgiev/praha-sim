@@ -8,10 +8,12 @@ import type { AppHandle } from '../render/app';
 import { useTick } from './use-tick';
 import { WeatherLine } from './WeatherLine';
 
-/** The game date; the time of day stays. */
-export function DateInput({ app }: { app: AppHandle }) {
-  useTick();
-  const p = pragueParts(app.clock.time);
+/**
+ * The game date; the time of day stays. The caller hands over the clock's time: with a timer of its own the
+ * box lagged behind the text beside it when frames were slow (CI, 2026-12-24).
+ */
+export function DateInput({ app, time }: { app: AppHandle; time: number }) {
+  const p = pragueParts(time);
   const two = (n: number) => String(n).padStart(2, '0');
   return (
     <label class="small date">
@@ -60,7 +62,7 @@ export function TimeControl({ app }: { app: AppHandle }) {
           onInput={(e) => app.setTimeOfDay(Number((e.currentTarget as HTMLInputElement).value))}
         />
       </label>
-      <DateInput app={app} />
+      <DateInput app={app} time={app.clock.time} />
       <label class="small season">
         <span class="label">{t('time.season')}</span>{' '}
         <select

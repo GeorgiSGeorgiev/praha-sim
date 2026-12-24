@@ -10,6 +10,7 @@ import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import { CAP_LIFT, type Look } from './roofs';
 import { clocks } from './clocks';
+import { figures } from './adorn';
 import { canopy } from './canopy';
 import { balconies, bow } from './bow';
 import { crown, knobs } from './crown';
@@ -19,6 +20,8 @@ import { paintTiers } from './tiers';
 import { block, column, face, proudAt, pt, type Wall, outward } from './wall';
 
 const SASH: Rgb = [0.5, 0.47, 0.4];
+/** How far down the back of a standing front reaches (m): well under the edge of the roof behind it. */
+const BACK_M = 14;
 
 function risalits(g: Geom, p: LandmarkPart, w: Wall, y0: number, top: number, look: Look): void {
   const r = p.risalit;
@@ -217,6 +220,20 @@ export function facade(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, look: Lo
   outward(G, w, () => front(G, lm, p, w, look));
 }
 
+/** A front that stands above the roof behind it has a back and ends there too: a bare plane showed its
+ * inside from the yard (Schwarzenberg Palace, St Ludmila, Loreta). Its sides stay just inside the walls beside. */
+function backing(g: Geom, p: LandmarkPart, w: Wall, y0: number, top: number, look: Look): void {
+  const c = p.cap ?? (p.gable ? 0.6 - proudAt(p, w, w.L / 2) : 0);
+  if (c <= 0) return;
+  const from = Math.max(y0, top - BACK_M);
+  const [l, r] = [0.05, w.L - 0.05];
+  g.quad(pt(w, r, -c, from), pt(w, l, -c, from), pt(w, l, -c, top), pt(w, r, -c, top), look.wall);
+  if (p.cap) return; // its top and sides are drawn below
+  g.quad(pt(w, l, 0, top), pt(w, r, 0, top), pt(w, r, -c, top), pt(w, l, -c, top), look.trim);
+  g.quad(pt(w, l, -c, from), pt(w, l, 0, from), pt(w, l, 0, top), pt(w, l, -c, top), look.wall);
+  g.quad(pt(w, r, 0, from), pt(w, r, -c, from), pt(w, r, -c, top), pt(w, r, 0, top), look.wall);
+}
+
 function front(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, w: Wall, look: Look): void {
   const L = w.L;
   const g = G.main;
@@ -244,6 +261,8 @@ function front(G: LandmarkGeoms, lm: Landmark, p: LandmarkPart, w: Wall, look: L
     knobs(G, p, w, top, look);
     pinnacles(G, p, w, y0, look);
     canopy(G, p, w, y0);
+    figures(G, p, w, y0 - (p.base ?? 0), look);
+    backing(g, p, w, y0, top, look);
     // a flat top reaching back from a front that stands above a sloping roof edge
     if (p.cap) {
       const c = p.cap;

@@ -9,13 +9,23 @@ import type { KindLook } from '../../sim/kinds';
 export const METRES: KindLook = { length: 1, width: 1, height: 1, lift: 0, color: 0xffffff, sprite: 1 };
 
 /** Optional parts of a stall (instance mask). */
-export const PART = { open: 1, shut: 2, goods: 4, taps: 8, bottles: 16, produce: 32, sweets: 64 } as const;
+export const PART = {
+  open: 1,
+  shut: 2,
+  goods: 4,
+  taps: 8,
+  bottles: 16,
+  produce: 32,
+  sweets: 64,
+  beer: 128,
+  wine: 256,
+} as const;
 
-const WOOD = fixed(0x8a5a32);
-const WOOD_D = fixed(0x6b4224);
-const WOOD_L = fixed(0xb07c4a);
-const STEEL = fixed(0xb9bec2);
-const WARM = lamp(0xffc880);
+export const WOOD = fixed(0x8a5a32);
+export const WOOD_D = fixed(0x6b4224);
+export const WOOD_L = fixed(0xb07c4a);
+export const STEEL = fixed(0xb9bec2);
+export const WARM = lamp(0xffc880);
 const INSIDE = fixed(0x5a3a22);
 
 type P = readonly [number, number, number];
@@ -35,8 +45,8 @@ export function hutShape(): THREE.BufferGeometry {
   b.set(1, WOOD_L);
   b.box(d - 0.1, d + 0.34, 1.0, 1.06, -w - 0.04, w + 0.04); // the counter
   b.set(1, WOOD_D);
-  for (const z of [-w + 0.05, w - 0.05]) b.box(d - 0.1, d + 0.03, 1.0, 2.2, z - 0.06, z + 0.06);
-  b.box(d - 0.08, d + 0.04, 2.02, 2.2, -w, w);
+  for (const z of [-w + 0.05, w - 0.05]) b.box(d - 0.09, d + 0.03, 1.0, 2.19, z - 0.06, z + 0.06);
+  b.box(d - 0.08, d + 0.04, 2.02, 2.19, -w + 0.01, w - 0.01);
   // the front when it is shut, or its goods and the light inside
   b.set(1, WOOD, PART.shut);
   b.box(d - 0.05, d - 0.01, 1.05, 2.05, -w + 0.05, w - 0.05);
@@ -58,7 +68,8 @@ export function hutShape(): THREE.BufferGeometry {
     b.quad([x1, y0 - 0.09, z], [x1, y0, z], [x1, y1, 0], [x1, y1 - 0.09, 0], [0, 2, 0]);
   }
   b.set(1, WOOD_L);
-  for (const x of [-d, d + 0.02]) b.tri([x, y0, -w - 0.1], [x, y0, w + 0.1], [x, y1 - 0.16, 0], [0, 2.4, 0]);
+  for (const x of [-d - 0.02, d + 0.02])
+    b.tri([x, y0, -w - 0.1], [x, y0, w + 0.1], [x, y1 - 0.16, 0], [0, 2.4, 0]);
   // a star in the gable and bulbs along its edges
   b.set(1, lamp(0xffd890));
   const star = (r: number, y: number): void => {
@@ -81,7 +92,7 @@ export function hutShape(): THREE.BufferGeometry {
 }
 
 /** What lies on a counter at 1.06 m, by what is sold. */
-function goods(b: GeoBuilder, d: number): void {
+export function goods(b: GeoBuilder, d: number): void {
   const x0 = d - 0.05;
   const x1 = d + 0.28;
   b.set(1, fixed(0xc0392b), PART.goods); // toys, glass, candles: small bright things
@@ -113,9 +124,9 @@ function goods(b: GeoBuilder, d: number): void {
   for (let k = 0; k < 6; k++) {
     const z = -1.05 + k * 0.42;
     b.set(1, WOOD_L, PART.produce);
-    b.box(d - 0.02, d + 0.5, 0.78, 0.98, z - 0.19, z + 0.19);
+    b.box(d - 0.02, d + 0.5, 0.78, 0.97, z - 0.19, z + 0.19);
     b.set(1, fixed(veg[k]!), PART.produce);
-    b.box(d + 0.03, d + 0.45, 0.98, 1.07, z - 0.15, z + 0.15);
+    b.box(d + 0.03, d + 0.45, 0.97, 1.07, z - 0.15, z + 0.15);
   }
   b.optional = 0;
 }

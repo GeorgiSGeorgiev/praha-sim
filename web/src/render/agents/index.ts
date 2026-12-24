@@ -87,6 +87,8 @@ export class Agents {
         cycling: abs(g.cycling),
         streetLife: abs(g.streetLife),
         fairs: abs(g.fairs),
+        solids: abs(g.solids),
+        kerbs: abs(g.kerbs),
       },
       time,
       speed,

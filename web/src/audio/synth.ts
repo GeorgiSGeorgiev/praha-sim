@@ -1,21 +1,16 @@
 // Every sound of the city is made here from sines and noise: no recordings, nothing to download, no licence to
 // keep. Loops end where they begin. Plain arrays at SR samples a second, so tests can listen too.
 import { Rng } from '../core/rng';
+import { BIRD_CALLS } from './bird-calls';
+import { level, SR } from './samples';
 
-export const SR = 22050;
+export { SR };
+
 const TAU = 2 * Math.PI;
 
 type Make = (r: Rng) => Float32Array;
 
 const secs = (s: number): Float32Array => new Float32Array(Math.round(s * SR));
-
-/** Brings the loudest sample to `peak`. */
-function level(a: Float32Array, peak = 0.9): Float32Array {
-  let m = 0;
-  for (const v of a) m = Math.max(m, Math.abs(v));
-  if (m > 0) for (let i = 0; i < a.length; i++) a[i]! *= peak / m;
-  return a;
-}
 
 /** Noise through a band (two one-pole filters each way); the ends of a loop are blended into each other. */
 function noise(r: Rng, s: number, lo: number, hi: number, loop = true): Float32Array {
@@ -124,33 +119,32 @@ function call(
 }
 const arch = (t: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
 
-function repeat(one: Float32Array, times: number, gap: number): Float32Array {
-  const step = one.length + Math.round(gap * SR);
-  const a = new Float32Array(step * times);
-  for (let k = 0; k < times; k++) a.set(one, k * step);
-  return a;
+/** A gong beaten `times` times: it keeps ringing under the next stroke, the mode pairs beat against each other. */
+function clang(hz: number, times: number, gap: number, ring: number): Float32Array {
+  const one = strike(hz, ring + 0.2, [[1, 1, ring * 0.4], [1.006, 0.6, ring * 0.45], [2.31, 0.55, ring * 0.22], [3.94, 0.35, ring * 0.12], [5.87, 0.25, ring * 0.05]]); // prettier-ignore
+  const a = new Float32Array(one.length + Math.round((times - 1) * gap * SR));
+  for (let k = 0; k < times; k++) {
+    const o = Math.round(k * gap * SR);
+    const g = k % 2 ? 0.82 : 1;
+    for (let i = 0; i < one.length; i++) a[o + i]! += one[i]! * g;
+  }
+  return level(a);
 }
 
-/** People talking: many voices, each a string of syllables with its own pitch and pace. No words. */
-function voices(r: Rng, s: number, n: number): Float32Array {
+/** Bubbles and small eddies: each a short tone that rises as the bubble closes, at random, soft ones most. */
+function gurgle(r: Rng, s: number, perS: number, hz: readonly [number, number]): Float32Array {
   const a = secs(s);
-  for (let v = 0; v < n; v++) {
-    const f0 = r.next() < 0.5 ? r.range(95, 145) : r.range(170, 240);
-    let t = r.range(0, 1);
-    while (t < s) {
-      const d = r.range(0.09, 0.24);
-      const [f1, f2] = [r.range(320, 760), r.range(900, 2100)];
-      const g = r.range(0.4, 1);
-      const o = Math.round(t * SR);
-      const m = Math.round(d * SR);
-      const pitch = f0 * r.range(0.88, 1.15);
-      for (let i = 0; i < m; i++) {
-        const u = i / m;
-        const w = (TAU * i) / SR;
-        const buzz = 0.6 + 0.4 * Math.sin(w * pitch);
-        a[(o + i) % a.length]! += g * arch(u) * buzz * (0.8 * Math.sin(w * f1) + 0.4 * Math.sin(w * f2));
-      }
-      t += d + (r.next() < 0.18 ? r.range(0.3, 1.4) : r.range(0.01, 0.06));
+  for (let k = 0; k < s * perS; k++) {
+    const f = r.range(hz[0], hz[1]);
+    const n = Math.round(SR * r.range(0.025, 0.09));
+    const o = r.int(0, a.length);
+    const g = 0.25 + 0.75 * r.next() ** 2;
+    const up = r.range(0.05, 0.5);
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      ph += (TAU * f * (1 + up * u)) / SR;
+      a[(o + i) % a.length]! += g * Math.min(1, u * 8) * Math.exp(-4 * u) * Math.sin(ph);
     }
   }
   return level(a);
@@ -227,18 +221,15 @@ const LOOPS = {
   car: (r) => mix([noise(r, 3, 120, 1100), 1], [hum(3, [[55, 1], [110, 0.7], [165, 0.3]]), 0.22]), // prettier-ignore
   heavy,
   siren: (r) => call(r, 4, (t) => 640 + 620 * arch((t * 2) % 1), () => 1, [1, 0.45, 0.3, 0.12], 0, true), // prettier-ignore
-  crowd: (r) => voices(r, 7, 26),
-  few: (r) => voices(r, 7, 5),
-  weir: (r) => mix([noise(r, 5, 250, 3200), 1], [noise(r, 5, 60, 300), 0.7]),
-  river: (r) => {
-    const a = noise(r, 6, 180, 900);
-    for (let i = 0; i < a.length; i++) a[i]! *= 0.45 + 0.35 * Math.sin((TAU * i * 2) / a.length) + 0.2 * Math.sin((TAU * i * 5) / a.length); // prettier-ignore
-    return mix([a, 1], [specks(r, 6, 5, [500, 1300], 0.03), 0.25]);
-  },
-  rain: (r) => mix([noise(r, 5, 900, 7000), 1], [specks(r, 5, 90, [1200, 4200], 0.012), 0.7]),
+  // water that runs evenly: no swell, which made a sea of the river (user 2026-12-24)
+  weir: (r) => mix([noise(r, 11, 350, 2600), 1], [noise(r, 11, 120, 420), 0.45], [gurgle(r, 11, 60, [300, 1100]), 0.5]), // prettier-ignore
+  river: (r) => mix([noise(r, 17, 200, 560), 0.75], [gurgle(r, 17, 34, [260, 700]), 1], [gurgle(r, 17, 9, [600, 1200]), 0.3]), // prettier-ignore
+  // drops on stone, leaves and puddles over a soft rush, not a hiss (snow has no sound at all)
+  drizzle: (r) => mix([noise(r, 9, 300, 1500), 0.12], [specks(r, 9, 45, [900, 2600], 0.007), 1], [specks(r, 9, 14, [350, 800], 0.014), 0.5]), // prettier-ignore
+  rain: (r) => mix([noise(r, 9, 260, 2400), 1], [specks(r, 9, 170, [700, 2800], 0.008), 0.75], [specks(r, 9, 40, [250, 600], 0.018), 0.4]), // prettier-ignore
   wind: (r) => {
-    const a = noise(r, 9, 160, 620);
-    for (let i = 0; i < a.length; i++) a[i]! *= 0.55 + 0.3 * Math.sin((TAU * i) / a.length) + 0.15 * Math.sin((TAU * i * 3) / a.length); // prettier-ignore
+    const a = noise(r, 13, 110, 420);
+    for (let i = 0; i < a.length; i++) a[i]! *= 0.8 + 0.12 * Math.sin((TAU * i) / a.length) + 0.08 * Math.sin((TAU * i * 3) / a.length); // prettier-ignore
     return level(a);
   },
   fire: (r) => mix([noise(r, 4, 40, 500), 0.8], [specks(r, 4, 26, [700, 3800], 0.008), 1]),
@@ -274,7 +265,18 @@ const LOOPS = {
 } satisfies Record<string, Make>;
 
 const ONCE = {
-  trambell: () => repeat(strike(1180, 0.42, [[1, 1, 0.16], [2.76, 0.6, 0.09], [5.4, 0.3, 0.04]]), 2, 0.02), // prettier-ignore
+  // tram bells by type, made by ear from how such bells work (no recording, estimates): the T3's hammer beats
+  // fast on a steel gong under its floor and the gong rings on; the low-floor 15T and 52T sound a clear stroke
+  trambell: () => clang(1040, 9, 0.105, 0.5),
+  trambell15: () => mix([clang(1390, 2, 0.32, 0.75), 1], [clang(695, 2, 0.32, 0.6), 0.45]),
+  trambell52: () => mix([clang(1175, 3, 0.24, 0.6), 1], [clang(1762, 3, 0.24, 0.4), 0.4]),
+  // two soft notes of our own before a stop is announced
+  chime: () => {
+    const a = secs(1.5);
+    lay(a, strike(659, 1.4, [[1, 1, 0.45], [2, 0.18, 0.2]]), 0, 0.9); // prettier-ignore
+    lay(a, strike(523, 1.0, [[1, 1, 0.45], [2, 0.18, 0.2]]), 0.38, 0.9); // prettier-ignore
+    return level(a);
+  },
   horn: (r) => call(r, 0.55, () => 415, (t) => Math.min(1, 12 * t, 12 * (1 - t)), [1, 0.7, 0.5, 0.3, 0.2]), // prettier-ignore
   steamhorn: (r) => call(r, 1.8, () => 196, (t) => Math.min(1, 6 * t, 5 * (1 - t)), [1, 0.6, 0.45, 0.3], 0.25), // prettier-ignore
   thunder: (r) => {
@@ -288,13 +290,7 @@ const ONCE = {
     return level(a);
   },
   cock: (r) => call(r, 1.7, (t) => (t < 0.25 ? 520 : t < 0.4 ? 700 : 820 - 260 * Math.max(0, t - 0.7) * 3), (t) => (t < 0.22 || (t > 0.26 && t < 0.38) || t > 0.42 ? arch(t) ** 0.4 : 0), [1, 0.8, 0.6, 0.35, 0.2], 0.1), // prettier-ignore
-  gull: (r) => repeat(call(r, 0.34, (t) => 1150 + 480 * arch(t * 1.2) - 260 * t, arch, [1, 0.7, 0.5, 0.25], 0.12), 3, 0.09), // prettier-ignore
-  duck: (r) => repeat(call(r, 0.17, (t) => 330 - 60 * t, (t) => arch(t) ** 0.6, [0.4, 0.7, 1, 0.8, 0.6, 0.4, 0.25], 0.3), 4, 0.09), // prettier-ignore
-  pigeon: (r) => mix([call(r, 1.5, (t) => 270 + 45 * arch((t * 3) % 1), (t) => arch((t * 3) % 1) ** 0.7, [1, 0.25]), 1], [noise(r, 1.5, 200, 500, false), 0.05]), // prettier-ignore
-  rook: (r) => repeat(call(r, 0.36, (t) => 560 - 130 * t, (t) => arch(t) ** 0.5, [0.7, 1, 0.8, 0.6, 0.45, 0.3], 0.7), 2, 0.22), // prettier-ignore
-  jackdaw: (r) => repeat(call(r, 0.13, (t) => 1050 + 500 * arch(t), arch, [1, 0.5, 0.3], 0.15), 2, 0.12), // prettier-ignore
-  swift: (r) => call(r, 1.1, (t) => 5200 + 500 * Math.sin(t * 60) - 700 * t, (t) => arch(t) * (0.6 + 0.4 * Math.sin(t * 190)), [1], 0.15), // prettier-ignore
-  tit: (r) => repeat(mix([call(r, 0.13, () => 4300, arch, [1]), 1]), 3, 0.14),
+  ...BIRD_CALLS,
 } satisfies Record<string, Make>;
 
 export type LoopName = keyof typeof LOOPS;

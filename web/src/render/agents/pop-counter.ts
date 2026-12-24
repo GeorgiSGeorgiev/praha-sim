@@ -5,6 +5,7 @@
 // are not counted. Enabled only by tests (it costs a second pass over the agents).
 import * as THREE from 'three';
 import { drapeLift } from '../surface';
+import { onGround } from './on-ground';
 import { FLAG_DRAPE, FLAG_LEAVING, FLAG_UNDERGROUND, LEAVE_TICKS } from '../../sim/protocol';
 import { distancePresence } from './blend';
 import type { SimClient } from './sim-client';
@@ -102,7 +103,10 @@ export class PopCounter {
         const o = s * 4;
         const x = sim.pos[o]!;
         const z = sim.pos[o + 2]!;
-        const y = sim.flags[s]! & FLAG_DRAPE ? ground(x, z) + drapeLift(sim.kind[s]!) : sim.pos[o + 1]!;
+        const y =
+          sim.flags[s]! & FLAG_DRAPE
+            ? onGround(ground(x, z) + drapeLift(sim.kind[s]!), sim.pos[o + 1]!)
+            : sim.pos[o + 1]!;
         if (!Number.isNaN(y)) {
           this.p.set(x, y + 1, z);
           const d = this.p.distanceTo(camera.position);

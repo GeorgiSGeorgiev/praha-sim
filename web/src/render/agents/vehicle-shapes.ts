@@ -136,7 +136,7 @@ export function vanShape(l: KindLook, extra?: Extra): THREE.BufferGeometry {
   );
   b.box(h - 1.9, h - 1.05, 1.3, 1.95, -W / 2 - 0.01, W / 2 + 0.01); // cab side windows
   b.set(1, DARK);
-  b.box(h - 0.05, h + 0.05, 0.3, 0.5, -W / 2, W / 2);
+  b.box(h - 0.05, h + 0.05, 0.3, 0.5, -W / 2 - 0.02, W / 2 + 0.02);
   lamps(b, L, W, 0.85, 0.1);
   wheels(b, [h - 0.95, -h + 1.05], 0.34, W);
   extra?.(b, L, W);
@@ -165,7 +165,6 @@ export function busShape(l: KindLook): THREE.BufferGeometry {
   ); // front windscreen down low
   b.set(1, CREAM);
   b.box(-h, h, 2.5, 2.85, -W / 2, W / 2);
-  b.box(-h + 0.02, h - 0.02, 1.15, 2.5, -W / 2 + 0.06, W / 2 - 0.06); // the glass band's inner body
   b.set(1, GREY);
   b.box(-1.2, 2.2, 2.85, 3.08, -W / 2 + 0.35, W / 2 - 0.35); // roof air conditioning
   b.set(1, LED);

@@ -58,6 +58,9 @@ export class Obstacles {
   private readonly inGrid: Uint8Array;
   /** Per slot: the chain it is in (level × class × bucket index into `head`). */
   private readonly chainOf: Int32Array;
+  /** Parked cars, off the lanes: solid to people only (parkedAt). */
+  private readonly headP = new Int32Array(BUCKETS).fill(-1);
+  private readonly nextP: Int32Array;
   /**
    * Coarse cells (hashed, any level) with a transit body in or next to them, stamped with the
    * generation of the rebuild that marked them: a cheap test before an exact corridor query.
@@ -70,6 +73,7 @@ export class Obstacles {
     private readonly pool: AgentPool,
   ) {
     this.next = new Int32Array(capacity);
+    this.nextP = new Int32Array(capacity);
     this.half = new Float32Array(capacity);
     this.halfW = new Float32Array(capacity);
     this.inGrid = new Uint8Array(capacity);
@@ -85,10 +89,19 @@ export class Obstacles {
   rebuild(): void {
     const A = this.pool;
     this.head.fill(-1);
+    this.headP.fill(-1);
     this.coarseGen++;
     for (let s = 0; s < A.count; s++) {
       this.inGrid[s] = 0;
-      if (!A.id[s] || A.flags[s]! & (FLAG_LEAVING | FLAG_PARKED)) continue;
+      if (!A.id[s] || A.flags[s]! & FLAG_LEAVING) continue;
+      if (A.flags[s]! & FLAG_PARKED) {
+        const b = Obstacles.bucket(Math.floor(A.pos[s * 4]! / CELL), Math.floor(A.pos[s * 4 + 2]! / CELL));
+        this.nextP[s] = this.headP[b]!;
+        this.headP[b] = s;
+        this.half[s] = HALF_LEN[A.kind[s]!]!;
+        this.halfW[s] = HALF_WID[A.kind[s]!]!;
+        continue;
+      }
       const x = A.pos[s * 4]!;
       const z = A.pos[s * 4 + 2]!;
       if (x === 0 && z === 0) continue; // not placed yet
@@ -305,6 +318,20 @@ export class Obstacles {
     return best;
   }
 
+  /** The parked car whose body someone at (x, z), r metres wide each way, touches: its slot, or -1. */
+  parkedAt(x: number, z: number, r: number): number {
+    const c1 = Math.floor((x + 3.5) / CELL);
+    const r1 = Math.floor((z + 3.5) / CELL);
+    for (let q = Math.floor((z - 3.5) / CELL); q <= r1; q++)
+      for (let c = Math.floor((x - 3.5) / CELL); c <= c1; c++)
+        for (let s = this.headP[Obstacles.bucket(c, q)]!; s >= 0; s = this.nextP[s]!) {
+          const dx = this.pool.pos[s * 4]! - x;
+          const dz = this.pool.pos[s * 4 + 2]! - z;
+          if (dx * dx + dz * dz < 16 && this.touches(s, x, z, 0, r, r)) return s;
+        }
+    return -1;
+  }
+
   /** Whether the body of slot s overlaps the rectangle at (x, z) heading h (half length hl, half width hw). */
   touches(s: number, x: number, z: number, h: number, hl: number, hw: number): boolean {
     const P = this.pool.pos;
@@ -469,6 +496,45 @@ export class Obstacles {
    */
   pressingNear(x: number, z: number, r: number, since: number, transit: boolean, lvl = 0): boolean {
     return this.near(x, z, r, lvl, transit ? 1 : 0, false, Math.max(since, 1));
+  }
+
+  /**
+   * A vehicle comes to (x, z) within `secs` seconds, from at most r m away, or its body lies there; `wide`:
+   * half the way that is crossed (m). One that stands or has gone by does not count. `since` > 0 instead:
+   * one before it that asked for room at that tick or later, though it stands.
+   */
+  coming(x: number, z: number, r: number, wide: number, secs: number, transit: boolean, since = 0): boolean {
+    const A = this.pool;
+    const g = r + (transit ? TRANSIT_HALF_MAX_M : 6);
+    const c1 = Math.floor((x + g) / CELL);
+    const r1 = Math.floor((z + g) / CELL);
+    const hb = (transit ? 1 : 0) * BUCKETS;
+    for (let rr = Math.floor((z - g) / CELL); rr <= r1; rr++)
+      for (let c = Math.floor((x - g) / CELL); c <= c1; c++)
+        for (let s = this.head[hb + Obstacles.bucket(c, rr)]!; s >= 0; s = this.next[s]!) {
+          if (this.stand[s] === 2) continue;
+          const ox = x - A.pos[s * 4]!;
+          const oz = z - A.pos[s * 4 + 2]!;
+          if (ox * ox + oz * oz > g * g) continue;
+          const h = A.pos[s * 4 + 3]!;
+          const hx = Math.cos(h);
+          const hz = Math.sin(h);
+          const nose = ox * hx + oz * hz - this.half[s]!;
+          const side = Math.abs(oz * hx - ox * hz) - this.halfW[s]! - wide;
+          if (nose <= 0.5) {
+            // over it, or past it
+            if (since === 0 && side < 0 && nose > -2 * this.half[s]! - 0.5) return this.hit(s);
+            continue;
+          }
+          if (nose > r || side > 0.35 * nose) continue;
+          if (since > 0 ? A.press[s]! >= since : A.vel[s]! > 0.5 && nose < secs * A.vel[s]!)
+            return this.hit(s);
+        }
+    return false;
+  }
+  private hit(s: number): true {
+    this.found = s;
+    return true;
   }
 
   private near(

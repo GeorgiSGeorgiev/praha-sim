@@ -4,7 +4,7 @@ import { installToneMapping } from '../../src/render/air';
 import { vivid } from '../../src/render/light';
 import { NearTrees } from '../../src/render/tiles/near-trees';
 import { TREE_SWAP } from '../../src/render/tiles/tree-look';
-import { setBareTrees, treeGeometry } from '../../src/render/tiles/tree-shape';
+import { fineTreeGeometry, setBareTrees, treeGeometry } from '../../src/render/tiles/tree-shape';
 
 describe('light', () => {
   it('puts our tone curve in the slot three keeps for one', () => {
@@ -13,12 +13,15 @@ describe('light', () => {
     expect(THREE.ShaderChunk.tonemapping_pars_fragment.match(/vec3 CustomToneMapping/g)).toHaveLength(1);
   });
 
-  it('keeps the near tree within its size', () => {
-    const g = treeGeometry();
+  it.each([
+    ['near', treeGeometry, 190],
+    ['fine', fineTreeGeometry, 1300],
+  ] as const)('keeps the %s tree within its size', (_, make, most) => {
+    const g = make();
     const p = g.getAttribute('position');
-    expect(g.index!.count / 3).toBeLessThan(200);
+    expect(g.index!.count / 3).toBeLessThanOrEqual(most + 110);
     setBareTrees(false);
-    expect(g.drawRange.count / 3).toBeLessThanOrEqual(90); // no twigs outside winter
+    expect(g.drawRange.count / 3).toBeLessThanOrEqual(most); // no twigs outside winter
     setBareTrees(true);
     expect(g.drawRange.count).toBe(Infinity);
     for (let i = 0; i < p.count; i++) {
@@ -37,7 +40,16 @@ describe('light', () => {
       mat[i * 16 + 14] = Math.floor(i / 20) * 52;
       col[i * 3] = i; // tells the trees apart
     }
-    const near = new NearTrees(mat, col, N, new THREE.MeshLambertMaterial(), new THREE.Sphere());
+    const near = new NearTrees(
+      treeGeometry(),
+      mat,
+      col,
+      N,
+      new THREE.MeshLambertMaterial(),
+      new THREE.Sphere(),
+      TREE_SWAP[1],
+      'near',
+    );
     near.mesh.visible = true;
     for (let s = 0; s < 120; s++) {
       const x = -300 + s * 13;

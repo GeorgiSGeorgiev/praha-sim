@@ -51,21 +51,53 @@ export function spoken(text: string): string {
 export function czechVoice(): SpeechSynthesisVoice | null {
   if (typeof speechSynthesis === 'undefined') return null;
   const all = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('cs'));
-  return all.find((v) => v.localService) ?? all[0] ?? null;
+  return all.sort((a, b) => human(b) - human(a))[0] ?? null;
 }
+
+/** How human a voice sounds: the newer neural ones (Edge's "Natural", Apple's "Premium") before the old ones. */
+export function human(v: Pick<SpeechSynthesisVoice, 'name' | 'localService'>): number {
+  if (/natural|neural|premium/i.test(v.name)) return 3;
+  if (/enhanced|online|google/i.test(v.name)) return 2;
+  return v.localService ? 1 : 0;
+}
+
+/** The parts of an announcement and how each is said: a person rests before the name and slows down on it. */
+export function phrases(text: string, natural: boolean): { text: string; rate: number; pitch: number }[] {
+  const words = spoken(text);
+  if (natural) return [{ text: words, rate: 0.93, pitch: 1 }]; // these voices find the melody themselves
+  const [lead, rest = ''] = words.split(/:\s*/);
+  const [name = '', end] = rest.split(/\.\s+(?=Konečná)/); // not at the points of "I. P. Pavlova"
+  const out = [{ text: `${lead},`, rate: 1, pitch: 1.04 }];
+  if (name) out.push({ text: `${name.replace(/\.$/, '')}.`, rate: 0.86, pitch: 0.97 });
+  if (end) out.push({ text: end, rate: 0.9, pitch: 0.93 });
+  return out;
+}
+
+/** The two notes before the words last this long (s). */
+const CHIME_S = 1.1;
+let speaking = 0;
 
 function say(text: string): void {
   announced.value = { text, at: performance.now() };
   const s = soundSettings.value;
   const voice = czechVoice();
   if (!voice || s.muted || s.volume <= 0) return;
-  const u = new SpeechSynthesisUtterance(spoken(text));
-  u.voice = voice;
-  u.lang = voice.lang;
-  u.volume = Math.min(1, 0.3 + s.volume);
-  u.rate = 0.95;
   speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  window.clearTimeout(speaking);
+  const t = app?.target();
+  const rung = !!t && app!.sound.player.play('chime', t.x, app!.tiles.heightAt(t.x, t.z) + 3, t.z, 0.3, 80);
+  const speak = (): void => {
+    for (const p of phrases(text, human(voice) > 1)) {
+      const u = new SpeechSynthesisUtterance(p.text);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.volume = Math.min(1, 0.3 + s.volume);
+      u.rate = p.rate;
+      u.pitch = p.pitch;
+      speechSynthesis.speak(u);
+    }
+  };
+  speaking = window.setTimeout(speak, rung ? CHIME_S * 1000 : 0);
 }
 
 let app: AppHandle | null = null;
@@ -113,6 +145,7 @@ export async function getOn(a: AppHandle, load: () => Promise<TransitNames | nul
 
 export function getOff(): void {
   window.clearInterval(timer);
+  window.clearTimeout(speaking);
   ride.value = null;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }

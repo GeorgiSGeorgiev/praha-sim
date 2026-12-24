@@ -15,6 +15,8 @@ export const VF_DECK = 1;
 export const VF_UNDER = 2;
 /** On a deck high over the ground under it (pack/sim_heights.py V_HIGH). */
 export const VF_HIGH = 16;
+/** A street's own height beside an edge (pack/lane_level.py): no deck's end. */
+export const VF_LEVEL = 32;
 
 /**
  * The level (agents.ts LEVEL_*) of segment `i` (linkPoint's out[4]) of link l: underground where both
@@ -37,8 +39,27 @@ export function segHigh(net: NetworkData, l: number, i: number): number {
   return net.vflags[p]! & net.vflags[p + 1]! & VF_HIGH ? 1 : 0;
 }
 
-/** Output of linkPoint: x, y (NaN = drape), z, heading, segment index (cursor for the next call). */
+/**
+ * Output of linkPoint: x, y (NaN = drape), z, heading, segment index (cursor for the next call); with
+ * room for a sixth, on a draped piece beside a deck the height of that deck's end, else NaN (nearDeck).
+ */
 export const POINT_LEN = 5;
+export const NEAR_LEN = 6;
+/** This far (m) from the last vertex with a height a draped point still knows it. */
+const NEAR_DECK_M = 14;
+
+/**
+ * The height to give an agent (0: on the ground, protocol FLAG_DRAPE). A point whose way has a height at
+ * one end only, as a turn off a bridge onto the embankment, lies on the ground, but where the ground drops
+ * away beside the bridgehead it keeps the deck's height: cars fell onto the quay under Palackého most
+ * (user 2026-12-24). The renderer, which knows the ground, chooses (agents/on-ground.ts).
+ */
+export function heightOf(pt: Float64Array): number {
+  const y = pt[1]!;
+  if (y === y) return y;
+  const near = pt[5]!;
+  return near === near ? near : 0;
+}
 
 /**
  * Point at distance s along link l, `lat` metres right of the centreline (lane offset). `hint` is
@@ -124,6 +145,13 @@ export function linkPoint(
   const y1 = net.vy[p + 1]!;
   out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * f;
   out[4] = i;
+  if (out.length < NEAR_LEN) return;
+  // (a tunnel's height is no use on the surface before it, nor a hill street's own farther down the hill)
+  const near = !Number.isNaN(y0) ? p : !Number.isNaN(y1) ? p + 1 : -1;
+  out[5] =
+    near >= 0 && !(net.vflags[near]! & (VF_UNDER | VF_LEVEL)) && Math.abs(t - vd[near]!) < NEAR_DECK_M
+      ? net.vy[near]!
+      : NaN;
 }
 
 /**

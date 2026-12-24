@@ -1,4 +1,5 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { AnimalsLayer } from './animals/layer';
 import type { AviationLayer } from './aviation/layer';
 import type { Soundscape } from '../audio/soundscape';
 import type { FieldReading } from './field-lens';
@@ -62,12 +63,15 @@ export interface AppHandle {
   fairs(): readonly Fair[];
   /** What of them is drawn now (tests). */
   fairStats(): Record<string, number>;
+  /** The people at the markets: x, z, how far faded in, what they do (checks). */
+  folk(): number[][];
   /** Boats under way by fleet (tests). */
   boatStats(): Record<string, number>;
   /** Railway signals drawn, at green, and trains past them (tests). */
   railStats(): Record<string, number>;
   /** Aircraft, and the air ambulance to call. */
   readonly aviation: AviationLayer;
+  readonly animals: AnimalsLayer;
   /** What is heard (tests). */
   readonly sound: Soundscape;
   /** Air and noise at the view centre while that lens is open (null: not worked out yet). */

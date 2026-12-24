@@ -97,6 +97,10 @@ export interface SimDataUrls {
   streetLife?: string;
   /** Markets and festivals (core/fairs.ts). */
   fairs?: string;
+  /** Walls and bridge parapets nobody walks through (pack/solids.py). */
+  solids?: string;
+  /** House walls, garden walls and trees beside the kerbs, where no car parks (pack/kerbs.py). */
+  kerbs?: string;
 }
 
 /**

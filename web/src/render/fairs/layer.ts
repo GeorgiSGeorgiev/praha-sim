@@ -3,16 +3,17 @@
 // camera are laid out, and laying out happens when something changes, not every frame. All fades in and out.
 import * as THREE from 'three';
 import { fetchJson } from '../../data/decode';
-import { busyAt, fairAt, type Fair, type FairsFile, type FairState } from '../../core/fairs';
+import { busyAt, fairAt, settle, type Fair, type FairsFile, type FairState } from '../../core/fairs';
 import { pragueParts } from '../../core/clock';
 import { shared } from '../materials';
-import { ModelBatch, LIGHTS_OFF } from '../agents/batch';
-import { palette } from '../agents/ped-look';
+import { ModelBatch } from '../agents/batch';
 import { hash } from '../fx/crowd-util';
 import type { KindLook } from '../../sim/kinds';
 import { Bulbs, LIGHT_VIEW, Pools, treeLights } from './lights';
 import * as shapes from './shapes';
-import { METRES, PART } from './shapes';
+import { METRES } from './shapes';
+import { FESTIVE, partsOf, roofsOf } from './stand-look';
+import { awningShape, pagodaShape } from './stands';
 import { StreetLights } from './street-lights';
 import { Visitors } from './visitors';
 
@@ -22,23 +23,7 @@ const FAR_M = 1050;
 const FADE_S = 1.6;
 const FADE_EVERY_S = 0.06;
 const LOOK_S = 0.4;
-/** People are laid out again when the camera has moved this far (m, and per metre of height). */
-const MOVED_M = 8;
 
-/** Roof and canopy colours by kind (seasonal.*.yaml, estimates). */
-const ROOFS: Record<string, Float32Array> = {
-  xmas: palette([0x9e2b25, 0x9e2b25, 0x7f2a24, 0x2f5d3a]),
-  green: palette([0x2f5d3a, 0x2f5d3a, 0x3c6b45, 0x9e2b25]),
-  easter: palette([0xb9a4d6, 0xe9a66b, 0xd99aa5, 0xe8b7c4]),
-  market: palette([0xf1ede2, 0xf1ede2, 0xe9e2cf, 0xb9cfa8]),
-  beer: palette([0xe3c25a, 0xf1ede2, 0x3f6f4a, 0xb2452f]),
-  wine: palette([0xf1ede2, 0xf3e3e2, 0x7a2a3f, 0xf1ede2]),
-  food: palette([0xd9534f, 0xf0a04b, 0xf1ede2, 0x3f8f8a]),
-  garden: palette([0x3f6f4a, 0x3f6f4a, 0x5a4a2f, 0xb2452f]),
-  circus: palette([0xb2322b, 0x2f5fa0, 0xd8a13a, 0x3f7f52]),
-  carp: palette([0x2f6fa0, 0x2f6fa0, 0x2f6fa0, 0x2f6fa0]),
-};
-const GREEN = new Set(['event-xmas-market-namesti-miru', 'event-xmas-market-kampa']);
 const MAIN_TREE = 'event-xmas-market-staromestske';
 const SNOW = [0.86, 0.89, 0.93] as const;
 
@@ -62,7 +47,7 @@ export class FairsLayer {
   private streets: StreetLights | null = null;
   private garlands: FairsFile['garlands'] = null;
   private readonly gst: FairState = { stands: false, open: false, since: 0, left: 0 };
-  private batches: { hut: ModelBatch; tent: ModelBatch; carp: ModelBatch; table: ModelBatch; stage: ModelBatch; top: ModelBatch; spruce: ModelBatch; birch: ModelBatch } | null = null; // prettier-ignore
+  private batches: { hut: ModelBatch; tent: ModelBatch; awning: ModelBatch; pagoda: ModelBatch; carp: ModelBatch; table: ModelBatch; stage: ModelBatch; top: ModelBatch; spruce: ModelBatch; birch: ModelBatch } | null = null; // prettier-ignore
   private pools: Pools | null = null;
   private people: Visitors | null = null;
   private moving = false;
@@ -73,7 +58,6 @@ export class FairsLayer {
   private month = 1;
   private showing = 0;
   private readonly eye = new THREE.Vector3();
-  private readonly laid = new THREE.Vector3(Infinity, 0, 0);
   /** Snow on the roofs (0–1), and how many stay out in this weather. */
   private snowLaid = 0;
   private outdoorsLaid = 1;
@@ -100,11 +84,12 @@ export class FairsLayer {
 
   setData(d: FairsFile): void {
     if (d.version !== 1) return;
+    settle(d.fairs);
     this.fairs = d.fairs;
     this.stands = d.fairs.map((f) => ({
       f,
       st: { stands: false, open: false, since: 0, left: 0 },
-      roofs: ROOFS[GREEN.has(f.id) ? 'green' : f.kind] ?? ROOFS.market!,
+      roofs: roofsOf(f),
       up: 0,
       lit: 0,
       busy: 0,
@@ -168,13 +153,31 @@ export class FairsLayer {
       this.layAll();
       this.wait = FADE_EVERY_S;
       if (!moving) this.changed();
-    } else if (!moving) {
-      const far = Math.max(MOVED_M, (this.eye.y - 190) * 0.08);
-      if (this.people && this.wait <= 0 && this.eye.distanceToSquared(this.laid) > far * far)
-        this.layPeople();
     }
-    if (this.people) this.people.batch.uTime.value = (this.people.batch.uTime.value + pace) % 3600;
+    this.live(dt, pace);
     this.lights(dt);
+  }
+
+  /** The people at the markets, every frame. */
+  private live(dt: number, pace: number): void {
+    const V = this.people;
+    if (!V) return;
+    V.begin(pace);
+    const warm = this.month >= 5 && this.month <= 9;
+    for (let k = 0; k < this.stands.length; k++) {
+      const s = this.stands[k]!;
+      if (s.up > 0) V.put(s.f, k + 1, dt, pace, s.busy * this.outdoors, s.up, warm, this.eye, this.ground);
+      else V.forget(s.f);
+    }
+    V.batch.commit();
+  }
+
+  /** The people drawn, for the checks: per person x, z, how far faded in, what they do. */
+  folk(): number[][] {
+    const out: number[][] = [];
+    for (const F of this.people?.all() ?? [])
+      for (let i = 0; i < F.n; i++) if (F.on[i]! > 0) out.push([F.x[i]!, F.z[i]!, F.on[i]!, F.doing[i]!]);
+    return out;
   }
 
   private look(epochMs: number): void {
@@ -230,12 +233,14 @@ export class FairsLayer {
       this.scene.add(b.mesh);
       return b;
     };
-    this.pools = new Pools(260);
+    this.pools = new Pools(400);
     this.scene.add(this.pools.mesh);
     this.people = new Visitors(this.scene);
     return {
       hut: add(260, 'huts', shapes.hutShape()),
-      tent: add(260, 'tents', shapes.gazeboShape()),
+      tent: add(60, 'tents', shapes.gazeboShape()),
+      awning: add(200, 'awnings', awningShape()),
+      pagoda: add(300, 'pagodas', pagodaShape()),
       carp: add(4, 'carp', shapes.carpShape()),
       table: add(140, 'tables', shapes.tableShape()),
       stage: add(8, 'stages', shapes.marketStageShape()),
@@ -256,7 +261,7 @@ export class FairsLayer {
       if (s.up <= 0) continue;
       const f = s.f;
       const hut = f.kind === 'xmas' || f.kind === 'easter';
-      const batch = f.kind === 'carp' ? B.carp : hut ? B.hut : B.tent;
+      const batch = f.kind === 'carp' ? B.carp : hut ? B.hut : f.kind === 'market' ? B.awning : FESTIVE.has(f.kind) ? B.pagoda : B.tent; // prettier-ignore
       const S = f.stalls ?? [];
       for (let k = 0; k * 3 < S.length; k++) {
         const x = S[k * 3]!;
@@ -267,8 +272,7 @@ export class FairsLayer {
           missing = true;
           continue;
         }
-        if (batch.n < batch.capacity)
-          this.push(batch, METRES, x, y, z, a, s, k, this.parts(f, k, s.lit > 0.5));
+        if (batch.n < batch.capacity) this.push(batch, METRES, x, y, z, a, s, k, partsOf(f, k, s.lit > 0.5));
         if (s.lit > 0) this.pool(x + Math.cos(a) * 2.2, z + Math.sin(a) * 2.2);
       }
       const T = f.tables ?? [];
@@ -286,7 +290,6 @@ export class FairsLayer {
     }
     for (const b of Object.values(B)) b.commit();
     P.commit();
-    this.layPeople();
     if (missing) {
       this.lookT = Math.min(this.lookT, LOOK_S);
       this.lay = true; // tiles still coming
@@ -316,32 +319,6 @@ export class FairsLayer {
     let y = this.ground(x, z);
     for (const v of [-1.2, 1.2]) y = Math.min(y, this.ground(x + c - s * v, z + s + c * v));
     return y;
-  }
-
-  private parts(f: Fair, k: number, open: boolean): number {
-    if (!open) return PART.shut | LIGHTS_OFF;
-    const r = hash(k, f.stalls!.length);
-    const what =
-      f.kind === 'market'
-        ? r < 0.7
-          ? PART.produce
-          : PART.goods
-        : f.kind === 'beer' || f.kind === 'garden'
-          ? r < 0.72
-            ? PART.taps
-            : PART.sweets
-          : f.kind === 'wine'
-            ? r < 0.6
-              ? PART.bottles
-              : PART.sweets
-            : f.kind === 'food' || f.kind === 'circus'
-              ? r < 0.7
-                ? PART.sweets
-                : PART.taps
-              : r < 0.45
-                ? PART.sweets
-                : PART.goods;
-    return PART.open | what;
   }
 
   private push(b: ModelBatch, look: KindLook, x: number, y: number, z: number, a: number, s: Stand, k: number, mask: number): void {
@@ -381,27 +358,13 @@ export class FairsLayer {
     return true;
   }
 
-  private layPeople(): void {
-    const V = this.people;
-    if (!V) return;
-    this.wait = 0.25;
-    this.laid.copy(this.eye);
-    V.begin();
-    const warm = this.month >= 5 && this.month <= 9;
-    this.stands.forEach((s, k) => {
-      if (s.up > 0 && s.busy > 0)
-        V.put(s.f, k + 1, s.busy * this.outdoors, s.up, warm, this.eye, this.ground);
-    });
-    V.batch.commit();
-  }
-
   /** Counts for the checks (tests/e2e). */
   stats(): Record<string, number> {
     const B = this.batches;
     return {
       fairs: this.stands.filter((s) => s.up > 0).length,
       open: this.stands.filter((s) => s.up > 0 && s.st.open).length,
-      stalls: B ? B.hut.n + B.tent.n + B.carp.n : 0,
+      stalls: B ? B.hut.n + B.tent.n + B.awning.n + B.pagoda.n + B.carp.n : 0,
       people: this.people?.batch.n ?? 0,
       hour: Math.floor(this.hour),
     };

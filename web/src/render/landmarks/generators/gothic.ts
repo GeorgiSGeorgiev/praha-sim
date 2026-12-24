@@ -225,7 +225,8 @@ export function niche(
   pinnacle(g, w, s, o + 0.25, y + oh * 0.92, oh * 0.55, 0.13 * ow, look.trim);
 }
 
-/** A deep pointed portal: receding orders, a carved field over the lintel, double doors and a steep gable. */
+/** A deep portal: receding orders, a carved field over the lintel, double doors; pointed under a steep gable,
+ * or `round` (Romanesque) with a hood moulding and doors in the colour `door`. */
 export function portal(
   G: LandmarkGeoms,
   w: Wall,
@@ -236,9 +237,12 @@ export function portal(
   oh: number,
   look: Look,
   wall: Rgb,
+  round = false,
+  door: Rgb = [0.03, 0.04, 0.038],
 ): void {
   const g = G.main;
-  const rise = 0.95 * ow;
+  const rise = (round ? 0.5 : 0.95) * ow;
+  const curve = (t: number) => (round ? Math.sqrt(Math.max(0, 1 - t * t)) : pointed(t));
   const spring = y + oh - rise;
   const arch = (r: number, up: number, d: number, c: Rgb) => {
     face(g, w, s - r, s + r, d, y, spring, c);
@@ -249,8 +253,8 @@ export function portal(
       g.quad(
         pt(w, s + a * r, d, spring),
         pt(w, s + b * r, d, spring),
-        pt(w, s + b * r, d, spring + up * pointed(b)),
-        pt(w, s + a * r, d, spring + up * pointed(a)),
+        pt(w, s + b * r, d, spring + up * curve(b)),
+        pt(w, s + a * r, d, spring + up * curve(a)),
         c,
       );
     }
@@ -258,16 +262,18 @@ export function portal(
   // the steep gable behind the arch
   const gw = ow * 0.82;
   const top = y + oh + 0.62 * ow;
-  g.tri(pt(w, s - gw, o + 0.1, spring), pt(w, s + gw, o + 0.1, spring), pt(w, s, o + 0.1, top), look.trim);
-  g.tri(
-    pt(w, s - gw * 0.86, o + 0.16, spring),
-    pt(w, s + gw * 0.86, o + 0.16, spring),
-    pt(w, s, o + 0.16, top - 0.2 * ow),
-    wall,
-  );
-  const orders = 4;
+  if (!round) {
+    g.tri(pt(w, s - gw, o + 0.1, spring), pt(w, s + gw, o + 0.1, spring), pt(w, s, o + 0.1, top), look.trim);
+    g.tri(
+      pt(w, s - gw * 0.86, o + 0.16, spring),
+      pt(w, s + gw * 0.86, o + 0.16, spring),
+      pt(w, s, o + 0.16, top - 0.2 * ow),
+      wall,
+    );
+  } else arch((ow / 2) * 1.2, rise * 1.2, o + 0.18, shade(look.trim, 1.15));
+  const orders = round ? 5 : 4;
   for (let i = 0; i < orders; i++) {
-    const k = 1 - 0.1 * i;
+    const k = 1 - (round ? 0.085 : 0.1) * i;
     arch(
       (ow / 2) * k * 1.12,
       rise * k * 1.12,
@@ -287,7 +293,7 @@ export function portal(
       o + 0.52,
       y,
       y + dh,
-      [0.03, 0.04, 0.038],
+      door,
     );
   block(G.near, w, s - 0.36 * ow, s + 0.36 * ow, o + 0.6, y + dh, y + dh + 0.35, look.trim);
 }

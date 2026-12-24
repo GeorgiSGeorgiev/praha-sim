@@ -3,6 +3,7 @@
 // the palace gardens were flat lawns). The long rows are cut into short bars laid on the ground, kept
 // in cells of CELL_M; only cells near the camera are drawn, and everything dissolves with distance.
 import * as THREE from 'three';
+import { TILE } from '../../data/tile';
 import type { TileManager } from '../tiles/tile-manager';
 import {
   barGeometry,
@@ -47,6 +48,8 @@ interface Cell {
   figures: [number, number][];
   fountains: number[][];
   group: THREE.Group | null;
+  /** The detail of the ground tiles it was laid on. */
+  lods: number;
 }
 
 /** A polyline cut into bars of at most `piece` metres. */
@@ -82,6 +85,8 @@ export class Greens {
   private readonly jetMat = stoneMaterial();
   private readonly jets: THREE.InstancedMesh[] = [];
   private disposed = false;
+  /** The rows of the vineyards (x, z at both ends), for the harvest (fairs/harvest.ts). */
+  vines: readonly number[][] = [];
 
   constructor(
     scene: THREE.Scene,
@@ -117,6 +122,7 @@ export class Greens {
         figures: [],
         fountains: [],
         group: null,
+        lods: -1,
       };
       this.cells.set(key, c);
     }
@@ -124,6 +130,7 @@ export class Greens {
   }
 
   private build(d: GreensData): void {
+    this.vines = d.vines;
     const add = (line: number[], from: number, w: number, h: number, kind: number, lift: number): void => {
       const b = cutBars(line, from, kind === GREEN.vine ? VINE_STEP_M : PIECE_M);
       for (let k = 0; k < b.length; k += 4) {
@@ -154,16 +161,53 @@ export class Greens {
       for (let t = 0; t < 12 && this.waiting.length; t++) {
         if (this.cursor >= this.waiting.length) this.cursor = 0;
         const c = this.waiting[this.cursor]!;
-        if (Math.hypot(c.x - p.x, c.z - p.z) < reach && this.drape(c)) {
+        if (Math.hypot(c.x - p.x, c.z - p.z) < reach && this.lay(c)) {
           this.waiting.splice(this.cursor, 1);
           break;
         }
         this.cursor++;
       }
     }
-    for (const c of this.cells.values())
-      if (c.group) c.group.visible = Math.hypot(c.x - p.x, c.z - p.z) < reach;
+    for (const c of this.cells.values()) {
+      if (!c.group) continue;
+      c.group.visible = Math.hypot(c.x - p.x, c.z - p.z) < reach;
+      // finer or coarser ground under it: laid again, or the vines sink into the slope (user 2026-12-24)
+      if (c.group.visible && !this.waiting.includes(c)) {
+        const at = this.lods(c);
+        if (at >= 0 && at !== c.lods) this.waiting.push(c);
+      }
+    }
     for (const j of this.jets) j.visible = !winter;
+  }
+
+  /** The detail of the tiles under a cell as one number; -1 while one is missing. */
+  private lods(c: Cell): number {
+    const h = CELL_M / 2 + PIECE_M;
+    let out = 0;
+    for (let tz = Math.floor((c.z - h) / TILE); tz <= Math.floor((c.z + h) / TILE); tz++)
+      for (let tx = Math.floor((c.x - h) / TILE); tx <= Math.floor((c.x + h) / TILE); tx++) {
+        const v = this.tiles.view(tx, tz);
+        if (!v) return -1;
+        out = out * 4 + v.lod;
+      }
+    return out;
+  }
+
+  private lay(c: Cell): boolean {
+    const old = c.group;
+    const at = this.lods(c);
+    if (!this.drape(c)) return false;
+    c.lods = at;
+    if (old) {
+      old.removeFromParent();
+      old.traverse((o) => {
+        const j = this.jets.indexOf(o as THREE.InstancedMesh);
+        if (j >= 0) this.jets.splice(j, 1);
+        if (o instanceof THREE.InstancedMesh) o.dispose();
+        else if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
+      });
+    }
+    return true;
   }
 
   /** Lays a cell's things on the ground; false while a tile is missing. */

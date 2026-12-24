@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Emitters, MAX_VOICES, type Ear, type SoundWorld } from '../../src/audio/emitters';
+import { oneOf, VARIANTS } from '../../src/audio/bird-calls';
+import { make, SR } from '../../src/audio/synth';
 import { ringsBetween, RINGERS, type Ring } from '../../src/core/bells';
-import { announcement, spoken } from '../../src/ui/ride';
+import { announcement, human, phrases, spoken } from '../../src/ui/ride';
 import { KIND } from '../../src/sim/kinds';
 import { FLAG_PARKED, FLAG_UNDERGROUND } from '../../src/sim/protocol';
 
@@ -46,11 +48,18 @@ describe('no sound without its source', () => {
     expect(hear(world([[KIND.fireEngine, 20, 0]])).map((e) => e.sound)).toContain('siren');
     expect(hear(world([[KIND.fireEngine, 20, 0]]), 0).map((e) => e.sound)).not.toContain('siren');
   });
-  it('people are heard from three on, in the middle of where they stand', () => {
-    const at = (n: number): Agent[] => Array.from({ length: n }, (_, i) => [KIND.ped, 2 + i, 3]);
-    expect(hear(world(at(2)), 0)).toHaveLength(0);
-    const [c] = hear(world(at(5)), 0);
-    expect(c).toMatchObject({ sound: 'few', x: 4, z: 3 });
+  it('people make no sound of their own: a made-up murmur frightened listeners (user 2026-12-24)', () => {
+    expect(hear(world(Array.from({ length: 30 }, (_, i): Agent => [KIND.ped, 2 + i, 3])), 1)).toHaveLength(0);
+    expect(hear({ ...world([]), fairs: [{ id: 'm', kind: 'market', x: 3, z: 3, busy: 1 }] })).toHaveLength(0);
+  });
+  it('a sound over ground that is not loaded yet waits, and the others go on', () => {
+    const w = {
+      ...world([[KIND.tramHead, 20, 0]]),
+      fires: [{ id: 1, x: 5, z: 5, heat: 1 }],
+      works: [{ id: 2, x: 5, z: 9 }],
+      ground: () => NaN,
+    };
+    expect(hear(w).map((e) => e.sound)).toEqual(['tram']);
   });
   it('never more voices than the limit, the loudest first', () => {
     const w = world(
@@ -59,6 +68,63 @@ describe('no sound without its source', () => {
     const list = hear({ ...w, rain: 5, wind: 10 });
     expect(list.length).toBeLessThanOrEqual(MAX_VOICES);
     for (let i = 1; i < list.length; i++) expect(list[i]!.heard).toBeLessThanOrEqual(list[i - 1]!.heard);
+  });
+});
+
+/** Loudness of each `s` seconds. */
+function loudness(a: Float32Array, s: number): number[] {
+  const n = Math.round(s * SR);
+  const out: number[] = [];
+  for (let i = 0; i + n <= a.length; i += n) {
+    let e = 0;
+    for (let k = i; k < i + n; k++) e += a[k]! * a[k]!;
+    out.push(Math.sqrt(e / n));
+  }
+  return out;
+}
+
+describe('how things sound', () => {
+  it.each(['river', 'weir'] as const)('the %s runs evenly: it does not come and go like surf', (name) => {
+    const L = loudness(make(name), 1);
+    expect(Math.max(...L) / Math.min(...L)).toBeLessThan(1.7);
+  });
+  it('a bird has several calls, none of them one steady tone', () => {
+    for (const b of ['gull', 'duck', 'pigeon', 'rook', 'jackdaw', 'swift'] as const) {
+      const calls = [0, 0.3, 0.6, 0.9].map((u) => oneOf(b, u));
+      expect(new Set(calls).size).toBe(VARIANTS);
+      for (const c of calls) {
+        const a = make(c);
+        expect(a.length / SR).toBeLessThan(4);
+        expect(Math.abs(a[a.length - 1]!)).toBeLessThan(0.02); // no click at the end
+        // the time from one rise through zero to the next is never the same for long, as in a beep
+        const T: number[] = [];
+        let last = 0;
+        for (let i = 1; i < a.length; i++)
+          if (a[i - 1]! < 0 && a[i]! >= 0 && Math.abs(a[i]! - a[i - 1]!) > 0.01) {
+            const at = i - a[i]! / (a[i]! - a[i - 1]!);
+            T.push(at - last);
+            last = at;
+          }
+        T.sort((p, q) => p - q);
+        const spread = (T[Math.floor(T.length * 0.8)]! - T[Math.floor(T.length * 0.2)]!) / T[T.length >> 1]!;
+        expect(spread, c).toBeGreaterThan(0.04);
+      }
+    }
+  });
+});
+
+describe('weather', () => {
+  it('rain and wind stay as loud while the camera races along', () => {
+    const w = { ...world([]), rain: 4, wind: 9 };
+    const at = (x: number) => new Emitters().look(w, { ...ear, x }, 0.1);
+    expect(at(0).map((e) => e.sound)).toEqual(expect.arrayContaining(['rain', 'drizzle', 'wind']));
+    expect(at(5000).map((e) => e.heard)).toEqual(at(0).map((e) => e.heard));
+    expect(at(0).every((e) => e.round)).toBe(true); // no place in the scene to fall behind
+  });
+  it('heavier rain is louder', () => {
+    const loud = (rain: number) => new Emitters().look({ ...world([]), rain }, ear, 0.1).reduce((s, e) => s + e.heard, 0); // prettier-ignore
+    expect(loud(0)).toBe(0);
+    expect(loud(12)).toBeGreaterThan(1.3 * loud(0.6));
   });
 });
 
@@ -89,6 +155,18 @@ describe('bells by the clock of the city', () => {
 });
 
 describe('announcements on board', () => {
+  it('rests before the name and keeps names with points whole', () => {
+    const p = phrases(announcement('I. P. Pavlova', true), false);
+    expect(p.map((u) => u.text)).toEqual(['Příští zastávka,', 'I. P. Pavlova.', 'Konečná.']);
+    expect(p[1]!.rate).toBeLessThan(p[0]!.rate);
+    expect(phrases(announcement('Anděl', false), true)).toHaveLength(1);
+  });
+  it('takes the most human voice', () => {
+    const old = { name: 'Microsoft Jakub', localService: true };
+    expect(human({ name: 'Microsoft Vlasta Online (Natural)', localService: false })).toBeGreaterThan(
+      human(old),
+    );
+  });
   it('say the next stop, and that it is the last', () => {
     expect(announcement('Malostranská', false)).toBe('Příští zastávka: Malostranská.');
     expect(announcement('Bílá Hora', true)).toContain('Konečná');

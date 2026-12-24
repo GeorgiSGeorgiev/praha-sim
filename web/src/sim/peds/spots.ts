@@ -4,6 +4,7 @@
 import { SPOT, type PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
 import type { SimWorld } from '../world';
+import type { PedRoutes } from './routes';
 import { ARCH, pull, REACH } from './archetypes';
 import type { Walkers } from './walkers';
 
@@ -11,7 +12,11 @@ import type { Walkers } from './walkers';
 const DENSITY = [0, 0.02, 0.012, 0.08, 0.01, 0.006, 0.02, 0.003];
 /** Extra people on an edge per unit of spot weight (255 = a big sight: about 3 more people). */
 const SPOT_PEOPLE = 3 / 255;
-const GOAL_TRIES = 8;
+/** Walkways of less than this in all, joined to no other (m). */
+const ISLAND_M = 80;
+const GOAL_TRIES = 10;
+/** The share of its draw a place behind a person has. */
+const BEHIND = 0.08;
 
 export class PedSpots {
   /** Peak people per metre per edge (walkway type and spots on it). */
@@ -21,6 +26,9 @@ export class PedSpots {
   private readonly spotList: Int32Array;
   private readonly stops: Int32Array;
   private readonly parks: Int32Array;
+
+  /** The ways to their goals (null in small tests: by eye). */
+  routes: PedRoutes | null = null;
 
   constructor(
     private readonly d: PedData,
@@ -47,11 +55,32 @@ export class PedSpots {
       // busy places from pedestrian counts (footfall.yaml): the walkway's own density scales up
       this.dens[e] = (base + (base ? extra / len : 0)) * (d.density?.[e] ?? 1);
     }
+    this.dropIslands();
   }
 
-  /** Next link at the end of l: towards the goal, with some wander; back only at a dead end. */
+  /** A few metres of path joined to no other: nobody can walk there but to and fro. */
+  private dropIslands(): void {
+    const { L, dens } = this;
+    const N = this.d.net.nodeX.length;
+    const up = Int32Array.from({ length: N }, (_, k) => k);
+    const root = (k: number): number => {
+      while (up[k] !== k) k = up[k] = up[up[k]!]!;
+      return k;
+    };
+    for (let e = 0; e < dens.length; e++) if (dens[e]) up[root(L.from[2 * e]!)] = root(L.to[2 * e]!);
+    const size = new Float32Array(N);
+    let most = 0;
+    for (let e = 0; e < dens.length; e++)
+      if (dens[e]) most = Math.max(most, (size[root(L.from[2 * e]!)]! += L.length[2 * e]!));
+    for (let e = 0; e < dens.length; e++)
+      if (dens[e] && size[root(L.from[2 * e]!)]! < Math.min(ISLAND_M, most)) dens[e] = 0;
+  }
+
+  /** Next link at the end of l: on the way to the goal (routes.ts; else by eye); back only at a dead end. */
   chooseNext(w: SimWorld, P: Walkers, i: number, l: number): number {
     const L = this.L;
+    const way = this.routes?.next(P, i, l, w.agents.id[P.slot[i]!]!, w.tick) ?? -1;
+    if (way >= 0) return way;
     const net = this.d.net;
     const node = L.to[l]!;
     const gx = P.goalX[i]!;
@@ -98,6 +127,8 @@ export class PedSpots {
         return;
       }
     }
+    const hx = Math.cos(w.agents.pos[o + 3]!);
+    const hz = Math.sin(w.agents.pos[o + 3]!);
     let pick = -1;
     let pickW = 0;
     let total = 0;
@@ -114,6 +145,8 @@ export class PedSpots {
         const sp = this.spotList[k]!;
         wt += (pull(a, d.spotKind[sp]!) * d.spotWeight[sp]!) / 64;
       }
+      // nobody walks to and fro: what lies behind them seldom draws them
+      if (dx * hx + dz * hz < -0.3 * Math.sqrt(dx * dx + dz * dz)) wt *= BEHIND;
       total += wt;
       if (w.rng.next() * total < wt) {
         pick = e;
@@ -133,7 +166,14 @@ export class PedSpots {
         }
       }
     }
-    this.setGoal(P, i, pick, spot, spot >= 0 ? d.spotS[spot]! : w.rng.next() * L.length[2 * pick]!);
+    const len = L.length[2 * pick]!;
+    let s = spot >= 0 ? d.spotS[spot]! : w.rng.next() * len;
+    // (on the street they are in: on ahead)
+    if (spot < 0 && pick === P.link[i]! >> 1) {
+      const u = (P.s[i]! + w.rng.next() * (len - P.s[i]!)) / Math.max(len, 0.01);
+      s = (P.link[i]! & 1 ? 1 - u : u) * len;
+    }
+    this.setGoal(P, i, pick, spot, s);
   }
 
   private setGoal(P: Walkers, i: number, edge: number, spot: number, s: number): void {

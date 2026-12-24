@@ -1,11 +1,22 @@
 // The birds (core/birds.ts says which flocks are where): one instanced draw for all of them, only those the
 // camera is near enough to see. They come and go by a dither, never at once.
 import * as THREE from 'three';
-import { BIRD, birdsAt, Flock, FLOCKS, SPECIES, type BirdConditions, type BirdPose } from '../../core/birds';
+import {
+  BIRD,
+  birdsAt,
+  Flock,
+  FLOCKS,
+  pigeonFlock,
+  SPECIES,
+  type BirdConditions,
+  type BirdPose,
+} from '../../core/birds';
 import type { BoatsFile } from '../../core/boats';
+import { SideStep, type AnimalPlace } from '../../core/animals';
+import type { People } from '../animals/people';
 import { birdGeometry, birdMaterial, neckOf } from './shape';
 
-const CAPACITY = 420;
+const CAPACITY = 700;
 /** A bird is seen to this many metres per metre of wingspan, within limits. */
 const SEEN = { perM: 480, min: 160, max: 800 } as const;
 /** Flocks whose place has no ground yet (tiles still loading) look again this often (s). */
@@ -15,6 +26,8 @@ const WET_M = 0.25;
 
 export class BirdsLayer {
   readonly flocks = FLOCKS.map((f, i) => new Flock(f, 101 + i));
+  /** How far the birds on the ground have stepped aside for people. */
+  private readonly aside = new Map<Flock, SideStep>();
   private readonly mesh: THREE.InstancedMesh;
   private readonly bird: THREE.InstancedBufferAttribute;
   private readonly fly: THREE.InstancedBufferAttribute;
@@ -33,6 +46,7 @@ export class BirdsLayer {
     scene: THREE.Scene,
     private readonly groundAt: (x: number, z: number) => number,
     private readonly blocked: (x: number, z: number) => boolean,
+    private readonly people: People | null = null,
   ) {
     const g = birdGeometry();
     this.bird = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
@@ -57,6 +71,12 @@ export class BirdsLayer {
     for (const w of d.weirs) for (let i = 0; i < w.p.length; i += 2) p.push(w.p[i]!, w.y, w.p[i + 1]!);
     this.river = new Float32Array(p);
     this.weirs = d.weirs;
+  }
+
+  /** The pigeons of the squares (animals.json). */
+  addPigeons(places: readonly AnimalPlace[]): void {
+    for (const p of places)
+      if (p.animal === 'pigeon' && p.spots?.length) this.flocks.push(new Flock(pigeonFlock(p), 701 + this.flocks.length)); // prettier-ignore
   }
 
   levelAt(x: number, z: number): number {
@@ -130,7 +150,7 @@ export class BirdsLayer {
       this.ball.center.set(F.x, F.base + f.high * 0.6, F.z);
       this.ball.radius = reach + f.r + f.high * 0.6;
       if (!this.frustum.intersectsSphere(this.ball)) continue;
-      this.drawFlock(F, seen, ex, ey, ez);
+      this.drawFlock(F, seen, ex, ey, ez, dt);
     }
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;
@@ -140,15 +160,28 @@ export class BirdsLayer {
     this.fly.needsUpdate = true;
   }
 
-  private drawFlock(F: Flock, seen: number, ex: number, ey: number, ez: number): void {
+  private drawFlock(F: Flock, seen: number, ex: number, ey: number, ez: number, dt: number): void {
     const { f, own, up } = F;
     const o = this.o;
     const B = BIRD[f.species];
     const kind = SPECIES.indexOf(f.species);
     const neck = neckOf(f.species);
     const m = this.mesh.instanceMatrix.array as Float32Array;
+    const P = f.rest === 'ground' ? this.people : null;
+    let aside = this.aside.get(F);
+    if (P && !aside) this.aside.set(F, (aside = new SideStep(f.n)));
     for (let i = 0; i < f.n && this.n < CAPACITY; i++) {
       if (up[i]! <= 0 || !F.pose(i, o)) continue;
+      if (P && aside && o.open < 1) {
+        aside.step(i, o.x, o.z, P.at, P.n, dt);
+        const [ax, az] = [aside.d[2 * i]! * (1 - o.open), aside.d[2 * i + 1]! * (1 - o.open)];
+        if (ax * ax + az * az > 0.002) {
+          o.x += ax;
+          o.z += az;
+          const g = o.open === 0 ? this.groundAt(o.x, o.z) : NaN;
+          if (!Number.isNaN(g)) o.y = g;
+        }
+      }
       const d = Math.hypot(o.x - ex, o.y - ey, o.z - ez);
       const on = up[i]! * Math.min(1, (seen - d) / (seen * 0.2));
       if (on <= 0.01) continue;

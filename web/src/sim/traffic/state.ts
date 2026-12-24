@@ -8,7 +8,7 @@ import { type NetworkData } from '../data/network';
 import type { LineEdit } from '../../edits/lines';
 import type { SimWorld } from '../world';
 import { Demand } from './demand';
-import { type Links } from './links';
+import { NEAR_LEN, type Links } from './links';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { Parking } from './parking';
@@ -78,7 +78,7 @@ export abstract class TrafficState {
     return r;
   }
   protected hourTick = -1000;
-  protected readonly pt = new Float64Array(5);
+  protected readonly pt = new Float64Array(NEAR_LEN);
   protected stepper: Stepper | null = null;
   /** Closed link stretches and cars turning round at them (closed.ts). */
   closed: ClosedLinks | null = null;
@@ -112,6 +112,8 @@ export abstract class TrafficState {
     /** Stop lines moved back before a zebra (keep-clear.ts). */
     zebraLines: 0,
     offTrack: 0,
+    /** Parking spaces not used: a house, wall or tree stands there (kerb-clear.ts). */
+    offKerb: 0,
     deadlocks: 0,
     spawnedByEditor: 0,
     rebuilds: 0,

@@ -202,7 +202,8 @@ export class SimClient {
         // (a car lifted off the street: metres over it, protocol FLAG_WRECK)
         if ((y0 === 0) !== (y1 === 0) && Math.max(y0, y1) > LIFT_MAX_M) {
           this.pos[o + 1] = y0 === 0 ? y1 : y0;
-          this.flags[s] = f & ~FLAG_DRAPE;
+          // (a height beside a deck, on the way to or from the open ground: both lie on the ground)
+          if (y1 === 0 && !(prev.v.flags[s]! & FLAG_DRAPE)) this.flags[s] = f & ~FLAG_DRAPE;
         } else this.pos[o + 1] = y0 + (y1 - y0) * a;
         this.pos[o + 2] = pp[o + 2]! + (cp[o + 2]! - pp[o + 2]!) * a;
         this.pos[o + 3] = lerpAngle(pp[o + 3]!, cp[o + 3]!, a);

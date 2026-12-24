@@ -81,13 +81,13 @@ export function createInteraction(
     for (const cb of listeners) cb(sel);
   };
   const onDown = (e: PointerEvent) => {
-    if (e.button === 0 || e.button === 2)
-      down = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button };
+    if (e.button === 0 || e.button === 2) down = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: e.button };
   };
   const onUp = (e: PointerEvent) => {
     if (!down || e.button !== down.b) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-    const quick = performance.now() - down.t < CLICK_MS;
+    // (when the button went, not when a slow frame let the page hear of it: such clicks were lost)
+    const quick = e.timeStamp - down.t < CLICK_MS;
     down = null;
     if (moved > CLICK_PX || !quick) return; // a drag pans (left) or turns (right) the camera
     const [x, y] = toNdc(e.clientX, e.clientY);

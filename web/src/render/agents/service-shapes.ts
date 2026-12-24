@@ -186,7 +186,7 @@ export function lightTruckShape(l: KindLook): THREE.BufferGeometry {
   b.box(-h, back - 0.05, 0.75, l.height, -W / 2, W / 2);
   b.set(1, DARK);
   b.box(-h + 0.2, back, 0.4, 0.75, -W / 2 + 0.2, W / 2 - 0.2);
-  b.box(h - 0.05, h + 0.05, 0.35, 0.55, -W / 2 + 0.1, W / 2 - 0.1);
+  b.box(h - 0.05, h + 0.05, 0.35, 0.55, -W / 2 + 0.08, W / 2 - 0.08);
   lamps(b, L, W, 0.85, 0.15);
   wheels(b, [h - 0.85, -h + 1.4], 0.36, W);
   return b.build(L, l.height, W);
@@ -241,8 +241,8 @@ export function trailerShape(l: KindLook): THREE.BufferGeometry {
   b.set(1, CURTAIN);
   b.box(-h, h, 1.3, l.height, -W / 2, W / 2);
   b.set(1); // side rails and roof edge in the instance colour
-  b.box(-h, h, 1.15, 1.35, -W / 2 - 0.01, W / 2 + 0.01);
-  b.box(-h, h, l.height - 0.15, l.height + 0.01, -W / 2 - 0.01, W / 2 + 0.01);
+  b.box(-h - 0.01, h + 0.01, 1.15, 1.35, -W / 2 - 0.01, W / 2 + 0.01);
+  b.box(-h - 0.01, h + 0.01, l.height - 0.15, l.height + 0.01, -W / 2 - 0.01, W / 2 + 0.01);
   b.set(1, DARK);
   b.box(-h + 0.3, h - 0.5, 0.75, 1.15, -W / 2 + 0.3, W / 2 - 0.3);
   b.box(h - 3.6, h - 3.3, 0.2, 1.15, -W / 2 + 0.35, -W / 2 + 0.55); // landing legs
@@ -292,9 +292,9 @@ export function sweeperShape(l: KindLook): THREE.BufferGeometry {
 export function policeParts(b: GeoBuilder, L: number, W: number): void {
   const h = L / 2;
   b.set(1, fixed(0x1f3f9a), OPT_POLICE);
-  sides(b, -h + 0.15, h - 0.15, 0.5, 0.62, W / 2 + 0.012);
+  sides(b, -h + 0.15, h - 0.15, 0.5, 0.62, W / 2 + 0.02);
   b.set(1, fixed(0xc8dc2a), OPT_POLICE);
-  sides(b, -h + 0.15, h - 0.15, 0.62, 0.7, W / 2 + 0.012);
+  sides(b, -h + 0.15, h - 0.15, 0.62, 0.7, W / 2 + 0.02);
   b.set(1, BLUE, OPT_POLICE); // light bar (cars run every vertex: one box)
   b.box(-0.55, -0.25, 1.42, 1.56, -0.6, 0.6);
   b.optional = 0;

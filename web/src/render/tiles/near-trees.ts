@@ -1,12 +1,13 @@
-// The full tree models of one tile. A tile near the camera reaches hundreds of metres past the band
+// The full tree models (tree-shape.ts: middle and fine) of one tile. A tile near the camera reaches hundreds of metres past the band
 // where the full model gives way to the cheap one (TREE_SWAP), so its trees are picked out here:
 // only those that can show are handed to the GPU. The pick is renewed after the camera has moved
-// STEP_M, and reaches MARGIN_M further than the band, so no tree is ever missing in between.
+// STEP of the band, and reaches MARGIN further than the band, so no tree is ever missing in between.
 import * as THREE from 'three';
-import { treeDepthMaterial, treeGeometry, TREE_SWAP } from './tree-look';
+import { treeDepthMaterial } from './tree-look';
 
-const STEP_M = 40;
-const MARGIN_M = 60;
+/** As shares of the band's far edge. */
+const STEP = 0.09;
+const MARGIN = 0.14;
 
 export class NearTrees {
   readonly mesh: THREE.InstancedMesh;
@@ -17,22 +18,26 @@ export class NearTrees {
   private atZ = 0;
 
   constructor(
+    geometry: THREE.BufferGeometry,
     private readonly srcMatrices: Float32Array,
     private readonly srcColors: Float32Array,
     private readonly total: number,
     material: THREE.Material,
     sphere: THREE.Sphere,
+    /** The far edge of the band this model is drawn in (m). */
+    private readonly edge: number,
+    name: string,
   ) {
     this.matrices = new THREE.InstancedBufferAttribute(new Float32Array(total * 16), 16);
     this.colors = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3);
     this.matrices.setUsage(THREE.DynamicDrawUsage);
     this.colors.setUsage(THREE.DynamicDrawUsage);
-    const m = new THREE.InstancedMesh(treeGeometry(), material, 0);
+    const m = new THREE.InstancedMesh(geometry, material, 0);
     m.instanceMatrix = this.matrices;
     m.instanceColor = this.colors;
-    m.customDepthMaterial = treeDepthMaterial();
+    m.customDepthMaterial = treeDepthMaterial(true);
     m.boundingSphere = sphere.clone(); // of all the tile's trees
-    m.name = 'trees near';
+    m.name = `trees ${name}`;
     m.visible = false;
     this.mesh = m;
   }
@@ -43,7 +48,7 @@ export class NearTrees {
     const mx = x - this.atX;
     const my = y - this.atY;
     const mz = z - this.atZ;
-    if (mx * mx + my * my + mz * mz < STEP_M * STEP_M) return; // (never true for the first NaN)
+    if (mx * mx + my * my + mz * mz < (STEP * this.edge) ** 2) return; // (never true for the first NaN)
     this.atX = x;
     this.atY = y;
     this.atZ = z;
@@ -51,7 +56,7 @@ export class NearTrees {
     const col = this.srcColors;
     const dst = this.matrices.array;
     const dcol = this.colors.array;
-    const reach = (TREE_SWAP[1] + MARGIN_M) ** 2;
+    const reach = (this.edge * (1 + MARGIN)) ** 2;
     let n = 0;
     for (let i = 0; i < this.total; i++) {
       const o = i * 16;

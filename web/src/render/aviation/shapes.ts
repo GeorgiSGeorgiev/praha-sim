@@ -7,6 +7,8 @@ const WHITE = fixed(0xe9ebec);
 const GREY = fixed(0xb4babd);
 const DARK = fixed(0x33393e);
 const BLUE = fixed(0x2a5b96);
+const RED = fixed(0xc8202a);
+const BLUR = fixed(0x8b9196);
 const YELLOW = fixed(0xe6c52e);
 const CABIN = lamp(0xffe2b0);
 
@@ -86,16 +88,21 @@ export function heliGeometry(): THREE.BufferGeometry {
     ],
     8,
   );
-  b.set(1, BLUE);
-  for (const s of [-1, 1]) b.box(-1.4, 1.9, 1.25, 1.55, s * 1.0, s * 1.08);
+  // the red of an ambulance: a broad band along the cabin with a yellow line under it, the engine cowling, the
+  // tail boom and the fin (the city's real machine flies in police colours: data/curated/aviation.A1.yaml)
+  b.set(1, RED);
+  for (const s of [-1, 1]) b.box(-1.5, 2.0, 1.28, 1.72, s * 0.98, s * 1.09);
   b.set(1, YELLOW);
-  for (const s of [-1, 1]) b.box(-1.4, 1.9, 1.08, 1.22, s * 0.98, s * 1.06);
-  b.set(1, WHITE);
-  b.box(-1.3, 1.2, 2.5, 3.0, -0.5, 0.5);
+  for (const s of [-1, 1]) b.box(-1.5, 2.0, 1.12, 1.26, s * 0.96, s * 1.07);
+  b.set(1, DARK);
+  for (const s of [-1, 1]) for (const x of [-0.7, 0.5]) b.box(x, x + 0.9, 1.8, 2.25, s * 0.88, s * 1.05);
+  b.set(1, RED);
+  b.box(-1.5, 1.2, 2.5, 3.0, -0.52, 0.52);
+  body(b, [[-2.55, 0.4, 2.1], [-4.6, 0.31, 2.17]], 10); // prettier-ignore
   b.set(1, DARK);
   b.box(-0.1, 0.1, 3.0, 3.35, -0.1, 0.1);
   // the shrouded tail rotor and its fin
-  b.set(1, BLUE);
+  b.set(1, RED);
   b.prism([[-5.5, 1.9], [-6.1, 1.7], [-6.9, 2.0], [-7.1, 3.6], [-6.6, 3.7], [-5.8, 2.6]], -0.12, 0.12); // prettier-ignore
   b.box(-5.6, -5.0, 2.2, 2.28, -1.2, 1.2);
   b.set(1, DARK);
@@ -105,11 +112,29 @@ export function heliGeometry(): THREE.BufferGeometry {
   }
   return b.build(1, 1, 1);
 }
-/** Four blades about the origin, 10.4 m across. */
+/** Four blades about the origin, 10.4 m across, with yellow tips. */
 export function rotorGeometry(): THREE.BufferGeometry {
   const b = new GeoBuilder();
   b.set(1, DARK);
-  b.box(-5.2, 5.2, 0, 0.05, -0.14, 0.14);
-  b.box(-0.14, 0.14, 0, 0.05, -5.2, 5.2);
+  b.box(-4.6, 4.6, 0, 0.07, -0.17, 0.17);
+  b.box(-0.17, 0.17, 0, 0.07, -4.6, 4.6);
+  b.box(-0.35, 0.35, -0.1, 0.16, -0.35, 0.35);
+  b.set(1, YELLOW);
+  for (const s of [-1, 1]) {
+    b.box(s * 4.6, s * 5.2, 0, 0.07, -0.17, 0.17);
+    b.box(-0.17, 0.17, 0, 0.07, s * 4.6, s * 5.2);
+  }
+  return b.build(1, 1, 1);
+}
+/** The disc that fast blades blur into (drawn mostly see-through). */
+export function rotorDiscGeometry(): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  b.set(1, BLUR);
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    const [a, d] = [(i / n) * 2 * Math.PI, ((i + 1) / n) * 2 * Math.PI];
+    const p = (r: number, t: number): [number, number, number] => [r * Math.cos(t), 0.03, r * Math.sin(t)];
+    for (const c of [-1, 1]) b.quad(p(0.5, a), p(0.5, d), p(5.2, d), p(5.2, a), [0, c, 0]);
+  }
   return b.build(1, 1, 1);
 }

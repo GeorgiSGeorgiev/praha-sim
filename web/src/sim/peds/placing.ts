@@ -4,11 +4,13 @@ import { FLAG_DRAPE, FLAG_SOURCE, FLAG_UNDERGROUND, POSE_SHIFT } from '../protoc
 import { LEVEL_GROUND, LEVEL_UNDER } from '../agents';
 import { EDGE_TUNNEL } from '../data/network';
 import { WALK } from '../data/peds';
-import { linkPoint } from '../traffic/links';
+import { heightOf, linkPoint } from '../traffic/links';
 import type { SimWorld } from '../world';
-import { follow } from './walkers';
+import { bodyOf, follow } from './walkers';
+import type { Passing } from './passing';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
+import { keepOut } from './bodies';
 import { APPROACH_M, zebraLat } from './crossing-wait';
 import { ARCH, ARCH_COUNT, POSE } from './archetypes';
 import { PedPopulate } from './populate';
@@ -18,6 +20,12 @@ import { BLOCK_MAX_S, BLOCK_TICKS } from './state';
 const BESIDE_TRACK_M = 1.9;
 /** Ticks between two looks for a track under a person's path (a power of two). */
 const TRACK_TICKS = 4;
+/** Held off a wall this long (s) with no way round, a person leaves, fading. */
+const STUCK_S = 12;
+/** Held off this long (s) they keep to the middle of the walkway: it is always free. */
+const HELD_S = 0.7;
+/** Standing in a vehicle's way this long (s) one steps aside. */
+const ASK_S = 1.5;
 
 /** People hidden in the buffer are looked at every this many ticks (a power of two). */
 export const hiddenRate = (w: SimWorld): number => (w.dt <= 0.115 ? 4 : 2);
@@ -58,6 +66,7 @@ export class PedPlacing extends PedPopulate {
     const rate = hiddenRate(w);
     const rm = rate - 1;
     const odd = w.tick & rm;
+    this.passing?.sort(P);
     for (let i = 0; i < P.n; i++) {
       if (!P.alive[i]) continue;
       const half = P.far[i]!;
@@ -75,11 +84,18 @@ export class PedPlacing extends PedPopulate {
       const e = l >> 1;
       let lat = this.lateral(w, i, l);
       if (P.arch[i] === ARCH.drunk && this.life && !stands) lat += this.life.sway(i, this.t);
+      if (P.heldT[i]! > HELD_S) P.tight[i] = l + 1;
+      if (P.tight[i] === l + 1) lat = d.side[e]! * P.sign[i]!;
+      else if (P.dodge[i] !== 0) lat = this.within(i, l, lat);
       linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
+      if (!half && onFoot && P.placed[i] && !P.still[i] && ((i + w.tick) & 1) === 0)
+        this.passing?.drift(P, i, pt[3]!, 2 * dt);
       P.hint[i] = pt[4]!;
       if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt);
       // people waiting to cross step back along their walkway instead (step())
-      if (!P.still[i]) stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0);
+      const crosses = d.net.edgeCls[e] === WALK.crossing;
+      if (!P.still[i] || P.blockT[i]! > ASK_S)
+        stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0, !crosses);
       else stepBack(w, P, i, pt, 0, false);
       // in a vehicle's way for long (each waiting for the other, a stream of them over a crossing): they
       // leave, fading, like a stuck car (traffic/place.ts); held queues of cars and trams for minutes
@@ -99,21 +115,62 @@ export class PedPlacing extends PedPopulate {
       }
       const slot = P.slot[i]!;
       const drape = Number.isNaN(pt[1]!);
-      const moving = follow(P, i, pt, dt);
+      const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
+      const solids = under ? null : this.solids;
+      if (solids && !half && !P.placed[i]) this.clear(i, l, pt);
+      const x0 = P.dispX[i]!;
+      const z0 = P.dispZ[i]!;
+      const was = P.placed[i]!;
+      let moving = follow(P, i, pt, dt, solids, pt[1]!);
+      if (!half && was && P.arch[i] !== ARCH.cyclist && keepOut(w, P, i, x0, z0, pt[0]!, pt[2]!, dt))
+        moving = Math.hypot(P.dispX[i]! - x0, P.dispZ[i]! - z0) > 0.15 * P.v[i]! * dt;
+      if (P.heldT[i]! > STUCK_S) {
+        this.counters.stuck++;
+        this.remove(w, i, true);
+        continue;
+      }
       P.settled[i] = stands && !moving && P.asideX[i] === 0 && P.asideZ[i] === 0 ? 1 : 0;
       // standing people face across the walkway now and then (shop windows, a view)
       const h = onFoot ? P.dispH[i]! : this.faces(i, pt[3]!);
-      w.agents.set(slot, P.dispX[i]!, drape ? 0 : pt[1]!, P.dispZ[i]!, h);
+      w.agents.set(slot, P.dispX[i]!, heightOf(pt), P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
-      const under = (d.net.edgeFlags[e]! & EDGE_TUNNEL) !== 0;
       w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
       // walking but not moving (waiting, paused clock): drawn standing, not marching on the spot
       const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
       w.agents.flags[slot] =
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
-      P.far[i] = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
+      const unseen = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
+      // (nobody looked where the hidden ones went: they come into view clear of the walls)
+      if (half && !unseen) P.placed[i] = 0;
+      P.far[i] = unseen;
     }
   }
+
+  /** Lateral place with the step aside for others, on their walkway (off a kerb nobody steps). */
+  private within(i: number, l: number, lat: number): number {
+    const P = this.P!;
+    const d = this.data!;
+    const e = l >> 1;
+    const mid = d.side[e]! * P.sign[i]!;
+    const half = Math.max(d.width[e]! / 2, Math.abs(lat - mid));
+    return Math.max(mid - half, Math.min(mid + half, lat + P.dodge[i]!));
+  }
+
+  /** A person who appears stands clear of every wall, on the walkway's side of it. */
+  private clear(i: number, l: number, pt: Float64Array): void {
+    const P = this.P!;
+    const d = this.data!;
+    const S = this.solids!;
+    const mid = this.mid;
+    linkPoint(d.net, this.links!, l, Math.min(P.s[i]!, this.links!.length[l]!), d.side[l >> 1]! * P.sign[i]!, 0, mid); // prettier-ignore
+    let [x, z] = [pt[0]!, pt[2]!];
+    if (S.between(mid[0]!, mid[2]!, x, z, pt[1]!)) [x, z] = [mid[0]!, mid[2]!];
+    for (let k = 0; k < 4 && S.push(x, z, x, z, bodyOf(P.arch[i]!), pt[1]!); k++) [x, z] = [S.x, S.z];
+    pt[0] = x;
+    pt[2] = z;
+  }
+  private readonly mid = new Float64Array(5);
+  protected passing: Passing | null = null;
 
   /** Which way someone standing turns: to the music, a busker to the middle of the way. */
   private faces(i: number, along: number): number {

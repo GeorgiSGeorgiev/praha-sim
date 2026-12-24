@@ -27,6 +27,60 @@ export function blowTrees(wind: number, dt: number, still: boolean): void {
 /** Per-tree distance band (m) over which the near model dissolves into the far one. */
 export const TREE_SWAP: readonly [number, number] = [300, 450];
 
+/** The band (m) over which the finest model dissolves into the near one. */
+export const TREE_FINE: readonly [number, number] = [75, 110];
+/** Trees within this far of the eye cast the shadow of the near model, the others that of the far one. */
+const SHADOW_M = 220;
+/** The eye, for the shadow passes (they have the light's own camera). */
+export const uTreeEye = { value: new THREE.Vector3() };
+
+/**
+ * The shape of one tree: lobes of its own on the crown (`seed`), a slim cone for conifers, thin and small
+ * while the leaves come or go, nothing where a part is not shown. Shared by the picture and its shadow.
+ */
+const SHAPE_GLSL = /* glsl */ `
+vec3 treeShape(vec3 p, float part, float seed, bool conifer, float leaves) {
+  bool isCrown = part > 0.25;
+  if (isCrown) {
+    if (leaves < 0.02) return vec3(0.0);
+    vec3 c = vec3(0.0, 0.63, 0.0);
+#ifdef TREE_NEAR
+    vec3 d = normalize(p - c);
+    float a = seed * 6.2831853;
+    float lobes = sin(d.x * 3.7 + a) * sin(d.y * 3.3 + a * 1.7 + 1.0) * sin(d.z * 4.0 + a * 2.3 + 2.0);
+    float small = sin(d.x * 7.3 + a * 3.1) * sin(d.y * 6.7 + a) * sin(d.z * 7.9 + a * 1.3);
+    float r = 1.0 + (conifer ? 0.05 : 0.3) * lobes + 0.1 * small;
+    p = c + (p - c) * r;
+#endif
+    if (conifer) {
+      // conifers are slim cones: the crown is pulled in with height, in tiers, and the foliage starts lower
+      float ct = clamp((p.y - 0.28) / 0.7, 0.0, 1.0);
+      p.xz *= mix(1.12, 0.05, ct);
+#ifdef TREE_NEAR
+      p.xz *= 1.0 + 0.16 * (fract(ct * 5.0 + seed) - 0.5);
+#endif
+      p.y = mix(0.16, 1.0, ct);
+    }
+#ifdef TREE_NEAR
+    return c + (p - c) * mix(0.72, 1.0, leaves); // buds and thin foliage sit close to the twigs
+#else
+    // irregular silhouette: every crown corner moves in or out by a seeded amount per tree
+    float j = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)) + seed * 91.7) * 43758.5453);
+    return c + (p - c) * (0.88 + 0.24 * j) * mix(vec3(0.8, 0.88, 0.8), vec3(1.0), leaves);
+#endif
+  }
+#ifdef TREE_NEAR
+  if (part < 0.05) {
+    // limbs and twigs: broadleaf trees without all their leaves
+    if (conifer || leaves > 0.97) return vec3(0.0);
+    float ta = seed * 6.2831853;
+    p.xz = mat2(cos(ta), sin(ta), -sin(ta), cos(ta)) * p.xz;
+  }
+#endif
+  return p;
+}
+`;
+
 /** The day of the year the leaves are at (fractional). */
 export function setTreeDay(day: number): void {
   uLeafDay.value = day;
@@ -34,7 +88,7 @@ export function setTreeDay(day: number): void {
 }
 
 let farGeometry: THREE.BufferGeometry | null = null;
-let depth: THREE.MeshDepthMaterial | null = null;
+const depth: { near?: THREE.MeshDepthMaterial; far?: THREE.MeshDepthMaterial } = {};
 
 /** The same tree for tiles away from the camera: 3-sided trunk + octahedron crown (14 triangles). */
 export function treeGeometryFar(): THREE.BufferGeometry {
@@ -62,8 +116,8 @@ bool fruit = mod(floor(treeFlags / 4.0), 2.0) > 0.5;
 bool crown = color.y > 0.25;
 vec4 year = leafYear(treeRnd);
 float leaves = conifer ? 1.0 : year.x;
-bool bare = crown && leaves < 0.02;
 vThin = crown ? 1.0 - leaves : 0.0;
+vCrown = crown ? 1.0 : 0.0;
 bool twig = color.y < 0.05; // limbs and twigs of the near model: broadleaf trees without all their leaves
 if (twig) vTreeColor = vec3(0.15, 0.125, 0.105);
 if (crown) {
@@ -82,12 +136,17 @@ if (crown) {
     vec3 flower = fruit ? (treeRnd < 0.55 ? vec3(0.86, 0.84, 0.80) : vec3(0.86, 0.56, 0.66))
       : treeRnd < 0.94 ? vec3(0.62, 0.66, 0.46) : vec3(0.70, 0.50, 0.52);
     if (fruit || treeRnd > 0.86) leaf = mix(leaf, flower, year.w);
+    // the first leaves are small, bright and yellowish
+    leaf = mix(leaf, vec3(0.46, 0.55, 0.17), 0.55 * year.y * (1.0 - year.w) * (1.0 - smoothstep(0.35, 1.0, leaves)));
 #ifndef TREE_NEAR
     leaf = mix(vec3(0.25, 0.21, 0.18), leaf, smoothstep(0.0, 0.6, leaves)); // bare twigs, grey-brown
 #endif
   }
   // light through the top of the crown, shade towards its foot
   leaf *= mix(0.72, 1.14, smoothstep(0.32, 0.92, position.y));
+#ifdef TREE_NEAR
+  leaf *= color.x; // darker between the clumps
+#endif
   vTreeColor = leaf;
 }
 vTreeColor *= treeTint;
@@ -97,37 +156,16 @@ if (uSnow > 0.0 && crown) vTreeColor = mix(vTreeColor, vec3(0.8, 0.82, 0.86), uS
 
 const VERTEX_SHAPE = /* glsl */ `
 #include <begin_vertex>
-if (crown && conifer) {
-  // conifers are slim cones: the crown corners are pulled in with height and the foliage starts lower
-  float ct = clamp((transformed.y - 0.28) / 0.7, 0.0, 1.0);
-  transformed.xz *= mix(1.0, 0.06, ct);
-  transformed.y = mix(0.18, 1.0, ct);
-}
 vTreeLocal = transformed;
-if (crown) {
-  // irregular silhouette: every crown corner moves in or out by a seeded amount per tree
-  float j = fract(sin(dot(transformed, vec3(12.9898, 78.233, 37.719)) + treeRnd * 91.7) * 43758.5453);
-  vec3 c = vec3(0.0, 0.63, 0.0);
-  transformed = c + (transformed - c) * (0.88 + 0.24 * j);
-#ifdef TREE_NEAR
-  transformed = c + (transformed - c) * mix(0.72, 1.0, leaves); // buds and thin foliage sit close to the twigs
-#else
-  transformed = c + (transformed - c) * mix(vec3(0.8, 0.88, 0.8), vec3(1.0), leaves);
-#endif
-}
+transformed = treeShape(transformed, color.y, treeRnd, conifer, leaves);
 vec4 treeRoot = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float treeDist = distance(treeRoot.xyz, cameraPosition);
 // a long band (half the tree distance): the crowns thin out gradually onto the canopy-coloured ground
 vTreeFade = 1.0 - smoothstep(0.5 * uTreeRadius, uTreeRadius, treeDist);
 // near model -> far model: 0 near, 1 far, dissolved per tree with complementary dither (TREE_SWAP)
+vTreeFine = smoothstep(${TREE_FINE[0].toFixed(1)}, ${TREE_FINE[1].toFixed(1)}, treeDist);
 vTreeSwap = smoothstep(${TREE_SWAP[0].toFixed(1)}, ${TREE_SWAP[1].toFixed(1)}, treeDist);
 #ifdef TREE_NEAR
-// the near model shows its limbs and twigs instead of a crown
-if (bare || (twig && (conifer || leaves > 0.97))) transformed = vec3(0.0);
-else if (twig) {
-  float ta = treeRnd * 6.2831853;
-  transformed.xz = mat2(cos(ta), sin(ta), -sin(ta), cos(ta)) * transformed.xz;
-}
 if (uTreeWind.x > 0.0) {
   // the west wind: every tree leans a little and rocks in its own time, gusts run through the rows
   float p = uTreeWind.y + treeRnd * 6.283;
@@ -138,8 +176,10 @@ if (uTreeWind.x > 0.0) {
 #endif
 // a tree whose every pixel the fragment stage would discard (outside its swap band, or faded out
 // past the tree distance) collapses to a point: no triangles to rasterise, the same picture
-#ifdef TREE_NEAR
-if (vTreeSwap >= 1.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
+#ifdef TREE_LEAVES
+if (vTreeFine >= 1.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
+#elif defined(TREE_NEAR)
+if (vTreeFine <= 0.0 || vTreeSwap >= 1.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
 #else
 if (vTreeSwap <= 0.0 || vTreeFade <= 0.0) transformed = vec3(0.0);
 #endif
@@ -151,17 +191,33 @@ const FRAGMENT_TWIGS = /* glsl */ `
 // share the pixels of the swap band; the whole tile cross-fades when it changes LOD
 float treeN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 if (vTreeFade < 0.999 && vTreeFade <= treeN) discard;
-#ifdef TREE_NEAR
-if (treeN >= 1.0 - vTreeSwap) discard;
+#ifdef TREE_LEAVES
+if (treeN >= 1.0 - vTreeFine) discard;
+#elif defined(TREE_NEAR)
+if (treeN < 1.0 - vTreeFine || treeN >= 1.0 - vTreeSwap) discard;
 #else
 if (treeN < 1.0 - vTreeSwap) discard;
 #endif
 if (fadeDiscard()) discard;
+#ifdef TREE_NEAR
+// a leafy outline: where the crown turns away from the eye it opens in clumps the size of a branch's end
+float leafy = vCrown * (1.0 - smoothstep(120.0, 260.0, length(vViewPosition)));
+if (leafy > 0.0) {
+  float rim = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  if (rim < 0.34 * leafy * treeNoise(vTreeLocal * 44.0)) discard;
+}
+#endif
 if (vThin > 0.0) {
 #ifdef TREE_NEAR
-  // foliage comes and goes in small clumps that stay where they are on the tree
-  vec3 clump = floor(vTreeLocal * 26.0);
-  if (fract(sin(dot(clump, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < vThin) discard;
+  // buds: round leaves that open on their twigs and grow until they touch, a green haze first (holes torn
+  // into a full crown looked like rot, user 2026-12-24). In autumn the same leaves get fewer and smaller.
+  vec3 q = vTreeLocal * 62.0;
+  vec3 cell = floor(q);
+  float r = 1.3 * (1.0 - vThin) - 0.35 * tHash(cell);
+  vec3 at = fract(q) - 0.5 - 0.28 * (vec3(tHash(cell + 3.1), tHash(cell + 7.7), tHash(cell + 11.3)) - 0.5);
+  float small = smoothstep(0.35, 0.9, max(length(dFdx(q)), length(dFdy(q)))); // under a pixel: an even haze
+  if (small < 1.0 && length(at) > r + 0.45 * small) discard;
+  if (small > 0.0 && treeN * small > 1.15 - vThin) discard;
 #else
   // a bare crown from afar: every other pixel, so the ground shows through the twigs
   if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 0.5 && treeN < vThin) discard;
@@ -169,16 +225,39 @@ if (vThin > 0.0) {
 }
 `;
 
+const NOISE_GLSL = /* glsl */ `
+float tHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float treeNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(tHash(i), tHash(i + vec3(1, 0, 0)), f.x), mix(tHash(i + vec3(0, 1, 0)), tHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(tHash(i + vec3(0, 0, 1)), tHash(i + vec3(1, 0, 1)), f.x), mix(tHash(i + vec3(0, 1, 1)), tHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+`;
+
+/** Light and shade among the leaves; fades to its mean where it would only shimmer. */
+const FRAGMENT_LEAVES = /* glsl */ `
+diffuseColor.rgb *= vTreeColor;
+if (leafy > 0.0) {
+  float l = treeNoise(vTreeLocal * 26.0) * 0.55 + treeNoise(vTreeLocal * 71.0) * 0.45;
+  diffuseColor.rgb *= 1.0 + leafy * 0.75 * (l - 0.5);
+}
+`;
+
 /**
- * Tree material for one tile and model: `near` for the full model, otherwise the far one. Programs
- * are shared (two variants); the instance only carries the tile's fade uniform.
+ * Tree material for one tile and model: the finest, the near or the far one. Programs
+ * are shared (three variants); the instance only carries the tile's fade uniform.
  */
-export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambertMaterial {
+export function treeMaterial(kind: 'fine' | 'near' | 'far', uFade: FadeUniform): THREE.MeshLambertMaterial {
+  const near = kind !== 'far';
   const material = new THREE.MeshLambertMaterial({
     vertexColors: true,
     side: near ? THREE.DoubleSide : THREE.FrontSide, // twigs are single flat blades
   });
-  if (near) material.defines = { TREE_NEAR: '' };
+  if (near) material.defines = kind === 'fine' ? { TREE_NEAR: '', TREE_LEAVES: '' } : { TREE_NEAR: '' };
   material.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
     s.uniforms.uTreeRadius = uTreeRadius;
@@ -189,7 +268,9 @@ export function treeMaterial(near: boolean, uFade: FadeUniform): THREE.MeshLambe
 varying vec3 vTreeLocal;
 varying vec3 vTreeColor;
 varying float vTreeFade;
-varying float vTreeSwap;`;
+varying float vTreeSwap;
+varying float vTreeFine;
+varying float vCrown;`;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -198,7 +279,8 @@ ${LEAF_GLSL}
 uniform float uTreeRadius;
 uniform vec2 uTreeWind;
 uniform float uSnow;
-${vary}`,
+${vary}
+${SHAPE_GLSL}`,
       )
       .replace('#include <color_vertex>', VERTEX_COLOR)
       .replace('#include <begin_vertex>', VERTEX_SHAPE);
@@ -207,32 +289,44 @@ ${vary}`,
         '#include <common>',
         `#include <common>
 ${FADE_FRAGMENT_DECL}
-${vary}`,
+${vary}
+${near ? NOISE_GLSL : ''}`,
       )
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
-      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vTreeColor;');
+      .replace('#include <color_fragment>', near ? FRAGMENT_LEAVES : 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => (near ? 'praha-tree-v9-near' : 'praha-tree-v9-far');
+  material.customProgramCacheKey = () => `praha-tree-v11-${kind}`;
   return material;
 }
 
-/** Shadow-map depth for trees: bare winter crowns cast no shadow, only their trunks do. */
-export function treeDepthMaterial(): THREE.MeshDepthMaterial {
-  if (depth) return depth;
-  depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  depth.onBeforeCompile = (s) => {
+/** Shadow-map depth for trees: the same shapes; from afar a bare crown casts none, only its trunk. */
+export function treeDepthMaterial(near: boolean): THREE.MeshDepthMaterial {
+  const made = depth[near ? 'near' : 'far'];
+  if (made) return made;
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  if (near) m.defines = { TREE_NEAR: '' };
+  m.onBeforeCompile = (s) => {
     s.uniforms.uLeafDay = uLeafDay;
+    s.uniforms.uTreeEye = uTreeEye;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${LEAF_GLSL}\nattribute vec3 color;`)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${LEAF_GLSL}\n${SHAPE_GLSL}\nattribute vec3 color;\nuniform vec3 uTreeEye;`,
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 #ifdef USE_INSTANCING_COLOR
 bool treeConifer = mod(floor(instanceColor.y * 8.0 + 0.5), 2.0) > 0.5;
-if (!treeConifer && color.y > 0.25 && leafYear(instanceColor.z).x < 0.5) transformed = vec3(0.0, 0.3, 0.0);
+float treeLeaves = treeConifer ? 1.0 : leafYear(instanceColor.z).x;
+if (color.y > 0.25 && treeLeaves < 0.5) transformed = vec3(0.0, 0.3, 0.0);
+else transformed = treeShape(transformed, color.y, instanceColor.z, treeConifer, treeLeaves);
+bool treeClose = distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, uTreeEye) < ${SHADOW_M.toFixed(1)};
+if (treeClose != ${near}) transformed = vec3(0.0);
 #endif`,
       );
   };
-  depth.customProgramCacheKey = () => 'praha-tree-depth-v2';
-  return depth;
+  m.customProgramCacheKey = () => `praha-tree-depth-v3-${near ? 'near' : 'far'}`;
+  depth[near ? 'near' : 'far'] = m;
+  return m;
 }

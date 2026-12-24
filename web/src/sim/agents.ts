@@ -43,7 +43,7 @@ export class AgentPool {
    * (a nudge at tick 0 is lost, harmlessly).
    */
   readonly nudge: Uint32Array;
-  /** Speed (m/s) of transit sections, set by transit (0 for others). */
+  /** Speed (m/s) of vehicles, set by transit and traffic (0 for others). */
   readonly vel: Float32Array;
   /** The slot of the vehicle that nudged it last (with `nudge`). */
   readonly nudgeBy: Int32Array;

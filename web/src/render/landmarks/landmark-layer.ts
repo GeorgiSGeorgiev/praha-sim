@@ -44,6 +44,16 @@ float lmPattern(vec3 p, vec3 n, float mat) {
   float up = abs(n.y);
   vec2 side = normalize(n.xz + vec2(1e-5, 0.0));
   float u = dot(p.xz, vec2(-side.y, side.x));
+  if (up < 0.3 && wall > 2.5) {
+    // sgraffito 'letters': every block painted as a pyramid lit from the upper left
+    vec2 q = vec2(u / 0.92, p.y / 0.46);
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    float far = smoothstep(0.35, 1.1, max(fwidth(q.x), fwidth(q.y)));
+    vec2 c = fract(q) * 2.0 - 1.0;
+    float lit = abs(c.x) > abs(c.y) ? (c.x < 0.0 ? 1.08 : 0.42) : (c.y > 0.0 ? 0.96 : 0.3);
+    float joint = smoothstep(0.88, 0.96, max(abs(c.x), abs(c.y)));
+    return mix(mix(lit, 1.12, joint), 0.7, far);
+  }
   vec2 size;
   float v = p.y;
   float amp;
@@ -178,7 +188,7 @@ export class LandmarkLayer {
           '#include <dithering_fragment>\ngl_FragColor = gl_FrontFacing ? vec4(0.25, 0.25, 0.25, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v4-${band}-${HOLES}`;
+    m.customProgramCacheKey = () => `praha-landmark-v5-${band}-${HOLES}`;
     return m;
   }
 }

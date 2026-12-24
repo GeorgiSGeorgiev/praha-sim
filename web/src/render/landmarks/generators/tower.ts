@@ -2,6 +2,9 @@
 // plinth, gallery, staged upper body, roof, corner turrets, spirelets, finial, clock dials and dark
 // openings. Sizes come from the curated record (landmarks.json); missing ones fall back to the
 // proportions noted here, and the info panel says the model uses estimates.
+import { churchTiers } from './church-tiers';
+import { gabledSpire } from './gable-spire';
+import { hallTop } from './hall-top';
 import { frame, Geom, shade, shifted, type Frame } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
@@ -215,58 +218,6 @@ export function towerWalls(f: Frame, sides: number, w: number, d: number): Wall[
   });
 }
 
-/** What a church tower or a drum shows when its record says no more: stages between cornices with corner
- * strips, small windows below and a tall louvred opening to the bells on top; a drum has tall windows. */
-export function churchTiers(lm: Landmark, p: LandmarkPart, y0: number, body: number, sides: number): Tier[] {
-  const lo = y0 - lm.ground;
-  const hi = body - 0.55 - lm.ground;
-  const h = hi - lo;
-  const w = sides === 4 ? Math.min(p.w, p.d) : (Math.PI * (p.drum?.[1] ?? p.w)) / sides;
-  const gothic = lm.window === 'lancet';
-  if (h < 3 || w < 1.2) return [];
-  if (sides > 4) {
-    // (one window a side; a many-sided drum stands for a round one)
-    const ow = Math.min(0.5 * w, 2.4);
-    const oh = Math.min(0.62 * h, 3.4 * ow);
-    const shaft = Math.min(0.3, 0.09 * w);
-    return [
-      {
-        from: lo,
-        to: hi,
-        kind: gothic ? 'lancet' : 'arch',
-        w: ow,
-        h: oh,
-        sill: 0.55 * (h - oh),
-        order: 'pilaster',
-        shaft,
-        cornice: 0.35,
-      },
-    ];
-  }
-  const n = Math.min(4, Math.max(1, Math.round(h / 10)));
-  const out: Tier[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = lo + (h * i) / n;
-    const b = lo + (h * (i + 1)) / n;
-    const top = i === n - 1;
-    const sh = b - a;
-    const ow = top ? Math.min(0.34 * w, 2.8) : Math.min(0.17 * w, 1.3);
-    const oh = Math.min((top ? 0.66 : 0.34) * sh, (gothic ? 3.6 : 3) * ow);
-    out.push({
-      from: a,
-      to: b,
-      kind: gothic ? 'lancet' : top ? 'louvre' : 'arch',
-      w: ow,
-      h: oh,
-      sill: 0.5 * (sh - oh),
-      order: 'pilaster',
-      shaft: Math.min(0.55, 0.075 * w),
-      cornice: top ? undefined : 0.3,
-    });
-  }
-  return out;
-}
-
 /** What side `i` of a tower shows of a tier that alternates (`every`). */
 function onSide(t: Tier, i: number): Tier {
   if (!t.every) return t;
@@ -360,7 +311,9 @@ export function tower(
     // a dome narrower than its tower stands behind a walk
     const rw = p.extra?.roof_w_m ?? p.w;
     if (rw < p.w) prism(g, f, sides, p.w, p.d, body, body + 2 * CAP_LIFT, look.trim, 0.98);
-    roof(g, f, sides, rw, (p.d * rw) / p.w, body, top, p.roof, look.roof, lantern, look.ribs);
+    if (p.roof === 'gabled-spire') gabledSpire(g, f, p, body, top, look);
+    else if (p.roof === 'deck-hip') hallTop(G, f, p, lm.ground, y0, body, top, look);
+    else roof(g, f, sides, rw, (p.d * rw) / p.w, body, top, p.roof, look.roof, lantern, look.ribs);
     spirelets(g, f, p, lm, { w: Math.min(rw, p.d), from: body, to: top }, look);
   }
   if (p.roof === 'orb' && lantern !== undefined) cross(g, f, top - 0.15, lantern, shade(look.roof, 0.3));

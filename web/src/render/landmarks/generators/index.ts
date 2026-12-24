@@ -6,6 +6,7 @@ import { rgb, shade, type Geom } from '../geom';
 import type { Landmark, LandmarkPart } from '../types';
 import { body } from './body';
 import { crest } from './crest';
+import { dormers } from './dormers';
 import { facade } from './facade';
 import { hall } from './hall';
 import { lattice } from './lattice';
@@ -68,6 +69,7 @@ export const GENERATORS: Record<string, Generator> = {
   parapet,
   crest,
   body,
+  dormers,
 };
 
 /** The generator name of a part (older landmarks.json files carry no type: towers). */
@@ -91,7 +93,10 @@ function partLook(look: Look, c: LandmarkPart['colours']): Look {
 export function patternOf(m: Record<string, string> | undefined): number {
   const wall = m?.wall ?? '';
   const stone = /^(sandstone|stone|limestone|opuka)$/.test(wall);
-  return (stone ? 1 : wall === 'brick' ? 2 : 0) + (/tile|slate/.test(m?.roof ?? '') ? 4 : 0);
+  return (
+    (stone ? 1 : wall === 'brick' ? 2 : wall === 'sgraffito' ? 3 : 0) +
+    (/tile|slate/.test(m?.roof ?? '') ? 4 : 0)
+  );
 }
 
 /** Every part of one landmark into the geometry bands. */

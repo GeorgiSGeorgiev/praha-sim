@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { birdsAt, dayShare, FLOCKS, type BirdPose } from '../../src/core/birds';
+import type { AnimalsFile } from '../../src/core/animals';
 import type { BoatsFile } from '../../src/core/boats';
 import type { FairsFile } from '../../src/core/fairs';
 import { BirdsLayer } from '../../src/render/birds/layer';
@@ -43,6 +44,7 @@ describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
       (stalls ?? []).some(([a, b]) => Math.hypot(a - x, b - z) < 2.6),
     );
     L.setRiver(boats!);
+    L.addPigeons(json<AnimalsFile>('animals.json', process.env.ANIMALS)?.places ?? []);
     const o: BirdPose = { x: 0, y: 0, z: 0, h: 0, open: 0, beat: 0, bank: 0 };
     const bad: string[] = [];
     for (const F of L.flocks) {

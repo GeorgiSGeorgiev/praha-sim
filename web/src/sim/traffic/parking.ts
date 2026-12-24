@@ -343,6 +343,16 @@ export class Parking {
    * Returns how many spaces were taken out.
    */
   avoidTracks(w: SimWorld, near: (x: number, z: number, r: number) => boolean): number {
+    // the car's ends as well as its middle (a track turning away near one end)
+    return this.takeOut(w, (x, z, h) => {
+      const hx = Math.cos(h) * 2.2;
+      const hz = Math.sin(h) * 2.2;
+      return near(x, z, TRACK_CLEAR_M) || near(x + hx, z + hz, TRACK_CLEAR_M) || near(x - hx, z - hz, TRACK_CLEAR_M); // prettier-ignore
+    });
+  }
+
+  /** Spaces where `bad` holds for a car's middle and heading are not used from now on; how many. */
+  takeOut(w: SimWorld | null, bad: (x: number, z: number, h: number) => boolean): number {
     let off = 0;
     for (let l = 0; l < this.L.n; l++) {
       const a = this.spStart[l]!;
@@ -352,19 +362,11 @@ export class Parking {
       for (let k = a; k < b; k++) {
         if (this.spSlot[k] === OFF) continue;
         linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
-        // the car's ends as well as its middle (a track turning away near one end)
-        const hx = Math.cos(this.pt[3]!) * 2.2;
-        const hz = Math.sin(this.pt[3]!) * 2.2;
         const x = this.pt[0]!;
         const z = this.pt[2]!;
-        if (
-          !near(x, z, TRACK_CLEAR_M) &&
-          !near(x + hx, z + hz, TRACK_CLEAR_M) &&
-          !near(x - hx, z - hz, TRACK_CLEAR_M)
-        )
-          continue;
+        if (!bad(x, z, this.pt[3]!)) continue;
         const slot = this.spSlot[k]!;
-        if (slot >= 0) w.agents.despawn(this.vacate(k), !w.window.hidden(x, z));
+        if (slot >= 0 && w) w.agents.despawn(this.vacate(k), !w.window.hidden(x, z));
         this.spSlot[k] = OFF;
         off++;
       }

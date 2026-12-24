@@ -5,7 +5,10 @@ import {
   easterDay,
   fairAt,
   nextOpen,
+  overlap,
+  settle,
   weekday,
+  type Fair,
   type FairState,
   type Schedule,
 } from '../../src/core/fairs';
@@ -64,5 +67,34 @@ describe('fair calendar', () => {
     expect(busyAt(xmas, fairAt(xmas, t, st()), 18)).toBeGreaterThan(0.95);
     expect(busyAt(xmas, at(xmas, '2026-12-12', 10.1), 10.1)).toBeLessThan(0.1);
     expect(nextOpen(xmas, pragueDate('2026-07-01', 12)!)).toBe(pragueDate('2026-11-28', 10)!);
+  });
+});
+
+describe('fairs on one ground', () => {
+  const fair = (id: string, x: number, s: Schedule): Fair =>
+    ({ id, x, z: 0, kind: 'market', stalls: Array.from({ length: 30 }, (_, k) => (k % 3 === 0 ? x + k : 0)), ...s }) as unknown as Fair; // prettier-ignore
+  const market = fair('market', 0, { from: '02-01', to: '12-19', days: [6], hours: [8, 14] });
+  const beer = fair('beer', 10, { near: '06-19', days: [5, 6], hours: [14, 21] });
+  const far = fair('far', 400, { from: '02-01', to: '12-19', days: [6], hours: [8, 14] });
+
+  it('are never there on one day: the rare one has it', () => {
+    const all = [market, beer, far];
+    settle(all);
+    let both = 0;
+    let away = 0;
+    for (let d = 0; d < 365; d++)
+      for (const h of [9, 16]) {
+        const t = Date.UTC(2026, 0, 1, h) + d * 86_400_000;
+        const up = all.map((f) => fairAt(f, t, st()).stands);
+        for (let a = 0; a < 3; a++)
+          for (let b = a + 1; b < 3; b++) if (up[a] && up[b] && overlap(all[a]!, all[b]!)) both++;
+        // (the market elsewhere is there: it is a market day; this one has given way)
+        if (up[2] && !up[0]) {
+          away++;
+          expect(new Date(t).getUTCMonth()).toBe(5);
+        }
+      }
+    expect(both).toBe(0);
+    expect(away).toBe(1);
   });
 });

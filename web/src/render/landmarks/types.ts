@@ -2,6 +2,7 @@
 // the recognisable landmarks, turned into our own parametric models by render/landmarks/.
 
 import type { Tier } from './generators/tiers';
+import type { FacadeFigure } from './generators/adorn';
 
 /** One piece of a composed memorial (curated `pieces`; generators/figures.ts). Places are metres across
  * the front (u) and towards it (v), `y` above the monument's ground, `turn` degrees. */
@@ -107,7 +108,14 @@ export interface LandmarkPart {
   ground?: string;
   window?: string;
   order?: { kind?: string; style?: string; count?: number; from?: number; to?: number };
-  attic?: { h?: number; balustrade?: boolean; statues?: number };
+  attic?: { h?: number; balustrade?: boolean; statues?: number; pedestals?: number };
+  /** Sculpture and small ornament on a facade (generators/adorn.ts). */
+  figures?: FacadeFigure[];
+  /** A row of `dormers`: how many between the ends of its line, what kind, width, height and depth (m). */
+  count?: number;
+  dw?: number;
+  dh?: number;
+  dd?: number;
   risalit?: { at?: string; w?: number; protrude?: number; top?: number };
   pediment?: { w?: number; h?: number; shape?: string };
   /** `ribs`: upright strips with sunk panels between them (Gothic brick gables); `wall`: its own colour. */
@@ -125,9 +133,11 @@ export interface LandmarkPart {
     tracery?: number;
     /** Width of an arched window in it, with pilasters and a small pediment (a Baroque gable). */
     window?: number;
+    /** A frieze of hanging stones under the slopes, one every this many metres. */
+    rake?: number;
   };
   /** A glazed marquee over the entrance: width, depth, height of its edge (m); bowed or straight. */
-  canopy?: { w?: number; depth?: number; y?: number; round?: boolean };
+  canopy?: { w?: number; depth?: number; y?: number; round?: boolean; hung?: boolean };
   /** Composed wall: tiers of openings, orders and cornices (generators/tiers.ts), of a facade or of every
    * side of a tower. */
   tiers?: Tier[];

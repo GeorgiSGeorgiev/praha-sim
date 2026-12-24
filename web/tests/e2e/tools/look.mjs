@@ -3,6 +3,7 @@
 // Usage (in web/, with `npm run preview` on BASE, default http://localhost:4173):
 //   node tests/e2e/tools/look.mjs <outdir> '[["name", x, z, dist, heading, pitch], …]' ["?query"]
 // Scene x = east, z = −north (metres from Old Town Square). VP=phone uses a Pixel 7 viewport.
+// RUN='…' runs that code in the page before the shots (e.g. to call the helicopter).
 // GPU=0 uses SwiftShader (like CI, slow); the default is the real GPU.
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -32,6 +33,7 @@ await page.goto(new URL(query, base).href);
 await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
 await page.addStyleTag({ content: '.panel, footer, .toast-slot { display: none !important; }' });
 const shots = [];
+if (process.env.RUN) await page.evaluate((c) => void window.eval(c), process.env.RUN);
 for (const [name, x, z, d, h, p] of JSON.parse(json)) {
   await page.evaluate((a) => window.__praha.look(...a), [x, z, d, h, p]);
   await page.waitForTimeout(600);

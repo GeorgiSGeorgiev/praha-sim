@@ -2,17 +2,19 @@
 // on vegetated ground — patches and tufts in world space, with fine blade texture close up — that
 // fades out with distance, so the ground has texture near the camera and no shimmer or edge far
 // away. The alpha of the baked colours says what lies there (weather-look.ts GROUND_CODE): living green takes
-// the tint of the day of the year, far canopies its leaves, and all of it snow, wetness and puddles.
+// the tint of the day of the year, far crowns their leaves, and all of it snow, wetness and puddles.
 import * as THREE from 'three';
 import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './garage-ramps';
+import { uTreeRadius } from './tree-look';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 
 const GRASS_DECL = /* glsl */ `
 varying vec3 vGroundWp;
 varying float vGroundUp;
+uniform float uTreeRadius;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p);
@@ -30,7 +32,10 @@ const GRASS_MAIN = /* glsl */ `
   // Castle, cuttings): the pale colour made it look like a heap of snow
   // the summer colours are baked; the day of the year tints lawns and far tree canopies
   float living = smoothstep(CODE_PAVED, CODE_GREEN, diffuseColor.a);
-  float crowns = smoothstep(CODE_GREEN, CODE_CANOPY, diffuseColor.a);
+  // crowns stand in for the trees only where those are no longer drawn (user 2026-12-24: patches under them)
+  float crowns = max(smoothstep(CODE_GREEN, CODE_CANOPY, diffuseColor.a),
+    smoothstep(CODE_AVENUE - 0.05, CODE_AVENUE, diffuseColor.a) * (1.0 - smoothstep(CODE_AVENUE, CODE_PAVED, diffuseColor.a)));
+  crowns *= smoothstep(0.45 * uTreeRadius, 0.9 * uTreeRadius, gDist);
   if (uLens < 0.5) {
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[14].rgb, uAir[14].w * living * (1.0 - crowns));
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[15].rgb, crowns);
@@ -70,6 +75,7 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
   const m = new THREE.MeshLambertMaterial({ map, alphaTest });
   m.defines = {
     MAX_OUTAGES,
+    CODE_AVENUE: code(GROUND_CODE.avenue),
     CODE_PAVED: code(GROUND_CODE.paved),
     CODE_GREEN: code(GROUND_CODE.green),
     CODE_CANOPY: code(GROUND_CODE.canopy),
@@ -78,6 +84,7 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
     lampLit(s, 'diffuseColor.rgb');
     s.uniforms.uLens = shared.uLens;
     Object.assign(s.uniforms, FIELD);
+    s.uniforms.uTreeRadius = uTreeRadius;
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
@@ -104,6 +111,6 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v8-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v9-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

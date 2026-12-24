@@ -2,34 +2,18 @@
 // at night (points of a few pixels), and the air ambulance at Zítkovy sady (body, blades).
 import * as THREE from 'three';
 import { HELI, heliAt, heliHour, HELIPAD, HELI_S, PLANES, planesAt, type HeliPose, type Plane } from '../../core/aviation'; // prettier-ignore
-import { FADE_NOISE_GLSL } from '../fade';
+import { fixedMaterial } from '../fixed-material';
 import { shared } from '../materials';
-import { heliGeometry, planeGeometry, rotorGeometry } from './shapes';
+import { heliGeometry, planeGeometry, rotorDiscGeometry, rotorGeometry } from './shapes';
 
 const MOST = 4;
 const LIGHTS = 5;
 /** The clock's hour runs on while it flies in; it sets out this much earlier (s of its own time). */
 const BLADES_HZ = 6.5;
-
-function material(): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial();
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uNight = shared.uNight;
-    s.vertexShader = s.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute vec4 aFixed;\nattribute float aOn;\nvarying vec4 vFix;\nvarying float vOn;',
-      ) // prettier-ignore
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFix = aFixed;\nvOn = aOn;');
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying vec4 vFix;\nvarying float vOn;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = vFix.rgb;\nif (vFix.a > 1.5) diffuseColor.rgb *= 0.25;') // prettier-ignore
-      .replace('#include <emissivemap_fragment>', 'if (vFix.a > 1.5) totalEmissiveRadiance += vFix.rgb * 0.8 * uNight;') // prettier-ignore
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (vOn < 0.999 && ${FADE_NOISE_GLSL} >= vOn) discard;`); // prettier-ignore
-  };
-  m.customProgramCacheKey = () => 'aircraft';
-  return m;
-}
+/** Turns a second the drawn blades make at most: at their real speed a screen shows them standing still. */
+const SEEN_HZ = 1.7;
+/** How much of the blurred disc shows at full speed. */
+const DISC = 0.26;
 
 export class AviationLayer {
   readonly planes: Plane[] = [];
@@ -45,6 +29,8 @@ export class AviationLayer {
   private readonly blades: THREE.Mesh;
   private readonly bodyOn: THREE.BufferAttribute;
   private readonly bladesOn: THREE.BufferAttribute;
+  private readonly disc: THREE.Mesh;
+  private readonly discOn: THREE.BufferAttribute;
   private readonly at = new THREE.Object3D();
   private readonly v = new THREE.Vector3();
   /** Its own time, begun in the middle of the traffic. */
@@ -56,7 +42,7 @@ export class AviationLayer {
     scene: THREE.Scene,
     private readonly groundAt: (x: number, z: number) => number,
   ) {
-    const m = material();
+    const m = fixedMaterial();
     const g = planeGeometry();
     this.on = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1);
     g.setAttribute('aOn', this.on);
@@ -77,7 +63,12 @@ export class AviationLayer {
     [this.blades, this.bladesOn] = one(rotorGeometry(), 'air-ambulance-rotor');
     this.body.rotation.order = 'YXZ';
     this.blades.position.y = 3.35;
-    this.body.add(this.blades);
+    [this.disc, this.discOn] = one(rotorDiscGeometry(), 'air-ambulance-rotor-disc');
+    this.disc.position.y = 3.35;
+    this.disc.castShadow = false;
+    // they show whenever the body does (hidden meshes of their own: the blades were never drawn)
+    this.blades.visible = this.disc.visible = true;
+    this.body.add(this.blades, this.disc);
     const p = new THREE.BufferGeometry();
     p.setAttribute('position', new THREE.BufferAttribute(new Float32Array((MOST + 1) * LIGHTS * 3), 3).setUsage(THREE.DynamicDrawUsage)); // prettier-ignore
     p.setAttribute('color', new THREE.BufferAttribute(new Float32Array((MOST + 1) * LIGHTS * 3), 3).setUsage(THREE.DynamicDrawUsage)); // prettier-ignore
@@ -120,7 +111,7 @@ export class AviationLayer {
     this.plane.count = n;
     this.plane.visible = n > 0;
     this.plane.instanceMatrix.needsUpdate = this.on.needsUpdate = n > 0;
-    this.flyHeli(pace, clear);
+    this.flyHeli(pace, clear, Math.min(pace, 0.05));
     const night = shared.uNight.value;
     this.lights.visible = this.lamp > 0 && night > 0.05;
     (this.lights.material as THREE.PointsMaterial).opacity = night;
@@ -155,7 +146,7 @@ export class AviationLayer {
     put(0, -0.06, 0, flash, flash * 0.2, flash * 0.15);
   }
 
-  private flyHeli(pace: number, clear: number): void {
+  private flyHeli(pace: number, clear: number, dt: number): void {
     const { heli, body } = this;
     if (this.heliT >= 0) this.heliT += pace;
     if (this.heliT >= HELI_S) this.heliT = -1;
@@ -168,7 +159,7 @@ export class AviationLayer {
     if (!body.visible) return;
     body.position.set(heli.x, this.ground + heli.up, heli.z);
     body.rotation.set(0, -heli.h, heli.pitch, 'YZX');
-    this.spin = (this.spin + pace * heli.rotor * BLADES_HZ * 6.283) % 6.283;
+    this.spin = (this.spin + Math.min(pace * heli.rotor * BLADES_HZ, dt * SEEN_HZ) * 6.283) % 6.283;
     this.blades.rotation.y = this.spin;
     const on = Math.min(1, heli.on) * clear;
     if (this.bodyOn.getX(0) !== on)
@@ -176,6 +167,12 @@ export class AviationLayer {
         (a.array as Float32Array).fill(on);
         a.needsUpdate = true;
       }
+    const blur = on * DISC * Math.min(1, heli.rotor);
+    if (Math.abs(this.discOn.getX(0) - blur) > 0.004 || (blur === 0 && this.discOn.getX(0) !== 0)) {
+      (this.discOn.array as Float32Array).fill(blur);
+      this.discOn.needsUpdate = true;
+    }
+    this.disc.visible = blur > 0;
     body.updateMatrixWorld(true);
     this.shine(body.matrixWorld, 1.1, 1.6, 3.4, -7, on, true);
   }

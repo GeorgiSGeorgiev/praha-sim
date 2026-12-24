@@ -162,6 +162,16 @@ export function clusterPortals(list: Mouth[]): Mouth[] {
 const RAIL_CLS_TRAM = 2;
 /** Half the drawn width of a street tram track's bed (m). */
 const TRAM_BED_HALF = 1.3;
+/** A street's edge drops at most this share of its half width below its middle. */
+const EDGE_FALL = 0.12;
+/** An edge this much steeper above the middle stands on the ground over a wall, not on the way's own. */
+const EDGE_CLIMB = 1.2;
+
+/** Height of a way's edge: the ground `edge` under it, unless that is another level than the middle's `mid`. */
+export function edgeHeight(mid: number, edge: number, half: number): number {
+  if (edge - mid > EDGE_CLIMB * half + 0.3) return mid;
+  return Math.max(edge, mid - EDGE_FALL * half - 0.1);
+}
 
 const ASPHALT_MAJOR: RGB = [72, 74, 78];
 const ASPHALT: RGB = [84, 86, 90];
@@ -368,8 +378,11 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
         yl[k] = yr[k] = heightAt(g, xs[k]!, zs[k]!) + lift;
         continue;
       }
-      yl[k] = heightAt(g, off[k * 4]!, off[k * 4 + 1]!) + lift;
-      yr[k] = heightAt(g, off[k * 4 + 2]!, off[k * 4 + 3]!) + lift;
+      // ... but an edge does not sag into a pit beside a retaining wall, nor climb the wall's face
+      // (user 2026-12-24)
+      const mid = heightAt(g, xs[k]!, zs[k]!);
+      yl[k] = edgeHeight(mid, heightAt(g, off[k * 4]!, off[k * 4 + 1]!), half) + lift;
+      yr[k] = edgeHeight(mid, heightAt(g, off[k * 4 + 2]!, off[k * 4 + 3]!), half) + lift;
     }
     strip(ground, off, yl, yr, color);
     if (railHalf(i) && !isUnderpass(i)) {

@@ -4,7 +4,7 @@
 // heading is the curve's tangent.
 import type { NetworkData } from '../data/network';
 import type { Junctions } from './junctions';
-import { LANE_W, linkPoint, type Links } from './links';
+import { LANE_W, linkPoint, NEAR_LEN, type Links } from './links';
 import { joinLeft, targetLane } from './merge';
 import { TURN_STRAIGHT } from './junctions';
 import { carLane0 } from './window';
@@ -31,8 +31,8 @@ export class TurnPath {
    * lay over each other there: each side's cars stood in the other's way for good (user 2026-12-22).
    */
   readonly joinShift: Float32Array;
-  private readonly p0 = new Float64Array(5);
-  private readonly p2 = new Float64Array(5);
+  private readonly p0 = new Float64Array(NEAR_LEN);
+  private readonly p2 = new Float64Array(NEAR_LEN);
   /** Per link: the turn curve's length after its start node (m) … */
   private readonly rOut: Float32Array;
   /** … and before its end node. */
@@ -179,6 +179,12 @@ export class TurnPath {
     const y0 = a[1]!;
     const y1 = b[1]!;
     out[1] = Number.isNaN(y0) || Number.isNaN(y1) ? NaN : y0 + (y1 - y0) * u;
+    if (out.length >= NEAR_LEN) {
+      // (only a deck's: the height a hill street has of its own lifted cars from the turn's first metre)
+      const n0 = Number.isNaN(y0) || Number.isNaN(a[5]!) ? a[5]! : y0;
+      const n1 = Number.isNaN(y1) || Number.isNaN(b[5]!) ? b[5]! : y1;
+      out[5] = Number.isNaN(n0) ? n1 : Number.isNaN(n1) ? n0 : n0 + (n1 - n0) * u;
+    }
     const hx = v * (cx - a[0]!) + u * (b[0]! - cx);
     const hz = v * (cz - a[2]!) + u * (b[2]! - cz);
     if (hx * hx + hz * hz > 1e-6) out[3] = Math.atan2(hz, hx);

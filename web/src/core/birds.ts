@@ -2,6 +2,7 @@
 // speeds are sourced; how many are drawn and what they do when are estimates of the game). A flock rests at
 // its place (on the water, on a weir, on the paving) and flies up now and then, or it lives in the air. No
 // three.js: drawn by render/birds.
+import type { AnimalPlace } from './animals';
 import { wgs84ToLocal } from './coords';
 import { Rng } from './rng';
 import { crossing, HORIZON_DEG, solarNoon } from './sun-moments';
@@ -42,6 +43,8 @@ export interface FlockSpec {
   /** Hours of the day (by the sun: rise and set are 0 and 1) they are there; seconds between flights (0: never). */
   day: readonly [number, number];
   every: number;
+  /** Places worked out before (animals.json): x, z … */
+  spots?: readonly number[];
 }
 
 const ALL = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
@@ -140,6 +143,14 @@ export const FLOCKS: readonly FlockSpec[] = [
   flock('kestrel-tyn', 'kestrel', 50.0877207, 14.422695, 'none', [0, 48, 95], 1, ALL, 0),
 ];
 
+/** The pigeons of a square (animals.json): they walk about it and now and then fly a round over the roofs. */
+export function pigeonFlock(p: AnimalPlace): FlockSpec {
+  const n = p.spots!.length / 2;
+  // each square in its own time (s)
+  const every = 90 + (Math.abs(Math.round(p.x * 7 + p.z * 13)) % 110);
+  return { id: p.id, species: 'pigeon', x: p.x, z: p.z, rest: 'ground', r: p.r, air: 17, high: p.high ?? 30, n, month: ALL, every, day: [0, 1], spots: p.spots! }; // prettier-ignore
+}
+
 let dayOf = NaN;
 let noonOf = 0;
 let halfOf = 1;
@@ -232,6 +243,13 @@ export class Flock {
     this.base = base;
     this.placed = true;
     if (f.rest === 'none') return;
+    if (f.spots) {
+      for (let i = 0; i < f.n; i++) {
+        const [x, z] = [f.spots[2 * i]!, f.spots[2 * i + 1]!];
+        rest.set([x, find(x, z), z], 3 * i);
+      }
+      return;
+    }
     let [cx, cz, n] = [0, 0, 0];
     const gap = BIRD[f.species].length * 1.6;
     for (let i = 0; i < f.n; i++) {

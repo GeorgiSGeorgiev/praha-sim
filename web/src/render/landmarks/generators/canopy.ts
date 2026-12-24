@@ -44,6 +44,16 @@ export function canopy(G: LandmarkGeoms, p: LandmarkPart, w: Wall, y0: number): 
     g.tri(pt(w, s, 0.05, y - 0.55), pt(w, s, d, y - 0.55), pt(w, s, 0.05, y + rise), STEEL);
     g.tri(pt(w, s, d, y - 0.55), pt(w, s, 0.05, y - 0.55), pt(w, s, 0.05, y + rise), STEEL);
   }
+  if (c.hung) {
+    // an iron marquee on scrolled brackets, without posts
+    const n = Math.max(2, Math.round((2 * half) / 4));
+    for (let i = 0; i <= n; i++) {
+      const s = m - half + 0.2 + ((2 * half - 0.4) * i) / n;
+      g.beam(pt(w, s, 0.1, y - 1.9), pt(w, s, depth * 0.8, y - 0.5), 0.2, STEEL);
+      g.beam(pt(w, s, 0.1, y - 0.6), pt(w, s, 0.1, y - 1.9), 0.2, STEEL);
+    }
+    return;
+  }
   const k = c.round ? 0.62 : 0.94;
   for (const u of [-k, k]) {
     const d = (c.round ? depth * Math.sqrt(1 - 0.85 * u * u) : depth) - 0.25;

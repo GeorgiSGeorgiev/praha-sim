@@ -20,6 +20,8 @@ export interface Schedule {
   hours: [number, number];
   /** Other hours on some days. */
   special?: Record<string, [number, number]>;
+  /** Rarer ones on the same ground (settle): on their days this one does not come. */
+  over?: readonly Schedule[];
 }
 
 export interface Fair extends Schedule {
@@ -37,6 +39,10 @@ export interface Fair extends Schedule {
   tree?: [number, number, number];
   stage?: [number, number, number][];
   tops?: [number, number, number][];
+  /** The ground one can walk on there, packed (render/fairs/walk-grid.ts). */
+  walk?: number[];
+  /** Grapes are picked in the vineyard beside it from … to (h; render/fairs/harvest.ts). */
+  harvest?: [number, number];
   /** Places people stand at a party (x, z). */
   stand?: number[];
 }
@@ -78,6 +84,7 @@ export const weekday = (day: number): number => ((day + 3) % 7) + 1;
 
 /** Whether the fair is held on `day` (days since 1970) of `year`. */
 export function heldOn(s: Schedule, year: number, day: number): boolean {
+  if (s.over) for (const o of s.over) if (heldOn(o, year, day)) return false;
   if (s.days && !s.days.includes(weekday(day))) return false;
   if (s.easter) {
     const e = easterDay(year);
@@ -88,6 +95,55 @@ export function heldOn(s: Schedule, year: number, day: number): boolean {
   const a = dayOf(year, s.from);
   const b = dayOf(year, s.to);
   return a <= b ? day >= a && day <= b : day >= a || day <= b;
+}
+
+/** Days of a common year on which it is held. */
+function daysHeld(s: Schedule): number {
+  const first = Math.floor(Date.UTC(2027, 0, 1) / DAY_MS);
+  let n = 0;
+  for (let d = 0; d < 365; d++) if (heldOn(s, 2027, first + d)) n++;
+  return n;
+}
+
+/** The ground a fair's things take: x, z, radius (m). */
+function things(f: Fair): number[] {
+  const out: number[] = [];
+  const S = f.stalls ?? [];
+  for (let k = 0; k < S.length; k += 3) out.push(S[k]!, S[k + 1]!, 1.6);
+  const T = f.tables ?? [];
+  for (let k = 0; k < T.length; k += 3) out.push(T[k]!, T[k + 1]!, 1.3);
+  for (const [x, z] of f.stage ?? []) out.push(x, z, 4);
+  for (const [x, z] of f.tops ?? []) out.push(x, z, 12);
+  if (f.tree && f.kind !== 'party') out.push(f.tree[0], f.tree[1], Math.max(1, 0.24 * f.tree[2]));
+  return out;
+}
+
+/** True where a thing of one stands on the ground of a thing of the other. */
+export function overlap(a: Fair, b: Fair): boolean {
+  if (Math.hypot(a.x - b.x, a.z - b.z) > 900) return false;
+  const [A, B] = [things(a), things(b)];
+  for (let i = 0; i < A.length; i += 3)
+    for (let k = 0; k < B.length; k += 3)
+      if (Math.hypot(A[i]! - B[k]!, A[i + 1]! - B[k + 1]!) < A[i + 2]! + B[k + 2]!) return true;
+  return false;
+}
+
+/**
+ * Two fairs whose stalls would stand in each other are never there on the same day: the rarer one has the
+ * ground (user 2026-12-24: the beer festival and the Saturday market on Náplavka). Once per loaded file.
+ */
+export function settle(fairs: readonly Fair[]): void {
+  const days = fairs.map(daysHeld);
+  fairs.forEach((f, k) => {
+    // (a carp stand beside a market drives nobody out)
+    const over = fairs.filter(
+      (o, i) =>
+        (o.stalls?.length ?? 0) > 6 &&
+        (days[i]! < days[k]! || (days[i] === days[k] && i < k)) &&
+        overlap(f, o),
+    );
+    if (over.length) f.over = over;
+  });
 }
 
 /** Stalls that come for the day are put up and cleared within this time (h). */

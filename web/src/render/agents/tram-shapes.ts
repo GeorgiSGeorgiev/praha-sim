@@ -57,7 +57,7 @@ export function recoveryTramShape(l: KindLook): THREE.BufferGeometry {
         for (let k = 0; k < 6; k++) {
           b.set(1, fixed(k & 1 ? 0xf0f0ea : 0xc22a20), 0);
           const z = -w + 0.2 + (k * (2 * w - 0.4)) / 6;
-          b.box(s * (h + 0.02) - 0.02, s * (h + 0.02) + 0.02, 0.8, 1.0, z, z + (2 * w - 0.4) / 6);
+          b.box(s * (h + 0.03) - 0.02, s * (h + 0.03) + 0.02, 0.8, 1.0, z, z + (2 * w - 0.4) / 6);
         }
     },
   );

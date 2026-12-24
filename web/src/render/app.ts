@@ -8,7 +8,7 @@ import { sunAt } from '../core/sun';
 import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason } from '../core/season';
-import { uTreeRadius } from './tiles/tree-look';
+import { uTreeEye, uTreeRadius } from './tiles/tree-look';
 import { CALM, factorsOf } from '../sim/weather-effects';
 import { WeatherView } from './weather-view';
 import type { Tier } from '../core/tier';
@@ -28,6 +28,8 @@ import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
 import { Soundscape } from '../audio/soundscape';
 import { SoundWorldView } from '../audio/world';
+import { AnimalsLayer } from './animals/layer';
+import { People } from './animals/people';
 import { AviationLayer } from './aviation/layer';
 import { BirdsLayer } from './birds/layer';
 import { BoatsLayer } from './boats/layer';
@@ -36,6 +38,7 @@ import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
 import { WorksLayer } from './fx/works-layer';
+import { Harvest } from './fairs/harvest';
 import { Greens } from './props/greens';
 import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
@@ -296,7 +299,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
-  const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6));
+  const people = new People();
+  const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
+  const animals = new AnimalsLayer(scene, groundAt, people, dataUrl(g.animals), (p) =>
+    birdsLayer.addPigeons(p),
+  );
   const aviation = new AviationLayer(scene, groundAt);
   const boatsLayer = new BoatsLayer(
     scene,
@@ -312,6 +319,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   );
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
+  const harvest = new Harvest(scene, groundAt, () => greens.vines);
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
   const parkedBikes = new ParkedBikes(scene, groundAt, dataUrl(g.cycling), tier.agentModelDistance);
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
@@ -347,7 +355,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
 
   const soundscape = new Soundscape();
   const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, aviation, groundAt);
-  const river = { hour: 12, month: 1, rain: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
+  const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
   let raf = 0;
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
@@ -386,12 +394,15 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.hour = clock.hours;
     river.month = month;
     river.rain = weather.now.rain + 2 * weather.now.snow;
+    river.drops = weather.now.rain;
     river.q = floodLayer.discharge;
     boatsLayer.update(dt, pace, clock.time, river, rig.camera);
     railSignals.update(dt, rig.camera);
     river.day = dayShare(clock.time);
     river.wind = weather.now.wind;
+    people.look(agents.sim, rig.camera);
     birdsLayer.update(dt, pace, river, rig.camera);
+    animals.update(dt, pace, river, rig.camera);
     // (the local date: its midnight, rounded to a day)
     const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);
     aviation.update(pace, clock.hours, today, 1 - Math.min(1, 1.4 * weather.now.fog));
@@ -401,6 +412,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     crossings.update();
     landmarks?.update(rig.camera.position);
     greens.update(rig.camera, clock.season === 'winter');
+    uTreeEye.value.copy(rig.camera.position);
+    harvest.update(dt, pace, clock.time, fairsLayer.fairs, rig.camera.position);
     laneArrows.update();
     parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
@@ -501,12 +514,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       weather.choice = c;
     },
     fairs: () => fairsLayer.fairs,
-    fairStats: () => fairsLayer.stats(),
+    fairStats: () => ({ ...fairsLayer.stats(), ...harvest.stats() }),
+    folk: () => fairsLayer.folk(),
     boatStats: () => boatsLayer.stats(),
     railStats: () => railSignals.stats(),
     fieldHere: () => fieldLens.read(rig.controls.target.x, rig.controls.target.z),
     sound: soundscape,
     aviation,
+    animals,
     birdStats: () => birdsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
@@ -549,12 +564,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       boatsLayer.dispose();
       railSignals.dispose();
       birdsLayer.dispose();
+      animals.dispose();
       aviation.dispose();
       soundscape.dispose();
       fieldLens.dispose();
       powerLayer.dispose();
       crossings.dispose();
       greens.dispose();
+      harvest.dispose();
       laneArrows.dispose();
       parkedBikes.dispose();
       disposed = true;

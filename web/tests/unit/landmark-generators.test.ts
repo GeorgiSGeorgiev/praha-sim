@@ -244,6 +244,32 @@ describe('landmark generators', () => {
     expect(box.max[1]).toBeCloseTo(200 + 0.8 + 10 + 1.4 + 3, 1);
   });
 
+  it.each(['gabled-spire', 'onion-lantern', 'deck-hip', 'sails'])(
+    'roof %s stays within its height',
+    (roof) => {
+      const { G, box } = build(
+        landmark('church', [
+          { ...base, type: 'hall', w: 12, d: 12, body: 212, y1: 230, roof } as LandmarkPart,
+        ]),
+      );
+      expect(G.main.triangles).toBeGreaterThan(20);
+      expect(box.max[1]).toBeGreaterThan(212);
+      expect(box.max[1]).toBeLessThanOrEqual(233);
+    },
+  );
+
+  it('figures stand on their facade at their height', () => {
+    const plain = build(landmark('palace', [{ ...wall, tiers: [] } as LandmarkPart]));
+    const figures = [{ at: 0.5, y: 12, h: 3, form: 'standing' }];
+    const { G, box } = build(
+      landmark('palace', [{ ...wall, tiers: [], figures } as unknown as LandmarkPart]),
+    );
+    expect(G.main.triangles + G.near.triangles).toBeGreaterThan(
+      plain.G.main.triangles + plain.G.near.triangles,
+    );
+    expect(box.max[1]).toBeGreaterThan(214);
+  });
+
   it('statue: every form stands on its plinth', () => {
     for (const form of ['standing', 'equestrian', 'group', 'column', 'obelisk']) {
       const { G, box } = build(

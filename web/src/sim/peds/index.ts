@@ -4,7 +4,7 @@
 // shops, schools, stops), fading out. The LOD window rules are the traffic ones: spawns are hidden in
 // the buffer, or at doors in view dissolving in; silent removals only where hidden or far outside.
 import { CLASS_STAY_S, SchoolGroups, schoolOuting } from './school-groups';
-import type { FairsFile } from '../../core/fairs';
+import { settle, type FairsFile } from '../../core/fairs';
 import { fetchBinary, fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { JUMP_SEED_TICKS } from '../protocol';
@@ -15,8 +15,10 @@ import { buildLinks } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
-import { APPROACH_M, holdBefore, STEP_BACK_V } from './crossing-wait';
+import { APPROACH_M, GIVE_UP_LIGHTS_S, GIVE_UP_S, holdBefore, STEP_BACK_V } from './crossing-wait';
 import { PedSpots } from './spots';
+import { corner, CORNER_M } from './corners';
+import { PedRoutes } from './routes';
 import { Cyclists } from './cyclists';
 import { StreetLife } from './street-life';
 import { fetchStreetLife } from '../data/street-life';
@@ -25,14 +27,23 @@ import { ARCH, indoor, POSE, stayAt } from './archetypes';
 import { hiddenRate, PedPlacing } from './placing';
 import { ARRIVE_M, BLOCK_TICKS } from './state';
 import { FairCrowds } from './fair-crowds';
+import { Passing } from './passing';
+import { Solids, type SolidsFile } from './solids';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
+import { isTransit } from '../obstacles';
 import { inCarriageway } from '../traffic/carriageway';
 
 /** A group waiting to cross is at most this deep (m): people ask about the crossing from there on. */
 const GROUP_M = 5.5;
 /** A body this near ahead stops a walker (m). */
 const BODY_AHEAD_M = 1;
+/** A car standing in the way on a crossing: round it after this long (s). */
+const ROUND_S = 4;
+/** This far (m) behind their place on the way it waits for them. */
+const LAG_M = 4;
+/** Once decided, people cross within this (s). */
+const GOES_S = 4;
 /** Nobody stands this near the middle of a tram track (m). */
 const TRACK_CLEAR_M = 1.9;
 /** Nobody steps this near a track's middle with a tram coming this near (m). */
@@ -59,8 +70,17 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (w.data.fairs)
       try {
         this.fairsFile = await fetchJson<FairsFile>(w.data.fairs);
+        settle(this.fairsFile.fairs);
       } catch (err) {
         console.warn('fairs not loaded', err);
+      }
+    if (w.data.solids || this.fairsFile)
+      try {
+        const file = w.data.solids ? await fetchJson<SolidsFile>(w.data.solids) : null;
+        this.solids = new Solids(file, this.fairsFile?.fairs);
+        this.solids.setTime(w.time);
+      } catch (err) {
+        console.warn('walls not loaded', err);
       }
     if (w.data.streetLife)
       try {
@@ -78,6 +98,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.links = L;
     this.listRev = -1;
     this.P = new Walkers(budget);
+    this.passing = new Passing(budget);
     this.waiting = new Waiting(d, L, budget);
     this.school = new SchoolGroups(budget);
     this.school.head = this.goalW;
@@ -87,6 +108,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
     this.spots = new PedSpots(d, L);
+    this.spots.routes = new PedRoutes(d, L, this.spots.dens, budget);
     this.closed = new ClosedWalks(d, L, this.spots);
     this.toZebra = new Uint8Array(L.n);
     for (let l = 0; l < L.n; l++)
@@ -157,6 +179,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.hourTick = w.tick;
       if (!this.bikes && w.cycling && this.data) this.bikes = new Cyclists(this.data, this.links, w.cycling);
       if (!this.fairs && this.fairsFile && this.data) this.fairs = FairCrowds.of(this.data, this.fairsFile);
+      this.solids?.setTime(w.time);
       this.fairs?.setTime(w.time, Math.min(1, w.weather.tourists));
       this.bikes?.setTime(pp.month, pp.hours, w.weather.cyclists);
       if (!this.life && w.streetLife && this.data)
@@ -238,7 +261,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (bike) this.bikes!.drive(w, P, i, dt);
     // on a walkway just shut (water, a fire): straight out of it, at a hurried walk
     const out = this.shut(l >> 1);
-    let s = P.s[i]! + P.v[i]! * (out ? HURRY : bike ? w.weather.speed : w.weather.walk) * dt;
+    // (held up by a wall or a car: their place on the way waits for them)
+    const waits = !bike && !P.far[i] && P.lag[i]! > LAG_M;
+    const hurry = !bike && this.nudged(w, i) && this.data!.net.edgeCls[l >> 1] === WALK.crossing ? HURRY : 1;
+    const pace = out ? HURRY : bike ? w.weather.speed : w.weather.walk * hurry;
+    let s = P.s[i]! + (waits ? 0 : P.v[i]! * pace * dt);
     // on the goal's edge: walk to its point, turning round if it is behind
     if (!bike && l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;
@@ -270,28 +297,51 @@ export class PedSystem extends PedPlacing implements SimSystem {
       // asked from the back of the group on; one who must wait walks to a place of their own in it
       const ask = Math.min(first + GROUP_M, L.length[l]!);
       if (zebra && s >= L.length[l]! - ask) {
-        if (holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
+        // (who has decided to cross goes: with cars and trams near, a new decision each tick had them pace)
+        const lights = this.xsig !== null && this.xsig.ctrl[n >> 1]! >= 0;
+        if ((lights || P.goT[i]! <= 0) && holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
           W.take(P, i, l);
           back = first + W.depth(i);
           P.waitT[i] = P.waitT[i]! + dt;
+          if (P.waitT[i]! > (lights ? GIVE_UP_LIGHTS_S : GIVE_UP_S)) {
+            this.turnAway(w, i, l);
+            return;
+          }
           // walk up to the spot, or step back to it at a walking pace (a vehicle nudged them)
-          const stop = Math.max(L.length[l]! - back, 0);
+          const stop = Math.fround(Math.max(L.length[l]! - back, 0));
           const s0 = P.s[i]!;
-          s = s0 >= stop ? Math.max(stop, s0 - STEP_BACK_V * dt) : Math.min(s, stop);
+          // (only one on the road itself steps back; before the kerb they stand where they are: cars and
+          // trams come and go, and with each they paced a step up and a step back, user 2026-12-24)
+          const kerb = Math.fround(Math.max(L.length[l]! - first, 0));
+          s = s0 > kerb ? Math.max(kerb, s0 - STEP_BACK_V * dt) : s0 >= stop ? s0 : Math.min(s, stop);
           P.still[i] = s === s0 ? 1 : 0;
           P.s[i] = s;
           return;
         }
         cleared = n;
+        P.goT[i] = P.goT[i]! > 0 ? P.goT[i]! - dt : GOES_S;
       }
     }
     // nobody walks into the side of a vehicle: they stand until it has moved on
     if (this.bodyAhead(w, i, l)) {
-      P.still[i] = 1;
-      return;
+      // (a car that stands there: round it, bodies.ts)
+      const f = w.obstacles.found;
+      P.waitT[i] = P.waitT[i]! + dt;
+      if (P.waitT[i]! < ROUND_S || f < 0 || isTransit(w.agents.kind[f]!) || w.agents.vel[f]! > 0.3) {
+        P.still[i] = 1;
+        return;
+      }
     }
-    while (s >= L.length[l]!) {
-      s -= L.length[l]!;
+    // the corner at its end is cut where the two walkways meet (not one with their goal still before them)
+    if (!bike && !P.far[i] && s >= L.length[l]! - CORNER_M && l >> 1 !== P.goalEdge[i]) {
+      if (P.next[i]! < 0 && !this.shut(l >> 1)) P.next[i] = this.choose(w, i, l);
+      const n = P.next[i]!;
+      if (n >= 0 && (P.cutOf[i] !== l + 1 || P.cutTo[i] !== n))
+        corner(this.data!, L, P, i, l, n, this.nearSide(i, n));
+    }
+    while (s >= L.length[l]! - (P.cutOf[i] === l + 1 ? P.cutA[i]! : 0)) {
+      const cuts = P.cutOf[i] === l + 1;
+      s = Math.max(0, s - L.length[l]! + (cuts ? P.cutA[i]! : 0));
       let n = P.next[i]!;
       if (n < 0 && this.shut(l >> 1)) n = this.closed!.exit(L.to[l]!);
       if (n < 0) n = this.choose(w, i, l);
@@ -304,18 +354,21 @@ export class PedSystem extends PedPlacing implements SimSystem {
       if (n !== cleared && holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
         P.next[i] = n;
         P.waitT[i] = P.waitT[i]! + dt;
-        s = Math.max(L.length[l]! - back, 0);
+        s = Math.min(P.s[i]!, L.length[l]!);
         P.still[i] = 1;
         break;
       }
       P.next[i] = -1;
       P.waitT[i] = 0;
+      P.goT[i] = 0;
       W.free(i);
       this.tally(i, l, -1);
       this.tally(i, n, 1);
       P.sign[i] = this.nearSide(i, n);
       P.link[i] = l = n;
       P.hint[i] = 0;
+      if (cuts && P.cutTo[i] === n) s += P.cutB[i]!;
+      P.cutOf[i] = 0;
     }
     P.s[i] = s;
   }
@@ -333,8 +386,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const z = P.dispZ[i]!;
     if (!crossing && !w.obstacles.transitAround(x, z)) return false;
     const slot = P.slot[i]!;
-    const nudge = w.agents.nudge[slot]!;
-    if (nudge > 0 && w.tick - nudge <= BLOCK_TICKS) return false;
+    w.obstacles.found = -1;
+    if (this.nudged(w, i)) return false;
     if (this.tramComing(w, i, x, z)) return true;
     const gap = w.obstacles.ahead(
       x,
@@ -370,6 +423,28 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (w.agents.vel[t]! < 0.5 || (x - pos[t * 4]!) * hx + (z - pos[t * 4 + 2]!) * hz < 0) return false;
     if (near(x, z, TRACK_STEP_M)) return false; // on the track already: on, and off it
     return near(x + Math.cos(h) * BODY_AHEAD_M, z + Math.sin(h) * BODY_AHEAD_M, TRACK_STEP_M);
+  }
+
+  /** A vehicle has person i in its way now. */
+  private nudged(w: SimWorld, i: number): boolean {
+    const nudge = w.agents.nudge[this.P!.slot[i]!]!;
+    return nudge > 0 && w.tick - nudge <= BLOCK_TICKS;
+  }
+
+  /** Nobody waits at a crossing for ever: person i turns round and goes somewhere else. */
+  private turnAway(w: SimWorld, i: number, l: number): void {
+    const P = this.P!;
+    this.waiting!.free(i);
+    this.counters.gaveUp++;
+    P.link[i] = l ^ 1;
+    P.s[i] = this.links!.length[l]! - P.s[i]!;
+    P.sign[i] = -P.sign[i]!;
+    P.hint[i] = 0;
+    P.next[i] = -1;
+    P.waitT[i] = 0;
+    const o = P.slot[i]! * 4 + 3;
+    w.agents.pos[o] = w.agents.pos[o]! + Math.PI; // (the way they face now: goals lie ahead, spots.ts)
+    this.nextGoal(w, i);
   }
 
   /** At the goal: in at a door, or stay a while in a pose. */

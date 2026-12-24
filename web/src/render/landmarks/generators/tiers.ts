@@ -7,6 +7,7 @@
 import { rgb, shade, type Rgb } from '../geom';
 import type { LandmarkGeoms } from './index';
 import type { Look } from './roofs';
+import { corbels, ribbon } from './friezes';
 import { buttress, flyer, niche, pointed, portal, rose } from './gothic';
 import { block, column, face, pt, type Wall, outward } from './wall';
 
@@ -90,6 +91,8 @@ function opening(
   }
   if (kind === 'rose') return rose(G, w, s, o, y + ow / 2, ow / 2, look, glass);
   if (kind === 'portal') return portal(G, w, s, o, y, ow, oh, look, wall);
+  if (kind === 'round-portal')
+    return portal(G, w, s, o, y, ow, oh, look, wall, true, t.glass ? glass : undefined);
   if (kind === 'niche') return niche(G, w, s, o, y, ow, oh, look, wall);
   const sharp = kind === 'lancet';
   const m = Math.min(0.28, 0.16 * ow);
@@ -316,6 +319,10 @@ function paint(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonly Tier[], lo
       dial(G, w, s, o + 0.18, y, r, look.trim);
       continue;
     }
+    if (t.kind === 'corbel') {
+      corbels(G, w, t, s0, s1, lo, hi, o, look);
+      continue;
+    }
     if (t.kind === 'studs') {
       studs(G, w, t, s0, s1, lo, hi, o, look.trim);
       continue;
@@ -349,7 +356,8 @@ function paint(G: LandmarkGeoms, w: Wall, y0: number, tiers: readonly Tier[], lo
         face(G.near, w, s0, s1, o + 0.05, y - 0.05, y + 0.02, shade(wall, 0.66));
     const n = Math.max(1, Math.round(t.bays ?? 1));
     const bay = (s1 - s0) / n;
-    if (t.kind !== 'none')
+    if (t.kind === 'ribbon') ribbon(G, w, t, s0, s1, lo, hi, o, look);
+    else if (t.kind !== 'none')
       for (let i = 0; i < n; i++) opening(G, w, t, s0 + bay * (i + 0.5), o, y0, look, wall);
     if (t.flyers)
       // between the bays; a wall of one short bay (the choir's polygon) has one at its corner

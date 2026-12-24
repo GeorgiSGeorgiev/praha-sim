@@ -41,6 +41,7 @@ import {
 import { onRamp } from '../tiles/garage-ramps';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
 import { StepEase } from './step-ease';
+import { onGround } from './on-ground';
 
 /** An underground agent this far outside a mouth is still drawn (the sim may flag it a segment early). */
 const MOUTH_OUT_M = 40;
@@ -80,6 +81,7 @@ import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shape
 import { detailBatches, type DetailKey } from './detail-batches';
 import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
 import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook, A_JOGGER, A_POLICE } from './ped-look';
+import { Companions, HOLDS_PRAM } from './companions';
 import { HOLDS_UMBRELLA, Umbrellas } from './umbrellas';
 import { POSE_PLAY, RIDER, Riders } from './riders';
 
@@ -138,9 +140,8 @@ export class AgentLayer {
   private readonly kindMask: Float32Array;
   /** People (pose-animated). */
   readonly peds: ModelBatch;
-  /** Dogs and prams of the people who have one (a small batch beside the people). */
-  readonly companions: ModelBatch;
-  private readonly companionCap: number;
+  /** Dogs, prams and guitars of the people who have one. */
+  readonly companions: Companions;
   readonly umbrellas: Umbrellas;
   /** Bicycles, motorcycles and who rides them. */
   readonly riders: Riders;
@@ -174,13 +175,9 @@ export class AgentLayer {
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
     const ped = KIND_LOOK[KIND.ped]!;
     this.peds = new ModelBatch(capacity, 'agents-peds', personShape(ped.length, ped.width), { poses: true });
-    this.companionCap = Math.max(64, Math.ceil(capacity / 4));
-    this.companions = new ModelBatch(
-      this.companionCap,
-      'agents-companions',
-      personShape(ped.length, ped.width, true),
-    );
-    this.umbrellas = new Umbrellas(this.companionCap * 2, ped);
+    const few = Math.max(64, Math.ceil(capacity / 4));
+    this.companions = new Companions(few, capacity);
+    this.umbrellas = new Umbrellas(few * 2, ped);
     this.riders = new Riders(capacity);
     const d = detailBatches(capacity);
     this.detail = d.detail;
@@ -247,7 +244,7 @@ export class AgentLayer {
       this.transit.mesh,
       this.cars.mesh,
       this.peds.mesh,
-      this.companions.mesh,
+      ...this.companions.list.map((b) => b.mesh),
       this.umbrellas.batch.mesh,
       this.riders.bikes.mesh,
       this.riders.motos.mesh,
@@ -279,7 +276,6 @@ export class AgentLayer {
     this.cars.n = 0;
     this.under.n = 0;
     this.peds.n = 0;
-    this.companions.n = 0;
     this.umbrellas.batch.n = 0;
     this.umbrellas.update(performance.now());
     this.riders.begin();
@@ -287,6 +283,7 @@ export class AgentLayer {
     this.walkT = (this.walkT + agentDt) % 3600;
     this.ladders.begin(agentDt);
     this.peds.uTime.value = this.walkT;
+    this.companions.begin(this.walkT, agentDt);
     BLINK_CLOCK.value = (performance.now() / 1000) % 3600;
     const pp = this.pPos.array as Float32Array;
     const pc = this.pCol.array as Float32Array;
@@ -321,6 +318,7 @@ export class AgentLayer {
       if (!cull.near(x, z, CULL_MARGIN_M)) continue;
       const fl = sim.flags[s]!;
       let y = sim.pos[o + 1]!;
+      const known = y;
       if (fl & FLAG_DRAPE) {
         // a car parked on the right kerb stands on the carriageway's height, sampled towards the road:
         // a retaining wall or a bank right beside the kerb put it on the wall's top (user, 2026-12-04)
@@ -331,6 +329,7 @@ export class AgentLayer {
             : ground(x, z)) +
           drapeLift(sim.kind[s]!) +
           ((fl & FLAG_WRECK) === FLAG_WRECK && y < 10 ? y : 0);
+        y = onGround(y, known);
       } else if (!under) {
         const g = ground(x, z) + drapeLift(sim.kind[s]!);
         if (g > y && g - y < DIP_MAX_M && Number.isNaN(onRamp(x, z))) y += (g - y) * liftAt(x, z);
@@ -371,11 +370,14 @@ export class AgentLayer {
           const pose = (fl & POSE_MASK) >> POSE_SHIFT;
           const plays = a === A_BUSKER && pose === 1;
           const mask = P.mask(a, id) & (plays ? ~0 : ~ACC_GUITAR);
-          this.peds.push(look, x, y, z, h, P.top(a), P.topIndex(a, id), 0, fm, mask);
-          if (mask & (ACC_DOG | ACC_PRAM | ACC_GUITAR) && this.companions.n < this.companionCap)
-            this.companions.push(look, x, y, z, h, P.top(a), 0, 0, fm, mask);
+          const own = (mask & (ACC_DOG | ACC_PRAM | ACC_GUITAR)) !== 0;
+          const pram = (mask & ACC_PRAM) !== 0;
+          const face = own ? this.companions.heading(s, id, mask, x, z, h) : h;
+          this.peds.push(look, x, y, z, face, P.top(a), P.topIndex(a, id), 0, fm, mask);
+          if (own) this.companions.put(s, id, mask, look, x, y, z, face, fm);
           // umbrellas over those who walk or stand (the police and joggers go without)
-          const up = !plays && a !== A_POLICE && a !== A_JOGGER && pose < 2 ? this.umbrellas.open(id) : 0;
+          const up =
+            !plays && a !== A_POLICE && a !== A_JOGGER && !pram && pose < 2 ? this.umbrellas.open(id) : 0;
           if (up > 0) this.umbrellas.push(look, x, y, z, h, id, fm * up);
           this.peds.setPose(
             plays ? POSE_PLAY : pose,
@@ -383,7 +385,7 @@ export class AgentLayer {
             a === A_JOGGER ? 11 : 6.5 + (id % 7) * 0.15,
             P.trousers(a),
             P.trousersIndex(a, id),
-            up > 0 ? HOLDS_UMBRELLA : a === A_DRUNK ? 1 : 0,
+            up > 0 ? HOLDS_UMBRELLA : pram && pose < 2 ? HOLDS_PRAM : a === A_DRUNK ? 1 : 0,
           );
         }
         if (f - fm > 0.001) {

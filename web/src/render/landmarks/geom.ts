@@ -52,7 +52,7 @@ export class Geom {
   private mats: number[] = [];
   /** Landmark index stamped on every vertex (picking and the selection tint). */
   owner = 0;
-  /** Surface pattern stamped on every vertex: 1 stone blocks, 2 bricks on walls; + 4 tiles or slates on roofs. */
+  /** Surface pattern stamped on every vertex: 1 stone blocks, 2 bricks, 3 sgraffito on walls; + 4 tiles or slates on roofs. */
   mat = 0;
   /** Turns every flat piece round: set while painting a wall whose frame runs the other way (generators/wall.ts). */
   mirror = false;

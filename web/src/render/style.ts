@@ -73,7 +73,6 @@ export const GROUND_NATURAL: Record<number, string> = {
   27: '#b6a688',
   28: '#999990',
   29: '#a39d8a',
-  30: '#3f5a30', // tree canopy in far tiles (pack/ground.py); its season is in weather-config.ts
   31: '#6c7470', // under a drawn water piece: see-through on the terrain (WATER_MESH_CLASS)
   32: '#92a15d', // vineyard (OSM), the orchard colour; rows are added when the ground is baked
   255: '#8b917d',
@@ -82,8 +81,8 @@ export const GROUND_NATURAL: Record<number, string> = {
 /** Ground class under a drawn water piece (pack/ground.py): the terrain is cut away there. */
 export const WATER_MESH_CLASS = 31;
 
-/** Ground class of tree canopy painted under crowns in far tiles. */
-export const CANOPY_CLASS = 30;
+/** Flag on a ground class that lies under tree crowns (pack/ground.py). */
+export const CANOPY_FLAG = 128;
 
 /** Ground classes with living vegetation: they take the tint of the day of the year and hold snow. */
 const GREEN_CLASSES = new Set([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 32]);

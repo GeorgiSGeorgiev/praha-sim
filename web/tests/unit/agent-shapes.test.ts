@@ -1,5 +1,6 @@
 import { t3Shape, tram52Shape } from '../../src/render/agents/tram-shapes';
 import { describe, expect, it } from 'vitest';
+import { dogShape, pramShape } from '../../src/render/agents/companions';
 import { KIND, kindLook } from '../../src/sim/kinds';
 import { personShape } from '../../src/render/agents/person-shape';
 import {
@@ -27,7 +28,9 @@ import {
 // parts collapse in the vertex shader), so people, drawn by the thousand, must stay small.
 const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, number][] = [
   ['person', () => personShape(0.5, 0.5), 1212],
-  ['dog and pram', () => personShape(0.5, 0.5, true), 600],
+  ['guitar', () => personShape(0.5, 0.5, true), 600],
+  ['dog', () => dogShape(), 600],
+  ['pram', () => pramShape(), 600],
   ['car (with the police parts)', () => carShape(kindLook(KIND.car), policeParts), 900],
   ['van (with the ambulance parts)', () => vanShape(kindLook(KIND.van), ambulanceParts), 900],
   ['rigid truck (all bodies)', () => rigidShape(), 1250],

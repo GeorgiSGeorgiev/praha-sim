@@ -23,8 +23,6 @@ export const ACC_BOX = 1024;
 const SKIN = fixed(0xc9977c);
 const HAIR = fixed(0x3a2a20);
 const SHOE = fixed(0x1e1c1b);
-const DOG = fixed(0x5b4128);
-const PRAM = fixed(0x23272d);
 const BAG_A = fixed(0xe8e1d0);
 const BAG_B = fixed(0xb73a35);
 const LEATHER = fixed(0x3b2a1e);
@@ -32,7 +30,7 @@ const CAP = fixed(0x182338);
 
 /**
  * Built in metres for a 1.72 m person (the kind's look scales it to its own height). `companion`
- * builds only the dog and the pram, a separate small batch drawn for the few people who have one,
+ * builds only a busker's guitar, a separate small batch drawn for the few who have one,
  * so everyone else does not run their vertices. `crew` dresses people at work (fx/fire-crews.ts,
  * fx/works-layer.ts): a helmet and reflective bands, and a shovel for the works.
  */
@@ -45,7 +43,7 @@ export function personShape(
   const b = new GeoBuilder();
   const H = 1.72;
   if (companion) {
-    companions(b);
+    guitar(b);
     return b.build(length, H, width);
   }
   // legs (trousers: shade 0.6 of the instance colour, the batch re-tints them per instance)
@@ -98,23 +96,8 @@ export function personShape(
   return b.build(length, H, width);
 }
 
-/** A dog on the right and a pram pushed in front (person-shape companion batch). */
-function companions(b: GeoBuilder): void {
-  b.set(1, DOG, ACC_DOG, 6);
-  b.box(0.45, 0.95, 0.2, 0.42, 0.25, 0.43); // body
-  b.box(0.92, 1.1, 0.35, 0.52, 0.28, 0.4); // head
-  b.box(0.48, 0.55, 0, 0.22, 0.27, 0.41);
-  b.box(0.85, 0.92, 0, 0.22, 0.27, 0.41);
-  b.set(1, PRAM, ACC_PRAM, 7);
-  b.box(0.35, 1.05, 0.3, 0.8, -0.27, 0.27);
-  b.box(0.3, 0.55, 0.8, 1.02, -0.27, 0.27); // hood
-  b.set(1, fixed(0x101010), ACC_PRAM, 7);
-  b.wheel(0.42, 0.12, 0.12, -0.3, -0.25, 5);
-  b.wheel(0.42, 0.12, 0.12, 0.25, 0.3, 5);
-  b.wheel(0.98, 0.12, 0.12, -0.3, -0.25, 5);
-  b.wheel(0.98, 0.12, 0.12, 0.25, 0.3, 5);
-  b.beam([0.35, 0.8, -0.22], [0.12, 1.0, -0.22], 0.03);
-  b.beam([0.35, 0.8, 0.22], [0.12, 1.0, 0.22], 0.03);
+/** What a busker has: the guitar and its case (companions.ts). */
+function guitar(b: GeoBuilder): void {
   // guitar (body on the right hip, neck to the left hand) and its case, open for coins
   b.set(1, fixed(0xa8672f), ACC_GUITAR, 0);
   b.prism(

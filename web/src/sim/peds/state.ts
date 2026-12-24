@@ -1,7 +1,7 @@
 // State of the pedestrian system shared by its window fill (populate.ts) and its tick (index.ts),
 // split out of peds/index.ts. Its constants live here.
 import { PF_LEFT_ONLY, PF_RIGHT_ONLY, type PedData } from '../data/peds';
-import { linkPoint, type Links } from '../traffic/links';
+import { linkPoint, NEAR_LEN, type Links } from '../traffic/links';
 import type { SimWorld } from '../world';
 import type { Walkers } from './walkers';
 import type { Waiting } from './waiting';
@@ -10,6 +10,7 @@ import type { PedSpots } from './spots';
 import type { Cyclists } from './cyclists';
 import type { FairCrowds } from './fair-crowds';
 import type { SchoolGroups } from './school-groups';
+import type { Solids } from './solids';
 import type { StreetLife } from './street-life';
 import { ARCH } from './archetypes';
 
@@ -34,6 +35,8 @@ export abstract class PedState {
   P: Walkers | null = null;
   /** Places at the kerbs (waiting.ts). */
   waiting: Waiting | null = null;
+  /** Walls, parapets and the things of the markets (solids.ts; null until loaded). */
+  solids: Solids | null = null;
   protected owner = 0;
   protected hour = 8;
   protected hourTick = -1000;
@@ -55,15 +58,17 @@ export abstract class PedState {
   protected gen = 0;
   protected list = new Int32Array(0);
   protected listN = 0;
-  protected readonly pt = new Float64Array(5);
+  protected readonly pt = new Float64Array(NEAR_LEN);
   protected counters = {
     spawned: 0,
     doors: 0,
     wentIn: 0,
     removedFar: 0,
     blockers: 0,
+    gaveUp: 0,
     removedDone: 0,
     thinned: 0,
+    stuck: 0,
     fillTries: 0,
   };
   /** Window revision the link list was collected for (it only changes with the window). */

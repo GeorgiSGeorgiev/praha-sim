@@ -17,7 +17,8 @@ test.describe('buildings', () => {
     const pt = await buildingPoint(page);
     await page.mouse.click(pt.x, pt.y);
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    // the first frames after loading take 4 s each in software: the click waits behind them
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
     // the inspector's sections are folded: open the building data by keyboard (a pointer click waited
     // for the card to be "stable" and timed out on SwiftShader CI twice)
     await openFold(page, /building data/);

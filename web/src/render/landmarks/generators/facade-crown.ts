@@ -5,6 +5,7 @@ import type { LandmarkPart } from '../types';
 import type { LandmarkGeoms } from './index';
 import type { Look } from './roofs';
 import { statueFigure } from './statue';
+import { raking } from './friezes';
 import { block, face, proudAt, pt, type Wall } from './wall';
 
 const SASH: Rgb = [0.5, 0.47, 0.4];
@@ -19,6 +20,11 @@ export function attic(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, l
     for (let s = 0.4; s < w.L - 0.2; s += 0.45)
       block(G.near, w, s - 0.09, s + 0.09, 0.3, top + 0.25, top + h - 0.22, look.trim);
   } else block(G.main, w, 0, w.L, 0.1, top, top + h, look.wall);
+  const k = Math.round(a.pedestals ?? 0);
+  for (let i = 0; i <= k && k > 0; i++) {
+    const s = 0.45 + ((w.L - 0.9) * i) / k;
+    block(G.main, w, s - 0.45, s + 0.45, 0.5, top, top + h + 0.12, look.trim);
+  }
   const n = Math.round(a.statues ?? 0);
   for (let i = 0; i < n; i++) {
     const s = (w.L * (i + 0.5)) / n;
@@ -69,6 +75,12 @@ export function gableOutline(shape: string, gw: number, gh: number, steps: numbe
     });
     const all = [...side, ...head, ...side.map(([s, y]): [number, number] => [-s, y]).reverse()];
     return all.map(([s, y]) => [s * h, y * gh]);
+  }
+  if (shape === 'renaissance') {
+    // three storeys, each narrower than the one below, hollow scrolls between them, a small gabled head
+    const side: [number, number][] = [[-1, 0], [-1, 0.03], [-0.9, 0.06], [-0.78, 0.14], [-0.71, 0.26], [-0.69, 0.36], [-0.72, 0.37], [-0.72, 0.4], [-0.62, 0.42], [-0.5, 0.49], [-0.43, 0.6], [-0.41, 0.68], [-0.44, 0.69], [-0.44, 0.72], [-0.34, 0.74], [-0.24, 0.8], [-0.2, 0.88]]; // prettier-ignore
+    const back = side.map(([s, y]): [number, number] => [-s, y]).reverse();
+    return [...side, [0, 1] as [number, number], ...back].map(([s, y]) => [s * h, y * gh]);
   }
   if (shape === 'curved' || shape === 'volute') {
     const out: [number, number][] = [];
@@ -220,6 +232,31 @@ function oneGable(G: LandmarkGeoms, p: LandmarkPart, w: Wall, top: number, look:
       shade(col, 0.85),
     );
   }
+  if (gb.shape === 'renaissance') {
+    // cornices at its storeys, pilasters, obelisks on the shoulders
+    for (const [half, y] of [
+      [0.72, 0.37],
+      [0.44, 0.69],
+    ] as const)
+      // prettier-ignore
+      block(g, w, m - (half * gw) / 2, m + (half * gw) / 2, d + 0.3, top + y * gh, top + (y + 0.03) * gh, look.trim);
+    for (const [at, y0, y1] of [[0.62, 0.03, 0.37], [0.22, 0.03, 0.37], [0.36, 0.4, 0.69], [0.12, 0.4, 0.69]] as const) // prettier-ignore
+      for (const e of [-1, 1])
+        block(g, w, m + (e * at * gw) / 2 - 0.22, m + (e * at * gw) / 2 + 0.22, d + 0.16, top + y0 * gh, top + y1 * gh, look.trim); // prettier-ignore
+    for (const [at, y] of [
+      [0.94, 0.04],
+      [0.66, 0.4],
+      [0.38, 0.72],
+    ] as const)
+      // prettier-ignore
+      for (const e of [-1, 1]) {
+        const q = pt(w, m + (e * at * gw) / 2, d - 0.3, 0);
+        const o = { x: q.x, z: q.z, fx: w.nx, fz: w.nz, rx: -w.nz, rz: w.nx };
+        const hh = 0.17 * gh;
+        g.lathe(o, 4, 0.6, 0.6, [[1, top + y * gh], [1, top + y * gh + 0.2 * hh], [0.45, top + y * gh + 0.26 * hh], [0, top + y * gh + hh]], look.trim); // prettier-ignore
+      }
+  }
+  if (gb.rake) raking(G, w, m, d, top, pts, gb.rake, look.trim);
   if (gb.tracery) niches(G.near, w, m, d, top, pts, gb.tracery, col);
   if (gb.ribs) ribs(g, w, m, d, top, pts, gb.ribs, col);
   for (let i = 0; i + 1 < pts.length; i++) {

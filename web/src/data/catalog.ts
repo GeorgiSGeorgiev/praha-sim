@@ -38,7 +38,10 @@ export interface DataIndex {
     cycling?: string;
     streetLife?: string;
     greens?: string;
+    animals?: string;
     fairs?: string;
+    solids?: string;
+    kerbs?: string;
     boats?: string;
     railSignals?: string;
     transitNames?: string;

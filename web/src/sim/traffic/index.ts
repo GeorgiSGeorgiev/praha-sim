@@ -3,7 +3,7 @@
 // junctions, turn choice weighted by the macro flows. The LOD window (window.ts) decides where
 // vehicles may appear and disappear. Kerb parking (parking.ts) is a source and sink in view: cars pull
 // out of and into spaces keeping their agent id.
-import { fetchBinary } from '../../data/decode';
+import { fetchBinary, fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
 import { Mix } from './mix';
@@ -22,6 +22,7 @@ import { buildLinks } from './links';
 import { breakDeadlocks } from './deadlock';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
+import { KerbThings, type KerbsFile } from './kerb-clear';
 import { Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
@@ -84,6 +85,12 @@ export class TrafficSystem extends TrafficState implements SimSystem {
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
     if (!w.data.network) return;
+    if (w.data.kerbs)
+      try {
+        this.kerbThings = new KerbThings(await fetchJson<KerbsFile>(w.data.kerbs));
+      } catch (err) {
+        console.warn('kerbs not loaded', err);
+      }
     try {
       this.base = decodeNetwork(await fetchBinary(w.data.network));
       this.setNetwork(editNetwork(this.base, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
@@ -144,6 +151,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.setCycling(this.cycling);
     this.response = null;
     this.parking = parked > 0 ? new Parking(net, links, parked, null) : null;
+    const things = this.kerbThings;
+    if (this.parking && things)
+      this.counters.offKerb = this.parking.takeOut(null, (x, z, h) => things.hits(x, z, h));
     this.parkedFlood = this.parking ? new ParkedFlood(links, this.parking) : null;
     if (this.parking && this.parkedFlood) this.parking.noFill = this.parkedFlood.noFill;
     // agent time carries over a rebuild (the signal cycles go on)
@@ -165,6 +175,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.zebrasClear = false;
   }
 
+  private kerbThings: KerbThings | null = null;
   private cycling: CyclingData | null = null;
   /** Two-wheelers join the traffic with cycling.json (two-wheel.ts). */
   setCycling(d: CyclingData | null): void {

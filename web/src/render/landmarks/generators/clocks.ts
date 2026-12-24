@@ -11,7 +11,9 @@ export function clocks(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark): void {
   const e = p.extra;
   if (!e) return;
   dormerClocks(g, f, p, lm);
-  const v = p.d / 2 + 0.3; // a little in front of the wall, which the mapped body may place slightly off
+  // well in front of the wall, which the mapped body may place or turn slightly off: with less, the wall cut
+  // through the plate (user 2026-12-24)
+  const v = p.d / 2 + 0.6;
   for (const [dk, yk, face] of [
     ['clock_d_m', 'clock_y_m', DIAL],
     ['calendar_d_m', 'calendar_y_m', GOLD],
@@ -20,7 +22,7 @@ export function clocks(g: Geom, f: Frame, p: LandmarkPart, lm: Landmark): void {
     const ym = e[yk];
     if (dm === undefined || ym === undefined) continue;
     const y = lm.ground + ym;
-    g.panel(f, 0, v - 0.05, 0, 1, dm * 1.15, y - dm * 0.58, y + dm * 0.58, STONE);
+    g.box(shifted(f, 0, v - 0.75), dm * 1.15, 1.4, y - dm * 0.58, y + dm * 0.58, STONE);
     g.disc(f, 0, v, 0, 1, y, dm / 2, GOLD);
     g.disc(f, 0, v + 0.04, 0, 1, y, dm * 0.44, face as Rgb);
     if (face !== DIAL) {

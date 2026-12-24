@@ -95,7 +95,7 @@ export class SoundWorldView {
   /** Every frame, after the agents and the layers have moved. */
   hear(
     cam: PerspectiveCamera,
-    air: { rain: number; wind: number; day: number },
+    air: { drops: number; wind: number; day: number },
     dt: number,
     time: number,
     speed: number,
@@ -108,7 +108,7 @@ export class SoundWorldView {
     const g = this.w.ground(this.ear.x, this.ear.z);
     if (!Number.isNaN(g)) this.ear.over = Math.max(0, this.ear.y - g);
     [this.dir[0], this.dir[1], this.dir[2]] = [-e[8]!, -e[9]!, -e[10]!];
-    this.w.rain = air.rain;
+    this.w.rain = air.drops; // (snow falls without a sound)
     this.w.wind = air.wind;
     this.w.day = air.day > 0 && air.day < 1;
     s.update(dt, time, speed > 0 ? agentRate(speed) : 0, this.ear, this.dir, thunder, this.ask);

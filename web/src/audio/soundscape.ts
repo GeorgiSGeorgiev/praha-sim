@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import { ringsBetween, type Ring } from '../core/bells';
 import { Rng } from '../core/rng';
 import type { I18nKey } from '../i18n';
+import { kindOf, oneOf } from './bird-calls';
 import { birdCall, Emitters, heardAt, type Ear, type Emitter, type SoundWorld } from './emitters';
 import { Player } from './player';
 import type { SoundName } from './synth';
@@ -45,10 +46,10 @@ export const captions = signal<readonly Caption[]>([]);
 
 const CAPTION: Partial<Record<SoundName, I18nKey>> = {
   tram: 'sound.tram', train: 'sound.train', car: 'sound.car', heavy: 'sound.heavy', siren: 'sound.siren',
-  crowd: 'sound.crowd', few: 'sound.few', weir: 'sound.weir', river: 'sound.river', rain: 'sound.rain',
+  weir: 'sound.weir', river: 'sound.river', rain: 'sound.rain', drizzle: 'sound.rain',
   wind: 'sound.wind', fire: 'sound.fire', works: 'sound.works', motor: 'sound.boat', paddle: 'sound.steamer',
   rotor: 'sound.helicopter', jet: 'sound.jet', guitar: 'sound.busker', musicbox: 'sound.market', stage: 'sound.stage',
-  trambell: 'sound.trambell', thunder: 'sound.thunder', gull: 'sound.gull', duck: 'sound.duck',
+  trambell: 'sound.trambell', trambell15: 'sound.trambell', trambell52: 'sound.trambell', thunder: 'sound.thunder', gull: 'sound.gull', duck: 'sound.duck',
   pigeon: 'sound.pigeon', rook: 'sound.rook', jackdaw: 'sound.jackdaw', swift: 'sound.swift', steamhorn: 'sound.steamer',
 }; // prettier-ignore
 
@@ -117,12 +118,13 @@ export class Soundscape {
     near: number,
     ear: Ear,
     after = 0,
+    rate = 1,
   ): void {
     const e = { key: name, sound: name, x, y, z, gain, near, rate: 1, heard: 0 };
     const heard = heardAt(e, ear);
     if (heard < 0.012) return;
-    this.player.play(name, x, y, z, gain, near, after);
-    this.say(name, CAPTION[name] ?? null, null, heard, STAY_S);
+    this.player.play(name, x, y, z, gain, near, after, undefined, rate);
+    this.say(kindOf(name), CAPTION[kindOf(name) as SoundName] ?? null, null, heard, STAY_S);
   }
 
   /** Flocks call, a tram that sets off or has people before it rings, a steamer blows. */
@@ -137,10 +139,11 @@ export class Soundscape {
       if (n === 0 || this.rng.next() > (dt * Math.min(3, n / 10)) / c[2]) continue;
       const i = this.rng.int(0, n);
       const o = { x: 0, y: 0, z: 0, h: 0, open: 0, beat: 0, bank: 0 };
-      if (F.pose(i, o)) this.at(c[0], o.x, o.y, o.z, c[1], 6, ear);
+      if (F.pose(i, o))
+        this.at(oneOf(c[0], this.rng.next()), o.x, o.y, o.z, c[1] * this.rng.range(0.5, 1), 6, ear, 0, this.rng.range(0.93, 1.08)); // prettier-ignore
     }
     for (const e of list) {
-      if (e.sound === 'tram' && e.gain > 0.1 && this.rng.next() < dt / 25) this.at('trambell', e.x, e.y, e.z, 0.4, 9, ear); // prettier-ignore
+      if (e.bell && e.gain > 0.1 && this.rng.next() < dt / 25) this.at(e.bell, e.x, e.y, e.z, 0.4, 9, ear); // prettier-ignore
       if (e.sound === 'paddle' && this.rng.next() < dt / 90)
         this.at('steamhorn', e.x, e.y + 5, e.z, 0.7, 25, ear);
     }

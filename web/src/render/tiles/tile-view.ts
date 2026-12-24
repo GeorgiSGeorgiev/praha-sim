@@ -10,7 +10,7 @@ import {
   TEXELS_PER_BUILDING,
   waterMaterial,
 } from '../materials';
-import { CANOPY_CLASS, isGreenClass, roofColor, wallColor, WATER_MESH_CLASS } from '../style';
+import { CANOPY_FLAG, isGreenClass, roofColor, wallColor, WATER_MESH_CLASS } from '../style';
 import { GROUND_CODE } from '../weather-look';
 
 const VINE_CLASS = 32; // OSM landuse=vineyard (pack/ground.py)
@@ -20,7 +20,15 @@ import { chunkGeometries } from './chunks';
 import { groundMaterial } from './ground-look';
 import { KitView } from './kit-view';
 import { NearTrees } from './near-trees';
-import { treeDepthMaterial, treeGeometryFar, treeMaterial, TREE_SWAP } from './tree-look';
+import {
+  treeDepthMaterial,
+  treeGeometry,
+  treeGeometryFar,
+  treeMaterial,
+  TREE_FINE,
+  TREE_SWAP,
+} from './tree-look';
+import { fineTreeGeometry } from './tree-shape';
 import { addFade, type FadeUniform } from '../fade';
 import { heightAt, type MeshBuffers, type TerrainGrid } from '../worker/terrain-mesh';
 
@@ -30,16 +38,15 @@ const TILE = 1000;
 const lineGround = lineMaterial(true);
 const lineSolid = lineMaterial(false);
 const wallSolid = wallMaterial();
+/** The class itself, without the flag of the crowns over it (255: no data). */
+const UNDER = Uint8Array.from({ length: 256 }, (_, c) => (c < 255 ? c & ~CANOPY_FLAG : c));
 /** What each land-use class is to the seasons and the weather (alpha of the baked ground). */
-const CODE = Uint8Array.from({ length: 256 }, (_, c) =>
-  c === WATER_MESH_CLASS
-    ? GROUND_CODE.water
-    : c === CANOPY_CLASS
-      ? GROUND_CODE.canopy
-      : isGreenClass(c)
-        ? GROUND_CODE.green
-        : GROUND_CODE.paved,
-);
+const CODE = Uint8Array.from({ length: 256 }, (_, c) => {
+  if (c === WATER_MESH_CLASS) return GROUND_CODE.water;
+  const crown = UNDER[c] !== c;
+  if (isGreenClass(UNDER[c]!)) return crown ? GROUND_CODE.canopy : GROUND_CODE.green;
+  return crown ? GROUND_CODE.avenue : GROUND_CODE.paved;
+});
 const water = waterMaterial();
 /** Ground colours by land-use class: 256 × RGBA sRGB bytes; `version` bumps when a lens swaps it. */
 export interface GroundPalette {
@@ -77,6 +84,8 @@ export class TileView {
   readonly trees: THREE.InstancedMesh | null = null;
   /** The full tree model, drawn only while some of the tile's trees are inside TREE_SWAP. */
   readonly treesNear: NearTrees | null = null;
+  /** The finest one, for the trees right before the camera (TREE_FINE). */
+  readonly treesFine: NearTrees | null = null;
   /** Cross-fade state (render/fade.ts): 1 = steady. */
   readonly uFade: FadeUniform = { value: 1 };
   private fading = false;
@@ -169,20 +178,41 @@ export class TileView {
 
     if (p.trees) {
       const { matrices, colors, count } = p.trees;
-      const far = treeMaterial(false, this.uFade);
-      const near = treeMaterial(true, this.uFade);
-      this.materials.push(far, near);
+      const far = treeMaterial('far', this.uFade);
+      const near = treeMaterial('near', this.uFade);
+      const fine = treeMaterial('fine', this.uFade);
+      this.materials.push(far, near, fine);
       const t = new THREE.InstancedMesh(treeGeometryFar(), far, count);
       t.instanceMatrix = new THREE.InstancedBufferAttribute(matrices, 16);
       t.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
-      t.customDepthMaterial = treeDepthMaterial();
+      t.customDepthMaterial = treeDepthMaterial(false);
       t.computeBoundingSphere();
       t.name = 'trees';
       this.trees = t;
-      this.treesNear = new NearTrees(matrices, colors, count, near, t.boundingSphere!);
-      this.group.add(t, this.treesNear.mesh);
-      // only the cheap model casts: the swap does not show in a shadow, and it halves tree passes
-      this.casters.push(this.trees);
+      const ball = t.boundingSphere!;
+      this.treesNear = new NearTrees(
+        treeGeometry(),
+        matrices,
+        colors,
+        count,
+        near,
+        ball,
+        TREE_SWAP[1],
+        'near',
+      );
+      this.treesFine = new NearTrees(
+        fineTreeGeometry(),
+        matrices,
+        colors,
+        count,
+        fine,
+        ball,
+        TREE_FINE[1],
+        'fine',
+      );
+      this.group.add(t, this.treesNear.mesh, this.treesFine.mesh);
+      // the shadows near by are those of the middle model, further off those of the cheap one (tree-look.ts)
+      this.casters.push(this.trees, this.treesNear.mesh);
     }
 
     const n = p.info.count;
@@ -256,12 +286,15 @@ export class TileView {
   setTreeDetail(minDist: number, maxDist: number, radius: number): void {
     if (!this.trees || !this.treesNear) return;
     this.treesNear.mesh.visible = minDist < TREE_SWAP[1];
+    this.treesFine!.mesh.visible = minDist < TREE_FINE[1];
     this.trees.visible = maxDist > TREE_SWAP[0] && minDist < radius;
   }
 
   /** Every frame: the trees near enough for the full model (camera in scene coordinates). */
   updateNearTrees(x: number, y: number, z: number): void {
-    this.treesNear?.update(x - this.tx * TILE, y - this.base, z - this.tz * TILE);
+    const [lx, ly, lz] = [x - this.tx * TILE, y - this.base, z - this.tz * TILE];
+    this.treesNear?.update(lx, ly, lz);
+    this.treesFine?.update(lx, ly, lz);
   }
 
   /**
@@ -311,8 +344,9 @@ export class TileView {
     // vineyards: planted rows about 2 m apart, baked into near tiles' ground
     const rows = size >= 512;
     for (let i = 0, o = 0; i < cls.length; i++, o += 4) {
-      const c = cls[i]! * 4;
-      const row = rows && cls[i] === VINE_CLASS && ((i % size) + Math.floor(i / size)) % 3 === 0 ? 0.68 : 1;
+      const under = UNDER[cls[i]!]!;
+      const c = under * 4;
+      const row = rows && under === VINE_CLASS && ((i % size) + Math.floor(i / size)) % 3 === 0 ? 0.68 : 1;
       out[o] = pal[c]! * row;
       out[o + 1] = pal[c + 1]! * row;
       out[o + 2] = pal[c + 2]! * row;
@@ -370,7 +404,7 @@ export class TileView {
 
   dispose(): void {
     this.group.traverse((o) => {
-      if (o === this.trees || o === this.treesNear?.mesh) {
+      if (o === this.trees || o === this.treesNear?.mesh || o === this.treesFine?.mesh) {
         (o as THREE.InstancedMesh).dispose(); // keeps the shared geometry
       } else if (o instanceof THREE.Mesh) {
         const g = o.geometry as THREE.BufferGeometry;

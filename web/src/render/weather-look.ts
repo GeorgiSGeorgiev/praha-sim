@@ -56,8 +56,11 @@ export function twigsOn(day: number): boolean {
   return day < LEAF_YEAR.grow[1] + half || day > LEAF_YEAR.fall[0] - half;
 }
 
-/** Codes in the alpha of the baked ground (tile-view.ts): cut away, paved, living green, far canopy. */
-export const GROUND_CODE = { water: 0, paved: 205, green: 230, canopy: 255 } as const;
+/**
+ * Codes in the alpha of the baked ground (tile-view.ts): cut away, paved, living green, and the same two
+ * under tree crowns, at the far ends so that no blend between neighbours passes for a crown.
+ */
+export const GROUND_CODE = { water: 0, avenue: 180, paved: 205, green: 230, canopy: 255 } as const;
 
 const f = (v: number): string => v.toFixed(3);
 const vec = (c: readonly number[]): string => `vec3(${c.map(f).join(', ')})`;

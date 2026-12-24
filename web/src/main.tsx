@@ -61,7 +61,11 @@ async function start(): Promise<void> {
     boatStats: () => app.boatStats(),
     railStats: () => app.railStats(),
     birdStats: () => app.birdStats(),
+    animalAt: (kind: 'squirrel' | 'coypu', x: number, z: number) => app.animals.near(kind, x, z),
+    animalStats: () => app.animals.stats(),
     airStats: () => app.aviation.stats(),
+    // the air ambulance, this many seconds into its flight
+    heli: (t: number) => void (app.aviation.heliT = t),
     voices: () => app.sound.player.voiceCount,
     heard: () => app.sound.emitters.out.map((e) => ({ sound: e.sound, x: e.x, z: e.z, heard: e.heard })),
     time: () => app.clock.time,

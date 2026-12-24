@@ -8,7 +8,8 @@ const FADE_S = 0.35;
 interface Voice {
   src: AudioBufferSourceNode;
   gain: GainNode;
-  pan: PannerNode;
+  /** None for what is all round (rain, wind): a place that trails a moving camera made it fade. */
+  pan: PannerNode | null;
 }
 
 export class Player {
@@ -116,10 +117,10 @@ export class Player {
       keep.add(key);
       let v = this.voices.get(key);
       if (!v) {
-        const pan = this.panner(e.x, e.y, e.z, e.near);
+        const pan = e.round ? null : this.panner(e.x, e.y, e.z, e.near);
         const gain = c.createGain();
         gain.gain.value = 0;
-        gain.connect(pan);
+        gain.connect(pan ?? this.master!);
         const src = c.createBufferSource();
         src.buffer = b;
         src.loop = true;
@@ -133,6 +134,7 @@ export class Player {
       }
       v.gain.gain.setTargetAtTime(e.gain, t, FADE_S / 2);
       v.src.playbackRate.setTargetAtTime(e.rate, t, 0.2);
+      if (!v.pan) continue;
       v.pan.positionX.setTargetAtTime(e.x, t, 0.08);
       v.pan.positionY.setTargetAtTime(e.y, t, 0.08);
       v.pan.positionZ.setTargetAtTime(e.z, t, 0.08);
@@ -141,7 +143,7 @@ export class Player {
       if (keep.has(key)) continue;
       v.gain.gain.setTargetAtTime(0, t, FADE_S / 2);
       v.src.stop(t + 2 * FADE_S);
-      v.src.onended = () => v.pan.disconnect();
+      v.src.onended = () => (v.pan ?? v.gain).disconnect();
       this.voices.delete(key);
     }
   }
@@ -156,7 +158,9 @@ export class Player {
     near: number,
     after = 0,
     hz?: number,
+    rate = 1,
   ): boolean {
+    if (!Number.isFinite(x + y + z + gain + rate)) return true; // no known place: let go of it
     const c = this.ctx;
     const b = c && this.buffer(name, hz);
     if (!c || !b) return false;
@@ -166,6 +170,7 @@ export class Player {
     g.connect(pan);
     const src = c.createBufferSource();
     src.buffer = b;
+    src.playbackRate.value = rate;
     src.connect(g);
     src.start(c.currentTime + after);
     this.once++;

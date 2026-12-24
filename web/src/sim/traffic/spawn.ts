@@ -6,7 +6,7 @@ import type { SimWorld } from '../world';
 import { BAN, Freight } from './freight';
 import { Hitches } from './hitch';
 import type { Junctions } from './junctions';
-import { LANE_W, linkPoint, type Links } from './links';
+import { heightOf, LANE_W, linkPoint, type Links } from './links';
 import { goesOn } from './turns';
 import type { Vehicles } from './vehicles';
 
@@ -89,7 +89,7 @@ export function spawnVehicle(
   // its first snapshot already on the ground: it was sent at height 0 (≈ 190 m under the streets)
   // until the next placement, and drawn there for a frame
   const drape = Number.isNaN(c.pt[1]!);
-  w.agents.set(slot, c.pt[0]!, drape ? 0 : c.pt[1]!, c.pt[2]!, c.pt[3]!);
+  w.agents.set(slot, c.pt[0]!, heightOf(c.pt), c.pt[2]!, c.pt[3]!);
   if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
   // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
   w.obstacles.update(slot);

@@ -71,7 +71,13 @@ float pose = aPose.x;
 bool leg = part > 0.5 && part < 2.5;
 bool arm = part > 2.5 && part < 4.5;
 // under an umbrella (umbrellas.ts) the right hand holds it before the chest
-bool holds = pose < 1.5 && aPose.z > 1.5 && part > 3.5 && part < 4.5;
+bool pushes = pose < 1.5 && aPose.z > 2.5 && arm; // both hands on a pram (companions.ts)
+bool holds = pushes || (pose < 1.5 && aPose.z > 1.5 && aPose.z < 2.5 && part > 3.5 && part < 4.5);
+if (pushes) {
+  float d = max(0.81 - transformed.y, 0.0);
+  transformed.x += d * 1.05;
+  transformed.y += d * 0.32;
+} else
 if (holds) {
   float d = max(0.81 - transformed.y, 0.0);
   transformed.x += d * 1.3;
@@ -82,6 +88,39 @@ if (pose < 0.5) {
   float sw = sin(uTime * aPose.w + aPose.y);
   if (leg) transformed.x += sw * (part < 1.5 ? 1.0 : -1.0) * (0.477 - transformed.y) * 0.9;
   if (arm && !holds) transformed.x -= sw * (part < 3.5 ? 1.0 : -1.0) * (0.81 - transformed.y) * 0.8;
+} else if (pose < 1.5) {
+  // standing: the weight goes from leg to leg, and now and then a hand comes up (a word, a sip)
+  float ph = uTime * 0.8 + aPose.y;
+  transformed.z += 0.035 * sin(ph) * transformed.y;
+  transformed.x += 0.02 * sin(ph * 0.63) * transformed.y;
+  if (part > 3.5 && part < 4.5 && !holds) {
+    float d = max(0.81 - transformed.y, 0.0) * smoothstep(0.35, 0.85, sin(ph * 0.45 + aPose.y * 3.0));
+    transformed.x += d * 1.5;
+    transformed.y += d * 0.7;
+    transformed.z -= d * 0.45;
+  }
+} else if (pose > 8.5 && pose < 9.5) {
+  // a dog (companions.ts; aPose.z: how far it walks): legs by pairs, a wagging tail, its nose down when it stops
+  float ph = uTime * aPose.w + aPose.y;
+  if (leg) transformed.x += sin(ph) * (part < 1.5 ? 1.0 : -1.0) * (0.47 - transformed.y) * 0.62 * aPose.z;
+  else transformed.y += 0.025 * abs(sin(ph)) * aPose.z;
+  if (part > 7.5) transformed.z += sin(uTime * 13.0 + aPose.y) * (-0.3 - transformed.x) * 2.2;
+  if (part > 4.5 && part < 5.5) {
+    float d = max(transformed.x - 0.24, 0.0);
+    float nose = (1.0 - aPose.z) * smoothstep(-0.1, 0.5, sin(uTime * 0.5 + aPose.y * 1.7));
+    transformed.y -= d * 2.1 * nose;
+    transformed.z += (1.0 - nose) * (1.0 - aPose.z) * d * 0.9 * sin(uTime * 0.7 + aPose.y);
+  }
+} else if (pose > 7.5 && pose < 8.5) {
+  // picking grapes: bent a little, both hands busy among the leaves
+  float ph = uTime * 2.2 + aPose.y;
+  if (arm) {
+    float d = max(0.81 - transformed.y, 0.0);
+    transformed.x += d * 1.7;
+    transformed.y += d * (0.5 + 0.28 * sin(ph + part * 1.9));
+    transformed.z += d * 0.3 * cos(ph * 0.7 + part);
+  }
+  if (part < 0.5 || part > 2.5) transformed.x += max(transformed.y - 0.477, 0.0) * 0.4;
 } else if (pose > 1.5 && pose < 2.5) {
   // sitting: thighs forward at seat height, the body lowered
   if (leg) {

@@ -4,6 +4,7 @@ import type { Boat } from '../core/boats';
 import type { Flock, Species } from '../core/birds';
 import { KIND, isPedKind } from '../sim/kinds';
 import { FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../sim/protocol';
+import type { BirdName } from './bird-calls';
 import type { LoopName, OnceName, SoundName } from './synth';
 
 export interface Emitter {
@@ -18,6 +19,10 @@ export interface Emitter {
   near: number;
   /** Speed of play. */
   rate: number;
+  /** All round the listener, from no one place (rain, wind). */
+  round?: boolean;
+  /** The bell of this tram's type. */
+  bell?: OnceName;
   /** Loudness at the listener, filled in by `pick`. */
   heard: number;
 }
@@ -53,15 +58,18 @@ export interface Ear {
 /** Most voices at once, and of each class. */
 export const MAX_VOICES = 24;
 const BUSY: readonly [LoopName, number][] = [['tram', 4], ['car', 6], ['heavy', 3], ['siren', 2]]; // prettier-ignore
+/** Each type of tram has its own bell. */
+const BELL: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'trambell', [KIND.tramHead]: 'trambell15', [KIND.tram52Head]: 'trambell52' }; // prettier-ignore
 const REACH_M = 420;
-const CROWD_CELL_M = 24;
+/** A weir is heard this far (it was heard over half the old town: a surf). */
+const WEIR_M = 280;
 /** Softer than this at the ear: not worth a voice. */
 const HUSH = 0.012;
 
 export const heardAt = (e: Emitter, ear: Ear): number =>
-  (e.gain * e.near) / Math.max(e.near, Math.hypot(e.x - ear.x, e.y - ear.y, e.z - ear.z));
+  e.round ? e.gain : (e.gain * e.near) / Math.max(e.near, Math.hypot(e.x - ear.x, e.y - ear.y, e.z - ear.z));
 
-const CALL: Partial<Record<Species, [OnceName, number, number]>> = {
+const CALL: Partial<Record<Species, [BirdName, number, number]>> = {
   gull: ['gull', 0.5, 7],
   mallard: ['duck', 0.35, 14],
   pigeon: ['pigeon', 0.22, 11],
@@ -70,14 +78,13 @@ const CALL: Partial<Record<Species, [OnceName, number, number]>> = {
   swift: ['swift', 0.35, 5],
 };
 /** The call of a kind of bird: [sound, loudness at 6 m, seconds between calls of a flock of ten]. */
-export const birdCall = (s: Species): [OnceName, number, number] | null => CALL[s] ?? null;
+export const birdCall = (s: Species): [BirdName, number, number] | null => CALL[s] ?? null;
 
 export class Emitters {
   /** The picked ones of this moment, loudest first. */
   readonly out: Emitter[] = [];
   private readonly all: Emitter[] = [];
   private readonly last = new Map<number, [number, number, number]>();
-  private readonly cells = new Map<number, [number, number, number, number]>();
   private t = 0;
 
   private add(
@@ -91,6 +98,10 @@ export class Emitters {
     rate = 1,
   ): void {
     if (gain > 0) this.all.push({ key, sound, x, y, z, gain, near, rate, heard: 0 });
+  }
+
+  private air(sound: LoopName, gain: number): void {
+    if (gain > 0) this.all.push({ key: sound, sound, x: 0, y: 0, z: 0, gain, near: 1, rate: 1, round: true, heard: 0 }); // prettier-ignore
   }
 
   /** Looks round; `dt`: seconds since the last look. */
@@ -107,7 +118,6 @@ export class Emitters {
       if (f.kind === 'xmas' || f.kind === 'easter')
         this.add(`fair-${f.id}`, 'musicbox', f.x, y, f.z, 0.3 * f.busy, 10);
       else if (party) this.add(`fair-${f.id}`, 'stage', f.x, y, f.z, 0.45 * f.busy, 14);
-      this.add(`fairfolk-${f.id}`, 'crowd', f.x, y, f.z, 0.5 * f.busy, 12);
     }
     for (const f of w.fires)
       this.add(`fire-${f.id}`, 'fire', f.x, w.ground(f.x, f.z) + 8, f.z, 0.7 * f.heat, 14);
@@ -122,16 +132,19 @@ export class Emitters {
         (f.sound === 'jet' ? 0.55 : 0.8) * f.power,
         f.sound === 'jet' ? 300 : 45,
       );
-    // rain is heard where it falls, round the listener; wind in the open air above the roofs
-    if (w.rain > 0.1) this.add('rain', 'rain', ear.x, ear.y, ear.z, Math.min(0.5, 0.12 + w.rain * 0.06), 10);
-    const windy = Math.min(1, Math.max(0, (w.wind - 2) / 14)) + Math.min(0.25, ear.over / 1200);
-    this.add('wind', 'wind', ear.x, ear.y, ear.z, 0.4 * windy, 10);
+    // rain and wind are all round the listener, wherever the camera goes; less rain is heard high above
+    const near = 1 / (1 + ear.over / 90);
+    const heavy = Math.min(1, w.rain / 8);
+    if (w.rain > 0.05) {
+      this.air('drizzle', 0.2 * Math.min(1, 0.35 + w.rain / 2) * (1 - 0.7 * heavy) * near);
+      this.air('rain', 0.34 * heavy ** 0.7 * (0.35 + 0.65 * near));
+    }
+    this.air('wind', 0.22 * (Math.min(1, Math.max(0, (w.wind - 2.5) / 13)) + Math.min(0.2, ear.over / 1500)));
     return this.pick(ear);
   }
 
   private traffic(w: SoundWorld, ear: Ear, dt: number): void {
     const A = w.agents;
-    this.cells.clear();
     for (let s = 0; s < A.n; s++) {
       const id = A.id[s]!;
       if (!id || A.presence[s]! < 0.3 || A.flags[s]! & FLAG_UNDERGROUND) continue;
@@ -143,14 +156,6 @@ export class Emitters {
           this.add(`busker-${id}`, 'guitar', x, y + 1, z, 0.45, 7);
           continue;
         }
-        const c = Math.floor(x / CROWD_CELL_M) * 4096 + Math.floor(z / CROWD_CELL_M);
-        const cell = this.cells.get(c);
-        if (cell) {
-          cell[0] += x;
-          cell[1] += y;
-          cell[2] += z;
-          cell[3]++;
-        } else this.cells.set(c, [x, y, z, 1]);
         continue;
       }
       if (A.flags[s]! & FLAG_PARKED || (k >= KIND.sigCarRed && k <= KIND.sigPedDark) || (k >= KIND.sigLeftRed && k <= KIND.sigRightDark)) continue; // prettier-ignore
@@ -160,9 +165,10 @@ export class Emitters {
       else this.last.set(id, [x, z, this.t]);
       const tram = k === KIND.tramHead || k === KIND.tramT3 || k === KIND.tram52Head || k === KIND.trainHead;
       const go = Math.min(1, v / 9);
-      if (tram)
+      if (tram) {
         this.add(`v${id}`, k === KIND.trainHead ? 'train' : 'tram', x, y + 1, z, 0.75 * go, 9, 0.8 + 0.35 * go); // prettier-ignore
-      else if (
+        if (go > 0) this.all.at(-1)!.bell = BELL[k];
+      } else if (
         k === KIND.car ||
         k === KIND.taxi ||
         k === KIND.van ||
@@ -183,18 +189,25 @@ export class Emitters {
         this.add(`v${id}`, 'heavy', x, y + 1, z, 0.2 + 0.35 * go, 8, 0.85 + 0.3 * go);
     }
     if (this.last.size > 2000) for (const [id, p] of this.last) if (this.t - p[2] > 5) this.last.delete(id);
-    for (const [c, [x, y, z, n]] of this.cells)
-      if (n >= 3) this.add(`crowd${c}`, n >= 9 ? 'crowd' : 'few', x / n, y / n + 1.6, z / n, Math.min(0.5, 0.05 * Math.sqrt(n) + 0.012 * n), 7); // prettier-ignore
   }
 
   private river(w: SoundWorld, ear: Ear): void {
     let best: { x: number; y: number; z: number; id: string } | null = null;
-    let d = 600;
+    let d = WEIR_M;
     for (const p of w.weirs) {
       const e = Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
       if (e < d) [best, d] = [p, e];
     }
-    if (best) this.add(`weir-${best.id}`, 'weir', best.x, best.y, best.z, 0.5, 18);
+    if (best)
+      this.add(
+        `weir-${best.id}`,
+        'weir',
+        best.x,
+        best.y,
+        best.z,
+        0.34 * Math.min(1, (3 * (WEIR_M - d)) / WEIR_M),
+        12,
+      );
     const R = w.river;
     let k = -1;
     let n = 160 * 160;
@@ -203,7 +216,7 @@ export class Emitters {
         const e = (R[i]! - ear.x) ** 2 + (R[i + 1]! - ear.y) ** 2 + (R[i + 2]! - ear.z) ** 2;
         if (e < n) [k, n] = [i, e];
       }
-    if (k >= 0) this.add('river', 'river', R![k]!, R![k + 1]!, R![k + 2]!, 0.16, 14);
+    if (k >= 0) this.add('river', 'river', R![k]!, R![k + 1]!, R![k + 2]!, 0.1, 9);
     for (const b of w.boats) {
       if (b.up < 0.3 || b.f.size[0] < 6 || b.f.model === 'electric' || b.f.model === 'shell') continue;
       const go = Math.min(1, b.v / 2.5);
@@ -213,20 +226,20 @@ export class Emitters {
 
   private pick(ear: Ear): readonly Emitter[] {
     const { all, out } = this;
-    for (const e of all) e.heard = heardAt(e, ear);
+    // (over a tile that is still loading the ground is unknown, and so is the place of a fire there: Web Audio
+    // throws at such a number, and one of them mixed up the order of all the others)
+    for (const e of all) {
+      const h = heardAt(e, ear);
+      e.heard = Number.isFinite(h) ? h : 0;
+    }
     all.sort((a, b) => b.heard - a.heard);
     out.length = 0;
     const left = new Map<SoundName, number>(BUSY);
-    let crowds = 3;
     for (const e of all) {
       if (out.length >= MAX_VOICES || e.heard < HUSH) break;
       const c = left.get(e.sound);
       if (c === 0) continue;
       if (c !== undefined) left.set(e.sound, c - 1);
-      if (e.sound === 'crowd' || e.sound === 'few') {
-        if (crowds <= 0) continue;
-        crowds--;
-      }
       out.push(e);
     }
     return out;

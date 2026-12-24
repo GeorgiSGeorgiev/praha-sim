@@ -6,21 +6,31 @@ import type { Links } from '../traffic/links';
 import { isTransit } from '../obstacles';
 import type { SimWorld } from '../world';
 import type { CrossingSignals } from './crossing-signals';
-import { shared } from './make-room';
 import type { Walkers } from './walkers';
 
-/** People wait at a crossing while a vehicle is this close to it (m) … */
+/** A car this close to a crossing is at it (m). */
 const CROSS_CLEAR_M = 9;
-/** … but not longer than this (s): then they cross anyway (the cars stop for them; never through). */
+/** People let the cars go first where these have the right of way, not longer than this (s): then they cross anyway (the cars stop for them; never through). */
 const CROSS_MAX_WAIT_S = 25;
 /**
  * Trams have priority over people everywhere, also on a zebra (Czech road rules): nobody steps onto a
- * crossing while a tram, bus or train is this close (m), however long they waited (user 2026-12-09:
+ * crossing while a tram, bus or train comes from this close (m), however long they waited (user 2026-12-09:
  * "trams have the advantage and people should move away") …
  */
 const TRAM_CLEAR_M = 30;
-/** … unless it stands there this long (a tram at a stop or a red light by the crossing, s). */
-const TRAM_MAX_WAIT_S = 60;
+/** … and it would be there within this (s). */
+const TRAM_S = 6;
+/** One held by people asks for room from this near (m). */
+const TRAM_PRESS_M = 12;
+/** A car that would be there within CAR_S (s) lets the patient wait; within CAR_STOPS_S it cannot stop any more. */
+const CAR_FAR_M = 25;
+const CAR_S = 3.5;
+const CAR_STOPS_S = 1.3;
+/** People make way for one that asks for room this long (s). */
+const PRESS_MAX_S = 20;
+/** After this long (s) at a crossing without lights, or with them, people go another way. */
+export const GIVE_UP_S = 50;
+export const GIVE_UP_LIGHTS_S = 110;
 /** A tram this close is on the crossing people clear at red (m). */
 const TRAM_ON_M = 7;
 /** People wait for blue lights coming within this (m). */
@@ -44,8 +54,6 @@ export const APPROACH_M = 9;
 const PRESS_TICKS = 30;
 /** A nudge this many ticks old or newer means a vehicle has the person in its way now. */
 const BLOCKER_TICKS = 10;
-/** A vehicle this close to a crossing's middle stands on it (m). */
-const ON_CROSSING_M = 3.5;
 /** People step back to their waiting spot this fast (m/s). */
 export const STEP_BACK_V = 1.2;
 /**
@@ -56,7 +64,7 @@ export const STEP_BACK_V = 1.2;
 const ZEBRA_PATIENT = 0.35;
 
 /** A stable 0–1 value per (a, b), no RNG draw (a person's mood at one crossing). */
-function hash01(a: number, b: number): number {
+export function hash01(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
   h ^= h >>> 15;
   h = Math.imul(h, 0x2c1b3c6d);
@@ -103,12 +111,10 @@ export function holdBefore(
   if (mustWait(w, P, d, xsig, i, n >> 1)) return true;
   // (a tram, or a car standing, on its second half: the whole crossing must be free)
   const m = onward(d, L, n);
-  if (m < 0 || P.waitT[i]! >= TRAM_MAX_WAIT_S) return false;
-  if (xsig !== null && xsig.ctrl[m >> 1]! >= 0) return bodyOnWay(w, d, m >> 1);
-  return (
-    vehicleAtCrossing(w, d, m >> 1, TRAM_CLEAR_M, true) ||
-    vehicleAtCrossing(w, d, m >> 1, ON_CROSSING_M, false)
-  );
+  if (m < 0) return false;
+  if (bodyOnWay(w, d, m >> 1)) return true;
+  if (xsig !== null && xsig.ctrl[m >> 1]! >= 0) return false;
+  return comes(w, d, m >> 1, TRAM_CLEAR_M, TRAM_S, true);
 }
 
 /**
@@ -154,44 +160,53 @@ export function mustWait(
   // their red: people stood through one green after another, user 2026-12-22)
   if (xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce)) return bodyOnWay(w, d, ce);
   const zebra = (d.walkFlags[ce]! & PF_PRIORITY) !== 0;
-  const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
-  // waiting on a surface cars drive on too (a living street's mouth) with a vehicle stopped behind
-  // them: they are its blocker, so they cross and clear its way (only trams stop them); each waiting
-  // for the other held a queue of 35 cars and two trams for minutes (Klárov, user 2026-12-17)
-  // (and a car asking for room never holds the one in its way)
+  // trams go first, and nobody steps right before a car that could not stop any more
+  if (comes(w, d, ce, TRAM_CLEAR_M, TRAM_S, true) || comes(w, d, ce, CAR_FAR_M, CAR_STOPS_S, false))
+    return true;
+  // whoever has a vehicle waiting for them right now goes on out of its way: each waiting for the other held
+  // queues for minutes (Klárov, user 2026-12-17; zebras, 2026-12-24)
   const nudge = w.agents.nudge[P.slot[i]!]!;
-  const blocker = nudge > 0 && w.tick - nudge <= BLOCKER_TICKS;
-  if (blocker && shared(d.net.edgeCls[P.link[i]! >> 1]!))
-    return vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true);
-  return (
-    (!blocker && pressingAtCrossing(w, d, ce)) ||
-    (P.waitT[i]! < TRAM_MAX_WAIT_S &&
-      (vehicleAtCrossing(w, d, ce, TRAM_CLEAR_M, true) ||
-        // a car standing on the crossing itself (queued over it): nobody walks through it
-        vehicleAtCrossing(w, d, ce, ON_CROSSING_M, false))) ||
-    ((!zebra || patient) &&
-      P.waitT[i]! < CROSS_MAX_WAIT_S &&
-      vehicleAtCrossing(w, d, ce, CROSS_CLEAR_M, false))
-  );
+  if (nudge > 0 && w.tick - nudge <= BLOCKER_TICKS) return bodyOnWay(w, d, ce);
+  if (P.waitT[i]! < PRESS_MAX_S && pressingAtCrossing(w, d, ce)) return true;
+  const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
+  if ((!zebra || patient) && P.waitT[i]! < CROSS_MAX_WAIT_S && comes(w, d, ce, CAR_FAR_M, CAR_S, false))
+    return true;
+  return bodyOnWay(w, d, ce);
 }
 
+/** Half the way across counts for a vehicle coming (m). */
+const half = (d: PedData, e: number): number => Math.min(6, d.net.length[e]! / 2);
+
 /**
- * A car that asked for room (PRESS_AFTER_S) near crossing edge e, or a tram, bus or train held by a
- * person in its way (transit/hold.ts): after a minute by a standing tram people stepped onto the
- * crossing one after another, and the tram, ready to go, waited for them for minutes (Malostranská,
- * user 2026-12-17).
+ * A vehicle comes to crossing edge e within `secs` (or is on it). One that stands, has gone by or drives
+ * elsewhere is no reason to wait: on streets with many trams there is always one within 30 m, and people
+ * stood for a minute and more (user 2026-12-24).
  */
-function pressingAtCrossing(w: SimWorld, d: PedData, e: number): boolean {
+function comes(
+  w: SimWorld,
+  d: PedData,
+  e: number,
+  r: number,
+  secs: number,
+  transit: boolean,
+  since = 0,
+): boolean {
   const net = d.net;
   const v0 = net.vertStart[e]!;
   const v1 = net.vertStart[e + 1]! - 1;
   const x = (net.vx[v0]! + net.vx[v1]!) / 2;
   const z = (net.vz[v0]! + net.vz[v1]!) / 2;
-  const since = w.tick - PRESS_TICKS;
-  return (
-    w.obstacles.pressingNear(x, z, CROSS_CLEAR_M, since, false) ||
-    w.obstacles.pressingNear(x, z, TRAM_CLEAR_M, since, true)
-  );
+  return w.obstacles.coming(x, z, r, half(d, e), secs, transit, since);
+}
+
+/**
+ * A car that asked for room (PRESS_AFTER_S) before crossing edge e, or a tram, bus or train held by a
+ * person in its way (transit/hold.ts): people stepped onto the crossing one after another, and the tram,
+ * ready to go, waited for them for minutes (Malostranská, user 2026-12-17).
+ */
+function pressingAtCrossing(w: SimWorld, d: PedData, e: number): boolean {
+  const since = Math.max(1, w.tick - PRESS_TICKS);
+  return comes(w, d, e, CROSS_CLEAR_M, 0, false, since) || comes(w, d, e, TRAM_PRESS_M, 0, true, since);
 }
 
 /** Any vehicle's body lies across crossing edge e (its exact outline, not its distance). */

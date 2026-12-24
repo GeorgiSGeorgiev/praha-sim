@@ -128,6 +128,18 @@ export function pilotWater(x: number, z: number): boolean {
   return hit;
 }
 
+/** Level of the drawn water at (x, z), NaN where there is none. */
+export function pilotWaterLevel(x: number, z: number): number {
+  const t = at(x, z);
+  if (!t) return NaN;
+  let y = NaN;
+  const w = t.tile.water;
+  inRings(x - t.x, z - t.z, w.xz, w.polyRings, w.ringVerts, (i, on) => {
+    if (on) y = t.tile.base + w.level[i]! / 100;
+  });
+  return y;
+}
+
 /** Inside a building whose walls reach the ground at (x, z)? */
 export function pilotBuilding(x: number, z: number): boolean {
   const t = at(x, z);

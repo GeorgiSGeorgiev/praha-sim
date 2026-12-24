@@ -6,7 +6,7 @@ import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { BACKING } from './impact';
 import { LEVEL_UNDER } from '../agents';
-import { segHigh, segLevel } from './links';
+import { heightOf, segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
 import type { ClosedLinks } from './closed';
 import { inMovingQueue } from './deadlock';
@@ -330,7 +330,8 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       continue;
     }
     const drape = Number.isNaN(pt[1]!);
-    w.agents.set(slot, pt[0]!, drape ? 0 : pt[1]!, pt[2]!, V.heading[i]!);
+    w.agents.set(slot, pt[0]!, heightOf(pt), pt[2]!, V.heading[i]!);
+    w.agents.vel[slot] = V.v[i]!;
     // the source fade and the turn signals (blink.ts) carry over
     const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_BLINK_L | FLAG_BLINK_R);
     // underground only where both vertices of the segment are (pack/under.py): a vehicle in a

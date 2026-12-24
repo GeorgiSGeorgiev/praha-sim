@@ -10,6 +10,7 @@ import { BANDS, CELLS, CELL_M, type KitMesh } from '../worker/kits/kit-out';
 
 const HYSTERESIS = 1.15;
 const MARGIN = 40; // buildings reach a little beyond their cell
+const box = new THREE.Box3();
 
 export class KitView {
   readonly mesh: THREE.Mesh;
@@ -18,6 +19,9 @@ export class KitView {
   private readonly y0: number;
   private readonly y1: number;
   private readonly next = new Uint8Array(CELLS * CELLS);
+  /** 1: the cell is in view (cull). */
+  private readonly seen = new Uint8Array(CELLS * CELLS).fill(1);
+  private readonly pool: THREE.GeometryGroup[] = [];
 
   constructor(
     k: KitMesh,
@@ -82,28 +86,62 @@ export class KitView {
     }
     if (!changed) return;
     this.active.set(this.next);
-    const g = this.mesh.geometry;
-    g.clearGroups();
-    let start = -1;
-    let end = -1;
+    this.regroup();
+  }
+
+  /**
+   * Every frame: leave out the cells wholly outside the view (`frustum` in scene coordinates, `base` the
+   * tile's height). A third of the pieces round the camera are in view at most, and their vertices are most
+   * of what a frame costs on an integrated GPU (M7 B11).
+   */
+  cull(frustum: THREE.Frustum, base: number): void {
+    let changed = false;
     for (let c = 0; c < CELLS * CELLS; c++) {
-      const a = this.active[c]!;
-      for (let band = 0; band < BANDS; band++) {
+      let v = 0;
+      if (this.active[c]) {
+        const x = this.ox + (c % CELLS) * CELL_M;
+        const z = this.oz + Math.floor(c / CELLS) * CELL_M;
+        box.min.set(x - MARGIN, base + this.y0, z - MARGIN);
+        box.max.set(x + CELL_M + MARGIN, base + this.y1, z + CELL_M + MARGIN);
+        v = frustum.intersectsBox(box) ? 1 : 0;
+      }
+      if (v === this.seen[c]) continue;
+      this.seen[c] = v;
+      changed = true;
+    }
+    if (changed) this.regroup();
+  }
+
+  /** The active cells in view as few contiguous draw ranges (the group objects are used again). */
+  private regroup(): void {
+    const groups = this.mesh.geometry.groups;
+    let n = 0;
+    let start = 0;
+    let end = 0;
+    const put = (): void => {
+      if (end <= start) return;
+      const g = (this.pool[n] ??= { start: 0, count: 0, materialIndex: 0 });
+      g.start = start;
+      g.count = end - start;
+      groups[n++] = g;
+    };
+    for (let c = 0; c < CELLS * CELLS; c++) {
+      const a = this.seen[c] ? this.active[c]! : 0;
+      for (let band = 0; band < a; band++) {
         const i = (c * BANDS + band) * 2;
         const s = this.ranges[i]!;
-        const n = this.ranges[i + 1]!;
-        if (!n) continue;
-        const on = a > band;
-        if (on && s === end) end = s + n;
-        else if (on) {
-          if (end > start) g.addGroup(start, end - start, 0);
+        const count = this.ranges[i + 1]!;
+        if (!count) continue;
+        if (s !== end) {
+          put();
           start = s;
-          end = s + n;
         }
+        end = s + count;
       }
     }
-    if (end > start && start >= 0) g.addGroup(start, end - start, 0);
-    this.mesh.visible = g.groups.length > 0;
+    put();
+    groups.length = n;
+    this.mesh.visible = n > 0;
   }
 
   dispose(): void {

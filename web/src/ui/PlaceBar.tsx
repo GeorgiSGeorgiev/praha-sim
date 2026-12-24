@@ -1,6 +1,6 @@
 // The place mode's bar (M6b Part 3): says what to click, places at the view centre on Enter (its
 // button has the focus), and cancels on Esc. A click on the map (not a drag) places there.
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n';
 import type { AppHandle } from '../render/app';
 import { Icon } from './icons';
@@ -18,7 +18,8 @@ interface Props {
 
 export function PlaceBar({ app, kind, onDone }: Props) {
   const centre = useRef<HTMLButtonElement>(null);
-  useEffect(() => centre.current?.focus(), [kind]);
+  // at once, not after the next frame: that took seconds on a slow machine, and keys went nowhere meanwhile
+  useLayoutEffect(() => centre.current?.focus(), [kind]);
 
   useEffect(() => {
     const canvas = document.getElementById('scene');

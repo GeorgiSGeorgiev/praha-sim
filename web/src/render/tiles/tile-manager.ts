@@ -108,6 +108,13 @@ export class TileManager {
     this.hCache.tx.fill(NaN);
     const p = camera.position;
     this.nearTrees(p);
+    camera.updateMatrixWorld(); // (the camera may have moved since the last draw)
+    this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.m);
+    for (const s of this.slots.values()) {
+      s.view?.kits?.cull(this.frustum, s.view.base);
+      s.prev?.kits?.cull(this.frustum, s.prev.base);
+    }
     if (now - this.last < UPDATE_MS) return;
     this.last = now;
     for (const s of this.slots.values()) s.view?.kits?.update(p.x, p.y - s.view.base, p.z, this.kitRadius);
@@ -118,8 +125,6 @@ export class TileManager {
         if (s.view.castShadows(d < this.shadowExtent)) this.onShadowsChanged();
       }
     }
-    this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    this.frustum.setFromProjectionMatrix(this.m);
     const queue: { slot: Slot; score: number }[] = [];
     for (const s of this.slots.values()) {
       s.dist = distanceToBox(p.x, p.y, p.z, s.box);

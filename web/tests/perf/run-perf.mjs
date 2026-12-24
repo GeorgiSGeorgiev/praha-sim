@@ -7,6 +7,7 @@
 //   --measure <ms> frame-time sample length per viewpoint (default 5000; use 500 for screenshot-only runs)
 //   --size WxH    viewport size (default 1920x1080); a fill-rate A/B
 //   --scen fire|flood  a fire at each viewpoint, or a 100-year flood, runs at 1x while measuring
+//   --gpu fast    the PC's faster graphics card (default: the one the browser takes, here the integrated one)
 //   --base <url>  use a preview that is already running (serves the current dist) instead of starting one
 // Writes test-results/perf/<timestamp>.json and prints the markdown table from the skill.
 import { spawn } from 'node:child_process';
@@ -70,6 +71,7 @@ const browser = await chromium.launch({
   headless: !headed,
   args: [
     '--ignore-gpu-blocklist',
+    ...(arg('gpu', '') === 'fast' ? ['--force_high_performance_gpu'] : []),
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
     '--disable-features=CalculateNativeWinOcclusion',
@@ -98,7 +100,9 @@ try {
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
     }
-    await page.goto(`${BASE}?tier=${tier}&pause=1${query ? `&${query}` : ''}`);
+    await page.goto(
+      `${BASE}?tier=${tier}&pause=1${query.includes('weather=') ? '' : '&weather=clear'}${query ? `&${query}` : ''}`,
+    );
     await page.waitForFunction(() => window.__praha?.ready?.(), null, { timeout: 180_000 });
     const initialBytes = bytes;
     const gpu = await page.evaluate(() => {

@@ -44,17 +44,26 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
 ## B. Still open from the earlier rounds
 
 ### Things one can see
-- [ ] B1. Vehicles fading out in view: 4 in 24 agent-minutes at 4x speed; target 0.
-- [ ] B2. Tunnel mouths: 9 of 41 keep a small piece of ground at a corner (two walls share one 5 m grid cell).
-- [ ] B3. Footpaths with a visible jump over 1 m: 209 places.
-- [ ] B4. Small teeth in the paving along the terrace wall at (942, 869), and on wall tops in general (test limit now 6.6 %).
+- [-] B1. Vehicles fading out in view: 4 in 24 agent-minutes at 4x speed; target 0.
+  **Not worked on:** still 4 in 24 agent-minutes at 4x speed.
+- [-] B2. Tunnel mouths: 9 of 41 keep a small piece of ground at a corner (two walls share one 5 m grid cell).
+  **Not worked on:** still 9 of 41.
+- [-] B3. Footpaths with a visible jump over 1 m: 209 places.
+  **Not worked on:** still 209 places.
+- [x] B4. Small teeth in the paving along the terrace wall at (942, 869), and on wall tops in general (test limit now 6.6 %).
+  **Done:** the light on level ground no longer reckons with ground beyond a retaining wall, at every wall in the city. A faint stair edge in the
+  colour of the asphalt is left.
 - [x] B5. (with A3) National Theatre: the upper auditorium walls keep the old window grid (do it with A3). State Opera: the stage block is blank.
-- [ ] B6. The zebra at (-497.5, 1156.4) ends about 3 m short of the west pavement.
-- [ ] B7. Covered service lane at the main station (937.8, 611) is level; the real one dips 2.5 m.
-- [ ] B8. St Peter at Poříčí and Hanavský Pavilion: upper parts still come from the IPR model.
+- [x] B6. The zebra at (-497.5, 1156.4) ends about 3 m short of the west pavement.
+  **Done** (with A4): it ends about 0.7 m from the kerb.
+- [-] B7. Covered service lane at the main station (937.8, 611) is level; the real one dips 2.5 m.
+  **Missed:** no free source gives the height of the dip.
+- [-] B8. St Peter at Poříčí and Hanavský Pavilion: upper parts still come from the IPR model.
+  **Not worked on.**
 - [x] B9. Leaf colours switch by month at midnight; they should change day by day, tree by tree (sketch in `docs/lighting.md`). Belongs to C1.
   **Done:** the day of the year goes to the tree and ground shaders; every tree turns on its own days.
-- [ ] B10. Deck ends off the road they meet: about 30 over 0.5 m, worst 1.8 m. Decks that block a line below: 20. (Round 1 figures, measure again.)
+- [-] B10. Deck ends off the road they meet: about 30 over 0.5 m, worst 1.8 m. Decks that block a line below: 20. (Round 1 figures, measure again.)
+  **Missed:** measured again: 37 deck ends over 0.5 m (was about 30), worst 1.5 m (was 1.8), lines blocked under a deck 13 (was 20).
 
 ### Speed (Intel UHD 630, Medium, 1080p)
 - [-] B11. Frame time 41.6 ms at Old Town Square and 44.4 ms at the Lesser Town bridge tower; 60 fps would be 16.7 ms. The new light
@@ -68,10 +77,18 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
   **Done:** `npm run perf -- --gpu fast`. 13.3 ms at all six views, which is the 75 Hz limit of the display: at least 60 fps.
 
 ### Behaviour
-- [ ] B14. Parking in bus lanes, with tow truck; drink-driving at night (open since M5).
-- [ ] B15. Flood: fire engines pump; fixed flood walls drawn; people go to real shelters.
-- [ ] B16. Railway signals (OSM `railway=signal`).
-- [ ] B17. School groups and food couriers (planned people types; never built).
+- [-] B14. Parking in bus lanes, with tow truck; drink-driving at night (open since M5).
+  **Half done:** at night 0.3 % of drivers have been drinking (estimate): they weave in their lane, crash more often and the police stop them, in the test
+  all 23 within 295 s. **Missed:** bus lanes and the tow truck for them; the road network does not say where bus lanes are.
+- [-] B15. Flood: fire engines pump; fixed flood walls drawn; people go to real shelters.
+  **Missed:** the free data does not say which fixed flood lines are walls and which are earth banks; the only shelter lists are from 2002, incomplete
+  and without places; pumping after a flood is not built.
+- [x] B16. Railway signals (OSM `railway=signal`).
+  **Done:** 322 of the 712 mapped signals (the others have no direction or type, or stand on bridges or in tunnels). The next main signal of a train
+  turns green, and red behind it. The timetable moves the trains, not the signals.
+- [x] B17. School groups and food couriers (planned people types; never built).
+  **Done:** school classes (14 children, 2 adults, walking in pairs) on weekday mornings in term time, at most two in view; a tenth of the cyclists
+  carry a delivery box without a name on it. Both numbers are estimates.
 
 ### Targets missed, not planned for M7 unless there is time
 - [ ] B18. Look score 2.89 of 5 (target 4), last measured before rounds 2 to 4. **Score it again at the end of M7.** What cost most then: ground floors, repeated

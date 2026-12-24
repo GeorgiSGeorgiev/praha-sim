@@ -126,6 +126,12 @@ def _cmd_boats(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.out)
 
 
+def _cmd_rail_signals(args: argparse.Namespace) -> int:
+    from .pack.rail_signals import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_fairs(args: argparse.Namespace) -> int:
     from .pack.fairs import report
 
@@ -319,6 +325,10 @@ def main(argv: list[str] | None = None) -> int:
     bo.add_argument("--area", choices=areas, default="pilot")
     bo.add_argument("--out", type=Path, help="write boats.json here")
     bo.set_defaults(func=_cmd_boats)
+    rs = sub.add_parser("rail-signals", help="railway signals of OSM placed beside their tracks")
+    rs.add_argument("--area", choices=areas, default="pilot")
+    rs.add_argument("--out", type=Path, help="write rail_signals.json here")
+    rs.set_defaults(func=_cmd_rail_signals)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

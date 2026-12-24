@@ -99,12 +99,15 @@ export class WeatherView {
     return a < 0.5 ? Math.exp(-a * 14) + 0.5 * Math.exp(-((a - 0.24) ** 2) * 900) : 0;
   }
 
-  /** Every frame. True when the light has to be set again. */
-  update(epochMs: number, dt: number, cam: THREE.PerspectiveCamera, px: number): boolean {
-    this.now.step(epochMs, dt);
+  /**
+   * Every frame. True when the light has to be set again. `wall`: seconds since the last frame, also when they
+   * are many: the change of weather takes as long on a slow computer as on a fast one.
+   */
+  update(epochMs: number, dt: number, wall: number, cam: THREE.PerspectiveCamera, px: number): boolean {
+    this.now.step(epochMs, wall);
     this.surfaces();
-    this.leaves(epochMs, dt);
-    this.told -= dt;
+    this.leaves(epochMs, wall);
+    this.told -= wall;
     if (this.told <= 0 && this.tell && (this.now.moving || this.unsent)) {
       this.told = 1;
       this.unsent = this.now.moving; // (the last value goes out once it stands still)

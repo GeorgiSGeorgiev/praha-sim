@@ -325,14 +325,15 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   let raf = 0;
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min((now - last) / 1000, 0.25);
+    const wall = Math.min((now - last) / 1000, 10);
+    const dt = Math.min(wall, 0.25);
     frameMs[frameCount++ % FRAME_SAMPLES] = now - last;
     frameSmooth += (Math.min(now - last, 1000) - frameSmooth) * 0.1;
     last = now;
     clock.tick(dt * 1000);
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
-    if (weather.update(clock.time, dt, rig.camera, canvas.height)) lightDirty = true;
+    if (weather.update(clock.time, dt, wall, rig.camera, canvas.height)) lightDirty = true;
     updateLight(now);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);

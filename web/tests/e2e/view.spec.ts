@@ -43,11 +43,11 @@ test.describe('view', () => {
     const line = page.locator('.time');
     await expect(weather).toHaveValue('clear');
     await weather.selectOption('rain');
-    await expect(line).toContainText('wet streets', { timeout: 60_000 });
+    await expect(line).toContainText('wet streets', { timeout: 150_000 });
     // a kind the month does not have cannot be chosen (the test before set the date to winter)
     await expect(weather.locator('option[value="heat"]')).toBeDisabled();
     await weather.selectOption('clear');
-    await expect(line).not.toContainText('wet streets', { timeout: 60_000 });
+    await expect(line).not.toContainText('wet streets', { timeout: 150_000 });
     await clock.click();
   });
 

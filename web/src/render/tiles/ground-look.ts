@@ -5,6 +5,7 @@
 // the tint of the day of the year, far canopies its leaves, and all of it snow, wetness and puddles.
 import * as THREE from 'three';
 import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
+import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './garage-ramps';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
@@ -34,6 +35,7 @@ const GRASS_MAIN = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[14].rgb, uAir[14].w * living * (1.0 - crowns));
     diffuseColor.rgb = mix(diffuseColor.rgb, uAir[15].rgb, crowns);
   }
+  else if (uLens > 1.5) diffuseColor.rgb = mix(fieldAt(vGroundWp.xz), diffuseColor.rgb, 0.22);
   vec3 g0 = diffuseColor.rgb;
   float slope = 1.0 - smoothstep(0.84, 0.955, vGroundUp);
   float pale = smoothstep(0.2, 0.32, min(g0.r, min(g0.g, g0.b))) * (1.0 - smoothstep(0.55, 0.62, g0.b));
@@ -75,6 +77,7 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
   m.onBeforeCompile = (s) => {
     lampLit(s, 'diffuseColor.rgb');
     s.uniforms.uLens = shared.uLens;
+    Object.assign(s.uniforms, FIELD);
     s.uniforms.uXray = XRAY;
     s.uniforms.uPortA = PORTAL_A;
     s.uniforms.uPortB = PORTAL_B;
@@ -88,7 +91,7 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform float uLens;\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}\n${GARAGE_DECL}`,
+        `#include <common>\nuniform float uLens;\n${FIELD_DECL}\n${GRASS_DECL}\n${XRAY_DECL}\n${PORTAL_DECL}\n${GARAGE_DECL}`,
       )
       .replace(
         '#include <clipping_planes_fragment>',
@@ -101,6 +104,6 @@ export function groundMaterial(map: THREE.Texture, alphaTest: number): THREE.Mes
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`)
       .replace('#include <map_fragment>', GRASS_MAIN);
   };
-  m.customProgramCacheKey = () => `praha-ground-v7-${alphaTest > 0 ? 'a' : 'o'}`;
+  m.customProgramCacheKey = () => `praha-ground-v8-${alphaTest > 0 ? 'a' : 'o'}`;
   return m;
 }

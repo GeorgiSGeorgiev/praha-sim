@@ -130,7 +130,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        spec: [smoke, buildings, view, content, sim, events, fairs]
+        spec: [smoke, buildings, view, content, sim, events, fairs, life]
     defaults:
       run:
         working-directory: web

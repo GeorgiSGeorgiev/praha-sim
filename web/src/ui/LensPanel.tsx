@@ -1,4 +1,6 @@
 import { t } from '../i18n';
+import type { FieldReading } from '../render/field-lens';
+import { useTick } from './use-tick';
 import { LENS_IDS, LENSES, type LensId } from '../render/lens';
 
 interface Props {
@@ -7,10 +9,28 @@ interface Props {
   /** X-ray view of underground vehicles (metro, tunnels). */
   xray: boolean;
   onXray: (on: boolean) => void;
+  /** Air and noise at the view centre. */
+  fieldHere: () => FieldReading | null;
+}
+
+/** What the air or noise lens says of the place in the middle of the picture. */
+function FieldHere({ kind, read }: { kind: 'air' | 'noise'; read: Props['fieldHere'] }) {
+  useTick(500);
+  const r = read();
+  if (!r) return <p class="small">{t('lens.fieldWait')}</p>;
+  return (
+    <p data-testid="field-here">
+      {kind === 'air'
+        ? t('lens.airHere')
+            .replace('{no2}', String(Math.round(r.no2)))
+            .replace('{pm}', String(Math.round(r.pm)))
+        : t('lens.noiseHere').replace('{db}', String(Math.round(r.db)))}
+    </p>
+  );
 }
 
 /** Lens radio group plus its legend (colour swatches always come with a text label). */
-export function LensPanel({ lens, onChange, xray, onXray }: Props) {
+export function LensPanel({ lens, onChange, xray, onXray, fieldHere }: Props) {
   const current = LENSES[lens];
   return (
     <section class="lens">
@@ -32,6 +52,7 @@ export function LensPanel({ lens, onChange, xray, onXray }: Props) {
       </label>
       {current.legend.length > 0 && (
         <div class="legend" data-testid="legend">
+          {current.field && <FieldHere kind={current.field} read={fieldHere} />}
           <ul>
             {current.legend.map((item) => (
               <li key={item.label}>

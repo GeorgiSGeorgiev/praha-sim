@@ -84,23 +84,32 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
 
 Numbers as in the user's plan. ★ = asked for by the user.
 
-- [ ] **C1 (M7.1) Weather:** rain, snow, fog, heat, wind, storms; wet roads, puddles, snow on roofs, trees and ground, all fading in and out.
+- [x] **C1 (M7.1) Weather:** rain, snow, fog, heat, wind, storms; wet roads, puddles, snow on roofs, trees and ground, all fading in and out.
   Builds on the new light (`docs/lighting.md`) and the existing snow-cover switch. Seasonal defaults, and a control to choose the weather.
-- [ ] **C2 (M7.2) Reactions:** umbrellas, fewer tourists, more people on public transport, slower traffic and longer gaps, more crashes on wet and
+  Done, live 9dccae4. Cost on the Intel UHD 630: rain +1.8 ms, snow +2.3, fog +1.7, storm +1.2.
+- [x] **C2 (M7.2) Reactions:** umbrellas, fewer tourists, more people on public transport, slower traffic and longer gaps, more crashes on wet and
   icy roads (the `surface` flag from M5 is ready), snowploughs and gritters driven by the weather instead of the calendar, heat → river banks, pools and shade.
-- [ ] **C3 (M7.3) ★ Christmas:** street decorations and lights, markets on Old Town Square (with the big tree), Wenceslas Square, náměstí Míru and
+  Done, live. Storm: people 1452 → 1002, stops 1 → 16 %; snow: cars 29.1 → 22.1 km/h; heat: people in parks 0.2 → 11 %. **Miss:** in heat people go to parks only, not to the river banks and pools; misting stations are not drawn.
+- [x] **C3 (M7.3) ★ Christmas:** street decorations and lights, markets on Old Town Square (with the big tree), Wenceslas Square, náměstí Míru and
   náměstí Republiky, carp sellers before Christmas Eve, New Year's Eve crowds. Also Easter markets.
-- [ ] **C4 (M7.4) ★ Festivals:** beer and food festivals at Náplavka and in parks (Letná, Riegrovy sady, Stromovka where inside the area), the Saturday
+  Done, live. 138 garlands, 77 lit trees; stalls 26 of 30 on náměstí Míru, 39 of 40 on Jiřího z Poděbrad.
+- [x] **C4 (M7.4) ★ Festivals:** beer and food festivals at Náplavka and in parks (Letná, Riegrovy sady, Stromovka where inside the area), the Saturday
   farmers' market, and the other yearly events of the plan. Dates sourced in `events_calendar.yaml`.
-- [ ] **C5 (M7.5) Air and noise:** a coarse grid from traffic, heating type and weather (★ worse in winter), each with a map lens, checked against
+  Done, live. **Miss:** ten events without a fixed place or with a route are left out (Pride and majáles parades, Signal, Navalis, United Islands, Tylovo, Žižkov masopust, Mikuláš, Three Kings, lamplighter).
+- [x] **C5 (M7.5) Air and noise:** a coarse grid from traffic, heating type and weather (★ worse in winter), each with a map lens, checked against
   published measurements where they are free.
-- [ ] **C6 (M7.6) Boats:** tourist boats, steamers, pedal boats, rowers, barges, moored boats; locks as timed stops. None in a flood.
-- [ ] **C7 (M7.7) ★ Birds** in the sky, on the river and on squares.
+  Done. Air within a factor 1.2 of all five ČHMÚ stations; noise at the main roads within the band of the noise map. **Miss:** two parks 2 to 6 dB too quiet (Vojanovy sady 49, Riegrovy sady 53, map 55 to 60).
+- [x] **C6 (M7.6) Boats:** tourist boats, steamers, pedal boats, rowers, barges, moored boats; locks as timed stops. None in a flood.
+  Done. About 0.7 ms a frame together with the birds and the lenses.
+- [x] **C7 (M7.7) ★ Birds** in the sky, on the river and on squares.
+  Done.
 - [ ] **C8 (M7.8) Airports:** Ruzyně, Kbely, Letňany and Točná lie outside the pilot area, so now: aircraft on real approach paths where they can be seen from
   the area, and hospital helipads with the air ambulance. The airport grounds come with M9.
-- [ ] **C9 (M7.9) ★ Sound only where its source is:** trams, bells of the real churches, the Astronomical Clock, river, birds by season, traffic, crowds,
+- [x] **C9 (M7.9) ★ Sound only where its source is:** trams, bells of the real churches, the Astronomical Clock, river, birds by season, traffic, crowds,
   sirens, works, weather; also the buskers, silent until now. Volume control, mute, subtitles.
-- [ ] **C10 (M7.10) ★ "Příští zastávka …"** when following a bus or tram, from the timetable's stop names, spoken by a free voice. No recordings of DPP.
+  Done. All sounds are synthesised, none recorded. **Miss:** the daily noon and evening bells and most strike notes are estimates; nobody has listened to the sounds yet.
+- [x] **C10 (M7.10) ★ "Příští zastávka …"** when following a bus or tram, from the timetable's stop names, spoken by a free voice. No recordings of DPP.
+  Done: "Get on the nearest tram or bus". **Miss:** without a Czech voice in the browser the stops are only written.
 
 **Finish test (ARCHITECTURE §11):** weather and season switches change the measured behaviour of people and traffic; no sound
 plays where its source is not.

@@ -44,6 +44,30 @@ export abstract class TransitReport extends TransitPlace {
     return [...row, t, key & 1, k, shape, this.dist[key]!, this.drawnS[key]!, this.lag[key]!];
   }
 
+  /**
+   * For someone riding along with the vehicle agent `id`: [route, next stop, last stop, seconds of timetable
+   * to it, 1 while it stands at a stop]; null if it is no transit vehicle.
+   */
+  rideInfo(w: SimWorld, id: number): number[] | null {
+    const d = this.data;
+    const slot = w.agents.id.indexOf(id);
+    if (slot < 0 || !d) return null;
+    const key = this.sectionKey(slot);
+    if (key < 0) return null;
+    const trip = key >> 1;
+    const prof = d.tripProfile[trip]!;
+    const pat = d.profPattern[prof]!;
+    const [a, b] = [d.patStart[pat]!, d.patStart[pat + 1]!];
+    const s = this.dist[key]!;
+    let k = a;
+    while (k < b - 1 && d.patDist[k]! < s - 1) k++;
+    const stands = Math.abs(d.patDist[k]! - s) < 3 && Math.abs(this.vel[key]!) < 0.5;
+    // at a stop it is already bound for the one after
+    const next = stands && k < b - 1 ? k + 1 : k;
+    const secs = Math.max(0, d.patDist[next]! - s) / 7;
+    return [d.tripRoute[trip]!, d.patStop[next]!, d.patStop[b - 1]!, Math.round(secs), stands ? 1 : 0];
+  }
+
   query(w: SimWorld): unknown {
     const d = this.data;
     if (!d) return null;

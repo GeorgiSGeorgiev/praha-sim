@@ -654,3 +654,40 @@
   padding: 0;
   border: 0;
 }
+
+/* subtitles of the sounds and the announcements on board */
+.captions {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  max-width: min(92vw, 40rem);
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+.captions .announce:not(:empty) {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: rgb(12 18 24 / 88%);
+  color: #fff;
+  font-weight: 600;
+}
+.captions ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.captions li {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgb(12 18 24 / 78%);
+  color: #fff;
+  font-size: 0.85rem;
+}

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { installToneMapping } from './air';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
+import { dayShare } from '../core/birds';
 import { sunAt } from '../core/sun';
 import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
@@ -25,6 +26,11 @@ import { FireCrews } from './fx/fire-crews';
 import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
+import { Soundscape } from '../audio/soundscape';
+import { SoundWorldView } from '../audio/world';
+import { BirdsLayer } from './birds/layer';
+import { BoatsLayer } from './boats/layer';
+import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
 import { WorksLayer } from './fx/works-layer';
@@ -41,7 +47,7 @@ import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-
 import { GarageRamps, type GarageRamp } from './tiles/garage-ramps';
 import { PortalMask, type PortalRec } from './tiles/portal-mask';
 import { clipList, type LandmarkFile } from './landmarks/types';
-import { isLensId } from './lens';
+import { isLensId, LENSES } from './lens';
 import { PathLens } from './path-lens';
 import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
@@ -212,6 +218,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const g = index.globals as Record<string, string | undefined>;
   const dataUrl = (f: string | undefined) =>
     f ? new URL(catalog.base + f, document.baseURI).href : undefined;
+  const fieldLens = new FieldLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) });
   const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
   scene.add(trafficLens.lines);
   const pathLens = new PathLens(
@@ -287,6 +294,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
+  const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6));
+  const boatsLayer = new BoatsLayer(
+    scene,
+    (x, y, z) => floodLayer.riseAt(x, y, z),
+    dataUrl(g.boats),
+    (d) => birdsLayer.setRiver(d),
+  );
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
@@ -322,6 +336,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     lastSunUpdate = clock.time;
   }
 
+  const soundscape = new Soundscape();
+  const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, groundAt);
+  const river = { hour: 12, month: 1, rain: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
   let raf = 0;
   const loop = (now: number): void => {
     raf = requestAnimationFrame(loop);
@@ -357,7 +374,16 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
+    river.hour = clock.hours;
+    river.month = month;
+    river.rain = weather.now.rain + 2 * weather.now.snow;
+    river.q = floodLayer.discharge;
+    boatsLayer.update(dt, pace, clock.time, river, rig.camera);
+    river.day = dayShare(clock.time);
+    river.wind = weather.now.wind;
+    birdsLayer.update(dt, pace, river, rig.camera);
     fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
+    soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
     landmarks?.update(rig.camera.position);
@@ -370,6 +396,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
+    river.fog = weather.now.fog;
+    fieldLens.update(LENSES[interaction.lens()].field ?? null, dt, river);
     pathLens.update(interaction.lens() === 'paths', now, rig.controls.target.x, rig.controls.target.z);
     markers.pin.update(now, rig.camera);
     markers.panel.update(now, rig.camera);
@@ -461,6 +489,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     },
     fairs: () => fairsLayer.fairs,
     fairStats: () => fairsLayer.stats(),
+    boatStats: () => boatsLayer.stats(),
+    fieldHere: () => fieldLens.read(rig.controls.target.x, rig.controls.target.z),
+    sound: soundscape,
+    birdStats: () => birdsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
     eye: (x, z, eyeH, h, p, base) =>
@@ -499,6 +531,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       worksLayer.dispose();
       crowdLayer.dispose();
       fairsLayer.dispose();
+      boatsLayer.dispose();
+      birdsLayer.dispose();
+      soundscape.dispose();
+      fieldLens.dispose();
       powerLayer.dispose();
       crossings.dispose();
       greens.dispose();

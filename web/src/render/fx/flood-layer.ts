@@ -5,7 +5,7 @@
 // and one for the mud it leaves (mud-layer.ts).
 import * as THREE from 'three';
 import { fetchBinary } from '../../data/decode';
-import { decodeFlood, type FloodData } from '../../sim/data/flood';
+import { decodeFlood, wseAt, type FloodData } from '../../sim/data/flood';
 import { floodPanels, PANEL_M } from '../../sim/data/flood-panels';
 import { builtShare, floodSections, type FloodSections } from '../../sim/data/flood-sections';
 import { EVENT, FLOOD_ITEM, type SimEvent } from '../../sim/protocol';
@@ -146,6 +146,27 @@ export class FloodLayer {
     this.water.update(now, dt, this.alpha);
     this.mud!.update(target > 0, time, x, z, washers);
     this.updatePanels(dt);
+  }
+
+  /** The discharge shown (m³/s, 0: no flood). */
+  get discharge(): number {
+    return this.q;
+  }
+
+  /** How far the flood lifts the river at (x, z), whose usual level is y (m). */
+  riseAt(x: number, y: number, z: number): number {
+    const d = this.d;
+    if (!d || this.alpha <= 0) return 0;
+    let best = 0;
+    let bestD = Infinity;
+    for (let c = 0; c < d.chainX.length; c++) {
+      const e = (d.chainX[c]! - x) ** 2 + (d.chainZ[c]! - z) ** 2;
+      if (e < bestD) {
+        bestD = e;
+        best = c;
+      }
+    }
+    return this.alpha * Math.max(0, wseAt(d, best, this.shownQ) - y);
   }
 
   /** Panels rise in order along each section as it is built (and sink when it is taken down or given up). */

@@ -1,0 +1,187 @@
+// The birds (core/birds.ts says which flocks are where): one instanced draw for all of them, only those the
+// camera is near enough to see. They come and go by a dither, never at once.
+import * as THREE from 'three';
+import { BIRD, birdsAt, Flock, FLOCKS, SPECIES, type BirdConditions, type BirdPose } from '../../core/birds';
+import type { BoatsFile } from '../../core/boats';
+import { birdGeometry, birdMaterial, neckOf } from './shape';
+
+const CAPACITY = 420;
+/** A bird is seen to this many metres per metre of wingspan, within limits. */
+const SEEN = { perM: 480, min: 160, max: 800 } as const;
+/** Flocks whose place has no ground yet (tiles still loading) look again this often (s). */
+const RETRY_S = 1;
+/** The ground lies this far under the level of the river where there is water. */
+const WET_M = 0.25;
+
+export class BirdsLayer {
+  readonly flocks = FLOCKS.map((f, i) => new Flock(f, 101 + i));
+  private readonly mesh: THREE.InstancedMesh;
+  private readonly bird: THREE.InstancedBufferAttribute;
+  private readonly fly: THREE.InstancedBufferAttribute;
+  private readonly o: BirdPose = { x: 0, y: 0, z: 0, h: 0, open: 0, beat: 0, bank: 0 };
+  private readonly frustum = new THREE.Frustum();
+  private readonly pv = new THREE.Matrix4();
+  private readonly ball = new THREE.Sphere();
+  private time = 0;
+  private retry = 0;
+  /** Points of the river (x, level, z) from the ways of the boats, and of the weirs. */
+  river: Float32Array | null = null;
+  private weirs: BoatsFile['weirs'] = [];
+  private n = 0;
+
+  constructor(
+    scene: THREE.Scene,
+    private readonly groundAt: (x: number, z: number) => number,
+    private readonly blocked: (x: number, z: number) => boolean,
+  ) {
+    const g = birdGeometry();
+    this.bird = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
+    this.fly = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
+    this.bird.setUsage(THREE.DynamicDrawUsage);
+    this.fly.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aBird', this.bird);
+    g.setAttribute('aFly', this.fly);
+    this.mesh = new THREE.InstancedMesh(g, birdMaterial(), CAPACITY);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.name = 'birds';
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    scene.add(this.mesh);
+  }
+
+  /** The river's level comes with the boats' ways. */
+  setRiver(d: BoatsFile): void {
+    const p: number[] = [];
+    for (const r of d.routes)
+      for (let i = 0; i < r.y.length; i += 4) p.push(r.p[2 * i]!, r.y[i]!, r.p[2 * i + 1]!);
+    for (const w of d.weirs) for (let i = 0; i < w.p.length; i += 2) p.push(w.p[i]!, w.y, w.p[i + 1]!);
+    this.river = new Float32Array(p);
+    this.weirs = d.weirs;
+  }
+
+  levelAt(x: number, z: number): number {
+    const p = this.river;
+    if (!p) return NaN;
+    let best = 90 * 90;
+    let y = NaN;
+    for (let i = 0; i < p.length; i += 3) {
+      const d = (p[i]! - x) ** 2 + (p[i + 2]! - z) ** 2;
+      if (d < best) {
+        best = d;
+        y = p[i + 1]!;
+      }
+    }
+    return y;
+  }
+
+  /** Where a bird of this flock may rest: open water, the crest of a weir, free paving. */
+  finder(f: Flock['f']): (x: number, z: number) => number {
+    const g = this.groundAt;
+    if (f.rest === 'water')
+      return (x, z) => {
+        const y = this.levelAt(x, z);
+        for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) if (!(g(x + dx, z + dz) < y - WET_M)) return NaN; // prettier-ignore
+        return y;
+      };
+    if (f.rest === 'weir')
+      return (x, z) => {
+        // the nearest place on a crest
+        for (const w of this.weirs)
+          for (let i = 0; i + 3 < w.p.length; i += 2) {
+            const [ax, az, bx, bz] = [w.p[i]!, w.p[i + 1]!, w.p[i + 2]!, w.p[i + 3]!];
+            const l = Math.hypot(bx - ax, bz - az) || 1;
+            const t = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (l * l);
+            if (t >= 0 && t <= 1 && Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 1.2)
+              return w.y + 0.12;
+          }
+        return NaN;
+      };
+    return (x, z) => (this.blocked(x, z) ? NaN : g(x, z));
+  }
+
+  /** `pace`: seconds as agents move (0 while paused). */
+  update(dt: number, pace: number, c: BirdConditions, cam: THREE.PerspectiveCamera): void {
+    this.time = (this.time + pace) % 3600;
+    this.retry -= dt;
+    const look = this.retry <= 0;
+    if (look) this.retry = RETRY_S;
+    const e = cam.matrixWorld.elements;
+    const [ex, ey, ez] = [e[12]!, e[13]!, e[14]!];
+    this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.pv);
+    this.n = 0;
+    for (let k = 0; k < this.flocks.length; k++) {
+      const F = this.flocks[k]!;
+      const { f } = F;
+      const B = BIRD[f.species];
+      F.step(Math.min(pace, 1), dt, birdsAt(f, c));
+      const seen = Math.min(SEEN.max, Math.max(SEEN.min, B.span * SEEN.perM));
+      const reach = Math.max(f.r, f.air) + 10;
+      const far = Math.hypot(f.x - ex, f.z - ez);
+      if (far > seen + reach) continue;
+      if (!F.placed) {
+        if (!look) continue;
+        const ground = this.groundAt(f.x, f.z);
+        const onRiver = f.rest === 'water' || f.rest === 'weir';
+        const base = onRiver ? this.levelAt(f.x, f.z) : ground;
+        if (Number.isNaN(base) || Number.isNaN(ground)) continue;
+        F.place(this.finder(f), base, 501 + k);
+      }
+      this.ball.center.set(F.x, F.base + f.high * 0.6, F.z);
+      this.ball.radius = reach + f.r + f.high * 0.6;
+      if (!this.frustum.intersectsSphere(this.ball)) continue;
+      this.drawFlock(F, seen, ex, ey, ez);
+    }
+    this.mesh.count = this.n;
+    this.mesh.visible = this.n > 0;
+    if (!this.n) return;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.bird.needsUpdate = true;
+    this.fly.needsUpdate = true;
+  }
+
+  private drawFlock(F: Flock, seen: number, ex: number, ey: number, ez: number): void {
+    const { f, own, up } = F;
+    const o = this.o;
+    const B = BIRD[f.species];
+    const kind = SPECIES.indexOf(f.species);
+    const neck = neckOf(f.species);
+    const m = this.mesh.instanceMatrix.array as Float32Array;
+    for (let i = 0; i < f.n && this.n < CAPACITY; i++) {
+      if (up[i]! <= 0 || !F.pose(i, o)) continue;
+      const d = Math.hypot(o.x - ex, o.y - ey, o.z - ez);
+      const on = up[i]! * Math.min(1, (seen - d) / (seen * 0.2));
+      if (on <= 0.01) continue;
+      const j = this.n++;
+      const k = j * 16;
+      const size = B.length * (0.92 + 0.16 * own[4 * i + 3]!);
+      const [c, s] = [Math.cos(o.h) * size, Math.sin(o.h) * size];
+      m.fill(0, k, k + 16);
+      m[k] = c;
+      m[k + 2] = s;
+      m[k + 5] = size;
+      m[k + 8] = -s;
+      m[k + 10] = c;
+      m[k + 12] = o.x;
+      m[k + 13] = o.y;
+      m[k + 14] = o.z;
+      m[k + 15] = 1;
+      this.bird.setXYZW(j, kind, this.time * B.beat * 6.283 + own[4 * i]! * 40, o.open, on);
+      this.fly.setXYZW(j, o.beat, B.span / B.length / 2, o.bank, neck);
+    }
+  }
+
+  /** For the tests: birds there by kind, and those drawn. */
+  stats(): Record<string, number> {
+    const out: Record<string, number> = { drawn: this.n };
+    for (const F of this.flocks)
+      for (const u of F.up) if (u > 0.5) out[F.f.species] = (out[F.f.species] ?? 0) + 1;
+    return out;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+    this.mesh.dispose();
+  }
+}

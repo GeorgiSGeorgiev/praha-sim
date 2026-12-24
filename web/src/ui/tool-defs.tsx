@@ -4,11 +4,20 @@ import { Collection, collectionCount } from './Collection';
 import { DisastersPanel } from './DisastersPanel';
 import { activeCount, incidents } from './incidents/store';
 import { FairsPanel } from './FairsPanel';
+import { SoundPanel } from './SoundPanel';
 import { LensPanel } from './LensPanel';
 import { registerTool, type ShellCtx } from './tools';
 
 function LensesTool({ ctx }: { ctx: ShellCtx }) {
-  return <LensPanel lens={ctx.lens} onChange={ctx.setLens} xray={ctx.xray} onXray={ctx.setXray} />;
+  return (
+    <LensPanel
+      lens={ctx.lens}
+      onChange={ctx.setLens}
+      xray={ctx.xray}
+      onXray={ctx.setXray}
+      fieldHere={() => ctx.app.fieldHere()}
+    />
+  );
 }
 
 function CollectionTool({ ctx }: { ctx: ShellCtx }) {
@@ -53,4 +62,12 @@ registerTool({
   panel: CollectionTool,
   available: (ctx) => !!ctx.content && collectionCount(ctx.content) !== null,
   badge: (ctx) => (ctx.content ? collectionCount(ctx.content) : null),
+});
+registerTool({
+  id: 'sound',
+  icon: 'sound',
+  label: 'sound.title',
+  hotkey: '5',
+  order: 40,
+  panel: SoundPanel,
 });

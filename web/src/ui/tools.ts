@@ -62,8 +62,12 @@ export function toolForKey(e: KeyboardEvent): ToolDef | undefined {
   return registry.find((d) => d.hotkey === e.key);
 }
 
+const NO_TEXT = new Set(['radio', 'checkbox', 'range', 'button']);
+
 export function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   const tag = el?.tagName;
+  // a radio button, a tick box or a slider takes no letters or digits: the hotkeys go on working there
+  if (tag === 'INPUT' && NO_TEXT.has((el as HTMLInputElement).type)) return false;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable === true;
 }

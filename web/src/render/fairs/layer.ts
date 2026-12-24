@@ -293,6 +293,22 @@ export class FairsLayer {
     }
   }
 
+  /** How busy each fair is now (0: closed), for its sounds. */
+  sounds(out: { id: string; kind: string; x: number; z: number; busy: number }[]): void {
+    out.length = 0;
+    for (const s of this.stands)
+      if (s.near && s.st.open && s.up > 0.5)
+        out.push({ id: s.f.id, kind: s.f.kind, x: s.f.x, z: s.f.z, busy: s.busy * this.outdoors });
+  }
+
+  /** A stall or a table of any fair stands within `r` metres of (x, z), whenever it is there. */
+  taken(x: number, z: number, r: number): boolean {
+    for (const s of this.stands)
+      for (const L of [s.f.stalls, s.f.tables])
+        for (let k = 0; L && k < L.length; k += 3) if (Math.hypot(L[k]! - x, L[k + 1]! - z) < r) return true;
+    return false;
+  }
+
   /** The lowest ground under a stall: its floor stands on it, the rest a little in the slope. */
   private low(x: number, z: number, a: number): number {
     const c = Math.cos(a);

@@ -1,5 +1,6 @@
 // Materials: Lambert (cheap on integrated GPUs, keeps fog and shadows) with small shader injections.
 import * as THREE from 'three';
+import { FIELD, FIELD_DECL } from './field-lens';
 import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './tiles/garage-ramps';
 import {
   FACADE_FRAGMENT_DECL,
@@ -198,6 +199,7 @@ export function buildingMaterial(records: THREE.DataTexture, kit = false): THREE
     s.uniforms.uRecords = uRecords;
     s.uniforms.uLens = shared.uLens;
     s.uniforms.uLensPalette = shared.uLensPalette;
+    Object.assign(s.uniforms, FIELD);
     s.uniforms.uNight = shared.uNight;
     s.uniforms.uOutage = shared.uOutage;
     s.uniforms.uDetail = shared.uDetail;
@@ -213,6 +215,7 @@ attribute vec2 aFacade;
 uniform sampler2D uRecords;
 uniform sampler2D uLensPalette;
 uniform float uLens;
+${FIELD_DECL}
 uniform vec3 uKitRadius;
 varying vec3 vBColor;
 varying float vSel;
@@ -247,6 +250,7 @@ vKitFade = 1.0 - smoothstep(0.72 * kitR, 0.97 * kitR, distance(facWp, cameraPosi
 if (uLens > 0.5) {
   int lv = int(roofRec.a * 255.0 + 0.5);
   base = texelFetch(uLensPalette, ivec2(lv, 0), 0).rgb;
+  if (uLens > 1.5) base = pow(fieldAt(facWp.xz), vec3(1.0 / 2.2));
 }
 // soft ground contact: walls darken towards their foot
 float ao = (kind == 0 || kind == 2) ? mix(0.84, 1.0, smoothstep(0.0, 7.0, aFacade.y)) : 1.0;

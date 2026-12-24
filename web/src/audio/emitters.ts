@@ -1,0 +1,222 @@
+// Which sounds there are right now, and where: every one hangs on something that is there (a tram, a crowd, a
+// weir, a flock, a fire), with the place of that thing. Nothing sounds without its source. No Web Audio here.
+import type { Boat } from '../core/boats';
+import type { Flock, Species } from '../core/birds';
+import { KIND, isPedKind } from '../sim/kinds';
+import { FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../sim/protocol';
+import type { LoopName, OnceName, SoundName } from './synth';
+
+export interface Emitter {
+  /** Stays the same while the same thing makes the sound. */
+  key: string;
+  sound: SoundName;
+  x: number;
+  y: number;
+  z: number;
+  /** How loud at `near` metres (0–1); it halves with every doubling of the distance beyond. */
+  gain: number;
+  near: number;
+  /** Speed of play. */
+  rate: number;
+  /** Loudness at the listener, filled in by `pick`. */
+  heard: number;
+}
+
+/** What the soundscape reads of the app; everything in scene metres. */
+export interface SoundWorld {
+  agents: { n: number; id: Uint32Array; kind: Uint8Array; flags: Uint8Array; pos: Float32Array; presence: Float32Array }; // prettier-ignore
+  boats: readonly Boat[];
+  flocks: readonly Flock[];
+  weirs: readonly { x: number; y: number; z: number; id: string }[];
+  /** Points of the river (x, level, z …). */
+  river: Float32Array | null;
+  fairs: readonly { id: string; kind: string; x: number; z: number; busy: number }[];
+  fires: readonly { id: number; x: number; z: number; heat: number }[];
+  works: readonly { id: number; x: number; z: number }[];
+  ground: (x: number, z: number) => number;
+  /** mm/h of rain, m/s of wind. */
+  rain: number;
+  wind: number;
+  /** Daylight for the birds that call by day. */
+  day: boolean;
+}
+export interface Ear {
+  x: number;
+  y: number;
+  z: number;
+  /** Height of the ear over the ground (m). */
+  over: number;
+}
+
+/** Most voices at once, and of each class. */
+export const MAX_VOICES = 24;
+const BUSY: readonly [LoopName, number][] = [['tram', 4], ['car', 6], ['heavy', 3], ['siren', 2]]; // prettier-ignore
+const REACH_M = 420;
+const CROWD_CELL_M = 24;
+/** Softer than this at the ear: not worth a voice. */
+const HUSH = 0.012;
+
+export const heardAt = (e: Emitter, ear: Ear): number =>
+  (e.gain * e.near) / Math.max(e.near, Math.hypot(e.x - ear.x, e.y - ear.y, e.z - ear.z));
+
+const CALL: Partial<Record<Species, [OnceName, number, number]>> = {
+  gull: ['gull', 0.5, 7],
+  mallard: ['duck', 0.35, 14],
+  pigeon: ['pigeon', 0.22, 11],
+  rook: ['rook', 0.5, 5],
+  jackdaw: ['jackdaw', 0.4, 6],
+  swift: ['swift', 0.35, 5],
+};
+/** The call of a kind of bird: [sound, loudness at 6 m, seconds between calls of a flock of ten]. */
+export const birdCall = (s: Species): [OnceName, number, number] | null => CALL[s] ?? null;
+
+export class Emitters {
+  /** The picked ones of this moment, loudest first. */
+  readonly out: Emitter[] = [];
+  private readonly all: Emitter[] = [];
+  private readonly last = new Map<number, [number, number, number]>();
+  private readonly cells = new Map<number, [number, number, number, number]>();
+  private t = 0;
+
+  private add(
+    key: string,
+    sound: LoopName,
+    x: number,
+    y: number,
+    z: number,
+    gain: number,
+    near: number,
+    rate = 1,
+  ): void {
+    if (gain > 0) this.all.push({ key, sound, x, y, z, gain, near, rate, heard: 0 });
+  }
+
+  /** Looks round; `dt`: seconds since the last look. */
+  look(w: SoundWorld, ear: Ear, dt: number): readonly Emitter[] {
+    this.all.length = 0;
+    this.t += dt;
+    this.traffic(w, ear, dt);
+    this.river(w, ear);
+    for (const f of w.fairs) {
+      if (f.busy <= 0) continue;
+      const y = w.ground(f.x, f.z) + 2;
+      if (Number.isNaN(y)) continue;
+      const party = f.kind !== 'xmas' && f.kind !== 'easter' && f.kind !== 'carp' && f.kind !== 'market';
+      if (f.kind === 'xmas' || f.kind === 'easter')
+        this.add(`fair-${f.id}`, 'musicbox', f.x, y, f.z, 0.3 * f.busy, 10);
+      else if (party) this.add(`fair-${f.id}`, 'stage', f.x, y, f.z, 0.45 * f.busy, 14);
+      this.add(`fairfolk-${f.id}`, 'crowd', f.x, y, f.z, 0.5 * f.busy, 12);
+    }
+    for (const f of w.fires)
+      this.add(`fire-${f.id}`, 'fire', f.x, w.ground(f.x, f.z) + 8, f.z, 0.7 * f.heat, 14);
+    for (const f of w.works) this.add(`works-${f.id}`, 'works', f.x, w.ground(f.x, f.z) + 1, f.z, 0.5, 10);
+    // rain is heard where it falls, round the listener; wind in the open air above the roofs
+    if (w.rain > 0.1) this.add('rain', 'rain', ear.x, ear.y, ear.z, Math.min(0.5, 0.12 + w.rain * 0.06), 10);
+    const windy = Math.min(1, Math.max(0, (w.wind - 2) / 14)) + Math.min(0.25, ear.over / 1200);
+    this.add('wind', 'wind', ear.x, ear.y, ear.z, 0.4 * windy, 10);
+    return this.pick(ear);
+  }
+
+  private traffic(w: SoundWorld, ear: Ear, dt: number): void {
+    const A = w.agents;
+    this.cells.clear();
+    for (let s = 0; s < A.n; s++) {
+      const id = A.id[s]!;
+      if (!id || A.presence[s]! < 0.3 || A.flags[s]! & FLAG_UNDERGROUND) continue;
+      const [x, y, z] = [A.pos[4 * s]!, A.pos[4 * s + 1]!, A.pos[4 * s + 2]!];
+      if (Math.abs(x - ear.x) > REACH_M || Math.abs(z - ear.z) > REACH_M) continue;
+      const k = A.kind[s]!;
+      if (isPedKind(k)) {
+        if (k === KIND.ped + 12 && (A.flags[s]! & POSE_MASK) >> POSE_SHIFT === 1) {
+          this.add(`busker-${id}`, 'guitar', x, y + 1, z, 0.45, 7);
+          continue;
+        }
+        const c = Math.floor(x / CROWD_CELL_M) * 4096 + Math.floor(z / CROWD_CELL_M);
+        const cell = this.cells.get(c);
+        if (cell) {
+          cell[0] += x;
+          cell[1] += y;
+          cell[2] += z;
+          cell[3]++;
+        } else this.cells.set(c, [x, y, z, 1]);
+        continue;
+      }
+      if (A.flags[s]! & FLAG_PARKED || (k >= KIND.sigCarRed && k <= KIND.sigPedDark) || (k >= KIND.sigLeftRed && k <= KIND.sigRightDark)) continue; // prettier-ignore
+      const was = this.last.get(id);
+      const v = was && dt > 0 ? Math.min(25, Math.hypot(x - was[0], z - was[1]) / dt) : 0;
+      if (was) [was[0], was[1], was[2]] = [x, z, this.t];
+      else this.last.set(id, [x, z, this.t]);
+      const tram = k === KIND.tramHead || k === KIND.tramT3 || k === KIND.tram52Head || k === KIND.trainHead;
+      const go = Math.min(1, v / 9);
+      if (tram)
+        this.add(`v${id}`, k === KIND.trainHead ? 'train' : 'tram', x, y + 1, z, 0.75 * go, 9, 0.8 + 0.35 * go); // prettier-ignore
+      else if (
+        k === KIND.car ||
+        k === KIND.taxi ||
+        k === KIND.van ||
+        k === KIND.police ||
+        k === KIND.motorcycle ||
+        k === KIND.moped
+      )
+        this.add(`v${id}`, 'car', x, y + 1, z, 0.08 + 0.32 * go, 7, 0.8 + 0.4 * go);
+      else if (k === KIND.fireEngine || k === KIND.ladder || k === KIND.ambulance) {
+        this.add(`v${id}`, 'heavy', x, y + 1, z, 0.3 + 0.2 * go, 8);
+        // the horn sounds on the way to a call; at the scene it is off
+        if (v > 4) this.add(`s${id}`, 'siren', x, y + 3, z, 0.6, 20);
+      } else if (
+        (k >= KIND.truck && k <= KIND.trolleybus) ||
+        (k >= KIND.truck35 && k <= KIND.tow) ||
+        k === KIND.washer
+      )
+        this.add(`v${id}`, 'heavy', x, y + 1, z, 0.2 + 0.35 * go, 8, 0.85 + 0.3 * go);
+    }
+    if (this.last.size > 2000) for (const [id, p] of this.last) if (this.t - p[2] > 5) this.last.delete(id);
+    for (const [c, [x, y, z, n]] of this.cells)
+      if (n >= 3) this.add(`crowd${c}`, n >= 9 ? 'crowd' : 'few', x / n, y / n + 1.6, z / n, Math.min(0.5, 0.05 * Math.sqrt(n) + 0.012 * n), 7); // prettier-ignore
+  }
+
+  private river(w: SoundWorld, ear: Ear): void {
+    let best: { x: number; y: number; z: number; id: string } | null = null;
+    let d = 600;
+    for (const p of w.weirs) {
+      const e = Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
+      if (e < d) [best, d] = [p, e];
+    }
+    if (best) this.add(`weir-${best.id}`, 'weir', best.x, best.y, best.z, 0.5, 18);
+    const R = w.river;
+    let k = -1;
+    let n = 160 * 160;
+    if (R)
+      for (let i = 0; i < R.length; i += 3) {
+        const e = (R[i]! - ear.x) ** 2 + (R[i + 1]! - ear.y) ** 2 + (R[i + 2]! - ear.z) ** 2;
+        if (e < n) [k, n] = [i, e];
+      }
+    if (k >= 0) this.add('river', 'river', R![k]!, R![k + 1]!, R![k + 2]!, 0.16, 14);
+    for (const b of w.boats) {
+      if (b.up < 0.3 || b.f.size[0] < 6 || b.f.model === 'electric' || b.f.model === 'shell') continue;
+      const go = Math.min(1, b.v / 2.5);
+      this.add(`boat-${b.f.id}-${b.speed}`, b.f.model === 'steamer' ? 'paddle' : 'motor', b.x, b.y + 1, b.z, 0.12 + 0.3 * go, 12, 0.8 + 0.3 * go); // prettier-ignore
+    }
+  }
+
+  private pick(ear: Ear): readonly Emitter[] {
+    const { all, out } = this;
+    for (const e of all) e.heard = heardAt(e, ear);
+    all.sort((a, b) => b.heard - a.heard);
+    out.length = 0;
+    const left = new Map<SoundName, number>(BUSY);
+    let crowds = 3;
+    for (const e of all) {
+      if (out.length >= MAX_VOICES || e.heard < HUSH) break;
+      const c = left.get(e.sound);
+      if (c === 0) continue;
+      if (c !== undefined) left.set(e.sound, c - 1);
+      if (e.sound === 'crowd' || e.sound === 'few') {
+        if (crowds <= 0) continue;
+        crowds--;
+      }
+      out.push(e);
+    }
+    return out;
+  }
+}

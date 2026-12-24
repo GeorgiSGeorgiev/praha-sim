@@ -7,10 +7,22 @@ import { GROUND_NATURAL } from './style';
 import { SERVICE_GROUP, SERVICE_GROUPS, SERVICE_NONE } from './service-lens';
 import { TRAFFIC_COLORS } from './traffic-lens';
 import { PATH_COLORS } from './path-lens';
+import { FIELD_COLORS } from '../core/air-noise';
 import type { BuildingInfo } from './worker/protocol';
 
-export type LensId = 'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic' | 'paths';
-export const LENS_IDS: LensId[] = ['normal', 'population', 'landuse', 'era', 'services', 'traffic', 'paths'];
+export type LensId =
+  'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic' | 'paths' | 'air' | 'noise';
+export const LENS_IDS: LensId[] = [
+  'normal',
+  'population',
+  'landuse',
+  'era',
+  'services',
+  'traffic',
+  'paths',
+  'air',
+  'noise',
+];
 
 export interface LegendItem {
   color: string;
@@ -24,6 +36,8 @@ export interface Lens {
   /** Palette index (0..255) per building; null = natural colours. */
   building: ((info: BuildingInfo, i: number) => number) | null;
   buildingPalette: Record<number, string>;
+  /** Coloured by the field of field-lens.ts, ground and houses alike. */
+  field?: 'air' | 'noise';
   legend: LegendItem[];
   note?: I18nKey;
 }
@@ -126,6 +140,22 @@ export function eraLensValue(facade: Uint8Array, i: number): number {
   const g = GROUP_OF[era] ?? 255;
   if (g === 255) return ERA_UNKNOWN;
   return 2 * g + (facade[i * FACADE_BYTES + FREC.confidence]! < LOW_CONFIDENCE ? 1 : 0);
+}
+
+function fieldLens(kind: 'air' | 'noise'): Lens {
+  return {
+    id: kind,
+    label: `lens.${kind}`,
+    ground: GROUND_MUTED,
+    building: () => 0,
+    buildingPalette: { 0: '#d8d8d4' },
+    field: kind,
+    legend: ([0, 1, 2, 3, 4] as const).map((i) => ({
+      color: FIELD_COLORS[i]!,
+      label: `legend.${kind}${i}` as const,
+    })),
+    note: `legend.${kind}Note`,
+  };
 }
 
 export const LENSES: Record<LensId, Lens> = {
@@ -231,6 +261,9 @@ export const LENSES: Record<LensId, Lens> = {
     ],
     note: 'legend.pathsNote',
   },
+  // the field of render/field-lens.ts over the ground and the houses
+  air: fieldLens('air'),
+  noise: fieldLens('noise'),
 };
 
 export function isLensId(s: string | null): s is LensId {

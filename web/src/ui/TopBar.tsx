@@ -9,6 +9,7 @@ import type { Catalog } from '../data/catalog';
 import type { SearchEntry } from '../data/search';
 import type { Tier } from '../core/tier';
 import type { AppHandle } from '../render/app';
+import { setSound, soundSettings } from '../audio/soundscape';
 import { Icon } from './icons';
 import { activeCount, incidents } from './incidents/store';
 import { Search } from './Search';
@@ -29,6 +30,22 @@ interface Props {
   /** The open popover, so the shell's Esc closes it first. */
   pop: Pop;
   setPop: (p: Pop) => void;
+}
+
+function MuteButton() {
+  const muted = soundSettings.value.muted;
+  return (
+    <button
+      type="button"
+      class="icon-btn"
+      aria-label={t('sound.mute')}
+      title={`${t('sound.mute')} (M)`}
+      aria-pressed={muted}
+      onClick={() => setSound({ muted: !muted })}
+    >
+      <Icon name={muted ? 'muted' : 'sound'} size={18} />
+    </button>
+  );
 }
 
 function Popover({ id, label, children }: { id: string; label: string; children: ComponentChildren }) {
@@ -120,6 +137,7 @@ export function TopBar({
           <span class="count">{active}</span>
         </button>
       )}
+      {app && <MuteButton />}
       <div class="gear">
         <button
           type="button"

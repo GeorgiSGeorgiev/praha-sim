@@ -1,4 +1,6 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { Soundscape } from '../audio/soundscape';
+import type { FieldReading } from './field-lens';
 import type * as THREE from 'three';
 import type { GameClock, Speed } from '../core/clock';
 import type { SunState } from '../core/sun';
@@ -59,6 +61,14 @@ export interface AppHandle {
   fairs(): readonly Fair[];
   /** What of them is drawn now (tests). */
   fairStats(): Record<string, number>;
+  /** Boats under way by fleet (tests). */
+  boatStats(): Record<string, number>;
+  /** What is heard (tests). */
+  readonly sound: Soundscape;
+  /** Air and noise at the view centre while that lens is open (null: not worked out yet). */
+  fieldHere(): FieldReading | null;
+  /** Birds there by kind, and those drawn (tests). */
+  birdStats(): Record<string, number>;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   /**

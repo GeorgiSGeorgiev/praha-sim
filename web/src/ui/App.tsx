@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Signal } from '@preact/signals';
+import { setSound, soundSettings } from '../audio/soundscape';
+import { Captions } from './SoundPanel';
 import { t } from '../i18n';
 import type { Catalog, DataIndex } from '../data/catalog';
 import { frameDistance, KIND, type SearchEntry } from '../data/search';
@@ -25,7 +27,7 @@ import { PlaceBar } from './PlaceBar';
 import type { PlaceKind } from './place-mode';
 import { LightPanel } from './LightPanel';
 import { Rail } from './Rail';
-import { toolForKey, type ShellCtx } from './tools';
+import { toolForKey, type ShellCtx, isTyping } from './tools';
 import { TopBar } from './TopBar';
 import './tool-defs';
 
@@ -121,6 +123,10 @@ export function App({ state, tier }: Props) {
         else if (drawer) setDrawer(null);
         return;
       }
+      if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target)) {
+        setSound({ muted: !soundSettings.value.muted });
+        return;
+      }
       const tool = toolForKey(e);
       if (tool && app) {
         e.preventDefault();
@@ -212,6 +218,7 @@ export function App({ state, tier }: Props) {
       {DEBUG && ctx && <LightPanel app={ctx.app} />}
       {ctx && <Rail ctx={ctx} open={drawer} setOpen={setDrawer} />}
       {app && <WorldMarkers app={app} />}
+      {app && <Captions />}
       <div class="column right">
         {app && <IncidentTracker app={app} announce={setAnnounce} />}
         {app && st.catalog && selection && (

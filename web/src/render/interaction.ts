@@ -129,7 +129,7 @@ export function createInteraction(
       palette.bytes = paletteBytes(lens.ground);
       palette.version++;
       tiles.repaintGround();
-      shared.uLens.value = lens.building ? 1 : 0;
+      shared.uLens.value = lens.field ? 2 : lens.building ? 1 : 0;
       if (lensPalette) {
         (lensPalette.image.data as Uint8Array).set(paletteBytes(lens.buildingPalette));
         lensPalette.needsUpdate = true;

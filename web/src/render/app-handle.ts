@@ -64,6 +64,8 @@ export interface AppHandle {
   fairStats(): Record<string, number>;
   /** Boats under way by fleet (tests). */
   boatStats(): Record<string, number>;
+  /** Railway signals drawn, at green, and trains past them (tests). */
+  railStats(): Record<string, number>;
   /** Aircraft, and the air ambulance to call. */
   readonly aviation: AviationLayer;
   /** What is heard (tests). */

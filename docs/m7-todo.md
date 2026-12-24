@@ -18,7 +18,7 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
   rear part, the composed stone front and the plain yellow city facade with its own windows both show. In the same
   place windows are cut into strips. Look for the same doubling on every landmark with a composed front, and add a check.
   **Done:** composed fronts stood on a simplified straight line while the real wall bows or steps out up to 2.4 m. 75 of 1002
-  fronts in about 45 landmarks had it; 2 are left (St Nicholas Lesser Town 1.0 m at -1253,-65 and St Gall 1.5 m at 67,202).
+  fronts had it; the models of 32 landmarks changed (list in `M7_REPORT.md`); 2 are left (St Nicholas Lesser Town 1.0 m at -1253,-65 and St Gall 1.5 m at 67,202).
   Check: `landmarks/through.py` and `test_data_landmarks.py`.
   Found on the way: three named fronts stood 8 to 10 m deep in the street: Archbishop's Palace (-1691, -261), Schwarzenberg
   (-1786, -187), Czernin (-2176, -73). They stand on the ground before them now (`landmarks/foot.py`). Two are still 4 m deep,

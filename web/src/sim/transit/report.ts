@@ -1,10 +1,14 @@
 // Transit as plain data, for tests and tools (simQuery): the running trips, one agent, the shapes.
+import { KIND } from '../kinds';
 import { FLAG_DRAPE } from '../protocol';
 import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
 import { shapeKinks, shapeNear } from './kinks';
 import { TransitPlace } from './placing';
 import { shapePoint } from './timetable';
+
+/** How far ahead of a train its signal turns green (m; estimate). */
+const WAY_M = 450;
 
 export abstract class TransitReport extends TransitPlace {
   /** Zig-zags in the shapes of one mode (tools: simQuery('kinks:<mode>')). */
@@ -66,6 +70,26 @@ export abstract class TransitReport extends TransitPlace {
     const next = stands && k < b - 1 ? k + 1 : k;
     const secs = Math.max(0, d.patDist[next]! - s) / 7;
     return [d.tripRoute[trip]!, d.patStop[next]!, d.patStop[b - 1]!, Math.round(secs), stands ? 1 : 0];
+  }
+
+  /** The way ahead of every train in the window: [x, z …] from its front, a point each 10 m (railway signals). */
+  trainWays(w: SimWorld): number[][] {
+    const d = this.data;
+    const out: number[][] = [];
+    if (!d) return out;
+    for (let i = 0; i < this.activeN; i++) {
+      const key = this.active[i]!;
+      const slot = this.slots[key * MAX_SECTIONS]!;
+      if (slot < 0 || w.agents.kind[slot] !== KIND.trainHead) continue;
+      const shape = d.patShape[d.profPattern[d.tripProfile[key >> 1]!]!]!;
+      const way: number[] = [];
+      for (let s = 0; s <= WAY_M; s += 10) {
+        shapePoint(d, shape, this.drawnS[key]! + s, this.pt);
+        way.push(this.pt[0]!, this.pt[2]!);
+      }
+      out.push(way);
+    }
+    return out;
   }
 
   query(w: SimWorld): unknown {

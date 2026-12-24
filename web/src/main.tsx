@@ -59,6 +59,7 @@ async function start(): Promise<void> {
     stats: () => app.stats(),
     fairStats: () => app.fairStats(),
     boatStats: () => app.boatStats(),
+    railStats: () => app.railStats(),
     birdStats: () => app.birdStats(),
     airStats: () => app.aviation.stats(),
     voices: () => app.sound.player.voiceCount,

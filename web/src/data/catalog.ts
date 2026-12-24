@@ -40,6 +40,7 @@ export interface DataIndex {
     greens?: string;
     fairs?: string;
     boats?: string;
+    railSignals?: string;
     transitNames?: string;
     passages?: string;
   };

@@ -318,9 +318,10 @@ export class Flock {
       out.h = h;
     } else {
       const d = Math.atan2(z - out.z, x - out.x);
-      out.x += (x - out.x) * air;
-      out.y += (y - out.y) * air;
-      out.z += (z - out.z) * air;
+      // up before across, and down last: near a high bank they clear its edge
+      out.x += (x - out.x) * air * air;
+      out.y += (y - out.y) * air * (2 - air);
+      out.z += (z - out.z) * air * air;
       out.h = d;
     }
     out.open = Math.max(out.open, Math.min(1, air * 6));

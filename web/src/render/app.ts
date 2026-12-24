@@ -31,6 +31,7 @@ import { SoundWorldView } from '../audio/world';
 import { AviationLayer } from './aviation/layer';
 import { BirdsLayer } from './birds/layer';
 import { BoatsLayer } from './boats/layer';
+import { RailSignalsLayer } from './rail/signals';
 import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
@@ -303,6 +304,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     dataUrl(g.boats),
     (d) => birdsLayer.setRiver(d),
   );
+  const railSignals = new RailSignalsLayer(
+    scene,
+    () => agents.sim.query('train-ways'),
+    groundAt,
+    dataUrl(g.railSignals),
+  );
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
@@ -381,6 +388,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     river.rain = weather.now.rain + 2 * weather.now.snow;
     river.q = floodLayer.discharge;
     boatsLayer.update(dt, pace, clock.time, river, rig.camera);
+    railSignals.update(dt, rig.camera);
     river.day = dayShare(clock.time);
     river.wind = weather.now.wind;
     birdsLayer.update(dt, pace, river, rig.camera);
@@ -495,6 +503,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fairs: () => fairsLayer.fairs,
     fairStats: () => fairsLayer.stats(),
     boatStats: () => boatsLayer.stats(),
+    railStats: () => railSignals.stats(),
     fieldHere: () => fieldLens.read(rig.controls.target.x, rig.controls.target.z),
     sound: soundscape,
     aviation,
@@ -538,6 +547,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       crowdLayer.dispose();
       fairsLayer.dispose();
       boatsLayer.dispose();
+      railSignals.dispose();
       birdsLayer.dispose();
       aviation.dispose();
       soundscape.dispose();

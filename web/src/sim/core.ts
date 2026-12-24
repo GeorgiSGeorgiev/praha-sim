@@ -129,6 +129,11 @@ export class SimCore {
           { agentInfo?: (w: SimWorld, id: number) => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.agentInfo?.(w, Number(msg.what.slice(6))) ?? null }];
       }
+      if (msg.what === 'train-ways') {
+        const tr = this.systems.find((s) => s.name === 'transit') as
+          { trainWays?: (w: SimWorld) => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.trainWays?.(w) ?? [] }];
+      }
       if (msg.what.startsWith('ride:')) {
         const tr = this.systems.find((s) => s.name === 'transit') as
           { rideInfo?: (w: SimWorld, id: number) => unknown } | undefined;

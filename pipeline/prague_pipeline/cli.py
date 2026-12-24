@@ -120,6 +120,12 @@ def _cmd_net_audit(args: argparse.Namespace) -> int:
     return run(_ctx(args), args.top)
 
 
+def _cmd_boats(args: argparse.Namespace) -> int:
+    from .pack.boats import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_fairs(args: argparse.Namespace) -> int:
     from .pack.fairs import report
 
@@ -309,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     fa.add_argument("--area", choices=areas, default="pilot")
     fa.add_argument("--out", type=Path, help="write fairs.json here")
     fa.set_defaults(func=_cmd_fairs)
+    bo = sub.add_parser("boats", help="the boats' ways on the river, their berths, locks and weirs")
+    bo.add_argument("--area", choices=areas, default="pilot")
+    bo.add_argument("--out", type=Path, help="write boats.json here")
+    bo.set_defaults(func=_cmd_boats)
 
     pb = sub.add_parser("publish", help="copy the built 14_pack output of an area to web/public/data")
     pb.add_argument("--area", choices=areas, default="pilot")

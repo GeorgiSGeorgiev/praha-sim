@@ -1,6 +1,6 @@
 """Simulation globals written by 14_pack: network.bin.gz, transit.bin.gz, transitNames.json,
 macro_flows.bin.gz, peds.bin.gz, logistics.json, fire.bin.gz, flood.bin.gz, city_events.json,
-cycling.json, streetLife.json, garages.json, fairs.json.
+cycling.json, streetLife.json, garages.json, fairs.json, boats.json.
 
 Heights come from the same deck and tunnel models the renderer draws (`pack/lines.py`), see
 pack/sim_heights.py. Formats: docs/schemas.md ("Simulation globals").
@@ -23,6 +23,7 @@ from ..context import Context, StageReport
 from ..io import read_layer
 from ..terrain import Grid
 from . import (
+    boats,
     cycling,
     fairs,
     sim_events,
@@ -78,6 +79,7 @@ def write(
     walk_m = float(shapely.length(cycling.polylines(peds)).sum())
     life, slcount = street_life.build(walk_m, area_polygon(ctx).area / 1e6)
     fair, facount = fairs.build(fairs.load(ctx))
+    river, bocount = boats.build(*boats.load(ctx))
     edge_names = (
         read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")["name"]
         .fillna("")
@@ -101,6 +103,7 @@ def write(
         "cycling.json": cycle,
         "streetLife.json": life,
         "fairs.json": fair,
+        "boats.json": river,
         "garages.json": json.dumps({"version": 1, "ramps": ramps}, separators=(",", ":")).encode(),
     }
     for name, data in files.items():
@@ -113,6 +116,7 @@ def write(
     rep.counts["sim_cycling"] = ycount
     rep.counts["sim_street_life"] = slcount
     rep.counts["fairs"] = facount
+    rep.counts["boats"] = bocount
     rep.counts["sim_logistics"] = lcount
     rep.counts["sim_fire"] = fcount
     rep.counts["sim_flood"] = flcount
@@ -145,4 +149,5 @@ def write(
         "cycling": "cycling.json",
         "streetLife": "streetLife.json",
         "fairs": "fairs.json",
+        "boats": "boats.json",
     }

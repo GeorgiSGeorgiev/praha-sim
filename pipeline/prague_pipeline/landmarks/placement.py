@@ -21,6 +21,7 @@ import pandas as pd
 import shapely
 
 from ..pack.frame import wgs84_to_scene
+from . import foot as front_foot
 from . import schema, through, towerfit, turrets
 from .body import auto_upper, tower_foot, upper_fronts
 from .body import body as own_body
@@ -524,6 +525,8 @@ def build(
                 # no body of its own in notable_buildings: the building each tower rises out of most
                 here = tree.query(shapely.Point(x0, z0), predicate="intersects").tolist()
                 own_rows = sorted({rest[0] for _p, _r, _own, rest in hosts if rest} | set(here) - hide)
+                # its centre lies in a courtyard: the building its named fronts stand on (Archbishop's Palace)
+                own_rows = own_rows or sorted(set(walls) - hide)
             eave_abs = b["eave_abs"].to_numpy(dtype=float)
             taken = [[(p["x0"], p["z0"]), (p["x1"], p["z1"])] for p in parts if p["type"] == "facade"]
             grown = []
@@ -549,6 +552,8 @@ def build(
                     taken = taken + [[(q["x0"], q["z0"]), (q["x1"], q["z1"])] for q in got]
                     more, rows_ = through.give_back(rec["id"], p.pop("_plain", []), got)
                     moved_out += rows_
+                    for q in got:
+                        q["_auto"] = True  # its eave was measured on this wall
                     grown += got + more
                 elif p["type"] == "crest":
                     base = float(np.nanmin(base_abs[own_rows])) if own_rows else 0.0
@@ -569,6 +574,8 @@ def build(
             if t == "facade":
                 row = p.pop("_row", None)
                 p["y0"] = round(float(base_abs[row]) if row is not None else ground, 2) + p.get("base", 0.0)
+                if not p.pop("_auto", False) and row is not None and ground_at is not None:
+                    front_foot.lift(p, ground_at, roof_faces, row)
             elif t in ("statue", "portico") and ground_at is not None:
                 gy = float(ground_at(p["x"], p["z"]))
                 p["y0"] = round((gy if math.isfinite(gy) else ground) + p.get("base", 0.0), 2)

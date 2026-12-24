@@ -1,0 +1,464 @@
+# Aircraft seen from central Prague (game area about 50.066-50.112 N, 14.385-14.467 E).
+# Researched 2026-12-24. Coordinates WGS84 (degrees), elevations in metres above mean sea level (AMSL).
+# `derived: true` marks our own geometry or arithmetic on published values.
+
+# ---- LKPR ----------------------------------------------------------------------------------------
+
+- id: lkpr-airport
+  type: airport
+  name: { cs: "Letiště Václava Havla Praha (LKPR)", en: "Václav Havel Airport Prague (LKPR)" }
+  location: { lat: 50.10083, lon: 14.26000 }   # published reference point 50°06'03"N 14°15'36"E
+  district: "Praha 6"
+  elevation_m: 376
+  from_prague_castle: { distance_km: 10, true_bearing_deg: 277 }
+  runways:
+    - { id: "06/24", length_m: 3715, width_m: 45, role: main }
+    - { id: "12/30", length_m: 3250, width_m: 45, role: "secondary, noise-restricted" }
+  capacity_movements_per_hour: 46
+  sources:
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-rwy06
+  type: runway_end
+  name: { cs: "LKPR práh dráhy 06", en: "LKPR runway 06 threshold" }
+  location: { lat: 50.101836, lon: 14.226300 }
+  runway: "06"
+  true_bearing_deg: 65
+  elevation_m: 366.4
+  glide_path_deg: 3.0
+  rdh_m: 16.5
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR (2.12 runways, 2.19 landing aids)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-rwy24
+  type: runway_end
+  name: { cs: "LKPR práh dráhy 24", en: "LKPR runway 24 threshold" }
+  location: { lat: 50.115950, lon: 14.273367 }
+  runway: "24"
+  true_bearing_deg: 245
+  elevation_m: 352.8
+  glide_path_deg: 3.0
+  rdh_m: 16.5
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR (2.12 runways, 2.19 landing aids)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-rwy12
+  type: runway_end
+  name: { cs: "LKPR práh dráhy 12", en: "LKPR runway 12 threshold" }
+  location: { lat: 50.108011, lon: 14.245367 }
+  runway: "12"
+  true_bearing_deg: 127
+  elevation_m: 353.6
+  glide_path_deg: 3.0
+  rdh_m: 16.5
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR (2.12 runways, 2.19 landing aids)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-rwy30
+  type: runway_end
+  name: { cs: "LKPR práh dráhy 30", en: "LKPR runway 30 threshold" }
+  location: { lat: 50.090467, lon: 14.281672 }
+  runway: "30"
+  true_bearing_deg: 307
+  elevation_m: 375.5
+  glide_path_deg: 3.0
+  rdh_m: 18.0
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR (2.12 runways, 2.19 landing aids)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-approach-rwy30-centreline
+  type: flight_path
+  name: { cs: "Prodloužená osa dráhy 30 nad Prahou", en: "Extended centreline of runway 30 over Prague" }
+  used_by: "arrivals on runway 30 (heading 307) and departures on runway 12 (heading 127)"
+  from_threshold_of: lkpr-rwy30
+  outbound_true_bearing_deg: 127
+  crosses_game_area: false
+  points:   # straight line from the threshold; glide-path altitude = 375.5 + 18.0 + d * 52.41 m/km
+    - { lat: 50.0404, lon: 14.3850, distance_from_thr_km: 9.3, glide_alt_amsl_m: 878 }
+    - { lat: 50.0229, lon: 14.4212, distance_from_thr_km: 12.5, glide_alt_amsl_m: 1048 }
+    - { lat: 50.0007, lon: 14.4670, distance_from_thr_km: 16.6, glide_alt_amsl_m: 1263 }
+  abeam_old_town_square: { offset_km: 5.7, side: "south-west of the square", distance_from_thr_km: 8.2, glide_alt_amsl_m: 822 }
+  closest_to_game_area: { offset_km: 2.3, at: "south-west corner", distance_from_thr_km: 7.5, glide_alt_amsl_m: 789 }
+  derived: true
+  estimate: true
+  reason: "Our straight-line geometry from the published threshold, bearing, glide angle and threshold crossing height. Real tracks spread around it, mostly farther out before the final approach is joined. Departures climb higher than the glide path and may turn."
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: lkpr-approach-rwy24-centreline
+  type: flight_path
+  name: { cs: "Prodloužená osa dráhy 24 (severně od centra)", en: "Extended centreline of runway 24 (north of the centre)" }
+  used_by: "arrivals on runway 24 (heading 245) and departures on runway 06 (heading 065)"
+  from_threshold_of: lkpr-rwy24
+  outbound_true_bearing_deg: 65
+  crosses_game_area: false
+  points:
+    - { lat: 50.1493, lon: 14.3850, distance_from_thr_km: 8.8, glide_alt_amsl_m: 830 }
+    - { lat: 50.160, lon: 14.4212, distance_from_thr_km: 11.7, glide_alt_amsl_m: 982 }
+  derived: true
+  estimate: true
+  reason: "Straight-line geometry from the published threshold; passes about 4 km north of the game area."
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP Czech Republic, AD 2 LKPR", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: lkpr-runway-use-normal-year
+  type: runway_use
+  name: { cs: "Využití drah v běžném roce (odhad)", en: "Runway use in a normal year (estimate)" }
+  share_of_all_movements: { arr_and_dep_24: 0.66, arr_and_dep_06: 0.24, arr_and_dep_30: 0.08, arr_and_dep_12: 0.02 }
+  city_side_share: { arr_30: 0.04, dep_12: 0.01 }
+  preference_order: ["24", "06", "30", "12"]
+  restrictions:
+    - "Runway 30: no arrivals above 7 t by day (06-22), no use at night; exceptions for weather, closures and emergencies."
+    - "Runway 12: no jet departures above 7 t by day, no use at night; same exceptions."
+  estimate: true
+  derived: true
+  reason: "No normal-year split by direction was read. Main runway share of about 90 % (source 2); 24:06 ratio of about 73:27 taken from the 2025 day figures (source 0); arrivals and departures assumed equal. In 2011, runway 30 arrivals plus runway 12 departures were 7.8 % of day movements (source 3), so the city side may be 5-8 %."
+  sources:
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025", accessed: 2026-12-24 }
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP AD 2 LKPR 2.21: runway preference and restrictions", accessed: 2026-12-24 }
+    - { url: "https://odraz.roztoky.cz/jak-se-rozhoduje-ktera-letecka-draha-a-jaky-smer-se-bude-pouzivat/", title: "Odraz (Roztoky), 2026-02-16: how the runway is chosen", accessed: 2026-12-24 }
+    - { url: "https://md.gov.cz/MDCR/media/MDCR/AP-LKPR-FINAL.pdf", title: "Prague Airport noise action plan (2011 runway data)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+
+- id: lkpr-runway-use-2025
+  type: runway_use
+  name: { cs: "Využití drah 2025 (hlavní dráha 4,5 měsíce uzavřena)", en: "Runway use 2025 (main runway closed for 4.5 months)" }
+  year: 2025
+  percent_of_day_movements: { arr_24: 20.80, dep_24: 21.20, arr_06: 7.69, dep_06: 7.49, arr_12: 3.81, dep_12: 4.04, arr_30: 16.90, dep_30: 18.07 }
+  percent_of_night_movements: { arr_24: 25.99, dep_24: 18.82, arr_06: 7.41, dep_06: 4.87, arr_12: 5.18, dep_12: 3.66, arr_30: 18.05, dep_30: 16.03 }
+  note: "Not typical. The main runway was closed again from 30 March to 14 August 2026, so 2026 is not typical either."
+  sources:
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025, table 3", accessed: 2026-12-24 }
+    - { url: "https://www.aeroweb.cz/clanky/12396-hlavni-draha-na-letisti-praha-se-vratila-do-provozu-modernizace-za-vice-nez-miliardu-korun-je-hotova", title: "Aeroweb: main runway back in service (August 2026)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-traffic-2025
+  type: traffic
+  name: { cs: "Pohyby letadel na LKPR 2025", en: "Aircraft movements at LKPR 2025" }
+  year: 2025
+  runway_movements: 140035
+  helicopter_movements_heliport: 3840
+  per_day: { total: 383.7, day_06_22: 341.8, night_22_06: 41.8 }
+  characteristic_summer_day: { total: 433.3, day_06_22: 383.4, night_22_06: 49.9 }
+  per_hour_average: { day_06_22: 21.4, night_22_06: 5.2, derived: true }
+  note: "No published hour-by-hour profile was found; hourly values are flat averages. The airport's press figure is 140,545 movements."
+  sources:
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025, tables 1, 2 and 4", accessed: 2026-12-24 }
+    - { url: "https://www.prg.aero/en/return-record-numbers-prague-airport-handles-close-178-million-passengers-2025", title: "Prague Airport: 2025 results", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-night-rules
+  type: night_rules
+  name: { cs: "Noční omezení LKPR (22-06)", en: "LKPR night restrictions (22-06)" }
+  local_hours: [22, 6]
+  rules:
+    - "Above 45 t take-off mass only listed aircraft types in noise categories 1-9."
+    - "No training flights; no engine tests above idle (narrow exceptions at the edges of the night); reverse thrust above idle only for safety."
+    - "Runways 12 and 30 are not used except for the published exceptions."
+  planned_night_movements_max: 48
+  planned_night_movements_summer_average_max: 40
+  curfew: none
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-AD-2.LKPR-en-GB.html", title: "AIP AD 2 LKPR 2.21: noise abatement", accessed: 2026-12-24 }
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025, section 3", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: lkpr-fleet-mix-2025
+  type: fleet_mix
+  name: { cs: "Skladba letadel na LKPR 2025", en: "Aircraft mix at LKPR 2025" }
+  share_of_movements:
+    jets_up_to_80t: { share: 0.636, examples: ["B738", "A320", "A319", "A20N", "A220", "E190/195", "B737"] }
+    jets_80_to_136t: { share: 0.220, examples: ["B38M", "A321", "A21N"] }
+    business_jets_up_to_25t: { share: 0.070, examples: ["C56X", "C500", "E55P"] }
+    widebodies_over_136t: { share: 0.034, examples: ["B788/9", "A332/3", "A359", "B77L", "A388"] }
+    propeller_all_sizes: { share: 0.040, examples: ["PC12", "AT72", "DH8D"] }
+  sources:
+    - { url: "https://www.prg.aero/sites/default/files/obsah/O-letisti/zivotni-prostredi/Soubory/Zpravy%20o%20hlukove%20situaci/2025/Zpr%C3%A1va_hlk_2025_final.pdf", title: "Prague Airport: noise situation report for 2025, tables 4 and 5", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+# ---- aircraft sizes ------------------------------------------------------------------------------
+
+- id: aircraft-b737-800
+  type: aircraft_type
+  name: { cs: "Boeing 737-800", en: "Boeing 737-800" }
+  length_m: 39.5
+  wingspan_m: 35.8
+  note: "Wingspan with blended winglets."
+  sources:
+    - { url: "https://www.boeing.com/commercial/737ng", title: "Boeing 737NG (values read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aircraft-a320
+  type: aircraft_type
+  name: { cs: "Airbus A320", en: "Airbus A320" }
+  length_m: 37.57
+  wingspan_m: 35.8
+  note: "Wingspan with sharklets; older wing-tip fence aircraft are about 1.7 m narrower."
+  sources:
+    - { url: "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320ceo", title: "Airbus A320ceo (values read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aircraft-a321
+  type: aircraft_type
+  name: { cs: "Airbus A321", en: "Airbus A321" }
+  length_m: 44.51
+  wingspan_m: 35.8
+  note: "Span taken as equal to the A320 (same wing with sharklets): estimate."
+  estimate: true
+  sources:
+    - { url: "https://aircraft.airbus.com/en/aircraft/a320/a321ceo", title: "Airbus A321ceo (length read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aircraft-a220-300
+  type: aircraft_type
+  name: { cs: "Airbus A220-300", en: "Airbus A220-300" }
+  length_m: 38.7
+  wingspan_m: 35.1
+  sources:
+    - { url: "https://www.airbus.com/sites/g/files/jlcbta136/files/2024-10/Airbus-A220-Facts-and-Figures-October-2024.pdf", title: "Airbus A220 facts and figures (values read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aircraft-h135
+  type: aircraft_type
+  name: { cs: "Vrtulník EC135 / H135", en: "EC135 / H135 helicopter" }
+  length_m: 12.26
+  rotor_diameter_m: 10.4
+  note: "Current H135 figures; the police EC135 T2 may differ by a few decimetres."
+  sources:
+    - { url: "https://www.airbus.com/en/products-services/helicopters/civil-helicopters/h135/h135-technical-information", title: "Airbus H135 technical information (read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+# ---- airspace over the centre --------------------------------------------------------------------
+
+- id: airspace-lkp1-prague-castle
+  type: airspace
+  airspace_class: prohibited
+  name: { cs: "Zakázaný prostor LKP1 Pražský hrad", en: "Prohibited area LKP1 Prague Castle" }
+  lower: GND
+  upper_amsl_ft: 4000
+  upper_amsl_m: 1219
+  hours: H24
+  polygon:
+    - [50.098042, 14.410436]
+    - [50.093511, 14.415950]
+    - [50.087722, 14.409767]
+    - [50.084028, 14.408600]
+    - [50.088344, 14.387347]
+    - [50.094278, 14.388269]
+  exceptions: "Entry only with Civil Aviation Authority permission (apply 30 days ahead); unavoidable police, medical, rescue and fire flights can be permitted."
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-5.1-en-GB.html", title: "AIP Czech Republic ENR 5.1: prohibited and restricted areas", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: airspace-lkr9-praha
+  type: airspace
+  airspace_class: restricted
+  name: { cs: "Omezený prostor LKR9 Praha", en: "Restricted area LKR9 Prague" }
+  location: { lat: 50.083153, lon: 14.435317 }   # centre, Praha hlavní nádraží
+  radius_m: 5556
+  lower: GND
+  upper_amsl_ft: 5000
+  upper_amsl_m: 1524
+  hours: H24
+  covers_whole_game_area: { value: true, derived: true }
+  free_entry_for: "state aircraft, manned free balloons, multi-engine special flights (rescue, air ambulance, traffic, construction, aerial photography), and traffic to/from LKPR, Kbely, Vodochody and Letňany on ATC clearance"
+  sources:
+    - { url: "https://aim.rlp.cz/eaip/html/eAIP/LK-ENR-5.1-en-GB.html", title: "AIP Czech Republic ENR 5.1: prohibited and restricted areas", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+# ---- helicopters ---------------------------------------------------------------------------------
+
+- id: heli-police-air-service
+  type: helicopter_operator
+  name: { cs: "Letecká služba Policie ČR", en: "Czech Police Air Service" }
+  base: "LKPR Ruzyně (Prague); second base Brno"
+  fleet_national: { EC135: 9, Bell_412: 6 }
+  readiness: H24
+  note: "Flight hours over central Prague are not published. New light helicopters are on order, so the fleet figure may date quickly."
+  sources:
+    - { url: "https://mv.gov.cz/clanek/ministerstvo-vnitra-naplnuje-koncepci-rozvoje-policie-cr-letecka-sluzba-funguje-plnohodnotne-a-je-neustale-modernizovana.aspx", title: "Ministry of the Interior: police air service (read through a search excerpt, undated)", accessed: 2026-12-24 }
+    - { url: "https://nku.cz/scripts/detail.php?id=15755", title: "Supreme Audit Office on the police air service (read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: hems-krystof-01
+  type: air_ambulance
+  callsign: "Kryštof 01"
+  name: { cs: "LZS Praha, Kryštof 01", en: "Prague air ambulance, Kryštof 01" }
+  location: { lat: 50.093732, lon: 14.282884, osm: "way/894370599" }   # parking stand at the base
+  operator: "Czech Police Air Service"
+  helicopter: "EC135 T2"
+  readiness: "24 h, summer and winter"
+  year: 2025
+  events: 686
+  primary_missions: 665
+  night_missions: 192
+  flight_minutes: 25157
+  events_2024: 707
+  sources:
+    - { url: "https://urgmed.cz/wp-content/uploads/2026/05/LZS-2025-2018-corr.pdf", title: "Czech Society of Emergency Medicine: air ambulance statistics 2025", accessed: 2026-12-24 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/ve-vinohradske-nemocnici-pristal-stroj-letecke-zachranne-sluzby-praha-krystof-01/", title: "Pražský deník: Kryštof 01, EC135 T2 (read through a search excerpt, undated)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Events are not the same as take-offs. Helicopter type from an undated press item; police also register several airframes on this duty."
+
+- id: heliport-lkpr
+  type: helipad
+  name: { cs: "Heliport LKPR (FATO 1)", en: "LKPR heliport (FATO 1)" }
+  location: { lat: 50.092572, lon: 14.283760, osm: "way/894370590" }
+  district: "Praha 6"
+  inside_game_area: false
+  sources:
+    - { url: "https://www.openstreetmap.org/way/894370590", title: "OpenStreetMap way 894370590", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-vfn-zitkovy-sady
+  type: helipad
+  name: { cs: "Přistávací místo VFN v Zítkových sadech", en: "VFN hospital landing site, Zítkovy sady" }
+  location: { lat: 50.072213, lon: 14.414744, osm: "node/13435450998" }
+  district: "Praha 2"
+  hospital: "Všeobecná fakultní nemocnice (General University Hospital)"
+  surface: grass
+  inside_game_area: true
+  note: "Not a certified helipad: a park lawn used routinely by the air ambulance."
+  sources:
+    - { url: "https://www.openstreetmap.org/node/13435450998", title: "OpenStreetMap node 13435450998", accessed: 2026-12-24 }
+    - { url: "https://www.zdravotnickydenik.cz/2026/07/praha-rasinovo-nabrezi-plovouci-heliport-zachranari/", title: "Zdravotnický deník, 2026-07-20: floating heliport and current landings", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+
+- id: heliport-rasinovo-floating-planned
+  type: helipad_planned
+  name: { cs: "Plovoucí heliport na Rašínově nábřeží (plán)", en: "Floating heliport at Rašínovo embankment (planned)" }
+  district: "Praha 2"
+  status: planned
+  status_as_of: 2026-07-20
+  size_m: [20, 20]
+  cost_czk_incl_vat: 71600000
+  expected: 2027
+  inside_game_area: true
+  note: "Contractor approved; no exact position published in what was read, so no coordinates. No newer status found."
+  sources:
+    - { url: "https://www.zdravotnickydenik.cz/2026/07/praha-rasinovo-nabrezi-plovouci-heliport-zachranari/", title: "Zdravotnický deník, 2026-07-20", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-fnkv
+  type: helipad
+  name: { cs: "Heliport FN Královské Vinohrady", en: "Královské Vinohrady University Hospital helipad" }
+  location: { lat: 50.074618, lon: 14.482022, osm: "way/38585519" }
+  district: "Praha 10"
+  inside_game_area: false   # about 1.1 km east of the area
+  sources:
+    - { url: "https://www.openstreetmap.org/way/38585519", title: "OpenStreetMap way 38585519", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-bulovka
+  type: helipad
+  name: { cs: "Heliport Nemocnice Bulovka", en: "Bulovka Hospital helipad" }
+  location: { lat: 50.116244, lon: 14.462443, osm: "way/537654647" }
+  district: "Praha 8"
+  inside_game_area: false   # about 0.5 km north of the area
+  sources:
+    - { url: "https://www.openstreetmap.org/way/537654647", title: "OpenStreetMap way 537654647", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-uvn
+  type: helipad
+  name: { cs: "Heliport Ústřední vojenské nemocnice", en: "Central Military Hospital helipad (Střešovice)" }
+  location: { lat: 50.088870, lon: 14.361363, osm: "way/513253079" }
+  district: "Praha 6"
+  inside_game_area: false   # about 1.7 km west of the area
+  note: "OSM also maps a pavilion pad nearby (way/1223186335, 50.088866, 14.363110)."
+  sources:
+    - { url: "https://www.openstreetmap.org/way/513253079", title: "OpenStreetMap way 513253079", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-motol
+  type: helipad
+  name: { cs: "Heliport FN Motol (na střeše)", en: "Motol University Hospital rooftop helipad" }
+  location: { lat: 50.073708, lon: 14.342326, osm: "way/467787780" }
+  district: "Praha 5"
+  inside_game_area: false
+  sources:
+    - { url: "https://www.openstreetmap.org/way/467787780", title: "OpenStreetMap way 467787780", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-na-homolce
+  type: helipad
+  name: { cs: "Heliport Nemocnice Na Homolce", en: "Na Homolce Hospital helipad" }
+  location: { lat: 50.073733, lon: 14.354462, osm: "way/971651169" }
+  district: "Praha 5"
+  inside_game_area: false
+  sources:
+    - { url: "https://www.openstreetmap.org/way/971651169", title: "OpenStreetMap way 971651169", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: helipad-thomayer-krc
+  type: helipad
+  name: { cs: "Heliport Krč (LKPK), Thomayerova nemocnice", en: "Krč helipad (LKPK), Thomayer Hospital" }
+  location: { lat: 50.031930, lon: 14.457052, osm: "way/359272670" }
+  district: "Praha 4"
+  inside_game_area: false
+  sources:
+    - { url: "https://www.openstreetmap.org/way/359272670", title: "OpenStreetMap way 359272670", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+# ---- leisure flights -----------------------------------------------------------------------------
+
+- id: flights-balloons-prague
+  type: leisure_flight
+  name: { cs: "Vyhlídkové lety balónem", en: "Sightseeing balloon flights" }
+  seen_from_centre: rare
+  note: "One agency offers flights over Prague from around Letňany, only with suitable wind and permits; another says it starts no balloon from Prague because of airport traffic. No count of flights is published. In summer balloons fly in early morning or evening."
+  estimate: true
+  reason: "'rare' is our judgement from these two offers."
+  sources:
+    - { url: "https://www.zazitky.cz/let-balonem-nad-prahou", title: "Zážitky.cz: balloon flight over Prague", accessed: 2026-12-24 }
+    - { url: "https://www.leteckezazitky.cz/vyhlidkovy-let-balonem-praha/211/7", title: "Letecké zážitky: balloon flights near Prague", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+
+- id: flights-helicopter-sightseeing
+  type: leisure_flight
+  name: { cs: "Vyhlídkové lety vrtulníkem z Letňan", en: "Sightseeing helicopter flights from Letňany" }
+  dates_2026: [2026-04-25, 2026-08-23]
+  route: "over the eastern part of Prague, not over the centre"
+  note: "Occasional event days of one seller; dates for 2027 not found."
+  sources:
+    - { url: "https://www.adrop.cz/en/helicopter-flight/city-praha", title: "Adrop: helicopter flight Prague", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low

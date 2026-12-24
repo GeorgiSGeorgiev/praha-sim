@@ -1,0 +1,89 @@
+# Where the boats of boats.B1.yaml sail in the simulation. Piers, locks, weirs, lengths and seasons are facts of
+# that file; the lines between them, the numbers under way and the times in a lock here are ESTIMATES of the game.
+# Points are scene metres [x east, z south of Old Town Square]; pack/boats.py finds the way between them on the
+# real water, clear of banks, islands, weirs, moored boats and the piers of Charles Bridge.
+# n: boats under way at the peak; month: share of n from January to December; hours: first and last departure.
+# spread: small boats leave the line and use the whole width.
+# max_m3s: they stay in port from this discharge on. rain: share that still sails in the rain.
+estimate: true
+sources:
+  - { file: boats.B1.yaml, title: "Boats of the central Vltava: facts with their sources" }
+verified: 2026-12-24
+
+# The lower gate of Smíchov is where the mapped canal narrows, 174 m below the upper one: the published length.
+locks:
+  - { id: lock-smichov, points: [[-905.4, 973], [-914.4, 799]], half_m: 5.5, wait_s: 120 }
+  - { id: lock-manes, points: [[-578, 1224], [-596, 1133]], half_m: 5.5, wait_s: 90 }
+  - { id: lock-stvanice, points: [[1170, -801], [1338, -824]], half_m: 5.5, wait_s: 150 }
+
+routes:
+  - id: cruise-north
+    way: there-and-back
+    beam: 9.6
+    points: [[-335, -540], [-430, -400], [-590, -130], [-640, 60], [-640, 205]]
+    stop_s: 50
+  - id: cruise-east
+    way: there-and-back
+    beam: 9.6
+    points: [[-170, -640], [100, -700], [520, -790]]
+    stop_s: 50
+  - id: steamer
+    way: loop
+    beam: 9.1
+    points: [[-575, 1440], [-575, 1290], [-578, 1224], [-596, 1133], [-665, 950], [-640, 600], [-700, 420], [-800, 450],
+             [-849, 620], [-800, 900], [-740, 1010], [-665, 1060], [-596, 1133], [-578, 1224], [-600, 1330], [-640, 1700],
+             [-560, 2250], [-440, 2700], [-470, 2350], [-540, 1800]]
+    stop_s: 150
+  - id: venice
+    way: there-and-back
+    beam: 2.6
+    points: [[-535, 60], [-620, 190], [-770, 190], [-790, 20], [-815, -12], [-905, 32], [-962, 90], [-980, 330]]
+    stop_s: 60
+  - id: ferry
+    way: there-and-back
+    beam: 3.7
+    points: [[-505, 2110], [-680, 2060], [-590, 2425]]
+    stop_s: 45
+    stops: [1]
+  - id: barge
+    way: through
+    beam: 9.6
+    points: [[-400, 2900], [-600, 1900], [-790, 1330], [-868, 1150], [-905.4, 973], [-914.4, 799], [-920, 700], [-880, 420],
+             [-780, 130], [-600, -230], [-250, -640], [500, -760], [1000, -765], [1170, -801], [1338, -824], [1800, -960],
+             [2380, -1220]]
+  - id: barge-up
+    way: through
+    beam: 9.6
+    points: [[2380, -1220], [1800, -960], [1338, -824], [1170, -801], [1000, -765], [500, -740], [-250, -620], [-600, -200],
+             [-780, 130], [-880, 420], [-920, 700], [-914.4, 799], [-905.4, 973], [-868, 1150], [-790, 1330], [-560, 1900],
+             [-380, 2900]]
+  - { id: hire-a, way: loop, spread: true, beam: 1.8, points: [[-662, 940], [-690, 1130], [-770, 1160], [-752, 940], [-700, 760], [-655, 640]] }
+  - { id: hire-b, way: loop, spread: true, beam: 1.8, points: [[-690, 900], [-700, 600], [-760, 440], [-845, 560], [-830, 800], [-770, 930]] }
+  - { id: hire-c, way: loop, spread: true, beam: 1.8, points: [[-655, 900], [-612, 560], [-650, 380], [-720, 420], [-725, 620], [-690, 820]] }
+  - { id: rowers, way: loop, spread: true, beam: 3, points: [[-640, 1420], [-690, 1600], [-660, 1950], [-560, 2300], [-440, 2750], [-480, 2300], [-560, 1800], [-600, 1500]] }
+
+fleets:
+  - { id: grand, model: glass, name: { cs: "Grand Bohemia", en: "Grand Bohemia" }, routes: [cruise-north, cruise-east], n: 1, length: 73.9, beam: 9.6, height: 4.5, kmh: 9, hours: [10, 22], month: [0.6, 0.6, 0.8, 1, 1, 1, 1, 1, 1, 1, 0.7, 1], max_m3s: 600, rain: 1 }
+  - { id: glass, model: glass, name: { cs: "Vyhlídková loď", en: "Sightseeing boat" }, routes: [cruise-north, cruise-east], n: 2, length: 45, beam: 7.5, height: 3.5, kmh: 10, hours: [10, 22], month: [0.5, 0.5, 0.7, 1, 1, 1, 1, 1, 1, 1, 0.6, 1], max_m3s: 600, rain: 1 }
+  - { id: motor, model: motor, name: { cs: "Restaurační loď", en: "Restaurant boat" }, routes: [cruise-north, cruise-east], n: 5, length: 37, beam: 5.4, height: 3.5, kmh: 10, hours: [10, 22.5], month: [0.3, 0.3, 0.5, 0.8, 1, 1, 1, 1, 1, 0.8, 0.4, 0.6], max_m3s: 600, rain: 0.8 }
+  - { id: electric, model: electric, name: { cs: "Elektrická loď", en: "Electric boat" }, routes: [cruise-east, cruise-north], n: 3, length: 10.2, beam: 3.2, height: 2.4, kmh: 8, hours: [10, 20], month: [0, 0, 0, 0.6, 1, 1, 1, 1, 1, 0.6, 0, 0], max_m3s: 450, rain: 0.4 }
+  - { id: steamer, model: steamer, name: { cs: "Parník", en: "Paddle steamer" }, routes: [steamer], n: 2, length: 55, beam: 9.1, height: 4.5, kmh: 10, hours: [9, 19], month: [0, 0, 0.2, 0.7, 1, 1, 1, 1, 0.8, 0.6, 0, 0], max_m3s: 450, rain: 0.8 }
+  - { id: venice, model: venice, name: { cs: "Pražské Benátky", en: "Prague Venice boat" }, routes: [venice], n: 6, length: 6.5, beam: 2.1, height: 2, kmh: 5, hours: [10, 18], month: [0.4, 0.4, 0.6, 0.8, 1, 1, 1, 1, 1, 0.8, 0.5, 0.7], max_m3s: 450, rain: 0.7 }
+  - { id: ferry, model: ferry, name: { cs: "Přívoz P5", en: "Ferry P5" }, routes: [ferry], n: 1, length: 11, beam: 3.7, height: 2.5, kmh: 6, hours: [8, 20], month: [0, 0, 0.3, 1, 1, 1, 1, 1, 1, 1, 0, 0], max_m3s: 450, rain: 1 }
+  - { id: barge, model: barge, name: { cs: "Nákladní loď", en: "Cargo barge" }, routes: [barge, barge-up], n: 1, length: 72, beam: 9.6, height: 4, kmh: 8, hours: [7, 18], month: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], max_m3s: 600, rain: 1 }
+  - { id: police, model: police, name: { cs: "Poříční policie", en: "River police" }, routes: [rowers], n: 1, length: 7, beam: 2.5, height: 2, kmh: 16, hours: [7, 21], month: [0.6, 0.6, 1, 1, 1, 1, 1, 1, 1, 1, 0.6, 0.6], max_m3s: 1500, rain: 1 }
+  - { id: pedal, model: pedal, name: { cs: "Šlapadlo", en: "Pedal boat" }, routes: [hire-a, hire-b, hire-c], n: 26, length: 3, beam: 1.7, height: 1.2, kmh: 3, hours: [11, 21], month: [0, 0, 0, 0.5, 0.8, 1, 1, 1, 0.8, 0.4, 0, 0], max_m3s: 300, rain: 0 }
+  - { id: swan, model: swan, name: { cs: "Labuť (šlapadlo)", en: "Swan pedal boat" }, routes: [hire-a, hire-b, hire-c], n: 6, length: 3.2, beam: 1.7, height: 1.9, kmh: 3, hours: [11, 21], month: [0, 0, 0, 0.5, 0.8, 1, 1, 1, 0.8, 0.4, 0, 0], max_m3s: 300, rain: 0 }
+  - { id: rowing, model: rowing, name: { cs: "Pramička", en: "Rowing boat" }, routes: [hire-a, hire-b, hire-c], n: 14, length: 4, beam: 1.4, height: 1, kmh: 3.5, hours: [11, 21], month: [0, 0, 0, 0.5, 0.8, 1, 1, 1, 0.8, 0.4, 0, 0], max_m3s: 300, rain: 0 }
+  - { id: eight, model: shell, name: { cs: "Osmiveslice", en: "Rowing eight" }, routes: [rowers], n: 4, length: 17.5, beam: 1, height: 1, kmh: 14, hours: [7, 19], month: [0, 0, 0.5, 1, 1, 1, 0.6, 0.6, 1, 0.8, 0.4, 0], max_m3s: 300, rain: 0.4 }
+
+# boats at their berths (hotel boats all year, the others when fewer sail); at: the place in boats.B1.yaml
+moored:
+  - { model: hotel, at: mooring-botel-admiral, length: 93, beam: 12, height: 7 }
+  - { model: hotel, at: mooring-botel-matylda, length: 40, beam: 8, height: 5 }
+  - { model: hotel, at: mooring-botel-vodnik, length: 49, beam: 11, height: 6 }
+  - { model: theatre, at: mooring-lod-tajemstvi, length: 50, beam: 9, height: 6 }
+  - { model: steamer, at: pier-rasinovo, length: 62, beam: 9.6, height: 4.5 }
+  - { model: motor, at: pier-dvorakovo, length: 53, beam: 8, height: 3.5 }
+  - { model: motor, at: pier-dvorakovo, length: 38, beam: 6.5, height: 3.5 }
+  - { model: glass, at: pier-dvorakovo, length: 37.6, beam: 5.7, height: 3.5 }

@@ -1,0 +1,405 @@
+# Regular public sounds in central Prague: bells, carillons, the astronomical clock, sirens, ceremonies.
+# Checked 2026-12-24. Aircraft and helipads are in a sibling batch and are not here.
+# Busking rules and places are already recorded in street_people.yaml (ids street-busking-*): use those.
+#
+# Fields
+#   kind: bell_ringing | carillon | clock_show | siren_test | ceremony | midnight_mass | custom_rule | absence
+#   schedule: list of {days, at | from+to | hourly, what, estimate, reason?, source?}; local time.
+#   days: daily | weekdays | sunday | a date "MM-DD" | free text rule. source: index into `sources`.
+#   bells: {name, weight_kg?, tone?}; tones are written as the source gives them.
+#
+# Not found in free sources (checked 2026-12-24)
+#   - no published timetable for Emmaus, St James, Our Lady Victorious, St Ludmila, Strahov or Karlin bells
+#   - the St Vitus ringers' schedule pages (campanarii.cz) ask for a PIN
+#   - no cathedral or parish list of bell ringing for Christmas 2026 / New Year 2027
+#   - no source for any daily noon cannon today
+
+# ---------------- St Vitus Cathedral ----------------
+
+- id: sound-bells-st-vitus
+  kind: bell_ringing
+  name: { cs: "Zvony katedrály sv. Víta", en: "Bells of St Vitus Cathedral" }
+  location: { lat: 50.09086, lon: 14.40055, osm: "way/1568419039", wikidata: "Q5949" }
+  district: "Praha 1"
+  hand_rung: true
+  bells:
+    - { name: "Zikmund (1549)", weight_kg: 13500, weight_range_kg: [13000, 16500], tone: "g0", main: true }
+    - { name: "Václav (1542)", weight_kg: 4500, tone: "C1 (as written by the source)" }
+    - { name: "Jan Křtitel (1546)", weight_kg: 3500, tone: "dis1" }
+    - { name: "Dominik (2012)", weight_kg: 1000 }
+    - { name: "Josef (1602)", weight_kg: 350, tone: "C2 (as written by the source)" }
+    - { name: "Marie (2012)", weight_kg: 190 }
+    - { name: "Ježíš (2012)", weight_kg: 95 }
+  schedule:
+    - { days: sunday, from: "09:45", to: "10:00", what: "before the 10:00 Mass: Ježíš and Marie from 09:45, Josef and Dominik from 09:50, Jan Křtitel and Václav from 09:55", estimate: false, source: 2 }
+    - { days: sunday, from: "11:59", to: "12:15", what: "noon: Josef first, Dominik, Jan Křtitel and Václav from 12:00; Zikmund is not used", estimate: false, source: 2 }
+    - { days: "major feasts and special occasions", from: "12:05", to: "12:20", what: "Zikmund joins the noon ringing", estimate: false, source: 2 }
+    - { days: "01-01", from: "09:40", to: "10:00", what: "first ringing of the year, all bells before the New Year Mass", estimate: true, reason: "Stated by an article from about 2014, not confirmed for 2027.", source: 2 }
+  summary:
+    en: "Seven hand-rung bells in the south tower. Every Sunday they sound for about 15 minutes before the 10:00 Mass and again at noon. Zikmund, the largest bell in the country, is kept for great feasts."
+    cs: "Sedm ručně zvoněných zvonů v jižní věži. Každou neděli znějí asi čtvrt hodiny před mší v 10 hodin a znovu v poledne. Zikmund, největší zvon v zemi, se přidává o velkých svátcích."
+  sources:
+    - { url: "https://regiony.rozhlas.cz/nejvetsi-cesky-zvon-zikmund-visi-temer-500-let-na-hovezi-kuzi-v-katedrale-7409765", title: "Český rozhlas: Zikmund; Sunday ringing before Mass and at noon", accessed: 2026-12-24 }
+    - { url: "https://www.novinky.cz/clanek/kultura-sestice-zvonu-z-katedraly-svateho-vita-opet-svatecne-rozeznela-prahu-40445041", title: "Novinky: weights of the seven bells, Sunday ringing", accessed: 2026-12-24 }
+    - { url: "https://www.milujuprahu.cz/kdyz-promluvi-zikmund-nejvetsi-zvon-kralovstvi/", title: "Miluju Prahu: tones and minute-by-minute Sunday order (about 2014)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Tones and the minute order come from one older non-official article. Zikmund's weight differs between sources (13 to 16.5 t)."
+
+# ---------------- Other church bells ----------------
+
+- id: sound-bells-tyn
+  kind: bell_ringing
+  name: { cs: "Zvony Týnského chrámu", en: "Bells of the Týn Church" }
+  location: { lat: 50.08771, lon: 14.42271, osm: "way/379512802", wikidata: "Q1453427" }
+  district: "Praha 1"
+  hand_rung: true
+  bells:
+    - { name: "Marie (1553, south tower)", weight_kg: 6450, tone: "a0", main: true }
+    - { name: "north tower bell (1992)", weight_kg: 960 }
+  schedule:
+    - { days: "12-24", at: "16:30", what: "Marie, with the afternoon Mass", estimate: true, reason: "Ringing time from a 2012 article; the 16:30 Mass is listed for 2026.", source: 1 }
+    - { days: "12-25", at: "09:30", what: "Marie; also 11:00 and 12:00", estimate: true, reason: "From a 2012 article.", source: 1 }
+    - { days: "01-01", at: "09:30", what: "Marie; again at 12:00, and on 31 December in the afternoon", estimate: true, reason: "From a 2012 article; no afternoon time given.", source: 1 }
+    - { days: daily, at: "12:00", what: "noon stroke of the smaller bell", estimate: true, reason: "No timetable found; assumed from the Catholic noon Angelus." }
+  summary:
+    en: "The south tower holds Marie, a bell of about 6.5 tonnes that is swung by hand only on the highest feasts, such as Christmas and New Year."
+    cs: "V jižní věži visí asi šestiapůltunový zvon Marie, který se ručně rozeznívá jen o nejvyšších svátcích, například o Vánocích a na Nový rok."
+  sources:
+    - { url: "https://virtualni.praha.eu/veze/tynsky-chram", title: "Praha stověžatá: the two bells of Týn", accessed: 2026-12-24 }
+    - { url: "https://zpravy.aktualne.cz/regiony/praha/kam-do-kostela-v-praze-zvonit-bude-i-velka-marie/r~i:article:767081/", title: "Aktuálně.cz, 2012: ringing of Marie over Christmas and New Year", accessed: 2026-12-24 }
+    - { url: "https://www.researchgate.net/publication/373347507_From_the_history_of_the_bells_in_church_of_Mother_of_God_before_Tyn_in_Prague", title: "History of the bells of Týn (tone and weight, search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: sound-bells-st-nicholas-mala-strana
+  kind: bell_ringing
+  name: { cs: "Zvon Mikuláš, Svatomikulášská městská zvonice", en: "Mikuláš bell, St Nicholas town belfry" }
+  location: { lat: 50.08798, lon: 14.40320, osm: "way/7645355", wikidata: "Q2420392" }
+  district: "Praha 1"
+  bells:
+    - { name: "Mikuláš", weight_kg: 350, main: true }
+  schedule:
+    - { days: "occasional", what: "rung in remembrance events (Bells of Memory); no daily time", estimate: false, source: 0 }
+  daily: false
+  summary:
+    en: "The town belfry beside St Nicholas keeps one old bell of about 350 kg, once used for fire alarms. It is rung on remembrance occasions, not on a daily timetable."
+    cs: "Městská zvonice u sv. Mikuláše má jediný starý zvon o váze asi 350 kg, který dříve ohlašoval požáry. Zvoní se na něj při pietních příležitostech, ne podle denního rozvrhu."
+  sources:
+    - { url: "https://prague.eu/cs/zvon-sv-mikulase/", title: "Prague City Tourism: the bell of St Nicholas", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/aktuality/praha-v-rytmu-zvonu-objevte-kouzlo-jejich-starobyl", title: "Kudy z nudy: Prague's bell towers", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No tone published. The church's own bells in the tower group were not found in any source."
+
+- id: sound-bells-st-nicholas-old-town
+  kind: absence
+  name: { cs: "Kostel sv. Mikuláše na Starém Městě (bez pravidelného zvonění)", en: "St Nicholas, Old Town (no known regular ringing)" }
+  location: { lat: 50.08790, lon: 14.41990, osm: "way/27859115", wikidata: "Q2595999" }
+  district: "Praha 1"
+  schedule: []
+  summary:
+    en: "No source gives bell times or a present main bell for this church; a lantern bell was taken for war use in the First World War. The game should not ring it."
+    cs: "Žádný zdroj neuvádí časy zvonění ani dnešní hlavní zvon; zvon z lucerny byl za první světové války zrekvírován. Hra by zde zvonit neměla."
+  sources:
+    - { url: "https://fanklub.gaudiumpraha.org/Mikulas_StMesto/Mik_StM.htm", title: "Gaudium Praha: history of St Nicholas, Old Town (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Silence is our inference from missing information, not a sourced fact."
+
+- id: sound-bells-st-ludmila
+  kind: bell_ringing
+  name: { cs: "Zvony kostela sv. Ludmily", en: "Bells of St Ludmila" }
+  location: { lat: 50.07548, lon: 14.43713, osm: "way/27854653", wikidata: "Q632057" }
+  district: "Praha 2"
+  bells:
+    - { name: "Václav (1993, north tower)" }
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No timetable found." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No timetable found." }
+  summary:
+    en: "The twin towers lost their large interwar bells in the Second World War; a new St Wenceslas bell was cast in 1993 and two more were moved in from another church."
+    cs: "Dvojvěží přišlo za druhé světové války o velké zvony; v roce 1993 byl ulit nový zvon sv. Václav a další dva sem byly přeneseny z jiného kostela."
+  sources:
+    - { url: "https://www.denik.cz/historie/kostel-sv-ludmily-praha.html", title: "Deník: history of St Ludmila and its bells (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Ringing times are estimates; present bell weights and tones not found."
+
+- id: sound-bells-emmaus
+  kind: bell_ringing
+  name: { cs: "Zvony Emauzského kláštera", en: "Bells of the Emmaus Monastery" }
+  location: { lat: 50.07199, lon: 14.41734, osm: "relation/33709" }
+  district: "Praha 2"
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No source found; assumed for a working abbey." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No source found; assumed for a working abbey." }
+  summary:
+    en: "A working Benedictine abbey. No published bell timetable or bell details were found, so the noon and evening ringing is our assumption."
+    cs: "Činné benediktinské opatství. Rozvrh zvonění ani údaje o zvonech jsme nenašli, polední a večerní zvonění je náš předpoklad."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/emmaus-monastery-na-slovanech-klaster-na-slovanech-emauzy/", title: "Prague City Tourism: Emmaus Monastery", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "The source confirms the monastery only, not any bells."
+
+- id: sound-bells-strahov
+  kind: bell_ringing
+  name: { cs: "Zvony strahovské baziliky", en: "Bells of Strahov Basilica" }
+  location: { lat: 50.08650, lon: 14.38930, osm: "way/34638497", wikidata: "Q4867402" }
+  district: "Praha 1"
+  bells:
+    - { name: "largest new bell (Mother of God, 2020)", weight_kg: 1700, tone: "d1 (assumed to be the heaviest)", main: true }
+    - { name: "set", tone: "d1, f1, g1, b1, d2, e2, f2, g2" }
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No timetable found." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No timetable found." }
+  summary:
+    en: "The abbey planned eight bells: three already hanging, one returned from storage and four new ones blessed in late 2020, the heaviest about 1.7 tonnes."
+    cs: "Opatství plánovalo osm zvonů: tři stávající, jeden vrácený z uložení a čtyři nové žehnané koncem roku 2020, nejtěžší asi 1,7 tuny."
+  sources:
+    - { url: "https://www.norbertstresovice.cz/clanky/premonstrati/nove-zvony-pro-strahov.html", title: "St Norbert parish, 2020: new bells for Strahov", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "The source announces the blessing; completion was not confirmed. It does not pair weights with tones. Ringing times are estimates."
+
+- id: sound-bells-vysehrad
+  kind: carillon
+  name: { cs: "Vyšehradská zvonkohra a zvony", en: "Vyšehrad carillon and bells" }
+  location: { lat: 50.06442, lon: 14.41787, osm: "way/24376643", wikidata: "Q2916171" }
+  district: "Praha 2"
+  outside_game_area: true
+  bells:
+    - { name: "historic bell 1584", weight_kg: 1200, tone: "e1", main: true }
+    - { name: "historic bell 1621", weight_kg: 900, tone: "fis1" }
+    - { name: "Marie", weight_kg: 660, tone: "a1" }
+    - { name: "Josef", weight_kg: 290, tone: "cis2" }
+    - { name: "Richard", weight_kg: 220 }
+    - { name: "Václav", weight_kg: 190 }
+  schedule:
+    - { days: daily, hourly: ["11:00", "21:00"], what: "carillon plays a melody on the full hour (about 50 tunes, changed with the church year)", estimate: false, source: 0 }
+    - { days: weekdays, at: "12:00", what: "four newer bells", estimate: true, reason: "The source says they ring on weekdays but gives no time." }
+    - { days: "saturday, sunday and church feasts", at: "12:00", what: "newer and historic bells together", estimate: true, reason: "The source gives the days but no time." }
+  summary:
+    en: "A carillon plays on every full hour from late morning to 21:00. Larger bells ring separately, with the two historic ones joining at weekends and on feasts."
+    cs: "Zvonkohra hraje každou celou hodinu od jedenácti do devíti večer. Velké zvony znějí zvlášť, o víkendech a svátcích se přidávají dva historické."
+  sources:
+    - { url: "https://bazilika.kkvys.cz/cs/o-bazilice/vysehradske-zvony", title: "Vyšehrad chapter: the bells (weights, tones, carillon 11-21)", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/en/objevujte/basilica-of-sts-peter-and-paul-at-vysehrad-bazilika-sv-petra-a-pavla-na-vysehrade/", title: "Prague City Tourism: hourly 11:00-21:00", accessed: 2026-12-24 }
+    - { url: "https://www.bazilika-vysehrad.cz/cs/o-bazilice", title: "Basilica site: says 9:00-21:00", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+  note: "The basilica's other page says the carillon starts at 9:00; two other sources say 11:00 and are followed."
+
+- id: sound-carillon-loreta
+  kind: carillon
+  name: { cs: "Loretánská zvonkohra", en: "Loreto carillon" }
+  location: { lat: 50.0892509, lon: 14.3915129, osm: "node/3408716566" }
+  district: "Praha 1"
+  bells:
+    - { name: "27 playing bells by Claude Fremy, 1683-1691" }
+  schedule:
+    - { days: daily, hourly: ["10:00", "17:00"], what: "a Baroque Marian melody on the full hour during visiting hours", tune: "Maria, Maria, nad slunce jasnější (since May 2020)", estimate: true, reason: "Hourly in opening hours is sourced; the 10-17 span is the listed opening time.", source: 1 }
+    - { days: "12-24 to 02-02", hourly: ["10:00", "17:00"], what: "a Christmas song instead of the Marian tune", estimate: true, reason: "Announced in December 2021; not confirmed for 2026.", source: 2 }
+  summary:
+    en: "Twenty-seven small Baroque bells in the clock tower play a tune on each full hour while the site is open. Around Christmas a carol has replaced the usual Marian melody."
+    cs: "Sedmadvacet barokních zvonků v hodinové věži hraje v otevírací době každou celou hodinu. O Vánocích obvyklou mariánskou melodii nahrazuje koleda."
+  sources:
+    - { url: "https://www.loreta.cz/en/loreto-musical/baroque-carillon", title: "Loreta: the Baroque carillon", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/cs/objevujte/loreta/", title: "Prague City Tourism: Loreta, opening hours and hourly tune", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/clanek/regiony-zpravy-praha-od-stedreho-dne-do-2-unora-bude-letos-hrat-prazska-loreta-vanocni-pisen-182816", title: "Seznam Zprávy, 7 Dec 2021: Christmas song 24 Dec to 2 Feb", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: sound-bells-st-james
+  kind: bell_ringing
+  name: { cs: "Zvonění u sv. Jakuba", en: "Bells at St James" }
+  location: { lat: 50.08834, lon: 14.42511, osm: "way/28517340", wikidata: "Q970834" }
+  district: "Praha 1"
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No source on bells or times." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No source on bells or times." }
+  summary:
+    en: "A monastery church of the Minorites. No bell details or timetable were found; the daily ringing is our assumption."
+    cs: "Klášterní kostel minoritů. Údaje o zvonech ani rozvrh jsme nenašli, denní zvonění je náš předpoklad."
+  sources:
+    - { url: "https://katalog.apha.cz/web/chramy/27", title: "Archdiocese catalogue: basilica of St James (church only, search result)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Nothing about bells is sourced."
+
+- id: sound-bells-our-lady-victorious
+  kind: bell_ringing
+  name: { cs: "Zvonění u Panny Marie Vítězné", en: "Bells at Our Lady Victorious" }
+  location: { lat: 50.08569, lon: 14.40348, osm: "way/30027491", wikidata: "Q1503199" }
+  district: "Praha 1"
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No source on bells or times." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No source on bells or times." }
+  summary:
+    en: "The Carmelite church of the Infant Jesus of Prague. No bell details or timetable were found; the daily ringing is our assumption."
+    cs: "Karmelitánský kostel s Pražským Jezulátkem. Údaje o zvonech ani rozvrh jsme nenašli, denní zvonění je náš předpoklad."
+  sources:
+    - { url: "https://www.msevpraze.cz/pulnocni-mse", title: "Mše v Praze: listing of the church (no bell data)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Nothing about bells is sourced."
+
+- id: sound-bells-cyril-methodius-karlin
+  kind: bell_ringing
+  name: { cs: "Zvony kostela sv. Cyrila a Metoděje v Karlíně", en: "Bells of Sts Cyril and Methodius, Karlín" }
+  location: { lat: 50.09131, lon: 14.44806, osm: "way/28552886", wikidata: "Q3503833" }
+  district: "Praha 8"
+  bells:
+    - { name: "sv. Roch (steel, 1892), diameter 123 cm", main: true }
+    - { name: "Baroque bell by Nicolaus Löw, diameter 108.5 cm" }
+    - { name: "death bell (1851), diameter 46.5 cm" }
+  schedule:
+    - { days: daily, at: "12:00", what: "noon Angelus", estimate: true, reason: "No timetable found." }
+    - { days: daily, at: "18:00", what: "evening Angelus", estimate: true, reason: "No timetable found." }
+  summary:
+    en: "Two bells hang in the left tower and a small death bell in the right one. No ringing timetable, weights or tones were found."
+    cs: "V levé věži visí dva zvony a v pravé malý umíráček. Rozvrh zvonění, hmotnosti ani tóny jsme nenašli."
+  sources:
+    - { url: "https://czwiki.cz/Lexikon/Kostel_svat%C3%A9ho_Cyrila_a_Metod%C4%9Bje_(Karl%C3%ADn)", title: "Encyclopedia mirror: bells by tower and diameter (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Bell data from a secondary mirror only; times are estimates."
+
+- id: sound-carillon-jindrisska
+  kind: carillon
+  name: { cs: "Zvonkohra Jindřišské věže", en: "Jindřiška Tower carillon" }
+  location: { lat: 50.08512, lon: 14.43006, osm: "way/1175034425" }
+  district: "Praha 1"
+  audible_outside: false
+  audible_outside_estimate: true
+  bells:
+    - { name: "10 carillon bells (2003), Royal Eijsbouts; historic bell Maria kept inside" }
+  schedule:
+    - { days: daily, hourly: ["10:00", "19:00"], what: "one of 1152 melodies, inside the tower", estimate: true, reason: "Sources say hourly (an older one 9-18); the span used is today's opening time.", source: 1 }
+  summary:
+    en: "A ten-bell carillon in the belfry holds over a thousand melodies. It is built for listening inside the tower, so the street should hear little or nothing of it."
+    cs: "Desetizvonová zvonkohra zná přes tisíc melodií. Je určena k poslechu uvnitř věže, na ulici by proto neměla být téměř slyšet."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/jindrisska-tower-jindrisska-vez/", title: "Prague City Tourism: carillon meant for the interior", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/aktivity/zvonkohra-v-jindrisske-vezi", title: "Kudy z nudy: carillon, 10 bells, 1152 melodies", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Hourly playing times not confirmed by the tower's own site; audibility in the street is inferred."
+
+# ---------------- Astronomical clock ----------------
+
+- id: sound-orloj
+  kind: clock_show
+  name: { cs: "Staroměstský orloj: průvod apoštolů", en: "Astronomical Clock: procession of the Apostles" }
+  location: { lat: 50.087046, lon: 14.420668, osm: "way/255771323", wikidata: "Q2332231" }
+  district: "Praha 1"
+  duration_s: 45
+  sequence:
+    - "Death rings its small bell and turns the hourglass"
+    - "the Apostles pass in the two upper windows"
+    - "the golden rooster crows (bellows and pipes)"
+    - "the tower bell strikes the hour"
+  schedule:
+    - { days: daily, hourly: ["09:00", "23:00"], what: "show on each full hour", estimate: false, source: 0 }
+  summary:
+    en: "On each full hour from 9:00 to 23:00 a skeleton rings a small bell, the Apostles file past, a rooster crows and the hour is struck. The show takes about 45 seconds."
+    cs: "Každou celou hodinu od 9 do 23 hodin zazvoní smrtka, projdou apoštolové, zakokrhá kohout a odbije hodina. Představení trvá asi 45 sekund."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/astronomical-clock", title: "Prague City Tourism: 9:00 to 23:00 (search excerpt)", accessed: 2026-12-24 }
+    - { url: "https://www.animod.cz/a/staromestsky-orloj", title: "Animod: about 45 seconds, 9:00 to 23:00", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Starom%C4%9Bstsk%C3%BD_orloj", title: "cs.wikipedia: order of the sounds", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/en/object/places/3129/astronomical-clock", title: "Prague City Tourism, other page: says from 8:00", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "One city page says the show starts at 8:00 and older texts say it ends at 21:00. The duration comes from one non-official source."
+
+# ---------------- Ceremonies, sirens, cannon ----------------
+
+- id: sound-castle-guard-noon
+  kind: ceremony
+  name: { cs: "Slavnostní střídání Hradní stráže", en: "Noon changing of the Castle Guard" }
+  location: { lat: 50.0899, lon: 14.3988, wikidata: "Q12036104" }
+  district: "Praha 1"
+  place: "First Courtyard of Prague Castle, before the Matthias Gate"
+  schedule:
+    - { days: daily, at: "12:00", what: "ceremonial change with fanfare and exchange of the standard", estimate: false, source: 0 }
+    - { days: daily, hourly: ["09:00", "18:00"], what: "plain guard change at the Giants' Gate and the Powder Bridge gate, no fanfare", estimate: false, source: 0 }
+  duration_s: { value: 900, estimate: true, reason: "No duration found." }
+  summary:
+    en: "Every day at noon the Castle Guard changes in the First Courtyard with a fanfare and a handover of the standard. Plainer changes happen hourly at the gates."
+    cs: "Každý den v poledne se na prvním nádvoří střídá Hradní stráž s fanfárami a předáním standarty. Prostší střídání probíhá každou hodinu u bran."
+  sources:
+    - { url: "https://prague.eu/en/objevujte/prague-castle-prazsky-hrad/", title: "Prague City Tourism: guard change times", accessed: 2026-12-24 }
+    - { url: "https://www.hrad.cz/file/edee/2025/11/e-brozura-reprezentacni-prostory-prazskeho-hradu.pdf", title: "Prague Castle brochure: daily noon ceremony (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Times are well sourced; confidence is low for position only, as the Wikidata point has about 1 km precision and no OSM object was found."
+
+- id: sound-siren-test
+  kind: siren_test
+  name: { cs: "Zkouška sirén", en: "Monthly siren test" }
+  scope: "citywide"
+  duration_s: 140
+  schedule:
+    - { days: "first Wednesday of the month", at: "12:00", what: "continuous steady tone for 140 s; in Prague electronic sirens announce the test beforehand in Czech and English", estimate: false, source: 0 }
+  next: 2027-01-06
+  summary:
+    en: "On the first Wednesday of each month at noon the sirens sound one unbroken tone for 140 seconds. It can be called off, for example during a real emergency."
+    cs: "Každou první středu v měsíci v poledne zní sirény nepřerušovaným tónem 140 sekund. Zkouška může být zrušena, například při skutečné mimořádné události."
+  sources:
+    - { url: "https://praha.eu/w/pravidelna-zkouska-siren-23", title: "Praha.eu: regular siren test", accessed: 2026-12-24 }
+    - { url: "https://www.praha7.cz/potrebuji-zaridit/krizove-situace/ochrana-obyvatelstva/varovani/", title: "Praha 7: warning signals (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+  note: "The next date is computed from the rule."
+
+- id: sound-noon-cannon
+  kind: absence
+  name: { cs: "Polední výstřel z děla (dnes se nestřílí)", en: "Noon cannon (not fired today)" }
+  schedule: []
+  history: "A noon gun was fired from Letná from 1891 to 1911."
+  summary:
+    en: "A noon shot from Letná gave the city its time around 1900. No source shows any daily noon cannon in Prague today, so the game should not fire one."
+    cs: "Kolem roku 1900 ohlašoval poledne výstřel z Letné. Žádný zdroj nedokládá, že by se dnes v Praze denně střílelo, hra proto nestřílí."
+  sources:
+    - { url: "https://www.prahaneznama.cz/jine-zajimavosti/letenske-sady-poledni-strileni/", title: "Praha neznámá: the Letná noon shot (search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: true
+  note: "The present-day absence is inferred from finding no source."
+
+# ---------------- Christmas and New Year ----------------
+
+- id: sound-midnight-mass-2026
+  kind: midnight_mass
+  name: { cs: "Půlnoční mše 2026", en: "Midnight masses 2026" }
+  schedule:
+    - { days: "12-24 to 12-25", at: "00:00", what: "St Vitus (doors about 23:30, about two hours), St James, Strahov, St Ludmila, Our Lady Victorious, Vyšehrad", estimate: false, source: 0 }
+    - { days: "12-24", at: "16:30", what: "Týn: afternoon Mass; the parish also announces midnight, which the listing does not show", estimate: false, source: 0 }
+    - { days: "12-24", from: "23:45", to: "00:00", what: "bells calling to midnight Mass at the churches above", estimate: true, reason: "Custom assumed; no 2026 ringing times were published in the sources read." }
+  summary:
+    en: "On the night of 24 December many central churches hold Mass at midnight, the cathedral among them. Expect crowds walking to them and bells shortly before."
+    cs: "V noci z 24. na 25. prosince se v řadě kostelů v centru včetně katedrály slouží půlnoční mše. Lze čekat proudy lidí a krátce předtím zvony."
+  sources:
+    - { url: "https://www.msevpraze.cz/pulnocni-mse", title: "Mše v Praze: midnight masses 2026", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/akce/pulnocni-mse-v-katedrale-sv-vita-na-prazskem-hrad", title: "Kudy z nudy: midnight mass at St Vitus 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false

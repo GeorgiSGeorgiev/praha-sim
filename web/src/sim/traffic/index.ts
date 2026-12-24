@@ -248,6 +248,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     if (this.parking) this.parkingTick(w, dt);
     this.response ??= this.makeResponse(w);
     this.response.router.shut = this.window.dead;
+    this.response.violations.night = this.hour >= 22 || this.hour < 5;
     this.response.tick(w, V, this.window, this.owner, this.stepper!.t, dt);
     const R = this.response;
     this.replace!.tick(w, V, this.window, this.owner, R.router, R.scenes.routes, this.closed!, this.removeFn);

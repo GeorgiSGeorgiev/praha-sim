@@ -6,14 +6,15 @@
 // (logistics_sites speed_camera / red_light_camera) fine those they catch: a speed camera every
 // vehicle passing it over the limit plus the tolerance, a red-light camera every red run on the links
 // within CAMERA_R_M of it. No directions are mapped for the cameras, so both directions count (an
-// estimate). Speeding also raises a vehicle's crash risk (accidents.ts, SPEED_RISK).
+// estimate). At night a few have been drinking: they weave in their lane (place.ts), crash more often and are
+// stopped by the police when noticed (enforcement.ts). Speeding also raises a vehicle's crash risk (accidents.ts, SPEED_RISK).
 import { hashString, Rng } from '../../core/rng';
 import type { NetworkData } from '../data/network';
 import type { Site } from '../data/logistics';
 import { KIND } from '../kinds';
 import type { SimWorld } from '../world';
 import { linkXZ, type Links } from './links';
-import { RULE_RAN, RULE_RUNNER, RULE_SEEN, RULE_SPEEDER, type Vehicles } from './vehicles';
+import { RULE_DRUNK, RULE_RAN, RULE_RUNNER, RULE_SEEN, RULE_SPEEDER, type Vehicles } from './vehicles';
 
 /** A speeder's v0 factor: SPEEDER_V0F + up to SPEEDER_SPAN (15–30 % over the limit; estimate). */
 export const SPEEDER_V0F = 1.15;
@@ -29,6 +30,9 @@ const SCAN_TICKS = 2;
 /** Per-trip probabilities without logistics.json (enforcement.yaml values). */
 const DEFAULT_SPEEDING = 0.1;
 const DEFAULT_RED_RUN = 0.001;
+const DEFAULT_DRUNK = 0.003;
+/** They drive between these factors of the usual speed (estimate). */
+const DRUNK_V0F = [0.8, 1.15] as const;
 
 function assessed(kind: number): boolean {
   return kind === KIND.car || kind === KIND.taxi || kind === KIND.van || kind === KIND.truck35;
@@ -37,6 +41,11 @@ function assessed(kind: number): boolean {
 export class Violations {
   speedingP = DEFAULT_SPEEDING;
   redRunP = DEFAULT_RED_RUN;
+  /** Share of the night's trips with a driver who has been drinking. */
+  drunkP = DEFAULT_DRUNK;
+  /** Trips from 22 to 5 (index.ts sets it). */
+  night = false;
+  drunks = 0;
   speeders = 0;
   runners = 0;
   redRuns = 0;
@@ -62,6 +71,7 @@ export class Violations {
   setData(values: Record<string, number> | undefined, sites: Site[]): void {
     this.speedingP = values?.speeding ?? DEFAULT_SPEEDING;
     this.redRunP = values?.red_light_run ?? DEFAULT_RED_RUN;
+    this.drunkP = values?.drink_driving_night ?? DEFAULT_DRUNK;
     this.camS.fill(Number.NaN);
     this.redCam.fill(0);
     this.cameras = 0;
@@ -118,6 +128,11 @@ export class Violations {
             r |= RULE_RUNNER;
             this.runners++;
           }
+          if (this.night && this.rng.next() < this.drunkP) {
+            r |= RULE_DRUNK;
+            V.v0f[i] = DRUNK_V0F[0] + this.rng.next() * (DRUNK_V0F[1] - DRUNK_V0F[0]);
+            this.drunks++;
+          }
         }
       }
       const l = V.link[i]!;
@@ -142,6 +157,7 @@ export class Violations {
 
   stats(): Record<string, number> {
     return {
+      drunkDrivers: this.drunks,
       speeders: this.speeders,
       redRunners: this.runners,
       redRuns: this.redRuns,

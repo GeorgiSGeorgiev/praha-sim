@@ -152,6 +152,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
   30: look(0.45, 0.5, 1.72, 0x4b4f57),
   31: look(0.45, 0.5, 1.74, 0x5a4a6e),
   32: look(0.45, 0.5, 1.75, 0x8c3b32),
+  33: look(0.4, 0.45, 1.36, 0xf0a04b), // a child of a school class
   29: look(1.8, 0.6, 1.74, 0x3c6e71), // cyclist on a path, riding or pushing the bicycle
   // two_wheelers.yaml: bicycle 1.8 m (TP 179), the other sizes are estimates
   [KIND.motorcycle]: look(2.1, 0.8, 1.15, 0x2b2d31),
@@ -191,7 +192,7 @@ METRO_LINE_COLORS.forEach((c, line) => {
 });
 
 /** Pedestrian kinds: 20 + archetype (peds/archetypes.ts). */
-export const PED_KINDS = 13;
+export const PED_KINDS = 14;
 export function isPedKind(kind: number): boolean {
   return kind >= KIND.ped && kind < KIND.ped + PED_KINDS;
 }

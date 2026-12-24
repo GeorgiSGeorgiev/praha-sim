@@ -23,12 +23,14 @@ export const ARCH = {
   drunk: 11,
   /** Playing in the street (street-life.ts). */
   busker: 12,
+  /** A child of a school class on an outing (school-groups.ts). */
+  pupil: 13,
 } as const;
 /** The archetypes of the hourly mix (MIX rows); the others come by their own rules. */
 const MIXED = 9;
-export const ARCH_COUNT = 13;
+export const ARCH_COUNT = 14;
 
-/** Agent kind of an archetype (kinds.ts: ped kinds 20–32). */
+/** Agent kind of an archetype (kinds.ts: ped kinds 20–33). */
 export function archKind(a: number): number {
   return KIND.ped + a;
 }
@@ -37,7 +39,7 @@ export function archKind(a: number): number {
 export const POSE = { walk: 0, stand: 1, sit: 2, photo: 3 } as const;
 
 /** Walking speed (m/s). */
-export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85, 1.15, 4.6, 1.0, 1.0, 1.25];
+export const SPEED = [1.05, 1.4, 1.45, 1.15, 2.9, 1.0, 1.1, 0.85, 1.15, 4.6, 1.0, 1.0, 1.25, 1.05];
 
 /** Weight of each archetype by hour of day (estimates). */
 const MIX: number[][] = [
@@ -149,6 +151,7 @@ const PULL: number[][] = [
   [0, 0.2, 0.2, 0, 0, 0, 5, 4, 1.5, 0.3],
   [0, 1.5, 0, 0, 0, 0, 1, 0, 4, 0],
   [0, 0.5, 0.3, 0, 0, 0, 0.5, 0, 4, 0],
+  [0, 0, 0, 4, 0, 8, 0, 4, 1, 1],
 ];
 
 export function pull(a: number, kind: number): number {
@@ -182,7 +185,7 @@ export function stayAt(a: number, kind: number, r: number): [pose: number, secon
 }
 
 /** Goal radius (m): how far an archetype heads for its next goal. */
-export const REACH = [350, 450, 400, 300, 700, 300, 300, 200, 350, 900, 400, 400, 400];
+export const REACH = [350, 450, 400, 300, 700, 300, 300, 200, 350, 900, 400, 400, 400, 500];
 
 /** How many goals a person visits before going in somewhere (or out of the window). */
-export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3, 4, 200, 10, 2, 2];
+export const GOALS = [6, 3, 2, 12, 20, 6, 4, 3, 4, 200, 10, 2, 2, 5];

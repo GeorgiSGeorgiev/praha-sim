@@ -50,4 +50,38 @@ describe('violations', () => {
     expect(s.redRuns).toBeGreaterThan(0);
     expect(s.redLightFines).toBeGreaterThan(0);
   });
+
+  it('at night drivers who have been drinking weave in their lane and the police stop them (B14)', () => {
+    const go = (hour: number) => {
+      const w = createWorld(5, { vehicles: 200, peds: 0 }, {}, 2000);
+      const sys = new TrafficSystem();
+      void sys.init(w, 0);
+      sys.setNetwork(grid(), 200);
+      w.window.set({
+        poly: [400, 400, 600, 400, 600, 600, 400, 600],
+        camX: 500,
+        camZ: 500,
+        camY: 400,
+        draw: 600,
+      });
+      w.time = Date.UTC(2026, 11, 2, hour, 0);
+      w.speed = 1;
+      const step = () => {
+        w.tick++;
+        w.dt = 0.1;
+        sys.tick(w, 0.1);
+        w.agents.endTick(FLAG_SOURCE);
+      };
+      step();
+      const R = sys.response!;
+      R.accidents.rate.fill(0);
+      R.violations.setData({ speeding: 0, red_light_run: 0, drink_driving_night: 0.2 }, []);
+      for (let k = 0; k < 6000; k++) step();
+      return { ...R.violations.stats(), ...R.enforcement.stats() } as Record<string, number>;
+    };
+    const night = go(22); // 23:00 in Prague
+    expect(night.drunkDrivers).toBeGreaterThan(3);
+    expect(night.drunkStopped).toBeGreaterThan(0);
+    expect(go(12).drunkDrivers).toBe(0);
+  });
 });

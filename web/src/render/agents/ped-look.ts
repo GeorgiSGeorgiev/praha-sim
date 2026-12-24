@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {
   ACC_BACKPACK,
   ACC_BAGS,
+  ACC_BOX,
   ACC_BRIEFCASE,
   ACC_CAMERA,
   ACC_CAP,
@@ -53,11 +54,12 @@ export const A_MOTO = 40;
 const A_HOMELESS = 10;
 export const A_DRUNK = 11;
 export const A_BUSKER = 12;
+const A_PUPIL = 13;
 
 export function pedLook() {
   return {
     top(a: number): Float32Array {
-      return a === A_TOURIST
+      return a === A_TOURIST || a === A_PUPIL
         ? TOURIST
         : a === A_OFFICE
           ? OFFICE
@@ -103,11 +105,14 @@ export function pedLook() {
         case A_SHOPPER:
           return ACC_BAGS;
         case A_CYCLIST: // helmets: about half of them, and some backpacks (estimates)
+          if (r < 26) return ACC_BOX | ACC_HELMET; // a tenth of them carry food (estimate)
           return (r < 128 ? ACC_HELMET : 0) | (r % 5 < 2 ? ACC_BACKPACK : 0);
         case A_MOTO:
           return ACC_HELMET;
         case A_HOMELESS: // their things in a backpack and a bag; clothes like anybody's
           return ACC_BACKPACK | (r < 110 ? ACC_BAGS : 0);
+        case A_PUPIL:
+          return r < 200 ? ACC_BACKPACK : 0;
         case A_BUSKER:
           return ACC_GUITAR | (r < 90 ? ACC_HAT : 0);
         default:

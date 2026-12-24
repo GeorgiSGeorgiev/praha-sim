@@ -17,6 +17,8 @@ export const ACC_CAP = 128;
 export const ACC_HELMET = 256;
 /** A guitar held before the body, and its open case on the ground. */
 export const ACC_GUITAR = 512;
+/** The square box of a food courier (plain, no name on it). */
+export const ACC_BOX = 1024;
 
 const SKIN = fixed(0xc9977c);
 const HAIR = fixed(0x3a2a20);
@@ -157,6 +159,13 @@ function dressed(b: GeoBuilder, crew: 'fire' | 'works'): void {
 function carried(b: GeoBuilder): void {
   b.set(1, fixed(0x2f5d7c), ACC_BACKPACK, 0);
   b.box(-0.26, -0.11, 0.98, 1.38, -0.15, 0.15);
+  b.set(1, fixed(0x1f9e8f), ACC_BOX, 0);
+  // (without the faces nobody sees: against the back, and below)
+  const c: [number, number, number] = [-0.32, 1.18, 0];
+  b.quad([-0.52, 0.96, -0.22], [-0.52, 0.96, 0.22], [-0.52, 1.4, 0.22], [-0.52, 1.4, -0.22], c);
+  b.quad([-0.52, 1.4, -0.22], [-0.52, 1.4, 0.22], [-0.12, 1.4, 0.22], [-0.12, 1.4, -0.22], c);
+  for (const z of [-0.22, 0.22])
+    b.quad([-0.52, 0.96, z], [-0.12, 0.96, z], [-0.12, 1.4, z], [-0.52, 1.4, z], c);
   b.set(1, BAG_A, ACC_BAGS, 3);
   b.box(-0.08, 0.1, 0.42, 0.74, -0.33, -0.25);
   b.set(1, BAG_B, ACC_BAGS, 4);

@@ -55,6 +55,25 @@ describe('terrain steps', () => {
     expect(heightAt(plain, 17, 24.5)).toBeLessThan(UP - 1);
   });
 
+  it('lights the level ground beside a wall as level ground, without teeth', () => {
+    const g = grid();
+    const tilted = (t: TerrainGrid): number => {
+      const { normal } = terrainMesh(t);
+      let n = 0;
+      for (let v = 0; v < N * N; v++) if (normal[3 * v + 1]! < 0.999) n++;
+      return n;
+    };
+    expect(tilted(g)).toBeGreaterThan(5); // without the wall it is a slope
+    addStepCuts(
+      stepLine([
+        [-25, 24],
+        [75, 26],
+      ]),
+      g,
+    );
+    expect(tilted(g)).toBe(0);
+  });
+
   it('draws the cut cells from their clipped triangles and a wall between the levels', () => {
     const g = grid();
     addStepCuts(

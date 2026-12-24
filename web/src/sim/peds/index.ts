@@ -3,6 +3,7 @@
 // activity spots by archetype and hour, stand, sit or take photos there, and go in at doors (cafés,
 // shops, schools, stops), fading out. The LOD window rules are the traffic ones: spawns are hidden in
 // the buffer, or at doors in view dissolving in; silent removals only where hidden or far outside.
+import { CLASS_STAY_S, SchoolGroups, schoolOuting } from './school-groups';
 import type { FairsFile } from '../../core/fairs';
 import { fetchBinary, fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
@@ -78,6 +79,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.listRev = -1;
     this.P = new Walkers(budget);
     this.waiting = new Waiting(d, L, budget);
+    this.school = new SchoolGroups(budget);
+    this.school.head = this.goalW;
+    this.school.drop = (i) => this.remove(this.w!, i, false);
     this.count = new Int32Array(E);
     this.lastDoor = new Float32Array(E).fill(-1e9);
     this.stamp = new Uint32Array(L.n);
@@ -157,7 +161,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.bikes?.setTime(pp.month, pp.hours, w.weather.cyclists);
       if (!this.life && w.streetLife && this.data)
         this.life = new StreetLife(this.data, this.links, w.streetLife);
-      this.life?.setTime(pp.month, weekday(pp.year, pp.month, pp.day), pp.hours);
+      const wd = weekday(pp.year, pp.month, pp.day);
+      if (this.school) this.school.out = schoolOuting(pp.month, pp.day, wd, pp.hours);
+      this.life?.setTime(pp.month, wd, pp.hours);
     }
     this.t += dt;
     this.w = w;
@@ -189,6 +195,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (P.live > this.room(w) - 8) this.thin(w);
     this.gather.tick(w, this, this.hour);
     this.life?.tick(w, this);
+    this.school?.tick(w, this, this.list, this.listN, this.data!.net.edgeCls, this.spots!.dens);
     this.lap(2, t0);
   }
 
@@ -207,6 +214,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
 
   private choose(w: SimWorld, i: number, l: number): number {
     if (this.P!.arch[i] === ARCH.cyclist && this.bikes) return this.bikes.chooseNext(w, l);
+    if (this.school?.has(i)) return this.school.way(i, l, () => this.spots!.chooseNext(w, this.P!, i, l));
     return this.spots!.chooseNext(w, this.P!, i, l);
   }
 
@@ -383,7 +391,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const [pose, stay] = stayAt(P.arch[i]!, kind, w.rng.next());
     // in the rain, snow or cold fewer stop, and nobody sits down
     const dryness = Math.min(1, w.weather.seating);
-    const sec = pose === POSE.sit && dryness < 0.5 ? 0 : stay * (0.25 + 0.75 * dryness);
+    const sec = this.school?.has(i)
+      ? CLASS_STAY_S
+      : pose === POSE.sit && dryness < 0.5
+        ? 0
+        : stay * (0.25 + 0.75 * dryness);
     // nobody stops to stand in the road (a lane shared with cars, a spot snapped onto it)
     if (sec > 0 && !this.onRoad(w, i)) {
       P.pose[i] = pose;
@@ -412,6 +424,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       wentIndoors: this.closed?.indoors ?? 0,
       evacuees: this.gather.evacuees,
       onlookers: this.gather.onlookers,
+      classes: this.school?.count ?? 0,
       listened: this.life?.listened ?? 0,
       leftEvents: this.gather.left,
       floodCrews: this.gather.crews,

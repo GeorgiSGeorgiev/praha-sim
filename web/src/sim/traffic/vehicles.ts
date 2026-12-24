@@ -35,6 +35,8 @@ export const RULE_SEEN = 1;
 export const RULE_SPEEDER = 2;
 export const RULE_RUNNER = 4;
 export const RULE_RAN = 8;
+/** Driven by somebody who has been drinking (at night). */
+export const RULE_DRUNK = 16;
 
 export class Vehicles {
   readonly cap: number;

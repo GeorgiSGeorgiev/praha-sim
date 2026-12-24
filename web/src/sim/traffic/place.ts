@@ -14,7 +14,7 @@ import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
 import { SWING, SWING_CAR } from './ways';
-import { WHY_BOX, type Vehicles } from './vehicles';
+import { RULE_DRUNK, WHY_BOX, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { isSlowKind, isUnitKind, KIND, KIND_LOOK } from '../kinds';
 
@@ -35,6 +35,8 @@ const OTHER_WAY_S = 50;
 /** A car a tram or bus has run onto drives on out of it; one still inside after this long (s) dissolves. */
 const INSIDE_S = 15;
 const LANE_SHIFT_MPS = 1.6;
+/** How far a driver who has been drinking weaves off the middle of the lane (m), at tick t. */
+const weaveAt = (t: number, i: number): number => 0.3 * Math.sin(0.085 * t + i) + 0.15 * Math.sin(0.031 * t);
 /** A car is inside a transit body that reaches this far (m) into its own (less is a graze: they touch). */
 const INSIDE_M = 0.6;
 /** A parking car starts easing to the kerb this far before its space (m). */
@@ -139,7 +141,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
           : path.laneLat(l, V.lane[i]!, V.s[i]!) +
             (shifted ? V.shift[i]! : 0) +
             (isSlowKind(V.kind[i]!) && c.win.two ? c.win.two.offset(l, V.lane[i]!, c.parking) : 0);
-    const dl = target - V.lat[i]!;
+    // (somebody who has been drinking weaves in their lane)
+    const weave = V.rule[i]! & RULE_DRUNK && !shifted && toSpace === Infinity ? weaveAt(w.tick, i) : 0;
+    const dl = target + weave - V.lat[i]!;
     // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
     // next lane standing still. Easing into a kerb space may creep (parallel parking).

@@ -10,7 +10,7 @@ import type { SimWorld } from '../world';
 import { BAN, type Freight } from './freight';
 import type { NetworkData } from '../data/network';
 import { SCENE_STOP, type Scene, type Scenes } from './scenes';
-import type { Vehicles } from './vehicles';
+import { RULE_DRUNK, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 
 /** Detection delay after a violation starts (s; estimate). */
@@ -36,6 +36,7 @@ export class Enforcement {
   lorries = 0;
   noPermit = 0;
   stopped = 0;
+  drunkStopped = 0;
   fines = 0;
   /** Violation to standing (s), the last few. */
   readonly delays: number[] = [];
@@ -53,8 +54,10 @@ export class Enforcement {
   tick(w: SimWorld, V: Vehicles, win: TrafficWindow, scenes: Scenes, t: number): void {
     const F = win.freight;
     const acc = this.net.access;
-    if (!F || !acc) return;
-    if (w.tick % SCAN_TICKS === 0) this.scan(w, V, F, acc, t);
+    if (w.tick % SCAN_TICKS === 0) {
+      if (F && acc) this.scan(w, V, F, acc, t);
+      this.scanDrunk(w, V, t);
+    }
     for (let k = this.pending.length - 1; k >= 0; k--) {
       const p = this.pending[k]!;
       const i = p.vi;
@@ -62,14 +65,22 @@ export class Enforcement {
       if (p.scene) {
         // pulled over: the stop counts once it stands; the scene ends after the check
         if (alive && V.v[i]! < 0.3 && p.at >= 0) {
-          this.stopped++;
+          if (V.rule[i]! & RULE_DRUNK) this.drunkStopped++;
+          else this.stopped++;
           this.delays.push(t - p.t0);
           if (this.delays.length > 20) this.delays.shift();
           p.at = -1;
         }
         if (!scenes.list.includes(p.scene)) {
           if (p.at < 0) this.fines++;
-          if (alive) V.keep[i] = 0;
+          if (alive) {
+            V.keep[i] = 0;
+            if (V.rule[i]! & RULE_DRUNK) {
+              // the driver goes with the police; somebody sober takes the car on (simplified)
+              V.rule[i] = V.rule[i]! & ~RULE_DRUNK;
+              V.v0f[i] = 1;
+            }
+          }
           this.pending.splice(k, 1);
         }
         continue;
@@ -84,6 +95,17 @@ export class Enforcement {
       const v = V.v[i]!;
       p.scene = scenes.open(w, V, win, SCENE_STOP, [i], t);
       V.hold[i] = Math.min(V.s[i]! + (v * v) / 4 + 2, win.linkLength(V.link[i]!) - 2);
+    }
+  }
+
+  /** Drivers who have been drinking are noticed by their weaving, after the same delay as the lorries. */
+  private scanDrunk(w: SimWorld, V: Vehicles, t: number): void {
+    for (let i = 0; i < V.n; i++) {
+      if (!V.alive[i] || V.keep[i] || !(V.rule[i]! & RULE_DRUNK)) continue;
+      const slot = V.slot[i]!;
+      V.keep[i] = 1;
+      const at = t + DETECT_MIN_S + this.rng.next() * DETECT_SPAN_S;
+      this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at, scene: null });
     }
   }
 
@@ -111,6 +133,7 @@ export class Enforcement {
       violationsPending: this.pending.length,
       lorriesStopped: this.stopped,
       fines: this.fines,
+      drunkStopped: this.drunkStopped,
       lastStopDelayS: d.length ? Math.round(d[d.length - 1]!) : -1,
       maxStopDelayS: d.length ? Math.round(Math.max(...d)) : -1,
     };

@@ -9,7 +9,7 @@ import type { SimWorld } from '../world';
 import { INC_CRASH } from '../incidents';
 import { Impacts, partnerOf, REAR, type Pair } from './impact';
 import { SCENE_CRASH, type Scenes } from './scenes';
-import { RULE_SPEEDER, type Vehicles } from './vehicles';
+import { RULE_DRUNK, RULE_SPEEDER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import type { Links } from './links';
 
@@ -26,9 +26,12 @@ const ASK_S = 60;
  * gives about 2x for 15-30 % over the limit).
  */
 export const SPEED_RISK = 2;
+/** ... and for a drunk driver (enforcement.yaml, drink_driving_night: an assumption). */
+export const DRUNK_RISK = 15;
 /** Risk weight of vehicle i: its speed, times SPEED_RISK if it is speeding. */
 function risk(V: Vehicles, i: number): number {
-  return V.rule[i]! & RULE_SPEEDER ? V.v[i]! * SPEED_RISK : V.v[i]!;
+  const r = V.rule[i]!;
+  return V.v[i]! * (r & RULE_SPEEDER ? SPEED_RISK : 1) * (r & RULE_DRUNK ? DRUNK_RISK : 1);
 }
 export class Accidents {
   /** Per vehicle-km, by road surface: dry, wet, icy. */

@@ -1,7 +1,7 @@
 // Terrain grid -> mesh buffers (tile-local coordinates), plus an exact height sampler for draping.
 // Positions are relative to the tile corner (x, z) and the tile base elevation (y).
 import type { Tile } from '../../data/tile';
-import { cutCellTriangles, cutHeight } from './terrain-steps';
+import { cutCellTriangles, cutHeight, side } from './terrain-steps';
 
 export interface MeshBuffers {
   position: Float32Array;
@@ -56,6 +56,50 @@ export function heightAt(g: TerrainGrid, x: number, z: number): number {
   return h00 + v * (h01 - h00) + u * (h11 - h01);
 }
 
+/** Does the step in the cell (bordered index) part the grid points a and b (tile-local metres)? */
+function parts(
+  g: TerrainGrid,
+  ci: number,
+  cj: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+): boolean {
+  const w = g.n + 1;
+  if (ci < 0 || cj < 0 || ci >= w || cj >= w) return false;
+  const c = cj * w + ci;
+  for (const cut of [g.cut, g.cut2]) {
+    const k = cut ? cut[c]! : -1;
+    if (k >= 0 && side(g, k, ax, az) * side(g, k, bx, bz) < 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Slope of the ground (m/m) at grid point (i, j) along x (di = 1) or z (dj = 1), for the light on it. A neighbour
+ * beyond a retaining wall does not count: the paving on top of a wall is level, not a five-metre slope (it was
+ * shaded in teeth, one dark spike per grid point).
+ */
+export function slope(g: TerrainGrid, i: number, j: number, di: number, dj: number): number {
+  const w = g.n + 2;
+  const h0 = g.h[(j + 1) * w + i + 1]!;
+  let sum = 0;
+  let n = 0;
+  for (const s of [-1, 1]) {
+    const [i1, j1] = [i + s * di, j + s * dj];
+    if (g.cut) {
+      // the two cells that share the edge between the points
+      const [ci, cj] = [Math.min(i, i1) + 1, Math.min(j, j1) + 1];
+      const [ax, az, bx, bz] = [i * g.cell, j * g.cell, i1 * g.cell, j1 * g.cell];
+      if (parts(g, ci, cj, ax, az, bx, bz) || parts(g, ci - dj, cj - di, ax, az, bx, bz)) continue;
+    }
+    sum += (s * (g.h[(j1 + 1) * w + i1 + 1]! - h0)) / g.cell;
+    n++;
+  }
+  return n ? sum / n : 0;
+}
+
 /** n×n grid mesh with border-aware normals and skirts (depth = one cell) to hide LOD cracks. */
 export function terrainMesh(g: TerrainGrid): MeshBuffers {
   const { n, cell, h } = g;
@@ -87,8 +131,8 @@ export function terrainMesh(g: TerrainGrid): MeshBuffers {
     v++;
   };
   const nrm = (i: number, j: number): [number, number, number] => {
-    const dx = (at(i + 1, j) - at(i - 1, j)) / (2 * cell);
-    const dz = (at(i, j + 1) - at(i, j - 1)) / (2 * cell);
+    const dx = slope(g, i, j, 1, 0);
+    const dz = slope(g, i, j, 0, 1);
     const l = Math.hypot(dx, 1, dz);
     return [-dx / l, 1 / l, -dz / l];
   };

@@ -9,6 +9,7 @@ import type { CrossingSignals } from './crossing-signals';
 import type { PedSpots } from './spots';
 import type { Cyclists } from './cyclists';
 import type { FairCrowds } from './fair-crowds';
+import type { SchoolGroups } from './school-groups';
 import type { StreetLife } from './street-life';
 import { ARCH } from './archetypes';
 
@@ -45,6 +46,8 @@ export abstract class PedState {
   fairs: FairCrowds | null = null;
   /** Buskers, late drinkers, people without a home (street-life.ts; null until streetLife.json is loaded). */
   life: StreetLife | null = null;
+  /** School classes on an outing (school-groups.ts). */
+  school: SchoolGroups | null = null;
   /** People per edge now (both directions). */
   protected count = new Int32Array(0);
   protected lastDoor = new Float32Array(0);
@@ -98,18 +101,21 @@ export abstract class PedState {
     const a = this.P!.arch[i];
     if (a === ARCH.cyclist && this.bikes) this.bikes.count[l >> 1]! += on;
     else if (a === ARCH.homeless && this.life) this.life.count[l >> 1]! += on;
-    else this.count[l >> 1]! += on;
+    else if (a !== ARCH.pupil) this.count[l >> 1]! += on;
   }
 
   protected remove(w: SimWorld, i: number, fade: boolean): void {
     const P = this.P!;
     this.tally(i, P.link[i]!, -1);
     this.waiting!.free(i);
+    this.school?.left(i);
     w.agents.despawn(P.slot[i]!, fade);
     P.remove(i);
   }
 
   nextGoal(w: SimWorld, i: number): void {
-    this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
+    const pick = (): void => this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
+    if (this.school?.has(i)) this.school.goal(this.P!, i, pick);
+    else this.spots!.nextGoal(w, this.P!, i, this.list, this.listN);
   }
 }

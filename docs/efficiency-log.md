@@ -886,3 +886,14 @@ Track whether that actually happens.
 - Helped: one `pp.py` command per new data file (seconds instead of an 11 minute pack); old and new build side by side to tell a slow CI runner from slow code.
 - Hurt / missing: e2e limits that measure the runner's speed (skipped frames) instead of what was compared.
 - Setup change proposed: none
+### 2026-12-24 — polish round after M7 — 38 points of the user
+- Outcome: done, table of points and misses in `docs/POLISH_REPORT.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: n/a (not measured)
+- Files read (approx.): n/a; large reads avoided via: `pp.py ground`, `steps-near`, `landmarks`, `animals`
+- Rework:
+  - Levelling footpaths lifted tunnel cuttings and made some streets less even; only the data tests showed it. Ground shaped by another rule now stays, and corners that make a street worse go back.
+  - Short ramps were cut off where the jump ended and hung up to 10 m in the air. They now go on until they meet the ground.
+- Helped: a saved snapshot of the ground step (90 s per variant instead of a 12 minute pack); each landmark drawn alone from any side.
+- Hurt / missing: the pipeline's estimate of the drawn ground differed from the renderer until late in the round.
+- Setup change proposed: none

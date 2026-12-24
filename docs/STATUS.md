@@ -2,7 +2,12 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: M7 environment, done (2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
+## Current: polish round after M7 (38 points of the user), done 2026-12-24
+Table of points with places, changed buildings and misses: `docs/POLISH_REPORT.md`; the points themselves: `docs/polish-todo.md`.
+- Ground beside walls: `pack/path_level.py`, `path_corners.py`, `drawn_ground.py` (reads the ground as the renderer draws it).
+- 14 landmarks after photos (`landmark-holes.test.ts`, `landmark-floating.test.ts`), doors `pack/house_doors.py`, animals `core/animals`.
+
+## M7 environment (done 2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
 Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
 - Weather `core/weather*.ts`, `render/weather-*.ts`; fairs and Christmas `core/fairs.ts`, `render/fairs/`; boats and birds `core/{boats,birds}.ts`.
 - Air and noise lenses; sound `web/src/audio/` (all synthesised); rides `ui/ride.ts`; aircraft `core/aviation.ts`.
@@ -15,7 +20,7 @@ Finish test met: weather and season change what people and traffic do (`weather-
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
-1. The user listens to the sounds and checks the buildings listed in `docs/M7_REPORT.md`.
+1. The user listens to the sounds and checks the buildings listed in `docs/POLISH_REPORT.md`.
 2. M8 — Citizens and constructions (ARCHITECTURE §11), plan first.
 3. Look score: ground floors, window grids, grey blocks (`docs/visual-benchmark.md`, last row). Points marked `[-]` in `docs/m7-todo.md`.
 

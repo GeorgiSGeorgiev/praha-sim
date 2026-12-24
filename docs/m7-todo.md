@@ -49,7 +49,8 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
 - [-] B2. Tunnel mouths: 9 of 41 keep a small piece of ground at a corner (two walls share one 5 m grid cell).
   **Not worked on:** still 9 of 41.
 - [-] B3. Footpaths with a visible jump over 1 m: 209 places.
-  **Not worked on:** still 209 places.
+  **Polish round, 2026-12-24:** 91 places left (counted as a data check does it, without the ground under the new short ramps).
+  The worst are at tunnel mouths and along wall tops.
 - [x] B4. Small teeth in the paving along the terrace wall at (942, 869), and on wall tops in general (test limit now 6.6 %).
   **Done:** the light on level ground no longer reckons with ground beyond a retaining wall, at every wall in the city. A faint stair edge in the
   colour of the asphalt is left.

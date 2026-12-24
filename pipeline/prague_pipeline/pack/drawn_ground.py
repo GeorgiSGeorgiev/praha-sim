@@ -22,15 +22,19 @@ from .terrain_tiles import LOD_CELL
 class DrawnGround:
     """Bordered LOD 0 height grids per tile (terrain_tiles.tile_terrain), sampled bilinearly; in a
     cell a terrain step crosses, the corners beyond the step take the mean of the point's own side,
-    like the renderer's cut cells (render/worker/terrain-steps.ts: each side keeps its corners). A cell
-    two steps cross is cut by the first one listed, as the renderer does. `steps`: one list for every tile,
-    or a dict of lists per tile (the packed tiles each carry their own clipped copies)."""
+    like the renderer's cut cells (render/worker/terrain-steps.ts: each side keeps its corners). As there,
+    a step cuts a cell along the straight chord from where it enters to where it leaves, and a cell has at
+    most two chords (the sides were once told by the step's direction at the nearest point: where a wall
+    jogs round a grid corner that put points on the wrong side, and ramps were built over bumps that nobody
+    could see). `steps`: one list for every tile, or a dict of lists per tile (the packed tiles each carry
+    their own clipped copies)."""
 
     def __init__(self, grids: dict[tuple[int, int], tuple[np.ndarray, int]], steps=None, cell: float = 0.0):
         self.grids = grids
         self.cell = cell or LOD_CELL[0]
         per_tile = steps if isinstance(steps, dict) else {None: steps if steps is not None else []}
         self.trees: dict = {}
+        self.chords: dict = {}
         for key, lines in per_tile.items():
             geoms = np.asarray(lines, dtype=object)
             if len(geoms):
@@ -56,42 +60,79 @@ class DrawnGround:
             c = np.stack([g[j0, i0], g[j0, i0 + 1], g[j0 + 1, i0], g[j0 + 1, i0 + 1]], axis=1)
             steps = self.trees.get(key, self.trees.get(None))
             if steps is not None:
-                x0 = key[0] * TILE_SIZE + (i0 - 1) * self.cell
-                z0 = key[1] * TILE_SIZE + (j0 - 1) * self.cell
-                self._cut(c, x[m], z[m], x0, z0, *steps)
+                if key not in self.chords:
+                    self.chords[key] = _chords(key, n, self.cell, *steps)
+                self._cut(c, u, v, *(q[j0, i0] for q in self.chords[key][0]), self.chords[key][1])
             w = np.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], axis=1)
             out[m] = (c * w).sum(axis=1)
         return out
 
-    def _cut(self, c, x, z, x0, z0, steps: np.ndarray, tree: shapely.STRtree) -> None:
-        """Corner heights `c` (n, 4) of the points' cells, in place: beyond a step crossing the cell,
-        the mean of the corners on the point's side."""
-        cells = shapely.box(x0, z0, x0 + self.cell, z0 + self.cell)
-        pi, si = tree.query(cells, predicate="crosses")
-        if not len(pi):
+    @staticmethod
+    def _cut(c, u, v, k1: np.ndarray, k2: np.ndarray, chords: np.ndarray) -> None:
+        """Corner heights `c` (n, 4) of the points' cells, in place: beyond the chords `k1`, `k2` (-1: none)
+        of the cell, the mean of the corners on the point's side. `u, v`: the points in their cells (0..1)."""
+        at = np.flatnonzero(k1 >= 0)
+        if not len(at):
             return
-        o = np.lexsort((si, pi))  # the first step listed in the tile keeps a cell two steps cross
-        pi, si = pi[o], si[o]
-        pi, first = np.unique(pi, return_index=True)
-        si = si[first]
-        geoms = steps[si]
-        pts = shapely.points(x[pi], z[pi])
-        s = shapely.line_locate_point(geoms, pts)
-        a = shapely.line_interpolate_point(geoms, np.maximum(s - 0.5, 0.0))
-        b = shapely.line_interpolate_point(geoms, s + 0.5)
-        ax, az, bx, bz = shapely.get_x(a), shapely.get_y(a), shapely.get_x(b), shapely.get_y(b)
-
-        dx, dz = (bx - ax)[:, None], (bz - az)[:, None]
-        own = np.sign(dx[:, 0] * (z[pi] - az) - dz[:, 0] * (x[pi] - ax))
-        cx = np.stack([x0[pi], x0[pi] + self.cell, x0[pi], x0[pi] + self.cell], axis=1)
-        cz = np.stack([z0[pi], z0[pi], z0[pi] + self.cell, z0[pi] + self.cell], axis=1)
-        sc = np.sign(dx * (cz - az[:, None]) - dz * (cx - ax[:, None]))
-        same = (sc == own[:, None]) | (sc == 0)
-        ok = same.any(axis=1) & ~same.all(axis=1) & (own != 0)
-        cc = c[pi[ok]]
-        sm = same[ok]
+        one = _same_side(chords[k1[at]], u[at], v[at])
+        two = one & np.where((k2[at] >= 0)[:, None], _same_side(chords[k2[at]], u[at], v[at]), True)
+        sm = np.where(two.any(axis=1)[:, None], two, one)
+        ok = sm.any(axis=1) & ~sm.all(axis=1)
+        at, sm = at[ok], sm[ok]
+        cc = c[at]
         mean = (cc * sm).sum(axis=1) / sm.sum(axis=1)
-        c[pi[ok]] = np.where(sm, cc, mean[:, None])
+        c[at] = np.where(sm, cc, mean[:, None])
+
+
+CORNERS = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+
+
+def _same_side(chord: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """(n, 4): is the cell's corner on the same side of its chord (ax, az, bx, bz) as the point (u, v)?"""
+    ax, az, bx, bz = chord.T
+    own = np.sign((bx - ax) * (v - az) - (bz - az) * (u - ax))
+    dx, dz = (bx - ax)[:, None], (bz - az)[:, None]
+    of = np.sign(dx * (CORNERS[:, 1] - az[:, None]) - dz * (CORNERS[:, 0] - ax[:, None]))
+    return (of == own[:, None]) | (of == 0) | (own == 0)[:, None]
+
+
+def _chords(key: tuple[int, int], n: int, cell: float, geoms: np.ndarray, tree: shapely.STRtree):
+    """The chords of a tile's cells as the renderer records them (terrain-steps.ts `record`): two index
+    grids (row, column of the bordered grid; -1 none) and the chords in cell units."""
+    slots = np.full((2, n + 1, n + 1), -1, dtype=np.int64)
+    x0, z0 = key[0] * TILE_SIZE - cell, key[1] * TILE_SIZE - cell
+    j, i = (q.ravel() for q in np.mgrid[0 : n + 1, 0 : n + 1])
+    ox, oz = x0 + i * cell, z0 + j * cell
+    boxes = shapely.box(ox, oz, ox + cell, oz + cell)
+    b, k = tree.query(boxes, predicate="intersects")
+    o = np.lexsort((k, b))
+    b, k = b[o], k[o]
+    parts, of = shapely.get_parts(shapely.intersection(geoms[k], boxes[b]), return_index=True)
+    line = shapely.get_type_id(parts) == 1
+    parts, of = parts[line], of[line]
+    ends = np.stack([shapely.get_coordinates(shapely.get_point(parts, e)) for e in (0, -1)], axis=1)
+    s = np.stack(
+        [shapely.line_locate_point(geoms[k[of]], shapely.points(ends[:, e])) for e in (0, 1)], axis=1
+    )
+    back = s[:, 0] > s[:, 1]
+    ends[back], s[back] = ends[back][:, ::-1], s[back][:, ::-1]
+    uv = (ends - np.stack([ox[b[of]], oz[b[of]]], axis=1)[:, None, :]) / cell
+    edge = np.concatenate([np.abs(uv), np.abs(uv - 1)], axis=2) < 1e-6  # west, north, east, south
+    whole = edge.any(axis=2).all(axis=1)  # a step that starts or ends inside a cell does not cut it
+    chords: list[np.ndarray] = []
+    for p in np.split(np.arange(len(of)), np.flatnonzero(np.diff(of)) + 1) if len(of) else []:
+        p = p[whole[p]]
+        if not len(p):
+            continue
+        a, z = p[np.argmin(s[p, 0])], p[np.argmax(s[p, 1])]
+        if (edge[a, 0] & edge[z, 1]).any():
+            continue  # in and out through one side: it only bulges into the cell
+        row, col = j[b[of[a]]], i[b[of[a]]]
+        free = np.flatnonzero(slots[:, row, col] < 0)
+        if len(free):
+            slots[free[0], row, col] = len(chords)
+            chords.append(np.r_[uv[a, 0], uv[z, 1]])
+    return slots, np.array(chords).reshape(-1, 4)
 
 
 def settle(b: pd.DataFrame, ground: DrawnGround, skirt: float) -> dict:

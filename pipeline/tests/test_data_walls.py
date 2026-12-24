@@ -24,7 +24,7 @@ from test_data_ground import _ground, _lines
 
 from prague_pipeline.areas import DATA_BUILD, TILE_SIZE
 from prague_pipeline.pack import steps
-from prague_pipeline.pack.lines import FLAG_BRIDGE, FLAG_HEIGHTS, FLAG_UNDERPASS
+from prague_pipeline.pack.lines import FLAG_BRIDGE, FLAG_DRIVABLE, FLAG_HEIGHTS, FLAG_UNDERPASS
 
 pytestmark = pytest.mark.data
 params = area_params("14_pack")
@@ -53,7 +53,7 @@ BREAK_M = 0.8
 # height within which lines are joined (tried 0.8, 1.0 and 1.3 m)
 ALLOWED_GAP = 0.041
 ALLOWED_TENTS = 0.02  # share of the cells beside walls
-ALLOWED_BREAKS = 0.0008  # share of line samples
+ALLOWED_BREAKS = 0.00045  # share of line samples (pilot 0.00037)
 ALLOWED_SPLITS = 18  # walls that stop and go on with nothing crossing between (pilot 16, CI's cached data 17)
 DIR_M = 4.0  # an end's heading over this length
 SPLIT_COS = 0.8  # (steps.JOIN_COS) the next piece heads on along the gap
@@ -312,6 +312,18 @@ def test_ground_roads_and_paths_do_not_break(area):
             for k in np.flatnonzero(ok & (jump > BREAK_M)):
                 breaks.append((float(jump[k]), *p[k + 1]))
     assert n > 0
+    from test_data_finish import _tile_lines  # (that module imports this one)
+
+    # where a short ramp carries the path over the jump (pack/path_level.py) the ground under it is not seen
+    ramps = [
+        shapely.LineString(xz)
+        for _k, kind, _c, flags, _w, xz, h in _tile_lines(g, (0,))
+        if h is not None and flags & FLAG_BRIDGE and not flags & FLAG_DRIVABLE and len(xz) >= 2
+    ]
+    if ramps and breaks:
+        at = shapely.points([b[1:] for b in breaks])
+        over = set(shapely.STRtree(ramps).query(at, predicate="dwithin", distance=1.0)[0].tolist())
+        breaks = [b for k, b in enumerate(breaks) if k not in over]
     assert len(breaks) <= ALLOWED_BREAKS * n, _report(
         breaks, f"{len(breaks)} of {n} 1 m steps along ground roads and paths jump over {BREAK_M} m"
     )

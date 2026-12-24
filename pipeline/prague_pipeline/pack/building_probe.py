@@ -17,7 +17,7 @@ from ..io import read_layer
 from .frame import to_scene
 
 
-def near(ctx: Context, point: str, radius: float = 10.0, min_h: float = 0.0) -> int:
+def near(ctx: Context, point: str, radius: float = 10.0, min_h: float = 0.0, walls: bool = False) -> int:
     x, z = (float(v) for v in point.split(","))
     disc = shapely.Point(x, z).buffer(radius)
     gpkg = ctx.paths.build("03_buildings") / "buildings.gpkg"
@@ -34,6 +34,9 @@ def near(ctx: Context, point: str, radius: float = 10.0, min_h: float = 0.0) -> 
             f"building {r['building_id']}: base {r['base_elev']:.1f}, eave +{r['eave_h']:.1f}, "
             f"ridge +{r['ridge_h']:.1f}, footprint {shapely.area(fp[i]):.0f} m²"
         )
+        if walls:
+            _print_walls(fp[i], polys[owner == r["building_id"]], float(r["base_elev"]))
+            continue
         rows = []
         for k in np.flatnonzero(owner == r["building_id"]):
             if not shapely.intersects(polys[k], disc):
@@ -48,6 +51,28 @@ def near(ctx: Context, point: str, radius: float = 10.0, min_h: float = 0.0) -> 
             print(f"    +{low:5.1f}..{top:5.1f}  {a:7.1f} m²  at {cx:8.1f} {cz:8.1f}  {w:4.1f} x {d:4.1f}")
     print(f"[pp] {len(hit)} buildings within {radius:.0f} m of ({x:.1f}, {z:.1f})")
     return 0
+
+
+def _print_walls(fp, faces: np.ndarray, base: float) -> None:
+    """The outline's walls as seen from outside, left to right: ends, length, facing, the roof over them
+    (lowest, middle, highest) and the ends as lat, lon for data/curated/landmark_models*.yaml."""
+    from pyproj import Transformer
+
+    from ..areas import LOCAL_PROJ
+    from ..landmarks import fronts as fr
+
+    ll = Transformer.from_crs(LOCAL_PROJ, "EPSG:4326", always_xy=True)
+    for a, b, n in fr._walls(fp, 1.5, True):
+        length = float(np.hypot(*(b - a)))
+        s = np.arange(0.4, length, 1.0) / length
+        y = [fr._roof_at(faces, *(a + (b - a) * t - n * fr.INSIDE_M)) for t in s]
+        h = np.array([v - base for v in y if v is not None])
+        az = np.degrees(np.arctan2(n[0], -n[1])) % 360
+        tops = "/".join(f"{np.percentile(h, q):.1f}" for q in (5, 50, 95)) if len(h) else "-"
+        ends = [ll.transform(float(p[0]), float(-p[1])) for p in (a, b)]
+        line = f"    {length:5.1f} m facing {az:3.0f}  top {tops:15}"
+        line += f"  {a[0]:.1f},{a[1]:.1f} -> {b[0]:.1f},{b[1]:.1f}"
+        print(line, *(f"{{ lat: {lat:.6f}, lon: {lon:.6f} }}" for lon, lat in ends))
 
 
 def landmarks_report(ctx: Context, out: Path | None = None) -> int:

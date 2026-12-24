@@ -18,6 +18,7 @@ import shapely
 from ..era.build import load_curated
 from ..io import read_layer
 from ..terrain import Grid, load_dem
+from . import fair_walk, solids
 from .frame import krovak_to_scene, wgs84_to_scene
 from .terrain_tiles import sample_dem
 
@@ -32,6 +33,7 @@ STALL_W, STALL_D, COUNTER_M = 2.8, 2.2, 1.9  # frontage, depth, the customers be
 PITCH_M, AISLE_M, BLOCK = 3.3, 6.0, 6  # stall to stall, between the rows, stalls between two gaps
 LEVEL_M, SLOPE_M = 3.0, 0.45  # off the centre's level; across one stall
 TABLE_M = 2.6
+SCATTER_M = 110.0
 STAND_M, STAND_MAX = 1.5, 700  # people at a party: apart, at most drawn
 GARLAND_EVERY_M = {"bulbs": 11.0, "canopy": 8.0, "motif": 26.0}
 GARLAND_FORMS = ("bulbs", "canopy", "motif")
@@ -62,7 +64,9 @@ class Ground:
         self.monuments = _monuments()
         self.dem: Grid = dem
         self.names: list[str] = []
+        self.solids = np.empty((0, 7))  # walls and parapets (pack/solids.py)
         self.named: np.ndarray = np.empty(0, dtype=object)
+        self.top: np.ndarray = np.full(len(houses), np.nan)  # the highest point of each house (m Bpv)
 
     def free(self, x: float, z: float, reach: float = REACH_M, paved: bool = False):
         """The free ground round a point (a polygon); `paved`: no lawns and beds."""
@@ -258,6 +262,8 @@ def _one(g: Ground, rec: dict, f: dict, plans: dict) -> tuple[dict | None, dict]
     out = {"id": rec["id"], "kind": f["kind"], "name": rec["name"], "x": round(x, 1), "z": round(z, 1)}
     out |= {k: f[k] for k in SCHEDULE if k in f}
     out["crowd"] = f.get("crowd", 0)
+    if f.get("harvest"):
+        out["harvest"] = f["harvest"]
     keep, note = [], {}
     if f.get("tree"):
         at = f.get("tree_at")
@@ -269,7 +275,7 @@ def _one(g: Ground, rec: dict, f: dict, plans: dict) -> tuple[dict | None, dict]
                 keep.append(shapely.Point(p).buffer(r + 2.0))
                 note["tree_moved_m"] = round(float(np.hypot(p[0] - tx, p[1] - tz)), 1)
                 break
-    for key, r, n in (("tops", 13.0, f.get("tops", 0)), ("stage", 5.0, int(bool(f.get("stage"))))):
+    for key, r, n in (("tops", 13.0, f.get("tops", 0)), ("stage", 5.0, int(f.get("stage") or 0))):
         got = []
         for _ in range(n):
             p = spot(g, x, z, r, shapely.union_all(keep) if keep else None)
@@ -280,16 +286,21 @@ def _one(g: Ground, rec: dict, f: dict, plans: dict) -> tuple[dict | None, dict]
         if n:
             out[key] = got
     asked = int(f.get("stalls", 0))
+    here = (round(x, -1), round(z, -1))
+    if f["kind"] == "carp" and here in plans:
+        keep.append(plans[here])  # a stand beside the market that is there already
     rest = shapely.union_all(keep) if keep else None
     p = plan(g, x, z, asked, rest, f["kind"] in PAVED)
-    if len(p) < 0.6 * asked:
-        p = plan(g, x, z, asked, rest)
+    # held on paving; on the lawns too where paving is short, or lies scattered in the streets around
+    if len(p) < 0.6 * asked or (f["kind"] == "market" and _reach(p, x, z) > SCATTER_M):
+        q = plan(g, x, z, asked, rest)
+        if len(p) < 0.6 * asked or (len(q) >= 0.9 * len(p) and _reach(q, x, z) < 0.7 * _reach(p, x, z)):
+            p = q
     if len(p):
         out["stalls"] = [round(float(v), 2) for v in p.reshape(-1)]
         keep.append(
             shapely.union_all(_boxes(p[:, :2], p[:, 2], STALL_W + 0.6, STALL_D / 2, STALL_D / 2 + 1.5))
         )
-    here = (round(x, -1), round(z, -1))
     if keep:
         plans[here] = shapely.union_all([*keep, *([plans[here]] if here in plans else [])])
     if f["kind"] == "party":
@@ -300,6 +311,10 @@ def _one(g: Ground, rec: dict, f: dict, plans: dict) -> tuple[dict | None, dict]
     if len(p):
         note["reach_m"] = round(float(np.hypot(p[:, 0] - x, p[:, 1] - z).max()))
     return out, note
+
+
+def _reach(p: np.ndarray, x: float, z: float) -> float:
+    return float(np.hypot(p[:, 0] - x, p[:, 1] - z).max()) if len(p) else 0.0
 
 
 def _tables(g: Ground, x: float, z: float, count: int, taken) -> list[float]:
@@ -347,6 +362,10 @@ def build(g: Ground) -> tuple[bytes, dict]:
                 out.append(row)
         if rec.get("garlands"):
             lights, counts["garlands"] = garlands(g, rec["garlands"])
+    for f in out:
+        walk = fair_walk.grid(g, f, out)
+        if walk is not None:
+            f["walk"] = walk
     doc = {"version": VERSION, "fairs": out, "garlands": lights}
     return json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode(), counts
 
@@ -358,8 +377,8 @@ def _green(ctx, u) -> np.ndarray:
     return shapely.make_valid(_scene(np.concatenate([city, o.geometry[o["kind"] == "grass"].to_numpy()])))
 
 
-def load(ctx) -> Ground:
-    """The ground from the built layers."""
+def load(ctx, solid: bytes | None = None) -> Ground:
+    """The ground from the built layers; `solid`: solids.json (the packed one if not given)."""
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings")
     b = b[~(b.geometry.is_empty | b.geometry.isna())]
     w = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
@@ -388,6 +407,12 @@ def load(ctx) -> Ground:
     )
     g.names = w["name"].fillna("").astype(str).tolist()
     g.named = ways
+    g.top = (b["base_elev"] + b["ridge_h"].fillna(b["eave_h"])).to_numpy(dtype=float)
+    packed = ctx.paths.build("14_pack") / "solids.json"
+    if solid is None and packed.exists():
+        solid = packed.read_bytes()
+    if solid:
+        g.solids = solids.segments(json.loads(solid))
     return g
 
 

@@ -68,6 +68,7 @@ class PackedLines:
     gates_doc: dict
     notable_rows: dict[str, list[int]]
     dem_at: Callable[[float, float], float]
+    parapets: list  # (class, xz, height) along the decks' outer edges
 
 
 @dataclass
@@ -256,4 +257,6 @@ def build(ctx: Context, rep: StageReport, out, dem, prep, era: pd.DataFrame, wb,
         "count": len(slab_list),
         "x_z_verts": [[round(float(c)) for c in r.mean(axis=0)] + [len(r)] for _, r, _ in slab_list][:30],
     }
-    return PackedLines(ways, lines, profiles, bh, th, step_list, per_lod, gates_doc, notable_rows, dem_at)
+    return PackedLines(
+        ways, lines, profiles, bh, th, step_list, per_lod, gates_doc, notable_rows, dem_at, outline.runs
+    )

@@ -10,7 +10,7 @@ from ..boundaries import layer as boundary_layer
 from ..context import Context
 from ..era.build import load_curated
 from ..io import read_layer
-from . import garages, signal_walls
+from . import garages, lane_level, signal_walls
 from . import sim_heights as sh
 from . import truck_zones as tz
 from . import under as un
@@ -302,6 +302,10 @@ def build(
         high_v += int((vfs[k] & sh.V_HIGH).astype(bool).sum())
     for k in np.flatnonzero(by_wall.any(axis=1)):
         vfs[k] = vfs[k] | np.uint8(V_WALL_RIGHT * by_wall[k, 0] + V_WALL_LEFT * by_wall[k, 1])
+    levelled = {}
+    if ground is not None:
+        n_lanes = edges[["lanes_fwd", "lanes_bwd"]].fillna(1).to_numpy(dtype=int).clip(0, 8).sum(axis=1)
+        levelled = lane_level.level(out_polys, ys, vfs, n_lanes, tunnel, ground)
     nv = np.array([len(p) for p in out_polys])
     vert_start = np.concatenate([[0], np.cumsum(nv)]).astype(np.uint32)
     xz = np.vstack(out_polys)
@@ -393,6 +397,7 @@ def build(
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "walls_by_signals": len(by_signals),
+        "lanes_over_an_edge": levelled,
         "bytes_network": len(blob),
     }
     geoms = np.empty(len(out_polys), dtype=object)

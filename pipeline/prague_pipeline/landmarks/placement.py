@@ -49,7 +49,16 @@ BESIDE_M = 3.0  # pointed IPR roofs this near a tower's plan are listed when not
 TOWER_TYPES = {"tower", "lattice", "tv-tower", "dancing-house"}
 PLAN_SIDES = {"square": 4, "rect": 4, "hexagon": 6, "octagon": 8, "circle": 0}  # 0 = round
 RECT_TYPES = {"hall", "shed"}  # rectangular parts standing on the ground, hiding what is inside
-FREE_TYPES = {"facade", "portico", "statue", "parapet", "fronts", "crest", "body"}  # never hide or clip
+FREE_TYPES = {
+    "facade",
+    "portico",
+    "statue",
+    "parapet",
+    "fronts",
+    "crest",
+    "body",
+    "dormers",
+}  # never hide or clip
 
 Ground = Callable[[float, float], float]
 
@@ -414,7 +423,7 @@ def build(
                         got = towerfit.fit(p, *roof_faces, close, low, rec.get("keep_heights") is not True)
                 if got is not None:
                     tower_fits.append([rec["id"], p.get("name"), *got])
-                else:
+                elif not p.get("fixed"):
                     _snap_to_ipr(p, roof_faces, tree, base_abs, rec["id"], snapped)
                 extra = p["_clip_extra"]
             p.pop("measured", None)
@@ -533,7 +542,7 @@ def build(
             # where a tower model stands on the building: its plan and where it starts (None: the ground)
             feet = []
             for q, _r, own, rest in hosts:
-                foot = None if own or not rest else float(b["eave_abs"].iat[rest[0]])
+                foot = None if own or not rest or q.get("fixed") else float(b["eave_abs"].iat[rest[0]])
                 if foot is not None and q.get("bodyTop") is not None:
                     foot = min(foot, float(base_abs[rest[0]]) + max(float(q["bodyTop"]) - 3.0, 0.0))
                 feet.append((_plan_poly(q, 0.8), foot))

@@ -105,7 +105,7 @@ def _cmd_ground(args: argparse.Namespace) -> int:
 def _cmd_faces_near(args: argparse.Namespace) -> int:
     from .pack.building_probe import near
 
-    return near(_ctx(args), args.point, args.radius, args.min_h)
+    return near(_ctx(args), args.point, args.radius, args.min_h, args.walls)
 
 
 def _cmd_landmarks(args: argparse.Namespace) -> int:
@@ -138,6 +138,12 @@ def _cmd_fairs(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.out)
 
 
+def _cmd_animals(args: argparse.Namespace) -> int:
+    from .content.animals import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_course(args: argparse.Namespace) -> int:
     from .pack.sim_events import report_course
 
@@ -162,10 +168,11 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         idx_path = WEB_DATA / "index.json"
         idx = json.loads(idx_path.read_text(encoding="utf-8"))
         idx["globals"]["content"] = content.name
-        greens = content.with_name("greens.json")
-        if greens.exists():
-            shutil.copy2(greens, WEB_DATA / greens.name)
-            idx["globals"]["greens"] = greens.name
+        for extra in ("greens", "animals"):
+            src_file = content.with_name(f"{extra}.json")
+            if src_file.exists():
+                shutil.copy2(src_file, WEB_DATA / src_file.name)
+                idx["globals"][extra] = src_file.name
         idx_path.write_text(
             json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -295,6 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     fn.add_argument("--area", choices=areas, default="pilot")
     fn.add_argument("--radius", type=float, default=10.0)
     fn.add_argument("--min-h", type=float, default=0.0, help="only faces reaching this height above the base")
+    fn.add_argument("--walls", action="store_true", help="the outline's walls instead of the roof faces")
     fn.set_defaults(func=_cmd_faces_near)
 
     lm = sub.add_parser("landmarks", help="landmark models against the IPR model: turrets, doubled tops")
@@ -321,6 +329,10 @@ def main(argv: list[str] | None = None) -> int:
     fa.add_argument("--area", choices=areas, default="pilot")
     fa.add_argument("--out", type=Path, help="write fairs.json here")
     fa.set_defaults(func=_cmd_fairs)
+    an = sub.add_parser("animals", help="free places of the pigeons, squirrels and coypu")
+    an.add_argument("--area", choices=areas, default="pilot")
+    an.add_argument("--out", type=Path, help="write animals.json here")
+    an.set_defaults(func=_cmd_animals)
     bo = sub.add_parser("boats", help="the boats' ways on the river, their berths, locks and weirs")
     bo.add_argument("--area", choices=areas, default="pilot")
     bo.add_argument("--out", type=Path, help="write boats.json here")

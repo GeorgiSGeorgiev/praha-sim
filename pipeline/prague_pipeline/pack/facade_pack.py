@@ -150,9 +150,12 @@ def _seg_dist(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.hypot(*(a + ab * t[:, None] - p).T)
 
 
-def edge_section(extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: float) -> np.ndarray:
+def edge_section(
+    extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: float, doors=None, final: bool = False
+) -> np.ndarray:
     """EDGE_BYTES per packed footprint vertex (the edge from it to the next vertex of its ring):
-    [role | corner << 3, bays, ground-floor id (street edges only), entrance bay + 1 (0 = none)]."""
+    [role | corner << 3, bays, ground-floor id (street edges only), entrance bay + 1 (0 = none)].
+    `doors` (house_doors.HouseDoors) knows the mapped entrances; `final` settles them (LOD 0)."""
     tab = extra["fp_tab"]
     xz = tab.xz.astype(float) / 32.0 + np.array([ox, oz])
     out = np.zeros((len(xz), EDGE_BYTES), dtype=np.uint8)
@@ -164,6 +167,7 @@ def edge_section(extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: 
         sl = look.of(bid)
         bay_w = float(look.bay_w.get(bid, 3.0) or 3.0)
         best_len, best_v = 0.0, -1
+        walls: list = []
         for _ in range(nr):
             s, n = ring_start[ring], ring_verts[ring]
             a = xz[s : s + n]
@@ -178,17 +182,24 @@ def edge_section(extra: dict, ids: np.ndarray, look: EdgeLookup, ox: float, oz: 
                     bays = max(1, round(length / bay_w)) if role in (1, 2, 3) and length >= 0.6 * bay_w else 0
                     out[s + k, 0] = role | (int(look.corner[j]) << 3)
                     out[s + k, 1] = min(bays, 255)
+                    walls.append((s + k, a[k], b[k], min(bays, 255), role == 1))
                     if role == 1:
                         out[s + k, 2] = int(look.gf.get(bid, 0) or 0)
                         if length > best_len and bays:
                             best_len, best_v = length, s + k
             ring += 1
-        if best_v >= 0:
+        mapped = doors.give(walls, final) if doors is not None else None
+        if mapped is not None:
+            out[mapped[0], 3] = mapped[1] + 1
+        elif best_v >= 0:
             # every building has a street door on its longest street front: the centre bay for a
-            # carriage portal, a seeded bay otherwise (estimate; real entrances are not in the data)
+            # carriage portal, a seeded bay otherwise (estimate: no entrance is mapped on it)
             nb = int(out[best_v, 1])
             if bool(look.portal.get(bid, False)):
                 out[best_v, 3] = nb // 2 + 1
             else:
                 out[best_v, 3] = min(nb - 1, (zlib.crc32(f"door:{bid}".encode()) % nb)) + 1
+            if doors is not None and final:
+                w = next(q for q in walls if q[0] == best_v)
+                doors.seeded(int(out[best_v, 3]) - 1, w[1], w[2], nb)
     return out.reshape(-1)

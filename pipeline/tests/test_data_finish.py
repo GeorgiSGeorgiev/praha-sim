@@ -25,7 +25,7 @@ import pytest
 import shapely
 from helpers import area_params
 from test_data_ground import _ground, _lines
-from test_data_shape import _decks, _own, _report
+from test_data_shape import _decks, _is_ramp, _own, _report
 from test_data_walls import WALL_MIN_M, _along, _planned
 
 from prague_pipeline.areas import DATA_BUILD, TILE_SIZE
@@ -192,8 +192,10 @@ def test_no_hole_between_wall_pieces(area):
 def _deck_pads(g):
     """Deck pads (polygons) with their lines and heights, from all tiles (each tile's own part)."""
     out = []
-    for key, _kind, _cls, flags, w, xz, h in _tile_lines(g, (0, 1)):
+    for key, _kind, cls, flags, w, xz, h in _tile_lines(g, (0, 1)):
         if flags & FLAG_BRIDGE and h is not None and len(xz) >= 2 and w > 0:
+            if _is_ramp(g, cls, flags, xz):
+                continue
             ln = shapely.LineString(xz)
             out.append((key, flags, ln, shapely.buffer(ln, w / 2, cap_style="flat"), xz, h, w))
     return out

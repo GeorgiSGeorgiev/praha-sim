@@ -80,6 +80,8 @@ def _plan(p: dict, x0: float, z0: float, t: str) -> dict:
     pw = p.get("plan_w_m")
     if p.get("snap") is False or (isinstance(pw, dict) and pw.get("measured") == "ipr"):
         out["measured"] = True  # placed by hand on the 3D model already (towerfit.py leaves it)
+    if p.get("fixed") is True:
+        out["fixed"] = True  # stands exactly where it is written (its walls come from the same model)
     if p.get("deck"):
         out["deck"] = True  # a hall whose flat roof is a deck at the level of the ground round it
     if p.get("on_roof"):
@@ -318,7 +320,10 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
     _put(
         out,
         "attic",
-        _sub(p.get("attic"), {"height_m": "h", "balustrade": "balustrade", "statues": "statues"}),
+        _sub(
+            p.get("attic"),
+            {"height_m": "h", "balustrade": "balustrade", "statues": "statues", "pedestals": "pedestals"},
+        ),
     )
     _put(
         out,
@@ -342,6 +347,7 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
                 "at": "at",
                 "tracery": "tracery",
                 "window_m": "window",
+                "rake_m": "rake",
             },
         ),
     )
@@ -369,17 +375,43 @@ def facade(p: dict, x0: float, z0: float, t: str = "facade") -> dict:
             },
         ),
     )
-    for key in ("balconies", "knobs", "pinnacles", "star"):
+    for key in ("balconies", "knobs", "pinnacles", "star", "figures"):
         _put(out, key, p.get(key))
     _put(
         out,
         "canopy",
-        _sub(p.get("canopy"), {"width_m": "w", "depth_m": "depth", "y_m": "y", "round": "round"}),
+        _sub(
+            p.get("canopy"),
+            {"width_m": "w", "depth_m": "depth", "y_m": "y", "round": "round", "hung": "hung"},
+        ),
     )
     _put(out, "materials", p.get("materials"))
     _put(out, "cap", num(p.get("cap_m")))
     _put(out, "colours", _colours(p))
     return {k: v for k, v in out.items() if v is not None}
+
+
+def dormers(p: dict, x0: float, z0: float, t: str = "dormers") -> dict:
+    """A row of dormers, roof windows or chimneys on the body's roof (the web reads the height there)."""
+    (ax, az), (bx, bz) = (wgs84_to_scene(float(p[k]["lon"]), float(p[k]["lat"])) for k in ("from", "to"))
+    a = math.radians(num(p["faces_deg"]) or 0.0)
+    out = {
+        "type": t,
+        "name": p.get("name"),
+        "form": p["form"],
+        "x0": round(ax, 2),
+        "z0": round(az, 2),
+        "x1": round(bx, 2),
+        "z1": round(bz, 2),
+        "nx": round(math.sin(a), 4),
+        "nz": round(-math.cos(a), 4),
+        "count": int(num(p["count"]) or 1),
+        "dw": num(p["w_m"]),
+        "dh": num(p["h_m"]),
+    }
+    _put(out, "dd", num(p.get("d_m")))
+    _put(out, "colours", _colours(p))
+    return out
 
 
 def fronts(p: dict, x0: float, z0: float, t: str = "fronts") -> dict:
@@ -534,6 +566,7 @@ CONVERTERS: dict[str, Callable[..., dict]] = {
     "fronts": fronts,
     "crest": crest,
     "body": body,
+    "dormers": dormers,
 }
 
 

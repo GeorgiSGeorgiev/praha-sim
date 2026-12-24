@@ -14,12 +14,28 @@ from ..context import Context, StageReport
 from ..io import write_json
 from ..landmarks import FLAG_LM_HIDE
 from . import extras, meta, passages
+from .house_doors import HouseDoors
+from .terrain_tiles import sample_dem
 
 
 def write_bytes(path, data: bytes) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return hashlib.sha256(data).hexdigest()[:16]
+
+
+def doors(ctx: Context, rep: StageReport, dem, prep, ways, lines, lm_json) -> tuple[list, HouseDoors]:
+    """(passages, the mapped entrances to give to the facades), both needed before the tiles are packed."""
+    pas, rep.counts["passages"] = passages.find(lines, prep.b, dem)
+    fp_all = prep.b["fp"].to_numpy()
+    # no door on a building its landmark model replaces: one hung in the arch of the Old Town Bridge
+    # Tower, where the city model has a wall (user 2026-12-23)
+    hidden = fp_all[(prep.b["flags"].to_numpy(dtype=np.int64) & FLAG_LM_HIDE) > 0]
+    openings = np.concatenate([np.asarray(passages.openings(pas, fp_all), dtype=object), hidden])
+    doc, rep.counts["entrances"] = extras.entrances(ctx, fp_all, ways, dem, openings)
+    given = HouseDoors(doc["entrances"])
+    given.off_models(lm_json["landmarks"])
+    return pas, given
 
 
 def write(
@@ -36,6 +52,8 @@ def write(
     profiles,
     lm_json,
     gates_doc: dict,
+    pas: list,
+    doors: HouseDoors,
 ) -> bytes:
     """Writes the global files into `out`; returns the gzipped search index (its size counts)."""
     momc = meta.scene_frame(layer(ctx, "momc"))
@@ -84,16 +102,12 @@ def write(
         for p in (profiles.portals or [])
     ]
     rep.outputs["portals.json"] = write_json({"version": 1, "portals": pj}, out / "portals.json")
-    pas, rep.counts["passages"] = passages.find(lines, prep.b, dem)
     rep.outputs["passages.json"] = write_json({"version": 1, "passages": pas}, out / "passages.json")
 
     rep.outputs["wallGates.json"] = write_json(gates_doc, out / "wallGates.json")
-    fp_all = prep.b["fp"].to_numpy()
-    # no door on a building its landmark model replaces: one hung in the arch of the Old Town Bridge
-    # Tower, where the city model has a wall (user 2026-12-23)
-    hidden = fp_all[(prep.b["flags"].to_numpy(dtype=np.int64) & FLAG_LM_HIDE) > 0]
-    openings = np.concatenate([np.asarray(passages.openings(pas, fp_all), dtype=object), hidden])
-    ent_doc, ent_counts = extras.entrances(ctx, fp_all, ways, dem, openings)
-    rep.counts["entrances"] = ent_counts
+    # the panels the facades do not draw themselves (pack/house_doors.py)
+    rows, fates = doors.rows(lambda xz: sample_dem(dem, xz[:, 0], xz[:, 1]))
+    rep.counts["entrances"] |= {"entrances": len(rows), "doors": fates}
+    ent_doc = {"version": 1, "fields": ["x", "z", "y", "a", "w", "k"], "entrances": rows}
     rep.outputs["entrances.json"] = write_json(ent_doc, out / "entrances.json")
     return search

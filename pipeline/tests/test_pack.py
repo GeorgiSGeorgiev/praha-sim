@@ -276,7 +276,8 @@ def test_far_ground_rasters_carry_tree_canopy():
     canvas[0, :] = ground.WATER
     big = np.array([[500.0, 500.0, 120.0, 0.0]])  # a 24 m crown covers whole 15.6 m pixels
     assert ground.paint_canopy(canvas, ground.canopy_mask(big, 0, 0)) > 0
-    assert canvas[32, 32] == ground.CANOPY and (canvas[0] == ground.WATER).all()
+    # what lies under the crown stays known (user 2026-12-24)
+    assert canvas[32, 32] == ground.CANOPY | 15 and (canvas[0] == ground.WATER).all()
 
 
 def test_use_from_places_fills_only_unknown_and_prefers_sights():

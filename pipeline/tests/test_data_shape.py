@@ -153,6 +153,23 @@ def test_no_bare_cliff_beside_a_street(area):
     )
 
 
+def _is_ramp(g, cls: int, flags: int, xz) -> bool:
+    """A short ramp over a jump in a footpath (pack/path_level.py), packed as a deck: the path's own ground
+    line goes on under it. A bridge has none."""
+    if flags & FLAG_DRIVABLE:
+        return False
+    if not hasattr(g, "paths_on_ground"):
+        by: dict = {}
+        for key, s in g.sections.items():
+            for kind, c, fl, pts in _lines(s, key):
+                if kind == 0 and not fl & (FLAG_BRIDGE | FLAG_HEIGHTS | FLAG_DRIVABLE) and len(pts) >= 2:
+                    by.setdefault(int(c), []).append(shapely.LineString(pts))
+        g.paths_on_ground = {c: shapely.STRtree(v) for c, v in by.items()}
+    tree = g.paths_on_ground.get(int(cls))
+    mid = shapely.line_interpolate_point(shapely.LineString(xz), [0.3, 0.5, 0.7], normalized=True)
+    return tree is not None and len(np.unique(tree.query(mid, predicate="dwithin", distance=0.3)[0])) == 3
+
+
 def _decks(g):
     """(kind, scene xz, heights) of every deck line with heights, per tile."""
     for key, s in g.sections.items():
@@ -160,6 +177,7 @@ def _decks(g):
         if not len(sec[0]):
             continue
         kind, flags, counts = sec[0], sec[2].astype(int), sec[4].astype(int)
+        cls = sec[1]
         ox, oz = box_origin(*key)
         xz = sec[5].astype(float).reshape(-1, 2) / QSCALE + (ox, oz)
         start = np.r_[0, np.cumsum(counts)]
@@ -170,8 +188,11 @@ def _decks(g):
             if flags[k] & FLAG_HEIGHTS:
                 h = hs[hi : hi + n]
                 hi += n
-                if flags[k] & FLAG_BRIDGE and kind[k] in (0, 1):
-                    yield key, int(kind[k]), xz[start[k] : start[k + 1]], h
+                if not flags[k] & FLAG_BRIDGE or kind[k] not in (0, 1):
+                    continue
+                pts = xz[start[k] : start[k + 1]]
+                if not _is_ramp(g, cls[k], flags[k], pts):
+                    yield key, int(kind[k]), pts, h
 
 
 @params

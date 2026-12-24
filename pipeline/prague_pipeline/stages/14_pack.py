@@ -31,6 +31,8 @@ from ..pack import (
     evenness,
     facade_pack,
     meta,
+    path_level,
+    path_slabs,
     sim_pack,
     slopes,
     stage_globals,
@@ -164,6 +166,11 @@ def run(ctx: Context) -> StageReport:
         for tx, tz in tiles
     }
     drawn_now = drawn_ground.DrawnGround(inp.ground0, [shapely.LineString(st.xz) for st in step_list])
+    # single corners of the ground off the ways over them, beside walls (pack/path_level.py)
+    slabs, rep.counts["ways_beside_walls"] = path_level.settle(
+        profiles, drawn_now, [shapely.LineString(st.xz) for st in step_list], lines
+    )
+    path_slabs.add_to_tiles(per_lod[0], slabs, lines)
     rep.counts["wall_bottom_settled"] = drawn_ground.settle(prep.b, drawn_now, bp.SKIRT_M)
     # streets and tracks that ride humps or step where they meet (tests/test_data_ground.py)
     rep.counts["street_evenness"] = evenness.report(
@@ -294,6 +301,7 @@ def run(ctx: Context) -> StageReport:
         rep.counts["use_from_sights"] = int(sights.sum())
         rep.counts["use_from_sights_named"] = sorted(set(found))[:80]
     attr_rows = meta.attrs_rows(named, pop, meta.pois_by_building(pois))
+    pas, inp.doors = stage_globals.doors(ctx, rep, dem, prep, ways, lines, lm_json)
     infos = []
     hashes = hashlib.sha256()
     for tx, tz in tiles:
@@ -313,7 +321,21 @@ def run(ctx: Context) -> StageReport:
 
     # globals ------------------------------------------------------------------------------------
     search = stage_globals.write(
-        ctx, rep, out, dem, prep, area_scene, wb, ways, pois, lines, profiles, lm_json, gates_doc
+        ctx,
+        rep,
+        out,
+        dem,
+        prep,
+        area_scene,
+        wb,
+        ways,
+        pois,
+        lines,
+        profiles,
+        lm_json,
+        gates_doc,
+        pas,
+        inp.doors,
     )
 
     sim_globals = sim_pack.write(
@@ -330,6 +352,9 @@ def run(ctx: Context) -> StageReport:
         [st.xz for st in step_list],
         profiles,
         drawn_now.at,
+        (step_list, pk.parapets),
+        np.concatenate([t[:, :2] for t in inp.trees.values()]) if inp.trees else None,
+        slabs,
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

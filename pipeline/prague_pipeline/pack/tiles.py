@@ -35,6 +35,7 @@ class Inputs:
     trees: dict[tuple[int, int], np.ndarray] | None = None  # (n, 4): x, z, height m, flags
     facade: np.ndarray | None = None  # (len(buildings.b), 32) uint8 facade records
     edges: object | None = None  # facade_pack.EdgeLookup (05 edges in the scene frame)
+    doors: object | None = None  # house_doors.HouseDoors (mapped entrances for the facades' own doors)
     profiles: object | None = None  # grading.Profiles: smoothed road and rail profiles
     vineyards: Layer | None = None  # OSM landuse=vineyard (ground class 32)
     slopes: Layer | None = None  # overgrown slopes painted as gardens (slopes.py)
@@ -149,7 +150,7 @@ def build_tile(inp: Inputs, tx: int, tz: int) -> tuple[dict[int, bytes], dict]:
             from .facade_pack import edge_section
 
             ids_lod = inp.buildings.b["building_id"].to_numpy()[rows_lod[lod]]
-            sections[SEC_EDGES] = [Arr(edge_section(extra, ids_lod, inp.edges, ox, oz))]
+            sections[SEC_EDGES] = [Arr(edge_section(extra, ids_lod, inp.edges, ox, oz, inp.doors, lod == 0))]
         sections[SEC_LANDUSE] = [Arr(np.array([raster.shape[0]], np.uint32)), Arr(raster.reshape(-1))]
         out[lod] = gzip_bytes(encode_container(sections))
     t0 = terrain[0][0]

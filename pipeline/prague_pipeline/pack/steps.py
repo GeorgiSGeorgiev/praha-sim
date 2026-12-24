@@ -125,6 +125,20 @@ from .step_terrace import (  # noqa: F401
     terrace_of,
 )
 
+ALONG_M = 1.5  # a wall this near one that stepped back runs along it: one wall is enough
+
+
+def _outside(steps: list[Step], zone) -> list[Step]:
+    """The parts of the walls outside `zone`."""
+    out = []
+    for st in steps:
+        for part in shapely.get_parts(shapely.difference(shapely.LineString(st.xz), zone)):
+            if part.geom_type == "LineString":
+                r = _resample(st, part)
+                if r is not None:
+                    out.append(r)
+    return out
+
 
 def find(
     graded: Profiles | None,
@@ -173,7 +187,7 @@ def find(
         under, more = clear_crossings([_level(s) for s in under], lines)
         abutments.reach_walls(under, steps)
         steps, cuts = steps + under, cuts + more
-    corners = path_corners.step_round(steps, paths)
+    corners = path_corners.step_round(steps, paths, graded)
     before = len(steps)
     for k, st in enumerate(steps):  # simplified as below: a joined wall keeps the points of both pieces
         steps[k] = st if st.done else (simplify(st, SIMPLIFY_M) or st)
@@ -192,14 +206,14 @@ def find(
         # walls along each tunnel approach own its cutting (pack/approach.py)
         walls_in, corridors = approach.find(portals, graded, dem)
         zones = shapely.union_all([zone(p) for p in portals if np.isfinite(p.track)] + corridors)
-        kept = []
-        for st in steps:
-            for part in shapely.get_parts(shapely.difference(shapely.LineString(st.xz), zones)):
-                if part.geom_type == "LineString":
-                    r = _resample(st, part)
-                    if r is not None:
-                        kept.append(r)
-        steps = kept + [Step(xz, t, b, "approach") for xz, t, b in walls_in]
+        kept = _outside(steps, zones)
+        cut_walls = [Step(xz, t, b, "approach") for xz, t, b in walls_in]
+        more = path_corners.step_round(cut_walls, paths, graded, cutting=True)
+        for key in ("walls_off_paths_at_foot", "walls_off_paths_at_foot_x_z_m"):
+            corners[key] += more[key]
+        # a wall just behind one that stepped back would cross it: a slit in its face (-287, -722)
+        back = [shapely.buffer(shapely.LineString(st.xz), ALONG_M) for st in cut_walls if st.done]
+        steps = _outside(kept, shapely.union_all(back)) + cut_walls
     from .lines import KIND_ROAD
 
     roads = lines[lines["kind"] == KIND_ROAD]

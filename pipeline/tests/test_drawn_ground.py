@@ -49,12 +49,21 @@ def test_wall_bottoms_settle_into_a_cutting_beside_the_house():
     assert b["wall_bottom"].iat[1] == 199.5
 
 
-def test_a_cell_two_steps_cross_is_cut_by_the_first_like_the_renderer():
+def test_a_cell_two_steps_cross_is_cut_by_both_like_the_renderer():
     tile = _tile(lambda x, z: np.where(z > 52.5, 110.0, 100.0))
-    a = LineString([(-10, 52.5), (22, 52.5)])
-    b = LineString([(21, 52.6), (300, 52.6)])  # a second wall overlapping the first in cell 20..25
+    a = LineString([(-10, 52.5), (27, 52.5)])
+    b = LineString([(18, 52.6), (300, 52.6)])  # a second wall overlapping the first in cell 20..25
     g = DrawnGround(tile, {(0, 0): [a, b]}, cell=CELL)
-    x, z = np.array([10.0, 10.0, 23.0]), np.array([51.0, 54.0, 51.0])
-    h = g.at(x, z)
-    assert np.allclose(h[:2], [100.0, 110.0])  # cut by one step
-    assert abs(h[2] - 100.0) < 1e-6  # the shared cell: cut along the first step, no slope
+    x, z = np.array([10.0, 10.0, 23.0, 23.0]), np.array([51.0, 54.0, 51.0, 54.0])
+    assert np.allclose(g.at(x, z), [100.0, 110.0, 100.0, 110.0])  # no slope in the shared cell
+
+
+def test_a_wall_jogging_round_a_grid_corner_leaves_the_ground_at_its_foot_even():
+    """The wall steps round the corner (50, 50), which stays on its top: every point beyond it is at the
+    foot. The side was told by the wall's direction at the nearest point, and a hump of 2.5 m appeared
+    beside the jog, which the packed ground does not have (-297 -719, 2026-12-24)."""
+    top = lambda x, z: (z < 49.6) | ((z < 50.4) & (x < 50.4))  # noqa: E731
+    tile = _tile(lambda x, z: np.where(top(x, z), 200.0, 190.0))
+    wall = LineString([(30.0, 50.4), (50.4, 50.4), (50.4, 49.6), (70.0, 49.6)])
+    x = np.arange(41.0, 60.0, 0.25)
+    assert np.abs(DrawnGround(tile, [wall], cell=CELL).at(x, np.full(len(x), 51.5)) - 190.0).max() < 0.1

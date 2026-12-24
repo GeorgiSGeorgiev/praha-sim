@@ -11,9 +11,6 @@ from prague_pipeline.era.build import load_curated
 
 pytestmark = pytest.mark.data
 
-# two concrete spires that really cross each other
-REAL = {("emmaus-monastery", "west concrete spire A / west concrete spire B")}
-
 # small parts the measured roof shows better than the record: looked at 2026-12-23
 LEFT_TO_IPR = {"st-peter-na-porici", "hanavsky-pavilon"}
 
@@ -26,7 +23,7 @@ def test_landmark_geometry_is_whole():
     assert got["holes"] == []
     assert got["remnants"] == []
     assert [t for t in got["tops"] if t[0] not in LEFT_TO_IPR] == []
-    assert [d for d in got["doubled"] if (d[0], d[1]) not in REAL] == []
+    assert got["doubled"] == []
 
 
 # a wall still in front of a composed front: corners of round chapels and stair towers, looked at 2026-12-24
@@ -67,6 +64,10 @@ def test_named_fronts_are_not_sunk_into_the_street():
             z = p["z0"] + t * (p["z1"] - p["z0"]) + p["nz"] * 2.5
             under = float(np.nanmedian(ground.at(x, z))) - p["y0"]
             share = 1 - under / p["eave"]
+            # (a front made for a slope: its lowest windows stand over the ground there)
+            rows = [t["from"] + (t.get("sill") or 0) for t in p.get("tiers") or [] if t["kind"] != "none"]
+            if rows and min(rows) > under - 0.4:
+                continue
             if share < 0.75 and under > 3.0:  # (less: a porch or a door over its steps)
                 sunk.append((m["id"], p.get("name"), round(share, 2)))
     assert sunk == []

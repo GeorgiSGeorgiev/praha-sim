@@ -11,7 +11,7 @@ import shapely
 from ..context import Context
 from ..io import read_layer
 from . import water as wt
-from .frame import to_scene
+from .frame import to_scene, wgs84_to_scene
 
 # dual carriageways: a one-way road edge with an anti-parallel one-way road edge this far away on one side
 # has no sidewalk on that side (the inner side lies in the median or on the other carriageway)
@@ -26,6 +26,7 @@ TRAM_EXTRA_HALF_M = 3.3
 # a walkway piece is dropped with this much of it inside water (water shrunk by the tolerance first)
 WATER_SHRINK_M = 1.5
 WATER_MAX_INSIDE_M = 2.0
+TERRACE_INSIDE_M = 0.5  # ... or under a raised terrace
 GATE_RADIUS_M = 1.5  # extra radius around a wall gate's half width where a walkway may cross a wall
 # a narrow tram street (Křižovnická by Klementinum: two tracks, no room for a sidewalk): a mapped footway
 # or path along it whose line lies this close beyond the track zone has its walkers on the road (user
@@ -38,6 +39,13 @@ NARROW_TRAM_M = 8.0
 NARROW_TRAM_MARGIN_M = 2.0
 NARROW_TRAM_SHARE = 0.6
 ALONG_COS = 0.8  # a footway this parallel to the street (cos of the angle) runs along it
+
+
+def terraces(records: list[dict]) -> list:
+    """Raised terraces of data/curated/building_splits.yaml (`terrace: true`), scene metres: the paths mapped
+    on them would be drawn on the ground below, so people walked through them (user 2026-12-24)."""
+    rings = [p["polygon"] for r in records for p in r["parts"] if p.get("terrace") is True]
+    return [shapely.Polygon([wgs84_to_scene(lon, lat) for lon, lat in q]) for q in rings]
 
 
 def _tangent(geoms: np.ndarray, idx: np.ndarray, s: np.ndarray) -> np.ndarray:

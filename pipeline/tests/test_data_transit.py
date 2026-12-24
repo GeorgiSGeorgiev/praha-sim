@@ -190,14 +190,18 @@ def test_network_file_decodes_and_matches_the_graph(area):
     # ... nor an underpass drawn at street level, or a way into a car park with no room for a ramp; and a dead
     # end at a mapped car park entrance is one (pack/garages.py)
     ramps = json.loads((_out(area) / "garages.json").read_text(encoding="utf-8"))["ramps"]
-    assert 0.6 * expect <= n_tunnel <= expect + 10 + len(ramps)
+    # (a share says little of the fixture's 14 edges)
+    assert (expect < 50 or n_tunnel >= 0.6 * expect) and 0 < n_tunnel <= expect + 10 + len(ramps)
+    counts = json.loads((_out(area).parent / "report.json").read_text(encoding="utf-8"))["counts"]
+    own_level = counts["sim_network"]["lanes_over_an_edge"]["vertices"]
     deck = (vf & 1) > 0
     assert (
         (deck.sum() > 0 or area == "fixture")  # the fixture's tile buffer draws no bridge decks
         and (y[deck] != 0xFFFF).all()
         # off decks and tunnels a vertex drapes, except the ground ends of a ramp (pack/under.py
         # grounds a draped neighbour of a deck or tunnel height, and node ends meet): a few percent
-        and (y[(vf & 3) == 0] != 0xFFFF).sum() <= 0.05 * ((vf & 3) == 0).sum()
+        # ... and lanes along a wall's edge keep the street's own height (pack/lane_level.py)
+        and (y[(vf & 3) == 0] != 0xFFFF).sum() <= 0.05 * ((vf & 3) == 0).sum() + own_level
     )
     assert (
         y[(vf & 3) > 0] != 0xFFFF

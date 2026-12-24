@@ -35,7 +35,16 @@ def bumps(geoms: np.ndarray, at) -> np.ndarray:
     """Rows (height off the chord, x, z, line) of every sample more than BUMP_M off, `at(x, z)` = ground."""
     if not len(geoms):
         return np.empty((0, 4))
-    line, _s, x, z = samples(geoms)
+    at_ = samples(geoms)
+    line, _s, x, z = at_
+    off = offsets(at_, at)
+    bad = np.flatnonzero(np.abs(off) > BUMP_M)
+    return np.column_stack([off[bad], x[bad], z[bad], line[bad]])
+
+
+def offsets(sampled: tuple, at) -> np.ndarray:
+    """Height of every sample (from `samples`) off the chord BASE_M to either side."""
+    line, _s, x, z = sampled
     h = at(x, z)
     k = round(BASE_M / STEP_M)
     off = np.zeros(len(h))
@@ -43,8 +52,7 @@ def bumps(geoms: np.ndarray, at) -> np.ndarray:
     ok = (line[mid - k] == line[mid]) & (line[mid + k] == line[mid])
     mid = mid[ok]
     off[mid] = h[mid] - (h[mid - k] + h[mid + k]) / 2
-    bad = np.flatnonzero(np.nan_to_num(np.abs(off)) > BUMP_M)
-    return np.column_stack([off[bad], x[bad], z[bad], line[bad]])
+    return np.nan_to_num(off)
 
 
 def places(rows: np.ndarray) -> np.ndarray:

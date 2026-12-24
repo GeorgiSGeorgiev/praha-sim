@@ -39,7 +39,7 @@ CLASSES = {
     27: "construction",
     28: "airport",
     29: "quarry_landfill",
-    30: "canopy",  # only in the packed ground rasters of far tiles (pack/ground.py), never a polygon
+    # (30 was the canopy of far tiles: now a flag, pack/ground.py CANOPY)
     31: "water_mesh",  # only in the packed ground rasters: under a drawn water piece (pack/ground.py)
     32: "vineyard",  # only in the packed ground rasters: OSM landuse=vineyard over IPR's orchard class
 }

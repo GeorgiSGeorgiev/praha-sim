@@ -8,6 +8,7 @@ import numpy as np
 import shapely
 
 from ..context import Context
+from ..era.build import load_curated
 from ..io import read_layer
 from . import footfall as ff
 from . import peds_clip as pc
@@ -245,7 +246,8 @@ def build(
     dropped_portal = 0
     obst = pr.Obstacles(water, walls, gates)
     narrow_tram = pr.narrow_tram(edges, krovak_to_scene)
-    dropped_water = dropped_wall = dropped_tram = 0
+    raised = pr.terraces(load_curated("building_splits"))
+    dropped_water = dropped_wall = dropped_tram = dropped_terrace = 0
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
         p = seg.copy()
@@ -265,6 +267,9 @@ def build(
             if obst.inside_water_m(line) > pr.WATER_MAX_INSIDE_M:
                 dropped_water += 1
                 continue
+            if any(shapely.length(shapely.intersection(line, q)) > pr.TERRACE_INSIDE_M for q in raised):
+                dropped_terrace += 1
+                continue
             if t != STEPS and obst.crosses_wall(line):
                 dropped_wall += 1
                 continue
@@ -279,6 +284,8 @@ def build(
             tu = tu or bool((f & sh.V_UNDER).any())
         else:
             y = np.full(len(p), sh.DRAPE, dtype=np.uint16)
+            if t != SIDEWALK and getattr(hm, "walks", None) is not None:
+                p, y = hm.walks.on(p)  # over the short ramps beside walls (pack/path_slabs.py)
         w = attr_width[src]
         half = attr_half[src]
         out_polys.append(p)
@@ -360,6 +367,7 @@ def build(
         "edges_dropped_portal_headwall": dropped_portal,
         "edges_dropped_water": dropped_water,
         "edges_dropped_wall": dropped_wall,
+        "edges_dropped_terrace": dropped_terrace,
         "edges_dropped_narrow_tram": dropped_tram,
         "crossings_added": crossings_added,
         **sw_counts,

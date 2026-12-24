@@ -22,6 +22,8 @@ V_DECK, V_UNDER = 1, 2
 # stopped for every train under it); a low deck (an abutment) still meets the street it lands on.
 V_HIGH = 16
 HIGH_M = 3.5
+# a street's own height, given beside an edge (lane_level.py): no deck's end, its height does not reach on
+V_LEVEL = 32
 DECK_SLACK_M = 1.0  # a vertex is on a deck within half its width + this
 TUNNEL_TOL_M = 3.0
 SURFACE_WINS_M = 0.5  # a tunnel must be this much nearer than any open line of its kind to claim a vertex

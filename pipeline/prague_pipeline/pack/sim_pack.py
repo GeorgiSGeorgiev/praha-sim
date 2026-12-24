@@ -1,6 +1,7 @@
 """Simulation globals written by 14_pack: network.bin.gz, transit.bin.gz, transitNames.json,
 macro_flows.bin.gz, peds.bin.gz, logistics.json, fire.bin.gz, flood.bin.gz, city_events.json,
-cycling.json, streetLife.json, garages.json, fairs.json, boats.json, rail_signals.json.
+cycling.json, streetLife.json, garages.json, fairs.json, solids.json, kerbs.json, boats.json,
+rail_signals.json.
 
 Heights come from the same deck and tunnel models the renderer draws (`pack/lines.py`), see
 pack/sim_heights.py. Formats: docs/schemas.md ("Simulation globals").
@@ -26,6 +27,9 @@ from . import (
     boats,
     cycling,
     fairs,
+    kerbs,
+    path_slabs,
+    peds_rules,
     rail_signals,
     sim_events,
     sim_fire,
@@ -35,6 +39,7 @@ from . import (
     sim_network,
     sim_peds,
     sim_transit,
+    solids,
     street_life,
 )
 from . import lines as ln
@@ -57,10 +62,14 @@ def write(
     walls: list | None = None,
     profiles=None,
     ground=None,
+    barriers=((), ()),
+    trees=None,
+    ramps_of_paths=(),
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
     hm.profiles = profiles
+    hm.walks = path_slabs.Walks(list(ramps_of_paths))
     bbox = area_bbox(ctx, 100.0)
     pts = osm.read(osm.fetch(ctx), "points", bbox, "amenity = 'parking_entrance'")
     e, n = shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy())
@@ -79,15 +88,23 @@ def write(
     cycle, ycount = cycling.build(ctx, net, peds, foot)
     walk_m = float(shapely.length(cycling.polylines(peds)).sum())
     life, slcount = street_life.build(walk_m, area_polygon(ctx).area / 1e6)
-    fair, facount = fairs.build(fairs.load(ctx))
+    area_scene = shapely.make_valid(fairs._scene([area_polygon(ctx)]))[0]
+    solid, socount = solids.build(lines, *barriers, dem, peds, area_scene, peds_rules.load_water(ctx))
+    roads = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")
+    fwd, bwd = (roads[c].fillna(1).to_numpy(dtype=int) for c in ("lanes_fwd", "lanes_bwd"))
+    bwd = np.where(roads["oneway"].to_numpy(dtype=int) == 1, 0, bwd)
+    strip = kerbs.bands(edge_geoms, fwd, bwd, np.asarray(edge_tunnel, dtype=bool))
+    seg = solids.segments(json.loads(solid))
+    kerb, kcount = kerbs.build(
+        strip,
+        foot if foot is not None else np.empty(0, dtype=object),
+        seg[seg[:, 6] == 1][:, :4],
+        trees if trees is not None else np.empty((0, 2)),
+    )
+    fair, facount = fairs.build(fairs.load(ctx, solid))
     river, bocount = boats.build(*boats.load(ctx))
     rails, rscount = rail_signals.build(ctx)
-    edge_names = (
-        read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")["name"]
-        .fillna("")
-        .astype(str)
-        .tolist()
-    )
+    edge_names = roads["name"].fillna("").astype(str).tolist()
     if len(edge_names) != len(edge_geoms):
         ctx.warn(f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched")
         edge_names = [""] * len(edge_geoms)
@@ -105,6 +122,8 @@ def write(
         "cycling.json": cycle,
         "streetLife.json": life,
         "fairs.json": fair,
+        "solids.json": solid,
+        "kerbs.json": kerb,
         "boats.json": river,
         "rail_signals.json": rails,
         "garages.json": json.dumps({"version": 1, "ramps": ramps}, separators=(",", ":")).encode(),
@@ -119,6 +138,8 @@ def write(
     rep.counts["sim_cycling"] = ycount
     rep.counts["sim_street_life"] = slcount
     rep.counts["fairs"] = facount
+    rep.counts["solids"] = socount
+    rep.counts["kerbs"] = kcount
     rep.counts["boats"] = bocount
     rep.counts["rail_signals"] = rscount
     rep.counts["sim_logistics"] = lcount
@@ -153,6 +174,8 @@ def write(
         "cycling": "cycling.json",
         "streetLife": "streetLife.json",
         "fairs": "fairs.json",
+        "solids": "solids.json",
+        "kerbs": "kerbs.json",
         "boats": "boats.json",
         "railSignals": "rail_signals.json",
     }

@@ -31,6 +31,7 @@ PART_TYPES = (
     "fronts",
     "crest",
     "body",
+    "dormers",
 )
 # kinds whose parts default to a one-off generator instead of `tower`
 KIND_PART_TYPE = {"tv-tower": "tv-tower", "dancing-house": "dancing-house"}
@@ -58,12 +59,16 @@ TOWER_ROOFS = {
     "lantern-onion",
     "cross",
     "flared",
+    "sails",
+    "gabled-spire",
+    "deck-hip",
+    "onion-lantern",
 }
 HALL_ROOFS = {"gabled", "hipped", "barrel", "mansard", "flat", "skillion", "dome", "pyramid"}
 GROUND = {"plain", "rusticated", "arcade", "portal", "shopfront"}
 ORDER_KINDS = {"pilaster", "column", "half_column"}
 ORDER_STYLES = {"tuscan", "doric", "ionic", "corinthian", "composite", "none"}
-GABLES = {"baroque", "stepped-bay", "triangle", "arch", "stepped", "curved", "volute"}
+GABLES = {"renaissance", "baroque", "stepped-bay", "triangle", "arch", "stepped", "curved", "volute"}
 RISALIT_AT = {"centre", "ends", "both"}
 PEDIMENTS = {"triangle", "segment"}
 STATUE_FORMS = {"equestrian", "standing", "group", "column", "obelisk", "metronome", "composed"}
@@ -82,6 +87,7 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     "parapet": ("from", "to", "statues"),
     "fronts": ("eave_m", "bay_m", "tiers"),
     "crest": ("above_m",),
+    "dormers": ("from", "to", "faces_deg", "form", "count", "w_m", "h_m"),
 }
 ENUMS: dict[str, dict[str, set[str]]] = {
     "tower": {"plan": PLANS, "roof": TOWER_ROOFS, "openings_style": OPENINGS, "finial": FINIALS},
@@ -139,8 +145,13 @@ def _point(v) -> bool:
 
 TIER_KINDS = {
     "none", "rect", "arch", "segment", "lancet", "round", "louvre", "loggia", "blind", "clock", "clock-dark",
-    "pediment", "rose", "portal", "niche", "clock-glass", "studs",
+    "pediment", "rose", "portal", "niche", "clock-glass", "studs", "corbel", "ribbon", "round-portal",
 }  # fmt: skip
+DORMERS = {"gable", "triangle", "eyebrow", "skylight", "chimney"}
+FIGURES = {
+    "standing", "group", "winged", "equestrian", "urn", "obelisk", "ball", "cross", "lamp", "arms",
+}  # fmt: skip
+FIGURE_OF = {"trim", "bronze", "gilt", "roof", "wall"}
 TIER_ORDERS = {"none", "pilaster", "column", "paired", "buttress"}
 TIER_KEYS = {
     "from", "to", "bays", "w", "h", "sill", "shaft", "cornice", "proud", "statues", "kind", "wall", "frame",
@@ -169,6 +180,26 @@ def check_tiers(rows: object, j: int, est: object) -> list[str]:
             for k in ("wall", "frame", "glass")
             if k in t and not HEX.match(str(t[k]))
         ]
+    return out
+
+
+def check_figures(p: dict, j: int, t: str) -> list[str]:
+    """`figures`: sculpture on a facade, read off how it looks, so the part says `figures_estimate: true`."""
+    rows = p.get("figures")
+    if rows is None:
+        return []
+    if t != "facade" or not isinstance(rows, list) or "tiers" not in p:
+        return [f"parts[{j}].figures is a list and belongs to a facade with tiers"]
+    out = [] if p.get("figures_estimate") is True else [f"parts[{j}].figures needs 'figures_estimate: true'"]
+    for i, q in enumerate(rows):
+        at = f"parts[{j}].figures[{i}]"
+        if q.get("form", "standing") not in FIGURES or q.get("of", "trim") not in FIGURE_OF:
+            out.append(f"{at}: form or of is not a known one")
+        nums = {k: v for k, v in q.items() if k not in ("form", "of")}
+        if not {"at", "y", "h"} <= set(nums) <= {"at", "y", "h", "out"}:
+            out.append(f"{at} needs at, y and h (and may have out)")
+        elif not all(isinstance(v, int | float) for v in nums.values()):
+            out.append(f"{at}: at, y, h and out are numbers")
     return out
 
 
@@ -247,6 +278,9 @@ def check_part(rec: dict, p: dict, j: int) -> list[str]:
             out.append(f"parts[{j}].{key} needs '{key}_estimate: true'")
         if not all(len(r) >= n and all(isinstance(v, int | float) for v in r) for r in rows):
             out.append(f"parts[{j}].{key} must be rows of {n} or more numbers")
+    out += check_figures(p, j, t)
+    if t == "dormers" and p.get("form") not in DORMERS:
+        out.append(f"parts[{j}].form {p.get('form')!r} is not one of {sorted(DORMERS)}")
     if "outline" in p and (t != "body" or len(p["outline"]) < 3 or not all(_point(a) for a in p["outline"])):
         out.append(f"parts[{j}].outline belongs to a body and needs three or more of {{lat, lon}}")
     if "also" in p and (t != "body" or not all(_point(a) for a in p["also"])):

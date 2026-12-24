@@ -12,6 +12,7 @@ from helpers import area_params
 
 from prague_pipeline.areas import DATA_BUILD
 
+DOORS_APART_M = 1.4  # doors of two houses side by side, each in the middle of its bay (pack/house_doors.py)
 pytestmark = pytest.mark.data
 params = area_params("14_pack")
 
@@ -74,7 +75,7 @@ def test_entrances_file(area):
     assert set(np.unique(e[:, 5]).tolist()) <= {0, 1, 2, 3} and (e[:, 4] > 0).all()
     assert (np.abs(e[:, 3]) <= math.pi + 1e-3).all()
     near = shapely.STRtree(shapely.points(e[:, :2])).query(
-        shapely.points(e[:, :2]), predicate="dwithin", distance=1.99
+        shapely.points(e[:, :2]), predicate="dwithin", distance=DOORS_APART_M
     )
     assert (near[0] == near[1]).all()  # nothing within 2 m of another entrance
     assert json.loads((out / "index.json").read_text(encoding="utf-8"))["globals"]["entrances"]

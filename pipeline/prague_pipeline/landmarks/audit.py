@@ -64,6 +64,8 @@ def _tops(lm: dict) -> list[list]:
         if walls is None:
             continue
         name = p.get("name") or "tower"
+        if p.get("roof") == "gabled-spire":  # its gables carry on the walls
+            walls += (p.get("extra") or {}).get("gable_h_m", 0.7 * p["w"])
         for t in tiers:
             pediment = t["from"] <= walls + TOP_GAP_M and t["to"] <= walls + PEDIMENT_M
             if t["to"] > walls + TOP_GAP_M and not pediment:

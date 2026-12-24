@@ -38,10 +38,13 @@ WALL_FOUNTAIN_M = 1.4  # its middle from the wall's face (web greens-look.ts wal
 FOUNTAIN_R_M = 1.8  # a mapped point: estimate
 STEEP_M = 0.7  # ground falling more than this across a small fountain: it stands in a wall on a terrace
 VINE_CLEAR_M = 3.5
+VINE_PATH_M = 0.95  # a row's middle from the edge of a path: half a vine, and an elbow's room
+VINE_WALL_M = 1.0
 
 
-def vine_rows(poly, dem) -> list[list[float]]:
-    """Straight rows inside a vineyard along the contour of its mean slope: [x0, z0, x1, z1]."""
+def vine_rows(poly, dem, keep=None) -> list[list[float]]:
+    """Straight rows inside a vineyard along the contour of its mean slope: [x0, z0, x1, z1]; `keep`: ground
+    left free (paths, walls)."""
     inner = shapely.buffer(poly, -VINE_EDGE_M)
     out: list[list[float]] = []
     for part in shapely.get_parts(inner):
@@ -63,9 +66,11 @@ def vine_rows(poly, dem) -> list[list[float]]:
         n = np.array([-u[1], u[0]])
         c = shapely.get_coordinates(part)
         s, t = c @ u, c @ n
+        room = shapely.difference(part, keep) if keep is not None else part
+        shapely.prepare(room)
         for v in np.arange(t.min() + ROW_M / 2, t.max(), ROW_M):
             row = shapely.LineString([u * (s.min() - 1) + n * v, u * (s.max() + 1) + n * v])
-            for q in shapely.get_parts(shapely.intersection(row, part)):
+            for q in shapely.get_parts(shapely.intersection(row, room)):
                 if q.geom_type == "LineString" and q.length >= MIN_ROW_M:
                     out.append([round(float(k), 1) for k in shapely.get_coordinates(q).ravel()])
     return out
@@ -143,6 +148,12 @@ def build(ctx: Context, dem, footprints: np.ndarray) -> tuple[dict, dict]:
     pts = osm.read(pbf, "points", bbox, "tourism='artwork' OR amenity='fountain'")
     pg = to_scene(pts.geometry.to_numpy())
     tree_fp = shapely.STRtree(footprints)
+    ways = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
+    wg = to_scene(ways.geometry.to_numpy())
+    width = ways["width_m"].to_numpy(dtype=float)
+    tree_w = shapely.STRtree(wg)
+    fences = osm.read(pbf, "lines", bbox, WALLS)
+    fence = to_scene(fences.geometry.to_numpy())
     vines: list[list[float]] = []
     vy = (areas["landuse"] == "vineyard").to_numpy()
     wet = [
@@ -154,12 +165,14 @@ def build(ctx: Context, dem, footprints: np.ndarray) -> tuple[dict, dict]:
         if basins is not None:
             g = shapely.difference(g, basins)
         inside = footprints[tree_fp.query(g, predicate="intersects")]
-        vines += vine_rows(shapely.difference(g, shapely.union_all(inside)) if len(inside) else g, dem)
+        near = tree_w.query(g, predicate="dwithin", distance=8.0)
+        free = [
+            *shapely.buffer(wg[near], np.maximum(np.nan_to_num(width[near], nan=2.0), 1.5) / 2 + VINE_PATH_M),
+            *shapely.buffer(fence[shapely.dwithin(fence, g, 2.0)], VINE_WALL_M),
+            *inside,
+        ]
+        vines += vine_rows(g, dem, shapely.union_all(free) if free else None)
 
-    ways = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "ways")
-    wg = to_scene(ways.geometry.to_numpy())
-    width = ways["width_m"].to_numpy(dtype=float)
-    tree_w = shapely.STRtree(wg)
     art = (pts["tourism"] == "artwork").to_numpy()
     by_id = {str(i): k for k, i in enumerate(areas["osm_id"])}
     hedges, flowers, figures, missing = [], [], [], []
@@ -203,8 +216,7 @@ def build(ctx: Context, dem, footprints: np.ndarray) -> tuple[dict, dict]:
             continue
         if all(p.distance(q) > r + s for q, s in keep):
             keep.append((p, r))
-    fences = osm.read(pbf, "lines", bbox, WALLS)
-    solid = np.concatenate([footprints, to_scene(fences.geometry.to_numpy())])
+    solid = np.concatenate([footprints, fence])
     solid_tree = shapely.STRtree(solid)
     placed = [q for p, r in keep if (q := place(p, r, dem, solid, solid_tree)) is not None]
     doc = {

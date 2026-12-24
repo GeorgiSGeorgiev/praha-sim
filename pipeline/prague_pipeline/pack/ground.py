@@ -32,7 +32,11 @@ VINEYARD = 32
 # tree, LOD 1 tiles draw them out to the tier's tree distance and LOD 2 tiles none, so from afar the
 # crowns live on as dark green ground and parks do not turn into lawns. Drawn at CANOPY_RES and
 # pooled to the LOD's raster (a pixel is canopy when at least half of it is under crowns).
-CANOPY = 30
+#
+# A flag on top of the class that lies under the crowns, not a class of its own (user 2026-12-24: "strange
+# shapes below the trees"): the renderer shows the real ground near by and the crowns only where the trees
+# themselves are too far away to be drawn.
+CANOPY = 128
 # all LODs (user 2026-12-02): with canopy only in far tiles, the ground under the trees changed colour
 # when a tile swapped to LOD 0 while zooming in; now it is the same at every LOD
 CANOPY_LODS = (0, 1, 2)
@@ -84,14 +88,14 @@ def canopy_mask(trees: np.ndarray, tx: int, tz: int) -> np.ndarray:
 
 
 def paint_canopy(canvas: np.ndarray, mask: np.ndarray) -> int:
-    """Paint CANOPY where at least half of a canvas pixel is under crowns (not on water or outside)."""
+    """Flag CANOPY where at least half of a canvas pixel is under crowns (not on water or outside)."""
     if canvas.shape[0] > mask.shape[0]:  # a finer canvas (LOD 0): each mask pixel covers k x k of it
         up = canvas.shape[0] // mask.shape[0]
         mask = np.repeat(np.repeat(mask, up, axis=0), up, axis=1)
     k = mask.shape[0] // canvas.shape[0]
     cover = mask.reshape(canvas.shape[0], k, canvas.shape[1], k).mean(axis=(1, 3)) >= 0.5 if k > 1 else mask
     hit = cover & (canvas != WATER) & (canvas != OUTSIDE)
-    canvas[hit] = CANOPY
+    canvas[hit] |= CANOPY
     return int(hit.sum())
 
 

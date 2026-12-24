@@ -44,6 +44,20 @@ def without_fountains(wb: np.ndarray, fountains: np.ndarray) -> np.ndarray:
     return wb[~(drop & (shapely.area(wb) < FOUNTAIN_MAX_M2))]
 
 
+def drawn(ctx, dem: Grid) -> dict[tuple[int, int], list[tuple[object, float]]]:
+    """The pieces with the levels the tiles are packed with (stages/14_pack.py makes the same)."""
+    from ..content.greens import fountain_shapes
+    from ..io import read_layer
+    from .frame import to_scene
+
+    path = ctx.paths.build("07_landuse") / "landuse.gpkg"
+    got = []
+    for name in ("landuse", "osm_landuse"):
+        a = read_layer(path, name)
+        got.append(to_scene(a.geometry[a["class_id"] == WATER_CLASS].to_numpy()))
+    return split_by_tiles(without_fountains(bodies(*got), fountain_shapes(ctx)), dem)
+
+
 def piece_level(dem: Grid, piece) -> float:
     minx, minz, maxx, maxz = shapely.bounds(piece)
     xs = np.arange(minx + SAMPLE_STEP / 2, maxx, SAMPLE_STEP)

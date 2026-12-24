@@ -1,0 +1,94 @@
+# City animals a walker sees in central Prague (researched 2026-12-24).
+# Sizes: Czech Wikipedia ranges. Place points: iNaturalist observation coordinates (the observer's
+# position, so a few metres off the animal); none were snapped to an OSM object, so each carries
+# estimate_position: true. Everything under `est:` is an estimate, including all hours.
+# months are calendar months 1-12. Pigeon size and biology stay in birds.B1.yaml (bird-feral-pigeon).
+
+- id: animal-red-squirrel
+  animal: squirrel   # squirrel, coypu or pigeon: read by pipeline content/animals.py
+  type: animals
+  name: { cs: "Veverka obecná", en: "Eurasian red squirrel" }
+  species: "Sciurus vulgaris"
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  places:
+    - { name: "Petřín gardens, slope above Újezd", lat: 50.08147, lon: 14.40081, estimate_position: true, observed: "2026-09-30", confidence: high }
+    - { name: "Letenské sady", lat: 50.09503, lon: 14.41895, estimate_position: true, observed: "2026-09-16", confidence: high }
+    - { name: "Stromovka (Královská obora), south part", lat: 50.10497, lon: 14.42568, estimate_position: true, observed: "2025-12-14", confidence: medium }
+    - { name: "Riegrovy sady", lat: 50.08118, lon: 14.44002, estimate_position: true, observed: "2024-06-13", confidence: high }
+    - { name: "Havlíčkovy sady (Grébovka)", lat: 50.06953, lon: 14.44420, estimate_position: true, observed: "2026-03-26", confidence: high }
+    - { name: "Vojanovy sady", lat: 50.08854, lon: 14.40761, estimate_position: true, observed: "2021-09-09", confidence: medium }
+    - { name: "Albertov and Karlov gardens", lat: 50.06841, lon: 14.42197, estimate_position: true, observed: "2026-12-21", confidence: medium }
+    - { name: "Olšany cemeteries, west end", lat: 50.08145, lon: 14.46186, estimate_position: true, observed: "2026-08-20", confidence: low }
+  daily: "active by day, rests in the nest through the hottest hours; does not hibernate but stays in longer in winter"
+  length_m: [0.19, 0.23]
+  tail_m: [0.145, 0.2]
+  weight_kg: [0.25, 0.34]
+  est: { active_hours: [6, 19], winter_active_hours: [8, 15], group_size: [1, 2], colours: "rusty red or near black with a pale belly; winter coat slightly darker" }
+  summary: { en: "Seen by day all year in the larger parks and gardens of the centre; both red and dark animals occur in Czechia.", cs: "Celoročně ve dne ve větších parcích a zahradách centra; v Česku žijí rezavé i tmavé veverky." }
+  sources:
+    - { url: "https://api.inaturalist.org/v2/observations?taxon_name=Sciurus%20vulgaris&nelat=50.105&nelng=14.462&swlat=50.066&swlng=14.385&quality_grade=research&order_by=observed_on&per_page=80&fields=location,place_guess,observed_on,time_observed_at", title: "iNaturalist: research-grade red squirrel observations, central Prague", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Veverka_obecn%C3%A1", title: "Veverka obecná (size, colours, activity)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Colour forms are for Czechia, not counted for Prague. Observation points show presence, not abundance. No point was found for Kampa or Františkánská zahrada; Vyšehrad park lies mostly south of the area."
+
+- id: animal-coypu
+  animal: coypu   # squirrel, coypu or pigeon: read by pipeline content/animals.py
+  type: animals
+  name: { cs: "Nutrie říční", en: "Coypu (nutria)" }
+  species: "Myocastor coypus"
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  invasive: { eu_union_concern_since: 2016 }
+  reduction: "Lesy hl. m. Prahy traps coypus for the city, about 200 a year (about 250 put down in 2020); the city asks people not to feed them"
+  places:
+    - { name: "water at Střelecký ostrov", lat: 50.08108, lon: 14.41031, estimate_position: true, observed: "2026-09-26", confidence: high }
+    - { name: "river below Legií bridge, Malá Strana side", lat: 50.08334, lon: 14.40998, estimate_position: true, observed: "2026-11-24", confidence: high }
+    - { name: "Hergetova cihelna bank", lat: 50.08879, lon: 14.41113, estimate_position: true, observed: "2026-10-24", confidence: high }
+    - { name: "Slovanský ostrov water edge", lat: 50.07999, lon: 14.41226, estimate_position: true, observed: "2026-09-25", confidence: high }
+    - { name: "Smetanovo nábřeží by the Old Town weir", lat: 50.08222, lon: 14.41298, estimate_position: true, observed: "2026-11-28", confidence: high }
+    - { name: "Smíchov bank below Jiráskův bridge", lat: 50.07428, lon: 14.41014, estimate_position: true, observed: "2026-12-15", confidence: medium }
+    - { name: "Rašínovo náplavka near Palackého náměstí", lat: 50.07019, lon: 14.41410, estimate_position: true, observed: "2026-06-05", confidence: high }
+    - { name: "Výtoň embankment", lat: 50.06894, lon: 14.41433, estimate_position: true, observed: "2026-03-10", confidence: medium }
+    - { name: "Štvanice island shore", lat: 50.09537, lon: 14.43416, estimate_position: true, observed: "2026-08-08", confidence: medium }
+    - { name: "bank by Pražská tržnice", lat: 50.09809, lon: 14.44534, estimate_position: true, observed: "2026-11-17", confidence: medium }
+  daily: "mostly a dusk and night animal in the wild; in the fed city groups also seen through the day"
+  length_m: [0.4, 0.7]
+  tail_m: [0.3, 0.45]
+  weight_kg: [5, 6]
+  est: { active_hours: [9, 23], peak_hours: [16, 20], group_size: [1, 12], colours: "dark brown fur, pale muzzle and whiskers, orange front teeth, round thin tail" }
+  summary: { en: "An invasive South American rodent, now a common sight on the central Vltava banks and islands all year.", cs: "Invazní hlodavec z Jižní Ameriky, dnes celoročně běžný na březích a ostrovech Vltavy v centru." }
+  sources:
+    - { url: "https://api.inaturalist.org/v2/observations?taxon_name=Myocastor%20coypus&nelat=50.105&nelng=14.462&swlat=50.066&swlng=14.385&quality_grade=research&order_by=observed_on&per_page=80&fields=location,place_guess,observed_on,time_observed_at", title: "iNaturalist: research-grade coypu observations, central Prague", accessed: 2026-12-24 }
+    - { url: "https://expats.cz/czech-news/article/psa-please-don-t-feed-the-nutria-on-prague-s-waterfront", title: "Expats.cz, 2021: coypus on the Prague waterfront, trapping by Lesy hl. m. Prahy", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Nutrie_%C5%99%C3%AD%C4%8Dn%C3%AD", title: "Nutrie říční (size, activity, EU list)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Trapping figures are from press reports (2021 and undated); no 2026 figure was found. The Botič stream is also named as a site, but no point inside the area was checked. No point was retrieved for Dětský ostrov or Čertovka."
+
+- id: animal-feral-pigeon-places
+  animal: pigeon   # squirrel, coypu or pigeon: read by pipeline content/animals.py
+  type: animals
+  name: { cs: "Holub domácí (městský): další místa", en: "Feral pigeon: more places" }
+  species: "Columba livia f. domestica"
+  see: bird-feral-pigeon
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  places:
+    - { name: "Václavské náměstí, middle of the square", lat: 50.08251, lon: 14.42577, estimate_position: true, confidence: medium }
+    - { name: "náměstí Republiky", lat: 50.08813, lon: 14.42878, reach_m: 24, estimate_position: true, confidence: high }
+    - { name: "Anděl crossroads", lat: 50.07096, lon: 14.40427, estimate_position: true, confidence: medium }
+    - { name: "I. P. Pavlova", lat: 50.07545, lon: 14.43145, estimate_position: true, confidence: low }
+    - { name: "náměstí Míru, north of the church", lat: 50.07612, lon: 14.43689, estimate_position: true, confidence: medium }
+    - { name: "Karlovo náměstí park", lat: 50.07680, lon: 14.42012, estimate_position: true, confidence: high }
+    - { name: "Vrchlického sady before Hlavní nádraží", lat: 50.08354, lon: 14.43347, estimate_position: true, confidence: high }
+    - { name: "Malostranské náměstí", lat: 50.08775, lon: 14.40374, estimate_position: true, confidence: medium }
+  daily: "from dawn to dusk on the pavement, roosting on ledges at night"
+  est: { active_hours: [6, 20], flock_size: [10, 60] }
+  summary: { en: "Pigeons are recorded at the busy squares, the station park and transport hubs of the centre.", cs: "Holubi jsou zaznamenáni na rušných náměstích, v parku u hlavního nádraží a u přestupních uzlů." }
+  sources:
+    - { url: "https://api.inaturalist.org/v2/observations?taxon_name=Columba%20livia&nelat=50.090&nelng=14.441&swlat=50.069&swlng=14.400&order_by=observed_on&per_page=200&fields=location,place_guess", title: "iNaturalist: rock dove observations, central Prague", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The points show that pigeons were recorded there, not flock size. I. P. Pavlova rests on two observations (2013, 2022). Flock sizes and hours are estimates."

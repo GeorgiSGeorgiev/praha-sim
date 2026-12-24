@@ -637,60 +637,291 @@
   name: { cs: "Emauzský klášter (Panny Marie, sv. Jeronýma a slovanských patronů)", en: "Emmaus Monastery (Emauzy)" }
   kind: church-towers
   location: { lat: 50.07199, lon: 14.41734, osm: "relation/33709", wikidata: null }
-  height_m: { value: 50, measured: osm }
+  height_m: { value: 54, estimate: true }
   parts:
-    - type: body  # the building's own measured walls and roofs, drawn by the model
-      name: "church"
-      colours: { roof: "#A06A52", estimate: true }
-    - name: "west concrete spire A"
-      lat: 50.07231
-      lon: 14.41724
-      osm: "way/455777825"
+    - type: body
+      name: building
+      also: [{ lat: 50.072333, lon: 14.417512 }]
+      areas: [{ lat: 50.071974, lon: 14.416744, radius_m: { value: 19, estimate: true }, colours: { roof: "#B8603D", estimate: true } }, { lat: 50.071758, lon: 14.416981, radius_m: { value: 19, estimate: true }, colours: { roof: "#B8603D", estimate: true } }]
+    - type: tower
+      name: "concrete shells over the west bay"
+      lat: 50.072313
+      lon: 14.417224
       plan: rect
-      plan_w_m: { value: 8.9, measured: osm }
-      plan_d_m: { value: 4.8, measured: osm }
-      azimuth_deg: { value: 270, estimate: true }
-      body_top_m: { value: 30, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 50, measured: osm }
-      colours: { wall: "#EDEBE4", roof: "#EDEBE4", trim: "#E0C26A", estimate: true }
-      openings: "smooth white concrete shell with a pointed top and a gilded tip"
-    - name: "west concrete spire B"
-      lat: 50.07234
-      lon: 14.41724
-      osm: "way/455777826"
-      plan: rect
-      plan_w_m: { value: 9.8, measured: osm }
-      plan_d_m: { value: 3.6, measured: osm }
-      azimuth_deg: { value: 270, estimate: true }
-      body_top_m: { value: 30, measured: osm }
-      roof: pyramid
-      roof_top_m: { value: 50, measured: osm }
-      colours: { wall: "#EDEBE4", roof: "#EDEBE4", trim: "#E0C26A", estimate: true }
-      openings: "second shell crossing the first, same pointed top"
-    - name: "nave roof"
-      type: hall
-      role: skip
-      lat: 50.07235
-      lon: 14.41759
-      osm: "way/455777824"
-      plan: rect
-      plan_w_m: { value: 17, measured: osm }
-      plan_d_m: { value: 50, measured: osm }
-      azimuth_deg: { value: 270, estimate: true }
-      body_top_m: { value: 30, measured: osm }
-      roof: gabled
-      roof_top_m: { value: 35, measured: osm }
-    - type: fronts
-      name: "gothic walls"
-      eave_m: { value: 16, estimate: true }
-      bay_m: { value: 5.4, estimate: true }
-      stretch: true
-      tiers_estimate: true  # read off the building's look; own plain shapes
+      plan_w_m: { value: 25, measured: ipr }
+      plan_d_m: { value: 10.6, measured: ipr }
+      azimuth_deg: { value: 264, measured: ipr }
+      fixed: true
+      snap: false
+      bottom_m: { value: 25.3, estimate: true }
+      body_top_m: { value: 25.9, estimate: true }
+      roof: sails
       tiers:
-        - { from: 0, to: 15, kind: lancet, w: 1.9, h: 9.4, sill: 3, order: pilaster, shaft: 0.42, panes: [2, 5] }
-        - { from: 15, to: 16, kind: none, cornice: 0.45 }
-  colours: { wall: "#E3D6B8", roof: "#8A5A48", trim: "#F0EBDD", estimate: true }
+        - { from: 25.3, to: 25.8, kind: none }
+      tiers_estimate: true
+      roof_top_m: { value: 54, estimate: true }
+      openings_style: none
+      finial: none
+      colours: { wall: "#CFC6B4", roof: "#CFC6B4", trim: "#CFC6B4", estimate: true }
+    - type: tower
+      name: "ridge turret"
+      lat: 50.072352
+      lon: 14.417797
+      plan: square
+      plan_w_m: { value: 1.5, measured: ipr }
+      plan_d_m: { value: 1.5, measured: ipr }
+      azimuth_deg: { value: 264, measured: ipr }
+      fixed: true
+      snap: false
+      bottom_m: { value: 33, estimate: true }
+      body_top_m: { value: 39.4, estimate: true }
+      roof: spire
+      roof_top_m: { value: 45.5, estimate: true }
+      openings_style: none
+      finial: cross
+      tiers:
+        - { from: 36, to: 39.2, kind: lancet, bays: 1, w: 0.7, h: 2.3, sill: 0.4, panes: [1, 2], cornice: 0.15 }
+      tiers_estimate: true
+      colours: { wall: "#B9A27C", roof: "#4A4744", trim: "#B9A27C", estimate: true }
+    - type: facade
+      name: "west front"
+      from: { lat: 50.072203, lon: 14.417181 }
+      to: { lat: 50.072429, lon: 14.417143 }
+      faces_deg: { value: 264, measured: ipr }
+      eave_m: { value: 18.4, measured: ipr }
+      tiers:
+        - { from: 0, to: 2.2, kind: none, proud: 0.14, wall: "#B9A27C" }
+        - { from: 7.2, to: 7.5, kind: none, cornice: 0.2 }
+        - { from: 7.4, to: 17.4, kind: lancet, bays: 1, w: 3, h: 7.9, sill: 0.2, panes: [4, 5], span: [0.36, 0.64] }
+        - { from: 7.4, to: 17.4, kind: lancet, bays: 1, w: 1.9, h: 7.9, sill: 0.3, panes: [3, 6], span: [0.04, 0.24] }
+        - { from: 7.4, to: 17.4, kind: lancet, bays: 1, w: 1.9, h: 7.9, sill: 0.3, panes: [3, 6], span: [0.76, 0.96] }
+        - { from: 0, to: 16.6, kind: none, bays: 1, order: buttress, shaft: 0.8, span: [0.27, 0.73], wall: "#E3D2AE" }
+        - { from: 0, to: 16.6, kind: none, bays: 1, order: buttress, shaft: 0.8, span: [0.01, 0.99], wall: "#E3D2AE" }
+        - { from: 0.4, to: 7, kind: portal, bays: 1, w: 2, h: 4, sill: 0.6, span: [0.38, 0.62], glass: "#201C1A" }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.5 }
+      tiers_estimate: true
+      figures:
+        - { form: standing, at: 0.37, y: 12.2, h: 2, out: 0.45 }
+        - { form: standing, at: 0.63, y: 12.2, h: 2, out: 0.45 }
+      figures_estimate: true
+    - type: facade
+      name: "north side"
+      from: { lat: 50.072429, lon: 14.417143 }
+      to: { lat: 50.072473, lon: 14.417806 }
+      faces_deg: { value: 354, measured: ipr }
+      eave_m: { value: 18.4, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 9, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 1"
+      from: { lat: 50.072473, lon: 14.417806 }
+      to: { lat: 50.072455, lon: 14.417842 }
+      faces_deg: { value: 37, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 2"
+      from: { lat: 50.072455, lon: 14.417842 }
+      to: { lat: 50.07242, lon: 14.417843 }
+      faces_deg: { value: 88, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 3"
+      from: { lat: 50.072421, lon: 14.41788 }
+      to: { lat: 50.072394, lon: 14.417935 }
+      faces_deg: { value: 39, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 4"
+      from: { lat: 50.072394, lon: 14.417935 }
+      to: { lat: 50.072343, lon: 14.417941 }
+      faces_deg: { value: 85, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 5"
+      from: { lat: 50.072343, lon: 14.417941 }
+      to: { lat: 50.072308, lon: 14.417899 }
+      faces_deg: { value: 128, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "choir 6"
+      from: { lat: 50.072305, lon: 14.417868 }
+      to: { lat: 50.072269, lon: 14.417878 }
+      faces_deg: { value: 81, measured: ipr }
+      eave_m: { value: 18.6, measured: ipr }
+      tiers:
+        - { from: 0, to: 2, kind: none, proud: 0.12, wall: "#B9A27C" }
+        - { from: 5, to: 5.3, kind: none, cornice: 0.15 }
+        - { from: 5.2, to: 17, kind: lancet, bays: 1, w: 1.9, h: 9.3, sill: 0.6, order: buttress, shaft: 0.7, panes: [3, 6] }
+        - { from: 17.6, to: 18.4, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "convent, west side"
+      from: { lat: 50.071861, lon: 14.417195 }
+      to: { lat: 50.072144, lon: 14.417157 }
+      faces_deg: { value: 265, measured: ipr }
+      eave_m: { value: 23.2, measured: ipr }
+      tiers:
+        - { from: 5.8, to: 10.6, kind: rect, bays: 7, w: 1.5, h: 2.6, sill: 1.4, order: buttress, shaft: 0.55, panes: [2, 3] }
+        - { from: 12.2, to: 15.8, kind: rect, bays: 7, w: 1.35, h: 2.1, sill: 0.7, panes: [2, 3] }
+        - { from: 15.8, to: 19.6, kind: rect, bays: 7, w: 1.35, h: 2, sill: 0.8, panes: [2, 3] }
+        - { from: 11.6, to: 23, kind: lancet, bays: 1, w: 3, h: 9.6, sill: 0.7, span: [0.4, 0.6], proud: 0.45, panes: [1, 1], glass: "#B08D45" }
+        - { from: 22.2, to: 23.2, kind: corbel, w: 0.8, cornice: 0.6 }
+      tiers_estimate: true
+      gable: { shape: triangle, width_m: { value: 5.6, estimate: true }, height_m: { value: 4.2, estimate: true } }
+    - type: facade
+      name: "convent, south side"
+      from: { lat: 50.071856, lon: 14.417943 }
+      to: { lat: 50.071806, lon: 14.417232 }
+      faces_deg: { value: 174, measured: ipr }
+      eave_m: { value: 23.1, measured: ipr }
+      tiers:
+        - { from: 5.8, to: 10.6, kind: rect, bays: 13, w: 1.5, h: 1.6, sill: 2.6, order: buttress, shaft: 0.55, panes: [2, 3] }
+        - { from: 12.2, to: 15.8, kind: rect, bays: 13, w: 1.35, h: 2.1, sill: 0.7, panes: [2, 3] }
+        - { from: 15.8, to: 19.6, kind: rect, bays: 13, w: 1.35, h: 2, sill: 0.8, panes: [2, 3] }
+        - { from: 22.2, to: 23.1, kind: corbel, w: 0.8, cornice: 0.5 }
+      tiers_estimate: true
+    - type: facade
+      name: "convent, east side"
+      from: { lat: 50.072258, lon: 14.417863 }
+      to: { lat: 50.071856, lon: 14.417943 }
+      faces_deg: { value: 83, measured: ipr }
+      eave_m: { value: 23.2, measured: ipr }
+      tiers:
+        - { from: 6, to: 10.6, kind: rect, bays: 11, w: 1.5, h: 2.6, sill: 1.2, order: buttress, shaft: 0.55, panes: [2, 3] }
+        - { from: 12.2, to: 15.8, kind: rect, bays: 11, w: 1.35, h: 2.1, sill: 0.7, panes: [2, 3] }
+        - { from: 15.8, to: 19.6, kind: rect, bays: 11, w: 1.35, h: 2, sill: 0.8, panes: [2, 3] }
+        - { from: 22.2, to: 23.2, kind: corbel, w: 0.8, cornice: 0.5 }
+      tiers_estimate: true
+    - type: facade
+      name: "cloister court facing 353"
+      from: { lat: 50.071978, lon: 14.417396 }
+      to: { lat: 50.072, lon: 14.417684 }
+      faces_deg: { value: 353, measured: ipr }
+      eave_m: { value: 22.8, measured: ipr }
+      tiers:
+        - { from: 7, to: 15.4, kind: lancet, w: 2.3, h: 5.2, sill: 1.2, order: buttress, shaft: 0.5, panes: [3, 4], bays: 5 }
+        - { from: 16.6, to: 21, kind: rect, w: 1.2, h: 1.8, sill: 1.2, panes: [2, 3], bays: 5 }
+        - { from: 22, to: 22.9, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "cloister court facing 263"
+      from: { lat: 50.072, lon: 14.417684 }
+      to: { lat: 50.072179, lon: 14.417649 }
+      faces_deg: { value: 263, measured: ipr }
+      eave_m: { value: 22.8, measured: ipr }
+      tiers:
+        - { from: 7, to: 15.4, kind: lancet, w: 2.3, h: 5.2, sill: 1.2, order: buttress, shaft: 0.5, panes: [3, 4], bays: 5 }
+        - { from: 16.6, to: 21, kind: rect, w: 1.2, h: 1.8, sill: 1.2, panes: [2, 3], bays: 5 }
+        - { from: 22, to: 22.9, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: facade
+      name: "cloister court facing 85"
+      from: { lat: 50.072161, lon: 14.41737 }
+      to: { lat: 50.071978, lon: 14.417396 }
+      faces_deg: { value: 85, measured: ipr }
+      eave_m: { value: 22.8, measured: ipr }
+      tiers:
+        - { from: 7, to: 15.4, kind: lancet, w: 2.3, h: 5.2, sill: 1.2, order: buttress, shaft: 0.5, panes: [3, 4], bays: 5 }
+        - { from: 16.6, to: 21, kind: rect, w: 1.2, h: 1.8, sill: 1.2, panes: [2, 3], bays: 5 }
+        - { from: 22, to: 22.9, kind: none, cornice: 0.45 }
+      tiers_estimate: true
+    - type: dormers
+      name: "dormers of the nave, north"
+      from: { lat: 50.072384, lon: 14.417331 }
+      to: { lat: 50.072416, lon: 14.417778 }
+      faces_deg: { value: 354, measured: ipr }
+      form: triangle
+      count: 5
+      w_m: { value: 1.1, estimate: true }
+      h_m: { value: 1.1, estimate: true }
+      d_m: { value: 1.6, estimate: true }
+    - type: dormers
+      name: "dormers of the convent, west"
+      from: { lat: 50.071875, lon: 14.417213 }
+      to: { lat: 50.072117, lon: 14.41718 }
+      faces_deg: { value: 265, measured: ipr }
+      form: eyebrow
+      count: 6
+      w_m: { value: 1.9, estimate: true }
+      h_m: { value: 0.8, estimate: true }
+      d_m: { value: 1.8, estimate: true }
+    - type: dormers
+      name: "dormers of the convent, south"
+      from: { lat: 50.071877, lon: 14.417889 }
+      to: { lat: 50.071833, lon: 14.417275 }
+      faces_deg: { value: 174, measured: ipr }
+      form: gable
+      count: 7
+      w_m: { value: 1.5, estimate: true }
+      h_m: { value: 1.5, estimate: true }
+      d_m: { value: 2, estimate: true }
+    - type: dormers
+      name: "chimneys of the convent"
+      from: { lat: 50.07192, lon: 14.417848 }
+      to: { lat: 50.07188, lon: 14.417317 }
+      faces_deg: { value: 174, measured: ipr }
+      form: chimney
+      count: 5
+      w_m: { value: 1.1, estimate: true }
+      h_m: { value: 3, estimate: true }
+      d_m: { value: 1, estimate: true }
+    - type: dormers
+      name: "dormers of the south-west wing"
+      from: { lat: 50.071713, lon: 14.416747 }
+      to: { lat: 50.071737, lon: 14.417191 }
+      faces_deg: { value: 175, measured: ipr }
+      form: gable
+      count: 6
+      w_m: { value: 1.4, estimate: true }
+      h_m: { value: 1.4, estimate: true }
+      d_m: { value: 1.8, estimate: true }
+    - type: fronts
+      name: "other walls"
+      eave_m: { value: 13, estimate: true }
+      bay_m: { value: 3.6, estimate: true }
+      tiers:
+        - { from: 0, to: 3.8, kind: rect, w: 1.3, h: 1.5, sill: 1.3, panes: [2, 3], frame: "#F1EDE2" }
+        - { from: 3.8, to: 7.4, kind: rect, w: 1.3, h: 1.9, sill: 0.9, panes: [2, 3], frame: "#F1EDE2" }
+        - { from: 7.4, to: 10.8, kind: rect, w: 1.3, h: 1.9, sill: 0.7, panes: [2, 3], frame: "#F1EDE2" }
+        - { from: 10.8, to: 12.4, kind: none, cornice: 0.3 }
+      tiers_estimate: true
+      stretch: true
+      courts: true
+  colours: { wall: "#E3D2AE", roof: "#6E4A40", trim: "#CDB88F", estimate: true }
   materials: { wall: plaster, roof: roof_tiles }
   window: arched
   sources:

@@ -150,7 +150,7 @@
     entry_fee_czk: { value: 0, source: 0 }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: beer, at: { lat: 50.070616, lon: 14.41409 }, near: "06-19", days: [5, 6], hours: [14, 21], stalls: 55, crowd: 6000, stage: true }
+    - { kind: beer, at: { lat: 50.070616, lon: 14.41409 }, near: "06-19", days: [5, 6], hours: [14, 21], stalls: 55, tables: 30, crowd: 6000, stage: true }
   sources:
     - { url: "https://www.kudyznudy.cz/akce/pivo-na-naplavce", title: "Kudy z nudy: Pivo na Náplavce 2027", accessed: 2026-12-24 }
     - { url: "https://app.pivonanaplavce.cz/", title: "Pivo na Náplavce app (2026 hours, via search summary)", accessed: 2026-12-24 }
@@ -214,7 +214,10 @@
     entry_fee_czk: { value: 0, source: 0 }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: wine, at: { lat: 50.068915, lon: 14.447618 }, near: "09-18", days: [5, 6], hours: [13, 20], stalls: 120, crowd: 8000, stage: true }
+    # Friday on náměstí Míru, Saturday in the park; the split of the stalls, the tables and the pickers in the
+    # vineyard (`harvest`: their hours) are estimates
+    - { kind: wine, at: { lat: 50.068915, lon: 14.447618 }, near: "09-18", days: [6], hours: [13, 20], stalls: 200, tables: 40, crowd: 12000, stage: 2, harvest: [8, 19] }
+    - { kind: wine, at: { lat: 50.0755, lon: 14.4364 }, near: "09-18", days: [5], hours: [14, 20], stalls: 40, crowd: 4000, stage: true }
   sources:
     - { url: "https://dvojka.praha2.cz/akce/2851-vinobrani-na-grebovce-2026", title: "Praha 2: Vinobraní na Grébovce 2026", accessed: 2026-12-24 }
     - { url: "https://praha.rozhlas.cz/uroda-je-krasna-chvali-si-spravkyne-vinice-grebovka-letosni-vinobrani-oslavi-9562258", title: "Český rozhlas, 2025: over 50,000 visitors the year before", accessed: 2026-12-24 }

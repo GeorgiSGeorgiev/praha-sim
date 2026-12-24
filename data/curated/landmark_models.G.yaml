@@ -306,28 +306,166 @@
   location: { lat: 50.10127, lon: 14.43233, osm: "relation/18088834", wikidata: "Q496259" }
   height_m: { value: 37, source: 1 }
   parts:
-    - name: "main block"
-      role: skip
-      lat: 50.10127
-      lon: 14.43233
-      osm: "relation/18088834"
-      plan: rect
-      plan_w_m: { value: 131, measured: osm }
-      plan_d_m: { value: 71, measured: osm }
-      azimuth_deg: { value: 82, measured: osm }
-      body_top_m: { value: 37, source: 1 }
-      roof: flat
+    - type: body
+      name: building
     - type: facade
-      name: "east front on Dukelských hrdinů"
-      from: { lat: 50.100665, lon: 14.432929 }
-      to: { lat: 50.101843, lon: 14.432667 }
-      faces_deg: { value: 82, measured: osm }
-      base_m: 0
-      eave_m: { value: 37, source: 1 }
-      storeys: { value: 7, source: 0 }
-      bays: { value: 32, estimate: true }
-      ground: plain
-  colours: { wall: "#D9CFCF", roof: "#8A8A8A", trim: "#BDB5B0", estimate: true }
+      name: "east front"
+      from: { lat: 50.101846, lon: 14.432663 }
+      to: { lat: 50.100665, lon: 14.432939 }
+      faces_deg: { value: 81, measured: ipr }
+      eave_m: { value: 29.7, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 2.6, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 2.6, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 8.4, to: 12.0, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 12.0, to: 15.6, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 15.6, to: 19.2, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 19.2, to: 22.8, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 22.8, to: 26.4, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 26.4, to: 30.0, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 30.0, to: 33.6, kind: rect, bays: 5, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0, 0.18] }
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 1.9, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0.18, 1] }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 1.9, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0.18, 1] }
+        - { from: 8.6, to: 13.8, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0.18, 1] }
+        - { from: 13.8, to: 19.0, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0.18, 1] }
+        - { from: 19.0, to: 24.2, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0.18, 1] }
+        - { from: 24.2, to: 29.4, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0.18, 1] }
+      tiers_estimate: true
+    - type: facade
+      name: "north front"
+      from: { lat: 50.101763, lon: 14.431788 }
+      to: { lat: 50.101846, lon: 14.432663 }
+      faces_deg: { value: 352, measured: ipr }
+      eave_m: { value: 33.6, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 2.6, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 2.6, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 8.4, to: 12.0, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 12.0, to: 15.6, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 15.6, to: 19.2, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 19.2, to: 22.8, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 22.8, to: 26.4, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 26.4, to: 30.0, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 30.0, to: 33.6, kind: rect, bays: 13, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "west front, north end"
+      from: { lat: 50.101563, lon: 14.431817 }
+      to: { lat: 50.101763, lon: 14.431788 }
+      faces_deg: { value: 264, measured: ipr }
+      eave_m: { value: 33.6, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 2.6, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 2.6, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 8.4, to: 12.0, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 12.0, to: 15.6, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 15.6, to: 19.2, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 19.2, to: 22.8, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 22.8, to: 26.4, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 26.4, to: 30.0, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 30.0, to: 33.6, kind: rect, bays: 4, w: 2.2, h: 2.4, sill: 0.6, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "west front, recess"
+      from: { lat: 50.101478, lon: 14.431858 }
+      to: { lat: 50.101572, lon: 14.431849 }
+      faces_deg: { value: 266, measured: ipr }
+      eave_m: { value: 37.2, measured: ipr }
+      tiers:
+        - { from: 8.4, to: 13.0, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 13.0, to: 17.6, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 17.6, to: 22.2, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 22.2, to: 26.8, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 26.8, to: 31.4, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 31.4, to: 36.0, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "west front"
+      from: { lat: 50.100597, lon: 14.431916 }
+      to: { lat: 50.101476, lon: 14.431826 }
+      faces_deg: { value: 266, measured: ipr }
+      eave_m: { value: 29.6, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 1.9, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 1.9, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 8.6, to: 13.8, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 13.8, to: 19.0, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 19.0, to: 24.2, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 24.2, to: 29.4, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "south front"
+      from: { lat: 50.100636, lon: 14.432725 }
+      to: { lat: 50.100612, lon: 14.432134 }
+      faces_deg: { value: 176, measured: ipr }
+      eave_m: { value: 29.6, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 1.9, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 1.9, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 8.6, to: 13.8, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 13.8, to: 19.0, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 19.0, to: 24.2, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 24.2, to: 29.4, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "south front, east corner"
+      from: { lat: 50.100665, lon: 14.432939 }
+      to: { lat: 50.100649, lon: 14.432724 }
+      faces_deg: { value: 173, measured: ipr }
+      eave_m: { value: 29.7, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 1.9, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 1.9, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 8.6, to: 13.8, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 13.8, to: 19.0, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 19.0, to: 24.2, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 24.2, to: 29.4, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399", span: [0, 0.58] }
+        - { from: 8.4, to: 13.0, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0.6, 1] }
+        - { from: 13.0, to: 17.6, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0.6, 1] }
+        - { from: 17.6, to: 22.2, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0.6, 1] }
+        - { from: 22.2, to: 26.8, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399", span: [0.6, 1] }
+      tiers_estimate: true
+    - type: facade
+      name: "south front, recess"
+      from: { lat: 50.10062, lon: 14.432136 }
+      to: { lat: 50.100615, lon: 14.432004 }
+      faces_deg: { value: 176, measured: ipr }
+      eave_m: { value: 38.6, measured: ipr }
+      tiers:
+        - { from: 8.4, to: 13.0, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 13.0, to: 17.6, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 17.6, to: 22.2, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 22.2, to: 26.8, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 26.8, to: 31.4, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 31.4, to: 36.0, kind: rect, bays: 1, w: 3, h: 3, sill: 0.8, panes: [2, 2], glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "south front, west corner"
+      from: { lat: 50.100602, lon: 14.432006 }
+      to: { lat: 50.100597, lon: 14.431916 }
+      faces_deg: { value: 175, measured: ipr }
+      eave_m: { value: 29.6, measured: ipr }
+      tiers:
+        - { from: 1.4, to: 4.9, kind: ribbon, w: 1.9, h: 3.1, sill: 0.2, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 5.3, to: 8.2, kind: ribbon, w: 1.9, h: 2.2, sill: 0.3, panes: [1, 2], glass: "#3E4A52", frame: "#6D8399" }
+        - { from: 8.6, to: 13.8, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 13.8, to: 19.0, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 19.0, to: 24.2, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 24.2, to: 29.4, kind: ribbon, w: 1.25, h: 2.7, sill: 1.5, panes: [1, 2], proud: 0.9, glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+    - type: facade
+      name: "upper storeys, east"
+      from: { lat: 50.101534, lon: 14.432654 }
+      to: { lat: 50.100765, lon: 14.432828 }
+      faces_deg: { value: 82, measured: ipr }
+      eave_m: { value: 37.6, measured: ipr }
+      tiers:
+        - { from: 30, to: 33, kind: rect, bays: 20, w: 2.9, h: 0.9, sill: 0.5, panes: [3, 1], glass: "#4B5A68", frame: "#6D8399" }
+        - { from: 33.4, to: 37, kind: rect, bays: 20, w: 2.9, h: 2.1, sill: 0.6, panes: [3, 2], glass: "#4B5A68", frame: "#6D8399" }
+      tiers_estimate: true
+      snap: false
+      base_m: { value: 29.6, estimate: true }
+  colours: { wall: "#D3CDC2", roof: "#8A8A8A", trim: "#C6C0B5", estimate: true }
   materials: { wall: concrete-plaster, roof: flat }
   window: rect
   sources:
@@ -437,28 +575,57 @@
   location: { lat: 50.08299, lon: 14.42802, osm: "relation/38555", wikidata: "Q23642348" }
   height_m: { value: 20, estimate: true }
   parts:
+    - type: body
+      name: building
     - type: facade
-      name: "Jindřišská front"
-      from: { lat: 50.082357, lon: 14.428394 }
-      to: { lat: 50.082746, lon: 14.429049 }
-      faces_deg: { value: 137, measured: osm }
-      base_m: 0
-      eave_m: { value: 19, estimate: true }
-      storeys: { value: 4, source: 1 }
-      bays: { value: 14, estimate: true }
-      ground: rusticated
-    - type: fronts
-      name: "palace walls"
-      eave_m: { value: 16, estimate: true }
-      bay_m: { value: 4.1, estimate: true }
-      stretch: true
-      tiers_estimate: true  # read off the building's look; own plain shapes
+      name: "front in Jindřišská"
+      from: { lat: 50.082744, lon: 14.429045 }
+      to: { lat: 50.082348, lon: 14.42839 }
+      faces_deg: { value: 137, measured: ipr }
+      eave_m: { value: 24.2, measured: ipr }
       tiers:
-        - { from: 0, to: 5.4, kind: arch, w: 1.6, h: 3.1, sill: 1.2, rust: true, cornice: 0.35 }
-        - { from: 5.4, to: 11.2, kind: rect, w: 1.4, h: 3, sill: 1.3, order: pilaster, shaft: 0.3, hood: triangle, cornice: 0.3 }
-        - { from: 11.2, to: 16, kind: rect, w: 1.3, h: 2.2, sill: 1.1, order: pilaster, shaft: 0.3, cornice: 0.8 }
-  colours: { wall: "#D9C7A0", roof: "#6B6B6B", trim: "#EDE4CF", estimate: true }
-  materials: { wall: plaster, roof: slate }
+        - { from: 1.6, to: 3.2, kind: none, wall: "#A59C88", span: [0, 0.392], proud: 0.1 }
+        - { from: 3.2, to: 8.6, kind: arch, bays: 7, w: 1.45, h: 2.9, sill: 1.1, rust: true, cornice: 0.35, span: [0, 0.392], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 8.6, to: 13.4, kind: rect, bays: 7, w: 1.35, h: 2.6, sill: 0.9, hood: segment, cornice: 0.3, span: [0, 0.392], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 13.4, to: 18, kind: rect, bays: 7, w: 1.35, h: 2.5, sill: 0.8, hood: triangle, span: [0, 0.392], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 18, to: 22.3, kind: rect, bays: 7, w: 1.35, h: 2.4, sill: 0.7, hood: flat, span: [0, 0.392], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 1.6, to: 3.2, kind: none, wall: "#A59C88", span: [0.608, 1], proud: 0.1 }
+        - { from: 3.2, to: 8.6, kind: arch, bays: 7, w: 1.45, h: 2.9, sill: 1.1, rust: true, cornice: 0.35, span: [0.608, 1], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 8.6, to: 13.4, kind: rect, bays: 7, w: 1.35, h: 2.6, sill: 0.9, hood: segment, cornice: 0.3, span: [0.608, 1], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 13.4, to: 18, kind: rect, bays: 7, w: 1.35, h: 2.5, sill: 0.8, hood: triangle, span: [0.608, 1], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 18, to: 22.3, kind: rect, bays: 7, w: 1.35, h: 2.4, sill: 0.7, hood: flat, span: [0.608, 1], proud: 0, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 1.6, to: 3.2, kind: none, wall: "#A59C88", span: [0.392, 0.608], proud: 0.7 }
+        - { from: 3.2, to: 8.6, kind: arch, bays: 3, w: 1.45, h: 2.9, sill: 1.1, rust: true, cornice: 0.35, span: [0.392, 0.608], proud: 0.6, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 8.6, to: 13.4, kind: rect, bays: 3, w: 1.35, h: 2.6, sill: 0.9, hood: segment, cornice: 0.3, span: [0.392, 0.608], proud: 0.6, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 13.4, to: 18, kind: rect, bays: 3, w: 1.35, h: 2.5, sill: 0.8, hood: triangle, span: [0.392, 0.608], proud: 0.6, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 18, to: 22.3, kind: rect, bays: 3, w: 1.35, h: 2.4, sill: 0.7, hood: flat, span: [0.392, 0.608], proud: 0.6, panes: [2, 3], frame: "#C4BBA4" }
+        - { from: 8.6, to: 22.3, kind: none, bays: 3, order: pilaster, shaft: 0.42, span: [0.392, 0.608], proud: 0.6 }
+        - { from: 3.2, to: 8.6, kind: round-portal, bays: 1, w: 3, h: 5.2, sill: -0.4, span: [0.45, 0.55], proud: 0.62, glass: "#2A2C2B" }
+        - { from: 22.3, to: 23.2, kind: none, proud: 0.05 }
+        - { from: 23, to: 24.2, kind: corbel, w: 0.8, cornice: 1.1 }
+        - { from: 22.3, to: 24.2, kind: none, cornice: 1.2, span: [0.392, 0.608], proud: 0.6 }
+        - { from: 24.2, to: 24.9, kind: none, balustrade: true, span: [0.4, 0.6], proud: 0.5 }
+      tiers_estimate: true
+      figures:
+        - { form: urn, at: 0.402, y: 25.9, h: 1.2, out: 0.3 }
+        - { form: urn, at: 0.598, y: 25.9, h: 1.2, out: 0.3 }
+      figures_estimate: true
+    - type: fronts
+      name: "other walls"
+      eave_m: { value: 21.2, estimate: true }
+      bay_m: { value: 3.8, estimate: true }
+      tiers:
+        - { from: 0, to: 1.6, kind: none, wall: "#A59C88", proud: 0.1 }
+        - { from: 1.6, to: 6.4, kind: arch, w: 1.4, h: 2.7, sill: 1, rust: true, cornice: 0.3, panes: [2, 3] }
+        - { from: 6.4, to: 11, kind: rect, w: 1.3, h: 2.5, sill: 1, hood: segment, panes: [2, 3] }
+        - { from: 11, to: 15.4, kind: rect, w: 1.3, h: 2.4, sill: 0.9, hood: triangle, panes: [2, 3] }
+        - { from: 15.4, to: 19.6, kind: rect, w: 1.3, h: 2.2, sill: 0.9, hood: flat, panes: [2, 3] }
+        - { from: 19.6, to: 21.2, kind: corbel, w: 0.8, cornice: 0.8 }
+      tiers_estimate: true
+      stretch: true
+      courts: true
+  colours: { wall: "#CBC3AE", roof: "#6A5B52", trim: "#B9B09A", estimate: true }
+  materials: { wall: stone, roof: roof_tiles }
   window: rect
   sources:
     - { url: "https://www.openstreetmap.org/relation/38555", title: "OpenStreetMap Hlavní pošta relation (Nominatim 2026-12-01)", accessed: 2026-12-01 }
@@ -647,3 +814,275 @@
   verified: 2026-12-01
   confidence: low
   note: "Plan, apse, lantern and all heights are the IPR model's (the old estimate of 10 m was wrong, so the model had been left out before 2026-12-23). Windows and door are read off photos; which way they face is an estimate from those photos."
+
+- id: school-lyckovo-namesti
+  name: { cs: "Základní škola Lyčkovo náměstí", en: "Lyčkovo náměstí Primary School" }
+  kind: palace
+  location: { lat: 50.093023, lon: 14.458373, estimate: true }
+  height_m: { value: 44, measured: ipr }
+  parts:
+    - type: body
+      name: building
+      areas: [{ lat: 50.093001, lon: 14.458113, radius_m: { value: 3.6, estimate: true }, colours: { roof: "#8F877A", estimate: true } }, { lat: 50.093117, lon: 14.458664, radius_m: { value: 3.6, estimate: true }, colours: { roof: "#8F877A", estimate: true } }]
+    - type: facade
+      name: "west terrace"
+      from: { lat: 50.092956, lon: 14.458116 }
+      to: { lat: 50.093041, lon: 14.458074 }
+      faces_deg: { value: 253, measured: ipr }
+      eave_m: { value: 7.5, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6.6, kind: arch, bays: 2, w: 1.4, h: 3, sill: 1, rust: true, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 6.6, to: 7.5, kind: none, cornice: 0.35, balustrade: true }
+      tiers_estimate: true
+    - type: facade
+      name: "west terrace front"
+      from: { lat: 50.093041, lon: 14.458074 }
+      to: { lat: 50.093054, lon: 14.458137 }
+      faces_deg: { value: 343, measured: ipr }
+      eave_m: { value: 7.5, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6.6, kind: arch, bays: 1, w: 1.4, h: 3, sill: 1, rust: true, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 6.6, to: 7.5, kind: none, cornice: 0.35, balustrade: true }
+      tiers_estimate: true
+    - type: facade
+      name: "east terrace front"
+      from: { lat: 50.093152, lon: 14.458609 }
+      to: { lat: 50.093167, lon: 14.458676 }
+      faces_deg: { value: 341, measured: ipr }
+      eave_m: { value: 7.5, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6.6, kind: arch, bays: 1, w: 1.4, h: 3, sill: 1, rust: true, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 6.6, to: 7.5, kind: none, cornice: 0.35, balustrade: true }
+      tiers_estimate: true
+    - type: facade
+      name: "east terrace"
+      from: { lat: 50.093167, lon: 14.458676 }
+      to: { lat: 50.09309, lon: 14.458717 }
+      faces_deg: { value: 71, measured: ipr }
+      eave_m: { value: 7.5, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6.6, kind: arch, bays: 2, w: 1.4, h: 3, sill: 1, rust: true, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 6.6, to: 7.5, kind: none, cornice: 0.35, balustrade: true }
+      tiers_estimate: true
+    - type: facade
+      name: "front towards the square"
+      from: { lat: 50.093097, lon: 14.458217 }
+      to: { lat: 50.093156, lon: 14.458506 }
+      faces_deg: { value: 342, measured: ipr }
+      eave_m: { value: 23, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6, kind: arch, bays: 5, w: 1.9, h: 3.6, sill: 0.6, rust: true, cornice: 0.35, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 6, to: 10.8, kind: rect, bays: 5, w: 1.9, h: 3, sill: 0.9, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 10.8, to: 15.6, kind: rect, bays: 5, w: 1.9, h: 3, sill: 0.9, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 15.6, to: 21, kind: arch, bays: 5, w: 1.9, h: 3.6, sill: 0.7, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 9.9, to: 11.7, kind: rect, bays: 1, w: 5.6, h: 1.5, sill: 0.1, span: [0.3, 0.7], panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 19.9, to: 21, kind: rect, bays: 6, w: 0.9, h: 1.6, sill: -0.9, span: [-0.08, 1.08], panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 6, to: 21, kind: none, bays: 1, order: pilaster, shaft: 0.5, span: [0.01, 0.99] }
+        - { from: 21, to: 23, kind: none, cornice: 0.8, balustrade: true }
+      tiers_estimate: true
+      gable: { shape: baroque, width_m: { value: 11.5, estimate: true }, height_m: { value: 8.6, estimate: true } }
+      clock_d_m: { value: 2, estimate: true }
+      clock_y_m: { value: 26.2, estimate: true }
+      figures:
+        - { form: group, at: 0.5, y: 27.6, h: 2, out: -0.1 }
+        - { form: urn, at: 0.02, y: 24, h: 1.4, out: -0.2 }
+        - { form: urn, at: 0.98, y: 24, h: 1.4, out: -0.2 }
+      figures_estimate: true
+    - type: facade
+      name: "west side bay"
+      from: { lat: 50.093065, lon: 14.45813 }
+      to: { lat: 50.093084, lon: 14.458224 }
+      faces_deg: { value: 342, measured: ipr }
+      eave_m: { value: 23, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6, kind: none, rust: true, cornice: 0.3 }
+        - { from: 0.6, to: 6, kind: round-portal, bays: 1, w: 1.9, h: 4, sill: 0, proud: 0.2, wall: "#C3A06B", glass: "#33261F" }
+        - { from: 6.2, to: 10.6, kind: arch, bays: 1, w: 2.4, h: 2.7, sill: 0.6, panes: [3, 2], frame: "#8B7A62" }
+        - { from: 10, to: 10.9, kind: rect, bays: 1, w: 3.4, h: 0.7, sill: 0.1, panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 11.2, to: 15.6, kind: segment, bays: 1, w: 2.2, h: 3, sill: 0.7, panes: [3, 3], frame: "#8B7A62" }
+        - { from: 16, to: 20.6, kind: rect, bays: 1, w: 2.2, h: 2.9, sill: 0.8, hood: flat, panes: [3, 3], frame: "#8B7A62" }
+        - { from: 21, to: 23, kind: none, cornice: 0.8, balustrade: true }
+      tiers_estimate: true
+      figures:
+        - { form: standing, at: 0.2, y: 5.4, h: 2.4, out: 0.45 }
+        - { form: standing, at: 0.8, y: 5.4, h: 2.4, out: 0.45 }
+        - { form: urn, at: 0.05, y: 24, h: 1.2, out: -0.2 }
+      figures_estimate: true
+    - type: facade
+      name: "east side bay"
+      from: { lat: 50.093147, lon: 14.45851 }
+      to: { lat: 50.093166, lon: 14.458602 }
+      faces_deg: { value: 342, measured: ipr }
+      eave_m: { value: 23, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 6, kind: none, rust: true, cornice: 0.3 }
+        - { from: 0.6, to: 6, kind: round-portal, bays: 1, w: 1.9, h: 4, sill: 0, proud: 0.2, wall: "#C3A06B", glass: "#33261F" }
+        - { from: 6.2, to: 10.6, kind: arch, bays: 1, w: 2.4, h: 2.7, sill: 0.6, panes: [3, 2], frame: "#8B7A62" }
+        - { from: 10, to: 10.9, kind: rect, bays: 1, w: 3.4, h: 0.7, sill: 0.1, panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 11.2, to: 15.6, kind: segment, bays: 1, w: 2.2, h: 3, sill: 0.7, panes: [3, 3], frame: "#8B7A62" }
+        - { from: 16, to: 20.6, kind: rect, bays: 1, w: 2.2, h: 2.9, sill: 0.8, hood: flat, panes: [3, 3], frame: "#8B7A62" }
+        - { from: 21, to: 23, kind: none, cornice: 0.8, balustrade: true }
+      tiers_estimate: true
+      figures:
+        - { form: standing, at: 0.2, y: 5.4, h: 2.4, out: 0.45 }
+        - { form: standing, at: 0.8, y: 5.4, h: 2.4, out: 0.45 }
+        - { form: urn, at: 0.95, y: 24, h: 1.2, out: -0.2 }
+      figures_estimate: true
+    - type: facade
+      name: "mural wall, west"
+      from: { lat: 50.092884, lon: 14.457832 }
+      to: { lat: 50.092844, lon: 14.457956 }
+      faces_deg: { value: 26, measured: ipr }
+      eave_m: { value: 18.2, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: rect, bays: 1, w: 2, h: 2.6, sill: 1.1, rust: true, cornice: 0.25, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 9, to: 16.6, kind: rect, bays: 1, w: 8, h: 6.2, sill: 0.6, panes: [1, 1], glass: "#75655A", frame: "#8A5F4C" }
+        - { from: 8.2, to: 9.4, kind: rect, bays: 5, w: 1.5, h: 1, sill: 0.1, panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.6 }
+      tiers_estimate: true
+    - type: facade
+      name: "mural wall, east"
+      from: { lat: 50.093063, lon: 14.458947 }
+      to: { lat: 50.093143, lon: 14.459008 }
+      faces_deg: { value: 296, measured: ipr }
+      eave_m: { value: 18, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: rect, bays: 1, w: 2, h: 2.6, sill: 1.1, rust: true, cornice: 0.25, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 9, to: 16.6, kind: rect, bays: 1, w: 8, h: 6.2, sill: 0.6, panes: [1, 1], glass: "#75655A", frame: "#8A5F4C" }
+        - { from: 8.2, to: 9.4, kind: rect, bays: 5, w: 1.5, h: 1, sill: 0.1, panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.6 }
+      tiers_estimate: true
+    - type: facade
+      name: "west pavilion"
+      from: { lat: 50.092779, lon: 14.457751 }
+      to: { lat: 50.092884, lon: 14.457832 }
+      faces_deg: { value: 296, measured: ipr }
+      eave_m: { value: 18.2, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: arch, bays: 3, w: 1.7, h: 3, sill: 0.9, rust: true, cornice: 0.25, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 5.8, to: 11, kind: rect, bays: 3, w: 1.8, h: 3, sill: 1.1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 11, to: 16.4, kind: arch, bays: 3, w: 1.8, h: 3.3, sill: 1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.6 }
+      tiers_estimate: true
+      gable: { shape: baroque, width_m: { value: 8, estimate: true }, height_m: { value: 5.4, estimate: true } }
+    - type: facade
+      name: "east pavilion"
+      from: { lat: 50.093143, lon: 14.459008 }
+      to: { lat: 50.093089, lon: 14.459177 }
+      faces_deg: { value: 26, measured: ipr }
+      eave_m: { value: 18, measured: ipr }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: arch, bays: 3, w: 1.7, h: 3, sill: 0.9, rust: true, cornice: 0.25, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 5.8, to: 11, kind: rect, bays: 3, w: 1.8, h: 3, sill: 1.1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 11, to: 16.4, kind: arch, bays: 3, w: 1.8, h: 3.3, sill: 1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.6 }
+      tiers_estimate: true
+      gable: { shape: baroque, width_m: { value: 8, estimate: true }, height_m: { value: 5.4, estimate: true } }
+    - type: tower
+      name: turret
+      lat: 50.093055
+      lon: 14.458365
+      plan: octagon
+      plan_w_m: { value: 2.9, measured: ipr }
+      plan_d_m: { value: 2.9, measured: ipr }
+      azimuth_deg: { value: 342, measured: ipr }
+      fixed: true
+      snap: false
+      bottom_m: { value: 29, estimate: true }
+      body_top_m: { value: 35.4, estimate: true }
+      roof: onion-lantern
+      roof_top_m: { value: 39.6, estimate: true }
+      lantern_top_m: { value: 44, estimate: true }
+      openings_style: none
+      finial: none
+      tiers:
+        - { from: 33, to: 35.2, kind: none, cornice: 0.3 }
+      tiers_estimate: true
+      colours: { wall: "#3E4644", roof: "#46504C", trim: "#59635E", estimate: true }
+    - type: fronts
+      name: "wings towards the square"
+      eave_m: { value: 18, estimate: true }
+      bay_m: { value: 3.4, estimate: true }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: rect, w: 1.5, h: 2.6, sill: 1.1, rust: true, cornice: 0.25, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 5.8, to: 11, kind: arch, w: 1.8, h: 3.1, sill: 1.1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 11, to: 16.4, kind: arch, w: 1.8, h: 3.3, sill: 1, panes: [2, 3], frame: "#8B7A62" }
+        - { from: 16.3, to: 17.2, kind: rect, w: 3.6, h: 0.75, sill: 0.1, panes: [1, 1], glass: "#8A5F4C", frame: "#8A5F4C" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.6 }
+      tiers_estimate: true
+      stretch: true
+      faces_deg: { value: 342, estimate: true }
+      faces_spread_deg: { value: 62, estimate: true }
+    - type: fronts
+      name: "back and sides"
+      eave_m: { value: 18, estimate: true }
+      bay_m: { value: 3.7, estimate: true }
+      tiers:
+        - { from: 0, to: 1.2, kind: none, proud: 0.12, wall: "#BFA988" }
+        - { from: 1.2, to: 5.8, kind: rect, w: 2, h: 2.7, sill: 1, rust: true, cornice: 0.25, panes: [3, 2], frame: "#7A5A40" }
+        - { from: 5.8, to: 11.4, kind: rect, w: 2, h: 2.9, sill: 1.3, panes: [3, 2], frame: "#7A5A40" }
+        - { from: 11.4, to: 17, kind: rect, w: 2, h: 2.9, sill: 1.3, panes: [3, 2], frame: "#7A5A40" }
+        - { from: 17.2, to: 18, kind: none, cornice: 0.5 }
+      tiers_estimate: true
+      stretch: true
+    - type: dormers
+      name: "dormers of the west wing"
+      from: { lat: 50.092816, lon: 14.458072 }
+      to: { lat: 50.092939, lon: 14.45817 }
+      faces_deg: { value: 296, measured: ipr }
+      form: triangle
+      count: 3
+      w_m: { value: 1.2, estimate: true }
+      h_m: { value: 1.3, estimate: true }
+      d_m: { value: 1.7, estimate: true }
+    - type: dormers
+      name: "dormers of the east wing"
+      from: { lat: 50.093059, lon: 14.458687 }
+      to: { lat: 50.092989, lon: 14.458904 }
+      faces_deg: { value: 27, measured: ipr }
+      form: triangle
+      count: 4
+      w_m: { value: 1.2, estimate: true }
+      h_m: { value: 1.3, estimate: true }
+      d_m: { value: 1.7, estimate: true }
+    - type: dormers
+      name: "chimneys of the east wing"
+      from: { lat: 50.093032, lon: 14.458708 }
+      to: { lat: 50.092969, lon: 14.458904 }
+      faces_deg: { value: 27, measured: ipr }
+      form: chimney
+      count: 2
+      w_m: { value: 1.6, estimate: true }
+      h_m: { value: 2.6, estimate: true }
+      d_m: { value: 1, estimate: true }
+    - type: dormers
+      name: "roof windows"
+      from: { lat: 50.09298, lon: 14.458569 }
+      to: { lat: 50.092859, lon: 14.458946 }
+      faces_deg: { value: 207, measured: ipr }
+      form: skylight
+      count: 6
+      w_m: { value: 1, estimate: true }
+      h_m: { value: 1.4, estimate: true }
+      d_m: { value: 1, estimate: true }
+  colours: { wall: "#E6DCC0", roof: "#B4553A", trim: "#F0E8D2", estimate: true }
+  materials: { wall: plaster, roof: roof_tiles }
+  window: rect
+  sources:
+    - { url: "https://pragitecture.eu/?p=60", title: "Prague Vitruvius: Lyckovo namesti 460/6, elementary school (architect Josef Sakar, Art Nouveau, inaugurated September 1906)", accessed: 2026-12-24 }
+    - { url: "https://www.staletapraha.cz/pdfs/pha/2014/01/04.pdf", title: "Staleta Praha 30, 1/2014 (read through a search summary): built by Matej Blecha to Sakar's design in 1903-1905", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Walls and roofs are the IPR 3D model's. The arrangement of windows, gables, ornament fields and the turret is read off photos (estimates). The two facade murals are plain colour fields: no artwork is reproduced. The sources differ on the building years (1903-1905 and 1904; opened September 1906). The street fence with its gate house is not modelled."

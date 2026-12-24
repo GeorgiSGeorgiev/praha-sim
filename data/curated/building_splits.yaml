@@ -74,6 +74,7 @@
   parts:
     - n: 1
       name: "terrace in front of the entrance"
+      terrace: true  # raised and closed: its mapped steps and paths lie on the ground under it, nobody walks there
       polygon:
         - [14.430443, 50.079046]
         - [14.430301, 50.079147]

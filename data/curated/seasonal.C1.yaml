@@ -1,0 +1,640 @@
+# Christmas, New Year and Easter in the pilot area (Praha 1, Praha 2, river). Written 2026-12-24.
+# `layout` values are {value, source: i} (i = 0-based index into `sources`) or {value, estimate: true}.
+# Positions of trees, stages and stalls are estimates unless a source is named: place them inside the square.
+# Stall roof and tub colours were not found in any source; they are art-direction estimates.
+
+- id: event-xmas-market-staromestske
+  type: event
+  name: { cs: "Vánoční trhy na Staroměstském náměstí", en: "Christmas market on Old Town Square" }
+  location: { lat: 50.0874, lon: 14.42097, wikidata: "Q421678" }
+  district: "Praha 1"
+  summary:
+    en: "The city's main Christmas market with wooden stalls, a tall lit spruce, a stage and a raised walkway. In 2026/27 it runs 28 November to 6 January; after dark the tree plays a light show with music."
+    cs: "Hlavní pražský vánoční trh s dřevěnými stánky, vysokým rozsvíceným smrkem, pódiem a vyhlídkovým mostem. V sezóně 2026/27 trvá od 28. listopadu do 6. ledna; po setmění strom doprovází světelná show s hudbou."
+  recurrence:
+    kind: yearly
+    rule: "from the Saturday before the first Advent Sunday to 6 January"
+    latest_confirmed: 2026-11-28
+    start: "11-28"
+    end: "01-06"
+    previous_edition: { from: 2025-11-29, to: 2026-01-06 }
+  venues:
+    - { name: "Staroměstské náměstí", wikidata: "Q421678" }
+  layout:
+    stalls_count: { value: 75, source: 0 }
+    chestnut_stalls: { value: 5, source: 0 }
+    charity_stalls: { value: 3, source: 0 }
+    stall_look: { value: "small wooden houses with a Christmas-gift motif in the gables", source: 0 }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#9e2b25", estimate: true }
+    tree_position: { value: { lat: 50.08725, lon: 14.42135 }, estimate: true }
+    tree_species: { value: "Norway spruce from Šimonovice (Liberec region)", source: 0 }
+    tree_height_m: { value: 23, source: 0 }
+    tree_led_count: { value: 95000, source: 0 }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_ornaments: { value: "360 baubles in gold and green, 31 large sparkler lights (75 and 100 cm), a 150 cm topper and a large gold bow", source: 0 }
+    light_show_times: { value: ["16:30", "17:30", "18:30", "19:30", "20:30", "21:30"], source: 1 }
+    tree_lit_hours: { value: ["16:00", "24:00"], estimate: true }
+    stage: { value: true, source: 0 }
+    viewing_walkway: { value: "raised walkway (most) in the market; closed on opening day and 31 Dec 22:00 to 1 Jan 09:00", source: 0 }
+    central_ornament: { value: "illuminated horse in the middle of the market (fairy-tale theme)", source: 0 }
+    nativity_scene: { value: "nativity used at the end of the Three Kings procession; size and place not found", source: 4 }
+    opening_hours: { value: { daily: ["10:00", "22:00"], "12-24": ["10:00", "14:00"], "12-25_26": ["12:00", "22:00"] }, source: 2 }
+  effects:
+    crowd: { value: "very dense on weekend evenings; the organiser speaks of tens of thousands fed each day", source: 0 }
+    crowd_peak_estimate: { value: 8000, estimate: true }
+    noise: "stage choirs and folk groups, music with the light show"
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0874, lon: 14.42097 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 75, crowd: 8000, tree: 23, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje, 25 Nov 2026: markets, tree, stalls", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/akce/vanocni-trhy-v-praze", title: "Kudy z nudy: Vánoční trhy 2026, Staroměstské náměstí", accessed: 2026-12-24 }
+    - { url: "https://trhypraha.cz/", title: "Trhy Praha (organiser): 2026/27 dates and hours", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
+    - { url: "https://praha.charita.cz/akce/pruvod/", title: "Arcidiecézní charita Praha: Tříkrálový průvod 2027", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Tree position, colours of stalls and lights, crowd peak and nightly lit hours are estimates. An earlier article (23 Nov 2026) gave 70,000 LEDs and 350 teal/champagne baubles; the later figures are used. Stall count: one listing says 82."
+  image: null
+
+- id: event-xmas-market-vaclavske
+  type: event
+  name: { cs: "Vánoční trhy na Václavském náměstí (dolní část)", en: "Christmas market on Wenceslas Square (lower end)" }
+  location: { lat: 50.08387, lon: 14.42388, osm: "way/128352022" }
+  district: "Praha 1"
+  summary:
+    en: "Smaller sister market of Old Town Square at the Můstek end of Wenceslas Square, with its own lit spruce and a small stage. It runs 28 November 2026 to 6 January 2027."
+    cs: "Menší sestra staroměstského trhu v dolní části Václavského náměstí u Můstku, s vlastním rozsvíceným smrkem a malým pódiem. Trvá od 28. listopadu 2026 do 6. ledna 2027."
+  recurrence: { kind: yearly, rule: "same dates as Old Town Square", latest_confirmed: 2026-11-28, start: "11-28", end: "01-06", previous_edition: { from: 2025-11-29, to: 2026-01-06 } }
+  venues:
+    - { name: "Václavské náměstí, lower end by Můstek", osm: "way/128352022" }
+  layout:
+    stalls_count: { value: 34, source: 0 }
+    chestnut_stalls: { value: 2, source: 0 }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#9e2b25", estimate: true }
+    tree_position: { value: { lat: 50.0836, lon: 14.4243 }, estimate: true }
+    tree_species: { value: "spruce from Rousínov (Lužické hory)", source: 0 }
+    tree_height_m: { value: 16, source: 1 }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_led_count: { value: 30000, estimate: true }
+    tree_lit_hours: { value: ["16:00", "24:00"], estimate: true }
+    stage: { value: "small stage, Thursday to Sunday 16:00-18:00", source: 0 }
+    viewing_walkway: { value: false, estimate: true }
+    opening_hours: { value: { daily: ["10:00", "22:00"], "12-24": ["10:00", "14:00"], "12-25_26": ["12:00", "22:00"] }, source: 2 }
+  effects:
+    crowd: "busy pedestrian flow from Můstek"
+    crowd_peak_estimate: { value: 3000, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0834, lon: 14.4246 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 34, crowd: 3000, tree: 16, tree_at: { lat: 50.0836, lon: 14.4243 }, stage: true }
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje, 25 Nov 2026: stalls and tree", accessed: 2026-12-24 }
+    - { url: "https://www.blesk.cz/clanek/regiony-praha/853505/prahu-rozzari-svetla-na-vanocnich-stromcich-kam-vyrazit-za-koledami-a-svarakem-zdarma.html", title: "Blesk: tree shortened from 21 m to about 16 m", accessed: 2026-12-24 }
+    - { url: "https://trhypraha.cz/", title: "Trhy Praha (organiser): 2026/27 dates and hours", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No market on the upper part of the square was found for 2026. Tree height conflicts (21 m as felled, about 16 m after shortening). Tree position within the lower square is estimated."
+  image: null
+
+- id: event-xmas-market-namesti-miru
+  type: event
+  name: { cs: "Vánoční trhy na náměstí Míru", en: "Christmas market on náměstí Míru" }
+  location: { lat: 50.07524, lon: 14.43658, wikidata: "Q736790" }
+  district: "Praha 2"
+  summary:
+    en: "Neighbourhood market in front of the Church of St Ludmila, the first in Prague to open: 20 November to 24 December 2026. Local schools decorate small trees here and there are concerts."
+    cs: "Sousedský trh před kostelem svaté Ludmily, který v Praze otevírá jako první: od 20. listopadu do 24. prosince 2026. Školy tu zdobí malé stromky a konají se koncerty."
+  recurrence: { kind: yearly, rule: "about 20 November to 24 December", latest_confirmed: 2026-11-20, start: "11-20", end: "12-24", previous_edition: { from: 2025-11-20, to: 2025-12-24 } }
+  venues:
+    - { name: "náměstí Míru, by St Ludmila", wikidata: "Q736790" }
+  layout:
+    stalls_count: { value: 30, estimate: true }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#2f5d3a", estimate: true }
+    tree_position: { value: { lat: 50.07543, lon: 14.4364 }, estimate: true }
+    tree_height_m: { value: 10, estimate: true }
+    tree_light_colour: { value: "warm white", estimate: true }
+    small_children_trees: { value: "decorated by Praha 2 schools on 27 November in the front part of the square, kept until New Year", source: 2 }
+    children_tree_lighting: { value: "29 November at 16:00", source: 2 }
+    stage: { value: "singing on the church steps on 20 December", source: 3 }
+    opening_hours: { value: { daily: ["10:00", "20:00"] }, source: 0 }
+  effects:
+    crowd: "moderate, local"
+    crowd_peak_estimate: { value: 800, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0755, lon: 14.4364 }, from: "11-20", to: "12-24", hours: [10, 20], stalls: 30, crowd: 800, tree: 10, tree_at: { lat: 50.07543, lon: 14.4364 } }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
+    - { url: "https://www.nasepraha.cz/vanocni-praha-2-ozije-uz-v-patek-advent-nabidne-i-prekvapeni/", title: "NašePraha: Praha 2 Advent 2026", accessed: 2026-12-24 }
+    - { url: "https://www.vecerni-praha.cz/vanocni-atmosfera-zacina-na-namesti-miru-praha-2-chysta-pestry-adventni-program/", title: "Večerní Praha: náměstí Míru programme 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Stall count, main tree and its height are not sourced (estimates). Closing time differs between listings (19:00 or 20:00)."
+  image: null
+
+- id: event-xmas-market-namesti-republiky
+  type: event
+  name: { cs: "Vánoční trhy na náměstí Republiky", en: "Christmas market on náměstí Republiky" }
+  location: { lat: 50.08837, lon: 14.42884, wikidata: "Q1411047" }
+  district: "Praha 1"
+  summary:
+    en: "Stalls on the square near V Celnici, Palladium and the Kotva department store, 25 November to 24 December 2026, with a district Christmas tree lit on 27 November."
+    cs: "Stánky na náměstí u ulice V Celnici, Palladia a obchodního domu Kotva od 25. listopadu do 24. prosince 2026; strom městské části se rozsvítil 27. listopadu."
+  recurrence: { kind: yearly, rule: "about 25 November to 24 December", latest_confirmed: 2026-11-25, start: "11-25", end: "12-24", previous_edition: { from: 2025-11-25, to: 2025-12-24, note: "a part in front of Palladium ran 28 Nov 2025 to 7 Jan 2026 per one listing" } }
+  venues:
+    - { name: "náměstí Republiky", wikidata: "Q1411047" }
+  layout:
+    stalls_count: { value: 40, estimate: true }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#9e2b25", estimate: true }
+    tree_position: { value: { lat: 50.0884, lon: 14.4289 }, estimate: true }
+    tree_height_m: { value: 10, estimate: true }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_lighting: { value: "27 November at 17:00", source: 1 }
+    opening_hours: { value: { daily: ["10:00", "20:00"] }, source: 0 }
+  effects:
+    crowd: "shoppers passing through"
+    crowd_peak_estimate: { value: 1500, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0884, lon: 14.4289 }, from: "11-25", to: "12-24", hours: [10, 20], stalls: 40, crowd: 1500, tree: 10, tree_at: { lat: 50.0884, lon: 14.4289 } }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/udalosti/rozsviceni-vanocnich-stromku-v-praze-1/", title: "Praha 1: tree lighting dates 2026", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Stall count, tree size and exact stall area are not sourced."
+  image: null
+
+- id: event-xmas-market-tylovo
+  type: event
+  name: { cs: "Vánoční trhy na Tylově náměstí", en: "Christmas market on Tylovo náměstí" }
+  location: { lat: 50.07465, lon: 14.43237, osm: "way/923078877", wikidata: "Q44209604" }
+  district: "Praha 2"
+  summary:
+    en: "Small market of decorated wooden stalls near the I. P. Pavlova stop, 26 November to 24 December 2026, with sweets, punch and crafts."
+    cs: "Malý trh se zdobenými dřevěnými stánky u zastávky I. P. Pavlova od 26. listopadu do 24. prosince 2026: cukroví, punč a řemesla."
+  recurrence: { kind: yearly, rule: "about 26 November to 24 December", latest_confirmed: 2026-11-26, start: "11-26", end: "12-24", previous_edition: { from: 2025-11-26, to: 2025-12-24 } }
+  venues:
+    - { name: "Tylovo náměstí", osm: "way/923078877" }
+  layout:
+    stalls_count: { value: 12, estimate: true }
+    stall_look: { value: "decorated wooden stalls", source: 0 }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#9e2b25", estimate: true }
+    opening_hours: { value: { daily: ["10:00", "20:00"] }, source: 0 }
+  effects:
+    crowd: "light, transit passengers"
+    crowd_peak_estimate: { value: 300, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.07465, lon: 14.43237 }, from: "11-26", to: "12-24", hours: [10, 20], stalls: 12, crowd: 300 }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
+    - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No tree on the square was found; stall count is a guess. Closing time differs between listings."
+  image: null
+
+- id: event-xmas-market-kampa
+  type: event
+  name: { cs: "Malostranské Vánoce na Kampě", en: "Kampa Christmas market" }
+  location: { lat: 50.0861, lon: 14.40868, osm: "way/27122507" }
+  district: "Praha 1"
+  summary:
+    en: "Craft stalls on Na Kampě square below Charles Bridge, 4 December 2026 to 4 January 2027: wooden puppets, glass, straw decorations. A district tree was lit on 5 December."
+    cs: "Řemeslné stánky na náměstí Na Kampě pod Karlovým mostem od 4. prosince 2026 do 4. ledna 2027: dřevěné loutky, sklo, slaměné ozdoby. Strom městské části se rozsvítil 5. prosince."
+  recurrence: { kind: yearly, rule: "early December to early January", latest_confirmed: 2026-12-04, start: "12-04", end: "01-04" }
+  venues:
+    - { name: "Na Kampě", osm: "way/27122507" }
+  layout:
+    stalls_count: { value: 15, estimate: true }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#2f5d3a", estimate: true }
+    tree_position: { value: { lat: 50.0861, lon: 14.4087 }, estimate: true }
+    tree_height_m: { value: 8, estimate: true }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_lighting: { value: "5 December at 17:00", source: 1 }
+    opening_hours: { value: { daily: ["10:00", "20:00"] }, estimate: true }
+  effects:
+    crowd: "moderate"
+    crowd_peak_estimate: { value: 500, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0861, lon: 14.40868 }, from: "12-04", to: "01-04", hours: [10, 20], stalls: 15, crowd: 500, tree: 8, tree_at: { lat: 50.0861, lon: 14.4087 } }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/vanoce-na-kampe", title: "Kudy z nudy: Malostranské Vánoce na Kampě 2026", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/udalosti/rozsviceni-vanocnich-stromku-v-praze-1/", title: "Praha 1: tree lighting dates 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Another listing starts it on 5 December and ends 1 January. Daily hours (10:00-20:00) come from a search summary only. No 2025/26 dates found."
+  image: null
+
+- id: event-xmas-prague-castle
+  type: event
+  name: { cs: "Vánoční putování Pražským hradem", en: "Christmas stroll at Prague Castle" }
+  location: { lat: 50.09103, lon: 14.40187, osm: "way/1568419058" }
+  district: "Praha 1"
+  summary:
+    en: "A free walk from the tree on St George's Square past the nativity at St Vitus Cathedral to a Christmas labyrinth in the Imperial Stables. No stall market was found for 2026."
+    cs: "Volně přístupná procházka od stromu na Jiřském náměstí přes jesličky u katedrály sv. Víta k vánočnímu labyrintu v Císařské konírně. Stánkový trh se pro rok 2026 nenašel."
+  recurrence: { kind: yearly, rule: "first Advent weekend to early January", latest_confirmed: 2026-11-28, start: "11-28", end: "01-03" }
+  venues:
+    - { name: "Jiřské náměstí (náměstí U Svatého Jiří)", osm: "way/1568419058" }
+    - { name: "nativity by St Vitus Cathedral; Second Courtyard; Imperial Stables" }
+  layout:
+    stalls_count: { value: 0, estimate: true }
+    tree_position: { value: { lat: 50.0910, lon: 14.4017 }, estimate: true }
+    tree_height_m: { value: 13, source: 1 }
+    tree_ornament_colours: { value: "gold, champagne beige and chocolate brown", source: 2 }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_lit_from: { value: "first Advent Sunday (29 November 2026)", source: 1 }
+    nativity_scene: { value: "by St Vitus Cathedral", source: 0 }
+    opening_hours: { value: { "11-28 to 12-20": "Mon-Fri 14:00-18:00, Sat-Sun 10:00-18:00", "12-21 to 01-03": "10:00-18:00", closed: ["12-24", "12-31", "01-01"] }, source: 0 }
+  effects:
+    crowd: "tourists and families in the courtyards"
+    crowd_peak_estimate: { value: 1500, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, at: { lat: 50.0910, lon: 14.4017 }, from: "11-28", to: "01-03", hours: [10, 18], stalls: 0, crowd: 300, tree: 13, tree_at: { lat: 50.0910, lon: 14.4017 } }
+  sources:
+    - { url: "https://prague.eu/en/akce/christmas-stroll-at-prague-castle-2/", title: "Prague City Tourism: Christmas stroll at Prague Castle", accessed: 2026-12-24 }
+    - { url: "https://www.blesk.cz/clanek/zpravy-politika/853768/pavlovi-zdobili-vanocni-strom-prezident-v-postroji-vystoupal-do-vysky-13-metru.html", title: "Blesk, 29 Nov 2026: 13 m tree on Jiřské náměstí", accessed: 2026-12-24 }
+    - { url: "https://www.marianne.cz/marianne-bydleni/inspirace/prazsky-hrad-se-oblekl-do-vanocniho-havu-letos-mu-vladne-zlato-a-cokoladove-hneda-59c0b", title: "Marianne, 4 Dec 2026: Castle decorations", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The ornament colours are described for the Castle decorations in general (interiors), not confirmed for the outdoor tree. Tree position estimated."
+  image: null
+
+- id: event-xmas-district-trees-praha1
+  type: event
+  name: { cs: "Rozsvícení vánočních stromků v Praze 1", en: "Praha 1 neighbourhood Christmas trees" }
+  location: { lat: 50.08811, lon: 14.40433, wikidata: "Q1019208" }
+  district: "Praha 1"
+  summary:
+    en: "Praha 1 lights small trees at nine places between 26 November and 5 December 2026, among them Kozí plácek, Betlémské, Petrské and Malostranské náměstí and Vodičkova, with free hot drinks."
+    cs: "Praha 1 rozsvěcí od 26. listopadu do 5. prosince 2026 stromky na devíti místech, mimo jiné na Kozím plácku, Betlémském, Petrském a Malostranském náměstí a ve Vodičkově, s teplým nápojem zdarma."
+  recurrence: { kind: yearly, rule: "late November to first days of December; trees stay until about 6 January", latest_confirmed: 2026-12-05, start: "11-26", end: "01-06" }
+  venues:
+    - { name: "Vojtěšská čtvrť (26 Nov 17:00)" }
+    - { name: "náměstí Republiky (27 Nov 17:00)", wikidata: "Q1411047" }
+    - { name: "park u Staroměstské radnice (30 Nov 16:30)" }
+    - { name: "Petrské náměstí (1 Dec 17:00)" }
+    - { name: "Kozí plácek (1 Dec 18:00)" }
+    - { name: "Betlémské náměstí (2 Dec 17:00)" }
+    - { name: "Vodičkova, by the Praha 1 office (2 Dec 18:00)" }
+    - { name: "Malostranské náměstí (5 Dec 16:30)", wikidata: "Q1019208" }
+    - { name: "Kampa (5 Dec 17:00)", osm: "way/27122507" }
+  layout:
+    tree_count: { value: 9, source: 0 }
+    tree_height_m: { value: 7, estimate: true }
+    tree_light_colour: { value: "warm white", estimate: true }
+    tree_lit_hours: { value: ["16:00", "24:00"], estimate: true }
+  effects:
+    crowd: "a few hundred neighbours at each lighting"
+    crowd_peak_estimate: { value: 300, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: xmas, street: "Petrské náměstí", from: "12-01", to: "01-06", hours: [16, 24], stalls: 0, crowd: 0, tree: 7 }
+    - { kind: xmas, street: "Betlémské náměstí", from: "12-02", to: "01-06", hours: [16, 24], stalls: 0, crowd: 0, tree: 7 }
+    - { kind: xmas, street: "Malostranské náměstí", from: "12-01", to: "01-06", hours: [16, 24], stalls: 0, crowd: 0, tree: 7 }
+    - { kind: xmas, street: "Haštalské náměstí", from: "12-01", to: "01-06", hours: [16, 24], stalls: 0, crowd: 0, tree: 7 }
+  sources:
+    - { url: "https://www.praha1.cz/udalosti/rozsviceni-vanocnich-stromku-v-praze-1/", title: "Praha 1: Rozsvícení vánočních stromků 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The end date (about Three Kings) is assumed from the citywide decoration period. No coordinates per tree beyond the listed squares."
+  image: null
+
+- id: event-xmas-street-lighting
+  type: event
+  name: { cs: "Vánoční osvětlení ulic a náměstí", en: "Christmas street lighting" }
+  location: { lat: 50.08641, lon: 14.42686, osm: "relation/13466527" }
+  district: "Praha 1, Praha 2"
+  summary:
+    en: "LED decorations, mostly on lamp posts, shine from the first Advent Sunday to 6 January. Praha 1 lists Na Příkopě, Dlouhá, Vodičkova, Jungmannova, Karmelitská, Újezd and others; Praha 2 lights náměstí Míru and Karlovo náměstí."
+    cs: "LED ozdoby, hlavně na stožárech veřejného osvětlení, svítí od první adventní neděle do 6. ledna. Praha 1 uvádí Na Příkopě, Dlouhou, Vodičkovu, Jungmannovu, Karmelitskou, Újezd a další; Praha 2 zdobí náměstí Míru a Karlovo náměstí."
+  recurrence: { kind: yearly, rule: "first Advent Sunday to 6 January", latest_confirmed: 2026-11-29, start: "11-29", end: "01-06" }
+  venues:
+    - { name: "Praha 1 streets: Tomášská, U Lužického semináře, Valdštejnská, Skořepka, Dlouhá, Havlíčkova, Na Poříčí, Karmelitská, Újezd, Na Příkopě, Jungmannova, Vodičkova", note: "Praha 1 list as reported" }
+    - { name: "Praha 1 squares: Betlémské, Malostranské, Hradčanské, Petrské, Senovážné náměstí, Kozí plácek, Uhelný trh" }
+    - { name: "Praha 2: náměstí Míru, Karlovo náměstí, Jiráskovo náměstí, sady Svatopluka Čecha, Folimanka", note: "Ostrčilovo náměstí is also listed but lies outside the pilot area" }
+    - { name: "Pařížská, Celetná, Národní", note: "guide-site description only, see layout.streets" }
+  layout:
+    street_list_source: { value: "Praha 1 and Praha 2 lists", source: 0 }
+    street_forms:
+      value: "light decorations hung on or from public lighting poles"
+      source: 2
+    streets:
+      - { name: "Pařížská", form: { value: "white light strands wrapped around the trees", source: 3 }, colour: { value: "#f4f6ff", estimate: true } }
+      - { name: "Celetná", form: { value: "overhead strings of old-style bulbs", source: 3 }, colour: { value: "#ffd9a0", estimate: true } }
+      - { name: "Národní", form: { value: "canopy of lights over the street", source: 3 }, colour: { value: "warm white", source: 3 } }
+      - { name: "Na Příkopě", form: { value: "overhead motifs on lamp posts and wires", estimate: true }, colour: { value: "warm white", estimate: true } }
+      - { name: "Václavské náměstí", form: { value: "lit market, tree and tree garlands", estimate: true }, colour: { value: "warm white", estimate: true } }
+      - { name: "other listed streets", form: { value: "single motif per lamp post, some overhead garlands", estimate: true }, colour: { value: "warm white", estimate: true } }
+    karlovo_namesti_light_park: { value: "3D LED light installations in the park, free, lit 27 November 2026 16:00 until Three Kings", source: 5 }
+    vytoň_tree: { value: "water-themed tree at Výtoň lit 25 November at 17:00", source: 4 }
+    lit_hours: { value: ["16:00", "07:00"], estimate: true }
+  effects:
+    night_light: "extra warm light in the listed streets"
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  garlands:
+    from: "11-29"
+    to: "01-06"
+    hours: [16, 7]
+    streets:
+      - { street: "Pařížská", form: trees, colour: "#f4f6ff" }
+      - { street: "Celetná", form: bulbs, colour: "#ffd9a0" }
+      - { street: "Národní", form: canopy, colour: "#ffe6bf" }
+      - { street: "Na Příkopě", form: motif, colour: "#ffe6bf" }
+      - { street: "Tomášská", form: motif, colour: "#ffe6bf" }
+      - { street: "U Lužického semináře", form: motif, colour: "#ffe6bf" }
+      - { street: "Valdštejnská", form: motif, colour: "#ffe6bf" }
+      - { street: "Skořepka", form: motif, colour: "#ffe6bf" }
+      - { street: "Dlouhá", form: motif, colour: "#ffe6bf" }
+      - { street: "Havlíčkova", form: motif, colour: "#ffe6bf" }
+      - { street: "Na Poříčí", form: motif, colour: "#ffe6bf" }
+      - { street: "Karmelitská", form: motif, colour: "#ffe6bf" }
+      - { street: "Újezd", form: motif, colour: "#ffe6bf" }
+      - { street: "Jungmannova", form: motif, colour: "#ffe6bf" }
+      - { street: "Vodičkova", form: motif, colour: "#ffe6bf" }
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy-region/vanocni-vyzdoba-v-praze-rozsviti-stovky-ulic-a-namesti-radnice-zaplati-miliony/", title: "Pražský deník: districts' Christmas decorations 2026", accessed: 2026-12-24 }
+    - { url: "https://www.blesk.cz/clanek/regiony-praha/854191/praha-zari-vanocemi-svitici-popelarske-vozy-obri-jelen-i-ozdoby-podle-detskych-kreseb.html", title: "Blesk: decorations until 6 January", accessed: 2026-12-24 }
+    - { url: "https://www.thmp.cz/hlavni-strana/aktuality/praha-zacala-s-pripravami-na-vanoce-postupne-umistuje-vanocni-dekory-o-vikendu-pokaci-strom-pro-staromestske-namesti", title: "THMP (2022): decorations on lighting poles", accessed: 2026-12-24 }
+    - { url: "https://praguehints.com/best-christmas-lights-and-decorations-streets-in-prague/", title: "Prague Hints (commercial guide): street lighting 2026", accessed: 2026-12-24 }
+    - { url: "https://www.nasepraha.cz/vanocni-praha-2-ozije-uz-v-patek-advent-nabidne-i-prekvapeni/", title: "NašePraha: Praha 2 Advent 2026", accessed: 2026-12-24 }
+    - { url: "https://www.vecerni-praha.cz/vanocni-atmosfera-zacina-na-namesti-miru-praha-2-chysta-pestry-adventni-program/", title: "Večerní Praha: Karlovo náměstí and Výtoň lighting 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Only the district street and square lists are reliable. Forms and colours per street are from a commercial guide or assumed; lit hours are assumed. Nothing found for 28. října, Železná or Melantrichova. The location is a point on Na Příkopě."
+  image: null
+
+- id: event-carp-sales
+  type: event
+  name: { cs: "Vánoční prodej kaprů z kádí", en: "Christmas carp sold from street tubs" }
+  location: { lat: 50.07465, lon: 14.43237, osm: "way/923078877" }
+  district: "Praha 1, Praha 2"
+  summary:
+    en: "In the days before Christmas Eve, sellers set up water tubs of live carp on squares and by shops, weigh the fish and often kill and clean it on the spot. Prague had about 170 sales points in 2026."
+    cs: "Před Štědrým dnem stojí na náměstích a u obchodů kádě s živými kapry; prodejci ryby váží a často na místě zabijí a očistí. V Praze bylo v roce 2026 asi 170 prodejních míst."
+  recurrence: { kind: yearly, rule: "mostly 19 or 20 to 23 or 24 December (fish sales allowed 7 to 24 December)", latest_confirmed: 2026-12-21, start: "12-19", end: "12-24" }
+  venues:
+    - { name: "Tylovo náměstí 6, by I. P. Pavlova (19-24 Dec)", osm: "way/923078877" }
+    - { name: "náměstí Míru, by the Vanille café", wikidata: "Q736790" }
+    - { name: "náměstí Republiky, in front of Kotva (20-23 Dec)", osm: "relation/5140624" }
+  layout:
+    citywide_sales_points: { value: 170, source: 0 }
+    tubs_per_stand: { value: 3, estimate: true }
+    tub_look: { value: "shallow round or rectangular tanks with flowing water and aeration, about 1 m high", estimate: true }
+    tub_colour: { value: "#2f6f8f", estimate: true }
+    stand_look: { value: "trestle table with scales and chopping block under a small awning, hose and drain nearby", estimate: true }
+    opening_hours: { value: { daily: ["08:00", "18:00"], "12-24": ["08:00", "13:00"] }, estimate: true }
+  effects:
+    crowd: "short queues at each stand"
+    crowd_peak_estimate: { value: 30, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: carp, at: { lat: 50.07465, lon: 14.43237 }, from: "12-19", to: "12-24", hours: [8, 18], special: { "12-24": [8, 13] }, stalls: 1, crowd: 30 }
+    - { kind: carp, at: { lat: 50.0887, lon: 14.4289 }, from: "12-20", to: "12-23", hours: [8, 18], stalls: 1, crowd: 30 }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/veterinari-prodej-kapru-je-letos-na-temer-2250-mistech-loni-bylo-asi-o-250-vic/2918326", title: "ČTK, 21 Dec 2026: veterinary administration on carp sales points", accessed: 2026-12-24 }
+    - { url: "https://www.trebonskykapr.cz/praha-prodej-trebonskeho-kapra/", title: "Rybářství Třeboň: Praha sales points", accessed: 2026-12-24 }
+    - { url: "https://www.blesk.cz/clanek/regiony-praha/855423/vanocni-kapri-v-praze-kilo-za-110-ale-i-za-150-korun-kde-nakoupite-nejlevneji.html", title: "Blesk: 2026 carp stands (Tylovo náměstí 19-24 Dec)", accessed: 2026-12-24 }
+    - { url: "https://www.klatryb.cz/aktuality/prehled-stanku-praha-a-stredni-cechy-2026-48", title: "Klatovské rybářství: 2026 stands (Kotva 20-23 Dec)", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/informace-pro-prodejce-vanocnich-kapru/", title: "Praha 1 (2019): rules for carp sellers", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No complete list for Praha 1/2 was found; Palackého náměstí could not be confirmed. Tub and stand appearance and hours are estimates."
+  image: null
+
+- id: event-new-years-eve
+  type: event
+  name: { cs: "Silvestr v centru Prahy", en: "New Year's Eve in central Prague" }
+  location: { lat: 50.0874, lon: 14.42097, wikidata: "Q421678" }
+  district: "Praha 1"
+  summary:
+    en: "Thousands fill Old Town Square for a free stage programme until midnight; Wenceslas Square draws fewer. No official city firework show was found, and private fireworks are banned in Praha 1 and 2 all year."
+    cs: "Tisíce lidí zaplní Staroměstské náměstí, kde do půlnoci běží bezplatný program na pódiu; na Václaváku bývá lidí méně. Oficiální městský ohňostroj se nenašel a petardy jsou v Praze 1 a 2 zakázané celoročně."
+  recurrence: { kind: yearly, rule: "31 December to 1 January", latest_confirmed: 2026-12-31, start: "12-31", end: "01-01" }
+  venues:
+    - { name: "Staroměstské náměstí (stage)", wikidata: "Q421678" }
+    - { name: "Václavské náměstí", wikidata: "Q847613" }
+    - { name: "Karlův most", wikidata: "Q204871", note: "crowding assumed, no source" }
+    - { name: "Letenská pláň and embankments", wikidata: "Q121080487", note: "viewpoint assumed, no source; outside Praha 1/2" }
+  layout:
+    stage_programme: { value: ["19:00", "24:00"], source: 0 }
+    family_show: { value: ["17:00", "17:30"], source: 0 }
+    new_year_day_performances: { value: "15:00 singing, 16:30 brass band on the square", source: 0 }
+    market_walkway_closed: { value: ["22:00", "09:00"], source: 1 }
+    official_fireworks: { value: false, source: 2 }
+    videomapping: { value: false, estimate: true }
+    illegal_fireworks_seen: { value: "some still set off on both squares in the 2025/26 night", source: 5 }
+  effects:
+    crowd_staromestske: { value: 10000, estimate: true }
+    crowd_vaclavske: { value: 5000, estimate: true }
+    crowd_charles_bridge: { value: 3000, estimate: true }
+    police: { value: "180 city police officers in the centre (2025/26)", source: 3 }
+    fireworks_ban: { value: "year-round ban in 35 of 57 districts including Praha 1 and 2; small F1 sparklers allowed; fines up to 100000 CZK", source: 4 }
+    public_transport:
+      value: "day trams and buses end about 22:00; night trams from about 22:00 every 15 min until 03:30, then every 20 min until about 07:00; metro extended, last trains through the centre shortly after 02:00; day service on 1 January from about 07:00"
+      source: 6
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: party, at: { lat: 50.0874, lon: 14.42097 }, from: "12-31", to: "12-31", hours: [18, 25], stalls: 0, crowd: 10000 }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/silvestr-a-novy-na-staromestskem-namesti-v-praze", title: "Kudy z nudy: Silvestr 2026, Staroměstské náměstí", accessed: 2026-12-24 }
+    - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje: walkway closed overnight 31 Dec", accessed: 2026-12-24 }
+    - { url: "https://www.praguest.com/cz/silvestr-v-praze", title: "Praguest: Silvestr in Prague 2026 (no city fireworks)", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/silvestrovske-oslavy-2025-2026-v-praze-1-probehly-klidne-prijata-opatreni-se-osvedcila/", title: "Praha 1: New Year's Eve 2025/26 report", accessed: 2026-12-24 }
+    - { url: "https://www.novinykraje.cz/2026/12/23/vetsinu-prahy-chrani-pred-petardami-celorocni-zakaz-plati-i-o-vanocich-a-na-silvestra", title: "Novinykraje, 23 Dec 2026: fireworks ban", accessed: 2026-12-24 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/s-prichodem-noveho-roku-lide-odpalovali-pyrotechniku-i-v-centru-prahy-368793", title: "ČT24: the 2025/26 New Year night", accessed: 2026-12-24 }
+    - { url: "https://pid.cz/vanocni-a-novorocni-provoz-pid/", title: "PID: Christmas and New Year service 2026/27", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Crowd numbers are our estimates; no published count was found. The 2026/27 police and traffic plan was not found. The lack of videomapping is assumed."
+  image: null
+
+- id: event-easter-markets-staromestske-vaclavske
+  type: event
+  name: { cs: "Velikonoční trhy na Staroměstském a Václavském náměstí", en: "Easter markets on Old Town and Wenceslas squares" }
+  location: { lat: 50.0874, lon: 14.42097, wikidata: "Q421678" }
+  district: "Praha 1"
+  summary:
+    en: "Spring markets with painted eggs, willow whips and pastries around birches hung with eggs and ribbons. Next edition: 13 March to 4 April 2027; in 2026 they ran 21 March to 12 April."
+    cs: "Jarní trhy s kraslicemi, pomlázkami a pečivem kolem bříz ozdobených kraslicemi a pentlemi. Příští ročník: 13. března až 4. dubna 2027; v roce 2026 trvaly od 21. března do 12. dubna."
+  recurrence:
+    kind: yearly
+    rule: "from the Saturday 15 days before Easter Sunday to the Sunday 7 days after it"
+    easter_offset_days: { start: -15, end: 7 }
+    latest_confirmed: 2026-03-21
+    next_announced: { from: 2027-03-13, to: 2027-04-04 }
+  venues:
+    - { name: "Staroměstské náměstí", wikidata: "Q421678" }
+    - { name: "Václavské náměstí, lower end", osm: "way/128352022" }
+  layout:
+    stalls_old_town: { value: 71, source: 1 }
+    charity_stalls_old_town: { value: 3, source: 1 }
+    stalls_wenceslas: { value: 33, source: 1 }
+    tree: { value: "birches with painted eggs and coloured ribbons on both squares", source: 1 }
+    tree_position_old_town: { value: { lat: 50.08725, lon: 14.42135 }, estimate: true }
+    tree_height_m: { value: 10, estimate: true }
+    stall_look: { value: "wooden houses with folk-costume motifs in the gables; 2026 colours pastel violet, orange and old rose", source: 1 }
+    flower_beds: { value: "ten raised beds with spring flowers on Old Town Square", source: 1 }
+    stage: { value: "Old Town Square daily 16:00-19:00; Wenceslas Square Thursday to Sunday 16:00-18:00", source: 0 }
+    opening_hours: { value: { daily: ["10:00", "22:00"] }, source: 0 }
+  effects:
+    crowd: "busy, mostly tourists"
+    crowd_peak_estimate: { value: 5000, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: easter, at: { lat: 50.0874, lon: 14.42097 }, easter: [-15, 7], hours: [10, 22], stalls: 71, crowd: 5000, tree: 10, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
+    - { kind: easter, at: { lat: 50.0834, lon: 14.4246 }, easter: [-15, 7], hours: [10, 22], stalls: 33, crowd: 2000, tree: 10, tree_at: { lat: 50.0836, lon: 14.4243 } }
+  sources:
+    - { url: "https://trhypraha.cz/trhy/seznam-trhu/velikonocni-trhy-v-praze-2027", title: "Trhy Praha (organiser): Easter markets 2027", accessed: 2026-12-24 }
+    - { url: "https://primadoma.cz/clanek-398188-praha-ozije-velikonocemi-trhy-zaplni-centrum-mesta", title: "Primadoma: Easter markets 2026, stalls and decoration", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Stall counts and colours are for 2026 and will change. The offset rule is derived from the 2026 and 2027 dates."
+  image: null
+
+- id: event-easter-market-namesti-miru
+  type: event
+  name: { cs: "Velikonoční trhy na náměstí Míru", en: "Easter market on náměstí Míru" }
+  location: { lat: 50.07524, lon: 14.43658, wikidata: "Q736790" }
+  district: "Praha 2"
+  summary:
+    en: "A smaller Easter market by St Ludmila with painted eggs, willow whips, pastries, candles and flowers; 21 March to 6 April in 2026."
+    cs: "Menší velikonoční trh u svaté Ludmily s kraslicemi, pomlázkami, pečivem, svíčkami a květinami; v roce 2026 od 21. března do 6. dubna."
+  recurrence:
+    kind: yearly
+    rule: "from 15 days before Easter Sunday to Easter Monday"
+    easter_offset_days: { start: -15, end: 1 }
+    latest_confirmed: 2026-03-21
+  venues:
+    - { name: "náměstí Míru", wikidata: "Q736790" }
+  layout:
+    stalls_count: { value: 25, estimate: true }
+    stall_wall_colour: { value: "#8a5a32", estimate: true }
+    stall_roof_colour: { value: "#e8b7c4", estimate: true }
+    decorated_tree: { value: "birch with eggs and ribbons", estimate: true }
+    opening_hours: { value: { daily: ["10:00", "19:00"] }, source: 0 }
+  effects:
+    crowd: "light to moderate"
+    crowd_peak_estimate: { value: 500, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: easter, at: { lat: 50.0755, lon: 14.4364 }, easter: [-15, 1], hours: [10, 19], stalls: 25, crowd: 500, tree: 8, tree_at: { lat: 50.07543, lon: 14.4364 } }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/velikonocni-trhy-na-namesti-miru", title: "Kudy z nudy: Easter market on náměstí Míru 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No 2027 dates published yet; stall count and tree are estimates."
+  image: null
+
+- id: event-mikulas
+  type: event
+  name: { cs: "Mikulášský podvečer", en: "St Nicholas Eve" }
+  location: { lat: 50.0874, lon: 14.42097, wikidata: "Q421678" }
+  district: "Praha 1"
+  summary:
+    en: "On the evening of 5 December trios dressed as St Nicholas, an angel and a devil walk the centre and give children sweets; Old Town Square has a programme at the market."
+    cs: "Večer 5. prosince chodí centrem trojice Mikuláše, anděla a čerta a obdarovávají děti; na Staroměstském náměstí je u trhů program."
+  recurrence: { kind: yearly, rule: "evening of 5 December", latest_confirmed: 2026-12-05, start: "12-05", end: "12-05" }
+  venues:
+    - { name: "Staroměstské náměstí and central streets", wikidata: "Q421678" }
+  layout:
+    trio_costumes: { value: "bishop in white and red with mitre and staff, angel in white, devil in dark fur with a chain", estimate: true }
+    trios_in_centre: { value: 40, estimate: true }
+    hours: { value: ["16:00", "20:00"], estimate: true }
+    market_show: { value: true, source: 0 }
+  effects:
+    crowd: "families with children, extra crowding at the market"
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje: St Nicholas show at the markets", accessed: 2026-12-24 }
+    - { url: "https://eurozpravy.cz/domaci/zivot/139110-v-centru-prahy-radili-certi-svatek-svateho-mikulase-si-pripomnely-tisice-lidi", title: "EuroZprávy: St Nicholas crowds in central Prague (earlier year)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: true
+  note: "Costumes, numbers and hours are estimates from the well-known custom; the second source is an earlier year seen only as a search result."
+  image: null
+
+- id: event-three-kings-procession
+  type: event
+  name: { cs: "Tříkrálový průvod", en: "Three Kings procession" }
+  location: { lat: 50.08649, lon: 14.41137, osm: "way/4053134", wikidata: "Q204871" }
+  district: "Praha 1"
+  summary:
+    en: "On 6 January the three kings ride camels from Malostranské náměstí over Charles Bridge and Mariánské náměstí to Old Town Square, with drummers and trumpeters. The 2027 walk starts at 15:30."
+    cs: "Šestého ledna jedou tři králové na velbloudech z Malostranského náměstí přes Karlův most a Mariánské náměstí na Staroměstské, za doprovodu bubeníků a trubačů. V roce 2027 vyráží v 15:30."
+  recurrence: { kind: yearly, rule: "6 January afternoon", latest_confirmed: 2027-01-06, start: "01-06", end: "01-06" }
+  venues:
+    - { name: "Malostranské náměstí (start)", wikidata: "Q1019208" }
+    - { name: "Karlův most", wikidata: "Q204871" }
+    - { name: "Mariánské náměstí" }
+    - { name: "Staroměstské náměstí (end, concert)", wikidata: "Q421678" }
+  layout:
+    camels: { value: 3, estimate: true }
+    start_time: { value: "15:30", source: 0 }
+    concert_time: { value: "16:45", source: 0 }
+    musicians: { value: "drummers and trumpeters", source: 0 }
+    participants: { value: 200, estimate: true }
+  effects:
+    crowd_peak_estimate: { value: 5000, estimate: true }
+    closures: "slow procession through pedestrian streets"
+  sources:
+    - { url: "https://praha.charita.cz/akce/pruvod/", title: "Arcidiecézní charita Praha: Tříkrálový průvod 2027", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+  note: "Camel count (three kings on camels), participants and crowd are estimates."
+  image: null
+
+- id: event-charles-bridge-lamplighter
+  type: event
+  name: { cs: "Pražský lampář na Karlově mostě", en: "Lamplighter on Charles Bridge" }
+  location: { lat: 50.08616, lon: 14.41418, osm: "way/27589421", wikidata: "Q3511566" }
+  district: "Praha 1"
+  summary:
+    en: "A lamplighter in period dress lights 46 gas lanterns by hand from Křižovnické náměstí onto the bridge at dusk. Usually an Advent custom, for 2026/27 it moved to 9-31 January because of crowding."
+    cs: "Lampář v dobovém oblečení za soumraku ručně rozsvěcí 46 plynových luceren od Křižovnického náměstí na most. Obvykle jde o adventní zvyk, v sezóně 2026/27 se kvůli davům přesunul na 9.-31. ledna."
+  recurrence: { kind: yearly, rule: "daily at dusk; Advent in earlier years, 9 to 31 January in 2027", latest_confirmed: 2027-01-09, start: "01-09", end: "01-31" }
+  venues:
+    - { name: "Křižovnické náměstí (start)", osm: "way/27589421" }
+    - { name: "Karlův most", wikidata: "Q204871" }
+  layout:
+    lamps_total: { value: 46, source: 0 }
+    lamps_on_bridge: { value: 37, source: 0 }
+    start_time: { value: "dusk, about 16:15", estimate: true }
+    costume: { value: "historic lamplighter's uniform with a long lighting pole", estimate: true }
+    lamp_light_colour: { value: "#ffb45a", estimate: true }
+  effects:
+    crowd: "onlookers follow the lamplighter along the bridge"
+    crowd_peak_estimate: { value: 500, estimate: true }
+  sources:
+    - { url: "https://prazska.drbna.cz/kultura/906408-prazsky-lampar-letos-o-adventu-nevyrazi-karluv-most-bude-rozsvecet-az-v-lednu.html", title: "Pražská drbna: lamplighter moved to January 2027", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+  note: "Exact daily time is estimated."
+  image: null

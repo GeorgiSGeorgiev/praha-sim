@@ -1,0 +1,584 @@
+# Boats, moorings, locks, weirs and river rules on the Vltava, Vyšehrad railway bridge to Štvanice (researched 2026-12-24).
+# Keys under `est:` are game estimates, not published facts (show them as estimates).
+# Colour words are estimates unless a source is named for them. Flood triggers also in flood_protection.yaml.
+
+# ---------------------------------------------------------------- operators and vessel classes
+- id: boat-steamer-vysehrad
+  type: boats
+  subtype: vessel
+  name: { cs: "Parník Vyšehrad", en: "Paddle steamer Vyšehrad" }
+  operator: "Pražská paroplavební společnost"
+  built: 1938
+  length_m: 62
+  beam_m: 6
+  beam_over_paddles_m: { value: 10.4, note: "secondary source only" }
+  engine_kw: 165
+  capacity: 350
+  home_pier: pier-rasinovo
+  routes:
+    - { name: "zoo line", from: pier-rasinovo, to: "Císařský ostrov by Trojský most", one_way_min: 75, season_2026: "03-28 to 10-18", departures_out: ["09:00", "12:00", "15:30"], departures_back: ["10:30", "13:30", "17:15"], note: "weekends only in April, September, October; daily May to August; which steamer sails which day is not published" }
+    - { name: "one-hour cruise", from: pier-rasinovo, via: "down through the Mánes lock, round Střelecký ostrov, back, up to Vyšehrad", to: pier-rasinovo, minutes: 55, season_2026: "03-28 to 11-01", departures: "hourly 10:00-19:00 in the main season" }
+  est: { height_m: 4.5, speed_kmh: 10, at_once_peak: 1, colours: "white hull and superstructure, dark funnel, red paddle boxes and trim" }
+  summary: { en: "The larger of two surviving Vltava paddle steamers, built in 1938 and listed as a cultural monument since 2013.", cs: "Větší ze dvou dochovaných vltavských kolesových parníků z roku 1938, od roku 2013 kulturní památka." }
+  sources:
+    - { url: "https://www.paroplavba.cz/parnik-vysehrad", title: "PPS: parník Vyšehrad", accessed: 2026-12-24 }
+    - { url: "https://www.paroplavba.cz/plavby-do-zoo", title: "PPS: plavby do zoo", accessed: 2026-12-24 }
+    - { url: "https://www.paroplavba.cz/hodinova-plavba-prahou", title: "PPS: hodinová plavba", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Length 62 m per operator (64 m elsewhere). PPS says Rašínovo sailings return in the 2027 season; 2027 dates come in February 2027."
+
+- id: boat-steamer-vltava
+  type: boats
+  subtype: vessel
+  name: { cs: "Parník Vltava", en: "Paddle steamer Vltava" }
+  operator: "Pražská paroplavební společnost"
+  built: 1940
+  length_m: 53
+  beam_m: 5
+  beam_over_paddles_m: { value: 9.1, note: "secondary source only" }
+  engine_kw: 112.5
+  capacity: 300
+  home_pier: pier-rasinovo
+  routes_like: boat-steamer-vysehrad
+  est: { height_m: 4.2, speed_kmh: 10, at_once_peak: 1, colours: "white hull and superstructure, dark funnel, red paddle boxes and trim" }
+  summary: { en: "Historic paddle steamer from 1940, a restaurant ship since 1991 and a listed monument.", cs: "Historický kolesový parník z roku 1940, od roku 1991 restaurační loď a kulturní památka." }
+  sources:
+    - { url: "https://www.paroplavba.cz/parnik-vltava", title: "PPS: parník Vltava", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Capacity differs between sources (250-400). Winter use is not published."
+
+- id: boat-grand-bohemia
+  type: boats
+  subtype: vessel
+  name: { cs: "Grand Bohemia", en: "Grand Bohemia glass-roofed cruise boat" }
+  operator: "Prague Boats / Pražská paroplavební společnost"
+  length_m: 73.92
+  beam_m: 9.59
+  capacity: 400
+  home_pier: pier-dvorakovo
+  months: "all year"
+  est: { height_m: 4.5, speed_kmh: 10, trip_min: [50, 180], at_once_peak: 1, colours: "white hull, large dark-tinted glazing, open upper deck" }
+  summary: { en: "The biggest glass-roofed restaurant and sightseeing boat in the centre, in Prague since 2018, sailing from near Čechův most.", cs: "Největší prosklená restaurační a vyhlídková loď v centru, v Praze od roku 2018, vyplouvá od Čechova mostu." }
+  sources:
+    - { url: "https://www.paroplavba.cz/lod-grand-bohemia", title: "PPS: Grand Bohemia", accessed: 2026-12-24 }
+    - { url: "https://www.prague-boats.cz/our-boats/", title: "Prague Boats: fleet", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Capacity 400 or 550 depending on the page."
+
+- id: boat-class-glass-medium
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Menší prosklené lodě (Bohemia Rhapsody, Agnes de Bohemia)", en: "Smaller glass-roofed boats (Bohemia Rhapsody, Agnes de Bohemia)" }
+  operator: "Prague Boats"
+  vessels:
+    - { name: "Bohemia Rhapsody", length_m: 44.97, beam_m: 7.54, capacity: [160, 220], built: 2015 }
+    - { name: "Agnes de Bohemia", length_m: 37.59, beam_m: 5.68, capacity: [90, 160], built: 2014 }
+  speed_max_kmh: 20
+  home_pier: pier-dvorakovo
+  est: { height_m: 3.5, cruise_speed_kmh: 10, trip_min: [50, 180], months: "all year", at_once_peak: 2, colours: "white hull, glass cabin with sliding roof" }
+  summary: { en: "Two modern glass-cabin boats for sightseeing and dinner cruises.", cs: "Dvě moderní prosklené lodě pro vyhlídkové a večeřní plavby." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Prague_Boats", title: "Prague Boats (dimensions, speed)", accessed: 2026-12-24 }
+    - { url: "https://www.prague-boats.cz/our-boats/", title: "Prague Boats: fleet", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: boat-class-restaurant-motor
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Motorové restaurační lodě", en: "Motor restaurant boats" }
+  operator: "Prague Boats / Pražská paroplavební společnost"
+  vessels:
+    - { name: "Cecílie", length_m: 53, beam_m: 8, capacity: [240, 400] }
+    - { name: "Lužnice", length_m: 32, beam_m: 5.4, capacity: [100, 130] }
+    - { name: "Valencia", length_m: 37, beam_m: 5.4, capacity: [90, 164] }
+    - { name: "Danubio", length_m: 38, beam_m: 6.5, capacity: 90 }
+    - { name: "Odra", capacity: 250 }
+    - { name: "Porto", capacity: 146 }
+    - { name: "Andante", capacity: 60 }
+  home_pier: pier-dvorakovo
+  est: { height_m: 3.5, speed_kmh: 10, trip_min: [50, 180], at_once_peak: 5, months: "all year, far fewer in winter", colours: "white with blue or dark red stripes, long glazed cabin, open rear deck" }
+  summary: { en: "Flat, long motor boats of about 30-55 m used for lunch, dinner and sightseeing cruises.", cs: "Ploché dlouhé motorové lodě asi 30-55 m pro obědové, večeřní a vyhlídkové plavby." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Prague_Boats", title: "Prague Boats (dimensions)", accessed: 2026-12-24 }
+    - { url: "https://www.paroplavba.cz/parniky-a-lode", title: "PPS: flotila (capacities)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The two operator pages list overlapping fleets with different capacities. Danubio comes from Wikipedia only."
+
+- id: boat-class-electric-catamaran
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Elektrické a solární lodě", en: "Electric and solar boats" }
+  operator: "Prague Boats"
+  vessels:
+    - { name: "Bella Bohemia", length_m: 25.09, beam_m: 9.6, capacity: 250, built: 2019 }
+    - { name: "Marie d'Bohemia", length_m: 37, beam_m: 5.4, capacity: [90, 250], built: 2021 }
+    - { name: "Anna Carolina", capacity: 250 }
+    - { name: "Elektronemo", length_m: 10.2, beam_m: 3.2, capacity: 24, built: 2010, propulsion: solar }
+    - { name: "Elvíra", capacity: 24 }
+    - { name: "Mistr Jan Hus", capacity: 24 }
+    - { name: "Bivoj / Sebrino 630 type", length_m: 6.36, beam_m: 2.15, draught_m: 0.4, capacity: [9, 12], speed_kmh: 11.5, note: "6.2 knots on electric drive" }
+  est: { height_m: [2, 3], cruise_speed_kmh: 8, trip_min: [45, 120], at_once_peak: 4, months: "April to October mainly", colours: "white, wood trim on the small ones" }
+  summary: { en: "Quiet electric, solar and hybrid boats from large catamarans down to private hire boats for under a dozen.", cs: "Tiché elektrické, solární a hybridní lodě od velkých katamaránů po malé čluny na pronájem." }
+  sources:
+    - { url: "https://www.prague-boats.cz/our-boats/", title: "Prague Boats: fleet", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Prague_Boats", title: "Prague Boats (dimensions)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: boat-prazske-benatky
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Pražské Benátky (malé vyhlídkové lodě)", en: "Prague Venice small canal boats" }
+  operator: "Pražské Benátky"
+  vessels:
+    - { name: "small steel boat (1993 type)", length_m: 6.5, beam_m: 2.1, capacity: 11 }
+    - { name: "Vodouch", capacity: 32, capacity_winter: 30, note: "length not found" }
+  piers: ["Judita pier under Křižovnické náměstí", "Platnéřská (Four Seasons)", "Čertovka, U Lužického semináře", "Mánes pier, Klárov"]
+  route: "from the Old Town bank under Charles Bridge into the Čertovka channel and back"
+  trip_min: 45
+  hours: { jan_apr: "10:00-18:00", may_jun: "10:00-19:00", jul_aug: "10:00-20:00", sep: "10:00-19:00", oct_dec: "10:00-18:00" }
+  months: "all year (heated boats in winter)"
+  est: { departures_every_min: 15, height_m: 2, speed_kmh: 5, at_once_peak: 6, colours: "dark varnished hull, red or green canopy, crew in sailor dress" }
+  summary: { en: "Small open or canopied boats that run short loops past Charles Bridge and into the Čertovka canal.", cs: "Malé otevřené či kryté lodičky na krátkých okruzích kolem Karlova mostu a do Čertovky." }
+  sources:
+    - { url: "https://prague.eu/en/objevujte/prague-venice-prazske-benatky/", title: "Prague City Tourism: Prague Venice", accessed: 2026-12-24 }
+    - { url: "https://www.prazskebenatky.cz/cz/kontakt/kdo-jsme", title: "Pražské Benátky: about", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Čertovka gates close at about 450 m3/s. A second similarly named site (prague-venice.cz) was not checked separately."
+
+- id: boat-water-taxi
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Vodní taxi", en: "Water taxis" }
+  present: false
+  summary: { en: "No scheduled water-taxi service was confirmed for 2026. Small private-hire boats cover that role.", cs: "Pravidelná linka vodního taxi pro rok 2026 nebyla ověřena. Podobnou roli mají malé lodě na pronájem." }
+  sources:
+    - { url: "https://www.prague-boats.cz/our-boats/", title: "Prague Boats: small boats for hire", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Absence in a web search is not proof."
+
+- id: boat-pedal-and-rowing-slovanka
+  type: boats
+  subtype: hire
+  name: { cs: "Půjčovna Slovanka (šlapadla, labutě, pramičky)", en: "Slovanka boat hire (pedal boats, swan boat, rowing boats)" }
+  location: { lat: 50.0784, lon: 14.4122 }
+  district: "Praha 1"
+  craft: ["rowing boats", "pedal boats", "swan pedal boat", "small motor boats", "evening boats with lanterns"]
+  persons: [1, 6]
+  hours: "daily from 11:00 in fair weather, to dusk or later"
+  months: "April to October"
+  closed_when: { discharge_above_m3s: 300, water_temp_below_c: 18, rain: true }
+  price_czk_per_hour: { value: 400, note: "directory figure, pedal boat" }
+  other_operators_on_island: "S.P.L.A.V. (April to October, listed 10:00-24:00)"
+  route: "stays in the reach between the weirs around Slovanský and Střelecký ostrov"
+  est: { rowing_boat_m: [4, 1.4], pedal_boat_m: [3, 1.7], swan_height_m: 1.8, speed_kmh: [2, 4], at_once_peak: 50, colours: "brown or blue rowing boats, brightly coloured pedal boats, white swans with orange beak" }
+  summary: { en: "Hire of rowing and pedal boats, including swan-shaped ones, from Slovanský ostrov.", cs: "Půjčovna pramiček a šlapadel včetně labutí na Slovanském ostrově." }
+  sources:
+    - { url: "https://www.slovanka.net/index.php", title: "Půjčovna Slovanka", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/aktivity/pujcovna-lodicek-a-slapadel-v-centru-prahy", title: "Kudy z nudy: Slovanka", accessed: 2026-12-24 }
+    - { url: "https://en.firmy.cz/company/2345420-s-p-l-a-v-praha-s-r-o-pujcovna-lodek-a-slapadel-praha-nove-mesto.html", title: "Firmy.cz: S.P.L.A.V.", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Position is approximate (island, not the jetty). Closure limits and price come from undated listings. A rental on Střelecký ostrov (stand-up paddle boards) is listed; rowing hire there was not confirmed."
+
+- id: boat-rowing-clubs
+  type: boats
+  subtype: rowing_club
+  name: { cs: "Veslařské kluby a závody", en: "Rowing clubs and regattas" }
+  clubs:
+    - { name: "ČVK Praha", address: "Veslařský ostrov 59, Praha 4", inside_area: false }
+    - { name: "VK Blesk", address: "Veslařský ostrov 62, Praha 4", inside_area: false }
+    - { name: "VK Smíchov", address: "Strakonická 1135/2a, Praha 5" }
+    - { name: "VK Slavia Praha", address: "Nábřežní 87/2, Praha 5" }
+  events:
+    - { name: "Primátorky", when_2026: "06-05 to 06-07", where: "Podolí to Smíchov, finish at Rašínovo nábřeží" }
+    - { name: "Head of Prague (eights)", when_2026: "11-07", where: "Podolí, Smíchov, Nové Město" }
+  est: { eight_length_m: 17.5, single_scull_length_m: 8, speed_kmh: [10, 20], months: "March to November", at_once_peak: 10, colours: "white, yellow or carbon-black shells" }
+  summary: { en: "Racing shells mostly train above the railway bridge from Veslařský ostrov and Smíchov, outside or at the edge of the pilot area.", cs: "Závodní lodě trénují hlavně nad železničním mostem od Veslařského ostrova a Smíchova, na okraji pilotní oblasti." }
+  sources:
+    - { url: "https://www.veslo.cz/svaz/veslarske-kluby-a-resortni-centra?disciplineId=1", title: "Czech Rowing Federation: clubs", accessed: 2026-12-24 }
+    - { url: "https://prazskenaplavky.cz/akce/113-cez-primatorky-miri-na-vltavu/", title: "Pražské náplavky: Primátorky 2026", accessed: 2026-12-24 }
+    - { url: "https://www.grdesign.cz/kalendarakci?grde_event=head-of-prague-2026-zavod-osmiveslic-centrem-prahy", title: "Head of Prague 2026 listing", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Veslařský ostrov (about 50.05 N) is south of the area. Dragon boat racing in the area was not confirmed."
+
+- id: boat-cargo-barges
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Nákladní čluny", en: "Cargo barges" }
+  cargo: "mainly gravel and sand for Prague concrete plants"
+  per_day_through_smichov: { value: 4, estimate: true, note: "advocacy website, date unknown" }
+  preferred_lock_times: ["07:00-12:00", "16:00-18:00"]
+  est: { length_m: [70, 85], beam_m: 10.5, height_m: 4, speed_kmh: 8, months: "all year except floods and ice", colours: "black or rust-red hull, heap of grey gravel, small white wheelhouse" }
+  summary: { en: "A few gravel and sand barges or push convoys pass the centre each day, far fewer than the passenger boats.", cs: "Centrem denně projede jen několik člunů se štěrkem a pískem, mnohem méně než osobních lodí." }
+  sources:
+    - { url: "https://www.votocek.eu/o-plavebni-komore/", title: "Campaign page on the Smíchov lock (about 4 cargo ships a day)", accessed: 2026-12-24 }
+    - { url: "https://web.sps.gov.cz/predpisy/predpis.php?typ=i&id=455", title: "State Navigation Administration information 10/2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "No official count of cargo vessels per year for the Prague reach was opened (Povodí Vltavy 2025 report failed to load)."
+
+- id: boat-police-river-unit
+  type: boats
+  subtype: vessel_class
+  name: { cs: "Poříční oddělení Policie ČR", en: "Police river unit" }
+  base: "Veslařský ostrov (just south of the area), motor boats also moored in Podolí"
+  fleet: { boats: 5, inflatables: 3, note: "one boat seasonal and semi-open" }
+  months: "all year"
+  est: { length_m: [5, 9], beam_m: [2, 3], height_m: 2, speed_kmh: [10, 40], at_once_peak: 2, colours: "white or grey with blue and yellow police striping, blue beacon" }
+  summary: { en: "River police patrol the central reach, with a newer catamaran for rescues and lifting objects from the bed.", cs: "Poříční policie hlídkuje v centru; novější katamarán slouží k záchraně a vyzvedávání předmětů." }
+  sources:
+    - { url: "https://policie.gov.cz/clanek/poricni-oddeleni-od-historie-po-soucastnost-244540.aspx", title: "Police of the CR: river unit (via search summary)", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/w/na-vltave-bude-bezpecneji-policie-cr-zmodernizovala-stani-pro-sluzebni-plavidla", title: "praha.eu: police berths", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Fleet numbers come from a search summary; the page itself did not load and its date is unknown. Fire brigade and water rescue boats were not confirmed."
+
+# ---------------------------------------------------------------- PID ferries
+- id: ferry-p5
+  type: boats
+  subtype: ferry
+  name: { cs: "Přívoz P5 Císařská louka - Kotevní - Výtoň", en: "Ferry P5 Císařská louka - Kotevní - Výtoň" }
+  location: { lat: 50.0654829, lon: 14.4126419, osm: "node/5284926978" }
+  district: "Praha 5"
+  operator: "Pražské Benátky"
+  stops: ["Císařská louka", "Kotevní", "Výtoň"]
+  season_2026: "03-21 to end of October"
+  hours: "daily 08:00 to 19:00-21:00 by daylight"
+  stops_running_at_discharge_m3s: 450
+  est: { length_m: 11, beam_m: 3.7, height_m: 2.5, speed_kmh: 6, crossing_min: 4, at_once_peak: 1, colours: "white with blue and red transit details" }
+  summary: { en: "Seasonal city-transport ferry linking the Výtoň embankment with the Smíchov side and Císařská louka.", cs: "Sezonní přívoz PID mezi Výtoní, smíchovským břehem a Císařskou loukou." }
+  sources:
+    - { url: "https://mhd86.cz/2026/03/19/zacina-sezona-turistickych-linek-pid-na-koleje-miri-sezonni-vlaky-na-silnice-cyklobusy-a-na-vodu-privozy/", title: "2026 season start of PID leisure lines", accessed: 2026-12-24 }
+    - { url: "https://pid.cz/en/lines/ferries/", title: "PID: ferries", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Vessel size is borrowed from the published P2 boat (11.2 x 3.7 m, 40 persons). Only the Kotevní stop position was verified. P1, P2, P4, P6 are outside the area; P3 ended in April 2026."
+
+- id: ferry-p7
+  type: boats
+  subtype: ferry
+  name: { cs: "Přívoz P7 Pražská tržnice - Štvanice - Rohanský ostrov", en: "Ferry P7 Pražská tržnice - Štvanice - Rohanský ostrov" }
+  district: "Praha 7"
+  present: false
+  vessel: { name: "Hol Ka", length_m: 6, beam_m: 2.6, capacity: 12, built: 2015 }
+  summary: { en: "Small catamaran crossing via Štvanice. Not on the 2026 PID season lists and marked out of service by the operator.", cs: "Malý katamaránový přívoz přes Štvanici. V přehledech sezony 2026 chybí a provozovatel jej vede mimo provoz." }
+  sources:
+    - { url: "https://www.prazskebenatky.cz/cz/prazske-privozy", title: "Pražské Benátky: ferries", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Prague_Boats", title: "Prague Boats (Hol Ka dimensions)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Sources disagree: Wikipedia still calls it seasonal. Do not spawn it unless a 2027 timetable lists it."
+
+# ---------------------------------------------------------------- piers and moorings
+- id: pier-rasinovo
+  type: boats
+  subtype: pier
+  name: { cs: "Přístaviště Rašínovo nábřeží", en: "Rašínovo embankment pier" }
+  location: { lat: 50.074615, lon: 14.4134282, osm: "node/4248785657" }
+  district: "Praha 2"
+  operator: "Pražská paroplavební společnost"
+  moored: [boat-steamer-vysehrad, boat-steamer-vltava]
+  summary: { en: "Steamer landing stage no. 2 between Jiráskův and Palackého bridges, used in the warm season.", cs: "Nástupiště parníků č. 2 mezi Jiráskovým a Palackého mostem, v provozu v sezoně." }
+  sources:
+    - { url: "https://www.paroplavba.cz/plavby-do-zoo", title: "PPS: departure pier", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/node/4248785657", title: "OSM node", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+
+- id: pier-dvorakovo
+  type: boats
+  subtype: pier
+  name: { cs: "Přístaviště Dvořákovo nábřeží (Čechův most)", en: "Dvořákovo embankment pier by Čechův most" }
+  location: { lat: 50.0925245, lon: 14.4178643, osm: "node/4383321795" }
+  district: "Praha 1"
+  operator: "Prague Boats"
+  moored: [boat-grand-bohemia, boat-class-glass-medium, boat-class-restaurant-motor]
+  months: "all year"
+  summary: { en: "Main departure point of the large cruise boats, open all year.", cs: "Hlavní nástupní místo velkých výletních lodí, v provozu celoročně." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Prague_Boats", title: "Prague Boats (piers)", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/node/4383321795", title: "OSM node Prague Boats (ticket office)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The node is the ticket point on the bank, not the pontoon edge."
+
+- id: pier-certovka
+  type: boats
+  subtype: pier
+  name: { cs: "Přístaviště Čertovka", en: "Čertovka pier" }
+  location: { lat: 50.0870869, lon: 14.4080172, osm: "way/487536675" }
+  district: "Praha 1"
+  operator: "Prague Venice / Pražské Benátky"
+  moored: [boat-prazske-benatky]
+  summary: { en: "Small private mooring on the Čertovka channel.", cs: "Malé soukromé přístaviště na Čertovce." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/487536675", title: "OSM pier", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/en/objevujte/prague-venice-prazske-benatky/", title: "Prague City Tourism: docks", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: pier-manes
+  type: boats
+  subtype: pier
+  name: { cs: "Přístaviště Mánes (Klárov)", en: "Mánes pier at Klárov" }
+  location: { lat: 50.0899308, lon: 14.4117826, osm: "way/1377860694" }
+  district: "Praha 1"
+  operator: "Prague Venice / Pražské Benátky"
+  summary: { en: "Floating wooden pier near Mánesův most used by the small boats.", cs: "Plovoucí dřevěné molo u Mánesova mostu pro malé lodičky." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/1377860694", title: "OSM pier", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/en/objevujte/prague-venice-prazske-benatky/", title: "Prague City Tourism: docks", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: mooring-botel-admiral
+  type: boats
+  subtype: botel
+  name: { cs: "Botel Admirál", en: "Botel Admirál (boat hotel)" }
+  location: { lat: 50.0706519, lon: 14.4112965, osm: "way/270463983" }
+  district: "Praha 5"
+  length_m: { value: 93, estimate: true, note: "from the OSM outline" }
+  est: { beam_m: 12, height_m: 7, colours: "white multi-deck boat" }
+  summary: { en: "Permanently moored hotel boat at Hořejší nábřeží, Smíchov.", cs: "Trvale kotvící hotelová loď u Hořejšího nábřeží na Smíchově." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/270463983", title: "OSM building=ship", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: mooring-botel-matylda
+  type: boats
+  subtype: botel
+  name: { cs: "Botel Matylda", en: "Botel Matylda (boat hotel)" }
+  location: { lat: 50.0764397, lon: 14.4137161, osm: "node/1257768348" }
+  district: "Praha 2"
+  est: { length_m: 40, beam_m: 8, height_m: 5, colours: "white with dark hull" }
+  summary: { en: "Hotel boat at the Masaryk embankment below the Dancing House area.", cs: "Hotelová loď u Masarykova nábřeží poblíž Tančícího domu." }
+  sources:
+    - { url: "https://www.openstreetmap.org/node/1257768348", title: "OSM hotel node", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "OSM has two nodes about 40 m apart; current operation and size not checked."
+
+- id: mooring-botel-vodnik
+  type: boats
+  subtype: botel
+  name: { cs: "Botel Vodník", en: "Botel Vodník (boat hotel)" }
+  location: { lat: 50.0629272, lon: 14.4114609, osm: "way/135159169" }
+  district: "Praha 5"
+  length_m: { value: 49, estimate: true, note: "from the OSM outline" }
+  est: { beam_m: 11, height_m: 6, colours: "white" }
+  summary: { en: "Hotel boat on the Smíchov bank by Strakonická, above the railway bridge.", cs: "Hotelová loď na smíchovském břehu u Strakonické nad železničním mostem." }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/135159169", title: "OSM motel outline", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Current operation not checked."
+
+- id: mooring-lod-tajemstvi
+  type: boats
+  subtype: theatre_boat
+  name: { cs: "Loď Tajemství (Divadlo bratří Formanů)", en: "Forman Brothers' theatre boat Tajemství" }
+  location: { lat: 50.0692451, lon: 14.4141437, osm: "node/11098860605" }
+  district: "Praha 2"
+  months: "from May; season of 2026 opened 8 May; sometimes away on tour"
+  est: { length_m: 50, beam_m: 9, height_m: 6, colours: "dark hull with a tent-like or wooden superstructure" }
+  summary: { en: "Theatre boat moored at the Rašín embankment between Palackého náměstí and Výtoň.", cs: "Divadelní loď u Rašínova nábřeží mezi Palackého náměstím a Výtoní." }
+  sources:
+    - { url: "https://lodtajemstvi.cz/jak-se-k-nam-dostanete", title: "Loď Tajemství: how to get there", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/node/11098860605", title: "OSM node", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Boat dimensions were not found."
+
+# ---------------------------------------------------------------- locks
+- id: lock-smichov
+  type: boats
+  subtype: lock
+  name: { cs: "Plavební komora Smíchov", en: "Smíchov lock" }
+  location: { lat: 50.08024, lon: 14.40839, wikidata: "Q124059627" }
+  district: "Praha 5"
+  river_km: 53.8
+  gates:
+    - { end: upstream_south, points: [[50.078765, 14.4086765], [50.0787557, 14.4085207]], osm: "way/484949619" }
+    - { end: lower_north_of_mapped_chamber, points: [[50.0797213, 14.4085834], [50.0797101, 14.4083692]], osm: "way/484949620" }
+  chamber_m: { length: 174, width: 11, usable_length: 110, usable_width: 10.6 }
+  fall_m: 2.1
+  max_draught_m: 1.8
+  hours: "07:00-22:30 all year (31 Dec to 1 Jan 07:00-01:00); one late upstream passage at 23:00 by arrangement"
+  vessels_per_year: 27000
+  peak_queue: { value: 50, estimate: true, note: "large passenger boats 17:00-23:00 in season, campaign website" }
+  locking_min: { value: 20, estimate: true }
+  summary: { en: "The busiest lock of the centre, beside Dětský ostrov, carrying most boats round the Šítkov and Old Town weirs.", cs: "Nejvytíženější komora v centru u Dětského ostrova, převádí většinu lodí kolem Šítkovského a Staroměstského jezu." }
+  sources:
+    - { url: "https://lavdis.cz/vodni-cesty/plavebni-komory/1373000007", title: "LAVDIS: Praha-Smíchov lock", accessed: 2026-12-24 }
+    - { url: "https://web.sps.gov.cz/predpisy/predpis.php?typ=i&id=455", title: "State Navigation Administration information 10/2026 (hours)", accessed: 2026-12-24 }
+    - { url: "https://zdopravy.cz/nejvytizenejsi-plavebni-komora-ve-stredni-evrope-se-uzavre-kvuli-vymene-stavitek-238886/", title: "Zdopravy.cz 2025: about 27,000 vessels a year", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/484949619", title: "OSM lock gate", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The two mapped OSM gates are about 105 m apart, less than the 174 m total chamber (it has an upper and a lower part); the third gate position was not found."
+
+- id: lock-manes
+  type: boats
+  subtype: lock
+  name: { cs: "Plavební komora Mánes", en: "Mánes lock" }
+  location: { lat: 50.0769121, lon: 14.4130026, osm: "way/1443076731", wikidata: "Q136530461" }
+  district: "Praha 1"
+  river_km: 54.15
+  gates:
+    - { end: south, point: [50.0766381, 14.4130892] }
+    - { end: north, point: [50.0771861, 14.412916] }
+  chamber_m: { length: 55, width: 11, second_listing: [51.2, 10.6] }
+  fall_m: 1.3
+  max_draught_m: 1.8
+  hours: "weekdays 07:00-15:00; weekends, holidays and later only by prior arrangement"
+  locking_min: { value: 15, estimate: true }
+  summary: { en: "Small lock at the tip of Slovanský ostrov on the right bank, past the Šítkov weir.", cs: "Malá komora na cípu Slovanského ostrova u pravého břehu, obchází Šítkovský jez." }
+  sources:
+    - { url: "https://lavdis.cz/en/waterways/locks/1373000008", title: "LAVDIS: Praha-Mánes lock", accessed: 2026-12-24 }
+    - { url: "https://web.sps.gov.cz/predpisy/predpis.php?typ=i&id=455", title: "State Navigation Administration information 10/2026 (hours)", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/1443076731", title: "OSM lock", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "PPS one-hour cruises pass this lock twice on a timetable reaching 19:00 and later, so arranged passages outside weekday hours are normal."
+
+- id: lock-stvanice
+  type: boats
+  subtype: lock
+  name: { cs: "Plavební komora Štvanice", en: "Štvanice lock" }
+  location: { lat: 50.095, lon: 14.4383 }
+  district: "Praha 7"
+  river_km: 50.69
+  chambers:
+    - { name: large, length_m: 175.1, width_m: 11, usable_length_m: 110 }
+    - { name: small, length_m: 115, width_m: 11, usable_length_m: 110, closure: "announced 2026-06-01 to 2027-06-30 for repairs" }
+  fall_m: 4.4
+  max_draught_m: 1.8
+  hours: "07:00-17:00 all year; 17:00-24:00 if arranged by 17:00"
+  locking_min: { value: 30, estimate: true }
+  summary: { en: "Two parallel chambers beside Štvanice island that take boats past the Helmov weir.", cs: "Dvě souběžné komory u ostrova Štvanice, kterými lodě obcházejí Helmovský jez." }
+  sources:
+    - { url: "https://lavdis.cz/en/waterways/locks/1373000006", title: "LAVDIS: Praha-Štvanice lock", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Zdymadlo_%C5%A0tvanice", title: "Zdymadlo Štvanice (position, sections)", accessed: 2026-12-24 }
+    - { url: "https://web.sps.gov.cz/predpisy/predpis.php?typ=i&id=455", title: "State Navigation Administration information 10/2026 (hours)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Gate coordinates not found (no OSM lock way retrieved); position is one point. Small-chamber closure from a search summary of SPS notices, and November 2026 notices also mention repairs of it."
+
+# ---------------------------------------------------------------- weirs
+- id: weir-sitkovsky
+  type: boats
+  subtype: weir
+  name: { cs: "Šítkovský jez", en: "Šítkov weir" }
+  location: { lat: 50.0763005, lon: 14.4121929, osm: "way/88827040", wikidata: "Q112685457" }
+  district: "Praha 2"
+  river_km: 54.2
+  length_m: 280.36
+  fall_m: 1.36
+  lines:
+    - { osm: "way/23113070", points: [[50.0764631, 14.4095784], [50.0764672, 14.4096521], [50.0760953, 14.4105768], [50.0761207, 14.4111442]] }
+    - { osm: "way/88827040", points: [[50.0761287, 14.4113543], [50.076155, 14.4119284], [50.0766778, 14.4128792], [50.0766868, 14.4129722]] }
+  summary: { en: "Low weir above Slovanský ostrov, bypassed by the Mánes and Smíchov locks.", cs: "Nízký jez nad Slovanským ostrovem, obchází ho komory Mánes a Smíchov." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%A0%C3%ADtkovsk%C3%BD_jez", title: "Šítkovský jez (length, height)", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/88827040", title: "OSM weir", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/23113070", title: "OSM weir", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+
+- id: weir-staromestsky
+  type: boats
+  subtype: weir
+  name: { cs: "Staroměstský jez", en: "Old Town weir" }
+  location: { lat: 50.0850357, lon: 14.4119052, osm: "way/102686097" }
+  district: "Praha 1"
+  river_km: 53.1
+  length_m: 321
+  fall_m: 0.95
+  lines:
+    - { osm: "way/159380505", ends: [[50.0840126, 14.4092444], [50.0845347, 14.4107613]] }
+    - { osm: "way/102686097", ends: [[50.0846752, 14.410955], [50.0853509, 14.4128702]] }
+  summary: { en: "Long slanting weir just above Charles Bridge; gulls and grebes use the water below it.", cs: "Dlouhý šikmý jez těsně nad Karlovým mostem; pod ním se drží racci a potápky." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Starom%C4%9Bstsk%C3%BD_jez", title: "Staroměstský jez", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/102686097", title: "OSM weir", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/159380505", title: "OSM weir", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: weir-helmovsky
+  type: boats
+  subtype: weir
+  name: { cs: "Helmovský jez", en: "Helmov weir (Štvanice)" }
+  location: { lat: 50.0950849, lon: 14.4313272, osm: "way/22897829" }
+  district: "Praha 7"
+  river_km: 51.2
+  length_m: { value: 288.5, note: "another source gives 165 m for the overflow edge" }
+  fall_m: 4.4
+  ends: [[50.0945848, 14.4322019], [50.0955691, 14.4304377]]
+  summary: { en: "The high weir of the centre, in the main arm at the west end of Štvanice.", cs: "Vysoký jez v hlavním rameni u západního cípu Štvanice." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Zdymadlo_%C5%A0tvanice", title: "Zdymadlo Štvanice", accessed: 2026-12-24 }
+    - { url: "https://www.openstreetmap.org/way/22897829", title: "OSM weir", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+# ---------------------------------------------------------------- rules
+- id: rules-navigation-prague
+  type: boats
+  subtype: rules
+  name: { cs: "Pravidla plavby na Vltavě v centru", en: "Navigation rules for the central Vltava" }
+  speed_limit: { kmh: 10, where: "within 25 m of a bank on a waterway; canals 10 (5 for loaded vessels)", centre_specific_limit: null }
+  keep_right: { value: true, estimate: true, note: "game rule; the Prague-specific text was not read" }
+  navigation_arches: null
+  high_water:
+    - { discharge_m3s: 300, action: "hire boats on Slovanský ostrov stop (operator rule)" }
+    - { discharge_m3s: 450, action: "ferries stop, Čertovka gates close, náplavky closed" }
+    - { discharge_m3s: 600, action: "all navigation stops between Jiráskův most (km 54.3) and Holešovice (km 46.0)" }
+  gauge: "Praha - Velká Chuchle"
+  winter: "no calendar closure of the centre locks; big boats from Čechův most sail all year, steamers from Rašínovo, ferry P5 and hire boats are seasonal"
+  summary: { en: "Speed is capped at 10 km/h near banks, and navigation in the centre stops when the flow at Chuchle reaches 600 m3/s.", cs: "Poblíž břehů platí 10 km/h a při průtoku 600 m3/s na Chuchli se plavba v centru zastavuje." }
+  sources:
+    - { url: "https://www.fulsoft.cz/33/67-2015-sb-vyhlaska-o-pravidlech-plavebniho-provozu-pravidla-plavebniho-provozu-ve-zneni-ucinnem-k-19-6-2019-uniqueidOhwOuzC33qe_hFd_-jrpTqa9jRzTbvq36o1-8AuwjXICD-vMUnwPlw/", title: "Vyhláška 67/2015 Sb. (text in force 2019)", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/hladina-vltavy-stoupa-zacina-vystavba-prvnich-useku-protipovodnove-ochrany-a-zastavi-se-plavba-lodi/", title: "Praha 1: navigation stop (2024)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Rule values come from a search summary of the decree; the consolidated 2026 text was not opened. Navigable bridge arches were not found."

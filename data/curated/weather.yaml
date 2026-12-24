@@ -1,0 +1,476 @@
+# Prague weather: climate by month, effects of weather on traffic and people, winter service, heat refuges.
+# Researched 2026-12-24. Monthly arrays run January to December. `source: N` is an index into the record's `sources` (from 0).
+# `estimate: true` marks a modelling value that no source states directly; its `reason` says why.
+
+- id: climate-prague
+  type: climate
+  name: { cs: "Podnebí Prahy (normály 1991–2020)", en: "Prague climate (1991-2020 normals)" }
+  summary:
+    en: "Monthly climate for the city centre (Klementinum) with Libuš and Ruzyně station values where the centre has none."
+    cs: "Měsíční podnebí centra (Klementinum), doplněné stanicemi Libuš a Ruzyně tam, kde data z centra chybí."
+  months: [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]
+  temp_max_c: { values: [3.9, 5.6, 10.0, 16.1, 20.9, 24.4, 26.5, 25.9, 20.4, 14.4, 8.5, 4.8], source: 0, station: "Klementinum" }
+  temp_min_c: { values: [-0.5, 0.0, 2.9, 6.9, 11.3, 14.8, 16.6, 16.3, 12.2, 7.9, 3.9, 0.6], source: 0, station: "Klementinum" }
+  precip_mm: { values: [18.1, 16.2, 26.3, 24.7, 58.1, 68.6, 67.4, 61.9, 33.9, 29.8, 26.2, 22.6], annual: 453.9, source: 0, station: "Klementinum" }
+  precip_days_1mm: { values: [7.6, 6.0, 7.2, 6.4, 9.4, 10.0, 9.5, 8.9, 7.6, 7.0, 7.1, 7.0], annual: 93.6, source: 1, station: "Praha-Libuš" }
+  sunshine_h: { values: [52.4, 81.9, 129.3, 187.8, 216.3, 218.4, 229.1, 224.1, 168.2, 110.8, 52.5, 46.2], annual: 1716.9, source: 0, station: "Klementinum" }
+  snow_falling_days:
+    values: [13, 11, 9, 3, 0, 0, 0, 0, 0, 1, 6, 10]
+    estimate: true
+    reason: "Annual total of about 52 days with any snow at Ruzyně (mean of the 1991-2020 yearly counts, 2005 missing, source 4). The monthly split is our own distribution."
+    source: 4
+  snow_cover_days_centre: { values: [5.5, 4.0, 1.5, 0, 0, 0, 0, 0, 0, 0, 0.5, 3.0], annual: 14.5, source: 3, station: "Klementinum" }
+  snow_cover_days_ruzyne: { values: [13.8, 10.6, 4.7, 0, 0, 0, 0, 0, 0, 0, 3.0, 8.4], annual: 41, source: 3, station: "Ruzyně" }
+  fog_days:
+    values: [6, 5, 3, 2, 1.5, 1, 1, 2, 4, 6, 6, 5]
+    estimate: true
+    reason: "Annual total of about 42 fog days at Ruzyně airport (mean of 1991-2020 yearly counts, source 4). The monthly split is our own; the city centre likely has fewer."
+    source: 4
+  storm_days:
+    values: [0, 0, 0.5, 2, 5, 7, 7, 5, 1.5, 0.3, 0, 0]
+    estimate: true
+    reason: "Annual total of about 28 thunderstorm days at Ruzyně (mean of 1991-2020 yearly counts, source 4). The monthly split is our own."
+    source: 4
+  tropical_days_ge30: { values: [0, 0, 0, 0, 0.7, 3.0, 5.9, 5.6, 0.6, 0, 0, 0], annual: 15.9, source: 1, station: "Praha-Libuš", note: "Ruzyně has 9 a year (source 2); the centre is probably warmer than both." }
+  wind_ms_open:
+    values: [4.9, 4.7, 4.6, 4.0, 3.8, 3.6, 3.5, 3.4, 3.7, 4.0, 4.3, 4.6]
+    source: 5
+    note: "Model-based (reanalysis) 10 m open-terrain values converted from mph. Ruzyně station normal is 4.0 m/s (source 6); Libuš averaged about 2.6 m/s in 2017-2026 (source 7)."
+  wind_ms_centre: { annual: 2.6, estimate: true, reason: "Street-level wind in the built-up centre is not published; Libuš mean used as a proxy.", source: 7 }
+  wind_prevailing: { dir: "W", secondary: "SW", source: 7 }
+  stations_compare:
+    libus: { temp_max_c: [2.7, 4.7, 9.3, 15.4, 20.1, 23.5, 25.7, 25.7, 20.1, 13.9, 7.4, 3.5], temp_min_c: [-2.4, -1.9, 0.9, 4.6, 8.9, 12.5, 14.2, 13.8, 9.9, 5.8, 2.0, -1.2], precip_mm: [25.4, 21.5, 31.0, 26.8, 67.0, 77.7, 74.9, 76.2, 41.8, 36.0, 30.2, 28.1], sunshine_h: [51.4, 82.5, 126.9, 190.8, 221.5, 229.9, 240.9, 230.4, 164.6, 108.0, 51.9, 43.8], source: 1 }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/Prague", title: "Climate table for Clementinum (WMO 11515), 1991-2020, attributed to ČHMÚ (numbers only)", accessed: 2026-12-24 }
+    - { url: "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/2.2/data/0-data/Region-6-WMO-Normals-9120/CzechRepublic/CSV/PrahaLibus_11520.csv", title: "NOAA NCEI: WMO 1991-2020 normals, Praha-Libuš", accessed: 2026-12-24 }
+    - { url: "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/2.2/data/0-data/Region-6-WMO-Normals-9120/CzechRepublic/CSV/PrahaRuzyne_11518.csv", title: "NOAA NCEI: WMO 1991-2020 normals, Praha-Ruzyně", accessed: 2026-12-24 }
+    - { url: "https://www.prague-weather.co.uk/travel-tips/snow-in-prague/", title: "Snow-cover days, Klementinum and Ruzyně, stated as ČHMÚ 1991-2020", accessed: 2026-12-24 }
+    - { url: "https://en.tutiempo.net/climate/ws-115180.html", title: "Tutiempo: yearly counts of snow, storm and fog days, LKPR station 115180", accessed: 2026-12-24 }
+    - { url: "https://weatherspark.com/y/77807/Average-Weather-in-Prague-Czechia-Year-Round", title: "WeatherSpark: model-based monthly wind speed, Prague", accessed: 2026-12-24 }
+    - { url: "https://datovamapa.cz/mapa/chmu-klima/vitr", title: "Datová mapa: ČHMÚ wind normal 1991-2020 (Ruzyně 4.0 m/s)", accessed: 2026-12-24 }
+    - { url: "https://www.windfinder.com/windstatistics/prague_city", title: "Windfinder: Praha-Libuš statistics 2017-2026 (about 5 kt, W)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Normals for Klementinum and snow cover come from secondary pages quoting ČHMÚ. Monthly splits of fog, storm and snowfall days are estimates."
+
+# ---- effects -------------------------------------------------------------------------------------
+# Factors multiply the dry, mild-weather value. headway: time headway / saturation headway at signals.
+# modal_shift_to_pt: share of walking and cycling trips that move to public transport.
+# shade_seeking: share of walks that go to a park for its shade.
+# The FHWA pages answered with server errors; their figures were read from search-result excerpts.
+
+- id: effect-light-rain
+  type: effect
+  kind: light_rain
+  name: { cs: "Slabý déšť", en: "Light rain" }
+  factors:
+    free_flow_speed: { value: 0.92, source: 0, note: "FHWA gives 2-13% freeway free-flow loss in light rain and 10-25% on wet arterials." }
+    saturation_flow: { value: 0.95, source: 0, note: "Within FHWA's 2-21% arterial range." }
+    headway: { value: 1.05, estimate: true, reason: "Inverse of the saturation-flow factor." }
+    crash_rate: { value: 1.4, estimate: true, reason: "Below the all-rain meta-analysis mean of 1.71 (source 1)." }
+    pedestrians: { value: 0.9, estimate: true, reason: "Rain is the strongest deterrent in pedestrian counter studies, size varies (source 3)." }
+    cyclists: { value: 0.8, estimate: true, reason: "Auckland counters give about -11% per mm/h (source 2); rounded up for heavier commuting response." }
+    outdoor_seating: { value: 0.4, estimate: true, reason: "No occupancy study found; guests leave uncovered tables." }
+    tourists: { value: 0.93, estimate: true, reason: "Urban tourists react little to weather (source 4)." }
+    modal_shift_to_pt: { value: 0.05, estimate: true, reason: "Dutch work shows less cycling in rain (source 5); no transit figure for Prague." }
+    walking_speed: { value: 1.03, estimate: true, reason: "People hurry in rain; no clear published factor." }
+    umbrella_share: { value: 0.35, estimate: true, reason: "No observational study of umbrella use by rain intensity found." }
+    friction: { value: 0.5, estimate: true, reason: "Typical wet asphalt textbook range about 0.4-0.6." }
+  sources:
+    - { url: "https://ops.fhwa.dot.gov/weather/roadimpact.htm", title: "FHWA Road Weather Management: weather impacts on roads", accessed: 2026-12-24 }
+    - { url: "https://journals.sagepub.com/doi/10.3141/2055-16", title: "Qiu and Nixon (2008), meta-analysis of weather and crashes", accessed: 2026-12-24 }
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3368741", title: "Tin Tin et al. (2012), weather effects on cycle counts, Auckland", accessed: 2026-12-24 }
+    - { url: "https://its.berkeley.edu/node/3209", title: "UC Berkeley ITS: weather and pedestrian volumes, Alameda County", accessed: 2026-12-24 }
+    - { url: "https://cris.huji.ac.il/en/publications/the-limited-impact-of-weather-on-tourist-behavior-in-an-urban-des/", title: "McKercher et al.: limited impact of weather on urban tourists", accessed: 2026-12-24 }
+    - { url: "https://edepot.wur.nl/306452", title: "Sabir et al.: weather and daily travel demand, Netherlands", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: effect-heavy-rain
+  type: effect
+  kind: heavy_rain
+  name: { cs: "Silný déšť", en: "Heavy rain" }
+  factors:
+    free_flow_speed: { value: 0.87, source: 0, note: "FHWA 6-17% free-flow loss in heavy rain." }
+    saturation_flow: { value: 0.89, source: 1, note: "FHWA empirical study: rain capacity factor about 0.89 (freeways)." }
+    headway: { value: 1.12, estimate: true, reason: "Inverse of the saturation-flow factor." }
+    crash_rate: { value: 1.71, source: 2, note: "All-rain meta-analysis mean; injury crashes 1.49." }
+    pedestrians: { value: 0.7, estimate: true, reason: "Scaled from the direction of counter studies (source 4)." }
+    cyclists: { value: 0.55, estimate: true, reason: "About 4 mm/h at -11% per mm (source 3)." }
+    outdoor_seating: { value: 0.1, estimate: true, reason: "Only covered seats stay used." }
+    tourists: { value: 0.8, estimate: true, reason: "Urban tourists change plans mainly in heavy rain (source 5)." }
+    modal_shift_to_pt: { value: 0.12, estimate: true, reason: "Direction from Dutch studies (source 6)." }
+    walking_speed: { value: 1.07, estimate: true, reason: "Hurrying to shelter." }
+    umbrella_share: { value: 0.6, estimate: true, reason: "No observational study found." }
+    friction: { value: 0.45, estimate: true, reason: "Wet asphalt with standing water, lower end of textbook range." }
+  sources:
+    - { url: "https://ops.fhwa.dot.gov/weather/roadimpact.htm", title: "FHWA Road Weather Management: weather impacts on roads", accessed: 2026-12-24 }
+    - { url: "https://ops.fhwa.dot.gov/publications/weatherempirical/sect0.htm", title: "FHWA: Empirical Studies on Traffic Flow in Inclement Weather", accessed: 2026-12-24 }
+    - { url: "https://journals.sagepub.com/doi/10.3141/2055-16", title: "Qiu and Nixon (2008), meta-analysis of weather and crashes", accessed: 2026-12-24 }
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3368741", title: "Tin Tin et al. (2012), weather effects on cycle counts", accessed: 2026-12-24 }
+    - { url: "https://its.berkeley.edu/node/3209", title: "UC Berkeley ITS: weather and pedestrian volumes", accessed: 2026-12-24 }
+    - { url: "https://cris.huji.ac.il/en/publications/the-limited-impact-of-weather-on-tourist-behavior-in-an-urban-des/", title: "McKercher et al.: weather and urban tourists", accessed: 2026-12-24 }
+    - { url: "https://edepot.wur.nl/306452", title: "Sabir et al.: weather and daily travel demand", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: effect-snow-falling
+  type: effect
+  kind: snow_falling
+  name: { cs: "Sněžení", en: "Falling snow" }
+  factors:
+    free_flow_speed: { value: 0.8, source: 0, note: "FHWA: 5-40% speed loss in heavy snow." }
+    saturation_flow: { value: 0.8, source: 1, note: "Snow capacity factor about 0.80; up to 30% loss in heavy snow." }
+    headway: { value: 1.25, estimate: true, reason: "Inverse of the saturation-flow factor." }
+    crash_rate: { value: 1.84, source: 2, note: "Meta-analysis mean for snow; injury crashes 1.75." }
+    pedestrians: { value: 0.75, estimate: true, reason: "Studies are mixed for snow (source 3)." }
+    cyclists: { value: 0.4, estimate: true, reason: "Snow and cold cut cycling strongly; no Prague figure." }
+    outdoor_seating: { value: 0.05, estimate: true, reason: "Winter terraces only." }
+    tourists: { value: 0.85, estimate: true, reason: "No published figure." }
+    modal_shift_to_pt: { value: 0.15, estimate: true, reason: "Dutch extreme-cold substitution towards transit and walking (source 4)." }
+    walking_speed: { value: 0.92, source: 5, note: "About 8% slower on snowy surfaces; another study: -0.10 m/s." }
+    umbrella_share: { value: 0.2, estimate: true, reason: "No observational study found." }
+    friction: { value: 0.25, estimate: true, reason: "Typical loose or packed snow range 0.2-0.3." }
+  sources:
+    - { url: "https://ops.fhwa.dot.gov/weather/roadimpact.htm", title: "FHWA Road Weather Management: weather impacts on roads", accessed: 2026-12-24 }
+    - { url: "https://ops.fhwa.dot.gov/publications/weatherempirical/sect0.htm", title: "FHWA: Empirical Studies on Traffic Flow in Inclement Weather", accessed: 2026-12-24 }
+    - { url: "https://journals.sagepub.com/doi/10.3141/2055-16", title: "Qiu and Nixon (2008), meta-analysis of weather and crashes", accessed: 2026-12-24 }
+    - { url: "https://www.researchgate.net/publication/304529790_Investigation_of_Weather_Impacts_on_Pedestrian_Volumes", title: "Investigation of weather impacts on pedestrian volumes", accessed: 2026-12-24 }
+    - { url: "https://edepot.wur.nl/306452", title: "Sabir et al.: weather and daily travel demand", accessed: 2026-12-24 }
+    - { url: "https://www.researchgate.net/publication/372635967_Analysis_of_Factors_Affecting_Walking_Speed_Based_on_Natural_Field_Data_Considering_the_Attributes_of_Travelers_and_the_Travel_Environment", title: "Walking speed from natural field data (figures read from a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: effect-snow-packed
+  type: effect
+  kind: snow_packed
+  name: { cs: "Ujetý sníh na vozovce", en: "Packed snow on the road" }
+  factors:
+    free_flow_speed: { value: 0.65, source: 0, note: "FHWA: 30-40% arterial speed loss on snowy or slushy pavement." }
+    saturation_flow: { value: 0.8, source: 0, note: "FHWA: losses of 2-21%, largest when snow sticks." }
+    headway: { value: 1.3, estimate: true, reason: "Somewhat above the inverse of saturation flow (longer gaps and start-up)." }
+    crash_rate: { value: 2.0, estimate: true, reason: "Above the all-snow mean of 1.84 (source 1)." }
+    pedestrians: { value: 0.8, estimate: true, reason: "No clear published figure." }
+    cyclists: { value: 0.35, estimate: true, reason: "No Prague figure." }
+    outdoor_seating: { value: 0.1, estimate: true, reason: "Winter terraces only." }
+    tourists: { value: 0.9, estimate: true, reason: "No published figure." }
+    modal_shift_to_pt: { value: 0.12, estimate: true, reason: "As falling snow, slightly lower." }
+    walking_speed: { value: 0.92, source: 2 }
+    umbrella_share: { value: 0, estimate: true, reason: "No precipitation in this state." }
+    friction: { value: 0.22, estimate: true, reason: "Packed snow textbook range 0.2-0.3." }
+  sources:
+    - { url: "https://ops.fhwa.dot.gov/weather/roadimpact.htm", title: "FHWA Road Weather Management: weather impacts on roads", accessed: 2026-12-24 }
+    - { url: "https://journals.sagepub.com/doi/10.3141/2055-16", title: "Qiu and Nixon (2008), meta-analysis of weather and crashes", accessed: 2026-12-24 }
+    - { url: "https://www.researchgate.net/publication/372635967_Analysis_of_Factors_Affecting_Walking_Speed_Based_on_Natural_Field_Data_Considering_the_Attributes_of_Travelers_and_the_Travel_Environment", title: "Walking speed from natural field data", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: effect-ice
+  type: effect
+  kind: ice
+  name: { cs: "Ledovka a náledí", en: "Ice and freezing rain" }
+  factors:
+    free_flow_speed: { value: 0.6, estimate: true, reason: "No separate ice speed figure found; set below packed snow." }
+    saturation_flow: { value: 0.75, estimate: true, reason: "Set below the snow values." }
+    headway: { value: 1.45, estimate: true, reason: "Drivers leave much longer gaps." }
+    crash_rate: { value: 2.5, estimate: true, reason: "Czech police data 1979-2020 show the highest relative risk for freezing rain and very slippery roads (source 0); the paper's ratios were not readable." }
+    pedestrians: { value: 0.65, estimate: true, reason: "Fall risk keeps people in." }
+    cyclists: { value: 0.25, estimate: true, reason: "No Prague figure." }
+    outdoor_seating: { value: 0.05, estimate: true, reason: "Winter terraces only." }
+    tourists: { value: 0.85, estimate: true, reason: "No published figure." }
+    modal_shift_to_pt: { value: 0.2, estimate: true, reason: "No published figure." }
+    walking_speed: { value: 0.87, source: 1, note: "About 13% slower on icy surfaces." }
+    umbrella_share: { value: 0.2, estimate: true, reason: "No observational study found." }
+    friction: { value: 0.1, source: 2, note: "Representative value used in collision reconstruction." }
+  sources:
+    - { url: "https://link.springer.com/10.1007/s00704-022-04042-3", title: "Brázdil et al. (2022): weather and traffic accidents in the Czech Republic, 1979-2020", accessed: 2026-12-24 }
+    - { url: "https://www.researchgate.net/publication/372635967_Analysis_of_Factors_Affecting_Walking_Speed_Based_on_Natural_Field_Data_Considering_the_Attributes_of_Travelers_and_the_Travel_Environment", title: "Walking speed from natural field data", accessed: 2026-12-24 }
+    - { url: "https://saemobilus.sae.org/papers/reconstructing-collisions-involving-ice-slippery-surfaces-930896", title: "SAE 930896: collisions on ice and slippery surfaces", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Mostly estimates."
+
+- id: effect-fog
+  type: effect
+  kind: fog
+  name: { cs: "Mlha", en: "Fog" }
+  factors:
+    free_flow_speed: { value: 0.89, source: 0, note: "FHWA: 10-12% speed loss in low visibility." }
+    saturation_flow: { value: 0.95, estimate: true, reason: "No signal-specific figure." }
+    headway: { value: 1.05, estimate: true, reason: "Inverse of saturation flow." }
+    crash_rate: { value: 1.2, estimate: true, reason: "No reliable ratio found." }
+    pedestrians: { value: 1.0, estimate: true, reason: "No published effect." }
+    cyclists: { value: 0.95, estimate: true, reason: "No published effect." }
+    outdoor_seating: { value: 0.7, estimate: true, reason: "Fog usually comes with damp, cool air." }
+    tourists: { value: 0.97, estimate: true, reason: "Views are worse; little effect expected." }
+    modal_shift_to_pt: { value: 0.0, estimate: true, reason: "No published effect." }
+    walking_speed: { value: 1.0, estimate: true, reason: "No published effect." }
+    umbrella_share: { value: 0.0, estimate: true, reason: "No rain." }
+    friction: { value: 0.6, estimate: true, reason: "Damp road, between dry and wet." }
+  sources:
+    - { url: "https://ops.fhwa.dot.gov/weather/roadimpact.htm", title: "FHWA Road Weather Management: weather impacts on roads", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Mostly estimates."
+
+- id: effect-heat
+  type: effect
+  kind: heat_30c
+  name: { cs: "Horko (≥ 30 °C)", en: "Heat (30 °C or more)" }
+  factors:
+    free_flow_speed: { value: 1.0, estimate: true, reason: "No weather loss on dry roads." }
+    saturation_flow: { value: 1.0, estimate: true, reason: "No published effect." }
+    headway: { value: 1.0, estimate: true, reason: "No published effect." }
+    crash_rate: { value: 1.05, estimate: true, reason: "Small fatigue effect assumed." }
+    pedestrians: { value: 0.85, estimate: true, reason: "Heat lowers walking volumes (source 0); midday value." }
+    cyclists: { value: 0.9, estimate: true, reason: "Counts rise with temperature up to a point, then fall (source 1)." }
+    outdoor_seating: { value: 1.1, estimate: true, reason: "Fewer sunny seats at midday, busy evenings and shade." }
+    tourists: { value: 0.95, estimate: true, reason: "Attendance falls above about 21 C in a zoo study (source 2); city tourists react less." }
+    modal_shift_to_pt: { value: 0.03, estimate: true, reason: "No Prague figure." }
+    shade_seeking: { value: 0.15, estimate: true, reason: "People look for shade (the city's own heat advice, record heat-advice); no count found." }
+    walking_speed: { value: 0.95, estimate: true, reason: "Walking speed falls as apparent temperature rises (source 3, measured in cold season)." }
+    umbrella_share: { value: 0.02, estimate: true, reason: "Parasols are rare." }
+    friction: { value: 0.72, source: 4, note: "Dry asphalt and car tyre." }
+  sources:
+    - { url: "https://its.berkeley.edu/node/3209", title: "UC Berkeley ITS: weather and pedestrian volumes", accessed: 2026-12-24 }
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3368741", title: "Tin Tin et al. (2012), cycle counts and weather", accessed: 2026-12-24 }
+    - { url: "https://e-space.mmu.ac.uk/621368", title: "Aylen et al. (2014): weather and visitor demand", accessed: 2026-12-24 }
+    - { url: "https://www.sciencedirect.com/science/article/abs/pii/S0360132320301694", title: "Weather and pedestrian walking speed, cold-season study", accessed: 2026-12-24 }
+    - { url: "https://engineeringtoolbox.com/friction-coefficients-d_778.html", title: "Engineering ToolBox: friction coefficients (tyre on dry asphalt 0.72)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Mostly estimates."
+
+- id: effect-strong-wind
+  type: effect
+  kind: strong_wind
+  name: { cs: "Silný vítr", en: "Strong wind" }
+  factors:
+    free_flow_speed: { value: 0.97, estimate: true, reason: "Small effect in a built-up centre." }
+    saturation_flow: { value: 1.0, estimate: true, reason: "No published effect." }
+    headway: { value: 1.0, estimate: true, reason: "No published effect." }
+    crash_rate: { value: 1.1, estimate: true, reason: "Gusts appear in Czech accident records (source 1) without a readable ratio." }
+    pedestrians: { value: 0.9, estimate: true, reason: "Wind lowers pedestrian volumes in counter work." }
+    cyclists: { value: 0.75, estimate: true, reason: "About -1.4% per km/h of gust speed (source 0) at +18 km/h." }
+    outdoor_seating: { value: 0.6, estimate: true, reason: "Terraces close parasols." }
+    tourists: { value: 0.95, estimate: true, reason: "No published figure." }
+    modal_shift_to_pt: { value: 0.05, estimate: true, reason: "No published figure." }
+    walking_speed: { value: 0.97, estimate: true, reason: "No published figure." }
+    umbrella_share: { value: 0.1, estimate: true, reason: "Umbrellas are hard to use." }
+    friction: { value: 0.72, estimate: true, reason: "Dry road." }
+  sources:
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3368741", title: "Tin Tin et al. (2012), cycle counts and weather", accessed: 2026-12-24 }
+    - { url: "https://link.springer.com/10.1007/s00704-022-04042-3", title: "Brázdil et al. (2022): weather and traffic accidents in the Czech Republic", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Mostly estimates."
+
+- id: friction-dry
+  type: friction
+  name: { cs: "Brzdné tření: suchá vozovka", en: "Braking friction, dry road" }
+  friction: { value: 0.72, source: 0 }
+  wet_snow_ice: "See the friction factor in the effect records."
+  sources:
+    - { url: "https://engineeringtoolbox.com/friction-coefficients-d_778.html", title: "Engineering ToolBox: friction coefficients", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+# ---- winter service ------------------------------------------------------------------------------
+
+- id: winter-service-tsk
+  type: winter_service
+  name: { cs: "Zimní údržba komunikací v Praze (TSK) 2026/2027", en: "Prague winter road maintenance (TSK), 2026/2027" }
+  summary:
+    en: "TSK clears designated roads and pavements from 1 November to 31 March in three road and two pavement priorities, led by forecasts and road-weather stations."
+    cs: "TSK udržuje vybrané silnice a chodníky od 1. listopadu do 31. března ve třech pořadích pro vozovky a dvou pro chodníky podle předpovědí a silničních meteostanic."
+  season: { start: 2026-11-01, end: 2027-03-31, source: 0 }
+  trigger: { en: "Forecasts (ALADIN, ICEWARN road forecast), 23 automatic weather stations and road sensors; night shifts start in intense snowfall.", source: 0 }
+  roads_km: { total: 2264, priority_1: 1399, priority_2: 519, priority_3: 346, source: 0 }
+  road_limits_h:
+    priority_1a: 2
+    priority_1b: 4
+    priority_2: 12
+    priority_3_after_1_and_2: 48
+    note: "Counted from dispatch."
+    source: 0
+  pavements_km: { total: 1761, priority_1: 1068, priority_2: 693, source: 0 }
+  pavement_limits: { priority_1: "within 12 cumulative hours in the 7:00-17:00 window", priority_2: "by 17:00 the next day", source: 1 }
+  fleet: { salt_spreaders_with_plough: 74, smaller_machines: 50, snow_blowers: 2, standby_spreader: 1, pavement_machines: 80, pavement_workers: 931, source: 0 }
+  materials_t: { nacl: 24640, cacl2_brine: 4910, inert_grit_initial: 1500, source: 0 }
+  salt_policy:
+    roads: "Chemical salting and brine; grit in protected landscape areas, water protection zones and non-motor routes."
+    pavements: "City rules mostly keep salt off swept pavements; salt only in extreme events such as freezing rain."
+    historic_centre: "No separate rule for the historic centre was found."
+    source: 2
+  brine_sprayers: [Novopacká, "Vysočanská estakáda", Wilsonova, "K Barrandovu", "Jižní spojka", "Strahovský tunel"]
+  sources:
+    - { url: "https://www.tsk-praha.cz/praha-je-pripravena-na-zimu-2026-2027/", title: "TSK Praha: winter plan 2026-2027", accessed: 2026-12-24 }
+    - { url: "https://www.praha2.cz/zimni-udrzba-chodniku", title: "Praha 2: pavement winter maintenance time limits", accessed: 2026-12-24 }
+    - { url: "https://www.novinky.cz/clanek/domaci-zpravy-hlavni-mesto-praha-pozor-klouze-to-prazske-chodniky-v-zime-mohou-byt-past-40556354", title: "Novinky: salt on Prague pavements (read through a search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Figures are official (TSK); the pavement salt rule comes from a news article and should be checked against the current city decree."
+
+- id: winter-service-dpp-tram-ploughs
+  type: winter_service
+  name: { cs: "Tramvajové sněhové pluhy DPP", en: "DPP tram snow ploughs" }
+  summary:
+    en: "In the January 2026 snowfall DPP ran three tram snow ploughs together with gritting vehicles. An older press account says ploughs go out when more than about 5 cm of snow is expected."
+    cs: "Při sněžení v lednu 2026 nasadil DPP tři tramvajové pluhy a posypové vozy. Starší článek uvádí výjezd při očekávaném sněhu nad asi 5 cm."
+  ploughs_deployed_jan_2026: { value: 3, source: 0 }
+  trigger_snow_cm: { value: 5, source: 1, note: "2019 press account; may have changed." }
+  sources:
+    - { url: "https://www.dpp.cz/spolecnost/aktuality/detail/66_3235-dp-kontakt-ohlednuti-za-rokem-2025-a-praha-pod-snehem", title: "DPP: DP kontakt, snow of January 2026", accessed: 2026-12-24 }
+    - { url: "https://www.irozhlas.cz/zpravy-domov/tramvaj-t3-pluh-radlice-uklid-snehu-praha-dopravni-podnik_1902060908_pla", title: "iRozhlas: tram snow plough (2019)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+# ---- heat ----------------------------------------------------------------------------------------
+# Misting stations: Praha 1 approved eight for May to end of September 2026. Positions are the
+# square or street centre from OpenStreetMap, not the exact hydrant. No Praha 2 list was found.
+
+- id: heat-mist-staromestske-namesti
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Staroměstské náměstí", en: "Misting station: Old Town Square" }
+  location: { lat: 50.08745, lon: 14.42097, osm: "relation/2362716" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+    - { url: "https://www.kohoutkova.cz/2026/06/13/leto-zacina-a-mlzitka-miri-do-prazskych-ulic/", title: "Kohoutková: mist stations switch on above 23 °C", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  activation_temp_c: 23
+  note: "Exact hydrant position unknown. Season May to September 2026."
+
+- id: heat-mist-ovocny-trh
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Ovocný trh", en: "Misting station: Ovocný trh" }
+  location: { lat: 50.08645, lon: 14.42456, osm: "way/927256660" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Exact hydrant position unknown."
+
+- id: heat-mist-uhelny-trh
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Uhelný trh", en: "Misting station: Uhelný trh" }
+  location: { lat: 50.08394, lon: 14.42043, osm: "way/250686854" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Exact hydrant position unknown."
+
+- id: heat-mist-jungmannovo-namesti
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Jungmannovo náměstí", en: "Misting station: Jungmannovo náměstí" }
+  location: { lat: 50.08323, lon: 14.42292, osm: "relation/6368349" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Exact hydrant position unknown."
+
+- id: heat-mist-havirska
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Havířská", en: "Misting station: Havířská street" }
+  location: { lat: 50.08542, lon: 14.42423, osm: "way/4643649" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Exact hydrant position unknown."
+
+- id: heat-mist-namesti-republiky
+  type: heat_refuge
+  kind: misting
+  count: 2
+  name: { cs: "Mlžítka: náměstí Republiky (2)", en: "Misting stations: náměstí Republiky (2)" }
+  location: { lat: 50.08837, lon: 14.42884, osm: "relation/7350054" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Two units; exact positions unknown."
+
+- id: heat-mist-ujezd
+  type: heat_refuge
+  kind: misting
+  name: { cs: "Mlžítko: Újezd", en: "Misting station: Újezd" }
+  location: { lat: 50.08187, lon: 14.40449, osm: "way/1323205584" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Újezd is a long street; which stretch has the unit is unknown."
+
+- id: heat-strelecky-ostrov
+  type: heat_refuge
+  kind: river_island
+  name: { cs: "Střelecký ostrov", en: "Střelecký Island" }
+  location: { lat: 50.08128, lon: 14.41003, osm: "way/5032533" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.openstreetmap.org/way/5032533", title: "OpenStreetMap: Střelecký ostrov", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Shade and river air. Do not treat it as a bathing place: no current source confirms swimming."
+
+- id: heat-naplavka-rasinovo
+  type: heat_refuge
+  kind: river_bank
+  name: { cs: "Náplavka na Rašínově nábřeží", en: "Rašínovo embankment waterfront" }
+  location: { lat: 50.07386, lon: 14.41342, osm: "node/6172824782" }
+  district: "Praha 2"
+  sources:
+    - { url: "https://www.openstreetmap.org/node/6172824782", title: "OpenStreetMap: landing on the Novoměstská náplavka", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Waterside promenade, popular on warm evenings; no bathing."
+
+- id: heat-riegrovy-sady
+  type: heat_refuge
+  kind: park
+  name: { cs: "Riegrovy sady", en: "Riegrovy sady park" }
+  location: { lat: 50.08018, lon: 14.43929, osm: "relation/7455148" }
+  district: "Praha 2"
+  sources:
+    - { url: "https://www.openstreetmap.org/relation/7455148", title: "OpenStreetMap: Riegrovy sady", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: heat-vojanovy-sady
+  type: heat_refuge
+  kind: park
+  name: { cs: "Vojanovy sady", en: "Vojan Gardens" }
+  location: { lat: 50.08876, lon: 14.40846, osm: "way/24984378" }
+  district: "Praha 1"
+  sources:
+    - { url: "https://www.openstreetmap.org/way/24984378", title: "OpenStreetMap: Vojanovy sady", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: heat-advice
+  type: heat_advice
+  name: { cs: "Rady do horka", en: "Advice in heat" }
+  advice:
+    en: ["Drink water regularly.", "Stay in shade from late morning to mid-afternoon.", "Use misting stations, parks and river banks.", "Check on older neighbours.", "Outside the centre, pools such as Podolí (Praha 4) are the usual place to swim."]
+    cs: ["Pijte pravidelně vodu.", "Od pozdního dopoledne do odpoledne buďte ve stínu.", "Využijte mlžítka, parky a náplavky.", "Zkontrolujte starší sousedy.", "Ke koupání slouží hlavně bazény mimo centrum, například Podolí v Praze 4."]
+  sources:
+    - { url: "https://www.praha1.cz/praha-1-ochladi-ulice-na-verejnych-prostranstvich-pribudou-mlzitka/", title: "Praha 1: misting stations 2026", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/cs/objevujte/plavecky-stadion-podoli/", title: "Prague.eu: Plavecký stadion Podolí", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Advice is general public-health guidance in our own words."

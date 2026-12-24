@@ -1,0 +1,434 @@
+# Birds a walker sees in central Prague (researched 2026-12-24).
+# wingspan_m and length_m: Czech Wikipedia ranges or Alerstam et al. 2007 means.
+# flight_ms: radar airspeed from Alerstam et al. 2007 where `flight_src: radar`, otherwise a game estimate.
+# Everything under `est:` is an estimate, including colours, flock sizes and most daily timing.
+# months are calendar months 1-12. Places repeat coordinates so each record stands alone.
+
+- id: bird-black-headed-gull
+  type: birds
+  name: { cs: "Racek chechtavý", en: "Black-headed gull" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  peak_months: [12, 1, 2]
+  numbers: { winter_day: 2000, winter_night_roost: [3000, 5000], source_period: "about 2000-2008", later_day_total_all_gulls: [2000, 3000] }
+  places:
+    - { name: "Old Town weir below Karlovy lázně", lat: 50.0846752, lon: 14.410955, osm: "way/102686097", use: "day flock and night roost" }
+    - { name: "Mánes lock", lat: 50.0769121, lon: 14.4130026, osm: "way/1443076731", use: "night roost" }
+    - { name: "water off Dětský ostrov", lat: 50.0783844, lon: 14.4090773, osm: "way/102685206", use: "night roost" }
+    - { name: "Helmov weir, Štvanice", lat: 50.0950849, lon: 14.4313272, osm: "way/22897829", use: "night roost" }
+    - { name: "Hergetova cihelna bank", lat: 50.0880789, lon: 14.4106309, osm: "way/30872451", use: "feeding" }
+  daily: "leaves the roosts in large flocks in the morning and feeds far outside the city; numbers rise again in the afternoon and big flocks fly along the river before dusk, some moving in full dark"
+  length_m: [0.34, 0.39]
+  wingspan_m: [0.97, 1.1]
+  flight_ms: 11.9
+  flight_src: radar
+  est: { flock_size: [20, 300], summer_day: 50, colours: "white body, pale grey wings with black tips, red bill and legs; winter head white with a dark ear spot, summer head dark brown" }
+  summary: { en: "The most numerous winter bird of the river; Prague is its known night roost for central Bohemia.", cs: "Nejpočetnější zimní pták na řece; Praha je pro střední Čechy známým nocovištěm." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava, zimoviště vodních ptáků", accessed: 2026-12-24 }
+    - { url: "https://www.birdlife.cz/co-delame/vyzkum-a-ochrana-ptaku/ochrana-lokalit-a-prostredi/mokrady/prazskymi-mokrady/prazske-mokrady/prazskymi-mokrady-lokality-1/", title: "ČSO: Vltava v centru Prahy", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Racek_chechtav%C3%BD", title: "Racek chechtavý (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Counts are old (article of 2008); no 2025/26 census figures were found."
+
+- id: bird-mute-swan
+  type: birds
+  name: { cs: "Labuť velká", en: "Mute swan" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  peak_months: [12, 1]
+  numbers: { winter_recent_average: 200, record_prague_wide: 1000, breeding_pairs_on_river: 2 }
+  places:
+    - { name: "bank between Palackého and railway bridge (main flock, summer gathering of non-breeders)", lat: 50.0700, lon: 14.4142, share: "most", estimate_position: true }
+    - { name: "Hergetova cihelna bank, Malá Strana", lat: 50.0880789, lon: 14.4106309, osm: "way/30872451", share: "smaller group" }
+    - { name: "Kampa", lat: 50.0852, lon: 14.4092, share: "smaller group", estimate_position: true }
+    - { name: "Na Františku embankment", lat: 50.0930, lon: 14.4230, share: "smaller group", estimate_position: true }
+  daily: "active in daylight, gathers where people feed it"
+  length_m: [1.45, 1.6]
+  wingspan_m: [2.3, 2.35]
+  flight_ms: 16.2
+  flight_src: radar
+  est: { flock_size: [10, 120], colours: "white, orange bill with black knob; young birds grey-brown" }
+  summary: { en: "Resident on the river; the big winter flock is by the Výtoň and Smíchov banks, with smaller groups near Charles Bridge.", cs: "Na řece celoročně; velké zimní hejno bývá u Výtoně a Smíchova, menší u Karlova mostu." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava", accessed: 2026-12-24 }
+    - { url: "https://www.birdlife.cz/co-delame/vyzkum-a-ochrana-ptaku/ochrana-lokalit-a-prostredi/mokrady/prazskymi-mokrady/prazske-mokrady/prazskymi-mokrady-lokality-1/", title: "ČSO: Vltava v centru Prahy", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Labu%C5%A5_velk%C3%A1", title: "Labuť velká (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The average of about 200 dates from 2008."
+
+- id: bird-mallard
+  type: birds
+  name: { cs: "Kachna divoká", en: "Mallard" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  numbers: { winter_river_21km: [1000, 3000], record_single_count_1997: 4630 }
+  places:
+    - { name: "Palackého to railway bridge banks", lat: 50.0700, lon: 14.4142, estimate_position: true }
+    - { name: "Old Town weir", lat: 50.0846752, lon: 14.410955, osm: "way/102686097" }
+    - { name: "water off Dětský ostrov", lat: 50.0783844, lon: 14.4090773, osm: "way/102685206" }
+  daily: "daylight, rests on the water at night"
+  length_m: [0.5, 0.6]
+  wingspan_m: [0.81, 0.95]
+  flight_ms: 18.5
+  flight_src: radar
+  est: { flock_size: [5, 100], colours: "male grey with green head and brown breast; female mottled brown" }
+  summary: { en: "Common all year along almost the whole river, with large winter flocks.", cs: "Celoročně po téměř celé řece, v zimě ve velkých hejnech." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Kachna_divok%C3%A1", title: "Kachna divoká (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The count area runs from Barrandov to Roztoky, larger than the pilot."
+
+- id: bird-coot
+  type: birds
+  name: { cs: "Lyska černá", en: "Eurasian coot" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  peak_months: [12, 1, 2]
+  numbers: { winter_river_21km: 500 }
+  places:
+    - { name: "Palackého to railway bridge banks", lat: 50.0700, lon: 14.4142, estimate_position: true }
+    - { name: "Old Town weir and Charles Bridge ice guards", lat: 50.0862, lon: 14.4112, estimate_position: true }
+  daily: "daylight, grazes and dives near banks"
+  length_m: [0.37, 0.42]
+  wingspan_m: [0.7, 0.7]
+  est: { flight_ms: 13, flock_size: [5, 80], colours: "sooty black with white bill and forehead shield" }
+  summary: { en: "Black rail with a white face patch, common in the winter duck and swan flocks.", cs: "Černý pták s bílou lysinou, častý v zimních hejnech kachen a labutí." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Lyska_%C4%8Dern%C3%A1", title: "Lyska černá (size)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-cormorant
+  type: birds
+  name: { cs: "Kormorán velký", en: "Great cormorant" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  peak_months: [12, 1, 2]
+  numbers: { winter_prague_average: [500, 1000] }
+  places:
+    - { name: "rocks at the Old Town weir", lat: 50.0846752, lon: 14.410955, osm: "way/102686097", use: "perching" }
+    - { name: "Šítkov weir", lat: 50.076155, lon: 14.4119284, osm: "way/88827040", use: "perching" }
+  roost_outside_area: "main roost has been by Císařský ostrov in Troja, north of the pilot"
+  daily: "fishes in daylight, commutes along the river"
+  length_m: [0.84, 0.9]
+  wingspan_m: [1.3, 1.6]
+  flight_ms: 15.2
+  flight_src: radar
+  est: { flock_size: [1, 30], summer_in_centre: 5, colours: "black with pale bill base, often with wings held open to dry" }
+  summary: { en: "Winter fisher seen flying low in lines or drying its wings on weirs; few in summer.", cs: "Zimní rybožravý pták; létá nízko v řadách a na jezech suší křídla, v létě jen ojediněle." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Kormor%C3%A1n_velk%C3%BD", title: "Kormorán velký (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Roost use of Císařský ostrov changed around 2008; current state not confirmed."
+
+- id: bird-grey-heron
+  type: birds
+  name: { cs: "Volavka popelavá", en: "Grey heron" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  places:
+    - { name: "Šítkov weir", lat: 50.076155, lon: 14.4119284, osm: "way/88827040" }
+    - { name: "Old Town weir", lat: 50.0846752, lon: 14.410955, osm: "way/102686097" }
+  daily: "daylight and dusk, stands still in shallow water"
+  length_m: [0.84, 1.02]
+  wingspan_m: [1.55, 1.75]
+  flight_ms: 12.5
+  flight_src: radar
+  est: { numbers_in_area: [2, 15], flock_size: [1, 2], colours: "blue-grey back, whitish neck with black streaks, yellowish bill" }
+  summary: { en: "Single birds wait on weirs and banks all year; more are seen in Troja.", cs: "Jednotlivé volavky postávají celoročně na jezech a březích; více jich je v Troji." }
+  sources:
+    - { url: "https://www.ziva.avcr.cz/files/ziva/pdf/prazska-vltava-zimoviste-vodnich-ptaku.pdf", title: "Živa 6/2008: Pražská Vltava", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Volavka_popelav%C3%A1", title: "Volavka popelavá (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-feral-pigeon
+  type: birds
+  name: { cs: "Holub domácí (městský)", en: "Feral pigeon" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  numbers: { prague_total: 100000, source_quality: "press estimate, method unknown" }
+  places:
+    - { name: "Old Town Square", lat: 50.0874453, lon: 14.4209714, osm: "relation/2362716" }
+    - { name: "Charles Bridge ice guards", lat: 50.0862, lon: 14.4112, estimate_position: true }
+    - { name: "Mariánské náměstí city dovecote (about 150 birds)", lat: 50.0868, lon: 14.4177, estimate_position: true }
+  daily: "from dawn to dusk, roosts on ledges at night"
+  length_m: [0.3, 0.35]
+  est: { wingspan_m: 0.68, flight_ms: 15, flock_size: [10, 80], colours: "blue-grey with dark wing bars and green-purple neck sheen; some chequered, white or brown" }
+  summary: { en: "Flocks on squares, ledges and river piers all year.", cs: "Hejna na náměstích, římsách a ledolamech po celý rok." }
+  sources:
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/644506-prahu-trapi-premnozeni-holubi-rozhodla-se-jednat-odbornici-krok-kritizuji", title: "TN.cz: Prague pigeon estimate", accessed: 2026-12-24 }
+    - { url: "https://ekolist.cz/cz/zpravodajstvi/zpravy/praha-vybudovala-na-marianskem-namesti-holubnik-pro-150-ptaku", title: "Ekolist: dovecote on Mariánské náměstí", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Holub_dom%C3%A1c%C3%AD", title: "Holub domácí (size of the wild ancestor)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Total is a repeated press figure."
+
+- id: bird-rook
+  type: birds
+  name: { cs: "Havran polní", en: "Rook" }
+  months: [10, 11, 12, 1, 2, 3]
+  places:
+    - { name: "Petřín slopes (listed among its birds)", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  daily: "flocks fly to a communal roost around dusk and back to feeding grounds in the morning"
+  winter_roost_route: null
+  length_m: [0.45, 0.47]
+  wingspan_m: [0.81, 0.94]
+  flight_ms: 11.5
+  flight_src: radar
+  est: { flock_size: [20, 500], evening_flight: "about 45 min around sunset, high over the roofs", numbers_in_area: [100, 2000], colours: "glossy black, adults with a bare pale bill base" }
+  summary: { en: "Winter visitor from the east that moves in noisy flocks, often with jackdaws.", cs: "Zimní host z východu; přelétává v hlučných hejnech, často s kavkami." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Havran_poln%C3%AD", title: "Havran polní (size, roosts)", accessed: 2026-12-24 }
+    - { url: "https://www.birdlife.cz/co-delame/vyzkum-a-ochrana-ptaku/ochrana-druhu/konflikty-ptak-clovek/ptaci-a-zelen-ve-mestech/prazskymi-parky/prazskymi-parky-lokality-1/", title: "ČSO: Petřínské sady", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "No source for present-day roost sites or commute direction in central Prague; invent no route from this record beyond marking it as an estimate."
+
+- id: bird-jackdaw
+  type: birds
+  name: { cs: "Kavka obecná", en: "Western jackdaw" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  numbers: { observed_strahov_garden_november: 1200, note: "undated older report" }
+  places:
+    - { name: "Charles Bridge ice guards", lat: 50.0862, lon: 14.4112, estimate_position: true }
+    - { name: "Strahov garden slopes (large November flock)", lat: 50.0855, lon: 14.3920, estimate_position: true }
+  daily: "daylight; in winter joins rook roost flights at dusk"
+  length_m: [0.34, 0.39]
+  wingspan_m: [0.67, 0.74]
+  flight_ms: 12.5
+  flight_src: radar
+  est: { flock_size: [10, 200], colours: "black with grey nape and pale eyes" }
+  summary: { en: "Small crow of the inner city and Malá Strana roofs, present all year.", cs: "Malý krkavcovitý pták střech centra a Malé Strany, celoročně." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kavka_obecn%C3%A1", title: "Kavka obecná (size)", accessed: 2026-12-24 }
+    - { url: "https://www.chovzvirat.cz/clanek/1383-nasi-krkavcoviti-2-kavka-obecna/", title: "Kavka obecná (Prague colonies)", accessed: 2026-12-24 }
+    - { url: "https://www.birdlife.cz/co-delame/vyzkum-a-ochrana-ptaku/ochrana-lokalit-a-prostredi/mokrady/prazskymi-mokrady/prazske-mokrady/prazskymi-mokrady-lokality-1/", title: "ČSO: Vltava v centru Prahy", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+
+- id: bird-common-swift
+  type: birds
+  name: { cs: "Rorýs obecný", en: "Common swift" }
+  months: [4, 5, 6, 7, 8]
+  season: "arrives about 25 April, mostly early May; leaves late July to early August"
+  places:
+    - { name: "over Old Town roofs", lat: 50.0874453, lon: 14.4209714, osm: "relation/2362716", estimate_use: true }
+    - { name: "over Petřín, nests on nearby buildings", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  daily: "feeds in the air all day, climbs high at dusk and dawn"
+  length_m: [0.16, 0.18]
+  wingspan_m: [0.42, 0.48]
+  flight_ms: 9.7
+  flight_src: radar
+  est: { flock_size: [5, 40], screaming_parties: "morning and especially evening at roof height", numbers_in_area: [500, 3000], colours: "sooty brown-black, sickle wings, pale throat" }
+  summary: { en: "Screaming groups race over roofs from May to late July.", cs: "Od května do konce července se nad střechami honí křičící hejnka." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Ror%C3%BDs_obecn%C3%BD", title: "Rorýs obecný (dates, size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No current pair count for the centre."
+
+- id: bird-house-martin
+  type: birds
+  name: { cs: "Jiřička obecná", en: "Common house martin" }
+  months: [4, 5, 6, 7, 8, 9, 10]
+  places:
+    - { name: "over the river by Štvanice", lat: 50.0950849, lon: 14.4313272, osm: "way/22897829", estimate_use: true }
+  daily: "daylight, hawks insects over water"
+  length_m: [0.135, 0.15]
+  wingspan_m: [0.26, 0.29]
+  flight_ms: 9.7
+  flight_src: radar
+  est: { numbers_in_area: [20, 200], flock_size: [5, 30], colours: "blue-black above, white below and on the rump" }
+  summary: { en: "Summer bird hunting insects over water and streets.", cs: "Letní pták lovící hmyz nad vodou a ulicemi." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Ji%C5%99i%C4%8Dka_obecn%C3%A1", title: "Jiřička obecná", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Nesting places and numbers in the centre were not found."
+
+- id: bird-kestrel
+  type: birds
+  name: { cs: "Poštolka obecná", en: "Common kestrel" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  numbers: { prague_pairs_2002: 200, central_density_pairs_per_100km2_up_to: 300 }
+  places:
+    - { name: "Týn church towers", lat: 50.0877207, lon: 14.422695, osm: "way/379512802", estimate_use: true }
+  daily: "daylight, hovers while hunting"
+  length_m: [0.27, 0.35]
+  wingspan_m: [0.57, 0.79]
+  flight_ms: 10.1
+  flight_src: radar
+  est: { flock_size: [1, 2], colours: "rufous spotted back; male with grey head and tail" }
+  summary: { en: "The usual small falcon of Prague's towers and roofs.", cs: "Běžný malý sokolovitý dravec pražských věží a střech." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Po%C5%A1tolka_obecn%C3%A1", title: "Poštolka obecná (Prague numbers, size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Numbers are from 2002; no confirmed current nest on the Týn towers for kestrels."
+
+- id: bird-peregrine
+  type: birds
+  name: { cs: "Sokol stěhovavý", en: "Peregrine falcon" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  places:
+    - { name: "Týn church towers (historic nest, 1990s onward)", lat: 50.0877207, lon: 14.422695, osm: "way/379512802" }
+  daily: "daylight; rare sight"
+  length_m: [0.35, 0.58]
+  wingspan_m: [0.74, 1.2]
+  flight_ms: 12.1
+  flight_src: radar
+  est: { numbers_in_area: [0, 2], dive_ms: 50, colours: "slate-grey back, barred pale belly, black moustache stripe" }
+  summary: { en: "A pair has nested on the Týn church towers in the past; treat it as a rare sight.", cs: "Na týnských věžích sokoli v minulosti hnízdili; dnes jde o vzácné pozorování." }
+  sources:
+    - { url: "https://praha.eu/w/sokoli_v_srdci_velkomesta_585534", title: "praha.eu: falcons in the city", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Sokol_st%C4%9Bhovav%C3%BD", title: "Sokol stěhovavý (size)", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Current (2026) occupancy of the Týn nest not confirmed."
+
+- id: bird-blackbird
+  type: birds
+  name: { cs: "Kos černý", en: "Common blackbird" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  song_months: [3, 4, 5, 6, 7]
+  song_time: "from dawn and at evening dusk"
+  numbers: { winter_feeder_count_prague_2025: 1660 }
+  places:
+    - { name: "Petřín, Kinského zahrada", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  length_m: [0.23, 0.29]
+  wingspan_m: [0.34, 0.39]
+  est: { flight_ms: 11, flock_size: [1, 3], colours: "male black with orange bill; female dark brown" }
+  summary: { en: "Common in every garden and park, a main voice of spring dawns.", cs: "Běžný v zahradách a parcích, hlavní hlas jarních rán." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kos_%C4%8Dern%C3%BD", title: "Kos černý", accessed: 2026-12-24 }
+    - { url: "https://prazsky.denik.cz/z_regionu/ptaci-hodinka-2026-scitani-ptaku-praha.html", title: "Pražský deník: Ptačí hodinka Prague counts", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-starling
+  type: birds
+  name: { cs: "Špaček obecný", en: "Common starling" }
+  months: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+  song_months: [3, 4, 5]
+  places:
+    - { name: "Petřín orchards (regular breeder)", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  daily: "daylight; flocks to roost at dusk in late summer"
+  length_m: [0.19, 0.22]
+  wingspan_m: [0.37, 0.42]
+  flight_ms: 16.2
+  flight_src: radar
+  est: { flock_size: [10, 200], colours: "glossy black with pale speckles, yellow bill in spring" }
+  summary: { en: "Spring to autumn bird of parks and orchards, gathering in flocks after breeding.", cs: "Od jara do podzimu v parcích a sadech; po hnízdění se shlukuje do hejn." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/%C5%A0pa%C4%8Dek_obecn%C3%BD", title: "Špaček obecný", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-great-tit
+  type: birds
+  name: { cs: "Sýkora koňadra (a modřinka)", en: "Great tit (and blue tit)" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  song_months: [2, 3, 4, 5, 6]
+  numbers: { winter_feeder_count_prague_2025: { great_tit: 7289, blue_tit: 2793 } }
+  places:
+    - { name: "Petřín gardens", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  daily: "daylight, song strongest in the morning"
+  length_m: [0.135, 0.15]
+  wingspan_m: [0.23, 0.23]
+  flight_ms: 13.6
+  flight_src: radar
+  est: { flock_size: [1, 8], colours: "yellow belly, black cap and tie, white cheeks, greenish back; blue tit with blue cap" }
+  summary: { en: "The most counted feeder bird in Prague, in all greenery.", cs: "Nejčastěji sčítaný pták pražských krmítek, v každé zeleni." }
+  sources:
+    - { url: "https://prazsky.denik.cz/z_regionu/ptaci-hodinka-2026-scitani-ptaku-praha.html", title: "Pražský deník: Ptačí hodinka Prague counts", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/S%C3%BDkora_ko%C5%88adra", title: "Sýkora koňadra", accessed: 2026-12-24 }
+    - { url: "https://nsip-documents.planninginspectorate.gov.uk/published-documents/EN010080-001847-%C3%98rsted%20Hornsea%20Project%20Three%20(UK)%20Ltd%20-Appendix%2020%20-%20Protocol%20S1%20-%20Alerstam%20et%20al.,%202007.pdf", title: "Alerstam et al. 2007, PLoS Biology, supplement S1 (flight speeds, wingspans)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-sparrow
+  type: birds
+  name: { cs: "Vrabec domácí (a polní)", en: "House sparrow (and tree sparrow)" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  numbers: { winter_feeder_count_prague_2025: { tree_sparrow: 2856, house_sparrow: 1936 } }
+  places:
+    - { name: "Old Town Square cafe tables and shrubs", lat: 50.0874453, lon: 14.4209714, osm: "relation/2362716", estimate_use: true }
+  daily: "daylight, noisy chorus in shrubs before dusk"
+  length_m: [0.14, 0.18]
+  wingspan_m: [0.19, 0.25]
+  est: { flight_ms: 11, flock_size: [3, 30], colours: "brown streaked back, grey or brown cap, pale belly" }
+  summary: { en: "Chirping groups around cafes, hedges and yards all year.", cs: "Štěbetající skupinky u kaváren, živých plotů a dvorů po celý rok." }
+  sources:
+    - { url: "https://prazsky.denik.cz/z_regionu/ptaci-hodinka-2026-scitani-ptaku-praha.html", title: "Pražský deník: Ptačí hodinka Prague counts", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Vrabec_dom%C3%A1c%C3%AD", title: "Vrabec domácí", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+
+- id: bird-nightingale
+  type: birds
+  name: { cs: "Slavík obecný", en: "Common nightingale" }
+  months: [4, 5, 6, 7, 8]
+  song_months: [4, 5, 6]
+  song_time: "day and night, hidden in dense shrubs"
+  numbers: { singing_males_kinskeho_zahrada_2020: 3 }
+  places:
+    - { name: "Kinského zahrada, Petřín", lat: 50.078473, lon: 14.3945757, osm: "relation/10507680" }
+  length_m: [0.15, 0.17]
+  wingspan_m: [0.23, 0.26]
+  est: { flight_ms: 10, flock_size: [1, 1], colours: "plain brown with a rufous tail" }
+  summary: { en: "A rare singer on Petřín: it had disappeared as a breeder, and three singing males were recorded in 2020.", cs: "Na Petříně vzácný: jako hnízdič vymizel, v roce 2020 tu zpívali tři samci." }
+  sources:
+    - { url: "https://www.praha-priroda.cz/parky-a-zahrady/petrinske-zahrady-a-sady/priroda-petrina/ptaci/", title: "Praha příroda: birds of Petřín (via search summary)", accessed: 2026-12-24 }
+    - { url: "https://cs.wikipedia.org/wiki/Slav%C3%ADk_obecn%C3%BD", title: "Slavík obecný", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "The Petřín page returned 404 when fetched; the 2020 figure comes from a search summary."
+
+- id: bird-black-redstart
+  type: birds
+  name: { cs: "Rehek domácí", en: "Black redstart" }
+  months: [3, 4, 5, 6, 7, 8, 9, 10]
+  song_months: [3, 4, 5, 6]
+  song_time: "from before dawn into the night, from a high perch"
+  places:
+    - { name: "Petřín rocks and walls", lat: 50.0805, lon: 14.3955, estimate_position: true }
+  length_m: [0.14, 0.15]
+  est: { wingspan_m: 0.25, flight_ms: 10, flock_size: [1, 2], colours: "sooty grey male with black face; both sexes with a quivering orange-red tail" }
+  summary: { en: "Sings from roofs and walls in spring; common among Petřín's birds.", cs: "Na jaře zpívá ze střech a zdí; na Petříně patří k běžnějším ptákům." }
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Rehek_dom%C3%A1c%C3%AD", title: "Rehek domácí", accessed: 2026-12-24 }
+    - { url: "https://www.praha-priroda.cz/parky-a-zahrady/petrinske-zahrady-a-sady/priroda-petrina/ptaci/", title: "Praha příroda: birds of Petřín (via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false

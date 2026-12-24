@@ -1,0 +1,729 @@
+# Seasonal festivals and markets in the pilot area (batch F1). Written 2026-12-24.
+# `layout` numbers are for the renderer: `source` is the 0-based index into the record's `sources`;
+# `estimate: true` marks our own judgement. `outline` shapes are rough (estimate), not surveyed.
+# Dates are the latest confirmed edition; `next` is an announced later edition.
+
+# ---------------- Markets ----------------
+
+- id: seasonal-market-naplavka-saturday
+  type: event
+  name: { cs: "Farmářské trhy na Náplavce", en: "Náplavka Saturday farmers' market" }
+  location: { lat: 50.070616, lon: 14.41409, osm: "way/27764053" }
+  district: "Praha 2"
+  summary:
+    en: "Saturday farmers' market on the Rašínovo embankment riverside near Palacký Bridge, 8:00-14:00, roughly February to December, with more than 90 stalls."
+    cs: "Sobotní farmářský trh na náplavce Rašínova nábřeží u Palackého mostu, 8:00-14:00, zhruba od února do prosince, s více než 90 stánky."
+  recurrence: { kind: weekly, rule: "Saturdays, about February to December (31 Jan to 19 Dec 2026, 47 dates)", latest_confirmed: 2026-12-19, start: 2026-01-31, end: 2026-12-19, hours: "Sa 08:00-14:00", next: { start: 2027-01-30, note: "organiser calls it probable" } }
+  venues:
+    - name: "Rašínovo nábřeží, lower quay, Palackého most towards the Vyšehrad railway bridge"
+      outline: { kind: quay_strip, from: [50.0723, 14.4141], to: [50.0683, 14.4145], width_m: 15, estimate: true }
+  effects: { crowd: "dense on the quay in the morning", closures: "none on roads", noise: "low" }
+  layout:
+    stall_count: { value: 90, source: 0 }
+    tent_look: { value: "single row or two of small white or striped gazebos and wooden counters, crates of produce, coffee carts", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 3000, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: market, at: { lat: 50.070616, lon: 14.41409 }, from: "02-01", to: "12-19", days: [6], hours: [8, 14], stalls: 90, crowd: 3000 }
+  sources:
+    - { url: "https://www.farmarsketrziste.cz/", title: "Farmářské tržiště (organiser): Náplavka, more than 90 stalls, next season", accessed: 2026-12-24 }
+    - { url: "https://www.kudyznudy.cz/akce/farmarske-trhy-na-naplavce-u-palackeho-mostu", title: "Kudy z nudy: Saturdays 8-14, 2026 dates", accessed: 2026-12-24 }
+    - { url: "https://prague.eu/cs/objevujte/farmarske-trziste-naplavka/", title: "Prague.eu: Náplavka market, February to December", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The quay strip and visitor number are estimates. When a big event occupies the quay the market moves to Palackého náměstí (search summary only, not checked)."
+  image: null
+
+- id: seasonal-market-jirak
+  type: event
+  name: { cs: "Trhy na Jiřáku", en: "Jiřák farmers' market" }
+  location: { lat: 50.077964, lon: 14.450349, osm: "relation/7439958", wikidata: "Q26678611" }
+  district: "Praha 3"
+  summary:
+    en: "Farmers' market on náměstí Jiřího z Poděbrad, Wednesday to Friday 8:00-18:00 and Saturday 8:00-14:00, February to December, according to the city tourism portal."
+    cs: "Farmářský trh na náměstí Jiřího z Poděbrad, ve středu až pátek 8:00-18:00 a v sobotu 8:00-14:00, od února do prosince (podle turistického portálu města)."
+  recurrence: { kind: weekly, rule: "Wed-Sat, February to December (2026 season opened 18 March)", latest_confirmed: 2026-03-18, start: 2026-03-18, end: 2026-12-23, hours: "We-Fr 08:00-18:00; Sa 08:00-14:00" }
+  venues:
+    - name: "náměstí Jiřího z Poděbrad"
+      outline: { kind: bbox, sw: [50.0772, 14.4483], ne: [50.0787, 14.4524], estimate: true }
+  effects: { crowd: "steady around the church and metro exits", closures: "none", noise: "low" }
+  layout:
+    stall_count: { value: 40, estimate: true }
+    tent_look: { value: "small market gazebos and stalls in rows on the square paving", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 800, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: market, at: { lat: 50.077964, lon: 14.450349 }, from: "02-15", to: "12-23", days: [3, 4, 5], hours: [8, 18], stalls: 40, crowd: 800 }
+    - { kind: market, at: { lat: 50.077964, lon: 14.450349 }, from: "02-15", to: "12-23", days: [6], hours: [8, 14], stalls: 40, crowd: 800 }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/trhy-na-jiraku/", title: "Prague.eu: Trhy na Jiřáku hours and season", accessed: 2026-12-24 }
+    - { url: "https://trhyjirak.cz/", title: "Trhy na Jiřáku (organiser site; shows different days)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "The organiser page showed Monday to Wednesday 8-18, which conflicts with Prague.eu (Wed-Sat). The opening date and 23 December end come from search summaries. Inside the bounding box but Praha 3."
+  image: null
+
+- id: seasonal-market-tylovo-namesti
+  type: event
+  name: { cs: "Trhy na Tyláku", en: "Tylovo náměstí farmers' market" }
+  location: { lat: 50.07465, lon: 14.432374, osm: "way/923078877", wikidata: "Q44209604" }
+  district: "Praha 2"
+  summary:
+    en: "Weekday market on Tylovo náměstí, normally Monday to Friday 8:00-18:00 from March to December. Reported as not held in 2026 because of a planned square reconstruction."
+    cs: "Trh na Tylově náměstí, obvykle pondělí až pátek 8:00-18:00 od března do prosince. V roce 2026 se podle zprávy nekonal kvůli plánované rekonstrukci náměstí."
+  recurrence: { kind: weekly, rule: "Mon-Fri, March to December, except public holidays; suspended for 2026", latest_confirmed: null, start: null, end: null, hours: "Mo-Fr 08:00-18:00", status_2026: suspended }
+  venues:
+    - name: "Tylovo náměstí"
+      outline: { kind: bbox, sw: [50.0739, 14.4316], ne: [50.0755, 14.4330], estimate: true }
+  effects: { crowd: "office and commuter shoppers", closures: "none", noise: "low" }
+  layout:
+    stall_count: { value: 20, estimate: true }
+    tent_look: { value: "small fixed-row stalls with awnings", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 300, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/trhy-na-tylaku/", title: "Prague.eu: Trhy na Tyláku", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "The 2026 suspension appears in a search quotation of the Prague.eu page but not in the fetched text of it. No 2027 information. Do not show the market as running without rechecking."
+  image: null
+
+- id: seasonal-market-andel
+  type: event
+  name: { cs: "Trhy Anděl", en: "Anděl farmers' market" }
+  location: { lat: 50.071699, lon: 14.404205, osm: "node/4718293057" }
+  district: "Praha 5"
+  summary:
+    en: "Market in the pedestrian zone by Anděl, Smíchov, on Tuesdays 8:00-18:00 and Fridays 8:00-19:00, April to November."
+    cs: "Trh na pěší zóně u Anděla na Smíchově, v úterý 8:00-18:00 a v pátek 8:00-19:00, od dubna do listopadu."
+  recurrence: { kind: weekly, rule: "Tue and Fri, April to November (2026 editions reported 28 Jul to 20 Nov)", latest_confirmed: 2026-11-20, start: 2026-07-28, end: 2026-11-20, hours: "Tu 08:00-18:00; Fr 08:00-19:00", next: { start: 2027-03-12, end: 2027-05-21, note: "a separate period listed by Prague.eu" } }
+  venues:
+    - name: "Nádražní pedestrian zone by Anděl"
+      outline: { kind: quay_strip, from: [50.0718, 14.4040], to: [50.0700, 14.4045], width_m: 10, estimate: true }
+  effects: { crowd: "heavy passing foot traffic at the metro", closures: "none", noise: "low" }
+  layout:
+    stall_count: { value: 20, estimate: true }
+    tent_look: { value: "gazebos in one line along the pavement", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 500, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: market, at: { lat: 50.071699, lon: 14.404205 }, from: "04-01", to: "11-20", days: [2, 5], hours: [8, 18], stalls: 20, crowd: 500 }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/trhy-andel/", title: "Prague.eu: Trhy Anděl", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The 2026 start and end come from a search summary. Position is the tram stop, not the stalls."
+  image: null
+
+# ---------------- Beer, wine, food ----------------
+
+- id: seasonal-beer-pivo-na-naplavce
+  type: event
+  name: { cs: "Pivo na Náplavce", en: "Beer on the Náplavka festival" }
+  location: { lat: 50.070616, lon: 14.41409, osm: "way/27764053" }
+  district: "Praha 2"
+  summary:
+    en: "Two-day June festival of about 40 Czech small breweries on the Rašínovo embankment, with food stalls, live music and a Saturday beer flea market. Entry is free."
+    cs: "Dvoudenní červnový festival asi 40 českých minipivovarů na náplavce Rašínova nábřeží s jídlem, hudbou a sobotním pivním bleším trhem. Vstup zdarma."
+  recurrence: { kind: yearly, rule: "a Friday and Saturday in mid June", latest_confirmed: 2026-06-20, start: 2026-06-19, end: 2026-06-20, hours: "14:00-21:00 (2027 listing); the 2026 app listed 10:00-21:00", next: { start: 2027-06-18, end: 2027-06-19 } }
+  venues:
+    - name: "Náplavka Rašínovo nábřeží"
+      outline: { kind: quay_strip, from: [50.0723, 14.4141], to: [50.0690, 14.4144], width_m: 15, estimate: true }
+  effects: { crowd: "very dense on the quay", closures: "none on roads", noise: "medium, live music" }
+  layout:
+    brewery_stalls: { value: 40, source: 0 }
+    food_stalls: { value: 15, source: 0 }
+    tent_look: { value: "beer gazebos with taps, benches and standing tables", estimate: true }
+    stage: { value: true, source: 0 }
+    visitors_peak: { value: 6000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: beer, at: { lat: 50.070616, lon: 14.41409 }, near: "06-19", days: [5, 6], hours: [14, 21], stalls: 55, crowd: 6000, stage: true }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/pivo-na-naplavce", title: "Kudy z nudy: Pivo na Náplavce 2027", accessed: 2026-12-24 }
+    - { url: "https://app.pivonanaplavce.cz/", title: "Pivo na Náplavce app (2026 hours, via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: seasonal-wine-ruzovy-maj
+  type: event
+  name: { cs: "Růžový máj na Náplavce", en: "Rose May rosé wine festival on the Náplavka" }
+  location: { lat: 50.070616, lon: 14.41409, osm: "way/27764053" }
+  district: "Praha 2"
+  summary:
+    en: "One-day rosé wine festival on the Rašínovo embankment in May, with about 20 winemakers, about 19 food stalls and live music. Listed as free."
+    cs: "Jednodenní květnový festival růžových vín na náplavce Rašínova nábřeží, asi 20 vinařů, asi 19 stánků s jídlem a živá hudba. Uveden jako zdarma."
+  recurrence: { kind: yearly, rule: "a Saturday in May", latest_confirmed: 2027-05-22, start: 2027-05-22, end: 2027-05-22, hours: "11:00-21:00" }
+  venues:
+    - name: "Náplavka Rašínovo nábřeží"
+      outline: { kind: quay_strip, from: [50.0720, 14.4141], to: [50.0695, 14.4143], width_m: 15, estimate: true }
+  effects: { crowd: "dense on the quay", closures: "none", noise: "medium" }
+  layout:
+    wine_stalls: { value: 20, source: 0 }
+    food_stalls: { value: 19, source: 0 }
+    tent_look: { value: "white gazebos with pink decoration, standing tables", estimate: true }
+    stage: { value: true, estimate: true }
+    visitors_peak: { value: 4000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: wine, at: { lat: 50.070616, lon: 14.41409 }, near: "05-22", days: [6], hours: [11, 21], stalls: 39, crowd: 4000, stage: true }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/ruzovy-maj-na-naplavce", title: "Kudy z nudy: Růžový máj 2027", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: seasonal-wine-grebovka
+  type: event
+  name: { cs: "Vinobraní na Grébovce", en: "Grébovka wine harvest festival" }
+  location: { lat: 50.068915, lon: 14.447618, osm: "relation/14172787" }
+  district: "Praha 2"
+  summary:
+    en: "September wine harvest festival of Praha 2: a Friday opening on náměstí Míru, then Saturday in Havlíčkovy sady with over 120 wineries, food and breweries, two stages and free entry."
+    cs: "Zářijové vinobraní Prahy 2: pátek na náměstí Míru, v sobotu v Havlíčkových sadech přes 120 vinařů, jídlo a pivovary, dvě pódia a vstup zdarma."
+  recurrence: { kind: yearly, rule: "a Friday and Saturday in mid or late September (26-27 Sep 2025, 18-19 Sep 2026)", latest_confirmed: 2026-09-19, start: 2026-09-18, end: 2026-09-19, hours: "Fri 14:00-20:00; Sat 13:00-20:00" }
+  venues:
+    - name: "náměstí Míru (Friday)"
+      wikidata: "Q736790"
+      outline: { kind: bbox, sw: [50.0744, 14.4349], ne: [50.0762, 14.4381], estimate: true }
+    - name: "Havlíčkovy sady / Grébovka (Saturday)"
+      outline: { kind: bbox, sw: [50.0669, 14.4402], ne: [50.0709, 14.4486], estimate: true }
+  effects: { crowd: "very large in the park and on the surrounding streets", closures: "not sourced", noise: "music from two stages" }
+  layout:
+    wine_stalls: { value: 120, source: 0 }
+    food_stalls: { value: 100, source: 0 }
+    tent_look: { value: "wine and food gazebos along the park paths, straw and vine decoration", estimate: true }
+    stage_count: { value: 2, source: 0 }
+    visitors_day: { value: 50000, source: 1 }
+    entry_fee_czk: { value: 0, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: wine, at: { lat: 50.068915, lon: 14.447618 }, near: "09-18", days: [5, 6], hours: [13, 20], stalls: 120, crowd: 8000, stage: true }
+  sources:
+    - { url: "https://dvojka.praha2.cz/akce/2851-vinobrani-na-grebovce-2026", title: "Praha 2: Vinobraní na Grébovce 2026", accessed: 2026-12-24 }
+    - { url: "https://praha.rozhlas.cz/uroda-je-krasna-chvali-si-spravkyne-vinice-grebovka-letosni-vinobrani-oslavi-9562258", title: "Český rozhlas, 2025: over 50,000 visitors the year before", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Stall numbers are the organiser's 'more than' figures. The attendance figure is the mayor's statement about 2024 (two days)."
+  image: null
+
+- id: seasonal-wine-vinohradske-jirak
+  type: event
+  name: { cs: "Vinohradské vinobraní", en: "Vinohrady wine harvest festival" }
+  location: { lat: 50.077964, lon: 14.450349, osm: "relation/7439958", wikidata: "Q26678611" }
+  district: "Praha 3"
+  summary:
+    en: "Two-day September wine festival of Praha 3 on náměstí Jiřího z Poděbrad with about thirty family wineries, about twenty food stalls, a stage and free entry."
+    cs: "Dvoudenní zářijové vinobraní Prahy 3 na náměstí Jiřího z Poděbrad, asi třicet rodinných vinařství, asi dvacet stánků s jídlem, pódium, vstup zdarma."
+  recurrence: { kind: yearly, rule: "Friday and Saturday in early or mid September", latest_confirmed: 2026-09-12, start: 2026-09-11, end: 2026-09-12, hours: "10:00-21:00" }
+  venues:
+    - name: "náměstí Jiřího z Poděbrad"
+      outline: { kind: bbox, sw: [50.0772, 14.4483], ne: [50.0787, 14.4524], estimate: true }
+  effects: { crowd: "dense on the square", closures: "none sourced", noise: "music from the stage" }
+  layout:
+    wine_stalls: { value: 30, source: 0 }
+    food_stalls: { value: 20, source: 0 }
+    tent_look: { value: "wine gazebos in a ring around the square, benches", estimate: true }
+    stage: { value: true, source: 0 }
+    visitors_peak: { value: 3000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: wine, at: { lat: 50.077964, lon: 14.450349 }, near: "09-11", days: [5, 6], hours: [10, 21], stalls: 50, crowd: 3000, stage: true }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/vinohradske-vinobrani", title: "Kudy z nudy: Vinohradské vinobraní 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  image: null
+
+- id: seasonal-wine-prague-castle
+  type: event
+  name: { cs: "Vinobraní na Pražském hradě", en: "Prague Castle wine harvest festival" }
+  location: { lat: 50.0933, lon: 14.4040, estimate: true }
+  district: "Praha 1"
+  summary:
+    en: "Early September weekend of wine and regional food in the Royal Garden of Prague Castle, with folk and old-Prague music. Entry free; the tasting glass is bought."
+    cs: "Zářijový víkend vína a regionálních potravin v Královské zahradě Pražského hradu s cimbálovkou a staropražskou hudbou. Vstup zdarma, sklenička se kupuje."
+  recurrence: { kind: yearly, rule: "a weekend in early September", latest_confirmed: 2026-09-06, start: 2026-09-05, end: 2026-09-06, hours: "11:00-18:00" }
+  venues:
+    - name: "Královská zahrada (music at the Summer Ball Game Hall)"
+      outline: { kind: quay_strip, from: [50.0925, 14.4010], to: [50.0942, 14.4070], width_m: 60, estimate: true }
+  effects: { crowd: "visitors in the castle garden", closures: "none", noise: "low to medium" }
+  layout:
+    stall_count: { value: 40, estimate: true }
+    tent_look: { value: "white gazebos on the lawns and paths", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 2000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+    tasting_glass_czk: { value: 120, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: wine, at: { lat: 50.0933, lon: 14.4040 }, near: "09-06", days: [6, 7], hours: [11, 18], stalls: 40, crowd: 2000 }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/vinobrani-na-prazskem-hrade-1", title: "Kudy z nudy: Vinobraní na Pražském hradě 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "No OSM object found for the Royal Garden through the search, so the point and the strip are estimated."
+  image: null
+
+- id: seasonal-food-hot-and-spicy-smichov
+  type: event
+  name: { cs: "HOT & SPICY Food Festival (Smíchovská náplavka)", en: "HOT & SPICY Food Festival on the Smíchov embankment" }
+  location: { lat: 50.069222, lon: 14.411401, osm: "way/128732502" }
+  district: "Praha 5"
+  summary:
+    en: "Free September street food day on the Smíchov riverside built around chilli dishes, sauces and spices."
+    cs: "Zářijový street food den zdarma na smíchovské náplavce zaměřený na pálivá jídla, omáčky a koření."
+  recurrence: { kind: yearly, rule: "a Saturday in September (only 2026 checked)", latest_confirmed: 2026-09-19, start: 2026-09-19, end: 2026-09-19, hours: "not found; about 11:00-20:00 assumed" }
+  venues:
+    - name: "Smíchovská náplavka (Hořejší nábřeží quay)"
+      outline: { kind: quay_strip, from: [50.0710, 14.4112], to: [50.0675, 14.4117], width_m: 12, estimate: true }
+  effects: { crowd: "dense queues on the quay", closures: "none", noise: "low to medium" }
+  layout:
+    stall_count: { value: 30, estimate: true }
+    tent_look: { value: "food trucks and gazebos with menu boards", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 3000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: food, at: { lat: 50.069222, lon: 14.411401 }, near: "09-19", days: [6], hours: [11, 20], stalls: 30, crowd: 3000 }
+  sources:
+    - { url: "https://eventland.eu/cz/praha/event/86551/hot-spicy-food-festival-praha/", title: "Eventland: HOT & SPICY Food Festival, 19 Sep 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Aggregator source only. Other food festivals on this quay (Asia Food Fest, 20 June 2026) were seen only in a search summary."
+  image: null
+
+- id: seasonal-beer-garden-riegrovy-sady
+  type: event
+  name: { cs: "Zahrádka v Riegrových sadech", en: "Riegrovy sady beer garden" }
+  location: { lat: 50.08018, lon: 14.439286, osm: "relation/7455148" }
+  district: "Praha 2"
+  summary:
+    en: "Large hilltop beer garden with a view of the Castle; the city portal lists it as open all year, afternoons on weekdays and from noon at weekends, for over 1,200 guests."
+    cs: "Velká pivní zahrada s výhledem na Hrad; podle městského portálu otevřená celý rok, ve všední dny odpoledne, o víkendu od poledne, pro více než 1200 hostů."
+  recurrence: { kind: season, rule: "all year by the listing; busy season roughly April to September (estimate)", latest_confirmed: 2026-12-24, start: 2026-04-01, end: 2026-09-30, hours: "Mo-Fr 14:00-22:00; Sa-Su 12:00-22:00" }
+  venues:
+    - name: "Restaurant Park beer garden, Riegrovy sady"
+      outline: { kind: bbox, sw: [50.0780, 14.4425], ne: [50.0794, 14.4448], estimate: true }
+  effects: { crowd: "full benches on warm evenings", closures: "none", noise: "medium, ends 22:00" }
+  layout:
+    seats: { value: 1200, source: 0 }
+    stall_count: { value: 3, estimate: true }
+    tent_look: { value: "wooden beer benches under chestnut trees, drink kiosks, a big screen at times", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 1200, source: 0 }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: garden, at: { lat: 50.08018, lon: 14.439286 }, from: "04-01", to: "09-30", hours: [13, 22], stalls: 3, tables: 60, crowd: 1200 }
+  sources:
+    - { url: "https://prague.eu/cs/objevujte/park-riegrovy-sady/", title: "Prague.eu: Riegrovy sady beer garden hours and capacity", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The point is the park, the beer garden outline (near the south-east, Polská side) is an estimate."
+  image: null
+
+# ---------------- Spring and early summer ----------------
+
+- id: seasonal-masopust-mala-strana
+  type: event
+  name: { cs: "Malostranské masopustní veselí", en: "Malá Strana carnival procession" }
+  location: { lat: 50.083876, lon: 14.407663, osm: "relation/13480459" }
+  district: "Praha 1"
+  summary:
+    en: "Saturday carnival procession of masks from Loretánské náměstí through Hradčany and Malá Strana to náměstí Na Kampě, arriving about 16:00, programme until 19:00."
+    cs: "Sobotní masopustní průvod masek z Loretánského náměstí Hradčany a Malou Stranou na náměstí Na Kampě, dorazí kolem 16 h, program do 19 h."
+  recurrence: { kind: yearly, rule: "a Saturday before Shrove Tuesday (14 Feb 2026); 2027 date not announced, Shrove Tuesday is 9 Feb", latest_confirmed: 2026-02-14, start: 2026-02-14, end: 2026-02-14, hours: "13:00-19:00" }
+  venues:
+    - name: "route: Loretánské náměstí, Hradčanské náměstí, Nerudova, Thunovská, Malostranské náměstí, Mostecká, Na Kampě"
+    - name: "náměstí Na Kampě (end)"
+      outline: { kind: bbox, sw: [50.0850, 14.4072], ne: [50.0862, 14.4085], estimate: true }
+  effects: { crowd: "procession of masks with spectators", closures: "short stops along the route (not sourced)", noise: "bands" }
+  layout:
+    stall_count: { value: 6, estimate: true }
+    tent_look: { value: "a few food and drink stalls on the square, masked walkers", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 1000, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: food, at: { lat: 50.083876, lon: 14.407663 }, easter: [-50, -50], hours: [13, 19], stalls: 6, crowd: 1000 }
+  sources:
+    - { url: "https://www.praha1.cz/malostranske-masopustni-veseli-opet-roztanci-prahu-1/", title: "Praha 1: Malostranské masopustní veselí 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The location point is Kampa park, south of the end square."
+  image: null
+
+- id: seasonal-masopust-zizkov
+  type: event
+  name: { cs: "Žižkovský masopust", en: "Žižkov carnival" }
+  location: { lat: 50.077964, lon: 14.450349, osm: "relation/7439958", wikidata: "Q26678611" }
+  district: "Praha 3"
+  summary:
+    en: "Saturday carnival: a procession leaves náměstí Jiřího z Poděbrad at 16:00 and ends at Park Radost in Žižkov, where stalls open at noon."
+    cs: "Sobotní masopust: průvod vyrazí v 16 h z náměstí Jiřího z Poděbrad a skončí v parku Radost na Žižkově, kde stánky otevírají v poledne."
+  recurrence: { kind: yearly, rule: "a Saturday before Shrove Tuesday (7 Feb 2026); 2027 date not announced", latest_confirmed: 2026-02-07, start: 2026-02-07, end: 2026-02-07, hours: "12:00-18:00" }
+  venues:
+    - name: "route: náměstí Jiřího z Poděbrad, Lucemburská, Bořivojova, Ondříčkova, Lupáčova, Havlíčkovo náměstí, Štítného, Husinecká, Park Radost"
+  effects: { crowd: "procession through Žižkov streets", closures: "short stops along the route (not sourced)", noise: "bands" }
+  layout:
+    stall_count: { value: 8, source: 0 }
+    tent_look: { value: "small food and drink stalls, craft workshop tables, a smith", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 1500, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  sources:
+    - { url: "https://www.nasepraha.cz/zizkovsky-masopust-oslavi-31-rocnik-sousedskou-slavnosti/", title: "Naše Praha: Žižkovský masopust, 31st year (2026)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The stall count counts the named vendors. Location is the start point; Park Radost was not geocoded. Much of the route is near the pilot's eastern edge."
+  image: null
+
+- id: seasonal-carodejnice-kampa
+  type: event
+  name: { cs: "Malostranské čarodějnice na Kampě", en: "Witches' Night on Kampa" }
+  location: { lat: 50.083876, lon: 14.407663, osm: "relation/13480459", wikidata: "Q28402333" }
+  district: "Praha 1"
+  summary:
+    en: "30 April: children's programme from 14:30, a drummed procession from Malostranské náměstí about 18:00, then concerts, a bonfire and a fire show in Kampa park until about 20:30."
+    cs: "30. dubna: dětský program od 14:30, kolem 18 h průvod s bubny z Malostranského náměstí, pak koncerty, hranice a ohňová show v parku Kampa asi do 20:30."
+  recurrence: { kind: yearly, rule: "30 April", latest_confirmed: 2026-04-30, start: 2026-04-30, end: 2026-04-30, hours: "14:30-20:30" }
+  venues:
+    - name: "Park Kampa"
+      outline: { kind: bbox, sw: [50.0822, 14.4069], ne: [50.0855, 14.4091], estimate: true }
+  effects: { crowd: "families, dense in the park", closures: "none sourced", noise: "music and drums", fire: "one bonfire" }
+  layout:
+    stall_count: { value: 10, estimate: true }
+    tent_look: { value: "food and drink stalls around the lawn, a fenced bonfire pile", estimate: true }
+    stage: { value: true, estimate: true }
+    visitors_peak: { value: 2500, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: food, at: { lat: 50.083876, lon: 14.407663 }, from: "04-30", to: "04-30", hours: [14, 21], stalls: 10, crowd: 2500 }
+  sources:
+    - { url: "https://www.praha1.cz/udalosti/malostranske-carodejnice-2026/", title: "Praha 1: Malostranské čarodějnice 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "No Petřín or Ladronka event was recorded (Ladronka is outside the area; no Petřín programme found)."
+  image: null
+
+- id: seasonal-majales-parade
+  type: event
+  name: { cs: "Pražský Majáles (průvod)", en: "Prague Majáles student parade" }
+  location: { lat: 50.069222, lon: 14.411401, osm: "way/128732502" }
+  district: "Praha 5"
+  summary:
+    en: "Student May Day: in 2026 a free parade was listed from the Smíchov embankment, while the ticketed festival was at Letňany airport, outside the pilot area."
+    cs: "Studentský 1. máj: v roce 2026 byl ohlášen bezplatný průvod ze smíchovské náplavky, placený festival byl na letišti Letňany mimo pilotní oblast."
+  recurrence: { kind: yearly, rule: "1 May", latest_confirmed: 2026-05-01, start: 2026-05-01, end: 2026-05-01, hours: "about 10:00-12:30" }
+  venues:
+    - name: "Smíchovská náplavka (parade start); a separate notice routes a student parade through Karlovo náměstí, Staroměstské náměstí and Na Můstku"
+  effects: { crowd: "a walking crowd of students", closures: "rolling stops (not sourced)", noise: "music" }
+  layout:
+    stall_count: { value: 0, estimate: true }
+    tent_look: { value: "no stalls; banners, floats and costumes", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 2000, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  sources:
+    - { url: "https://festapp.io/festivals/prazsky-majales/2026", title: "Festapp: Pražský Majáles 2026 (via search summary)", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20260504-pdf", title: "Praha: list of announced assemblies (via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Sources were seen only as search summaries and may describe two different parades; route and hours are not confirmed."
+  image: null
+
+- id: seasonal-united-islands
+  type: event
+  name: { cs: "United Islands of Prague", en: "United Islands of Prague festival" }
+  location: { lat: 50.09566, lon: 14.43927, osm: "relation/16136623" }
+  district: "Praha 7"
+  summary:
+    en: "Spring music festival: in 2026 club shows on the first day, then two days of several outdoor stages on Štvanice island. Entry was free or by voluntary payment."
+    cs: "Jarní hudební festival: v roce 2026 první den klubové koncerty, pak dva dny více venkovních pódií na ostrově Štvanice. Vstup zdarma či dobrovolný."
+  recurrence: { kind: yearly, rule: "around 30 April to 2 May; 2027 not confirmed", latest_confirmed: 2026-05-02, start: 2026-04-30, end: 2026-05-02, hours: "not found; about 13:00-23:00 assumed" }
+  venues:
+    - name: "Štvanice island"
+      outline: { kind: quay_strip, from: [50.0945, 14.4330], to: [50.0965, 14.4430], width_m: 90, estimate: true }
+  effects: { crowd: "large on the island", closures: "none sourced", noise: "loud, several stages" }
+  layout:
+    stage_count: { value: 3, estimate: true }
+    stall_count: { value: 30, estimate: true }
+    tent_look: { value: "stage roofs, bar and food gazebos", estimate: true }
+    visitors_peak: { value: 8000, estimate: true }
+    entry_fee_czk: { value: 0, source: 1 }
+  sources:
+    - { url: "https://www.unitedislands.cz/cs/program", title: "United Islands: programme page (entry voluntary, via search summary)", accessed: 2026-12-24 }
+    - { url: "https://www.prahalove.cz/united-islands-praha-2026/", title: "Prahalove: United Islands 2026 (via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: false
+  note: "Dates and island come from search summaries; the organiser page fetched showed no dates."
+  image: null
+
+- id: seasonal-prague-spring-opening
+  type: event
+  name: { cs: "Zahájení Pražského jara", en: "Prague Spring festival opening" }
+  location: { lat: 50.0877, lon: 14.42772, osm: "way/27124435", wikidata: "Q2334312" }
+  district: "Praha 1"
+  summary:
+    en: "The classical music festival opens on 12 May with Smetana's Má vlast in the Smetana Hall of the Municipal House. The 2027 festival runs to 2 June."
+    cs: "Festival vážné hudby začíná 12. května Smetanovou Mou vlastí ve Smetanově síni Obecního domu. Ročník 2027 trvá do 2. června."
+  recurrence: { kind: yearly, rule: "12 May opening", latest_confirmed: 2027-05-12, start: 2027-05-12, end: 2027-06-02, hours: "opening concert about 20:00 (2026 broadcast time)" }
+  venues:
+    - { name: "Obecní dům, Smetanova síň", wikidata: "Q2334312" }
+    - { name: "Riegrovy sady (2026 free open-air transmission from 15:00; 2027 not announced)" }
+  effects: { crowd: "concert audience; open-air viewers in Riegrovy sady in 2026", closures: "none sourced", noise: "low" }
+  layout:
+    stall_count: { value: 0, estimate: true }
+    tent_look: { value: "red carpet and banners at the entrance; open-air screen in the park", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 1200, estimate: true }
+    entry_fee: { value: "ticketed; the park transmission was free", source: 1 }
+  sources:
+    - { url: "https://cesky.radio.cz/prazske-jaro-2027-zahaji-poprve-orchestr-z-asie-8901648", title: "Radio Prague (ČRo): Prague Spring 2027", accessed: 2026-12-24 }
+    - { url: "https://www.classicpraha.cz/aktualne/kulturni-servis/festival-prazske-jaro-zve-12-kvetna-na-primy-prenos-zahajovaciho-koncertu-do-riegrovych-sadu/", title: "Classic Praha: 2026 open-air transmission in Riegrovy sady", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: high
+  estimate: false
+  image: null
+
+- id: seasonal-navalis
+  type: event
+  name: { cs: "Svatojánské slavnosti Navalis", en: "Navalis, St John's river festival" }
+  location: { lat: 50.08669, lon: 14.41034, osm: "way/119016167", wikidata: "Q204871" }
+  district: "Praha 1"
+  summary:
+    en: "Mid-May feast of St John of Nepomuk: procession from Hradčany over Charles Bridge, a regatta of Venetian and rowing boats, and a Baroque concert on the Vltava at 20:30. Free."
+    cs: "Květnová svatojánská slavnost: průvod z Hradčan přes Karlův most, regata benátských a veslových lodí a barokní koncert na Vltavě ve 20:30. Zdarma."
+  recurrence: { kind: yearly, rule: "around 15-16 May (13-16 May 2026)", latest_confirmed: 2027-05-15, start: 2027-05-14, end: 2027-05-15, hours: "main evening 14:30-21:30 on 15 May 2027" }
+  venues:
+    - { name: "Hradčanské náměstí (start of the procession)" }
+    - { name: "Karlův most", wikidata: "Q204871" }
+    - name: "Vltava below Charles Bridge, Křižovnické náměstí, Hergetova cihelna"
+      outline: { kind: quay_strip, from: [50.0885, 14.4105], to: [50.0850, 14.4115], width_m: 100, estimate: true }
+  effects: { crowd: "very dense on Charles Bridge and both banks", closures: "not sourced", noise: "music on the water", boats: "historic boats on the river, free rides" }
+  layout:
+    stall_count: { value: 6, estimate: true }
+    tent_look: { value: "tasting stalls by Hergetova cihelna, a floating stage for the concert", estimate: true }
+    stage: { value: true, estimate: true }
+    visitors_peak: { value: 8000, estimate: true }
+    entry_fee_czk: { value: 0, source: 0 }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/svatojanske-slavnosti-navalis", title: "Kudy z nudy: Navalis 2027", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/udalosti/svatojanske-slavnosti-navalis-2026/", title: "Praha 1: Navalis 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The 2027 listing calls 15 May a Friday, but 15 May 2027 is a Saturday, so recheck the day against navalis.cz."
+  image: null
+
+# ---------------- Summer and autumn ----------------
+
+- id: seasonal-naplavka-summer
+  type: event
+  name: { cs: "Letní sezona na Náplavce", en: "Náplavka summer season" }
+  location: { lat: 50.070616, lon: 14.41409, osm: "way/27764053" }
+  district: "Praha 2"
+  summary:
+    en: "From spring to autumn the Rašínovo riverside fills with moored bar boats, the arched cellar bars, concerts and strollers, mostly in the afternoons and evenings."
+    cs: "Od jara do podzimu náplavku Rašínova nábřeží zaplní kotvící lodě s bary, podniky v kobkách, koncerty a chodci, hlavně odpoledne a večer."
+  recurrence: { kind: season, rule: "April to October (the summer season used for the embankment toilets)", latest_confirmed: 2026-10-31, start: 2026-04-01, end: 2026-10-31, hours: "about 12:00-24:00 (estimate); summer toilet hours 08:00-24:00" }
+  venues:
+    - name: "Náplavka Rašínovo nábřeží"
+      outline: { kind: quay_strip, from: [50.0750, 14.4138], to: [50.0683, 14.4145], width_m: 15, estimate: true }
+  effects: { crowd: "heavy on warm evenings", closures: "quay shut at flood stage (see flood_protection)", noise: "medium; acoustic concerts only by the rules since 2019 (search summary)" }
+  layout:
+    arched_cellars: { value: 20, source: 1 }
+    moored_bar_boats: { value: 6, estimate: true }
+    tent_look: { value: "deck chairs, small tables and bar windows in the quay wall", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 5000, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: garden, at: { lat: 50.070616, lon: 14.41409 }, from: "05-01", to: "09-30", days: [1, 2, 3, 4, 5, 7], hours: [14, 24], stalls: 4, tables: 40, crowd: 1500 }
+  sources:
+    - { url: "https://prazskenaplavky.cz/verejna-wc-na-naplavkach/", title: "Pražské náplavky: toilet hours by season", accessed: 2026-12-24 }
+    - { url: "https://prazskenaplavky.cz/", title: "Pražské náplavky: twenty cellars, events", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "No official season or bar hours were found; the cellar count covers the operator's cellars, not only this quay."
+  image: null
+
+- id: seasonal-cinema-strelecky-ostrov
+  type: event
+  name: { cs: "Letní kino na Střeleckém ostrově", en: "Open-air cinema on Střelecký island" }
+  location: { lat: 50.08128, lon: 14.410031, osm: "way/5032533", wikidata: "Q12057039" }
+  district: "Praha 1"
+  summary:
+    en: "Summer evening screenings on the island below Legion Bridge. Older sources describe about 400 places and a start around 21:00; the current season could not be confirmed."
+    cs: "Letní večerní projekce na ostrově pod mostem Legií. Starší zdroje uvádějí asi 400 míst a začátek kolem 21 h; aktuální sezonu se nepodařilo potvrdit."
+  recurrence: { kind: season, rule: "July and August (unconfirmed for 2026)", latest_confirmed: null, start: null, end: null, hours: "about 21:00-23:00" }
+  venues:
+    - name: "Střelecký ostrov, southern part"
+      outline: { kind: bbox, sw: [50.0795, 14.4095], ne: [50.0810, 14.4106], estimate: true }
+  effects: { crowd: "a seated audience", closures: "none", noise: "low to medium" }
+  layout:
+    seats: { value: 400, source: 0 }
+    tent_look: { value: "screen, rows of chairs or benches, a small bar kiosk", estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_peak: { value: 300, estimate: true }
+    entry_fee_czk: { value: 100, estimate: true }
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy-region/letnikino20070629/", title: "Pražský deník 2007: capacity 400 (via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+  note: "Capacity is from 2007. Treat the cinema as possibly not running; keep it off unless reconfirmed."
+  image: null
+
+- id: seasonal-letni-letna
+  type: event
+  name: { cs: "Letní Letná (festival nového cirkusu)", en: "Letní Letná new circus festival" }
+  location: { lat: 50.096405, lon: 14.414141, osm: "way/903579699", wikidata: "Q3500624" }
+  district: "Praha 7"
+  summary:
+    en: "Late August festival of contemporary circus and theatre in big tops in Letenské sady, with open-air shows, music and children's programme; performances are ticketed."
+    cs: "Srpnový festival nového cirkusu a divadla v šapitó v Letenských sadech s vystoupeními pod širým nebem, hudbou a dětským programem; představení na vstupenky."
+  recurrence: { kind: yearly, rule: "about three weeks in the second half of August", latest_confirmed: 2026-08-31, start: 2026-08-12, end: 2026-08-31, hours: "about 10:00-23:00 (estimate)", next: { start: 2027-08-11, end: 2027-08-31 } }
+  venues:
+    - name: "Letenské sady, western part"
+      outline: { kind: bbox, sw: [50.0955, 14.4120], ne: [50.0975, 14.4180], estimate: true }
+  effects: { crowd: "steady in the park, more in the evenings", closures: "none", noise: "music until evening" }
+  layout:
+    big_tops: { value: 4, estimate: true }
+    stall_count: { value: 20, estimate: true }
+    tent_look: { value: "several coloured circus big tops, string lights, food stalls between", estimate: true }
+    stage: { value: true, estimate: true }
+    visitors_peak: { value: 4000, estimate: true }
+    entry_fee: { value: "grounds assumed free, shows ticketed", estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: circus, at: { lat: 50.096405, lon: 14.414141 }, from: "08-12", to: "08-31", hours: [10, 23], stalls: 20, tops: 4, crowd: 4000 }
+  sources:
+    - { url: "https://prague.eu/cs/akce/letni-letna/", title: "Prague.eu: Letní Letná (2027 dates)", accessed: 2026-12-24 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/kultura/letni-letna-predvede-novy-cirkus-z-francie-tchaj-wanu-i-ceska-352051", title: "ČT24: Letní Letná (via search summary)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The 2026 dates come from a search summary of the city listing. Above the river in Praha 7."
+  image: null
+
+- id: seasonal-prague-pride
+  type: event
+  name: { cs: "Prague Pride", en: "Prague Pride festival and parade" }
+  location: { lat: 50.0823, lon: 14.42614, wikidata: "Q847613" }
+  district: "Praha 1"
+  summary:
+    en: "Week-long August LGBT+ festival with a Saturday parade. In 2026 it went from lower Wenceslas Square via the Old Town and embankment to Štvanice island; the 2027 route is not announced."
+    cs: "Týdenní srpnový LGBT+ festival se sobotním průvodem. V roce 2026 šel z dolní části Václavského náměstí přes Staré Město a nábřeží na Štvanici; trasa 2027 zatím není."
+  recurrence: { kind: yearly, rule: "first full week of August, parade on Saturday", latest_confirmed: 2027-08-07, start: 2027-08-02, end: 2027-08-08, hours: "parade about 12:00-15:00 (estimate)" }
+  venues:
+    - { name: "2026 parade: Václavské náměstí (lower part), Na Příkopě, Celetná, Staroměstské náměstí, Pařížská, Dvořákovo nábřeží, nábřeží Ludvíka Svobody, Hlávkův most, Štvanice" }
+    - { name: "2026 Pride Village on Střelecký ostrov; Pride park on Štvanice" }
+  effects: { crowd: "tens of thousands in the parade", closures: "streets and trams stopped along the route while it passes", noise: "loud, music floats" }
+  layout:
+    participants: { value: 95000, source: 1 }
+    floats: { value: 20, estimate: true }
+    stall_count: { value: 50, estimate: true }
+    tent_look: { value: "rainbow gazebos, stages in the festival park", estimate: true }
+    stage: { value: true, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  sources:
+    - { url: "https://prague.eu/en/akce/prague-pride/", title: "Prague.eu: Prague Pride 2027 dates", accessed: 2026-12-24 }
+    - { url: "https://www.prahalove.cz/prague-pride-2027/", title: "Prahalove: 2026 route and organisers' attendance figure", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "95,000 is the organisers' 2026 figure as quoted by a local site; other reports say about 45,000."
+  image: null
+
+- id: seasonal-zazit-mesto-jinak
+  type: event
+  name: { cs: "Zažít město jinak", en: "Experience the City Differently street parties" }
+  location: { lat: 50.084716, lon: 14.413621, osm: "way/1072183645" }
+  district: "Praha 1"
+  summary:
+    en: "One Saturday in September when neighbours take over chosen streets and squares with stalls, music, workshops and swaps. Praha 1 named Smetanovo nábřeží among 2026 sites."
+    cs: "Jedna zářijová sobota, kdy sousedé obsadí vybrané ulice a náměstí stánky, hudbou, dílnami a swapy. Praha 1 pro rok 2026 jmenovala i Smetanovo nábřeží."
+  recurrence: { kind: yearly, rule: "a Saturday in mid or late September", latest_confirmed: 2026-09-19, start: 2026-09-19, end: 2026-09-19, hours: "all day; about 11:00-20:00 assumed" }
+  venues:
+    - { name: "Praha 1 (2026): Purkyňova, Jánský vršek, Smetanovo nábřeží, Anenské náměstí, Petrské náměstí, Ve Smečkách, Klimentská (examples)" }
+  effects: { crowd: "local crowds", closures: "listed streets assumed closed to cars for the day", noise: "music" }
+  layout:
+    stall_count: { value: 15, estimate: true }
+    tent_look: { value: "trestle tables, a few gazebos, chairs and rugs on the carriageway", estimate: true }
+    stage: { value: true, estimate: true }
+    visitors_peak: { value: 1000, estimate: true }
+    entry_fee_czk: { value: 0, estimate: true }
+  # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
+  fairs:
+    - { kind: food, at: { lat: 50.084716, lon: 14.413621 }, near: "09-19", days: [6], hours: [11, 20], stalls: 15, crowd: 1000 }
+  sources:
+    - { url: "https://www.praha1.cz/udalosti/zazit-mesto-jinak-2026/", title: "Praha 1: Zažít město jinak 2026", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "Stall and visitor figures are per street. No Praha 2 street list was found."
+  image: null
+
+- id: seasonal-signal-festival
+  type: event
+  name: { cs: "Signal Festival", en: "Signal light festival" }
+  location: { lat: 50.08745, lon: 14.42097, osm: "relation/2362716" }
+  district: "Praha 1"
+  summary:
+    en: "Four October evenings of light installations and projections on routes in the centre and Dejvice, 19:00 to midnight. Outdoor works are free, indoor ones ticketed."
+    cs: "Čtyři říjnové večery světelných instalací a projekcí na trasách v centru a v Dejvicích od 19 h do půlnoci. Venkovní díla zdarma, vnitřní na vstupenky."
+  recurrence: { kind: yearly, rule: "Thursday to Sunday in mid October (15-18 Oct 2026)", latest_confirmed: 2027-10-17, start: 2027-10-14, end: 2027-10-17, hours: "19:00-24:00" }
+  venues:
+    - { name: "centre route and Dejvice route; installation sites change every year" }
+  effects: { crowd: "very dense in the Old Town in the evenings", closures: "not sourced", noise: "low to medium", light: "projections and installations" }
+  layout:
+    free_installations: { value: 13, source: 1 }
+    ticketed_sites: { value: 8, source: 1 }
+    stall_count: { value: 0, estimate: true }
+    stage: { value: false, estimate: true }
+    visitors_total: { value: 500000, source: 2 }
+    visitors_peak: { value: 30000, estimate: true }
+    entry_fee: { value: "free outdoors; Signal Inside ticketed", source: 1 }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/signal-festival", title: "Kudy z nudy: Signal Festival 14-17 Oct 2027", accessed: 2026-12-24 }
+    - { url: "https://www.signalfestival.com/en/faq/", title: "Signal Festival FAQ (2026 edition)", accessed: 2026-12-24 }
+    - { url: "https://www.signalfestival.com/en/about-signal-festival/", title: "Signal Festival: over half a million visits in 2025", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: false
+  note: "The point is Old Town Square as a representative centre of the route, not a specific 2027 installation. Installation counts are for 2026."
+  image: null

@@ -1,0 +1,336 @@
+# Air quality and noise in central Prague. Researched 2026-12-24.
+# Station positions and classes: ČHMÚ open-data metadata. Concentrations in µg/m3.
+# `derived` annual, winter (Jan, Feb, Dec of the same calendar year) and summer (Jun-Aug) values are our
+# plain averages of the monthly means in ČHMÚ's station tables (read through a text extractor): estimates.
+# Station class codes: T traffic, B background; U urban; C commercial, R residential, N natural.
+
+- id: aq-station-namesti-republiky
+  type: air_station
+  chmi_code: AREP
+  station_type: background
+  class: "B/U/C"
+  name: { cs: "Praha 1-n. Republiky", en: "Praha 1, náměstí Republiky (ČHMÚ)" }
+  location: { lat: 50.08807, lon: 14.42922 }
+  district: "Praha 1"
+  annual_mean:
+    2024: { no2: 22.8, pm10: 21.3, derived: true }
+    2025: { no2: 25.1, pm10: 22.9, derived: true }
+  winter_mean: { 2024: { no2: 26.2, pm10: 21.1 }, 2025: { no2: 28.5, pm10: 28.2 }, derived: true }
+  summer_mean: { 2024: { no2: 17.1, pm10: 18.9 }, 2025: { no2: 19.0, pm10: 18.6 }, derived: true }
+  pm10_days_over_50: { 2025: 20 }
+  estimate: true
+  sources:
+    - { url: "https://opendata.chmi.cz/air_quality/now/metadata/metadata.json", title: "ČHMÚ open data: air quality station metadata", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_AREPA_NO2_CZ.html", title: "ČHMÚ yearbook tables 2025, NO2", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_AREPA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2025, PM10", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2024_enh/pollution_overview/mp_AREPA_NO2_CZ.html", title: "ČHMÚ yearbook tables 2024, NO2", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2024_enh/pollution_overview/mp_AREPA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2024, PM10", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aq-station-riegrovy-sady
+  type: air_station
+  chmi_code: ARIE
+  station_type: background
+  class: "B/U/NR"
+  name: { cs: "Praha 2-Riegrovy sady", en: "Praha 2, Riegrovy sady (ČHMÚ)" }
+  location: { lat: 50.08148, lon: 14.44269 }
+  district: "Praha 2"
+  annual_mean:
+    2024: { no2: 17.2, pm10: 18.4, derived: true }
+    2025: { no2: 19.8, pm10: 19.1, derived: true }
+  winter_mean: { 2024: { no2: 22.2, pm10: 18.8 }, 2025: { no2: 25.1, pm10: 24.2, pm25: 19.5 }, derived: true }
+  summer_mean: { 2024: { no2: 11.8, pm10: 16.1 }, 2025: { no2: 13.5, pm10: 15.6, pm25: 10.4 }, derived: true }
+  pm10_days_over_50: { 2024: 9, 2025: 11 }
+  estimate: true
+  sources:
+    - { url: "https://opendata.chmi.cz/air_quality/now/metadata/metadata.json", title: "ČHMÚ open data: air quality station metadata", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_ARIEA_NO2_CZ.html", title: "ČHMÚ yearbook tables 2025, NO2", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_ARIEA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2025, PM10", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_ARIEA_PM2_5_CZ.html", title: "ČHMÚ yearbook tables 2025, PM2.5", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2024_enh/pollution_overview/mp_ARIEA_NO2_CZ.html", title: "ČHMÚ yearbook tables 2024, NO2", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2024_enh/pollution_overview/mp_ARIEA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2024, PM10", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "PM2.5 October and November 2025 were unreadable, so no PM2.5 annual mean."
+
+- id: aq-station-legerova
+  type: air_station
+  chmi_code: ALEG
+  station_type: traffic
+  class: "T/U/RC"
+  name: { cs: "Praha 2-Legerova (hot spot)", en: "Praha 2, Legerova traffic hot spot (ČHMÚ)" }
+  location: { lat: 50.07239, lon: 14.43067 }
+  district: "Praha 2"
+  annual_mean:
+    2023: { no2: 37.9 }
+    2024: { no2: 36.7, pm10: 23.5, pm25: 15.5 }
+    2025: { no2: 36 }
+  winter_mean: null
+  summer_mean: null
+  pm10_days_over_50: null
+  estimate: false
+  sources:
+    - { url: "https://opendata.chmi.cz/air_quality/now/metadata/metadata.json", title: "ČHMÚ open data: air quality station metadata", accessed: 2026-12-24 }
+    - { url: "https://info.chmi.cz/zpravy/UKO_AIM2023/zprava.pdf", title: "ČHMÚ annual monitoring report 2023 (NO2 read via search excerpt)", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/web/portalzp/souhrnne-informace-ovzdusi", title: "Prague environment portal: 2024 station values", accessed: 2026-12-24 }
+    - { url: "https://info.chmi.cz/rocenka/ko2025/", title: "ČHMÚ air pollution yearbook 2025", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Highest NO2 in the Czech network. Seasonal means and exceedance days could not be read."
+
+- id: aq-station-karlin
+  type: air_station
+  chmi_code: AKAL
+  station_type: traffic
+  class: "T/U/C"
+  name: { cs: "Praha 8-Karlín", en: "Praha 8, Karlín (ČHMÚ)" }
+  location: { lat: 50.09424, lon: 14.44205 }
+  district: "Praha 8"
+  annual_mean:
+    2025: { pm10: 23.5, derived: true }
+  winter_mean: { 2025: { pm10: 28.5 }, derived: true }
+  summer_mean: { 2025: { pm10: 18.8 }, derived: true }
+  pm10_days_over_50: { 2025: 21 }
+  estimate: true
+  sources:
+    - { url: "https://opendata.chmi.cz/air_quality/now/metadata/metadata.json", title: "ČHMÚ open data: air quality station metadata", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_AKALA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2025, PM10", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: aq-station-holesovice
+  type: air_station
+  chmi_code: AHOL
+  station_type: traffic
+  class: "T/U/RC"
+  name: { cs: "Praha 7-Holešovice", en: "Praha 7, Holešovice (ČHMÚ)" }
+  location: { lat: 50.10884, lon: 14.44365 }
+  district: "Praha 7"
+  annual_mean:
+    2024: { pm10: 23.3 }
+    2025: { pm10: 24.4, derived: true }
+  winter_mean: { 2025: { pm10: 32.0 }, derived: true }
+  summer_mean: { 2025: { pm10: 18.1 }, derived: true }
+  pm10_days_over_50: { 2025: 24 }
+  estimate: true
+  sources:
+    - { url: "https://opendata.chmi.cz/air_quality/now/metadata/metadata.json", title: "ČHMÚ open data: air quality station metadata", accessed: 2026-12-24 }
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_AHOLA_PM10_CZ.html", title: "ČHMÚ yearbook tables 2025, PM10", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/web/portalzp/souhrnne-informace-ovzdusi", title: "Prague environment portal: 2024 station values", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+# ---- emissions -----------------------------------------------------------------------------------
+
+- id: emission-factors-urban-fleet
+  type: emission_factors
+  name: { cs: "Emisní faktory městského vozového parku", en: "Urban fleet emission factors" }
+  unit: "g per vehicle-km, hot urban driving; PM10 is exhaust plus brake, tyre and road wear, without resuspended dust"
+  factors:
+    car: { nox: 0.4, pm10: 0.04 }
+    van: { nox: 1.0, pm10: 0.08 }
+    truck: { nox: 4.0, pm10: 0.2 }
+    bus: { nox: 3.0, pm10: 0.2 }
+  resuspension_share_of_traffic_pm10: { value: 0.8, estimate: true, reason: "Prague programme modelling puts road-dust resuspension at up to 90% of traffic PM10 (source 3)." }
+  estimate: true
+  reason: "Rounded modelling values for a mixed Czech fleet. EMEP/EEA tables (source 0) could not be read; Prague measurements (source 1) say Euro 5/6 diesel cars and vans exceed 0.1 g/km NOx; a study of Euro VI diesel buses gives about 2 g/km at low speed (source 2)."
+  sources:
+    - { url: "https://www.eea.europa.eu/en/analysis/publications/emep-eea-guidebook-2023/part-b-sectoral-guidance-chapters/1-energy/1-a-combustion/1-a-3-b-i/@@download/file", title: "EMEP/EEA guidebook 2023, road transport (method reference, values not extracted)", accessed: 2026-12-24 }
+    - { url: "https://publications.tno.nl/publication/34645568/5SssxuLD/schmidt-2026-real-driving-emissions.pdf", title: "Schmidt et al. (2026): real-driving emissions measured in Prague", accessed: 2026-12-24 }
+    - { url: "https://www.airparif.fr/sites/default/files/document_publication/Article%20scientifique%20-%20%C3%89laboration%20de%20facteurs%20d'%C3%A9mission%20%C3%A0%20partir%20des%20%C3%A9missions%20r%C3%A9elles%20des%20v%C3%A9hicules%20diesel%20urbains%20Euro%20VI,%20des%20v%C3%A9hicules%20diesel-hybrides%20et%20des%20v%C3%A9hicules%20au%20gaz%20naturel%20comprim%C3%A9%20(en%20anglais).pdf", title: "Airparif / Atmosphere 2025: Euro VI bus emission factors", accessed: 2026-12-24 }
+    - { url: "https://iprpraha.cz/assets/files/files/de985a865641609b1c9a341f8c64812c.pdf", title: "Prague air quality improvement programme (read via search excerpts)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+
+- id: heating-census-2021-praha-1-2
+  type: heating
+  name: { cs: "Vytápění bytů v Praze 1 a 2 (sčítání 2021)", en: "Home heating in Praha 1 and 2 (census 2021)" }
+  dwellings:
+    praha_1: { occupied: 12783, district_heating: 1137, building_central: 3087, flat_central: 4644, local_heaters: 1749, outside_boiler_room: 1144, source_gas: 6660, source_electricity: 2047, source_coal: 12, source_wood: 9 }
+    praha_2: { occupied: 24689, district_heating: 1706, building_central: 5094, flat_central: 9122, local_heaters: 5436, outside_boiler_room: 1713, source_gas: 14492, source_electricity: 3827, source_coal: 21, source_wood: 9 }
+  shares_of_occupied:
+    praha_1: { gas: 0.52, electricity: 0.16, solid_fuel: 0.0016, district_or_outside_boiler_method: 0.18 }
+    praha_2: { gas: 0.59, electricity: 0.155, solid_fuel: 0.0012, district_or_outside_boiler_method: 0.14 }
+  note: "Shares are our divisions of the census counts. Some dwellings have no listed energy source. The method and energy tables are separate questions."
+  sources:
+    - { url: "https://vdb.czso.cz/vdbvo2/faces/cs/index.jsf?page=vystup-objekt&z=T&f=TABULKA&pvo=ZV21PH030", title: "ČSÚ census 2021: dwellings by heating method and energy, Prague districts", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  estimate: true
+
+- id: pm-source-apportionment-prague
+  type: source_apportionment
+  name: { cs: "Podíl zdrojů na PM10 v Praze", en: "Sources of PM10 in Prague" }
+  traffic_share_pm10_emissions: { value: 0.627, source: 1, note: "From an emission inventory (REZZO 2022, ATEM 2023) as quoted in the programme." }
+  traffic_share_all_pm10_sources_2016: { value: 0.48, source: 0, note: "Mobile sources (REZZO 4)." }
+  heating_share_pm10_concentration_annual: { value: 0.05, source: 0, note: "Modelled contribution of local heating at monitoring stations, approximate." }
+  households_share_pm10_emissions_2012: { value: 0.16, source: 2 }
+  sources:
+    - { url: "https://iprpraha.cz/assets/files/files/de985a865641609b1c9a341f8c64812c.pdf", title: "Prague air quality improvement programme (read via search excerpts)", accessed: 2026-12-24 }
+    - { url: "https://poladprahu.cz/en/2025/09/25/praha-ma-od-roku-2030-plnit-prisnejsi-limity-cistoty-ovzdusi-2/", title: "Polaď Prahu: tighter limits from 2030", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/web/portalzp/w/stav_ovzdusi_vpraze_shrnuti_1743518", title: "Prague environment portal: air quality summary and emission shares", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "Years and methods differ; do not add the numbers together. Emission share and concentration share are different things."
+
+- id: inversion-wind-effect
+  type: dispersion
+  name: { cs: "Vliv inverze a větru", en: "Effect of inversions and wind" }
+  inversion_multiplier: { value: 1.8, estimate: true, reason: "No published Prague ratio. Winter/summer NO2 ratios at the two central background stations are 1.5 to 1.9 (source 0), and modelling of Sokolská/Legerova links the highest PM10 to winter inversions and weak wind (source 1)." }
+  calm_wind_multiplier: { value: 1.3, estimate: true, reason: "Same basis." }
+  windy_multiplier: { value: 0.7, estimate: true, reason: "Ventilation above about 5 m/s; no published ratio found." }
+  unfavourable_dispersion_days_2021: { good: 269, mildly_unfavourable: 79, unfavourable: 17, source: 2 }
+  winter_to_summer_ratio_2025: { no2_namesti_republiky: 1.50, no2_riegrovy_sady: 1.86, pm10_namesti_republiky: 1.52, pm10_riegrovy_sady: 1.55, derived: true }
+  sources:
+    - { url: "https://ovzdusi.chmi.cz/tabelarniRocenky/2025_enh/pollution_overview/mp_ARIEA_NO2_CZ.html", title: "ČHMÚ yearbook tables 2025 (ratios computed from station tables)", accessed: 2026-12-24 }
+    - { url: "https://www.harmo.org/Conferences/Proceedings/_P%C3%A4rnu/publishedSections/H22-098_William_Patino_T3.pdf", title: "HARMO-22: dispersion modelling of Sokolská and Legerova", accessed: 2026-12-24 }
+    - { url: "https://praha.eu/web/portalzp/w/stav_ovzdusi_vpraze_shrnuti_1743518", title: "Prague environment portal: dispersion conditions", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true
+
+# ---- noise ---------------------------------------------------------------------------------------
+# Lden (Ldvn) bands from the Ministry of Health strategic noise map 2022, sampled at one point each
+# with the ImageServer identify call (pixel class 3 = 55-60, 5 = 65-70, 7 = 75-80 dB; NoData = not mapped,
+# which for agglomeration bands means below 50 dB).
+
+- id: noise-legerova
+  type: noise_point
+  name: { cs: "Legerova", en: "Legerova street" }
+  location: { lat: 50.07239, lon: 14.43067 }
+  lden_db: { min: 75, max: 80 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022, agglomeration Ldvn", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-sokolska
+  type: noise_point
+  name: { cs: "Sokolská", en: "Sokolská street" }
+  location: { lat: 50.06886, lon: 14.42989, osm: "way/121243367" }
+  lden_db: { min: 75, max: 80 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-jecna
+  type: noise_point
+  name: { cs: "Ječná", en: "Ječná street" }
+  location: { lat: 50.07560, lon: 14.42467 }
+  lden_db: { min: 75, max: 80 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+  note: "Sample point from the neighbouring school node, a few metres off the carriageway."
+
+- id: noise-zitna
+  type: noise_point
+  name: { cs: "Žitná", en: "Žitná street" }
+  location: { lat: 50.07735, lon: 14.42398, osm: "way/335024333" }
+  lden_db: { min: 75, max: 80 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-smetanovo-nabrezi
+  type: noise_point
+  name: { cs: "Smetanovo nábřeží", en: "Smetana embankment" }
+  location: { lat: 50.08398, lon: 14.41335, osm: "way/151364030" }
+  lden_db: { min: 75, max: 80 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-naplavka-rasinovo
+  type: noise_point
+  name: { cs: "Náplavka na Rašínově nábřeží", en: "Rašínovo embankment waterfront" }
+  location: { lat: 50.07386, lon: 14.41342, osm: "node/6172824782" }
+  lden_db: { min: 65, max: 70 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-vojanovy-sady
+  type: noise_point
+  setting: quiet_garden
+  name: { cs: "Vojanovy sady", en: "Vojan Gardens" }
+  location: { lat: 50.08876, lon: 14.40846, osm: "way/24984378" }
+  lden_db: { min: 55, max: 60 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-riegrovy-sady
+  type: noise_point
+  setting: park
+  name: { cs: "Riegrovy sady", en: "Riegrovy sady park" }
+  location: { lat: 50.08018, lon: 14.43929, osm: "relation/7455148" }
+  lden_db: { min: 55, max: 60 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-frantiskanska-zahrada
+  type: noise_point
+  setting: quiet_courtyard
+  name: { cs: "Františkánská zahrada", en: "Franciscan Garden" }
+  location: { lat: 50.08215, lon: 14.42393, osm: "relation/6830822" }
+  lden_db: { max: 50 }
+  sources:
+    - { url: "https://geoportal.mzcr.cz/server/rest/services/SHM2022/Aglomerace_Celek_Ldvn/ImageServer", title: "MZ ČR strategic noise map 2022 (no data at this point)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  note: "No pixel value here; read as below the 50 dB mapping threshold, but it could be a gap in the raster."
+
+- id: noise-source-road-cnossos
+  type: noise_source
+  name: { cs: "Zdrojová hladina silničních vozidel (CNOSSOS-EU)", en: "Road vehicle source level (CNOSSOS-EU)" }
+  formula:
+    rolling: "L_R(i) = A_R(i) + B_R(i) * log10(v / v_ref)"
+    propulsion: "L_P(i) = A_P(i) + B_P(i) * (v - v_ref) / v_ref"
+    vehicle: "L_W(i) = 10*log10(10^(L_R/10) + 10^(L_P/10))"
+    line_source_per_metre: "L_W_line = L_W + 10*log10(Q / (1000 * v)), Q vehicles per hour, v km/h"
+    v_ref_kmh: 70
+    octave_bands_hz: [63, 125, 250, 500, 1000, 2000, 4000, 8000]
+    note: "Reference conditions: flat road, reference surface, 20 °C, constant speed; no gradient or junction corrections."
+  coefficients:
+    car:
+      a_r: [83.1, 89.2, 87.7, 93.1, 100.1, 96.7, 86.8, 76.2]
+      b_r: [30.0, 41.5, 38.9, 25.7, 32.5, 37.2, 39.0, 40.0]
+      a_p: [97.9, 92.5, 90.7, 87.2, 84.7, 88.0, 84.4, 77.1]
+      b_p: [-1.3, 7.2, 7.7, 8.0, 8.0, 8.0, 8.0, 8.0]
+    medium_truck_or_van_over_3_5t:
+      a_r: [88.7, 93.2, 95.7, 100.9, 101.7, 95.1, 87.8, 83.6]
+      b_r: [30.0, 35.8, 32.6, 23.8, 30.1, 36.2, 38.3, 40.1]
+      a_p: [105.5, 100.2, 100.5, 98.7, 101.0, 97.8, 91.2, 85.0]
+      b_p: [-1.9, 4.7, 6.4, 6.5, 6.5, 6.5, 6.5, 6.5]
+    heavy_truck_or_articulated_bus:
+      a_r: [91.7, 96.2, 98.2, 104.9, 105.1, 98.5, 91.1, 85.6]
+      b_r: [30.0, 33.5, 31.3, 25.4, 31.8, 37.1, 38.6, 40.6]
+      a_p: [108.8, 104.2, 103.5, 102.9, 102.6, 98.5, 93.8, 87.5]
+      b_p: [0.0, 3.0, 4.6, 5.0, 5.0, 5.0, 5.0, 5.0]
+  level_at_50_kmh_dba: { car: 98.4, medium_truck: 104.5, heavy_truck: 107.2, derived: true, note: "Our A-weighted sum of the octave bands, sound power per vehicle." }
+  sources:
+    - { url: "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32015L0996", title: "Commission Directive (EU) 2015/996 (CNOSSOS-EU method)", accessed: 2026-12-24 }
+    - { url: "https://raw.githubusercontent.com/Universite-Gustave-Eiffel/NoiseModelling/main/noisemodelling-emission/src/main/resources/org/noise_planet/noisemodelling/emission/road/cnossos/RoadCnossos_2020.json", title: "NoiseModelling: coefficient table (2020 version)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: medium
+
+- id: noise-source-tram
+  type: noise_source
+  name: { cs: "Hluk tramvaje při průjezdu", en: "Tram pass-by noise" }
+  pass_by_lamax_db_at_7_5m_50kmh: { value: 80, estimate: true, reason: "No Prague 15T or 14T measurement found. A German guideline limit of 79 dB at 60 km/h and 7.5 m (source 0) sets the order of magnitude." }
+  sound_power_level_dba_50kmh: { value: 103, estimate: true, reason: "Back-calculated from the pass-by estimate with point-source spreading over hard ground." }
+  sources:
+    - { url: "https://www.polisnetwork.eu/wp-content/uploads/2019/06/silence_handbook_local-noise-action-plans-2.pdf", title: "SILENCE handbook for local noise action plans (read via search excerpt)", accessed: 2026-12-24 }
+  verified: 2026-12-24
+  confidence: low
+  estimate: true

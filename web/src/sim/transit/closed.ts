@@ -58,6 +58,11 @@ export class TransitClosed {
     this.ended = new Uint8Array(keys);
   }
 
+  /** Distance along shape s from which nothing runs because of a closure (Infinity: none; sim/mood/). */
+  cutFrom(s: number): number {
+    return this.cut0[s]!;
+  }
+
   /** Remaps the shapes on a change of the closures; only closures not seen before are compared with them. */
   sync(w: SimWorld): void {
     if (w.closures.rev === this.rev) return;

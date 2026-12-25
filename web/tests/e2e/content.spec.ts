@@ -35,6 +35,11 @@ test.describe('content', () => {
     await panel.getByRole('button', { name: /economy/ }).click();
     await expect(panel.getByText('Population')).toBeVisible();
     await expect(panel.locator('.district-card .estimate').first()).toBeVisible();
+    // the happiness of its people, from the simulation: a value, three reasons, marked as an estimate
+    const mood = panel.getByRole('region', { name: 'Happiness in Praha 1' });
+    await expect(mood.getByRole('meter')).toBeVisible({ timeout: 90_000 });
+    await expect(mood.locator('.mood-reasons').first().getByRole('listitem')).toHaveCount(3);
+    await expect(mood.locator('.estimate')).toBeVisible();
   });
 
   test('zooming in close to a hidden curiosity finds it: notice, marker, collection, card', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Signal } from '@preact/signals';
 import { setSound, soundSettings } from '../audio/soundscape';
 import { Captions } from './SoundPanel';
@@ -79,6 +79,7 @@ export function App({ state, tier }: Props) {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
   useEffect(() => void app?.projects.then(setProjects), [app]);
+  const ask = useMemo(() => app && ((what: string) => app.agents.sim.query(what)), [app]);
   const latestFind = useDiscovery(app, content);
   // services lens: building groups come from the tiles' attribute files, loaded while the lens is on
   useEffect(() => {
@@ -231,6 +232,7 @@ export function App({ state, tier }: Props) {
             useClass={useClass}
             catalog={st.catalog}
             projects={projects}
+            ask={ask!}
             onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}
             onClose={() => {
               app.interaction.select(null);

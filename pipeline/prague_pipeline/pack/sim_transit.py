@@ -10,6 +10,7 @@ import shapely
 
 from ..context import Context
 from ..io import read_json, read_layer
+from . import new_trams
 from . import sim_heights as sh
 from . import sim_transit_shapes as ts
 from . import under as un
@@ -201,11 +202,39 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         for p, a, b in zip(profs["pattern"], profs["arr"], profs["dep"], strict=True)
     ]
     ymd = tuple(int(meta["days"][k].replace("-", "")) for k in ("weekday", "saturday", "sunday"))
+    short = [str(a) for a in routes["short"]]
+    tram = [int(m) == ts.TRAM for m in shapes_df["mode"]]
+    new = new_trams.build(
+        [str(n) for n in stops["name"]], short, shapes, patterns, profiles, lambda s: tram[s]
+    )
+    c["new_trams"] = new.info
+    today = len(shapes), len(patterns), len(profiles), len(trips)
+    shapes, patterns, profiles = shapes + new.shapes, patterns + new.patterns, profiles + new.profiles
+    trips.loc[trips["route"].isin(new.replaced), "days"] |= new_trams.ONLY_OLD
+    more = pd.DataFrame(new.trips, columns=["route", "profile", "start", "days"])
+    trips = pd.concat([trips, more], ignore_index=True).sort_values("start", kind="stable")
+    n_new = len(new.routes)
+    routes = pd.concat(
+        [
+            routes,
+            pd.DataFrame(
+                {
+                    "mode": [ts.TRAM] * n_new,
+                    "color": [int(routes.loc[routes["mode"] == ts.TRAM, "color"].iloc[0])] * n_new,
+                    "short": [r[0] for r in new.routes],
+                    "long": [r[1] for r in new.routes],
+                }
+            ),
+        ],
+        ignore_index=True,
+    )
+    stop_cm = np.vstack([stop_cm, np.rint(new.stop_xz * 100).astype(np.int32)])
+    under = np.r_[stops["underground"].to_numpy(dtype=bool), np.zeros(len(new.stop_names), dtype=bool)]
     blob = encode(
         routes["mode"].to_numpy(),
         routes["color"].to_numpy(),
         stop_cm,
-        stops["underground"].to_numpy(dtype=bool).astype(np.uint8),
+        under.astype(np.uint8),
         shapes,
         patterns,
         profiles,
@@ -216,16 +245,16 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         "version": 1,
         "days": list(ymd),
         "routes": [[str(a), str(b)] for a, b in zip(routes["short"], routes["long"], strict=True)],
-        "stops": [str(n) for n in stops["name"]],
+        "stops": [*(str(n) for n in stops["name"]), *new.stop_names],
     }
     names_bytes = (json.dumps(names, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     counts = {
         "routes": len(routes),
         "stops": len(stops),
-        "shapes": len(shapes),
-        "patterns": len(patterns),
-        "profiles": len(profiles),
-        "trips": len(trips),
+        "shapes": today[0],
+        "patterns": today[1],
+        "profiles": today[2],
+        "trips": today[3],
         "shape_vertices": int(sum(len(s[1]) for s in shapes)),
         "bytes_transit": len(blob),
         "bytes_transit_names": len(names_bytes),
@@ -247,3 +276,32 @@ def build(ctx: Context, hm: sh.HeightModel, road_gate) -> tuple[bytes, bytes, di
         },
     }
     return blob, names_bytes, counts
+
+
+def new_trams_report(ctx: Context) -> dict:
+    """new_trams on the tram shapes of 10_transit without heights: seconds instead of the whole 14_pack."""
+    d = ctx.paths.build("10_transit")
+    shapes_df = read_layer(d / "transit.gpkg", "shapes")
+    pats, profs = pd.read_csv(d / "patterns.csv"), pd.read_csv(d / "profiles.csv")
+    snapper = ts.ShapeSnapper(ctx)
+    tram = [int(m) == ts.TRAM for m in shapes_df["mode"]]
+    shapes, maps, scale = [], [], []
+    for g, is_tram in zip(shapes_df.geometry, tram, strict=True):
+        xy = np.asarray(g.coords)[:, :2]
+        xy, mp = snapper.process(ts.TRAM, xy) if is_tram else (xy, None)
+        p = np.column_stack(krovak_to_scene(xy[:, 0], xy[:, 1]))
+        scale.append(np.hypot(*np.diff(p, axis=0).T).sum() / np.hypot(*np.diff(xy, axis=0).T).sum())
+        maps.append(mp)
+        flat = np.zeros(len(p), dtype=np.uint8)
+        shapes.append((np.rint(p * 100).astype(np.int32), np.full(len(p), sh.DRAPE, np.uint16), flat))
+    patterns = []
+    for s, st, dist in zip(pats["shape"], pats["stops"], pats["dist_cm"], strict=True):
+        dm = _ints(dist).astype(float)
+        patterns.append((int(s), _ints(st), ts.remap(dm, maps[s]) * scale[s] if tram[s] else dm))
+    profiles = [
+        (int(p), _ints(a), _ints(b))
+        for p, a, b in zip(profs["pattern"], profs["arr"], profs["dep"], strict=True)
+    ]
+    names = [str(n) for n in read_layer(d / "transit.gpkg", "stops")["name"]]
+    short = [str(a) for a in pd.read_csv(d / "routes.csv", keep_default_na=False)["short"]]
+    return new_trams.build(names, short, shapes, patterns, profiles, lambda s: tram[s]).info

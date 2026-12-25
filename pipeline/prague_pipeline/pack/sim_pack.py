@@ -81,6 +81,7 @@ def write(
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge, edge_tunnel)
     tr, names, tcount = sim_transit.build(ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
+    pflows, pfcount = sim_flows.project_flows(ctx)
     peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls)
     logistics, lcount = sim_logistics.build()
     fire, fcount = sim_fire.build(ctx, area_polygon(ctx))
@@ -114,6 +115,7 @@ def write(
         "transit.bin.gz": tr,
         "transitNames.json": names,
         "macro_flows.bin.gz": macro,
+        "project_flows.json": pflows,
         "peds.bin.gz": peds,
         "logistics.json": logistics,
         "fire.bin.gz": fire,
@@ -134,6 +136,7 @@ def write(
     rep.counts["sim_network"] = ncount
     rep.counts["sim_transit"] = tcount
     rep.counts["sim_macro"] = mcount
+    rep.counts["project_flows"] = pfcount
     rep.counts["sim_peds"] = pcount
     rep.counts["sim_cycling"] = ycount
     rep.counts["sim_street_life"] = slcount
@@ -167,6 +170,7 @@ def write(
         "macro": "macro_flows.bin.gz",
         "peds": "peds.bin.gz",
         "logistics": "logistics.json",
+        "projectFlows": "project_flows.json",
         "fire": "fire.bin.gz",
         "flood": "flood.bin.gz",
         "cityEvents": "city_events.json",

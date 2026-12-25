@@ -33,6 +33,9 @@ export function dispersion(wind: number, fog: number, rain: number): number {
   return calm * blown * (1 + 0.4 * fog) * (1 - 0.15 * Math.min(1, rain / 2));
 }
 
+/** The hour's share in the noise of day, evening and night (Lden: 5 dB more in the evening, 10 dB at night). */
+const denWeight = (h: number): number => (h >= 22 || h < 6 ? 10 : h >= 18 ? 10 ** 0.5 : 1);
+
 /** −1 (July) … 1 (January). */
 const winter = (month: number): number => Math.cos(((month - 1) * Math.PI) / 6);
 
@@ -84,9 +87,9 @@ export class StreetField {
     }
   }
 
-  /** Starts on an hour (0–23), or the mean of the day (−2), unless it is done or under way. */
-  aim(hour: number): void {
-    if (hour === this.hour) return;
+  /** Starts on an hour (0–23), or the mean of the day (−2; noise as Lden), unless it is done or under way. */
+  aim(hour: number, again = false): void {
+    if (hour === this.hour && !again) return;
     this.hour = hour;
     this.edge = 0;
     for (const g of this.next) g.fill(0);
@@ -119,6 +122,14 @@ export class StreetField {
     return s / 24;
   }
 
+  /** Vehicles an hour that would make the same Lden all day long. */
+  private denFlow(e: number): number {
+    const { flow, n } = this.macro;
+    let s = 0;
+    for (let h = 0; h < 24; h++) s += (flow[h * n + 2 * e]! + flow[h * n + 2 * e + 1]!) * denWeight(h);
+    return s / 24;
+  }
+
   private road(e: number): void {
     const { net, macro, nx, nz, x0, z0 } = this;
     if (net.edgeFlags[e]! & EDGE_TUNNEL) return;
@@ -130,7 +141,10 @@ export class StreetField {
     const kmh = net.speed[e]! * 3.6;
     const nox = q * (NOX.car * (1 - heavy) + NOX.truck * heavy);
     const pm = q * (PM.car * (1 - heavy) + PM.truck * heavy);
-    const loud = q * (1 - heavy + TRUCK_CARS * heavy) * (Math.max(20, kmh) / 50) ** 1.5;
+    const loud =
+      (this.hour >= 0 ? q : this.denFlow(e)) *
+      (1 - heavy + TRUCK_CARS * heavy) *
+      (Math.max(20, kmh) / 50) ** 1.5;
     const [N, P, S] = this.next;
     const R = Math.ceil(REACH_M / CELL_M);
     for (let i = net.vertStart[e]!; i + 1 < net.vertStart[e + 1]!; i++) {

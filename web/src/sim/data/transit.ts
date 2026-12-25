@@ -15,6 +15,10 @@ export const MODE = { tram: 0, metro: 1, rail: 2, bus: 3, ferry: 4, funicular: 7
 export const SVF_DECK = 1;
 export const SVF_UNDER = 2;
 
+/** Bits of `tripDays` over the three days: runs only on a new track (M8), or only until it opens. */
+export const ONLY_NEW = 8;
+export const ONLY_OLD = 16;
+
 export interface TransitData {
   /** Service dates (yyyymmdd): weekday, Saturday, Sunday. */
   days: number[];

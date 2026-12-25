@@ -34,6 +34,7 @@ import { AviationLayer } from './aviation/layer';
 import { BirdsLayer } from './birds/layer';
 import { BoatsLayer } from './boats/layer';
 import { RailSignalsLayer } from './rail/signals';
+import { CityFlows } from './city-flows';
 import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
@@ -217,6 +218,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     const tell = (): void => agents.sim.post({ t: 'built', rings: p.outlines() });
     p.onDraw(tell);
     tell();
+    const done = (): void => agents.sim.post({ t: 'projects', done: p.finishedIds, ...p.places() });
+    p.onChange(done);
+    done();
   });
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
@@ -256,8 +260,18 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const g = index.globals as Record<string, string | undefined>;
   const dataUrl = (f: string | undefined) =>
     f ? new URL(catalog.base + f, document.baseURI).href : undefined;
-  const fieldLens = new FieldLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) });
-  const trafficLens = new TrafficLens({ network: dataUrl(g.network), macro: dataUrl(g.macro) }, groundAt);
+  const cityFlows = new CityFlows({
+    network: dataUrl(g.network),
+    macro: dataUrl(g.macro),
+    projectFlows: dataUrl(g.projectFlows),
+  });
+  void projects.then((p) => {
+    const tell = (): void => cityFlows.finished(p.finishedIds);
+    p.onChange(tell);
+    tell();
+  });
+  const fieldLens = new FieldLens(cityFlows);
+  const trafficLens = new TrafficLens(cityFlows, groundAt);
   scene.add(trafficLens.lines);
   const pathLens = new PathLens(
     { network: dataUrl(g.network), peds: dataUrl(g.peds), transit: dataUrl(g.transit) },

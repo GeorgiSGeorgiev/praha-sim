@@ -3,10 +3,8 @@
 // The two directions of a two-way road sit 2.5 m apart. Loaded on first use; heights come from the
 // drawn terrain (filled in as tiles arrive) or the deck height of bridge vertices.
 import * as THREE from 'three';
-import { fetchBinary } from '../data/decode';
-import { decodeMacro } from '../sim/data/macro';
-import { decodeNetwork, EDGE_ONEWAY, EDGE_TUNNEL, type NetworkData } from '../sim/data/network';
-import type { MacroFlows } from '../sim/traffic/demand';
+import { EDGE_ONEWAY, EDGE_TUNNEL, type NetworkData } from '../sim/data/network';
+import type { CityFlows } from './city-flows';
 
 /** Lane capacity (veh/h) by road class 1–9: the values of the pipeline's demand model (estimates). */
 const LANE_CAPACITY = [0, 1800, 1800, 800, 700, 600, 600, 450, 300, 300];
@@ -19,8 +17,7 @@ const LIFT_M = 1.2;
 export class TrafficLens {
   readonly lines: THREE.LineSegments;
   private net: NetworkData | null = null;
-  private macro: MacroFlows | null = null;
-  private loading: Promise<void> | null = null;
+  private rev = -1;
   /** Per line vertex: the scene x, z and the deck height (NaN = terrain). */
   private vx = new Float32Array(0);
   private vz = new Float32Array(0);
@@ -32,7 +29,7 @@ export class TrafficLens {
   private lastFill = 0;
 
   constructor(
-    private readonly urls: { network?: string; macro?: string },
+    private readonly flows: CityFlows,
     private readonly ground: (x: number, z: number) => number,
   ) {
     const mat = new THREE.LineBasicMaterial({ vertexColors: true, depthWrite: false });
@@ -50,26 +47,15 @@ export class TrafficLens {
       return;
     }
     if (!this.net) {
-      this.loading ??= this.load();
-      return;
+      void this.flows.load();
+      if (!this.flows.net) return;
+      this.net = this.flows.net;
+      this.build(this.net);
     }
     this.lines.visible = true;
     const h = Math.floor(hour) % 24;
-    if (h !== this.hour) this.colour(h);
+    if (h !== this.hour || this.rev !== this.flows.rev) this.colour(h);
     if (this.missing > 0 && now - this.lastFill > 1000) this.fillHeights(now);
-  }
-
-  private async load(): Promise<void> {
-    if (!this.urls.network) return;
-    try {
-      const net = decodeNetwork(await fetchBinary(this.urls.network));
-      const E = net.edgeFrom.length;
-      if (this.urls.macro) this.macro = decodeMacro(await fetchBinary(this.urls.macro), 2 * E);
-      this.build(net);
-      this.net = net;
-    } catch (err) {
-      console.warn('traffic lens data not loaded', err);
-    }
   }
 
   private build(net: NetworkData): void {
@@ -146,6 +132,8 @@ export class TrafficLens {
   private colour(h: number): void {
     const net = this.net!;
     this.hour = h;
+    this.rev = this.flows.rev;
+    const macro = this.flows.macro;
     const col = this.lines.geometry.getAttribute('color') as THREE.BufferAttribute;
     const a = col.array as Float32Array;
     const c = new THREE.Color();
@@ -155,11 +143,11 @@ export class TrafficLens {
     for (let k = 0; k < this.vLink.length; k++) {
       const l = this.vLink[k]!;
       const e = l >> 1;
-      if (!this.macro) c.copy(grey);
+      if (!macro) c.copy(grey);
       else {
         const lanes = Math.max(1, (l & 1 ? net.lanesBwd[e] : net.lanesFwd[e]) ?? 1);
         const cap = (LANE_CAPACITY[net.edgeCls[e]!] ?? 300) * lanes;
-        const vc = this.macro.flow[h * L + l]! / cap;
+        const vc = macro.flow[h * L + l]! / cap;
         let b = 0;
         while (b < TRAFFIC_BINS.length && vc >= TRAFFIC_BINS[b]!) b++;
         c.copy(pal[b]!);

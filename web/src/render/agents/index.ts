@@ -79,6 +79,8 @@ export class Agents {
         network: abs(g.network),
         transit: abs(g.transit),
         macro: abs(g.macro),
+        projectFlows: abs(g.projectFlows),
+        homes: abs(g.homes),
         peds: abs(g.peds),
         logistics: abs(g.logistics),
         fire: abs(g.fire),

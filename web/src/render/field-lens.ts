@@ -2,9 +2,8 @@
 // the houses (ground-look.ts, materials.ts read it while uLens is 2). Loaded on first use; worked out in
 // slices of a frame, and a new hour fades into the old one.
 import * as THREE from 'three';
-import { decodeNetwork, dispersion, StreetField } from '../core/air-noise';
-import { fetchBinary } from '../data/decode';
-import { decodeMacro } from '../sim/data/macro';
+import { dispersion, StreetField } from '../core/air-noise';
+import type { CityFlows } from './city-flows';
 
 /** The field's colours and where it lies: west edge, north edge, 1/width, 1/depth. */
 export const FIELD = {
@@ -40,7 +39,7 @@ export interface FieldReading {
 
 export class FieldLens {
   private field: StreetField | null = null;
-  private loading: Promise<void> | null = null;
+  private flowsRev = 0;
   private tex: THREE.DataTexture | null = null;
   private from = new Uint8Array(0);
   private to = new Uint8Array(0);
@@ -50,7 +49,7 @@ export class FieldLens {
   private month = 1;
   private spread = 1;
 
-  constructor(private readonly urls: { network?: string; macro?: string }) {
+  constructor(private readonly flows: CityFlows) {
     const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1);
     t.needsUpdate = true;
     FIELD.uField.value = t;
@@ -60,11 +59,15 @@ export class FieldLens {
     if (!kind) return;
     const f = this.field;
     if (!f) {
-      this.loading ??= this.load();
+      void this.flows.load();
+      this.open();
       return;
     }
     // (the hour under way is finished first: a slow machine would start anew for ever)
-    if (!f.busy) f.aim(Math.floor(now.hour) % 24);
+    if (!f.busy) {
+      f.aim(Math.floor(now.hour) % 24, this.flowsRev !== this.flows.rev);
+      this.flowsRev = this.flows.rev;
+    }
     const t0 = performance.now();
     const budget = Math.max(BUDGET_MS, dt * 1000 * SHARE);
     while (f.busy && performance.now() - t0 < budget) f.work(24);
@@ -88,28 +91,23 @@ export class FieldLens {
     this.tex!.needsUpdate = true;
   }
 
-  private async load(): Promise<void> {
-    if (!this.urls.network || !this.urls.macro) return;
-    try {
-      const net = decodeNetwork(await fetchBinary(this.urls.network));
-      const f = new StreetField(
-        net,
-        decodeMacro(await fetchBinary(this.urls.macro), 2 * net.edgeFrom.length),
-      );
-      const n = 4 * f.nx * f.nz;
-      this.from = new Uint8Array(n).fill(120);
-      this.to = new Uint8Array(n);
-      this.tex = new THREE.DataTexture(new Uint8Array(n).fill(120), f.nx, f.nz);
-      this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
-      this.tex.needsUpdate = true;
-      FIELD.uField.value?.dispose();
-      FIELD.uField.value = this.tex;
-      const cell = 25;
-      FIELD.uFieldBox.value.set(f.x0, f.z0, 1 / (f.nx * cell), 1 / (f.nz * cell));
-      this.field = f;
-    } catch (err) {
-      console.warn('air and noise data not loaded', err);
-    }
+  /** The field, once the streets are there. */
+  private open(): void {
+    const { net, macro } = this.flows;
+    if (!net || !macro) return;
+    const f = new StreetField(net, macro);
+    this.flowsRev = this.flows.rev;
+    const n = 4 * f.nx * f.nz;
+    this.from = new Uint8Array(n).fill(120);
+    this.to = new Uint8Array(n);
+    this.tex = new THREE.DataTexture(new Uint8Array(n).fill(120), f.nx, f.nz);
+    this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
+    this.tex.needsUpdate = true;
+    FIELD.uField.value?.dispose();
+    FIELD.uField.value = this.tex;
+    const cell = 25;
+    FIELD.uFieldBox.value.set(f.x0, f.z0, 1 / (f.nx * cell), 1 / (f.nz * cell));
+    this.field = f;
   }
 
   /** What it is like at (x, z) now, or null while the field is not there. */

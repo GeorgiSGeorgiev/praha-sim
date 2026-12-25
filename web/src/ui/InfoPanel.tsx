@@ -12,6 +12,7 @@ import type { Selection } from '../render/picking';
 import { eraName, yearText } from './EraInfo';
 import { BuildingData, fmt, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
+import { DistrictHappiness, HomeMood, type AskSim } from './HomeMood';
 import { Icon } from './icons';
 import { PlaceInfo } from './PlaceInfo';
 import type { ProjectStore } from '../projects/store';
@@ -24,6 +25,8 @@ interface Districts {
 }
 
 interface Props {
+  /** Asks the simulation (the happiness of the house and its district). */
+  ask?: AskSim;
   /** The curated places, loaded by the app: a place's card has its name from the first draw. */
   content: Content | null;
   selection: Selection;
@@ -64,7 +67,8 @@ function Fold({
   );
 }
 
-export function InfoPanel({ selection, content, useClass, catalog, onClose, onFire: fire, projects }: Props) {
+export function InfoPanel(props: Props) {
+  const { selection, content, useClass, catalog, onClose, onFire: fire, projects, ask } = props;
   const [rec, setRec] = useState<BuildingAttrs | null>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
@@ -204,6 +208,7 @@ export function InfoPanel({ selection, content, useClass, catalog, onClose, onFi
           ))}
         </ul>
       )}
+      {ask && isBuilding && !project && <HomeMood id={selection.id} ask={ask} />}
       {fold(
         'facts',
         'inspector.facts',
@@ -221,6 +226,7 @@ export function InfoPanel({ selection, content, useClass, catalog, onClose, onFi
           'inspector.economy',
           <>
             <p class="small">{districtName}</p>
+            {ask && districtName && <DistrictHappiness name={districtName} ask={ask} />}
             <DistrictCard econ={econ} city={cityEcon} />
           </>,
         )}

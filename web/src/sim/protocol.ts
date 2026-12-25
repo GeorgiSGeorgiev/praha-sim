@@ -83,6 +83,10 @@ export interface SimDataUrls {
   network?: string;
   transit?: string;
   macro?: string;
+  /** Homes and the weights of their happiness (content/homes.py, sim/mood/). */
+  homes?: string;
+  /** What each construction project changes in the traffic (pack/sim_flows.py). */
+  projectFlows?: string;
   peds?: string;
   logistics?: string;
   /** M6: buildings fires burn in and spread between (pack/sim_fire.py). */
@@ -207,6 +211,17 @@ export interface SimView {
   draw: number;
 }
 
+/** Where the construction projects lie, for the happiness of the houses around (sim/mood/). */
+export interface ProjectPlaces {
+  /** Outlines (x, z pairs) of the sites being built now, and of what is finished. */
+  sites: number[][];
+  finished: number[][];
+  /** Stations opened by finished projects (x, z pairs). */
+  stations: number[];
+  /** Outlines of new public parks of half a hectare or more. */
+  parks: number[][];
+}
+
 export type MainToSim =
   | { t: 'init'; v: number; seed: number; budget: SimBudget; data: SimDataUrls; time: number; speed: number }
   | { t: 'clock'; time: number; speed: number }
@@ -226,6 +241,8 @@ export type MainToSim =
   | { t: 'edits'; lines: LineEdit[] }
   /** Outlines (x, z pairs) of the new houses of construction projects: the walkways under them are shut. */
   | { t: 'built'; rings: number[][] }
+  /** M8: ids of the construction projects finished in the game (traffic and tram lines follow). */
+  | ({ t: 'projects'; done: string[] } & Partial<ProjectPlaces>)
   /** Tools and tests: close a band (x, z pairs, half-width m) to `modes` (sim/closures.ts CLOSE_*). */
   | { t: 'close'; line: number[]; hw: number; modes: number; reason: number }
   /** Tools and tests: lift closure `id`. */

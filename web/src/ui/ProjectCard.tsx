@@ -11,14 +11,22 @@ export function projectDates(p: Project): string {
 
 const num = (v: number, l: string): string => new Intl.NumberFormat(l === 'cs' ? 'cs-CZ' : 'en-GB').format(v);
 
+/** A signed percentage in the player's language. */
+function percent(v: number, l: string): string {
+  const f = { maximumFractionDigits: 1, signDisplay: 'exceptZero' } as const;
+  return `${new Intl.NumberFormat(l === 'cs' ? 'cs-CZ' : 'en-GB', f).format(v)} %`;
+}
+
 interface Props {
   p: Project;
   finished: boolean;
+  /** Change of the vehicle and lorry kilometres in the area when it is finished, % (project_flows.json). */
+  traffic?: [number, number];
   onSet: (finished: boolean) => void;
   onGo?: () => void;
 }
 
-export function ProjectCard({ p, finished, onSet, onGo }: Props) {
+export function ProjectCard({ p, finished, traffic, onSet, onGo }: Props) {
   const l = lang.value;
   const guess = p.buildings.some((b) => b.est) || p.lines.some((x) => x.est);
   return (
@@ -53,6 +61,18 @@ export function ProjectCard({ p, finished, onSet, onGo }: Props) {
             ))}
           </ul>
         </details>
+      )}
+      {(traffic || p.kind === 'metro' || p.kind === 'tram') && (
+        <p class="small">
+          <strong>{t('projects.inGame')}</strong>{' '}
+          {traffic &&
+            t('projects.traffic')
+              .replace('{cars}', percent(traffic[0], l))
+              .replace('{lorries}', percent(traffic[1], l))}{' '}
+          {p.kind === 'road' && t('projects.ringNote')}
+          {p.kind === 'metro' && t('projects.metroNote')}
+          {p.kind === 'tram' && t('projects.tramNote')} <Estimate why="projects.modelWhy" />
+        </p>
       )}
       <p class="actions">
         {p.status !== 'completed' && (

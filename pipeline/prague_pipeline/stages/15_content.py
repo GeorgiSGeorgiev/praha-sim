@@ -20,7 +20,7 @@ import shapely
 from .. import osm
 from ..areas import AREAS
 from ..boundaries import area_polygon
-from ..content import animals, greens, projects
+from ..content import animals, greens, homes, overview, projects
 from ..content import coords as cc
 from ..content.load import load_records, merged
 from ..content.osm_shapes import read_shapes
@@ -177,6 +177,10 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["animals.json"] = write_json(doc, out / "animals.json")
     doc, rep.counts["projects"] = projects.build(ctx, ground)
     rep.outputs["projects.json"] = write_json(doc, out / "projects.json")
+    doc, rep.counts["overview"] = overview.build(ctx)
+    town, rep.counts["homes"] = homes.build(ctx)
+    rep.outputs["homes.json"] = write_json(town, out / "homes.json")
+    rep.outputs["overview.json"] = write_json(doc, out / "overview.json")
     rep.counts |= {
         "records": len(recs),
         "in_area": int(in_area.sum()),

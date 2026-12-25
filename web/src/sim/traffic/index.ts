@@ -17,7 +17,8 @@ import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
 import { editNetwork, roadOnly } from '../data/edit-network';
 import type { SimSystem, SimWorld } from '../world';
-import { Demand } from './demand';
+import { Demand, type MacroFlows } from './demand';
+import { ProjectFlows, type ProjectFlowsFile } from './project-flows';
 import { buildLinks } from './links';
 import { Jams } from './jams';
 import { Trail } from './trail';
@@ -63,6 +64,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         // tests: a lorry with no permit (a truck-zone violation if it stands in a zone)
         if (cmd.violate) this.window.freight!.permit[this.veh.slot[i]!] = 0;
       }
+    } else if (cmd.t === 'projects') {
+      this.finished = cmd.done;
+      this.projectFlows?.apply(cmd.done);
     } else if (cmd.t === 'edits') {
       const prev = JSON.stringify(roadOnly(this.roadEdits));
       this.roadEdits = cmd.lines;
@@ -70,6 +74,20 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       if (this.base && JSON.stringify(roadOnly(cmd.lines)) !== prev) this.rebuild(w);
     }
   }
+
+  /** The published streets with their macro flows, finished projects laid over them (sim/mood/). */
+  get flows(): { net: NetworkData; macro: MacroFlows } | null {
+    const macro = this.demand?.macro;
+    return this.base && macro ? { net: this.base, macro } : null;
+  }
+
+  get fleet(): Vehicles | null {
+    return this.veh;
+  }
+
+  /** Construction projects finished in the game (M8) and what they change in the macro flows. */
+  private finished: string[] = [];
+  private projectFlows: ProjectFlows | null = null;
 
   /** The road edits changed: every car is removed and the network, junctions and signals are rebuilt. */
   private rebuild(w: SimWorld): void {
@@ -104,6 +122,15 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         this.demand!.macro = decodeMacro(await fetchBinary(w.data.macro), 2 * this.base.edgeFrom.length);
       } catch (err) {
         console.warn('macro flows not loaded (class profile used)', err);
+      }
+    }
+    const macro = this.demand?.macro;
+    if (w.data.projectFlows && macro) {
+      try {
+        this.projectFlows = new ProjectFlows(macro, await fetchJson<ProjectFlowsFile>(w.data.projectFlows));
+        this.projectFlows.apply(this.finished);
+      } catch (err) {
+        console.warn('project flows not loaded (finished projects change no traffic)', err);
       }
     }
     if (w.data.logistics) {

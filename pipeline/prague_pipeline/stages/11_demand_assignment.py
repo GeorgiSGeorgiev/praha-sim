@@ -12,6 +12,7 @@ model is in prague_pipeline/demand/; every constant there is an estimate (docs/s
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 import pandas as pd
@@ -24,7 +25,7 @@ from ..boundaries import layer as boundary_layer
 from ..context import Context, StageReport
 from ..demand import calibrate as cal
 from ..demand import constants as K
-from ..demand import heavy, model, network, zones
+from ..demand import heavy, model, network, projects, zones
 from ..demand.sections import Matcher
 from ..demand.tsk import CountNetwork, rows_of
 from ..era.build import load_curated
@@ -145,6 +146,12 @@ def run(ctx: Context) -> StageReport:
     sites_xy, barred = _heavy_inputs(ctx, net)
     hv = heavy.run(prep, final, matched, sites_xy, barred)
     ctx.log.info("[%s] heavy vehicles: %s", ctx.area.name, hv.info)
+    recs = [r for r in load_curated("constructions") if not r.get("left_out")]
+    to_xy = _transformer("EPSG:4326", "EPSG:5514").transform
+    changes, table = projects.run(prep, trips, final, hv, recs, to_xy, sites_xy, barred)
+    if os.environ.get("PP_CHECK_FLOWS"):
+        changes.info["sum_against_full"] = projects.check(prep, trips, changes, table)
+    ctx.log.info("[%s] projects: %s", ctx.area.name, changes.info)
     daily = final.daily
     total = daily.sum(axis=0)
     by_kind = dict(zip(K.GROUPS, daily, strict=True))
@@ -174,6 +181,16 @@ def run(ctx: Context) -> StageReport:
     )
     rep = StageReport()
     rep.outputs["links.csv"] = write_csv(links, out / "links.csv")
+    p, link = np.nonzero(np.maximum(np.abs(changes.cars), np.abs(changes.heavy) * 5) >= projects.MIN_CHANGE)
+    flows = pd.DataFrame(
+        {
+            "project": np.array(changes.ids, dtype=object)[p],
+            "link": link,
+            "vehicles": changes.cars[p, link].round().astype(int),
+            "lorries": changes.heavy[p, link].round().astype(int),
+        }
+    )
+    rep.outputs["project_flows.csv"] = write_csv(flows, out / "project_flows.csv")
     zdf = pd.DataFrame(
         {
             "zone": np.arange(z.n),
@@ -229,6 +246,7 @@ def run(ctx: Context) -> StageReport:
         "max_daily_flow": round(float(total.max())),
         "heavy_trips_per_day": hv.info["trips_per_day"],
         "heavy_share_within_25pct": hv.info["share_within_25pct"],
+        "projects": changes.info,
     }
     return rep
 

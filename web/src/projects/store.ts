@@ -3,6 +3,7 @@
 import type { WorldEdits } from '../edits/model';
 import type { EditStore } from '../edits/store';
 import { houseTile } from '../edits/houses';
+import type { ProjectPlaces } from '../sim/protocol';
 import { bundleOf, bundleTiles, withBundles, type Stage } from './bundle';
 import type { Project, ProjectFile } from './types';
 
@@ -98,6 +99,20 @@ export class ProjectStore {
     });
   }
 
+  /** Where building goes on, what is finished and the stations it opened (sim/mood/). */
+  places(): ProjectPlaces {
+    const out: ProjectPlaces = { sites: [], finished: [], stations: [], parks: [] };
+    for (const p of this.list) {
+      const done = this.done.has(p.id) || p.status === 'completed';
+      if (done && p.kind === 'metro')
+        for (const l of p.lines) for (const [, x, z] of l.stops) out.stations.push(x, z);
+      if (p.area !== 'pilot') continue;
+      if (!done && this.baseStage(p.id) === 'building') out.sites.push(...p.site!.lots.map(closed));
+      if (done) out.finished.push(...p.buildings.map((b) => closed(b.ring)), ...p.lines.map((l) => l.path));
+    }
+    return out;
+  }
+
   /** [tx, tz, id] of every new house of a project. */
   houseTiles(id: string): [number, number, number][] {
     const own = (this.byId(id)?.buildings ?? []).filter((h) => h.h > 0);
@@ -125,6 +140,8 @@ export class ProjectStore {
     return true;
   }
 }
+
+const closed = (ring: number[]): number[] => [...ring, ring[0]!, ring[1]!];
 
 function saved(): string[] {
   try {

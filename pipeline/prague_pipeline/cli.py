@@ -120,6 +120,13 @@ def _cmd_net_audit(args: argparse.Namespace) -> int:
     return run(_ctx(args), args.top)
 
 
+def _cmd_new_trams(args: argparse.Namespace) -> int:
+    from .pack.sim_transit import new_trams_report
+
+    print(json.dumps(new_trams_report(_ctx(args)), ensure_ascii=False, indent=1))
+    return 0
+
+
 def _cmd_boats(args: argparse.Namespace) -> int:
     from .pack.boats import report
 
@@ -168,7 +175,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         idx_path = WEB_DATA / "index.json"
         idx = json.loads(idx_path.read_text(encoding="utf-8"))
         idx["globals"]["content"] = content.name
-        for extra in ("greens", "animals", "projects"):
+        for extra in ("greens", "animals", "projects", "overview", "homes"):
             src_file = content.with_name(f"{extra}.json")
             if src_file.exists():
                 shutil.copy2(src_file, WEB_DATA / src_file.name)
@@ -333,6 +340,10 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--area", choices=areas, default="pilot")
     an.add_argument("--out", type=Path, help="write animals.json here")
     an.set_defaults(func=_cmd_animals)
+    nt = sub.add_parser("new-trams", help="the lines planned on a tram track still being built")
+    nt.add_argument("--area", default="pilot")
+    nt.set_defaults(func=_cmd_new_trams)
+
     bo = sub.add_parser("boats", help="the boats' ways on the river, their berths, locks and weirs")
     bo.add_argument("--area", choices=areas, default="pilot")
     bo.add_argument("--out", type=Path, help="write boats.json here")

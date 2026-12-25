@@ -75,6 +75,7 @@ test('transit vehicles are where the PID timetable puts them', async () => {
   for (let t = 0; t < d.tripStart.length; t++) {
     for (let o = 0; o < 2; o++) {
       if (!(d.tripDays[t]! & (o ? q.maskYesterday : q.maskToday))) continue;
+      if (d.tripDays[t]! & 8) continue; // runs once a track being built is finished (M8)
       const f = d.tripProfile[t]!;
       const k0 = d.profStart[f]!;
       const last = d.profStart[f + 1]! - 1;

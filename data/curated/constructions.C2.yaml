@@ -307,6 +307,177 @@
         - [50.0796580, 14.4311718]
         - [50.0796059, 14.4313991]
       path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Vinohradská za muzeem, jižní kolej", en: "Vinohradská past the museum, south track" }
+      path:
+        - [50.0795779, 14.4313820]
+        - [50.0795666, 14.4314202]
+        - [50.0795357, 14.4315251]
+        - [50.0794823, 14.4317147]
+        - [50.0793303, 14.4322762]
+        - [50.0793069, 14.4323628]
+        - [50.0792956, 14.4324056]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Vinohradská za muzeem, severní kolej", en: "Vinohradská past the museum, north track" }
+      path:
+        - [50.0796059, 14.4313991]
+        - [50.0795929, 14.4314458]
+        - [50.0795810, 14.4314884]
+        - [50.0795653, 14.4315443]
+        - [50.0795176, 14.4317151]
+        - [50.0793372, 14.4323818]
+        - [50.0793151, 14.4324620]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Odbočka do Vinohradské z náměstí", en: "Branch to Vinohradská from the square" }
+      path:
+        - [50.0792956, 14.4324056]
+        - [50.0792229, 14.4326706]
+        - [50.0791995, 14.4327557]
+        - [50.0791536, 14.4329231]
+        - [50.0791158, 14.4330611]
+        - [50.0790272, 14.4333825]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Odbočka do Škrétovy z náměstí", en: "Branch to Škrétova from the square" }
+      path:
+        - [50.0792956, 14.4324056]
+        - [50.0792850, 14.4324404]
+        - [50.0792703, 14.4324856]
+        - [50.0792508, 14.4325379]
+        - [50.0792287, 14.4325798]
+        - [50.0792027, 14.4326165]
+        - [50.0791796, 14.4326405]
+        - [50.0791582, 14.4326574]
+        - [50.0791317, 14.4326729]
+        - [50.0791082, 14.4326820]
+        - [50.0790797, 14.4326875]
+        - [50.0790516, 14.4326875]
+        - [50.0790253, 14.4326824]
+        - [50.0790013, 14.4326734]
+        - [50.0789732, 14.4326570]
+        - [50.0789429, 14.4326308]
+        - [50.0789160, 14.4325986]
+        - [50.0788703, 14.4325265]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Odbočka z Vinohradské na náměstí", en: "Branch from Vinohradská to the square" }
+      path:
+        - [50.0790692, 14.4333577]
+        - [50.0791098, 14.4332098]
+        - [50.0791810, 14.4329506]
+        - [50.0792260, 14.4327866]
+        - [50.0792489, 14.4327030]
+        - [50.0793151, 14.4324620]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Odbočka ze Škrétovy na náměstí", en: "Branch from Škrétova to the square" }
+      path:
+        - [50.0788612, 14.4325976]
+        - [50.0788793, 14.4326284]
+        - [50.0789040, 14.4326650]
+        - [50.0789254, 14.4326894]
+        - [50.0789521, 14.4327141]
+        - [50.0789793, 14.4327325]
+        - [50.0790080, 14.4327459]
+        - [50.0790338, 14.4327531]
+        - [50.0790563, 14.4327562]
+        - [50.0790797, 14.4327560]
+        - [50.0791045, 14.4327516]
+        - [50.0791272, 14.4327446]
+        - [50.0791521, 14.4327329]
+        - [50.0791842, 14.4327109]
+        - [50.0792084, 14.4326874]
+        - [50.0792303, 14.4326611]
+        - [50.0792529, 14.4326271]
+        - [50.0792745, 14.4325847]
+        - [50.0792975, 14.4325201]
+        - [50.0793151, 14.4324620]
+      path_from: { source: 3 }
+    # curves where the planned lines join today's track (uv run pp.py new-trams)
+    - kind: track
+      name: { cs: "Oblouk z Jindřišské na náměstí", en: "Curve from Jindřišská into the square" }
+      path:
+        - [50.0824233, 14.4261297]
+        - [50.0823468, 14.4260823]
+        - [50.0822698, 14.4260988]
+        - [50.0821939, 14.4261605]
+        - [50.0821211, 14.4262486]
+      path_from: { estimate: true }
+    - kind: track
+      name: { cs: "Oblouk z Vodičkovy na náměstí", en: "Curve from Vodičkova into the square" }
+      path:
+        - [50.0821635, 14.4259054]
+        - [50.0821979, 14.4259793]
+        - [50.0821957, 14.4260722]
+        - [50.0821669, 14.4261674]
+        - [50.0821211, 14.4262486]
+      path_from: { estimate: true }
+    - kind: track
+      name: { cs: "Oblouk z náměstí do Jindřišské", en: "Curve from the square into Jindřišská" }
+      path:
+        - [50.0823484, 14.4263360]
+        - [50.0824144, 14.4263037]
+        - [50.0824769, 14.4262997]
+        - [50.0825363, 14.4263262]
+        - [50.0825932, 14.4263852]
+      path_from: { estimate: true }
+    - kind: track
+      name: { cs: "Oblouk z náměstí do Vodičkovy", en: "Curve from the square into Vodičkova" }
+      path:
+        - [50.0823551, 14.4263315]
+        - [50.0823919, 14.4262842]
+        - [50.0824109, 14.4262150]
+        - [50.0824091, 14.4261422]
+        - [50.0823832, 14.4260841]
+      path_from: { estimate: true }
+  # ROPID's plan for the opening, stop by stop, with the names of today's stops ("Muzeum" in Škrétova becomes
+  # "Škrétova"). A run names one stop past the track it turns onto, to say which way today's track goes.
+  services:
+    source: 6
+    tracks:
+      # which of `lines` a tram runs over, in its order
+      to_italska: [0, 2, 4, 6]
+      to_skretova: [0, 2, 4, 7]
+      from_italska: [8, 5, 3, 1]
+      from_skretova: [9, 5, 3, 1]
+    # days: 1 weekday, 2 Saturday, 4 Sunday; hours of the periods are estimates, the minutes are published
+    periods:
+      - { days: 1, from: 4.75, to: 6, every: 20 }
+      - { days: 1, from: 6, to: 9, every: 8 }
+      - { days: 1, from: 9, to: 14, every: 10 }
+      - { days: 1, from: 14, to: 19, every: 8 }
+      - { days: 1, from: 19, to: 24, every: 20 }
+      - { days: 6, from: 5, to: 8, every: 20 }
+      - { days: 6, from: 8, to: 19, every: 15 }
+      - { days: 6, from: 19, to: 24, every: 20 }
+    replaces: ["6", "13", "14"]
+    lines:
+      - line: "6"
+        ways:
+          - - [Nádraží Holešovice, Výstaviště, Veletržní palác, Strossmayerovo náměstí, Nábřeží Kapitána Jaroše, Dlouhá třída, Náměstí Republiky, Masarykovo nádraží, Jindřišská, Václavské náměstí]
+            - { track: to_skretova }
+            - [Italská, Muzeum, I. P. Pavlova, Bruselská, Pod Karlovem, Nuselské schody, Náměstí Bratří Synků, Horky]
+          - - [Horky, Náměstí Bratří Synků, Nuselské schody, Pod Karlovem, Bruselská, I. P. Pavlova, Muzeum, Italská]
+            - { track: from_skretova }
+            - [Václavské náměstí, Jindřišská, Masarykovo nádraží, Náměstí Republiky, Dlouhá třída, Strossmayerovo náměstí, Veletržní palác, Výstaviště, Nádraží Holešovice]
+      - line: "14"
+        ways:
+          - - [Olšanské hřbitovy, Flora, Radhošťská, Jiřího z Poděbrad, Vinohradská tržnice, Italská, Muzeum]
+            - { track: from_italska }
+            - [Jindřišská, Václavské náměstí, Vodičkova, Lazarská, Národní třída, Národní divadlo, Újezd, Švandovo divadlo, Arbesovo náměstí, Anděl, Na Knížecí, Křížová]
+          - - [Křížová, Anděl, Arbesovo náměstí, Švandovo divadlo, Újezd, Národní divadlo, Národní třída, Lazarská, Vodičkova, Václavské náměstí, Jindřišská]
+            - { track: to_italska }
+            - [Muzeum, Italská, Vinohradská tržnice, Jiřího z Poděbrad, Radhošťská, Flora, Olšanské hřbitovy]
+      - line: "29"
+        ways:
+          - - [Hradčanská, Sparta, Letenské náměstí, Kamenická, Strossmayerovo náměstí, Nábřeží Kapitána Jaroše, Dlouhá třída, Náměstí Republiky, Masarykovo nádraží, Jindřišská, Václavské náměstí]
+            - { track: to_skretova }
+            - [Italská, Muzeum, I. P. Pavlova, Náměstí Míru, Jana Masaryka, Krymská, Ruská, Vršovické náměstí]
+          - - [Vršovické náměstí, Ruská, Krymská, Jana Masaryka, Náměstí Míru, I. P. Pavlova, Muzeum, Italská]
+            - { track: from_skretova }
+            - [Václavské náměstí, Jindřišská, Masarykovo nádraží, Náměstí Republiky, Dlouhá třída, Strossmayerovo náměstí, Kamenická, Letenské náměstí, Korunovační, Sparta, Hradčanská]
   effects:
     happiness_radius_m: { value: 500, estimate: true }
     happiness_delta: { value: 3, estimate: true }
@@ -321,9 +492,10 @@
     - { url: "https://www.dpp.cz/spolecnost/pro-media/tiskove-zpravy/detail/278_2675-zacina-stavba-nove-tramvajove-trate-vaclavske-namesti-a-revitalizace-horni-poloviny-namesti", title: "DPP: construction starts 29 June 2024", accessed: 2026-12-25 }
     - { url: "https://www.dpp.cz/spolecnost/nove-stavby/tramvajove-trate-a-vozovny/tramvajova-trat-na-vaclavskem-namesti/aktuality/detail/1316_3517-foto-listopad-ve-znameni-novych-povrchu-vysadby-a-osvetleni", title: "DPP news, November 2026: opening planned June 2027", accessed: 2026-12-25 }
     - { url: "https://pid.cz/sest-novych-tramvajovych-trati-pro-150-tisic-cestujicich-denne-jak-to-pojede/", title: "PID: planned lines (2025-11-10)", accessed: 2026-12-25 }
-    - { url: "https://www.openstreetmap.org/way/1308591219", title: "OpenStreetMap: tram ways 1308591219, 1424070551, 1424070550, 1308591221", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1308591219", title: "OpenStreetMap: tram ways 1308591219, 1424070551, 1424070550, 1308591221, 778249757, 778249758, 1396310722 to 1396310725", accessed: 2026-12-25 }
     - { url: "https://www.dpp.cz/spolecnost/o-spolecnosti/profil-spolecnosti/fondy-eu/projekty-spolufinancovane-z-opd3/tt-vaclavske-namesti-a-muzeum-praha", title: "DPP: EU-funded project data", accessed: 2026-12-25 }
     - { url: "https://praha.camp/en/prague-tomorrow/project/vinohradska-wenceslas-square-tram-line", title: "CAMP: stop positions", accessed: 2026-12-25 }
+    - { url: "https://pid.cz/wp-content/uploads/system/TT2026-28/tt-vaclavske-namesti.pdf", title: "PID: the new track, its lines and intervals (booklet, 2025)", accessed: 2026-12-25 }
   verified: 2026-12-25
   confidence: medium
   note: "Track paths follow OSM, resampled to about 30 m. Stop positions are estimates from CAMP's description (one mid-square near Můstek, one by the St Wenceslas statue). Older sources give lines 6, 13 and 21 and a shorter 550 m for the square alone."

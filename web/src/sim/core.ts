@@ -65,6 +65,10 @@ export class SimCore {
     const w = this.world;
     if (!w) return [];
     if (msg.t === 'query') {
+      if (msg.what.startsWith('mood:')) {
+        const mood = this.systems.find((s) => s.name === 'mood') as { ask?: (what: string) => unknown };
+        return [{ t: 'query', id: msg.id, result: mood?.ask?.(msg.what) ?? null }];
+      }
       if (msg.what === 'window') return [{ t: 'query', id: msg.id, result: w.window.debug() }];
       if (msg.what === 'signals') {
         const tr = this.systems.find((s) => s.name === 'traffic') as

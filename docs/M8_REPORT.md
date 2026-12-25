@@ -174,3 +174,31 @@ Pushed together: the site, the time-lapse and the finished houses share their co
   28.6 → 28.7 ms, Old Town without a site 42.0 → 41.8 ms. The limit of 1 ms is just kept. Simulation step unchanged (2.3 ms).
 - **Not solved:** a fire cannot be started in a new house (the simulation has no such body), and cars do not see the building sites
   (none stands on a street).
+
+## Part 5: new traffic, the ring and metro D
+
+- **What each project changes** is worked out by the traffic model beforehand (`demand/projects.py`) and laid over today's flows when the
+  project is finished. New car trips a day: Smíchov City 7,149, Rohan City 1,570, Philharmonic 1,494, SO-HO 480, Na Plzeňce 403, MUSE7 368.
+  Adding up all projects differs from one full calculation by 1 % on average; 99.8 % of the main-road length is within the 10 % the plan allows.
+- **D0 ring:** lorry kilometres in the area fall by 33 %, all traffic grows by 0.3 % (the published 2,600 and 2,700 more cars a day on the
+  highway and in the Strahov tunnel). Deliveries stay. **Miss:** on Strakonická lorries fall by 39 %, the source says 43 %; more
+  would have to take lorries that deliver in the area.
+- **Trams on Wenceslas Square** run once the track is finished: lines 6, 14 and 29 by the plan PID published, stop by stop, 921 trips
+  in the timetable. **Not modelled:** the changes of lines 2, 4, 11, 21, 24 and night line 90. Line 14 ends at Na Knížecí.
+- **Metro D** changes no car traffic: no source says how many trips it replaces. Homes near its stations get a better public transport value.
+- **Not solved:** speeds on streets with changed flows stay as they are.
+- The traffic, noise and air views now follow the finished projects too.
+
+## Part 6: happiness
+
+- 9,210 houses with 185,842 people have a value from 0 to 100, now between 49 and 69, mean 57 (Praha 3: 55, Praha 8: 60). 13 causes, each with
+  its source; every weight is an estimate. The card shows the three strongest reasons, the rest on request.
+- **Test:** `tests/unit/sim/mood.test.ts`, on every push: queue, people pushed aside by a car, noise and air, tram line cut, tram line lost, flood, fire,
+  building site, finished project, new park. Each alone moves the value the right way, moves no other cause, and goes back. `mood-pilot.test.ts` does
+  it on the real data.
+- **Cost:** 0.06 to 0.10 ms per simulation step (limit 0.3). Download: 0.13 MB.
+- **Rest of bug 3 done:** people who step aside for a car on the pavement count as part of the jam at the houses there.
+- **Weak spots:** the noise is that of the street front for the whole house. Ways to school and doctor are straight lines times 1.3. The way to work is one city-wide guess
+  stretched by the jams around the house. "Rising prices" weighs nothing, because prices do not change in the game. No project brings a new park
+  with a published outline, so that cause is only tested.
+- New houses of finished projects have no value of their own.

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
 import type { ProjectStore } from '../projects/store';
 import type { Project } from '../projects/types';
+import type { ProjectFlowsFile } from '../sim/traffic/project-flows';
+import { OverviewMap } from './OverviewMap';
 import { ProjectCard } from './ProjectCard';
 import type { ShellCtx } from './tools';
 
@@ -14,9 +16,14 @@ export function ProjectsPanel({ ctx }: { ctx: ShellCtx }) {
   const [store, setStore] = useState<ProjectStore | null>(null);
   const [, redraw] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
+  const [flows, setFlows] = useState<ProjectFlowsFile | null>(null);
   useEffect(() => {
     let live = true;
     void app.projects.then((s) => live && setStore(s));
+    void ctx.catalog
+      .global<ProjectFlowsFile>('projectFlows')
+      .then((f) => live && setFlows(f))
+      .catch(() => null);
     return () => {
       live = false;
     };
@@ -32,6 +39,7 @@ export function ProjectsPanel({ ctx }: { ctx: ShellCtx }) {
   return (
     <div class="collection projects">
       <p class="small">{t('projects.help')}</p>
+      <OverviewMap catalog={ctx.catalog} store={store} open={open} onOpen={(p) => setOpen(p.id)} />
       <ul class="collection-list">
         {store.list.map((p) => {
           const done = store.finished(p.id);
@@ -53,6 +61,7 @@ export function ProjectsPanel({ ctx }: { ctx: ShellCtx }) {
                 <ProjectCard
                   p={p}
                   finished={done}
+                  traffic={flows?.projects[p.id]?.percent}
                   onSet={(on) => set(p, on)}
                   onGo={p.area === 'pilot' ? () => go(p) : undefined}
                 />

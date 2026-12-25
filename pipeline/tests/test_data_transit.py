@@ -223,15 +223,15 @@ def test_transit_file_decodes_and_matches_the_intermediates(area):
     t = _tables(area)
     meta = json.loads((_tr(area) / "transit_meta.json").read_text(encoding="utf-8"))
     m = s[0][0].tolist()
-    assert m[:7] == [
-        1,
-        len(t["routes"]),
-        len(t["stops"]),
-        len(t["shapes"]),
-        len(t["patterns"]),
-        len(t["profiles"]),
-        len(t["trips"]),
-    ]
+    # the planned tram lines (pack/new_trams.py) are numbered on from today's: day bit 8 marks their trips
+    planned = (s[6][3] & 8) > 0
+    today = [1] + [len(t[k]) for k in ("routes", "stops", "shapes", "patterns", "profiles", "trips")]
+    assert m[6] - int(planned.sum()) == today[6]
+    assert all(now >= was for now, was in zip(m[:6], today, strict=False))
+    assert m[:6] == today[:6] or planned.any()
+    # today's trips keep their profiles, the planned ones bring their own
+    assert s[6][1][~planned].max() < today[5] and (not planned.any() or s[6][1][planned].min() >= today[5])
+    assert planned.any() == (area == "pilot")
     assert m[7:] == [int(meta["days"][k].replace("-", "")) for k in ("weekday", "saturday", "sunday")]
     names = json.loads((out / "transitNames.json").read_text(encoding="utf-8"))
     assert names["days"] == m[7:] and len(names["routes"]) == m[1] and len(names["stops"]) == m[2]

@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
 
 from ..context import Context
 from ..demand import constants as K
 from ..demand.profile import hourly
+from ..era.build import load_curated
 from ..io import read_layer
 from .binfmt import KIND_MACRO, encode_container, gzip_bytes
 
@@ -63,3 +66,34 @@ def build(ctx: Context) -> tuple[bytes, dict]:
         else 0,
     }
     return blob, counts
+
+
+def project_flows(ctx: Context) -> tuple[bytes, dict]:
+    """project_flows.json: per construction project the change of the daily vehicles and lorries on links."""
+    d = pd.read_csv(ctx.paths.build("11_demand_assignment") / "project_flows.csv")
+    out = {
+        str(k): {
+            "link": np.diff(g["link"].to_numpy(), prepend=0).tolist(),
+            "vehicles": g["vehicles"].tolist(),
+            "lorries": g["lorries"].tolist(),
+        }
+        for k, g in d.sort_values("link").groupby("project", sort=True)
+    }
+    # what that means over the whole area, for the project's card
+    links = pd.read_csv(ctx.paths.build("11_demand_assignment") / "links.csv")
+    roads = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")
+    km = np.repeat(roads.geometry.length.to_numpy(), 2) / 1000
+    cars_km = float(links["daily_flow"].to_numpy() @ km)
+    lorry_km = float(links["daily_heavy"].to_numpy() @ km)
+    for k, g in d.groupby("project"):
+        length = km[g["link"].to_numpy()]
+        out[str(k)]["percent"] = [
+            round(100 * float(g["vehicles"].to_numpy() @ length) / cars_km, 2),
+            round(100 * float(g["lorries"].to_numpy() @ length) / lorry_km, 2),
+        ]
+    # the project whose planned tram lines transit.bin carries (new_trams.py)
+    trams = next((r["id"] for r in load_curated("constructions") if r.get("services")), None)
+    blob = json.dumps({"version": 1, "projects": out, "trams": trams}, separators=(",", ":")).encode()
+    return blob, {k: len(v["link"]) for k, v in out.items()} | {"bytes": len(blob)} | {
+        f"{k} percent of vehicle and lorry km": v["percent"] for k, v in out.items()
+    }

@@ -44,7 +44,14 @@ export async function pilotSim(
     v: PROTOCOL_VERSION,
     seed: 1,
     budget,
-    data: { network: url('network'), transit: url('transit'), macro: url('macro'), peds: url('peds') },
+    data: {
+      network: url('network'),
+      transit: url('transit'),
+      macro: url('macro'),
+      peds: url('peds'),
+      projectFlows: url('projectFlows'),
+      homes: url('homes'),
+    },
     time,
     speed: 1,
   });

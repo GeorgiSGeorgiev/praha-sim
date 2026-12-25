@@ -39,6 +39,9 @@ export interface DataIndex {
     streetLife?: string;
     greens?: string;
     projects?: string;
+    overview?: string;
+    homes?: string;
+    projectFlows?: string;
     animals?: string;
     fairs?: string;
     solids?: string;

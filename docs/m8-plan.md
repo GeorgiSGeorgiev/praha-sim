@@ -63,8 +63,8 @@ One part = one push: lint, tests, CI green without a retry, live, then the next.
 | 2 `[x]` | **Project switch:** one project = one bundle of changes (houses, streets, tracks, model), on and off | finish and undo gives back exactly the city before; nothing pops |
 | 3 `[x]` | **Construction sites** as they stand today | no fence on a lane, track or footpath that is open; no floating part |
 | 4 `[x]` | **Finished states** and the time-lapse for the projects in the area | the landmark checks (holes, loose parts, fronts in walls) pass for every new model |
-| 5 | **New traffic:** flows for each project, D0 ring and Metro D on the overview map | with the ring, lorries passing through fall as the sources say; deliveries stay |
-| 6 | **Happiness** of houses and districts, with reasons | each cause alone moves the value the right way: jam, noise, bad air, lost tram, new park, finished site |
+| 5 `[x]` | **New traffic:** flows for each project, D0 ring and Metro D on the overview map | with the ring, lorries passing through fall as the sources say; deliveries stay |
+| 6 `[x]` | **Happiness** of houses and districts, with reasons | each cause alone moves the value the right way: jam, noise, bad air, lost tram, new park, finished site |
 | 7 | **Map views** | legend, source and "estimate" mark on each; colours safe for colour-blind people |
 | 8 | **Click a person** | the same person always gives the same profile; the journey told is the one the person walks |
 | 9 | **City feed** | no post without its cause in the simulation; no repeats within a game day; can be switched off |
@@ -154,6 +154,10 @@ In real time and at 1× the shadows of the buildings move on in small steps as t
 - **Happiness:** from 0 to 100 per house. Fixed parts (walk to school, doctor, park, stop; flood risk; rent) are worked out by the pipeline.
   Moving parts (jams, noise, air, cancelled trams, events, building noise) are updated a little per step in the simulation. Every weight is an
   estimate and lives in one file. The panel always shows the three strongest reasons.
+  As built: jams are the rush-hour delay of the published speeds around the house plus the queues seen now (vehicles standing over 100 s, and
+  people made to step aside for a car on the pavement). Flood counts fully with water at the house and by a part inside the hundred-year
+  flood. "Rising prices" is in the facts but weighs nothing: prices do not change in the game. No project brings a new park with a
+  published outline; the cause is built and tested, and waits for one.
 - **Rent** is known per district only, so the view shows districts, never single houses.
 - **People:** first name only, never a surname, so no profile can match a real person. Ages and households follow the census.
 - **Feed:** our own sentences in English and Czech, with made-up names. No real people, parties or complaints about named companies.

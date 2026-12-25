@@ -102,3 +102,9 @@ def wgs84_to_scene(lon: float, lat: float) -> tuple[float, float]:
     the project's datum shift (crs.py), so this is the same as going through EPSG:5514."""
     x, north = _tm(False).transform(lon, lat)
     return float(x), float(-north)
+
+
+def scene_to_wgs84(x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(lon, lat) of scene points."""
+    lon, lat = _tm(True).transform(np.asarray(x, dtype=float), -np.asarray(z, dtype=float))
+    return np.asarray(lon), np.asarray(lat)

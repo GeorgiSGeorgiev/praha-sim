@@ -608,3 +608,155 @@ button.link {
   display: flex;
   gap: 8px;
 }
+
+.overview-map {
+  margin: 0 0 8px;
+}
+
+.overview-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.overview-map path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.overview-map .om-land {
+  fill: #2c332f;
+  stroke: #56605a;
+}
+
+.overview-map .om-area {
+  fill: rgba(228, 179, 74, 0.16);
+  stroke: #e4b34a;
+}
+
+.om-river {
+  stroke: #3f7fae;
+}
+
+.om-road {
+  stroke: #9aa19c;
+}
+
+.om-metro {
+  stroke: #6d7670;
+}
+
+.om-project {
+  cursor: pointer;
+}
+
+.om-project:focus {
+  outline: none;
+}
+
+.om-project .om-hit {
+  stroke: transparent;
+}
+
+.om-project .om-line.road {
+  stroke: #e69f00;
+  stroke-linecap: butt;
+}
+
+.om-project .om-line.metro {
+  stroke: #56b4e9;
+  stroke-linecap: butt;
+}
+
+.om-project .om-dot {
+  fill: #1d2320;
+  stroke: #fff;
+}
+
+.om-project.done .om-dot {
+  fill: #fff;
+}
+
+.om-project.open .om-line,
+.om-project.open .om-dot,
+.om-project:focus-visible .om-line,
+.om-project:focus-visible .om-dot {
+  filter: brightness(1.5) drop-shadow(0 0 200px #fff);
+}
+
+.om-key {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin: 0 2px 2px 6px;
+}
+
+.om-key.ring {
+  background: #e69f00;
+}
+
+.om-key.metro {
+  background: #56b4e9;
+}
+
+.om-key.dot {
+  width: 7px;
+  height: 7px;
+  margin-bottom: 0;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+}
+
+.mood {
+  margin: 8px 0;
+}
+
+.mood h3 {
+  margin: 0 0 4px;
+  font-size: 1em;
+}
+
+.mood-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mood-meter strong {
+  font-size: 1.5em;
+  min-width: 1.6em;
+}
+
+.mood-meter .bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(128 128 128 / 35%);
+  overflow: hidden;
+}
+
+.mood-meter .bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #56b4e9;
+  transition: width 0.8s;
+}
+
+.mood-reasons {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+
+.mood-reasons li {
+  display: grid;
+  grid-template-columns: 2.6em 1fr;
+  gap: 6px;
+}
+
+.mood-reasons .points {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

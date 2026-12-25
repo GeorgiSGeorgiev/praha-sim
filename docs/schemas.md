@@ -297,6 +297,12 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit,
 
 **`projects.json`** (`content/projects.py`, `sites.py`, `over_rails.py` in `15_content`, from `constructions.*.yaml`, format in `docs/m8-facts.md`; at most 12, records with `left_out` stay out): `{ version: 1, projects: [Project …] }`, types in `web/src/projects/types.ts`. The texts, dates, sources and figures of the record, and: `buildings` (`id` from 0xF0000000, `ring` and `yards` x, z flat, `y` wall foot, `h`, `floors`, `f` the 32-byte facade record, `top` the set-back top floor as a house of its own, `deck` for one over railway tracks: its `y` and `columns` [x, ground y, z]; `h` 0: an open deck without a house), `gone` [[id, x, z] …] the houses that go, `lines` (tracks, roads, metro: `path` x, z flat, `stops`), `site` (`lots`, `fence` runs x, y, z, `cranes` [x, y, z, height of the jib, reach], `stock` [kind, x, y, z, turn]). Outlines are cut by streets, tram tracks and the houses that stay; what was cut is in the stage report (`projects.remarks`). A fence on an open street, track or path stops the stage. Runtime: `web/src/projects/`, `web/src/render/sites/`.
 
+**`overview.json`** (`content/overview.py` in `15_content`; ODbL, CC BY IPR): the map of all Prague in the Constructions drawer. `{ version: 1, momc, area, rivers, roads, metro }`, outlines and lines in scene metres, simplified. Runtime: `web/src/ui/OverviewMap.tsx`.
+
+**`homes.json`** (`content/homes.py` in `15_content`; census CC BY ČSÚ, OSM ODbL, land use CC BY IPR): what the happiness of each house with residents needs. `{ version: 1, districts: [{ name, rent (CZK/m2), own (false: the city's rent), share (% of a typical income, estimate) }], id (step from the one before), x, z, people, district, school, doctor (m on foot, straight line × 1.3), green (m to a public green of 0.5 ha), wet, wetBar (m3/s of the river that reach the house without and with barriers, 65535 none), model, factors }`. `factors` are the weights of `mood_factors.M1.yaml`, `model` the few other numbers (`MODEL` in `homes.py`); all are **estimates**. Runtime: `web/src/sim/mood/`.
+
+**`project_flows.json`** (`pack/sim_flows.py`, from `demand/projects.py` in `11_demand_assignment`; ODbL, **estimate**): `{ version: 1, projects: { id: { link (directed link of macro_flows.bin, step from the one before), vehicles, lorries (change a day), percent [vehicle km, lorry km in the area, %] } }, trams (project id) }`. Runtime: `web/src/sim/traffic/project-flows.ts`.
+
 **`solids.json`** (`pack/solids.py`; ODbL, CC BY IPR): what nobody walks through. `{ version: 1, lines: [[half thickness (cm), kind, x, z, height, dx, dz, dh …] …] }`, places and steps in decimetres, z south. Kind 0: a parapet high above the ground (met only by people on that structure, within 2.5 m of its height), 1: a wall, retaining wall or low parapet (met on the ground too), 2: the water's edge, land on the left of its line. Walls are opened where a walkway crosses them, the middle of every walkway is free by 0.35 m, and the water's edge is open under footbridges. Runtime: `web/src/sim/peds/solids.ts`; check: `web/tests/e2e/tools/midfree.ts`.
 
 **`kerbs.json`** (`pack/kerbs.py`; ODbL, CC BY IPR): what stands beside the kerbs where cars park: `{ version: 1, walls: [[x, z, dx, dz …] …], trees: [x, z …] }` in decimetres: house and garden walls and tree trunks within reach of a parking lane. No car parks in them (`web/src/sim/traffic/kerb-clear.ts`).
@@ -333,7 +339,7 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit,
 
 **`transit.bin.gz`** (kind 3), from `10_transit` (PID GTFS, CC BY 4.0 "PID / ROPID"; changed: cut to the area + 2 km, deduplicated into patterns and timing profiles).
 - Times are **seconds after midnight of the service day** (they can exceed 86,400).
-- Service days: bit0 = the representative weekday, bit1 = Saturday, bit2 = Sunday. The dates are in `transitNames`.
+- Service days: bit0 = the representative weekday, bit1 = Saturday, bit2 = Sunday; bit3 (8): runs only once the tram project named in `project_flows.json` `trams` is finished (`pack/new_trams.py`, from the `services` of its record), bit4 (16): only until then. The dates are in `transitNames`.
 
 | id | section | arrays |
 |---|---|---|

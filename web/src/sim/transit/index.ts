@@ -6,8 +6,9 @@
 // between two points on the track (its front and rear end), so the sections stay coupled through
 // curves like the bodies of a real tram or train: each one follows the one ahead on the same rails.
 import { pragueParts } from '../../core/clock';
-import { fetchBinary } from '../../data/decode';
-import { decodeTransit, type TransitData } from '../data/transit';
+import { fetchBinary, fetchJson } from '../../data/decode';
+import { decodeTransit, ONLY_NEW, ONLY_OLD, type TransitData } from '../data/transit';
+import type { ProjectFlowsFile } from '../traffic/project-flows';
 import type { SimSystem, SimWorld } from '../world';
 import { MetroFlood } from './metro-flood';
 import { distAt, LINGER_S, PRESHOW_S, PT_UNDER, spreadEqualTimes } from './timetable';
@@ -28,6 +29,13 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.owner = owner;
     if (!w.data.transit) return;
     w.trackAhead = this.trackAhead;
+    if (w.data.projectFlows)
+      try {
+        this.linesOf = (await fetchJson<ProjectFlowsFile>(w.data.projectFlows)).trams;
+        this.newLines = this.linesOf !== null && this.finished.includes(this.linesOf);
+      } catch (err) {
+        console.warn('project flows not loaded (the planned trams do not run)', err);
+      }
     try {
       this.setData(decodeTransit(await fetchBinary(w.data.transit)));
     } catch (err) {
@@ -62,6 +70,17 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.metroFlood = new MetroFlood(d);
   }
 
+  /** What runs now, for the houses' public transport (sim/mood/service.ts). */
+  get service(): { newLines: boolean; cutFrom: (shape: number) => number; cuts: number } {
+    const c = this.closed;
+    return { newLines: this.newLines, cutFrom: (s) => c?.cutFrom(s) ?? Infinity, cuts: c?.cutN ?? 0 };
+  }
+
+  /** The project whose planned tram lines the timetable carries, and whether they run (M8). */
+  private linesOf: string | null = null;
+  private newLines = false;
+  private finished: readonly string[] = [];
+
   /** Trips at closures (closed.ts). */
   private closed: TransitClosed | null = null;
   private metroFlood: MetroFlood | null = null;
@@ -70,6 +89,8 @@ export class TransitSystem extends TransitReport implements SimSystem {
 
   /** M6: a tram breaks down, the drawn one nearest (x, z) within 500 m (times in game s for tests). */
   onCommand(w: SimWorld, cmd: MainToSim): void {
+    if (cmd.t === 'projects') this.newLines = this.linesOf !== null && cmd.done.includes(this.linesOf);
+    if (cmd.t === 'projects') this.finished = cmd.done;
     if (cmd.t !== 'tramBreakdown' || !this.data || this.breakdown.active) return;
     const d = this.data;
     let best = -1;
@@ -193,13 +214,14 @@ export class TransitSystem extends TransitReport implements SimSystem {
     if (B.active && !this.running[B.key]) B.end(w);
     const towKey = B.tick(w, this.owner, d, step);
     if (towKey >= 0) this.tow(w, towKey);
+    const off = this.newLines ? ONLY_OLD : ONLY_NEW;
     for (let o = 0; o < 2; o++) {
       const s = sToday + o * DAY_S;
       const mask = o ? this.maskYesterday : this.maskToday;
       // trips whose start lies in [s − maxDuration − linger, s + preshow]
       const from = s - d.maxDuration - LINGER_S;
       for (let t = firstFrom(starts, from); t < starts.length && starts[t]! <= s + PRESHOW_S; t++) {
-        if (!(d.tripDays[t]! & mask)) continue;
+        if (!(d.tripDays[t]! & mask) || d.tripDays[t]! & off) continue;
         const key = t * 2 + o;
         // still on its run from before the clock moved (below)
         if (!Number.isNaN(this.startAt[key]!)) {
@@ -348,12 +370,13 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.updateDay(time);
     const s0 = (time - this.midnight) / 1000;
     const starts = d.tripStart;
+    const off = this.newLines ? ONLY_OLD : ONLY_NEW;
     let n = 0;
     for (let o = 0; o < 2; o++) {
       const s = s0 + o * DAY_S;
       const mask = o ? this.maskYesterday : this.maskToday;
       for (let t = firstFrom(starts, s - d.maxDuration); t < starts.length && starts[t]! <= s; t++) {
-        if (!(d.tripDays[t]! & mask)) continue;
+        if (!(d.tripDays[t]! & mask) || d.tripDays[t]! & off) continue;
         const f = d.tripProfile[t]!;
         if (starts[t]! + d.arr[d.profStart[f + 1]! - 1]! >= s) n++;
       }

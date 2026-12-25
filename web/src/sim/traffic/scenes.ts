@@ -31,7 +31,16 @@ import type { Call } from '../emergency/calls';
 import { stepCall } from './call-scenes';
 import { finish } from './scene-end';
 import { Loads, towSite } from './load';
-import { backing, crashIn, crashStand, patrol, SECURE_S, stepCrash, stuckOnWay } from './scene-crash';
+import {
+  backing,
+  crashIn,
+  crashStand,
+  patrol,
+  SECURE_S,
+  stepCrash,
+  stuckOnCall,
+  stuckOnWay,
+} from './scene-crash';
 import {
   SCENE_CALL,
   SCENE_CRASH,
@@ -339,6 +348,14 @@ export class Scenes implements UnitCtx {
         return;
       }
       this.reached(w, V, sc, to, u, t);
+      // held up for good: it fades out, and one that came another way fades in at its stand (below)
+      if (sc.type === SCENE_CALL && stuckOnCall(w, u, t)) {
+        this.drop?.(u.vi, true);
+        u.vi = -1;
+        u.route = null;
+        u.planned = true;
+        this.replaced++;
+      }
       return;
     }
     if (!Number.isNaN(u.arrived)) {
@@ -418,6 +435,9 @@ export class Scenes implements UnitCtx {
 
   /** Removes a vehicle (set by the traffic system). */
   drop: ((i: number, fade: boolean) => void) | null = null;
+
+  /** Units held up on the way to a call and replaced. */
+  replaced = 0;
 
   private arrive(sc: Scene, u: Unit, t: number): void {
     u.arrived = t;

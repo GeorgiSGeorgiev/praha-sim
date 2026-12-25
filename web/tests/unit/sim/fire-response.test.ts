@@ -27,49 +27,55 @@ function houses(): FireData {
   });
 }
 
+/** A town with stations, traffic in it, and a fire just begun in the first house. */
+function burning(seed: number) {
+  const net = grid(8, 250);
+  const w = createWorld(seed, { vehicles: 250, peds: 0 }, {}, 1200);
+  const traffic = new TrafficSystem();
+  void traffic.init(w, 0);
+  traffic.setNetwork(net, 250);
+  w.window.set({
+    poly: [600, 700, 1600, 700, 1600, 1300, 600, 1300],
+    camX: 1100,
+    camZ: 1000,
+    camY: 300,
+    draw: 900,
+  });
+  w.time = Date.UTC(2026, 11, 2, 9, 0);
+  w.speed = 1;
+  const fire = new FireSystem();
+  fire.setData(houses());
+  const step = (dt: number) => {
+    w.tick++;
+    w.dt = dt;
+    w.time += dt * 1000;
+    traffic.tick(w, dt);
+    fire.tick(w, dt);
+    w.agents.endTick(FLAG_SOURCE);
+  };
+  for (let k = 0; k < 200; k++) step(0.5);
+  const R = traffic.response!;
+  R.accidents.rate.fill(0);
+  const D = R.scenes.dispatch;
+  // the near station is 750 m down the road; the far one 1.5 km away round the corner
+  D.setPosts(
+    SERVICE.fire,
+    [
+      { x: 1500, z: 2000, name: 'far' },
+      { x: 375, z: 1000, name: 'near' },
+    ],
+    2,
+  );
+  D.setPosts(SERVICE.ladder, [{ x: 375, z: 1000, name: 'near' }], 1);
+  D.setPosts(SERVICE.ambulance, [{ x: 1750, z: 500, name: 'amb' }], 2);
+  R.scenes.police = [{ x: 1250, z: 1500 }];
+  fire.onCommand(w, { t: 'fire', id: 500, repairS: 600 });
+  return { w, traffic, fire, step };
+}
+
 describe('a fire answered by the emergency services', () => {
   it.each([4, 6])('units come by travel time, close the street, put it out and leave (seed %i)', (seed) => {
-    const net = grid(8, 250);
-    const w = createWorld(seed, { vehicles: 250, peds: 0 }, {}, 1200);
-    const traffic = new TrafficSystem();
-    void traffic.init(w, 0);
-    traffic.setNetwork(net, 250);
-    w.window.set({
-      poly: [600, 700, 1600, 700, 1600, 1300, 600, 1300],
-      camX: 1100,
-      camZ: 1000,
-      camY: 300,
-      draw: 900,
-    });
-    w.time = Date.UTC(2026, 11, 2, 9, 0);
-    w.speed = 1;
-    const fire = new FireSystem();
-    fire.setData(houses());
-    const step = (dt: number) => {
-      w.tick++;
-      w.dt = dt;
-      w.time += dt * 1000;
-      traffic.tick(w, dt);
-      fire.tick(w, dt);
-      w.agents.endTick(FLAG_SOURCE);
-    };
-    for (let k = 0; k < 200; k++) step(0.5);
-    const R = traffic.response!;
-    R.accidents.rate.fill(0);
-    const D = R.scenes.dispatch;
-    // the near station is 750 m down the road; the far one 1.5 km away round the corner
-    D.setPosts(
-      SERVICE.fire,
-      [
-        { x: 1500, z: 2000, name: 'far' },
-        { x: 375, z: 1000, name: 'near' },
-      ],
-      2,
-    );
-    D.setPosts(SERVICE.ladder, [{ x: 375, z: 1000, name: 'near' }], 1);
-    D.setPosts(SERVICE.ambulance, [{ x: 1750, z: 500, name: 'amb' }], 2);
-    R.scenes.police = [{ x: 1250, z: 1500 }];
-    fire.onCommand(w, { t: 'fire', id: 500, repairS: 600 });
+    const { w, traffic, fire, step } = burning(seed);
     const call = w.calls.list[0]!;
     let blueSeen = 0;
     let closedSeen = false;
@@ -101,5 +107,29 @@ describe('a fire answered by the emergency services', () => {
     for (let k = 0; k < (LADDER_LOWER_S + 10) * 2; k++) step(0.5);
     expect(w.closures.list.some((c) => c.reason === REASON.fire)).toBe(false);
     expect(w.calls.list.length).toBe(0);
+  });
+
+  it('is put out also when the units get stuck for good on the way', () => {
+    const { w, traffic, fire, step } = burning(4);
+    const call = w.calls.list[0]!;
+    const V = traffic.veh!;
+    const speed = (traffic as unknown as { links: { speed: Float32Array } }).links.speed;
+    let stood = 0;
+    for (let t = 0; t < 4000 && !call.ended; t += 0.5) {
+      // whoever is on the street before the fire's, more than 120 m from it, moves no further
+      for (let i = 0; i < V.n; i++) {
+        if (!V.alive[i] || !V.blue[i] || V.kind[i] !== KIND.fireEngine) continue;
+        const x = w.agents.pos[V.slot[i]! * 4]!;
+        if (x > 820 && x < 960 && speed[V.link[i]!]! > 1) {
+          speed[V.link[i]!] = 0.001;
+          stood++;
+        }
+      }
+      step(0.5);
+    }
+    expect(stood).toBeGreaterThan(0);
+    expect(traffic.response!.scenes.replaced).toBeGreaterThan(0);
+    expect(call.ended).toBe(true);
+    expect(fire.stats().out).toBeGreaterThanOrEqual(1);
   });
 });

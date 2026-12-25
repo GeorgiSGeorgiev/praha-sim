@@ -26,6 +26,10 @@ const BESIDE_M = [0, 3, -3, 5] as const;
 /** A unit this late (s) comes another way: the one stuck out of view, and the one stuck in view. */
 const LATE_S = 30;
 const VERY_LATE_S = 60;
+/** ... at a call (a fire): so late, and not MARK_M further in that long; queues before that dissolve by themselves. */
+const CALL_LATE_S = 120;
+const CALL_STILL_S = 60;
+const MARK_M = 25;
 
 /** Where unit u stops when it is on link l (its front, m along it), or NaN: not there. */
 export function crashStand(V: Vehicles, L: Links, sc: Scene, u: Unit, l: number): number {
@@ -49,6 +53,21 @@ export function stuckOnWay(w: SimWorld, V: Vehicles, u: Unit, t: number): boolea
   const o = u.slot * 4;
   if (w.window.hidden(w.agents.pos[o]!, w.agents.pos[o + 2]!)) return true;
   return t > u.due + VERY_LATE_S && V.stopT[u.vi]! > 15;
+}
+
+/**
+ * The same for a unit on its way to a call: two engines that met at a corner stood there for good, more than
+ * STUCK_FAR_S reaches from the fire, and it burned on for ever (e2e fire test, 2026-12-25: 3 fires in 20).
+ */
+export function stuckOnCall(w: SimWorld, u: Unit, t: number): boolean {
+  if (!Number.isNaN(u.arrived)) return false;
+  const x = w.agents.pos[u.slot * 4]!;
+  const z = w.agents.pos[u.slot * 4 + 2]!;
+  // (by the way it makes: one that creeps on a metre now and then never stands long)
+  const m = u.mark;
+  if (!m || Math.hypot(m[0] - x, m[1] - z) > MARK_M) u.mark = [x, z, t];
+  else return t > u.due + CALL_LATE_S && t > m[2] + CALL_STILL_S;
+  return false;
 }
 
 /**

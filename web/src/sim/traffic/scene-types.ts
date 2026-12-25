@@ -36,6 +36,8 @@ export interface Unit {
   due: number;
   /** Planned (once, when the scene is first sensed): its route in from the edge, or null. */
   planned: boolean;
+  /** Where it last had made way (x, z), and when (s): scene-crash.ts stuckOnCall. */
+  mark?: [number, number, number];
   route: Int32Array | null;
   /** Agent time its vehicle starts along the route, where on its first link, and in view there (fades in). */
   sendAt: number;

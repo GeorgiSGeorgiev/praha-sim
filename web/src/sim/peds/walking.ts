@@ -58,6 +58,8 @@ const TURN_ABOUT = 4;
 const STEP_S = 0.2;
 const STEPS = 6;
 
+/** Held this long (s): somebody who has lost their way. */
+const LOST_S = 1e6;
 export const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 /** (Math.hypot is many times slower.) */
 const len = (a: number, b: number): number => Math.sqrt(a * a + b * b);
@@ -142,7 +144,9 @@ function stride(
   let dz = pt[2]! - z;
   const dist = Math.sqrt(dx * dx + dz * dz);
   if (dist > SNAP_M) {
-    put(P, i, pt, false);
+    // (shut off from their way by a wall: they leave, fading, rather than jump back to it; placing.ts)
+    P.heldT[i] = LOST_S;
+    P.goes[i] = 0;
     return;
   }
   if (!P.goes[i]) {

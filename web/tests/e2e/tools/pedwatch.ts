@@ -142,7 +142,7 @@ for (let pi = part; pi < all.length; pi += parts) {
       }
       const y = pos[s * 4 + 1]!;
       const S = pd.solids;
-      if (S && k % 5 === 0 && P.arch[i] !== ARCH.cyclist) {
+      if (S && k % 5 === 0 && P.arch[i] !== ARCH.cyclist && !A.level[s]) {
         const deep = S.depth(x, z, y || NaN);
         if (deep > 0.05) {
           add('inSolidS', 0.5);

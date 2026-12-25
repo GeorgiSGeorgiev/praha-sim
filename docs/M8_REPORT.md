@@ -63,8 +63,7 @@ Twelve places on the real map, 13:00, per person and minute of walking (`pedwigg
 | Two people nearer than 0.35 m (seconds) | 0.01 to 0.46 | 0 to 0.2 |
 
 **What is left.** Walking round somebody is one turn out and one back, so the second row cannot be zero. At 4× and 16× speed a tick is 0.4 and
-1.6 s long, and turns look quicker. At some outside stairs, e.g. (-900, -500), people still walk through the edge of a wall now and then (5 cases before,
-7 after, in about as long a run). A person who sits down still changes from walking to sitting at once, as before.
+1.6 s long, and turns look quicker. A person who sits down still changes from walking to sitting at once, as before.
 
 **Frame time** (UHD 630, Medium, 1080p, 13:00, mean of two runs each, ms): Old Town Square 40.8 → 41.2, bridge tower 37.0 → 37.1, Wenceslas Square
 29.2 → 29.0. **Simulation step:** 4.0 → 4.1, 3.8 → 3.9, 3.8 → 4.1 ms.

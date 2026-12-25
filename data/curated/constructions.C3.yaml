@@ -1,0 +1,193 @@
+# Batch C3: the northern Prague ring (D0 518 + 519) and metro line D. Researched 2026-12-25.
+#
+# Firm:
+# - D0: permit and construction not started; lengths of 518 (8.3 km) and 519 (6.9 km); EIA approval 2024.
+# - Metro D: Pankrac-Olbrachtova under construction since April 2022; Olbrachtova-Nove Dvory
+#   contracted April 2026; DPP is the investor; station renames approved August 2026.
+# Not firm:
+# - D0 dates (permit 2027, works 2028, opening 2031) are targets that have slipped before.
+# - D0 traffic: the street-by-street numbers are a 2016 model for 2040 with the WHOLE ring, the city
+#   ring and other new roads built, compared with 2015 counts. They are not a with/without test of 518+519.
+# - No published per-day forecast was read for V Holesovickach, Sporilovska (by name), Argentinska,
+#   Wilsonova, Rohanske nabrezi or Podbabska.
+# - Metro D: station-to-station loads come with no reference year; dates after 2032 are loose;
+#   no figure was found for buses or car traffic replaced.
+# - Route points are thinned from OSM proposed ways; interchange positions are estimated from the
+#   chainage, and the tunnels of 519 are not split out because OSM does not tag them.
+
+- id: con-d0-518-519
+  name: {cs: "Pražský okruh D0, stavby 518 a 519", en: "Prague ring road D0, sections 518 and 519"}
+  area: overview
+  kind: road
+  location: {lat: 50.13736, lon: 14.36288, osm: "way/148966729"}
+  district: "Praha 6, Praha-Suchdol, Praha 8, Praha-Dolní Chabry, Praha-Březiněves"
+  status: planned
+  start: {value: "2028", source: 0}
+  expected_end: {value: "2031", source: 2}
+  owner: "Czech Republic; investor Ředitelství silnic a dálnic s. p. (ŘSD)"
+  summary:
+    cs: "Severní část Pražského okruhu z Ruzyně přes Suchdol a Vltavu do Březiněvsi, asi 15 km s tunely a mosty."
+    en: "Northern part of the Prague ring road from Ruzyně via Suchdol across the Vltava to Březiněves, about 15 km with tunnels and bridges."
+  before:
+    cs: "Okruh na severu chybí a doprava včetně kamionů jezdí po městských ulicích."
+    en: "The northern ring is missing, so traffic, lorries included, uses city streets."
+  after:
+    cs: "Tranzit může Prahu na severu objet; část širšího centra ale podle modelu dostane aut o něco víc."
+    en: "Through traffic can pass north of the city, though the model shows somewhat more cars in parts of the wider centre."
+  lines:
+    - kind: road
+      name: {cs: "Stavba 518, Ruzyně – tunel Horoměřice", en: "Section 518, Ruzyně to the Horoměřice tunnel"}
+      path: [[50.10286, 14.29467], [50.10592, 14.29527], [50.10876, 14.29711], [50.11137, 14.30004], [50.11485, 14.30565], [50.11782, 14.31337], [50.12098, 14.32936], [50.12345, 14.33848], [50.12608, 14.34755], [50.12813, 14.35152]]
+      path_from: {source: 8}
+      stops:
+        - {name: "MÚK Přední Kopanina", lat: 50.10939, lon: 14.29770}
+        - {name: "MÚK Horoměřice", lat: 50.12813, lon: 14.35152}
+    - kind: tunnel
+      name: {cs: "Tunel Horoměřice", en: "Horoměřice tunnel"}
+      path: [[50.12813, 14.35152], [50.13196, 14.35522], [50.13648, 14.35896]]
+      path_from: {source: 8}
+    - kind: road
+      name: {cs: "Stavba 518 u Suchdola", en: "Section 518 at Suchdol"}
+      path: [[50.13648, 14.35896], [50.13736, 14.36288]]
+      path_from: {source: 8}
+      stops:
+        - {name: "MÚK Suchdol", lat: 50.13736, lon: 14.36288}
+    - kind: tunnel
+      name: {cs: "Tunel Suchdol", en: "Suchdol tunnel"}
+      path: [[50.13736, 14.36288], [50.13656, 14.37481], [50.14090, 14.39222]]
+      path_from: {source: 8}
+      stops:
+        - {name: "MÚK Rybářka", lat: 50.14090, lon: 14.39222}
+    - kind: bridge
+      name: {cs: "Most přes Vltavu", en: "Vltava bridge"}
+      path: [[50.14090, 14.39222], [50.14115, 14.39395], [50.14190, 14.40057]]
+      path_from: {source: 8}
+    - kind: road
+      name: {cs: "Stavba 519, Bohnice – Čimice", en: "Section 519, Bohnice to Čimice"}
+      path: [[50.14190, 14.40057], [50.14343, 14.40605], [50.14422, 14.41018], [50.14659, 14.41992], [50.14895, 14.42966]]
+      path_from: {source: 8}
+      stops:
+        - {name: "MÚK Čimice", lat: 50.14659, lon: 14.41992}
+    - kind: bridge
+      name: {cs: "Most přes Drahaňské údolí", en: "Drahaň valley bridge"}
+      path: [[50.14895, 14.42966], [50.15462, 14.43622]]
+      path_from: {source: 8}
+    - kind: road
+      name: {cs: "Stavba 519, Dolní Chabry – Březiněves", en: "Section 519, Dolní Chabry to Březiněves"}
+      path: [[50.15462, 14.43622], [50.15868, 14.44325], [50.16024, 14.44888], [50.16050, 14.45405], [50.16023, 14.46726], [50.15969, 14.47445], [50.15924, 14.48039], [50.15844, 14.48790]]
+      path_from: {source: 8}
+      stops:
+        - {name: "MÚK Březiněves", lat: 50.15844, lon: 14.48790}
+  effects:
+    happiness_radius_m: {value: 3000, estimate: true}
+    happiness_delta: {value: 1, estimate: true}
+    network_changes:
+      - {cs: "Nový úsek dálnice D0 Ruzyně – Březiněves s mostem přes Vltavu.", en: "New D0 motorway from Ruzyně to Březiněves with a bridge over the Vltava."}
+      - {cs: "Přivaděče Rybářka (ke Kamýcké) a Čimice (k Čimické a Spořické).", en: "Feeder roads Rybářka (to Kamýcká) and Čimice (to Čimická and Spořická)."}
+    figures:
+      - {what: {cs: "Stavba 518 (Přední Kopanina – Horoměřice), všechna vozidla za den, model na rok 2040 s celým okruhem.", en: "Section 518 (Přední Kopanina to Horoměřice), all vehicles per day, model for 2040 with the whole ring."}, value: 88860, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Stavba 518, nákladní vozidla nad 3,5 t za den, model 2040.", en: "Section 518, lorries over 3.5 t per day, 2040 model."}, value: 12750, unit: "lorries/day", source: 5}
+      - {what: {cs: "Stavba 519 (Rybářka – Čimice), všechna vozidla za den, model 2040.", en: "Section 519 (Rybářka to Čimice), all vehicles per day, 2040 model."}, value: 86940, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Stavba 519, nákladní vozidla nad 3,5 t za den, model 2040.", en: "Section 519, lorries over 3.5 t per day, 2040 model."}, value: 12700, unit: "lorries/day", source: 5}
+      - {what: {cs: "Evropská: vozidla za den v modelu 2040 s okruhem a dalšími stavbami (sčítání 2015: 32 370).", en: "Evropská: vehicles per day in the 2040 model with the ring and other new roads (2015 count: 32,370)."}, value: 24110, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Kbelská: vozidla za den, model 2040 (sčítání 2015: 50 010).", en: "Kbelská: vehicles per day, 2040 model (2015 count: 50,010)."}, value: 36390, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Kbelská: nákladní vozidla za den, model 2040 (2015: 8 800).", en: "Kbelská: lorries per day, 2040 model (2015: 8,800)."}, value: 1500, unit: "lorries/day", source: 5}
+      - {what: {cs: "Jižní spojka u Spořilova (Záběhlická – V Korytech): nákladní vozidla za den, model 2040 (2015: 12 310).", en: "Southern Link near Spořilov (Záběhlická to V Korytech): lorries per day, 2040 model (2015: 12,310)."}, value: 2720, unit: "lorries/day", source: 5}
+      - {what: {cs: "Jižní spojka u Spořilova: všechna vozidla za den, model 2040 (2015: 133 340).", en: "Southern Link near Spořilov: all vehicles per day, 2040 model (2015: 133,340)."}, value: 131560, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Jižní spojka u Barrandovského mostu (Modřanská – Sulická): nákladní za den, model 2040 (2015: 5 100).", en: "Southern Link by the Barrandov bridge (Modřanská to Sulická): lorries per day, 2040 model (2015: 5,100)."}, value: 3420, unit: "lorries/day", source: 5}
+      - {what: {cs: "Jižní spojka (Modřanská – Sulická): všechna vozidla za den, model 2040 (2015: 123 370).", en: "Southern Link (Modřanská to Sulická): all vehicles per day, 2040 model (2015: 123,370)."}, value: 123820, unit: "vehicles/day", source: 5}
+      - {what: {cs: "K Barrandovu: vozidla za den, model 2040 (2015: 43 600).", en: "K Barrandovu: vehicles per day, 2040 model (2015: 43,600)."}, value: 26110, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Strakonická: vozidla za den, model 2040 (2015: 56 110).", en: "Strakonická: vehicles per day, 2040 model (2015: 56,110)."}, value: 61750, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Strakonická: nákladní za den, model 2040 (2015: 2 730).", en: "Strakonická: lorries per day, 2040 model (2015: 2,730)."}, value: 1560, unit: "lorries/day", source: 5}
+      - {what: {cs: "Tunel Blanka (Troja – Letná): vozidla za den, model 2040 (v srovnávacích datech 2015 ještě nebyl).", en: "Blanka tunnel (Troja to Letná): vehicles per day, 2040 model (not in the 2015 base data)."}, value: 59400, unit: "vehicles/day", source: 5}
+      - {what: {cs: "Magistrála Holešovice – Nuselský most: přírůstek aut za den po dostavbě, podle EIA (mapa pro rok 2030).", en: "North-south highway, Holešovice to Nusle bridge: extra cars per day after completion, per the EIA (map for 2030)."}, value: 2600, unit: "vehicles/day", source: 6}
+      - {what: {cs: "Strahovský tunel: přírůstek vozidel za den po dostavbě, podle EIA (rok v textu neuveden, patrně 2030).", en: "Strahov tunnel: extra vehicles per day after completion, per the EIA (year not stated, apparently 2030)."}, value: 2700, unit: "vehicles/day", source: 6}
+      - {what: {cs: "Nárůst ujetých vozokilometrů v pražské aglomeraci za den kvůli stavbám 518 a 519, údaj z EIA citovaný odpůrcem trasy; rok neuveden.", en: "Extra vehicle-km per day in the Prague region caused by 518 and 519, an EIA figure as quoted by an opponent of the route; year not stated."}, value: 931000, unit: "vehicle-km/day", source: 7}
+  sources:
+    - {url: "https://zdopravy.cz/ministerstvo-schvalilo-podobu-dalsiho-dalnicniho-mostu-na-prazskem-okruhu-zacalo-projektovani-311375/", title: "Zdopravy.cz: bridge design for section 519 approved (13 December 2026)", accessed: "2026-12-25"}
+    - {url: "https://zdopravy.cz/proc-nejde-na-tunelu-stavet-pripravu-prazskeho-okruhu-brzdi-jednani-se-suchdolem-termin-se-posunuje-300102/", title: "Zdopravy.cz: ŘSD schedule for section 518 (21 September 2026)", accessed: "2026-12-25"}
+    - {url: "https://www.prazskyokruh.info/useky/519-suchdol-brezineves-6-9-km", title: "prazskyokruh.info: section 519 Suchdol – Březiněves", accessed: "2026-12-25"}
+    - {url: "https://md.gov.cz/getattachment/Media/Media-a-tiskove-zpravy/RSD-vypise-architektonickou-soutez-na-most-pres-Dr/infoletak_d0-518-ruzyne-suchdol.pdf.aspx", title: "ŘSD leaflet D0 518 Ruzyně – Suchdol (status October 2023)", accessed: "2026-12-25"}
+    - {url: "https://portal.cenia.cz/eiasea/download/RUlBX01aUDUyMF9wcmlsb2hhRG9rdW1lbnRhY2VET0NfODYxODIzMDcwMzc5Mzg0MjI0NS5wZGY/MZP520_prilohaDokumentaceDOC_6.pdf", title: "EIA documentation 518/519, annex B.4 noise and health (April 2023)", accessed: "2026-12-25"}
+    - {url: "https://md.gov.cz/getattachment/Dokumenty/Silnicni-doprava/Pozemni-komunikace/Komplexni-posouzeni-alternativniho-navrhu-Prazskeh/D0_zprava_v10_fin-opr.pdf.aspx", title: "CTU Faculty of Transportation Sciences: assessment of the alternative D0 route for ŘSD (October 2016), model for 2040", accessed: "2026-12-25"}
+    - {url: "https://zdopravy.cz/vyvraceni-azbudeokruhismu-nova-dalnice-na-severu-prahy-zvysi-dopravu-i-na-magistrale-176772/", title: "Zdopravy.cz: EIA traffic maps for central Prague (11 September 2023)", accessed: "2026-12-25"}
+    - {url: "https://ekonomickydenik.cz/blizi-se-projednani-dalsi-casti-prazskeho-okruhu-podle-havlicka-prosazovana-trasa-dopravu-spise-zhorsi/", title: "Ekonomický deník: debate before the public hearing", accessed: "2026-12-25"}
+    - {url: "https://www.openstreetmap.org/way/148966719", title: "OpenStreetMap: proposed Pražský okruh ways", accessed: "2026-12-25"}
+  verified: 2026-12-25
+  confidence: medium
+  note: "Dates are ŘSD targets. Street figures are a 2040 whole-ring model against 2015 counts, not with/without 518+519. Interchange positions and the split into road, tunnel and bridge are estimated from thinned OSM points; 519 tunnels are not split out. The Drahaň bridge design of December 2026 may change the alignment."
+
+- id: con-metro-d
+  name: {cs: "Metro D", en: "Metro line D"}
+  area: overview
+  kind: metro
+  location: {lat: 50.05049, lon: 14.44085, osm: "node/7070517625"}
+  district: "Praha 2, Praha 4, Praha 12, Praha-Libuš"
+  status: under_construction
+  start: {value: "2022-04-21", source: 0}
+  expected_end: {value: "2032", source: 1}
+  owner: "Dopravní podnik hl. m. Prahy, a.s. (DPP), investor; company owned by the city"
+  summary:
+    cs: "Nová linka metra z náměstí Míru přes Pankrác na jih do Písnice. Staví se úsek z Pankráce do Nových Dvorů, další úseky se připravují."
+    en: "A new metro line from Náměstí Míru via Pankrác south to Písnice. Pankrác to Nové Dvory is being built; the other sections are in preparation."
+  before:
+    cs: "Jih Prahy kolem Krče a Libuše obsluhují autobusy a tramvaje, lidé přestupují na linku C."
+    en: "The south around Krč and Libuš relies on buses and trams, with transfers to line C."
+  after:
+    cs: "Krč, Nové Dvory a Libuš dostanou přímé metro a část cest se přesune z linky C a autobusů."
+    en: "Krč, Nové Dvory and Libuš get a metro, taking some trips off line C and the buses."
+  lines:
+    - kind: metro
+      name: {cs: "Pankrác – Nové Dvory (ve výstavbě)", en: "Pankrác to Nové Dvory (under construction)"}
+      path: [[50.05049, 14.44085], [50.04300, 14.43832], [50.03517, 14.44540], [50.02938, 14.45468], [50.01933, 14.45218]]
+      path_from: {estimate: true}
+      stops:
+        - {name: "Pankrác", lat: 50.05049, lon: 14.44085}
+        - {name: "Ryšánka (dříve Olbrachtova)", lat: 50.04300, lon: 14.43832}
+        - {name: "Nádraží Krč", lat: 50.03517, lon: 14.44540}
+        - {name: "Nemocnice Krč", lat: 50.02938, lon: 14.45468}
+        - {name: "Nové Dvory", lat: 50.01933, lon: 14.45218}
+    - kind: metro
+      name: {cs: "Nové Dvory – Depo Písnice (příprava)", en: "Nové Dvory to Depo Písnice (in preparation)"}
+      path: [[50.01933, 14.45218], [50.00998, 14.45584], [50.00182, 14.46641], [49.99390, 14.47990]]
+      path_from: {estimate: true}
+      stops:
+        - {name: "Libuš", lat: 50.00998, lon: 14.45584}
+        - {name: "Písnice", lat: 50.00182, lon: 14.46641}
+        - {name: "Depo Písnice", lat: 49.99390, lon: 14.47990}
+    - kind: metro
+      name: {cs: "Náměstí Míru – Pankrác (příprava)", en: "Náměstí Míru to Pankrác (in preparation)"}
+      path: [[50.07532, 14.44067], [50.06504, 14.44066], [50.05049, 14.44085]]
+      path_from: {estimate: true}
+      stops:
+        - {name: "Náměstí Míru", lat: 50.07532, lon: 14.44067}
+        - {name: "Nusle (dříve Náměstí Bratří Synků)", lat: 50.06504, lon: 14.44066}
+  effects:
+    happiness_radius_m: {value: 800, estimate: true}
+    happiness_delta: {value: 4, estimate: true}
+    network_changes:
+      - {cs: "Deset stanic, 10,6 km; přestup na linku C na Pankráci a na linku A na náměstí Míru.", en: "Ten stations, 10.6 km; transfer to line C at Pankrác and to line A at Náměstí Míru."}
+      - {cs: "Dokud nebude depo Písnice, vlaky mají vyjíždět z depa Kačerov.", en: "Until the Písnice depot exists, trains are to run from the Kačerov depot."}
+    figures:
+      - {what: {cs: "Prognóza DPP: cestující za den v jednom směru mezi náměstím Míru a náměstím Bratří Synků (dnes Nusle); rok neuveden.", en: "DPP forecast: passengers per day in one direction between Náměstí Míru and Náměstí Bratří Synků (now Nusle); year not stated."}, value: 53700, unit: "passengers/day", source: 2}
+      - {what: {cs: "Stejný úsek, opačný směr; rok neuveden.", en: "Same stretch, opposite direction; year not stated."}, value: 48800, unit: "passengers/day", source: 2}
+      - {what: {cs: "Prognóza DPP: Pankrác – Olbrachtova, silnější směr; rok neuveden.", en: "DPP forecast: Pankrác to Olbrachtova, busier direction; year not stated."}, value: 45300, unit: "passengers/day", source: 2}
+      - {what: {cs: "Prognóza DPP: Nemocnice Krč – Nové Dvory, silnější směr; rok neuveden.", en: "DPP forecast: Nemocnice Krč to Nové Dvory, busier direction; year not stated."}, value: 27800, unit: "passengers/day", source: 2}
+      - {what: {cs: "Prognóza DPP: Nové Dvory – Libuš, silnější směr; rok neuveden.", en: "DPP forecast: Nové Dvory to Libuš, busier direction; year not stated."}, value: 18700, unit: "passengers/day", source: 2}
+      - {what: {cs: "Obrat přestupní stanice Pankrác (C a D) za den, očekávání města; rok neuveden. Údaj je dolní mez.", en: "Daily users of the Pankrác interchange (C and D), city expectation; year not stated. Given as a lower bound."}, value: 120000, unit: "passengers/day", source: 3}
+      - {what: {cs: "Odlehčení linky C od jihu v centrálních přestupních bodech, přibližný odhad studie IPR; rok neuveden.", en: "Relief of line C from the south at central interchanges, rough estimate in an IPR study; year not stated."}, value: 20, unit: "percent", source: 4}
+      - {what: {cs: "Špičková zátěž linky D za hodinu (kapacita 10 500).", en: "Peak-hour load on line D (capacity 10,500)."}, value: 9200, unit: "passengers/hour", source: 2}
+      - {what: {cs: "Cena stavby úseku Olbrachtova – Nové Dvory bez DPH.", en: "Contract price of the Olbrachtova to Nové Dvory section without VAT."}, value: 29.99, unit: "billion CZK", source: 1}
+  sources:
+    - {url: "https://www.dpp.cz/metro-d/popis-projektu/harmonogram", title: "DPP: metro D schedule (updates to 4 November 2026)", accessed: "2026-12-25"}
+    - {url: "https://zdopravy.cz/zacina-stavba-dalsi-casti-metra-d-usek-z-olbrachtovy-na-nove-dvory-vyjde-na-30-miliard-286096/", title: "Zdopravy.cz: works start on Olbrachtova – Nové Dvory (19 June 2026)", accessed: "2026-12-25"}
+    - {url: "https://www.dpp.cz/metro-d/popis-projektu/celkova-koncepce", title: "DPP: metro D overall concept and section loads", accessed: "2026-12-25"}
+    - {url: "https://echo24.cz/a/SiS4R/z-pankrace-do-pisnice-za-16-minut-praha-zahajila-vystavbu-trasy-metra-d", title: "Echo24: start of metro D works", accessed: "2026-12-25"}
+    - {url: "https://iprpraha.cz/assets/files/files/58f9c7bbb4cbc7c46957a87a3d697e47.pdf", title: "IPR Praha: metro D, check of routing beyond the basic section", accessed: "2026-12-25"}
+    - {url: "https://www.dpp.cz/metro-d/popis-projektu/stav-pripravy", title: "DPP: state of preparation, Libuš and Depo Písnice", accessed: "2026-12-25"}
+    - {url: "https://zdopravy.cz/upravene-plany-na-metro-d-dalsi-stavba-zacne-v-lednu-veri-praha-prodlouzeni-do-centra-se-urychli-240879/", title: "Zdopravy.cz: revised metro D plans (28 March 2025): depot 2034, Náměstí Míru 2036", accessed: "2026-12-25"}
+    - {url: "https://www.ceskenoviny.cz/zpravy/2867961", title: "ČTK: stations renamed Nusle and Ryšánka (31 August 2026)", accessed: "2026-12-25"}
+    - {url: "https://www.dpp.cz/spolecnost/pro-media/tiskove-zpravy/detail/278_3473-dpp-vyhlasuje-verejnou-zakazku-na-zhotovitele-stanice-metra-d-libus", title: "DPP: tender for Libuš station (2 October 2026)", accessed: "2026-12-25"}
+  verified: 2026-12-25
+  confidence: medium
+  note: "expected_end 2032 is for Pankrác to Nové Dvory (second half of 2032); DPP hopes to open Libuš with it. Older plans give Písnice 2032, the depot Q3 2034 and Náměstí Míru 2036. One DPP page still says end of 2029, which is out of date. Section loads have no reference year; the 20 percent relief figure comes from an IPR study read only through a search summary. Station points are from OSM proposed nodes or Wikidata; lines between them are straight."

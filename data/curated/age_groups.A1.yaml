@@ -1,0 +1,102 @@
+# Residents by age, household size and activity, Census 2021 (26 March 2021).
+# Ages: computed from the published 10-year bands and the 0-14 / 15-64 / 65+ groups; only the cuts at 5/6 and 44/45 are assumed
+# (0-5 = 60 % of 0-9; 30-44 = 30-39 plus half of 40-49).
+# Households: the city's one-person share is published (308,279 of 658,001); sizes 2, 3 and 4+ follow the national ratio.
+- id: ages-praha
+  district: "Praha"
+  name: { cs: "Obyvatelé Prahy", en: "Residents of Prague" }
+  ages: { shares: { "0-5": 0.063, "6-14": 0.09, "15-19": 0.039, "20-29": 0.127, "30-44": 0.254, "45-64": 0.244, "65-79": 0.143, "80+": 0.04 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.564, pupil_student: 0.129, pensioner: 0.161, child: 0.063, other: 0.083 }, year: 2021, estimate: true }
+  note: "Ages: the cuts at 5/6 and 44/45 are assumed. Households: only the one-person share (308,279 of 658,001) is Prague's; 2, 3 and 4+ follow the national ratio. Activity: employed (incl. working pensioners, students, parental leave), pupils and non-working pensioners are published; child is the 0-5 estimate; other is the rest, incl. unemployed."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/", title: "Citypopulation: Prague, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+    - { url: "https://www.czso.cz/documents/10180/226566155/170355-22_kap6.pdf", title: "ČSÚ: Census 2021 analysis for Prague, chapter 6 (households; figure seen in search result)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: ages-praha-1
+  district: "Praha 1"
+  name: { cs: "Obyvatelé Prahy 1", en: "Residents of Prague 1" }
+  ages: { shares: { "0-5": 0.046, "6-14": 0.065, "15-19": 0.042, "20-29": 0.165, "30-44": 0.25, "45-64": 0.257, "65-79": 0.138, "80+": 0.037 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.604, pupil_student: 0.107, pensioner: 0.154, child: 0.046, other: 0.089 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR011__praha_1/", title: "Citypopulation: Praha 1, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+
+- id: ages-praha-2
+  district: "Praha 2"
+  name: { cs: "Obyvatelé Prahy 2", en: "Residents of Prague 2" }
+  ages: { shares: { "0-5": 0.052, "6-14": 0.072, "15-19": 0.038, "20-29": 0.18, "30-44": 0.271, "45-64": 0.229, "65-79": 0.125, "80+": 0.033 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.61, pupil_student: 0.11, pensioner: 0.139, child: 0.052, other: 0.089 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR021__praha_2/", title: "Citypopulation: Praha 2, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+
+- id: ages-praha-3
+  district: "Praha 3"
+  name: { cs: "Obyvatelé Prahy 3", en: "Residents of Prague 3" }
+  ages: { shares: { "0-5": 0.055, "6-14": 0.071, "15-19": 0.035, "20-29": 0.172, "30-44": 0.28, "45-64": 0.225, "65-79": 0.124, "80+": 0.038 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.608, pupil_student: 0.106, pensioner: 0.142, child: 0.055, other: 0.089 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR031__praha_3/", title: "Citypopulation: Praha 3, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+
+- id: ages-praha-5
+  district: "Praha 5"
+  name: { cs: "Obyvatelé Prahy 5", en: "Residents of Prague 5" }
+  ages: { shares: { "0-5": 0.064, "6-14": 0.09, "15-19": 0.038, "20-29": 0.142, "30-44": 0.262, "45-64": 0.245, "65-79": 0.126, "80+": 0.033 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.583, pupil_student: 0.128, pensioner: 0.139, child: 0.064, other: 0.086 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR051__praha_5/", title: "Citypopulation: Praha 5, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+
+- id: ages-praha-7
+  district: "Praha 7"
+  name: { cs: "Obyvatelé Prahy 7", en: "Residents of Prague 7" }
+  ages: { shares: { "0-5": 0.065, "6-14": 0.085, "15-19": 0.032, "20-29": 0.153, "30-44": 0.298, "45-64": 0.222, "65-79": 0.115, "80+": 0.03 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.603, pupil_student: 0.117, pensioner: 0.127, child: 0.065, other: 0.088 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR071__praha_7/", title: "Citypopulation: Praha 7, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+
+- id: ages-praha-8
+  district: "Praha 8"
+  name: { cs: "Obyvatelé Prahy 8", en: "Residents of Prague 8" }
+  ages: { shares: { "0-5": 0.057, "6-14": 0.084, "15-19": 0.037, "20-29": 0.124, "30-44": 0.248, "45-64": 0.233, "65-79": 0.174, "80+": 0.043 }, year: 2021, estimate: true }
+  households: { shares: { "1": 0.469, "2": 0.257, "3": 0.127, "4+": 0.147 }, year: 2021, estimate: true }
+  activity: { shares: { employed: 0.551, pupil_student: 0.121, pensioner: 0.19, child: 0.057, other: 0.081 }, year: 2021, estimate: true }
+  note: "Ages from district census bands, cuts at 5/6 and 44/45 assumed. Households are the city's estimate unchanged (no district figure). Activity is the city's, shifted to this district's age mix."
+  sources:
+    - { url: "https://citypopulation.de/en/czechrep/praguecity/PR081__praha_8/", title: "Citypopulation: Praha 8, Census 2021 age groups (from ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/716611-ekonomicka-aktivita-obyvatel-v-praze-podle-scitani-lidu-domu-z-celkoveho-poctu-1-3-milionu/", title: "Kurzy.cz: economic activity of Prague residents, Census 2021 (ČSÚ)", accessed: 2026-12-25 }
+    - { url: "https://scitani.gov.cz/velikost-hospodarici-domacnosti", title: "ČSÚ Sčítání 2021: household size", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low

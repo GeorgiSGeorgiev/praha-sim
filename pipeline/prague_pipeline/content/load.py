@@ -20,7 +20,7 @@ CONTENT = {
     "companies": "company",
     "office_centres": "office_centre",
 }
-CHECK_ONLY = ("landmark_models",)
+CHECK_ONLY = ("landmark_models", "constructions")
 
 
 def load_records() -> list[tuple[str, dict]]:

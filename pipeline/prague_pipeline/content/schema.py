@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from .construction import check_age_group, check_construction, check_mood_factor
+
 OSM_REF = re.compile(r"^(node|way|relation)/\d+$")
 QID = re.compile(r"^Q\d+$")
 SUMMARY_MAX = 300
@@ -192,4 +194,7 @@ CONTENT_CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "places.yaml": check_places,
     "companies.yaml": check_company,
     "office_centres.yaml": check_office_centre,
+    "constructions.yaml": check_construction,
+    "mood_factors.yaml": check_mood_factor,
+    "age_groups.yaml": check_age_group,
 }

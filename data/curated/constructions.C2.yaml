@@ -1,0 +1,556 @@
+# M8 construction projects, batch C2 (Smíchov, Wenceslas Square, main station, Výtoň and missing sites in Praha 1, 2, 5).
+# Format: docs/m8-facts.md. Checked 2026-12-25. Massing is our own simplification, not any architect's design.
+- id: con-smichov-city
+  name: { cs: "Smíchov City", en: "Smíchov City" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.0645, lon: 14.4062, osm: "way/50441779" }
+  district: "Praha 5"
+  status: under_construction
+  start: { value: "2024-06", source: 1 }
+  expected_end: { value: "2032", source: 0 }
+  owner: "Sekyra Group"
+  summary:
+    en: "A new quarter on the former freight yard by Smíchov station. Flats and offices in the north are finished; block SM8, the Česká spořitelna campus, three ČEZ office houses and a hotel are being built."
+    cs: "Nová čtvrť na místě nákladového nádraží u Smíchovského nádraží. Na severu stojí hotové byty a kanceláře; staví se blok SM8, kampus České spořitelny, tři domy pro ČEZ a hotel."
+  before:
+    en: "A fenced construction site with shells and cranes; the first residential and office blocks north of it are already in use."
+    cs: "Oplocené staveniště s hrubými stavbami a jeřáby; první bytové a kancelářské bloky severně od něj už slouží."
+  after:
+    en: "Streets of flats, offices, shops and a hotel, with a bank campus of four linked buildings; blocks SM7 and SM10 are to follow."
+    cs: "Ulice s byty, kancelářemi, obchody a hotelem a kampus banky ze čtyř propojených budov; bloky SM7 a SM10 budou následovat."
+  site:
+    - [50.0672217, 14.4070322]
+    - [50.0666582, 14.4073074]
+    - [50.0653554, 14.4069526]
+    - [50.0654327, 14.4078378]
+    - [50.0625814, 14.4073496]
+    - [50.0613542, 14.4073633]
+    - [50.0616420, 14.4064283]
+    - [50.0628156, 14.4058464]
+    - [50.0647742, 14.4040836]
+    - [50.0666656, 14.4031025]
+    - [50.0669770, 14.4037056]
+    - [50.0671307, 14.4055988]
+  today: { cranes: { value: 8, estimate: true }, progress: { value: 0.65, estimate: true } }
+  buildings:
+    - name: { cs: "Bytový blok SM8", en: "Residential block SM8" }
+      outline:
+        - [50.0671298, 14.4056563]
+        - [50.0662216, 14.4058493]
+        - [50.0663275, 14.4068799]
+        - [50.0664479, 14.4068395]
+        - [50.0664998, 14.4068196]
+        - [50.0664152, 14.4060676]
+        - [50.0669912, 14.4059493]
+        - [50.0670332, 14.4068162]
+        - [50.0666115, 14.4070637]
+        - [50.0666201, 14.4071183]
+        - [50.0666465, 14.4072960]
+        - [50.0672181, 14.4070288]
+      outline_from: { source: 3 }
+      height_m: { value: 24, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+      progress: { value: 0.3, estimate: true }
+    - name: { cs: "Kampus České spořitelny (čtyři propojené domy)", en: "Česká spořitelna campus (four linked houses)" }
+      outline:
+        - [50.0643586, 14.4071152]
+        - [50.0642083, 14.4063115]
+        - [50.0638775, 14.4059954]
+        - [50.0636844, 14.4054581]
+        - [50.0631251, 14.4058990]
+        - [50.0623521, 14.4063281]
+        - [50.0624797, 14.4068406]
+        - [50.0626504, 14.4068987]
+        - [50.0626543, 14.4073759]
+        - [50.0632632, 14.4071842]
+        - [50.0635904, 14.4071999]
+      outline_from: { source: 3 }
+      height_m: { value: 27, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: office
+      progress: { value: 0.8, estimate: true }
+    - name: { cs: "Kancelářský dům východně (pro ČEZ)", en: "East office house (for ČEZ)" }
+      outline:
+        - [50.0648742, 14.4059997]
+        - [50.0648519, 14.4058724]
+        - [50.0642887, 14.4060268]
+        - [50.0644025, 14.4070557]
+        - [50.0646140, 14.4069973]
+        - [50.0646386, 14.4069325]
+        - [50.0646078, 14.4066243]
+        - [50.0647824, 14.4065432]
+        - [50.0648520, 14.4068517]
+        - [50.0650277, 14.4067820]
+      outline_from: { source: 3 }
+      height_m: { value: 24, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: office
+      progress: { value: 0.9, estimate: true }
+    - name: { cs: "Kancelářský dům severozápadní (pro ČEZ)", en: "North-west office house (for ČEZ)" }
+      outline:
+        - [50.0649145, 14.4046747]
+        - [50.0650194, 14.4057286]
+        - [50.0646512, 14.4058197]
+        - [50.0646257, 14.4055270]
+        - [50.0648086, 14.4054827]
+        - [50.0647711, 14.4050592]
+        - [50.0646662, 14.4048724]
+        - [50.0644928, 14.4050304]
+        - [50.0643984, 14.4047829]
+        - [50.0647261, 14.4044872]
+        - [50.0648430, 14.4046950]
+      outline_from: { source: 3 }
+      height_m: { value: 24, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: office
+      progress: { value: 0.8, estimate: true }
+    - name: { cs: "Kancelářský dům jihozápadní (pro ČEZ)", en: "South-west office house (for ČEZ)" }
+      outline:
+        - [50.0642914, 14.4048865]
+        - [50.0643869, 14.4051347]
+        - [50.0645003, 14.4055597]
+        - [50.0645268, 14.4058399]
+        - [50.0640141, 14.4059691]
+        - [50.0639392, 14.4054679]
+        - [50.0639072, 14.4052460]
+      outline_from: { source: 3 }
+      height_m: { value: 24, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: office
+      progress: { value: 0.8, estimate: true }
+    - name: { cs: "Hotel u nádraží", en: "Hotel by the station" }
+      outline:
+        - [50.0619838, 14.4067117]
+        - [50.0618698, 14.4066548]
+        - [50.0616773, 14.4066498]
+        - [50.0616979, 14.4068099]
+        - [50.0617401, 14.4069449]
+        - [50.0618179, 14.4070955]
+        - [50.0618980, 14.4069802]
+        - [50.0619539, 14.4068380]
+      outline_from: { source: 3 }
+      height_m: { value: 27, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: hotel
+      progress: { value: 0.6, estimate: true }
+  removes: []
+  lines: []
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "New streets and a pedestrian boulevard between Radlická, Nádražní and Smíchov station.", cs: "Nové ulice a pěší bulvár mezi Radlickou, Nádražní a Smíchovským nádražím." }
+    figures:
+      - { what: { en: "Flats in block SM8", cs: "Byty v bloku SM8" }, value: 307, unit: "flats", source: 0 }
+      - { what: { en: "Flats planned in blocks SM7 and SM10 (not yet built)", cs: "Plánované byty v blocích SM7 a SM10 (zatím nepostavené)" }, value: 490, unit: "flats", source: 0 }
+      - { what: { en: "People expected to live or work in the finished quarter", cs: "Lidé, kteří mají v hotové čtvrti bydlet nebo pracovat" }, value: 12000, unit: "people", source: 1 }
+  sources:
+    - { url: "https://sekyragroup.cz/pages/smichov-city-treti-faze-vystavby-800-bytu", title: "Sekyra Group: third residential phase (2026-04-28)", accessed: 2026-12-25 }
+    - { url: "https://www.praha5.cz/startuje-vystavba-etapy-smichov-city-jih-jeji-dominantou-bude-centrala-ceske-sporitelny/", title: "Praha 5: start of Smíchov City South (2024-06-13)", accessed: 2026-12-25 }
+    - { url: "https://www.gemo.cz/en/aktuality/gemo-a-s-completes-structural-shell-of-oloe-building-two-months-ahead-of-schedule/", title: "GEMO: shell of building OLOE finished (2026-02-12)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/50441779", title: "OpenStreetMap: site and building=construction ways 1557431644, 1550606523-30, 1550607308", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Outlines are current OSM ways (campus merged into one). Which OSM house is which ČEZ building, all heights and floors, shell progress and crane count are our estimates. ČEZ houses are due in 2027. The limits include the whole OSM site, not only the north end."
+
+- id: con-smichov-terminal
+  name: { cs: "Terminál Smíchov", en: "Smíchov Terminal" }
+  area: pilot
+  kind: station
+  location: { lat: 50.0612, lon: 14.4076, osm: "way/1569850082" }
+  district: "Praha 5"
+  status: under_construction
+  start: { value: "2025", source: 2 }
+  expected_end: { value: "2033", source: 0 }
+  owner: "Hlavní město Praha a Správa železnic"
+  summary:
+    en: "Správa železnic is rebuilding Smíchov station; two platforms opened in October 2026. The city's bus terminal above the tracks and its P+R garage have not started: the contractor choice was cancelled in December 2026."
+    cs: "Správa železnic přestavuje nádraží Smíchov; dvě nástupiště se otevřela v říjnu 2026. Městský autobusový terminál nad kolejemi a parkovací dům P+R se ještě nestaví: výběr zhotovitele byl v prosinci 2026 zrušen."
+  before:
+    en: "A busy station partly under reconstruction; long-distance and regional buses stop at Na Knížecí."
+    cs: "Rušné nádraží zčásti v přestavbě; dálkové a regionální autobusy stojí na Na Knížecí."
+  after:
+    en: "Renewed platforms and footbridge, a bus terminal on a deck above the tracks, a P+R garage west of the railway and a new forecourt."
+    cs: "Nová nástupiště a lávka, autobusový terminál na desce nad kolejemi, parkovací dům P+R západně od dráhy a nové přednádraží."
+  site:
+    - [50.0600000, 14.4074950]
+    - [50.0616654, 14.4073197]
+    - [50.0639508, 14.4072919]
+    - [50.0651652, 14.4076901]
+    - [50.0651249, 14.4078193]
+    - [50.0637170, 14.4074509]
+    - [50.0615360, 14.4075159]
+    - [50.0600000, 14.4077000]
+  today: { cranes: { value: 2, estimate: true }, progress: { value: 0.0, estimate: true } }
+  buildings:
+    - name: { cs: "Autobusový terminál na desce nad kolejemi", en: "Bus terminal deck above the tracks" }
+      outline:
+        - [50.06015, 14.40790]
+        - [50.06125, 14.40775]
+        - [50.06125, 14.40855]
+        - [50.06015, 14.40870]
+      outline_from: { estimate: true }
+      height_m: { value: 12, estimate: true }
+      floors: { value: 2, estimate: true }
+      use: transport
+      progress: { value: 0.0, estimate: true }
+  removes: []
+  lines: []
+  effects:
+    happiness_radius_m: { value: 600, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "Long-distance and regional buses move from Na Knížecí to the new terminal above the station.", cs: "Dálkové a regionální autobusy se přesunou z Na Knížecí do nového terminálu nad nádražím." }
+      - { en: "A P+R garage is reached from the city ring road, not from Smíchov's streets.", cs: "Do parkovacího domu P+R se vjíždí z městského okruhu, ne ze smíchovských ulic." }
+    figures:
+      - { what: { en: "Parking places in the P+R garage (up to)", cs: "Parkovací místa v P+R (až)" }, value: 1000, unit: "cars", source: 1 }
+      - { what: { en: "Contract price of the city terminal, excl. VAT", cs: "Cena městského terminálu bez DPH" }, value: 6.2, unit: "billion CZK", source: 0 }
+  sources:
+    - { url: "https://prazska.drbna.cz/spolecnost/907744-praha-vypise-novy-tendr-na-dopravni-terminal-na-smichove-stavbu-to-zpozdit-nema.html", title: "ČTK/Drbna: contractor selection cancelled, start in 2027, end 2033 (2026-12-07)", accessed: 2026-12-25 }
+    - { url: "https://iprpraha.cz/project/24", title: "IPR Praha: Terminál Smíchov", accessed: 2026-12-25 }
+    - { url: "https://www.praha.camp/magazin/detail/b0651991-fd91-437f-844c-47d33734a05b", title: "CAMP: station rebuilding began February 2025", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1569850082", title: "OpenStreetMap: railway construction strip at Smíchov station", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "The status describes the station works; the city terminal itself is not started. Sources give different start dates for the rail works (late 2023 or 2025). The deck outline, height and floors are hand estimates; the P+R garage is not drawn (position not published, probably partly south of the limits)."
+
+- id: con-wenceslas-tram
+  name: { cs: "Tramvajová trať na Václavském náměstí", en: "Wenceslas Square tram line" }
+  area: pilot
+  kind: tram
+  location: { lat: 50.0808, lon: 14.4283, osm: "way/1308591219" }
+  district: "Praha 1"
+  status: under_construction
+  start: { value: "2024-06-29", source: 0 }
+  expected_end: { value: "2027-06", source: 1 }
+  owner: "Dopravní podnik hl. m. Prahy"
+  summary:
+    en: "Trams return to the upper square between Vodičkova and the National Museum. By early October 2026 the rails reached Vinohradská and Škrétova; surfaces and overhead wires are unfinished, service is due in June 2027."
+    cs: "Tramvaje se vracejí do horní části náměstí mezi Vodičkovou a Národním muzeem. Začátkem října 2026 koleje dosáhly k Vinohradské a Škrétově; chybí povrchy a trolej, provoz má začít v červnu 2027."
+  before:
+    en: "The upper square is being rebuilt: rails laid but not in use, paving, trees and pole work going on."
+    cs: "Horní část náměstí se přestavuje: koleje leží, ale nejezdí se po nich, pokračuje dláždění, výsadba a stavba sloupů."
+  after:
+    en: "Two tracks run along the sides of the square with new stops, linking Jindřišská and Vodičkova with Vinohradská and Škrétova."
+    cs: "Dvě koleje po stranách náměstí s novými zastávkami spojí Jindřišskou a Vodičkovu s Vinohradskou a Škrétovou."
+  site:
+    - [50.08199, 14.42625]
+    - [50.08220, 14.42665]
+    - [50.07987, 14.42993]
+    - [50.07972, 14.42946]
+  today: { progress: { value: 0.7, estimate: true } }
+  buildings: []
+  removes: []
+  lines:
+    - kind: track
+      name: { cs: "Jihozápadní kolej", en: "South-west track" }
+      path:
+        - [50.0821211, 14.4262486]
+        - [50.0820387, 14.4263595]
+        - [50.0818331, 14.4266485]
+        - [50.0816274, 14.4269374]
+        - [50.0814218, 14.4272264]
+        - [50.0812161, 14.4275153]
+        - [50.0810105, 14.4278043]
+        - [50.0808048, 14.4280933]
+        - [50.0805992, 14.4283822]
+        - [50.0803935, 14.4286712]
+        - [50.0801879, 14.4289601]
+        - [50.0799822, 14.4292491]
+        - [50.0797766, 14.4295381]
+        - [50.0796358, 14.4297584]
+        - [50.0795493, 14.4300944]
+      path_from: { source: 3 }
+      stops:
+        - { name: "Václavské náměstí", lat: 50.08152, lon: 14.42727 }
+        - { name: "Muzeum", lat: 50.08000, lon: 14.42930 }
+    - kind: track
+      name: { cs: "Severovýchodní kolej", en: "North-east track" }
+      path:
+        - [50.0824046, 14.4262980]
+        - [50.0822960, 14.4263715]
+        - [50.0821525, 14.4265709]
+        - [50.0819577, 14.4268445]
+        - [50.0817630, 14.4271180]
+        - [50.0815682, 14.4273916]
+        - [50.0813734, 14.4276651]
+        - [50.0811787, 14.4279387]
+        - [50.0809839, 14.4282122]
+        - [50.0807891, 14.4284858]
+        - [50.0805944, 14.4287594]
+        - [50.0803996, 14.4290329]
+        - [50.0802048, 14.4293065]
+        - [50.0800101, 14.4295800]
+        - [50.0798153, 14.4298536]
+        - [50.0796694, 14.4300855]
+        - [50.0796300, 14.4302008]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Napojení u muzea, jižní kolej", en: "Link past the Museum, south track" }
+      path:
+        - [50.0795493, 14.4300944]
+        - [50.0795466, 14.4301934]
+        - [50.0795780, 14.4305181]
+        - [50.0796211, 14.4308721]
+        - [50.0796300, 14.4311190]
+        - [50.0795779, 14.4313820]
+      path_from: { source: 3 }
+    - kind: track
+      name: { cs: "Napojení u muzea, severní kolej", en: "Link past the Museum, north track" }
+      path:
+        - [50.0796300, 14.4302008]
+        - [50.0796076, 14.4303580]
+        - [50.0796151, 14.4305465]
+        - [50.0796623, 14.4309516]
+        - [50.0796580, 14.4311718]
+        - [50.0796059, 14.4313991]
+      path_from: { source: 3 }
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes:
+      - { en: "North-west end: curves into the existing tracks of Vodičkova and Jindřišská at their crossing with the square.", cs: "Severozápadní konec: oblouky do stávajících kolejí ve Vodičkově a Jindřišské v místě křížení s náměstím." }
+      - { en: "South-east end: past the National Museum into Vinohradská and Škrétova.", cs: "Jihovýchodní konec: kolem Národního muzea do Vinohradské a Škrétovy." }
+      - { en: "Daytime lines 6, 14 and 29 are planned (PID, November 2025); line 13 joins once the Malešice track opens.", cs: "Plánují se denní linky 6, 14 a 29 (PID, listopad 2025); linka 13 přibude po otevření trati do Malešic." }
+    figures:
+      - { what: { en: "New track, Václavské náměstí and Muzeum projects together", cs: "Nová trať, projekty Václavské náměstí a Muzeum dohromady" }, value: 750, unit: "m", source: 4 }
+      - { what: { en: "New stops in the two projects", cs: "Nové zastávky v obou projektech" }, value: 3, unit: "stops", source: 4 }
+  sources:
+    - { url: "https://www.dpp.cz/spolecnost/pro-media/tiskove-zpravy/detail/278_2675-zacina-stavba-nove-tramvajove-trate-vaclavske-namesti-a-revitalizace-horni-poloviny-namesti", title: "DPP: construction starts 29 June 2024", accessed: 2026-12-25 }
+    - { url: "https://www.dpp.cz/spolecnost/nove-stavby/tramvajove-trate-a-vozovny/tramvajova-trat-na-vaclavskem-namesti/aktuality/detail/1316_3517-foto-listopad-ve-znameni-novych-povrchu-vysadby-a-osvetleni", title: "DPP news, November 2026: opening planned June 2027", accessed: 2026-12-25 }
+    - { url: "https://pid.cz/sest-novych-tramvajovych-trati-pro-150-tisic-cestujicich-denne-jak-to-pojede/", title: "PID: planned lines (2025-11-10)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1308591219", title: "OpenStreetMap: tram ways 1308591219, 1424070551, 1424070550, 1308591221", accessed: 2026-12-25 }
+    - { url: "https://www.dpp.cz/spolecnost/o-spolecnosti/profil-spolecnosti/fondy-eu/projekty-spolufinancovane-z-opd3/tt-vaclavske-namesti-a-muzeum-praha", title: "DPP: EU-funded project data", accessed: 2026-12-25 }
+    - { url: "https://praha.camp/en/prague-tomorrow/project/vinohradska-wenceslas-square-tram-line", title: "CAMP: stop positions", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Track paths follow OSM, resampled to about 30 m. Stop positions are estimates from CAMP's description (one mid-square near Můstek, one by the St Wenceslas statue). Older sources give lines 6, 13 and 21 and a shorter 550 m for the square alone."
+
+- id: con-vyton-bridge
+  left_out: "Permits and the dispute over the protected old bridge are open."
+  name: { cs: "Železniční most na Výtoni", en: "Výtoň railway bridge" }
+  area: pilot
+  kind: bridge
+  location: { lat: 50.0669419, lon: 14.4135280, osm: "way/1327958388", wikidata: "Q10818461" }
+  district: "Praha 2"
+  status: planned
+  start: { value: "2029", source: 0 }
+  expected_end: { value: "2031", source: 0 }
+  owner: "Správa železnic"
+  summary:
+    en: "In December 2026 Správa železnic chose a new three-track bridge on the old piers, and the transport ministry's commission approved it. Heritage bodies object and permits are still needed."
+    cs: "V prosinci 2026 Správa železnic zvolila nový tříkolejný most na původních pilířích a komise ministerstva dopravy ho schválila. Památkáři nesouhlasí a povolení zatím chybí."
+  before:
+    en: "A two-track steel truss bridge of about 1900, a listed monument, run with speed and load limits."
+    cs: "Dvoukolejný ocelový příhradový most z doby kolem roku 1900, kulturní památka, provozovaný s omezeními."
+  after:
+    en: "A three-track bridge with a silhouette close to today's; the old steel spans move upriver to serve walkers and cyclists between Modřany and Chuchle."
+    cs: "Tříkolejný most se siluetou blízkou dnešní; staré ocelové konstrukce se přesunou proti proudu pro pěší a cyklisty mezi Modřany a Chuchlí."
+  site: null
+  buildings: []
+  removes: []
+  lines:
+    - kind: bridge
+      name: { cs: "Osa mostu", en: "Bridge axis" }
+      path:
+        - [50.0667155, 14.4120321]
+        - [50.0669601, 14.4135226]
+        - [50.0672585, 14.4153064]
+      path_from: { source: 2 }
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 1, estimate: true }
+    network_changes:
+      - { en: "Three tracks instead of two between Smíchov and Vyšehrad.", cs: "Mezi Smíchovem a Vyšehradem budou tři koleje místo dvou." }
+    figures:
+      - { what: { en: "Estimated cost (upper bound of 1.1-1.2)", cs: "Odhad ceny (horní mez 1,1-1,2)" }, value: 1.2, unit: "billion CZK", source: 0 }
+      - { what: { en: "Tracks on the new bridge", cs: "Koleje na novém mostě" }, value: 3, unit: "tracks", source: 1 }
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/stavbu-noveho-mostu-na-vytoni-schvalila-centralni-komise-ministerstva-dopravy/2917505", title: "ČTK: ministry commission approved the new bridge (2026-12-18)", accessed: 2026-12-25 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/regiony/hlavni-mesto-praha/na-vytoni-ma-vzniknout-novy-most-380203", title: "ČT24: SŽ decision (2026-12-04)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1327958388", title: "OpenStreetMap: rail ways 1327958388 and 158905793", accessed: 2026-12-25 }
+    - { url: "https://zdopravy.cz/dalsi-krok-k-novemu-mostu-na-vytoni-ty-skutecne-dulezite-vsak-stale-chybi-a-moc-se-o-nich-nemluvi-313026/", title: "Zdopravy: open permits and heritage hurdles (2026-12-23)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: con-main-station
+  left_out: "The design is not final and has no published dimensions."
+  name: { cs: "Nový Hlavák (přestavba haly hlavního nádraží a Vrchlického sadů)", en: "New Main Station (station hall and Vrchlického sady)" }
+  area: pilot
+  kind: station
+  location: { lat: 50.0833, lon: 14.4342, wikidata: "Q68924690" }
+  district: "Praha 2"
+  status: planned
+  start: { value: "2030", source: 0 }
+  expected_end: null
+  owner: "Správa železnic a hlavní město Praha"
+  summary:
+    en: "Henning Larsen won the design dialogue: a timber roof in front of the 1970s hall, a tram stop before it and a renewed park. The study is still being worked out; the city's planning institute expects construction from 2030."
+    cs: "Soutěžní dialog vyhrál ateliér Henning Larsen: dřevěné zastřešení před halou ze 70. let, tramvajová zastávka před ní a obnovený park. Studie se dopracovává; IPR čeká stavbu od roku 2030."
+  before:
+    en: "The 1970s hall under the arterial road, facing Vrchlického sady; a separate repair of the hall ceiling started in July 2026."
+    cs: "Hala ze 70. let pod magistrálou obrácená do Vrchlického sadů; v červenci 2026 začala samostatná oprava jejího stropu."
+  after:
+    en: "An open timber roof reaching from the hall towards the park, over a new tram stop, with a redesigned park."
+    cs: "Otevřená dřevěná střecha od haly směrem do parku nad novou tramvajovou zastávkou a upravený park."
+  site: null
+  buildings:
+    - name: { cs: "Dřevěné zastřešení před halou", en: "Timber roof in front of the hall" }
+      outline:
+        - [50.08265, 14.43405]
+        - [50.08395, 14.43385]
+        - [50.08400, 14.43455]
+        - [50.08270, 14.43475]
+      outline_from: { estimate: true }
+      height_m: { value: 14, estimate: true }
+      floors: { value: 1, estimate: true }
+      use: transport
+  removes: []
+  lines: []
+  effects:
+    happiness_radius_m: { value: 500, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "A tram stop in front of the hall on a planned line from the Museum towards Bolzanova.", cs: "Tramvajová zastávka před halou na plánované trati od Muzea k Bolzanově." }
+    figures: []
+  sources:
+    - { url: "https://iprpraha.cz/project/26", title: "IPR Praha: Nový Hlavák (schedule)", accessed: 2026-12-25 }
+    - { url: "https://cc.cz/danske-hygge-v-praze-hlavni-nadrazi-se-radikalne-promeni-vyroste-pred-nim-drevena-nastavba/", title: "CzechCrunch: winning design (2023-11-27)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "The design is not final and no dimensions are published: the roof outline and height are hand-placed estimates. Older reports said construction from 2028."
+
+- id: con-rezidence-na-plzence
+  name: { cs: "Rezidence Na Plzeňce", en: "Na Plzeňce Residence" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.0647, lon: 14.4090, osm: "way/1434830526" }
+  district: "Praha 5"
+  status: under_construction
+  start: { value: "2025", source: 1 }
+  expected_end: { value: "2027", source: 0 }
+  owner: "UBM Development Czechia"
+  summary:
+    en: "An eight-storey block of 160 flats with ground-floor shops between Nádražní and Strakonická near Smíchov station. The shell was reported finished in November 2026."
+    cs: "Osmipodlažní dům se 160 byty a obchody v přízemí mezi Nádražní a Strakonickou u Smíchovského nádraží. V listopadu 2026 byla ohlášena hotová hrubá stavba."
+  before:
+    en: "A fenced site with a finished concrete shell awaiting fit-out."
+    cs: "Oplocené staveniště s hotovou hrubou stavbou před dokončovacími pracemi."
+  after:
+    en: "An occupied apartment house with shops and services at street level."
+    cs: "Obydlený bytový dům s obchody a službami v přízemí."
+  site:
+    - [50.0648075, 14.4096136]
+    - [50.0645096, 14.4096831]
+    - [50.0643452, 14.4096009]
+    - [50.0644374, 14.4093011]
+    - [50.0644470, 14.4086113]
+    - [50.0651422, 14.4082747]
+    - [50.0652357, 14.4089443]
+    - [50.0652379, 14.4091132]
+    - [50.0649451, 14.4091792]
+    - [50.0648360, 14.4095449]
+  today: { cranes: { value: 1, estimate: true }, progress: { value: 1.0, source: 0 } }
+  buildings:
+    - name: { cs: "Jižní křídlo", en: "South wing" }
+      outline:
+        - [50.0645327, 14.4096921]
+        - [50.0648075, 14.4096136]
+        - [50.0646981, 14.4085521]
+        - [50.0646703, 14.4085035]
+        - [50.0644470, 14.4086113]
+        - [50.0644805, 14.4089097]
+        - [50.0644610, 14.4092042]
+        - [50.0643452, 14.4096009]
+      outline_from: { source: 2 }
+      height_m: { value: 26, estimate: true }
+      floors: { value: 8, source: 1 }
+      use: residential
+      progress: { value: 1.0, source: 0 }
+    - name: { cs: "Severní křídlo", en: "North wing" }
+      outline:
+        - [50.0649880, 14.4096120]
+        - [50.0649451, 14.4091792]
+        - [50.0650999, 14.4091443]
+        - [50.0651141, 14.4092977]
+        - [50.0651281, 14.4092941]
+        - [50.0651497, 14.4095303]
+        - [50.0651432, 14.4095768]
+      outline_from: { source: 2 }
+      height_m: { value: 26, estimate: true }
+      floors: { value: 8, source: 1 }
+      use: residential
+      progress: { value: 1.0, source: 0 }
+  removes: []
+  lines: []
+  effects:
+    happiness_radius_m: { value: 200, estimate: true }
+    happiness_delta: { value: 1, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats", cs: "Byty" }, value: 160, unit: "flats", source: 0 }
+  sources:
+    - { url: "https://feedit.cz/2026/11/12/nad-projektem-rezidence-na-plzence-od-ubm-vlaje-glajcha/", title: "UBM press release: topping out (2026-11-12)", accessed: 2026-12-25 }
+    - { url: "https://www.bydlet.cz/841137-ubm-spustila-vystavbu-projektu-rezidence-na-plzence-v-praze-5-nedlouho-po-zahajeni-je-prodano-jiz", title: "UBM press release: construction under way (2025-12-16)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1434830526", title: "OpenStreetMap: site and ways 1550602709, 1550602710", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Outlines from OSM; which of the eight floors each wing has, the height and the crane are estimates."
+
+- id: con-vinohradska-8
+  left_out: "No plan with dimensions found."
+  name: { cs: "Vinohradská 8", en: "Vinohradská 8" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.07815, lon: 14.43325, osm: "way/483435045" }
+  district: "Praha 2"
+  status: under_construction
+  start: { value: "2026", source: 0 }
+  expected_end: { value: "2028-09", source: 0 }
+  owner: "Penta Real Estate a PSN"
+  summary:
+    en: "Flats, offices and shops replace the demolished Transgas complex next to Czech Radio, above railway tunnels. Work began in 2026; completion is planned for the third quarter of 2028."
+    cs: "Byty, kanceláře a obchody nahradí zbouraný komplex Transgas vedle Českého rozhlasu nad železničními tunely. Stavět se začalo v roce 2026, hotovo má být ve 3. čtvrtletí 2028."
+  before:
+    en: "A fenced building pit on the former Transgas plot."
+    cs: "Oplocená stavební jáma na pozemku po Transgasu."
+  after:
+    en: "A city block with about 190 flats, offices, ground-floor shops and a public space."
+    cs: "Městský blok s asi 190 byty, kancelářemi, obchody v přízemí a veřejným prostorem."
+  site:
+    - [50.07855, 14.43290]
+    - [50.07842, 14.43420]
+    - [50.07793, 14.43415]
+    - [50.07800, 14.43295]
+  today: { cranes: { value: 2, estimate: true }, progress: { value: 0.05, estimate: true } }
+  buildings:
+    - name: { cs: "Hlavní blok", en: "Main block" }
+      outline:
+        - [50.07848, 14.43300]
+        - [50.07837, 14.43410]
+        - [50.07803, 14.43405]
+        - [50.07810, 14.43302]
+      outline_from: { estimate: true }
+      height_m: { value: 31, estimate: true }
+      floors: { value: 9, source: 0 }
+      use: mixed
+      progress: { value: 0.05, estimate: true }
+  removes: []
+  lines: []
+  effects:
+    happiness_radius_m: { value: 250, estimate: true }
+    happiness_delta: { value: 2, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats (developer's figure)", cs: "Byty (údaj developera)" }, value: 195, unit: "flats", source: 1 }
+      - { what: { en: "Office space, about", cs: "Kanceláře, přibližně" }, value: 7500, unit: "m2", source: 1 }
+  sources:
+    - { url: "https://www.vinohradska8.cz/en/office-retail/", title: "Vinohradská 8 project site: start Q1 2026, completion Q3 2028", accessed: 2026-12-25 }
+    - { url: "https://www.pentarealestate.com/cs/rezidencni-projekt/vinohradska/", title: "Penta Real Estate: Vinohradská 8", accessed: 2026-12-25 }
+    - { url: "https://psn.cz/en/news/vinohradska-8-enters-a-new-chapter-we-celebrated-the-groundbreaking-ceremony", title: "PSN: groundbreaking ceremony (2026-05-21)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/483435045", title: "OpenStreetMap: former Transgas outline (locates the plot)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "Outline, site, height, crane count and progress are hand estimates placed on the former Transgas plot; no plan with dimensions was found. Nine floors is read from the floor selector of the project site."

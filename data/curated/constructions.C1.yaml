@@ -1,0 +1,505 @@
+# M8 construction projects, batch C1. Format: docs/m8-facts.md. Outlines are [lat, lon].
+- id: con-masaryk-florenc
+  name: { cs: "Masarykovo nádraží: platforma nad kolejištěm", en: "Masaryk station: platform over the tracks" }
+  area: pilot
+  kind: station
+  location: { lat: 50.08815, lon: 14.4355, osm: "way/1355995235" }
+  district: "Praha 1"
+  status: under_construction        # checked 2026-12-25; newest report 2026-12-13
+  start: { value: "2024-03", source: 2 }
+  expected_end: { value: "2028", source: 0 }
+  owner: "Správa železnic"
+  summary: { en: "Rebuilding of Masaryk station with a raised pedestrian platform over the tracks. Part of the structure stands; a new platform for trains opened in December 2026. The end has slipped to the end of 2028.", cs: "Přestavba Masarykova nádraží s pěší platformou nad kolejištěm. Část konstrukce už stojí, v prosinci 2026 se otevřelo nové nástupiště. Dokončení se posunulo na konec roku 2028." }
+  before: { en: "A working terminus under rebuilding: fenced track areas, columns and the first parts of the deck. Penta's Masaryčka buildings beside it are finished.", cs: "Fungující hlavové nádraží v přestavbě: oplocené části kolejiště, sloupy a první díly desky. Budovy Masaryčky od Penty vedle jsou hotové." }
+  after: { en: "Nine tracks with ten step-free platform edges and a public deck with greenery linking Florenc, Hybernská and the main station.", cs: "Devět kolejí s deseti bezbariérovými nástupními hranami a veřejná platforma se zelení, která propojí Florenc, Hybernskou a hlavní nádraží." }
+  site:
+    - [50.08773, 14.43333]
+    - [50.08817, 14.43343]
+    - [50.08817, 14.43560]
+    - [50.08825, 14.43636]
+    - [50.08856, 14.43674]
+    - [50.08807, 14.43745]
+    - [50.08805, 14.43930]
+    - [50.08795, 14.43920]
+    - [50.08755, 14.43780]
+    - [50.08730, 14.43640]
+    - [50.08728, 14.43460]
+  today: { progress: { value: 0.4, estimate: true } }
+  buildings:
+    - name: { cs: "Platforma nad kolejištěm", en: "Deck over the tracks" }
+      outline:
+        - [50.08800, 14.43642]
+        - [50.08831, 14.43665]
+        - [50.08830, 14.43520]
+        - [50.08829, 14.43389]
+        - [50.08825, 14.43389]
+        - [50.08800, 14.43471]
+      outline_from: { source: 3 }
+      height_m: { value: 8, estimate: true }
+      floors: null
+      use: transport
+      progress: { value: 0.4, estimate: true }
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "New walking link over the tracks between Na Florenci, Hybernská and the main station.", cs: "Nové pěší propojení přes kolejiště mezi ulicí Na Florenci, Hybernskou a hlavním nádražím." }
+    figures:
+      - { what: { en: "Area of the platform over the tracks as given by the contractor (another source gives over 8,000 m² of roofing)", cs: "Plocha platformy nad kolejištěm podle zhotovitele (jiný zdroj uvádí přes 8 000 m² zastřešení)" }, value: 2530, unit: "m2", source: 2 }
+  sources:
+    - { url: "https://jvpress.cz/2026/12/13/zaujalo-nas-na-masarycce-pribylo-nove-nastupiste-vystavba-platformy-pokracuje/", title: "JV Press: new platform open, deck construction continues", accessed: 2026-12-25 }
+    - { url: "https://izeleznice.cz/modernizace-masarykova-nadrazi-pokracuje-rostou-nastupiste-i-platforma-pres-koleje/", title: "iŽeleznice: station modernisation (2025)", accessed: 2026-12-25 }
+    - { url: "https://www.strabag.cz/projekty/masarykovo-nadrazi", title: "STRABAG: Masarykovo nádraží", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1355995235", title: "OpenStreetMap: bridge deck outline (site from ways 596648702, 1509853392, 1594104160)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Deck outline is the OSM bridge way; how much of the finished platform it covers is not confirmed (published areas differ: 2,530 m² and over 8,000 m²). Height, progress and site simplification are estimates. Crane count unknown."
+
+- id: con-florenc21
+  left_out: "Every outline and height is our own guess; the environmental assessment is still running."
+  name: { cs: "Florenc21", en: "Florenc21 quarter" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.08933, lon: 14.4391, osm: "way/231340961" }
+  district: "Praha 8"
+  status: planned                   # environmental assessment; public hearing 2026-10-15
+  start: { value: "2027", source: 0 }
+  expected_end: { value: "2039", source: 0 }
+  owner: "Penta Real Estate"
+  summary: { en: "Penta's plan for six blocks of flats, offices and a hotel between Masaryk station and the Florenc bus station. It is in environmental assessment. Sources give the start as 2027 or 2028, with building in stages until 2039.", cs: "Záměr Penty na šest bloků s byty, kancelářemi a hotelem mezi Masarykovým nádražím a autobusovým nádražím Florenc. Probíhá posuzování vlivů. Zahájení se uvádí 2027 nebo 2028, etapy až do roku 2039." }
+  before: { en: "Former railway land, the elevated north-south road and the western part of the Florenc bus station with its departure hall.", cs: "Bývalé drážní pozemky, magistrála a západní část autobusového nádraží Florenc s odbavovací halou." }
+  after: { en: "A block quarter up to 31 m high with a pedestrian middle, ground-floor shops, green roofs and underground parking; the bus station is reorganised.", cs: "Bloková čtvrť do výšky 31 m s pěším středem, obchody v parteru, zelenými střechami a podzemním parkováním; autobusové nádraží se přeorganizuje." }
+  site: null
+  buildings:
+    - name: { cs: "Blok B01 (kanceláře)", en: "Block B01 (offices)" }
+      outline: [[50.08870, 14.43705], [50.08915, 14.43720], [50.08915, 14.43742], [50.08870, 14.43735]]
+      outline_from: { estimate: true }
+      height_m: { value: 28, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: office
+    - name: { cs: "Blok B02 (bydlení)", en: "Block B02 (housing)" }
+      outline: [[50.08912, 14.43800], [50.08952, 14.43800], [50.08952, 14.43850], [50.08912, 14.43850]]
+      outline_from: { estimate: true }
+      height_m: { value: 28, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: residential
+    - name: { cs: "Blok B03 (bydlení)", en: "Block B03 (housing)" }
+      outline: [[50.08860, 14.43800], [50.08898, 14.43800], [50.08898, 14.43850], [50.08860, 14.43850]]
+      outline_from: { estimate: true }
+      height_m: { value: 25, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+    - name: { cs: "Blok B04 (bydlení a hotel)", en: "Block B04 (housing and hotel)" }
+      outline: [[50.08860, 14.43864], [50.08898, 14.43864], [50.08898, 14.43915], [50.08860, 14.43915]]
+      outline_from: { estimate: true }
+      height_m: { value: 28, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: mixed
+    - name: { cs: "Blok B05 (bydlení)", en: "Block B05 (housing)" }
+      outline: [[50.08912, 14.43864], [50.08952, 14.43864], [50.08952, 14.43910], [50.08912, 14.43910]]
+      outline_from: { estimate: true }
+      height_m: { value: 25, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+    - name: { cs: "Blok B06 (kanceláře)", en: "Block B06 (offices)" }
+      outline: [[50.08900, 14.43920], [50.08950, 14.43920], [50.08950, 14.43995], [50.08900, 14.43995]]
+      outline_from: { estimate: true }
+      height_m: { value: 28, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: office
+  removes: ["way/231340961"]
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 4, estimate: true }
+    network_changes:
+      - { en: "The bus station is reorganised and its departure hall demolished first; temporary operation has fewer stands.", cs: "Nejdřív se přeorganizuje autobusové nádraží a zbourá odbavovací hala; dočasný provoz má méně stání." }
+      - { en: "Cars go around the edge of the quarter, the middle is for pedestrians.", cs: "Auta jezdí po obvodu čtvrti, střed patří chodcům." }
+    figures:
+      - { what: { en: "Gross floor area of all blocks", cs: "Hrubá podlažní plocha všech bloků" }, value: 108703, unit: "m2", source: 0 }
+      - { what: { en: "Height limit", cs: "Výškový limit" }, value: 31, unit: "m", source: 0 }
+      - { what: { en: "Underground parking spaces", cs: "Podzemní parkovací místa" }, value: 1096, unit: "spaces", source: 0 }
+      - { what: { en: "Capacity of the area (people)", cs: "Kapacita území (osoby)" }, value: 11730, unit: "people", source: 0 }
+  sources:
+    - { url: "https://www.prahaliving.cz/blog/florenc21-verejne-projednani", title: "Prahaliving: public hearing on Florenc21 (2026-10-11)", accessed: 2026-12-25 }
+    - { url: "https://www.pentarealestate.com/cs/architektonicke-souteze/florenc21-praha-zna-viteze-architektonickych-soutezi/", title: "Penta Real Estate: Florenc21 competition winners", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/231340961", title: "OpenStreetMap: bus station departure hall", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "Block outlines, floors and which block stands where are our own rough placement inside the described bounds (Křižíkova, Na Florenci, viaduct arm); no plan with coordinates was used. Penta names 2028 as the start, the newer environmental documentation 2027."
+
+- id: con-rohan-city
+  name: { cs: "Rohan City (2. etapa)", en: "Rohan City (stage 2)" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.0969, lon: 14.4570, osm: "way/1564224157" }
+  district: "Praha 8"
+  status: under_construction        # developer announcement 2026-06-09; OSM shows the blocks as under construction
+  start: { value: "2026", source: 0 }
+  expected_end: { value: "2028", source: 1 }
+  owner: "Sekyra Group"
+  summary: { en: "Sekyra Group's new quarter on Rohan Island in Karlín. The second stage, four residential projects with 640 flats, started in 2026; offices follow once tenants are found. The whole district is due after 2035.", cs: "Nová čtvrť Sekyra Group na Rohanském ostrově v Karlíně. Druhá etapa se 640 byty začala v roce 2026, kanceláře přijdou po nalezení nájemců. Celá čtvrť má být hotová po roce 2035." }
+  before: { en: "An open building site with excavations next to the first finished houses.", cs: "Otevřené staveniště s výkopy vedle prvních hotových domů." }
+  after: { en: "Residential blocks with shops, courtyards and part of a park joining Kaizl Gardens.", cs: "Obytné bloky s obchody, vnitrobloky a částí parku navazujícího na Kaizlovy sady." }
+  site:
+    - [50.09710, 14.45457]
+    - [50.09800, 14.45863]
+    - [50.09765, 14.45882]
+    - [50.09688, 14.45932]
+    - [50.09650, 14.45790]
+    - [50.09621, 14.45660]
+    - [50.09592, 14.45529]
+    - [50.09574, 14.45448]
+    - [50.09604, 14.45431]
+    - [50.09621, 14.45512]
+  today: { progress: { value: 0.1, estimate: true } }
+  buildings:
+    - name: { cs: "Dům A-A1", en: "House A-A1" }
+      outline: [[50.09599, 14.45435], [50.09576, 14.45447], [50.09594, 14.45528], [50.09607, 14.45519], [50.09594, 14.45461], [50.09603, 14.45456]]
+      outline_from: { source: 2 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.15, estimate: true }
+    - name: { cs: "Blok 2. etapy (jihozápad)", en: "Stage 2 block (south-west)" }
+      outline: [[50.09594, 14.45529], [50.09621, 14.45647], [50.09692, 14.45608], [50.09686, 14.45583], [50.09628, 14.45615], [50.09607, 14.45522]]
+      outline_from: { source: 3 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.1, estimate: true }
+    - name: { cs: "Blok 2. etapy (západ)", en: "Stage 2 block (west)" }
+      outline: [[50.09624, 14.45516], [50.09629, 14.45536], [50.09646, 14.45527], [50.09666, 14.45577], [50.09680, 14.45570], [50.09653, 14.45501]]
+      outline_from: { source: 3 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.1, estimate: true }
+    - name: { cs: "Blok 2. etapy (severozápad)", en: "Stage 2 block (north-west)" }
+      outline: [[50.09710, 14.45597], [50.09689, 14.45506], [50.09680, 14.45511], [50.09674, 14.45488], [50.09698, 14.45474], [50.09724, 14.45589]]
+      outline_from: { source: 3 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.1, estimate: true }
+    - name: { cs: "Blok 2. etapy (východ)", en: "Stage 2 block (east)" }
+      outline: [[50.09631, 14.45685], [50.09651, 14.45770], [50.09720, 14.45731], [50.09714, 14.45708], [50.09659, 14.45739], [50.09651, 14.45702], [50.09705, 14.45672], [50.09700, 14.45646]]
+      outline_from: { source: 3 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.1, estimate: true }
+    - name: { cs: "Blok 2. etapy (sever)", en: "Stage 2 block (north)" }
+      outline: [[50.09726, 14.45702], [50.09731, 14.45723], [50.09752, 14.45712], [50.09734, 14.45629], [50.09719, 14.45637], [50.09732, 14.45699]]
+      outline_from: { source: 3 }
+      height_m: { value: 22, estimate: true }
+      floors: { value: 6, estimate: true }
+      use: residential
+      progress: { value: 0.1, estimate: true }
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes:
+      - { en: "New streets and squares inside the quarter; a planned Rohan tram bridge to Holešovice is a separate project.", cs: "Nové ulice a náměstí uvnitř čtvrti; plánovaný Rohanský tramvajový most do Holešovic je samostatný projekt." }
+    figures:
+      - { what: { en: "Flats in stage 2", cs: "Byty ve 2. etapě" }, value: 640, unit: "flats", source: 0 }
+      - { what: { en: "Residents and workers in the whole district", cs: "Obyvatelé a zaměstnanci v celé čtvrti" }, value: 9000, unit: "people", source: 0 }
+      - { what: { en: "Office space planned in stage 2", cs: "Kanceláře plánované ve 2. etapě" }, value: 13000, unit: "m2", source: 0 }
+  sources:
+    - { url: "https://sekyragroup.cz/pages/rohan-city-nova-etapa-vystavby-640-bytu", title: "Sekyra Group: second stage with 640 flats (2026-06-09)", accessed: 2026-12-25 }
+    - { url: "https://praha.camp/en/prague-tomorrow/project/rohan-city-stage-2", title: "CAMP: Rohan City stage 2", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1507895095", title: "OpenStreetMap: Rohan City Etapa 2 A-A1", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1564224157", title: "OpenStreetMap: site and blocks under construction (ways 1583382029-32, 1587416566)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Heights, floors and progress are estimates (only one block is published as six storeys); which outline is which named house is unknown. expected_end is for stage 2 (the district: after 2035). Vision Karlín (two towers, OSM ways 1466510425 and 1579992753, stage 1, also unfinished) is not drawn."
+
+- id: con-novy-rohan
+  left_out: "Lies just east of the 3D area; comes with it in M9."
+  name: { cs: "Nový Rohan", en: "Nový Rohan" }
+  area: overview
+  kind: buildings
+  location: { lat: 50.1022, lon: 14.4665, osm: "way/368957852" }
+  district: "Praha 8"
+  status: under_construction        # construction started 2025-07-29; no late-2026 progress report found
+  start: { value: "2025-07-29", source: 0 }
+  expected_end: { value: "2029", source: 1 }
+  owner: "J&T Real Estate"
+  summary: { en: "J&T Real Estate's separate quarter on Rohan Island near Libeňský bridge, about 1,000 flats in five stages. The first three houses are due in early 2028, a second stage of 414 flats in mid-2029.", cs: "Samostatná čtvrť J&T Real Estate na Rohanském ostrově u Libeňského mostu, asi 1 000 bytů v pěti etapách. První tři domy mají být hotové na začátku 2028, druhá etapa se 414 byty v polovině 2029." }
+  before: { en: "A building site on the former brownfield with the first houses going up.", cs: "Staveniště na bývalém brownfieldu s prvními rostoucími domy." }
+  after: { en: "Houses with open green courtyards towards the river, offices, shops and later a school.", cs: "Domy s průchozími zelenými vnitrobloky k řece, kanceláře, obchody a později škola." }
+  site:
+    - [50.10286, 14.46731]
+    - [50.10260, 14.46774]
+    - [50.10155, 14.46703]
+    - [50.10049, 14.46620]
+    - [50.10089, 14.46494]
+    - [50.10121, 14.46511]
+    - [50.10192, 14.46428]
+    - [50.10259, 14.46450]
+    - [50.10268, 14.46611]
+    - [50.10308, 14.46566]
+    - [50.10286, 14.46731]
+  today: { progress: { value: 0.3, estimate: true } }
+  buildings:
+    - name: { cs: "Objekt 1", en: "Building 1" }
+      outline: [[50.10134, 14.46682], [50.10198, 14.46726], [50.10207, 14.46694], [50.10143, 14.46651]]
+      outline_from: { source: 3 }
+      height_m: { value: 30, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: mixed
+    - name: { cs: "Objekt 2", en: "Building 2" }
+      outline: [[50.10217, 14.46741], [50.10261, 14.46769], [50.10273, 14.46742], [50.10226, 14.46708]]
+      outline_from: { source: 3 }
+      height_m: { value: 30, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: mixed
+    - name: { cs: "Objekt 3", en: "Building 3" }
+      outline: [[50.10236, 14.46684], [50.10255, 14.46690], [50.10290, 14.46715], [50.10301, 14.46670], [50.10284, 14.46661], [50.10279, 14.46682], [50.10245, 14.46655]]
+      outline_from: { source: 3 }
+      height_m: { value: 30, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: residential
+    - name: { cs: "Věž 4", en: "Tower 4" }
+      outline: [[50.10161, 14.46593], [50.10183, 14.46609], [50.10175, 14.46636], [50.10153, 14.46621]]
+      outline_from: { source: 3 }
+      height_m: { value: 30, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: residential
+    - name: { cs: "Věž 5", en: "Tower 5" }
+      outline: [[50.10201, 14.46624], [50.10221, 14.46638], [50.10213, 14.46665], [50.10194, 14.46652]]
+      outline_from: { source: 3 }
+      height_m: { value: 30, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: residential
+  removes: []
+  effects:
+    happiness_radius_m: { value: 400, estimate: true }
+    happiness_delta: { value: 3, estimate: true }
+    network_changes:
+      - { en: "New housing frontage along Rohanské nábřeží with passages to the riverside cycle path.", cs: "Nová zástavba podél Rohanského nábřeží s průchody k cyklostezce u řeky." }
+    figures:
+      - { what: { en: "Flats in the whole quarter", cs: "Byty v celé čtvrti" }, value: 1000, unit: "flats", source: 0 }
+      - { what: { en: "Pupils of the planned school", cs: "Žáci plánované školy" }, value: 900, unit: "pupils", source: 0 }
+      - { what: { en: "Gross floor area", cs: "Hrubá podlažní plocha" }, value: 147000, unit: "m2", source: 2 }
+  sources:
+    - { url: "https://prazsky.denik.cz/zpravy_region/stavba-prazske-ctvrti-novy-rohan-zacala-vzniknou-domy-i-nova-skola.html", title: "Pražský deník: construction of Nový Rohan began (2025-07-29)", accessed: 2026-12-25 }
+    - { url: "https://prazsky.denik.cz/zpravy-region/jt-real-estate-postavi-na-rohanskem-ostrove-dalsi-byty-za-26-miliardy/", title: "Pražský deník: second stage, 414 flats", accessed: 2026-12-25 }
+    - { url: "https://www.jtre.cz/cs/projekty/novy-rohan", title: "J&T Real Estate: Nový Rohan", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/368957852", title: "OpenStreetMap: site (buildings: ways 1443682591, -92, -94, -95, 1564943530)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Lies just east of the pilot area (lon 14.464-14.468), hence area overview. Heights, floors and progress are estimates; OSM outlines are not matched to named houses. The developer's site also gives end of 2027 for the stage-2 houses, against mid-2029 in the newer press."
+
+- id: con-vltava-philharmonic
+  name: { cs: "Vltavská filharmonie", en: "Vltava Philharmonic Hall" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.09895, lon: 14.4389 }
+  district: "Praha 7"
+  status: planned                   # building permit applied for 2026-08-31
+  start: { value: "2028", source: 0 }
+  expected_end: { value: "2033", source: 1 }
+  owner: "Hlavní město Praha"
+  summary: { en: "The city's new concert hall by Vltavská metro. A building permit was applied for in August 2026; building is planned from 2028, with opening around 2032 to 2033.", cs: "Nový koncertní dům města u metra Vltavská. O stavební povolení bylo požádáno v srpnu 2026, stavět se má od roku 2028 a otevřít kolem let 2032 až 2033." }
+  before: { en: "A traffic junction above the Vltavská metro station: embankment road, ramps from Hlávkův bridge and tram tracks.", cs: "Dopravní uzel nad stanicí metra Vltavská: nábřežní komunikace, rampy z Hlávkova mostu a tramvajové koleje." }
+  after: { en: "A large hall building with a public roof and square; the road runs below it and the tram line is moved north.", cs: "Velká budova se sály, veřejnou střechou a náměstím; silnice vede pod ní a tramvajová trať se posune na sever." }
+  site: null
+  buildings:
+    - name: { cs: "Budova filharmonie (zjednodušený objem)", en: "Philharmonic building (simplified volume)" }
+      outline: [[50.09840, 14.43790], [50.09850, 14.43985], [50.09935, 14.43985], [50.09945, 14.43880], [50.09915, 14.43790]]
+      outline_from: { estimate: true }
+      height_m: { value: 38, source: 2 }
+      floors: { value: 6, source: 0 }
+      use: culture
+  removes: []
+  effects:
+    happiness_radius_m: { value: 800, estimate: true }
+    happiness_delta: { value: 5, estimate: true }
+    network_changes:
+      - { en: "The embankment road between Hlávkův bridge and the Negrelli viaduct goes underground.", cs: "Nábřežní komunikace mezi Hlávkovým mostem a Negrelliho viaduktem půjde pod zem." }
+      - { en: "The tram line is moved further north and the metro exit is relocated.", cs: "Tramvajová trať se posune severněji a přemístí se výstup z metra." }
+    figures:
+      - { what: { en: "Visitors per year, at least", cs: "Návštěvníci za rok, nejméně" }, value: 1300000, unit: "visitors/year", source: 3 }
+      - { what: { en: "Built-up area", cs: "Zastavěná plocha" }, value: 19302, unit: "m2", source: 4 }
+      - { what: { en: "Gross floor area", cs: "Hrubá podlažní plocha" }, value: 71500, unit: "m2", source: 4 }
+      - { what: { en: "People in the building at once, at most", cs: "Nejvíce osob v budově najednou" }, value: 6500, unit: "people", source: 4 }
+  sources:
+    - { url: "https://m.estav.cz/cz/14891.vltavska-filharmonie-stavba-za-12-33-miliardy-ma-zacit-v-roce-2028-ma-zazadano-o-povoleni", title: "ESTAV: permit applied for, start 2028", accessed: 2026-12-25 }
+    - { url: "https://zpravy.aktualne.cz/domaci/praha-zazada-o-stavebni-povoleni-na-vltavskou-filharmonii-naklady-jdou-do-12-miliard/r~aaa29fe78dfd20d4176ef7dd60e16aab/?lp=1", title: "Aktuálně.cz: philharmonic timeline", accessed: 2026-12-25 }
+    - { url: "https://vystava.vltavskafilharmonie.cz/", title: "Vltavská filharmonie exhibition site: height (read from a search result excerpt)", accessed: 2026-12-25 }
+    - { url: "https://vltavskafilharmonie.cz/cs/nejcastejsi-dotazy", title: "Vltavská filharmonie: FAQ", accessed: 2026-12-25 }
+    - { url: "https://konstrukce.cz/realizace-staveb/vltavska-filharmonie-propoji-ceske-materialy-s-mezinarodni-architekturou-1705", title: "Konstrukce: areas and capacity", accessed: 2026-12-25 }
+    - { url: "https://cc.cz/nova-budova-prazske-filharmonie-zmeni-dopravu-v-okoli-vltavske-silnice-povede-pod-ni/", title: "CzechCrunch: traffic changes", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Outline is a rough plain volume placed by hand between Bubenská and the viaduct (smaller than the published built-up area); it covers today's road and tram tracks, which the project moves. The 38 m is the highest point, not an even roof; the exhibition page itself did not load."
+
+- id: con-bubny-zatory
+  left_out: "No first phase with a published plan yet; the blocks would be invented."
+  name: { cs: "Bubny-Zátory", en: "Bubny-Zátory quarter" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.1035, lon: 14.4405 }
+  district: "Praha 7"
+  status: planned                   # draft territorial study consulted until 2026-07-13
+  start: null
+  expected_end: { value: "2040", source: 1 }
+  owner: "Private landowners (mainly CPI Property Group) with the City of Prague"
+  summary: { en: "A new quarter on the old railway land in Holešovice for about 22,500 residents, with a central park. A revised territorial study was consulted in 2026; no permitted first houses with a start date were found. Completion around 2040.", cs: "Nová čtvrť na bývalých drážních pozemcích v Holešovicích asi pro 22 500 obyvatel s centrálním parkem. V roce 2026 se projednávala upravená územní studie; povolené první domy s termínem nebyly nalezeny. Hotovo kolem 2040." }
+  before: { en: "Mostly empty former railway land and old yards along the line; the new Bubny station is already built.", cs: "Převážně prázdné bývalé drážní pozemky a staré areály podél trati; nové nádraží Bubny už stojí." }
+  after: { en: "City blocks with flats, offices and schools, new streets with trees and a large park towards Výstaviště and Stromovka.", cs: "Městské bloky s byty, kancelářemi a školami, nové ulice se stromy a velký park směrem k Výstavišti a Stromovce." }
+  site: null
+  buildings:
+    - name: { cs: "Blok západ 1", en: "Block west 1" }
+      outline: [[50.1022, 14.4382], [50.1030, 14.4382], [50.1030, 14.4393], [50.1022, 14.4393]]
+      outline_from: { estimate: true }
+      height_m: { value: 23, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: mixed
+    - name: { cs: "Blok západ 2", en: "Block west 2" }
+      outline: [[50.1033, 14.4382], [50.1041, 14.4382], [50.1041, 14.4393], [50.1033, 14.4393]]
+      outline_from: { estimate: true }
+      height_m: { value: 23, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+    - name: { cs: "Blok východ 1", en: "Block east 1" }
+      outline: [[50.1022, 14.4411], [50.1030, 14.4411], [50.1030, 14.4424], [50.1022, 14.4424]]
+      outline_from: { estimate: true }
+      height_m: { value: 23, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+    - name: { cs: "Blok východ 2", en: "Block east 2" }
+      outline: [[50.1033, 14.4411], [50.1041, 14.4411], [50.1041, 14.4424], [50.1033, 14.4424]]
+      outline_from: { estimate: true }
+      height_m: { value: 23, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+    - name: { cs: "Blok východ 3", en: "Block east 3" }
+      outline: [[50.1044, 14.4411], [50.1052, 14.4411], [50.1052, 14.4424], [50.1044, 14.4424]]
+      outline_from: { estimate: true }
+      height_m: { value: 26, estimate: true }
+      floors: { value: 8, estimate: true }
+      use: office
+  removes: []
+  effects:
+    happiness_radius_m: { value: 700, estimate: true }
+    happiness_delta: { value: 6, estimate: true }
+    network_changes:
+      - { en: "New tree-lined streets and local centres at Vltavská and Nádraží Holešovice.", cs: "Nové ulice se stromořadími a lokální centra u Vltavské a Nádraží Holešovice." }
+    figures:
+      - { what: { en: "Residents planned", cs: "Plánovaní obyvatelé" }, value: 22500, unit: "people", source: 0 }
+      - { what: { en: "Flats planned", cs: "Plánované byty" }, value: 10000, unit: "flats", source: 0 }
+  sources:
+    - { url: "https://praha.eu/w/hlavni-mesto-zverejnilo-uzemni-studii-holesovice-bubny-zatory-ii", title: "Prague: draft territorial study Holešovice Bubny-Zátory II (2026-06-04)", accessed: 2026-12-25 }
+    - { url: "https://www.praha7.cz/temata/verejny-prostor/bubny-zatory/", title: "Praha 7: Bubny-Zátory", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/50642568", title: "OpenStreetMap: Bubny brownfield extent", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "The five blocks are placeholder massing placed by us on the brownfield; they are not taken from a plan and were not checked against existing buildings. Published heights cover offices only (6-8 floors, up to 12)."
+
+- id: con-muse7
+  name: { cs: "MUSE7", en: "MUSE7 apartment house" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.1070, lon: 14.4381, osm: "way/1033309598" }
+  district: "Praha 7"
+  status: under_construction        # CAMP entry updated 2026-12-17
+  start: { value: "2025-09", source: 1 }
+  expected_end: { value: "2027", source: 0 }
+  owner: "SYNER"
+  summary: { en: "A new house in north Holešovice near Nádraží Holešovice with 150 flats, shop units and a community centre, due in 2027.", cs: "Nový dům na severu Holešovic poblíž Nádraží Holešovice se 150 byty, obchodními jednotkami a komunitním centrem, hotový má být v roce 2027." }
+  before: { en: "A building site with the structure going up.", cs: "Staveniště s rostoucí stavbou." }
+  after: { en: "An apartment block with 150 flats and ground-floor units.", cs: "Bytový dům se 150 byty a komerčními jednotkami v přízemí." }
+  site:
+    - [50.10664, 14.43839]
+    - [50.10663, 14.43799]
+    - [50.10684, 14.43752]
+    - [50.10767, 14.43837]
+    - [50.10703, 14.43839]
+  today: { progress: { value: 0.75, estimate: true } }
+  buildings:
+    - name: { cs: "Bytový dům", en: "Apartment block" }
+      outline:
+        - [50.107485, 14.438326]
+        - [50.107288, 14.438343]
+        - [50.106880, 14.437898]
+        - [50.106842, 14.437986]
+        - [50.106839, 14.438278]
+        - [50.106837, 14.438381]
+        - [50.106671, 14.438380]
+        - [50.106652, 14.437979]
+        - [50.106829, 14.437574]
+        - [50.107519, 14.438242]
+      outline_from: { source: 3 }
+      height_m: { value: 24, estimate: true }
+      floors: { value: 7, estimate: true }
+      use: residential
+      progress: { value: 0.75, estimate: true }
+  removes: []
+  effects:
+    happiness_radius_m: { value: 200, estimate: true }
+    happiness_delta: { value: 1, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats", cs: "Byty" }, value: 150, unit: "flats", source: 1 }
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/muse7", title: "CAMP: MUSE7", accessed: 2026-12-25 }
+    - { url: "https://www.archiweb.cz/en/news/firma-syner-zahajila-vystavbu-projektu-muse7-se-150-byty-stat-bude-1-5-mld-kc", title: "Archiweb: Syner started MUSE7 (2025-09-19)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1033309598", title: "OpenStreetMap: MUSE7 site", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1585583361", title: "OpenStreetMap: MUSE7 building under construction", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Floors, height and progress are estimates."
+
+- id: con-so-ho-2
+  name: { cs: "SO-HO Rezidence, 2. etapa", en: "SO-HO Residence, stage 2" }
+  area: pilot
+  kind: buildings
+  location: { lat: 50.1029, lon: 14.4550, osm: "way/1562553719" }
+  district: "Praha 7"
+  status: under_construction        # CAMP entry updated 2026-10-29
+  start: { value: "2024-09", source: 1 }
+  expected_end: { value: "2027", source: 0 }
+  owner: "Cresco Real Estate"
+  summary: { en: "Second stage of a residential block on former industrial land in east Holešovice: 197 flats with shops. The shell was reported complete in March 2026; due in 2027.", cs: "Druhá etapa obytného bloku na bývalém průmyslovém pozemku ve východních Holešovicích: 197 bytů s obchody. Hrubá stavba hlášena hotová v březnu 2026, dokončení 2027." }
+  before: { en: "An unfinished block behind a site fence, shell complete.", cs: "Nedokončený blok za plotem staveniště, hrubá stavba hotová." }
+  after: { en: "A courtyard apartment block with commercial ground floor.", cs: "Bytový blok s dvorem a komerčním přízemím." }
+  site:
+    - [50.10270, 14.45430]
+    - [50.10310, 14.45430]
+    - [50.10312, 14.45575]
+    - [50.10273, 14.45572]
+  today: { progress: { value: 0.9, estimate: true } }
+  buildings:
+    - name: { cs: "Bytový blok", en: "Apartment block" }
+      outline:
+        - [50.102723, 14.454347]
+        - [50.103056, 14.454331]
+        - [50.103074, 14.455700]
+        - [50.102765, 14.455660]
+        - [50.102775, 14.455417]
+        - [50.102959, 14.455438]
+        - [50.102947, 14.454596]
+        - [50.102763, 14.454602]
+        - [50.102726, 14.454575]
+      outline_from: { source: 2 }
+      height_m: { value: 29, estimate: true }
+      floors: { value: 9, estimate: true }
+      use: residential
+      progress: { value: 0.9, estimate: true }
+  removes: []
+  effects:
+    happiness_radius_m: { value: 200, estimate: true }
+    happiness_delta: { value: 1, estimate: true }
+    network_changes: []
+    figures:
+      - { what: { en: "Flats in stage 2", cs: "Byty ve 2. etapě" }, value: 197, unit: "flats", source: 0 }
+  sources:
+    - { url: "https://praha.camp/en/prague-tomorrow/project/so-ho-ii", title: "CAMP: SO-HO II", accessed: 2026-12-25 }
+    - { url: "https://zpravy.kurzy.cz/787957-rozvoj-na-holesovickem-brownfieldu-pokracuje-vystavbou-a-prodejem-2-etapy-so-ho-rezidence/", title: "Cresco press release: stage 2 (2024-10-21)", accessed: 2026-12-25 }
+    - { url: "https://www.openstreetmap.org/way/1562553719", title: "OpenStreetMap: SO-HO building under construction", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Floors (inferred from the release's note on ceiling heights), height, progress and the fence line are estimates. The 2024 release planned late 2026; the newer CAMP entry says mid-2027."

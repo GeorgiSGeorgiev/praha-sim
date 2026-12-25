@@ -36,6 +36,14 @@ against the area's limits with approximate coordinates; statuses come from a fir
 | Metro D | **no** (Pankrác is about 1 km south) | Pankrác–Olbrachtova under construction; further dates conflict | on the overview map (option A) |
 | Dvorecký most | **no** (about 1 km south) | **opened in April 2026** for trams, buses, cyclists and people on foot | nothing left to finish; comes with M9 as an existing bridge |
 
+**After part 1 (2026-12-25):** 17 projects researched, every record in `data/curated/constructions.*.yaml`. Eleven are shown:
+Masaryk station and Florenc (now to the end of 2028), Smíchov City (2032), Smíchov terminal (rail works under way; the city's
+terminal not begun, 2033), Rohan City stage 2, the Wenceslas Square tram (**under construction**, opening June 2027), the
+Philharmonic Hall (2028–2033), three sites found by the search (MUSE7 and SO-HO 2 in Holešovice, Rezidence Na Plzeňce in Smíchov),
+the D0 ring (works 2028, opening 2031) and Metro D (first part 2032). Six are left out, each with its reason in the record
+(`left_out`): Florenc21, Bubny–Zátory, main station and Vinohradská 8 have no plan with dimensions; Nový Rohan lies just east of the
+3D area; at Výtoň a new bridge is decided, but permits and the dispute over the protected old one are open.
+
 Part 1 also looks for sites missing from this list. At most 12 projects are built; the best documented ones come first.
 
 ## Decided by the user: projects outside the 3D area (option A)
@@ -51,7 +59,7 @@ One part = one push: lint, tests, CI green without a retry, live, then the next.
 | # | Part | Finish test |
 |---|---|---|
 | **0** | **The user's three bugs**, one at a time, each its own change (next section) | the "done when" of each bug |
-| 1 | **Facts:** `constructions.yaml` (status, dates, outline, effects, sources), traffic forecasts for the D0 ring, mood factors, age groups | every record has two sources or a low-confidence mark; every position checked on the map |
+| 1 `[x]` | **Facts:** `constructions.yaml` (status, dates, outline, effects, sources), traffic forecasts for the D0 ring, mood factors, age groups | every record has two sources or a low-confidence mark; every position checked on the map |
 | 2 | **Project switch:** one project = one bundle of changes (houses, streets, tracks, model), on and off | finish and undo gives back exactly the city before; nothing pops |
 | 3 | **Construction sites** as they stand today | no fence on a lane, track or footpath that is open; no floating part |
 | 4 | **Finished states** and the time-lapse for the projects in the area | the landmark checks (holes, loose parts, fronts in walls) pass for every new model |

@@ -144,3 +144,14 @@ Share of the shadow movement that comes in jerks (`tests/visual/shadow-glide.mjs
 looking into two pictures. **What is left:** at 4× and 16× the steps between the two pictures are longer, and long shadows blend rather than glide.
 
 **Check.** `tests/unit/shadows-glide.test.ts` on every push: no frame moves the shadows more than three times what the sun turned.
+
+## Part 1: facts
+
+- 17 construction projects, 14 mood factors and 7 age tables with their sources (`docs/m8-facts.md` has the format,
+  `pipeline/prague_pipeline/content/construction.py` checks it: two sources per record or a low-confidence mark with the reason).
+- Positions: 16 of 17 confirmed on the map; the 17th (Bubny–Zátory) is not shown.
+- **D0 ring: less clear than hoped.** The published street figures compare a 2040 model of the *whole* ring with 2015 counts. They are not
+  a with/without test of the northern part. Lorries fall strongly (Kbelská 8,800 → 1,500 a day), but the EIA expects 2,600 *more* cars a
+  day on the north–south highway. Nothing was found for V Holešovičkách, Argentinská or the Karlín embankment.
+- Nearly all heights and the state of the shells are estimates. So are household sizes by district (only the city's share of one-person
+  homes is published) and all weights of the mood factors.

@@ -1,0 +1,217 @@
+# Factors behind residents' satisfaction (M8). Weights are game estimates, not research results.
+- id: mood-noise
+  factor: noise
+  name: { cs: "Hluk z dopravy", en: "Traffic noise" }
+  summary: { en: "Annoyance and health risk grow with average traffic noise. The WHO advises keeping road noise under 53 dB over day, evening and night, and under 45 dB at night.", cs: "Obtěžování i zdravotní rizika rostou s hlukem z dopravy. WHO doporučuje u silniční dopravy méně než 53 dB v celodenním průměru a méně než 45 dB v noci." }
+  measure: "Lden at the facade, dB"
+  findings:
+    - { what: { en: "WHO recommended ceiling for road noise; above it about 1 in 10 people risk being highly annoyed", cs: "Doporučený strop WHO pro silniční hluk; nad ním hrozí silné obtěžování asi 1 z 10 lidí" }, value: 53, unit: "dB Lden", source: 0 }
+    - { what: { en: "WHO recommended ceiling for road noise at night", cs: "Doporučený noční strop WHO pro silniční hluk" }, value: 45, unit: "dB Lnight", source: 0 }
+    - { what: { en: "New cases of heart disease a year in Europe linked to long-term noise exposure", cs: "Nové případy srdečních onemocnění za rok v Evropě spojované s dlouhodobým hlukem" }, value: 48000, unit: "cases/year", source: 2 }
+  weight: { none_at: 53, full_at: 75, points: -10, estimate: true }
+  sources:
+    - { url: "https://www.qmul.ac.uk/news/latest-news/2018/smd/reduce-traffic-noise-to-prevent-heart-disease.html", title: "Queen Mary University of London: Reduce traffic noise to prevent heart disease (WHO guidelines 2018)", accessed: 2026-12-25 }
+    - { url: "https://pubmed.ncbi.nlm.nih.gov/29292769/", title: "Guski et al. 2017: WHO systematic review on environmental noise and annoyance (PubMed)", accessed: 2026-12-25 }
+    - { url: "https://www.eea.europa.eu/en/analysis/publications/sustainability-of-europes-mobility-systems-2025/transport-noise", title: "EEA: Transport noise", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: high
+
+- id: mood-air
+  factor: air
+  name: { cs: "Znečištění ovzduší", en: "Air pollution" }
+  summary: { en: "Dirtier air goes with worse health and somewhat lower life satisfaction. The 2021 WHO guideline asks for annual averages of at most 5 µg/m³ of PM2.5 and 10 µg/m³ of NO2.", cs: "Špinavější vzduch souvisí s horším zdravím a o něco nižší životní spokojeností. Doporučení WHO z roku 2021 žádá roční průměry nejvýše 5 µg/m³ PM2,5 a 10 µg/m³ NO2." }
+  measure: "annual mean NO2, µg/m³"
+  findings:
+    - { what: { en: "WHO 2021 annual guideline for nitrogen dioxide", cs: "Roční doporučená hodnota WHO 2021 pro oxid dusičitý" }, value: 10, unit: "µg/m³ NO2", source: 0 }
+    - { what: { en: "WHO 2021 annual guideline for fine particles", cs: "Roční doporučená hodnota WHO 2021 pro jemné částice" }, value: 5, unit: "µg/m³ PM2.5", source: 1 }
+    - { what: { en: "Drop in life satisfaction (10-point scale) per 1 µg/m³ more PM10 a year, European Social Survey", cs: "Pokles životní spokojenosti (škála o 10 stupních) na každý 1 µg/m³ PM10 navíc, European Social Survey" }, value: 0.017, unit: "points per µg/m³", source: 2 }
+  weight: { none_at: 10, full_at: 40, points: -8, estimate: true }
+  sources:
+    - { url: "https://dieselnet.com/news/2021/09who.php", title: "DieselNet: WHO releases new Global Air Quality Guidelines", accessed: 2026-12-25 }
+    - { url: "https://www.who.int/news-room/q-a-detail/who-global-air-quality-guidelines", title: "WHO: Global Air Quality Guidelines, questions and answers", accessed: 2026-12-25 }
+    - { url: "https://pubmed.ncbi.nlm.nih.gov/26289023/", title: "PubMed 26289023: air pollution (PM10) and life satisfaction in Europe", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-jam
+  factor: jam
+  name: { cs: "Dopravní zácpy a dlouhé dojíždění", en: "Traffic jams and long commutes" }
+  summary: { en: "People with longer journeys to work report lower well-being. In UK data, trips of 61 to 90 minutes scored worse on all four well-being measures than trips of up to 15 minutes.", cs: "Lidé s delší cestou do práce udávají nižší spokojenost. V britských datech vycházely cesty na 61 až 90 minut hůře ve všech čtyřech ukazatelích pohody než cesty do 15 minut." }
+  measure: "one-way commute including congestion delay, minutes"
+  findings:
+    - { what: { en: "Drop in life satisfaction (10-point scale) for 18 more minutes of commuting, German panel", cs: "Pokles životní spokojenosti (škála o 10 stupních) při dojíždění delším o 18 minut, německý panel" }, value: 0.086, unit: "points", source: 0 }
+    - { what: { en: "Commute length from which all four well-being measures were clearly worse (UK)", cs: "Délka cesty, od které byly zřetelně horší všechny čtyři ukazatele pohody (Británie)" }, value: 61, unit: "minutes", source: 1 }
+  weight: { none_at: 15, full_at: 75, points: -12, estimate: true }
+  sources:
+    - { url: "https://wwz.unibas.ch/fileadmin/user_upload/wwz/00_Professuren/Stutzer_Politische_Oekonomie/Publications/Stutzer_Frey_CommutingStress_SJEa.pdf", title: "Stutzer and Frey 2008: Stress that Doesn't Pay, the commuting paradox", accessed: 2026-12-25 }
+    - { url: "https://channel4.com/news/quiz-your-commute-to-work-damaging-health", title: "Channel 4 News on the ONS study of commuting and personal well-being, 2014", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "The 0.086 effect size was read from a search summary of secondary descriptions of the paper, not from its tables."
+
+- id: mood-green
+  factor: green
+  name: { cs: "Zeleň poblíž domova", en: "Green space near home" }
+  summary: { en: "People living in greener urban areas report higher life satisfaction and less mental distress. A common benchmark is a public green space of at least 0.5 ha within 300 m of home.", cs: "Lidé v zelenějších částech měst udávají vyšší životní spokojenost a méně psychické zátěže. Běžným měřítkem je veřejná zeleň o ploše aspoň 0,5 ha do 300 m od domova." }
+  measure: "distance to the nearest public green space of at least 0.5 ha, m"
+  findings:
+    - { what: { en: "Recommended distance from home to a green space of at least 0.5 ha (linear)", cs: "Doporučená vzdálenost od domova k zeleni o ploše aspoň 0,5 ha (vzdušnou čarou)" }, value: 300, unit: "m", source: 0 }
+    - { what: { en: "Neighbourhood tree canopy target of the 3-30-300 rule", cs: "Cílové pokrytí čtvrti korunami stromů podle pravidla 3-30-300" }, value: 30, unit: "%", source: 2 }
+  weight: { none_at: 1000, full_at: 300, points: 8, estimate: true }
+  sources:
+    - { url: "https://isglobalranking.org/?p=10381", title: "ISGlobal Ranking of Cities: green space and the WHO recommendation", accessed: 2026-12-25 }
+    - { url: "https://pubmed.ncbi.nlm.nih.gov/23613211/", title: "White et al. 2013: Would you be happier living in a greener urban area? (PubMed)", accessed: 2026-12-25 }
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9415244", title: "Konijnendijk: the 3-30-300 rule for urban forestry (PMC)", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-stop
+  factor: stop
+  name: { cs: "Docházka na zastávku", en: "Walk to a stop" }
+  summary: { en: "Transport planners commonly treat about 400 m, or five minutes on foot, as an easy walk to a stop. People tend to walk farther to frequent services and rail.", cs: "Plánovači dopravy obvykle považují asi 400 m, tedy pět minut chůze, za snadnou cestu na zastávku. K častým spojům a kolejové dopravě lidé chodí i dál." }
+  measure: "walking distance to the nearest public transport stop, m"
+  findings:
+    - { what: { en: "Commonly used walking distance to a low-frequency stop", cs: "Běžně užívaná docházková vzdálenost na zastávku s řídkým provozem" }, value: 400, unit: "m", source: 0 }
+    - { what: { en: "Walking distance accepted for high-frequency stops", cs: "Přijatelná docházková vzdálenost k zastávkám s častými spoji" }, value: 800, unit: "m", source: 0 }
+  weight: { none_at: 400, full_at: 1000, points: -8, estimate: true }
+  sources:
+    - { url: "https://nzta.govt.nz/walking-cycling-and-public-transport/public-transport/public-transport-design-guidance/getting-to-and-from-public-transport/walking/", title: "NZ Transport Agency: walking to and from public transport", accessed: 2026-12-25 }
+    - { url: "https://humantransit.org/2011/04/basics-walking-distance-to-transit.html", title: "Human Transit: walking distance to transit", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-transit
+  factor: transit
+  name: { cs: "Kvalita veřejné dopravy", en: "Public transport quality" }
+  summary: { en: "In the EU survey of city life, satisfaction with public transport goes most closely with ease of access and frequency, then reliability and safety. About seven in ten city residents are satisfied.", cs: "V průzkumu EU o životě ve městech souvisí spokojenost s MHD nejvíc se snadnou dostupností a četností spojů, potom se spolehlivostí a bezpečností. Spokojeno je asi sedm z deseti obyvatel měst." }
+  measure: "average wait between services at the nearest stop, minutes"
+  findings:
+    - { what: { en: "City residents satisfied with public transport, 83 cities, 2023 survey (approximate)", cs: "Obyvatelé měst spokojení s MHD, 83 měst, průzkum 2023 (přibližně)" }, value: 70, unit: "%", source: 0 }
+    - { what: { en: "Correlation of satisfaction with perceived frequency across cities", cs: "Korelace spokojenosti s vnímanou četností spojů napříč městy" }, value: 0.87, unit: "correlation", source: 0 }
+  weight: { none_at: 5, full_at: 30, points: -10, estimate: true }
+  sources:
+    - { url: "https://euronews.com/next/2024/11/30/locals-in-this-capital-are-happiest-with-their-public-transport-how-do-europes-cities-comp", title: "Euronews: European Commission survey on satisfaction with public transport", accessed: 2026-12-25 }
+    - { url: "https://ec.europa.eu/regional_policy/information-sources/publications/reports/2020/report-on-the-quality-of-life-in-european-cities_en", title: "European Commission: Report on the quality of life in European cities", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-school
+  factor: school
+  name: { cs: "Škola v docházkové vzdálenosti", en: "School within walking distance" }
+  summary: { en: "Children are much less likely to walk to school as the distance grows. A Spanish study put the limit for walking at about 875 m for children and 1350 m for teenagers.", cs: "S rostoucí vzdáleností chodí děti do školy pěšky mnohem méně. Španělská studie odhadla hranici pro chůzi asi na 875 m u dětí a 1350 m u dospívajících." }
+  measure: "walking distance to the nearest primary school, m"
+  findings:
+    - { what: { en: "Distance up to which children typically walk to school (Spain)", cs: "Vzdálenost, do které děti obvykle chodí do školy pěšky (Španělsko)" }, value: 875, unit: "m", source: 0 }
+    - { what: { en: "Same threshold for 10-year-olds in a longitudinal study", cs: "Stejná hranice u desetiletých v dlouhodobé studii" }, value: 1421, unit: "m", source: 1 }
+  weight: { none_at: 800, full_at: 2000, points: -5, estimate: true }
+  sources:
+    - { url: "https://pubmed.ncbi.nlm.nih.gov/28178850/", title: "The threshold distance associated with walking from home to school (PubMed)", accessed: 2026-12-25 }
+    - { url: "https://medicalxpress.com/news/2015-04-analyses-distance-children-school-age.pdf", title: "Medical Xpress: distance that children and adolescents walk to school", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "Evidence concerns walking behaviour, not measured life satisfaction; the link to mood is a game assumption."
+
+- id: mood-doctor
+  factor: doctor
+  name: { cs: "Dostupnost praktického lékaře", en: "Access to a family doctor" }
+  summary: { en: "Czech rules say a general practitioner for adults or children should be reachable within 35 minutes' travel for publicly insured patients. That is a legal minimum, not a comfort level.", cs: "České předpisy stanoví, že praktický lékař pro dospělé i pro děti má být pro pojištěnce dostupný do 35 minut dojezdu. Jde o zákonné minimum, ne o pohodlnou úroveň." }
+  measure: "travel time to the nearest general practitioner, minutes"
+  findings:
+    - { what: { en: "Longest permitted travel time to a general practitioner (Government Regulation 307/2012)", cs: "Nejdelší přípustná dojezdová doba k praktickému lékaři (nařízení vlády č. 307/2012 Sb.)" }, value: 35, unit: "minutes", source: 0 }
+  weight: { none_at: 10, full_at: 35, points: -4, estimate: true }
+  sources:
+    - { url: "https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/dostupnost-zdravotnich-sluzeb", title: "VZP ČR: Dostupnost zdravotních služeb", accessed: 2026-12-25 }
+    - { url: "https://mzd.gov.cz/narizeni-vlady-c-307-2012-sb-o-mistni-a-casove-dostupnosti-zdravotnich-sluzeb/", title: "Ministerstvo zdravotnictví: nařízení vlády č. 307/2012 Sb.", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+  note: "The sources give the legal limit only; no study linking doctor distance to satisfaction was found."
+
+- id: mood-rent
+  factor: rent
+  name: { cs: "Náklady na bydlení", en: "Housing cost burden" }
+  summary: { en: "EU statistics call a household overburdened when housing takes over 40% of its disposable income. In 2025 about 8.2% of people in Czechia lived in such households, against 7.7% in the EU.", cs: "Statistika EU považuje domácnost za přetíženou, když bydlení stojí přes 40 % jejího disponibilního příjmu. V roce 2025 tak v Česku žilo asi 8,2 % lidí, v EU 7,7 %." }
+  measure: "share of disposable household income spent on housing, %"
+  findings:
+    - { what: { en: "Threshold of the Eurostat housing cost overburden", cs: "Hranice přetížení náklady na bydlení podle Eurostatu" }, value: 40, unit: "% of income", source: 0 }
+    - { what: { en: "People in overburdened households, Czechia 2025", cs: "Lidé v přetížených domácnostech, Česko 2025" }, value: 8.2, unit: "%", source: 1 }
+  weight: { none_at: 25, full_at: 50, points: -15, estimate: true }
+  sources:
+    - { url: "https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/67027.pdf", title: "Eurostat Statistics Explained: housing cost statistics", accessed: 2026-12-25 }
+    - { url: "https://euronews.com/2026/10/31/where-in-europe-do-households-spend-more-than-40-of-their-income-on-housing", title: "Euronews: where households spend more than 40% of income on housing", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-flood
+  factor: flood
+  name: { cs: "Zasažení povodní", en: "Being flooded" }
+  summary: { en: "Floods lower life satisfaction. After the 2013 flood in eastern Germany, affected people scored 0.17 points lower on an 11-point scale in the following year, and the gap then faded.", cs: "Povodně snižují životní spokojenost. Po povodni ve východním Německu v roce 2013 hodnotili zasažení lidé život v dalším roce o 0,17 bodu hůře na jedenáctistupňové škále, potom rozdíl slábl." }
+  measure: "home in a flooded area (0 = no, 1 = yes)"
+  findings:
+    - { what: { en: "Drop in life satisfaction (11-point scale) the year after the 2013 flood", cs: "Pokles životní spokojenosti (škála o 11 stupních) v roce po povodni 2013" }, value: 0.17, unit: "points", source: 0 }
+    - { what: { en: "Number of European countries in a study finding a sizeable negative effect of floods, 1973 to 1998", cs: "Počet evropských zemí ve studii, která zjistila výrazný negativní vliv povodní v letech 1973 až 1998" }, value: 16, unit: "countries", source: 1 }
+  weight: { none_at: 0, full_at: 1, points: -12, estimate: true }
+  sources:
+    - { url: "https://www.diw.de/de/diw_01.c.926302.de/s_14907.html", title: "DIW: Rising waters, falling well-being, the 2013 East German flood", accessed: 2026-12-25 }
+    - { url: "https://econpapers.repec.org/RePEc:eee:pubeco:v:93:y:2009:i:3-4:p:620-633", title: "Luechinger and Raschky 2009: Valuing flood disasters using the life satisfaction approach", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: mood-event
+  factor: event
+  name: { cs: "Mimořádná událost poblíž", en: "Disruptive incident nearby" }
+  summary: { en: "Living through a power cut or having a fire close to home goes with lower well-being. The studies come from other countries and from large events, so the city-scale effect here is an assumption.", cs: "Výpadek proudu nebo požár blízko domova souvisí s nižší spokojeností. Studie pocházejí z jiných zemí a z velkých událostí, takže účinek v měřítku města je zde jen předpoklad." }
+  measure: "distance to an active incident (fire, power cut, closure), m"
+  findings:
+    - { what: { en: "Estimated drop in subjective well-being from a power cut (rural China)", cs: "Odhadovaný pokles spokojenosti kvůli výpadku proudu (venkovská Čína)" }, value: 0.3, unit: "points", source: 0 }
+  weight: { none_at: 500, full_at: 0, points: -5, estimate: true }
+  sources:
+    - { url: "https://iaee.org/en/publications/proceedingsabstractpdf.aspx?id=18949", title: "IAEE proceedings abstract: power outages and subjective well-being", accessed: 2026-12-25 }
+    - { url: "https://mpra.ub.uni-muenchen.de/109652/1/MPRA_paper_109652.pdf", title: "MPRA 109652: nearby wildfires and life satisfaction in Australia", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "No study of urban fires or closures and satisfaction was found; evidence is from rural outages and wildfires, read as search summaries. Festivals, which can raise well-being, are not covered by this weight."
+
+- id: mood-site
+  factor: site
+  name: { cs: "Stavba v okolí", en: "Construction site nearby" }
+  summary: { en: "Construction noise, vibration and dust annoy people living close to a site. In a study from Hamadan, Iran, residents near building sites reported high noise annoyance.", cs: "Hluk, otřesy a prach ze staveb obtěžují lidi, kteří bydlí blízko. Ve studii z íránského Hamadánu udávali obyvatelé v sousedství stavenišť silné obtěžování hlukem." }
+  measure: "distance to the nearest active construction site, m"
+  findings:
+    - { what: { en: "Residents near 20 building sites surveyed, who reported high noise annoyance", cs: "Dotázaní obyvatelé u 20 stavenišť, kteří udávali silné obtěžování hlukem" }, value: 140, unit: "residents", source: 0 }
+  weight: { none_at: 300, full_at: 0, points: -4, estimate: true }
+  sources:
+    - { url: "https://pubmed.ncbi.nlm.nih.gov/24077480/", title: "Golmohammadi et al. 2013: Noise annoyance due to construction worksites (PubMed)", accessed: 2026-12-25 }
+    - { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5201378", title: "IJERPH 2016: annoyance from vibration and noise during light rail construction", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "The studies measure annoyance, not life satisfaction, and give no distance limit; the 300 m reach is a game assumption."
+
+- id: mood-finished
+  factor: finished
+  name: { cs: "Dokončená stavba", en: "Finished project" }
+  summary: { en: "New metro lines have been followed by higher travel or life satisfaction for some residents, but not for everyone: in Harbin the gain appeared near older lines and not near the new one.", cs: "Po otevření nových linek metra se části obyvatel zvýšila spokojenost s cestováním či se životem, ale ne všem: v Charbinu se zlepšení ukázalo u starších linek, u nové ne." }
+  measure: "distance to a completed project, m"
+  findings:
+    - { what: { en: "Older residents followed before and after a new Hong Kong metro line, with no clear direct gain in well-being", cs: "Starší obyvatelé sledovaní před otevřením nové linky metra v Hongkongu a po něm, bez zřetelného přímého zlepšení pohody" }, value: 449, unit: "residents", source: 1 }
+  weight: { none_at: 800, full_at: 200, points: 4, estimate: true }
+  sources:
+    - { url: "https://trid.trb.org/View/2692394", title: "TRID: Does a new metro line improve life satisfaction? Evidence from Harbin", accessed: 2026-12-25 }
+    - { url: "https://ideas.repec.org/a/eee/transa/v169y2023ics0965856423000125.html", title: "Sun and Du 2023: New metro and subjective wellbeing among older people, a natural experiment in Hong Kong", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: low
+  note: "Evidence is mixed and limited to metro lines in China and Hong Kong; the Harbin result was read as a search summary. No study of other finished projects was found."
+
+- id: mood-price
+  factor: price
+  name: { cs: "Zdražování", en: "Rising prices" }
+  summary: { en: "Life satisfaction is lower when inflation is higher, though per percentage point unemployment hurts more than five times as much. In Czechia prices rose by 15.1% on average in 2022.", cs: "Při vyšší inflaci je životní spokojenost nižší, i když nezaměstnanost na procentní bod škodí více než pětkrát tolik. V Česku ceny v roce 2022 vzrostly v průměru o 15,1 %." }
+  measure: "annual consumer price inflation, %"
+  findings:
+    - { what: { en: "Harm of one point of unemployment compared with one point of inflation, at least", cs: "Škoda jednoho bodu nezaměstnanosti oproti jednomu bodu inflace, nejméně" }, value: 5, unit: "times", source: 0 }
+    - { what: { en: "Average annual inflation in Czechia in 2022", cs: "Průměrná roční inflace v Česku v roce 2022" }, value: 15.1, unit: "%", source: 1 }
+  weight: { none_at: 2, full_at: 15, points: -6, estimate: true }
+  sources:
+    - { url: "https://eprints.whiterose.ac.uk/id/eprint/93000/1/jcmb_version_inflation_unemployment_%20BBMM.pdf", title: "Blanchflower et al. 2014: The happiness trade-off between unemployment and inflation", accessed: 2026-12-25 }
+    - { url: "https://csu.gov.cz/plk/mira-inflace-v-ceske-republice-v-roce-2022", title: "ČSÚ: Míra inflace v České republice v roce 2022", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium

@@ -53,7 +53,7 @@ function burningOf(e: SimEvent): number {
 
 let entries: Promise<SearchEntry[]> | null = null;
 
-async function placeName(catalog: Catalog, x: number, z: number): Promise<string> {
+export async function placeName(catalog: Catalog, x: number, z: number): Promise<string> {
   entries ??= catalog
     .global<{ entries: SearchEntry[] }>('search')
     .then((s) => s.entries)

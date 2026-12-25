@@ -46,10 +46,19 @@ export interface MoodModel {
   queue_max_min: number;
 }
 
+/** Shares of a district's residents by age ('0-5' … '80+'), household size ('1' … '4+') and what they do. */
+export interface Census {
+  ages: Record<string, number>;
+  households: Record<string, number>;
+  activity: Record<string, number>;
+}
+
 /** homes.json. */
 export interface HomesFile {
   version: number;
-  districts: { name: string; rent: number; own: boolean; share: number }[];
+  districts: { name: string; rent: number; own: boolean; share: number; people?: Census }[];
+  /** First names by the years their bearers were born in (people.ts). */
+  names?: { born: [number, number]; women: string[]; men: string[] }[];
   /** Building ids (tile attrs), each as the step from the one before. */
   id: number[];
   x: number[];

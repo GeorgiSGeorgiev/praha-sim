@@ -14,6 +14,7 @@ import type { SimSystem, SimWorld } from '../world';
 import { rushDelay } from './delay';
 import { commute, F, FACTORS, floodValue, ids, points, type Factor, type HomesFile } from './model';
 import { FAR, NearMap, QueueMap } from './near';
+import { personOf, type Person } from './people';
 import { StopService } from './service';
 
 /** Every house is looked at again once in this many ticks. */
@@ -292,6 +293,11 @@ export class MoodSystem implements SimSystem {
     };
   }
 
+  /** Who a passer-by is (people.ts); null for those of whom nothing is told. */
+  person(j: { id: number; arch: number; role: number; bornX: number; bornZ: number }): Person | null {
+    return this.file && personOf(this.file, this.id, j);
+  }
+
   /** Means over the people of each district, the whole area first. */
   districts(): DistrictMood[] {
     const f = this.file;
@@ -336,11 +342,20 @@ export class MoodSystem implements SimSystem {
   view(what: string): { id: Uint32Array; value: Float32Array } | null {
     if (!this.file) return null;
     if (what === 'happiness') return { id: this.id, value: this.value };
+    if (what === 'reach') return { id: this.id, value: this.reach() };
     const k = (FACTORS as readonly string[]).indexOf(what);
     if (k < 0) return null;
     const out = new Float32Array(this.id.length);
     for (let i = 0; i < out.length; i++) out[i] = this.val[i * NF + k]!;
     return { id: this.id, value: out };
+  }
+
+  /** Minutes until one sits in a tram, bus or train: the walk (80 m a minute) and half the time between two. */
+  private reach(): Float32Array {
+    const out = new Float32Array(this.id.length);
+    for (let i = 0; i < out.length; i++)
+      out[i] = this.val[i * NF + F.stop]! / 80 + Math.min(60, this.val[i * NF + F.transit]!) / 2;
+    return out;
   }
 
   /** 'mood:house:<id>', 'mood:districts', 'mood:factors', 'mood:around:<x>,<z>,<r>', 'mood:view:<what>'. */

@@ -32,6 +32,7 @@ export interface Interaction {
   onTile(v: TileView): void;
   setLandmarks(layer: LandmarkLayer): void;
   setMarkers(layers: MarkerLayer[]): void;
+  setPeople(pick: Picker['people']): void;
   dispose(): void;
 }
 
@@ -129,7 +130,7 @@ export function createInteraction(
       palette.bytes = paletteBytes(lens.ground);
       palette.version++;
       tiles.repaintGround();
-      shared.uLens.value = lens.field ? 2 : lens.building ? 1 : 0;
+      shared.uLens.value = lens.field || lens.area ? 2 : lens.building ? 1 : 0;
       if (lensPalette) {
         (lensPalette.image.data as Uint8Array).set(paletteBytes(lens.buildingPalette));
         lensPalette.needsUpdate = true;
@@ -157,6 +158,9 @@ export function createInteraction(
     },
     setMarkers(layers) {
       picker.markers = layers;
+    },
+    setPeople(pick) {
+      picker.people = pick;
     },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown);

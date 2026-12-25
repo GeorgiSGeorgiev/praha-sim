@@ -65,8 +65,8 @@ One part = one push: lint, tests, CI green without a retry, live, then the next.
 | 4 `[x]` | **Finished states** and the time-lapse for the projects in the area | the landmark checks (holes, loose parts, fronts in walls) pass for every new model |
 | 5 `[x]` | **New traffic:** flows for each project, D0 ring and Metro D on the overview map | with the ring, lorries passing through fall as the sources say; deliveries stay |
 | 6 `[x]` | **Happiness** of houses and districts, with reasons | each cause alone moves the value the right way: jam, noise, bad air, lost tram, new park, finished site |
-| 7 | **Map views** | legend, source and "estimate" mark on each; colours safe for colour-blind people |
-| 8 | **Click a person** | the same person always gives the same profile; the journey told is the one the person walks |
+| 7 `[x]` | **Map views** | legend, source and "estimate" mark on each; colours safe for colour-blind people |
+| 8 `[x]` | **Click a person** | the same person always gives the same profile; the journey told is the one the person walks |
 | 9 | **City feed** | no post without its cause in the simulation; no repeats within a game day; can be switched off |
 | 10 | **Finish test of M8**, look score, report `docs/M8_REPORT.md`, close | below |
 
@@ -160,6 +160,8 @@ In real time and at 1× the shadows of the buildings move on in small steps as t
   published outline; the cause is built and tested, and waits for one.
 - **Rent** is known per district only, so the view shows districts, never single houses.
 - **People:** first name only, never a surname, so no profile can match a real person. Ages and households follow the census.
+  As built: the profile is drawn from the person's number and the place where they came out, so it stays for as long as they are in the
+  simulation. Tourists, pupils, the police, buskers and homeless people get no invented life, only what they are doing.
 - **Feed:** our own sentences in English and Czech, with made-up names. No real people, parties or complaints about named companies.
 
 ## Limits to know now

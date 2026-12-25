@@ -1,3 +1,6 @@
+import { Vector3 } from 'three';
+import { standsAt } from './render/agents/pick-person';
+import { isPedKind, KIND } from './sim/kinds';
 import { render } from 'preact';
 import { facadeOverride } from './render/materials';
 import { signal } from '@preact/signals';
@@ -135,6 +138,24 @@ async function start(): Promise<void> {
           out.push([i, s.kind[i]!, s.flags[i]!, s.pos[o]!, s.pos[o + 1]!, s.pos[o + 2]!]);
       }
       return out;
+    },
+    // people drawn now whose middle is on the screen, nearest the camera first: [agent id, kind, x, y] (px)
+    peopleOnScreen: () => {
+      const s = app.agents.sim;
+      const v = new Vector3();
+      const eye = app.rig.camera.position;
+      const out: [number, number, number, number, number][] = [];
+      for (let i = 0; i < s.n; i++) {
+        const k = s.kind[i]!;
+        if (!s.id[i] || !isPedKind(k) || k >= KIND.motorcycle || s.presence[i]! < 0.9) continue;
+        v.set(s.pos[i * 4]!, standsAt(s, i, (x, z) => app.tiles.heightAt(x, z)) + 0.9, s.pos[i * 4 + 2]!);
+        const far = v.distanceTo(eye);
+        v.project(app.rig.camera);
+        if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95 || v.z > 1 || far > 250) continue;
+        const [x, y] = [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+        out.push([s.id[i]!, k, x, y, far]);
+      }
+      return out.sort((a, b) => a[4] - b[4]).map((r) => r.slice(0, 4));
     },
     // a fire in building id, or the one nearest (x, z) (M6); repairS shortens the repair (tests)
     fire: (o: { id?: number; x?: number; z?: number; repairS?: number }) =>

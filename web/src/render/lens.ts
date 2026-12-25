@@ -7,11 +7,23 @@ import { GROUND_NATURAL } from './style';
 import { SERVICE_GROUP, SERVICE_GROUPS, SERVICE_NONE } from './service-lens';
 import { TRAFFIC_COLORS } from './traffic-lens';
 import { PATH_COLORS } from './path-lens';
+import { AREA_NONE, FLOOD_COLORS, RENT_COLORS, SITE_COLORS, type AreaKind } from './area-lens';
+import { HOME_PALETTE, HOME_SHADE, homeLegend, type HomeView } from './home-lens';
 import { FIELD_COLORS } from '../core/air-noise';
 import type { BuildingInfo } from './worker/protocol';
 
 export type LensId =
-  'normal' | 'population' | 'landuse' | 'era' | 'services' | 'traffic' | 'paths' | 'air' | 'noise';
+  | 'normal'
+  | 'population'
+  | 'landuse'
+  | 'era'
+  | 'services'
+  | 'traffic'
+  | 'paths'
+  | 'air'
+  | 'noise'
+  | HomeView
+  | AreaKind;
 export const LENS_IDS: LensId[] = [
   'normal',
   'population',
@@ -22,6 +34,12 @@ export const LENS_IDS: LensId[] = [
   'paths',
   'air',
   'noise',
+  'happiness',
+  'rent',
+  'reach',
+  'green',
+  'floodRisk',
+  'sites',
 ];
 
 export interface LegendItem {
@@ -38,6 +56,13 @@ export interface Lens {
   buildingPalette: Record<number, string>;
   /** Coloured by the field of field-lens.ts, ground and houses alike. */
   field?: 'air' | 'noise';
+  /** Coloured by a painted picture of whole areas (area-lens.ts). */
+  area?: AreaKind;
+  /** Every house by a value of the simulation (home-lens.ts). */
+  home?: HomeView;
+  /** Marked as an estimate, with the reason. */
+  estimate?: I18nKey;
+  sources?: { title: string; url: string }[];
   legend: LegendItem[];
   note?: I18nKey;
 }
@@ -90,6 +115,9 @@ for (const [k, v] of Object.entries(GROUND_NATURAL)) {
     .padStart(2, '0');
   GROUND_MUTED[Number(k)] = `#${g}${g}${g}`;
 }
+
+/** The same with parks and woods in green. */
+const GROUND_GREENS: Record<number, string> = { ...GROUND_MUTED, 15: '#5d9e6b', 16: '#3f7d50' };
 
 export const POP_BINS = [1, 10, 25, 50, 100, 200, 400]; // lower bounds of bins 1..7 (residents)
 const VIRIDIS = ['#bdbdbd', '#440154', '#443983', '#31688e', '#21918c', '#35b779', '#90d743', '#fde725'];
@@ -155,6 +183,56 @@ function fieldLens(kind: 'air' | 'noise'): Lens {
       label: `legend.${kind}${i}` as const,
     })),
     note: `legend.${kind}Note`,
+  };
+}
+
+const SRC = {
+  census: { title: 'ČSÚ: census 2021', url: 'https://scitani.gov.cz/' },
+  pid: { title: 'PID: timetables (open data)', url: 'https://pid.cz/o-systemu/opendata/' },
+  ipr: { title: 'IPR Praha: open data', url: 'https://geoportalpraha.cz/en/data-and-services/open-data' },
+  osm: { title: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
+  rent: {
+    title: 'Deloitte Rent Index',
+    url: 'https://www.deloitte.com/cz-sk/cs/Industries/real-estate/collections/rent-index.html',
+  },
+  chmu: { title: 'ČHMÚ: gauge Praha-Chuchle', url: 'http://www.dppcr.cz/prilohy/hp/209.pdf' },
+} as const;
+
+function homeLens(view: HomeView, sources: { title: string; url: string }[]): Lens {
+  return {
+    id: view,
+    label: `lens.${view}`,
+    ground: view === 'green' ? GROUND_GREENS : GROUND_MUTED,
+    building: (info, i) => HOME_SHADE.get(info.id[i]!) ?? 0,
+    buildingPalette: HOME_PALETTE,
+    home: view,
+    legend: homeLegend(view),
+    note: `legend.${view}Note`,
+    estimate: `legend.${view}Why`,
+    sources,
+  };
+}
+
+function areaLens(
+  kind: AreaKind,
+  colors: readonly string[],
+  sources: { title: string; url: string }[],
+  none: I18nKey,
+): Lens {
+  return {
+    id: kind,
+    label: `lens.${kind}`,
+    ground: GROUND_MUTED,
+    building: () => 0,
+    buildingPalette: { 0: '#d8d8d4' },
+    area: kind,
+    legend: [
+      ...colors.map((color, i) => ({ color, label: `legend.${kind}${i}` as I18nKey })),
+      { color: AREA_NONE, label: none },
+    ],
+    note: `legend.${kind}Note`,
+    estimate: `legend.${kind}Why`,
+    sources,
   };
 }
 
@@ -264,6 +342,17 @@ export const LENSES: Record<LensId, Lens> = {
   // the field of render/field-lens.ts over the ground and the houses
   air: fieldLens('air'),
   noise: fieldLens('noise'),
+  happiness: homeLens('happiness', [SRC.census]),
+  rent: areaLens('rent', RENT_COLORS, [SRC.rent], 'legend.outsideArea'),
+  reach: homeLens('reach', [SRC.pid]),
+  green: homeLens('green', [SRC.ipr]),
+  floodRisk: areaLens('floodRisk', FLOOD_COLORS, [SRC.chmu, SRC.ipr], 'legend.floodRiskNone'),
+  sites: areaLens(
+    'sites',
+    [SITE_COLORS.building, SITE_COLORS.felt, SITE_COLORS.planned, SITE_COLORS.finished],
+    [SRC.osm],
+    'legend.sitesNone',
+  ),
 };
 
 export function isLensId(s: string | null): s is LensId {

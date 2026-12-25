@@ -100,6 +100,9 @@ export class Walkers {
   readonly goT: Float32Array;
   /** How far (m) the drawn position is from its place on the way (walking.ts). */
   readonly lag: Float32Array;
+  /** Where they came into the scene (m): a door or a street (journey.ts). */
+  readonly bornX: Float32Array;
+  readonly bornZ: Float32Array;
   /** 1 + the busker this person listens to (peds/street-life.ts), or 0. */
   readonly hears: Int32Array;
   /** At an event (peds/gather.ts): 0 none, 1 evacuated resident, 2 onlooker; and the event id. */
@@ -177,6 +180,8 @@ export class Walkers {
     this.cutB = new Float32Array(cap);
     this.goT = new Float32Array(cap);
     this.lag = new Float32Array(cap);
+    this.bornX = new Float32Array(cap);
+    this.bornZ = new Float32Array(cap);
     this.hears = new Int32Array(cap);
     this.role = new Uint8Array(cap);
     this.roleEv = new Int32Array(cap);

@@ -205,3 +205,21 @@ def check_age_group(rec: dict) -> list[str]:
     if rec.get("ages") is None:
         out.append("'ages' is required")
     return out
+
+
+def check_first_names(rec: dict) -> list[str]:
+    """First names of a generation, for the invented passers-by; one word each, so never a surname."""
+    out: list[str] = []
+    _text(rec.get("name"), "name", out)
+    born = rec.get("born")
+    if not (isinstance(born, list) and len(born) == 2 and born[0] < born[1]):
+        out.append("'born' must be [from, to]")
+    for key in ("women", "men"):
+        names = rec.get(key)
+        if not isinstance(names, list) or len(names) < 8 or len(set(names)) != len(names):
+            out.append(f"'{key}' must list at least 8 different names")
+        elif any(not isinstance(n, str) or not n.isalpha() for n in names):
+            out.append(f"'{key}' holds first names only, one word each")
+    if not rec.get("estimate"):
+        out.append("'estimate: true' is required")
+    return out

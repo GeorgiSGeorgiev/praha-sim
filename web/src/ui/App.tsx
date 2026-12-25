@@ -14,7 +14,10 @@ import { AboutData } from './AboutData';
 import { openPlace } from './Collection';
 import { FoundToast } from './FoundToast';
 import { PointToast, type ScenePoint } from './PointToast';
+import { useHomeLens } from './homeLens';
 import { InfoPanel } from './InfoPanel';
+import { PersonCard } from './PersonCard';
+import { showHome } from './show-home';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
 import { Minimap } from './Minimap';
@@ -92,13 +95,19 @@ export function App({ state, tier }: Props) {
     return () => window.clearInterval(id);
   }, [app, st.catalog, lens, content]);
 
+  useHomeLens(app, LENSES[lens].home);
+
   useEffect(() => {
     if (!app) return;
     setLensState(app.interaction.lens());
     app.interaction.onPoint(setPoint);
     app.interaction.onSelect((s) => {
       setSelection(s);
-      setAnnounce(s ? t('announce.selected').replace('{name}', t('info.building')) : t('announce.cleared'));
+      setAnnounce(
+        s
+          ? t('announce.selected').replace('{name}', t(s.person ? 'person.title' : 'info.building'))
+          : t('announce.cleared'),
+      );
     });
   }, [app]);
 
@@ -225,7 +234,19 @@ export function App({ state, tier }: Props) {
       {app && <Captions />}
       <div class="column right">
         {app && <IncidentTracker app={app} announce={setAnnounce} />}
-        {app && st.catalog && selection && (
+        {app && st.catalog && selection?.person && (
+          <PersonCard
+            id={selection.person}
+            catalog={st.catalog}
+            ask={ask!}
+            onHome={(p) => showHome(app, p)}
+            onClose={() => {
+              app.interaction.select(null);
+              document.getElementById('scene')?.focus();
+            }}
+          />
+        )}
+        {app && st.catalog && selection && !selection.person && (
           <InfoPanel
             selection={selection}
             content={content}

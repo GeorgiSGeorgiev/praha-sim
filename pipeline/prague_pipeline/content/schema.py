@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from .construction import check_age_group, check_construction, check_mood_factor
+from .construction import check_age_group, check_construction, check_first_names, check_mood_factor
 
 OSM_REF = re.compile(r"^(node|way|relation)/\d+$")
 QID = re.compile(r"^Q\d+$")
@@ -197,4 +197,5 @@ CONTENT_CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "constructions.yaml": check_construction,
     "mood_factors.yaml": check_mood_factor,
     "age_groups.yaml": check_age_group,
+    "first_names.yaml": check_first_names,
 }

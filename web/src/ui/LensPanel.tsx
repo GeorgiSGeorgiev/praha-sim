@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import type { FieldReading } from '../render/field-lens';
+import { Estimate } from './Estimate';
 import { useTick } from './use-tick';
 import { LENS_IDS, LENSES, type LensId } from '../render/lens';
 
@@ -61,7 +62,24 @@ export function LensPanel({ lens, onChange, xray, onXray, fieldHere }: Props) {
               </li>
             ))}
           </ul>
-          {current.note && <p class="small">{t(current.note)}</p>}
+          {current.note && (
+            <p class="small">
+              {t(current.note)} {current.estimate && <Estimate why={current.estimate} />}
+            </p>
+          )}
+          {current.sources && (
+            <p class="small sources">
+              {t('info.sources')}:{' '}
+              {current.sources.map((s, i) => (
+                <span key={s.url}>
+                  {i > 0 && ' · '}
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    {s.title}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
       )}
     </section>

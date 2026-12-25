@@ -76,11 +76,26 @@ export class PedRoutes {
     return this.links[i * KEPT]!;
   }
 
-  private plan(P: Walkers, i: number, l: number, id: number): boolean {
+  /**
+   * All links person i has before them after the one they are on, to their goal: what they have planned, and
+   * from its end the way they will plan there (the same, as each keeps their taste). Changes nothing.
+   */
+  ahead(P: Walkers, i: number, id: number): number[] {
+    const out: number[] = [];
+    if (P.next[i]! >= 0) out.push(P.next[i]!);
+    if (this.goal[i] === P.goalEdge[i]! + 1)
+      for (let k = this.at[i]!; k < this.n[i]!; k++) out.push(this.links[i * KEPT + k]!);
+    const last = out.length ? out[out.length - 1]! : P.link[i]!;
+    if (last >> 1 !== P.goalEdge[i]) this.plan(P, i, last, id, out);
+    return out;
+  }
+
+  /** Plans person i's way from the end of link l; with `all` it only adds the whole way to that list. */
+  private plan(P: Walkers, i: number, l: number, id: number, all?: number[]): boolean {
     const { L, dens, g, via, seen } = this;
     const net = this.d.net;
     const goal = P.goalEdge[i]!;
-    this.goal[i] = 0;
+    if (!all) this.goal[i] = 0;
     if (goal < 0) return false;
     const [ga, gb] = [L.from[2 * goal]!, L.to[2 * goal]!];
     const gx = (net.nodeX[ga]! + net.nodeX[gb]!) / 2;
@@ -133,13 +148,22 @@ export class PedRoutes {
       if (near < 0) return false;
       // cannot be reached: as near to it as one gets, and there is their goal
       end = near;
-      P.goalEdge[i] = via[near]! >> 1;
-      P.goalSpot[i] = -1;
-      P.goalS[i] = L.length[via[near]!]! / 2;
+      if (!all) {
+        P.goalEdge[i] = via[near]! >> 1;
+        P.goalSpot[i] = -1;
+        P.goalS[i] = L.length[via[near]!]! / 2;
+      }
     }
     let len = last >= 0 ? 1 : 0;
     for (let node = end; via[node]! >= 0; node = L.from[via[node]!]!) len++;
     if (!len) return false;
+    if (all) {
+      const from = all.length;
+      if (last >= 0) all.push(last);
+      for (let node = end; via[node]! >= 0; node = L.from[via[node]!]!) all.push(via[node]!);
+      all.push(...all.splice(from).reverse());
+      return true;
+    }
     let at = len;
     if (last >= 0 && --at < KEPT) this.links[i * KEPT + at] = last;
     for (let node = end; via[node]! >= 0; node = L.from[via[node]!]!)

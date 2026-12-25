@@ -16,6 +16,10 @@ uniform vec4 uFieldBox;
 vec3 fieldAt(vec2 xz) { return pow(textureLod(uField, (xz - uFieldBox.xy) * uFieldBox.zw, 0.0).rgb, vec3(2.2)); }
 `;
 
+/** Until a view has something to show. */
+const BLANK = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1);
+BLANK.needsUpdate = true;
+
 /** Time for it in a frame: 2 ms, or this share of a slow frame. */
 const BUDGET_MS = 2;
 const SHARE = 0.12;
@@ -49,14 +53,16 @@ export class FieldLens {
   private month = 1;
   private spread = 1;
 
+  private readonly box = new THREE.Vector4();
+
   constructor(private readonly flows: CityFlows) {
-    const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1);
-    t.needsUpdate = true;
-    FIELD.uField.value = t;
+    FIELD.uField.value = BLANK;
   }
 
   update(kind: FieldKind | null, dt: number, now: FieldNow): void {
     if (!kind) return;
+    FIELD.uField.value = this.tex ?? BLANK;
+    if (this.tex) FIELD.uFieldBox.value.copy(this.box);
     const f = this.field;
     if (!f) {
       void this.flows.load();
@@ -103,10 +109,8 @@ export class FieldLens {
     this.tex = new THREE.DataTexture(new Uint8Array(n).fill(120), f.nx, f.nz);
     this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter;
     this.tex.needsUpdate = true;
-    FIELD.uField.value?.dispose();
-    FIELD.uField.value = this.tex;
     const cell = 25;
-    FIELD.uFieldBox.value.set(f.x0, f.z0, 1 / (f.nx * cell), 1 / (f.nz * cell));
+    this.box.set(f.x0, f.z0, 1 / (f.nx * cell), 1 / (f.nz * cell));
     this.field = f;
   }
 
@@ -122,6 +126,6 @@ export class FieldLens {
   }
 
   dispose(): void {
-    FIELD.uField.value?.dispose();
+    this.tex?.dispose();
   }
 }

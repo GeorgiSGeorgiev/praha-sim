@@ -109,10 +109,12 @@ function Body({
   name,
   value,
   rows,
+  top = 3,
   factors,
 }: {
   name: string;
   value: number;
+  top?: number;
   rows: { factor: string; points: number; value?: number }[];
   factors: Factors;
 }) {
@@ -122,10 +124,10 @@ function Body({
         {name} <Estimate why="mood.why" />
       </h3>
       <Meter value={value} label={name} />
-      <Reasons rows={rows.slice(0, 3)} factors={factors} />
+      <Reasons rows={rows.slice(0, top)} factors={factors} />
       <details>
         <summary>{t('mood.all')}</summary>
-        {rows.length > 3 && <Reasons rows={rows.slice(3)} factors={factors} />}
+        {rows.length > top && <Reasons rows={rows.slice(top)} factors={factors} />}
         <p class="small">{t('mood.note')}</p>
         <Sources rows={rows} factors={factors} />
       </details>
@@ -134,11 +136,24 @@ function Body({
 }
 
 /** The happiness of the house with this building id; nothing where nobody lives. */
-export function HomeMood({ id, ask }: { id: number; ask: AskSim }) {
+export function HomeMood({
+  id,
+  ask,
+  title,
+  first,
+}: {
+  id: number;
+  ask: AskSim;
+  title?: string;
+  /** Which reasons come first (a person's card: what bothers them); the others are under "All". */
+  first?: (r: { factor: string; points: number }) => boolean;
+}) {
   const m = useSim<Mood>(ask, `mood:house:${id}`);
   const factors = useSim<Factors>(ask, 'mood:factors');
   if (!m || !factors) return null;
-  return <Body name={t('mood.title')} value={m.value} rows={m.reasons} factors={factors} />;
+  const rows = first ? [...m.reasons.filter(first), ...m.reasons.filter((r) => !first(r))] : m.reasons;
+  const top = first && Math.min(3, m.reasons.filter(first).length);
+  return <Body name={title ?? t('mood.title')} value={m.value} rows={rows} top={top} factors={factors} />;
 }
 
 /** The mean over the people of a district ('' the whole area). */

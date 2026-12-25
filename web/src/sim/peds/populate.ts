@@ -120,6 +120,8 @@ export abstract class PedPopulate extends PedState {
       return -1;
     }
     P.slot[i] = slot;
+    P.bornX[i] = x;
+    P.bornZ[i] = z;
     P.arch[i] = a;
     P.link[i] = l;
     P.s[i] = s;

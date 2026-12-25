@@ -11,6 +11,7 @@ interface Hooks {
   voices(): number;
   heard(): { sound: string; x: number; z: number; heard: number }[];
   state(): { x: number; z: number };
+  peopleOnScreen(): number[][];
 }
 const ask = <T>(page: Page, f: (p: Hooks) => T): Promise<T> =>
   page.evaluate(`(${f.toString()})(window.__praha)`) as Promise<T>;
@@ -80,5 +81,50 @@ test.describe('life of the city', () => {
     await expect
       .poll(async () => (await ask(page, (p) => p.airStats())).heli, { timeout: 60_000 })
       .toBeGreaterThan(0);
+  });
+
+  test('a person clicked tells who they are and where they go, the same when clicked again (M8)', async () => {
+    const page = s.page();
+    await page.keyboard.press('Escape');
+    // Old Town Square; the clock stands still, so that nobody walks from under the pointer
+    await page.evaluate(`window.__praha.look(0, 0, 70, 20, 50, false); window.__praha.setSpeed(1)`);
+    const seen = () => ask(page, (p) => p.peopleOnScreen().filter((r) => r[2]! > 90 && r[2]! < 460 && r[3]! > 80 && r[3]! < 440)); // prettier-ignore
+    await expect.poll(async () => (await seen()).length, { timeout: 90_000 }).toBeGreaterThan(5);
+    await page.evaluate(`window.__praha.setSpeed(0)`);
+    const card = page.locator('.person');
+    const open = async (r: number[]): Promise<string> => {
+      await page.mouse.click(r[2]!, r[3]!);
+      await expect(card).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId('person-doing')).not.toBeEmpty({ timeout: 20_000 });
+      return card.getByRole('heading', { level: 2 }).innerText();
+    };
+    let named = '';
+    await expect(async () => {
+      for (const r of await seen()) {
+        const name = await open(r);
+        if (!/, \d+$/.test(name)) continue;
+        named = name;
+        await expect(card.locator('.estimate').first()).toBeVisible();
+        await expect(card.getByText(/An invented person/)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(card).toHaveCount(0);
+        expect(await open(r)).toBe(name);
+        break;
+      }
+      expect(named).not.toBe('');
+    }).toPass({ timeout: 120_000 });
+    await page.keyboard.press('Escape');
+  });
+
+  test('the map views say what they show, where it comes from and that it is an estimate (M8)', async () => {
+    const page = s.page();
+    await page.getByRole('button', { name: /^Lenses/ }).click();
+    for (const name of ['Happiness', 'Rent', 'Flood risk', 'Building sites']) {
+      await page.getByRole('radio', { name }).check();
+      const panel = page.locator('.drawer, .panel').filter({ has: page.getByRole('radio', { name }) });
+      await expect(panel.locator('.estimate').first()).toBeVisible();
+      await expect(panel.locator('.sources a').first()).toBeVisible();
+    }
+    await page.getByRole('radio', { name: 'Normal' }).check();
   });
 });

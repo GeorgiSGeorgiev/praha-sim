@@ -1,5 +1,7 @@
 // The simulation without the worker shell: message handling, the fixed tick, snapshots. Tests drive
 // it directly in Node; worker.ts only wires it to postMessage and a 10 Hz timer.
+import type { MoodSystem } from './mood';
+import type { PedSystem } from './peds';
 import { insideRows } from './traffic/place';
 import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../core/clock';
 import {
@@ -68,6 +70,12 @@ export class SimCore {
       if (msg.what.startsWith('mood:')) {
         const mood = this.systems.find((s) => s.name === 'mood') as { ask?: (what: string) => unknown };
         return [{ t: 'query', id: msg.id, result: mood?.ask?.(msg.what) ?? null }];
+      }
+      if (msg.what.startsWith('who:')) {
+        const find = (n: string): unknown => this.systems.find((s) => s.name === n);
+        const j = (find('peds') as PedSystem | undefined)?.journey(w, Number(msg.what.slice(4)));
+        const who = j && ((find('mood') as MoodSystem | undefined)?.person(j) ?? null);
+        return [{ t: 'query', id: msg.id, result: j ? { ...j, who } : null }];
       }
       if (msg.what === 'window') return [{ t: 'query', id: msg.id, result: w.window.debug() }];
       if (msg.what === 'signals') {

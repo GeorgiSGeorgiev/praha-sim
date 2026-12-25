@@ -202,3 +202,31 @@ Pushed together: the site, the time-lapse and the finished houses share their co
   stretched by the jams around the house. "Rising prices" weighs nothing, because prices do not change in the game. No project brings a new park
   with a published outline, so that cause is only tested.
 - New houses of finished projects have no value of their own.
+
+## Part 7: map views
+
+- Six new views: happiness, rent, public transport reach and green reach (the houses are coloured), flood risk and building sites (the ground is
+  coloured). Each has a legend, its sources as links and the mark "estimate".
+- **Rent** colours whole districts and never a single house. The four known districts lie close together (about 480 to 500 CZK/m2), so the steps are
+  small. The legend says so. Areas without a figure stay grey.
+- **Colours** are checked by `tests/unit/map-views.test.ts`, on every push: every two neighbouring steps stay apart for the three common kinds of
+  colour blindness.
+- **Weak spots:** green reach is a straight line, not a walk. The transport reach is by day only. The views of the ground are drawn on a
+  1,024-pixel map of the area, so their edges are a few metres rough.
+
+## Part 8: click a person
+
+- A click on anybody within 300 m opens a card: first name, age, household, work, the house they live in, what they are doing, where they go and how
+  far it still is, and what bothers them at home. A ring marks them, a line on the ground shows their way.
+- **The same person always gives the same card** (`tests/unit/people-pilot.test.ts`, everybody in the window asked twice, and `life.spec.ts` with real clicks).
+- **The way told is the way walked:** 423 people on the real map were followed for 40 seconds after their way was told. None was more than 10.5 m from it
+  (the width of a pavement with people stepping aside).
+- **Nobody real:** a common first name of the generation, never a surname; age, household and work are drawn from the 2021 census of the district.
+  Tourists, pupils, the police, buskers and homeless people get no invented life.
+- **Weak spots:** a person who leaves the simulated window is gone, and their card closes. The house is one near the place where they first appeared.
+
+## Fire units stuck on the way (found by the tests of part 5)
+
+- **Cause:** fire engine and ladder could block each other at a junction (seen in Žitná, scene 575, 1225), far from the fire. Nothing freed them there, so the
+  fire burned on for ever. Seen in 3 of about 20 fires.
+- **Fix:** a unit that is late and has not come 25 m further in 60 s is taken out and sent again. `tests/unit/sim/fire-response.test.ts` fails without it.

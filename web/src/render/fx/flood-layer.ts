@@ -72,6 +72,11 @@ export class FloodLayer {
       .catch((err) => console.warn('flood layer not loaded', err));
   }
 
+  /** The flood model, once loaded (area-lens.ts). */
+  get data(): FloodData | null {
+    return this.d;
+  }
+
   /** Builds the water cells and the barrier panels once the data is in. */
   private build(d: FloodData): void {
     this.d = d;

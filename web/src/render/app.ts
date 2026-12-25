@@ -34,6 +34,9 @@ import { AviationLayer } from './aviation/layer';
 import { BirdsLayer } from './birds/layer';
 import { BoatsLayer } from './boats/layer';
 import { RailSignalsLayer } from './rail/signals';
+import { PersonWay } from './agents/person-way';
+import { pickPerson } from './agents/pick-person';
+import { AreaLens, districtRents } from './area-lens';
 import { CityFlows } from './city-flows';
 import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
@@ -64,7 +67,7 @@ import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 import { editMode, EditStore } from '../edits/store';
-import { openProjects } from '../projects/store';
+import { openProjects, type ProjectStore } from '../projects/store';
 import { SiteLayer } from './sites/site-layer';
 import type { ProjectFile } from '../projects/types';
 import { attachPaintings } from './art/paintings';
@@ -271,6 +274,22 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tell();
   });
   const fieldLens = new FieldLens(cityFlows);
+  let projectsNow: ProjectStore | null = null;
+  void projects.then((p) => (projectsNow = p));
+  const areaLens = new AreaLens({
+    bounds: index.bounds,
+    districts: () => districtRents(catalog),
+    flood: () => floodLayer.data,
+    projects: () =>
+      (projectsNow?.list ?? []).map((p) => ({
+        p,
+        finished: p.status === 'completed' || projectsNow!.finished(p.id),
+      })),
+    rev: () => (projectsNow ? projectsNow.rev + 1 : 0),
+  });
+  const personWay = new PersonWay(agents.sim, groundAt);
+  scene.add(personWay.group);
+  interaction.setPeople((ray) => pickPerson(agents.sim, groundAt, ray));
   const trafficLens = new TrafficLens(cityFlows, groundAt);
   scene.add(trafficLens.lines);
   const pathLens = new PathLens(
@@ -471,6 +490,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
     river.fog = weather.now.fog;
+    personWay.update(interaction.selected()?.person ?? 0, now, dt, rig.camera);
+    areaLens.update(LENSES[interaction.lens()].area ?? null, dt);
     fieldLens.update(LENSES[interaction.lens()].field ?? null, dt, river);
     pathLens.update(interaction.lens() === 'paths', now, rig.controls.target.x, rig.controls.target.z);
     markers.pin.update(now, rig.camera);
@@ -620,6 +641,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       aviation.dispose();
       soundscape.dispose();
       fieldLens.dispose();
+      areaLens.dispose();
+      personWay.dispose();
       powerLayer.dispose();
       crossings.dispose();
       greens.dispose();

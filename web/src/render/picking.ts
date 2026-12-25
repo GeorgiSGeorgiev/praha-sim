@@ -13,6 +13,8 @@ export interface Selection {
   id: number;
   /** Curated place id (content.json), e.g. a statue landmark or a found curiosity. */
   place?: string;
+  /** Agent id of a person on the street (id -1). */
+  person?: number;
 }
 
 const FLAG_SELECTED = 1;
@@ -26,6 +28,8 @@ export class Picker {
   landmarks: LandmarkLayer | null = null;
   /** Place markers (found curiosities, street art): picked as places when nearer than any building. */
   markers: MarkerLayer[] = [];
+  /** The person under a ray (agents/pick-person.ts). */
+  people: ((ray: THREE.Ray) => { id: number; distance: number } | null) | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -50,6 +54,9 @@ export class Picker {
     }
     if (marker && (!hit || marker.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, place: marker.id };
+    const person = this.people?.(this.ray.ray);
+    if (person && (!hit || person.distance <= hit.distance))
+      return { id: -1, tx: 0, tz: 0, person: person.id };
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
     // a landmark without a building of its own (a statue on a square) has pick id -1: a place

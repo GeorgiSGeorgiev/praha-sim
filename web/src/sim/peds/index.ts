@@ -3,6 +3,7 @@
 // activity spots by archetype and hour, stand, sit or take photos there, and go in at doors (cafés,
 // shops, schools, stops), fading out. The LOD window rules are the traffic ones: spawns are hidden in
 // the buffer, or at doors in view dissolving in; silent removals only where hidden or far outside.
+import { journeyOf, type Journey } from './journey';
 import { CLASS_STAY_S, SchoolGroups, schoolOuting } from './school-groups';
 import { settle, type FairsFile } from '../../core/fairs';
 import { fetchBinary, fetchJson } from '../../data/decode';
@@ -485,6 +486,14 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const x = P.dispX[i]!;
     const z = P.dispZ[i]!;
     return inCarriageway(sig.net, sig.links, x, z, 0) || (sig.nearTrack?.(x, z, TRACK_CLEAR_M) ?? false);
+  }
+
+  /** The person with this agent id: what they are doing and the way before them, or null. */
+  journey(w: SimWorld, id: number): Journey | null {
+    const { P, data, links, spots } = this;
+    return P && data && links && spots
+      ? journeyOf(w, id, P, data, links, spots, (l, s) => this.sideOf(l, s))
+      : null;
   }
 
   stats(): Record<string, number> {

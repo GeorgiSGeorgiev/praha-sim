@@ -1,0 +1,59 @@
+# Common Czech given names by the bearer's generation, for invented passers-by. First names only; national figures, not Prague's.
+# Sources: ČSÚ January newborn rankings 1999-2007 (with parents' and, for 1999, grandparents' names); TN.cz top five by birth year
+# (Ministry of the Interior data); Czech Wikipedia frequency tables (living bearers in 2016, peak year, mean age).
+# The order within each list is a judgement across these sources, not a published ranking for the whole birth range.
+- id: names-young
+  name: { cs: "Mladí", en: "Young generation" }
+  born: [2000, 2015]
+  women: ["Tereza", "Kateřina", "Eliška", "Adéla", "Natálie", "Anna", "Nikola", "Kristýna", "Karolína", "Barbora", "Lucie", "Veronika", "Michaela", "Klára"]
+  men: ["Jan", "Jakub", "Tomáš", "Martin", "Ondřej", "Lukáš", "David", "Adam", "Filip", "Vojtěch", "Matěj", "Michal", "Daniel", "Dominik"]
+  estimate: true
+  note: "Ordered from the January rankings for 2000 to 2007, so births after 2007 are assumed to follow a similar mix."
+  sources:
+    - { url: "https://csu.gov.cz/docs/107516/e9b8dd22-e94e-e31b-1b64-bb043541b755/jmena1999_2007.pdf?version=1.0", title: "ČSÚ: most common children's names in the Czech Republic 1999-2007", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: high
+
+- id: names-adult
+  name: { cs: "Mladší dospělí", en: "Younger adults" }
+  born: [1980, 1999]
+  women: ["Lucie", "Kateřina", "Petra", "Veronika", "Michaela", "Martina", "Lenka", "Markéta", "Zuzana", "Barbora", "Monika", "Jana", "Tereza", "Kristýna"]
+  men: ["Jan", "Tomáš", "Martin", "Petr", "Jakub", "Michal", "Lukáš", "David", "Ondřej", "Pavel", "Jiří", "Marek", "Roman", "Filip"]
+  estimate: true
+  note: "Assigned from the mean age and peak year of living bearers, checked against the top five of selected birth years and the names of mothers in 1999-2007."
+  sources:
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/309584-historie-jaka-byla-nejoblibenejsi-jmena-v-roce-kdy-jste-se-narodili", title: "TN.cz: most common names by birth year (Ministry of the Interior data)", accessed: 2026-12-25 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_%C5%BEensk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common female names, 2016 data", accessed: 2026-12-25 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_mu%C5%BEsk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common male names, 2016 data", accessed: 2026-12-25 }
+    - { url: "https://csu.gov.cz/docs/107516/e9b8dd22-e94e-e31b-1b64-bb043541b755/jmena1999_2007.pdf?version=1.0", title: "ČSÚ: most common children's names in the Czech Republic 1999-2007", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: names-middle
+  name: { cs: "Střední generace", en: "Middle generation" }
+  born: [1955, 1979]
+  women: ["Jana", "Eva", "Hana", "Lenka", "Alena", "Petra", "Martina", "Jitka", "Ivana", "Monika", "Helena", "Dagmar", "Marcela", "Dana"]
+  men: ["Petr", "Jiří", "Pavel", "Martin", "Jan", "Josef", "Jaroslav", "Miroslav", "Milan", "Michal", "Zdeněk", "Roman", "Vladimír", "Karel"]
+  estimate: true
+  note: "Assigned from the mean age and peak year of living bearers, checked against the top five of 1960 and 1970 and the names of parents in 1999-2007."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_%C5%BEensk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common female names, 2016 data", accessed: 2026-12-25 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_mu%C5%BEsk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common male names, 2016 data", accessed: 2026-12-25 }
+    - { url: "https://tn.nova.cz/zpravodajstvi/clanek/309584-historie-jaka-byla-nejoblibenejsi-jmena-v-roce-kdy-jste-se-narodili", title: "TN.cz: most common names by birth year (Ministry of the Interior data)", accessed: 2026-12-25 }
+    - { url: "https://csu.gov.cz/docs/107516/e9b8dd22-e94e-e31b-1b64-bb043541b755/jmena1999_2007.pdf?version=1.0", title: "ČSÚ: most common children's names in the Czech Republic 1999-2007", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium
+
+- id: names-old
+  name: { cs: "Starší generace", en: "Older generation" }
+  born: [1920, 1954]
+  women: ["Marie", "Anna", "Věra", "Jaroslava", "Ludmila", "Zdeňka", "Jiřina", "Jarmila", "Helena", "Vlasta", "Božena", "Libuše", "Marta", "Růžena"]
+  men: ["Josef", "Jiří", "Jan", "František", "Jaroslav", "Václav", "Miroslav", "Karel", "Zdeněk", "Ladislav", "Vladimír", "Stanislav", "Antonín", "Oldřich"]
+  estimate: true
+  note: "Based on the grandparents' names recorded in 1999 and on the mean age and peak year of living bearers; the lower birth year 1920 is only a practical bound."
+  sources:
+    - { url: "https://csu.gov.cz/docs/107516/e9b8dd22-e94e-e31b-1b64-bb043541b755/jmena1999_2007.pdf?version=1.0", title: "ČSÚ: most common children's names 1999-2007 (grandparents' names, 1999)", accessed: 2026-12-25 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_%C5%BEensk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common female names, 2016 data", accessed: 2026-12-25 }
+    - { url: "https://cs.wikipedia.org/wiki/Seznam_nej%C4%8Dast%C4%9Bj%C5%A1%C3%ADch_mu%C5%BEsk%C3%BDch_jmen_v_%C4%8Cesku", title: "Czech Wikipedia: most common male names, 2016 data", accessed: 2026-12-25 }
+  verified: 2026-12-25
+  confidence: medium

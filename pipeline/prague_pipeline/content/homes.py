@@ -129,9 +129,21 @@ def build(ctx) -> tuple[dict, dict]:
         }
         for r in load_curated("mood_factors")
     }
+    census = {
+        r["district"]: {k: r[k]["shares"] for k in ("ages", "households", "activity")}
+        for r in load_curated("age_groups")
+    }
     doc = {
         "version": VERSION,
-        "districts": [{"name": str(names[k]), **rent.get(str(names[k]), rent["Praha"])} for k in kods],
+        "districts": [
+            {
+                "name": str(names[k]),
+                **rent.get(str(names[k]), rent["Praha"]),
+                "people": census.get(str(names[k]), census["Praha"]),
+            }
+            for k in kods
+        ],
+        "names": [{k: r[k] for k in ("born", "women", "men")} for r in load_curated("first_names")],
         "id": np.diff(b["building_id"].to_numpy(), prepend=0).tolist(),
         "x": np.rint(x).astype(int).tolist(),
         "z": np.rint(z).astype(int).tolist(),

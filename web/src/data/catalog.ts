@@ -38,6 +38,7 @@ export interface DataIndex {
     cycling?: string;
     streetLife?: string;
     greens?: string;
+    projects?: string;
     animals?: string;
     fairs?: string;
     solids?: string;

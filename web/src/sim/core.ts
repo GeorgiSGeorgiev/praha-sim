@@ -179,6 +179,10 @@ export class SimCore {
       case 'close':
         w.closures.add(msg.reason, msg.modes, msg.line, msg.hw, w.time / 1000);
         break;
+      case 'built':
+        w.built.rings = msg.rings;
+        w.built.rev++;
+        break;
       case 'reopen':
         w.closures.remove(msg.id);
         break;

@@ -2,6 +2,7 @@
 import { decodeContainer, fetchBinary } from '../../data/decode';
 import { parseTile, TILE } from '../../data/tile';
 import { applyBuildings, applyTerrain, emptyEdits, type WorldEdits } from '../../edits/model';
+import { addHouses, clearTrees, paintGround } from '../../edits/houses';
 import { applyTileLines } from '../../edits/lines';
 import { tilePassages, type LocalPassage } from './passage';
 import { buildBuildings } from './massing';
@@ -32,6 +33,10 @@ let dataPassages: Float32Array = new Float32Array(0);
 async function build(req: TileRequest): Promise<TilePayload> {
   const t0 = performance.now();
   const tile = parseTile(decodeContainer(await fetchBinary(req.url)));
+  if (edits.houses?.length)
+    tile.buildings = addHouses(tile.buildings, tile.tx, tile.tz, tile.base, edits.houses);
+  if (edits.clear?.length) tile.trees = clearTrees(tile.trees, tile.tx, tile.tz, edits.clear);
+  if (edits.ground?.length) paintGround(tile.landuse, tile.tx, tile.tz, edits.ground);
   const B = tile.buildings;
   if (edits.lines.length) applyTileLines(tile.lines, tile.tx * TILE, tile.tz * TILE, edits.lines);
   if (B.count) applyBuildings(B, edits.buildings);

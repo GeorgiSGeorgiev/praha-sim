@@ -220,3 +220,21 @@ export function pilotRoofs(x: number, z: number): number[] {
   }
   return out.sort((a, b) => a - b);
 }
+
+/** A JSON global of the pilot data, or null when the data has none. */
+export function pilotGlobal<T>(name: string): T | null {
+  const file = (pilotIndex().globals as unknown as Record<string, string>)[name];
+  return file ? (JSON.parse(new TextDecoder().decode(bytes(file))) as T) : null;
+}
+
+/** A freshly parsed tile at LOD 0, or null outside the area. */
+export function pilotTile(tx: number, tz: number): Tile | null {
+  const i = pilotIndex();
+  const t = i.tiles.find((e) => e.tx === tx && e.tz === tz);
+  if (!t) return null;
+  return parseTile(
+    decodeContainer(
+      bytes(i.tilePath.replace('{tx}', `${tx}`).replace('{tz}', `${tz}`).replace('{lod}', '0')),
+    ),
+  );
+}

@@ -60,9 +60,9 @@ One part = one push: lint, tests, CI green without a retry, live, then the next.
 |---|---|---|
 | **0** | **The user's three bugs**, one at a time, each its own change (next section) | the "done when" of each bug |
 | 1 `[x]` | **Facts:** `constructions.yaml` (status, dates, outline, effects, sources), traffic forecasts for the D0 ring, mood factors, age groups | every record has two sources or a low-confidence mark; every position checked on the map |
-| 2 | **Project switch:** one project = one bundle of changes (houses, streets, tracks, model), on and off | finish and undo gives back exactly the city before; nothing pops |
-| 3 | **Construction sites** as they stand today | no fence on a lane, track or footpath that is open; no floating part |
-| 4 | **Finished states** and the time-lapse for the projects in the area | the landmark checks (holes, loose parts, fronts in walls) pass for every new model |
+| 2 `[x]` | **Project switch:** one project = one bundle of changes (houses, streets, tracks, model), on and off | finish and undo gives back exactly the city before; nothing pops |
+| 3 `[x]` | **Construction sites** as they stand today | no fence on a lane, track or footpath that is open; no floating part |
+| 4 `[x]` | **Finished states** and the time-lapse for the projects in the area | the landmark checks (holes, loose parts, fronts in walls) pass for every new model |
 | 5 | **New traffic:** flows for each project, D0 ring and Metro D on the overview map | with the ring, lorries passing through fall as the sources say; deliveries stay |
 | 6 | **Happiness** of houses and districts, with reasons | each cause alone moves the value the right way: jam, noise, bad air, lost tram, new park, finished site |
 | 7 | **Map views** | legend, source and "estimate" mark on each; colours safe for colour-blind people |

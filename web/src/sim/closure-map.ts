@@ -1,6 +1,7 @@
 // Maps a closure's band (a line with a half-width, sim/closures.ts) onto the links of a graph: the
 // car network (traffic/closed.ts) and the walkway network (peds/closed.ts) share it. Run once per
 // change of the closures, never per tick: links near the band's box are sampled every SAMPLE_M.
+import { insideRing } from '../edits/houses';
 import { distToLine2, LEVEL } from './closures';
 import { EDGE_BRIDGE, EDGE_TUNNEL, type NetworkData } from './data/network';
 import { linkPoint, type Links } from './traffic/links';
@@ -68,6 +69,56 @@ export function bandStretches(
         }
       }
       if (s0 !== Infinity) out(l, Math.max(0, s0 - SAMPLE_M), Math.min(len, s1 + SAMPLE_M));
+    }
+  }
+}
+
+/** Calls `out(l)` for every ground link (one direction) that runs more than a step inside one of the rings. */
+export function ringLinks(
+  net: EdgeGeometry,
+  L: Links,
+  rings: readonly number[][],
+  pt: Float64Array,
+  out: (l: number) => void,
+): void {
+  const boxes = rings.map((r) => {
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < r.length; k += 2) {
+      b[0] = Math.min(b[0]!, r[k]!);
+      b[1] = Math.min(b[1]!, r[k + 1]!);
+      b[2] = Math.max(b[2]!, r[k]!);
+      b[3] = Math.max(b[3]!, r[k + 1]!);
+    }
+    return b;
+  });
+  for (let e = 0; e < net.edgeFrom.length; e++) {
+    let ex0 = Infinity;
+    let ex1 = -Infinity;
+    let ez0 = Infinity;
+    let ez1 = -Infinity;
+    for (let k = net.vertStart[e]!; k < net.vertStart[e + 1]!; k++) {
+      const x = net.vx[k]!;
+      const z = net.vz[k]!;
+      if (x < ex0) ex0 = x;
+      if (x > ex1) ex1 = x;
+      if (z < ez0) ez0 = z;
+      if (z > ez1) ez1 = z;
+    }
+    for (let r = 0; r < rings.length; r++) {
+      const b = boxes[r]!;
+      if (ex1 < b[0]! || ex0 > b[2]! || ez1 < b[1]! || ez0 > b[3]!) continue;
+      if (levelOf(net.edgeFlags[e]!) !== LEVEL.ground) break;
+      const l = L.valid[2 * e] ? 2 * e : 2 * e + 1;
+      if (l >= L.n || !L.valid[l]) break;
+      let inside = 0;
+      for (let s = 0; s <= L.length[l]! && inside < 2; s += 1) {
+        linkPoint(net as NetworkData, L, l, s, 0, 0, pt);
+        if (insideRing(rings[r]!, pt[0]!, pt[2]!)) inside++;
+      }
+      if (inside >= 2) {
+        out(l);
+        break;
+      }
     }
   }
 }

@@ -224,6 +224,8 @@ export type MainToSim =
   | { t: 'accident'; x: number; z: number }
   /** Editor: the road and rail edits (edits/lines.ts); the car network is rebuilt with them. */
   | { t: 'edits'; lines: LineEdit[] }
+  /** Outlines (x, z pairs) of the new houses of construction projects: the walkways under them are shut. */
+  | { t: 'built'; rings: number[][] }
   /** Tools and tests: close a band (x, z pairs, half-width m) to `modes` (sim/closures.ts CLOSE_*). */
   | { t: 'close'; line: number[]; hw: number; modes: number; reason: number }
   /** Tools and tests: lift closure `id`. */

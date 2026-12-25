@@ -5,6 +5,7 @@
 // on the site); the editor keeps a draft in localStorage until it is exported (edits/store.ts).
 // Pure functions only: no DOM, no Three.js (the workers import this).
 import { FACADE_BYTES, type TileBuildings } from '../data/tile';
+import type { NewHouse } from './houses';
 import { sanitizeLines, type LineEdit } from './lines';
 import { sanitizePaintings, sanitizePassages, type Painting, type Passage } from './decor';
 
@@ -57,6 +58,12 @@ export interface WorldEdits {
   /** Passages through buildings and paintings on walls (edits/decor.ts). */
   passages: Passage[];
   art: Painting[];
+  /** Houses of finished projects (projects/bundle.ts); never part of the saved document. */
+  houses?: NewHouse[];
+  /** Ground of the building sites: fenced pieces (x, z pairs) and their ground class. */
+  ground?: { ring: number[]; cls: number }[];
+  /** Areas without trees (x, z pairs): under a shell or a new house. */
+  clear?: number[][];
 }
 
 export function emptyEdits(): WorldEdits {

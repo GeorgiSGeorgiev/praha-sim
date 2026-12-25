@@ -37,6 +37,7 @@
       outline_from: { source: 3 }
       height_m: { value: 8, estimate: true }
       floors: null
+      deck: true                    # on columns, trains pass below (the map has no track there now)
       use: transport
       progress: { value: 0.4, estimate: true }
   removes: []

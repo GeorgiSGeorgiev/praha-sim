@@ -63,6 +63,9 @@ import { MeshPool } from './tiles/mesh-pool';
 import { TileManager } from './tiles/tile-manager';
 import type { TileView } from './tiles/tile-view';
 import { editMode, EditStore } from '../edits/store';
+import { openProjects } from '../projects/store';
+import { SiteLayer } from './sites/site-layer';
+import type { ProjectFile } from '../projects/types';
 import { attachPaintings } from './art/paintings';
 import { EditorController } from './editor/controller';
 import { TILE } from '../data/tile';
@@ -106,6 +109,17 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // profiling override ?lm=0: no landmark models and no clipping of the generic massing for them
   const noLandmarks = new URLSearchParams(window.location.search).get('lm') === '0';
   const edits = EditStore.open(editMode(), TILE);
+  // the construction projects the player finished (projects/store.ts), laid over the edits
+  const projects = openProjects(
+    index.globals.projects
+      ? catalog.global<ProjectFile>('projects').catch((err) => {
+          console.warn('projects.json not loaded', err);
+          return null;
+        })
+      : Promise.resolve(null),
+    edits,
+    TILE,
+  );
   // passages through buildings standing on roads and paths (pipeline pack/passages.py)
   const passageFile: Promise<Float32Array | null> = index.globals.passages
     ? catalog
@@ -119,7 +133,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const pool = new MeshPool(
     tier.workers,
     landmarkFile.then((f) => (noLandmarks ? null : clipList(f))),
-    edits.then((e) => e.edits),
+    projects.then((p) => p.compose()),
     passageFile,
   );
   const tiles = new TileManager(
@@ -133,14 +147,28 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     tier.treeRadius,
   );
   scene.add(tiles.root);
+  let disposed = false;
+  let siteLayer: SiteLayer | null = null; // construction sites and their time-lapse (sites/site-layer.ts)
   // edits change: the workers get the new document, the touched tiles are meshed again
-  void edits.then((store) =>
-    store.onChange((e, changed) => {
-      pool.setEdits(e);
+  void Promise.all([edits, projects]).then(([store, built]) => {
+    store.onChange((_, changed) => {
+      pool.setEdits(built.compose());
       const list = changed === 'all' ? tiles.views().map((v) => [v.tx, v.tz] as [number, number]) : changed;
       for (const [tx, tz] of list) tiles.reload(tx, tz);
-    }),
-  );
+    });
+    built.onDraw((list) => {
+      pool.setEdits(built.compose());
+      for (const [tx, tz] of list) tiles.reload(tx, tz);
+    });
+    if (disposed) return;
+    siteLayer = new SiteLayer(
+      scene,
+      built,
+      (tx, tz, id) => (tiles.view(tx, tz)?.indexOf(id) ?? -1) >= 0,
+      () => env.invalidateShadows(),
+    );
+    siteLayer.still = weather.reducedMotion;
+  });
   // warm both fade variants of a new tile's materials off the main thread (KHR_parallel_shader_compile):
   // the first dissolve of each kind of material otherwise stalled a frame on its compile
   tiles.prepare = async (view) => {
@@ -185,6 +213,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // road edits reach the car network in the sim worker (sim/data/edit-network.ts)
   const random = loadRandom();
   if (random.on) agents.sim.post(randomCommand(random));
+  void projects.then((p) => {
+    const tell = (): void => agents.sim.post({ t: 'built', rings: p.outlines() });
+    p.onDraw(tell);
+    tell();
+  });
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
   let sun = sunAt(clock.date);
@@ -252,7 +285,6 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     : Promise.resolve(null);
   interaction.setLens(isLensId(url.lens) ? url.lens : 'normal');
   let landmarks: LandmarkLayer | null = null;
-  let disposed = false;
   const markers: Record<MarkerShape, MarkerLayer> = {
     pin: new MarkerLayer('pin'),
     panel: new MarkerLayer('panel'),
@@ -411,6 +443,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
+    siteLayer?.update(dt, pace);
     landmarks?.update(rig.camera, canvas.height);
     greens.update(rig.camera, clock.season === 'winter');
     uTreeEye.value.copy(rig.camera.position);
@@ -459,6 +492,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     viewFootprint,
     target: () => ({ x: rig.controls.target.x, z: rig.controls.target.z }),
     edits,
+    projects,
     editor,
     paintings,
     moveTarget: (x, z) => {
@@ -517,6 +551,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fairs: () => fairsLayer.fairs,
     fairStats: () => ({ ...fairsLayer.stats(), ...harvest.stats() }),
     folk: () => fairsLayer.folk(),
+    siteStats: () => siteLayer?.stats() ?? { sites: 0, busy: 0, jibs: 0 },
     boatStats: () => boatsLayer.stats(),
     railStats: () => railSignals.stats(),
     fieldHere: () => fieldLens.read(rig.controls.target.x, rig.controls.target.z),
@@ -531,6 +566,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     setReducedMotion: (on) => {
       rig.setReducedMotion(on);
       weather.reducedMotion = on;
+      if (siteLayer) siteLayer.still = on;
     },
     stats: () => ({
       calls: renderer.info.render.calls,
@@ -560,6 +596,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       floodLayer.dispose();
       puddleLayer.dispose();
       worksLayer.dispose();
+      siteLayer?.dispose();
       crowdLayer.dispose();
       fairsLayer.dispose();
       boatsLayer.dispose();

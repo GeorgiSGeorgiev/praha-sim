@@ -14,6 +14,8 @@ import { BuildingData, fmt, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
 import { Icon } from './icons';
 import { PlaceInfo } from './PlaceInfo';
+import type { ProjectStore } from '../projects/store';
+import { ProjectCard } from './ProjectCard';
 
 interface Districts {
   momc: { kod: string; name: string }[];
@@ -30,6 +32,8 @@ interface Props {
   onClose: () => void;
   /** Starts a fire in the selected building (M6 events); absent without the simulation. */
   onFire?: () => void;
+  /** Construction projects: a house of one shows its card. */
+  projects?: ProjectStore | null;
 }
 
 type FoldId = 'facts' | 'arch' | 'econ' | 'places' | 'actions';
@@ -60,12 +64,14 @@ function Fold({
   );
 }
 
-export function InfoPanel({ selection, content, useClass, catalog, onClose, onFire }: Props) {
+export function InfoPanel({ selection, content, useClass, catalog, onClose, onFire: fire, projects }: Props) {
   const [rec, setRec] = useState<BuildingAttrs | null>(null);
   const [codes, setCodes] = useState<Codes | null>(null);
   const [names, setNames] = useState<Map<string, string> | null>(null);
   const [open, setOpen] = useState<Set<FoldId>>(new Set());
   const [fired, setFired] = useState(-1);
+  const project = projects?.ofHouse(selection.id) ?? null;
+  const onFire = project ? undefined : fire; // the simulation has no such house
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -100,11 +106,13 @@ export function InfoPanel({ selection, content, useClass, catalog, onClose, onFi
   const first = places[0];
   const useLabel = useClass !== null ? t(`use.${useClass}` as I18nKey) : null;
   const named = rec?.name ? capitalizeFirst(rec.name as string) : null;
-  const title = first
-    ? pick(first.name, l)
-    : rec
-      ? named || useLabel || t('info.building')
-      : t('info.building');
+  const title = project
+    ? project.name[l]
+    : first
+      ? pick(first.name, l)
+      : rec
+        ? named || useLabel || t('info.building')
+        : t('info.building');
   const isBuilding = selection.id >= 0;
   const kind = first
     ? t(`type.${first.type}` as I18nKey)
@@ -136,7 +144,7 @@ export function InfoPanel({ selection, content, useClass, catalog, onClose, onFi
 
   const folds: FoldId[] = [];
   if (places.length > 0) folds.push('facts');
-  if (rec && isBuilding) folds.push('arch');
+  if (rec && isBuilding && !project) folds.push('arch');
   if (econ) folds.push('econ');
   if (pois.length > 0) folds.push('places');
   if (onFire && isBuilding) folds.push('actions');
@@ -178,6 +186,16 @@ export function InfoPanel({ selection, content, useClass, catalog, onClose, onFi
           <Icon name="close" size={16} />
         </button>
       </header>
+      {project && projects && (
+        <ProjectCard
+          p={project}
+          finished={projects.finished(project.id)}
+          onSet={(on) => {
+            projects.set(project.id, on);
+            onClose();
+          }}
+        />
+      )}
       {!rec && <p class="small">{t('info.loading')}</p>}
       {facts.length > 0 && (
         <ul class="key-facts" aria-label={t('inspector.keyFacts')}>

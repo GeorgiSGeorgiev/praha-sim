@@ -6,6 +6,7 @@ import { activeCount, incidents } from './incidents/store';
 import { FairsPanel } from './FairsPanel';
 import { SoundPanel } from './SoundPanel';
 import { LensPanel } from './LensPanel';
+import { ProjectsPanel } from './ProjectsPanel';
 import { registerTool, type ShellCtx } from './tools';
 
 function LensesTool({ ctx }: { ctx: ShellCtx }) {
@@ -52,6 +53,15 @@ registerTool({
   order: 25,
   panel: FairsPanel,
   available: (ctx) => ctx.app.fairs().length > 0,
+});
+registerTool({
+  id: 'projects',
+  icon: 'projects',
+  label: 'projects.title',
+  hotkey: '6',
+  order: 27,
+  panel: ProjectsPanel,
+  available: (ctx) => !!ctx.catalog.index.globals.projects,
 });
 registerTool({
   id: 'collection',

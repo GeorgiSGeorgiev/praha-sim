@@ -26,6 +26,8 @@ export interface SimWorld {
   readonly incidents: Incidents;
   /** Streets closed by events, for every mode (closures.ts). */
   readonly closures: Closures;
+  /** Outlines of the new houses of construction projects, and a count of their changes (peds/closed.ts). */
+  readonly built: { rings: readonly number[][]; rev: number };
   /** Emergency calls events make and traffic answers (emergency/calls.ts). */
   readonly calls: Calls;
   /** Crossings a unit waits to get into past trams (emergency/keep-clear.ts). */
@@ -91,6 +93,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     obstacles: new Obstacles(capacity, agents),
     incidents: new Incidents(),
     closures: new Closures(),
+    built: { rings: [], rev: 0 },
     calls: new Calls(),
     keepClear: new KeepClear(),
     events: new EventBoard(),

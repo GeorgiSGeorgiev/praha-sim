@@ -22,6 +22,7 @@ import type { WeatherNow } from '../core/weather';
 import type { WeatherChoice } from '../core/weather-climate';
 import type { TileView } from './tiles/tile-view';
 import type { EditStore } from '../edits/store';
+import type { ProjectStore } from '../projects/store';
 import type { PaintingLayer } from './art/paintings';
 import type { EditorController } from './editor/controller';
 
@@ -102,6 +103,10 @@ export interface AppHandle {
   moveTarget(x: number, z: number): void;
   /** World edits (published, or the editor's draft with ?edit): applied to every tile meshed. */
   readonly edits: Promise<EditStore>;
+  /** Building sites drawn, those in their time-lapse, and crane jibs. */
+  siteStats(): { sites: number; busy: number; jibs: number };
+  /** The construction projects: which are finished, finish and undo (projects/store.ts). */
+  readonly projects: Promise<ProjectStore>;
   /** The world editor (with ?edit only), once the edits are loaded. */
   readonly editor: Promise<EditorController | null>;
   /** Paintings hung with the editor (published or draft). */

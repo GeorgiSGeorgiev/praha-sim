@@ -168,7 +168,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         idx_path = WEB_DATA / "index.json"
         idx = json.loads(idx_path.read_text(encoding="utf-8"))
         idx["globals"]["content"] = content.name
-        for extra in ("greens", "animals"):
+        for extra in ("greens", "animals", "projects"):
             src_file = content.with_name(f"{extra}.json")
             if src_file.exists():
                 shutil.copy2(src_file, WEB_DATA / src_file.name)

@@ -59,6 +59,10 @@ async function start(): Promise<void> {
     stats: () => app.stats(),
     fairStats: () => app.fairStats(),
     boatStats: () => app.boatStats(),
+    // construction projects: their list, and finishing or undoing one
+    projects: async () => (await app.projects).list,
+    setProject: async (id: string, finished: boolean) => (await app.projects).set(id, finished),
+    siteStats: () => app.siteStats(),
     railStats: () => app.railStats(),
     birdStats: () => app.birdStats(),
     animalAt: (kind: 'squirrel' | 'coypu', x: number, z: number) => app.animals.near(kind, x, z),

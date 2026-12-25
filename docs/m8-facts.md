@@ -32,6 +32,7 @@ The format of three curated files, checked by `pipeline/prague_pipeline/content/
       height_m: { value: 27, source: 0 }
       floors: { value: 7, source: 0 }
       use: office                   # office residential culture transport retail mixed school hotel
+      deck: true                    # only: stands on columns over railway tracks
       progress: { value: 0.5, estimate: true }
   removes: ["way/…"]                # OSM buildings that go for it, if any
   lines:                            # kinds: track road tunnel bridge metro street

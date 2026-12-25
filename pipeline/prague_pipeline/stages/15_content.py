@@ -4,7 +4,8 @@ Reads data/curated content files (content/load.py), checks each record's positio
 object and Wikidata point (content/coords.py; a failure stops the build), links records to the
 buildings they describe and writes `out/content.json.gz`. `pp publish` copies it next to the
 14_pack output and lists it in index.json; so does `out/greens.json` (content/greens.py: vines, hedges,
-flower strips, garden figures and fountains) and `out/animals.json` (content/animals.py).
+flower strips, garden figures and fountains), `out/animals.json` (content/animals.py) and `out/projects.json`
+(content/projects.py).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import shapely
 from .. import osm
 from ..areas import AREAS
 from ..boundaries import area_polygon
-from ..content import animals, greens
+from ..content import animals, greens, projects
 from ..content import coords as cc
 from ..content.load import load_records, merged
 from ..content.osm_shapes import read_shapes
@@ -171,8 +172,11 @@ def run(ctx: Context) -> StageReport:
     rep.outputs["content.json.gz"] = str(len(blob))
     doc, rep.counts["greens"] = greens.build(ctx, dem, to_scene(bld.geometry.to_numpy()))
     rep.outputs["greens.json"] = write_json(doc, out / "greens.json")
-    doc, rep.counts["animals"] = animals.build(ctx, fairs.load(ctx))
+    ground = fairs.load(ctx)
+    doc, rep.counts["animals"] = animals.build(ctx, ground)
     rep.outputs["animals.json"] = write_json(doc, out / "animals.json")
+    doc, rep.counts["projects"] = projects.build(ctx, ground)
+    rep.outputs["projects.json"] = write_json(doc, out / "projects.json")
     rep.counts |= {
         "records": len(recs),
         "in_area": int(in_area.sum()),

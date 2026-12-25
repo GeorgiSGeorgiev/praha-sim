@@ -24,6 +24,7 @@ import { IncidentTracker } from './incidents/IncidentTracker';
 import { watchIncidents } from './incidents/store';
 import { WorldMarkers } from './incidents/WorldMarkers';
 import { PlaceBar } from './PlaceBar';
+import type { ProjectStore } from '../projects/store';
 import type { PlaceKind } from './place-mode';
 import { LightPanel } from './LightPanel';
 import { Rail } from './Rail';
@@ -71,11 +72,13 @@ export function App({ state, tier }: Props) {
   const [pop, setPop] = useState<'time' | 'settings' | null>(null);
   const [placing, setPlacing] = useState<PlaceKind | null>(null);
   const [content, setContent] = useState<Content | null>(null);
+  const [projects, setProjects] = useState<ProjectStore | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [point, setPoint] = useState<ScenePoint | null>(null);
   useEffect(() => {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
+  useEffect(() => void app?.projects.then(setProjects), [app]);
   const latestFind = useDiscovery(app, content);
   // services lens: building groups come from the tiles' attribute files, loaded while the lens is on
   useEffect(() => {
@@ -227,6 +230,7 @@ export function App({ state, tier }: Props) {
             content={content}
             useClass={useClass}
             catalog={st.catalog}
+            projects={projects}
             onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}
             onClose={() => {
               app.interaction.select(null);

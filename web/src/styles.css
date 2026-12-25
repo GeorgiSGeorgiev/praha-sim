@@ -263,7 +263,8 @@ button[aria-pressed='true'] {
   font-size: 0.95em;
 }
 
-.info dl {
+.info dl,
+.project-card dl {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 3px 10px;
@@ -271,11 +272,13 @@ button[aria-pressed='true'] {
   font-size: 0.93em;
 }
 
-.info dt {
+.info dt,
+.project-card dt {
   color: var(--muted);
 }
 
-.info dd {
+.info dd,
+.project-card dd {
   margin: 0;
 }
 

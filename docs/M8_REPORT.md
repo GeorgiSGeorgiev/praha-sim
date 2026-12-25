@@ -155,3 +155,22 @@ looking into two pictures. **What is left:** at 4× and 16× the steps between t
   day on the north–south highway. Nothing was found for V Holešovičkách, Argentinská or the Karlín embankment.
 - Nearly all heights and the state of the shells are estimates. So are household sizes by district (only the city's share of one-person
   homes is published) and all weights of the mood factors.
+
+## Parts 2 to 4: the switch, the sites, the finished city
+
+Pushed together: the site, the time-lapse and the finished houses share their code.
+
+- **Places** (scene x, z): Masaryk deck 1007, -73; Wenceslas tram 487, 724; Smíchov City -1126, 2582; Smíchov terminal -929, 2981;
+  Rezidence Na Plzeňce -866, 2526; Philharmonic 1277, -1278; MUSE7 1200, -2185; SO-HO 2 2418, -1714; Rohan City 2547, -1041.
+  See them all with `node tests/visual/projects.mjs <outdir>` (today, half-way, finished, undone).
+- **Undo gives back the very same edits document** (unit test, in any order), so the city from before. Tiles cross-fade; the site
+  dissolves only once the finished houses are drawn.
+- **Fences:** the stage now stops when a fence stands on an open street, track or path. The check found three faults at once: 8 m at
+  Masaryk station and 4 m on Wenceslas Square (streets whose edge, not middle, reached into a site; the ends of streets; mitred corners).
+- **Walkways under a new house are shut** in the simulation, with the way out that floods and fires use. Nobody walks through it.
+- **Simplified:** the finished houses are plain volumes with our own fronts. Streets and staying houses cut their outlines: the
+  Philharmonic keeps 56 % (the real project moves the road and the tram there, the game does not), the Masaryk deck 81 %.
+- **Frame time** (Intel UHD 630, mean of 3, previous build → now): Smíchov with the biggest site in view 34.6 → 35.5 ms, Wenceslas Square
+  28.6 → 28.7 ms, Old Town without a site 42.0 → 41.8 ms. The limit of 1 ms is just kept. Simulation step unchanged (2.3 ms).
+- **Not solved:** a fire cannot be started in a new house (the simulation has no such body), and cars do not see the building sites
+  (none stands on a street).

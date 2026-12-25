@@ -1,3 +1,4 @@
+// Walkways under the new houses of construction projects (world.ts built) are shut in the same way.
 // Walkways inside a closed band (a fire, a flood; sim/closures.ts, CLOSE_PED) are shut: their density
 // is set to 0 while closed (spots.ts), so nobody is placed there, routes into them or picks a goal on
 // them (chooseNext turns back at a dead end), and people already on them turn round and choose a new
@@ -9,7 +10,7 @@
 // cuts off from the rest (a landing, a pier) is shut with it: people stood there with water all round (user
 // 2026-12-22: "during floods some people may get stuck at weird places").
 import { CLOSE_PED } from '../closures';
-import { bandStretches } from '../closure-map';
+import { bandStretches, ringLinks } from '../closure-map';
 import type { PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
 import type { SimWorld } from '../world';
@@ -32,6 +33,7 @@ export const HURRY = 1.5;
 export class ClosedWalks {
   private rev = 0;
   private floodRev = 0;
+  private builtRev = 0;
   /** Edges shut now, and their density before. */
   private readonly shut: number[] = [];
   private readonly was: number[] = [];
@@ -172,7 +174,8 @@ export class ClosedWalks {
 
   /** Remaps on a change of the closures; people on a newly shut walkway turn round. */
   sync(w: SimWorld, P: Walkers, newGoal: (i: number) => void): void {
-    if (w.closures.rev === this.rev && w.flood.rev === this.floodRev) return;
+    if (w.closures.rev === this.rev && w.flood.rev === this.floodRev && w.built.rev === this.builtRev) return;
+    this.builtRev = w.built.rev;
     this.rev = w.closures.rev;
     this.floodRev = w.flood.rev;
     w.flood.mapWalks(this.d.net);
@@ -186,6 +189,8 @@ export class ClosedWalks {
       if (c.modes & CLOSE_PED && c.line.length)
         bandStretches(this.d.net, this.L, c.line, c.hw, this.pt, this.add, c.level);
     }
+    // the new houses of construction projects stand on some walkways
+    if (w.built.rings.length) ringLinks(this.d.net, this.L, w.built.rings, this.pt, this.add);
     if (w.flood.q > 0 && w.flood.walkQ) {
       const E = Math.min(w.flood.walkQ.length, this.mark.length);
       for (let e = 0; e < E; e++) if (w.flood.walkClosed(e)) this.add(2 * e);

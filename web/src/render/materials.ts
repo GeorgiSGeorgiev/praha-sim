@@ -292,9 +292,9 @@ if (vKitFade < 0.999 && vKitFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy
 #endif
 vec3 facadeGlow;
 vec4 diffuseColor = vec4( facadeShade(vBColor, facadeGlow), opacity );
-if (uNight > 0.0 && uLens < 0.5 && vKind != 1.0 && vKind != 3.0) {
-  float lampRole = mod(floor(vEdge.x + 0.5), 8.0);
-  facadeGlow += lampWall(diffuseColor.rgb, vUV.y, (lampRole == 1.0 || vKind > 3.5 ? 1.0 : 0.3) * uNight * vPower);
+if (uNight > 0.0 && uLens < 0.5 && fKind != 1.0 && fKind != 3.0) {
+  float lampRole = mod(fEdge.x, 8.0);
+  facadeGlow += lampWall(diffuseColor.rgb, vUV.y, (lampRole == 1.0 || fKind > 3.5 ? 1.0 : 0.3) * uNight * vPower);
 }
 if (vDmg > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.010, 0.009), 0.8); facadeGlow *= 0.0; }
 if (uLens < 0.5) {
@@ -308,7 +308,7 @@ if (uLens < 0.5) {
 totalEmissiveRadiance += vSel * vec3(0.55, 0.32, 0.02) + facadeGlow;`,
       );
   };
-  m.customProgramCacheKey = () => (kit ? 'praha-kit-v8' : 'praha-building-v13');
+  m.customProgramCacheKey = () => (kit ? 'praha-kit-v9' : 'praha-building-v14');
   return m;
 }
 

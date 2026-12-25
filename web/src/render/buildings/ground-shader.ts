@@ -29,20 +29,24 @@ vec3 facGround(vec3 wall, float y, float gfH, float bw, float bi, float lx, vec2
     float g0 = lobby ? 0.08 : 0.5;
     float g1 = gfH - (lobby ? 0.3 : 0.62);
     bool dr = door || (!lobby && hb < 0.22); // the entrance, and a shop door in about one bay in five
-    float glass = facBox(p, vec2(pw, dr ? 0.02 : g0), vec2(bw - pw, g1), fw);
+    float sx = smoothstep(0.25, 0.8, fw.x / bw); // seen along the wall: the mean of the bays, not one bay
+    float g0s = mix(dr ? 0.02 : g0, g0, sx);
+    float glass = facBox(p, vec2(pw, g0s), vec2(bw - pw, g1), fw);
+    glass = mix(glass, (1.0 - 2.0 * pw / bw) * smoothstep(g0s - fw.y, g0s + fw.y, y) * (1.0 - smoothstep(g1 - fw.y, g1 + fw.y, y)), sx);
     float tr = g0 + 0.8 * (g1 - g0);
     float frame = 1.0 - smoothstep(0.035, 0.035 + fw.y, abs(y - tr)); // transom
     if (lobby) frame = max(frame, 1.0 - smoothstep(0.03, 0.03 + fw.x, abs(mod(lx - pw, 1.5) - 0.75)));
     else if (bw > 2.4) frame = max(frame, 1.0 - smoothstep(0.03, 0.03 + fw.x, abs(lx - 0.5 * bw)));
     if (dr) frame = max(frame, 1.0 - smoothstep(0.03, 0.03 + fw.x, abs(abs(lx - 0.5 * bw) - 0.55)));
     vec3 frameC = lobby ? vec3(0.13, 0.14, 0.15) : hb < 0.5 ? vec3(0.09, 0.08, 0.07) : vec3(0.17, 0.21, 0.18);
-    vec3 shop = mix(vec3(0.19, 0.165, 0.13), vec3(0.42, 0.35, 0.26), facHash(vec3(seed, bi, 3.0)));
+    vec3 shop = mix(vec3(0.19, 0.165, 0.13), vec3(0.42, 0.35, 0.26), mix(facHash(vec3(seed, bi, 3.0)), 0.5, sx));
     // the lit display: brighter behind the glass at eye level, dark at the back above it
     shop *= mix(1.25, 0.6, smoothstep(0.4 * gfH, 0.8 * gfH, y)) * (0.85 + 0.3 * facHash(vec3(floor(p * vec2(1.6, 1.2)), seed + bi)) * fine);
     vec3 gl = facReflect(shop * mix(0.25, 1.0, vPower), 0.6); // (no light inside in an outage)
     col = mix(col, gl, glass);
     col = mix(col, frameC, glass * frame * fine);
-    float open = hb < 0.85 ? 1.0 : 0.15; // a few shops are closed at night
+    frame *= 1.0 - sx;
+    float open = mix(hb < 0.85 ? 1.0 : 0.15, 0.87, sx); // a few shops are closed at night
     glow = glass * (1.0 - frame) * (uNight * vPower) * open * vec3(1.0, 0.82, 0.55) * 1.15;
     glassShare = 0.72;
     if (!lobby && y > gfH - 0.5 && y < gfH - 0.14) col = srgb2lin(facSign(seed)); // sign band

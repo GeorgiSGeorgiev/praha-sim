@@ -130,6 +130,26 @@ varying vec2 vUV;
 varying float vPower;
 varying float vFresnel;
 
+// The numbers above are the same at every corner of a wall, but not at every pixel: interpolation returns
+// them with a rounding error that changes with the camera. The hash of a house seed (up to 65535) turned
+// that error into another random number, so windows were lit, curtained and tinted anew in each frame.
+// So every pixel first takes back the exact number: integers, tenths of a metre.
+// (\`flat\` varyings would do it too, at twice the frame time on Windows, see above.)
+vec4 fFac0;
+vec4 fFac1;
+vec4 fFac2;
+vec4 fEdge;
+float fEdgeLen;
+float fKind;
+void facSnap() {
+  fFac0 = vec4(floor(vFac0.x + 0.5), floor(vFac0.yzw * 10.0 + 0.5) * 0.1);
+  fFac1 = floor(vFac1 + 0.5);
+  fFac2 = vec4(floor(vFac2.x * 10.0 + 0.5) * 0.1, floor(vFac2.yzw + 0.5));
+  fEdge = floor(vEdge + 0.5);
+  fEdgeLen = floor(vEdgeLen * 128.0 + 0.5) / 128.0;
+  fKind = floor(vKind + 0.5);
+}
+
 // window glass: dark interior plus a sky reflection that grows towards grazing view angles
 vec3 facReflect(vec3 glass, float strength) {
   vec3 sky = vGlass * 0.47 * (1.0 - 0.85 * uNight);
@@ -171,42 +191,43 @@ vec3 facTower(vec3 wall, float y, vec2 fw, float pix, float pixMax, out vec3 glo
   glow = vec3(1.0, 0.76, 0.42) * (0.02 * (uNight * vPower));
   float detail = (1.0 - smoothstep(0.35, 1.1, pix)) * (1.0 - smoothstep(1.6, 2.5, pixMax));
   if (detail <= 0.0) return avg;
-  float cols = max(1.0, floor(vEdgeLen / 6.0 + 0.5));
-  float cw = vEdgeLen / cols;
+  float cols = max(1.0, floor(fEdgeLen / 6.0 + 0.5));
+  float cw = fEdgeLen / cols;
   vec2 p = vec2(mod(vUV.x, cw) - 0.5 * cw, mod(y, 7.5));
   float win = y < 4.0 ? 0.0 : facBox(p, vec2(-0.45, 2.4), vec2(0.45, 4.3), fw);
   if (p.y > 3.85) win *= 1.0 - smoothstep(-fw.y, fw.y, length(p - vec2(0.0, 3.85)) - 0.45);
-  return mix(avg, mix(wall * (0.92 + 0.08 * facHash(vec3(floor(vUV * 0.4), vFac2.w))), dark, win), detail);
+  return mix(avg, mix(wall * (0.92 + 0.08 * facHash(vec3(floor(vUV * 0.4), fFac2.w))), dark, win), detail);
 }
 
 vec3 facadeShade(vec3 wall, out vec3 glow) {
+  facSnap();
   glow = vec3(0.0);
-  int kind = int(vKind + 0.5);
+  int kind = int(fKind + 0.5);
   if (kind >= 4) { // LOD0 kit pieces: flat colour; dormer glass lights up at night
     if (kind == 8 && uLens < 0.5) glow = vec3(1.0, 0.76, 0.42) * (0.5 * (uNight * vPower) * step(0.6, facHash(floor(vUV.xyx * 0.7))));
     return wall;
   }
   if (uFacade < 0.5 || uLens > 0.5) return wall;
   if (kind == 1 || kind == 3) return roofShade(wall, vUp);
-  if (vFac1.x < 0.5) return wall;
+  if (fFac1.x < 0.5) return wall;
   vec2 fw = max(fwidth(vUV), vec2(1e-4));
   // vertical metres per pixel decide how much detail shows; at grazing angles only the horizontal
   // footprint grows, so windows blur sideways into floor bands instead of vanishing
   float pix = fw.y;
   float pixMax = max(fw.x, fw.y);
-  float y = vUV.y - vFac0.w;
+  float y = vUV.y - fFac0.w;
   if (y < 0.0) return wall * 0.72; // plinth below the ground floor level
-  int role = int(vEdge.x + 0.5) - (int(vEdge.x + 0.5) / 8) * 8;
-  float bays = vEdge.y;
+  int role = int(fEdge.x + 0.5) - (int(fEdge.x + 0.5) / 8) * 8;
+  float bays = fEdge.y;
   if (kind == 2 || role == 4 || role == 0 || bays < 0.5) {
     // gables, party and fire walls: blank plaster with faint weathering
-    return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w)));
+    return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), fFac2.w)));
   }
-  int shape = int(vFac1.z + 0.5);
-  int gf = int(vEdge.z + 0.5);
-  bool streetGround = role == 1 && y < vFac0.y && !(vFac0.x < 1.5 && vFac0.y > 6.0) && shape < 10;
+  int shape = int(fFac1.z + 0.5);
+  int gf = int(fEdge.z + 0.5);
+  bool streetGround = role == 1 && y < fFac0.y && !(fFac0.x < 1.5 && fFac0.y > 6.0) && shape < 10;
   vec3 groundAvg = facGroundAvg(wall, gf);
-  if (shape == 11) return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), vFac2.w))); // masts
+  if (shape == 11) return wall * (0.9 + 0.05 * facHash(vec3(floor(vUV * 0.5), fFac2.w))); // masts
   if (role == 7 || shape == 10) return facTower(wall, y, fw, pix, pixMax, glow);
   if (pix > 1.1 || pixMax > 2.5) { // far, or so oblique that floor bands would be sub-pixel anyway
     // far away: average wall and glass colour only (the detailed path fades to the same value)
@@ -216,15 +237,15 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     airFlare(0.45 * g, 0.3);
     return mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), g * 0.85);
   }
-  float floors = max(vFac0.x, 1.0);
-  float gfH = max(vFac0.y, 2.2);
-  float stH = max(vFac0.z, 2.2);
+  float floors = max(fFac0.x, 1.0);
+  float gfH = max(fFac0.y, 2.2);
+  float stH = max(fFac0.z, 2.2);
   float top = gfH + (floors - 1.0) * stH;
   // attic or roof wall above the last storey; upper facades (role 6: stepped volumes and facades
   // modelled as roof faces) keep the storey grid, their volumes rise above the recorded eave
   if (y > top + 0.05 && role != 6) return wall;
-  int era = int(vFac1.x + 0.5);
-  float orn = role == 2 ? 0.0 : vFac1.y; // courtyard sides stay plain
+  int era = int(fFac1.x + 0.5);
+  float orn = role == 2 ? 0.0 : fFac1.y; // courtyard sides stay plain
   // windows stay legible to ~1 m per pixel; at grazing angles they fade before the far path takes
   // over at pixMax 2.5, so the switch never shows
   float detail = (1.0 - smoothstep(0.35, 1.1, pix)) * (1.0 - smoothstep(1.6, 2.5, pixMax));
@@ -236,15 +257,15 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   float fi = (ground || hall) ? 0.0 : 1.0 + floor((y - gfH) / stH);
   float fy = (ground || hall) ? y : mod(y - gfH, stH);
   float fh = (ground || hall) ? gfH : stH;
-  float bw = vEdgeLen / bays;
+  float bw = fEdgeLen / bays;
   float bx = vUV.x / bw;
   float bi = floor(bx);
   float lx = (bx - bi) * bw;
   if (streetGround) {
-    bool door = vEdge.w > 0.5 && abs(bi - (vEdge.w - 1.0)) < 0.5;
+    bool door = fEdge.w > 0.5 && abs(bi - (fEdge.w - 1.0)) < 0.5;
     float gs;
     vec3 gGlow;
-    vec3 gcol = facGround(wall, y, gfH, bw, bi, lx, fw, fine, gf, era, orn, door, vFac2.w, gGlow, gs);
+    vec3 gcol = facGround(wall, y, gfH, bw, bi, lx, fw, fine, gf, era, orn, door, fFac2.w, gGlow, gs);
     glow = gGlow * detail;
     return mix(groundAvg, gcol, detail);
   }
@@ -303,7 +324,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
       if (orn >= 4.0 && (era == 5 || era == 6) && fi > 0.5 && fi < (orn >= 5.0 ? 2.5 : 1.5)) {
         float hw = ww * 0.5 + 0.22;
         float ty = p.y - hi2.y;
-        float rise = facHash(vec3(vFac2.w, 4.0, 4.0)) < 0.5 ? 1.0 - abs(p.x) / hw : sqrt(max(1.0 - p.x * p.x / (hw * hw), 0.0));
+        float rise = facHash(vec3(fFac2.w, 4.0, 4.0)) < 0.5 ? 1.0 - abs(p.x) / hw : sqrt(max(1.0 - p.x * p.x / (hw * hw), 0.0));
         float ped = smoothstep(-fw.y, fw.y, ty) * (1.0 - smoothstep(-fw.y, fw.y, ty - 0.12 - 0.32 * rise)) * step(abs(p.x), hw);
         col = mix(col, vTrim * 1.06, ped * fine);
         col *= 1.0 - 0.3 * fine * step(abs(p.x), hw) * step(-0.07, ty) * step(ty, 0.0);
@@ -315,7 +336,9 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   if (y > top - cw) col = mix(col, vTrim, orn > 0.5 ? 0.9 : 0.45);
   else if (y > top - cw - 0.25) col *= 0.62;
 
-  float h = facHash(vec3(vFac2.w, bi, fi));
+  // (seen along the wall a pixel holds most of a bay: the mean of many windows, not one window's number)
+  float h = mix(facHash(vec3(fFac2.w, bi, fi)), 0.5, sx);
+  float hLit = facHash(vec3(fFac2.w, bi, fi));
   vec3 glass = mix(vec3(0.055, 0.062, 0.068), vec3(0.17, 0.18, 0.19), h * 0.8);
   if (shape == 8) glass = mix(vec3(0.16, 0.21, 0.26), vec3(0.24, 0.29, 0.33), h); // curtain walls: tinted, not black
   glass = facReflect(glass, shape == 8 ? 1.4 : 1.0);
@@ -329,7 +352,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
     float pane = shape == 6 || shape == 7 || shape == 9 ? 1.1 : ww * 0.5;
     bars = max(bars, 1.0 - smoothstep(half_ * 0.7, half_ * 0.7 + fw.x, abs(mod(q.x + 0.5 * pane, pane) - 0.5 * pane)));
     if (era <= 10 && shape != 6) bars = max(bars, 1.0 - smoothstep(half_ * 0.7, half_ * 0.7 + fw.y, abs(q.y - wh * 0.68)));
-    vec3 paint = facHash(vec3(vFac2.w, 3.0, 8.0)) < 0.62 ? vec3(0.66, 0.64, 0.59) : vec3(0.20, 0.13, 0.08);
+    vec3 paint = facHash(vec3(fFac2.w, 3.0, 8.0)) < 0.62 ? vec3(0.66, 0.64, 0.59) : vec3(0.20, 0.13, 0.08);
     if (h > 0.55) glass = mix(glass, vec3(0.42, 0.40, 0.36), 0.5 * fine * step(ww * (0.55 - 0.35 * h), abs(p.x))); // curtains
     glass = mix(glass, paint, bars * mix(0.45 * fine, 1.0, close));
   }
@@ -338,7 +361,7 @@ vec3 facadeShade(vec3 wall, out vec3 glow) {
   // in an outage a candle or a torch behind a window here and there
   // at dusk the windows light up one by one
   float share = mix(0.012, 0.36, vPower) * uNight;
-  float lit = smoothstep(h - 0.004, h + 0.004, share) * min(1.0, 3.0 * uNight) * mix(0.1, 1.0, vPower);
+  float lit = mix(smoothstep(hLit - 0.004, hLit + 0.004, share), share, sx) * min(1.0, 3.0 * uNight) * mix(0.1, 1.0, vPower);
   glow = win * lit * vec3(1.0, 0.76, 0.42) * 0.7;
   float gr = facGlass(shape);
   vec3 avg = mix(wall, facReflect(shape == 8 ? vec3(0.2, 0.25, 0.3) : vec3(0.08, 0.10, 0.12), shape == 8 ? 1.4 : 1.0), gr * 0.85);

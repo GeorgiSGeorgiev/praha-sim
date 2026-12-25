@@ -3,6 +3,7 @@
 // (u across, v along the front, y up) placed at a part's centre and compass azimuth.
 import * as THREE from 'three';
 import { vivid } from '../light';
+import { backdrops } from './detail-fade';
 
 /** A part's local frame: centre in the scene, front direction (compass azimuth), right direction. */
 export interface Frame {
@@ -257,13 +258,18 @@ export class Geom {
     this.mirror = mirror;
   }
 
-  build(): THREE.BufferGeometry {
+  /** `fades`: small pieces lose contrast with distance (detail-fade.ts). */
+  build(fades = false): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aLandmark', new THREE.Float32BufferAttribute(this.own, 1));
     g.setAttribute('aMat', new THREE.Uint8BufferAttribute(this.mats, 1));
+    if (fades) {
+      const back = backdrops(this.pos, this.nrm, this.col, this.own);
+      g.setAttribute('aBack', new THREE.Uint8BufferAttribute(back, 4, true));
+    }
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;

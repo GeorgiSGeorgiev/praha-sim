@@ -6,6 +6,7 @@
 // for any building, and the selection tints that landmark.
 import * as THREE from 'three';
 import { shared, SNOW_GLSL } from '../materials';
+import { DETAIL_VERTEX_DECL, DETAIL_VERTEX_MAIN } from './detail-fade';
 import { Geom } from './geom';
 import { buildLandmark, type LandmarkGeoms } from './generators/index';
 import type { Landmark, LandmarkFile } from './types';
@@ -80,6 +81,7 @@ export class LandmarkLayer {
   readonly list: Landmark[];
   private readonly nearMeshes: THREE.Mesh[] = [];
   private readonly uSel = { value: -1 };
+  private readonly uPxPerM = { value: 1000 };
 
   constructor(file: LandmarkFile) {
     this.list = file.landmarks;
@@ -99,7 +101,7 @@ export class LandmarkLayer {
     for (const g of cells.values())
       (['main', 'near', 'far'] as const).forEach((band, i) => {
         if (g[band].triangles === 0) return;
-        const mesh = new THREE.Mesh(g[band].build(), materials[i]);
+        const mesh = new THREE.Mesh(g[band].build(band === 'main'), materials[i]);
         mesh.name = `landmarks-${band}`;
         mesh.castShadow = band !== 'far'; // the shell would cast a solid shadow under a lattice
         mesh.receiveShadow = true;
@@ -111,8 +113,10 @@ export class LandmarkLayer {
       });
   }
 
-  /** Skip the fine detail of cells where all of it is dissolved out already (every frame). */
-  update(eye: THREE.Vector3): void {
+  /** Skip the fine detail of cells where all of it is dissolved out already (every frame); `heightPx` of the picture. */
+  update(cam: THREE.PerspectiveCamera, heightPx: number): void {
+    const eye = cam.position;
+    this.uPxPerM.value = heightPx / (2 * Math.tan((cam.fov * Math.PI) / 360));
     for (const m of this.nearMeshes) {
       const s = m.geometry.boundingSphere!;
       m.visible = s.center.distanceTo(eye) - s.radius < BAND[1];
@@ -156,16 +160,19 @@ export class LandmarkLayer {
     m.onBeforeCompile = (s) => {
       s.uniforms.uLens = shared.uLens;
       s.uniforms.uSel = this.uSel;
+      s.uniforms.uPxPerM = this.uPxPerM;
       s.uniforms.uSnow = shared.uSnow;
       s.uniforms.uNight = shared.uNight;
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute float aLandmark;\nattribute float aMat;\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uSel;',
+          '#include <common>\nattribute float aLandmark;\nattribute float aMat;\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uSel;' +
+            (band === 0 ? DETAIL_VERTEX_DECL : ''),
         )
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;\nvMatLm = aMat;\nvPosLm = position;\nvNrmLm = objectNormal;',
+          '#include <begin_vertex>\nvSelLm = abs(aLandmark - uSel) < 0.5 ? 1.0 : 0.0;\nvDistLm = distance(position, cameraPosition);\nvUpLm = objectNormal.y;\nvMatLm = aMat;\nvPosLm = position;\nvNrmLm = objectNormal;' +
+            (band === 0 ? DETAIL_VERTEX_MAIN : ''),
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -188,7 +195,7 @@ export class LandmarkLayer {
           '#include <dithering_fragment>\ngl_FragColor = gl_FrontFacing ? vec4(0.25, 0.25, 0.25, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v5-${band}-${HOLES}`;
+    m.customProgramCacheKey = () => `praha-landmark-v6-${band}-${HOLES}`;
     return m;
   }
 }

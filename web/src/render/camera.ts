@@ -9,6 +9,10 @@ const MIN_DISTANCE = 30;
 const MAX_DISTANCE = 6000;
 const MIN_CLEARANCE = 12; // metres above terrain
 const BOUNDS_MARGIN = 300;
+/** Near plane (m): this close at street level; moves out once the eye is above every roof but the TV tower. */
+const NEAR_M = 2;
+const NEAR_FAR_M = 20;
+const ROOFS_M = 110;
 
 export interface Bounds {
   minX: number;
@@ -48,7 +52,7 @@ export class CameraRig {
     private readonly groundAt: (x: number, z: number) => number,
     private readonly fallbackGround: number,
   ) {
-    this.camera = new THREE.PerspectiveCamera(50, 1, 2, 40000);
+    this.camera = new THREE.PerspectiveCamera(50, 1, NEAR_M, 40000);
     this.controls = new MapControls(this.camera, canvas);
     const c = this.controls;
     c.enableDamping = true;
@@ -265,6 +269,19 @@ export class CameraRig {
     }
     const floor = this.ground(this.camera.position.x, this.camera.position.z) + MIN_CLEARANCE;
     if (this.camera.position.y < floor) this.camera.position.y = floor;
+  }
+
+  /**
+   * From high up nothing is close, so the near plane moves out: depth gets up to ten times finer, and windows
+   * a few centimetres in front of a far wall stop fighting with it. `falling`: rain or snow round the eye.
+   */
+  nearPlane(falling: boolean): void {
+    const c = this.camera;
+    const above = c.position.y - this.ground(c.position.x, c.position.z) - ROOFS_M;
+    const near = falling ? NEAR_M : THREE.MathUtils.clamp(0.08 * above, NEAR_M, NEAR_FAR_M);
+    if (Math.abs(near - c.near) < 0.02 * c.near) return;
+    c.near = near;
+    c.updateProjectionMatrix();
   }
 
   resize(w: number, h: number): void {

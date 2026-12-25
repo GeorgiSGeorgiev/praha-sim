@@ -62,7 +62,7 @@ function panel(): THREE.BufferGeometry {
 const PANEL_PATTERN = /* glsl */ `
 if (vUv.x >= 0.0) {
   vec2 cell = floor(vUv * vec2(4.0, 3.0));
-  float h = fract(sin(dot(cell + vSeed * 17.0, vec2(12.9898, 78.233))) * 43758.5453);
+  float h = fract(sin(dot(cell + floor(vSeed * 1024.0 + 0.5) / 60.0, vec2(12.9898, 78.233))) * 43758.5453);
   float k = floor(h * 5.0);
   vec3 dark = diffuseColor.rgb * 0.35;
   vec3 light = mix(diffuseColor.rgb, vec3(1.0), 0.55);

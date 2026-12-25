@@ -368,6 +368,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
     rig.update(dt);
     if (weather.update(clock.time, dt, wall, rig.camera, canvas.height)) lightDirty = true;
+    rig.nearPlane(weather.now.rain + weather.now.snow > 0.01);
     updateLight(now);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
@@ -410,7 +411,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
-    landmarks?.update(rig.camera.position);
+    landmarks?.update(rig.camera, canvas.height);
     greens.update(rig.camera, clock.season === 'winter');
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, clock.time, fairsLayer.fairs, rig.camera.position);

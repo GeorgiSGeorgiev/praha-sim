@@ -121,3 +121,26 @@ the police in a one-lane street, with the police car stuck in the queue behind i
 
 **Check.** On every push: `standoff.test.ts` (head-on, queues on both sides, car and tram, bus and car, blocked junction, and an ordinary
 queue that must not trigger anything), `turn-path.test.ts`, `fork-room.test.ts`, `transit-runout.test.ts`.
+
+### Shadows glide with the sun (asked by the user) — done 2026-12-25
+
+**Cause.** The shadows are kept in pictures seen from the sun, drawn anew whenever it had turned by 0.04°: about six times a second at 1×, every
+ten seconds in real time. Each new picture moved every edge at once.
+
+**Now** there are two such pictures at a time, one for where the sun was a moment ago and one a small step on, and what is shown goes from the first
+to the second as the sun turns (`shadows.ts`, `shadow-shader.ts`). Another time of day blends over in 0.4 s. The maps are drawn a third as often.
+
+Share of the shadow movement that comes in jerks (`tests/visual/shadow-glide.mjs`), and the largest change in one frame against the usual one:
+
+| View                        | Before           | After             |
+| --------------------------- | ---------------- | ----------------- |
+| Old Town, 1×                | 96 % (404 / 1.4) | 0 % (19.8 / 19.2) |
+| Old Town, real time         | 65 % (356 / 0.3) | 0 % (0.5 / 0.3)   |
+| Wenceslas Square, 1×        | 89 % (102 / 1.2) | 0 % (7.2 / 6.4)   |
+| Wenceslas Square, real time | 23 % (112 / 0.6) | 0 % (1.2 / 0.6)   |
+| Far, 1×                     | 74 % (128 / 1.3) | 0 % (3.7 / 3.5)   |
+
+**Frame time** (UHD 630, Medium, 1080p, mean of four runs, ms): Old Town Square 42.2 → 43.4, Old Town with a low sun 40.8 → 41.8: about 1 ms, for
+looking into two pictures. **What is left:** at 4× and 16× the steps between the two pictures are longer, and long shadows blend rather than glide.
+
+**Check.** `tests/unit/shadows-glide.test.ts` on every push: no frame moves the shadows more than three times what the sun turned.

@@ -11,7 +11,7 @@ import {
 } from './buildings/facade-shader';
 import { FADE_NOISE_GLSL } from './fade';
 import { AIR_DECL, AIR_SKY, GLASS_GLSL, GLASS_VERTEX, RIVER_GLINT, STREET_GLINT } from './air';
-import { SOFT_SHADOW } from './light-config';
+import './shadow-shader';
 import { WEATHER_GLSL, WET_MIRROR } from './weather-look';
 import { WET } from './weather-config';
 import { STREET_LIGHT_GLSL, WALL_LIGHT_GLSL, VIVID, VIVID_GLSL } from './light';
@@ -65,125 +65,6 @@ export function detailLevel(tierLevel: number): number {
 }
 
 const SRGB = 'vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }';
-
-/**
- * Shadows fade out towards the edge of the shadow map (directional lights only), so neither the
- * square of the shadow frustum nor shadows of casters entering it pop in when the camera moves.
- * Patched once into three's shared chunk, so terrain, roads and buildings all get it.
- */
-function patchShadowEdges(): void {
-  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
-  if (chunk.includes('shadowEdgeFade')) return;
-  const cut = chunk.indexOf('getPointShadow');
-  const head = cut > 0 ? chunk.slice(0, cut) : chunk;
-  const tail = cut > 0 ? chunk.slice(cut) : '';
-  const fade =
-    'float shadowEdgeFade( vec4 c ) { vec2 e = min( c.xy, 1.0 - c.xy ); return smoothstep( 0.0, 0.15, min( e.x, e.y ) ); }\n';
-  const patched = head.replaceAll(
-    'return mix( 1.0, shadow, shadowIntensity );',
-    'return mix( 1.0, shadow, shadowIntensity * shadowEdgeFade( shadowCoord ) );',
-  );
-  if (patched === head) return; // three changed the chunk: keep its behaviour rather than break shaders
-  THREE.ShaderChunk.shadowmap_pars_fragment = fade + patched + tail;
-}
-patchShadowEdges();
-
-const NEAR_R = SOFT_SHADOW.near.toFixed(2);
-/** Five taps on three's Vogel disk, turned per pixel by one rotation (a, b) instead of five. */
-const DISK = Array.from({ length: 5 }, (_, i) => {
-  const r = Math.sqrt((i + 0.5) / 5);
-  const th = i * 2.399963229728653;
-  const [u, v] = [(r * Math.cos(th)).toFixed(4), (r * Math.sin(th)).toFixed(4)];
-  return `textureLod( map, vec3( c.xy + a * ${u} + b * ${v}, c.z ), 0.0 )`;
-}).join(' + ');
-const FAR_R = SOFT_SHADOW.far.toFixed(2);
-/**
- * The sun's own map: five taps as three does it. At a low sun (uAir[1].w) a second look with a wider disk
- * sees only casters farther than SOFT_SHADOW.from metres up the ray (uAir[3].w, in depth units) and
- * softens the edges of their shadows: a kerb stays crisp, the shadow of a roof across the square does not.
- * textureLod, not texture: with gradients inside, D3D would run the branch for every pixel all day (5 ms).
- */
-const SUN_SHADOW_GLSL = /* glsl */ `
-${AIR_DECL}
-float sunShadow( sampler2DShadow map, vec2 size, float bias, vec4 coord, float fade ) {
-  vec3 c = coord.xyz / coord.w;
-  #ifdef USE_REVERSED_DEPTH_BUFFER
-  const float toSun = 1.0;
-  #else
-  const float toSun = -1.0;
-  #endif
-  c.z -= toSun * bias;
-  if ( c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0 ) return 1.0;
-  vec2 t = 1.0 / size;
-  float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
-  vec2 a = vec2( cos( phi ), sin( phi ) ) * t * ${NEAR_R};
-  vec2 b = vec2( a.y, -a.x ) * size.yx * t; // the same a quarter turn on
-  float s = ( ${DISK} ) * 0.2;
-  float soft = uAir[1].w;
-  if ( soft > 0.0 ) {
-    vec3 e = vec3( t * ${FAR_R}, c.z + toSun * uAir[3].w );
-    // four fixed taps whose filtered footprints touch: smooth, where a noisy disk drew dots on walls
-    float far = 0.25 * ( textureLod( map, vec3( c.xy + e.xy, e.z ), 0.0 ) + textureLod( map, vec3( c.xy - e.xy, e.z ), 0.0 ) +
-      textureLod( map, vec3( c.x + e.x, c.y - e.y, e.z ), 0.0 ) + textureLod( map, vec3( c.x - e.x, c.y + e.y, e.z ), 0.0 ) );
-    s = mix( s, far, soft * smoothstep( 0.0, 0.35, 4.0 * far * ( 1.0 - far ) ) );
-  }
-  return mix( 1.0, s, fade );
-}`;
-
-/**
- * Two shadow cascades (render/shadows.ts): the sun's own map near the view target and a wider,
- * coarser one carried by a dark copy of the sun (directional light 1, which adds no light). The sun's
- * loop iteration samples both and blends exactly: inside the near map its shadow, over the near map's
- * edge fade the far one, beyond it the far one (which fades out at its own edge). The dark light's
- * iteration skips shadow sampling. Single-map setups keep three's line.
- */
-function patchShadowCascades(): void {
-  const chunk = THREE.ShaderChunk.lights_fragment_begin;
-  if (chunk.includes('praha cascades')) return;
-  const line =
-    'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
-  if (!chunk.includes(line) || !THREE.ShaderChunk.shadowmap_pars_fragment.includes('shadowEdgeFade')) return;
-  const cascade = `// praha cascades
-#if NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
-#if UNROLLED_LOOP_INDEX == 0
-// (nothing to look up after sunset or on walls turned away from the sun: no sunlight reaches them anyway)
-if ( directLight.color.g <= 0.0 || dot( geometryNormal, directLight.direction ) <= 0.0 ) {
-#ifdef PRAHA_AIR
-  airSunLit = 0.0;
-#endif
-} else if ( directLight.visible && receiveShadow ) {
-  float w0 = shadowEdgeFade( vDirectionalShadowCoord[ 0 ] );
-  float sh0 = w0 > 0.0 ? sunShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], w0 ) : 1.0;
-  float sh1 = w0 < 0.999 ? farShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] ) : 1.0;
-  float sunLit = sh0 - ( 1.0 - w0 ) * ( 1.0 - sh1 );
-  directLight.color *= sunLit;
-#ifdef PRAHA_AIR
-  airSunLit = sunLit;
-#endif
-}
-#endif
-#else
-${line}
-#endif`;
-  THREE.ShaderChunk.lights_fragment_begin = chunk.replace(line, cascade);
-  // the far cascade: one hardware-filtered tap (2 × 2 PCF) instead of five, it is seen from afar
-  THREE.ShaderChunk.shadowmap_pars_fragment += `
-#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && defined( SHADOWMAP_TYPE_PCF )
-${SUN_SHADOW_GLSL}
-float farShadow( sampler2DShadow shadowMap, float shadowIntensity, float shadowBias, vec4 shadowCoord ) {
-  shadowCoord.xyz /= shadowCoord.w;
-  #ifdef USE_REVERSED_DEPTH_BUFFER
-  shadowCoord.z -= shadowBias;
-  #else
-  shadowCoord.z += shadowBias;
-  #endif
-  if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;
-  return mix( 1.0, textureLod( shadowMap, shadowCoord.xyz, 0.0 ), shadowIntensity * shadowEdgeFade( shadowCoord ) );
-}
-#endif
-`;
-}
-patchShadowCascades();
 
 /**
  * Building material for one tile's record texture. `kit` makes the LOD0 kit variant: each kit band

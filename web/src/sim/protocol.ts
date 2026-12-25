@@ -243,6 +243,8 @@ export type MainToSim =
   | { t: 'built'; rings: number[][] }
   /** M8: ids of the construction projects finished in the game (traffic and tram lines follow). */
   | ({ t: 'projects'; done: string[] } & Partial<ProjectPlaces>)
+  /** M8: residents write posts about what happens (feed/), or not. */
+  | { t: 'feed'; on: boolean }
   /** Tools and tests: close a band (x, z pairs, half-width m) to `modes` (sim/closures.ts CLOSE_*). */
   | { t: 'close'; line: number[]; hw: number; modes: number; reason: number }
   /** Tools and tests: lift closure `id`. */

@@ -127,4 +127,20 @@ test.describe('life of the city', () => {
     }
     await page.getByRole('radio', { name: 'Normal' }).check();
   });
+
+  test('residents write in the city feed until it is switched off (M8)', async () => {
+    const page = s.page();
+    await page.evaluate(`window.__praha.setSpeed(1)`);
+    await page.getByRole('button', { name: /^City feed/ }).click();
+    const posts = page.locator('.feed-list li');
+    await expect(posts.first()).toBeVisible({ timeout: 120_000 });
+    await expect(posts.first().locator('strong')).toContainText(/^\S+, \d+$/); // a first name and an age
+    await expect(posts.first().locator('p').nth(1)).not.toContainText(/[{}]|feed\./);
+    const on = page.getByRole('checkbox', { name: 'Residents write posts' });
+    await on.uncheck();
+    await expect(posts).toHaveCount(0);
+    await expect(page.getByText('The feed is switched off.')).toBeVisible();
+    await on.check();
+    await page.keyboard.press('Escape');
+  });
 });

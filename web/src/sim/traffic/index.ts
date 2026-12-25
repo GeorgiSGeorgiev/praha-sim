@@ -12,6 +12,7 @@ import { type CyclingData, fetchCycling } from '../data/cycling';
 import { ReplacementBuses } from './replace';
 import { Corridor } from './corridor';
 import { fetchLogistics } from '../data/logistics';
+import type { Scene } from './scene-types';
 import type { MainToSim } from '../protocol';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
@@ -83,6 +84,11 @@ export class TrafficSystem extends TrafficState implements SimSystem {
 
   get fleet(): Vehicles | null {
     return this.veh;
+  }
+
+  /** Crashes, stops by the police and calls going on now. */
+  get sceneList(): readonly Scene[] {
+    return this.response?.scenes.list ?? [];
   }
 
   /** Construction projects finished in the game (M8) and what they change in the macro flows. */

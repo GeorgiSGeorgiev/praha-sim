@@ -9,6 +9,7 @@ import { WaterMainSystem } from './events/water-main';
 import { CityEventSystem } from './events/city-events';
 import { LightsSystem } from './lights';
 import { AnomalySystem } from './anomalies';
+import { FeedSystem } from './feed';
 import { MoodSystem } from './mood';
 import { PedSystem } from './peds';
 import { TrafficSystem } from './traffic';
@@ -21,6 +22,12 @@ export function createSystems(): SimSystem[] {
   const transit = new TransitSystem();
   traffic.transitData = () => transit.data;
   traffic.pedData = () => peds.data;
+  const mood = new MoodSystem({
+    transit: () => transit.data,
+    service: () => transit.service,
+    roads: () => traffic.flows,
+    vehicles: () => traffic.fleet,
+  });
   const systems: SimSystem[] = [
     transit,
     traffic,
@@ -36,12 +43,8 @@ export function createSystems(): SimSystem[] {
     }),
     new LightsSystem(traffic, peds, transit),
     new AnomalySystem(traffic),
-    new MoodSystem({
-      transit: () => transit.data,
-      service: () => transit.service,
-      roads: () => traffic.flows,
-      vehicles: () => traffic.fleet,
-    }),
+    mood,
+    new FeedSystem({ mood, scenes: () => traffic.sceneList }),
   ];
   return systems;
 }

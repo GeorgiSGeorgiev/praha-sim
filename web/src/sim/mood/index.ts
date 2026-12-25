@@ -265,6 +265,17 @@ export class MoodSystem implements SimSystem {
     this.value[i] = Number.isNaN(old) ? sum : Math.abs(sum - old) < 0.05 ? sum : old + (sum - old) * EASE;
   }
 
+  /** Building ids of the homes. */
+  get ids(): Uint32Array {
+    return this.id;
+  }
+
+  /** The longest queue: vehicles standing for long and the place, to out[0..2] (0: none). */
+  worstQueue(out: Float64Array): void {
+    out[0] = 0;
+    this.queue?.worst(out);
+  }
+
   /** Index of a building among the homes, or -1. */
   find(building: number): number {
     let [a, b] = [0, this.id.length];

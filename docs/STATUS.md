@@ -2,10 +2,13 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: polish round after M7 (38 points of the user), done 2026-12-24
-Table of points with places, changed buildings and misses: `docs/POLISH_REPORT.md`; the points themselves: `docs/polish-todo.md`.
-- Ground beside walls: `pack/path_level.py`, `path_corners.py`, `drawn_ground.py` (reads the ground as the renderer draws it).
-- 14 landmarks after photos (`landmark-holes.test.ts`, `landmark-floating.test.ts`), doors `pack/house_doors.py`, animals `core/animals`.
+## Current: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
+Done when (met, `m8-finish.test.ts`): finishing a project changes the network, happiness and lorry routes, and undoing gives them back.
+- Three bugs of the user first (window flicker, people wiggling, deadlocks `sim/traffic/jams.ts`), and shadows that glide.
+- Projects `web/src/projects/`, `data/curated/constructions.C*.yaml`, sites `render/sites/`; traffic `demand/projects.py`, `sim/traffic/project-flows.ts`.
+- Happiness `sim/mood/`, people `sim/mood/people.ts` + `ui/PersonCard.tsx`, map views `render/{home,area}-lens.ts`, city feed `sim/feed/` + `ui/feed/`.
+
+## Polish round after M7 (38 points of the user), done 2026-12-24 (`docs/POLISH_REPORT.md`)
 
 ## M7 environment (done 2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
 Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
@@ -20,9 +23,9 @@ Finish test met: weather and season change what people and traffic do (`weather-
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
-1. The user listens to the sounds and checks the buildings listed in `docs/POLISH_REPORT.md`.
-2. M8 — Citizens and constructions (ARCHITECTURE §11), plan first.
-3. Look score: ground floors, window grids, grey blocks (`docs/visual-benchmark.md`, last row). Points marked `[-]` in `docs/m7-todo.md`.
+1. The user checks M8 on the live site (places in `docs/M8_REPORT.md`), the sounds, and the buildings in `docs/POLISH_REPORT.md`.
+2. Look round (ground floors, window grids, grey blocks, bare building sites; `docs/visual-benchmark.md`, last row), before M9.
+3. M9 — scale-up and release (D0 ring and metro D in 3D), plan first. Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
 Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).
@@ -51,5 +54,5 @@ Zero pop-ins in the pan tests; the timetable accuracy test passes. The full hist
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-24, end of M7, UHD 630, Medium, 1080p): 34.3 ms Old Town Hall tower, 37.2 bridge tower, 331 draws; rain +1.8, snow +2.3. While another preview runs: `npm run perf -- --base http://localhost:4173`.
-- Visual benchmark: **2.86** (2026-12-24; 2.89 the day before, 3.13 on 2026-12-01).
+- Perf (2026-12-25, end of M8, UHD 630, Medium, 1080p): 35.5 ms Smíchov sites, 28.2 Wenceslas, 40.9 Old Town. Sim step 2.3–5 ms close up, 8.5 in the widest view (limit 8, a miss). While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

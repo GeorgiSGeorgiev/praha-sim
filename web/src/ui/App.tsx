@@ -1,3 +1,4 @@
+import { watchFeed } from './feed/store';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Signal } from '@preact/signals';
 import { setSound, soundSettings } from '../audio/soundscape';
@@ -96,6 +97,7 @@ export function App({ state, tier }: Props) {
   }, [app, st.catalog, lens, content]);
 
   useHomeLens(app, LENSES[lens].home);
+  useEffect(() => (app && st.catalog ? watchFeed(app, st.catalog) : undefined), [app, st.catalog]);
 
   useEffect(() => {
     if (!app) return;

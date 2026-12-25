@@ -20,15 +20,21 @@ export class Trail {
   readonly k: Int32Array;
   private readonly head: Uint8Array;
   private readonly n: Uint8Array;
+  /** The newest crumb's x, z and link once more, close together: most ticks end with a look at them. */
+  private readonly lastXz: Float32Array;
+  private readonly lastLink: Int32Array;
 
   constructor(cap: number) {
     this.f = new Float32Array(cap * CRUMBS * CRUMB);
     this.k = new Int32Array(cap * CRUMBS * 4);
     this.head = new Uint8Array(cap);
     this.n = new Uint8Array(cap);
+    this.lastXz = new Float32Array(cap * 2);
+    this.lastLink = new Int32Array(cap).fill(-1);
   }
 
   forget(i: number): void {
+    this.lastLink[i] = -1;
     this.n[i] = 0;
   }
 
@@ -44,6 +50,7 @@ export class Trail {
 
   /** Drops the newest `m` crumbs (it has backed over them). */
   drop(i: number, m: number): void {
+    this.lastLink[i] = -1;
     const q = Math.min(m, this.n[i]!);
     this.n[i] = this.n[i]! - q;
     this.head[i] = (this.head[i]! - q + CRUMBS) % CRUMBS;
@@ -51,6 +58,11 @@ export class Trail {
 
   /** Vehicle i was drawn at (x, z), heading h: a crumb if it has come far enough or onto another link. */
   record(w: SimWorld, V: Vehicles, L: Links, i: number, x: number, z: number, h: number): void {
+    if (this.lastLink[i] === V.link[i]!) {
+      const lx = x - this.lastXz[i * 2]!;
+      const lz = z - this.lastXz[i * 2 + 1]!;
+      if (lx * lx + lz * lz < EVERY_M * EVERY_M) return;
+    }
     const n = this.n[i]!;
     if (n > 0) {
       const a = this.at(i, 0);
@@ -81,6 +93,9 @@ export class Trail {
       f[o + 7] = P[t * 4 + 2]!;
       f[o + 8] = P[t * 4 + 3]!;
     }
+    this.lastXz[i * 2] = x;
+    this.lastXz[i * 2 + 1] = z;
+    this.lastLink[i] = V.link[i]!;
     const k = this.k;
     k[c * 4] = V.link[i]!;
     k[c * 4 + 1] = V.lane[i]!;

@@ -1,5 +1,7 @@
 // The shell's tools (tools.ts): Lenses, Disasters, Collection. A new feature adds one registerTool
 // call here (an icon in icons.tsx, label keys in en/cs.json and its panel component).
+import { FeedPanel } from './feed/FeedPanel';
+import { feed } from './feed/store';
 import { Collection, collectionCount } from './Collection';
 import { DisastersPanel } from './DisastersPanel';
 import { activeCount, incidents } from './incidents/store';
@@ -72,6 +74,15 @@ registerTool({
   panel: CollectionTool,
   available: (ctx) => !!ctx.content && collectionCount(ctx.content) !== null,
   badge: (ctx) => (ctx.content ? collectionCount(ctx.content) : null),
+});
+registerTool({
+  id: 'feed',
+  icon: 'feed',
+  label: 'feed.title',
+  hotkey: '7',
+  order: 35,
+  panel: FeedPanel,
+  badge: () => (feed.value.unread ? String(feed.value.unread) : null),
 });
 registerTool({
   id: 'sound',

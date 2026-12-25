@@ -1,4 +1,4 @@
-# M8 report (in progress)
+# M8 report
 
 ## Part 0: the user's three bugs
 
@@ -230,3 +230,68 @@ Pushed together: the site, the time-lapse and the finished houses share their co
 - **Cause:** fire engine and ladder could block each other at a junction (seen in Žitná, scene 575, 1225), far from the fire. Nothing freed them there, so the
   fire burned on for ever. Seen in 3 of about 20 fires.
 - **Fix:** a unit that is late and has not come 25 m further in 60 s is taken out and sent again. `tests/unit/sim/fire-response.test.ts` fails without it.
+
+## Part 9: city feed
+
+- A drawer on the left (key 7) with short posts by invented residents: first name, age, street, time, and a link that takes the view there.
+- **Causes:** events and their end, crashes, stops by the police, queues, cars on the pavement, the weather, finished and undone projects; in
+  between, what is good or bad about the writer's own house (the same values its card shows).
+- **Test** (`tests/unit/feed.test.ts`, on every push, on the real map): for every post its cause is looked up in the simulation at the moment it appears. No wording comes
+  twice within 24 hours of the game. Switched off, nothing is written, and nothing is told afterwards. All 110 wordings exist in both languages.
+- The way to work is written about only by people who work; "round the corner" only within 150 to 400 m.
+- **Weak spots:** a fourth fire within a day of the game gets no post, because all its wordings are used. Markets, boats and the aircraft are not written about.
+
+## Part 10: the finish test
+
+`tests/unit/m8-finish.test.ts`, on every push, on the real map. The same simulation is measured today, with the project finished, and undone:
+
+| | Today | Finished | Undone |
+|---|---|---|---|
+| **Tram on Wenceslas Square:** fenced pieces of ground | 8 | 0 | 8 |
+| ... trams of the new lines seen on the new track in 5 minutes | 0 | 6 | 0 |
+| ... happiness within 300 m | 55.9 | 61.7 | 55.9 |
+| ... lorry km a day on the main roads | 98,712 | 98,712 | 98,712 |
+| **D0 ring:** lorry km a day on the main roads | 98,712 | 64,597 (-35 %) | 98,712 |
+| ... all vehicle km a day there | 2,570,539 | 2,582,758 (+0.5 %) | 2,570,539 |
+| ... happiness along the lorry roads (within 120 m) | 54.75 | 54.87 | 54.75 |
+
+The ring changes happiness very little: most of the noise and exhaust on these roads comes from cars, and those stay.
+
+## Frame time and simulation step at the end of M8
+
+Intel UHD 630, Medium, 1080p, mean of three runs each in turn, build before M8 against now:
+
+| | Before M8 | Now |
+|---|---|---|
+| Smíchov, the biggest site in view (-1126, 2582) | 34.6 ms | 35.5 ms |
+| Wenceslas Square, site in view (487, 724) | 28.2 ms | 28.2 ms |
+| Old Town, no site (-200, 0) | 40.6 ms | 40.9 ms |
+
+- **Limits:** +1 ms with a site in view is kept (+0.9). Without a site the limit was 0; +0.3 was measured, which is less than the runs differ among themselves (39.9 to 41.2).
+- **60 fps is still not met** on this graphics chip; that was so before M8.
+- **Simulation step:** residents, happiness and feed cost 0.05 to 0.1 ms. For the first 30 s after loading it is 1 ms, while noise and air are worked out for every house, and
+  the very first step takes about 0.3 to 0.5 s longer (it runs beside the picture, which goes on).
+- **Miss, found at the end: the limit of 8 ms is broken in the widest view** (the one the game opens with; 1,650 vehicles, 5,000 agents). In the browser the step
+  there takes 8.5 ms, before M8 it took 6.8 (mean of two runs each). Nearly all of it comes from the fixes for the vehicles that blocked each other and for the
+  people who wiggled (bugs 2 and 3); their sections above measured close views only, where the step stays at 2.3 to 5 ms. Skipping what a car cannot reach gave
+  0.3 to 0.4 ms back, with every counter of the simulation the same. The rest is spread over a dozen small functions. The step runs beside
+  the picture and has 100 ms, so it costs no frames.
+- A single screenshot came out white where the city should be. It never came again: 3,600 frames in a row, read back one by one, had none.
+
+- **Download:** the whole site grew by 0.5 MB as sent (24.4 → 24.9 MB); 2.2 MB on disk. First visit 6.5 MB.
+
+## Look score
+
+**2.83** (19 views, reviewer of 2026-12-24 gave 2.86): flat, as no work was done on facades. **The target of 4.0 is not met**, 13 of 19 views are below 3. Best: castle
+panorama 3.5; weakest: Wenceslas Square 2.1. It costs most that ground floors cannot be read from 300 m and that window grids repeat. The large building sites
+(Smíchov, seen from Anděl; Wenceslas Square) are mostly bare ground with a fence, and look empty from above: open. The fences on Wenceslas Square were looked at again: each crossing has its gap.
+
+## Misses and open points of M8, in one list
+
+1. Simulation step in the widest view 8.5 ms (limit 8), 1.7 ms more than before M8 (bugs 2 and 3).
+2. Look score 2.83 of 4.0; 60 fps not met on the Intel chip. Both older than M8.
+3. Six of 17 projects are not shown (no plan with dimensions, outside the area, or disputed).
+4. Lorries on Strakonická fall by 39 %, the source says 43 %. Changes of lines 2, 4, 11, 21, 24 and 90 are not modelled; speeds are not worked out again.
+5. No project brings a park with a published outline; rising prices weigh nothing; new houses have no happiness value and cannot burn.
+6. Outlines cut by streets and staying houses: Philharmonic 56 %, Masaryk deck 81 %. Big sites look empty.
+7. Parts 5 to 8 went out in one push instead of one push each: the fire units found by the tests of part 5 were settled first.

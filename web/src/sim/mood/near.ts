@@ -102,6 +102,16 @@ export class QueueMap {
     }
   }
 
+  /** The fullest cell: its count and middle, to out. */
+  worst(out: Float64Array): void {
+    const { c, mean } = this;
+    let k = 0;
+    for (let q = 1; q < mean.length; q++) if (mean[q]! > mean[k]!) k = q;
+    out[0] = mean[k] ?? 0;
+    out[1] = c.x0 + ((k % c.nx) + 0.5) * CELL_M;
+    out[2] = c.z0 + (Math.floor(k / c.nx) + 0.5) * CELL_M;
+  }
+
   /** Extra minutes for a house at (x, z): the cell it is in and the four beside it. */
   minutes(x: number, z: number): number {
     const { c, mean } = this;

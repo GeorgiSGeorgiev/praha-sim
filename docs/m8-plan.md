@@ -67,8 +67,8 @@ One part = one push: lint, tests, CI green without a retry, live, then the next.
 | 6 `[x]` | **Happiness** of houses and districts, with reasons | each cause alone moves the value the right way: jam, noise, bad air, lost tram, new park, finished site |
 | 7 `[x]` | **Map views** | legend, source and "estimate" mark on each; colours safe for colour-blind people |
 | 8 `[x]` | **Click a person** | the same person always gives the same profile; the journey told is the one the person walks |
-| 9 | **City feed** | no post without its cause in the simulation; no repeats within a game day; can be switched off |
-| 10 | **Finish test of M8**, look score, report `docs/M8_REPORT.md`, close | below |
+| 9 `[x]` | **City feed** | no post without its cause in the simulation; no repeats within a game day; can be switched off |
+| 10 `[x]` | **Finish test of M8**, look score, report `docs/M8_REPORT.md`, close | below |
 
 **Finish test of M8:** for one project in the area and for the D0 ring, one automatic test measures before and after:
 streets and lines open, lorries on the main roads, average happiness nearby.
@@ -163,6 +163,8 @@ In real time and at 1× the shadows of the buildings move on in small steps as t
   As built: the profile is drawn from the person's number and the place where they came out, so it stays for as long as they are in the
   simulation. Tourists, pupils, the police, buskers and homeless people get no invented life, only what they are doing.
 - **Feed:** our own sentences in English and Czech, with made-up names. No real people, parties or complaints about named companies.
+  As built: the simulation decides that and what a post is about (`sim/feed/`), the words are i18n strings. Each of the 110 wordings comes
+  at most once in a day of the game; when all fitting ones are used, nobody writes. The feed is a drawer with a count, no pop-up.
 
 ## Limits to know now
 

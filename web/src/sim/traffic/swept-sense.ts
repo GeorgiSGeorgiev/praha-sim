@@ -24,6 +24,11 @@ const SIDE_M = 0.14;
 const MOVING = 1.5;
 
 const near = new Int32Array(48);
+/** Per body near: the middle distance within which the two can touch, squared (m²). */
+const touch = new Float64Array(48);
+/** Metres it can get nearer to a body per metre of its path, with what it moves sideways besides (generous). */
+const PER_M = 1.5;
+const ASIDE_M = 3;
 const pt = new Float64Array(5);
 
 export const swept = { found: -1 };
@@ -53,16 +58,23 @@ export function sweptAhead(
   const firm = Math.max(LEAST_M, (v * v) / (2 * FIRM) + 1.5);
   const hl = halfLen(V, i);
   const hw = halfWid(V, i);
-  const n = (V.close[i] = O.around(
-    x0,
-    z0,
-    range + hl + 2,
-    filter,
-    slot,
-    w.agents.tow[slot]!,
-    w.agents.level[slot]!,
-    near,
-  ));
+  let n = O.around(x0, z0, range + hl + 2, filter, slot, w.agents.tow[slot]!, w.agents.level[slot]!, near);
+  V.close[i] = n;
+  // the bodies it cannot reach at all are left out, and the first metres in which it reaches none skipped:
+  // most cars near a junction have nothing in their way, and laying the path is what costs
+  const own = Math.hypot(hl + SIDE_M, hw + SIDE_M);
+  let gap = Infinity;
+  let k = 0;
+  for (let q = 0; q < n; q++) {
+    const s = near[q]!;
+    const reach = own + Math.hypot(O.half[s]!, O.halfW[s]!);
+    const free = Math.hypot(P[s * 4]! - x0, P[s * 4 + 2]! - z0) - reach;
+    if (free > range * PER_M + ASIDE_M) continue;
+    if (free < gap) gap = free;
+    near[k] = s;
+    touch[k++] = reach * reach;
+  }
+  n = k;
   if (!n) return Infinity;
   const l = V.link[i]!;
   const mid = V.s[i]! - (V.kind[i] === KIND.tractor ? hl : V.len[i]! / 2);
@@ -90,6 +102,7 @@ export function sweptAhead(
       ez = z0 - pt[2]!;
       // (further off, as on the wide side of a hairpin: straight on)
       straight = ex * ex + ez * ez > 4;
+      while ((d + STEP_M) * PER_M + ASIDE_M < gap) d += STEP_M;
       continue;
     }
     const f = Math.max(0, 1 - d / 6);
@@ -99,6 +112,9 @@ export function sweptAhead(
     for (let q = 0; q < n; q++) {
       const s = near[q]!;
       const c = s * 4;
+      const dx = P[c]! - x;
+      const dz = P[c + 2]! - z;
+      if (dx * dx + dz * dz > touch[q]!) continue;
       if (d > firm && w.agents.vel[s]! > MOVING && Math.cos(P[c + 3]! - pt[3]!) < 0.5) continue;
       if (
         deeper(x, z, pt[3]!, hl, hw, SIDE_M, x0, z0, h0, P[c]!, P[c + 2]!, P[c + 3]!, O.half[s]!, O.halfW[s]!)

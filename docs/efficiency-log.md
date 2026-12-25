@@ -897,3 +897,15 @@ Track whether that actually happens.
 - Helped: a saved snapshot of the ground step (90 s per variant instead of a 12 minute pack); each landmark drawn alone from any side.
 - Hurt / missing: the pipeline's estimate of the drawn ground differed from the renderer until late in the round.
 - Setup change proposed: none
+
+### 2026-12-25 — M8 — three bugs, gliding shadows, projects, happiness, people, city feed
+- Outcome: done, misses listed in `docs/M8_REPORT.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: visual-reviewer × 1 (99,690 tokens); fact-researcher runs before the last compaction: n/a
+- Files read (approx.): n/a; large reads avoided via: `pp.py` commands, stage logs, `docs/schemas.md`
+- Rework:
+  - The cost of the deadlock fix was measured in close views only; the widest view showed 1.7 ms more at the very end.
+  - The first posts of the feed let a pensioner complain about the way to work. Printing what a test run writes showed it.
+- Helped: `simbench.ts` on old sources from `git archive`, side by side: it names the commit that costs time, and equal counters prove that a speed-up changes nothing.
+- Hurt / missing: `npm run lint` does not check types; `npx tsc --noEmit` has to be run as well.
+- Setup change proposed, not applied: `perf-check` should include one wide view at 1× for the simulation step.

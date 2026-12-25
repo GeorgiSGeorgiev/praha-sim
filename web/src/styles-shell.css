@@ -691,3 +691,29 @@
   color: #fff;
   font-size: 0.85rem;
 }
+
+/* city feed drawer */
+.feed-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.feed-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line, rgb(255 255 255 / 14%));
+  animation: feed-in 0.5s ease-out;
+}
+.feed-list p {
+  margin: 0 0 2px;
+}
+.feed-who {
+  color: var(--muted);
+}
+@keyframes feed-in {
+  from {
+    opacity: 0;
+  }
+}
+.reduced-motion .feed-list li {
+  animation: none;
+}

@@ -119,8 +119,7 @@ export function personOf(
   ids: Uint32Array,
   j: { id: number; arch: number; role: number; bornX: number; bornZ: number },
 ): Person | null {
-  const range = AGES[j.arch];
-  if (!range || !f.names?.length || !ids.length || j.role === ROLE.officer) return null;
+  if (!AGES[j.arch] || !ids.length || j.role === ROLE.officer) return null;
   const roll = dice(j.id);
   const s = sumsOf(f);
   let home = 0;
@@ -130,6 +129,23 @@ export function personOf(
     const d = Math.hypot(f.x[h]! - j.bornX, f.z[h]! - j.bornZ);
     if (d < best) [best, home] = [d, h];
   }
+  return profile(f, ids, home, j.arch, roll);
+}
+
+/** Somebody grown up who lives in house `home` (its index): the ones who write in the city feed. */
+export function personAt(f: HomesFile, ids: Uint32Array, home: number, seed: number): Person | null {
+  return profile(f, ids, home, ARCH.shopper, dice(seed));
+}
+
+function profile(
+  f: HomesFile,
+  ids: Uint32Array,
+  home: number,
+  arch: number,
+  roll: () => number,
+): Person | null {
+  const range = AGES[arch];
+  if (!range || !f.names?.length) return null;
   const d = f.districts[f.district[home]!]!;
   const census = d.people;
   if (!census) return null;
@@ -139,13 +155,13 @@ export function personOf(
   const list = roll() < 0.5 ? names.women : names.men;
   const name = list[Math.floor(roll() * list.length)]!;
   const h = census.households;
-  const pram = j.arch === ARCH.pram;
+  const pram = arch === ARCH.pram;
   const size = 1 + draw([pram ? 0 : h['1']!, h['2']!, h['3']!, h['4+']!], roll());
   return {
     name,
     age,
     household: size,
-    does: doesAt(age, j.arch, census, roll()),
+    does: doesAt(age, arch, census, roll()),
     home: ids[home]!,
     homeX: f.x[home]!,
     homeZ: f.z[home]!,

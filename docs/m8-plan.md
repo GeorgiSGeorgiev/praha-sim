@@ -78,7 +78,7 @@ The windows of many buildings flicker when the camera moves or zooms. Most notic
 - **Done when:** windows are stable during slow and fast pans and zooms, day and night, near and far. A window's light changes only
   when the simulation switches it on or off. Distant buildings still look lit at night.
 
-### - [ ] Bug 2. Pedestrians wiggle and flicker while walking
+### - [x] Bug 2. Pedestrians wiggle and flicker while walking (2026-12-25, `docs/M8_REPORT.md`)
 Many pedestrians rapidly change direction, rotate or go back and forth, which breaks the immersion. Suspected: the avoidance between
 pedestrians, or a bug in how paths are made and followed. The collision must stay active, but look ahead instead of reacting at the
 last moment.

@@ -1,6 +1,4 @@
 // Pedestrian state, structure of arrays (one entry per person near the camera).
-import { ARCH } from './archetypes';
-import type { Solids } from './solids';
 
 export class Walkers {
   readonly cap: number;
@@ -29,7 +27,7 @@ export class Walkers {
   readonly goalZ: Float32Array;
   /** A link chosen but not yet entered (waiting at a crossing), else -1. */
   readonly next: Int32Array;
-  /** Drawn position and heading: follows the path point at walking pace (no jumps between paths). */
+  /** Drawn position and heading: walks after the path point (walking.ts; no jumps between paths). */
   readonly dispX: Float32Array;
   readonly dispZ: Float32Array;
   readonly dispH: Float32Array;
@@ -51,10 +49,43 @@ export class Walkers {
   /** The shift off a tram track under the path (m), looked up every few ticks (peds/placing.ts offTrack). */
   readonly trackX: Float32Array;
   readonly trackZ: Float32Array;
+  readonly trackToX: Float32Array;
+  readonly trackToZ: Float32Array;
   /** Seconds in a vehicle's way without a break (AgentPool.nudge; peds/index.ts lets them leave). */
   readonly blockT: Float32Array;
-  /** Drift aside for somebody in the way (m right of the path; peds/passing.ts). */
-  readonly dodge: Float32Array;
+  /** Walking (walking.ts): speed (m/s), turning (rad/s), 1 on the move, and the weather's share of the pace. */
+  readonly spd: Float32Array;
+  readonly turn: Float32Array;
+  readonly goes: Uint8Array;
+  readonly pace: Float32Array;
+  /** How they really moved last (m/s). */
+  readonly velX: Float32Array;
+  readonly velZ: Float32Array;
+  /** Their place on the way when last placed, and the way they want to go. */
+  readonly toX: Float32Array;
+  readonly toZ: Float32Array;
+  readonly wishH: Float32Array;
+  /** Feeling their way along a wall or a vehicle: for how long still (s), and which way that goes. */
+  readonly feelT: Float32Array;
+  readonly feelH: Float32Array;
+  /** It is a vehicle (bodies.ts): which way round (±1; 2 not said yet), and for how long (s). */
+  readonly car: Int8Array;
+  readonly carT: Float32Array;
+  /** Passing others (avoid.ts): turned off their way by (rad), share of the pace, the side kept and for how long. */
+  readonly dev: Float32Array;
+  readonly slow: Float32Array;
+  readonly side: Int8Array;
+  readonly sideT: Float32Array;
+  /** ... seconds held up by them, and moving apart from who is too near (m/s). */
+  readonly jamT: Float32Array;
+  readonly sepX: Float32Array;
+  readonly sepZ: Float32Array;
+  /** Where across the walkway they walk now (m right of its line), on link latOf - 1; how far beside it they are. */
+  readonly latNow: Float32Array;
+  readonly latOf: Int32Array;
+  readonly across: Float32Array;
+  /** Seconds a walking person has stood (drawn standing after a moment; placing.ts). */
+  readonly slowT: Float32Array;
   /** Held off a wall or a stall (peds/solids.ts): which way round it (±1, 0 free), and for how long (s). */
   readonly round: Int8Array;
   readonly heldT: Float32Array;
@@ -67,7 +98,7 @@ export class Walkers {
   readonly cutB: Float32Array;
   /** Seconds a person who has decided to cross still goes (crossings without lights). */
   readonly goT: Float32Array;
-  /** How far (m) the drawn position is behind its place on the way (follow). */
+  /** How far (m) the drawn position is from its place on the way (walking.ts). */
   readonly lag: Float32Array;
   /** 1 + the busker this person listens to (peds/street-life.ts), or 0. */
   readonly hears: Int32Array;
@@ -110,8 +141,33 @@ export class Walkers {
     this.blockT = new Float32Array(cap);
     this.trackX = new Float32Array(cap);
     this.trackZ = new Float32Array(cap);
+    this.trackToX = new Float32Array(cap);
+    this.trackToZ = new Float32Array(cap);
     this.asideZ = new Float32Array(cap);
-    this.dodge = new Float32Array(cap);
+    this.spd = new Float32Array(cap);
+    this.turn = new Float32Array(cap);
+    this.pace = new Float32Array(cap);
+    this.velX = new Float32Array(cap);
+    this.velZ = new Float32Array(cap);
+    this.toX = new Float32Array(cap);
+    this.toZ = new Float32Array(cap);
+    this.wishH = new Float32Array(cap);
+    this.feelT = new Float32Array(cap);
+    this.feelH = new Float32Array(cap);
+    this.dev = new Float32Array(cap);
+    this.slow = new Float32Array(cap);
+    this.sideT = new Float32Array(cap);
+    this.jamT = new Float32Array(cap);
+    this.sepX = new Float32Array(cap);
+    this.sepZ = new Float32Array(cap);
+    this.latNow = new Float32Array(cap);
+    this.across = new Float32Array(cap);
+    this.slowT = new Float32Array(cap);
+    this.goes = new Uint8Array(cap);
+    this.car = new Int8Array(cap);
+    this.carT = new Float32Array(cap);
+    this.side = new Int8Array(cap);
+    this.latOf = new Int32Array(cap);
     this.round = new Int8Array(cap);
     this.heldT = new Float32Array(cap);
     this.tight = new Int32Array(cap);
@@ -149,7 +205,24 @@ export class Walkers {
     this.trackX[i] = 0;
     this.trackZ[i] = 0;
     this.asideZ[i] = 0;
-    this.dodge[i] = 0;
+    this.spd[i] = 0;
+    this.turn[i] = 0;
+    this.goes[i] = 0;
+    this.velX[i] = 0;
+    this.velZ[i] = 0;
+    this.feelT[i] = 0;
+    this.car[i] = 0;
+    this.dev[i] = 0;
+    this.side[i] = 0;
+    this.sideT[i] = 0;
+    this.jamT[i] = 0;
+    this.sepX[i] = 0;
+    this.sepZ[i] = 0;
+    this.latOf[i] = 0;
+    this.across[i] = 0;
+    this.slowT[i] = 0;
+    this.pace[i] = 1;
+    this.slow[i] = 1;
     this.round[i] = 0;
     this.heldT[i] = 0;
     this.tight[i] = 0;
@@ -169,103 +242,4 @@ export class Walkers {
     this.free[this.freeTop++] = i;
     this.live--;
   }
-}
-
-/** Half the room a person needs (m); with a dog or a pram beside or before them more. */
-const BODY_M = 0.3;
-const BODY_WIDE_M = 0.6;
-/** Nobody goes round a thing for a place nearer than this (m) behind it. */
-const DETOUR_M = 1.5;
-export const bodyOf = (arch: number): number =>
-  arch === ARCH.dog || arch === ARCH.pram ? BODY_WIDE_M : BODY_M;
-
-/** The drawn position follows the path point at up to this multiple of the walking speed. */
-const FOLLOW = 1.8;
-/** Beyond this (m) the drawn position snaps (a spawn, a jump), it does not walk there. */
-const SNAP_M = 30;
-
-/**
- * The drawn position of person i walks after the path point pt (x, y, z, heading) at up to FOLLOW ×
- * the walking speed: changing between a road's sidewalk and a footway, or a side, takes a few steps
- * instead of a jump. The heading is the way it moved. Returns whether it moved this tick. Walls, bridge
- * parapets and market stalls hold it off (`solids`, `y`: its height on a bridge, else NaN): it goes round.
- */
-export function follow(
-  P: Walkers,
-  i: number,
-  pt: Float64Array,
-  dt: number,
-  solids: Solids | null = null,
-  y = NaN,
-): boolean {
-  if (!P.placed[i]) {
-    P.dispX[i] = pt[0]!;
-    P.dispZ[i] = pt[2]!;
-    P.dispH[i] = pt[3]!;
-    P.placed[i] = 1;
-    return false;
-  }
-  const dx = pt[0]! - P.dispX[i]!;
-  const dz = pt[2]! - P.dispZ[i]!;
-  const dist = Math.sqrt(dx * dx + dz * dz);
-  P.lag[i] = dist;
-  if (dist > SNAP_M) {
-    P.dispX[i] = pt[0]!;
-    P.dispZ[i] = pt[2]!;
-    P.dispH[i] = pt[3]!;
-    return false;
-  }
-  if (dist < 0.005) return false;
-  const max = (P.v[i]! * FOLLOW + 0.3) * dt;
-  const f = dist <= max ? 1 : max / dist;
-  const x = P.dispX[i]!;
-  const z = P.dispZ[i]!;
-  let mx = dx * f;
-  let mz = dz * f;
-  if (solids && !P.far[i]) {
-    if (solids.push(x, z, x + mx, z + mz, bodyOf(P.arch[i]!), y)) {
-      const want = max < dist ? max : dist;
-      const got = Math.hypot(solids.x - x, solids.z - z);
-      if (dist < DETOUR_M) {
-        // (their place is right behind it: they stay on this side, abreast of it)
-        P.round[i] = 0;
-        if (got < 0.5 * want) P.heldT[i] = P.heldT[i]! + dt;
-      } else if (P.round[i] || got < 0.5 * want) {
-        // straight against it: along it, the way that leads there, and the same way until
-        // nothing stands before them any more (else they slide back into the corner)
-        // (in a corner between two of them along the second one)
-        for (let k = 0; k < 3; k++) {
-          const tx = -solids.nZ;
-          const tz = solids.nX;
-          if (!P.round[i]) P.round[i] = tx * dx + tz * dz >= 0 ? 1 : -1;
-          const g = P.round[i]! * max * 0.7;
-          solids.push(x, z, x + tx * g, z + tz * g, bodyOf(P.arch[i]!), y);
-          if (!solids.hit || Math.hypot(solids.x - x, solids.z - z) > 0.3 * max) break;
-        }
-        P.heldT[i] = P.heldT[i]! + dt;
-      }
-      mx = solids.x - x;
-      mz = solids.z - z;
-      // (a stall set up where they stand: out of it at a walk)
-      const m = Math.hypot(mx, mz);
-      if (m > max) {
-        mx *= max / m;
-        mz *= max / m;
-      }
-      P.dispX[i] = x + mx;
-      P.dispZ[i] = z + mz;
-      if (m < 0.15 * max) return false;
-    } else if (P.heldT[i]! > 0) {
-      P.heldT[i] = Math.max(0, P.heldT[i]! - 2 * dt);
-      if (P.heldT[i] === 0) P.round[i] = 0;
-    }
-  }
-  P.dispX[i] = x + mx;
-  P.dispZ[i] = z + mz;
-  // turn towards the motion, a little at a time (no snap when the path bends)
-  let dh = Math.atan2(mz, mx) - P.dispH[i]!;
-  if (dh > Math.PI) dh -= 2 * Math.PI;
-  else if (dh < -Math.PI) dh += 2 * Math.PI;
-  P.dispH[i] = P.dispH[i]! + dh * Math.min(1, 0.35 + 6 * dt);
-  return true;
 }

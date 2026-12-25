@@ -84,17 +84,19 @@ if (holds) {
   transformed.y += d * 0.55;
   transformed.z -= d * 0.7;
 }
-if (pose < 0.5) {
-  float sw = sin(uTime * aPose.w + aPose.y);
+if (pose < 1.01) {
+  // 0 walking (aPose.y: where in a step, gait.ts) … 1 standing (aPose.w: each in their own time), and between
+  float go = 1.0 - pose;
+  float sw = sin(aPose.y) * go;
   if (leg) transformed.x += sw * (part < 1.5 ? 1.0 : -1.0) * (0.477 - transformed.y) * 0.9;
   if (arm && !holds) transformed.x -= sw * (part < 3.5 ? 1.0 : -1.0) * (0.81 - transformed.y) * 0.8;
-} else if (pose < 1.5) {
   // standing: the weight goes from leg to leg, and now and then a hand comes up (a word, a sip)
-  float ph = uTime * 0.8 + aPose.y;
-  transformed.z += 0.035 * sin(ph) * transformed.y;
-  transformed.x += 0.02 * sin(ph * 0.63) * transformed.y;
+  float ph = uTime * 0.8 + aPose.w;
+  transformed.z += 0.035 * sin(ph) * transformed.y * pose;
+  transformed.x += 0.02 * sin(ph * 0.63) * transformed.y * pose;
   if (part > 3.5 && part < 4.5 && !holds) {
-    float d = max(0.81 - transformed.y, 0.0) * smoothstep(0.35, 0.85, sin(ph * 0.45 + aPose.y * 3.0));
+    float d = max(0.81 - transformed.y, 0.0) * smoothstep(0.35, 0.85, sin(ph * 0.45 + aPose.w * 3.0));
+    d *= pose * pose;
     transformed.x += d * 1.5;
     transformed.y += d * 0.7;
     transformed.z -= d * 0.45;
@@ -258,7 +260,7 @@ if (pose < 0.5) {
 }
 // (aPose.z beside a two-wheeler is its kind) after a drink: a slow lean from side to side while walking
 if (pose < 1.5 && aPose.z > 0.5 && aPose.z < 1.5) {
-  float lean = 0.13 * sin(uTime * 1.1 + aPose.y) + 0.05 * sin(uTime * 0.43 + aPose.y * 3.0);
+  float lean = 0.13 * sin(uTime * 1.1 + aPose.w) + 0.05 * sin(uTime * 0.43 + aPose.w * 3.0);
   transformed.z += lean * transformed.y * transformed.y;
   transformed.x += 0.12 * transformed.y * transformed.y;
 }

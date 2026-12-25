@@ -27,7 +27,8 @@ import { ARCH, indoor, POSE, stayAt } from './archetypes';
 import { hiddenRate, PedPlacing } from './placing';
 import { ARRIVE_M, BLOCK_TICKS } from './state';
 import { FairCrowds } from './fair-crowds';
-import { Passing } from './passing';
+import { Avoid } from './avoid';
+import { carrot } from './walking';
 import { Solids, type SolidsFile } from './solids';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
@@ -40,8 +41,6 @@ const GROUP_M = 5.5;
 const BODY_AHEAD_M = 1;
 /** A car standing in the way on a crossing: round it after this long (s). */
 const ROUND_S = 4;
-/** This far (m) behind their place on the way it waits for them. */
-const LAG_M = 4;
 /** Once decided, people cross within this (s). */
 const GOES_S = 4;
 /** Nobody stands this near the middle of a tram track (m). */
@@ -98,7 +97,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.links = L;
     this.listRev = -1;
     this.P = new Walkers(budget);
-    this.passing = new Passing(budget);
+    this.avoid = new Avoid(budget);
     this.waiting = new Waiting(d, L, budget);
     this.school = new SchoolGroups(budget);
     this.school.head = this.goalW;
@@ -261,11 +260,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (bike) this.bikes!.drive(w, P, i, dt);
     // on a walkway just shut (water, a fire): straight out of it, at a hurried walk
     const out = this.shut(l >> 1);
-    // (held up by a wall or a car: their place on the way waits for them)
-    const waits = !bike && !P.far[i] && P.lag[i]! > LAG_M;
     const hurry = !bike && this.nudged(w, i) && this.data!.net.edgeCls[l >> 1] === WALK.crossing ? HURRY : 1;
     const pace = out ? HURRY : bike ? w.weather.speed : w.weather.walk * hurry;
-    let s = P.s[i]! + (waits ? 0 : P.v[i]! * pace * dt);
+    P.pace[i] = pace;
+    // (held up by a wall, a car or a crowd: their place on the way waits for them)
+    let s = P.s[i]! + P.v[i]! * pace * dt * (P.far[i] ? 1 : carrot(P, i));
     // on the goal's edge: walk to its point, turning round if it is behind
     if (!bike && l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;

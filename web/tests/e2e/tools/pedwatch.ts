@@ -88,7 +88,7 @@ for (let pi = part; pi < all.length; pi += parts) {
       const e = P.link[i] >> 1;
       const cls = net.edgeCls[e];
       const row = () =>
-        `k${k} ${x.toFixed(1)},${z.toFixed(1)} arch${P.arch[i]} cls${cls} e${e} s${P.s[i].toFixed(1)}/${pd.links.length[P.link[i]].toFixed(0)} still${P.still[i]} next${P.next[i] >= 0 ? net.edgeCls[P.next[i] >> 1] : '-'} wait${P.waitT[i].toFixed(0)} dodge${P.dodge[i].toFixed(1)} aside${P.asideX[i].toFixed(1)},${P.asideZ[i].toFixed(1)} held${P.heldT[i].toFixed(1)} role${P.role[i]}`;
+        `k${k} ${x.toFixed(1)},${z.toFixed(1)} arch${P.arch[i]} cls${cls} e${e} s${P.s[i].toFixed(1)}/${pd.links.length[P.link[i]].toFixed(0)} still${P.still[i]} next${P.next[i] >= 0 ? net.edgeCls[P.next[i] >> 1] : '-'} wait${P.waitT[i].toFixed(0)} dodge${P.dev[i].toFixed(1)} aside${P.asideX[i].toFixed(1)},${P.asideZ[i].toFixed(1)} held${P.heldT[i].toFixed(1)} role${P.role[i]}`;
       if (k % 10 === 0) add('personS');
       if (lastLink.get(id) !== P.link[i]) {
         lastLink.set(id, P.link[i]);

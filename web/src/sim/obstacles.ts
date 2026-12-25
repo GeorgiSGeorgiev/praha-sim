@@ -318,8 +318,8 @@ export class Obstacles {
     return best;
   }
 
-  /** The parked car whose body someone at (x, z), r metres wide each way, touches: its slot, or -1. */
-  parkedAt(x: number, z: number, r: number): number {
+  /** The parked car whose body someone at (x, z), r metres wide each way, touches: its slot, or -1 (`skip`: not this one). */
+  parkedAt(x: number, z: number, r: number, skip = -1): number {
     const c1 = Math.floor((x + 3.5) / CELL);
     const r1 = Math.floor((z + 3.5) / CELL);
     for (let q = Math.floor((z - 3.5) / CELL); q <= r1; q++)
@@ -327,7 +327,7 @@ export class Obstacles {
         for (let s = this.headP[Obstacles.bucket(c, q)]!; s >= 0; s = this.nextP[s]!) {
           const dx = this.pool.pos[s * 4]! - x;
           const dz = this.pool.pos[s * 4 + 2]! - z;
-          if (dx * dx + dz * dz < 16 && this.touches(s, x, z, 0, r, r)) return s;
+          if (s !== skip && dx * dx + dz * dz < 16 && this.touches(s, x, z, 0, r, r)) return s;
         }
     return -1;
   }

@@ -40,6 +40,7 @@ import {
 } from './batch';
 import { onRamp } from '../tiles/garage-ramps';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
+import { Gait } from './gait';
 import { StepEase } from './step-ease';
 import { onGround } from './on-ground';
 
@@ -159,6 +160,7 @@ export class AgentLayer {
   /** Agent seconds for the walk cycle (stands still while the clock is paused). */
   private walkT = 0;
   private readonly ease: StepEase;
+  private readonly gait: Gait;
   /** Agents drawn this frame (models + sprites), for stats. */
   drawn = 0;
   xray = false;
@@ -170,6 +172,7 @@ export class AgentLayer {
     this.models = new ModelBatch(capacity, 'agents', boxShape());
     this.ladders = new LadderMotion();
     this.ease = new StepEase(capacity);
+    this.gait = new Gait(capacity);
     this.cars = new ModelBatch(capacity, 'agents-cars', carBoxShape());
     this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
@@ -379,10 +382,14 @@ export class AgentLayer {
           const up =
             !plays && a !== A_POLICE && a !== A_JOGGER && !pram && pose < 2 ? this.umbrellas.open(id) : 0;
           if (up > 0) this.umbrellas.push(look, x, y, z, h, id, fm * up);
+          const own97 = (id % 97) * 0.37;
+          const rate = a === A_JOGGER ? 11 : 6.5 + (id % 7) * 0.15;
+          this.gait.at(s, id, x, z, pose === 0, rate, a === A_JOGGER ? 2.2 : 1, agentDt);
+          const goes = pose < 2 && !plays;
           this.peds.setPose(
-            plays ? POSE_PLAY : pose,
-            (id % 97) * 0.37,
-            a === A_JOGGER ? 11 : 6.5 + (id % 7) * 0.15,
+            plays ? POSE_PLAY : goes ? 1 - this.gait.step[s]! : pose,
+            goes ? this.gait.phase[s]! : own97,
+            goes ? own97 : rate,
             P.trousers(a),
             P.trousersIndex(a, id),
             up > 0 ? HOLDS_UMBRELLA : pram && pose < 2 ? HOLDS_PRAM : a === A_DRUNK ? 1 : 0,

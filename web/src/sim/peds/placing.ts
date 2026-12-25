@@ -6,8 +6,8 @@ import { EDGE_TUNNEL } from '../data/network';
 import { WALK } from '../data/peds';
 import { heightOf, linkPoint } from '../traffic/links';
 import type { SimWorld } from '../world';
-import { bodyOf, follow } from './walkers';
-import type { Passing } from './passing';
+import { bodyOf, chase, leadOf, put, turnBy, walk, wrap } from './walking';
+import { DECIDE_TICKS, type Avoid } from './avoid';
 import { makeRoom, shared } from './make-room';
 import { stepBack } from './step-back';
 import { keepOut } from './bodies';
@@ -26,19 +26,32 @@ const STUCK_S = 12;
 const HELD_S = 0.7;
 /** Standing in a vehicle's way this long (s) one steps aside. */
 const ASK_S = 1.5;
+/** Crossing over on the walkway: at this share of what is left (1/s), at least and at most this fast (m/s). */
+const OVER_S = 0.5;
+const OVER_MIN = 0.12;
+const OVER_MAX = 0.9;
+/** ... out of a vehicle's way; and off the line of a track. */
+const OVER_ROOM = 1.6;
+const TRACK_MPS = 1.2;
+/** Whoever walks so slowly (m/s) for so long (s) is drawn standing. */
+const STOOD_V = 0.12;
+const STOOD_S = 0.4;
+/** Standing people turn round at up to this (rad/s). */
+const TURN_ROUND = 2.5;
 
 /** People hidden in the buffer are looked at every this many ticks (a power of two). */
 export const hiddenRate = (w: SimWorld): number => (w.dt <= 0.115 ? 4 : 2);
 
 export class PedPlacing extends PedPopulate {
   /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
-  protected offTrack(w: SimWorld, i: number, pt: Float64Array): void {
+  protected offTrack(w: SimWorld, i: number, pt: Float64Array, dt: number): void {
     const P = this.P!;
-    // the tracks are searched every TRACK_TICKS ticks (0.5 m of walking), the shift holds in between
-    // (a person placed for the first time is looked at right away)
-    if (!P.placed[i] || ((i + w.tick) & (TRACK_TICKS - 1)) === 0 || P.far[i]) {
-      P.trackX[i] = 0;
-      P.trackZ[i] = 0;
+    // the tracks are searched every TRACK_TICKS ticks (0.5 m of walking); they go over to the way beside
+    // them, and back, at a walk (a person placed for the first time is looked at right away)
+    const first = !P.placed[i] || P.far[i] === 1;
+    if (first || ((i + w.tick) & (TRACK_TICKS - 1)) === 0) {
+      P.trackToX[i] = 0;
+      P.trackToZ[i] = 0;
       const beside = w.signals?.besideTrack;
       if (
         beside &&
@@ -46,9 +59,17 @@ export class PedPlacing extends PedPopulate {
         w.obstacles.transitAround(pt[0]!, pt[2]!) &&
         beside(pt[0]!, pt[2]!, pt[3]!, BESIDE_TRACK_M, this.shift)
       ) {
-        P.trackX[i] = this.shift[0]!;
-        P.trackZ[i] = this.shift[1]!;
+        P.trackToX[i] = this.shift[0]!;
+        P.trackToZ[i] = this.shift[1]!;
       }
+    }
+    const dx = P.trackToX[i]! - P.trackX[i]!;
+    const dz = P.trackToZ[i]! - P.trackZ[i]!;
+    if (dx !== 0 || dz !== 0) {
+      const d = Math.sqrt(dx * dx + dz * dz);
+      const f = first ? 1 : Math.min(1, (TRACK_MPS * dt) / d);
+      P.trackX[i] = P.trackX[i]! + dx * f;
+      P.trackZ[i] = P.trackZ[i]! + dz * f;
     }
     pt[0] = pt[0]! + P.trackX[i]!;
     pt[2] = pt[2]! + P.trackZ[i]!;
@@ -66,7 +87,7 @@ export class PedPlacing extends PedPopulate {
     const rate = hiddenRate(w);
     const rm = rate - 1;
     const odd = w.tick & rm;
-    this.passing?.sort(P);
+    this.avoid?.sort(P);
     for (let i = 0; i < P.n; i++) {
       if (!P.alive[i]) continue;
       const half = P.far[i]!;
@@ -75,7 +96,7 @@ export class PedPlacing extends PedPopulate {
       // the people in view stand: at stops, crossings, shop windows)
       const onFoot = P.pose[i] === POSE.walk || P.arch[i] === ARCH.cyclist;
       const stands = P.still[i]! | (onFoot ? 0 : 1);
-      if (!half && stands && P.settled[i] && ((i + w.tick) & 3) !== 0) {
+      if (!half && stands && P.settled[i] && !P.goes[i] && ((i + w.tick) & 3) !== 0) {
         const nudged = w.agents.nudge[P.slot[i]!]!;
         if (!nudged || w.tick - nudged > BLOCK_TICKS) continue;
       }
@@ -86,12 +107,15 @@ export class PedPlacing extends PedPopulate {
       if (P.arch[i] === ARCH.drunk && this.life && !stands) lat += this.life.sway(i, this.t);
       if (P.heldT[i]! > HELD_S) P.tight[i] = l + 1;
       if (P.tight[i] === l + 1) lat = d.side[e]! * P.sign[i]!;
-      else if (P.dodge[i] !== 0) lat = this.within(i, l, lat);
-      linkPoint(d.net, L, l, Math.min(P.s[i]!, L.length[l]!), lat, P.hint[i]!, pt);
-      if (!half && onFoot && P.placed[i] && !P.still[i] && ((i + w.tick) & 1) === 0)
-        this.passing?.drift(P, i, pt[3]!, 2 * dt);
+      // (hidden people walk right after their place, and are never late)
+      const s = Math.min(P.s[i]!, L.length[l]!);
+      if (!half && P.placed[i]) lat = this.over(i, l, s, lat, dt);
+      else P.latOf[i] = 0;
+      // who comes into view walking is already on their way: their place lies ahead of them
+      const back = !half && !P.placed[i] && P.goes[i] && !stands ? leadOf(P.v[i]! * P.pace[i]!) : 0;
+      linkPoint(d.net, L, l, Math.max(0, s - back), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
-      if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt);
+      if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt, dt);
       // people waiting to cross step back along their walkway instead (step())
       const crosses = d.net.edgeCls[e] === WALK.crossing;
       if (!P.still[i] || P.blockT[i]! > ASK_S)
@@ -121,22 +145,45 @@ export class PedPlacing extends PedPopulate {
       const x0 = P.dispX[i]!;
       const z0 = P.dispZ[i]!;
       const was = P.placed[i]!;
-      let moving = follow(P, i, pt, dt, solids, pt[1]!);
-      if (!half && was && P.arch[i] !== ARCH.cyclist && keepOut(w, P, i, x0, z0, pt[0]!, pt[2]!, dt))
-        moving = Math.hypot(P.dispX[i]! - x0, P.dispZ[i]! - z0) > 0.15 * P.v[i]! * dt;
+      const bike = P.arch[i] === ARCH.cyclist;
+      let moving: boolean;
+      if (half) {
+        if (was) chase(P, i, pt, dt);
+        else put(P, i, pt, false);
+        moving = P.goes[i] === 1;
+      } else {
+        const asked = nudge > 0 && w.tick - nudge <= BLOCK_TICKS;
+        if (!was) put(P, i, pt, P.goes[i] === 1 && !stands);
+        else walk(P, i, pt, dt, solids, pt[1]!, asked);
+        if (was && !bike) keepOut(w, P, i, x0, z0, pt[0]!, pt[2]!, dt);
+        moving = P.goes[i] === 1;
+        if (dt > 0 && was) this.moved(i, x0, z0, pt, dt);
+        if (moving && ((i + w.tick) % DECIDE_TICKS === 0 || dt > 0.15))
+          this.decide(i, l, lat, pt[3]!, w.dt * (dt > 0.15 ? 1 : DECIDE_TICKS)); // prettier-ignore
+        else if (!moving) P.dev[i] = P.sepX[i] = P.sepZ[i] = 0;
+      }
       if (P.heldT[i]! > STUCK_S) {
         this.counters.stuck++;
         this.remove(w, i, true);
         continue;
       }
-      P.settled[i] = stands && !moving && P.asideX[i] === 0 && P.asideZ[i] === 0 ? 1 : 0;
       // standing people face across the walkway now and then (shop windows, a view)
-      const h = onFoot ? P.dispH[i]! : this.faces(i, pt[3]!);
+      if (!onFoot && !moving) {
+        const face = this.faces(i, pt[3]!);
+        if (was && !half) turnBy(P, i, wrap(face - P.dispH[i]!), TURN_ROUND, dt);
+        else P.dispH[i] = face;
+      }
+      const h = P.dispH[i]!;
+      const turns = Math.abs(P.turn[i]!) > 0.05;
+      P.settled[i] = stands && !moving && !turns && P.asideX[i] === 0 && P.asideZ[i] === 0 ? 1 : 0;
       w.agents.set(slot, P.dispX[i]!, heightOf(pt), P.dispZ[i]!, h);
       const keep = w.agents.flags[slot]! & FLAG_SOURCE;
       w.agents.level[slot] = under ? LEVEL_UNDER : LEVEL_GROUND;
-      // walking but not moving (waiting, paused clock): drawn standing, not marching on the spot
-      const pose = P.pose[i] === POSE.walk && (P.still[i] || !moving) ? POSE.stand : P.pose[i]!;
+      // walking up to where they will stand or sit they walk; held up for a moment (waiting, a crowd, a
+      // paused clock) they are drawn standing, not marching on the spot
+      let pose = P.pose[i]!;
+      if (onFoot && pose === POSE.walk && (!moving || P.slowT[i]! > STOOD_S)) pose = POSE.stand;
+      else if (!onFoot && moving && !bike) pose = P.slowT[i]! > STOOD_S ? POSE.stand : POSE.walk;
       w.agents.flags[slot] =
         keep | (drape ? FLAG_DRAPE : 0) | (under ? FLAG_UNDERGROUND : 0) | (pose << POSE_SHIFT);
       const unseen = w.window.hidden(pt[0]!, pt[2]!) ? 1 : 0;
@@ -146,14 +193,54 @@ export class PedPlacing extends PedPopulate {
     }
   }
 
-  /** Lateral place with the step aside for others, on their walkway (off a kerb nobody steps). */
-  private within(i: number, l: number, lat: number): number {
+  /**
+   * Where across link l person i walks now: they cross over to `lat` a little at a time, and from one walkway to
+   * the next they stay on the line they are on. Going round somebody they stay beside their old line until they
+   * are past, and come back to it over the next metres.
+   */
+  private over(i: number, l: number, s: number, lat: number, dt: number): number {
     const P = this.P!;
     const d = this.data!;
     const e = l >> 1;
     const mid = d.side[e]! * P.sign[i]!;
     const half = Math.max(d.width[e]! / 2, Math.abs(lat - mid));
-    return Math.max(mid - half, Math.min(mid + half, lat + P.dodge[i]!));
+    let at = P.latNow[i]!;
+    if (P.latOf[i] !== l + 1) {
+      linkPoint(d.net, this.links!, l, s, 0, 0, this.mid);
+      const h = this.mid[3]!;
+      at = (P.dispZ[i]! - this.mid[2]!) * Math.cos(h) - (P.dispX[i]! - this.mid[0]!) * Math.sin(h);
+      P.latOf[i] = l + 1;
+    } else if (P.dev[i] !== 0) at += P.across[i]! * Math.min(1, 3 * dt);
+    const to = lat - at;
+    const far = Math.abs(to);
+    const most = P.room[i] === 1 ? OVER_ROOM : OVER_MAX;
+    const by = Math.max(OVER_MIN, Math.min(most, far * (P.room[i] === 1 ? 2 : OVER_S))) * dt;
+    if (P.side[i] === 0 || P.room[i] === 1) at = far <= by ? lat : at + Math.sign(to) * by;
+    at = Math.max(mid - half, Math.min(mid + half, at));
+    P.latNow[i] = at;
+    return at;
+  }
+
+  /** How person i moved in dt: their speed for the others, and how far beside their place on the way they are. */
+  private moved(i: number, x0: number, z0: number, pt: Float64Array, dt: number): void {
+    const P = this.P!;
+    const vx = (P.dispX[i]! - x0) / dt;
+    const vz = (P.dispZ[i]! - z0) / dt;
+    P.velX[i] = P.velX[i]! + (vx - P.velX[i]!) * 0.6;
+    P.velZ[i] = P.velZ[i]! + (vz - P.velZ[i]!) * 0.6;
+    P.slowT[i] = vx * vx + vz * vz < STOOD_V * STOOD_V ? P.slowT[i]! + dt : 0;
+    P.across[i] = (P.dispZ[i]! - pt[2]!) * Math.cos(pt[3]!) - (P.dispX[i]! - pt[0]!) * Math.sin(pt[3]!);
+  }
+
+  /** Person i looks who comes, with the room their walkway leaves them. */
+  private decide(i: number, l: number, lat: number, h: number, dt: number): void {
+    const P = this.P!;
+    const d = this.data!;
+    const e = l >> 1;
+    const at = lat + P.across[i]! - d.side[e]! * P.sign[i]!;
+    const half = d.width[e]! / 2;
+    const ends = P.still[i] || P.timer[i]! > 0 ? P.lag[i]! : Infinity;
+    this.avoid?.decide(P, i, h, half - at, half + at, ends, dt);
   }
 
   /** A person who appears stands clear of every wall, on the walkway's side of it. */
@@ -170,7 +257,7 @@ export class PedPlacing extends PedPopulate {
     pt[2] = z;
   }
   private readonly mid = new Float64Array(5);
-  protected passing: Passing | null = null;
+  protected avoid: Avoid | null = null;
 
   /** Which way someone standing turns: to the music, a busker to the middle of the way. */
   private faces(i: number, along: number): number {

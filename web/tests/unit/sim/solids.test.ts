@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { Fair } from '../../../src/core/fairs';
 import { ARCH } from '../../../src/sim/peds/archetypes';
 import { Solids } from '../../../src/sim/peds/solids';
-import { bodyOf, follow, Walkers } from '../../../src/sim/peds/walkers';
+import { Walkers } from '../../../src/sim/peds/walkers';
+import { bodyOf, walk as follow } from '../../../src/sim/peds/walking';
 
 /** One walker from (0, −8) whose path runs straight to (0, 8) and on; the way they really went. */
 function walk(S: Solids, x = 0, arch: number = ARCH.tourist, y = NaN, secs = 40): [number, number][] {
@@ -57,7 +58,7 @@ describe('what stands in the way is solid', () => {
     for (const [x, z] of w) expect(S.depth(x, z)).toBeLessThan(0.01);
     expect(w.at(-1)![1]).toBeGreaterThan(12);
     S.setTime(Date.UTC(2026, 9, 12, 15));
-    expect(Math.max(...walk(S).map(([x]) => Math.abs(x)))).toBe(0);
+    expect(Math.max(...walk(S).map(([x]) => Math.abs(x)))).toBeLessThan(1e-3);
   });
   it("nobody comes near the water's edge, and who stands in it is put ashore", () => {
     // land at z < 0: on the left of a line that runs towards −x

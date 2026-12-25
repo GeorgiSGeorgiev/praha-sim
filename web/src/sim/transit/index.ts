@@ -27,6 +27,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
   async init(w: SimWorld, owner: number): Promise<void> {
     this.owner = owner;
     if (!w.data.transit) return;
+    w.trackAhead = this.trackAhead;
     try {
       this.setData(decodeTransit(await fetchBinary(w.data.transit)));
     } catch (err) {
@@ -52,6 +53,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.heldS = new Float32Array(keys);
     this.stoodOn = new Float32Array(keys);
     this.heldT = new Int32Array(keys);
+    this.grazeT = new Int32Array(keys).fill(-1000);
     this.vel = new Float32Array(keys);
     this.heldBy = new Int32Array(keys).fill(-1);
     this.holdWhy = new Uint8Array(keys);
@@ -233,7 +235,9 @@ export class TransitSystem extends TransitReport implements SimSystem {
         sections += this.place(w, d, key, key >> 1, B.s, false);
         this.active[n++] = key;
         continue;
-      } else if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5) {
+      } else if (!jump && this.hasDrawn[key] && this.lag[key]! > 0.5 && this.drawnS[key]! < this.dist[key]!) {
+        // (not yet at its last stop. Past it, driving out: this and runOut() took turns, one stopping what the other
+        // set off, and a bus crept away at 6 cm/s with a street's traffic behind it, 2026-12-25)
         const at = this.hold(w, key, this.dist[key]!, step, FINISH_MPS);
         const placed = this.place(w, d, key, key >> 1, at, false);
         sections += placed;

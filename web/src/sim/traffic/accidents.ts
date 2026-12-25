@@ -7,7 +7,7 @@ import { agentRate, GAME_SECONDS_PER_REAL_SECOND } from '../../core/clock';
 import { hashString, Rng } from '../../core/rng';
 import type { SimWorld } from '../world';
 import { INC_CRASH } from '../incidents';
-import { Impacts, partnerOf, REAR, type Pair } from './impact';
+import { type Asked, Impacts, partnerOf, REAR, type Pair } from './impact';
 import { SCENE_CRASH, type Scenes } from './scenes';
 import { RULE_DRUNK, RULE_SPEEDER, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -49,7 +49,7 @@ export class Accidents {
   private readonly rng = new Rng(hashString('accidents'));
   readonly impacts = new Impacts();
   private readonly pair: Pair = { a: -1, b: -1, how: REAR };
-  private readonly asked: { x: number; z: number; left: number }[] = [];
+  private readonly asked: Asked[] = [];
 
   setRates(values: Record<string, number> | undefined): void {
     if (!values) return;
@@ -62,11 +62,19 @@ export class Accidents {
   tick(w: SimWorld, V: Vehicles, L: Links, win: TrafficWindow, scenes: Scenes, t: number, dt: number): void {
     if (dt <= 0) return;
     this.surface = w.weather.surface;
-    this.impacts.tick(w, V, L, dt, (p) => this.crashed(w, V, win, scenes, t, p));
+    this.impacts.tick(
+      w,
+      V,
+      L,
+      dt,
+      (p) => this.crashed(w, V, win, scenes, t, p),
+      // (the two did not meet after all: another pair)
+      (a) => this.asked.push(a),
+    );
     for (let k = this.asked.length - 1; k >= 0; k--) {
       const a = this.asked[k]!;
       a.left -= dt;
-      if (a.left < 0 || (w.tick % 5 === 0 && this.crashAt(w, V, L, 0, a.x, a.z))) this.asked.splice(k, 1);
+      if (a.left < 0 || (w.tick % 5 === 0 && this.crashAt(w, V, L, 0, a))) this.asked.splice(k, 1);
     }
     let m = 0;
     for (let i = 0; i < V.n; i++) if (V.alive[i] && V.hold[i] === Infinity) m += risk(V, i);
@@ -87,26 +95,25 @@ export class Accidents {
   }
 
   /**
-   * A crash of a moving vehicle drawn at r in [0, 1) (by speed) or, with (x, z), of the one nearest that
+   * A crash of a moving vehicle drawn at r in [0, 1) (by speed) or, with `at`, of the one nearest that
    * point, with the vehicle behind it, ahead of it or coming (impact.ts). False when none has a partner now.
    */
-  crashAt(w: SimWorld, V: Vehicles, L: Links, r: number, x = NaN, z = NaN): boolean {
+  crashAt(w: SimWorld, V: Vehicles, L: Links, r: number, at: Asked | null = null): boolean {
     let best = -1;
     let bestD = Infinity;
     let sum = 0;
-    const here = !Number.isNaN(x);
     for (let i = 0; i < V.n; i++) {
       if (!V.alive[i] || !partnerOf(V, L, i, this.pair)) continue;
       const o = V.slot[i]! * 4;
-      const d = here ? Math.hypot(w.agents.pos[o]! - x, w.agents.pos[o + 2]! - z) : 0;
+      const d = at ? Math.hypot(w.agents.pos[o]! - at.x, w.agents.pos[o + 2]! - at.z) : 0;
       if (d < bestD) {
         bestD = d;
         best = i;
       }
       sum += risk(V, i);
     }
-    if (best < 0 || (here && bestD > PICK_M)) return false;
-    if (!here) {
+    if (best < 0 || (at && bestD > PICK_M)) return false;
+    if (!at) {
       let left = r * sum;
       for (let i = 0; i < V.n && left > 0; i++) {
         if (!V.alive[i] || !partnerOf(V, L, i, this.pair)) continue;
@@ -114,13 +121,14 @@ export class Accidents {
         best = i;
       }
     }
-    this.impacts.start(w, V, partnerOf(V, L, best, this.pair)!);
+    this.impacts.start(w, V, partnerOf(V, L, best, this.pair)!, at);
     return true;
   }
 
   /** Asked for at (x, z): at once, or as soon as two vehicles there can meet. */
   ask(w: SimWorld, V: Vehicles, L: Links, x: number, z: number): void {
-    if (!this.crashAt(w, V, L, 0, x, z)) this.asked.push({ x, z, left: ASK_S });
+    const at = { x, z, left: ASK_S };
+    if (!this.crashAt(w, V, L, 0, at)) this.asked.push(at);
   }
 
   /** The two have hit and stand: a scene. */

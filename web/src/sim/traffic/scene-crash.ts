@@ -141,7 +141,9 @@ export function stepCrash(c: EndCtx, w: SimWorld, V: Vehicles, sc: Scene, loads:
   let busy = sc.vis.length > 0;
   for (const u of sc.units) {
     if (u.kind !== KIND.tow) continue;
-    if (sc.secured && u.loadT === undefined && u.arrived <= t && sc.vis.length) {
+    // (one lifts at a time, though both may have come side by side)
+    const lifting = sc.units.some((o) => o.loadT !== undefined && t < o.loadT + loads.takes);
+    if (sc.secured && u.loadT === undefined && u.arrived <= t && sc.vis.length && !lifting) {
       const k = nearestWreck(w, sc, u);
       u.loadT = t;
       loads.take(w, V, sc, u, k);

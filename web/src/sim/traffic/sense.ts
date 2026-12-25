@@ -4,6 +4,9 @@ import { INC_COLLISION, INC_PERSON } from '../incidents';
 import { isPedKind } from '../kinds';
 import type { SimWorld } from '../world';
 import { IDM } from './idm';
+import type { Links } from './links';
+import type { TurnPath } from './path';
+import { atBend, swept, sweptAhead } from './swept-sense';
 import {
   WHY_PERSON,
   WHY_TRANSIT,
@@ -68,9 +71,14 @@ let bySlot = new Int32Array(0);
  * car ahead within ±60° is followed at its speed; any car body right in front (a crosser) stops the
  * vehicle. Nothing is ever driven through (user 2026-12-09: the fail-safes that ignored people after
  * 8 s and crossing cars after 12 s are gone): a person in the way is asked to step aside (nudge), and
- * cars that block each other in a ring are resolved by traffic/deadlock.ts.
+ * cars that block each other in a ring are resolved by traffic/jams.ts.
  */
-export function senseAhead(w: SimWorld, V: Vehicles): void {
+export function senseAhead(
+  w: SimWorld,
+  V: Vehicles,
+  L: Links | null = null,
+  path: TurnPath | null = null,
+): void {
   const pos = w.agents.pos;
   if (bySlot.length < w.agents.capacity) bySlot = new Int32Array(w.agents.capacity);
   bySlot.fill(-1);
@@ -78,7 +86,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
   // half the vehicles each tick: the gap is carried forward by the distance driven (obsS)
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
-    if (V.blue[i] || V.esc[i]) continue; // (a unit on a call, a car getting out of a trap: ways.ts)
+    if (V.blue[i] || V.esc[i] || V.man[i]) continue; // (a unit on a call, a car getting out of a trap: ways.ts)
     const slot = V.slot[i]!;
     // far (placed out of sensing range, place.ts) or out of it now
     if (V.far[i] || !senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {
@@ -149,8 +157,17 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     let obsV = 0;
     let blk = -1;
     const carRange = Math.min(range, CAR_RANGE_M + V.v[i]! * 1.3);
-    let car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1, lvl);
-    car = skipBehind(w, V, i, car, fx, fz, h, carRange, CAR_SAME_DIR, slot, lvl);
+    const bend = L && path && atBend(V, L, i);
+    V.close[i] = 0;
+    let car: number;
+    if (bend) {
+      // (at a junction: along its own curve, whatever stands there)
+      car = sweptAhead(w, V, L, path, i, nudged ? 1 : 3);
+      w.obstacles.found = swept.found;
+    } else {
+      car = w.obstacles.ahead(fx, fz, h, carRange, 0.8, 1, CAR_SAME_DIR, slot, -1, -1, lvl);
+      car = skipBehind(w, V, i, car, fx, fz, h, carRange, CAR_SAME_DIR, slot, lvl);
+    }
     if (car < obs) {
       blk = w.obstacles.found;
       const j = bySlot[blk]!;
@@ -168,8 +185,11 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     }
     // ... a tram or bus too, unless it waits for this car: a car nosed into the corner of a tram
     // standing across its way, which crossingTransit (its middle and ends) missed (user 2026-12-09)
-    let cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, nudged ? 1 : 3, -2, slot, -1, -1, lvl);
-    cross = skipBehind(w, V, i, cross, fx, fz, h, CAR_BUBBLE_M, -2, slot, lvl);
+    let cross = Infinity;
+    if (!bend) {
+      cross = w.obstacles.ahead(fx, fz, h, CAR_BUBBLE_M, 0.8, nudged ? 1 : 3, -2, slot, -1, -1, lvl);
+      cross = skipBehind(w, V, i, cross, fx, fz, h, CAR_BUBBLE_M, -2, slot, lvl);
+    }
     if (cross < obs) {
       blk = w.obstacles.found;
       obs = cross;
@@ -179,7 +199,7 @@ export function senseAhead(w: SimWorld, V: Vehicles): void {
     }
     // ... and even a nudged car stops short of a tram or bus body right in front of it: clearing the
     // tram's way through its body was driving into it (a tram standing across a junction, nosed into
-    // by car after car). If the tram waits for it in turn, the ring is broken (traffic/deadlock.ts).
+    // by car after car). If the tram waits for it in turn, the ring is broken (traffic/jams.ts).
     if (nudged) {
       const v = V.v[i]!;
       const reach = Math.min(range, NUDGED_STOP_M + IDM.s0 + (v * v) / (2 * IDM.b));

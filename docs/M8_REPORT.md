@@ -18,13 +18,13 @@ plane moves out with height, for finer depth (`camera.ts nearPlane`).
 
 Pixels per million that change visibly under a turn of 1/50 px, which nobody can see (RTX 2070, Medium, 1200 x 675):
 
-| View | Before | After |
-|---|---|---|
+| View                                | Before          | After         |
+| ----------------------------------- | --------------- | ------------- |
 | Wenceslas Square, near, night / day | 84,721 / 15,259 | 2,017 / 2,074 |
-| Old Town, night / day | 53,569 / 5,268 | 4,311 / 4,451 |
-| Castle, night | 23,680 | 2,881 |
-| Middle distance, night / day | 12,758 / 3,205 | 4,649 / 2,349 |
-| Far, night / day | 13,031 / 6,327 | 5,793 / 3,738 |
+| Old Town, night / day               | 53,569 / 5,268  | 4,311 / 4,451 |
+| Castle, night                       | 23,680          | 2,881         |
+| Middle distance, night / day        | 12,758 / 3,205  | 4,649 / 2,349 |
+| Far, night / day                    | 13,031 / 6,327  | 5,793 / 3,738 |
 
 **What is left** is mostly not windows: outlines of roofs, landmarks, thin twigs and lit shop fronts still crawl a little while the camera
 moves, as four samples per pixel allow. Smoother edges would cost frame time.
@@ -38,6 +38,7 @@ every push. In full, on a real card: `node tests/visual/window-flicker.mjs --gpu
 ### Bug 2. Pedestrians wiggle and flicker while walking — solved 2026-12-25
 
 **Cause.** Three things together:
+
 1. The step aside for others (`passing.ts`) looked only at the nearest person and chose its side anew every other tick: right, left, right.
    It was at work in about nine of ten zigzags.
 2. The drawn body was pulled to its point on the path and turned to wherever it had just moved, 95 % of the way within a tenth of a
@@ -55,12 +56,12 @@ slow down or wait. Round a car or a wall they keep going the same way round. The
 
 Twelve places on the real map, 13:00, per person and minute of walking (`pedwiggle.ts`):
 
-| | Before | After |
-|---|---|---|
-| Sudden turns (over 25° in a tenth of a second) | 6.7 to 36.6 | **0** everywhere |
-| Turns left and right again (12° or more each, within 1.5 s) | 14.6 to 79.8 | 1.1 to 4.8 |
-| Jolts (over 6 m/s²) | 16 to 48 | 0.3 to 2.6 |
-| Two people nearer than 0.35 m (seconds) | 0.01 to 0.46 | 0 to 0.2 |
+|                                                             | Before       | After            |
+| ----------------------------------------------------------- | ------------ | ---------------- |
+| Sudden turns (over 25° in a tenth of a second)              | 6.7 to 36.6  | **0** everywhere |
+| Turns left and right again (12° or more each, within 1.5 s) | 14.6 to 79.8 | 1.1 to 4.8       |
+| Jolts (over 6 m/s²)                                         | 16 to 48     | 0.3 to 2.6       |
+| Two people nearer than 0.35 m (seconds)                     | 0.01 to 0.46 | 0 to 0.2         |
 
 **What is left.** Walking round somebody is one turn out and one back, so the second row cannot be zero. At 4× and 16× speed a tick is 0.4 and
 1.6 s long, and turns look quicker. A person who sits down still changes from walking to sitting at once, as before.
@@ -70,3 +71,53 @@ Twelve places on the real map, 13:00, per person and minute of walking (`pedwigg
 
 **Check.** `tests/unit/sim/ped-walk.test.ts` on every push: empty pavement, head-on, overtaking, a crossing with two streams, a crowd at a stop. The
 old build fails four of the five (turns of 43° to 85° in one tick, limit 20°).
+
+### Bug 3. Vehicles still deadlock — solved 2026-12-25, with a remainder
+
+**Cause.** Four things:
+
+1. The old rule (`deadlock.ts`) looked only for closed rings of waiting vehicles, and its last resort was to let one car dissolve. No car
+   could back up, pull aside or take turns.
+2. Many jams were made by the map: where a street divides into two halves, both lay on top of each other for the first metres, and turns
+   began inside the next lane. Vehicles touched before they met anyone, and then no way out existed.
+3. Cars looked straight ahead at a bend, so they saw the wrong neighbours and missed the right ones.
+4. Stops without an end: buses past their last stop crept on at 6 cm/s with a queue behind them (two rules took turns, one stopping what the other set off), and
+   the police stop described below.
+
+**Fix.** `sim/traffic/jams.ts` with `rings`, `jam-plan`, `drive-plan`, `retreat`, `acts`: a ring is found, every way out is driven through
+beforehand pose by pose against all bodies and houses (steering limits, turning circle, trailers), and the cheapest is taken: go past,
+move to the edge, turn off, back up with the queue behind from its last vehicle on, and last the kerb. The one who gives way keeps doing
+so until the other is past; nobody new enters meanwhile. Trams never steer or reverse. No vehicle is taken away for being stuck.
+Street halves got room (884 links, `track-room.ts`), turns start in their own lane (`path.ts`), sensing follows the curve (`swept-sense.ts`).
+
+Eight places, 17:00, five minutes each, same start (`tests/e2e/tools/jamwatch.ts`):
+
+|                                              | Before      | After       |
+| -------------------------------------------- | ----------- | ----------- |
+| Bodies in each other (seconds, all vehicles) | 812         | 3.9         |
+| Pairs that touched: cars / with tram or bus  | 50 / 36     | 0 / 2       |
+| Jumps                                        | 13          | 0           |
+| Taken away in view because stuck             | 7           | 0           |
+| Traffic part of the step / whole step (ms)   | 0.29 / 3.51 | 0.40 / 3.59 |
+
+**The long run:** the same eight places at twice the measured traffic, half an hour each (458 vehicle hours): no jump, nobody taken away, 411
+stand-offs met, 18 times no way out was found at first (it is tried again every 4 s). Bodies in each other: 130 s in
+all, 15 pairs of cars and 18 with a tram or bus, 0.4 to 0.6 m deep. It also found one jam that would have lasted for ever: a lorry stopped by
+the police in a one-lane street, with the police car stuck in the queue behind it. Six minutes on, with the police still stuck, the lorry now drives on
+(`scenes.ts`, `police-stop.test.ts`); in the repeat that queue was gone.
+
+**Frame time** (against the build before all three bugs; UHD 630, Medium, 1080p, 13:00, mean of two runs each, ms): Old Town Square 42.5 → 42.2, bridge tower 38.4 → 37.7, Wenceslas Square
+29.8 → 29.7.
+
+**What is left.**
+
+- A few grazes of about 0.4 m, mostly a car's corner and a tram.
+- At twice the traffic two pairs of cars stood in each other's way for more than eight minutes, at (-127, -376) and (511, -582).
+- At 4× and 16× speed a tick is 0.4 and 1.6 s long: bodies touch now and then, and at (1181, -140) two cars stood 586 game seconds at 4×.
+- Queues behind a zebra with a steady stream of people lasted up to 18 minutes at twice the traffic. That is waiting, not a deadlock.
+- People: a car's nose brushes somebody about once in two minutes per place (29 times in 8 places in 5 minutes, 0.3 s each). It was
+  the same before; found with the new check, not solved.
+- The annoyance of people who step aside for a car on the pavement comes with part 6.
+
+**Check.** On every push: `standoff.test.ts` (head-on, queues on both sides, car and tram, bus and car, blocked junction, and an ordinary
+queue that must not trigger anything), `turn-path.test.ts`, `fork-room.test.ts`, `transit-runout.test.ts`.

@@ -8,6 +8,7 @@ import { boxBlock, overallTurn, roomBeyond, transitAtStart } from './entry';
 import { IDM } from './idm';
 import { JUNCTION_MAX_WAIT_S, TURN_BACK, TURN_LEFT } from './junctions';
 import { arrowOf } from './movements';
+import { LOOK_PAST_M, past, pastShort } from './look-past';
 import { mainRoad, mergeLeader, targetLane } from './merge';
 import { mustYield, yieldRight } from './priority';
 import { AMBER, GREEN, RED } from './signals';
@@ -193,6 +194,11 @@ export function leaderControl(
       blueSlow = toStop > 0;
     }
   }
+  // two vehicles there are getting out of each other's way: nobody else drives in (jams.ts)
+  if (!stop && toStop > (v * v) / (2 * IDM.bMax) && toEnd < 30 && c.jams?.shut(L.to[l]!, i, w.tick)) {
+    stop = true;
+    sw = WHY_JUNCTION;
+  }
   if (stop) {
     gap = Math.max(toStop, 0);
     vl = 0;
@@ -242,6 +248,14 @@ export function leaderControl(
         vl = V.v[j]!;
         why = WHY_NEXT;
         ws = V.slot[j]!;
+      } else if (toEnd + L.length[n]! < (v * v) / (2 * IDM.b) + LOOK_PAST_M) {
+        const j = pastShort(c, w, i, n, targetLane(c.net, L, c.J, l, n, V.lane[i]!), toEnd, v);
+        if (j >= 0) {
+          gap = past.gap;
+          vl = V.v[j]!;
+          why = WHY_NEXT;
+          ws = V.slot[j]!;
+        }
       }
       // (a unit on a call: what stands on its own line, ways.ts)
       if (V.over[i] && (V.blue[i] || V.esc[i])) {
@@ -287,7 +301,7 @@ export function leaderControl(
         gap = Math.min(gap, Math.max(toStop, 0));
         vl = 0;
         why = WHY_BOX;
-        // what it waits for room behind: a ring of such waits is a gridlock (deadlock.ts)
+        // what it waits for room behind: a ring of such waits is a gridlock (rings.ts)
         ws = boxBlock.slot;
         // a unit on a call held by trams across the crossing: the next ones wait short of it
         if (V.blue[i] && ws >= 0 && isTransit(w.agents.kind[ws]!)) {

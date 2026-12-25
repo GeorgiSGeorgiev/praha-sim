@@ -59,6 +59,8 @@ const TOW_UNITS = 2;
 /** A tow truck's work; lorry check (short, to be watched; estimates). */
 const LOAD_S = 40;
 const CHECK_S = 240;
+/** ... and once it has waited this long, no longer if the police stand stuck on their way. */
+const STOP_MOST_S = 360;
 /** Without a base in the data: a unit arrives this long after dispatch. */
 const DEFAULT_ARRIVE_S = 600;
 /** A unit stops this far behind the scene's point (its front). */
@@ -265,8 +267,11 @@ export class Scenes implements UnitCtx {
     for (const u of sc.units) this.unit(w, V, win, owner, sc, u, t, seen);
     const police = sc.units[0]!;
     if (sc.type === SCENE_STOP) {
-      // the lorry is checked, or it was lost before the police came
-      if (police.arrived + CHECK_S <= t || (sc.vis.length === 0 && Number.isNaN(police.arrived))) {
+      // the lorry is checked, or it was lost before the police came, or they cannot get to it: they stood in
+      // the queue behind it, and all of them for ever (user 2026-12-25, bug 3); the fine comes by post
+      const stuck = police.vi >= 0 && V.stopT[police.vi]! > STUCK_FAR_S && t - sc.t0 > STOP_MOST_S;
+      const late = Number.isNaN(police.arrived) && (sc.vis.length === 0 || stuck);
+      if (police.arrived + CHECK_S <= t || late) {
         sc.done = t;
         return true;
       }

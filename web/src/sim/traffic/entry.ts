@@ -12,7 +12,7 @@ import type { TrafficWindow } from './window';
 
 /**
  * Agent slot of what `roomBeyond` or `transitAtStart` last found in the way (-1 none): a vehicle
- * waiting for room names it as its blocker, so a ring of such waits is seen (traffic/deadlock.ts).
+ * waiting for room names it as its blocker, so a ring of such waits is seen (traffic/jams.ts).
  */
 export const boxBlock = { slot: -1 };
 

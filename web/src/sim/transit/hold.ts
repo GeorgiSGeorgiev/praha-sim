@@ -32,6 +32,8 @@ const STOP_SLACK_M = 0.5;
 const ACCEL_MPS2 = 1.3;
 /** Ticks between looks for people well ahead of a vehicle. */
 const EARLY_TICKS = 4;
+/** A car whose corner reaches into its way is waited for this long, and not again for as long. */
+const GRAZE_TICKS = 200;
 
 export abstract class TransitHold extends TransitState {
   /**
@@ -158,6 +160,17 @@ export abstract class TransitHold extends TransitState {
         pb,
       );
       let by = gap < Infinity ? w.obstacles.found : -1;
+      // oncoming cars too, where their body reaches into its own (a queue in a tight bend): it grazed them. Not
+      // for ever: one that cannot get out of there is passed after all
+      if (this.heldT[key]! >= GRAZE_TICKS) this.grazeT[key] = w.tick;
+      if (near && w.tick - this.grazeT[key]! > GRAZE_TICKS && Math.min(gap, look) > 0) {
+        const on = Math.min(gap, look);
+        const g = pathAhead(w, d0, shape, last, on, halfW - 0.05, secLen, 1, -2, s0, -1, -1, lvl, pa, pb);
+        if (g < gap) {
+          gap = g;
+          by = w.obstacles.found;
+        }
+      }
       // two trams each standing in the other's way (crossing paths at a junction, Národní divadlo,
       // user 2026-12-09): the one with the lower key goes first, the other keeps waiting for it
       for (let r = 0, s1 = -1; r < 2 && by >= 0 && isTransit(w.agents.kind[by]!); r++) {

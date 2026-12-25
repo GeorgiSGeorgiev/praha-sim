@@ -76,7 +76,7 @@ export class Vehicles {
   readonly obsS: Float32Array;
   /** Speed of that obstacle along this vehicle's heading (m/s; 0 for people, transit and crossers). */
   readonly obsV: Float32Array;
-  /** Agent slot of the car that obstacle is, or -1 (deadlock detection, traffic/deadlock.ts). */
+  /** Agent slot of the car that obstacle is, or -1 (deadlock detection, traffic/jams.ts). */
   readonly blk: Int32Array;
   readonly hint: Int32Array;
   /** What limits the vehicle this substep (WHY_*), for the tools' "why is it standing" probe. */
@@ -113,6 +113,12 @@ export class Vehicles {
   readonly over: Uint8Array;
   /** 1: an ordinary car on its way out of a trap, on a line of its own (escape.ts). */
   readonly esc: Uint8Array;
+  /** Driven by a plan while a jam is cleared (jams.ts): 1 on its way, 2 standing until the other is past; 0 not. */
+  readonly man: Uint8Array;
+  /** Metres it still backs up (those driving up behind it stop short of that). */
+  readonly back: Float32Array;
+  /** Bodies near it where paths meet, as last sensed (swept-sense.ts). */
+  readonly close: Uint8Array;
   /** Tick it was last told to make way for a blue-light vehicle (corridor.ts), and its sideways offset then (m). */
   readonly asideT: Uint32Array;
   readonly shift: Float32Array;
@@ -185,6 +191,9 @@ export class Vehicles {
     this.over = new Uint8Array(cap);
     this.esc = new Uint8Array(cap);
     this.crash = new Uint8Array(cap);
+    this.man = new Uint8Array(cap);
+    this.back = new Float32Array(cap);
+    this.close = new Uint8Array(cap);
     this.asideT = new Uint32Array(cap);
     this.shift = new Float32Array(cap);
     this.flushT = new Uint32Array(cap);
@@ -221,6 +230,9 @@ export class Vehicles {
     this.been.fill(-1, i * MEMORY, (i + 1) * MEMORY);
     this.turned[i] = 0;
     this.crash[i] = 0;
+    this.man[i] = 0;
+    this.back[i] = 0;
+    this.close[i] = 0;
     this.keep[i] = 0;
     this.sidestep[i] = 0;
     this.blue[i] = 0;

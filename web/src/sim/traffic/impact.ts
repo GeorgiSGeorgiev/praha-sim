@@ -45,7 +45,15 @@ export interface Pair {
   how: number;
 }
 
+/** A crash asked for at a point, and how long it is still tried for (s). */
+export interface Asked {
+  x: number;
+  z: number;
+  left: number;
+}
+
 interface Impact extends Pair {
+  asked: Asked | null;
   idA: number;
   idB: number;
   t: number;
@@ -59,6 +67,9 @@ function free(V: Vehicles, L: Links, i: number): boolean {
     V.alive[i] === 1 &&
     V.hold[i] === Infinity &&
     !V.crash[i] &&
+    !V.man[i] &&
+    // (out of sight it moves in long steps, and may be gone before they meet)
+    !V.far[i] &&
     !V.keep[i] &&
     !V.over[i] &&
     V.park[i]! < 0 &&
@@ -71,6 +82,10 @@ function free(V: Vehicles, L: Links, i: number): boolean {
   );
 }
 
+/** Still in i's lane: the order is the last tick's, and a vehicle taken away since may have its number again elsewhere. */
+const inLane = (V: Vehicles, i: number, j: number): boolean =>
+  V.link[j] === V.link[i] && V.lane[j] === V.lane[i];
+
 /** The partner for a crash of moving vehicle i, or null: who runs into it, or whom it runs into. */
 export function partnerOf(V: Vehicles, L: Links, i: number, out: Pair): Pair | null {
   if (!free(V, L, i) || V.v[i]! < 3) return null;
@@ -81,7 +96,7 @@ export function partnerOf(V: Vehicles, L: Links, i: number, out: Pair): Pair | n
   // the one behind
   if (r > V.laneStart[key]! && room > (L.valid[l ^ 1] ? AHEAD_M : AHEAD_ONE_WAY_M)) {
     const j = V.order[r - 1]!;
-    if (free(V, L, j) && V.v[j]! > 2.5 && V.s[i]! - V.len[i]! - V.s[j]! < NEAR_M) {
+    if (inLane(V, i, j) && free(V, L, j) && V.v[j]! > 2.5 && V.s[i]! - V.len[i]! - V.s[j]! < NEAR_M) {
       out.a = i;
       out.b = j;
       out.how = REAR;
@@ -91,7 +106,7 @@ export function partnerOf(V: Vehicles, L: Links, i: number, out: Pair): Pair | n
   // the one ahead (it may stand in a queue)
   if (r + 1 < V.laneStart[key + 1]!) {
     const j = V.order[r + 1]!;
-    if (free(V, L, j) && V.s[j]! - V.len[j]! - V.s[i]! < NEAR_M && V.v[j]! < V.v[i]! + 3) {
+    if (inLane(V, i, j) && free(V, L, j) && V.s[j]! - V.len[j]! - V.s[i]! < NEAR_M && V.v[j]! < V.v[i]! + 3) {
       out.a = j;
       out.b = i;
       out.how = REAR;
@@ -119,14 +134,21 @@ export class Impacts {
   /** Crashes that did not come about (stats). */
   missed = 0;
 
-  start(w: SimWorld, V: Vehicles, p: Pair): void {
+  start(w: SimWorld, V: Vehicles, p: Pair, asked: Asked | null = null): void {
     const id = (i: number): number => w.agents.id[V.slot[i]!]!;
-    this.list.push({ a: p.a, b: p.b, how: p.how, idA: id(p.a), idB: id(p.b), t: 0, hit: false });
+    this.list.push({ a: p.a, b: p.b, how: p.how, idA: id(p.a), idB: id(p.b), t: 0, hit: false, asked });
     V.crash[p.a] = V.crash[p.b] = CRASHING;
   }
 
   /** Moves the pairs on their way into a crash; `done` once both stand, dented. */
-  tick(w: SimWorld, V: Vehicles, L: Links, dt: number, done: (p: Pair) => void): void {
+  tick(
+    w: SimWorld,
+    V: Vehicles,
+    L: Links,
+    dt: number,
+    done: (p: Pair) => void,
+    missed: (a: Asked) => void,
+  ): void {
     for (let k = this.list.length - 1; k >= 0; k--) {
       const m = this.list[k]!;
       const { a, b } = m;
@@ -141,6 +163,7 @@ export class Impacts {
         }
         this.list.splice(k, 1);
         this.missed++;
+        if (m.asked) missed(m.asked);
         continue;
       }
       if (!m.hit) {

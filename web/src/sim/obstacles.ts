@@ -4,7 +4,7 @@
 // the agent pool (allocation-free: a fixed bucket table and a next-index chain per slot).
 import { isPedKind, isSignalKind, KIND, kindLook } from './kinds';
 import type { AgentPool } from './agents';
-import { overlap } from './obb';
+import { deeper, overlap } from './obb';
 import { FLAG_DRAPE, FLAG_LEAVING, FLAG_PARKED } from './protocol';
 
 const CELL = 8; // m
@@ -371,6 +371,82 @@ export class Obstacles {
             if (s === skip0 || s === skip1 || s === skip2) continue;
             if (!this.touches(s, x, z, h, hl, hw)) continue;
             if (this.apart(skip0, s, Math.cos(this.pool.pos[s * 4 + 3]! - h))) continue;
+            return s;
+          }
+    }
+    return -1;
+  }
+
+  /** The slots of the bodies whose box may come within r m of (x, z), into `out`: how many. */
+  around(
+    x: number,
+    z: number,
+    r: number,
+    filter: number,
+    skip0: number,
+    skip1: number,
+    lvl: number,
+    out: Int32Array,
+  ): number {
+    const P = this.pool.pos;
+    let n = 0;
+    for (let cls = 0; cls < 3; cls++) {
+      if (!(filter & (1 << cls)) || (cls === 1 && !this.transitAround(x, z))) continue;
+      const hb = (lvl * 3 + cls) * BUCKETS;
+      const g = r + (cls === 2 ? 0.5 : cls === 1 ? TRANSIT_HALF_MAX_M : 7);
+      const c1 = Math.floor((x + g) / CELL);
+      const r1 = Math.floor((z + g) / CELL);
+      for (let k = Math.floor((z - g) / CELL); k <= r1; k++)
+        for (let q = Math.floor((x - g) / CELL); q <= c1; q++)
+          for (let s = this.head[hb + Obstacles.bucket(q, k)]!; s >= 0; s = this.next[s]!) {
+            if (s === skip0 || s === skip1 || n === out.length) continue;
+            const dx = P[s * 4]! - x;
+            const dz = P[s * 4 + 2]! - z;
+            const m = r + this.half[s]!;
+            if (
+              dx * dx + dz * dz > m * m ||
+              this.apart(skip0, s, Math.cos(P[s * 4 + 3]! - P[skip0 * 4 + 3]!))
+            )
+              continue;
+            out[n++] = s;
+          }
+    }
+    return n;
+  }
+
+  /**
+   * `hits` for a body that may already touch others (a jam, traffic/acts.ts): one that overlaps the rectangle
+   * grown by `m`, and more so than it does from where the body is now (px, pz, ph).
+   */
+  nearer(
+    x: number,
+    z: number,
+    h: number,
+    hl: number,
+    hw: number,
+    m: number,
+    filter: number,
+    skip0: number,
+    skip1: number,
+    px: number,
+    pz: number,
+    ph: number,
+    lvl = 0,
+  ): number {
+    const P = this.pool.pos;
+    for (let cls = 0; cls < 3; cls++) {
+      if (!(filter & (1 << cls)) || (cls === 1 && !this.transitAround(x, z))) continue;
+      const hb = (lvl * 3 + cls) * BUCKETS;
+      const g = hl + hw + m + (cls === 2 ? 0.5 : cls === 1 ? TRANSIT_HALF_MAX_M : 7);
+      const c1 = Math.floor((x + g) / CELL);
+      const r1 = Math.floor((z + g) / CELL);
+      for (let r = Math.floor((z - g) / CELL); r <= r1; r++)
+        for (let q = Math.floor((x - g) / CELL); q <= c1; q++)
+          for (let s = this.head[hb + Obstacles.bucket(q, r)]!; s >= 0; s = this.next[s]!) {
+            if (s === skip0 || s === skip1) continue;
+            const o = s * 4;
+            if (!deeper(x, z, h, hl, hw, m, px, pz, ph, P[o]!, P[o + 2]!, P[o + 3]!, this.half[s]!, this.halfW[s]!)) continue; // prettier-ignore
+            if (this.apart(skip0, s, Math.cos(P[o + 3]! - h))) continue;
             return s;
           }
     }

@@ -93,7 +93,7 @@ last moment.
 - **Done when:** no visible left-right jitter on empty pavements, in head-on encounters, at crossings, or in crowds at tram stops, and
   pedestrians still don't walk through each other.
 
-### - [ ] Bug 3. Vehicles still deadlock
+### - [x] Bug 3. Vehicles still deadlock (2026-12-25, `docs/M8_REPORT.md`)
 When two vehicles meet where they cannot pass each other, they get stuck forever. They should manoeuvre their way out, like real drivers.
 
 Preferred order:
@@ -123,6 +123,10 @@ No sideways sliding, rotating on the spot, wiggling, teleporting, passing throug
 - **Seen while planning (2026-12-25):** `sim/traffic/deadlock.ts` looks only for closed rings and in the end lets one car dissolve, also in
   view (`LAST_S` 75 s); its own comment says no car reverses. That removal has to go, not only become rarer. `patient.ts`,
   `escape.ts` and `make-room.ts` touch the same problem; read them before adding a new system.
+
+### - [ ] After the bugs: shadows glide (asked by the user 2026-12-25)
+In real time and at 1× the shadows of the buildings move on in small steps as the sun turns. They should glide.
+- **Done when:** from one frame to the next the shadows move no more than the sun does; look and frame time as before.
 
 ### For all three
 - Not by fewer pedestrians or vehicles, and not by switching off collision checks.

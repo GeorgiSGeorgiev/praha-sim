@@ -1,9 +1,9 @@
 // Cars that get out of a trap by themselves (user 2026-12-22: "trapped cars between fire engines disappear.
 // It may be better if they try to escape if there is enough space around them"). A car boxed in behind a
-// standing unit, or in a ring of cars that wait for each other (deadlock.ts), looks for a line past what
+// standing unit (cars that wait for each other: jams.ts) looks for a line past what
 // stands before it like a unit on a call does (ways.ts): over the other lane or, at walking pace, along the
 // kerb where nobody walks, backing up a little first where it stands too close to swing out. Once past, it
-// is an ordinary car again. One that finds no way waits (patient.ts), or its ring dissolves one car.
+// is an ordinary car again. One that finds no way waits (patient.ts).
 import { isUnitKind } from '../kinds';
 import type { SimWorld } from '../world';
 import type { Vehicles } from './vehicles';

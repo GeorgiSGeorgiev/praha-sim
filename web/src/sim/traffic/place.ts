@@ -9,32 +9,27 @@ import { LEVEL_UNDER } from '../agents';
 import { heightOf, segHigh, segLevel } from './links';
 import { steerHeading, type TurnPath } from './path';
 import type { ClosedLinks } from './closed';
-import { inMovingQueue } from './deadlock';
+import { halfLen, halfWid } from './drive-plan';
+import type { EntryState } from './advance';
+import type { Jams } from './jams';
+import type { StepCtx } from './stepper';
+import type { Trail } from './trail';
 import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
 import { SWING, SWING_CAR } from './ways';
-import { RULE_DRUNK, WHY_BOX, type Vehicles } from './vehicles';
+import { RULE_DRUNK, WHY_CAR, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { isSlowKind, isUnitKind, KIND, KIND_LOOK } from '../kinds';
 
 /** An articulated lorry's tractor: its middle is this far behind its front (the lane length is the whole combination). */
 const TRACTOR_HALF = KIND_LOOK[KIND.tractor]!.length / 2;
 
-const STUCK_S = 90;
-/**
- * A vehicle stopped this long in view leaves (dissolving): whatever holds it (a ring the deadlock
- * check cannot see, a blocked exit) has held it for minutes (user 2026-12-09: cars stood in the middle
- * of the road and refused to move). Normal waits (a red light, a queue) never come near it.
- */
-const STUCK_VISIBLE_S = 150;
-/** ... or, in a queue that is moving, this long (s). */
-const STUCK_ANYWAY_S = 600;
-/** ... after it has looked for another way on from this long (s; other-way.ts). */
-const OTHER_WAY_S = 50;
 /** A car a tram or bus has run onto drives on out of it; one still inside after this long (s) dissolves. */
 const INSIDE_S = 15;
 const LANE_SHIFT_MPS = 1.6;
+/** What stops a vehicle at the last moment (m/s²). */
+const HARD_BRAKE = 8;
 /** How far a driver who has been drinking weaves off the middle of the lane (m), at tick t. */
 const weaveAt = (t: number, i: number): number => 0.3 * Math.sin(0.085 * t + i) + 0.15 * Math.sin(0.031 * t);
 /** A car is inside a transit body that reaches this far (m) into its own (less is a graze: they touch). */
@@ -57,14 +52,14 @@ export interface PlaceCtx {
   win: TrafficWindow;
   closed: ClosedLinks;
   pt: Float64Array;
-  /** Vehicle i takes another exit (other-way.ts). */
-  otherWay: (i: number) => boolean;
+  jams: Jams;
+  trail: Trail;
+  step: StepCtx;
+  st: EntryState;
   /** Per vehicle: seconds inside a tram or bus. */
   inside: Float32Array;
   counters: {
     despawnOutside: number;
-    stuck: number;
-    stuckVisible: number;
     insideTransit: number;
     insideFar: number;
     insideNew: number;
@@ -73,6 +68,7 @@ export interface PlaceCtx {
     insideByCarStale: number;
     stoppedShort: number;
     farPlaced: number;
+    heldBack: number;
   };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
@@ -118,6 +114,12 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // turning round at a closure: drawn on its U (closed.ts)
     if (c.closed.turnT[i]! >= 0) {
       c.closed.place(w, V, i);
+      continue;
+    }
+    // out of a jam along a plan (jams.ts), or standing by until the other is past
+    if (V.man[i]) {
+      c.jams.move(w, c.st, i, w.dt, pose);
+      planned(c, w, i);
       continue;
     }
     // hidden and beyond sensing: every farRate-th tick, that many times the step (nothing sees it, it senses nothing;
@@ -186,27 +188,6 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     if (w.window.farOutside(pt[0]!, pt[2]!) && !V.keep[i]) {
       c.counters.despawnOutside++;
       c.remove(w, i, false);
-      continue;
-    }
-    // (a wait for room past a junction counts its whole stop: its `wait` is capped below the junction
-    // fail-safe, stepper.ts)
-    const stood = V.why[i] === WHY_BOX ? Math.max(V.wait[i]!, V.stopT[i]!) : V.wait[i]!;
-    if (stood > STUCK_S && w.window.hidden(pt[0]!, pt[2]!) && !V.keep[i]) {
-      c.counters.stuck++;
-      c.remove(w, i, false);
-      continue;
-    }
-    if (stood > OTHER_WAY_S && (w.tick + i) % 20 === 0 && V.v[i]! < 0.1) c.otherWay(i);
-    // (a unit held at its stand waits there on purpose: dissolved, the engines at a fire vanished and
-    // came back over and over, M6b Part 4b; one stuck on its way still dissolves and arrives on its timer)
-    if (
-      stood > STUCK_VISIBLE_S &&
-      V.v[i]! < 0.1 &&
-      !(V.keep[i] && V.hold[i] !== Infinity) &&
-      (stood > STUCK_ANYWAY_S || !inMovingQueue(w, V, i))
-    ) {
-      c.counters.stuckVisible++;
-      c.remove(w, i, true);
       continue;
     }
     // inside a tram, bus or train (seeded there before the transit vehicle was known, or one ran onto
@@ -294,7 +275,12 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         const hx = Math.cos(V.heading[i]!);
         const hz = Math.sin(V.heading[i]!);
         // (only a tow truck backs up, scene-crash.ts)
-        const along = Math.max(V.crash[i] === BACKING ? -1 : 0, ddx * hx + ddz * hz);
+        let along = Math.max(V.crash[i] === BACKING ? -1 : 0, ddx * hx + ddz * hz);
+        // (round a hairpin its way soon leads back beside it: it drives its own, wider turn until it faces that way.
+        // It stood there until the path was 6 m off, and jumped. Ahead of a path that runs its way it slows down,
+        // for the same reason, and does not stand)
+        if (along < adv && !V.crash[i])
+          along = Math.cos(pt[3]! - V.heading[i]!) < 0.8 ? adv : Math.max(along, adv / 2);
         const most = Math.abs(along) * (V.blue[i] ? 0.4 : 0.2) + 0.004;
         const side = Math.max(-most, Math.min(most, ddz * hx - ddx * hz));
         pt[0] = px + hx * along - hz * side;
@@ -321,6 +307,23 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         continue;
       }
     }
+    // nor into any other body where paths meet: two that set off at once each saw the other's old place
+    const by =
+      placed && !far && V.close[i] && moved > 0.005 && !V.crash[i] && !c.inside[i]
+        ? into(w, V, i, pt[0]!, pt[2]!, V.heading[i]!, px, pz, w.agents.pos[o + 3]!)
+        : -1;
+    if (by >= 0) {
+      // (it waits for that one: jams.ts follows who waits for whom)
+      V.why[i] = WHY_CAR;
+      V.whySlot[i] = by;
+      V.heading[i] = w.agents.pos[o + 3]!;
+      V.lat[i] = V.lat[i]! - shift;
+      V.s[i] = Math.max(V.s[i]! - adv, 0);
+      V.v[i] = Math.max(0, V.v[i]! - HARD_BRAKE * dt);
+      w.agents.vel[slot] = V.v[i]!;
+      c.counters.heldBack++;
+      continue;
+    }
     if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
       // at the kerb and stopped: the car is parked (same agent, now a parked car)
       V.park[i] = -1;
@@ -329,18 +332,61 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       V.remove(i);
       continue;
     }
-    const drape = Number.isNaN(pt[1]!);
-    w.agents.set(slot, pt[0]!, heightOf(pt), pt[2]!, V.heading[i]!);
+    stamp(c, w, i, pt[0]!, pt[2]!, V.heading[i]!);
     w.agents.vel[slot] = V.v[i]!;
-    // the source fade and the turn signals (blink.ts) carry over
-    const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_BLINK_L | FLAG_BLINK_R);
-    // underground only where both vertices of the segment are (pack/under.py): a vehicle in a
-    // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
-    const lvl = segLevel(net, l, pt[4]!);
-    w.agents.level[slot] = lvl;
-    w.agents.high[slot] = segHigh(net, l, pt[4]!);
-    w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
     if (tractor) c.win.hitches?.follow(w, slot);
+    c.trail.record(w, V, c.step.L, i, pt[0]!, pt[2]!, V.heading[i]!);
     V.far[i] = senses(w, pt[0]!, pt[2]!) ? 0 : 1;
   }
+}
+
+const pose = new Float64Array(3);
+
+/** The vehicle that i's step to (x, z), heading h, leads into, deeper than it is from (px, pz, ph): its slot, or -1. */
+function into(
+  w: SimWorld,
+  V: Vehicles,
+  i: number,
+  x: number,
+  z: number,
+  h: number,
+  px: number,
+  pz: number,
+  ph: number,
+): number {
+  const s = V.slot[i]!;
+  const A = w.agents;
+  const [hl, hw] = [halfLen(V, i), halfWid(V, i)];
+  return w.obstacles.nearer(x, z, h, hl, hw, 0.05, 3, s, A.tow[s]!, px, pz, ph, A.level[s]!);
+}
+
+/** Vehicle i's agent at (x, z), heading h: its height, level and flags are those of its street at c.pt. */
+function stamp(c: PlaceCtx, w: SimWorld, i: number, x: number, z: number, h: number): void {
+  const { net, veh: V, pt } = c;
+  const l = V.link[i]!;
+  const slot = V.slot[i]!;
+  const drape = Number.isNaN(pt[1]!);
+  w.agents.set(slot, x, heightOf(pt), z, h);
+  // the source fade and the turn signals (blink.ts) carry over
+  const keep = w.agents.flags[slot]! & (FLAG_SOURCE | FLAG_BLINK_L | FLAG_BLINK_R);
+  // underground only where both vertices of the segment are (pack/under.py): a vehicle in a
+  // tunnel's open cutting is drawn on the surface (it used to vanish there, user 2026-12-09)
+  const lvl = segLevel(net, l, pt[4]!);
+  w.agents.level[slot] = lvl;
+  w.agents.high[slot] = segHigh(net, l, pt[4]!);
+  w.agents.flags[slot] = keep | (drape ? FLAG_DRAPE : 0) | (lvl === LEVEL_UNDER ? FLAG_UNDERGROUND : 0);
+}
+
+/** A vehicle driven by a plan is drawn where the plan has it. */
+function planned(c: PlaceCtx, w: SimWorld, i: number): void {
+  const V = c.veh;
+  const half = V.kind[i] === KIND.tractor ? TRACTOR_HALF : V.len[i]! / 2;
+  const mid = V.s[i]! - half;
+  const [lane, next] = [V.lane[i]!, V.next[i]!];
+  c.path.point(V.link[i]!, mid, V.lat[i]!, lane, V.latIn[i]!, 0, V.prev[i]!, next, c.pt);
+  V.hint[i] = c.pt[4]!;
+  V.heading[i] = pose[2]!;
+  stamp(c, w, i, pose[0]!, pose[1]!, pose[2]!);
+  if (V.kind[i] === KIND.tractor) c.jams.trailer(w, i, c.win.hitches);
+  if (V.man[i] === 1 && V.back[i] === 0) c.trail.record(w, V, c.step.L, i, pose[0]!, pose[1]!, pose[2]!);
 }

@@ -71,6 +71,23 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
     V.v[i] = 0;
     return;
   }
+  goOnto(c, w, st, i, n, lane, over);
+}
+
+/** Vehicle i's front is `over` m past the end of its link: it is on link n now, in `lane`. */
+export function goOnto(
+  c: StepCtx,
+  w: SimWorld,
+  st: EntryState,
+  i: number,
+  n: number,
+  lane: number,
+  over: number,
+): void {
+  const L = c.L;
+  const V = c.V;
+  const l = V.link[i]!;
+  const nk = L.laneBase[n]! + lane;
   st.entered[nk] = st.substep;
   st.enteredBy[nk] = i;
   c.J.reserve(l, n, st.t, V.len[i]!, V.v[i]!, i, lane);

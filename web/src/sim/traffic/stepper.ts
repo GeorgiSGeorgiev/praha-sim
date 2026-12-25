@@ -9,6 +9,7 @@ import { advance, toTurnLane } from './advance';
 import { ETA_MIN_V, leaderControl, MAX_WAIT_S, type Lead } from './control';
 import type { EntryCtx } from './entry';
 import { IDM, idmAccel, integrateInto } from './idm';
+import type { Jams } from './jams';
 import type { Junctions } from './junctions';
 import type { Links } from './links';
 import { freeLane } from './merge';
@@ -88,6 +89,7 @@ export interface StepCtx {
   parking: Parking | null;
   closed: ClosedLinks;
   entry: EntryCtx;
+  jams: Jams | null;
   counters: { despawnSink: number; courtesy: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
@@ -163,7 +165,8 @@ export class Stepper {
       if (!V.alive[i]) continue;
       // turning round at a closure (closed.ts): it stands in its lane until the turn is done
       // in a crash: impact.ts moves it, then it stands
-      if (V.crash[i]) continue;
+      // (nor one driven by a plan out of a jam: jams.ts)
+      if (V.crash[i] || V.man[i]) continue;
       if (c.closed.turnT[i]! >= 0) {
         V.v[i] = 0;
         continue;
@@ -222,7 +225,7 @@ export class Stepper {
       else while (r1 < laneEnd && passes(V, i, o[r1]!)) r1++;
       if (r1 < laneEnd) {
         const j = o[r1]!;
-        gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
+        gap = V.s[j]! - V.len[j]! - V.s[i]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0) - V.back[j]!;
         vl = V.v[j]!;
         why = WHY_LEADER;
         ws = V.slot[j]!;

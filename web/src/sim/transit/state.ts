@@ -110,6 +110,8 @@ export abstract class TransitState {
   protected jumps = 0;
   /** Per trip key: ticks in a row it has stood held. */
   protected heldT = new Int32Array(0);
+  /** Per key: the tick it last gave up waiting for a car that reaches into its way. */
+  protected grazeT = new Int32Array(0);
   /** Per trip key: what held it last (agent slot; -2 a red light; -1 nothing), for the tools. */
   protected heldBy = new Int32Array(0);
   /** Why it was held last (tools): 0 free, 1 a body, 2 red, 3 a claim, 4 braking only, 5 no room past a junction. */
@@ -144,6 +146,18 @@ export abstract class TransitState {
     for (let j = 0; j < MAX_SECTIONS; j++) if (this.slots[k * MAX_SECTIONS + j] === slot) return k;
     return -1;
   }
+
+  /** World.trackAhead. */
+  protected readonly trackAhead = (slot: number, m: number, out: Float64Array): boolean => {
+    const d = this.data;
+    const key = this.sectionKey(slot);
+    if (!d || key < 0 || !this.hasDrawn[key]) return false;
+    const shape = d.patShape[d.profPattern[d.tripProfile[key >> 1]!]!]!;
+    const at = this.drawnS[key]! + m;
+    if (at > d.sd[d.shapeStart[shape + 1]! - 1]!) return false;
+    this.cur.at(d, shape, at, out);
+    return true;
+  };
 
   /** Every section of trip `key` waits for slot `by` (−1 none): cars' deadlock rings follow it. */
   protected waitAll(w: SimWorld, key: number, by: number): void {

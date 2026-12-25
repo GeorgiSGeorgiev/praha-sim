@@ -37,11 +37,14 @@ function cellKey(x: number, z: number): number {
   return (Math.floor(x / CELL_M) + 32768) * 65536 + (Math.floor(z / CELL_M) + 32768);
 }
 
-/** Tram track segments (vertex index of each segment's start) by grid cell. */
-export function trackIndex(d: TransitData): Map<number, number[]> {
+const onRoad = (mode: number): boolean => mode === MODE.bus || mode === MODE.trolleybus;
+
+/** Tram track segments (vertex index of each segment's start) by grid cell; `road`: and the lines buses take. */
+export function trackIndex(d: TransitData, road = false): Map<number, number[]> {
   const tram = new Uint8Array(d.shapeStart.length - 1);
   for (let t = 0; t < d.tripRoute.length; t++)
-    if (d.routeMode[d.tripRoute[t]!] === MODE.tram) tram[d.patShape[d.profPattern[d.tripProfile[t]!]!]!] = 1;
+    if (d.routeMode[d.tripRoute[t]!] === MODE.tram || (road && onRoad(d.routeMode[d.tripRoute[t]!]!)))
+      tram[d.patShape[d.profPattern[d.tripProfile[t]!]!]!] = 1;
   const grid = new Map<number, number[]>();
   // many routes share a track: a segment is kept once per pair of rounded ends
   const seen = new Set<string>();
@@ -234,6 +237,61 @@ export function nearTrack(
       }
     }
   return false;
+}
+
+/** Half a long section (m): the body lies on the chord between its ends. */
+const SECTION_HALF_M = 7;
+
+/** How far the middle of a section over vertex i lies beside the track, towards (nx, nz) (m; 0 on the other side). */
+function bulge(d: TransitData, i: number, nx: number, nz: number): number {
+  let a = i;
+  let b = i;
+  while (a > 0 && d.sd[a - 1]! < d.sd[a]! && d.sd[i]! - d.sd[a]! < SECTION_HALF_M) a--;
+  while (b + 1 < d.sd.length && d.sd[b + 1]! > d.sd[b]! && d.sd[b]! - d.sd[i]! < SECTION_HALF_M) b++;
+  const l0 = d.sd[i]! - d.sd[a]!;
+  const l1 = d.sd[b]! - d.sd[i]!;
+  if (l0 < 1 || l1 < 1) return 0;
+  const f = l0 / (l0 + l1);
+  const x = d.sx[a]! + (d.sx[b]! - d.sx[a]!) * f - d.sx[i]!;
+  const z = d.sz[a]! + (d.sz[b]! - d.sz[a]!) * f - d.sz[i]!;
+  return Math.max(0, Math.min(1.2, x * nx + z * nz));
+}
+
+/**
+ * How far right of the nearest track that runs against heading h the point (x, z) lies (m), if less than r
+ * (≤ CELL_M); r when there is none, or it lies on its other side.
+ */
+export function oncomingTrack(
+  d: TransitData,
+  grid: Map<number, number[]>,
+  x: number,
+  z: number,
+  h: number,
+  r: number,
+): number {
+  let best = r;
+  const hx = Math.cos(h);
+  const hz = Math.sin(h);
+  for (let dc = -1; dc <= 1; dc++)
+    for (let dr = -1; dr <= 1; dr++) {
+      const list = grid.get(cellKey(x + dc * CELL_M, z + dr * CELL_M));
+      if (!list) continue;
+      for (const i of list) {
+        const sx = d.sx[i + 1]! - d.sx[i]!;
+        const sz = d.sz[i + 1]! - d.sz[i]!;
+        const len = Math.sqrt(sx * sx + sz * sz);
+        if (len < 1e-6 || (sx * hx + sz * hz) / len > -0.9) continue;
+        const ex = x - d.sx[i]!;
+        const ez = z - d.sz[i]!;
+        const u = (ex * sx + ez * sz) / (len * len);
+        if (u < -0.05 || u > 1.05) continue;
+        let across = (sz * ex - sx * ez) / len; // + left of the track, which is right of it as the lane runs
+        if (across <= 0) continue;
+        across = Math.max(0.01, across - bulge(d, i, sz / len, -sx / len));
+        if (across < best) best = across;
+      }
+    }
+  return best;
 }
 
 /**

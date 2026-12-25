@@ -79,7 +79,7 @@ for (const name of PLACES) {
       stuckBy,
       goneInView: d('goneInView', 't'),
       sourced: d('sourced', 't'),
-      deadlocks: d('deadlocks', 't'),
+      jams: d('jams', 't'),
       popIn: pops.popIn,
       popOut: pops.popOut,
     }),

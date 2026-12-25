@@ -121,7 +121,7 @@ while (Date.now() - t0 < MIN * 60000) {
   const st = await page.evaluate(() => {
     const sy = window.__praha.sim().stats?.systems ?? {};
     const t = sy.traffic ?? {};
-    return [t.deadlocks, t.stuck, t.stuckVisible, sy.peds?.blockers, sy.peds?.live];
+    return [t.jams, t.jamNoWay, t.jamVain, sy.peds?.blockers, sy.peds?.live];
   });
   series.push([
     Math.round((Date.now() - t0) / 1000),
@@ -241,7 +241,7 @@ while (Date.now() - t0 < MIN * 60000) {
   }
 }
 console.log(
-  't, near, stopped, waiting>60s, trams held>60s, deadlocks, stuck, stuckVisible, ped blockers, peds:',
+  't, near, stopped, waiting>60s, trams held>60s, jams, without a way out, given up, ped blockers, peds:',
   JSON.stringify(series),
 );
 console.log(

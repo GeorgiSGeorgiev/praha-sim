@@ -96,7 +96,8 @@ describe('accidents', () => {
       }
       const o = V0.slot[at]! * 4;
       sys.onCommand(w, { t: 'accident', x: w.agents.pos[o]!, z: w.agents.pos[o + 2]! });
-      for (let k = 0; k < 90 && !R.scenes.list.length; k++) step();
+      // (a real pair is looked for up to 60 s, and takes up to 12 s to meet: accidents.ts, impact.ts)
+      for (let k = 0; k < 720 && !R.scenes.list.length; k++) step();
       expect(R.scenes.list.length).toBe(1);
       const sc = R.scenes.list[0]!;
       const win = (sys as unknown as { window: TrafficWindow }).window;
@@ -153,8 +154,9 @@ describe('accidents', () => {
       // while closed, few turned in (those already committed to the turn) against 300 s before
       expect(into[sc.l]!).toBeGreaterThan(4);
       expect(entered.size).toBeLessThanOrEqual(into[sc.l]! / 4);
-      // gone with the trucks, or fading out with them
-      for (let k = 0; k < 400; k++) step();
+      // gone with the trucks, or fading out with them (these drive out in the traffic, queues and lights too)
+      const there = (id: number): boolean => w.agents.id.slice(0, w.agents.count).includes(id);
+      for (let k = 0; k < 1000 && crashed.some(there); k++) step();
       for (const id of crashed) {
         const s = [...w.agents.id.slice(0, w.agents.count)].indexOf(id);
         expect(s < 0 || (w.agents.flags[s]! & FLAG_LEAVING) !== 0).toBe(true);

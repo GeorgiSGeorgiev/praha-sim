@@ -19,7 +19,8 @@ import { editNetwork, roadOnly } from '../data/edit-network';
 import type { SimSystem, SimWorld } from '../world';
 import { Demand } from './demand';
 import { buildLinks } from './links';
-import { breakDeadlocks } from './deadlock';
+import { Jams } from './jams';
+import { Trail } from './trail';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { KerbThings, type KerbsFile } from './kerb-clear';
@@ -37,6 +38,7 @@ import { Stepper } from './stepper';
 import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
 import { Movements } from './movements';
+import { roomBesideTracks, roomBetweenHalves } from './track-room';
 import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
 import { blinkers } from './blink';
 import { ParkedFlood } from './parked-flood';
@@ -146,6 +148,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.signals = new Signals(net, links, this.junctions, this.moves);
     this.nearestRoad = nearestRoadFn(net, links);
     this.path = new TurnPath(net, links, this.junctions);
+    this.counters.halfRoom = roomBetweenHalves(net, links, this.path);
     this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
     this.window.mix = new Mix(this.logistics);
     this.setCycling(this.cycling);
@@ -171,6 +174,18 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.corridor.ways.path = this.path;
     this.corridor.ways.parking = this.parking;
     this.sctx = null;
+    this.trail = new Trail(this.veh.cap);
+    const [ow, V] = [this.otherWay, this.veh];
+    this.jams = new Jams(
+      this.stepCtx(),
+      this.path,
+      this.trail,
+      () => this.w!,
+      (i, take) => ow.take(this.w!, V, i, !take),
+      (x, z, h) => this.kerbThings?.hits(x, z, h) ?? false,
+      (x, z, r) => this.signals?.nearTrack?.(x, z, r) ?? false,
+    );
+    this.stepCtx().jams = this.jams;
     this.keptClear = false;
     this.zebrasClear = false;
   }
@@ -209,6 +224,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       const d = this.transitData();
       if (d) {
         const grid = trackIndex(d);
+        this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, trackIndex(d, true));
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
         this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
         this.signals!.nearTrack = (x, z, r) => nearTrack(d, grid, x, z, r);
@@ -225,9 +241,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       }
     }
     if (dt > 0) {
-      senseAhead(w, this.veh!);
+      senseAhead(w, this.veh!, L, this.path);
       this.otherWay!.begin(this.stepper!.t);
-      this.counters.deadlocks += breakDeadlocks(w, this.veh!, this.removeFn, this.askOut, this.anotherWay);
+      this.jams!.tick(w, dt, this.stepper!.t);
     }
     t0 = this.lap(0, t0);
     if (dt > 0) {
@@ -310,9 +326,6 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     );
   };
 
-  /** A car in a ring looks for a way out (escape.ts). */
-  private readonly askOut = (i: number): boolean => this.corridor!.escape.ask(this.veh!, i);
-
   /** Removes one ordinary vehicle out of view (not on a call, not kept), for a unit; false if none. */
   protected readonly evictHidden = (w: SimWorld): boolean => {
     const V = this.veh!;
@@ -339,6 +352,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     }
     this.closed?.forget(i);
     this.otherWay?.forget(i);
+    this.jams?.forget(i);
+    this.trail.forget(i);
     if (this.inside.length) this.inside[i] = 0;
     V.remove(i);
   }

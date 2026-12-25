@@ -23,6 +23,8 @@ import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
+import type { Jams } from './jams';
+import { Trail } from './trail';
 import { arrowMarks } from './arrow-marks';
 import { linkInfo, linksNear, lorryRows, trafficRows, vertsNear } from './query';
 import type { EntryCtx } from './entry';
@@ -105,26 +107,29 @@ export abstract class TrafficState {
     despawnSink: 0,
     courtesy: 0,
     despawnOutside: 0,
-    stuck: 0,
-    stuckVisible: 0,
     goneInView: 0,
     keepClear: 0,
+    /** Steps not taken because they led into another vehicle (place.ts). */
+    heldBack: 0,
+    /** Links whose lanes lie over beside tram tracks (track-room.ts). */
+    trackRoom: 0,
+    halfRoom: 0,
     /** Stop lines moved back before a zebra (keep-clear.ts). */
     zebraLines: 0,
     offTrack: 0,
     /** Parking spaces not used: a house, wall or tree stands there (kerb-clear.ts). */
     offKerb: 0,
-    deadlocks: 0,
     spawnedByEditor: 0,
     rebuilds: 0,
   };
-  /** remove() bound once (the deadlock check calls it; no closure per tick). */
+  /** remove() bound once (no closure per tick). */
   protected w: SimWorld | null = null;
   /** Drivers stuck before a junction take another exit (other-way.ts); seconds inside a tram, per vehicle. */
   protected otherWay: OtherWay | null = null;
+  /** Vehicles in each other's way get out of it (jams.ts), along where they came from (trail.ts). */
+  jams: Jams | null = null;
+  protected trail = new Trail(0);
   protected inside = new Float32Array(0);
-  protected readonly anotherWay = (i: number): boolean =>
-    !!this.w && !!this.otherWay && this.otherWay.take(this.w, this.veh!, i);
   protected readonly removeFn = (i: number, fade: boolean): void => {
     if (this.w) this.remove(this.w, i, fade);
   };
@@ -203,6 +208,7 @@ export abstract class TrafficState {
         parking: this.parking,
         closed: this.closed!,
         entry: this.ectx(),
+        jams: this.jams,
         counters: this.counters,
         remove: this.removeW,
       };
@@ -220,7 +226,10 @@ export abstract class TrafficState {
         win: this.window!,
         closed: this.closed!,
         pt: this.pt,
-        otherWay: this.anotherWay,
+        jams: this.jams!,
+        trail: this.trail,
+        step: this.stepCtx(),
+        st: this.stepper!,
         inside: this.inside,
         counters: this.counters,
         remove: this.removeW,
@@ -248,6 +257,16 @@ export abstract class TrafficState {
       links: this.links ? this.links.outList.length : 0,
       ...this.counters,
       otherWay: this.otherWay?.taken ?? 0,
+      jams: this.jams?.n.rings ?? 0,
+      jamPast: this.jams?.n.past ?? 0,
+      jamAside: this.jams?.n.aside ?? 0,
+      jamOther: this.jams?.n.other ?? 0,
+      jamBack: this.jams?.n.back ?? 0,
+      jamCrew: this.jams?.n.crew ?? 0,
+      jamKerb: this.jams?.n.kerb ?? 0,
+      jamVain: this.jams?.n.vain ?? 0,
+      jamNoWay: this.jams?.n.noWay ?? 0,
+      msJam: this.jams?.msPlan ?? 0,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),
       ...(this.response?.stats() ?? {}),

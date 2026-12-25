@@ -30,6 +30,38 @@ export function overlap(
   );
 }
 
+/** How far two bodies may reach into each other already (m), tried in turn: never deeper than now. */
+const DEEP = [0, -0.1, -0.2, -0.35, -0.5, -0.8];
+
+/**
+ * A body at (x, z, h) comes into rectangle b by margin m; one that is that near already, seen from where it is
+ * now (px, pz, ph), only if it goes nearer still.
+ */
+export function deeper(
+  x: number,
+  z: number,
+  h: number,
+  hl: number,
+  hw: number,
+  m: number,
+  px: number,
+  pz: number,
+  ph: number,
+  bx: number,
+  bz: number,
+  bh: number,
+  bl: number,
+  bw: number,
+): boolean {
+  if (!overlap(x, z, h, hl + m, hw + m, bx, bz, bh, bl, bw)) return false;
+  if (!overlap(px, pz, ph, hl + m, hw + m, bx, bz, bh, bl, bw)) return true;
+  for (const d of DEEP) {
+    if (d >= m || overlap(px, pz, ph, hl + d, hw + d, bx, bz, bh, bl, bw)) continue;
+    return overlap(x, z, h, hl + d - 0.02, hw + d - 0.02, bx, bz, bh, bl, bw);
+  }
+  return false;
+}
+
 /** The projections of both rectangles on axis (ux, uz) overlap. */
 function within(
   dx: number,

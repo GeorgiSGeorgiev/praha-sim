@@ -1,6 +1,6 @@
 // A driver stuck before a junction takes another way (user 2026-12-23: vehicles faded out in view). A car
-// in a ring of cars that wait for each other (deadlock.ts), or one that has stood for a minute and more,
-// used to dissolve in front of the viewer. Real drivers give up on their turn and take the exit that is free.
+// in a ring of cars that wait for each other used to dissolve in front of the viewer. Real drivers give up on
+// their turn and take the exit that is free: one of the ways out of a jam (jam-plan.ts).
 import type { NetworkData } from '../data/network';
 import { isUnitKind } from '../kinds';
 import type { SimWorld } from '../world';
@@ -34,8 +34,8 @@ export class OtherWay {
     this.t = t;
   }
 
-  /** Vehicle i takes another exit of the junction ahead if there is one; true if it does. */
-  take(w: SimWorld, V: Vehicles, i: number): boolean {
+  /** Vehicle i takes another exit of the junction ahead if there is one; true if it does (`look`: if it could). */
+  take(w: SimWorld, V: Vehicles, i: number, look = false): boolean {
     const l = V.link[i]!;
     const L = this.L;
     const next = V.next[i]!;
@@ -48,6 +48,7 @@ export class OtherWay {
     for (let k = L.outStart[node]!; k < L.outStart[node + 1]!; k++) {
       const m = L.outList[k]!;
       if (m === (l ^ 1) || m === next || this.dead[m] || turnsBack(this.net, L, this.J, l, m, -1)) continue;
+      if (look) return true;
       if (w.rng.next() * ++n < 1) pick = m;
     }
     if (pick < 0) return false;

@@ -39,6 +39,14 @@ export class Hitches {
     return true;
   }
 
+  /** The trailer was put where it is (backing up, acts.ts): its axles are there. */
+  put(w: SimWorld, slot: number): void {
+    const o = w.agents.tow[slot]! * 4;
+    const h = w.agents.pos[o + 3]!;
+    this.ax[slot] = w.agents.pos[o]! - Math.cos(h) * (PIN_AXLE - PIN_MID);
+    this.az[slot] = w.agents.pos[o + 2]! - Math.sin(h) * (PIN_AXLE - PIN_MID);
+  }
+
   /** Place the trailer behind the tractor in `slot` (after the tractor's agent is set). */
   follow(w: SimWorld, slot: number): void {
     const A = w.agents;

@@ -109,7 +109,8 @@ type PanApi = {
 };
 
 test('panning, zooming and jumping over busy roads shows zero pop-ins', async () => {
-  test.setTimeout(600_000); // every step waits for a sim tick and a frame; SwiftShader frames are slow on CI
+  // every step waits for a sim tick and a frame; SwiftShader frames are slow, and CI machines differ twofold
+  test.setTimeout(1_200_000);
   const p = page();
   // live traffic: run the clock (agents move only when it runs), rush hour on the north–south magistrála
   await p.evaluate(async () => {
@@ -213,7 +214,7 @@ test('panning, zooming and jumping over busy roads shows zero pop-ins', async ()
 });
 
 test('panning a phone-sized view over people shows zero pop-ins', async () => {
-  test.setTimeout(600_000); // like the pan test above: SwiftShader frames on CI are slow
+  test.setTimeout(1_200_000); // like the pan test above (4.5 to 10 minutes on CI, by the machine)
   const p = page();
   const size = p.viewportSize();
   // people walking (the clock may be paused); the narrow layout folds the time buttons away

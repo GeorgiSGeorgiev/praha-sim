@@ -10,10 +10,12 @@ import { cellKey, crossing, crossSin } from './keep-clear';
 import { IDM } from './idm';
 import type { Junctions } from './junctions';
 import { linkPoint, type Links } from './links';
-import { targetLane } from './merge';
+import { roomAlong, roomBy } from './exit-room';
 import type { StepCtx } from './stepper';
 import type { Strip } from './transit-way';
 import type { TurnPath } from './path';
+import { GREEN } from './signals';
+import { long } from './moves';
 
 const STEP_M = 1;
 /** Half the width a tram sweeps, and at most this much along a street that crosses at a slant (m). */
@@ -30,10 +32,6 @@ const START_M = 5;
 /** Settled while braking for it takes this much (m/s²), and a little before. */
 const SETTLE_B = 1.8;
 const SETTLE_M = 5;
-/** Traffic ahead faster than this (m/s) is so many seconds further on when one gets there. */
-const MOVES_V = 3.5;
-const ON_S = 1;
-
 interface Zone {
   /** Metres along the link where one stops, and where the rear has to be beyond. */
   readonly from: number;
@@ -102,7 +100,7 @@ export class TrackCrossings {
   }
 
   /** Where vehicle i on link l, behind j (-1: nobody on this link), has to stop short of the rails ahead (m along l), or Infinity. */
-  stopAt(w: SimWorld, c: StepCtx, i: number, l: number, j: number): number {
+  stopAt(w: SimWorld, c: StepCtx, i: number, l: number, j: number, t: number): number {
     const { V, L } = c;
     const all = this.zones.get(l)!;
     const s = V.s[i]!;
@@ -114,31 +112,35 @@ export class TrackCrossings {
       if (d > (v * v) / (2 * SETTLE_B) + SETTLE_M) return Infinity;
       if (d < (v * v) / (2 * IDM.bMax) - 0.3) return Infinity; // (too late to stop)
       this.tram = false;
-      if (this.beyond(c, i, l, j) - z.to < V.len[i]! + BEHIND_M) return z.from;
+      const room = roomAlong(c, i, l, j);
+      this.by = roomBy.slot;
+      if (room - z.to < V.len[i]! + BEHIND_M) return z.from;
       this.by = c.row.transit.before(w, i, z.strip, s, L.speed[l]!);
       this.tram = this.by >= 0;
-      return this.tram ? z.from : Infinity;
+      return this.tram || !this.through(w, c, i, l, j, z.to, t) ? z.from : Infinity;
     }
     return Infinity;
   }
 
-  /** How far along link l there is room for vehicle i: to the one ahead, on this link or, first on it, on the next (`by`). */
-  private beyond(c: StepCtx, i: number, l: number, j: number): number {
-    const { V, L } = c;
-    let off = 0;
-    this.by = -1;
-    if (j < 0) {
-      const n = V.next[i]!;
-      if (n < 0) return Infinity;
-      const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
-      if (V.laneStart[nk + 1]! === V.laneStart[nk]!) return Infinity;
-      j = V.order[V.laneStart[nk]!]!;
-      if (V.link[j] !== n) return Infinity;
-      off = L.length[l]!;
+  /**
+   * Where the stop line lies too near behind the rails to stand between them, vehicle i drives over them only with its
+   * way through that junction, which it takes from here.
+   */
+  private through(w: SimWorld, c: StepCtx, i: number, l: number, j: number, to: number, t: number): boolean {
+    const { V, L, J, row } = c;
+    if (j >= 0 || !J.entry(l) || V.next[i]! < 0) return true;
+    if (L.length[l]! - row.lineOf(l, long(V, i)) - IDM.s0 - V.len[i]! >= to) return true;
+    const k = J.cluster[L.to[l]!]!;
+    if (row.has(k, i)) return true;
+    if (c.sig.on(L, l)) return c.sig.state(l, t, 0) === GREEN;
+    const m = row.ahead(w, i, l, c.entry.hour);
+    if (!m) return true;
+    if (!row.free(k, i, m, t) || (L.round[l]! < 0 && !row.clear(k, i, l, m, J.turn(l, m.chain[0]!), t))) {
+      this.by = row.holder >= 0 && V.alive[row.holder] ? V.slot[row.holder]! : -1;
+      return false;
     }
-    this.by = V.slot[j]!;
-    const v = V.v[j]!;
-    return off + V.s[j]! - V.len[j]! + (v > MOVES_V ? v * ON_S : 0);
+    row.take(k, i, m, t);
+    return true;
   }
 
   /** A vehicle `len` long that stops with its front at s on link l stands on the rails. */

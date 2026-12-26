@@ -41,6 +41,7 @@ import { laneAgainst } from './lane-beside';
 import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
 import { Movements } from './movements';
+import { ExitRoom } from './exit-room';
 import { TrackCrossings } from './track-crossings';
 import { roomBesideTracks, roomBetweenHalves } from './track-room';
 import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
@@ -214,6 +215,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.trail = new Trail(this.veh.cap);
     const [ow, V] = [this.otherWay, this.veh];
     this.tracks = null;
+    this.exits = null;
     this.jams = new Jams(
       this.stepCtx(),
       this.path,
@@ -285,6 +287,11 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         this.zebrasClear = true;
         this.waysMoved = true;
       }
+    }
+    if (!this.exits || this.waysMoved) {
+      // (after the stop lines are where they stay)
+      this.exits = new ExitRoom(net, L, this.junctions!, this.pedData());
+      this.counters.zebraZones = this.exits.count;
     }
     if (this.waysMoved) {
       // (stop lines and lanes lie elsewhere now)

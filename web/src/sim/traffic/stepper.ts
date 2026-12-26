@@ -18,6 +18,7 @@ import type { Movements } from './movements';
 import { overallTurn } from './entry';
 import { ESCAPE_V } from './escape';
 import { long } from './moves';
+import { type ExitRoom, roomBy } from './exit-room';
 import type { Parking } from './parking';
 import type { TrackCrossings } from './track-crossings';
 import type { RightOfWay } from './right-of-way';
@@ -102,6 +103,7 @@ export interface StepCtx {
   entry: EntryCtx;
   jams: Jams | null;
   tracks: TrackCrossings | null;
+  exits: ExitRoom | null;
   counters: { despawnSink: number; courtesy: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
@@ -290,12 +292,22 @@ export class Stepper {
       // short of tram rails that cross the street here
       if (c.tracks && c.tracks.has[l] && !V.blue[i] && !V.over[i]) {
         const T = c.tracks;
-        const at = T.stopAt(w, c, i, l, r1 < laneEnd ? o[r1]! : -1);
+        const at = T.stopAt(w, c, i, l, r1 < laneEnd ? o[r1]! : -1, this.t);
         if (at - V.s[i]! < gap) {
           gap = Math.max(at - V.s[i]!, 0);
           vl = 0;
           why = T.tram ? WHY_TRANSIT : WHY_BOX;
           ws = T.by;
+        }
+      }
+      // ... and short of a zebra it would come to stand on
+      if (c.exits && c.exits.has[l] && !V.blue[i] && !V.over[i]) {
+        const at = c.exits.stopAt(c, i, l, r1 < laneEnd ? o[r1]! : -1);
+        if (at - V.s[i]! < gap) {
+          gap = Math.max(at - V.s[i]!, 0);
+          vl = 0;
+          why = WHY_BOX;
+          ws = roomBy.slot;
         }
       }
       V.why[i] = why;

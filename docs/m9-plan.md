@@ -180,12 +180,22 @@ had room, buses and trams going round were not seen, and at the example the stop
 
 The earlier rules still apply: physically plausible movement, no teleporting, no reducing traffic, no disabling collision checks, frame rate about the same. What cannot be solved is told.
 
-### - [ ] Step 5: Keep junctions and zebras clear
+### - [x] Step 5: Keep junctions and zebras clear
 - A vehicle enters a junction only if it can also leave it: there must be room for its full length beyond the junction, even if its light is green.
 - Before entering, it checks the whole area its body will sweep while turning, especially trucks and buses. This must not conflict with vehicles
   already in the junction or cleared to enter.
 - Vehicles already inside have priority to leave. A new green light does not let others drive in until their path is clear.
 - Most drivers also avoid stopping on a zebra. A few may still misjudge it.
+
+**Done.** What was wrong: room was measured from the middle of the junction, so the last car of a queue stood with its tail across the crossing street; two cars could be let into the same last place;
+nobody kept a zebra in the street clear.
+- `traffic/exit-room.ts`: a car goes in only if it can stand clear with its whole length, beyond the crossing street and the zebra behind it. Places promised to others count as taken. How much room
+  there will be follows from how far the one ahead can still drive. In a queue drivers stop before a zebra unless there is room behind it; 6 % misjudge.
+- Who has its way and who is swept over was settled in step 4 (`moves.ts`, `grants.ts`), also at green: the way must be free first. New: of two cars going into one lane the one that gets there
+  first by its speed goes first (the order used to flip on the way).
+- *Tests:* `exit-room.test.ts` (car and lorry behind a full street, with and without lights; two for one place; a zebra in a queue). Two more locked junctions of scene A open by themselves now, three
+  of the hardest are left for step 8. Roundabouts with trams let through 94 to 114 vehicles in 300 s, 66 before.
+- *Numbers,* eight places, 300 s, step 4b and now: circles of waiting 34 and 24; step time 0.4 to 0.9 ms lower. One circle at (900, 200) is still closed at the end (steps 7 and 8).
 
 ### - [ ] Step 6: Pedestrians at blocked zebras
 In a traffic jam, people wait for a long time even when their light is green. Find out why.

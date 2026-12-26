@@ -2,6 +2,7 @@
 // decides over. A grant names the vehicle, its way (moves.ts) and since when; it is taken shortly before the stop line
 // and dropped when the vehicle is through, or stays at its line after all.
 import type { SimWorld } from '../world';
+import { IDM } from './idm';
 import type { Junctions } from './junctions';
 import type { Move, Moves } from './moves';
 import type { Vehicles } from './vehicles';
@@ -78,6 +79,21 @@ export class Grants {
     }
     this.veh[k] = i;
     this.way[k] = m.id;
+  }
+
+  /** Metres of the lane way m leads into that are promised to others than i, who have their way and are not there yet. */
+  promised(c: number, i: number, m: Move): number {
+    const { V } = this;
+    const out = m.chain.at(-1)!;
+    let sum = 0;
+    for (let k = c * SLOTS + this.count[c]! - 1; k >= c * SLOTS; k--) {
+      const j = this.veh[k]!;
+      const mj = this.moves.list[this.way[k]!]!;
+      if (j === i || !V.alive[j] || mj.outLane !== m.outLane || mj.chain.at(-1) !== out || V.link[j] === out)
+        continue;
+      sum += V.len[j]! + IDM.s0;
+    }
+    return sum;
   }
 
   /** Vehicle i waits at its stop line after all. */

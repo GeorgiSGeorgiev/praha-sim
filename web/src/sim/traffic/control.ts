@@ -305,8 +305,10 @@ export function leaderControl(
         toEnd < 20 &&
         (c.J.entry(l) || c.M.gate[l]! >= 0) &&
         // (a unit on a call goes in: it stands there a moment, where it can swing round what is ahead)
-        ((!V.blue[i] && !onward && vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
-          (!V.blue[i] && !roomBeyond(c.entry, w, i, n)) ||
+        ((!V.blue[i] &&
+          !(m && c.exits
+            ? onward || c.exits.clear(c, i, l, m, cl, !c.row.has(cl, i))
+            : (onward || vl >= 2 || gap - toEnd >= V.len[i]! + IDM.s0) && roomBeyond(c.entry, w, i, n))) ||
           transitAtStart(
             w,
             c.net,

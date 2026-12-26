@@ -196,14 +196,24 @@ export class RightOfWay extends Grants {
       const x = moves.meet(m, mj, long(V, i), long(V, j));
       const at = moves.along(V, j, mj);
       if (!x || at === NEVER) continue;
-      const ahead = x.a0 - me - (x.b0 - at);
-      // (there is still way to open up the gap)
-      const gap = ahead - V.len[j]! + OPENS * Math.max(x.a0 - me, 0);
-      if (ahead <= 0 || (ahead < 2 && this.goAt[j]! > this.goAt[i]!) || gap >= this.lead) continue;
+      // who is there first by its speed goes first (a tie: who set off first)
+      const d = x.a0 - me;
+      const dj = x.b0 - at;
+      const early = this.arrives(j, dj, mj.entry) - this.arrives(i, d, m.entry);
+      if (early > 0.1 || (early > -0.1 && this.goAt[j]! >= this.goAt[i]!)) continue;
+      // (there is still way to open up the gap; further off than i but faster, it is let by where the ways meet)
+      const gap = Math.max(d - dj - V.len[j]! + OPENS * Math.max(d, 0), dj > 0 ? d : -Infinity);
+      if (gap >= this.lead) continue;
       this.lead = gap;
       best = j;
     }
     return best;
+  }
+
+  /** Seconds until vehicle j, from approach e, has driven `d` metres. */
+  private arrives(j: number, d: number, e: number): number {
+    const v = this.V.v[j]!;
+    return timeFor(d, v, IDM.a, Math.max(v, Math.min(this.L.speed[e]!, TURN_V)));
   }
 
   private margin(i: number): number {

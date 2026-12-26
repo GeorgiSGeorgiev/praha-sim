@@ -9,6 +9,7 @@ import { FloodState } from './flood-state';
 import { Incidents } from './incidents';
 import { LodWindow } from './lod-window';
 import { Obstacles } from './obstacles';
+import type { OnZebra } from './peds/on-zebra';
 import type { Buildings } from './buildings';
 import type { CyclingData } from './data/cycling';
 import type { StreetLifeData } from './data/street-life';
@@ -55,6 +56,10 @@ export interface SimWorld {
    * (x, y, z, heading); false when it is none or its line ends (set by transit: jams get out of its way).
    */
   trackAhead: ((slot: number, d: number, out: Float64Array) => boolean) | null;
+  /** Per walkway: on which side of a zebra a junction is near (1 right of its line, -1 left, 0 none; traffic/exit-room.ts). */
+  zebraSide: Int8Array | null;
+  /** Who walks on which zebra (filled by the people, read by the drivers). */
+  onZebra: OnZebra | null;
   /** The trams and buses on the streets (filled by transit; traffic gives way to them at junctions). */
   streetTransit: StreetTransit | null;
   /** Where bicycles ride and stand, once loaded (traffic loads it, people on bicycles read it). */
@@ -109,6 +114,8 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     nearestRoad: null,
     laneAgainst: null,
     trackAhead: null,
+    zebraSide: null,
+    onZebra: null,
     streetTransit: null,
     cycling: null,
     streetLife: null,

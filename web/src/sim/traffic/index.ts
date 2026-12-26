@@ -292,6 +292,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       // (after the stop lines are where they stay)
       this.exits = new ExitRoom(net, L, this.junctions!, this.pedData());
       this.counters.zebraZones = this.exits.count;
+      w.zebraSide = this.exits.side;
     }
     if (this.waysMoved) {
       // (stop lines and lanes lie elsewhere now)

@@ -1,6 +1,7 @@
 // People waiting to cross stand in a group on the pavement, not in a line on the kerb (user 2026-12-22).
 import { describe, expect, it } from 'vitest';
 import type { PedData } from '../../../src/sim/data/peds';
+import { ARCH } from '../../../src/sim/peds/archetypes';
 import { Waiting } from '../../../src/sim/peds/waiting';
 import { Walkers } from '../../../src/sim/peds/walkers';
 import { inCarriageway } from '../../../src/sim/traffic/carriageway';
@@ -11,7 +12,12 @@ import { grid } from './grid';
 describe('waiting places', () => {
   const net = grid(4, 250);
   const L = buildLinks(net);
-  const d = { net, side: new Float32Array(net.edgeFrom.length).fill(6) } as unknown as PedData;
+  const E = net.edgeFrom.length;
+  const d = {
+    net,
+    side: new Float32Array(E).fill(6),
+    width: new Float32Array(E).fill(3.5),
+  } as unknown as PedData;
 
   it('begin clear of the crossing street', () => {
     const sig = new Signals(net, L);
@@ -31,7 +37,7 @@ describe('waiting places', () => {
     for (let k = 0; k < 12; k++) {
       const i = P.add();
       P.off[i] = (k % 5) / 5 - 0.5;
-      W.take(P, i, 4);
+      W.take(P, i, 4, null);
       at.push([W.depth(i), W.across(i)]);
     }
     for (let a = 0; a < at.length; a++)
@@ -40,7 +46,27 @@ describe('waiting places', () => {
     expect(Math.max(...at.map((p) => p[0]))).toBeGreaterThan(1.5);
     W.free(0);
     expect(W.has(0, 4)).toBe(false);
-    W.take(P, 0, 4);
+    W.take(P, 0, 4, null);
     expect(W.depth(0)).toBeCloseTo(at[0]![0], 5);
+  });
+
+  it('a metre of pavement: one wide row, nobody in anybody, a bicycle with room behind it', () => {
+    const short = grid(4, 1.2);
+    const Ls = buildLinks(short);
+    const n = short.edgeFrom.length;
+    const W = new Waiting({ net: short, side: new Float32Array(n), width: new Float32Array(n).fill(2) } as unknown as PedData, Ls, 40); // prettier-ignore
+    const P = new Walkers(40);
+    const at: [number, number][] = [];
+    for (let k = 0; k < 9; k++) {
+      const i = P.add();
+      P.off[i] = (k % 5) / 5 - 0.5;
+      P.arch[i] = k === 2 ? ARCH.cyclist : ARCH.shopper;
+      W.take(P, i, 4, null);
+      expect(W.has(i, 4)).toBe(true);
+      at.push([Math.min(W.depth(i), Ls.length[4]!), W.across(i)]);
+    }
+    for (let a = 0; a < at.length; a++)
+      for (let b = a + 1; b < at.length; b++)
+        expect(Math.hypot(at[a]![0] - at[b]![0], at[a]![1] - at[b]![1])).toBeGreaterThan(0.5);
   });
 });

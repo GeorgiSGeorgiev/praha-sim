@@ -54,9 +54,9 @@ describe('B: a car and the people at the crossing it stands on wait for each oth
     expect(t.bad()).toBe('');
     return worst;
   };
-  it.fails('a left turn, with lights', () => expect(held(-1, true, -0.6)).toBeLessThan(SOON_S), LONG);
+  it('a left turn, with lights', () => expect(held(-1, true, -0.6)).toBeLessThan(SOON_S), LONG);
   it.fails('straight on, with lights', () => expect(held(0, true, -0.6)).toBeLessThan(SOON_S), LONG);
-  it.fails('straight on, without', () => expect(held(0, false, -1.4)).toBeLessThan(SOON_S), LONG);
+  it('straight on, without', () => expect(held(0, false, -1.4)).toBeLessThan(SOON_S), LONG);
 });
 
 describe('C: trams at a junction of three lines never pass through each other', () => {

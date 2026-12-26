@@ -4,6 +4,7 @@ import { PF_LEFT_ONLY, PF_RIGHT_ONLY, type PedData } from '../data/peds';
 import { linkPoint, NEAR_LEN, type Links } from '../traffic/links';
 import type { SimWorld } from '../world';
 import type { Walkers } from './walkers';
+import type { ZebraGaps } from './zebra-gaps';
 import type { Waiting } from './waiting';
 import type { CrossingSignals } from './crossing-signals';
 import type { PedSpots } from './spots';
@@ -35,6 +36,7 @@ export abstract class PedState {
   P: Walkers | null = null;
   /** Places at the kerbs (waiting.ts). */
   waiting: Waiting | null = null;
+  gaps: ZebraGaps | null = null;
   /** Walls, parapets and the things of the markets (solids.ts; null until loaded). */
   solids: Solids | null = null;
   protected owner = 0;

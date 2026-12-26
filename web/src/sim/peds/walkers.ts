@@ -89,6 +89,8 @@ export class Walkers {
   /** Held off a wall or a stall (peds/solids.ts): which way round it (±1, 0 free), and for how long (s). */
   readonly round: Int8Array;
   readonly heldT: Float32Array;
+  /** Where the gap between standing cars is they go over a zebra by (m to the right of its line; NaN none). */
+  readonly gap: Float32Array;
   /** 1 + the link on which something stood in their way: they keep to its middle there. */
   readonly tight: Int32Array;
   /** The corner ahead (corners.ts): 1 + the link it ends, the link after it, and what is left out of both (m). */
@@ -174,6 +176,7 @@ export class Walkers {
     this.round = new Int8Array(cap);
     this.heldT = new Float32Array(cap);
     this.tight = new Int32Array(cap);
+    this.gap = new Float32Array(cap).fill(NaN);
     this.cutOf = new Int32Array(cap);
     this.cutTo = new Int32Array(cap);
     this.cutA = new Float32Array(cap);
@@ -231,6 +234,7 @@ export class Walkers {
     this.round[i] = 0;
     this.heldT[i] = 0;
     this.tight[i] = 0;
+    this.gap[i] = NaN;
     this.cutOf[i] = 0;
     this.goT[i] = 0;
     this.lag[i] = 0;

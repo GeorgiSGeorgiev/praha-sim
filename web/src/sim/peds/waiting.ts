@@ -8,6 +8,7 @@ import type { PedData } from '../data/peds';
 import { inCarriageway } from '../traffic/carriageway';
 import { linkPoint, type Links } from '../traffic/links';
 import type { Signals } from '../traffic/signals';
+import { ARCH } from './archetypes';
 import type { Walkers } from './walkers';
 
 /** The first row stands this far back from the kerb, or from the end of a walkway off every road (m). */
@@ -23,18 +24,27 @@ export const COLS = 4;
 const ROWS = 6;
 const SPACE_M = 0.85;
 const JITTER_M = 0.22;
-const NONE = 255;
+const NONE = 31;
+/** The widest row, where the walkway is too short for more of them. */
+const COLS_MOST = 10;
+/** Rows a bicycle takes. */
+const BIKE_ROWS = 2;
 
 export class Waiting {
   /** Per link and side (2l + 1 for sign > 0): how far before its end the first row stands (NaN: not looked at). */
   private readonly back: Float32Array;
   /** ... and how far right of its walking line (m), where the line itself has no clear place. */
   private readonly side: Float32Array;
+  /** ... 2: people stand behind its start too, 1: not (0: not looked at). */
+  private readonly deep: Uint8Array;
   /** Per link: taken places (bits). */
   private readonly taken: Uint32Array;
   /** Per person: place and the link it is on. */
   private readonly place: Uint8Array;
   private readonly at: Int32Array;
+  /** ... which bits that takes, and how many places one row of the group has. */
+  private readonly bits: Int32Array;
+  private readonly cols: Uint8Array;
   private rev = -1;
   private readonly pt = new Float64Array(5);
 
@@ -46,13 +56,17 @@ export class Waiting {
     this.back = new Float32Array(2 * L.n).fill(NaN);
     this.side = new Float32Array(2 * L.n);
     this.taken = new Uint32Array(L.n);
+    this.deep = new Uint8Array(2 * L.n);
     this.place = new Uint8Array(cap).fill(NONE);
     this.at = new Int32Array(cap).fill(-1);
+    this.bits = new Int32Array(cap);
+    this.cols = new Uint8Array(cap).fill(COLS);
   }
 
   /** How far before the end of link l its first row waits, on side `sign` (±1). */
   base(l: number, sign: number, sig: Signals | null): number {
     if (sig && this.rev !== sig.groundRev) {
+      this.deep.fill(0);
       this.back.fill(NaN); // the roads or the tracks have just become known
       this.rev = sig.groundRev;
     }
@@ -86,30 +100,76 @@ export class Waiting {
     return END_M; // on a road all along (a street people share with cars): as near its end as before
   }
 
-  /** Person i waits at the end of link l: takes the free place nearest the kerb (keeps the one it has). */
-  take(P: Walkers, i: number, l: number): void {
+  /**
+   * Person i waits at the end of link l: takes the free place nearest the kerb (keeps the one it has). As many rows as
+   * the walkway is long (a metre of pavement between a kerb and a corner has one), wider then where that is off the
+   * road; as many columns as a pavement of its own width has room for. A bicycle takes the places behind it as well.
+   */
+  take(P: Walkers, i: number, l: number, sig: Signals | null): void {
     if (this.place[i] !== NONE && this.at[i] === l) return;
     this.free(i);
+    const sign = P.sign[i]!;
+    const e = l >> 1;
+    const first = this.base(l, sign, sig);
+    const fit = Math.max(1, Math.min(ROWS, Math.floor((this.L.length[l]! - first) / SPACE_M) + 1));
+    // (a metre of pavement: behind its start as well, where that is off the road; else in one wide row)
+    const deep = fit < ROWS && sig !== null && this.isDeep(l, sign, first, sig);
+    const rows = deep ? ROWS : fit;
+    const own = this.d.side[e]! !== 0;
+    const cols = own
+      ? Math.max(1, Math.min(COLS, Math.floor(this.d.width[e]! / SPACE_M) + 1))
+      : Math.min(COLS_MOST, Math.ceil((COLS * ROWS) / rows));
+    this.cols[i] = cols;
     const used = this.taken[l]!;
-    // of the nearest free row, a column by chance of the person (their share of the width)
-    for (let r = 0; r < ROWS; r++) {
-      const c0 = Math.min(COLS - 1, Math.floor((P.off[i]! + 0.5) * COLS));
-      for (let j = 0; j < COLS; j++) {
-        const p = r * COLS + ((c0 + j) % COLS);
-        if (used & (1 << p)) continue;
-        this.taken[l] = used | (1 << p);
+    const behind = P.arch[i] === ARCH.cyclist ? BIKE_ROWS : 1;
+    const c0 = Math.min(cols - 1, Math.floor((P.off[i]! * Math.min(1, COLS / cols) + 0.5) * cols));
+    for (let r = 0; r < rows; r++)
+      for (let j = 0; j < 2 * cols; j++) {
+        // (the nearest to where they walk first, to both sides)
+        const c = c0 + (j & 1 ? -((j + 1) >> 1) : j >> 1);
+        const p = r * cols + c;
+        if (c < 0 || c >= cols || p >= NONE) continue;
+        let bits = 0;
+        for (let k = 0; k < behind && r + k < rows; k++) bits |= 1 << (p + k * cols);
+        if (used & bits) continue;
+        if ((cols > COLS || r >= fit) && sig && this.onRoad(l, sign, first, p, cols, sig)) continue;
+        this.taken[l] = used | bits;
+        this.bits[i] = bits;
         this.place[i] = p;
         this.at[i] = l;
         return;
       }
-    }
+  }
+
+  /** Behind the start of short link l there is room to stand, off the road. */
+  private isDeep(l: number, sign: number, first: number, sig: Signals): boolean {
+    const k = 2 * l + (sign > 0 ? 1 : 0);
+    if (!this.deep[k]) this.deep[k] = this.onRoad(l, sign, first, 2 * COLS + 1, COLS, sig) ? 1 : 2;
+    return this.deep[k] === 2;
+  }
+
+  /** How far behind the start of link l person i's place is (m; 0: on the link). */
+  beyond(i: number, l: number, sign: number): number {
+    if (this.place[i] === NONE || this.at[i] !== l) return 0;
+    return Math.max(0, this.back[2 * l + (sign > 0 ? 1 : 0)]! + this.depth(i) - this.L.length[l]!);
+  }
+
+  /** Place p of the group on link l is on a road or a track. */
+  private onRoad(l: number, sign: number, first: number, p: number, cols: number, sig: Signals): boolean {
+    const back = first + Math.floor(p / cols) * SPACE_M;
+    const lat = this.d.side[l >> 1]! * sign + this.aside(l, sign) + this.beside(p, cols);
+    const at = this.L.length[l]! - back;
+    linkPoint(this.d.net, this.L, l, Math.max(0, at), lat, 0, this.pt);
+    const over = Math.min(at, 0);
+    const x = this.pt[0]! + Math.cos(this.pt[3]!) * over;
+    const z = this.pt[2]! + Math.sin(this.pt[3]!) * over;
+    return inCarriageway(sig.net, sig.links, x, z, 0) || (sig.nearTrack?.(x, z, TRACK_M) ?? false);
   }
 
   /** Person i waits no more (crosses, turns round, leaves). */
   free(i: number): void {
-    const p = this.place[i]!;
-    if (p === NONE) return;
-    this.taken[this.at[i]!]! &= ~(1 << p);
+    if (this.place[i] === NONE) return;
+    this.taken[this.at[i]!]! &= ~this.bits[i]!;
     this.place[i] = NONE;
     this.at[i] = -1;
   }
@@ -122,7 +182,7 @@ export class Waiting {
   /** Metres behind the first row of person i's place (no place: the back of the group). */
   depth(i: number): number {
     const p = this.place[i]!;
-    const row = p === NONE ? ROWS : Math.floor(p / COLS);
+    const row = p === NONE ? ROWS : Math.floor(p / this.cols[i]!);
     return row * SPACE_M + (((p * 7) % 5) / 5) * JITTER_M * 2;
   }
 
@@ -134,10 +194,11 @@ export class Waiting {
   /** Metres right of the middle of the group. */
   across(i: number): number {
     const p = this.place[i]!;
-    if (p === NONE) return 0;
-    const row = Math.floor(p / COLS);
-    return (
-      ((p % COLS) - (COLS - 1) / 2 + (row & 1 ? 0.5 : 0)) * SPACE_M + (((p * 11) % 7) / 7 - 0.5) * JITTER_M
-    );
+    return p === NONE ? 0 : this.beside(p, this.cols[i]!) + (((p * 11) % 7) / 7 - 0.5) * JITTER_M;
+  }
+
+  private beside(p: number, cols: number): number {
+    const row = Math.floor(p / cols);
+    return ((p % cols) - (cols - 1) / 2 + (row & 1 && cols > 1 ? 0.5 : 0)) * SPACE_M;
   }
 }

@@ -3,6 +3,7 @@
 // of the next link, merges), sensed obstacles and parking; past its link's end a vehicle moves on to
 // the next one (advance.ts).
 import type { NetworkData } from '../data/network';
+import { PRESS_AFTER_S } from '../agents';
 import type { SimWorld } from '../world';
 import { isSlowKind, isUnitKind } from '../kinds';
 import { advance, toTurnLane } from './advance';
@@ -31,6 +32,7 @@ import {
   WHY_BOX,
   WHY_TRANSIT,
   WHY_PARK,
+  WHY_PERSON,
   WHY_HOLD,
   WHY_CLOSED,
   LONG_GAP_M,
@@ -308,6 +310,23 @@ export class Stepper {
           vl = 0;
           why = WHY_BOX;
           ws = roomBy.slot;
+        }
+      }
+      // ... and before one somebody walks over
+      if (c.exits && !V.blue[i] && !V.over[i] && !half) {
+        const Z = c.exits.people;
+        const d = Z.stopAt(w, c, i, l) - V.s[i]! + IDM.s0;
+        if (d < gap) {
+          gap = d;
+          vl = 0;
+          why = WHY_PERSON;
+          ws = Z.by;
+          if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
+          // (waited long: the next people let it through, crossing-wait.ts)
+          if (V.wait[i]! > PRESS_AFTER_S) {
+            w.agents.press[V.slot[i]!] = w.tick;
+            w.agents.pressGen[V.slot[i]!] = 1;
+          }
         }
       }
       V.why[i] = why;

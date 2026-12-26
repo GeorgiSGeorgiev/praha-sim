@@ -605,8 +605,9 @@ export class Obstacles {
           const nose = ox * hx + oz * hz - this.half[s]!;
           const side = Math.abs(oz * hx - ox * hz) - this.halfW[s]! - wide;
           if (nose <= 0.5) {
-            // over it, or past it
-            if (since === 0 && side < 0 && nose > -2 * this.half[s]! - 0.5) return this.hit(s);
+            // over it, or past it (one that stands there: bodyOnWay, crossing-wait.ts)
+            if (since === 0 && side < 0 && A.vel[s]! > 0.1 && nose > -2 * this.half[s]! - 0.5)
+              return this.hit(s);
             continue;
           }
           if (nose > r || side > 0.35 * nose) continue;

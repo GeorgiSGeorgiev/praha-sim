@@ -15,10 +15,13 @@ import type { Links } from './links';
 import { targetLane } from './merge';
 import type { Move } from './moves';
 import type { StepCtx } from './stepper';
+import { ZebraPeople } from './zebra-people';
 
 /** Half of a zebra's width along the street (m), and how far before it one stops. */
 const ZEBRA_HALF_M = 2.2;
 const BEFORE_M = 0.6;
+/** A junction this near a zebra (m): people who go round a car there keep out of it. */
+const SIDE_M = 20;
 /** A zebra that begins this near the junction a car comes from belongs to the way out of it (m). */
 const EXIT_M = 7;
 /** The way out of a junction ends at most this far on (m), and where nothing is known this far. */
@@ -81,6 +84,10 @@ export class ExitRoom {
   private readonly out: Float32Array;
   private readonly zebras = new Map<number, [from: number, to: number][]>();
   count = 0;
+  /** Per walkway: on which side of a zebra a junction is near (world.ts zebraSide). */
+  readonly side: Int8Array;
+  /** ... and the people on them. */
+  readonly people: ZebraPeople;
 
   constructor(
     net: NetworkData,
@@ -89,7 +96,9 @@ export class ExitRoom {
     p: PedData | null,
   ) {
     this.has = new Uint8Array(L.n);
+    this.people = new ZebraPeople(net, L);
     this.out = new Float32Array(L.n);
+    this.side = new Int8Array(p?.net.edgeCls.length ?? 0);
     for (let l = 0; l < L.n; l++) {
       if (!L.valid[l] || !J.isJunction[L.from[l]!]) continue;
       // (where those who come the other way wait, or what is usual)
@@ -103,7 +112,13 @@ export class ExitRoom {
       const a = n.vertStart[e]!;
       const b = n.vertStart[e + 1]! - 1;
       if (Number.isFinite(n.vy[a]!)) continue; // on a deck or in an underpass
-      crossedLinks(net, L, n.vx[a]!, n.vz[a]!, n.vx[b]!, n.vz[b]!, (l, s, sin) => {
+      const [ax, az] = [n.vx[a]!, n.vz[a]!];
+      const [dx, dz] = [n.vx[b]! - ax, n.vz[b]! - az];
+      crossedLinks(net, L, ax, az, ax + dx, az + dz, (l, s, sin) => {
+        const node = s < L.length[l]! / 2 ? L.from[l]! : L.to[l]!;
+        if (J.isJunction[node] && Math.min(s, L.length[l]! - s) < SIDE_M)
+          this.side[e] = (net.nodeZ[node]! - az) * dx - (net.nodeX[node]! - ax) * dz > 0 ? 1 : -1;
+        this.people.add(l, s, sin, e, ax, az, dx, dz);
         if (!L.valid[l] || J.internal(l) || L.round[l]! >= 0) return;
         const from = s - ZEBRA_HALF_M / sin;
         const to = s + ZEBRA_HALF_M / sin;

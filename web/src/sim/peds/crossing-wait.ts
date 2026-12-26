@@ -8,6 +8,7 @@ import { WAIT } from '../waits';
 import type { SimWorld } from '../world';
 import type { CrossingSignals } from './crossing-signals';
 import type { Walkers } from './walkers';
+import type { ZebraGaps } from './zebra-gaps';
 
 /** A car this close to a crossing is at it (m). */
 const CROSS_CLEAR_M = 9;
@@ -107,6 +108,7 @@ export function holdBefore(
   i: number,
   l: number,
   n: number,
+  gaps: ZebraGaps | null = null,
 ): boolean {
   if (d.net.edgeCls[n >> 1] !== WALK.crossing) return false;
   if (d.net.edgeCls[l >> 1] === WALK.crossing && (!xsig || xsig.item[l >> 1] === xsig.item[n >> 1]))
@@ -118,11 +120,11 @@ export function holdBefore(
         vehicleAtCrossing(w, d, n >> 1, CROSS_CLEAR_M, false)) &&
       wait(WAIT.pedTram, w.obstacles.found)
     );
-  if (mustWait(w, P, d, xsig, i, n >> 1)) return true;
+  if (mustWait(w, P, d, xsig, i, n >> 1, gaps)) return true;
   // (a tram, or a car standing, on its second half: the whole crossing must be free)
   const m = onward(d, L, n);
   if (m < 0) return false;
-  if (bodyOnWay(w, d, m >> 1)) return wait(WAIT.pedBody, w.obstacles.found);
+  if (shutOff(w, d, m >> 1, gaps)) return wait(WAIT.pedBody, w.obstacles.found);
   if (xsig !== null && xsig.ctrl[m >> 1]! >= 0) return false;
   return comes(w, d, m >> 1, TRAM_CLEAR_M, TRAM_S, true) && wait(WAIT.pedTram, w.obstacles.found);
 }
@@ -158,6 +160,7 @@ export function mustWait(
   xsig: CrossingSignals | null,
   i: number,
   ce: number,
+  gaps: ZebraGaps | null = null,
 ): boolean {
   if (xsig !== null && !xsig.walk(ce)) return wait(WAIT.pedRed, -1);
   // blue lights coming: everyone lets them pass, at green too
@@ -169,7 +172,7 @@ export function mustWait(
   // red. (A third of them let the cars near a zebra go first, at green too, where those cars stood at
   // their red: people stood through one green after another, user 2026-12-22)
   if (xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce))
-    return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
+    return shutOff(w, d, ce, gaps) && wait(WAIT.pedBody, w.obstacles.found);
   const zebra = (d.walkFlags[ce]! & PF_PRIORITY) !== 0;
   // trams go first, and nobody steps right before a car that could not stop any more
   if (comes(w, d, ce, TRAM_CLEAR_M, TRAM_S, true)) return wait(WAIT.pedTram, w.obstacles.found);
@@ -178,13 +181,13 @@ export function mustWait(
   // queues for minutes (Klárov, user 2026-12-17; zebras, 2026-12-24)
   const nudge = w.agents.nudge[P.slot[i]!]!;
   if (nudge > 0 && w.tick - nudge <= BLOCKER_TICKS)
-    return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
+    return shutOff(w, d, ce, gaps) && wait(WAIT.pedBody, w.obstacles.found);
   if (P.waitT[i]! < PRESS_MAX_S && pressingAtCrossing(w, d, ce))
     return wait(WAIT.pedPress, w.obstacles.found);
   const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
   if ((!zebra || patient) && P.waitT[i]! < CROSS_MAX_WAIT_S && comes(w, d, ce, CAR_FAR_M, CAR_S, false))
     return wait(WAIT.pedComes, w.obstacles.found);
-  return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
+  return shutOff(w, d, ce, gaps) && wait(WAIT.pedBody, w.obstacles.found);
 }
 
 /** Half the way across counts for a vehicle coming (m). */
@@ -222,8 +225,17 @@ function pressingAtCrossing(w: SimWorld, d: PedData, e: number): boolean {
   return comes(w, d, e, CROSS_CLEAR_M, 0, false, since) || comes(w, d, e, TRAM_PRESS_M, 0, true, since);
 }
 
+/** Something lies across crossing edge e, and there is no gap to go through either (zebra-gaps.ts). */
+function shutOff(w: SimWorld, d: PedData, e: number, gaps: ZebraGaps | null): boolean {
+  if (!bodyOnWay(w, d, e)) return false;
+  const by = w.obstacles.found;
+  if (gaps && !Number.isNaN(gaps.over(w, e))) return false;
+  w.obstacles.found = by;
+  return true;
+}
+
 /** Any vehicle's body lies across crossing edge e (its exact outline, not its distance). */
-function bodyOnWay(w: SimWorld, d: PedData, e: number): boolean {
+export function bodyOnWay(w: SimWorld, d: PedData, e: number): boolean {
   const net = d.net;
   const v0 = net.vertStart[e]!;
   const v1 = net.vertStart[e + 1]! - 1;

@@ -115,6 +115,12 @@ export class PedPlacing extends PedPopulate {
       const back = !half && !P.placed[i] && P.goes[i] && !stands ? leadOf(P.v[i]! * P.pace[i]!) : 0;
       linkPoint(d.net, L, l, Math.max(0, s - back), lat, P.hint[i]!, pt);
       P.hint[i] = pt[4]!;
+      // (in the group at a crossing, behind the start of a short piece of pavement)
+      const behind = s <= 0 ? this.waiting!.beyond(i, l, P.sign[i]!) : 0;
+      if (behind > 0) {
+        pt[0] = pt[0]! - Math.cos(pt[3]!) * behind;
+        pt[2] = pt[2]! - Math.sin(pt[3]!) * behind;
+      }
       if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt, dt);
       // people waiting to cross step back along their walkway instead (step())
       const crosses = d.net.edgeCls[e] === WALK.crossing;
@@ -213,9 +219,10 @@ export class PedPlacing extends PedPopulate {
     } else if (P.dev[i] !== 0) at += P.across[i]! * Math.min(1, 3 * dt);
     const to = lat - at;
     const far = Math.abs(to);
-    const most = P.room[i] === 1 ? OVER_ROOM : OVER_MAX;
-    const by = Math.max(OVER_MIN, Math.min(most, far * (P.room[i] === 1 ? 2 : OVER_S))) * dt;
-    if (P.side[i] === 0 || P.room[i] === 1) at = far <= by ? lat : at + Math.sign(to) * by;
+    const quick = P.room[i] === 1 || !Number.isNaN(P.gap[i]!);
+    const most = quick ? OVER_ROOM : OVER_MAX;
+    const by = Math.max(OVER_MIN, Math.min(most, far * (quick ? 2 : OVER_S))) * dt;
+    if (P.side[i] === 0 || quick) at = far <= by ? lat : at + Math.sign(to) * by;
     at = Math.max(mid - half, Math.min(mid + half, at));
     P.latNow[i] = at;
     return at;
@@ -281,6 +288,7 @@ export class PedPlacing extends PedPopulate {
     const e = l >> 1;
     const width = d.width[e]!;
     const cls = d.net.edgeCls[e]!;
+    if (cls === WALK.crossing && !Number.isNaN(P.gap[i]!)) return d.side[e]! * P.sign[i]! + P.gap[i]!;
     if (cls === WALK.crossing) return d.side[e]! * P.sign[i]! + zebraLat(P.off[i]!, width);
     const lat = shared(cls)
       ? makeRoom(w, P, i, P.off[i]!, width)

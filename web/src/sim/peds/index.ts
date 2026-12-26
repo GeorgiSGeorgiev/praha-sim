@@ -17,7 +17,7 @@ import type { SimSystem, SimWorld } from '../world';
 import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
 import { pedWaits } from './waits';
-import { APPROACH_M, GIVE_UP_LIGHTS_S, GIVE_UP_S, holdBefore, STEP_BACK_V } from './crossing-wait';
+import { APPROACH_M, bodyOnWay, GIVE_UP_LIGHTS_S, GIVE_UP_S, holdBefore, STEP_BACK_V } from './crossing-wait';
 import { PedSpots } from './spots';
 import { corner, CORNER_M } from './corners';
 import { PedRoutes } from './routes';
@@ -34,6 +34,8 @@ import { carrot } from './walking';
 import { Solids, type SolidsFile } from './solids';
 import { Gather, ROLE } from './gather';
 import { Waiting } from './waiting';
+import { OnZebra } from './on-zebra';
+import { ZebraGaps } from './zebra-gaps';
 import { isTransit } from '../obstacles';
 import { inCarriageway } from '../traffic/carriageway';
 
@@ -41,6 +43,10 @@ import { inCarriageway } from '../traffic/carriageway';
 const GROUP_M = 5.5;
 /** A body this near ahead stops a walker (m). */
 const BODY_AHEAD_M = 1;
+/** Through a gap between standing cars: at this share of the pace, slower still over the first metres until beside it. */
+const GAP_PACE = 0.65;
+const GAP_WAIT = 0.12;
+const GAP_START_M = 2;
 /** A car standing in the way on a crossing: round it after this long (s). */
 const ROUND_S = 4;
 /** Once decided, people cross within this (s). */
@@ -101,6 +107,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.P = new Walkers(budget);
     this.avoid = new Avoid(budget);
     this.waiting = new Waiting(d, L, budget);
+    this.gaps = new ZebraGaps(d, L);
+    this.onZebra = new OnZebra(d, budget);
     this.school = new SchoolGroups(budget);
     this.school.head = this.goalW;
     this.school.drop = (i) => this.remove(this.w!, i, false);
@@ -121,11 +129,13 @@ export class PedSystem extends PedPlacing implements SimSystem {
 
   /** Who waits, and for whom (query 'waits'). */
   waits(w: SimWorld, out: number[][]): void {
-    if (this.P && this.data && this.links) pedWaits(w, this.P, this.data, this.links, this.xsig, out);
+    if (this.P && this.data && this.links)
+      pedWaits(w, this.P, this.data, this.links, this.xsig, this.gaps, out);
   }
 
   /** Per link: a crossing leaves its end node. */
   private toZebra = new Uint8Array(0);
+  private onZebra: OnZebra | null = null;
 
   /**
    * Walking edges with a vertex within r of x,z (tools: why people walk somewhere): rows of
@@ -212,6 +222,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
     }
     t0 = this.lap(0, t0);
     this.place(w);
+    w.onZebra = this.onZebra;
+    this.onZebra?.fill(P, this.links.length);
     t0 = this.lap(1, t0);
     if (!w.window.ready) return;
     if (w.jumped) this.seed = JUMP_SEED_TICKS;
@@ -273,6 +285,12 @@ export class PedSystem extends PedPlacing implements SimSystem {
     P.pace[i] = pace;
     // (held up by a wall, a car or a crowd: their place on the way waits for them)
     let s = P.s[i]! + P.v[i]! * pace * dt * (P.far[i] ? 1 : carrot(P, i));
+    // (on the way to a gap between cars: to it first, then through it, slower)
+    if (!P.far[i] && !Number.isNaN(P.gap[i]!)) {
+      // (by where they really are: their place would lead them into the side of a car otherwise)
+      const aside = Math.abs(P.gap[i]! - P.latNow[i]! - P.across[i]!) > 0.4;
+      s = P.s[i]! + (s - P.s[i]!) * (!aside ? GAP_PACE : P.s[i]! < GAP_START_M ? GAP_WAIT : 0);
+    }
     // on the goal's edge: walk to its point, turning round if it is behind
     if (!bike && l >> 1 === P.goalEdge[i]) {
       const target = l & 1 ? L.length[l]! - P.goalS[i]! : P.goalS[i]!;
@@ -295,7 +313,9 @@ export class PedSystem extends PedPlacing implements SimSystem {
     if (!W.has(i, l)) W.free(i); // turned round, or on another way
     const first = this.toZebra[l] ? W.base(l, P.sign[i]!, w.signals) : 0;
     let back = first + 0.5;
-    if (this.toZebra[l] && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
+    // (from one zebra to the next they wait on the corner between them, not on the road: ZebraGaps.corner)
+    const over = this.toZebra[l] === 1 && this.gaps!.corner(l) >= 0;
+    if (this.toZebra[l] && !over && s >= L.length[l]! - Math.max(back + GROUP_M, APPROACH_M)) {
       // (chosen a little ahead: people head for the zebra, place())
       if (P.next[i]! < 0 && out) P.next[i] = this.closed!.exit(L.to[l]!);
       if (P.next[i]! < 0) P.next[i] = this.choose(w, i, l);
@@ -306,8 +326,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
       if (zebra && s >= L.length[l]! - ask) {
         // (who has decided to cross goes: with cars and trams near, a new decision each tick had them pace)
         const lights = this.xsig !== null && this.xsig.ctrl[n >> 1]! >= 0;
-        if ((lights || P.goT[i]! <= 0) && holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
-          W.take(P, i, l);
+        if ((lights || P.goT[i]! <= 0) && holdBefore(w, P, this.data!, L, this.xsig, i, l, n, this.gaps)) {
+          W.take(P, i, l, w.signals);
           back = first + W.depth(i);
           P.waitT[i] = P.waitT[i]! + dt;
           if (P.waitT[i]! > (lights ? GIVE_UP_LIGHTS_S : GIVE_UP_S)) {
@@ -334,7 +354,8 @@ export class PedSystem extends PedPlacing implements SimSystem {
       // (a car that stands there: round it, bodies.ts)
       const f = w.obstacles.found;
       P.waitT[i] = P.waitT[i]! + dt;
-      if (P.waitT[i]! < ROUND_S || f < 0 || isTransit(w.agents.kind[f]!) || w.agents.vel[f]! > 0.3) {
+      const by = Number.isNaN(P.gap[i]!) ? ROUND_S : 0;
+      if (P.waitT[i]! < by || f < 0 || isTransit(w.agents.kind[f]!) || w.agents.vel[f]! > 0.3) {
         P.still[i] = 1;
         return;
       }
@@ -358,9 +379,21 @@ export class PedSystem extends PedPlacing implements SimSystem {
         break;
       }
       // a crossing reached within this step (short walkways): the same rule, at the kerb
-      if (n !== cleared && holdBefore(w, P, this.data!, L, this.xsig, i, l, n)) {
+      if (n !== cleared && holdBefore(w, P, this.data!, L, this.xsig, i, l, n, this.gaps)) {
         P.next[i] = n;
         P.waitT[i] = P.waitT[i]! + dt;
+        const p = over ? this.gaps!.corner(l) : -1;
+        if (p >= 0) {
+          this.tally(i, l, -1);
+          this.tally(i, p, 1);
+          P.link[i] = p;
+          P.s[i] = L.length[p]!;
+          P.sign[i] = this.nearSide(i, p ^ 1) * -1;
+          P.hint[i] = 0;
+          P.gap[i] = NaN;
+          P.cutOf[i] = 0;
+          return;
+        }
         s = Math.min(P.s[i]!, L.length[l]!);
         P.still[i] = 1;
         break;
@@ -373,6 +406,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.tally(i, n, 1);
       P.sign[i] = this.nearSide(i, n);
       P.link[i] = l = n;
+      // (over a zebra with cars standing on it: through the gap between them)
+      P.gap[i] =
+        this.data!.net.edgeCls[n >> 1] === WALK.crossing && bodyOnWay(w, this.data!, n >> 1)
+          ? this.gaps!.lat(w, n)
+          : NaN;
       P.hint[i] = 0;
       if (cuts && P.cutTo[i] === n) s += P.cutB[i]!;
       P.cutOf[i] = 0;

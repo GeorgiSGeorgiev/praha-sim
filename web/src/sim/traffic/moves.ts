@@ -12,11 +12,11 @@ import { LONG_LEN_M, type Vehicles } from './vehicles';
 /** Points along a way lie this far apart (m). */
 const STEP_M = 1;
 /** A way ends this far past the curve onto the link it leaves by (m). */
-const PAST_M = 3;
+const PAST_M = 5;
 /** Half widths (m) of a car and of a lorry or bus, and the room left between two bodies. */
 const HALF_M = [0.95, 1.3] as const;
 const CLEAR_M = 0.3;
-/** A long body cuts a curve by its length times the turn on that length over eight; reckoned for this length (m). */
+/** The ends of a long body swing out of a curve; reckoned for this length (m). */
 const LONG_M = 10;
 /** Farther than any way goes: a car that is past its way, a stretch that is not there. */
 export const NEVER = 1e6;
@@ -30,9 +30,11 @@ export interface Move {
   /** `u` at the start of each of them. */
   readonly at: readonly number[];
   readonly outLane: number;
-  /** `u` of the first point and of the end. */
+  /** `u` of the stop line and of the end. */
   readonly from: number;
   readonly end: number;
+  /** `u` of the first point: where the turn begins, before the line (a lorry's rear swings out there already). */
+  readonly first: number;
   readonly x: Float32Array;
   readonly z: Float32Array;
   /** Per point: how much further in a long body reaches (m). */
@@ -63,6 +65,11 @@ export class Moves {
     private readonly J: Junctions,
     private readonly path: TurnPath,
   ) {}
+
+  /** Metres before the end of link l its curve through the junction begins. */
+  turnIn(l: number): number {
+    return this.path.turnIn(l);
+  }
 
   /** The way from `entry` in `lane` over the links c[0..n). */
   get(entry: number, lane: number, c: ArrayLike<number>, n: number): Move {
@@ -96,7 +103,8 @@ export class Moves {
     let lane = lane0;
     let latIn = path.laneLat(entry, lane, L.length[entry]!);
     let base = -L.length[entry]!;
-    let u = from;
+    const first = Math.min(from, -path.turnIn(entry));
+    let u = first;
     let end = 0;
     for (let q = 0; q < all.length; q++) {
       const l = all[q]!;
@@ -116,12 +124,18 @@ export class Moves {
       if (next >= 0) lane = path.laneInto(l, next, lane);
       base += len;
     }
+    // a long body lies straight with its middle on the way: how far its two ends then reach beside it
     const cut = new Float32Array(x.length);
-    for (let k = 0; k < x.length; k++) {
-      const a = h[Math.max(0, k - LONG_M / 2)]!;
-      const b = h[Math.min(x.length - 1, k + LONG_M / 2)]!;
-      cut[k] = (LONG_M / 8) * Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
-    }
+    for (let k = 0; k < x.length; k++)
+      for (const side of [-1, 1]) {
+        const e = k + (side * LONG_M) / 2;
+        if (e < 0 || e >= x.length) continue;
+        const dx = x[k]! + (side * LONG_M * Math.cos(h[k]!)) / 2 - x[e]!;
+        const dz = z[k]! + (side * LONG_M * Math.sin(h[k]!)) / 2 - z[e]!;
+        const out = Math.abs(dz * Math.cos(h[e]!) - dx * Math.sin(h[e]!));
+        for (let q = Math.max(e - 1, 0); q <= Math.min(e + 1, x.length - 1); q++)
+          cut[q] = Math.max(cut[q]!, out);
+      }
     const m: Move = {
       id: this.list.length,
       entry,
@@ -131,6 +145,7 @@ export class Moves {
       outLane: lane,
       from,
       end,
+      first,
       x: Float32Array.from(x),
       z: Float32Array.from(z),
       cut,
@@ -177,10 +192,10 @@ export class Moves {
         const dz = a.z[i]! - b.z[j]!;
         const r = near + (longA ? a.cut[i]! : 0) + (longB ? b.cut[j]! : 0);
         if (dx * dx + dz * dz >= r * r) continue;
-        a0 = Math.min(a0, a.from + i * STEP_M);
-        a1 = Math.max(a1, a.from + i * STEP_M);
-        b0 = Math.min(b0, b.from + j * STEP_M);
-        b1 = Math.max(b1, b.from + j * STEP_M);
+        a0 = Math.min(a0, a.first + i * STEP_M);
+        a1 = Math.max(a1, a.first + i * STEP_M);
+        b0 = Math.min(b0, b.first + j * STEP_M);
+        b1 = Math.max(b1, b.first + j * STEP_M);
       }
     }
     const merge = a.chain.at(-1) === b.chain.at(-1) && a.outLane === b.outLane;

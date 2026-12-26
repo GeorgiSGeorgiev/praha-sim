@@ -53,6 +53,7 @@ export class Movements {
         if (m !== (l ^ 1)) on = on < 0 ? m : -2;
       }
       if (on < 0 || J.internal(l) || J.internal(on) || L.length[on]! >= STUB_M) continue;
+      if (L.round[on]! >= 0 || L.round[l]! >= 0) continue; // (each entry of a roundabout is on its own)
       if (J.isJunction[L.to[on]!] && this.waysFrom(on, on, 3) & ~ARROW_S) {
         this.gate[l] = on;
         this.passing[on] = 1;

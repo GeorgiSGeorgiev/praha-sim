@@ -35,7 +35,7 @@ const STOP_ROOM_M = 3;
 const SHARE_MAX = 0.6;
 const AROUND_M = 300;
 
-function cellKey(x: number, z: number): number {
+export function cellKey(x: number, z: number): number {
   return (Math.floor(x / CELL_M) + 32768) * 65536 + (Math.floor(z / CELL_M) + 32768);
 }
 
@@ -173,6 +173,9 @@ export function keepZebrasClear(net: NetworkData, L: Links, J: Junctions, sig: S
     const b = n.vertStart[e + 1]! - 1;
     if (Number.isFinite(n.vy[a]!)) continue; // on a deck or in an underpass
     crossedLinks(net, L, n.vx[a]!, n.vz[a]!, n.vx[b]!, n.vz[b]!, (l, s, sin) => {
+      // (in a roundabout, where nobody waits at a line: people are seen, and who holds back for one that comes in does
+      // so at the entry. Its line was 11 m before it, and no car in the ring could stop for it in time)
+      if (L.round[l]! >= 0) return;
       const light = sig.group[l]! < INSIDE;
       if (!light && (!J.isJunction[L.to[l]!] || J.internal(l))) return;
       const len = L.length[l]!;
@@ -186,9 +189,11 @@ export function keepZebrasClear(net: NetworkData, L: Links, J: Junctions, sig: S
 }
 
 let lastSin = 1;
+/** How squarely the last crossing found was (sine of the angle). */
+export const crossSin = (): number => lastSin;
 
 /** Fraction along p→q where it crosses a track segment of `list` at a real angle, or −1. */
-function crossing(
+export function crossing(
   d: TransitData,
   list: number[],
   px: number,

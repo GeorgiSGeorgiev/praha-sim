@@ -31,6 +31,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.owner = owner;
     if (!w.data.transit) return;
     w.trackAhead = this.trackAhead;
+    w.streetTransit = this.street;
     this.area = w.data.area ?? null;
     if (w.data.projectFlows)
       try {
@@ -309,6 +310,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     }
     this.activeN = n;
     this.sections = sections;
+    this.onStreets(w, d);
   }
 
   /** Trip `key`, `into` s after its start: claims, queueing, placing. Returns the sections drawn. */

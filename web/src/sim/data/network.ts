@@ -29,6 +29,8 @@ export const ACC_TRUCK6 = 1;
 export const ACC_TRUCK35_DAY = 2;
 export const ACC_NO_TRANSIT12 = 4;
 export const ACC_BUS_NO = 8;
+/** (No ban:) the edge belongs to a roundabout. */
+export const ACC_ROUND = 16;
 /** Not for bicycles (set by traffic/two-wheel.ts from the class and the mapped lanes, not in the file). */
 export const ACC_NO_BIKE = 128;
 

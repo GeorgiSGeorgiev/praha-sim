@@ -41,6 +41,7 @@ import { laneAgainst } from './lane-beside';
 import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
 import { Movements } from './movements';
+import { TrackCrossings } from './track-crossings';
 import { roomBesideTracks, roomBetweenHalves } from './track-room';
 import { besideTrack, keepTracksClear, keepZebrasClear, nearTrack, trackIndex } from './keep-clear';
 import { blinkers } from './blink';
@@ -212,6 +213,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.sctx = null;
     this.trail = new Trail(this.veh.cap);
     const [ow, V] = [this.otherWay, this.veh];
+    this.tracks = null;
     this.jams = new Jams(
       this.stepCtx(),
       this.path,
@@ -264,6 +266,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         const lines = trackIndex(d, true, w.data.area);
         this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, lines);
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
+        this.tracks = new TrackCrossings(net, L, this.junctions, this.path!, d, grid);
+        this.counters.trackCrossings = this.tracks.count;
         this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
         this.counters.offBusLine =
           this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, lines, x, z, r), BUS_CLEAR_M) ?? 0;

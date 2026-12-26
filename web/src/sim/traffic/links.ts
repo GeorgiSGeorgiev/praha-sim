@@ -1,6 +1,7 @@
 // Directed links built from network edges: edge e gives link 2e (from → to) and, unless it is
 // one-way, link 2e + 1 (to → from). Lanes are counted per link; lane 0 is the kerb lane (right-hand
 // traffic). A spatial grid of link bounding boxes finds the links under the LOD window.
+import { findRings, type Ring } from './roundabouts';
 import { edgeRemoved } from '../data/edit-network';
 import { EDGE_ONEWAY, type NetworkData } from '../data/network';
 
@@ -24,6 +25,9 @@ export interface Links {
   length: Float32Array;
   speed: Float32Array;
   cls: Uint8Array;
+  /** Per link: the roundabout it is part of (-1 none), and all of them (roundabouts.ts). */
+  round: Int16Array;
+  rings: Ring[];
   /** Right offset of lane 0's centre from the edge centreline (m), before adding lane × LANE_W. */
   offset0: Float32Array;
   /** Distance of each network vertex from its edge's first vertex (m). */
@@ -133,6 +137,19 @@ export function buildLinks(net: NetworkData): Links {
   const N = net.nodeX.length;
   const [outStart, outList] = csr(N, from, vid);
   const [inStart, inList] = csr(N, to, vid);
+  const { rings, round } = findRings(net, {
+    n,
+    valid,
+    from,
+    to,
+    length,
+    lanes,
+    speed,
+    inStart,
+    inList,
+    outStart,
+    outList,
+  });
 
   // grid over edge bounding boxes (both directions share an edge's cells)
   let minX = Infinity;
@@ -175,6 +192,8 @@ export function buildLinks(net: NetworkData): Links {
   for (let i = 0; i < cellLinks.length; i++) gridList.set(cellLinks[i]!, gridStart[i]!);
 
   return {
+    round,
+    rings,
     n,
     valid,
     lanes,

@@ -32,6 +32,8 @@ export function targetLane(
   const hi = L.lanes[n]! - 1;
   const lo = carLane0(net, L, n);
   if (hi <= lo) return Math.max(hi, lo);
+  // into a roundabout side by side, the outer lane into the outer one, and round it in the same lane
+  if (L.round[n]! >= 0) return Math.max(Math.min(hi - (L.lanes[l]! - 1 - lane), hi), lo);
   const t = mainRoad(L, l, n) ? TURN_STRAIGHT : J.turn(l, n);
   if (t === TURN_RIGHT) return hi;
   if (t !== TURN_STRAIGHT) return lo;
@@ -162,7 +164,8 @@ export function turnLane(
 ): number {
   const lo = carLane0(net, L, l);
   const hi = L.lanes[l]! - 1;
-  if (hi <= lo || mainRoad(L, l, n)) return Math.max(lane, lo);
+  if (hi <= lo || L.round[n]! >= 0 || mainRoad(L, l, n)) return Math.max(lane, lo);
+  if (L.round[l]! >= 0) return hi; // (out of a roundabout only from the outer lane)
   const t = turn;
   if (t === TURN_RIGHT) return hi;
   if (t === TURN_LEFT || t === TURN_BACK) return lo;

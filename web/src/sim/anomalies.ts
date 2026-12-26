@@ -17,6 +17,7 @@ import {
   WHY_CAR,
   WHY_CLOSED,
   WHY_CROSSER,
+  WHY_FULL,
   WHY_HOLD,
   WHY_JUNCTION,
   WHY_LEADER,
@@ -28,6 +29,7 @@ import {
   WHY_SIGNAL,
   WHY_TRANSIT,
   WHY_YIELD,
+  WHY_ZIP,
   WHY_AHEAD,
 } from './traffic/vehicles';
 import type { SimSystem, SimWorld } from './world';
@@ -303,6 +305,8 @@ export class AnomalySystem implements SimSystem {
       if (why === WHY_SIGNAL) return 1;
       if (
         why === WHY_YIELD ||
+        why === WHY_FULL ||
+        why === WHY_ZIP ||
         why === WHY_RIGHT ||
         why === WHY_JUNCTION ||
         why === WHY_BOX ||

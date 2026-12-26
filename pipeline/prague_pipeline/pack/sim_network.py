@@ -36,6 +36,7 @@ def _scene_lines(geoms: np.ndarray) -> list[np.ndarray]:
     return np.split(xz, np.cumsum(counts)[:-1])
 
 
+ROUND_BIT = 4  # of an edge's access bits: it belongs to a roundabout (junction=roundabout or circular)
 # node flags beside NODE_SIGNAL (1) and NODE_BOUNDARY (2): cars come and go there
 NODE_GARAGE = 4  # ... under the ground (pack/garages.py)
 NODE_DOOR = 8  # ... at a building
@@ -356,6 +357,8 @@ def build(
         edges["name"].to_numpy(dtype=object),
         edges.geometry.to_numpy(),
     )
+    ring = edges["roundabout"].to_numpy(dtype=bool)
+    access |= ring.astype(np.uint8) << ROUND_BIT
     turns = tuple(edges[c].to_numpy(dtype=np.uint16) for c in ("turn_fwd", "turn_bwd"))
     lit = nodes["signals"].to_numpy(dtype=bool)
     by_signals = signal_walls.near(node_xz, lit, walls or [])
@@ -393,6 +396,7 @@ def build(
             "total": int(narrow.sum()),
         },
         "truck_zone_edges": access_counts,
+        "roundabout_edges": int(ring.sum()),
         "turn_lane_edges": int(((turns[0] > 0) | (turns[1] > 0)).sum()),
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),

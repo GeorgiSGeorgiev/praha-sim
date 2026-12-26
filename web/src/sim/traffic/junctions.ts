@@ -70,6 +70,8 @@ export class Junctions {
     // its own, and the crossing got a second set of lights behind it, user 2026-12-22)
     for (let n = 0; n < N; n++)
       this.isJunction[n] = roadsAt(L, n) >= 3 && L.inStart[n + 1]! - L.inStart[n]! >= 2 ? 1 : 0;
+    const onRing = new Uint8Array(N);
+    for (let l = 0; l < L.n; l++) if (L.round[l]! >= 0) onRing[L.from[l]!] = onRing[L.to[l]!] = 1;
     // clusters: junction nodes joined by short links (union-find, path halving)
     const root = new Int32Array(N);
     for (let n = 0; n < N; n++) root[n] = n;
@@ -82,6 +84,8 @@ export class Junctions {
       if (!L.valid[e] || L.length[e]! >= CLUSTER_M) continue;
       const a = L.from[e]!;
       const b = L.to[e]!;
+      // (each entry of a roundabout is a junction of its own)
+      if (onRing[a] || onRing[b]) continue;
       if (this.isJunction[a] && this.isJunction[b]) root[find(a)] = find(b);
     }
     this.cluster = new Int32Array(N);

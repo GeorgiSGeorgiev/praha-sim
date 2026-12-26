@@ -35,6 +35,8 @@ export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, close
     let b = 0;
     const l = V.link[i]!;
     if ((closed && closed.turning(i)) || V.why[i] === WHY_CLOSED) b = FLAG_BLINK_L;
+    // in a roundabout: right before the way out, nothing on the way in or round
+    else if (L.round[l]! >= 0) b = V.next[i]! >= 0 && L.round[V.next[i]!]! < 0 ? FLAG_BLINK_R : 0;
     else if (V.prev[i]! >= 0 || J.internal(l)) b = was;
     else {
       const off = L.offset0[l]! + V.lane[i]! * LANE_W - V.lat[i]!;
@@ -42,7 +44,7 @@ export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, close
       else {
         const n = V.next[i]!;
         const toEnd = L.length[l]! - V.s[i]!;
-        if (n >= 0 && toEnd < BLINK_M) {
+        if (n >= 0 && toEnd < BLINK_M && L.round[n]! < 0) {
           // only at a junction (a node where the road merely bends is no turn: user 2026-12-21, cars
           // blinked on curves); a junction just past a short link ahead is signalled already now
           let a = l;

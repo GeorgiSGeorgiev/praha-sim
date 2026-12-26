@@ -121,7 +121,7 @@ describe('who goes first where there are no lights', () => {
   it('a lorry waits for a bigger gap than a car', () => {
     const gone = (kind: number): number => {
       const stream: Car[] = [0, 32, 74, 124, 184].map((d) => ({ from: W, to: E, d: 30 + d }));
-      return run(ranks(5), [{ from: S, to: N, d: 12, kind }, ...stream], 90).inAt[0]!;
+      return run(ranks(5), [{ from: S, to: N, d: 25, kind }, ...stream], 90).inAt[0]!;
     };
     expect(gone(KIND.car)).toBeLessThan(gone(KIND.truck18));
   });

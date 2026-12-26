@@ -33,6 +33,7 @@ import type { PedData } from '../data/peds';
 import { Movements } from './movements';
 import { Moves } from './moves';
 import { RightOfWay } from './right-of-way';
+import type { TrackCrossings } from './track-crossings';
 import { StandBack } from './stand-back';
 import { ParkedFlood } from './parked-flood';
 
@@ -115,6 +116,8 @@ export abstract class TrafficState {
     despawnOutside: 0,
     goneInView: 0,
     keepClear: 0,
+    /** Places where a street crosses tram rails away from its stop lines (track-crossings.ts). */
+    trackCrossings: 0,
     /** Steps not taken because they led into another vehicle (place.ts). */
     heldBack: 0,
     /** Links whose lanes lie over beside tram tracks (track-room.ts). */
@@ -135,6 +138,7 @@ export abstract class TrafficState {
   protected otherWay: OtherWay | null = null;
   /** Vehicles in each other's way get out of it (jams.ts), along where they came from (trail.ts). */
   jams: Jams | null = null;
+  tracks: TrackCrossings | null = null;
   protected trail = new Trail(0);
   protected inside = new Float32Array(0);
   protected readonly removeFn = (i: number, fade: boolean): void => {
@@ -237,9 +241,11 @@ export abstract class TrafficState {
         closed: this.closed!,
         entry: this.ectx(),
         jams: this.jams,
+        tracks: this.tracks,
         counters: this.counters,
         remove: this.removeW,
       };
+    this.sctx.tracks = this.tracks;
     this.sctx.entry = this.ectx();
     return this.sctx;
   }

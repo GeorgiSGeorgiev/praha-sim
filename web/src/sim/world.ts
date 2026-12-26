@@ -13,6 +13,7 @@ import type { Buildings } from './buildings';
 import type { CyclingData } from './data/cycling';
 import type { StreetLifeData } from './data/street-life';
 import type { Signals } from './traffic/signals';
+import type { StreetTransit } from './transit/street';
 import { SimWeather } from './weather-effects';
 import type { SimBudget, SimDataUrls, MainToSim } from './protocol';
 
@@ -54,6 +55,8 @@ export interface SimWorld {
    * (x, y, z, heading); false when it is none or its line ends (set by transit: jams get out of its way).
    */
   trackAhead: ((slot: number, d: number, out: Float64Array) => boolean) | null;
+  /** The trams and buses on the streets (filled by transit; traffic gives way to them at junctions). */
+  streetTransit: StreetTransit | null;
   /** Where bicycles ride and stand, once loaded (traffic loads it, people on bicycles read it). */
   cycling: CyclingData | null;
   /** Buskers, late drinkers and people without a home, once loaded (peds/street-life.ts). */
@@ -106,6 +109,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     nearestRoad: null,
     laneAgainst: null,
     trackAhead: null,
+    streetTransit: null,
     cycling: null,
     streetLife: null,
     netRev: 0,

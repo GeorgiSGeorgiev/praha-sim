@@ -2,7 +2,7 @@
 
 The zones are proxies (cadastral areas cut at named boundary streets, `estimate: true` in
 truck_rules.yaml), so the checks are about shape, not exact streets:
-- the bits are only the known ones;
+- the bits are only the known ones (and the roundabout bit beside them);
 - the 3.5 t historic centre lies inside the 6 t wider centre (TSK's two zones nest);
 - the 3.5 t zone is around Old Town (the scene origin), the 6 t zone wider, and neither covers
   the whole pilot (the routes around the centre stay open).
@@ -16,6 +16,7 @@ from helpers import area_params
 
 from prague_pipeline.areas import DATA_BUILD
 from prague_pipeline.pack.binfmt import decode_container
+from prague_pipeline.pack.sim_network import ROUND_BIT
 from prague_pipeline.pack.truck_zones import ACC_BUS_NO, ACC_NO_TRANSIT12, ACC_TRUCK6, ACC_TRUCK35_DAY
 
 pytestmark = pytest.mark.data
@@ -37,7 +38,7 @@ def _network(area: str):
 @params
 def test_truck_zone_bits_nest_and_sit_round_the_centre(area):
     acc, mid = _network(area)
-    known = ACC_TRUCK6 | ACC_TRUCK35_DAY | ACC_NO_TRANSIT12 | ACC_BUS_NO
+    known = ACC_TRUCK6 | ACC_TRUCK35_DAY | ACC_NO_TRANSIT12 | ACC_BUS_NO | (1 << ROUND_BIT)
     assert not (acc & np.uint8(0xFF & ~known)).any()
     t6 = (acc & ACC_TRUCK6) > 0
     t35 = (acc & ACC_TRUCK35_DAY) > 0

@@ -5,6 +5,8 @@ import type { SimWorld } from '../world';
 import { ShapeCursor } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { TrackClaims } from './claims';
+import { StreetTransit } from './street';
+import { FLAG_UNDERGROUND } from '../protocol';
 import { TrackRights } from './track-rights';
 import { MODE } from '../data/transit';
 import { LEVEL_GROUND, LEVEL_RAIL, LEVEL_UNDER } from '../agents';
@@ -36,6 +38,8 @@ export const RAIL_SAMPLES_PER_TICK = 10000;
  * long: at Malostranská eight trams in two queues held each other for minutes (user 2026-12-17).
  */
 export const RING_TICKS = 30;
+/** Held for no longer than this (ticks), a tram counts as about to go. */
+const SOON_TICKS = 30;
 /** A tram enters a signalled junction only with this much free track past its stop line plus its length (m; the box, an estimate). */
 export const BOX_M = 18;
 export const RING_MAX = 32;
@@ -84,6 +88,7 @@ export abstract class TransitState {
   /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
   protected readonly cur = new ShapeCursor();
   protected readonly claims = new TrackClaims();
+  protected readonly street = new StreetTransit();
   /** Which tram may use which piece of track (track-rights.ts). */
   protected rights: TrackRights | null = null;
   /** Trains claim apart from the trams and buses on the streets over them. */
@@ -148,6 +153,27 @@ export abstract class TransitState {
     if (k < 0) return -1;
     for (let j = 0; j < MAX_SECTIONS; j++) if (this.slots[k * MAX_SECTIONS + j] === slot) return k;
     return -1;
+  }
+
+  /** Notes the trams and buses on the streets for the traffic (street.ts). */
+  protected onStreets(w: SimWorld, d: TransitData): void {
+    const T = this.street;
+    T.n = 0;
+    for (let i = 0; i < this.activeN; i++) {
+      const key = this.active[i]!;
+      const s0 = this.slots[key * MAX_SECTIONS]!;
+      const mode = d.routeMode[d.tripRoute[key >> 1]!]!;
+      if (s0 < 0 || !this.hasDrawn[key] || mode === MODE.rail || mode === MODE.metro) continue;
+      if (w.agents.flags[s0]! & FLAG_UNDERGROUND) continue;
+      let len = -1;
+      for (let k = 0; k < MAX_SECTIONS; k++) {
+        const sl = this.slots[key * MAX_SECTIONS + k]!;
+        if (sl >= 0) len += 2 * w.obstacles.half[sl]! + 1;
+      }
+      // (behind its timetable, and held neither by a red light nor for long: it sets off any moment)
+      const goes = this.lag[key]! > 0.5 && this.heldBy[key] !== -2 && this.heldT[key]! < SOON_TICKS;
+      T.add(s0, len, goes, this.heldBy[key]!);
+    }
   }
 
   /** World.trackAhead. */

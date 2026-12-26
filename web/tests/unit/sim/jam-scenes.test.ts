@@ -28,8 +28,8 @@ function through(o: CrowdSpec): void {
 describe('A: lorries and cars stand in a circle in the middle of a wide junction', () => {
   // two lorries that turned in across each other and two cars from the east, with others behind them
   it.fails('the exits were full, then open again', () => through({ seed: 4, each: 4, shut: 25 }), LONG);
-  it.fails('another one of them', () => through({ seed: 2, each: 4, shut: 25 }), LONG);
-  it.fails('with people about', () => through({ seed: 49, each: 3, shut: 20, people: 14 }), LONG);
+  it('another one of them', () => through({ seed: 2, each: 4, shut: 25 }), LONG);
+  it('with people about', () => through({ seed: 49, each: 3, shut: 20, people: 14 }), LONG);
 });
 
 describe('B: a car and the people at the crossing it stands on wait for each other', () => {

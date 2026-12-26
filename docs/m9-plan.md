@@ -7,7 +7,7 @@ Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason a
 
 | Round | What | Session |
 |---|---|---|
-| **1** | Traffic (9 steps), then life in the streets, labels, vehicle profiles, stops and stations, then follow camera, flyovers, more cars and trams (parts 8 to 11) | the first one |
+| **1** | Traffic (9 steps), then life in the streets, labels, vehicle profiles, stops and stations, then follow camera, flyovers, more cars and trams, people, new events (parts 8 to 14) | the first one |
 | **2, 3, …** | One ring of neighbouring districts per round | one each |
 | **last** | Live data, sharing a view by link, tiers, texts and credits, efficiency report, release | one |
 
@@ -112,56 +112,71 @@ had stood for 15 s and drove off whatever came, and after 20 s a car ignored who
 - *Tests:* `right-of-way.test.ts` (six scenes, among them two opposite left turns and cars and a lorry from all four sides).
 - *Numbers,* eight places, 380 s each, before and now: longest circle of waiting 318 s and 58 s; circles still closed at the end 3 and 1; step time 0.2 to 0.5 ms lower.
 
-### - [ ] Step 4b: Roundabouts (user, 2026-12-26; the text is the specification)
+### - [x] Step 4b: Roundabouts (user, 2026-12-26; the text is the specification)
 Implement proper roundabout logic, following Czech rules. First check how roundabouts currently work in the simulation, find all of them on the map, and tell the user briefly what is missing.
 Example that is far too slow today: (-24, -271), 50.089936, 14.420865: vehicles wait too long until they enter. The zebras work as usual there, vehicles give way to people.
 
 **1. Basic rules**
-- [ ] Traffic goes one way only, counter-clockwise. Vehicles enter by turning right.
-- [ ] Vehicles inside have priority. Entering vehicles give way (assume a yield sign at every entry).
-- [ ] Vehicles signal right before leaving, but not when entering.
-- [ ] On roundabouts with several lanes, vehicles choose a lane that suits their exit, move to the outer lane in time, and never cut across another vehicle. If they can't reach their exit
+- [x] Traffic goes one way only, counter-clockwise. Vehicles enter by turning right.
+- [x] Vehicles inside have priority. Entering vehicles give way (assume a yield sign at every entry).
+- [x] Vehicles signal right before leaving, but not when entering.
+- [x] On roundabouts with several lanes, vehicles choose a lane that suits their exit, move to the outer lane in time, and never cut across another vehicle. If they can't reach their exit
   safely, they go around once more.
-- [ ] Long vehicles need more space. Check the whole area their body sweeps.
-- [ ] Drivers give way to pedestrians on zebras at the entries and exits.
+- [x] Long vehicles need more space. Check the whole area their body sweeps.
+- [x] Drivers give way to pedestrians on zebras at the entries and exits.
 
 **2. Entering in normal and heavy traffic**
-- [ ] If the way is clear, drivers slow down and enter without stopping.
-- [ ] In heavy traffic, they enter at the first gap that fits their vehicle and leaves a safe distance to the next vehicle approaching the entry point.
-- [ ] Judge the gap by time, using that vehicle's speed and the entering vehicle's length and acceleration. A truck needs a bigger gap than a car.
-- [ ] Vehicles inside should not have to brake hard because someone entered.
-- [ ] Ignore vehicles that will leave before reaching the entry point, once this is clear from their signal and movement.
-- [ ] Drivers differ slightly: some accept smaller gaps, but always safe ones.
+- [x] If the way is clear, drivers slow down and enter without stopping.
+- [x] In heavy traffic, they enter at the first gap that fits their vehicle and leaves a safe distance to the next vehicle approaching the entry point.
+- [x] Judge the gap by time, using that vehicle's speed and the entering vehicle's length and acceleration. A truck needs a bigger gap than a car.
+- [x] Vehicles inside should not have to brake hard because someone entered.
+- [x] Ignore vehicles that will leave before reaching the entry point, once this is clear from their signal and movement.
+- [x] Drivers differ slightly: some accept smaller gaps, but always safe ones.
 
 **3. Jammed roundabout: zip rule**
-- [ ] If traffic inside is moving slowly or in stop-and-go, and vehicles at an entry have no usable gap for a while, use the zip rule (zipper merge): a vehicle inside leaves a gap, one
+- [x] If traffic inside is moving slowly or in stop-and-go, and vehicles at an entry have no usable gap for a while, use the zip rule (zipper merge): a vehicle inside leaves a gap, one
   vehicle enters, then the next one inside goes.
-- [ ] Return to normal priority when the jam clears.
-- [ ] The zip rule must not fill the roundabout until it locks. A vehicle enters only if there is room for its full length. If traffic inside is not moving at all, nobody enters until
+- [x] Return to normal priority when the jam clears.
+- [x] The zip rule must not fill the roundabout until it locks. A vehicle enters only if there is room for its full length. If traffic inside is not moving at all, nobody enters until
   vehicles inside can leave.
-- [ ] Vehicles inside don't block exits. If one exit is jammed, vehicles going to other exits should still get past where there is room.
+- [x] Vehicles inside don't block exits. If one exit is jammed, vehicles going to other exits should still get past where there is room.
 
 **4. Trams crossing a roundabout**
-- [ ] Trams have priority over all cars, both inside and entering (assume "give way to trams" signs). Where there are traffic lights, everyone follows them, including trams.
-- [ ] Cars stop before the tracks, early enough to brake smoothly.
-- [ ] A car never stops on the tracks. It crosses only if there is room for its full length on the other side. This also applies in a jam and to the zip rule.
-- [ ] Cars wait until the whole tram has passed, and check for a second tram, also from the opposite direction.
-- [ ] A tram still brakes if something is on its tracks, and never drives through it.
+- [x] Trams have priority over all cars, both inside and entering (assume "give way to trams" signs). Where there are traffic lights, everyone follows them, including trams.
+- [x] Cars stop before the tracks, early enough to brake smoothly.
+- [x] A car never stops on the tracks. It crosses only if there is room for its full length on the other side. This also applies in a jam and to the zip rule.
+- [x] Cars wait until the whole tram has passed, and check for a second tram, also from the opposite direction.
+- [x] A tram still brakes if something is on its tracks, and never drives through it.
 
 **5. Fit with the existing logic**
-- [ ] Use the existing collision checking, deadlock detection and debug view. Show for each waiting vehicle whether it waits for a gap, a tram, a pedestrian, a zip turn or a full roundabout.
-- [ ] A roundabout where everyone waits in a circle is a deadlock and must be detected and resolved.
-- [ ] Don't change how normal junctions behave.
+- [x] Use the existing collision checking, deadlock detection and debug view. Show for each waiting vehicle whether it waits for a gap, a tram, a pedestrian, a zip turn or a full roundabout.
+- [x] A roundabout where everyone waits in a circle is a deadlock and must be detected and resolved.
+- [x] Don't change how normal junctions behave.
 
 **Done when** these repeatable test scenes work:
-- [ ] light traffic: vehicles enter without unnecessary stops
-- [ ] heavy traffic: vehicles use safe gaps
-- [ ] a jammed roundabout: every entry keeps moving in turns
-- [ ] one blocked exit: the roundabout does not lock up
-- [ ] trams from both directions during heavy traffic and during a jam
-- [ ] a truck or bus entering and leaving
-- [ ] Long automated tests with heavy traffic and different random seeds: no collisions, no wrong-way driving, no cars stopped on tram tracks, no permanent deadlocks, and no entry that waits
+- [x] light traffic: vehicles enter without unnecessary stops
+- [x] heavy traffic: vehicles use safe gaps
+- [x] a jammed roundabout: every entry keeps moving in turns
+- [x] one blocked exit: the roundabout does not lock up
+- [x] trams from both directions during heavy traffic and during a jam
+- [x] a truck or bus entering and leaving
+- [x] Long automated tests with heavy traffic and different random seeds: no collisions, no wrong-way driving, no cars stopped on tram tracks, no permanent deadlocks, and no entry that waits
   forever while others move. Report the longest and average waiting time per entry. Also check that normal junctions did not get worse.
+
+**Done.** What was missing: roundabouts were unknown to the simulation. Each entry was judged like a side street, cars inside did not have priority everywhere, nobody looked whether the ring
+had room, buses and trams going round were not seen, and at the example the stop lines lay where the ring's own traffic sweeps.
+- *Found:* the map data now marks them (`ACC_ROUND`); 13 in the built area. Twelve are whole; the one at (-3602, 3401) is cut open by the edge of the area and is driven as ordinary streets.
+- *New:* `traffic/roundabouts.ts` (rings, speed, room, zip rule), `traffic/transit-way.ts` (a car reckons with every tram and bus on its line, whole length, second one too),
+  `traffic/track-crossings.ts` (nobody stops on rails that cross a ring or a street: 86 places), `traffic/grants.ts`. The debug view names a full roundabout and a zip turn.
+- *Tests:* `roundabouts.test.ts`: light, heavy (3 seeds), lorries, blocked exit, tiny, two lanes, trams both ways in light, heavy and jammed traffic. Bodies never touch, nobody drives the wrong
+  way, trams never have to wait, nobody stands on the rails.
+- *Waiting at the real ones* (heavy traffic, 180 s, two seeds; mean / longest per entry in s): (-1844, -1445) 1.5 to 9 / 39, and the entry beside the main stream 21 and 72 / 105; (3639, 13) 0 to 9 / 18;
+  (-3473, 3184) 1 to 8 / 20; (790, -3175) 1 / 7; (45, 498) 0 / 2; (2466, -1988) 0 to 6 / 18; (1222, 1677) 0 to 6 / 17.
+- *The example* (six seeds, 300 s): longest wait 20 to 66 s before, 17 to 52 s now; 43 to 56 vehicles through before, 46 to 56 now. The mean stayed at about 12 s: people on the zebras in and at the
+  ring hold it up for most of that time (steps 5 and 6).
+- *Normal junctions,* eight places, 300 s: circles of waiting 47 and now 34, the longest 114 s and 29 s, open at the end 1 and 0; step time unchanged.
+- *Left:* in a ring of 13 m radius full of cars, with a tram every 30 s, the M8 jam code backs a car up onto the rails (scene kept, step 8; no such place in the area). Timetabled buses do not give
+  way when they enter a ring, cars wait for them: they run on their timetable line.
 
 The earlier rules still apply: physically plausible movement, no teleporting, no reducing traffic, no disabling collision checks, frame rate about the same. What cannot be solved is told.
 
@@ -186,6 +201,7 @@ In a traffic jam, people wait for a long time even when their light is green. Fi
   move is valid. A queue whose front is deadlocked is not.
 
 ### - [ ] Step 8: Resolve deadlocks
+- (from step 4b) No plan may end with a vehicle standing on rails: `roundabouts.test.ts`, the small ring with trams.
 - Handle the whole blocked group together, not each vehicle or pair separately. Hold new traffic outside the junction while this happens.
 - Choose one vehicle whose move frees the others most easily, usually one at the edge with free space behind it. The others hold still and leave it room.
 - Plan a complete, collision-free path for it, forward and reverse, including multi-point turns. Then move the next one, until the junction is clear.
@@ -254,7 +270,7 @@ beyond that; no tracked file is named after it. The project **folder on the PC**
 - Look into `inbox/sounds/` at the start of every round (`docs/photos-and-sounds.md` tells the user how).
 - Sweeper brushes and tram wheels in tight curves get a sound of their own.
 
-## Parts 8 to 11: added by the user on 2026-12-26
+## Parts 8 to 14: added by the user on 2026-12-26
 Built after parts 1 to 7, in this order (following needs the profiles of part 3; new vehicles need the shape check of part 1, step 2). Each its own push.
 
 ## - [ ] Part 8: follow people, vehicles and animals (user)
@@ -299,6 +315,33 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
 - [ ] **Skin colour** varies. For tourists loosely by country (each country has a range, not one tone). For residents drawn from the mix of the whole city and only loosely tied to the name: a Czech
   name with darker skin and a foreign name with any skin both occur. No published statistic counts skin colour in Czechia, so the shares are an estimate and are noted as one in the data file.
 - [ ] No job, behaviour, wealth or mood hangs on origin, name or skin colour. No stereotypes in clothes or texts. The same person stays the same when clicked again.
+
+## - [ ] Part 13: new events for the "Disasters" buttons (user, 2026-12-26, received while step 4b ran)
+**A. Protests in many places**
+- [ ] Every click on the protest button starts **another** protest somewhere else (today: always the same square). Several can run at once.
+- [ ] Places from real protests, researched with sources (`curate-facts`): among them Malostranské náměstí in front of the Charles University building (seen by the user; the government quarter is
+  near, but the square is tight), Václavské and Staroměstské náměstí, Letná, Národní, Palackého náměstí, the government office, Hradčanské náměstí. Each with its free area.
+- [ ] The crowd and the scene (stage, banners, police, closed streets) are scaled to the free area: few hundred on Malá Strana, a full Wenceslas Square. People never stand in walls, tracks or cars.
+- [ ] **Marches:** people walk along closed streets, with a marked beginning and end, on a route that never crosses or touches itself. Trams and cars are diverted, and streets open again behind the march.
+
+**B. A film shoot: secret agent chase**
+- [ ] A given area is closed: camera cars, vans with equipment, camera people, producers, make-up stands, lights, barriers, onlookers behind them.
+- [ ] Then the chase, over several streets and long enough to watch (about 60 to 90 s, not instant): the agent's exotic car fires rockets backwards, lays a smoke screen and uses other gadgets; black
+  cars follow, crash and explode. The cars drift round tight corners, miss the parked cars and slalom between a few moving film "traffic" cars.
+- [ ] All on set: no passer-by is hurt, wrecks are cleared, the streets open again. Physically plausible, no jumps, no bodies in each other except in the staged crashes. The follow camera of part 8
+  works on both cars.
+- [ ] No film name, character name, music or brand (hard rule 5): "Film shoot: agent chase".
+
+## - [ ] Part 14: new events in the calendar (user, 2026-12-26)
+Only events that really recur and suit Prague. Dates, routes and sources through `curate-facts`; what is made up for the game says so.
+- [ ] **4 May, science-fiction parade** through the centre: people dressed as white-armoured troopers, droids, dark and light knights with glowing swords. Costumes are our own simple shapes and the
+  name is neutral ("May the Fourth parade"), no logos and no film title.
+- [ ] **LGBTQ+ parade** (Prague Pride; as a rule on a Saturday in August; date rule and route to be verified): floats, flags, music, a full and cheerful crowd.
+- [ ] **Mikuláš:** Mikuláš, devils and angels in groups in the squares, children with small bags. The custom is on the evening of **5 December**, the eve of St Nicholas' day (the user said the 6th).
+- [ ] **More, if the research confirms that they recur** (candidates): Three Kings' procession (January), Masopust carnival (February or March), witch burning (30 April), Navalis with boats on the Vltava
+  (15 May), student Májáles (May), Zažít město jinak (September), light festival (October), St Martin's wine (11 November), 17 November on Národní, Christmas markets and tree, New Year.
+- [ ] Nothing twice: what the calendar already has (marathon, half marathon, seasonal markets) is only completed.
+- [ ] **A list of all new events for the user** (`docs/events-list.md`): name, date rule, place or route, what one sees, source, how to start it at once.
 
 ## Round 1 closes
 Report `docs/M9_ROUND1_REPORT.md`: causes, numbers, places to look at, a table of what was not solved. Open points go to `docs/m9-todo.md`.

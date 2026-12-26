@@ -235,6 +235,7 @@ def run(ctx: Context) -> StageReport:
         "name",
         "ref",
         "oneway",
+        "roundabout",
         "length_m",
         "speed_mps",
         "speed_source",

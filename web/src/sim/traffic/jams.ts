@@ -35,6 +35,8 @@ const QUEUE_NEAR_M = 25;
 /** What was given up lately costs this much more (m), for this long (s); the one that gave way does so again. */
 const FAILED_COST = 14;
 const MEMORY_S = 45;
+/** A junction further off than this (m) stays open while a jam in the street is cleared. */
+const SHUT_M = 25;
 const AGAIN_COST = 6;
 
 interface Jam {
@@ -176,7 +178,8 @@ export class Jams {
     for (let k = this.jams.length - 1; k >= 0; k--) {
       const j = this.jams[k]!;
       j.t += dt;
-      this.shutT[j.node0] = this.shutT[j.node1] = w.tick;
+      if (j.node0 >= 0) this.shutT[j.node0] = w.tick;
+      if (j.node1 >= 0) this.shutT[j.node1] = w.tick;
       if (this.step(w, j)) this.jams.splice(k, 1);
     }
     if (w.tick % EVERY !== 0) return;
@@ -229,7 +232,10 @@ export class Jams {
     const l = V.link[y]!;
     const s = Math.max(slot, 0) * 4;
     // the junction it stands in or before
-    const node = V.s[y]! - V.len[y]! < L.length[l]! / 2 && V.prev[y]! >= 0 ? L.from[l]! : L.to[l]!;
+    // (-1: out in the street, no junction is concerned)
+    const rear = V.s[y]! - V.len[y]!;
+    const on = L.length[l]! - V.s[y]!;
+    const node = Math.min(rear, on) > SHUT_M ? -1 : rear < on && V.prev[y]! >= 0 ? L.from[l]! : L.to[l]!;
     const x = slot >= 0 ? this.rings.bySlot[slot]! : -1;
     const lx = x >= 0 ? V.link[x]! : l;
     this.jams.push({
@@ -248,7 +254,7 @@ export class Jams {
       count: 1,
       t: 0,
       node0: node,
-      node1: x >= 0 && V.s[x]! > L.length[lx]! / 2 ? L.to[lx]! : node,
+      node1: x >= 0 && L.length[lx]! - V.s[x]! < SHUT_M ? L.to[lx]! : node,
     });
     return true;
   }

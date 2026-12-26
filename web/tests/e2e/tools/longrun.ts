@@ -3,11 +3,13 @@
 // takes the drawn models, not the driving code's shapes). One JSON row per place.
 //   npx vite build -c tests/e2e/tools/node.config.ts --ssr tests/e2e/tools/longrun.ts --outDir <dir> --emptyOutDir
 //   node <dir>/longrun.js [places "x,z;x,z"] [ticks=6000] [part=0/1] [base=http://localhost:4173/]
-// Env: WHO=id (follow one vehicle; -link: whoever is on that link), SEED=1, DENS=2 (traffic over the measured one), H=17 (hour), SPEED=1, ROWS=6 examples, PEDS=1500, VEH=2500.
+// Env: WHO=id (follow one vehicle; -link: whoever is on that link), CHAIN=link (whom its first vehicle waits for),
+// SEED=1, DENS=2 (traffic over the measured one), H=17 (hour), SPEED=1, ROWS=6 examples, PEDS=1500, VEH=2500.
 import { SimCore } from '../../../src/sim/core';
 import { createSystems } from '../../../src/sim/registry';
 import { PROTOCOL_VERSION } from '../../../src/sim/protocol';
 import { CityWatch } from '../../lib/citywatch';
+import { RingWatch } from '../../lib/ringwatch';
 
 /* The tool reads private state of the systems on purpose. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -41,6 +43,39 @@ function follow(core: SimCore, tr: any, tick: number): void {
     if (row !== last) console.error(`t${tick / 10} v${V.v[i].toFixed(1)} ${row}`);
     last = row;
   }
+}
+/** CHAIN=link: every few seconds whom the first vehicle on that link waits for, whom that one waits for, and so on. */
+const CHAIN = env('CHAIN', 0);
+function chain(core: SimCore, tr: any, tick: number): void {
+  const A: any = core.world!.agents;
+  const [V, L] = [tr.veh, tr.links];
+  let i = -1;
+  for (let j = 0; j < V.n; j++) if (V.alive[j] && V.link[j] === CHAIN && (i < 0 || V.s[j] > V.s[i])) i = j;
+  if (i < 0 || V.stopT[i] < 3) return;
+  const seen = new Set<number>();
+  const row: string[] = [];
+  while (i >= 0 && !seen.has(i)) {
+    seen.add(i);
+    const s = V.slot[i];
+    row.push(
+      `#${A.id[s]} k${A.kind[s]} l${V.link[i]} ${V.s[i].toFixed(1)}/${L.length[V.link[i]].toFixed(1)} (${A.pos[s * 4].toFixed(1)},${A.pos[s * 4 + 2].toFixed(1)}) v${V.v[i].toFixed(1)} n${V.next[i]} man${V.man[i]} wt${V.wait[i].toFixed(0)} st${V.stopT[i].toFixed(0)} why${V.why[i]}`,
+    );
+    let by = V.whySlot[i];
+    i = -1;
+    // on through trams and buses too (what holds them: transit/state.ts)
+    for (let n = 0; by >= 0 && i < 0 && n < 6; n++) {
+      for (let j = 0; j < V.n; j++) if (V.alive[j] && V.slot[j] === by) i = j;
+      if (i >= 0) break;
+      const T = (core as any).systems.find((x: any) => x.name === 'transit');
+      const k = T.sectionKey(by);
+      const on = k >= 0 ? ` hold${T.holdWhy[k]} for${T.heldT[k]} lag${T.lag[k].toFixed(0)}` : '';
+      row.push(
+        `#${A.id[by]} k${A.kind[by]} (${A.pos[by * 4].toFixed(1)},${A.pos[by * 4 + 2].toFixed(1)}) h${(A.pos[by * 4 + 3] * 57.3).toFixed(0)}${on}`,
+      );
+      by = k >= 0 ? T.heldBy[k] : A.waitFor[by];
+    }
+  }
+  console.error(`t${tick / 10} ${row.join(' <- ')}`);
 }
 /** The longest any tram or bus was held in one go (ticks), and where. */
 let longHeld: { t: number; at: string } = { t: 0, at: '' };
@@ -100,15 +135,21 @@ for (let pi = part; pi < all.length; pi += parts) {
   const DENS = env('DENS', 2);
   D.density = (l: number, hour: number) => dens(l, hour) * DENS;
   let watch: CityWatch | null = null;
+  let rings: RingWatch | null = null;
   let ms = 0;
   for (let tick = 0; tick < TICKS; tick++) {
     const t0 = performance.now();
     const m = core.step(100, () => performance.now());
     if (tick >= WARM) ms += performance.now() - t0;
     if (m?.t === 'snap') await core.handle({ t: 'recycle', buf: m.buf });
-    if (tick === WARM) watch = new CityWatch(core, [x - h, z - h, x + h, z + h]);
+    if (tick === WARM) {
+      watch = new CityWatch(core, [x - h, z - h, x + h, z + h]);
+      rings = new RingWatch(core, [x - h, z - h, x + h, z + h]);
+    }
     watch?.tick();
+    rings?.tick();
     if (WHO && tick % 5 === 0) follow(core, tr, tick);
+    if (CHAIN && tick % env('EVERY', 40) === 0) chain(core, tr, tick);
     if (tick % 10 === 0) held(core);
   }
   const st = tr.stats();
@@ -125,6 +166,8 @@ for (let pi = part; pi < all.length; pi += parts) {
       tickMs: +(ms / (TICKS - WARM)).toFixed(2),
       veh: st.vehicles,
       ...watch!.report(env('ROWS', 6)),
+      roundabouts: rings!.report(),
+      ringStood: rings!.inside,
       transit: {
         drawn: lags.length,
         held: `${longHeld.t / 10} s at ${longHeld.at}`,

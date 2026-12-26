@@ -17,13 +17,18 @@ import { NEXT_BACK_M, type ClosedLinks } from './closed';
 import type { Movements } from './movements';
 import { overallTurn } from './entry';
 import { ESCAPE_V } from './escape';
+import { long } from './moves';
 import type { Parking } from './parking';
+import type { TrackCrossings } from './track-crossings';
 import type { RightOfWay } from './right-of-way';
+import { easeInto } from './roundabouts';
 import type { Signals } from './signals';
 import {
   WHY_FREE,
   type Vehicles,
   WHY_LEADER,
+  WHY_BOX,
+  WHY_TRANSIT,
   WHY_PARK,
   WHY_HOLD,
   WHY_CLOSED,
@@ -34,12 +39,18 @@ import { carLane0, type TrafficWindow } from './window';
 import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V, flushed } from './corridor';
 import { passes, TOP_SPEED } from './two-wheel';
 
+/** Braking (m/s²) for one that comes in close ahead in a roundabout, on top of what the speeds ask for. */
+const EASY_B = 1.5;
+/** The first car before its line is looked for this near the junction (m). */
+const FIRST_AT_LINE_M = 40;
 /** A blue-light vehicle drives up to this factor over the limit, and at most BLUE_MAX_V (m/s; rules). */
 const BLUE_V0F = 1.3;
 const BLUE_MAX_V = 22.2;
 
 /** Vehicles change to their turn lane only farther than this from the junction (m). */
 const LANE_CHANGE_MIN_M = 15;
+/** ... in a roundabout up to this long before its curve out begins (m): its links are short. */
+const LANE_CHANGE_RING_M = 4;
 /** ... and only once its rear is this far past the link's start (m) … */
 const LANE_CHANGE_AFTER_M = 4;
 /** ... and only while moving at least this fast (m/s): a lane change needs room to steer across. */
@@ -90,6 +101,7 @@ export interface StepCtx {
   closed: ClosedLinks;
   entry: EntryCtx;
   jams: Jams | null;
+  tracks: TrackCrossings | null;
   counters: { despawnSink: number; courtesy: number };
   remove(w: SimWorld, i: number, fade: boolean): void;
 }
@@ -150,14 +162,14 @@ export class Stepper {
       // (never while still leaving the junction: one that just turned in from the other lane is not in
       // the lane order until the next tick, and the room check missed it)
       if (
-        toEnd > LANE_CHANGE_MIN_M &&
+        toEnd > (L.round[l]! >= 0 ? c.row.moves.turnIn(l) + LANE_CHANGE_RING_M : LANE_CHANGE_MIN_M) &&
         V.s[i]! > V.len[i]! + LANE_CHANGE_AFTER_M &&
         V.park[i]! < 0 &&
         v > LANE_CHANGE_MIN_V
       ) {
         if (V.next[i]! >= 0) {
           if (c.L.lanes[l]! > 1) toTurnLane(c, i, l, V.next[i]!, overallTurn(c.entry, w, i, l));
-        } else if (((i + w.tick) & 7) === 0 && !isSlowKind(V.kind[i]!))
+        } else if (((i + w.tick) & 7) === 0 && !isSlowKind(V.kind[i]!) && L.round[l]! < 0)
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);
       }
       // standing behind a held vehicle (a crash, a stopped lorry) in its lane: step round it into the
@@ -189,6 +201,20 @@ export class Stepper {
         vl = V.v[j]!;
         why = WHY_LEADER;
         ws = V.slot[j]!;
+        // the one ahead is past the line where they wait, still on this link: this one is first at it, and asks for its
+        // way like a leader. (It asked only once that one had left the link, by then past the line itself.)
+        const line = toEnd < FIRST_AT_LINE_M && c.J.entry(l) ? c.row.lineOf(l, long(V, i)) : 0;
+        if (line > 0 && toEnd > line && len - V.s[j]! < line && !V.over[i]) {
+          leaderControl(c, w, this, i, l, v, toEnd, dt, this.lead);
+          if (this.lead.removed) continue;
+          leadToStop = this.lead.toStop;
+          if (this.lead.gap < gap) {
+            gap = this.lead.gap;
+            vl = this.lead.vl;
+            why = this.lead.why;
+            ws = this.lead.ws;
+          }
+        }
       } else {
         leaderControl(c, w, this, i, l, v, toEnd, dt, this.lead);
         if (this.lead.removed) continue;
@@ -261,6 +287,17 @@ export class Stepper {
         why = WHY_CLOSED;
         ws = -1;
       }
+      // short of tram rails that cross the street here
+      if (c.tracks && c.tracks.has[l] && !V.blue[i] && !V.over[i]) {
+        const T = c.tracks;
+        const at = T.stopAt(w, c, i, l, r1 < laneEnd ? o[r1]! : -1);
+        if (at - V.s[i]! < gap) {
+          gap = Math.max(at - V.s[i]!, 0);
+          vl = 0;
+          why = T.tram ? WHY_TRANSIT : WHY_BOX;
+          ws = T.by;
+        }
+      }
       V.why[i] = why;
       V.whySlot[i] = ws;
       let v0 = Math.min(L.speed[l]!, TOP_SPEED[V.kind[i]!]!) * V.v0f[i]! * IDM.speed;
@@ -274,7 +311,12 @@ export class Stepper {
         !(c.J.internal(l) || toEnd <= c.J.stopBack[l]! || (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8))
       )
         v0 = Math.min(v0, Math.max(Math.abs(V.shift[i]!) > 1.1 ? ASIDE_SINGLE_V : ASIDE_MULTI_V, v - 1.5));
-      const acc = idmAccel(v, v0, gap, vl);
+      // (slower towards a roundabout: its curve is tight)
+      if (nx >= 0 && L.round[nx]! >= 0 && !V.blue[i]) v0 = Math.min(v0, easeInto(L, nx, toEnd));
+      let acc = idmAccel(v, v0, gap, vl);
+      // (in a roundabout: one that comes in close ahead at much the same speed is let get away, not braked for hard)
+      if (acc < -EASY_B && (L.round[l]! >= 0 || (nx >= 0 && L.round[nx]! >= 0)))
+        acc = Math.max(acc, -EASY_B - Math.max(v - vl, 0) ** 2 / (2 * Math.max(gap - 1, 0.2)));
       integrateInto(v, acc, dt, this.dvds);
       V.v[i] = v + this.dvds[0]!;
       V.s[i] = V.s[i]! + this.dvds[1]!;

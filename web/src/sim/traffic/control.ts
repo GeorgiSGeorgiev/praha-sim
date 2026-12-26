@@ -9,15 +9,30 @@ import { IDM } from './idm';
 import { arrowOf } from './movements';
 import { LOOK_PAST_M, past, pastShort } from './look-past';
 import { mergeLeader, targetLane } from './merge';
+import { long } from './moves';
+import {
+  entersRing,
+  fill,
+  fullBy,
+  LONG_WAIT_S,
+  onRound,
+  roomInRing,
+  ZIP_FILL,
+  ZIP_SLOW,
+} from './roundabouts';
 import { AMBER, GREEN, INSIDE, RED } from './signals';
 import {
   WHY_BOX,
+  WHY_CAR,
   WHY_FREE,
+  WHY_FULL,
   WHY_JUNCTION,
   WHY_MERGE,
   WHY_NEXT,
   WHY_SIGNAL,
+  WHY_TRANSIT,
   WHY_YIELD,
+  WHY_ZIP,
   RULE_RAN,
   LONG_GAP_M,
   LONG_LEN_M,
@@ -31,6 +46,10 @@ import { aside, flushed } from './corridor';
 const LINE_M = 90;
 /** This near the junction (m) a vehicle in a lane without its arrow goes where the lane goes. */
 const WRONG_LANE_M = 25;
+/** ... and this long before its curve out of a roundabout begins it has to be in the outer lane (m). */
+const OUT_BY_M = 2;
+/** Standing this long (s) before a jammed way out, a driver goes round once more. */
+const JAMMED_S = 4;
 const LANE_TRIES = 6;
 /** A light this far on, past the next link's start, is seen (m). */
 const LIGHT_AHEAD_M = 45;
@@ -94,9 +113,19 @@ export function leaderControl(
   out.toStop = -1;
   // lane leader: junction control, then the tail of the next link
   // the stop line lies before the junction box (junctions.stopBack); past it, a vehicle goes on
-  const toStop = toEnd - (toEnd < LINE_M ? c.row.lineOf(l) : c.J.stopBack[l]!);
+  const toStop = toEnd - (toEnd < LINE_M ? c.row.lineOf(l, long(V, i)) : c.J.stopBack[l]!);
   out.toStop = toStop;
   // the gap a driver accepts depends on the movement (critical gaps, HCM ch. 20, urban values)
+  // out of a roundabout only from the outer lane (settled before its curve begins; one that stands there: later too): who did not get there goes round once more
+  // (so does one whose way out is jammed, where the ring goes on: it would hold up everybody behind it)
+  const outBy = L.round[l]! >= 0 ? c.row.moves.turnIn(l) + OUT_BY_M : 0;
+  if (L.round[l]! >= 0 && toEnd < outBy && (V.lane[i]! < L.lanes[l]! - 1 || jammed(c, i, l))) {
+    const on = onRound(L, l);
+    if (on >= 0 && V.next[i] !== on && V.next[i]! >= 0) {
+      V.next[i] = on;
+      V.next2[i] = V.next3[i] = -1;
+    }
+  }
   let tn = overallTurn(c.entry, w, i, l);
   // in a lane whose arrows do not have its way (no room to change in time): it goes where the lane goes
   if (c.M.arrows[l]! && toStop > 0 && toEnd < WRONG_LANE_M && V.lane[i] !== V.asked[i])
@@ -133,20 +162,67 @@ export function leaderControl(
   const canStop = toStop > (v * v) / (2 * IDM.bMax) + 0.5;
   const near =
     toStop < (v * v) / (2 * SETTLE_B) + v * SETTLE_S + SETTLE_M || (V.blue[i]! > 0 && toEnd < BLUE_RESERVE_M);
+  const ring = m !== null && entersRing(L, l, m.chain[0]!);
   let ask = false;
   let waitsFor = -1;
   if (!stop && m && near && !c.row.has(cl, i)) {
     ask = true;
-    if (!c.row.free(cl, i, m, s.t)) sw = WHY_JUNCTION;
+    const room =
+      !ring || roomInRing(L, V, i, m.chain[0]!, targetLane(c.net, L, c.J, l, m.chain[0]!, V.lane[i]!));
+    const filled = fill;
+    if (!room) {
+      sw = WHY_FULL;
+      c.row.holder = fullBy;
+    } else if (!c.row.free(cl, i, m, s.t)) sw = WHY_JUNCTION;
     else if (sig.on(L, l) || c.row.clear(cl, i, l, m, tn, s.t)) sw = WHY_SIGNAL;
     else if (urgent) {
       sw = WHY_SIGNAL;
       blueSlow = true;
     } else sw = WHY_YIELD;
+    // trams and buses on their lines go first
+    const bus =
+      sw === WHY_SIGNAL && canStop
+        ? c.row.transit.before(w, i, m, c.row.moves.along(V, i, m), L.speed[l]!)
+        : -1;
+    if (bus >= 0) sw = WHY_TRANSIT;
     if (sw !== WHY_SIGNAL && canStop) {
       stop = true;
       const h = c.row.holder;
-      waitsFor = h >= 0 && V.alive[h] ? V.slot[h]! : -1;
+      waitsFor = bus >= 0 ? bus : h >= 0 && V.alive[h] ? V.slot[h]! : -1;
+      // at a crawling roundabout with room enough: the next one in it lets this one in
+      if (
+        ring &&
+        bus < 0 &&
+        filled < ZIP_FILL &&
+        h >= 0 &&
+        (V.v[h]! < ZIP_SLOW * L.speed[m.chain[0]!]! || V.wait[i]! > LONG_WAIT_S) &&
+        c.row.zip.ask(cl, i, V.wait[i]!, s.t)
+      )
+        sw = WHY_ZIP;
+    }
+  }
+  // ... in it: it holds back for one that has waited at the entry, and is next again after that one
+  if (
+    !stop &&
+    toStop > (V.why[i] === WHY_ZIP ? 0 : (v * v) / (2 * SETTLE_B) + 0.5) &&
+    L.round[l]! >= 0 &&
+    V.next[i]! >= 0 &&
+    // (not where it would stand on tram rails)
+    !(c.tracks?.has[l] && c.tracks.covers(l, V.s[i]! + toStop, V.len[i]!))
+  ) {
+    const j = L.round[V.next[i]!]! >= 0 ? c.row.zip.letIn(cl, s.t) : -1;
+    if (
+      j >= 0 &&
+      V.alive[j] &&
+      V.next[j] === V.next[i] &&
+      (v < ZIP_SLOW * L.speed[l]! || V.wait[j]! > LONG_WAIT_S) &&
+      // (where they would drive in one lane)
+      targetLane(c.net, L, c.J, V.link[j]!, V.next[j]!, V.lane[j]!) ===
+        targetLane(c.net, L, c.J, l, V.next[i]!, V.lane[i]!)
+    ) {
+      stop = true;
+      sw = WHY_ZIP;
+      waitsFor = V.slot[j]!;
     }
   }
   // two vehicles there are getting out of each other's way: nobody else drives in (jams.ts)
@@ -160,7 +236,7 @@ export function leaderControl(
     vl = 0;
     why = sw;
     ws = waitsFor;
-    if (toStop > 0.5) c.row.giveBack(cl, i);
+    if (toStop > 0.5 || why === WHY_ZIP) c.row.giveBack(cl, i);
     if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
   } else {
     const n = V.next[i]!;
@@ -221,12 +297,15 @@ export function leaderControl(
       // is capped below the junction fail-safe, so a vehicle that waited for room does not then
       // drive through a conflicting movement
       boxBlock.slot = ws;
+      // (on round a roundabout: one follows the other. Were each entry kept clear, the ring would hold so few that
+      // they all wait for one another; how many come in is seen to at the entries)
+      const onward = L.round[l]! >= 0 && L.round[n]! >= 0;
       if (
         canStop &&
         toEnd < 20 &&
         (c.J.entry(l) || c.M.gate[l]! >= 0) &&
         // (a unit on a call goes in: it stands there a moment, where it can swing round what is ahead)
-        ((!V.blue[i] && vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
+        ((!V.blue[i] && !onward && vl < 2 && gap - toEnd < V.len[i]! + IDM.s0) ||
           (!V.blue[i] && !roomBeyond(c.entry, w, i, n)) ||
           transitAtStart(
             w,
@@ -261,6 +340,14 @@ export function leaderControl(
           why = WHY_MERGE;
           ws = V.slot[j]!;
         }
+      }
+      // one from another approach that goes into the same lane before it
+      const f = m && c.row.has(cl, i) && !V.blue[i] ? c.row.leader(cl, i, m) : -1;
+      if (f >= 0 && c.row.lead < gap) {
+        gap = Math.max(c.row.lead, 0);
+        vl = V.v[f]!;
+        why = WHY_MERGE;
+        ws = V.slot[f]!;
       }
       // it goes: its way is its own from here, so that whoever comes meanwhile waits
       if (ask && m && (!canStop || Math.min(gap, V.obs[i]! - (V.s[i]! - V.obsS[i]!)) > HELD_GAP_M))
@@ -310,4 +397,13 @@ function allRed(sig: StepCtx['sig'], n: number, t: number): boolean {
   for (let turn = 0; turn < 3; turn++)
     if ((turn === 0 || sig.own[n]) && sig.state(n, t, turn) !== RED) return false;
   return true;
+}
+
+/** Vehicle i, at the end of ring link l, has stood before its jammed way out for a while, and the ring goes on. */
+function jammed(c: StepCtx, i: number, l: number): boolean {
+  const { L, V } = c;
+  const why = V.why[i]!;
+  if (V.stopT[i]! < JAMMED_S || (why !== WHY_NEXT && why !== WHY_BOX && why !== WHY_CAR)) return false;
+  const on = onRound(L, l);
+  return on >= 0 && roomInRing(L, V, i, on, V.lane[i]!, true);
 }

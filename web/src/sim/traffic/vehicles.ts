@@ -22,6 +22,10 @@ export const WHY_NEXT = 14;
 export const WHY_HOLD = 15;
 /** Stopped short of a closed stretch of its link (traffic/closed.ts). */
 export const WHY_CLOSED = 16;
+/** No room in the roundabout ahead (roundabouts.ts). */
+export const WHY_FULL = 18;
+/** The zip rule of a jammed roundabout: it lets one in, or it is about to be let in (roundabouts.ts). */
+export const WHY_ZIP = 19;
 
 /** Vehicles.rule bits: assessed; a speeding driver; one who runs a fresh red; ran one (stepper). */
 /**

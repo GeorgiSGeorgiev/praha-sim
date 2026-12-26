@@ -18,7 +18,7 @@ import { gatherUnits, intoUnit } from './unit-guard';
 import type { Parking } from './parking';
 import { senses } from './sense';
 import { SWING, SWING_CAR } from './ways';
-import { RULE_DRUNK, WHY_CAR, type Vehicles } from './vehicles';
+import { RULE_DRUNK, WHY_CAR, WHY_TRANSIT, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 import { isSlowKind, isUnitKind, KIND, KIND_LOOK } from '../kinds';
 
@@ -239,6 +239,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         V.s[i] = Math.max(V.s[i]! - adv, 0);
         V.lat[i] = V.lat[i]! - shift;
         V.v[i] = 0;
+        // (it waits for that one: jams.ts follows who waits for whom)
+        V.why[i] = WHY_TRANSIT;
+        V.whySlot[i] = hit;
         c.counters.stoppedShort++;
         continue;
       } else {

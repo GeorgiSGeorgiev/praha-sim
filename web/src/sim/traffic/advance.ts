@@ -67,8 +67,10 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
         V.lane[last] === lane &&
         V.s[last]! - V.len[last]! - over < IDM.s0 * 0.5));
   if (blocked) {
+    // (behind one that has just driven in and moves on: at its speed, not dead)
+    const f = st.entered[nk] === st.substep ? st.enteredBy[nk]! : last >= 0 && last !== i ? last : tail;
     V.s[i] = L.length[l]!;
-    V.v[i] = 0;
+    V.v[i] = f >= 0 && V.alive[f] && V.link[f] === n ? Math.min(V.v[i]!, V.v[f]!) : 0;
     return;
   }
   goOnto(c, w, st, i, n, lane, over);

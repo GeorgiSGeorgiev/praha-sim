@@ -1,0 +1,211 @@
+# Radio stations receivable in Prague that an invented driver may "listen to". Each player link is the station's or its operator's own page.
+# weight: market share in Prague in percent, Radioprojekt (MEDIAN, STEM/MARK), 1 Jan - 30 Jun 2026, page 3. Stations outside the
+# published Prague table get weight 1 (estimate: true). Player pages were fetched on 2026-12-26; playback itself was not tested.
+- id: rad-radiozurnal
+  name: "Český rozhlas Radiožurnál"
+  genre: { en: "news and music", cs: "zprávy a hudba" }
+  player: "https://radiozurnal.rozhlas.cz/"
+  public: true
+  weight: 15.3
+  estimate: false
+  sources:
+    - { url: "https://radiozurnal.rozhlas.cz/", title: "Radiožurnál: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-dvojka
+  name: "Český rozhlas Dvojka"
+  genre: { en: "talk, stories, music", cs: "povídání, četba, hudba" }
+  player: "https://dvojka.rozhlas.cz/"
+  public: true
+  weight: 4.0
+  estimate: false
+  sources:
+    - { url: "https://dvojka.rozhlas.cz/", title: "Dvojka: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-plus
+  name: "Český rozhlas Plus"
+  genre: { en: "news and talk", cs: "zpravodajství a publicistika" }
+  player: "https://plus.rozhlas.cz/"
+  public: true
+  weight: 10.4
+  estimate: false
+  sources:
+    - { url: "https://plus.rozhlas.cz/", title: "Plus: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-vltava
+  name: "Český rozhlas Vltava"
+  genre: { en: "culture and classical", cs: "kultura a klasika" }
+  player: "https://vltava.rozhlas.cz/"
+  public: true
+  weight: 1
+  estimate: true
+  sources:
+    - { url: "https://vltava.rozhlas.cz/", title: "Vltava: official site", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-radio-praha
+  name: "Český rozhlas Rádio Praha"
+  genre: { en: "Prague regional radio", cs: "pražské regionální rádio" }
+  player: "https://praha.rozhlas.cz/"
+  public: true
+  weight: 1
+  estimate: true
+  sources:
+    - { url: "https://praha.rozhlas.cz/jak-nas-naladite-7447139", title: "Rádio Praha: how to tune in", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-wave
+  name: "Český rozhlas Radio Wave"
+  genre: { en: "alternative and youth", cs: "alternativa pro mladé" }
+  player: "https://wave.rozhlas.cz/"
+  public: true
+  weight: 1
+  estimate: true
+  sources:
+    - { url: "https://wave.rozhlas.cz/", title: "Radio Wave: official site", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-cro-jazz
+  name: "Český rozhlas Jazz"
+  genre: { en: "jazz", cs: "jazz" }
+  player: "https://jazz.rozhlas.cz/"
+  public: true
+  weight: 1
+  estimate: true
+  sources:
+    - { url: "https://jazz.rozhlas.cz/", title: "Český rozhlas Jazz: official site", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-blanik
+  name: "Rádio Blaník"
+  genre: { en: "Czech hits", cs: "české hity" }
+  player: "https://radia.cz/radia/radio-blanik"
+  public: false
+  weight: 7.1
+  estimate: false
+  note: "radia.cz is the listening platform that radioblanik.cz itself sends web listeners to."
+  sources:
+    - { url: "https://radioblanik.cz/jak-poslouchat-radio", title: "Rádio Blaník: how to listen", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+
+- id: rad-beat
+  name: "Rádio Beat"
+  genre: { en: "classic rock", cs: "klasický rock" }
+  player: "https://www.radiobeat.cz/player/"
+  public: false
+  weight: 5.0
+  estimate: false
+  note: "The page answered and the station's home page links to it as live listening, but the fetched text showed only the title."
+  sources:
+    - { url: "https://www.radiobeat.cz/", title: "Rádio Beat: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+
+- id: rad-evropa-2
+  name: "Evropa 2"
+  genre: { en: "pop hits", cs: "popové hity" }
+  player: "https://www.evropa2.cz/live?channel=fm"
+  public: false
+  weight: 5.3
+  estimate: false
+  note: "The page answered and the station's web radio list links to it, but the fetched text showed only the title."
+  sources:
+    - { url: "https://www.evropa2.cz/webova-radia", title: "Evropa 2: web radios", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+
+- id: rad-frekvence-1
+  name: "Frekvence 1"
+  genre: { en: "pop and entertainment", cs: "pop a zábava" }
+  player: "https://www.frekvence1.cz/live"
+  public: false
+  weight: 7.2
+  estimate: false
+  sources:
+    - { url: "https://www.frekvence1.cz/", title: "Frekvence 1: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-country-radio
+  name: "Country Radio"
+  genre: { en: "country and folk", cs: "country a folk" }
+  player: "https://www.countryradio.cz/online/"
+  public: false
+  weight: 6.0
+  estimate: false
+  sources:
+    - { url: "https://www.countryradio.cz/", title: "Country Radio: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-kiss
+  name: "Radio Kiss"
+  genre: { en: "pop and dance", cs: "pop a dance" }
+  player: "https://www.kiss.cz/online/"
+  public: false
+  weight: 4.4
+  estimate: false
+  sources:
+    - { url: "https://www.kiss.cz/", title: "Radio Kiss: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-signal
+  name: "Signál Rádio"
+  genre: { en: "eighties hits", cs: "hity osmdesátých let" }
+  player: "https://www.signalradio.cz/online/"
+  public: false
+  weight: 4.1
+  estimate: false
+  sources:
+    - { url: "https://www.signalradio.cz/", title: "Signál Rádio: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+
+- id: rad-radio-1
+  name: "Radio 1"
+  genre: { en: "alternative music", cs: "alternativní hudba" }
+  player: "https://www.radio1.cz/"
+  public: false
+  weight: 2.6
+  estimate: false
+  note: "The home page carries the player; the fetched text showed only an audio placeholder, so playback is unconfirmed."
+  sources:
+    - { url: "https://www.radio1.cz/", title: "Radio 1: official site", accessed: 2026-12-26 }
+    - { url: "https://www.median.eu/cs/wp-content/uploads/2026/08/RP_Tiskova_zprava_2kv_2026.pdf", title: "Radioprojekt 1-6/2026 press release", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+
+- id: rad-classic-praha
+  name: "Classic Praha"
+  genre: { en: "classical music", cs: "vážná hudba" }
+  player: "https://www.classicpraha.cz/"
+  public: false
+  weight: 1
+  estimate: true
+  note: "The home page offers online listening through a script button, so playback is unconfirmed."
+  sources:
+    - { url: "https://www.classicpraha.cz/", title: "Classic Praha: official site", accessed: 2026-12-26 }
+    - { url: "https://www.seznam.cz/reklama/en/obsahovy-web/sluzba-radio/radio-classic-praha", title: "Seznam: Rádio Classic Praha", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium

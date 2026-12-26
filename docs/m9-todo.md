@@ -14,4 +14,8 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   20 s; the longest wait was 251 s.
 - **The slowest knot of the crowd runs** (`crowdfuzz.ts plain 86`): seven vehicles, among them two lorries, get out after 180 s and several tries. All others of its kind take 38 s or less in nine of
   ten runs.
+- **Small contacts** in the last long runs: in 13 of 2000 crowd runs up to 0.34 m, mostly the tail of an 18 m lorry at a standing neighbour (`corner` 83 and 166, `wide` 6); in the city 1.2 m between a car
+  and a cargo bicycle at (514, -641), 0.9 m between a van and a tram's third section at (769, 161).
+- **Long queues at twice the usual traffic:** the longest stand 479 s at (434, -608), 457 s at (900, 200) behind the 1.2 m street, 380 s at (511, -582). None is locked, they move in turns.
+- **Simulation step in the widest view:** 8.5 ms, limit 8 (8.9 at the start of the round, same PC and day).
 - **Trams that share a lane with oncoming cars** near (-3425, 3229) and (-3461, 3200): the track lies in the lane of the cars that come the other way, contacts of up to 4 s.

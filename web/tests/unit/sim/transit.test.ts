@@ -357,6 +357,30 @@ describe('transit system', () => {
     expect(maxFront).toBeLessThan(150 - kindLook(KIND.car).width / 2);
     expect(maxFront).toBeGreaterThan(130);
   });
+  it('never drives through a car that stands against it, however long; one it only grazes it passes', () => {
+    // (after 20 s it did: at (800, 36), M9)
+    const past = (side: number): boolean => {
+      const { w, sys } = world();
+      const car = w.agents.spawn(1, KIND.car, 0);
+      w.agents.set(car, 150, 0, side, Math.PI);
+      w.time = at(10, 0);
+      w.dt = 0.1;
+      for (let i = 0; i < 700; i++) {
+        w.tick++;
+        w.time += 200;
+        w.obstacles.rebuild();
+        sys.tick(w);
+        if (w.agents.pos[(car + 1) * 4]! > 150) return true;
+      }
+      return false;
+    };
+    const reach = (kindLook(KIND.car).width + kindLook(KIND.tramT3).width) / 2;
+    expect(past(0)).toBe(false);
+    expect(past(reach - 0.5)).toBe(false);
+    expect(past(reach - 0.12)).toBe(true);
+    expect(past(reach + 1)).toBe(true);
+  });
+
   it('runs on to its last stop when held up past the end of its timetable, then leaves', () => {
     const { w, sys } = world();
     // a car on the last leg (south from x = 1200), heading the same way

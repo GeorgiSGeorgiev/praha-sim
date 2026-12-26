@@ -211,6 +211,10 @@ export class Agents {
   private xray = false;
   private lastNow = 0;
 
+  get showsUnder(): boolean {
+    return this.xray;
+  }
+
   /** Show underground vehicles (metro, tunnels) through the ground, which turns see-through. */
   setXray(on: boolean): void {
     this.xray = on;

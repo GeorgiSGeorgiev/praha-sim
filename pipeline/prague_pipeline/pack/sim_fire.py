@@ -150,7 +150,7 @@ def build_bytes(
 
 def build(ctx: Context, area_polygon) -> tuple[bytes, dict]:
     from . import occupancy
-    from .classes import building_use_class
+    from .classes import use_classes
     from .frame import krovak_to_scene
 
     b = read_layer(
@@ -191,7 +191,8 @@ def build(ctx: Context, area_polygon) -> tuple[bytes, dict]:
     )
     rings = outline_rings(gs, x, z)
     params = occupancy.load()
-    use = building_use_class(b["use_code"], b.get("osm_building"), b["residential"])
+    pois = read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois", columns=["building_id", "category"])
+    use, _ = use_classes(b, pois)
     fp = b["footprint_m2"].to_numpy(dtype=float)
     workers, prof = occupancy.workers_at_peak(
         use,

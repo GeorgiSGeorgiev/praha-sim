@@ -32,7 +32,7 @@ export interface Interaction {
   onTile(v: TileView): void;
   setLandmarks(layer: LandmarkLayer): void;
   setMarkers(layers: MarkerLayer[]): void;
-  setPeople(pick: Picker['people']): void;
+  setPeople(pick: Picker['people'], vehicles: Picker['vehicles']): void;
   dispose(): void;
 }
 
@@ -159,8 +159,9 @@ export function createInteraction(
     setMarkers(layers) {
       picker.markers = layers;
     },
-    setPeople(pick) {
+    setPeople(pick, vehicles) {
       picker.people = pick;
+      picker.vehicles = vehicles;
     },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown);

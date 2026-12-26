@@ -1,6 +1,6 @@
 // The card of a person clicked on the street (M8 part 8): who they are (invented, from census shares), where
 // they are going (the way the simulation has them walk, drawn on the map) and what bothers them.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import { ARCH } from '../sim/peds/archetypes';
@@ -10,7 +10,7 @@ import { Estimate } from './Estimate';
 import { HomeMood, useSim, type AskSim } from './HomeMood';
 import { Icon } from './icons';
 import { fill } from './incidents/describe';
-import { placeName } from './incidents/store';
+import { usePlace } from './use-place';
 
 type Who = Journey & { who: Person | null };
 
@@ -115,19 +115,4 @@ export function PersonCard({
       )}
     </aside>
   );
-}
-
-/** The street (or quarter) a point is in; '' until it is looked up. */
-function usePlace(catalog: Catalog, at: { x: number; z: number } | null): string {
-  const [name, setName] = useState('');
-  const key = at ? `${Math.round(at.x)},${Math.round(at.z)}` : '';
-  useEffect(() => {
-    let live = true;
-    setName('');
-    if (at) void placeName(catalog, at.x, at.z).then((n) => live && setName(n));
-    return () => {
-      live = false;
-    };
-  }, [catalog, key]);
-  return name;
 }

@@ -280,6 +280,23 @@ def test_far_ground_rasters_carry_tree_canopy():
     assert canvas[32, 32] == ground.CANOPY | 15 and (canvas[0] == ground.WATER).all()
 
 
+def test_another_building_gets_its_use_from_what_is_known():
+    from prague_pipeline.pack.classes import use_classes
+
+    b = pd.DataFrame(
+        {
+            "building_id": [1, 2, 3, 4, 5, 6],
+            "use_code": [19, 19, 19, 19, 19, 6],
+            "osm_building": ["yes", "office", "yes", "yes", "church", "yes"],
+            "residential": [True, True, True, False, False, True],
+        }
+    )
+    pois = pd.DataFrame({"building_id": [3, 4, 6], "category": ["shop", "office", "shop"]})
+    use, _ = use_classes(b, pois)
+    # flats; an office house with a flat; flats over a shop; an office; a church; a block of flats stays one
+    assert use.tolist() == [1, 6, 6, 2, 3, 1]
+
+
 def test_use_from_places_fills_only_unknown_and_prefers_sights():
     from prague_pipeline.pack.classes import use_from_places
 

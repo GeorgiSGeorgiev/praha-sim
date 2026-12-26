@@ -16,11 +16,15 @@ import { TRAILER_HALF, TRAILER_HALF_W } from './retreat';
 export const MEMBERS = 7;
 const NODES = 128;
 const BACK_NODES = 30;
-const LINES = 3;
-const LINE_NODES = 30;
+/** Lines from where it stands, and as many again from where it has backed to. */
+const LINES = 6;
+const HERE = 3;
+const LINE_NODES = 28;
 /** Bodies this near are taken into account (m); one that stands in a line's first metres comes into the group. */
 const NEAR_M = 62;
-const HELP_M = 13;
+const HELP_M = [13, 6, 13, 4];
+/** The second lines begin so many places back (half metres), by the number of tries before. */
+const AFTER = [5, 8, 3, 11, 6];
 /** What a metre costs, forwards and backwards, and each change of who drives. */
 const FORTH = 1;
 const BACK = 2;
@@ -60,6 +64,8 @@ class Member {
   /** Places along its way back, and along each line; the first place of each line. */
   nBack = 0;
   readonly nLine = new Int32Array(LINES);
+  /** The place back where its second lines begin (0: it has none). */
+  after = 0;
   /** Per place: pose, its trailer's, and whether it is out there. */
   readonly pose = new Float64Array(NODES * 6);
   readonly out = new Uint8Array(NODES);
@@ -125,7 +131,9 @@ export class Knot {
     B.all();
     for (let q = 0; q < this.n; q++) B.leave(w, this.m[q]!.slot, 1);
     let out = false;
-    for (let q = 0; q < this.n; q++) out = this.ways(w, this.m[q]!, OFFS[tries % OFFS.length]!) || out;
+    this.help = HELP_M[tries % HELP_M.length]!;
+    for (let q = 0; q < this.n; q++)
+      out = this.ways(w, this.m[q]!, OFFS[tries % OFFS.length]!, AFTER[tries % AFTER.length]!) || out;
     if (!out) return false;
     for (let a = 0; a < this.n; a++)
       for (let b = 0; b < a; b++) this.keep[a * MEMBERS + b] = this.near(this.m[a]!, this.m[b]!);
@@ -136,6 +144,8 @@ export class Knot {
     this.start();
     return true;
   }
+
+  private help = 0;
 
   private start(): void {
     this.seen.clear();
@@ -177,13 +187,13 @@ export class Knot {
   }
 
   /** The places member m can stand in, nothing but the group's own bodies left out; whether one is out. */
-  private ways(w: SimWorld, m: Member, offs: number[]): boolean {
+  private ways(w: SimWorld, m: Member, offs: number[], after: number): boolean {
     const { c } = this;
     const { V, L, B } = c;
     const P = w.agents.pos;
     const o = m.slot * 4;
     m.n = 0;
-    m.nBack = 0;
+    m.nBack = m.after = 0;
     m.nLine.fill(0);
     m.trailer = false;
     let out = false;
@@ -212,7 +222,7 @@ export class Knot {
       if (hit < 0 && back.trailer)
         hit = B.clash(back.tx[e]!, back.tz[e]!, back.th[e]!, TRAILER_HALF, TRAILER_HALF_W, this.room, back.tx[0]!, back.tz[0]!, back.th[0]!); // prettier-ignore
       if (hit >= 0) {
-        if (back.d[e]! > HELP_M || !this.join(w, hit)) break;
+        if (back.d[e]! > this.help || !this.join(w, hit)) break;
         e--;
         continue;
       }
@@ -227,24 +237,71 @@ export class Knot {
     const inside = V.s[i]! - V.len[i]! < 0.5;
     // (one that only stands about before the junction does not drive in to help)
     if (!m.ring && !inside) return false;
-    for (let q = 0; q < LINES; q++) {
+    for (let q = 0; q < HERE; q++) {
       const off = Math.max(Math.min(0, lo), Math.min(Math.max(0, hi), offs[q]!));
       if (q && Math.abs(off) < 0.25) continue;
-      const line = m.lines[q]!;
-      do rollout(w, V, L, B, this.R, i, off, 9, FAR_M + 4, line);
-      while (line.met >= 0 && line.length < HELP_M && this.join(w, line.met));
-      for (let e = 2; e < line.n && m.nLine[q]! < LINE_NODES && m.n < NODES; e += 2) {
-        const free = line.s[e]! - V.len[i]! >= 0.5 && (inside || line.link[e] !== l) && line.d[e]! >= OUT_M;
-        const gone = free || line.d[e]! >= FAR_M;
-        this.point(m, line, e, gone);
-        m.nLine[q]!++;
-        if (gone) {
-          out = true;
-          break;
-        }
-      }
+      out = this.line(w, m, q, off, inside) || out;
+    }
+    // (back a little, and round once more: a tight turn in two goes)
+    m.after = m.ring && inside && !m.trailer && m.nBack > 1 ? Math.min(after, m.nBack) : 0;
+    if (m.after) {
+      this.asIf(w, i, back, m.after);
+      for (let q = HERE; q < LINES; q++) out = this.line(w, m, q, offs[q - HERE]! * 0.6, inside) || out;
+      this.asWas(w, i);
     }
     return out && m.ring;
+  }
+
+  /** Line q of member m, `off` beside its lane; whether it leads out. */
+  private line(w: SimWorld, m: Member, q: number, off: number, inside: boolean): boolean {
+    const { V, L, B } = this.c;
+    const i = m.i;
+    const l = V.link[i]!;
+    const line = m.lines[q]!;
+    do rollout(w, V, L, B, this.R, i, off, 9, FAR_M + 4, line);
+    while (line.met >= 0 && line.length < this.help && this.join(w, line.met));
+    for (let e = 2; e < line.n && m.nLine[q]! < LINE_NODES && m.n < NODES; e += 2) {
+      const free = line.s[e]! - V.len[i]! >= 0.5 && (inside || line.link[e] !== l) && line.d[e]! >= OUT_M;
+      const gone = free || line.d[e]! >= FAR_M;
+      this.point(m, line, e, gone);
+      m.nLine[q]!++;
+      if (gone) return true;
+    }
+    return false;
+  }
+
+  private readonly was = new Float64Array(11);
+  /** Vehicle i as if it had backed to point e of the plan. */
+  private asIf(w: SimWorld, i: number, p: Plan, e: number): void {
+    const { V } = this.c;
+    const { was } = this;
+    const P = w.agents.pos;
+    const o = V.slot[i]! * 4;
+    was.set([P[o]!, P[o + 2]!, P[o + 3]!, V.link[i]!, V.next[i]!, V.next2[i]!, V.next3[i]!, V.lane[i]!]);
+    was.set([V.s[i]!, V.prev[i]!, V.latIn[i]!], 8);
+    P[o] = p.x[e]!;
+    P[o + 2] = p.z[e]!;
+    P[o + 3] = p.h[e]!;
+    if (p.link[e] !== V.link[i]) {
+      V.next3[i] = V.next2[i]!;
+      V.next2[i] = V.next[i]!;
+      V.next[i] = V.link[i]!;
+      V.link[i] = p.link[e]!;
+    }
+    V.lane[i] = p.lane[e]!;
+    V.s[i] = p.s[e]!;
+    V.prev[i] = p.prev[e]!;
+    V.latIn[i] = p.latIn[e]!;
+  }
+
+  private asWas(w: SimWorld, i: number): void {
+    const { V } = this.c;
+    const { was } = this;
+    const P = w.agents.pos;
+    const o = V.slot[i]! * 4;
+    [P[o], P[o + 2], P[o + 3]] = [was[0]!, was[1]!, was[2]!];
+    [V.link[i], V.next[i], V.next2[i], V.next3[i]] = [was[3]!, was[4]!, was[5]!, was[6]!];
+    [V.lane[i], V.s[i], V.prev[i], V.latIn[i]] = [was[7]!, was[8]!, was[9]!, was[10]!];
   }
 
   private place(m: Member, x: number, z: number, h: number, out: boolean): void {
@@ -361,24 +418,27 @@ export class Knot {
     const unit = NODES ** k;
     const base = this.at[s]! - p * unit;
     const cost = this.cost[s]! + TURN;
+    let first = true;
     if (p <= m.nBack) {
       // back, from where it stands or has backed to
       let q = p + 1;
       for (; q <= m.nBack && this.free(k, q); q++)
-        if (STOPS[q - p]) this.push(base + q * unit, cost + (q - p) * BACK, s, k);
+        if (STOPS[q - p] || q === m.after) this.push(base + q * unit, cost + (q - p) * BACK, s, k);
       if (--q > p && !STOPS[q - p]) this.push(base + q * unit, cost + (q - p) * BACK, s, k);
       // forwards again, and then on along each line
       for (q = p - 1; q >= 0 && this.free(k, q); q--)
         if (!q || STOPS[p - q]) this.push(base + q * unit, cost + (p - q) * FORTH, s, k);
-      if (q >= 0) return false;
+      first = q < 0;
+      if (!first && p !== m.after) return false;
     }
     let f = m.nBack + 1;
     for (let line = 0; line < LINES; line++) {
       const end = f + m.nLine[line]!;
       const on = p >= f && p < end;
-      if (p <= m.nBack || on)
+      const second = line >= HERE;
+      if (on || (second ? m.after > 0 && p === m.after : first && p <= m.nBack))
         for (let q = on ? p + 1 : f; q < end && this.free(k, q); q++) {
-          const go = cost + (q - (on ? p : f - 1) + (on ? 0 : p)) * FORTH + (line ? 2 : 0);
+          const go = cost + (q - (on ? p : f - 1) + (on || second ? 0 : p)) * FORTH + (line % HERE ? 2 : 0);
           const t = m.out[q] || STOPS[q - (on ? p : f - 1)] ? this.push(base + q * unit, go, s, k) : -1;
           if (m.out[q]) {
             if (t >= 0) this.trace(t);
@@ -425,7 +485,7 @@ export class Knot {
       for (let e = 0; e < src.n && e <= q; e++) plan.add(src, e);
       return { k, plan };
     }
-    if (p <= m.nBack) for (let e = p; e > 0; e--) plan.add(m.back, e);
+    if (p <= m.nBack && line < HERE) for (let e = p; e > 0; e--) plan.add(m.back, e);
     for (let e = p > m.nBack ? (p - f + 1) * 2 : 0; e <= (q - f + 1) * 2 && plan.n < POINTS; e++)
       plan.add(src, e);
     return { k, plan };

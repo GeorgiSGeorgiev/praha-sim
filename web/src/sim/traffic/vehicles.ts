@@ -51,6 +51,8 @@ export class Vehicles {
   readonly slot: Int32Array;
   readonly kind: Uint8Array;
   readonly link: Int32Array;
+  /** Where it came into the scene (x, z), for its card (profile.ts). */
+  readonly born: Float32Array;
   readonly lane: Uint8Array;
   readonly s: Float32Array;
   readonly v: Float32Array;
@@ -164,6 +166,7 @@ export class Vehicles {
     this.alive = new Uint8Array(cap);
     this.slot = new Int32Array(cap).fill(-1);
     this.kind = new Uint8Array(cap);
+    this.born = new Float32Array(2 * cap);
     this.link = new Int32Array(cap);
     this.lane = new Uint8Array(cap);
     this.s = new Float32Array(cap);

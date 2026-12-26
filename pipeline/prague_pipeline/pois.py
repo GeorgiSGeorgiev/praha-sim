@@ -93,6 +93,8 @@ CATEGORIES = [
         ],
     ),
     (23, "pitch", [("leisure", {"pitch", "track"})]),
+    # M9: any other office. Only says what a building is used for: without its name, and not in the search
+    (24, "office", [("office", None)]),
 ]
 CATEGORY_ID = {name: cid for cid, name, _ in CATEGORIES}
 MERGE_M = 30.0
@@ -100,8 +102,8 @@ PT_MERGE_M = 80.0
 WHERE = (
     "amenity IS NOT NULL OR shop IS NOT NULL OR tourism IS NOT NULL OR healthcare IS NOT NULL "
     "OR leisure IN ('swimming_pool','water_park','sports_centre','stadium','fitness_centre','sports_hall',"
-    "'ice_rink','pitch','track') OR sport = 'swimming' OR office IN ('government','diplomatic') "
-    "OR power IN ('substation','plant') "
+    "'ice_rink','pitch','track') OR sport = 'swimming' "
+    "OR (office IS NOT NULL AND office NOT IN ('no','vacant')) OR power IN ('substation','plant') "
     "OR man_made IN ('water_works','wastewater_plant','water_tower','reservoir_covered') "
     "OR emergency = 'ambulance_station' OR public_transport IN ('platform','station') "
     "OR railway IN ('tram_stop','station','halt','subway_entrance') OR highway = 'bus_stop'"

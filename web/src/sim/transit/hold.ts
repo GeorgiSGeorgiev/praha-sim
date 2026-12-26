@@ -34,6 +34,7 @@ const ACCEL_MPS2 = 1.3;
 const EARLY_TICKS = 4;
 /** A car whose corner reaches into its way is waited for this long, and not again for as long. */
 const GRAZE_TICKS = 200;
+const GRAZE_M = 0.25;
 
 export abstract class TransitHold extends TransitState {
   /** The obstacle look passes over the vehicles trip `key` settles its way with (on), or no longer. */
@@ -199,12 +200,14 @@ export abstract class TransitHold extends TransitState {
         gap = free0;
         by = this.lastSection(this.rights!.by);
       }
-      // oncoming cars too, where their body reaches into its own (a queue in a tight bend): it grazed them. Not
-      // for ever: one that cannot get out of there is passed after all
+      // oncoming cars too, where their body reaches into its own (a queue in a tight bend): it grazed them. After
+      // a while one that only just does is passed after all (never one that stands in its way: it drove through a car
+      // at (800, 36) after 20 s, M9; the cars get out of there by themselves, traffic/jams.ts)
       if (this.heldT[key]! >= GRAZE_TICKS) this.grazeT[key] = w.tick;
-      if (near && w.tick - this.grazeT[key]! > GRAZE_TICKS && Math.min(gap, look) > 0) {
+      if (near && Math.min(gap, look) > 0) {
         const on = Math.min(gap, look);
-        const g = pathAhead(w, d0, shape, last, on, halfW - 0.05, secLen, 1, -2, s0, -1, -1, lvl, pa, pb);
+        const less = w.tick - this.grazeT[key]! > GRAZE_TICKS ? 0.05 : GRAZE_M;
+        const g = pathAhead(w, d0, shape, last, on, halfW - less, secLen, 1, -2, s0, -1, -1, lvl, pa, pb);
         if (g < gap) {
           gap = g;
           by = w.obstacles.found;

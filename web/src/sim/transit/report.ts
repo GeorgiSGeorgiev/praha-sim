@@ -6,10 +6,15 @@ import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
 import { shapeKinks, shapeNear } from './kinks';
 import { TransitPlace } from './placing';
+import { DAY_S } from './state';
 import { shapePoint } from './timetable';
+import { peopleInside, roomOf, timeAt, type TransitProfile } from './profile';
+import { pragueParts } from '../../core/clock';
 
 /** How far ahead of a train its signal turns green (m; estimate). */
 const WAY_M = 450;
+/** The way on is drawn this far for the card (m). */
+const WAY_SHOWN_M = 2500;
 
 export abstract class TransitReport extends TransitPlace {
   /** Which vehicles stand held up, and by whom (query 'waits'; a stop of the timetable is no wait). */
@@ -73,7 +78,8 @@ export abstract class TransitReport extends TransitPlace {
     const prof = d.tripProfile[trip]!;
     const pat = d.profPattern[prof]!;
     const [a, b] = [d.patStart[pat]!, d.patStart[pat + 1]!];
-    const s = this.dist[key]!;
+    // (where it is, not where the timetable has it)
+    const s = this.hasDrawn[key] ? this.drawnS[key]! : this.dist[key]!;
     let k = a;
     while (k < b - 1 && d.patDist[k]! < s - 1) k++;
     const stands = Math.abs(d.patDist[k]! - s) < 3 && Math.abs(this.vel[key]!) < 0.5;
@@ -81,6 +87,65 @@ export abstract class TransitReport extends TransitPlace {
     const next = stands && k < b - 1 ? k + 1 : k;
     const secs = Math.max(0, d.patDist[next]! - s) / 7;
     return [d.tripRoute[trip]!, d.patStop[next]!, d.patStop[b - 1]!, Math.round(secs), stands ? 1 : 0];
+  }
+
+  /** The card of the vehicle agent `id` (query 'vehicle:<id>'); null if it runs no line. */
+  profile(w: SimWorld, id: number): TransitProfile | null {
+    const d = this.data;
+    const ride = this.rideInfo(w, id);
+    const slot = w.agents.id.indexOf(id);
+    const key = this.sectionKey(slot);
+    if (!d || !ride || key < 0) return null;
+    const trip = key >> 1;
+    const prof = d.tripProfile[trip]!;
+    const pat = d.profPattern[prof]!;
+    const [a, b] = [d.patStart[pat]!, d.patStart[pat + 1]! - 1];
+    const s = this.drawnS[key]!;
+    let room = 0;
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const q = this.slots[key * MAX_SECTIONS + k]!;
+      if (q >= 0) room += roomOf(w.agents.kind[q]!);
+    }
+    let k = a;
+    while (k < b && d.patDist[k + 1]! < s + 1) k++;
+    const start = this.startAt[key]!;
+    const into = Number.isNaN(start)
+      ? this.sToday + (key & 1) * DAY_S - d.tripStart[trip]!
+      : (this.clock.t - start) / 1000;
+    const pp = pragueParts(w.time);
+    const day = new Date(Date.UTC(pp.year, pp.month - 1, pp.day)).getUTCDay();
+    const shape = d.patShape[pat]!;
+    const end = d.patDist[b]!;
+    const [x, y, z] = [0, 1, 2].map((q) => w.agents.pos[slot * 4 + q]!);
+    const way = [x!, y!, z!];
+    for (let at = s + 10; at <= Math.min(end, s + WAY_SHOWN_M); at += 10) {
+      shapePoint(d, shape, at, this.pt);
+      way.push(this.pt[0]!, Number.isNaN(this.pt[1]!) ? 0 : this.pt[1]!, this.pt[2]!);
+    }
+    return {
+      type: 'transit',
+      id,
+      kind: w.agents.kind[slot]!,
+      mode: d.routeMode[d.tripRoute[trip]!]!,
+      route: ride[0]!,
+      next: ride[1]!,
+      last: ride[2]!,
+      secs: ride[3]!,
+      atStop: ride[4] === 1,
+      late: Math.max(0, Math.round(into - timeAt(d, prof, s))),
+      stood: this.heldT[key]! / 10,
+      why: this.heldT[key] ? TRANSIT0 + this.holdWhy[key]! : 0,
+      people: peopleInside(room, pp.hours, day % 6 === 0, trip, (k - a) / Math.max(1, b - a)),
+      room,
+      x: x!,
+      z: z!,
+      way: way.map((v) => Math.round(v * 10) / 10),
+      goal: {
+        x: d.stopX[d.patStop[ride[4] ? k : Math.min(b, k + 1)]!]!,
+        z: d.stopZ[d.patStop[ride[4] ? k : Math.min(b, k + 1)]!]!,
+        kind: 0,
+      },
+    };
   }
 
   /** The way ahead of every train in the window: [x, z …] from its front, a point each 10 m (railway signals). */

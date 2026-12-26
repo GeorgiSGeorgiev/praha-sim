@@ -15,7 +15,11 @@ export interface Selection {
   place?: string;
   /** Agent id of a person on the street (id -1). */
   person?: number;
+  /** Agent id of a vehicle (id -1). */
+  vehicle?: number;
 }
+
+type PickAgent = (ray: THREE.Ray) => { id: number; distance: number } | null;
 
 const FLAG_SELECTED = 1;
 
@@ -29,7 +33,9 @@ export class Picker {
   /** Place markers (found curiosities, street art): picked as places when nearer than any building. */
   markers: MarkerLayer[] = [];
   /** The person under a ray (agents/pick-person.ts). */
-  people: ((ray: THREE.Ray) => { id: number; distance: number } | null) | null = null;
+  people: PickAgent | null = null;
+  /** The vehicle under a ray (agents/pick-vehicle.ts). */
+  vehicles: PickAgent | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -57,6 +63,9 @@ export class Picker {
     const person = this.people?.(this.ray.ray);
     if (person && (!hit || person.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, person: person.id };
+    const vehicle = this.vehicles?.(this.ray.ray);
+    if (vehicle && (!hit || vehicle.distance <= hit.distance))
+      return { id: -1, tx: 0, tz: 0, vehicle: vehicle.id };
     if (!hit || !hit.face) return null;
     const lm = this.landmarks?.at(hit.object, hit.face.a);
     // a landmark without a building of its own (a statue on a square) has pick id -1: a place

@@ -1,6 +1,7 @@
 // The building's own record in the inspector's "Architecture and building data" section: era lines,
 // the RÚIAN/census rows, and the sources with links to Wikidata and OpenStreetMap.
-import { t, type I18nKey } from '../i18n';
+import { lang, t, type I18nKey } from '../i18n';
+import { usesOf, VAGUE_USE } from './building-use';
 import type { BuildingAttrs } from '../data/catalog';
 import { EraInfo, yearText } from './EraInfo';
 import { Estimate } from './Estimate';
@@ -26,6 +27,12 @@ function osmUrl(id: unknown): string | null {
   return kind ? `https://www.openstreetmap.org/${kind}/${id.slice(1)}` : null;
 }
 
+/** The uses in the player's language: "flats, shops and offices". */
+export function useText(rec: BuildingAttrs): string {
+  const words = usesOf(rec).map((u) => t(`uses.${u}` as I18nKey));
+  return new Intl.ListFormat(lang.value, { type: 'conjunction' }).format(words);
+}
+
 interface Props {
   rec: BuildingAttrs;
   useClass: number | null;
@@ -42,8 +49,11 @@ export function BuildingData({ rec, useClass, codes, place }: Props) {
       <EraInfo rec={rec} />
       <dl>
         <Row label="info.use">
-          {useClass !== null && t(`use.${useClass}` as I18nKey)}
-          {rec.use !== null && rec.use !== undefined && <span class="cz"> ({code('use', rec.use)})</span>}
+          {useClass !== null && useText(rec)}
+          {/* (19 is the registry's "another building": it says nothing) */}
+          {rec.use !== null && rec.use !== undefined && rec.use !== VAGUE_USE && (
+            <span class="cz"> ({code('use', rec.use)})</span>
+          )}
         </Row>
         <Row label="info.height">
           {t('info.heightValue').replace('{eave}', fmt(rec.eave, 1)).replace('{ridge}', fmt(rec.ridge, 1))}{' '}

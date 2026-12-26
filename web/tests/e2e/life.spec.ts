@@ -11,7 +11,7 @@ interface Hooks {
   voices(): number;
   heard(): { sound: string; x: number; z: number; heard: number }[];
   state(): { x: number; z: number };
-  peopleOnScreen(): number[][];
+  peopleOnScreen(vehicles?: boolean): number[][];
 }
 const ask = <T>(page: Page, f: (p: Hooks) => T): Promise<T> =>
   page.evaluate(`(${f.toString()})(window.__praha)`) as Promise<T>;
@@ -125,6 +125,37 @@ test.describe('life of the city', () => {
       expect(named).not.toBe('');
     }).toPass({ timeout: 180_000 });
     await page.keyboard.press('Escape');
+  });
+
+  test('a vehicle clicked tells what it does and where it drives; a parked car that it is parked (M9)', async () => {
+    const page = s.page();
+    await page.keyboard.press('Escape');
+    // a street in Vinohrady with cars at its kerb, from above
+    await page.evaluate(`window.__praha.setSpeed(1); window.__praha.fly(604, 828, 120, 20, 75)`);
+    const seen = () => ask(page, (p) => p.peopleOnScreen(true).filter((r) => r[2]! > 90 && r[2]! < 460 && r[3]! > 80 && r[3]! < 440)); // prettier-ignore
+    await expect.poll(async () => (await seen()).length, { timeout: 90_000 }).toBeGreaterThan(1);
+    const card = page.locator('.vehicle');
+    const told = new Set<string>();
+    await expect(async () => {
+      // (the clock stands still while they are clicked, and runs on for others to come by)
+      await page.evaluate(`window.__praha.setSpeed(1)`);
+      await page.waitForTimeout(3000);
+      await page.evaluate(`window.__praha.setSpeed(0)`);
+      for (const r of await seen()) {
+        await page.mouse.click(r[2]!, r[3]!);
+        await expect(card).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTestId('vehicle-kind')).not.toBeEmpty();
+        // (a line vehicle names its next stop, everything else says what it does)
+        const doing = page.getByTestId('vehicle-doing').or(page.getByTestId('vehicle-next'));
+        await expect(doing.first()).not.toBeEmpty({ timeout: 10_000 });
+        const text = await doing.first().innerText();
+        told.add(/^Parked/.test(text) ? 'parked' : 'other');
+        if (told.size === 2) break;
+      }
+      expect([...told].sort()).toEqual(['other', 'parked']);
+    }).toPass({ timeout: 180_000 });
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
   });
 
   test('the map views say what they show, where it comes from and that it is an estimate (M8)', async () => {

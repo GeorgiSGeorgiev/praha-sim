@@ -43,6 +43,8 @@ export function pullOut(
   V.v0f[i] = 0.85 + w.rng.next() * 0.3;
   V.lat[i] = P.kerbLat(l);
   V.heading[i] = w.agents.pos[slot * 4 + 3]!;
+  V.born[2 * i] = w.agents.pos[slot * 4]!;
+  V.born[2 * i + 1] = w.agents.pos[slot * 4 + 2]!;
   kerbs.leave(w, i, k, b);
   return true;
 }

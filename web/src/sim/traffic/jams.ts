@@ -15,6 +15,7 @@ import { BACK, GO, JamPlanner, OTHER, Way, type JamCtx } from './jam-plan';
 import { CLEAR_M, CREW, inWay } from './retreat';
 import type { Hitches } from './hitch';
 import { Rings } from './rings';
+import { TurnAnew } from './turn-anew';
 import { Untangle } from './untangle';
 import type { StepCtx } from './stepper';
 import type { Trail } from './trail';
@@ -40,6 +41,7 @@ const QUEUE_NEAR_M = 25;
 const FAILED_COST = 14;
 const MEMORY_S = 45;
 const FAILED_S = 120;
+const OFTEN = 1;
 /** The one let past has not used the room if it has come less far than this (m). */
 const USED_M = 2;
 /** ... and it does not wait for one that has not set off after this long (s). */
@@ -83,6 +85,7 @@ export class Jams {
   private readonly planner: JamPlanner;
   private readonly jams: Jam[] = [];
   private readonly found = new Way();
+  private readonly turns: TurnAnew;
   private readonly p = new Plan();
   private readonly way = new Plan();
   /** Per node: the tick a jam at it was last being cleared. */
@@ -97,7 +100,18 @@ export class Jams {
   /** Vehicles being moved, for `able`. */
   private readonly ctx: JamCtx;
   /** Counters (stats): rings, and how they were opened; given up; no way out found. */
-  readonly n = { rings: 0, past: 0, aside: 0, other: 0, back: 0, crew: 0, kerb: 0, vain: 0, noWay: 0 };
+  readonly n = {
+    rings: 0,
+    past: 0,
+    aside: 0,
+    other: 0,
+    anew: 0,
+    back: 0,
+    crew: 0,
+    kerb: 0,
+    vain: 0,
+    noWay: 0,
+  };
   /** ms of the last plan (stats). */
   msPlan = 0;
 
@@ -120,6 +134,7 @@ export class Jams {
     this.didT = new Float32Array(V.cap).fill(-Infinity);
     this.turnOff = other;
     const rings = this.rings;
+    this.turns = new TurnAnew(c, path);
     this.ctx = {
       get w() {
         return world();
@@ -137,6 +152,7 @@ export class Jams {
       solid,
       track,
       extra: (i, how) => this.extra(i, how),
+      anew: (i, slot, cost, out) => this.turns.find(this.planner, i, slot, GO, cost, out),
       B: new Bodies(),
     };
     this.planner = new JamPlanner(this.ctx);
@@ -163,8 +179,14 @@ export class Jams {
     );
   }
 
+  private byTurns = false;
+  /** How often vehicle i has tried this in vain lately. */
+  private failed(i: number, how: number): number {
+    return this.t - this.failT[i]! < FAILED_S ? this.fails[i * HOWS + how]! : 0;
+  }
+
   private extra(i: number, how: number): number {
-    const f = this.t - this.failT[i]! < FAILED_S ? this.fails[i * HOWS + how]! : 0;
+    const f = this.failed(i, how);
     if (f) return FAILED_COST * f;
     return this.did[i] === how && this.t - this.didT[i]! < MEMORY_S ? -AGAIN_COST : 0;
   }
@@ -216,7 +238,11 @@ export class Jams {
       if (!R.find(w, V, i)) continue;
       this.n.rings++;
       const t0 = performance.now();
-      const ok = this.planner.solve(R.ring, R.n, this.found) && this.begin(w, this.found);
+      const f = this.found;
+      let ok = this.planner.solve(R.ring, R.n, f);
+      // (tried again and again for nothing: every other time several of them move)
+      if (ok && this.failed(f.y, f.how) >= OFTEN && (this.byTurns = !this.byTurns)) ok = false;
+      ok = ok && this.begin(w, f);
       this.msPlan = performance.now() - t0;
       if (!ok) {
         this.n.noWay++;
@@ -246,6 +272,10 @@ export class Jams {
         for (let r = 0; r < q; r++) this.acts.end(V, crew[r]!);
         return false;
       }
+    }
+    if (f.anew >= 0) {
+      this.turns.take(y, f.anew, f.next, this.t);
+      this.n.anew++;
     }
     if (back) {
       this.n.back++;
@@ -344,6 +374,10 @@ export class Jams {
         return !this.nextUp(w, j) && this.over(w, j, moved);
       return (j.t > PASS_S || (j.t > SET_OFF_S && moved < SET_OFF_M)) && this.over(w, j, moved);
     }
+    // (a tram somebody else stands before does not go either)
+    const other = w.agents.waitFor[j.slot]!;
+    if (j.t > SET_OFF_S && moved < SET_OFF_M && other >= 0 && other !== V.slot[j.y])
+      return this.over(w, j, moved);
     if (j.t > PASS_TRAM_S) return this.over(w, j, moved);
     return j.t > 2 && w.tick % EVERY === 0 && this.tramPast(w, j) && this.end(w, j);
   }

@@ -26,7 +26,7 @@ import { Trail } from './trail';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { KerbPark } from './kerb-park';
-import { clearLanes } from './lane-parked';
+import { clearLanes, clearZebras } from './lane-parked';
 import { KerbThings, type KerbsFile } from './kerb-clear';
 import { BUS_CLEAR_M, Parking } from './parking';
 import { Signals } from './signals';
@@ -299,6 +299,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       const p = this.pedData();
       if (p) {
         this.counters.zebraLines = keepZebrasClear(net, L, this.junctions, this.signals!, p);
+        if (this.parking) this.counters.offZebra = clearZebras(w, p, this.parking);
         this.zebrasClear = true;
         this.waysMoved = true;
       }

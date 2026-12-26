@@ -67,7 +67,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 | 0 | u32 id[N] | `building_id` (03_buildings) |
 | 1 | u8 flags[N] | bit0 height estimate (RÚIAN), bit1 residential, bit2 has roof faces at this LOD, bit3 heritage, bit4 named, bit5 cap (flat cap over the footprint at roofMin), bit6 landmark hide (a landmark model replaces the building: no massing, no kits), bit7 landmark clip (a landmark part rises out of it: massing faces inside the part's clip circle above its base are dropped, no kits) |
 | 2 | u8 roofShape[N] | 03 roof shape id |
-| 3 | u8 useClass[N] | 0 unknown, 1 residential, 2 commercial, 3 civic, 4 industrial, 5 transport, 6 mixed, 7 other (`pack/classes.py`) |
+| 3 | u8 useClass[N] | 0 unknown, 1 residential, 2 commercial, 3 civic, 4 industrial, 5 transport, 6 mixed; 7 (other) is no longer given (M9). From all that is known, in this order: the registry's code (its 19, "another building", says nothing), the OSM tag, flats, the places inside (`pack/classes.py` `use_classes`) |
 | 4 | u8 floors[N] | |
 | 5 | u16 population[N] | 09 allocation (always an estimate in the UI) |
 | 6 | u16 flats[N] | |
@@ -133,7 +133,7 @@ Status: **runtime tiles fixed in M2 (format 1)**. Pipeline intermediates for sta
 - Fields: id, name, source, use, construction, heating, elevator, year, floors, floorsRuian, floorsIpr, flats, floorArea, footprint, baseElev, eave, ridge, heightSource, estimate, roof, roofSource, population, weightSource, momc, ku, zsj, osm, wikidata, heritage, architect, startDate, osmBuilding, pois, yearPeriod, era, eraLikely, variant, typology, confidence, evidence, structureEra, infill, roofMod, renovation, notable, wdQid, landmark.
 - `landmark` is the id of the landmark model that replaces or clips the building (`landmarks.json`), else null; the info panel then says the shape is a landmark model, not drawn from the era rules.
 - `yearPeriod` is `[lo, hi]` when the RÚIAN year is a census-period placeholder (1919, 1945, 1960 … 2011; lo = 900 for "up to 1919"), else null. The UI must then show the period, not the year.
-- `pois` holds `[name, category, kind]` triples, places mapped as areas first (largest first), then the rest by category and name; `kind` labels a few OSM subtypes (`mall`, `department_store`) and is null otherwise. A building without a name takes the name of the largest named place mapped as an area in it.
+- `pois` holds `[name, category, kind]` triples, places mapped as areas first (largest first), then the rest by category and name; `kind` labels a few OSM subtypes (`mall`, `department_store`) and is null otherwise. Offices (24) are listed once per building, without a name. A building without a name takes the name of the largest named place mapped as an area in it (never an office's).
 - Missing values are `null`. Loaded on demand by the info panel.
 
 ## `landmarks.json` (`prague_pipeline/landmarks/`, `web/src/render/landmarks/generators/`)
@@ -207,7 +207,7 @@ All coordinates are scene metres (x east, z = -north); `a` is an angle `atan2(dz
 ## `content.json.gz` (stage `15_content`, `prague_pipeline/content/`, `web/src/data/content.ts`)
 Curated places (M3) from `data/curated/` content files: `notable_buildings`, `landmarks`, `curiosities`, `street_art`, `places`, `companies`, `office_centres`. `pp publish` copies the file next to the 14_pack output and adds `globals.content` to index.json; the web runs without it.
 
-`{ version: 1, area, records: [...], byBuilding: { "<building id>": [record id, …] }, meta: { checks, verified: [min, max], counts } }`
+`{ version: 1, area, records: [...], byBuilding: { "<building id>": [record id, …] }, districts, radio: [{ id, name, genre, player, weight }], meta: { checks, verified: [min, max], counts } }`
 - Record:
   - Common fields: id, type (`notable | landmark | curiosity | street_art | place | company | office_centre`), name {cs, en}, x, z (scene), y (ground, absolute m; null outside the DEM), roof (highest roof within 8 m, absolute m, or null; markers stand on it), inArea, buildings (ids, only inside the area), district, summary {cs, en}, sources [{url, title}], verified, confidence, estimate, image (Commons {commons, author, license} or null), osm, wikidata.
   - Type-specific fields, from the YAML (`content/pack.py` EXTRA): built, architect, style, facts, height {value, estimate} (landmark); kind, hint, radius (curiosity, street art); artist, year, ephemeral, legalWall, link (street art); kind = place type, subtype (place); company, address, officeCentre, sourceType (company); address, tenants (office centre).
@@ -381,7 +381,7 @@ These are binary containers (format above) with `kind` 2 = network, 3 = transit,
 - **Which road edges get a sidewalk (since 2026-12-09).** None where 06 `foot_no` (OSM `foot=no|use_sidepath` or `motorroad=yes`) or `sidewalk_side` = 0 (not on living streets, where people walk on the street). `sidewalk_side` 1 / 2 (right only / left only) and the dual-carriageway test limit it to one side: a one-way road edge (class >= 3) with an anti-parallel one-way road edge (class >= 3) 6-35 m away on one side along >= 60 % of 10 m samples has no sidewalk on that side (the inner side lies in the median or on the other carriageway); both sides excluded = no sidewalk. One-sided edges carry flag bit3 (right) or bit4 (left): the lateral offset `side` is then applied only on that side, where **right** is the map right of the edge's polyline direction as written (north up; in the scene frame x = east, z = -north that is the vector (-dz, dx)). Tram streets (06 `tram`) whose width is an estimate (`width_estimate`; it counts car lanes only) get 3.3 m more half-width in `side`, so the walking line lies outside the tracks.
 - **No walkway through water or up a wall:** a piece (not a bridge or tunnel) with more than 2 m of it inside water (the 07 water polygons shrunk by 1.5 m, so bank paths stay) is dropped; so is a non-steps piece crossing a terrain-step wall (pack/steps.py) away from a wall gate.
 - **Nodes** are the ends of ways and the vertices shared by two ways (positions equal to 1 cm).
-- **Spot kind:** 1 food and drink, 2 shop (shops, pharmacies, banks), 3 school or faculty, 4 office (government buildings; mapped offices are not in 08), 5 sight (08 attraction and culture places, plus every curated landmark), 6 bench (**not written yet**: 08 does not keep benches), 7 park (a few seeded points per park of ≥ 0.2 ha, one per 0.8 ha, at most 6), 8 transit stop (10_transit stops above ground), 9 church. Weight = a default by kind scaled by √(area / 200 m²) within 0.5–4× (estimate); curated landmarks 160. Each spot snaps to the nearest edge within 60 m (dropped otherwise); `s` is the distance along it.
+- **Spot kind:** 1 food and drink, 2 shop (shops, pharmacies, banks), 3 school or faculty, 4 office (government buildings; other mapped offices, 08 category 24, are not used here), 5 sight (08 attraction and culture places, plus every curated landmark), 6 bench (**not written yet**: 08 does not keep benches), 7 park (a few seeded points per park of ≥ 0.2 ha, one per 0.8 ha, at most 6), 8 transit stop (10_transit stops above ground), 9 church. Weight = a default by kind scaled by √(area / 200 m²) within 0.5–4× (estimate); curated landmarks 160. Each spot snaps to the nearest edge within 60 m (dropped otherwise); `s` is the distance along it.
 Flood, air and noise rasters _TBD (M6/M7)_.
 
 ## Pipeline intermediates (`data/build/<area>/<stage>/`, EPSG:5514)
@@ -471,7 +471,7 @@ Not in M1: turn restrictions and lane connectivity (M4), and the Prague truck-ba
 
 **08_pois** writes `pois.gpkg`, layer `pois`: Points (node, or a polygon's representative point) inside the area. A place outside every footprint takes the nearest building within 6 m (shop nodes on the facade line), except public transport stops. **ODbL**.
 - Columns: poi_id (stable u31 from osm_id), category_id, category, subtype (`key=value`), name, osm_id, merged_osm_ids, wikidata, operator, access, source_geom (`point`/`polygon`), area_m2, building_id (03 building containing it, nullable).
-- Categories: 1 pt_stop, 2 education, 3 health, 4 pharmacy, 5 police, 6 fire_station, 7 ambulance, 8 government, 9 post, 10 social, 11 worship, 12 culture, 13 attraction, 14 lodging, 15 food_drink, 16 shop_food, 17 shop, 18 pool, 19 sports, 20 fuel, 21 bank.
+- Categories: 1 pt_stop, 2 education, 3 health, 4 pharmacy, 5 police, 6 fire_station, 7 ambulance, 8 government, 9 post, 10 social, 11 worship, 12 culture, 13 attraction, 14 lodging, 15 food_drink, 16 shop_food, 17 shop, 18 pool, 19 sports, 20 fuel, 21 bank, 22 utility, 23 pitch, 24 office (any other OSM `office=*`: only says what a building is used for, without a name and not in the search).
 - Duplicates are merged: a node inside a polygon of the same category, or same-category features with the same name within 30 m (80 m for PT stops).
 
 **09_population** writes three tables:

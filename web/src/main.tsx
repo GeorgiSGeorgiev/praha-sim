@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { standsAt } from './render/agents/pick-person';
-import { isPedKind, KIND } from './sim/kinds';
+import { isPedKind, isSignalKind, KIND } from './sim/kinds';
+import { FLAG_UNDERGROUND } from './sim/protocol';
 import { render } from 'preact';
 import { facadeOverride } from './render/materials';
 import { signal } from '@preact/signals';
@@ -140,14 +141,17 @@ async function start(): Promise<void> {
       return out;
     },
     // people drawn now whose middle is on the screen, nearest the camera first: [agent id, kind, x, y] (px)
-    peopleOnScreen: () => {
+    // (vehicles with `true`)
+    peopleOnScreen: (vehicles = false) => {
       const s = app.agents.sim;
       const v = new Vector3();
       const eye = app.rig.camera.position;
       const out: [number, number, number, number, number][] = [];
       for (let i = 0; i < s.n; i++) {
         const k = s.kind[i]!;
-        if (!s.id[i] || !isPedKind(k) || k >= KIND.motorcycle || s.presence[i]! < 0.9) continue;
+        const person = isPedKind(k) && k < KIND.motorcycle;
+        if (!s.id[i] || !k || isSignalKind(k) || s.presence[i]! < 0.9) continue;
+        if (person === vehicles || s.flags[i]! & FLAG_UNDERGROUND) continue;
         v.set(s.pos[i * 4]!, standsAt(s, i, (x, z) => app.tiles.heightAt(x, z)) + 0.9, s.pos[i * 4 + 2]!);
         const far = v.distanceTo(eye);
         v.project(app.rig.camera);

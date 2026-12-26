@@ -1,7 +1,8 @@
 """Building use classes for rendering and lenses (ids are part of the tile schema).
 
 Primary source: RÚIAN `ZpusobVyuziti` (CE_ZPUSOB_VYUZITI_OBJEKTU) of the building's primary SO;
-fallbacks: the OSM `building` tag, then the residential flag from 03_buildings.
+fallbacks: the OSM `building` tag, the residential flag from 03_buildings, then the places inside (08).
+Code 19 ("jiná stavba", another building) says nothing: such a building is asked for like one without a code.
 """
 
 from __future__ import annotations
@@ -10,20 +11,20 @@ import numpy as np
 import pandas as pd
 
 USE_CLASSES = {
-    0: "unknown",
+    0: "unknown",  # nothing is recorded, neither its use nor flats nor a place inside
     1: "residential",
     2: "commercial",  # shops, offices, lodging
     3: "civic",  # public amenities, assembly, education, health, culture, worship
     4: "industrial",  # production, storage, technical infrastructure, agriculture
     5: "transport",  # transport buildings, garages
     6: "mixed",
-    7: "other",
+    7: "other",  # no longer given (M9): it says nothing
 }
 
 RUIAN_USE = {
     1: 4, 2: 4, 3: 1, 4: 4, 5: 3, 6: 1, 7: 1, 8: 1, 9: 3, 10: 2, 11: 2, 12: 4, 13: 4, 14: 2,
-    15: 3, 16: 4, 17: 5, 18: 5, 19: 7, 20: 6, 21: 4, 22: 7, 23: 7, 24: 7, 25: 7, 26: 7, 27: 7,
-    28: 4, 29: 4, 30: 7,
+    15: 3, 16: 4, 17: 5, 18: 5, 20: 6, 21: 4, 22: 4, 23: 4, 24: 4, 25: 4, 26: 4, 27: 4,
+    28: 4, 29: 4, 30: 4,
 }  # fmt: skip
 
 OSM_USE = {
@@ -64,8 +65,9 @@ PLACE_USE = {
          "worship", "attraction", "social", "sports", "pool", "post"],
         3,
     ),
-    **dict.fromkeys(["pharmacy", "bank", "food_drink", "lodging", "shop", "shop_food", "fuel"], 2),
+    **dict.fromkeys(["pharmacy", "bank", "food_drink", "lodging", "shop", "shop_food", "fuel", "office"], 2),
 }  # fmt: skip
+VAGUE_CODE = 19
 SIGHT_CATEGORIES = ("attraction", "culture", "worship")
 
 
@@ -96,3 +98,25 @@ def use_from_places(
     fill = (out == 0) & ~pd.isna(new)
     out[fill] = new[fill].astype(np.uint8)
     return out, fill & ids.isin(sights).to_numpy()
+
+
+def with_homes(
+    use_class: np.ndarray, use_code: pd.Series, homes: np.ndarray, pois: pd.DataFrame, ids
+) -> np.ndarray:
+    """A building the registry calls "another building", with flats and something else in it, is mixed (6)."""
+    out = np.asarray(use_class, dtype=np.uint8).copy()
+    vague = (pd.to_numeric(use_code, errors="coerce") == VAGUE_CODE).to_numpy()
+    work = pois.loc[pois["building_id"].notna() & pois["category"].isin(list(PLACE_USE)), "building_id"]
+    busy = np.isin(np.asarray(ids, dtype=np.int64), work.astype("int64").to_numpy())
+    homes = np.asarray(homes, dtype=bool)
+    out[vague & homes & (busy | np.isin(out, [2, 3, 4, 5]))] = 6
+    return out
+
+
+def use_classes(b: pd.DataFrame, pois: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """The use class of every building from all that is known, and which took a sight's use. `b`: building_id,
+    use_code, osm_building, residential."""
+    use = building_use_class(b["use_code"], b.get("osm_building"), b["residential"])
+    use, sights = use_from_places(use, b["building_id"].to_numpy(), pois)
+    homes = b["residential"].fillna(False).to_numpy(dtype=bool)
+    return with_homes(use, b["use_code"], homes, pois, b["building_id"].to_numpy()), sights

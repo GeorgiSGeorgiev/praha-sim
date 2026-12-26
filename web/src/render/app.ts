@@ -36,6 +36,7 @@ import { BoatsLayer } from './boats/layer';
 import { RailSignalsLayer } from './rail/signals';
 import { PersonWay } from './agents/person-way';
 import { pickPerson } from './agents/pick-person';
+import { pickVehicle } from './agents/pick-vehicle';
 import { AreaLens, districtRents } from './area-lens';
 import { CityFlows } from './city-flows';
 import { FieldLens } from './field-lens';
@@ -289,7 +290,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   });
   const personWay = new PersonWay(agents.sim, groundAt);
   scene.add(personWay.group);
-  interaction.setPeople((ray) => pickPerson(agents.sim, groundAt, ray));
+  interaction.setPeople(
+    (ray) => pickPerson(agents.sim, groundAt, ray),
+    (ray) => pickVehicle(agents.sim, groundAt, ray, agents.showsUnder),
+  );
   const trafficLens = new TrafficLens(cityFlows, groundAt);
   scene.add(trafficLens.lines);
   const pathLens = new PathLens(
@@ -490,7 +494,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
     river.fog = weather.now.fog;
-    personWay.update(interaction.selected()?.person ?? 0, now, dt, rig.camera);
+    personWay.update(interaction.selected(), now, dt, rig.camera);
     areaLens.update(LENSES[interaction.lens()].area ?? null, dt);
     fieldLens.update(LENSES[interaction.lens()].field ?? null, dt, river);
     pathLens.update(interaction.lens() === 'paths', now, rig.controls.target.x, rig.controls.target.z);

@@ -47,6 +47,11 @@ export class Utility {
     w.flood.washers = washers;
   }
 
+  /** The crew of the refuse lorry in this slot is emptying bins (its card). */
+  emptying(slot: number): boolean {
+    return !Number.isNaN(this.until[slot]!);
+  }
+
   private garbage(w: SimWorld, V: Vehicles, L: Links, i: number, t: number): void {
     const slot = V.slot[i]!;
     const l = V.link[i]!;

@@ -42,7 +42,7 @@ from ..pack import (
 )
 from ..pack import buildings_pack as bp
 from ..pack import lines as ln
-from ..pack.classes import use_from_places
+from ..pack.classes import USE_CLASSES, use_classes
 from ..pack.frame import scene_to_krovak, to_scene
 from ..pack.ground import Layer, split_forms
 from ..pack.stage_globals import write_bytes as _write_bytes
@@ -288,10 +288,14 @@ def run(ctx: Context) -> StageReport:
         rep.counts["named_from_sole_place"] = int((named["name"].isna() & sole.notna()).sum())
         named["name"] = named["name"].where(named["name"].notna(), sole)
     named["landmark_id"] = named["building_id"].map(lm_owner)
-    # unknown use from the places inside (pack/classes.py use_from_places)
+    # the use from all that is known: the registry, OSM, flats, the places inside (pack/classes.py)
     unknown_before = int((prep.b["use_class"] == 0).sum())
-    filled, sights = use_from_places(prep.b["use_class"].to_numpy(), prep.b["building_id"].to_numpy(), pois)
+    uses, sights = use_classes(bld, pois)
+    by_id = pd.Series(np.arange(len(bld)), index=bld["building_id"].to_numpy())
+    rows = by_id.loc[prep.b["building_id"].to_numpy()].to_numpy()
+    filled, sights = uses[rows], sights[rows]
     prep.b["use_class"] = filled
+    rep.counts["use_by_class"] = {n: int((filled == c).sum()) for c, n in USE_CLASSES.items()}
     rep.counts["use_unknown_before_after"] = [unknown_before, int((filled == 0).sum())]
     if "name" in named:
         nm = named.set_index("building_id")["name"]

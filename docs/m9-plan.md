@@ -297,13 +297,39 @@ ordinary queue.
 
 ### Done when
 
-- [ ] Scenes A and B resolve by themselves within about 30 simulated seconds, and the trams in C no longer overlap.
-- [ ] These scenes also work: two opposite cars both turning left, cars arriving from all sides without lights, a zebra blocked by a traffic jam.
-- [ ] An automatic check of all signal-controlled junctions finds no conflicting greens and no direction or zebra that never gets green.
-- [ ] Many long automated runs with heavy traffic and different random seeds end with no permanently stuck vehicle, no removals and no collisions.
+- [x] Scenes A and B resolve by themselves within about 30 simulated seconds, and the trams in C no longer overlap. _(`jam-scenes.test.ts`, three of A, three of B, C by `tram-conflicts`.)_
+- [x] These scenes also work: two opposite cars both turning left, cars arriving from all sides without lights, a zebra blocked by a traffic jam. _(`right-of-way.test.ts`: opposite left turns stand under
+      8 s, four sides at once under 20 s; `zebra-gaps.test.ts`.)_
+- [x] An automatic check of all signal-controlled junctions finds no conflicting greens and no direction or zebra that never gets green. _(`signals-pilot.test.ts`, every one of the area.)_
+- [-] Many long automated runs with heavy traffic and different random seeds end with no permanently stuck vehicle, no removals and no collisions.
       Report: number of runs, simulated hours, deadlocks detected and resolved, removals, the longest time any vehicle was stuck, the longest time
-      any pedestrian waited at a green light.
-- [ ] Any failure is saved as a new test scene, fixed, and run again.
+      any pedestrian waited at a green light. _(Numbers below: nothing stuck for good, nothing removed; a few small contacts are left, so not a full tick.)_
+- [x] Any failure is saved as a new test scene, fixed, and run again.
+
+**The last runs** (all on the final build):
+
+| | Crowded junctions (made by seed) | The real city, 8 places |
+|---|---|---|
+| Runs, simulated time | 2000 runs, 44 h | 32 runs of 500 s, 4.4 h; half at the usual, half at twice the traffic |
+| Deadlocks found, all resolved | 1357 | 618 |
+| Vehicles taken away | 0 | 0 (13 at the outer edge of the area or at the end of a dead-end street, out of sight, as designed) |
+| Longest stand | 165 s | 479 s in a long queue at (434, -608) at twice the traffic; 380 s at the usual traffic. All of them got going |
+| Longest wait at green (people) | - | 95 s once, otherwise 36 s and less (up to 377 s before the round) |
+| Contacts between vehicles | 13 runs, up to 0.34 m, mostly the tail of an 18 m lorry | 1.2 m at (514, -641) between a car and a cargo bicycle, 0.9 m at (769, 161) between a van and the third section of a tram; the rest under 0.3 m |
+
+**Found and fixed in these runs** (after step 9):
+
+- _Cars drove in circles:_ 8.9 % of the traffic turned back within a junction, because the end of a small inner street counted as a way on. Now 2.9 %, where there is no other way (`turns.ts`,
+  `turn-back-pilot.test.ts`). That was what kept a taxi, a car and a bus locked at (278, -635) for a whole run.
+- _Whoever has only just begun a turn_ and cannot finish it may take another street (`turn-anew.ts`). A group that cannot be opened from where it stands first backs up a little and is looked at again
+  (`knot.ts`). A street where one is let past a tram that is itself blocked no longer waits for it.
+- _A tram drove through a car_ that stood against it, after 20 s of waiting (800, 36): an old rule let it pass whoever it "only grazed" without looking how much. Now at most a few centimetres
+  (`transit.test.ts`).
+- _Parked on a zebra or on the island between two:_ 150 spaces, taken out (`lane-parked.ts`).
+
+**Speed,** start of the round and now, same views, one after the other: simulation step in the widest view (old-town-hall-tower) 8.9 to 8.5 ms, Národní 8.7 to 8.2 ms (means of three pairs each).
+**The limit of 8 ms is missed by 0.5 ms** on this busy PC; in Node without a browser it is 5.9 to 6.3 ms. Frame time: Wenceslas 32.0 to 32.7 ms, Národní 40.6 to 42.0, tower 40.6 to 41.9 (means of three
+pairs on the slower graphics chip; the last pair equal, so mostly drift).
 
 Earlier rules still apply: physically plausible movement, no sideways sliding, no teleporting, no reducing traffic, no disabling collision checks,
 trams do not reverse, frame rate about the same. What cannot be fully solved is told to the user.
@@ -312,7 +338,7 @@ trams do not reverse, frame rate about the same. What cannot be fully solved is 
 minutes at (-127, -376) and (511, -582); queues of up to 18 minutes at zebras. The simulation step is 8.5 ms in the widest view (limit 8):
 this part should bring it under the limit again, since the rings will add to it.
 
-## - [ ] Part 2: "Other" buildings, and their people (user)
+## - [x] Part 2: "Other" buildings, and their people (user)
 
 Many buildings are labelled "Other" although their description shows offices, shops and flats.
 
@@ -325,7 +351,19 @@ Many buildings are labelled "Other" although their description shows offices, sh
   happiness data against residents in the building data must match; report houses and people before and after.
 - Count labels before and after, by class. Look at a sample by hand for wrong labels.
 
-## - [ ] Part 3: vehicle profiles (user)
+**Done.** The registry's code 19 means only "another building"; it counted as an answer, so nothing else was asked. Now such a building is asked for like one without a code: the OpenStreetMap
+tag, flats, the places inside. Offices are read from OpenStreetMap as well (303 places, new category 24), only to say what a house is used for.
+
+- _Label:_ the card names up to three uses, the most telling first ("flats, shops and offices", "church or place of worship"). Nothing known: "use not recorded"; one flat in a big hall: "a flat or two and
+  other use not recorded".
+- _Counts_ (17,107 buildings): 1,200 were "other" by code 19, 219 of them with flats. Now none. Classes now: residential 8,935, civic 1,293, commercial 881, transport 812, industrial 390, mixed 268,
+  nothing recorded 4,528 (before 4,074: some "others" have nothing behind them, mostly sheds, halls and yards).
+- _People:_ 185,842 residents in 9,210 houses, the same number in the census step, the building data, the happiness data and the fire data, before and after: nobody was left out because of a label. A test
+  on the built data keeps it so (`test_every_resident_counts_whatever_the_building_is_called`). Noise, air and the map views go by residents, not by the label.
+- _Traffic model:_ workplaces moved a little with the classes; the comparison with the city's counts is 0.708 within 25 % (0.70 before, target 0.70), median 0.969.
+- _Sample by hand:_ about 60 buildings; one wrong kind found (a 3,380 m² hall with one flat was "flats") and fixed.
+
+## - [x] Part 3: vehicle profiles (user)
 
 - Click a vehicle to open a card, like people have.
 - **Cars:** kind of vehicle, who is inside (invented, first names only), from where to where, and sometimes the music radio they listen to, with a link to the station's own
@@ -334,6 +372,16 @@ Many buildings are labelled "Other" although their description shows offices, sh
 - **Service vehicles:** what they are doing now (call, delivery, sweeping, refuse round).
 - **Parked cars** (user, 2026-12-26: "make sure that we know which cars are really parked"): their card says that they are parked, not driving to anywhere.
   - [x] Unlit lamps look unlit (they kept a bright white and red without glowing), whoever drives has the lights on by day too, and the simple far model has lamps as well.
+
+**Done.** A click on any vehicle opens its card and draws its way on the map (`ui/VehicleCard.tsx`, `render/agents/pick-vehicle.ts`).
+
+- What it says comes from the simulation itself, nothing is made up for the card: `traffic/profile.ts` (driving, waiting and for what, going to park, making room, sweeping, on a call, being checked, parked
+  …; from which street, to which street or garage, how far) and `transit/profile.ts` (line, direction, next stop and when, delay, people by hour, never more than fit; marked as an estimate).
+- Who sits inside is invented and says so: first names by generation, the same people when clicked again (`mood/occupants.ts`). Parked cars have nobody inside.
+- About every second driver has the radio on (estimate). `data/curated/radio_stations.yaml`: stations by their share of listeners, each with its own player, as a plain link in a new tab. Left out: Impuls
+  and Expres FM (their pages refused the check), Prostor (leaves FM at the end of 2026). The players' sound itself was not tested.
+- _Tests:_ `vehicle-profile.test.ts` (every vehicle of a busy view has a card), `life.spec.ts` (click a moving and a parked one).
+- Parts 1 to 3 and 6 went out in one push: parts 1 and 3 changed the same files of the traffic at the same time.
 
 ## - [ ] Part 4: stops and metro stations (user)
 
@@ -347,11 +395,16 @@ Many buildings are labelled "Other" although their description shows offices, sh
 
 Turning brushes at the front and side and a roller below, lowered and turning only while sweeping; a little water and dust. They blend in like all details. Reduced motion: still.
 
-## - [ ] Part 6: the name (user)
+## - [x] Part 6: the name (user)
 
 This is not Cities: Skylines. Remove the mention everywhere (files, notes, comments, texts) except the legal notes that say it is not that game and only took some
 inspiration (`LICENSES.md`, `README.md`, `ATTRIBUTION.md`, one line in `CLAUDE.md`, the line in the game). Found on 2026-12-26: only `docs/ARCHITECTURE.md` lines 4 and 15 go
 beyond that; no tracked file is named after it. The project **folder on the PC** still carries the name; a running session cannot rename it, the user gets the steps.
+
+**Done.** The two lines in `docs/ARCHITECTURE.md` are neutral now, its legal line (§9) says the name stands in the legal notes only. A search over all tracked files finds it nowhere else but there and in this task.
+Steps for the folder on the PC (when no session and no server runs in it): 1. close the Claude app; 2. rename `cities_skylines_prague` to `praha-sim` in the Explorer; 3. open the new folder in the app; 4. the
+notes Claude keeps for this folder lie under its old path: copy the folder `memory` from `.claude\projects\D--Programming-ai-projects-cities-skylines-prague` into the one the app makes for the new path;
+5. in `pipeline/` run `uv sync` once (the Python environment holds full paths). Nothing in the repository depends on the folder's name.
 
 ## - [ ] Part 7: recorded sounds
 
@@ -430,6 +483,21 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
 - [ ] All on set: no passer-by is hurt, wrecks are cleared, the streets open again. Physically plausible, no jumps, no bodies in each other except in the staged crashes. The follow camera of part 8
       works on both cars.
 - [ ] No film name, character name, music or brand (hard rule 5): "Film shoot: agent chase".
+
+**C. Sets of real productions that were shot in Prague** (user, 2026-12-26, received while the vehicle cards were checked)
+
+- [ ] More film sets beside the agent chase, each in its **own style and mood**, at the real places of the shoot (all of it checked first with `curate-facts`; what the user remembers is the starting point):
+  - *Mission: Impossible* (1996): the betrayal at the beginning, on Charles Bridge, Kampa and Old Town Square. An **easter egg: only on a foggy night**. Quiet, blue-grey, few figures.
+  - *Casino Royale* (2006): Prague stands in for other cities: National Museum, Danube House, Strahov Monastery. Elegant, warm light, dark cars.
+  - *The Bourne Identity* (2002): Kampa park and streets of the centre as Switzerland. An **easter egg: only in winter with snow**. Cold, plain, hand-held cameras.
+  - *xXx* (2002): stunts on Charles Bridge and by the river. Loud, many cameras, stunt crew and ramps.
+  - *Blade Runner 2099*: by the New Stage of the National Theatre and at metro stations. A small part of the city dressed as a **cyberpunk set**: neon, wet ground, haze, stalls, at night. Decor stands
+    where people and trams still get by, and is built and taken down in plain sight or faded, never popping.
+- [ ] Each set has a card with the title, the year, what was shot there and for which place it stood in, and the **real cast and crew** (director, camera, leading actors with their roles, stunts), from published
+      credits with source; not complete, and the card says so. Figures on the set can be clicked: "plays …" or their job on the crew.
+- [ ] Limits: names and titles as plain text facts only. Figures are stylised like everybody else in the game, no likeness of a real person; nothing invented is said about a real person (their thoughts,
+      what they do now); no logos, posters, music, dialogue or copied text; no film's own designs rebuilt, only the mood (light, weather, colours, kind of props). Scenes of the shoot are acted by "the
+      production", so they are marked as a scene of the game. The rule "no film name" of B stays for the agent chase itself, which is invented.
 
 ## - [ ] Part 14: new events in the calendar (user, 2026-12-26)
 

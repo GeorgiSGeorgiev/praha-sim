@@ -13,7 +13,7 @@ import { ARTIC_LEN, KIND, laneLength } from '../kinds';
 import { Hitches } from './hitch';
 import { Freight } from './freight';
 import { Loops } from './loops';
-import { pickTurn, SINK } from './turns';
+import { type Chance, Mind, pickTurn, SINK } from './turns';
 import type { Junctions } from './junctions';
 import type { Movements } from './movements';
 import { ZONE_OUTSIDE } from '../lod-window';
@@ -142,7 +142,7 @@ export class TrafficWindow {
    * any (Freight.forcedIn).
    */
   chooseNext(
-    w: SimWorld,
+    w: Chance,
     l: number,
     hour: number,
     forbid = 0,
@@ -170,7 +170,7 @@ export class TrafficWindow {
     // used to leave at the area's edge before the police came, and the case closed unseen (6 of 16
     // seeds in the M5 lorry-stop test)
     return this.chooseNext(
-      w,
+      this.mind.at(w.agents.id[V.slot[i]!]!, l),
       l,
       hour,
       this.forbidOf(V, i),
@@ -178,6 +178,30 @@ export class TrafficWindow {
       this.cameBy(V, i, l),
       this.loops.at(V, i, l),
     );
+  }
+
+  private readonly mind = new Mind();
+
+  /** Link l ends at the edge of the network. */
+  atEdge(l: number): boolean {
+    return (this.net.nodeFlags[this.L.to[l]!]! & NODE_BOUNDARY) !== 0;
+  }
+
+  /** Where vehicle i will turn at the end of l, as far as can be told (profile.ts); SINK: it ends there. */
+  foresee(w: SimWorld, V: Vehicles, i: number, l: number, from: number, hour: number): number {
+    const n = this.routes?.after(V.slot[i]!, l) ?? -1;
+    if (n >= 0) return n;
+    const forced = this.freight?.forcedIn ?? 0;
+    const m = this.chooseNext(
+      this.mind.at(w.agents.id[V.slot[i]!]!, l),
+      l,
+      hour,
+      this.forbidOf(V, i),
+      false,
+      this.M?.passing[l] ? from : -1,
+    );
+    if (this.freight) this.freight.forcedIn = forced;
+    return m;
   }
 
   /** The link vehicle i enters (or entered) the junction by, when l lies inside it, else -1. */

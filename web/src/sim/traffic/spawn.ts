@@ -90,6 +90,8 @@ export function spawnVehicle(
   // until the next placement, and drawn there for a frame
   const drape = Number.isNaN(c.pt[1]!);
   w.agents.set(slot, c.pt[0]!, heightOf(c.pt), c.pt[2]!, c.pt[3]!);
+  V.born[2 * i] = c.pt[0]!;
+  V.born[2 * i + 1] = c.pt[2]!;
   if (drape) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_DRAPE;
   // in the obstacle grid at once: a tram given its vehicles later this tick checks for it
   w.obstacles.update(slot);

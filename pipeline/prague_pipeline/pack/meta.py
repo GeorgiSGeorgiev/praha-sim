@@ -113,6 +113,7 @@ def streets(ways: pd.DataFrame) -> list[list]:
 
 
 # OSM subtypes shown with their own label instead of the category's (poi.kind.* in the i18n files)
+OFFICE = 24  # pois.CATEGORIES "office": what a house is used for, never named
 POI_KINDS = {"shop=mall": "mall", "shop=department_store": "department_store"}
 
 
@@ -122,7 +123,7 @@ def search_index(dist: dict, ways: pd.DataFrame, pois: pd.DataFrame) -> bytes:
         for d in dist[key]:
             entries.append([d["name"], kind, d["label"][0], d["label"][1], 0, 0])
     entries.extend(streets(ways))
-    named = pois[pois["name"].notna()]
+    named = pois[pois["name"].notna() & (pois["category_id"] != OFFICE)]
     for _, r in named.iterrows():
         bid = r["building_id"]
         area = r.get("area_m2") if r.get("source_geom") == "polygon" else 0.0
@@ -248,6 +249,10 @@ def pois_by_building(pois: pd.DataFrame) -> dict[int, list]:
         ascending=[True, False, True, True],
         na_position="last",
     )
+    # (an office says what the house is used for: once, without a name)
+    office = sub["category_id"] == OFFICE
+    sub.loc[office, "name"] = None
+    sub = sub[~(office & sub.duplicated(["building_id", "category_id"]))]
     subtype = sub["subtype"] if "subtype" in sub else pd.Series(None, index=sub.index)
     for bid, name, cat, st in zip(sub["building_id"], sub["name"], sub["category_id"], subtype, strict=True):
         kind = POI_KINDS.get(st) if isinstance(st, str) else None
@@ -257,7 +262,7 @@ def pois_by_building(pois: pd.DataFrame) -> dict[int, list]:
 
 def area_poi_names(pois: pd.DataFrame) -> dict[int, str]:
     """building_id -> the name of the largest named place mapped as an area in it (Palladium)."""
-    sub = pois[pois["building_id"].notna() & pois["name"].notna()]
+    sub = pois[pois["building_id"].notna() & pois["name"].notna() & (pois["category_id"] != OFFICE)]
     if "source_geom" in sub:
         sub = sub[sub["source_geom"] == "polygon"]
     sub = sub.sort_values("area_m2", ascending=False, na_position="last")
@@ -288,7 +293,9 @@ NAMING_CATEGORIES = {
 def sole_place_names(pois: pd.DataFrame) -> dict[int, str]:
     """building_id -> the name of its only named place, when that place is a public-facing one
     (NAMING_CATEGORIES), e.g. a town hall tower whose only place is the town hall."""
-    sub = pois[pois["building_id"].notna() & pois["name"].notna() & (pois["category"] != "pt_stop")]
+    sub = pois[
+        pois["building_id"].notna() & pois["name"].notna() & ~pois["category"].isin(["pt_stop", "office"])
+    ]
     sub = sub.drop_duplicates(["building_id", "name"])
     one = sub.groupby("building_id").filter(lambda g: len(g) == 1)
     one = one[one["category"].isin(NAMING_CATEGORIES)]

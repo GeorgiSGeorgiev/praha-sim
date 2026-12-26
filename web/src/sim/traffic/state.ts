@@ -16,6 +16,7 @@ import { Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
 import { collisions } from './sense';
+import { roadProfile, type RoadProfile } from './profile';
 import { sceneRows, unitRows } from './scene-report';
 import { TrafficWindow } from './window';
 import { ClosedLinks } from './closed';
@@ -137,6 +138,7 @@ export abstract class TrafficState {
     offKerb: 0,
     /** ... and those that lie in a lane of another street (lane-parked.ts). */
     offLane: 0,
+    offZebra: 0,
     spawnedByEditor: 0,
     rebuilds: 0,
   };
@@ -160,6 +162,15 @@ export abstract class TrafficState {
   lorries(): unknown {
     const F = this.window?.freight;
     return this.veh && F && this.net ? lorryRows(this.net, this.veh, F) : null;
+  }
+
+  /** One vehicle's card (query 'vehicle:<id>'): profile.ts. */
+  profile(w: SimWorld, id: number): RoadProfile | null {
+    const { net, links: L, veh: V, window: win, parking } = this;
+    if (!net || !L || !V || !win) return null;
+    const R = this.response;
+    const ctx = { net, L, V, win, parking, scenes: R?.scenes.list ?? [], utility: R?.utility ?? null };
+    return roadProfile({ ...ctx, hour: this.hour }, w, id);
   }
 
   /** Units of the open calls (query 'units'): scene-report.ts, and the clock. */

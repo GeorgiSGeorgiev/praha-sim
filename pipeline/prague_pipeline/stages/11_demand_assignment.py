@@ -31,7 +31,7 @@ from ..demand.tsk import CountNetwork, rows_of
 from ..era.build import load_curated
 from ..io import read_layer, write_csv, write_json
 from ..pack import truck_zones as tz
-from ..pack.classes import building_use_class
+from ..pack.classes import use_classes
 
 STAGE = "11_demand_assignment"
 DEPENDS = ["01_boundaries", "03_buildings", "06_roads", "08_pois", "09_population"]
@@ -58,13 +58,13 @@ def _inputs(ctx: Context, net: network.Net, counts: CountNetwork | None = None) 
     )
     b = b.merge(pop, on="building_id", how="left")
     c = shapely.centroid(b.geometry.to_numpy())
-    use = building_use_class(b["use_code"], b["osm_building"], b["residential"])
+    pois = read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois", columns=["building_id", "category"])
+    use, _ = use_classes(b, pois)
     fa = zones.floor_area(
         b["floor_area"].to_numpy(dtype=float),
         b["footprint_m2"].to_numpy(dtype=float),
         b["floors"].to_numpy(dtype=float),
     )
-    pois = read_layer(ctx.paths.build("08_pois") / "pois.gpkg", "pois", columns=["category"])
     vis = pois["category"].map(K.VISITORS_PER_PLACE).fillna(0.0).to_numpy(dtype=float)
     keep = vis > 0
     pg = pois.geometry.to_numpy()[keep]

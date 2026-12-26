@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+import pandas as pd
 import pyogrio
 import pytest
 from helpers import area_params
@@ -113,3 +114,27 @@ def test_kit_bits_follow_the_era_detail_lists(area):
     # panel and glass eras have no cornice in their detail list (typologies such as churches may add one)
     assert (kit[np.isin(era, [11, 12, 14])] & 1).mean() < 0.05
     assert ((rec[:, OFF["kit"]] & 15) <= 11).all(), "window shape stays in the low nibble (11 = none)"
+
+
+@params
+def test_every_resident_counts_whatever_the_building_is_called(area):
+    """M9 round 1: the happiness data (homes) and the fire data hold every person of the census step."""
+    pop = DATA_BUILD / area / "09_population" / "population.csv"
+    homes = DATA_BUILD / area / "15_content" / "homes.json"
+    if not (pop.exists() and homes.exists()):
+        pytest.skip("needs 09_population and 15_content")
+    people = pd.read_csv(pop)["population"]
+    counted = json.loads(homes.read_text(encoding="utf-8"))["people"]
+    assert sum(counted) == int(people.astype(int).sum())
+    assert len(counted) == int((people > 0).sum())
+
+
+@params
+def test_no_building_is_called_other(area):
+    counts = json.loads((DATA_BUILD / area / "14_pack" / "report.json").read_text(encoding="utf-8"))["counts"]
+    use = counts.get("use_by_class")
+    if use is None:
+        pytest.skip("14_pack was built before M9")
+    assert use["other"] == 0
+    # (nothing at all is recorded about them)
+    assert use["unknown"] < 0.3 * sum(use.values())

@@ -1,7 +1,7 @@
 # Praha Sim — Architecture & Plan (approved 2026-11-28; source of truth)
 
 ## Context
-The folder `D:\Programming\ai_projects\cities_skylines_prague` is empty, and the only thing installed is Python. The goal is a game-like 3D recreation of present-day Prague, inspired by Cities: Skylines 2. The city should be as close to reality as is practical: geography, buildings by historical era, population, services, public transport, a believable traffic and pedestrian simulation, events, time, weather and seasons, curiosity and street-art collectibles, and a "finish construction" mode. It will be published on GitHub and should be playable for free in any browser.
+The project folder is empty, and the only thing installed is Python. The goal is a game-like 3D recreation of present-day Prague, inspired by city-building games. The city should be as close to reality as is practical: geography, buildings by historical era, population, services, public transport, a believable traffic and pedestrian simulation, events, time, weather and seasons, curiosity and street-art collectibles, and a "finish construction" mode. It will be published on GitHub and should be playable for free in any browser.
 
 **Inspiration (usaciv), inspected:** a static site with no build step, written as plain ES modules. It loads real-data JSON files, including a `sources.json`, and offers data "lenses", search, a minimap and URL state. We take the same spirit: data-driven, every number sourced, lenses.
 
@@ -12,7 +12,7 @@ The folder `D:\Programming\ai_projects\cities_skylines_prague` is empty, and the
 - English UI with a Czech toggle; Czech names everywhere.
 - Purpose: fun and education only, no reselling (§9).
 - **Workflow:** create the Claude config and spec files first, follow them strictly, and write an efficiency report at the end (§10).
-- **Working title: "Praha Sim"**, repo `praha-sim`. The name must avoid "Cities: Skylines", which is a Paradox trademark (§9). You can rename it before M0.
+- **Working title: "Praha Sim"**, repo `praha-sim`. The name must not lean on any existing game (§9). You can rename it before M0.
 
 ---
 
@@ -487,7 +487,7 @@ Written carefully and honestly. It is not legal advice; any commercial use would
 - Third-party code notices are generated automatically (Three.js MIT, Preact MIT, suncalc BSD…).
 
 **Trademarks and affiliation**
-- "Cities: Skylines" belongs to Paradox; it is mentioned only as "inspired by", and not in the name or logo.
+- "Cities: Skylines" belongs to Paradox; it is named only in the legal notes (no affiliation, some inspiration), never as a name or logo of ours.
 - Company, shop and transit brands are used only as text to identify real places. No logos; no affiliation or endorsement implied.
 - R2-D2 is named factually and simplified.
 

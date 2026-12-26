@@ -10,6 +10,7 @@ import type { Bodies } from './bodies';
 import { rightKerb } from './carriageway';
 import { halfLen, halfWid, Plan, rollout, Route, STEP_M } from './drive-plan';
 import { Crew, inWay, retreat, CLEAR_M, type RetreatCtx } from './retreat';
+import type { SimWorld } from '../world';
 import { WHY_LEADER } from './vehicles';
 
 export const GO = 1;
@@ -49,6 +50,8 @@ export interface JamCtx extends RetreatCtx {
   solid: (x: number, z: number, h: number) => boolean;
   /** Tram tracks run within r m of (x, z). */
   track: (x: number, z: number, r: number) => boolean;
+  /** Vehicle i has begun its turn: another street of the junction, for less than `out` costs. */
+  anew: (i: number, slot: number, cost: number, out: Way) => void;
   /** What vehicle i has tried in vain, or done before, costs (m). */
   extra: (i: number, how: number) => number;
 }
@@ -61,6 +64,9 @@ export class Way {
   slot = -1;
   off = 0;
   kerb = false;
+  /** The street it takes instead of the one it has begun to turn into, and the one after it (-1: none). */
+  anew = -1;
+  next = -1;
   readonly plan = new Plan();
   readonly crew = new Crew();
 }
@@ -68,7 +74,7 @@ export class Way {
 export class JamPlanner {
   readonly B: Bodies;
   readonly R: Route;
-  private readonly p = new Plan();
+  readonly p = new Plan();
   private readonly way = new Plan();
   private readonly crew = new Crew();
   private readonly pt = new Float64Array(5);
@@ -78,12 +84,17 @@ export class JamPlanner {
     this.R = new Route(c.L, c.path);
   }
 
+  get world(): SimWorld {
+    return this.c.w;
+  }
+
   /** The cheapest way out of the ring of agent slots `ring` (each waits for the next) into `out`. */
   solve(ring: Int32Array, n: number, out: Way): boolean {
     const { c, B } = this;
     const { w, V } = c;
     out.cost = Infinity;
     out.how = 0;
+    out.anew = -1;
     for (let q = 0, looked = 0; q < n && looked < LOOK; q++) {
       const a = ring[q]!;
       const b = ring[(q + 1) % n]!;
@@ -101,7 +112,9 @@ export class JamPlanner {
           out.how = OTHER;
           out.y = x;
           out.slot = -1;
+          out.anew = -1;
         }
+        c.anew(x, b, OTHER_COST + c.extra(x, GO), out);
       }
       if (y >= 0 && c.able(y)) this.yields(a, y, out);
     }
@@ -163,6 +176,7 @@ export class JamPlanner {
       out.slot = b;
       out.off = off;
       out.kerb = kerb;
+      out.anew = -1;
       out.plan.copy(p);
     }
   }
@@ -283,6 +297,7 @@ export class JamPlanner {
       out.slot = a;
       out.off = off;
       out.kerb = false;
+      out.anew = -1;
       out.plan.copy(p);
     }
     if (BACK_COST + c.extra(y, BACK) >= out.cost) return;
@@ -304,6 +319,7 @@ export class JamPlanner {
     out.y = y;
     out.slot = a;
     out.kerb = false;
+    out.anew = -1;
     out.crew.n = this.crew.n;
     for (let k = 0; k < this.crew.n; k++) {
       out.crew.i[k] = this.crew.i[k]!;

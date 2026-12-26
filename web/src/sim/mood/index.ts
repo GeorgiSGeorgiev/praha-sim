@@ -15,6 +15,7 @@ import { rushDelay } from './delay';
 import { commute, F, FACTORS, floodValue, ids, points, type Factor, type HomesFile } from './model';
 import { FAR, NearMap, QueueMap } from './near';
 import { personOf, type Person } from './people';
+import { occupantsOf, type Occupant } from './occupants';
 import { StopService } from './service';
 
 /** Every house is looked at again once in this many ticks. */
@@ -307,6 +308,11 @@ export class MoodSystem implements SimSystem {
   /** Who a passer-by is (people.ts); null for those of whom nothing is told. */
   person(j: { id: number; arch: number; role: number; bornX: number; bornZ: number }): Person | null {
     return this.file && personOf(this.file, this.id, j);
+  }
+
+  /** Who sits in a vehicle (occupants.ts). */
+  occupants(id: number, kind: number): Occupant[] {
+    return this.file ? occupantsOf(this.file, this.id, id, kind) : [];
   }
 
   /** Means over the people of each district, the whole area first. */

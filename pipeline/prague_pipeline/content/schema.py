@@ -186,6 +186,21 @@ def check_district_econ(rec: dict) -> list[str]:
     return out
 
 
+def check_radio(rec: dict) -> list[str]:
+    """A radio station: a name, a genre in both languages, a https link to its own player, a weight."""
+    out: list[str] = []
+    if not (isinstance(rec.get("name"), str) and rec["name"].strip()):
+        out.append("'name' is required")
+    genre = rec.get("genre")
+    if not (isinstance(genre, dict) and genre.get("en") and genre.get("cs")):
+        out.append("'genre' needs en and cs")
+    if not str(rec.get("player", "")).startswith("https://"):
+        out.append("'player' must be a https link")
+    if not (isinstance(rec.get("weight"), int | float) and rec["weight"] > 0):
+        out.append("'weight' must be a positive number")
+    return out
+
+
 CONTENT_CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "districts_econ.yaml": check_district_econ,
     "landmarks.yaml": check_landmark,
@@ -198,4 +213,5 @@ CONTENT_CHECKS: dict[str, Callable[[dict], list[str]]] = {
     "mood_factors.yaml": check_mood_factor,
     "age_groups.yaml": check_age_group,
     "first_names.yaml": check_first_names,
+    "radio_stations.yaml": check_radio,
 }

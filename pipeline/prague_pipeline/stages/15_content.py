@@ -24,7 +24,7 @@ from ..content import animals, greens, homes, overview, projects
 from ..content import coords as cc
 from ..content.load import load_records, merged
 from ..content.osm_shapes import read_shapes
-from ..content.pack import content_json, districts_json, record
+from ..content.pack import content_json, districts_json, radio_json, record
 from ..context import Context, StageReport
 from ..crs import wgs84_to_5514
 from ..era.build import load_curated
@@ -166,6 +166,8 @@ def run(ctx: Context) -> StageReport:
         recs.append(rec)
     data = content_json(recs, rep.counts["coordinate_checks"], ctx.area.name)
     data["districts"] = districts_json(load_curated("districts_econ"))
+    data["radio"] = radio_json(load_curated("radio_stations"))
+    rep.counts["radio_stations"] = len(data["radio"])
     rep.counts["district_econ_records"] = len(data["districts"])
     blob = gzip.compress(json.dumps(data, ensure_ascii=False, sort_keys=True).encode(), mtime=0)
     (out / "content.json.gz").write_bytes(blob)

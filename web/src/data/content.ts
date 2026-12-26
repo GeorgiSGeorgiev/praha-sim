@@ -87,12 +87,22 @@ export interface DistrictEcon {
   confidence: 'high' | 'medium' | 'low' | null;
 }
 
+/** A station drivers listen to (radio_stations.yaml): its name, and a link to its own player. */
+export interface RadioStation {
+  id: string;
+  name: string;
+  genre: { en: string; cs: string };
+  player: string;
+  weight: number;
+}
+
 export interface ContentFile {
   version: number;
   area: string;
   records: ContentRecord[];
   byBuilding: Record<string, string[]>;
   districts?: DistrictEcon[];
+  radio?: RadioStation[];
   meta: {
     checks: Record<string, CheckSummary>;
     verified: [string, string] | null;

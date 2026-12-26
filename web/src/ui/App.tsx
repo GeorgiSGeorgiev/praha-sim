@@ -18,6 +18,7 @@ import { PointToast, type ScenePoint } from './PointToast';
 import { useHomeLens } from './homeLens';
 import { InfoPanel } from './InfoPanel';
 import { PersonCard } from './PersonCard';
+import { VehicleCard } from './VehicleCard';
 import { showHome } from './show-home';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
@@ -110,7 +111,10 @@ export function App({ state, tier }: Props) {
       setSelection(s);
       setAnnounce(
         s
-          ? t('announce.selected').replace('{name}', t(s.person ? 'person.title' : 'info.building'))
+          ? t('announce.selected').replace(
+              '{name}',
+              t(s.person ? 'person.title' : s.vehicle ? 'vehicle.title' : 'info.building'),
+            )
           : t('announce.cleared'),
       );
     });
@@ -252,7 +256,19 @@ export function App({ state, tier }: Props) {
             }}
           />
         )}
-        {app && st.catalog && selection && !selection.person && (
+        {app && st.catalog && selection?.vehicle && (
+          <VehicleCard
+            id={selection.vehicle}
+            catalog={st.catalog}
+            radio={content?.file.radio ?? []}
+            ask={ask!}
+            onClose={() => {
+              app.interaction.select(null);
+              document.getElementById('scene')?.focus();
+            }}
+          />
+        )}
+        {app && st.catalog && selection && !selection.person && !selection.vehicle && (
           <InfoPanel
             selection={selection}
             content={content}

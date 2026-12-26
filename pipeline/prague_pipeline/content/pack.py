@@ -111,6 +111,12 @@ def content_json(records: list[dict], checks: dict, area: str) -> dict:
     }
 
 
+def radio_json(records: list[dict]) -> list[dict]:
+    """Stations drivers listen to (radio_stations.yaml): name, genre, the station's own player, how often."""
+    keys = ("id", "name", "genre", "player", "weight")
+    return [{k: r[k] for k in keys} for r in sorted(records, key=lambda r: str(r["id"]))]
+
+
 def districts_json(records: list[dict]) -> list[dict]:
     """District economics (districts_econ.yaml): each metric with its unit, year, estimate flag and
     its own source, so the UI can show where every number comes from."""

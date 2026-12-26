@@ -1,7 +1,7 @@
-// The chosen person on the map: a ring at their feet and the way they will walk, as the simulation has it
-// (sim/peds/journey.ts), asked again every second. A new way fades in after the old one has faded out.
+// The chosen person or vehicle on the map: a ring round them and the way they will take, as the simulation has it
+// (sim/peds/journey.ts, sim/traffic/profile.ts, sim/transit/profile.ts), asked again every second. A new way fades in after the old one has faded out.
 import * as THREE from 'three';
-import type { Journey } from '../../sim/peds/journey';
+import { isPedKind, kindLook } from '../../sim/kinds';
 import { slotOf, standsAt } from './pick-person';
 import type { SimClient } from './sim-client';
 
@@ -12,6 +12,12 @@ const LIFT_M = 0.22;
 const WIDTH_M = 0.45;
 /** ... and never thinner than this share of the camera's distance. */
 const WIDTH_SHARE = 0.0035;
+
+/** What the simulation answers of both. */
+interface Way {
+  way: number[];
+  goal: { x: number; z: number } | null;
+}
 
 export class PersonWay {
   readonly group = new THREE.Group();
@@ -30,7 +36,7 @@ export class PersonWay {
   private readonly ringMat = this.mat.clone();
   private id = 0;
   private asked = 0;
-  private want: Journey | null = null;
+  private want: Way | null = null;
   private key = '';
   private drawn = '';
   private width = 0;
@@ -52,7 +58,13 @@ export class PersonWay {
     this.group.name = 'person-way';
   }
 
-  update(id: number, now: number, dt: number, camera: THREE.Camera): void {
+  update(
+    sel: { person?: number; vehicle?: number } | null,
+    now: number,
+    dt: number,
+    camera: THREE.Camera,
+  ): void {
+    const id = sel?.person ?? sel?.vehicle ?? 0;
     if (id !== this.id) {
       this.id = id;
       this.asked = 0;
@@ -65,9 +77,9 @@ export class PersonWay {
     }
     if (id && now - this.asked > ASK_MS) {
       this.asked = now;
-      void this.sim.query(`who:${id}`).then((j) => {
+      void this.sim.query(`${sel?.vehicle ? 'vehicle' : 'who'}:${id}`).then((j) => {
         if (id !== this.id) return;
-        this.want = j as Journey | null;
+        this.want = j as Way | null;
         const g = this.want?.goal;
         this.key = g ? `${id}:${g.x},${g.z}` : '';
         if (this.key && this.key === this.drawn) this.build(this.want!);
@@ -79,7 +91,9 @@ export class PersonWay {
     if (s >= 0) {
       const [x, z] = [this.sim.pos[s * 4]!, this.sim.pos[s * 4 + 2]!];
       this.ring.position.set(x, standsAt(this.sim, s, this.ground) + LIFT_M, z);
-      this.ring.scale.setScalar(Math.max(0.8, size(x, z) * 0.012));
+      const kind = this.sim.kind[s]!;
+      const round = isPedKind(kind) ? 0.8 : kindLook(kind).length * 0.62;
+      this.ring.scale.setScalar(Math.max(round, size(x, z) * 0.012));
       this.width = Math.max(WIDTH_M, size(x, z) * WIDTH_SHARE);
     }
     this.ringMat.opacity = toward(this.ringMat.opacity, s >= 0 ? 0.95 : 0, step);
@@ -94,7 +108,7 @@ export class PersonWay {
   }
 
   /** The ribbon along the way, on the drawn ground or the deck. */
-  private build(j: Journey): void {
+  private build(j: Way): void {
     const p = j.way;
     const n = p.length / 3;
     const pos = new Float32Array(n * 6);

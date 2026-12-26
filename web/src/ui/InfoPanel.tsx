@@ -10,7 +10,7 @@ import { builtText, pick, type Content } from '../data/content';
 import { isFound } from '../data/found';
 import type { Selection } from '../render/picking';
 import { eraName, yearText } from './EraInfo';
-import { BuildingData, fmt, type Codes } from './BuildingData';
+import { BuildingData, fmt, useText, type Codes } from './BuildingData';
 import { DistrictCard } from './DistrictCard';
 import { DistrictHappiness, HomeMood, type AskSim } from './HomeMood';
 import { Icon } from './icons';
@@ -108,7 +108,7 @@ export function InfoPanel(props: Props) {
       ? content.forBuilding(selection.id, rec.notable, rec.landmark, (r) => isFound(r.type, r.id))
       : [];
   const first = places[0];
-  const useLabel = useClass !== null ? t(`use.${useClass}` as I18nKey) : null;
+  const useLabel = useClass !== null && rec?.id !== undefined ? capitalizeFirst(useText(rec)) : null;
   const named = rec?.name ? capitalizeFirst(rec.name as string) : null;
   const title = project
     ? project.name[l]

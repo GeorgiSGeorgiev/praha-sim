@@ -183,6 +183,13 @@ export class Parking {
     return -1;
   }
 
+  /** The vehicle in agent slot `slot` stands at the kerb to deliver (its card). */
+  deliversAt(slot: number): boolean {
+    for (let i = 0; i < this.occN; i++)
+      if (this.spSlot[this.occ[i]!] === slot) return this.spUntil[this.occ[i]!]! > 0;
+    return false;
+  }
+
   /** Space k is taken or reserved by a 3.5 t box truck. */
   private boxAt(k: number): boolean {
     return this.spSlot[k] !== -1 && this.spKind[k] === KIND.truck35;

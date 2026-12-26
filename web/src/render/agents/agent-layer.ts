@@ -33,6 +33,7 @@ import {
   BLINK_R,
   DENT_F,
   DENT_R,
+  LIGHTS_DAY,
   LIGHTS_OFF,
   ModelBatch,
   MOUTH_CLIP_M,
@@ -420,7 +421,7 @@ export class AgentLayer {
       const ci = paint ? (parked && fl & FLAG_DAMAGED ? MUD : id & 7) : k;
       const det = this.kindDetail[k];
       const fd = det ? f * modelShare(d, detailDist, DETAIL_BAND) : 0;
-      // a parked car's lamps are off
+      // a parked car's lamps are off, whoever is on the road has them on
       // (the blink bits mean something else on a parked car)
       // (on a ladder truck at work the blink bits are its ladder's motion: ladder.ts)
       const lit =
@@ -428,7 +429,7 @@ export class AgentLayer {
           ? 0
           : parked
             ? LIGHTS_OFF
-            : this.signals(fl) | ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
+            : LIGHTS_DAY | this.signals(fl) | ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
       if (k === KIND.ladderUp) this.ladders.move(id, fl);
       if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
       if (f - fd > 0.001 && !isSignalKind(k)) {

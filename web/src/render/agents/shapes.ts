@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GeoBuilder } from './geo-builder';
-import { CREAM, DARK, GLASS, GREY, METRO } from './vehicle-shapes';
+import { CREAM, DARK, GLASS, GREY, LIGHT, METRO, TAIL } from './vehicle-shapes';
 import { KIND } from '../../sim/kinds';
 
 function box(x0: number, x1: number, y0: number, y1: number, w: number, shade: number): THREE.BufferGeometry {
@@ -13,13 +13,20 @@ function box(x0: number, x1: number, y0: number, y1: number, w: number, shade: n
   return g;
 }
 
-/** Car: a body, a glass cabin set back from the bonnet, dark wheel band. */
+/**
+ * Car: a body, a glass cabin set back from the bonnet, dark wheel band, and head and tail lamps, which tell one
+ * driving from one parked (their light: batch.ts).
+ */
 export function carBoxShape(): THREE.BufferGeometry {
-  return mergeGeometries([
-    box(-0.5, 0.5, 0.0, 0.18, 0.92, 0.18), // wheels / sills
-    box(-0.5, 0.5, 0.18, 0.6, 1, 1),
-    box(-0.32, 0.22, 0.6, 1, 0.9, 0.32), // cabin glass
-  ])!;
+  const b = new GeoBuilder();
+  b.set(0.18).box(-0.5, 0.5, 0, 0.18, -0.46, 0.46); // wheels / sills
+  b.set(1).box(-0.5, 0.5, 0.18, 0.6, -0.5, 0.5);
+  b.set(0.32).box(-0.32, 0.22, 0.6, 1, -0.45, 0.45); // cabin glass
+  for (const s of [1, -1]) {
+    b.set(1, s > 0 ? LIGHT : TAIL);
+    for (const z of [-0.36, 0.36]) b.box(0.5 * s - 0.004, 0.5 * s + 0.004, 0.4, 0.5, z - 0.09, z + 0.09);
+  }
+  return b.build(1, 1, 1);
 }
 
 /** Bus, tram, train, van: a long box with a window band under the roof. */

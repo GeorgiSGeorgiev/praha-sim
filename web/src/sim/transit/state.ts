@@ -84,6 +84,11 @@ export abstract class TransitState {
   protected startAt = new Float64Array(0);
   /** Per key: 1 while it waits out of sight to join after the clock moved. */
   protected mute = new Uint8Array(0);
+  /** Per trip: the tick up to which it is far from anything seen or simulated, and not looked at (SLEEP_M). */
+  protected asleep = new Int32Array(0);
+  /** ... unless this tick everybody is. */
+  protected awake = true;
+  protected readonly lastCam = new Float64Array(3);
   protected readonly pt = new Float64Array(5);
   /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
   protected readonly cur = new ShapeCursor();

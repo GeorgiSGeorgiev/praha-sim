@@ -16,6 +16,8 @@ const LOOK_M = 220;
 const ROOM_M = 4;
 /** Partners are looked up anew every so many ticks. */
 const PARTNER_TICKS = 5;
+/** ... and more way is asked for every so many, while it has enough to stop on or somebody is in the way. */
+const ASK_TICKS = 3;
 
 export class Holder {
   shape = 0;
@@ -28,6 +30,9 @@ export class Holder {
   z = 0;
   near: Holder[] = [];
   nearTick = -1000;
+  /** When it last asked for more, and who was in its way then. */
+  askTick = -1000;
+  by = -1;
   constructor(
     readonly key: number,
     /** A tram; a bus settles its way with trams only (it can go round another bus). */
@@ -121,11 +126,32 @@ export class TrackRights {
     this.by = -1;
     const want = Math.min(need + EARLY_M, LOOK_M - 60);
     if (h.to >= h.at + want) return h.to;
+    const ago = tick - h.askTick;
+    if (ago > 0 && ago < ASK_TICKS && (h.by >= 0 || h.to >= h.at + need)) {
+      this.by = h.by;
+      return h.to;
+    }
+    h.askTick = tick;
     this.partners(h, tick);
     const from = Math.floor(h.to) + 1;
-    const n = LOOK_M;
+    const body = Math.ceil(h.len);
+    // (as far as it usually takes first; all the way only where the next place to stand lies further on)
+    const near = Math.ceil(h.at + want) - from + body + 1;
+    let ok = this.place(h, from, near, want);
+    if (ok < h.at + want && this.by < 0 && near < LOOK_M) ok = this.place(h, from, LOOK_M, want);
+    if (ok > h.to) h.to = ok;
+    h.by = this.by;
+    if (h.to < h.at + need) this.refused++;
+    return h.to;
+  }
+
+  /**
+   * The farthest place within n metres from `from` up to which all is free and where h's body stands in nobody's way;
+   * the first one that is far enough.
+   */
+  private place(h: Holder, from: number, n: number, want: number): number {
+    n = Math.min(n, LOOK_M);
     this.scan(h, from, n);
-    // the farthest place up to which all is free, where its body stands in nobody's way; the first one that is far enough
     let ok = h.to;
     const body = Math.ceil(h.len);
     let last = -Infinity; // the last metre somebody else wants
@@ -140,9 +166,7 @@ export class TrackRights {
         if (ok >= h.at + want) break;
       }
     }
-    if (ok > h.to) h.to = ok;
-    if (h.to < h.at + need) this.refused++;
-    return h.to;
+    return ok;
   }
 
   /** The way (m) to the tail of the nearest vehicle ahead on trip `key`'s own track, up to `look` (`by`: whose); Infinity: none. */

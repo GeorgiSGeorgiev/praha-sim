@@ -54,6 +54,8 @@ const CAR_SAME_DIR = 0.5;
 const CAR_RANGE_M = 3;
 /** A tram's "you are in my way" (AgentPool.nudge) holds this many ticks. */
 const NUDGE_TICKS = 20;
+/** Who has stood this long (s) looks half as often: every 4th tick. */
+const STOOD_S = 1;
 /** Any car body (also one crossing) this close ahead stops a vehicle (m), however long it waits. */
 const CLOSE_M = 6;
 const CAR_BUBBLE_M = 2.5;
@@ -88,6 +90,8 @@ export function senseAhead(
   for (let i = w.tick & 1; i < V.n; i += 2) {
     if (!V.alive[i]) continue;
     if (V.blue[i] || V.esc[i] || V.man[i]) continue; // (a unit on a call, a car getting out of a trap: ways.ts)
+    // (standing for a while: every other one of those looks)
+    if (V.stopT[i]! > STOOD_S && V.v[i] === 0 && ((i + w.tick) >> 1) & 1 && !V.far[i]) continue;
     const slot = V.slot[i]!;
     // far (placed out of sensing range, place.ts) or out of it now
     if (V.far[i] || !senses(w, pos[slot * 4]!, pos[slot * 4 + 2]!)) {

@@ -273,7 +273,7 @@ export class TrafficWindow {
       if (this.dead[l]! & 14) continue; // (no spawns on links closed by a scene or a closure)
       for (let lane = carLane0(this.net, L, l); lane < L.lanes[l]!; lane++) {
         const key = L.laneBase[l]! + lane;
-        const count = V.laneStart[key + 1]! - V.laneStart[key]!;
+        const count = V.laneEnd[key]! - V.laneStart[key]!;
         // stochastic rounding with a fixed per-lane fraction: short streets get a car only sometimes
         const target = Math.floor(dens * len + this.frac(key));
         if (count >= target) {
@@ -410,7 +410,7 @@ export class TrafficWindow {
   roomAt(V: Vehicles, l: number, lane: number, s: number, vlen: number, room: number): boolean {
     const key = this.L.laneBase[l]! + lane;
     const need = Math.max(room, vlen + IDM.s0 + 2);
-    for (let r = V.laneStart[key]!; r < V.laneStart[key + 1]!; r++) {
+    for (let r = V.laneStart[key]!; r < V.laneEnd[key]!; r++) {
       const j = V.order[r]!;
       if (V.alive[j] && Math.abs(V.s[j]! - s) < need) return false;
     }

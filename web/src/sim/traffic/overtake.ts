@@ -161,7 +161,7 @@ export class Overtake {
   private noneComing(V: Vehicles, r: number, at: number, need: number, still: number): boolean {
     const L = this.L;
     for (let k = L.laneBase[r]!; k < L.laneBase[r]! + L.lanes[r]!; k++)
-      for (let q = V.laneStart[k]!; q < V.laneStart[k + 1]!; q++) {
+      for (let q = V.laneStart[k]!; q < V.laneEnd[k]!; q++) {
         const j = V.order[q]!;
         if (!V.alive[j] || V.link[j] !== r || V.s[j]! >= at || V.s[j]! <= at - need) continue;
         if (V.v[j]! < 0.3 && V.s[j]! < at - still) continue;

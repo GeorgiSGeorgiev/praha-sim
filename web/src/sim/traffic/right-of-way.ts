@@ -311,7 +311,7 @@ export class RightOfWay extends Grants {
     for (let lane = 0; lane < L.lanes[q]!; lane++) {
       const key = L.laneBase[q]! + lane;
       const lo = V.laneStart[key]!;
-      const hi = V.laneStart[key + 1]!;
+      const hi = V.laneEnd[key]!;
       for (let r = hi - 1; r >= lo && r >= hi - PER_LANE; r--) {
         const j = V.order[r]!;
         if (!V.alive[j] || V.man[j] || V.crash[j] || V.park[j]! >= 0) continue;
@@ -373,7 +373,7 @@ export class RightOfWay extends Grants {
         const p = L.inList[k]!;
         if (!L.valid[p] || p === (q ^ 1) || p === m.entry) continue;
         const key = L.laneBase[p]!;
-        const top = V.laneStart[key + L.lanes[p]!]!;
+        const top = V.laneEnd[key + L.lanes[p]! - 1]!;
         let any = false;
         for (let r = V.laneStart[key]!; r < top && !any; r++) {
           const j = V.order[r]!;

@@ -314,7 +314,7 @@ export class ClosedLinks {
    */
   private roomToTurn(V: Vehicles, r: number, sEnd: number, len: number): boolean {
     const key = this.L.laneBase[r]!;
-    for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
+    for (let q = V.laneStart[key]!; q < V.laneEnd[key]!; q++) {
       const j = V.order[q]!;
       const front = V.s[j]!;
       const rear = front - V.len[j]!;
@@ -422,6 +422,7 @@ export class ClosedLinks {
     const pk = V.park[i]!;
     if (pk >= 0 && parking) parking.release(pk);
     V.park[i] = -1;
+    V.back[i] = 0;
     V.link[i] = r;
     V.s[i] = this.toS[i]!;
     V.lane[i] = 0;

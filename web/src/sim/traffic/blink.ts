@@ -3,6 +3,7 @@
 // tick, after the vehicles moved, every vehicle's indicator is set in its agent flags (FLAG_BLINK_L/R; the
 // renderer flashes the lamps on that side amber):
 // - inside a junction or its turn curve: kept as it was set before the node;
+// - on the way to a kerb space and into it: right;
 // - turning round at a closure, or standing at one about to: left;
 // - away from its lane's centre (pulling out of a kerb space, changing lane, stepping round): towards the lane;
 // - within BLINK_M of a junction where it turns: left or right (a U-turn there: left); a node where
@@ -12,6 +13,7 @@ import { KIND } from '../kinds';
 import { FLAG_BLINK_L, FLAG_BLINK_R } from '../protocol';
 import type { SimWorld } from '../world';
 import type { ClosedLinks } from './closed';
+import type { KerbPark } from './kerb-park';
 import { TURN_BACK, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT, type Junctions } from './junctions';
 import { LANE_W, type Links } from './links';
 import { WHY_CLOSED, type Vehicles } from './vehicles';
@@ -22,7 +24,14 @@ const BLINK_M = 35;
 const ACROSS_M = 0.7;
 const MASK = FLAG_BLINK_L | FLAG_BLINK_R;
 
-export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, closed: ClosedLinks | null): void {
+export function blinkers(
+  w: SimWorld,
+  V: Vehicles,
+  L: Links,
+  J: Junctions,
+  closed: ClosedLinks | null,
+  kerbs: KerbPark | null = null,
+): void {
   const F = w.agents.flags;
   // half the vehicles each tick (a lamp 0.1 s later is not seen), those out of view every farRate-th
   const rm = V.farRate - 1;
@@ -35,6 +44,8 @@ export function blinkers(w: SimWorld, V: Vehicles, L: Links, J: Junctions, close
     let b = 0;
     const l = V.link[i]!;
     if ((closed && closed.turning(i)) || V.why[i] === WHY_CLOSED) b = FLAG_BLINK_L;
+    // to a kerb space, and into it: right (out of it: left, as it is off its lane)
+    else if (V.park[i]! >= 0 && (V.man[i] || (kerbs && kerbs.stop[i]! - V.s[i]! < BLINK_M))) b = FLAG_BLINK_R;
     // in a roundabout: right before the way out, nothing on the way in or round
     else if (L.round[l]! >= 0) b = V.next[i]! >= 0 && L.round[V.next[i]!]! < 0 ? FLAG_BLINK_R : 0;
     else if (V.prev[i]! >= 0 || J.internal(l)) b = was;

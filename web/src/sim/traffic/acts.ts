@@ -19,7 +19,7 @@ const SHORT_M = 0.35;
 const BESIDE_M = 0.06;
 const PEOPLE_M = 0.35;
 /** Plans driven at once, at most. */
-const MOST = 64;
+const MOST = 96;
 /** The longest step a plan is driven by (s). */
 const SUB_S = 0.1;
 

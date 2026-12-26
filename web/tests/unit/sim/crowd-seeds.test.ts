@@ -12,6 +12,8 @@ const LONG = 90_000;
  */
 const TOUCH_M = 0.12;
 const LONG_S = 190;
+/** ... with a corner on the pavement (s): a lorry half way round the corner, held up (17 s); nobody else 6 s. */
+const KERB_S = 20;
 const SEEDS: Record<string, number[]> = {
   plain: [63, 86, 1, 2, 3],
   shut: [4, 17, 25],
@@ -33,6 +35,8 @@ describe('crowded junctions get clear by themselves', () => {
           expect(r.over, `seed ${seed}: not through after ${r.secs} s`).toBe(true);
           expect(r.stood, `seed ${seed}`).toBeLessThan(LONG_S);
           expect(r.deep, `seed ${seed} ${r.pair}`).toBeLessThan(TOUCH_M);
+          // (nobody stops with a corner of the car on the pavement to wait there)
+          expect(r.kerbT, `seed ${seed} ${r.kerbNote}`).toBeLessThan(KERB_S);
           expect(r.bad.includes('taken'), `seed ${seed} ${r.bad}`).toBe(false);
         }
       },

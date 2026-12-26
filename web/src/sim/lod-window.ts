@@ -25,6 +25,8 @@ const MAX_CORNERS = 8;
 export const GUARD_M = 20;
 /** Agents are dropped only this far beyond the buffer, so ones on its edge do not flicker in and out. */
 const HYSTERESIS_M = 50;
+/** The camera stands when the window has not changed for so many ticks. */
+const CALM_TICKS = 10;
 
 /** A convex polygon of up to MAX_CORNERS corners with its winding and edge lengths. */
 class Poly {
@@ -91,7 +93,8 @@ export class LodWindow {
 
   /** Signature slot k takes x; true if it differed. */
   private put(k: number, x: number): boolean {
-    if (this.sig[k] === x) return false;
+    // (a corner the view does not have is NaN, which equals nothing: every view counted as a new one)
+    if (Object.is(this.sig[k], x)) return false;
     this.sig[k] = x;
     return true;
   }
@@ -109,6 +112,20 @@ export class LodWindow {
     diff = this.put(2 * m + 3, v.aheadZ ?? v.camZ) || diff;
     diff = this.put(2 * m + 4, v.draw) || diff;
     return this.put(2 * m + 5, v.camY) || diff;
+  }
+
+  /** Ticks since the window last changed (core.ts counts them). */
+  calm = 0;
+  private calmRev = -1;
+
+  endTick(): void {
+    this.calm = this.rev === this.calmRev ? this.calm + 1 : 0;
+    this.calmRev = this.rev;
+  }
+
+  /** The camera stands: what is hidden is seen soon only if it moves into the view itself, past the guard band. */
+  get still(): boolean {
+    return this.calm >= CALM_TICKS;
   }
 
   set(v: SimView): void {
@@ -235,6 +252,15 @@ export class LodWindow {
     const dz = z - this.camZ;
     const r = this.farR + reach;
     return dx * dx + dz * dz > r * r;
+  }
+
+  /** How far allFarFrom's circle has come (m) since `was` (x, z, radius) was noted; notes it anew. */
+  grownSince(was: Float64Array): number {
+    const d = Math.hypot(this.camX - was[0]!, this.camZ - was[1]!) + Math.max(0, this.farR - was[2]!);
+    was[0] = this.camX;
+    was[1] = this.camZ;
+    was[2] = this.farR;
+    return d;
   }
 
   /** Well outside the buffer (by HYSTERESIS_M): where agents that entered the buffer are dropped. */

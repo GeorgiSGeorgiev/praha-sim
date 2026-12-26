@@ -109,7 +109,7 @@ export class Balance {
   /** Take one hidden car off lane `key`, the rearmost first. Returns how many went. */
   relieve(w: SimWorld, V: Vehicles, key: number): number {
     const pos = w.agents.pos;
-    for (let r = V.laneStart[key]!; r < V.laneStart[key + 1]!; r++) {
+    for (let r = V.laneStart[key]!; r < V.laneEnd[key]!; r++) {
       const i = V.order[r]!;
       if (!V.alive[i] || V.keep[i] || V.blue[i] || V.park[i]! >= 0) continue;
       const slot = V.slot[i]!;

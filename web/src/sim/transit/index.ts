@@ -24,6 +24,11 @@ import { TramBreakdown } from './breakdown';
 import { MODE } from '../data/transit';
 import { FLAG_UNDERGROUND, type MainToSim } from '../protocol';
 
+/** Trips far out are left alone only while a tick is this short (s of the timetable): in timelapse one comes far in a tick. */
+const SLEEP_STEP_S = 0.3;
+/** ... and while the camera moves less than this in a tick (m). */
+const SLEEP_CAM_M = 8;
+
 export class TransitSystem extends TransitReport implements SimSystem {
   readonly name = 'transit';
 
@@ -60,6 +65,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.lag = new Float32Array(keys);
     this.startAt = new Float64Array(keys).fill(NaN);
     this.mute = new Uint8Array(keys);
+    this.asleep = new Int32Array(keys);
     this.drawnS = new Float64Array(keys);
     this.hasDrawn = new Uint8Array(keys);
     this.heldS = new Float32Array(keys);
@@ -218,6 +224,9 @@ export class TransitSystem extends TransitReport implements SimSystem {
     if (jump) this.jumps++;
     if (clock.moved) this.keepShown(w, clock.moved);
     const gen = ++this.gen;
+    // (the camera flies, the clock runs fast: who was far out may not be any more)
+    this.awake =
+      w.window.grownSince(this.lastCam) > SLEEP_CAM_M || step > SLEEP_STEP_S || jump || clock.moved !== 0;
     const starts = d.tripStart;
     let sections = 0;
     this.held = 0;
@@ -326,6 +335,14 @@ export class TransitSystem extends TransitReport implements SimSystem {
     const C = this.closed;
     const B = this.breakdown;
     const M = this.metroFlood;
+    // far out in the city, without a vehicle (most trips, most ticks)
+    if (this.asleep[key]! > w.tick) {
+      if (this.running[key] && !this.awake && key !== B.key) {
+        this.seen[key] = this.gen;
+        return 0;
+      }
+      this.asleep[key] = 0;
+    }
     const dist = distAt(d, d.tripProfile[t]!, into, M?.skips(t));
     if (Number.isNaN(dist)) return 0;
     this.seen[key] = this.gen;

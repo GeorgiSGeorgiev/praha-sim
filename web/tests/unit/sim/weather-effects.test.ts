@@ -107,18 +107,15 @@ async function afternoon(kind: 'clear' | 'storm' | 'snow' | 'heat', month: numbe
   const r = 420;
   const view = { poly: [-r, -r, r, -r, r, r, -r, r], camX: 0, camZ: 0, camY: 300, draw: 900 };
   await core.handle({ t: 'jump', view });
-  const n = { stops: 0, parks: 0, kmh: 0, cars: 0, people: 0, bikes: 0, staying: 0, looks: 0 };
+  const speeds: number[] = [];
+  const n = { stops: 0, parks: 0, people: 0, bikes: 0, staying: 0, looks: 0 };
   for (let k = 0; k < 1200; k++) {
     if (k % 20 === 0) await core.handle({ t: 'window', view });
     core.step(100, () => 0);
     if (k < 600 || k % 20) continue;
     n.looks++;
     const V = sys('traffic').veh;
-    for (let i = 0; i < V.n; i++)
-      if (V.alive[i] && V.v[i] > 1) {
-        n.cars++;
-        n.kmh += V.v[i] * 3.6;
-      }
+    for (let i = 0; i < V.n; i++) if (V.alive[i] && V.v[i] > 1) speeds.push(V.v[i] * 3.6);
     const P = sys('peds').P;
     for (let i = 0; i < P.n; i++) {
       if (!P.alive[i]) continue;
@@ -130,8 +127,10 @@ async function afternoon(kind: 'clear' | 'storm' | 'snow' | 'heat', month: numbe
       if (P.timer[i] > 0) n.staying++;
     }
   }
+  speeds.sort((a, b) => a - b);
   return {
-    kmh: n.kmh / n.cars,
+    /** What those drive who are not held up (the mean hid it: with fewer people about they stop less often). */
+    kmh: speeds[Math.floor(speeds.length * 0.8)]!,
     people: n.people / n.looks,
     /** Of a hundred people: on the way to a stop, or to (or in) a park. */
     stops: (100 * n.stops) / n.people,

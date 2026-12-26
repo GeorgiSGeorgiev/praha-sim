@@ -273,11 +273,27 @@ ordinary queue.
 - _Numbers:_ crowded junctions, 1600 runs, 38 simulated hours: all clear, none taken away, 1142 rings, the longest wait 180 s (before: 100 of 3200 stayed locked for good). City at twice the usual
   traffic, 24 runs of 200 to 260 s: 0 removed, 0 contacts between moving cars but one of 0.16 m, the longest stand without a good reason 169 s (it resolved by itself), the longest wait at green 22 s. Rest: `m9-todo.md`.
 
-### - [ ] Step 9: Leaving the pavement
+### - [x] Step 9: Leaving the pavement
 
 - A vehicle may go onto the pavement only if it already has a planned way back to the road. The pavement is never a place to stop and wait.
 - Getting back to the road has priority: other vehicles leave it a gap.
 - A car and a pedestrian must not wait for each other forever. The pedestrian steps away, then the car moves.
+
+**Done.**
+
+- To pull aside and wait, a car never uses the pavement any more. Past somebody it may, but only along a plan that ends back in its lane with all of it free, and with a wheel up there it does not give
+  up after 9 s but goes on trying for 27 s.
+- _People:_ whoever stands in a car's way steps aside at once and stays there until it is past; the two behind them are asked with them (step 8, scene B).
+- _Parking, found on the way:_ parked cars stood half a length too far forward in their space and jumped back 2.2 m when they left; arriving ones slid across 25 m of kerb, through whoever was parked
+  there. `kerb-park.ts`: with free kerb behind the space they drive in; otherwise they drive past, those behind leave room, and they back in on two arcs, up to the one behind and forward to the middle.
+  Out the same way. A space that is too short is left alone. The right indicator is on for it (it was the left one).
+- _Tests:_ `kerb-park.test.ts` (car and van, between cars and vans, in and out, a queue behind); `crowd-seeds.test.ts` now also fails if anyone stands with a corner on the pavement for 20 s (the longest: a lorry held up half way round a corner, 17 s).
+- _Numbers_ (eight places, 280 s, twice the usual traffic, before to after): contacts with parked cars 57 s, up to 2.0 m deep, to 13 s, up to 0.19 m; vehicles standing on the pavement beside their
+  lane: none.
+- _Parked in another street's lane:_ 92 of 31,067 spaces lay in a lane of a neighbouring street (one car stood 1.7 m deep in the traffic at (873, -3357)). They are not used any more (`lane-parked.ts`).
+- _Speed of the simulation step, measured on the way:_ the browser sends the same view ten times a second, and each was taken for a new one (an empty corner is NaN, which equals nothing), so all lists of
+  streets in view were made anew every tick. Fixed; also, what is far off or hidden is looked at less often while the camera stands. Tower view, node bench, start of the round to now: 6.5–7.2 to 5.9–6.3 ms;
+  overview 2.4 to 1.75 ms; in the browser on the busy PC 9.1 to 8.7 ms (three pairs).
 
 ### Done when
 

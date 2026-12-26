@@ -104,7 +104,7 @@ export function partnerOf(V: Vehicles, L: Links, i: number, out: Pair): Pair | n
     }
   }
   // the one ahead (it may stand in a queue)
-  if (r + 1 < V.laneStart[key + 1]!) {
+  if (r + 1 < V.laneEnd[key]!) {
     const j = V.order[r + 1]!;
     if (inLane(V, i, j) && free(V, L, j) && V.s[j]! - V.len[j]! - V.s[i]! < NEAR_M && V.v[j]! < V.v[i]! + 3) {
       out.a = j;
@@ -116,7 +116,7 @@ export function partnerOf(V: Vehicles, L: Links, i: number, out: Pair): Pair | n
   // one coming the other way in the lane next to this one
   const q = l ^ 1;
   if (!L.valid[q] || L.lanes[l] !== 1 || L.lanes[q] !== 1 || L.offset0[l]! + L.offset0[q]! > 4.5) return null;
-  for (let k = V.laneStart[L.laneBase[q]!]!; k < V.laneStart[L.laneBase[q]! + 1]!; k++) {
+  for (let k = V.laneStart[L.laneBase[q]!]!; k < V.laneEnd[L.laneBase[q]!]!; k++) {
     const j = V.order[k]!;
     if (!free(V, L, j) || V.link[j] !== q || V.v[j]! < 4) continue;
     const d = L.length[q]! - V.s[j]! - V.s[i]!;

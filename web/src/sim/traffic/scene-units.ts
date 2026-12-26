@@ -201,7 +201,7 @@ function clearStart(
   len: number,
 ): void {
   const key = c.L.laneBase[l]! + lane;
-  for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
+  for (let q = V.laneStart[key]!; q < V.laneEnd[key]!; q++) {
     const j = V.order[q]!;
     if (!V.alive[j] || V.keep[j] || V.link[j] !== l) continue;
     if (Math.abs(V.s[j]! - s) > len + 10) continue; // (roomAt's need)

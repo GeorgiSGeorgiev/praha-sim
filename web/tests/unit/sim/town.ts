@@ -15,9 +15,10 @@ export const Z = 750;
 
 /**
  * An empty town with the junction (750, 750) in view; `narrow`: the street east of it is one lane wide for both
- * ways; `lanes`: lanes each way of the streets that meet at it; `lights`: it has traffic lights.
+ * ways; `lanes`: lanes each way of the streets that meet at it; `lights`: it has traffic lights;
+ * `parked`: kerb spaces for so many cars, all empty in view.
  */
-export function town(narrow = false, lanes = 1, lights = false) {
+export function town(narrow = false, lanes = 1, lights = false, parked = 0) {
   const net = grid(8, 250);
   const mid = net.nodeX.findIndex((x, n) => x === X && net.nodeZ[n] === Z);
   if (lights) net.nodeFlags[mid] = net.nodeFlags[mid]! | NODE_SIGNAL;
@@ -27,7 +28,7 @@ export function town(narrow = false, lanes = 1, lights = false) {
   const w = createWorld(3, { vehicles: 100, peds: 80 }, {}, 600);
   const sys = new TrafficSystem();
   void sys.init(w, 0);
-  sys.setNetwork(net, 100);
+  sys.setNetwork(net, 100, parked);
   const [a, b, c, d] = [X - 200, Z - 200, X + 200, Z + 200];
   w.window.set({ poly: [a, b, c, b, c, d, a, d], camX: X, camZ: Z, camY: 200, draw: 500 });
   w.time = Date.UTC(2026, 11, 2, 2, 0);
@@ -128,6 +129,7 @@ export function town(narrow = false, lanes = 1, lights = false) {
     L,
     link,
     add,
+    step,
     mine,
     X,
     Z,

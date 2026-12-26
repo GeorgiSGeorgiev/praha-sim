@@ -127,7 +127,7 @@ function put(
   const lane = carLane0(c.net, c.L, l);
   // a metre clear of the bodies in the lane
   const key = c.L.laneBase[l]! + lane;
-  for (let r = V.laneStart[key]!; r < V.laneStart[key + 1]!; r++) {
+  for (let r = V.laneStart[key]!; r < V.laneEnd[key]!; r++) {
     const j = V.order[r]!;
     if (V.alive[j] && V.s[j]! > s - len - 1 && V.s[j]! - V.len[j]! < s + 1) return false;
   }

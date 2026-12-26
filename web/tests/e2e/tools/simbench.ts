@@ -75,6 +75,8 @@ for (const r of rows) {
     const ms = performance.now() - a;
     if (k === 0) first = ms;
     if (m?.t === 'snap') await core.handle({ t: 'recycle', buf: m.buf });
+    // (a camera standing still sends the same window every time, simClient)
+    await core.handle({ t: 'window', view });
     if (k < ticks / 3) {
       cpu0 = process.cpuUsage();
       continue;

@@ -65,6 +65,8 @@ interface Jam {
   ax: number;
   az: number;
   passing: boolean;
+  /** Its way leads over the edge of the pavement. */
+  kerb: boolean;
   /** The street the one let past came along, and how many have been let past. */
   lx: number;
   count: number;
@@ -270,6 +272,7 @@ export class Jams {
       ax: w.agents.pos[s]!,
       az: w.agents.pos[s + 2]!,
       passing: false,
+      kerb: f.kerb,
       lx,
       count: 1,
       t: 0,
@@ -318,7 +321,8 @@ export class Jams {
         if (!this.there(w, i, j.ids[q]!) || A.done(i)) continue;
         done = false;
         // (those before it in the line wait for it to go first)
-        if (A.stood(i) > BLOCKED_S * (j.n - q)) {
+        // (one with a wheel on the pavement goes on trying to get back to the street)
+        if (A.stood(i) > BLOCKED_S * (j.n - q) * (j.kerb ? 3 : 1)) {
           this.note(j.y, j.how, true);
           return this.end(w, j);
         }

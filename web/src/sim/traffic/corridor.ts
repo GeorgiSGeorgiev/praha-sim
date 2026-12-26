@@ -172,7 +172,7 @@ export class Corridor {
   ): void {
     const key = this.L.laneBase[l]! + lane;
     const o = V.order;
-    for (let q = V.laneStart[key]!; q < V.laneStart[key + 1]!; q++) {
+    for (let q = V.laneStart[key]!; q < V.laneEnd[key]!; q++) {
       const j = o[q]!;
       if (!V.alive[j] || V.blue[j] || V.link[j] !== l || V.lane[j] !== lane) continue;
       if (V.s[j]! <= s0 || V.s[j]! - V.len[j]! > s1) continue;

@@ -30,6 +30,8 @@ const CAR_V = 7;
 const MARGIN_S = 1.5;
 /** A nose this near the shared stretch counts as being in it (m). */
 const NOSE_M = 1;
+/** The most a long body cuts off beside its way (m). */
+const CUT_M = 6;
 /** Going the same way from there, a car follows it with this much room (m). */
 const BEHIND_M = 3;
 
@@ -37,8 +39,15 @@ const BEHIND_M = 3;
 export type Strip = Pick<Move, 'first' | 'end' | 'x' | 'z' | 'cut' | 'box'>;
 
 export class TransitWay {
-  private readonly x = new Float32Array(MAX);
-  private readonly z = new Float32Array(MAX);
+  /** The line of each tram or bus from its tail on, drawn once a tick when it is first asked for. */
+  private readonly lines: {
+    slot: number;
+    tick: number;
+    have: number;
+    x: Float32Array;
+    z: Float32Array;
+    box: Float32Array;
+  }[] = [];
   private readonly pt = new Float64Array(5);
   /** Cars that waited (stats). */
   waited = 0;
@@ -67,6 +76,42 @@ export class TransitWay {
     return -1;
   }
 
+  /** The line of vehicle k of T, from its tail to AHEAD_M before its front. */
+  private line(w: SimWorld, T: StreetTransit, k: number): TransitWay['lines'][number] {
+    while (this.lines.length <= k)
+      this.lines.push({
+        slot: -1,
+        tick: -1,
+        have: 0,
+        x: new Float32Array(MAX),
+        z: new Float32Array(MAX),
+        box: new Float32Array(4),
+      });
+    const line = this.lines[k]!;
+    const slot = T.slot[k]!;
+    if (line.tick === w.tick && line.slot === slot) return line;
+    line.tick = w.tick;
+    line.slot = slot;
+    const { x, z, box } = line;
+    const { pt } = this;
+    const len = T.len[k]!;
+    const n = Math.min(MAX, Math.ceil((len + AHEAD_M) / STEP_M) + 1);
+    box[0] = box[1] = Infinity;
+    box[2] = box[3] = -Infinity;
+    let have = 0;
+    for (; have < n; have++) {
+      if (!w.trackAhead!(slot, have * STEP_M - len, pt)) break;
+      const px = (x[have] = pt[0]!);
+      const pz = (z[have] = pt[2]!);
+      if (px < box[0]!) box[0] = px;
+      if (px > box[2]!) box[2] = px;
+      if (pz < box[1]!) box[1] = pz;
+      if (pz > box[3]!) box[3] = pz;
+    }
+    line.have = have;
+    return line;
+  }
+
   private waits(
     w: SimWorld,
     T: StreetTransit,
@@ -76,20 +121,16 @@ export class TransitWay {
     me: number,
     vmax: number,
   ): boolean {
-    const { V, x, z, pt } = this;
+    const { V } = this;
     const slot = T.slot[k]!;
     const len = T.len[k]!;
     const v = Math.max(w.agents.vel[slot]!, 0);
     const big = long(V, i);
     const near = HALF_M + OWN_M[big]! + CLEAR_M;
-    // its line from its tail on
-    const n = Math.min(MAX, Math.ceil((len + AHEAD_M) / STEP_M) + 1);
-    let have = 0;
-    for (; have < n; have++) {
-      if (!w.trackAhead!(slot, have * STEP_M - len, pt)) break;
-      x[have] = pt[0]!;
-      z[have] = pt[2]!;
-    }
+    const { x, z, have, box } = this.line(w, T, k);
+    const far = near + (big ? CUT_M : 0);
+    if (box[0]! > m.box[2]! + far || box[2]! < m.box[0]! - far) return false;
+    if (box[1]! > m.box[3]! + far || box[3]! < m.box[1]! - far) return false;
     const own = V.slot[i]! * 4;
     const cx = w.agents.pos[own]!;
     const cz = w.agents.pos[own + 2]!;

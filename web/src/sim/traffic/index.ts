@@ -25,6 +25,8 @@ import { Jams } from './jams';
 import { Trail } from './trail';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
+import { KerbPark } from './kerb-park';
+import { clearLanes } from './lane-parked';
 import { KerbThings, type KerbsFile } from './kerb-clear';
 import { BUS_CLEAR_M, Parking } from './parking';
 import { Signals } from './signals';
@@ -196,6 +198,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     const things = this.kerbThings;
     if (this.parking && things)
       this.counters.offKerb = this.parking.takeOut(null, (x, z, h) => things.hits(x, z, h));
+    if (this.parking) this.counters.offLane = clearLanes(net, links, this.parking);
     this.parkedFlood = this.parking ? new ParkedFlood(links, this.parking) : null;
     if (this.parking && this.parkedFlood) this.parking.noFill = this.parkedFlood.noFill;
     // agent time carries over a rebuild (the signal cycles go on)
@@ -228,6 +231,16 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       (x, z, r) => this.signals?.nearTrack?.(x, z, r) ?? false,
     );
     this.stepCtx().jams = this.jams;
+    this.kerbs = this.stepCtx().kerbs = this.parking
+      ? new KerbPark(
+          net,
+          links,
+          this.veh,
+          this.parking,
+          this.jams.acts,
+          (x, z, h) => this.kerbThings?.hits(x, z, h) ?? false,
+        )
+      : null;
     this.keptClear = false;
     this.zebrasClear = false;
   }
@@ -306,6 +319,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     if (dt > 0) {
       senseAhead(w, this.veh!, L, this.path);
       this.otherWay!.begin(this.stepper!.t);
+      this.kerbs?.tick(w);
       this.jams!.tick(w, dt, this.stepper!.t);
     }
     t0 = this.lap(0, t0);
@@ -331,7 +345,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       if (by.length) this.stuck!.tick(w, V, by, this.closed!.patient.on, this.stepper!.t, this.removeW);
       this.signals!.t = this.stepper!.t;
     }
-    if (dt > 0 && this.junctions) blinkers(w, V, L, this.junctions, this.closed);
+    if (dt > 0 && this.junctions) blinkers(w, V, L, this.junctions, this.closed, this.kerbs);
     t0 = this.lap(1, t0);
     this.place(w);
     t0 = this.lap(2, t0);
@@ -383,6 +397,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       this.links!,
       this.veh!,
       this.parking!,
+      this.kerbs!,
       this.window!,
       this.pt,
       k,
@@ -418,6 +433,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.closed?.forget(i);
     this.otherWay?.forget(i);
     this.jams?.forget(i);
+    this.kerbs?.forget(i);
     this.sctx?.row.turns.forget(i);
     this.trail.forget(i);
     if (this.inside.length) this.inside[i] = 0;

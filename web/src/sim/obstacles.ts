@@ -362,8 +362,10 @@ export class Obstacles {
     skip2: number,
     lvl = 0,
   ): number {
-    const c = Math.abs(Math.cos(h));
-    const n = Math.abs(Math.sin(h));
+    const pos = this.pool.pos;
+    // (h 0: a person's square, asked for a thousand times a tick)
+    const c = h === 0 ? 1 : Math.abs(Math.cos(h));
+    const n = h === 0 ? 0 : Math.abs(Math.sin(h));
     for (let cls = 0; cls < 3; cls++) {
       if (!(filter & (1 << cls)) || (cls === 1 && !this.transitAround(x, z))) continue;
       const hb = (lvl * 3 + cls) * BUCKETS;
@@ -376,7 +378,10 @@ export class Obstacles {
         for (let q = Math.floor((x - gx) / CELL); q <= c1; q++)
           for (let s = this.head[hb + Obstacles.bucket(q, r)]!; s >= 0; s = this.next[s]!) {
             if (s === skip0 || s === skip1 || s === skip2) continue;
-            if (!this.touches(s, x, z, h, hl, hw)) continue;
+            const dx = pos[s * 4]! - x;
+            const dz = pos[s * 4 + 2]! - z;
+            const m = this.half[s]! + this.halfW[s]! + hl + hw;
+            if (dx * dx + dz * dz > m * m || !this.touches(s, x, z, h, hl, hw)) continue;
             if (this.apart(skip0, s, Math.cos(this.pool.pos[s * 4 + 3]! - h))) continue;
             return s;
           }

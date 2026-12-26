@@ -66,7 +66,7 @@ export function roomAlong(c: StepCtx, i: number, l: number, j: number): number {
     const n = V.next[i]!;
     if (n < 0) return Infinity;
     const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
-    if (V.laneStart[nk + 1]! === V.laneStart[nk]!) return Infinity;
+    if (V.laneEnd[nk]! === V.laneStart[nk]!) return Infinity;
     j = V.order[V.laneStart[nk]!]!;
     if (V.link[j] !== n) return Infinity;
     off = L.length[l]!;
@@ -173,7 +173,7 @@ export class ExitRoom {
       from = link;
       if (q === n - 1) break;
       const key = L.laneBase[link]! + lane;
-      if (V.laneStart[key + 1]! === V.laneStart[key]!) continue;
+      if (V.laneEnd[key]! === V.laneStart[key]!) continue;
       const j = V.order[V.laneStart[key]!]!;
       if (V.link[j] !== link || V.v[j]! >= STANDS_V) continue;
       boxBlock.slot = V.slot[j]!;
@@ -181,7 +181,7 @@ export class ExitRoom {
     }
     const need = V.len[i]! + IDM.s0;
     const key = L.laneBase[link]! + lane;
-    const some = V.laneStart[key + 1]! > V.laneStart[key]!;
+    const some = V.laneEnd[key]! > V.laneStart[key]!;
     const j = some ? V.order[V.laneStart[key]!]! : -1;
     const taken = asks ? c.row.promised(k, i, m) : 0;
     let room = L.length[link]!;

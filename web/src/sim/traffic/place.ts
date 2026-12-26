@@ -15,6 +15,7 @@ import type { Jams } from './jams';
 import type { StepCtx } from './stepper';
 import type { Trail } from './trail';
 import { gatherUnits, intoUnit } from './unit-guard';
+import { EASE_M } from './kerb-park';
 import type { Parking } from './parking';
 import { senses } from './sense';
 import { SWING, SWING_CAR } from './ways';
@@ -25,6 +26,8 @@ import { isSlowKind, isUnitKind, KIND, KIND_LOOK } from '../kinds';
 /** An articulated lorry's tractor: its middle is this far behind its front (the lane length is the whole combination). */
 const TRACTOR_HALF = KIND_LOOK[KIND.tractor]!.length / 2;
 
+/** A standing vehicle that lies where it is drawn is placed anew only every so many of its turns (a power of two). */
+const REST_TURNS = 4;
 /** A car a tram or bus has run onto drives on out of it; one still inside after this long (s) dissolves. */
 const INSIDE_S = 15;
 const LANE_SHIFT_MPS = 1.6;
@@ -34,8 +37,6 @@ const HARD_BRAKE = 8;
 const weaveAt = (t: number, i: number): number => 0.3 * Math.sin(0.085 * t + i) + 0.15 * Math.sin(0.031 * t);
 /** A car is inside a transit body that reaches this far (m) into its own (less is a graze: they touch). */
 const INSIDE_M = 0.6;
-/** A parking car starts easing to the kerb this far before its space (m). */
-export const PARK_EASE_M = 25;
 
 /**
  * The last cars found inside a tram or bus (tools: `simQuery('inside')`): [cause 0 new 1 the transit moved
@@ -106,7 +107,10 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
   const V = c.veh;
   const pt = c.pt;
   const path = c.path;
-  const rm = V.farRate - 1;
+  // (while the camera stands every other one of the ticks they are stepped in: they drive 11 m in the meantime at most,
+  // the guard band is 20 m)
+  const rate = V.farRate === 4 && w.window.still ? 8 : V.farRate;
+  const rm = rate - 1;
   const odd = w.tick & rm;
   gatherUnits(V);
   for (let i = 0; i < V.n; i++) {
@@ -114,12 +118,14 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // turning round at a closure: drawn on its U (closed.ts)
     if (c.closed.turnT[i]! >= 0) {
       c.closed.place(w, V, i);
+      V.rest[i] = NaN;
       continue;
     }
     // out of a jam along a plan (jams.ts), or standing by until the other is past
     if (V.man[i]) {
       c.jams.move(w, c.st, i, w.dt, pose);
       planned(c, w, i);
+      V.rest[i] = NaN;
       continue;
     }
     // hidden and beyond sensing: every farRate-th tick, that many times the step (nothing sees it, it senses nothing;
@@ -127,24 +133,37 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     const far = V.far[i]!;
     if (far && (i & rm) !== odd) continue;
     if (far) c.counters.farPlaced++;
-    const dt = far ? w.dt * V.farRate : w.dt;
+    // it stands where it was drawn: looked at again every few ticks (a third of the traffic stands at any time)
+    if (V.rest[i] === V.s[i]! && resting(V, i)) {
+      const o = V.slot[i]! * 4;
+      if (((far ? Math.floor(w.tick / rate) : w.tick) + (i >> 2)) & (REST_TURNS - 1)) {
+        if (far) V.far[i] = senses(w, w.agents.pos[o]!, w.agents.pos[o + 2]!) ? 0 : 1;
+        w.agents.vel[V.slot[i]!] = 0;
+        continue;
+      }
+    }
+    V.rest[i] = NaN;
+    const dt = far ? w.dt * rate : w.dt;
     const ease = Math.min(1, dt * 8);
     const l = V.link[i]!;
     const pk = V.park[i]!;
-    const toSpace = pk >= 0 ? c.parking!.spS[pk]! + V.len[i]! / 2 - V.s[i]! : Infinity;
+    const kerbs = pk >= 0 ? c.step.kerbs! : null;
+    const toStop = kerbs ? kerbs.stop[i]! - V.s[i]! : Infinity;
+    // (one that backs in stays in its lane until then)
+    const toSpace = kerbs && !kerbs.back[i] ? toStop : Infinity;
     // (moved aside for a blue-light vehicle, or one driving along the corridor: corridor.ts)
     const shifted = V.blue[i] || V.over[i] || (V.asideT[i] !== 0 && w.tick - V.asideT[i]! <= 1);
     const stands = V.standLat[i]!;
     const target =
       !Number.isNaN(stands) && !V.blue[i]
         ? stands
-        : toSpace < PARK_EASE_M
+        : toSpace < EASE_M
           ? c.parking!.kerbLat(l)
           : path.laneLat(l, V.lane[i]!, V.s[i]!) +
             (shifted ? V.shift[i]! : 0) +
             (isSlowKind(V.kind[i]!) && c.win.two ? c.win.two.offset(l, V.lane[i]!, c.parking) : 0);
     // (somebody who has been drinking weaves in their lane)
-    const weave = V.rule[i]! & RULE_DRUNK && !shifted && toSpace === Infinity ? weaveAt(w.tick, i) : 0;
+    const weave = V.rule[i]! & RULE_DRUNK && !shifted && toStop === Infinity ? weaveAt(w.tick, i) : 0;
     const dl = target + weave - V.lat[i]!;
     // a lane change moves sideways only while driving (at most 1 m across per 3.5 m along, a gentle
     // S): it used to slide at 1.6 m/s whatever the speed, so a queued car drifted sideways into the
@@ -153,7 +172,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     // (and a car stepping round a held vehicle edges across from a standstill, stepper.ts; a unit with
     // blue lights swings out as it drives, from further back: ways.ts)
     const creep =
-      toSpace < PARK_EASE_M
+      toSpace < EASE_M
         ? 0.3 * dt
         : !V.blue[i] && !V.esc[i] && (V.sidestep[i] || V.asideT[i] || !Number.isNaN(stands))
           ? 0.5 * dt
@@ -329,20 +348,34 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
       c.counters.heldBack++;
       continue;
     }
-    if (toSpace < 1.5 && V.v[i]! < 0.3 && Math.abs(target - V.lat[i]!) < 0.05) {
-      // at the kerb and stopped: the car is parked (same agent, now a parked car)
-      V.park[i] = -1;
-      c.parking!.occupy(w, pk, slot, V.kind[i]!, l, false);
-      c.parking!.arrived++;
-      V.remove(i);
-      continue;
-    }
     stamp(c, w, i, pt[0]!, pt[2]!, V.heading[i]!);
     w.agents.vel[slot] = V.v[i]!;
+    // before its space and stopped: from here it is steered in (same agent, then a parked car)
+    if (kerbs && toStop < 1.5 && V.v[i]! < 0.3) {
+      kerbs.arrive(w, i, dt);
+      if (!V.alive[i]) continue;
+    }
     if (tractor) c.win.hitches?.follow(w, slot);
     c.trail.record(w, V, c.step.L, i, pt[0]!, pt[2]!, V.heading[i]!);
     V.far[i] = senses(w, pt[0]!, pt[2]!) ? 0 : 1;
+    if (placed && moved < 1e-4 && Math.abs(dl) < 1e-3 && resting(V, i) && !c.inside[i]) V.rest[i] = V.s[i]!;
   }
+}
+
+/** Vehicle i stands, with nothing under way that moves it aside. */
+function resting(V: Vehicles, i: number): boolean {
+  return (
+    V.v[i] === 0 &&
+    V.park[i]! < 0 &&
+    !V.crash[i] &&
+    !V.blue[i] &&
+    !V.over[i] &&
+    !V.asideT[i] &&
+    !V.sidestep[i] &&
+    !V.esc[i] &&
+    V.kind[i] !== KIND.tractor &&
+    Number.isNaN(V.standLat[i]!)
+  );
 }
 
 const pose = new Float64Array(3);

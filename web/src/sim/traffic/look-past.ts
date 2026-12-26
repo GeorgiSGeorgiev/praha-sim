@@ -34,7 +34,7 @@ export function pastShort(
     if (m < 0) return -1;
     lane = targetLane(c.net, L, c.J, from, m, lane);
     const mk = L.laneBase[m]! + lane;
-    if (V.laneStart[mk]! < V.laneStart[mk + 1]!) {
+    if (V.laneStart[mk]! < V.laneEnd[mk]!) {
       const j = V.order[V.laneStart[mk]!]!;
       if (j === i) return -1;
       past.gap = d + V.s[j]! - V.len[j]! - V.back[j]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);

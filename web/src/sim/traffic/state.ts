@@ -11,6 +11,7 @@ import { Demand } from './demand';
 import { NEAR_LEN, type Links } from './links';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
+import type { KerbPark } from './kerb-park';
 import { Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
@@ -53,6 +54,7 @@ export abstract class TrafficState {
   veh: Vehicles | null = null;
   demand: Demand | null = null;
   parking: Parking | null = null;
+  kerbs: KerbPark | null = null;
   protected signals: Signals | null = null;
   protected junctions: Junctions | null = null;
   /** The transit data, once loaded (registry): stop lines move back before tram tracks (keep-clear.ts). */
@@ -133,6 +135,8 @@ export abstract class TrafficState {
     offBusLine: 0,
     /** Parking spaces not used: a house, wall or tree stands there (kerb-clear.ts). */
     offKerb: 0,
+    /** ... and those that lie in a lane of another street (lane-parked.ts). */
+    offLane: 0,
     spawnedByEditor: 0,
     rebuilds: 0,
   };
@@ -245,6 +249,7 @@ export abstract class TrafficState {
         M: this.moves!,
         win: this.window!,
         parking: this.parking,
+        kerbs: this.kerbs,
         closed: this.closed!,
         entry: this.ectx(),
         jams: this.jams,

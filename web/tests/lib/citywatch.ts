@@ -61,6 +61,10 @@ export class CityWatch {
   kerb = 0;
   kerbOver10 = 0;
   kerbNote = '';
+  /** ... and of those, the ones beside their lane, so brought there by what they did (s, in all; the longest). */
+  kerbAside = 0;
+  kerbAsideMost = 0;
+  kerbAsideNote = '';
   private readonly up = new Map<number, number>();
   private readonly check = new OverlapCheck();
   private readonly anchor = new Map<number, { x: number; z: number; t: number }>();
@@ -98,13 +102,22 @@ export class CityWatch {
   private note(stack: string, i: number, x: number, z: number): void {
     const V = this.tr.veh;
     const by =
-      ['leaderControl', 'Patient', 'thin', 'relieve', 'placeVehicles', 'Scene', 'scene', 'parking'].find(
-        (k) => stack.includes(k),
-      ) ?? 'other';
-    // (at a dead end of the network, or out of the window: it drives on out of the picture)
-    const why = by === 'leaderControl' ? 'deadEnd' : by === 'placeVehicles' ? 'place' : by;
+      [
+        'leaderControl',
+        'Patient',
+        'thin',
+        'relieve',
+        'placeVehicles',
+        'Scene',
+        'scene',
+        'parking',
+        'advance',
+      ].find((k) => stack.includes(k)) ?? 'other';
+    // (at a dead end, at the edge of the map, or out of the window: it drives on out of the picture)
+    const why =
+      by === 'leaderControl' ? 'deadEnd' : by === 'placeVehicles' ? 'place' : by === 'advance' ? 'edge' : by;
     this.gone.set(why, (this.gone.get(why) ?? 0) + 1);
-    if (why !== 'deadEnd' && this.goneAt.length < 40)
+    if (why !== 'deadEnd' && why !== 'edge' && this.goneAt.length < 40)
       this.goneAt.push(
         `${why} t${this.t.toFixed(0)} ${x.toFixed(0)},${z.toFixed(0)} k${V.kind[i]} stood${V.stopT[i].toFixed(0)}`,
       );
@@ -351,6 +364,14 @@ export class CityWatch {
     const s = (this.up.get(id) ?? 0) + dt;
     this.up.set(id, s);
     if (Math.abs(s - 10) < dt / 2) this.kerbOver10++;
+    const lane = this.tr.path.laneLat(V.link[i], V.lane[i], V.s[i]);
+    if (V.prev[i] < 0 && Math.abs(V.lat[i] - lane) > 0.3) {
+      this.kerbAside += dt;
+      if (s > this.kerbAsideMost) {
+        this.kerbAsideMost = s;
+        this.kerbAsideNote = `t${this.t.toFixed(0)} off${(V.lat[i] - lane).toFixed(1)} man${V.man[i]} ${this.chain(slot, of, head, by)}`;
+      }
+    }
     if (s > this.kerb) {
       this.kerb = s;
       this.kerbNote = `t${this.t.toFixed(0)} lat${V.lat[i].toFixed(1)} ${this.chain(slot, of, head, by)}`;
@@ -410,6 +431,7 @@ export class CityWatch {
       kerb: Math.round(this.kerb),
       kerbOver10: this.kerbOver10,
       kerbNote: this.kerbNote,
+      kerbAside: [Math.round(this.kerbAside), Math.round(this.kerbAsideMost), this.kerbAsideNote],
       touches: this.touches(),
       gone: Object.fromEntries(this.gone),
       goneAt: this.goneAt.slice(0, rows),

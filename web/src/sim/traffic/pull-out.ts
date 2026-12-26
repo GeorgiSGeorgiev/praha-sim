@@ -4,6 +4,7 @@ import type { NetworkData } from '../data/network';
 import { laneLength } from '../kinds';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
+import type { KerbPark } from './kerb-park';
 import type { Parking } from './parking';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -15,6 +16,7 @@ export function pullOut(
   L: Links,
   V: Vehicles,
   P: Parking,
+  kerbs: KerbPark,
   win: TrafficWindow,
   pt: Float64Array,
   k: number,
@@ -28,6 +30,8 @@ export function pullOut(
   if (V.live >= V.cap || !win.roomAt(V, l, lane, s, len, 10)) return false;
   linkPoint(net, L, l, s, L.offset0[l]! + lane * LANE_W, 0, pt);
   if (win.transitNear(w, l, pt)) return false;
+  const b = kerbs.wayOut(w, l, k, kind, slot);
+  if (b < 0) return false;
   const i = V.add();
   V.slot[i] = slot;
   V.kind[i] = kind;
@@ -39,5 +43,6 @@ export function pullOut(
   V.v0f[i] = 0.85 + w.rng.next() * 0.3;
   V.lat[i] = P.kerbLat(l);
   V.heading[i] = w.agents.pos[slot * 4 + 3]!;
+  kerbs.leave(w, i, k, b);
   return true;
 }

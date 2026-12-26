@@ -137,7 +137,7 @@ export function mergeLeader(
   for (let k = 0; k < lanes; k++) {
     if (k === V.lane[i]) continue;
     const key = L.laneBase[l]! + k;
-    const end = V.laneStart[key + 1]!;
+    const end = V.laneEnd[key]!;
     if (end <= V.laneStart[key]!) continue;
     const j = V.order[end - 1]!;
     if (V.next[j] !== n || targetLane(net, L, J, l, n, k) !== into) continue;

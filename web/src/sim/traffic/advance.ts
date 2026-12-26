@@ -52,7 +52,7 @@ export function advance(c: StepCtx, w: SimWorld, st: EntryState, i: number): voi
   // only with room behind the lane's last vehicle; otherwise wait at the stop line
   const lane = targetLane(net, L, c.J, l, n, V.lane[i]!);
   const nk = L.laneBase[n]! + lane;
-  const tail = V.laneStart[nk + 1]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
+  const tail = V.laneEnd[nk]! > V.laneStart[nk]! ? V.order[V.laneStart[nk]!]! : -1;
   const over = V.s[i]! - L.length[l]!;
   const last = st.enteredBy[nk]!;
   // (a unit on a call goes where its own line is free: ways.ts)
@@ -116,4 +116,5 @@ export function goOnto(
   const P = c.parking;
   if (P && lane === L.lanes[n]! - 1)
     V.park[i] = P.choose(w, V.kind[i]!, n, over, c.entry.hour, c.win.mix.stopFactor);
+  if (V.park[i]! >= 0) c.kerbs?.take(w, i);
 }

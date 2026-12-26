@@ -222,6 +222,7 @@ export class SimCore {
       sm[i] = sm[i]! * 0.9 + (te - ts) * 0.1;
     }
     w.jumped = false;
+    w.window.endTick();
     const buf = this.spare.pop() ?? new ArrayBuffer(snapshotBytes(this.capacity));
     const count = w.agents.write(buf);
     w.agents.endTick(FLAG_JUMP);

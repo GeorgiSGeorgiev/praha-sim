@@ -266,8 +266,8 @@ export function leaderControl(
       const nk = L.laneBase[n]! + targetLane(c.net, L, c.J, l, n, V.lane[i]!);
       // (a blue-light vehicle passes those making way for it)
       let q = V.laneStart[nk]!;
-      if (V.blue[i]) while (q < V.laneStart[nk + 1]! && aside(V, o[q]!, w.tick)) q++;
-      if (q < V.laneStart[nk + 1]!) {
+      if (V.blue[i]) while (q < V.laneEnd[nk]! && aside(V, o[q]!, w.tick)) q++;
+      if (q < V.laneEnd[nk]!) {
         const j = o[q]!;
         gap = toEnd + V.s[j]! - V.len[j]! - (V.len[j]! > LONG_LEN_M ? LONG_GAP_M : 0);
         vl = V.v[j]!;

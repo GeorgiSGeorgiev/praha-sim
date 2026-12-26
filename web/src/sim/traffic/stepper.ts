@@ -20,6 +20,7 @@ import { overallTurn } from './entry';
 import { ESCAPE_V } from './escape';
 import { long } from './moves';
 import { type ExitRoom, roomBy } from './exit-room';
+import type { KerbPark } from './kerb-park';
 import type { Parking } from './parking';
 import type { TrackCrossings } from './track-crossings';
 import type { RightOfWay } from './right-of-way';
@@ -101,6 +102,7 @@ export interface StepCtx {
   M: Movements;
   win: TrafficWindow;
   parking: Parking | null;
+  kerbs: KerbPark | null;
   closed: ClosedLinks;
   entry: EntryCtx;
   jams: Jams | null;
@@ -153,7 +155,7 @@ export class Stepper {
       }
       const l = V.link[i]!;
       const key = L.laneBase[l]! + V.lane[i]!;
-      const laneEnd = V.laneStart[key + 1]!;
+      const laneEnd = V.laneEnd[key]!;
       const v = V.v[i]!;
       const len = L.length[l]!;
       const toEnd = len - V.s[i]!;
@@ -246,11 +248,14 @@ export class Stepper {
       }
       const pk = V.park[i]!;
       if (pk >= 0) {
-        // stop with the front at the end of the reserved space; overshot (pushed on): give up
-        const stopS = c.parking!.spS[pk]! + V.len[i]! / 2;
+        // stop with the front at the end of the reserved space, or past it to back in (kerb-park.ts); overshot
+        // (pushed on): give up
+        const stopS = c.kerbs!.stop[i]!;
+        V.back[i] = c.kerbs!.room(i);
         if (V.s[i]! > stopS + 2) {
           c.parking!.release(pk);
           V.park[i] = -1;
+          V.back[i] = 0;
         } else if (stopS - V.s[i]! + IDM.s0 < gap) {
           gap = stopS - V.s[i]! + IDM.s0;
           vl = 0;

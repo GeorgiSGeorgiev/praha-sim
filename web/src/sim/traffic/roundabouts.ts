@@ -155,14 +155,14 @@ export function roomInRing(
   fullBy = -1;
   let used = need;
   for (const l of ring.links)
-    for (let r = V.laneStart[L.laneBase[l]!]!; r < V.laneStart[L.laneBase[l]! + L.lanes[l]!]!; r++)
+    for (let r = V.laneStart[L.laneBase[l]!]!; r < V.laneEnd[L.laneBase[l]! + L.lanes[l]! - 1]!; r++)
       used += V.len[V.order[r]!]! + BETWEEN_M;
   fill = used / ((ring.metres - ring.rails) * ring.lanes);
   if (!inside && used > need && fill > FILL) return false;
   let room = 0;
   for (let l = n; room < need;) {
     const key = L.laneBase[l]! + Math.min(lane, L.lanes[l]! - 1);
-    if (V.laneStart[key + 1]! > V.laneStart[key]!) {
+    if (V.laneEnd[key]! > V.laneStart[key]!) {
       const j = V.order[V.laneStart[key]!]!;
       if (
         V.link[j] === l &&

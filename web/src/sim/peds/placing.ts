@@ -39,8 +39,11 @@ const STOOD_S = 0.4;
 /** Standing people turn round at up to this (rad/s). */
 const TURN_ROUND = 2.5;
 
-/** People hidden in the buffer are looked at every this many ticks (a power of two). */
-export const hiddenRate = (w: SimWorld): number => (w.dt <= 0.115 ? 4 : 2);
+/**
+ * People hidden in the buffer are looked at every this many ticks (a power of two); half as often while the camera
+ * stands (they walk 1 m in the meantime, the guard band is 20 m).
+ */
+export const hiddenRate = (w: SimWorld): number => (w.dt <= 0.115 ? (w.window.still ? 8 : 4) : 2);
 
 export class PedPlacing extends PedPopulate {
   /** A path drawn along the rails: people walk beside them (looked at only with a tram around). */
@@ -121,7 +124,8 @@ export class PedPlacing extends PedPopulate {
         pt[0] = pt[0]! - Math.cos(pt[3]!) * behind;
         pt[2] = pt[2]! - Math.sin(pt[3]!) * behind;
       }
-      if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt, dt);
+      // (nobody sees the hidden ones; who comes into view is looked at right away)
+      if (!half && d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt, dt);
       // people waiting to cross step back along their walkway instead (step())
       const crosses = d.net.edgeCls[e] === WALK.crossing;
       if (!P.still[i] || P.blockT[i]! > ASK_S || P.asideX[i] !== 0 || P.asideZ[i] !== 0)

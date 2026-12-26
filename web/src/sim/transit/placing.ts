@@ -28,6 +28,10 @@ export function metroLine(rgb: number): number {
   return best;
 }
 
+/** A trip this much further out than any vehicle is kept (m) is looked at only every so many ticks. */
+const SLEEP_M = 80;
+const SLEEP_TICKS = 6;
+
 export abstract class TransitPlace extends TransitHold {
   /**
    * Where a trip whose vehicle is not out yet gets it: its timetable point when that is out of view
@@ -87,6 +91,9 @@ export abstract class TransitPlace extends TransitHold {
     let far = 0;
     if (w.window.allFarFrom(pt[0]!, pt[2]!, reach)) {
       outside = far = n;
+      // (well beyond: nothing to do for a few ticks)
+      if (this.slots[base]! < 0 && w.window.ready && w.window.allFarFrom(pt[0]!, pt[2]!, reach + SLEEP_M))
+        this.asleep[key] = w.tick + SLEEP_TICKS;
       sp[0] = pt[0]!;
       sp[2] = pt[2]!;
     }

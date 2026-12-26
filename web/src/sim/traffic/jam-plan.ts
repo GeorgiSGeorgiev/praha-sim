@@ -2,7 +2,8 @@
 // them moves out of the way of the one that waits for it. In the order drivers take them: one goes ahead where
 // there is room to after all; one drives past what it waits for, or pulls aside, closer to the kerb or over the
 // middle; one before the junction takes another street; one backs up, those behind it first; and last, slowly
-// and where nobody lives in a wall, over the edge of the pavement.
+// and where nothing is built or planted, past the other over the edge of the pavement and back to the street: nobody
+// stops there to wait.
 import { isTransit } from '../obstacles';
 import { overlap } from '../obb';
 import type { Bodies } from './bodies';
@@ -154,6 +155,8 @@ export class JamPlanner {
       const e = p.n - 1;
       const beside = p.lat[e]! - c.path.laneLat(p.link[e]!, p.lane[e]!, p.s[e]!);
       if (Math.abs(beside) > 0.9 && p.met !== -1) continue;
+      // (over the pavement only with all of the way back to the street free)
+      if (kerb && Math.abs(beside) > 0.4) continue;
       out.cost = cost;
       out.how = GO;
       out.y = x;
@@ -259,9 +262,9 @@ export class JamPlanner {
     B.leave(w, V.slot[y]!, 1);
     const [lo, hi] = this.range(y);
     for (const off of OFFS) {
-      const kerb = off < lo - 0.01 || off > hi + 0.01;
-      if (kerb && (off < lo - PAVEMENT_M || off > hi + PAVEMENT_M)) continue;
-      const base = ASIDE_COST + Math.abs(off) * OFF_COST + (kerb ? PAVEMENT_COST : 0) + c.extra(y, ASIDE);
+      // (it stops there and waits: never on the pavement; past somebody it may use it, and is back at the end)
+      if (off < lo - 0.01 || off > hi + 0.01) continue;
+      const base = ASIDE_COST + Math.abs(off) * OFF_COST + c.extra(y, ASIDE);
       if (base >= out.cost) continue;
       rollout(w, V, c.L, B, R, y, off, Infinity, 16, p);
       let e = 2;
@@ -270,7 +273,7 @@ export class JamPlanner {
         (inWay(way, size[0], size[1], p.x[e]!, p.z[e]!, p.h[e]!, hl, hw, CLEAR_M) || this.tail(e, size))
       )
         e++;
-      if (e >= p.n || base + e * STEP_M * 0.4 >= out.cost || (kerb && !this.open(p))) continue;
+      if (e >= p.n || base + e * STEP_M * 0.4 >= out.cost) continue;
       const cost = base + e * STEP_M * 0.4 + this.rails(p, e);
       if (cost >= out.cost) continue;
       p.n = e + 1;
@@ -279,7 +282,7 @@ export class JamPlanner {
       out.y = y;
       out.slot = a;
       out.off = off;
-      out.kerb = kerb;
+      out.kerb = false;
       out.plan.copy(p);
     }
     if (BACK_COST + c.extra(y, BACK) >= out.cost) return;

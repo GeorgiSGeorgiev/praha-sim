@@ -4,9 +4,10 @@
 // space becomes a moving vehicle with the same id, and a moving car that parks keeps its id. Spaces
 // out of view are filled or emptied to the hour's occupancy (an estimate) without being seen, and
 // parked cars well outside the buffer are dropped.
-import { KIND, kindLook } from '../kinds';
+import { KIND } from '../kinds';
 import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
+import { heightOf } from './link-geometry';
 import { LANE_W, linkPoint, type Links } from './links';
 import { EDGE_BRIDGE, EDGE_NARROW, EDGE_TUNNEL, type NetworkData } from '../data/network';
 
@@ -78,7 +79,7 @@ export class Parking {
   private readonly occ: Int32Array;
   private occN = 0;
   private readonly occAt: Int32Array;
-  private readonly pt = new Float64Array(5);
+  private readonly pt = new Float64Array(6);
   parked = 0;
   departed = 0;
   arrived = 0;
@@ -236,8 +237,9 @@ export class Parking {
   }
 
   /**
-   * Puts agent `slot` in space k. A filled space places it at the kerb (agent positions are the
-   * car's front, like moving cars); a car that parked itself (`place` false) stays where it stopped.
+   * Puts agent `slot` in space k. A filled space places it at the kerb, its middle in the middle of the space (it
+   * stood half a length further on, against the one before it, and jumped back when it drove off); a car that
+   * parked itself (`place` false) stays where it stopped.
    */
   occupy(w: SimWorld, k: number, slot: number, kind: number, l: number, place = true): void {
     this.spSlot[k] = slot;
@@ -249,7 +251,7 @@ export class Parking {
       this.delivering++;
     }
     if (place) {
-      linkPoint(this.net, this.L, l, this.spS[k]! + kindLook(kind).length / 2, this.kerbLat(l), 0, this.pt);
+      linkPoint(this.net, this.L, l, this.spS[k]!, this.kerbLat(l), 0, this.pt);
       const drape = Number.isNaN(this.pt[1]!);
       w.agents.set(slot, this.pt[0]!, drape ? 0 : this.pt[1]!, this.pt[2]!, this.pt[3]!);
       w.agents.flags[slot] = (w.agents.flags[slot]! & FLAG_SOURCE) | (drape ? FLAG_DRAPE : 0);
@@ -355,7 +357,10 @@ export class Parking {
   }
 
   /** Spaces where `bad` holds for a car's middle and heading are not used from now on; how many. */
-  takeOut(w: SimWorld | null, bad: (x: number, z: number, h: number) => boolean): number {
+  takeOut(
+    w: SimWorld | null,
+    bad: (x: number, z: number, h: number, y: number, l: number) => boolean,
+  ): number {
     let off = 0;
     for (let l = 0; l < this.L.n; l++) {
       const a = this.spStart[l]!;
@@ -367,7 +372,7 @@ export class Parking {
         linkPoint(this.net, this.L, l, this.spS[k]!, lat, 0, this.pt);
         const x = this.pt[0]!;
         const z = this.pt[2]!;
-        if (!bad(x, z, this.pt[3]!)) continue;
+        if (!bad(x, z, this.pt[3]!, heightOf(this.pt), l)) continue;
         const slot = this.spSlot[k]!;
         if (slot >= 0 && w) w.agents.despawn(this.vacate(k), !w.window.hidden(x, z));
         this.spSlot[k] = OFF;

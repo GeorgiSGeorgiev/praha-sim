@@ -136,6 +136,8 @@ export class Vehicles {
    * senses nothing.
    */
   readonly far: Uint8Array;
+  /** Where along its link it was drawn standing, with nothing left to ease (place.ts); NaN: it is under way. */
+  readonly rest: Float32Array;
   /** 1, 2 or 4 (a power of two): set per tick so that a far car's step stays ≤ FAR_STEP_MAX_S. */
   farRate = 2;
   /** A vehicle was added since the last sort (it is in no lane order yet; removals leave dead entries). */
@@ -147,7 +149,13 @@ export class Vehicles {
   private freeTop = 0;
   // ordering
   order: Int32Array;
+  /** Per lane key: where its vehicles begin and end in `order`; the lanes of a link lie one after the other. */
   laneStart: Int32Array;
+  laneEnd: Int32Array;
+  /** The links with a vehicle on them at the last sort, and per link whether it is one. */
+  private readonly usedLinks: Int32Array;
+  private usedN = 0;
+  private used = new Uint8Array(0);
   /** Index of each vehicle in `order`. */
   readonly rank: Int32Array;
 
@@ -203,11 +211,14 @@ export class Vehicles {
     this.flushT = new Uint32Array(cap);
     this.rule = new Uint8Array(cap);
     this.far = new Uint8Array(cap);
+    this.rest = new Float32Array(cap).fill(NaN);
     this.cancelled = new Int32Array(cap);
     this.free = new Int32Array(cap);
     this.order = new Int32Array(cap);
     this.rank = new Int32Array(cap);
-    this.laneStart = new Int32Array(laneKeys + 1);
+    this.laneStart = new Int32Array(laneKeys);
+    this.laneEnd = new Int32Array(laneKeys);
+    this.usedLinks = new Int32Array(cap);
   }
 
   add(): number {
@@ -247,6 +258,7 @@ export class Vehicles {
     this.flushT[i] = 0;
     this.rule[i] = 0;
     this.far[i] = 0;
+    this.rest[i] = NaN;
     this.added = true;
     this.live++;
     return i;
@@ -266,27 +278,48 @@ export class Vehicles {
 
   /** Order all live vehicles by lane key, then by s ascending (back to front). */
   sort(links: Links): void {
+    // (only the lanes in use are touched: the city has a hundred times as many)
     const ls = this.laneStart;
-    ls.fill(0);
-    // `rank` holds each vehicle's lane key until the order is known
+    const le = this.laneEnd;
+    const { usedLinks } = this;
+    if (this.used.length < links.n) this.used = new Uint8Array(links.n);
+    const used = this.used;
+    for (let k = 0; k < this.usedN; k++) {
+      const l = usedLinks[k]!;
+      used[l] = 0;
+      for (let q = links.laneBase[l]!, end = q + links.lanes[l]!; q < end; q++) ls[q] = le[q] = 0;
+    }
+    this.usedN = 0;
+    // `rank` holds each vehicle's lane key until the order is known, laneEnd how many each lane has
     const cursor = this.rank;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
-      const key = links.laneBase[this.link[i]!]! + this.lane[i]!;
+      const l = this.link[i]!;
+      const key = links.laneBase[l]! + Math.min(this.lane[i]!, links.lanes[l]! - 1);
       cursor[i] = key;
-      ls[key + 1]!++;
+      le[key] = le[key]! + 1;
+      if (used[l]) continue;
+      used[l] = 1;
+      usedLinks[this.usedN++] = l;
     }
-    for (let k = 1, sum = 0; k < ls.length; k++) ls[k] = sum += ls[k]!;
-    const fill = this.fillPos(ls.length);
-    fill.set(ls);
+    let total = 0;
+    for (let k = 0; k < this.usedN; k++) {
+      const l = usedLinks[k]!;
+      for (let q = links.laneBase[l]!, end = q + links.lanes[l]!; q < end; q++) {
+        const n = le[q]!;
+        ls[q] = le[q] = total;
+        total += n;
+      }
+    }
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
-      this.order[fill[cursor[i]!]!++] = i;
+      const key = cursor[i]!;
+      this.order[le[key]!] = i;
+      le[key] = le[key]! + 1;
     }
     // insertion sort by s inside each lane (nearly sorted from the last tick)
     const o = this.order;
     const s = this.s;
-    const total = ls[ls.length - 1]!;
     for (let a = 1; a < total; a++) {
       const x = o[a]!;
       const lo = ls[cursor[x]!]!;
@@ -300,11 +333,5 @@ export class Vehicles {
     }
     for (let a = 0; a < total; a++) this.rank[o[a]!] = a;
     this.added = false;
-  }
-
-  private fillBuf = new Int32Array(0);
-  private fillPos(n: number): Int32Array {
-    if (this.fillBuf.length < n) this.fillBuf = new Int32Array(n);
-    return this.fillBuf;
   }
 }

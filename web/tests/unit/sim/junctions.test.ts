@@ -5,6 +5,7 @@ import { Obstacles } from '../../../src/sim/obstacles';
 import { FLAG_PARKED, FLAG_UNDERGROUND } from '../../../src/sim/protocol';
 import { buildLinks, type Links } from '../../../src/sim/traffic/links';
 import { Junctions, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT } from '../../../src/sim/traffic/junctions';
+import { Moves } from '../../../src/sim/traffic/moves';
 import { TurnPath } from '../../../src/sim/traffic/path';
 import { grid } from './grid';
 
@@ -39,19 +40,18 @@ describe('junctions', () => {
     expect(J.turn(wIn, toN)).toBe(TURN_LEFT);
   });
 
-  it('lets opposite straights and right turns run together, not crossings or lefts', () => {
-    expect(J.compatible(wIn, toE, eIn, toW)).toBe(true);
-    expect(J.compatible(wIn, toE, nIn, toS)).toBe(false);
-    expect(J.compatible(wIn, toS, eIn, toN)).toBe(true); // both right turns
-    expect(J.compatible(wIn, toN, eIn, toW)).toBe(false); // a left across the oncoming traffic
-    expect(J.compatible(wIn, toE, nIn, toE)).toBe(false); // merging
-  });
-
-  it('holds crossing movements until the reservation ends', () => {
-    J.reserve(wIn, toE, 0, 4.5, 10);
-    expect(J.free(nIn, toS, 0.5)).toBe(false);
-    expect(J.free(eIn, toW, 0.5)).toBe(true);
-    expect(J.free(nIn, toS, 100)).toBe(true);
+  it('knows where two ways through it meet, and where they do not', () => {
+    const M = new Moves(net, L, J, new TurnPath(net, L, J));
+    const meet = (a: number, b: number, c: number, d: number, long = 0) =>
+      M.meet(M.get(a, 0, [b], 1), M.get(c, 0, [d], 1), long, 0);
+    expect(meet(wIn, toE, eIn, toW)).toBeNull();
+    expect(meet(wIn, toE, nIn, toS)?.merge).toBe(false);
+    expect(meet(wIn, toS, eIn, toN)).toBeNull(); // both right turns
+    expect(meet(wIn, toN, eIn, toW)).not.toBeNull(); // a left across the oncoming traffic
+    expect(meet(wIn, toS, nIn, toS)?.merge).toBe(true); // into one lane
+    // a lorry takes more room for longer
+    const [car, lorry] = [meet(wIn, toE, nIn, toS)!, meet(wIn, toE, nIn, toS, 1)!];
+    expect(lorry.a1 - lorry.a0).toBeGreaterThan(car.a1 - car.a0);
   });
 });
 

@@ -108,7 +108,8 @@ test('the Disasters drawer places an outage by keyboard and its incident card tr
   await outage.focus();
   await p.keyboard.press('Enter');
   const centre = p.getByRole('button', { name: /Place at view centre|Umístit do středu pohledu/ });
-  await expect(centre).toBeFocused();
+  // (a frame takes over a second on some runners)
+  await expect(centre).toBeFocused({ timeout: 30_000 });
   await p.keyboard.press('Enter');
   await expect(centre).toHaveCount(0);
   const card = p.locator('#incidents article').filter({ hasText: /Power outage|Výpadek proudu/ });

@@ -31,6 +31,9 @@ import type { EntryCtx } from './entry';
 import type { TransitData } from '../data/transit';
 import type { PedData } from '../data/peds';
 import { Movements } from './movements';
+import { Moves } from './moves';
+import { RightOfWay } from './right-of-way';
+import { StandBack } from './stand-back';
 import { ParkedFlood } from './parked-flood';
 
 export abstract class TrafficState {
@@ -204,6 +207,21 @@ export abstract class TrafficState {
     return this.ectxV;
   }
 
+  /** Who goes first at the junctions, for the stop lines and lanes as they lie now. */
+  protected rightOfWay(): RightOfWay {
+    const ways = new Moves(this.net!, this.links!, this.junctions!, this.path!);
+    return new RightOfWay(
+      this.veh!,
+      this.links!,
+      this.junctions!,
+      this.signals!,
+      this.window!,
+      ways,
+      new StandBack(this.net!, this.links!, this.junctions!, this.path!, ways),
+      this.counters,
+    );
+  }
+
   protected stepCtx(): StepCtx {
     if (!this.sctx || this.sctx.V !== this.veh)
       this.sctx = {
@@ -212,6 +230,7 @@ export abstract class TrafficState {
         V: this.veh!,
         sig: this.signals!,
         J: this.junctions!,
+        row: this.rightOfWay(),
         M: this.moves!,
         win: this.window!,
         parking: this.parking,

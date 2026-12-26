@@ -90,7 +90,7 @@ export function goOnto(
   const nk = L.laneBase[n]! + lane;
   st.entered[nk] = st.substep;
   st.enteredBy[nk] = i;
-  c.J.reserve(l, n, st.t, V.len[i]!, V.v[i]!, i, lane);
+  c.row.entered(i, l, n, st.t);
   c.win.loops.passed(V, i, l, n);
   V.prev[i] = l;
   V.obs[i] = Infinity;

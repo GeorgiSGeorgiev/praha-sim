@@ -96,12 +96,21 @@ The crossing street then gets its turn in the same way. Also:
   everybody gets green in every cycle. The check caught a fault in the first version (156 pairs in the stage for people).
 - *Numbers:* eight places, 380 s each: people who waited over 30 s at green 134 before, 57 now; the traffic that gets through is about the same. The rest of both is standing cars (steps 5 to 8).
 
-### - [ ] Step 4: Who goes first
+### - [x] Step 4: Who goes first
 Drivers often wait too long because neither side knows who should go. Where lights don't already decide it:
 - Follow priority signs, otherwise give way to traffic from the right.
 - Between opposite directions, cars going straight or turning without crossing the oncoming lane go first. Cars turning left across it give way.
 - If it is still unclear, for example when cars arrive from all sides, pick exactly one to go first and keep that decision.
 - When the way is clear, the driver goes after a short, natural reaction time.
+
+**Done.** What was wrong: the old rules compared streets, not ways. A side street waited for any car on the bigger road whether their ways met or not, four cars from four sides all waited until one
+had stood for 15 s and drove off whatever came, and after 20 s a car ignored who was in the junction.
+- `traffic/moves.ts` works out the drawn way of every movement and the stretch two of them share. `traffic/right-of-way.ts` grants a car its way: signs first, else the right-hand rule, left turns
+  yield to oncoming cars that do not turn left. A gap is judged by time, from the other's speed and distance and this vehicle's length. If each waits for the next, the one that has waited longest
+  goes, and keeps its turn. Reaction 0.4 to 1 s. The time-outs are gone.
+- `traffic/stand-back.ts`: waiting cars stood about 1 m inside the crossing street, so that turning lorries got stuck on them. They now wait clear of what a lorry sweeps.
+- *Tests:* `right-of-way.test.ts` (six scenes, among them two opposite left turns and cars and a lorry from all four sides).
+- *Numbers,* eight places, 380 s each, before and now: longest circle of waiting 318 s and 58 s; circles still closed at the end 3 and 1; step time 0.2 to 0.5 ms lower.
 
 ### - [ ] Step 4b: Roundabouts (user, 2026-12-26; the text is the specification)
 Implement proper roundabout logic, following Czech rules. First check how roundabouts currently work in the simulation, find all of them on the map, and tell the user briefly what is missing.
@@ -271,12 +280,16 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
   open two-seater. Recognisable by shape, but no badges, logos or brand names (hard rule 5).
 - **Open cars:** the roof is open or closed by season and weather; when it is open the people inside can be seen. It never changes in plain sight without a movement or a blend.
 - Collision shapes follow the new bodies (the shape check of part 1). They can be clicked and followed.
+- [ ] **Same level of detail for all vehicles** (user, 2026-12-26): the special cars and the new trams must not be hyper-detailed beside simplified everyday ones, the contrast would be too big.
+  They use the same building blocks, number of faces, window and lamp style as the others; if one gets more detail, all of them do. Checked by triangle counts per metre of vehicle and by a
+  picture with old and new ones side by side.
 
 ## - [ ] Part 11: more tram types (user; pictures in `inbox/trams/`, local)
 - There are already: T3 alone and as a pair, 15T, and the newest 52T. **Missing: Tatra T6A5 (as a pair) and Škoda 14T** (five sections). Compare the 15T, T3 and 52T with the pictures too;
   for the T3 `8-T3-drawing-side-front-rear.png` is the reference for proportions, the three folding doors, windows, cream and red bands, grey roof and the diamond pantograph.
 - Whether T6A5 and 14T still run, and how many, is checked first (`curate-facts`, `tram_fleet.yaml`). A type out of daily service runs as a rare special, and its card says so.
 - Section lengths, joints and tail swing go through the tram conflict check (scene C) before they are let onto the network. No logos, no advertisements.
+- [ ] Same level of detail as the trams already there (the rule in Part 10).
 
 ## - [ ] Part 12: people from all over the world (user, 2026-12-26)
 - [ ] **Tourists** are often from abroad: international first names that suit their country, and the country of origin on their card. Shares by country from the published statistics of guests in

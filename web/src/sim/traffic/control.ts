@@ -1,16 +1,14 @@
 // The lane leader's junction control (split out of stepper.ts, 2026-12-18): signals, priority to the
-// bigger road or to the right, permissive left turns, the junction box, the tail of the next link and
+// bigger road or to the right (right-of-way.ts), room beyond the junction, the tail of the next link and
 // merges. One call per lane leader per substep; the result goes into a reused Lead (no allocation).
 import { NODE_BOUNDARY } from '../data/network';
 import type { SimWorld } from '../world';
 import { isTransit } from '../obstacles';
 import { boxBlock, overallTurn, roomBeyond, transitAtStart } from './entry';
 import { IDM } from './idm';
-import { JUNCTION_MAX_WAIT_S, TURN_BACK, TURN_LEFT } from './junctions';
 import { arrowOf } from './movements';
 import { LOOK_PAST_M, past, pastShort } from './look-past';
-import { mainRoad, mergeLeader, targetLane } from './merge';
-import { mustYield, yieldRight } from './priority';
+import { mergeLeader, targetLane } from './merge';
 import { AMBER, GREEN, INSIDE, RED } from './signals';
 import {
   WHY_BOX,
@@ -18,7 +16,6 @@ import {
   WHY_JUNCTION,
   WHY_MERGE,
   WHY_NEXT,
-  WHY_RIGHT,
   WHY_SIGNAL,
   WHY_YIELD,
   RULE_RAN,
@@ -30,7 +27,8 @@ import { SINK } from './window';
 import type { StepCtx } from './stepper';
 import { aside, flushed } from './corridor';
 
-const YIELD_ZONE_M = 35;
+/** This near the junction (m) a driver sees where to wait. */
+const LINE_M = 90;
 /** This near the junction (m) a vehicle in a lane without its arrow goes where the lane goes. */
 const WRONG_LANE_M = 25;
 const LANE_TRIES = 6;
@@ -38,32 +36,17 @@ const LANE_TRIES = 6;
 const LIGHT_AHEAD_M = 45;
 /** A red-light runner goes through a red at most this old (s; estimate). */
 const RED_GRACE_S = 2;
-/** A vehicle slower than this is not approaching traffic for giving way (m/s). */
-export const ETA_MIN_V = 1;
-/** Critical gaps by movement (straight, right, left, back), s: the time to the next priority vehicle a driver accepts. */
-const CRITICAL_GAP_S = [4.5, 3.5, 5, 5];
-/** After waiting this long (s) a driver accepts a shorter gap. */
-const IMPATIENT_S = 20;
-const GAP_IMPATIENT_S = 3;
-/**
- * The gap a permissive left-turner accepts in the oncoming flow (s; HCM base critical headway for a
- * left turn from the major road, 4.1 s). It was the 5 s of a left turn out of a side street: drivers
- * waited for cars still far off (user 2026-12-22: "the turning car waits").
- */
-const LEFT_ONCOMING_GAP_S = 4.1;
 /** A vehicle held this long (s) short of a dead end turns in there anyway (it fades). */
 const DEAD_END_WAIT_S = 3;
-/**
- * Courtesy (user 2026-12-21: "if there is a lot of traffic behind the turning vehicle, the oncoming
- * vehicles will let it turn"): a left-turner held by oncoming traffic for COURTESY_ASK_S with at least
- * COURTESY_QUEUE vehicles behind it takes the short gap an impatient driver takes, in about COURTESY_SHARE of the
- * tries (one try per COURTESY_ASK_S; estimates): the oncoming driver then waits for it at the box.
- */
-const COURTESY_ASK_S = 6;
-const COURTESY_QUEUE = 2;
-const COURTESY_SHARE = 0.6;
-const COURTESY_GAP_S = GAP_IMPATIENT_S; // (what an impatient driver takes, safe for the oncoming to stop)
+/** A driver settles whether to go or wait where braking for the line would take this much (m/s²), and a little before (s, m). */
+const SETTLE_B = 1.8;
+const SETTLE_S = 0.8;
+const SETTLE_M = 4;
+/** With somebody this close ahead a car does not ask for its way: it could not use it (m). */
+export const HELD_GAP_M = 4;
+/** `wait` of a car on the move is not kept above this (s), and one waiting for room counts no further than ROOM_WAIT_S. */
 export const MAX_WAIT_S = 15;
+const ROOM_WAIT_S = 19;
 /** A blue-light vehicle crosses a red light or a give-way line at this speed (m/s; 10 km/h, rules). */
 export const BLUE_ENTRY_V = 2.8;
 /** ... and holds its movement through the junction from this far out (m), so others wait. */
@@ -84,11 +67,7 @@ export interface Lead {
 /** The stepper's state the control reads. */
 export interface LeadState {
   readonly t: number;
-  readonly top: Uint8Array;
-  readonly eta: Float32Array;
-  readonly etaThru: Float32Array;
   readonly pt: Float64Array;
-  markEta(l: number, eta: number, thru?: boolean): void;
 }
 
 /** The junction control for lane leader i on link l (speed v, toEnd to the link's end). */
@@ -115,7 +94,7 @@ export function leaderControl(
   out.toStop = -1;
   // lane leader: junction control, then the tail of the next link
   // the stop line lies before the junction box (junctions.stopBack); past it, a vehicle goes on
-  const toStop = toEnd - c.J.stopBack[l]!;
+  const toStop = toEnd - (toEnd < LINE_M ? c.row.lineOf(l) : c.J.stopBack[l]!);
   out.toStop = toStop;
   // the gap a driver accepts depends on the movement (critical gaps, HCM ch. 20, urban values)
   let tn = overallTurn(c.entry, w, i, l);
@@ -126,7 +105,6 @@ export function leaderControl(
   // of the moment: a car standing 4 m before the node set off 4 s before its green, and one before a
   // line far back 17 s before it, user 2026-12-22 "vehicles ignored the traffic light".)
   const st = sig.state(l, s.t, tn);
-  const crit = V.wait[i]! > IMPATIENT_S ? GAP_IMPATIENT_S : CRITICAL_GAP_S[tn]!;
   let stop = false;
   let sw = WHY_SIGNAL;
   if (sig.on(L, l)) {
@@ -136,91 +114,57 @@ export function leaderControl(
       if (st === RED) V.rule[i] = V.rule[i]! | RULE_RAN;
       stop = false;
     }
-  } else if (L.cls[l]! > s.top[l]! && toStop > 0 && toEnd < YIELD_ZONE_M && V.wait[i]! < MAX_WAIT_S) {
-    stop = mustYield(L, s.eta, s.top, l, crit);
-    sw = WHY_YIELD;
-  } else if (L.cls[l]! === s.top[l]! && toStop > 0 && toEnd < YIELD_ZONE_M && V.wait[i]! < MAX_WAIT_S) {
-    // roads of the same rank, no signals: priority to the right (Czech road rules, § 22)
-    stop = yieldRight(c.net, L, s.eta, l, crit);
-    sw = WHY_RIGHT;
   }
-  // a left turn gives way to oncoming traffic going straight or right (§ 21)
-  if (
-    !stop &&
-    tn === TURN_LEFT &&
-    c.J.entry(l) &&
-    // (the main road bending left at a junction: the side street opposite gives way to it)
-    !(V.next[i]! >= 0 && mainRoad(L, l, V.next[i]!)) &&
-    toStop > (v * v) / (2 * IDM.bMax) &&
-    toEnd < YIELD_ZONE_M &&
-    // (at a light nothing meets a green left turn: signal-program.ts)
-    !sig.on(L, l) &&
-    L.cls[l]! <= s.top[l]!
-  ) {
-    // courtesy: held this long with a queue behind it, it takes a short gap, and the oncoming driver
-    // lets it go (it holds the junction box once it moves in: the oncoming car waits for it there)
-    const n = V.next[i]!;
-    const kind =
-      V.wait[i]! > COURTESY_ASK_S &&
-      n >= 0 &&
-      followers(c, l, i) >= COURTESY_QUEUE &&
-      roomBeyond(c.entry, w, i, n) &&
-      courteous(w.agents.id[V.slot[i]!]! + Math.floor(V.wait[i]! / COURTESY_ASK_S));
-    // only oncoming traffic that goes on through counts: one turning left passes in front of it, one
-    // braking for its own red light or give-way line does not come (etaThru, marked below)
-    const lgap = Math.min(crit, LEFT_ONCOMING_GAP_S);
-    stop = c.J.oncoming(l, s.etaThru, kind ? COURTESY_GAP_S : lgap);
-    sw = WHY_YIELD;
-    if (kind && !stop && c.J.oncoming(l, s.etaThru, lgap)) c.counters.courtesy++;
-  }
-  // only a moving vehicle is traffic others give way to: one standing at the node (itself waiting or
-  // giving way) is not, as a driver sees (one standing there kept a side street waiting until the
-  // fail-safe sent its cars in anyway), nor one braking for its own red light. (One braking for a
-  // give-way line still is: two cars giving way to the right each went on, unseen by the other.)
-  if (toEnd < 60 && v >= ETA_MIN_V && !(stop && sw === WHY_SIGNAL && toStop > 0))
-    s.markEta(l, toEnd / v, tn !== TURN_LEFT && tn !== TURN_BACK);
   // blue lights (§41): at a red light or a give-way line it slows to BLUE_ENTRY_V and goes on when
   // the junction box is free for its movement (it holds the box from BLUE_RESERVE_M out)
   let blueSlow = false;
   // (so does a car in the way of one that cannot pass it: it clears the street)
-  if (stop && (V.blue[i] || flushed(V, i, w.tick)) && V.next[i]! >= 0) {
-    const n = V.next[i]!;
-    if (c.J.free(l, n, s.t, i, V.stopT, targetLane(c.net, L, c.J, l, n, V.lane[i]!))) {
+  const cl = c.J.cluster[L.to[l]!]!;
+  const m = c.J.entry(l) && toStop > 0 && V.next[i]! >= 0 ? c.row.ahead(w, i, l, c.entry.hour) : null;
+  const urgent = V.blue[i] !== 0 || flushed(V, i, w.tick);
+  if (stop && urgent && V.next[i]! >= 0) {
+    if (!m || c.row.has(cl, i) || c.row.free(cl, i, m, s.t)) {
       stop = false;
       blueSlow = toStop > 0;
+    }
+  }
+  // its way through the junction (right-of-way.ts): settled as late as it can still stop gently, and once granted
+  // it keeps it. (One that can no longer stop goes, and has its way from there: the others wait.)
+  const canStop = toStop > (v * v) / (2 * IDM.bMax) + 0.5;
+  const near =
+    toStop < (v * v) / (2 * SETTLE_B) + v * SETTLE_S + SETTLE_M || (V.blue[i]! > 0 && toEnd < BLUE_RESERVE_M);
+  let ask = false;
+  let waitsFor = -1;
+  if (!stop && m && near && !c.row.has(cl, i)) {
+    ask = true;
+    if (!c.row.free(cl, i, m, s.t)) sw = WHY_JUNCTION;
+    else if (sig.on(L, l) || c.row.clear(cl, i, l, m, tn, s.t)) sw = WHY_SIGNAL;
+    else if (urgent) {
+      sw = WHY_SIGNAL;
+      blueSlow = true;
+    } else sw = WHY_YIELD;
+    if (sw !== WHY_SIGNAL && canStop) {
+      stop = true;
+      const h = c.row.holder;
+      waitsFor = h >= 0 && V.alive[h] ? V.slot[h]! : -1;
     }
   }
   // two vehicles there are getting out of each other's way: nobody else drives in (jams.ts)
   if (!stop && toStop > (v * v) / (2 * IDM.bMax) && toEnd < 30 && c.jams?.shut(L.to[l]!, i, w.tick)) {
     stop = true;
     sw = WHY_JUNCTION;
+    waitsFor = -1;
   }
   if (stop) {
     gap = Math.max(toStop, 0);
     vl = 0;
     why = sw;
-    ws = -1;
-    if (toStop > 0.5) c.J.release(l, i);
+    ws = waitsFor;
+    if (toStop > 0.5) c.row.giveBack(cl, i);
     if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
   } else {
     const n = V.next[i]!;
-    const canStop = toStop > (v * v) / (2 * IDM.bMax) + 0.5;
-    if (
-      n >= 0 &&
-      toEnd < 20 &&
-      V.wait[i]! < JUNCTION_MAX_WAIT_S &&
-      canStop &&
-      !c.J.free(l, n, s.t, i, V.stopT, targetLane(c.net, L, c.J, l, n, V.lane[i]!))
-    ) {
-      // a conflicting movement holds the junction: wait at the stop line
-      gap = Math.max(toStop, 0);
-      vl = 0;
-      why = WHY_JUNCTION;
-      const hv = c.J.holder;
-      ws = hv >= 0 && V.alive[hv] ? V.slot[hv]! : -1;
-      if (toStop > 0.5) c.J.release(l, i);
-      if (v < 0.5) V.wait[i] = V.wait[i]! + dt;
-    } else if (n === SINK && toEnd < 60 && !(c.net.nodeFlags[L.to[l]!]! & NODE_BOUNDARY)) {
+    if (n === SINK && toEnd < 60 && !(c.net.nodeFlags[L.to[l]!]! & NODE_BOUNDARY)) {
       // a dead end in the network (a gateway, a pedestrian zone's edge): drive up to its end and
       // stop there, then fade as it turns in; it used to drive in at full speed and vanish
       if ((toEnd < IDM.s0 + 1.5 || V.stopT[i]! > DEAD_END_WAIT_S) && v < 0.5) {
@@ -304,8 +248,9 @@ export function leaderControl(
           const node = L.to[l]!;
           w.keepClear.ask(c.net.nodeX[node]!, c.net.nodeZ[node]!, w.tick);
         }
-        if (toStop > 0.5) c.J.release(l, i);
-        if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, JUNCTION_MAX_WAIT_S - 1);
+        if (toStop > 0.5) c.row.giveBack(cl, i);
+        ask = false;
+        if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, ROOM_WAIT_S);
       }
       // another lane of this approach turns into the same lane: zip in behind its leader
       if (toEnd < 40 && !V.blue[i]) {
@@ -317,18 +262,13 @@ export function leaderControl(
           ws = V.slot[j]!;
         }
       }
-      // committed (it can no longer stop, or it leaves the stop line with room beyond the
-      // junction): hold the movement from here, so a conflicting vehicle arriving meanwhile
-      // waits (it used to be reserved only at the node, and two vehicles that both found the
-      // junction free entered it together)
-      // a vehicle on a short link inside the junction cluster is crossing it: its onward movement
-      // is held all the way (it used to be reserved only on leaving, and crossing flows met it)
-      const inside = c.J.internal(l);
-      if (
-        (toEnd < 20 || inside || (V.blue[i] && toEnd < BLUE_RESERVE_M)) &&
-        (inside || !canStop || V.blue[i] || (toStop < 3 && gap - toEnd > V.len[i]! + 1))
-      )
-        c.J.reserve(l, n, s.t, V.len[i]! + toEnd, v, i, targetLane(c.net, L, c.J, l, n, V.lane[i]!));
+      // it goes: its way is its own from here, so that whoever comes meanwhile waits
+      if (ask && m && (!canStop || Math.min(gap, V.obs[i]! - (V.s[i]! - V.obsS[i]!)) > HELD_GAP_M))
+        c.row.take(cl, i, m, s.t, V.stopT[i]! > 1 ? c.row.react(i) : 0);
+      if (v < 0.3 && c.row.reacting(i, s.t) && toStop > 0 && toStop < gap) {
+        gap = toStop;
+        vl = 0;
+      }
     }
   }
   // slowing for the red light or give-way line it crosses: a lead moving at BLUE_ENTRY_V past the line
@@ -370,15 +310,4 @@ function allRed(sig: StepCtx['sig'], n: number, t: number): boolean {
   for (let turn = 0; turn < 3; turn++)
     if ((turn === 0 || sig.own[n]) && sig.state(n, t, turn) !== RED) return false;
   return true;
-}
-
-/** Vehicles behind lane leader i in its lane of link l. */
-function followers(c: StepCtx, l: number, i: number): number {
-  const k = c.L.laneBase[l]! + c.V.lane[i]!;
-  return c.V.laneStart[k + 1]! - c.V.laneStart[k]! - 1;
-}
-
-/** A stable share of approaches (by the turner's agent id and the link) let a waiting left-turner go. */
-function courteous(id: number): boolean {
-  return ((Math.imul(id, 0x9e3779b1) >>> 8) % 1000) / 1000 < COURTESY_SHARE;
 }

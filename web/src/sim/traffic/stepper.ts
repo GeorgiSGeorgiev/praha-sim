@@ -6,7 +6,7 @@ import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { isSlowKind, isUnitKind } from '../kinds';
 import { advance, toTurnLane } from './advance';
-import { ETA_MIN_V, leaderControl, MAX_WAIT_S, type Lead } from './control';
+import { HELD_GAP_M, leaderControl, MAX_WAIT_S, type Lead } from './control';
 import type { EntryCtx } from './entry';
 import { IDM, idmAccel, integrateInto } from './idm';
 import type { Jams } from './jams';
@@ -18,6 +18,7 @@ import type { Movements } from './movements';
 import { overallTurn } from './entry';
 import { ESCAPE_V } from './escape';
 import type { Parking } from './parking';
+import type { RightOfWay } from './right-of-way';
 import type { Signals } from './signals';
 import {
   WHY_FREE,
@@ -34,8 +35,6 @@ import { aside, ASIDE_MULTI_V, ASIDE_SINGLE_V, flushed } from './corridor';
 import { passes, TOP_SPEED } from './two-wheel';
 
 /** A blue-light vehicle drives up to this factor over the limit, and at most BLUE_MAX_V (m/s; rules). */
-/** A vehicle leaving a junction faster than this (m/s) keeps its movement reserved until its rear is out. */
-const TAIL_HOLD_V = 2.5;
 const BLUE_V0F = 1.3;
 const BLUE_MAX_V = 22.2;
 
@@ -84,6 +83,7 @@ export interface StepCtx {
   V: Vehicles;
   sig: Signals;
   J: Junctions;
+  row: RightOfWay;
   M: Movements;
   win: TrafficWindow;
   parking: Parking | null;
@@ -97,19 +97,6 @@ export interface StepCtx {
 export class Stepper {
   /** Agent time (s) since start: drives the signal cycles. */
   t = 0;
-  /** Per link: lowest class id among the in-links of its end node (1 = biggest road). */
-  readonly top: Uint8Array;
-  /** Per link: seconds until its lane leader reaches the end (last tick), for yielding. */
-  eta: Float32Array;
-  private etaNext: Float32Array;
-  /** ... of lane leaders going on through the node, not turning left (an oncoming left-turner's view). */
-  etaThru: Float32Array;
-  private etaThruNext: Float32Array;
-  /** Links written in eta / etaNext (only lane leaders near the end write), for a cheap reset. */
-  private etaSet: Int32Array;
-  private etaNextSet: Int32Array;
-  private etaN = 0;
-  private etaNextN = 0;
   /** Per lane key: the substep in which a vehicle last entered it. */
   readonly entered: Int32Array;
   /**
@@ -125,37 +112,14 @@ export class Stepper {
   constructor(net: NetworkData, links: Links) {
     this.entered = new Int32Array(links.laneKeys).fill(-1);
     this.enteredBy = new Int32Array(links.laneKeys).fill(-1);
-    this.eta = new Float32Array(links.n).fill(Infinity);
-    this.etaNext = new Float32Array(links.n).fill(Infinity);
-    this.etaThru = new Float32Array(links.n).fill(Infinity);
-    this.etaThruNext = new Float32Array(links.n).fill(Infinity);
-    this.etaSet = new Int32Array(links.n);
-    this.etaNextSet = new Int32Array(links.n);
-    const top = new Uint8Array(net.nodeX.length).fill(255);
-    for (let l = 0; l < links.n; l++)
-      if (links.valid[l]) top[links.to[l]!] = Math.min(top[links.to[l]!]!, links.cls[l]!);
-    this.top = new Uint8Array(links.n);
-    for (let l = 0; l < links.n; l++) this.top[l] = top[links.to[l]!]!;
   }
 
   /** One IDM substep for every vehicle. */
-  /** Marks link l's lane leader due at its end in `eta` s (for those giving way to it). */
-  markEta(l: number, eta: number, thru = true): void {
-    if (this.etaNext[l] === Infinity) this.etaNextSet[this.etaNextN++] = l;
-    this.etaNext[l] = Math.min(this.etaNext[l]!, eta);
-    if (thru) this.etaThruNext[l] = Math.min(this.etaThruNext[l]!, eta);
-  }
-
   step(c: StepCtx, w: SimWorld, dt0: number): void {
     const L = c.L;
     const V = c.V;
     V.sort(L);
     this.substep++;
-    for (let k = 0; k < this.etaNextN; k++) {
-      this.etaNext[this.etaNextSet[k]!] = Infinity;
-      this.etaThruNext[this.etaNextSet[k]!] = Infinity;
-    }
-    this.etaNextN = 0;
     const o = V.order;
     const total = V.live; // removals during the loop must not shorten it
     const rm = V.farRate - 1;
@@ -177,13 +141,9 @@ export class Stepper {
       const v = V.v[i]!;
       const len = L.length[l]!;
       const toEnd = len - V.s[i]!;
-      // hidden and beyond sensing (place.ts): every farRate-th tick with that many times the step; on
-      // the others its arrival time at the node still counts for whoever gives way to it
+      // hidden and beyond sensing (place.ts): every farRate-th tick with that many times the step
       const half = V.far[i]!;
-      if (half && (i & rm) !== odd) {
-        if (r + 1 >= laneEnd && toEnd < 60 && v >= ETA_MIN_V) this.markEta(l, toEnd / v);
-        continue;
-      }
+      if (half && (i & rm) !== odd) continue;
       const dt = half ? dt0 * V.farRate : dt0;
       // the turn is chosen 80 m before the junction, and the vehicle moves to its lane if there is room
       if (V.next[i] === -1 && toEnd < 80) V.next[i] = c.win.nextOf(w, V, i, l, c.entry.hour);
@@ -321,28 +281,12 @@ export class Stepper {
       V.stopT[i] = V.v[i]! < 0.3 ? V.stopT[i]! + dt : 0;
       // waiting before its stop line (a leader, a light, a person): its movement is not under way, and
       // a reservation held meanwhile kept the crossing flows standing for a car that was not coming
-      if (leadToStop > 0.5 && V.v[i]! < 1) c.J.release(l, i);
+      if (leadToStop > 0.5 && V.v[i]! < 1 && gap < HELD_GAP_M && !c.row.reacting(i, this.t))
+        c.row.giveBack(c.J.cluster[L.to[l]!]!, i);
       if (V.v[i]! > 0.5) V.wait[i] = Math.min(V.wait[i]!, MAX_WAIT_S - 1) * 0.98;
       else if (gap === Infinity) V.wait[i] = V.wait[i]! + dt;
-      // still in the junction box (rear within 8 m of its entry): keep the movement reserved
-      // (not one creeping in a queue that ends there: the crossing flow lost its whole green to it, light
-      // after light, though its own sensing keeps it clear of the body, user 2026-12-22)
-      if (V.prev[i]! >= 0 && V.s[i]! - V.len[i]! < 8 && V.v[i]! > TAIL_HOLD_V)
-        c.J.hold(V.prev[i]!, l, this.t, i);
       if (V.s[i]! >= len) advance(c, w, this, i);
     }
-    const tmp = this.eta;
-    this.eta = this.etaNext;
-    this.etaNext = tmp;
-    const tmpThru = this.etaThru;
-    this.etaThru = this.etaThruNext;
-    this.etaThruNext = tmpThru;
-    const tmpSet = this.etaSet;
-    this.etaSet = this.etaNextSet;
-    this.etaNextSet = tmpSet;
-    const tmpN = this.etaN;
-    this.etaN = this.etaNextN;
-    this.etaNextN = tmpN;
     this.t += dt0;
   }
 }

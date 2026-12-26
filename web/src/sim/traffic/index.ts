@@ -282,7 +282,11 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         this.waysMoved = true;
       }
     }
-    if (this.waysMoved) this.signals!.trace(); // (stop lines and lanes lie elsewhere now)
+    if (this.waysMoved) {
+      // (stop lines and lanes lie elsewhere now)
+      this.signals!.trace();
+      this.stepCtx().row = this.rightOfWay();
+    }
     this.waysMoved = false;
     this.signals!.settled = this.zebrasClear || !this.pedData();
     if (dt > 0) {

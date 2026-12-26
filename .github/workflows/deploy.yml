@@ -94,7 +94,7 @@ jobs:
         with:
           name: web-data
           path: web/public/data
-          retention-days: 7
+          retention-days: 1 # (only the jobs of this run take it)
 
   web:
     runs-on: ubuntu-latest
@@ -117,6 +117,12 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      - name: Size of the published site (warns above 350 MB, fails above 500 MB)
+        run: |
+          mb=$(du -sm dist | cut -f1)
+          echo "The site is ${mb} MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$mb" -gt 500 ]; then echo "::error::The site is ${mb} MB, the limit is 500 MB"; exit 1; fi
+          if [ "$mb" -gt 350 ]; then echo "::warning::The site is ${mb} MB, over 350 MB"; fi
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:

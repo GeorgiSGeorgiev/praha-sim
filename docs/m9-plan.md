@@ -1,0 +1,236 @@
+# M9 plan: working traffic, livelier streets, then the whole city ring by ring
+
+Written 2026-12-26 on `9ab0133` (M8 done, CI green without retries, live). Everything marked "user" was asked for on 2026-12-26.
+Status marks: `[ ]` open, `[x]` done, `[-]` missed or dropped, with the reason and the number.
+
+## Order
+
+| Round | What | Session |
+|---|---|---|
+| **1** | Traffic (9 steps), then life in the streets, labels, vehicle profiles, stops and stations, then follow camera, flyovers, more cars and trams (parts 8 to 11) | the first one |
+| **2, 3, …** | One ring of neighbouring districts per round | one each |
+| **last** | Live data, sharing a view by link, tiers, texts and credits, efficiency report, release | one |
+
+Traffic comes before the rings: every ring adds junctions, and a fault in the rules would grow with each of them.
+A look round (2.83 of 4.0) and landmark models after the user's photos (`photos-and-sounds.md`) can run between rounds when the user asks.
+
+## Limits of the free hosting (checked 2026-12-26, docs.github.com)
+
+| Limit | Value | Today | Rule for M9 |
+|---|---|---|---|
+| Published site | 1 GB | about 25 MB as sent, 28 MB of data on disk | **CI fails above 500 MB**, warns above 350 MB |
+| Traffic (soft) | 100 GB a month | first visit 6.5 MB, so roughly 15,000 first visits | first visit stays under 10 MB; far districts load only when looked at |
+| Deployment | 10 minutes | seconds | |
+| Build cache | 10 GB per repository | 2.2 GB, raw data 0.54 GB of it | raw data under 3 GB; old entries fall out by themselves |
+| Artifacts | 500 MB on the free plan; whether public repositories count is not stated | 46 kept packages, 943 MB | keep them 1 day instead of 7 |
+| Computing time | free for public repositories with standard machines | | jobs split so none takes over 30 minutes |
+
+Rough forecast: the present area is about 30 km², the city 496 km². Even at the density of the centre that gives about 470 MB; the outskirts are
+thinner, so the city fits. Every ring measures its real MB per km² and updates the forecast here **before** it is published. The site must
+also stay free of anything commercial.
+
+---
+
+# Round 1
+
+## Part 1: traffic (user's text, steps in order, each its own change, tests after each)
+
+> Vehicles still deadlock after the last changes. General solutions are wanted, not special cases for these scenes.
+
+Pictures: `inbox/bugs/m9-A-B-junction-jam.png`, `m9-C-trams-overlap.png`, `m9-zebra-blocked.png` (local, ignored by git).
+
+- **A.** A white truck is stopped in the middle of a junction. Two silver cars face its side, two black cars seem blocked by the silver ones,
+  and traffic is stuck in every direction. The junction is wide and has free space, so this looks like a circular wait, not a lack of room.
+- **B.** In the same picture, top right, a dark blue car drove onto the pavement corner by the crossing and waits there forever. A
+  pedestrian stands next to it.
+- **C.** Trams sometimes pass through other trams when turning.
+
+### - [x] Step 1: Diagnose
+- Add a debug view: for each stopped vehicle and waiting pedestrian, show what they are waiting for (who, which light or which rule), for how
+  long, and the current manoeuvre.
+- Reproduce A, B and C, and save them as repeatable test scenes.
+- Tell the user briefly the cause of each, who is waiting for whom in A and B, and why the previous tests missed them. Then continue.
+- **Found** (scenes in `web/tests/unit/sim/jam-scenes.test.ts`, view `?waits=1`): **A** lorry waits for car, car for lorry, a second lorry for a van. Entry looks only at directions, a
+  holder standing 2 s is ignored, waiting times out after 15 to 20 s, and the solver frees one pair at a time. **B** the car covers the zebra, the waiting spot lies in the car's lane:
+  person waits for car, car for person, the next person takes the spot (410 s at (454, -355)); the search for rings stops at people. **C** trams claim the middle line of their track, not
+  their width or swing, ignore nearly opposite headings, and one of a ring drives through (up to 5.3 m deep). Earlier tests had no people beside vehicles, no trams against trams in
+  curves, and used the driving code's own shapes.
+
+### - [ ] Step 2: Make collision checking reliable
+- Collision shapes must match the visible vehicles, including every section of an articulated tram or bus, and how the ends swing out in curves.
+- If two trams cannot pass each other in a curve or where tracks cross or merge, one waits before that section until it is free. Trams cannot
+  reverse, so this must be decided before entering.
+- Check all vehicle types for the same problem, not only trams.
+- Add a separate overlap check for the tests that does not rely on the driving logic. Every later "no collisions" result must use it.
+
+### - [ ] Step 3: Traffic lights
+Check every signal-controlled junction. Vehicle paths that cross or merge must never have green together. Each junction uses one of these schemes:
+- Scheme 1: one direction goes first (straight, right and left), then the opposite direction.
+- Scheme 2: both opposite directions go straight and right first. Then both turn left at the same time, passing each other without crossing paths.
+  Only where there is a separate left-turn lane and enough room for both turns.
+
+The crossing street then gets its turn in the same way. Also:
+- Between phases, amber and a short all-red time, long enough for vehicles and pedestrians to clear the junction.
+- Pedestrians never have green across traffic going straight. Turning cars may share green with the zebra they turn across, but must give way to people on it.
+- Trams get a phase that does not conflict with crossing traffic.
+- Every direction and every zebra gets green regularly.
+
+### - [ ] Step 4: Who goes first
+Drivers often wait too long because neither side knows who should go. Where lights don't already decide it:
+- Follow priority signs, otherwise give way to traffic from the right.
+- Between opposite directions, cars going straight or turning without crossing the oncoming lane go first. Cars turning left across it give way.
+- If it is still unclear, for example when cars arrive from all sides, pick exactly one to go first and keep that decision.
+- When the way is clear, the driver goes after a short, natural reaction time.
+
+### - [ ] Step 5: Keep junctions and zebras clear
+- A vehicle enters a junction only if it can also leave it: there must be room for its full length beyond the junction, even if its light is green.
+- Before entering, it checks the whole area its body will sweep while turning, especially trucks and buses. This must not conflict with vehicles
+  already in the junction or cleared to enter.
+- Vehicles already inside have priority to leave. A new green light does not let others drive in until their path is clear.
+- Most drivers also avoid stopping on a zebra. A few may still misjudge it.
+
+### - [ ] Step 6: Pedestrians at blocked zebras
+In a traffic jam, people wait for a long time even when their light is green. Find out why.
+- If the zebra is blocked by stationary cars, people with green walk around them or squeeze through the gaps, as in real life.
+- They do this only where the gap is wide enough and the vehicles are standing still. Drivers don't move off until the people next to them are clear.
+- While squeezing, people may slow down, turn sideways and lightly brush cars, objects or each other. A very small overlap (a few centimetres) is
+  allowed. They must never visibly walk through anything.
+- No overlap is allowed with moving vehicles, or between vehicles.
+
+### - [ ] Step 7: Detect deadlocks
+- Track who is waiting for whom, for any number of vehicles, including trams and pedestrians. A closed circle of waiting is a deadlock.
+- As a backup, treat any vehicle that is stopped for too long without a valid reason as stuck. A red light, a tram stop, or a queue that will
+  move is valid. A queue whose front is deadlocked is not.
+
+### - [ ] Step 8: Resolve deadlocks
+- Handle the whole blocked group together, not each vehicle or pair separately. Hold new traffic outside the junction while this happens.
+- Choose one vehicle whose move frees the others most easily, usually one at the edge with free space behind it. The others hold still and leave it room.
+- Plan a complete, collision-free path for it, forward and reverse, including multi-point turns. Then move the next one, until the junction is clear.
+- If a plan fails or makes no progress, try another vehicle or path. Never repeat the same failed move, and never give up and wait forever.
+- If nothing works, allow smaller safety gaps at walking speed, and ask vehicles further back in the queue to make room. Still no contact.
+- Last resort: a vehicle still stuck after 3 simulated minutes may be removed, but only off-camera and never a tram. Log each removal as a failure.
+
+### - [ ] Step 9: Leaving the pavement
+- A vehicle may go onto the pavement only if it already has a planned way back to the road. The pavement is never a place to stop and wait.
+- Getting back to the road has priority: other vehicles leave it a gap.
+- A car and a pedestrian must not wait for each other forever. The pedestrian steps away, then the car moves.
+
+### Done when
+- [ ] Scenes A and B resolve by themselves within about 30 simulated seconds, and the trams in C no longer overlap.
+- [ ] These scenes also work: two opposite cars both turning left, cars arriving from all sides without lights, a zebra blocked by a traffic jam.
+- [ ] An automatic check of all signal-controlled junctions finds no conflicting greens and no direction or zebra that never gets green.
+- [ ] Many long automated runs with heavy traffic and different random seeds end with no permanently stuck vehicle, no removals and no collisions.
+  Report: number of runs, simulated hours, deadlocks detected and resolved, removals, the longest time any vehicle was stuck, the longest time
+  any pedestrian waited at a green light.
+- [ ] Any failure is saved as a new test scene, fixed, and run again.
+
+Earlier rules still apply: physically plausible movement, no sideways sliding, no teleporting, no reducing traffic, no disabling collision checks,
+trams do not reverse, frame rate about the same. What cannot be fully solved is told to the user.
+
+**Known before the start:** M8 left 130 s of overlap in its long run, up to 0.6 m deep, 18 pairs with a tram or bus; two pairs of cars stuck for over eight
+minutes at (-127, -376) and (511, -582); queues of up to 18 minutes at zebras. The simulation step is 8.5 ms in the widest view (limit 8):
+this part should bring it under the limit again, since the rings will add to it.
+
+## - [ ] Part 2: "Other" buildings, and their people (user)
+Many buildings are labelled "Other" although their description shows offices, shops and flats.
+- **Cause seen in the code:** `pack/classes.py` maps the registry's use codes 19, 22 to 27 and 30 ("jiná stavba" and similar) straight to class 7, "other". Places
+  inside a building are only asked when its use is *unknown* (class 0), never when it is "other".
+- Give each such building a fitting label from what is known: registry use, flats and residents, shops, offices and places inside, the
+  OpenStreetMap tag. For example "flats with shops", "offices and shops", "hotel", "church". "Other" disappears from the interface; where nothing at all is
+  known, say so in plain words.
+- **People:** every building with residents counts for happiness, noise, air and all map views, whatever its label. Check it: residents in the
+  happiness data against residents in the building data must match; report houses and people before and after.
+- Count labels before and after, by class. Look at a sample by hand for wrong labels.
+
+## - [ ] Part 3: vehicle profiles (user)
+- Click a vehicle to open a card, like people have.
+- **Cars:** kind of vehicle, who is inside (invented, first names only), from where to where, and sometimes the music radio they listen to, with a link to the station's own
+  online player. Real stations with a sourced, working link in a curated file; name as text, no logo, opens in a new tab, nothing is loaded before the click.
+- **Trams, buses, metro, trains:** line, direction, next stop, delay against the timetable in the simulation, people inside (estimate, by hour and never over capacity).
+- **Service vehicles:** what they are doing now (call, delivery, sweeping, refuse round).
+
+## - [ ] Part 4: stops and metro stations (user)
+- **Tram and bus stops:** sign post, shelter where OpenStreetMap has one, name and lines. **Metro:** the entrances that can be seen above ground, with their barriers and sign.
+- **Never on a road:** a post or shelter stands on the platform or pavement, off every lane, track, zebra, cycle path and door; no vehicle's swept body touches one. Check it over the whole
+  area, and do not simply drop the ones that do not fit: list them.
+- **Metro entrances:** people walk round the barriers and go down and come up through the opening, like cars at the underground car parks. Nobody walks through a barrier.
+- People wait at the stop, not beside it. Names as text, no logo.
+
+## - [ ] Part 5: brushes for the street sweepers (user)
+Turning brushes at the front and side and a roller below, lowered and turning only while sweeping; a little water and dust. They blend in like all details. Reduced motion: still.
+
+## - [ ] Part 6: the name (user)
+This is not Cities: Skylines. Remove the mention everywhere (files, notes, comments, texts) except the legal notes that say it is not that game and only took some
+inspiration (`LICENSES.md`, `README.md`, `ATTRIBUTION.md`, one line in `CLAUDE.md`, the line in the game). Found on 2026-12-26: only `docs/ARCHITECTURE.md` lines 4 and 15 go
+beyond that; no tracked file is named after it. The project **folder on the PC** still carries the name; a running session cannot rename it, the user gets the steps.
+
+## - [ ] Part 7: recorded sounds
+- Let the game play recorded files as well: `web/public/audio/`, loaded only when needed, at most 3 MB in all, the computer-made sound as fallback, author and licence in `ATTRIBUTION.md`.
+- Look into `inbox/sounds/` at the start of every round (`docs/photos-and-sounds.md` tells the user how).
+- Sweeper brushes and tram wheels in tight curves get a sound of their own.
+
+## Parts 8 to 11: added by the user on 2026-12-26
+Built after parts 1 to 7, in this order (following needs the profiles of part 3; new vehicles need the shape check of part 1, step 2). Each its own push.
+
+## - [ ] Part 8: follow people, vehicles and animals (user)
+- **Follow** button in the profile of every person, vehicle and animal; a press again, Esc or moving the camera ends it. The camera eases in and out, nothing jumps.
+- The camera follows **calmly**: it does not copy each movement. Position and heading are smoothed separately, small turns and stops are ignored, sharp turns are taken as a wide, slow
+  swing, with a limit on turning speed. Reduced motion: from above, without turning.
+- **Never through a building** (the tricky part): look ahead along the way it will take, rise or come closer early instead of jumping back late. Also bridges, tunnels, trees, the ground.
+  If the followed one goes indoors, underground or out of the area, the camera stays and says so.
+- **Profiles for animals**, fun and invented (name, character, what it is doing now); invented parts are marked as such. Made so that the zoo's animals fit in later.
+- Automatic check: follow many different ones for minutes; camera never inside a body or the ground, turning speed and acceleration under a limit.
+
+## - [ ] Part 9: flyovers (user)
+Nice, smooth, meditative; they show the magic and beauty of Prague. Never through buildings.
+- **Now:** the current time, season and weather, at changing places, with soft transitions between them.
+- **One long flight:** the same without any cut.
+- **Through the year:** seasons and times of day change around the camera while it flies on (like the opening of a well-known racing game, where the surroundings change round the car).
+- Interface hides, any key or click ends it, the user's own time, season and weather come back afterwards. Reduced motion: slow still views that fade into each other.
+- Tiles ahead are loaded early: nothing pops in. Automatic check: distance to buildings and ground along every path, speed and turning, frame time during the flight.
+
+## - [ ] Part 10: more kinds of cars, and rare special ones (user)
+- **Everyday:** small city cars, SUVs, estates and saloons in sensible shares; a little less boxy and more detailed, **only if frame time and simulation step do not get worse** (measured).
+- **Rare guests**, a seeded random event: a red Italian-style sports car, a 2000s two-tone hypercar, a German sports saloon, a historic British and a historic Italian classic, a small
+  open two-seater. Recognisable by shape, but no badges, logos or brand names (hard rule 5).
+- **Open cars:** the roof is open or closed by season and weather; when it is open the people inside can be seen. It never changes in plain sight without a movement or a blend.
+- Collision shapes follow the new bodies (the shape check of part 1). They can be clicked and followed.
+
+## - [ ] Part 11: more tram types (user; pictures in `inbox/trams/`, local)
+- There are already: T3 alone and as a pair, 15T, and the newest 52T. **Missing: Tatra T6A5 (as a pair) and Škoda 14T** (five sections). Compare the 15T, T3 and 52T with the pictures too;
+  for the T3 `8-T3-drawing-side-front-rear.png` is the reference for proportions, the three folding doors, windows, cream and red bands, grey roof and the diamond pantograph.
+- Whether T6A5 and 14T still run, and how many, is checked first (`curate-facts`, `tram_fleet.yaml`). A type out of daily service runs as a rare special, and its card says so.
+- Section lengths, joints and tail swing go through the tram conflict check (scene C) before they are let onto the network. No logos, no advertisements.
+
+## Round 1 closes
+Report `docs/M9_ROUND1_REPORT.md`: causes, numbers, places to look at, a table of what was not solved. Open points go to `docs/m9-todo.md`.
+
+---
+
+# Rounds 2 and on: one ring at a time
+
+- **A ring** is every cadastral area of Prague that touches the present area, cut at the city limit. The first round works out all rings, writes the list with area, residents and forecast size
+  here, and rounds off the parts of Praha 3, 5, 7 and 8 that are only half built today.
+- Expected in ring 1 (to be confirmed): the rest of Smíchov, Holešovice, Karlín, Žižkov and Vinohrady, then Dejvice, Bubeneč, Střešovice, Břevnov, Košíře, Nusle, Podolí, Vršovice, Libeň. With it come
+  Dvorecký most, Pankrác with its metro D site, Nusle Bridge and Stromovka.
+- **D0 ring and metro D in 3D** when the ring that holds them is built.
+
+### Every ring, in this order
+1. **Make room first:** network, timetable, flows and people are single files for the whole area today. They must load by district before the area grows, or the first visit and the simulation step
+   grow with every ring.
+2. **Build** the area with the same stages; facts for its sights, stops, fire and police stations, projects, events.
+3. **All automatic checks** run on the new area: walls, tunnels, bridges, landmarks, lights, stops, parked cars, footpaths, deadlock runs.
+4. **Look** at the edge to the old area, and at 20 places of the new one.
+5. **Measure** size, first visit, frame time, simulation step. Then publish.
+
+### Done when, per ring
+- No seam or jump between old and new; the old area is unchanged apart from streets that now go on.
+- Census residents match exactly. First visit under 10 MB, site under the limit, frame time in the old area no more than 1 ms up, step under 8 ms.
+- `docs/M9_RING<n>_REPORT.md` with places to look at and misses.
+
+---
+
+# Rules for all rounds (user)
+- For each fix, look for exceptions, and verify that the fault is really gone.
+- Nothing wrong with failing to fix something: write it in `docs/m9-todo.md` and tell the user.
+- New or changed sounds that need the user's ear go into `docs/photos-and-sounds.md`.

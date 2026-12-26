@@ -16,6 +16,7 @@ import { buildLinks } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
+import { pedWaits } from './waits';
 import { APPROACH_M, GIVE_UP_LIGHTS_S, GIVE_UP_S, holdBefore, STEP_BACK_V } from './crossing-wait';
 import { PedSpots } from './spots';
 import { corner, CORNER_M } from './corners';
@@ -117,6 +118,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
   }
 
   fairsFile: FairsFile | null = null;
+
+  /** Who waits, and for whom (query 'waits'). */
+  waits(w: SimWorld, out: number[][]): void {
+    if (this.P && this.data && this.links) pedWaits(w, this.P, this.data, this.links, this.xsig, out);
+  }
 
   /** Per link: a crossing leaves its end node. */
   private toZebra = new Uint8Array(0);

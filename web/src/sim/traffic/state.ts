@@ -26,7 +26,7 @@ import { Stepper, type StepCtx } from './stepper';
 import type { Jams } from './jams';
 import { Trail } from './trail';
 import { arrowMarks } from './arrow-marks';
-import { linkInfo, linksNear, lorryRows, trafficRows, vertsNear } from './query';
+import { linkInfo, linksNear, lorryRows, trafficRows, trafficWaits, vertsNear } from './query';
 import type { EntryCtx } from './entry';
 import type { TransitData } from '../data/transit';
 import type { PedData } from '../data/peds';
@@ -143,6 +143,11 @@ export abstract class TrafficState {
   /** Units of the open calls (query 'units'): scene-report.ts, and the clock. */
   units(): unknown {
     return this.veh && { t: this.stepper?.t, rows: unitRows(this.response?.scenes.list ?? [], this.veh) };
+  }
+
+  /** Who stands, and for whom (query 'waits'). */
+  waits(w: SimWorld, out: number[][]): void {
+    if (this.veh) trafficWaits(w, this.veh, this.jams, out);
   }
 
   /** Open scenes (query 'scenes'): scenes.ts rows. */

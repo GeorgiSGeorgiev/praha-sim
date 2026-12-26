@@ -14,6 +14,7 @@ import {
   type SimToMain,
 } from './protocol';
 import { vehicleBodies } from './bodies';
+import { waitRows, type Waiting } from './waits';
 import type { Signals } from './traffic/signals';
 import { createWorld, type SimSystem, type SimWorld } from './world';
 
@@ -91,6 +92,8 @@ export class SimCore {
             : null;
         return [{ t: 'query', id: msg.id, result }];
       }
+      if (msg.what === 'waits')
+        return [{ t: 'query', id: msg.id, result: waitRows(w, this.systems as Waiting[]) }];
       if (msg.what === 'inside') return [{ t: 'query', id: msg.id, result: insideRows }];
       if (msg.what === 'incidents') return [{ t: 'query', id: msg.id, result: w.incidents.rows() }];
       if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];

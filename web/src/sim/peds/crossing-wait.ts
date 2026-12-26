@@ -4,6 +4,7 @@
 import { PF_PRIORITY, WALK, type PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
 import { isTransit } from '../obstacles';
+import { WAIT } from '../waits';
 import type { SimWorld } from '../world';
 import type { CrossingSignals } from './crossing-signals';
 import type { Walkers } from './walkers';
@@ -63,6 +64,14 @@ export const STEP_BACK_V = 1.2;
  */
 const ZEBRA_PATIENT = 0.35;
 
+/** What holdBefore() last found somebody waits for: a WAIT code and the vehicle's slot (-1: a light). */
+export const heldFor = { why: 0, by: -1 };
+function wait(why: number, by: number): true {
+  heldFor.why = why;
+  heldFor.by = by;
+  return true;
+}
+
 /** A stable 0–1 value per (a, b), no RNG draw (a person's mood at one crossing). */
 export function hash01(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
@@ -105,16 +114,17 @@ export function holdBefore(
   if (holdsTram(w, P, i))
     // they clear the track, even at red, once no other tram and no car is right there
     return (
-      vehicleAtCrossing(w, d, n >> 1, TRAM_ON_M, true) ||
-      vehicleAtCrossing(w, d, n >> 1, CROSS_CLEAR_M, false)
+      (vehicleAtCrossing(w, d, n >> 1, TRAM_ON_M, true) ||
+        vehicleAtCrossing(w, d, n >> 1, CROSS_CLEAR_M, false)) &&
+      wait(WAIT.pedTram, w.obstacles.found)
     );
   if (mustWait(w, P, d, xsig, i, n >> 1)) return true;
   // (a tram, or a car standing, on its second half: the whole crossing must be free)
   const m = onward(d, L, n);
   if (m < 0) return false;
-  if (bodyOnWay(w, d, m >> 1)) return true;
+  if (bodyOnWay(w, d, m >> 1)) return wait(WAIT.pedBody, w.obstacles.found);
   if (xsig !== null && xsig.ctrl[m >> 1]! >= 0) return false;
-  return comes(w, d, m >> 1, TRAM_CLEAR_M, TRAM_S, true);
+  return comes(w, d, m >> 1, TRAM_CLEAR_M, TRAM_S, true) && wait(WAIT.pedTram, w.obstacles.found);
 }
 
 /**
@@ -149,29 +159,32 @@ export function mustWait(
   i: number,
   ce: number,
 ): boolean {
-  if (xsig !== null && !xsig.walk(ce)) return true;
+  if (xsig !== null && !xsig.walk(ce)) return wait(WAIT.pedRed, -1);
   // blue lights coming: everyone lets them pass, at green too
   if (w.calls.blueN) {
     const m = d.net.vertStart[ce]!;
-    if (w.calls.blueComing(d.net.vx[m]!, d.net.vz[m]!, BLUE_NEAR_M)) return true;
+    if (w.calls.blueComing(d.net.vx[m]!, d.net.vz[m]!, BLUE_NEAR_M)) return wait(WAIT.pedBlue, -1);
   }
   // at green nothing holds them but a body standing on their way over: the cars and trams across it have
   // red. (A third of them let the cars near a zebra go first, at green too, where those cars stood at
   // their red: people stood through one green after another, user 2026-12-22)
-  if (xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce)) return bodyOnWay(w, d, ce);
+  if (xsig !== null && xsig.ctrl[ce]! >= 0 && !xsig.dark(ce))
+    return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
   const zebra = (d.walkFlags[ce]! & PF_PRIORITY) !== 0;
   // trams go first, and nobody steps right before a car that could not stop any more
-  if (comes(w, d, ce, TRAM_CLEAR_M, TRAM_S, true) || comes(w, d, ce, CAR_FAR_M, CAR_STOPS_S, false))
-    return true;
+  if (comes(w, d, ce, TRAM_CLEAR_M, TRAM_S, true)) return wait(WAIT.pedTram, w.obstacles.found);
+  if (comes(w, d, ce, CAR_FAR_M, CAR_STOPS_S, false)) return wait(WAIT.pedComes, w.obstacles.found);
   // whoever has a vehicle waiting for them right now goes on out of its way: each waiting for the other held
   // queues for minutes (Klárov, user 2026-12-17; zebras, 2026-12-24)
   const nudge = w.agents.nudge[P.slot[i]!]!;
-  if (nudge > 0 && w.tick - nudge <= BLOCKER_TICKS) return bodyOnWay(w, d, ce);
-  if (P.waitT[i]! < PRESS_MAX_S && pressingAtCrossing(w, d, ce)) return true;
+  if (nudge > 0 && w.tick - nudge <= BLOCKER_TICKS)
+    return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
+  if (P.waitT[i]! < PRESS_MAX_S && pressingAtCrossing(w, d, ce))
+    return wait(WAIT.pedPress, w.obstacles.found);
   const patient = zebra && hash01(w.agents.id[P.slot[i]!]!, ce) < ZEBRA_PATIENT;
   if ((!zebra || patient) && P.waitT[i]! < CROSS_MAX_WAIT_S && comes(w, d, ce, CAR_FAR_M, CAR_S, false))
-    return true;
-  return bodyOnWay(w, d, ce);
+    return wait(WAIT.pedComes, w.obstacles.found);
+  return bodyOnWay(w, d, ce) && wait(WAIT.pedBody, w.obstacles.found);
 }
 
 /** Half the way across counts for a vehicle coming (m). */

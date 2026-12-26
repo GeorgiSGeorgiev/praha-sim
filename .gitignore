@@ -28,3 +28,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Photos, sounds and bug pictures handed over by the user: references only, never published
+/inbox/

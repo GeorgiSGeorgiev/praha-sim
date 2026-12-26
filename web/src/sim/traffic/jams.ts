@@ -155,6 +155,15 @@ export class Jams {
     return true;
   }
 
+  /** What vehicle i is doing on its plan (GO, ASIDE, BACK), 0 none. */
+  how(i: number): number {
+    for (const j of this.jams) {
+      if (j.x === i) return GO;
+      for (let q = 0; q < j.n; q++) if (j.crew[q] === i) return j.how;
+    }
+    return 0;
+  }
+
   forget(i: number): void {
     this.acts.forget(i);
     this.did[i] = 0;

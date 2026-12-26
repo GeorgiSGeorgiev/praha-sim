@@ -2,6 +2,8 @@
 // link nearest a point (the editor's spawn tool).
 import { rightKerb } from './carriageway';
 import type { SimWorld } from '../world';
+import { MAN, WAIT, waitRow } from '../waits';
+import type { Jams } from './jams';
 import type { Junctions } from './junctions';
 import { linkPoint, type Links } from './links';
 import type { Vehicles } from './vehicles';
@@ -96,6 +98,18 @@ export function trafficRows(w: SimWorld, V: Vehicles, L: Links, J: Junctions): n
     ]);
   }
   return out;
+}
+
+/** Vehicles that stand, and what holds them (query 'waits', waits.ts). */
+export function trafficWaits(w: SimWorld, V: Vehicles, jams: Jams | null, out: number[][]): void {
+  for (let i = 0; i < V.n; i++) {
+    if (!V.alive[i] || V.far[i]) continue;
+    const slot = V.slot[i]!;
+    const man =
+      V.man[i] === 2 ? MAN.standBy : V.man[i] ? (jams?.how(i) ?? MAN.go) : V.esc[i] ? MAN.escape : 0;
+    if (V.v[i]! > 0.3 && !man) continue;
+    waitRow(w, out, slot, V.stopT[i]!, man ? WAIT.plan : V.why[i]!, V.whySlot[i]!, man);
+  }
 }
 
 /** Tools (query 'link:<id>'): a link's edge, ends, class and the links leaving its end node. */

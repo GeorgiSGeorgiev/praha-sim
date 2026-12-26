@@ -655,6 +655,36 @@
   border: 0;
 }
 
+/* debug view: who waits for whom (?waits=1) */
+.waits-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.waits-view line {
+  stroke: #56b4e9;
+  stroke-width: 2;
+}
+.waits-view circle {
+  fill: #56b4e9;
+}
+.waits-view text {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-size: 11px;
+}
+.waits-view .ring line {
+  stroke: #e69f00;
+  stroke-width: 3;
+}
+.waits-view .ring circle {
+  fill: #e69f00;
+}
+
 /* subtitles of the sounds and the announcements on board */
 .captions {
   position: absolute;

@@ -48,6 +48,12 @@ Use `?debug=1`. The hooks are on `window.__praha`:
 
 Coordinates are scene metres: x east, z south, origin at Old Town Square. A right click in the app copies the coordinates of the point under the cursor.
 
+## Traffic jams and collisions (M9 round 1)
+
+- **`?waits=1`** in the app (or its switch in the `?debug=1` panel) writes over every standing vehicle and waiting person what it waits for, for how long and the manoeuvre it is on, with a line to whom; rings are orange. The same rows: `simQuery('waits')` (columns `WR` in `src/sim/waits.ts`).
+- **`longrun.ts`** runs the real city for minutes in heavy traffic without a browser and reports overlaps (by the drawn outlines, `tests/lib/overlaps.ts`), rings, who stood longest and behind whom, long waits at green, vehicles on the pavement and removals. `WHO=<id>` follows one vehicle. Usage in its first lines.
+- Small scenes with the same check: `tests/unit/sim/jam-scenes.test.ts` (`town.ts`, `townsfolk.ts`, `crowd.ts`, `tram-yard.ts`).
+
 ## Pipeline side (in `pipeline/`)
 
 - `uv run pp.py deck-profile <way> [--step M]`: the packed height along a way against the DEM. `<way>` is an OSM id (`w123`), an exact name, or a scene point after `--` (`-- "-700,2325"`: every way within 3 m). Bridges print their group, land ends and members; ground roads and tracks print their graded profile; footways print their level for terrain steps. The profiles are the stage's final ones (deck-end ramps included) and the report lines show the largest deck-end gaps and the ends lifted to IPR's deck model. Use it before reading `grading.py`, `steps.py` or `deck_*.py`.

@@ -1,6 +1,7 @@
 // Transit as plain data, for tests and tools (simQuery): the running trips, one agent, the shapes.
 import { KIND } from '../kinds';
 import { FLAG_DRAPE } from '../protocol';
+import { TRANSIT0, waitRow } from '../waits';
 import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
 import { shapeKinks, shapeNear } from './kinks';
@@ -11,6 +12,16 @@ import { shapePoint } from './timetable';
 const WAY_M = 450;
 
 export abstract class TransitReport extends TransitPlace {
+  /** Which vehicles stand held up, and by whom (query 'waits'; a stop of the timetable is no wait). */
+  waits(w: SimWorld, out: number[][]): void {
+    for (let k = 0; k < this.activeN; k++) {
+      const key = this.active[k]!;
+      const slot = this.slots[key * MAX_SECTIONS]!;
+      if (slot < 0 || !this.heldT[key]) continue;
+      waitRow(w, out, slot, this.heldS[key]!, TRANSIT0 + this.holdWhy[key]!, this.heldBy[key]!);
+    }
+  }
+
   /** Zig-zags in the shapes of one mode (tools: simQuery('kinks:<mode>')). */
   kinks(mode: number): unknown {
     return this.data ? shapeKinks(this.data, mode) : null;

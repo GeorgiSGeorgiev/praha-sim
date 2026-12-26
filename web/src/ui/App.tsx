@@ -31,6 +31,7 @@ import { PlaceBar } from './PlaceBar';
 import type { ProjectStore } from '../projects/store';
 import type { PlaceKind } from './place-mode';
 import { LightPanel } from './LightPanel';
+import { WaitsView } from './WaitsView';
 import { Rail } from './Rail';
 import { toolForKey, type ShellCtx, isTyping } from './tools';
 import { TopBar } from './TopBar';
@@ -63,6 +64,7 @@ function useTileProgress(app: AppHandle | null): { loaded: number; total: number
 }
 
 const DEBUG = new URLSearchParams(window.location.search).get('debug') === '1';
+const WAITS = new URLSearchParams(window.location.search).get('waits') === '1';
 
 export function App({ state, tier }: Props) {
   const st = state.value;
@@ -79,6 +81,7 @@ export function App({ state, tier }: Props) {
   const [projects, setProjects] = useState<ProjectStore | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [point, setPoint] = useState<ScenePoint | null>(null);
+  const [waits, setWaits] = useState(WAITS);
   useEffect(() => {
     if (st.catalog && app) void loadContent(st.catalog).then(setContent);
   }, [st.catalog, app]);
@@ -230,7 +233,8 @@ export function App({ state, tier }: Props) {
         pop={pop}
         setPop={setPop}
       />
-      {DEBUG && ctx && <LightPanel app={ctx.app} />}
+      {DEBUG && ctx && <LightPanel app={ctx.app} waits={waits} onWaits={setWaits} />}
+      {waits && ctx && <WaitsView app={ctx.app} />}
       {ctx && <Rail ctx={ctx} open={drawer} setOpen={setDrawer} />}
       {app && <WorldMarkers app={app} />}
       {app && <Captions />}

@@ -38,7 +38,7 @@ for (const v of vps) {
     const [h, m] = v.t.split(':').map(Number);
     if (v.season) p.setSeason(v.season);
     p.setTimeOfDay(h + m / 60);
-    const e = v.at ? { x: v.at[0], z: v.at[1] } : await p.find(v.place, v.kind);
+    const e = v.at || !v.place ? { x: v.at?.[0] ?? 0, z: v.at?.[1] ?? 0 } : await p.find(v.place, v.kind);
     p.look(e.x, e.z, v.distance, v.heading, v.pitch);
   }, v);
   await page.waitForTimeout(400);

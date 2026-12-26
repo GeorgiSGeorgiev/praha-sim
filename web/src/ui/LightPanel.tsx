@@ -15,7 +15,14 @@ const DAYS: readonly [number, number][] = [
   [12, 21],
 ];
 
-export function LightPanel({ app }: { app: AppHandle }) {
+interface Props {
+  app: AppHandle;
+  /** The view of who waits for whom (WaitsView.tsx) is on. */
+  waits: boolean;
+  onWaits: (on: boolean) => void;
+}
+
+export function LightPanel({ app, waits, onWaits }: Props) {
   const [, tick] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => tick((n) => n + 1), 250);
@@ -82,6 +89,10 @@ export function LightPanel({ app }: { app: AppHandle }) {
           </label>
         ))}
       </fieldset>
+      <label>
+        <input type="checkbox" checked={waits} onChange={(e) => onWaits(e.currentTarget.checked)} />{' '}
+        {t('waits.show')}
+      </label>
       <output class="small">
         {sun.altitudeDeg.toFixed(1)}° / {sun.azimuthDeg.toFixed(0)}° · {t('light.sun')} {L.sunI.toFixed(2)} ·{' '}
         {t('light.sky')} {L.skyI.toFixed(2)} · {t('light.exposure')} {L.exposure.toFixed(2)} ·{' '}

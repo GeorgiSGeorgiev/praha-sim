@@ -9,8 +9,9 @@
 import type { NetworkData } from '../data/network';
 import { WALK, type PedData } from '../data/peds';
 import { crossedLinks } from './cross-links';
-import type { Signals } from './signals';
+import { INSIDE, type Signals } from './signals';
 import { MODE, VF_UNDERGROUND, type TransitData } from '../data/transit';
+import type { SimDataUrls } from '../protocol';
 import type { Junctions } from './junctions';
 import { LANE_W, linkPoint, type Links } from './links';
 
@@ -32,6 +33,7 @@ const ALONG_COS = 0.8;
 const STOP_ROOM_M = 3;
 /** The stop line moves back at most this share of the approach's length. */
 const SHARE_MAX = 0.6;
+const AROUND_M = 300;
 
 function cellKey(x: number, z: number): number {
   return (Math.floor(x / CELL_M) + 32768) * 65536 + (Math.floor(z / CELL_M) + 32768);
@@ -39,15 +41,20 @@ function cellKey(x: number, z: number): number {
 
 const onRoad = (mode: number): boolean => mode === MODE.bus || mode === MODE.trolleybus;
 
-/** Tram track segments (vertex index of each segment's start) by grid cell; `road`: and the lines buses take. */
-export function trackIndex(d: TransitData, road = false): Map<number, number[]> {
+/**
+ * Tram track segments (vertex index of each segment's start) by grid cell; `road`: and the lines buses take; only
+ * those within AROUND_M of the built `area` (the lines of the whole city took the first tick a second).
+ */
+export function trackIndex(d: TransitData, road = false, area?: SimDataUrls['area']): Map<number, number[]> {
   const tram = new Uint8Array(d.shapeStart.length - 1);
   for (let t = 0; t < d.tripRoute.length; t++)
     if (d.routeMode[d.tripRoute[t]!] === MODE.tram || (road && onRoad(d.routeMode[d.tripRoute[t]!]!)))
       tram[d.patShape[d.profPattern[d.tripProfile[t]!]!]!] = 1;
   const grid = new Map<number, number[]>();
   // many routes share a track: a segment is kept once per pair of rounded ends
-  const seen = new Set<string>();
+  const seen = new Map<number, number[]>();
+  const point = (x: number, z: number): number =>
+    (Math.round(x * 2) + 262144) * 1048576 + Math.round(z * 2) + 262144;
   for (let k = 0; k < tram.length; k++) {
     if (!tram[k]) continue;
     for (let i = d.shapeStart[k]!; i < d.shapeStart[k + 1]! - 1; i++) {
@@ -56,9 +63,15 @@ export function trackIndex(d: TransitData, road = false): Map<number, number[]> 
       const az = d.sz[i]!;
       const bx = d.sx[i + 1]!;
       const bz = d.sz[i + 1]!;
-      const key = `${Math.round(ax * 2)},${Math.round(az * 2)},${Math.round(bx * 2)},${Math.round(bz * 2)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (area && (Math.max(ax, bx) < area.minX - AROUND_M || Math.min(ax, bx) > area.maxX + AROUND_M))
+        continue;
+      if (area && (Math.max(az, bz) < area.minZ - AROUND_M || Math.min(az, bz) > area.maxZ + AROUND_M))
+        continue;
+      const to = point(bx, bz);
+      const known = seen.get(point(ax, az));
+      if (known?.includes(to)) continue;
+      if (known) known.push(to);
+      else seen.set(point(ax, az), [to]);
       const len = Math.hypot(bx - ax, bz - az);
       const n = Math.max(1, Math.ceil(len / (CELL_M / 2)));
       let last = -1;
@@ -160,7 +173,7 @@ export function keepZebrasClear(net: NetworkData, L: Links, J: Junctions, sig: S
     const b = n.vertStart[e + 1]! - 1;
     if (Number.isFinite(n.vy[a]!)) continue; // on a deck or in an underpass
     crossedLinks(net, L, n.vx[a]!, n.vz[a]!, n.vx[b]!, n.vz[b]!, (l, s, sin) => {
-      const light = sig.group[l] !== 255;
+      const light = sig.group[l]! < INSIDE;
       if (!light && (!J.isJunction[L.to[l]!] || J.internal(l))) return;
       const len = L.length[l]!;
       const need = len - s + ZEBRA_HALF_M / sin;

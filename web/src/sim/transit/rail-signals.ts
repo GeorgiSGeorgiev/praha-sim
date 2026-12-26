@@ -3,11 +3,9 @@
 // within 10 m of the straight line ahead of its front: a tram curving into a junction, or crossing a
 // wide one off its centre, or running on its own reservation beside it, saw no light. Now a shape that
 // passes through a controller's area (its signal nodes' radius + PASS_M) gets a stop line where it
-// enters that area, with the phase group of its own direction there; the lights system draws a tram
-// head at each one. Prague's tram signals run with the parallel road phase (a simplification of their
-// own priority phases).
+// enters that area, with the light of its way through the junction (traffic/signal-program.ts);
+// the lights system draws a tram head at each one.
 import { AMBER, GREEN, type Signals } from '../traffic/signals';
-import { LEFT0 } from '../traffic/signal-stages';
 import type { TransitData } from '../data/transit';
 import { MODE, VF_UNDERGROUND } from '../data/transit';
 import { shapePoint } from './timetable';
@@ -23,8 +21,9 @@ const NEAR_M = 60;
 const ZONE_MAX_M = 30 + 4;
 /** At amber a tram closer than this to its stop line goes on (m). */
 const AMBER_GO_M = 12;
-/** Sine of the turn from which a tram turns left (45°). */
-const LEFT_SIN = 0.7;
+/** Points of a way through a junction (m), and how far on beyond it. */
+const WAY_M = 2;
+const TAIL_M = 6;
 /**
  * A tram stops this far short of its line (m), and one this little past it still waits for it: it used
  * to stop on the line itself, and a rounding error later it was past it and drove on at red.
@@ -37,9 +36,9 @@ export class RailSignals {
   /** Per shape: its stop lines (CSR into the arrays below), sorted by distance along it. */
   start: Int32Array;
   s = new Float32Array(0);
-  /** Controller node and phase group of each stop line. */
+  /** Controller node and light (signals.items) of each stop line. */
   ctrl = new Int32Array(0);
-  grp = new Uint8Array(0);
+  item = new Int32Array(0);
   /** Where each stop line lies and the direction of travel there (for the heads). */
   x = new Float32Array(0);
   z = new Float32Array(0);
@@ -51,7 +50,9 @@ export class RailSignals {
   ready = false;
 
   private readonly tram: Uint8Array;
-  private readonly out: number[] = []; // COLS numbers per stop line: s, ctrl, grp, x, z, dx, dz, y
+  private readonly out: number[] = []; // COLS numbers per stop line: s, ctrl, way, x, z, dx, dz, y
+  /** The ways through the junctions, until their lights are known. */
+  private ways: { c: number; p: number[] }[] = [];
   private readonly pt = new Float64Array(5);
   private readonly q = new Float64Array(5);
   private readonly near: number[] = [];
@@ -96,7 +97,9 @@ export class RailSignals {
     const col = (j: number): number[] => Array.from({ length: n }, (_, i) => out[COLS * i + j]!);
     this.s = Float32Array.from(col(0));
     this.ctrl = Int32Array.from(col(1));
-    this.grp = Uint8Array.from(col(2));
+    const lights = this.sig.addTrams(this.ways);
+    this.ways = [];
+    this.item = Int32Array.from(col(2), (w) => lights[w]!);
     this.x = Float32Array.from(col(3));
     this.z = Float32Array.from(col(4));
     this.dx = Float32Array.from(col(5));
@@ -133,20 +136,16 @@ export class RailSignals {
       const ux = q[0]! - pt[0]!;
       const uz = q[2]! - pt[2]!;
       const ul = Math.hypot(ux, uz) || 1;
-      // the light of the approach it comes in by (one turning in the junction had that of the half-way
-      // direction, by chance either road's); turning left it goes with that axis' left arrow, if any
+      // its way through: from its line to as far behind the junction, and a car's length more
       const id = sig.ctrlList[k]!;
-      const g = sig.axisGroup(id, ux / ul, uz / ul);
-      const out1 = Math.min(len, sMin + (sMin - s));
-      shapePoint(d, sh, Math.max(0, out1 - 2), pt);
-      shapePoint(d, sh, out1, q);
-      const vx = q[0]! - pt[0]!;
-      const vz = q[2]! - pt[2]!;
-      const vl = Math.hypot(vx, vz) || 1;
-      const left = (ux * vz - uz * vx) / (ul * vl) < -LEFT_SIN && sig.stages.hasLeft(id, g);
-      const code = left ? LEFT0 + g : g;
+      const p: number[] = [];
+      const end = Math.min(len, 2 * sMin - s + TAIL_M);
+      for (let q1 = s; q1 <= end; q1 += WAY_M) {
+        shapePoint(d, sh, q1, q);
+        p.push(q[0]!, q[2]!, q[3]!);
+      }
       shapePoint(d, sh, s, pt);
-      out.push(s, id, code, pt[0]!, pt[2]!, ux / ul, uz / ul, pt[1]!);
+      out.push(s, id, this.ways.push({ c: id, p }) - 1, pt[0]!, pt[2]!, ux / ul, uz / ul, pt[1]!);
     };
     // samples every STEP_M along the shape, walking its segments (no search per sample)
     let seg = a0;
@@ -205,7 +204,7 @@ export class RailSignals {
 
   /** True while stop line i shows go (green). */
   go(i: number): boolean {
-    return this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t) === GREEN;
+    return this.sig.phase(this.item[i]!, this.sig.t) === GREEN;
   }
 
   /** Distance from `front` along shape `sh` to the first stop line ahead within `range`, any colour. */
@@ -221,11 +220,7 @@ export class RailSignals {
   /** A stop line showing red lies between `from` and `to` along shape sh (stats). */
   passedRed(sh: number, from: number, to: number): boolean {
     for (let i = this.start[sh]!; i < this.start[sh + 1]!; i++)
-      if (
-        this.s[i]! >= from &&
-        this.s[i]! < to &&
-        this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t) === 2
-      )
+      if (this.s[i]! >= from && this.s[i]! < to && this.sig.phase(this.item[i]!, this.sig.t) === 2)
         return true;
     return false;
   }
@@ -242,7 +237,7 @@ export class RailSignals {
       const gap = this.s[i]! - front;
       if (gap < -PAST_M) continue;
       if (gap > range + SHORT_M) return Infinity;
-      const st = this.sig.phase(this.ctrl[i]!, this.grp[i]!, this.sig.t);
+      const st = this.sig.phase(this.item[i]!, this.sig.t);
       if (st === GREEN || (st === AMBER && gap < AMBER_GO_M)) continue;
       return Math.max(0, gap - SHORT_M);
     }

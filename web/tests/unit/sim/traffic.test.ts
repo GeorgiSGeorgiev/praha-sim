@@ -5,7 +5,7 @@ import { grid } from './grid';
 import { TrafficSystem } from '../../../src/sim/traffic';
 import { buildLinks, linkPoint } from '../../../src/sim/traffic/links';
 import { idmAccel, integrate, equilibriumSpeed } from '../../../src/sim/traffic/idm';
-import { Signals, GREEN, RED } from '../../../src/sim/traffic/signals';
+import { GREEN, INSIDE, RED, Signals } from '../../../src/sim/traffic/signals';
 import { createWorld } from '../../../src/sim/world';
 import { FLAG_SOURCE } from '../../../src/sim/protocol';
 import { ZONE_VISIBLE } from '../../../src/sim/lod-window';
@@ -47,22 +47,20 @@ describe('links and signals', () => {
     expect(out[2]).toBeCloseTo(-2);
   });
 
-  it('alternates green between the two approach axes', () => {
+  it('gives green to one approach at a time where the lanes are shared, and to each in every cycle', () => {
     const net = grid();
     const L = buildLinks(net);
     const sig = new Signals(net, L);
     const centre = 12; // (2, 2) in a 5 × 5 grid
     const ins = Array.from(L.inList.subarray(L.inStart[centre]!, L.inStart[centre + 1]!));
     expect(ins.length).toBe(4);
-    const groups = new Set(ins.map((l) => sig.group[l]));
-    expect(groups.size).toBe(2);
-    const [a, b] = [ins.find((l) => sig.group[l] === 0)!, ins.find((l) => sig.group[l] === 1)!];
-    let both = 0;
-    for (let t = 0; t < 80; t += 0.5)
-      if (sig.state(L, a, t) === GREEN && sig.state(L, b, t) === GREEN) both++;
-    expect(both).toBe(0);
-    expect([0, 1, 2].includes(sig.state(L, a, 50))).toBe(true);
-    void RED;
+    const seen = new Set<number>();
+    for (let t = 0; t < sig.stages.cycle[sig.ctrl[centre]!]!; t += 0.5) {
+      const go = ins.filter((l) => sig.state(l, t) !== RED);
+      expect(go.length).toBeLessThanOrEqual(1);
+      go.forEach((l) => seen.add(l));
+    }
+    expect(seen.size).toBe(4);
   });
 });
 
@@ -189,12 +187,10 @@ describe('signals by junction', () => {
     // traffic leaving the junction passes the same light nodes, but they do not stop it
     for (const n of [1, 3, 5, 7])
       for (let k = L.inStart[n]!; k < L.inStart[n + 1]!; k++)
-        if (L.from[L.inList[k]!] === 0) expect(sig.group[L.inList[k]!]).toBe(255);
-    expect(sig.group[ins[0]!]).toBe(sig.group[ins[2]!]); // east and west arms: one axis
-    expect(sig.group[ins[1]!]).not.toBe(sig.group[ins[0]!]);
-    for (let t = 0; t < 80; t += 0.5) {
-      const ew = sig.state(L, ins[0]!, t) === GREEN;
-      const ns = sig.state(L, ins[1]!, t) === GREEN;
+        if (L.from[L.inList[k]!] === 0) expect(sig.group[L.inList[k]!]).toBeGreaterThanOrEqual(INSIDE);
+    for (let t = 0; t < 200; t += 0.5) {
+      const ew = sig.state(ins[0]!, t) === GREEN;
+      const ns = sig.state(ins[1]!, t) === GREEN;
       expect(ew && ns).toBe(false);
     }
   });
@@ -218,20 +214,22 @@ describe('signals by junction', () => {
     // the light stands at the junction itself, on the arm's last link (its 12 m node is no junction)
     const north = armIn(L, 1);
     expect(north).toBeGreaterThanOrEqual(0);
-    expect(sig.group[north]).not.toBe(255);
+    expect(sig.group[north]).toBe(0);
     expect(Array.from(sig.added)).toEqual([north]);
     // the tagged arms' stretch past their stop line gets no second light
-    for (const i of [0, 2, 3]) expect(sig.group[armIn(L, i)]).toBe(255);
-    // north runs with south (whose light is its stop-line node), against east
-    const south = into(7);
-    const east = into(1);
-    for (let t = 0; t < 80; t += 0.5) {
-      expect(sig.state(L, north, t) === GREEN).toBe(sig.state(L, south, t) === GREEN);
-      expect(sig.state(L, north, t) === GREEN && sig.state(L, east, t) === GREEN).toBe(false);
+    for (const i of [0, 2, 3]) expect(sig.group[armIn(L, i)]).toBeGreaterThanOrEqual(INSIDE);
+    // it takes its turn among the others
+    const all = [north, into(1), into(5), into(7)];
+    const seen = new Set<number>();
+    for (let t = 0; t < 200; t += 0.5) {
+      const go = all.filter((l) => sig.state(l, t) !== RED);
+      expect(go.length).toBeLessThanOrEqual(1);
+      go.forEach((l) => seen.add(l));
     }
+    expect(seen.size).toBe(4);
   });
 
-  it('runs a skewed star junction (three roads 60° apart) on three phases, never two roads green together', () => {
+  it('runs a skewed star junction (three roads 60° apart) with never two roads green together, and each in its turn', () => {
     const dirs = [0, 60, 120, 180, 240, 300].map((a) => {
       const r = (a * Math.PI) / 180;
       return [Math.cos(r), Math.sin(r)] as const;
@@ -239,20 +237,18 @@ describe('signals by junction', () => {
     const net = cross(dirs);
     const L = buildLinks(net);
     const sig = new Signals(net, L, new Junctions(net, L));
-    const c = sig.ctrl[1]!;
-    expect(sig.groups[c]).toBe(3);
     const into = (node: number) => {
       for (let k = L.inStart[node]!; k < L.inStart[node + 1]!; k++)
         if (L.from[L.inList[k]!] === node + 1) return L.inList[k]!;
       return -1;
     };
     const ins = [1, 3, 5, 7, 9, 11].map(into);
-    // opposite arms (one road) share a group; the three roads have three
-    expect(new Set(ins.map((l) => sig.group[l])).size).toBe(3);
-    for (let i = 0; i < 3; i++) expect(sig.group[ins[i]!]).toBe(sig.group[ins[i + 3]!]);
-    for (let t = 0; t < 80; t += 0.5) {
-      const green = new Set(ins.filter((l) => sig.state(L, l, t) === GREEN).map((l) => sig.group[l]));
-      expect(green.size).toBeLessThanOrEqual(1);
+    const seen = new Set<number>();
+    for (let t = 0; t < 400; t += 0.5) {
+      const go = [0, 1, 2, 3, 4, 5].filter((i) => sig.state(ins[i]!, t) !== RED);
+      expect(new Set(go.map((i) => i % 3)).size).toBeLessThanOrEqual(1);
+      go.forEach((i) => seen.add(i));
     }
+    expect(seen.size).toBe(6);
   });
 });

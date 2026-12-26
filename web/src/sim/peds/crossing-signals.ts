@@ -1,31 +1,30 @@
-// Pedestrian signals: a crossing (walkway type `crossing`) within CROSSING_CTRL_M of a junction
-// controller (traffic/signals.ts) is signalled. People walk while the roads (or tracks) under the
-// crossing have red: its lights are those of the main stages of every other axis, found from the car
-// links the crossing really goes over. (It used to be the stage of the axis the crossing itself runs
-// along, which at a slanted crossing or a skewed junction was sometimes the crossed road's own green,
-// user 2026-12-22.) The green ends early enough for the last one to start to be across before the cars
-// go. The lights system draws a head at each end (sim/lights.ts).
+// Pedestrian signals: a crossing (walkway type `crossing`) that the ways through a signalled junction go over has a
+// light in that junction's program (traffic/signal-program.ts): people walk while nothing goes straight over it, and
+// no tram. The pieces of one crossing are walked in one go and have one light. The green ends early enough for the
+// last one to start to be across before the cars go. The lights system draws a head at each end (sim/lights.ts).
 import type { NetworkData } from '../data/network';
 import { WALK } from '../data/peds';
-import { crossedLinks } from '../traffic/cross-links';
 import { POWER_DARK, type Signals } from '../traffic/signals';
-import { ALL_RED_S, AMBER_S } from '../traffic/signal-stages';
+import { AMBER_S } from '../traffic/signal-stages';
+import { WALK_MPS } from '../traffic/signal-program';
+import { zebraLines } from './zebra-lines';
 
-/** A crossing whose middle lies this close to a controller's centre is signalled (m). */
-const CROSSING_CTRL_M = 30;
-/** Walking speed the clearance time is laid for (m/s), and the shortest green (s). */
-const CLEAR_MPS = 1.25;
-const WALK_MIN_S = 8;
+/** A crossing whose middle lies this close to a controller's centre may have its light (m) ... */
+const CTRL_M = 48;
+/** ... and one that only tracks go over, this close (m). */
+const TRACKS_M = 30;
 
 export class CrossingSignals {
-  /** Per walkway edge: index into signals.ctrlList of its controller, or -1. */
+  /** Per walkway edge: index into signals.ctrlList of its controller, or -1: it has no light. */
   readonly ctrl: Int32Array;
-  /** Per walkway edge: the axes (bits) in whose main stage people walk. */
-  readonly axes: Uint8Array;
-  /** Per walkway edge: seconds before the end of that stage at which its green ends. */
+  /** Per walkway edge: its light (signals.items), or -1. */
+  readonly item: Int32Array;
+  /** Per walkway edge: green it takes to walk over, less the time until the next ones go (s). */
   readonly clear: Float32Array;
   /** Signalled crossing edges. */
-  readonly list: Int32Array;
+  list = new Int32Array(0);
+  private readonly ctrlOf: Int32Array;
+  private rev = -1;
 
   constructor(
     net: NetworkData,
@@ -33,56 +32,55 @@ export class CrossingSignals {
   ) {
     const E = net.edgeFrom.length;
     this.ctrl = new Int32Array(E).fill(-1);
-    this.axes = new Uint8Array(E);
+    this.ctrlOf = new Int32Array(E).fill(-1);
+    this.item = new Int32Array(E).fill(-1);
     this.clear = new Float32Array(E);
+    const found: { c: number; lines: number[][]; walk: number; q: number; edges: number[] }[] = [];
+    for (const z of zebraLines(net)) {
+      const [a, b] = [z.pieces[0], z.pieces[z.pieces.length - 1]];
+      if (!a || !b) continue;
+      const lines = z.pieces.map((p) => [p.ax, p.az, p.bx, p.bz]);
+      const q = this.controller(lines, (a.ax + b.bx) / 2, (a.az + b.bz) / 2);
+      const edges = z.edges.filter((e) => net.edgeCls[e] === WALK.crossing);
+      if (q >= 0) found.push({ c: signals.ctrlList[q]!, lines, walk: z.length, q, edges });
+    }
+    const items = signals.addWalks(found);
+    found.forEach((f, k) => {
+      for (const e of f.edges) {
+        this.ctrlOf[e] = f.q;
+        this.item[e] = items[k]!;
+        this.clear[e] = Math.max(0, f.walk / WALK_MPS - AMBER_S - signals.stages.allRed[f.c]!);
+      }
+    });
+    this.refresh();
+  }
+
+  /** The controller (index into ctrlList) of a crossing with this middle: the nearest whose cars go over it. */
+  private controller(lines: number[][], x: number, z: number): number {
+    const sig = this.signals;
+    let [best, bestM, any, anyM] = [-1, CTRL_M, -1, TRACKS_M];
+    for (let k = 0; k < sig.ctrlList.length; k++) {
+      const m = Math.hypot(sig.ctrlX[k]! - x, sig.ctrlZ[k]! - z);
+      if (m < anyM) [any, anyM] = [k, m];
+      if (m < bestM && sig.goOver(sig.ctrlList[k]!, lines)) [best, bestM] = [k, m];
+    }
+    return best >= 0 ? best : any;
+  }
+
+  /** Which crossings have a light: those that something goes over (again when the programs changed). */
+  refresh(): void {
+    const sig = this.signals;
+    if (this.rev === sig.rev) return;
+    this.rev = sig.rev;
     const list: number[] = [];
-    const S = signals.ctrlList.length;
-    /** Metres of crossing at each node: two halves joined on the road are walked in one go. */
-    const at = new Float32Array(net.nodeX.length);
-    for (let e = 0; e < E; e++)
-      if (net.edgeCls[e] === WALK.crossing) {
-        at[net.edgeFrom[e]!]! += net.length[e]!;
-        at[net.edgeTo[e]!]! += net.length[e]!;
-      }
-    for (let e = 0; e < E; e++) {
-      if (net.edgeCls[e] !== WALK.crossing) continue;
-      const v0 = net.vertStart[e]!;
-      const v1 = net.vertStart[e + 1]! - 1;
-      const mx = (net.vx[v0]! + net.vx[v1]!) / 2;
-      const mz = (net.vz[v0]! + net.vz[v1]!) / 2;
-      let best = CROSSING_CTRL_M * CROSSING_CTRL_M;
-      let q = -1;
-      for (let k = 0; k < S; k++) {
-        const dx = signals.ctrlX[k]! - mx;
-        const dz = signals.ctrlZ[k]! - mz;
-        const d = dx * dx + dz * dz;
-        if (d < best) {
-          best = d;
-          q = k;
-        }
-      }
-      if (q < 0) continue;
-      const dx = net.vx[v1]! - net.vx[v0]!;
-      const dz = net.vz[v1]! - net.vz[v0]!;
-      const len = Math.hypot(dx, dz) || 1;
-      const c = signals.ctrlList[q]!;
-      const all = (1 << signals.groups[c]!) - 1;
-      let held = 0;
-      const L = signals.links;
-      crossedLinks(signals.net, L, net.vx[v0]!, net.vz[v0]!, net.vx[v1]!, net.vz[v1]!, (l, s) => {
-        // the crossed road's axis is its direction where it is crossed
-        signals.dirAt(l, s, dir);
-        held |= 1 << signals.axisGroup(c, dir[0]!, dir[1]!);
-      });
-      // (no road under it: tracks on their own bed, which run across it)
-      if (!held) held = 1 << signals.axisGroup(c, -dz / len, dx / len);
-      if (held === all) held = all & ~(1 << signals.axisGroup(c, dx / len, dz / len));
-      this.ctrl[e] = q;
-      this.axes[e] = all & ~held;
-      const own = net.length[e]!;
-      const joined = Math.max(at[net.edgeFrom[e]!]!, at[net.edgeTo[e]!]!, own);
-      this.clear[e] = Math.max(0, Math.min(joined, 2 * own) / CLEAR_MPS - AMBER_S - ALL_RED_S);
-      list.push(e);
+    const lit = new Map<number, boolean>();
+    for (let e = 0; e < this.item.length; e++) {
+      const n = this.item[e]!;
+      if (n < 0) continue;
+      const i = sig.items[n]!;
+      if (!lit.has(n)) lit.set(n, sig.goOver(i.c, i.lines!));
+      this.ctrl[e] = lit.get(n) ? this.ctrlOf[e]! : -1;
+      if (lit.get(n)) list.push(e);
     }
     this.list = Int32Array.from(list);
   }
@@ -92,17 +90,9 @@ export class CrossingSignals {
     const q = this.ctrl[e]!;
     if (q < 0) return true;
     const sig = this.signals;
-    const c = sig.ctrlList[q]!;
     // a dark crossing (a power outage): people cross as at an unsignalled one
-    if (sig.unpowered && sig.power[c] === POWER_DARK) return true;
-    const cyc = sig.cycleAt(c, sig.t);
-    const axes = this.axes[e]!;
-    for (let g = 0; g < 3; g++) {
-      if (!((axes >> g) & 1)) continue;
-      const into = sig.stages.into(c, g, cyc);
-      if (into >= 0 && into < Math.max(WALK_MIN_S, sig.stages.mainLen(c, g) - this.clear[e]!)) return true;
-    }
-    return false;
+    if (sig.unpowered && sig.power[sig.ctrlList[q]!] === POWER_DARK) return true;
+    return sig.left(this.item[e]!, sig.t) > this.clear[e]!;
   }
 
   /** Whether crossing e's lights are dark (an outage). */
@@ -113,5 +103,3 @@ export class CrossingSignals {
     );
   }
 }
-
-const dir = new Float64Array(2);

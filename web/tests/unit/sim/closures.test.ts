@@ -53,12 +53,14 @@ describe('closures', () => {
       const V = sys.veh!;
       // the cars short of the stretch now that can still stop before it (they must turn round)
       const before = new Map<number, number>();
+      let able = 0; // (short enough to turn round there)
       for (let i = 0; i < V.n; i++) {
         if (!V.alive[i] || !closed.includes(V.link[i]!)) continue;
         // (closed.ts stops cars CLOSED_STOP_M short of it; one nearer, or that cannot stop there any
         // more braking hard, is already as good as in it and drives out)
         if (V.s[i]! + (V.v[i]! * V.v[i]!) / (2 * 6) < C.b0[V.link[i]!]! - CLOSED_STOP_M + 0.5)
           before.set(w.agents.id[V.slot[i]!]!, V.link[i]!);
+        if (before.has(w.agents.id[V.slot[i]!]!) && C.mayTurn(V.link[i]!, V.len[i]!)) able++;
       }
       let entered = 0;
       let crossed = 0;
@@ -95,7 +97,7 @@ describe('closures', () => {
         )
           still++;
       expect(still).toBe(0);
-      if (before.size > 0) expect(sys.stats().uturns).toBeGreaterThan(0);
+      if (able > 0) expect(sys.stats().uturns).toBeGreaterThan(0);
       // lifted: the street is open again
       w.closures.remove(w.closures.list[0]!.id);
       step();

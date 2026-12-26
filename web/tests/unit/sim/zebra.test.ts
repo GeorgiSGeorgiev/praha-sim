@@ -29,7 +29,7 @@ describe('crossings', () => {
     })();
     d.net.edgeCls[n >> 1] = WALK.crossing;
     const ctrl = new Int32Array(L.n >> 1).fill(0);
-    const xsig = { ctrl, walk: () => green, dark: () => false } as unknown as CrossingSignals;
+    const xsig = { ctrl, item: ctrl, walk: () => green, dark: () => false } as unknown as CrossingSignals;
     const w = createWorld(1, { vehicles: 0, peds: 10 }, {}, 100);
     const P = new Walkers(10);
     const i = P.add();

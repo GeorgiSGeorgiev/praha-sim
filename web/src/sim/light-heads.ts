@@ -11,7 +11,7 @@ import { linkDir } from './traffic/junctions';
 import { linkPoint, type Links } from './traffic/links';
 import { inCarriageway, rightKerb, stepNear, stepOff } from './traffic/carriageway';
 import { ARROW_L, ARROW_R } from './traffic/movements';
-import type { Signals } from './traffic/signals';
+import { INSIDE, type Signals } from './traffic/signals';
 import type { RailSignals } from './transit/rail-signals';
 import type { CrossingSignals } from './peds/crossing-signals';
 import { zebraLines } from './peds/zebra-lines';
@@ -127,7 +127,7 @@ export function placeHeads(src: HeadSources): Heads {
   };
 
   for (let l = 0; l < L.n; l++) {
-    if (!L.valid[l] || sig.group[l] === 255) continue;
+    if (!L.valid[l] || sig.group[l]! >= INSIDE) continue;
     // at the stop line (before the junction box), on the right kerb of its own carriageway: a pole
     // at the node itself stood in the crossing street (user 2026-12-18); still on a carriageway
     // (a slip lane, the other road's bell mouth): stepped further back along the approach
@@ -277,8 +277,7 @@ function trackLines(rail: RailSignals): number[] {
   const out: number[] = [];
   for (const list of byCtrl.values()) {
     const kept: number[] = [];
-    // the light for going straight on before a left arrow's, then the line met first
-    list.sort((a, b) => rail.grp[a]! - rail.grp[b]! || a - b);
+    list.sort((a, b) => rail.item[a]! - rail.item[b]! || a - b);
     for (const i of list) {
       const same = kept.some((k) => {
         const dx = rail.x[i]! - rail.x[k]!;

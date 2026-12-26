@@ -114,7 +114,8 @@ export class OutageSystem implements SimSystem {
       .slice()
       .sort(
         (a, b) =>
-          sig.ctrlR[b]! * sig.groups[sig.ctrlList[b]!]! - sig.ctrlR[a]! * sig.groups[sig.ctrlList[a]!]!,
+          sig.ctrlR[b]! * sig.stages.count[sig.ctrlList[b]!]! -
+          sig.ctrlR[a]! * sig.stages.count[sig.ctrlList[a]!]!,
       );
     for (let k = 0; k < n; k++) {
       const q = byR[k]!;

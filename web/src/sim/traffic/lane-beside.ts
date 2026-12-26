@@ -26,10 +26,15 @@ export function laneAgainst(net: NetworkData, L: Links, x: number, z: number, h:
         const way = l & 1 ? -1 : 1;
         const wide = FAR_M + (L.offset0[l]! > 0 ? L.offset0[l]! : 0) + L.lanes[l]! * LANE_W;
         for (let v = a; v < b - 1; v++) {
-          const [ax, az, bx, bz] = [net.vx[v]!, net.vz[v]!, net.vx[v + 1]!, net.vz[v + 1]!];
+          const ax = net.vx[v]!;
+          const az = net.vz[v]!;
+          const bx = net.vx[v + 1]!;
+          const bz = net.vz[v + 1]!;
+          const sx = bx - ax;
+          const sz = bz - az;
+          if (way * (sx * hx + sz * hz) >= 0) continue;
           if ((ax < bx ? ax : bx) > x + wide || (ax > bx ? ax : bx) < x - wide) continue;
           if ((az < bz ? az : bz) > z + wide || (az > bz ? az : bz) < z - wide) continue;
-          const [sx, sz] = [bx - ax, bz - az];
           const len = Math.sqrt(sx * sx + sz * sz) || 1;
           if ((way * (sx * hx + sz * hz)) / len > AGAINST_COS) continue;
           const [ex, ez] = [x - ax, z - az];

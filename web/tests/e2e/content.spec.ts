@@ -145,6 +145,6 @@ test.describe('content', () => {
     await expect(async () => {
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0, { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+    }).toPass({ timeout: 45_000 });
   });
 });

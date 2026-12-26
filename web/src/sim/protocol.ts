@@ -80,6 +80,8 @@ export interface SimBudget {
 
 /** Absolute URLs of the global sim data files (absent ones are skipped by their systems). */
 export interface SimDataUrls {
+  /** The built area (index.json): what lies outside is never drawn. */
+  area?: { minX: number; minZ: number; maxX: number; maxZ: number };
   network?: string;
   transit?: string;
   macro?: string;

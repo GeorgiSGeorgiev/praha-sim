@@ -125,7 +125,7 @@ for (let pi = part; pi < all.length; pi += parts) {
         const b = net.vertStart[c + 1]! - 1;
         const [mx, mz] = [(net.vx[a]! + net.vx[b]!) / 2, (net.vz[a]! + net.vz[b]!) / 2];
         const O = w.obstacles;
-        note('waits60s', `${row()} | ctrl${X.ctrl[c]} walk${X.walk(c)} axes${X.axes[c]} clear${X.clear[c].toFixed(0)} len${net.length[c]!.toFixed(0)} car3${O.vehicleNear(mx, mz, 3.5, 0, false, true)} car9${O.vehicleNear(mx, mz, 9, 0, false, true)} tram30${O.vehicleNear(mx, mz, 30, 0, true, true)} press${O.pressingNear(mx, mz, 9, w.tick - 30, false)} pressTram${O.pressingNear(mx, mz, 30, w.tick - 30, true)}`); // prettier-ignore
+        note('waits60s', `${row()} | ctrl${X.ctrl[c]} walk${X.walk(c)} item${X.item[c]} clear${X.clear[c].toFixed(0)} len${net.length[c]!.toFixed(0)} car3${O.vehicleNear(mx, mz, 3.5, 0, false, true)} car9${O.vehicleNear(mx, mz, 9, 0, false, true)} tram30${O.vehicleNear(mx, mz, 30, 0, true, true)} press${O.pressingNear(mx, mz, 9, w.tick - 30, false)} pressTram${O.pressingNear(mx, mz, 30, w.tick - 30, true)}`); // prettier-ignore
       }
       // --- inside a body
       if (k % 5 === 0 && !A.level[s] && P.arch[i] !== ARCH.cyclist) {

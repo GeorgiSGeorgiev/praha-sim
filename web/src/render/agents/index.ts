@@ -80,6 +80,7 @@ export class Agents {
         transit: abs(g.transit),
         macro: abs(g.macro),
         projectFlows: abs(g.projectFlows),
+        area: catalog.index.bounds,
         homes: abs(g.homes),
         peds: abs(g.peds),
         logistics: abs(g.logistics),

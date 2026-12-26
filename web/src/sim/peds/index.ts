@@ -175,10 +175,11 @@ export class PedSystem extends PedPlacing implements SimSystem {
     const P = this.P;
     if (!P || !this.links) return;
     if (this.xsig && this.xsigRev !== w.netRev) this.xsig = null; // new signals (editor road edits)
-    if (!this.xsig && w.signals && this.data) {
+    if (!this.xsig && w.signals?.settled && this.data) {
       this.xsig = new CrossingSignals(this.data.net, w.signals);
       this.xsigRev = w.netRev;
     }
+    this.xsig?.refresh();
     if (w.tick - this.hourTick >= 50) {
       const pp = pragueParts(w.time);
       this.hour = Math.floor(pp.hours) % 24;

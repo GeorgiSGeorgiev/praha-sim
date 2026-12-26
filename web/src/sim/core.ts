@@ -15,7 +15,6 @@ import {
 } from './protocol';
 import { vehicleBodies } from './bodies';
 import { waitRows, type Waiting } from './waits';
-import type { Signals } from './traffic/signals';
 import { createWorld, type SimSystem, type SimWorld } from './world';
 
 /** Signal heads in the simulation window at most (sim/lights.ts). */
@@ -81,16 +80,7 @@ export class SimCore {
       }
       if (msg.what === 'window') return [{ t: 'query', id: msg.id, result: w.window.debug() }];
       if (msg.what === 'signals') {
-        const tr = this.systems.find((s) => s.name === 'traffic') as
-          { net?: unknown; links?: unknown } | undefined;
-        const result =
-          w.signals && tr?.net && tr.links
-            ? w.signals.audit(
-                tr.net as Parameters<Signals['audit']>[0],
-                tr.links as Parameters<Signals['audit']>[1],
-              )
-            : null;
-        return [{ t: 'query', id: msg.id, result }];
+        return [{ t: 'query', id: msg.id, result: w.signals?.audit() ?? null }];
       }
       if (msg.what === 'waits')
         return [{ t: 'query', id: msg.id, result: waitRows(w, this.systems as Waiting[]) }];

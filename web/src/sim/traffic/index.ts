@@ -180,11 +180,11 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     }
     this.junctions = new Junctions(net, links);
     this.moves = new Movements(net, links, this.junctions);
-    this.signals = new Signals(net, links, this.junctions, this.moves);
     this.nearestRoad = nearestRoadFn(net, links);
     this.laneAgainst = (x, z, h) => laneAgainst(net, links, x, z, h);
     this.path = new TurnPath(net, links, this.junctions);
     this.counters.halfRoom = roomBetweenHalves(net, links, this.path);
+    this.signals = new Signals(net, links, this.junctions, this.moves, this.path);
     this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
     this.window.mix = new Mix(this.logistics);
     this.setCycling(this.cycling);
@@ -260,8 +260,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     if (!this.keptClear && this.junctions) {
       const d = this.transitData();
       if (d) {
-        const grid = trackIndex(d);
-        const lines = trackIndex(d, true);
+        const grid = trackIndex(d, false, w.data.area);
+        const lines = trackIndex(d, true, w.data.area);
         this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, lines);
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
         this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
@@ -271,6 +271,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
         this.signals!.besideTrack = (x, z, h, r, out) => besideTrack(d, grid, x, z, h, r, out);
         this.signals!.groundRev++;
         this.keptClear = true;
+        this.waysMoved = true;
       }
     }
     if (!this.zebrasClear && this.junctions) {
@@ -278,8 +279,12 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       if (p) {
         this.counters.zebraLines = keepZebrasClear(net, L, this.junctions, this.signals!, p);
         this.zebrasClear = true;
+        this.waysMoved = true;
       }
     }
+    if (this.waysMoved) this.signals!.trace(); // (stop lines and lanes lie elsewhere now)
+    this.waysMoved = false;
+    this.signals!.settled = this.zebrasClear || !this.pedData();
     if (dt > 0) {
       senseAhead(w, this.veh!, L, this.path);
       this.otherWay!.begin(this.stepper!.t);

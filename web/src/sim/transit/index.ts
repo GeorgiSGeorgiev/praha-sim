@@ -15,7 +15,7 @@ import { distAt, LINGER_S, PRESHOW_S, PT_UNDER, spreadEqualTimes } from './timet
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { RailSignals } from './rail-signals';
-import { BusLines } from './bus-line';
+import { type Area, BusLines } from './bus-line';
 import { TrackRights } from './track-rights';
 import { TransitReport } from './report';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS, STAND_ON_S } from './state';
@@ -31,6 +31,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.owner = owner;
     if (!w.data.transit) return;
     w.trackAhead = this.trackAhead;
+    this.area = w.data.area ?? null;
     if (w.data.projectFlows)
       try {
         this.linesOf = (await fetchJson<ProjectFlowsFile>(w.data.projectFlows)).trams;
@@ -72,10 +73,11 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.metroFlood = new MetroFlood(d);
     const rights = (this.rights = new TrackRights(d));
     this.claims.settled = (a, b) => rights.settles(a, b);
-    this.busLines = new BusLines(d);
+    this.busLines = new BusLines(d, null, this.area);
   }
 
   private busLines: BusLines | null = null;
+  private area: Area | null = null;
 
   /** What runs now, for the houses' public transport (sim/mood/service.ts). */
   get service(): { newLines: boolean; cutFrom: (shape: number) => number; cuts: number } {

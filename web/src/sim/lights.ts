@@ -108,11 +108,11 @@ export class LightsSystem implements SimSystem {
       const left = this.type[i] === LEFT;
       const k = left ? KIND.sigLeftRed : KIND.sigRightRed; // … amber, green, dark follow it
       if (dark) return k + 3;
-      const a = sig.state(this.traffic.links!, r, sig.t, left ? TURN_LEFT : TURN_RIGHT);
+      const a = sig.state(r, sig.t, left ? TURN_LEFT : TURN_RIGHT);
       return a === GREEN ? k + 2 : a === AMBER ? k + 1 : k;
     }
     if (dark) return KIND.sigCarDark;
-    const st = sig.state(this.traffic.links!, r, sig.t);
+    const st = sig.state(r, sig.t);
     return st === GREEN ? KIND.sigCarGreen : st === AMBER ? KIND.sigCarAmber : KIND.sigCarRed;
   }
 

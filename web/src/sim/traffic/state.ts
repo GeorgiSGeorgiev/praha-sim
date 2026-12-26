@@ -55,6 +55,8 @@ export abstract class TrafficState {
   /** The walkways, once loaded (registry): stop lines lie before the zebras (keep-clear.ts). */
   pedData: () => PedData | null = () => null;
   protected zebrasClear = false;
+  /** Stop lines or lanes moved since the signal programs were worked out. */
+  protected waysMoved = false;
   protected parkedFlood: ParkedFlood | null = null;
   /** Junction data (stop lines) for the signal heads (lights.ts). */
   get junctionData(): Junctions | null {

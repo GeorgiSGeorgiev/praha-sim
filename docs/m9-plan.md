@@ -76,7 +76,7 @@ Pictures: `inbox/bugs/m9-A-B-junction-jam.png`, `m9-C-trams-overlap.png`, `m9-ze
   stuck. Eight places in the city, 400 s each: 23 tram or bus overlaps, deepest 2.1 m; now 0.
 - *Left for steps 4 to 6:* a car driving into the side of a tram that noses across a fast street, e.g. (1090, 204).
 
-### - [ ] Step 3: Traffic lights
+### - [x] Step 3: Traffic lights
 Check every signal-controlled junction. Vehicle paths that cross or merge must never have green together. Each junction uses one of these schemes:
 - Scheme 1: one direction goes first (straight, right and left), then the opposite direction.
 - Scheme 2: both opposite directions go straight and right first. Then both turn left at the same time, passing each other without crossing paths.
@@ -88,12 +88,73 @@ The crossing street then gets its turn in the same way. Also:
 - Trams get a phase that does not conflict with crossing traffic.
 - Every direction and every zebra gets green regularly.
 
+**Done.** The old lights gave green by the directions of the streets: a left turn shared the green of the oncoming traffic, and trams ran with the street beside them.
+- Now `traffic/signal-paths.ts` traces the drawn ways through each junction, and `traffic/signal-program.ts` puts only ways that do not meet into one stage: cars by movement, tram tracks, zebras.
+  Shared lanes give scheme 1, own left lanes that pass each other give scheme 2. Amber 3 s, then all red for 1.5 to 5 s, by the longest way that has to clear. A zebra stays red once a cycle
+  even where cars only turn over it, so that those cars get over too.
+- *Check* (`tests/unit/signals-pilot.test.ts`, second by second, judged by the drawn lines and not by the program's own measure): 330 junctions, 2886 pairs of ways that cross, 0 together;
+  everybody gets green in every cycle. The check caught a fault in the first version (156 pairs in the stage for people).
+- *Numbers:* eight places, 380 s each: people who waited over 30 s at green 134 before, 57 now; the traffic that gets through is about the same. The rest of both is standing cars (steps 5 to 8).
+
 ### - [ ] Step 4: Who goes first
 Drivers often wait too long because neither side knows who should go. Where lights don't already decide it:
 - Follow priority signs, otherwise give way to traffic from the right.
 - Between opposite directions, cars going straight or turning without crossing the oncoming lane go first. Cars turning left across it give way.
 - If it is still unclear, for example when cars arrive from all sides, pick exactly one to go first and keep that decision.
 - When the way is clear, the driver goes after a short, natural reaction time.
+
+### - [ ] Step 4b: Roundabouts (user, 2026-12-26; the text is the specification)
+Implement proper roundabout logic, following Czech rules. First check how roundabouts currently work in the simulation, find all of them on the map, and tell the user briefly what is missing.
+Example that is far too slow today: (-24, -271), 50.089936, 14.420865: vehicles wait too long until they enter. The zebras work as usual there, vehicles give way to people.
+
+**1. Basic rules**
+- [ ] Traffic goes one way only, counter-clockwise. Vehicles enter by turning right.
+- [ ] Vehicles inside have priority. Entering vehicles give way (assume a yield sign at every entry).
+- [ ] Vehicles signal right before leaving, but not when entering.
+- [ ] On roundabouts with several lanes, vehicles choose a lane that suits their exit, move to the outer lane in time, and never cut across another vehicle. If they can't reach their exit
+  safely, they go around once more.
+- [ ] Long vehicles need more space. Check the whole area their body sweeps.
+- [ ] Drivers give way to pedestrians on zebras at the entries and exits.
+
+**2. Entering in normal and heavy traffic**
+- [ ] If the way is clear, drivers slow down and enter without stopping.
+- [ ] In heavy traffic, they enter at the first gap that fits their vehicle and leaves a safe distance to the next vehicle approaching the entry point.
+- [ ] Judge the gap by time, using that vehicle's speed and the entering vehicle's length and acceleration. A truck needs a bigger gap than a car.
+- [ ] Vehicles inside should not have to brake hard because someone entered.
+- [ ] Ignore vehicles that will leave before reaching the entry point, once this is clear from their signal and movement.
+- [ ] Drivers differ slightly: some accept smaller gaps, but always safe ones.
+
+**3. Jammed roundabout: zip rule**
+- [ ] If traffic inside is moving slowly or in stop-and-go, and vehicles at an entry have no usable gap for a while, use the zip rule (zipper merge): a vehicle inside leaves a gap, one
+  vehicle enters, then the next one inside goes.
+- [ ] Return to normal priority when the jam clears.
+- [ ] The zip rule must not fill the roundabout until it locks. A vehicle enters only if there is room for its full length. If traffic inside is not moving at all, nobody enters until
+  vehicles inside can leave.
+- [ ] Vehicles inside don't block exits. If one exit is jammed, vehicles going to other exits should still get past where there is room.
+
+**4. Trams crossing a roundabout**
+- [ ] Trams have priority over all cars, both inside and entering (assume "give way to trams" signs). Where there are traffic lights, everyone follows them, including trams.
+- [ ] Cars stop before the tracks, early enough to brake smoothly.
+- [ ] A car never stops on the tracks. It crosses only if there is room for its full length on the other side. This also applies in a jam and to the zip rule.
+- [ ] Cars wait until the whole tram has passed, and check for a second tram, also from the opposite direction.
+- [ ] A tram still brakes if something is on its tracks, and never drives through it.
+
+**5. Fit with the existing logic**
+- [ ] Use the existing collision checking, deadlock detection and debug view. Show for each waiting vehicle whether it waits for a gap, a tram, a pedestrian, a zip turn or a full roundabout.
+- [ ] A roundabout where everyone waits in a circle is a deadlock and must be detected and resolved.
+- [ ] Don't change how normal junctions behave.
+
+**Done when** these repeatable test scenes work:
+- [ ] light traffic: vehicles enter without unnecessary stops
+- [ ] heavy traffic: vehicles use safe gaps
+- [ ] a jammed roundabout: every entry keeps moving in turns
+- [ ] one blocked exit: the roundabout does not lock up
+- [ ] trams from both directions during heavy traffic and during a jam
+- [ ] a truck or bus entering and leaving
+- [ ] Long automated tests with heavy traffic and different random seeds: no collisions, no wrong-way driving, no cars stopped on tram tracks, no permanent deadlocks, and no entry that waits
+  forever while others move. Report the longest and average waiting time per entry. Also check that normal junctions did not get worse.
+
+The earlier rules still apply: physically plausible movement, no teleporting, no reducing traffic, no disabling collision checks, frame rate about the same. What cannot be solved is told.
 
 ### - [ ] Step 5: Keep junctions and zebras clear
 - A vehicle enters a junction only if it can also leave it: there must be room for its full length beyond the junction, even if its light is green.
@@ -161,6 +222,8 @@ Many buildings are labelled "Other" although their description shows offices, sh
   online player. Real stations with a sourced, working link in a curated file; name as text, no logo, opens in a new tab, nothing is loaded before the click.
 - **Trams, buses, metro, trains:** line, direction, next stop, delay against the timetable in the simulation, people inside (estimate, by hour and never over capacity).
 - **Service vehicles:** what they are doing now (call, delivery, sweeping, refuse round).
+- **Parked cars** (user, 2026-12-26: "make sure that we know which cars are really parked"): their card says that they are parked, not driving to anywhere.
+  - [x] Unlit lamps look unlit (they kept a bright white and red without glowing), whoever drives has the lights on by day too, and the simple far model has lamps as well.
 
 ## - [ ] Part 4: stops and metro stations (user)
 - **Tram and bus stops:** sign post, shelter where OpenStreetMap has one, name and lines. **Metro:** the entrances that can be seen above ground, with their barriers and sign.
@@ -214,6 +277,15 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
   for the T3 `8-T3-drawing-side-front-rear.png` is the reference for proportions, the three folding doors, windows, cream and red bands, grey roof and the diamond pantograph.
 - Whether T6A5 and 14T still run, and how many, is checked first (`curate-facts`, `tram_fleet.yaml`). A type out of daily service runs as a rare special, and its card says so.
 - Section lengths, joints and tail swing go through the tram conflict check (scene C) before they are let onto the network. No logos, no advertisements.
+
+## - [ ] Part 12: people from all over the world (user, 2026-12-26)
+- [ ] **Tourists** are often from abroad: international first names that suit their country, and the country of origin on their card. Shares by country from the published statistics of guests in
+  Prague (ČSÚ, by year), in a curated file with source (`curate-facts`).
+- [ ] **Residents** are international too, as in real life: names from the mix of the city's population (ČSÚ, foreigners by citizenship in Prague). Their card does **not** say an origin or a
+  citizenship (the user was unsure, not to be disrespectful): they live here, that is all the card needs.
+- [ ] **Skin colour** varies. For tourists loosely by country (each country has a range, not one tone). For residents drawn from the mix of the whole city and only loosely tied to the name: a Czech
+  name with darker skin and a foreign name with any skin both occur. No published statistic counts skin colour in Czechia, so the shares are an estimate and are noted as one in the data file.
+- [ ] No job, behaviour, wealth or mood hangs on origin, name or skin colour. No stereotypes in clothes or texts. The same person stays the same when clicked again.
 
 ## Round 1 closes
 Report `docs/M9_ROUND1_REPORT.md`: causes, numbers, places to look at, a table of what was not solved. Open points go to `docs/m9-todo.md`.

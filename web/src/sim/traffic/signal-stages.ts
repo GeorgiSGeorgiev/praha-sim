@@ -1,97 +1,77 @@
-// The stages of a signal controller and which light shows go in each (user 2026-12-22: "now goes left
-// turning lane, now goes straight ... make sure that the system works and is not only visual").
-// Phase plans of Prague's junctions are not published, so they are derived from the junction itself
-// (estimates): each axis of approaches has a main stage (straight on and right, and left after giving
-// way), and one whose approaches have a left lane of their own facing oncoming traffic gets a left
-// stage after it, with a green arrow while everything it would cross stands. A right lane of its own
-// also goes, on its arrow, in the left stage of the other axes: nothing it meets moves then. A light is
-// named by a code: 0-2 the main stage of axis A, B, C; LEFT0 + axis its left arrow; RIGHT0 + axis its
-// right arrow.
-export const CYCLE_S = 80;
-/** A controller with four or more stages runs a longer cycle (s). */
-const CYCLE_LONG_S = 100;
+// The stages of a signal controller and who goes in each (M9 round 1, traffic step 3). A stage is a set of
+// movements that never meet (signal-program.ts); the stages take turns with amber and an all-red time between them
+// that lets the junction clear. A movement is named by the stages it goes in, one bit each; going in two stages in
+// a row it stays green between them.
 export const AMBER_S = 3;
-export const ALL_RED_S = 2;
-const BETWEEN_S = AMBER_S + ALL_RED_S;
-/** Green of a left-arrow stage (s). */
-const LEFT_GREEN_S = 10;
-export const LEFT0 = 3;
-export const RIGHT0 = 6;
-const CODES = 6;
+/** At most this many stages a controller. */
+export const MOST_STAGES = 12;
 
 export const GREEN = 0;
 export const AMBER = 1;
 export const RED = 2;
 
 export class SignalStages {
-  /** Per controller node: start and length (s) of the green of codes 0-5 (length 0: no such stage). */
+  /** Per controller node: stages, and the start and green length (s) of each. */
+  readonly count: Uint8Array;
   private readonly start: Float32Array;
   private readonly len: Float32Array;
   readonly cycle: Float32Array;
+  /** Per controller node: all lights red after the amber for this long (s). */
+  readonly allRed: Float32Array;
 
-  constructor(
-    n: number,
-    private readonly groups: Uint8Array,
-  ) {
-    this.start = new Float32Array(CODES * n);
-    this.len = new Float32Array(CODES * n);
-    this.cycle = new Float32Array(n).fill(CYCLE_S);
+  constructor(n: number) {
+    this.count = new Uint8Array(n);
+    this.start = new Float32Array(MOST_STAGES * n);
+    this.len = new Float32Array(MOST_STAGES * n);
+    this.cycle = new Float32Array(n).fill(80);
+    this.allRed = new Float32Array(n).fill(2);
   }
 
-  /** Lays controller c's cycle; bit g of `left`: axis g has a left stage. */
-  lay(c: number, left: number): void {
-    const G = this.groups[c]!;
-    let lefts = 0;
-    for (let g = 0; g < G; g++) if ((left >> g) & 1) lefts++;
-    const stages = G + lefts;
-    const cycle = stages >= 4 ? CYCLE_LONG_S : CYCLE_S;
-    this.cycle[c] = cycle;
-    const main = Math.floor((cycle - stages * BETWEEN_S - lefts * LEFT_GREEN_S) / G);
+  /** Lays controller c's cycle: the greens (s) of its stages in turn. */
+  lay(c: number, greens: readonly number[], allRed: number): void {
     let t = 0;
-    for (let g = 0; g < 3; g++) {
-      const o = CODES * c + g;
-      this.len[o] = g < G ? main : 0;
-      this.start[o] = t;
-      if (g < G) t += main + BETWEEN_S;
-      const own = g < G && (left >> g) & 1;
-      this.len[o + LEFT0] = own ? LEFT_GREEN_S : 0;
-      this.start[o + LEFT0] = t;
-      if (own) t += LEFT_GREEN_S + BETWEEN_S;
+    this.count[c] = greens.length;
+    this.allRed[c] = allRed;
+    greens.forEach((g, k) => {
+      this.start[MOST_STAGES * c + k] = t;
+      this.len[MOST_STAGES * c + k] = g;
+      t += g + AMBER_S + allRed;
+    });
+    this.cycle[c] = t || 80;
+  }
+
+  /** The stage at second `cyc` of the cycle, or the one before it in the time between two. */
+  private at(c: number, cyc: number): number {
+    const o = MOST_STAGES * c;
+    let k = this.count[c]! - 1;
+    while (k > 0 && this.start[o + k]! > cyc) k--;
+    return k;
+  }
+
+  /** GREEN, AMBER or RED for who goes in the stages `mask` at second `cyc` of controller c's cycle. */
+  state(c: number, mask: number, cyc: number): number {
+    const n = this.count[c]!;
+    if (!n) return GREEN;
+    const k = this.at(c, cyc);
+    if (!((mask >> k) & 1)) return RED;
+    const over = cyc - this.start[MOST_STAGES * c + k]! - this.len[MOST_STAGES * c + k]!;
+    if (over < 0 || (mask >> ((k + 1) % n)) & 1) return GREEN;
+    return over < AMBER_S ? AMBER : RED;
+  }
+
+  /** Seconds of green left at `cyc` for the stages `mask` (0: no green; Infinity: green all the time). */
+  left(c: number, mask: number, cyc: number): number {
+    if (this.state(c, mask, cyc) !== GREEN) return 0;
+    const n = this.count[c]!;
+    if (!n) return Infinity;
+    const o = MOST_STAGES * c;
+    const k = this.at(c, cyc);
+    let t = this.start[o + k]! + this.len[o + k]! - cyc;
+    for (let j = 1; j <= n; j++) {
+      const q = (k + j) % n;
+      if (!((mask >> q) & 1)) return t;
+      t += AMBER_S + this.allRed[c]! + this.len[o + q]!;
     }
-  }
-
-  hasLeft(c: number, g: number): boolean {
-    return this.len[CODES * c + LEFT0 + g]! > 0;
-  }
-
-  /** GREEN, AMBER or RED of light `code` at second `cyc` of controller c's cycle. */
-  state(c: number, code: number, cyc: number): number {
-    if (code < RIGHT0) return this.one(c, code, cyc);
-    const g = code - RIGHT0;
-    let best = this.one(c, g, cyc);
-    for (let h = 0; h < this.groups[c]! && best !== GREEN; h++)
-      if (h !== g && this.len[CODES * c + LEFT0 + h]!) best = Math.min(best, this.one(c, LEFT0 + h, cyc));
-    return best;
-  }
-
-  private one(c: number, code: number, cyc: number): number {
-    const o = CODES * c + code;
-    const len = this.len[o]!;
-    if (!len) return RED;
-    const T = this.cycle[c]!;
-    const local = (cyc - this.start[o]! + T) % T;
-    return local < len ? GREEN : local < len + AMBER_S ? AMBER : RED;
-  }
-
-  /** Seconds since the main green of axis g began at `cyc`, or -1 outside it; and what is left of it. */
-  into(c: number, g: number, cyc: number): number {
-    const o = CODES * c + g;
-    const T = this.cycle[c]!;
-    const local = (cyc - this.start[o]! + T) % T;
-    return local < this.len[o]! ? local : -1;
-  }
-
-  mainLen(c: number, g: number): number {
-    return this.len[CODES * c + g]!;
+    return Infinity;
   }
 }

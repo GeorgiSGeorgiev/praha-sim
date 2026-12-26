@@ -109,7 +109,7 @@ export function holdBefore(
   n: number,
 ): boolean {
   if (d.net.edgeCls[n >> 1] !== WALK.crossing) return false;
-  if (d.net.edgeCls[l >> 1] === WALK.crossing && (!xsig || xsig.ctrl[l >> 1] === xsig.ctrl[n >> 1]))
+  if (d.net.edgeCls[l >> 1] === WALK.crossing && (!xsig || xsig.item[l >> 1] === xsig.item[n >> 1]))
     return false;
   if (holdsTram(w, P, i))
     // they clear the track, even at red, once no other tram and no car is right there

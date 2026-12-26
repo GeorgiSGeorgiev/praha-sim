@@ -11,7 +11,7 @@ import { arrowOf } from './movements';
 import { LOOK_PAST_M, past, pastShort } from './look-past';
 import { mainRoad, mergeLeader, targetLane } from './merge';
 import { mustYield, yieldRight } from './priority';
-import { AMBER, GREEN, RED } from './signals';
+import { AMBER, GREEN, INSIDE, RED } from './signals';
 import {
   WHY_BOX,
   WHY_FREE,
@@ -63,8 +63,6 @@ const COURTESY_ASK_S = 6;
 const COURTESY_QUEUE = 2;
 const COURTESY_SHARE = 0.6;
 const COURTESY_GAP_S = GAP_IMPATIENT_S; // (what an impatient driver takes, safe for the oncoming to stop)
-/** A left-turner waiting at the line this long (s) clears on the amber. */
-const SNEAK_WAIT_S = 5;
 export const MAX_WAIT_S = 15;
 /** A blue-light vehicle crosses a red light or a give-way line at this speed (m/s; 10 km/h, rules). */
 export const BLUE_ENTRY_V = 2.8;
@@ -127,14 +125,14 @@ export function leaderControl(
   // what the light shows now. (It used to be asked about the moment the car would arrive, at its speed
   // of the moment: a car standing 4 m before the node set off 4 s before its green, and one before a
   // line far back 17 s before it, user 2026-12-22 "vehicles ignored the traffic light".)
-  const st = sig.state(L, l, s.t, tn);
+  const st = sig.state(l, s.t, tn);
   const crit = V.wait[i]! > IMPATIENT_S ? GAP_IMPATIENT_S : CRITICAL_GAP_S[tn]!;
   let stop = false;
   let sw = WHY_SIGNAL;
   if (sig.on(L, l)) {
     stop = toStop > 0 && st !== GREEN && !(st === AMBER && toStop < (v * v) / (2 * IDM.b) + 1);
     // a red-light runner (violations.ts) goes on amber and through a red under RED_GRACE_S old
-    if (stop && V.rule[i]! & RULE_RUNNER && sig.state(L, l, s.t - RED_GRACE_S, tn) !== RED) {
+    if (stop && V.rule[i]! & RULE_RUNNER && sig.state(l, s.t - RED_GRACE_S, tn) !== RED) {
       if (st === RED) V.rule[i] = V.rule[i]! | RULE_RAN;
       stop = false;
     }
@@ -146,8 +144,7 @@ export function leaderControl(
     stop = yieldRight(c.net, L, s.eta, l, crit);
     sw = WHY_RIGHT;
   }
-  // a left turn gives way to oncoming traffic going straight or right, on a green light too
-  // (permissive left turn, § 21): it used to wait only for vehicles already reserving the box
+  // a left turn gives way to oncoming traffic going straight or right (§ 21)
   if (
     !stop &&
     tn === TURN_LEFT &&
@@ -156,10 +153,9 @@ export function leaderControl(
     !(V.next[i]! >= 0 && mainRoad(L, l, V.next[i]!)) &&
     toStop > (v * v) / (2 * IDM.bMax) &&
     toEnd < YIELD_ZONE_M &&
-    (sig.on(L, l) || L.cls[l]! <= s.top[l]!) &&
-    // one that waited through the green for a gap goes on the amber, as the oncoming flow stops (a
-    // starved left-turner held its lane for minutes and the queue behind it spilled back, M6)
-    !(sig.on(L, l) && st === AMBER && V.wait[i]! > SNEAK_WAIT_S && toStop < 3)
+    // (at a light nothing meets a green left turn: signal-program.ts)
+    !sig.on(L, l) &&
+    L.cls[l]! <= s.top[l]!
   ) {
     // courtesy: held this long with a queue behind it, it takes a short gap, and the oncoming driver
     // lets it go (it holds the junction box once it moves in: the oncoming car waits for it there)
@@ -265,9 +261,9 @@ export function leaderControl(
       }
       // a light at the end of a short link ahead: seen from here (a car came onto the link at full speed
       // and could not stop on it any more)
-      if (sig.group[n] !== 255 && sig.on(L, n) && !V.blue[i] && !V.over[i]) {
+      if (sig.group[n]! < INSIDE && sig.on(L, n) && !V.blue[i] && !V.over[i]) {
         const far = toEnd + L.length[n]! - c.J.stopBack[n]!;
-        if (far < LIGHT_AHEAD_M && far + IDM.s0 < gap && allRed(sig, L, n, s.t)) {
+        if (far < LIGHT_AHEAD_M && far + IDM.s0 < gap && allRed(sig, n, s.t)) {
           gap = far;
           vl = 0;
           why = WHY_SIGNAL;
@@ -370,9 +366,9 @@ function goWithLane(c: StepCtx, w: SimWorld, i: number, l: number, turn: number)
 }
 
 /** No movement from link n has green or amber now. */
-function allRed(sig: StepCtx['sig'], L: StepCtx['L'], n: number, t: number): boolean {
+function allRed(sig: StepCtx['sig'], n: number, t: number): boolean {
   for (let turn = 0; turn < 3; turn++)
-    if ((turn === 0 || sig.own[n]) && sig.state(L, n, t, turn) !== RED) return false;
+    if ((turn === 0 || sig.own[n]) && sig.state(n, t, turn) !== RED) return false;
   return true;
 }
 

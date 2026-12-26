@@ -160,10 +160,10 @@ for (let pi = part; pi < all.length; pi += parts) {
       for (let q = R.start[sh]; q < R.start[sh + 1]; q++)
         if (R.s[q] > was && R.s[q] <= at && dist(R.x[q], R.z[q]) < HALF_M) {
           add('tramLines');
-          if (sig.phase(R.ctrl[q], R.grp[q], sig.t) === RED)
+          if (sig.phase(R.item[q], sig.t) === RED)
             note(
               'tramRed',
-              `${r(R.x[q])},${r(R.z[q])} v${rail.vel[key].toFixed(1)} red for ${[1, 2, 3, 4, 5, 8, 20].find((a) => sig.phase(R.ctrl[q], R.grp[q], sig.t - a) !== RED) ?? 'long'}s k${k} step${(at - was).toFixed(1)} why${rail.holdWhy[key]} shape${sh}`,
+              `${r(R.x[q])},${r(R.z[q])} v${rail.vel[key].toFixed(1)} red for ${[1, 2, 3, 4, 5, 8, 20].find((a) => sig.phase(R.item[q], sig.t - a) !== RED) ?? 'long'}s k${k} step${(at - was).toFixed(1)} why${rail.holdWhy[key]} shape${sh}`,
             );
         }
     }
@@ -217,10 +217,10 @@ for (let pi = part; pi < all.length; pi += parts) {
       const l0 = was ?? V.link[i];
       const left0 = toLine.get(id) ?? -1;
       toLine.set(id, L.length[V.link[i]] - V.s[i] - tr.junctions.stopBack[V.link[i]]);
-      if (left0 > 0 && sig.group[l0] !== 255 && (l0 !== V.link[i] || toLine.get(id)! <= 0)) {
+      if (left0 > 0 && sig.group[l0]! < 254 && (l0 !== V.link[i] || toLine.get(id)! <= 0)) {
         add('carLines');
         // red for every movement it has, now and a second ago (amber may end as it passes)
-        const red = [0, 1].every((ago) => [0, 1, 2].every((q) => sig.state(L, l0, sig.t - ago, q) === RED));
+        const red = [0, 1].every((ago) => [0, 1, 2].every((q) => sig.state(l0, sig.t - ago, q) === RED));
         if (red && !(V.rule[i] & RULE_RUNNER) && !isUnitKind(V.kind[i]) && !V.blue[i])
           note('carRed', `${r(x)},${r(z)} v${V.v[i].toFixed(1)} why${V.why[i]} line${J(tr, l0)} link${l0}`);
       }

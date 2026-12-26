@@ -52,6 +52,7 @@ export async function pilotSim(
       macro: url('macro'),
       peds: url('peds'),
       projectFlows: url('projectFlows'),
+      area: pilotIndex().bounds,
       homes: url('homes'),
       ...Object.fromEntries(more.map((k) => [k, url(k)])),
     },

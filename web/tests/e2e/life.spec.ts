@@ -62,6 +62,8 @@ test.describe('life of the city', () => {
       await expect(page.getByTestId('ride')).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 120_000 });
     await expect(page.getByTestId('ride').locator('strong').nth(1)).not.toBeEmpty();
+    // (it may stand at a red light or a stop for a while: on a slow runner that took the whole minute and a half)
+    await page.evaluate(`window.__praha.setSpeed(4)`);
     await expect
       .poll(
         async () => {
@@ -71,6 +73,7 @@ test.describe('life of the city', () => {
         { timeout: 90_000 },
       ) // prettier-ignore
       .toBeGreaterThan(20);
+    await page.evaluate(`window.__praha.setSpeed(1)`);
     await page.getByRole('button', { name: 'Get off' }).click();
     await expect(page.getByTestId('ride')).toHaveCount(0);
   });

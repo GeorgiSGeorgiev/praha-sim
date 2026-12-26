@@ -24,6 +24,13 @@ const ONCOMING_COS = -0.9;
 const cell = (x: number, z: number): number =>
   (Math.floor(x / CELL_M) + 8192) * 16384 + Math.floor(z / CELL_M) + 8192;
 
+export interface Area {
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
 export class BusLines {
   private tracks: Map<number, number[]> | null = null;
   private readonly cur = new ShapeCursor();
@@ -35,7 +42,16 @@ export class BusLines {
     private readonly d: TransitData,
     /** How far right the nearest car lane against a vehicle lies (world.laneAgainst). */
     private cars: ((x: number, z: number, h: number) => number) | null = null,
+    /** The built area: nothing is ever drawn outside it, and most of the lines lie there. */
+    private readonly area: Area | null = null,
   ) {}
+
+  /** How far outside the area a point lies at least (m), 0 in it. */
+  private outside(x: number, z: number): number {
+    const a = this.area;
+    if (!a) return 0;
+    return Math.max(0, a.minX - x, x - a.maxX, a.minZ - z, z - a.maxZ);
+  }
 
   /** The points of every tram track, once: x, z, heading. */
   private lay(): Map<number, number[]> {
@@ -48,6 +64,11 @@ export class BusLines {
       const end = d.sd[d.shapeStart[s + 1]! - 1]!;
       for (let at = 0; at < end; at += STEP_M) {
         this.cur.at(d, s, at, pt);
+        const far = this.outside(pt[0]!, pt[2]!);
+        if (far > 0) {
+          at += Math.floor(far / STEP_M) * STEP_M;
+          continue;
+        }
         // (many lines share a track: once is enough)
         const turn = Math.round((pt[3]! + 7) * 3) & 31;
         const one = ((Math.round(pt[0]!) + 32768) * 65536 + Math.round(pt[2]!) + 32768) * 32 + turn;
@@ -102,6 +123,11 @@ export class BusLines {
     let any = false;
     for (let k = 0; k < n; k++) {
       this.cur.at(d, s, Math.min(end, k * LOOK_M), pt);
+      const far = this.outside(pt[0]!, pt[2]!);
+      if (far > 0) {
+        k += Math.floor(far / LOOK_M); // (no nearer than that before then)
+        continue;
+      }
       want[k] = this.need(pt[0]!, pt[2]!, pt[3]!);
       if (want[k]) any = true;
     }

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('loads the pilot data without console errors and switches language', async ({ page }) => {
-  test.setTimeout(300_000);
+  // (CI's software renderer: 2.0 to 4.5 min over two weeks, over 5 on a slow machine)
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -13,7 +14,7 @@ test('loads the pilot data without console errors and switches language', async 
   await expect(page.getByRole('heading', { name: 'Praha Sim' })).toBeVisible();
   // every tile of the start view loaded and meshed (set by render/app.ts)
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
-    timeout: 270_000,
+    timeout: 480_000,
   });
   const stats = await page.evaluate(() =>
     (

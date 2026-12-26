@@ -51,6 +51,9 @@ const TURNOVER = [
 /** Estimated spaces per metre of kerb on the right side by road class 1–9 (no data): none on main roads. */
 const KERB_SHARE = [0, 0, 0, 0, 0.15, 0.45, 0.55, 0.6, 0.3, 0.2];
 
+/** ... and this far from the middle of a bus's line. */
+export const BUS_CLEAR_M = 2.35;
+
 export class Parking {
   /** Spaces per link (CSR): first space of link l is spStart[l]. */
   readonly spStart: Int32Array;
@@ -342,12 +345,12 @@ export class Parking {
    * whether a point is within a distance of a track. A car parked there now leaves (fading in view).
    * Returns how many spaces were taken out.
    */
-  avoidTracks(w: SimWorld, near: (x: number, z: number, r: number) => boolean): number {
+  avoidTracks(w: SimWorld, near: (x: number, z: number, r: number) => boolean, r = TRACK_CLEAR_M): number {
     // the car's ends as well as its middle (a track turning away near one end)
     return this.takeOut(w, (x, z, h) => {
       const hx = Math.cos(h) * 2.2;
       const hz = Math.sin(h) * 2.2;
-      return near(x, z, TRACK_CLEAR_M) || near(x + hx, z + hz, TRACK_CLEAR_M) || near(x - hx, z - hz, TRACK_CLEAR_M); // prettier-ignore
+      return near(x, z, r) || near(x + hx, z + hz, r) || near(x - hx, z - hz, r); // prettier-ignore
     });
   }
 

@@ -36,6 +36,7 @@ import {
   OPT_GRITTER,
   OPT_POLICE,
   policeParts,
+  gritterShape,
   rigidShape,
   sweeperShape,
   tractorShape,
@@ -63,6 +64,7 @@ export type DetailKey =
   | 'car'
   | 'van'
   | 'rigid'
+  | 'gritter'
   | 'fire'
   | 'truck35'
   | 'tractor'
@@ -97,6 +99,7 @@ export function detailBatches(capacity: number): DetailBatches {
     car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
     van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
     rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
+    gritter: new ModelBatch(16, 'agents-d-gritter', gritterShape(L(KIND.gritter))),
     fire: new ModelBatch(cap, 'agents-d-fire', fireShape()),
     truck35: new ModelBatch(cap, 'agents-d-truck35', lightTruckShape(L(KIND.truck35))),
     tractor: new ModelBatch(cap, 'agents-d-tractor', tractorShape(L(KIND.tractor))),
@@ -144,7 +147,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.truck, D.rigid, OPT_CARGO);
   set(KIND.truck18, D.rigid, OPT_CARGO);
   set(KIND.garbage, D.rigid, OPT_COMPACTOR | OPT_BEACON);
-  set(KIND.gritter, D.rigid, OPT_GRITTER | OPT_BLADE | OPT_BEACON);
+  set(KIND.gritter, D.gritter, OPT_GRITTER | OPT_BLADE | OPT_BEACON);
   set(KIND.washer, D.rigid, OPT_WASHER | OPT_BEACON);
   set(KIND.tow, D.rigid, OPT_FLATBED | OPT_BEACON);
   set(KIND.fireEngine, D.fire, OPT_TANK);

@@ -10,7 +10,7 @@
 // The rigid body is authored at one reference size; each kind stretches it to its own (KIND_LOOK).
 import type * as THREE from 'three';
 import { fixed, GeoBuilder, lamp } from './geo-builder';
-import { FIFTH_WHEEL_M, TRAILER_AXLE_M, type KindLook } from '../../sim/kinds';
+import { BLADE_M, FIFTH_WHEEL_M, GRITTER_LORRY_M, TRAILER_AXLE_M, type KindLook } from '../../sim/kinds';
 import { DARK, GLASS, GREY, lamps, sides, wheels } from './vehicle-shapes';
 
 /** Rigid truck bodies (bits of the rigid batch). */
@@ -121,8 +121,8 @@ export function rigidShape(): THREE.BufferGeometry {
       [h + 0.6, 1.2],
       [h + 0.3, 1.1],
     ],
-    -W / 2 - 0.35,
-    W / 2 + 0.35,
+    -W / 2 - 0.12,
+    W / 2 + 0.12,
   );
   b.set(1, null, OPT_WASHER); // water tank, a spray bar under the front bumper
   b.prism(
@@ -138,7 +138,7 @@ export function rigidShape(): THREE.BufferGeometry {
     W / 2 - 0.12,
   );
   b.set(1, GREY, OPT_WASHER);
-  b.box(h - 0.05, h + 0.2, 0.3, 0.45, -W / 2, W / 2);
+  b.box(h - 0.15, h + 0.05, 0.3, 0.45, -W / 2, W / 2);
   b.set(1, DARK, OPT_FLATBED); // recovery deck and head board
   b.box(-h, back, 0.95, 1.15, -W / 2, W / 2);
   b.box(back - 0.25, back, 1.15, 2.3, -W / 2 + 0.1, W / 2 - 0.1);
@@ -258,7 +258,7 @@ export function trailerShape(l: KindLook): THREE.BufferGeometry {
 export function sweeperShape(l: KindLook): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
-  const W = l.width;
+  const W = l.width - 0.5; // (the brushes reach 0.25 m beyond on both sides)
   const h = L / 2;
   const top = l.height - 0.2;
   b.set(1);
@@ -279,13 +279,21 @@ export function sweeperShape(l: KindLook): THREE.BufferGeometry {
     W / 2,
   );
   b.set(1, DARK); // brushes and suction mouth
-  b.wheel(h - 0.25, 0.08, 0.38, W / 2 - 0.1, W / 2 + 0.25, 6);
-  b.wheel(h - 0.25, 0.08, 0.38, -W / 2 - 0.25, -W / 2 + 0.1, 6);
+  b.wheel(h - 0.38, 0.08, 0.38, W / 2 - 0.1, W / 2 + 0.25, 6);
+  b.wheel(h - 0.38, 0.08, 0.38, -W / 2 - 0.25, -W / 2 + 0.1, 6);
   b.box(-0.6, 0.4, 0.12, 0.4, -W / 2 + 0.2, W / 2 - 0.2);
   beacons(b, h - 0.9, top, W);
   lamps(b, L, W, 0.75, 0.1);
   wheels(b, [h - 1.15, -h + 0.75], 0.3, W, 8);
-  return b.build(L, l.height, W);
+  return b.build(L, l.height, l.width);
+}
+
+/** The rigid lorry as a gritter: its box reaches from the plough blade to the tail, so the lorry sits behind its middle. */
+export function gritterShape(l: KindLook): THREE.BufferGeometry {
+  const g = rigidShape();
+  g.scale(GRITTER_LORRY_M / l.length, 1, 2.55 / l.width);
+  g.translate(-BLADE_M / 2 / l.length, 0, 0);
+  return g;
 }
 
 /** Police parts for the car model: two side bands and a light bar (OPT_POLICE). */

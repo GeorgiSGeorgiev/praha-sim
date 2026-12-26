@@ -15,6 +15,8 @@ import { distAt, LINGER_S, PRESHOW_S, PT_UNDER, spreadEqualTimes } from './timet
 import { MAX_SECTIONS } from './consists';
 import { smoothRailShapes } from './smooth';
 import { RailSignals } from './rail-signals';
+import { BusLines } from './bus-line';
+import { TrackRights } from './track-rights';
 import { TransitReport } from './report';
 import { DAY_S, RAIL_SAMPLES_PER_TICK, FINISH_MPS, STAND_ON_S } from './state';
 import { TransitClosed } from './closed';
@@ -68,7 +70,12 @@ export class TransitSystem extends TransitReport implements SimSystem {
     this.activeN = 0;
     this.closed = new TransitClosed(d);
     this.metroFlood = new MetroFlood(d);
+    const rights = (this.rights = new TrackRights(d));
+    this.claims.settled = (a, b) => rights.settles(a, b);
+    this.busLines = new BusLines(d);
   }
+
+  private busLines: BusLines | null = null;
 
   /** What runs now, for the houses' public transport (sim/mood/service.ts). */
   get service(): { newLines: boolean; cutFrom: (shape: number) => number; cuts: number } {
@@ -129,6 +136,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       this.slots[key * MAX_SECTIONS + k] = -1;
     }
     this.hasDrawn[key] = 0;
+    this.rights?.forget(key);
   }
 
   /**
@@ -155,6 +163,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       this.slots[key * MAX_SECTIONS + k] = -1;
     }
     this.hasDrawn[key] = 0;
+    this.rights?.forget(key);
   }
 
   /** Service-day masks for the Prague date of `time` (weekday bit0, Saturday bit1, Sunday bit2). */
@@ -172,6 +181,11 @@ export class TransitSystem extends TransitReport implements SimSystem {
   tick(w: SimWorld): void {
     const d = this.data;
     if (!d) return;
+    if (this.busLines && (w.laneAgainst || !w.data.network)) {
+      // (before the traffic lays its lanes and parked cars beside them: its first tick follows)
+      this.busLines.settle(w.laneAgainst);
+      this.busLines = null;
+    }
     // tram stop lines: at the start laid a share each tick (no tram heeds a light, and no tram head
     // stands, for the first couple of seconds); laid again at once whenever the signals are rebuilt
     // (a road edit, itself a rebuild of the network: the heads are placed again in the same tick)
@@ -280,6 +294,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
         }
       }
       this.running[key] = 0;
+      this.rights?.forget(key);
       this.stoodOn[key] = 0;
       this.startAt[key] = NaN;
       this.mute[key] = 0;
@@ -316,6 +331,8 @@ export class TransitSystem extends TransitReport implements SimSystem {
       this.active[this.activeN++] = key;
     }
     if (jump) {
+      // (put down anew: where it is due now may be another tram's way)
+      if (this.rights?.held.has(key)) this.fadeOut(w, key);
       this.lag[key] = 0;
       this.hasDrawn[key] = 0;
       this.mute[key] = 0;
@@ -476,6 +493,7 @@ export class TransitSystem extends TransitReport implements SimSystem {
       railMs: this.railMs,
       jumps: this.jumps,
       clockMoves: this.clock.moves,
+      tramWaits: this.rights?.refused ?? 0,
       claimsDropped: this.claims.dropped,
       lostBody: Math.round(this.lost[1]!),
       lostRed: Math.round(this.lost[2]!),

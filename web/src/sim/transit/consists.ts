@@ -3,8 +3,9 @@
 // a coupled pair, the three-section Škoda 15T and the five-section Škoda 52T. The type is fixed per
 // trip by a hash of its index (deterministic, no RNG state). Section lengths come from the kinds'
 // looks (kinds.ts); `gap` is the space between two bodies along the track (bellows, a coupler).
-import { KIND, METRO_LINE_COLORS } from '../kinds';
+import { KIND, kindLook, METRO_LINE_COLORS } from '../kinds';
 import { MODE } from '../data/transit';
+import type { Body } from './track-conflicts';
 
 export interface Consist {
   /** Section kinds, head first. */
@@ -51,6 +52,30 @@ export function tramConsist(trip: number): Consist {
   const u = unit(trip, 0x7a3);
   if (u < T3_SHARE) return unit(trip, 0x51) < T3_PAIR_SHARE ? TRAM_T3_PAIR : TRAM_T3;
   return u < T3_SHARE + T15_SHARE ? TRAM_15T : TRAM_52T;
+}
+
+/** A tram's or bus's length over its sections, and its body for the track conflicts. */
+export interface TramSize {
+  readonly body: Body;
+  readonly len: number;
+}
+const sizes = new Map<Consist, TramSize>();
+export function tramSize(c: Consist): TramSize {
+  let s = sizes.get(c);
+  if (!s) {
+    const looks = c.kinds.map((k) => kindLook(k));
+    const len = Math.max(...looks.map((l) => l.length));
+    const half = Math.max(...looks.map((l) => l.width)) / 2;
+    // (trams with sections of one size share an id, and with it what was worked out for them)
+    const same = [...sizes.values()].find((o) => o.body.len === len && o.body.half === half);
+    const id = same ? same.body.id : new Set([...sizes.values()].map((o) => o.body.id)).size;
+    s = {
+      body: { id, len, half },
+      len: looks.reduce((a, l) => a + l.length, 0) + c.gap * (c.kinds.length - 1),
+    };
+    sizes.set(c, s);
+  }
+  return s;
 }
 
 /** The vehicle of a trip of GTFS `mode` (metro: of line 0–2). Shared objects, no allocation. */

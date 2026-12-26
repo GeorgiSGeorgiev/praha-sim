@@ -86,6 +86,7 @@ export abstract class TrafficState {
   closed: ClosedLinks | null = null;
   /** The street point nearest a spot (world.nearestRoad). */
   protected nearestRoad: SimWorld['nearestRoad'] = null;
+  protected laneAgainst: SimWorld['laneAgainst'] = null;
   /** Roads under the flood, closed while it lasts (flooded.ts). */
   flooded: FloodedRoads | null = null;
   /** Streets the flood barriers bar (gates.ts). */
@@ -117,6 +118,7 @@ export abstract class TrafficState {
     /** Stop lines moved back before a zebra (keep-clear.ts). */
     zebraLines: 0,
     offTrack: 0,
+    offBusLine: 0,
     /** Parking spaces not used: a house, wall or tree stands there (kerb-clear.ts). */
     offKerb: 0,
     spawnedByEditor: 0,

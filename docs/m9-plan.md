@@ -56,12 +56,25 @@ Pictures: `inbox/bugs/m9-A-B-junction-jam.png`, `m9-C-trams-overlap.png`, `m9-ze
   their width or swing, ignore nearly opposite headings, and one of a ring drives through (up to 5.3 m deep). Earlier tests had no people beside vehicles, no trams against trams in
   curves, and used the driving code's own shapes.
 
-### - [ ] Step 2: Make collision checking reliable
+### - [x] Step 2: Make collision checking reliable
 - Collision shapes must match the visible vehicles, including every section of an articulated tram or bus, and how the ends swing out in curves.
 - If two trams cannot pass each other in a curve or where tracks cross or merge, one waits before that section until it is free. Trams cannot
   reverse, so this must be decided before entering.
 - Check all vehicle types for the same problem, not only trams.
 - Add a separate overlap check for the tests that does not rely on the driving logic. Every later "no collisions" result must use it.
+
+**Done.** What was wrong and what changed:
+- *Trams:* each tram claimed a 2 m wide middle line, not the room its sections sweep in a curve. Now `transit/track-conflicts.ts` works out
+  metre by metre which stretches two trams cannot share, and `transit/track-rights.ts` grants a tram its way only up to a place where it
+  stands in nobody's way. It keeps that until its tail has left. Buses settle their way with trams the same way.
+- *Buses:* 7 % of the bus-line metres in the built area ran inside an oncoming car lane, and up to 1.3 km in one piece reached into the
+  oncoming tram track. `transit/bus-line.ts` moves the lines into their own lane at the start (left: 0.5 %; tool `trackcheck.ts`).
+  Parked cars that stood on a bus line are gone from those spaces.
+- *Shapes:* the outline test (`collision-shapes.test.ts`) found the sweeper's brushes, the gritter's blade and the washer's spray bar outside
+  their boxes. All fixed. The tow bar of the recovery tram stays outside on purpose: it hooks onto the tram it pulls.
+- *Numbers:* tram yard (three lines meet, nine trams): 17 of 40 random cases had trams in each other, deepest 4.14 m; now 0 of 140, none
+  stuck. Eight places in the city, 400 s each: 23 tram or bus overlaps, deepest 2.1 m; now 0.
+- *Left for steps 4 to 6:* a car driving into the side of a tram that noses across a fast street, e.g. (1090, 204).
 
 ### - [ ] Step 3: Traffic lights
 Check every signal-controlled junction. Vehicle paths that cross or merge must never have green together. Each junction uses one of these schemes:

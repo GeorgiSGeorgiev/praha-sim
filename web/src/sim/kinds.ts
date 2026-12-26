@@ -93,6 +93,11 @@ export interface KindLook {
   sprite: number;
 }
 
+/** A gritter with its blade (m): the blade reaches BLADE_M ahead of the lorry. */
+export const GRITTER_LORRY_M = 9;
+export const BLADE_M = 0.65;
+const GRITTER_LEN = GRITTER_LORRY_M + BLADE_M;
+
 const look = (length: number, width: number, height: number, color: number, lift = 0): KindLook => ({
   length,
   width,
@@ -129,8 +134,8 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.tractor]: look(6.1, 2.55, 3.95, 0x8a96a3),
   [KIND.trailer]: look(13.6, 2.55, 4.0, 0xcfd2d0), // the far box in the curtain colour
   [KIND.garbage]: look(9.3, 2.55, 3.5, 0xe5782a),
-  [KIND.sweeper]: look(4.8, 1.6, 2.5, 0xe5782a),
-  [KIND.gritter]: look(9.0, 2.55, 3.3, 0xe5782a),
+  [KIND.sweeper]: look(4.8, 2.1, 2.5, 0xe5782a), // over its brushes (the body is 1.6 m)
+  [KIND.gritter]: look(GRITTER_LEN, 2.8, 3.3, 0xe5782a), // over its plough blade (the lorry: 9 m, 2.55 m)
   [KIND.washer]: look(8.5, 2.5, 3.1, 0xe5782a),
   [KIND.police]: look(4.7, 1.8, 1.5, 0xc7cbcf),
   [KIND.tow]: look(8.0, 2.55, 3.1, 0xe0b21c),

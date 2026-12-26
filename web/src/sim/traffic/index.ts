@@ -26,7 +26,7 @@ import { Trail } from './trail';
 import { Junctions } from './junctions';
 import { TurnPath } from './path';
 import { KerbThings, type KerbsFile } from './kerb-clear';
-import { Parking } from './parking';
+import { BUS_CLEAR_M, Parking } from './parking';
 import { Signals } from './signals';
 import { Vehicles } from './vehicles';
 import { senseAhead } from './sense';
@@ -37,6 +37,7 @@ import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { placeVehicles } from './place';
 import { Stepper } from './stepper';
+import { laneAgainst } from './lane-beside';
 import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
 import { Movements } from './movements';
@@ -120,6 +121,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     try {
       this.base = decodeNetwork(await fetchBinary(w.data.network));
       this.setNetwork(editNetwork(this.base, this.roadEdits), w.budget.vehicles, w.budget.parked ?? 0);
+      w.laneAgainst = this.laneAgainst; // (the bus lines are settled in the first tick)
     } catch (err) {
       console.warn('network data not loaded', err);
     }
@@ -180,6 +182,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.moves = new Movements(net, links, this.junctions);
     this.signals = new Signals(net, links, this.junctions, this.moves);
     this.nearestRoad = nearestRoadFn(net, links);
+    this.laneAgainst = (x, z, h) => laneAgainst(net, links, x, z, h);
     this.path = new TurnPath(net, links, this.junctions);
     this.counters.halfRoom = roomBetweenHalves(net, links, this.path);
     this.window = new TrafficWindow(net, links, this.demand, budget, this.junctions, this.moves);
@@ -253,13 +256,17 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     // events need the signals and the streets while the clock is paused too (an outage started paused)
     w.signals = this.signals;
     w.nearestRoad = this.nearestRoad;
+    w.laneAgainst = this.laneAgainst;
     if (!this.keptClear && this.junctions) {
       const d = this.transitData();
       if (d) {
         const grid = trackIndex(d);
-        this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, trackIndex(d, true));
+        const lines = trackIndex(d, true);
+        this.counters.trackRoom = roomBesideTracks(net, L, this.path!, d, lines);
         this.counters.keepClear = keepTracksClear(net, L, this.junctions, d, grid);
         this.counters.offTrack = this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, grid, x, z, r)) ?? 0;
+        this.counters.offBusLine =
+          this.parking?.avoidTracks(w, (x, z, r) => nearTrack(d, lines, x, z, r), BUS_CLEAR_M) ?? 0;
         this.signals!.nearTrack = (x, z, r) => nearTrack(d, grid, x, z, r);
         this.signals!.besideTrack = (x, z, h, r, out) => besideTrack(d, grid, x, z, h, r, out);
         this.signals!.groundRev++;

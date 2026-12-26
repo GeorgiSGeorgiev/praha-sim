@@ -109,7 +109,7 @@ export interface Yard {
 }
 
 /** Runs these trips, all in view, until they are through or for `most` seconds. */
-export function yard(trips: Trip[], most = 400): Yard {
+export function yard(trips: Trip[], most = 400, watch?: (sys: TransitSystem, secs: number) => void): Yard {
   const w = createWorld(1, { vehicles: 10, peds: 10 }, {}, 200);
   const sys = new TransitSystem();
   void sys.init(w, 0);
@@ -131,6 +131,7 @@ export function yard(trips: Trip[], most = 400): Yard {
     w.obstacles.rebuild();
     sys.tick(w);
     A.endTick(0);
+    watch?.(sys, k / 10);
     const one = (s: number): number => sys['sectionKey'](s);
     // (each line's first and last metres are its ends: there is no more track to queue on)
     const hits = check.find(A, [-100, -100, 100, 100], one, 0.05, true).vehicles;

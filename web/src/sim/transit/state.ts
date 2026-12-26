@@ -5,6 +5,7 @@ import type { SimWorld } from '../world';
 import { ShapeCursor } from './timetable';
 import { MAX_SECTIONS } from './consists';
 import { TrackClaims } from './claims';
+import { TrackRights } from './track-rights';
 import { MODE } from '../data/transit';
 import { LEVEL_GROUND, LEVEL_RAIL, LEVEL_UNDER } from '../agents';
 import { ServiceClock } from './service-clock';
@@ -83,6 +84,8 @@ export abstract class TransitState {
   /** Walks along one trip's shape (entry(), place()): the segment is kept between nearby points. */
   protected readonly cur = new ShapeCursor();
   protected readonly claims = new TrackClaims();
+  /** Which tram may use which piece of track (track-rights.ts). */
+  protected rights: TrackRights | null = null;
   /** Trains claim apart from the trams and buses on the streets over them. */
   protected readonly railClaims = new TrackClaims();
   /** Per key: seconds a train has stood on at its last stop past its time (index.ts standOn). */

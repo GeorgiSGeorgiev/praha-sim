@@ -47,6 +47,8 @@ export interface SimWorld {
    * direction's lanes to out[2], out[3]; false when none (set by traffic: events snap to a street).
    */
   nearestRoad: ((x: number, z: number, r: number, out: Float64Array) => boolean) | null;
+  /** How far right of a vehicle at (x, z) heading h the nearest car lane against it lies (m), NaN none (set by traffic). */
+  laneAgainst: ((x: number, z: number, h: number) => number) | null;
   /**
    * The point `d` m ahead of the front of the tram or bus in agent `slot` on its own track or line, to out
    * (x, y, z, heading); false when it is none or its line ends (set by transit: jams get out of its way).
@@ -102,6 +104,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     buildings: null,
     signals: null,
     nearestRoad: null,
+    laneAgainst: null,
     trackAhead: null,
     cycling: null,
     streetLife: null,

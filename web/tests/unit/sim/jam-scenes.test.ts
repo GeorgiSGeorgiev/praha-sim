@@ -60,7 +60,7 @@ describe('B: a car and the people at the crossing it stands on wait for each oth
 });
 
 describe('C: trams at a junction of three lines never pass through each other', () => {
-  it.fails(
+  it(
     'nine trams of all types from three sides',
     () => {
       for (let seed = 1; seed <= 12; seed++) {

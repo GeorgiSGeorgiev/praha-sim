@@ -5,7 +5,7 @@ import { kindLook, METRO_LINE_COLORS } from '../kinds';
 import { MODE, type TransitData } from '../data/transit';
 import { ZONE_OUTSIDE } from '../lod-window';
 import type { SimWorld } from '../world';
-import { consistOf, MAX_SECTIONS } from './consists';
+import { consistOf, MAX_SECTIONS, tramSize } from './consists';
 import { TransitHold } from './hold';
 import { PT_HIGH, PT_UNDER } from './timetable';
 import { levelOf, SPAWN_CLEAR_M, FRESH_MAX, ENTRY_BACK_M, ENTRY_STEP_M, ENTRY_LEN_M } from './state';
@@ -135,6 +135,7 @@ export abstract class TransitPlace extends TransitHold {
           w.agents.despawn(this.slots[base + k]!, true);
           this.slots[base + k] = -1;
         }
+        this.rights?.forget(key);
       }
       this.lag[key] = 0;
       return 0;
@@ -144,6 +145,12 @@ export abstract class TransitPlace extends TransitHold {
       // were given vehicles in one place, each then standing in the other's way for good (Karlovo
       // náměstí, user 2026-12-09); the trip waits unseen until its place is free
       if (this.occupied(w, n, kinds, mode)) return 0;
+      // ... nor where it would block another tram's way, which cannot go round it
+      if ((mode === MODE.tram || mode === MODE.bus) && this.rights) {
+        const { body, len } = tramSize(cons);
+        if (!this.rights.enter(key, shape, body, len, dist, sp[0]!, sp[2]!, w.tick, mode === MODE.tram))
+          return 0;
+      }
       // always dissolving in: transit runs at clock speed, so a vehicle entering the buffer out of
       // view can be on screen by the next (slow) frame
       const flags = FLAG_SOURCE;
@@ -153,6 +160,7 @@ export abstract class TransitPlace extends TransitHold {
           for (let j = 0; j < k; j++) w.agents.despawn(this.slots[base + j]!, false);
           for (let j = 0; j < k; j++) this.slots[base + j] = -1;
           this.dropped++;
+          this.rights?.forget(key);
           return 0;
         }
         this.slots[base + k] = slot;
@@ -160,6 +168,7 @@ export abstract class TransitPlace extends TransitHold {
         this.keyOf[slot] = key;
       }
     }
+    this.rights?.moved(key, dist, sp[0]!, sp[2]!);
     for (let k = 0; k < n; k++) {
       const slot = this.slots[base + k]!;
       const o = k * 5;

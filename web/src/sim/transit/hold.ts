@@ -36,6 +36,34 @@ const EARLY_TICKS = 4;
 const GRAZE_TICKS = 200;
 
 export abstract class TransitHold extends TransitState {
+  /** The obstacle look passes over the vehicles trip `key` settles its way with (on), or no longer. */
+  private veilPartners(w: SimWorld, key: number, on: boolean): void {
+    const near = this.rights?.held.get(key)?.near;
+    if (!near) return;
+    w.obstacles.veiled = on;
+    for (let i = 0; i < near.length; i++)
+      for (let k = 0; k < MAX_SECTIONS; k++) {
+        const sl = this.slots[near[i]!.key * MAX_SECTIONS + k]!;
+        if (sl >= 0) w.obstacles.veil[sl] = on ? 1 : 0;
+      }
+  }
+
+  /** The rearmost section of trip `key`. */
+  private lastSection(key: number): number {
+    let at = -1;
+    for (let k = 0; k < MAX_SECTIONS; k++) {
+      const sl = this.slots[key * MAX_SECTIONS + k]!;
+      if (sl >= 0) at = sl;
+    }
+    return at;
+  }
+
+  /** Trip `key` and the one agent slot `slot` belongs to settle their ways by right (track-rights.ts). */
+  private settled(key: number, slot: number): boolean {
+    const o = this.sectionKey(slot);
+    return o >= 0 && this.rights !== null && this.rights.settles(key, o);
+  }
+
   /**
    * Queueing, before the vehicle moves: from the front it drew last tick it looks along its heading
    * as far as the timetable would take it this tick, plus the clear gap. It advances only into free
@@ -131,7 +159,9 @@ export abstract class TransitHold extends TransitState {
       const lvl = w.agents.level[s0]!;
       // a ring of vehicles each held by the next (noses into each other's sides at a junction, or
       // placed overlapping): after RING_TICKS the one with the lowest key goes, ignoring the others
-      const ring = this.heldT[key]! >= RING_TICKS && this.ringLeader(key);
+      // (never one of trams: their ways are settled before they enter, track-rights.ts)
+      const ring =
+        this.heldT[key]! >= RING_TICKS && !this.settled(key, this.heldBy[key]!) && this.ringLeader(key);
       // its own half width, and its longest section for the bulge on curves (pathAhead)
       const halfW = w.obstacles.halfW[s0]!;
       const secLen = 2 * w.obstacles.half[s0]!;
@@ -139,6 +169,10 @@ export abstract class TransitHold extends TransitState {
       // not sense it either, and one it runs onto leaves unseen (traffic/place.ts insideFar)
       const near = senses(w, fx, fz);
       const all = near ? 7 : 2;
+      // those it settles its way with (track-rights.ts) count where they are ahead on its own track, by the same
+      // geometry. One beside it, or across its way further on, has its place by right: the look's margins reach into it
+      const free0 = this.rights?.held.has(key) ? this.rights.leader(key, look, w.tick) : Infinity;
+      this.veilPartners(w, key, true);
       // as far as it moves this tick and then needs to stop, along its own track
       const pa = this.pa;
       const pb = this.pb;
@@ -160,6 +194,11 @@ export abstract class TransitHold extends TransitState {
         pb,
       );
       let by = gap < Infinity ? w.obstacles.found : -1;
+      this.veilPartners(w, key, false);
+      if (free0 < gap) {
+        gap = free0;
+        by = this.lastSection(this.rights!.by);
+      }
       // oncoming cars too, where their body reaches into its own (a queue in a tight bend): it grazed them. Not
       // for ever: one that cannot get out of there is passed after all
       if (this.heldT[key]! >= GRAZE_TICKS) this.grazeT[key] = w.tick;
@@ -175,6 +214,7 @@ export abstract class TransitHold extends TransitState {
       // user 2026-12-09): the one with the lower key goes first, the other keeps waiting for it
       for (let r = 0, s1 = -1; r < 2 && by >= 0 && isTransit(w.agents.kind[by]!); r++) {
         const k2 = this.sectionKey(by);
+        if (this.settled(key, by)) break;
         if (k2 < 0 || k2 <= key || this.sectionKey(this.heldBy[k2]!) !== key) break;
         // only across each other's path: a tram standing ahead on the same track (a stop) is never
         // skipped (the next tram drove into one standing at Palackého náměstí, user 2026-12-09)
@@ -289,6 +329,17 @@ export abstract class TransitHold extends TransitState {
           gap = at + MIN_GAP_M;
           by = -1;
           why = 6;
+        }
+      }
+      // a stretch it cannot share with another tram: it stops where it stands in nobody's way
+      if (this.rights?.held.has(key)) {
+        const free = this.rights.reach(key, look, w.tick) - last;
+        cap = Math.min(cap, Math.max(0, free));
+        if (free + MIN_GAP_M < gap && free < look) {
+          gap = Math.max(0, free) + MIN_GAP_M;
+          by = this.rights.by >= 0 ? this.slots[this.rights.by * MAX_SECTIONS]! : -1;
+          body = false;
+          why = 3;
         }
       }
       // another vehicle has the track space ahead (a merge or a crossing): wait short of it

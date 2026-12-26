@@ -2,7 +2,14 @@
 // traffic step 2): not from the sizes the simulation drives by. The overlap check (overlaps.ts) uses these
 // alone, so a mistake in the driving code's own shapes cannot hide a collision from the tests.
 import type * as THREE from 'three';
-import { bikeShape, motoShape } from '../../src/render/agents/bike-shapes';
+import {
+  bikeShape,
+  motoShape,
+  OPT_BICYCLE,
+  OPT_ESCOOTER,
+  OPT_MOPED,
+  OPT_MOTORCYCLE,
+} from '../../src/render/agents/bike-shapes';
 import { detailBatches } from '../../src/render/agents/detail-batches';
 import { convexHull } from '../../src/render/agents/footprint';
 import { KIND, kindLook } from '../../src/sim/kinds';
@@ -47,10 +54,14 @@ export function outlineOf(kind: number): Outline {
   batches ??= detailBatches(1);
   const b = batches.kindDetail[kind];
   if (b) o = hullOf(b.mesh.geometry, kind, batches.kindMask[kind]!);
-  else if (kind === KIND.motorcycle || kind === KIND.moped) o = hullOf(motoShape(kindLook(kind)), kind, ~0);
-  else if (kind === KIND.bicycle || kind === KIND.escooter || kind === 29)
-    o = hullOf(bikeShape(kindLook(kind)), kind, ~0);
-  else throw new Error(`no model for kind ${kind}`);
+  else if (kind === KIND.motorcycle || kind === KIND.moped) {
+    // (one batch for the two, scaled as the motorcycle: riders.ts)
+    const mask = kind === KIND.moped ? OPT_MOPED : OPT_MOTORCYCLE;
+    o = hullOf(motoShape(kindLook(KIND.motorcycle)), KIND.motorcycle, mask);
+  } else if (kind === KIND.bicycle || kind === KIND.escooter || kind === 29) {
+    const mask = kind === KIND.escooter ? OPT_ESCOOTER : OPT_BICYCLE;
+    o = hullOf(bikeShape(kindLook(KIND.bicycle)), KIND.bicycle, mask);
+  } else throw new Error(`no model for kind ${kind}`);
   cache.set(kind, o);
   return o;
 }

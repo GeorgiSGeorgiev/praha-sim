@@ -68,11 +68,16 @@ export class Obstacles {
   private readonly coarse = new Uint32Array(COARSE_BUCKETS);
   private coarseGen = 1;
 
+  /** Slots set to 1 are passed over by `ahead` while `veiled` (a tram's partners in track-rights.ts). */
+  readonly veil: Uint8Array;
+  veiled = false;
+
   constructor(
     capacity: number,
     private readonly pool: AgentPool,
   ) {
     this.next = new Int32Array(capacity);
+    this.veil = new Uint8Array(capacity);
     this.nextP = new Int32Array(capacity);
     this.half = new Float32Array(capacity);
     this.halfW = new Float32Array(capacity);
@@ -233,6 +238,8 @@ export class Obstacles {
     const wide = g + CORRIDOR_PAD_M;
     const slant = range > 2 * CELL && Math.abs(dz) > 0.2 && Math.abs(dx) > 0.2;
     let best = Infinity;
+    const veil = this.veil;
+    const on = this.veiled ? 1 : 2;
     this.found = -1;
     for (let cls = 0; cls < 3; cls++) {
       if (!(filter & (1 << cls))) continue;
@@ -255,7 +262,7 @@ export class Obstacles {
         }
         for (let c = ca; c <= cb; c++)
           for (let s = this.head[hb + Obstacles.bucket(c, r)]!; s >= 0; s = this.next[s]!) {
-            if (s === skip0 || s === skip1 || s === skip2) continue;
+            if (s === skip0 || s === skip1 || s === skip2 || veil[s] === on) continue;
             const ox = A.pos[s * 4]! - x;
             const oz = A.pos[s * 4 + 2]! - z;
             const along = ox * dx + oz * dz;

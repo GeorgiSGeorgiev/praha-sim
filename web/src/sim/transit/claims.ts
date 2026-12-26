@@ -79,6 +79,9 @@ export class TrackClaims {
     return this.prev.dropped + this.cur.dropped;
   }
 
+  /** Whether trips `a` and `b` settle their ways elsewhere (track-rights.ts). */
+  settled: (a: number, b: number) => boolean = () => false;
+
   /** The trip key whose claim stopped the last claim() call (−1 none). */
   found = -1;
 
@@ -118,7 +121,7 @@ export class TrackClaims {
   private beats(t: Table, p: number, key: number, mine: number, h: number): boolean {
     if (p < 0) return false;
     const o = t.owner[p]!;
-    if (o === key) return false;
+    if (o === key || this.settled(key, o)) return false;
     let dh = Math.abs(t.head[p]! - h) % (2 * Math.PI);
     if (dh > Math.PI) dh = 2 * Math.PI - dh;
     if (dh > ONCOMING_RAD) return false;

@@ -31,6 +31,8 @@ interface Act {
   v: number;
   at: number;
   stood: number;
+  /** Room it keeps to bodies (m). */
+  beside: number;
   done: boolean;
 }
 
@@ -44,6 +46,7 @@ export class Acts {
     v: 0,
     at: 0,
     stood: 0,
+    beside: BESIDE_M,
     done: true,
   }));
   /** Per vehicle: its plan's place in the pool, or -1. */
@@ -59,13 +62,14 @@ export class Acts {
   }
 
   /** Vehicle i drives this plan; false when too many do. */
-  start(V: Vehicles, i: number, plan: Plan): boolean {
+  start(V: Vehicles, i: number, plan: Plan, beside = BESIDE_M): boolean {
     let k = this.of[i]!;
     for (let q = 0; k < 0 && q < MOST; q++) if (this.pool[q]!.i < 0) k = q;
     if (k < 0) return false;
     const a = this.pool[k]!;
     a.i = i;
     a.plan.copy(plan);
+    a.beside = beside;
     a.p = a.v = a.at = a.stood = 0;
     a.done = plan.n < 2;
     this.of[i] = k;
@@ -148,7 +152,7 @@ export class Acts {
     const px = A.pos[o]!;
     const pz = A.pos[o + 2]!;
     const ph = A.pos[o + 3]!;
-    if (O.nearer(x, z, h, hl, hw, BESIDE_M, 3, slot, A.tow[slot]!, px, pz, ph, lvl) >= 0) return true;
+    if (O.nearer(x, z, h, hl, hw, a.beside, 3, slot, A.tow[slot]!, px, pz, ph, lvl) >= 0) return true;
     const f = O.nearer(x, z, h, hl, hw, PEOPLE_M, 4, slot, -1, px, pz, ph, lvl);
     if (f < 0) return false;
     A.nudge[f] = w.tick;

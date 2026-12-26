@@ -10,6 +10,7 @@
 //   sides), the one that has waited longest goes: it gets its grant, and with that the others wait for it. There is
 //   always exactly one, and it keeps its turn.
 import { IDM } from './idm';
+import { FairTurn } from './fair-turn';
 import { Grants, nature, SLOTS, timeFor } from './grants';
 import { type Junctions, TURN_BACK, TURN_LEFT, TURN_STRAIGHT } from './junctions';
 import type { Links } from './links';
@@ -65,6 +66,9 @@ export class RightOfWay extends Grants {
   /** Per approach: the link straight on (-2 not looked for yet). */
   private readonly ahead1: Int32Array;
   readonly zip: Zip;
+  readonly turns: FairTurn;
+  /** It is the turn of the one `clear` was last asked for. */
+  private due = false;
   readonly transit: TransitWay;
   /** The vehicle the last `free` or `clear` waits for (-1 unknown), and whether it has priority (else: is in the way). */
   holder = -1;
@@ -82,6 +86,7 @@ export class RightOfWay extends Grants {
     super(V, J, win, moves);
     const N = J.cluster.length;
     this.zip = new Zip(N);
+    this.turns = new FairTurn(N, V, moves);
     this.transit = new TransitWay(V);
     this.ahead1 = new Int32Array(L.n).fill(-2);
     const start = new Int32Array(N + 1);
@@ -257,6 +262,7 @@ export class RightOfWay extends Grants {
 
   /** Whether the traffic that has priority over vehicle i, going way m from l through junction c, leaves it time to go. */
   clear(c: number, i: number, l: number, m: Move, turn: number, t: number): boolean {
+    this.due = this.turns.has(c, i, t);
     for (let k = this.entStart[c]!; k < this.entStart[c + 1]!; k++) {
       const e = this.entList[k]!;
       if (e === l || (e ^ 1) === m.chain[m.chain.length - 1]) {
@@ -336,7 +342,8 @@ export class RightOfWay extends Grants {
             this.holder = j;
             return false;
           }
-          if (vj < 0.5 && ((V.why[j] === WHY_PERSON && at < -AFOOT_M) || !this.goes(i, j))) continue;
+          if (vj < 0.5 && ((V.why[j] === WHY_PERSON && at < -AFOOT_M) || this.due || !this.goes(i, j)))
+            continue;
           if (this.before(i, m, me, vi, x, at, vj, vmax, margin)) break;
           // it is through before I come
           const out = (x.merge ? Math.min(b0 + BEHIND_M, x.b1) : x.b1) + V.len[j]! - at;

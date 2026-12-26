@@ -66,6 +66,8 @@ export const HELD_GAP_M = 4;
 /** `wait` of a car on the move is not kept above this (s), and one waiting for room counts no further than ROOM_WAIT_S. */
 export const MAX_WAIT_S = 15;
 const ROOM_WAIT_S = 19;
+/** A car this close to its line is at it (m). */
+const AT_LINE_M = 4;
 /** A blue-light vehicle crosses a red light or a give-way line at this speed (m/s; 10 km/h, rules). */
 export const BLUE_ENTRY_V = 2.8;
 /** ... and holds its movement through the junction from this far out (m), so others wait. */
@@ -185,6 +187,13 @@ export function leaderControl(
         ? c.row.transit.before(w, i, m, c.row.moves.along(V, i, m), L.speed[l]!)
         : -1;
     if (bus >= 0) sw = WHY_TRANSIT;
+    // somebody has stood at its line for long: it is that one's turn (fair-turn.ts)
+    const due = sw === WHY_SIGNAL && canStop && !urgent && !ring ? c.row.turns.before(cl, i, m, s.t) : -1;
+    if (due >= 0) {
+      sw = WHY_JUNCTION;
+      c.row.holder = due;
+    } else if ((sw === WHY_YIELD || sw === WHY_JUNCTION) && !ring && v < 0.5 && toStop < AT_LINE_M)
+      c.row.turns.ask(cl, i, m, s.t, !c.exits || c.exits.clear(c, i, l, m, cl, true));
     if (sw !== WHY_SIGNAL && canStop) {
       stop = true;
       const h = c.row.holder;
@@ -331,6 +340,7 @@ export function leaderControl(
         }
         if (toStop > 0.5) c.row.giveBack(cl, i);
         ask = false;
+        if (m && !ring && v < 0.5 && toStop < AT_LINE_M) c.row.turns.ask(cl, i, m, s.t, false);
         if (v < 0.5) V.wait[i] = Math.min(V.wait[i]! + dt, ROOM_WAIT_S);
       }
       // another lane of this approach turns into the same lane: zip in behind its leader

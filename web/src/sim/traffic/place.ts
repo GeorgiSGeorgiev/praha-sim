@@ -284,7 +284,9 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
         // for the same reason, and does not stand)
         if (along < adv && !V.crash[i])
           along = Math.cos(pt[3]! - V.heading[i]!) < 0.8 ? adv : Math.max(along, adv / 2);
-        const most = Math.abs(along) * (V.blue[i] ? 0.4 : 0.2) + 0.004;
+        const on = Math.abs(along);
+        // (standing, not at all: 4 mm a tick took a waiting car a metre sideways into a tram in half a minute)
+        const most = on * (V.blue[i] ? 0.4 : 0.2) + Math.min(0.004, on);
         const side = Math.max(-most, Math.min(most, ddz * hx - ddx * hz));
         pt[0] = px + hx * along - hz * side;
         pt[2] = pz + hz * along + hx * side;
@@ -312,7 +314,7 @@ export function placeVehicles(c: PlaceCtx, w: SimWorld): void {
     }
     // nor into any other body where paths meet: two that set off at once each saw the other's old place
     const by =
-      placed && !far && V.close[i] && moved > 0.005 && !V.crash[i] && !c.inside[i]
+      placed && !far && V.close[i] && moved > 1e-4 && !V.crash[i] && !c.inside[i]
         ? into(w, V, i, pt[0]!, pt[2]!, V.heading[i]!, px, pz, w.agents.pos[o + 3]!)
         : -1;
     if (by >= 0) {

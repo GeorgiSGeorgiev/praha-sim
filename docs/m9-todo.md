@@ -1,0 +1,17 @@
+# Left over from M9, round 1
+
+What round 1 (`m9-plan.md`) could not fully solve, with its number and what is known about it. Coordinates are scene metres (x, z).
+
+## Traffic
+
+- **Bicycles in a tight group** overlap by up to 0.7 m, about 1000 s of contact in eight places of 280 s each (step 6). People keep apart from each other; the
+  bicycles of a group do not.
+- **Footways and squares that cars use too:** contacts of about 0.2 s between a slow car and somebody on foot. Also in crowded junctions, up to 0.65 m in about 2 % of the crowd runs.
+- **Two dense groups of zebras,** (522, -588) and (501, -578): queues of up to 219 s at twice the usual traffic. They move, but the people take most of the room. The same at (-353, 158), where
+  two zebras follow one another.
+- **A height step in our data at (1089, 203):** the tram tunnel comes up from 193.7 m to 199 m within 3 m at a junction on three levels. Tram and cars look as if they touched there.
+- **A street of 1.2 m at (964, 148)** (links 782 and 783): the data has a tiny link between two junctions, and cars turning there swing into the oncoming lane. Jams there clear at one pair in about
+  20 s; the longest wait was 251 s.
+- **The slowest knot of the crowd runs** (`crowdfuzz.ts plain 86`): seven vehicles, among them two lorries, get out after 180 s and several tries. All others of its kind take 38 s or less in nine of
+  ten runs.
+- **Trams that share a lane with oncoming cars** near (-3425, 3229) and (-3461, 3200): the track lies in the lane of the cars that come the other way, contacts of up to 4 s.

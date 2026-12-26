@@ -37,6 +37,7 @@ import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { placeVehicles } from './place';
 import { Stepper } from './stepper';
+import { Stuck } from './stuck';
 import { laneAgainst } from './lane-beside';
 import { nearestRoadFn } from './query';
 import { ZONE_VISIBLE } from '../lod-window';
@@ -203,6 +204,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.stepper.t = t;
     this.closed = new ClosedLinks(net, links, this.veh.cap, this.junctions);
     this.otherWay = new OtherWay(net, links, this.junctions, this.window!.dead, this.veh.cap);
+    this.stuck = new Stuck(this.veh.cap);
     this.inside = new Float32Array(this.veh.cap);
     this.flooded = new FloodedRoads(net, links);
     this.gates = new BarrierGates(net, links);
@@ -325,6 +327,8 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       );
       for (let k = 0; k < steps; k++) this.stepper!.step(c, w, h);
       this.closed!.tick(w, V, this.window, this.parking, this.stepper!.t, this.removeFn);
+      const by = this.jams!.rings.bySlot;
+      if (by.length) this.stuck!.tick(w, V, by, this.closed!.patient.on, this.stepper!.t, this.removeW);
       this.signals!.t = this.stepper!.t;
     }
     if (dt > 0 && this.junctions) blinkers(w, V, L, this.junctions, this.closed);
@@ -414,6 +418,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     this.closed?.forget(i);
     this.otherWay?.forget(i);
     this.jams?.forget(i);
+    this.sctx?.row.turns.forget(i);
     this.trail.forget(i);
     if (this.inside.length) this.inside[i] = 0;
     V.remove(i);

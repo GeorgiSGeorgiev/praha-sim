@@ -31,6 +31,7 @@ const BULGE_M = 1.2;
 /** What the ways cost, in metres of driving. */
 const PAST_COST = 2;
 const ASIDE_COST = 4;
+const RAILS_COST = 30;
 const BACK_COST = 8;
 const OTHER_COST = 15;
 const OFF_COST = 1.5;
@@ -252,6 +253,8 @@ export class JamPlanner {
     const size = this.wayOf(a, y, way);
     if (!size) return;
     const [hl, hw] = [halfLen(V, y), halfWid(V, y)];
+    // (it stands beside that way: its going would help nobody)
+    if (!this.blocks(y, size)) return;
     B.all();
     B.leave(w, V.slot[y]!, 1);
     const [lo, hi] = this.range(y);
@@ -268,8 +271,10 @@ export class JamPlanner {
       )
         e++;
       if (e >= p.n || base + e * STEP_M * 0.4 >= out.cost || (kerb && !this.open(p))) continue;
+      const cost = base + e * STEP_M * 0.4 + this.rails(p, e);
+      if (cost >= out.cost) continue;
       p.n = e + 1;
-      out.cost = base + e * STEP_M * 0.4;
+      out.cost = cost;
       out.how = ASIDE;
       out.y = y;
       out.slot = a;
@@ -288,7 +293,7 @@ export class JamPlanner {
       3 * (this.crew.n - 1) +
       (hl > 3.5 ? 4 : 0) +
       (q.trailer ? 10 : 0) +
-      (c.track(q.x[e]!, q.z[e]!, 1.6) ? 5 : 0) +
+      this.rails(q, e) +
       c.extra(y, BACK);
     if (cost >= out.cost) return;
     out.cost = cost;
@@ -301,6 +306,24 @@ export class JamPlanner {
       out.crew.i[k] = this.crew.i[k]!;
       out.crew.plan[k]!.copy(this.crew.plan[k]!);
     }
+  }
+
+  /** What it costs to stand at point e of plan p: on tram rails only if there is hardly another way (or it does already). */
+  private rails(p: Plan, e: number): number {
+    const c = this.c;
+    return c.track(p.x[e]!, p.z[e]!, 1.6) && !c.track(p.x[0]!, p.z[0]!, 1.6) ? RAILS_COST : 0;
+  }
+
+  /** Vehicle y (or its trailer) stands in the way `way`, where it is now. */
+  private blocks(y: number, size: [number, number]): boolean {
+    const { w, V } = this.c;
+    const P = w.agents.pos;
+    const s = V.slot[y]!;
+    const o = s * 4;
+    const [hl, hw] = [halfLen(V, y), halfWid(V, y)];
+    if (inWay(this.way, size[0], size[1], P[o]!, P[o + 2]!, P[o + 3]!, hl, hw, CLEAR_M)) return true;
+    const t = w.agents.tow[s]! * 4;
+    return t >= 0 && inWay(this.way, size[0], size[1], P[t]!, P[t + 2]!, P[t + 3]!, 6.8, 1.28, CLEAR_M);
   }
 
   /** The trailer behind it is in the way still, at point e of the plan. */

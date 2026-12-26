@@ -30,12 +30,45 @@ export function overlap(
   );
 }
 
-/** How far two bodies may reach into each other already (m), tried in turn: never deeper than now. */
-const DEEP = [0, -0.1, -0.2, -0.35, -0.5, -0.8];
+/**
+ * How far apart two oriented rectangles are (m), along the axis that shows it best; negative: how deep they are in
+ * each other. (Past a corner a little less than the real distance.)
+ */
+export function apart(
+  ax: number,
+  az: number,
+  ah: number,
+  al: number,
+  aw: number,
+  bx: number,
+  bz: number,
+  bh: number,
+  bl: number,
+  bw: number,
+): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const ac = Math.cos(ah);
+  const as = Math.sin(ah);
+  const bc = Math.cos(bh);
+  const bs = Math.sin(bh);
+  const c = Math.abs(ac * bc + as * bs);
+  const s = Math.abs(ac * bs - as * bc);
+  return Math.max(
+    Math.abs(dx * ac + dz * as) - al - bl * c - bw * s,
+    Math.abs(dz * ac - dx * as) - aw - bl * s - bw * c,
+    Math.abs(dx * bc + dz * bs) - bl - al * c - aw * s,
+    Math.abs(dz * bc - dx * bs) - bw - al * s - aw * c,
+  );
+}
+
+/** Two bodies that touch come no deeper into each other than this in one step (m). */
+const CREEP_M = 1e-4;
 
 /**
- * A body at (x, z, h) comes into rectangle b by margin m; one that is that near already, seen from where it is
- * now (px, pz, ph), only if it goes nearer still.
+ * A body at (x, z, h) comes into rectangle b by margin m; one that is that near already, seen from where it is now
+ * (px, pz, ph), only if they would touch, or go deeper into each other than they are. (In steps of 10 to 30 cm, as it
+ * was, a car that touched another crept a step further each time, until it was right in it.)
  */
 export function deeper(
   x: number,
@@ -53,13 +86,14 @@ export function deeper(
   bl: number,
   bw: number,
 ): boolean {
-  if (!overlap(x, z, h, hl + m, hw + m, bx, bz, bh, bl, bw)) return false;
-  if (!overlap(px, pz, ph, hl + m, hw + m, bx, bz, bh, bl, bw)) return true;
-  for (const d of DEEP) {
-    if (d >= m || overlap(px, pz, ph, hl + d, hw + d, bx, bz, bh, bl, bw)) continue;
-    return overlap(x, z, h, hl + d - 0.02, hw + d - 0.02, bx, bz, bh, bl, bw);
-  }
-  return false;
+  const dx = bx - x;
+  const dz = bz - z;
+  const r = hl + hw + bl + bw + 2 * m;
+  if (dx * dx + dz * dz > r * r) return false;
+  const next = apart(x, z, h, hl, hw, bx, bz, bh, bl, bw);
+  if (next >= m) return false;
+  const now = apart(px, pz, ph, hl, hw, bx, bz, bh, bl, bw);
+  return now >= m || (next < 0 && next < now - CREEP_M);
 }
 
 /** The projections of both rectangles on axis (ux, uz) overlap. */

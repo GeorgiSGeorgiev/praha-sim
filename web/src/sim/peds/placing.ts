@@ -124,7 +124,7 @@ export class PedPlacing extends PedPopulate {
       if (d.net.edgeCls[e] !== WALK.crossing) this.offTrack(w, i, pt, dt);
       // people waiting to cross step back along their walkway instead (step())
       const crosses = d.net.edgeCls[e] === WALK.crossing;
-      if (!P.still[i] || P.blockT[i]! > ASK_S)
+      if (!P.still[i] || P.blockT[i]! > ASK_S || P.asideX[i] !== 0 || P.asideZ[i] !== 0)
         stepBack(w, P, i, pt, d.net.edgeCls[e] === WALK.sidewalk ? Math.sign(lat) : 0, !crosses);
       else stepBack(w, P, i, pt, 0, false);
       // in a vehicle's way for long (each waiting for the other, a stream of them over a crossing): they

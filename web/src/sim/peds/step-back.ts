@@ -15,6 +15,13 @@ const CLEAR_M = 0.7;
 /** Stepping speed (m/s) and the most a person steps back (m). */
 const STEP_MPS = 1.4;
 const MAX_ASIDE_M = 3;
+/**
+ * Who has stepped aside stays there until the vehicle is past, while their own place lies before it within this (m),
+ * for at most so many ticks after it last asked. (They used to come back as soon as they were out of its way, and were
+ * in it again: a car stood a minute before the people who waited for their green on a corner drawn into its lane.)
+ */
+const BEFORE_M = 7;
+const STAY_TICKS = 200;
 
 /**
  * Adds person i's step-back offset to its walkway point pt (x pt[0], z pt[2]), updating it: out of the
@@ -38,7 +45,7 @@ export function stepBack(
   let tx = 0;
   let tz = 0;
   const v = w.agents.nudgeBy[slot]!;
-  if (allowed && nudged && v >= 0) {
+  if (allowed && v >= 0 && (nudged || (w.tick - nudge < STAY_TICKS && before(w, v, pt[0]!, pt[2]!)))) {
     const x = pt[0]! + P.asideX[i]!;
     const z = pt[2]! + P.asideZ[i]!;
     const pos = w.agents.pos;
@@ -82,4 +89,17 @@ export function stepBack(
   }
   pt[0] = pt[0]! + P.asideX[i]!;
   pt[2] = pt[2]! + P.asideZ[i]!;
+}
+
+/** (x, z) lies in the way of vehicle v, right before it or beside it. */
+function before(w: SimWorld, v: number, x: number, z: number): boolean {
+  const A = w.agents;
+  if (!A.id[v]) return false;
+  const { length, width } = kindLook(A.kind[v]!);
+  const h = A.pos[v * 4 + 3]!;
+  const dx = x - A.pos[v * 4]!;
+  const dz = z - A.pos[v * 4 + 2]!;
+  const along = dx * Math.cos(h) + dz * Math.sin(h);
+  const across = dz * Math.cos(h) - dx * Math.sin(h);
+  return Math.abs(across) < width / 2 + CLEAR_M && along > -length / 2 - 0.5 && along < length / 2 + BEFORE_M;
 }

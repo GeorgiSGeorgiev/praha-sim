@@ -58,6 +58,32 @@ export class Plan {
     return this.n ? this.d[this.n - 1]! : 0;
   }
 
+  /** Point e of plan p comes next in this one. */
+  add(p: Plan, e: number): void {
+    const n = this.n;
+    if (n >= POINTS) return;
+    const [x, z] = [p.x[e]!, p.z[e]!];
+    const far = n ? Math.hypot(x - this.x[n - 1]!, z - this.z[n - 1]!) : 0;
+    this.d[n] = n ? this.d[n - 1]! + Math.max(far, 1e-3) : 0;
+    this.x[n] = x;
+    this.z[n] = z;
+    // (headings run on without a turn round between two points)
+    const h = p.h[e]!;
+    const was = n ? this.h[n - 1]! : h;
+    this.h[n] = was + Math.atan2(Math.sin(h - was), Math.cos(h - was));
+    this.link[n] = p.link[e]!;
+    this.s[n] = p.s[e]!;
+    this.lane[n] = p.lane[e]!;
+    this.lat[n] = p.lat[e]!;
+    this.latIn[n] = p.latIn[e]!;
+    this.prev[n] = p.prev[e]!;
+    this.ent[n] = p.ent[e]!;
+    this.tx[n] = p.tx[e]!;
+    this.tz[n] = p.tz[e]!;
+    this.th[n] = p.th[e]!;
+    this.n++;
+  }
+
   copy(p: Plan): void {
     this.n = p.n;
     this.trailer = p.trailer;

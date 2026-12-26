@@ -81,7 +81,8 @@ export function crowd(o: CrowdSpec): Crowd {
         s -= V.len[i]! + 2 + rng.next() * 6;
       }
       // a queue ends just past the junction
-      if (shut > 0 && rng.next() < 0.7) {
+      // (not where the street is one lane wide for both ways: it would stand among those who come)
+      if (shut > 0 && rng.next() < 0.7 && !(o.narrow && dx === 1)) {
         const i = t.add(t.link(dx, dz, true), 9 + rng.next() * 12, -1, KIND.car, lane);
         V.hold[i] = V.s[i]!;
         stops.push(i);

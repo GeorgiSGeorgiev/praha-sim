@@ -20,6 +20,8 @@ const TIME_S = 0.6;
 const EASY_B = 1.6;
 const HARD_B = 6;
 const LOOK_M = 4;
+/** Beside the car, this far behind its front (m), nobody is in its way any more. */
+const BONNET_M = 0.5;
 /** One that sets off is over the zebra as fast as this on average (m/s). */
 const START_V = 2.5;
 /** Somebody slower than this stands (m/s). */
@@ -84,6 +86,17 @@ export class ZebraPeople {
     return V.s[i]! + this.first(w, c, i, n, lane, -toEnd, v, reach);
   }
 
+  /**
+   * Somebody beside the car, further back than its bonnet, is not run over by it: those who go through the gap behind it
+   * would else wait for it to move, and it for them, for ever.
+   */
+  private behind(w: SimWorld, c: StepCtx, i: number, person: number): boolean {
+    const P = w.agents.pos;
+    const o = c.V.slot[i]! * 4;
+    const [dx, dz, h] = [P[person * 4]! - P[o]!, P[person * 4 + 2]! - P[o + 2]!, P[o + 3]!];
+    return dx * Math.cos(h) + dz * Math.sin(h) < KIND_LOOK[c.V.kind[i]!]!.length / 2 - BONNET_M;
+  }
+
   /** Metres vehicle i, with its front at s of link l, may still drive. */
   private first(
     w: SimWorld,
@@ -119,7 +132,7 @@ export class ZebraPeople {
           t0 = (-Math.sign(pv) * half - off) / pv;
           t1 = (Math.sign(pv) * half - off) / pv;
         }
-        if (t1 < Math.max(from, 0) || t0 > to) continue;
+        if (t1 < Math.max(from, 0) || t0 > to || this.behind(w, c, i, Z.slot[k]!)) continue;
         this.by = Z.slot[k]!;
         return d;
       }

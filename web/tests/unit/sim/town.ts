@@ -1,7 +1,6 @@
 // A small town of plain streets with one junction in view, for scenes with a handful of vehicles
 // (standoff.test.ts, jam-scenes.test.ts). Every step is checked: nobody is taken away, no body comes into another,
 // nobody slides or turns on the spot.
-import { expect } from 'vitest';
 import { grid } from './grid';
 import { NODE_SIGNAL } from '../../../src/sim/data/network';
 import { isPedKind, KIND, KIND_LOOK } from '../../../src/sim/kinds';
@@ -151,10 +150,10 @@ export function town(narrow = false, lanes = 1, lights = false) {
       return k / 10;
     },
     check() {
-      expect(bad).toBe('');
-      expect(deepest).toBeLessThan(0.11);
+      if (bad) throw new Error(bad);
+      if (deepest >= 0.11) throw new Error(`${deepest.toFixed(2)} m into another`);
       // nobody drives back and forth
-      for (const m of mine) expect(m.turns).toBeLessThanOrEqual(1);
+      for (const m of mine) if (m.turns > 1) throw new Error(`back and forth ${m.turns} times`);
     },
   };
 }

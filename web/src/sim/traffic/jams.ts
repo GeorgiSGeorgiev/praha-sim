@@ -15,6 +15,7 @@ import { BACK, GO, JamPlanner, OTHER, Way, type JamCtx } from './jam-plan';
 import { CLEAR_M, CREW, inWay } from './retreat';
 import type { Hitches } from './hitch';
 import { Rings } from './rings';
+import { Untangle } from './untangle';
 import type { StepCtx } from './stepper';
 import type { Trail } from './trail';
 import type { TurnPath } from './path';
@@ -32,11 +33,22 @@ const PASSED_M = 14;
 /** So many of a queue are let past at most, while the next stands within this of the street's end (m). */
 const QUEUE_MOST = 8;
 const QUEUE_NEAR_M = 25;
-/** What was given up lately costs this much more (m), for this long (s); the one that gave way does so again. */
+/**
+ * What was given up lately costs this much more each time (m), for this long after the last (s), so that the next try
+ * is another one; the one that gave way does so again.
+ */
 const FAILED_COST = 14;
 const MEMORY_S = 45;
+const FAILED_S = 120;
+/** The one let past has not used the room if it has come less far than this (m). */
+const USED_M = 2;
+/** ... and it does not wait for one that has not set off after this long (s). */
+const SET_OFF_S = 8;
+const SET_OFF_M = 0.4;
 /** A junction further off than this (m) stays open while a jam in the street is cleared. */
 const SHUT_M = 25;
+/** Kinds of ways out, counted from 1 (jam-plan.ts). */
+const HOWS = 5;
 const AGAIN_COST = 6;
 
 interface Jam {
@@ -64,6 +76,8 @@ interface Jam {
 export class Jams {
   readonly rings = new Rings();
   readonly acts: Acts;
+  /** Rings no single move opens. */
+  readonly untangle: Untangle;
   private readonly planner: JamPlanner;
   private readonly jams: Jam[] = [];
   private readonly found = new Way();
@@ -71,10 +85,11 @@ export class Jams {
   private readonly way = new Plan();
   /** Per node: the tick a jam at it was last being cleared. */
   private readonly shutT: Int32Array;
-  /** Per vehicle: when it may be looked at again; what it did last, whether in vain, and when. */
+  /** Per vehicle: when it may be looked at again; what it did last, and when; what it tried in vain, how often. */
   private readonly again: Float32Array;
   private readonly did: Uint8Array;
-  private readonly vain: Uint8Array;
+  private readonly fails: Uint8Array;
+  private readonly failT: Float32Array;
   private readonly didT: Float32Array;
   private t = 0;
   /** Vehicles being moved, for `able`. */
@@ -98,7 +113,8 @@ export class Jams {
     this.shutT = new Int32Array(c.net.nodeX.length).fill(-1000);
     this.again = new Float32Array(V.cap);
     this.did = new Uint8Array(V.cap);
-    this.vain = new Uint8Array(V.cap);
+    this.fails = new Uint8Array(V.cap * HOWS);
+    this.failT = new Float32Array(V.cap).fill(-Infinity);
     this.didT = new Float32Array(V.cap).fill(-Infinity);
     this.turnOff = other;
     const rings = this.rings;
@@ -122,6 +138,7 @@ export class Jams {
       B: new Bodies(),
     };
     this.planner = new JamPlanner(this.ctx);
+    this.untangle = new Untangle(V, this.ctx, this.planner, this.acts, (i) => this.nodeOf(i));
   }
 
   private readonly turnOff: (i: number, take: boolean) => boolean;
@@ -145,20 +162,21 @@ export class Jams {
   }
 
   private extra(i: number, how: number): number {
-    if (this.t - this.didT[i]! > MEMORY_S || !this.did[i]) return 0;
-    if (this.vain[i]) return this.did[i] === how ? FAILED_COST : 0;
-    return this.did[i] === how ? -AGAIN_COST : 0;
+    const f = this.t - this.failT[i]! < FAILED_S ? this.fails[i * HOWS + how]! : 0;
+    if (f) return FAILED_COST * f;
+    return this.did[i] === how && this.t - this.didT[i]! < MEMORY_S ? -AGAIN_COST : 0;
   }
 
   /** A jam at node `node` is being cleared: nobody else drives in (vehicle i, unless it is let past). */
   shut(node: number, i: number, tick: number): boolean {
     if (tick - this.shutT[node]! > 1) return false;
     for (const j of this.jams) if (j.x === i) return false;
-    return true;
+    return !this.untangle.has(i);
   }
 
   /** What vehicle i is doing on its plan (GO, ASIDE, BACK), 0 none. */
   how(i: number): number {
+    if (this.untangle.has(i)) return BACK;
     for (const j of this.jams) {
       if (j.x === i) return GO;
       for (let q = 0; q < j.n; q++) if (j.crew[q] === i) return j.how;
@@ -168,7 +186,9 @@ export class Jams {
 
   forget(i: number): void {
     this.acts.forget(i);
+    this.untangle.forget(i);
     this.did[i] = 0;
+    this.failT[i] = -Infinity;
     this.again[i] = 0;
   }
 
@@ -182,6 +202,9 @@ export class Jams {
       if (j.node1 >= 0) this.shutT[j.node1] = w.tick;
       if (this.step(w, j)) this.jams.splice(k, 1);
     }
+    this.untangle.tick(w, dt, t, (n) => {
+      this.shutT[n] = w.tick;
+    });
     if (w.tick % EVERY !== 0) return;
     const V = this.c.V;
     const R = this.rings;
@@ -196,6 +219,7 @@ export class Jams {
       if (!ok) {
         this.n.noWay++;
         this.again[i] = t + AGAIN_S;
+        this.untangle.begin(w, R.ring, R.n, R.bySlot);
       }
       return; // (one a tick)
     }
@@ -231,11 +255,7 @@ export class Jams {
     const L = this.c.L;
     const l = V.link[y]!;
     const s = Math.max(slot, 0) * 4;
-    // the junction it stands in or before
-    // (-1: out in the street, no junction is concerned)
-    const rear = V.s[y]! - V.len[y]!;
-    const on = L.length[l]! - V.s[y]!;
-    const node = Math.min(rear, on) > SHUT_M ? -1 : rear < on && V.prev[y]! >= 0 ? L.from[l]! : L.to[l]!;
+    const node = this.nodeOf(y);
     const x = slot >= 0 ? this.rings.bySlot[slot]! : -1;
     const lx = x >= 0 ? V.link[x]! : l;
     this.jams.push({
@@ -259,9 +279,25 @@ export class Jams {
     return true;
   }
 
+  /** The junction vehicle y stands in or before (-1: out in the street, no junction is concerned). */
+  private nodeOf(y: number): number {
+    const { V, L } = this.c;
+    const l = V.link[y]!;
+    const rear = V.s[y]! - V.len[y]!;
+    const on = L.length[l]! - V.s[y]!;
+    return Math.min(rear, on) > SHUT_M ? -1 : rear < on && V.prev[y]! >= 0 ? L.from[l]! : L.to[l]!;
+  }
+
   private note(i: number, how: number, vain: boolean): void {
+    if (vain) {
+      if (this.t - this.failT[i]! > FAILED_S) this.fails.fill(0, i * HOWS, (i + 1) * HOWS);
+      this.fails[i * HOWS + how] = Math.min(20, this.fails[i * HOWS + how]! + 1);
+      this.failT[i] = this.t;
+      this.did[i] = 0;
+      this.n.vain++;
+      return;
+    }
     this.did[i] = how;
-    this.vain[i] = vain ? 1 : 0;
     this.didT[i] = this.t;
   }
 
@@ -284,7 +320,6 @@ export class Jams {
         // (those before it in the line wait for it to go first)
         if (A.stood(i) > BLOCKED_S * (j.n - q)) {
           this.note(j.y, j.how, true);
-          this.n.vain++;
           return this.end(w, j);
         }
       }
@@ -302,11 +337,17 @@ export class Jams {
     const moved = Math.hypot(P[j.slot * 4]! - j.ax, P[j.slot * 4 + 2]! - j.az);
     if (j.x >= 0) {
       if (V.man[j.x] ? A.done(j.x) || A.stood(j.x) > BLOCKED_S : moved > PASSED_M)
-        return !this.nextUp(w, j) && this.end(w, j);
-      return j.t > PASS_S && this.end(w, j);
+        return !this.nextUp(w, j) && this.over(w, j, moved);
+      return (j.t > PASS_S || (j.t > SET_OFF_S && moved < SET_OFF_M)) && this.over(w, j, moved);
     }
-    if (j.t > PASS_TRAM_S) return this.end(w, j);
+    if (j.t > PASS_TRAM_S) return this.over(w, j, moved);
     return j.t > 2 && w.tick % EVERY === 0 && this.tramPast(w, j) && this.end(w, j);
+  }
+
+  /** The one let past has gone, or had its time: whether it was of any use. */
+  private over(w: SimWorld, j: Jam, moved: number): true {
+    if (j.count === 1 && moved < USED_M) this.note(j.y, j.how, true);
+    return this.end(w, j);
   }
 
   /** The way is clear: the car let past takes it (a tram goes on by itself). */

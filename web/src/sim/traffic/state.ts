@@ -23,6 +23,7 @@ import { FloodedRoads } from './flooded';
 import { BarrierGates } from './gates';
 import { type PlaceCtx } from './place';
 import { Stepper, type StepCtx } from './stepper';
+import type { Stuck } from './stuck';
 import type { Jams } from './jams';
 import { Trail } from './trail';
 import { arrowMarks } from './arrow-marks';
@@ -138,6 +139,8 @@ export abstract class TrafficState {
   /** remove() bound once (no closure per tick). */
   protected w: SimWorld | null = null;
   /** Drivers stuck before a junction take another exit (other-way.ts); seconds inside a tram, per vehicle. */
+  /** Who stands without a good reason (stuck.ts). */
+  protected stuck: Stuck | null = null;
   protected otherWay: OtherWay | null = null;
   /** Vehicles in each other's way get out of it (jams.ts), along where they came from (trail.ts). */
   jams: Jams | null = null;
@@ -306,6 +309,12 @@ export abstract class TrafficState {
       jamKerb: this.jams?.n.kerb ?? 0,
       jamVain: this.jams?.n.vain ?? 0,
       jamNoWay: this.jams?.n.noWay ?? 0,
+      jamsKnots: this.jams?.untangle.n.knots ?? 0,
+      jamsUntangled: this.jams?.untangle.n.out ?? 0,
+      fairTurns: this.sctx?.row.turns.given ?? 0,
+      stuck: this.stuck?.n.now ?? 0,
+      stuckLongest: this.stuck?.n.longest ?? 0,
+      stuckRemoved: this.stuck?.n.removed ?? 0,
       msJam: this.jams?.msPlan ?? 0,
       ...(this.window?.stats() ?? {}),
       ...(this.parking?.stats() ?? {}),

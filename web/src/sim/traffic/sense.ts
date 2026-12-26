@@ -55,6 +55,7 @@ const CAR_RANGE_M = 3;
 /** A tram's "you are in my way" (AgentPool.nudge) holds this many ticks. */
 const NUDGE_TICKS = 20;
 /** Any car body (also one crossing) this close ahead stops a vehicle (m), however long it waits. */
+const CLOSE_M = 6;
 const CAR_BUBBLE_M = 2.5;
 /** A nudged car still stops short of a tram or bus body in front of it, seen this far beyond its braking distance (m). */
 const NUDGED_STOP_M = 1.2;
@@ -140,6 +141,7 @@ export function senseAhead(
       if (V.wait[i]! > PRESS_AFTER_S) {
         w.agents.press[slot] = w.tick;
         w.agents.pressGen[slot] = 1;
+        askMore(w, slot, f, fx, fz, h, range, lvl);
       }
     }
     let why = person ? WHY_PERSON : WHY_AHEAD;
@@ -224,6 +226,8 @@ export function senseAhead(
       Math.cos(pos[oslot * 4 + 3]! - h) > 0.5
     )
       obs = Math.max(0, obs - LONG_GAP_M);
+    // (in the street too the last step is checked where something is near, place.ts)
+    if (!bend && obs < CLOSE_M) V.close[i] = 1;
     V.obsWhy[i] = why;
     V.obsSlot[i] = oslot;
     V.blk[i] = blk;
@@ -231,6 +235,28 @@ export function senseAhead(
     V.obsV[i] = obsV;
     V.obsS[i] = V.s[i]!;
   }
+}
+
+/** The next two people behind person `f` in the way of agent `slot` are asked for room with that one. */
+function askMore(
+  w: SimWorld,
+  slot: number,
+  f: number,
+  fx: number,
+  fz: number,
+  h: number,
+  range: number,
+  lvl: number,
+): void {
+  const O = w.obstacles;
+  let g = -1;
+  for (let k = 0; k < 2; k++) {
+    if (O.ahead(fx, fz, h, Math.min(range, 6), 0.9, 4, -2, slot, f, g, lvl) === Infinity) break;
+    g = O.found;
+    w.agents.nudge[g] = w.tick;
+    w.agents.nudgeBy[g] = slot;
+  }
+  O.found = f;
 }
 
 /**

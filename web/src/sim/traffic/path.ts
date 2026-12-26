@@ -238,7 +238,8 @@ export function steerHeading(cur: number, tangent: number, shift: number, adv: n
   let dh = (tangent + steer - cur) % (2 * Math.PI);
   if (dh > Math.PI) dh -= 2 * Math.PI;
   else if (dh < -Math.PI) dh += 2 * Math.PI;
-  const max = Math.abs(adv) / MIN_TURN_R + 0.004;
+  // (and not on the spot: standing, it turned by a quarter of a degree a tick until its corner was in the next car)
+  const max = Math.abs(adv) / MIN_TURN_R + Math.min(0.004, Math.abs(adv) / 5);
   dh *= ease;
   return cur + Math.max(-max, Math.min(max, dh));
 }

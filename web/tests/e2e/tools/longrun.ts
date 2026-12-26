@@ -77,6 +77,31 @@ function chain(core: SimCore, tr: any, tick: number): void {
   }
   console.error(`t${tick / 10} ${row.join(' <- ')}`);
 }
+/** SPOT=x,z,r,from,to[,every]: everything within r m of a place from second `from` to `to`, to the error output. */
+const SPOT = (process.env.SPOT ?? '').split(',').map(Number);
+function spot(core: SimCore, tr: any, tick: number): void {
+  const [x, z, r, from, to, every = 5] = SPOT as [number, number, number, number, number, number?];
+  if (tick < from * 10 || tick > to * 10 || tick % every) return;
+  const A: any = core.world!.agents;
+  const V = tr.veh;
+  const T = (core as any).systems.find((s: any) => s.name === 'transit');
+  const of = new Map<number, number>();
+  for (let i = 0; i < V.n; i++) if (V.alive[i]) of.set(V.slot[i], i);
+  for (let s = 0; s < A.count; s++) {
+    if (!A.id[s] || Math.hypot(A.pos[s * 4] - x, A.pos[s * 4 + 2] - z) > r) continue;
+    const i = of.get(s);
+    const k = i === undefined ? T.sectionKey(s) : -1;
+    const own =
+      i !== undefined
+        ? `l${V.link[i]} s${V.s[i].toFixed(1)}/${tr.links.length[V.link[i]].toFixed(0)} n${V.next[i]} why${V.why[i]}>${V.whySlot[i] >= 0 ? A.id[V.whySlot[i]] : '-'} obs${V.obs[i].toFixed(1)} man${V.man[i]} st${V.stopT[i].toFixed(0)} close${V.close[i]} park${V.park[i]}`
+        : k >= 0
+          ? `transit${k} hold${T.holdWhy[k]} by${T.heldBy[k] >= 0 ? A.id[T.heldBy[k]] : T.heldBy[k]} for${T.heldT[k]} lag${T.lag[k].toFixed(0)}`
+          : `flags${A.flags[s]}`;
+    console.error(
+      `t${tick / 10} #${A.id[s]} k${A.kind[s]} (${A.pos[s * 4].toFixed(2)},${A.pos[s * 4 + 2].toFixed(2)},${(A.pos[s * 4 + 3] * 57.3).toFixed(0)}) v${A.vel[s].toFixed(1)} ${own}`,
+    );
+  }
+}
 /** The longest any tram or bus was held in one go (ticks), and where. */
 let longHeld: { t: number; at: string } = { t: 0, at: '' };
 function held(core: SimCore): void {
@@ -148,6 +173,7 @@ for (let pi = part; pi < all.length; pi += parts) {
     }
     watch?.tick();
     rings?.tick();
+    if (process.env.SPOT) spot(core, tr, tick);
     if (WHO && tick % 5 === 0) follow(core, tr, tick);
     if (CHAIN && tick % env('EVERY', 40) === 0) chain(core, tr, tick);
     if (tick % 10 === 0) held(core);
@@ -165,6 +191,8 @@ for (let pi = part; pi < all.length; pi += parts) {
       seed: env('SEED', 1),
       tickMs: +(ms / (TICKS - WARM)).toFixed(2),
       veh: st.vehicles,
+      jams: [st.jams, st.jamsKnots, st.jamsUntangled, st.fairTurns],
+      stuckNow: [st.stuck, st.stuckLongest, st.stuckRemoved],
       ...watch!.report(env('ROWS', 6)),
       roundabouts: rings!.report(),
       ringStood: rings!.inside,

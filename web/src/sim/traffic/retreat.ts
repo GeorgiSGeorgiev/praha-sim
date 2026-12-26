@@ -19,6 +19,8 @@ const REAR_M = 0.25;
 /** At most this many vehicles back up for one jam. */
 export const CREW = 8;
 const TRAILER = KIND_LOOK[KIND.trailer]!;
+export const TRAILER_HALF = TRAILER.length / 2;
+export const TRAILER_HALF_W = TRAILER.width / 2;
 /** Past its trail it is taken straight back along its lane, in steps of this (m). */
 const SYNTH_M = 1;
 /** ... swinging back into it over this many metres per metre beside it. */

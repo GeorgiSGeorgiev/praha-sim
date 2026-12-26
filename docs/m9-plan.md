@@ -240,13 +240,13 @@ zebra counted as one that comes.
   51 (on zebras 55 to 7, seed 1), people standing in each other 1759 to 1163 s. _Not solved:_ the rest of these, mostly bicycles in a tight group (up to 0.7 m), and 0.2 s contacts on footways and
   squares that cars use too.
 
-### - [ ] Step 7: Detect deadlocks
+### - [x] Step 7: Detect deadlocks
 
 - Track who is waiting for whom, for any number of vehicles, including trams and pedestrians. A closed circle of waiting is a deadlock.
 - As a backup, treat any vehicle that is stopped for too long without a valid reason as stuck. A red light, a tram stop, or a queue that will
   move is valid. A queue whose front is deadlocked is not.
 
-### - [ ] Step 8: Resolve deadlocks
+### - [x] Step 8: Resolve deadlocks
 
 - (from step 4b) No plan may end with a vehicle standing on rails: `roundabouts.test.ts`, the small ring with trams.
 - Handle the whole blocked group together, not each vehicle or pair separately. Hold new traffic outside the junction while this happens.
@@ -255,6 +255,23 @@ zebra counted as one that comes.
 - If a plan fails or makes no progress, try another vehicle or path. Never repeat the same failed move, and never give up and wait forever.
 - If nothing works, allow smaller safety gaps at walking speed, and ask vehicles further back in the queue to make room. Still no contact.
 - Last resort: a vehicle still stuck after 3 simulated minutes may be removed, but only off-camera and never a tram. Log each removal as a failure.
+
+**Done** (steps 7 and 8 together). What was wrong: only pairs and simple rings were opened, one way each; what failed was tried again the same way; a queue whose front was locked counted as an
+ordinary queue.
+
+- _Detect:_ `rings.ts` follows who waits for whom (vehicles, trams, people); a closed circle is a deadlock. `stuck.ts` is the backup: whoever stands long, and whose chain ends in nothing that will move
+  (a red light, a stop, a queue that moves), counts as stuck, in seconds.
+- _Resolve:_ `jams.ts` tries the one move that opens a ring; what fails costs more next time. Where no single move does, `knot.ts` looks at the whole group (up to 7 vehicles, forwards, backwards, a
+  little to either side) for the cheapest order in which one after the other gets out, and `untangle.ts` drives it while the junction is shut for others. Each further try uses other lines and less
+  room, never contact. `fair-turn.ts`: who has stood 30 s at its line is next.
+- _Rails:_ to end a plan on tram rails costs so much that it happens only if nothing else works.
+- _Last resort:_ after 180 s without a reason, out of view, one at a time, never a tram; counted as a failure (`stuckRemoved`).
+- _Older layers:_ `escape.ts` and `patient.ts` only handle closures and units at work, `other-way.ts` is one of the ways out that `jams.ts` uses. No two of them move the same vehicle, so all stay.
+- _Also fixed:_ standing cars drifted sideways into trams (4 cm/s); vehicles turned on the spot; people waiting on a corner that the map draws into the lane came back in front of the car they had just
+  made way for (scene B with lights: 54 s, now under 30 s).
+- _Tests:_ `jam-parts.test.ts`, `crowd-seeds.test.ts` (26 crowded junctions that were once locked), all of `jam-scenes.test.ts`. `tests/e2e/tools/crowdfuzz.ts` makes any number of them.
+- _Numbers:_ crowded junctions, 1600 runs, 38 simulated hours: all clear, none taken away, 1142 rings, the longest wait 180 s (before: 100 of 3200 stayed locked for good). City at twice the usual
+  traffic, 24 runs of 200 to 260 s: 0 removed, 0 contacts between moving cars but one of 0.16 m, the longest stand without a good reason 169 s (it resolved by itself), the longest wait at green 22 s. Rest: `m9-todo.md`.
 
 ### - [ ] Step 9: Leaving the pavement
 

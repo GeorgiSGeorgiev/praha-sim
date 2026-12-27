@@ -3,6 +3,7 @@
 // warmth 0 dresses for winter, 1 for summer.
 //   node tests/e2e/tools/peopleview.mjs OUTDIR '[["name",["olwen","darkcoat"],heading,pitch,dist,shift,warmth],…]'
 // Who: looks of render/street/film/dress.ts, one row each in ten poses; ["pride:50"] people of a gathering; ["ped"].
+// ["ped","far"] or ["pride:50","far"]: the plainer model of those farther off (agents/people-batch.ts).
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

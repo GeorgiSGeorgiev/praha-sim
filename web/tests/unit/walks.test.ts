@@ -37,11 +37,13 @@ describe('walking people', () => {
     const V = new Visitors(new THREE.Scene());
     const f = market();
     const eye = new THREE.Vector3(0, 30, 40);
-    const pose = V.batch.mesh.geometry.getAttribute('aPose') as THREE.InstancedBufferAttribute;
+    // (all in the near batch, so its rows are the people in order)
+    const near = new THREE.Vector3();
+    const pose = V.batch.near.mesh.geometry.getAttribute('aPose') as THREE.InstancedBufferAttribute;
     let last: { at: Map<number, [number, number, number, number]> } | null = null;
     let [walked, slid, moving, still] = [0, 0, 0, 0];
     for (let t = 0; t < 900; t++) {
-      V.begin(0.05);
+      V.begin(0.05, near);
       V.put(f, 3, 0.05, 0.05, 1, 1, false, eye, () => 0);
       const F = [...V.all()][0]!;
       const at = new Map<number, [number, number, number, number]>();

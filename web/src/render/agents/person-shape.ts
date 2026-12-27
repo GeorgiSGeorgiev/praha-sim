@@ -66,6 +66,58 @@ export function personShape(
   return b.build(length, H, width);
 }
 
+/**
+ * The same person for those farther off (people-batch.ts): same outline, colours, joints and things
+ * carried, fewer sides, a third of the faces.
+ */
+export function plainPersonShape(length: number, width: number, robes = false): THREE.BufferGeometry {
+  const b = new GeoBuilder();
+  for (const [s, leg, arm] of [
+    [-1, 1, 3],
+    [1, 2, 4],
+  ] as const) {
+    b.set(0.6, null, 0, leg);
+    b.loft([[0.84, 0.095, 0.085], [0.46, 0.068, 0.062], [0.07, 0.057, 0.052]], 4, s * 0.1); // prettier-ignore
+    b.set(1, SHOE, 0, leg);
+    b.prism([[-0.075, 0], [0.175, 0], [0.05, 0.1], [-0.07, 0.1]], s * 0.1 - 0.05, s * 0.1 + 0.05); // prettier-ignore
+    b.set(0.92, null, 0, arm);
+    b.loft(
+      [
+        [1.425, 0.05, 0.042],
+        [1.1, 0.055, 0.048],
+        [0.83, 0.04, 0.038],
+      ],
+      3,
+      s * 0.225,
+    );
+    b.set(SKIN_SHADE, SKIN, 0, arm);
+    b.loft([[0.84, 0.03, 0.026], [0.735, 0.034, 0.026]], 3, s * 0.225); // prettier-ignore
+  }
+  b.set(0.6, null, 0, 0);
+  b.loft([[0.77, 0.1, 0.165], [0.96, 0.102, 0.158]], 6); // prettier-ignore
+  b.set(1, null, 0, 0);
+  b.loft([[0.93, 0.108, 0.168], [1.07, 0.1, 0.155], [1.3, 0.116, 0.195], [1.465, 0.05, 0.08]], 6); // prettier-ignore
+  b.set(SKIN_SHADE, SKIN, 0, 5);
+  b.lathe(0.01, 0, 0.095, 0.085, [[0.5, 1.42], [1, 1.55], [0.6, 1.69]], 5); // prettier-ignore
+  b.set(HAIR_SHADE, HAIR, 0, 5);
+  b.lathe(-0.012, 0, 0.1, 0.093, [[0.99, 1.6], [0.55, 1.725]], 5); // prettier-ignore
+  b.set(HAIR_SHADE, HAIR, LONG_HAIR, 5);
+  b.loft([[1.68, 0.08, 0.082, -0.012], [1.38, 0.122, 0.125, -0.03]], 3, 0, 68, 292, HAIR_SHADE); // prettier-ignore
+  b.groupAt = clothGroup;
+  b.set(0.96, null, SKIRT | DRESS, 0);
+  b.loft([[1.04, 0.106, 0.152], [0.86, 0.142, 0.196], [0.52, 0.2, 0.245]], 6); // prettier-ignore
+  b.groupAt = null;
+  b.set(1, null, COAT, 0);
+  b.loft([[1.47, 0.066, 0.11], [1.37, 0.12, 0.21], [1.05, 0.124, 0.18]], 5, 0, 24, 336); // prettier-ignore
+  b.groupAt = clothGroup;
+  b.loft([[1.05, 0.124, 0.18], [0.85, 0.152, 0.21], [0.36, 0.192, 0.244]], 5, 0, 22, 338, 0.7); // prettier-ignore
+  b.groupAt = null;
+  if (robes) gown(b, GOWN);
+  carried(b, true);
+  b.optional = 0;
+  return b.build(length, 1.72, width);
+}
+
 /** The group of cloth over both legs: how far it belongs to the right one. From the hips up it is the body's. */
 export const clothGroup = (_x: number, y: number, z: number): number =>
   y > 0.86 ? 0 : 1 + Math.min(1, Math.max(0, 0.5 + z / 0.2));
@@ -198,8 +250,8 @@ function dressed(b: GeoBuilder, crew: 'fire' | 'works'): void {
   b.optional = 0;
 }
 
-/** Things worn or carried, each shown by its accessory bit. */
-function carried(b: GeoBuilder): void {
+/** Things worn or carried, each shown by its accessory bit. `plain`: without what is a pixel wide from afar. */
+function carried(b: GeoBuilder, plain = false): void {
   b.set(1, fixed(0x2f5d7c), ACC_BACKPACK, 0);
   b.box(-0.26, -0.11, 0.98, 1.38, -0.15, 0.15);
   b.set(1, fixed(0x1f9e8f), ACC_BOX, 0);
@@ -215,8 +267,10 @@ function carried(b: GeoBuilder): void {
   b.box(-0.07, 0.09, 0.46, 0.74, 0.19, 0.26);
   b.set(1, LEATHER, ACC_BRIEFCASE, 4);
   b.box(-0.17, 0.17, 0.46, 0.73, 0.195, 0.255);
-  b.set(1, fixed(0x111111), ACC_CAMERA, 0);
-  b.box(0.11, 0.18, 1.12, 1.22, -0.07, 0.07);
+  if (!plain) {
+    b.set(1, fixed(0x111111), ACC_CAMERA, 0);
+    b.box(0.11, 0.18, 1.12, 1.22, -0.07, 0.07);
+  }
   b.set(1, fixed(0xe7dcc0), ACC_HAT, 5); // sun hat
   b.lathe(
     0,
@@ -244,7 +298,7 @@ function carried(b: GeoBuilder): void {
     ],
     5,
   );
-  b.box(0.08, 0.17, 1.64, 1.66, -0.08, 0.08); // visor
+  if (!plain) b.box(0.08, 0.17, 1.64, 1.66, -0.08, 0.08); // visor
   b.set(1, fixed(0x2a2d33), ACC_HELMET, 5);
   b.lathe(
     0,

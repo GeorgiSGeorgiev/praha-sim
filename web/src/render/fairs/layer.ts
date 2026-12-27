@@ -162,7 +162,7 @@ export class FairsLayer {
   private live(dt: number, pace: number): void {
     const V = this.people;
     if (!V) return;
-    V.begin(pace);
+    V.begin(pace, this.eye);
     const warm = this.month >= 5 && this.month <= 9;
     for (let k = 0; k < this.stands.length; k++) {
       const s = this.stands[k]!;

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { dogShape, pramShape } from '../../src/render/agents/companions';
 import { KIND, kindLook } from '../../src/sim/kinds';
 import { BODIES, carBody, softTopShape } from '../../src/render/agents/car-bodies';
-import { personShape } from '../../src/render/agents/person-shape';
+import { personShape, plainPersonShape } from '../../src/render/agents/person-shape';
 import {
   busShape,
   ferryShape,
@@ -31,6 +31,7 @@ import {
 const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, number][] = [
   // (with knees, elbows, skirts and coats; as batch.ts draws it: every corner of a panel once)
   ['person', () => mergeVertices(personShape(0.5, 0.5)), 1950],
+  ['person farther off', () => mergeVertices(plainPersonShape(0.5, 0.5)), 1050],
   ['person who dresses up', () => mergeVertices(personShape(0.5, 0.5, false, null, true)), 2150],
   ['guitar', () => personShape(0.5, 0.5, true), 600],
   ['dog', () => dogShape(), 600],

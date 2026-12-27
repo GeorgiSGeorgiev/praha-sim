@@ -10,7 +10,7 @@ import { POSE_DOG, POSE_THING } from '../agents/person-pose';
 import { addRig, beginRigs, POSE_RIG } from '../agents/rig-table';
 import type { Rig } from '../../core/acting/rig';
 import { palette } from '../agents/ped-look';
-import { personShape } from '../agents/person-shape';
+import { PeopleBatch } from '../agents/people-batch';
 import { bodyOf, clothesOf, LONG_HAIR, TIED_HAIR } from '../agents/wardrobe';
 import { OPT_CARGO, OPT_POLICE, policeParts, rigidShape } from '../agents/service-shapes';
 import { busShape, vanShape } from '../agents/vehicle-shapes';
@@ -60,7 +60,7 @@ const POSE_AIM = 12;
 const UNIT: KindLook = { length: 1, width: 1, height: 1, lift: 0, color: 0, sprite: 1 };
 
 export class Kit {
-  readonly people: ModelBatch;
+  readonly people: PeopleBatch;
   private readonly batches = new Map<string, ModelBatch>();
   private readonly ped = kindLook(KIND.ped);
   private readonly body: KindLook = { ...UNIT };
@@ -68,15 +68,8 @@ export class Kit {
   readonly time = { value: 0 };
 
   constructor(private readonly scene: THREE.Scene) {
-    this.people = new ModelBatch(
-      PEOPLE,
-      'street-people',
-      personShape(this.ped.length, this.ped.width, false, null, true),
-      {
-        poses: true,
-      },
-    );
-    scene.add(this.people.mesh);
+    this.people = new PeopleBatch(PEOPLE, 'street-people', this.ped, true);
+    scene.add(...this.people.meshes);
   }
 
   private batch(name: string): ModelBatch {
@@ -100,8 +93,9 @@ export class Kit {
     return b;
   }
 
-  begin(): void {
-    this.people.n = 0;
+  begin(eye: THREE.Vector3): void {
+    this.people.clear();
+    this.people.eye.copy(eye);
     beginRigs();
     for (const b of this.batches.values()) b.n = 0;
   }
@@ -285,11 +279,12 @@ export class Kit {
     if (b.n >= b.capacity) return;
     // (a suit of armour is not narrowed as a body is)
     b.push(this.body, x, y, z, h, COLORS, color, 0, hi, bits | LIGHTS_DAY);
-    b.samePose(this.people);
+    b.samePose(this.people.last);
   }
 
   dispose(): void {
-    for (const b of [this.people, ...this.batches.values()]) {
+    this.people.dispose();
+    for (const b of this.batches.values()) {
       b.mesh.removeFromParent();
       b.dispose();
     }

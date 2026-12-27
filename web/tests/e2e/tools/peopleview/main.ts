@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { ACT, type Spot } from '../../../../src/core/film-take';
 import { KIND, kindLook } from '../../../../src/sim/kinds';
-import { ModelBatch } from '../../../../src/render/agents/batch';
 import { pedLook } from '../../../../src/render/agents/ped-look';
+import { PeopleBatch } from '../../../../src/render/agents/people-batch';
 import { personShape } from '../../../../src/render/agents/person-shape';
 import { drawActor } from '../../../../src/render/street/film/acts';
 import { filmDress } from '../../../../src/render/street/film/dress';
@@ -44,12 +44,14 @@ const POSES: [number, number, number][] = [
   scene.background = new THREE.Color('#a9c4dc');
   const kit = new Kit(scene);
   kit.time.value = 1;
-  kit.begin();
+  const from = new THREE.Vector3(who[1] === 'far' ? 1000 : 0, 0, 0);
+  kit.begin(from);
   const S = { kit } as Stage;
-  let made: ModelBatch | null = null;
+  let made: PeopleBatch | null = null;
   if (who[0] === 'ped') {
     const l = kindLook(KIND.ped);
-    const b = (made = new ModelBatch(400, 'peds', personShape(l.length, l.width), { poses: true }));
+    const b = (made = new PeopleBatch(400, 'peds', l));
+    b.eye.copy(from);
     const P = pedLook();
     const kinds = [0, 1, 2, 7, 8];
     for (let i = 0; i < 50; i++) {
@@ -59,7 +61,7 @@ const POSES: [number, number, number][] = [
       b.setPose(i % 3 ? 0 : 1, id, 3, P.trousers(a), P.trousersIndex(a, id), 0);
     }
     b.commit();
-    scene.add(b.mesh);
+    scene.add(...b.meshes);
   } else if (who[0]!.includes(':')) {
     const [theme, n] = who[0]!.split(':');
     for (let i = 0; i < Number(n); i++) {
@@ -74,7 +76,7 @@ const POSES: [number, number, number][] = [
       }),
     );
   kit.commit();
-  const at = new THREE.Vector3(who.length > 1 ? -0.85 * (who.length - 1) : 0, 0.9, shift);
+  const at = new THREE.Vector3(who.length > 1 && who[1] !== 'far' ? -0.85 * (who.length - 1) : 0, 0.9, shift);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#8b8d86' }),

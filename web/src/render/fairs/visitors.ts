@@ -3,8 +3,7 @@
 import type * as THREE from 'three';
 import type { Fair } from '../../core/fairs';
 import { KIND, kindLook } from '../../sim/kinds';
-import { ModelBatch } from '../agents/batch';
-import { personShape } from '../agents/person-shape';
+import { PeopleBatch } from '../agents/people-batch';
 import { personOf } from '../agents/wardrobe';
 import { JACKETS, LEGS, SHIRTS } from '../fx/crowd-props';
 import { PEOPLE_M } from '../fx/crowd-util';
@@ -29,19 +28,18 @@ export interface FolkNow {
 }
 
 export class Visitors {
-  readonly batch: ModelBatch;
+  readonly batch: PeopleBatch;
   private readonly look = kindLook(KIND.ped);
   private readonly folks = new Map<Fair, { F: Folk; gait: Gait }>();
 
   constructor(scene: THREE.Scene) {
-    this.batch = new ModelBatch(CAP, 'fair-people', personShape(this.look.length, this.look.width), {
-      poses: true,
-    });
-    scene.add(this.batch.mesh);
+    this.batch = new PeopleBatch(CAP, 'fair-people', this.look);
+    scene.add(...this.batch.meshes);
   }
 
-  begin(pace: number): void {
-    this.batch.n = 0;
+  begin(pace: number, eye: THREE.Vector3): void {
+    this.batch.clear();
+    this.batch.eye.copy(eye);
     this.batch.uTime.value = (this.batch.uTime.value + pace) % 3600;
   }
 
@@ -169,7 +167,6 @@ export class Visitors {
   }
 
   dispose(): void {
-    this.batch.mesh.removeFromParent();
     this.batch.dispose();
   }
 }

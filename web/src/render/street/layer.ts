@@ -115,7 +115,7 @@ export class StreetLayer {
     if (!moving && this.laidT < AGAIN_S && S.eye.distanceToSquared(this.laid) < MOVED_M ** 2) return;
     this.laid.copy(S.eye);
     this.laidT = 0;
-    this.kit!.begin();
+    this.kit!.begin(S.eye);
     this.glow!.n = 0;
     this.soft!.begin(S.eye);
     this.signs!.begin();

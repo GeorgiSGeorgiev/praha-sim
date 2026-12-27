@@ -59,6 +59,8 @@ export class CrowdLayer {
     if (!this.list.length) return;
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const P = (this.props ??= new CrowdProps(this.scene));
+    P.runners.eye.copy(this.eye);
+    P.people.eye.copy(this.eye);
     P.time.value = (P.time.value + dt) % 3600;
     P.runners.uTime.value = P.people.uTime.value = P.time.value;
     let moving = false;
@@ -78,7 +80,7 @@ export class CrowdLayer {
         moving = true;
       }
     }
-    P.runners.n = 0;
+    P.runners.clear();
     for (const e of this.list) {
       if (!e.run) continue;
       e.run.look(camera);

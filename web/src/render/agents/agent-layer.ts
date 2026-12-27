@@ -27,6 +27,7 @@ import {
 const PARK_SAMPLE_M = 1.8;
 import { isCarKind, isPedKind, isRiderKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
+import { PeopleBatch } from './people-batch';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
 import { LadderMotion } from './ladder';
@@ -88,7 +89,7 @@ const DIP_MAX_M = 2.5;
 const CULL_MARGIN_M = 45;
 import { boxShape, carBoxShape, transitBoxShape, transitLiveries } from './shapes';
 import { detailBatches, type DetailKey } from './detail-batches';
-import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
+import { ACC_DOG, ACC_GUITAR, ACC_PRAM } from './person-shape';
 import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook, A_JOGGER, A_POLICE } from './ped-look';
 import { Companions, HOLDS_PRAM } from './companions';
 import { HOLDS_UMBRELLA, Umbrellas } from './umbrellas';
@@ -161,7 +162,7 @@ export class AgentLayer {
   private readonly kindDetail: (ModelBatch | null)[];
   private readonly kindMask: Float32Array;
   /** People (pose-animated). */
-  readonly peds: ModelBatch;
+  readonly peds: PeopleBatch;
   /** Dogs, prams and guitars of the people who have one. */
   readonly companions: Companions;
   readonly umbrellas: Umbrellas;
@@ -202,7 +203,7 @@ export class AgentLayer {
     this.transit = new ModelBatch(Math.min(capacity, 4096), 'agents-transit', transitBoxShape());
     this.under = new ModelBatch(capacity, 'agents-underground', boxShape(), { xray: true });
     const ped = KIND_LOOK[KIND.ped]!;
-    this.peds = new ModelBatch(capacity, 'agents-peds', personShape(ped.length, ped.width), { poses: true });
+    this.peds = new PeopleBatch(capacity, 'agents-peds', ped);
     const few = Math.max(64, Math.ceil(capacity / 4));
     this.companions = new Companions(few, capacity);
     this.umbrellas = new Umbrellas(few * 2, ped);
@@ -271,7 +272,7 @@ export class AgentLayer {
       this.models.mesh,
       this.transit.mesh,
       this.cars.mesh,
-      this.peds.mesh,
+      ...this.peds.meshes,
       ...this.companions.list.map((b) => b.mesh),
       ...this.brushes.list.map((b) => b.mesh),
       this.brushes.drops,
@@ -308,7 +309,8 @@ export class AgentLayer {
     this.transit.n = 0;
     this.cars.n = 0;
     this.under.n = 0;
-    this.peds.n = 0;
+    this.peds.clear();
+    this.peds.eye.copy(camera.position);
     this.umbrellas.batch.n = 0;
     this.umbrellas.update(performance.now());
     this.riders.begin();
@@ -409,7 +411,6 @@ export class AgentLayer {
           const own = (mask & (ACC_DOG | ACC_PRAM | ACC_GUITAR)) !== 0;
           const pram = (mask & ACC_PRAM) !== 0;
           const face = own ? this.companions.heading(s, id, mask, x, z, h) : h;
-          this.peds.push(look, x, y, z, face, P.top(a), P.topIndex(a, id), 0, fm, mask);
           if (own) this.companions.put(s, id, mask, look, x, y, z, face, fm);
           // umbrellas over those who walk or stand (the police and joggers go without)
           const up =
@@ -421,21 +422,23 @@ export class AgentLayer {
           const goes = pose < 2 && !plays;
           const step = this.gait.step[s]!;
           const runs = goes && a === A_JOGGER;
+          const style = runs
+            ? 1 - 0.75 * step
+            : up > 0
+              ? HOLDS_UMBRELLA
+              : pram && pose < 2
+                ? HOLDS_PRAM
+                : a === A_DRUNK
+                  ? 1
+                  : 0;
+          this.peds.push(look, x, y, z, face, P.top(a), P.topIndex(a, id), 0, fm, mask);
           this.peds.setPose(
             plays ? POSE_PLAY : runs ? POSE_RUN : goes ? 1 - step : pose,
             goes ? this.gait.phase[s]! : own97,
             runs ? 0 : goes ? own97 : rate,
             P.trousers(a),
             P.trousersIndex(a, id),
-            runs
-              ? 1 - 0.75 * step
-              : up > 0
-                ? HOLDS_UMBRELLA
-                : pram && pose < 2
-                  ? HOLDS_PRAM
-                  : a === A_DRUNK
-                    ? 1
-                    : 0,
+            style,
           );
         }
         if (f - fm > 0.001) {

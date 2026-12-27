@@ -5,7 +5,7 @@ import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import * as bikes from '../../src/render/agents/bike-shapes';
 import { dogShape, pramShape } from '../../src/render/agents/companions';
-import { personShape } from '../../src/render/agents/person-shape';
+import { personShape, plainPersonShape } from '../../src/render/agents/person-shape';
 import * as service from '../../src/render/agents/service-shapes';
 import * as signals from '../../src/render/agents/signal-shapes';
 import * as trams from '../../src/render/agents/tram-shapes';
@@ -45,6 +45,7 @@ const ALL: [string, KindLook, Make][] = [
   ['motorcycle', L(KIND.motorcycle), bikes.motoShape],
   ['signal', L(KIND.sigCarRed), signals.carSignalShape],
   ['person', { ...unit, height: 1.72 }, () => personShape(1, 1)],
+  ['person farther off', { ...unit, height: 1.72 }, () => plainPersonShape(1, 1)],
   ['dog', { ...unit, width: 0.3, height: 0.66 }, dogShape],
   ['pram', { ...unit, width: 0.6, height: 1.05 }, pramShape],
   ['market hut', unit, fairs.hutShape],

@@ -163,7 +163,7 @@ export class ModelBatch {
   private readonly col2: THREE.InstancedBufferAttribute | null = null;
   private readonly c2: Float32Array | null = null;
   /** Seconds of agent time, for the walk cycle (people batches). */
-  readonly uTime = { value: 0 };
+  uTime = { value: 0 };
   n = 0;
 
   constructor(

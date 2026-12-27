@@ -2,8 +2,7 @@
 // and what they hold, fences, flags, signs, each one draw. Small helpers to put one of them somewhere.
 import * as THREE from 'three';
 import { KIND, kindLook } from '../../sim/kinds';
-import { ModelBatch } from '../agents/batch';
-import { personShape } from '../agents/person-shape';
+import { PeopleBatch } from '../agents/people-batch';
 import { bodyOf, personOf } from '../agents/wardrobe';
 import * as shapes from './crowd-shapes';
 import { barShape, boardMaterial, boardShape, railShape } from './race-shapes';
@@ -43,8 +42,8 @@ const HELD = 160;
 const BOARD_COLORS = [0x1d5fae, 0xf2f2ee, 0xf2c21c, 0x2fa55a].map((h) => new THREE.Color(h));
 
 export class CrowdProps {
-  readonly runners: ModelBatch;
-  readonly people: ModelBatch;
+  readonly runners: PeopleBatch;
+  readonly people: PeopleBatch;
   readonly time = { value: 0 };
   readonly rails: THREE.InstancedMesh;
   readonly bars: THREE.InstancedMesh;
@@ -63,9 +62,9 @@ export class CrowdProps {
   private readonly inHand: THREE.InstancedMesh[];
 
   constructor(readonly scene: THREE.Scene) {
-    const person = (name: string, n: number): ModelBatch => {
-      const b = new ModelBatch(n, name, personShape(this.look.length, this.look.width), { poses: true });
-      scene.add(b.mesh);
+    const person = (name: string, n: number): PeopleBatch => {
+      const b = new PeopleBatch(n, name, this.look);
+      scene.add(...b.meshes);
       return b;
     };
     this.runners = person('fx-crowd-runners', RUNNERS);
@@ -98,7 +97,7 @@ export class CrowdProps {
 
   /** Starts laying out the standing crowd and what it holds again. */
   clearPeople(): void {
-    this.people.n = 0;
+    this.people.clear();
     for (const mesh of this.inHand) mesh.count = 0;
   }
 
@@ -131,7 +130,7 @@ export class CrowdProps {
 
   /** A person of `batch` at (x, y, z) looking along h, in pose `pose`, `hi` of them dissolved in. */
   person(
-    batch: ModelBatch,
+    batch: PeopleBatch,
     x: number,
     y: number,
     z: number,
@@ -216,10 +215,7 @@ export class CrowdProps {
       (mesh.material as THREE.Material).dispose();
     }
     this.atlas.dispose();
-    for (const b of [this.runners, this.people]) {
-      b.mesh.removeFromParent();
-      b.dispose();
-    }
+    for (const b of [this.runners, this.people]) b.dispose();
   }
 }
 

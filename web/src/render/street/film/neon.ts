@@ -1,27 +1,12 @@
 // Blade Runner 2099, the larger things: a police car that flies (it hangs from a crane, as on a set), a noodle bar, an
 // umbrella. All signs are strokes, no writing and no brand.
-import { fixed, type GeoBuilder, lamp } from '../../agents/geo-builder';
+import { fixed, lamp } from '../../agents/geo-builder';
 import { type Draw, INK, slab } from './shapes';
 
 const PINK = lamp(0xff2f8f);
 const CYAN = lamp(0x36e6ff);
 const AMBER = lamp(0xffa02e);
 const HULL = fixed(0x2c3440);
-
-/** Strokes in a square of side `s`, that look like a sign and say nothing. */
-function strokes(b: GeoBuilder, x: number, y: number, z: number, s: number, k: number): void {
-  const t = s * 0.09;
-  const bar = (z0: number, z1: number, y0: number, y1: number): void =>
-    b.box(x, x + 0.03, y + y0 * s, y + y1 * s + t, z + z0 * s, z + z1 * s + t);
-  bar(-0.45, 0.4, 0.75, 0.75);
-  if (k % 2) bar(-0.05, -0.05, 0.05, 0.66);
-  else {
-    bar(-0.4, -0.4, 0.05, 0.6);
-    bar(0.3, 0.3, 0.05, 0.6);
-  }
-  bar(-0.25, 0.15, k % 3 ? 0.4 : 0.22, k % 3 ? 0.4 : 0.22);
-  if (k % 3 === 1) bar(-0.45, 0.4, 0, 0);
-}
 
 export const NEON: Record<string, Draw> = {
   spinner(b) {
@@ -86,9 +71,9 @@ export const NEON: Record<string, Draw> = {
     b.set(1, AMBER);
     for (const z of [-0.5, 0, 0.5]) b.beam([0.93, 4.0, z], [0.93, 4.65, z + 0.2], 0.06);
     b.beam([0.93, 3.95, 0.5], [0.93, 5.0, 1.4], 0.05);
-    b.set(1, PINK);
-    for (let k = 0; k < 2; k++)
-      for (const s of [-1, 1]) strokes(b, 0.92, 3.3, s * (1.5 + k * 0.85), 0.7, k + 2);
+    // (boards beside it: the words are in film/signs.ts)
+    b.set(1, INK.black);
+    for (const s of [-1, 1]) b.box(0.88, 0.94, 3.2, 3.95, s * 2.0 - 0.82, s * 2.0 + 0.82);
     b.set(1, CYAN);
     b.box(0.6, 0.63, 0.2, 0.26, -2.5, 2.5);
     b.set(1, PINK);

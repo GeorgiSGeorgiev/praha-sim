@@ -10,6 +10,7 @@ import { shared } from '../materials';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_N } from '../tiles/portal-mask';
 import type { KindLook } from '../../sim/kinds';
 import { POSE_FUNCTIONS, POSE_VERTEX } from './person-pose';
+import { RIG_TEX } from './rig-table';
 
 /**
  * Instance mask bit: the lamps are off, dark glass by day and by night (a parked car, user 2026-12-09 and 2026-12-26:
@@ -27,6 +28,12 @@ export const BLINK_L = 1 << 13;
 export const DENT_F = 1 << 15;
 export const DENT_R = 1 << 16;
 export const BLINK_R = 1 << 14;
+/** Hit from the right (+z) or the left; its panes crazed and partly gone; which of four ways it is bent (user 2026-12-27:
+ * wrecks that differ). */
+export const DENT_RIGHT = 1 << 18;
+export const DENT_LEFT = 1 << 19;
+export const SHATTER = 1 << 20;
+export const BENT = (k: number): number => (k & 3) << 21;
 const glColors = (k: 0 | 1): string =>
   `vec3[16](${LOOKS.map((l) => {
     const c = new THREE.Color(l[k]);
@@ -93,6 +100,36 @@ if (dentBits != 0) {
   transformed.x -= end * in0 * (0.055 + 0.05 * (transformed.z + 0.5) + 0.03 * rough);
   transformed.y += in0 * (transformed.y > 0.38 ? 0.05 + 0.07 * rough : -0.04) * step(transformed.y, 0.8);
   transformed.z *= 1.0 - 0.1 * in0;
+}
+int sideBits = int(aMask + 0.5) & ${DENT_RIGHT | DENT_LEFT};
+float bentK = float((int(aMask + 0.5) >> 21) & 3);
+if (sideBits != 0) {
+  // the doors pushed in between the axles, deepest low down; the roof edge comes along a little
+  float sd = sideBits == ${DENT_RIGHT} ? 1.0 : -1.0;
+  float at = 0.06 - 0.09 * bentK;
+  float in1 = smoothstep(0.1, 0.5, transformed.z * sd) * exp(-pow((transformed.x - at) / 0.17, 2.0));
+  float fold = 0.5 + 0.5 * sin(transformed.x * 61.0 + transformed.y * 19.0 + bentK * 2.1);
+  transformed.z -= sd * in1 * (0.15 + 0.06 * fold) * (1.0 - 0.55 * smoothstep(0.5, 1.0, transformed.y));
+  transformed.x += in1 * 0.02 * sin(transformed.y * 31.0 + bentK);
+}
+vWreck = (int(aMask + 0.5) & ${SHATTER}) != 0 ? vec4(position, 1.0 + bentK) : vec4(0.0);
+`;
+
+/** Panes full of cracks, some of their pieces out: dark holes, pale lines. */
+const SHATTERED = /* glsl */ `
+if (vWreck.w > 0.5 && vFixed.w > 0.5 && vFixed.w < 1.5 && vWreck.y > 0.56) {
+  vec2 q = vec2(vWreck.x * 64.0 + vWreck.y * 9.0, vWreck.y * 24.0 + vWreck.z * 25.0) + vWreck.w * 3.7;
+  vec2 c = floor(q);
+  float best = 9.0;
+  float next = 9.0;
+  float who = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 o = c + vec2(float(i), float(j));
+    vec2 r = fract(sin(vec2(dot(o, vec2(12.99, 78.23)), dot(o, vec2(39.35, 11.13)))) * 43758.5);
+    float d = distance(q, o + r);
+    if (d < best) { next = best; best = d; who = r.x; } else if (d < next) next = d;
+  }
+  diffuseColor.rgb = who < 0.42 ? vec3(0.006) : mix(diffuseColor.rgb + 0.05, vec3(0.62, 0.7, 0.72), smoothstep(0.07, 0.0, next - best));
 }
 `;
 
@@ -166,10 +203,13 @@ export class ModelBatch {
     if (xray) mat.emissive.setHex(0x0d2233);
     mat.onBeforeCompile = (s) => {
       const pv = poses
-        ? 'attribute vec4 aPose;\nattribute vec3 aCol2;\nuniform float uTime;\nvarying vec3 vCol2;\n' +
+        ? 'attribute vec4 aPose;\nattribute vec3 aCol2;\nuniform float uTime;\nuniform highp sampler2D uRig;\nvarying vec3 vCol2;\n' +
           `const vec3 SKIN_OF[16] = ${glColors(0)};\nconst vec3 HAIR_OF[16] = ${glColors(1)};\n${POSE_FUNCTIONS}`
         : '';
-      if (poses) s.uniforms.uTime = this.uTime;
+      if (poses) {
+        s.uniforms.uTime = this.uTime;
+        s.uniforms.uRig = RIG_TEX;
+      }
       s.uniforms.uNight = shared.uNight;
       s.uniforms.uBlinkT = BLINK_CLOCK;
       if (!xray) {
@@ -190,6 +230,7 @@ varying vec4 vFixed;
 varying float vLit;
 varying float vDay;
 varying float vBlink;
+${poses ? '' : 'varying vec4 vWreck;'}
 ${xray ? '' : `varying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}
 ${pv}`,
         )
@@ -221,7 +262,7 @@ ${MOUTH_NEAR}`,
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nvarying float vLit;\nvarying float vDay;\nvarying float vBlink;\nuniform float uNight;\nuniform float uBlinkT;${xray ? '' : `\nvarying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}${poses ? '\nvarying vec3 vCol2;' : ''}`,
+          `#include <common>\n${RANGE_DECL}\nvarying vec4 vFixed;\nvarying float vLit;\nvarying float vDay;\nvarying float vBlink;\nuniform float uNight;\nuniform float uBlinkT;${xray ? '' : `\nvarying vec3 vAgentWp;\nvarying float vMouth;\n${PORTAL_DECL}`}${poses ? '\nvarying vec3 vCol2;' : '\nvarying vec4 vWreck;'}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -230,7 +271,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vFixed.rgb * (vFixed.w > 1.5 ? mix(${UN
 // turn signal: the lamps on that side flash amber at 1.5 Hz
 float blinkOn = vBlink * step(1.5, vFixed.w) * step(0.5, fract(uBlinkT * 1.5));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.45, 0.02), blinkOn);
-${poses ? 'if (vCol2.r >= 0.0) diffuseColor.rgb = vCol2;' : ''}
+${poses ? 'if (vCol2.r >= 0.0) diffuseColor.rgb = vCol2;' : SHATTERED}
 ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);' : ''}`,
         )
         .replace(
@@ -309,6 +350,22 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
     this.rng[this.n * 2 + 1] = hi >= 0.999 ? 1 : hi;
     this.msk[this.n] = mask;
     this.n++;
+  }
+
+  /** Tilts the instance just pushed: up in front, over to the right, and round (rad); each side keeps its length. */
+  tiltLast(up: number, over: number): void {
+    const e = (this.n - 1) * 16;
+    const m = this.m;
+    const [a, b, w] = [0, 4, 8].map((o) => Math.hypot(m[e + o]!, m[e + o + 1]!, m[e + o + 2]!)) as [number, number, number]; // prettier-ignore
+    const [cu, su, co, so] = [Math.cos(up), Math.sin(up), Math.cos(over), Math.sin(over)];
+    for (let k = 0; k < 3; k++) {
+      const [x, y, z] = [m[e + k]! / a, m[e + 4 + k]! / b, m[e + 8 + k]! / w];
+      const x1 = x * cu + y * su;
+      const y1 = y * cu - x * su;
+      m[e + k] = x1 * a;
+      m[e + 4 + k] = (y1 * co + z * so) * b;
+      m[e + 8 + k] = (z * co - y1 * so) * w;
+    }
   }
 
   /** Turns the instance just pushed about its own axis across the way (a roller; as long as it is high). */

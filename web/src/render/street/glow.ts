@@ -36,6 +36,8 @@ void main() {
     mvPosition = viewMatrix * vec4(p, 1.0);
   } else if (aSize.z < 2.5 || aSize.z > 5.5) {
     mvPosition = viewMatrix * vec4(p, 1.0);
+    // (a lamp's glare is before the body it sits in, not cut by it)
+    if (aSize.z < 2.5) mvPosition.xyz *= 1.0 - min(0.6, 0.45 * aSize.x) / max(1.0, length(mvPosition.xyz));
     mvPosition.xy += position.xy * aSize.xy;
   } else {
     // a shaft: turns round its axis to the eye, narrow at the lamp, wide at the ground
@@ -64,9 +66,8 @@ void main() {
   #include <logdepthbuf_fragment>
   float a;
   if (vKind > 0.5 && vKind < 1.5) {
-    // (a lamp from afar: rounded, no edge)
-    vec2 q = vQ * vQ;
-    a = smoothstep(1.0, 0.2, pow(dot(q, q), 0.25)) * 1.15;
+    // (a lamp from afar: a soft oval, no corner anywhere)
+    a = smoothstep(1.0, 0.0, length(vQ)) * 1.25;
   }
   else if (vKind > 2.5 && vKind < 3.5) {
     float u = 0.5 - 0.5 * vQ.y;

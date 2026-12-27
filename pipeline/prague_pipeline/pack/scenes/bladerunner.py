@@ -24,7 +24,10 @@ BOX = {
     "utility": (-2.8, 2.8, -1.1, 1.1),
     "tiles": (-0.1, 0.3, -3.0, 3.0),
     "litter": (-0.1, 0.1, -0.1, 0.1),
-    **{k: (-0.1, 0.3, -0.6, 0.6) for k in ("signtall", "signfish", "signlong", "signrooms", "signgear", "skyscreen")},
+    **{
+        k: (-0.1, 0.3, -0.6, 0.6)
+        for k in ("signtall", "signfish", "signlong", "signrooms", "signgear", "skyscreen")
+    },
 }
 FLAT = {"litter"}
 ENTERED = {"noodles"}
@@ -78,7 +81,6 @@ SCENES = {
         ],
         "cues": [
             (0.5, "steam", 3.2, 6.8, 0.2, 23), (0.5, "steam", 4.2, -4.4, 0.2, 23), (0.5, "steam", 4.8, -8.0, 1.6, 23),
-            (11.0, "shot", 6.4, 1.0, 1.5, 0.3),
         ],
         "lights": [
             *glow((1.2, 0.4, 8.0, 7.0, 5.0, 0xE05A28), (1.2, -5.2, 6.8, 2.4, 6.0, PINK), (1.2, 6.4, 5.9, 3.2, 3.2, AMBER),

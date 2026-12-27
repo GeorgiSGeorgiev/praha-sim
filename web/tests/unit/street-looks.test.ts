@@ -77,6 +77,8 @@ describe('looks of the street events', () => {
       name in FILM_PIECES ? 10_000 : 4000,
     );
     expect(max.y).toBeLessThan(name in FILM_PIECES ? 14 : 5);
-    if (!['rocket', 'puff', 'flake', 'cable', 'tuberail'].includes(name)) expect(min.y).toBeGreaterThan(-0.05);
+    // (hung up, or let into a slope: legs of the tent, steps; rails are measured from their top)
+    const deep = ['rocket', 'puff', 'flake', 'cable', 'tuberail', 'tent', 'tread', 'twinrail', 'railend'];
+    if (!deep.includes(name)) expect(min.y).toBeGreaterThan(-0.05);
   });
 });

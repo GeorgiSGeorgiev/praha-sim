@@ -97,3 +97,8 @@ away from the club, a car hits hers from the side and pushes it, she comes under
 the New Stage near the Swan Lake screen. Hotel door: compare the photos again (Jiráskův most / Bike7 at Palackého most / (A)void), best match, in the real wall.
 **7. Check and report.** Record each action scene, look frame by frame from at least two angles, up to three rounds. Report per scene: image sequence or short video, before and after from the same angle,
 sources, what is still not good. Frame rate about the same during explosions. Tell again how to start each scene.
+
+### The crash in Divadelní (user, 2026-12-27, with three stills)
+
+No van through the wall. A black SUV rams the coupé Eve drives from the side. She shoots from the car while both slide on, still locked together, and is
+pushed in front of the car while she takes cover in the open door, until the SUV stops. Then she gets out and the shoot-out follows.

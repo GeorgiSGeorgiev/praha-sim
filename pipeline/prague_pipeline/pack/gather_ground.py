@@ -204,6 +204,7 @@ class Place:
         busy = shapely.union_all(taken) if taken else None
         if busy is not None and len(c):
             c = c[shapely.distance(busy, shapely.points(c)) > d / 2]
+        steep = None  # (the best place on a slope, for when there is no level one)
         for q in c[:900]:
             to = float(np.arctan2(near[1] - q[1], near[0] - q[0]))
             tries = [to] if facing == "to" else [base, base + np.pi / 2]
@@ -211,9 +212,24 @@ class Place:
                 u, v = np.array([np.cos(a), np.sin(a)]) * w / 2, np.array([-np.sin(a), np.cos(a)]) * d / 2
                 b = shapely.polygons([q - u - v, q + u - v, q + u + v, q - u + v])
                 if self.free.contains(b) and (busy is None or not busy.intersects(b)):
-                    taken.append(shapely.buffer(b, 0.5))
-                    return [round(float(q[0]), 1), round(float(q[1]), 1), round(float(a), 2)]
-        return None
+                    if not self._even(np.array([q - u - v, q + u - v, q + u + v, q - u + v]), w):
+                        steep = steep or (b, q, a)
+                        continue
+                    break
+            else:
+                continue
+            break
+        else:
+            if steep is None:
+                return None
+            b, q, a = steep
+        taken.append(shapely.buffer(b, 0.5))
+        return [round(float(q[0]), 1), round(float(q[1]), 1), round(float(a), 2)]
+
+    def _even(self, c: np.ndarray, long: float) -> bool:
+        """All four corners (in turn) on one plane, and that not steep."""
+        y = self.g.level(c[:, 0], c[:, 1])
+        return abs(y[0] - y[1] + y[2] - y[3]) / 4 < 0.05 and float(np.ptp(y)) < 0.1 + 0.1 * long
 
     def fence(self, r: float, step: float = 2.25) -> list[list[float]]:
         """A ring of barriers `r` metres round the point, where there is ground for them."""

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ACT, inTake, newTake, shootAt, type Spot } from '../../src/core/film-take';
+import { bake } from '../../src/core/acting/bake';
+import { faults } from '../../src/core/acting/check';
+import { ACT, inTake, newTake, shootAt, type Spot, spotAt } from '../../src/core/film-take';
 import { type StreetEventDef, streetEvents, type StreetEventsFile } from '../../src/core/street-events';
-import { GeoBuilder } from '../../src/render/agents/geo-builder';
 import { CARRIED } from '../../src/render/street/carried';
 import { COSTUMES } from '../../src/render/street/costumes';
+import { ARMS } from '../../src/render/street/film/arms';
 import { filmDress, LOOK_NAMES } from '../../src/render/street/film/dress';
 import { MOODS } from '../../src/render/street/film/mood';
-import { UNDRAWN } from '../../src/render/street/film/ballerina';
 import { FILM_PIECES } from '../../src/render/street/film/pieces';
 import { HEX, HOLD } from '../../src/render/street/looks';
 import { OWN } from '../../src/render/street/parade-pieces';
@@ -14,10 +15,30 @@ import { SET_PIECES } from '../../src/render/street/set-pieces';
 import { RiverScript } from '../../src/sim/events/river-run';
 import { hasPilot, pilotBuilding, pilotGlobal, pilotWater } from './pilot';
 
-const PIECES = { ...COSTUMES, ...CARRIED, ...OWN, ...SET_PIECES, ...FILM_PIECES };
+const PIECES: Record<string, unknown> = {
+  ...COSTUMES,
+  ...CARRIED,
+  ...OWN,
+  ...SET_PIECES,
+  ...FILM_PIECES,
+  ...ARMS,
+};
 /** Cars the kit draws from the vehicles (render/street/kit.ts). */
-const CARS = ['suv', 'saloon', 'sportRed', 'mini', 'muscle', 'liftback', 'british', 'truck', 'van', 'bus'];
-const CUES = ['shot', 'blast', 'splash', 'burst', 'gleam', 'jet', 'window', 'throw', 'boom'];
+const CARS = [
+  'suv',
+  'coupe',
+  'police',
+  'saloon',
+  'sportRed',
+  'mini',
+  'muscle',
+  'liftback',
+  'british',
+  'truck',
+  'van',
+  'bus',
+];
+const CUES = ['blast', 'splash', 'gleam', 'smoke', 'fire', 'steam', 'surge'];
 
 describe('what the actors of the films wear', () => {
   it.each(LOOK_NAMES)('%s: made of things that exist, held as they are made for', (name) => {
@@ -55,7 +76,9 @@ describe.skipIf(!hasPilot)('the scenes of the film sets', () => {
         expect(a.card).toBeLessThan(d.cards!.length);
         for (const p of a.steps) expect(Object.values(ACT)).toContain(p[4]);
       }
-      for (const c of s.cues!) expect(CUES).toContain(c[1]);
+      for (const c of s.cues!) expect(CUES, d.id).toContain(c[1]);
+      for (const a of s.acts!)
+        for (const [, , what] of a.items ?? []) expect(PIECES[what], what).toBeDefined();
       expect(s.director, `${d.id}: a director`).toBeTruthy();
       expect(d.cards![s.director!.card]!.job!.en).toMatch(/^director/);
     }
@@ -87,6 +110,43 @@ describe.skipIf(!hasPilot)('the scenes of the film sets', () => {
     }
   });
 
+  it('soles stand still on the ground, blows land, nobody passes through another', () => {
+    const p: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
+    for (const d of films()) {
+      const s = d.scene!;
+      if (!s.acts!.length) continue;
+      const sizes = s.acts!.map(() => ({ wide: 1, high: 1, hold: 0 as const }));
+      const rail = s.rails?.length ? (): number => s.rails![0]![4] : null;
+      const b = bake(s, sizes, () => 0, rail);
+      const acting = (i: number): boolean => s.acts![i]!.steps.length > 1;
+      // (a real staircase is under those whose steps have a height of their own)
+      const high = s.acts!.map((a) => a.steps.some((q) => Math.abs(q[5] ?? 0) > 0.3));
+      const bad = faults(b, sizes, () => 0, (i, t) => spotAt(s.acts![i]!.steps, t, p).act) // prettier-ignore
+        // (who sits in a car is carried by it)
+        .filter((q) => !(s.acts![q.who]!.inside && q.t < s.acts![q.who]!.inside![1]))
+        .filter((q) => acting(q.who) && !(high[q.who] && (q.what === 'floats' || q.what === 'sinks')));
+      expect(bad, d.id).toEqual([]);
+      expect(b.blows.length, `${d.id}: every blow is played`).toBe(
+        (s.fights ?? []).filter((f) => f[2] >= 0).length,
+      );
+    }
+  });
+
+  it('who shoots aims at somebody or something, and has the time to', () => {
+    const p: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
+    for (const d of films())
+      for (const [t, from, to, x, z] of d.scene!.shots ?? []) {
+        const a = d.scene!.acts![from]!;
+        // (or out of the door of a car that is pushed along)
+        expect([ACT.aim, ACT.skid], `${d.id}: ${a.look} at ${t}`).toContain(spotAt(a.steps, t, p).act);
+        const [px, pz] = [p.x, p.z];
+        if (to >= 0) spotAt(d.scene!.acts![to]!.steps, t, p);
+        const far = to >= 0 ? Math.hypot(p.x - px, p.z - pz) : Math.hypot(x - px, z - pz);
+        expect(far, `${d.id} at ${t}`).toBeGreaterThan(1);
+        expect(far, `${d.id} at ${t}`).toBeLessThan(25);
+      }
+  });
+
   it('the race on the embankment: cars on dry land, the boat on the water, no jump', () => {
     const d = streetEvents(pilotGlobal<StreetEventsFile>('cityEvents')!).find((e) => e.open)!;
     const s = new RiverScript(d.track!, d.river!);
@@ -110,12 +170,5 @@ describe.skipIf(!hasPilot)('the scenes of the film sets', () => {
         expect(Math.hypot(now[k]! - last[k]!, now[k + 1]! - last[k + 1]!)).toBeLessThan(3);
       last = now;
     }
-  });
-});
-
-describe('the signs of the sets', () => {
-  it('have every letter drawn', () => {
-    for (const draw of Object.values(FILM_PIECES)) draw(new GeoBuilder());
-    expect([...UNDRAWN]).toEqual([]);
   });
 });

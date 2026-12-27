@@ -6,19 +6,22 @@ import { type StreetEventDef, streetEvents, type StreetEventsFile } from '../../
 import { fetchJson } from '../../data/decode';
 import { STAGE, type SimEvent } from '../../sim/protocol';
 import { CrowdProps } from '../fx/crowd-props';
-import { RALLY_SIGNS } from '../fx/crowd-shapes';
+import { FENCE_M, RALLY_SIGNS } from '../fx/crowd-shapes';
 import { PEOPLE_M } from '../fx/crowd-util';
 import { ROAD_LIFT } from '../surface';
 import type { TileManager } from '../tiles/tile-manager';
 import { chaseFx } from './chase-fx';
 import { Column } from './column';
 import { FILM_DARK, MAX_OUTAGES, shared } from '../materials';
+import type { Gap } from './film/footing';
+import { Signs } from './film/signs';
 import { Glow } from './glow';
 import { Kit } from './kit';
 import { RAISE } from './looks';
 import type { Raise, Stage } from './stage';
 import type { Cast } from './film/set';
 import { RiverFx } from './river-fx';
+import { Soft } from './soft';
 import { COME_S, GO_S, Venue } from './venue';
 
 /** The clock of the drawing is pulled to the simulation's this fast (share per s), and set at once beyond (s). */
@@ -29,6 +32,8 @@ const AGAIN_S = 1;
 /** So far round a film set the street lamps and windows are off (m). */
 const DARK_M = 34;
 const PICK_M = 0.45;
+/** A bang is felt so far (m). */
+const SHAKE_M = 90;
 
 interface On {
   id: number;
@@ -52,6 +57,12 @@ export class StreetLayer {
   private props: CrowdProps | null = null;
   private stage: Stage | null = null;
   private glow: Glow | null = null;
+  private soft: Soft | null = null;
+  private signs: Signs | null = null;
+  /** How much the camera is shaken now (0–1). */
+  jolt = 0;
+  /** What was heard since it was asked last (audio/world.ts empties it). */
+  readonly bangs: { what: 'shot' | 'boom' | 'crash'; x: number; y: number; z: number; loud: number }[] = [];
   private readonly laid = new THREE.Vector3(Infinity, 0, 0);
   private laidT = Infinity;
 
@@ -78,6 +89,8 @@ export class StreetLayer {
       this.rev = rev;
       this.read(events);
     }
+    this.jolt = 0;
+    if (this.bangs.length > 24) this.bangs.length = 0;
     if (!this.list.length) return;
     const S = (this.stage ??= this.begin());
     S.eye.setFromMatrixPosition(camera.matrixWorld);
@@ -104,6 +117,8 @@ export class StreetLayer {
     this.laidT = 0;
     this.kit!.begin();
     this.glow!.n = 0;
+    this.soft!.begin(S.eye);
+    this.signs!.begin();
     this.props!.clearPeople();
     this.props!.clearFences();
     let dark = 0;
@@ -126,6 +141,8 @@ export class StreetLayer {
     while (dark < FILM_DARK) shared.uOutage.value[MAX_OUTAGES - ++dark]!.w = 0;
     this.kit!.commit();
     this.glow!.commit();
+    this.soft!.commit();
+    this.signs!.commit();
     this.props!.commitPeople();
     this.props!.commitFences();
   }
@@ -134,18 +151,36 @@ export class StreetLayer {
     const kit = (this.kit = new Kit(this.scene));
     const props = (this.props = new CrowdProps(this.scene));
     const glow = (this.glow = new Glow(this.scene));
+    const soft = (this.soft = new Soft(this.scene));
+    const signs = (this.signs = new Signs(this.scene));
     return {
       kit,
       glow,
+      soft,
+      signs,
+      shakes: (x, z, much) => {
+        const far = Math.hypot(x - this.stage!.eye.x, z - this.stage!.eye.z);
+        this.jolt = Math.max(this.jolt, much * Math.max(0, 1 - far / SHAKE_M) ** 2);
+      },
+      bang: (what, x, y, z, loud) => this.bangs.push({ what, x, y, z, loud }),
       eye: new THREE.Vector3(),
       at: new THREE.Vector3(),
-      ground: (x, z, y) => (y === undefined || Number.isNaN(y) ? this.tiles.heightAt(x, z) : y) + ROAD_LIFT,
+      ground: (x, z, y) => (y === undefined || Number.isNaN(y) ? this.tiles.streetAt(x, z) : y + ROAD_LIFT),
       raise(what: Raise, x, y, z, h, seed, high) {
         if (what === RAISE.sign) props.sign(x, y, z, h, seed % RALLY_SIGNS, high);
         else if (what === RAISE.flag) props.flag(x, y, z, h, seed, high);
         else props.horn(x, y, z, h, high);
       },
-      fence: (x, y, z, h, high) => props.fence(x, y, z, h, high),
+      // (along the ground: from one foot to the other)
+      fence: (x, y, z, h, high) => {
+        const [c, s] = [(Math.cos(h) * FENCE_M) / 2, (Math.sin(h) * FENCE_M) / 2];
+        const [a, b] = [this.tiles.streetAt(x - c, z - s), this.tiles.streetAt(x + c, z + s)];
+        const g = this.tiles.streetAt(x, z);
+        // (on a deck or where the ground is not known it is level)
+        const lies = !Number.isNaN(a + b + g) && Math.abs(g - y) < 0.3;
+        const m = lies ? (a + b) / 2 : y;
+        props.fence(x, m, z, h, high, 1, lies ? (b - a) / FENCE_M : 0);
+      },
     };
   }
 
@@ -220,6 +255,20 @@ export class StreetLayer {
     };
   }
 
+  castOf(id: string): Cast[] {
+    return this.list.find((e) => e.def.id === id)?.venue?.cast ?? [];
+  }
+
+  /** What does not touch the ground (or sinks into it) on the film sets that are on, and actors who slide or miss. */
+  contacts(): { id: string; things: Gap[]; people: string[] }[] {
+    const out = [];
+    for (const e of this.list) {
+      const f = e.venue?.film;
+      if (f && this.stage) out.push({ id: e.def.id, ...f.contacts(this.stage) });
+    }
+    return out;
+  }
+
   /** What runs now, for tests and tools. */
   debug(): { id: string; t: number; live: boolean; people: number; phase?: number; a?: number }[] {
     return this.list.map((e) => ({
@@ -237,6 +286,8 @@ export class StreetLayer {
     this.list.length = 0;
     this.kit?.dispose();
     this.glow?.dispose();
+    this.soft?.dispose();
+    this.signs?.dispose();
     this.props?.dispose();
   }
 }

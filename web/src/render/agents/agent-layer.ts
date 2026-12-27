@@ -36,6 +36,10 @@ import {
   BLINK_R,
   DENT_F,
   DENT_R,
+  DENT_LEFT,
+  DENT_RIGHT,
+  SHATTER,
+  BENT,
   LIGHTS_DAY,
   LIGHTS_OFF,
   ModelBatch,
@@ -293,6 +297,8 @@ export class AgentLayer {
     camera: THREE.PerspectiveCamera,
     viewportHeight: number,
     ground: (x: number, z: number) => number,
+    /** How much higher the street is drawn there (squares: 0); what drives keeps to the roads. */
+    lift: (x: number, z: number) => number,
     /** Global presence (fades around jumps). */
     global = 1,
     agentDt = 0,
@@ -352,11 +358,12 @@ export class AgentLayer {
         // a car parked on the right kerb stands on the carriageway's height, sampled towards the road:
         // a retaining wall or a bank right beside the kerb put it on the wall's top (user, 2026-12-04)
         const hh = sim.pos[o + 3]!;
+        const parked = (fl & FLAG_PARKED) !== 0;
+        const gx = parked ? x + PARK_SAMPLE_M * Math.sin(hh) : x;
+        const gz = parked ? z - PARK_SAMPLE_M * Math.cos(hh) : z;
         y =
-          (fl & FLAG_PARKED
-            ? ground(x + PARK_SAMPLE_M * Math.sin(hh), z - PARK_SAMPLE_M * Math.cos(hh))
-            : ground(x, z)) +
-          drapeLift(sim.kind[s]!) +
+          ground(gx, gz) +
+          (parked || isPedKind(sim.kind[s]!) ? lift(gx, gz) : drapeLift(sim.kind[s]!)) +
           ((fl & FLAG_WRECK) === FLAG_WRECK && y < 10 ? y : 0);
         y = onGround(y, known);
       } else if (!under) {
@@ -522,7 +529,10 @@ export class AgentLayer {
   private readonly rearHit = new Set<number>();
   private dent(id: number, fl: number): number {
     if (fl & FLAG_JUMP) this.rearHit.add(id);
-    return this.rearHit.has(id) ? DENT_R : DENT_F;
+    // (no two alike: another bend in the metal, panes that held or did not, a side that was scraped)
+    const k = Math.imul(id, 2654435761) >>> 24;
+    const side = k % 5 === 0 ? DENT_LEFT : k % 5 === 1 ? DENT_RIGHT : 0;
+    return (this.rearHit.has(id) ? DENT_R : DENT_F) | (k % 3 ? SHATTER : 0) | BENT((k >> 3) & 3) | side;
   }
 
   dispose(): void {

@@ -82,6 +82,7 @@ async function build(req: TileRequest): Promise<TilePayload> {
     roads: ribbons.ground,
     bridges: ribbons.bridges,
     walls: ribbons.walls,
+    raised: ribbons.raised,
     water: buildWater(tile),
     trees: tile.lod <= 1 ? buildTrees(tile, grid) : null, // LOD 0 and 1 tiles carry trees
     bvh,

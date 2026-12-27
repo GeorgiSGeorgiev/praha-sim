@@ -10,7 +10,6 @@ import { EVENT, WORKS, type SimEvent } from '../../sim/protocol';
 import { ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import { bodyOf } from '../agents/wardrobe';
-import { ROAD_LIFT } from '../surface';
 import type { TileManager } from '../tiles/tile-manager';
 import { WORKING } from './fire-crews';
 import { PIT_DEEP, PIT_L, PIT_W, pitMaterial } from './pit-material';
@@ -246,8 +245,7 @@ export class WorksLayer {
   }
 
   private ground(x: number, z: number): number {
-    const y = this.tiles.heightAt(x, z);
-    return Number.isNaN(y) ? NaN : y + ROAD_LIFT;
+    return this.tiles.streetAt(x, z);
   }
 
   private put(mesh: THREE.InstancedMesh, m: THREE.Matrix4): void {

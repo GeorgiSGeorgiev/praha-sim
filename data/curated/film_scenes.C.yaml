@@ -55,21 +55,25 @@
         - &ba_p1 { url: "https://www.filmpraha1.cz/index.php/aktualne/ballerina", title: "Film Praha 1: Ballerina streets and dates", accessed: 2026-12-27 }
       confidence: medium
     - place: divadelni
-      title: { en: "Van ambush below the National Theatre", cs: "Přepadení dodávkou pod Národním divadlem" }
+      title: { en: "Ambush below the National Theatre", cs: "Přepadení pod Národním divadlem" }
       iconic: 3
       stands_for: { en: "a street in New York", cs: "ulice v New Yorku" }
       time: night
       weather: null
       beats:
         - { en: "Two months after her first mission, Eve leaves a finished job.", cs: "Dva měsíce po první misi Eve odchází z hotové zakázky." }
-        - { en: "A van with two gunmen rams her car.", cs: "Do jejího auta narazí dodávka se dvěma ozbrojenci." }
+        # order of the crash: film stills shown by the user on 2026-12-27; the written sources say "a van"
+        - { en: "A black car runs into the side of her coupé and pushes it down the street.", cs: "Černé auto narazí do boku jejího kupé a tlačí ho ulicí." }
+        - { en: "She hangs in the open door on the far side and shoots back until both stop.", cs: "Drží se v otevřených dveřích na druhé straně a střílí zpět, dokud obě auta nezastaví." }
+        - { en: "She gets out, and the shoot-out goes on from behind the cars.", cs: "Vystoupí a přestřelka pokračuje zpoza aut." }
         - { en: "She kills both and sees on one wrist the X-shaped scar of her father's killers.", cs: "Oba zabije a na zápěstí jednoho uvidí jizvu ve tvaru X jako u vrahů svého otce." }
         - { en: "She cuts off the hand and carries it in a leaking bag up to the Director.", cs: "Ruku usekne a odnese ji v prosakující tašce nahoru Ředitelce." }
       picture: "An overturned black vehicle smokes at the wall of a narrow night street in teal haze, a dark car with red lights before it, a far end that was turned into New York digitally."
-      look: "Night street, two vehicles (a van and Eve's car). Their colours and models, New York decor and signs are not described; heavy digital work was added."
-      stunts: "Van-into-car crash and a short gunfight."
+      look: "Night street, two vehicles (a van and Eve's car). The stills show a champagne-coloured two-door car, its left door open, holes in roof and rear window, a black car against its right side. New York decor and signs are not described; heavy digital work was added."
+      stunts: "A side-on crash, the cars slide on locked together, a gunfight."
       crew_facts:
         - { en: "Divadelní was closed from 24 November 2022 at 19:00 to 26 November at 12:00; equipment stood in Ostrovní, Krocínova, Karolíny Světlé and Konviktská.", cs: "Divadelní byla uzavřena od 24. 11. 2022 19:00 do 26. 11. 12:00; technika stála v Ostrovní, Krocínově, Karolíny Světlé a Konviktské." }
+        - { en: "New York was added by computer afterwards. The blue cloth on its frame, the yellow taxis, the street signs, the hydrant and the fist fight at the end are our own; no source shows them.", cs: "New York se doplnil až v počítači. Modré plátno v rámu, žlutá taxi, uliční cedule, hydrant a závěrečná rvačka jsou naše vlastní, žádný zdroj je neukazuje." }
       easter_eggs: ["yellow cab and New York style street signs (our idea)", "leaking carrier bag", "X mark on a wrist"]
       sources:
         - *ba_p1

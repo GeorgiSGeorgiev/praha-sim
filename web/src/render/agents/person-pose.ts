@@ -5,7 +5,7 @@
 // aPose: pose, phase, style, rate. Poses: 0 walking … 1 standing and all between, 2 sits, 3 takes a photo, 4 braced on a
 // hose, 5 at work, 6 runs, 7 cheers, 8 holds something up, 9 … 10 beside and on two wheels (riders.ts), 11 plays the
 // guitar, 12 aims, 13 fights, 14 goes down (style: how far), 15 points (style: how high), 16 crouches, 17 a dog,
-// 18 picks grapes, 19 a costume lying by itself: as it was built. Styles of 0 … 1: 1 after a drink, 2 holds something before the chest, 3 both hands on a pram.
+// 18 picks grapes, 20 as worked out ahead (rig-table.ts), 19 a costume lying by itself: as it was built. Styles of 0 … 1: 1 after a drink, 2 holds something before the chest, 3 both hands on a pram.
 import { COAT, DRESS, GOWN, LOOK_SHIFT, SKIRT, TIGHTS, WOMAN } from './wardrobe';
 
 export const POSE_RUN = 6;
@@ -73,6 +73,15 @@ vec3 armAt(vec3 o, float y, vec3 sh, vec3 hand, vec3 hint) {
   vec3 n = normalize(cross(vec3(0.0, 0.0, 1.0), d) + vec3(1e-4, 0.0, 0.0));
   return a + (b - a) * t + n * o.x + cross(d, n) * o.z;
 }
+// (the same joints in TypeScript: core/acting/rig.ts)
+vec3 onTrunk(vec3 q, vec4 r0, vec4 r1) {
+  q.y -= HIP_Y;
+  float a = r1.x * smoothstep(0.0, 0.42, q.y);
+  q.xz = vec2(q.x * cos(a) - q.z * sin(a), q.x * sin(a) + q.z * cos(a));
+  q.yz = vec2(q.y * cos(r1.y) - q.z * sin(r1.y), q.z * cos(r1.y) + q.y * sin(r1.y));
+  q.xy = vec2(q.x * cos(r0.w) + q.y * sin(r0.w), q.y * cos(r0.w) - q.x * sin(r0.w));
+  return q + r0.xyz;
+}
 `;
 
 /** In main(), after the parts that do not show are gone: from the model's own box to the posed one. */
@@ -93,7 +102,7 @@ if (pose > 16.5 && pose < 17.5) {
     transformed.y -= d * 2.1 * nose;
     transformed.z += (1.0 - nose) * (1.0 - aPose.z) * d * 0.9 * sin(uTime * 0.7 + aPose.y);
   }
-} else if (pose < 18.5 && (opt == 0 || (wears & opt) != 0)) {
+} else if ((pose < 18.5 || pose > 19.5) && (opt == 0 || (wears & opt) != 0)) {
   vec3 p = vec3(transformed.x * 0.45, transformed.y * 1.72, transformed.z * 0.5);
   bool leg = part > 0.5 && part < 2.5;
   bool arm = part > 2.5 && part < 4.5;
@@ -121,7 +130,34 @@ if (pose > 16.5 && pose < 17.5) {
   float down = 0.0;
   float hop = 0.0;
   bool right = part > 3.5;
-  if (pose < 1.01) {
+  bool rig = pose > 19.5;
+  vec4 r0, r1, r6;
+  float aimUp = 0.0;
+  float aimTo = 0.0;
+  if (rig) {
+    // worked out ahead (core/acting): the row of rig-table.ts has it
+    int row = int(aPose.y + 0.5);
+    r0 = texelFetch(uRig, ivec2(0, row), 0);
+    r1 = texelFetch(uRig, ivec2(1, row), 0);
+    vec4 r2 = texelFetch(uRig, ivec2(2, row), 0);
+    vec4 r3 = texelFetch(uRig, ivec2(3, row), 0);
+    vec4 r4 = texelFetch(uRig, ivec2(4, row), 0);
+    vec4 r5 = texelFetch(uRig, ivec2(5, row), 0);
+    r6 = texelFetch(uRig, ivec2(6, row), 0);
+    B.hip = r0.xy;
+    B.footL = vec3(r4.xy, r4.w);
+    B.footR = vec3(r5.xy, r5.w);
+    hand = right ? r3.xyz : r2.xyz;
+    hint = vec3(-0.45, mix(-1.0, -0.15, right ? r6.w : r6.z), mix(0.45, 1.0, right ? r6.w : r6.z) * sd);
+    aimUp = r2.w;
+    aimTo = r3.w;
+    // the hips to the side over the feet, a foot to the side of its place
+    if (leg) {
+      float w = part - 1.0;
+      float foot = mix(r4.z + 0.1, r5.z - 0.1, w);
+      sway.z = mix(foot, r0.z, clamp(p.y / 0.84, 0.0, 1.0));
+    }
+  } else if (pose < 1.01) {
     // 0 walking (aPose.y: where in a step, gait.ts) … 1 standing (aPose.w: each in their own time), and between
     float go = 1.0 - pose;
     B.footL = footAt(aPose.y, ${STEP_M} * go, 0.5, 0.05 * go);
@@ -283,7 +319,22 @@ if (pose > 16.5 && pose < 17.5) {
       : mix(legAt(p.y, p.x, B.hip, B.footL), legAt(p.y, p.x, B.hip, B.footR), w);
     p.xy = q;
     p.z *= mix(B.wide, 1.0, clamp((p.y - 0.1) / 0.7, 0.0, 1.0));
-    p.xz += sway.xz * clamp(p.y / 0.84, 0.0, 1.0);
+    p.xz += sway.xz * (rig ? 1.0 : clamp(p.y / 0.84, 0.0, 1.0));
+  } else if (rig) {
+    if (arm) p = armAt(vec3(p.x, 0.0, p.z - sd * 0.225), p.y, onTrunk(vec3(0.0, 1.4, sd * broad), r0, r1), hand, hint);
+    else if (tool) {
+      vec3 q = p - vec3(0.03, 0.84, 0.225);
+      q.xy = vec2(q.x * cos(aimUp) - q.y * sin(aimUp), q.x * sin(aimUp) + q.y * cos(aimUp));
+      q.xz = vec2(q.x * cos(aimTo) - q.z * sin(aimTo), q.x * sin(aimTo) + q.z * cos(aimTo));
+      p = q + hand;
+    } else {
+      if (part > 4.5 && part < 5.5) {
+        vec2 q = vec2(p.x, p.y - 1.46);
+        q = vec2(q.x * cos(r1.z) + q.y * sin(r1.z), q.y * cos(r1.z) - q.x * sin(r1.z));
+        p = vec3(q.x * cos(r1.w) - p.z * sin(r1.w), q.y + 1.46, q.x * sin(r1.w) + p.z * cos(r1.w));
+      }
+      p = onTrunk(p, r0, r1);
+    }
   } else {
     if (arm) p = armAt(vec3(p.x, 0.0, p.z - sd * 0.225), p.y, vec3(0.0, 1.4, sd * broad), hand, hint);
     else if (tool) p += hand - vec3(0.03, 0.84, 0.225);
@@ -293,6 +344,10 @@ if (pose > 16.5 && pose < 17.5) {
     p += sway;
   }
   p.y += hop;
+  if (rig && r6.x != 0.0) {
+    vec2 q = p.xy - r0.xy;
+    p.xy = r0.xy + vec2(q.x * cos(r6.x) + q.y * sin(r6.x), q.y * cos(r6.x) - q.x * sin(r6.x));
+  }
   if (pose > 13.5 && pose < 14.5) {
     float a = 1.5 * aPose.z;
     p.xy = vec2(p.x * cos(a) - p.y * sin(a), max(p.x * sin(a) + p.y * cos(a) + 0.13 * sin(a), 0.01));

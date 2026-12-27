@@ -6,7 +6,7 @@
 // cards work on them; rockets, smoke and fire are drawn by render/street/chase-fx.ts from the cues given here.
 import { COURSE_STEP_M } from '../../core/street-events';
 import { isPedKind, isSignalKind, KIND } from '../kinds';
-import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
+import { FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE, FLAG_WRECK } from '../protocol';
 import { POWER_DARK, POWER_ON } from '../traffic/signals';
 import type { SimWorld } from '../world';
 import { SLUNG_S, TOW_S, Tows } from './chase-tow';
@@ -427,10 +427,9 @@ export class Chase {
     w.agents.vel[slot] = dt > 0 ? Math.hypot(p.x - px, p.z - pz) / dt : 0;
     w.agents.set(slot, p.x, 0, p.z, p.h);
     if (this.script.kindAt) w.agents.kind[slot] = this.script.kindAt(k, this.t);
-    // a wreck stands with its lamps out
+    // a wreck: dented (never FLAG_PARKED too: both together are FLAG_DAMAGED, a car left in a flood)
     const l = k >= 2 && k < 5 ? this.script.lost[k - 2] : null;
-    if (l && this.t > l.t + 3)
-      w.agents.flags[slot] = (w.agents.flags[slot]! | FLAG_PARKED) & ~FLAG_BLINK_L & ~FLAG_BLINK_R;
+    if (l && this.t > l.t + 0.1) w.agents.flags[slot] = w.agents.flags[slot]! | FLAG_WRECK;
   }
 
   private lightsOff(w: SimWorld): void {

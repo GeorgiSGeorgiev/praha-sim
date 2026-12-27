@@ -8,6 +8,7 @@ import { fadeEase, fadeOut } from '../fade';
 import { WALL_BAND } from '../materials';
 import { desiredLod, distanceToBox, farDistanceToBox, type Box } from './lod';
 import type { MeshPool } from './mesh-pool';
+import { ROAD_LIFT } from '../surface';
 import { TileView, type GroundPalette } from './tile-view';
 
 const UPDATE_MS = 250;
@@ -239,6 +240,21 @@ export class TileManager {
 
   /** Terrain elevation (m Bpv) at scene (x, z) from the loaded tiles; NaN where nothing is loaded. */
   heightAt(x: number, z: number): number {
+    return this.viewAt(x, z)?.heightAt(x, z) ?? NaN;
+  }
+
+  /** Lift of the drawn street over the terrain at (x, z), see TileView.liftAt. */
+  liftAt(x: number, z: number): number {
+    return this.viewAt(x, z)?.liftAt(x, z) ?? ROAD_LIFT;
+  }
+
+  /** What one stands on at (x, z), as it is drawn; NaN where nothing is loaded. */
+  streetAt(x: number, z: number): number {
+    const v = this.viewAt(x, z);
+    return v ? v.heightAt(x, z) + v.liftAt(x, z) : NaN;
+  }
+
+  private viewAt(x: number, z: number): TileView | null {
     const T = this.catalog.index.tileSize;
     const tx = Math.floor(x / T);
     const tz = Math.floor(z / T);
@@ -248,14 +264,13 @@ export class TileManager {
     for (let i = 0; i < H_CACHE; i++) {
       if (c.tx[i] === tx && c.tz[i] === tz) {
         const v = c.view[i];
-        return v ? v.heightAt(x, z) : NaN;
+        return v ?? null;
       }
     }
     const i = (c.next = (c.next + 1) % H_CACHE);
     c.tx[i] = tx;
     c.tz[i] = tz;
-    const v = (c.view[i] = this.view(tx, tz));
-    return v ? v.heightAt(x, z) : NaN;
+    return (c.view[i] = this.view(tx, tz));
   }
   private readonly hCache = {
     tx: new Float64Array(H_CACHE).fill(NaN),

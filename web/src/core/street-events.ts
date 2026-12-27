@@ -1,7 +1,8 @@
 // Protests, marches, parades, gatherings and film sets (city_events.json version 3, laid out by the pipeline's
 // pack/gatherings.py and pack/film_sets.py), and how a column walks its way. Shared by the simulation, which shuts the
 // streets, by the drawing and by the panels; no three.js, no DOM.
-import type { FilmPath, Step } from './film-take';
+import type { FightRow, Player, ShotRow } from './acting/bake';
+import type { Step } from './film-take';
 import { pragueParts } from './clock';
 import type { Schedule } from './fairs';
 import { seasonOfMonth, type Season } from './season';
@@ -52,9 +53,25 @@ export interface FilmScene {
   at?: [number, number, number];
   /** Seconds from "action" to the end. */
   len?: number;
-  acts?: FilmPath[];
-  /** Things that move: piece, colour, steps. */
-  movers?: { name: string; color: number; steps: Step[] }[];
+  acts?: Player[];
+  /** Moves of a fight, shots (core/acting/bake.ts). */
+  fights?: FightRow[];
+  shots?: ShotRow[];
+  /** Steps over the street: x, z, down which way, long, wide, one step deep (m). */
+  stairs?: [number, number, number, number, number, number][];
+  /** Rails one slides on: from x, z to x, z, their top over the ground. */
+  rails?: [number, number, number, number, number][];
+  /** Things that move: piece, colour, steps; `hit`: run into at (s), the damage (agents/batch.ts), rocks to this side; `roll`: from – to (s) it goes over onto its roof, to its right (1) or left. */
+  movers?: {
+    name: string;
+    color: number;
+    steps: Step[];
+    hit?: [number, number, number];
+    roll?: [number, number, number];
+    /** There only from – to (s); it lies on the ground as this other piece does (a door hangs on its car). */
+    seen?: [number, number];
+    part?: string;
+  }[];
   /** seconds, what, x, z, height, how long; "window": which one, instead of x. */
   cues?: [number, string, number, number, number, number][];
   /** seconds, before, after, x, z, direction. */

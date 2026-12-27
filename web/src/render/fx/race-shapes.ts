@@ -2,6 +2,7 @@
 // clock, timing mats, plain coloured boards along the last metres and feather flags. After what such a finish
 // looks like (user 2026-12-22, with a picture); no sponsors or logos.
 import * as THREE from 'three';
+import { FACE, write } from '../lettering';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, merged, paint } from './works-shapes';
 import { FENCE_M } from './crowd-shapes';
@@ -134,11 +135,15 @@ export class Gantry {
     const g = this.canvas.getContext('2d')!;
     g.fillStyle = '#1d5fae';
     g.fillRect(0, 0, 512, 128);
-    g.fillStyle = '#ffffff';
-    g.font = 'bold 112px Arial, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(text, 256, 70, 480);
+    write(g, 'race gantry', text, {
+      x: 256,
+      y: 64,
+      w: 512,
+      h: 128,
+      weight: '700',
+      max: 104,
+      colour: '#ffffff',
+    });
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
@@ -166,11 +171,7 @@ export class Gantry {
     const g = this.canvas.getContext('2d')!;
     g.fillStyle = '#0b0c0e';
     g.fillRect(0, 128, 512, 128);
-    g.fillStyle = '#ffc21a';
-    g.font = 'bold 108px "Courier New", monospace';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(t, 256, 196, 490);
+    write(g, 'race clock', t, { x: 256, y: 192, w: 512, h: 128, face: FACE.mono, weight: '700', max: 104, colour: '#ffc21a' }); // prettier-ignore
     this.tex.needsUpdate = true;
   }
 

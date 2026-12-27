@@ -49,6 +49,8 @@ import { CityFlows } from './city-flows';
 import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
+import { written } from './lettering';
+import { shaken } from './shake';
 import { StreetLayer } from './street/layer';
 import { WorksLayer } from './fx/works-layer';
 import { Harvest } from './fairs/harvest';
@@ -240,6 +242,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   });
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
+  // (what one stands on: a road lies higher than a square)
+  const streetAt = (x: number, z: number) => tiles.streetAt(x, z);
+  const liftAt = (x: number, z: number) => tiles.liftAt(x, z);
   const roofs = new RoofField(tiles);
   let sun = sunAt(clock.date);
   const weather = new WeatherView(scene, tier.name, env, url.weather, clock.time);
@@ -304,8 +309,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const personWay = new PersonWay(agents.sim, groundAt);
   scene.add(personWay.group);
   interaction.setPeople(
-    (ray) => pickPerson(agents.sim, groundAt, ray),
-    (ray) => pickVehicle(agents.sim, groundAt, ray, agents.showsUnder),
+    (ray) => pickPerson(agents.sim, streetAt, ray),
+    (ray) => pickVehicle(agents.sim, streetAt, ray, agents.showsUnder),
   );
   const trafficLens = new TrafficLens(cityFlows, groundAt);
   scene.add(trafficLens.lines);
@@ -391,10 +396,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
   const street = new StreetLayer(scene, tiles, dataUrl(g.cityEvents));
-  const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
+  const fairsLayer = new FairsLayer(scene, streetAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const people = new People();
-  const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
-  const animals = new AnimalsLayer(scene, groundAt, people, dataUrl(g.animals), (p) =>
+  const birdsLayer = new BirdsLayer(scene, streetAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
+  const animals = new AnimalsLayer(scene, streetAt, people, dataUrl(g.animals), (p) =>
     birdsLayer.addPigeons(p),
   );
   const aviation = new AviationLayer(scene, groundAt);
@@ -445,7 +450,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const harvest = new Harvest(scene, groundAt, () => greens.vines);
   const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
-  const parkedBikes = new ParkedBikes(scene, groundAt, dataUrl(g.cycling), tier.agentModelDistance);
+  const parkedBikes = new ParkedBikes(scene, streetAt, dataUrl(g.cycling), tier.agentModelDistance);
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
   tiles.onTileAdded = (v) => {
@@ -500,7 +505,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     rig.nearPlane(weather.now.rain + weather.now.snow > 0.01);
     updateLight(now);
     watchFlight(now);
-    agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
+    agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt, liftAt);
     follow.update(now, dt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
@@ -571,7 +576,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     markers.panel.update(now, rig.camera);
     editorNow?.frame(now, rig.controls.target.x, rig.controls.target.z);
     renderer.info.reset();
+    for (const b of street.bangs) soundscape.bang(b.what, b.x, b.y, b.z, b.loud);
+    street.bangs.length = 0;
+    const still = shaken(rig.camera, street.jolt, now);
     renderer.render(scene, rig.camera);
+    still?.();
     if (env.bloom > 0.01) bloom.render(env.bloom);
     flyover.drawn();
     if (!ready && tiles.idle) {
@@ -660,6 +669,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fairs: () => fairsLayer.fairs,
     streetEvents: () => street.all(),
     streetStats: () => street.debug(),
+    lettering: () => written(),
     fairStats: () => ({ ...fairsLayer.stats(), ...harvest.stats() }),
     folk: () => fairsLayer.folk(),
     siteStats: () => siteLayer?.stats() ?? { sites: 0, busy: 0, jibs: 0 },
@@ -672,10 +682,17 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     birdStats: () => birdsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
-    filmView: (id) => {
+    filmView: (id, animate = true) => {
       const v = street.viewOf(id);
-      if (v) rig.close(v.pos, v.at);
+      if (v) rig.close(v.pos, v.at, animate);
     },
+    closeUp: (x, z, up, ax, az, aup) => {
+      const g = (qx: number, qz: number): number => tiles.streetAt(qx, qz) || 0;
+      rig.close([x, g(x, z) + up, z], [ax, g(ax, az) + aup, az], false);
+    },
+    heights: (x, z) => [tiles.streetAt(x, z), standHeight(scene, x, z, tiles.heightAt(x, z))],
+    filmCast: (id) => street.castOf(id),
+    contacts: () => street.contacts(),
     eye: (x, z, eyeH, h, p, base) =>
       rig.eye(x, z, eyeH, h, p, base ?? standHeight(scene, x, z, tiles.heightAt(x, z))),
     setReducedMotion: (on) => {

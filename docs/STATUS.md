@@ -2,7 +2,14 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## In progress: M9 round 1, stopped 2026-12-27 with uncommitted work: **read `docs/m9-continue.md` first**
+## M9 round 1: done 2026-12-27 (`docs/M9_ROUND1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
+Everything of parts 1-14 and the film shoots, before the rings of the city are added.
+- Traffic: Czech rules per way, roundabouts, circles of waiting let out in turn; tools `longrun.ts`, `crowdfuzz.ts`.
+- Cards for all vehicles, stops, sweepers, follow camera, flyovers, more cars and trams, visitors from abroad, protests and yearly events.
+- Film shoots `pipeline/.../pack/scenes/`, `web/src/render/street/film/`; who plays is worked out ahead in `core/acting/`; check with `film-frames.mjs`.
+- People and things beside the roads no longer hang 25 cm in the air: ask `tiles.streetAt`, not `heightAt`, for what one stands on.
+- All words on signs go through `render/lettering.ts`, which measures them.
+- Miss: simulation step 8.5 ms in the widest view (limit 8).
 
 ## Done before: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
 Done when (met, `m8-finish.test.ts`): finishing a project changes the network, happiness and lorry routes, and undoing gives them back.
@@ -25,25 +32,13 @@ Finish test met: weather and season change what people and traffic do (`weather-
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
-1. The user checks M8 on the live site (places in `docs/M8_REPORT.md`), the sounds, and the buildings in `docs/POLISH_REPORT.md`.
-2. Look round (ground floors, window grids, grey blocks, bare building sites; `docs/visual-benchmark.md`, last row), before M9.
-3. M9 — scale-up and release (D0 ring and metro D in 3D), plan first. Points marked `[-]` in `docs/m7-todo.md`.
+1. The user checks round 1 on the live site (places in `docs/M9_ROUND1_REPORT.md`, film report with pictures).
+2. Sound round (its own branch, `web/src/audio/`), after this one is live.
+3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
 
-## M6 — Events (done 2026-12-18; `docs/M6_REPORT.md`)
-Done when: fire e2e (met, CI green) and flood IoU per scenario (reported; with barriers Q20 0.96, Q100 0.88; **without barriers Q100 0.51, a miss**: the IPR lines most likely assume the protection).
-- Parts 1–4: closures (`sim/closures.ts`), dispatch by travel time, corridor, fire (`fire.bin.gz`, `events/fire*.ts`, `fx/fire-layer.ts`).
-- Part 5: flood stage `12_flood` (`pipeline/prague_pipeline/flood/`, `flood.bin.gz`), runtime `events/flood.ts`, `flood-metro.ts`, `traffic/flooded.ts`, water as merged row runs (`fx/flood-layer.ts`, ~1 ms at Q100), `ui/FloodControl.tsx`.
-- Part 6: outage (dark signals, officers: `events/outage.ts`, `traffic/signals.ts`), tram breakdown (`transit/breakdown.ts`), water main (`events/water-main.ts`, `fx/puddle-layer.ts`), marathon/demonstration (`events/city-events.ts`, `pack/sim_events.py` → `city_events.json`), `ui/EventsPanel.tsx`.
-- Open from M6: flood pumping; fixed flood walls not drawn; buses at closures; free-flow dispatch; no soot on landmarks.
-
-## M5 — Logistics (done; `docs/M5_REPORT.md`)
-Truck violation stopped within 8 agent minutes (e2e). Open from M5: bus lanes, seed-fragile scenario tests, M4 carry-overs (see M5_REPORT).
-
-## M4 — Simulation core (done; `docs/M4_REPORT.md`)
-Zero pop-ins in the pan tests; the timetable accuracy test passes. The full history of M4 rounds is in git log and M4_REPORT.
-
-## M3 — Content (done 2026-12-02)
-343 of 347 located records coordinate-checked. Open: IPR-only dome colours, 80 landmark models against photos, the Lesser Town gate detail.
+## M3-M6, done (`docs/M4_REPORT.md`, `M5_REPORT.md`, `M6_REPORT.md`)
+- Open from M6: flood pumping; fixed flood walls not drawn; buses at closures; free-flow dispatch; no soot on landmarks. Q100 without barriers IoU 0.51, a miss.
+- Open from M5: bus lanes, seed-fragile scenario tests. From M3: IPR-only dome colours, landmark models against photos, the Lesser Town gate detail.
 
 ## Blockers / decisions for you
 - None blocking.

@@ -1,5 +1,6 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
 import type { FolkNow } from './fairs/visitors';
+import type { Written } from './lettering';
 import type { StreetLayer } from './street/layer';
 import type { AnimalsLayer } from './animals/layer';
 import type { AviationLayer } from './aviation/layer';
@@ -72,6 +73,8 @@ export interface AppHandle {
   /** Protests, marches, parades, gatherings and film sets there can be (empty until loaded), and those on now. */
   streetEvents(): readonly StreetEventDef[];
   streetStats(): ReturnType<StreetLayer['debug']>;
+  /** Every text written on a sign so far, and how much of its field it takes. */
+  lettering(): Written[];
   /** What of them is drawn now (tests). */
   fairStats(): Record<string, number>;
   /** The people at the markets: x, z, how far faded in, what they do (checks). */
@@ -92,7 +95,15 @@ export interface AppHandle {
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
   /** The view from beside the camera of a film set. */
-  filmView(id: string): void;
+  filmView(id: string, animate?: boolean): void;
+  /** Dev: the eye at (x, z), `up` m over the ground there, looks at another point (tools/film-frames.mjs). */
+  closeUp(x: number, z: number, up: number, atX: number, atZ: number, atUp: number): void;
+  /** Dev: the ground at (x, z) as known and as drawn (m). */
+  heights(x: number, z: number): [number, number];
+  /** Dev: the people of a film set that is on, the actors first in their order. */
+  filmCast(id: string): { x: number; y: number; z: number }[];
+  /** Dev and tests: what on the film sets does not touch what it stands on, by set. */
+  contacts(): ReturnType<StreetLayer['contacts']>;
   /**
    * Dev street view: the eye `eyeH` m above the drawn surface at (x, z), or above `base` (m) when given
    * (tests/e2e/tools/street.mjs; tests/visual/hotspots.mjs looks into tunnel mouths from their level).

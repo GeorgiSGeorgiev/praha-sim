@@ -12,6 +12,7 @@ import shapely
 from shapely.affinity import affine_transform
 
 from .film_scripts import BOX, FLAT, LIGHT, ON_WALL
+from .scenes.kit import SKID
 
 TURNS = 24
 NEAR_M = 48.0
@@ -139,7 +140,9 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
         "taken": taken,
         "ways": ways,
         "left": left,
-        "misfits": misfits + [f"{q['look']}: way" for q in s["acts"] if fixed and _blocked(p.g, q, best)],
+        "misfits": misfits
+        + driven(p.g, s, best)
+        + [f"{q['look']}: way" for q in s["acts"] if fixed and _blocked(p.g, q, best)],
         "view": [*to(*v[:2]), v[2], *to(*v[3:5]), v[5]] if (v := s.get("view")) else None,
         "lights": [
             [LIGHT[k], *to(x, z), y, w, hi, c, v, round(float(h0 + np.radians(t)), 3), f]
@@ -151,8 +154,42 @@ def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] |
             [t, kind, *([x, z] if kind == "window" else to(x, z)), y, dur]
             for t, kind, x, z, y, dur in s["cues"]
         ],
+        "fights": [list(q) for q in s.get("fights", [])],
+        "shots": [[t, a, b, *to(x, z), y, what] for t, a, b, x, z, y, what in s.get("shots", [])],
+        "stairs": [[*to(x, z), way(r), *q] for x, z, r, *q in s.get("stairs", [])],
+        "rails": [[*to(a, b), *to(c, d), up] for a, b, c, d, up in s.get("rails", [])],
         "swaps": [[t, b, a, *to(x, z), way(r)] for t, b, a, x, z, r in s.get("swaps", [])],
     }
+
+
+def driven(g, s: dict, at) -> list[str]:
+    """Cars that go through a house or a thing of the set on their way, looked at every tenth of a second."""
+    out = []
+    solid = [
+        (q[0], _boxed(*q[:4])) for q in s["things"] if q[0] not in FLAT and not (q[5:] and q[5].get("y"))
+    ]
+    for m in s.get("movers", []):
+        if m["name"] not in BOX or not at:
+            continue
+        p = m["steps"]
+        told: set[str] = set()
+        for t in np.arange(p[0][0], p[-1][0] + 0.05, 0.1):
+            k = max(i for i, q in enumerate(p) if q[0] <= t + 1e-6)
+            a, b = p[k], p[min(k + 1, len(p) - 1)]
+            u = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0.0
+            x, z = a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u
+            moves = np.hypot(b[1] - a[1], b[2] - a[2]) > 0.05
+            h = a[3] if a[3] is not None else None
+            if h is None or (moves and a[4] != SKID):
+                h = np.degrees(np.arctan2(b[2] - a[2], b[1] - a[1])) if moves else 0.0
+            box = _boxed(m["name"], x, z, h).buffer(-0.08)
+            hit = [n for n, q in solid if q.intersects(box)]
+            if len(g.t_house.query(affine_transform(box, _frame(*at)), predicate="intersects")):
+                hit.append("house")
+            for n in set(hit) - told:
+                told.add(n)
+                out.append(f"{m['name']} at {t:.1f} s ({x:.1f}, {z:.1f}): {n}")
+    return out
 
 
 def in_the_way(g, b) -> str:
@@ -207,12 +244,21 @@ def walks(p, mid: tuple[float, float], taken: list, n: int, seed: int) -> list[l
     return out
 
 
-def talk(p, scene: dict, camera: list, taken: list) -> dict | None:
+def talk(p, scene: dict, camera: list, taken: list, seen=None) -> dict | None:
     """The director: beside the camera, and a clear way to one of the actors to speak to them."""
+    # (a little further from the camera in a lane full of things)
+    return _talk(p, scene, camera, taken, seen, 4.0) or _talk(p, scene, camera, taken, seen, 9.0)
+
+
+def _talk(p, scene: dict, camera: list, taken: list, seen, reach: float) -> dict | None:
     g = p.grid
     cam = np.array(camera[1:3])
     d = np.hypot(g[:, 0] - cam[0], g[:, 1] - cam[1])
-    near = g[(d > 1.1) & (d < 4.0)]
+    near = g[(d > 1.1) & (d < reach)]
+    # (not before one's eyes, where there is another place)
+    if seen is not None and len(near):
+        aside = near[shapely.distance(seen, shapely.points(near)) > BODY_M]
+        near = aside if len(aside) else near
     marks = [
         (i, np.array(q["steps"][0][1:3]))
         for i, q in enumerate(scene["acts"])

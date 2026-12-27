@@ -134,6 +134,7 @@ export class Agents {
     camera: THREE.PerspectiveCamera,
     viewportHeight: number,
     ground: (x: number, z: number) => number,
+    lift: (x: number, z: number) => number,
   ): void {
     const sim = this.sim;
     if (!sim.ready) return;
@@ -172,7 +173,7 @@ export class Agents {
     sim.update(now);
     const frameS = this.lastNow ? Math.min((now - this.lastNow) / 1000, 0.25) : 0;
     this.lastNow = now;
-    this.layer.update(sim, camera, viewportHeight, ground, this.global, frameS * agentRate(speed));
+    this.layer.update(sim, camera, viewportHeight, ground, lift, this.global, frameS * agentRate(speed));
     this.pops.update(sim, camera, this.tier.agentDistance, ground, this.global);
   }
 

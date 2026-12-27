@@ -1,7 +1,6 @@
 // The Bourne Identity (docs/film-shoots.md C): what turned Prague into Zurich. The bench by the river, a post with the
 // flag of the city's part in the film, German street plates, the brass plates of the bank.
 import { fixed, lamp } from '../../agents/geo-builder';
-import { words } from './ballerina';
 import { type Draw, INK } from './shapes';
 
 const SNOW = fixed(0xe9eef4);
@@ -37,7 +36,6 @@ export const BOURNE: Record<string, Draw> = {
     b.set(1, PLATE);
     b.box(0.04, 0.08, 1.72, 2.1, -0.75, 0.75);
     b.set(1, INK.black);
-    words(b, 'BAHNHOF', 0.09, 0, 1.8, 0.2, 0.03);
   },
   /** A street plate on a wall. */
   strassenschild(b) {
@@ -46,13 +44,10 @@ export const BOURNE: Record<string, Draw> = {
     b.set(1, INK.white);
     b.box(0.04, 0.05, 2.79, 2.81, -1.31, 1.31);
     b.box(0.04, 0.05, 3.14, 3.16, -1.31, 1.31);
-    words(b, 'BAHNHOFSTR', 0.055, 0, 2.86, 0.24, 0.035);
   },
   brassplate(b) {
     b.set(1, INK.gold);
     b.box(0, 0.05, 1.35, 1.95, -0.34, 0.34);
-    b.set(1, fixed(0x7a5a1c));
-    for (const [y, w] of [[1.8, 0.2], [1.66, 0.26], [1.52, 0.16]] as const) b.box(0.05, 0.075, y - 0.02, y + 0.02, -w, w); // prettier-ignore
   },
   /** A wrought lantern on a wall. */
   walllantern(b) {

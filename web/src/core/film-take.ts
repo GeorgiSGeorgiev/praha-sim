@@ -44,6 +44,12 @@ export const ACT = {
   dance: 8,
   look: 9,
   duck: 10,
+  /** On something that slides; through the air to the next step; over a wall and down. */
+  ride: 11,
+  jump: 12,
+  drop: 13,
+  /** Pushed or sliding along: looks where the step says, not where it goes; half out of the door of a car. */
+  skid: 14,
 } as const;
 
 export interface Take {
@@ -172,6 +178,7 @@ function wayOf(p: readonly Step[], k: number): number {
   const i = Math.min(Math.max(k, 0), p.length - 1);
   const a = p[i]!;
   const b = p[i + 1];
+  if (a[4] === ACT.skid && a[3] !== null) return a[3];
   if (b && Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.05) return Math.atan2(b[2] - a[2], b[1] - a[1]);
   if (a[3] !== null) return a[3];
   return i > 0 ? wayOf(p, i - 1) : 0;
@@ -267,7 +274,8 @@ export function inTake(p: readonly Step[], k: Take, back: number, out: Spot): Sp
     spotAt(p, k.u * REHEARSE, out);
     out.speed *= REHEARSE;
     out.since /= REHEARSE;
-    if (out.speed > 0.05) out.act = out.speed > 2.2 ? ACT.run : ACT.walk;
+    if (out.act === ACT.skid) out.act = ACT.sit;
+    else if (out.speed > 0.05) out.act = out.speed > 2.2 ? ACT.run : ACT.walk;
     else if (out.act !== ACT.sit && out.act !== ACT.look) out.act = ACT.stand;
     return out;
   }

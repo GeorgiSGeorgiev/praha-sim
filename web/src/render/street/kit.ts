@@ -7,6 +7,8 @@ import { LIGHTS_DAY, ModelBatch } from '../agents/batch';
 import { carBody } from '../agents/car-bodies';
 import { GeoBuilder } from '../agents/geo-builder';
 import { POSE_DOG, POSE_THING } from '../agents/person-pose';
+import { addRig, beginRigs, POSE_RIG } from '../agents/rig-table';
+import type { Rig } from '../../core/acting/rig';
 import { palette } from '../agents/ped-look';
 import { personShape } from '../agents/person-shape';
 import { bodyOf, clothesOf, LONG_HAIR, TIED_HAIR } from '../agents/wardrobe';
@@ -16,6 +18,7 @@ import { CARRIED } from './carried';
 import { COSTUMES } from './costumes';
 import { type Dress, HEX, HOLD } from './looks';
 import { BEASTS, OWN } from './parade-pieces';
+import { ARMS } from './film/arms';
 import { FILM_PIECES } from './film/pieces';
 import { SET_PIECES } from './set-pieces';
 
@@ -23,11 +26,16 @@ const PEOPLE = 2600;
 const MOST = 700;
 const FEW = 48;
 const PUFFS = 420;
-const DRAW = { ...COSTUMES, ...CARRIED, ...OWN, ...SET_PIECES, ...FILM_PIECES };
+const DRAW = { ...COSTUMES, ...CARRIED, ...OWN, ...SET_PIECES, ...FILM_PIECES, ...ARMS };
 const COLORS = palette(HEX);
 const MANY = new Set([...Object.keys(COSTUMES), ...Object.keys(CARRIED), 'snow']);
 /** What people wear and hold: built round a person, so it goes along with every pose. */
-const WORN = new Set([...Object.keys(COSTUMES), ...Object.keys(CARRIED), 'lightbrella']);
+const WORN = new Set([
+  ...Object.keys(COSTUMES),
+  ...Object.keys(CARRIED),
+  'lightbrella',
+  ...Object.keys(ARMS),
+]);
 WORN.delete('flake');
 /** Vehicles that stand at a set or a protest. */
 const VEHICLES: Record<string, [AgentKind, () => THREE.BufferGeometry, number]> = {
@@ -40,6 +48,7 @@ const VEHICLES: Record<string, [AgentKind, () => THREE.BufferGeometry, number]> 
   sportRed: [KIND.sportRed, () => carBody(KIND.sportRed), 0],
   british: [KIND.classicBritish, () => carBody(KIND.classicBritish), 0],
   muscle: [KIND.muscle, () => carBody(KIND.muscle), 0],
+  coupe: [KIND.coupe, () => carBody(KIND.coupe), 0],
   mini: [KIND.mini, () => carBody(KIND.mini), 0],
   bus: [KIND.bus, () => busShape(KIND_LOOK[KIND.bus]!), 0],
   sport: [KIND.sportSaloon, () => carBody(KIND.sportSaloon), 0],
@@ -93,6 +102,7 @@ export class Kit {
 
   begin(): void {
     this.people.n = 0;
+    beginRigs();
     for (const b of this.batches.values()) b.n = 0;
   }
 
@@ -120,10 +130,12 @@ export class Kit {
     high = size,
   ): void {
     const b = this.batch(name);
+    this.last = null;
     if (hi <= 0.005 || b.n >= b.capacity) return;
+    this.last = b;
     const v = VEHICLES[name];
     if (v) {
-      b.push(kindLook(v[0]), x, y, z, h, COLORS, color, 0, hi, v[2]);
+      b.push(kindLook(v[0]), x, y, z, h, COLORS, color, 0, hi, v[2] | mask);
       return;
     }
     const at = this.at;
@@ -203,6 +215,59 @@ export class Kit {
     for (const [name, color, bits] of d.worn) this.wear(name, color, bits, x, y, z, h, hi);
     if (pose === POSE_AIM) this.wear('pistol', 0, 0, x, y, z, h, hi);
   }
+
+  /** Someone who plays: the body as it was worked out (core/acting), and what they have in the hand. */
+  player(
+    d: Dress,
+    x: number,
+    y: number,
+    z: number,
+    h: number,
+    seed: number,
+    hi: number,
+    rig: Rig,
+    held: readonly string[],
+  ): void {
+    const row = hi > 0.005 ? addRig(rig) : -1;
+    if (row < 0) return;
+    this.actor(d, x, y, z, h, seed, hi, POSE_RIG, row, 0, 0);
+    for (const k of held) this.wear(k, 0, 0, x, y, z, h, hi);
+  }
+  /** How large they are against a person of 1.72 m, as `actor` draws them. */
+  sizeOf(d: Dress, seed: number): { wide: number; high: number } {
+    const size = d.size * ((d.woman ?? womanOf(seed)) ? 0.95 : 1);
+    return { wide: 0.35 + 0.65 * size, high: size * (this.ped.height / 1.72) };
+  }
+
+  /** How high a vehicle is (m). */
+  highOf(name: string): number {
+    const v = VEHICLES[name];
+    return v ? kindLook(v[0]).height + kindLook(v[0]).lift : 1.5;
+  }
+
+  /** Half as long and wide as a piece is on the ground (m). */
+  halfOf(name: string): { long: number; wide: number } {
+    let q = this.halves.get(name);
+    if (!q) {
+      const v = VEHICLES[name];
+      const g = this.batch(name).mesh.geometry;
+      g.computeBoundingBox();
+      const b = g.boundingBox!;
+      q = v
+        ? { long: kindLook(v[0]).length / 2, wide: kindLook(v[0]).width / 2 }
+        : { long: Math.max(-b.min.x, b.max.x), wide: Math.max(-b.min.z, b.max.z) };
+      this.halves.set(name, q);
+    }
+    return q;
+  }
+  private readonly halves = new Map<string, { long: number; wide: number }>();
+
+  /** The piece put last leans: up in front, over to the right (rad). */
+  tilt(name: string, up: number, over: number): void {
+    const b = this.batches.get(name);
+    if (b && b.n && this.last === b) b.tiltLast(up, over);
+  }
+  private last: ModelBatch | null = null;
 
   /** A piece on the person just drawn, in the same pose. */
   private wear(

@@ -44,8 +44,10 @@ export const ACTION: Record<string, Draw> = {
 
   // ---- the stunt film
   tray(b) {
-    b.set(1, lamp(0xdfe6ee));
-    b.lathe(0, 0, 0.36, 0.27, [[1, 0], [1.06, 0.035]], 12); // prettier-ignore
+    b.set(1, fixed(0x8f98a2));
+    b.lathe(0, 0, 0.36, 0.27, [[1, 0], [1.06, 0.035]], 14); // prettier-ignore
+    b.set(1, fixed(0xb9c2cb));
+    b.lathe(0, 0, 0.3, 0.22, [[1, 0.036], [0.05, 0.037]], 14); // prettier-ignore
   },
   /** The boat nobody steers: a wedge on foils with rockets on its back. */
   ahab(b) {
@@ -82,4 +84,3 @@ export const ACTION: Record<string, Draw> = {
     b.beam([0.8, 0.1, 0.7], [1.15, 0.03, 0.75], 0.05);
   },
 };
-

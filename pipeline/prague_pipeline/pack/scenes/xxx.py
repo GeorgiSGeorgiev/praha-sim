@@ -6,7 +6,7 @@ Research: docs/film-shoots.md D, data/curated/film_scenes.B.yaml and film_scenes
 
 from __future__ import annotations
 
-from .kit import AIM, DUCK, HANDS, POINT, RUN, STAND, WALK, a, crowd, still
+from .kit import AIM, DUCK, JUMP, POINT, RIDE, RUN, STAND, WALK, a, crowd, still
 
 FILM = "film-xxx-2002"
 DAY = {"night": 0}
@@ -16,11 +16,10 @@ FRAMES = {
     f"{FILM}@charles-bridge": ((50.08655, 14.4111), 283.0, None),
 }
 BOX = {
-    "tuberail": (-0.1, 0.1, -0.1, 0.1),
     "lookout": (-0.45, 0.45, -0.5, 1.2),
 }
 FLAT = set()
-ENTERED = {"tuberail"}
+ENTERED = set()
 ON_WALL = set()
 RAIL = 0.98  # the top of the rail over the steps beside it
 
@@ -35,27 +34,37 @@ SCENES = {
         "key": "tray",
         "len": 14,
         "needs": DAY,
-        "view": (8.2, -2.4, 1.5, -4.0, 1.1, 2.3),
+        "view": (6.0, -1.6, 1.5, -4.0, 1.3, 2.4),
+        # the street there is a stair of wide low steps; the crew's rail runs down it on posts
+        "stairs": [(-10.5, 0.0, 0, 18.75, 4.6, 0.75)],
+        "rails": [(-8.9, 1.7, 0.6, 1.7, RAIL)],
         "things": [
-            ("tuberail", -8.4, 1.7, 0),
-            ("mat", 3.6, 1.5, 0),
             ("camera", 6.6, 1.6, 184),
         ],
         "movers": [
             {"name": "tray", "color": 15, "steps": [
-                [0, -8.2, 1.7, 0, STAND, RAIL], [2.6, -8.2, 1.7, 0, STAND, RAIL], [6.2, 0.7, 1.7, 0, STAND, RAIL],
-                [6.8, 2.6, 1.6, 0, STAND, 0.25],
+                [0, -8.5, 1.7, 0, RIDE], [3.0, -8.5, 1.7, 0, RIDE], [4.0, -8.0, 1.7, 0, RIDE], [5.0, -6.5, 1.7, 0, RIDE],
+                [5.8, -4.5, 1.7, 0, RIDE], [6.4, -2.5, 1.7, 0, RIDE], [7.05, 0.2, 1.7, 0, JUMP], [7.6, 2.3, 2.0, 70, STAND],
             ]},
         ],
         "acts": [
+            # on the tray from the start; it takes him faster and faster; off at the end, the knees take it, on he runs
             a("Xander Cage", "fur",
-              (0, -8.2, 1.7, 0, STAND, RAIL + 0.04), (2.6, -8.2, 1.7, 0, HANDS, RAIL + 0.04), (6.2, 0.7, 1.7, 0, HANDS, RAIL + 0.04),
-              (6.9, 2.8, 1.6, 0, DUCK, 0.2), (8.2, 2.8, 1.6, None, RUN, 0.2), (10.5, 5.6, -2.4, None, STAND, 0.0), gone=True),
-            a(None, "waiter", (0, -9.4, 0.4, 0, STAND), (3, -9.4, 0.4, 0, POINT)),
-            a(None, "thug", (0, -7.0, 0.3, 0, STAND), (3.4, -7.0, 0.3, 20, AIM)),
-            a(None, "thug", (0, -8.2, 0.2, 0, STAND), (3.2, -8.2, 0.2, None, RUN), (6.0, -3.0, -0.6, 10, AIM)),
+              (0, -8.5, 1.7, 0, RIDE, 0.03), (3.0, -8.5, 1.7, 0, RIDE, 0.03), (4.0, -8.0, 1.7, 0, RIDE, 0.03),
+              (5.0, -6.5, 1.7, 0, RIDE, 0.03), (5.8, -4.5, 1.7, 0, RIDE, 0.03), (6.4, -2.5, 1.7, 0, RIDE, 0.03),
+              (7.05, 0.2, 1.7, 0, JUMP, 0.03), (7.75, 3.2, 1.3, 0, DUCK), (8.6, 3.2, 1.3, None, RUN),
+              (10.6, 5.6, -2.4, None, STAND), gone=True),
+            a(None, "waiter", (0, -9.6, 0.4, 0, STAND), (3, -9.6, 0.4, 0, POINT)),
+            a(None, "thug", (0, -7.4, 0.3, 0, STAND), (3.6, -7.4, 0.3, 20, AIM), (8.6, -7.4, 0.3, 10, STAND)),
+            a(None, "thug", (0, -8.6, 0.2, 0, STAND), (3.2, -8.6, 0.2, None, RUN), (5.8, -3.4, -0.7, 20, AIM),
+              (9.8, -3.4, -0.7, 0, STAND)),
         ],
-        "cues": [(4.4, "shot", -6.4, 0.5, 1.4, 0.3), (6.6, "shot", -2.4, -0.4, 1.4, 0.3)],
+        # (all of them miss: the rail behind him, the step where he was)
+        "shots": [
+            (5.0, 2, -1, -7.3, 1.7, 0.93, "metal"), (5.7, 2, -1, -5.7, 1.7, 0.93, "metal"),
+            (6.5, 3, -1, -3.4, 1.7, 0.93, "metal"), (7.2, 3, -1, -0.6, 1.8, 0.93, "metal"), (8.3, 3, -1, 2.3, 0.6, 0.03, "stone"),
+        ],
+        "cues": [],
     },
     f"{FILM}@charles-bridge": {
         "key": "lookout",

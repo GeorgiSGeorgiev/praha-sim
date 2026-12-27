@@ -2,6 +2,7 @@
 // starting shoots or stopping them"): core/film-take.ts says which take runs and how far it is; here everybody and
 // everything of it is drawn where that says. Nothing is remembered from picture to picture.
 import {
+  ACT,
   BACK_MPS,
   inTake,
   newTake,
@@ -13,19 +14,21 @@ import {
   type Take,
 } from '../../../core/film-take';
 import type { FilmScene, StreetEventDef } from '../../../core/street-events';
-import { POSE } from '../../fx/crowd-props';
 import { clamp01, hash, shownAt } from '../../fx/crowd-util';
 import { GLOW, type Glow } from '../glow';
-import { crewman, type Dress, wear } from '../looks';
+import type { Player } from '../../../core/acting/bake';
+import { bounce, shotAt } from '../bangs';
+import type { Dress } from '../looks';
 import type { Stage } from '../stage';
 import { drawActor } from './acts';
 import { filmDress } from './dress';
 import { air, sceneFx } from './fx';
 import { type Mood, MOODS } from './mood';
-import { STRIDE } from '../../agents/person-pose';
+import { Crew, type PutOne } from './crew';
+import { DENT_LEFT, DENT_RIGHT } from '../../agents/batch';
+import { Footing, type Gap } from './footing';
+import { aloft, heights, Players } from './players';
 
-const CARRY_MPS = 1.15;
-const REST_S = 7;
 const SWAP_S = 0.25;
 /** Colours of looks.ts HEX for the cars of the scenes. */
 const PAINT: Record<string, number> = { saloon: 1, sportRed: 4, mini: 4 };
@@ -46,20 +49,40 @@ const SHINES: Record<string, readonly [number, number, number][]> = {
   station: [[1, -3, 9], [1, 3, 9]],
 }; // prettier-ignore
 
-/** Flat pieces and half their length (m). */
-const LYING: Record<string, number> = { carpet: 3.5, slush: 0.9 };
-
 /** Vehicles of a scene that drive with their lights on. */
-const DRIVEN = new Set(['saloon', 'liftback', 'suv', 'sportRed', 'muscle', 'mini', 'van', 'truck', 'police']);
+const DRIVEN = new Set([
+  'saloon',
+  'liftback',
+  'suv',
+  'sportRed',
+  'muscle',
+  'mini',
+  'van',
+  'truck',
+  'police',
+  'coupe',
+]);
 
 /** Two cold beams before a car at night, two red points behind it. */
-function beams(G: Glow, q: Spot, y: number, up: number): void {
+function beams(G: Glow, q: Spot, y: number, up: number, out = 0): void {
   if (up <= 0.01) return;
   const [c, s] = [Math.cos(q.h), Math.sin(q.h)];
   G.put(GLOW.pool, q.x + c * 6.5, y + 0.06, q.z + s * 6.5, q.h, 10, 7, 0xdce8ff, 0.5 * up);
   for (const v of [-0.68, 0.68]) {
-    G.put(GLOW.ball, q.x + c * 2.3 - s * v, y + 0.66, q.z + s * 2.3 + c * v, 0, 1.6, 1.2, 0xeaf2ff, 1.4 * up);
-    G.put(GLOW.ball, q.x - c * 2.3 - s * v, y + 0.8, q.z - s * 2.3 + c * v, 0, 0.8, 0.6, 0xff2018, up);
+    // (`out`: the lamp on this side is broken)
+    if (v * out <= 0)
+      G.put(
+        GLOW.ball,
+        q.x + c * 2.3 - s * v,
+        y + 0.66,
+        q.z + s * 2.3 + c * v,
+        0,
+        0.62,
+        0.5,
+        0xeaf2ff,
+        0.85 * up,
+      );
+    G.put(GLOW.ball, q.x - c * 2.3 - s * v, y + 0.8, q.z - s * 2.3 + c * v, 0, 0.5, 0.4, 0xff2018, 0.8 * up);
   }
 }
 
@@ -79,23 +102,23 @@ export class FilmSet {
   private readonly s: FilmScene;
   private readonly mood: Mood;
   private readonly dress: Dress[];
-  private readonly folk: Dress[];
-  private readonly walkers: Dress[];
-  private readonly boss: Dress;
-  private readonly clapper: Dress;
   private readonly take = newTake();
+  private readonly footing: Footing;
+  private readonly players: Players;
+  private readonly people: Crew;
   /** How far it is up (0–1), as drawn last. */
   up = 0;
+  /** Seconds of the scene as drawn last: what bangs is heard once. */
+  private heard = 0;
   private readonly spot: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
 
   constructor(private readonly d: StreetEventDef) {
     const s = (this.s = d.scene!);
     this.mood = MOODS[s.key] ?? MOODS.door!;
     this.dress = (s.acts ?? []).map((p, i) => filmDress(p.look, i));
-    this.folk = (d.folk ?? []).map((_, i) => crewman(i, i % 3 === 0));
-    this.walkers = (s.walks ?? []).map((_, i) => filmDress(i % 3 === 2 ? this.mood.extras : 'carrier', i));
-    this.boss = { ...crewman(2, false), top: 18, acc: 128 };
-    this.clapper = crewman(5, false);
+    this.footing = new Footing(d);
+    this.players = new Players(s, this.dress);
+    this.people = new Crew(d, s, this.mood);
   }
 
   /** What runs `t` seconds after the event began. */
@@ -104,7 +127,7 @@ export class FilmSet {
   }
 
   draw(S: Stage, t: number, over: number, up: number): void {
-    const { s, d } = this;
+    const { s, d, footing: F } = this;
     const k = this.at(t);
     const y0 = S.ground(d.x, d.z, d.y);
     this.cast.length = 0;
@@ -112,244 +135,232 @@ export class FilmSet {
     this.up = up;
     const near = Math.hypot(d.x - S.eye.x, d.z - S.eye.z, S.eye.y - y0);
     const shown = up * shownAt(near, 0);
-    this.things(S, k, t, up);
+    F.update(S, t);
+    F.draw(S, shown, y0);
     // (what is there again when all go back to their marks: gone for a moment, back before the next slate)
     const gone =
       k.phase === PHASE.reset ? Math.max(clamp01(1 - k.u / 1.4), clamp01((k.u - k.len + 2) / 1.6)) : 1;
     const early = k.phase === PHASE.reset && k.u > k.len / 2;
-    s.acts?.forEach((p, i) => {
-      const q = this.spot;
-      if (p.gone && k.phase === PHASE.rehearse) spotAt(p.steps, 0, q);
-      else if (p.gone && k.phase === PHASE.reset) {
-        if (early) inTake(p.steps, { ...k, phase: PHASE.talk }, BACK_MPS, q);
-        else inTake(p.steps, { ...k, phase: PHASE.cut }, BACK_MPS, q);
-      } else inTake(p.steps, k, BACK_MPS, q);
-      const y = this.level(S, q.x, q.z, y0) + q.y;
-      // (into the river: he is not seen there any more)
-      const sunk = q.y < 0 ? clamp01(1 + (q.y + 6) / 2) : 1;
-      const hi = shown * (p.gone ? gone : 1) * sunk;
-      drawActor(S, this.dress[i]!, q, y, i + 11, hi);
-      if (hi > 0.5) this.cast.push({ x: q.x, y, z: q.z, card: p.card });
-    });
-    for (const m of s.movers ?? []) {
-      const q = inTake(
-        m.steps,
-        {
-          ...k,
-          phase: k.phase === PHASE.reset ? (early ? PHASE.talk : PHASE.cut) : (Math.max(k.phase, 0) as Phase),
-        },
-        BACK_MPS,
-        this.spot,
-      );
-      const y = this.level(S, q.x, q.z, y0) + q.y;
-      S.kit.put(m.name, q.x, y, q.z, q.h, m.color, shown * gone);
-      if (DRIVEN.has(m.name)) beams(S.glow, q, y, shown * gone * S.glow.night);
+    // seconds since "action", also after "cut": smoke goes on, the set is cleared in the end
+    const since = k.phase === PHASE.action ? k.a : k.phase === PHASE.cut ? k.end + k.u : k.end + 4 + k.u;
+    this.things(S, k, t, up, y0, since);
+    const b = this.players.ready(S, F, t, y0);
+    s.acts?.forEach((p, i) => this.player(S, k, i, p, shown, gone, early, y0, t));
+    this.movers(S, k, shown, gone, early, y0, t);
+    if (k.phase >= PHASE.action) {
+      const clear = k.phase === PHASE.reset ? clamp01((k.len - k.u - 1) / 2) : 1;
+      if (clear > 0) sceneFx(S, S.glow, s, since, y0, k.end);
+      b.shots.forEach((q, i) => {
+        if (q.t > k.end) return;
+        const [m, h] = [q.muzzle, q.hit];
+        shotAt(S, since - q.t, [m[0], m[1] + y0, m[2]], [h[0], h[1] + y0, h[2]], q.what, i);
+      });
     }
-    if (k.phase >= PHASE.action)
-      sceneFx(
-        S,
-        S.glow,
-        s,
-        k.phase === PHASE.action ? k.a : k.end + (k.phase === PHASE.cut ? k.u : k.len + k.u),
-        y0,
-      );
-    this.crew(S, k, t, over, shown, y0);
+    this.sounds(S, k, since, y0);
+    const lies = k.phase >= PHASE.cut ? this.players.down(k.end) : -1;
+    const at = this.players.seen;
+    this.people.draw(k, t, this.putter(S, y0, shown), lies >= 0 ? [at.x, at.z] : null);
     air(S, S.glow, this.mood, d.x, d.z, y0, t, shown, d.y === undefined ? null : this.s.at![2] + Math.PI / 2);
     this.lights(S, y0, t, shown);
   }
 
-  /** The highest ground under a flat piece `long` by 2 m, which would else sink into a slope. */
-  private over(S: Stage, x: number, z: number, h: number, long: number): number {
-    const [c, s] = [Math.cos(h), Math.sin(h)];
-    let y = S.ground(x, z, this.d.y);
-    for (let u = -long; u <= long; u += long / 2)
-      for (let v = -1; v <= 1; v += 2)
-        y = Math.max(y, this.level(S, x + c * u - s * v, z + s * u + c * v, y));
-    return y;
+  /** What is not where it touches something (tools and tests). */
+  contacts(S: Stage): { things: Gap[]; people: string[] } {
+    const y0 = S.ground(this.d.x, this.d.z, this.d.y);
+    return { things: [...this.footing.gaps.values()], people: this.players.faults(S, this.footing, y0) };
   }
 
-  private level(S: Stage, x: number, z: number, y0: number): number {
-    const y = S.ground(x, z, this.d.y);
-    return Number.isNaN(y) ? y0 : y;
+  /** One of those before the camera. */
+  private player(
+    S: Stage,
+    k: Take,
+    i: number,
+    p: Player,
+    shown: number,
+    gone: number,
+    early: boolean,
+    y0: number,
+    t: number,
+  ): void {
+    const q = this.spot;
+    const now = k.phase === PHASE.action ? k.a : k.phase < PHASE.action ? 0 : k.phase === PHASE.cut || !early ? k.end : 0; // prettier-ignore
+    const inside = p.inside ? clamp01((p.inside[0] - now) * 6 + (p.inside[0] ? 1 : 0)) + clamp01((now - p.inside[1]) * 6) : 1; // prettier-ignore
+    const hi = shown * (p.gone ? gone : 1) * inside;
+    if (
+      p.steps.length > 1 &&
+      (k.phase === PHASE.action || k.phase === PHASE.cut || (p.gone && k.phase === PHASE.reset && !early))
+    ) {
+      const u = k.phase === PHASE.action ? -1 : k.phase === PHASE.cut ? k.u : 9;
+      const at = this.players.draw(S, i, k.phase === PHASE.action ? k.a : k.end, u, hi, y0, t);
+      if (hi > 0.5) this.cast.push({ x: at.x, y: at.y + y0, z: at.z, card: p.card });
+      return;
+    }
+    if (p.gone && k.phase === PHASE.rehearse) spotAt(p.steps, 0, q);
+    else if (p.gone && k.phase === PHASE.reset) inTake(p.steps, { ...k, phase: PHASE.talk }, BACK_MPS, q);
+    else inTake(p.steps, k, BACK_MPS, q);
+    if (k.phase === PHASE.reset && p.steps.length > 1) {
+      // from where the scene has left them, back onto their way
+      const at = this.players.draw(S, i, k.end, 9, 0, y0, t);
+      spotAt(p.steps, k.end, this.other);
+      const w = clamp01(1 - (k.u - 0.6) / 2.4);
+      q.x += (at.x - this.other.x) * w;
+      q.z += (at.z - this.other.z) * w;
+    }
+    const steps = p.steps[0]!;
+    const y =
+      steps[4] === ACT.ride && k.phase !== PHASE.reset
+        ? aloft(p.steps, 0, ...heights(S, this.footing, y0)) + y0
+        : this.footing.level(S, q.x, q.z, y0) + q.y;
+    drawActor(S, this.dress[i]!, q, y, i + 11, hi);
+    if (hi > 0.5) this.cast.push({ x: q.x, y, z: q.z, card: p.card });
+  }
+  private readonly other: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
+
+  /** Things that move: on the ground as it lies, down a rail, through the air. */
+  private movers(
+    S: Stage,
+    k: Take,
+    shown: number,
+    gone: number,
+    early: boolean,
+    y0: number,
+    t: number,
+  ): void {
+    const F = this.footing;
+    for (const m of this.s.movers ?? []) {
+      const phase =
+        k.phase === PHASE.reset ? (early ? PHASE.talk : PHASE.cut) : (Math.max(k.phase, 0) as Phase);
+      const q = inTake(m.steps, { ...k, phase }, BACK_MPS, this.spot);
+      const a = phase <= PHASE.slate ? 0 : Math.min(k.a, k.end);
+      const [ground, rail] = heights(S, F, y0);
+      const up = aloft(m.steps, a, ground, rail);
+      const dark = shown * gone * S.glow.night;
+      if (Number.isNaN(up)) {
+        const hi = m.seen && (a < m.seen[0] || a > m.seen[1] || k.phase === PHASE.reset) ? 0 : shown * gone;
+        const { long, wide } = S.kit.halfOf(m.part ?? m.name);
+        const sits = F.sits(S, m.part ?? m.name, q.x, q.z, q.h, long, wide, y0);
+        const deck = q.y < -2 ? y0 : sits.y;
+        const [tilt, over] = q.y < -2 ? [0, 0] : [sits.up, sits.over];
+        const hit = m.hit;
+        // (a car another one runs into: dented and without its panes from then on, and it rocks on its springs)
+        const e = hit !== undefined ? a - hit[0] : -1;
+        const rock = e > 0 ? 0.09 * Math.exp(-2.6 * e) * Math.cos(e * 11) - 0.09 * Math.exp(-7 * e) : 0;
+        // (over onto its roof: always with its lowest edge on the ground, a knock as the roof lands)
+        const w = m.roll ? clamp01((a - m.roll[0]) / (m.roll[1] - m.roll[0])) : 0;
+        const turn = Math.PI * w * w;
+        const high = S.kit.highOf(m.name);
+        const lift = w > 0 ? wide * Math.abs(Math.sin(turn)) - Math.min(0, high * Math.cos(turn)) : 0;
+        S.kit.put(m.name, q.x, deck + q.y + lift, q.z, q.h, m.color, hi, e > 0 && !m.part ? hit![1] : 0);
+        if (m.name === 'yellowcab') S.signs.on(m.name, q.x, deck, q.z, q.h, shown * gone, S.glow.night);
+        S.kit.tilt(m.name, tilt, over + turn * (m.roll?.[2] ?? 1) + (w > 0 ? 0 : rock * (hit?.[2] ?? 1)));
+        if (DRIVEN.has(m.name) && w === 0)
+          beams(
+            S.glow,
+            q,
+            deck + q.y,
+            dark * (e > 0 && Math.sin(t * 31) > 0.3 ? 0.35 : 1),
+            e > 0 ? (hit![1] & DENT_LEFT ? -1 : hit![1] & DENT_RIGHT ? 1 : 0) : 0,
+          );
+      } else {
+        S.kit.put(m.name, q.x, up + y0, q.z, q.h, m.color, shown * gone);
+        const slope = F.rail(S, q.x, q.z, y0);
+        if (q.act === ACT.jump) S.kit.tilt(m.name, q.since * 7, q.since * 4);
+        else if (slope) S.kit.tilt(m.name, Math.atan(slope.slope) * Math.cos(q.h - Math.atan2(F.rails[0]![3] - F.rails[0]![1], F.rails[0]![2] - F.rails[0]![0])), 0); // prettier-ignore
+      }
+    }
   }
 
-  private things(S: Stage, k: Take, t: number, up: number): void {
-    const { d, s } = this;
+  /** Shots and bangs as the scene passes them, once. */
+  private sounds(S: Stage, k: Take, since: number, y0: number): void {
+    const was = this.heard;
+    this.heard = k.phase >= PHASE.action ? since : 0;
+    if (k.phase < PHASE.action || since <= was || since - was > 0.6) return;
+    for (const q of this.players.baked?.shots ?? [])
+      if (q.t > was && q.t <= since && q.t <= k.end)
+        S.bang('shot', q.muzzle[0], q.muzzle[1] + y0, q.muzzle[2], 0.7);
+    for (const c of this.s.cues ?? [])
+      if (c[1] === 'blast' && c[0] > was && c[0] <= since && c[0] <= k.end)
+        S.bang('boom', c[2], y0 + 1, c[3], 1);
+    for (const m of this.s.movers ?? [])
+      if (m.hit && m.hit[0] > was && m.hit[0] <= since && m.hit[0] <= k.end) {
+        spotAt(m.steps, m.hit[0], this.spot);
+        S.bang('crash', this.spot.x, y0 + 1, this.spot.z, 0.9);
+      }
+  }
+
+  private things(S: Stage, k: Take, t: number, up: number, y0: number, since: number): void {
+    const { d, s, footing: F } = this;
+    const lay = (
+      what: string,
+      x: number,
+      z: number,
+      h: number,
+      lift: number,
+      c: number,
+      bits: number,
+      hi: number,
+      size = 1,
+    ): void => {
+      const { long, wide } = S.kit.halfOf(what);
+      // (what hangs on a wall or stands on something is as high as it says)
+      if (lift > 0.3 || d.y !== undefined) {
+        const y = S.ground(x, z, d.y);
+        S.kit.put(
+          what,
+          x,
+          (Number.isNaN(y) ? y0 : y) + lift,
+          z,
+          h,
+          c,
+          hi,
+          bits,
+          size,
+          size,
+          what === 'snow' ? 1 : size,
+        );
+        S.signs.on(what, x, (Number.isNaN(y) ? y0 : y) + lift, z, h, hi, S.glow.night, size);
+        return;
+      }
+      const q = F.sits(S, what, x, z, h, long * size, wide * size, y0);
+      S.kit.put(what, x, q.y + lift, z, h, c, hi, bits, size, size, what === 'snow' ? 1 : size);
+      S.kit.tilt(what, q.up, q.over);
+      S.signs.on(what, x, q.y + lift, z, h, hi, S.glow.night, size);
+    };
     d.things!.forEach(([what, x, z, h, up1 = 0, color = -1, mask = -1, big = 1], i) => {
-      const y = (LYING[what] ? this.over(S, x, z, h, LYING[what]) : S.ground(x, z, d.y)) + up1;
-      if (Number.isNaN(y)) return;
       const hi = up * shownAt(Math.hypot(x - S.eye.x, z - S.eye.z), 0);
       if (what === 'advert') {
         // one picture gives way to the other
         const u = (t % 16) / 8;
         const a = u < 1 ? clamp01(u * 5) : 1 - clamp01((u - 1) * 5);
-        S.kit.put(what, x, y, z, h, 0, hi, a > 0.5 ? 1 : 2);
+        lay(what, x, z, h, up1, 0, a > 0.5 ? 1 : 2, hi);
         return;
       }
       const size = what === 'snow' ? 1.1 + 0.9 * hash(i, 3) : big;
       const c = color < 0 ? (PAINT[what] ?? 0) : color;
-      const bits = mask < 0 ? (what === 'sign' ? 1 << (i % 3) : 0) : mask;
-      S.kit.put(what, x, y, z, h, c, hi, bits, size, size, what === 'snow' ? 1 : size);
+      lay(what, x, z, h, up1, c, mask < 0 ? (what === 'sign' ? 1 << (i % 3) : 0) : mask, hi, size);
     });
     for (const [at, before, after, x, z, h] of s.swaps ?? []) {
-      const y = S.ground(x, z, d.y);
-      if (Number.isNaN(y)) continue;
       let u = k.phase < PHASE.action ? 0 : clamp01((k.a - at) / SWAP_S);
       if (k.phase === PHASE.reset) u *= clamp01(1 - (k.u - k.len / 2) / 1.5);
       const hi = up * shownAt(Math.hypot(x - S.eye.x, z - S.eye.z), 0);
-      if (before) S.kit.put(before, x, y, z, h, PAINT[before] ?? 0, hi * (1 - u));
-      if (after) S.kit.put(after, x, y, z, h, 0, hi * u);
+      // what blows up is thrown up a little, and comes down on its rims
+      const bang = s.cues?.some((c) => c[1] === 'blast' && c[0] === at);
+      const e = since - at;
+      if (before) lay(before, x, z, h, 0, PAINT[before] ?? 0, 0, hi * (1 - u));
+      if (after)
+        lay(after, x, z, h, bang && e > 0 ? Math.min(0.29, bounce(3.1, 0, e).up * 0.6) : 0, 0, 0, hi * u);
     }
   }
 
-  /** The director, the one with the slate, those at the machines and those who carry things. */
-  private crew(S: Stage, k: Take, t: number, over: number, hi: number, y0: number): void {
-    const { s, d } = this;
-    const put = (
-      w: Dress,
-      x: number,
-      z: number,
-      h: number,
-      seed: number,
-      card: number,
-      step: number | null,
-      pose = w.pose,
-      style = 0,
-    ): void => {
-      const y = this.level(S, x, z, y0);
+  private putter(S: Stage, y0: number, hi: number): PutOne {
+    return (w, x, z, h, seed, card, step, pose = w.pose, style = 0) => {
+      const y = this.footing.level(S, x, z, y0);
       const seen = hi * shownAt(Math.hypot(x - S.eye.x, z - S.eye.z, S.eye.y - y), hash(seed, 18) * 0.4);
       if (pose >= 15) S.kit.actor(w, x, y, z, h, seed, seen, pose, seed, 1, style);
       else S.kit.person(w, x, y, z, h, seed, seen, pose, step);
       if (seen > 0.5) this.cast.push({ x, y, z, card });
     };
-    const clap = k.phase === PHASE.cut && k.good && k.u > 0.6;
-    d.folk!.forEach(([x, z, h, card], i) =>
-      put(this.folk[i]!, x, z, h, i + 40, card, null, clap && i % 2 ? POSE.cheer : this.folk[i]!.pose),
-    );
-    this.director(k, put);
-    this.slate(k, put);
-    s.walks?.forEach(([x0, z0, x1, z1], i) => {
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const go = len / CARRY_MPS;
-      const whole = 2 * (go + REST_S);
-      const u = (t + hash(i, 21) * whole) % whole;
-      const out = u < go + REST_S;
-      const v = out ? u : u - go - REST_S;
-      const f = clamp01(v / go);
-      const g = out ? f : 1 - f;
-      const way = Math.atan2(z1 - z0, x1 - x0) + (out ? 0 : Math.PI);
-      // (turned round slowly before they set off again)
-      const turn = clamp01((v - go - REST_S + 1.2) / 1.1);
-      put(
-        this.walkers[i]!,
-        x0 + (x1 - x0) * g,
-        z0 + (z1 - z0) * g,
-        way + Math.PI * turn,
-        i + 70,
-        -1,
-        v < go ? (v * CARRY_MPS * STRIDE) % (Math.PI * 2) : null,
-      );
-    });
-    void over;
   }
-
-  /** Walks over to the actors and shows them what to do, goes back, starts it, stops it. */
-  private director(
-    k: Take,
-    put: (
-      w: Dress,
-      x: number,
-      z: number,
-      h: number,
-      seed: number,
-      card: number,
-      step: number | null,
-      pose?: number,
-      style?: number,
-    ) => void,
-  ): void {
-    const q = this.s.director;
-    if (!q) return;
-    const [ax, az] = q.at;
-    const [bx, bz] = q.to;
-    const len = Math.hypot(bx - ax, bz - az);
-    const act = this.s.acts?.[q.act]?.steps[0];
-    const [mx, mz] = act ? [act[1], act[2]] : [this.d.x, this.d.z];
-    const go = Math.max(len / 1.5, 0.01);
-    let f = 0;
-    let step: number | null = null;
-    let h = Math.atan2(mz - az, mx - ax);
-    let pose: number = POSE.stand;
-    let style = 0;
-    if (k.phase === PHASE.talk) {
-      const u = k.u;
-      const back = k.len - go;
-      if (len > 0.5 && u < go) [f, step, h] = [u / go, u * 1.5 * STRIDE, Math.atan2(bz - az, bx - ax)];
-      else if (len > 0.5 && u > back)
-        [f, step, h] = [1 - (u - back) / go, u * 1.5 * STRIDE, Math.atan2(az - bz, ax - bx)];
-      else {
-        f = len > 0.5 ? 1 : 0;
-        h = Math.atan2(mz - (len > 0.5 ? bz : az), mx - (len > 0.5 ? bx : ax));
-        // points here and there while explaining
-        pose = 15;
-        style = 0.45 + 0.4 * Math.sin(u * 1.3);
-        h += 0.5 * Math.sin(u * 0.7);
-      }
-    } else if (k.phase === PHASE.slate) {
-      // the arm goes up, and falls at "action"
-      pose = 15;
-      style = 0.4 + 0.6 * clamp01((k.u - 1.5) / 1);
-    } else if (k.phase === PHASE.action && k.u < 0.5) {
-      pose = 15;
-      style = 1 - 2 * k.u;
-    } else if (k.phase === PHASE.cut) {
-      // a good one: applause; stopped early: both arms
-      pose = k.good || k.stopped ? POSE.cheer : 15;
-      style = 0.9;
-    }
-    put(
-      this.boss,
-      ax + (bx - ax) * f,
-      az + (bz - az) * f,
-      h,
-      3,
-      q.card,
-      step === null ? null : step % (Math.PI * 2),
-      pose,
-      style,
-    );
-  }
-
-  /** Before the lens with the board, the bar falls, and off again. */
-  private slate(
-    k: Take,
-    put: (w: Dress, x: number, z: number, h: number, seed: number, card: number, step: number | null) => void,
-  ): void {
-    const c = this.s.camera;
-    if (!c) return;
-    const [x, z, h] = c;
-    const [fx, fz] = [Math.cos(h), Math.sin(h)];
-    // (beside the camera, and 1.5 m before it)
-    const from = [x + fx * 0.5 - fz * 1.25, z + fz * 0.5 + fx * 1.25];
-    const to = [x + fx * 1.55 - fz * 0.35, z + fz * 1.55 + fx * 0.35];
-    const u = k.phase === PHASE.slate ? k.u : 0;
-    const f = clamp01(u / 1.1) * clamp01((k.len - u) / 1.1);
-    const inside = k.phase === PHASE.slate;
-    const going = inside && f > 0 && f < 1;
-    const way = Math.atan2(to[1]! - from[1]!, to[0]! - from[0]!);
-    const face = h + Math.PI;
-    const w = inside && !going && f >= 1 ? this.board : this.clapper;
-    put(
-      w,
-      from[0]! + (to[0]! - from[0]!) * (inside ? f : 0),
-      from[1]! + (to[1]! - from[1]!) * (inside ? f : 0),
-      going ? (u < 2 ? way : way + Math.PI) : inside && f >= 1 ? face : h,
-      5,
-      -1,
-      going ? (u * 1.3 * STRIDE) % (Math.PI * 2) : null,
-    );
-  }
-  private readonly board: Dress = { ...wear(crewman(5, false), ['slate', 0, 0]), hold: 2 };
 
   private lights(S: Stage, y0: number, t: number, hi: number): void {
     const G = S.glow;

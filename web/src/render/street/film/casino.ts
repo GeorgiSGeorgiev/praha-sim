@@ -1,30 +1,10 @@
 // Casino Royale (docs/film-shoots.md E): what stood before the Danube House that night, and what turned the Ministry of
-// Transport into Miami. The banners carry our own figure and no name of the show.
+// Transport into Miami. The banners carry our own picture and no name of the show.
 import { fixed, lamp } from '../../agents/geo-builder';
-import { words } from './ballerina';
-import { type Draw, INK, slab } from './shapes';
+import { type Draw, INK } from './shapes';
 
 const ROCK = [0x6e6a66, 0x7d7873, 0x5e5b59];
 const CLOTH = fixed(0x1c1420);
-const FLESH = fixed(0xb8402e);
-const BONE = fixed(0xe8dcc4);
-
-/** A figure without skin, `s` tall, on a cloth at x: strokes for limbs, ribs in light. */
-function figure(b: Parameters<Draw>[0], x: number, z: number, y: number, s: number): void {
-  const P = (u: number, v: number): [number, number, number] => [x, y + v * s, z - u * s];
-  b.set(1, FLESH);
-  b.beam(P(0, 0.5), P(0, 0.82), 0.17 * s);
-  for (const k of [-1, 1]) {
-    b.beam(P(0.06 * k, 0.5), P(0.13 * k, 0.26), 0.085 * s);
-    b.beam(P(0.13 * k, 0.26), P(0.08 * k, 0.02), 0.065 * s);
-    b.beam(P(0.09 * k, 0.8), P(0.25 * k, 0.68), 0.055 * s);
-  }
-  b.beam(P(0.25, 0.68), P(0.3, 0.92), 0.045 * s);
-  b.beam(P(-0.25, 0.68), P(-0.2, 0.48), 0.045 * s);
-  slab(b, Array.from({ length: 10 }, (_, k): [number, number] => [z + Math.cos((k / 5) * Math.PI) * 0.055 * s, y + (0.93 + Math.sin((k / 5) * Math.PI) * 0.075) * s]), x - 0.03, x + 0.05); // prettier-ignore
-  b.set(1, BONE);
-  for (let k = 0; k < 4; k++) b.beam([x + 0.09 * s, y + (0.62 + k * 0.05) * s, z - 0.06 * s], [x + 0.09 * s, y + (0.62 + k * 0.05) * s, z + 0.06 * s], 0.014 * s); // prettier-ignore
-}
 
 export const CASINO: Record<string, Draw> = {
   /** The fountain of boulders between the two houses. */
@@ -65,27 +45,18 @@ export const CASINO: Record<string, Draw> = {
     b.beam([0, 12.6, -2.35], [0, 12.6, 2.35], 0.1);
     b.set(1, CLOTH);
     b.box(-0.03, 0.03, 0.3, 12.55, -2.2, 2.2);
-    b.set(1, fixed(0x5c2a5a));
-    b.box(0.03, 0.045, 0.3, 2.4, -2.2, 2.2);
-    figure(b, 0.12, 0, 3.0, 8.4);
-    b.set(1, lamp(0xffe0b0));
-    words(b, 'MIAMI', 0.1, 0, 0.75, 1.1, 0.16);
   },
   tallbanner(b) {
     b.set(1, INK.steel);
     b.beam([0, 9.1, -0.9], [0, 9.1, 0.9], 0.08);
     b.set(1, CLOTH);
     b.box(-0.03, 0.03, 0.2, 9.05, -0.8, 0.8);
-    b.set(1, lamp(0xff8a5a));
-    'BODIES'.split('').forEach((c, k) => words(b, c, 0.08, 0, 7.6 - k * 1.25, 0.95, 0.13));
   },
   longbanner(b) {
     b.set(1, CLOTH);
     b.box(-0.03, 0.03, 0.9, 2.2, -4.2, 4.2);
     b.set(1, INK.steel);
     for (const z of [-4.1, 0, 4.1]) b.beam([-0.06, 0, z], [-0.06, 2.25, z], 0.07);
-    b.set(1, lamp(0xffd9b0));
-    words(b, 'THE HUMAN BODY', 0.08, 0.3, 1.25, 0.62, 0.09);
   },
   /** An American taxi. */
   yellowcab(b) {

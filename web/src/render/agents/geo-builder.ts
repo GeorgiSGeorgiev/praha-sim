@@ -79,6 +79,16 @@ export class GeoBuilder {
     this.tri(a, d, e, c);
   }
 
+  /** A panel with a thickness: four corners in order, and the same four on its other side. */
+  slab(near: readonly [P, P, P, P], far: readonly [P, P, P, P]): void {
+    const all = [...near, ...far];
+    const mid = (j: 0 | 1 | 2): number => all.reduce((s, p) => s + p[j], 0) / 8;
+    const c: P = [mid(0), mid(1), mid(2)];
+    this.quad(...near, c);
+    this.quad(...far, c);
+    for (let i = 0; i < 4; i++) this.quad(near[i]!, near[(i + 1) % 4]!, far[(i + 1) % 4]!, far[i]!, c);
+  }
+
   /** Axis-aligned box. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void {
     this.prism(

@@ -2,154 +2,79 @@
 // cues of the simulation (sim/events/chase.ts), so a pause stops it and nothing has to be remembered.
 import { CUE, type ChaseView } from '../../sim/events/chase';
 import { clamp01, hash } from '../fx/crowd-util';
+import { explode, rocketAt } from './bangs';
+import { GLOW } from './glow';
+import { SOFT } from './soft';
 import type { Stage } from './stage';
 
-const ROCKET_S = 0.9;
 const PUFF_S = 7;
-/** Colours of looks.ts HEX. */
-const GREY = 15;
-const DARK = 18;
-const BLACK = 1;
-
-export function puff(
-  S: Stage,
-  x: number,
-  y: number,
-  z: number,
-  size: number,
-  hi: number,
-  color: number,
-  mask = 4,
-): void {
-  S.kit.put('puff', x, y, z, (x + z) % 6, color, hi, mask, size);
-}
+/** Smoke of an explosion hangs so long after its own time. */
+const LATE_S = 14;
+const [GREY, WHITE] = [0x8d9094, 0xe4e8ec];
+/** Up to this second its bangs were heard. */
+let heard = 0;
 
 /** `t`: seconds since "action". */
 export function chaseFx(S: Stage, view: ChaseView, t: number): void {
   const c = view.cues;
+  const was = heard;
+  heard = t;
   for (let k = 0; k < c.length; k += 7) {
-    const [what, from, to, x0, z0, x1, z1] = [
-      c[k]!,
-      c[k + 1]!,
-      c[k + 2]!,
-      c[k + 3]!,
-      c[k + 4]!,
-      c[k + 5]!,
-      c[k + 6]!,
-    ];
-    if (t < from || t > to + PUFF_S) continue;
+    const [what, from, to, x0, z0, x1, z1] = [c[k]!, c[k + 1]!, c[k + 2]!, c[k + 3]!, c[k + 4]!, c[k + 5]!, c[k + 6]!]; // prettier-ignore
+    if (t < from || t > to + (what === CUE.blast ? LATE_S : PUFF_S)) continue;
     const y0 = S.ground(x0, z0);
     const y1 = S.ground(x1, z1);
     if (Number.isNaN(y0) || Number.isNaN(y1)) continue;
+    const now = was < from && t - was < 0.6;
     const h = Math.atan2(z1 - z0, x1 - x0);
     if (what === CUE.rocket) {
-      const u = (t - from) / ROCKET_S;
-      if (u < 1) S.kit.put('rocket', x0 + (x1 - x0) * u, y0 + 0.8, z0 + (z1 - z0) * u, h, 0, 1);
-      for (let q = 0; q < 14; q++) {
-        const v = q / 14;
-        const age = t - from - v * ROCKET_S;
-        if (age < 0 || age > 3) continue;
-        puff(
-          S,
-          x0 + (x1 - x0) * v,
-          y0 + 0.85 + age * 0.3,
-          z0 + (z1 - z0) * v,
-          0.35 + age * 0.5,
-          0.7 * (1 - age / 3),
-          GREY,
-        );
-      }
+      // (out of a tube at the tail of the car, into the grille of the one behind)
+      rocketAt(
+        S,
+        t - from,
+        [x0 - Math.cos(h) * -2.1, y0 + 0.62, z0 - Math.sin(h) * -2.1],
+        [x1, y1 + 0.6, z1],
+      );
+      if (now) S.bang('shot', x0, y0 + 1, z0, 1);
     } else if (what === CUE.smoke) {
-      for (let q = 0; q < 46; q++) {
-        const v = q / 46;
+      for (let q = 0; q < 54; q++) {
+        const v = q / 54;
         const age = t - from - v * 1.8;
         if (age < 0 || age > PUFF_S) continue;
         const o = (hash(q, 3) - 0.5) * 3.4;
-        const grow = 0.9 + 2.2 * Math.sqrt(age);
-        puff(
-          S,
-          x0 + (x1 - x0) * v - Math.sin(h) * o,
-          y0 + 0.5 + grow * 0.3 + age * 0.12,
-          z0 + (z1 - z0) * v + Math.cos(h) * o,
-          grow,
-          clamp01(age * 3) * (1 - age / PUFF_S) * 0.85,
-          GREY,
-        );
+        const wide = 1.3 + 2.6 * Math.sqrt(age);
+        const [x, z] = [x0 + (x1 - x0) * v - Math.sin(h) * o, z0 + (z1 - z0) * v + Math.cos(h) * o];
+        const y = y0 + (y1 - y0) * v;
+        S.soft.put(SOFT.smoke, x, y + wide * 0.3 + age * 0.1, z, y, wide, wide * 0.8, GREY, clamp01(age * 3) * (1 - age / PUFF_S) * 0.9, age / PUFF_S, hash(q, 5)); // prettier-ignore
       }
     } else if (what === CUE.slick) {
       const up = clamp01((t - from) * 2) * clamp01((to + PUFF_S - t) / 5);
-      for (let q = 0; q < 5; q++) {
-        const v = 0.3 + q * 0.14;
-        S.kit.put(
-          'puff',
-          x0 + (x1 - x0) * v,
-          y0 + 0.02,
-          z0 + (z1 - z0) * v,
-          q,
-          BLACK,
-          up,
-          4,
-          2.6 + hash(q, 5),
-          2.2,
-          0.03,
-        );
+      // one puddle that runs along the lane, and the sky in it
+      const long = Math.hypot(x1 - x0, z1 - z0);
+      const [cx, cz] = [Math.cos(h), Math.sin(h)];
+      const m = Math.min(9, long * 0.7);
+      for (let q = 0; q < 9; q++) {
+        const v = long * 0.6 + (q / 8 - 0.5) * m;
+        const o = (hash(q, 9) - 0.5) * 1.1;
+        const [x, z] = [x0 + cx * v - cz * o, z0 + cz * v + cx * o];
+        const grow = 0.4 + 0.6 * clamp01((t - from - q * 0.07) * 1.6);
+        S.glow.put(GLOW.shade, x, S.ground(x, z) + 0.05, z, h, (3.4 + hash(q, 5)) * grow, (2.5 + hash(q, 6)) * grow, 0, 0.95 * up); // prettier-ignore
+        if (q % 2)
+          S.glow.put(GLOW.pool, x, S.ground(x, z) + 0.07, z, h, 2.6 * grow, 0.9 * grow, q % 4 === 1 ? 0x9fb8d8 : 0xb08fc8, 0.16 * up); // prettier-ignore
       }
     } else if (what === CUE.steam) {
       // a bonnet pushed in: white steam that thins out
       const go = clamp01((to - t) / 12);
-      for (let q = 0; q < 9; q++) {
-        const u = ((t - from) * 0.4 + q / 9) % 1;
-        if (u * 2.5 > t - from) continue;
-        puff(S, x0 + u * 0.8 + (hash(q, 2) - 0.5) * 0.7, y0 + 0.9 + u * 2.6, z0 + (hash(q, 4) - 0.5) * 0.7, 0.25 + u * 1.1, go * 0.7 * (1 - u), 0, 4); // prettier-ignore
+      if (now) S.bang('crash', x0, y0 + 1, z0, 0.9);
+      for (let q = 0; q < 18; q++) {
+        const u = ((t - from) * 0.3 + q / 18) % 1;
+        if (u * 3.3 > t - from) continue;
+        const wide = 0.5 + 1.9 * u;
+        S.soft.put(SOFT.smoke, x0 + u * 1.1 + (hash(q, 2) - 0.5) * 0.7, y0 + 0.9 + u * 2.9, z0 + (hash(q, 4) - 0.5) * 0.7, y0, wide, wide, WHITE, go * 0.6 * (1 - u) * clamp01(u * 8), u, hash(q, 6)); // prettier-ignore
       }
-    } else blast(S, t - from, to - from, x0, y0, z0);
-  }
-}
-
-/** A car that blows up: a ball of fire, then flames and a column of smoke that thins out. */
-export function blast(S: Stage, t: number, lasts: number, x: number, y: number, z: number): void {
-  const go = clamp01((lasts - t) / 9);
-  // the ball of fire: many small tongues thrown out and up, solid, bright within; each burns away to nothing and leaves a
-  // dark ball of smoke that shrinks too (nothing half see-through: it looked like speckled balloons)
-  if (t < 2.6)
-    for (let q = 0; q < 46; q++) {
-      const a = hash(q, 1) * Math.PI * 2;
-      const out = hash(q, 2);
-      const way = 1 - Math.exp(-t * 3.2);
-      const r = 0.2 + 2.6 * out * way;
-      const up = 0.6 + (0.4 + 3 * hash(q, 4) * (1.25 - out)) * way + t * 0.7;
-      const life = 0.7 + 0.8 * hash(q, 5);
-      const u = t / life;
-      const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
-      const size = (0.45 + 0.75 * hash(q, 8)) * clamp01(t * 9 + 0.35);
-      if (u < 1) puff(S, px, y + up, pz, size * (1 - u * u), 1, 0, out < 0.45 ? 2 : 1);
-      if (u > 0.45 && q % 2) {
-        const v = (t - life * 0.45) / (2.6 - life * 0.45);
-        puff(S, px, y + up + 0.35 + v, pz, size * 1.15 * Math.sin(Math.PI * clamp01(v)), 1, DARK);
-      }
+    } else {
+      explode(S, t - from, to - from, x0, y0, z0, 1.1, 1 + k);
+      if (now) S.bang('boom', x0, y0 + 1, z0, 1);
     }
-  if (go <= 0) return;
-  // it burns on
-  for (let q = 0; q < 16; q++) {
-    const u = (t * (0.9 + 0.5 * hash(q, 9)) + q / 16) % 1;
-    const a = hash(q, 6) * Math.PI * 2;
-    const r = 0.25 + 0.75 * hash(q, 3);
-    const size = (0.24 + 0.32 * hash(q, 8)) * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.15)) * go;
-    puff(S, x + Math.cos(a) * r, y + 0.6 + u * 1.9, z + Math.sin(a) * r * 0.7, size, 1, 0, r < 0.6 ? 2 : 1);
-  }
-  for (let q = 0; q < 24; q++) {
-    const life = (t * 0.16 + q / 24) % 1;
-    if (life * 6.2 > t) continue;
-    const lean = life * life * 4;
-    const wide = (0.4 + life * 1.5) * (1 - clamp01((life - 0.7) / 0.3) ** 2) * (0.4 + 0.6 * go);
-    puff(
-      S,
-      x + lean + (hash(q, 7) - 0.5) * (1 + life * 2.4),
-      y + 1.9 + life * 9,
-      z + lean * 0.4 + (hash(q, 5) - 0.5) * (1 + life * 2),
-      wide,
-      1,
-      DARK,
-    );
   }
 }

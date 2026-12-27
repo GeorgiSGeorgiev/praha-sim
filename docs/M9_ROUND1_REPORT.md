@@ -25,6 +25,11 @@ search field of the game.
 | People at the markets slid | Their legs got no movement any more after the change of the figures | Every step follows the ground covered, at any pace; a test measures the foot |
 | People at the markets had no card | They were drawn as a crowd without persons | Name, age, home and what they do; two thirds from abroad in the Old Town (estimate) |
 | The river was dark red on winter nights | It gave up its own colour for the mirrored sky, at night more than it had | Dark blue; a test in the browser looks |
+| People, cars and things beside the roads hung 25 cm in the air | Roads are drawn 25 cm over the terrain, and everything was lifted by as much, on squares and lawns too | Everybody asks what is drawn where they stand; 0–3 cm |
+| Words did not fit their signs | Each sign guessed the size of its letters | One place writes them all, measures them first, and a test reads every sign |
+| Film fights looked like people waving | Every player moved alone, with no link to the other | One plan for both: who strikes, where it lands, how the other gives way |
+| Shots at nothing, guns pointing past people | Pose and target were not connected | Eyes and barrel go to the target; flash, then a visible hit |
+| A van drove through a wall in Divadelní | Nothing checked the ways of film cars | The pipeline reports every way through a house or a thing of the set |
 | Parked cars looked as if they drove | Unlit lamps were bright white and red | They look unlit, and who drives has the lights on by day too |
 
 Why the tests had not seen it: they had no people beside vehicles, no trams against trams in curves, and used the shapes the driving code used itself.

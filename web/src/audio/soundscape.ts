@@ -49,7 +49,7 @@ const CAPTION: Partial<Record<SoundName, I18nKey>> = {
   weir: 'sound.weir', river: 'sound.river', rain: 'sound.rain', drizzle: 'sound.rain',
   wind: 'sound.wind', fire: 'sound.fire', works: 'sound.works', motor: 'sound.boat', paddle: 'sound.steamer',
   rotor: 'sound.helicopter', jet: 'sound.jet', guitar: 'sound.busker', musicbox: 'sound.market', stage: 'sound.stage',
-  trambell: 'sound.trambell', trambell15: 'sound.trambell', trambell52: 'sound.trambell', thunder: 'sound.thunder', gull: 'sound.gull', duck: 'sound.duck',
+  trambell: 'sound.trambell', trambell15: 'sound.trambell', trambell52: 'sound.trambell', thunder: 'sound.thunder', shot: 'sound.shot', boom: 'sound.boom', crash: 'sound.crash', gull: 'sound.gull', duck: 'sound.duck',
   pigeon: 'sound.pigeon', rook: 'sound.rook', jackdaw: 'sound.jackdaw', swift: 'sound.swift', steamhorn: 'sound.steamer',
 }; // prettier-ignore
 
@@ -82,6 +82,7 @@ export class Soundscape {
     world: () => SoundWorld,
   ): void {
     // prettier-ignore
+    this.ear = ear;
     this.t += dt;
     if (this.t < LOOK_S) return;
     const step = this.t;
@@ -108,6 +109,16 @@ export class Soundscape {
     this.storm(thunder, step, ear);
     this.caption(step, s.subtitles);
   }
+
+  /** What a film set or a chase lets off, at once: it is not to come late. */
+  bang(what: 'shot' | 'boom' | 'crash', x: number, y: number, z: number, loud: number): void {
+    if (!this.player.running && !soundSettings.value.subtitles) return;
+    const [gain, near] = what === 'boom' ? [1, 34] : what === 'crash' ? [0.7, 16] : [0.5, 15];
+    // (as far as light and sound are apart)
+    const far = Math.hypot(x - this.ear.x, y - this.ear.y, z - this.ear.z);
+    this.at(what, x, y, z, gain * loud, near, this.ear, Math.min(1.5, far / 340));
+  }
+  private ear: Ear = { x: 0, y: 0, z: 0, over: 0 };
 
   private at(
     name: SoundName,

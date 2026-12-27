@@ -1,7 +1,6 @@
 // Blade Runner 2099 (docs/film-shoots.md G): what the crew hung on the real fronts round the New Stage and set up before
 // them: masts with arms, junction boxes, tiles, a utility car, screens and signs, each of them different and our own.
 import { fixed, type GeoBuilder, lamp } from '../../agents/geo-builder';
-import { words } from './ballerina';
 import { type Draw, INK, slab } from './shapes';
 
 const CYAN = lamp(0x18c8e0);
@@ -10,25 +9,6 @@ const AMBER = lamp(0xe88a18);
 const GREEN = lamp(0x30c860);
 const VIOLET = lamp(0x8a40f0);
 const RUST = fixed(0x5a4636);
-
-/** A sign that belongs to no script: strokes on a grid out of a number, `high` tall, looked at from +x. */
-function glyph(b: GeoBuilder, k: number, x: number, z: number, y: number, high: number): void {
-  const p = (u: number, v: number): [number, number, number] => [
-    x,
-    y + v * high,
-    z - (u - 0.5) * high * 0.86,
-  ];
-  const t = high * 0.1;
-  const R = (q: number): number => (Math.imul(k * 31 + q, 2654435761) >>> 9) % 100;
-  b.beam(p(0.05, 0.92), p(0.95, 0.92), t);
-  if (R(1) < 60) b.beam(p(0.5, 0.92), p(0.5, 0.05), t);
-  else b.beam(p(0.2, 0.92), p(0.08, 0.05), t);
-  if (R(2) < 55) b.beam(p(0.12, 0.55), p(0.88, 0.55), t);
-  if (R(3) < 50) b.beam(p(0.5, 0.5), p(0.95, 0.06), t);
-  else b.beam(p(0.88, 0.72), p(0.88, 0.1), t);
-  if (R(4) < 50) b.beam(p(0.05, 0.08), p(0.92, 0.08), t);
-  if (R(5) < 40) b.beam(p(0.22, 0.75), p(0.3, 0.28), t);
-}
 
 function board(b: GeoBuilder, y0: number, y1: number, z0: number, z1: number, back = 0x15161c): void {
   b.set(1, fixed(back));
@@ -144,11 +124,9 @@ export const BLADERUNNER: Record<string, Draw> = {
   },
 
   // ---- signs on the fronts (x is the wall): no two alike
-  /** A tall one: five signs under each other. */
+  /** A tall one: its letters stand under each other (film/signs.ts). */
   signtall(b) {
     board(b, 0, 5.6, -0.6, 0.6);
-    b.set(1, PINK);
-    for (let k = 0; k < 5; k++) glyph(b, k + 3, 0.22, 0, 4.45 - k * 1.08, 0.86);
     b.set(1, CYAN);
     for (const s of [-1, 1]) b.box(0.16, 0.2, 0.06, 5.54, s * 0.56 - 0.03, s * 0.56 + 0.03);
   },
@@ -177,8 +155,6 @@ export const BLADERUNNER: Record<string, Draw> = {
   /** A long one with words and an arrow that points down to the door. */
   signlong(b) {
     board(b, 0, 1.15, -2.9, 2.9);
-    b.set(1, GREEN);
-    words(b, 'NOODLES', 0.22, 0.55, 0.22, 0.7, 0.09);
     b.set(1, AMBER);
     b.beam([0.22, 0.98, -2.2], [0.22, 0.25, -2.2], 0.09);
     for (const s of [-1, 1]) b.beam([0.22, 0.2, -2.2], [0.22, 0.52, -2.2 + s * 0.3], 0.09);
@@ -187,7 +163,6 @@ export const BLADERUNNER: Record<string, Draw> = {
   signrooms(b) {
     board(b, 0, 2.1, -1.2, 1.2, 0x1a1424);
     b.set(1, VIOLET);
-    words(b, 'ROOMS', 0.22, 0, 0.18, 0.5, 0.07);
     b.beam([0.22, 0.95, -0.8], [0.22, 0.95, 0.8], 0.08);
     b.beam([0.22, 0.85, 0.8], [0.22, 1.35, 0.8], 0.08);
     b.beam([0.22, 0.85, -0.8], [0.22, 1.1, -0.8], 0.08);
@@ -197,7 +172,7 @@ export const BLADERUNNER: Record<string, Draw> = {
       b.beam([0.22, 1.6 + Math.sin(a) * 0.3, -0.45 + Math.cos(a) * 0.3], [0.22, 1.6 + Math.sin(c) * 0.3, -0.45 + Math.cos(c) * 0.3], 0.07); // prettier-ignore
     }
   },
-  /** A repair shop: a wheel with teeth and two signs. */
+  /** A repair shop: a wheel with teeth beside the word. */
   signgear(b) {
     board(b, 0, 1.6, -1.7, 1.7, 0x101a1c);
     b.set(1, CYAN);
@@ -206,23 +181,13 @@ export const BLADERUNNER: Record<string, Draw> = {
       b.beam([0.22, 0.8 + Math.sin(a) * 0.42, 0.95 + Math.cos(a) * 0.42], [0.22, 0.8 + Math.sin(a + 0.628) * 0.42, 0.95 + Math.cos(a + 0.628) * 0.42], 0.08); // prettier-ignore
       b.beam([0.22, 0.8 + Math.sin(a) * 0.45, 0.95 + Math.cos(a) * 0.45], [0.22, 0.8 + Math.sin(a) * 0.62, 0.95 + Math.cos(a) * 0.62], 0.08); // prettier-ignore
     }
-    b.set(1, PINK);
-    glyph(b, 21, 0.22, -0.25, 0.32, 0.95);
-    glyph(b, 34, 0.22, -1.15, 0.32, 0.95);
   },
-  /** A large screen: a sun behind towers, a line of signs that runs under it. */
+  /** A large screen on brackets; its picture is in film/boards.ts. */
   skyscreen(b) {
     b.set(1, INK.black);
     b.box(0, 0.25, 0, 5.4, -3.6, 3.6);
-    b.set(1, lamp(0x5a1648));
-    b.box(0.25, 0.27, 1.0, 5.2, -3.4, 3.4);
-    b.set(1, lamp(0xc0421e));
-    b.box(0.27, 0.285, 1.0, 2.4, -3.4, 3.4);
-    b.set(1, lamp(0xf0a030));
-    slab(b, Array.from({ length: 16 }, (_, k): [number, number] => [0.6 + Math.cos(k * 0.3927) * 1.15, 3.1 + Math.sin(k * 0.3927) * 1.15]), 0.285, 0.3); // prettier-ignore
-    b.set(1, fixed(0x120c1c));
-    for (const [z, w, h] of [[-3.0, 0.7, 2.6], [-2.1, 0.9, 1.6], [-1.0, 0.6, 3.1], [0.0, 0.8, 1.4], [1.0, 0.6, 2.2], [1.9, 1.0, 1.2], [2.9, 0.8, 2.9]] as const) b.box(0.3, 0.32, 1.0, 1.0 + h, z - w / 2, z + w / 2); // prettier-ignore
-    b.set(1, CYAN);
-    for (let k = 0; k < 8; k++) glyph(b, k * 7 + 50, 0.31, 2.95 - k * 0.84, 0.2, 0.58);
+    b.box(0.25, 0.3, 0, 0.1, -3.6, 3.6);
+    b.box(0.25, 0.3, 5.3, 5.4, -3.6, 3.6);
+    for (const s of [-1, 1]) b.box(0.25, 0.3, 0.1, 5.3, s * 3.55 - 0.05, s * 3.55 + 0.05);
   },
 };

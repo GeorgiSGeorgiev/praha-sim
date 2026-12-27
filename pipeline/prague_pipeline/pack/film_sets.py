@@ -175,6 +175,7 @@ def one(
         # (nobody right before one's eyes, nor in the middle further on)
         solid.append(shapely.Polygon([e - w - n0, e - w + n0, e + w * 7 + n0 * 5.5, e + w * 7 - n0 * 5.5]))
         solid.append(shapely.Polygon([e, e + w * 14 + n0 * 4, e + w * 14 - n0 * 4]))
+    seen = shapely.union_all(solid[-2:]) if v0 else None
     aside = [*solid, picture]
     for kind, n, near, far in EQUIPMENT:
         for _ in range(n):
@@ -189,13 +190,14 @@ def one(
     acts = [
         {"card": who.get(q["role"], -1), "look": q["look"], "steps": q["steps"]}
         | ({"gone": 1} if q["gone"] else {})
+        | {k: q[k] for k in ("items", "inside") if q.get(k)}
         for q in scene["acts"]
     ]
     lost = [q["role"] for q in scene["acts"] if q["role"] and q["role"] not in who]
     assert not lost, (rec["id"], spot["id"], lost)
     # the director beside the camera, with a clear way to the actors
     first = next(k for k, c in enumerate(cards) if c.get("job", {}).get("en", "").startswith("director"))
-    director = fl.talk(p, scene, main, taken)
+    director = fl.talk(p, scene, main, taken, seen)
     dots = list(solid)
     if director:
         director["card"] = first
@@ -259,6 +261,8 @@ def one(
             "movers": scene["movers"],
             "cues": scene["cues"],
             "swaps": scene["swaps"],
+            # (only where there are any)
+            **{k: scene[k] for k in ("fights", "shots", "stairs", "rails") if scene[k]},
             "director": director,
             "camera": main[1:4],
             "lights": scene["lights"],

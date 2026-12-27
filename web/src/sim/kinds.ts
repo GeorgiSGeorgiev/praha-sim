@@ -95,6 +95,8 @@ export const KIND = {
   mini: 117,
   /** The coupé once its roof has been blown off. */
   muscleOpen: 118,
+  /** At film shoots: a large modern two-door. */
+  coupe: 119,
   // M9 part 11: Tatra T6A5 (one car; runs as a pair) and Škoda 14T (five sections: head, middle ones, tail)
   tramT6: 120,
   tram14Head: 121,
@@ -148,6 +150,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.roadster]: look(3.97, 1.7, 1.22, 0xa3161a),
   [KIND.muscle]: look(5.2, 1.92, 1.35, 0x2c1226),
   [KIND.muscleOpen]: look(5.2, 1.92, 1.35, 0x2c1226),
+  [KIND.coupe]: look(4.75, 1.89, 1.36, 0xb9a27c),
   [KIND.mini]: look(3.05, 1.42, 1.35, 0xa3161a),
   [KIND.van]: look(5.5, 2.0, 2.45, 0xe8e8e4),
   [KIND.taxi]: look(4.7, 1.8, 1.45, 0xe9c84a), // drawn in car colours with a yellow roof sign
@@ -251,7 +254,7 @@ export function isCarKind(kind: number): boolean {
 }
 /** A car that is only there for a film. */
 export function isFilmCar(kind: number): boolean {
-  return kind >= KIND.muscle && kind <= KIND.muscleOpen;
+  return kind >= KIND.muscle && kind <= KIND.coupe;
 }
 export function isRareCar(kind: number): boolean {
   return kind >= KIND.sportRed && kind <= KIND.roadster;

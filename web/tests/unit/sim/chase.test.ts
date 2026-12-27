@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { KIND, KIND_LOOK } from '../../../src/sim/kinds';
-import { CUE, Script } from '../../../src/sim/events/chase';
+import { AgentPool } from '../../../src/sim/agents';
+import { Chase, CUE, Script } from '../../../src/sim/events/chase';
+import { FLAG_PARKED, FLAG_WRECK } from '../../../src/sim/protocol';
+import type { SimWorld } from '../../../src/sim/world';
 import { SLUNG_S, TOW_S, towPose } from '../../../src/sim/events/chase-tow';
 import { overlapObb } from './helpers-obb';
 
@@ -117,6 +120,19 @@ describe('the agent chase', () => {
     for (let k = 2; k < 5; k++) {
       const [p, q] = [at(k, S.lost[k - 2]!.t + 5), at(k, S.lost[k - 2]!.t + 12)];
       expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.01);
+    }
+  });
+
+  it('leaves wrecks in their own paint: dented, never marked as cars left in a flood', () => {
+    const agents = new AgentPool(64);
+    const w = { agents, tick: 0, signals: null } as unknown as SimWorld;
+    const chase = new Chase(S, 5);
+    const until = S.lost[2]!.t + 6;
+    for (let n = 0; n < 6000 && chase.t < until; n++, w.tick++) chase.tick(w, 0.1);
+    expect(chase.t).toBeGreaterThanOrEqual(until);
+    for (const s of chase.view().cars.slice(2, 5)) {
+      expect(agents.flags[s]! & FLAG_WRECK).toBe(FLAG_WRECK);
+      expect(agents.flags[s]! & FLAG_PARKED).toBe(0);
     }
   });
 });

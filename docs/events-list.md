@@ -61,16 +61,16 @@ would see it. Set-up, rehearsal, slate, action, cut, back to the marks, again.
 | Casino Royale (2006) | Danube House | the opening | cold light, monitors in black and white | winter night |
 | | Ministry of Transport | the exhibition in "Miami" | banners, American cars, warm light | night |
 | | Strahov, National Museum | shot inside | lorries, cables, lit windows | |
-| The Bourne Identity (2002) | Kampa Park | asleep on a bench, two policemen | the bench in the snow | snow, night |
+| The Bourne Identity (2002) | Kampa Park | asleep on a bench, two policemen, a short hard fight | the bench in the snow | snow, night |
 | | 17. listopadu | alone in "Zurich" | the snowy street, BAHNHOF | snow, night |
 | | Politických vězňů | the Swiss bank | the front of the palace, Swiss signs | snow, day |
 | | Panská 7, V Cípu | the consulate; the little red car | the gate with its guard; the small red car | snow, day |
 | xXx (2002) | Rašínovo nábřeží | the muscle car races a boat without a crew | the violet coupé beside the river | day |
-| | Radnické schody | down the handrail on a tray | the long rail, sparks, a fur coat | day |
+| | Radnické schody | down the handrail on a tray, under fire | the steps, the long rail, sparks, a fur coat | winter day |
 | | Charles Bridge | the look-out | field glasses, soldiers, the empty boat below | day |
 | Ballerina (2025) | Rašínovo nábřeží | the door of the hotel | the round golden door in the quay wall | winter night |
-| | Divadelní | the fight outside the club | wet street, neon | night |
-| | the New Stage | inside the hotel | flashes and shadows behind the glass front | night |
+| | Divadelní as New York | a black SUV rams her coupé from the side and pushes it down the lane, she shoots from the open door; shoot-out; a fight with a dustbin lid | wet street, yellow taxis, the blue cloth, the two cars locked together | night |
+| | the New Stage | she crosses the square with the bag | "Swan Lake" on the big screen | night |
 | Blade Runner 2099 (series) | the New Stage | a street of the future (our own scene) | neon, rain, umbrellas, noodle bar | night, rain |
 | | Hradčanská | the crew's base (the platform is below) | orange light, lorries in the rain | night, rain |
 | The Astrolabe Protocol (invented) | Old Town and Josefov | the chase | an exotic car, three black ones | |

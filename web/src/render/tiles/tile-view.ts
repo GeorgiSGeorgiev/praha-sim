@@ -30,6 +30,8 @@ import {
 } from './tree-look';
 import { fineTreeGeometry } from './tree-shape';
 import { addFade, type FadeUniform } from '../fade';
+import { raisedAt } from '../worker/raised';
+import { ROAD_LIFT } from '../surface';
 import { heightAt, type MeshBuffers, type TerrainGrid } from '../worker/terrain-mesh';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -75,6 +77,7 @@ export class TileView {
   readonly group = new THREE.Group();
   readonly info: BuildingInfo;
   readonly grid: TerrainGrid;
+  private readonly raised: Uint8Array | null;
   /** Road, rail and wall lines as drawn (after the edits): the editor's road tools pick on them. */
   readonly lines: TileLines;
   readonly records: THREE.DataTexture;
@@ -110,6 +113,7 @@ export class TileView {
     this.key = `${p.tx}_${p.tz}`;
     this.info = p.info;
     this.grid = p.grid;
+    this.raised = p.raised;
     this.lines = p.lines;
     this.group.position.set(p.tx * TILE, p.base, p.tz * TILE);
     this.group.name = `tile ${this.key} lod ${p.lod}`;
@@ -400,6 +404,12 @@ export class TileView {
     if (lx < 0 || lz < 0 || lx > TILE || lz > TILE) return NaN;
     // the mesh's own triangles (and terrain steps), so agents and the camera stand on what is drawn
     return this.base + heightAt(this.grid, lx, lz);
+  }
+
+  /** Height of the drawn street over the terrain there (m): 0 on squares and lawns. Far tiles do not know. */
+  liftAt(x: number, z: number): number {
+    if (!this.raised) return ROAD_LIFT;
+    return ROAD_LIFT * raisedAt(this.raised, TILE, x - this.tx * TILE, z - this.tz * TILE);
   }
 
   dispose(): void {

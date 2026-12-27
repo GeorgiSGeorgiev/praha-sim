@@ -2,229 +2,67 @@
 // pause stops it and nothing is remembered.
 import type { FilmScene } from '../../../core/street-events';
 import { clamp01, hash } from '../../fx/crowd-util';
-import { blast, puff } from '../chase-fx';
+import { explode, fireAt, smoulder, splashAt } from '../bangs';
 import { GLOW, type Glow } from '../glow';
+import { SOFT } from '../soft';
 import type { Stage } from '../stage';
 import type { Mood } from './mood';
 
-const [CREAM, DARK, GREY] = [0, 18, 15];
+const CREAM = 0;
 /** A cue goes on for this long after its own time (s): smoke that thins out. */
-const AFTER_S = 5;
+const AFTER_S = 14;
 const SURGE_MPS = 3.7;
 
 type Cue = NonNullable<FilmScene['cues']>[number];
 
 /** `a`: seconds since "action"; `y0`: the ground of the set. */
-export function sceneFx(S: Stage, G: Glow, s: FilmScene, a: number, y0: number): void {
+export function sceneFx(S: Stage, G: Glow, s: FilmScene, a: number, y0: number, end = Infinity): void {
   for (const c of s.cues ?? []) {
     const t = a - c[0];
-    if (t < 0 || t > c[5] + AFTER_S) continue;
+    // (what was to come after "cut" does not come)
+    if (c[0] > end || t < 0 || t > c[5] + AFTER_S) continue;
     one(S, G, s, c, t, y0);
   }
 }
 
 function one(S: Stage, G: Glow, s: FilmScene, [, kind, x, z, up, lasts]: Cue, t: number, y0: number): void {
   const y = y0 + up;
+  const g = S.ground(x, z);
+  const own = (Number.isNaN(g) ? y0 : g) + up;
   switch (kind) {
-    case 'shot': {
-      const f = clamp01(1 - t / 0.16);
-      G.put(GLOW.ball, x, y, z, 0, 0.7, 0.7, 0xffd890, 2 * f);
-      G.put(GLOW.pool, x, y0 + 0.08, z, 0, 3, 3, 0xffb860, 0.3 * f);
-      if (t < 1.6) puff(S, x, y + t * 0.25, z, 0.15 + t * 0.35, 0.6 * (1 - t / 1.6), GREY);
-      return;
-    }
     case 'gleam': {
       const f = clamp01(t * 3) * clamp01((lasts - t) * 2) * (0.7 + 0.3 * Math.sin(t * 9));
       G.put(GLOW.ball, x, y, z, 0, 1.1, 1.1, 0xfff6e0, 2 * f);
       return;
     }
-    case 'smoke': {
-      // a thin dark column that leans with the wind, for as long as it lasts
-      const go = clamp01(t / 2) * clamp01((lasts + AFTER_S - t) / 4);
-      for (let q = 0; q < 12; q++) {
-        const u = (t * 0.16 + q / 12) % 1;
-        puff(
-          S,
-          x + u * 1.5 + (hash(q, 3) - 0.5) * 0.5 * (0.4 + u),
-          y + u * 5.2,
-          z + (hash(q, 5) - 0.5) * 0.9 * (0.3 + u),
-          0.3 + 1.1 * u,
-          go * clamp01(u * 8) * (1 - u) * 0.62,
-          q % 3 ? DARK : GREY,
-        );
-      }
+    case 'smoke':
+      smoulder(S, t, lasts, x, own, z, 0x37322d, 0.75);
       return;
-    }
-    case 'steam': {
-      // out of a grating: a pale column that swells and thins out
-      const go = clamp01(t / 2) * clamp01((lasts + AFTER_S - t) / 3);
-      for (let q = 0; q < 6; q++) {
-        const u = (t * 0.22 + q / 6) % 1;
-        puff(S, x + u * 0.7 + Math.sin(q * 5 + t) * 0.1, y0 + up + u * 3.4, z + Math.sin(q * 2.4) * 0.3 * u, 0.22 + u * 0.85, go * 0.6 * (1 - u) * clamp01(u * 6), CREAM); // prettier-ignore
-      }
+    case 'fire':
+      fireAt(S, t + 0.4, lasts, x, own, z, 0.55);
+      G.put(GLOW.pool, x, own + 0.09, z, 0, 11, 11, 0xff8a34, 0.8 * clamp01(t * 2) * clamp01((lasts - t) / 3) * (0.8 + 0.2 * Math.sin(t * 13))); // prettier-ignore
       return;
-    }
+    case 'steam':
+      steam(S, t, lasts, x, own, z);
+      return;
     case 'blast':
-      blast(S, t, lasts, x, y, z);
-      G.put(
-        GLOW.pool,
-        x,
-        y + 0.08,
-        z,
-        0,
-        22,
-        22,
-        0xff7a28,
-        clamp01((lasts - t) / 6) * (0.8 + 0.15 * Math.sin(t * 17)),
-      );
-      return;
-    case 'boom': {
-      G.put(GLOW.ball, x, y + 0.8, z, 0, 9, 9, 0xffb860, 2 * clamp01(1 - t / 0.35));
-      const u = clamp01(t / 0.9);
-      if (t < 0.9)
-        for (let q = 0; q < 12; q++) {
-          const w = hash(q, 1) * Math.PI * 2;
-          const r = (0.3 + 1.6 * hash(q, 2)) * Math.sqrt(u);
-          puff(
-            S,
-            x + Math.cos(w) * r,
-            y + 0.4 + (0.3 + 1.6 * hash(q, 4)) * Math.sqrt(u),
-            z + Math.sin(w) * r,
-            0.5 + 0.9 * u,
-            1 - u,
-            0,
-            q % 3 ? 1 : 2,
-          );
-        }
-      for (let q = 0; q < 12; q++) {
-        const w = hash(q, 6) * Math.PI * 2;
-        const k = clamp01(t / lasts);
-        puff(
-          S,
-          x + Math.cos(w) * (0.4 + 2 * k),
-          y + 0.5 + k * 2.6 * hash(q, 7),
-          z + Math.sin(w) * (0.4 + 2 * k),
-          0.7 + 1.6 * k,
-          clamp01(t * 3) * (1 - k) * 0.8,
-          q % 2 ? DARK : GREY,
-        );
-      }
-      return;
-    }
-    case 'throw': {
-      const to = s.cues!.find((c) => c[1] === 'boom');
-      if (!to || t > lasts) return;
-      const u = t / lasts;
-      puff(
-        S,
-        x + (to[2] - x) * u,
-        y0 + up * (1 - u) + 4 * u * (1 - u) * 1.7 + 0.08,
-        z + (to[3] - z) * u,
-        0.14,
-        1,
-        14,
-      );
-      return;
-    }
-    case 'jet':
-      for (let q = 0; q < 11; q++) {
-        const u = (t * 2.2 + q / 11) % 1;
-        const go = clamp01(t * 6) * clamp01((lasts - t) * 5);
-        puff(
-          S,
-          x + (hash(q, 3) - 0.5) * 0.4 * u,
-          y + u * 2.6,
-          z + (hash(q, 5) - 0.5) * 0.4 * u,
-          0.28 + 0.55 * u * (1.2 - u),
-          go * (1 - u * 0.8),
-          0,
-          q % 2 ? 1 : 2,
-        );
-      }
-      G.put(GLOW.pool, x, y0 + 0.08, z, 0, 8, 8, 0xff7a28, clamp01(t * 6) * clamp01((lasts - t) * 5) * 0.7);
+      explode(S, t, lasts, x, own, z);
       return;
     case 'splash':
-      for (let q = 0; q < 26; q++) {
-        const w = hash(q, 1) * Math.PI * 2;
-        const v = 2.4 + 3 * hash(q, 2);
-        const h = v * t - 4.6 * t * t;
-        if (h < -0.4 || t > lasts) continue;
-        const r = (0.3 + 1.5 * hash(q, 4)) * t;
-        puff(
-          S,
-          x + Math.cos(w) * r,
-          y + h,
-          z + Math.sin(w) * r,
-          0.2 + 0.35 * hash(q, 6),
-          clamp01(2 - t),
-          CREAM,
-        );
-      }
+      splashAt(S, t, lasts, x, y, z);
       return;
     case 'surge':
       surge(S, G, (s.at?.[2] ?? 0) + Math.PI, x, z, y0, t, lasts);
-      return;
-    case 'burst':
-      burst(S, s, x, y, z, y0, t, lasts);
   }
 }
 
-/** The tank gives way: water and splinters fly out to the front, then it runs over the ground. */
-function burst(
-  S: Stage,
-  s: FilmScene,
-  x: number,
-  y: number,
-  z: number,
-  y0: number,
-  t: number,
-  lasts: number,
-): void {
-  const h = s.at?.[2] ?? 0;
-  const [c, si] = [Math.cos(h), Math.sin(h)];
-  for (let q = 0; q < 60; q++) {
-    const t0 = hash(q, 8) * 0.7;
-    const u = t - t0;
-    if (u < 0) continue;
-    const v = 2.5 + 3.5 * hash(q, 1);
-    const rise = 1.6 * hash(q, 2);
-    const fall = y - y0 + (hash(q, 3) - 0.5) * 1.6 + rise * u - 4.9 * u * u;
-    if (fall < 0) continue;
-    const f = v * u;
-    const o = (hash(q, 5) - 0.5) * 3.4 * (1 + u * 0.4);
-    const small = q % 4 === 0;
-    S.kit.put(
-      small ? 'flake' : 'puff',
-      x + c * f - si * o,
-      y0 + fall,
-      z + si * f + c * o,
-      q,
-      small ? CREAM : 17,
-      clamp01(u * 8),
-      small ? 0 : 4,
-      small ? 0.14 : 0.35 + 0.5 * hash(q, 6),
-    );
-  }
-  // the sheet of water on the paving, wider and thinner
-  const k = clamp01((t - 0.35) / 1.4);
-  const dry = clamp01((lasts + AFTER_S - t) / 4);
-  for (let q = 0; q < 5 && k > 0; q++) {
-    const f = 1.2 + (0.7 + q * 1.25) * k;
-    const o = (hash(q, 9) - 0.5) * 2.4;
-    puff(S, x + c * f - si * o, y0 + 0.02 + q * 0.004, z + si * f + c * o, 1, k * dry * 0.8, 17, 4);
-    S.kit.put(
-      'puff',
-      x + c * f - si * o,
-      y0 + 0.02,
-      z + si * f + c * o,
-      q,
-      17,
-      k * dry,
-      4,
-      2.6 + q * 0.3,
-      2.8,
-      0.03,
-    );
+/** Out of a grating: a pale column that swells, leans and thins out. */
+function steam(S: Stage, t: number, lasts: number, x: number, y: number, z: number): void {
+  const go = clamp01(t / 2) * clamp01((lasts + AFTER_S - t) / 3);
+  for (let q = 0; q < 16; q++) {
+    const u = (t * 0.19 + q / 16) % 1;
+    const w = 0.45 + 1.9 * u;
+    S.soft.put(SOFT.smoke, x + u * u * 1.4 + Math.sin(q * 5 + t) * 0.12, y + u * 3.6, z + Math.sin(q * 2.4) * 0.4 * u, y - 0.3, w, w, 0xc4cad2, go * 0.42 * (1 - u) * clamp01(u * 7), u, hash(q, 3)); // prettier-ignore
   }
 }
 
@@ -243,25 +81,46 @@ function surge(
   const front = Math.min(t, lasts * 0.72) * SURGE_MPS;
   const dry = clamp01((lasts + AFTER_S - t) / 5);
   const wide = 2.4 + Math.min(3.2, front * 0.24);
-  for (let q = 0; q < 34; q++) {
-    // the sheet: overlapping flat pools from where it came to its front
-    const f = front * ((q + 0.5) / 34);
-    const o = (hash(q, 9) - 0.5) * 2 * (1.2 + (wide - 1.2) * Math.min(1, f / 6));
-    const r = 2.1 + 1.6 * hash(q, 4);
-    S.kit.put('puff', x + c * f - si * o, y0 + 0.02 + (q % 9) * 0.004, z + si * f + c * o, q, q % 3 ? 10 : 0, dry * clamp01((front - f + 1) / 2), 4, r, r, 0.022); // prettier-ignore
+  // wet stone first: dark, from where it came to its front
+  for (let q = 0; q < 5; q++) {
+    const f = front * ((q + 0.5) / 5);
+    G.put(GLOW.shade, x + c * f, y0 + 0.03 + q * 0.003, z + si * f, h, 3 + front * 0.34, 2 + wide * 2, 0x0a1420, dry * 0.3); // prettier-ignore
   }
   for (let q = 0; q < 6; q++) {
-    // (light on the wet ground; brightest behind the front)
+    // the light on the water, brightest behind the front
     const f = front * ((q + 0.6) / 6);
-    G.put(GLOW.pool, x + c * f, y0 + 0.09 + q * 0.004, z + si * f, h, 3 + front * 0.3, 3 + wide * 1.9, 0x9fd0ff, dry * (0.25 + 0.1 * q)); // prettier-ignore
+    G.put(GLOW.pool, x + c * f, y0 + 0.09 + q * 0.004, z + si * f, h, 3 + front * 0.3, 3 + wide * 1.9, 0x9fd0ff, dry * (0.2 + 0.08 * q)); // prettier-ignore
   }
   const go = dry * clamp01((lasts - t) / 1.5 + 0.12) * clamp01(t * 2);
-  for (let q = 0; q < 90; q++) {
-    const o = ((q + hash(q, 2)) / 90 - 0.5) * 2 * wide;
-    const f = front - (o * o) / (wide * 1.4) - 3 * hash(q, 8) ** 2 + 0.4 * Math.sin(t * 5 + q * 1.9);
+  // the front: a low rolling edge of foam, bowed, higher in the middle, white water breaking on it
+  for (let q = 0; q < 120; q++) {
+    const u = ((q + hash(q, 2)) / 120 - 0.5) * 2;
+    const o = u * wide;
+    const back = 2.6 * hash(q, 8) ** 2;
+    const f = front - (o * o) / (wide * 1.4) - back + 0.3 * Math.sin(t * 5 + q * 1.9);
     if (f < 0) continue;
-    const r = 0.3 + 0.42 * hash(q, 6);
-    S.kit.put('puff', x + c * f - si * o, y0 + 0.04 + 0.12 * Math.abs(Math.sin(t * 7 + q)), z + si * f + c * o, q, 0, go, 4, r * 1.5, r * 1.5, r * 0.62); // prettier-ignore
+    const high = (0.5 - 0.3 * Math.abs(u)) * (1 - back / 3.4) * (0.7 + 0.3 * Math.sin(t * 6 + q * 2.4));
+    const w = 0.5 + 0.6 * hash(q, 6);
+    S.soft.put(SOFT.smoke, x + c * f - si * o, y0 + high * 0.45, z + si * f + c * o, y0 - 0.4, w * 1.5, w * 0.35 + high * 0.6, 0xf6fcff, go * 0.8, 0.1 + 0.3 * (back / 2.6), hash(q, 3)); // prettier-ignore
+  }
+  // streaks of foam left lying on the sheet, carried along with it
+  for (let q = 0; q < 70; q++) {
+    const f = front * hash(q, 4);
+    const o = (hash(q, 9) - 0.5) * 2 * (1 + (wide - 1) * Math.min(1, f / 6));
+    const w = 0.35 + 0.8 * hash(q, 5);
+    S.soft.put(SOFT.smoke, x + c * f - si * o, y0 + 0.06, z + si * f + c * o, y0 - 0.5, w * 1.7, 0.14 + w * 0.12, 0xe4f2fa, dry * 0.34 * clamp01((front - f) / 1.5), 0.45, hash(q, 7)); // prettier-ignore
+  }
+  // drops thrown up along the edge
+  for (let q = 0; q < 44; q++) {
+    const life = 0.55;
+    const age = (t / life + hash(q, 11)) % 1;
+    const o = (hash(q, 12) - 0.5) * 1.8 * wide;
+    const f = front - (o * o) / (wide * 1.4) + 0.5 * age;
+    if (f < 0) continue;
+    const v = 1.6 + 1.6 * hash(q, 13);
+    const up = v * age * life - 4.9 * (age * life) ** 2;
+    if (up < 0) continue;
+    S.soft.streak(x + c * f - si * o, y0 + 0.15 + up, z + si * f + c * o, c * 0.06, (v - 9.8 * age * life) * 0.05, si * 0.06, 0.03, 0xdcebf4, go * 0.7); // prettier-ignore
   }
 }
 

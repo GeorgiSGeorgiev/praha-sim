@@ -89,8 +89,9 @@ def test_nobody_stands_in_a_thing_or_in_somebody():
     for e in _events():
         if e["kind"] == "film":
             boxes = []
-            for kind, x, z, h in e["things"]:
-                if kind in FLAT:
+            for kind, x, z, h, *up in e["things"]:
+                # (what hangs on a wall hangs over other things)
+                if kind in FLAT | ENTERED or (up and up[0] > 1):
                     continue
                 a, b, c, f = BOX.get(kind) or [s * q / 2 for q in film_sets.SIZE[kind] for s in (-1, 1)]
                 w, d = b - a, f - c
@@ -125,4 +126,5 @@ def test_the_run_along_the_river_has_the_water_beside_it():
     t = np.array(e["track"], float).reshape(-1, 3)
     assert 300 < len(t) * cs.STEP_M < 600
     assert t[:, 2].min() >= 1.5
-    assert 12 < abs(e["river"]) < 40
+    # (it passes outside the boats that are moored there)
+    assert 12 < abs(e["river"]) < 60

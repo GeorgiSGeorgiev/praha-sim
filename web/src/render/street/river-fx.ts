@@ -3,13 +3,13 @@
 import type { StreetEventDef } from '../../core/street-events';
 import { RiverScript } from '../../sim/events/river-run';
 import { clamp01, hash } from '../fx/crowd-util';
-import { puff } from './chase-fx';
 import { filmDress } from './film/dress';
-import { GLOW } from './glow';
+import { rocketFlame } from './bangs';
+import { SOFT } from './soft';
 import type { Stage } from './stage';
 
 const CREAM = 0;
-const DARK = 18;
+const FOAM = 0xdfe8ec;
 /** He stands on the seat, held by the frame of the screen. */
 const SEAT_M = 0.55;
 
@@ -62,8 +62,9 @@ export class RiverFx {
       const x = p.x - Math.cos(p.h) * 3.2 - Math.sin(p.h) * side;
       const z = p.z - Math.sin(p.h) * 3.2 + Math.cos(p.h) * side;
       const wide = 0.7 + age * 0.5;
-      S.kit.put('puff', x, water + 0.06, z, q, CREAM, go * (1 - age / 3.2) * 0.8, 4, wide, wide, 0.12);
-      if (q < 6) puff(S, x, water + 0.2 + 0.25 * hash(q, 2), z, 0.3, go * 0.8, CREAM);
+      const lies = go * (1 - age / 3.2);
+      S.soft.put(SOFT.smoke, x, water + 0.14, z, water - 0.5, wide * 1.6, wide * 0.7, FOAM, lies * 0.75, age / 3.2, hash(q, 3)); // prettier-ignore
+      if (q < 6) S.soft.put(SOFT.smoke, x, water + 0.3 + 0.35 * hash(q, 2), z, water - 0.5, 0.9, 0.9, FOAM, go * 0.7, age / 2, hash(q, 6)); // prettier-ignore
     }
   }
   private readonly at = { x: 0, z: 0, h: 0 };
@@ -76,34 +77,15 @@ export class RiverFx {
     const p = this.s.pose(0, this.s.roof, this.at);
     const y = S.ground(p.x, p.z);
     if (Number.isNaN(y)) return;
-    if (u < 0.5) {
-      S.glow.put(GLOW.ball, this.car.x, y + 1.3, this.car.z, 0, 7, 7, 0xffb860, 2 * (1 - u * 2));
-      for (let q = 0; q < 12; q++) {
-        const w = hash(q, 1) * Math.PI * 2;
-        const r = 0.4 + 2.6 * u;
-        puff(
-          S,
-          this.car.x + Math.cos(w) * r,
-          y + 1.2 + 1.6 * u * hash(q, 2),
-          this.car.z + Math.sin(w) * r,
-          0.5 + u,
-          1 - u * 2,
-          0,
-          q % 3 ? 1 : 2,
-        );
+    // the charges at its four corners: a flash and a crack of grey smoke, no ball of fire
+    if (u < 0.12)
+      for (const k of [-1, 1]) S.soft.put(SOFT.star, this.car.x + Math.cos(p.h) * k * 0.7, y + 1.35, this.car.z + Math.sin(p.h) * k * 0.7, y, 1.3, 1.3, 0xffd890, 1 - u / 0.12, 0, k * 0.3 + 0.4); // prettier-ignore
+    if (u < 3)
+      for (let q = 0; q < 16; q++) {
+        const w = 0.5 + 1.5 * Math.sqrt(u);
+        const r = (0.4 + 0.9 * hash(q, 2)) * (1 - Math.exp(-4 * u));
+        S.soft.put(SOFT.smoke, p.x + Math.cos(q) * r + Math.cos(p.h) * (q % 5) * u * 0.8, y + 1.3 + u * 0.8 * hash(q, 4), p.z + Math.sin(q) * r + Math.sin(p.h) * (q % 5) * u * 0.8, y, w, w, 0xa4a6a8, 0.6 * (1 - u / 3), u / 3, hash(q, 7)); // prettier-ignore
       }
-    }
-    if (u < 4)
-      for (let q = 0; q < 10; q++)
-        puff(
-          S,
-          p.x + Math.cos(p.h) * q * 1.1,
-          y + 1.2 + u * 0.7 + hash(q, 4),
-          p.z + Math.sin(p.h) * q * 1.1,
-          0.6 + u * 0.6,
-          0.6 * clamp01(u * 5) * (1 - u / 4),
-          DARK,
-        );
     // (away from the river: over the car, down behind it on the quay)
     const fall = 1.25;
     const f = Math.min(u, fall);
@@ -139,7 +121,10 @@ export class RiverFx {
       mix(y0, yb + 1.3, f) + Math.sin(f * Math.PI) * 1.2,
       mix(z0, boat.z, f),
     ];
-    if (u < 0.7) S.kit.put('rocket', x1, y1, z1, Math.atan2(z1 - z0, x1 - x0), 0, 1);
+    if (u < 0.7) {
+      S.kit.put('rocket', x1, y1, z1, Math.atan2(z1 - z0, x1 - x0), 0, 1);
+      rocketFlame(S, u, x1, y1, z1, (x1 - x0) / 9, 0, (z1 - z0) / 9);
+    }
     // links of a slack rope: level pieces, short enough to read as one line
     const n = 40;
     for (let k = 0; k < n; k++) {

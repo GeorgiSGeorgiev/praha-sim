@@ -6,7 +6,7 @@ Research: docs/film-shoots.md C, data/curated/film_scenes.B.yaml and film_scenes
 
 from __future__ import annotations
 
-from .kit import AIM, BLACK, BLUE, FALL, FIGHT, HANDS, POINT, RED, RUN, SIT, STAND, WALK, a, crowd, lit
+from .kit import AIM, BLACK, BLUE, FIGHT, HANDS, POINT, RED, RUN, SIT, STAND, WALK, a, crowd, lit
 
 FILM = "film-the-bourne-identity-2002"
 MOON, WARM, WHITE = 0x3F74D8, 0xFFB46A, 0xEAF0FF
@@ -47,7 +47,7 @@ def snow(*at):
 SCENES = {
     f"{FILM}@kampa-park": {
         "key": "bench",
-        "len": 24,
+        "len": 28,
         "needs": WINTER_NIGHT,
         "view": (1.6, 4.6, 1.9, 10.5, 0.6, 1.1),
         "things": [
@@ -58,18 +58,26 @@ SCENES = {
             ("lamp", 2.6, -7.6, 40),
             ("camera", 4.4, -4.4, 48),
         ],
-        "swaps": [(17.0, None, "jacket", 7.0, -1.0, 30)],
+        "swaps": [(23.0, None, "jacket", 7.0, -1.0, 30)],
         "acts": [
             a("Jason Bourne", "redjacket",
-              (0, 8.7, 0.8, 0, SIT), (8, 8.95, 0.8, 0, SIT), (8.8, 9.5, 0.8, 0, STAND), (9.2, 9.6, 0.8, 180, FIGHT),
-              (13.6, 9.6, 0.8, 90, AIM), (15.8, 9.6, 0.8, 90, HANDS), (17.6, 9.6, 0.8, None, RUN), (18.4, 9.2, -1.4, None, RUN),
-              (22.5, 0.8, -4.4, None, STAND)),
+              (0, 8.7, 0.8, 0, SIT), (7.4, 8.95, 0.8, 0, SIT), (8.2, 9.7, 0.8, 0, STAND), (18.2, 9.7, 0.8, 90, AIM),
+              (20.6, 9.7, 0.8, 90, HANDS), (22.0, 9.7, 0.8, None, RUN), (23.2, 9.2, -1.6, None, RUN),
+              (27.0, 0.8, -4.4, None, STAND),
+              items=((11.4, 17.4, "baton"), (18.0, 21.6, "gun"))),
             a(None, "policeman",
-              (0, 9.6, 9.0, -90, STAND), (1, 9.6, 9.0, None, WALK), (6.2, 9.9, 2.5, -90, POINT), (9.4, 9.9, 2.1, -90, FIGHT),
-              (11.6, 9.9, 2.2, -90, FALL)),
+              (0, 9.6, 9.0, -90, STAND), (1, 9.6, 9.0, None, WALK), (6.2, 9.9, 3.0, -90, POINT), (8.4, 9.9, 3.0, None, WALK),
+              (9.0, 9.8, 2.2, -90, FIGHT),
+              items=((0, 11.4, "baton"),)),
             a(None, "policeman",
-              (0, 9.6, -8.0, 90, STAND), (1, 9.6, -8.0, None, WALK), (6.2, 9.9, -1.0, 90, POINT), (9.4, 9.9, -0.5, 90, FIGHT),
-              (12.8, 9.9, -0.6, 90, FALL)),
+              (0, 9.6, -8.0, 90, STAND), (1, 9.6, -8.0, None, WALK), (6.2, 9.9, -1.6, 90, POINT), (10.8, 9.9, -1.6, 90, FIGHT),
+              items=((0, 16.0, "baton"),)),
+        ],
+        # prodded once too often: he has the baton out of the hand, and two are down in seven seconds
+        "fights": [
+            (9.6, 1, 0, "prod", "takes"), (10.7, 0, 1, "wrist", "held"), (11.7, 0, 1, "cross", "takes"),
+            (12.8, 2, 0, "strike", "ducks"), (13.6, 0, 2, "body", "takes"), (14.6, 0, 1, "strike", "drops"),
+            (15.6, 2, 0, "swing", "blocks"), (16.4, 0, 2, "grab", "held"), (17.2, 0, 2, "throw", "thrown"),
         ],
         "cues": [],
         "lights": [

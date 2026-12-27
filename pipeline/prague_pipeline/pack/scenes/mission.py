@@ -5,7 +5,7 @@ Night and fog, lamps and machines of 1996. Research: docs/film-shoots.md B, data
 
 from __future__ import annotations
 
-from .kit import BLACK, DUCK, FALL, HANDS, POINT, RED, RUN, STAND, WALK, a, crowd, lit, still
+from .kit import BLACK, DROP, DUCK, FALL, HANDS, POINT, RED, RUN, STAND, WALK, a, crowd, lit, still
 
 FILM = "film-mission-impossible-1996"
 BLUE, WARM, FIRE, PALE = 0x5A86E0, 0xFFB860, 0xFF7A28, 0xCFE0FF
@@ -28,7 +28,6 @@ BOX = {
     "safeboat": (-2.7, 2.7, -1.1, 1.1),
     "strayfish": (-0.1, 0.1, -0.1, 0.1),
     "spytable": (-0.9, 0.9, -0.45, 0.45),
-    "wreck": (-2.4, 2.4, -1.0, 2.4),
 }
 FLAT = {"strayfish"}
 ENTERED = set()
@@ -85,7 +84,7 @@ SCENES = {
         "needs": NIGHT_FOG,
         "view": (15.6, -6.8, 1.9, 0.6, -1.2, 2.3),
         "things": [
-            ("wreck", 0.6, -2.2, 72),
+            ("burnt", 0.6, -2.2, 72),
             ("boxcar", 4.6, 2.0, 84, {"color": RED}),
             ("boxcar", -5.4, 3.4, -80, {"color": BLACK, "mask": 1}),
             ("greenlamp", 9.4, -8.4, 0),
@@ -94,15 +93,16 @@ SCENES = {
             ("camera", 11.4, -1.6, 184),
             ("spytable", 16.4, 3.6, 0),
         ],
-        "swaps": [(6.0, "boxcar", "wreck", 0.6, -2.2, 72)],
+        "swaps": [(6.0, "boxcar", "burnt", 0.6, -2.2, 72)],
         "acts": [
             a("Ethan Hunt", "tuxblack",
-              (0, 10.0, -5.6, 170, STAND), (1, 10.0, -5.6, None, WALK), (6, 6.2, -4.4, 180, FALL),
-              (6.7, 8.0, -5.0, 180, FALL), (10, 8.0, -5.0, 180, DUCK), (13, 8.0, -5.0, 180, STAND),
+              (0, 10.0, -5.6, 170, STAND), (1, 10.0, -5.6, None, WALK), (6.12, 6.2, -4.4, 180, FALL),
+              (6.8, 8.0, -5.0, 180, FALL), (12.2, 8.0, -5.0, 180, STAND),
               (15.5, 8.0, -5.0, None, RUN), (18.5, 13.4, -4.6, None, STAND)),
             a(None, "policeman", (0, 11.6, 9.2, 200, STAND), (12, 11.6, 9.2, None, RUN), (16, 3.0, 7.0, 230, POINT)),
             a(None, "policeman", (0, 13.0, 9.2, 200, STAND), (12.4, 13.0, 9.2, None, RUN), (16, 4.4, 8.0, 230, STAND)),
         ],
+        "fights": [(10.4, 0, -1, "rise", "")],
         "cues": [(6.0, "blast", 0.6, -2.2, 0, 15.5)],
         "lights": [
             *lamps((9.4, -8.4), (7.0, 5.4)),
@@ -180,15 +180,15 @@ SCENES = {
         "acts": [
             a("Jim Phelps", "greycoat",
               (0, -9.0, -1.4, 0, STAND), (1, -9.0, -1.4, None, WALK), (6.5, 0.0, -3.1, 160, STAND), (8.5, 0.0, -3.5, -90, HANDS),
-              (10.5, 0.0, -3.9, -90, FALL, 0.0), (11.6, 0.0, -5.2, -90, FALL, 0.9), (13.2, 0.2, -8.4, -90, FALL, -8.4), gone=True),
+              (10.4, 0.0, -3.9, -90, DROP, 0.0), (11.1, 0.0, -4.6, -90, DROP, 0.95), (12.6, 0.2, -7.6, -90, DROP, -8.6), gone=True),
             a("Ethan Hunt", "tuxblack",
               (0, 13.0, 1.6, 180, STAND), (11.6, 13.0, 1.6, None, RUN), (15.4, 1.2, -2.8, -90, POINT),
               (19, 1.2, -2.8, None, WALK), (21, -1.4, -2.8, -90, DUCK)),
         ],
-        "cues": [(8.4, "shot", -4.0, 2.4, 1.4, 0.3), (13.0, "splash", 0.2, -8.4, -8.4, 2.5)],
+        "cues": [(12.5, "splash", 0.2, -7.6, -8.4, 2.5)],
         "lights": [
             lit("pool", 0, -1.5, 0.05, 9, 6, WARM, 0.45),
-            lit("ball", 0, -16, 1.0, 34, 10, BLUE, 0.4),
+            lit("ball", 0, -16, 1.0, 34, 10, BLUE, 0.13),
             lit("ball", 1.5, -13, -6.2, 5, 3, PALE, 0.8),
             lit("ball", -12, -3.6, 3.6, 2.6, 2.4, WARM, 0.7),
             lit("ball", 12, -3.6, 3.6, 2.6, 2.4, WARM, 0.7),

@@ -44,7 +44,7 @@ export const SET_PIECES: Record<string, Draw> = {
   },
   tent(b) {
     b.set(1, STEEL);
-    for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) b.beam([x, 0, z], [x, 2.25, z], 0.06);
+    for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) b.beam([x, -0.7, z], [x, 2.25, z], 0.06);
     b.set(1, fixed(0x2f3338));
     b.taper(-1.7, 1.7, 2.2, 2.45, -1.7, 1.7, 1);
     b.taper(-1.7, 1.7, 2.45, 3.1, -1.7, 1.7, 0.08);
@@ -141,6 +141,11 @@ export const SET_PIECES: Record<string, Draw> = {
   carpet(b) {
     b.set(1, RED);
     b.box(-3.5, 3.5, 0, 0.03, -1.1, 1.1);
+  },
+  /** A short length of it: laid one after the other they follow the ground. */
+  runner(b) {
+    b.set(1, RED);
+    b.box(-0.32, 0.32, 0, 0.03, -1.1, 1.1);
   },
   bench(b) {
     b.set(1, WOOD);
@@ -267,13 +272,18 @@ export const SET_PIECES: Record<string, Draw> = {
     b.optional = 0;
   },
   // ---- the effects of the chase
+  /** A small rocket: a tube with a red point, four fins, a dark nozzle (its flame: street/bangs.ts). */
   rocket(b) {
     b.set(1, fixed(0xd8d6ce));
-    b.box(-0.35, 0.3, -0.06, 0.06, -0.06, 0.06);
+    b.box(-0.35, 0.3, -0.045, 0.045, -0.03, 0.03);
+    b.box(-0.35, 0.3, -0.03, 0.03, -0.045, 0.045);
     b.set(1, RED);
-    b.taper(0.28, 0.42, -0.06, 0.06, -0.06, 0.06, 0.6);
-    b.set(1, lamp(0xffb43a));
-    b.box(-0.7, -0.35, -0.04, 0.04, -0.04, 0.04);
+    b.taper(0.3, 0.46, -0.04, 0.04, -0.04, 0.04, 0.2);
+    b.box(-0.05, 0.02, -0.056, 0.056, -0.056, 0.056);
+    b.set(1, fixed(0x33363b));
+    b.box(-0.42, -0.35, -0.03, 0.03, -0.03, 0.03);
+    b.box(-0.4, -0.22, -0.14, 0.14, -0.008, 0.008);
+    b.box(-0.4, -0.22, -0.008, 0.008, -0.14, 0.14);
   },
   /** A puff of smoke in the instance's colour, or (mask 1, 2) of fire. */
   puff(b) {

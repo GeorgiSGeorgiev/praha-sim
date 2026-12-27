@@ -64,6 +64,8 @@ export interface TilePayload {
   bridges: MeshBuffers | null;
   /** Low walls, dissolving in by distance (materials.ts wallMaterial). */
   walls: MeshBuffers | null;
+  /** Where the road ribbons lie (worker/raised.ts), LOD 0 only. */
+  raised: Uint8Array | null;
   water: MeshBuffers | null;
   trees: TreeInstances | null;
   /** three-mesh-bvh serialized BVH of the building mesh (roots + index), when built. */
@@ -93,6 +95,7 @@ export function transferables(t: TilePayload): ArrayBuffer[] {
   add(t.grid.bare);
   mesh(t.terrain);
   add(t.landuse.data);
+  add(t.raised);
   mesh(t.buildings);
   mesh(t.kits);
   for (const [k, v] of Object.entries(t.info)) if (k !== 'count') add(v as ArrayBufferView);

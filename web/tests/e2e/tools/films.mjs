@@ -127,7 +127,7 @@ const run = await page.evaluate((parts) => {
     z: d.z,
   };
 }, parts);
-if (run) {
+if (run && !process.env.CUES) {
   await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 50, false), [run.x, run.z]);
   await start(page, run.id);
   const at = () =>
@@ -163,16 +163,33 @@ if (run) {
     await page.waitForTimeout(120);
     const file = `${out}/run-${String(Math.round(p.t)).padStart(2, '0')}.png`;
     await page.screenshot({ path: file });
+    if (run.side) {
+      // the race on the quay also from the road behind the car, and from over the river beside the boat
+      for (const [name, back, off, up, atOn, atOff] of [
+        ['road', -11, -1.5, 3.4, 16, 9],
+        ['river', 0, 70, 4, 10, 44],
+      ]) {
+        const q = (await at()) ?? p;
+        const [c, n] = [Math.cos(run.h), Math.sin(run.h)];
+        const to = (on, o) => [q.x + c * on - n * o * run.side, q.z + n * on + c * o * run.side];
+        await page.evaluate((v) => window.__praha.app.closeUp(...v), [...to(back, off), up, ...to(atOn, atOff), 0.8]); // prettier-ignore
+        await page.waitForTimeout(60);
+        const view = file.replace('.png', `-${name}.png`);
+        await page.screenshot({ path: view });
+        shots.push(view);
+      }
+    }
     shots.push(file);
   }
 }
-// what happens to the black cars: each cue from near, half a second and two seconds after it began
+// what happens to the black cars: each cue from near, at moments after it began (CUES=1: only these)
 if (run && !run.side) {
   const page = await open();
   await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 50, false), [run.x, run.z]);
   await start(page, run.id);
   const names = ['', 'rocket', 'smoke', 'blast', 'slick', 'steam'];
   const seen = new Set();
+  let line = [0, 0, 0];
   for (let k = 0; k < 2500; k++) {
     const c = await page.evaluate(() => {
       const v = window.__praha.app.agents.sim.events.find((e) => e.chase)?.chase;
@@ -188,11 +205,17 @@ if (run && !run.side) {
     }
     seen.add(next[1]);
     const [kind, from, , x0, z0, x1, z1] = next;
-    await clearView(page, x1 || x0, z1 || z0, 0, 30, 32, 180);
-    for (const after of [0.5, 2]) {
+    // from the street itself, under the trees: behind it on the line the cars take
+    if (x1) line = [x1, z1, Math.atan2(z1 - z0, x1 - x0)];
+    const [tx, tz] = [x1 || x0, z1 || z0];
+    const [co, si] = [Math.cos(line[2]), Math.sin(line[2])];
+    const side = Math.max(-4, Math.min(4, (line[1] - tz) * co - (line[0] - tx) * si));
+    await page.evaluate((v) => window.__praha.app.closeUp(...v), [tx - co * 14 - si * side, tz - si * 14 + co * side, 2.4, tx, tz, 1]); // prettier-ignore
+    for (const after of [0.1, 0.5, 1.2, 2.5, 5]) {
       await page.waitForFunction(
         (t) => (window.__praha.app.agents.sim.events.find((e) => e.chase)?.chase.t ?? 1e9) >= t,
         from + after,
+        { timeout: 400_000 },
       );
       const file = `${out}/cue-${String(Math.round(from)).padStart(2, '0')}-${names[kind]}-${after}.png`;
       await page.screenshot({ path: file });

@@ -23,6 +23,8 @@ import {
   rails,
 } from './ribbon-details';
 import type { MeshBuffers } from './terrain-mesh';
+import { TILE_SIZE } from '../../core/coords';
+import { markStrip, raisedMap } from './raised';
 import { RAIL_LIFT, RAIL_TOP, ROAD_LIFT, TRAM_LIFT, TRAM_RAIL_TOP } from '../surface';
 
 export { Mesh, offsets } from './ribbon-mesh';
@@ -199,6 +201,8 @@ export interface RibbonMeshes {
   bridges: MeshBuffers | null;
   /** Low walls (only in LOD 0 tiles): drawn with a distance dissolve, so they grow in, never pop. */
   walls: MeshBuffers | null;
+  /** Where the ribbons lie (worker/raised.ts; LOD 0 tiles only). */
+  raised: Uint8Array | null;
 }
 
 /** Walls at least this high (m) are in LOD 1 tiles too (pack/lines.py) and stay in the solid mesh. */
@@ -232,6 +236,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   const steel = new Mesh(); // rails, painted over every ribbon (LOD 0 tiles only)
   const mouths: Mouth[] = []; // tunnel mouths of this tile, merged into portals at the end
   const step = g.cell / 2;
+  const raised = tile.lod === 0 ? raisedMap(TILE_SIZE) : null;
   const railHalf = (i: number) =>
     tile.lod === 0 && L.kind[i] === LINE_KIND.rail ? (HALF_GAUGE[L.cls[i]!] ?? 0) : 0;
   const tunnelEnds: TunnelEnd[] = [];
@@ -385,6 +390,7 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
       yr[k] = edgeHeight(mid, heightAt(g, off[k * 4 + 2]!, off[k * 4 + 3]!), half) + lift;
     }
     strip(ground, off, yl, yr, color);
+    if (raised && !isUnderpass(i)) markStrip(raised, TILE_SIZE, off);
     if (railHalf(i) && !isUnderpass(i)) {
       const yc = yl.map((y, k) => (y + yr[k]!) / 2);
       rails(steel, xs, zs, yc, railHalf(i), railTop);
@@ -416,5 +422,5 @@ export function buildRibbons(tile: Tile, g: TerrainGrid, solid?: (m: Mesh) => vo
   solid?.(bridges);
   const st = steel.take();
   const gr = ground.take();
-  return { ground: gr && st ? merge(gr, st) : (gr ?? st), bridges: bridges.take(), walls: lowWalls.take() };
+  return { ground: gr && st ? merge(gr, st) : (gr ?? st), bridges: bridges.take(), walls: lowWalls.take(), raised }; // prettier-ignore
 }

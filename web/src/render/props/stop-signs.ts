@@ -1,6 +1,7 @@
 // The text on the plates of the stops near the camera: name and lines, drawn on one canvas with a cell for each
 // plate. A cell is given to another stop only while the plate cannot be read, so no text changes in view.
 import * as THREE from 'three';
+import { write } from '../lettering';
 
 export interface SignPlace {
   /** The middle of the plate, the direction it faces, and its size (m). */
@@ -131,17 +132,11 @@ export class StopSigns {
     g.rect(x, y, CW, CH);
     g.clip();
     g.clearRect(x, y, CW, CH);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const text = (t: string, at: number, size: number, colour: string): void => {
-      g.font = `600 ${size}px sans-serif`;
-      const wide = g.measureText(t).width;
-      if (wide > CW - 20) g.font = `600 ${Math.floor((size * (CW - 20)) / wide)}px sans-serif`;
-      g.fillStyle = colour;
-      g.fillText(t, x + CW / 2, y + at);
+    const text = (t: string, at: number, h: number, max: number, colour: string): void => {
+      write(g, s.sub ? 'metro sign' : 'stop sign', t, { x: x + CW / 2, y: y + at, w: CW, h, max, margin: 0.04, colour }); // prettier-ignore
     };
-    text(s.name, s.sub ? 42 : 64, 40, '#1c2024');
-    if (s.sub) text(s.sub, 94, 34, s.colour);
+    text(s.name, s.sub ? 42 : 64, s.sub ? 52 : 60, 40, '#1c2024');
+    if (s.sub) text(s.sub, 94, 44, 34, s.colour);
     g.restore();
     // both faces: a quad each, read from in front of it
     const n = (this.mesh.geometry.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array;

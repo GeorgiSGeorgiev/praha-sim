@@ -316,6 +316,38 @@ const ONCE = {
     }
     return level(a);
   },
+  // a blank fired in a street: a crack, its echo off the houses
+  shot: (r) => {
+    const a = noise(r, 0.9, 300, 5200, false);
+    const low = noise(r, 0.9, 70, 420, false);
+    for (let i = 0; i < a.length; i++) {
+      const t = i / SR;
+      const echo = 0.22 * Math.exp(-Math.abs(t - 0.13) * 40) + 0.12 * Math.exp(-Math.abs(t - 0.27) * 26);
+      a[i] = a[i]! * (Math.exp(-t * 46) + echo) + low[i]! * 0.8 * Math.exp(-t * 17);
+    }
+    return level(a);
+  },
+  // a car that blows up: a thump, then a roar that rolls off
+  boom: (r) => {
+    const a = noise(r, 4, 28, 260, false);
+    const top = noise(r, 4, 300, 3000, false);
+    for (let i = 0; i < a.length; i++) {
+      const t = i / SR;
+      a[i] =
+        a[i]! * Math.min(1, t * 400) * (Math.exp(-t * 2.1) + 0.8 * Math.exp(-t * 13)) +
+        top[i]! * 0.5 * Math.exp(-t * 9);
+    }
+    return level(a);
+  },
+  // metal on metal, then glass that rains down
+  crash: (r) => {
+    const a = noise(r, 1.8, 90, 1500, false);
+    for (let i = 0; i < a.length; i++) a[i]! *= Math.exp((-i / SR) * 8);
+    const glass = specks(r, 1.8, 60, [2400, 6200], 0.03);
+    for (let i = 0; i < glass.length; i++)
+      glass[i]! *= Math.min(1, (i / SR) * 14) * Math.exp((-i / SR) * 2.6);
+    return mix([a, 1], [strike(170, 1.7, [[1, 1, 0.16], [2.7, 0.6, 0.1], [4.3, 0.3, 0.07]]), 0.6], [glass, 0.35]); // prettier-ignore
+  },
   cock: (r) => call(r, 1.7, (t) => (t < 0.25 ? 520 : t < 0.4 ? 700 : 820 - 260 * Math.max(0, t - 0.7) * 3), (t) => (t < 0.22 || (t > 0.26 && t < 0.38) || t > 0.42 ? arch(t) ** 0.4 : 0), [1, 0.8, 0.6, 0.35, 0.2], 0.1), // prettier-ignore
   ...BIRD_CALLS,
 } satisfies Record<string, Make>;

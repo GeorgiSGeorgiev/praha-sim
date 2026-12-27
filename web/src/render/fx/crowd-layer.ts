@@ -153,7 +153,7 @@ export class CrowdLayer {
 
   private ground(x: number, z: number, y: number): number {
     // (a deck has its own height)
-    return (Number.isNaN(y) ? this.tiles.heightAt(x, z) : y) + ROAD_LIFT;
+    return Number.isNaN(y) ? this.tiles.streetAt(x, z) : y + ROAD_LIFT;
   }
 
   private drop(e: Event): void {

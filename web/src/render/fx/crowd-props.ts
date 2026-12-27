@@ -150,10 +150,20 @@ export class CrowdProps {
     batch.setPose(pose, at, rate, LEGS, (seed * 7) % (LEGS.length / 3));
   }
 
-  private put(mesh: THREE.InstancedMesh, x: number, y: number, z: number, h: number, high: number): number {
+  private put(
+    mesh: THREE.InstancedMesh,
+    x: number,
+    y: number,
+    z: number,
+    h: number,
+    high: number,
+    slope = 0,
+  ): number {
     if (mesh.count >= mesh.instanceMatrix.count || high <= 0.02) return -1;
     this.m.makeRotationY(-h);
     this.m.scale(SCALE.set(1, high, 1)).setPosition(x, y, z);
+    // (along a slope its feet go with the ground, its bars stay upright)
+    this.m.elements[1] = slope;
     mesh.setMatrixAt(mesh.count, this.m);
     return mesh.count++;
   }
@@ -162,9 +172,9 @@ export class CrowdProps {
    * A fence along direction h; it grows up out of the street as it is put there. `near` (0–1): how much of
    * its bars and feet is drawn (they are finer than a pixel from afar).
    */
-  fence(x: number, y: number, z: number, h: number, high: number, near = 1): void {
-    this.put(this.rails, x, y, z, h, high);
-    this.put(this.bars, x, y, z, h, high * near);
+  fence(x: number, y: number, z: number, h: number, high: number, near = 1, slope = 0): void {
+    this.put(this.rails, x, y, z, h, high, slope);
+    this.put(this.bars, x, y, z, h, high * near, slope);
   }
 
   /** A board fence in plain colour `seed`. */

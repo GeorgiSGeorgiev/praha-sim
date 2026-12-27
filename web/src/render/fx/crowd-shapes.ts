@@ -2,6 +2,7 @@
 // loudspeakers, megaphones, flags and signs with short messages. The messages are our own and take no
 // side; as everything written in the street they are in Czech. No logos, sponsors or real slogans.
 import * as THREE from 'three';
+import { FACE, write } from '../lettering';
 import { box, merged, paint } from './works-shapes';
 
 export const FENCE_M = 2.2;
@@ -72,22 +73,12 @@ export function signAtlas(): THREE.CanvasTexture {
     const y = (k >> 2) * 128;
     g.fillStyle = PAPER[k % PAPER.length]!;
     g.fillRect(x, y, 256, 128);
-    g.fillStyle = INK[(k * 3) % INK.length]!;
-    // long messages on two lines
-    const words = t.split(' ');
-    const two = t.length > 9 && words.length > 1;
-    const cut = Math.ceil(words.length / 2);
-    const lines = two ? [words.slice(0, cut).join(' '), words.slice(cut).join(' ')] : [t];
-    const longest = Math.max(...lines.map((l) => l.length));
-    const size = Math.min(two ? 54 : 72, 400 / longest);
-    g.font = `bold ${size}px "Segoe Print", "Comic Sans MS", Arial, sans-serif`;
-    lines.forEach((l, i) => {
-      g.save();
-      g.translate(x + 128, y + 64 + (i - (lines.length - 1) / 2) * size * 1.08);
-      g.rotate(((k % 3) - 1) * 0.03);
-      g.fillText(l, 0, 0, 240);
-      g.restore();
-    });
+    g.save();
+    g.translate(x + 128, y + 64);
+    g.rotate(((k % 3) - 1) * 0.03);
+    const colour = INK[(k * 3) % INK.length]!;
+    write(g, 'rally sign', t, { x: 0, y: 0, w: 246, h: 118, face: FACE.hand, weight: '700', max: 72, lines: 2, colour }); // prettier-ignore
+    g.restore();
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

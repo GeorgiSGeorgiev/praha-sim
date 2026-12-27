@@ -28,3 +28,13 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Shelters (10 of 175):** Jana Masaryka (1394, 1556), Na Knížecí (-1017, 2225), Ve Smečkách (348, 1132), Laurová (-1694, 2932) and (-1658, 2932), Brusnice (-2112, -608) and (-2133, -605), Malostranská (-795, -363),
   Újezd (-1176, 794), Botanická zahrada (-175, 1804).
 - **Metro stairs (3 of 115 entrances):** Jiřího z Poděbrad E4 (2882, 1075) and E5 (2881, 1065), Národní třída E2 (-74, 895).
+
+## Film shoots (`docs/film-shoots.md`)
+
+- **Trams on 17. listopadu** (Bourne) go another way for the whole shoot (4 hours of the clock): the set stands on the rails. All others leave the trams alone, the road race and the
+  chase hold them only while the cars run.
+- **Charles Bridge** stays open: people walk through the sets there.
+- **Radnické schody** is a smooth slope in our terrain, without steps.
+- **Hradčanská:** the real set was on the platform, 43 m down. One sees only the crew.
+- **Not built:** Háje, St Gabriel, Koh-i-noor and the Žižkov tunnel (nothing published on what was filmed there, or under ground).
+- **People at the markets:** two thirds from abroad in the centre is an estimate from hotel guests (81 % foreign in 2025) and passers-by in Celetná; nobody has published a count for a market.

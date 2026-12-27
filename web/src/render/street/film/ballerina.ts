@@ -34,6 +34,7 @@ export const LETTER: Record<string, readonly (readonly [number, number, number, 
   G: [[1, 0.9, 0.3, 1], [0.3, 1, 0, 0.6], [0, 0.6, 0, 0.3], [0, 0.3, 0.3, 0], [0.3, 0, 1, 0.05], [1, 0.05, 1, 0.45], [1, 0.45, 0.6, 0.45]],
   H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]],
   I: [[0.5, 0, 0.5, 1]],
+  J: [[0.8, 1, 0.8, 0.25], [0.8, 0.25, 0.5, 0], [0.5, 0, 0.1, 0.15]],
   K: [[0, 0, 0, 1], [0, 0.45, 1, 1], [0.3, 0.6, 1, 0]],
   L: [[0, 0, 0, 1], [0, 0, 0.9, 0]],
   M: [[0, 0, 0, 1], [0, 1, 0.5, 0.45], [0.5, 0.45, 1, 1], [1, 1, 1, 0]],
@@ -51,6 +52,9 @@ export const LETTER: Record<string, readonly (readonly [number, number, number, 
   Z: [[0, 1, 1, 1], [1, 1, 0, 0], [0, 0, 1, 0]],
 }; // prettier-ignore
 
+/** Letters asked for that nobody has drawn (a test wants it empty). */
+export const UNDRAWN = new Set<string>();
+
 /** Words on a board that looks along +x: `z0` its middle, `y` the foot of the letters, `high` their height. */
 export function words(
   b: GeoBuilder,
@@ -66,6 +70,7 @@ export function words(
   // (looked at against +x the reader's right is −z)
   let z = z0 + ((text.length - 1) * step + w) / 2;
   for (const c of text) {
+    if (c !== ' ' && !LETTER[c]) UNDRAWN.add(c);
     for (const [u0, v0, u1, v1] of LETTER[c] ?? [])
       b.beam([x, y + v0 * high, z - u0 * w], [x, y + v1 * high, z - u1 * w], t);
     z -= step;
@@ -242,9 +247,9 @@ export const BALLERINA: Record<string, Draw> = {
       b.box(0.08, 0.095, y - r, y + r, z - r, z + r);
     }
     b.set(1, lamp(0xf4f8ff));
-    words(b, 'SWAN LAKE', 0.12, 2.0, 1.55, 0.78, 0.1);
+    words(b, 'SWAN LAKE', 0.12, 1.3, 1.55, 0.78, 0.1);
     b.set(1, lamp(0xbfe0ff));
-    words(b, 'TATIANA JEREMENKO', 0.12, 2.0, 0.72, 0.28, 0.045);
+    words(b, 'TATIANA JEREMENKO', 0.12, 1.3, 0.72, 0.28, 0.045);
     dancerOf(b, 0.12, -3.3, 0.3);
     b.set(1, lamp(0xff3020));
     b.box(0.05, 0.09, 0.02, 0.09, -4.2, 4.2);

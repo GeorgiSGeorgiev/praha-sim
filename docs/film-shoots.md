@@ -72,3 +72,28 @@ Fixed for ALL people of the simulation, not only two sets:
 - Umbrellas held in a hand, bent arm, thin handle that never passes through head or body. Only a few may glow.
 - Neon signs repeat almost the same symbol: varied, believable signs.
 Simple low-poly style stays. Check standing, walking, running, raising an arm, aiming, from front, side, back and above. Before/after pictures from the same camera angle in the report.
+
+# Action, signs and Ballerina (user, 2026-12-27, with three pictures; wins over what stands above)
+Fix the causes everywhere, not only in the three places shown. Do not wait for approval.
+
+**1. Contact.** Whatever is not jumping, falling or flying touches a surface: feet, wheels, props, barriers, lamps, wrecks. Sliding things follow the surface and its slope.
+xXx: the tray slides ON the handrail, tilted with it; he stands on it with bent knees, arms out, small corrections, gets faster, jumps off at the end, lands with a reaction in the legs. The real place
+is a staircase: steps, rail posts on the steps; no glowing ball in the air. An automatic check reports floating or sunken things on every set.
+**2. Fights.** Choreographed: matching moves at the right distance, visible contact. Each move: wind-up, hit, recovery, weight through feet, hips, shoulders. Each hit has its reaction where it lands
+(head turns, body bends, arm knocked away, leg gives in), then stumble, fall or recover by force. Blocks and dodges look meant. Punches, kicks, grabs, throws, objects. No passing through each other,
+jumps, sliding feet, one move repeated. Bourne: fast, close, practical. Ballerina: acrobatic, with weapons.
+**3. Shooting.** Gun, arms and eyes at the target; the shot starts at the muzzle along the barrel, tiny spread; short flash, recoil, a hit where it lands (sparks on metal, dust on stone, broken glass,
+a person reacting). Misses are meant and close. Nobody shoots at nothing.
+**4. Explosions, rockets, crashes.** Rocket: solid, bright flame, continuous trail, launch with force, clear path, explodes on impact. Explosion in stages: flash, growing fireball, shock wave with dust,
+debris, dark smoke that rises and fades. Lights the surroundings, pushes stunt vehicles, breaks glass, leaves scorch marks; small camera shake from near. Fire and smoke soft and layered, no squares or
+dots. Debris: recognisable parts that bounce and stay. Crashed cars: dents, broken windows, lost parts, each different. Sound matches. After "Cut!" performers stand up, the crew checks on them,
+the scene is reset. Spectacular, no gore.
+**5. Signs, screens, advertisements.** Text fits with a clear margin (measure, scale or break); an automatic check of every sign in the simulation. Clean fonts that suit film, period and language, right
+spelling and Czech accents; no letters of crooked lines. Better advertisements: one strong picture, clear title, small details, contrast. No stick figures, random squares, empty frames. Swan Lake screen
+stays at Národní 4: elegant ballerina in right proportions, tutu, feathers, stage light, deep blue; check the name against the film. At least 10 different posters, not repeated side by side, invented brands.
+**6. Ballerina.** No painted skyline, no HOTEL sign (unless a photo proves them; the film added New York by computer). Divadelní between the National Theatre and the New Stage becomes New York with yellow
+taxis, plates, street signs, hydrant, rubbish bags, steam, wet road, cold light. Background only as a plain blue or green screen on a frame with weights, marked as an assumption. Key moment: Eve drives
+away from the club, a car hits hers from the side and pushes it, she comes under fire; damage, glass, attackers in cover. No unreadable overturned slab. Then she carries the leaking bag up to the square by
+the New Stage near the Swan Lake screen. Hotel door: compare the photos again (Jiráskův most / Bike7 at Palackého most / (A)void), best match, in the real wall.
+**7. Check and report.** Record each action scene, look frame by frame from at least two angles, up to three rounds. Report per scene: image sequence or short video, before and after from the same angle,
+sources, what is still not good. Frame rate about the same during explosions. Tell again how to start each scene.

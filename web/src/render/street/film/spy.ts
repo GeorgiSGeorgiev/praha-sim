@@ -1,6 +1,5 @@
-// What makes the sets of the spy films known at first sight (user 2026-12-27): the glass restaurant with its wall of
-// fish, the burnt car, the lamps that float over the bridge; the black and white office, the card players that are
-// figures of a show, the front of "Miami". After written descriptions (data/curated/film_scenes.*.yaml).
+// Pieces that more than one film uses: a burnt car, the lamp balloons over a bridge, a fog machine, a table on a
+// square, the monitors in black and white, a palm in its tub.
 import { fixed, lamp } from '../../agents/geo-builder';
 import { type Draw, INK } from './shapes';
 

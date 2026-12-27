@@ -290,6 +290,8 @@
 .incidents {
   position: static;
   display: grid;
+  /* (never wider than the column, however long a title is) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 0;
   background: none;
@@ -304,6 +306,7 @@
   border-left: 4px solid var(--st-dealt);
   padding: 6px 10px 8px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -412,6 +415,7 @@
 
 .incident .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-size: 0.82em;
@@ -870,6 +874,13 @@ canvas.veil {
 .films .shoot-status.filming {
   color: inherit;
   font-weight: 600;
+}
+.films li .label {
+  display: block;
+}
+.films .shoot-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .films .shoot-buttons {
   display: flex;

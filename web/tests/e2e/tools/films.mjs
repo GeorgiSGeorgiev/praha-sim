@@ -50,6 +50,29 @@ const start = (page, id) =>
   page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id }), id);
 const state = (page, id) =>
   page.evaluate((id) => window.__praha.app.streetStats().find((e) => e.id === id && e.live) ?? null, id);
+/** Looks at a place from the front (h), or a little beside it, where no roof is in the way. */
+const clearView = (page, x, z, h, far, pitch, most) =>
+  page.evaluate(
+    ([x, z, h, m, p, most]) => {
+      const app = window.__praha.app;
+      let best = [Infinity, 0];
+      const front = (Math.atan2(-Math.cos(h), Math.sin(h)) * 180) / Math.PI;
+      for (let k = 0; k * 15 <= most; k++)
+        for (const off of k ? [k * 15, -k * 15] : [0]) {
+          const [a, e] = [((front + off) * Math.PI) / 180, (p * Math.PI) / 180];
+          const g = app.tiles.heightAt(x, z) || 0;
+          let over = Math.abs(off) / 100;
+          for (let u = 0.15; u <= 1; u += 0.05) {
+            const r = m * u * Math.cos(e);
+            const roof = app.roofs.at(x - Math.sin(a) * r, z + Math.cos(a) * r);
+            over += Math.max(0, roof + 1 - g - m * u * Math.sin(e));
+          }
+          if (over < best[0]) best = [over, front + off];
+        }
+      app.look(x, z, m, best[1], p, false);
+    },
+    [x, z, h, far, pitch, most],
+  );
 const shots = [];
 async function shoot(d) {
   const page = await open();
@@ -75,29 +98,7 @@ async function shoot(d) {
     await shot(`scene${Math.round(share * 100)}`);
   }
   // the usual view, from the front, where no roof is in the way
-  await page.evaluate(
-    ([x, z, h]) => {
-      const app = window.__praha.app;
-      const [m, p] = [34, 36];
-      let best = [Infinity, 0];
-      const front = (Math.atan2(-Math.cos(h), Math.sin(h)) * 180) / Math.PI;
-      for (const off of [0, 15, -15, 30, -30, 45, -45, 60, -60]) {
-        const [a, e] = [((front + off) * Math.PI) / 180, (p * Math.PI) / 180];
-        const g = app.tiles.heightAt(x, z) || 0;
-        let over = Math.abs(off) / 100;
-        for (let u = 0.15; u <= 1; u += 0.05) {
-          const r = m * u * Math.cos(e);
-          over += Math.max(
-            0,
-            app.roofs.at(x - Math.sin(a) * r, z + Math.cos(a) * r) + 1 - g - m * u * Math.sin(e),
-          );
-        }
-        if (over < best[0]) best = [over, front + off];
-      }
-      app.look(x + Math.cos(h) * 3, z + Math.sin(h) * 3, m, best[1], p, false);
-    },
-    [x, z, h],
-  );
+  await clearView(page, x + Math.cos(h) * 3, z + Math.sin(h) * 3, h, 34, 36, 60);
   await page.waitForTimeout(700);
   await shot('far');
   console.log(d.key, JSON.stringify(s));
@@ -163,6 +164,40 @@ if (run) {
     const file = `${out}/run-${String(Math.round(p.t)).padStart(2, '0')}.png`;
     await page.screenshot({ path: file });
     shots.push(file);
+  }
+}
+// what happens to the black cars: each cue from near, half a second and two seconds after it began
+if (run && !run.side) {
+  const page = await open();
+  await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 50, false), [run.x, run.z]);
+  await start(page, run.id);
+  const names = ['', 'rocket', 'smoke', 'blast', 'slick', 'steam'];
+  const seen = new Set();
+  for (let k = 0; k < 2500; k++) {
+    const c = await page.evaluate(() => {
+      const v = window.__praha.app.agents.sim.events.find((e) => e.chase)?.chase;
+      return v ? { t: v.t, cues: [...v.cues] } : null;
+    });
+    if (seen.size && (!c || c.t > 95)) break;
+    let next = null;
+    for (let i = 0; c && i < c.cues.length; i += 7)
+      if (!seen.has(c.cues[i + 1]) && c.t < c.cues[i + 1] + 1.5) next ??= c.cues.slice(i, i + 7);
+    if (!next) {
+      await page.waitForTimeout(100);
+      continue;
+    }
+    seen.add(next[1]);
+    const [kind, from, , x0, z0, x1, z1] = next;
+    await clearView(page, x1 || x0, z1 || z0, 0, 30, 32, 180);
+    for (const after of [0.5, 2]) {
+      await page.waitForFunction(
+        (t) => (window.__praha.app.agents.sim.events.find((e) => e.chase)?.chase.t ?? 1e9) >= t,
+        from + after,
+      );
+      const file = `${out}/cue-${String(Math.round(from)).padStart(2, '0')}-${names[kind]}-${after}.png`;
+      await page.screenshot({ path: file });
+      shots.push(file);
+    }
   }
 }
 await contactSheet(browser, shots, `${out}/_sheet.png`);

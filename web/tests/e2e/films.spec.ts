@@ -28,6 +28,11 @@ test.describe('film shoots', () => {
     await expect.poll(async () => (await city()).weather).toBe('fog');
     expect((await city()).season).toBe('spring');
     await expect(row).toHaveAttribute('data-status', 'filming', { timeout: 120_000 });
+    // its card at the right fits the window, with every button of it
+    const over = await page.$$eval('#incidents .incident button', (l) =>
+      l.map((b) => b.getBoundingClientRect().right).filter((r) => r > innerWidth),
+    );
+    expect(over).toEqual([]);
     await row.getByRole('button', { name: /^Restart the take:/ }).click();
     await row.getByRole('button', { name: /^Stop:/ }).click();
     await expect.poll(async () => (await city()).weather).toBe('cloudy');

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ACT, inTake, newTake, shootAt, type Spot } from '../../src/core/film-take';
 import { type StreetEventDef, streetEvents, type StreetEventsFile } from '../../src/core/street-events';
+import { GeoBuilder } from '../../src/render/agents/geo-builder';
 import { CARRIED } from '../../src/render/street/carried';
 import { COSTUMES } from '../../src/render/street/costumes';
 import { filmDress, LOOK_NAMES } from '../../src/render/street/film/dress';
 import { MOODS } from '../../src/render/street/film/mood';
+import { UNDRAWN } from '../../src/render/street/film/ballerina';
 import { FILM_PIECES } from '../../src/render/street/film/pieces';
 import { HEX, HOLD } from '../../src/render/street/looks';
 import { OWN } from '../../src/render/street/parade-pieces';
@@ -108,5 +110,12 @@ describe.skipIf(!hasPilot)('the scenes of the film sets', () => {
         expect(Math.hypot(now[k]! - last[k]!, now[k + 1]! - last[k + 1]!)).toBeLessThan(3);
       last = now;
     }
+  });
+});
+
+describe('the signs of the sets', () => {
+  it('have every letter drawn', () => {
+    for (const draw of Object.values(FILM_PIECES)) draw(new GeoBuilder());
+    expect([...UNDRAWN]).toEqual([]);
   });
 });

@@ -1,0 +1,69 @@
+# Landmark models, batch N: the river wall of Rašínovo nábřeží with the round windows of its vaults and the
+# stairs from Kampa to Charles Bridge (real places the film sets stand on; docs/film-shoots.md).
+# Schema: docs/landmark-models.md.
+
+- id: rasinovo-river-wall
+  name: { cs: "Nábřežní zeď s kobkami na Náplavce", en: "Embankment wall with the Náplavka vaults" }
+  kind: embankment
+  location: { lat: 50.07275, lon: 14.41370, osm: "way/170663958" }
+  height_m: { value: 8.0, estimate: true, note: "about 7-8 m above the quay, read off photographs; the model takes it from the terrain" }
+  parts:
+    - name: "wall from Jiráskův most past Palackého most"
+      type: embankment
+      from: { lat: 50.07500, lon: 14.41370, estimate: true }
+      to: { lat: 50.07130, lon: 14.41410, estimate: true, note: "the wall goes on lower towards Výtoň" }
+      vaults:
+        - { name: "kobka 7", lat: 50.07275, lon: 14.41385, osm: "node/8893041925", w_m: { value: 5.5, source: 1 }, h_m: { value: 4.6, estimate: true } }
+        - { name: "kobka 6", lat: 50.07233, lon: 14.41385, osm: "node/8893041924", w_m: { value: 5.0, estimate: true }, h_m: { value: 4.4, estimate: true } }
+        - { name: "LAb", lat: 50.07193, lon: 14.41388, osm: "node/8893041923", w_m: { value: 5.0, estimate: true }, h_m: { value: 4.4, estimate: true } }
+  colours: { wall: "#8A7D68", trim: "#A09581", roof: "#7B7466", estimate: true }
+  materials: { wall: sandstone }
+  sources:
+    - { url: "https://www.archiweb.cz/en/b/revitalizace-prazskych-naplavek", title: "Archiweb: revitalisation of the Prague riverfront vaults", accessed: 2026-12-27 }
+    - { url: "https://www.novinky.cz/clanek/domaci-promena-prazskych-naplavek-zaujala-svet-obri-okna-z-thajska-doputovala-lodi-40377642", title: "Novinky.cz: round and elliptical windows of the vaults, about 5.5 m across, tilting", accessed: 2026-12-27 }
+    - { url: "https://www.openstreetmap.org/node/8893041925", title: "OpenStreetMap: venues in the vaults (nodes 8893041923 to 8893041925) and the wall (way 170663958)", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+  note: "Only the three vaults whose place is mapped are drawn; more of them were rebuilt on this bank. Which size belongs to which vault is not stated."
+
+- id: kampa-stairs
+  name: { cs: "Schody z Kampy na Karlův most", en: "Stairs from Kampa to Charles Bridge" }
+  kind: bridge
+  location: { lat: 50.086800, lon: 14.408734, osm: "way/93484478" }
+  height_m: { value: 7.0, estimate: true, note: "the model takes the height from the bridge deck and the ground" }
+  parts:
+    - name: "double stairs"
+      type: stairs
+      lat: 50.086800
+      lon: 14.408734
+      azimuth_deg: { value: 166, estimate: true, note: "square to the bridge" }
+      width_m: { value: 25.4, measured: osm }
+      depth_m: { value: 5.6, estimate: true }
+      height_m: { value: 7.0, estimate: true }
+      steps: { value: 50, measured: osm, note: "two flights of 25 on either way up" }
+  colours: { wall: "#9A8A6C", trim: "#B3A484", roof: "#3B3A37", estimate: true }
+  materials: { wall: sandstone }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/93484478", title: "OpenStreetMap: steps 93484478, 93486560, 494691188, 494691190 (25 steps each)", accessed: 2026-12-27 }
+    - { url: "https://commons.wikimedia.org/wiki/File:Na_Kamp%C4%9B,_Karl%C5%AFv_most.jpg", title: "Photograph of the stairs (ŠJů, CC BY-SA 3.0), looked at for the shape only", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+  note: "Two flights part to landings at the sides, turn and meet again at the parapet; railing, rosette and doors in our own plain shapes."
+
+- id: divadelni-wall
+  name: { cs: "Zeď piazzetty v Divadelní ulici", en: "Wall of the piazzetta in Divadelní street" }
+  kind: embankment
+  location: { lat: 50.080880, lon: 14.413870 }
+  height_m: { value: 4.5, estimate: true, note: "the model takes it from the terrain" }
+  parts:
+    - name: "wall between the sunken street and the piazzetta"
+      type: embankment
+      from: { lat: 50.081020, lon: 14.413940, estimate: true }
+      to: { lat: 50.080730, lon: 14.413940, estimate: true }
+  colours: { wall: "#8F8878", trim: "#A79F8E", roof: "#85807A", estimate: true }
+  materials: { wall: sandstone }
+  sources:
+    - { url: "https://www.openstreetmap.org/way/805407401", title: "OpenStreetMap: Divadelní street below the piazzetta of the National Theatre", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: low
+  note: "The street lies some 4.7 m below the piazzetta in the terrain model; the look of the wall is our estimate."

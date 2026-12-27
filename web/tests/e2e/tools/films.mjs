@@ -1,6 +1,7 @@
 // Dev check of the film sets (M9 plan C2): starts them all, and photographs each from beside its main camera at a moment of
 // the scene (what the button of the film card shows) and from where one usually looks at the city. Needs a preview
 // server on BASE. EVENTS=<file of `pp.py gatherings --films --out`>: these sets, without packing the area.
+// LANDMARKS=<file of `pp.py landmarks --out`>: these landmark models.
 //   node tests/e2e/tools/films.mjs <outdir> <"part of an id …"> ["?query"] [share of the scene, 0–1]
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -15,6 +16,12 @@ if (process.env.EVENTS)
     .context()
     .route('**/city_events.json*', (r) =>
       r.fulfill({ json: { version: 3, events: JSON.parse(readFileSync(process.env.EVENTS, 'utf8')) } }),
+    );
+if (process.env.LANDMARKS)
+  await page
+    .context()
+    .route('**/landmarks.json*', (r) =>
+      r.fulfill({ json: JSON.parse(readFileSync(process.env.LANDMARKS, 'utf8')) }),
     );
 let errors = 0;
 page.on('console', (m) => m.type() === 'error' && console.error('console', m.text().slice(0, 300)));

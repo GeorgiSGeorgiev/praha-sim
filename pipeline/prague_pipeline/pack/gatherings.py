@@ -292,12 +292,21 @@ def rows(
     return out + more, counts | note
 
 
-def report(ctx, out=None, films=False) -> int:
+def report(ctx, out=None, films=False, survey=None) -> int:
     """`pp.py gatherings`: every gathering and its numbers, without packing the area."""
     from ..io import read_layer
     from . import boats, fairs, sim_events
 
     g = fairs.load(ctx)
+    if survey:
+        from . import film_places as fp
+        from .film_scripts import FRAMES
+
+        for k, f in FRAMES.items():
+            if any(q in k for q in survey.split(",")):
+                at, found = fp.frame(g, *f)
+                print(k, [round(v, 2) for v in at], found, *fp.survey(g, at), sep="\n")
+        return 0
     ways, houses = sim_events.load_ways(ctx)
     r = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")
     names = r["name"].fillna("").astype(str).tolist()

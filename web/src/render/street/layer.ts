@@ -12,6 +12,7 @@ import { ROAD_LIFT } from '../surface';
 import type { TileManager } from '../tiles/tile-manager';
 import { chaseFx } from './chase-fx';
 import { Column } from './column';
+import { FILM_DARK, MAX_OUTAGES, shared } from '../materials';
 import { Glow } from './glow';
 import { Kit } from './kit';
 import { RAISE } from './looks';
@@ -25,6 +26,8 @@ const PULL = 0.5;
 const LOST_S = 6;
 const MOVED_M = 4;
 const AGAIN_S = 1;
+/** So far round a film set the street lamps and windows are off (m). */
+const DARK_M = 34;
 const PICK_M = 0.45;
 
 interface On {
@@ -103,6 +106,7 @@ export class StreetLayer {
     this.glow!.n = 0;
     this.props!.clearPeople();
     this.props!.clearFences();
+    let dark = 0;
     for (const e of this.list) {
       S.at.set(e.def.x, 0, e.def.z);
       const y = S.ground(e.def.x, e.def.z, e.def.y);
@@ -110,12 +114,16 @@ export class StreetLayer {
       if (e.column?.near(S.eye, e.t, PEOPLE_M + 80)) e.column.draw(S, e.t, e.over, !!e.row.halt);
       if (e.venue && S.eye.distanceTo(S.at) < PEOPLE_M + 220) e.venue.draw(S, e.t, e.over);
       else if (e.venue) e.venue.cast.length = 0;
+      // the lamps and windows round a film set are off, up to its fence
+      if (e.venue?.film && dark < FILM_DARK)
+        shared.uOutage.value[MAX_OUTAGES - ++dark]!.set(e.def.x, e.def.z, DARK_M, 0.9 * e.venue.film.up);
       const c = e.row.chase;
       if (c && e.def.open) {
         e.river ??= new RiverFx(e.def);
         e.river.draw(S, e.t, e.over, c.t < 0 ? -1 : c.t + e.t - (e.row.items[1] ?? e.t));
       } else if (c && c.t >= 0) chaseFx(S, c, c.t + e.t - (e.row.items[1] ?? e.t));
     }
+    while (dark < FILM_DARK) shared.uOutage.value[MAX_OUTAGES - ++dark]!.w = 0;
     this.kit!.commit();
     this.glow!.commit();
     this.props!.commitPeople();
@@ -194,7 +202,9 @@ export class StreetLayer {
     const [s, c] = [d?.scene?.at, d?.scene?.camera];
     if (!d || !s || !c) return null;
     const y = this.tiles.heightAt(s[0], s[1]);
+    const v = d.scene!.view;
     const g = d.y !== undefined && !Number.isNaN(d.y) ? d.y : Number.isNaN(y) ? 0 : y;
+    if (v) return { pos: [v[0]!, g + v[2]!, v[1]!], at: [v[3]!, g + v[5]!, v[4]!] };
     const h = c[2];
     // (behind the shoulder of the one who films, 2 m to the side)
     // (on a bridge not over the parapet)
@@ -222,6 +232,7 @@ export class StreetLayer {
   }
 
   dispose(): void {
+    for (let k = 1; k <= FILM_DARK; k++) shared.uOutage.value[MAX_OUTAGES - k]!.w = 0;
     for (const e of this.list) e.venue?.dispose();
     this.list.length = 0;
     this.kit?.dispose();

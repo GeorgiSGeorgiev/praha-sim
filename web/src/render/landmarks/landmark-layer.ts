@@ -5,7 +5,8 @@
 // else changes level. Picking maps a hit back to the landmark's building, so the info panel works as
 // for any building, and the selection tints that landmark.
 import * as THREE from 'three';
-import { shared, SNOW_GLSL } from '../materials';
+import { STREET_LIGHT_GLSL } from '../light';
+import { MAX_OUTAGES, shared, SNOW_GLSL } from '../materials';
 import { DETAIL_VERTEX_DECL, DETAIL_VERTEX_MAIN } from './detail-fade';
 import { Geom } from './geom';
 import { buildLandmark, type LandmarkGeoms } from './generators/index';
@@ -39,7 +40,7 @@ float lmNoise(vec2 p) {
   return mix(mix(lmHash(i), lmHash(i + vec2(1, 0)), f.x), mix(lmHash(i + vec2(0, 1)), lmHash(i + vec2(1, 1)), f.x), f.y);
 }
 float lmPattern(vec3 p, vec3 n, float mat) {
-  float m = floor(mat + 0.5);
+  float m = mod(floor(mat + 0.5), 8.0);
   bool roofed = m >= 4.0;
   float wall = roofed ? m - 4.0 : m;
   float up = abs(n.y);
@@ -156,13 +157,14 @@ export class LandmarkLayer {
   private material(band: number): THREE.MeshLambertMaterial {
     // both sides: open shapes (parapets, lattice members, the shell) are seen from inside as well
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    m.defines = { LM_BAND: band };
+    m.defines = { LM_BAND: band, MAX_OUTAGES };
     m.onBeforeCompile = (s) => {
       s.uniforms.uLens = shared.uLens;
       s.uniforms.uSel = this.uSel;
       s.uniforms.uPxPerM = this.uPxPerM;
       s.uniforms.uSnow = shared.uSnow;
       s.uniforms.uNight = shared.uNight;
+      s.uniforms.uOutage = shared.uOutage;
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
@@ -177,7 +179,7 @@ export class LandmarkLayer {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\nuniform float uNight;\n${SNOW_GLSL}${PATTERN_GLSL}`,
+          `#include <common>\nvarying float vMatLm;\nvarying vec3 vPosLm;\nvarying vec3 vNrmLm;\nvarying float vSelLm;\nvarying float vDistLm;\nvarying float vUpLm;\nuniform float uLens;\nuniform float uSnow;\nuniform float uNight;\nuniform vec4 uOutage[MAX_OUTAGES];\n${STREET_LIGHT_GLSL}${SNOW_GLSL}${PATTERN_GLSL}`,
         )
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${BAND_GLSL}`)
         .replace(
@@ -187,7 +189,7 @@ export class LandmarkLayer {
         )
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);\n// floodlit at night, as Prague lights its landmarks: walls more than roofs\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.78, 0.5) * (1.0 - 0.75 * abs(vUpLm)) * uNight * step(uLens, 0.5);',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vSelLm * vec3(0.55, 0.32, 0.02);\n// floodlit at night, as Prague lights its landmarks: walls more than roofs\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.78, 0.5) * (1.0 - 0.75 * abs(vUpLm)) * uNight * lampPower(vPosLm.xz) * (vMatLm > 7.5 ? 0.13 : 1.0) * step(uLens, 0.5);',
         );
       if (HOLES)
         s.fragmentShader = s.fragmentShader.replace(
@@ -195,7 +197,7 @@ export class LandmarkLayer {
           '#include <dithering_fragment>\ngl_FragColor = gl_FrontFacing ? vec4(0.25, 0.25, 0.25, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);',
         );
     };
-    m.customProgramCacheKey = () => `praha-landmark-v6-${band}-${HOLES}`;
+    m.customProgramCacheKey = () => `praha-landmark-v7-${band}-${HOLES}`;
     return m;
   }
 }

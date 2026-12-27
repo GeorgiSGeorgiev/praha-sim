@@ -17,11 +17,11 @@
         - { en: "Eve comes to the Continental in Prague looking for Daniel Pine.", cs: "Eve přichází do pražského Continentalu hledat Daniela Pinea." }
         - { en: "She goes in from the riverside through a glass door in the embankment wall.", cs: "Vchází od řeky prosklenými dveřmi v nábřežní zdi." }
       picture: "A very large round glass door set in an arched vault of the stone embankment wall, river quay in front. This circle in stone is the whole identifying shape."
-      look: "Stone wall of the Rašínovo embankment, round pivoting glass doors of the vault bars, quay paving and the Vltava. Production decor at the door is not described."
+      look: "Seen in pictures of the shoot: a ring of red light as large as the opening on a dark hoop, a pale lit pane with a gold sign, a red carpet, a flat black canopy with cold light, a desk with a doorman in dark red, black cars, warm lamps, wet cobbles and slush."
       stunts: null
       crew_facts:
         - { en: "Grander buildings were considered for the hotel; the director chose the tilting round openings on the embankment.", cs: "Pro hotel se zvažovaly honosnější budovy, režisér dal přednost kulatým výklopným otvorům na náplavce." }
-      easter_eggs: ["gold coin handed over at the door", "doorman in a dark suit", "small brass plate without any lettering"]
+      easter_eggs: ["gold coin handed over at the door", "guests moving behind the pane"]
       sources:
         - &ba_no { url: "https://www.novinky.cz/clanek/kultura-filmy-serialy-balerina-ze-sveta-johna-wicka-se-tocila-i-v-cesku-na-nocni-masarycce-a-s-papirovym-snehem-40524351", title: "Novinky: Balerína was shot in Czechia too", accessed: 2026-12-27 }
         - &ba_aw { url: "https://www.atlasofwonders.com/2025/07/where-was-ballerina-filmed.html", title: "Atlas of Wonders: Where was Ballerina filmed", accessed: 2026-12-27 }
@@ -39,7 +39,7 @@
         - { en: "A booby trap takes one; Pine fights with a shotgun and wraps one attacker in plastic sheeting before shooting; Eve avoids killing.", cs: "Jednoho dostane nástraha; Pine bojuje brokovnicí a jednoho zabalí do fólie, než vystřelí; Eve se zabíjení vyhýbá." }
         - { en: "On the way out Dex shoots Pine, Lena knocks Eve down and takes Ella.", cs: "Cestou ven Dex postřelí Pinea, Lena omráčí Eve a odvede Ellu." }
         - { en: "Hotel staff execute two captured attackers and let Eve go, told to check out.", cs: "Personál hotelu popraví dva zajaté útočníky a Eve pustí s tím, ať se odhlásí." }
-      picture: "A hotel behind the New Stage's wall of thick glass blocks and windows, with the historic National Theatre visible through the glass."
+      picture: "The fight is an interior; from the street one sees flashes behind the upper windows of the New Stage, and the screen over the entrance with the evening's ballet."
       look: "Early-1980s geometric interior of the New Stage (Laterna Magika foyer is named as a filming spot). The room's furniture, colours and lights are not described."
       stunts: "Close fight with shotgun, plastic sheet and booby trap."
       crew_facts:
@@ -65,7 +65,7 @@
         - { en: "A van with two gunmen rams her car.", cs: "Do jejího auta narazí dodávka se dvěma ozbrojenci." }
         - { en: "She kills both and sees on one wrist the X-shaped scar of her father's killers.", cs: "Oba zabije a na zápěstí jednoho uvidí jizvu ve tvaru X jako u vrahů svého otce." }
         - { en: "She cuts off the hand and carries it in a leaking bag up to the Director.", cs: "Ruku usekne a odnese ji v prosakující tašce nahoru Ředitelce." }
-      picture: "A van crashed into a car in a narrow city street directly under the glass-block New Stage and the National Theatre, dressed and digitally altered into New York."
+      picture: "An overturned black vehicle smokes at the wall of a narrow night street in teal haze, a dark car with red lights before it, a far end that was turned into New York digitally."
       look: "Night street, two vehicles (a van and Eve's car). Their colours and models, New York decor and signs are not described; heavy digital work was added."
       stunts: "Van-into-car crash and a short gunfight."
       crew_facts:
@@ -77,38 +77,6 @@
         - *ba_ms
         - *ba_prr
         - &ba_fo { url: "https://forbes.cz/opecovat-psy-any-de-armas-a-sehnat-snih-balerina-v-cesku-utratila-pres-miliardu/", title: "Forbes CZ: Balerína in Czechia (search summary)", accessed: 2026-12-27 }
-      confidence: medium
-    - place:
-        # Where the interior was shot is not published. The game builds it here: a street of this shoot
-        # (Film Praha 1 list), in the quarter the shop belongs to in the story.
-        id: hastalske-namesti
-        name: { cs: "Haštalské náměstí", en: "Haštalské náměstí" }
-        lat: 50.09010
-        lon: 14.42470
-        estimate: true
-      title: { en: "Grenades in Frank's gun shop", cs: "Granáty v obchodě se zbraněmi" }
-      iconic: 5
-      stands_for: { en: "an arms dealer's shop in Prague's Old Town; its street entrance was filmed in Kolín, outside Prague", cs: "obchod se zbraněmi na pražském Starém Městě; vchod se natáčel v Kolíně mimo Prahu" }
-      time: null
-      weather: null
-      beats:
-        - { en: "Eve comes to buy weapons and the dealer Frank shows her his stock.", cs: "Eve přijde nakoupit a obchodník Frank jí ukazuje sortiment." }
-        - { en: "Cult gunmen attack; Frank is shot through the hand.", cs: "Vtrhnou ozbrojenci kultu; Frank je postřelen do ruky." }
-        - { en: "Eve wedges a door with a rifle and fights back through a maze of rooms.", cs: "Eve zapře dveře puškou a probíjí se bludištěm místností." }
-        - { en: "She finds grenades in a store room and shields herself behind metal doors and tables.", cs: "Ve skladu najde granáty a kryje se za kovovými dveřmi a stoly." }
-        - { en: "She pushes a grenade into an attacker's mouth and shuts a door on him.", cs: "Jednomu útočníkovi vrazí granát do úst a zabouchne před ním dveře." }
-      picture: "A woman surrounded by racks of weapons holding grenades, behind a heavy metal door, with blasts in the next room."
-      look: "Shop with weapons all around, back rooms, a grenade store, metal doors and tables. Shelf layout, lights and clothes are not described."
-      stunts: "Grenade fight, much of it staged as one continuous take; the stunt team had to shield the lead from blast noise."
-      crew_facts:
-        - { en: "The entrance was a house beside St Bartholomew's church and bell tower in Kolín.", cs: "Vchodem byl dům vedle chrámu sv. Bartoloměje a zvonice v Kolíně." }
-      easter_eggs: ["wall rack of rifles", "crate of grenades", "rifle wedged across a door", "bandaged hand of the shopkeeper", "map with an Alpine lake village marked"]
-      sources:
-        - *ba_wp
-        - *ba_sr
-        - *ba_aw
-        - &ba_md { url: "https://www.motionpictures.org/2025/06/scorching-stunts-ballerina-stunt-coordinator-stephen-dunlevy-on-flamethrower-finesse-with-ana-de-armas/", title: "The Credits (MPA): Stephen Dunlevy interview", accessed: 2026-12-27 }
-        - &ba_kol { url: "https://kolinsky.denik.cz/zpravy-region/kolin-john-wick-balerina-filmove-lokace/", title: "Kolínský deník: Ballerina locations", accessed: 2026-12-27 }
       confidence: medium
     - place: masarykovo-nadrazi
       title: { en: "John Wick steps off the night train", cs: "John Wick vystupuje z nočního vlaku" }
@@ -172,10 +140,6 @@
       role: "Prague Concierge"
       source: { url: "https://www.themoviedb.org/movie/541671-ballerina/cast", title: "TMDB: Ballerina cast (search summary)", accessed: 2026-12-27 }
       note: "Role is set in Prague; her own shoot days are not published."
-    - name: "Abraham Popoola"
-      role: "Frank"
-      source: *ba_md
-      note: "Role is set in Prague; where his interior was filmed is not published."
   not_confirmed:
     - { item: "Clothes of Eve, Pine, Lena, Frank and the attackers in the Prague scenes", note: "No open source describes them; stills were not reachable." }
     - { item: "Time of day and weather on screen at the hotel and the gun shop", note: "Not described." }
@@ -187,7 +151,7 @@
     - { item: "Jiráskův most vault, (A)VOID floating gallery (Reeves), Negrelli Viaduct, Dlouhá and Haštalské náměstí", note: "Filming reported, scene not published." }
     - { item: "Stunt doubles on the Prague days", note: "Cara Marie Chooljian and Erika Keck doubled Ana de Armas on the film; no source ties them to Prague." }
     - { item: "Second unit director and Czech assistant directors", note: "Not found." }
-  sources: [*ba_no, *ba_aw, *ba_wp, *ba_ms, *ba_sr, *ba_md, *ba_p1, *ba_prr, *ba_ct]
+  sources: [*ba_no, *ba_aw, *ba_wp, *ba_ms, *ba_sr, *ba_p1, *ba_prr, *ba_ct]
   verified: 2026-12-27
   confidence: medium
 

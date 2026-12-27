@@ -15,7 +15,7 @@ HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 KINDS = {
     "lattice-tower", "tv-tower", "gate-tower", "town-hall-tower", "dancing-house", "church-towers",
     "dome-building", "roof-landmark", "church", "tower", "theatre", "museum", "palace", "synagogue",
-    "station", "pavilion", "monument", "hall", "bridge",
+    "station", "pavilion", "monument", "hall", "bridge", "embankment",
 }  # fmt: skip
 PART_TYPES = (
     "tower",
@@ -32,6 +32,8 @@ PART_TYPES = (
     "crest",
     "body",
     "dormers",
+    "embankment",
+    "stairs",
 )
 # kinds whose parts default to a one-off generator instead of `tower`
 KIND_PART_TYPE = {"tv-tower": "tv-tower", "dancing-house": "dancing-house"}
@@ -85,6 +87,8 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     "shed": ("plan_w_m", "plan_d_m", "body_top_m", "roof_top_m"),
     "portico": ("width_m",),
     "parapet": ("from", "to", "statues"),
+    "embankment": ("from", "to"),
+    "stairs": ("lat", "lon", "azimuth_deg", "width_m", "depth_m", "height_m", "steps"),
     "fronts": ("eave_m", "bay_m", "tiers"),
     "crest": ("above_m",),
     "dormers": ("from", "to", "faces_deg", "form", "count", "w_m", "h_m"),

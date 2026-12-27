@@ -12,6 +12,7 @@ import { hall } from './hall';
 import { lattice } from './lattice';
 import { parapet } from './parapet';
 import { portico } from './portico';
+import { embankment, stairs } from './riverside';
 import { shed } from './shed';
 import type { Look } from './roofs';
 import { dancingHouse } from './dancing';
@@ -70,6 +71,8 @@ export const GENERATORS: Record<string, Generator> = {
   crest,
   body,
   dormers,
+  embankment,
+  stairs,
 };
 
 /** The generator name of a part (older landmarks.json files carry no type: towers). */
@@ -116,6 +119,8 @@ export function buildLandmark(G: LandmarkGeoms, lm: Landmark): void {
     const type = typeOf(lm, p, i);
     G.main.mat = G.near.mat =
       type === 'statue' || type === 'parapet' ? 0 : p.materials ? patternOf(p.materials) : pattern;
+    // (+ 8: not floodlit at night; a river wall has only the light of the street above)
+    if (type === 'embankment') G.main.mat = G.near.mat += 8;
     const gen = GENERATORS[type];
     gen?.(G, lm, p, partLook(look, p.colours), { style: p.openings ?? style, tallest: i === tallest });
   });

@@ -20,7 +20,9 @@ export const RECORD_WIDTH = 256; // texels per row of a building record texture
 export const TEXELS_PER_BUILDING = 10; // [wall rgb + flags], [roof rgb + lens value], 8 × facade record
 
 /** Power outages drawn at a time (fx/power.ts). */
-export const MAX_OUTAGES = 4;
+export const MAX_OUTAGES = 7;
+/** … of which these last ones are the street lamps and windows a film crew has switched off (street/layer.ts). */
+export const FILM_DARK = 3;
 
 /** Uniforms shared by every building material (lens mode, palette, night, detail level). */
 export const shared = {

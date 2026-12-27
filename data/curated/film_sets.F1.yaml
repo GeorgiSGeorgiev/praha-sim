@@ -587,7 +587,7 @@
       confidence: high
     - id: divadelni
       name: { cs: "Divadelní ulice", en: "Divadelní street" }
-      lat: 50.08279
+      lat: 50.08110
       lon: 14.41393
       osm: "way/805407401"
       stands_for: { en: "a street in New York", cs: "ulice v New Yorku" }

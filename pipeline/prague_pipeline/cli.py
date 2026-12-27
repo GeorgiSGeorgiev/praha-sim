@@ -154,7 +154,7 @@ def _cmd_fairs(args: argparse.Namespace) -> int:
 def _cmd_gatherings(args: argparse.Namespace) -> int:
     from .pack.gatherings import report
 
-    return report(_ctx(args), args.out, args.films)
+    return report(_ctx(args), args.out, args.films, args.survey)
 
 
 def _cmd_animals(args: argparse.Namespace) -> int:
@@ -352,6 +352,7 @@ def main(argv: list[str] | None = None) -> int:
     ga.add_argument("--area", choices=areas, default="pilot")
     ga.add_argument("--out", type=Path, help="write them here")
     ga.add_argument("--films", action="store_true", help="only the film sets")
+    ga.add_argument("--survey", help="only the ground round the film scenes with this in their id")
     ga.set_defaults(func=_cmd_gatherings)
     an = sub.add_parser("animals", help="free places of the pigeons, squirrels and coypu")
     an.add_argument("--area", choices=areas, default="pilot")

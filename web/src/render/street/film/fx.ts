@@ -5,7 +5,6 @@ import { clamp01, hash } from '../../fx/crowd-util';
 import { blast, puff } from '../chase-fx';
 import { GLOW, type Glow } from '../glow';
 import type { Stage } from '../stage';
-import { HOTEL_WINDOWS } from './duel';
 import type { Mood } from './mood';
 
 const [CREAM, DARK, GREY] = [0, 18, 15];
@@ -33,22 +32,26 @@ function one(S: Stage, G: Glow, s: FilmScene, [, kind, x, z, up, lasts]: Cue, t:
       if (t < 1.6) puff(S, x, y + t * 0.25, z, 0.15 + t * 0.35, 0.6 * (1 - t / 1.6), GREY);
       return;
     }
-    case 'window': {
-      const w = HOTEL_WINDOWS[x];
-      if (!w || !s.at) return;
-      const [ox, oz, h] = s.at;
-      const f = clamp01(1 - t / lasts);
-      const [wx, wz] = [
-        ox + Math.cos(h) * 0.13 - Math.sin(h) * w[0],
-        oz + Math.sin(h) * 0.13 + Math.cos(h) * w[0],
-      ];
-      G.put(GLOW.wall, wx, y0 + w[1], wz, h, 1.2, 1.5, 0xfff0c8, 2.6 * f);
-      G.put(GLOW.ball, wx + Math.cos(h) * 0.4, y0 + w[1], wz + Math.sin(h) * 0.4, 0, 5, 5, 0xffc870, 1.1 * f);
-      return;
-    }
     case 'gleam': {
       const f = clamp01(t * 3) * clamp01((lasts - t) * 2) * (0.7 + 0.3 * Math.sin(t * 9));
       G.put(GLOW.ball, x, y, z, 0, 1.1, 1.1, 0xfff6e0, 2 * f);
+      return;
+    }
+    case 'smoke': {
+      // a thin dark column that leans with the wind, for as long as it lasts
+      const go = clamp01(t / 2) * clamp01((lasts + AFTER_S - t) / 4);
+      for (let q = 0; q < 12; q++) {
+        const u = (t * 0.16 + q / 12) % 1;
+        puff(
+          S,
+          x + u * 1.5 + (hash(q, 3) - 0.5) * 0.5 * (0.4 + u),
+          y + u * 5.2,
+          z + (hash(q, 5) - 0.5) * 0.9 * (0.3 + u),
+          0.3 + 1.1 * u,
+          go * clamp01(u * 8) * (1 - u) * 0.62,
+          q % 3 ? DARK : GREY,
+        );
+      }
       return;
     }
     case 'blast':
@@ -212,6 +215,27 @@ function burst(
   }
 }
 
+/** Thin mist that lies knee-deep on the ground. */
+function mist(G: Glow, m: Mood, x: number, z: number, y0: number, time: number, up: number): void {
+  for (let q = 0; q < 30; q++) {
+    const w = hash(q, 1) * Math.PI * 2 + time * 0.02 * (q % 2 ? 1 : -1);
+    const r = 1.5 + 13 * hash(q, 2);
+    const wide = 6 + 7 * hash(q, 4);
+    const breathe = 0.55 + 0.45 * Math.sin(time * 0.17 + q * 1.7);
+    G.put(
+      GLOW.mist,
+      x + Math.cos(w) * r,
+      y0 + 0.15 + 0.6 * hash(q, 3),
+      z + Math.sin(w) * r,
+      w,
+      wide,
+      wide * 0.6,
+      q % 3 ? 0x59657c : m.floor,
+      up * breathe * (0.1 + 0.2 * G.night),
+    );
+  }
+}
+
 const FALLING = { snow: [90, 1.1, 0.05, 0.05, 9], rain: [130, 9, 0.012, 0.5, 10], dust: [24, -0.05, 0.03, 0.03, 4] } as const; // prettier-ignore
 
 /** Snow, rain and dust round the scene, drifting; fog in low banks. `up`: how much of it there is. */
@@ -228,6 +252,7 @@ export function air(
   deck: number | null = null,
 ): void {
   if (!m.air || up <= 0) return;
+  if (m.air === 'mist') return mist(G, m, x, z, y0, time, up);
   if (m.air === 'fog') {
     if (deck !== null)
       // over the river on both sides: the banks sink into it, what is played before it stays clear

@@ -36,6 +36,8 @@ export interface Dress {
   raise: number;
   /** A role's; else as it comes. */
   woman?: boolean;
+  /** … and how the hair is worn (agents/wardrobe.ts LONG_HAIR, TIED_HAIR; 0 short). */
+  hair?: number;
   /** Everyday clothes: skirts, dresses and coats by the season (agents/wardrobe.ts). */
   free?: boolean;
   /** Pieces worn or carried: name, colour, mask. */

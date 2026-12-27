@@ -2,7 +2,10 @@
 // pack/gatherings.py and pack/film_sets.py), and how a column walks its way. Shared by the simulation, which shuts the
 // streets, by the drawing and by the panels; no three.js, no DOM.
 import type { FilmPath, Step } from './film-take';
+import { pragueParts } from './clock';
 import type { Schedule } from './fairs';
+import { seasonOfMonth, type Season } from './season';
+import { sunAt } from './sun';
 
 export type StreetKind = 'protest' | 'march' | 'parade' | 'gathering' | 'film' | 'chase';
 export type StreetTheme =
@@ -58,8 +61,45 @@ export interface FilmScene {
   swaps?: [number, string | null, string | null, number, number, number][];
   director?: { at: [number, number]; to: [number, number]; act: number; card: number } | null;
   camera?: [number, number, number];
+  /** Where one sees it best: x, z, y of the eye, then of what it looks at. */
+  view?: number[];
+  /** Light of its own: kind (render/street/glow.ts), x, z, y, wide, high, colour, strength, direction, flicker. */
+  lights?: number[][];
   /** Ways of those who carry things: x, z – x, z. */
   walks?: [number, number, number, number][];
+}
+
+/** What a shoot waits for: it never changes the city's weather or clock when it begins by itself. */
+export interface FilmNeeds {
+  /** 1 at night, 0 by day. */
+  night?: 0 | 1;
+  weather?: 'fog' | 'snow' | 'rain';
+  season?: Season;
+}
+
+/** The city now, as far as a shoot asks for it; `umbrellas` 0–1: how many put them up. */
+export interface CityNow {
+  time: number;
+  fog: number;
+  snowCm: number;
+  umbrellas: number;
+}
+
+const NIGHT_DEG = -5;
+/** Dark enough for a night shoot. */
+export const nightAt = (time: number): boolean => sunAt(new Date(time)).altitudeDeg < NIGHT_DEG;
+
+/** What of its needs is not there yet. */
+export function missing(n: FilmNeeds | undefined, c: CityNow): (keyof FilmNeeds)[] {
+  const out: (keyof FilmNeeds)[] = [];
+  if (!n) return out;
+  if (n.season && seasonOfMonth(pragueParts(c.time).month) !== n.season) out.push('season');
+  if (
+    n.weather === 'fog' ? c.fog < 0.35 : n.weather === 'snow' ? c.snowCm < 1 : n.weather && c.umbrellas < 0.2
+  )
+    out.push('weather');
+  if (n.night !== undefined && nightAt(c.time) !== !!n.night) out.push('night');
+  return out;
 }
 
 export interface StreetEventDef {
@@ -94,7 +134,7 @@ export interface StreetEventDef {
   /** Markets that stand on its ground: it is not held while one of them is there. */
   clash?: string[];
   /** Only then. */
-  needs?: 'fog-night' | 'snow';
+  needs?: FilmNeeds;
   /** A film set: the place, what it stood for, who is there, the things and the barriers round it. */
   place?: Text;
   year?: number;
@@ -102,7 +142,8 @@ export interface StreetEventDef {
   cards?: Credit[];
   /** x, z, the way they look, their card (−1: one of the crew). */
   folk?: [number, number, number, number][];
-  things?: [string, number, number, number][];
+  /** Piece, x, z, direction; then, where they are not plain: m above the ground, colour, look, size (−1: its own). */
+  things?: [string, number, number, number, number?, number?, number?, number?][];
   fence?: [number, number, number][];
   ground?: number[];
   /** Height of the bridge it stands on (m). */

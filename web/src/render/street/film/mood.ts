@@ -1,7 +1,7 @@
 // The light and the air of each film set: what one sees before one sees who is there.
 export interface Mood {
   /** What falls or hangs in the air. */
-  air: 'fog' | 'snow' | 'rain' | 'dust' | null;
+  air: 'fog' | 'mist' | 'snow' | 'rain' | 'dust' | null;
   /** The light of the crew's lamps, and the colour that lies on the ground round the scene. */
   lamp: number;
   floor: number;
@@ -26,9 +26,9 @@ export const MOODS: Record<string, Mood> = {
   sniper: m(null, 0xffe6b8, 0xffb850, 0xffcf80, 0xffb850, 'waiter'),
   tray: m(null, 0xfff0d0, 0xffd890, 0xffe6b8, 0xffe6b8, 'thug'),
   club: m('dust', 0xff5a5a, 0xc81428, 0xff2020, 0xa030ff, 'rocker'),
-  door: m(null, 0xffe0a8, 0xffb04a, 0xffc060, 0xffd890, 'guest'),
-  hotel: m(null, 0xffe0a8, 0xffa840, 0xffc060, 0xffe0a0, 'guest'),
-  gunshop: m('dust', 0xffdca0, 0xff9a40, 0xffc070, 0xff8a40, 'cultist'),
+  door: m('mist', 0xbfd4ff, 0x3a5a9c, 0xff2a22, 0xffc060, 'winterfolk'),
+  newyork: m('mist', 0xa8e0ea, 0x1f7f90, 0x2c8c9c, 0xff2a22, 'carrier'),
+  swan: m(null, 0xcfe0ff, 0x2f6fd0, 0x4fa8ff, 0xff4a2a, 'winterfolk'),
   neonstreet: m('rain', 0xff70c0, 0xff2f8f, 0x36e6ff, 0xff2f8f, 'umbrella'),
   station: m('rain', 0xffb060, 0xffa02e, 0xffa02e, 0x36e6ff, 'umbrella'),
 };

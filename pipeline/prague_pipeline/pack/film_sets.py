@@ -17,7 +17,8 @@ import shapely
 from ..era.build import load_curated
 from . import course as cs
 from . import film_layout as fl
-from .film_scripts import JOBS, SCENES
+from .film_places import frame
+from .film_scripts import FRAMES, JOBS, SCENES
 from .frame import wgs84_to_scene
 from .gather_ground import Place, gates
 
@@ -36,7 +37,7 @@ SETS = {
         {"senovazne-namesti-13": ["Senovážné náměstí"], "kampa-park": [], "v-cipu": ["V Cípu"]},
     ),
     "film-xxx-2002": ("stunt", {"municipal-house": [], "radnicke-schody": [], "old-town-square": []}),
-    "film-ballerina-2025": ("duel", {"rasinovo-naplavka": [], "nova-scena": [], "hastalske-namesti": []}),
+    "film-ballerina-2025": ("duel", {"rasinovo-naplavka": [], "nova-scena": [], "divadelni": ["Divadelní"]}),
     "film-blade-runner-2099": ("neon", {"nova-scena": [], "hradcanska-metro": []}),
 }
 # Things of a set: length along its direction, depth (m); how far from the scene they stand (fewest, most m).
@@ -121,7 +122,12 @@ def one(
     s = SCENES[f"{rec['id']}@{spot['id']}"]
     p, scene, tried = None, None, []
     # (the free ground the point is on, or another piece close by where one sees it better)
-    for r, k in [(0, 0), *((r, k) for r in (30, 55) for k in range(8))]:
+    here, found = None, {}
+    if (f := FRAMES.get(f"{rec['id']}@{spot['id']}")) is not None:
+        here, found = frame(g, *f)
+        p = Place(g, here[0] + 4 * np.cos(here[2]), here[1] + 4 * np.sin(here[2]), set(shut), reach=95)
+        scene = fl.lay(p, here[:2], s, here)
+    for r, k in [] if here else [(0, 0), *((r, k) for r in (30, 55) for k in range(8))]:
         q = (x + r * np.cos(k * np.pi / 4), z + r * np.sin(k * np.pi / 4))
         if any(t.free.contains(shapely.Point(q)) for t in tried):
             continue
@@ -148,6 +154,12 @@ def one(
     u, v = np.array([np.cos(h), np.sin(h)]), np.array([-np.sin(h), np.cos(h)])
     o = np.array(scene["at"][:2])
     picture = shapely.Polygon([o - v * 7, o + v * 7, o + u * 34 + v * 15, o + u * 34 - v * 15])
+    if v0 := scene["view"]:
+        # (what one sees from the place to look from)
+        e, w = np.array(v0[:2]), np.array(v0[3:5]) - v0[:2]
+        w, n0 = w / np.hypot(*w), np.array([-w[1], w[0]]) / np.hypot(*w)
+        picture = shapely.Polygon([e - w - n0, e - w + n0, e + w * 30 + n0 * 20, e + w * 30 - n0 * 20])
+        solid.append(shapely.Polygon([e - w - n0, e - w + n0, e + w * 14 + n0 * 4, e + w * 14 - n0 * 4]))
     aside = [*solid, picture]
     for kind, n, near, far in EQUIPMENT:
         for _ in range(n):
@@ -233,12 +245,15 @@ def one(
             "cues": scene["cues"],
             "swaps": scene["swaps"],
             "director": director,
-            "camera": main[1:],
+            "camera": main[1:4],
+            "lights": scene["lights"],
+            "view": scene["view"],
             "walks": about,
         },
     }
     if s.get("needs"):
-        out["needs"] = s["needs"]
+        old = {"fog-night": {"night": 1, "weather": "fog"}, "snow": {"weather": "snow", "season": "winter"}}
+        out["needs"] = old[s["needs"]] if isinstance(s["needs"], str) else s["needs"]
     note = {
         "m_from_point": round(float(np.hypot(scene["at"][0] - x, scene["at"][1] - z))),
         "score": scene["score"],
@@ -250,6 +265,8 @@ def one(
         "director": bool(director and director["at"] != director["to"]),
         "onlookers": len(fans),
         "fence": len(edge),
+        "misfits": scene["misfits"],
+        **found,
     }
     return out, note
 

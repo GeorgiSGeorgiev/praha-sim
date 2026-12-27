@@ -113,7 +113,7 @@ describe('gatherings', () => {
       to: '06-30',
       hours: [0, 24],
     };
-    const [w, g] = city([spot('a', 0, { clash: ['f'] }), film('n@1', 500, { needs: 'snow' })], [fair]);
+    const [w, g] = city([spot('a', 0, { clash: ['f'] }), film('n@1', 500, { needs: { weather: 'snow' } })], [fair]);
     g.onCommand(w, { t: 'cityEvent', id: 'protest' });
     g.onCommand(w, { t: 'cityEvent', id: 'film' });
     expect(g.running.length).toBe(0);

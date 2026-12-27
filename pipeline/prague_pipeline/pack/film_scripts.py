@@ -13,6 +13,11 @@ cues: seconds, what, x, z, height, how long.  swaps: seconds, before, after, x, 
 
 from __future__ import annotations
 
+from .scenes import ballerina
+from .scenes.kit import BOX as KIT_BOX
+from .scenes.kit import FLAT as KIT_FLAT
+from .scenes.kit import LIGHT as LIGHT
+
 STAND, WALK, RUN, AIM, FIGHT, FALL, HANDS, SIT, _, POINT, DUCK = range(11)
 
 # What the large things take up (x0, x1, z0, z1), with the timber behind them.
@@ -536,191 +541,6 @@ SCENES: dict[str, dict] = {
         "cues": [(t, "jet", 1.4, z, 0.6, 1.4) for t in (0.5, 5.0, 9.5, 14.0) for z in (-2.1, 2.1)],
     },
     # ---- Ballerina
-    "film-ballerina-2025@rasinovo-naplavka": {
-        "key": "door",
-        "len": 21,
-        "things": [
-            ("rounddoor", 0, 0, 0, True),
-            ("concierge", 2.3, 3.3, -60, True),
-            ("dancer", 5.8, -4.2, 90, False),
-            ("camera", 8.4, 1.2, 180, True),
-        ],
-        "acts": [
-            a(
-                "Eve Macarro",
-                "eve",
-                (0, 7.4, -1.0, 170, STAND),
-                (1, 7.4, -1.0, None, WALK),
-                (6.5, 2.4, 1.2, 60, POINT),
-                (10.5, 2.4, 1.2, None, WALK),
-                (12, 2.2, 0.0, 180, STAND),
-                (14, 2.2, 0.0, None, WALK),
-                (16, 0.5, 0.0, 180, STAND),
-            ),
-            a(
-                "Prague Concierge",
-                "concierge",
-                (0, 1.5, 3.5, -60, STAND),
-                (6.8, 1.5, 3.5, -50, POINT),
-                (10, 1.5, 3.5, -50, STAND),
-            ),  # fmt: skip
-            still("doorman", 1.5, 1.45, 0),
-            still("doorman", 1.5, -1.45, 0),
-        ],
-        "cues": [(7.5, "gleam", 2.5, 3.2, 1.2, 1.2)],
-    },
-    "film-ballerina-2025@nova-scena": {
-        "key": "hotel",
-        "len": 24,
-        "things": [
-            ("hotel", 0, 0, 0, True),
-            ("saloon", 6.4, -5.0, 70, True),
-            ("mat", 6.6, 3.2, 0, False),
-            ("mat", 4.0, 5.0, 90, False),
-            ("camera", 11.0, 0.4, 180, True),
-            ("crane", 9.5, 6.5, 205, False),
-        ],
-        "acts": [
-            a(
-                "Eve Macarro",
-                "eve",
-                (0, 1.0, 0.5, 0, STAND),
-                (5, 1.0, 0.5, None, RUN),
-                (6.6, 4.4, 1.0, 30, FIGHT),
-                (11, 4.4, 1.0, None, RUN),
-                (12.4, 4.6, -3.0, 45, DUCK),
-                (14, 4.6, -3.0, 45, AIM),
-                (18.5, 4.6, -3.0, 45, STAND),
-            ),
-            a(
-                "Daniel Pine",
-                "pine",
-                (0, 1.0, -0.6, 0, STAND),
-                (5.4, 1.0, -0.6, None, RUN),
-                (7.0, 3.7, -1.0, 20, AIM),
-                (16.4, 3.7, -1.0, 20, FALL),
-            ),
-            a(
-                "Lena",
-                "lena",
-                (0, 9.0, 4.4, 200, STAND),
-                (15.5, 9.0, 4.4, 200, AIM),
-                (17.5, 9.0, 4.4, 200, STAND),
-            ),
-            a(
-                None,
-                "cultist",
-                (0, 9.2, 1.9, 190, STAND),
-                (3, 9.2, 1.9, None, RUN),
-                (6.4, 5.3, 1.5, 210, FIGHT),
-                (10.8, 5.3, 1.5, 210, FALL),
-            ),  # fmt: skip
-            a(
-                None,
-                "cultist",
-                (0, 8.6, 3.0, 200, STAND),
-                (4, 8.6, 3.0, None, RUN),
-                (6.6, 6.8, 1.2, 200, AIM),
-                (9.2, 6.8, 1.2, 200, FALL),
-            ),  # fmt: skip
-            a(
-                None,
-                "cultist",
-                (0, 8.0, -1.8, 180, STAND),
-                (6, 8.0, -1.8, 175, AIM),
-                (15.0, 8.0, -1.8, 175, FALL),
-            ),
-        ],
-        "cues": [
-            *[
-                (t, "window", k, 0, 0, 0.25)
-                for t, k in [
-                    (0.6, 1),
-                    (1.0, 1),
-                    (1.7, 2),
-                    (2.0, 5),
-                    (2.6, 2),
-                    (3.1, 6),
-                    (3.3, 6),
-                    (4.2, 5),
-                    (7.8, 0),
-                    (8.6, 7),
-                    (13, 3),
-                    (13.4, 3),
-                ]
-            ],  # fmt: skip
-            (8.9, "shot", 4.6, -0.7, 1.5, 0.3),
-            (9.1, "shot", 4.6, -0.7, 1.5, 0.3),
-            (7.4, "shot", 7.1, -1.7, 1.5, 0.3),
-            (12.8, "shot", 7.1, -1.7, 1.5, 0.3),
-            (14.8, "shot", 5.2, -2.4, 1.5, 0.3),
-            (16.3, "shot", 8.2, 4.0, 1.5, 0.3),
-        ],
-    },
-    "film-ballerina-2025@hastalske-namesti": {
-        "key": "gunshop",
-        "len": 23,
-        "inside": True,
-        "things": [
-            ("gunshop", 0, 0, 0, True),
-            ("grenades", 2.6, -3.4, 20, True),
-            ("mat", 5.8, 3.0, 0, False),
-            ("camera", 8.5, -1.0, 180, True),
-            ("camera", 3.4, 5.8, 230, False),
-        ],
-        "acts": [
-            a(
-                "Frank",
-                "frank",
-                (0, -1.7, -1.2, 0, POINT, 0.1),
-                (6.5, -1.7, -1.2, 20, HANDS, 0.1),
-                (8.5, -1.7, -1.2, 0, DUCK, 0.1),
-            ),  # fmt: skip
-            a(
-                "Eve Macarro",
-                "eve",
-                (0, 0.3, -1.2, 180, STAND, 0.1),
-                (6.2, 0.3, -1.2, None, RUN, 0.1),
-                (7.6, 0.2, 1.4, 0, DUCK, 0.1),
-                (9.5, 0.2, 1.4, 20, AIM, 0.1),
-                (12.4, 0.2, 1.4, 20, POINT, 0.1),
-                (14.2, 0.2, 1.4, 0, DUCK, 0.1),
-                (18, 0.2, 1.4, 0, STAND, 0.1),
-            ),
-            a(
-                None,
-                "cultist",
-                (0, 8.6, 3.8, 200, STAND),
-                (4, 8.6, 3.8, None, RUN),
-                (6, 6.2, 2.0, 190, AIM),
-                (11, 6.2, 2.0, 190, FALL),
-            ),  # fmt: skip
-            a(
-                None,
-                "cultist",
-                (0, 9.4, 2.4, 190, STAND),
-                (5, 9.4, 2.4, None, RUN),
-                (8, 6.4, 3.6, 200, AIM),
-                (14.4, 6.4, 3.6, 200, FALL),
-            ),  # fmt: skip
-            a(
-                None,
-                "cultist",
-                (0, 9.6, 0.4, 190, STAND),
-                (8, 9.6, 0.4, None, RUN),
-                (10, 7.2, 0.4, 175, AIM),
-                (14.5, 7.2, 0.4, 175, FALL),
-            ),  # fmt: skip
-        ],
-        "cues": [
-            (6.5, "shot", 5.3, 1.8, 1.5, 0.3),
-            (8.6, "shot", 5.5, 3.3, 1.5, 0.3),
-            (9.2, "shot", 5.5, 3.3, 1.5, 0.3),
-            (10.8, "shot", 1.1, 1.7, 1.55, 0.3),
-            (12.9, "throw", 0.9, 1.6, 1.6, 1.4),
-            (14.3, "boom", 6.6, 2.4, 0.2, 4.0),
-        ],
-    },
     # ---- Blade Runner 2099
     "film-blade-runner-2099@nova-scena": {
         "key": "neonstreet",
@@ -808,3 +628,18 @@ JOBS = {
     "first assistant director": "první asistent režie",
     "special effects floor supervisor": "vedoucí efektů na place",
 }
+
+# ---- the films made anew (docs/film-shoots.md): scenes/, each on its real place
+FRAMES: dict = {}
+ON_WALL: set[str] = set()
+for _m in (ballerina,):
+    BOX |= _m.BOX
+    FLAT |= _m.FLAT
+    ENTERED |= _m.ENTERED
+    ON_WALL |= _m.ON_WALL
+    FRAMES |= _m.FRAMES
+    for _k, _s in _m.SCENES.items():
+        rows = [(q[:4], q[4] if len(q) > 4 else {}) for q in _s["things"]]
+        SCENES[_k] = {**_s, "things": [(*q, True, o) for q, o in rows]}
+BOX |= {k: v for k, v in KIT_BOX.items() if k not in BOX}
+FLAT |= KIT_FLAT

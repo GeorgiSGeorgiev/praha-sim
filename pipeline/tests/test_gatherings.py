@@ -29,7 +29,12 @@ def test_every_set_has_its_scene_and_its_things():
             assert name in BOX, (key, name)
         assert any(t[0] == "camera" and t[4] for t in s["things"]), key
         later = {q[2] for q in s.get("swaps", [])}
-        boxes = [(t[0], fl._boxed(*t[:4])) for t in s["things"] if t[4] and t[0] not in later | FLAT]
+        up = [t for t in s["things"] if len(t) > 5 and t[5].get("y")]
+        boxes = [
+            (t[0], fl._boxed(*t[:4]))
+            for t in s["things"]
+            if t[4] and t[0] not in later | FLAT | ENTERED and t not in up
+        ]
         for i, (n, box) in enumerate(boxes):
             for m, other in boxes[i + 1 :]:
                 assert box.intersection(other).area < 0.05, (key, n, m)
@@ -45,8 +50,8 @@ def test_nobody_walks_through_the_things_of_a_scene():
         later = {q[2] for q in s.get("swaps", [])}
         boxes = [
             (n, fl._boxed(n, x, z, t))
-            for n, x, z, t, _ in s["things"]
-            if n not in FLAT | ENTERED and n not in later
+            for n, x, z, t, _, *o in s["things"]
+            if n not in FLAT | ENTERED and n not in later and not (o and o[0].get("y"))
         ]
         for q in s["acts"]:
             steps = [[*r[:3], r[5] if len(r) > 5 else 0.0] for r in q["steps"]]

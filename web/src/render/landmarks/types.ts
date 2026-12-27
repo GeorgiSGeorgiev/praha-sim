@@ -196,6 +196,12 @@ export interface LandmarkPart {
   parapetH?: number;
   /** Deck centre path [x, z, deck top, half width] for the piers and arches (snapped to the deck). */
   path?: number[][];
+  /** embankment: stretches of wall [x, z, foot, top, depth of the slope behind it]. */
+  runs?: number[][][];
+  /** … and the round windows of its vaults [x, z, nx, nz (to the river), foot, width, height]. */
+  vaults?: number[][];
+  /** stairs: steps on one way up. */
+  steps?: number;
   arches?: number;
   // statue
   form?: string;

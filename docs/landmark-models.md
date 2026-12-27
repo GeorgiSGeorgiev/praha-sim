@@ -83,6 +83,10 @@ long window), `round-portal`. Roofs: `gabled-spire` (`gable_h_m`, `pin_h_m`, `sp
 (`figures_estimate: true` is required). Part `dormers`: a row of dormers, roof windows or chimneys on the measured roof.
 Preview a record alone: `web/tests/e2e/tools/lmview.mjs`.
 
+M9 (2026-12-27), `landmarks/riverside.py`, `generators/riverside.ts`. Part `embankment`: a stone wall where the terrain
+only has a slope, `from` – `to` along its foot (the street to the left of that way), with `vaults` (round windows by
+`lat`/`lon`, `w_m`, `h_m`); it is not floodlit. Part `stairs`: the double stairs from Kampa, `steps`, up to the bridge deck.
+
 ## Buildings the IPR model joins
 `data/curated/building_splits.yaml` cuts one IPR body into several buildings (castle wings, Powder Tower and Municipal
 House); stage 03 does it. `match: point` in `notable_buildings*.yaml` ties a record to the building at that point only.

@@ -11,7 +11,7 @@ import numpy as np
 import shapely
 from shapely.affinity import affine_transform
 
-from .film_scripts import BOX, FLAT
+from .film_scripts import BOX, FLAT, LIGHT, ON_WALL
 
 TURNS = 24
 NEAR_M = 48.0
@@ -41,7 +41,7 @@ def _way(steps: list) -> shapely.Geometry | None:
 
 def needed(s: dict) -> tuple[shapely.Geometry, list]:
     """What must lie on free ground, and the things that may be left out."""
-    must = [_boxed(n, x, z, t) for n, x, z, t, req in s["things"] if req]
+    must = [_boxed(*q[:4]) for q in s["things"] if q[4]]
     for q in s["acts"]:
         w = _way(q["steps"])
         if w is not None:
@@ -89,9 +89,11 @@ def hidden(g, q, h: float) -> float:
     return 0.7 * trees + walls / 45
 
 
-def lay(p, at: tuple[float, float], s: dict) -> dict | None:
-    """The scene in the city's own metres: things, acts, cues; `taken` what the crew keeps off."""
-    best, score = fit(p, at, s)
+def lay(p, at: tuple[float, float], s: dict, fixed: tuple[float, float, float] | None = None) -> dict | None:
+    """The scene in the city's own metres: things, acts, cues; `taken` what the crew keeps off.
+
+    `fixed`: the frame of a scene that belongs to one real wall or street (film_places.py)."""
+    best, score = (fixed, 0.0) if fixed else fit(p, at, s)
     if best is None:
         return None
     x0, z0, h0 = best
@@ -103,18 +105,22 @@ def lay(p, at: tuple[float, float], s: dict) -> dict | None:
     def way(t) -> float | None:
         return None if t is None else round(float(np.arctan2(*_dir(np.radians(t) + h0))), 3)
 
-    things, taken = [], []
+    things, taken, misfits = [], [], []
     left = 0
-    for name, x, z, turn, req in s["things"]:
+    for name, x, z, turn, req, *more in s["things"]:
+        opts = more[0] if more else {}
         b = affine_transform(_boxed(name, x, z, turn), _frame(x0, z0, h0))
         if not req and (not p.free.contains(b) or any(t.intersects(b) for t in taken)):
             left += 1
             continue
-        if name not in FLAT:
+        if name not in FLAT and not opts.get("y"):
             taken.append(b)
+        if fixed and name not in ON_WALL and (why := in_the_way(p.g, b)):
+            misfits.append(f"{name} {x:g},{z:g}: {why}")
         if any(name == q[2] for q in s.get("swaps", [])):
             continue  # (it is there only after its moment)
-        things.append([name, *to(x, z), way(turn)])
+        rest = [opts.get("y", 0), opts.get("color", -1), opts.get("mask", -1), opts.get("size", 1)]
+        things.append([name, *to(x, z), way(turn), *([round(float(v), 2) for v in rest] if opts else [])])
     ways = []
 
     def steps(rows: list) -> list:
@@ -133,6 +139,12 @@ def lay(p, at: tuple[float, float], s: dict) -> dict | None:
         "taken": taken,
         "ways": ways,
         "left": left,
+        "misfits": misfits + [f"{q['look']}: way" for q in s["acts"] if fixed and _blocked(p.g, q, best)],
+        "view": [*to(*v[:2]), v[2], *to(*v[3:5]), v[5]] if (v := s.get("view")) else None,
+        "lights": [
+            [LIGHT[k], *to(x, z), y, w, hi, c, v, round(float(h0 + np.radians(t)), 3), f]
+            for k, x, z, y, w, hi, c, v, t, f in s.get("lights", [])
+        ],
         "acts": [{**q, "steps": steps(q["steps"])} for q in s["acts"]],
         "movers": [{**q, "steps": steps(q["steps"])} for q in s.get("movers", [])],
         "cues": [
@@ -141,6 +153,27 @@ def lay(p, at: tuple[float, float], s: dict) -> dict | None:
         ],
         "swaps": [[t, b, a, *to(x, z), way(r)] for t, b, a, x, z, r in s.get("swaps", [])],
     }
+
+
+def in_the_way(g, b) -> str:
+    """What of the real place stands where this is put ('': nothing)."""
+    if len(g.t_house.query(b.buffer(-0.15), predicate="intersects")):
+        return "house"
+    if len(g.t_water.query(b, predicate="intersects")):
+        return "water"
+    if len(g.t_tree.query(b, predicate="dwithin", distance=0.3)):
+        return "tree"
+    c = shapely.get_coordinates(b)
+    lev = g.level(c[:, 0], c[:, 1])
+    return f"slope {float(np.ptp(lev)):.1f}" if np.ptp(lev) > 0.9 else ""
+
+
+def _blocked(g, q: dict, at) -> bool:
+    w = _way(q["steps"])
+    if w is None:
+        return False
+    w = affine_transform(w, _frame(*at)).buffer(0.25)
+    return any(len(t.query(w, predicate="intersects")) for t in (g.t_house, g.t_water))
 
 
 def _dir(a: float) -> tuple[float, float]:

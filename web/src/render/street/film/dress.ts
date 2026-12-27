@@ -8,7 +8,7 @@ import {
   ACC_HAT,
   ACC_HELMET,
 } from '../../agents/person-shape';
-import { COAT, DRESS, GOWN, SKIRT, TIGHTS } from '../../agents/wardrobe';
+import { COAT, DRESS, GOWN, LONG_HAIR, SKIRT, TIED_HAIR, TIGHTS } from '../../agents/wardrobe';
 import { clad, type Dress, HOLD, hold, plain, wear } from '../looks';
 
 const C = { cream: 0, black: 1, gold: 2, brown: 3, red: 4, navy: 20, wine: 21, sand: 30, ochre: 22, slate: 23, dark: 18, darkred: 24, turquoise: 25, burgundy: 26, fur: 27, pale: 28, grey: 29, olive: 14, rose: 31, blue: 5, violet: 7, orange: 9, sky: 17, pink: 8, yellow: 16 } as const; // prettier-ignore
@@ -56,7 +56,10 @@ const ROLES: Record<string, (i: number) => Dress> = {
   waiter: (i) => wear(of(i, C.black, C.black), ['shirtfront', C.cream, 0]),
   thug: (i) => of(i, C.black, C.dark),
   rocker: (i) => of(i, any(i, [C.black, C.dark, C.black]), any(i + 2, [C.black, C.blue, C.dark])),
-  eve: (i) => her(of(i, C.black, C.black)),
+  eve: (i) => ({ ...her(coat(i, C.navy)), hair: TIED_HAIR }),
+  eveloose: (i) => ({ ...her(of(i, C.black, C.black)), hair: LONG_HAIR }),
+  winterfolk: (i) =>
+    coat(i, any(i, [C.dark, C.navy, C.grey, C.brown, C.black, C.slate]), C.black, i % 4 === 2 ? ACC_HAT : 0),
   concierge: (i) => wear(of(i, C.wine, C.black), ['shirtfront', C.cream, 0]),
   doorman: (i) => him(coat(i, C.wine, C.black, ACC_CAP)),
   pine: (i) => him(of(i, C.slate, C.dark)),

@@ -5,7 +5,7 @@ import { BACK_MPS, inTake, shootAt, newTake, PHASE, type Spot, type Take } from 
 import type { FilmScene, StreetEventDef } from '../../../core/street-events';
 import { POSE } from '../../fx/crowd-props';
 import { clamp01, hash, shownAt } from '../../fx/crowd-util';
-import { GLOW } from '../glow';
+import { GLOW, type Glow } from '../glow';
 import { crewman, type Dress, wear } from '../looks';
 import type { Stage } from '../stage';
 import { drawActor } from './acts';
@@ -29,15 +29,29 @@ const SHINES: Record<string, readonly [number, number, number][]> = {
   miami: [[2.4, -2.6, 8], [2.4, 2.6, 8], [1.5, 0, 6]],
   dining: [[1.6, 0, 8]],
   club: [[2, 0, 9], [1.5, -3.6, 6], [1.5, 3.6, 6]],
-  rounddoor: [[2.4, 0, 9], [1.2, -3.2, 5], [1.2, 3.2, 5]],
-  hotel: [[2.6, 0, 11], [1.8, -4, 7], [1.8, 4, 7]],
-  gunshop: [[0.8, -2, 8], [0.8, 2, 8]],
   advert: [[2.6, 0, 13]],
   noodles: [[1.8, -1.2, 8], [1.8, 1.4, 8]],
   sign: [[0.4, 0.4, 7]],
   spinner: [[1.6, 0, 9], [-1.7, 0, 9]],
   station: [[1, -3, 9], [1, 3, 9]],
 }; // prettier-ignore
+
+/** Flat pieces and half their length (m). */
+const LYING: Record<string, number> = { carpet: 3.5, slush: 0.9 };
+
+/** Vehicles of a scene that drive with their lights on. */
+const DRIVEN = new Set(['saloon', 'liftback', 'suv', 'sportRed', 'muscle', 'mini', 'van', 'truck', 'police']);
+
+/** Two cold beams before a car at night, two red points behind it. */
+function beams(G: Glow, q: Spot, y: number, up: number): void {
+  if (up <= 0.01) return;
+  const [c, s] = [Math.cos(q.h), Math.sin(q.h)];
+  G.put(GLOW.pool, q.x + c * 6.5, y + 0.06, q.z + s * 6.5, q.h, 10, 7, 0xdce8ff, 0.5 * up);
+  for (const v of [-0.68, 0.68]) {
+    G.put(GLOW.ball, q.x + c * 2.3 - s * v, y + 0.66, q.z + s * 2.3 + c * v, 0, 1.6, 1.2, 0xeaf2ff, 1.4 * up);
+    G.put(GLOW.ball, q.x - c * 2.3 - s * v, y + 0.8, q.z - s * 2.3 + c * v, 0, 0.8, 0.6, 0xff2018, up);
+  }
+}
 
 /** How wide the light lies on a bridge (m). */
 const DECK_M = 13;
@@ -60,11 +74,13 @@ export class FilmSet {
   private readonly boss: Dress;
   private readonly clapper: Dress;
   private readonly take = newTake();
+  /** How far it is up (0–1), as drawn last. */
+  up = 0;
   private readonly spot: Spot = { x: 0, y: 0, z: 0, h: 0, act: 0, since: 0, way: 0, speed: 0 };
 
   constructor(private readonly d: StreetEventDef) {
     const s = (this.s = d.scene!);
-    this.mood = MOODS[s.key] ?? MOODS.hotel!;
+    this.mood = MOODS[s.key] ?? MOODS.door!;
     this.dress = (s.acts ?? []).map((p, i) => filmDress(p.look, i));
     this.folk = (d.folk ?? []).map((_, i) => crewman(i, i % 3 === 0));
     this.walkers = (s.walks ?? []).map((_, i) => filmDress(i % 3 === 2 ? this.mood.extras : 'carrier', i));
@@ -83,6 +99,7 @@ export class FilmSet {
     const y0 = S.ground(d.x, d.z, d.y);
     this.cast.length = 0;
     if (Number.isNaN(y0)) return;
+    this.up = up;
     const near = Math.hypot(d.x - S.eye.x, d.z - S.eye.z, S.eye.y - y0);
     const shown = up * shownAt(near, 0);
     this.things(S, k, t, up);
@@ -110,7 +127,9 @@ export class FilmSet {
         BACK_MPS,
         this.spot,
       );
-      S.kit.put(m.name, q.x, this.level(S, q.x, q.z, y0) + q.y, q.z, q.h, m.color, shown * gone);
+      const y = this.level(S, q.x, q.z, y0) + q.y;
+      S.kit.put(m.name, q.x, y, q.z, q.h, m.color, shown * gone);
+      if (DRIVEN.has(m.name)) beams(S.glow, q, y, shown * gone * S.glow.night);
     }
     if (k.phase >= PHASE.action)
       sceneFx(
@@ -125,6 +144,16 @@ export class FilmSet {
     this.lights(S, y0, t, shown);
   }
 
+  /** The highest ground under a flat piece `long` by 2 m, which would else sink into a slope. */
+  private over(S: Stage, x: number, z: number, h: number, long: number): number {
+    const [c, s] = [Math.cos(h), Math.sin(h)];
+    let y = S.ground(x, z, this.d.y);
+    for (let u = -long; u <= long; u += long / 2)
+      for (let v = -1; v <= 1; v += 2)
+        y = Math.max(y, this.level(S, x + c * u - s * v, z + s * u + c * v, y));
+    return y;
+  }
+
   private level(S: Stage, x: number, z: number, y0: number): number {
     const y = S.ground(x, z, this.d.y);
     return Number.isNaN(y) ? y0 : y;
@@ -132,8 +161,8 @@ export class FilmSet {
 
   private things(S: Stage, k: Take, t: number, up: number): void {
     const { d, s } = this;
-    d.things!.forEach(([what, x, z, h], i) => {
-      const y = S.ground(x, z, d.y);
+    d.things!.forEach(([what, x, z, h, up1 = 0, color = -1, mask = -1, big = 1], i) => {
+      const y = (LYING[what] ? this.over(S, x, z, h, LYING[what]) : S.ground(x, z, d.y)) + up1;
       if (Number.isNaN(y)) return;
       const hi = up * shownAt(Math.hypot(x - S.eye.x, z - S.eye.z), 0);
       if (what === 'advert') {
@@ -143,8 +172,10 @@ export class FilmSet {
         S.kit.put(what, x, y, z, h, 0, hi, a > 0.5 ? 1 : 2);
         return;
       }
-      const size = what === 'snow' ? 1.1 + 0.9 * hash(i, 3) : 1;
-      S.kit.put(what, x, y, z, h, PAINT[what] ?? 0, hi, what === 'sign' ? 1 << (i % 3) : 0, size, size, 1);
+      const size = what === 'snow' ? 1.1 + 0.9 * hash(i, 3) : big;
+      const c = color < 0 ? (PAINT[what] ?? 0) : color;
+      const bits = mask < 0 ? (what === 'sign' ? 1 << (i % 3) : 0) : mask;
+      S.kit.put(what, x, y, z, h, c, hi, bits, size, size, what === 'snow' ? 1 : size);
     });
     for (const [at, before, after, x, z, h] of s.swaps ?? []) {
       const y = S.ground(x, z, d.y);
@@ -315,6 +346,22 @@ export class FilmSet {
     const [turn, across] = d.y === undefined ? [0, 1] : [this.s.at![2], DECK_M / 46];
     G.put(GLOW.shade, d.x, y0 + 0.06, d.z, turn, 46 * across, 46, 0, hi * 0.72 * night);
     G.put(GLOW.pool, d.x, y0 + 0.07, d.z, turn, 34 * across, 34, m.floor, hi * 0.34 * night);
+    // the lights the scene has of its own
+    this.s.lights?.forEach(([kind, x, z, y, wide, high, hex, power, h, flicker], i) => {
+      const f = flicker ? 0.75 + 0.25 * Math.sin(t * 11 + i) * Math.sin(t * 3.7 + 2 * i) : 1;
+      G.put(
+        kind!,
+        x!,
+        y0 + y! + i * 0.003,
+        z!,
+        h!,
+        wide!,
+        high!,
+        hex!,
+        hi * power! * f * (0.12 + 0.88 * night),
+      );
+    });
+    const own = this.s.lights?.length ? 0.45 : 1;
     d.things!.forEach(([what, x, z, h], i) => {
       const l = LIGHTS[what];
       const y = y0 + 0.08 + (i % 7) * 0.004;
@@ -329,7 +376,7 @@ export class FilmSet {
           l[1],
           l[1],
           m.lamp,
-          hi * 0.36 * night,
+          hi * 0.36 * own * night,
         );
         G.put(GLOW.ball, x, y0 + l[0], z, 0, l[1] * 0.32, l[1] * 0.32, m.lamp, hi * 0.4 * night);
         G.put(

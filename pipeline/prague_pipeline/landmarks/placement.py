@@ -22,7 +22,7 @@ import shapely
 
 from ..pack.frame import wgs84_to_scene
 from . import foot as front_foot
-from . import schema, through, towerfit, turrets
+from . import riverside, schema, through, towerfit, turrets
 from .body import auto_upper, tower_foot, upper_fronts
 from .body import body as own_body
 from .crest import crest
@@ -58,6 +58,8 @@ FREE_TYPES = {
     "crest",
     "body",
     "dormers",
+    "embankment",
+    "stairs",
 }  # never hide or clip
 
 Ground = Callable[[float, float], float]
@@ -600,6 +602,8 @@ def build(
                         y = float(at(q[0], q[1])) if at is not None else ground
                         q.append(round(y if math.isfinite(y) else ground, 2))
                 p["y0"] = round(min((q[4] for q in p["statues"]), default=ground), 2)
+            elif t in ("embankment", "stairs") and ground_at is not None:
+                riverside.place(p, ground_at, deck_snap, ground)
             elif "bottom" in p:
                 p["y0"] = round(ground + p["bottom"], 2)
             elif t in RECT_TYPES:

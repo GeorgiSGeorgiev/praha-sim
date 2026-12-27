@@ -8,7 +8,9 @@ import {
   COURSE_STEP_M,
   columnLength,
   courseLength,
+  type CityNow,
   marchTime,
+  missing,
   rowAt,
   rowsOf,
   streetEvents,
@@ -85,6 +87,7 @@ export class GatheringSystem implements SimSystem {
   /** Yearly ones begun already: id and day. */
   private readonly begun = new Set<string>();
   private readonly st: FairState = { stands: false, open: false, since: 0, left: 0 };
+  private readonly city: CityNow = { time: 0, fog: 0, snowCm: 0, umbrellas: 0 };
   private owner = 0;
   private clock = 0;
   started = 0;
@@ -128,7 +131,7 @@ export class GatheringSystem implements SimSystem {
     const all = this.defs.filter((d) => (d.pool === id || d.id.startsWith(`${id}@`)) && this.may(w, d));
     if (!all.length) return null;
     // the rare ones, when their weather is there at last
-    const rare = all.filter((d) => d.needs);
+    const rare = all.filter((d) => d.needs?.weather);
     const from = rare.length && this.rng!.next() < 0.6 ? rare : all;
     const keep = Math.min(this.recent.length, Math.floor(from.length * 0.6));
     const late = keep ? this.recent.slice(-keep) : [];
@@ -140,14 +143,19 @@ export class GatheringSystem implements SimSystem {
     return this.running.some((r) => r.def === d);
   }
 
+  private now(w: SimWorld): CityNow {
+    const c = this.city;
+    c.time = w.time;
+    c.fog = w.weather.fog;
+    c.snowCm = w.weather.snowCm;
+    c.umbrellas = w.weather.umbrella;
+    return c;
+  }
+
   /** Whether it can be held now: its weather, no market on its ground, nothing else close by. */
   may(w: SimWorld, d: StreetEventDef): boolean {
     if (this.on(d)) return false;
-    if (d.needs === 'snow' && w.weather.snowCm < 1) return false;
-    if (d.needs === 'fog-night') {
-      const h = pragueParts(w.time).hours;
-      if (w.weather.fog < 0.35 || (h > 6 && h < 18)) return false;
-    }
+    if (missing(d.needs, this.now(w)).length) return false;
     for (const id of d.clash ?? []) {
       const f = this.fairs.find((q) => q.id === id);
       if (f && fairAt(f, w.time, this.st).stands) return false;

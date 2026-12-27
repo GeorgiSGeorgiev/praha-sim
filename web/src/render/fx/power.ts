@@ -4,7 +4,7 @@
 // lights flicker on again. Vehicles keep their own lights; signals are dark in the simulation already
 // (sim/events/outage.ts). Four numbers per outage in a uniform the building shader reads: no draws.
 import { EVENT, type SimEvent } from '../../sim/protocol';
-import { MAX_OUTAGES, shared } from '../materials';
+import { FILM_DARK, MAX_OUTAGES, shared } from '../materials';
 
 /** Seconds of flickering before the lights are out (or on again). */
 const FLICKER_S = 1.6;
@@ -49,7 +49,7 @@ export class PowerLayer {
       if (e.kind !== EVENT.outage || this.cuts.some((c) => c.id === e.id)) continue;
       let slot = 0;
       while (this.cuts.some((c) => c.slot === slot)) slot++;
-      if (slot >= MAX_OUTAGES) continue;
+      if (slot >= MAX_OUTAGES - FILM_DARK) continue;
       shared.uOutage.value[slot]!.set(e.x, e.z, e.items[0] ?? 0, 0);
       this.cuts.push({ id: e.id, slot, on: true, t: 0 });
     }

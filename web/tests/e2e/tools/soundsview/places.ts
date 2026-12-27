@@ -71,7 +71,16 @@ export const PLACES: Place[] = [
     ear: at(weir.x + 40, weir.z - 170, 5),
     movers: folk(5, weir.x + 40, weir.z - 170, 25),
     flocks: ['swans-kampa', 'jackdaws-bridge', 'mallards-weir'],
-    world: { month: 5, hour: 5.4, sun: 0.02, temp: 9, wind: 2, walls: 0, river: river(weir.z - 172, weir.x), weirs: [{ x: weir.x, y: -5, z: weir.z, id: 'w' }], trees: grove(40, weir.x - 40, weir.z - 150, 40), woods: 40 }, // prettier-ignore
+    world: { month: 5, hour: 5.4, sun: 0.02, temp: 9, wind: 2, walls: 0, river: river(weir.z - 172, weir.x), weirs: [{ x: weir.x, y: -5, z: weir.z, id: 'w' }], trees: grove(6, weir.x - 85, weir.z - 175, 14), woods: 0.7 }, // prettier-ignore
+  },
+  {
+    id: 'bridge-crowd',
+    from: '2027-06-12T16:20:00+02:00',
+    s: 30,
+    ear: at(weir.x + 40, weir.z - 170, 5),
+    movers: folk(150, weir.x + 44, weir.z - 172, 42),
+    flocks: ['swans-kampa', 'gulls-old-town-weir'],
+    world: { month: 6, hour: 16.4, sun: 0.7, temp: 24, wind: 3, walls: 0, river: river(weir.z - 172, weir.x), weirs: [{ x: weir.x, y: -5, z: weir.z, id: 'w' }], trees: grove(6, weir.x - 85, weir.z - 175, 14), woods: 0.7 }, // prettier-ignore
   },
   {
     id: 'weir',
@@ -181,7 +190,23 @@ export const PLACES: Place[] = [
       { kind: KIND.tramT3, x: -90, z: 7, v: (t) => Math.max(0, t < 8 ? 9 : t < 14 ? 9 - 1.5 * (t - 8) : t < 24 ? 0 : Math.min(11, 1.2 * (t - 24))) },
       ...folk(10, 0, 2, 12),
     ], // prettier-ignore
-    world: { month: 6, hour: 10.3, sun: 0.35, wind: 2, walls: 0.5, stops: new Float32Array([5, 4]) },
+    world: {
+      month: 6,
+      hour: 10.3,
+      sun: 0.35,
+      wind: 2,
+      walls: 0.5,
+      stops: new Float32Array([5, 4]),
+      leaving: 1,
+    },
+  },
+  {
+    id: 'road-works',
+    from: '2027-06-08T10:20:00+02:00',
+    s: 24,
+    ear: at(0, 0, 3),
+    movers: line(4, 24, 9, MIX, 110),
+    world: { month: 6, hour: 10.3, sun: 0.35, wind: 2, walls: 0.6, works: [{ id: 1, x: 12, z: 14 }] },
   },
   {
     id: 'tram-ride',
@@ -233,7 +258,7 @@ export class Scene {
     });
     this.world = {
       agents: this.a, boats: [], flocks: this.flocks, weirs: [], river: null, fairs: [], fires: [], works: [], sites: [], air: [],
-      ground: () => 0, blue: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
+      ground: () => 0, blue: [], leaving: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
       rain: 0, wind: 0, temp: 18, snow: 0, wet: 0, day: true, sun: 0.5, month: 6, hour: 12, ...p.world,
     }; // prettier-ignore
     if (p.world['blue']) this.world['blue'] = [];
@@ -250,6 +275,8 @@ export class Scene {
       }
     }
     for (const F of this.flocks) F.step(dt, dt, F.f.n);
+    // (the tram at the stop leaves 24 s after the beginning)
+    if (this.p.world['leaving']) this.world['leaving'] = t > 14 && t < 24 ? [id[0]!, 24 - t] : [];
     if (this.p.world['blue'])
       this.world['blue'] = Array.from({ length: this.n }, (_, i) => i)
         .filter((i) => kind[i] === KIND.police || kind[i] === KIND.fireEngine)

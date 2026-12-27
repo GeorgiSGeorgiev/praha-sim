@@ -404,6 +404,7 @@
   "sound.brush": "street sweeper",
   "sound.airbrake": "air brakes",
   "sound.doors": "doors",
+  "sound.closing": "doors closing, with their warning tone",
   "sound.traminside": "inside the tram",
   "sound.site": "building site",
   "sound.storm": "strong wind",

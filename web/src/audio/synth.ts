@@ -5,10 +5,10 @@ import { BIRD_CALLS } from './bird-calls';
 import { bell, METAL } from './metal';
 import { level, SR } from './samples';
 import {
-  arch,
   call,
   gurgle,
   hum,
+  knocks,
   lay,
   mix,
   noise,
@@ -20,7 +20,10 @@ import {
   TAU,
   type Make,
 } from './synth-kit';
-import { ENGINES, SIRENS, sirentest } from './vehicles-synth';
+import { MACHINES, steamhorn } from './machines';
+import { buzzer, closing, octave, SIRENS, sirentest, steady } from './sirens';
+import { jingle, musicbox } from './tunes';
+import { ENGINES } from './vehicles-synth';
 
 export { bell, SR };
 
@@ -41,7 +44,9 @@ const { airbrake, doors, ...RUNNING } = ENGINES;
 const LOOPS = {
   ...RUNNING,
   ...SIRENS,
-  tram: (r) => mix([noise(r, 11, 40, 260), 1], [noise(r, 11, 260, 1100), 0.55], [noise(r, 11, 1100, 3200), 0.16], [hum(11, [[92, 1], [184, 0.4]]), 0.12], [specks(r, 11, 2.2, [140, 260], 0.05), 0.35]), // prettier-ignore
+  ...MACHINES,
+  // wheels on rails: a dark roll, little above it (the motors have a sound of their own: whine)
+  tram: (r) => mix([noise(r, 11, 45, 170), 1], [noise(r, 11, 170, 600), 0.42], [noise(r, 11, 600, 1600), 0.09], [hum(11, [[92, 1], [184, 0.4]]), 0.14], [knocks(r, 11, 1.4, [120, 260], [0.02, 0.05], 0.05), 0.22]), // prettier-ignore
   train: (r) => mix([noise(r, 12, 30, 320), 1], [noise(r, 12, 320, 1500), 0.4], [hum(12, [[60, 1], [120, 0.6], [241, 0.3]]), 0.35], [specks(r, 12, 5, [120, 220], 0.06), 0.4]), // prettier-ignore
   heavy,
   // the round brushes of a sweeper: bristles rushing over stone, a swish at each turn (nine bunches: a flutter)
@@ -82,31 +87,12 @@ const LOOPS = {
     for (let i = 0; i < a.length; i++) a[i]! *= 0.8 + 0.12 * Math.sin((TAU * i) / a.length) + 0.08 * Math.sin((TAU * i * 3) / a.length); // prettier-ignore
     return level(a);
   },
-  fire: (r) =>
-    mix(
-      [noise(r, 11, 40, 500), 0.9],
-      [noise(r, 11, 500, 1800), 0.25],
-      [specks(r, 11, 24, [700, 3800], 0.008), 1],
-      [specks(r, 11, 1.5, [220, 700], 0.03), 0.8],
-    ),
-  works: (r) => {
-    const hit = mix([noise(r, 0.05, 300, 5000, false), 1], [strike(180, 0.05, [[1, 1, 0.02]]), 0.6]);
-    // (three goes of the drill, a rest after each)
-    const a = secs(16);
-    for (const [at, n] of [[0.6, 38], [5.1, 22], [9.4, 47]] as const) for (let k = 0; k < n; k++) lay(a, hit, at + k / 13, r.range(0.6, 0.85)); // prettier-ignore
-    return mix([a, 1], [heavy(r), 0.25]);
-  },
   motor: (r) => mix([hum(9, [[42, 1], [84, 0.8], [126, 0.4], [168, 0.25]]), 1], [noise(r, 9, 200, 1500), 0.5]), // prettier-ignore
-  paddle: (r) => {
-    const a = noise(r, 12, 150, 1400);
-    for (let i = 0; i < a.length; i++) a[i]! *= 0.2 + 0.8 * arch(((i / a.length) * 30) % 1) ** 2;
-    return level(a);
-  },
   rotor: (r) => rotor(r, 15.7),
-  jet: (r) => mix([noise(r, 14, 50, 900), 1], [noise(r, 14, 900, 3000), 0.25]),
   // the buskers and the markets play tunes of our own
   guitar: (r) => tune(r, 19.2, 0.6, [0, 3, 5, 7, 10, 12, 15, 17], [57, 53, 48, 55], (f) => pluck(r, f, 1.4), (f) => pluck(r, f, 1.8)), // prettier-ignore
-  musicbox: (r) => tune(r, 19.2, 0.6, [0, 2, 4, 7, 9, 12, 14, 16], [72, 69, 65, 67], (f) => strike(f, 1.4, [[1, 1, 0.5], [3, 0.3, 0.15], [5.4, 0.12, 0.06]]), (f) => strike(f, 1.6, [[1, 1, 0.7]])), // prettier-ignore
+  musicbox,
+  jingle,
   stage: (r) => {
     const kick = call(
       r,
@@ -130,7 +116,7 @@ const ONCE = {
     return level(a);
   },
   horn: (r) => call(r, 0.55, () => 415, (t) => Math.min(1, 12 * t, 12 * (1 - t)), [1, 0.7, 0.5, 0.3, 0.2]), // prettier-ignore
-  steamhorn: (r) => call(r, 1.8, () => 196, (t) => Math.min(1, 6 * t, 5 * (1 - t)), [1, 0.6, 0.45, 0.3], 0.25), // prettier-ignore
+  steamhorn,
   thunder: (r) => {
     const a = noise(r, 6, 25, 170, false);
     let g = 0;
@@ -176,6 +162,10 @@ const ONCE = {
   ...METAL,
   airbrake,
   doors,
+  // doors that close: the warning first (each type of tram its own, and the suburban trains)
+  closet3: (r) => closing(r, 4.1, buzzer(), doors(r)),
+  close15: (r) => closing(r, 3.9, steady(), doors(r)),
+  closetrain: (r) => closing(r, 4.6, octave(), doors(r)),
   sirentest,
   ...BIRD_CALLS,
 } satisfies Record<string, Make>;

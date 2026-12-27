@@ -181,3 +181,64 @@ export function specks(
   }
   return level(a);
 }
+
+/**
+ * The sound with what the houses round about give back of it: `s` seconds until the echo is gone, `wet` its share.
+ * Of a loop the echo of the end lies under the beginning; a single sound gets longer by the echo.
+ */
+export function room(a: Float32Array, s: number, wet: number, loop: boolean): Float32Array {
+  const n = a.length;
+  const out = new Float32Array(loop ? n : n + Math.round(s * 0.7 * SR));
+  const m = out.length;
+  const back = new Float32Array(m);
+  for (const [k, late] of [0.0297, 0.0371, 0.0411, 0.0533, 0.0677].entries()) {
+    const line = new Float32Array(Math.round(late * SR));
+    const keep = 10 ** ((-3 * late) / s);
+    let [at, soft] = [0, 0];
+    for (let i = loop ? -m : 0; i < m; i++) {
+      const j = i < 0 ? i + m : i;
+      const v = line[at]!;
+      // (each way round takes some of the high tones)
+      soft += 0.6 * (v - soft);
+      line[at] = (j < n ? a[j]! : 0) + keep * soft;
+      at = (at + 1) % line.length;
+      if (i >= 0) back[j]! += k % 2 ? -v : v;
+    }
+  }
+  let [e, f] = [1e-9, 1e-9];
+  for (let i = 0; i < m; i++) {
+    e += (i < n ? a[i]! : 0) ** 2;
+    f += back[i]! ** 2;
+  }
+  const g = wet * Math.sqrt(e / f);
+  for (let i = 0; i < m; i++) out[i] = (i < n ? a[i]! : 0) + g * back[i]!;
+  return level(out);
+}
+
+/** Knocks at random, each a short burst of noise with a body: nothing in it that whistles. */
+export function knocks(
+  r: Rng,
+  s: number,
+  perS: number,
+  body: readonly [number, number],
+  d: readonly [number, number],
+  sharp = 0.5,
+): Float32Array {
+  const a = secs(s);
+  for (let k = 0; k < s * perS; k++) {
+    const g = r.next() ** 1.6;
+    const ds = r.range(d[0], d[1]);
+    const f = r.range(body[0], body[1]);
+    const one = noise(r, Math.max(0.02, 5 * ds), f * 0.7, f * 1.5, false);
+    const o = r.int(0, a.length);
+    let was = 0;
+    for (let i = 0; i < one.length; i++) {
+      const w = r.next() * 2 - 1;
+      const click = (w - was) * Math.exp(-i / (0.0012 * SR));
+      was = w;
+      a[(o + i) % a.length]! +=
+        g * (one[i]! * Math.min(1, i / 12) * Math.exp(-i / (ds * SR)) + sharp * click);
+    }
+  }
+  return level(a);
+}

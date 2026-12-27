@@ -51,9 +51,11 @@ export interface SoundWorld {
   ground: (x: number, z: number) => number;
   /** Vehicles with blue lights on: x, z, heading each. */
   blue: readonly number[];
+  /** Trams and trains that close their doors now: agent id, seconds until they leave. */
+  leaving: readonly number[];
   /** Posts of the tram and bus stops: x, z each. */
   stops: Float32Array | null;
-  /** The nearest trees (x, y of the crown, z each), and how many stand within TREES_M. */
+  /** The nearest trees (x, y of the crown, z each), and how many stand round about, the nearer ones counting more. */
   trees: readonly number[];
   woods: number;
   /** Lawn or wood under the listener. */
@@ -80,7 +82,7 @@ export interface SoundWorld {
 /** Nothing there, a mild June noon: what the app and the tests fill in. */
 export const nowhere = (agents: SoundWorld['agents']): SoundWorld => ({
   agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], works: [], sites: [], air: [],
-  ground: () => 0, blue: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
+  ground: () => 0, blue: [], leaving: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
   rain: 0, wind: 0, temp: 18, snow: 0, wet: 0, day: true, sun: 0.5, month: 6, hour: 12,
 }); // prettier-ignore
 

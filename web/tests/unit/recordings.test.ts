@@ -12,7 +12,7 @@ const DIR = fileURLToPath(new URL('../../public/audio/', import.meta.url));
 const NOTES = readFileSync(fileURLToPath(new URL('../../../ATTRIBUTION.md', import.meta.url)), 'utf8');
 const FREE = /^(CC0|CC BY( \d|$)|public domain|pixabay content license|own recording)/i;
 /** Bells are named in the subtitles after their church. */
-const TOWER = /^(adalbert|sacredheart|loreta|sirentest)/;
+const TOWER = /^(stroke|cock$|adalbert|sacredheart|loreta|sirentest)/;
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -9,6 +9,7 @@ import type { BoatsLayer } from '../render/boats/layer';
 import type { FairsLayer } from '../render/fairs/layer';
 import { KIND } from '../sim/kinds';
 import { EVENT, FIRE_ITEM } from '../sim/protocol';
+import { isTram } from './emit-traffic';
 import { ride } from './riding';
 import { nowhere, type Ear, type SoundWorld } from './scene';
 import type { Soundscape } from './soundscape';
@@ -16,7 +17,7 @@ import type { Surroundings } from './surroundings';
 
 /** A place on a weir every so many metres. */
 const WEIR_M = 30;
-/** Seconds between two questions who drives with blue lights; asked while such a vehicle is about. */
+/** Seconds between two questions who drives with blue lights, and who closes the doors; asked while such vehicles are about. */
 const BLUE_S = 1;
 /** Hours in which people work on the building sites, Monday to Friday (estimate). */
 const WORK_H = [7, 18] as const;
@@ -75,24 +76,28 @@ export class SoundWorldView {
     this.w.stops = a;
   }
 
-  /** Which vehicles have their blue lights on (only the simulation knows). */
-  private askBlue(): void {
+  /** Which vehicles have their blue lights on, and which close their doors (only the simulation knows). */
+  private askSim(): void {
     const { sim } = this;
     const now = performance.now() / 1000;
     if (now - this.blueT < BLUE_S) return;
     this.blueT = now;
     let any = false;
-    for (let s = 0; s < sim.n && !any; s++) {
+    let rails = false;
+    for (let s = 0; s < sim.n && !(any && rails); s++) {
       const k = sim.kind[s]!;
-      any = k === KIND.police || k === KIND.ambulance || k === KIND.fireEngine || k === KIND.ladder;
+      any ||= k === KIND.police || k === KIND.ambulance || k === KIND.fireEngine || k === KIND.ladder;
+      rails ||= k === KIND.trainHead || isTram(k);
     }
+    if (!rails) this.w.leaving = [];
+    else void sim.query('doors').then((d) => (this.w.leaving = (d as number[] | null) ?? []));
     if (!any) this.w.blue = [];
     else void sim.query('blue').then((b) => (this.w.blue = (b as number[] | null) ?? []));
   }
 
   private world(): SoundWorld {
     const { w, sim } = this;
-    this.askBlue();
+    this.askSim();
     this.around.look(this.ear.x, this.ear.z, this.ear.over);
     [w.woods, w.green, w.walls] = [this.around.woods, this.around.green, this.around.walls];
     w.ride = ride.value;

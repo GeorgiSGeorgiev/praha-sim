@@ -1,27 +1,7 @@
-// Sirens and what drives: the patterns, pitches and rhythms of the sirens were measured on recordings of a Prague
-// police car and of fire engines, the tram's motor on a ride of line 1 (docs/SOUND_ROUND_REPORT.md).
+// What drives. The tram's motor tone was measured on a ride of line 1 and on starts and stops of a T3
+// (docs/SOUND_ROUND_REPORT.md).
 import { level, SR } from './samples';
-import { arch, call, hum, mix, noise, secs, specks, TAU, type Make } from './synth-kit';
-
-/** A horn loudspeaker: sharp, strongest between one and two thousand Hz. */
-const HORN = [1, 0.42, 0.34, 0.16, 0.1];
-const horn = (r: Parameters<Make>[0], s: number, hz: (t: number) => number, tones = HORN): Float32Array =>
-  call(r, s, hz, () => 1, tones, 0, true);
-/** From `lo` to `hi` and back, even to the ear (by octaves). */
-const between = (lo: number, hi: number, u: number): number => lo * (hi / lo) ** u;
-
-export const SIRENS = {
-  /** Slow howl, up and down in 5.3 s. */
-  siren: (r) => horn(r, 10.6, (t) => between(630, 1980, arch((t * 2) % 1) ** 0.85)),
-  /** The same quickly, four times a second. */
-  sirenyelp: (r) => horn(r, 10, (t) => between(870, 1690, 0.5 - 0.5 * Math.cos(TAU * 43 * t))),
-  /** So fast that it is a growl. */
-  sirenphaser: (r) => horn(r, 6, (t) => between(800, 1640, 1 - ((t * 84) % 1)), [1, 0.4, 0.25, 0.1]),
-  /** Two tones by turns, a fourth apart. */
-  sirenhilo: (r) => horn(r, 8, (t) => ((t * 10) % 1 < 0.5 ? 1063 : 798), [1, 0.4, 0.3, 0.2, 0.08]),
-  /** The deep one of the fire engines: up and down in 4.9 s, rich in overtones. */
-  sirenfire: (r) => horn(r, 9.8, (t) => 620 + 570 * (1 - Math.abs(((t * 4) % 2) - 1)), [1, 0.7, 0.55, 0.4, 0.25, 0.12]), // prettier-ignore
-} satisfies Record<string, Make>;
+import { arch, hum, mix, noise, secs, TAU, type Make } from './synth-kit';
 
 /** Tyres on asphalt or stone over an engine that hums at `hz`. */
 const car =
@@ -33,28 +13,47 @@ const car =
       [hum(9, [[hz, 1], [2 * hz, 0.7], [3 * hz, 0.35], [4 * hz, 0.2]]), engine], // prettier-ignore
     );
 
-/** The sirens on the roofs in their monthly test: a steady tone that swells up and runs down. */
-export const sirentest: Make = (r) =>
-  call(r, 24, (t) => 416 * Math.min(1, 0.45 + 6 * t, 0.4 + 7 * (1 - t)), (t) => Math.min(1, 12 * t, 9 * (1 - t)), [0.5, 1, 0.8, 0.3, 0.15]); // prettier-ignore
+/** The motors' tone, about 100 Hz for each metre a second (T3, from its starts and stops on a recording). */
+export const WHINE_MS = 10;
+const WHINE_HZ = 1000;
 
 export const ENGINES = {
   car: car(55, 190, 1200, 0.2),
   car2: car(46, 170, 1000, 0.34),
   car3: car(71, 260, 1450, 0.08),
-  /** On a wet road the tyres hiss. */
-  carwet: (r) =>
-    mix([noise(r, 9, 900, 5000), 1], [noise(r, 9, 180, 1100), 0.75], [noise(r, 9, 50, 260), 0.8]),
-  /** The motors of a tram: one clear tone that climbs with the speed (here as at 10 m/s). */
+  /** On a wet road: the same car, and the water its tyres throw, soft and without a hard edge. */
+  carwet: (r) => {
+    const spray = noise(r, 9, 650, 2100);
+    const wave = noise(r, 9, 0.6, 4);
+    for (let i = 0; i < spray.length; i++) spray[i]! *= 0.8 + 0.4 * wave[i]!;
+    return mix([noise(r, 9, 190, 1100), 1], [noise(r, 9, 55, 300), 0.8], [spray, 0.62], [hum(9, [[55, 1], [110, 0.7], [165, 0.35]]), 0.16]); // prettier-ignore
+  },
+  /**
+   * The electric motors of a tram and their gears (here at WHINE_MS; the pitch follows the speed): each of the four
+   * a hair off the others and never quite steady, so that they beat and shimmer, with the growl of the gears below.
+   */
   whine: (r) => {
-    const s = 7;
+    const s = 11;
     const a = secs(s);
-    const k = Math.round(800 * s);
-    for (let i = 0; i < a.length; i++) {
-      const u = i / a.length;
-      const p = TAU * k * u + 0.8 * Math.sin(TAU * 3 * u) + 0.25 * Math.sin(TAU * 41 * u);
-      a[i] = (Math.sin(p) + 0.22 * Math.sin(2 * p) + 0.1 * Math.sin(3 * p)) * (0.85 + 0.15 * Math.sin(TAU * 13 * u)); // prettier-ignore
+    const n = a.length;
+    const wander = Array.from({ length: 4 }, () => noise(r, s, 0.5, 9));
+    const own = [1, 1.0072, 0.9913, 1.0151];
+    for (let m = 0; m < 4; m++) {
+      const k = Math.round(WHINE_HZ * own[m]! * s);
+      const w = wander[m]!;
+      const w2 = wander[(m + 1) % 4]!;
+      for (let i = 0; i < n; i++) {
+        const p = (TAU * k * i) / n + 2.6 * w[i]!;
+        const g = 0.6 + 0.7 * w2[i]!;
+        a[i]! += g * (Math.sin(p) + 0.14 * Math.sin(2 * p + 1) + 0.05 * Math.sin(3 * p));
+      }
+      // a quarter and a half of the tone: the slower wheels of the gear
+      const [q, h] = [Math.round(0.29 * k), Math.round(0.49 * k)];
+      for (let i = 0; i < n; i++)
+        a[i]! +=
+          0.2 * Math.sin((TAU * q * i) / n + 3 * w2[i]!) + 0.12 * Math.sin((TAU * h * i) / n + 2 * w[i]!);
     }
-    return mix([level(a), 1], [noise(r, s, 600, 1100), 0.25]);
+    return mix([level(a), 1], [noise(r, s, 0.8 * WHINE_HZ, 1.25 * WHINE_HZ), 0.22], [noise(r, s, 0.15 * WHINE_HZ, 0.5 * WHINE_HZ), 0.2]); // prettier-ignore
   },
   /** A bus or a lorry lets the air out of its brakes. */
   airbrake: (r) => {
@@ -79,12 +78,5 @@ export const ENGINES = {
         (t > 1.05 ? 1 * thud[i]! * Math.min(1, end * 300) * Math.exp(-end * 26) : 0);
     }
     return level(a);
-  },
-  /** A building site from the street: an engine, knocks on steel and wood, now and then. */
-  site: (r) => {
-    const s = 17;
-    const a = specks(r, s, 1.6, [260, 900], 0.09);
-    const b = specks(r, s, 0.7, [1100, 2600], 0.16);
-    return mix([a, 1], [b, 0.5], [noise(r, s, 60, 420), 0.35], [hum(s, [[38, 1], [76, 0.8], [114, 0.4]]), 0.22]); // prettier-ignore
   },
 } satisfies Record<string, Make>;

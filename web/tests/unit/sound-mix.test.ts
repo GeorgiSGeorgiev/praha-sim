@@ -181,6 +181,12 @@ describe('the towers', () => {
     expect(ringing('loreta', 15).heard.filter((h) => h.name === 'loretahour')).toHaveLength(3);
     expect(ringing('loreta', 12).heard.filter((h) => h.name === 'loretahour')).toHaveLength(12);
   });
+  it('common bells ring from recorded strokes at their own pitch, heavy ones are computed', () => {
+    const [ludmila, vitus] = [ringing('st-ludmila', 12).heard, ringing('st-vitus', 12).heard];
+    expect(ludmila.every((h) => /^(strokea|loretahour)$/.test(h.name))).toBe(true);
+    expect(vitus.every((h) => /^bell\d+$/.test(h.name))).toBe(true);
+    expect(ringing('st-ludmila', 12, true).heard.every((h) => h.name === 'bell330')).toBe(true);
+  });
   it('a recorded ringing gives way to single strokes when its file does not come', () => {
     expect(ringing('st-adalbert', 9).heard.map((h) => h.name)).toEqual(['adalbertring']);
     const made = ringing('st-adalbert', 9, true).heard;

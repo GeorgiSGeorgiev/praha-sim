@@ -1,6 +1,7 @@
 // Transit as plain data, for tests and tools (simQuery): the running trips, one agent, the shapes.
 import { KIND } from '../kinds';
-import { FLAG_DRAPE } from '../protocol';
+import { MODE } from '../data/transit';
+import { FLAG_DRAPE, FLAG_UNDERGROUND } from '../protocol';
 import { TRANSIT0, waitRow } from '../waits';
 import type { SimWorld } from '../world';
 import { MAX_SECTIONS } from './consists';
@@ -87,6 +88,37 @@ export abstract class TransitReport extends TransitPlace {
     const next = stands && k < b - 1 ? k + 1 : k;
     const secs = Math.max(0, d.patDist[next]! - s) / 7;
     return [d.tripRoute[trip]!, d.patStop[next]!, d.patStop[b - 1]!, Math.round(secs), stands ? 1 : 0];
+  }
+
+  /**
+   * Trams and trains that stand at a stop and leave it by the timetable within `ahead` seconds: [agent id, seconds]
+   * each (query 'doors': the warning before their doors close, audio/world.ts).
+   */
+  leaving(w: SimWorld, ahead = 9): number[] {
+    const d = this.data;
+    const out: number[] = [];
+    if (!d) return out;
+    for (let i = 0; i < this.activeN; i++) {
+      const key = this.active[i]!;
+      const slot = this.slots[key * MAX_SECTIONS]!;
+      const mode = d.routeMode[d.tripRoute[key >> 1]!]!;
+      if (slot < 0 || !this.hasDrawn[key] || (mode !== MODE.tram && mode !== MODE.rail)) continue;
+      if (w.agents.flags[slot]! & FLAG_UNDERGROUND || Math.abs(this.vel[key]!) > 0.3) continue;
+      const trip = key >> 1;
+      const prof = d.tripProfile[trip]!;
+      const pat = d.profPattern[prof]!;
+      const [a, b] = [d.patStart[pat]!, d.patStart[pat + 1]!];
+      const start = this.startAt[key]!;
+      const into = Number.isNaN(start) ? this.sToday + (key & 1) * DAY_S - d.tripStart[trip]! : (this.clock.t - start) / 1000; // prettier-ignore
+      // (the last stop is no place to leave from)
+      for (let k = a; k < b - 1; k++) {
+        if (Math.abs(d.patDist[k]! - this.drawnS[key]!) > 3) continue;
+        const left = d.dep[d.profStart[prof]! + k - a]! - into;
+        if (left > 0 && left <= ahead) out.push(w.agents.id[slot]!, left);
+        break;
+      }
+    }
+    return out;
   }
 
   /** The card of the vehicle agent `id` (query 'vehicle:<id>'); null if it runs no line. */

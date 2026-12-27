@@ -30,6 +30,33 @@ describe('the computer-made sounds', () => {
     expect(a.length).toBe(7 * SR);
     expect(rms(a.subarray(0, SR))).toBeGreaterThan(4 * rms(a.subarray(5 * SR, 6 * SR)));
   });
+  /** Share of the strength in tones that stand out of their neighbours (0: noise, 1: whistles). */
+  const tonal = (a: Float32Array): number => {
+    const n = 4096;
+    let best = 0;
+    for (let at = 0; at + n < a.length; at += 6 * n) {
+      const p = new Float64Array(400);
+      for (let k = 0; k < 400; k++) {
+        // 400 bands from 700 Hz to about 2.8 kHz
+        const w = (2 * Math.PI * (130 + k)) / n;
+        let [re, im] = [0, 0];
+        for (let i = 0; i < n; i++) {
+          const h = a[at + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+          re += h * Math.cos(w * i);
+          im += h * Math.sin(w * i);
+        }
+        p[k] = re * re + im * im;
+      }
+      const sum = p.reduce((s, v) => s + v, 0);
+      if (sum > 1e-3) best = Math.max(best, Math.max(...p) / sum);
+    }
+    return best;
+  };
+  it('machines, fire and wet tyres are noise without beeps; a siren is a tone', () => {
+    for (const n of ['works', 'site', 'fire', 'carwet', 'paddle'] as const)
+      expect(tonal(make(n)), n).toBeLessThan(0.12);
+    expect(tonal(make('sirenhilo'))).toBeGreaterThan(0.3);
+  });
   it('is the same each time', () => {
     expect(make('guitar')).toEqual(make('guitar'));
   });

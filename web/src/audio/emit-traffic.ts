@@ -6,9 +6,16 @@ import { HOURLY } from '../sim/traffic/demand';
 import { bedAt, doppler } from './mix';
 import { ramp, type Ear, type Found, type SoundWorld } from './scene';
 import type { LoopName, OnceName } from './synth';
+import { WHINE_MS } from './vehicles-synth';
 
 /** Each type of tram has its own bell. */
 const BELL: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'trambell', [KIND.tramHead]: 'trambell15', [KIND.tram52Head]: 'trambell52', [KIND.tramT6]: 'trambell', [KIND.tram14Head]: 'trambell15' }; // prettier-ignore
+/** The doors of each type close with its own warning (52T and 14T: taken as the 15T, an estimate). */
+const CLOSE: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'closet3', [KIND.tramT6]: 'closet3', [KIND.tramHead]: 'close15', [KIND.tram52Head]: 'close15', [KIND.tram14Head]: 'close15', [KIND.trainHead]: 'closetrain' }; // prettier-ignore
+/** The warning and the closing take this long (s): so long before it leaves they begin. */
+const CLOSE_S = 5.4;
+/** How clearly the motors of each type are heard: the 15T has no gears and hums softly (its recording shows no tone). */
+const MOTORS: Readonly<Record<number, number>> = { [KIND.tramHead]: 0.45, [KIND.tram52Head]: 0.7 };
 const REACH_M = 420;
 /** Vehicles this near make up the hum of the city (m); this many on the move are its full level. */
 const HUM_M = 900;
@@ -19,14 +26,12 @@ const BEYOND = 0.2;
 const BLUE_M = 40;
 /** A stop is where a post stands no farther than this from the front of the vehicle (m). */
 const STOP_M = 16;
-/** Speed at which the motor's tone is played as it was made (m/s). */
-const WHINE_MS = 10;
 
 /** The tunes each service changes between; the ambulance's are an estimate (no free recording was found). */
 const TUNES = {
-  police: ['siren', 'sirenyelp', 'siren', 'sirenphaser', 'sirenhilo'],
-  fire: ['sirenfire', 'siren', 'sirenfire', 'sirenphaser'],
-  ambulance: ['siren', 'sirenyelp', 'siren'],
+  police: ['siren', 'sirenwail', 'siren', 'sirenhilo', 'siren', 'sirenphaser'],
+  fire: ['sirenfire', 'sirenwail'],
+  ambulance: ['sirenwail', 'siren'],
 } satisfies Record<string, LoopName[]>;
 
 const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -50,11 +55,14 @@ interface Was {
   top: number;
   fresh: boolean;
   waits: boolean;
+  /** Its doors have closed; how hard it pulls or brakes (0–1). */
+  shut: boolean;
+  pull: number;
   /** Its rolling and braking sounds, a little different on each. */
   own: number;
 }
 
-const isTram = (k: number): boolean => k in BELL;
+export const isTram = (k: number): boolean => k in BELL;
 const isHeavy = (k: number): boolean =>
   (k >= KIND.truck && k <= KIND.trolleybus) || (k >= KIND.truck35 && k <= KIND.tow && k !== KIND.police) || k === KIND.washer; // prettier-ignore
 const isSignal = (k: number): boolean =>
@@ -72,7 +80,16 @@ export class Traffic {
     this.t += dt;
     const A = w.agents;
     let moving = 0;
-    const trams: [d: number, id: number, x: number, y: number, z: number, v: number, rate: number][] = [];
+    const trams: [
+      d: number,
+      id: number,
+      x: number,
+      y: number,
+      z: number,
+      v: number,
+      rate: number,
+      loud: number,
+    ][] = [];
     for (let s = 0; s < A.n; s++) {
       const id = A.id[s]!;
       const k = A.kind[s]!;
@@ -95,11 +112,11 @@ export class Traffic {
       const own = 0.94 + 0.12 * m.own;
       if (tram || train) {
         if (w.ride !== id)
-          out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, (0.05 + 0.65 * go ** 0.8) * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore
+          out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, (tram ? 0.03 + 0.4 * go : 0.05 + 0.65 * go ** 0.8) * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore
         if (tram) {
           // (someone walks before it now and then)
           if (v > 2 && d < 160 && this.rng.next() < dt / 70) out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own); // prettier-ignore
-          if (v > 0.6) trams.push([Math.hypot(x - ear.x, z - ear.z), id, x, y, z, v, own]);
+          if (v > 0.4) trams.push([Math.hypot(x - ear.x, z - ear.z), id, x, y, z, v, own * (0.985 + 0.03 * m.own), (MOTORS[k] ?? 1) * (0.4 + 0.6 * m.pull)]);
           // (each car body has a pitch of its own)
           if (m.q > 0.03) out.add(`q${id}`, 'squeal', x, y + 0.3, z, 0.24 * m.q, 9, 0.88 + 0.03 * (id % 9));
         }
@@ -114,11 +131,12 @@ export class Traffic {
       if (k === KIND.sweeper) out.add(`b${id}`, 'brush', x, y + 0.2, z, 0.4 * Math.min(1, v / 1.2), 7);
       if (rescue || police) this.siren(w, ear, out, id, police ? 'police' : k === KIND.ambulance ? 'ambulance' : 'fire', x, y, z, h, m); // prettier-ignore
       if (tram || heavy) this.stop(w, out, m, k, x, y, z);
+      if (tram || train) this.close(w, out, m, id, k, x, y, z);
     }
     // the motors sing only on the two nearest trams: more of them would be a choir
     trams.sort((a, b) => a[0] - b[0]);
-    for (const [, id, x, y, z, v, own] of trams.slice(0, 2))
-      out.add(`w${id}`, 'whine', x, y + 0.8, z, 0.1 * ramp(v, 0.5, 5), 8, Math.max(0.16, v / WHINE_MS) * own); // prettier-ignore
+    for (const [, id, x, y, z, v, own, loud] of trams.slice(0, 2))
+      out.add(`w${id}`, 'whine', x, y + 0.8, z, 0.22 * loud * ramp(v, 0.3, 4), 8, Math.max(0.1, v / WHINE_MS) * own); // prettier-ignore
     this.city(w, ear, dt, moving, out);
     this.ride(w, out);
     if (this.last.size > 2000) for (const [id, p] of this.last) if (this.t - p.t > 5) this.last.delete(id);
@@ -127,7 +145,7 @@ export class Traffic {
   private move(id: number, x: number, z: number, h: number, dt: number, rain: number): Was {
     let m = this.last.get(id);
     if (!m) {
-      m = { x, z, t: this.t, h, v: 0, q: 0, stood: 0, top: 0, fresh: false, waits: false, own: ((id * 2654435761) >>> 0) / 4294967296 }; // prettier-ignore
+      m = { x, z, t: this.t, h, v: 0, q: 0, stood: 0, top: 0, fresh: false, waits: false, shut: false, pull: 0, own: ((id * 2654435761) >>> 0) / 4294967296 }; // prettier-ignore
       this.last.set(id, m);
       return m;
     }
@@ -135,7 +153,9 @@ export class Traffic {
     const v = Math.min(25, Math.hypot(x - m.x, z - m.z) / dt);
     const bend = v > 1 ? Math.abs(wrap(h - m.h)) / dt / v : 0;
     m.q += (squeal(bend, v, rain) - m.q) * Math.min(1, dt * 2.5);
+    const was = m.v;
     m.v += (v - m.v) * Math.min(1, dt * 6 + 0.4);
+    m.pull += (Math.min(1, Math.abs(m.v - was) / dt / 0.7) - m.pull) * Math.min(1, dt * 2);
     m.stood = m.v < 0.25 ? m.stood + dt : 0;
     m.top = Math.max(m.top, m.v);
     [m.x, m.z, m.t, m.h] = [x, z, this.t, h];
@@ -150,7 +170,8 @@ export class Traffic {
       m.fresh = true;
       if (!isTram(k)) out.once('airbrake', x, y + 0.6, z, 0.2, 7, 0.92 + 0.16 * m.own);
     }
-    if (m.stood <= 1.2) {
+    // (few trams have a wait in their timetable: most stand for a moment only)
+    if (m.stood <= 0.25) {
       if (m.waits && m.v > 0.8) {
         m.waits = false;
         if (isTram(k) && this.rng.next() < 0.4) out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own); // prettier-ignore
@@ -161,6 +182,26 @@ export class Traffic {
     if (m.fresh && (bus || isTram(k)) && atStop(w.stops, x, z))
       out.once('doors', x, y + 1, z, 0.2, 6, 0.93 + 0.14 * m.own);
     m.fresh = false;
+  }
+
+  /** Its doors close, with their warning, just before it leaves. */
+  private close(
+    w: SoundWorld,
+    out: Found,
+    m: Was,
+    id: number,
+    k: number,
+    x: number,
+    y: number,
+    z: number,
+  ): void {
+    if (m.stood === 0) m.shut = false;
+    if (m.shut) return;
+    for (let i = 0; i + 1 < w.leaving.length; i += 2)
+      if (w.leaving[i] === id && w.leaving[i + 1]! <= CLOSE_S + 0.6) {
+        m.shut = true;
+        out.once(CLOSE[k]!, x, y + 1.2, z, k === KIND.trainHead ? 0.3 : 0.24, 7);
+      }
   }
 
   private siren(

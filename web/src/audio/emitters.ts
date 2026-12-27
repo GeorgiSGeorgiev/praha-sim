@@ -6,7 +6,7 @@ import { POSE_MASK, POSE_SHIFT } from '../sim/protocol';
 import { Nature } from './emit-nature';
 import { Traffic } from './emit-traffic';
 import { doppler, lift } from './mix';
-import { Found, type Emitter, type Ear, type Shot, type SoundWorld } from './scene';
+import { Found, ramp, type Emitter, type Ear, type Shot, type SoundWorld } from './scene';
 
 /** Most voices at once, and of each class (by the beginning of the name). */
 export const MAX_VOICES = 24;
@@ -51,19 +51,17 @@ export class Emitters {
     this.music(w, ear);
     for (const e of w.fires)
       f.add(`fire-${e.id}`, 'fire', e.x, w.ground(e.x, e.z) + 8, e.z, 0.6 * e.heat, 14);
-    for (const e of w.works) f.add(`works-${e.id}`, 'works', e.x, w.ground(e.x, e.z) + 1, e.z, 0.4, 10);
+    for (const e of w.works) f.add(`works-${e.id}`, 'works', e.x, w.ground(e.x, e.z) + 1, e.z, 0.42, 10);
     for (const e of w.sites) f.add(`site-${e.id}`, 'site', e.x, w.ground(e.x, e.z) + 6, e.z, 0.3, 16);
     for (const e of w.air) {
-      if (e.sound === 'jet') {
-        f.add(`air-${e.id}`, 'jet', e.x, e.y, e.z, 0.5 * e.power, 300);
-        continue;
-      }
       const d = Math.hypot(e.x - ear.x, e.y - ear.y, e.z - ear.z);
       const was = this.flown.get(e.id);
       this.flown.set(e.id, d);
       // (a jump of the camera is no flight)
-      const nearer = was === undefined || dt <= 0 || Math.abs(was - d) > 8 ? 0 : (was - d) / dt;
-      f.add(`air-${e.id}`, 'rotor', e.x, e.y, e.z, 0.7 * e.power, 45, doppler(nearer));
+      const nearer =
+        was === undefined || dt <= 0 || Math.abs(was - d) > (e.sound === 'jet' ? 30 : 8) ? 0 : (was - d) / dt;
+      if (e.sound === 'jet') f.add(`air-${e.id}`, 'jet', e.x, e.y, e.z, 0.5 * e.power, 300, doppler(nearer));
+      else f.add(`air-${e.id}`, 'rotor', e.x, e.y, e.z, 0.7 * e.power, 45, doppler(nearer));
     }
     return this.pick(ear);
   }
@@ -84,7 +82,7 @@ export class Emitters {
       if (f.busy <= 0 || Number.isNaN(y)) continue;
       const party = f.kind !== 'xmas' && f.kind !== 'easter' && f.kind !== 'carp' && f.kind !== 'market';
       if (f.kind === 'xmas' || f.kind === 'easter')
-        this.found.add(`fair-${f.id}`, 'musicbox', f.x, y, f.z, 0.15 * f.busy, 10);
+        this.found.add(`fair-${f.id}`, f.kind === 'xmas' ? 'jingle' : 'musicbox', f.x, y, f.z, 0.09 * f.busy, 10); // prettier-ignore
       else if (party) this.found.add(`fair-${f.id}`, 'stage', f.x, y, f.z, 0.38 * f.busy, 14);
     }
   }
@@ -107,7 +105,13 @@ export class Emitters {
         const e = (R[i]! - ear.x) ** 2 + (R[i + 1]! - ear.y) ** 2 + (R[i + 2]! - ear.z) ** 2;
         if (e < n) [k, n] = [i, e];
       }
-    if (k >= 0) f.add('river', 'river', R![k]!, R![k + 1]!, R![k + 2]!, 0.1, 9);
+    if (k >= 0) {
+      const [x, y, z] = [R![k]!, R![k + 1]!, R![k + 2]!];
+      // at the bank the water gurgles; from a bridge or a quay one hears a wide river, a far even rush
+      const high = ramp(ear.y - y, 4, 8.5);
+      f.add('river', 'river', x, y, z, 0.1 * (1 - high), 9);
+      f.add('bigriver', 'bigriver', x, y, z, 0.075 * high, 20);
+    }
     for (const b of w.boats) {
       if (b.up < 0.3 || b.f.size[0] < 6 || b.f.model === 'electric' || b.f.model === 'shell') continue;
       const go = Math.min(1, b.v / 2.5);

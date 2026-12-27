@@ -134,6 +134,23 @@ describe('transit system', () => {
     return { w, sys };
   }
 
+  it('tells which trams leave their stop in a moment, and none on the way or at the end', () => {
+    const { w, sys } = world();
+    const at = (s: number): number[] => {
+      w.time = Date.parse('2026-12-02T10:00:00+01:00') + s * 1000;
+      for (let i = 0; i < 3; i++) sys.tick(w);
+      return sys.leaving(w);
+    };
+    // trip 0 stands at its second stop from 60 to 80 s
+    expect(at(65)).toEqual([]);
+    const [id, left] = at(75);
+    expect(id).toBeGreaterThan(0);
+    expect(left).toBeGreaterThan(3);
+    expect(left).toBeLessThan(6);
+    expect(at(110)).toEqual([]);
+    expect(at(303)).toEqual([]);
+  });
+
   it('tracks trips everywhere but gives agents only to trips near the camera', () => {
     const { w, sys } = world();
     w.window.set({

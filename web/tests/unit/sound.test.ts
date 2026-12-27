@@ -90,6 +90,48 @@ describe('no sound without its source', () => {
       expect(names(kind, [300, 0, 0])).not.toMatch(/siren/); // another one, elsewhere
     }
   });
+  it('a tram closes its doors once, with the warning of its type, shortly before it leaves', () => {
+    const closes = (kind: number, secs: (t: number) => number): string[] => {
+      const w = world([[kind, 12, 0]]);
+      const E = new Emitters();
+      const heard: string[] = [];
+      for (let t = 0; t < 12; t += 0.1) {
+        E.look({ ...w, leaving: secs(t) > 0 ? [1, secs(t)] : [] }, ear, 0.1);
+        heard.push(...E.shots.map((s) => s.sound).filter((n) => n.startsWith('close')));
+      }
+      return heard;
+    };
+    expect(closes(KIND.tramT3, (t) => 10 - t)).toEqual(['closet3']);
+    expect(closes(KIND.tramHead, (t) => 10 - t)).toEqual(['close15']);
+    expect(closes(KIND.trainHead, (t) => 10 - t)).toEqual(['closetrain']);
+    expect(closes(KIND.tramT3, () => 0)).toEqual([]);
+    expect(closes(KIND.tramT3, () => 8)).toEqual([]);
+  });
+  it('the motors climb with the speed and sing louder while they pull', () => {
+    const w = world([[KIND.tramT3, -30, 4]]);
+    const E = new Emitters();
+    const at: { rate: number; gain: number }[] = [];
+    for (let t = 0, v = 0; t < 14; t += 0.1) {
+      v = Math.min(10, v + 0.12);
+      w.agents.pos[0]! += v * 0.1;
+      const e = E.look(w, ear, 0.1).find((x) => x.sound === 'whine');
+      if (e) at.push({ rate: e.rate, gain: e.gain });
+    }
+    expect(at[30]!.rate).toBeGreaterThan(1.8 * at[8]!.rate);
+    expect(at[70]!.gain).toBeGreaterThan(1.7 * at.at(-1)!.gain); // (then it rolls)
+  });
+  it('from a bridge the river is a far rush, at the bank it gurgles', () => {
+    const w = { ...world([]), river: new Float32Array([0, 0, 0]) };
+    const names = (y: number) => hear(w, 0, { x: 5, y, z: 0, over: 1.7 }).map((e) => e.sound);
+    expect(names(2)).toEqual(['river']);
+    expect(names(12)).toEqual(['bigriver']);
+  });
+  it('Christmas has its own tune, Easter another', () => {
+    const tunes = (kind: string) =>
+      hear({ ...world([]), fairs: [{ id: 'f', kind, x: 3, z: 3, busy: 1 }] }, 0).map((e) => e.sound);
+    expect(tunes('xmas')).toContain('jingle');
+    expect(tunes('easter')).toContain('musicbox');
+  });
   it('a siren is higher as it comes and lower as it goes', () => {
     const rate = (x: number): number =>
       hear({ ...world([[KIND.police, x, 0]]), blue: [x, 0, 0] }, 20).find((e) => e.key === 's1')!.rate;
@@ -108,7 +150,8 @@ describe('no sound without its source', () => {
     for (const w of [crowd, market]) {
       const list = look(w);
       expect(list).toHaveLength(1);
-      expect(list[0]!.heard).toBeLessThanOrEqual(0.1);
+      // (louder than it was: wanted by the user on 2026-12-27)
+      expect(list[0]!.heard).toBeLessThanOrEqual(0.2);
       expect(look({ ...w, murmur: false })).toHaveLength(0);
     }
   });

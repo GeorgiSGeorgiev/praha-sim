@@ -116,6 +116,12 @@ export class SimCore {
       // who drives with blue lights on (their sirens, audio/world.ts): x, z, heading each
       if (msg.what === 'blue')
         return [{ t: 'query', id: msg.id, result: Array.from(w.calls.blue.subarray(0, 3 * w.calls.blueN)) }];
+      // which trams and trains close their doors in a moment (audio/world.ts)
+      if (msg.what === 'doors') {
+        const tr = this.systems.find((s) => s.name === 'transit') as
+          { leaving?: (w: SimWorld) => number[] } | undefined;
+        return [{ t: 'query', id: msg.id, result: tr?.leaving?.(w) ?? [] }];
+      }
       if (msg.what === 'scenes') {
         const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];

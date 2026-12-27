@@ -31,6 +31,13 @@ const AHEAD = 0.4;
 /** Seconds between the strokes of the hour bell of the clock, and of Loreto's: measured on recordings. */
 const ORLOJ_S = 3.85;
 const LORETA_S = 2.2;
+/** Recorded single strokes and their strike notes (Hz): St Adalbert's and the hour bell of the Loreto. */
+const STROKES: readonly (readonly [AnySound, number])[] = [
+  ['strokea', 590],
+  ['loretahour', 557],
+];
+/** A stroke is played down to about half its pitch: lower notes, and the small bells of a carillon, are computed (metal.ts). */
+const REAL_HZ = [285, 640] as const;
 /** Death rings this long before the cock crows and the hours are counted (s). */
 const DEATH_S = 30;
 
@@ -54,7 +61,14 @@ export class Ringing {
     const { who } = r;
     const P = { x: who.x, y, z: who.z, near: who.reach / 12 };
     const add = (name: string, after: number, gain: number, hz?: number, rate = 1, late = 1, instead?: () => void): void => void this.queue.push({ at: this.t + after, name, hz, gain, rate, late, instead, ...P }); // prettier-ignore
-    const bell = (hz: number, after: number, gain: number): void => add(`bell${hz}`, after, gain * this.rng.range(0.85, 1), hz); // prettier-ignore
+    const bell = (hz: number, after: number, gain: number): void => {
+      const g = gain * this.rng.range(0.85, 1);
+      const made = (): void => add(`bell${hz}`, after, g, hz);
+      const [name, of] = STROKES[Math.round(hz) % STROKES.length]!;
+      // the bells of a common church ring from recorded strokes, each bell at its own pitch; the others are computed
+      if (hz < REAL_HZ[0] || hz > REAL_HZ[1] || who.kind === 'fanfare') made();
+      else add(name, after, g * 0.95, undefined, hz / of, 1, made);
+    };
     const clip = (name: AnySound, after: number, gain: number, instead?: () => void): void =>
       add(name, after, gain, undefined, 1, 4, instead);
     const swing = (): void =>

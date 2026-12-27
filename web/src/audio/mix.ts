@@ -7,12 +7,12 @@ export const GROUPS = ['ambience', 'traffic', 'people', 'nature', 'bells', 'even
 export type Group = (typeof GROUPS)[number];
 
 const OF: Readonly<Record<Group, readonly string[]>> = {
-  ambience: ['city', 'wind', 'storm', 'rain', 'drizzle', 'river', 'weir', 'leaves'],
-  traffic: ['tram', 'train', 'whine', 'squeal', 'trambell', 'traminside', 'car', 'carwet', 'heavy', 'brush', 'motor', 'paddle', 'steamhorn', 'horn', 'jet', 'rotor', 'doors', 'airbrake', 'works', 'site'], // prettier-ignore
+  ambience: ['city', 'wind', 'storm', 'rain', 'drizzle', 'river', 'bigriver', 'weir', 'leaves'],
+  traffic: ['tram', 'train', 'whine', 'squeal', 'trambell', 'traminside', 'car', 'carwet', 'heavy', 'brush', 'motor', 'paddle', 'steamhorn', 'horn', 'jet', 'rotor', 'doors', 'closet3', 'close15', 'closetrain', 'airbrake', 'works', 'site'], // prettier-ignore
   people: ['market', 'crowd', 'beergarden'],
-  nature: ['spring', 'sparrows', 'crickets', 'blackbird', 'nightingale', 'reedwarbler', 'tit', 'gull', 'duck', 'pigeon', 'rook', 'jackdaw', 'swift', 'wings', 'snowstep', 'guitar', 'musicbox', 'stage'], // prettier-ignore
-  bells: ['bell', 'deathbell', 'hourbell', 'cock', 'chime', 'loretaquarter', 'loretahour', 'adalbertnoon', 'adalbertring', 'sacredheartring'], // prettier-ignore
-  events: ['siren', 'sirenyelp', 'sirenphaser', 'sirenhilo', 'sirenfire', 'sirentest', 'thunder', 'fire', 'shot', 'boom', 'crash'], // prettier-ignore
+  nature: ['spring', 'sparrows', 'crickets', 'blackbird', 'nightingale', 'reedwarbler', 'tit', 'gull', 'duck', 'pigeon', 'rook', 'jackdaw', 'swift', 'wings', 'snowstep', 'guitar', 'musicbox', 'jingle', 'stage'], // prettier-ignore
+  bells: ['bell', 'strokea', 'loretahour', 'deathbell', 'hourbell', 'cock', 'chime', 'loretaquarter', 'adalbertnoon', 'adalbertring', 'sacredheartring'], // prettier-ignore
+  events: ['siren', 'sirenwail', 'sirenphaser', 'sirenhilo', 'sirenfire', 'sirentest', 'thunder', 'fire', 'shot', 'boom', 'crash'], // prettier-ignore
 };
 const GROUP_OF = new Map<string, Group>(GROUPS.flatMap((g) => OF[g].map((n): [string, Group] => [n, g])));
 /** The group of a sound; an unknown one goes with the events. */

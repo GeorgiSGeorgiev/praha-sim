@@ -52,14 +52,14 @@ const STEP_M = 0.72;
 const STEPS_M = 13;
 const WALKERS = 3;
 /** So many people close together murmur (within CROWD_M of the listener). */
-export const CROWD_N = 25;
+export const CROWD_N = 14;
 const CROWD_M = 55;
 const WALK_S = 5;
 
 /** What is sung or talked at a fair, by its kind. */
 const FAIR: Readonly<Record<string, [RecordedName, number]>> = {
-  xmas: ['market', 0.09],
-  easter: ['market', 0.09],
+  xmas: ['market', 0.24],
+  easter: ['market', 0.17],
   carp: ['market', 0.05],
   market: ['market', 0.08],
 };
@@ -178,7 +178,7 @@ export class Nature {
     if (n > 0) [C.x, C.z] = Number.isNaN(C.x) ? [sx / n, sz / n] : [C.x + (sx / n - C.x) * k, C.z + (sz / n - C.z) * k]; // prettier-ignore
     C.n += (n - C.n) * k;
     if (w.murmur && C.n >= CROWD_N && fair > 60)
-      out.add('crowd', 'crowd', C.x, w.ground(C.x, C.z) + 1.7, C.z, 0.075 * ramp(C.n, CROWD_N - 5, 90), 14);
+      out.add('crowd', 'crowd', C.x, w.ground(C.x, C.z) + 1.7, C.z, 0.17 * ramp(C.n, CROWD_N - 5, 130), 14);
     if (steps.length) this.snow(w, steps, out);
     if (this.walk.size > 60)
       for (const [id, p] of this.walk) if (this.t - p[3] > WALK_S) this.walk.delete(id);

@@ -162,13 +162,15 @@ const CALLS = {
   },
   /** Jackdaw: a short bright "tchack". */
   jackdaw: (r: Rng) => {
-    const n = r.int(1, 4);
-    const f = r.range(900, 1050);
+    // "kjack": a bark of a fifth of a second that falls, bright and hoarse; alone, or two close together (measured
+    // on a recording that is not ours to use)
+    const n = r.int(1, 3);
+    const f = r.range(500, 580);
     return row(
-      Array.from({ length: n }, () => {
-        const s = r.range(0.09, 0.14);
-        const one = cry(r, { s, hz: (t) => f * (1 + 0.55 * Math.exp(-t * 7) - 0.12 * t), loud: swell(0.05, 0.6), tones: 7, beak: [[2100, 700, 1], [3700, 800, 0.35], [1000, 300, 0.5]], rough: [115, 0.3], breath: 0.5, waver: 0.04 }); // prettier-ignore
-        return [one, s + r.range(0.1, 0.35), r.range(0.6, 1)] as const;
+      Array.from({ length: n }, (_, k) => {
+        const s = n > 1 && k === 0 ? r.range(0.12, 0.15) : r.range(0.17, 0.21);
+        const one = cry(r, { s, hz: (t) => f * (0.94 + 0.12 * Math.min(1, t * 9)) * (1 - 0.3 * t), loud: (t) => Math.min(1, t / 0.06) * Math.exp(-2.6 * t) * Math.min(1, (1 - t) / 0.2), tones: 19, beak: [[1750, 420, 1], [2450, 420, 0.5], [4700, 700, 0.3], [6300, 1300, 0.55]], rough: [92, 0.35], breath: 0.8, waver: 0.03 }); // prettier-ignore
+        return [one, r.next() < 0.6 ? s + 0.02 : r.range(0.42, 0.5), k ? 1 : 0.8] as const;
       }),
     );
   },

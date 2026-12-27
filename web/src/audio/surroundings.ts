@@ -9,6 +9,8 @@ const KEEP = 40;
 /** Trees are looked for again after the listener has moved this far (m), or after so many looks (tiles load). */
 const MOVED_M = 12;
 const AGAIN = 40;
+/** Trees count half at this distance (m). */
+const NEAR_M = 40;
 /** The houses are felt for in this many directions, at these distances (m); this high over the street they count fully. */
 const WAYS = 8;
 const FEEL_M = [9, 20];
@@ -73,7 +75,8 @@ export class Surroundings {
           const dz = m[o + 14]! - lz;
           const d = dx * dx + dz * dz;
           if (d > TREES_M * TREES_M) continue;
-          this.woods++;
+          // (a tree near by counts fully, one at the edge hardly: over the river there is no wood)
+          this.woods += 1 / (1 + (d / NEAR_M ** 2) ** 1.5);
           if (near.length >= 4 * KEEP && d > near[KEEP]![0]) continue;
           near.push([d, m[o + 12]! + tx * TILE, m[o + 13]! + v.base + 5, m[o + 14]! + tz * TILE]);
           if (near.length > 8 * KEEP) near.sort((a, b) => a[0] - b[0]).length = 4 * KEEP;

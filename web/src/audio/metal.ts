@@ -1,7 +1,7 @@
 // Struck metal: church bells, the bells and the cock of the Astronomical Clock, gongs. Pitches, strengths and times to
 // die away were measured on recordings (St Adalbert's in the New Town, the clock itself: docs/SOUND_ROUND_REPORT.md).
 import { level, SR } from './samples';
-import { call, mix, noise, strike, type Make } from './synth-kit';
+import { call, mix, noise, room, strike, type Make } from './synth-kit';
 
 type Part = readonly [ratio: number, strength: number, seconds: number];
 
@@ -28,28 +28,31 @@ function cast(hz: number, s: number, parts: readonly Part[], knock: number, wide
   return level(a);
 }
 
-/** A church bell by its strike note: hum, prime, minor third, fifth, octave and above. */
-export function bell(hz: number, seconds = 7): Float32Array {
-  // a small bell dies away sooner
-  const d = Math.min(1.4, Math.max(0.45, (300 / hz) ** 0.5));
-  return cast(
-    hz,
-    seconds,
-    [
-      [0.5, 0.5, 5 * d],
-      [1, 0.72, 2.6 * d],
-      [1.19, 0.55, 2.1 * d],
-      [1.51, 0.35, 1.1 * d],
-      [2, 1, 1.35 * d],
-      [2.13, 0.34, 0.8 * d],
-      [2.55, 0.28, 0.6 * d],
-      [3.02, 0.36, 0.55 * d],
-      [4.12, 0.24, 0.34 * d],
-      [5.4, 0.15, 0.2 * d],
-      [6.7, 0.09, 0.13 * d],
-    ],
-    0.3,
+/**
+ * The tones of a real bell, St Adalbert's (measured on its recording, CC0; strike note 590 Hz): beside the few the
+ * books name there are many more, and those that make its stroke sound like bronze die away within half a second.
+ */
+const BRONZE: readonly Part[] = [
+  [0.71, 0.36, 4.6], [1.294, 0.23, 1.35], [2, 1, 0.42], [2.685, 0.07, 0.95], [2.816, 0.15, 0.53], [2.957, 0.16, 0.52],
+  [3.27, 0.075, 0.53], [3.378, 0.075, 0.7], [3.74, 0.16, 0.25], [3.774, 0.1, 0.36], [3.825, 0.12, 0.41], [4.324, 0.23, 0.33],
+  [4.743, 0.32, 0.27], [4.944, 0.05, 0.39], [5.2, 0.065, 0.24], [5.687, 0.09, 0.2], [6.55, 0.06, 0.4], [6.99, 0.06, 0.22],
+  [8.2, 0.08, 0.2], [9.6, 0.05, 0.13], [11.3, 0.045, 0.1], [13.2, 0.035, 0.08],
+]; // prettier-ignore
+
+/**
+ * A church bell by its strike note. A larger bell is the same bell slower: its tones lie lower and last longer. The
+ * heavy ones have a fuller hum and prime under them. (The lighter ones ring from recordings: ringing.ts.)
+ */
+export function bell(hz: number, seconds = Math.min(11, Math.max(5, 7 * (300 / hz) ** 0.5))): Float32Array {
+  const slow = Math.min(3.2, (590 / hz) ** 0.72);
+  const heavy = Math.min(1, Math.max(0, (420 - hz) / 250));
+  const parts = BRONZE.map(([k, g, d]): Part => [k, g, d * slow]);
+  parts.push(
+    [0.5, 0.2 + 0.4 * heavy, 2.6 * slow],
+    [1, 0.12 + 0.4 * heavy, 1.3 * slow],
+    [1.51, 0.1, 0.6 * slow],
   );
+  return room(cast(hz, seconds, parts, 0.42), 1.2, 0.16, false).slice(0, Math.round(seconds * SR));
 }
 
 export const METAL = {

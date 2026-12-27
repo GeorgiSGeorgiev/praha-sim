@@ -51,5 +51,5 @@ Eight rounds: signals per movement, crews and disasters, flood course and barrie
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-25, end of M8, UHD 630, Medium, 1080p): 35.5 ms Smíchov sites, 28.2 Wenceslas, 40.9 Old Town. Sim step 2.3–5 ms close up, 8.5 in the widest view (limit 8, a miss). While another preview runs: `npm run perf -- --base http://localhost:4173`.
+- Perf (2026-12-27, end of M9 round 1, UHD 630, Medium, 1080p, 25 views): mean 35.6 ms (33.3 before the round), Old Town Square 44.9, Národní 48.2, Pařížská 45.3; a protest of 1,500 people 67. Sim step 2.2–5.5 ms, 8.5 in the widest view (limit 8, a miss). Another build: `npm run perf -- --base <url>`.
 - Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

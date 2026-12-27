@@ -19,6 +19,10 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Long queues at twice the usual traffic:** the longest stand 479 s at (434, -608), 457 s at (900, 200) behind the 1.2 m street, 380 s at (511, -582). None is locked, they move in turns.
 - **Simulation step in the widest view:** 8.5 ms, limit 8 (8.9 at the start of the round, same PC and day).
 - **Trams that share a lane with oncoming cars** near (-3425, 3229) and (-3461, 3200): the track lies in the lane of the cars that come the other way, contacts of up to 4 s.
+- **Trains of both directions on one drawn track** at (1056, 496), south of the main station: standing and passing trains overlap (50 contacts, 318 s in 480 s). The metro likewise at (678, 847)
+  and (900, 500), under ground, seen in the x-ray view only.
+- **Cars and people on foot at (900, 500)**, twice the usual traffic, 17 h: 148 short contacts in 480 s, about a quarter of a second each, up to 1.2 m deep. The last eight long runs found no lock-up left open; longest
+  stand 418 s at (-1060, 60).
 
 ## Stops, shelters and metro entrances without room
 
@@ -29,6 +33,10 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
   Újezd (-1176, 794), Botanická zahrada (-175, 1804).
 - **Metro stairs (3 of 115 entrances):** Jiřího z Poděbrad E4 (2882, 1075) and E5 (2881, 1065), Národní třída E2 (-74, 895).
 
+## Follow camera
+
+- Somebody in an arcade or a passage under a house is hidden: the camera then looks from above, on the roof.
+
 ## Film shoots (`docs/film-shoots.md`)
 
 - **Trams on 17. listopadu** (Bourne) go another way for the whole shoot (4 hours of the clock): the set stands on the rails. All others leave the trams alone, the road race and the
@@ -37,4 +45,5 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Radnické schody** is a smooth slope in our terrain; the steps and the handrail stand only while the set does.
 - **Hradčanská:** the real set was on the platform, 43 m down. One sees only the crew.
 - **Not built:** Háje, St Gabriel, Koh-i-noor and the Žižkov tunnel (nothing published on what was filmed there, or under ground).
+- **Protests of 1,500 people** cost 27 ms a frame on the weak graphics chip (40 → 67).
 - **People at the markets:** two thirds from abroad in the centre is an estimate from hotel guests (81 % foreign in 2025) and passers-by in Celetná; nobody has published a count for a market.

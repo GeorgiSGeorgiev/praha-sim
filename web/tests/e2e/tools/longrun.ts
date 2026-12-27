@@ -2,6 +2,7 @@
 // (no GPU), the real SimCore on the built data, watched from outside (tests/lib/citywatch.ts: the overlap check
 // takes the drawn models, not the driving code's shapes). One JSON row per place.
 //   npx vite build -c tests/e2e/tools/node.config.ts --ssr tests/e2e/tools/longrun.ts --outDir <dir> --emptyOutDir
+// (one place for each process: the preview server closes the connection meanwhile, and the next place runs without its trams)
 //   node <dir>/longrun.js [places "x,z;x,z"] [ticks=6000] [part=0/1] [base=http://localhost:4173/]
 // Env: WHO=id (follow one vehicle; -link: whoever is on that link), CHAIN=link (whom its first vehicle waits for),
 // SEED=1, DENS=2 (traffic over the measured one), H=17 (hour), SPEED=1, ROWS=6 examples, PEDS=1500, VEH=2500.

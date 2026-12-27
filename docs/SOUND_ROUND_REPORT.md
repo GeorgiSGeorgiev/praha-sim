@@ -4,7 +4,7 @@ Written 2026-12-27, on the branch `claude/sound-round-9328df`. Nothing is pushed
 
 **The user has listened to the first round: 56 of 78 sounds and places were good.** What was not is redone below ("After the user's notes").
 **Of the 29 redone ones the user found 27 good as they are.** The other two are the aircraft (redone once more, below) and the Easter music (now 3 dB softer).
-**Nobody has judged the third aircraft by ear yet**; it was measured. Please open `inbox/sounds-listen/index.html` in the main project folder.
+**The third aircraft is good too** (user, 2026-12-28). The listening pages stay in `inbox/sounds-listen/` in the main project folder.
 **And it has not run inside the full city yet:** fetching the city data into this working copy was refused, so the places were rendered with small
 made-up scenes through the game's real sound code. The first run in the real city comes after the merge, on the build server and the live site.
 
@@ -121,7 +121,7 @@ Only the four rows marked * are a fair test. In the other rows the clip in the g
 - **The ambulance's patterns, the hours of the building sites (Monday to Friday, 7 to 18) and the daily noon at the Sacred Heart are estimates.**
 
 ## Not solved
-- [ ] The third aircraft is judged by ear by nobody.
+- [x] Every sound on the listening pages is judged good by the user (2026-12-28).
 - [ ] Not run in the full city; the cost per look (limit: 1 ms) is not measured, because M9 was measuring speed on the same computer.
 - [ ] No sound in metro stations: there is no view inside one.
 - [ ] The warning tone is heard only where the timetable has a wait (often only at the ends of lines); at a stop without one the tram leaves at once.

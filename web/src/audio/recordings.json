@@ -498,6 +498,31 @@
     "licence": "Public Domain Mark 1.0",
     "source": "https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad"
   },
+  "strokea": {
+    "file": "strokea.ogg",
+    "s": 3.9,
+    "title": "Church Bells at noon on Sunday (Prague)",
+    "author": "felix.blume",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/felix.blume/sounds/462474/"
+  },
+  "cock": {
+    "file": "cock.ogg",
+    "s": 2.2,
+    "title": "Hens, Hostivař",
+    "author": "Jiřina Drahošová",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/hens-hostivar"
+  },
+  "bigriver": {
+    "file": "bigriver.ogg",
+    "s": 16.0,
+    "loop": 0.15,
+    "title": "Water running through weir",
+    "author": "zachrau",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/zachrau/sounds/191879/"
+  },
   "sparrows": {
     "file": "sparrows.ogg",
     "s": 22.0,

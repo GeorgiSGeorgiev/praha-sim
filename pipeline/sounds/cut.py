@@ -103,6 +103,33 @@ def evenest(x: np.ndarray, length: float, layers: int) -> list[float]:
     return out
 
 
+def clean(x: np.ndarray, floor_db: float) -> np.ndarray:
+    """Takes back by `floor_db` what lies between the tones: the murmur of the place behind a bell."""
+    n, hop = 2048, 512
+    w = np.hanning(n)
+    pad = np.pad(x, ((0, 0), (n, n)))
+    count = (pad.shape[1] - n) // hop
+    out = np.zeros_like(pad)
+    norm = np.zeros(pad.shape[1])
+    k = np.ones(3) / 3
+    for c in range(x.shape[0]):
+        frames = np.array([pad[c, i * hop : i * hop + n] * w for i in range(count)])
+        spec = np.fft.rfft(frames, axis=1)
+        mag = np.abs(spec)
+        # the floor under the tones: what is there in quiet moments, looked at across the neighbouring tones
+        quiet = np.percentile(mag[4:-4], 20, axis=0)
+        wide = np.pad(quiet, 24, mode="edge")
+        floor = np.array([np.median(wide[i : i + 49]) for i in range(len(quiet))])
+        over = np.clip((20 * np.log10(mag / (floor + 1e-12) + 1e-9) - 5) / 9, 0, 1)
+        over = np.apply_along_axis(lambda v: np.convolve(v, k, "same"), 0, over)
+        back = np.fft.irfft(spec * 10 ** (-floor_db * (1 - over) / 20), n, axis=1) * w
+        for i in range(count):
+            out[c, i * hop : i * hop + n] += back[i]
+            if c == 0:
+                norm[i * hop : i * hop + n] += w**2
+    return (out / np.maximum(norm, 1e-3))[:, n:-n]
+
+
 def passage(x: np.ndarray, at: float, length: float) -> np.ndarray:
     a, n = int(at * SR), int(length * SR)
     if a + n > x.shape[1]:
@@ -148,6 +175,8 @@ def make(x: np.ndarray, c: dict) -> tuple[np.ndarray, list[float]]:
     y = band(y, c["hp"], c["lp"], c.get("slope", 2), c.get("steep", 1))
     if c["ch"] == 1:
         y = y.mean(0, keepdims=True)
+    if "clean" in c:
+        y = clean(y, c["clean"])
     if c["kind"] == "loop":
         n, k = int(c["len"] * SR), int(cross * SR)
         # its beginning grows out of what would have come after its end

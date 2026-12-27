@@ -10,6 +10,7 @@
 #   then   a second passage that follows the first: [start, length, seconds of overlap]
 #   len    length of the clip (s)          cross  seconds over which a loop's end goes over into its beginning
 #   hp/lp  filter (Hz), steep: twice as steep below                     ch     1 mono, 2 stereo          kbps  size
+#   clean  takes back the murmur between the tones by so many dB
 #   db     loudness as heard (A-weighted, dB below full scale)              fade   [in, out] of a single sound (s)
 
 verified: 2026-12-27
@@ -45,6 +46,7 @@ sources:
   beer_garden: { file: "letna_beer_garden", title: "Letná beer garden", author: "Rob Challis", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/letna-beer-garden", place: "Letná" }
   sacred_heart: { file: "jiriho_z_podebrad_bells", title: "Bells of the church on náměstí Jiřího z Poděbrad", author: "Miloš Vojtěchovský", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad", place: "Vinohrady" }
   loreta: { file: "loreta_bells", title: "Loreta, 7 pm", author: "Peter Cusack", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/loreta-7pm", place: "Loreta" }
+  hens: { file: "hens", title: "Hens, Hostivař", author: "Jiřina Drahošová", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/hens-hostivar", place: "Hostivař" }
   helicopters: { file: "helikoptery_vrsovice", title: "Helicopters, Eden", author: "Miloš Vojtěchovský", licence: "CC BY 3.0", page: "https://sonicity.cz/cs/helicopters-eden", place: "Vršovice" }
   vltava: { file: "vltava_pod_trojskym_zamkem", title: "The Vltava near Troja château", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/vltava-river-near-troja-palace", place: "Troja" }
   swifts: { file: "swifts-on-nest-54454", title: "Swifts on nest", author: "BeeProductive", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/swifts-on-nest-54454/", original: "https://freesound.org/people/BeeProductive/sounds/430067/" }
@@ -111,6 +113,9 @@ clips:
   loretaquarter: { from: loreta, kind: once, at: [49.1], len: 3.1, fade: [0.02, 1.4], hp: 250, steep: 2, lp: 9000, ch: 1, kbps: 56, db: -20 }
   loretahour: { from: loreta, kind: once, at: [65.0], len: 4.6, fade: [0.02, 2], hp: 250, steep: 2, lp: 9000, ch: 1, kbps: 56, db: -20 }
   sacredheartring: { from: sacred_heart, kind: once, at: [2], len: 34, fade: [2.5, 7], hp: 200, steep: 2, lp: 8000, ch: 1, kbps: 56, db: -20 }
+  strokea: { from: adalbert, kind: once, at: [26.66], len: 3.9, fade: [0.006, 1.3], hp: 230, steep: 2, lp: 11000, clean: 20, ch: 1, kbps: 56, db: -20 }
+  cock: { from: hens, kind: once, at: [1.64], len: 2.2, fade: [0.01, 0.12], hp: 280, steep: 2, lp: 9000, ch: 1, kbps: 56, db: -20 }
+  bigriver: { from: weir, kind: loop, at: even, len: 16, cross: 4, hp: 70, lp: 420, slope: 1, ch: 2, kbps: 56, db: -24 }
   sparrows: { from: sparrows, kind: loop, at: even, len: 22, cross: 4, hp: 2600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -26 }
   crickets: { from: crickets, kind: loop, at: even, len: 22, cross: 4, hp: 2000, steep: 2, lp: 11000, ch: 2, kbps: 64, db: -26 }
   leaves: { from: leaves, kind: loop, at: even, len: 22, cross: 5, hp: 500, steep: 2, lp: 12000, ch: 2, kbps: 64, db: -28 }

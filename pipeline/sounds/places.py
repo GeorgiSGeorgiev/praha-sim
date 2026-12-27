@@ -73,6 +73,7 @@ def main() -> None:
     rows = ["| Place | | Loudness dB(A) | quiet to loud second | Peak | Biggest step in 0.1 s | Middle of the tones | Off the recording |", "|---|---|---|---|---|---|---|---|"]  # fmt: skip # noqa: E501
     bad = []
     for f in sorted(args.now.glob("*.wav")):
+        known = args.was is not None and (args.was / f.name).exists()
         for when, d in (("before", args.was), ("now", args.now)):
             if d is None or not (d / f.name).exists():
                 continue
@@ -81,7 +82,7 @@ def main() -> None:
             silent = m["loud"] < -75
             off = "" if name not in refs or silent else f"{np.abs(np.maximum(m['tone'], -30) - np.maximum(refs[name], -30)).mean():.1f} dB"  # fmt: skip # noqa: E501
             tail = "| silent | | | | | |" if silent else f"| {m['loud']:.1f} | {m['low']:.0f} to {m['high']:.0f} | {m['peak']:.2f} | {m['jump']:.1f} dB | {bright(m['tone']):.0f} Hz | {off} |"  # fmt: skip # noqa: E501
-            rows.append(f"| {name if when == 'before' or args.was is None else ''} | {when} {tail}")
+            rows.append(f"| {name if when == 'before' or not known else ''} | {when} {tail}")
             if when == "now" and m["clip"]:
                 bad.append(f"{name}: clips")
     print("\n".join(rows))

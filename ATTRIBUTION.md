@@ -27,7 +27,7 @@ Pixabay Content License: https://pixabay.com/service/license-summary/ (use in a 
 <!-- recordings:from -->
 | Clips (`web/public/audio/`) | Title, place | Author | Licence | Source |
 |---|---|---|---|---|
-| `weir.ogg` | Water running through weir; a small weir at Essay, France | zachrau | CC0 1.0 | https://pixabay.com/sound-effects/water-running-through-weir-75742/ · https://freesound.org/people/zachrau/sounds/191879/ |
+| `weir.ogg`, `bigriver.ogg` | Water running through weir; a small weir at Essay, France | zachrau | CC0 1.0 | https://pixabay.com/sound-effects/water-running-through-weir-75742/ · https://freesound.org/people/zachrau/sounds/191879/ |
 | `drizzle.ogg` | Real Rain Sound | FeedTheStrayCats | Pixabay Content License | https://pixabay.com/sound-effects/real-rain-sound-379215/ |
 | `rain.ogg` | Heavy Rain - Nature Sounds | JuliusH | Pixabay Content License | https://pixabay.com/sound-effects/heavy-rain-nature-sounds-8186/ |
 | `wind.ogg` | Wind Blowing | SoundReality | Pixabay Content License | https://pixabay.com/sound-effects/clean-wind-blowing-457954/ |
@@ -39,7 +39,7 @@ Pixabay Content License: https://pixabay.com/service/license-summary/ (use in a 
 | `wings.ogg` | Pigeons flying | mcmikai | CC0 1.0 | https://pixabay.com/sound-effects/pigeons-flying-6351/ · https://freesound.org/people/mcmikai/sounds/532180/ |
 | `spring.ogg` | 018897_woods, forest, birds, early Spring, light wind, Prague (Modranska rokle), Europe; Modřanská rokle, Prague | Freesound Community | Pixabay Content License | https://pixabay.com/sound-effects/woods-forest-birds-early-spring-light-wind-prague-modranska-rokle-europemp3-54332/ |
 | `traminside.ogg` | Prague Tram; inside a tram of line 1, Ohrada to Palmovka | zachrau | CC0 1.0 | https://pixabay.com/sound-effects/city-prague-tram-61380/ · https://freesound.org/people/zachrau/sounds/273141/ |
-| `adalbertnoon.ogg`, `adalbertring.ogg` | Church Bells at noon on Sunday (Prague); St Adalbert (sv. Vojtěch), New Town | felix.blume | CC0 1.0 | https://pixabay.com/sound-effects/prague-church-bells-at-noon-on-sunday-19590/ · https://freesound.org/people/felix.blume/sounds/462474/ |
+| `adalbertnoon.ogg`, `adalbertring.ogg`, `strokea.ogg` | Church Bells at noon on Sunday (Prague); St Adalbert (sv. Vojtěch), New Town | felix.blume | CC0 1.0 | https://pixabay.com/sound-effects/prague-church-bells-at-noon-on-sunday-19590/ · https://freesound.org/people/felix.blume/sounds/462474/ |
 | `sirentest.ogg` | 003150_Siren test, Prague 3; Prague 3 | Freesound Community | Pixabay Content License | https://pixabay.com/sound-effects/city-003150-siren-test-prague-3-52475/ |
 | `snowstep.ogg`, `snowstep2.ogg`, `snowstep3.ogg`, `snowstep4.ogg` | walking on snow; made with AI, says its page | FreeEverythingxx | Pixabay Content License | https://pixabay.com/sound-effects/walking-on-snow-268442/ |
 | `trambell.ogg`, `trambell15.ogg`, `trambell52.ogg` | Tram leaves the stop; Prague | Gívan Belá | Public Domain Mark 1.0 | https://sonicity.cz/cs/tram-leave-station |
@@ -57,6 +57,7 @@ Pixabay Content License: https://pixabay.com/service/license-summary/ (use in a 
 | `beergarden.ogg` | Letná beer garden; Letná | Rob Challis | Public Domain Mark 1.0 | https://sonicity.cz/cs/letna-beer-garden |
 | `sacredheartring.ogg` | Bells of the church on náměstí Jiřího z Poděbrad; Vinohrady | Miloš Vojtěchovský | Public Domain Mark 1.0 | https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad |
 | `loretaquarter.ogg`, `loretahour.ogg` | Loreta, 7 pm; Loreta | Peter Cusack | Public Domain Mark 1.0 | https://sonicity.cz/cs/loreta-7pm |
+| `cock.ogg` | Hens, Hostivař; Hostivař | Jiřina Drahošová | Public Domain Mark 1.0 | https://sonicity.cz/cs/hens-hostivar |
 | `rotor.ogg` | Helicopters, Eden; Vršovice | Miloš Vojtěchovský | CC BY 3.0 | https://sonicity.cz/cs/helicopters-eden |
 | `river.ogg` | The Vltava near Troja château; Troja | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/vltava-river-near-troja-palace |
 | `swift.ogg`, `swift2.ogg`, `swift3.ogg`, `swift4.ogg` | Swifts on nest | BeeProductive | CC0 1.0 | https://pixabay.com/sound-effects/swifts-on-nest-54454/ · https://freesound.org/people/BeeProductive/sounds/430067/ |

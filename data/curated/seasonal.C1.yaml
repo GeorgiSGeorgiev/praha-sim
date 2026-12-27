@@ -2,6 +2,9 @@
 # `layout` values are {value, source: i} (i = 0-based index into `sources`) or {value, estimate: true}.
 # Positions of trees, stages and stalls are estimates unless a source is named: place them inside the square.
 # Stall roof and tub colours were not found in any source; they are art-direction estimates.
+# `visitors` (in `fairs`): share of the people there who do not live in Prague. Nobody publishes a count for the markets, so all are
+# estimates: 0.81 as on Celetná beside the Old Town market (footfall.yaml ff-celetna), 0.88 as on Hradčanské náměstí; the squares of
+# Praha 2 are local. With 81 % of guests from abroad (world_people.W1.yaml) 0.81 gives about 66 % foreigners in the Old Town.
 
 - id: event-xmas-market-staromestske
   type: event
@@ -46,7 +49,7 @@
     noise: "stage choirs and folk groups, music with the light show"
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0874, lon: 14.42097 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 75, crowd: 8000, tree: 23, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
+    - { kind: xmas, at: { lat: 50.0874, lon: 14.42097 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 75, crowd: 8000, visitors: 0.81, tree: 23, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
   sources:
     - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje, 25 Nov 2026: markets, tree, stalls", accessed: 2026-12-24 }
     - { url: "https://www.kudyznudy.cz/akce/vanocni-trhy-v-praze", title: "Kudy z nudy: Vánoční trhy 2026, Staroměstské náměstí", accessed: 2026-12-24 }
@@ -89,7 +92,7 @@
     crowd_peak_estimate: { value: 3000, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0834, lon: 14.4246 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 34, crowd: 3000, tree: 16, tree_at: { lat: 50.0836, lon: 14.4243 }, stage: true }
+    - { kind: xmas, at: { lat: 50.0834, lon: 14.4246 }, from: "11-28", to: "01-06", hours: [10, 22], special: { "12-24": [10, 14], "12-25": [12, 22], "12-26": [12, 22] }, stalls: 34, crowd: 3000, visitors: 0.81, tree: 16, tree_at: { lat: 50.0836, lon: 14.4243 }, stage: true }
   sources:
     - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje, 25 Nov 2026: stalls and tree", accessed: 2026-12-24 }
     - { url: "https://www.blesk.cz/clanek/regiony-praha/853505/prahu-rozzari-svetla-na-vanocnich-stromcich-kam-vyrazit-za-koledami-a-svarakem-zdarma.html", title: "Blesk: tree shortened from 21 m to about 16 m", accessed: 2026-12-24 }
@@ -128,7 +131,7 @@
     crowd_peak_estimate: { value: 800, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0755, lon: 14.4364 }, from: "11-20", to: "12-24", hours: [10, 20], stalls: 30, crowd: 800, tree: 10, tree_at: { lat: 50.07543, lon: 14.4364 } }
+    - { kind: xmas, at: { lat: 50.0755, lon: 14.4364 }, from: "11-20", to: "12-24", hours: [10, 20], stalls: 30, crowd: 800, visitors: 0.2, tree: 10, tree_at: { lat: 50.07543, lon: 14.4364 } }
   sources:
     - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
     - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
@@ -165,7 +168,7 @@
     crowd_peak_estimate: { value: 1500, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0884, lon: 14.4289 }, from: "11-25", to: "12-24", hours: [10, 20], stalls: 40, crowd: 1500, tree: 10, tree_at: { lat: 50.0884, lon: 14.4289 } }
+    - { kind: xmas, at: { lat: 50.0884, lon: 14.4289 }, from: "11-25", to: "12-24", hours: [10, 20], stalls: 40, crowd: 1500, visitors: 0.6, tree: 10, tree_at: { lat: 50.0884, lon: 14.4289 } }
   sources:
     - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
     - { url: "https://www.praha1.cz/udalosti/rozsviceni-vanocnich-stromku-v-praze-1/", title: "Praha 1: tree lighting dates 2026", accessed: 2026-12-24 }
@@ -198,7 +201,7 @@
     crowd_peak_estimate: { value: 300, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.07465, lon: 14.43237 }, from: "11-26", to: "12-24", hours: [10, 20], stalls: 12, crowd: 300 }
+    - { kind: xmas, at: { lat: 50.07465, lon: 14.43237 }, from: "11-26", to: "12-24", hours: [10, 20], stalls: 12, crowd: 300, visitors: 0.1 }
   sources:
     - { url: "https://www.novinky.cz/clanek/vanoce-adventni-trhy-v-praze-kdy-a-kam-zajit-okouknout-stromek-a-ochutnat-svarak-40304293", title: "Novinky: Prague Christmas markets 2026", accessed: 2026-12-24 }
     - { url: "https://www.seznamzpravy.cz/tag/vanocni-trhy-v-praze-98932?noredirect=1", title: "Seznam Zprávy: 2025 market dates", accessed: 2026-12-24 }
@@ -233,7 +236,7 @@
     crowd_peak_estimate: { value: 500, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0861, lon: 14.40868 }, from: "12-04", to: "01-04", hours: [10, 20], stalls: 15, crowd: 500, tree: 8, tree_at: { lat: 50.0861, lon: 14.4087 } }
+    - { kind: xmas, at: { lat: 50.0861, lon: 14.40868 }, from: "12-04", to: "01-04", hours: [10, 20], stalls: 15, crowd: 500, visitors: 0.81, tree: 8, tree_at: { lat: 50.0861, lon: 14.4087 } }
   sources:
     - { url: "https://www.kudyznudy.cz/akce/vanoce-na-kampe", title: "Kudy z nudy: Malostranské Vánoce na Kampě 2026", accessed: 2026-12-24 }
     - { url: "https://www.praha1.cz/udalosti/rozsviceni-vanocnich-stromku-v-praze-1/", title: "Praha 1: tree lighting dates 2026", accessed: 2026-12-24 }
@@ -269,7 +272,7 @@
     crowd_peak_estimate: { value: 1500, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: xmas, at: { lat: 50.0910, lon: 14.4017 }, from: "11-28", to: "01-03", hours: [10, 18], stalls: 0, crowd: 300, tree: 13, tree_at: { lat: 50.0910, lon: 14.4017 } }
+    - { kind: xmas, at: { lat: 50.0910, lon: 14.4017 }, from: "11-28", to: "01-03", hours: [10, 18], stalls: 0, crowd: 300, visitors: 0.88, tree: 13, tree_at: { lat: 50.0910, lon: 14.4017 } }
   sources:
     - { url: "https://prague.eu/en/akce/christmas-stroll-at-prague-castle-2/", title: "Prague City Tourism: Christmas stroll at Prague Castle", accessed: 2026-12-24 }
     - { url: "https://www.blesk.cz/clanek/zpravy-politika/853768/pavlovi-zdobili-vanocni-strom-prezident-v-postroji-vystoupal-do-vysky-13-metru.html", title: "Blesk, 29 Nov 2026: 13 m tree on Jiřské náměstí", accessed: 2026-12-24 }
@@ -458,7 +461,7 @@
       source: 6
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: party, at: { lat: 50.0874, lon: 14.42097 }, from: "12-31", to: "12-31", hours: [18, 25], stalls: 0, crowd: 10000 }
+    - { kind: party, at: { lat: 50.0874, lon: 14.42097 }, from: "12-31", to: "12-31", hours: [18, 25], stalls: 0, crowd: 10000, visitors: 0.81 }
   sources:
     - { url: "https://www.kudyznudy.cz/akce/silvestr-a-novy-na-staromestskem-namesti-v-praze", title: "Kudy z nudy: Silvestr 2026, Staroměstské náměstí", accessed: 2026-12-24 }
     - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje: walkway closed overnight 31 Dec", accessed: 2026-12-24 }
@@ -506,8 +509,8 @@
     crowd_peak_estimate: { value: 5000, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: easter, at: { lat: 50.0874, lon: 14.42097 }, easter: [-15, 7], hours: [10, 22], stalls: 71, crowd: 5000, tree: 10, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
-    - { kind: easter, at: { lat: 50.0834, lon: 14.4246 }, easter: [-15, 7], hours: [10, 22], stalls: 33, crowd: 2000, tree: 10, tree_at: { lat: 50.0836, lon: 14.4243 } }
+    - { kind: easter, at: { lat: 50.0874, lon: 14.42097 }, easter: [-15, 7], hours: [10, 22], stalls: 71, crowd: 5000, visitors: 0.81, tree: 10, tree_at: { lat: 50.08725, lon: 14.42135 }, stage: true }
+    - { kind: easter, at: { lat: 50.0834, lon: 14.4246 }, easter: [-15, 7], hours: [10, 22], stalls: 33, crowd: 2000, visitors: 0.81, tree: 10, tree_at: { lat: 50.0836, lon: 14.4243 } }
   sources:
     - { url: "https://trhypraha.cz/trhy/seznam-trhu/velikonocni-trhy-v-praze-2027", title: "Trhy Praha (organiser): Easter markets 2027", accessed: 2026-12-24 }
     - { url: "https://primadoma.cz/clanek-398188-praha-ozije-velikonocemi-trhy-zaplni-centrum-mesta", title: "Primadoma: Easter markets 2026, stalls and decoration", accessed: 2026-12-24 }
@@ -543,7 +546,7 @@
     crowd_peak_estimate: { value: 500, estimate: true }
   # what the simulation runs (pack/fairs.py): dates and hours as above; `near`: the days of the week nearest that date
   fairs:
-    - { kind: easter, at: { lat: 50.0755, lon: 14.4364 }, easter: [-15, 1], hours: [10, 19], stalls: 25, crowd: 500, tree: 8, tree_at: { lat: 50.07543, lon: 14.4364 } }
+    - { kind: easter, at: { lat: 50.0755, lon: 14.4364 }, easter: [-15, 1], hours: [10, 19], stalls: 25, crowd: 500, visitors: 0.2, tree: 8, tree_at: { lat: 50.07543, lon: 14.4364 } }
   sources:
     - { url: "https://www.kudyznudy.cz/akce/velikonocni-trhy-na-namesti-miru", title: "Kudy z nudy: Easter market on náměstí Míru 2026", accessed: 2026-12-24 }
   verified: 2026-12-24

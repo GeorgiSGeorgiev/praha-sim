@@ -35,6 +35,7 @@ export interface Interaction {
   setPeople(pick: Picker['people'], vehicles: Picker['vehicles']): void;
   setAnimals(pick: Picker['animals']): void;
   setCast(pick: Picker['cast']): void;
+  setFolk(pick: Picker['folk']): void;
   dispose(): void;
 }
 
@@ -166,6 +167,9 @@ export function createInteraction(
     },
     setCast(pick) {
       picker.cast = pick;
+    },
+    setFolk(pick) {
+      picker.folk = pick;
     },
     setPeople(pick, vehicles) {
       picker.people = pick;

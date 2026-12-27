@@ -413,12 +413,14 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const wild = new Wild(animals, birdsLayer, () => agents.layer?.companions ?? null);
   interaction.setAnimals(wild.pick);
   interaction.setCast((ray) => street.pick(ray));
+  interaction.setFolk(fairsLayer.pickFolk);
   const follow = new Follow(
     rig,
     agents.sim,
     roofs,
     groundAt,
-    wild.at,
+    (id) => wild.at(id),
+    fairsLayer.folkAt,
     (x, z) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
     canvas,
   );
@@ -701,6 +703,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     follow,
     flyover,
     animalAt: wild.at,
+    folkAt: fairsLayer.folkAt,
     roofs,
     markers,
     dispose() {

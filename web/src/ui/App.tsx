@@ -17,6 +17,7 @@ import { FoundToast } from './FoundToast';
 import { PointToast, type ScenePoint } from './PointToast';
 import { useHomeLens } from './homeLens';
 import { InfoPanel } from './InfoPanel';
+import { FolkCard } from './FolkCard';
 import { PersonCard } from './PersonCard';
 import { VehicleCard } from './VehicleCard';
 import { AnimalCard } from './AnimalCard';
@@ -259,6 +260,20 @@ export function App({ state, tier }: Props) {
             ask={ask!}
             onHome={(p) => showHome(app, p)}
             follow={(who) => <FollowButton app={app} target={{ agent: selection.person! }} who={who} />}
+            onClose={() => {
+              app.interaction.select(null);
+              document.getElementById('scene')?.focus();
+            }}
+          />
+        )}
+        {app && st.catalog && selection?.folk && (
+          <FolkCard
+            id={selection.folk}
+            look={app.folkAt}
+            catalog={st.catalog}
+            ask={ask!}
+            onHome={(p) => showHome(app, p)}
+            follow={(who) => <FollowButton app={app} target={{ folk: selection.folk! }} who={who} />}
             onClose={() => {
               app.interaction.select(null);
               document.getElementById('scene')?.focus();

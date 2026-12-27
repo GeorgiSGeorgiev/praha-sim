@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { fairAt, type Fair, type FairState } from '../../core/fairs';
 import { KIND, kindLook } from '../../sim/kinds';
 import { ModelBatch } from '../agents/batch';
+import { Gait, WALK_RATE } from '../agents/gait';
 import { fixed, GeoBuilder } from '../agents/geo-builder';
 import { ACC_CAP, ACC_HAT, personShape } from '../agents/person-shape';
 import { bodyOf } from '../agents/wardrobe';
@@ -15,7 +16,6 @@ import { Pickers } from './pickers';
 const LOOK_S = 1;
 const NEAR_M = 330;
 const FAR_M = 350;
-const POSE_WALK = 0;
 const WHITE = new Float32Array([1, 1, 1]);
 
 function grapes(b: GeoBuilder, x0: number, x1: number, y: number, w: number): void {
@@ -60,6 +60,7 @@ function hodShape(): THREE.BufferGeometry {
 
 export class Harvest {
   private crew: Pickers | null = null;
+  private gait: Gait | null = null;
   private fair: Fair | null = null;
   private readonly st: FairState = { stands: false, open: false, since: 0, left: 0 };
   private lookT = 0;
@@ -95,6 +96,7 @@ export class Harvest {
     this.high = Number.isFinite(g) ? eye.y - g : 0;
     C.step(dt, pace, this.st.open, this.see);
     this.things = Math.max(0, Math.min(1, this.things + (this.st.open ? dt : -dt) / 2));
+    this.gait ??= new Gait(C.n);
     const B = (this.batches ??= this.make(C));
     for (const b of Object.values(B)) b.n = 0;
     B.people.uTime.value = (B.people.uTime.value + pace) % 3600;
@@ -108,8 +110,17 @@ export class Harvest {
       if (y !== y) continue;
       const hat = i % 5 < 3 ? ACC_HAT : i % 5 === 3 ? ACC_CAP : 0;
       B.people.push(man, x, y, z, h, SHIRTS, (i * 7) % tops, 0, on, hat | bodyOf(i + 7, false));
-      const pose = C.walks[i] ? POSE_WALK : C.carries[i] ? 1 : POSE_PICK;
-      B.people.setPose(pose, (i * 1.7) % 60, C.carries[i] ? 6 : 4, LEGS, (i * 5) % (LEGS.length / 3));
+      const G = this.gait!;
+      G.at(i, i + 1, x, z, C.walks[i] === 1, WALK_RATE, 1, Math.min(pace, 0.25));
+      const goes = C.walks[i] === 1 || C.carries[i] === 1;
+      const own = (i * 1.7) % 60;
+      B.people.setPose(
+        goes ? 1 - G.step[i]! : POSE_PICK,
+        goes ? G.phase[i]! : own,
+        goes ? own : 4,
+        LEGS,
+        (i * 5) % (LEGS.length / 3),
+      );
       if (C.carries[i]) B.hod.push(METRES, x, y, z, h, WHITE, 0, 0, on);
     }
     if (this.things > 0)

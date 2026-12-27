@@ -17,6 +17,13 @@ const LOOK_M = 1.7;
 /** Those who come forward no more for this long (s) turn to another place. */
 const STUCK_S = 2.5;
 const SEAT_AT = 0.62;
+/** Strolling between stalls: slower than in a street (m/s; estimate). */
+const STROLL_MPS = [0.5, 0.95] as const;
+/** Visitors where the list says nothing (estimate). */
+const VISITORS = 0.3;
+
+/** The number of person i of a fair (`seed`): their looks and their card go by it. */
+export const folkId = (seed: number, i: number): number => seed * 4099 + i;
 
 export const enum Doing {
   walk,
@@ -39,6 +46,8 @@ export class Folk {
   readonly v: Float32Array;
   /** How full it must be for this one to come (0–1). */
   readonly rank: Float32Array;
+  /** Those behind the counters: from, to. */
+  private readonly keepers: readonly [number, number];
   private readonly face: Float32Array;
   private readonly timer: Float32Array;
   private readonly at: Int32Array;
@@ -75,6 +84,7 @@ export class Folk {
         ) | 0
       : 0;
     this.n = strolls + stalls + sits + stands;
+    this.keepers = [strolls, strolls + stalls];
     const F = (): Float32Array => new Float32Array(this.n);
     [this.x, this.z, this.h, this.on, this.lift, this.v] = [F(), F(), F(), F(), F(), F()];
     [this.rank, this.face, this.timer, this.tx, this.tz, this.stuck] = [F(), F(), F(), F(), F(), F()];
@@ -90,7 +100,7 @@ export class Folk {
     this.rnd = seed * 7919 + 13;
     let i = 0;
     for (; i < strolls; i++) {
-      this.v[i] = 0.65 + 0.5 * hash(seed * 1000 + i, 3);
+      this.v[i] = STROLL_MPS[0] + (STROLL_MPS[1] - STROLL_MPS[0]) * hash(seed * 1000 + i, 3);
       this.rank[i] = (i + 0.5) / strolls;
       this.at[i] = -1;
     }
@@ -345,6 +355,21 @@ export class Folk {
       this.tz[i] = this.net!.z[this.at[i]!]!;
       this.stuck[i] = 0;
     }
+  }
+
+  serves(i: number): boolean {
+    return i >= this.keepers[0] && i < this.keepers[1];
+  }
+
+  /** Does not live in the city. */
+  guest(i: number): boolean {
+    return !this.serves(i) && hash(folkId(this.seed, i), 77) < (this.f.visitors ?? VISITORS);
+  }
+
+  /** Stands at a counter. */
+  buys(i: number): boolean {
+    const a = this.at[i]!;
+    return this.doing[i] === Doing.stay && a >= 0 && !Number.isNaN(this.net!.face[a]!);
   }
 
   /** Whether one can stand at (x, z) (checks). */

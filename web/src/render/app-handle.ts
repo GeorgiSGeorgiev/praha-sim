@@ -1,4 +1,5 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { FolkNow } from './fairs/visitors';
 import type { StreetLayer } from './street/layer';
 import type { AnimalsLayer } from './animals/layer';
 import type { AviationLayer } from './aviation/layer';
@@ -111,6 +112,8 @@ export interface AppHandle {
   readonly flyover: Flyover;
   /** Where an animal is and what it does (null: not there now). */
   animalAt(id: string): AnimalNow | null;
+  /** Where somebody at a market is and what they do (null: not there now). */
+  folkAt(id: string): FolkNow | null;
   /** How high things stand (checks of the camera's ways). */
   readonly roofs: RoofField;
   /** Markers of curated places without a building: pins (curiosities), boards (street art). */

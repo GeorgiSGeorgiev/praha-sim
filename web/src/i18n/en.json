@@ -1318,7 +1318,7 @@
   "film.good": "Cut! That was a good one",
   "film.runs": "The cars are running",
   "film.scene": "The scene",
-  "film.inside": "This was shot inside. Here the set stands in the open so that you can see it.",
+  "film.inside": "The camera was inside. From the street you see what a passer-by would see.",
   "film.facts": "About the shoot",
   "film.cast": "In front of the camera",
   "film.crew": "Behind the camera",
@@ -1357,5 +1357,17 @@
   "films.stopThem": "Stop it and start this one",
   "films.leave": "Leave it",
   "films.auto": "Shoots begin by themselves now and then, when their weather and hour are there",
-  "film.rehearse": "Rehearsal: they go through it once"
+  "film.rehearse": "Rehearsal: they go through it once",
+  "folk.keeper": "Behind the counter",
+  "folk.local": "Out at the market, lives in Prague",
+  "folk.do.serves": "Serving customers",
+  "folk.do.strolls": "Strolling past the stalls",
+  "folk.do.buys": "At a counter",
+  "folk.do.stands": "Stopped to look round",
+  "folk.do.sits": "Sitting at a table",
+  "folk.do.watches": "In the crowd",
+  "folk.gone": "Gone on, out of sight",
+  "folk.why": "Invented. Countries as often as the guests of Prague’s hotels in 2025. In the Old Town about four in five passers-by do not live in the city, which makes about two thirds from abroad (an estimate: nobody publishes a count for the markets).",
+  "folk.guestNote": "An invented visitor: a first name common in the country they come from.",
+  "folk.note": "An invented person: age, household and work follow the 2021 census of the district, the first name is a common one of that generation."
 }

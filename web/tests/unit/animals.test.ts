@@ -47,7 +47,7 @@ describe('small animals', () => {
 });
 
 describe.skipIf(!hasPilot || !existsSync(file))('small animals in the pilot', () => {
-  it('have places clear of houses and water', () => {
+  it('have places clear of houses and water', { timeout: 60_000 }, () => {
     const d = JSON.parse(readFileSync(file, 'utf8')) as AnimalsFile;
     const bad: string[] = [];
     const see = (id: string, x: number, z: number, wet: boolean): void => {

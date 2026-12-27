@@ -15,7 +15,7 @@ import { METRES } from './shapes';
 import { FESTIVE, partsOf, roofsOf } from './stand-look';
 import { awningShape, pagodaShape } from './stands';
 import { StreetLights } from './street-lights';
-import { Visitors } from './visitors';
+import { type FolkNow, Visitors } from './visitors';
 
 /** Fairs this near the camera are laid out (m); their trees with lights are seen from further. */
 const NEAR_M = 850;
@@ -171,6 +171,11 @@ export class FairsLayer {
     }
     V.batch.commit();
   }
+
+  /** Somebody at a market under a ray, and where they are now (Visitors). */
+  readonly pickFolk = (ray: THREE.Ray): { id: string; distance: number } | null =>
+    this.people?.pick(ray, this.ground) ?? null;
+  readonly folkAt = (id: string): FolkNow | null => this.people?.at(id, this.ground) ?? null;
 
   /** The people drawn, for the checks: per person x, z, how far faded in, what they do. */
   folk(): number[][] {

@@ -1318,7 +1318,7 @@
   "film.good": "Stop! Povedlo se",
   "film.runs": "Auta jedou",
   "film.scene": "Scéna",
-  "film.inside": "Natáčelo se uvnitř. Tady stojí kulisy venku, aby byly vidět.",
+  "film.inside": "Kamera byla uvnitř. Z ulice je vidět to, co by viděl kolemjdoucí.",
   "film.facts": "O natáčení",
   "film.cast": "Před kamerou",
   "film.crew": "Za kamerou",
@@ -1357,5 +1357,17 @@
   "films.stopThem": "Zastavit a spustit tuto scénu",
   "films.leave": "Nechat být",
   "films.auto": "Natáčení občas začne samo, když je pro ně počasí a hodina",
-  "film.rehearse": "Zkouška: herci si scénu jednou projdou"
+  "film.rehearse": "Zkouška: herci si scénu jednou projdou",
+  "folk.keeper": "Za pultem",
+  "folk.local": "Na trhu, bydlí v Praze",
+  "folk.do.serves": "Obsluhuje zákazníky",
+  "folk.do.strolls": "Prochází se mezi stánky",
+  "folk.do.buys": "U pultu",
+  "folk.do.stands": "Zastavení na rozhlédnutí",
+  "folk.do.sits": "Sedí u stolu",
+  "folk.do.watches": "V davu",
+  "folk.gone": "Už je pryč, z dohledu",
+  "folk.why": "Vymyšleno. Země jsou zastoupené jako hosté pražských hotelů v roce 2025. Na Starém Městě asi čtyři z pěti kolemjdoucích nebydlí ve městě, z toho vychází asi dvě třetiny ze zahraničí (odhad: počty pro trhy nikdo nezveřejňuje).",
+  "folk.guestNote": "Vymyšlený návštěvník: křestní jméno běžné v zemi, odkud je.",
+  "folk.note": "Vymyšlený člověk: věk, domácnost a práce odpovídají sčítání 2021 v dané čtvrti, křestní jméno je běžné pro jeho generaci."
 }

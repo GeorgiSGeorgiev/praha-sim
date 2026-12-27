@@ -9,12 +9,40 @@ const stats = (page: Page): Promise<Fairs> =>
   page.evaluate(() => (window as unknown as { __praha: { fairStats(): Fairs } }).__praha.fairStats());
 
 test.describe('markets', () => {
-  const s = sharedPage('?pause=1&tier=low&weather=cloudy&date=2026-12-12&t=17:00&cam=0,20,120,20,35');
+  const s = sharedPage('?debug=1&pause=1&tier=low&weather=cloudy&date=2026-12-12&t=17:00&cam=0,20,120,20,35');
 
   test('the Christmas market stands on Old Town Square, open and with people', async () => {
     await expect.poll(async () => (await stats(s.page())).stalls, { timeout: 90_000 }).toBeGreaterThan(60);
     await expect.poll(async () => (await stats(s.page())).people, { timeout: 60_000 }).toBeGreaterThan(80);
     expect((await stats(s.page())).open).toBeGreaterThan(0);
+  });
+
+  test('somebody at the market has a card: who they are, where from, what they do', async () => {
+    const page = s.page();
+    // (someone who stays: a card for each kind is found by their number, then clicked in the middle of the view)
+    type Folk = { x: number; z: number; doing: string; guest: boolean };
+    type App = { __praha: { app: { folkAt(id: string): Folk | null; look(...a: unknown[]): void } } };
+    const at = await page.evaluate(() => {
+      const { app } = (window as unknown as App).__praha;
+      for (let f = 1; f < 40; f++)
+        for (let i = 0; i < 1400; i++) {
+          const p = app.folkAt(`${f}:${i}`);
+          if (p && p.doing === 'buys') return p;
+        }
+      return null;
+    });
+    expect(at).not.toBeNull();
+    await page.evaluate(([x, z]) => (window as unknown as App).__praha.app.look(x, z, 14, 0, 45, false), [
+      at!.x,
+      at!.z,
+    ] as const);
+    await page.locator('#scene').focus();
+    await expect(async () => {
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('folk-doing')).toBeVisible({ timeout: 4_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByTestId('folk-name')).toContainText(/, \d+/, { timeout: 30_000 });
+    await page.keyboard.press('Escape');
   });
 
   test("the What's on drawer opens by its key and visits an Easter market in spring", async () => {

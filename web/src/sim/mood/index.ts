@@ -319,6 +319,20 @@ export class MoodSystem implements SimSystem {
       : null;
   }
 
+  /** Somebody at a market at (x, z), by their number: a visitor, or somebody who lives here. */
+  folk(
+    id: number,
+    guest: boolean,
+    x: number,
+    z: number,
+  ): { person: Person | null; guest: Visitor | null } | null {
+    if (!this.file) return null;
+    const j = { id, arch: ARCH.shopper, role: 0, bornX: x, bornZ: z };
+    return guest
+      ? { person: null, guest: visitorOf(this.file, id) }
+      : { person: personOf(this.file, this.id, j), guest: null };
+  }
+
   /** Who sits in a vehicle (occupants.ts). */
   occupants(id: number, kind: number): Occupant[] {
     return this.file ? occupantsOf(this.file, this.id, id, kind) : [];

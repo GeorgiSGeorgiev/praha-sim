@@ -145,7 +145,9 @@ export class CrowdProps {
     if (batch.n >= (batch === this.runners ? RUNNERS : PEOPLE) || hi <= 0) return;
     const mask = batch === this.runners ? bodyOf(seed, false) : personOf(seed);
     batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi, mask);
-    batch.setPose(pose, seed * 1.7, rate, LEGS, (seed * 7) % (LEGS.length / 3));
+    // (a walk goes by where in a step they are, person-pose.ts)
+    const at = pose === POSE.walk ? (seed * 1.7 + batch.uTime.value * rate) % (2 * Math.PI) : seed * 1.7;
+    batch.setPose(pose, at, rate, LEGS, (seed * 7) % (LEGS.length / 3));
   }
 
   private put(mesh: THREE.InstancedMesh, x: number, y: number, z: number, h: number, high: number): number {

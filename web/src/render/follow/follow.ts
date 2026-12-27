@@ -14,6 +14,8 @@ import type { RoofField } from './roof-field';
 export interface FollowRef {
   agent?: number;
   animal?: string;
+  /** Somebody at a market (render/fairs/visitors.ts). */
+  folk?: string;
 }
 export type LostWhy = 'gone' | 'under' | 'edge';
 export interface FollowState {
@@ -65,6 +67,7 @@ export class Follow {
     private readonly roofs: RoofField,
     private readonly ground: (x: number, z: number) => number,
     private readonly animalAt: (id: string) => AnimalSpot | null,
+    private readonly folkAt: (id: string) => AnimalSpot | null,
     private readonly inside: (x: number, z: number) => boolean,
     private readonly canvas: HTMLCanvasElement,
   ) {
@@ -101,7 +104,7 @@ export class Follow {
       ? ref.animal.startsWith('bird')
         ? BIRD
         : ANIMAL
-      : styleOf(this.sim.kind[this.slot]!);
+      : styleOf(ref.folk ? KIND.ped : this.sim.kind[this.slot]!);
     this.chase = new Chase(style, this.f, this.rig.hold(), this.reducedMotion);
     this.tell({ ref, lost: null });
     return true;
@@ -123,8 +126,8 @@ export class Follow {
   /** Puts the place of `ref` into f; false: not to be seen now. */
   private find(ref: FollowRef): boolean {
     const { f, sim } = this;
-    if (ref.animal) {
-      const a = this.animalAt(ref.animal);
+    if (ref.animal || ref.folk) {
+      const a = ref.animal ? this.animalAt(ref.animal) : this.folkAt(ref.folk!);
       if (!a) return false;
       [f.x, f.y, f.z] = [a.x, a.y, a.z];
       return true;

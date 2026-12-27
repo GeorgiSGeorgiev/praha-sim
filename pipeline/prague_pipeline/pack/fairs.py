@@ -288,6 +288,8 @@ def _one(g: Ground, rec: dict, f: dict, plans: dict) -> tuple[dict | None, dict]
     out = {"id": rec["id"], "kind": f["kind"], "name": rec["name"], "x": round(x, 1), "z": round(z, 1)}
     out |= {k: f[k] for k in SCHEDULE if k in f}
     out["crowd"] = f.get("crowd", 0)
+    if "visitors" in f:
+        out["visitors"] = f["visitors"]
     if f.get("harvest"):
         out["harvest"] = f["harvest"]
     keep, note = [], {}

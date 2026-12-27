@@ -26,7 +26,7 @@ function watch(app: AppHandle): void {
 }
 
 const same = (a: FollowRef | null, b: FollowRef): boolean =>
-  !!a && a.agent === b.agent && a.animal === b.animal;
+  !!a && a.agent === b.agent && a.animal === b.animal && a.folk === b.folk;
 
 export function FollowButton({ app, target, who }: { app: AppHandle; target: FollowRef; who: string }) {
   const on = same(state.value.ref, target);

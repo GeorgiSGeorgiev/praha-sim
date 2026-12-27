@@ -210,7 +210,8 @@ export class FireCrews {
     phase: number,
   ): void {
     this.people.push(this.look, x, y, z, h, GEAR, 0, 0, f, bodyOf(this.people.n + 3, false));
-    this.people.setPose(pose, phase, rate, GEAR, 0);
+    const at = pose === WALK ? (phase + this.people.uTime.value * rate) % (2 * Math.PI) : phase;
+    this.people.setPose(pose, at, rate, GEAR, 0);
   }
 
   dispose(): void {

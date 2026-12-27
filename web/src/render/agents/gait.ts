@@ -2,8 +2,12 @@
 // one pace whatever the speed, and stopped in mid-step whenever somebody stood for a moment. No three.js here, so
 // the tests can watch it.
 
+import { STRIDE } from './person-pose';
+
 /** The usual pace the step rate is given for (m/s). */
 const USUAL_V = 1.3;
+/** Steps at it (rad/s): exactly as many as the ground they cover, so no foot slides. */
+export const WALK_RATE = USUAL_V * STRIDE;
 /** Starting and stopping takes about this long (1/s). */
 const EASE = 7;
 /** Further than this in one frame they were put somewhere else (m/s). */

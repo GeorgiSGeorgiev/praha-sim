@@ -488,28 +488,28 @@ card says so. The 14T is in daily service (55 cars). Same blocks and faces per m
 **Done.** Visitors by the published guests of 2025, names for 26 countries, country on the card. Residents get names from the city's real mix and no origin on the card. Six skin tones: for visitors loosely by
 country, for residents from the mix of the whole city; the shares are an estimate and marked as one. Nothing else hangs on them (`skin.test.ts`).
 
-## - [ ] Part 13: new events for the "Disasters" buttons (user, 2026-12-26, received while step 4b ran)
+## - [x] Part 13: new events for the "Disasters" buttons (user, 2026-12-26, received while step 4b ran)
 
 **A. Protests in many places**
 
-- [ ] Every click on the protest button starts **another** protest somewhere else (today: always the same square). Several can run at once.
-- [ ] Places from real protests, researched with sources (`curate-facts`): among them Malostranské náměstí in front of the Charles University building (seen by the user; the government quarter is
+- [x] Every click on the protest button starts **another** protest somewhere else (today: always the same square). Several can run at once.
+- [x] Places from real protests, researched with sources (`curate-facts`): among them Malostranské náměstí in front of the Charles University building (seen by the user; the government quarter is
       near, but the square is tight), Václavské and Staroměstské náměstí, Letná, Národní, Palackého náměstí, the government office, Hradčanské náměstí. Each with its free area.
-- [ ] The crowd and the scene (stage, banners, police, closed streets) are scaled to the free area: few hundred on Malá Strana, a full Wenceslas Square. People never stand in walls, tracks or cars.
-- [ ] **Marches:** people walk along closed streets, with a marked beginning and end, on a route that never crosses or touches itself. Trams and cars are diverted, and streets open again behind the march.
+- [x] The crowd and the scene (stage, banners, police, closed streets) are scaled to the free area: few hundred on Malá Strana, a full Wenceslas Square. People never stand in walls, tracks or cars.
+- [x] **Marches:** people walk along closed streets, with a marked beginning and end, on a route that never crosses or touches itself. Trams and cars are diverted, and streets open again behind the march.
 
 **B. A film shoot: secret agent chase**
 
-- [ ] A given area is closed: camera cars, vans with equipment, camera people, producers, make-up stands, lights, barriers, onlookers behind them.
-- [ ] Then the chase, over several streets and long enough to watch (about 60 to 90 s, not instant): the agent's exotic car fires rockets backwards, lays a smoke screen and uses other gadgets; black
+- [x] A given area is closed: camera cars, vans with equipment, camera people, producers, make-up stands, lights, barriers, onlookers behind them.
+- [x] Then the chase, over several streets and long enough to watch (about 60 to 90 s, not instant): the agent's exotic car fires rockets backwards, lays a smoke screen and uses other gadgets; black
       cars follow, crash and explode. The cars drift round tight corners, miss the parked cars and slalom between a few moving film "traffic" cars.
-- [ ] All on set: no passer-by is hurt, wrecks are cleared, the streets open again. Physically plausible, no jumps, no bodies in each other except in the staged crashes. The follow camera of part 8
+- [x] All on set: no passer-by is hurt, wrecks are cleared, the streets open again. Physically plausible, no jumps, no bodies in each other except in the staged crashes. The follow camera of part 8
       works on both cars.
-- [ ] No film name, character name, music or brand (hard rule 5): "Film shoot: agent chase".
+- [x] No film name, character name, music or brand (hard rule 5): "Film shoot: agent chase".
 
 **C. Sets of real productions that were shot in Prague** (user, 2026-12-26, received while the vehicle cards were checked)
 
-- [ ] More film sets beside the agent chase, each in its **own style and mood**, at the real places of the shoot (all of it checked first with `curate-facts`; what the user remembers is the starting point):
+- [x] More film sets beside the agent chase, each in its **own style and mood**, at the real places of the shoot (all of it checked first with `curate-facts`; what the user remembers is the starting point):
   - *Mission: Impossible* (1996): the betrayal at the beginning, on Charles Bridge, Kampa and Old Town Square. An **easter egg: only on a foggy night**. Quiet, blue-grey, few figures.
   - *Casino Royale* (2006): Prague stands in for other cities: National Museum, Danube House, Strahov Monastery. Elegant, warm light, dark cars.
   - *The Bourne Identity* (2002): Kampa park and streets of the centre as Switzerland. An **easter egg: only in winter with snow**. Cold, plain, hand-held cameras.
@@ -517,41 +517,44 @@ country, for residents from the mix of the whole city; the shares are an estimat
   - *Blade Runner 2099*: by the New Stage of the National Theatre and at metro stations. A small part of the city dressed as a **cyberpunk set**: neon, wet ground, haze, stalls, at night. Decor stands
     where people and trams still get by, and is built and taken down in plain sight or faded, never popping.
   - *Ballerina* (2025): Náplavka and the surroundings of the National Theatre (user, 2026-12-26, received while the events were built; to be checked like the others). Cold blue night, fight crew.
-- [ ] **Two shoots never overlap** (user, 2026-12-26): of film sets, and of everything else in the streets, only one is on where the grounds touch, even partly. Holds for a button, a random pick and
+- [x] **Two shoots never overlap** (user, 2026-12-26): of film sets, and of everything else in the streets, only one is on where the grounds touch, even partly. Holds for a button, a random pick and
       the calendar (a yearly event ends a shoot in its way first, then begins).
-- [ ] Each set has a card with the title, the year, what was shot there and for which place it stood in, and the **real cast and crew** (director, camera, leading actors with their roles, stunts), from published
+- [x] Each set has a card with the title, the year, what was shot there and for which place it stood in, and the **real cast and crew** (director, camera, leading actors with their roles, stunts), from published
       credits with source; not complete, and the card says so. Figures on the set can be clicked: "plays …" or their job on the crew.
-- [ ] Limits: names and titles as plain text facts only. Figures are stylised like everybody else in the game, no likeness of a real person; nothing invented is said about a real person (their thoughts,
+- [x] Limits: names and titles as plain text facts only. Figures are stylised like everybody else in the game, no likeness of a real person; nothing invented is said about a real person (their thoughts,
       what they do now); no logos, posters, music, dialogue or copied text; no film's own designs rebuilt, only the mood (light, weather, colours, kind of props). Scenes of the shoot are acted by "the
       production", so they are marked as a scene of the game. The rule "no film name" of B stays for the agent chase itself, which is invented.
 
 **C2. Richer sets** (user, 2026-12-27; places, scenes and people are checked on the internet first)
 
-- [ ] Every set is unique, stands at the real place of the shoot and has the mood and theme of its film. Only the agent chase of B is invented.
-- [ ] **Which film it is must be clear at first sight** (user, 2026-12-27, not happy with the first pictures): by one large thing, the light, the cars and the costumes of the real scene, after pictures and
+- [x] Every set is unique, stands at the real place of the shoot and has the mood and theme of its film. Only the agent chase of B is invented.
+- [x] **Which film it is must be clear at first sight** (user, 2026-12-27, not happy with the first pictures): by one large thing, the light, the cars and the costumes of the real scene, after pictures and
       descriptions of it on the internet. Lorries, tent and lamps of the crew stand in the background, the scene in front.
-- [ ] *xXx*: a second car chase, on Náplavka, with the car of the film (Pontiac GTO; drawn as an unbranded muscle car, hard rule 5).
-- [ ] *Ballerina*: Hotel Continental with the fights outside in the street, flashes of light from the windows of the hotel where the fight goes on, and the weapon shop.
-- [ ] *Mission: Impossible*: in fog, first of all the betrayal on Charles Bridge; other scenes may be added.
-- [ ] *The Bourne Identity*: some of the chase and fight scenes, which ones is to be researched.
-- [ ] *Blade Runner 2099*: the cyberpunk sets.
-- [ ] *Casino Royale*: research which scene was shot where, and build those.
-- [ ] No panels that overlap, flicker, are missing or can be looked through (checked automatically for every piece of the sets).
-- [ ] Rich sets with small easter eggs; people walk about; the director gives directions, starts takes and stops them.
-- [ ] A panel with facts about the film and the people who worked on this very shoot.
+- [-] *xXx*: a second car chase, on Náplavka, with the car of the film (Pontiac GTO; drawn as an unbranded muscle car, hard rule 5). (On the embankment road instead, as the user corrected.)
+- [-] *Ballerina*: Hotel Continental with the fights outside in the street, flashes of light from the windows of the hotel where the fight goes on, and the weapon shop. (The weapon shop was filmed in Kolín, so it is not built: `docs/film-shoots.md`.)
+- [x] *Mission: Impossible*: in fog, first of all the betrayal on Charles Bridge; other scenes may be added.
+- [x] *The Bourne Identity*: some of the chase and fight scenes, which ones is to be researched.
+- [x] *Blade Runner 2099*: the cyberpunk sets.
+- [x] *Casino Royale*: research which scene was shot where, and build those.
+- [x] No panels that overlap, flicker, are missing or can be looked through (checked automatically for every piece of the sets).
+- [x] Rich sets with small easter eggs; people walk about; the director gives directions, starts takes and stops them.
+- [x] A panel with facts about the film and the people who worked on this very shoot.
 
-## - [ ] Part 14: new events in the calendar (user, 2026-12-26)
+## - [x] Part 14: new events in the calendar (user, 2026-12-26)
 
 Only events that really recur and suit Prague. Dates, routes and sources through `curate-facts`; what is made up for the game says so.
 
-- [ ] **4 May, science-fiction parade** through the centre: people dressed as white-armoured troopers, droids, dark and light knights with glowing swords. Costumes are our own simple shapes and the
+- [x] **4 May, science-fiction parade** through the centre: people dressed as white-armoured troopers, droids, dark and light knights with glowing swords. Costumes are our own simple shapes and the
       name is neutral ("May the Fourth parade"), no logos and no film title.
-- [ ] **LGBTQ+ parade** (Prague Pride; as a rule on a Saturday in August; date rule and route to be verified): floats, flags, music, a full and cheerful crowd.
-- [ ] **Mikuláš:** Mikuláš, devils and angels in groups in the squares, children with small bags. The custom is on the evening of **5 December**, the eve of St Nicholas' day (the user said the 6th).
-- [ ] **More, if the research confirms that they recur** (candidates): Three Kings' procession (January), Masopust carnival (February or March), witch burning (30 April), Navalis with boats on the Vltava
+- [x] **LGBTQ+ parade** (Prague Pride; as a rule on a Saturday in August; date rule and route to be verified): floats, flags, music, a full and cheerful crowd.
+- [x] **Mikuláš:** Mikuláš, devils and angels in groups in the squares, children with small bags. The custom is on the evening of **5 December**, the eve of St Nicholas' day (the user said the 6th).
+- [x] **More, if the research confirms that they recur** (candidates): Three Kings' procession (January), Masopust carnival (February or March), witch burning (30 April), Navalis with boats on the Vltava
       (15 May), student Májáles (May), Zažít město jinak (September), light festival (October), St Martin's wine (11 November), 17 November on Národní, Christmas markets and tree, New Year.
-- [ ] Nothing twice: what the calendar already has (marathon, half marathon, seasonal markets) is only completed.
-- [ ] **A list of all new events for the user** (`docs/events-list.md`): name, date rule, place or route, what one sees, source, how to start it at once.
+- [x] Nothing twice: what the calendar already has (marathon, half marathon, seasonal markets) is only completed.
+- [x] **A list of all new events for the user** (`docs/events-list.md`): name, date rule, place or route, what one sees, source, how to start it at once.
+
+**Done.** Section C2 was replaced by the user's specification `docs/film-shoots.md`; the sets, their conditions and the menu are listed in `docs/events-list.md`. The set on 17. listopadu
+stands on the tram track, so its trams are diverted for the whole shoot, not held briefly.
 
 ## Round 1 closes
 

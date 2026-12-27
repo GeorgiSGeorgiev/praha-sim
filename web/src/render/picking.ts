@@ -19,6 +19,8 @@ export interface Selection {
   vehicle?: number;
   /** An animal (follow/wild.ts; id -1). */
   animal?: string;
+  /** Somebody at a market (fairs/visitors.ts; id -1). */
+  folk?: string;
   /** Someone at a film shoot (street/layer.ts pick: event|card; id -1). */
   cast?: string;
 }
@@ -45,6 +47,9 @@ export class Picker {
 
   /** Someone at a film shoot under a ray. */
   cast: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
+
+  /** Somebody at a market under a ray (fairs/visitors.ts). */
+  folk: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -75,6 +80,9 @@ export class Picker {
     const cast = this.cast?.(this.ray.ray);
     if (cast && (!hit || cast.distance <= hit.distance)) return { id: -1, tx: 0, tz: 0, cast: cast.id };
     const person = this.people?.(this.ray.ray);
+    const folk = this.folk?.(this.ray.ray);
+    if (folk && (!hit || folk.distance <= hit.distance) && !(person && person.distance < folk.distance))
+      return { id: -1, tx: 0, tz: 0, folk: folk.id };
     if (person && (!hit || person.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, person: person.id };
     const vehicle = this.vehicles?.(this.ray.ray);

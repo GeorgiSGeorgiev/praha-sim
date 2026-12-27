@@ -44,7 +44,7 @@ import {
 } from './batch';
 import { onRamp } from '../tiles/open-cuts';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
-import { Gait } from './gait';
+import { Gait, WALK_RATE } from './gait';
 import { StepEase } from './step-ease';
 import { onGround } from './on-ground';
 
@@ -409,7 +409,7 @@ export class AgentLayer {
             !plays && a !== A_POLICE && a !== A_JOGGER && !pram && pose < 2 ? this.umbrellas.open(id) : 0;
           if (up > 0) this.umbrellas.push(look, x, y, z, h, id, fm * up);
           const own97 = (id % 97) * 0.37;
-          const rate = a === A_JOGGER ? 11 : 6.5 + (id % 7) * 0.15;
+          const rate = a === A_JOGGER ? 11 : WALK_RATE;
           this.gait.at(s, id, x, z, pose === 0, rate, a === A_JOGGER ? 2.2 : 1, agentDt);
           const goes = pose < 2 && !plays;
           const step = this.gait.step[s]!;

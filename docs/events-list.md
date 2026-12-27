@@ -40,40 +40,43 @@ something else. Several can be on at once. The crowd and the stage follow the fr
   Square to Lesser Town Square; a loop from Wenceslas Square to Jungmann Square; National Theatre over Legion Bridge; Republic
   Square to Kampa.
 
-## A click on "Film shoot": a set of a real production
+## The menu "Film shoots" (key 9)
 
-Stylised figures with cards: actors with their roles, crew with their jobs, from published credits. Nobody's likeness, no logos,
-no music or lines from the films. The lists are not complete.
+All sets with what each waits for, and per scene: start, restart the take, stop, go there. A start by hand sets season, weather
+and hour; they come back when it is stopped. If another shoot is in the way, the menu says so and offers to stop it. By
+themselves shoots begin after five hours of game time at the earliest, then about every eleven hours, only in the weather and
+light they need, which they never change; *Mission: Impossible* and *Bourne* are rare. A switch in the menu turns this off.
 
-Each set plays one scene again and again: the director walks to the actors and explains it, the slate falls, action, cut (a
-good one gets applause, some are stopped half-way), everybody goes back to their marks. The card of the shoot tells which take
-runs, the scene step by step, what is known of the days of the shoot, and who was there.
+Each set stands on the real building or street, nothing is a room of its own. Figures are stylised, with the names and jobs of
+the published credits; nobody's likeness, no logos, no music or lines from the films. What was shot inside is seen as a passer-by
+would see it. Set-up, rehearsal, slate, action, cut, back to the marks, again.
 
-| Production | Place | The scene | One knows it by | Only when |
+| Production | Place | The scene | One knows it by | Needs |
 |---|---|---|---|---|
-| Mission: Impossible (1996) | Charles Bridge | the betrayal: a shot, a fall into the river | fog, two lit balloons, long coats | at night in fog |
-| | Na Kampě | the car that explodes | the burning wreck in blue fog | at night in fog |
-| | Old Town Square | the restaurant with the fish tanks | the tanks burst, a wave of water (shot inside) | at night in fog |
-| Casino Royale (2006) | Danube House | the first scene | an office all in black and white (shot inside) | |
-| | Vítkov memorial | the exhibition of bodies | figures and a horse of red muscle (shot inside) | |
-| | Ministry of Transport | Miami airport | palms and pink neon | |
-| The Bourne Identity (2002) | Senovážné náměstí 13 | the climb down the consulate's wall | a snowy house front, an orange jumper | snow lies |
-| | Kampa Park | asleep on a bench, two policemen | the bench in the snow | snow lies |
-| | V Cípu | the bag of money and the little red car | the tiny red car | snow lies |
-| xXx (2002) | Municipal House | the shot in the café | the gilded café and a sniper | |
-| | Radnické schody | down the handrail on a tray | the long rail, sparks, a fur coat | |
-| | Old Town Square | the concert | a red stage with jets of fire | |
-| | Náplavka | the muscle car races a boat without a crew | the violet coupé loses its roof, a striped parachute | |
-| Ballerina (2025) | the embankment (Náplavka) | the door of the hotel | the round golden door in the quay wall | |
-| | the New Stage | fight before the hotel | the lit hotel front, flashes from its windows | |
-| | Haštalské náměstí | the weapon shop | walls full of arms, grenades (place is an estimate) | |
-| Blade Runner 2099 (series) | the New Stage | a street of the future | neon, rain, glowing umbrellas, noodle bar | |
-| | Hradčanská metro station | the station | orange light, a platform in the rain | |
+| Mission: Impossible (1996) | Kampa steps | he runs up onto the bridge | blue fog, a lone lamp, the steps | night, fog |
+| | Charles Bridge | the fall into the river | the lit balloon, the long coat at the parapet | night, fog |
+| | Na Kampě | the car explodes | the ball of fire before the houses | night, fog |
+| | the gates by the river | the attack; the gate of the "embassy" | figures at the lit gate in the fog | night, fog |
+| | Old Town Square | he runs, water behind him | the wave | night |
+| Casino Royale (2006) | Danube House | the opening | cold light, monitors in black and white | winter night |
+| | Ministry of Transport | the exhibition in "Miami" | banners, American cars, warm light | night |
+| | Strahov, National Museum | shot inside | lorries, cables, lit windows | |
+| The Bourne Identity (2002) | Kampa Park | asleep on a bench, two policemen | the bench in the snow | snow, night |
+| | 17. listopadu | alone in "Zurich" | the snowy street, BAHNHOF | snow, night |
+| | Politických vězňů | the Swiss bank | the front of the palace, Swiss signs | snow, day |
+| | Panská 7, V Cípu | the consulate; the little red car | the gate with its guard; the small red car | snow, day |
+| xXx (2002) | Rašínovo nábřeží | the muscle car races a boat without a crew | the violet coupé beside the river | day |
+| | Radnické schody | down the handrail on a tray | the long rail, sparks, a fur coat | day |
+| | Charles Bridge | the look-out | field glasses, soldiers, the empty boat below | day |
+| Ballerina (2025) | Rašínovo nábřeží | the door of the hotel | the round golden door in the quay wall | winter night |
+| | Divadelní | the fight outside the club | wet street, neon | night |
+| | the New Stage | inside the hotel | flashes and shadows behind the glass front | night |
+| Blade Runner 2099 (series) | the New Stage | a street of the future (our own scene) | neon, rain, umbrellas, noodle bar | night, rain |
+| | Hradčanská | the crew's base (the platform is below) | orange light, lorries in the rain | night, rain |
+| The Astrolabe Protocol (invented) | Old Town and Josefov | the chase | an exotic car, three black ones | |
 
-**Two shoots never overlap:** no event starts where its ground would touch that of another one, even partly. A yearly event
-ends what is in its way first, then begins. The two sets by the New Stage share a square, so only one of them is ever there.
+**The chase:** 1.4 km of shut streets, about 90 s. A rocket blows up the first black car, the second hits the kerb blind in a wall of
+smoke, the third spins on a slick and burns. Then a tow truck comes for each. Trams wait only while the cars run.
 
-## A click on "Film shoot: agent chase"
-
-An invented scene, once round 1.4 km of shut streets in Josefov: an exotic car, three black ones after it, a camera car, slow
-cars to slalom round. A rocket, a smoke screen and a slick each cost one black car, which spins to the kerb and burns.
+**Two shoots never overlap:** nothing starts where its ground would touch that of another event, even partly. A yearly event ends
+what is in its way first, then begins.

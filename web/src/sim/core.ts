@@ -82,6 +82,17 @@ export class SimCore {
         const guest = j && (mood?.visitor(j) ?? null);
         return [{ t: 'query', id: msg.id, result: j ? { ...j, who, guest } : null }];
       }
+      if (msg.what.startsWith('folk:')) {
+        const [, id, guest, x, z] = msg.what.split(':').map(Number) as [
+          number,
+          number,
+          number,
+          number,
+          number,
+        ];
+        const mood = this.systems.find((s) => s.name === 'mood') as MoodSystem | undefined;
+        return [{ t: 'query', id: msg.id, result: mood?.folk(id, guest === 1, x, z) ?? null }];
+      }
       if (msg.what.startsWith('vehicle:')) {
         const find = (n: string): unknown => this.systems.find((s) => s.name === n);
         const at = Number(msg.what.slice(8));

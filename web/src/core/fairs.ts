@@ -32,6 +32,8 @@ export interface Fair extends Schedule {
   z: number;
   /** People there at its busiest (curated, mostly an estimate). */
   crowd: number;
+  /** Share of the people there who do not live in the city (curated, an estimate). */
+  visitors?: number;
   /** x, z, the way it faces (radians), per stall and per table. */
   stalls?: number[];
   tables?: number[];

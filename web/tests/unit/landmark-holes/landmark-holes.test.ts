@@ -10,8 +10,14 @@ const file =
   process.env.LM ??
   new URL('../../../public/data/landmarks.json', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const MIN_M2 = 2.5;
-/** Open by nature: lattice, sheds, glass tents. */
-const OPEN = new Set<string>(['main-station-train-shed', 'charles-bridge', 'industrial-palace']);
+/** Open by nature: lattice, sheds, glass tents; walls that hold a bank (their back is in the earth). */
+const OPEN = new Set<string>([
+  'main-station-train-shed',
+  'charles-bridge',
+  'industrial-palace',
+  'rasinovo-river-wall',
+  'divadelni-wall',
+]);
 const FRONTS = new Set(['facade', 'portico', 'crest', 'parapet', 'statue', 'hall']);
 
 // TRACE=1 names the code that drew the surface seen from behind.

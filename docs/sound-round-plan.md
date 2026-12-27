@@ -58,6 +58,7 @@ Seen in the code: one compressor for everything, no echo, no dulling with distan
 - [x] H. Missing sounds: doors, brakes, building site, city hum, inside of the tram. [-] metro stations, door warning tone, hail, ticking lights (reasons in the report).
 - [x] I. Check, listening page, `docs/SOUND_ROUND_REPORT.md`.
 - [x] Second round after the user's notes (`inbox/sounds-listen/`, table in the report): sirens, motors, doors, bells, works, market, bridge.
+- [x] Third round: aircraft without a beat, fan ahead and roar behind; Easter music softer. Everything else was judged good (2026-12-27).
 - [ ] After the go: rebase on the new `main`, all tests, push, green CI, live check, cost per look.
 
 Commit each part on the branch. Fix causes, look for exceptions, check that it worked; what fails goes on a to-do list in the report.

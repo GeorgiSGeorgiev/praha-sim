@@ -3,8 +3,8 @@
 Written 2026-12-27, on the branch `claude/sound-round-9328df`. Nothing is pushed: it waits until M9 round 1 is live.
 
 **The user has listened to the first round: 56 of 78 sounds and places were good.** What was not is redone below ("After the user's notes").
-**Nobody has judged the redone ones by ear yet**; Claude cannot hear, they were measured. Please open `inbox/sounds-listen/index.html` in the main project
-folder: only the redone sounds, before, now and your own file beside them.
+**Of the 29 redone ones the user found 27 good as they are.** The other two are the aircraft (redone once more, below) and the Easter music (now 3 dB softer).
+**Nobody has judged the third aircraft by ear yet**; it was measured. Please open `inbox/sounds-listen/index.html` in the main project folder.
 **And it has not run inside the full city yet:** fetching the city data into this working copy was refused, so the places were rendered with small
 made-up scenes through the game's real sound code. The first run in the real city comes after the merge, on the build server and the live site.
 
@@ -29,6 +29,12 @@ made-up scenes through the game's real sound code. The first run in the real cit
 - The fire engine's note named the Charles Bridge file, which has no siren; it was compared with `Prague Fire Department 6 vehicle turnout` instead.
 - **Metro doors are not in:** there is no view inside a station, and nothing sounds without its place.
 - The real announcements in the door video are not used in any way.
+
+## The aircraft (third round)
+- **Note:** "It sounds like a steam engine, not like a jet." True: its loudness swung two to three times a second, which is how a steam engine puffs. The recording has no such beat.
+- **Now two sounds that pass into each other:** ahead of the aircraft its fan sings (28 blades by 106 turns a second, measured), behind it the jets roar, dark and even. The
+  pitch falls by about 1.5 times as it flies by. A test now fails if the loudness beats.
+- `Airplane Sound Effect.mp3` itself is still only measured: the user asked to take it as the source, but no page with a free licence is known. With one, the recording can go in.
 
 ## What is new
 - **The mix.** Six groups with a level of their own, distance that dulls, a little echo between houses, wide beds that never repeat audibly, a limiter
@@ -115,7 +121,7 @@ Only the four rows marked * are a fair test. In the other rows the clip in the g
 - **The ambulance's patterns, the hours of the building sites (Monday to Friday, 7 to 18) and the daily noon at the Sacred Heart are estimates.**
 
 ## Not solved
-- [ ] The second round is judged by ear by nobody. This comes first.
+- [ ] The third aircraft is judged by ear by nobody.
 - [ ] Not run in the full city; the cost per look (limit: 1 ms) is not measured, because M9 was measuring speed on the same computer.
 - [ ] No sound in metro stations: there is no view inside one.
 - [ ] The warning tone is heard only where the timetable has a wait (often only at the ends of lines); at a stop without one the tram leaves at once.

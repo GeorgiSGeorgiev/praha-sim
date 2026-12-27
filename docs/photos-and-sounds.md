@@ -70,7 +70,7 @@ the Baba housing estate, Libeň Château, the National Technical Library, Straho
 ## Part 2: sounds
 
 **Since the sound round (2026-12-27) many sounds are recordings, about half of them from Prague; the rest is made by the computer. You judged the first
-round; what you marked is redone and waits for your ear.** The easiest way: open `inbox/sounds-listen/index.html`, compare "Before" and "Now", and save your notes. Which sound is which: `docs/SOUND_ROUND_REPORT.md`.
+round; what you marked is redone and found good; only the aircraft waits for your ear.** The easiest way: open `inbox/sounds-listen/index.html`, compare "Before" and "Now", and save your notes. Which sound is which: `docs/SOUND_ROUND_REPORT.md`.
 In the game, please listen with headphones and note: good, wrong, or missing.
 
 ### Check these first

@@ -1,6 +1,6 @@
 // The Follow button of a card, and the bar that says who is followed or why it ended (render/follow/follow.ts).
 import { signal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { AppHandle } from '../render/app';
 import type { FollowRef, FollowState } from '../render/follow/follow';
@@ -55,7 +55,8 @@ export function FollowButton({ app, target, who }: { app: AppHandle; target: Fol
 
 export function FollowBar({ app }: { app: AppHandle }) {
   const { ref, lost } = state.value;
-  useEffect(() => {
+  // (a layout effect: a plain one waits for the next picture, and Esc came before it on a slow device)
+  useLayoutEffect(() => {
     if (!ref) return;
     // Esc ends it before it closes anything
     const onKey = (e: KeyboardEvent): void => {

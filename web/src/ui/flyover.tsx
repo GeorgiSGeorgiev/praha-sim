@@ -1,7 +1,7 @@
 // The flyovers' panel, and what is seen while one runs: nothing but the city, for a moment how to end it, and in "Now"
 // the name of the place. Any key, press or turn of the wheel ends it (render/follow/flyover.ts).
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { t, type I18nKey } from '../i18n';
 import type { AppHandle } from '../render/app';
 import { FLYOVERS, type FlyoverMode, type FlyoverState } from '../render/follow/flyover';
@@ -57,13 +57,14 @@ export function FlyoverWords({ app }: { app: AppHandle }) {
       }),
     [app],
   );
-  useEffect(() => {
+  // (a layout effect: a plain one is cleared at the next picture only, and took the keys typed until then)
+  useLayoutEffect(() => {
     if (!mode) return;
     setHint(true);
     const timer = window.setTimeout(() => setHint(false), HINT_MS);
     const from = performance.now();
     const end = (e: Event): void => {
-      if (performance.now() - from < DEAF_MS) return;
+      if (performance.now() - from < DEAF_MS || !app.flyover.state.mode) return;
       if (e instanceof KeyboardEvent && /^(Shift|Control|Alt|Meta|AltGraph)$/.test(e.key)) return;
       // (it ends the flight and does nothing else)
       e.preventDefault();

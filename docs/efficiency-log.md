@@ -909,3 +909,17 @@ Track whether that actually happens.
 - Helped: `simbench.ts` on old sources from `git archive`, side by side: it names the commit that costs time, and equal counters prove that a speed-up changes nothing.
 - Hurt / missing: `npm run lint` does not check types; `npx tsc --noEmit` has to be run as well.
 - Setup change proposed, not applied: `perf-check` should include one wide view at 1× for the simulation step.
+
+### 2026-12-27 — M9 round 1 — traffic without lock-ups, cards for all, stops, flyovers, gatherings, film sets
+- Outcome: done, misses listed in `docs/M9_ROUND1_REPORT.md` and `docs/m9-todo.md`
+- Main session tokens / cost: n/a (many context compactions)
+- Subagents: n/a (counted only before the compactions)
+- Files read (approx.): n/a; large reads avoided via: `pp.py` commands, `docs/schemas.md`, picture sheets of the tools
+- Rework:
+  - The film sets were built three times. The first ones were placed by text and looked at from above only; the user looked from the street.
+  - People hung 25 cm over squares for weeks: the lift of the roads was added to everything, and no check asked what is drawn under a foot.
+  - Running prettier over `docs/*.md` rewrote 38 documents; they were restored. Name the files.
+  - More detailed people cost up to 20 % of the frame time in crowded views; seen only in the comparison at the very end.
+- Helped: a check for each complaint of the user that looks for the same mistake everywhere (contacts of a set, words on signs, ways through walls, feet on the ground).
+- Hurt / missing: no rule to look at a new set from the street and from its film camera before showing it.
+- Setup change proposed, not applied: `perf-check` should compare with the last live build after every change of a model that is drawn by the hundred.

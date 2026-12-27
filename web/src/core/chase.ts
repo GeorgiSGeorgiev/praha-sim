@@ -54,8 +54,12 @@ const ON_FOOT = 3;
 /** Over a house it has to cross, it flies this high (m), rises (m/s, m/s²) and sinks (m/s) like this. */
 const OVER_ROOF_M = 6;
 const LIFT = { v: 8, a: 6, down: 2.5 } as const;
-/** It comes to its place in about this long (s). */
+/** It comes to its place in about this long (s), longer from far away (s per m), but never longer than that. */
 const COME_S = 2.6;
+const COME_PER_M = 1 / 130;
+const COME_MOST_S = 5;
+/** Farther off than so many times its place, what stands on the line of sight does not matter yet. */
+const FAR = 2.5;
 
 const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -148,6 +152,9 @@ export class Chase {
   /** Where the point looked at comes from, and how far it has come (0–1). */
   private readonly from: [number, number, number];
   private come = 0;
+  private readonly comeS: number;
+  /** How much farther off than its place it began (m). */
+  private readonly fromDist: number;
   private goal: number;
   private swings = false;
   /** Metres and radians it is over its plan, for what the plan missed. */
@@ -186,6 +193,8 @@ export class Chase {
     this.heading = this.goal = Math.atan2(dz, dx);
     this.pitch = clamp(Math.asin(clamp(-dy / this.dist, -1, 1)), 0.02, STEEPEST);
     this.wide = 1;
+    this.fromDist = this.dist - this.away;
+    this.comeS = Math.min(COME_MOST_S, COME_S + Math.hypot(...this.from) * COME_PER_M);
     if (calm) {
       this.come = 1;
       this.pitch = 1.2;
@@ -253,13 +262,16 @@ export class Chase {
     const speed = Math.hypot(v[0], v[2]);
     this.pace = Math.max(speed, this.pace * Math.exp(-dt / 90));
     if (!this.calm) this.turn(dt, f, speed, roof);
-    this.come = Math.min(1, this.come + dt / COME_S);
+    this.come = Math.min(1, this.come + dt / this.comeS);
     const near = 1 - this.come * this.come * this.come * (this.come * (6 * this.come - 15) + 10);
-    this.dist += (this.away - this.dist) * Math.min(1, dt * 1.9);
+    // (both come in together: a low camera would have to climb over every roof on the way)
+    if (this.there) this.dist += (this.away - this.dist) * Math.min(1, dt * 1.9);
+    else this.dist = this.away + this.fromDist * near;
     const { at, pos, from } = this;
     for (let i = 0; i < 3; i++) at[i] = q[i]! + from[i]! * near;
     // whatever the plan missed: it glides over that too, and never goes through
-    const miss = this.calm ? 0 : pitchNeeded(roof, at[0], at[1], at[2], this.heading, this.dist, this.pitch) - this.pitch; // prettier-ignore
+    // (from far off nobody is made out yet, and hundreds of roofs lie on the line: it only has to stay over those below)
+    const miss = this.calm || this.dist > this.away * FAR ? 0 : pitchNeeded(roof, at[0], at[1], at[2], this.heading, this.dist, this.pitch) - this.pitch; // prettier-ignore
     this.extra += (miss - this.extra) * Math.min(1, dt * (miss > this.extra ? 5 : 0.8));
     const pitch = Math.min(STEEPEST, this.pitch + this.extra);
     const flat = this.dist * Math.cos(pitch);
@@ -412,7 +424,9 @@ export class Chase {
   /** An animal between houses: from the side with the best view, and it stays there. */
   private elsewhere(roof: RoofAt): void {
     if (this.need < 1 || Math.abs(this.turning) > 0.01) return;
-    let best = this.need - 0.3;
+    // (under the eaves of a narrow lane every better side is worth it)
+    const [x, y, z] = this.q;
+    let best = this.need - (roof(x, z) > y + OVER_M ? 0.04 : 0.3);
     for (let k = 0; k < 8; k++) {
       const h = this.heading + (k * Math.PI) / 4;
       const n = pitchNeeded(roof, this.q[0], this.q[1], this.q[2], h, this.away, this.style.pitch);

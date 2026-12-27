@@ -124,6 +124,19 @@ describe('LOD window', () => {
     expect(w.zone(0, 0)).toBe(ZONE_VISIBLE);
     expect(w.zone(180, 0)).toBe(ZONE_BUFFER); // grown by at least 150 m
     expect(w.zone(400, 0)).toBe(ZONE_OUTSIDE);
+    // whom the camera follows is kept, wherever it is still looking
+    const view = {
+      poly: [-100, -100, 100, -100, 100, 100, -100, 100],
+      camX: 0,
+      camZ: 0,
+      camY: 200,
+      draw: 500,
+    };
+    expect(w.farOutside(900, 0)).toBe(true);
+    w.set({ ...view, keep: [900, 10] });
+    expect([w.farOutside(900, 0), w.hidden(900, 0), w.zone(900, 0)]).toEqual([false, false, ZONE_BUFFER]);
+    w.set(view);
+    expect(w.farOutside(900, 0)).toBe(true);
     // reversed winding works the same
     w.set({ poly: [-100, 100, 100, 100, 100, -100, -100, -100], camX: 0, camZ: 0, camY: 200, draw: 500 });
     expect(w.zone(0, 0)).toBe(ZONE_VISIBLE);

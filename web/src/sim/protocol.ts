@@ -223,6 +223,8 @@ export interface SimView {
   camZ: number;
   camY: number;
   draw: number;
+  /** Where the one is whom the camera follows: they stay, also while it is still on its way to them. */
+  keep?: readonly [number, number] | null;
 }
 
 /** Where the construction projects lie, for the happiness of the houses around (sim/mood/). */

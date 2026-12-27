@@ -25,6 +25,8 @@ const MAX_CORNERS = 8;
 export const GUARD_M = 20;
 /** Agents are dropped only this far beyond the buffer, so ones on its edge do not flicker in and out. */
 const HYSTERESIS_M = 50;
+/** So much round whom the camera follows (m) counts as seen: they are not taken away on its way to them. */
+const KEEP_M = 60;
 /** The camera stands when the window has not changed for so many ticks. */
 const CALM_TICKS = 10;
 
@@ -89,7 +91,7 @@ export class LodWindow {
 
   /** Bumped whenever the window changes (a camera standing still sends the same window at 10 Hz). */
   rev = 0;
-  private readonly sig = new Float64Array(4 * MAX_CORNERS + 6);
+  private readonly sig = new Float64Array(4 * MAX_CORNERS + 8);
 
   /** Signature slot k takes x; true if it differed. */
   private put(k: number, x: number): boolean {
@@ -111,7 +113,19 @@ export class LodWindow {
     diff = this.put(2 * m + 2, v.aheadX ?? v.camX) || diff;
     diff = this.put(2 * m + 3, v.aheadZ ?? v.camZ) || diff;
     diff = this.put(2 * m + 4, v.draw) || diff;
+    diff = this.put(2 * m + 6, v.keep?.[0] ?? NaN) || diff;
+    diff = this.put(2 * m + 7, v.keep?.[1] ?? NaN) || diff;
     return this.put(2 * m + 5, v.camY) || diff;
+  }
+
+  private keepX = NaN;
+  private keepZ = NaN;
+
+  /** Beside the one whom the camera follows (never, while it follows nobody). */
+  private kept(x: number, z: number, reach = KEEP_M): boolean {
+    const dx = x - this.keepX;
+    const dz = z - this.keepZ;
+    return dx * dx + dz * dz < reach * reach;
   }
 
   /** Ticks since the window last changed (core.ts counts them). */
@@ -132,6 +146,8 @@ export class LodWindow {
     if (this.changed(v)) this.rev++;
     if (!this.view.set(v.poly)) return;
     if (!v.ahead || !this.ahead.set(v.ahead)) this.ahead.set(v.poly);
+    this.keepX = v.keep?.[0] ?? NaN;
+    this.keepZ = v.keep?.[1] ?? NaN;
     this.camX = v.camX;
     this.camZ = v.camZ;
     this.camY = v.camY;
@@ -181,6 +197,11 @@ export class LodWindow {
 
   /** ZONE_VISIBLE, ZONE_BUFFER or ZONE_OUTSIDE for a ground point. */
   zone(x: number, z: number): number {
+    const zone = this.zoneOf(x, z);
+    return zone === ZONE_OUTSIDE && this.ready && this.kept(x, z) ? ZONE_BUFFER : zone;
+  }
+
+  private zoneOf(x: number, z: number): number {
     if (!this.ready) return ZONE_OUTSIDE;
     const dx = x - this.camX;
     const dz = z - this.camZ;
@@ -203,6 +224,7 @@ export class LodWindow {
 
   /** Within the guard band round the view, or round the view predicted a moment ahead. */
   private near(x: number, z: number): boolean {
+    if (this.kept(x, z)) return true;
     let dx = x - this.camX;
     let dz = z - this.camZ;
     if (dx * dx + dz * dz <= this.reach2 && this.view.contains(x, z, GUARD_M)) return true;
@@ -251,6 +273,7 @@ export class LodWindow {
     const dx = x - this.camX;
     const dz = z - this.camZ;
     const r = this.farR + reach;
+    if (this.kept(x, z, KEEP_M + reach)) return false;
     return dx * dx + dz * dz > r * r;
   }
 
@@ -266,6 +289,7 @@ export class LodWindow {
   /** Well outside the buffer (by HYSTERESIS_M): where agents that entered the buffer are dropped. */
   farOutside(x: number, z: number): boolean {
     if (!this.ready) return true;
+    if (this.kept(x, z)) return false;
     const dx = x - this.camX;
     const dz = z - this.camZ;
     if (dx * dx + dz * dz > this.far2) return true;

@@ -436,7 +436,8 @@ Built after parts 1 to 7, in this order (following needs the profiles of part 3;
 - Automatic check: follow many different ones for minutes; camera never inside a body or the ground, turning speed and acceleration under a limit.
 
 **Done.** Follow in every profile; Esc, a second press or moving the camera ends it. The camera plans over a map of roof heights, so it rises before a building comes. Tool `follow.mjs` measures it in the
-real city, `chase.test.ts` checks turning speed, hops and clearance. Animals have invented profiles, marked as such. FOLLOW_NUMBERS
+real city, `chase.test.ts` checks turning speed, hops and clearance. Animals have invented profiles, marked as such. Measured on 8 of them:
+it is with them after 3–6 s (once 9), then hops at most 4 cm between frames, turns at most 29°/s and never enters anything; seven were always in sight, one walked in an arcade under a house.
 
 ## - [x] Part 9: flyovers (user)
 
@@ -448,7 +449,8 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
 - Interface hides, any key or click ends it, the user's own time, season and weather come back afterwards. Reduced motion: slow still views that fade into each other.
 - Tiles ahead are loaded early: nothing pops in. Automatic check: distance to buildings and ground along every path, speed and turning, frame time during the flight.
 
-**Done.** Three flyovers (now, one long flight, through the year) over planned paths with wide curves. FLY_NUMBERS
+**Done.** Three flyovers (now, one long flight, through the year) over planned paths with wide curves. Measured (`flyover.mjs`, 9 flights): never lower than 33 m over anything, turns at most 11.5°/s (its limit), no jumps, 21–36 ms a frame on the UHD 630 (single
+hitches of 0.1–0.9 s while many tiles load).
 
 ## - [x] Part 10: more kinds of cars, and rare special ones (user)
 
@@ -462,7 +464,7 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
       picture with old and new ones side by side.
 
 **Done.** Five everyday bodies (hatchback 31 %, SUV 27 %, small 24 %, estate 11 %, saloon 7 %; estimate) and six rare ones (one car in 260; classics and the open two-seater from April to October on dry roads).
-The soft top opens and closes over 4 s by month, hour, rain and temperature. PERF_NUMBERS
+The soft top opens and closes over 4 s by month, hour, rain and temperature. Measured with everything of the round together (25 views, UHD 630, Medium, 1080p): 33.3 ms a frame before, 35.6 now; simulation step 4.5 → 3.7 ms in these views.
 
 ## - [x] Part 11: more tram types (user; pictures in `inbox/trams/`, local)
 

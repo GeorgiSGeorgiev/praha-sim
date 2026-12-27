@@ -41,7 +41,16 @@ await page.evaluate(() => {
       const h = app.roofs.at(c.x + (p.at[0] - c.x) * u, c.z + (p.at[2] - c.z) * u);
       hidden = h > y + 0.3 && h > f.y + 0.6;
     }
-    const row = { t, x: c.x, y: c.y, z: c.z, h: p.heading, clear: c.y - app.roofs.at(c.x, c.z), hidden };
+    const row = {
+      t,
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      h: p.heading,
+      clear: c.y - app.roofs.at(c.x, c.z),
+      hidden,
+      there: p.there,
+    };
     if (was) {
       const dt = Math.max(1e-3, went);
       row.dt = t - was.t;
@@ -114,7 +123,10 @@ for (const kind of ['person', 'car', 'tram', 'bird', 'dog', 'bus']) {
       window.__follow.rows = null;
       const lost = app.follow.state.lost;
       app.follow.stop();
-      const rows = all.filter((q) => q.t > all[0].t + 3);
+      // (its way there over the roofs apart from the following itself)
+      const come = all.filter((q) => !q.there);
+      const from = all.find((q) => q.there)?.t ?? Infinity;
+      const rows = all.filter((q) => q.t > from + 1);
       const top = (f) => rows.reduce((m, q) => Math.max(m, f(q) ?? 0), 0);
       const sorted = rows.map((q) => q.dt ?? 0).sort((a, b) => a - b);
       return {
@@ -124,6 +136,8 @@ for (const kind of ['person', 'car', 'tram', 'bird', 'dog', 'bus']) {
         hop: +top((q) => q.hop).toFixed(2),
         hidden: +((100 * rows.filter((q) => q.hidden).length) / Math.max(1, rows.length)).toFixed(0),
         ms: +(1000 * (sorted[sorted.length >> 1] ?? 0)).toFixed(0),
+        comes: come.length ? +(come.at(-1).t - come[0].t).toFixed(1) : 0,
+        comeHop: +come.reduce((m, q) => Math.max(m, q.hop ?? 0), 0).toFixed(2),
         lost,
       };
     });

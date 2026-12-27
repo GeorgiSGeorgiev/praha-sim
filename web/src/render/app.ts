@@ -507,6 +507,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt, liftAt);
     follow.update(now, dt);
+    agents.keep = follow.on ? [follow.at.x, follow.at.z] : null;
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     // what people and crews do goes as fast as the agents (user 2026-12-22: a rally gathers faster at 4×)

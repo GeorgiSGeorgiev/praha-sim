@@ -26,6 +26,7 @@ search field of the game.
 | People at the markets had no card | They were drawn as a crowd without persons | Name, age, home and what they do; two thirds from abroad in the Old Town (estimate) |
 | The river was dark red on winter nights | It gave up its own colour for the mirrored sky, at night more than it had | Dark blue; a test in the browser looks |
 | People, cars and things beside the roads hung 25 cm in the air | Roads are drawn 25 cm over the terrain, and everything was lifted by as much, on squares and lawns too | Everybody asks what is drawn where they stand; 0–3 cm |
+| The followed one was lost when far away, or the camera crept over the roofs | On its way the camera did not see them yet, and who is not seen is taken away | Who is followed stays, and the camera comes in from above |
 | Words did not fit their signs | Each sign guessed the size of its letters | One place writes them all, measures them first, and a test reads every sign |
 | Film fights looked like people waving | Every player moved alone, with no link to the other | One plan for both: who strikes, where it lands, how the other gives way |
 | Shots at nothing, guns pointing past people | Pose and target were not connected | Eyes and barrel go to the target; flash, then a visible hit |
@@ -59,7 +60,22 @@ Why the tests had not seen it: they had no people beside vehicles, no trams agai
 | A film set close up | its card, **About the film**, then **Look through the film camera** |
 | Yearly events | **What's on**, then **Visit** |
 
-_(Still to fill in: frame times old and new build, follow camera, flyovers, cost of a large protest and of Pride.)_
+## How fast it draws
+
+UHD 630 (the weak graphics chip of the dev PC), Medium, 1080p, mean of 25 views, build before the round against now:
+
+| | Before | Now |
+|---|---|---|
+| Time per frame | 33.3 ms | 35.6 ms (7 % more) |
+| Largest differences | | Old Town Square close 41.6 → 44.9, Národní 44.4 → 48.2, Pařížská 42.1 → 45.3 |
+| Triangles | 2.2 million | 2.3 million |
+| Simulation step in these views | 4.5 ms | 3.7 ms |
+
+- People have twice the detail now. That alone cost up to 20 % in crowded views, so people farther than some 50 m are drawn with half the faces; one dissolves into the other.
+- A protest of 1,500 people on Wenceslas Square: 40 ms a frame before it, 67 when all are there. Pride with 1,650 people is the same.
+- Flyovers: never lower than 33 m over anything, turns at most 11.5°/s, no jumps, 21–36 ms a frame, single hitches up to 0.9 s while tiles load.
+- Follow camera, 8 people, cars and animals: with them after 3–6 s (once 9), then no hop over 4 cm between frames, turns at most 29°/s. Seven always in sight, one walked in an arcade under a house.
+- Explosions, waves and shoot-outs of the film sets: 43–44 ms a frame before, during and after the bang.
 
 ## Not solved
 

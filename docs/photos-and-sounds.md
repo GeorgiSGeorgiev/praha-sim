@@ -69,8 +69,8 @@ the Baba housing estate, Libeň Château, the National Technical Library, Straho
 
 ## Part 2: sounds
 
-**Since the sound round (2026-12-27) many sounds are recordings, about half of them from Prague; the rest is made by the computer. Nobody has judged them by
-ear.** The easiest way: open `inbox/sounds-listen/index.html`, compare "Before" and "Now", and save your notes. Which sound is which: `docs/SOUND_ROUND_REPORT.md`.
+**Since the sound round (2026-12-27) many sounds are recordings, about half of them from Prague; the rest is made by the computer. You judged the first
+round; what you marked is redone and waits for your ear.** The easiest way: open `inbox/sounds-listen/index.html`, compare "Before" and "Now", and save your notes. Which sound is which: `docs/SOUND_ROUND_REPORT.md`.
 In the game, please listen with headphones and note: good, wrong, or missing.
 
 ### Check these first
@@ -85,12 +85,12 @@ In the game, please listen with headphones and note: good, wrong, or missing.
 | Vyšehrad and Loreto carillons | full hour, by day | a melody of our own, not the real tunes; the Loreto strikes the hours with its real bells |
 | Rain, wind, thunder, river, weir | weather control; weir at -733, 314 | now recordings |
 | Birds: gulls, ducks, pigeons, rooks, swifts | embankment, parks | now recordings, except pigeons cooing; new song birds in spring |
-| Steamer: paddle and horn | river in summer | guessed |
+| Steamer: paddle and horn | river in summer | rebuilt after measuring your recording |
 | Buskers and festival stage | Charles Bridge; festivals | simple tunes |
 | Cars, lorries, engine noise | main roads | three kinds of cars, wet roads; still made by the computer |
 
 ### Missing, worth adding
-Ticking of pedestrian lights for blind people, tram and metro doors, metro in its stations, quiet talk in cafés and markets (the old crowd sound was removed because you disliked it).
+Ticking of pedestrian lights for blind people, metro doors and the metro in its stations, quiet talk in cafés and markets (the old crowd sound was removed because you disliked it).
 
 ### How to get a sound into the game
 1. **Record it yourself** with a phone: 10 to 30 seconds, close to the source, little wind, nobody talking near you. This is the best way, and it is free.
@@ -101,7 +101,7 @@ Ticking of pedestrian lights for blind people, tram and metro doors, metro in it
 5. Tell the session "new sounds are in the inbox". It cuts the file, makes loops seamless, sets the loudness, adds the author to
    `ATTRIBUTION.md` and replaces the computer-made sound.
 
-The game plays recordings since M9 (round 1, part 7): a file is loaded only when its sound is needed, all of them together stay under 3 MB, and the computer-made
-sound plays if a file is missing. The inbox was empty on 2026-12-26, so every sound is still made by the computer.
+A file is loaded only when its sound is needed, all of them together stay under 6 MB, and the computer-made sound plays if a file is missing. A sound from YouTube, or
+one without a page that shows a free licence, can only serve as a model to measure: the game then gets a computed sound made after it.
 
 > Your notes on sounds:

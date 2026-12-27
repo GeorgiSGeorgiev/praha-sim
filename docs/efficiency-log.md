@@ -933,5 +933,6 @@ Track whether that actually happens.
   - The city data was refused in the worktree, so nothing could be tried in the full city before the merge.
   - The first levels were too quiet at the weir and at the bells; the rendered places showed it.
 - Helped: rendering the real soundscape offline (`sounds.mjs`), before and after, in about a minute; a live run in Edge found two faults in the subtitles.
+  - The user's ear found what the first measurements missed (sirens too sharp, beeps, a whine like an alarm): overtones and rhythm had been measured roughly. Following the tone through the recording and averaging what sits at its multiples showed it at once.
 - Hurt / missing: nobody can hear in a session; a page to listen to is the only check of taste.
 - Setup change proposed: none

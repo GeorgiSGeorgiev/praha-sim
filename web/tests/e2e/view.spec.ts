@@ -69,7 +69,8 @@ test.describe('view', () => {
     const before = await month();
     await page.evaluate(() => (window as unknown as { __praha: PrahaApp }).__praha.app.flyover.start('year'));
     await expect(page.locator('html')).toHaveAttribute('data-flying', '', { timeout: 60_000 });
-    await expect(page.getByRole('button', { name: /^Disasters/ })).toBeHidden({ timeout: 30_000 });
+    // (it fades out, and a CI machine draws a picture every six seconds)
+    await expect(page.getByRole('button', { name: /^Disasters/ })).toBeHidden({ timeout: 90_000 });
     await page.waitForTimeout(3000);
     await page.keyboard.press('x');
     await expect(page.locator('html')).not.toHaveAttribute('data-flying', '', { timeout: 60_000 });

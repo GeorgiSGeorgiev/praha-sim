@@ -196,10 +196,10 @@ export const BIRD_CALLS = Object.fromEntries(
   ),
 ) as Record<BirdCall, (r: Rng) => Float32Array>;
 
-/** One of the calls of a kind; `u` 0–1. */
-export const oneOf = (b: BirdName, u: number): BirdCall => {
-  const k = Math.min(VARIANTS - 1, Math.floor(u * VARIANTS));
-  return (k ? `${b}${k + 1}` : b) as BirdCall;
-};
+/** One of the four takes of a sound: `gull`, `gull2` … ; `u` 0–1. */
+export function oneOf<T extends string>(name: T, u: number): T | `${T}${Nth}` {
+  const k = Math.min(VARIANTS - 1, Math.floor(u * VARIANTS)) + 1;
+  return k === 1 ? name : (`${name}${k}` as `${T}${Nth}`);
+}
 /** The kind a call belongs to (other sounds: themselves). */
-export const kindOf = <T extends string>(name: T): string => name.replace(/\d$/, '');
+export const kindOf = <T extends string>(name: T): string => name.replace(/\d+$/, '');

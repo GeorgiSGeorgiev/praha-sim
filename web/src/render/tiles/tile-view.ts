@@ -360,6 +360,15 @@ export class TileView {
     this.ground.needsUpdate = true;
   }
 
+  /** Lawn, wood or field at scene (x, z), as it is drawn. */
+  greenAt(x: number, z: number): boolean {
+    const size = this.ground.image.width;
+    const i = Math.floor(((x - this.tx * TILE) / TILE) * size);
+    const j = Math.floor(((z - this.tz * TILE) / TILE) * size);
+    const c = i >= 0 && j >= 0 && i < size && j < size ? CODE[this.classes[j * size + i]!]! : -1;
+    return c === GROUND_CODE.green || c === GROUND_CODE.canopy;
+  }
+
   indexOf(id: number): number {
     const ids = this.info.id;
     let lo = 0;

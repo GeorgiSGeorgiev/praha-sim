@@ -17,6 +17,8 @@ interface Rule {
   /** Which of the bells ring (all if absent), and for how long (s, real time). */
   bells?: readonly number[];
   s: number;
+  /** A recording of just this ringing (audio/recordings.json). */
+  clip?: 'adalbertnoon' | 'adalbertring' | 'sacredheartring';
 }
 export interface Ringer {
   id: string;
@@ -34,6 +36,7 @@ export interface Ringer {
 }
 
 const SUNDAY = [7] as const;
+const WEEKDAYS = [1, 2, 3, 4, 5] as const;
 const NOON = (s = 14): Rule => ({ at: 12, s });
 const EVENING: Rule = { at: 18, s: 12 };
 
@@ -97,6 +100,9 @@ export const RINGERS: readonly Ringer[] = [
   ringer('st-james', 'bell', 'Bell of St James', 'Zvon u sv. Jakuba', 50.08834, 14.42511, 35, 600, [370], [NOON(), EVENING, { at: 23.75, date: '12-24', s: 20 }]), // prettier-ignore
   ringer('our-lady-victorious', 'bell', 'Bell of Our Lady Victorious', 'Zvon u Panny Marie Vítězné', 50.08569, 14.40348, 25, 500, [440], [NOON(), EVENING, { at: 23.75, date: '12-24', s: 20 }]), // prettier-ignore
   ringer('cyril-methodius-karlin', 'bell', 'Bells of Sts Cyril and Methodius, Karlín', 'Zvony kostela sv. Cyrila a Metoděje', 50.09131, 14.44806, 45, 700, [311, 370], [NOON(), EVENING]), // prettier-ignore
+  // two of its bells are named with their notes, fis1 and gis1; heard here as they were recorded
+  ringer('st-adalbert', 'bell', 'Bells of St Adalbert', 'Zvony kostela sv. Vojtěcha', 50.07857, 14.4152, 34, 700, [370, 415], [{ at: 9.5, days: SUNDAY, clip: 'adalbertring', s: 34 }, { at: 12, days: SUNDAY, clip: 'adalbertnoon', s: 59 }, { at: 18.5, days: WEEKDAYS, clip: 'adalbertring', s: 34 }]), // prettier-ignore
+  ringer('sacred-heart', 'bell', 'Bells of the Church of the Most Sacred Heart', 'Zvony kostela Nejsvětějšího Srdce Páně', 50.07802, 14.45072, 38, 700, [294, 349], [{ at: 12, clip: 'sacredheartring', s: 34 }]), // prettier-ignore
   ringer('vysehrad', 'carillon', 'Vyšehrad carillon', 'Vyšehradská zvonkohra', 50.06442, 14.41787, 40, 800, [659, 740, 880, 1109, 1319], [{ hourly: [11, 21], s: 16 }]), // prettier-ignore
   ringer('loreta', 'carillon', 'Loreto carillon', 'Loretánská zvonkohra', 50.0892509, 14.3915129, 25, 500, [784, 880, 988, 1175, 1319, 1568], [{ hourly: [10, 17], s: 16 }]), // prettier-ignore
   ringer('orloj', 'orloj', 'Astronomical Clock', 'Staroměstský orloj', 50.087046, 14.420668, 30, 450, [349], [{ hourly: [9, 23], s: 45 }]), // prettier-ignore
@@ -115,6 +121,7 @@ export interface Ring {
   who: Ringer;
   bells: readonly number[];
   s: number;
+  clip?: Rule['clip'];
   /** The hour struck (carillon, clock). */
   hour: number;
 }
@@ -132,6 +139,12 @@ export function ringsBetween(from: number, to: number, out: Ring[]): void {
       const at = r.hourly ? Math.floor(b.hours) : r.at!;
       if (r.hourly && (at < r.hourly[0] || at > r.hourly[1])) continue;
       if (!(at > h0 && at <= b.hours) || !holds(r, day, b.month, b.day)) continue;
-      out.push({ who, bells: r.bells ?? who.hz.map((_, i) => i), s: r.s, hour: Math.floor(at) });
+      out.push({
+        who,
+        bells: r.bells ?? who.hz.map((_, i) => i),
+        s: r.s,
+        clip: r.clip,
+        hour: Math.floor(at),
+      });
     }
 }

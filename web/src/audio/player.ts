@@ -1,87 +1,118 @@
-// The Web Audio side: loops that follow their emitters, and single sounds at a place. Starts only after the
-// user has clicked or pressed a key (browsers insist, and nobody wants a page that makes noise by itself).
-import type { Emitter } from './emitters';
-import { fetchRecording, RECORDINGS } from './recordings';
-import { SR } from './synth';
+// The Web Audio side: loops that follow their emitters, and single sounds at a place, through the desk of graph.ts.
+// Starts only after the user has clicked or pressed a key (browsers insist, and nobody wants a page that makes noise
+// by itself). Tests and the listening page give it an offline context.
+import { Buffers, type Clip, type Maker } from './buffers';
+import { Graph } from './graph';
+import { dull, GROUPS, groupOf, type Group } from './mix';
+import type { Emitter } from './scene';
 
 const FADE_S = 0.35;
+/** A siren that changes its tune does so at once. */
+const QUICK_S = 0.05;
+/** Most single sounds at once: bells and events may take the last places. */
+export const MAX_ONCE = 36;
+const MAX_SMALL = 20;
+/** A bed all round is played twice, the second half a round later and this much slower: the pair never repeats. */
+const TWIN = 0.943;
 
 interface Voice {
-  src: AudioBufferSourceNode;
+  srcs: AudioBufferSourceNode[];
   gain: GainNode;
   /** None for what is all round (rain, wind): a place that trails a moving camera made it fade. */
   pan: PannerNode | null;
+  air: BiquadFilterNode | null;
+  quick: boolean;
+}
+
+/** The worker that makes the sounds without a recording. */
+function workerMaker(): { make: Maker; end: () => void } {
+  const w = new Worker(new URL('./synth-worker.ts', import.meta.url), { type: 'module' });
+  const wait = new Map<string, (a: Float32Array<ArrayBuffer>) => void>();
+  w.onmessage = (ev: MessageEvent<{ name: string; a: Float32Array<ArrayBuffer> }>) => {
+    wait.get(ev.data.name)?.(ev.data.a);
+    wait.delete(ev.data.name);
+  };
+  return {
+    make: (name, hz) =>
+      new Promise((ok) => {
+        wait.set(name, ok);
+        w.postMessage({ name, hz });
+      }),
+    end: () => w.terminate(),
+  };
 }
 
 export class Player {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private worker: Worker | null = null;
-  private readonly buffers = new Map<string, AudioBuffer | 'asked'>();
+  private ctx: BaseAudioContext | null = null;
+  private graph: Graph | null = null;
+  private buffers: Buffers | null = null;
+  private end: (() => void) | null = null;
   private readonly voices = new Map<string, Voice>();
+  private readonly at = { x: 0, y: 0, z: 0 };
   private level = 0.6;
+  private snow = 0;
   private once = 0;
 
+  constructor(private readonly given?: { ctx: BaseAudioContext; make: Maker }) {
+    if (given) this.open(given.ctx, given.make);
+  }
+
   get running(): boolean {
-    return this.ctx?.state === 'running';
+    return this.ctx !== null && (this.ctx.state === 'running' || !!this.given);
   }
   get voiceCount(): number {
     return this.voices.size + this.once;
+  }
+  get stats(): { voices: number; once: number; recordings: number; mb: number } {
+    return {
+      voices: this.voices.size,
+      once: this.once,
+      ...(this.buffers?.stats ?? { recordings: 0, mb: 0 }),
+    };
+  }
+
+  private open(ctx: BaseAudioContext, make: Maker): void {
+    this.ctx = ctx;
+    this.graph = new Graph(ctx);
+    this.graph.master.gain.value = this.level;
+    this.buffers = new Buffers(ctx, make);
   }
 
   /** Call from a click or a key press. */
   start(): void {
     if (this.ctx) {
-      void this.ctx.resume();
+      void (this.ctx as AudioContext).resume?.();
       return;
     }
+    let ctx: AudioContext;
     try {
-      this.ctx = new AudioContext();
+      ctx = new AudioContext();
     } catch {
       return; // no sound device
     }
-    const squash = this.ctx.createDynamicsCompressor();
-    squash.threshold.value = -16;
-    squash.ratio.value = 5;
-    squash.connect(this.ctx.destination);
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.level;
-    this.master.connect(squash);
-    this.worker = new Worker(new URL('./synth-worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (ev: MessageEvent<{ name: string; a: Float32Array<ArrayBuffer> }>) => {
-      const b = this.ctx!.createBuffer(1, ev.data.a.length, SR);
-      b.copyToChannel(ev.data.a, 0);
-      this.buffers.set(ev.data.name, b);
-    };
-    void this.ctx.resume();
+    const w = workerMaker();
+    this.end = w.end;
+    this.open(ctx, w.make);
+    void ctx.resume();
   }
 
   /** 0–1; 0 also when muted, paused or hidden. */
   setLevel(v: number): void {
     if (v === this.level) return;
     this.level = v;
-    if (this.ctx && this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
+    if (this.ctx) this.graph!.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
   }
 
-  private buffer(name: string, hz?: number): AudioBuffer | null {
-    const b = this.buffers.get(name);
-    if (b && b !== 'asked') return b;
-    if (!b && this.worker) {
-      this.buffers.set(name, 'asked');
-      if (hz === undefined && name in RECORDINGS) void this.recorded(name);
-      else this.worker.postMessage({ name, hz });
-    }
-    return null;
-  }
-
-  /** The recording of this sound, else the computer-made one. */
-  private async recorded(name: string): Promise<void> {
-    const b = await fetchRecording(this.ctx!, name);
-    if (b) this.buffers.set(name, b);
-    else this.worker?.postMessage({ name });
+  /** The levels of the groups, the street's echo, and the snow that dulls (0–1). */
+  mix(levels: Readonly<Record<Group, number>>, echo: number, snow: number): void {
+    this.snow = snow;
+    if (!this.graph) return;
+    for (const g of GROUPS) this.graph.set(g, levels[g]);
+    this.graph.setEcho(echo);
   }
 
   listen(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {
+    [this.at.x, this.at.y, this.at.z] = [x, y, z];
     const c = this.ctx;
     if (!c) return;
     const L = c.listener;
@@ -100,8 +131,22 @@ export class Player {
     }
   }
 
-  private panner(x: number, y: number, z: number, near: number): PannerNode {
-    const p = this.ctx!.createPanner();
+  private cut(x: number, y: number, z: number): number {
+    const a = this.at;
+    return Math.min(this.ctx!.sampleRate * 0.45, dull(Math.hypot(x - a.x, y - a.y, z - a.z), this.snow));
+  }
+
+  /** gain → air → place → the group's bus. */
+  private chain(
+    x: number,
+    y: number,
+    z: number,
+    near: number,
+    group: Group,
+  ): Pick<Voice, 'gain' | 'pan' | 'air'> {
+    // prettier-ignore
+    const c = this.ctx!;
+    const p = c.createPanner();
     p.panningModel = 'equalpower';
     p.distanceModel = 'inverse';
     p.refDistance = near;
@@ -109,8 +154,57 @@ export class Player {
     p.positionX.value = x;
     p.positionY.value = y;
     p.positionZ.value = z;
-    p.connect(this.master!);
-    return p;
+    const air = c.createBiquadFilter();
+    air.type = 'lowpass';
+    air.Q.value = -3; // (dB: no bump at the edge)
+    air.frequency.value = this.cut(x, y, z);
+    const gain = c.createGain();
+    gain.connect(air).connect(p).connect(this.graph!.into(group));
+    return { gain, pan: p, air };
+  }
+
+  private source(clip: Clip, rate: number): AudioBufferSourceNode {
+    const src = this.ctx!.createBufferSource();
+    src.buffer = clip.b;
+    src.loop = true;
+    src.loopStart = clip.from;
+    src.loopEnd = clip.to;
+    src.playbackRate.value = rate;
+    return src;
+  }
+
+  private voice(e: Emitter, key: string, clip: Clip): Voice {
+    const c = this.ctx!;
+    const t = c.currentTime;
+    // everyone starts at another place of the loop
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    const s = clip.to - clip.from;
+    const begin = ((h % 997) / 997) * s;
+    const quick = e.sound.startsWith('siren');
+    if (!e.round) {
+      const v = this.chain(e.x, e.y, e.z, e.near, groupOf(e.sound));
+      v.gain.gain.value = 0;
+      const src = this.source(clip, e.rate);
+      src.connect(v.gain);
+      src.start(t, clip.from + begin);
+      return { ...v, srcs: [src], quick };
+    }
+    const gain = c.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.graph!.into(groupOf(e.sound)));
+    const wide = clip.b.numberOfChannels > 1 ? 0.35 : 0.75;
+    const srcs = [1, TWIN].map((r, k) => {
+      const src = this.source(clip, e.rate * r);
+      const pan = c.createStereoPanner();
+      pan.pan.value = k ? wide : -wide;
+      const half = c.createGain();
+      half.gain.value = Math.SQRT1_2;
+      src.connect(half).connect(pan).connect(gain);
+      src.start(t, clip.from + ((begin + (k * s) / 2) % s));
+      return src;
+    });
+    return { srcs, gain, pan: null, air: null, quick };
   }
 
   /** Plays these emitters and lets go of the others. */
@@ -120,39 +214,27 @@ export class Player {
     const t = c.currentTime;
     const keep = new Set<string>();
     for (const e of list) {
+      const clip = this.buffers!.get(e.sound);
+      if (!clip) continue;
       const key = `${e.key}|${e.sound}`;
-      const b = this.buffer(e.sound);
-      if (!b) continue;
       keep.add(key);
       let v = this.voices.get(key);
-      if (!v) {
-        const pan = e.round ? null : this.panner(e.x, e.y, e.z, e.near);
-        const gain = c.createGain();
-        gain.gain.value = 0;
-        gain.connect(pan ?? this.master!);
-        const src = c.createBufferSource();
-        src.buffer = b;
-        src.loop = true;
-        src.connect(gain);
-        // everyone starts at another place of the loop
-        let h = 0;
-        for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
-        src.start(t, ((h % 997) / 997) * b.duration);
-        v = { src, gain, pan };
-        this.voices.set(key, v);
-      }
-      v.gain.gain.setTargetAtTime(e.gain, t, FADE_S / 2);
-      v.src.playbackRate.setTargetAtTime(e.rate, t, 0.2);
+      if (!v) this.voices.set(key, (v = this.voice(e, key, clip)));
+      v.gain.gain.setTargetAtTime(e.gain, t, v.quick ? QUICK_S : e.round ? 2 * FADE_S : FADE_S / 2);
+      v.srcs.forEach((s, k) => s.playbackRate.setTargetAtTime(e.rate * (k ? TWIN : 1), t, 0.12));
       if (!v.pan) continue;
       v.pan.positionX.setTargetAtTime(e.x, t, 0.08);
       v.pan.positionY.setTargetAtTime(e.y, t, 0.08);
       v.pan.positionZ.setTargetAtTime(e.z, t, 0.08);
+      v.air!.frequency.setTargetAtTime(this.cut(e.x, e.y, e.z), t, 0.2);
     }
     for (const [key, v] of this.voices) {
       if (keep.has(key)) continue;
-      v.gain.gain.setTargetAtTime(0, t, FADE_S / 2);
-      v.src.stop(t + 2 * FADE_S);
-      v.src.onended = () => (v.pan ?? v.gain).disconnect();
+      const fade = v.quick ? QUICK_S : FADE_S / 2;
+      v.gain.gain.setTargetAtTime(0, t, fade);
+      // (after nine times that it is 78 dB down: no click)
+      for (const s of v.srcs) s.stop(t + 9 * fade);
+      v.srcs[0]!.onended = () => (v.pan ?? v.gain).disconnect();
       this.voices.delete(key);
     }
   }
@@ -171,33 +253,37 @@ export class Player {
   ): boolean {
     if (!Number.isFinite(x + y + z + gain + rate)) return true; // no known place: let go of it
     const c = this.ctx;
-    const b = c && this.buffer(name, hz);
-    if (!c || !b) return false;
-    const pan = this.panner(x, y, z, near);
-    const g = c.createGain();
-    g.gain.value = gain;
-    g.connect(pan);
+    const clip = c && this.buffers!.get(name, hz);
+    if (!c || !clip) return false;
+    const group = groupOf(name);
+    if (this.once >= (group === 'bells' || group === 'events' ? MAX_ONCE : MAX_SMALL)) return true;
+    const v = this.chain(x, y, z, near, group);
+    v.gain.gain.value = gain;
     const src = c.createBufferSource();
-    src.buffer = b;
+    src.buffer = clip.b;
     src.playbackRate.value = rate;
-    src.connect(g);
-    src.start(c.currentTime + after);
+    src.connect(v.gain);
+    src.start(c.currentTime + Math.max(0, after));
     this.once++;
     src.onended = () => {
       this.once--;
-      pan.disconnect();
+      v.pan!.disconnect();
     };
     return true;
   }
 
-  /** Has it made this one already (asks for it if not)? */
+  /** Has it this one already (asks for it if not)? */
   ready(name: string, hz?: number): boolean {
-    return this.buffer(name, hz) !== null;
+    return !!this.buffers && this.buffers.get(name, hz) !== null;
+  }
+
+  missing(name: string): boolean {
+    return this.buffers?.missing(name) ?? false;
   }
 
   dispose(): void {
-    this.worker?.terminate();
-    void this.ctx?.close();
+    this.end?.();
+    void (this.ctx as AudioContext | null)?.close?.();
     this.ctx = null;
     this.voices.clear();
   }

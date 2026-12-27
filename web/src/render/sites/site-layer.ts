@@ -84,6 +84,13 @@ export class SiteLayer {
     return n;
   }
 
+  /** Where building goes on, for the sounds. */
+  places(out: { id: string; x: number; z: number }[]): void {
+    out.length = 0;
+    for (const s of this.sites.values())
+      if (this.store.stage(s.p.id) === 'building') out.push({ id: s.p.id, x: s.p.x, z: s.p.z });
+  }
+
   private add(p: Project, today: boolean): Site | null {
     const have = this.sites.get(p.id);
     if (have) return have;

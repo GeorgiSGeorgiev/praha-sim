@@ -1,17 +1,36 @@
 // What the soundscape hears of the running app: the arrays of the simulation and the layers, by reference.
 import type { PerspectiveCamera } from 'three';
 import { agentRate } from '../core/clock';
+import { weekday } from '../core/fairs';
 import type { SimClient } from '../render/agents/sim-client';
 import type { AviationLayer } from '../render/aviation/layer';
 import type { BirdsLayer } from '../render/birds/layer';
 import type { BoatsLayer } from '../render/boats/layer';
 import type { FairsLayer } from '../render/fairs/layer';
+import { KIND } from '../sim/kinds';
 import { EVENT, FIRE_ITEM } from '../sim/protocol';
-import type { Ear, SoundWorld } from './emitters';
+import { ride } from './riding';
+import { nowhere, type Ear, type SoundWorld } from './scene';
 import type { Soundscape } from './soundscape';
+import type { Surroundings } from './surroundings';
 
 /** A place on a weir every so many metres. */
 const WEIR_M = 30;
+/** Seconds between two questions who drives with blue lights; asked while such a vehicle is about. */
+const BLUE_S = 1;
+/** Hours in which people work on the building sites, Monday to Friday (estimate). */
+const WORK_H = [7, 18] as const;
+
+/** The air and the sky of the moment (the app keeps it up to date). */
+export interface SoundAir {
+  rain: number;
+  wind: number;
+  temp: number;
+  /** Lying snow (cm), wet streets (0–1). */
+  ground: number;
+  wet: number;
+  thunder: number;
+}
 
 export class SoundWorldView {
   private readonly w: SoundWorld;
@@ -26,9 +45,14 @@ export class SoundWorldView {
     z: number;
     power: number;
   }[] = [];
+  private readonly sites: { id: string; x: number; z: number }[] = [];
+  private blueT = 0;
+  /** Asked in the app once their files are here. */
+  places: ((out: { id: string; x: number; z: number }[]) => void) | null = null;
   private readonly ear: Ear = { x: 0, y: 0, z: 0, over: 0 };
   private readonly dir: [number, number, number] = [0, 0, -1];
   private rev = -1;
+  private working = false;
   private readonly ask = (): SoundWorld => this.world();
 
   constructor(
@@ -37,16 +61,43 @@ export class SoundWorldView {
     private readonly birds: BirdsLayer,
     private readonly fairsLayer: FairsLayer,
     private readonly aviation: AviationLayer,
+    private readonly around: Surroundings,
     ground: (x: number, z: number) => number,
   ) {
-    this.w = {
-      agents: sim, boats: [], flocks: birds.flocks, weirs: [], river: null, fairs: this.fairs, fires: this.fires,
-      works: this.works, air: this.air, ground, rain: 0, wind: 0, day: true,
-    }; // prettier-ignore
+    const { fairs, fires, works, air, sites } = this;
+    this.w = { ...nowhere(sim), flocks: birds.flocks, fairs, fires, works, air, sites, trees: around.trees, ground }; // prettier-ignore
+  }
+
+  /** The posts of the stops, once they are loaded (x, z each). */
+  set stops(posts: readonly (readonly [number, number, ...unknown[]])[]) {
+    const a = new Float32Array(posts.length * 2);
+    posts.forEach((p, i) => a.set([p[0], p[1]], 2 * i));
+    this.w.stops = a;
+  }
+
+  /** Which vehicles have their blue lights on (only the simulation knows). */
+  private askBlue(): void {
+    const { sim } = this;
+    const now = performance.now() / 1000;
+    if (now - this.blueT < BLUE_S) return;
+    this.blueT = now;
+    let any = false;
+    for (let s = 0; s < sim.n && !any; s++) {
+      const k = sim.kind[s]!;
+      any = k === KIND.police || k === KIND.ambulance || k === KIND.fireEngine || k === KIND.ladder;
+    }
+    if (!any) this.w.blue = [];
+    else void sim.query('blue').then((b) => (this.w.blue = (b as number[] | null) ?? []));
   }
 
   private world(): SoundWorld {
     const { w, sim } = this;
+    this.askBlue();
+    this.around.look(this.ear.x, this.ear.z, this.ear.over);
+    [w.woods, w.green, w.walls] = [this.around.woods, this.around.green, this.around.walls];
+    w.ride = ride.value;
+    this.places?.(this.sites);
+    if (!this.working) this.sites.length = 0;
     const F = this.boats.fleets;
     w.boats = F?.boats ?? [];
     w.river = this.birds.river;
@@ -95,11 +146,11 @@ export class SoundWorldView {
   /** Every frame, after the agents and the layers have moved. */
   hear(
     cam: PerspectiveCamera,
-    air: { drops: number; wind: number; day: number },
+    air: SoundAir,
+    sun: { day: number; month: number; hour: number },
     dt: number,
     time: number,
     speed: number,
-    thunder: number,
     s: Soundscape,
   ): void {
     // prettier-ignore
@@ -108,9 +159,13 @@ export class SoundWorldView {
     const g = this.w.ground(this.ear.x, this.ear.z);
     if (!Number.isNaN(g)) this.ear.over = Math.max(0, this.ear.y - g);
     [this.dir[0], this.dir[1], this.dir[2]] = [-e[8]!, -e[9]!, -e[10]!];
-    this.w.rain = air.drops; // (snow falls without a sound)
-    this.w.wind = air.wind;
-    this.w.day = air.day > 0 && air.day < 1;
-    s.update(dt, time, speed > 0 ? agentRate(speed) : 0, this.ear, this.dir, thunder, this.ask);
+    const { w } = this;
+    // (snow falls without a sound; what lies dulls the others)
+    [w.rain, w.wind, w.temp, w.snow, w.wet] = [air.rain, air.wind, air.temp, air.ground, air.wet];
+    [w.sun, w.month, w.hour] = [sun.day, sun.month, sun.hour];
+    w.day = sun.day > 0 && sun.day < 1;
+    this.working =
+      weekday(Math.floor(time / 86_400_000)) < 6 && sun.hour >= WORK_H[0] && sun.hour < WORK_H[1];
+    s.update(dt, time, speed > 0 ? agentRate(speed) : 0, this.ear, this.dir, air.thunder, this.ask);
   }
 }

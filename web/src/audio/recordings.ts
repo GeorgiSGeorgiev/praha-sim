@@ -1,24 +1,29 @@
-// Recorded sounds (M9 part 7): files in public/audio that take the place of a computer-made sound. A file is
-// fetched when its sound is first needed; if it is missing or cannot be played, the computer-made one sounds.
-// Every entry names its author and licence, and stands in ATTRIBUTION.md too (tests/unit/recordings.test.ts).
+// Recorded sounds: files in public/audio, some in place of a computer-made sound, some that have no other. A file is
+// fetched when its sound is first needed; if it is missing or cannot be played, the computer-made one sounds, or
+// nothing. The list is written by pipeline/sounds/cut.py from data/curated/recordings.yaml: every entry names its
+// author, licence and page, and stands in ATTRIBUTION.md too (tests/unit/recordings.test.ts).
 import list from './recordings.json';
-import type { SoundName } from './synth';
 
 export interface Recording {
   /** File name in public/audio. */
   file: string;
-  /** Loudness beside the computer-made sound it replaces (1: the same). */
+  /** Length of the sound (s; of a loop, of one round). */
+  s: number;
+  /** A loop begins this far into the file (s): around it lies more of the same, so its seam is never heard. */
+  loop?: number;
+  /** Loudness beside what the file holds (1: the same). */
   gain?: number;
   title: string;
   author: string;
   licence: string;
-  /** Where it comes from (a page), or "own recording". */
+  /** The page it comes from, or "own recording". */
   source: string;
 }
 
-export const RECORDINGS = list as Partial<Record<SoundName, Recording>>;
+export type RecordedName = keyof typeof list;
+export const RECORDINGS: Partial<Record<string, Recording>> = list;
 /** All files together (bytes). */
-export const AUDIO_BUDGET = 3 * 1024 * 1024;
+export const AUDIO_BUDGET = 6 * 1024 * 1024;
 
 /** The recording of a sound, ready to play; null when there is none or it fails. */
 export async function fetchRecording(

@@ -2,6 +2,7 @@
 // timetable's own stop names (transitNames.json, PID GTFS). The voice is the browser's Czech one if it has
 // one; else the words are only written. No recordings of the real announcements.
 import { signal } from '@preact/signals';
+import { ride as aboard } from '../audio/riding';
 import { soundSettings } from '../audio/soundscape';
 import type { AppHandle } from '../render/app';
 import { KIND } from '../sim/kinds';
@@ -156,10 +157,12 @@ export function getOff(): void {
   window.clearInterval(timer);
   window.clearTimeout(speaking);
   ride.value = null;
+  aboard.value = 0;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
 function show(id: number, [route, next, last, secs]: RideInfo, N: TransitNames): void {
+  aboard.value = id;
   ride.value = {
     id,
     line: N.routes[route]?.[0] ?? '',

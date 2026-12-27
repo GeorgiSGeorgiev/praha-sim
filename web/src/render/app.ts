@@ -34,6 +34,7 @@ import { FloodLayer } from './fx/flood-layer';
 import { PuddleLayer } from './fx/puddle-layer';
 import { PowerLayer } from './fx/power';
 import { Soundscape } from '../audio/soundscape';
+import { Surroundings } from '../audio/surroundings';
 import { SoundWorldView } from '../audio/world';
 import { AnimalsLayer } from './animals/layer';
 import { People } from './animals/people';
@@ -486,7 +487,9 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   }
 
   const soundscape = new Soundscape();
-  const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, aviation, groundAt);
+  const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, aviation, new Surroundings(tiles, roofs.at), groundAt); // prettier-ignore
+  soundWorld.places = (out) => siteLayer?.places(out);
+  void optional<StopsFile>('stops').then((f) => f && (soundWorld.stops = f.posts));
   const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0 };
   let raf = 0;
   const loop = (now: number): void => {
@@ -550,7 +553,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);
     aviation.update(pace, clock.hours, today, 1 - Math.min(1, 1.4 * weather.now.fog));
     fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
-    soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
+    soundWorld.hear(rig.camera, weather.now, river, dt, clock.time, clock.speed, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     street.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();

@@ -113,6 +113,9 @@ export class SimCore {
       if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];
       if (msg.what === 'events') return [{ t: 'query', id: msg.id, result: w.events.list() }];
       if (msg.what === 'calls') return [{ t: 'query', id: msg.id, result: w.calls.list }];
+      // who drives with blue lights on (their sirens, audio/world.ts): x, z, heading each
+      if (msg.what === 'blue')
+        return [{ t: 'query', id: msg.id, result: Array.from(w.calls.blue.subarray(0, 3 * w.calls.blueN)) }];
       if (msg.what === 'scenes') {
         const tr = this.systems.find((s) => s.name === 'traffic') as { scenes?: () => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: tr?.scenes?.() ?? null }];

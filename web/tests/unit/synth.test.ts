@@ -3,7 +3,7 @@ import { bell, LOOP_NAMES, make, ONCE_NAMES, SR } from '../../src/audio/synth';
 
 const rms = (a: Float32Array): number => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
 
-describe('the sounds are made, not recorded', () => {
+describe('the computer-made sounds', () => {
   it('every one is finite, loud enough and never over the limit; loops close', () => {
     let ms = 0;
     for (const n of [...LOOP_NAMES, ...ONCE_NAMES]) {

@@ -1,12 +1,15 @@
-// The sound of the city: looks ten times a second at what is round the camera (emitters.ts), rings the bells by
-// the game's clock (core/bells.ts), lets birds call and trams ring, and keeps the subtitles. player.ts plays it.
+// The sound of the city: looks ten times a second at what is round the camera (emitters.ts), sets the mix (mix.ts),
+// rings the bells by the game's clock (core/bells.ts, ringing.ts) and keeps the subtitles. player.ts plays it.
 import { signal } from '@preact/signals';
 import { ringsBetween, type Ring } from '../core/bells';
 import { Rng } from '../core/rng';
 import type { I18nKey } from '../i18n';
 import { kindOf, oneOf } from './bird-calls';
-import { birdCall, Emitters, heardAt, type Ear, type Emitter, type SoundWorld } from './emitters';
+import { Emitters, heardAt, HUSH } from './emitters';
+import { duck, echo, groupOf, lift, snowOf, type Group } from './mix';
 import { Player } from './player';
+import { Ringing } from './ringing';
+import type { AnySound, Ear, Emitter, SoundWorld } from './scene';
 import type { SoundName } from './synth';
 
 const LOOK_S = 0.1;
@@ -24,19 +27,28 @@ export interface SoundSettings {
   volume: number;
   muted: boolean;
   subtitles: boolean;
+  /** Levels of nature, weather and people, and of the traffic (0–1). */
+  ambience: number;
+  traffic: number;
+  /** The soft murmur of people at markets and in crowds. */
+  murmur: boolean;
 }
+const FIRST: SoundSettings = { volume: 0.6, muted: false, subtitles: false, ambience: 1, traffic: 1, murmur: true }; // prettier-ignore
 
 function saved(): SoundSettings {
+  if (typeof localStorage === 'undefined') return FIRST;
   try {
     const s = JSON.parse(localStorage.getItem('sound') ?? '{}') as Partial<SoundSettings>;
-    return { volume: Math.min(1, Math.max(0, s.volume ?? 0.6)), muted: s.muted ?? false, subtitles: s.subtitles ?? false }; // prettier-ignore
+    const level = (k: 'volume' | 'ambience' | 'traffic'): number => {
+      const v = Number(s[k] ?? FIRST[k]);
+      return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : FIRST[k];
+    };
+    return { volume: level('volume'), ambience: level('ambience'), traffic: level('traffic'), muted: s.muted ?? false, subtitles: s.subtitles ?? false, murmur: s.murmur ?? true }; // prettier-ignore
   } catch {
-    return { volume: 0.6, muted: false, subtitles: false };
+    return FIRST;
   }
 }
-export const soundSettings = signal<SoundSettings>(
-  typeof localStorage === 'undefined' ? { volume: 0.6, muted: false, subtitles: false } : saved(),
-);
+export const soundSettings = signal<SoundSettings>(saved());
 export function setSound(s: Partial<SoundSettings>): void {
   soundSettings.value = { ...soundSettings.value, ...s };
   localStorage.setItem('sound', JSON.stringify(soundSettings.value));
@@ -44,20 +56,35 @@ export function setSound(s: Partial<SoundSettings>): void {
 /** What is heard now, for the subtitles (kept up only while they are on). */
 export const captions = signal<readonly Caption[]>([]);
 
-const CAPTION: Partial<Record<SoundName, I18nKey>> = {
+const CAPTION: Partial<Record<AnySound, I18nKey>> = {
   tram: 'sound.tram', train: 'sound.train', car: 'sound.car', heavy: 'sound.heavy', siren: 'sound.siren',
   weir: 'sound.weir', river: 'sound.river', rain: 'sound.rain', drizzle: 'sound.rain',
   wind: 'sound.wind', fire: 'sound.fire', works: 'sound.works', motor: 'sound.boat', paddle: 'sound.steamer',
   rotor: 'sound.helicopter', jet: 'sound.jet', guitar: 'sound.busker', musicbox: 'sound.market', stage: 'sound.stage',
   trambell: 'sound.trambell', trambell15: 'sound.trambell', trambell52: 'sound.trambell', thunder: 'sound.thunder', shot: 'sound.shot', boom: 'sound.boom', crash: 'sound.crash', gull: 'sound.gull', duck: 'sound.duck',
   pigeon: 'sound.pigeon', rook: 'sound.rook', jackdaw: 'sound.jackdaw', swift: 'sound.swift', steamhorn: 'sound.steamer',
+  car2: 'sound.car', car3: 'sound.car', carwet: 'sound.carwet', city: 'sound.city', squeal: 'sound.squeal', whine: 'sound.tram',
+  brush: 'sound.brush', airbrake: 'sound.airbrake', doors: 'sound.doors', traminside: 'sound.traminside', site: 'sound.site',
+  sirenyelp: 'sound.siren', sirenphaser: 'sound.siren', sirenhilo: 'sound.siren', sirenfire: 'sound.siren',
+  storm: 'sound.storm', leaves: 'sound.leaves', snowstep: 'sound.snowstep', market: 'sound.crowd', crowd: 'sound.crowd', beergarden: 'sound.crowd',
+  spring: 'sound.birds', sparrows: 'sound.sparrows', crickets: 'sound.crickets', blackbird: 'sound.blackbird', tit: 'sound.tit',
+  nightingale: 'sound.nightingale', reedwarbler: 'sound.reedwarbler', wings: 'sound.wings', horn: 'sound.horn',
 }; // prettier-ignore
+/** The subtitle of a sound (the takes `gull2`, `trambell15` … have that of their kind). */
+export const captionOf = (name: AnySound): I18nKey | null =>
+  CAPTION[name] ?? CAPTION[kindOf(name) as SoundName] ?? null;
+/** Softer beds than SAY are named too: they are all there is in a quiet place. */
+const SAY_BED = 0.02;
 
 export class Soundscape {
   readonly player = new Player();
   readonly emitters = new Emitters();
   private readonly rng = new Rng(77);
   private readonly rings: Ring[] = [];
+  private readonly towers = new Ringing(this.player);
+  private readonly levels: Record<Group, number> = { ambience: 1, traffic: 1, people: 1, nature: 1, bells: 1, events: 1 }; // prettier-ignore
+  /** How loud the loudest event is at the ear, falling off slowly. */
+  private loud = 0;
   private readonly said = new Map<string, Caption & { left: number }>();
   private t = 0;
   private lastTime = NaN;
@@ -95,17 +122,24 @@ export class Soundscape {
     if (quiet || (!this.player.running && !s.subtitles)) {
       if (captions.value.length) captions.value = [];
       this.said.clear();
+      if (speed !== 0) this.towers.clear();
       this.player.follow([]);
       return;
     }
     const w = world();
+    w.murmur = s.murmur;
     this.player.listen(ear.x, ear.y, ear.z, dir[0], dir[1], dir[2]);
     const list = this.emitters.look(w, ear, step * speed);
+    this.loud *= Math.exp(-step / 1.2);
+    for (const e of list) if (groupOf(e.sound) === 'events') this.loud = Math.max(this.loud, e.heard);
+    this.setMix(w, ear, s);
     this.player.follow(list);
-    for (const e of list) this.say(e.sound, CAPTION[e.sound] ?? null, null, e.heard, 0.4);
+    for (const e of list) this.say(kindOf(e.sound), captionOf(e.sound), null, e.heard, 0.4, e);
+    for (const o of this.emitters.shots)
+      this.at(o.sound, o.x, o.y, o.z, o.gain * lift(o.sound, ear.over), o.near, ear, 0, o.rate);
     ringsBetween(from, time, this.rings);
     for (const r of this.rings) this.ring(r, w, ear);
-    this.calls(w, ear, step, list);
+    this.towers.update(step);
     this.storm(thunder, step, ear);
     this.caption(step, s.subtitles);
   }
@@ -120,8 +154,18 @@ export class Soundscape {
   }
   private ear: Ear = { x: 0, y: 0, z: 0, over: 0 };
 
+  /** The user's levels, the rest a little lower under a loud event, the echo of the street. */
+  private setMix(w: SoundWorld, ear: Ear, s: SoundSettings): void {
+    const L = this.levels;
+    const under = duck(this.loud);
+    L.ambience = L.nature = L.people = s.ambience ** 1.4 * under;
+    L.traffic = s.traffic ** 1.4 * under;
+    const snow = snowOf(w.snow);
+    this.player.mix(L, echo(w.walls, ear.over, snow), snow);
+  }
+
   private at(
-    name: SoundName,
+    name: AnySound,
     x: number,
     y: number,
     z: number,
@@ -131,44 +175,27 @@ export class Soundscape {
     after = 0,
     rate = 1,
   ): void {
-    const e = { key: name, sound: name, x, y, z, gain, near, rate: 1, heard: 0 };
-    const heard = heardAt(e, ear);
-    if (heard < 0.012) return;
-    this.player.play(name, x, y, z, gain, near, after, undefined, rate);
-    this.say(kindOf(name), CAPTION[kindOf(name) as SoundName] ?? null, null, heard, STAY_S);
+    const heard = heardAt({ x, y, z, gain, near }, ear);
+    if (heard < HUSH) return;
+    if (groupOf(name) === 'events') this.loud = Math.max(this.loud, heard);
+    if (!this.player.play(name, x, y, z, gain, near, after, undefined, rate) && this.player.running) return;
+    this.say(kindOf(name), captionOf(name), null, heard, STAY_S);
   }
 
-  /** Flocks call, a tram that sets off or has people before it rings, a steamer blows. */
-  private calls(w: SoundWorld, ear: Ear, dt: number, list: readonly Emitter[]): void {
-    for (const F of w.flocks) {
-      const c = birdCall(F.f.species);
-      if (!c || !F.placed || !w.day) continue;
-      const d = Math.hypot(F.x - ear.x, F.z - ear.z);
-      if (d > 260) continue;
-      let n = 0;
-      for (const u of F.up) if (u > 0.5) n++;
-      if (n === 0 || this.rng.next() > (dt * Math.min(3, n / 10)) / c[2]) continue;
-      const i = this.rng.int(0, n);
-      const o = { x: 0, y: 0, z: 0, h: 0, open: 0, beat: 0, bank: 0 };
-      if (F.pose(i, o))
-        this.at(oneOf(c[0], this.rng.next()), o.x, o.y, o.z, c[1] * this.rng.range(0.5, 1), 6, ear, 0, this.rng.range(0.93, 1.08)); // prettier-ignore
-    }
-    for (const e of list) {
-      if (e.bell && e.gain > 0.1 && this.rng.next() < dt / 25) this.at(e.bell, e.x, e.y, e.z, 0.4, 9, ear); // prettier-ignore
-      if (e.sound === 'paddle' && this.rng.next() < dt / 90)
-        this.at('steamhorn', e.x, e.y + 5, e.z, 0.7, 25, ear);
-    }
-  }
-
-  /** The bolt is a kilometre or more away: thunder follows the flash. */
+  /** The bolt is a few hundred metres to some kilometres away: thunder follows the flash, the farther the duller. */
   private storm(thunder: number, dt: number, ear: Ear): void {
     if (thunder < 0.3) return;
     this.flash -= dt;
     if (this.flash > 0) return;
-    this.flash = this.rng.range(7, 24);
+    this.flash = this.rng.range(8, 26);
     const a = this.rng.range(0, 6.28);
-    this.player.play('thunder', ear.x + 60 * Math.cos(a), ear.y + 60, ear.z + 60 * Math.sin(a), this.rng.range(0.3, 0.8), 80); // prettier-ignore
-    this.say('thunder', 'sound.thunder', null, 0.5, STAY_S);
+    const far = this.rng.next();
+    const d = 90 + 700 * far;
+    const name = oneOf('thunder' as const, this.rng.next());
+    const gain = 0.75 - 0.4 * far;
+    if (!this.player.play(name, ear.x + d * Math.cos(a), ear.y + 0.6 * d, ear.z + d * Math.sin(a), gain, 1.1 * d, 0.3 + 3 * far, undefined, this.rng.range(0.9, 1.05)) && this.player.running) return; // prettier-ignore
+    this.loud = Math.max(this.loud, 0.6 * gain);
+    this.say('thunder', 'sound.thunder', null, gain, STAY_S + 3 * far);
   }
 
   private ring(r: Ring, w: SoundWorld, ear: Ear): void {
@@ -176,36 +203,19 @@ export class Soundscape {
     const d = Math.hypot(who.x - ear.x, who.z - ear.z);
     if (d > who.reach * 1.6) return;
     const g = w.ground(who.x, who.z);
-    const y = (Number.isNaN(g) ? ear.y - ear.over : g) + who.up;
-    const near = who.reach / 12;
-    const P = this.player;
-    const one = (hz: number, after: number, gain = 0.6): void => {
-      const name = `bell${hz}`;
-      const go = (): boolean => P.play(name, who.x, y, who.z, gain, near, after, hz);
-      if (!go()) window.setTimeout(go, 700); // still being made
-    };
-    if (who.kind === 'bell')
-      r.bells.forEach((i, k) => {
-        // each bell swings at its own pace, the heavy ones slower; the small ones begin
-        const every = 0.9 + 110 / who.hz[i]! + 0.05 * k;
-        for (let t = (r.bells.length - 1 - k) * 1.5; t < r.s; t += every) one(who.hz[i]!, t);
-      });
-    else if (who.kind === 'carillon')
-      for (let t = 0, k = 0; t < r.s; t += 0.55, k++)
-        one(who.hz[(k * 3 + ((k / 4) | 0)) % who.hz.length]!, t, 0.35);
-    else if (who.kind === 'orloj') {
-      for (let k = 0; k < 14; k++) one(1245, k * 0.8, 0.12); // Death's small bell
-      const crow = (after: number): boolean => P.play('cock', who.x, y, who.z, 0.3, near, after);
-      if (!crow(30)) window.setTimeout(() => crow(29), 1000);
-    } else if (who.kind === 'fanfare') {
-      const T = [0, 1, 2, 1, 2, 3, 2, 3];
-      T.forEach((n, k) => one(who.hz[n]!, k * 0.45, 0.25));
-    } else for (let t = 0; t < r.s; t += 0.5) one(who.hz[0]!, t, 0.25);
+    this.towers.begin(r, (Number.isNaN(g) ? ear.y - ear.over : g) + who.up);
     this.say(who.id, null, who.name, 0.5, r.s);
   }
 
-  private say(id: string, key: I18nKey | null, name: Caption['name'], heard: number, stay: number): void {
-    if ((!key && !name) || heard < SAY) return;
+  private say(
+    id: string,
+    key: I18nKey | null,
+    name: Caption['name'],
+    heard: number,
+    stay: number,
+    e?: Emitter,
+  ): void {
+    if ((!key && !name) || heard < (e?.round ? SAY_BED : SAY)) return;
     const c = this.said.get(id);
     if (!c) this.said.set(id, { key, name, heard, left: stay });
     else {

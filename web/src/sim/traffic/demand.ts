@@ -5,7 +5,7 @@ import type { Links } from './links';
 /** Vehicles per km per lane at the daily peak by class (1 motorway … 9 service): estimates. */
 const PEAK_DENSITY = [0, 22, 20, 18, 14, 10, 6, 4, 2, 1.2];
 /** Share of the peak by hour of day (Prague urban profile, estimate). */
-const HOURLY = [
+export const HOURLY = [
   0.12, 0.08, 0.06, 0.06, 0.1, 0.28, 0.62, 0.95, 1, 0.82, 0.74, 0.76, 0.8, 0.8, 0.84, 0.94, 1, 0.98, 0.84,
   0.62, 0.46, 0.36, 0.26, 0.18,
 ];

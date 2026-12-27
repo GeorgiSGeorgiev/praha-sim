@@ -4,7 +4,8 @@
         [--only weir,rain]
 
 The originals stay outside the repository. Writes web/public/audio/*.ogg (Opus),
-web/src/audio/recordings.json and the table between the marks in ATTRIBUTION.md. The same originals and recipes give the same clips.
+web/src/audio/recordings.json and the table between the marks in ATTRIBUTION.md. The same
+originals and recipes give the same clips.
 """
 
 import argparse

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Emitters, MAX_VOICES, squeal, type Ear, type SoundWorld } from '../../src/audio/emitters';
+import { squeal } from '../../src/audio/emit-traffic';
+import { Emitters, MAX_VOICES } from '../../src/audio/emitters';
+import { nowhere, type Ear, type SoundWorld } from '../../src/audio/scene';
 import { oneOf, VARIANTS } from '../../src/audio/bird-calls';
 import { make, SR } from '../../src/audio/synth';
 import { ringsBetween, RINGERS, type Ring } from '../../src/core/bells';
@@ -18,7 +20,7 @@ function world(list: Agent[]): SoundWorld {
     pos: new Float32Array(list.flatMap((a) => [a[1], 0, a[2], 0])),
     presence: new Float32Array(n).fill(1),
   };
-  return { agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], works: [], air: [], ground: () => 0, rain: 0, wind: 0, day: true }; // prettier-ignore
+  return nowhere(agents);
 }
 const ear: Ear = { x: 0, y: 5, z: 0, over: 5 };
 /** Looks twice, the agents `v` m/s farther on the second time. */
@@ -66,13 +68,38 @@ describe('no sound without its source', () => {
     expect(hear(world([[KIND.sweeper, 10, 0]]), 3).map((e) => e.sound)).toContain('brush');
     expect(hear(world([[KIND.sweeper, 10, 0]]), 0).map((e) => e.sound)).not.toContain('brush');
   });
-  it('the horn of a fire engine sounds on the way, not at the scene', () => {
-    expect(hear(world([[KIND.fireEngine, 20, 0]])).map((e) => e.sound)).toContain('siren');
-    expect(hear(world([[KIND.fireEngine, 20, 0]]), 0).map((e) => e.sound)).not.toContain('siren');
+  it('a rescue vehicle sounds its siren with blue lights on only, not on the way home', () => {
+    const names = (kind: number, blue: number[]): string =>
+      hear({ ...world([[kind, 20, 0]]), blue })
+        .map((e) => e.sound)
+        .join();
+    for (const kind of [KIND.fireEngine, KIND.ladder, KIND.ambulance, KIND.police]) {
+      expect(names(kind, [18, 0, 0])).toMatch(/siren/);
+      expect(names(kind, [])).not.toMatch(/siren/);
+      expect(names(kind, [300, 0, 0])).not.toMatch(/siren/); // another one, elsewhere
+    }
   });
-  it('people make no sound of their own: a made-up murmur frightened listeners (user 2026-12-24)', () => {
-    expect(hear(world(Array.from({ length: 30 }, (_, i): Agent => [KIND.ped, 2 + i, 3])), 1)).toHaveLength(0);
-    expect(hear({ ...world([]), fairs: [{ id: 'm', kind: 'market', x: 3, z: 3, busy: 1 }] })).toHaveLength(0);
+  it('a siren is higher as it comes and lower as it goes', () => {
+    const rate = (x: number): number =>
+      hear({ ...world([[KIND.police, x, 0]]), blue: [x, 0, 0] }, 20).find((e) => e.key === 's1')!.rate;
+    expect(rate(-60) / rate(60)).toBeGreaterThan(1.06);
+  });
+  it('people murmur softly at a market and in a crowd, and not at all when it is turned off', () => {
+    const crowd = world(Array.from({ length: 60 }, (_, i): Agent => [KIND.ped, i % 8, 3 + (i >> 3)]));
+    const few = world(Array.from({ length: 12 }, (_, i): Agent => [KIND.ped, 2 + i, 3]));
+    const look = (w: SoundWorld) => {
+      const E = new Emitters();
+      for (let t = 0; t < 100; t++) E.look(w, ear, 0.1);
+      return E.out;
+    };
+    expect(look(few)).toHaveLength(0);
+    const market = { ...world([]), fairs: [{ id: 'm', kind: 'market', x: 3, z: 3, busy: 1 }] };
+    for (const w of [crowd, market]) {
+      const list = look(w);
+      expect(list).toHaveLength(1);
+      expect(list[0]!.heard).toBeLessThanOrEqual(0.1);
+      expect(look({ ...w, murmur: false })).toHaveLength(0);
+    }
   });
   it('a sound over ground that is not loaded yet waits, and the others go on', () => {
     const w = {
@@ -81,7 +108,7 @@ describe('no sound without its source', () => {
       works: [{ id: 2, x: 5, z: 9 }],
       ground: () => NaN,
     };
-    expect(hear(w).map((e) => e.sound)).toEqual(['tram']);
+    expect(hear(w).map((e) => e.key)).toEqual(['v1', 'w1']); // the wheels and the motors
   });
   it('never more voices than the limit, the loudest first', () => {
     const w = world(

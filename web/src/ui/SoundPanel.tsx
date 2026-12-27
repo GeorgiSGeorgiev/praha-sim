@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { captions, setSound, soundSettings } from '../audio/soundscape';
 import { HELIPAD } from '../core/aviation';
-import { lang, t } from '../i18n';
+import { lang, t, type I18nKey } from '../i18n';
 import type { ShellCtx } from './tools';
 import { announced, czechVoice, getOff, getOn, ride, type TransitNames } from './ride';
 
@@ -22,21 +22,16 @@ export function SoundPanel({ ctx }: { ctx: ShellCtx }) {
     ctx.catalog.global<TransitNames>('transitNames').catch(() => null);
   return (
     <section class="sound">
-      <label class="slider">
-        <span class="label">{t('sound.volume')}</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={Math.round(s.volume * 100)}
-          aria-valuetext={`${Math.round(s.volume * 100)} %`}
-          onInput={(e) => setSound({ volume: Number((e.currentTarget as HTMLInputElement).value) / 100 })}
-        />
-      </label>
+      <Level label="sound.volume" value={s.volume} set={(volume) => setSound({ volume })} />
+      <Level label="sound.ambience" value={s.ambience} set={(ambience) => setSound({ ambience })} />
+      <Level label="sound.traffic" value={s.traffic} set={(traffic) => setSound({ traffic })} />
       <label class="small">
         <input type="checkbox" checked={s.muted} onChange={() => setSound({ muted: !s.muted })} />{' '}
         {t('sound.mute')}
+      </label>
+      <label class="small">
+        <input type="checkbox" checked={s.murmur} onChange={() => setSound({ murmur: !s.murmur })} />{' '}
+        {t('sound.murmur')}
       </label>
       <label class="small">
         <input type="checkbox" checked={s.subtitles} onChange={() => setSound({ subtitles: !s.subtitles })} />{' '}
@@ -68,6 +63,23 @@ export function SoundPanel({ ctx }: { ctx: ShellCtx }) {
       <p class="small">{t('heli.note')}</p>
       <p class="small">{voice ? t('ride.note') : t('ride.noVoice')}</p>
     </section>
+  );
+}
+
+function Level({ label, value, set }: { label: I18nKey; value: number; set: (v: number) => void }) {
+  return (
+    <label class="slider">
+      <span class="label">{t(label)}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={Math.round(value * 100)}
+        aria-valuetext={`${Math.round(value * 100)} %`}
+        onInput={(e) => set(Number((e.currentTarget as HTMLInputElement).value) / 100)}
+      />
+    </label>
   );
 }
 

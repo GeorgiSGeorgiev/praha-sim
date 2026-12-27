@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KIND, KIND_LOOK } from '../../../src/sim/kinds';
 import { CUE, Script } from '../../../src/sim/events/chase';
+import { SLUNG_S, TOW_S, towPose } from '../../../src/sim/events/chase-tow';
 import { overlapObb } from './helpers-obb';
 
 // the loop of the shoot (round Josefov), every 24 m as `pp.py gatherings` prints it
@@ -82,6 +83,27 @@ describe('the agent chase', () => {
       expect(Math.hypot(p.x - S.line.x[i]!, p.z - S.line.z[i]!)).toBeLessThan(3.4);
     }
     expect(drift).toBeGreaterThan(0.25);
+  });
+
+  it('has its wrecks towed away, past everything that still stands there', () => {
+    const o = KIND_LOOK[KIND.tow]!;
+    for (let k = 0; k < 3; k++) {
+      let seen = 0;
+      for (let a = 0; a < TOW_S; a += 0.2) {
+        const p = towPose(S, k, a, { x: 0, z: 0, h: 0 });
+        if (!p) continue;
+        seen++;
+        for (let b = 0; b < 9; b++) {
+          if (b === 2 + k && a > SLUNG_S) continue;
+          const q = at(b, S.time + a);
+          expect(
+            overlapObb(p, o, q, KIND_LOOK[KINDS[b]!]!),
+            `truck ${k} and car ${b} at ${a.toFixed(1)}`,
+          ).toBe(false);
+        }
+      }
+      expect(seen).toBeGreaterThan(100);
+    }
   });
 
   it('loses the three black cars one after the other, each by another gadget', () => {

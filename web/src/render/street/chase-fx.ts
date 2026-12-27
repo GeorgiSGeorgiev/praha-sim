@@ -109,39 +109,46 @@ export function chaseFx(S: Stage, view: ChaseView, t: number): void {
 /** A car that blows up: a ball of fire, then flames and a column of smoke that thins out. */
 export function blast(S: Stage, t: number, lasts: number, x: number, y: number, z: number): void {
   const go = clamp01((lasts - t) / 9);
-  if (t < 1.8)
-    for (let q = 0; q < 16; q++) {
+  // the ball of fire: many small tongues thrown out and up, solid, bright within; each burns away to nothing and leaves a
+  // dark ball of smoke that shrinks too (nothing half see-through: it looked like speckled balloons)
+  if (t < 2.6)
+    for (let q = 0; q < 46; q++) {
       const a = hash(q, 1) * Math.PI * 2;
-      const r = (0.4 + 2.8 * hash(q, 2)) * Math.sqrt(t);
-      const up = 0.7 + (0.6 + 2.6 * hash(q, 4)) * Math.sqrt(t);
-      puff(S, x + Math.cos(a) * r, y + up, z + Math.sin(a) * r, 0.9 + 1.8 * t, 1 - t / 1.8, 0, q % 3 ? 1 : 2);
+      const out = hash(q, 2);
+      const way = 1 - Math.exp(-t * 3.2);
+      const r = 0.2 + 2.6 * out * way;
+      const up = 0.6 + (0.4 + 3 * hash(q, 4) * (1.25 - out)) * way + t * 0.7;
+      const life = 0.7 + 0.8 * hash(q, 5);
+      const u = t / life;
+      const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+      const size = (0.45 + 0.75 * hash(q, 8)) * clamp01(t * 9 + 0.35);
+      if (u < 1) puff(S, px, y + up, pz, size * (1 - u * u), 1, 0, out < 0.45 ? 2 : 1);
+      if (u > 0.45 && q % 2) {
+        const v = (t - life * 0.45) / (2.6 - life * 0.45);
+        puff(S, px, y + up + 0.35 + v, pz, size * 1.15 * Math.sin(Math.PI * clamp01(v)), 1, DARK);
+      }
     }
   if (go <= 0) return;
-  for (let q = 0; q < 7; q++) {
-    const u = (t * 1.1 + q / 7) % 1;
-    const a = hash(q, 6) * Math.PI * 2;
-    puff(
-      S,
-      x + Math.cos(a) * 0.8,
-      y + 0.7 + u * 1.5,
-      z + Math.sin(a) * 0.5,
-      (1 - u) * 1.0 + 0.15,
-      go * (1 - u),
-      0,
-      q % 2 ? 1 : 2,
-    );
-  }
+  // it burns on
   for (let q = 0; q < 16; q++) {
-    const life = (t * 0.16 + q / 16) % 1;
+    const u = (t * (0.9 + 0.5 * hash(q, 9)) + q / 16) % 1;
+    const a = hash(q, 6) * Math.PI * 2;
+    const r = 0.25 + 0.75 * hash(q, 3);
+    const size = (0.24 + 0.32 * hash(q, 8)) * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.15)) * go;
+    puff(S, x + Math.cos(a) * r, y + 0.6 + u * 1.9, z + Math.sin(a) * r * 0.7, size, 1, 0, r < 0.6 ? 2 : 1);
+  }
+  for (let q = 0; q < 24; q++) {
+    const life = (t * 0.16 + q / 24) % 1;
     if (life * 6.2 > t) continue;
     const lean = life * life * 4;
+    const wide = (0.4 + life * 1.5) * (1 - clamp01((life - 0.7) / 0.3) ** 2) * (0.4 + 0.6 * go);
     puff(
       S,
-      x + lean + (hash(q, 7) - 0.5),
-      y + 1.5 + life * 11,
-      z + lean * 0.4,
-      0.9 + life * 3.2,
-      go * 0.75 * (1 - life),
+      x + lean + (hash(q, 7) - 0.5) * (1 + life * 2.4),
+      y + 1.9 + life * 9,
+      z + lean * 0.4 + (hash(q, 5) - 0.5) * (1 + life * 2),
+      wide,
+      1,
       DARK,
     );
   }

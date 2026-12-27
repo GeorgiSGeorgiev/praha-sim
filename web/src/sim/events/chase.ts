@@ -9,6 +9,7 @@ import { isPedKind, isSignalKind, KIND } from '../kinds';
 import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
 import { POWER_DARK, POWER_ON } from '../traffic/signals';
 import type { SimWorld } from '../world';
+import { SLUNG_S, TOW_S, Tows } from './chase-tow';
 
 const DS = 1;
 /** Fastest (m/s), sideways grip of a sliding car, engine, brakes (m/s²), slowest in a corner. */
@@ -231,7 +232,15 @@ export class Script implements ActScript {
         [CUE.steam, 0.6],
         [CUE.blast, 3.2],
       ][k] as [number, number];
-      this.cues.push(end_, l.t + late, l.t + WRECK_S, rest.x, rest.z, rest.x, rest.z);
+      this.cues.push(
+        end_,
+        l.t + late,
+        Math.min(l.t + WRECK_S, this.time + SLUNG_S),
+        rest.x,
+        rest.z,
+        rest.x,
+        rest.z,
+      );
     });
   }
 
@@ -372,10 +381,17 @@ export class Chase {
   private readonly lights: number[] = [];
   private asked = false;
 
+  private readonly tows: Tows;
+  /** Seconds it goes on after the cars have stopped: the crew comes up; wrecks are towed away. */
+  private readonly after: number;
+
   constructor(
     readonly script: ActScript,
     private readonly owner: number,
-  ) {}
+  ) {
+    this.tows = new Tows(script, owner);
+    this.after = script.lost.length ? TOW_S + 4 : 25;
+  }
 
   tick(w: SimWorld, dt: number): void {
     if (this.over) return;
@@ -395,7 +411,12 @@ export class Chase {
     }
     this.t += dt;
     for (let k = 0; k < this.slots.length; k++) this.place(w, k, dt);
-    if (this.t > this.script.time + 25) this.over = true;
+    if (this.t > this.script.time) {
+      const lost = this.slots.slice(2, 2 + this.script.lost.length);
+      this.tows.tick(w, this.t, dt, lost);
+      for (let k = 0; k < lost.length; k++) this.slots[2 + k] = lost[k]!;
+    }
+    if (this.t > this.script.time + this.after) this.over = true;
   }
 
   private place(w: SimWorld, k: number, dt: number): void {
@@ -441,6 +462,11 @@ export class Chase {
     }
   }
 
+  /** Whether trams have to wait now: a little before the cars line up, until they are through. */
+  get wantsTrack(): boolean {
+    return !this.over && this.wait > READY_S * 0.3 && this.t < this.script.time + 3;
+  }
+
   /** No vehicle of the traffic on the loop any more (parked ones stand beside it). */
   private clear(w: SimWorld): boolean {
     const L = this.script.line;
@@ -456,6 +482,7 @@ export class Chase {
 
   /** Everything is cleared away. */
   end(w: SimWorld): void {
+    this.tows.end(w);
     for (const s of this.slots) if (s >= 0) w.agents.despawn(s, true);
     for (const c of this.lights) w.signals?.setPower(c, POWER_ON);
     this.lights.length = this.slots.length = 0;
@@ -465,7 +492,7 @@ export class Chase {
   /** Seconds until it is through (before "action": a full run). */
   left(): number {
     return (
-      Math.max(0, this.script.time + 25 - Math.max(0, this.t)) +
+      Math.max(0, this.script.time + this.after - Math.max(0, this.t)) +
       (this.t < 0 ? Math.max(0, READY_S - this.wait) : 0)
     );
   }

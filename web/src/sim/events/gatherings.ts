@@ -82,6 +82,8 @@ export interface Running {
   manual: boolean;
   /** The chase is to run once more. */
   again?: boolean;
+  /** Closure of the rails under a chase; 0: open. */
+  rails?: number;
 }
 
 export class GatheringSystem implements SimSystem {
@@ -241,7 +243,8 @@ export class GatheringSystem implements SimSystem {
     if (def.track) {
       r.chase = this.chaseOf(def);
       r.last = Infinity;
-      shut(def.lines[0]!, TRAFFIC, STREET_HW_M);
+      // (trams go on until the cars line up, and again once they are through: Chase.wantsTrack)
+      shut(def.lines[0]!, CLOSE_CAR | CLOSE_BUS, STREET_HW_M);
       shut(def.lines[0]!, CLOSE_PED, 4);
     } else for (const line of def.lines) shut(line, TRAFFIC, STREET_HW_M);
     const s = def.stage;
@@ -281,6 +284,17 @@ export class GatheringSystem implements SimSystem {
     return new Chase(script, this.owner);
   }
 
+  /** The rails under a chase are shut only while it needs them. */
+  private track(w: SimWorld, r: Running, want: boolean): void {
+    if (want === !!r.rails) return;
+    if (want)
+      r.rails = w.closures.add(REASON.demonstration, CLOSE_TRAM, r.def.lines[0]!, STREET_HW_M, w.calls.now);
+    else {
+      w.closures.remove(r.rails!);
+      r.rails = 0;
+    }
+  }
+
   /** "Once more from the start": the take that runs, from the slate; a chase from its line-up. */
   private again(r: Running): void {
     if (r.open !== Infinity) return;
@@ -307,7 +321,10 @@ export class GatheringSystem implements SimSystem {
         r.chase = this.chaseOf(r.def);
         r.again = false;
       }
-      if (r.chase) r.chase.tick(w, dt);
+      if (r.chase) {
+        r.chase.tick(w, dt);
+        this.track(w, r, r.chase.wantsTrack && r.open === Infinity);
+      }
       if (r.open === Infinity) {
         const through = r.chase
           ? r.chase.over
@@ -437,6 +454,7 @@ export class GatheringSystem implements SimSystem {
 
   private stop(w: SimWorld, r: Running): void {
     for (const id of r.closures) w.closures.remove(id);
+    if (r.rails) w.closures.remove(r.rails);
     for (const p of r.pieces) {
       if (p.cars) w.closures.remove(p.cars);
       if (p.people) w.closures.remove(p.people);

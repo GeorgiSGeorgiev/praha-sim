@@ -66,7 +66,7 @@ export class Ringing {
         for (let t = from, n = 0; t < r.s; t += every, n++) {
           // it is pulled up over a few swings and runs down at the end; the clapper falls a little unevenly
           const swell = Math.min(1, 0.35 + 0.16 * n, 0.25 + (0.2 * (r.s - t)) / every);
-          bell(hz, t + (n % 2 ? 0.06 * every : 0) + this.rng.range(-0.02, 0.02) * every, 0.5 * swell);
+          bell(hz, t + (n % 2 ? 0.06 * every : 0) + this.rng.range(-0.02, 0.02) * every, 0.6 * swell);
         }
       });
     if (r.clip) return clip(r.clip, 0, 0.7, swing);
@@ -79,9 +79,9 @@ export class Ringing {
     if (who.kind === 'orloj') {
       // Death pulls the rope, the apostles pass, the cock crows, and the tower counts the hours of the day
       for (let t = 0; t < DEATH_S; t += this.rng.range(0.62, 1.05))
-        add('deathbell', t, 0.13 * this.rng.range(0.6, 1), undefined, this.rng.range(0.995, 1.005));
-      add('cock', DEATH_S + 1.5, 0.26, undefined, 1, 2);
-      for (let k = 0; k < r.hour; k++) add('hourbell', DEATH_S + 8 + k * ORLOJ_S, 0.5);
+        add('deathbell', t, 0.18 * this.rng.range(0.6, 1), undefined, this.rng.range(0.995, 1.005));
+      add('cock', DEATH_S + 1.5, 0.32, undefined, 1, 2);
+      for (let k = 0; k < r.hour; k++) add('hourbell', DEATH_S + 8 + k * ORLOJ_S, 0.75);
       return;
     }
     // a carillon: at the Loreto four strokes for the quarters, then the hour, then a tune of our own

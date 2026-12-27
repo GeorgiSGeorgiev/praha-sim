@@ -5,7 +5,7 @@ import { TREES_M } from './scene';
 
 const TILE = 1000;
 /** The nearest trees kept by place. */
-const KEEP = 14;
+const KEEP = 40;
 /** Trees are looked for again after the listener has moved this far (m), or after so many looks (tiles load). */
 const MOVED_M = 12;
 const AGAIN = 40;

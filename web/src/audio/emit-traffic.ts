@@ -13,6 +13,8 @@ const REACH_M = 420;
 /** Vehicles this near make up the hum of the city (m); this many on the move are its full level. */
 const HUM_M = 900;
 const HUM_N = 45;
+/** What a quiet street hears of the city beyond, as a share of the hour's traffic. */
+const BEYOND = 0.2;
 /** A blue light the simulation told of belongs to a vehicle within this distance (m; it was told up to 1.5 s ago). */
 const BLUE_M = 40;
 /** A stop is where a post stands no farther than this from the front of the vehicle (m). */
@@ -93,7 +95,7 @@ export class Traffic {
       const own = 0.94 + 0.12 * m.own;
       if (tram || train) {
         if (w.ride !== id)
-          out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, 0.7 * go ** 0.8 * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore
+          out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, (0.05 + 0.65 * go ** 0.8) * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore
         if (tram) {
           // (someone walks before it now and then)
           if (v > 2 && d < 160 && this.rng.next() < dt / 70) out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own); // prettier-ignore
@@ -190,7 +192,7 @@ export class Traffic {
     this.hum += (Math.min(1, moving / HUM_N) - this.hum) * Math.min(1, dt / 4);
     const h = Math.floor(w.hour) % 24;
     const by = HOURLY[h]! + (HOURLY[(h + 1) % 24]! - HOURLY[h]!) * (w.hour % 1);
-    const level = Math.max(this.hum, by * ramp(ear.over, 50, 250));
+    const level = w.agents.n ? Math.max(this.hum, by * (BEYOND + (1 - BEYOND) * ramp(ear.over, 50, 250))) : 0;
     out.bed('city', 0.14 * Math.sqrt(level) * bedAt(ear.over) * (1 - 0.3 * ramp(w.snow, 1, 6)), 3);
   }
 

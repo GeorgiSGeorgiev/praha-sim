@@ -29,7 +29,7 @@ const car =
   (r) =>
     mix(
       [noise(r, 9, lo, hi), 1],
-      [noise(r, 9, 60, 260), 0.5],
+      [noise(r, 9, 55, 300), 0.85],
       [hum(9, [[hz, 1], [2 * hz, 0.7], [3 * hz, 0.35], [4 * hz, 0.2]]), engine], // prettier-ignore
     );
 
@@ -38,11 +38,12 @@ export const sirentest: Make = (r) =>
   call(r, 24, (t) => 416 * Math.min(1, 0.45 + 6 * t, 0.4 + 7 * (1 - t)), (t) => Math.min(1, 12 * t, 9 * (1 - t)), [0.5, 1, 0.8, 0.3, 0.15]); // prettier-ignore
 
 export const ENGINES = {
-  car: car(55, 220, 1300, 0.2),
+  car: car(55, 190, 1200, 0.2),
   car2: car(46, 170, 1000, 0.34),
-  car3: car(71, 320, 1700, 0.08),
+  car3: car(71, 260, 1450, 0.08),
   /** On a wet road the tyres hiss. */
-  carwet: (r) => mix([noise(r, 9, 900, 6500), 1], [noise(r, 9, 180, 1100), 0.6]),
+  carwet: (r) =>
+    mix([noise(r, 9, 900, 5000), 1], [noise(r, 9, 180, 1100), 0.75], [noise(r, 9, 50, 260), 0.8]),
   /** The motors of a tram: one clear tone that climbs with the speed (here as at 10 m/s). */
   whine: (r) => {
     const s = 7;

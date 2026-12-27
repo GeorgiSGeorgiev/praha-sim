@@ -23,8 +23,9 @@ function world(list: Agent[]): SoundWorld {
   return nowhere(agents);
 }
 const ear: Ear = { x: 0, y: 5, z: 0, over: 5 };
-/** Looks twice, the agents `v` m/s farther on the second time. */
-function hear(w: SoundWorld, v = 8, e = ear) {
+/** Looks twice, the agents `v` m/s farther on the second time; without the faint hum of the city beyond. */
+const hear = (w: SoundWorld, v = 8, e = ear) => hearAll(w, v, e).filter((x) => x.sound !== 'city');
+function hearAll(w: SoundWorld, v = 8, e = ear) {
   const E = new Emitters();
   E.look(w, e, 0.1);
   for (let i = 0; i < w.agents.n; i++) w.agents.pos[4 * i]! += v * 0.1;
@@ -34,6 +35,16 @@ function hear(w: SoundWorld, v = 8, e = ear) {
 describe('no sound without its source', () => {
   it('an empty street is silent', () => {
     expect(hear(world([]))).toHaveLength(0);
+  });
+  it('a quiet street hears the city beyond only faintly, less at night', () => {
+    const hum = (hour: number, over = 5): number => {
+      const [e] = hearAll({ ...world([[KIND.ped, 900, 0]]), hour }, 0, { ...ear, y: over, over });
+      expect(e!.sound).toBe('city');
+      return e!.heard;
+    };
+    expect(hum(12)).toBeLessThan(0.04);
+    expect(hum(3)).toBeLessThan(0.5 * hum(12));
+    expect(hum(12, 300)).toBeGreaterThan(3 * hum(12));
   });
   it('a tram sounds where it is, and not when parked, underground or out of earshot', () => {
     const [t] = hear(world([[KIND.tramHead, 20, 0]]));
@@ -90,7 +101,7 @@ describe('no sound without its source', () => {
     const look = (w: SoundWorld) => {
       const E = new Emitters();
       for (let t = 0; t < 100; t++) E.look(w, ear, 0.1);
-      return E.out;
+      return E.out.filter((e) => e.sound !== 'city');
     };
     expect(look(few)).toHaveLength(0);
     const market = { ...world([]), fairs: [{ id: 'm', kind: 'market', x: 3, z: 3, busy: 1 }] };

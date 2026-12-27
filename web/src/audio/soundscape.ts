@@ -9,7 +9,7 @@ import { Emitters, heardAt, HUSH } from './emitters';
 import { duck, echo, groupOf, lift, snowOf, type Group } from './mix';
 import { Player } from './player';
 import { Ringing } from './ringing';
-import type { AnySound, Ear, Emitter, SoundWorld } from './scene';
+import type { AnySound, Ear, SoundWorld } from './scene';
 import type { SoundName } from './synth';
 
 const LOOK_S = 0.1;
@@ -134,7 +134,7 @@ export class Soundscape {
     for (const e of list) if (groupOf(e.sound) === 'events') this.loud = Math.max(this.loud, e.heard);
     this.setMix(w, ear, s);
     this.player.follow(list);
-    for (const e of list) this.say(kindOf(e.sound), captionOf(e.sound), null, e.heard, 0.4, e);
+    for (const e of list) this.named(e.sound, e.heard, 0.4, e.round);
     for (const o of this.emitters.shots)
       this.at(o.sound, o.x, o.y, o.z, o.gain * lift(o.sound, ear.over), o.near, ear, 0, o.rate);
     ringsBetween(from, time, this.rings);
@@ -179,7 +179,7 @@ export class Soundscape {
     if (heard < HUSH) return;
     if (groupOf(name) === 'events') this.loud = Math.max(this.loud, heard);
     if (!this.player.play(name, x, y, z, gain, near, after, undefined, rate) && this.player.running) return;
-    this.say(kindOf(name), captionOf(name), null, heard, STAY_S);
+    this.named(name, heard, STAY_S);
   }
 
   /** The bolt is a few hundred metres to some kilometres away: thunder follows the flash, the farther the duller. */
@@ -207,15 +207,14 @@ export class Soundscape {
     this.say(who.id, null, who.name, 0.5, r.s);
   }
 
-  private say(
-    id: string,
-    key: I18nKey | null,
-    name: Caption['name'],
-    heard: number,
-    stay: number,
-    e?: Emitter,
-  ): void {
-    if ((!key && !name) || heard < (e?.round ? SAY_BED : SAY)) return;
+  /** The subtitle of a sound; several that share one (drizzle and rain) stand there once. */
+  private named(sound: AnySound, heard: number, stay: number, bed = false): void {
+    const key = captionOf(sound);
+    if (key && !(this.player.running && this.player.missing(sound))) this.say(key, key, null, bed ? heard * (SAY / SAY_BED) : heard, stay); // prettier-ignore
+  }
+
+  private say(id: string, key: I18nKey | null, name: Caption['name'], heard: number, stay: number): void {
+    if ((!key && !name) || heard < SAY) return;
     const c = this.said.get(id);
     if (!c) this.said.set(id, { key, name, heard, left: stay });
     else {

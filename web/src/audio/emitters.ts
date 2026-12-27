@@ -84,7 +84,7 @@ export class Emitters {
       if (f.busy <= 0 || Number.isNaN(y)) continue;
       const party = f.kind !== 'xmas' && f.kind !== 'easter' && f.kind !== 'carp' && f.kind !== 'market';
       if (f.kind === 'xmas' || f.kind === 'easter')
-        this.found.add(`fair-${f.id}`, 'musicbox', f.x, y, f.z, 0.22 * f.busy, 10);
+        this.found.add(`fair-${f.id}`, 'musicbox', f.x, y, f.z, 0.15 * f.busy, 10);
       else if (party) this.found.add(`fair-${f.id}`, 'stage', f.x, y, f.z, 0.38 * f.busy, 14);
     }
   }
@@ -98,7 +98,7 @@ export class Emitters {
       if (e < d) [best, d] = [p, e];
     }
     if (best)
-      f.add(`weir-${best.id}`, 'weir', best.x, best.y, best.z, 0.34 * Math.min(1, (3 * (WEIR_M - d)) / WEIR_M), 12); // prettier-ignore
+      f.add(`weir-${best.id}`, 'weir', best.x, best.y, best.z, 0.42 * Math.min(1, (3 * (WEIR_M - d)) / WEIR_M), 12); // prettier-ignore
     const R = w.river;
     let k = -1;
     let n = 160 * 160;

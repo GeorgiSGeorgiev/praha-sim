@@ -5,7 +5,7 @@ import { GROUPS, type Group } from './mix';
 /** The echo of a street: a few hard answers from the fronts, then a tail that dies away in under a second. */
 const ECHO_S = 1;
 /** The limiter makes up for what it takes off (Web Audio's own rule); this gives that back. */
-const TRIM = 0.72;
+const TRIM = 0.95;
 const EDGE = 0.8;
 
 export class Graph {

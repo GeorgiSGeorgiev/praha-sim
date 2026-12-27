@@ -63,6 +63,11 @@ Coordinates are scene metres: x east, z south, origin at Old Town Square. A righ
 - **`longrun.ts`** runs the real city for minutes in heavy traffic without a browser and reports overlaps (by the drawn outlines, `tests/lib/overlaps.ts`), rings, who stood longest and behind whom, long waits at green, vehicles on the pavement and removals. `WHO=<id>` follows one vehicle. Usage in its first lines.
 - Small scenes with the same check: `tests/unit/sim/jam-scenes.test.ts` (`town.ts`, `townsfolk.ts`, `crowd.ts`, `tram-yard.ts`).
 
+## Sounds
+
+- **`sounds.mjs`** renders typical places (`soundsview/places.ts`: a square at noon, a main road, a rainy night, a flight …) through the real soundscape, offline and without the city's data, to WAV files; `--src` does the same with an older version. About a minute.
+- `pipeline/sounds/places.py <dir> [<dir before>]` measures them: loudness, peaks, steps, tone, and how near a recording of such a place they come. `pipeline/sounds/check.py` checks the clips themselves (seams, loudness, words).
+
 ## Pipeline side (in `pipeline/`)
 
 - `uv run pp.py deck-profile <way> [--step M]`: the packed height along a way against the DEM. `<way>` is an OSM id (`w123`), an exact name, or a scene point after `--` (`-- "-700,2325"`: every way within 3 m). Bridges print their group, land ends and members; ground roads and tracks print their graded profile; footways print their level for terrain steps. The profiles are the stage's final ones (deck-end ramps included) and the report lines show the largest deck-end gaps and the ends lifted to IPR's deck model. Use it before reading `grading.py`, `steps.py` or `deck_*.py`.

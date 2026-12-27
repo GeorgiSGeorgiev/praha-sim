@@ -81,7 +81,7 @@ export class Nature {
     out.bed('leaves', 0.15 * wood * LEAVES[w.month - 1]! * ramp(w.wind, 1, 9) * (0.4 + 0.6 * dry), 2.5);
     const sunny = ramp(w.sun, -0.06, 0.03) * ramp(w.sun, 1.02, 0.9);
     const chorus = 0.55 + 0.45 * ramp(w.sun, 0.3, 0.1);
-    out.bed('spring', 0.13 * wood * SPRING[w.month - 1]! * sunny * chorus * dry * ramp(w.wind, 11, 6), 3);
+    out.bed('spring', 0.17 * wood * SPRING[w.month - 1]! * sunny * chorus * dry * ramp(w.wind, 11, 6), 3);
     const night = w.sun < -0.03 || w.sun > 1.03;
     const chirp = w.month >= 7 && w.month <= 9 && night && w.green ? ramp(w.temp, 11, 17) * dry : 0;
     out.bed('crickets', 0.07 * chirp * low, 3);
@@ -100,7 +100,7 @@ export class Nature {
     const strong = ramp(w.wind, 8, 16);
     const high = Math.min(0.24, ear.over / 1400);
     out.bed('wind', 0.22 * (ramp(w.wind, 2.5, 15) * (1 - 0.4 * strong) + high) * blow, 1.2);
-    out.bed('storm', 0.24 * strong * blow, 1.5);
+    out.bed('storm', 0.32 * strong * blow, 1.5);
   }
 
   /** Sparrows in one tree, and singers that each keep to theirs. */

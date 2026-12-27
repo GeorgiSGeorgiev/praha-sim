@@ -34,7 +34,8 @@ PEAK = 0.89
 def decode(path: Path, most: float = 3600) -> np.ndarray:
     """Samples of a file, its first `most` seconds, as (2, n)."""
     out = subprocess.run(
-        ["ffmpeg", "-v", "error", "-t", str(most), "-i", path, "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
+        ["ffmpeg", "-v", "error", "-t", str(most), "-i", path]
+        + ["-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
         stdout=subprocess.PIPE,
         check=True,
     ).stdout

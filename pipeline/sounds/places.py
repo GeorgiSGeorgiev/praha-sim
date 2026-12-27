@@ -1,5 +1,5 @@
-"""Measures the rendered places (web/tests/e2e/tools/sounds.mjs): loudness, peaks, jumps, brightness, and how near
-the balance of low and high tones comes to a recording of such a place. Needs ffmpeg.
+"""Measures the rendered places (web/tests/e2e/tools/sounds.mjs): loudness, peaks, jumps, brightness, and how
+near the balance of low and high tones comes to a recording of such a place. Needs ffmpeg.
 
 uv run --no-project --with numpy --with pyyaml python pipeline/sounds/places.py <dir> [<dir before>]
     [--ref weir=file.wav ...] [--md table.md]
@@ -19,7 +19,8 @@ def spectrum(x: np.ndarray) -> np.ndarray:
     """A-weighted energy in eight octaves, each as dB of the whole."""
     n = 1 << 14
     k = x.shape[1] // n
-    s = (np.abs(np.fft.rfft(x[:, : k * n].reshape(x.shape[0], k, n) * np.hanning(n), axis=2)) ** 2).mean((0, 1))
+    parts = x[:, : k * n].reshape(x.shape[0], k, n) * np.hanning(n)
+    s = (np.abs(np.fft.rfft(parts, axis=2)) ** 2).mean((0, 1))
     f = np.fft.rfftfreq(n, 1 / SR)
     s = s * a_weight(f) ** 2
     e = np.array([s[(f >= o / 2**0.5) & (f < o * 2**0.5)].sum() for o in OCTAVES])

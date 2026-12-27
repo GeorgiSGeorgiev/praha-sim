@@ -155,4 +155,42 @@ test.describe('view', () => {
     console.log(`window flicker, pixels per million: ${r.join(', ')}`);
     expect(Math.min(...r)).toBeLessThan(9000);
   });
+
+  test('the river at night is dark blue, not red', async () => {
+    test.setTimeout(150_000);
+    const page = s.page();
+    // steeply down on the open river between Kampa and the National Theatre, late in a winter evening
+    await page.evaluate(() => {
+      const p = (window as unknown as { __praha: PrahaApp }).__praha;
+      p.app.setSeason('winter');
+      p.app.setTimeOfDay(21);
+      p.app.look(-700, 480, 60, 90, 25, false);
+    });
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __praha: PrahaApp }).__praha.idle()), {
+        timeout: 120_000,
+      })
+      .toBe(true);
+    const [red, blue] = await page.evaluate(() => {
+      const { app } = (window as unknown as { __praha: PrahaApp }).__praha;
+      const gl = app.renderer.getContext();
+      return new Promise<[number, number]>((done) => {
+        let read = false;
+        app.onFrame(() => {
+          if (read) return;
+          read = true;
+          const [w, h] = [40, 40];
+          const b = new Uint8Array(w * h * 4);
+          const at = [gl.drawingBufferWidth / 2 - w / 2, gl.drawingBufferHeight / 2 - h / 2].map(Math.round);
+          gl.readPixels(at[0]!, at[1]!, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b);
+          let [r, bl] = [0, 0];
+          for (let k = 0; k < b.length; k += 4) [r, bl] = [r + b[k]!, bl + b[k + 2]!];
+          done([r / (w * h), bl / (w * h)]);
+        });
+      });
+    });
+    console.log(`river at night: red ${red.toFixed(1)}, blue ${blue.toFixed(1)}`);
+    expect(blue).toBeGreaterThan(8);
+    expect(blue).toBeGreaterThan(red);
+  });
 });

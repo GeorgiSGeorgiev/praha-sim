@@ -321,7 +321,7 @@ ${XRAY_DISCARD}`,
       )
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIVER_GLINT}`);
   };
-  m.customProgramCacheKey = () => 'praha-water-v2';
+  m.customProgramCacheKey = () => 'praha-water-v3';
   return m;
 }
 

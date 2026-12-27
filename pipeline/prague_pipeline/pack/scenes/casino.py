@@ -138,8 +138,8 @@ SCENES = {
         "lights": [
             lit("shaft", 6.0, -5.4, 6.0, 7, 2.6, WHITE, 0.4, 180),
             lit("shaft", 6.4, 5.0, 6.0, 7, 2.6, WHITE, 0.4, 180),
-            lit("wall", 0.3, -5.4, 6.2, 4.6, 6.4, WHITE, 0.6),
-            lit("wall", 0.3, 5.0, 6.2, 4.6, 6.4, WHITE, 0.6),
+            lit("wall", 0.3, -5.6, 2.7, 2.8, 5.0, WHITE, 0.8),
+            lit("wall", 0.3, 3.9, 2.7, 2.8, 5.0, WHITE, 0.8),
         ],
     },
     f"{FILM}@national-museum": {

@@ -119,7 +119,7 @@ export function App({ state, tier }: Props) {
         s
           ? t('announce.selected').replace(
               '{name}',
-              t(s.person ? 'person.title' : s.vehicle ? 'vehicle.title' : s.animal ? 'animal.title' : s.cast ? 'cast.title' : 'info.building'), // prettier-ignore
+              t(s.person ? 'person.title' : s.vehicle ? 'vehicle.title' : s.animal ? 'animal.title' : s.cast ? 'cast.title' : s.folk ? 'person.title' : 'info.building'), // prettier-ignore
             )
           : t('announce.cleared'),
       );
@@ -319,6 +319,7 @@ export function App({ state, tier }: Props) {
           st.catalog &&
           selection &&
           !selection.cast &&
+          !selection.folk &&
           !selection.person &&
           !selection.vehicle &&
           !selection.animal && (

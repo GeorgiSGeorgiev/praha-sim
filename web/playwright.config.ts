@@ -11,12 +11,15 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // BASE: another build to compare with
   use: { baseURL: process.env.BASE ?? `http://localhost:${PORT}` },
-  webServer: {
-    command: `npm run preview -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  // (with BASE the other build has its own server)
+  webServer: process.env.BASE
+    ? undefined
+    : {
+        command: `npm run preview -- --port ${PORT} --strictPort`,
+        url: `http://localhost:${PORT}`,
+        reuseExistingServer: true,
+        timeout: 60_000,
+      },
   projects: [
     {
       name: 'chromium',

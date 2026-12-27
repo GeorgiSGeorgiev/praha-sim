@@ -209,7 +209,10 @@ export const RIVER_GLINT = /* glsl */ `
   r.y = abs(r.y);
   float f = 1.0 - max(-dot(dir, n), 0.0);
   f = 0.12 + 0.88 * f * f * f;
-  airAdd = (airSky(r) - diffuseColor.rgb * 0.6) * f * ${GLINT.riverSky.toFixed(2)};
+  // the mirror takes the place of the water's own colour: never more of it than the light shows (at night
+  // green and blue would fall under zero and leave a red river)
+  vec3 own = min(diffuseColor.rgb * 0.6, (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * 0.6);
+  airAdd = (airSky(r) - own) * f * ${GLINT.riverSky.toFixed(2)};
   // the sun's path: long towards the sun, narrow across it
   vec3 s = uAir[0].xyz;
   float across = dot(r.xz, vec2(-s.z, s.x)) / max(length(s.xz), 1e-3);

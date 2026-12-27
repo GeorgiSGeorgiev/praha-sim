@@ -19,9 +19,52 @@ Required credits for the data, media and code used by Praha Sim. The same list a
 |---|---|---|---|
 | _(none bundled yet)_ | | | |
 
-- **Sounds:** none are recordings yet. A recording added to `web/public/audio/` is listed in the table above (file, author, licence, source) and in
-  `web/src/audio/recordings.json`; a test checks both. All others are computed by `web/src/audio/synth.ts` (this project's own code). The market music box and the
-  street guitar play made-up note patterns, no existing song. Stop names on board are spoken by the voice of the user's browser.
+### Recorded sounds
+Every clip is cut, filtered, levelled and looped or laid over itself (`pipeline/sounds/cut.py`, recipes in `data/curated/recordings.yaml`); the
+originals are not in the repository. Licences checked on each page on 2026-12-27. CC0: https://creativecommons.org/publicdomain/zero/1.0/ ·
+Pixabay Content License: https://pixabay.com/service/license-summary/ (use in a larger work, no credit needed, given anyway; the clips must not be handed on as sounds by themselves).
+
+<!-- recordings:from -->
+| Clips (`web/public/audio/`) | Title, place | Author | Licence | Source |
+|---|---|---|---|---|
+| `weir.ogg` | Water running through weir; a small weir at Essay, France | zachrau | CC0 1.0 | https://pixabay.com/sound-effects/water-running-through-weir-75742/ · https://freesound.org/people/zachrau/sounds/191879/ |
+| `drizzle.ogg` | Real Rain Sound | FeedTheStrayCats | Pixabay Content License | https://pixabay.com/sound-effects/real-rain-sound-379215/ |
+| `rain.ogg` | Heavy Rain - Nature Sounds | JuliusH | Pixabay Content License | https://pixabay.com/sound-effects/heavy-rain-nature-sounds-8186/ |
+| `wind.ogg` | Wind Blowing | SoundReality | Pixabay Content License | https://pixabay.com/sound-effects/clean-wind-blowing-457954/ |
+| `thunder.ogg`, `thunder2.ogg`, `thunder3.ogg`, `thunder4.ogg` | Thunder Sound | SoundReality | Pixabay Content License | https://pixabay.com/sound-effects/heavy-thunder-sound-375727/ |
+| `city.ogg` | Cars on a road / City ambience | OxidVideos | Pixabay Content License | https://pixabay.com/sound-effects/cars-on-a-road-city-ambience-319964/ |
+| `market.ogg` | Christmas Market Birmingham; Birmingham: a murmur under Prague's markets, no words to be made out | JonLakeMusic | CC0 1.0 | https://pixabay.com/sound-effects/christmas-market-birmingham-19571/ · https://freesound.org/people/JonLakeMusic/sounds/267400/ |
+| `crowd.ogg` | Karl's Bridge ambient with tourists in several languages; Charles Bridge | Dia_Pazon | Pixabay Content License | https://pixabay.com/sound-effects/charles-bridge-ambient-with-tourists-in-several-languages-208852/ |
+| `brush.ogg` | STREET SWEEPER; Le Mans, France | SamuelGremaud | CC0 1.0 | https://pixabay.com/sound-effects/street-sweeper-54793/ · https://freesound.org/people/SamuelGremaud/sounds/455051/ |
+| `wings.ogg` | Pigeons flying | mcmikai | CC0 1.0 | https://pixabay.com/sound-effects/pigeons-flying-6351/ · https://freesound.org/people/mcmikai/sounds/532180/ |
+| `spring.ogg` | 018897_woods, forest, birds, early Spring, light wind, Prague (Modranska rokle), Europe; Modřanská rokle, Prague | Freesound Community | Pixabay Content License | https://pixabay.com/sound-effects/woods-forest-birds-early-spring-light-wind-prague-modranska-rokle-europemp3-54332/ |
+| `traminside.ogg` | Prague Tram; inside a tram of line 1, Ohrada to Palmovka | zachrau | CC0 1.0 | https://pixabay.com/sound-effects/city-prague-tram-61380/ · https://freesound.org/people/zachrau/sounds/273141/ |
+| `adalbertnoon.ogg`, `adalbertring.ogg` | Church Bells at noon on Sunday (Prague); St Adalbert (sv. Vojtěch), New Town | felix.blume | CC0 1.0 | https://pixabay.com/sound-effects/prague-church-bells-at-noon-on-sunday-19590/ · https://freesound.org/people/felix.blume/sounds/462474/ |
+| `sirentest.ogg` | 003150_Siren test, Prague 3; Prague 3 | Freesound Community | Pixabay Content License | https://pixabay.com/sound-effects/city-003150-siren-test-prague-3-52475/ |
+| `snowstep.ogg`, `snowstep2.ogg`, `snowstep3.ogg`, `snowstep4.ogg` | walking on snow; made with AI, says its page | FreeEverythingxx | Pixabay Content License | https://pixabay.com/sound-effects/walking-on-snow-268442/ |
+| `trambell.ogg`, `trambell15.ogg`, `trambell52.ogg` | Tram leaves the stop; Prague | Gívan Belá | Public Domain Mark 1.0 | https://sonicity.cz/cs/tram-leave-station |
+| `blackbird.ogg`, `blackbird2.ogg`, `blackbird3.ogg`, `blackbird4.ogg` | Sunrise (blackbirds); Prague, March 2022 | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/sunrise |
+| `tit.ogg`, `tit2.ogg`, `tit3.ogg`, `tit4.ogg` | Blue tits; Letná | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/blue-tits |
+| `nightingale.ogg`, `nightingale2.ogg`, `nightingale3.ogg`, `nightingale4.ogg` | Nightingale in the cherry orchard; Prague | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/nightingale-cherry-orchard |
+| `reedwarbler.ogg`, `reedwarbler2.ogg`, `reedwarbler3.ogg`, `reedwarbler4.ogg` | Great reed warbler, Stromovka park; Stromovka | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/great-reed-warbler-stromovka-park |
+| `sparrows.ogg` | Flock of birds, Karlín square; Karlínské náměstí | Peter Cusack | Public Domain Mark 1.0 | https://sonicity.cz/cs/flock-birds-karlin-square |
+| `gull.ogg`, `gull2.ogg`, `gull3.ogg`, `gull4.ogg` | Feeding gulls and swans; the embankment | Michal Kindernay | Public Domain Mark 1.0 | https://sonicity.cz/cs/feeding-gulls-and-swans |
+| `duck.ogg`, `duck2.ogg`, `duck3.ogg`, `duck4.ogg` | Swans, ducks and pigeons; the embankment | Michael Delia | Public Domain Mark 1.0 | https://sonicity.cz/cs/swans-ducks-and-pigeons |
+| `rook.ogg`, `rook2.ogg`, `rook3.ogg`, `rook4.ogg` | Rooks, Čakovice park; Čakovice | Alexander Honzák | Public Domain Mark 1.0 | https://sonicity.cz/cs/rooks-cakovice-park |
+| `crickets.ogg` | Crickets, summer night; Prague | Michal Kindernay | Public Domain Mark 1.0 | https://sonicity.cz/cs/crickets-summer-night |
+| `leaves.ogg` | Skittering autumn leaves; Prague | Lloyd Dunn | Public Domain Mark 1.0 | https://sonicity.cz/cs/node/2276 |
+| `storm.ogg` | Wind beings (wind in the wires); Prague | Miloš Vojtěchovský | Public Domain Mark 1.0 | https://sonicity.cz/cs/wind-beings |
+| `beergarden.ogg` | Letná beer garden; Letná | Rob Challis | Public Domain Mark 1.0 | https://sonicity.cz/cs/letna-beer-garden |
+| `sacredheartring.ogg` | Bells of the church on náměstí Jiřího z Poděbrad; Vinohrady | Miloš Vojtěchovský | Public Domain Mark 1.0 | https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad |
+| `loretaquarter.ogg`, `loretahour.ogg` | Loreta, 7 pm; Loreta | Peter Cusack | Public Domain Mark 1.0 | https://sonicity.cz/cs/loreta-7pm |
+| `rotor.ogg` | Helicopters, Eden; Vršovice | Miloš Vojtěchovský | CC BY 3.0 | https://sonicity.cz/cs/helicopters-eden |
+| `river.ogg` | The Vltava near Troja château; Troja | Luděk Čertík | Public Domain Mark 1.0 | https://sonicity.cz/cs/vltava-river-near-troja-palace |
+| `swift.ogg`, `swift2.ogg`, `swift3.ogg`, `swift4.ogg` | Swifts on nest | BeeProductive | CC0 1.0 | https://pixabay.com/sound-effects/swifts-on-nest-54454/ · https://freesound.org/people/BeeProductive/sounds/430067/ |
+<!-- recordings:to -->
+
+- **All other sounds** are computed by `web/src/audio/` (this project's own code). Some were compared with recordings that are not ours (pitch, rhythm,
+  timbre); no part of those is in the game. The market music box and the street guitar play made-up note patterns, no existing song. Stop names on
+  board are spoken by the voice of the user's browser.
 
 ## Code
 Third-party libraries and their licences are listed automatically in `THIRD_PARTY_NOTICES`, generated at build time.

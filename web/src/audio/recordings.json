@@ -1,1 +1,555 @@
-{}
+{
+  "weir": {
+    "file": "weir.ogg",
+    "s": 24.0,
+    "loop": 0.15,
+    "title": "Water running through weir",
+    "author": "zachrau",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/zachrau/sounds/191879/"
+  },
+  "river": {
+    "file": "river.ogg",
+    "s": 26.0,
+    "loop": 0.15,
+    "title": "The Vltava near Troja château",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/vltava-river-near-troja-palace"
+  },
+  "drizzle": {
+    "file": "drizzle.ogg",
+    "s": 16.0,
+    "loop": 0.15,
+    "title": "Real Rain Sound",
+    "author": "FeedTheStrayCats",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/real-rain-sound-379215/"
+  },
+  "rain": {
+    "file": "rain.ogg",
+    "s": 24.0,
+    "loop": 0.15,
+    "title": "Heavy Rain - Nature Sounds",
+    "author": "JuliusH",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/heavy-rain-nature-sounds-8186/"
+  },
+  "wind": {
+    "file": "wind.ogg",
+    "s": 36.0,
+    "loop": 0.15,
+    "title": "Wind Blowing",
+    "author": "SoundReality",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/clean-wind-blowing-457954/"
+  },
+  "city": {
+    "file": "city.ogg",
+    "s": 27.0,
+    "loop": 0.15,
+    "title": "Cars on a road | City ambience",
+    "author": "OxidVideos",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/cars-on-a-road-city-ambience-319964/"
+  },
+  "market": {
+    "file": "market.ogg",
+    "s": 30.0,
+    "loop": 0.15,
+    "title": "Christmas Market Birmingham",
+    "author": "JonLakeMusic",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/JonLakeMusic/sounds/267400/"
+  },
+  "crowd": {
+    "file": "crowd.ogg",
+    "s": 26.0,
+    "loop": 0.15,
+    "title": "Karl's Bridge ambient with tourists in several languages",
+    "author": "Dia_Pazon",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/charles-bridge-ambient-with-tourists-in-several-languages-208852/"
+  },
+  "brush": {
+    "file": "brush.ogg",
+    "s": 9.0,
+    "loop": 0.15,
+    "title": "STREET SWEEPER",
+    "author": "SamuelGremaud",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/SamuelGremaud/sounds/455051/"
+  },
+  "spring": {
+    "file": "spring.ogg",
+    "s": 38.0,
+    "loop": 0.15,
+    "title": "018897_woods, forest, birds, early Spring, light wind, Prague (Modranska rokle), Europe",
+    "author": "Freesound Community",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/woods-forest-birds-early-spring-light-wind-prague-modranska-rokle-europemp3-54332/"
+  },
+  "traminside": {
+    "file": "traminside.ogg",
+    "s": 17.0,
+    "loop": 0.15,
+    "title": "Prague Tram",
+    "author": "zachrau",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/zachrau/sounds/273141/"
+  },
+  "thunder": {
+    "file": "thunder.ogg",
+    "s": 4.6,
+    "title": "Thunder Sound",
+    "author": "SoundReality",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/heavy-thunder-sound-375727/"
+  },
+  "thunder2": {
+    "file": "thunder2.ogg",
+    "s": 5.6,
+    "title": "Thunder Sound",
+    "author": "SoundReality",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/heavy-thunder-sound-375727/"
+  },
+  "thunder3": {
+    "file": "thunder3.ogg",
+    "s": 8.0,
+    "title": "Thunder Sound",
+    "author": "SoundReality",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/heavy-thunder-sound-375727/"
+  },
+  "thunder4": {
+    "file": "thunder4.ogg",
+    "s": 9.2,
+    "title": "Thunder Sound",
+    "author": "SoundReality",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/heavy-thunder-sound-375727/"
+  },
+  "snowstep": {
+    "file": "snowstep.ogg",
+    "s": 0.56,
+    "title": "walking on snow",
+    "author": "FreeEverythingxx",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/walking-on-snow-268442/"
+  },
+  "snowstep2": {
+    "file": "snowstep2.ogg",
+    "s": 0.52,
+    "title": "walking on snow",
+    "author": "FreeEverythingxx",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/walking-on-snow-268442/"
+  },
+  "snowstep3": {
+    "file": "snowstep3.ogg",
+    "s": 0.48,
+    "title": "walking on snow",
+    "author": "FreeEverythingxx",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/walking-on-snow-268442/"
+  },
+  "snowstep4": {
+    "file": "snowstep4.ogg",
+    "s": 0.48,
+    "title": "walking on snow",
+    "author": "FreeEverythingxx",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/walking-on-snow-268442/"
+  },
+  "wings": {
+    "file": "wings.ogg",
+    "s": 2.3,
+    "title": "Pigeons flying",
+    "author": "mcmikai",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/mcmikai/sounds/532180/"
+  },
+  "sirentest": {
+    "file": "sirentest.ogg",
+    "s": 27.0,
+    "title": "003150_Siren test, Prague 3",
+    "author": "Freesound Community",
+    "licence": "Pixabay Content License",
+    "source": "https://pixabay.com/sound-effects/city-003150-siren-test-prague-3-52475/"
+  },
+  "adalbertnoon": {
+    "file": "adalbertnoon.ogg",
+    "s": 59.0,
+    "title": "Church Bells at noon on Sunday (Prague)",
+    "author": "felix.blume",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/felix.blume/sounds/462474/"
+  },
+  "adalbertring": {
+    "file": "adalbertring.ogg",
+    "s": 34.0,
+    "title": "Church Bells at noon on Sunday (Prague)",
+    "author": "felix.blume",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/felix.blume/sounds/462474/"
+  },
+  "blackbird": {
+    "file": "blackbird.ogg",
+    "s": 3.6,
+    "title": "Sunrise (blackbirds)",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/sunrise"
+  },
+  "blackbird2": {
+    "file": "blackbird2.ogg",
+    "s": 3.0,
+    "title": "Sunrise (blackbirds)",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/sunrise"
+  },
+  "blackbird3": {
+    "file": "blackbird3.ogg",
+    "s": 3.2,
+    "title": "Sunrise (blackbirds)",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/sunrise"
+  },
+  "blackbird4": {
+    "file": "blackbird4.ogg",
+    "s": 2.6,
+    "title": "Sunrise (blackbirds)",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/sunrise"
+  },
+  "nightingale": {
+    "file": "nightingale.ogg",
+    "s": 3.6,
+    "title": "Nightingale in the cherry orchard",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/nightingale-cherry-orchard"
+  },
+  "nightingale2": {
+    "file": "nightingale2.ogg",
+    "s": 3.0,
+    "title": "Nightingale in the cherry orchard",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/nightingale-cherry-orchard"
+  },
+  "nightingale3": {
+    "file": "nightingale3.ogg",
+    "s": 4.0,
+    "title": "Nightingale in the cherry orchard",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/nightingale-cherry-orchard"
+  },
+  "nightingale4": {
+    "file": "nightingale4.ogg",
+    "s": 3.6,
+    "title": "Nightingale in the cherry orchard",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/nightingale-cherry-orchard"
+  },
+  "reedwarbler": {
+    "file": "reedwarbler.ogg",
+    "s": 4.4,
+    "title": "Great reed warbler, Stromovka park",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/great-reed-warbler-stromovka-park"
+  },
+  "reedwarbler2": {
+    "file": "reedwarbler2.ogg",
+    "s": 4.6,
+    "title": "Great reed warbler, Stromovka park",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/great-reed-warbler-stromovka-park"
+  },
+  "reedwarbler3": {
+    "file": "reedwarbler3.ogg",
+    "s": 4.4,
+    "title": "Great reed warbler, Stromovka park",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/great-reed-warbler-stromovka-park"
+  },
+  "reedwarbler4": {
+    "file": "reedwarbler4.ogg",
+    "s": 3.4,
+    "title": "Great reed warbler, Stromovka park",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/great-reed-warbler-stromovka-park"
+  },
+  "tit": {
+    "file": "tit.ogg",
+    "s": 3.0,
+    "title": "Blue tits",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/blue-tits"
+  },
+  "tit2": {
+    "file": "tit2.ogg",
+    "s": 4.0,
+    "title": "Blue tits",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/blue-tits"
+  },
+  "tit3": {
+    "file": "tit3.ogg",
+    "s": 3.6,
+    "title": "Blue tits",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/blue-tits"
+  },
+  "tit4": {
+    "file": "tit4.ogg",
+    "s": 3.4,
+    "title": "Blue tits",
+    "author": "Luděk Čertík",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/blue-tits"
+  },
+  "gull": {
+    "file": "gull.ogg",
+    "s": 4.4,
+    "title": "Feeding gulls and swans",
+    "author": "Michal Kindernay",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/feeding-gulls-and-swans"
+  },
+  "gull2": {
+    "file": "gull2.ogg",
+    "s": 3.2,
+    "title": "Feeding gulls and swans",
+    "author": "Michal Kindernay",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/feeding-gulls-and-swans"
+  },
+  "gull3": {
+    "file": "gull3.ogg",
+    "s": 4.0,
+    "title": "Feeding gulls and swans",
+    "author": "Michal Kindernay",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/feeding-gulls-and-swans"
+  },
+  "gull4": {
+    "file": "gull4.ogg",
+    "s": 3.6,
+    "title": "Feeding gulls and swans",
+    "author": "Michal Kindernay",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/feeding-gulls-and-swans"
+  },
+  "duck": {
+    "file": "duck.ogg",
+    "s": 2.2,
+    "title": "Swans, ducks and pigeons",
+    "author": "Michael Delia",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/swans-ducks-and-pigeons"
+  },
+  "duck2": {
+    "file": "duck2.ogg",
+    "s": 3.8,
+    "title": "Swans, ducks and pigeons",
+    "author": "Michael Delia",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/swans-ducks-and-pigeons"
+  },
+  "duck3": {
+    "file": "duck3.ogg",
+    "s": 3.2,
+    "title": "Swans, ducks and pigeons",
+    "author": "Michael Delia",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/swans-ducks-and-pigeons"
+  },
+  "duck4": {
+    "file": "duck4.ogg",
+    "s": 2.2,
+    "title": "Swans, ducks and pigeons",
+    "author": "Michael Delia",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/swans-ducks-and-pigeons"
+  },
+  "rook": {
+    "file": "rook.ogg",
+    "s": 5.0,
+    "title": "Rooks, Čakovice park",
+    "author": "Alexander Honzák",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/rooks-cakovice-park"
+  },
+  "rook2": {
+    "file": "rook2.ogg",
+    "s": 3.6,
+    "title": "Rooks, Čakovice park",
+    "author": "Alexander Honzák",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/rooks-cakovice-park"
+  },
+  "rook3": {
+    "file": "rook3.ogg",
+    "s": 4.4,
+    "title": "Rooks, Čakovice park",
+    "author": "Alexander Honzák",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/rooks-cakovice-park"
+  },
+  "rook4": {
+    "file": "rook4.ogg",
+    "s": 2.8,
+    "title": "Rooks, Čakovice park",
+    "author": "Alexander Honzák",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/rooks-cakovice-park"
+  },
+  "swift": {
+    "file": "swift.ogg",
+    "s": 3.4,
+    "title": "Swifts on nest",
+    "author": "BeeProductive",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/BeeProductive/sounds/430067/"
+  },
+  "swift2": {
+    "file": "swift2.ogg",
+    "s": 1.3,
+    "title": "Swifts on nest",
+    "author": "BeeProductive",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/BeeProductive/sounds/430067/"
+  },
+  "swift3": {
+    "file": "swift3.ogg",
+    "s": 4.5,
+    "title": "Swifts on nest",
+    "author": "BeeProductive",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/BeeProductive/sounds/430067/"
+  },
+  "swift4": {
+    "file": "swift4.ogg",
+    "s": 1.7,
+    "title": "Swifts on nest",
+    "author": "BeeProductive",
+    "licence": "CC0 1.0",
+    "source": "https://freesound.org/people/BeeProductive/sounds/430067/"
+  },
+  "trambell": {
+    "file": "trambell.ogg",
+    "s": 1.3,
+    "title": "Tram leaves the stop",
+    "author": "Gívan Belá",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/tram-leave-station"
+  },
+  "trambell15": {
+    "file": "trambell15.ogg",
+    "s": 1.1,
+    "title": "Tram leaves the stop",
+    "author": "Gívan Belá",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/tram-leave-station"
+  },
+  "trambell52": {
+    "file": "trambell52.ogg",
+    "s": 1.0,
+    "title": "Tram leaves the stop",
+    "author": "Gívan Belá",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/tram-leave-station"
+  },
+  "loretaquarter": {
+    "file": "loretaquarter.ogg",
+    "s": 3.1,
+    "title": "Loreta, 7 pm",
+    "author": "Peter Cusack",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/loreta-7pm"
+  },
+  "loretahour": {
+    "file": "loretahour.ogg",
+    "s": 4.6,
+    "title": "Loreta, 7 pm",
+    "author": "Peter Cusack",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/loreta-7pm"
+  },
+  "sacredheartring": {
+    "file": "sacredheartring.ogg",
+    "s": 34.0,
+    "title": "Bells of the church on náměstí Jiřího z Poděbrad",
+    "author": "Miloš Vojtěchovský",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad"
+  },
+  "sparrows": {
+    "file": "sparrows.ogg",
+    "s": 22.0,
+    "loop": 0.15,
+    "title": "Flock of birds, Karlín square",
+    "author": "Peter Cusack",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/flock-birds-karlin-square"
+  },
+  "crickets": {
+    "file": "crickets.ogg",
+    "s": 22.0,
+    "loop": 0.15,
+    "title": "Crickets, summer night",
+    "author": "Michal Kindernay",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/crickets-summer-night"
+  },
+  "leaves": {
+    "file": "leaves.ogg",
+    "s": 22.0,
+    "loop": 0.15,
+    "title": "Skittering autumn leaves",
+    "author": "Lloyd Dunn",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/node/2276"
+  },
+  "storm": {
+    "file": "storm.ogg",
+    "s": 26.0,
+    "loop": 0.15,
+    "title": "Wind beings (wind in the wires)",
+    "author": "Miloš Vojtěchovský",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/wind-beings"
+  },
+  "beergarden": {
+    "file": "beergarden.ogg",
+    "s": 20.0,
+    "loop": 0.15,
+    "title": "Letná beer garden",
+    "author": "Rob Challis",
+    "licence": "Public Domain Mark 1.0",
+    "source": "https://sonicity.cz/cs/letna-beer-garden"
+  },
+  "rotor": {
+    "file": "rotor.ogg",
+    "s": 11.0,
+    "loop": 0.15,
+    "title": "Helicopters, Eden",
+    "author": "Miloš Vojtěchovský",
+    "licence": "CC BY 3.0",
+    "source": "https://sonicity.cz/cs/helicopters-eden"
+  }
+}

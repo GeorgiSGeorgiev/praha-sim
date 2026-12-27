@@ -1,0 +1,119 @@
+# Recorded sounds of the game: where each comes from, and how its clip is made (pipeline/sounds/cut.py reads this
+# file and writes web/public/audio, web/src/audio/recordings.json and the table in ATTRIBUTION.md).
+#
+# Only recordings whose own page shows a free licence stand here. Pixabay does not allow handing on a file as it is:
+# every clip is cut, filtered, levelled and looped or laid over itself. The originals are not in the repository.
+#
+# sources: file (as handed over by the user), title, author, licence, page; original: the page it was first published on.
+# clips:   name of the sound in the game; from: source id; kind: loop | once
+#   at     start of the passages (s); several are laid over each other, "even" lets the script look for the most even ones
+#   then   a second passage that follows the first: [start, length, seconds of overlap]
+#   len    length of the clip (s)          cross  seconds over which a loop's end goes over into its beginning
+#   hp/lp  filter (Hz), steep: twice as steep below                     ch     1 mono, 2 stereo          kbps  size
+#   db     loudness as heard (A-weighted, dB below full scale)              fade   [in, out] of a single sound (s)
+
+verified: 2026-12-27
+sources:
+  weir: { file: "water-running-through-weir-75742", title: "Water running through weir", author: "zachrau", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/water-running-through-weir-75742/", original: "https://freesound.org/people/zachrau/sounds/191879/", place: "a small weir at Essay, France" }
+  rain_light: { file: "real-rain-sound-379215", title: "Real Rain Sound", author: "FeedTheStrayCats", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/real-rain-sound-379215/" }
+  rain_heavy: { file: "heavy-rain-nature-sounds-8186", title: "Heavy Rain - Nature Sounds", author: "JuliusH", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/heavy-rain-nature-sounds-8186/" }
+  wind: { file: "clean-wind-blowing-457954", title: "Wind Blowing", author: "SoundReality", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/clean-wind-blowing-457954/" }
+  thunder: { file: "heavy-thunder-sound-375727", title: "Thunder Sound", author: "SoundReality", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/heavy-thunder-sound-375727/" }
+  cars: { file: "cars-on-a-road-city-ambience-319964", title: "Cars on a road | City ambience", author: "OxidVideos", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/cars-on-a-road-city-ambience-319964/" }
+  xmas_market: { file: "christmas-market-birmingham-19571", title: "Christmas Market Birmingham", author: "JonLakeMusic", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/christmas-market-birmingham-19571/", original: "https://freesound.org/people/JonLakeMusic/sounds/267400/", place: "Birmingham: a murmur under Prague's markets, no words to be made out" }
+  bridge: { file: "charles-bridge-ambient-with-tourists-in-several-languages-208852", title: "Karl's Bridge ambient with tourists in several languages", author: "Dia_Pazon", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/charles-bridge-ambient-with-tourists-in-several-languages-208852/", place: "Charles Bridge" }
+  sweeper: { file: "street-sweeper-54793", title: "STREET SWEEPER", author: "SamuelGremaud", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/street-sweeper-54793/", original: "https://freesound.org/people/SamuelGremaud/sounds/455051/", place: "Le Mans, France" }
+  pigeons: { file: "pigeons-flying-6351", title: "Pigeons flying", author: "mcmikai", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/pigeons-flying-6351/", original: "https://freesound.org/people/mcmikai/sounds/532180/" }
+  spring: { file: "woods-forest-birds-early-spring-light-wind-prague-modranska-rokle-europemp3-54332", title: "018897_woods, forest, birds, early Spring, light wind, Prague (Modranska rokle), Europe", author: "Freesound Community", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/woods-forest-birds-early-spring-light-wind-prague-modranska-rokle-europemp3-54332/", place: "Modřanská rokle, Prague" }
+  tram: { file: "prague-t3-tram-interior", title: "Prague Tram", author: "zachrau", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/city-prague-tram-61380/", original: "https://freesound.org/people/zachrau/sounds/273141/", place: "inside a tram of line 1, Ohrada to Palmovka" }
+  adalbert: { file: "prague-church-bells-at-noon-on-sunday-19590", title: "Church Bells at noon on Sunday (Prague)", author: "felix.blume", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/prague-church-bells-at-noon-on-sunday-19590/", original: "https://freesound.org/people/felix.blume/sounds/462474/", place: "St Adalbert (sv. Vojtěch), New Town" }
+  siren_test: { file: "prague-sirens=test-first-wednesday-of-month", title: "003150_Siren test, Prague 3", author: "Freesound Community", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/city-003150-siren-test-prague-3-52475/", place: "Prague 3" }
+  snow_steps: { file: "walking-on-snow-268442", title: "walking on snow", author: "FreeEverythingxx", licence: "Pixabay Content License", page: "https://pixabay.com/sound-effects/walking-on-snow-268442/", ai: true, place: "made with AI, says its page" }
+  # Sounds of Prague (sonicity.cz): licence and author read on each page on 2026-12-27
+  tram_stop: { file: "prague_tram_bells_sounds_tram_leaves_stop", title: "Tram leaves the stop", author: "Gívan Belá", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/tram-leave-station", place: "Prague" }
+  blackbirds: { file: "kosi_zpev_brzke_rano_brezen2022", title: "Sunrise (blackbirds)", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/sunrise", place: "Prague, March 2022" }
+  tits: { file: "letenske_modrinky", title: "Blue tits", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/blue-tits", place: "Letná" }
+  nightingale: { file: "slavik_v_tresnovem_sadu_01", title: "Nightingale in the cherry orchard", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/nightingale-cherry-orchard", place: "Prague" }
+  reed_warbler: { file: "rakosnik_ve_stromovce", title: "Great reed warbler, Stromovka park", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/great-reed-warbler-stromovka-park", place: "Stromovka" }
+  sparrows: { file: "flock_of_birds_karlinske_namesti", title: "Flock of birds, Karlín square", author: "Peter Cusack", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/flock-birds-karlin-square", place: "Karlínské náměstí" }
+  gulls: { file: "feeding_gulls_and_swans", title: "Feeding gulls and swans", author: "Michal Kindernay", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/feeding-gulls-and-swans", place: "the embankment" }
+  ducks: { file: "swans_ducks_pigeons", title: "Swans, ducks and pigeons", author: "Michael Delia", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/swans-ducks-and-pigeons", place: "the embankment" }
+  rooks: { file: "rooks", title: "Rooks, Čakovice park", author: "Alexander Honzák", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/rooks-cakovice-park", place: "Čakovice" }
+  crickets: { file: "crickets", title: "Crickets, summer night", author: "Michal Kindernay", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/crickets-summer-night", place: "Prague" }
+  leaves: { file: "skittering-autumn-leaves_wind", title: "Skittering autumn leaves", author: "Lloyd Dunn", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/node/2276", place: "Prague" }
+  storm_wind: { file: "scary_city_wind", title: "Wind beings (wind in the wires)", author: "Miloš Vojtěchovský", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/wind-beings", place: "Prague" }
+  beer_garden: { file: "letna_beer_garden", title: "Letná beer garden", author: "Rob Challis", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/letna-beer-garden", place: "Letná" }
+  sacred_heart: { file: "jiriho_z_podebrad_bells", title: "Bells of the church on náměstí Jiřího z Poděbrad", author: "Miloš Vojtěchovský", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad", place: "Vinohrady" }
+  loreta: { file: "loreta_bells", title: "Loreta, 7 pm", author: "Peter Cusack", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/loreta-7pm", place: "Loreta" }
+  helicopters: { file: "helikoptery_vrsovice", title: "Helicopters, Eden", author: "Miloš Vojtěchovský", licence: "CC BY 3.0", page: "https://sonicity.cz/cs/helicopters-eden", place: "Vršovice" }
+  vltava: { file: "vltava_pod_trojskym_zamkem", title: "The Vltava near Troja château", author: "Luděk Čertík", licence: "Public Domain Mark 1.0", page: "https://sonicity.cz/cs/vltava-river-near-troja-palace", place: "Troja" }
+  swifts: { file: "swifts-on-nest-54454", title: "Swifts on nest", author: "BeeProductive", licence: "CC0 1.0", page: "https://pixabay.com/sound-effects/swifts-on-nest-54454/", original: "https://freesound.org/people/BeeProductive/sounds/430067/" }
+
+clips:
+  weir: { from: weir, kind: loop, at: even, len: 24, cross: 3, hp: 60, lp: 11000, ch: 2, kbps: 80, db: -22 }
+  river: { from: vltava, kind: loop, at: even, len: 26, cross: 3, hp: 90, lp: 9000, ch: 2, kbps: 80, db: -24 }
+  drizzle: { from: rain_light, kind: loop, at: [0.6], len: 16, cross: 3, hp: 150, lp: 12000, ch: 1, kbps: 56, db: -24 }
+  rain: { from: rain_heavy, kind: loop, at: [0.8], len: 24, cross: 3.5, hp: 90, lp: 12000, ch: 2, kbps: 80, db: -20 }
+  wind: { from: wind, kind: loop, at: [1], len: 36, cross: 5, hp: 45, lp: 5000, ch: 2, kbps: 64, db: -26 }
+  city: { from: cars, kind: loop, at: even, layers: 3, len: 27, cross: 5, hp: 50, lp: 900, slope: 1, ch: 2, kbps: 64, db: -24 }
+  market: { from: xmas_market, kind: loop, at: even, layers: 6, len: 30, cross: 5, hp: 170, lp: 2600, ch: 2, kbps: 64, db: -24 }
+  crowd: { from: bridge, kind: loop, at: even, layers: 7, len: 26, cross: 5, hp: 170, lp: 2600, ch: 2, kbps: 64, db: -24 }
+  brush: { from: sweeper, kind: loop, at: [33], len: 9, cross: 2.5, hp: 90, lp: 11000, ch: 1, kbps: 64, db: -20 }
+  spring: { from: spring, kind: loop, at: even, len: 38, cross: 5, hp: 700, lp: 11000, ch: 2, kbps: 64, db: -28 }
+  traminside: { from: tram, kind: loop, at: [66.5], len: 17, cross: 4, hp: 40, lp: 7000, ch: 2, kbps: 72, db: -22 }
+  thunder: { from: thunder, kind: once, at: [5.6], len: 4.6, fade: [0.02, 1.6], hp: 25, lp: 9000, ch: 2, kbps: 64, db: -20 }
+  thunder2: { from: thunder, kind: once, at: [10.3], len: 5.6, fade: [0.05, 2], hp: 25, lp: 9000, ch: 2, kbps: 64, db: -20 }
+  thunder3: { from: thunder, kind: once, at: [15.9], len: 8, fade: [0.05, 2.5], hp: 25, lp: 9000, ch: 2, kbps: 64, db: -21 }
+  thunder4: { from: thunder, kind: once, at: [33.6], len: 9.2, fade: [0.2, 3], hp: 25, lp: 9000, ch: 2, kbps: 64, db: -21 }
+  snowstep: { from: snow_steps, kind: once, at: [0.08], len: 0.56, fade: [0.02, 0.1], hp: 120, lp: 9000, ch: 1, kbps: 56, db: -24 }
+  snowstep2: { from: snow_steps, kind: once, at: [1.12], len: 0.52, fade: [0.02, 0.1], hp: 120, lp: 9000, ch: 1, kbps: 56, db: -24 }
+  snowstep3: { from: snow_steps, kind: once, at: [2.02], len: 0.48, fade: [0.02, 0.1], hp: 120, lp: 9000, ch: 1, kbps: 56, db: -24 }
+  snowstep4: { from: snow_steps, kind: once, at: [2.78], len: 0.48, fade: [0.02, 0.1], hp: 120, lp: 9000, ch: 1, kbps: 56, db: -24 }
+  wings: { from: pigeons, kind: once, at: [1.08], len: 2.3, fade: [0.02, 0.9], hp: 260, lp: 10000, ch: 1, kbps: 56, db: -22 }
+  sirentest: { from: siren_test, kind: once, at: [184.8], len: 27, fade: [0.8, 6], hp: 250, lp: 5000, ch: 1, kbps: 48, db: -20 }
+  adalbertnoon: { from: adalbert, kind: once, at: [0], len: 29.5, then: [165.4, 31, 1.5], fade: [0.02, 7], hp: 90, lp: 9000, ch: 1, kbps: 56, db: -20 }
+  adalbertring: { from: adalbert, kind: once, at: [240], len: 34, fade: [2.5, 7], hp: 90, lp: 9000, ch: 1, kbps: 56, db: -20 }
+  blackbird: { from: blackbirds, kind: once, at: [16.6], len: 3.6, fade: [0.06, 0.35], hp: 1450, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  blackbird2: { from: blackbirds, kind: once, at: [24.7], len: 3, fade: [0.06, 0.35], hp: 1450, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  blackbird3: { from: blackbirds, kind: once, at: [28.4], len: 3.2, fade: [0.06, 0.35], hp: 1450, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  blackbird4: { from: blackbirds, kind: once, at: [73], len: 2.6, fade: [0.06, 0.35], hp: 1450, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  nightingale: { from: nightingale, kind: once, at: [16.3], len: 3.6, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  nightingale2: { from: nightingale, kind: once, at: [25.8], len: 3, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  nightingale3: { from: nightingale, kind: once, at: [80.3], len: 4, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  nightingale4: { from: nightingale, kind: once, at: [95.5], len: 3.6, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  reedwarbler: { from: reed_warbler, kind: once, at: [36.3], len: 4.4, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  reedwarbler2: { from: reed_warbler, kind: once, at: [44], len: 4.6, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  reedwarbler3: { from: reed_warbler, kind: once, at: [53.5], len: 4.4, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  reedwarbler4: { from: reed_warbler, kind: once, at: [71.4], len: 3.4, fade: [0.06, 0.35], hp: 1500, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  tit: { from: tits, kind: once, at: [40.5], len: 3, fade: [0.06, 0.35], hp: 2900, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  tit2: { from: tits, kind: once, at: [44.5], len: 4, fade: [0.06, 0.35], hp: 2900, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  tit3: { from: tits, kind: once, at: [48.6], len: 3.6, fade: [0.06, 0.35], hp: 2900, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  tit4: { from: tits, kind: once, at: [65.2], len: 3.4, fade: [0.06, 0.35], hp: 2900, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  gull: { from: gulls, kind: once, at: [10.5], len: 4.4, fade: [0.06, 0.35], hp: 950, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  gull2: { from: gulls, kind: once, at: [42.5], len: 3.2, fade: [0.06, 0.35], hp: 950, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  gull3: { from: gulls, kind: once, at: [47], len: 4, fade: [0.06, 0.35], hp: 950, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  gull4: { from: gulls, kind: once, at: [81.4], len: 3.6, fade: [0.06, 0.35], hp: 950, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  duck: { from: ducks, kind: once, at: [24.2], len: 2.2, fade: [0.06, 0.35], hp: 1100, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  duck2: { from: ducks, kind: once, at: [45], len: 3.8, fade: [0.06, 0.35], hp: 1100, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  duck3: { from: ducks, kind: once, at: [173.4], len: 3.2, fade: [0.06, 0.35], hp: 1100, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  duck4: { from: ducks, kind: once, at: [2], len: 2.2, fade: [0.06, 0.35], hp: 1100, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  rook: { from: rooks, kind: once, at: [2.5], len: 5, fade: [0.06, 0.35], hp: 1050, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  rook2: { from: rooks, kind: once, at: [10], len: 3.6, fade: [0.06, 0.35], hp: 1050, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  rook3: { from: rooks, kind: once, at: [14], len: 4.4, fade: [0.06, 0.35], hp: 1050, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  rook4: { from: rooks, kind: once, at: [19.5], len: 2.8, fade: [0.06, 0.35], hp: 1050, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  swift: { from: swifts, kind: once, at: [1.3], len: 3.4, fade: [0.06, 0.35], hp: 3600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  swift2: { from: swifts, kind: once, at: [5.2], len: 1.3, fade: [0.06, 0.35], hp: 3600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  swift3: { from: swifts, kind: once, at: [9.5], len: 4.5, fade: [0.06, 0.35], hp: 3600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  swift4: { from: swifts, kind: once, at: [17.2], len: 1.7, fade: [0.06, 0.35], hp: 3600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -23 }
+  trambell: { from: tram_stop, kind: once, at: [8.02], len: 1.3, fade: [0.004, 0.5], hp: 1500, steep: 2, lp: 12000, ch: 1, kbps: 56, db: -20 }
+  trambell15: { from: tram_stop, kind: once, at: [5.28], len: 1.1, fade: [0.004, 0.5], hp: 1500, steep: 2, lp: 12000, ch: 1, kbps: 56, db: -20 }
+  trambell52: { from: tram_stop, kind: once, at: [0.42], len: 1.0, fade: [0.004, 0.4], hp: 1500, steep: 2, lp: 12000, ch: 1, kbps: 56, db: -20 }
+  loretaquarter: { from: loreta, kind: once, at: [49.1], len: 3.1, fade: [0.02, 1.4], hp: 250, steep: 2, lp: 9000, ch: 1, kbps: 56, db: -20 }
+  loretahour: { from: loreta, kind: once, at: [65.0], len: 4.6, fade: [0.02, 2], hp: 250, steep: 2, lp: 9000, ch: 1, kbps: 56, db: -20 }
+  sacredheartring: { from: sacred_heart, kind: once, at: [2], len: 34, fade: [2.5, 7], hp: 200, steep: 2, lp: 8000, ch: 1, kbps: 56, db: -20 }
+  sparrows: { from: sparrows, kind: loop, at: even, len: 22, cross: 4, hp: 2600, steep: 2, lp: 11000, ch: 1, kbps: 56, db: -26 }
+  crickets: { from: crickets, kind: loop, at: even, len: 22, cross: 4, hp: 2000, steep: 2, lp: 11000, ch: 2, kbps: 64, db: -26 }
+  leaves: { from: leaves, kind: loop, at: even, len: 22, cross: 5, hp: 500, steep: 2, lp: 12000, ch: 2, kbps: 64, db: -28 }
+  storm: { from: storm_wind, kind: loop, at: even, len: 26, cross: 5, hp: 55, steep: 2, lp: 2600, ch: 2, kbps: 64, db: -24 }
+  beergarden: { from: beer_garden, kind: loop, at: even, layers: 4, len: 20, cross: 5, hp: 170, steep: 2, lp: 2800, ch: 2, kbps: 64, db: -24 }
+  rotor: { from: helicopters, kind: loop, at: even, len: 11, cross: 3, hp: 45, steep: 2, lp: 5000, ch: 1, kbps: 56, db: -20 }

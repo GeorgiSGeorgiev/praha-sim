@@ -217,6 +217,14 @@ export const PLACES: Place[] = [
     world: { month: 6, hour: 10.3, sun: 0.35, wind: 2, walls: 0.3, ride: 1 },
   },
   {
+    id: 'aircraft',
+    from: '2027-05-11T10:10:00+02:00',
+    s: 30,
+    ear: at(0, 0, 2),
+    movers: folk(3, 0, 0, 15),
+    world: { month: 5, hour: 10.2, sun: 0.35, temp: 15, wind: 1, walls: 0.2, flies: 1 },
+  },
+  {
     id: 'flight',
     from: '2027-05-11T10:10:00+02:00',
     s: 30,
@@ -277,6 +285,9 @@ export class Scene {
     for (const F of this.flocks) F.step(dt, dt, F.f.n);
     // (the tram at the stop leaves 24 s after the beginning)
     if (this.p.world['leaving']) this.world['leaving'] = t > 14 && t < 24 ? [id[0]!, 24 - t] : [];
+    // (an airliner climbs over the listener, nearest after 13 s)
+    if (this.p.world['flies'])
+      this.world['air'] = [{ id: 'a', sound: 'jet', x: 78 * (t - 13), y: 420 + 6 * t, z: 160, power: 1 }];
     if (this.p.world['blue'])
       this.world['blue'] = Array.from({ length: this.n }, (_, i) => i)
         .filter((i) => kind[i] === KIND.police || kind[i] === KIND.fireEngine)

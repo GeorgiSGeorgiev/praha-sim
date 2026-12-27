@@ -26,6 +26,9 @@ function diesel(r: R, s: number, hz: number): Float32Array {
   return mix([a, 1], [hum(s, [[n, 0.6], [2 * n, 1], [3 * n, 0.5], [4 * n, 0.35]]), 0.35], [noise(r, s, 420, 1600), 0.12]); // prettier-ignore
 }
 
+/** Turns a second of an airliner's fan, measured by its tones. */
+const TURNS = 106;
+
 export const MACHINES = {
   /** Breaking up asphalt: goes of the hammer at 17 blows a second, between them the engine and falling pieces. */
   works: (r) => {
@@ -106,34 +109,44 @@ export const MACHINES = {
     }
     return mix([roar, 1], [noise(r, s, 130, 700), 0.12], [noise(r, s, 900, 8000), 0.05], [crackle, 0.42]);
   },
-  /** An airliner: a broad roar that flutters in the air, the fan's thin tone and the buzz of its blades in it. */
+  /**
+   * An airliner from behind: the smooth dark roar of its jets. Nothing in it beats (a beat makes a steam engine of it);
+   * the echo from the ground only shifts its colour, very slowly.
+   */
   jet: (r) => {
-    const s = 15;
-    const a = noise(r, s, 45, 1500);
-    const b = noise(r, s, 1200, 3400);
-    const air = noise(r, s, 0.4, 3);
+    const s = 16;
+    const a = mix([noise(r, s, 40, 130), 1], [noise(r, s, 90, 420), 0.5], [noise(r, s, 500, 2600), 0.38]);
+    const out = new Float32Array(a.length);
     for (let i = 0; i < a.length; i++) {
-      a[i]! *= 0.75 + 0.5 * air[i]!;
-      b[i]! *= 0.7 + 0.7 * air[(i + 9000) % a.length]!;
+      const late = (0.0021 + 0.0009 * Math.sin((TAU * i) / a.length)) * SR;
+      const k = Math.floor(late);
+      const at = (n: number): number => a[(i - n + a.length) % a.length]!;
+      out[i] = a[i]! + 0.4 * (at(k) + (late - k) * (at(k + 1) - at(k)));
     }
-    const buzz = secs(s);
-    for (const [hz, g] of [
-      [1010, 0.6],
-      [1185, 0.45],
-      [1340, 0.7],
-      [1505, 0.5],
-      [2890, 1],
-    ] as const) {
-      // prettier-ignore
+    return level(out);
+  },
+  /**
+   * The same airliner from ahead: its fan sings at 28 blades by 106 turns a second, with the fine lines of the single
+   * turns below it, over an even rush.
+   */
+  jetfan: (r) => {
+    const s = 12;
+    const n = Math.round(s * SR);
+    const tones = new Float32Array(n);
+    // each tone trembles as the air between blurs it: a little noise turns and swells it, without any beat
+    const sing = (hz: number, g: number, wide: number): void => {
+      const [p, q] = [noise(r, s, 0.3, wide), noise(r, s, 0.3, wide)];
       const f = Math.round(hz * s);
-      const [m1, m2] = [r.int(2, 6), r.int(7, 15)];
       const ph = r.range(0, TAU);
-      for (let i = 0; i < buzz.length; i++) {
-        const u = (TAU * i) / buzz.length;
-        buzz[i]! += g * (0.6 + 0.4 * Math.sin(m1 * u + ph)) * Math.sin(f * u + 3 * Math.sin(m1 * u + ph) + 1.4 * Math.sin(m2 * u)); // prettier-ignore
+      for (let i = 0; i < n; i++) {
+        const u = (TAU * f * i) / n + ph;
+        tones[i]! += g * ((0.6 + 0.8 * p[i]!) * Math.cos(u) + 0.8 * q[i]! * Math.sin(u));
       }
-    }
-    return mix([a, 1], [b, 0.42], [level(buzz), 0.11]);
+    };
+    sing(28 * TURNS, 1, 34);
+    sing(56 * TURNS, 0.07, 40);
+    for (let k = 7; k < 18; k++) sing(k * TURNS, r.range(0.03, 0.09), 9);
+    return mix([level(tones), 1], [noise(r, s, 60, 700), 0.34], [noise(r, s, 600, 2500), 0.24]);
   },
 } satisfies Record<string, Make>;
 

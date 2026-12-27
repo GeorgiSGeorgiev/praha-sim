@@ -60,8 +60,30 @@ export class Emitters {
       // (a jump of the camera is no flight)
       const nearer =
         was === undefined || dt <= 0 || Math.abs(was - d) > (e.sound === 'jet' ? 30 : 8) ? 0 : (was - d) / dt;
-      if (e.sound === 'jet') f.add(`air-${e.id}`, 'jet', e.x, e.y, e.z, 0.5 * e.power, 300, doppler(nearer));
-      else f.add(`air-${e.id}`, 'rotor', e.x, e.y, e.z, 0.7 * e.power, 45, doppler(nearer));
+      if (e.sound === 'jet') {
+        // the fan sings ahead of it, the jets roar behind it: one passes into the other as it flies by
+        const ahead = ramp(nearer, -50, 28);
+        f.add(
+          `air-${e.id}`,
+          'jet',
+          e.x,
+          e.y,
+          e.z,
+          0.5 * e.power * Math.sqrt(1 - 0.88 * ahead),
+          300,
+          doppler(nearer),
+        );
+        f.add(
+          `fan-${e.id}`,
+          'jetfan',
+          e.x,
+          e.y,
+          e.z,
+          0.5 * e.power * (0.45 + 0.55 * ahead),
+          300,
+          doppler(nearer),
+        );
+      } else f.add(`air-${e.id}`, 'rotor', e.x, e.y, e.z, 0.7 * e.power, 45, doppler(nearer));
     }
     return this.pick(ear);
   }
@@ -82,7 +104,7 @@ export class Emitters {
       if (f.busy <= 0 || Number.isNaN(y)) continue;
       const party = f.kind !== 'xmas' && f.kind !== 'easter' && f.kind !== 'carp' && f.kind !== 'market';
       if (f.kind === 'xmas' || f.kind === 'easter')
-        this.found.add(`fair-${f.id}`, f.kind === 'xmas' ? 'jingle' : 'musicbox', f.x, y, f.z, 0.09 * f.busy, 10); // prettier-ignore
+        this.found.add(`fair-${f.id}`, f.kind === 'xmas' ? 'jingle' : 'musicbox', f.x, y, f.z, (f.kind === 'xmas' ? 0.09 : 0.065) * f.busy, 10); // prettier-ignore
       else if (party) this.found.add(`fair-${f.id}`, 'stage', f.x, y, f.z, 0.38 * f.busy, 14);
     }
   }

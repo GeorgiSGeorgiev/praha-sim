@@ -126,6 +126,19 @@ describe('no sound without its source', () => {
     expect(names(2)).toEqual(['river']);
     expect(names(12)).toEqual(['bigriver']);
   });
+  it('an airliner sings as it comes and roars as it goes', () => {
+    const gains = (vx: number) => {
+      const w = { ...world([]), air: [{ id: 'a', sound: 'jet' as const, x: -600, y: 300, z: 0, power: 1 }] };
+      const E = new Emitters();
+      E.look(w, ear, 0.1);
+      const out = E.look({ ...w, air: [{ ...w.air[0]!, x: -600 + 0.1 * vx }] }, ear, 0.1);
+      return (n: string) => out.find((e) => e.sound === n)!;
+    };
+    const [comes, goes] = [gains(75), gains(-75)];
+    expect(comes('jetfan').gain).toBeGreaterThan(1.5 * comes('jet').gain);
+    expect(goes('jet').gain).toBeGreaterThan(2 * goes('jetfan').gain);
+    expect(comes('jetfan').rate).toBeGreaterThan(1.3 * goes('jetfan').rate);
+  });
   it('Christmas has its own tune, Easter another', () => {
     const tunes = (kind: string) =>
       hear({ ...world([]), fairs: [{ id: 'f', kind, x: 3, z: 3, busy: 1 }] }, 0).map((e) => e.sound);

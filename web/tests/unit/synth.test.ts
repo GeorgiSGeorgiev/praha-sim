@@ -53,9 +53,24 @@ describe('the computer-made sounds', () => {
     return best;
   };
   it('machines, fire and wet tyres are noise without beeps; a siren is a tone', () => {
-    for (const n of ['works', 'site', 'fire', 'carwet', 'paddle'] as const)
+    for (const n of ['works', 'site', 'fire', 'carwet', 'paddle', 'jet'] as const)
       expect(tonal(make(n)), n).toBeLessThan(0.12);
     expect(tonal(make('sirenhilo'))).toBeGreaterThan(0.3);
+  });
+  it('a jet roars evenly, without the beat of a steam engine', () => {
+    for (const name of ['jet', 'jetfan'] as const) {
+      const a = make(name);
+      const n = Math.round(0.1 * SR);
+      const db: number[] = [];
+      for (let at = 0; at + n <= a.length; at += n) {
+        let e = 0;
+        for (let i = at; i < at + n; i++) e += a[i]! * a[i]!;
+        db.push(10 * Math.log10(e / n));
+      }
+      const mean = db.reduce((s, v) => s + v, 0) / db.length;
+      const spread = Math.sqrt(db.reduce((s, v) => s + (v - mean) ** 2, 0) / db.length);
+      expect(spread, name).toBeLessThan(1);
+    }
   });
   it('is the same each time', () => {
     expect(make('guitar')).toEqual(make('guitar'));

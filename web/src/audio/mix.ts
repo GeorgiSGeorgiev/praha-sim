@@ -8,7 +8,7 @@ export type Group = (typeof GROUPS)[number];
 
 const OF: Readonly<Record<Group, readonly string[]>> = {
   ambience: ['city', 'wind', 'storm', 'rain', 'drizzle', 'river', 'bigriver', 'weir', 'leaves'],
-  traffic: ['tram', 'train', 'whine', 'squeal', 'trambell', 'traminside', 'car', 'carwet', 'heavy', 'brush', 'motor', 'paddle', 'steamhorn', 'horn', 'jet', 'rotor', 'doors', 'closet3', 'close15', 'closetrain', 'airbrake', 'works', 'site'], // prettier-ignore
+  traffic: ['tram', 'train', 'whine', 'squeal', 'trambell', 'traminside', 'car', 'carwet', 'heavy', 'brush', 'motor', 'paddle', 'steamhorn', 'horn', 'jet', 'jetfan', 'rotor', 'doors', 'closet3', 'close15', 'closetrain', 'airbrake', 'works', 'site'], // prettier-ignore
   people: ['market', 'crowd', 'beergarden'],
   nature: ['spring', 'sparrows', 'crickets', 'blackbird', 'nightingale', 'reedwarbler', 'tit', 'gull', 'duck', 'pigeon', 'rook', 'jackdaw', 'swift', 'wings', 'snowstep', 'guitar', 'musicbox', 'jingle', 'stage'], // prettier-ignore
   bells: ['bell', 'strokea', 'loretahour', 'deathbell', 'hourbell', 'cock', 'chime', 'loretaquarter', 'adalbertnoon', 'adalbertring', 'sacredheartring'], // prettier-ignore
@@ -20,7 +20,7 @@ export const groupOf = (name: string): Group => GROUP_OF.get(name) ?? GROUP_OF.g
 export const knownSound = (name: string): boolean => GROUP_OF.has(name) || GROUP_OF.has(kindOf(name));
 
 /** Sounds that carry far or belong to the air: heard from high up as distance alone has it. */
-const FAR = new Set(['jet', 'rotor', 'steamhorn', 'rain', 'drizzle', 'wind', 'storm', 'city', 'swift', 'rook', 'gull', 'jackdaw']); // prettier-ignore
+const FAR = new Set(['jet', 'jetfan', 'rotor', 'steamhorn', 'rain', 'drizzle', 'wind', 'storm', 'city', 'swift', 'rook', 'gull', 'jackdaw']); // prettier-ignore
 
 /** What is left of the single sounds of the street `over` metres above it: all of it to 30 m, a tenth at 600 m. */
 export function lift(name: string, over: number): number {

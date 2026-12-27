@@ -22,25 +22,29 @@ test.describe('markets', () => {
     // (someone who stays: a card for each kind is found by their number, then clicked in the middle of the view)
     type Folk = { x: number; z: number; doing: string; guest: boolean };
     type App = { __praha: { app: { folkAt(id: string): Folk | null; look(...a: unknown[]): void } } };
-    const at = await page.evaluate(() => {
+    const all = await page.evaluate(() => {
       const { app } = (window as unknown as App).__praha;
+      const out: Folk[] = [];
       for (let f = 1; f < 40; f++)
-        for (let i = 0; i < 1400; i++) {
+        for (let i = 0; i < 1400 && out.length < 12; i++) {
           const p = app.folkAt(`${f}:${i}`);
-          if (p && p.doing === 'buys') return p;
+          if (p && p.doing === 'buys') out.push(p);
         }
-      return null;
+      return out;
     });
-    expect(at).not.toBeNull();
-    await page.evaluate(([x, z]) => (window as unknown as App).__praha.app.look(x, z, 14, 0, 45, false), [
-      at!.x,
-      at!.z,
-    ] as const);
-    await page.locator('#scene').focus();
+    expect(all.length).toBeGreaterThan(0);
+    // (the clock stands still: who is behind the roof of a stall stays there; the next one then)
+    let k = 0;
     await expect(async () => {
+      const { x, z } = all[k++ % all.length]!;
+      await page.evaluate(([x, z]) => (window as unknown as App).__praha.app.look(x, z, 14, 0, 45, false), [
+        x,
+        z,
+      ] as const);
+      await page.locator('#scene').focus();
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('folk-doing')).toBeVisible({ timeout: 4_000 });
-    }).toPass({ timeout: 60_000 });
+    }).toPass({ timeout: 120_000 });
     await expect(page.getByTestId('folk-name')).toContainText(/, \d+/, { timeout: 30_000 });
     await page.keyboard.press('Escape');
   });

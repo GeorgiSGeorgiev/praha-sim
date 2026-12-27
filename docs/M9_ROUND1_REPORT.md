@@ -90,6 +90,7 @@ UHD 630 (the weak graphics chip of the dev PC), Medium, 1080p, mean of 25 views,
 | Majáles | left out: date and route not certain | `events-list.md` |
 | Marches | people walk at their real pace, so 1 km takes about 13 minutes; the clock of the game runs 60 times faster. The card shows how much of the way is done | on purpose |
 | A test in CI | "riding along" needed a second try on a slow machine (the tram had come 18.1 of the 20 m asked for in 90 s) | it may take 180 s now |
+| Another one | the card of somebody at a market: the test clicked one person only, who stood behind the roof of a stall | it tries the next ones, as one would by hand; the film test now runs in CI too |
 
 ## The folder on your PC
 

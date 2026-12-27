@@ -38,7 +38,7 @@ HALF_M = (2.2, 3.4)  # the race takes this much to each side of its line
 class Ways:
     """Ways (scene polylines) as a graph over their vertices; ways that share a vertex meet there."""
 
-    def __init__(self, lines, names, highway, bridge, tunnel, width):
+    def __init__(self, lines, names, highway, bridge, tunnel, width, car=None):
         ids: dict[tuple[int, int], int] = {}
         self.xz: list[tuple[float, float]] = []
         a, b, way = [], [], []
@@ -66,6 +66,9 @@ class Ways:
         )
         self.width = np.asarray(width, dtype=float)[self.way]
         self.dear = np.array([DEAR.get(highway[w], 1.0) for w in self.way])
+        self.car = (
+            np.ones(len(self.way), dtype=bool) if car is None else np.asarray(car, dtype=bool)[self.way]
+        )
 
     def houses(self, houses: Houses) -> None:
         """Ways through houses and along their walls are dear (not in a tunnel)."""
@@ -95,16 +98,27 @@ class Houses:
 
 
 def find(
-    ways: Ways, order: list[str], named: set[str], start: tuple[float, float]
+    ways: Ways,
+    order: list[str],
+    named: set[str],
+    start: tuple[float, float],
+    end: tuple[float, float] | None = None,
 ) -> tuple[list[int], list[str]]:
     """Edge numbers of the course, signed by direction (n + 1, or −(n + 1) run backwards), and the streets
-    of `order` it could not reach. It starts and ends at the vertex nearest `start`."""
+    of `order` it could not reach. It starts at the vertex nearest `start` and ends there too, or at the one
+    nearest `end`."""
     import igraph
 
     g = igraph.Graph(n=len(ways.p), edges=np.column_stack([ways.a, ways.b]).tolist())
     cost = ways.len * ways.dear * np.where(np.isin(ways.names, list(named)), NAMED, 1.0)
     first = np.unique(np.concatenate([ways.a, ways.b]))
+    if end is not None:
+        # (on the streets that hang together, not on a loose piece of path beside the point)
+        part = g.connected_components(mode="weak")
+        first = first[np.array(part.membership)[first] == int(np.argmax(part.sizes()))]
     at = home = int(first[np.argmin(np.hypot(*(ways.p[first] - np.array(start)).T))])
+    if end is not None:
+        home = int(first[np.argmin(np.hypot(*(ways.p[first] - np.array(end)).T))])
     route: list[int] = []
     missing: list[str] = []
     for name in [*order, None]:
@@ -214,7 +228,24 @@ def points(
     if houses is not None:
         line = np.column_stack([np.interp(s, cum, raw[:, 0]), np.interp(s, cum, raw[:, 1])])
         xz, half = _clear(xz, line, half, level, houses)
+        xz, level, half = _even(xz, level, half, houses)
     return xz, level, half
+
+
+def _even(xz: np.ndarray, level: np.ndarray, half: np.ndarray, houses: Houses) -> tuple:
+    """Points STEP_M apart again, where going round the corner of a house has pulled them apart."""
+    step = np.hypot(*np.diff(xz, axis=0).T)
+    if len(xz) < 3 or step.max() < STEP_M + 2.5:
+        return xz, level, half
+    cum = np.concatenate([[0.0], np.cumsum(step)])
+    s = np.linspace(0.0, cum[-1], int(round(cum[-1] / STEP_M)) + 1)
+    out = np.column_stack([np.interp(s, cum, xz[:, 0]), np.interp(s, cum, xz[:, 1])])
+    near = np.clip(np.round(np.interp(s, cum, np.arange(len(xz)))).astype(int), 0, len(xz) - 1)
+    wide = np.interp(s, cum, half)
+    for i in range(len(out)):
+        if level[near[i]] != TUNNEL:
+            wide[i] = np.clip(_room(out, i, out[i], houses) - CLEAR_M, THIN_M - 0.2, wide[i])
+    return out, level[near], wide
 
 
 def _clear(

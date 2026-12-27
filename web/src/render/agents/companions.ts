@@ -92,8 +92,15 @@ export class Companions {
   private readonly follow: Followers;
   private readonly lead: KindLook = { ...DOG, length: 1, width: 1, height: 1 };
   private dt = 0;
+  /** The dogs drawn now: whose, where (x, y, z), standing 0 … trotting 1. */
+  readonly dogOwner: Uint32Array;
+  readonly dogAt: Float32Array;
+  readonly dogGait: Float32Array;
 
   constructor(capacity: number, slots: number) {
+    this.dogOwner = new Uint32Array(capacity);
+    this.dogAt = new Float32Array(capacity * 3);
+    this.dogGait = new Float32Array(capacity);
     const ped = kindLook(KIND.ped);
     this.dogs = new ModelBatch(capacity, 'agents-dogs', dogShape(), { poses: true });
     this.leads = new ModelBatch(capacity, 'agents-leads', leadShape());
@@ -135,6 +142,10 @@ export class Companions {
       F.dog(s, id, x, z, h, this.dt);
       const [dx, dz, dh] = [F.x[s]!, F.z[s]!, F.h[s]!];
       const coat = (id >> 3) % (COATS.length / 3);
+      const i = this.dogs.n;
+      this.dogOwner[i] = id;
+      this.dogGait[i] = F.gait[s]!;
+      [this.dogAt[3 * i], this.dogAt[3 * i + 1], this.dogAt[3 * i + 2]] = [dx, y, dz];
       this.dogs.push(DOG, dx, y, dz, dh, COATS, coat, 0, f);
       this.dogs.setPose(POSE_DOG, (id % 89) * 0.4, TROT, COATS, coat, F.gait[s]!);
       const hx = x + c * HAND.ahead - n * HAND.side;

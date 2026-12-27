@@ -21,7 +21,10 @@ interface Now {
 
 const CITY_EVENTS: Now[] = [
   { icon: 'marathon', label: 'events.start.marathon', id: 'event-prague-marathon' },
-  { icon: 'demonstration', label: 'events.start.demonstration', id: 'event-demonstrations-central-prague' },
+  // (each click another one, somewhere else: sim/events/gatherings.ts)
+  { icon: 'demonstration', label: 'events.start.demonstration', id: 'protest' },
+  { icon: 'film', label: 'events.start.film', id: 'film' },
+  { icon: 'chase', label: 'events.start.chase', id: 'chase' },
 ];
 
 const PLACED: PlaceKind[] = ['fire', 'crash', 'outage', 'tramBreakdown', 'waterMain'];

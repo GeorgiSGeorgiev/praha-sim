@@ -383,7 +383,7 @@ tag, flats, the places inside. Offices are read from OpenStreetMap as well (303 
 - _Tests:_ `vehicle-profile.test.ts` (every vehicle of a busy view has a card), `life.spec.ts` (click a moving and a parked one).
 - Parts 1 to 3 and 6 went out in one push: parts 1 and 3 changed the same files of the traffic at the same time.
 
-## - [ ] Part 4: stops and metro stations (user)
+## - [x] Part 4: stops and metro stations (user)
 
 - **Tram and bus stops:** sign post, shelter where OpenStreetMap has one, name and lines. **Metro:** the entrances that can be seen above ground, with their barriers and sign.
 - **Never on a road:** a post or shelter stands on the platform or pavement, off every lane, track, zebra, cycle path and door; no vehicle's swept body touches one. Check it over the whole
@@ -391,9 +391,15 @@ tag, flats, the places inside. Offices are read from OpenStreetMap as well (303 
 - **Metro entrances:** people walk round the barriers and go down and come up through the opening, like cars at the underground car parks. Nobody walks through a barrier.
 - People wait at the stop, not beside it. Names as text, no logo.
 
-## - [ ] Part 5: brushes for the street sweepers (user)
+**Done.** 346 of 349 platforms have their post (178 tram, 168 bus) with name and lines, moved 0.8 m at the median and 13.3 m at most; 165 of the 175 shelters of OpenStreetMap stand. Of the 115 metro
+entrances 76 are doors in houses (a sign on the wall), 36 are open stairs with barriers that people walk round and go down; 3 have no room. What has no room is listed by `pp.py stops` and in
+`docs/m9-todo.md`. Nothing stands on a road, track, zebra, cycle path or door or in the swept body of a tram or bus (first version: 93 did); `tests/unit/stops-pilot.test.ts` checks it on the built city.
+
+## - [x] Part 5: brushes for the street sweepers (user)
 
 Turning brushes at the front and side and a roller below, lowered and turning only while sweeping; a little water and dust. They blend in like all details. Reduced motion: still.
+
+**Done.** Two plate brushes in front, one at the side towards the kerb, a roller below, lowered and turning only while the machine sweeps, with a little water and dust; still under reduced motion.
 
 ## - [x] Part 6: the name (user)
 
@@ -406,17 +412,20 @@ Steps for the folder on the PC (when no session and no server runs in it): 1. cl
 notes Claude keeps for this folder lie under its old path: copy the folder `memory` from `.claude\projects\D--Programming-ai-projects-cities-skylines-prague` into the one the app makes for the new path;
 5. in `pipeline/` run `uv sync` once (the Python environment holds full paths). Nothing in the repository depends on the folder's name.
 
-## - [ ] Part 7: recorded sounds
+## - [x] Part 7: recorded sounds
 
 - Let the game play recorded files as well: `web/public/audio/`, loaded only when needed, at most 3 MB in all, the computer-made sound as fallback, author and licence in `ATTRIBUTION.md`.
 - Look into `inbox/sounds/` at the start of every round (`docs/photos-and-sounds.md` tells the user how).
 - Sweeper brushes and tram wheels in tight curves get a sound of their own.
 
+**Done.** The game plays recordings from `web/public/audio/` when they are listed in `recordings.json` (loaded when first needed, 3 MB limit checked by a test) and falls back to its own sound. `inbox/sounds/`
+was empty, so none is in yet. Sweeper brushes and tram wheels in tight curves have their own sound; what to listen to is in `docs/photos-and-sounds.md`.
+
 ## Parts 8 to 14: added by the user on 2026-12-26
 
 Built after parts 1 to 7, in this order (following needs the profiles of part 3; new vehicles need the shape check of part 1, step 2). Each its own push.
 
-## - [ ] Part 8: follow people, vehicles and animals (user)
+## - [x] Part 8: follow people, vehicles and animals (user)
 
 - **Follow** button in the profile of every person, vehicle and animal; a press again, Esc or moving the camera ends it. The camera eases in and out, nothing jumps.
 - The camera follows **calmly**: it does not copy each movement. Position and heading are smoothed separately, small turns and stops are ignored, sharp turns are taken as a wide, slow
@@ -426,7 +435,10 @@ Built after parts 1 to 7, in this order (following needs the profiles of part 3;
 - **Profiles for animals**, fun and invented (name, character, what it is doing now); invented parts are marked as such. Made so that the zoo's animals fit in later.
 - Automatic check: follow many different ones for minutes; camera never inside a body or the ground, turning speed and acceleration under a limit.
 
-## - [ ] Part 9: flyovers (user)
+**Done.** Follow in every profile; Esc, a second press or moving the camera ends it. The camera plans over a map of roof heights, so it rises before a building comes. Tool `follow.mjs` measures it in the
+real city, `chase.test.ts` checks turning speed, hops and clearance. Animals have invented profiles, marked as such. FOLLOW_NUMBERS
+
+## - [x] Part 9: flyovers (user)
 
 Nice, smooth, meditative; they show the magic and beauty of Prague. Never through buildings.
 
@@ -436,34 +448,45 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
 - Interface hides, any key or click ends it, the user's own time, season and weather come back afterwards. Reduced motion: slow still views that fade into each other.
 - Tiles ahead are loaded early: nothing pops in. Automatic check: distance to buildings and ground along every path, speed and turning, frame time during the flight.
 
-## - [ ] Part 10: more kinds of cars, and rare special ones (user)
+**Done.** Three flyovers (now, one long flight, through the year) over planned paths with wide curves. FLY_NUMBERS
+
+## - [x] Part 10: more kinds of cars, and rare special ones (user)
 
 - **Everyday:** small city cars, SUVs, estates and saloons in sensible shares; a little less boxy and more detailed, **only if frame time and simulation step do not get worse** (measured).
 - **Rare guests**, a seeded random event: a red Italian-style sports car, a 2000s two-tone hypercar, a German sports saloon, a historic British and a historic Italian classic, a small
   open two-seater. Recognisable by shape, but no badges, logos or brand names (hard rule 5).
 - **Open cars:** the roof is open or closed by season and weather; when it is open the people inside can be seen. It never changes in plain sight without a movement or a blend.
 - Collision shapes follow the new bodies (the shape check of part 1). They can be clicked and followed.
-- [ ] **Same level of detail for all vehicles** (user, 2026-12-26): the special cars and the new trams must not be hyper-detailed beside simplified everyday ones, the contrast would be too big.
+- [x] **Same level of detail for all vehicles** (user, 2026-12-26): the special cars and the new trams must not be hyper-detailed beside simplified everyday ones, the contrast would be too big.
       They use the same building blocks, number of faces, window and lamp style as the others; if one gets more detail, all of them do. Checked by triangle counts per metre of vehicle and by a
       picture with old and new ones side by side.
 
-## - [ ] Part 11: more tram types (user; pictures in `inbox/trams/`, local)
+**Done.** Five everyday bodies (hatchback 31 %, SUV 27 %, small 24 %, estate 11 %, saloon 7 %; estimate) and six rare ones (one car in 260; classics and the open two-seater from April to October on dry roads).
+The soft top opens and closes over 4 s by month, hour, rain and temperature. PERF_NUMBERS
+
+## - [x] Part 11: more tram types (user; pictures in `inbox/trams/`, local)
 
 - There are already: T3 alone and as a pair, 15T, and the newest 52T. **Missing: Tatra T6A5 (as a pair) and Škoda 14T** (five sections). Compare the 15T, T3 and 52T with the pictures too;
   for the T3 `8-T3-drawing-side-front-rear.png` is the reference for proportions, the three folding doors, windows, cream and red bands, grey roof and the diamond pantograph.
 - Whether T6A5 and 14T still run, and how many, is checked first (`curate-facts`, `tram_fleet.yaml`). A type out of daily service runs as a rare special, and its card says so.
 - Section lengths, joints and tail swing go through the tram conflict check (scene C) before they are let onto the network. No logos, no advertisements.
-- [ ] Same level of detail as the trams already there (the rule in Part 10).
+- [x] Same level of detail as the trams already there (the rule in Part 10).
 
-## - [ ] Part 12: people from all over the world (user, 2026-12-26)
+**Done.** Tatra T6A5 as a pair and the five-section Škoda 14T. The T6A5 left daily service on 19 June 2021 and two cars run on the heritage line 23, so it is a rare guest here (one trip in 150) and its
+card says so. The 14T is in daily service (55 cars). Same blocks and faces per metre as the other trams, checked by `agent-shapes.test.ts` and by a line-up picture (`tests/e2e/tools/fleet.mjs`).
 
-- [ ] **Tourists** are often from abroad: international first names that suit their country, and the country of origin on their card. Shares by country from the published statistics of guests in
+## - [x] Part 12: people from all over the world (user, 2026-12-26)
+
+- [x] **Tourists** are often from abroad: international first names that suit their country, and the country of origin on their card. Shares by country from the published statistics of guests in
       Prague (ČSÚ, by year), in a curated file with source (`curate-facts`).
-- [ ] **Residents** are international too, as in real life: names from the mix of the city's population (ČSÚ, foreigners by citizenship in Prague). Their card does **not** say an origin or a
+- [x] **Residents** are international too, as in real life: names from the mix of the city's population (ČSÚ, foreigners by citizenship in Prague). Their card does **not** say an origin or a
       citizenship (the user was unsure, not to be disrespectful): they live here, that is all the card needs.
-- [ ] **Skin colour** varies. For tourists loosely by country (each country has a range, not one tone). For residents drawn from the mix of the whole city and only loosely tied to the name: a Czech
+- [x] **Skin colour** varies. For tourists loosely by country (each country has a range, not one tone). For residents drawn from the mix of the whole city and only loosely tied to the name: a Czech
       name with darker skin and a foreign name with any skin both occur. No published statistic counts skin colour in Czechia, so the shares are an estimate and are noted as one in the data file.
-- [ ] No job, behaviour, wealth or mood hangs on origin, name or skin colour. No stereotypes in clothes or texts. The same person stays the same when clicked again.
+- [x] No job, behaviour, wealth or mood hangs on origin, name or skin colour. No stereotypes in clothes or texts. The same person stays the same when clicked again.
+
+**Done.** Visitors by the published guests of 2025, names for 26 countries, country on the card. Residents get names from the city's real mix and no origin on the card. Six skin tones: for visitors loosely by
+country, for residents from the mix of the whole city; the shares are an estimate and marked as one. Nothing else hangs on them (`skin.test.ts`).
 
 ## - [ ] Part 13: new events for the "Disasters" buttons (user, 2026-12-26, received while step 4b ran)
 
@@ -493,11 +516,29 @@ Nice, smooth, meditative; they show the magic and beauty of Prague. Never throug
   - *xXx* (2002): stunts on Charles Bridge and by the river. Loud, many cameras, stunt crew and ramps.
   - *Blade Runner 2099*: by the New Stage of the National Theatre and at metro stations. A small part of the city dressed as a **cyberpunk set**: neon, wet ground, haze, stalls, at night. Decor stands
     where people and trams still get by, and is built and taken down in plain sight or faded, never popping.
+  - *Ballerina* (2025): Náplavka and the surroundings of the National Theatre (user, 2026-12-26, received while the events were built; to be checked like the others). Cold blue night, fight crew.
+- [ ] **Two shoots never overlap** (user, 2026-12-26): of film sets, and of everything else in the streets, only one is on where the grounds touch, even partly. Holds for a button, a random pick and
+      the calendar (a yearly event ends a shoot in its way first, then begins).
 - [ ] Each set has a card with the title, the year, what was shot there and for which place it stood in, and the **real cast and crew** (director, camera, leading actors with their roles, stunts), from published
       credits with source; not complete, and the card says so. Figures on the set can be clicked: "plays …" or their job on the crew.
 - [ ] Limits: names and titles as plain text facts only. Figures are stylised like everybody else in the game, no likeness of a real person; nothing invented is said about a real person (their thoughts,
       what they do now); no logos, posters, music, dialogue or copied text; no film's own designs rebuilt, only the mood (light, weather, colours, kind of props). Scenes of the shoot are acted by "the
       production", so they are marked as a scene of the game. The rule "no film name" of B stays for the agent chase itself, which is invented.
+
+**C2. Richer sets** (user, 2026-12-27; places, scenes and people are checked on the internet first)
+
+- [ ] Every set is unique, stands at the real place of the shoot and has the mood and theme of its film. Only the agent chase of B is invented.
+- [ ] **Which film it is must be clear at first sight** (user, 2026-12-27, not happy with the first pictures): by one large thing, the light, the cars and the costumes of the real scene, after pictures and
+      descriptions of it on the internet. Lorries, tent and lamps of the crew stand in the background, the scene in front.
+- [ ] *xXx*: a second car chase, on Náplavka, with the car of the film (Pontiac GTO; drawn as an unbranded muscle car, hard rule 5).
+- [ ] *Ballerina*: Hotel Continental with the fights outside in the street, flashes of light from the windows of the hotel where the fight goes on, and the weapon shop.
+- [ ] *Mission: Impossible*: in fog, first of all the betrayal on Charles Bridge; other scenes may be added.
+- [ ] *The Bourne Identity*: some of the chase and fight scenes, which ones is to be researched.
+- [ ] *Blade Runner 2099*: the cyberpunk sets.
+- [ ] *Casino Royale*: research which scene was shot where, and build those.
+- [ ] No panels that overlap, flicker, are missing or can be looked through (checked automatically for every piece of the sets).
+- [ ] Rich sets with small easter eggs; people walk about; the director gives directions, starts takes and stops them.
+- [ ] A panel with facts about the film and the people who worked on this very shoot.
 
 ## - [ ] Part 14: new events in the calendar (user, 2026-12-26)
 

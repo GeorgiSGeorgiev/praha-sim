@@ -1,8 +1,8 @@
 """city_events.json (M6 Part 6): the streets a city event closes and where its crowd gathers, from
 data/curated/events_calendar.yaml matched by name to the simulation network's edges (06_roads names).
 
-The Prague Marathon closes its Praha 1 route list (the venue named "Praha 1 route: ..."); a
-demonstration fills Václavské náměstí. Each street becomes merged polylines in scene metres, in
+The Prague Marathon closes its Praha 1 route list (the venue named "Praha 1 route: ..."); protests,
+parades and film sets are gatherings.py's. Each street becomes merged polylines in scene metres, in
 the network's edge order (the worker closes a band along each: web/src/sim/events/city-events.ts), at its
 level: a race through a tunnel leaves the road over it open. The race itself runs one course from start to
 finish (course.py) through streets with and without cars, with the height of its bridges and tunnels.
@@ -20,12 +20,13 @@ import shapely
 from ..era.build import load_curated
 from ..io import read_layer
 from . import course as cs
+from . import gatherings
 from . import sim_heights as sh
 from .frame import krovak_to_scene, wgs84_to_scene
 
-VERSION = 2
+VERSION = 3
 # People drawn at the venue and along the route: a token crowd (the real one is thousands).
-PEOPLE = {"marathon": 30, "demonstration": 40}
+PEOPLE = {"marathon": 30}
 # Closure hours when the record gives none (estimate): the marathon's 07:00-15:00 window.
 MARATHON_HOURS = 8.0
 ABBREV = [(r"\bnám\.", "náměstí"), (r"\bnábř\.", "nábřeží")]
@@ -45,12 +46,6 @@ def _route_names(rec: dict) -> list[str]:
         if name.startswith("Praha 1 route:"):
             return [n.strip() for n in name.split(":", 1)[1].split(",") if n.strip()]
     return []
-
-
-def _value(v, fallback: float) -> float:
-    if isinstance(v, dict):
-        v = v.get("value")
-    return float(v) if isinstance(v, (int, float)) else fallback
 
 
 def _lines(
@@ -139,10 +134,6 @@ def build_json(
             kind = "marathon"
             names = _route_names(rec)
             hours = MARATHON_HOURS
-        elif rid == "event-demonstrations-central-prague":
-            kind = "demonstration"
-            names = ["Václavské náměstí"]
-            hours = _value((rec.get("effects") or {}).get("duration_h"), 3.0)
         else:
             continue
         loc = rec.get("location") or {}
@@ -178,6 +169,8 @@ def build(
     edge_geoms: np.ndarray,
     edge_bridge: np.ndarray,
     edge_tunnel: np.ndarray,
+    ground=None,
+    held: list[dict] | None = None,
 ) -> tuple[bytes, dict]:
     level = np.where(edge_tunnel, cs.TUNNEL, np.where(edge_bridge, cs.BRIDGE, cs.GROUND))
     ways, houses = load_ways(ctx)
@@ -193,7 +186,15 @@ def build(
         # (gaps between known heights are filled along the way)
         return np.interp(np.arange(len(m)), np.flatnonzero(ok), m[ok]) if ok.any() else m
 
-    return build_json(load_curated("events_calendar"), edge_names, edge_geoms, level, ways, heights, houses)
+    data, counts = build_json(
+        load_curated("events_calendar"), edge_names, edge_geoms, level, ways, heights, houses
+    )
+    if ground is None:
+        return data, counts
+    more, note = gatherings.rows(ground, held or [], edge_names, edge_geoms, ways, houses, heights, _norm)
+    doc = json.loads(data)
+    doc["events"] += more
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode(), counts | note
 
 
 def load_ways(ctx) -> tuple[cs.Ways, cs.Houses]:
@@ -210,6 +211,7 @@ def load_ways(ctx) -> tuple[cs.Ways, cs.Houses]:
         w["bridge"].to_numpy(dtype=bool),
         w["tunnel"].to_numpy(dtype=bool),
         w["width_m"].fillna(6.0),
+        w["drivable"].to_numpy(dtype=bool),
     )
 
     b = read_layer(ctx.paths.build("03_buildings") / "buildings.gpkg", "buildings").geometry

@@ -4,7 +4,8 @@
 // space becomes a moving vehicle with the same id, and a moving car that parks keeps its id. Spaces
 // out of view are filled or emptied to the hour's occupancy (an estimate) without being seen, and
 // parked cars well outside the buffer are dropped.
-import { KIND } from '../kinds';
+import { everydayCar, shuffle } from './car-mix';
+import { isCarKind, KIND } from '../kinds';
 import { FLAG_BLINK_L, FLAG_BLINK_R, FLAG_DRAPE, FLAG_PARKED, FLAG_SOURCE } from '../protocol';
 import type { SimWorld } from '../world';
 import { heightOf } from './link-geometry';
@@ -306,7 +307,7 @@ export class Parking {
 
   /** Cars that may park (taxis and trucks do not). */
   canPark(kind: number): boolean {
-    return kind === KIND.car || kind === KIND.van;
+    return isCarKind(kind) || kind === KIND.van;
   }
 
   /**
@@ -427,7 +428,7 @@ export class Parking {
 
   private pickKind(k: number): number {
     const r = this.spFrac[(k * 7 + 3) % this.spFrac.length]!;
-    return r < 0.9 ? KIND.car : KIND.van;
+    return r < 0.9 ? everydayCar(shuffle(r)) : KIND.van;
   }
 
   stats(): Record<string, number> {

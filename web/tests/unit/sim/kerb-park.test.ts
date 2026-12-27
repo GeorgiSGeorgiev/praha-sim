@@ -92,6 +92,28 @@ describe('parking at the kerb', () => {
       expect(slide).toBeLessThan(0.05);
     });
 
+  it('two beside each other never pull out at once, and one held up for long is an ordinary car again', () => {
+    const t = street(4, KIND.car, 6.1);
+    const { P, V, sys, w } = t;
+    const near = [0, 1, 2, 3, 4, 5, 6].map((q) => t.gap - q).filter((k) => P.spSlot[k]! >= 0);
+    const k = near[0]!;
+    const next = [k - 1, k + 1].find((q) => P.spSlot[q]! >= 0)!;
+    const slot = P.spSlot[k]!;
+    expect(sys['launch'](k, t.l, slot)).toBe(true);
+    P.vacate(k);
+    // (Masopust, 2026-12-27: they met in the middle of the street and stood there for good)
+    expect(sys['launch'](next, t.l, P.spSlot[next]!)).toBe(false);
+    const i = V.slot.indexOf(slot);
+    expect(V.man[i]).toBe(1);
+    // somebody parks across its way
+    const o = slot * 4;
+    const A = w.agents;
+    const s = A.spawn(1, KIND.car);
+    A.set(s, A.pos[o]! + 5.2, 0, A.pos[o + 2]! - 1.5, 0);
+    t.run(() => V.man[i] !== 1, 30);
+    expect(sys.kerbs!.busy(i)).toBe(false);
+  });
+
   it('a space that is too short is left alone', () => {
     const t = street(0, KIND.van, 6);
     const i = t.add(t.l, t.P.spS[t.gap]! - 60, -1, KIND.truck35);

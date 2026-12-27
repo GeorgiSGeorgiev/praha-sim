@@ -1,5 +1,6 @@
 // No two faces of different colours lie in one plane, one upon the other: the picture flickers between them
 // (user 2026-12-24: "a panel that keeps appearing and disappearing" at the back of the buses).
+import { BODIES, carBody } from '../../src/render/agents/car-bodies';
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import * as bikes from '../../src/render/agents/bike-shapes';
@@ -18,7 +19,11 @@ type Make = (l: KindLook) => THREE.BufferGeometry;
 const L = kindLook;
 const ALL: [string, KindLook, Make][] = [
   ['bus', L(KIND.bus), vehicles.busShape],
-  ['car', L(KIND.car), (l) => vehicles.carShape(l, service.policeParts)],
+  ...Object.keys(BODIES).map((k): [string, KindLook, Make] => [
+    `car body ${k}`,
+    L(Number(k)),
+    () => carBody(Number(k), Number(k) === KIND.car ? service.policeParts : undefined),
+  ]),
   ['van', L(KIND.van), (l) => vehicles.vanShape(l, service.ambulanceParts)],
   ['tram', L(KIND.tram), vehicles.tramShape],
   ['metro', L(KIND.metro), vehicles.metroShape],
@@ -27,6 +32,8 @@ const ALL: [string, KindLook, Make][] = [
   ['ferry', L(KIND.ferry), vehicles.ferryShape],
   ['tram T3', L(KIND.tramT3), trams.t3Shape],
   ['tram 52T', L(KIND.tram52), trams.tram52Shape],
+  ['tram T6A5', L(KIND.tramT6), trams.t6Shape],
+  ['tram 14T', L(KIND.tram14), trams.tram14Shape],
   ['recovery tram', L(KIND.tramTow), trams.recoveryTramShape],
   ['truck 3.5 t', L(KIND.truck35), service.lightTruckShape],
   ['tractor', L(KIND.tractor), service.tractorShape],

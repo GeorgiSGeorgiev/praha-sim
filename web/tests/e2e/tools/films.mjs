@@ -1,0 +1,144 @@
+// Dev check of the film sets (M9 plan C2): starts them all, and photographs each from beside its main camera at a moment of
+// the scene (what the button of the film card shows) and from where one usually looks at the city. Needs a preview
+// server on BASE. EVENTS=<file of `pp.py gatherings --films --out`>: these sets, without packing the area.
+//   node tests/e2e/tools/films.mjs <outdir> <"part of an id …"> ["?query"] [share of the scene, 0–1]
+import { chromium } from '@playwright/test';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { contactSheet } from './sheet.mjs';
+
+const [out, ids, query = '?weather=clear&t=21:30&season=summer&debug=1', share = '0.5'] = process.argv.slice(2); // prettier-ignore
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, args: ['--enable-gpu', '--ignore-gpu-blocklist'] }); // prettier-ignore
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+if (process.env.EVENTS)
+  await page
+    .context()
+    .route('**/city_events.json*', (r) =>
+      r.fulfill({ json: { version: 3, events: JSON.parse(readFileSync(process.env.EVENTS, 'utf8')) } }),
+    );
+let errors = 0;
+page.on('console', (m) => m.type() === 'error' && console.error('console', m.text().slice(0, 300)));
+page.on('pageerror', (e) => (errors++, console.error('pageerror', e.message)));
+await page.goto(new URL(query, process.env.BASE ?? 'http://localhost:4174/').href);
+await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
+await page.waitForFunction(() => window.__praha.app.streetEvents().length > 0, null, { timeout: 60_000 });
+await page.addStyleTag({ content: '#ui { opacity: 0 !important }' });
+const parts = ids.split(' ');
+const defs = await page.evaluate(
+  (parts) =>
+    window.__praha.app
+      .streetEvents()
+      .filter((d) => d.scene?.at && parts.some((p) => d.id.includes(p)))
+      .map((d) => ({ id: d.id, key: d.scene.key, at: d.scene.at, len: d.scene.len })),
+  parts,
+);
+const start = (id) => page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id }), id);
+const state = (id) =>
+  page.evaluate((id) => window.__praha.app.streetStats().find((e) => e.id === id && e.live) ?? null, id);
+for (const d of defs) await start(d.id);
+const shots = [];
+for (const d of defs) {
+  const [x, z, h] = d.at;
+  // near enough for the ground to be there, then the film camera's own view
+  await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 60, false), [x, z]);
+  await page.waitForTimeout(1500);
+  await page.evaluate((id) => window.__praha.app.filmView(id), d.id);
+  await page.waitForTimeout(2200);
+  let s = null;
+  for (let k = 0; k < 400 && !(s?.phase === 2 && s.a > d.len * share); k++) {
+    if (k % 20 === 0 && !s) await start(d.id);
+    await page.waitForTimeout(250);
+    s = await state(d.id);
+  }
+  const shot = async (tag) => {
+    const file = `${out}/${d.key}-${tag}.png`;
+    await page.screenshot({ path: file });
+    shots.push(file);
+  };
+  await shot('scene');
+  // the usual view, from the front, where no roof is in the way
+  await page.evaluate(
+    ([x, z, h]) => {
+      const app = window.__praha.app;
+      const [m, p] = [34, 36];
+      let best = [Infinity, 0];
+      const front = (Math.atan2(-Math.cos(h), Math.sin(h)) * 180) / Math.PI;
+      for (const off of [0, 15, -15, 30, -30, 45, -45, 60, -60]) {
+        const [a, e] = [((front + off) * Math.PI) / 180, (p * Math.PI) / 180];
+        const g = app.tiles.heightAt(x, z) || 0;
+        let over = Math.abs(off) / 100;
+        for (let u = 0.15; u <= 1; u += 0.05) {
+          const r = m * u * Math.cos(e);
+          over += Math.max(
+            0,
+            app.roofs.at(x - Math.sin(a) * r, z + Math.cos(a) * r) + 1 - g - m * u * Math.sin(e),
+          );
+        }
+        if (over < best[0]) best = [over, front + off];
+      }
+      app.look(x + Math.cos(h) * 3, z + Math.sin(h) * 3, m, best[1], p, false);
+    },
+    [x, z, h],
+  );
+  await page.waitForTimeout(700);
+  await shot('far');
+  console.log(d.key, JSON.stringify(s));
+  await page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id, end: true }), d.id);
+}
+// the car and the boat: from over the river, every few seconds
+const run = await page.evaluate((parts) => {
+  const d = window.__praha.app
+    .streetEvents()
+    .find((d) => d.track && d.kind === 'chase' && parts.some((p) => d.id.includes(p)));
+  if (!d) return null;
+  const n = d.track.length;
+  return {
+    id: d.id,
+    h: Math.atan2(d.track[n - 2] - d.track[1], d.track[n - 3] - d.track[0]),
+    side: Math.sign(d.river ?? 0),
+    x: d.x,
+    z: d.z,
+  };
+}, parts);
+if (run) {
+  await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 50, false), [run.x, run.z]);
+  await start(run.id);
+  const at = () =>
+    page.evaluate(() => {
+      const s = window.__praha.app.agents.sim;
+      const c = s.events.find((e) => e.chase)?.chase;
+      return c && c.cars.length ? { t: c.t, x: s.pos[c.cars[0] * 4], z: s.pos[c.cars[0] * 4 + 2] } : null;
+    });
+  let last = -3;
+  for (let k = 0; k < 1600 && last < (run.side ? 34 : 70); k++) {
+    const p = await at();
+    if (!p || p.t < last + (run.side ? 3 : 5)) {
+      await page.waitForTimeout(150);
+      continue;
+    }
+    last = p.t;
+    // (from the side of the water, or in the streets steeply from above)
+    await page.evaluate(
+      ([x, z, h, s]) => {
+        const a = h + (s * Math.PI) / 2 + s * 0.35;
+        const from = s ? (Math.atan2(-Math.cos(a), Math.sin(a)) * 180) / Math.PI : 0;
+        window.__praha.app.look(
+          x + Math.cos(h) * 6 * Math.abs(s),
+          z + Math.sin(h) * 6 * Math.abs(s),
+          s ? 36 : 45,
+          from,
+          s ? 24 : 72,
+          false,
+        );
+      },
+      [p.x, p.z, run.h, run.side],
+    );
+    await page.waitForTimeout(120);
+    const file = `${out}/run-${String(Math.round(p.t)).padStart(2, '0')}.png`;
+    await page.screenshot({ path: file });
+    shots.push(file);
+  }
+}
+await contactSheet(browser, shots, `${out}/_sheet.png`);
+await browser.close();
+if (errors) process.exit(1);

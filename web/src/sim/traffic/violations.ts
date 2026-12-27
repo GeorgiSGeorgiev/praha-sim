@@ -11,7 +11,7 @@
 import { hashString, Rng } from '../../core/rng';
 import type { NetworkData } from '../data/network';
 import type { Site } from '../data/logistics';
-import { KIND } from '../kinds';
+import { isCarKind, KIND } from '../kinds';
 import type { SimWorld } from '../world';
 import { linkXZ, type Links } from './links';
 import { RULE_DRUNK, RULE_RAN, RULE_RUNNER, RULE_SEEN, RULE_SPEEDER, type Vehicles } from './vehicles';
@@ -35,7 +35,7 @@ const DEFAULT_DRUNK = 0.003;
 const DRUNK_V0F = [0.8, 1.15] as const;
 
 function assessed(kind: number): boolean {
-  return kind === KIND.car || kind === KIND.taxi || kind === KIND.van || kind === KIND.truck35;
+  return isCarKind(kind) || kind === KIND.taxi || kind === KIND.van || kind === KIND.truck35;
 }
 
 export class Violations {

@@ -1,0 +1,200 @@
+# Which yearly events of the city are played in the streets, and how. The facts (what, where, when, who says so) are in
+# the record named by `basis` (events_yearly.*, seasonal.*); this file only says how the game shows them.
+# `kind`: parade (a column on closed streets) or gathering (a crowd on free ground, streets in `closes` shut).
+# `when`: days as in fairs.json (web/src/core/fairs.ts Schedule): from/to, easter, near + days (the day of the week
+# nearest that date), hours. `people` is how many the game draws, not how many come. All of it is a game estimate.
+
+- id: street-may-the-fourth
+  basis: yearly-star-wars-parade
+  name: { cs: "Májový průvod sci-fi kostýmů", en: "May the Fourth parade" }
+  kind: parade
+  theme: space
+  streets: ["Václavské náměstí", "Na Příkopě", "náměstí Republiky", "Celetná", "Staroměstské náměstí"]
+  from: { lat: 50.08205, lon: 14.42655 }
+  to: { lat: 50.08745, lon: 14.42097 }
+  when: { near: "05-04", days: [6], hours: [9, 11] }
+  people: 130
+  summary: { en: "On the Saturday nearest 4 May, people in science-fiction costumes walk from Wenceslas Square to Old Town Square.", cs: "V sobotu nejblíž 4. květnu jdou lidé v kostýmech ze science fiction z Václavského na Staroměstské náměstí." }
+  sources:
+    - { url: "https://www.novinky.cz/clanek/koktejl-stormtrooperi-ci-darth-vader-fanousci-star-wars-se-sjeli-do-prahy-40264939", title: "Novinky: 2018 parade, route and turnout", accessed: 2026-12-26 }
+    - { url: "https://www.prokonzole.cz/blog/star-wars-den-2025--galakticka-oslava-v-srdci-prahy/", title: "Prokonzole: 3 May 2025 parade, time and route", accessed: 2026-12-26 }
+    - { url: "https://www.irozhlas.cz/kultura/film/star-wars-den-fotky-praha-pochod-pruvod-hvezdne-valky_2405041639_ako", title: "iRozhlas: parade of 4 May 2024 (seen as a search result)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-pride
+  basis: seasonal-prague-pride
+  name: { cs: "Průvod Prague Pride", en: "Prague Pride parade" }
+  kind: parade
+  theme: pride
+  streets: ["Václavské náměstí", "Na Příkopě", "Celetná", "Staroměstské náměstí", "Pařížská", "Dvořákovo nábřeží", "nábřeží Ludvíka Svobody"]
+  from: { lat: 50.0823, lon: 14.42614 }
+  to: { lat: 50.09255, lon: 14.4345 }
+  when: { near: "08-09", days: [6], hours: [12, 15] }
+  people: 420
+  summary: { en: "The Saturday parade of the LGBT+ festival: music floats, flags and a big cheerful crowd, on the route of 2026.", cs: "Sobotní průvod LGBT+ festivalu: alegorické vozy s hudbou, vlajky a velký veselý dav, na trase z roku 2026." }
+  sources:
+    - { url: "https://prague.eu/en/akce/prague-pride/", title: "Prague.eu: Prague Pride 2027 dates", accessed: 2026-12-24 }
+    - { url: "https://www.prahalove.cz/prague-pride-2027/", title: "Prahalove: 2026 route and organisers' attendance figure", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-mikulas
+  basis: event-mikulas
+  name: { cs: "Mikulášský podvečer", en: "St Nicholas Eve" }
+  kind: gathering
+  theme: mikulas
+  at: { lat: 50.0874, lon: 14.42097 }
+  closes: []
+  when: { from: "12-05", to: "12-05", hours: [16, 20] }
+  people: 260
+  summary: { en: "On the evening of 5 December Mikuláš, angels and devils walk among families with children on Old Town Square.", cs: "Večer 5. prosince chodí po Staroměstském náměstí mezi rodinami s dětmi Mikuláš, andělé a čerti." }
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/25/tradicni-ceske-vanoce-budou-v-centru-prahy-zarit", title: "Novinykraje: St Nicholas show at the markets", accessed: 2026-12-24 }
+    - { url: "https://eurozpravy.cz/domaci/zivot/139110-v-centru-prahy-radili-certi-svatek-svateho-mikulase-si-pripomnely-tisice-lidi", title: "EuroZprávy: St Nicholas crowds in central Prague (earlier year)", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-three-kings
+  basis: event-three-kings-procession
+  name: { cs: "Tříkrálový průvod", en: "Three Kings procession" }
+  kind: parade
+  theme: kings
+  streets: ["Malostranské náměstí", "Mostecká", "Karlův most", "Křižovnické náměstí", "Platnéřská", "Mariánské náměstí", "Linhartská", "U Radnice", "Staroměstské náměstí"]
+  from: { lat: 50.08811, lon: 14.40433 }
+  to: { lat: 50.08745, lon: 14.42097 }
+  when: { from: "01-06", to: "01-06", hours: [15.5, 17] }
+  people: 150
+  summary: { en: "On 6 January three kings on camels go with drummers over Charles Bridge to Old Town Square.", cs: "Šestého ledna jedou tři králové na velbloudech s bubeníky přes Karlův most na Staroměstské náměstí." }
+  sources:
+    - { url: "https://praha.charita.cz/akce/pruvod/", title: "Arcidiecézní charita Praha: Tříkrálový průvod 2027", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-masopust
+  basis: seasonal-masopust-mala-strana
+  name: { cs: "Malostranský masopust", en: "Malá Strana carnival" }
+  kind: parade
+  theme: masks
+  streets: ["Loretánské náměstí", "Loretánská", "Hradčanské náměstí", "Ke Hradu", "Nerudova", "Malostranské náměstí", "Mostecká", "Na Kampě"]
+  from: { lat: 50.08905, lon: 14.39235 }
+  to: { lat: 50.0861, lon: 14.40868 }
+  when: { easter: [-50, -50], hours: [14.5, 16] }
+  people: 160
+  summary: { en: "A Saturday carnival walk of masks, bears and musicians from Hradčany down to Kampa.", cs: "Sobotní masopustní průvod masek, medvědů a muzikantů z Hradčan dolů na Kampu." }
+  sources:
+    - { url: "https://www.praha1.cz/malostranske-masopustni-veseli-opet-roztanci-prahu-1/", title: "Praha 1: Malostranské masopustní veselí 2026", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-witches
+  basis: seasonal-carodejnice-kampa
+  name: { cs: "Čarodějnický průvod na Kampu", en: "Witches' Night walk to Kampa" }
+  kind: parade
+  theme: witches
+  streets: ["Malostranské náměstí", "Karmelitská", "Harantova", "Nosticova"]
+  from: { lat: 50.08811, lon: 14.40433 }
+  to: { lat: 50.08388, lon: 14.40766 }
+  when: { from: "04-30", to: "04-30", hours: [18, 19] }
+  people: 120
+  summary: { en: "On 30 April witches with brooms walk with drums from Malostranské náměstí to the bonfire on Kampa.", cs: "Třicátého dubna jdou čarodějnice s košťaty a bubny z Malostranského náměstí k ohni na Kampě." }
+  sources:
+    - { url: "https://www.praha1.cz/udalosti/malostranske-carodejnice-2026/", title: "Praha 1: Malostranské čarodějnice 2026", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-navalis
+  basis: seasonal-navalis
+  name: { cs: "Svatojánské procesí Navalis", en: "Navalis procession of St John" }
+  kind: parade
+  theme: baroque
+  streets: ["Hradčanské náměstí", "Ke Hradu", "Nerudova", "Malostranské náměstí", "Mostecká", "Karlův most", "Křižovnické náměstí"]
+  from: { lat: 50.08959, lon: 14.39767 }
+  to: { lat: 50.08616, lon: 14.41418 }
+  when: { from: "05-15", to: "05-15", hours: [18, 20] }
+  people: 150
+  summary: { en: "On the feast of St John of Nepomuk a procession in historic dress goes from Hradčany over Charles Bridge.", cs: "O svátku svatého Jana Nepomuckého jde procesí v historických krojích z Hradčan přes Karlův most." }
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/svatojanske-slavnosti-navalis", title: "Kudy z nudy: Navalis 2027", accessed: 2026-12-24 }
+    - { url: "https://www.praha1.cz/udalosti/svatojanske-slavnosti-navalis-2026/", title: "Praha 1: Navalis 2026", accessed: 2026-12-24 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-st-martin
+  basis: yearly-st-martin-charles-bridge
+  name: { cs: "Svatý Martin na Karlově mostě", en: "St Martin on Charles Bridge" }
+  kind: parade
+  theme: martin
+  streets: ["Karlův most", "Křižovnické náměstí"]
+  from: { lat: 50.0866, lon: 14.4097 }
+  to: { lat: 50.08616, lon: 14.41418 }
+  when: { from: "11-11", to: "11-11", hours: [11.2, 13] }
+  people: 90
+  summary: { en: "On 11 November St Martin rides a white horse over Charles Bridge, with soldiers and geese behind.", cs: "Jedenáctého listopadu jede svatý Martin na bílém koni přes Karlův most, za ním vojáci a husy." }
+  sources:
+    - { url: "https://prague.eu/cs/akce/svaty-martin-na-karlove-moste/", title: "Prague.eu: St Martin on Charles Bridge", accessed: 2026-12-26 }
+    - { url: "https://www.praha1.cz/svaty-martin-na-karlove-moste/", title: "Praha 1: 2025 procession", accessed: 2026-12-26 }
+    - { url: "https://www.praha1.cz/svaty-martin-privezl-snih/", title: "Praha 1: 11 November 2023 procession", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-lanterns
+  basis: yearly-st-martin-vysehrad-lanterns
+  name: { cs: "Lampionový průvod na Vyšehradě", en: "Lantern evening at Vyšehrad" }
+  kind: gathering
+  theme: lanterns
+  at: { lat: 50.06445, lon: 14.4185 }
+  closes: []
+  when: { from: "11-11", to: "11-11", hours: [16, 18.25] }
+  people: 200
+  summary: { en: "On the evening of 11 November families meet at Vyšehrad with paper lanterns.", cs: "Jedenáctého listopadu večer se na Vyšehradě scházejí rodiny s lampiony." }
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/09/svaty-martin-prijede-na-karluv-most-praha-chysta-mlade-vino-i-lampionovy-pruvod", title: "Novinykraje: Vyšehrad programme 2026", accessed: 2026-12-26 }
+    - { url: "https://www.kdykde.cz/akce/svatomartinsky-pruvod-na-vysehrade-svaty-martin-na-bilem-koni-a-cesta-s-lampiony/", title: "Kdykde: Vyšehrad lantern procession (seen as a search result)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-17-november
+  basis: yearly-17-november-korzo-narodni
+  name: { cs: "Korzo Národní, 17. listopad", en: "17 November on Národní" }
+  kind: gathering
+  theme: candles
+  at: { lat: 50.08191, lon: 14.41742 }
+  closes: ["Národní"]
+  when: { from: "11-17", to: "11-17", hours: [10, 20] }
+  people: 700
+  summary: { en: "On the Day of the Struggle for Freedom and Democracy people light candles on Národní, which is closed to cars.", cs: "V Den boje za svobodu a demokracii lidé zapalují svíčky na Národní, která je zavřená pro auta." }
+  sources:
+    - { url: "https://www.praha1.cz/17-listopad-v-centru-prahy-co-nabidnou-oslavy-a-jak-se-zmeni-doprava/", title: "Praha 1: 17 November 2026 programme and closures", accessed: 2026-12-26 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/na-narodni-tride-si-udalosti-17-listopadu-pripomnelo-asi-102000-lidi/2748534", title: "ČeskéNoviny (ČTK): 2025 attendance", accessed: 2026-12-26 }
+    - { url: "https://www.denik.cz/cesko/program-k-17-listopadu-naplnil-narodni-tridu-i-okoli-dest-lidi-neodradil/", title: "Deník: 17 November 2026", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: street-may-day
+  basis: yearly-may-day-petrin
+  name: { cs: "První máj na Petříně", en: "May Day on Petřín" }
+  kind: gathering
+  theme: couples
+  at: { lat: 50.0816, lon: 14.40193 }
+  closes: []
+  when: { from: "05-01", to: "05-01", hours: [10, 21] }
+  people: 120
+  summary: { en: "On 1 May couples kiss under the blossoming trees by the statue of the poet Mácha.", cs: "Prvního května se páry líbají pod rozkvetlými stromy u sochy básníka Máchy." }
+  sources:
+    - { url: "https://cesky.radio.cz/prvomajove-tradice-ktere-pretrvavaji-libani-pod-tresni-staveni-majek-ci-majalesy-8849688", title: "Český rozhlas: May Day customs, 1 May 2025", accessed: 2026-12-26 }
+    - { url: "https://www.skutecnost.cz/rubriky/spolecnost/prvni-maj-2026-svatek-prace-i-lasky-cas_1228.html", title: "Skutečnost: 1 May 2026 (seen as a search result)", accessed: 2026-12-26 }
+    - { url: "https://www.openstreetmap.org/node/330650604", title: "OpenStreetMap: Mácha statue", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true

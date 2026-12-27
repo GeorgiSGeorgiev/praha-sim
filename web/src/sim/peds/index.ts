@@ -11,13 +11,14 @@ import { pragueParts } from '../../core/clock';
 import { JUMP_SEED_TICKS } from '../protocol';
 import { LEVEL_GROUND } from '../agents';
 import { decodeNetwork } from '../data/network';
-import { decodePeds, pedsFromNetwork, WALK, type PedData } from '../data/peds';
+import { decodePeds, pedsFromNetwork, SPOT, WALK, type PedData } from '../data/peds';
 import { buildLinks } from '../traffic/links';
 import type { SimSystem, SimWorld } from '../world';
 import { Walkers } from './walkers';
 import { CrossingSignals } from './crossing-signals';
 import { pedWaits } from './waits';
 import { APPROACH_M, bodyOnWay, GIVE_UP_LIGHTS_S, GIVE_UP_S, holdBefore, STEP_BACK_V } from './crossing-wait';
+import { AtStop } from './at-stop';
 import { PedSpots } from './spots';
 import { corner, CORNER_M } from './corners';
 import { PedRoutes } from './routes';
@@ -117,6 +118,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     this.stamp = new Uint32Array(L.n);
     this.list = new Int32Array(L.n);
     this.spots = new PedSpots(d, L);
+    this.halts = this.spots.halts = new AtStop(d, L, budget);
     this.spots.routes = new PedRoutes(d, L, this.spots.dens, budget);
     this.closed = new ClosedWalks(d, L, this.spots);
     this.toZebra = new Uint8Array(L.n);
@@ -236,6 +238,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
     }
     if (P.live > this.room(w) - 8) this.thin(w);
     this.gather.tick(w, this, this.hour);
+    this.halts?.tick(w, this, this.hour, this.t);
     this.life?.tick(w, this);
     this.school?.tick(w, this, this.list, this.listN, this.data!.net.edgeCls, this.spots!.dens);
     this.lap(2, t0);
@@ -508,6 +511,12 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.remove(w, i, true);
       return;
     }
+    if (spot >= 0 && kind === SPOT.stop && P.arch[i] !== ARCH.police && P.arch[i] !== ARCH.jogger) {
+      this.halts!.arrive(P, i, P.link[i]!, spot, w.rng.next(), this.t, (x, z) => this.mayStand(w, x, z));
+      P.pose[i] = POSE.stand;
+      P.timer[i] = 1e7;
+      return;
+    }
     const [pose, stay] = stayAt(P.arch[i]!, kind, w.rng.next());
     // in the rain, snow or cold fewer stop, and nobody sits down
     const dryness = Math.min(1, w.weather.seating);
@@ -521,6 +530,13 @@ export class PedSystem extends PedPlacing implements SimSystem {
       P.pose[i] = pose;
       P.timer[i] = sec;
     } else this.nextGoal(w, i);
+  }
+
+  /** Somebody may stand at (x, z): neither a car nor a tram comes there. */
+  private mayStand(w: SimWorld, x: number, z: number): boolean {
+    const sig = w.signals;
+    if (!sig) return true;
+    return !inCarriageway(sig.net, sig.links, x, z, 0) && !sig.nearTrack?.(x, z, TRACK_CLEAR_M);
   }
 
   /** Person i stands where cars drive or trams run. */
@@ -558,6 +574,7 @@ export class PedSystem extends PedPlacing implements SimSystem {
       floodCrews: this.gather.crews,
       floodLeavers: this.gather.leavers,
       ...this.counters,
+      ...this.halts?.counters,
     };
   }
 }

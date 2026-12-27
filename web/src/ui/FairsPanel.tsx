@@ -2,6 +2,7 @@
 // by when they come next. A name takes the view there; "Visit" also moves the clock to when it is busy.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fairAt, bestTime, nextOpen, type Fair, type FairState } from '../core/fairs';
+import type { StreetEventDef } from '../core/street-events';
 import { lang, t } from '../i18n';
 import type { AppHandle } from '../render/app';
 import type { ShellCtx } from './tools';
@@ -14,6 +15,12 @@ interface Row {
   /** When it opens next (epoch ms); now when it is open. */
   at: number;
 }
+
+/** The parades and gatherings of the year among the markets: they begin by themselves at their hour. */
+const yearly = (all: readonly StreetEventDef[]): Fair[] =>
+  all
+    .filter((d) => d.when)
+    .map((d) => ({ ...d.when!, id: d.id, kind: 'party', name: d.name, x: d.x, z: d.z, crowd: 1000 }) as Fair);
 
 /** Events with several places are one row per place name only when the names differ. */
 function rows(fairs: readonly Fair[], now: number): Row[] {
@@ -54,7 +61,10 @@ export function FairsPanel({ ctx }: { ctx: ShellCtx }) {
     const id = window.setInterval(() => setHour(Math.floor(app.clock.time / 1_800_000)), CHECK_MS);
     return () => window.clearInterval(id);
   }, [app]);
-  const list = useMemo(() => rows(app.fairs(), app.clock.time), [app, hour]);
+  const list = useMemo(
+    () => rows([...app.fairs(), ...yearly(app.streetEvents())], app.clock.time),
+    [app, hour],
+  );
   if (!list.length) return <p class="small">{t('fairs.none')}</p>;
   const visit = (r: Row): void => {
     const at = r.open ? app.clock.time : bestTime(r.f, r.at);

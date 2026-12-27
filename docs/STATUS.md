@@ -2,7 +2,9 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
-## Current: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
+## In progress: M9 round 1, stopped 2026-12-27 with uncommitted work: **read `docs/m9-continue.md` first**
+
+## Done before: M8 citizens and constructions, done 2026-12-25 (`docs/M8_REPORT.md`, plan `docs/m8-plan.md`)
 Done when (met, `m8-finish.test.ts`): finishing a project changes the network, happiness and lorry routes, and undoing gives them back.
 - Three bugs of the user first (window flicker, people wiggling, deadlocks `sim/traffic/jams.ts`), and shadows that glide.
 - Projects `web/src/projects/`, `data/curated/constructions.C*.yaml`, sites `render/sites/`; traffic `demand/projects.py`, `sim/traffic/project-flows.ts`.

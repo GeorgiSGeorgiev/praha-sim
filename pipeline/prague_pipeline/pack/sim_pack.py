@@ -1,7 +1,7 @@
 """Simulation globals written by 14_pack: network.bin.gz, transit.bin.gz, transitNames.json,
 macro_flows.bin.gz, peds.bin.gz, logistics.json, fire.bin.gz, flood.bin.gz, city_events.json,
 cycling.json, streetLife.json, garages.json, fairs.json, solids.json, kerbs.json, boats.json,
-rail_signals.json.
+rail_signals.json, stops.json.
 
 Heights come from the same deck and tunnel models the renderer draws (`pack/lines.py`), see
 pack/sim_heights.py. Formats: docs/schemas.md ("Simulation globals").
@@ -40,6 +40,7 @@ from . import (
     sim_peds,
     sim_transit,
     solids,
+    stops_load,
     street_life,
 )
 from . import lines as ln
@@ -82,7 +83,18 @@ def write(
     tr, names, tcount = sim_transit.build(ctx, hm, gate)
     macro, mcount = sim_flows.build(ctx)
     pflows, pfcount = sim_flows.project_flows(ctx)
-    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls)
+    water = peds_rules.load_water(ctx)
+    halts, hcount, stairs, things = stops_load.build(
+        ctx,
+        out,
+        foot if foot is not None else np.empty(0, dtype=object),
+        walls or [],
+        trees if trees is not None else np.empty((0, 2)),
+        water,
+        ramps,
+        ground if ground is not None else lambda x, z: hm.ground(np.column_stack([x, z])),
+    )
+    peds, pcount = sim_peds.build(ctx, hm, area_polygon(ctx), foot, portals, walls, stairs=stairs)
     logistics, lcount = sim_logistics.build()
     fire, fcount = sim_fire.build(ctx, area_polygon(ctx))
     flood, flcount = sim_flood.build(ctx, net, peds)
@@ -90,7 +102,7 @@ def write(
     walk_m = float(shapely.length(cycling.polylines(peds)).sum())
     life, slcount = street_life.build(walk_m, area_polygon(ctx).area / 1e6)
     area_scene = shapely.make_valid(fairs._scene([area_polygon(ctx)]))[0]
-    solid, socount = solids.build(lines, *barriers, dem, peds, area_scene, peds_rules.load_water(ctx))
+    solid, socount = solids.build(lines, *barriers, dem, peds, area_scene, water, things)
     roads = read_layer(ctx.paths.build("06_roads") / "roads.gpkg", "edges")
     fwd, bwd = (roads[c].fillna(1).to_numpy(dtype=int) for c in ("lanes_fwd", "lanes_bwd"))
     bwd = np.where(roads["oneway"].to_numpy(dtype=int) == 1, 0, bwd)
@@ -102,14 +114,17 @@ def write(
         seg[seg[:, 6] == 1][:, :4],
         trees if trees is not None else np.empty((0, 2)),
     )
-    fair, facount = fairs.build(fairs.load(ctx, solid))
+    plaza = fairs.load(ctx, solid)
+    fair, facount = fairs.build(plaza)
     river, bocount = boats.build(*boats.load(ctx))
+    plaza.berths = boats.berths(river)
     rails, rscount = rail_signals.build(ctx)
     edge_names = roads["name"].fillna("").astype(str).tolist()
     if len(edge_names) != len(edge_geoms):
         ctx.warn(f"city events: {len(edge_names)} named edges against {len(edge_geoms)} edges; none matched")
         edge_names = [""] * len(edge_geoms)
-    events, ecount = sim_events.build(ctx, hm, edge_names, edge_geoms, edge_bridge, edge_tunnel)
+    held = json.loads(fair)["fairs"]
+    events, ecount = sim_events.build(ctx, hm, edge_names, edge_geoms, edge_bridge, edge_tunnel, plaza, held)
     files = {
         "network.bin.gz": net,
         "transit.bin.gz": tr,
@@ -128,6 +143,7 @@ def write(
         "kerbs.json": kerb,
         "boats.json": river,
         "rail_signals.json": rails,
+        "stops.json": halts,
         "garages.json": json.dumps({"version": 1, "ramps": ramps}, separators=(",", ":")).encode(),
     }
     for name, data in files.items():
@@ -143,6 +159,7 @@ def write(
     rep.counts["fairs"] = facount
     rep.counts["solids"] = socount
     rep.counts["kerbs"] = kcount
+    rep.counts["stops"] = hcount
     rep.counts["boats"] = bocount
     rep.counts["rail_signals"] = rscount
     rep.counts["sim_logistics"] = lcount
@@ -175,6 +192,7 @@ def write(
         "flood": "flood.bin.gz",
         "cityEvents": "city_events.json",
         "garages": "garages.json",
+        "stops": "stops.json",
         "cycling": "cycling.json",
         "streetLife": "streetLife.json",
         "fairs": "fairs.json",

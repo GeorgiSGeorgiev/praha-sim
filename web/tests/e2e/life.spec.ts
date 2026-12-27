@@ -70,7 +70,7 @@ test.describe('life of the city', () => {
           const to = await ask(page, (p) => p.state());
           return Math.hypot(to.x - at.x, to.z - at.z);
         },
-        { timeout: 90_000 },
+        { timeout: 180_000 },
       ) // prettier-ignore
       .toBeGreaterThan(20);
     await page.evaluate(`window.__praha.setSpeed(1)`);
@@ -124,6 +124,13 @@ test.describe('life of the city', () => {
       if (named === '') k = 0;
       expect(named).not.toBe('');
     }).toPass({ timeout: 180_000 });
+    // the view goes along until Esc (M9)
+    await page.getByTestId('follow').click();
+    await expect(page.getByTestId('follow-bar')).toContainText(named.replace(/, \d+$/, ''), {
+      timeout: 30_000,
+    });
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('follow-bar')).toHaveCount(0, { timeout: 30_000 });
     await page.keyboard.press('Escape');
   });
 

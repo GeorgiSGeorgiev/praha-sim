@@ -173,10 +173,24 @@ export class GeoBuilder {
       const [s, y] = rings[k]!;
       return [x + Math.cos(a) * rx * s, y, z + Math.sin(a) * rz * s];
     };
-    for (let k = 0; k + 1 < rings.length; k++)
-      for (let i = 0; i < sides; i++) this.quad(at(k, i), at(k, i + 1), at(k + 1, i + 1), at(k + 1, i), c);
     const top = rings[rings.length - 1]!;
     const bot = rings[0]!;
+    for (let k = 0; k + 1 < rings.length; k++)
+      for (let i = 0; i < sides; i++) {
+        // (outward is to the right of the profile going up, so a waist or a foot turns the right way too)
+        const [p, q, o] = [at(k, i), at(k, i + 1), at(k + 1, i + 1)];
+        const u = at(k + 1, i);
+        const a = ((i + 0.5) / sides) * Math.PI * 2;
+        const up = Math.sign(top[1] - bot[1]) || 1;
+        const [dr, dy] = [rings[k + 1]![0] - rings[k]![0], rings[k + 1]![1] - rings[k]![1]];
+        const m = [0, 1, 2].map((j) => (p[j]! + q[j]! + o[j]! + u[j]!) / 4);
+        const in_: P = [
+          m[0]! - up * dy * rz * Math.cos(a),
+          m[1]! + up * dr * rx * rz,
+          m[2]! - up * dy * rx * Math.sin(a),
+        ];
+        this.quad(p, q, o, u, in_);
+      }
     if (top[0] > 0)
       for (let i = 1; i + 1 < sides; i++)
         this.tri(at(rings.length - 1, 0), at(rings.length - 1, i), at(rings.length - 1, i + 1), c);
@@ -218,6 +232,9 @@ export class GeoBuilder {
       const [s1, u1] = sq[(i + 1) % 4]!;
       this.quad(corner(p, s0, u0), corner(p, s1, u1), corner(q, s1, u1), corner(q, s0, u0), c);
     }
+    // (closed at both ends, or one looks into it)
+    for (const o of [p, q])
+      this.quad(corner(o, 1, 1), corner(o, -1, 1), corner(o, -1, -1), corner(o, 1, -1), c);
   }
 
   /** The geometry in the unit box of a length × height × width agent (base at y = 0, length on +x). */

@@ -1,0 +1,370 @@
+# Places where demonstrations are held and routes that marches take in central Prague.
+# Flat list (validate-curated needs one); `kind` is place or march.
+# radius_m, crowd_typical, crowd_max and people_typical are game estimates, scaled to the space.
+# closes: streets shut to traffic where the crowd stands on them (game estimate; empty: it stands beside the traffic).
+# crowd_reported is a press figure for one real gathering; it may exceed the game's crowd_max.
+# Squares are longer than wide, so radius_m is only the circle of free ground at the given point.
+
+- id: protest-malostranske-namesti
+  kind: place
+  name: { cs: "Malostranské náměstí", en: "Lesser Town Square" }
+  location: { lat: 50.08811, lon: 14.40433, osm: "relation/6750981" }
+  district: "Praha 1"
+  radius_m: 18
+  closes: []
+  crowd_typical: 150
+  crowd_max: 500
+  crowd_reported: { value: "several hundred", date: 2026-03-11, source: 0 }
+  why_here:
+    cs: "Poslanecká sněmovna je jen pár kroků odsud a na náměstí sídlí Matematicko-fyzikální fakulta."
+    en: "The Chamber of Deputies is a few steps away and the Faculty of Mathematics and Physics stands on the square."
+  sources:
+    - { url: "https://www.novinky.cz/clanek/domaci-studenti-v-praze-protestuji-proti-skrtum-v-rozpoctu-ministerstva-kultury-40566995", title: "Novinky: studenti v Praze protestovali proti škrtům (11. 3. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim), point in the lower square east of the faculty building; tram tracks and roads make the free ground small."
+
+- id: protest-vaclavske-namesti
+  kind: place
+  name: { cs: "Václavské náměstí", en: "Wenceslas Square" }
+  location: { lat: 50.08159, lon: 14.42717, osm: "relation/3366641" }
+  district: "Praha 1"
+  radius_m: 25
+  closes: ["Václavské náměstí"]
+  crowd_typical: 5000
+  crowd_max: 40000
+  crowd_reported: { value: 70000, date: 2022-09-03, by: police, source: 0 }
+  why_here:
+    cs: "Dlouhé a široké náměstí pod Národním muzeem se třemi stanicemi metra po ruce je tradiční místo velkých shromáždění."
+    en: "A long, wide square below the National Museum with metro stations close by, a traditional site for large gatherings."
+  sources:
+    - { url: "https://cnn.iprima.cz/primy-prenos-demisi-demisi-buraci-dav-tisicu-lidi-na-protivladni-demonstraci-185253", title: "CNN Prima: velká demonstrace proti vládě, 70 tisíc lidí", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The source URL and police figure are taken from events_calendar.yaml, not refetched in this batch."
+
+- id: protest-staromestske-namesti
+  kind: place
+  name: { cs: "Staroměstské náměstí", en: "Old Town Square" }
+  location: { lat: 50.08745, lon: 14.42097, osm: "relation/2362716" }
+  district: "Praha 1"
+  radius_m: 45
+  closes: ["Staroměstské náměstí"]
+  crowd_typical: 3000
+  crowd_max: 20000
+  crowd_reported: { value: "thousands", date: 2026-10-25, source: 0 }
+  why_here:
+    cs: "Velké náměstí bez tramvají v srdci Starého Města, kde stojí pomník Jana Husa."
+    en: "A large tram-free square in the heart of the Old Town, around the Jan Hus monument."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2892262", title: "ČeskéNoviny: Tisíce lidí zaplnily Staroměstské náměstí na podporu ČT a ČRo", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The article gives no number beyond thousands."
+
+- id: protest-letenska-plan
+  kind: place
+  name: { cs: "Letná (Letenská pláň)", en: "Letná Plain" }
+  location: { lat: 50.0982, lon: 14.41741, wikidata: "Q121080487" }
+  district: "Praha 7"
+  radius_m: 150
+  closes: []
+  crowd_typical: 50000
+  crowd_max: 250000
+  crowd_reported: { value: "350000-450000", date: 2026-11-15, by: organisers, source: 0 }
+  why_here:
+    cs: "Rozlehlá volná pláň nad centrem, kam se vejdou i ty největší davy."
+    en: "A huge open plain above the centre that can hold the very largest crowds."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2901226", title: "ČeskéNoviny: Stovky tisíc lidí na Letné podpořily ČT a ČRo", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from Wikidata, as in events_calendar.yaml. Police published no count."
+
+- id: protest-narodni-trida
+  kind: place
+  name: { cs: "Národní třída", en: "National Avenue" }
+  location: { lat: 50.08191, lon: 14.41742, osm: "way/299273175" }
+  district: "Praha 1"
+  radius_m: 10
+  closes: ["Národní"]
+  crowd_typical: 2000
+  crowd_max: 15000
+  crowd_reported: { value: 102000, date: 2025-11-17, by: "mobile operators, over the whole day", source: 0 }
+  why_here:
+    cs: "Zde byl 17. listopadu 1989 zastaven studentský průvod a lidé se sem dodnes vracejí."
+    en: "The student march of 17 November 1989 was stopped here, and people still return to the spot."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/2903062", title: "ČeskéNoviny: připomínky sametové revoluce na Národní třídě (17. 11. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). A street with tram tracks: large crowds only when it is closed."
+
+- id: protest-palackeho-namesti
+  kind: place
+  name: { cs: "Palackého náměstí", en: "Palacký Square" }
+  location: { lat: 50.07296, lon: 14.41475, osm: "relation/4262227" }
+  district: "Praha 2"
+  radius_m: 30
+  closes: []
+  crowd_typical: 200
+  crowd_max: 1500
+  crowd_reported: { value: 400, date: 2020-09-27, by: "ČTK estimate", source: 0 }
+  why_here:
+    cs: "Na náměstí sídlí Ministerstvo zdravotnictví."
+    en: "The Ministry of Health has its seat on the square."
+  sources:
+    - { url: "https://cnn.iprima.cz/v-praze-demonstrovaly-stovky-odpurcu-vladnich-opatreni-narizeni-prirovnaly-k-totalite-10158", title: "CNN Prima: V Praze demonstrovaly stovky odpůrců vládních opatření (27. 9. 2020)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The newest report found with a clear date is from 2020."
+
+- id: protest-urad-vlady
+  kind: place
+  name: { cs: "Úřad vlády (Strakova akademie)", en: "Government Office (Straka Academy)" }
+  location: { lat: 50.0915, lon: 14.41281, osm: "node/9971724774" }
+  district: "Praha 1"
+  radius_m: 15
+  closes: ["nábřeží Edvarda Beneše"]
+  crowd_typical: 300
+  crowd_max: 3000
+  crowd_reported: { value: "thousands", date: 2026-05-24, by: police, source: 0 }
+  why_here:
+    cs: "Ve Strakově akademii sídlí a zasedá vláda."
+    en: "The government has its offices and meets in the Straka Academy."
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/media/v-centru-prahy-protestuji-tisice-lide-na-podporu-ct-a-cro-373809", title: "ČT24: V centru Prahy protestovaly tisíce lidí na podporu ČT a ČRo", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Position is an OSM information board at the building on the embankment side (Nominatim). The embankment road itself is not counted as free ground."
+
+- id: protest-hradcanske-namesti
+  kind: place
+  name: { cs: "Hradčanské náměstí", en: "Hradčany Square" }
+  location: { lat: 50.08959, lon: 14.39767, osm: "relation/4270084" }
+  district: "Praha 1"
+  radius_m: 35
+  closes: ["Hradčanské náměstí"]
+  crowd_typical: 500
+  crowd_max: 5000
+  crowd_reported: { value: 2000, date: 2026-04-19, by: organisers, source: 0 }
+  why_here:
+    cs: "Náměstí před hlavní branou Pražského hradu, sídla prezidenta."
+    en: "The square in front of the main gate of Prague Castle, the president's seat."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/domaci-zivot-v-cesku-prirodu-skrtnout-nenechame-lide-v-praze-protestuji-proti-motoristum-304369", title: "Seznam Zprávy: Přírodu škrtnout nenecháme, protest v Praze (19. 4. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+  estimate: true
+  note: "Coordinates from OSM (Nominatim)."
+
+- id: protest-marianske-namesti
+  kind: place
+  name: { cs: "Mariánské náměstí", en: "Marian Square" }
+  location: { lat: 50.08702, lon: 14.41754, osm: "relation/3366617" }
+  district: "Praha 1"
+  radius_m: 25
+  closes: ["Mariánské náměstí"]
+  crowd_typical: 80
+  crowd_max: 800
+  crowd_reported: { value: "several dozen", date: 2017-02-23, source: 0 }
+  why_here:
+    cs: "Stojí tu Nová radnice, kde sídlí pražský magistrát."
+    en: "The New Town Hall on the square is the seat of the city authority."
+  sources:
+    - { url: "https://eurozpravy.cz/domaci/ekologie-a-zemedelstvi/183111-chceme-dychat-a-ne-chcipat-demonstranti-v-praze-kritizovali-politiky-kvuli-smogu", title: "EuroZprávy: Chceme dýchat, a ne chcípat (protest před magistrátem)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The only press report found is from 2017."
+
+- id: protest-palachovo-namesti
+  kind: place
+  name: { cs: "náměstí Jana Palacha", en: "Jan Palach Square" }
+  location: { lat: 50.0891, lon: 14.4157, osm: "relation/1837232" }
+  district: "Praha 1"
+  radius_m: 25
+  closes: []
+  crowd_typical: 300
+  crowd_max: 2000
+  crowd_reported: { value: "hundreds", date: 2026-11-03, source: 0 }
+  why_here:
+    cs: "Na náměstí sídlí Filozofická fakulta, a tak se tu scházejí studenti."
+    en: "The Faculty of Arts is on the square, so students gather here."
+  sources:
+    - { url: "https://www.ceskenoviny.cz/zpravy/studenti-cvut-a-uk-podpori-v-utery-stavku-iniciativy-verejnopravne/2894956", title: "ČeskéNoviny: studenti odsoudili plán změny financování ČT a ČRo (3. 11. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The article calls it Palachovo náměstí."
+
+- id: protest-namesti-republiky
+  kind: place
+  name: { cs: "náměstí Republiky", en: "Republic Square" }
+  location: { lat: 50.08837, lon: 14.42884, osm: "relation/7350054" }
+  district: "Praha 1"
+  radius_m: 30
+  closes: []
+  crowd_typical: 500
+  crowd_max: 4000
+  why_here:
+    cs: "Dobře dostupné náměstí u Obecního domu, odkud se dá vyrazit pochodem po Příkopech."
+    en: "An easy-to-reach square by the Municipal House, a handy start for a march along Na příkopě."
+  sources:
+    - { url: "https://iportal24.cz/featured/prahou-prosel-pruvod-na-podporu-palestiny-i-proti-agresi-izraele-a-usa/", title: "iportal24: Prahou prošel průvod na podporu Palestiny i proti agresi Izraele a USA (29. 3. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Coordinates from OSM (Nominatim). The report gives no crowd figure."
+
+- id: protest-ministerstvo-spravedlnosti
+  kind: place
+  name: { cs: "před Ministerstvem spravedlnosti (Vyšehradská)", en: "In front of the Ministry of Justice (Vyšehradská)" }
+  location: { lat: 50.06936, lon: 14.4183, osm: "node/296537377" }
+  district: "Praha 2"
+  radius_m: 8
+  closes: ["Vyšehradská"]
+  crowd_typical: 100
+  crowd_max: 500
+  crowd_reported: { value: "hundreds", date: 2024-01-23, source: 0 }
+  why_here:
+    cs: "Protesty týkající se soudů a zákonů míří přímo ke vchodu ministerstva."
+    en: "Protests about courts and laws go straight to the ministry's entrance."
+  sources:
+    - { url: "https://www.seznamzpravy.cz/clanek/domaci-zivot-v-cesku-vzkaz-demonstrantu-justici-berte-obeti-znasilneni-vazne-244252", title: "Seznam Zprávy: vzkaz demonstrantů justici (23. 1. 2024)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Position is just in front of the OSM address node of Vyšehradská 424/16. The article says before the ministry and does not name the city."
+
+- id: protest-cesky-rozhlas-vinohradska
+  kind: place
+  name: { cs: "před Českým rozhlasem (Vinohradská)", en: "In front of Czech Radio (Vinohradská)" }
+  location: { lat: 50.07871, lon: 14.4345, osm: "node/296451728" }
+  district: "Praha 2"
+  radius_m: 8
+  closes: ["Vinohradská"]
+  crowd_typical: 200
+  crowd_max: 2000
+  why_here:
+    cs: "Budova rozhlasu je cílem shromáždění o veřejnoprávních médiích i květnových vzpomínek."
+    en: "The radio building draws gatherings about public media and the May 1945 commemorations."
+  sources:
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/milion-chvilek-zorganizoval-pochod-na-podporu-ct-a-rozhlasu-373130", title: "ČT24: Milion chvilek zorganizoval pochod na podporu ČT a rozhlasu (5. 5. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  note: "Position is the pavement about 13 m north of the OSM address node of Vinohradská 1409/12. The street has tram tracks and is wide open to crowds only when closed."
+
+- id: march-staromestske-rozhlas
+  kind: march
+  name: { cs: "Ze Staroměstského náměstí k Českému rozhlasu", en: "Old Town Square to Czech Radio" }
+  streets: ["Staroměstské náměstí", "Celetná", "Hybernská", "Seifertova", "Italská", "Římská", "Balbínova", "Vinohradská"]
+  from: { lat: 50.08745, lon: 14.42097 }
+  to: { lat: 50.07871, lon: 14.4345 }
+  people_typical: 3000
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20260504-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (stav 4. 5. 2026)", accessed: 2026-12-26 }
+    - { url: "https://ct24.ceskatelevize.cz/clanek/domaci/milion-chvilek-zorganizoval-pochod-na-podporu-ct-a-rozhlasu-373130", title: "ČT24: Milion chvilek zorganizoval pochod na podporu ČT a rozhlasu", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Street order as in the city notice. It does not name the link between Hybernská and Seifertova, so a router has to bridge it."
+
+- id: march-hrad-karluv-most
+  kind: march
+  name: { cs: "Od Hradu přes Karlův most na Staroměstské náměstí", en: "From the Castle over Charles Bridge to Old Town Square" }
+  streets: ["Hradčanské náměstí", "Ke Hradu", "Nerudova", "Malostranské náměstí", "Mostecká", "Karlův most", "Křižovnické náměstí", "Karlova", "Malé náměstí", "Staroměstské náměstí"]
+  from: { lat: 50.08959, lon: 14.39767 }
+  to: { lat: 50.08745, lon: 14.42097 }
+  people_typical: 500
+  sources:
+    - { url: "https://praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20260504-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (pochod 28. 10.)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Announced route; Malostranské náměstí and Křižovnické náměstí added as the squares it has to cross. No report of the march itself was checked."
+
+- id: march-staromestske-letenska
+  kind: march
+  name: { cs: "Přes Josefov a Mánesův most do Letenské", en: "Through Josefov and over Mánes Bridge to Letenská" }
+  streets: ["Staroměstské náměstí", "náměstí Franze Kafky", "Maiselova", "Široká", "náměstí Jana Palacha", "Mánesův most", "Klárov", "Letenská"]
+  from: { lat: 50.08745, lon: 14.42097 }
+  to: { lat: 50.08996, lon: 14.40976 }
+  people_typical: 400
+  sources:
+    - { url: "https://www.praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20251127-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (pochod 19. 4. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Announced route ending at Letenská 1 (OSM address node). No report of the march itself was checked."
+
+- id: march-male-namesti-malostranske
+  kind: march
+  name: { cs: "Z Malého náměstí přes Mánesův most na Malostranské náměstí", en: "Little Square over Mánes Bridge to Lesser Town Square" }
+  streets: ["Malé náměstí", "U Radnice", "Kaprova", "náměstí Jana Palacha", "Mánesův most", "Klárov", "Letenská", "Josefská", "Mostecká", "Malostranské náměstí"]
+  from: { lat: 50.08667, lon: 14.41949 }
+  to: { lat: 50.08811, lon: 14.40433 }
+  people_typical: 100
+  sources:
+    - { url: "https://www.praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20251127-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (pochod 29. 11. 2025)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Announced route. No report of the march itself was checked."
+
+- id: march-vaclavske-jungmannovo
+  kind: march
+  name: { cs: "Okruh Starým Městem z Václavského na Jungmannovo náměstí", en: "Old Town loop from Wenceslas Square to Jungmann Square" }
+  streets: ["Václavské náměstí", "Na příkopě", "Celetná", "Staroměstské náměstí", "Malé náměstí", "Jilská", "Na Perštýně", "Národní", "Jungmannovo náměstí"]
+  from: { lat: 50.08387, lon: 14.42388 }
+  to: { lat: 50.08323, lon: 14.42292 }
+  people_typical: 300
+  sources:
+    - { url: "https://www.praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20251127-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (pochod 6. 12. 2025)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Announced route. The ends are about 100 m apart but the path does not cross itself. No report of the march itself was checked."
+
+- id: march-havla-malostranske
+  kind: march
+  name: { cs: "Od Národního divadla přes most Legií na Malostranské náměstí", en: "National Theatre over Legion Bridge to Lesser Town Square" }
+  streets: ["náměstí Václava Havla", "Národní", "most Legií", "Vítězná", "Újezd", "Karmelitská", "Malostranské náměstí"]
+  from: { lat: 50.08094, lon: 14.41429 }
+  to: { lat: 50.08811, lon: 14.40433 }
+  people_typical: 200
+  sources:
+    - { url: "https://www.praha.eu/documents/d/praha/aktualni-prehled-oznamenych-shromazdeni-20251127-pdf", title: "Hl. m. Praha: přehled oznámených veřejných shromáždění (pochod 4. 12. 2025)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: false
+  note: "Announced route; Národní added as the link from the square to the bridge. No report of the march itself was checked."
+
+- id: march-republiky-kampa
+  kind: march
+  name: { cs: "Z náměstí Republiky přes Karlův most na Kampu", en: "Republic Square over Charles Bridge to Kampa" }
+  streets: ["náměstí Republiky", "Na příkopě", "Na Můstku", "28. října", "Národní", "Smetanovo nábřeží", "Křižovnické náměstí", "Karlův most", "Na Kampě"]
+  from: { lat: 50.08837, lon: 14.42884 }
+  to: { lat: 50.08563, lon: 14.40862 }
+  people_typical: 800
+  sources:
+    - { url: "https://iportal24.cz/featured/prahou-prosel-pruvod-na-podporu-palestiny-i-proti-agresi-izraele-a-usa/", title: "iportal24: Prahou prošel průvod na podporu Palestiny i proti agresi Izraele a USA (29. 3. 2026)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+  order_estimate: true
+  note: "The report names the square, Na příkopě, Národní, Smetanovo nábřeží, Charles Bridge and Kampa; the short links between them are filled in from the map."

@@ -35,8 +35,10 @@ export const SPOT = {
   park: 7,
   stop: 8,
   church: 9,
+  /** At the bottom of a stair into the metro (pack/metro_stairs.py). */
+  metro: 10,
 } as const;
-export const SPOT_KINDS = 10;
+export const SPOT_KINDS = 11;
 
 export interface PedData {
   /** The graph: edgeCls is the walkway type; lanes 1/1, never one-way. */

@@ -1,11 +1,13 @@
 // Who a passer-by is (M8 part 8): an invented resident. First name, age, household and what they do are drawn
 // from the census shares of the district they live in, the home among the real houses by the people there;
 // all from the agent's id and where they came into the scene, so the same person always gives the same
-// answer. A first name only, never a surname, so nobody real is meant. Of children, officers, visitors and
-// people without a home nothing is made up.
+// answer. A first name only, never a surname, so nobody real is meant. Names are as
+// international as the city (origins.ts); where a resident comes from is not told: they live here. A visitor has a first
+// name, an age and the country they are from. Of children, officers and people without a home nothing is made up.
 import { ARCH } from '../peds/archetypes';
 import { ROLE } from '../peds/gather';
 import type { Census, HomesFile } from './model';
+import { originOf, type Country } from './origins';
 
 export interface Person {
   name: string;
@@ -129,12 +131,49 @@ export function personOf(
     const d = Math.hypot(f.x[h]! - j.bornX, f.z[h]! - j.bornZ);
     if (d < best) [best, home] = [d, h];
   }
-  return profile(f, ids, home, j.arch, roll);
+  return profile(f, ids, home, j.arch, roll, j.id);
 }
 
 /** Somebody grown up who lives in house `home` (its index): the ones who write in the city feed. */
 export function personAt(f: HomesFile, ids: Uint32Array, home: number, seed: number): Person | null {
-  return profile(f, ids, home, ARCH.shopper, dice(seed));
+  return profile(f, ids, home, ARCH.shopper, dice(seed), seed);
+}
+
+/** A visitor to Prague, as their card tells. */
+export interface Visitor {
+  name: string;
+  age: number;
+  /** ISO code: CZ for somebody from elsewhere in the country. */
+  code: string;
+  country: { cs: string; en: string };
+}
+
+const VISITORS = [18, 74] as const;
+
+function nameIn(f: HomesFile, from: Country | null, born: number, woman: boolean, r: number): string {
+  const g = f.names!.find((n) => born >= n.born[0] && born <= n.born[1]) ?? f.names![0]!;
+  const abroad = from && (woman ? from.women : from.men);
+  const list = abroad?.length ? abroad : woman ? g.women : g.men;
+  return list[Math.floor(r * list.length)]!;
+}
+
+/** A second even number for person `id`. */
+const evenOf = (id: number): number => dice(id ^ 0x2f6e2b1)();
+
+/** The visitor with agent id `id`; null without data. */
+export function visitorOf(f: HomesFile, id: number): Visitor | null {
+  if (!f.world || !f.names?.length) return null;
+  const from = originOf(f.world, id, true, evenOf(id));
+  const ages = f.districts.find((d) => d.people)?.people?.ages;
+  if (!from || !ages) return null;
+  const roll = dice(id);
+  const age = ageOf(ages, VISITORS[0], VISITORS[1], roll(), roll());
+  return {
+    name: nameIn(f, from, YEAR - age, roll() < 0.5, roll()),
+    age,
+    code: from.code,
+    country: from.name,
+  };
 }
 
 function profile(
@@ -143,6 +182,7 @@ function profile(
   home: number,
   arch: number,
   roll: () => number,
+  id: number,
 ): Person | null {
   const range = AGES[arch];
   if (!range || !f.names?.length) return null;
@@ -151,9 +191,9 @@ function profile(
   if (!census) return null;
   const age = ageOf(census.ages, range[0], range[1], roll(), roll());
   const born = YEAR - age;
-  const names = f.names.find((n) => born >= n.born[0] && born <= n.born[1]) ?? f.names[0]!;
-  const list = roll() < 0.5 ? names.women : names.men;
-  const name = list[Math.floor(roll() * list.length)]!;
+  const [woman, which] = [roll() < 0.5, roll()];
+  const from = f.world ? originOf(f.world, id, false, evenOf(id)) : null;
+  const name = nameIn(f, from, born, woman, which);
   const h = census.households;
   const pram = arch === ARCH.pram;
   const size = 1 + draw([pram ? 0 : h['1']!, h['2']!, h['3']!, h['4+']!], roll());

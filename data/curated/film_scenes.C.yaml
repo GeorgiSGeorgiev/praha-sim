@@ -1,0 +1,314 @@
+# Scene notes for film sets (batch C): Ballerina and Blade Runner 2099. Places and main credits are
+# in film_sets.F1.yaml. `iconic`: 5 = a fan recognises it at once, 1 = hardly at all.
+# `time` / `weather` are null where no source shows them. `picture` holds only sourced features;
+# `easter_eggs` are design ideas of ours, not things reported from the set.
+
+- id: scenes-ballerina-2025
+  name: { cs: "Balerína: scény natočené v Praze", en: "Ballerina: scenes of the Prague shoot" }
+  film: film-ballerina-2025
+  scenes:
+    - place: rasinovo-naplavka
+      title: { en: "Door of the Prague Continental", cs: "Dveře pražského Continentalu" }
+      iconic: 5
+      stands_for: { en: "the entrance of the Prague Continental hotel", cs: "vchod do pražského hotelu Continental" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Eve comes to the Continental in Prague looking for Daniel Pine.", cs: "Eve přichází do pražského Continentalu hledat Daniela Pinea." }
+        - { en: "She goes in from the riverside through a glass door in the embankment wall.", cs: "Vchází od řeky prosklenými dveřmi v nábřežní zdi." }
+      picture: "A very large round glass door set in an arched vault of the stone embankment wall, river quay in front. This circle in stone is the whole identifying shape."
+      look: "Stone wall of the Rašínovo embankment, round pivoting glass doors of the vault bars, quay paving and the Vltava. Production decor at the door is not described."
+      stunts: null
+      crew_facts:
+        - { en: "Grander buildings were considered for the hotel; the director chose the tilting round openings on the embankment.", cs: "Pro hotel se zvažovaly honosnější budovy, režisér dal přednost kulatým výklopným otvorům na náplavce." }
+      easter_eggs: ["gold coin handed over at the door", "doorman in a dark suit", "small brass plate without any lettering"]
+      sources:
+        - &ba_no { url: "https://www.novinky.cz/clanek/kultura-filmy-serialy-balerina-ze-sveta-johna-wicka-se-tocila-i-v-cesku-na-nocni-masarycce-a-s-papirovym-snehem-40524351", title: "Novinky: Balerína was shot in Czechia too", accessed: 2026-12-27 }
+        - &ba_aw { url: "https://www.atlasofwonders.com/2025/07/where-was-ballerina-filmed.html", title: "Atlas of Wonders: Where was Ballerina filmed", accessed: 2026-12-27 }
+        - &ba_prr { url: "https://www.praguereporter.com/home/2025/6/5/ballerina-movie-review-ana-de-armas-dances-through-prague-in-kinetic-john-wick-spinoff/", title: "The Prague Reporter: Ballerina review", accessed: 2026-12-27 }
+      confidence: medium
+    - place: nova-scena
+      title: { en: "Fight in Pine's room", cs: "Boj v Pineově pokoji" }
+      iconic: 4
+      stands_for: { en: "the inside of the Prague Continental", cs: "interiér pražského Continentalu" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Eve slips into Pine's room and finds that he is hiding his daughter Ella; they aim at each other, then lower the guns.", cs: "Eve vnikne do Pineova pokoje a zjistí, že tam schovává dceru Ellu; namíří na sebe, pak zbraně skloní." }
+        - { en: "Lena raises the price on Pine and killers come for the room.", cs: "Lena zvýší odměnu za Pinea a k pokoji dorazí zabijáci." }
+        - { en: "A booby trap takes one; Pine fights with a shotgun and wraps one attacker in plastic sheeting before shooting; Eve avoids killing.", cs: "Jednoho dostane nástraha; Pine bojuje brokovnicí a jednoho zabalí do fólie, než vystřelí; Eve se zabíjení vyhýbá." }
+        - { en: "On the way out Dex shoots Pine, Lena knocks Eve down and takes Ella.", cs: "Cestou ven Dex postřelí Pinea, Lena omráčí Eve a odvede Ellu." }
+        - { en: "Hotel staff execute two captured attackers and let Eve go, told to check out.", cs: "Personál hotelu popraví dva zajaté útočníky a Eve pustí s tím, ať se odhlásí." }
+      picture: "A hotel behind the New Stage's wall of thick glass blocks and windows, with the historic National Theatre visible through the glass."
+      look: "Early-1980s geometric interior of the New Stage (Laterna Magika foyer is named as a filming spot). The room's furniture, colours and lights are not described."
+      stunts: "Close fight with shotgun, plastic sheet and booby trap."
+      crew_facts:
+        - { en: "Hotel interiors were partly filmed in the New Stage; the Prague 1 page lists shoot days there on 29-31 January.", cs: "Interiéry hotelu vznikly zčásti v Nové scéně; stránka Prahy 1 uvádí natáčecí dny 29.-31. ledna." }
+      easter_eggs: ["muzzle flashes lighting a few upper windows (our idea; the film's window view is not documented)", "roll of clear plastic sheeting", "shotgun", "child's soft toy", "concierge desk with a gold coin"]
+      sources:
+        - *ba_no
+        - *ba_aw
+        - &ba_wp { url: "https://en.wikipedia.org/wiki/Ballerina_(2025_film)", title: "Wikipedia: Ballerina (2025 film)", accessed: 2026-12-27 }
+        - &ba_ms { url: "https://themoviespoiler.com/movies/from-the-world-of-john-wick-ballerina/", title: "The Movie Spoiler: Ballerina", accessed: 2026-12-27 }
+        - &ba_sr { url: "https://screenrant.com/ballerina-fights-action-scenes-ranked/", title: "Screen Rant: Ballerina fights ranked", accessed: 2026-12-27 }
+        - &ba_wrap { url: "https://www.praguereporter.com/home/2023/2/16/john-wick-spinoff-ballerina-with-ana-de-armas-and-keanu-reeves-wraps-prague-shoot/", title: "The Prague Reporter: Ballerina wraps Prague shoot", accessed: 2026-12-27 }
+        - &ba_p1 { url: "https://www.filmpraha1.cz/index.php/aktualne/ballerina", title: "Film Praha 1: Ballerina streets and dates", accessed: 2026-12-27 }
+      confidence: medium
+    - place: divadelni
+      title: { en: "Van ambush below the National Theatre", cs: "Přepadení dodávkou pod Národním divadlem" }
+      iconic: 3
+      stands_for: { en: "a street in New York", cs: "ulice v New Yorku" }
+      time: night
+      weather: null
+      beats:
+        - { en: "Two months after her first mission, Eve leaves a finished job.", cs: "Dva měsíce po první misi Eve odchází z hotové zakázky." }
+        - { en: "A van with two gunmen rams her car.", cs: "Do jejího auta narazí dodávka se dvěma ozbrojenci." }
+        - { en: "She kills both and sees on one wrist the X-shaped scar of her father's killers.", cs: "Oba zabije a na zápěstí jednoho uvidí jizvu ve tvaru X jako u vrahů svého otce." }
+        - { en: "She cuts off the hand and carries it in a leaking bag up to the Director.", cs: "Ruku usekne a odnese ji v prosakující tašce nahoru Ředitelce." }
+      picture: "A van crashed into a car in a narrow city street directly under the glass-block New Stage and the National Theatre, dressed and digitally altered into New York."
+      look: "Night street, two vehicles (a van and Eve's car). Their colours and models, New York decor and signs are not described; heavy digital work was added."
+      stunts: "Van-into-car crash and a short gunfight."
+      crew_facts:
+        - { en: "Divadelní was closed from 24 November 2022 at 19:00 to 26 November at 12:00; equipment stood in Ostrovní, Krocínova, Karolíny Světlé and Konviktská.", cs: "Divadelní byla uzavřena od 24. 11. 2022 19:00 do 26. 11. 12:00; technika stála v Ostrovní, Krocínově, Karolíny Světlé a Konviktské." }
+      easter_eggs: ["yellow cab and New York style street signs (our idea)", "leaking carrier bag", "X mark on a wrist"]
+      sources:
+        - *ba_p1
+        - *ba_aw
+        - *ba_ms
+        - *ba_prr
+        - &ba_fo { url: "https://forbes.cz/opecovat-psy-any-de-armas-a-sehnat-snih-balerina-v-cesku-utratila-pres-miliardu/", title: "Forbes CZ: Balerína in Czechia (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+    - place:
+        # Where the interior was shot is not published. The game builds it here: a street of this shoot
+        # (Film Praha 1 list), in the quarter the shop belongs to in the story.
+        id: hastalske-namesti
+        name: { cs: "Haštalské náměstí", en: "Haštalské náměstí" }
+        lat: 50.09010
+        lon: 14.42470
+        estimate: true
+      title: { en: "Grenades in Frank's gun shop", cs: "Granáty v obchodě se zbraněmi" }
+      iconic: 5
+      stands_for: { en: "an arms dealer's shop in Prague's Old Town; its street entrance was filmed in Kolín, outside Prague", cs: "obchod se zbraněmi na pražském Starém Městě; vchod se natáčel v Kolíně mimo Prahu" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Eve comes to buy weapons and the dealer Frank shows her his stock.", cs: "Eve přijde nakoupit a obchodník Frank jí ukazuje sortiment." }
+        - { en: "Cult gunmen attack; Frank is shot through the hand.", cs: "Vtrhnou ozbrojenci kultu; Frank je postřelen do ruky." }
+        - { en: "Eve wedges a door with a rifle and fights back through a maze of rooms.", cs: "Eve zapře dveře puškou a probíjí se bludištěm místností." }
+        - { en: "She finds grenades in a store room and shields herself behind metal doors and tables.", cs: "Ve skladu najde granáty a kryje se za kovovými dveřmi a stoly." }
+        - { en: "She pushes a grenade into an attacker's mouth and shuts a door on him.", cs: "Jednomu útočníkovi vrazí granát do úst a zabouchne před ním dveře." }
+      picture: "A woman surrounded by racks of weapons holding grenades, behind a heavy metal door, with blasts in the next room."
+      look: "Shop with weapons all around, back rooms, a grenade store, metal doors and tables. Shelf layout, lights and clothes are not described."
+      stunts: "Grenade fight, much of it staged as one continuous take; the stunt team had to shield the lead from blast noise."
+      crew_facts:
+        - { en: "The entrance was a house beside St Bartholomew's church and bell tower in Kolín.", cs: "Vchodem byl dům vedle chrámu sv. Bartoloměje a zvonice v Kolíně." }
+      easter_eggs: ["wall rack of rifles", "crate of grenades", "rifle wedged across a door", "bandaged hand of the shopkeeper", "map with an Alpine lake village marked"]
+      sources:
+        - *ba_wp
+        - *ba_sr
+        - *ba_aw
+        - &ba_md { url: "https://www.motionpictures.org/2025/06/scorching-stunts-ballerina-stunt-coordinator-stephen-dunlevy-on-flamethrower-finesse-with-ana-de-armas/", title: "The Credits (MPA): Stephen Dunlevy interview", accessed: 2026-12-27 }
+        - &ba_kol { url: "https://kolinsky.denik.cz/zpravy-region/kolin-john-wick-balerina-filmove-lokace/", title: "Kolínský deník: Ballerina locations", accessed: 2026-12-27 }
+      confidence: medium
+    - place: masarykovo-nadrazi
+      title: { en: "John Wick steps off the night train", cs: "John Wick vystupuje z nočního vlaku" }
+      iconic: 4
+      stands_for: null
+      time: night
+      weather: null
+      beats:
+        - { en: "An old railway carriage train pulls in at the first track.", cs: "K prvnímu nástupišti přijede vlak se starými vagony." }
+        - { en: "John Wick steps out; a stunt double covers the remaining shots.", cs: "John Wick vystoupí; zbylé záběry odehraje dubler." }
+      picture: "A lone man stepping from an old carriage onto a night platform beside the historic station building."
+      look: "Old carriage (not a modern unit), platform next to the station building, night. His clothes are not described by the sources."
+      stunts: null
+      crew_facts:
+        - { en: "Filming started after 23:00, when the last trains were in, took about three hours and used the reserved first track.", cs: "Točilo se po 23. hodině po posledních vlacích, asi tři hodiny, na vyhrazené první koleji." }
+      easter_eggs: ["man in a black suit with a dog lead (our idea)", "production trailer with a role name card", "station clock"]
+      sources:
+        - *ba_no
+        - &ba_ff { url: "https://www.fandimefilmu.cz/clanek/31960-ballerina-keanu-reeves-na-prvnich-fotkach-z-nataceni-v-cesku", title: "Fandíme filmu: first set photos in Czechia", accessed: 2026-12-27 }
+      confidence: high
+    - place: desfoursky-palac
+      title: { en: "Stairs to the Director", cs: "Schody k Ředitelce" }
+      iconic: 1
+      stands_for: { en: "the way up to the Director's office", cs: "cesta do kanceláře Ředitelky" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Eve climbs the staircase to the Director.", cs: "Eve stoupá po schodišti k Ředitelce." }
+      picture: "A palace staircase; the office itself was filmed at a chateau in Dolní Beřkovice."
+      look: "Historic staircase; dressing not described."
+      stunts: null
+      crew_facts: []
+      easter_eggs: ["pair of ballet shoes", "leaking carrier bag"]
+      sources: [*ba_no, *ba_p1]
+      confidence: medium
+    - place: hudebni-divadlo-karlin
+      title: { en: "Ballet at the theatre", cs: "Balet v divadle" }
+      iconic: 2
+      stands_for: null
+      time: null
+      weather: null
+      beats:
+        - { en: "Ballet dancers rehearse and perform on stage.", cs: "Tanečnice zkoušejí a vystupují na jevišti." }
+      picture: "Ballerinas on a theatre stage."
+      look: "Stage and dancers; costumes and set not described."
+      stunts: null
+      crew_facts:
+        - { en: "Czech casting agencies looked for professional ballet dancers.", cs: "České castingové agentury hledaly profesionální baletky." }
+      easter_eggs: ["music box with a turning dancer", "worn pointe shoes"]
+      sources:
+        - *ba_no
+        - &ba_ct { url: "https://ct24.ceskatelevize.cz/clanek/kultura/v-cesku-se-toci-akcni-film-ballerina-zabijaky-v-nem-hraji-de-armasova-a-reeves-13266", title: "ČT24: Ballerina is shooting in Czechia", accessed: 2026-12-27 }
+      confidence: medium
+  people_here:
+    - { name: "Daniel Suhay", job: { en: "location manager", cs: "lokační manažer" }, source: *ba_no }
+    - { name: "Daniel Foldes", job: { en: "location manager", cs: "lokační manažer" }, source: *ba_no }
+    - { name: "Daniela Týcová", job: { en: "location manager", cs: "lokační manažerka" }, source: *ba_no }
+    - { name: "Marie Anna Krušinová", job: { en: "location manager", cs: "lokační manažerka" }, source: *ba_no }
+    - { name: "Michal Novotný", job: { en: "physiotherapist to the leads", cs: "fyzioterapeut hlavních herců" }, source: *ba_no }
+    - name: "Anne Parillaud"
+      role: "Prague Concierge"
+      source: { url: "https://www.themoviedb.org/movie/541671-ballerina/cast", title: "TMDB: Ballerina cast (search summary)", accessed: 2026-12-27 }
+      note: "Role is set in Prague; her own shoot days are not published."
+    - name: "Abraham Popoola"
+      role: "Frank"
+      source: *ba_md
+      note: "Role is set in Prague; where his interior was filmed is not published."
+  not_confirmed:
+    - { item: "Clothes of Eve, Pine, Lena, Frank and the attackers in the Prague scenes", note: "No open source describes them; stills were not reachable." }
+    - { item: "Time of day and weather on screen at the hotel and the gun shop", note: "Not described." }
+    - { item: "Flashes seen from outside the hotel and which windows", note: "No source shows the fight from outside." }
+    - { item: "Snow on Prague streets", note: "Paper and artificial snow are reported for Kouřim, Brdy and the Kutná Hora area, not for Divadelní." }
+    - { item: "Colour and model of the van and car on Divadelní", note: "Not published. That the van ambush is the Divadelní scene is inferred: one source has the nightclub wrong way round (a scene 'outside the club' two months later), the review puts the aftermath by the National Theatre." }
+    - { item: "Interior location of Frank's shop", note: "Only the Kolín entrance is documented; one source reports Eve buying ammunition in central Kolín." }
+    - { item: "Lobby of the hotel as a separate place", note: "One guide calls the New Stage hall the Continental hall; no description of a lobby desk or decor." }
+    - { item: "Jiráskův most vault, (A)VOID floating gallery (Reeves), Negrelli Viaduct, Dlouhá and Haštalské náměstí", note: "Filming reported, scene not published." }
+    - { item: "Stunt doubles on the Prague days", note: "Cara Marie Chooljian and Erika Keck doubled Ana de Armas on the film; no source ties them to Prague." }
+    - { item: "Second unit director and Czech assistant directors", note: "Not found." }
+  sources: [*ba_no, *ba_aw, *ba_wp, *ba_ms, *ba_sr, *ba_md, *ba_p1, *ba_prr, *ba_ct]
+  verified: 2026-12-27
+  confidence: medium
+
+- id: scenes-blade-runner-2099
+  name: { cs: "Blade Runner 2099: scény natočené v Praze", en: "Blade Runner 2099: scenes of the Prague shoot" }
+  film: film-blade-runner-2099
+  scenes:
+    - place: nova-scena
+      title: { en: "Glass tower block of Los Angeles", cs: "Skleněný blok Los Angeles" }
+      iconic: 4
+      stands_for: { en: "a building in Los Angeles of 2099", cs: "budova v Los Angeles roku 2099" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Characters act in front of the building; the actions are not published.", cs: "Postavy hrají před budovou; co přesně dělají, zveřejněno není." }
+      picture: "The New Stage's cube of thick bulging glass blocks standing as a building of the future city."
+      look: "Exterior of the New Stage. Across the series: neon signs and adverts on brutalist architecture, red, orange and blue tones, heat, humidity and rain."
+      stunts: null
+      crew_facts:
+        - { en: "The crew filmed in front of the New Stage.", cs: "Štáb natáčel před Novou scénou." }
+      easter_eggs: ["flying police car hovering by the glass facade", "large video advert without a brand", "origami animal on a ledge", "noodle counter under a neon sign"]
+      sources:
+        - &br_sz { url: "https://www.seznamzpravy.cz/clanek/kultura-blade-runner-2099-recenze-321698", title: "Seznam Zprávy: Blade Runner 2099 and Czech sets", accessed: 2026-12-27 }
+        - &br_rx { url: "https://www.reflex.cz/clanek/filmy-a-serialy/139620/budoucnost-vede-pres-hradcanskou-blade-runner-2099-obraci-role-a-meni-prahu-v-cyberpunkove-los-angeles.html", title: "Reflex: Prague as cyberpunk Los Angeles", accessed: 2026-12-27 }
+      confidence: medium
+    - place: hradcanska-metro
+      title: { en: "Future metro platform", cs: "Nástupiště budoucnosti" }
+      iconic: 4
+      stands_for: { en: "a transit station in Los Angeles", cs: "stanice dopravy v Los Angeles" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Scenes are played inside the station; the actions are not published.", cs: "Scény se odehrávají uvnitř stanice; děj zveřejněn není." }
+      picture: "A Prague metro platform with its rows of repeating wall panels, shown as part of the future city."
+      look: "Real station architecture; added signs, screens and vehicles are not described."
+      stunts: null
+      crew_facts:
+        - { en: "Czech viewers can recognise the Prague metro on screen.", cs: "Čeští diváci na obrazovce poznají pražské metro." }
+      easter_eggs: ["destination board in a mixed script", "umbrellas in the crowd", "vending machine with a glowing front"]
+      sources:
+        - *br_rx
+        - *br_sz
+        - &br_cp { url: "https://www.czeskapraga.pl/blog/blade-runner-2099-praga-lokacje-gdzie-krecono/", title: "Czeska Praga: Blade Runner 2099 locations", accessed: 2026-12-27 }
+      confidence: medium
+    - place: zizkov-tunnel
+      title: { en: "Cora in the tunnel", cs: "Cora v tunelu" }
+      iconic: 3
+      stands_for: { en: "a tunnel in Los Angeles", cs: "tunel v Los Angeles" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Cora is in the long pedestrian tunnel.", cs: "Cora je v dlouhém pěším tunelu." }
+      picture: "A single figure in a long, narrow concrete pedestrian tube."
+      look: "Bare concrete tunnel; lamps and added decor are not described."
+      stunts: null
+      crew_facts:
+        - { en: "Parts of Pernerova and Thámova at the Karlín mouth were reserved for the crew in mid-August 2024.", cs: "Část Pernerovy a Thámovy ulice u karlínského ústí byla v polovině srpna 2024 vyhrazena štábu." }
+      easter_eggs: ["row of coloured tube lights", "steam at the far mouth", "paper origami figure on the floor"]
+      sources:
+        - &br_pre { url: "https://www.praguereporter.com/home/2024/7/31/blade-runner-2099-to-film-in-central-prague-karlin-neighborhoods-in-august/", title: "The Prague Reporter: August 2024 shoot in Prague and Karlín", accessed: 2026-12-27 }
+        - &br_pr { url: "https://www.praguereporter.com/home/2026/11/22/blade-runner-2099-arrives-on-prime-video-after-massive-prague-shoot-on-nov-25/", title: "The Prague Reporter: Blade Runner 2099 arrives", accessed: 2026-12-27 }
+        - &br_fm { url: "https://filmovamista.cz/14717-Blade-Runner-2099", title: "Filmová místa: Blade Runner 2099 (search summary; page refused fetching)", accessed: 2026-12-27 }
+      confidence: low
+      note: "The caption naming Cora comes only from a search summary of one fan database."
+    - place: st-gabriel
+      title: { en: "Scene in the old abbey", cs: "Scéna ve starém klášteře" }
+      iconic: 1
+      stands_for: { en: "an interior in Los Angeles", cs: "interiér v Los Angeles" }
+      time: null
+      weather: null
+      beats:
+        - { en: "An interior scene is played; the content is not published.", cs: "Odehrává se interiérová scéna; obsah zveřejněn není." }
+      picture: "Not known."
+      look: "Church interior of the former abbey; dressing not described."
+      stunts: null
+      crew_facts: []
+      easter_eggs: ["candles beside a cable bundle"]
+      sources: [*br_cp, *br_pr]
+      confidence: low
+    - place: koh-i-noor
+      title: { en: "Industrial quarter", cs: "Průmyslová čtvrť" }
+      iconic: 1
+      stands_for: { en: "an industrial part of Los Angeles", cs: "průmyslová část Los Angeles" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Scenes are played on the factory grounds; the content is not published.", cs: "Scény se hrají v areálu továrny; obsah zveřejněn není." }
+      picture: "Old concrete and brick factory buildings; no specific shot is known."
+      look: "Worn industrial architecture."
+      stunts: null
+      crew_facts: []
+      easter_eggs: ["pipes venting steam", "stack of old radios and monitors"]
+      sources: [*br_cp, *br_pr]
+      confidence: low
+  series_look:
+    note: "Seen across the series, not tied to a Prague place."
+    costumes:
+      - "Olwen: deconstructed trench coat in a muted turquoise green, synthetic outer and more organic inner layer."
+      - "Blade runner uniform: long layered trench coat with stiff shield-like shoulders, utility pockets and zips, hard-shell boots with rain gaiters."
+      - "Cora (in disguise as a blade runner): that uniform; a burgundy jacket with strong shoulders is reported by one source only."
+      - "Crowd: clothes made for a hot, humid and rainy city."
+    decor: "Neon signs and adverts on brutalist architecture; red, orange and blue tones; flying vehicles built by modeller Martin Péč; hand-made tiles cladding the future buildings; props rebuilt from 1960s-70s flea-market electronics."
+    sources:
+      - { url: "https://www.pushing-pixels.org/2026/12/16/costume-design-of-blade-runner-2099-interview-with-helen-huang.html", title: "Pushing Pixels: Helen Huang interview", accessed: 2026-12-27 }
+      - { url: "https://www.denofgeek.com/tv/dressing-for-sunshine-noir-in-blade-runner-2099/", title: "Den of Geek: costumes of Blade Runner 2099", accessed: 2026-12-27 }
+      - { url: "https://reformy.kz/en/how-the-world-of-blade-runner-2099-was-created-sets-and-costumes-without-generative-ai/", title: "reformy.kz: sets and costumes (search summary; page refused fetching)", accessed: 2026-12-27 }
+      - &br_dr { url: "https://prazska.drbna.cz/politika/907646-filmari-vyuzili-pro-serial-blade-runner-prazske-blesaky-metro-i-slavnou-kartoteku.html", title: "Pražská Drbna: flea markets, metro and the card index", accessed: 2026-12-27 }
+      - *br_sz
+  people_here:
+    - { name: "Veronika Lencová", job: { en: "Czech producer (Film United)", cs: "česká producentka (Film United)" }, source: *br_dr }
+    - { name: "Martin Péč", job: { en: "model maker of the flying vehicles", cs: "modelář létajících vozidel" }, source: *br_dr }
+    - { name: "Jan Hák", job: { en: "architect on the city design", cs: "architekt podoby města" }, source: *br_dr }
+    - { name: "Jiří Karásek", job: { en: "architect on the city design", cs: "architekt podoby města" }, source: *br_dr }
+    - { name: "Viktor Prášil", job: { en: "sound", cs: "zvuk" }, source: *br_dr }
+    - { name: "Martin Vačkář", job: { en: "artist", cs: "výtvarník" }, source: *br_dr }
+  not_confirmed:
+    - { item: "Actions, episode and time of day for every Prague place", note: "No open recap or set report ties a story scene to a real Prague place." }
+    - { item: "Neon signs, stalls, screens, rain or vehicles on the Prague location sets", note: "Described only for the series as a whole; most street sets were built at Barrandov." }
+    - { item: "Set photos", note: "Shoulder of Orion published behind-the-scenes photos from Prague without captions; no description of their content." }
+    - { item: "Extras numbers, closures at Hradčanská, stunts, second unit, assistant directors, stunt doubles", note: "Not found." }
+    - { item: "Main station and Vrchlického sady (Washingtonova), Háje, Strahov, Bubeneč", note: "Filming or reservations reported, scene not published." }
+  sources: [*br_sz, *br_rx, *br_pr, *br_pre, *br_cp, *br_dr]
+  verified: 2026-12-27
+  confidence: low

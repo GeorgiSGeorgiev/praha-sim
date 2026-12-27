@@ -1,7 +1,7 @@
 // Who sits in a car, van or lorry (M9 part 3): invented, first names only, from the same names and ages as the
 // people on the streets (people.ts). The vehicle's id decides, so the same car always has the same people in it.
 // Of children only that they are there. In service vehicles, taxis' passengers and on trams nobody is named.
-import { KIND } from '../kinds';
+import { isCarKind, KIND } from '../kinds';
 import type { HomesFile } from './model';
 import { personAt } from './people';
 
@@ -19,7 +19,7 @@ const MATE = 0.25;
 const FARE = 0.6;
 const CHILD = 0.4;
 
-const PRIVATE = new Set<number>([KIND.car, KIND.motorcycle, KIND.moped, KIND.bicycle, KIND.escooter]);
+const PRIVATE = new Set<number>([KIND.motorcycle, KIND.moped, KIND.bicycle, KIND.escooter]);
 const WORK = new Set<number>([KIND.van, KIND.taxi, KIND.truck, KIND.truck35, KIND.truck18, KIND.tractor]);
 
 /** Even numbers in [0, 1) from a vehicle's id and a counter. */
@@ -32,7 +32,7 @@ export function idDice(id: number, k: number): number {
 
 /** The people in vehicle `id`; empty where nothing is made up. */
 export function occupantsOf(f: HomesFile, ids: Uint32Array, id: number, kind: number): Occupant[] {
-  if (!ids.length || (!PRIVATE.has(kind) && !WORK.has(kind))) return [];
+  if (!ids.length || (!isCarKind(kind) && !PRIVATE.has(kind) && !WORK.has(kind))) return [];
   const works = WORK.has(kind);
   const grown = (k: number, role: Occupant['role']): Occupant | null => {
     for (let q = 0; q < 12; q++) {
@@ -51,7 +51,10 @@ export function occupantsOf(f: HomesFile, ids: Uint32Array, id: number, kind: nu
   } else if (works) {
     const mate = idDice(id, 1) < MATE ? grown(2, 'passenger') : null;
     if (mate) out.push(mate);
-  } else if (kind === KIND.car) {
+  } else if (kind === KIND.roadster) {
+    // (two seats, and both are seen)
+    out.push(grown(2, 'passenger') ?? { name: '', age: 0, role: 'passenger' });
+  } else if (isCarKind(kind)) {
     let r = idDice(id, 1);
     let more = 0;
     while (more < IN_CAR.length - 1 && (r -= IN_CAR[more]!) >= 0) more++;

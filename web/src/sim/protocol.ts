@@ -5,6 +5,7 @@
 import type { LineEdit } from '../edits/lines';
 import type { Air, Stores } from '../core/weather-climate';
 import { KIND } from './kinds';
+import type { ChaseView } from './events/chase';
 
 export const PROTOCOL_VERSION = 3;
 
@@ -125,6 +126,9 @@ export const EVENT = {
   waterMain: 5,
   marathon: 6,
   demonstration: 7,
+  /** A parade or another gathering of the year, and a film shoot (events/gatherings.ts). */
+  festival: 8,
+  film: 9,
 } as const;
 /**
  * Values per building in a fire event's items: id, heat, smoke, height, x, z, damaged, footprint m²,
@@ -177,6 +181,14 @@ export interface SimEvent {
   /** Names it concerns (a flood: the closed metro stations). */
   names?: string[];
   items: number[];
+  /** A gathering, march or film set: which one (core/street-events.ts); its items: time left, agent s so far. */
+  def?: string;
+  /** A gathering that waits: its streets are not clear of vehicles yet. */
+  halt?: boolean;
+  /** A march or a parade: how much of its way is done (0–1). */
+  march?: number;
+  /** The agent chase of a film shoot (events/chase.ts). */
+  chase?: ChaseView;
   /** A fire: people out of its buildings so far (estimate; of `people`). */
   evacuated?: number;
   /** A fire: the outlines of its buildings, in item order: corner count, then x, z pairs (scene m). */

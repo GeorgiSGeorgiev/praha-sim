@@ -14,7 +14,9 @@ import type { SimSystem, SimWorld } from '../world';
 import { rushDelay } from './delay';
 import { commute, F, FACTORS, floodValue, ids, points, type Factor, type HomesFile } from './model';
 import { FAR, NearMap, QueueMap } from './near';
-import { personOf, type Person } from './people';
+import { personOf, visitorOf, type Person, type Visitor } from './people';
+import { ARCH } from '../peds/archetypes';
+import { ROLE } from '../peds/gather';
 import { occupantsOf, type Occupant } from './occupants';
 import { StopService } from './service';
 
@@ -310,6 +312,13 @@ export class MoodSystem implements SimSystem {
     return this.file && personOf(this.file, this.id, j);
   }
 
+  /** The visitor behind a tourist's id. */
+  visitor(j: { id: number; arch: number; role: number }): Visitor | null {
+    return this.file && j.arch === ARCH.tourist && j.role !== ROLE.officer
+      ? visitorOf(this.file, j.id)
+      : null;
+  }
+
   /** Who sits in a vehicle (occupants.ts). */
   occupants(id: number, kind: number): Occupant[] {
     return this.file ? occupantsOf(this.file, this.id, id, kind) : [];
@@ -405,7 +414,7 @@ const byWeight = (a: { points: number }, b: { points: number }): number =>
 
 /** Incidents with a place of their own (a flood has its own factor; a race counts by the streets it shuts). */
 const counts = (kind: number, stage: number): boolean =>
-  stage !== STAGE.over && kind !== EVENT.flood && kind !== EVENT.marathon;
+  stage !== STAGE.over && kind !== EVENT.flood && kind !== EVENT.marathon && kind !== EVENT.festival;
 
 function nearestPoint(p: readonly number[] | undefined, x: number, z: number): number {
   let d = FAR;

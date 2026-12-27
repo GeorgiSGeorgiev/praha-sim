@@ -1,0 +1,241 @@
+// Draws the protests, marches, parades, gatherings and film sets that are on (M9 parts 13 and 14). Which and since when
+// comes from the simulation (events/gatherings.ts); what they look like from city_events.json, which both read.
+// People are drawn near the camera only and dissolve with distance; nothing appears at a stroke.
+import * as THREE from 'three';
+import { type StreetEventDef, streetEvents, type StreetEventsFile } from '../../core/street-events';
+import { fetchJson } from '../../data/decode';
+import { STAGE, type SimEvent } from '../../sim/protocol';
+import { CrowdProps } from '../fx/crowd-props';
+import { RALLY_SIGNS } from '../fx/crowd-shapes';
+import { PEOPLE_M } from '../fx/crowd-util';
+import { ROAD_LIFT } from '../surface';
+import type { TileManager } from '../tiles/tile-manager';
+import { chaseFx } from './chase-fx';
+import { Column } from './column';
+import { Glow } from './glow';
+import { Kit } from './kit';
+import { RAISE } from './looks';
+import type { Raise, Stage } from './stage';
+import type { Cast } from './film/set';
+import { RiverFx } from './river-fx';
+import { COME_S, GO_S, Venue } from './venue';
+
+/** The clock of the drawing is pulled to the simulation's this fast (share per s), and set at once beyond (s). */
+const PULL = 0.5;
+const LOST_S = 6;
+const MOVED_M = 4;
+const AGAIN_S = 1;
+const PICK_M = 0.45;
+
+interface On {
+  id: number;
+  def: StreetEventDef;
+  row: SimEvent;
+  live: boolean;
+  t: number;
+  /** What the simulation said last, moved on since. */
+  goal: number;
+  over: number;
+  column: Column | null;
+  venue: Venue | null;
+  river: RiverFx | null;
+}
+
+export class StreetLayer {
+  private defs = new Map<string, StreetEventDef>();
+  private readonly list: On[] = [];
+  private rev = -1;
+  private kit: Kit | null = null;
+  private props: CrowdProps | null = null;
+  private stage: Stage | null = null;
+  private glow: Glow | null = null;
+  private readonly laid = new THREE.Vector3(Infinity, 0, 0);
+  private laidT = Infinity;
+
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly tiles: TileManager,
+    url: string | undefined,
+  ) {
+    if (url)
+      void fetchJson<StreetEventsFile>(url)
+        .then((f) => {
+          for (const d of streetEvents(f)) this.defs.set(d.id, d);
+          this.rev = -1;
+        })
+        .catch((err) => console.warn('street events not loaded', err));
+  }
+
+  all(): StreetEventDef[] {
+    return [...this.defs.values()];
+  }
+
+  update(dt: number, events: readonly SimEvent[], rev: number, camera: THREE.Camera): void {
+    if (rev !== this.rev && this.defs.size) {
+      this.rev = rev;
+      this.read(events);
+    }
+    if (!this.list.length) return;
+    const S = (this.stage ??= this.begin());
+    S.eye.setFromMatrixPosition(camera.matrixWorld);
+    this.kit!.time.value = this.props!.time.value = (this.kit!.time.value + dt) % 3600;
+    let moving = false;
+    for (let k = this.list.length - 1; k >= 0; k--) {
+      const e = this.list[k]!;
+      // (a halted column stands: its streets are not clear yet)
+      const step = e.row.halt ? 0 : dt;
+      e.goal += step;
+      const off = e.goal - e.t - step;
+      e.t = Math.abs(off) > LOST_S ? e.goal : Math.max(e.t, e.t + step + off * Math.min(1, PULL * dt));
+      if (!e.live) e.over += dt;
+      moving ||= !!e.column || !!e.venue?.moving || e.t < COME_S + 6 || !e.live;
+      if (e.over > GO_S + 8) {
+        e.venue?.dispose();
+        this.list.splice(k, 1);
+        this.laidT = Infinity;
+      }
+    }
+    this.laidT += dt;
+    if (!moving && this.laidT < AGAIN_S && S.eye.distanceToSquared(this.laid) < MOVED_M ** 2) return;
+    this.laid.copy(S.eye);
+    this.laidT = 0;
+    this.kit!.begin();
+    this.glow!.n = 0;
+    this.props!.clearPeople();
+    this.props!.clearFences();
+    for (const e of this.list) {
+      S.at.set(e.def.x, 0, e.def.z);
+      const y = S.ground(e.def.x, e.def.z, e.def.y);
+      S.at.y = Number.isNaN(y) ? 0 : y;
+      if (e.column?.near(S.eye, e.t, PEOPLE_M + 80)) e.column.draw(S, e.t, e.over, !!e.row.halt);
+      if (e.venue && S.eye.distanceTo(S.at) < PEOPLE_M + 220) e.venue.draw(S, e.t, e.over);
+      else if (e.venue) e.venue.cast.length = 0;
+      const c = e.row.chase;
+      if (c && e.def.open) {
+        e.river ??= new RiverFx(e.def);
+        e.river.draw(S, e.t, e.over, c.t < 0 ? -1 : c.t + e.t - (e.row.items[1] ?? e.t));
+      } else if (c && c.t >= 0) chaseFx(S, c, c.t + e.t - (e.row.items[1] ?? e.t));
+    }
+    this.kit!.commit();
+    this.glow!.commit();
+    this.props!.commitPeople();
+    this.props!.commitFences();
+  }
+
+  private begin(): Stage {
+    const kit = (this.kit = new Kit(this.scene));
+    const props = (this.props = new CrowdProps(this.scene));
+    const glow = (this.glow = new Glow(this.scene));
+    return {
+      kit,
+      glow,
+      eye: new THREE.Vector3(),
+      at: new THREE.Vector3(),
+      ground: (x, z, y) => (y === undefined || Number.isNaN(y) ? this.tiles.heightAt(x, z) : y) + ROAD_LIFT,
+      raise(what: Raise, x, y, z, h, seed, high) {
+        if (what === RAISE.sign) props.sign(x, y, z, h, seed % RALLY_SIGNS, high);
+        else if (what === RAISE.flag) props.flag(x, y, z, h, seed, high);
+        else props.horn(x, y, z, h, high);
+      },
+      fence: (x, y, z, h, high) => props.fence(x, y, z, h, high),
+    };
+  }
+
+  private read(events: readonly SimEvent[]): void {
+    for (const e of this.list) e.live = false;
+    for (const row of events) {
+      const def = row.def ? this.defs.get(row.def) : undefined;
+      if (!def) continue;
+      const t = row.items[1] ?? 0;
+      let e = this.list.find((q) => q.id === row.id);
+      if (!e) {
+        if (row.stage === STAGE.over) continue;
+        e = {
+          id: row.id,
+          def,
+          row,
+          live: true,
+          t,
+          goal: t,
+          over: 0,
+          column: def.course ? new Column(def) : null,
+          venue: def.course ? null : new Venue(def, this.scene, this.mat()),
+          river: null,
+        };
+        this.list.push(e);
+      }
+      e.row = row;
+      e.goal = t;
+      e.live = row.stage !== STAGE.over;
+    }
+  }
+
+  private mat(): THREE.Material {
+    this.stage ??= this.begin();
+    return this.props!.mat;
+  }
+
+  /** The person of a film set under a ray: "event|card" (card −1: one of the crew). */
+  pick(ray: THREE.Ray): { id: string; distance: number } | null {
+    let best: { id: string; distance: number } | null = null;
+    for (const e of this.list) {
+      if (!e.live || !e.venue) continue;
+      for (const c of e.venue.cast) {
+        const d = near(ray, c);
+        if (d !== null && (!best || d < best.distance)) best = { id: `${e.def.id}|${c.card}`, distance: d };
+      }
+    }
+    return best;
+  }
+
+  /** From beside the main camera of a film set, a little higher: where its eye is, and what it looks at. */
+  viewOf(id: string): { pos: [number, number, number]; at: [number, number, number] } | null {
+    const d = this.defs.get(id);
+    const [s, c] = [d?.scene?.at, d?.scene?.camera];
+    if (!d || !s || !c) return null;
+    const y = this.tiles.heightAt(s[0], s[1]);
+    const g = d.y !== undefined && !Number.isNaN(d.y) ? d.y : Number.isNaN(y) ? 0 : y;
+    const h = c[2];
+    // (behind the shoulder of the one who films, 2 m to the side)
+    // (on a bridge not over the parapet)
+    const back = d.y !== undefined ? 1.2 : Math.max(2.5, 13 - Math.hypot(c[0] - s[0], c[1] - s[1]));
+    const [x, z] = [
+      c[0] - Math.cos(h) * back - Math.sin(h) * 1.7,
+      c[1] - Math.sin(h) * back + Math.cos(h) * 1.7,
+    ];
+    const m = d.y !== undefined ? -0.6 : 0.25;
+    return {
+      pos: [x, g + (d.y !== undefined ? 3.3 : 4.8), z],
+      at: [s[0] + (c[0] - s[0]) * m, g + 1.7, s[1] + (c[1] - s[1]) * m],
+    };
+  }
+
+  /** What runs now, for tests and tools. */
+  debug(): { id: string; t: number; live: boolean; people: number; phase?: number; a?: number }[] {
+    return this.list.map((e) => ({
+      id: e.def.id,
+      t: e.t,
+      live: e.live,
+      people: this.kit?.people.n ?? 0,
+      ...(e.venue?.film && { phase: e.venue.film.at(e.t).phase, a: e.venue.film.at(e.t).a }),
+    }));
+  }
+
+  dispose(): void {
+    for (const e of this.list) e.venue?.dispose();
+    this.list.length = 0;
+    this.kit?.dispose();
+    this.glow?.dispose();
+    this.props?.dispose();
+  }
+}
+
+const A = new THREE.Vector3();
+const B = new THREE.Vector3();
+const C = new THREE.Vector3();
+function near(ray: THREE.Ray, c: Cast): number | null {
+  A.set(c.x, c.y + 0.2, c.z);
+  B.set(c.x, c.y + 1.7, c.z);
+  if (ray.distanceSqToSegment(A, B, C) > PICK_M * PICK_M) return null;
+  return C.distanceTo(ray.origin);
+}

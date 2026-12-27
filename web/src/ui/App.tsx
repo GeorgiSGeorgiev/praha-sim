@@ -19,12 +19,16 @@ import { useHomeLens } from './homeLens';
 import { InfoPanel } from './InfoPanel';
 import { PersonCard } from './PersonCard';
 import { VehicleCard } from './VehicleCard';
+import { AnimalCard } from './AnimalCard';
+import { FlyoverWords } from './flyover';
+import { FollowBar, FollowButton } from './follow';
 import { showHome } from './show-home';
 import { useDiscovery } from './useDiscovery';
 import { fillServiceGroups } from './serviceLens';
 import { Minimap } from './Minimap';
 import { EditorPanel } from './EditorPanel';
 import { editMode } from '../edits/store';
+import { FilmCard } from './FilmCard';
 import { IncidentTracker } from './incidents/IncidentTracker';
 import { watchIncidents } from './incidents/store';
 import { WorldMarkers } from './incidents/WorldMarkers';
@@ -113,7 +117,7 @@ export function App({ state, tier }: Props) {
         s
           ? t('announce.selected').replace(
               '{name}',
-              t(s.person ? 'person.title' : s.vehicle ? 'vehicle.title' : 'info.building'),
+              t(s.person ? 'person.title' : s.vehicle ? 'vehicle.title' : s.animal ? 'animal.title' : s.cast ? 'cast.title' : 'info.building'), // prettier-ignore
             )
           : t('announce.cleared'),
       );
@@ -242,6 +246,8 @@ export function App({ state, tier }: Props) {
       {ctx && <Rail ctx={ctx} open={drawer} setOpen={setDrawer} />}
       {app && <WorldMarkers app={app} />}
       {app && <Captions />}
+      {app && <FollowBar app={app} />}
+      {app && <FlyoverWords app={app} />}
       <div class="column right">
         {app && <IncidentTracker app={app} announce={setAnnounce} />}
         {app && st.catalog && selection?.person && (
@@ -250,6 +256,7 @@ export function App({ state, tier }: Props) {
             catalog={st.catalog}
             ask={ask!}
             onHome={(p) => showHome(app, p)}
+            follow={(who) => <FollowButton app={app} target={{ agent: selection.person! }} who={who} />}
             onClose={() => {
               app.interaction.select(null);
               document.getElementById('scene')?.focus();
@@ -262,28 +269,57 @@ export function App({ state, tier }: Props) {
             catalog={st.catalog}
             radio={content?.file.radio ?? []}
             ask={ask!}
+            follow={(who) => <FollowButton app={app} target={{ agent: selection.vehicle! }} who={who} />}
             onClose={() => {
               app.interaction.select(null);
               document.getElementById('scene')?.focus();
             }}
           />
         )}
-        {app && st.catalog && selection && !selection.person && !selection.vehicle && (
-          <InfoPanel
-            selection={selection}
-            content={content}
-            useClass={useClass}
-            catalog={st.catalog}
-            projects={projects}
-            ask={ask!}
-            onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}
+        {app && selection?.animal && (
+          <AnimalCard
+            id={selection.animal}
+            look={app.animalAt}
+            follow={(who) => <FollowButton app={app} target={{ animal: selection.animal! }} who={who} />}
             onClose={() => {
               app.interaction.select(null);
-              setSelection(null);
               document.getElementById('scene')?.focus();
             }}
           />
         )}
+        {app && selection?.cast && (
+          <FilmCard
+            id={selection.cast}
+            events={app.streetEvents()}
+            onWatch={(id) => app.filmView(id)}
+            onClose={() => {
+              app.interaction.select(null);
+              document.getElementById('scene')?.focus();
+            }}
+          />
+        )}
+        {app &&
+          st.catalog &&
+          selection &&
+          !selection.cast &&
+          !selection.person &&
+          !selection.vehicle &&
+          !selection.animal && (
+            <InfoPanel
+              selection={selection}
+              content={content}
+              useClass={useClass}
+              catalog={st.catalog}
+              projects={projects}
+              ask={ask!}
+              onFire={() => app.agents.sim.post({ t: 'fire', id: selection.id })}
+              onClose={() => {
+                app.interaction.select(null);
+                setSelection(null);
+                document.getElementById('scene')?.focus();
+              }}
+            />
+          )}
       </div>
       {app && placing && (
         <PlaceBar

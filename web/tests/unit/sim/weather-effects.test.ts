@@ -124,7 +124,8 @@ async function afternoon(kind: 'clear' | 'storm' | 'snow' | 'heat', month: numbe
       const to = P.goalSpot[i] >= 0 ? sys('peds').data.spotKind[P.goalSpot[i]] : 0;
       if (to === SPOT.stop) n.stops++;
       if (to === SPOT.park) n.parks++;
-      if (P.timer[i] > 0) n.staying++;
+      // (whoever waits for a tram does not linger)
+      if (P.timer[i] > 0 && to !== SPOT.stop) n.staying++;
     }
   }
   speeds.sort((a, b) => a - b);

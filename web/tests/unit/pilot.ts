@@ -33,8 +33,8 @@ export const pilotIndex = (): DataIndex =>
 export async function pilotSim(
   time: number,
   budget = { vehicles: 50, peds: 50, parked: 0 },
-  /** More globals to load, by their names ('fire', 'flood', 'cityEvents'). */
-  more: readonly ('fire' | 'flood' | 'cityEvents')[] = [],
+  /** More globals to load, by their names ('fire', 'flood', 'cityEvents', 'solids'). */
+  more: readonly ('fire' | 'flood' | 'cityEvents' | 'solids')[] = [],
 ): Promise<{ core: SimCore; w: SimWorld; sys: (name: string) => any }> {
   const real = globalThis.fetch;
   globalThis.fetch = (async (u: string) => new Response(bytes(String(u).slice(BASE.length)))) as typeof fetch;

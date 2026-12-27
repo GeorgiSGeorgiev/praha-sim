@@ -6,6 +6,7 @@ import { Collection, collectionCount } from './Collection';
 import { DisastersPanel } from './DisastersPanel';
 import { activeCount, incidents } from './incidents/store';
 import { FairsPanel } from './FairsPanel';
+import { FlyoverPanel } from './flyover';
 import { SoundPanel } from './SoundPanel';
 import { LensPanel } from './LensPanel';
 import { ProjectsPanel } from './ProjectsPanel';
@@ -91,4 +92,12 @@ registerTool({
   hotkey: '5',
   order: 40,
   panel: SoundPanel,
+});
+registerTool({
+  id: 'flyover',
+  icon: 'flyover',
+  label: 'flyover.title',
+  hotkey: '8',
+  order: 45,
+  panel: FlyoverPanel,
 });

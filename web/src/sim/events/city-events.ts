@@ -1,5 +1,5 @@
 // City events (M6 Part 6; events_calendar.yaml, packed by pack/sim_events.py into city_events.json):
-// the Prague Marathon closes its Praha 1 route and a demonstration fills its square. Each street of
+// the Prague Marathon closes its Praha 1 route (protests, parades and film sets: gatherings.ts). Each street of
 // the event is closed to cars, trams and buses (sim/closures.ts: cars turn round and reroute, trams
 // hold and replacement buses run); people still walk there, but not on the race's own track between its
 // barriers (drawn with the runners and fans by render/fx/crowd-layer.ts, which asks for the course). A crowd gathers at the venue
@@ -14,7 +14,7 @@ import { COURSE_ROW, courseOf } from './course';
 
 export interface CityEventDef {
   id: string;
-  kind: 'marathon' | 'demonstration';
+  kind: 'marathon';
   name: { cs: string; en: string };
   /** Where the crowd gathers (scene x, z). */
   x: number;
@@ -34,7 +34,7 @@ export interface CityEventDef {
 }
 
 export interface CityEventsFile {
-  version: 2;
+  version: number;
   events: CityEventDef[];
 }
 
@@ -74,7 +74,8 @@ export class CityEventSystem implements SimSystem {
   }
 
   setData(f: CityEventsFile): void {
-    this.defs = f.version === 2 ? f.events : [];
+    // (protests, parades and film sets: events/gatherings.ts)
+    this.defs = f.version >= 2 ? f.events.filter((e) => e.kind === 'marathon') : [];
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
@@ -91,19 +92,18 @@ export class CityEventSystem implements SimSystem {
     const closures: number[] = [];
     const shut = (line: number[], modes: number, hw: number, level: number): void => {
       if (line.length >= 2)
-        closures.push(w.closures.add(this.reason(def), modes, line, hw, w.calls.now, level));
+        closures.push(w.closures.add(REASON.marathon, modes, line, hw, w.calls.now, level));
     };
     const race = def.course ? runsOf(def.course, def.runs ?? []) : [];
     const all = def.lines
       .map((line, k): [number[], number] => [line, def.levels?.[k] ?? LEVEL.any])
       .concat(race);
     for (const [line, level] of all) shut(line, CLOSE_CAR | CLOSE_TRAM | CLOSE_BUS, STREET_HW_M, level);
-    if (def.kind === 'marathon')
-      for (const [line, level] of race.length ? race : all) shut(line, CLOSE_PED, RACE_HW_M, level);
+    for (const [line, level] of race.length ? race : all) shut(line, CLOSE_PED, RACE_HW_M, level);
     const id = w.events.newId();
     const row: SimEvent = {
       id,
-      kind: def.kind === 'marathon' ? EVENT.marathon : EVENT.demonstration,
+      kind: EVENT.marathon,
       x: def.x,
       z: def.z,
       stage: STAGE.onSite,
@@ -133,10 +133,6 @@ export class CityEventSystem implements SimSystem {
     return r
       ? courseOf(r.def.lines, w.nearestRoad && ((x, z, out) => w.nearestRoad!(x, z, ROAD_M, out)))
       : null;
-  }
-
-  private reason(def: CityEventDef): number {
-    return def.kind === 'marathon' ? REASON.marathon : REASON.demonstration;
   }
 
   tick(w: SimWorld): void {

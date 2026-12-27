@@ -1,7 +1,7 @@
 // Materials: Lambert (cheap on integrated GPUs, keeps fog and shadows) with small shader injections.
 import * as THREE from 'three';
 import { FIELD, FIELD_DECL } from './field-lens';
-import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './tiles/garage-ramps';
+import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './tiles/open-cuts';
 import {
   FACADE_FRAGMENT_DECL,
   FACADE_VERTEX_DECL,
@@ -251,7 +251,7 @@ if (uAir[12].x + uAir[12].z + uAir[13].x + uAir[13].y > 0.0)
         `#include <lights_fragment_end>\n${ground ? STREET_GLINT : ''}\n${WET_MIRROR}`,
       );
     if (!cut) return;
-    // cut open over the ramps into car parks, like the terrain (tiles/garage-ramps.ts)
+    // cut open over the ramps into car parks, like the terrain (tiles/open-cuts.ts)
     Object.assign(s.uniforms, GARAGE_UNIFORMS);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLineWp;')

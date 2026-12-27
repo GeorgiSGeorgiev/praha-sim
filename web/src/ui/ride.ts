@@ -27,7 +27,15 @@ export const ride = signal<Ride | null>(null);
 /** The words of the last announcement (Czech, as on board), and when (ms). */
 export const announced = signal<{ text: string; at: number } | null>(null);
 
-const HEADS = new Set<number>([KIND.tramHead, KIND.tramT3, KIND.tram52Head, KIND.bus, KIND.trolleybus]);
+const HEADS = new Set<number>([
+  KIND.tramHead,
+  KIND.tramT3,
+  KIND.tram52Head,
+  KIND.tramT6,
+  KIND.tram14Head,
+  KIND.bus,
+  KIND.trolleybus,
+]);
 /** The view was moved off the vehicle this far by hand: the ride ends (m). */
 const LET_GO_M = 60;
 const NEAR_M = 1200;
@@ -113,6 +121,7 @@ let timer = 0;
 export async function getOn(a: AppHandle, load: () => Promise<TransitNames | null>): Promise<boolean> {
   if (!app) a.onFrame(frame);
   app = a;
+  a.follow.stop();
   const sim = a.agents.sim;
   const c = a.target();
   const near: [number, number][] = [];

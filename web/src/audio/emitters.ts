@@ -2,7 +2,7 @@
 // weir, a flock, a fire), with the place of that thing. Nothing sounds without its source. No Web Audio here.
 import type { Boat } from '../core/boats';
 import type { Flock, Species } from '../core/birds';
-import { KIND, isPedKind } from '../sim/kinds';
+import { isCarKind, KIND, isPedKind } from '../sim/kinds';
 import { FLAG_PARKED, FLAG_UNDERGROUND, POSE_MASK, POSE_SHIFT } from '../sim/protocol';
 import type { BirdName } from './bird-calls';
 import type { LoopName, OnceName, SoundName } from './synth';
@@ -57,9 +57,9 @@ export interface Ear {
 
 /** Most voices at once, and of each class. */
 export const MAX_VOICES = 24;
-const BUSY: readonly [LoopName, number][] = [['tram', 4], ['car', 6], ['heavy', 3], ['siren', 2]]; // prettier-ignore
+const BUSY: readonly [LoopName, number][] = [['tram', 4], ['car', 6], ['heavy', 3], ['siren', 2], ['squeal', 2], ['brush', 2]]; // prettier-ignore
 /** Each type of tram has its own bell. */
-const BELL: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'trambell', [KIND.tramHead]: 'trambell15', [KIND.tram52Head]: 'trambell52' }; // prettier-ignore
+const BELL: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'trambell', [KIND.tramHead]: 'trambell15', [KIND.tram52Head]: 'trambell52', [KIND.tramT6]: 'trambell', [KIND.tram14Head]: 'trambell15' }; // prettier-ignore
 const REACH_M = 420;
 /** A weir is heard this far (it was heard over half the old town: a surf). */
 const WEIR_M = 280;
@@ -68,6 +68,14 @@ const HUSH = 0.012;
 
 export const heardAt = (e: Emitter, ear: Ear): number =>
   e.round ? e.gain : (e.gain * e.near) / Math.max(e.near, Math.hypot(e.x - ear.x, e.y - ear.y, e.z - ear.z));
+
+const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+
+/** How much a tram's wheels squeal: from curves of 45 m radius on, fully at 22 m; wet rails hardly do. */
+export function squeal(bend: number, v: number, rain: number): number {
+  const tight = Math.min(1, Math.max(0, (bend - 1 / 45) / (1 / 22 - 1 / 45)));
+  return tight * Math.min(1, v / 3) * (1 - 0.8 * Math.min(1, rain));
+}
 
 const CALL: Partial<Record<Species, [BirdName, number, number]>> = {
   gull: ['gull', 0.5, 7],
@@ -84,7 +92,8 @@ export class Emitters {
   /** The picked ones of this moment, loudest first. */
   readonly out: Emitter[] = [];
   private readonly all: Emitter[] = [];
-  private readonly last = new Map<number, [number, number, number]>();
+  /** Per agent id: where it was (x, z), when, the way it faced, and how much its wheels squeal (0–1). */
+  private readonly last = new Map<number, [number, number, number, number, number]>();
   private t = 0;
 
   private add(
@@ -161,15 +170,28 @@ export class Emitters {
       if (A.flags[s]! & FLAG_PARKED || (k >= KIND.sigCarRed && k <= KIND.sigPedDark) || (k >= KIND.sigLeftRed && k <= KIND.sigRightDark)) continue; // prettier-ignore
       const was = this.last.get(id);
       const v = was && dt > 0 ? Math.min(25, Math.hypot(x - was[0], z - was[1]) / dt) : 0;
-      if (was) [was[0], was[1], was[2]] = [x, z, this.t];
-      else this.last.set(id, [x, z, this.t]);
-      const tram = k === KIND.tramHead || k === KIND.tramT3 || k === KIND.tram52Head || k === KIND.trainHead;
+      const h = A.pos[4 * s + 3]!;
+      if (was) {
+        const bend = v > 1 && dt > 0 ? Math.abs(wrap(h - was[3])) / dt / v : 0;
+        was[4] += (squeal(bend, v, w.rain) - was[4]) * Math.min(1, dt * 2.5);
+        [was[0], was[1], was[2], was[3]] = [x, z, this.t, h];
+      } else this.last.set(id, [x, z, this.t, h, 0]);
+      const tram =
+        k === KIND.tramHead ||
+        k === KIND.tramT3 ||
+        k === KIND.tram52Head ||
+        k === KIND.tramT6 ||
+        k === KIND.tram14Head ||
+        k === KIND.trainHead;
       const go = Math.min(1, v / 9);
       if (tram) {
         this.add(`v${id}`, k === KIND.trainHead ? 'train' : 'tram', x, y + 1, z, 0.75 * go, 9, 0.8 + 0.35 * go); // prettier-ignore
         if (go > 0) this.all.at(-1)!.bell = BELL[k];
+        const q = was && k !== KIND.trainHead ? was[4] : 0;
+        // (each car body has a pitch of its own)
+        if (q > 0.03) this.add(`q${id}`, 'squeal', x, y + 0.3, z, 0.3 * q, 9, 0.88 + 0.03 * (id % 9));
       } else if (
-        k === KIND.car ||
+        isCarKind(k) ||
         k === KIND.taxi ||
         k === KIND.van ||
         k === KIND.police ||
@@ -187,6 +209,7 @@ export class Emitters {
         k === KIND.washer
       )
         this.add(`v${id}`, 'heavy', x, y + 1, z, 0.2 + 0.35 * go, 8, 0.85 + 0.3 * go);
+      if (k === KIND.sweeper) this.add(`b${id}`, 'brush', x, y + 0.2, z, 0.5 * Math.min(1, v / 1.2), 7);
     }
     if (this.last.size > 2000) for (const [id, p] of this.last) if (this.t - p[2] > 5) this.last.delete(id);
   }

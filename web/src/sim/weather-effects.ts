@@ -113,12 +113,17 @@ export class SimWeather implements WeatherFactors {
   shade = 0;
   surface: number = SURFACE.dry;
   temp = 15;
+  /** Fog 0 – 1; snow lying on lawns and pavements (cm). */
+  fog = 0;
+  snowCm = 0;
 
   /** New weather: the factors, and the car-following model's headway, braking and free speed. */
   set(a: SkyState): void {
     factorsOf(a, this);
     this.surface = surfaceOf(a);
     this.temp = a.temp;
+    this.fog = a.fog;
+    this.snowCm = a.ground;
     IDM.speed = this.speed;
     IDM.T = IDM_DRY.T * this.headway;
     IDM.b = Math.max(B_MIN, IDM_DRY.b * Math.min(1, this.friction / GRIP));

@@ -61,6 +61,9 @@ export function levelOf(mode: number, under: boolean): number {
 /** A finished train stands at its last stop in view at most this long (s), then it leaves. */
 export const STAND_ON_S = 900;
 
+/** A vehicle is at a stop with its front this near to it (m). */
+const AT_STOP_M = 3;
+
 export abstract class TransitState {
   data: TransitData | null = null;
   protected owner = 0;
@@ -177,8 +180,18 @@ export abstract class TransitState {
       }
       // (behind its timetable, and held neither by a red light nor for long: it sets off any moment)
       const goes = this.lag[key]! > 0.5 && this.heldBy[key] !== -2 && this.heldT[key]! < SOON_TICKS;
-      T.add(s0, len, goes, this.heldBy[key]!);
+      const at = Math.abs(this.vel[key]!) < 0.3 ? this.standsAt(d, key) : -1;
+      T.add(s0, len, goes, this.heldBy[key]!, at < 0 ? NaN : d.stopX[at]!, at < 0 ? 0 : d.stopZ[at]!);
     }
+  }
+
+  /** The stop at which trip `key` stands with its front, or -1. */
+  private standsAt(d: TransitData, key: number): number {
+    const pat = d.profPattern[d.tripProfile[key >> 1]!]!;
+    const s = this.drawnS[key]!;
+    for (let k = d.patStart[pat]!; k < d.patStart[pat + 1]!; k++)
+      if (Math.abs(d.patDist[k]! - s) < AT_STOP_M) return d.patStop[k]!;
+    return -1;
   }
 
   /** World.trackAhead. */

@@ -38,7 +38,7 @@ def test_peds_file_invariants(area):
     assert density.min() >= 32 and e_tourist.max() <= 255
     assert len(kind_) == len(weight) == len(edge) == len(scm) == n_spots and len(sxz) == 2 * n_spots
     assert (edge < e).all() and (scm <= length[edge]).all()  # every spot is on an existing edge, within it
-    assert kind_.min() >= 1 and kind_.max() <= 9 and (weight >= 1).all()
+    assert kind_.min() >= 1 and kind_.max() <= 10 and (weight >= 1).all()
     idx = json.loads((out / "index.json").read_text(encoding="utf-8"))
     assert idx["globals"]["peds"] == "peds.bin.gz"
 

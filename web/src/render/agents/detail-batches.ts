@@ -1,11 +1,11 @@
 // The near detailed vehicle models (one instanced batch per model) and, per kind, the batch it is
 // drawn with and the optional parts it shows (a taxi sign, a cab end, a police livery).
-import { KIND, KIND_LOOK } from '../../sim/kinds';
+import { isFilmCar, isRareCar, KIND, KIND_LOOK } from '../../sim/kinds';
 import { ModelBatch } from './batch';
-import { recoveryTramShape, t3Shape, tram52Shape } from './tram-shapes';
+import { BODIES, carBody } from './car-bodies';
+import { recoveryTramShape, t3Shape, t6Shape, tram14Shape, tram52Shape } from './tram-shapes';
 import {
   busShape,
-  carShape,
   ferryShape,
   funicularShape,
   metroShape,
@@ -57,8 +57,16 @@ import {
   tramSignalShape,
 } from './signal-shapes';
 
+/** Bodies with a model of their own beside the common one. */
+const CAR_BODIES = Object.keys(BODIES)
+  .map(Number)
+  .filter((k) => k !== KIND.car);
+
 /** Both ends of a middle rail section are coupled (body to the bellows). */
 const BODY_BOTH = OPT_BODY_FRONT | OPT_BODY_REAR;
+
+export type CarKey = `body${100 | 101 | 102 | 103 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117}`;
+const carKey = (k: number): CarKey => `body${k}` as CarKey;
 
 export type DetailKey =
   | 'car'
@@ -75,6 +83,8 @@ export type DetailKey =
   | 't3'
   | 'tramTow'
   | 't52'
+  | 't6'
+  | 't14'
   | 'metro'
   | 'train'
   | 'funicular'
@@ -82,7 +92,8 @@ export type DetailKey =
   | 'sigCar'
   | 'sigArrow'
   | 'sigTram'
-  | 'sigPed';
+  | 'sigPed'
+  | CarKey;
 
 export interface DetailBatches {
   detail: Record<DetailKey, ModelBatch>;
@@ -95,8 +106,8 @@ export interface DetailBatches {
 export function detailBatches(capacity: number): DetailBatches {
   const L = (k: number) => KIND_LOOK[k]!;
   const cap = Math.min(capacity, 4096);
-  const detail: Record<DetailKey, ModelBatch> = {
-    car: new ModelBatch(cap, 'agents-d-car', carShape(L(KIND.car), policeParts)),
+  const detail = {
+    car: new ModelBatch(cap, 'agents-d-car', carBody(KIND.car, policeParts)),
     van: new ModelBatch(cap, 'agents-d-van', vanShape(L(KIND.van), ambulanceParts)),
     rigid: new ModelBatch(cap, 'agents-d-rigid', rigidShape()),
     gritter: new ModelBatch(16, 'agents-d-gritter', gritterShape(L(KIND.gritter))),
@@ -110,6 +121,8 @@ export function detailBatches(capacity: number): DetailBatches {
     t3: new ModelBatch(cap, 'agents-d-t3', t3Shape(L(KIND.tramT3))),
     tramTow: new ModelBatch(16, 'agents-d-tram-tow', recoveryTramShape(L(KIND.tramTow))),
     t52: new ModelBatch(cap, 'agents-d-t52', tram52Shape(L(KIND.tram52))),
+    t6: new ModelBatch(cap, 'agents-d-t6', t6Shape(L(KIND.tramT6))),
+    t14: new ModelBatch(cap, 'agents-d-t14', tram14Shape(L(KIND.tram14))),
     metro: new ModelBatch(cap, 'agents-d-metro', metroShape(L(KIND.metro))),
     train: new ModelBatch(cap, 'agents-d-train', trainShape(L(KIND.train))),
     funicular: new ModelBatch(cap, 'agents-d-funicular', funicularShape(L(KIND.funicular))),
@@ -118,7 +131,13 @@ export function detailBatches(capacity: number): DetailBatches {
     sigArrow: new ModelBatch(cap, 'agents-d-sig-arrow', arrowSignalShape(L(KIND.sigLeftRed))),
     sigTram: new ModelBatch(cap, 'agents-d-sig-tram', tramSignalShape(L(KIND.sigTramStop))),
     sigPed: new ModelBatch(cap, 'agents-d-sig-ped', pedSignalShape(L(KIND.sigPedRed))),
-  };
+  } as Record<DetailKey, ModelBatch>;
+  for (const k of CAR_BODIES)
+    detail[carKey(k)] = new ModelBatch(
+      isRareCar(k) || isFilmCar(k) ? 64 : cap,
+      `agents-d-car${k}`,
+      carBody(k),
+    );
   const D = detail;
   const kindDetail: (ModelBatch | null)[] = [];
   const kindMask = new Float32Array(256);
@@ -139,6 +158,7 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.sigPedGreen, D.sigPed, SIG_GO);
   set(KIND.sigCarDark, D.sigCar, 0);
   set(KIND.sigPedDark, D.sigPed, 0);
+  for (const k of CAR_BODIES) set(k, D[carKey(k)]);
   set(KIND.car, D.car);
   set(KIND.taxi, D.car, OPT_TAXI);
   set(KIND.van, D.van);
@@ -167,6 +187,10 @@ export function detailBatches(capacity: number): DetailBatches {
   set(KIND.tram52Head, D.t52, OPT_CAB_FRONT | OPT_PANTO | OPT_BODY_REAR);
   set(KIND.tram52, D.t52, BODY_BOTH);
   set(KIND.tram52Tail, D.t52, OPT_CAB_REAR | OPT_BODY_FRONT);
+  set(KIND.tramT6, D.t6, OPT_CAB_FRONT | OPT_CAB_REAR | OPT_PANTO);
+  set(KIND.tram14Head, D.t14, OPT_CAB_FRONT | OPT_BODY_REAR);
+  set(KIND.tram14, D.t14, BODY_BOTH);
+  set(KIND.tram14Tail, D.t14, OPT_CAB_REAR | OPT_BODY_FRONT | OPT_PANTO);
   set(KIND.train, D.train, OPT_PANTO | BODY_BOTH);
   set(KIND.trainHead, D.train, OPT_CAB_FRONT | OPT_BODY_REAR);
   set(KIND.trainTail, D.train, OPT_CAB_REAR | OPT_BODY_FRONT);

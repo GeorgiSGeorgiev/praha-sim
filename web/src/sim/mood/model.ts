@@ -53,12 +53,29 @@ export interface Census {
   activity: Record<string, number>;
 }
 
+/** Countries of visitors and of the people of the city, with first names there (data/curated/world_people.yaml). */
+export interface World {
+  elsewhere: number;
+  home: { share: number; tones: [number, number] };
+  countries: {
+    code: string;
+    name: { cs: string; en: string };
+    visits: number;
+    lives: number;
+    tones: [number, number];
+    women: string[];
+    men: string[];
+  }[];
+}
+
 /** homes.json. */
 export interface HomesFile {
   version: number;
   districts: { name: string; rent: number; own: boolean; share: number; people?: Census }[];
   /** First names by the years their bearers were born in (people.ts). */
   names?: { born: [number, number]; women: string[]; men: string[] }[];
+  /** Where people come from (origins.ts). */
+  world?: World;
   /** Building ids (tile attrs), each as the step from the one before. */
   id: number[];
   x: number[];

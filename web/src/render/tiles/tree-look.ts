@@ -33,6 +33,8 @@ export const TREE_FINE: readonly [number, number] = [75, 110];
 const SHADOW_M = 220;
 /** The eye, for the shadow passes (they have the light's own camera). */
 export const uTreeEye = { value: new THREE.Vector3() };
+/** While somebody is followed: leaves and trunks nearer to the camera than this (m) dissolve; 0: none. */
+export const uTreeClear = { value: 0 };
 
 /**
  * The shape of one tree: lobes of its own on the crown (`seed`), a slim cone for conifers, thin and small
@@ -191,6 +193,7 @@ const FRAGMENT_TWIGS = /* glsl */ `
 // share the pixels of the swap band; the whole tile cross-fades when it changes LOD
 float treeN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 if (vTreeFade < 0.999 && vTreeFade <= treeN) discard;
+if (uTreeClear > 0.0 && smoothstep(0.6 * uTreeClear, uTreeClear, length(vViewPosition)) <= treeN) discard;
 #ifdef TREE_LEAVES
 if (treeN >= 1.0 - vTreeFine) discard;
 #elif defined(TREE_NEAR)
@@ -289,13 +292,14 @@ ${SHAPE_GLSL}`,
         '#include <common>',
         `#include <common>
 ${FADE_FRAGMENT_DECL}
+uniform float uTreeClear;
 ${vary}
 ${near ? NOISE_GLSL : ''}`,
       )
       .replace('#include <clipping_planes_fragment>', FRAGMENT_TWIGS)
       .replace('#include <color_fragment>', near ? FRAGMENT_LEAVES : 'diffuseColor.rgb *= vTreeColor;');
   };
-  material.customProgramCacheKey = () => `praha-tree-v11-${kind}`;
+  material.customProgramCacheKey = () => `praha-tree-v12-${kind}`;
   return material;
 }
 

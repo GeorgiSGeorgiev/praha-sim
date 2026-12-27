@@ -254,7 +254,7 @@ export function trailerShape(l: KindLook): THREE.BufferGeometry {
   return b.build(L, l.height, W);
 }
 
-/** Compact street sweeper: a glazed cab, a tall hopper, brushes under the front. */
+/** Compact street sweeper: a glazed cab, a tall hopper; its brushes are parts of their own (brushes.ts). */
 export function sweeperShape(l: KindLook): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
@@ -278,10 +278,11 @@ export function sweeperShape(l: KindLook): THREE.BufferGeometry {
     -W / 2,
     W / 2,
   );
-  b.set(1, DARK); // brushes and suction mouth
-  b.wheel(h - 0.38, 0.08, 0.38, W / 2 - 0.1, W / 2 + 0.25, 6);
-  b.wheel(h - 0.38, 0.08, 0.38, -W / 2 - 0.25, -W / 2 + 0.1, 6);
-  b.box(-0.6, 0.4, 0.12, 0.4, -W / 2 + 0.2, W / 2 - 0.2);
+  b.set(1, DARK); // the arms of the brushes, and the housing of the roller (they turn: brushes.ts)
+  for (const s of [-1, 1])
+    b.beam([h - 0.75, 0.55, s * (W / 2 - 0.15)], [h - 0.32, 0.36, s * (W / 2 - 0.18)], 0.09);
+  b.box(-0.65, -0.52, 0.2, 0.55, -W / 2 + 0.15, W / 2 - 0.15);
+  b.box(0.05, 0.4, 0.24, 0.55, -W / 2 + 0.2, W / 2 - 0.2);
   beacons(b, h - 0.9, top, W);
   lamps(b, L, W, 0.75, 0.1);
   wheels(b, [h - 1.15, -h + 0.75], 0.3, W, 8);
@@ -296,13 +297,22 @@ export function gritterShape(l: KindLook): THREE.BufferGeometry {
   return g;
 }
 
+/** A stripe on both sides of a car, leaning in with the body by `in0` and `in1`, between its rounded ends. */
+function band(b: GeoBuilder, h: number, w: number, y0: number, y1: number, in0: number, in1: number): void {
+  const [x0, x1] = [-h + 0.5, h - 0.6];
+  for (const s of [1, -1]) {
+    const [z0, z1] = [s * (w - in0), s * (w - in1)];
+    b.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1], [0, 0.6, 0]);
+  }
+}
+
 /** Police parts for the car model: two side bands and a light bar (OPT_POLICE). */
 export function policeParts(b: GeoBuilder, L: number, W: number): void {
   const h = L / 2;
   b.set(1, fixed(0x1f3f9a), OPT_POLICE);
-  sides(b, -h + 0.15, h - 0.15, 0.5, 0.62, W / 2 + 0.02);
+  band(b, h, W / 2 + 0.027, 0.625, 0.71, 0.006, 0.041);
   b.set(1, fixed(0xc8dc2a), OPT_POLICE);
-  sides(b, -h + 0.15, h - 0.15, 0.62, 0.7, W / 2 + 0.02);
+  band(b, h, W / 2 + 0.027, 0.71, 0.775, 0.041, 0.068);
   b.set(1, BLUE, OPT_POLICE); // light bar (cars run every vertex: one box)
   b.box(-0.55, -0.25, 1.42, 1.56, -0.6, 0.6);
   b.optional = 0;
@@ -312,7 +322,7 @@ export function policeParts(b: GeoBuilder, L: number, W: number): void {
 export function ambulanceParts(b: GeoBuilder, L: number, W: number): void {
   const h = L / 2;
   b.set(1, fixed(0x2f8f3a), OPT_AMBULANCE);
-  sides(b, -h + 0.05, h - 0.05, 1.0, 1.2, W / 2 + 0.012);
+  sides(b, -h + 0.05, h - 0.32, 1.0, 1.2, W / 2 + 0.012); // (up to the slope of the bonnet)
   beacons(b, h - 1.25, 2.4, W, BLUE, OPT_AMBULANCE);
 }
 

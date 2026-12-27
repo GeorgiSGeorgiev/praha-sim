@@ -17,6 +17,10 @@ export interface Selection {
   person?: number;
   /** Agent id of a vehicle (id -1). */
   vehicle?: number;
+  /** An animal (follow/wild.ts; id -1). */
+  animal?: string;
+  /** Someone at a film shoot (street/layer.ts pick: event|card; id -1). */
+  cast?: string;
 }
 
 type PickAgent = (ray: THREE.Ray) => { id: number; distance: number } | null;
@@ -36,6 +40,11 @@ export class Picker {
   people: PickAgent | null = null;
   /** The vehicle under a ray (agents/pick-vehicle.ts). */
   vehicles: PickAgent | null = null;
+  /** The animal under a ray (follow/wild.ts). */
+  animals: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
+
+  /** Someone at a film shoot under a ray. */
+  cast: ((ray: THREE.Ray) => { id: string; distance: number } | null) | null = null;
 
   constructor(
     private readonly tiles: TileManager,
@@ -60,6 +69,11 @@ export class Picker {
     }
     if (marker && (!hit || marker.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, place: marker.id };
+    const animal = this.animals?.(this.ray.ray);
+    if (animal && (!hit || animal.distance <= hit.distance))
+      return { id: -1, tx: 0, tz: 0, animal: animal.id };
+    const cast = this.cast?.(this.ray.ray);
+    if (cast && (!hit || cast.distance <= hit.distance)) return { id: -1, tx: 0, tz: 0, cast: cast.id };
     const person = this.people?.(this.ray.ray);
     if (person && (!hit || person.distance <= hit.distance))
       return { id: -1, tx: 0, tz: 0, person: person.id };

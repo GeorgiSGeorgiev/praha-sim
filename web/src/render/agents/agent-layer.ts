@@ -6,6 +6,9 @@
 // - far people: point sprites.
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
+import { Brushes } from './brushes';
+import { SoftTop } from './soft-top';
+import { shared } from '../materials';
 import { drapeLift } from '../surface';
 import {
   FLAG_BLINK_L,
@@ -22,7 +25,7 @@ import {
 
 /** A parked car takes the ground this far towards the road (m): the kerb, not a wall beside it. */
 const PARK_SAMPLE_M = 1.8;
-import { isPedKind, isRiderKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
+import { isCarKind, isPedKind, isRiderKind, isSignalKind, KIND, KIND_LOOK, kindLook } from '../../sim/kinds';
 import { distancePresence, modelShare } from './blend';
 import { AgentCull } from './cull';
 import type { SimClient } from './sim-client';
@@ -39,7 +42,7 @@ import {
   MOUTH_CLIP_M,
   RANGE_DECL,
 } from './batch';
-import { onRamp } from '../tiles/garage-ramps';
+import { onRamp } from '../tiles/open-cuts';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
 import { Gait } from './gait';
 import { StepEase } from './step-ease';
@@ -107,7 +110,19 @@ const MUD = 8;
 /** Kinds painted from CAR_COLORS by id (cars, taxis' bodies, lorry cabs and trailer rails). */
 const PAINTED = (() => {
   const p = new Uint8Array(256);
-  for (const k of [KIND.car, KIND.taxi, KIND.truck, KIND.truck35, KIND.truck18, KIND.tractor, KIND.trailer])
+  for (const k of [
+    KIND.car,
+    KIND.carSmall,
+    KIND.suv,
+    KIND.estate,
+    KIND.saloon,
+    KIND.taxi,
+    KIND.truck,
+    KIND.truck35,
+    KIND.truck18,
+    KIND.tractor,
+    KIND.trailer,
+  ])
     p[k] = 1;
   return p;
 })();
@@ -145,6 +160,10 @@ export class AgentLayer {
   /** Dogs, prams and guitars of the people who have one. */
   readonly companions: Companions;
   readonly umbrellas: Umbrellas;
+  /** The brushes of the street sweepers. */
+  readonly brushes = new Brushes();
+  /** The roof of the open two-seaters. */
+  readonly softTop = new SoftTop();
   /** Bicycles, motorcycles and who rides them. */
   readonly riders: Riders;
   /** Underground vehicles in the x-ray view, see-through, drawn through the ground. */
@@ -249,6 +268,9 @@ export class AgentLayer {
       this.cars.mesh,
       this.peds.mesh,
       ...this.companions.list.map((b) => b.mesh),
+      ...this.brushes.list.map((b) => b.mesh),
+      this.brushes.drops,
+      this.softTop.batch.mesh,
       this.umbrellas.batch.mesh,
       this.riders.bikes.mesh,
       this.riders.motos.mesh,
@@ -288,6 +310,8 @@ export class AgentLayer {
     this.ladders.begin(agentDt);
     this.peds.uTime.value = this.walkT;
     this.companions.begin(this.walkT, agentDt);
+    this.softTop.begin(agentDt);
+    this.brushes.begin(agentDt, this.uScale.value, 1 - shared.uNight.value);
     BLINK_CLOCK.value = (performance.now() / 1000) % 3600;
     const pp = this.pPos.array as Float32Array;
     const pc = this.pCol.array as Float32Array;
@@ -431,11 +455,15 @@ export class AgentLayer {
             ? LIGHTS_OFF
             : LIGHTS_DAY | this.signals(fl) | ((fl & FLAG_WRECK) === FLAG_WRECK ? this.dent(id, fl) : 0);
       if (k === KIND.ladderUp) this.ladders.move(id, fl);
-      if (det && fd > 0.001) det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
+      if (det && fd > 0.001) {
+        det.push(look, x, y, z, h, colors, ci, 0, fd, this.kindMask[k]! | lit);
+        if (k === KIND.roadster) this.softTop.put(look, x, y, z, h, this.colors, k, fd);
+        if (k === KIND.sweeper) this.brushes.put(s, id, look, x, y, z, h, fd);
+      }
       if (f - fd > 0.001 && !isSignalKind(k)) {
         const liv = this.farLivery[k]!;
         if (liv) this.transit.push(look, x, y, z, h, colors, ci, fd, f, liv);
-        else if (k === KIND.car || k === KIND.taxi) this.cars.push(look, x, y, z, h, colors, ci, fd, f, lit);
+        else if (isCarKind(k) || k === KIND.taxi) this.cars.push(look, x, y, z, h, colors, ci, fd, f, lit);
         else this.models.push(look, x, y, z, h, this.colors, k, fd, f, lit);
       }
     }
@@ -445,6 +473,8 @@ export class AgentLayer {
     this.under.commit();
     this.peds.commit();
     this.companions.commit();
+    this.brushes.commit();
+    this.softTop.batch.commit();
     this.umbrellas.batch.commit();
     this.riders.commit();
     let nd = 0;
@@ -491,6 +521,8 @@ export class AgentLayer {
     this.under.dispose();
     this.peds.dispose();
     this.companions.dispose();
+    this.brushes.dispose();
+    this.softTop.batch.dispose();
     this.umbrellas.batch.dispose();
     this.riders.dispose();
     for (const b of this.detailList) b.dispose();

@@ -8,7 +8,7 @@
 // the hoses.
 import * as THREE from 'three';
 import { KIND, kindLook } from '../../sim/kinds';
-import { ModelBatch } from '../agents/batch';
+import { lookMask, ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import type { LadderLayer } from './ladder-layer';
 import { CREW_STRIDE, MAX_JETS, PANEL_M, type SprayLayer } from './spray-layer';
@@ -208,7 +208,7 @@ export class FireCrews {
     rate: number,
     phase: number,
   ): void {
-    this.people.push(this.look, x, y, z, h, GEAR, 0, 0, f);
+    this.people.push(this.look, x, y, z, h, GEAR, 0, 0, f, lookMask(this.people.n + 3, false));
     this.people.setPose(pose, phase, rate, GEAR, 0);
   }
 

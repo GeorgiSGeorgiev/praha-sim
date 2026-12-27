@@ -1,4 +1,4 @@
-"""city_events.json: the marathon's Praha 1 streets and the demonstration square matched by name."""
+"""city_events.json: the marathon's Praha 1 streets matched by name."""
 
 import json
 
@@ -37,18 +37,15 @@ def test_streets_matched_by_name_and_merged():
     ]
     data, counts = build_json(EVENTS, names, geoms)
     doc = json.loads(data)
-    assert doc["version"] == 2
+    assert doc["version"] == 3
     by = {e["kind"]: e for e in doc["events"]}
-    assert set(by) == {"marathon", "demonstration"}
+    assert set(by) == {"marathon"}  # (protests: gatherings.py)
     m = by["marathon"]
     # the two Pařížská pieces merge into one line; "nám." matches "náměstí"
     assert len(m["lines"]) == 2
     assert [0.0, 0.0, 20.0, 0.0] in m["lines"]
     assert counts["marathon"]["missing"] == ["Celetná"]
     assert abs(m["x"]) < 20 and abs(m["z"]) < 20  # Old Town Square: by the scene origin
-    d = by["demonstration"]
-    assert d["hours"] == 3.0
-    assert d["lines"] == [[0.0, 60.0, 10.0, 60.0]]
 
 
 def _ways():

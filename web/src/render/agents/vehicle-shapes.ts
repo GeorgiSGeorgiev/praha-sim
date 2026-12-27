@@ -1,6 +1,5 @@
 // Near models of the vehicles you meet in Prague, low-poly and without any logos:
-// - private cars shaped like the common Czech family liftback, vans, taxis with a roof sign (trucks and
-//   service vehicles are in service-shapes.ts);
+// - vans (cars: car-bodies.ts; trucks and service vehicles: service-shapes.ts);
 // - PID buses and trolleybuses: red lower body, cream upper band, a glass band, amber destination sign;
 // - trams like the Škoda 15T sections (red and cream, cab ends, pantograph on the middle section);
 //   the Tatra T3 and the Škoda 52T are in tram-shapes.ts;
@@ -29,7 +28,6 @@ export const LIGHT = lamp(0xf4efe0); // head lamps and tail lamps glow at night 
 export const TAIL = lamp(0xc4160f);
 export const CREAM = fixed(0xe9e2cf);
 const LED = lamp(0xf2a019);
-const SIGN = fixed(0xf6c719);
 export const METRO = fixed(0xc9cdd1);
 const WHITE = fixed(0xf1f1ee);
 
@@ -47,9 +45,10 @@ export function wheels(b: GeoBuilder, xs: number[], r: number, w: number, n = 10
   }
 }
 
-/** Head and tail lights at both ends of a body of length L at height y. */
-export function lamps(b: GeoBuilder, L: number, w: number, y: number, inset = 0.25): void {
+/** Head and tail lights at both ends of a body of length L at height `head`, `tail`. */
+export function lamps(b: GeoBuilder, L: number, w: number, head: number, inset = 0.25, tail = head): void {
   for (const s of [1, -1]) {
+    const y = s > 0 ? head : tail;
     b.set(1, s > 0 ? LIGHT : TAIL);
     const x = (s * L) / 2;
     b.box(x - 0.03, x + 0.03, y, y + 0.12, w / 2 - inset - 0.3, w / 2 - inset);
@@ -59,50 +58,6 @@ export function lamps(b: GeoBuilder, L: number, w: number, y: number, inset = 0.
 
 /** `extra` adds optional parts (the police livery, service-shapes.ts). */
 export type Extra = (b: GeoBuilder, length: number, width: number) => void;
-
-export function carShape(l: KindLook, extra?: Extra): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  const L = l.length;
-  const W = l.width;
-  const h = L / 2;
-  b.set(1);
-  b.prism(
-    [
-      [h, 0.3],
-      [h, 0.62],
-      [h - 0.3, 0.8],
-      [h - 1.35, 0.88],
-      [-h + 0.45, 0.92],
-      [-h, 0.82],
-      [-h, 0.3],
-    ],
-    -W / 2,
-    W / 2,
-  );
-  b.set(1, GLASS);
-  b.prism(
-    [
-      [h - 1.35, 0.88],
-      [h - 2.15, 1.33],
-      [-h + 1.05, 1.36],
-      [-h + 0.5, 0.92],
-    ],
-    -W / 2 + 0.1,
-    W / 2 - 0.1,
-  );
-  b.set(1);
-  b.box(h - 2.2, -h + 1.1, 1.33, 1.42, -W / 2 + 0.16, W / 2 - 0.16); // roof
-  b.set(1, DARK);
-  b.box(h - 0.06, h + 0.04, 0.28, 0.44, -W / 2 + 0.02, W / 2 - 0.02); // bumpers
-  b.box(-h - 0.04, -h + 0.06, 0.28, 0.44, -W / 2 + 0.02, W / 2 - 0.02);
-  lamps(b, L, W, 0.58, 0.12);
-  wheels(b, [h - 0.88, -h + 0.95], 0.31, W);
-  b.set(1, SIGN, OPT_TAXI);
-  b.box(-0.45, -0.1, 1.42, 1.58, -0.22, 0.22);
-  b.optional = 0;
-  extra?.(b, L, W);
-  return b.build(L, l.height, W);
-}
 
 export function vanShape(l: KindLook, extra?: Extra): THREE.BufferGeometry {
   const b = new GeoBuilder();
@@ -155,8 +110,8 @@ export function busShape(l: KindLook): THREE.BufferGeometry {
   b.box(-h + 0.02, h - 0.02, 1.15, 2.5, -W / 2 + 0.03, W / 2 - 0.03);
   b.prism(
     [
-      [h, 0.7],
-      [h + 0.02, 2.5],
+      [h + 0.03, 0.7],
+      [h + 0.03, 2.5],
       [h - 0.1, 2.5],
       [h - 0.1, 0.7],
     ],
@@ -168,7 +123,7 @@ export function busShape(l: KindLook): THREE.BufferGeometry {
   b.set(1, GREY);
   b.box(-1.2, 2.2, 2.85, 3.08, -W / 2 + 0.35, W / 2 - 0.35); // roof air conditioning
   b.set(1, LED);
-  b.box(h - 0.01, h + 0.03, 2.3, 2.47, -0.85, 0.85);
+  b.box(h - 0.01, h + 0.05, 2.3, 2.47, -0.85, 0.85);
   b.set(1, DARK); // doors on the kerb side (right: +z)
   for (const x of [h - 1.6, 0.2, -h + 2.2]) b.box(x - 0.6, x + 0.6, 0.32, 2.45, W / 2 - 0.02, W / 2 + 0.02);
   lamps(b, L, W, 0.5, 0.15);
@@ -194,6 +149,8 @@ export function railShape(
   panto: boolean,
   /** Adds parts of its own before the shape is built. */
   more?: (b: GeoBuilder) => void,
+  /** The cabs all in this colour. */
+  cabs?: ReturnType<typeof fixed>,
 ): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const L = l.length;
@@ -203,7 +160,10 @@ export function railShape(
   // the body between the cab zones (always), the cab zones as optional ends
   for (const [y0, y1, c] of bands) {
     b.set(1, c, 0);
-    b.box(-h + nose, h - nose, y0, y1, -W / 2, W / 2);
+    sides(b, -h + nose, h - nose, y0, y1, W / 2);
+    // (between two bands nobody looks in, the ends are covered by a cab or by the coupled end)
+    if (y1 === top)
+      b.quad([-h + nose, top, -W / 2], [h - nose, top, -W / 2], [h - nose, top, W / 2], [-h + nose, top, W / 2], [0, 0, 0]); // prettier-ignore
   }
   b.set(1, GLASS, 0);
   for (const [y0, y1] of glass) b.box(-h + nose + 0.3, h - nose - 0.3, y0, y1, -W / 2 - 0.02, W / 2 + 0.02);
@@ -215,7 +175,7 @@ export function railShape(
     const x1 = end * h;
     // cab: the body bands with a sloped nose, glass windscreen, lights
     for (const [y0, y1, c] of bands) {
-      b.set(1, c, cab);
+      b.set(1, cabs === undefined ? c : cabs, cab);
       const slope = (y1 - bands[0]![0]) / (top - bands[0]![0]);
       const xe = end * (h - nose * 0.45 * slope);
       b.prism(
@@ -254,7 +214,7 @@ export function railShape(
     const xb = end * (h - 0.15);
     const lo = Math.min(x0, xb);
     const hi = Math.max(x0, xb);
-    // side panels only (the bottom and the ends are never seen): 12 vertices a band, not a box's 36
+    // side panels (the bottom is never seen): 12 vertices a band, not a box's 36
     for (let i = 0; i < bands.length; i++) {
       const [y0, , c] = bands[i]!;
       let j = i;
@@ -266,9 +226,22 @@ export function railShape(
     b.set(1, roof, body);
     const rw = W / 2 - 0.35;
     const c0: [number, number, number] = [(lo + hi) / 2, top, 0];
-    b.quad([lo, top + 0.22, -rw], [hi, top + 0.22, -rw], [hi, top + 0.22, rw], [lo, top + 0.22, rw], c0);
+    const up = top + 0.22;
+    b.quad([lo, up, -rw], [hi, up, -rw], [hi, up, rw], [lo, up, rw], c0);
+    // its shoulders come down to the walls, and both its ends are closed: nobody looks into the car from above
+    for (const s of [-1, 1])
+      b.quad([lo, up, s * rw], [hi, up, s * rw], [hi, top, (s * W) / 2], [lo, top, (s * W) / 2], c0);
+    b.quad([x0, up, -rw], [x0, up, rw], [x0, top, W / 2], [x0, top, -W / 2], c0);
     b.set(1, DARK, body);
-    b.box(Math.min(xb, x1), Math.max(xb, x1), bands[0]![0] + 0.1, top - 0.1, -W / 2 + 0.2, W / 2 - 0.2);
+    const y0 = bands[0]![0];
+    b.quad([xb, up, -rw], [xb, up, rw], [xb, top, W / 2], [xb, top, -W / 2], c0);
+    b.quad([xb, y0, -W / 2], [xb, y0, W / 2], [xb, top, W / 2], [xb, top, -W / 2], c0);
+    const [e0, e1] = [Math.min(xb, x1), Math.max(xb, x1)];
+    const bw = W / 2 - 0.2;
+    sides(b, e0, e1, bands[0]![0] + 0.1, top - 0.1, bw);
+    b.quad([e0, top - 0.1, -bw], [e1, top - 0.1, -bw], [e1, top - 0.1, bw], [e0, top - 0.1, bw], [x0, 0, 0]);
+    const e = bands[0]![0] + 0.1;
+    b.quad([x1, e, -bw], [x1, e, bw], [x1, top - 0.1, bw], [x1, top - 0.1, -bw], [x0, top / 2, 0]);
   }
   // running gear
   b.set(1, DARK, 0);

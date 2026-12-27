@@ -90,6 +90,10 @@ export function transitLiveries(): Float32Array {
     KIND.tram52Head,
     KIND.tram52,
     KIND.tram52Tail,
+    KIND.tram14Head,
+    KIND.tram14,
+    KIND.tram14Tail,
+    KIND.tramT6,
   ])
     out[k] = red;
   for (const k of [KIND.train, KIND.trainHead, KIND.trainTail]) out[k] = LIV_LOW_PAINT | LIV_UP_PAINT;

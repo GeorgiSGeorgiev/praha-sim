@@ -1,11 +1,12 @@
 // Ramps down into underground car parks (user 2026-12-22, by the Palladium: "vehicles spawn there out of
 // nowhere"): data/garages.json (pipeline pack/garages.py) gives each ramp as a straight sunken lane. The
-// ground and the road surface are cut open over the nearest ones (GARAGE_DISCARD), and one mesh draws all
+// ground and the road surface are cut open over the nearest ones (open-cuts.ts), and one mesh draws all
 // of them: the sloping floor, the walls with a parapet, the mouth with a height bar and a plain blue P
 // sign, and the dark way on under the street. The cars follow the same numbers (network.bin heights).
 // Generic: no operator's name or logo; depth, slope and width are estimates.
 import * as THREE from 'three';
 import { box, merged, paint } from '../fx/works-shapes';
+import { setCuts } from './open-cuts';
 
 export interface GarageRamp {
   /** The top of the ramp, and the unit direction down. */
@@ -22,8 +23,7 @@ export interface GarageRamp {
   beside: [number, number, number, number];
 }
 
-/** Ramps cut open at once (the nearest to the camera), within this distance (m), fading in at its edge. */
-const OPEN_N = 4;
+/** The ground is cut open over a ramp within this distance of the camera (m), fading in at its edge. */
 const FAR_M = 420;
 const EDGE_M = 60;
 /** The covered way behind the mouth (garages.py COVER_M). */
@@ -31,51 +31,12 @@ const COVER_M = 7;
 const PARAPET_M = 0.95;
 const CLEAR_M = 2.15;
 
-const A = { value: Array.from({ length: OPEN_N }, () => new THREE.Vector4(0, 0, 1, 0)) };
-/** Length, half width, street height, share cut open (0: unused). */
-const B = { value: Array.from({ length: OPEN_N }, () => new THREE.Vector4(0, 0, 0, 0)) };
-
-export const GARAGE_UNIFORMS = { uGarA: A, uGarB: B };
-export const GARAGE_DECL = /* glsl */ `
-uniform vec4 uGarA[${OPEN_N}];
-uniform vec4 uGarB[${OPEN_N}];
-`;
-/** The surface at world position `wp` (a vec3) is gone over an open ramp. */
-export const garageDiscard = (wp: string): string => /* glsl */ `
-for (int i = 0; i < ${OPEN_N}; i++) {
-  vec4 ga = uGarA[i];
-  vec4 gb = uGarB[i];
-  if (gb.w <= 0.0) break;
-  vec2 gr = ${wp}.xz - ga.xy;
-  float gAlong = dot(gr, ga.zw);
-  float gSide = abs(gr.y * ga.z - gr.x * ga.w);
-  if (gAlong > 0.0 && gAlong < gb.x && gSide < gb.y && abs(${wp}.y - gb.z) < 4.0
-    && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < gb.w) discard;
-}
-`;
-
-/** Every ramp: x, z, dx, dz, length, half width (for the agent layer). */
-const ALL = { n: 0, a: new Float32Array(0) };
-
-/** Metres down the ramp or the covered way behind it that (x, z) lies on; NaN on none. */
-export function onRamp(x: number, z: number): number {
-  const a = ALL.a;
-  for (let o = 0; o < ALL.n * 6; o += 6) {
-    const rx = x - a[o]!;
-    const rz = z - a[o + 1]!;
-    const u = rx * a[o + 2]! + rz * a[o + 3]!;
-    if (u < 0 || u > a[o + 4]! + COVER_M) continue;
-    if (Math.abs(rz * a[o + 2]! - rx * a[o + 3]!) < a[o + 5]! + 0.5) return u;
-  }
-  return NaN;
-}
-
 const CONCRETE = 0x8d8b86;
 const FLOOR = 0x4a4b4e;
 const DARK = 0x0c0d0f;
 
 /** A quad through four corners (in order), one colour, normals by its winding. */
-function quad(c: number[][], hex: number): THREE.BufferGeometry {
+export function quad(c: number[][], hex: number): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(c.flat()), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(8), 2));
@@ -156,12 +117,23 @@ function sign(x: number, y: number, z: number): THREE.BufferGeometry[] {
 
 export class GarageRamps {
   readonly mesh: THREE.Mesh;
-  private readonly order: number[];
-  private readonly dist: Float64Array;
 
-  constructor(private readonly list: GarageRamp[]) {
-    ALL.n = list.length;
-    ALL.a = Float32Array.from(list.flatMap((r) => [r.x, r.z, r.dx, r.dz, r.len, r.half]));
+  constructor(list: GarageRamp[]) {
+    setCuts(
+      'garages',
+      list.map((r) => ({
+        x: r.x,
+        z: r.z,
+        dx: r.dx,
+        dz: r.dz,
+        len: r.len,
+        half: r.half,
+        cover: COVER_M,
+        y: (r.top + Math.max(...r.beside)) / 2,
+        far: FAR_M,
+        edge: EDGE_M,
+      })),
+    );
     const m = new THREE.Matrix4();
     const parts = list.map((r) => {
       const g = rampShape(r);
@@ -175,35 +147,12 @@ export class GarageRamps {
     this.mesh.name = 'garage-ramps';
     this.mesh.visible = parts.length > 0;
     this.mesh.receiveShadow = true;
-    this.order = list.map((_, i) => i);
-    this.dist = new Float64Array(list.length);
-  }
-
-  /** Cuts the ground open over the ramps nearest to the camera. */
-  update(camera: THREE.Vector3): void {
-    for (let i = 0; i < this.list.length; i++) {
-      const r = this.list[i]!;
-      this.dist[i] = Math.hypot(r.x - camera.x, r.top - camera.y, r.z - camera.z);
-    }
-    this.order.sort((a, b) => this.dist[a]! - this.dist[b]!);
-    for (let k = 0; k < OPEN_N; k++) {
-      const i = this.order[k];
-      const b = B.value[k]!;
-      const open = i === undefined ? 0 : Math.min(Math.max((FAR_M - this.dist[i]!) / EDGE_M, 0), 1);
-      if (open <= 0) {
-        b.w = 0;
-        continue;
-      }
-      const r = this.list[i!]!;
-      A.value[k]!.set(r.x, r.z, r.dx, r.dz);
-      b.set(r.len, r.half, (r.top + Math.max(...r.beside)) / 2, open);
-    }
   }
 
   dispose(): void {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
-    ALL.n = 0;
+    setCuts('garages', []);
   }
 }

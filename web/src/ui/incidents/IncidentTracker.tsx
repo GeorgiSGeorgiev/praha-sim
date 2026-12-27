@@ -105,6 +105,15 @@ function Card({
         <button type="button" aria-expanded={details} aria-controls={`${id}-d`} onClick={onDetails}>
           {t('incident.details')}
         </button>
+        {inc.e.kind === EVENT.film && inc.e.def && (
+          <button
+            type="button"
+            data-testid="film-open"
+            onClick={() => app.interaction.select({ id: -1, tx: 0, tz: 0, cast: `${inc.e.def}|film` })}
+          >
+            {t('film.panel')}
+          </button>
+        )}
         <button type="button" class="link" onClick={() => flyTo(app, v.x, v.z)}>
           {t('incident.show')}
         </button>

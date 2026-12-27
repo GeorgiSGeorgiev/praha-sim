@@ -62,8 +62,12 @@ class Ground:
         self.t_water = shapely.STRtree(water)
         self.t_green = shapely.STRtree(green)
         self.monuments = _monuments()
+        self.blocks = monument_blocks()
+        self.berths: list = []  # hulls of the moored boats (boats.berths), once they are known
         self.dem: Grid = dem
         self.names: list[str] = []
+        self.road_names: list[str] = [""] * len(roads)
+        self.deck: np.ndarray = np.empty(0, dtype=bool)  # of `named`: footbridges
         self.solids = np.empty((0, 7))  # walls and parapets (pack/solids.py)
         self.named: np.ndarray = np.empty(0, dtype=object)
         self.top: np.ndarray = np.full(len(houses), np.nan)  # the highest point of each house (m Bpv)
@@ -106,6 +110,9 @@ class Ground:
         return sample_dem(self.dem, np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
 
 
+SIDES = (("plan_w_m", "plinth_w_m"), ("plan_d_m", "plinth_d_m"))
+
+
 def _monuments() -> list[tuple[float, float]]:
     """Monuments that are no building (they stand on squares)."""
     out = []
@@ -115,6 +122,25 @@ def _monuments() -> list[tuple[float, float]]:
             if "lon" in loc and any(k in r["id"] for k in ("memorial", "statue", "column", "monument")):
                 x, z = wgs84_to_scene(loc["lon"], loc["lat"])
                 out.append((float(x), float(z)))
+    return out
+
+
+def monument_blocks() -> list:
+    """Ground plans of monuments as large as a building that the houses of the register do not have."""
+    out = []
+    for r in load_curated("landmark_models"):
+        if r.get("kind") != "monument":
+            continue
+        for p in r.get("parts") or []:
+            size = [(p.get(k) or p.get(q) or {}).get("value") for k, q in SIDES]
+            if None in size or "lon" not in p:
+                continue
+            w, d = (float(v) for v in size)
+            x, z = (float(v) for v in wgs84_to_scene(p["lon"], p["lat"]))
+            a = np.radians(float((p.get("azimuth_deg") or {}).get("value", 0)))
+            u, v = np.array([np.sin(a), -np.cos(a)]) * d / 2, np.array([np.cos(a), np.sin(a)]) * w / 2
+            o = np.array([x, z])
+            out.append(shapely.Polygon([o - u - v, o + u - v, o + u + v, o - u + v]))
     return out
 
 
@@ -407,8 +433,10 @@ def load(ctx, solid: bytes | None = None) -> Ground:
     )
     g.names = w["name"].fillna("").astype(str).tolist()
     g.named = ways
+    g.deck = w["bridge"].to_numpy(dtype=bool) & ~car
+    g.road_names = [n for n, c in zip(g.names, car, strict=True) if c]
     g.top = (b["base_elev"] + b["ridge_h"].fillna(b["eave_h"])).to_numpy(dtype=float)
-    packed = ctx.paths.build("14_pack") / "solids.json"
+    packed = ctx.paths.build("14_pack") / "out" / "solids.json"
     if solid is None and packed.exists():
         solid = packed.read_bytes()
     if solid:

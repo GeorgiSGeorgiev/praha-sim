@@ -1,0 +1,157 @@
+// Protests, marches, parades, gatherings and film sets (city_events.json version 3, laid out by the pipeline's
+// pack/gatherings.py and pack/film_sets.py), and how a column walks its way. Shared by the simulation, which shuts the
+// streets, by the drawing and by the panels; no three.js, no DOM.
+import type { FilmPath, Step } from './film-take';
+import type { Schedule } from './fairs';
+
+export type StreetKind = 'protest' | 'march' | 'parade' | 'gathering' | 'film' | 'chase';
+export type StreetTheme =
+  | 'space'
+  | 'pride'
+  | 'mikulas'
+  | 'kings'
+  | 'masks'
+  | 'witches'
+  | 'baroque'
+  | 'martin'
+  | 'lanterns'
+  | 'candles'
+  | 'couples'
+  | 'fog'
+  | 'gala'
+  | 'cold'
+  | 'stunt'
+  | 'duel'
+  | 'neon';
+
+interface Text {
+  cs: string;
+  en: string;
+}
+
+/** Someone of a film: what they play, or what they did (published credits). */
+export interface Credit {
+  name: string;
+  role?: string;
+  job?: Text;
+}
+
+/** What is played on a film set (pipeline pack/film_scripts.py), in scene metres. */
+export interface FilmScene {
+  key: string;
+  title?: Text;
+  /** What happens, step by step; what is known of the shoot. */
+  beats?: Text[];
+  facts?: Text[];
+  /** In reality this was shot inside the building. */
+  inside?: boolean;
+  /** The frame of the scene: x, z, the way its front looks. */
+  at?: [number, number, number];
+  /** Seconds from "action" to the end. */
+  len?: number;
+  acts?: FilmPath[];
+  /** Things that move: piece, colour, steps. */
+  movers?: { name: string; color: number; steps: Step[] }[];
+  /** seconds, what, x, z, height, how long; "window": which one, instead of x. */
+  cues?: [number, string, number, number, number, number][];
+  /** seconds, before, after, x, z, direction. */
+  swaps?: [number, string | null, string | null, number, number, number][];
+  director?: { at: [number, number]; to: [number, number]; act: number; card: number } | null;
+  camera?: [number, number, number];
+  /** Ways of those who carry things: x, z – x, z. */
+  walks?: [number, number, number, number][];
+}
+
+export interface StreetEventDef {
+  id: string;
+  kind: StreetKind;
+  /** Which button starts one of these at random. */
+  pool?: 'protest' | 'film' | 'chase';
+  theme?: StreetTheme;
+  name: Text;
+  note?: Text;
+  x: number;
+  z: number;
+  /** Shut streets (x, z pairs). */
+  lines: number[][];
+  /** How long it lasts (h of the clock); a march, a parade and the chase last until they are through. */
+  hours: number;
+  /** People there (an estimate of the real number); `walkers`: drawn in the column. */
+  people: number;
+  walkers?: number;
+  /** The speaker's place: x, z, the way the crowd looks, 1 a big stage. */
+  stage?: [number, number, number, number];
+  /** Where people stand (x, z), from the front to the back. */
+  stand?: number[];
+  police?: [number, number, number][];
+  vans?: [number, number, number][];
+  /** Rows of barriers across a shut street: x, z, direction, half width. */
+  gates?: [number, number, number, number][];
+  /** The way of a column: x, z, height or null, half width, every COURSE_STEP_M; its stretches of a level. */
+  course?: (number | null)[];
+  runs?: [number, number, number][];
+  when?: Schedule;
+  /** Markets that stand on its ground: it is not held while one of them is there. */
+  clash?: string[];
+  /** Only then. */
+  needs?: 'fog-night' | 'snow';
+  /** A film set: the place, what it stood for, who is there, the things and the barriers round it. */
+  place?: Text;
+  year?: number;
+  stands_for?: Text | null;
+  cards?: Credit[];
+  /** x, z, the way they look, their card (−1: one of the crew). */
+  folk?: [number, number, number, number][];
+  things?: [string, number, number, number][];
+  fence?: [number, number, number][];
+  ground?: number[];
+  /** Height of the bridge it stands on (m). */
+  y?: number;
+  scene?: FilmScene;
+  /** The chase: x, z, half width, every COURSE_STEP_M, round and back to the start. */
+  track?: number[];
+  /** ... or from one end to the other; `river`: how far beside it a boat goes (m, to its right). */
+  open?: 1;
+  river?: number;
+}
+
+export interface StreetEventsFile {
+  version: number;
+  events: (StreetEventDef | { kind: 'marathon'; id: string })[];
+}
+
+const OWN: ReadonlySet<string> = new Set(['protest', 'march', 'parade', 'gathering', 'film', 'chase']);
+
+export const streetEvents = (f: StreetEventsFile): StreetEventDef[] =>
+  f.version >= 3 ? f.events.filter((e): e is StreetEventDef => OWN.has(e.kind)) : [];
+
+/** Its name, for a film with the place. */
+export const titleOf = (d: StreetEventDef, l: 'cs' | 'en'): string =>
+  d.place ? `${d.name[l]} – ${d.place[l]}` : d.name[l];
+
+export const COURSE_STEP_M = 8;
+/** A column: people beside each other, from row to row (m), how fast (m/s). */
+export const ABREAST = 4;
+export const ROW_M = 1.8;
+export const MARCH_MPS = 1.3;
+/** They come and form up in the street this long (s), then it sets off from the front (s per row later). */
+export const FORM_S = 45;
+export const ROW_S = 0.35;
+/** The ends of the way are marked this far from its first and last point (m). */
+export const GATE_M = 4;
+
+export const rowsOf = (walkers: number): number => Math.ceil(walkers / ABREAST);
+export const columnLength = (walkers: number): number => rowsOf(walkers) * ROW_M;
+export const courseLength = (points: number): number => (points - 1) * COURSE_STEP_M;
+
+/** Metres along the way of row `r` (0 the front) after `t` seconds; past the end it has arrived. */
+export function rowAt(t: number, r: number, column: number): number {
+  const goes = t - FORM_S - r * ROW_S;
+  return GATE_M + column - r * ROW_M + (goes > 0 ? goes * MARCH_MPS : 0);
+}
+
+/** Seconds until the last row is through. */
+export function marchTime(walkers: number, length: number): number {
+  const rows = rowsOf(walkers);
+  return FORM_S + rows * ROW_S + Math.max(0, length - GATE_M) / MARCH_MPS;
+}

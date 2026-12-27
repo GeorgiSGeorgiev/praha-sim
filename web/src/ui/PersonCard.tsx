@@ -1,18 +1,19 @@
 // The card of a person clicked on the street (M8 part 8): who they are (invented, from census shares), where
 // they are going (the way the simulation has them walk, drawn on the map) and what bothers them.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { t, type I18nKey } from '../i18n';
+import { lang, t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import { ARCH } from '../sim/peds/archetypes';
 import type { Journey } from '../sim/peds/journey';
-import type { Person } from '../sim/mood/people';
+import type { Person, Visitor } from '../sim/mood/people';
 import { Estimate } from './Estimate';
 import { HomeMood, useSim, type AskSim } from './HomeMood';
 import { Icon } from './icons';
 import { fill } from './incidents/describe';
 import { usePlace } from './use-place';
 
-type Who = Journey & { who: Person | null };
+type Who = Journey & { who: Person | null; guest?: Visitor | null };
 
 /** A vehicle that made them step aside bothers them this long (s), and a wait at a crossing from here on. */
 const ASIDE_S = 120;
@@ -24,12 +25,15 @@ export function PersonCard({
   catalog,
   ask,
   onHome,
+  follow,
   onClose,
 }: {
   id: number;
   catalog: Catalog;
   ask: AskSim;
   onHome: (p: Person) => void;
+  /** The Follow button, for who has this name. */
+  follow: (name: string) => ComponentChildren;
   onClose: () => void;
 }) {
   const now = useSim<Who>(ask, `who:${id}`);
@@ -42,6 +46,8 @@ export function PersonCard({
   const goal = usePlace(catalog, j?.goal ?? null);
   const home = usePlace(catalog, j?.who ? { x: j.who.homeX, z: j.who.homeZ } : null);
   const p = j?.who ?? null;
+  const guest = j?.guest ?? null;
+  const known = p ?? guest;
   const kind = j
     ? t(`person.kind.${ARCH_NAMES.find(([, a]) => a === j.arch)?.[0] ?? 'office'}` as I18nKey)
     : '';
@@ -60,7 +66,7 @@ export function PersonCard({
     >
       <header>
         <h2 tabIndex={-1} ref={heading}>
-          {p ? `${p.name}, ${p.age}` : kind || t('person.title')}
+          {known ? `${known.name}, ${known.age}` : kind || t('person.title')}
         </h2>
         <button type="button" class="icon" aria-label={t('info.close')} onClick={onClose}>
           <Icon name="close" size={16} />
@@ -68,12 +74,21 @@ export function PersonCard({
       </header>
       {j && (
         <>
-          {p && <p class="label">{kind}</p>}
+          {known && <p class="label">{kind}</p>}
+          {guest && (
+            <p data-testid="person-from">
+              {guest.code === 'CZ'
+                ? t('person.fromHere')
+                : fill(t('person.from'), { country: guest.country[lang.value] })}{' '}
+              <Estimate why="person.guestWhy" />
+            </p>
+          )}
           <p data-testid="person-doing">
             {now
               ? t(j.role === 1 ? 'person.do.evacuee' : (`person.do.${j.doing}` as I18nKey))
               : t('person.gone')}
           </p>
+          {now && follow(known?.name ?? kind)}
           {now && j.goal && (
             <p data-testid="person-goal">
               {fill(t(`person.to.${j.goal.kind}` as I18nKey), { street: goal || '…' })}{' '}
@@ -110,7 +125,7 @@ export function PersonCard({
           ) : (
             !bothers.length && <p>{t('person.nothing')}</p>
           )}
-          <p class="small">{t(p ? 'person.note' : 'person.noProfile')}</p>
+          <p class="small">{t(p ? 'person.note' : guest ? 'person.guestNote' : 'person.noProfile')}</p>
         </>
       )}
     </aside>

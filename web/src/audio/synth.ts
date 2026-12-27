@@ -1,5 +1,5 @@
-// Every sound of the city is made here from sines and noise: no recordings, nothing to download, no licence to
-// keep. Loops end where they begin. Plain arrays at SR samples a second, so tests can listen too.
+// The sounds of the city, made from sines and noise: nothing to download, no licence to keep. A recording can take
+// the place of any of them (recordings.ts). Loops end where they begin. Plain arrays at SR samples a second, so tests can listen too.
 import { Rng } from '../core/rng';
 import { BIRD_CALLS } from './bird-calls';
 import { level, SR } from './samples';
@@ -220,6 +220,33 @@ const LOOPS = {
   train: (r) => mix([noise(r, 4, 30, 320), 1], [hum(4, [[60, 1], [120, 0.6], [241, 0.3]]), 0.35], [specks(r, 4, 6, [120, 220], 0.06), 0.4]), // prettier-ignore
   car: (r) => mix([noise(r, 3, 120, 1100), 1], [hum(3, [[55, 1], [110, 0.7], [165, 0.3]]), 0.22]), // prettier-ignore
   heavy,
+  // the round brushes of a sweeper: bristles rushing over stone, a swish at each turn (nine bunches: a flutter)
+  brush: (r) => {
+    const a = noise(r, 4, 900, 5200);
+    for (let i = 0; i < a.length; i++) {
+      const t = (i / a.length) * 4;
+      a[i]! *= 0.55 + 0.3 * (0.5 + 0.5 * Math.cos(TAU * 1.5 * t)) ** 2 + 0.15 * Math.cos(TAU * 13.5 * t);
+    }
+    return mix([a, 1], [noise(r, 4, 120, 500), 0.5], [specks(r, 4, 14, [1200, 3600], 0.006), 0.3]);
+  },
+  // wheels in a tight curve: a few high tones that come and go, over the flanges grinding
+  squeal: (r) => {
+    const a = secs(6);
+    for (const [hz, g, wave, ph] of [
+      [1420, 1, 3, 0],
+      [1433, 0.7, 2, 1.7],
+      [2290, 0.4, 5, 0.6],
+      [2840, 0.3, 4, 2.9],
+      [3710, 0.14, 7, 4],
+    ] as const)
+      // prettier-ignore
+      for (let i = 0; i < a.length; i++) {
+        const u = i / a.length;
+        const up = Math.max(0, 0.45 + 0.55 * Math.sin(TAU * wave * u + ph)) ** 2;
+        a[i]! += g * up * Math.sin(TAU * hz * 6 * u + 5 * Math.sin(TAU * 11 * u + ph));
+      }
+    return mix([a, 1], [noise(r, 6, 1300, 4200), 0.35], [noise(r, 6, 90, 420), 0.4]);
+  },
   siren: (r) => call(r, 4, (t) => 640 + 620 * arch((t * 2) % 1), () => 1, [1, 0.45, 0.3, 0.12], 0, true), // prettier-ignore
   // water that runs evenly: no swell, which made a sea of the river (user 2026-12-24)
   weir: (r) => mix([noise(r, 11, 350, 2600), 1], [noise(r, 11, 120, 420), 0.45], [gurgle(r, 11, 60, [300, 1100]), 0.5]), // prettier-ignore

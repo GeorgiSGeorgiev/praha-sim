@@ -1,0 +1,424 @@
+# Scenes of The Bourne Identity (2002) and xXx (2002) shot in Prague: what happens and what it looks like,
+# for small stylised film sets. Places without name/coordinates are ids from film_sets.F1.yaml.
+# `iconic`: rank of recognisability within the film, 1 = best known. `time`/`weather` without support are
+# named in the scene's `note`. All words are our own; "search summary" = read only as a search excerpt.
+
+- id: scenes-the-bourne-identity-2002
+  name: { cs: "Agent bez minulosti: scény natočené v Praze", en: "The Bourne Identity: scenes shot in Prague" }
+  film: film-the-bourne-identity-2002
+  scenes:
+    - place: senovazne-namesti-13
+      iconic: 1
+      title: { en: "Escape down the consulate wall", cs: "Útěk po zdi konzulátu" }
+      stands_for: { en: "the US consulate in Zurich", cs: "konzulát USA v Curychu" }
+      time: day
+      weather: snow
+      picture: "One man in an ochre-orange sweater clinging high on a pale, ornate 19th-century palace wall above a snowy passage, a red bag among his things, a Marine above on the snow-covered emergency platform."
+      beats:
+        - { en: "Guards try to hold Bourne inside the consulate; he overpowers them and goes up through the building.", cs: "Stráže se snaží Bournea na konzulátu zadržet; přemůže je a míří budovou vzhůru." }
+        - { en: "He steps out of an upper emergency exit onto a snow-covered fire escape and clears snow from it.", cs: "Nouzovým východem v patře vyleze na zasněžené požární schodiště a shrne z něj sníh." }
+        - { en: "He climbs down the outside wall, at one point hanging by one hand while the red bag drops.", cs: "Slézá po vnější zdi a v jednu chvíli visí za jednu ruku, když mu padá červená taška." }
+        - { en: "A Marine comes out onto the platform above and looks for him.", cs: "Na plošinu nad ním vyjde příslušník námořní pěchoty a hledá ho." }
+        - { en: "From a ledge he drops to the ground and walks away.", cs: "Z římsy seskočí na zem a odchází." }
+      look: "Long ornate palace front (now a hotel); gate and arched passage at the left side; opposite, a tram line and a large blue building. Bourne: ochre quarter-zip hand-knit sweater with moth holes in the back over a dark brown striped top, slate-grey canvas trousers, dark brown hiking boots, steel wristwatch; red bag. Added by production: an extra storey of fire escape or ledge on the wall, snow."
+      stunts: "A stunt performer drops from a ledge built onto the wall for the film; a one-handed hang with the falling bag."
+      crew_facts: "Building was then a bank; the climb was filmed on the side by the arched passage. A fan database says a floor missing on the real building was added for the shot."
+      easter_eggs: ["red bag on the snow below", "steel wristwatch", "a torn-off floor plan sheet", "a handheld radio", "footprints in the snow"]
+      sources:
+        - { url: "https://movie-locations.com/movies/b/Bourne-Identity.php", title: "movie-locations.com: The Bourne Identity", accessed: 2026-12-27 }
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague: Prague and The Bourne Identity", accessed: 2026-12-27 }
+        - { url: "https://shothere.net/film/bourne-identity/", title: "shothere: The Bourne Identity", accessed: 2026-12-27 }
+        - { url: "https://bamfstyle.com/2012/10/03/swiss-bourne/", title: "BAMF Style: Bourne in Zurich (costume)", accessed: 2026-12-27 }
+        - { url: "https://www.imdb.com/title/tt0258463/goofs/", title: "IMDb goofs: fire escape, red bag (search summary)", accessed: 2026-12-27 }
+        - { url: "https://www.filmovamista.cz/998-Agent-bez-minulosti", title: "Filmová místa: Agent bez minulosti (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+      note: "The radio and floor plan under easter_eggs are recollection, not sourced. Daytime is unsourced."
+    - place: kampa-park
+      iconic: 2
+      title: { en: "Night on the Zurich bench", cs: "Noc na curyšské lavičce" }
+      stands_for: { en: "a park in Zurich", cs: "park v Curychu" }
+      time: night
+      weather: snow
+      picture: "A man curled on a park bench in snow beside the river, two police officers on foot standing over him, one poking him with a nightstick; willows and lawn, the river behind."
+      beats:
+        - { en: "Bourne lies on a bench in the snowy park, trying to get through the night.", cs: "Bourne leží na lavičce v zasněženém parku a snaží se přečkat noc." }
+        - { en: "Two police officers on foot patrol wake him and ask for papers he does not have.", cs: "Vzbudí ho dva policisté na pochůzce a chtějí doklady, které nemá." }
+        - { en: "One prods him with his nightstick.", cs: "Jeden do něj šťouchne obuškem." }
+        - { en: "Bourne disarms and floors both within seconds and takes a pistol.", cs: "Bourne oba během pár vteřin odzbrojí, srazí k zemi a vezme pistoli." }
+        - { en: "Shocked at what he can do, he sheds his jacket and runs off across the park.", cs: "Zaskočen vlastními schopnostmi odhodí bundu a utíká parkem." }
+      look: "Bench, snowy lawns, willows along the water; across the river the Charles Bridge tower and, briefly at the right, the National Theatre and the Smetanovo nábřeží houses. Bourne: faded dark red down jacket borrowed from fishermen (some describe it as orange), ochre sweater under it, slate-grey trousers, brown boots. Two officers with nightsticks and pistols."
+      stunts: "Short close-quarters fight."
+      crew_facts: "Filmed in Kampa park by the Museum Kampa, on the river side."
+      easter_eggs: ["discarded red jacket on the snow", "two nightsticks on the ground", "a pistol in the snow"]
+      sources:
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+        - { url: "https://shothere.net/film/bourne-identity/", title: "shothere: The Bourne Identity", accessed: 2026-12-27 }
+        - { url: "https://bamfstyle.com/2012/10/03/swiss-bourne/", title: "BAMF Style: Bourne in Zurich", accessed: 2026-12-27 }
+        - { url: "https://bourne.fandom.com/wiki/Jason_Bourne", title: "Bourne wiki: park police (search summary)", accessed: 2026-12-27 }
+        - { url: "https://www.filmovamista.cz/998-Agent-bez-minulosti", title: "Filmová místa (search summary)", accessed: 2026-12-27 }
+      confidence: high
+      note: "Police uniform colours and caps are not described in any source read."
+    - place:
+        id: v-cipu
+        name: { cs: "Ulice V Cípu", en: "V Cípu street" }
+        lat: 50.08394
+        lon: 14.42706
+        osm: "way/24729990"
+        sources:
+          - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+          - { url: "https://www.filmovamista.cz/998-Agent-bez-minulosti", title: "Filmová místa: Mini parked in V Cípu (search summary)", accessed: 2026-12-27 }
+      iconic: 3
+      title: { en: "Marie and the little red car", cs: "Marie a červené autíčko" }
+      stands_for: { en: "a side street near the consulate in Zurich", cs: "boční ulice u konzulátu v Curychu" }
+      time: day
+      weather: snow
+      picture: "A battered little red Mini hatch in a narrow street, a young woman with reddish hair by it, and a man in an ochre sweater holding out money from a red bag."
+      beats:
+        - { en: "Bourne follows Marie, whom he saw arguing at the consulate, to her parked Mini.", cs: "Bourne jde za Marií, kterou viděl se hádat na konzulátu, k jejímu zaparkovanému Mini." }
+        - { en: "He offers her 20,000 dollars to drive him to Paris.", cs: "Nabídne jí 20 000 dolarů, když ho odveze do Paříže." }
+        - { en: "She hesitates, then takes him.", cs: "Zaváhá a pak ho vezme." }
+        - { en: "The red Mini drives off.", cs: "Červené Mini odjíždí." }
+      look: "Small red 1980s-type Mini (catalogued as a 1989 Mini Mayfair), worn, with Zurich plates and a sunroof. Marie: reddish hair, red accents in her clothes. Bourne: ochre sweater, red bag. Winter street behind an Art Nouveau hotel, about 50 m from the consulate door."
+      stunts: "None."
+      crew_facts: "The production used several copies of the car, matched down to the rust marks."
+      easter_eggs: ["red bag with banknote bundles", "Zurich-style number plate", "a road map on the seat", "Paris address on a passport"]
+      sources:
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+        - { url: "https://bamfstyle.com/2012/10/03/swiss-bourne/", title: "BAMF Style", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/The_Bourne_Identity_(2002_film)", title: "Wikipedia: plot", accessed: 2026-12-27 }
+        - { url: "https://www.imcdb.org/v000345.html", title: "IMCDb: the Mini (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Roof colour, stripes and Marie's coat are not sourced. Time of day unsourced."
+    - place: panska-7
+      iconic: 4
+      title: { en: "Through the consulate door", cs: "Vstup na konzulát" }
+      stands_for: { en: "the entrance of the US consulate in Zurich", cs: "vchod na konzulát USA v Curychu" }
+      time: day
+      weather: snow
+      picture: "Pale baroque-revival facade with carved pediments, an American flag over the door, guards, and Bourne holding up a passport while police are behind him."
+      beats:
+        - { en: "Bourne walks down Panská with police after him.", cs: "Bourne jde Panskou a policie je mu v patách." }
+        - { en: "He shows his American passport to the guard at the door.", cs: "U dveří ukáže strážnému americký pas." }
+        - { en: "He is let in; the police stay outside.", cs: "Pustí ho dovnitř, policisté zůstávají venku." }
+      look: "US flag, door guards, winter street with the Jindřišská corner; Bourne in the ochre sweater with the red bag."
+      stunts: "None."
+      crew_facts: "One guide's identification; the interior was built elsewhere."
+      easter_eggs: ["American flag", "American passport", "guard booth"]
+      sources:
+        - { url: "https://shothere.net/film/bourne-identity/", title: "shothere", accessed: 2026-12-27 }
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+      confidence: medium
+    - place: petschek-palace
+      iconic: 5
+      title: { en: "The Zurich bank", cs: "Curyšská banka" }
+      stands_for: { en: "a bank in Zurich", cs: "banka v Curychu" }
+      time: day
+      weather: snow
+      picture: "A grey stone neoclassical corner block with arched barred ground-floor windows and a green copper roof, a man in a sweater waiting in the snow, a blue tram passing."
+      beats:
+        - { en: "Bourne waits in the snow, without a jacket, for the bank to open.", cs: "Bourne bez bundy čeká ve sněhu, až banka otevře." }
+        - { en: "He crosses in front of a blue tram and goes in.", cs: "Přejde před modrou tramvají a vejde dovnitř." }
+        - { en: "In the vault he opens his box: money, passports, a pistol, a watch.", cs: "V trezoru otevře schránku: peníze, pasy, pistole, hodinky." }
+        - { en: "He leaves with a red bag.", cs: "Odchází s červenou taškou." }
+      look: "Four-storey stone building, a Prague T-series tram repainted blue as a Zurich tram, winter street; the State Opera closes the far end. A German-named pub sign at the Opletalova corner."
+      stunts: "None."
+      crew_facts: "The production took two Prague trams for the morning, repainted them in Zurich colours and closed the line. Snow was partly artificial."
+      easter_eggs: ["safe-deposit box with several passports", "red bag", "pub sign 'Die zwei Hunde'", "blue tram"]
+      sources:
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+        - { url: "https://shothere.net/film/bourne-identity/", title: "shothere", accessed: 2026-12-27 }
+        - { url: "http://www.cinemareview.com/production.asp?prodid=1740", title: "CinemaReview production notes (search summary)", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/The_Bourne_Identity_(2002_film)", title: "Wikipedia: plot", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Whether the vault interior is in this building is not confirmed."
+    - place: 17-listopadu
+      iconic: 5
+      title: { en: "Arrival in the snow", cs: "Příchod sněhem" }
+      stands_for: { en: "a street in Zurich", cs: "ulice v Curychu" }
+      time: night
+      weather: snow
+      picture: "A lone man in a red jacket in the middle of a snowy street with tram rails, a cemetery wall on one side and an ornate museum front on the other."
+      beats:
+        - { en: "Bourne walks alone along the snowy street.", cs: "Bourne jde sám zasněženou ulicí." }
+        - { en: "He keeps going past the wall toward the centre, looking for a place to rest.", cs: "Míjí zeď a pokračuje dál, hledá, kde by si odpočinul." }
+      look: "Tram rails, Old Jewish Cemetery wall, Museum of Decorative Arts facade, deep snow with footprints; dark red down jacket."
+      stunts: "None."
+      crew_facts: "Footprints visible in the shot suggest more than one take."
+      easter_eggs: ["footprints", "tram rails under snow"]
+      sources:
+        - { url: "https://shothere.net/film/bourne-identity/", title: "shothere", accessed: 2026-12-27 }
+        - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Night is unsourced."
+    - place:
+        id: pohorelec-24
+        name: { cs: "Pohořelec 24", en: "Pohořelec 24" }
+        lat: 50.08776
+        lon: 14.38946
+        osm: "node/296559635"
+        sources:
+          - { url: "https://www.filmovamista.cz/lokalita/zaber?id=5562-Pohorelec-24--Praha-Hradcany", title: "Filmová místa: departure from Zurich (search summary)", accessed: 2026-12-27 }
+      iconic: 5
+      title: { en: "Leaving Zurich", cs: "Odjezd z Curychu" }
+      stands_for: { en: "a street on the way out of Zurich", cs: "ulice na výjezdu z Curychu" }
+      time: day
+      weather: snow
+      picture: "The red Mini coming down an old cobbled square in Hradčany."
+      beats:
+        - { en: "Marie's Mini arrives from the Dlabačov side with Bourne aboard.", cs: "Mariino Mini přijíždí od Dlabačova s Bournem na sedadle." }
+        - { en: "It leaves the city toward Paris.", cs: "Vyjíždí z města směrem na Paříž." }
+      look: "Red Mini among old burgher houses."
+      stunts: "None."
+      crew_facts: "Identified only by a community database."
+      easter_eggs: ["red Mini"]
+      sources:
+        - { url: "https://www.filmovamista.cz/lokalita/zaber?id=5562-Pohorelec-24--Praha-Hradcany", title: "Filmová místa (search summary)", accessed: 2026-12-27 }
+      confidence: low
+  people_here:
+    - { name: "Martin Hub", job: { en: "stunt coordinator, Prague", cs: "koordinátor kaskadérů pro Prahu" }, source: "https://www.fightdirector.com/single-post/fights-the-bourne-identity-matt-damon-2002" }
+    - { name: "Viktor Červenka", job: { en: "stunts, Prague", cs: "kaskadér (Praha)" }, source: "https://www.fightdirector.com/single-post/fights-the-bourne-identity-matt-damon-2002" }
+    - { name: "Luboš Kadaně", job: { en: "second unit assistant director, Prague", cs: "asistent režie druhého štábu (Praha)" }, source: "https://www.imdb.com/title/tt0258463/fullcredits/" }
+    - { name: "Oldřich Mach", job: { en: "second unit assistant director, Prague", cs: "asistent režie druhého štábu (Praha)" }, source: "https://www.imdb.com/title/tt0258463/fullcredits/" }
+  not_confirmed:
+    - { item: "Car chase in Prague", note: "None: the film's car chase was shot in Paris by the second unit under Alexander Witt. Do not build one here." }
+    - { item: "Consulate interior fights (lobby, corridor, stairwell)", note: "Production notes (search excerpt) say a former HypoBank branch was converted into the consulate set; its address was not found." }
+    - { item: "Evacuation map and radio in the escape; choreography of each fight", note: "No readable source; the shooting script PDF could not be read." }
+    - { item: "Police officers' uniforms, Marie's coat, Mini roof colour", note: "Not described in sources read; stills were not viewable." }
+    - { item: "Zurich tram shot in Chotkova and railway station", note: "Chotkova from a community database only; the station is unconfirmed. Left out." }
+    - { item: "Who performed the wall climb; an alley meeting", note: "No source. Living Prague places the Mini meeting in V Cípu." }
+  sources:
+    - { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague: Prague and The Bourne Identity", accessed: 2026-12-27 }
+    - { url: "https://shothere.net/film/bourne-identity/", title: "shothere: The Bourne Identity", accessed: 2026-12-27 }
+    - { url: "https://movie-locations.com/movies/b/Bourne-Identity.php", title: "movie-locations.com", accessed: 2026-12-27 }
+    - { url: "https://en.wikipedia.org/wiki/The_Bourne_Identity_(2002_film)", title: "Wikipedia: The Bourne Identity", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+
+- id: scenes-xxx-2002
+  name: { cs: "xXx: scény natočené v Praze", en: "xXx: scenes shot in Prague" }
+  film: film-xxx-2002
+  scenes:
+    - place:
+        id: vyton-naplavka
+        name: { cs: "Náplavka na Výtoni", en: "Výtoň river quay" }
+        lat: 50.06835
+        lon: 14.41503
+        osm: "node/296674771"
+        sources:
+          - { url: "https://filmovamista.cz/821-XXX", title: "Filmová místa: xXx, car drives onto the quay near the railway bridge (search summary)", accessed: 2026-12-27 }
+      iconic: 1
+      title: { en: "Racing the Ahab down the river", cs: "Závod s Ahabem po Vltavě" }
+      stands_for: null
+      time: day
+      weather: clear
+      picture: "A purple 1967 muscle coupe with its roof blown off tearing along the stone river quay level with a fast unmanned boat, a parachute in US flag colours rising from the car with a man under it."
+      beats:
+        - { en: "Yorgi's unmanned boat Ahab, carrying nerve gas, speeds down the Vltava toward the city.", cs: "Yorgiho bezpilotní loď Ahab s nervovým plynem uhání po Vltavě k městu." }
+        - { en: "Xander's GTO, with Yelena driving, runs along the river beside it.", cs: "Xanderovo GTO s Yelenou za volantem jede po břehu souběžně s lodí." }
+        - { en: "Xander fires a steel cable from the car onto the boat; the roof comes off.", cs: "Xander vystřelí z auta ocelové lano na loď; střecha odlétá." }
+        - { en: "A parachute lifts him out of the car and he follows the cable onto Ahab.", cs: "Padák ho vynese z auta a po laně se dostane na Ahaba." }
+        - { en: "He turns a missile nose down so the boat dives and blows up under water, then swims to the bank; jets are called in overhead.", cs: "Otočí raketu hlavicí dolů, loď se potopí a vybuchne pod vodou; Xander doplave ke břehu, nad městem jsou stíhačky." }
+      look: "Car: 1967 Pontiac GTO two-door hardtop, purple (colour shifts with the light; one surviving copy is midnight blue), black interior, side exhaust pipes, film 'X' branding, hood scoop that throws flame, upper headlights that fire rockets, many gauges and screens, flip-up rear bench full of weapons, parachute in the seat (described as American-flag design). Boat: a hydrofoil-like drone craft with missiles. Sky: Czech Su-22 jets. Xander's outfit here is not confirmed (his film coat is brown knee-length fur and leather with four front pockets)."
+      stunts: "Parasail stunt towed on the river, staged at Palacký Bridge; car speed runs along the bank."
+      crew_facts: "Effects on the car were practical. Shot with Czech Su-22s shortly before their retirement. A community database places a car driving onto the quay near the railway bridge; it does not name the model."
+      easter_eggs: ["launch tube in a headlight", "rear bench weapon tray", "car manual with the hidden tricks", "flag parachute pack", "discarded hardtop roof on the cobbles", "a mooring ring with a harpoon-like cable reel"]
+      sources:
+        - { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: XXX (2002 film)", accessed: 2026-12-27 }
+        - { url: "https://www.rogerebert.com/reviews/xxx-2002", title: "Roger Ebert review: Yelena drives, cable and parasail (search summary)", accessed: 2026-12-27 }
+        - { url: "https://starcarcentral.wordpress.com/2017/05/27/the-return-of-xander-cages-xxx-gto-flame-car/", title: "Star Car Central: the GTO", accessed: 2026-12-27 }
+        - { url: "https://cars.bonhams.com/auction/13278/lot/852/1967-pontiac-gto-xxx-columbia-2002/", title: "Bonhams: GTO lot", accessed: 2026-12-27 }
+        - { url: "https://www.hagerty.com/media/car-profiles/leno-drives-a-rocket-launching-gto/", title: "Hagerty: the rocket-launching GTO (search summary)", accessed: 2026-12-27 }
+        - { url: "https://filmovamista.cz/821-XXX", title: "Filmová místa: xXx (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Daylight and clear sky are unsourced. The quay position rests on one community entry; no source ties the whole GTO run to a named embankment. For a set, the stretch from about 50.0682,14.4142 (railway bridge) to 50.0722,14.4138 (Palacký Bridge) is a game estimate, not a documented location."
+    - place: radnicke-schody
+      iconic: 2
+      title: { en: "Down the rail on a tray", cs: "Po zábradlí na tácu" }
+      stands_for: null
+      time: day
+      weather: clear
+      picture: "A man surfing a silver waiter's tray down a handrail beside a long flight of old stone steps under Prague Castle."
+      beats:
+        - { en: "Xander runs from the restaurant with a silver serving tray.", cs: "Xander vybíhá z restaurace se stříbrným tácem." }
+        - { en: "At the top of the steps he jumps onto the handrail, standing on the tray like a skateboard.", cs: "Nahoře na schodech naskočí na zábradlí a stojí na tácu jako na skateboardu." }
+        - { en: "He grinds down to Ke Hradu and runs on.", cs: "Sjede dolů k ulici Ke Hradu a běží dál." }
+      look: "Stone steps from Hradčanské náměstí to Ke Hradu, walls and old houses, silver tray; the rail used in the film is not there in reality, so it was added by the production."
+      stunts: "Handrail slide on a tray."
+      crew_facts: "In the story the steps follow the Municipal House restaurant, which in reality is across the river."
+      easter_eggs: ["dented silver tray at the bottom", "temporary steel rail on wooden braces"]
+      sources:
+        - { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader: xXx locations", accessed: 2026-12-27 }
+        - { url: "http://www.allpraha.com/XXX_(2002)", title: "AllPraha: xXx, the rail is not there (search summary)", accessed: 2026-12-27 }
+        - { url: "https://filmovamista.cz/821-XXX", title: "Filmová místa (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Time and weather unsourced."
+    - place: charles-bridge
+      iconic: 3
+      title: { en: "Watching from the bridge", cs: "Vyčkávání na mostě" }
+      stands_for: null
+      time: day
+      weather: clear
+      picture: "Samuel L. Jackson's agent standing among the stone statues of Charles Bridge, looking down the river as the boat is stopped."
+      beats:
+        - { en: "Gibbons stands on the bridge watching the river.", cs: "Gibbons stojí na mostě a sleduje řeku." }
+        - { en: "Xander disarms the weapon as the boat nears.", cs: "Xander zneškodní zbraň, když se loď blíží." }
+        - { en: "The threat ends before the gas reaches the city.", cs: "Hrozba skončí dřív, než se plyn dostane do města." }
+      look: "Statues and parapet of the bridge, the river below; one statue seen in the shot is actually on Vítkov Hill according to a fan visitor."
+      stunts: "None documented here."
+      crew_facts: "Part of the finale; one car writer also sets the car ending on this bridge, which other sources do not support."
+      easter_eggs: ["a freestanding statue that does not belong to the bridge", "binoculars on the parapet"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com: XXX", accessed: 2026-12-27 }
+        - { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Jackson's clothes on the bridge are not described. Time and weather unsourced."
+    - place: municipal-house
+      iconic: 4
+      title: { en: "Lunch under a sniper", cs: "Oběd pod dohledem odstřelovače" }
+      stands_for: { en: "a Prague restaurant", cs: "pražská restaurace" }
+      time: day
+      weather: clear
+      picture: "An Art Nouveau dining room seen through a large window: a man and a woman at a table, he angles a silver tray to flash light into a rooftop rifle scope."
+      beats:
+        - { en: "Xander sits with Yelena and tells her he is an agent.", cs: "Xander sedí s Yelenou a přizná se, že je agent." }
+        - { en: "A sniper takes aim from a roof across the street.", cs: "Odstřelovač na protější střeše zamíří." }
+        - { en: "Xander flashes the tray into the scope; the shot goes astray.", cs: "Xander odrazí tácem světlo do puškohledu a rána jde vedle." }
+        - { en: "He dashes out and round the corner with the tray.", cs: "S tácem vyběhne ven a za roh." }
+      look: "French restaurant of the Municipal House, large windows, silver tray; clothes of the two are not documented."
+      stunts: "Run out of the building."
+      crew_facts: "A film-crew member can be seen reflected in the window in one exterior shot."
+      easter_eggs: ["silver tray", "rifle glint on the roof opposite", "crew reflection in the window"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com", accessed: 2026-12-27 }
+        - { url: "https://www.moviemistakes.com/film2582/corrections", title: "moviemistakes: tray and window (search summary)", accessed: 2026-12-27 }
+        - { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader", accessed: 2026-12-27 }
+      confidence: medium
+    - place: old-town-square
+      iconic: 5
+      title: { en: "Prologue: the man in the tuxedo", cs: "Prolog: muž ve smokingu" }
+      stands_for: null
+      time: night
+      weather: clear
+      picture: "A secret agent in a black dinner suit hurrying over the night-lit square toward a heavy-metal club."
+      beats:
+        - { en: "Agent McGrath, in a tuxedo, crosses the square on the track of the stolen weapon.", cs: "Agent McGrath ve smokingu přechází náměstí po stopě ukradené zbraně." }
+        - { en: "He heads through Týnská to an underground club.", cs: "Týnskou míří do podzemního klubu." }
+        - { en: "At the concert he stands out among the fans and is killed.", cs: "Na koncertě mezi fanoušky bije do očí a je zabit." }
+      look: "Black tuxedo against a crowd in dark club clothes; Old Town facades at night."
+      stunts: "Foot pursuit."
+      crew_facts: "The concert interior with Rammstein was shot in a former church in Celná, outside Prague."
+      easter_eggs: ["red rose or cufflink of the tuxedo", "concert flame columns by the club door", "small data carrier"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: XXX", accessed: 2026-12-27 }
+      confidence: medium
+    - place:
+        id: tynska
+        name: { cs: "Týnská ulice", en: "Týnská street" }
+        lat: 50.08777
+        lon: 14.42214
+        osm: "way/4643627"
+        sources:
+          - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com: club exterior", accessed: 2026-12-27 }
+      iconic: 5
+      title: { en: "Club entrance", cs: "Vchod do klubu" }
+      stands_for: { en: "the outside of an underground club", cs: "vchod do undergroundového klubu" }
+      time: night
+      weather: clear
+      picture: "A narrow old lane with a club doorway and a tuxedo among black-clad concert-goers."
+      beats:
+        - { en: "McGrath comes along the lane from the square.", cs: "McGrath přichází uličkou od náměstí." }
+        - { en: "He enters the club.", cs: "Vejde do klubu." }
+      look: "Narrow Old Town lane, door, night light; crowd in black."
+      stunts: "None."
+      crew_facts: "Exterior only; the interior is in Celná."
+      easter_eggs: ["band-night poster without names", "bouncer with an earpiece"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com", accessed: 2026-12-27 }
+        - { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader", accessed: 2026-12-27 }
+      confidence: medium
+    - place: schwarzenberg-palace
+      iconic: 5
+      title: { en: "Police headquarters", cs: "Policejní ředitelství" }
+      stands_for: { en: "police headquarters", cs: "policejní ředitelství" }
+      time: day
+      weather: clear
+      picture: "The black-and-white sgraffito palace with its patterned stone-block illusion and tall gables on Hradčany Square."
+      beats:
+        - { en: "Xander is brought to the headquarters.", cs: "Xandera přivezou na ředitelství." }
+        - { en: "Inside, in vaulted cellars, Shavers hands him his gadgets.", cs: "Uvnitř ve sklepních klenbách mu Shavers předá vybavení." }
+      look: "Renaissance facade with black-and-white sgraffito. Interior (a disused brewery cellar, not this building): revolver with special rounds, see-through binoculars, explosives disguised as bandages."
+      stunts: "None."
+      crew_facts: "Only the exterior is the palace; the vaulted interior was filmed in an abandoned brewery."
+      easter_eggs: ["gadget table with binoculars and bandage roll", "police flag without emblem"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: gadgets", accessed: 2026-12-27 }
+        - { url: "https://www.ngprague.cz/en/about/buildings/schwarzenberg-palace", title: "National Gallery Prague: Schwarzenberg Palace (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+      note: "What happens at the door and whether police cars stood there is not sourced."
+    - place: palackeho-most
+      iconic: 1
+      title: { en: "Under the bridge on the parachute", cs: "Padákem pod mostem" }
+      stands_for: null
+      time: day
+      weather: clear
+      picture: "A parasail skimming low over the river toward the stone piers of a multi-arched bridge."
+      beats:
+        - { en: "Xander hangs under the parachute behind the speeding craft.", cs: "Xander visí na padáku za rychlým plavidlem." }
+        - { en: "He sails toward the arch of the bridge and passes it.", cs: "Letí k oblouku mostu a proletí jím." }
+      look: "Arched stone bridge, river, parachute; part of the same finale as the quay chase."
+      stunts: "Low parasail pass at the bridge."
+      crew_facts: "The finale was staged at this bridge; the take used in the film is the first one."
+      easter_eggs: ["flag-coloured canopy", "tow cable"]
+      sources:
+        - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: XXX", accessed: 2026-12-27 }
+      confidence: medium
+      note: "Same finale as vyton-naplavka; build as one set if space is short."
+    - place:
+        id: liliova
+        name: { cs: "Liliová ulice", en: "Liliova street" }
+        lat: 50.08480
+        lon: 14.41654
+        osm: "way/4641178"
+        sources:
+          - { url: "http://www.cinemareview.com/production.asp?prodid=1824", title: "CinemaReview production notes: xXx (search summary)", accessed: 2026-12-27 }
+      iconic: 5
+      title: { en: "Xander's shabby flat", cs: "Xanderův zanedbaný byt" }
+      stands_for: { en: "Xander's lodging in Prague", cs: "Xanderovo bydlení v Praze" }
+      time: day
+      weather: clear
+      picture: "A grimy ground-floor room in an old lane."
+      beats:
+        - { en: "Xander settles into the run-down flat.", cs: "Xander se zabydluje v sešlém bytě." }
+        - { en: "He tries to nap while the Ivans stand guard (longer in the DVD extended version).", cs: "Snaží se zdřímnout, zatímco ho hlídají muži zvaní Ivani (delší v rozšířené verzi na DVD)." }
+      look: "Filthy ground-floor apartment in the Old Town."
+      stunts: "None."
+      crew_facts: "Production notes say shooting of the film started in this flat."
+      easter_eggs: ["duffel bag", "skateboard by the door"]
+      sources:
+        - { url: "http://www.cinemareview.com/production.asp?prodid=1824", title: "CinemaReview production notes (search summary)", accessed: 2026-12-27 }
+        - { url: "https://www.imdb.com/title/tt0295701/alternateversions/", title: "IMDb: alternate versions (search summary)", accessed: 2026-12-27 }
+      confidence: low
+      note: "Other sources place the arrival at Nerudova 40 or Zlatá street; the nap scene is not tied to this address by a source."
+  people_here:
+    - { name: "Pavel Cajzl", job: { en: "stunt coordinator", cs: "koordinátor kaskadérů" }, source: "https://tcm.com/tcmdb/title/434431/xxx" }
+    - { name: "Lance Gilbert", job: { en: "stunt coordinator", cs: "koordinátor kaskadérů" }, source: "https://variety.com/2002/film/reviews/xxx-1200546971/" }
+    - { name: "M. James Arnett", job: { en: "second unit director, stunt coordinator", cs: "režie druhého štábu, koordinátor kaskadérů" }, source: "https://www.imdb.com/title/tt0295701/fullcredits" }
+    - { name: "Alexander Witt", job: { en: "second unit director", cs: "režie druhého štábu" }, source: "https://tcm.com/tcmdb/title/434431/xxx" }
+    - { name: "Jan Menšík", job: { en: "first assistant director, Czech Republic", cs: "první asistent režie (ČR)" }, source: "https://www.imdb.com/title/tt0295701/fullcredits" }
+    - { name: "Jakub Dvořák", job: { en: "third assistant director, Czech Republic", cs: "třetí asistent režie (ČR)" }, source: "https://www.imdb.com/title/tt0295701/fullcredits" }
+    - { name: "Harry O'Connor", job: { en: "stunt double for Vin Diesel", cs: "kaskadérský dvojník Vina Diesela" }, source: "https://en.wikipedia.org/wiki/XXX_(2002_film)" }
+  not_confirmed:
+    - { item: "Which embankment the GTO chase used, with both ends", note: "No source ties it to a named stretch. Only one community entry puts a car driving onto the quay near the Výtoň railway bridge; the stretch in the note of that scene is a game estimate." }
+    - { item: "Clothes of Xander, Yelena and Gibbons per Prague scene", note: "Only the brown fur-and-leather coat is documented (worn through much of the film), not tied to one scene." }
+    - { item: "Boat Ahab's colour and shape; quay crowds, police vehicles, extras numbers", note: "Not found." }
+    - { item: "Car ending on Charles Bridge", note: "Claimed by car writers, not by location sources." }
+    - { item: "Which crew members of the second unit worked in Prague itself", note: "Arnett, Witt and Gilbert are film credits; no source read ties them to a Prague day." }
+  sources:
+    - { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: XXX (2002 film)", accessed: 2026-12-27 }
+    - { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com: XXX", accessed: 2026-12-27 }
+    - { url: "https://filmcommission.gov.cz/en/film/xxx/", title: "Czech Film Commission: xXx", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium

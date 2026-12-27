@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Emitters, MAX_VOICES, type Ear, type SoundWorld } from '../../src/audio/emitters';
+import { Emitters, MAX_VOICES, squeal, type Ear, type SoundWorld } from '../../src/audio/emitters';
 import { oneOf, VARIANTS } from '../../src/audio/bird-calls';
 import { make, SR } from '../../src/audio/synth';
 import { ringsBetween, RINGERS, type Ring } from '../../src/core/bells';
@@ -43,6 +43,28 @@ describe('no sound without its source', () => {
   });
   it('traffic lights and dark heads make no sound', () => {
     expect(hear(world([[KIND.sigCarRed, 5, 0], [KIND.sigPedGreen, 5, 3], [KIND.sigLeftRed, 4, 0]]), 0)).toHaveLength(0); // prettier-ignore
+  });
+  it('wheels squeal in a tight curve only, less in the rain', () => {
+    expect(squeal(1 / 200, 6, 0)).toBe(0);
+    expect(squeal(1 / 20, 6, 0)).toBeGreaterThan(0.9);
+    expect(squeal(1 / 20, 0, 0)).toBe(0);
+    expect(squeal(1 / 20, 6, 2)).toBeLessThan(0.3);
+    const round = (r: number): string[] => {
+      const w = world([[KIND.tramHead, 20, 0]]);
+      const E = new Emitters();
+      for (let t = 0; t < 30; t++) {
+        const a = (0.6 * t) / r;
+        w.agents.pos.set([20 + r * Math.sin(a), 0, r * (1 - Math.cos(a)), a]);
+        E.look(w, ear, 0.1);
+      }
+      return E.out.map((e) => e.sound);
+    };
+    expect(round(20)).toContain('squeal');
+    expect(round(300)).not.toContain('squeal');
+  });
+  it('the brushes of a sweeper sound while it sweeps', () => {
+    expect(hear(world([[KIND.sweeper, 10, 0]]), 3).map((e) => e.sound)).toContain('brush');
+    expect(hear(world([[KIND.sweeper, 10, 0]]), 0).map((e) => e.sound)).not.toContain('brush');
   });
   it('the horn of a fire engine sounds on the way, not at the scene', () => {
     expect(hear(world([[KIND.fireEngine, 20, 0]])).map((e) => e.sound)).toContain('siren');

@@ -1,6 +1,7 @@
 // The Web Audio side: loops that follow their emitters, and single sounds at a place. Starts only after the
 // user has clicked or pressed a key (browsers insist, and nobody wants a page that makes noise by itself).
 import type { Emitter } from './emitters';
+import { fetchRecording, RECORDINGS } from './recordings';
 import { SR } from './synth';
 
 const FADE_S = 0.35;
@@ -67,9 +68,17 @@ export class Player {
     if (b && b !== 'asked') return b;
     if (!b && this.worker) {
       this.buffers.set(name, 'asked');
-      this.worker.postMessage({ name, hz });
+      if (hz === undefined && name in RECORDINGS) void this.recorded(name);
+      else this.worker.postMessage({ name, hz });
     }
     return null;
+  }
+
+  /** The recording of this sound, else the computer-made one. */
+  private async recorded(name: string): Promise<void> {
+    const b = await fetchRecording(this.ctx!, name);
+    if (b) this.buffers.set(name, b);
+    else this.worker?.postMessage({ name });
   }
 
   listen(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {

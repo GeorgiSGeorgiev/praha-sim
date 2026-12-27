@@ -9,6 +9,11 @@ import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './tiles/tree-look';
+import { Follow } from './follow/follow';
+import { RoofField } from './follow/roof-field';
+import { Wild } from './follow/wild';
+import { Flyover } from './follow/flyover';
+import { Veil } from './follow/veil';
 import { CALM, factorsOf } from '../sim/weather-effects';
 import { WeatherView } from './weather-view';
 import type { Tier } from '../core/tier';
@@ -16,8 +21,9 @@ import { writeCam, type UrlState } from '../core/url-state';
 import { CameraRig } from './camera';
 import { standHeight } from './stand';
 import { Agents } from './agents';
+import { roofOpen } from './agents/soft-top';
 import type { AppHandle } from './app-handle';
-import { flightWatch } from './flight-watch';
+import { flightWatch, landAt } from './flight-watch';
 import { FireLayer } from './fx/fire-layer';
 import { ScaffoldLayer } from './fx/scaffold-layer';
 import { LadderLayer } from './fx/ladder-layer';
@@ -42,6 +48,7 @@ import { CityFlows } from './city-flows';
 import { FieldLens } from './field-lens';
 import { FairsLayer } from './fairs/layer';
 import { CrowdLayer } from './fx/crowd-layer';
+import { StreetLayer } from './street/layer';
 import { WorksLayer } from './fx/works-layer';
 import { Harvest } from './fairs/harvest';
 import { Greens } from './props/greens';
@@ -53,6 +60,8 @@ import { createInteraction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
 import { LandmarkLayer } from './landmarks/landmark-layer';
+import { Stops, type StopsFile } from './props/stops';
+import { updateCuts } from './tiles/open-cuts';
 import { StreetProps, type EntrancesFile, type GatesFile } from './props/street-props';
 import { GarageRamps, type GarageRamp } from './tiles/garage-ramps';
 import { PortalMask, type PortalRec } from './tiles/portal-mask';
@@ -228,6 +237,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   });
   void edits.then((s) => s.onLines((lines) => agents.sim.post({ t: 'edits', lines })));
   const groundAt = (x: number, z: number) => tiles.heightAt(x, z);
+  const roofs = new RoofField(tiles);
   let sun = sunAt(clock.date);
   const weather = new WeatherView(scene, tier.name, env, url.weather, clock.time);
   for (const o of weather.objects()) void renderer.compileAsync(o, rig.camera, scene);
@@ -334,12 +344,16 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   void landmarkFile.then((f) => {
     if (!f || disposed || noLandmarks) return;
     landmarks = new LandmarkLayer(f);
+    roofs.landmarks = landmarks;
+    roofs.clear();
     for (const m of landmarks.meshes) scene.add(m);
     interaction.setLandmarks(landmarks);
   });
   // wall gates and doors (optional globals of 14_pack)
   let props: StreetProps | null = null;
-  const optional = <T>(name: 'wallGates' | 'entrances' | 'portals' | 'garages'): Promise<T | null> =>
+  const optional = <T>(
+    name: 'wallGates' | 'entrances' | 'portals' | 'garages' | 'stops',
+  ): Promise<T | null> =>
     index.globals[name] ? catalog.global<T>(name).catch(() => null) : Promise.resolve(null);
   let portalMask: PortalMask | null = null; // no grass inside the tunnel mouths (tiles/portal-mask.ts)
   void optional<{ portals: PortalRec[] }>('portals').then((f) => {
@@ -350,6 +364,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     if (!f || disposed) return;
     garages = new GarageRamps(f.ramps);
     scene.add(garages.mesh);
+  });
+  let stops: Stops | null = null; // posts, shelters, the stairs into the metro
+  void optional<StopsFile>('stops').then((f) => {
+    if (!f || disposed) return;
+    stops = new Stops(f);
+    scene.add(...stops.meshes);
   });
   void Promise.all([optional<GatesFile>('wallGates'), optional<EntrancesFile>('entrances')]).then(
     ([g, e]) => {
@@ -367,6 +387,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const puddleLayer = new PuddleLayer(scene, tiles);
   const worksLayer = new WorksLayer(scene, tiles);
   const crowdLayer = new CrowdLayer(scene, tiles, (id) => agents.sim.query(`course:${id}`));
+  const street = new StreetLayer(scene, tiles, dataUrl(g.cityEvents));
   const fairsLayer = new FairsLayer(scene, groundAt, () => env.invalidateShadows(), dataUrl(g.fairs));
   const people = new People();
   const birdsLayer = new BirdsLayer(scene, groundAt, (x, z) => fairsLayer.taken(x, z, 2.6), people);
@@ -386,6 +407,35 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     groundAt,
     dataUrl(g.railSignals),
   );
+  const wild = new Wild(animals, birdsLayer, () => agents.layer?.companions ?? null);
+  interaction.setAnimals(wild.pick);
+  interaction.setCast((ray) => street.pick(ray));
+  const follow = new Follow(
+    rig,
+    agents.sim,
+    roofs,
+    groundAt,
+    wild.at,
+    (x, z) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ,
+    canvas,
+  );
+  const flyover = new Flyover({
+    rig,
+    roofs,
+    ground: groundAt,
+    veil: new Veil(canvas),
+    time: () => clock.time,
+    weather: () => weather.choice,
+    setWeather: (c) => (weather.choice = c),
+    bare: (on) => {
+      for (const m of Object.values(markers)) m.mesh.visible = !on;
+      if (on) interaction.select(null);
+    },
+    soon: (p) => (tiles.soon = p),
+    land: landAt(rig, agents, groundAt),
+  });
+  /** What light, leaves and weather go by: the clock, or the moment a flyover shows. */
+  const lookTime = (): number => flyover.look ?? clock.time;
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const harvest = new Harvest(scene, groundAt, () => greens.vines);
@@ -395,6 +445,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);
   tiles.onTileAdded = (v) => {
     env.invalidateShadows();
+    roofs.clear();
     interaction.onTile(v);
     fireLayer.onTile(v);
     for (const cb of tileCbs) cb(v);
@@ -403,11 +454,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
 
   /** The sun and its light, every frame: a step every half second was visible at dusk. */
   function updateLight(now: number): void {
-    if (clock.time === litTime && !lightDirty) return;
-    litTime = clock.time;
+    const time = lookTime();
+    if (time === litTime && !lightDirty) return;
+    litTime = time;
     lightDirty = false;
-    sun = sunAt(clock.date);
-    env.setSun(sun, clock.time, now / 1000);
+    sun = sunAt(new Date(time));
+    env.setSun(sun, time, now / 1000);
     renderer.toneMappingExposure = env.exposure;
   }
   let litTime = NaN;
@@ -416,10 +468,11 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   /** The month and the light (every 30 game seconds, and at once on a change). */
   let month = 1;
   function updateSun(): void {
-    month = clock.date.getMonth() + 1;
+    const time = lookTime();
+    month = new Date(time).getMonth() + 1;
     lightDirty = true;
     updateLight(performance.now());
-    lastSunUpdate = clock.time;
+    lastSunUpdate = time;
   }
 
   const soundscape = new Soundscape();
@@ -434,13 +487,16 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     frameSmooth += (Math.min(now - last, 1000) - frameSmooth) * 0.1;
     last = now;
     clock.tick(dt * 1000);
-    if (clock.time - lastSunUpdate > 30_000 || clock.time < lastSunUpdate) updateSun();
+    flyover.update(dt);
+    const time = lookTime();
+    if (Math.abs(time - lastSunUpdate) > 30_000 || time < lastSunUpdate) updateSun();
     rig.update(dt);
-    if (weather.update(clock.time, dt, wall, rig.camera, canvas.height)) lightDirty = true;
+    if (weather.update(time, dt, wall, rig.camera, canvas.height)) lightDirty = true;
     rig.nearPlane(weather.now.rain + weather.now.snow > 0.01);
     updateLight(now);
     watchFlight(now);
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt);
+    follow.update(now, dt);
     fireLayer.update(now, dt, agents.sim.events, agents.sim.eventsRev);
     ladderLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     // what people and crews do goes as fast as the agents (user 2026-12-22: a rally gathers faster at 4×)
@@ -461,14 +517,19 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     puddleLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     powerLayer.update(dt, agents.sim.events, agents.sim.eventsRev);
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
-    river.hour = clock.hours;
+    river.hour = pragueParts(time).hours;
     river.month = month;
     river.rain = weather.now.rain + 2 * weather.now.snow;
     river.drops = weather.now.rain;
+    if (agents.layer) {
+      agents.layer.brushes.wet = weather.now.rain;
+      agents.layer.brushes.still = weather.reducedMotion;
+      agents.layer.softTop.open = roofOpen(month, river.hour, river.rain, weather.now.temp);
+    }
     river.q = floodLayer.discharge;
     boatsLayer.update(dt, pace, clock.time, river, rig.camera);
     railSignals.update(dt, rig.camera);
-    river.day = dayShare(clock.time);
+    river.day = dayShare(time);
     river.wind = weather.now.wind;
     people.look(agents.sim, rig.camera);
     birdsLayer.update(dt, pace, river, rig.camera);
@@ -479,17 +540,19 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
     soundWorld.hear(rig.camera, river, dt, clock.time, clock.speed, weather.now.thunder, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
+    street.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     crossings.update();
     siteLayer?.update(dt, pace);
     landmarks?.update(rig.camera, canvas.height);
-    greens.update(rig.camera, clock.season === 'winter');
+    greens.update(rig.camera, month === 12 || month < 3);
     uTreeEye.value.copy(rig.camera.position);
     harvest.update(dt, pace, clock.time, fairsLayer.fairs, rig.camera.position);
     laneArrows.update();
     parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
     portalMask?.update(rig.controls.target.x, rig.controls.target.z);
-    garages?.update(rig.camera.position);
+    updateCuts(rig.camera.position);
+    stops?.update(rig.camera.position);
     tiles.tick(now);
     env.follow(rig.controls.target);
     trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
@@ -504,6 +567,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     renderer.info.reset();
     renderer.render(scene, rig.camera);
     if (env.bloom > 0.01) bloom.render(env.bloom);
+    flyover.drawn();
     if (!ready && tiles.idle) {
       ready = true;
       document.documentElement.dataset.ready = '1';
@@ -588,6 +652,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       weather.choice = c;
     },
     fairs: () => fairsLayer.fairs,
+    streetEvents: () => street.all(),
+    streetStats: () => street.debug(),
     fairStats: () => ({ ...fairsLayer.stats(), ...harvest.stats() }),
     folk: () => fairsLayer.folk(),
     siteStats: () => siteLayer?.stats() ?? { sites: 0, busy: 0, jibs: 0 },
@@ -600,10 +666,16 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     birdStats: () => birdsLayer.stats(),
     state: () => rig.state(),
     look: (x, z, d, h, p, animate = true) => rig.look(x, z, d, h, p, animate),
+    filmView: (id) => {
+      const v = street.viewOf(id);
+      if (v) rig.close(v.pos, v.at);
+    },
     eye: (x, z, eyeH, h, p, base) =>
       rig.eye(x, z, eyeH, h, p, base ?? standHeight(scene, x, z, tiles.heightAt(x, z))),
     setReducedMotion: (on) => {
       rig.setReducedMotion(on);
+      follow.reducedMotion = on;
+      flyover.reducedMotion = on;
       weather.reducedMotion = on;
       if (siteLayer) siteLayer.still = on;
     },
@@ -622,6 +694,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     onTile: (cb) => tileCbs.push(cb),
     interaction,
     agents,
+    follow,
+    flyover,
+    animalAt: wild.at,
+    roofs,
     markers,
     dispose() {
       editorNow?.dispose();
@@ -637,6 +713,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       worksLayer.dispose();
       siteLayer?.dispose();
       crowdLayer.dispose();
+      street.dispose();
       fairsLayer.dispose();
       boatsLayer.dispose();
       railSignals.dispose();
@@ -656,10 +733,13 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       disposed = true;
       landmarks?.dispose();
       props?.dispose();
+      garages?.dispose();
+      stops?.dispose();
       markers.pin.dispose();
       markers.panel.dispose();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
+      follow.dispose();
       rig.dispose();
       interaction.dispose();
       pool.dispose();

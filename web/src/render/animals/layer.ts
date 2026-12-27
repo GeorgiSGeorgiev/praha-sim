@@ -2,6 +2,7 @@
 // the camera. They come and go by a dither. The pigeons of the same file fly with the birds (render/birds).
 import * as THREE from 'three';
 import { animalsOut, SideStep, SquirrelRun, Swim, type AnimalPlace, type AnimalPose, type AnimalsFile } from '../../core/animals'; // prettier-ignore
+import type { AnimalDoing } from '../../core/animal-profiles';
 import { fixedMaterial } from '../fixed-material';
 import type { People } from './people';
 import { coypuGeometry, squirrelGeometry } from './shapes';
@@ -27,6 +28,9 @@ interface One {
   /** Checked against the ground that is there: 0 not yet, 1 good, −1 no room. */
   ok: number;
   level: number;
+  /** Where it was drawn last (x, y, z), and what it does. */
+  at: [number, number, number];
+  doing: AnimalDoing;
 }
 
 export class AnimalsLayer {
@@ -84,7 +88,20 @@ export class AnimalsLayer {
     ): void => {
       const k = this.all.length;
       const share = (k * 0.618) % 1;
-      this.all.push({ kind, run, swim, x, z, t: 37 * k, share, on: 0, ok: 0, level });
+      this.all.push({
+        kind,
+        run,
+        swim,
+        x,
+        z,
+        t: 37 * k,
+        share,
+        on: 0,
+        ok: 0,
+        level,
+        at: [x, NaN, z],
+        doing: 'nibbles',
+      });
       this.side.push(new SideStep(1));
     };
     for (const p of d.places) {
@@ -147,6 +164,8 @@ export class AnimalsLayer {
       }
       const g = a.swim ? a.level : this.groundAt(o.x, o.z);
       const y = g + o.up;
+      [a.at[0], a.at[1], a.at[2]] = [o.x, y, o.z];
+      a.doing = a.swim ? 'swims' : a.run ? (o.climb ? (o.v ? 'climbs' : 'rests') : o.v ? 'runs' : 'listens') : 'nibbles'; // prettier-ignore
       const d = Math.hypot(o.x - ex, y - ey, o.z - ez);
       const on = a.on * Math.min(1, (seen - d) / (seen * 0.2));
       if (!(on > 0.01) || n[a.kind] >= MOST) continue;

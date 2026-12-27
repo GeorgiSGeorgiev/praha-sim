@@ -1,0 +1,366 @@
+# Who is in Prague, by country: accommodation guests, foreign residents, and common adult first names per country.
+# Czech names are in first_names.A1.yaml. First names only, one word each. Nothing here describes behaviour. How varied skin colour
+# is has a record of its own at the end: an estimate for the pictures only.
+# Names: ordering and selection are our judgement for adults of about 20-60; sources often rank newborns or a single
+# year, so every list is an estimate. Country codes are ISO 3166-1 alpha-2.
+
+- id: visitors-prague-2025
+  name: { cs: "Hosté v Praze podle zemí 2025", en: "Guests in Prague by country, 2025" }
+  year: 2025
+  basis: "Guests (arrivals) in collective accommodation by country of residence; excludes day trippers and private rentals."
+  total_guests: 8271962
+  foreign_guests: 6697174
+  note: "share = count / total_guests. CZ, DE, US, GB, IL, KR, JP, SA, AE are from the ČSÚ and Prague City Tourism releases (sources 0-2). Other countries are from the table on English Wikipedia (source 3), which differs slightly from the ČSÚ release for large markets. CH is derived from ČSÚ's stated fall of 14.4 thousand (16.4 %). The list is the largest markets we found, not a full ranking."
+  countries:
+    - { code: CZ, name: { cs: "Česko", en: "Czechia" }, count: 1574788, share: 0.190 }
+    - { code: DE, name: { cs: "Německo", en: "Germany" }, count: 981817, share: 0.119 }
+    - { code: US, name: { cs: "Spojené státy", en: "United States" }, count: 507117, share: 0.061 }
+    - { code: GB, name: { cs: "Spojené království", en: "United Kingdom" }, count: 500645, share: 0.061 }
+    - { code: PL, name: { cs: "Polsko", en: "Poland" }, count: 383176, share: 0.046 }
+    - { code: SK, name: { cs: "Slovensko", en: "Slovakia" }, count: 375863, share: 0.045 }
+    - { code: IT, name: { cs: "Itálie", en: "Italy" }, count: 354440, share: 0.043 }
+    - { code: ES, name: { cs: "Španělsko", en: "Spain" }, count: 240268, share: 0.029 }
+    - { code: FR, name: { cs: "Francie", en: "France" }, count: 227605, share: 0.028 }
+    - { code: IL, name: { cs: "Izrael", en: "Israel" }, count: 206816, share: 0.025 }
+    - { code: UA, name: { cs: "Ukrajina", en: "Ukraine" }, count: 206480, share: 0.025 }
+    - { code: KR, name: { cs: "Jižní Korea", en: "South Korea" }, count: 185654, share: 0.022 }
+    - { code: AT, name: { cs: "Rakousko", en: "Austria" }, count: 153424, share: 0.019 }
+    - { code: NL, name: { cs: "Nizozemsko", en: "Netherlands" }, count: 150646, share: 0.018 }
+    - { code: CN, name: { cs: "Čína", en: "China" }, count: 134793, share: 0.016 }
+    - { code: TR, name: { cs: "Turecko", en: "Turkey" }, count: 133701, share: 0.016 }
+    - { code: HU, name: { cs: "Maďarsko", en: "Hungary" }, count: 103203, share: 0.012 }
+    - { code: CH, name: { cs: "Švýcarsko", en: "Switzerland" }, count: 73400, share: 0.009, estimate: true }
+    - { code: JP, name: { cs: "Japonsko", en: "Japan" }, count: 65211, share: 0.008 }
+    - { code: SA, name: { cs: "Saúdská Arábie", en: "Saudi Arabia" }, count: 41245, share: 0.005 }
+    - { code: AE, name: { cs: "Spojené arabské emiráty", en: "United Arab Emirates" }, count: 31162, share: 0.004 }
+  sources:
+    - { url: "https://csu.gov.cz/docs/107839/4c437d59-afde-e91e-bb47-02dcf6b92920/Komentar_Cestovn%C3%AD%20ruch_Praha_2025_final.pdf?version=1.0", title: "ČSÚ: tourism in Prague 2025 (2026-02-09, Q4 preliminary)", accessed: 2026-12-26 }
+    - { url: "https://praguecitytourism.com/nearly-8-3-million-visitors-came-to-prague-in-2025-as-the-capital-attracts-higher-spending-travellers/", title: "Prague City Tourism: nearly 8.3 million visitors in 2025", accessed: 2026-12-26 }
+    - { url: "https://praha.eu/web/cestovniruch/w/statistiky-za-rok-2025", title: "City of Prague: tourism statistics for 2025", accessed: 2026-12-26 }
+    - { url: "https://en.wikipedia.org/wiki/Prague", title: "English Wikipedia: Prague, table of non-resident visitors by country 2025", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: false
+
+- id: residents-prague-2025
+  name: { cs: "Cizinci v Praze podle státního občanství", en: "Foreigners in Prague by citizenship" }
+  as_of: "2025-12-31"
+  prague_population: 1407084
+  foreigners_total: 366200
+  note: "share = count / foreigners_total. Population is ČSÚ's balance at the same date (preliminary at first release). Entries with estimate: true were read from a ČSÚ bar chart or a rounded phrase. EU citizens, notably Slovaks, are probably undercounted."
+  countries:
+    - { code: UA, name: { cs: "Ukrajina", en: "Ukraine" }, count: 174500, share: 0.477 }
+    - { code: SK, name: { cs: "Slovensko", en: "Slovakia" }, count: 33500, share: 0.091 }
+    - { code: RU, name: { cs: "Rusko", en: "Russia" }, count: 23900, share: 0.065, estimate: true }
+    - { code: VN, name: { cs: "Vietnam", en: "Vietnam" }, count: 16300, share: 0.045 }
+    - { code: US, name: { cs: "Spojené státy", en: "United States" }, count: 7800, share: 0.021 }
+    - { code: CN, name: { cs: "Čína", en: "China" }, count: 6900, share: 0.019 }
+    - { code: KZ, name: { cs: "Kazachstán", en: "Kazakhstan" }, count: 6800, share: 0.019, estimate: true }
+    - { code: IN, name: { cs: "Indie", en: "India" }, count: 6300, share: 0.017, estimate: true }
+    - { code: RO, name: { cs: "Rumunsko", en: "Romania" }, count: 6100, share: 0.017, estimate: true }
+    - { code: BG, name: { cs: "Bulharsko", en: "Bulgaria" }, count: 5000, share: 0.014, estimate: true }
+    - { code: GB, name: { cs: "Spojené království", en: "United Kingdom" }, count: 4100, share: 0.011, estimate: true }
+    - { code: IT, name: { cs: "Itálie", en: "Italy" }, count: 3900, share: 0.011 }
+    - { code: HU, name: { cs: "Maďarsko", en: "Hungary" }, count: 3800, share: 0.010, estimate: true }
+    - { code: TR, name: { cs: "Turecko", en: "Turkey" }, count: 3550, share: 0.010, estimate: true }
+    - { code: PL, name: { cs: "Polsko", en: "Poland" }, count: 3450, share: 0.009, estimate: true }
+  sources:
+    - { url: "https://csu.gov.cz/pha/cizinci-v-praze-v-letech-2019-az-2025", title: "ČSÚ: foreigners in Prague 2019-2025 (Foreign Police data)", accessed: 2026-12-26 }
+    - { url: "https://csu.gov.cz/pha/zakladni-tendence-demografickeho-socialniho-a-ekonomickeho-vyvoje-hl-m-prahy", title: "ČSÚ: key demographic, social and economic trends of Prague (population 2025-12-31)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: false
+
+- id: world-names-de
+  code: DE
+  name: { cs: "Německo", en: "Germany" }
+  women: [Julia, Sarah, Jennifer, Katharina, Lisa, Christina, Anna, Laura, Melanie, Sabrina, Vanessa, Nadine, Sandra, Stefanie]
+  men: [Jan, Tobias, Christian, Alexander, Daniel, Patrick, Dennis, Sebastian, Marcel, Philipp, Florian, Fabian, Felix, Lukas]
+  sources: [{ url: "https://www.behindthename.com/top/lists/germany/1990", title: "Behind the Name: popular names in Germany 1990", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-us
+  code: US
+  name: { cs: "Spojené státy", en: "United States" }
+  women: [Jessica, Ashley, Amanda, Samantha, Sarah, Stephanie, Jennifer, Elizabeth, Lauren, Megan, Emily, Nicole, Rachel, Melissa]
+  men: [Michael, Christopher, Matthew, Joshua, Daniel, David, Andrew, James, Justin, Joseph, Ryan, John, Robert, Nicholas]
+  sources: [{ url: "https://www.behindthename.com/top/lists/united-states/1990", title: "Behind the Name: popular names in the United States 1990 (SSA data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-gb
+  code: GB
+  name: { cs: "Spojené království", en: "United Kingdom" }
+  women: [Sophie, Chloe, Jessica, Emily, Lauren, Hannah, Charlotte, Rebecca, Amy, Megan, Katie, Emma, Lucy, Laura]
+  men: [Jack, Daniel, Thomas, James, Joshua, Matthew, Ryan, Joseph, Samuel, Liam, Luke, Alexander, Michael, Andrew]
+  note: "England and Wales only."
+  sources: [{ url: "https://www.behindthename.com/top/lists/england-wales/1996", title: "Behind the Name: popular names in England and Wales 1996 (ONS data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-pl
+  code: PL
+  name: { cs: "Polsko", en: "Poland" }
+  women: [Natalia, Aleksandra, Wiktoria, Julia, Weronika, Karolina, Klaudia, Paulina, Patrycja, Katarzyna, Anna, Magdalena, Dominika, Marta]
+  men: [Jakub, Mateusz, Kacper, Michał, Patryk, Dawid, Kamil, Piotr, Szymon, Paweł, Maciej, Bartosz, Marcin, Krzysztof]
+  sources: [{ url: "https://www.behindthename.com/top/lists/poland/2000", title: "Behind the Name: popular names in Poland 2000 (Polish open data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-sk
+  code: SK
+  name: { cs: "Slovensko", en: "Slovakia" }
+  women: [Mária, Anna, Zuzana, Katarína, Eva, Jana, Monika, Martina, Lucia, Michaela, Veronika, Kristína, Andrea, Lenka]
+  men: [Jozef, Ján, Peter, Martin, Štefan, Milan, Michal, Miroslav, Tomáš, Ladislav, Marek, Lukáš, Juraj, Matúš]
+  note: "The source gives the ten most common names of the whole population (2010); the rest are our additions for younger adults."
+  sources: [{ url: "https://en.wikipedia.org/wiki/Slovak_name", title: "English Wikipedia: Slovak name (most common given names, 2010)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-it
+  code: IT
+  name: { cs: "Itálie", en: "Italy" }
+  women: [Alessia, Chiara, Martina, Giulia, Sara, Francesca, Federica, Giorgia, Alice, Anna, Elisa, Valentina, Elena, Laura]
+  men: [Andrea, Francesco, Matteo, Alessandro, Lorenzo, Luca, Marco, Davide, Simone, Giuseppe, Mattia, Riccardo, Antonio, Federico]
+  sources: [{ url: "https://www.behindthename.com/top/lists/italy/2000", title: "Behind the Name: popular names in Italy 2000 (ISTAT data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-es
+  code: ES
+  name: { cs: "Španělsko", en: "Spain" }
+  women: [María, Lucía, Paula, Laura, Marta, Alba, Andrea, Sara, Ana, Nerea, Claudia, Cristina, Elena, Irene]
+  men: [Alejandro, Pablo, Daniel, David, Adrián, Javier, Álvaro, Sergio, Carlos, Mario, Jorge, Manuel, Antonio, Juan]
+  sources: [{ url: "https://www.behindthename.com/top/lists/spain/2002", title: "Behind the Name: popular names in Spain 2002 (INE data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-fr
+  code: FR
+  name: { cs: "Francie", en: "France" }
+  women: [Élodie, Laura, Julie, Marine, Marie, Marion, Pauline, Aurélie, Camille, Mélanie, Audrey, Émilie, Sarah, Sophie]
+  men: [Kevin, Thomas, Julien, Nicolas, Alexandre, Anthony, Maxime, Romain, Jérémy, Guillaume, Florian, Benjamin, Pierre, Vincent]
+  sources: [{ url: "https://www.behindthename.com/top/lists/france/1990", title: "Behind the Name: popular names in France 1990 (INSEE data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-at
+  code: AT
+  name: { cs: "Rakousko", en: "Austria" }
+  women: [Julia, Anna, Lisa, Sarah, Laura, Katharina, Lena, Michelle, Vanessa, Melanie, Sophie, Magdalena, Hannah, Nina]
+  men: [Lukas, Michael, Florian, Daniel, Alexander, David, Fabian, Thomas, Tobias, Sebastian, Dominik, Stefan, Manuel, Julian]
+  sources: [{ url: "https://www.behindthename.com/top/lists/austria/2000", title: "Behind the Name: popular names in Austria 2000 (Statistik Austria data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-ch
+  code: CH
+  name: { cs: "Švýcarsko", en: "Switzerland" }
+  women: [Laura, Sarah, Lea, Michelle, Sara, Jessica, Julia, Vanessa, Chiara, Nina, Lara, Celine, Lisa, Jasmin]
+  men: [Luca, David, Simon, Joel, Jan, Marco, Noah, Lukas, Samuel, Fabian, Nicolas, Michael, Jonas, Kevin]
+  sources: [{ url: "https://www.behindthename.com/top/lists/switzerland/2000", title: "Behind the Name: popular names in Switzerland 2000 (Federal Statistical Office data)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-hu
+  code: HU
+  name: { cs: "Maďarsko", en: "Hungary" }
+  women: [Anna, Réka, Viktória, Zsófia, Dorina, Boglárka, Petra, Eszter, Vivien, Laura, Fanni, Dóra, Alexandra, Noémi]
+  men: [Bence, Máté, Levente, Dániel, Dávid, Ádám, Balázs, Tamás, Márk, Péter, Gergő, Bálint, László, Zoltán]
+  note: "Source year 2005 covers only the youngest adults."
+  sources: [{ url: "https://www.behindthename.com/top/lists/hungary/2005", title: "Behind the Name: popular names in Hungary 2005", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-ro
+  code: RO
+  name: { cs: "Rumunsko", en: "Romania" }
+  women: [Mihaela, Andreea, Elena, Alexandra, Cristina, Daniela, Alina, Maria, Ioana, Ana, Gabriela, Raluca, Roxana, Diana]
+  men: [Alexandru, Adrian, Andrei, Mihai, Ionuț, Florin, Daniel, Marian, Marius, Cristian, Gabriel, Ștefan, Bogdan, Cătălin]
+  sources: [{ url: "https://en.wikipedia.org/wiki/Romanian_name", title: "English Wikipedia: Romanian name (most common given names)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-tr
+  code: TR
+  name: { cs: "Turecko", en: "Turkey" }
+  women: [Fatma, Ayşe, Emine, Hatice, Zeynep, Elif, Meryem, Zehra, Merve, Büşra, Esra, Kübra, Gamze, Seda]
+  men: [Mehmet, Mustafa, Ahmet, Ali, Hüseyin, Hasan, İbrahim, İsmail, Osman, Yusuf, Emre, Burak, Murat, Fatih]
+  note: "The source gives the overall 2013 ranking; younger-adult names are our additions."
+  sources: [{ url: "https://en.wikipedia.org/wiki/Turkish_name", title: "English Wikipedia: Turkish name (most common given names)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-ru
+  code: RU
+  name: { cs: "Rusko", en: "Russia" }
+  women: [Anastasia, Elena, Olga, Natalia, Ekaterina, Anna, Tatiana, Maria, Irina, Yulia, Svetlana, Daria, Ksenia, Victoria]
+  men: [Alexander, Sergei, Dmitry, Andrei, Alexey, Maxim, Evgeny, Ivan, Mikhail, Artem, Nikolai, Vladimir, Pavel, Roman]
+  note: "Source rankings are 2012 registry figures; adult composition is our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Russia)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-ua
+  code: UA
+  name: { cs: "Ukrajina", en: "Ukraine" }
+  women: [Olena, Tetiana, Natalia, Iryna, Oksana, Yulia, Anna, Kateryna, Anastasiia, Mariia, Viktoriia, Svitlana, Liudmyla, Daryna]
+  men: [Oleksandr, Serhii, Andrii, Volodymyr, Dmytro, Oleksii, Yurii, Ihor, Vitalii, Maksym, Ivan, Mykola, Vladyslav, Artem]
+  note: "No adult ranking was found; the list is our judgement. The source ranks only recent newborn girls, so it supports few of these names."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Ukraine)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-bg
+  code: BG
+  name: { cs: "Bulharsko", en: "Bulgaria" }
+  women: [Maria, Ivanka, Elena, Yordanka, Desislava, Gergana, Ivelina, Tsvetelina, Viktoria, Teodora, Petya, Kristina, Radostina, Silvia]
+  men: [Ivan, Georgi, Dimitar, Petar, Nikolay, Hristo, Stefan, Todor, Aleksandar, Martin, Ivaylo, Plamen, Stoyan, Kaloyan]
+  note: "The source gives only a few names from a telephone-directory study; the rest are our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/Bulgarian_name", title: "English Wikipedia: Bulgarian name", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-nl
+  code: NL
+  name: { cs: "Nizozemsko", en: "Netherlands" }
+  women: [Sanne, Anouk, Lotte, Iris, Femke, Lisa, Julia, Emma, Laura, Kim, Marieke, Linda, Esther, Eva]
+  men: [Daan, Thomas, Tim, Lars, Jeroen, Sander, Bas, Ruben, Niels, Mark, Dennis, Martijn, Stijn, Jasper]
+  note: "No adult ranking was fetched; the list is our judgement and the source covers recent newborns."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Netherlands)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-il
+  code: IL
+  name: { cs: "Izrael", en: "Israel" }
+  women: [Noa, Shira, Eden, Adi, Sara, Tamar, Yael, Maya, Michal, Hila, Shani, Lior, Mor, Neta]
+  men: [Daniel, David, Yosef, Moshe, Avraham, Noam, Itay, Omer, Yonatan, Idan, Amit, Guy, Tomer, Nadav]
+  note: "Source covers Jewish newborns of 2000 only; adult composition is our judgement."
+  sources: [{ url: "https://www.behindthename.com/top/lists/israel/2000", title: "Behind the Name: popular names in Israel 2000 (Central Bureau of Statistics)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-kr
+  code: KR
+  name: { cs: "Jižní Korea", en: "South Korea" }
+  women: [Jihye, Jiyoung, Eunjung, Mijung, Hyunjung, Sujin, Jiyeon, Minji, Yujin, Eunji, Jimin, Sumin, Hyejin, Seoyeon]
+  men: [Jihoon, Junghoon, Sunghoon, Minsu, Hyunwoo, Junho, Sungmin, Donghyun, Jinwoo, Minjun, Seunghyun, Jaehyun, Youngjin, Sanghoon]
+  note: "Source gives only the top name per sex for some birth years; the rest are our judgement. Written without hyphens."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_the_most_popular_given_names_in_South_Korea", title: "English Wikipedia: most popular given names in South Korea", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-cn
+  code: CN
+  name: { cs: "Čína", en: "China" }
+  women: [Li, Jing, Min, Yan, Na, Juan, Fang, Xia, Ting, Xue, Dan, Ying, Xin, Qian]
+  men: [Wei, Qiang, Lei, Yang, Yong, Jun, Jie, Tao, Chao, Ming, Peng, Hao, Bin, Fei]
+  note: "Source names only a few common names (2007); the list is our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/Chinese_given_name", title: "English Wikipedia: Chinese given name", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-jp
+  code: JP
+  name: { cs: "Japonsko", en: "Japan" }
+  women: [Yoko, Tomoko, Mayumi, Yuko, Kumiko, Emi, Megumi, Ai, Mai, Asami, Miho, Aya, Saori, Misaki]
+  men: [Makoto, Kenichi, Daisuke, Tatsuya, Shota, Takuya, Kenta, Daiki, Sho, Naoki, Kazuya, Tsubasa, Ryota, Yuta]
+  note: "Romanised by us from the insurer's ranking by birth year; some names are our additions."
+  sources:
+    - { url: "https://www.meijiyasuda.co.jp/enjoy/ranking/year_men/boy.html", title: "Meiji Yasuda Life: names by birth year, boys", accessed: 2026-12-26 }
+    - { url: "https://www.meijiyasuda.co.jp/enjoy/ranking/year_men/girl.html", title: "Meiji Yasuda Life: names by birth year, girls", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: world-names-vn
+  code: VN
+  name: { cs: "Vietnam", en: "Vietnam" }
+  women: [Anh, Linh, Hà, Trang, Phương, Hương, Lan, Thảo, Mai, Ngọc, Hằng, Thủy, Yến, Nga]
+  men: [Tuấn, Hùng, Nam, Huy, Long, Dũng, Minh, Đức, Sơn, Hải, Cường, Quang, Thành, Trung]
+  note: "Given names only (the last element of a Vietnamese name). Source lists about five per sex; the rest are our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Vietnam)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-kz
+  code: KZ
+  name: { cs: "Kazachstán", en: "Kazakhstan" }
+  women: [Aigerim, Madina, Aizhan, Dana, Asel, Aliya, Zhanna, Gulnara, Dinara, Saltanat, Ainur, Anel, Aruzhan, Tomiris]
+  men: [Nurlan, Daniyar, Arman, Yerlan, Aslan, Alikhan, Ruslan, Timur, Dauren, Askar, Bauyrzhan, Nurzhan, Yerbol, Sanzhar]
+  note: "No adult ranking was found; the list is our judgement. The source ranks recent newborns."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Kazakhstan)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-in
+  code: IN
+  name: { cs: "Indie", en: "India" }
+  women: [Sunita, Anita, Gita, Rekha, Shanti, Priya, Pooja, Neha, Kavita, Deepika, Swati, Divya, Sneha, Ritu]
+  men: [Amit, Rahul, Rajesh, Sanjay, Sunil, Vijay, Anil, Suresh, Ramesh, Ravi, Deepak, Ankit, Rohit, Arjun]
+  note: "Source supports only a few female names; the rest are our judgement. India's regions differ widely."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (India)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-sa
+  code: SA
+  name: { cs: "Saúdská Arábie", en: "Saudi Arabia" }
+  women: [Sara, Latifa, Nora, Hessa, Maysoun, Fatima, Reem, Amal, Haifa, Lama, Maha, Nouf, Abeer, Hind]
+  men: [Mohammad, Fahd, Abdullah, Abdulrahman, Turki, Khalid, Faisal, Sultan, Saud, Ahmed, Ali, Nasser, Bandar, Saad]
+  note: "Source lists about five names per sex; the rest are our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (Saudi Arabia)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-names-ae
+  code: AE
+  name: { cs: "Spojené arabské emiráty", en: "United Arab Emirates" }
+  women: [Mariam, Sara, Fatima, Ayesha, Noor, Shamma, Maitha, Latifa, Hind, Amna, Alia, Moza, Reem, Salama]
+  men: [Mohammad, Ali, Omar, Ahmad, Abdulla, Khalid, Saeed, Hamad, Rashid, Sultan, Saif, Majid, Zayed, Hassan]
+  note: "Source lists five Dubai newborn names per sex (2015); the rest are our judgement."
+  sources: [{ url: "https://en.wikipedia.org/wiki/List_of_most_popular_given_names", title: "English Wikipedia: list of most popular given names (United Arab Emirates)", accessed: 2026-12-26 }]
+  verified: 2026-12-26
+  confidence: low
+  estimate: true
+
+- id: world-looks
+  name: { cs: "Jak různě lidé vypadají", en: "How varied people look" }
+  note: "No statistic in Czechia counts skin colour, and none is claimed here. The game draws people in six tones (0 light to 5 dark, web/src/core/skin.ts). For each country the tones most of the figures get; every other tone occurs too, with `elsewhere` as its weight against 1. Our own estimate, for variety only: nothing else in the game depends on it, and residents' cards never tell an origin."
+  elsewhere: 0.03
+  city: [0, 1]        # people of the city with Czech names: also every other tone, with the same weight
+  tones:
+    { CZ: [0, 1], SK: [0, 1], PL: [0, 1], DE: [0, 2], AT: [0, 2], CH: [0, 2], NL: [0, 3], UA: [0, 1], RU: [0, 1], KZ: [1, 2],
+      HU: [0, 1], RO: [0, 2], BG: [1, 2], GB: [0, 4], US: [0, 5], FR: [0, 5], IT: [0, 2], ES: [1, 2], TR: [1, 2], IL: [0, 3],
+      KR: [0, 1], JP: [0, 1], CN: [0, 2], VN: [1, 3], IN: [2, 5], SA: [1, 4], AE: [1, 4] }
+  sources:   # which countries people come from; the tones themselves have no source, they are our estimate
+    - { url: "https://csu.gov.cz/pha/cizinci-v-praze-v-letech-2019-az-2025", title: "ČSÚ: foreigners in Prague 2019-2025 (countries only)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: low
+  estimate: true

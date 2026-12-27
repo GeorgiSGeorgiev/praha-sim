@@ -37,3 +37,19 @@ export function flightWatch(
     }
   };
 }
+
+/** The camera is at another place from one picture to the next (a flyover's soft cut): agents are seeded there. */
+export function landAt(
+  rig: CameraRig,
+  agents: Agents,
+  groundAt: (x: number, z: number) => number,
+): () => void {
+  const from = new THREE.Vector3(Infinity, 0, 0);
+  return (): void => {
+    const now = performance.now();
+    const to = rig.controls.target;
+    rig.camera.updateMatrixWorld();
+    agents.beginFlight(now, from, to, simFootprint(rig.camera, to.y, groundAt), rig.camera.position);
+    agents.endFlight(now);
+  };
+}

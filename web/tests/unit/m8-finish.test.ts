@@ -150,9 +150,12 @@ describe.skipIf(!hasPilot)('the finish test of M8', () => {
       const after = measure(TRAM);
       store.set(TRAM, false);
       tell();
-      measure(TRAM); // (trams on their way over the new track still drive to the end of it)
-      const undone = measure(TRAM);
+      // (trams on their way over the new track still drive to the end of it: stops, lights, a queue)
+      let undone = measure(TRAM);
+      let rounds = 1;
+      for (; undone.trams > 0 && rounds < 3; rounds++) undone = measure(TRAM);
       table(TRAM, { before, after, undone });
+      console.log(`${TRAM}: the new track was empty after at most ${5 * rounds} min`);
       expect(before.fenced).toBeGreaterThan(0);
       expect(after.fenced).toBe(0);
       expect(before.trams).toBe(0);

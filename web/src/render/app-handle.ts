@@ -1,4 +1,5 @@
 // What the UI, the tests and the tools can do with the running app (app.ts makes it).
+import type { StreetLayer } from './street/layer';
 import type { AnimalsLayer } from './animals/layer';
 import type { AviationLayer } from './aviation/layer';
 import type { Soundscape } from '../audio/soundscape';
@@ -7,6 +8,7 @@ import type * as THREE from 'three';
 import type { GameClock, Speed } from '../core/clock';
 import type { SunState } from '../core/sun';
 import type { Fair } from '../core/fairs';
+import type { StreetEventDef } from '../core/street-events';
 import type { Season } from '../core/season';
 import type { CamState } from '../core/url-state';
 import type { Effects } from './sky';
@@ -14,6 +16,10 @@ import type { EffectName } from './light-config';
 import type { LightState } from './light-state';
 import type { CameraRig } from './camera';
 import type { Agents } from './agents';
+import type { AnimalNow } from '../core/animal-profiles';
+import type { Flyover } from './follow/flyover';
+import type { Follow } from './follow/follow';
+import type { RoofField } from './follow/roof-field';
 import type { Interaction } from './interaction';
 import type { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
@@ -62,6 +68,9 @@ export interface AppHandle {
   setWeather(c: WeatherChoice): void;
   /** Markets and festivals of the year (empty until loaded). */
   fairs(): readonly Fair[];
+  /** Protests, marches, parades, gatherings and film sets there can be (empty until loaded), and those on now. */
+  streetEvents(): readonly StreetEventDef[];
+  streetStats(): ReturnType<StreetLayer['debug']>;
   /** What of them is drawn now (tests). */
   fairStats(): Record<string, number>;
   /** The people at the markets: x, z, how far faded in, what they do (checks). */
@@ -81,6 +90,8 @@ export interface AppHandle {
   birdStats(): Record<string, number>;
   state(): CamState;
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate?: boolean): void;
+  /** The view from beside the camera of a film set. */
+  filmView(id: string): void;
   /**
    * Dev street view: the eye `eyeH` m above the drawn surface at (x, z), or above `base` (m) when given
    * (tests/e2e/tools/street.mjs; tests/visual/hotspots.mjs looks into tunnel mouths from their level).
@@ -94,6 +105,14 @@ export interface AppHandle {
   readonly interaction: Interaction;
   /** Simulation worker client and the agents on screen. */
   readonly agents: Agents;
+  /** Goes with a person, a vehicle or an animal. */
+  readonly follow: Follow;
+  /** Flights over the city for their own sake. */
+  readonly flyover: Flyover;
+  /** Where an animal is and what it does (null: not there now). */
+  animalAt(id: string): AnimalNow | null;
+  /** How high things stand (checks of the camera's ways). */
+  readonly roofs: RoofField;
   /** Markers of curated places without a building: pins (curiosities), boards (street art). */
   readonly markers: Record<MarkerShape, MarkerLayer>;
   /** Ground footprint of the view (4 corners, scene x/z), for the minimap. */

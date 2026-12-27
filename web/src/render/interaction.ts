@@ -33,6 +33,8 @@ export interface Interaction {
   setLandmarks(layer: LandmarkLayer): void;
   setMarkers(layers: MarkerLayer[]): void;
   setPeople(pick: Picker['people'], vehicles: Picker['vehicles']): void;
+  setAnimals(pick: Picker['animals']): void;
+  setCast(pick: Picker['cast']): void;
   dispose(): void;
 }
 
@@ -158,6 +160,12 @@ export function createInteraction(
     },
     setMarkers(layers) {
       picker.markers = layers;
+    },
+    setAnimals(pick) {
+      picker.animals = pick;
+    },
+    setCast(pick) {
+      picker.cast = pick;
     },
     setPeople(pick, vehicles) {
       picker.people = pick;

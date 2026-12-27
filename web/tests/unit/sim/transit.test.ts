@@ -8,6 +8,8 @@ import {
   consistOf,
   TRAM_15T,
   TRAM_52T,
+  TRAM_14T,
+  TRAM_T6_PAIR,
   TRAM_T3,
   TRAM_T3_PAIR,
   tramConsist,
@@ -171,7 +173,7 @@ describe('transit system', () => {
   });
 
   it('keeps the sections coupled through the corner: each one starts a gap behind the one ahead', () => {
-    for (const want of [TRAM_15T, TRAM_52T, TRAM_T3_PAIR]) {
+    for (const want of [TRAM_15T, TRAM_52T, TRAM_T3_PAIR, TRAM_14T, TRAM_T6_PAIR]) {
       // the first trip index that runs this tram type, alone on weekdays at 10:00
       let t = 0;
       while (tramConsist(t) !== want) t++;
@@ -216,16 +218,19 @@ describe('transit system', () => {
     }
   });
 
-  it('runs the three Prague tram types by fleet share, the T3 alone or as a coupled pair', () => {
+  it('runs the Prague tram types by fleet share, the T3 alone or as a coupled pair', () => {
     const count = new Map<unknown, number>();
     for (let t = 0; t < 4000; t++) {
       const c = tramConsist(t);
       count.set(c, (count.get(c) ?? 0) + 1);
     }
     const share = (c: unknown) => (count.get(c) ?? 0) / 4000;
-    expect(share(TRAM_T3) + share(TRAM_T3_PAIR)).toBeCloseTo(379 / 662, 1);
-    expect(share(TRAM_15T)).toBeCloseTo(249 / 662, 1);
+    expect(share(TRAM_T3) + share(TRAM_T3_PAIR)).toBeCloseTo(379 / 717, 1);
+    expect(share(TRAM_15T)).toBeCloseTo(249 / 717, 1);
     expect(share(TRAM_52T)).toBeGreaterThan(0.02);
+    expect(share(TRAM_14T)).toBeCloseTo(55 / 717, 1);
+    expect(share(TRAM_T6_PAIR)).toBeGreaterThan(0.002);
+    expect(share(TRAM_T6_PAIR)).toBeLessThan(0.015);
     expect(share(TRAM_T3_PAIR)).toBeGreaterThan(0.15);
     // the same trip always gets the same tram; other modes have one vehicle each
     expect(tramConsist(17)).toBe(tramConsist(17));

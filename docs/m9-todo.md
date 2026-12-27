@@ -19,3 +19,12 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Long queues at twice the usual traffic:** the longest stand 479 s at (434, -608), 457 s at (900, 200) behind the 1.2 m street, 380 s at (511, -582). None is locked, they move in turns.
 - **Simulation step in the widest view:** 8.5 ms, limit 8 (8.9 at the start of the round, same PC and day).
 - **Trams that share a lane with oncoming cars** near (-3425, 3229) and (-3461, 3200): the track lies in the lane of the cars that come the other way, contacts of up to 4 s.
+
+## Stops, shelters and metro entrances without room
+
+`uv run pp.py stops --area pilot` lists them with what is in the way.
+
+- **Posts (3 of 349):** Jiráskovo náměstí (-571, 1299), Laurová (-1525, 2910), Zborovská (-1002, 1676). People still wait there.
+- **Shelters (10 of 175):** Jana Masaryka (1394, 1556), Na Knížecí (-1017, 2225), Ve Smečkách (348, 1132), Laurová (-1694, 2932) and (-1658, 2932), Brusnice (-2112, -608) and (-2133, -605), Malostranská (-795, -363),
+  Újezd (-1176, 794), Botanická zahrada (-175, 1804).
+- **Metro stairs (3 of 115 entrances):** Jiřího z Poděbrad E4 (2882, 1075) and E5 (2881, 1065), Národní třída E2 (-74, 895).

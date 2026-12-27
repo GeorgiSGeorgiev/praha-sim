@@ -44,6 +44,41 @@ SCHOOL = ("amenity=school",)
 DOCTOR = ("amenity=doctors", "amenity=clinic", "healthcare=doctor", "healthcare=clinic", "healthcare=centre")
 
 
+def world_people() -> dict:
+    """Where visitors and the people of the city come from, and first names there (world_people.yaml)."""
+    recs = {
+        r["id"].rsplit("-", 1)[0] if r["id"][-4:].isdigit() else r["id"]: r
+        for r in load_curated("world_people")
+    }
+    looks = recs["world-looks"]
+    visitors, residents = recs["visitors-prague"], recs["residents-prague"]
+    names = {r["code"]: r for r in recs.values() if "women" in r}
+    abroad = residents["foreigners_total"] / residents["prague_population"]
+    listed = sum(c["count"] for c in residents["countries"])
+    out = {
+        "elsewhere": looks["elsewhere"],
+        "home": {"share": round(1 - abroad, 4), "tones": looks["city"]},
+        "countries": [],
+    }
+    here = {c["code"]: c for c in visitors["countries"]}
+    live = {c["code"]: c for c in residents["countries"]}
+    for code in sorted({*here, *live}):
+        rec = names.get(code)
+        out["countries"].append(
+            {
+                "code": code,
+                "name": (rec or here[code])["name"],
+                "visits": here[code]["count"] if code in here else 0,
+                # (those of countries not listed are spread over the listed ones)
+                "lives": round(abroad * live[code]["count"] / listed, 5) if code in live else 0,
+                "tones": looks["tones"][code],
+                "women": rec["women"] if rec else [],
+                "men": rec["men"] if rec else [],
+            }
+        )
+    return out
+
+
 def _near(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
     """Metres on foot from each of xy to the nearest of pts."""
     if not len(pts):
@@ -144,6 +179,7 @@ def build(ctx) -> tuple[dict, dict]:
             for k in kods
         ],
         "names": [{k: r[k] for k in ("born", "women", "men")} for r in load_curated("first_names")],
+        "world": world_people(),
         "id": np.diff(b["building_id"].to_numpy(), prepend=0).tolist(),
         "x": np.rint(x).astype(int).tolist(),
         "z": np.rint(z).astype(int).tolist(),

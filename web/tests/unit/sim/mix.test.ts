@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HOURLY_WEIGHT, Mix, MIX_KINDS } from '../../../src/sim/traffic/mix';
 import { parseLogistics } from '../../../src/sim/data/logistics';
-import { KIND } from '../../../src/sim/kinds';
+import { isCarKind, isRareCar, KIND, RARE_CARS } from '../../../src/sim/kinds';
+import { carBodyFor, everydayCar, RARE_ONE_IN } from '../../../src/sim/traffic/car-mix';
 import { Rng } from '../../../src/core/rng';
 
 const morning = [0, 0, 0, 0, 0, 0.1, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -78,7 +79,27 @@ describe('vehicle mix', () => {
   it('falls back to the published split without logistics.json', () => {
     const mix = new Mix();
     expect(mix.daily.reduce((a, b) => a + b, 0)).toBeCloseTo(0.159, 6);
-    expect(mix.pick(0.999)).toBe(KIND.car);
+    expect(isCarKind(mix.pick(0.999))).toBe(true);
+  });
+
+  it('has cars of several bodies, a rare guest now and then, classics and open ones only in the fair season', () => {
+    const N = 200_000;
+    for (const fair of [true, false]) {
+      const n = new Map<number, number>();
+      for (let i = 0; i < N; i++) {
+        const k = carBodyFor((i + 0.5) / N, fair);
+        expect(isCarKind(k)).toBe(true);
+        n.set(k, (n.get(k) ?? 0) + 1);
+      }
+      const share = (k: number) => (n.get(k) ?? 0) / N;
+      const all = RARE_CARS.reduce((s, k) => s + share(k), 0);
+      expect(share(KIND.car)).toBeGreaterThan(share(KIND.saloon));
+      expect(all).toBeCloseTo(fair ? 1 / RARE_ONE_IN : 0.5 / RARE_ONE_IN, 4);
+      expect(share(KIND.roadster) > 0).toBe(fair);
+      expect(share(KIND.classicBritish) > 0).toBe(fair);
+    }
+    // whoever parks has an everyday car
+    for (let i = 0; i < 1000; i++) expect(isRareCar(everydayCar(i / 1000))).toBe(false);
   });
 
   it('sends garbage trucks only in their schedule and gritters only from November to March', () => {

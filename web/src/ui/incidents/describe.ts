@@ -44,6 +44,8 @@ const KIND: Record<number, [IconName, I18nKey]> = {
   [EVENT.waterMain]: ['waterMain', 'events.kind.waterMain'],
   [EVENT.marathon]: ['marathon', 'events.kind.marathon'],
   [EVENT.demonstration]: ['demonstration', 'events.kind.demonstration'],
+  [EVENT.festival]: ['marathon', 'events.kind.festival'],
+  [EVENT.film]: ['film', 'events.kind.film'],
 };
 
 /** Game seconds as "25 min" / "2 h 05 min". */
@@ -259,14 +261,21 @@ function waterMain(e: SimEvent, first: number | undefined): IncidentView {
 function cityEvent(e: SimEvent, first: number | undefined): IncidentView {
   const [icon, kind] = KIND[e.kind]!;
   const left = e.items[0] ?? 0;
-  const numbers: Number_[] = [{ key: 'incident.n.timeLeft', value: duration(left) }];
+  // (a column takes as long as it takes to walk: how far it is says more than a time)
+  const walks = e.march !== undefined;
+  const numbers: Number_[] = walks ? [] : [{ key: 'incident.n.timeLeft', value: duration(left) }];
   if (e.people) numbers.push({ key: 'incident.n.people', value: String(e.people), estimate: true });
   return {
     icon,
     kind,
-    stage: { key: 'incident.cityEvent', vars: { left: duration(left) } },
-    progress: countdown(left, first),
-    state: 'dealt',
+    stage:
+      e.stage === STAGE.over
+        ? { key: 'incident.cityEventOver', vars: {} }
+        : walks
+          ? { key: 'incident.march', vars: { pct: pct(e.march!) } }
+          : { key: 'incident.cityEvent', vars: { left: duration(left) } },
+    progress: walks ? e.march! : countdown(left, first),
+    state: e.stage === STAGE.over ? 'over' : 'dealt',
     numbers,
     lift: 20,
     x: e.x,
@@ -289,6 +298,8 @@ export function describe(e: SimEvent, first?: number): IncidentView {
       return waterMain(e, first);
     case EVENT.marathon:
     case EVENT.demonstration:
+    case EVENT.festival:
+    case EVENT.film:
       return cityEvent(e, first);
     default:
       return {
@@ -316,6 +327,8 @@ export function timeLeft(e: SimEvent): number | undefined {
       return e.items[1];
     case EVENT.marathon:
     case EVENT.demonstration:
+    case EVENT.festival:
+    case EVENT.film:
       return e.items[0];
     default:
       return undefined;

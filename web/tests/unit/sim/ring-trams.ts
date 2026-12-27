@@ -120,7 +120,7 @@ export class RingTrams {
         A.nudge[by] = w.tick;
         A.nudgeBy[by] = t.slots[0]!;
       }
-      T.add(t.slots[0]!, LEN_M, true, t.v < 0.1 ? by : -1);
+      T.add(t.slots[0]!, LEN_M, true, t.v < 0.1 ? by : -1, NaN, 0);
     }
   }
 

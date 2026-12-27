@@ -1,0 +1,72 @@
+# M9, round 1: report
+
+Plan and every single point: `docs/m9-plan.md`. What is left: `docs/m9-todo.md`. Coordinates are scene metres (x, z); type them into the
+search field of the game.
+
+## In short
+
+- **Traffic:** in 2000 runs of crowded junctions and 32 runs of the real city nobody stayed stuck for good, and nobody was taken away in sight. Small touches are
+  left (below), and at twice the usual traffic long queues.
+- **New:** every vehicle has a card, "other" buildings have a use, stops and metro stairs stand where they belong, sweepers have brushes, the camera follows
+  people, vehicles and animals, three flyovers, more cars and trams, visitors from 26 countries, protests in 13 places and on 7 routes, film sets, an agent
+  chase and 11 yearly events (`docs/events-list.md`).
+- **Missed:** the simulation step in the widest view takes 8.5 ms (limit 8; 8.9 before).
+
+## What was wrong, and why
+
+| Seen | Cause | Now |
+|---|---|---|
+| A, B: everybody waits for everybody | A waiting circle was only looked for in pairs and stopped at people. Entry to a junction looked at directions, not at the ways | Circles are found with everybody in them and let out in turn |
+| C: trams through each other | A tram claimed the middle line of its track, not its width or its swing | The whole swept body is claimed |
+| Left turns in the green of the oncoming traffic | Lights went by the directions of the streets | Lights by movement; every junction is checked |
+| Rules at crossings without lights | They compared streets, not ways: four cars from four sides waited for each other | Czech rules per way, with roundabouts |
+| Cars drove in circles | The end of a small inner street counted as a way on (8.9 % turned back in a junction) | 2.9 %, where there is no other way |
+| Buildings called "other" | The registry's code 19 means "another building" and counted as an answer | 1,200 buildings have a use now |
+| Parked cars looked as if they drove | Unlit lamps were bright white and red | They look unlit, and who drives has the lights on by day too |
+
+Why the tests had not seen it: they had no people beside vehicles, no trams against trams in curves, and used the shapes the driving code used itself.
+
+## Traffic in numbers
+
+| | Crowded junctions | Real city, 8 places |
+|---|---|---|
+| Runs, simulated time | 2000, 44 h | 32 of 500 s, 4.4 h |
+| Deadlocks found, all resolved | 1357 | 618 |
+| Taken away | 0 | 0 in sight; 13 at the outer edge or the end of a dead-end street |
+| Longest stand | 165 s | 479 s in a queue at (434, -608), twice the usual traffic; 380 s at the usual |
+| Longest wait at green (people) | - | 95 s once, otherwise at most 36 s (377 before) |
+| Contacts | 13 runs, at most 0.34 m | 1.2 m at (514, -641), 0.9 m at (769, 161), the rest under 0.3 m |
+
+## Where to look
+
+| What | Where |
+|---|---|
+| Your roundabout | (-23.9, -271) |
+| Stop posts, shelters, metro stairs | Malostranské náměstí, Národní, Náměstí Republiky |
+| Follow | click a tram, a person or a dog, then **Follow** |
+| Flyovers | the button in the left bar |
+| Protests, film shoot, chase | **Disasters**; each click on the demonstration button is another place |
+| A film set close up | its card, **About the film**, then **Look through the film camera** |
+| Yearly events | **What's on**, then **Visit** |
+| Film with fog, film with snow | only at night in fog, only when snow lies |
+
+_(Still to fill in: frame times old and new build, follow camera, flyovers, cost of a large protest and of Pride.)_
+
+## Not solved
+
+| Point | Number | Where it stands |
+|---|---|---|
+| Simulation step, widest view | 8.5 ms, limit 8 | m9-todo |
+| Contacts between vehicles | above | m9-todo |
+| Stops without room | 3 posts of 349, 10 shelters of 175, 3 metro stairs of 115 | `uv run pp.py stops --area pilot` |
+| Radio stations left out | Impuls and Expres FM (their pages refused the check), Prostor (leaves FM at the end of 2026) | the players' sound was not tested |
+| Recorded sounds | none yet, `inbox/sounds/` was empty | the game makes them itself; what to listen to: `docs/photos-and-sounds.md` |
+| Film sets | 17 sets at their real places and two car chases; the stretch of Náplavka for the *xXx* run and the square of the *Ballerina* gun shop are estimates, and the panel says so. Not confirmed by sources, so not built: Smetanovo nábřeží, the historic building of the National Theatre, the vaults at Jiráskův most | `film_scenes.*.yaml`, `events-list.md` |
+| Majáles | left out: date and route not certain | `events-list.md` |
+| Marches | people walk at their real pace, so 1 km takes about 13 minutes; the clock of the game runs 60 times faster. The card shows how much of the way is done | on purpose |
+| A test in CI | "riding along" needed a second try on a slow machine (the tram had come 18.1 of the 20 m asked for in 90 s) | it may take 180 s now |
+
+## The folder on your PC
+
+It still has the old name. When no session and no server runs in it: close the Claude app, rename `cities_skylines_prague` to `praha-sim`, open the new folder in the
+app, copy the folder `memory` of the old path (in `.claude\projects\`) to the one the app makes for the new path, and run `uv sync` once in `pipeline/`.

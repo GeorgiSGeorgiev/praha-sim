@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { WEATHER_GLSL, WET_MIRROR, GROUND_CODE } from '../weather-look';
 import { FIELD, FIELD_DECL } from '../field-lens';
 import { lampLit, shared, MAX_OUTAGES, XRAY, XRAY_DECL, XRAY_DISCARD } from '../materials';
-import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './garage-ramps';
+import { GARAGE_DECL, GARAGE_UNIFORMS, garageDiscard } from './open-cuts';
 import { uTreeRadius } from './tree-look';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_DISCARD } from './portal-mask';
 

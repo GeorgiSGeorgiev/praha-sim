@@ -2,7 +2,8 @@
 // parapet, the sign and the rim stands over the street.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GarageRamps, onRamp, rampShape, type GarageRamp } from '../../src/render/tiles/garage-ramps';
+import { GarageRamps, rampShape, type GarageRamp } from '../../src/render/tiles/garage-ramps';
+import { onRamp } from '../../src/render/tiles/open-cuts';
 
 const ramp: GarageRamp = {
   x: 100,

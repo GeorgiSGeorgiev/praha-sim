@@ -82,6 +82,8 @@ export class ClosedLinks {
   private readonly pt = new Float64Array(5);
   /** Counters (stats). */
   uturns = 0;
+  /** ... and gone unseen from a street that must be clear. */
+  gone = 0;
   wavedBack = 0;
   closedLinks = 0;
 
@@ -242,6 +244,20 @@ export class ClosedLinks {
         continue;
       }
       const l = V.link[i]!;
+      // a street given to a march, a race or a film was shut long before: who is in it and nobody sees is gone
+      if (
+        this.bare[l] &&
+        (w.tick + i) % 10 === 0 &&
+        V.s[i]! > this.b0[l]! &&
+        V.s[i]! - V.len[i]! < this.b1[l]! &&
+        !V.keep[i] &&
+        !isUnitKind(V.kind[i]!) &&
+        w.window.hidden(w.agents.pos[V.slot[i]! * 4]!, w.agents.pos[V.slot[i]! * 4 + 2]!)
+      ) {
+        remove(i, false);
+        this.gone++;
+        continue;
+      }
       // one held at the stop line before turning into a closed link takes another way
       const n = V.next[i]!;
       // (once, as it comes to a stand: with no other way on it keeps the closed one and turns round)

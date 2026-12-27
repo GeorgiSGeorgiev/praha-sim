@@ -4,6 +4,7 @@
 import { SPOT, type PedData } from '../data/peds';
 import type { Links } from '../traffic/links';
 import type { SimWorld } from '../world';
+import type { AtStop } from './at-stop';
 import type { PedRoutes } from './routes';
 import { ARCH, pull, REACH } from './archetypes';
 import type { Walkers } from './walkers';
@@ -29,6 +30,8 @@ export class PedSpots {
 
   /** The ways to their goals (null in small tests: by eye). */
   routes: PedRoutes | null = null;
+  /** Where people wait at the stops (null: at the spot itself). */
+  halts: AtStop | null = null;
 
   constructor(
     private readonly d: PedData,
@@ -43,7 +46,7 @@ export class PedSpots {
     this.spotList = new Int32Array(S);
     for (let i = 0; i < S; i++) this.spotList[fill[d.spotEdge[i]!]!++] = i;
     const of = (kind: number): Int32Array => this.spotList.filter((k) => d.spotKind[k] === kind);
-    this.stops = of(SPOT.stop);
+    this.stops = this.spotList.filter((k) => d.spotKind[k] === SPOT.stop || d.spotKind[k] === SPOT.metro);
     this.parks = of(SPOT.park);
     this.dens = new Float32Array(E);
     for (let e = 0; e < E; e++) {
@@ -123,7 +126,8 @@ export class PedSpots {
     if (r < transit + shade && a !== ARCH.jogger && a !== ARCH.police) {
       const sp = this.nearest(w, r < transit ? this.stops : this.parks, px, pz, Math.sqrt(reach2));
       if (sp >= 0) {
-        this.setGoal(P, i, d.spotEdge[sp]!, sp, d.spotS[sp]!);
+        const at = d.spotKind[sp] === SPOT.stop ? this.halts?.along(i, sp, w.rng.next()) : undefined;
+        this.setGoal(P, i, d.spotEdge[sp]!, sp, at ?? d.spotS[sp]!);
         return;
       }
     }
@@ -173,6 +177,7 @@ export class PedSpots {
       const u = (P.s[i]! + w.rng.next() * (len - P.s[i]!)) / Math.max(len, 0.01);
       s = (P.link[i]! & 1 ? 1 - u : u) * len;
     }
+    if (spot >= 0 && d.spotKind[spot] === SPOT.stop) s = this.halts?.along(i, spot, w.rng.next()) ?? s;
     this.setGoal(P, i, pick, spot, s);
   }
 

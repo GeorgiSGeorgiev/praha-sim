@@ -76,7 +76,8 @@ headphones and note: good, wrong, or missing.
 | Sound | Where to hear it | Why |
 |---|---|---|
 | Tram bells (three kinds: T3, 15T, 52T) | any tram line | made from how such bells work, no recording compared |
-| Running tram, and trams in curves | Old Town, Malá Strana | the squeal in tight curves is missing |
+| Running tram, and trams in curves | Old Town, Malá Strana | the squeal in tight curves is new (M9): too much, too little, too shrill? Good places: Malostranské náměstí, Karlovo náměstí |
+| Brushes of a street sweeper | behind a sweeper in any street in the morning | new (M9): bristles on stone, one swish a turn |
 | Siren | start a fire | one tone pattern for police, fire engine and ambulance |
 | Church bells, above all Zikmund and Týn | St Vitus, Týn Church at noon | most strike notes are estimates |
 | Astronomical Clock with its cock | Old Town Square, full hour | the cock is a simple tone |
@@ -88,8 +89,7 @@ headphones and note: good, wrong, or missing.
 | Cars, lorries, engine noise | main roads | may sound like plain noise |
 
 ### Missing, worth adding
-Ticking of pedestrian lights for blind people, tram and metro doors, wheels in curves, metro in its stations, brushes of the
-sweeping lorry (new in M9), quiet talk in cafés and markets (the old crowd sound was removed because you disliked it).
+Ticking of pedestrian lights for blind people, tram and metro doors, metro in its stations, quiet talk in cafés and markets (the old crowd sound was removed because you disliked it).
 
 ### How to get a sound into the game
 1. **Record it yourself** with a phone: 10 to 30 seconds, close to the source, little wind, nobody talking near you. This is the best way, and it is free.
@@ -100,6 +100,7 @@ sweeping lorry (new in M9), quiet talk in cafés and markets (the old crowd soun
 5. Tell the session "new sounds are in the inbox". It cuts the file, makes loops seamless, sets the loudness, adds the author to
    `ATTRIBUTION.md` and replaces the computer-made sound.
 
-Until now the game could only play computer-made sounds. The part that plays recordings is on the M9 list (round 1, part 7).
+The game plays recordings since M9 (round 1, part 7): a file is loaded only when its sound is needed, all of them together stay under 3 MB, and the computer-made
+sound plays if a file is missing. The inbox was empty on 2026-12-26, so every sound is still made by the computer.
 
 > Your notes on sounds:

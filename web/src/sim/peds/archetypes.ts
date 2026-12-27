@@ -155,7 +155,8 @@ const PULL: number[][] = [
 ];
 
 export function pull(a: number, kind: number): number {
-  return kind > 0 && kind < SPOT_KINDS ? PULL[a]![kind]! : 0;
+  // (the metro draws people as a stop does)
+  return kind > 0 && kind < SPOT_KINDS ? PULL[a]![kind === SPOT.metro ? SPOT.stop : kind]! : 0;
 }
 
 /** Spot kinds people go into (a door: they leave the street there, fading out). */
@@ -165,7 +166,7 @@ export function indoor(kind: number): boolean {
     kind === SPOT.shop ||
     kind === SPOT.school ||
     kind === SPOT.office ||
-    kind === SPOT.stop ||
+    kind === SPOT.metro ||
     kind === SPOT.church
   );
 }

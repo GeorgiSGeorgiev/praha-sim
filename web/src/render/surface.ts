@@ -15,8 +15,8 @@ export const TRAM_LIFT = ROAD_LIFT + 0.03;
 /** Grooved tram rails: nearly flush with the track bed. */
 export const TRAM_RAIL_TOP = 0.02;
 
-/** Lift of a draped agent above the terrain grid, by kind (0–63). */
-const LIFT = new Float32Array(64).fill(ROAD_LIFT);
+/** Lift of a draped agent above the terrain grid, by kind (0–127). */
+const LIFT = new Float32Array(128).fill(ROAD_LIFT);
 for (const k of [
   KIND.tram,
   KIND.tramHead,
@@ -26,6 +26,10 @@ for (const k of [
   KIND.tram52Head,
   KIND.tram52,
   KIND.tram52Tail,
+  KIND.tramT6,
+  KIND.tram14Head,
+  KIND.tram14,
+  KIND.tram14Tail,
 ])
   LIFT[k] = TRAM_LIFT + TRAM_RAIL_TOP;
 for (const k of [KIND.train, KIND.trainHead, KIND.trainTail, KIND.metro, KIND.funicular])
@@ -34,5 +38,5 @@ for (let k = KIND.metroA; k < KIND.metroA + 9; k++) LIFT[k] = RAIL_LIFT + RAIL_T
 LIFT[KIND.ferry] = 0; // on the water surface (the sim sets its height)
 
 export function drapeLift(kind: number): number {
-  return LIFT[kind & 63]!;
+  return LIFT[kind & 127]!;
 }

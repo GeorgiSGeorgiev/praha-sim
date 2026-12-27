@@ -19,7 +19,8 @@ Required credits for the data, media and code used by Praha Sim. The same list a
 |---|---|---|---|
 | _(none bundled yet)_ | | | |
 
-- **Sounds:** none are recordings. Every one is computed by `web/src/audio/synth.ts` (this project's own code). The market music box and the
+- **Sounds:** none are recordings yet. A recording added to `web/public/audio/` is listed in the table above (file, author, licence, source) and in
+  `web/src/audio/recordings.json`; a test checks both. All others are computed by `web/src/audio/synth.ts` (this project's own code). The market music box and the
   street guitar play made-up note patterns, no existing song. Stop names on board are spoken by the voice of the user's browser.
 
 ## Code

@@ -2,7 +2,7 @@
 // and what they hold, fences, flags, signs, each one draw. Small helpers to put one of them somewhere.
 import * as THREE from 'three';
 import { KIND, kindLook } from '../../sim/kinds';
-import { ModelBatch } from '../agents/batch';
+import { lookMask, ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import * as shapes from './crowd-shapes';
 import { barShape, boardMaterial, boardShape, railShape } from './race-shapes';
@@ -142,7 +142,7 @@ export class CrowdProps {
     colors = batch === this.runners ? SHIRTS : JACKETS,
   ): void {
     if (batch.n >= (batch === this.runners ? RUNNERS : PEOPLE) || hi <= 0) return;
-    batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi);
+    batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi, lookMask(seed, false));
     batch.setPose(pose, seed * 1.7, rate, LEGS, (seed * 7) % (LEGS.length / 3));
   }
 

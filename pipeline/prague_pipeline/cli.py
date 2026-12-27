@@ -133,6 +133,12 @@ def _cmd_boats(args: argparse.Namespace) -> int:
     return report(_ctx(args), args.out)
 
 
+def _cmd_stops(args: argparse.Namespace) -> int:
+    from .pack.stops_load import report
+
+    return report(_ctx(args), args.out)
+
+
 def _cmd_rail_signals(args: argparse.Namespace) -> int:
     from .pack.rail_signals import report
 
@@ -143,6 +149,12 @@ def _cmd_fairs(args: argparse.Namespace) -> int:
     from .pack.fairs import report
 
     return report(_ctx(args), args.out)
+
+
+def _cmd_gatherings(args: argparse.Namespace) -> int:
+    from .pack.gatherings import report
+
+    return report(_ctx(args), args.out, args.films)
 
 
 def _cmd_animals(args: argparse.Namespace) -> int:
@@ -336,6 +348,11 @@ def main(argv: list[str] | None = None) -> int:
     fa.add_argument("--area", choices=areas, default="pilot")
     fa.add_argument("--out", type=Path, help="write fairs.json here")
     fa.set_defaults(func=_cmd_fairs)
+    ga = sub.add_parser("gatherings", help="protests, marches and yearly street events: crowds and ways")
+    ga.add_argument("--area", choices=areas, default="pilot")
+    ga.add_argument("--out", type=Path, help="write them here")
+    ga.add_argument("--films", action="store_true", help="only the film sets")
+    ga.set_defaults(func=_cmd_gatherings)
     an = sub.add_parser("animals", help="free places of the pigeons, squirrels and coypu")
     an.add_argument("--area", choices=areas, default="pilot")
     an.add_argument("--out", type=Path, help="write animals.json here")
@@ -348,6 +365,10 @@ def main(argv: list[str] | None = None) -> int:
     bo.add_argument("--area", choices=areas, default="pilot")
     bo.add_argument("--out", type=Path, help="write boats.json here")
     bo.set_defaults(func=_cmd_boats)
+    st = sub.add_parser("stops", help="posts and shelters at the stops, stairs into the metro")
+    st.add_argument("--area", choices=areas, default="pilot")
+    st.add_argument("--out", type=Path, help="write stops.json here")
+    st.set_defaults(func=_cmd_stops)
     rs = sub.add_parser("rail-signals", help="railway signals of OSM placed beside their tracks")
     rs.add_argument("--area", choices=areas, default="pilot")
     rs.add_argument("--out", type=Path, help="write rail_signals.json here")

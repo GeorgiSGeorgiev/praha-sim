@@ -78,6 +78,28 @@ export const KIND = {
   moped: 97,
   bicycle: 98,
   escooter: 99,
+  // M9 part 10: bodies of private cars (`car` is the liftback), and the rare guests among them
+  carSmall: 100,
+  suv: 101,
+  estate: 102,
+  saloon: 103,
+  sportRed: 110,
+  hyper: 111,
+  sportSaloon: 112,
+  classicBritish: 113,
+  classicItalian: 114,
+  /** Open two-seater: its soft top follows the season and the weather (render/agents/agent-layer.ts). */
+  roadster: 115,
+  /** Only at film shoots, never in the traffic: an American coupé of the sixties, a tiny classic city car. */
+  muscle: 116,
+  mini: 117,
+  /** The coupé once its roof has been blown off. */
+  muscleOpen: 118,
+  // M9 part 11: Tatra T6A5 (one car; runs as a pair) and Škoda 14T (five sections: head, middle ones, tail)
+  tramT6: 120,
+  tram14Head: 121,
+  tram14: 122,
+  tram14Tail: 123,
 } as const;
 
 export type AgentKind = (typeof KIND)[keyof typeof KIND];
@@ -113,6 +135,20 @@ const look = (length: number, width: number, height: number, color: number, lift
  */
 export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.car]: look(4.5, 1.8, 1.45, 0x8a96a3),
+  // typical sizes of each class (estimates)
+  [KIND.carSmall]: look(3.75, 1.7, 1.5, 0x8a96a3),
+  [KIND.suv]: look(4.6, 1.88, 1.67, 0x8a96a3),
+  [KIND.estate]: look(4.7, 1.82, 1.47, 0x8a96a3),
+  [KIND.saloon]: look(4.8, 1.84, 1.44, 0x8a96a3),
+  [KIND.sportRed]: look(4.55, 1.94, 1.2, 0xc0130f),
+  [KIND.hyper]: look(4.46, 1.99, 1.22, 0x2f6fb0),
+  [KIND.sportSaloon]: look(4.6, 1.82, 1.39, 0x3f78b5),
+  [KIND.classicBritish]: look(4.45, 1.66, 1.23, 0x173c2a),
+  [KIND.classicItalian]: look(3.71, 1.74, 1.13, 0xd8cdb4),
+  [KIND.roadster]: look(3.97, 1.7, 1.22, 0xa3161a),
+  [KIND.muscle]: look(5.2, 1.92, 1.35, 0x4b1f66),
+  [KIND.muscleOpen]: look(5.2, 1.92, 1.35, 0x4b1f66),
+  [KIND.mini]: look(3.05, 1.42, 1.35, 0xa3161a),
   [KIND.van]: look(5.5, 2.0, 2.45, 0xe8e8e4),
   [KIND.taxi]: look(4.7, 1.8, 1.45, 0xe9c84a), // drawn in car colours with a yellow roof sign
   [KIND.truck]: look(8.5, 2.5, 3.4, 0xb9bdb6),
@@ -123,6 +159,8 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.tramT3]: look(14.0, 2.5, 3.05, 0xc8382d),
   [KIND.tramTow]: look(9.5, 2.5, 3.05, 0xe2a01e), // yellow service livery and size: estimates
   [KIND.tram52]: look(6.3, 2.5, 3.6, 0xc8382d),
+  [KIND.tramT6]: look(14.7, 2.5, 3.15, 0xd23a2a),
+  [KIND.tram14]: look(5.95, 2.46, 3.5, 0xd2422f), // (equal split of the length, estimate)
   [KIND.metro]: look(19.2, 2.7, 3.6, 0xb8c0c4),
   [KIND.train]: look(26.4, 2.8, 4.6, 0x1f5aa6), // double-deck suburban unit, blue
   [KIND.funicular]: look(13, 2.6, 3.2, 0xb33a2c),
@@ -167,6 +205,7 @@ export const KIND_LOOK: Record<number, KindLook> = {
 };
 
 KIND_LOOK[KIND.tramHead] = KIND_LOOK[KIND.tramTail] = KIND_LOOK[KIND.tram]!;
+KIND_LOOK[KIND.tram14Head] = KIND_LOOK[KIND.tram14Tail] = KIND_LOOK[KIND.tram14]!;
 KIND_LOOK[KIND.tram52Head] = KIND_LOOK[KIND.tram52Tail] = KIND_LOOK[KIND.tram52]!;
 KIND_LOOK[KIND.trainHead] = KIND_LOOK[KIND.trainTail] = KIND_LOOK[KIND.train]!;
 /** Metro line colours (the stripe): A green, B yellow, C red (the lines' signage colours). */
@@ -200,6 +239,22 @@ METRO_LINE_COLORS.forEach((c, line) => {
 export const PED_KINDS = 14;
 export function isPedKind(kind: number): boolean {
   return kind >= KIND.ped && kind < KIND.ped + PED_KINDS;
+}
+
+/** The rare guests among the cars. */
+export const RARE_CARS = [KIND.sportRed, KIND.hyper, KIND.sportSaloon, KIND.classicBritish, KIND.classicItalian, KIND.roadster] as const; // prettier-ignore
+/** A private car of any body. */
+export function isCarKind(kind: number): boolean {
+  return (
+    kind === KIND.car || (kind >= KIND.carSmall && kind <= KIND.saloon) || isRareCar(kind) || isFilmCar(kind)
+  );
+}
+/** A car that is only there for a film. */
+export function isFilmCar(kind: number): boolean {
+  return kind >= KIND.muscle && kind <= KIND.muscleOpen;
+}
+export function isRareCar(kind: number): boolean {
+  return kind >= KIND.sportRed && kind <= KIND.roadster;
 }
 
 /** A person on two wheels, on a path or in the traffic. */

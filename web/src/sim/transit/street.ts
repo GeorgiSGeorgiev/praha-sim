@@ -12,12 +12,18 @@ export class StreetTransit {
   /** Agent slot of what holds it, or -1. */
   readonly by = new Int32Array(MAX);
 
-  add(slot: number, len: number, goes: boolean, by: number): void {
+  /** The stop it stands at now (x NaN: at none). */
+  readonly stopX = new Float32Array(MAX);
+  readonly stopZ = new Float32Array(MAX);
+
+  add(slot: number, len: number, goes: boolean, by: number, stopX: number, stopZ: number): void {
     if (this.n >= MAX) return;
     const k = this.n++;
     this.slot[k] = slot;
     this.len[k] = len;
     this.goes[k] = goes ? 1 : 0;
     this.by[k] = by;
+    this.stopX[k] = stopX;
+    this.stopZ[k] = stopZ;
   }
 }

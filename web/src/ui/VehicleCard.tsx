@@ -1,12 +1,13 @@
 // The card of a vehicle clicked on the street (M9 part 3): what it is and does now, who sits in it (invented), from
 // where to where it drives (the way the simulation has it take, drawn on the map), what the driver listens to; of a
 // tram, bus, metro or train its line, next stop, delay and how full it is.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lang, t, type I18nKey } from '../i18n';
 import type { Catalog } from '../data/catalog';
 import type { RadioStation } from '../data/content';
 import { idDice, type Occupant } from '../sim/mood/occupants';
-import { KIND } from '../sim/kinds';
+import { isCarKind, KIND } from '../sim/kinds';
 import type { RoadProfile } from '../sim/traffic/profile';
 import type { TransitProfile } from '../sim/transit/profile';
 import { Estimate } from './Estimate';
@@ -27,7 +28,7 @@ const SAME: Record<number, number> = {
   [KIND.truck35]: KIND.truck,
 };
 /** Vehicles whose driver may have a radio on, and the share who do (estimate). */
-const RADIO = new Set<number>([KIND.car, KIND.van, KIND.taxi, KIND.truck, KIND.truck35, KIND.truck18, KIND.tractor]); // prettier-ignore
+const RADIO = new Set<number>([KIND.van, KIND.taxi, KIND.truck, KIND.truck35, KIND.truck18, KIND.tractor]); // prettier-ignore
 const LISTENS = 0.55;
 /** Below this it is on time (s). */
 const LATE_S = 60;
@@ -36,7 +37,7 @@ const STOOD_S = 3;
 
 /** What vehicle `id` has on, or null: a station as often as it is listened to in Prague. */
 export function stationOf(id: number, kind: number, list: readonly RadioStation[]): RadioStation | null {
-  if (!RADIO.has(kind) || !list.length || idDice(id, 50) >= LISTENS) return null;
+  if ((!RADIO.has(kind) && !isCarKind(kind)) || !list.length || idDice(id, 50) >= LISTENS) return null;
   let r = idDice(id, 51) * list.reduce((n, s) => n + s.weight, 0);
   return list.find((s) => (r -= s.weight) < 0) ?? list[0]!;
 }
@@ -46,12 +47,15 @@ export function VehicleCard({
   catalog,
   radio,
   ask,
+  follow,
   onClose,
 }: {
   id: number;
   catalog: Catalog;
   radio: readonly RadioStation[];
   ask: AskSim;
+  /** The Follow button, for what has this name. */
+  follow: (name: string) => ComponentChildren;
   onClose: () => void;
 }) {
   const now = useSim<VehicleInfo>(ask, `vehicle:${id}`);
@@ -84,6 +88,7 @@ export function VehicleCard({
           <Icon name="close" size={16} />
         </button>
       </header>
+      {now && follow(title)}
       {v?.type === 'road' && <Road v={v} live={!!now} catalog={catalog} radio={radio} />}
       {v?.type === 'transit' && names && <Line v={v} live={!!now} names={names} />}
     </aside>
@@ -181,6 +186,7 @@ function Line({ v, live, names }: { v: TransitProfile; live: boolean; names: Tra
         </p>
       )}
       <p class="small">{capitalizeFirst(t(`vehicle.kind.${v.kind}` as I18nKey))}</p>
+      {v.kind === KIND.tramT6 && <p class="small">{t('vehicle.retired')}</p>}
     </>
   );
 }

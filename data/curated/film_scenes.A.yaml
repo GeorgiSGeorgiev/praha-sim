@@ -1,0 +1,334 @@
+# Film scenes, batch A: Mission: Impossible (1996) and Casino Royale (2006). Verified 2026-12-27.
+# Places, cast and crew of film_sets.F1.yaml are not repeated. `iconic` ranks the scenes within one film
+# by how quickly a fan would know them (1 = first sight); the ranking is our editorial estimate.
+# Scripts on IMSDb may differ from the finished film; they are marked where used.
+# Stills could not be viewed: every `picture` rests on written descriptions only.
+
+- id: scenes-mission-impossible-1996
+  name: { cs: "Mission: Impossible: pražské scény", en: "Mission: Impossible: Prague scenes" }
+  film: film-mission-impossible-1996
+  scenes:
+    - place: charles-bridge
+      iconic: 1
+      title: { en: "Fog on the bridge: Phelps is shot", cs: "Mlha na mostě: Phelps je postřelen" }
+      stands_for: null
+      time: night
+      weather: fog
+      picture: "A lone man in a dark coat at the parapet of the stone bridge, seen through thick blue fog; cold blue ambient light, white accents, sodium-like yellow lamps, the riverfront behind lit mostly from behind. He is hit and goes over the railing into the Vltava."
+      beats:
+        - { en: "Phelps hurries across the bridge in the fog, looking back at a shadow behind him.", cs: "Phelps spěchá mlhou přes most a ohlíží se po stínu za sebou." }
+        - { en: "He sends Hunt an order to abort; Hunt refuses and heads for the bridge.", cs: "Posílá Huntovi rozkaz k ukončení akce; Hunt neposlechne a míří na most." }
+        - { en: "A shot hits Phelps; his hands are bloody.", cs: "Phelpse zasáhne výstřel; má zakrvácené ruce." }
+        - { en: "He topples over the parapet into the river (stunt performer).", cs: "Přepadne přes zábradlí do řeky (kaskadér)." }
+        - { en: "Hunt runs up the stairs from Kampa, searches the railing and finds nobody.", cs: "Hunt vyběhne po schodech z Kampy, prohledá zábradlí a nikoho nenajde." }
+      look: "Night, dense smoke-machine fog, actors in dark coats for contrast. Hunt presumably wears the black side of his reversible dinner jacket (inferred from the jacket being turned earlier). Lights stand on the timber ice-breakers at the water, on lifts and a barge, with large balloon lamps above the bridge; these are production lamps, not meant to be seen. Extras: none documented on the bridge."
+      stunts: "The fall into the river was done by a stunt performer. One guide says the bloody hands and the fall itself were filmed in a studio, with a stuntman for the water impact."
+      crew_facts:
+        - "About two miles of riverfront on both sides were lit, mostly as backlight; about 450 PAR lamps, 6K HMI lamps and four 8K balloons built by Lee Electric (American Cinematographer article)."
+        - "Fog came from industrial smoke machines; snow, then rain, then wind broke it up and several shooting nights were lost."
+        - "The riverside shoot took 12 days (nights), lighting set-up about three nights; it finished about a day early."
+        - "Over 100 production vehicles were parked round Kampa; residents were offered hotel rooms or window blackout, and one family reportedly accepted."
+      easter_eggs:
+        - "Spectacle frames with a tiny camera lying on the paving"
+        - "Balloon lamp and smoke machine half hidden behind a statue"
+        - "Lamp rig on a timber ice-breaker below the arches"
+        - "A Bible with one bookmarked page (the Job 3:14 clue)"
+      sources:
+        - &asc { url: "https://theasc.com/article/imaging-the-impossible-mission-impossible/", title: "American Cinematographer (ASC): Imaging the Impossible", accessed: 2026-12-27 }
+        - &sc { url: "https://imsdb.com/scripts/Mission-Impossible.html", title: "IMSDb: Mission: Impossible script (may differ from the film)", accessed: 2026-12-27 }
+        - &lp { url: "https://livingprague.com/films-and-music-videos/mission-impossible-prague/", title: "Living Prague: Mission: Impossible Prague", accessed: 2026-12-27 }
+        - &ct { url: "https://ct24.ceskatelevize.cz/clanek/kultura/cruise-uctuje-s-mission-impossible-ta-prvni-skoncila-v-praze-ostudou-361198", title: "ČT24: the first Mission: Impossible shoot in Prague", accessed: 2026-12-27 }
+        - &pt { url: "https://propstore.com/product/mission-impossible/ethan-hunts-tom-cruise-reversible-tuxedo-costume/", title: "Propstore: Ethan Hunt reversible tuxedo", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: old-town-square
+      iconic: 2
+      title: { en: "The aquarium restaurant bursts", cs: "Výbuch akvarijní restaurace" }
+      stands_for: { en: "a restaurant on the square (studio set at Pinewood)", cs: "restaurace na náměstí (ateliérová stavba v Pinewoodu)" }
+      time: night
+      weather: clear
+      picture: "A brightly lit glass restaurant front on the dark square, a wall made largely of a huge fish tank that shatters; a wave of water pours out and one man sprints away across the paving, the Old Town Hall tower and Týn church behind."
+      beats:
+        - { en: "Hunt and Kittridge sit facing each other at a table; Kittridge eats a lobster; about a dozen guests around.", cs: "Hunt a Kittridge sedí proti sobě; Kittridge jí humra; kolem asi tucet hostů." }
+        - { en: "Kittridge hands over false papers and accuses Hunt of being the mole.", cs: "Kittridge předá falešné doklady a obviní Hunta, že je zrádce." }
+        - { en: "Hunt sweeps a wine glass off the table and sticks red-and-green explosive gum to the tank.", cs: "Hunt smete sklenici ze stolu a přilepí na nádrž červenozelenou výbušnou žvýkačku." }
+        - { en: "The tank bursts, water knocks guests down.", cs: "Nádrž praskne a voda porazí hosty." }
+        - { en: "Hunt leaps out through the front and runs across the square.", cs: "Hunt proskočí průčelím ven a utíká přes náměstí." }
+      look: "Glass-fronted Art Nouveau style room with large fish tanks, tables, wine glasses; Hunt and Kittridge in jackets (colours not sourced). Outside: wet paving, flying glass and water."
+      stunts: "A stunt performer was pulled through the window just before Cruise's own jump (one guide). The window escape was staged at Pinewood."
+      crew_facts:
+        - "The walk up to the restaurant was filmed on the real square; the interior and the jump are a studio set copying street detail."
+        - "Water volume is disputed: one guide says about 10,000 litres were released on the square, another source speaks of 16 tonnes in the tanks."
+        - "The square shots were reported as the last ones of the Prague shoot."
+      easter_eggs:
+        - "Red-and-green stick of gum on the table"
+        - "Lobster on a plate"
+        - "Stranded fish flapping on the cobbles"
+        - "Passport envelope"
+      sources:
+        - *sc
+        - *lp
+        - *ct
+        - { url: "https://movie-locations.com/movies/m/Mission-Impossible.php", title: "movie-locations.com: Mission: Impossible", accessed: 2026-12-27 }
+        - { url: "https://www.fodors.com/community/europe/akvarium-restaurant-in-prague-in-mission-impossible-346205-print/", title: "Fodor's forum: the Akvarium restaurant (search summary)", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: na-kampe
+      iconic: 3
+      title: { en: "The car blows up under the bridge", cs: "Výbuch auta pod mostem" }
+      stands_for: null
+      time: night
+      weather: fog
+      picture: "A parked saloon (reported as a BMW) erupting in orange flame on the small square below the bridge, against blue fog; the double flight of steps to the bridge beside it, Hunt thrown back."
+      beats:
+        - { en: "Claire is meant to wait in the getaway car parked below the bridge.", cs: "Claire má čekat v únikovém autě pod mostem." }
+        - { en: "Hunt comes down the stairs towards the car; it explodes and the blast knocks him back.", cs: "Hunt schází po schodech k autu; to vybuchne a tlaková vlna ho odhodí." }
+        - { en: "A crowd gathers and police arrive; Hunt leaves.", cs: "Sbíhají se lidé a přijíždí policie; Hunt mizí." }
+      look: "Saloon car on cobbles, fire, stone steps, lit house fronts, police arriving. A later flashback shows Phelps, sitting on the ice-breakers, setting off the bomb (one guide)."
+      stunts: "Practical fire and blast on the real square."
+      crew_facts:
+        - "The square was due to be redone, so flames and charges were allowed on it, with care for nearby windows (one guide)."
+      easter_eggs:
+        - "Small remote trigger left on an ice-breaker"
+        - "Burnt car door on the cobbles"
+      sources:
+        - *lp
+        - *sc
+        - { url: "https://fromtailorswithlove.co.uk/czeching-out-prague-bond-bourne-mission-impossible-locations", title: "From Tailors With Love: Bond, Bourne and Mission: Impossible in Prague", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: liechtenstein-palace
+      iconic: 4
+      title: { en: "Murder at the riverside gate", cs: "Vražda u brány na nábřeží" }
+      stands_for: { en: "the embassy's back exit and the embankment", cs: "zadní východ velvyslanectví a nábřeží" }
+      time: night
+      weather: fog
+      picture: "A wooden double gate on the riverside walk in thick fog; a woman in evening dress and a man lie by it, Hunt kneels holding a black serrated knife while police and a police boat close in."
+      beats:
+        - { en: "Golitsyn leaves through a waterside door; Sarah follows him through the fog.", cs: "Golicyn odchází dvířky k vodě; Sarah ho mlhou sleduje." }
+        - { en: "A stranger asks Golitsyn for a light, seizes him and takes the disk.", cs: "Neznámý požádá Golicyna o oheň, chytí ho a vezme mu disketu." }
+        - { en: "Sarah comes up and is stabbed in the chest; the attacker slips away.", cs: "Sarah přiběhne a dostane bodnou ránu do hrudi; útočník zmizí." }
+        - { en: "Hunt finds her dying, pulls out the knife; a couple posing as drunks see him.", cs: "Hunt ji najde umírající a vytáhne nůž; uvidí ho dvojice, která hrála opilce." }
+        - { en: "A police boat arrives with sirens; Hunt vaults the gate and escapes up an alley.", cs: "S houkáním připlouvá policejní člun; Hunt přeskočí bránu a utíká uličkou." }
+      look: "Wooden gate, stone embankment, river, boat landing, police boat and officers. Sarah in an elegant gown (colour not sourced)."
+      stunts: "River police stuntmen jump from a boat onto a tourist boat landing (one guide)."
+      crew_facts:
+        - "The palace was rented from the Government Office; a row over the daily fee reached parliament and the president (amounts reported differently)."
+      easter_eggs:
+        - "Black serrated knife"
+        - "Computer disk in a coat pocket"
+        - "Rolled rent invoice on a film-crew table"
+      sources:
+        - *sc
+        - *lp
+        - *ct
+        - &pam { url: "https://www.pamatky.cz/en/magazin/hollywood-v-cesku-mission-impossible-hellboy-narnie", title: "pamatky.cz: Hollywood in the Czech Republic", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: national-museum
+      iconic: 5
+      title: { en: "The embassy reception", cs: "Recepce na velvyslanectví" }
+      stands_for: { en: "the United States embassy", cs: "velvyslanectví USA" }
+      time: night
+      weather: clear
+      picture: "A formal party on the museum's grand staircase: men in dinner jackets, women in gowns, Hunt in a cream dinner jacket with glasses, posing as an elderly senator."
+      beats:
+        - { en: "Hunt, disguised as Senator Waltzer, moves through the guests with Sarah.", cs: "Hunt v přestrojení za senátora Waltzera prochází se Sarah mezi hosty." }
+        - { en: "Sarah marks Golitsyn with a scent spray; Hannah watches from the stairs.", cs: "Sarah označí Golicyna sprejem; Hannah hlídá ze schodů." }
+        - { en: "In an elevator Hunt reverses his jacket to change his persona.", cs: "Ve výtahu si Hunt obrátí sako a změní identitu." }
+        - { en: "Hunt and Sarah slip into the restricted area.", cs: "Hunt a Sarah proniknou do zakázané zóny." }
+      look: "Reversible cream and black dinner jacket, white dress shirt, black trousers and bow tie; camera glasses on the team; marble staircase. Number of extras not published."
+      stunts: null
+      crew_facts:
+        - "The museum hall served as the reception; lighting was planned round the embassy area."
+      easter_eggs:
+        - "Camera spectacles on a tray"
+        - "Senator mask lying on a prop table"
+      sources: [*asc, *sc, *pt]
+      confidence: medium
+  people_here:
+    - { name: "Stephen H. Burum", job: "director of photography (in F1; led the night lighting)", sources: [*asc] }
+    - { name: "Laurie Shane", job: "gaffer", sources: [*asc] }
+    - { name: "Rawdon Hayne", job: "first camera assistant", sources: [*asc] }
+    - { name: "Ronny Pierce (Lee Electric)", job: "builder of the balloon lamps", sources: [*asc] }
+    - { name: "Jaroslav Kučera (Prague International Films)", job: "Czech production manager", sources: [*ct] }
+    - { name: "Oldřich Mach (Prague International Films)", job: "Czech production service", sources: [*ct] }
+  not_confirmed:
+    - "Clothes of Phelps and Claire on the bridge and at the car; car colour and exact model (BMW rests on a guide)."
+    - "Sarah's and Golitsyn's clothing colours; where exactly each person stands in the best-known shots."
+    - "Camera angle of the fall and the view from Phelps's wrist camera on Hunt's screen (from general memory of the film, no source found)."
+    - "Whether the square escape was partly a built set (an IMDb FAQ says so and conflicts with the other accounts)."
+    - "A second-unit director, assistant director and Czech stunt crew; a tour blog ties stunt coordinator Keith Campbell to the Prague shoot, not verified."
+    - "Performers of Golitsyn, Hannah and Jack were not tied to a source for the Prague shoot."
+    - "Safe house (Platnéřská), payphone by the water tower, Nekázanka bench, Max's arrival at U Prašné brány with van and Mercedes: guide sites only, no set built from them here."
+  sources: [*asc, *sc, *lp, *ct, *pam]
+  verified: 2026-12-27
+  confidence: medium
+
+- id: scenes-casino-royale-2006
+  name: { cs: "Casino Royale: pražské scény", en: "Casino Royale: Prague scenes" }
+  film: film-casino-royale-2006
+  scenes:
+    - place: danube-house
+      iconic: 1
+      title: { en: "Black-and-white office: the second kill", cs: "Černobílá kancelář: druhé zabití" }
+      stands_for: { en: "the office of the section chief Dryden", cs: "kancelář vedoucího stanice Drydena" }
+      time: night
+      weather: snow
+      picture: "Everything black and white, high contrast: a dark modern office, Bond seated motionless in shadow, an older man at his desk with a drawer open; Bond holds up the pistol magazine. Snowy evening outside."
+      beats:
+        - { en: "Dryden's car pulls up; he rides the elevator to his office.", cs: "Drydenovo auto zastaví před domem; on vyjede výtahem do kanceláře." }
+        - { en: "He finds Bond waiting in the dark, seated.", cs: "Ve tmě na něj čeká sedící Bond." }
+        - { en: "Dryden takes the pistol from his desk drawer; it only clicks.", cs: "Dryden vytáhne ze zásuvky pistoli; ta jen cvakne." }
+        - { en: "Bond shows the removed magazine and shoots him.", cs: "Bond ukáže vyjmutý zásobník a zastřelí ho." }
+      look: "Bond: open dark navy double-breasted pea coat, charcoal ribbed cardigan with standing collar, dark grey T-shirt, check trousers (appear black and white). Desk with drawer, elevator, hard-edged light."
+      stunts: null
+      crew_facts:
+        - "Harder light sources were used to raise the contrast of the black-and-white image."
+      easter_eggs:
+        - "Pistol magazine standing on the desk"
+        - "Open desk drawer"
+        - "Film camera with a black-and-white monitor"
+      sources:
+        - &cwp { url: "https://en.wikipedia.org/wiki/Casino_Royale_(2006_film)", title: "Wikipedia: Casino Royale (2006 film)", accessed: 2026-12-27 }
+        - &bam { url: "https://bamfstyle.com/2017/01/07/casino-royale-peacoat/", title: "BAMF Style: Bond's peacoat in Casino Royale", accessed: 2026-12-27 }
+        - &bl { url: "https://bondlocations.com/tag/prague/", title: "bondlocations.com: Prague", accessed: 2026-12-27 }
+      confidence: high
+
+    - place: vitkov-memorial
+      iconic: 2
+      title: { en: "Knife fight among the plastinated bodies", cs: "Souboj nožem mezi plastinovanými těly" }
+      stands_for: { en: "a Body Worlds exhibition in Miami (inside)", cs: "výstava Body Worlds v Miami (uvnitř)" }
+      time: night
+      weather: clear
+      picture: "A dim exhibition hall of skinless plastinated bodies, above all a card table with three bodies playing poker; two living men struggle quietly over a knife between the displays."
+      beats:
+        - { en: "Dimitrios leaves a bag in the cloakroom and goes into the hall; Bond follows.", cs: "Dimitrios odloží tašku v šatně a jde do sálu; Bond za ním." }
+        - { en: "Dimitrios puts the cloakroom tag on the poker table of the figures.", cs: "Dimitrios položí lístek ze šatny na pokerový stůl figur." }
+        - { en: "Dimitrios holds a knife on Bond; Bond distracts him and turns the blade into him.", cs: "Dimitrios ohrozí Bonda nožem; Bond ho zmate a obrátí čepel proti němu." }
+        - { en: "Bond leaves the body against a stone wall; the tag and bag are gone.", cs: "Bond opře tělo o kamennou zeď; lístek i taška jsou pryč." }
+      look: "Poker-playing trio and a rearing horse with rider among the exhibits. Bond: dark brown leather zip jacket with wool standing collar, grey crew-neck T-shirt, mink-brown linen trousers, black shoes. Extras as visitors on the stairs."
+      stunts: "Close knife struggle."
+      crew_facts:
+        - "The exhibits were set up only for filming, in the memorial's halls."
+        - "Gunther von Hagens, the maker of Body Worlds, appears briefly; mostly his hat is seen."
+      easter_eggs:
+        - "Three poker players at a table with a cloakroom tag"
+        - "A black hat on a visitor"
+        - "Numbered cloakroom tag"
+      sources:
+        - *cwp
+        - &blm { url: "https://bondlocations.com/2017/07/11/prague-as-miami-in-casino-royale/", title: "bondlocations.com: Prague as Miami", accessed: 2026-12-27 }
+        - { url: "https://huntingbond.com/body-worlds-vitkov-monument/", title: "Hunting Bond: Body Worlds at the Vítkov monument", accessed: 2026-12-27 }
+        - { url: "https://bamfstyle.com/2015/03/06/casino-royale-leather-miami/", title: "BAMF Style: Bond's leather jacket in Miami", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: national-museum
+      iconic: 3
+      title: { en: "The Venice hotel lobby", cs: "Hala benátského hotelu" }
+      stands_for: { en: "a hotel lobby in Venice", cs: "hotelová hala v Benátkách" }
+      time: day
+      weather: clear
+      picture: "A grand marble hall with columns and staircase, patterned floor, a red carpet and a reception desk set on the stairs, busy with guests and hotel staff; Bond and Vesper in light casual clothes."
+      beats:
+        - { en: "Bond brings Vesper down from a lift into the lobby.", cs: "Bond přivede Vesper od výtahu do haly." }
+        - { en: "The two walk together to the main door.", cs: "Oba spolu odcházejí k hlavnímu vchodu." }
+        - { en: "Later Bond hurries down the stairs, talking to Mendel, past staff carrying dry cleaning.", cs: "Později Bond spěchá po schodech, mluví s Mendelem a míjí personál s prádlem." }
+      look: "Added for the film: front desk, red carpet, a fake lift built across a corridor, many extras. Bond: grey T-shirt, dark navy chinos, dark grey sneakers, at times a blue long-sleeve polo and sunglasses."
+      stunts: null
+      crew_facts:
+        - "The hall needed little redressing beyond desk, carpet and extras."
+      easter_eggs:
+        - "Reception desk with a laptop and bell"
+        - "Sunglasses on the desk"
+        - "Fake lift door seen from behind as plywood"
+      sources:
+        - { url: "https://jamesbondlocations.blogspot.com/2013/03/the-venice-hotel-prague-national-museum.html", title: "James Bond Locations: the Venice hotel in the National Museum", accessed: 2026-12-27 }
+        - { url: "https://bondlocations.com/2024/10/13/national-museum-in-prague/", title: "bondlocations.com: National Museum in Prague", accessed: 2026-12-27 }
+        - { url: "https://bamfstyle.com/2013/02/12/cr-bond-venice/", title: "BAMF Style: Bond in Venice", accessed: 2026-12-27 }
+      confidence: medium
+
+    - place: ministry-of-transport
+      iconic: 4
+      title: { en: "Outside the Miami exhibition", cs: "Před výstavou v Miami" }
+      stands_for: { en: "the Body Worlds building in Miami (outside)", cs: "budova výstavy Body Worlds v Miami (zvenku)" }
+      time: night
+      weather: clear
+      picture: "A long pale government building on the embankment with its forecourt dressed as a Miami street; a crowd outside, one man in the crowd answering a phone and holding a bag."
+      beats:
+        - { en: "Bond comes out of the exhibition with Dimitrios's phone.", cs: "Bond vyjde z výstavy s Dimitriovým telefonem." }
+        - { en: "He redials the last number.", cs: "Vytočí poslední volané číslo." }
+        - { en: "In the crowd a man with the bag answers; Bond follows him.", cs: "V davu zvedne telefon muž s taškou; Bond jde za ním." }
+      look: "Car park turned into Miami streets; doors added for filming were reported as still in place. Bond as inside: dark brown leather jacket, grey T-shirt. Crowd of extras."
+      stunts: null
+      crew_facts:
+        - "The front played the exterior only; the inside was shot at Vítkov."
+      easter_eggs:
+        - "Mobile phone lighting up"
+        - "Palm in a tub being carried off a lorry in the cold (our gag, not a documented prop)"
+      sources:
+        - *blm
+        - *bl
+        - { url: "https://fromtailorswithlove.co.uk/czeching-out-prague-bond-bourne-mission-impossible-locations", title: "From Tailors With Love: Bond, Bourne and Mission: Impossible in Prague", accessed: 2026-12-27 }
+      confidence: low
+      note: "Dressing rests on one fan blog; the time of day is inferred from the dark Miami sequence."
+
+    - place: { id: prague-airport, name: { cs: "Letiště Václava Havla Praha", en: "Václav Havel Airport Prague" }, lat: 50.10083, lon: 14.26000, osm: "relation/949871", wikidata: "Q99172", sources: [{ url: "https://www.wikidata.org/wiki/Q99172", title: "Wikidata: Václav Havel Airport Prague", accessed: 2026-12-27 }] }
+      iconic: 4
+      title: { en: "Miami airport in midwinter", cs: "Letiště v Miami uprostřed zimy" }
+      stands_for: { en: "Miami International Airport", cs: "mezinárodní letiště v Miami" }
+      time: night
+      weather: clear
+      picture: "An airport terminal full of people in shorts and T-shirts playing Miami tourists, while it is winter in Prague."
+      beats:
+        - { en: "Bond follows the bomber into the airport.", cs: "Bond sleduje atentátníka na letiště." }
+        - { en: "He moves through the tourists in the terminal.", cs: "Prodírá se terminálem mezi turisty." }
+        - { en: "The pursuit leads towards the airfield.", cs: "Honička pokračuje k letištní ploše." }
+      look: "Summer-dressed extras; the tanker and airliner stunts were filmed at Dunsfold in England, not here."
+      stunts: null
+      crew_facts:
+        - "Extras wore summer clothes in the middle of winter."
+      easter_eggs:
+        - "Extra in shorts warming up in a parka between takes"
+        - "Small model of the new airliner on a stand"
+      sources: [*cwp]
+      confidence: medium
+      note: "Outside the pilot area."
+
+    - place: strahov-monastery
+      iconic: 5
+      title: { en: "M walks and scolds", cs: "M kráčí a hubuje" }
+      stands_for: { en: "the British Parliament", cs: "britský parlament" }
+      time: day
+      weather: clear
+      picture: "A tall library hall with walls of old books, crossed by M and her aide walking briskly."
+      beats:
+        - { en: "M and Villiers come in through a door at the back left.", cs: "M a Villiers vejdou dveřmi vzadu vlevo." }
+        - { en: "They walk through the hall while M complains about Bond and misses the Cold War.", cs: "Procházejí sálem, M si stěžuje na Bonda a stýská se jí po studené válce." }
+      look: "The library hall dressed as a parliamentary interior. Added dressing and clothes not sourced."
+      stunts: null
+      crew_facts: []
+      easter_eggs:
+        - "Red folder carried by the aide (our gag)"
+        - "Old globe by the bookcases"
+      sources:
+        - *bl
+        - { url: "https://bondlocations.com/2017/05/17/strahov-monastery-in-prague-as-british-house-of-commons/", title: "bondlocations.com: Strahov as the House of Commons", accessed: 2026-12-27 }
+      confidence: medium
+  people_here:
+    - { name: "Alexander Witt", job: "second unit director and camera", sources: [*cwp] }
+    - { name: "Terry Madden", job: "first assistant director", sources: [*cwp] }
+    - { name: "Ian Lowe", job: "special effects floor supervisor", sources: [*cwp] }
+    - { name: "Malcolm Sinclair", job: "cast: Dryden", sources: [*bl, *bam] }
+    - { name: "Tobias Menzies", job: "cast: Villiers", sources: [*bl] }
+    - { name: "Gunther von Hagens", job: "cameo in the exhibition", sources: [*cwp] }
+  not_confirmed:
+    - "Whether Witt, Madden and Lowe worked on the Prague airport nights in particular; the source ties them to the airport sequence in general."
+    - "Clothes of Dryden, Dimitrios, Vesper (in the lobby), M and Villiers."
+    - "Where exactly the desk, chair and tables stood; the camera view of the best-known shots."
+    - "Cloakroom floor at Vítkov: sources say basement or second floor."
+    - "Where the black-and-white washroom fight flashback was filmed."
+    - "Added signs, flags, palms or cars at the Ministry; main station and Podbaba scenes (listed by the Film Commission without a scene)."
+  sources: [*cwp, *bl, *blm]
+  verified: 2026-12-27
+  confidence: medium

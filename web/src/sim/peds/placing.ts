@@ -291,6 +291,8 @@ export class PedPlacing extends PedPopulate {
     const d = this.data!;
     const e = l >> 1;
     const width = d.width[e]!;
+    const halt = this.halts!.at(i);
+    if (!Number.isNaN(halt)) return halt;
     const cls = d.net.edgeCls[e]!;
     if (cls === WALK.crossing && !Number.isNaN(P.gap[i]!)) return d.side[e]! * P.sign[i]! + P.gap[i]!;
     if (cls === WALK.crossing) return d.side[e]! * P.sign[i]! + zebraLat(P.off[i]!, width);

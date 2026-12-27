@@ -50,6 +50,8 @@ export class TileManager {
   private lastBuildMs = 0;
   private readonly frustum = new THREE.Frustum();
   private readonly m = new THREE.Matrix4();
+  /** A place the camera comes to soon: its tiles are loaded as if it were there already (flyovers). */
+  soon: readonly [number, number, number] | null = null;
   onTileAdded: (view: TileView) => void = () => {};
   onShadowsChanged: () => void = () => {};
   onError: (err: Error) => void = (e) => console.error(e);
@@ -133,6 +135,8 @@ export class TileManager {
         s.view.setTreeDetail(s.dist, far, this.treeRadius);
         s.prev?.setTreeDetail(s.dist, far, this.treeRadius);
       }
+      const q = this.soon;
+      if (q) s.dist = Math.min(s.dist, distanceToBox(q[0], q[1], q[2], s.box));
       s.want = desiredLod(s.dist, s.view ? s.view.lod : null, this.limits);
       // a slot changes LOD again only once its cross-fade has finished, so no fade is cut short
       if (s.loading !== null || s.prev) continue;

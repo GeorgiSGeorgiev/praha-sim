@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { KIND, kindLook } from '../../sim/kinds';
 import { EVENT, WORKS, type SimEvent } from '../../sim/protocol';
-import { ModelBatch } from '../agents/batch';
+import { lookMask, ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import { ROAD_LIFT } from '../surface';
 import type { TileManager } from '../tiles/tile-manager';
@@ -380,7 +380,18 @@ export class WorksLayer {
       const z = s.z + n * a + c * (s.lat + b);
       const y = this.ground(x, z);
       if (Number.isNaN(y)) continue;
-      this.people.push(this.look, x, y, z, s.h + turn, HIVIS, second, 0, s.crew);
+      this.people.push(
+        this.look,
+        x,
+        y,
+        z,
+        s.h + turn,
+        HIVIS,
+        second,
+        0,
+        s.crew,
+        lookMask(k + Math.round(s.x), false),
+      );
       this.people.setPose(pose, k++ * 2.3, pose === WORKING ? 2.6 : 1, TROUSERS, second);
     }
   }

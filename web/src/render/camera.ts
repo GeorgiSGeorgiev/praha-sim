@@ -12,6 +12,7 @@ const BOUNDS_MARGIN = 300;
 /** Near plane (m): this close at street level; moves out once the eye is above every roof but the TV tower. */
 const NEAR_M = 2;
 const NEAR_FAR_M = 20;
+const NEAR_HELD_M = 0.6;
 const ROOFS_M = 110;
 
 export interface Bounds {
@@ -42,6 +43,12 @@ export class CameraRig {
   private flightSeq = 0;
   /** Dev street view (window.__praha.eye): the camera at eye height, clamps off until the user moves. */
   private eyeMode = false;
+  held = false;
+  /** What is left of the motion after `release` (m/s). */
+  private readonly drift = new THREE.Vector3();
+  private clearance = MIN_CLEARANCE;
+  /** Nearer and lower than usual until the user moves (see `close`). */
+  private near = false;
   private readonly tmp = new THREE.Vector3();
   private readonly tmp2 = new THREE.Vector3();
   private readonly spherical = new THREE.Spherical();
@@ -62,7 +69,10 @@ export class CameraRig {
     c.maxDistance = MAX_DISTANCE;
     c.maxPolarAngle = 86 * DEG;
     c.zoomToCursor = true;
-    c.addEventListener('start', () => this.leaveEye());
+    c.addEventListener('start', () => {
+      this.leaveEye();
+      this.near = false;
+    });
     canvas.addEventListener('keydown', this.onKey);
     canvas.addEventListener('keyup', this.onKeyUp);
     canvas.addEventListener('blur', () => this.keys.clear());
@@ -80,6 +90,7 @@ export class CameraRig {
 
   /** Place the camera looking at (x, z) on the ground from `distance` with heading/pitch in degrees. */
   look(x: number, z: number, distance: number, heading: number, pitch: number, animate = false): void {
+    this.near = false;
     const target = new THREE.Vector3(x, this.ground(x, z), z);
     const p = pitch * DEG;
     const h = heading * DEG;
@@ -111,6 +122,16 @@ export class CameraRig {
     this.eyeMode = false;
     const s = this.state();
     this.look(this.controls.target.x, this.controls.target.z, 120, s.heading, 30);
+  }
+
+  /** Goes to `pos` and looks at `at`, nearer and lower than usual (the view of a film camera), and stays until moved. */
+  close(pos: readonly [number, number, number], at: readonly [number, number, number], animate = true): void {
+    this.eyeMode = false;
+    const [p, t] = [new THREE.Vector3(...pos), new THREE.Vector3(...at)];
+    this.near = true;
+    this.controls.minDistance = Math.min(MIN_DISTANCE, p.distanceTo(t));
+    this.clearance = Math.min(MIN_CLEARANCE, Math.max(1, p.y - this.ground(p.x, p.z) - 0.1));
+    this.moveTo(t, p, animate);
   }
 
   /** Apply a URL bookmark (camera position + heading + pitch). */
@@ -154,6 +175,7 @@ export class CameraRig {
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     this.leaveEye();
+    this.near = false;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const handled = [
       'ArrowUp',
@@ -234,8 +256,55 @@ export class CameraRig {
     return this.last;
   }
 
+  /** Something else moves the camera from now on (render/follow, flyovers): where it is and looks now. */
+  hold(): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
+    this.held = true;
+    this.eyeMode = false;
+    this.flight = null;
+    this.keys.clear();
+    this.controls.enabled = false;
+    const { position: p } = this.camera;
+    const { target: t } = this.controls;
+    return { x: p.x, y: p.y, z: p.z, tx: t.x, ty: t.y, tz: t.z };
+  }
+
+  /** The camera at `pos` looking at `at`, while it is held. */
+  place(pos: readonly [number, number, number], at: readonly [number, number, number]): void {
+    this.camera.position.set(pos[0], pos[1], pos[2]);
+    this.controls.target.set(at[0], at[1], at[2]);
+    this.camera.lookAt(this.controls.target);
+  }
+
+  /** Back into the user's hand, from right here: nearer and lower than usual if need be, then easing out of it. */
+  release(vx = 0, vz = 0): void {
+    if (!this.held) return;
+    this.drift.set(vx, 0, vz);
+    this.held = false;
+    this.controls.enabled = true;
+    const { position: p } = this.camera;
+    this.controls.minDistance = Math.min(MIN_DISTANCE, p.distanceTo(this.controls.target));
+    this.clearance = Math.min(MIN_CLEARANCE, Math.max(1, p.y - this.ground(p.x, p.z)));
+    this.controls.update();
+  }
+
+  /** How near and how low the camera may be grows back to the usual after `release`. */
+  private widen(dt: number): void {
+    const c = this.controls;
+    // it runs out softly
+    if (this.drift.lengthSq() > 1e-4) {
+      if (this.flight) this.drift.set(0, 0, 0);
+      this.camera.position.addScaledVector(this.drift, dt);
+      c.target.addScaledVector(this.drift, dt);
+      this.drift.multiplyScalar(Math.exp(-4 * dt));
+    }
+    if (this.near) return;
+    if (c.minDistance < MIN_DISTANCE) c.minDistance = Math.min(MIN_DISTANCE, c.minDistance + 9 * dt);
+    if (this.clearance < MIN_CLEARANCE) this.clearance = Math.min(MIN_CLEARANCE, this.clearance + 4 * dt);
+  }
+
   update(dt: number): void {
-    if (this.eyeMode) return;
+    if (this.eyeMode || this.held) return;
+    this.widen(dt);
     const c = this.controls;
     if (this.flight) {
       const f = this.flight;
@@ -258,7 +327,7 @@ export class CameraRig {
     const dx = tx - c.target.x;
     const dz = tz - c.target.z;
     const gy = this.ground(tx, tz);
-    const dy = this.flight ? 0 : (gy - c.target.y) * 0.25;
+    const dy = this.flight || this.near ? 0 : (gy - c.target.y) * 0.25;
     if (dx || dz || dy) {
       c.target.x += dx;
       c.target.z += dz;
@@ -267,7 +336,7 @@ export class CameraRig {
       this.camera.position.z += dz;
       this.camera.position.y += dy;
     }
-    const floor = this.ground(this.camera.position.x, this.camera.position.z) + MIN_CLEARANCE;
+    const floor = this.ground(this.camera.position.x, this.camera.position.z) + this.clearance;
     if (this.camera.position.y < floor) this.camera.position.y = floor;
   }
 
@@ -278,7 +347,9 @@ export class CameraRig {
   nearPlane(falling: boolean): void {
     const c = this.camera;
     const above = c.position.y - this.ground(c.position.x, c.position.z) - ROOFS_M;
-    const near = falling ? NEAR_M : THREE.MathUtils.clamp(0.08 * above, NEAR_M, NEAR_FAR_M);
+    // (held close to somebody, it may stand right beside a wall)
+    const least = this.held || this.clearance < MIN_CLEARANCE ? NEAR_HELD_M : NEAR_M;
+    const near = falling ? least : THREE.MathUtils.clamp(0.08 * above, least, NEAR_FAR_M);
     if (Math.abs(near - c.near) < 0.02 * c.near) return;
     c.near = near;
     c.updateProjectionMatrix();

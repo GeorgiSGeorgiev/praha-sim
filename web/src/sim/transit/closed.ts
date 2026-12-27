@@ -4,9 +4,11 @@
 // stretch; after DIVERT_S there it ends with a fade, counted as replaced, and a replacement bus is asked
 // for (traffic/replace.ts) from that stop to the first stop past the stretch. A trip whose timetable
 // point is already past that stop while it is not drawn ends at once (it would be stuck too). A trip
-// already at or past the stretch drives on. Timetabled vehicles cannot leave their shape, so a bus
+// already at or past the stretch drives on, and so does one past its last stop when a street is given to a march or a
+// film (it used to stop dead where it was, in the middle of a junction, and nobody got out of the closed street);
+// people come when it is through (events/gatherings.ts). Timetabled vehicles cannot leave their shape, so a bus
 // diverts the same way as a tram (its replacement drives round on the road network).
-import { CLOSE_BUS, CLOSE_TRAM, distToLine2, LEVEL, type Closure } from '../closures';
+import { CLOSE_BUS, CLOSE_TRAM, distToLine2, LEVEL, REASON, type Closure } from '../closures';
 import { MODE, SVF_DECK, SVF_UNDER, type TransitData } from '../data/transit';
 import type { SimWorld } from '../world';
 import { SegmentGrid } from './segment-grid';
@@ -15,6 +17,8 @@ import { SegmentGrid } from './segment-grid';
 export const DIVERT_S = 300;
 /** The stop it holds at is at least this far short of the closed stretch (m). */
 const STOP_CLEAR_M = 15;
+/** Its front this far past its last stop (m): it is on its way. */
+const PAST_M = 4;
 /** Shapes are sampled every this many metres against the closure bands. */
 const SAMPLE_M = 4;
 
@@ -25,6 +29,8 @@ export class TransitClosed {
   /** Per shape: the closed stretch (Infinity / -Infinity: none). */
   private readonly cut0: Float32Array;
   private readonly cut1: Float32Array;
+  /** Per shape: closed only by what waits for a tram on its way (a march, a film). */
+  private readonly planned: Uint8Array;
   private readonly cutShapes: number[] = [];
   /** Per closure (id): the stretches it covers (cutBy). */
   private cuts = new Map<number, number[]>();
@@ -52,6 +58,7 @@ export class TransitClosed {
     }
     this.cut0 = new Float32Array(S).fill(Infinity);
     this.cut1 = new Float32Array(S).fill(-Infinity);
+    this.planned = new Uint8Array(S);
     const keys = d.tripStart.length * 2;
     this.waitS = new Float32Array(keys);
     this.capped = new Uint8Array(keys);
@@ -80,7 +87,11 @@ export class TransitClosed {
       this.cuts.set(c.id, cut);
       for (let k = 0; k < cut.length; k += 3) {
         const s = cut[k]!;
-        if (this.cut0[s] === Infinity) this.cutShapes.push(s);
+        if (this.cut0[s] === Infinity) {
+          this.cutShapes.push(s);
+          this.planned[s] = 1;
+        }
+        if (c.reason !== REASON.demonstration) this.planned[s] = 0;
         this.cut0[s] = Math.min(this.cut0[s]!, cut[k + 1]!);
         this.cut1[s] = Math.max(this.cut1[s]!, cut[k + 2]!);
       }
@@ -151,6 +162,7 @@ export class TransitClosed {
     for (let k = first; k < end && d.patDist[k]! <= c0 - STOP_CLEAR_M; k++) a = k;
     const stop = a >= 0 ? d.patDist[a]! : c0 - STOP_CLEAR_M;
     if (Number.isNaN(front) && dist > stop + 1) return -1; // not drawn and already past it: stuck too
+    if (this.planned[shape] && front > stop + PAST_M) return this.release(key, dist);
     this.capped[key] = 1;
     this.stopA = a;
     for (let k = first; k < end; k++) {

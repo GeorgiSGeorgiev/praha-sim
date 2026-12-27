@@ -7,6 +7,7 @@ import { RandomDisasters } from './events/random';
 import { OutageSystem } from './events/outage';
 import { WaterMainSystem } from './events/water-main';
 import { CityEventSystem } from './events/city-events';
+import { GatheringSystem } from './events/gatherings';
 import { LightsSystem } from './lights';
 import { AnomalySystem } from './anomalies';
 import { FeedSystem } from './feed';
@@ -38,6 +39,7 @@ export function createSystems(): SimSystem[] {
     new OutageSystem(),
     new WaterMainSystem(),
     new CityEventSystem(),
+    new GatheringSystem(),
     new RandomDisasters((w, cmd) => {
       for (const s of systems) s.onCommand?.(w, cmd);
     }),

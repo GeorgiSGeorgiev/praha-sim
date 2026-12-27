@@ -113,3 +113,68 @@
   verified: 2026-12-03
   confidence: medium
   estimate: true
+
+- id: t6a5
+  name: { cs: "Tatra T6A5", en: "Tatra T6A5" }
+  sections: 1
+  bogies: 2
+  length_m: 14.7                  # without couplers
+  width_m: 2.5
+  body_height_m: 3.165
+  section_lengths_m: [14.7]
+  section_lengths_estimate: false
+  floor: high
+  bidirectional: false
+  coupling: "In regular service ran as coupled pairs with only the front pantograph raised. Withdrawn from regular service; the two retro cars are occasional heritage runs."
+  livery:
+    lower: "#B3262B"              # red, with a white line above
+    stripe: "#F2F2F2"             # white line
+    window_band: "#3A3D42"        # dark grey
+    upper: "#F2F2F2"              # white top edge
+    roof: "#9AA0A6"
+    skirt: "#3F3F3F"
+  livery_estimate: true
+  livery_note: "Layout: red lower body with a white line, dark grey window band, white top edge. Colours approximated; no spec used."
+  in_service: { status: "withdrawn from regular service; heritage runs only (cars 8601 and 8750, line 23)", since: "1995", until: "2021-06-19", note: "150 cars (8601-8750) delivered 1995-97. Last regular runs on 19 June 2021. Retro cars 2 as of 2026-09-10; museum car 8702." }
+  fleet: { count: 2, year: 2026, as_of: "2026-09-10" }
+  fleet_share: 0.0               # not part of the 779 regular fleet
+  restrictions: "High floor. Not in regular passenger service."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Tatra_T6A5", title: "cs.wikipedia, Tatra T6A5 (dimensions, coupling, deliveries, end of regular service)", accessed: 2026-12-26 }
+    - { url: "https://cs.wikipedia.org/wiki/Tramvajová_doprava_v_Praze", title: "cs.wikipedia, Tramvajová doprava v Praze (retro cars on line 23)", accessed: 2026-12-26 }
+    - { url: "https://zpravy.aktualne.cz/regiony/praha/konec-jedne-ery-praha-se-po-ctvrtstoleti-rozlouci-s-tramvaje/r~9b88e270cdf011eb878fac1f6b220ee8/", title: "Aktuálně.cz, T6A5 farewell on 19 June 2021", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true
+
+- id: 14t
+  name: { cs: "Škoda 14T", en: "Škoda 14T" }
+  sections: 5
+  bogies: 3                       # fixed, powered, under sections 1, 3 and 5
+  length_m: 30.25
+  width_m: 2.46
+  body_height_m: 3.4
+  section_lengths_m: [6.05, 6.05, 6.05, 6.05, 6.05]   # estimate: equal split of 30.25 m; real layout not published
+  section_lengths_estimate: true
+  floor: low_partial
+  bidirectional: false
+  coupling: "Single articulated vehicle."
+  livery:
+    lower: "#B3262B"              # red sides at window height and below
+    window_band: "#B3262B"
+    upper: "#A7ABB0"              # grey upper body
+    nose: "#B8BCC0"               # silver-grey nose and ends
+    roof: "#9AA0A6"
+    skirt: "#4A4A4A"
+  livery_estimate: true
+  livery_note: "Silver-grey nose and ends and grey upper body, red sides at window height and below. Colours approximated; no spec used, and modernised cars may differ."
+  in_service: { status: "in regular passenger service", since: "2005", note: "60 cars built 2005-09; 55 remain (5 scrapped after accidents). 'since' is the first delivery year, not a checked date of first passenger service. Overhauls ongoing in 2026." }
+  fleet: { count: 55, year: 2026, as_of: "2026-11-16" }
+  fleet_share: 0.07
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Škoda_14T", title: "cs.wikipedia, Škoda 14T (dimensions, sections, bogies, deliveries)", accessed: 2026-12-26 }
+    - { url: "https://cs.wikipedia.org/wiki/Tramvajová_doprava_v_Praze", title: "cs.wikipedia, Tramvajová doprava v Praze (fleet table as of 2026-11-16)", accessed: 2026-12-26 }
+    - { url: "https://zdopravy.cz/nenavideny-schod-zmizel-jak-vypadaji-nejnovejsi-upravy-problematickych-tramvaji-14t-276332/", title: "Zdopravy.cz, latest 14T modifications (2026-03-15)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  estimate: true

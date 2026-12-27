@@ -29,6 +29,10 @@ const FREE_BEHIND_M = EASE_M + 4.5;
 const TRIES = 4;
 /** Somebody stands in its way for so long (s): it drives on. */
 const GIVE_UP_S = 8;
+/** Held up on its way in or out for so long (s): it is an ordinary car again, and the rules for jams apply (jams.ts). */
+const HELD_S = 10;
+/** Nobody pulls out while another one so near is on its way in or out (m): two from both sides met in the middle. */
+const BUSY_M = 13;
 /** Those behind leave it room from this far before (m). */
 const WARN_M = 40;
 
@@ -51,8 +55,8 @@ export class KerbPark {
   private readonly pt = new Float64Array(6);
   private readonly by = new Float64Array(5 * 5);
   private byN = 0;
-  /** Stats: backed in, drove in, no space that does. */
-  readonly n = { backed: 0, drove: 0, none: 0, out: 0 };
+  /** Stats: backed in, drove in, no space that does; pulled out; held up on the way. */
+  readonly n = { backed: 0, drove: 0, none: 0, out: 0, held: 0 };
 
   constructor(
     private readonly net: NetworkData,
@@ -301,6 +305,7 @@ export class KerbPark {
 
   /** The car parked in space k (agent `slot`) can get out of it: how near to the one behind it backs first; -1 not now. */
   wayOut(w: SimWorld, l: number, k: number, kind: number, slot: number): number {
+    if (this.busyNear(w, slot)) return -1;
     this.neighbours(w, l, k);
     const { length, width } = kindLook(kind);
     const b = this.fits(l, k, length, width);
@@ -314,6 +319,16 @@ export class KerbPark {
         return -1;
     }
     return b;
+  }
+
+  private busyNear(w: SimWorld, slot: number): boolean {
+    const P = w.agents.pos;
+    for (const i of this.list) {
+      if (!this.stage[i] || !this.V.alive[i]) continue;
+      const o = this.V.slot[i]! * 4;
+      if (Math.hypot(P[o]! - P[slot * 4]!, P[o + 2]! - P[slot * 4 + 2]!) < BUSY_M) return true;
+    }
+    return false;
   }
 
   /** ... and vehicle i, which it has become, drives out. */
@@ -358,9 +373,17 @@ export class KerbPark {
     for (let q = this.list.length - 1; q >= 0; q--) {
       const i = this.list[q]!;
       const st = this.stage[i]!;
-      if (st && V.alive[i] && !this.acts.done(i)) continue;
+      const held = st && V.alive[i] && this.acts.stood(i) > HELD_S;
+      if (st && V.alive[i] && !this.acts.done(i) && !held) continue;
       const k = this.space[i]!;
-      if (st && V.alive[i]) {
+      if (held && st !== OUT_BACK) {
+        this.acts.end(V, i);
+        if (st !== OUT) {
+          P.release(k);
+          V.park[i] = -1;
+        }
+        this.n.held++;
+      } else if (st && V.alive[i]) {
         const s = P.spS[k]!;
         const b = this.near[i]!;
         if (st === IN_BACK && b > 0) {

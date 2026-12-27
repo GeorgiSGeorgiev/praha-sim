@@ -7,6 +7,7 @@ import type { Walkers } from './walkers';
 import type { ZebraGaps } from './zebra-gaps';
 import type { Waiting } from './waiting';
 import type { CrossingSignals } from './crossing-signals';
+import type { AtStop } from './at-stop';
 import type { PedSpots } from './spots';
 import type { Cyclists } from './cyclists';
 import type { FairCrowds } from './fair-crowds';
@@ -45,6 +46,8 @@ export abstract class PedState {
   protected t = 0;
   protected seed = 0;
   spots: PedSpots | null = null;
+  /** Waiting at the stops, getting in and out (at-stop.ts). */
+  halts: AtStop | null = null;
   /** People on bicycles (cyclists.ts; null until cycling.json is loaded). */
   bikes: Cyclists | null = null;
   /** The markets and festivals (fair-crowds.ts; null until fairs.json is loaded). */
@@ -115,6 +118,7 @@ export abstract class PedState {
     const P = this.P!;
     this.tally(i, P.link[i]!, -1);
     this.waiting!.free(i);
+    this.halts?.free(i);
     this.school?.left(i);
     w.agents.despawn(P.slot[i]!, fade);
     P.remove(i);

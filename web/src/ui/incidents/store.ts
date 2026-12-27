@@ -2,7 +2,8 @@
 // worker's event rows (app.agents.sim.events) with their card view, a place name and the latest
 // milestone. Milestones are read out through the live region; nothing pops up mid-screen.
 import { signal } from '@preact/signals';
-import { t } from '../../i18n';
+import { titleOf } from '../../core/street-events';
+import { lang, t } from '../../i18n';
 import type { Catalog } from '../../data/catalog';
 import { KIND, type SearchEntry } from '../../data/search';
 import type { AppHandle } from '../../render/app';
@@ -124,7 +125,10 @@ export function watchIncidents(
         memo.set(e.id, m);
         const mm = m;
         const kindKey = describe(e).kind;
-        void placeName(catalog, e.x, e.z).then((p) => {
+        // a gathering has a name of its own
+        const def = e.def ? app.streetEvents().find((d) => d.id === e.def) : undefined;
+        const name = def ? Promise.resolve(titleOf(def, lang.value)) : placeName(catalog, e.x, e.z);
+        void name.then((p) => {
           mm.place = p;
           rev = -1; // show the name on the next poll
           say(mm, kindKey, { key: 'incident.m.reported', vars: {} });

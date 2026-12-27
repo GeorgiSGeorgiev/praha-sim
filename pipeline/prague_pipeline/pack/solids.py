@@ -25,7 +25,7 @@ SIMPLE_M = 0.12
 LAND_M = 1.4  # a parapet this near the ground stands in the way of people on the ground too
 OPEN_M = 0.7  # an opening is the walkway's half width, at least this, and a shoulder
 SHOULDER_M = 0.4
-LEAST_M = 0.4
+LEAST_M = 0.39
 CLEAR_M = 0.35  # half a person: the middle of a walkway is free by this much
 WATER, WATER_HALF_M, WATER_SIMPLE_M = 2, 1.0, 0.2  # nobody walks nearer to the water's edge
 BRIDGE, TUNNEL, RIGHT, LEFT = 1, 2, 8, 16  # flags of a walkway (pack/sim_peds.py)
@@ -102,12 +102,14 @@ def shores(water, dem: Grid, area, over=()) -> list[list[int]]:
 
 
 def build(
-    lines: pd.DataFrame, steps: list, runs: list, dem: Grid, peds: bytes, area, water=()
+    lines: pd.DataFrame, steps: list, runs: list, dem: Grid, peds: bytes, area, water=(), things=()
 ) -> tuple[bytes, dict]:
+    """`things`: more lines on the ground, (xz, half thickness, True): posts, shelters, stairs."""
     ways, half, flags = walk_lines(peds)
     tree = shapely.STRtree(ways)
     out, opened, count = [], 0, {"walls": 0, "parapets": 0}
-    for xz, r, y, ground, parapet in collect(lines, steps, runs, dem):
+    more = [(np.asarray(q), r, sample_dem(dem, *np.asarray(q).T), g, False) for q, r, g in things]
+    for xz, r, y, ground, parapet in collect(lines, steps, runs, dem) + more:
         line = shapely.LineString(xz)
         if line.length < LEAST_M or not line.intersects(area):
             continue

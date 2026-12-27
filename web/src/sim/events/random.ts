@@ -31,7 +31,8 @@ const GAP_H = 0.4;
 const NEAR_M = 400;
 const FAR_M = 1400;
 const FLOOD_PEAKS = [1500, 2230, 2720, 3440, 4020];
-const CITY_EVENTS = ['event-prague-marathon', 'event-demonstrations-central-prague'];
+/** (Pools: one of the protests, of the film sets; events/gatherings.ts.) */
+const CITY_EVENTS = ['event-prague-marathon', 'protest', 'protest', 'film'];
 
 export class RandomDisasters implements SimSystem {
   readonly name = 'random';

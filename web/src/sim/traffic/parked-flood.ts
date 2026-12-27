@@ -109,7 +109,11 @@ export class ParkedFlood {
         this.leaving.pop();
         continue;
       }
-      if (!launch(k, P.linkOf(k), slot)) break;
+      if (!launch(k, P.linkOf(k), slot)) {
+        // (the next one tries: whoever stands beside this one may stay for long)
+        this.leaving.unshift(this.leaving.pop()!);
+        continue;
+      }
       P.vacate(k);
       this.state[k] = 0;
       this.leaving.pop();

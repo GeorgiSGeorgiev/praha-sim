@@ -11,6 +11,7 @@ from ..context import Context
 from ..era.build import load_curated
 from ..io import read_layer
 from . import footfall as ff
+from . import metro_stairs
 from . import peds_clip as pc
 from . import peds_cross as pcx
 from . import peds_rules as pr
@@ -140,8 +141,10 @@ def build(
     portals: list | None = None,
     walls: list[np.ndarray] | None = None,
     gates: np.ndarray | None = None,
+    stairs: list[dict] | None = None,
 ) -> tuple[bytes, dict]:
-    """`walls`: terrain step polylines (scene xz, pack/steps.py); `gates`: (n, 3) wall gate x, z, width."""
+    """`walls`: terrain step polylines (scene xz, pack/steps.py); `gates`: (n, 3) wall gate x, z, width;
+    `stairs`: the ways down into the metro (pack/stops_load.py)."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
         gpkg,
@@ -234,9 +237,20 @@ def build(
     coords, gi = shapely.get_coordinates(geoms, return_index=True)
     sx, sz = krovak_to_scene(coords[:, 0], coords[:, 1])
     polys = np.split(np.column_stack([sx, sz]), np.cumsum(np.bincount(gi, minlength=len(geoms)))[:-1])
+    down = metro_stairs.join(polys, stairs or [], (attr_type, attr_tunnel, ~np.isfinite(attr_half)))
+    polys = down.polys
+    attr_type, attr_bridge, attr_tunnel, attr_half, attr_flags, attr_width = (
+        np.concatenate([a, b])
+        for a, b in zip(
+            (attr_type, attr_bridge, attr_tunnel, attr_half, attr_flags, attr_width),
+            down.attrs(attr_flags.dtype),
+            strict=True,
+        )
+    )
     node_m, pieces = split_at_shared(polys)  # scene metres: identical vertices stay identical
     ke, kn = scene_to_krovak(node_m[:, 0], node_m[:, 1])
     boundary = boundary_mask(shapely.points(ke, kn), area_5514)
+    pieces_kept: list[int] = []
     out_polys, ys, e_from, e_to, e_type, e_side, e_width, e_flags = [], [], [], [], [], [], [], []
     # no path through a tunnel portal's headwall (pack/portals.py): a path draped on the ground climbed
     # the wall's face where the cutting meets the hill over the tube; a mapped tunnel may pass its opening
@@ -250,6 +264,8 @@ def build(
     dropped_water = dropped_wall = dropped_tram = dropped_terrace = 0
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
+        if src in down.gone:
+            continue
         p = seg.copy()
         p[0], p[-1] = node_m[a], node_m[b]
         if wall_tree is not None and len(p) >= 2:
@@ -276,7 +292,9 @@ def build(
             if t in (FOOTWAY, PATH) and narrow_tram.on_road(line):
                 dropped_tram += 1
                 continue
-        if br or tu:
+        if src in down.heights:
+            y = down.heights[src]
+        elif br or tu:
             p = sh.densify_flagged(p, np.ones(len(p), dtype=bool))
             y, f, off, filled = sh.walk_heights(hm, p, br)
             off_deck[0] += off
@@ -289,6 +307,7 @@ def build(
         w = attr_width[src]
         half = attr_half[src]
         out_polys.append(p)
+        pieces_kept.append(src)
         ys.append(y)
         e_from.append(a)
         e_to.append(b)
@@ -325,7 +344,7 @@ def build(
     spots = collect(ctx)
     lines = np.empty(len(out_polys), dtype=object)
     lines[:] = [shapely.linestrings(p) for p in out_polys]
-    sp = snap(spots, lines)
+    sp = down.add_spots(snap(spots, lines), pieces_kept)
     # busy places draw more people, and tourists (curated footfall records, pack/footfall.py)
     malls = mall_points(ctx)
     hot = ff.with_malls(ff.load(), malls)
@@ -356,6 +375,7 @@ def build(
     types = np.array(e_type)
     flag_a = np.array(e_flags)
     counts = {
+        "metro_stairs": down.counts,
         "nodes": len(node_m),
         "edges": len(out_polys),
         "vertices": len(xz),

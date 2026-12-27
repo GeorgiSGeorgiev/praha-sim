@@ -82,6 +82,47 @@ describe('trams at a closure (M6 part 2)', () => {
   });
 });
 
+describe('a street given to a march (M9 part 13)', () => {
+  // it stopped dead in the middle of a junction, and nobody got out of the closed street
+  for (const [name, reason, goesOn] of [
+    ['a march: a tram past its last stop drives through', REASON.demonstration, true],
+    ['a burst main: it stands', REASON.waterMain, false],
+  ] as const)
+    it(name, () => {
+      const w = createWorld(1, { vehicles: 10, peds: 10 }, {}, 200);
+      const sys = new TransitSystem();
+      void sys.init(w, 0);
+      sys.setData(line());
+      w.speed = REAL_TIME;
+      w.window.set({
+        poly: [-5000, -5000, 5000, -5000, 5000, 5000, -5000, 5000],
+        camX: 0,
+        camZ: 0,
+        camY: 300,
+        draw: 9000,
+      });
+      w.time = Date.UTC(2026, 11, 2, 8, 59, 50);
+      let shut = false;
+      let maxX = -Infinity;
+      for (let k = 0; k < 400; k++) {
+        w.time += 1000;
+        w.tick++;
+        sys.tick(w);
+        maxX = -Infinity;
+        for (let s = 0; s < w.agents.count; s++)
+          if (w.agents.id[s]) maxX = Math.max(maxX, w.agents.pos[s * 4]!);
+        w.agents.endTick(FLAG_SOURCE);
+        if (!shut && maxX > 850) {
+          shut = true;
+          w.closures.add(reason, CLOSE_TRAM, [1000, -20, 1000, 20], 6, 0);
+        }
+        if (shut && maxX > 1100) break;
+      }
+      expect(shut).toBe(true);
+      expect(maxX > 1100).toBe(goesOn);
+    });
+});
+
 describe('a tram breaks down (M6 part 6)', () => {
   const at = (h: number, m: number, s = 0) => Date.UTC(2026, 11, 2, h - 1, m, s);
 

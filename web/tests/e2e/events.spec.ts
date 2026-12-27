@@ -134,3 +134,45 @@ test('the Disasters drawer places an outage by keyboard and its incident card tr
     (window as unknown as { __praha: { outage(o: { end: boolean }): void } }).__praha.outage({ end: true }),
   );
 });
+
+test('protests come up in another place with every click, and a film shoot beside them (M9)', async () => {
+  test.setTimeout(240_000);
+  const p = page();
+  type Row = { def?: string; stage: number };
+  const on = () =>
+    p.evaluate(() =>
+      (window as unknown as { __praha: { events(): Row[] } }).__praha
+        .events()
+        .filter((e) => e.def && e.stage !== 2)
+        .map((e) => e.def!),
+    );
+  await p.evaluate(() =>
+    (window as unknown as { __praha: { setSpeed(s: number): void } }).__praha.setSpeed(1),
+  );
+  const drawer = p.locator('#drawer');
+  if (!(await drawer.isVisible())) await p.getByRole('button', { name: /^(Disasters|Katastrofy)/ }).click();
+  const protest = drawer.getByRole('button', { name: /^(Demonstration|Demonstrace)$/ });
+  await protest.click();
+  await expect.poll(async () => (await on()).length, { timeout: 60_000 }).toBe(1);
+  await protest.click();
+  await expect.poll(async () => new Set(await on()).size, { timeout: 60_000 }).toBe(2);
+  await drawer.getByRole('button', { name: /^(Film shoot|Natáčení filmu)$/ }).click();
+  await expect
+    .poll(async () => (await on()).filter((d) => d.startsWith('film-')).length, { timeout: 60_000 })
+    .toBe(1);
+  await expect(p.locator('#incidents')).toContainText(/Film shoot|Natáčení filmu/, { timeout: 60_000 });
+  // its card tells of the film, the scene and the people
+  await p.getByTestId('film-open').first().click();
+  await expect(p.getByTestId('cast-name')).not.toBeEmpty();
+  await expect(p.locator('.film .credits li').first()).toBeVisible();
+  // the button goes up to the camera of the set: all its lights and pieces are drawn (a shader that does not compile
+  // is a console error, which fails the test)
+  type View = { x: number; z: number };
+  const view = () => p.evaluate(() => (window as unknown as { __praha: { state(): View } }).__praha.state());
+  const from = await view();
+  await p.getByTestId('film-watch').click();
+  await expect
+    .poll(async () => Math.hypot((await view()).x - from.x, (await view()).z - from.z), { timeout: 60_000 })
+    .toBeGreaterThan(5);
+  await p.waitForTimeout(3000);
+});

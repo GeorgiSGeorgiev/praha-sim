@@ -8,6 +8,7 @@
 import { SURFACE } from '../weather-effects';
 import { hourFactor, type LogisticsData, type Profile } from '../data/logistics';
 import { KIND } from '../kinds';
+import { carBodyFor, shuffle } from './car-mix';
 import type { TwoWheelMix } from './two-wheel';
 
 /** A link's lorry share is at most this many times the daily mean (a quiet street's lorries stay few). */
@@ -74,9 +75,11 @@ export class Mix {
 
   /** Streets icy or snowed on; the temperature: they send the gritters out (weather-effects.ts). */
   private slippery = false;
+  private surface: number = SURFACE.dry;
   private temp = 0;
   private riders = 1;
   setWeather(w: { surface: number; temp: number; cyclists: number }): void {
+    this.surface = w.surface;
     this.slippery = w.surface === SURFACE.icy;
     this.temp = w.temp;
     this.riders = w.cyclists;
@@ -126,6 +129,11 @@ export class Mix {
     return this.cum[k]! - (k ? this.cum[k - 1]! : 0);
   }
 
+  /** A private car: its body from the same number, shuffled. */
+  private car(r: number): number {
+    return carBodyFor(shuffle(r), this.month >= 4 && this.month <= 10 && this.surface === SURFACE.dry);
+  }
+
   /**
    * A kind for r in [0, 1). `heavy` ≥ 0: the link's share of lorries over 3.5 t (macro heavy class);
    * the lorry kinds then take that share in place of their daily one (at most HEAVY_MAX_FACTOR times it),
@@ -146,11 +154,11 @@ export class Mix {
         c += this.svcCum[k]! - (k ? this.svcCum[k - 1]! : this.cum[KINDS.length - 1]!);
         if (r < c) return SERVICE[k]!.kind;
       }
-      return KIND.car;
+      return this.car(r);
     }
     for (let k = 0; k < KINDS.length; k++) if (r < this.cum[k]!) return KINDS[k]!;
     for (let k = 0; k < SERVICE.length; k++) if (r < this.svcCum[k]!) return SERVICE[k]!.kind;
-    return KIND.car;
+    return this.car(r);
   }
 }
 

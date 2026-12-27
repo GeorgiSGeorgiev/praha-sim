@@ -77,8 +77,10 @@ export class SimCore {
       if (msg.what.startsWith('who:')) {
         const find = (n: string): unknown => this.systems.find((s) => s.name === n);
         const j = (find('peds') as PedSystem | undefined)?.journey(w, Number(msg.what.slice(4)));
-        const who = j && ((find('mood') as MoodSystem | undefined)?.person(j) ?? null);
-        return [{ t: 'query', id: msg.id, result: j ? { ...j, who } : null }];
+        const mood = find('mood') as MoodSystem | undefined;
+        const who = j && (mood?.person(j) ?? null);
+        const guest = j && (mood?.visitor(j) ?? null);
+        return [{ t: 'query', id: msg.id, result: j ? { ...j, who, guest } : null }];
       }
       if (msg.what.startsWith('vehicle:')) {
         const find = (n: string): unknown => this.systems.find((s) => s.name === n);
@@ -121,6 +123,11 @@ export class SimCore {
         const ev = this.systems.find((s) => s.name === 'cityEvents') as
           { course?: (w: SimWorld, id: number) => unknown } | undefined;
         return [{ t: 'query', id: msg.id, result: ev?.course?.(w, Number(msg.what.slice(7))) ?? null }];
+      }
+      if (msg.what === 'gatherings') {
+        const ev = this.systems.find((s) => s.name === 'gatherings') as
+          { query?: (w: SimWorld) => unknown } | undefined;
+        return [{ t: 'query', id: msg.id, result: ev?.query?.(w) ?? null }];
       }
       if (msg.what === 'bodies') return [{ t: 'query', id: msg.id, result: vehicleBodies(w) }];
       if (msg.what.startsWith('links-near:')) {

@@ -1,0 +1,205 @@
+# Yearly events in central Prague that are not in events_calendar.yaml or seasonal.*.yaml (batch Y1). Written 2026-12-26.
+# `date_rule` is machine-readable; `dates_known` are real editions behind it. `people_typical` is our estimate
+# of people present at once unless the note says otherwise. Routes use OpenStreetMap street names, in order.
+
+- id: yearly-star-wars-parade
+  name: { cs: "Pochod Star Wars Day", en: "Star Wars Day costume parade" }
+  location: { lat: 50.0823, lon: 14.42614, wikidata: "Q847613" }
+  district: "Praha 1"
+  kind: parade
+  date_rule: { kind: nth_weekday, month: 5, weekday: sat, nth: 1 }
+  dates_known: ["2018-05-05", "2024-05-04", "2025-05-03", "2026-05-02"]
+  hours: ["09:00", "10:30"]
+  hours_estimate: true
+  route: ["Václavské náměstí", "Na Příkopě", "náměstí Republiky", "Celetná", "Staroměstské náměstí"]
+  route_estimate: false
+  people_typical: 150
+  people_reported: { value: 100, note: "more than 100 costumed walkers in 2018 (Novinky)", source: 0 }
+  estimate: true
+  look: { cs: "Pár stovek metrů dlouhý hlouček lidí v kostýmech z Hvězdných válek se světelnými meči jde pěší zónou a fotí se s kolemjdoucími.", en: "A short column of people in Star Wars costumes with glowing swords walks the pedestrian streets and poses with passers-by." }
+  summary: { cs: "Fanoušci se o první květnové sobotě sejdou v 9 h na Václavském náměstí a v 9:30 jdou na Staroměstské, odkud pokračují MHD na program v Holešovicích.", en: "On the first Saturday of May fans meet at 9:00 on Wenceslas Square, walk at 9:30 to Old Town Square and travel on to an indoor programme in Holešovice." }
+  recurs: true
+  sources:
+    - { url: "https://www.novinky.cz/clanek/koktejl-stormtrooperi-ci-darth-vader-fanousci-star-wars-se-sjeli-do-prahy-40264939", title: "Novinky: 2018 parade, route and turnout", accessed: 2026-12-26 }
+    - { url: "https://www.prokonzole.cz/blog/star-wars-den-2025--galakticka-oslava-v-srdci-prahy/", title: "Prokonzole: 3 May 2025 parade, time and route", accessed: 2026-12-26 }
+    - { url: "https://www.irozhlas.cz/kultura/film/star-wars-den-fotky-praha-pochod-pruvod-hvezdne-valky_2405041639_ako", title: "iRozhlas: parade of 4 May 2024 (seen as a search result)", accessed: 2026-12-26 }
+    - { url: "https://www.kudyznudy.cz/akce/star-wars-den-2024", title: "Kudy z nudy: parade of 2 May 2026", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  note: "Route sourced for 2018 and 2025; no 2027 announcement yet. Turnout is from 2018, the typical figure is our estimate."
+  image: null
+
+- id: yearly-st-martin-charles-bridge
+  name: { cs: "Svatý Martin na Karlově mostě", en: "St Martin's procession on Charles Bridge" }
+  location: { lat: 50.08669, lon: 14.41034, osm: "way/119016167", wikidata: "Q204871" }
+  district: "Praha 1"
+  kind: parade
+  date_rule: { kind: fixed, from: "11-11", to: "11-11" }
+  dates_known: ["2023-11-11", "2025-11-11", "2026-11-11"]
+  hours: ["11:11", "18:00"]
+  hours_estimate: true
+  route: ["Karlův most", "Křižovnické náměstí"]
+  route_estimate: false
+  people_typical: 2000
+  estimate: true
+  look: { cs: "Jezdec v římském plášti na bílém koni vede po mostě husy s pasáčky, římské vojáky a vůz se sněhem.", en: "A rider in a Roman cloak on a white horse leads geese and their herders, soldiers and a cartload of snow across the bridge." }
+  summary: { cs: "V 11:11 vyjede svatý Martin od 11. pilíře Karlova mostu na Křižovnické náměstí, kde předá primátorovi první sníh; pak trh s husími specialitami a vínem.", en: "At 11:11 St Martin sets off from the 11th pier of Charles Bridge to Křižovnické náměstí and hands the mayor the first snow; a goose and wine market follows." }
+  recurs: true
+  sources:
+    - { url: "https://prague.eu/cs/akce/svaty-martin-na-karlove-moste/", title: "Prague.eu: St Martin on Charles Bridge", accessed: 2026-12-26 }
+    - { url: "https://www.praha1.cz/svaty-martin-na-karlove-moste/", title: "Praha 1: 2025 procession", accessed: 2026-12-26 }
+    - { url: "https://www.praha1.cz/svaty-martin-privezl-snih/", title: "Praha 1: 11 November 2023 procession", accessed: 2026-12-26 }
+    - { url: "https://www.novinykraje.cz/2026/11/09/svaty-martin-prijede-na-karluv-most-praha-chysta-mlade-vino-i-lampionovy-pruvod", title: "Novinykraje: 2026 programme", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  note: "The 18:00 end of the market comes from a search summary. Crowd is our estimate."
+  image: null
+
+- id: yearly-st-martin-vysehrad-lanterns
+  name: { cs: "Svatomartinský lampionový průvod na Vyšehradě", en: "St Martin's lantern walk at Vyšehrad" }
+  location: { lat: 50.06297, lon: 14.41739, osm: "way/49810585", wikidata: "Q96357469" }
+  district: "Praha 2"
+  kind: gathering
+  date_rule: { kind: fixed, from: "11-11", to: "11-11" }
+  dates_known: ["2026-11-11"]
+  hours: ["16:00", "18:15"]
+  places:
+    - { name: "Staré purkrabství", lat: 50.06297, lon: 14.41739, radius_m: 60 }
+  people_typical: 500
+  estimate: true
+  look: { cs: "Děti a rodiče s lampiony jdou za soumraku po vyšehradských hradbách za jezdcem na bílém koni.", en: "Children and parents carrying lanterns follow a rider on a white horse along the Vyšehrad ramparts at dusk." }
+  summary: { cs: "11. listopadu odpoledne se na Vyšehradě vítá Martin na bílém koni před purkrabstvím a lampionový průvod pak obejde hradby k rotundě sv. Martina.", en: "On the afternoon of 11 November Martin on a white horse is welcomed at the Burgrave's House, then a lantern walk follows the walls to the Rotunda of St Martin." }
+  recurs: true
+  sources:
+    - { url: "https://www.novinykraje.cz/2026/11/09/svaty-martin-prijede-na-karluv-most-praha-chysta-mlade-vino-i-lampionovy-pruvod", title: "Novinykraje: Vyšehrad programme 2026", accessed: 2026-12-26 }
+    - { url: "https://www.kdykde.cz/akce/svatomartinsky-pruvod-na-vysehrade-svaty-martin-na-bilem-koni-a-cesta-s-lampiony/", title: "Kdykde: Vyšehrad lantern procession (seen as a search result)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: low
+  note: "Only the 2026 edition was read in full, so the yearly repeat rests on the undated listings. The path along the walls is not sourced. Crowd is our estimate."
+  image: null
+
+- id: yearly-st-martin-naplavka
+  name: { cs: "Svatomartinské slavnosti na Náplavce", en: "St Martin's wine festival on the Náplavka" }
+  location: { lat: 50.070616, lon: 14.41409, osm: "way/27764053" }
+  district: "Praha 2"
+  kind: market
+  date_rule: { kind: nth_weekday, month: 11, weekday: sat, nth: 2 }
+  dates_known: ["2025-11-08", "2026-11-14"]
+  hours: ["10:00", "20:00"]
+  places:
+    - { name: "Rašínovo nábřeží (náplavka)", lat: 50.07062, lon: 14.41409, radius_m: 150 }
+  people_typical: 2500
+  estimate: true
+  look: { cs: "Po náplavce stojí stánky s mladým vínem a husou a lidé se skleničkami se tísní u nízkých stolků nad řekou.", en: "Stalls with young wine and roast goose line the riverside quay, with people holding glasses crowded by standing tables above the water." }
+  summary: { cs: "Sobotní koštování mladých vín a husích specialit na Rašínově nábřeží poblíž Výtoně; v roce 2025 ho pořadatelé uváděli jako 14. ročník.", en: "A Saturday tasting of young wines and goose dishes on the Rašínovo embankment near Výtoň; 2025 was announced as its 14th edition." }
+  recurs: true
+  sources:
+    - { url: "https://prazsky.denik.cz/volny-cas/svatomartinske-slavnosti-naplavka.html", title: "Pražský deník: 8 November 2025", accessed: 2026-12-26 }
+    - { url: "https://www.kudyznudy.cz/aktuality/na-naplavku-dorazi-svaty-martin-priveze-mlade-vin", title: "Kudy z nudy: Náplavka St Martin, edition and hours (search summary)", accessed: 2026-12-26 }
+    - { url: "https://prazskenaplavky.cz/udalosti/svatomartinske-slavnosti-a-pecena-husa-3890", title: "Pražské náplavky: event page (search result)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  note: "Hours, edition number and the 2026 date come from search summaries. Sources differ on whether 2026 was the 14th or 15th edition. Crowd is our estimate."
+  image: null
+
+- id: yearly-st-martin-jirak
+  name: { cs: "Svatomartinské slavnosti na Jiřáku", en: "St Martin's festival on Jiřího z Poděbrad" }
+  location: { lat: 50.077964, lon: 14.450349, osm: "relation/7439958", wikidata: "Q26678611" }
+  district: "Praha 3"
+  kind: market
+  date_rule: { kind: fixed, from: "11-09", to: "11-15", weekday: sat }
+  dates_known: ["2023-11-11", "2025-11-15"]
+  hours: ["08:00", "19:00"]
+  hours_estimate: true
+  places:
+    - { name: "náměstí Jiřího z Poděbrad", lat: 50.07796, lon: 14.45035, radius_m: 100 }
+  people_typical: 2000
+  estimate: true
+  look: { cs: "Na náměstí stojí stánky s mladým vínem a pečenou husou a mezi nimi projede jezdec na bílém koni.", en: "Wine and roast-goose stalls fill the square and a rider on a white horse passes between them." }
+  summary: { cs: "Městská část Praha 3 pořádá v sobotu kolem svátku sv. Martina slavnost s mladými víny, husími specialitami a hudbou; zahájení bývá v 11:11.", en: "Praha 3 holds a Saturday festival around St Martin's Day with young wines, goose dishes and music; it traditionally opens at 11:11." }
+  recurs: true
+  sources:
+    - { url: "https://www.kudyznudy.cz/akce/svatomartinska-slavnost-na-namesti-jiriho-z-podebr", title: "Kudy z nudy: 11 November 2023", accessed: 2026-12-26 }
+    - { url: "https://www.praha3.cz/aktualne-z-trojky/zpravy/case:detailPdf/itemId:1202675/cgId:15623", title: "Praha 3: 2025 festival (seen as a search summary)", accessed: 2026-12-26 }
+    - { url: "https://www.novinky.cz/clanek/cestovani-svatomartinske-hody-praha-akce-vino-husa-40413948", title: "Novinky: St Martin events in Prague, 15 November 2025", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: low
+  note: "No 2026 edition was found (the square reopened in June 2026 after reconstruction). Hours are from 2023; 11:11 opening from search summaries. Crowd is our estimate."
+  image: null
+
+- id: yearly-17-november-korzo-narodni
+  name: { cs: "17. listopad: Korzo Národní", en: "17 November commemoration on Národní (Korzo Národní)" }
+  location: { lat: 50.08192, lon: 14.41794, osm: "node/296447333" }
+  district: "Praha 1"
+  kind: gathering
+  date_rule: { kind: fixed, from: "11-17", to: "11-17" }
+  dates_known: ["2024-11-17", "2025-11-17", "2026-11-17"]
+  hours: ["10:00", "20:00"]
+  places:
+    - { name: "Národní (pamětní deska, č. 16)", lat: 50.08192, lon: 14.41794, radius_m: 200 }
+    - { name: "Václavské náměstí, dolní část (koncert 2026, 16:36-22:00)", lat: 50.08310, lon: 14.42450, radius_m: 120 }
+  closures_2026: ["Národní (Smetanovo nábřeží to Jungmannova) closed to cars all day", "no trams on Národní, Spálená (Lazarská to Národní) or most Legií"]
+  people_typical: 20000
+  people_reported: { value: 102000, note: "visitors over the whole day in 2025, organisers' estimate from mobile data; about 93,000 in 2024", source: 1 }
+  estimate: true
+  look: { cs: "Národní třída bez aut je plná lidí, u pamětní desky hoří stovky svíček a po celé ulici stojí pódia a stánky.", en: "Car-free Národní is packed with people, hundreds of candles burn at the memorial plaque, and stages and stands run along the street." }
+  summary: { cs: "Ve výroční den sametové revoluce lidé od rána kladou svíčky u desky na Národní; Korzo Národní nabízí program od 10 do 20 h a v 17:11 zazní Modlitba pro Martu.", en: "On the anniversary of the Velvet Revolution people lay candles at the Národní plaque; the Korzo Národní street programme runs 10:00-20:00, with Modlitba pro Martu at 17:11." }
+  recurs: true
+  sources:
+    - { url: "https://www.praha1.cz/17-listopad-v-centru-prahy-co-nabidnou-oslavy-a-jak-se-zmeni-doprava/", title: "Praha 1: 17 November 2026 programme and closures", accessed: 2026-12-26 }
+    - { url: "https://www.ceskenoviny.cz/zpravy/na-narodni-tride-si-udalosti-17-listopadu-pripomnelo-asi-102000-lidi/2748534", title: "ČeskéNoviny (ČTK): 2025 attendance", accessed: 2026-12-26 }
+    - { url: "https://www.denik.cz/cesko/program-k-17-listopadu-naplnil-narodni-tridu-i-okoli-dest-lidi-neodradil/", title: "Deník: 17 November 2026", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: high
+  note: "The number present at once and the concert point are our estimates. The concert on Václavské náměstí is the 2026 arrangement."
+  image: null
+
+- id: yearly-sametove-posviceni
+  name: { cs: "Sametové posvícení (průvod masek)", en: "Velvet Carnival satirical mask parade" }
+  location: { lat: 50.083876, lon: 14.407663, osm: "relation/13480459", wikidata: "Q28402333" }
+  district: "Praha 1"
+  kind: parade
+  date_rule: { kind: fixed, from: "11-17", to: "11-17" }
+  dates_known: ["2024-11-17", "2025-11-17", "2026-11-17"]
+  hours: ["15:00", "19:00"]
+  route: ["Na Kampě", "Karlův most", "Křižovnické náměstí", "Karlova", "Malé náměstí", "Staroměstské náměstí", "Melantrichova", "Rytířská", "Na Perštýně", "Národní", "28. října", "Na Příkopě", "náměstí Republiky", "Hybernská"]
+  route_estimate: true
+  schedule_2026: { kampa: "15:00", start: "15:30", charles_bridge: "16:00", old_town_square: "17:15", narodni: "18:15", hybernska: "19:00" }
+  people_typical: 500
+  estimate: true
+  look: { cs: "Průvod s nadživotními satirickými maskami, svítícími lucernami a pohyblivými objekty se prodírá davem z Kampy přes Karlův most.", en: "Oversized satirical masks, glowing lanterns and moving objects push through the crowd from Kampa over Charles Bridge." }
+  summary: { cs: "Každoroční satirický průvod masek občanských iniciativ a škol vyráží 17. listopadu z Kampy přes Karlův most a Staroměstské náměstí na Národní a končí v Hybernské.", en: "A yearly satirical mask parade by civic groups and schools leaves Kampa on 17 November, crosses Charles Bridge and Old Town Square to Národní and ends in Hybernská." }
+  recurs: true
+  sources:
+    - { url: "https://www.sametoveposviceni.cz/", title: "Sametové posvícení (organiser): 2026 route and times", accessed: 2026-12-26 }
+    - { url: "https://www.kudyznudy.cz/akce/sametove-posviceni-1", title: "Kudy z nudy: 15th year, 2026", accessed: 2026-12-26 }
+    - { url: "https://www.praguest.com/cz/3398-sametove-posviceni/2024-11-17-15-00", title: "Praguest: 17 November 2024 (seen as a search result)", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  note: "Only the main waypoints and times are sourced; the streets between them are our guess. Crowd is our estimate."
+  image: null
+
+- id: yearly-may-day-petrin
+  name: { cs: "1. máj na Petříně: polibek pod třešní", en: "May Day kisses on Petřín" }
+  location: { lat: 50.0816, lon: 14.40193, osm: "node/330650604", wikidata: "Q64815280" }
+  district: "Praha 1"
+  kind: gathering
+  date_rule: { kind: fixed, from: "05-01", to: "05-01" }
+  dates_known: ["2025-05-01", "2026-05-01"]
+  hours: ["10:00", "21:00"]
+  hours_estimate: true
+  places:
+    - { name: "Pomník Karla Hynka Máchy, Petřínské sady", lat: 50.08160, lon: 14.40193, radius_m: 80 }
+  people_typical: 800
+  estimate: true
+  look: { cs: "Páry se líbají pod rozkvetlými stromy na svahu Petřína a u Máchovy sochy se hromadí květiny.", en: "Couples kiss under blossoming trees on the Petřín slope and flowers pile up at Mácha's statue." }
+  summary: { cs: "Na prvního máje chodí zamilované páry k Máchovu pomníku na Petříně, kladou květiny a líbají se pod rozkvetlými třešněmi.", en: "On 1 May couples walk up to the Mácha monument on Petřín, leave flowers and kiss under flowering cherry trees." }
+  recurs: true
+  sources:
+    - { url: "https://cesky.radio.cz/prvomajove-tradice-ktere-pretrvavaji-libani-pod-tresni-staveni-majek-ci-majalesy-8849688", title: "Český rozhlas: May Day customs, 1 May 2025", accessed: 2026-12-26 }
+    - { url: "https://www.skutecnost.cz/rubriky/spolecnost/prvni-maj-2026-svatek-prace-i-lasky-cas_1228.html", title: "Skutečnost: 1 May 2026 (seen as a search result)", accessed: 2026-12-26 }
+    - { url: "https://www.openstreetmap.org/node/330650604", title: "OpenStreetMap: Mácha statue", accessed: 2026-12-26 }
+  verified: 2026-12-26
+  confidence: medium
+  note: "A custom without an organiser; hours and crowd are our estimates."
+  image: null

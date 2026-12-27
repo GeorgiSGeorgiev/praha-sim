@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import type { Fair } from '../../core/fairs';
 import { KIND, kindLook } from '../../sim/kinds';
-import { ModelBatch } from '../agents/batch';
+import { lookMask, ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
 import { JACKETS, LEGS, SHIRTS } from '../fx/crowd-props';
 import { PEOPLE_M } from '../fx/crowd-util';
@@ -66,7 +66,18 @@ export class Visitors {
       const y = ground(x, z);
       if (y !== y) continue;
       const id = seed * 977 + i;
-      b.push(this.look, x, y + F.lift[i]!, z, F.h[i]!, tops, (id * 7) % nTops, 0, on);
+      b.push(
+        this.look,
+        x,
+        y + F.lift[i]!,
+        z,
+        F.h[i]!,
+        tops,
+        (id * 7) % nTops,
+        0,
+        on,
+        lookMask(id, i % 2 === 0),
+      );
       const walks = F.doing[i] === Doing.walk;
       b.setPose(walks ? WALK : F.pose[i]!, (id * 1.7) % 60, F.v[i]! * STRIDE, LEGS, (id * 5) % nLegs);
     }

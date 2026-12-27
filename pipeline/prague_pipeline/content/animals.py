@@ -37,6 +37,7 @@ STEP_M = (2.5, 14.0)  # from tree to tree
 RUN = 7  # trees of a run
 MIN_TREE_M = 6.0
 BOAT_M = 0.8
+STALL_M = 2.7  # web app.ts keeps birds this far from a stall that stands
 BANK_M = 1.8  # a coypu swims this far from the bank
 BANK_UP_M = (0.12, 1.2)  # where it gets out, over the water
 WAY_M = 26.0
@@ -70,6 +71,18 @@ def room(g: Ground, x: float, z: float, reach: float, trunks: float = TRUNK_M):
     if trunks:
         cut.append(_cut(g.t_tree, disc, trunks))
     return shapely.difference(disc, shapely.union_all(cut))
+
+
+def _stalls(ctx):
+    """The ground under the stalls of all markets: pigeons sit where none ever stands."""
+    p = ctx.paths.build("14_pack") / "out" / "fairs.json"
+    if not p.exists():
+        return shapely.Polygon()
+    rows = [f.get("stalls") or [] for f in json.loads(p.read_bytes())["fairs"]]
+    at = [np.array(r, float).reshape(-1, 3)[:, :2] for r in rows if r]
+    if not at:
+        return shapely.Polygon()
+    return shapely.buffer(shapely.multipoints(np.vstack(at)), STALL_M)
 
 
 def spots(area, n: int, rng: np.random.Generator) -> list[float]:
@@ -196,6 +209,7 @@ def banks(
 def build(ctx, g: Ground) -> tuple[dict, dict]:
     pieces = [q for v in water.drawn(ctx, g.dem).values() for q in v]
     boats = moored(ctx)
+    stalls = _stalls(ctx)
     places, count, bare = [], dict.fromkeys(KINDS, 0), []
     for k, rec in enumerate(load_curated("animals")):
         kind = rec.get("animal")
@@ -208,7 +222,9 @@ def build(ctx, g: Ground) -> tuple[dict, dict]:
             name = f"{kind}-{j}"
             o = {"id": name, "animal": kind, "x": round(x, 1), "z": round(z, 1), "r": reach}
             if kind == "pigeon":
-                o["spots"] = spots(room(g, x, z, reach), n, rng)
+                area = room(g, x, z, reach)
+                bare_of = shapely.difference(area, stalls)
+                o["spots"] = spots(bare_of if bare_of.area > n * 3 else area, n, rng)
                 o["high"] = over_roofs(g, x, z, 2 * reach + 20)
                 got = len(o["spots"]) // 2
             elif kind == "squirrel":

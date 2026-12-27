@@ -74,6 +74,7 @@ export class Gather {
         this.officers(w, h, e, hour);
         continue;
       }
+      if (e.def) continue; // (events/gatherings.ts: its people are only drawn)
       if (e.kind === EVENT.marathon || e.kind === EVENT.demonstration) {
         if (!this.done.has(e.id) && !w.window.farOutside(e.x, e.z)) {
           this.done.set(e.id, 1);

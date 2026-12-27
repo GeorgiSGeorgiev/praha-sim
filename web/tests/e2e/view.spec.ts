@@ -60,6 +60,22 @@ test.describe('view', () => {
     await clock.click();
   });
 
+  test('a flyover hides everything but the city, and a key ends it with the season as it was (M9)', async () => {
+    const page = s.page();
+    const month = () =>
+      page.evaluate(() =>
+        new Date((window as unknown as { __praha: PrahaApp }).__praha.app.clock.time).getUTCMonth(),
+      );
+    const before = await month();
+    await page.evaluate(() => (window as unknown as { __praha: PrahaApp }).__praha.app.flyover.start('year'));
+    await expect(page.locator('html')).toHaveAttribute('data-flying', '', { timeout: 60_000 });
+    await expect(page.getByRole('button', { name: /^Disasters/ })).toBeHidden({ timeout: 30_000 });
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('x');
+    await expect(page.locator('html')).not.toHaveAttribute('data-flying', '', { timeout: 60_000 });
+    await expect.poll(month, { timeout: 60_000 }).toBe(before);
+  });
+
   // last in this file: it moves the camera away from the start view
   test('search moves the view to a street', async () => {
     const page = s.page();

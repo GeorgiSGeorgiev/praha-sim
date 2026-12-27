@@ -263,6 +263,11 @@ def hull(x: float, z: float, a: float, length: float, beam: float):
     return shapely.Polygon([c - u - v, c + u - v, c + u + v, c - u + v])
 
 
+def berths(data: bytes) -> list:
+    """The hulls of the moored boats in a boats.json."""
+    return [hull(m["x"], m["z"], m["a"], *m["size"][:2]) for m in json.loads(data)["moored"]]
+
+
 def no_spurs(p: np.ndarray) -> np.ndarray:
     """A loop without the bits that run out to a point and back the same way."""
     p = _resample(p)

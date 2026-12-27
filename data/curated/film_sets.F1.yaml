@@ -1,0 +1,678 @@
+# Film sets F1: six productions that shot in Prague. Verified 2026-12-26.
+# `places[].osm` points at the object used for the position. `in_prague_scenes` appears only where a
+# source ties the actor or role to a Prague location. Places that could not be confirmed are under
+# `not_confirmed`, never in `places`.
+
+- id: film-mission-impossible-1996
+  name: { cs: "Mission: Impossible", en: "Mission: Impossible" }
+  title: "Mission: Impossible"
+  title_cs: "Mission: Impossible"
+  kind: film
+  year: 1996
+  directors: ["Brian De Palma"]
+  summary:
+    en: "American spy film. Its opening mission, set in Prague, was shot on location in the city in 1995."
+    cs: "Americký špionážní film. Úvodní misi, která se odehrává v Praze, natočil štáb v roce 1995 přímo ve městě."
+  main_place: na-kampe
+  places:
+    - id: charles-bridge
+      name: { cs: "Karlův most", en: "Charles Bridge" }
+      lat: 50.08669
+      lon: 14.41034
+      osm: "way/119016167"
+      wikidata: "Q204871"
+      stands_for: null
+      shot: { en: "Jon Voight's character was filmed running across the bridge.", cs: "Na mostě se natáčel běh postavy, kterou hraje Jon Voight." }
+      sources:
+        - &mi_wl { url: "https://en.wikipedia.org/wiki/List_of_Mission:_Impossible_film_locations", title: "Wikipedia: List of Mission: Impossible film locations", accessed: 2026-12-26 }
+        - &mi_fc { url: "https://filmcommission.gov.cz/en/film/mission-impossible/", title: "Czech Film Commission: Mission: Impossible", accessed: 2026-12-26 }
+      confidence: high
+    - id: na-kampe
+      name: { cs: "Na Kampě", en: "Na Kampě square" }
+      lat: 50.08610
+      lon: 14.40868
+      osm: "way/27122507"
+      stands_for: null
+      shot: { en: "A car explosion was filmed on the square under Charles Bridge.", cs: "Na náměstí pod Karlovým mostem se natáčel výbuch auta." }
+      sources:
+        - &mi_ml { url: "https://movie-locations.com/movies/m/Mission-Impossible.php", title: "movie-locations.com: Mission: Impossible", accessed: 2026-12-26 }
+        - &mi_lp { url: "https://livingprague.com/films-and-music-videos/mission-impossible-prague/", title: "Living Prague: Mission: Impossible Prague", accessed: 2026-12-26 }
+      confidence: high
+    - id: liechtenstein-palace
+      name: { cs: "Lichtenštejnský palác na Kampě", en: "Liechtenstein Palace on Kampa" }
+      lat: 50.08553
+      lon: 14.40862
+      osm: "node/296483520"
+      stands_for: { en: "the United States embassy (exterior)", cs: "velvyslanectví USA (exteriér)" }
+      shot: { en: "The palace and its gate served as the outside of the embassy in the opening mission.", cs: "Palác a jeho brána posloužily jako vnějšek velvyslanectví v úvodní misi." }
+      sources: [*mi_wl, *mi_ml, *mi_fc]
+      confidence: high
+    - id: national-museum
+      name: { cs: "Historická budova Národního muzea", en: "National Museum, historic building" }
+      lat: 50.07891
+      lon: 14.43093
+      osm: "relation/3366506"
+      wikidata: "Q43755714"
+      stands_for: { en: "the United States embassy (interior)", cs: "velvyslanectví USA (interiér)" }
+      shot: { en: "The reception scenes of the embassy were filmed on the museum's grand staircase.", cs: "Na hlavním schodišti muzea se natáčely scény z recepce na velvyslanectví." }
+      sources: [*mi_ml, *mi_lp, *mi_fc]
+      confidence: high
+    - id: old-town-square
+      name: { cs: "Staroměstské náměstí", en: "Old Town Square" }
+      lat: 50.08745
+      lon: 14.42097
+      osm: "relation/2362716"
+      wikidata: "Q421678"
+      stands_for: null
+      shot: { en: "Tom Cruise's character crosses the square; the restaurant window escape itself was built in a studio.", cs: "Postava Toma Cruise přebíhá náměstí; samotný útěk oknem restaurace vznikl v ateliéru." }
+      sources: [*mi_ml, *mi_lp, *mi_fc]
+      confidence: high
+    - id: grand-hotel-europa
+      name: { cs: "Grand Hotel Evropa", en: "Grand Hotel Europa" }
+      lat: 50.08213
+      lon: 14.42715
+      osm: "node/366265046"
+      stands_for: { en: "the base of the arms dealer Max (interior)", cs: "sídlo obchodnice se zbraněmi Max (interiér)" }
+      shot: { en: "Interiors of Max's headquarters were filmed in the hotel on Wenceslas Square.", cs: "V hotelu na Václavském náměstí se natáčely interiéry Maxina sídla." }
+      sources: [*mi_ml, *mi_lp, *mi_fc]
+      confidence: medium
+    - id: municipal-house
+      name: { cs: "Obecní dům", en: "Municipal House" }
+      lat: 50.08770
+      lon: 14.42772
+      osm: "way/27124435"
+      wikidata: "Q2334312"
+      stands_for: { en: "the outside of Max's headquarters", cs: "okolí Maxina sídla" }
+      shot: { en: "The entrance and a balcony near the Powder Tower were used around Max's headquarters.", cs: "Vchod a balkon u Prašné brány se použily jako okolí Maxina sídla." }
+      sources: [*mi_ml, *mi_lp, *mi_fc]
+      confidence: medium
+  crew:
+    - { name: "Brian De Palma", job: { en: "director", cs: "režie" } }
+    - { name: "Stephen H. Burum", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Tom Cruise", job: { en: "producer", cs: "producent" } }
+    - { name: "Paula Wagner", job: { en: "producer", cs: "producentka" } }
+    - { name: "Paul Hitchcock", job: { en: "producer", cs: "producent" } }
+    - { name: "Norman Reynolds", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Penny Rose", job: { en: "costume designer", cs: "kostýmní návrhářka" } }
+    - { name: "Greg Powell", job: { en: "stunt coordinator", cs: "koordinátor kaskadérů" } }
+  crew_sources:
+    - &mi_wp { url: "https://en.wikipedia.org/wiki/Mission:_Impossible_(film)", title: "Wikipedia: Mission: Impossible (film)", accessed: 2026-12-26 }
+    - *mi_fc
+    - { url: "http://www.dfi.dk/viden-om-film/filmdatabasen/film/18721", title: "Danish Film Institute database: Mission: Impossible", accessed: 2026-12-26 }
+    - { url: "https://en.wikipedia.org/wiki/Penny_Rose", title: "Wikipedia: Penny Rose", accessed: 2026-12-26 }
+    - { url: "https://inverse.com/entertainment/mission-impossible-stunts-evolution", title: "Inverse: Mission: Impossible stunts", accessed: 2026-12-26 }
+  cast:
+    - { name: "Tom Cruise", role: "Ethan Hunt", in_prague_scenes: true }
+    - { name: "Jon Voight", role: "Jim Phelps", in_prague_scenes: true }
+    - { name: "Emmanuelle Béart", role: "Claire Phelps" }
+    - { name: "Henry Czerny", role: "Eugene Kittridge" }
+    - { name: "Jean Reno", role: "Franz Krieger" }
+    - { name: "Ving Rhames", role: "Luther Stickell" }
+    - { name: "Kristin Scott Thomas", role: "Sarah Davies", in_prague_scenes: true }
+    - { name: "Vanessa Redgrave", role: "Max", in_prague_scenes: true }
+  cast_sources: [*mi_wp, *mi_wl, *mi_ml, *mi_lp]
+  not_confirmed:
+    - { item: "Czech production service company", note: "None named on the Czech Film Commission page." }
+    - { item: "Further spots (Platnéřská, Nekázanka, Hybernská, Malostranská vodárna)", note: "Named by one or two private guide sites only; left out of places." }
+  sources: [*mi_fc, *mi_wp, *mi_wl, *mi_ml, *mi_lp]
+  verified: 2026-12-26
+  confidence: high
+
+- id: film-casino-royale-2006
+  name: { cs: "Casino Royale", en: "Casino Royale" }
+  title: "Casino Royale"
+  title_cs: "Casino Royale"
+  kind: film
+  year: 2006
+  directors: ["Martin Campbell"]
+  summary:
+    en: "James Bond film shot from January to May 2006 with Prague as its main base; several city sites play Miami, London and Venice."
+    cs: "Bondovka natáčená od ledna do května 2006 s hlavní základnou v Praze; několik pražských míst hraje Miami, Londýn a Benátky."
+  main_place: ministry-of-transport
+  places:
+    - id: national-museum
+      name: { cs: "Historická budova Národního muzea", en: "National Museum, historic building" }
+      lat: 50.07891
+      lon: 14.43093
+      osm: "relation/3366506"
+      wikidata: "Q43755714"
+      stands_for: { en: "a hotel lobby in Venice", cs: "hotelová hala v Benátkách" }
+      shot: { en: "The museum's hall and staircase were dressed as the lobby of a Venetian hotel.", cs: "Hala a schodiště muzea se proměnily ve vstupní halu benátského hotelu." }
+      sources:
+        - &cr_fc { url: "https://filmcommission.gov.cz/en/film/casino-royale/", title: "Czech Film Commission: Casino Royale", accessed: 2026-12-26 }
+        - &cr_ml { url: "https://movie-locations.com/movies/c/Casino-Royale-2006.php", title: "movie-locations.com: Casino Royale", accessed: 2026-12-26 }
+      confidence: high
+    - id: danube-house
+      name: { cs: "Danube House", en: "Danube House" }
+      lat: 50.09445
+      lon: 14.44357
+      osm: "way/33088321"
+      wikidata: "Q11774269"
+      stands_for: { en: "an office where the opening sequence takes place", cs: "kancelář z úvodní sekvence" }
+      shot: { en: "The black-and-white opening office scene was filmed in this riverside office building in Karlín.", cs: "V kancelářské budově u řeky v Karlíně vznikla černobílá úvodní scéna." }
+      sources: [*cr_fc, *cr_ml]
+      confidence: high
+    - id: strahov-monastery
+      name: { cs: "Strahovský klášter", en: "Strahov Monastery" }
+      lat: 50.08626
+      lon: 14.38907
+      osm: "relation/6268801"
+      wikidata: "Q969482"
+      stands_for: { en: "a House of Commons committee room in London", cs: "zasedací místnost britské Dolní sněmovny v Londýně" }
+      shot: { en: "A scene with Judi Dench's M was filmed in the Philosophical Hall of the library.", cs: "Ve Filozofickém sále knihovny se natáčela scéna s M v podání Judi Dench." }
+      sources:
+        - *cr_fc
+        - *cr_ml
+        - &cr_wp { url: "https://en.wikipedia.org/wiki/Casino_Royale_(2006_film)", title: "Wikipedia: Casino Royale (2006 film)", accessed: 2026-12-26 }
+      confidence: high
+    - id: ministry-of-transport
+      name: { cs: "Ministerstvo dopravy", en: "Ministry of Transport building" }
+      lat: 50.09309
+      lon: 14.43460
+      osm: "relation/131091"
+      stands_for: { en: "an exhibition hall in Miami (exterior)", cs: "výstavní budova v Miami (exteriér)" }
+      shot: { en: "The riverfront building served as the outside of the Body Worlds exhibition in Miami.", cs: "Budova na nábřeží posloužila jako vnějšek výstavy Body Worlds v Miami." }
+      sources: [*cr_fc, *cr_ml]
+      confidence: medium
+    - id: vitkov-memorial
+      name: { cs: "Národní památník na Vítkově", en: "National Monument on Vítkov" }
+      lat: 50.08853
+      lon: 14.44995
+      osm: "relation/5389879"
+      wikidata: "Q3333173"
+      stands_for: { en: "the interior of the Miami exhibition", cs: "interiér výstavy v Miami" }
+      shot: { en: "The exhibition of preserved bodies was rebuilt for filming inside the monument.", cs: "Uvnitř památníku vznikla pro natáčení napodobenina výstavy preparovaných těl." }
+      sources: [*cr_fc, *cr_ml, *cr_wp]
+      confidence: high
+  crew:
+    - { name: "Martin Campbell", job: { en: "director", cs: "režie" } }
+    - { name: "Phil Méheux", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Barbara Broccoli", job: { en: "producer", cs: "producentka" } }
+    - { name: "Michael G. Wilson", job: { en: "producer", cs: "producent" } }
+    - { name: "Peter Lamont", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Lindy Hemming", job: { en: "costume designer", cs: "kostýmní návrhářka" } }
+    - { name: "Gary Powell", job: { en: "stunt coordinator", cs: "koordinátor kaskadérů" } }
+    - { name: "Stillking Films", job: { en: "Czech production company", cs: "česká produkční společnost" } }
+  crew_sources:
+    - *cr_fc
+    - *cr_wp
+    - { url: "https://www.007magazine.co.uk/factfiles/factfiles_cr.htm", title: "007 Magazine: Casino Royale fact file", accessed: 2026-12-26 }
+  cast:
+    - { name: "Daniel Craig", role: "James Bond", in_prague_scenes: true }
+    - { name: "Eva Green", role: "Vesper Lynd" }
+    - { name: "Mads Mikkelsen", role: "Le Chiffre" }
+    - { name: "Judi Dench", role: "M", in_prague_scenes: true }
+    - { name: "Jeffrey Wright", role: "Felix Leiter" }
+    - { name: "Giancarlo Giannini", role: "René Mathis" }
+    - { name: "Caterina Murino", role: "Solange Dimitrios" }
+    - { name: "Simon Abkarian", role: "Alex Dimitrios" }
+  cast_sources: [*cr_wp, *cr_ml]
+  sources: [*cr_fc, *cr_wp, *cr_ml]
+  verified: 2026-12-26
+  confidence: high
+
+- id: film-the-bourne-identity-2002
+  name: { cs: "Agent bez minulosti", en: "The Bourne Identity" }
+  title: "The Bourne Identity"
+  title_cs: "Agent bez minulosti"
+  kind: film
+  year: 2002
+  directors: ["Doug Liman"]
+  summary:
+    en: "Spy thriller in which Prague streets and Kampa park play Zurich for the early part of the story."
+    cs: "Špionážní thriller, ve kterém pražské ulice a park Kampa v úvodní části hrají Curych."
+  main_place: kampa-park
+  places:
+    - id: kampa-park
+      name: { cs: "Park Kampa", en: "Kampa park" }
+      lat: 50.08388
+      lon: 14.40766
+      osm: "relation/13480459"
+      wikidata: "Q28402333"
+      stands_for: { en: "a park in Zurich", cs: "park v Curychu" }
+      shot: { en: "Matt Damon's character sleeps on a park bench and is approached by two police officers.", cs: "Postava Matta Damona spí na lavičce v parku a přijdou k ní dva policisté." }
+      sources:
+        - &bi_fc { url: "https://filmcommission.gov.cz/en/film/the-bourne-identity/", title: "Czech Film Commission: The Bourne Identity", accessed: 2026-12-26 }
+        - &bi_cs { url: "https://cs.wikipedia.org/wiki/Agent_bez_minulosti", title: "cs.wikipedia: Agent bez minulosti", accessed: 2026-12-26 }
+        - &bi_ml { url: "https://movie-locations.com/movies/b/Bourne-Identity.php", title: "movie-locations.com: The Bourne Identity", accessed: 2026-12-26 }
+      confidence: high
+    - id: 17-listopadu
+      name: { cs: "Ulice 17. listopadu", en: "17. listopadu street" }
+      lat: 50.09019
+      lon: 14.41621
+      osm: "way/165287756"
+      stands_for: { en: "a street in Zurich", cs: "ulice v Curychu" }
+      shot: { en: "The character's snowy arrival in the city was filmed on this street near the Museum of Decorative Arts.", cs: "Zasněžený příchod do města se natáčel v této ulici u Uměleckoprůmyslového muzea." }
+      sources:
+        - *bi_fc
+        - *bi_ml
+        - &bi_lp { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague: Prague and The Bourne Identity", accessed: 2026-12-26 }
+      confidence: high
+    - id: petschek-palace
+      name: { cs: "Petschkův palác", en: "Petschek Palace" }
+      lat: 50.08136
+      lon: 14.43111
+      osm: "way/31777200"
+      wikidata: "Q3489978"
+      stands_for: { en: "a bank in Zurich", cs: "banka v Curychu" }
+      shot: { en: "The building on Politických vězňů served as the Swiss bank.", cs: "Budova v ulici Politických vězňů posloužila jako švýcarská banka." }
+      sources: [*bi_fc, *bi_ml, *bi_lp]
+      confidence: high
+    - id: panska-7
+      name: { cs: "Panská 7 (Kaunický palác)", en: "Panská 7 (Kaunic Palace)" }
+      lat: 50.08450
+      lon: 14.42741
+      osm: "way/31773706"
+      wikidata: "Q14789761"
+      stands_for: { en: "the entrance of the US embassy in Zurich", cs: "vchod na velvyslanectví USA v Curychu" }
+      shot: { en: "The scene at the embassy entrance, with a passport check, was filmed here.", cs: "Natáčela se zde scéna u vchodu na velvyslanectví s kontrolou pasu." }
+      sources: [*bi_ml, *bi_lp]
+      confidence: medium
+    - id: senovazne-namesti-13
+      name: { cs: "Hotel na Senovážném náměstí 13", en: "Hotel at Senovážné náměstí 13" }
+      lat: 50.08626
+      lon: 14.43385
+      osm: "node/296558224"
+      stands_for: { en: "the outside of the US embassy", cs: "vnějšek velvyslanectví USA" }
+      shot: { en: "The escape down the outside wall of the embassy was filmed at this building.", cs: "U této budovy se natáčel útěk po vnější zdi velvyslanectví." }
+      sources: [*bi_ml, *bi_lp]
+      confidence: medium
+  crew:
+    - { name: "Doug Liman", job: { en: "director, producer", cs: "režie, producent" } }
+    - { name: "Oliver Wood", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Patrick Crowley", job: { en: "producer", cs: "producent" } }
+    - { name: "Richard N. Gladstein", job: { en: "producer", cs: "producent" } }
+    - { name: "Dan Weil", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Pierre-Yves Gayraud", job: { en: "costume designer", cs: "kostýmní návrhář" } }
+    - { name: "Nick Powell", job: { en: "stunt choreographer", cs: "choreograf kaskadérských scén" } }
+    - { name: "Stillking Films", job: { en: "Czech production company", cs: "česká produkční společnost" } }
+  crew_sources:
+    - &bi_wp { url: "https://en.wikipedia.org/wiki/The_Bourne_Identity_(2002_film)", title: "Wikipedia: The Bourne Identity (2002 film)", accessed: 2026-12-26 }
+    - *bi_cs
+    - *bi_fc
+  cast:
+    - { name: "Matt Damon", role: "Jason Bourne", in_prague_scenes: true }
+    - { name: "Franka Potente", role: "Marie Kreutz", in_prague_scenes: true }
+    - { name: "Chris Cooper", role: "Alexander Conklin" }
+    - { name: "Clive Owen", role: "The Professor" }
+    - { name: "Brian Cox", role: "Ward Abbott" }
+    - { name: "Adewale Akinnuoye-Agbaje", role: "Nykwana Wombosi" }
+    - { name: "Julia Stiles", role: "Nicolette" }
+    - { name: "Gabriel Mann", role: "Danny Zorn" }
+  cast_sources: [*bi_wp, *bi_lp]
+  not_confirmed:
+    - { item: "Zurich railway station arrival", note: "A guide site could not tell whether it was shot in Prague." }
+  sources: [*bi_fc, *bi_wp, *bi_cs, *bi_ml, *bi_lp]
+  verified: 2026-12-26
+  confidence: high
+
+- id: film-xxx-2002
+  name: { cs: "xXx", en: "xXx" }
+  title: "xXx"
+  title_cs: "xXx"
+  kind: film
+  year: 2002
+  directors: ["Rob Cohen"]
+  summary:
+    en: "American action film set largely in Prague and shot mostly in the Czech Republic around the winter of 2001 to 2002."
+    cs: "Americký akční film odehrávající se převážně v Praze, natáčený hlavně v Česku na přelomu let 2001 a 2002."
+  main_place: charles-bridge
+  places:
+    - id: charles-bridge
+      name: { cs: "Karlův most", en: "Charles Bridge" }
+      lat: 50.08669
+      lon: 14.41034
+      osm: "way/119016167"
+      wikidata: "Q204871"
+      stands_for: null
+      shot: { en: "A scene from the finale with Samuel L. Jackson's character was filmed on the bridge.", cs: "Na mostě se natáčela scéna ze závěru filmu s postavou Samuela L. Jacksona." }
+      sources:
+        - &x_fc { url: "https://filmcommission.gov.cz/en/film/xxx/", title: "Czech Film Commission: xXx", accessed: 2026-12-26 }
+        - &x_ml { url: "https://movie-locations.com/movies/x/XXX-2002.php", title: "movie-locations.com: XXX", accessed: 2026-12-26 }
+      confidence: high
+    - id: old-town-square
+      name: { cs: "Staroměstské náměstí", en: "Old Town Square" }
+      lat: 50.08745
+      lon: 14.42097
+      osm: "relation/2362716"
+      wikidata: "Q421678"
+      stands_for: null
+      shot: { en: "Part of the opening prologue, a pursuit on foot, was filmed on the square.", cs: "Na náměstí vznikla část úvodu filmu, pěší sledování." }
+      sources: [*x_fc, *x_ml]
+      confidence: high
+    - id: municipal-house
+      name: { cs: "Obecní dům", en: "Municipal House" }
+      lat: 50.08770
+      lon: 14.42772
+      osm: "way/27124435"
+      wikidata: "Q2334312"
+      stands_for: { en: "a restaurant", cs: "restaurace" }
+      shot: { en: "A restaurant scene with Vin Diesel and Asia Argento was filmed in the French restaurant.", cs: "Ve Francouzské restauraci se natáčela scéna s Vinem Dieselem a Asiou Argento." }
+      sources:
+        - *x_fc
+        - *x_ml
+        - &x_sc { url: "https://www.sceen-it.com/movie/1825/xXx", title: "sceen-it: xXx filming locations", accessed: 2026-12-26 }
+      confidence: high
+    - id: radnicke-schody
+      name: { cs: "Radnické schody", en: "Radnické schody steps" }
+      lat: 50.08890
+      lon: 14.39554
+      osm: "way/26936515"
+      wikidata: "Q6810015"
+      stands_for: null
+      shot: { en: "A stunt ride down the steps' handrail on a tray was filmed near Hradčany Square.", cs: "Poblíž Hradčanského náměstí se natáčela kaskadérská jízda po zábradlí schodů na tácu." }
+      sources: [*x_sc, *x_ml]
+      confidence: medium
+    - id: schwarzenberg-palace
+      name: { cs: "Schwarzenberský palác", en: "Schwarzenberg Palace" }
+      lat: 50.08903
+      lon: 14.39702
+      osm: "relation/15317893"
+      wikidata: "Q898695"
+      stands_for: { en: "police headquarters (exterior)", cs: "policejní ředitelství (exteriér)" }
+      shot: { en: "The palace facade was used as the outside of the police headquarters.", cs: "Průčelí paláce posloužilo jako vnějšek policejního ředitelství." }
+      sources: [*x_ml]
+      confidence: medium
+    - id: rudolfinum
+      name: { cs: "Rudolfinum", en: "Rudolfinum" }
+      lat: 50.08994
+      lon: 14.41550
+      osm: "way/30123527"
+      wikidata: "Q1130137"
+      stands_for: { en: "the outside of the Estates Theatre", cs: "vnějšek Stavovského divadla" }
+      shot: { en: "The building's exterior was filmed as the outside of a theatre.", cs: "Exteriér budovy se natáčel jako vnějšek divadla." }
+      sources: [*x_fc, *x_ml]
+      confidence: medium
+    - id: estates-theatre
+      name: { cs: "Stavovské divadlo", en: "Estates Theatre" }
+      lat: 50.08596
+      lon: 14.42364
+      osm: "relation/5012258"
+      wikidata: "Q521155"
+      stands_for: null
+      shot: { en: "A meeting with Samuel L. Jackson's character was filmed at the theatre.", cs: "V divadle se natáčela schůzka s postavou Samuela L. Jacksona." }
+      sources: [*x_fc, *x_ml]
+      confidence: medium
+    - id: palackeho-most
+      name: { cs: "Palackého most", en: "Palacký Bridge" }
+      lat: 50.07287
+      lon: 14.41237
+      osm: "way/476017590"
+      wikidata: "Q7126345"
+      stands_for: null
+      shot: { en: "Parts of the finale on the Vltava were filmed at this bridge.", cs: "U tohoto mostu se natáčely části závěru filmu na Vltavě." }
+      sources: [*x_fc, *x_ml]
+      confidence: medium
+  crew:
+    - { name: "Rob Cohen", job: { en: "director", cs: "režie" } }
+    - { name: "Dean Semler", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Neal H. Moritz", job: { en: "producer", cs: "producent" } }
+    - { name: "Gavin Bocquet", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Sanja Milkovic Hays", job: { en: "costume designer", cs: "kostýmní návrhářka" } }
+    - { name: "Stillking Films", job: { en: "Czech production company", cs: "česká produkční společnost" } }
+  crew_sources:
+    - &x_wp { url: "https://en.wikipedia.org/wiki/XXX_(2002_film)", title: "Wikipedia: XXX (2002 film)", accessed: 2026-12-26 }
+    - { url: "https://www.dfi.dk/en/viden-om-film/filmdatabasen/film/xxx", title: "Danish Film Institute database: xXx", accessed: 2026-12-26 }
+    - { url: "https://www.rottentomatoes.com/m/xxx/cast-and-crew", title: "Rotten Tomatoes: xXx cast and crew", accessed: 2026-12-26 }
+    - *x_fc
+  cast:
+    - { name: "Vin Diesel", role: "Xander Cage", in_prague_scenes: true }
+    - { name: "Samuel L. Jackson", role: "Augustus Gibbons", in_prague_scenes: true }
+    - { name: "Asia Argento", role: "Yelena", in_prague_scenes: true }
+    - { name: "Marton Csokas", role: "Yorgi" }
+    - { name: "Michael Roof", role: "Toby Lee Shavers" }
+    - { name: "William Hope", role: "Roger Donnan" }
+    - { name: "Danny Trejo", role: "El Jefe" }
+    - { name: "Richy Müller", role: "Milan Sova" }
+    - { name: "Petr Jákl", role: "Kolya" }
+  cast_sources: [*x_wp, *x_ml]
+  not_confirmed:
+    - { item: "Stunt coordinator", note: "No open credits list naming one was found." }
+    - { item: "Chase along the riverfront", note: "The Vltava is listed by the Film Commission, but no source ties a chase to a given embankment." }
+  sources: [*x_fc, *x_wp, *x_ml, *x_sc]
+  verified: 2026-12-26
+  confidence: high
+
+- id: film-blade-runner-2099
+  name: { cs: "Blade Runner 2099", en: "Blade Runner 2099" }
+  title: "Blade Runner 2099"
+  title_cs: "Blade Runner 2099"
+  kind: series
+  year: 2026
+  directors: ["Jonathan van Tulleken", "Marcela Said", "Karena Evans", "Ariel Kleiman"]
+  status: released
+  release: { date: 2026-11-25, platform: "Prime Video", episodes: 8, checked: 2026-12-26 }
+  shoot: { from: 2024-06-30, to: 2025-04-16, days: 114, note: "Czech Film Commission figures; Wikipedia gives December 2024 as the end." }
+  summary:
+    en: "Science-fiction series shot in the Czech Republic in 2024-2025, with Prague sites and Barrandov sets playing a future Los Angeles. All eight episodes came out on 25 November 2026."
+    cs: "Sci-fi seriál natáčený v Česku v letech 2024-2025; pražská místa a ateliéry na Barrandově hrají Los Angeles budoucnosti. Všech osm dílů vyšlo 25. listopadu 2026."
+  main_place: nova-scena
+  places:
+    - id: nova-scena
+      name: { cs: "Nová scéna Národního divadla", en: "New Stage of the National Theatre" }
+      lat: 50.08121
+      lon: 14.41455
+      osm: "way/27247992"
+      wikidata: "Q12041282"
+      stands_for: { en: "part of a future Los Angeles", cs: "součást Los Angeles budoucnosti" }
+      shot: { en: "Exterior shots used the glass-clad building as part of the city of the future.", cs: "Exteriérové záběry využily budovu se skleněným pláštěm jako součást města budoucnosti." }
+      sources:
+        - &br_sz { url: "https://www.seznamzpravy.cz/clanek/kultura-blade-runner-2099-recenze-321698", title: "Seznam Zprávy: Blade Runner 2099 and its Czech locations", accessed: 2026-12-26 }
+        - &br_sc { url: "https://www.strednicechyfilm.cz/blade-runner-2099-praha-se-promenila-v-futuristicke-los-angeles-serial-prinesl-do-ceska-18-miliardy-korun/", title: "Central Bohemia Film Office: Blade Runner 2099", accessed: 2026-12-26 }
+      confidence: high
+    - id: hradcanska-metro
+      name: { cs: "Stanice metra Hradčanská", en: "Hradčanská metro station" }
+      lat: 50.09718
+      lon: 14.40534
+      osm: "node/882113170"
+      stands_for: { en: "part of a future Los Angeles", cs: "součást Los Angeles budoucnosti" }
+      shot: { en: "The station was one of the filming locations; which scene was shot there is not published.", cs: "Stanice byla jednou z natáčecích lokací; konkrétní scéna zveřejněna není." }
+      sources:
+        - &br_fc { url: "https://filmcommission.gov.cz/en/film/blade-runner-2099/", title: "Czech Film Commission: Blade Runner 2099", accessed: 2026-12-26 }
+        - *br_sz
+        - *br_sc
+      confidence: high
+    - id: zizkov-tunnel
+      name: { cs: "Žižkovský tunel", en: "Žižkov pedestrian tunnel" }
+      lat: 50.08900
+      lon: 14.45343
+      osm: "relation/13875653"
+      wikidata: "Q10296093"
+      stands_for: { en: "part of a future Los Angeles", cs: "součást Los Angeles budoucnosti" }
+      shot: { en: "The tunnel between Žižkov and Karlín was one of the filming locations.", cs: "Tunel mezi Žižkovem a Karlínem byl jednou z natáčecích lokací." }
+      sources:
+        - *br_sz
+        - &br_pr { url: "https://www.praguereporter.com/home/2026/11/22/blade-runner-2099-arrives-on-prime-video-after-massive-prague-shoot-on-nov-25/", title: "The Prague Reporter: Blade Runner 2099 arrives", accessed: 2026-12-26 }
+      confidence: high
+    - id: st-gabriel
+      name: { cs: "Areál kláštera svatého Gabriela", en: "St Gabriel's abbey complex" }
+      lat: 50.07512
+      lon: 14.39583
+      osm: "node/296758950"
+      stands_for: { en: "part of a future Los Angeles", cs: "součást Los Angeles budoucnosti" }
+      shot: { en: "The former abbey complex in Smíchov was one of the filming locations.", cs: "Bývalý klášterní areál na Smíchově byl jednou z natáčecích lokací." }
+      sources: [*br_fc, *br_sc, *br_pr]
+      confidence: medium
+    - id: koh-i-noor
+      name: { cs: "Areál KOH-I-NOOR", en: "KOH-I-NOOR factory grounds" }
+      lat: 50.06756
+      lon: 14.46141
+      osm: "node/290174988"
+      stands_for: { en: "part of a future Los Angeles", cs: "součást Los Angeles budoucnosti" }
+      shot: { en: "The industrial grounds in Vršovice were one of the filming locations.", cs: "Průmyslový areál ve Vršovicích byl jednou z natáčecích lokací." }
+      sources: [*br_fc, *br_sc, *br_pr]
+      confidence: low
+      note: "Position is the KOH-I-NOOR tram stop beside the grounds, not the part that was filmed."
+  crew:
+    - { name: "Silka Luisa", job: { en: "creator, showrunner, executive producer", cs: "autorka, showrunnerka, výkonná producentka" } }
+    - { name: "Jonathan van Tulleken", job: { en: "director (episodes 1-2)", cs: "režie (1.-2. díl)" } }
+    - { name: "Marcela Said", job: { en: "director (episodes 3-4)", cs: "režie (3.-4. díl)" } }
+    - { name: "Karena Evans", job: { en: "director (episodes 5-6)", cs: "režie (5.-6. díl)" } }
+    - { name: "Ariel Kleiman", job: { en: "director (episodes 7-8)", cs: "režie (7.-8. díl)" } }
+    - { name: "Rob Hardy", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Ula Pontikos", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Vanja Černjul", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Damián García", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Ben Cook", job: { en: "producer", cs: "producent" } }
+    - { name: "April Moore", job: { en: "producer", cs: "producentka" } }
+    - { name: "Paul Inglis", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Chloe Arbiture", job: { en: "production designer", cs: "architektka výpravy" } }
+    - { name: "Helen Huang", job: { en: "costume designer", cs: "kostýmní návrhářka" } }
+    - { name: "Film United", job: { en: "Czech production service company", cs: "česká servisní produkce" } }
+  crew_sources:
+    - &br_wp { url: "https://en.wikipedia.org/wiki/Blade_Runner_2099", title: "Wikipedia: Blade Runner 2099", accessed: 2026-12-26 }
+    - { url: "https://www.motionpictures.org/2026/12/into-the-light-how-blade-runner-2099-production-designers-chloe-arbiture-and-paul-inglis-reinvented-sci-fi-noir/", title: "The Credits (MPA): interview with the production designers", accessed: 2026-12-26 }
+    - { url: "https://www.denofgeek.com/tv/dressing-for-sunshine-noir-in-blade-runner-2099/", title: "Den of Geek: costume design of Blade Runner 2099", accessed: 2026-12-26 }
+    - *br_fc
+    - *br_pr
+  cast:
+    - { name: "Michelle Yeoh", role: "Olwen Resch", in_prague_scenes: true }
+    - { name: "Hunter Schafer", role: "Cora", in_prague_scenes: true }
+    - { name: "Dimitri Abold", role: "Bebeto" }
+    - { name: "Lewis Gribben", role: "Elias" }
+    - { name: "Tom Burke", role: "Julius" }
+    - { name: "Johnny Harris", role: "Marek" }
+    - { name: "Daniel Rigby", role: "Felix" }
+    - { name: "Sheila Atim", role: "Helena" }
+  cast_sources:
+    - *br_wp
+    - { url: "https://cesky.radio.cz/nataceni-serialu-blade-runner-2099-v-cesku-uz-bezi-filmari-tocili-i-na-vysocine-8825451", title: "Radio Prague: shooting of Blade Runner 2099 under way", accessed: 2026-12-26 }
+  not_confirmed:
+    - { item: "Metro stations other than Hradčanská", note: "No source names another station. The Film Commission lists Háje among the sites without saying whether it is the metro station." }
+    - { item: "Strahov, Háje, Bubeneč", note: "Listed by the Film Commission as district or site names without an exact place." }
+    - { item: "What was filmed at each Prague site", note: "Not published in the sources checked." }
+    - { item: "Stunt coordinator", note: "No open credits list naming one was found." }
+  sources: [*br_fc, *br_wp, *br_sc, *br_sz, *br_pr]
+  verified: 2026-12-26
+  confidence: high
+
+- id: film-ballerina-2025
+  name: { cs: "Balerína ze světa Johna Wicka", en: "Ballerina" }
+  title: "Ballerina"
+  title_cs: "Balerína ze světa Johna Wicka"
+  kind: film
+  year: 2025
+  directors: ["Len Wiseman"]
+  summary:
+    en: "Action spin-off from the John Wick series. Principal photography began in Prague on 7 November 2022 and ran into early 2023, with streets, theatres and the Vltava embankment as sets."
+    cs: "Akční odbočka ze série John Wick. Hlavní natáčení začalo v Praze 7. listopadu 2022 a trvalo do začátku roku 2023; kulisami byly ulice, divadla a vltavská náplavka."
+  main_place: nova-scena
+  places:
+    - id: rasinovo-naplavka
+      name: { cs: "Náplavka na Rašínově nábřeží (podnik Bike7)", en: "Rašínovo embankment quay (Bike7 bar)" }
+      lat: 50.07279
+      lon: 14.41380
+      osm: "node/8893041925"
+      stands_for: { en: "the entrance of the Prague Continental hotel", cs: "vchod do pražského hotelu Continental" }
+      shot: { en: "A bar in one of the embankment vaults below Palacký Bridge, with its round glass door, served as the hotel entrance.", cs: "Podnik v nábřežní kobce pod Palackého mostem s kulatými prosklenými dveřmi posloužil jako vchod do hotelu." }
+      sources:
+        - &ba_aw { url: "https://www.atlasofwonders.com/2025/07/where-was-ballerina-filmed.html", title: "Atlas of Wonders: Where was Ballerina filmed", accessed: 2026-12-26 }
+        - &ba_no { url: "https://www.novinky.cz/clanek/kultura-filmy-serialy-balerina-ze-sveta-johna-wicka-se-tocila-i-v-cesku-na-nocni-masarycce-a-s-papirovym-snehem-40524351", title: "Novinky: Balerína was shot in Czechia too", accessed: 2026-12-26 }
+        - &ba_si { url: "https://www.sceen-it.com/movie/1826/Ballerina", title: "sceen-it: Ballerina filming locations", accessed: 2026-12-26 }
+      confidence: medium
+      note: "The Prague 1 film page places an embankment set at a vault by Jiráskův most, about 300 m north of this bar."
+    - id: nova-scena
+      name: { cs: "Nová scéna Národního divadla a náměstí Václava Havla", en: "New Stage of the National Theatre and Václav Havel Square" }
+      lat: 50.08121
+      lon: 14.41455
+      osm: "way/27247992"
+      wikidata: "Q12041282"
+      stands_for: { en: "the inside of the Prague Continental hotel", cs: "interiér pražského hotelu Continental" }
+      shot: { en: "Hotel interiors were filmed in the New Stage; the theatre's square and terrace beside it were also used.", cs: "V Nové scéně vznikly interiéry hotelu; natáčelo se také na přilehlé piazzettě a terase divadla." }
+      sources:
+        - *ba_no
+        - *ba_aw
+        - &ba_de { url: "https://www.denik.cz/film-a-televize/balerina-recenze-film-nataceni-praha-ceske-lokace.html", title: "Deník: Balerína, review and Czech locations", accessed: 2026-12-26 }
+        - &ba_p1 { url: "https://www.filmpraha1.cz/index.php/aktualne/ballerina", title: "Film Praha 1: Ballerina shooting streets and dates", accessed: 2026-12-26 }
+      confidence: high
+    - id: divadelni
+      name: { cs: "Divadelní ulice", en: "Divadelní street" }
+      lat: 50.08279
+      lon: 14.41393
+      osm: "way/805407401"
+      stands_for: { en: "a street in New York", cs: "ulice v New Yorku" }
+      shot: { en: "An action scene outside a nightclub was filmed in the street; it was closed for filming from 24 to 26 November 2022.", cs: "V ulici vznikla akční scéna před nočním klubem; kvůli natáčení byla uzavřena od 24. do 26. listopadu 2022." }
+      sources:
+        - *ba_p1
+        - *ba_aw
+        - &ba_fo { url: "https://forbes.cz/opecovat-psy-any-de-armas-a-sehnat-snih-balerina-v-cesku-utratila-pres-miliardu/", title: "Forbes CZ: Balerína spent over a billion crowns in Czechia (search summary)", accessed: 2026-12-26 }
+      confidence: medium
+    - id: dlouha
+      name: { cs: "Dlouhá ulice", en: "Dlouhá street" }
+      lat: 50.08904
+      lon: 14.42209
+      osm: "way/109301770"
+      stands_for: null
+      shot: { en: "The production filmed in and around this Old Town street; which scene is not published.", cs: "Štáb natáčel v této staroměstské ulici a jejím okolí; konkrétní scéna zveřejněna není." }
+      sources: [*ba_p1, *ba_si]
+      confidence: medium
+    - id: masarykovo-nadrazi
+      name: { cs: "Masarykovo nádraží", en: "Masaryk railway station" }
+      lat: 50.08768
+      lon: 14.43420
+      osm: "node/5594938667"
+      wikidata: "Q1453777"
+      stands_for: null
+      shot: { en: "Night scenes with Keanu Reeves were filmed on a platform reserved for the crew.", cs: "Na vyhrazeném nástupišti se natáčely noční scény s Keanu Reevesem." }
+      sources:
+        - *ba_no
+        - *ba_de
+        - *ba_p1
+      confidence: high
+    - id: desfoursky-palac
+      name: { cs: "Desfourský palác", en: "Desfours Palace" }
+      lat: 50.08899
+      lon: 14.43659
+      osm: "way/36737333"
+      wikidata: "Q31831689"
+      stands_for: { en: "the way up to the office of the theatre's director", cs: "cesta do kanceláře ředitelky divadla" }
+      shot: { en: "The palace staircase was filmed as the way up to the director's office.", cs: "Schodiště paláce se natáčelo jako přístup do ředitelčiny kanceláře." }
+      sources: [*ba_no, *ba_p1, *ba_de]
+      confidence: high
+    - id: hudebni-divadlo-karlin
+      name: { cs: "Hudební divadlo Karlín", en: "Karlín Musical Theatre" }
+      lat: 50.09012
+      lon: 14.44124
+      osm: "node/354692393"
+      wikidata: "Q1734009"
+      stands_for: null
+      shot: { en: "Ballet scenes were filmed in the theatre.", cs: "V divadle se natáčely baletní scény." }
+      sources: [*ba_no, *ba_aw, *ba_si]
+      confidence: high
+  crew:
+    - { name: "Len Wiseman", job: { en: "director", cs: "režie" } }
+    - { name: "Romain Lacourbas", job: { en: "director of photography", cs: "kamera" } }
+    - { name: "Basil Iwanyk", job: { en: "producer", cs: "producent" } }
+    - { name: "Erica Lee", job: { en: "producer", cs: "producentka" } }
+    - { name: "Chad Stahelski", job: { en: "producer", cs: "producent" } }
+    - { name: "Philip Ivey", job: { en: "production designer", cs: "architekt výpravy" } }
+    - { name: "Tina Kalivas", job: { en: "costume designer", cs: "kostýmní návrhářka" } }
+    - { name: "Stephen Dunlevy", job: { en: "supervising stunt coordinator", cs: "vedoucí koordinátor kaskadérů" } }
+    - { name: "Jackson Spidell", job: { en: "stunt coordinator", cs: "koordinátor kaskadérů" } }
+    - { name: "Jan Adler", job: { en: "location manager (Czech shoot)", cs: "lokační manažer (natáčení v Česku)" } }
+    - { name: "Czech Anglo Productions", job: { en: "Czech production service company", cs: "česká servisní produkce" } }
+  crew_sources:
+    - &ba_wp { url: "https://en.wikipedia.org/wiki/Ballerina_(2025_film)", title: "Wikipedia: Ballerina (2025 film)", accessed: 2026-12-26 }
+    - { url: "https://www.themoviedb.org/movie/541671-ballerina/cast", title: "TMDB: Ballerina cast and crew", accessed: 2026-12-26 }
+    - { url: "https://www.ikonlondonmagazine.com/balle/", title: "Ikon London Magazine: Ballerina premiere", accessed: 2026-12-26 }
+    - *ba_no
+    - &ba_pr { url: "https://www.praguereporter.com/home/2025/3/24/from-the-world-of-john-wick-ballerina-new-trailer-for-spinoff-showcases-prague-locations/", title: "The Prague Reporter: Ballerina trailer shows Prague locations", accessed: 2026-12-26 }
+  cast:
+    - { name: "Ana de Armas", role: "Eve Macarro", in_prague_scenes: true }
+    - { name: "Keanu Reeves", role: "John Wick", in_prague_scenes: true }
+    - { name: "Anjelica Huston", role: "The Director" }
+    - { name: "Gabriel Byrne", role: "The Chancellor" }
+    - { name: "Ian McShane", role: "Winston Scott" }
+    - { name: "Lance Reddick", role: "Charon" }
+    - { name: "Norman Reedus", role: "Daniel Pine" }
+    - { name: "Catalina Sandino Moreno", role: "Lena" }
+  cast_sources: [*ba_wp, *ba_no, *ba_si]
+  not_confirmed:
+    - { item: "Embankment set by Jiráskův most", note: "Listed by the Prague 1 film page; the exact vault and scene are not published, so it is not a separate place." }
+    - { item: "Smetanovo nábřeží", note: "No source checked names it." }
+    - { item: "National Theatre's historic building", note: "Sources name the New Stage, square, terrace and garages; none clearly ties a scene to the historic auditorium." }
+    - { item: "Other streets and sites on the Prague 1 list (Národní, Ostrovní, Haštalská, Masná, Těšnov, Řásnovka, Kotva garages and others)", note: "Listed for the shoot without a described scene; left out of places." }
+    - { item: "Bubeneč and Barrandov studio scenes", note: "Named without an exact place or scene." }
+  sources: [*ba_wp, *ba_p1, *ba_no, *ba_de, *ba_pr, *ba_aw]
+  verified: 2026-12-26
+  confidence: high

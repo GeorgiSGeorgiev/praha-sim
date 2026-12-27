@@ -1,0 +1,212 @@
+"""Puts a scene of film_scripts.py on the real ground: the turn and the place where all of it fits.
+
+First the scene (its large things, the ways of the actors, the view of the main camera), then the machines of
+the crew round it, the director's way to the actors, people who carry things about, barriers and onlookers.
+Nothing overlaps, and nobody's way leads through a thing.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import shapely
+from shapely.affinity import affine_transform
+
+from .film_scripts import BOX, FLAT
+
+TURNS = 24
+NEAR_M = 48.0
+BODY_M = 0.38
+WAY_M = 0.32
+TRY = 420
+CROWN_M = 2.5
+
+
+def _frame(x: float, z: float, h: float) -> list[float]:
+    c, s = np.cos(h), np.sin(h)
+    return [c, -s, s, c, x, z]
+
+
+def _boxed(name: str, x: float, z: float, turn: float):
+    x0, x1, z0, z1 = BOX[name]
+    return affine_transform(shapely.box(x0, z0, x1, z1), _frame(x, z, np.radians(turn)))
+
+
+def _way(steps: list) -> shapely.Geometry | None:
+    """Where an actor's feet go on the ground (not in the air, not on a set piece over it)."""
+    p = [(s[1], s[2]) for s in steps if (s[5] if len(s) > 5 else 0.0) == 0.0]
+    if not p:
+        return None
+    return shapely.LineString(p) if len(set(p)) > 1 else shapely.Point(p[0])
+
+
+def needed(s: dict) -> tuple[shapely.Geometry, list]:
+    """What must lie on free ground, and the things that may be left out."""
+    must = [_boxed(n, x, z, t) for n, x, z, t, req in s["things"] if req]
+    for q in s["acts"]:
+        w = _way(q["steps"])
+        if w is not None:
+            must.append(w.buffer(BODY_M))
+    may = [(q, _boxed(*q[:4])) for q in s["things"] if not q[4]]
+    return shapely.union_all(must), may
+
+
+def fit(p, at: tuple[float, float], s: dict) -> tuple[tuple[float, float, float] | None, float]:
+    """The best place and turn: most of the things that may be left out stand, near the real point."""
+    must, may = needed(s)
+    g = p.grid
+    d = np.hypot(g[:, 0] - at[0], g[:, 1] - at[1])
+    o = np.argsort(d)
+    o = o[d[o] < NEAR_M]
+    o = o[:: max(1, len(o) // TRY)]
+    free = p.free
+    best, score = None, -np.inf
+    for k in range(TURNS):
+        h = 2 * np.pi * k / TURNS
+        turned = affine_transform(must, _frame(0, 0, h))
+        others = [affine_transform(b, _frame(0, 0, h)) for _, b in may]
+        moved = np.array([affine_transform(turned, [1, 0, 0, 1, *g[i]]) for i in o], dtype=object)
+        ok = np.flatnonzero(shapely.contains_properly(free, moved))
+        for j in ok:
+            q = g[o[j]]
+            v = -0.06 * d[o[j]]
+            if v + len(may) < score:
+                continue
+            v += sum(free.contains(affine_transform(b, [1, 0, 0, 1, *q])) for b in others)
+            if v > score:
+                v -= hidden(p.g, q, h)
+            if v > score:
+                best, score = (float(q[0]), float(q[1]), float(h)), v
+    return best, score
+
+
+def hidden(g, q, h: float) -> float:
+    """How much trees and houses hide the scene from the side its front looks to."""
+    see = affine_transform(shapely.Polygon([(1, -4), (1, 4), (24, 9), (24, -9)]), _frame(*q, h))
+    trees = len(g.t_tree.query(see, predicate="dwithin", distance=CROWN_M))
+    i = g.t_house.query(see, predicate="intersects")
+    walls = float(shapely.area(shapely.intersection(g.t_house.geometries[i], see)).sum()) if len(i) else 0.0
+    walls += sum(b.intersection(see).area for b in g.blocks)
+    return 0.7 * trees + walls / 45
+
+
+def lay(p, at: tuple[float, float], s: dict) -> dict | None:
+    """The scene in the city's own metres: things, acts, cues; `taken` what the crew keeps off."""
+    best, score = fit(p, at, s)
+    if best is None:
+        return None
+    x0, z0, h0 = best
+    c, si = np.cos(h0), np.sin(h0)
+
+    def to(x: float, z: float) -> list[float]:
+        return [round(x0 + c * x - si * z, 2), round(z0 + si * x + c * z, 2)]
+
+    def way(t) -> float | None:
+        return None if t is None else round(float(np.arctan2(*_dir(np.radians(t) + h0))), 3)
+
+    things, taken = [], []
+    left = 0
+    for name, x, z, turn, req in s["things"]:
+        b = affine_transform(_boxed(name, x, z, turn), _frame(x0, z0, h0))
+        if not req and (not p.free.contains(b) or any(t.intersects(b) for t in taken)):
+            left += 1
+            continue
+        if name not in FLAT:
+            taken.append(b)
+        if any(name == q[2] for q in s.get("swaps", [])):
+            continue  # (it is there only after its moment)
+        things.append([name, *to(x, z), way(turn)])
+    ways = []
+
+    def steps(rows: list) -> list:
+        return [
+            [r[0], *to(r[1], r[2]), way(r[3]), r[4], *([r[5]] if len(r) > 5 and r[5] else [])] for r in rows
+        ]
+
+    for q in s["acts"]:
+        w = _way(q["steps"])
+        if w is not None:
+            ways.append(affine_transform(w, _frame(x0, z0, h0)).buffer(WAY_M + 0.1))
+    return {
+        "at": best,
+        "score": round(float(score), 1),
+        "things": things,
+        "taken": taken,
+        "ways": ways,
+        "left": left,
+        "acts": [{**q, "steps": steps(q["steps"])} for q in s["acts"]],
+        "movers": [{**q, "steps": steps(q["steps"])} for q in s.get("movers", [])],
+        "cues": [
+            [t, kind, *([x, z] if kind == "window" else to(x, z)), y, dur]
+            for t, kind, x, z, y, dur in s["cues"]
+        ],
+        "swaps": [[t, b, a, *to(x, z), way(r)] for t, b, a, x, z, r in s.get("swaps", [])],
+    }
+
+
+def _dir(a: float) -> tuple[float, float]:
+    return float(np.sin(a)), float(np.cos(a))
+
+
+def clear(p, a, b, taken: list, r: float = WAY_M) -> bool:
+    line = shapely.LineString([a, b]).buffer(r)
+    return bool(p.free.contains(line)) and not any(t.intersects(line) for t in taken)
+
+
+def walks(p, mid: tuple[float, float], taken: list, n: int, seed: int) -> list[list[float]]:
+    """Straight ways about the set for those who carry things: there and back, clear of all else."""
+    g = p.grid
+    d = np.hypot(g[:, 0] - mid[0], g[:, 1] - mid[1])
+    c = g[(d > 5) & (d < 26)]
+    busy = shapely.union_all(taken)
+    c = c[shapely.distance(busy, shapely.points(c)) > WAY_M + 0.05] if len(c) else c
+    rng = np.random.default_rng(seed)
+    out: list[list[float]] = []
+    own = list(taken)
+    for _ in range(700):
+        if len(out) >= n or len(c) < 2:
+            break
+        a, b = c[rng.integers(len(c))], c[rng.integers(len(c))]
+        if not 6 < np.hypot(*(a - b)) < 20 or not clear(p, a, b, own):
+            continue
+        out.append([round(float(v), 2) for v in (*a, *b)])
+        own.append(shapely.LineString([a, b]).buffer(0.4))
+    taken += own[len(taken) :]
+    return out
+
+
+def talk(p, scene: dict, camera: list, taken: list) -> dict | None:
+    """The director: beside the camera, and a clear way to one of the actors to speak to them."""
+    g = p.grid
+    cam = np.array(camera[1:3])
+    d = np.hypot(g[:, 0] - cam[0], g[:, 1] - cam[1])
+    near = g[(d > 1.1) & (d < 4.0)]
+    marks = [
+        (i, np.array(q["steps"][0][1:3]))
+        for i, q in enumerate(scene["acts"])
+        if len(q["steps"][0]) < 6 or q["steps"][0][5] < 1
+    ]
+    others = [*taken, *scene["ways"]]
+    g = g[shapely.distance(shapely.union_all(taken), shapely.points(g)) > WAY_M]
+    for i, m in sorted(marks, key=lambda q: (scene["acts"][q[0]]["role"] is None, q[0])):
+        e = np.hypot(g[:, 0] - m[0], g[:, 1] - m[1])
+        # (as near as one gets: some play inside)
+        by = g[(e > 0.9) & (e < 7.5)]
+        far = np.hypot(*(by - m).T)
+        for b in by[np.argsort(far)]:
+            for a in near[np.argsort(np.hypot(*(near - b).T))][:8]:
+                # (at the mark one may step on the line the actor will take; it is not taken yet)
+                if clear(p, a, b, taken) and not any(o.contains(shapely.Point(a)) for o in others):
+                    return {
+                        "at": [round(float(v), 2) for v in a],
+                        "to": [round(float(v), 2) for v in b],
+                        "act": i,
+                    }
+    if len(near):
+        for a in near:
+            if not any(o.contains(shapely.Point(a)) for o in others):
+                return {
+                    "at": [round(float(v), 2) for v in a],
+                    "to": [round(float(v), 2) for v in a],
+                    "act": 0,
+                }
+    return None

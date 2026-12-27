@@ -11,6 +11,8 @@ export const EVENT_TOPIC: Readonly<Record<number, readonly [string, string]>> = 
   [EVENT.waterMain]: ['main', 'mainOver'],
   [EVENT.marathon]: ['marathon', 'marathonOver'],
   [EVENT.demonstration]: ['demo', 'demoOver'],
+  [EVENT.festival]: ['festival', 'festivalOver'],
+  [EVENT.film]: ['film', 'filmOver'],
 };
 
 export const WEATHER_TOPICS = ['rain', 'downpour', 'snow', 'ice', 'fog', 'heat', 'wind'] as const;

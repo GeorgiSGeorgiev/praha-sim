@@ -36,12 +36,14 @@ describe('birds by month and hour', () => {
 
 describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
   it('rest on water, weirs and free paving, and never fly through a house', () => {
-    const stalls = json<FairsFile>('fairs.json')?.fairs.flatMap((f) => {
+    const markets = (json<FairsFile>('fairs.json')?.fairs ?? []).map((f) => {
       const s = f.stalls ?? [];
       return Array.from({ length: s.length / 3 }, (_, k) => [s[3 * k]!, s[3 * k + 1]!] as const);
     });
+    // (one market at a time: the one that takes the most room from a flock)
+    let stalls: (typeof markets)[number] = [];
     const L = new BirdsLayer(new THREE.Scene(), pilotGround, (x, z) =>
-      (stalls ?? []).some(([a, b]) => Math.hypot(a - x, b - z) < 2.6),
+      stalls.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6),
     );
     L.setRiver(boats!);
     L.addPigeons(json<AnimalsFile>('animals.json', process.env.ANIMALS)?.places ?? []);
@@ -50,6 +52,9 @@ describe.skipIf(!hasPilot || !boats)('birds in the pilot', () => {
     for (const F of L.flocks) {
       const { f } = F;
       const river = f.rest === 'water' || f.rest === 'weir';
+      const near = (m: (typeof markets)[number]) =>
+        m.filter(([a, b]) => Math.hypot(a - f.x, b - f.z) < 40).length;
+      stalls = markets.reduce((a, b) => (near(b) > near(a) ? b : a), []);
       const base = river ? L.levelAt(f.x, f.z) : pilotGround(f.x, f.z);
       if (!(base > 150)) {
         bad.push(`${f.id}: no level`);

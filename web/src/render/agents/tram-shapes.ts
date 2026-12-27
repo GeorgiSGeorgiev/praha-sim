@@ -1,9 +1,11 @@
-// The other two Prague tram types (data/curated/tram_fleet.yaml), low-poly and without logos, in the
+// The other Prague tram types (data/curated/tram_fleet.yaml), low-poly and without logos, in the
 // same red and cream as the 15T (the instance colour paints the red):
 // - Tatra T3: one 14 m high-floor car with a rounded cab front and a rounded rear end with its own
 //   window, cream from the waist up, a pantograph mid-roof; it runs alone or as a coupled pair;
 // - Škoda 52T ForCity Plus: five short low-floor sections with tall glazing, a white upper body and a
-//   roof fairing; the cab sections are the head and the tail.
+//   roof fairing; the cab sections are the head and the tail;
+// - Tatra T6A5: one angular high-floor car, a white line above the red, a dark grey window band;
+// - Škoda 14T: five short sections, red up to over the windows, silver above and at both ends.
 import * as THREE from 'three';
 import { fixed } from './geo-builder';
 import { CREAM, GREY, railShape } from './vehicle-shapes';
@@ -75,5 +77,40 @@ export function tram52Shape(l: KindLook): THREE.BufferGeometry {
     GREY,
     0.9,
     true,
+  );
+}
+
+/** Tatra T6A5 car: red, a white line, the dark window band. */
+export function t6Shape(l: KindLook): THREE.BufferGeometry {
+  const white = fixed(0xf0f0ec);
+  return railShape(
+    l,
+    [
+      [0.4, 1.1, null],
+      [1.1, 1.3, white],
+      [1.3, 2.85, fixed(0x4a4f54)],
+    ],
+    [[1.42, 2.55]],
+    GREY,
+    0.8,
+    true,
+  );
+}
+
+/** Škoda 14T section: red with the windows in it, silver above; silver cabs. */
+export function tram14Shape(l: KindLook): THREE.BufferGeometry {
+  const silver = fixed(0xb9bdc1);
+  return railShape(
+    l,
+    [
+      [0.28, 2.6, null],
+      [2.6, 3.15, silver],
+    ],
+    [[1.05, 2.4]],
+    GREY,
+    1.5,
+    true,
+    undefined,
+    silver,
   );
 }

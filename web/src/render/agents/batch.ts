@@ -3,6 +3,7 @@
 // optional parts (cab ends, a taxi sign, accessories) that only show where the instance mask has their
 // bit. People batches also pose (walk, sit, photo) and get a second colour for the trousers.
 import * as THREE from 'three';
+import { LOOKS, lookOf } from '../../core/skin';
 import { FADE_NOISE_GLSL } from '../fade';
 import { shared } from '../materials';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_N } from '../tiles/portal-mask';
@@ -24,6 +25,16 @@ export const BLINK_L = 1 << 13;
 export const DENT_F = 1 << 15;
 export const DENT_R = 1 << 16;
 export const BLINK_R = 1 << 14;
+/** People: the look (core/skin.ts LOOKS, 0–15) from this bit on. (All bits stay under 2^23: the mask is a float.) */
+export const LOOK_SHIFT = 19;
+/** Mask bits for the look of the person with this id. */
+export const lookMask = (id: number, visitor: boolean, old = false): number =>
+  lookOf(id, visitor, old) << LOOK_SHIFT;
+const glColors = (k: 0 | 1): string =>
+  `vec3[16](${LOOKS.map((l) => {
+    const c = new THREE.Color(l[k]);
+    return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+  }).join(', ')})`;
 /** Seconds, for the turn signals' flashing (set once a frame by the agent layer). */
 export const BLINK_CLOCK = { value: 0 };
 
@@ -139,10 +150,11 @@ if (pose < 1.01) {
     transformed.y = 0.26 + (1.0 - t) * 0.2 - t * 0.02;
   } else if (part < 6.0) transformed.y -= 0.21;
 } else if (pose > 2.5 && pose < 3.5 && arm) {
-  // taking a photo: forearms up in front of the face
-  transformed.y = 0.74 + (transformed.y - 0.48) * 0.25;
-  transformed.x += 0.75;
-  transformed.z *= 0.6;
+  // taking a photo: both hands up before the face, the arms from the shoulders
+  float d = max(0.81 - transformed.y, 0.0);
+  transformed.x += d * 2.15;
+  transformed.y += d * 0.8;
+  transformed.z *= 1.0 - d * 1.15;
 } else if (pose > 3.5 && pose < 4.5) {
   // braced on a hose nozzle: one leg forward, both hands on it before the belly, giving with its push
   float sway = sin(uTime * aPose.w + aPose.y) + 0.5 * sin(uTime * aPose.w * 2.3 + aPose.y * 3.0);
@@ -187,6 +199,56 @@ if (pose < 1.01) {
     transformed.z += sd * d * (0.35 + 0.3 * sin(ph + aPose.y));
   }
   transformed.y += 0.045 * max(sin(ph * 0.5), 0.0) * step(0.4, sin(uTime * 0.31 + aPose.y * 7.0));
+} else if (pose > 11.5) {
+  // actors of a film scene (street/film-acts.ts): 12 aims, 13 fights, 14 goes down (aPose.z: how far), 15 points
+  // with a straight arm (aPose.z: how high), 16 crouches behind something
+  float d = max(0.81 - transformed.y, 0.0);
+  if (pose < 12.5) {
+    if (arm) {
+      transformed.x += d * 3.4;
+      transformed.y += d * 0.92;
+      transformed.z *= 1.0 - d * 1.9;
+    }
+    if (leg) transformed.x += (part < 1.5 ? 0.45 : -0.45) * (0.477 - transformed.y);
+  } else if (pose < 13.5) {
+    float sd = part < 3.5 ? 1.0 : -1.0;
+    float ph = uTime * aPose.w + aPose.y;
+    float hit = max(sin(ph) * sd, 0.0);
+    if (arm) {
+      transformed.x += d * (1.6 + 2.0 * hit * hit);
+      transformed.y += d * (1.15 - 0.25 * hit);
+      transformed.z *= 1.0 - d * 1.2;
+    }
+    if (leg) transformed.x += (part < 1.5 ? 0.6 : -0.6) * (0.477 - transformed.y);
+    transformed.x += (0.1 + 0.16 * sin(ph)) * transformed.y;
+    transformed.z += 0.12 * sin(ph * 0.5) * transformed.y;
+  } else if (pose < 14.5) {
+    // over backwards round the heels, arms thrown out
+    if (arm) transformed.z += (part < 3.5 ? -1.0 : 1.0) * d * 0.9 * aPose.z;
+    float a = 1.5 * aPose.z;
+    vec2 p = vec2(transformed.x * 0.45, transformed.y * 1.72);
+    float ca = cos(a);
+    float sa = sin(a);
+    transformed.x = (p.x * ca - p.y * sa) / 0.45;
+    transformed.y = max((p.x * sa + p.y * ca) + 0.13 * sa, 0.01) / 1.72;
+  } else if (pose < 15.5) {
+    if (part > 3.5 && part < 4.5) {
+      transformed.x += d * (3.3 - 1.9 * aPose.z);
+      transformed.y += d * (0.95 + 0.9 * aPose.z) + 0.02 * d * sin(uTime * 5.0 + aPose.y);
+    }
+    float ph = uTime * 0.8 + aPose.y;
+    transformed.z += 0.03 * sin(ph) * transformed.y;
+  } else {
+    float low = 0.24;
+    if (leg) {
+      float t = clamp((0.477 - transformed.y) / 0.477, 0.0, 1.0);
+      transformed.x += sin(t * 3.14) * 0.62 + (part < 1.5 ? 0.25 : -0.3) * t;
+      transformed.y = (1.0 - t) * (0.477 - low) + transformed.y * 0.0 + 0.02;
+    } else {
+      transformed.x += max(transformed.y - 0.477, 0.0) * 0.6;
+      transformed.y -= low;
+    }
+  }
 } else if (pose > 10.5) {
   // playing the guitar: the left hand on the neck, the right one strumming, a foot tapping
   float d = clamp((0.81 - transformed.y) / 0.38, 0.0, 1.0);
@@ -249,6 +311,8 @@ if (pose < 1.01) {
   // holding something up in the right hand (fx/crowd-layer.ts: a flag, a sign)
   if (part > 3.5 && part < 4.5) transformed.y += max(0.81 - transformed.y, 0.0) * 1.9;
   if (part > 2.5 && part < 3.5) transformed.x += sin(uTime * 0.7 + aPose.y) * max(0.81 - transformed.y, 0.0) * 0.25;
+  // (walking with it, aPose.y the step: a parade, street/kit.ts)
+  if (leg && aPose.z > 0.5) transformed.x += sin(aPose.y) * (part < 1.5 ? 1.0 : -1.0) * (0.477 - transformed.y) * 0.9;
 } else if (pose > 4.5) {
   // at work: bent over, straightening up between the strokes, the arms going down and up
   float k = 0.5 + 0.5 * sin(uTime * aPose.w + aPose.y);
@@ -274,6 +338,11 @@ if (pose < 1.5 && aPose.z > 0.5 && aPose.z < 1.5) {
 }
 // trousers (vertex shade 0.6, no fixed colour) take the second colour
 vCol2 = color.r < 0.65 && aFixed.w < 0.5 ? aCol2 : vec3(-1.0);
+// skin and hair of this person's look
+if (aFixed.w > 0.5 && color.r < 0.85) {
+  int look = (int(aMask + 0.5) >> ${LOOK_SHIFT}) & 15;
+  vFixed.rgb = color.r > 0.75 ? SKIN_OF[look] : HAIR_OF[look];
+}
 `;
 
 /**
@@ -360,7 +429,8 @@ export class ModelBatch {
     if (xray) mat.emissive.setHex(0x0d2233);
     mat.onBeforeCompile = (s) => {
       const pv = poses
-        ? 'attribute vec4 aPose;\nattribute vec3 aCol2;\nuniform float uTime;\nvarying vec3 vCol2;'
+        ? 'attribute vec4 aPose;\nattribute vec3 aCol2;\nuniform float uTime;\nvarying vec3 vCol2;\n' +
+          `const vec3 SKIN_OF[16] = ${glColors(0)};\nconst vec3 HAIR_OF[16] = ${glColors(1)};`
         : '';
       if (poses) s.uniforms.uTime = this.uTime;
       s.uniforms.uNight = shared.uNight;
@@ -502,6 +572,19 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
     this.rng[this.n * 2 + 1] = hi >= 0.999 ? 1 : hi;
     this.msk[this.n] = mask;
     this.n++;
+  }
+
+  /** Turns the instance just pushed about its own axis across the way (a roller; as long as it is high). */
+  turnLast(a: number): void {
+    const e = (this.n - 1) * 16;
+    const m = this.m;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (let k = 0; k < 3; k++) {
+      const x = m[e + k]!;
+      const y = m[e + 4 + k]!;
+      m[e + k] = c * x + s * y;
+      m[e + 4 + k] = c * y - s * x;
+    }
   }
 
   /** Pose of the person just pushed: pose id, cycle offset, cycle rate, and the trousers colour. */

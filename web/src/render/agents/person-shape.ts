@@ -20,6 +20,9 @@ export const ACC_GUITAR = 512;
 /** The square box of a food courier (plain, no name on it). */
 export const ACC_BOX = 1024;
 
+/** Skin and hair take the colours of the person's look (batch.ts LOOK_SHIFT); told apart by their shade. */
+export const SKIN_SHADE = 0.8;
+export const HAIR_SHADE = 0.7;
 const SKIN = fixed(0xc9977c);
 const HAIR = fixed(0x3a2a20);
 const SHOE = fixed(0x1e1c1b);
@@ -70,11 +73,11 @@ export function personShape(
     const z = side * 0.25;
     b.set(0.92, null, 0, grp);
     b.taper(-0.05, 0.05, 0.85, 1.4, z - 0.045, z + 0.045, 1.2);
-    b.set(1, SKIN, 0, grp);
+    b.set(SKIN_SHADE, SKIN, 0, grp);
     b.box(-0.04, 0.04, 0.74, 0.85, z - 0.03, z + 0.03);
   }
   // neck, head, hair
-  b.set(1, SKIN, 0, 5);
+  b.set(SKIN_SHADE, SKIN, 0, 5);
   b.box(-0.04, 0.04, 1.4, 1.48, -0.045, 0.045);
   b.lathe(0.01, 0, 0.095, 0.085, [
     [0.75, 1.47],
@@ -82,7 +85,7 @@ export function personShape(
     [0.95, 1.64],
     [0.6, 1.7],
   ]);
-  b.set(1, HAIR, 0, 5);
+  b.set(HAIR_SHADE, HAIR, 0, 5);
   b.lathe(-0.01, 0, 0.1, 0.09, [
     [0.97, 1.6],
     [0.92, 1.66],

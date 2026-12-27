@@ -1,6 +1,6 @@
-// What a PID trip runs with: the sections of its vehicle, head first. Trams come in the three
-// Prague types by fleet share (data/curated/tram_fleet.yaml, as of 2026-11-16): Tatra T3 alone or as
-// a coupled pair, the three-section Škoda 15T and the five-section Škoda 52T. The type is fixed per
+// What a PID trip runs with: the sections of its vehicle, head first. Trams come in the Prague
+// types by fleet share (data/curated/tram_fleet.yaml, as of 2026-11-16): Tatra T3 alone or as a coupled pair, the
+// three-section Škoda 15T, the five-section Škoda 14T and 52T, and now and then a retired pair of Tatra T6A5. The type is fixed per
 // trip by a hash of its index (deterministic, no RNG state). Section lengths come from the kinds'
 // looks (kinds.ts); `gap` is the space between two bodies along the track (bellows, a coupler).
 import { KIND, kindLook, METRO_LINE_COLORS } from '../kinds';
@@ -23,6 +23,9 @@ export const TRAM_T3 = c([KIND.tramT3]);
 /** Two T3 cars run as a set: the coupler between them is about 1.2 m (15.2 m over couplers, 14 m body). */
 export const TRAM_T3_PAIR = c([KIND.tramT3, KIND.tramT3], 1.2);
 export const TRAM_52T = c([KIND.tram52Head, KIND.tram52, KIND.tram52, KIND.tram52, KIND.tram52Tail], 0.12);
+/** Two T6A5 cars run as a set. */
+export const TRAM_T6_PAIR = c([KIND.tramT6, KIND.tramT6], 1.0);
+export const TRAM_14T = c([KIND.tram14Head, KIND.tram14, KIND.tram14, KIND.tram14, KIND.tram14Tail], 0.12);
 const METRO = METRO_LINE_COLORS.map((_, line) => {
   const k = KIND.metroA + 3 * line;
   return c([k, k + 1, k + 1, k + 1, k + 2], 0.6); // M1: five cars
@@ -32,9 +35,13 @@ const SINGLE = new Map<number, Consist>(
   [KIND.bus, KIND.trolleybus, KIND.funicular, KIND.ferry].map((k) => [k, c([k])]),
 );
 
-/** Fleet counts (tram_fleet.yaml): T3 379 (of which we run about half as pairs, estimate), 15T 249, 52T 34. */
-const T3_SHARE = 379 / (379 + 249 + 34);
-const T15_SHARE = 249 / (379 + 249 + 34);
+/** Fleet counts (tram_fleet.yaml): T3 379 (of which we run about half as pairs, estimate), 15T 249, 14T 55, 52T 34. */
+const FLEET = 379 + 249 + 55 + 34;
+const T3_SHARE = 379 / FLEET;
+const T15_SHARE = 249 / FLEET;
+const T14_SHARE = 55 / FLEET;
+/** T6A5: out of regular service since June 2021, two cars kept. One trip in so many, as a rare guest (for the game). */
+const T6_ONE_IN = 150;
 /** Share of T3 trips run as a coupled pair (estimate: pairs are common by day, singles at night). */
 const T3_PAIR_SHARE = 0.5;
 
@@ -49,9 +56,11 @@ function unit(trip: number, salt: number): number {
 
 /** The tram type of a trip. */
 export function tramConsist(trip: number): Consist {
+  if (unit(trip, 0x6a5) * T6_ONE_IN < 1) return TRAM_T6_PAIR;
   const u = unit(trip, 0x7a3);
   if (u < T3_SHARE) return unit(trip, 0x51) < T3_PAIR_SHARE ? TRAM_T3_PAIR : TRAM_T3;
-  return u < T3_SHARE + T15_SHARE ? TRAM_15T : TRAM_52T;
+  if (u < T3_SHARE + T15_SHARE) return TRAM_15T;
+  return u < T3_SHARE + T15_SHARE + T14_SHARE ? TRAM_14T : TRAM_52T;
 }
 
 /** A tram's or bus's length over its sections, and its body for the track conflicts. */

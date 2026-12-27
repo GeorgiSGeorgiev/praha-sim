@@ -217,6 +217,12 @@ def run(ctx: Context) -> StageReport:
     rep.counts["landmark_parts_fitted_to_ipr"] = lm_json.pop("fittedToIpr")
     rep.counts["landmark_parts_on_roof"] = lm_json.pop("onRoof")
     rep.counts["landmark_decks"] = lm_json.pop("decks")
+    rep.counts["landmark_stairs"] = [
+        [lm["id"], *(q[k] for k in ("x", "z", "az", "y0", "bodyTop"))]
+        for lm in lm_json["landmarks"]
+        for q in lm["parts"]
+        if q.get("type") == "stairs"
+    ]
     # galleries moved onto the IPR corner turrets, and pointed IPR roofs still standing at a tower part
     rep.counts["landmark_turrets_fitted_to_ipr"] = lm_json.pop("turretFits")
     rep.counts["landmark_towers_fitted_to_ipr"] = lm_json.pop("towerFits")

@@ -7,6 +7,7 @@ import { dayShare } from '../core/birds';
 import { sunAt } from '../core/sun';
 import { pragueDate } from '../core/sun-moments';
 import { loadRandom, randomCommand } from '../data/random-setting';
+import { loadShoots } from '../data/shoot-setting';
 import { isSeason } from '../core/season';
 import { uTreeEye, uTreeRadius } from './tiles/tree-look';
 import { Follow } from './follow/follow';
@@ -228,6 +229,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   // road edits reach the car network in the sim worker (sim/data/edit-network.ts)
   const random = loadRandom();
   if (random.on) agents.sim.post(randomCommand(random));
+  if (loadShoots()) agents.sim.post({ t: 'shoots', on: true });
   void projects.then((p) => {
     const tell = (): void => agents.sim.post({ t: 'built', rings: p.outlines() });
     p.onDraw(tell);

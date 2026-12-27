@@ -90,7 +90,7 @@ describe('the agent chase', () => {
     expect(t[2]! - t[1]!).toBeGreaterThan(8);
     const kinds = new Set<number>();
     for (let k = 0; k < S.cues.length; k += 7) kinds.add(S.cues[k]!);
-    expect([...kinds].sort()).toEqual([CUE.rocket, CUE.smoke, CUE.blast, CUE.slick]);
+    expect([...kinds].sort()).toEqual([CUE.rocket, CUE.smoke, CUE.blast, CUE.slick, CUE.steam]);
     // a wreck stands where it came to rest
     for (let k = 2; k < 5; k++) {
       const [p, q] = [at(k, S.lost[k - 2]!.t + 5), at(k, S.lost[k - 2]!.t + 12)];

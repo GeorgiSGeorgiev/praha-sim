@@ -1,7 +1,7 @@
 // What the simulation does not carry of the race along the quay (sim/events/river-run.ts): the boat without a crew, the
-// roof that flies off, the cable, the parachute and the one who hangs in it.
+// roof that flies off, the cable and the one who stands in the car.
 import type { StreetEventDef } from '../../core/street-events';
-import { FLY_S, RiverScript } from '../../sim/events/river-run';
+import { RiverScript } from '../../sim/events/river-run';
 import { clamp01, hash } from '../fx/crowd-util';
 import { puff } from './chase-fx';
 import { filmDress } from './film/dress';
@@ -10,12 +10,8 @@ import type { Stage } from './stage';
 
 const CREAM = 0;
 const DARK = 18;
-const PURPLE = 7;
-const RED = 4;
-const DECK_M = 1.5;
 /** He stands on the seat, held by the frame of the screen. */
 const SEAT_M = 0.55;
-const CHUTE_M = 3;
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 
@@ -49,7 +45,7 @@ export class RiverFx {
     if (t < 0) return;
     this.roof(S, t);
     this.cable(S, t, yc, bob);
-    this.lift(S, t, yc, bob, up);
+    this.stand(S, t, yc, up);
   }
 
   private wake(S: Stage, t: number, water: number, up: number): void {
@@ -122,7 +118,7 @@ export class RiverFx {
       y + Math.max(0.05, high),
       p.z + Math.sin(p.h) * go + Math.cos(p.h) * o,
       p.h + Math.min(u, fall + 0.6) * 4,
-      PURPLE,
+      CREAM,
       1,
       0,
       1,
@@ -133,7 +129,7 @@ export class RiverFx {
 
   private cable(S: Stage, t: number, yc: number, yb: number): void {
     const u = t - this.s.cable;
-    const end = this.s.lift + FLY_S;
+    const end = this.s.time - 2;
     if (u < 0 || t > end) return;
     const { car, boat } = this;
     const f = clamp01(u / 0.7);
@@ -167,34 +163,14 @@ export class RiverFx {
     }
   }
 
-  /** Stands in the car, goes up under the parachute, comes down on the deck. */
-  private lift(S: Stage, t: number, yc: number, yb: number, up: number): void {
-    const { s, car, boat } = this;
+  /** The one who stands in the car once the roof is off, and aims the line at the boat. */
+  private stand(S: Stage, t: number, yc: number, up: number): void {
+    const { s, car } = this;
     if (t < s.roof + 0.6) return;
-    const f = s.over(t);
-    const air = clamp01((t - s.lift) / FLY_S);
-    const x = mix(car.x - Math.cos(car.h) * 0.5, boat.x - Math.cos(boat.h) * 1.4, f);
-    const z = mix(car.z - Math.sin(car.h) * 0.5, boat.z - Math.sin(boat.h) * 1.4, f);
-    const y = mix(yc + SEAT_M, yb + DECK_M, f) + Math.sin(air * Math.PI) * 9;
     const hi = up * clamp01((t - s.roof - 0.6) * 3);
-    const flies = air > 0 && air < 1;
-    S.kit.actor(this.rider, x, y, z, car.h, 5, hi, flies ? 7 : 12, 5, 1, 0);
-    const open = clamp01((t - s.lift + 0.5) * 1.6) * clamp01((s.lift + FLY_S + 1.6 - t) / 1.4);
-    if (open > 0) {
-      const sink = air >= 1 ? 1 - open : 0;
-      S.kit.put(
-        'chute',
-        x,
-        y - sink * CHUTE_M,
-        z,
-        car.h,
-        RED,
-        hi * Math.min(1, open * 1.5),
-        0,
-        1,
-        0.3 + 0.7 * open,
-        0.4 + 0.6 * open,
-      );
-    }
+    const side = car.h + (this.dry < 0 ? 0.9 : -0.9);
+    const aims = t > s.cable - 2.5;
+    const [x, z] = [car.x - Math.cos(car.h) * 0.5, car.z - Math.sin(car.h) * 0.5];
+    S.kit.actor(this.rider, x, yc + SEAT_M, z, aims ? side : car.h, 5, hi, 12, aims ? 5 : 0, 1, 0);
   }
 }

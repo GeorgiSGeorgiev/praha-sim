@@ -26,17 +26,30 @@ from .gather_ground import Place, gates
 SETS = {
     "film-mission-impossible-1996": (
         "fog",
-        {"charles-bridge": ["Karlův most"], "na-kampe": [], "old-town-square": []},
+        {
+            "kampa-stairs": [],
+            "na-kampe": [],
+            "liechtenstein-palace": [],
+            "kampa-gate": [],
+            "charles-bridge": ["Karlův most"],
+            "old-town-square": [],
+        },
     ),
     "film-casino-royale-2006": (
         "gala",
-        {"danube-house": [], "vitkov-memorial": [], "ministry-of-transport": []},
+        {"danube-house": [], "ministry-of-transport": [], "strahov-monastery": [], "national-museum": []},
     ),
     "film-the-bourne-identity-2002": (
         "cold",
-        {"senovazne-namesti-13": ["Senovážné náměstí"], "kampa-park": [], "v-cipu": ["V Cípu"]},
+        {
+            "kampa-park": [],
+            "17-listopadu": ["17. listopadu"],
+            "petschek-palace": ["Politických vězňů"],
+            "panska-7": ["Panská"],
+            "v-cipu": ["V Cípu"],
+        },
     ),
-    "film-xxx-2002": ("stunt", {"municipal-house": [], "radnicke-schody": [], "old-town-square": []}),
+    "film-xxx-2002": ("stunt", {"radnicke-schody": [], "charles-bridge": ["Karlův most"]}),
     "film-ballerina-2025": ("duel", {"rasinovo-naplavka": [], "nova-scena": [], "divadelni": ["Divadelní"]}),
     "film-blade-runner-2099": ("neon", {"nova-scena": [], "hradcanska-metro": []}),
 }
@@ -159,7 +172,9 @@ def one(
         e, w = np.array(v0[:2]), np.array(v0[3:5]) - v0[:2]
         w, n0 = w / np.hypot(*w), np.array([-w[1], w[0]]) / np.hypot(*w)
         picture = shapely.Polygon([e - w - n0, e - w + n0, e + w * 30 + n0 * 20, e + w * 30 - n0 * 20])
-        solid.append(shapely.Polygon([e - w - n0, e - w + n0, e + w * 14 + n0 * 4, e + w * 14 - n0 * 4]))
+        # (nobody right before one's eyes, nor in the middle further on)
+        solid.append(shapely.Polygon([e - w - n0, e - w + n0, e + w * 7 + n0 * 5.5, e + w * 7 - n0 * 5.5]))
+        solid.append(shapely.Polygon([e, e + w * 14 + n0 * 4, e + w * 14 - n0 * 4]))
     aside = [*solid, picture]
     for kind, n, near, far in EQUIPMENT:
         for _ in range(n):
@@ -316,6 +331,31 @@ def _loop(ways: cs.Ways, order: list[str], at: tuple[float, float]) -> tuple[lis
     return route, []
 
 
+AGENT = {
+    "key": "agent",
+    "title": {"cs": "Honička kolem Josefova", "en": "The chase round Josefov"},
+    "beats": [
+        {
+            "en": "The agent's car leaves the embankment with three black cars behind it.",
+            "cs": "Agentův vůz vyjíždí z nábřeží a za ním tři černá auta.",
+        },
+        {
+            "en": "A rocket from its tail blows up the first one.",
+            "cs": "Raketa ze zádi vyhodí první z nich do vzduchu.",
+        },
+        {
+            "en": "A wall of smoke: the second one hits the kerb blind.",
+            "cs": "Kouřová clona: druhé auto naslepo narazí do obrubníku.",
+        },
+        {
+            "en": "Oil on the road: the third one spins and burns.",
+            "cs": "Olej na vozovce: třetí se roztočí a vzplane.",
+        },
+    ],
+    "facts": [],
+}
+
+
 def chase(ways: cs.Ways, houses, norm, g, names, geoms) -> tuple[dict | None, dict]:
     """The loop of the agent chase: streets for cars only, back to where it began."""
     order = [norm(n) for n in CHASE_ORDER]
@@ -334,7 +374,10 @@ def chase(ways: cs.Ways, houses, norm, g, names, geoms) -> tuple[dict | None, di
         "id": "film-agent-chase",
         "kind": "chase",
         "pool": "chase",
-        "name": {"cs": "Natáčení: honička tajného agenta", "en": "Film shoot: agent chase"},
+        # (the one film that is invented: its own title, no year, no names)
+        "name": {"cs": "Protokol Astroláb", "en": "The Astrolabe Protocol"},
+        "place": {"cs": "ulice Starého Města a Josefova", "en": "streets of the Old Town and Josefov"},
+        "scene": AGENT,
         "x": round(x, 1),
         "z": round(z, 1),
         "lines": [[round(float(v), 1) for v in xz.reshape(-1)]],
@@ -368,29 +411,26 @@ def chase(ways: cs.Ways, houses, norm, g, names, geoms) -> tuple[dict | None, di
     return out, note
 
 
-# The run along the river of the stunt film: from the railway bridge to the Palacký Bridge, down on the quay.
-# No source names the stretch (film_scenes.B.yaml); it is an estimate, and the panel says so.
-QUAY_FROM = {"lat": 50.0684, "lon": 14.41448}
-QUAY_TO = {"lat": 50.0720, "lon": 14.41402}
+# The run along the river of the stunt film: at Výtoň, where a still shows the open car on the tram rails.
+# How far they drove there no source says (film_scenes.D.yaml). It ends well before the Palacký Bridge.
+ROAD = "Rašínovo nábřeží"
+ROAD_FROM = {"lat": 50.06745, "lon": 14.41535}
+ROAD_TO = {"lat": 50.0709, "lon": 14.41445}
 PASS_M = 5.0  # the middle of the boat from the hull of a moored one
-QUAY_UP_M = 2.2  # higher than this over the start is the street above
 
 
-def river(ways: cs.Ways, houses, g, rec: dict, notes: dict) -> tuple[dict | None, dict]:
-    """The car that races the boat: an open line along the quay, and where the water is beside it."""
+def river(ways: cs.Ways, houses, norm, g, rec: dict, notes: dict) -> tuple[dict | None, dict]:
+    """The car that races the boat: an open line along the embankment, and where the water is beside it."""
     import igraph
 
-    a, b = _at(QUAY_FROM), _at(QUAY_TO)
-    box = (np.abs(ways.p[:, 0] - (a[0] + b[0]) / 2) < 160) & (np.abs(ways.p[:, 1] - (a[1] + b[1]) / 2) < 420)
-    lev = np.full(len(ways.p), 1e3)
-    lev[box] = g.level(ways.p[box, 0], ways.p[box, 1])
-    near = np.flatnonzero(box & (np.hypot(*(ways.p - a).T) < 90))
-    base = float(lev[near].min())
-    low = (lev[ways.a] < base + QUAY_UP_M) & (lev[ways.b] < base + QUAY_UP_M) & (ways.level != cs.TUNNEL)
+    a, b = _at(ROAD_FROM), _at(ROAD_TO)
+    low = (ways.names == norm(ROAD)) & ways.car & (ways.level != cs.TUNNEL)
+    if not low.any():
+        return None, {"left_out": "no street"}
     graph = igraph.Graph(n=len(ways.p), edges=np.column_stack([ways.a, ways.b])[low].tolist())
     edges = np.flatnonzero(low)
     used = np.unique(np.r_[ways.a[low], ways.b[low]])
-    # on the longest piece down there
+    # on the longest piece of it
     part = np.array(graph.connected_components().membership)
     piece = np.argmax(np.bincount(part[ways.a[low]], weights=ways.len[low]))
     used = used[part[used] == piece]
@@ -402,7 +442,7 @@ def river(ways: cs.Ways, houses, g, rec: dict, notes: dict) -> tuple[dict | None
         route.append(i + 1 if out else -(i + 1))
         n = int(ways.b[i] if out else ways.a[i])
     if len(route) < 3:
-        return None, {"left_out": "no way", "low": int(low.sum()), "base": round(base, 1)}
+        return None, {"left_out": "no way", "edges": int(low.sum())}
     xz, _, half = cs.points(ways, route, houses)
     # the water: which side, and how far the middle of the boat's lane is
     side, far = 0.0, []
@@ -424,11 +464,11 @@ def river(ways: cs.Ways, houses, g, rec: dict, notes: dict) -> tuple[dict | None
         if far and line.distance(h) < 40:
             corners = shapely.points(shapely.get_coordinates(h))
             lane = max(lane, float(shapely.distance(line, corners).max()) + PASS_M)
-    told = next(q for q in notes["scenes"] if _id(q["place"]) == "vyton-naplavka")
+    told = next(q for q in notes["scenes"] if _id(q["place"]) == "rasinovo-road")
     cards = cards_of(rec, notes)
     x, z = float(xz[0][0]), float(xz[0][1])
     out = {
-        "id": f"{rec['id']}@vyton-naplavka",
+        "id": f"{rec['id']}@rasinovo-road",
         "kind": "chase",
         "pool": "film",
         "theme": "stunt",
@@ -461,7 +501,6 @@ def river(ways: cs.Ways, houses, g, rec: dict, notes: dict) -> tuple[dict | None
     note = {
         "km": round(len(xz) * cs.STEP_M / 1000, 2),
         "names": [n for n, _ in groupby(ways.names[abs(q) - 1] for q in route)],
-        "base": round(base, 1),
         "levels": [round(float(v), 1) for v in g.level(xz[:, 0], xz[:, 1])[::4]],
         "narrowest_m": round(float(half.min()), 1),
         "water_m": [round(float(np.min(far)), 1), round(float(np.max(far)), 1)] if far else None,
@@ -472,6 +511,17 @@ def river(ways: cs.Ways, houses, g, rec: dict, notes: dict) -> tuple[dict | None
     return out, note
 
 
+def scenes_of(batches: list[dict]) -> dict[str, dict]:
+    """The scenes of each film: where two batches tell of one place, the later batch is right."""
+    out: dict[str, dict] = {}
+    for q in batches:
+        old = out.get(q["film"], {"scenes": []})
+        here = {_id(s["place"]) for s in q["scenes"]}
+        rest = [s for s in old["scenes"] if _id(s["place"]) not in here]
+        out[q["film"]] = {**old, **q, "scenes": [*q["scenes"], *rest]}
+    return out
+
+
 def rows(g, fairs, names, geoms, ways, houses, heights, norm) -> tuple[list[dict], dict]:
     from .gatherings import _flat, _streets, clashes
 
@@ -479,7 +529,7 @@ def rows(g, fairs, names, geoms, ways, houses, heights, norm) -> tuple[list[dict
         return [_flat(q) for q in _streets(shut, names, geoms, norm, near)]
 
     out, counts = [], {}
-    told = {q["film"]: q for q in load_curated("film_scenes")}
+    told = scenes_of(load_curated("film_scenes"))
     for rec in load_curated("film_sets"):
         theme, places = SETS[rec["id"]]
         notes = told[rec["id"]]
@@ -500,8 +550,8 @@ def rows(g, fairs, names, geoms, ways, houses, heights, norm) -> tuple[list[dict
                 out.append(row)
             counts[f"{rec['id']}@{spot['id']}"] = note
     rec = next(q for q in load_curated("film_sets") if q["id"] == "film-xxx-2002")
-    row, note = river(ways, houses, g, rec, told[rec["id"]])
-    counts["film-xxx-2002@vyton-naplavka"] = note
+    row, note = river(ways, houses, norm, g, rec, told[rec["id"]])
+    counts["film-xxx-2002@rasinovo-road"] = note
     if row:
         row["clash"] = clashes(
             fairs, shapely.LineString(np.array(row["lines"][0]).reshape(-1, 2)).buffer(6.0)

@@ -3,8 +3,11 @@
 // are good and the crew claps. All of it follows from the seconds since the shoot began, so the drawing, the panel
 // and a test read the same, and a pause stops it. No three.js, no DOM.
 
-export const PHASE = { talk: 0, slate: 1, action: 2, cut: 3, reset: 4 } as const;
+export const PHASE = { rehearse: -1, talk: 0, slate: 1, action: 2, cut: 3, reset: 4 } as const;
 export type Phase = (typeof PHASE)[keyof typeof PHASE];
+
+/** Before the first take they go through it once, slower than later. */
+const REHEARSE = 0.75;
 
 export const TALK_S = 15;
 export const SLATE_S = 4.5;
@@ -103,13 +106,38 @@ interface Shoot {
   id: string;
   scene?: { len?: number; acts?: FilmPath[] };
 }
+/** How long the way back to the marks is (s). */
+function wayBack(d: Shoot): number {
+  let back = 0;
+  for (const p of d.scene?.acts ?? []) if (!p.gone) back = Math.max(back, lengthOf(p.steps));
+  return back / BACK_MPS;
+}
+
+/** When the director begins to explain the first take (s): the set stands, and they have gone through it once. */
+export const firstTalk = (d: Shoot): number =>
+  READY_S + (d.scene?.len ?? 20) / REHEARSE + resetTime(wayBack(d));
+
 /** The take that runs `t` seconds after the shoot `d` was opened. */
 export function shootAt(d: Shoot, t: number, out: Take): Take {
   let seed = 7;
   for (let i = 0; i < d.id.length; i++) seed = (seed * 31 + d.id.charCodeAt(i)) % 997;
-  let back = 0;
-  for (const p of d.scene?.acts ?? []) if (!p.gone) back = Math.max(back, lengthOf(p.steps));
-  return takeAt(t - READY_S, d.scene?.len ?? 20, back / BACK_MPS, seed, out);
+  const first = firstTalk(d);
+  const len = d.scene?.len ?? 20;
+  takeAt(t - first, len, wayBack(d), seed, out);
+  if (t < READY_S || t >= first) return out;
+  out.phase = PHASE.rehearse;
+  out.u = t - READY_S;
+  out.len = first - READY_S;
+  out.end = len;
+  return out;
+}
+
+/** The moment the slate falls for the take that runs at `t`; before the first one: that of the first. */
+export function takeStart(d: Shoot, t: number): number {
+  const k = shootAt(d, t, newTake());
+  if (k.phase === PHASE.rehearse || t < firstTalk(d)) return firstTalk(d) + TALK_S;
+  const u = [0, TALK_S, TALK_S + SLATE_S, TALK_S + SLATE_S + k.end, TALK_S + SLATE_S + k.end + CUT_S];
+  return t - k.u - u[k.phase]! + TALK_S;
 }
 
 export const newTake = (): Take => ({
@@ -232,36 +260,51 @@ export function backAt(p: readonly Step[], m: number, out: Spot): Spot {
 
 /** Where someone is at this moment of the shoot: at their mark, in the scene, on the way back. */
 export function inTake(p: readonly Step[], k: Take, back: number, out: Spot): Spot {
+  if (k.phase === PHASE.rehearse) {
+    const len = k.end / REHEARSE;
+    if (k.u >= len) return goBack(p, k.u - len, k.end, back, out);
+    // (only where they go and look: nobody falls, shoots or fights)
+    spotAt(p, k.u * REHEARSE, out);
+    out.speed *= REHEARSE;
+    out.since /= REHEARSE;
+    if (out.speed > 0.05) out.act = out.speed > 2.2 ? ACT.run : ACT.walk;
+    else if (out.act !== ACT.sit && out.act !== ACT.look) out.act = ACT.stand;
+    return out;
+  }
   if (k.phase <= PHASE.slate) {
     spotAt(p, 0, out);
     if (out.act !== ACT.sit) out.act = ACT.stand;
     return out;
   }
   if (k.phase === PHASE.action) return spotAt(p, k.a, out);
+  if (k.phase !== PHASE.cut) return goBack(p, k.u, k.end, back, out);
   spotAt(p, k.end, out);
-  if (k.phase === PHASE.cut) {
-    // they get up, lower what they hold, stand about
-    out.since = k.u;
-    if (k.u > 1.2 && out.act !== ACT.sit) out.act = ACT.stand;
-    out.speed = 0;
-    if (out.act === ACT.run || out.act === ACT.walk) out.act = ACT.stand;
-    return out;
-  }
+  // they get up, lower what they hold, stand about
+  out.since = k.u;
+  if (k.u > 1.2 && out.act !== ACT.sit) out.act = ACT.stand;
+  out.speed = 0;
+  if (out.act === ACT.run || out.act === ACT.walk) out.act = ACT.stand;
+  return out;
+}
+
+/** `u` seconds on the way back to the mark, after the scene has gone on until `end`. */
+function goBack(p: readonly Step[], u: number, end: number, back: number, out: Spot): Spot {
+  spotAt(p, end, out);
   const from = out.way;
   const h = out.h;
-  const m = from - Math.max(0, k.u - 0.6) * back;
+  const m = from - Math.max(0, u - 0.6) * back;
   if (m > 0) {
     backAt(p, m, out);
-    const turn = Math.min(1, k.u / 0.6);
+    const turn = Math.min(1, u / 0.6);
     out.h = mixAngle(h, out.h, turn);
-    if (k.u < 0.6) {
+    if (u < 0.6) {
       out.act = ACT.stand;
       out.speed = 0;
     }
     return out;
   }
   // back at the mark, turned to it again
-  const gone = Math.max(0, k.u - 0.6 - from / back);
+  const gone = Math.max(0, u - 0.6 - from / back);
   // (the way they came: that of the first stretch, backwards)
   if (from > 0.02) backAt(p, 0.01, out);
   const last = from > 0.02 ? out.h : h;

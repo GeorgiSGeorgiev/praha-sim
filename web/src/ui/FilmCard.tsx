@@ -27,10 +27,13 @@ function Now({ d }: { d: StreetEventDef }) {
       ? 'film.stopped'
       : k.phase === PHASE.cut && k.good
         ? 'film.good'
-        : (`film.phase.${k.phase}` as Key);
+        : k.phase === PHASE.rehearse
+          ? 'film.rehearse'
+          : (`film.phase.${k.phase}` as Key);
   return (
     <p class={`take${k.phase === PHASE.action ? ' live' : ''}`} data-testid="film-take">
-      <strong>{fill(t('film.take'), { n: k.n })}</strong> {t(key)}
+      {k.phase !== PHASE.rehearse && <strong>{fill(t('film.take'), { n: k.n })} </strong>}
+      {t(key)}
     </p>
   );
 }
@@ -81,7 +84,7 @@ export function FilmCard({
   const who = whole ? undefined : d.cards?.[Number(k)];
   const title = d.year ? `${d.name[l]} (${d.year})` : d.name[l];
   const s = d.scene;
-  const invented = d.kind === 'chase' && !s;
+  const invented = d.kind === 'chase' && !d.year;
   return (
     <aside
       class="panel info person film"

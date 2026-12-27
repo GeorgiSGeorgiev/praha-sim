@@ -320,6 +320,12 @@ def report(ctx, out=None, films=False, survey=None) -> int:
     )
     for k, v in counts.items():
         print(f"{k}: {v}")
+    # (how high a bridge is only the whole pack knows: from the last one)
+    last = packed.with_name("city_events.json")
+    decks = [e for e in json.loads(last.read_bytes())["events"] if e.get("deck")] if last.exists() else []
+    for row in found:
+        if row.get("deck") and decks:
+            row["y"] = min(decks, key=lambda e: np.hypot(e["x"] - row["x"], e["z"] - row["z"]))["y"]
     data = json.dumps(found, ensure_ascii=False, separators=(",", ":")).encode()
     print(f"{len(held)} markets; {len(found)} gatherings, {len(data) / 1e3:.0f} kB")
     if out:

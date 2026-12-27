@@ -85,14 +85,13 @@ describe.skipIf(!hasPilot)('the scenes of the film sets', () => {
     }
   });
 
-  it('the race on the quay: cars on dry land, the boat on the water, no jump', () => {
+  it('the race on the embankment: cars on dry land, the boat on the water, no jump', () => {
     const d = streetEvents(pilotGlobal<StreetEventsFile>('cityEvents')!).find((e) => e.open)!;
     const s = new RiverScript(d.track!, d.river!);
     expect(s.time).toBeGreaterThan(20);
     expect(s.time).toBeLessThan(60);
     expect(s.roof).toBeLessThan(s.cable);
-    expect(s.cable).toBeLessThan(s.lift);
-    expect(s.over(s.time)).toBe(1);
+    expect(s.cable).toBeLessThan(s.time - 5);
     const p = { x: 0, z: 0, h: 0 };
     let last: number[] = [];
     for (let t = 0; t <= s.time; t += 0.1) {

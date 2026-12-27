@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { marchTime, rowAt, ROW_M, type StreetEventDef } from '../../../src/core/street-events';
+import { newTake, PHASE, shootAt } from '../../../src/core/film-take';
 import { CLOSE_CAR, CLOSE_PED } from '../../../src/sim/closures';
-import { apart, GatheringSystem } from '../../../src/sim/events/gatherings';
+import { apart } from '../../../src/core/event-ground';
+import { GatheringSystem } from '../../../src/sim/events/gatherings';
 import { KIND } from '../../../src/sim/kinds';
 import { EVENT, STAGE } from '../../../src/sim/protocol';
 import { createWorld, type SimWorld } from '../../../src/sim/world';
@@ -86,6 +88,28 @@ describe('gatherings', () => {
       for (const b of g.running) if (a !== b) expect(apart(a.def, b.def)).toBeGreaterThan(0);
   });
 
+  it('a shoot started by hand takes the place of another, is ready soon, and stays until it is stopped', () => {
+    const scene = { key: 'x', len: 20, at: [0, 0, 0] as [number, number, number] };
+    const [w, g, run] = city([film('x@1', 0), film('y@1', 60, { scene })]);
+    g.onCommand(w, { t: 'cityEvent', id: 'x@1' });
+    run(5);
+    g.onCommand(w, { t: 'cityEvent', id: 'y@1', manual: true });
+    run(20);
+    expect(g.running.map((r) => r.def.id)).toEqual(['y@1']);
+    const r = g.running[0]!;
+    expect(shootAt(r.def, r.t, newTake()).phase).toBe(PHASE.talk);
+    run(25);
+    expect(shootAt(r.def, r.t, newTake()).phase).toBe(PHASE.action);
+    g.onCommand(w, { t: 'cityEvent', id: 'y@1', take: true });
+    expect(shootAt(r.def, r.t + 0.05, newTake()).phase).toBe(PHASE.slate);
+    run(600);
+    expect(g.running.length).toBe(1);
+    g.onCommand(w, { t: 'cityEvent', id: 'y@1', end: true });
+    run(70);
+    expect(g.running.length).toBe(0);
+    expect(w.closures.list.length).toBe(0);
+  });
+
   it('a yearly event ends a shoot in its way, then begins on its day', () => {
     const day = spot('street-x', 10, {
       kind: 'gathering',
@@ -113,7 +137,10 @@ describe('gatherings', () => {
       to: '06-30',
       hours: [0, 24],
     };
-    const [w, g] = city([spot('a', 0, { clash: ['f'] }), film('n@1', 500, { needs: { weather: 'snow' } })], [fair]);
+    const [w, g] = city(
+      [spot('a', 0, { clash: ['f'] }), film('n@1', 500, { needs: { weather: 'snow' } })],
+      [fair],
+    );
     g.onCommand(w, { t: 'cityEvent', id: 'protest' });
     g.onCommand(w, { t: 'cityEvent', id: 'film' });
     expect(g.running.length).toBe(0);

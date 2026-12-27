@@ -29,6 +29,7 @@ import { Minimap } from './Minimap';
 import { EditorPanel } from './EditorPanel';
 import { editMode } from '../edits/store';
 import { FilmCard } from './FilmCard';
+import { watchShoots } from './film-shoots';
 import { IncidentTracker } from './incidents/IncidentTracker';
 import { watchIncidents } from './incidents/store';
 import { WorldMarkers } from './incidents/WorldMarkers';
@@ -134,6 +135,7 @@ export function App({ state, tier }: Props) {
     window.history.replaceState(null, '', u);
   };
 
+  useEffect(() => (app ? watchShoots(app) : undefined), [app]);
   useEffect(() => {
     if (app && st.catalog) return watchIncidents(app, st.catalog, setAnnounce);
     return undefined;

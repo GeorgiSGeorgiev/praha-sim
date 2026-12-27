@@ -94,6 +94,14 @@ export function chaseFx(S: Stage, view: ChaseView, t: number): void {
           0.03,
         );
       }
+    } else if (what === CUE.steam) {
+      // a bonnet pushed in: white steam that thins out
+      const go = clamp01((to - t) / 12);
+      for (let q = 0; q < 9; q++) {
+        const u = ((t - from) * 0.4 + q / 9) % 1;
+        if (u * 2.5 > t - from) continue;
+        puff(S, x0 + u * 0.8 + (hash(q, 2) - 0.5) * 0.7, y0 + 0.9 + u * 2.6, z0 + (hash(q, 4) - 0.5) * 0.7, 0.25 + u * 1.1, go * 0.7 * (1 - u), 0, 4); // prettier-ignore
+      }
     } else blast(S, t - from, to - from, x0, y0, z0);
   }
 }

@@ -1,0 +1,245 @@
+# Film scenes, batch D: scenes at places the first batches did not have, and scenes told anew after the stills were
+# seen (2026-12-27; the notes of batch A to C said "could not be viewed"). A scene here goes before one of the same
+# place in batches A to C. Costumes and colours are from the stills named in the sources; nothing of them is copied.
+
+- id: scenes-d-mission-impossible-1996
+  name: { cs: "Mission: Impossible: schody a brány na Kampě", en: "Mission: Impossible: the stairs and gates of Kampa" }
+  film: film-mission-impossible-1996
+  scenes:
+    - place: { id: kampa-stairs, name: { cs: "Schody z Kampy na Karlův most", en: "Stairs from Kampa to Charles Bridge" }, lat: 50.08677, lon: 14.40872 }
+      title: { en: "Up the stairs to Charles Bridge", cs: "Po schodech na Karlův most" }
+      iconic: 1
+      stands_for: null
+      time: night
+      weather: fog
+      beats:
+        - { en: "Hunt runs from the square to the foot of the double stairs.", cs: "Hunt běží z náměstíčka k patě dvojitých schodů." }
+        - { en: "He runs up to the bridge to reach Phelps and finds nobody at the parapet.", cs: "Vyběhne na most za Phelpsem a u zábradlí nikoho nenajde." }
+      crew_facts:
+        - { en: "The riverfront was lit by about 450 lamps and four large balloon lamps; the fog came from smoke machines.", cs: "Nábřeží osvětlovalo asi 450 lamp a čtyři velké balonové lampy; mlhu dělaly kouřové stroje." }
+        - { en: "Residents of Kampa were offered hotel rooms or blacked-out windows for the nights of the shoot.", cs: "Obyvatelům Kampy štáb na noci natáčení nabídl hotel, nebo zatemnění oken." }
+      easter_eggs: ["taxi sign in amber on a dark saloon", "red boxy saloon of the seventies"]
+      sources:
+        - &rs { url: "https://www.reelstreets.com/films/mission-impossible/", title: "Reelstreets: Mission: Impossible, stills and the places today", accessed: 2026-12-27 }
+        - { url: "https://livingprague.com/films-and-music-videos/mission-impossible-prague/", title: "Living Prague: Mission: Impossible Prague", accessed: 2026-12-27 }
+        - { url: "https://theasc.com/article/imaging-the-impossible-mission-impossible/", title: "American Cinematographer (ASC): Imaging the Impossible", accessed: 2026-12-27 }
+        - { url: "https://ct24.ceskatelevize.cz/clanek/kultura/cruise-uctuje-s-mission-impossible-ta-prvni-skoncila-v-praze-ostudou-361198", title: "ČT24: the first Mission: Impossible shoot in Prague", accessed: 2026-12-27 }
+      confidence: high
+    - place: { id: kampa-gate, name: { cs: "Branka u řeky na Kampě", en: "Riverside gate on Kampa" }, lat: 50.086005, lon: 14.409283, osm: "node/12655752131" }
+      title: { en: "Sarah at the riverside gate", cs: "Sarah u branky na nábřeží" }
+      iconic: 4
+      stands_for: { en: "the way from the embassy along the river", cs: "cesta od velvyslanectví podél řeky" }
+      time: night
+      weather: fog
+      beats:
+        - { en: "Sarah follows Golitsyn through the fog and is stabbed at the gate.", cs: "Sarah sleduje mlhou Golicyna a u branky ji někdo bodne." }
+        - { en: "The attacker slips away along the river walk.", cs: "Útočník zmizí po cestě u řeky." }
+      crew_facts:
+        - { en: "The riverside shoot took twelve nights; snow, rain and wind broke up the fog.", cs: "Natáčení u řeky trvalo dvanáct nocí; mlhu rozháněl sníh, déšť i vítr." }
+      easter_eggs: ["the old gate had a waved top; today's is straight"]
+      sources:
+        - *rs
+        - { url: "https://fromtailorswithlove.co.uk/czeching-out-prague-bond-bourne-mission-impossible-locations", title: "From Tailors With Love: Bond, Bourne and Mission: Impossible in Prague", accessed: 2026-12-27 }
+        - { url: "https://theasc.com/article/imaging-the-impossible-mission-impossible/", title: "American Cinematographer (ASC): Imaging the Impossible", accessed: 2026-12-27 }
+      confidence: medium
+      note: "That this mapped gate is the one of the film follows from the photographs; no source names it."
+    - place: liechtenstein-palace
+      title: { en: "Out through the palace gate", cs: "Ven branou paláce" }
+      iconic: 3
+      stands_for: { en: "the embassy's exit to the river", cs: "východ velvyslanectví k řece" }
+      time: night
+      weather: fog
+      beats:
+        - { en: "Golitsyn and Sarah leave the embassy through the gate on the river side.", cs: "Golicyn a Sarah opouštějí velvyslanectví branou u řeky." }
+        - { en: "Hunt comes after them and finds them on the ground.", cs: "Hunt je dohání a nachází je na zemi." }
+      crew_facts:
+        - { en: "The rent of the palace became a matter for parliament and the president; the amounts are told differently.", cs: "Nájem paláce řešil i parlament a prezident; částky se v pramenech liší." }
+      easter_eggs: ["low gate of brown panels between stone posts"]
+      sources:
+        - *rs
+        - { url: "https://movie-locations.com/movies/m/Mission-Impossible.php", title: "movie-locations.com: Mission: Impossible", accessed: 2026-12-27 }
+        - { url: "https://www.pamatky.cz/en/magazin/hollywood-v-cesku-mission-impossible-hellboy-narnie", title: "pamatky.cz: Hollywood in the Czech Republic", accessed: 2026-12-27 }
+      confidence: medium
+    - place: old-town-square
+      title: { en: "The run from the water", cs: "Útěk před vodou" }
+      iconic: 2
+      stands_for: null
+      time: night
+      weather: null
+      beats:
+        - { en: "The glass front of the restaurant has burst; Hunt runs across the square before the water.", cs: "Prosklené průčelí restaurace prasklo; Hunt utíká přes náměstí před vodou." }
+      crew_facts:
+        - { en: "The restaurant itself was a set in a British studio; the run and the water are the real square.", cs: "Restaurace sama byla kulisa v britském ateliéru; útěk a voda jsou na skutečném náměstí." }
+      easter_eggs: ["small fish on the paving"]
+      sources:
+        - *rs
+        - { url: "https://movie-locations.com/movies/m/Mission-Impossible.php", title: "movie-locations.com: Mission: Impossible", accessed: 2026-12-27 }
+      confidence: medium
+  sources:
+    - *rs
+  verified: 2026-12-27
+
+- id: scenes-d-casino-royale-2006
+  name: { cs: "Casino Royale: venkovní scény", en: "Casino Royale: the outdoor scenes" }
+  film: film-casino-royale-2006
+  scenes:
+    - place: danube-house
+      title: { en: "Dryden arrives", cs: "Dryden přijíždí" }
+      iconic: 1
+      stands_for: { en: "an office house in Prague, as itself", cs: "kancelářský dům v Praze, sám za sebe" }
+      time: night
+      weather: snow
+      beats:
+        - { en: "A dark car stops before the house; Dryden, in a dark coat and hat, goes in.", cs: "Před domem zastaví tmavý vůz; Dryden v tmavém kabátu a klobouku vchází." }
+        - { en: "Upstairs a lamp goes on behind the glass: somebody is waiting for him.", cs: "Nahoře se za sklem rozsvítí lampa: někdo tam na něj čeká." }
+      crew_facts:
+        - { en: "The opening was shot on real black-and-white film stock, not turned grey later; the crew's monitor shows it so.", cs: "Úvod se natáčel na skutečný černobílý film, ne dodatečně odbarvený; tak ho ukazuje i monitor štábu." }
+      easter_eggs: ["steam over the fountain of boulders", "monitors in black and white"]
+      sources:
+        - &rc { url: "https://www.reelstreets.com/films/casino-royale-2006/", title: "Reelstreets: Casino Royale, stills and the places today", accessed: 2026-12-27 }
+        - { url: "https://bondlocations.com/2016/11/04/casino-royale-opening-sequence-in-prague/", title: "Bond Locations: the opening sequence in Prague", accessed: 2026-12-27 }
+        - { url: "https://en.wikipedia.org/wiki/Casino_Royale_(2006_film)", title: "Wikipedia: Casino Royale (2006 film)", accessed: 2026-12-27 }
+      confidence: high
+      note: "The office itself is an interior; only the light behind the glass is shown. The make of the car (a Škoda Superb) is likely, not confirmed."
+    - place: ministry-of-transport
+      title: { en: "Outside the exhibition in Miami", cs: "Před výstavou v Miami" }
+      iconic: 1
+      stands_for: { en: "the front of an exhibition of bodies in Miami", cs: "průčelí výstavy lidských těl v Miami" }
+      time: night
+      weather: null
+      beats:
+        - { en: "Bond steps out of a yellow taxi and follows his man through the crowd to the doors.", cs: "Bond vystoupí ze žlutého taxíku a sleduje svého muže davem ke dveřím." }
+      crew_facts:
+        - { en: "Palms, long banners and American taxis turned the front of the ministry on the embankment into Miami.", cs: "Palmy, dlouhé transparenty a americké taxíky proměnily průčelí ministerstva na nábřeží v Miami." }
+      easter_eggs: ["yellow taxi with a chequered stripe"]
+      sources:
+        - *rc
+        - { url: "https://bondlocations.com/2017/07/11/prague-as-miami-in-casino-royale/", title: "Bond Locations: Prague as Miami", accessed: 2026-12-27 }
+      confidence: high
+      note: "The banners show our own figure and words, not those of the exhibition."
+    - place: strahov-monastery
+      title: { en: "Behind the library windows", cs: "Za okny knihovny" }
+      iconic: 3
+      stands_for: { en: "a hall of the House of Commons", cs: "sál Dolní sněmovny" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Inside, M walks through the hall and is angry with Bond; outside one sees the crew and the light behind the glass.", cs: "Uvnitř M prochází sálem a zlobí se na Bonda; zvenku je vidět štáb a světlo za okny." }
+      crew_facts:
+        - { en: "The Philosophical Hall of the library played the inside of Westminster.", cs: "Filozofický sál knihovny hrál interiér Westminsteru." }
+      easter_eggs: ["lamp on a lift before the windows"]
+      sources:
+        - { url: "https://bondlocations.com/2017/05/17/strahov-monastery-in-prague-as-british-house-of-commons/", title: "Bond Locations: Strahov Monastery as the House of Commons", accessed: 2026-12-27 }
+      confidence: high
+      note: "What stands outside is our addition: no picture of the shoot from outside was found."
+    - place: national-museum
+      title: { en: "A hotel in Venice", cs: "Hotel v Benátkách" }
+      iconic: 3
+      stands_for: { en: "the hall of a hotel in Venice", cs: "hala hotelu v Benátkách" }
+      time: null
+      weather: null
+      beats:
+        - { en: "Inside, Bond and Vesper cross the hall; outside one sees the crew, cables and the light in the windows.", cs: "Uvnitř Bond a Vesper procházejí halou; zvenku je vidět štáb, kabely a světlo v oknech." }
+      crew_facts:
+        - { en: "The entry hall and the main staircase of the museum played the hotel.", cs: "Hotel hrála vstupní hala a hlavní schodiště muzea." }
+      easter_eggs: ["suitcases waiting at the door"]
+      sources:
+        - { url: "https://bondlocations.com/2024/10/13/national-museum-in-prague/", title: "Bond Locations: the National Museum in Prague", accessed: 2026-12-27 }
+      confidence: high
+      note: "What stands outside is our addition: no picture of the shoot from outside was found."
+  sources:
+    - *rc
+  verified: 2026-12-27
+
+- id: scenes-d-the-bourne-identity-2002
+  name: { cs: "Agent bez minulosti: Curych v pražských ulicích", en: "The Bourne Identity: Zurich in the streets of Prague" }
+  film: film-the-bourne-identity-2002
+  scenes:
+    - place: panska-7
+      title: { en: "The guarded door", cs: "Hlídané dveře" }
+      iconic: 3
+      stands_for: { en: "the United States consulate in Zurich", cs: "konzulát USA v Curychu" }
+      time: day
+      weather: snow
+      beats:
+        - { en: "Bourne comes along the snowy pavement with his red bag and shows a passport to the guard.", cs: "Bourne přichází po zasněženém chodníku s červenou taškou a ukazuje strážnému pas." }
+      crew_facts:
+        - { en: "The guard at the door wears a dark parka and a peaked cap.", cs: "Strážný u dveří má tmavou bundu a čepici se štítkem." }
+      easter_eggs: ["red bag"]
+      sources:
+        - &lb { url: "https://livingprague.com/films-and-music-videos/prague-and-the-bourne-identity/", title: "Living Prague: Prague and The Bourne Identity, stills and places", accessed: 2026-12-27 }
+        - &ml { url: "https://movieloci.com/998-Agent-bez-minulosti", title: "Movieloci: Agent bez minulosti, stills and places", accessed: 2026-12-27 }
+      confidence: high
+    - place: petschek-palace
+      title: { en: "The bank in Zurich", cs: "Banka v Curychu" }
+      iconic: 3
+      stands_for: { en: "a bank in Zurich", cs: "banka v Curychu" }
+      time: day
+      weather: snow
+      beats:
+        - { en: "Bourne comes down the steps of the bank with a red bag full of money and passports.", cs: "Bourne schází po schodech banky s červenou taškou plnou peněz a pasů." }
+        - { en: "Two policemen come along the street towards him.", cs: "Ulicí mu jdou naproti dva policisté." }
+      crew_facts:
+        - { en: "Two brass plates on the columns by the door and the snow were brought by the crew.", cs: "Dvě mosazné desky na sloupech u dveří a sníh přivezl štáb." }
+      easter_eggs: ["sign with a white cross on red"]
+      sources: [*lb, *ml]
+      confidence: high
+    - place: 17-listopadu
+      title: { en: "Alone in the snow", cs: "Sám ve sněhu" }
+      iconic: 2
+      stands_for: { en: "Zurich at night", cs: "noční Curych" }
+      time: night
+      weather: snow
+      beats:
+        - { en: "Bourne walks up the middle of the empty snowy street, away from us.", cs: "Bourne kráčí středem prázdné zasněžené ulice pryč od nás." }
+        - { en: "Far off, blue beacons cross the street.", cs: "V dálce přejíždějí modré majáky." }
+      crew_facts:
+        - { en: "The street plates of the quarter were changed for German ones.", cs: "Cedule s názvy ulic ve čtvrti vyměnili za německé." }
+      easter_eggs: ["plate reading Bahnhofstrasse"]
+      sources: [*lb, *ml]
+      confidence: medium
+      note: "The wording of the German signs rests on one weak source; the sign with the cross is seen in a still."
+  sources:
+    - *lb
+    - *ml
+  verified: 2026-12-27
+
+- id: scenes-d-xxx-2002
+  name: { cs: "xXx: Rašínovo nábřeží", en: "xXx: Rašínovo embankment" }
+  film: film-xxx-2002
+  scenes:
+    - place: { id: rasinovo-road, name: { cs: "Rašínovo nábřeží u Výtoně", en: "Rašínovo embankment at Výtoň" }, lat: 50.06806, lon: 14.41507 }
+      title: { en: "Racing the boat", cs: "Závod s člunem" }
+      iconic: 1
+      stands_for: null
+      time: day
+      weather: null
+      beats:
+        - { en: "Yelena drives the open car along the embankment, Xander beside her; on the river the boat without a crew keeps pace.", cs: "Yelena řídí otevřený vůz po nábřeží, vedle ní Xander; po řece s nimi drží krok člun bez posádky." }
+        - { en: "Xander gets a line across to the boat.", cs: "Xander dostane na člun lano." }
+      crew_facts:
+        - { en: "The roofless car of 1967 crosses the tram rails of this road in the film.", cs: "Otevřený vůz z roku 1967 ve filmu přejíždí tramvajové koleje právě tady." }
+        - { en: "The boat was a mock-up carried by a hidden motorboat.", cs: "Člun byl maketa, kterou nesl skrytý motorový člun." }
+      easter_eggs: ["camera on the arm of a pick-up"]
+      sources:
+        - { url: "https://movieloci.com/821-XXX", title: "Movieloci: xXx, stills and places", accessed: 2026-12-27 }
+        - &cx { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader: visiting filming locations of xXx", accessed: 2026-12-27 }
+      confidence: medium
+      note: "The road is confirmed by a still; the boat beside it at this very place is put together by us, its shape is our own."
+    - place: charles-bridge
+      title: { en: "Gibbons watches the river", cs: "Gibbons sleduje řeku" }
+      iconic: 2
+      stands_for: null
+      time: day
+      weather: null
+      beats:
+        - { en: "Gibbons stands at the parapet with field glasses, soldiers beside him, and follows the boat.", cs: "Gibbons stojí u zábradlí s dalekohledem, vedle něj vojáci, a sleduje člun." }
+      crew_facts:
+        - { en: "Czech soldiers with maroon berets stand beside him in the film.", cs: "Ve filmu vedle něj stojí čeští vojáci s vínovými barety." }
+      easter_eggs: ["case of radios"]
+      sources:
+        - { url: "http://thecinescapader.blogspot.com/2017/01/visiting-filming-locations-of-xxx-2002.html", title: "The Cinescapader: visiting filming locations of xXx", accessed: 2026-12-27 }
+      confidence: high
+  sources:
+    - *cx
+  verified: 2026-12-27

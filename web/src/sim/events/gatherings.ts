@@ -3,6 +3,7 @@
 // something else goes on; yearly events begin by themselves on their day. The streets they need are shut: a
 // square until the crowd has gone, the way of a march in stretches ahead of its front, and each opens again
 // behind its last row. The people are only drawn (render/street); walkers of the simulation keep off them.
+import { apart, APART_M } from '../../core/event-ground';
 import { fairAt, heldOn, settle, type Fair, type FairsFile, type FairState } from '../../core/fairs';
 import {
   COURSE_STEP_M,
@@ -18,6 +19,7 @@ import {
   type StreetEventsFile,
 } from '../../core/street-events';
 import { pragueParts } from '../../core/clock';
+import { firstTalk, takeStart } from '../../core/film-take';
 import type { Rng } from '../../core/rng';
 import { fetchJson } from '../../data/decode';
 import { CLOSE_BUS, CLOSE_CAR, CLOSE_PED, CLOSE_TRAM, LEVEL, REASON } from '../closures';
@@ -25,6 +27,7 @@ import { EVENT, FLAG_PARKED, STAGE, type MainToSim, type SimEvent } from '../pro
 import type { SimSystem, SimWorld } from '../world';
 import { Chase, isRoadVehicle, Script } from './chase';
 import { RiverScript } from './river-run';
+import { AutoShoots } from './shoots';
 
 const TRAFFIC = CLOSE_CAR | CLOSE_TRAM | CLOSE_BUS;
 const EVERY = 10;
@@ -34,6 +37,9 @@ const STREET_HW_M = 8;
 const CLEAR_S = 60;
 /** People come when no vehicle stands on their ground any more, and a column halts before one: at most so long (s). */
 const PATIENCE_S = 150;
+/** One started by hand waits this long for them (s), and a set that makes room for it is gone after so long. */
+const HURRY_S = 40;
+const ROOM_S = 6;
 const BEFORE_M = 24;
 const CAR_M = 3.4;
 /** A march shuts the street this far ahead of its front, in stretches of so many points. */
@@ -41,8 +47,6 @@ const AHEAD_M = 260;
 const PIECE = 14;
 const COLUMN_HW_M = 2.8;
 const MARCH_HW_M = 6;
-/** The grounds of two at once stay this far apart (m). */
-const APART_M = 25;
 const GAME_S = 60;
 const DAY_MS = 86_400_000;
 
@@ -74,6 +78,10 @@ export interface Running {
   /** Seconds it has waited for vehicles on its ground. */
   waited: number;
   halt: boolean;
+  /** Started by hand from the menu: ready soon, goes on until it is stopped. */
+  manual: boolean;
+  /** The chase is to run once more. */
+  again?: boolean;
 }
 
 export class GatheringSystem implements SimSystem {
@@ -90,6 +98,10 @@ export class GatheringSystem implements SimSystem {
   private readonly city: CityNow = { time: 0, fog: 0, snowCm: 0, umbrellas: 0 };
   private owner = 0;
   private clock = 0;
+  /** The shoots that begin by themselves. */
+  private readonly auto = new AutoShoots();
+  /** Asked for by hand, while another one still packs up on its ground. */
+  private queued: StreetEventDef | null = null;
   started = 0;
   ended = 0;
   refused = 0;
@@ -113,9 +125,26 @@ export class GatheringSystem implements SimSystem {
   }
 
   onCommand(w: SimWorld, cmd: MainToSim): void {
+    if (cmd.t === 'shoots') this.auto.on = cmd.on;
     if (cmd.t !== 'cityEvent') return;
+    if (cmd.take) {
+      for (const r of this.running) if (r.def.id === cmd.id) this.again(r);
+      return;
+    }
     if (cmd.end) {
+      if (this.queued?.id === cmd.id) this.queued = null;
       for (const r of this.running) if (r.def.id === cmd.id || r.def.pool === cmd.id) this.finish(w, r);
+      return;
+    }
+    if (cmd.manual) {
+      const d = this.defs.find((q) => q.id === cmd.id);
+      if (!d || this.running.some((r) => r.def === d && r.open === Infinity)) return;
+      this.queued = d;
+      for (const r of this.running)
+        if (r.def === d || this.inTheWay(d).includes(r)) {
+          this.finish(w, r);
+          r.open = Math.min(r.open, w.calls.now + ROOM_S);
+        }
       return;
     }
     const def = this.choose(w, cmd.id);
@@ -168,7 +197,7 @@ export class GatheringSystem implements SimSystem {
     return this.running.filter((r) => r.def !== d && apart(d, r.def) < APART_M);
   }
 
-  private begin(w: SimWorld, def: StreetEventDef, durationS?: number): void {
+  private begin(w: SimWorld, def: StreetEventDef, durationS?: number, manual = false): void {
     const now = w.calls.now;
     const walkers = def.walkers ?? 0;
     const n = def.course ? def.course.length / 4 : 0;
@@ -204,15 +233,13 @@ export class GatheringSystem implements SimSystem {
       chase: null,
       waited: 0,
       halt: true,
+      manual,
     };
     const shut = (line: number[], modes: number, hw: number, level: number = LEVEL.any): void => {
       r.closures.push(w.closures.add(REASON.demonstration, modes, line, hw, now, level));
     };
     if (def.track) {
-      r.chase = new Chase(
-        def.open ? new RiverScript(def.track, def.river ?? 0) : new Script(def.track),
-        this.owner,
-      );
+      r.chase = this.chaseOf(def);
       r.last = Infinity;
       shut(def.lines[0]!, TRAFFIC, STREET_HW_M);
       shut(def.lines[0]!, CLOSE_PED, 4);
@@ -249,15 +276,44 @@ export class GatheringSystem implements SimSystem {
     this.board(w, r);
   }
 
+  private chaseOf(def: StreetEventDef): Chase {
+    const script = def.open ? new RiverScript(def.track!, def.river ?? 0) : new Script(def.track!);
+    return new Chase(script, this.owner);
+  }
+
+  /** "Once more from the start": the take that runs, from the slate; a chase from its line-up. */
+  private again(r: Running): void {
+    if (r.open !== Infinity) return;
+    if (r.chase) r.again = true;
+    else if (r.t > 0) r.t = takeStart(r.def, r.t);
+  }
+
   tick(w: SimWorld, dt: number): void {
     if (w.tick % CALENDAR_EVERY === 0) this.calendar(w);
+    if (this.queued && !this.on(this.queued) && !this.inTheWay(this.queued).length) {
+      this.begin(w, this.queued, undefined, true);
+      this.queued = null;
+    }
     for (let k = this.running.length - 1; k >= 0; k--) {
       const r = this.running[k]!;
       if (r.halt && !r.chase && r.open === Infinity) r.waited += dt;
-      else r.t += dt;
+      else {
+        // (by hand: it is ready at once, the director explains already)
+        if (r.manual && r.t === 0 && r.def.scene?.at) r.t = firstTalk(r.def);
+        r.t += dt;
+      }
+      if (r.again && r.chase) {
+        r.chase.end(w);
+        r.chase = this.chaseOf(r.def);
+        r.again = false;
+      }
       if (r.chase) r.chase.tick(w, dt);
       if (r.open === Infinity) {
-        const through = r.chase ? r.chase.over : r.last === Infinity ? w.time >= r.until : r.t >= r.last;
+        const through = r.chase
+          ? r.chase.over
+          : r.last === Infinity
+            ? !r.manual && w.time >= r.until
+            : r.t >= r.last;
         if (through) this.finish(w, r);
       }
       if (w.calls.now >= r.open) {
@@ -266,7 +322,7 @@ export class GatheringSystem implements SimSystem {
       }
       if (w.tick % EVERY !== 0) continue;
       this.roll(w, r);
-      r.halt = !r.chase && r.waited < PATIENCE_S && this.inTheirWay(w, r);
+      r.halt = !r.chase && r.waited < (r.manual ? HURRY_S : PATIENCE_S) && this.inTheirWay(w, r);
       this.board(w, r);
     }
   }
@@ -319,6 +375,9 @@ export class GatheringSystem implements SimSystem {
     if (!w.time) return;
     // (the clock was set back: its day comes again)
     if (w.time < this.clock - 60_000) this.begun.clear();
+    const next = this.auto.next(w.time - (this.clock || w.time), this.defs, this.rng!, (d) => this.may(w, d));
+    if (next && !this.queued && !this.running.some((r) => r.def.pool === 'film' || r.def.pool === 'chase'))
+      this.begin(w, next);
     this.clock = w.time;
     const p = pragueParts(w.time);
     const day = Math.floor(Date.UTC(p.year, p.month - 1, p.day) / DAY_MS);
@@ -447,31 +506,4 @@ function pieces(d: StreetEventDef): Piece[] {
         });
     }
   return out;
-}
-
-/** The ground an event takes, as points (x, z), and how far each reaches (m). */
-function spots(d: StreetEventDef): [number[], number] {
-  const out: number[] = [];
-  if (d.course) for (let k = 0; k < d.course.length; k += 8) out.push(d.course[k]!, d.course[k + 1]!);
-  else if (d.track) {
-    for (let k = 0; k < d.track.length; k += 6) out.push(d.track[k]!, d.track[k + 1]!);
-    for (const q of d.things ?? []) out.push(q[1], q[2]);
-  } else {
-    let r = 20;
-    // (of a film: with its lorries and barriers, and those who look on)
-    const S = [...(d.stand ?? []), ...(d.ground ?? []), ...(d.things ?? []).flatMap((q) => [q[1], q[2]])];
-    for (let k = 0; k < S.length; k += 2) r = Math.max(r, Math.hypot(S[k]! - d.x, S[k + 1]! - d.z));
-    return [[d.x, d.z], r];
-  }
-  return [out, 10];
-}
-
-/** Metres between the grounds of two events. */
-export function apart(a: StreetEventDef, b: StreetEventDef): number {
-  const [A, ra] = spots(a);
-  const [B, rb] = spots(b);
-  let d = Infinity;
-  for (let i = 0; i < A.length; i += 2)
-    for (let k = 0; k < B.length; k += 2) d = Math.min(d, Math.hypot(A[i]! - B[k]!, A[i + 1]! - B[k + 1]!));
-  return d - ra - rb;
 }

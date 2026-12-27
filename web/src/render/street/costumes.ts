@@ -35,6 +35,53 @@ export const COSTUMES: Record<string, Draw> = {
     b.quad([0.139, 1.02, -0.012], [0.139, 1.02, 0.012], [0.098, 1.42, 0.055], [0.098, 1.42, -0.055], [0, 1.2, 0]); // prettier-ignore
     b.quad([0.139, 1.27, -0.036], [0.139, 1.27, 0.036], [0.098, 1.42, 0.055], [0.098, 1.42, -0.055], [0, 1.2, 0]); // prettier-ignore
   },
+  // ---- film sets
+  bowtie(b) {
+    b.set(1, DARK);
+    for (const s of [-1, 1]) b.beam([0.112, 1.405, 0], [0.112, 1.405, s * 0.062], 0.042);
+  },
+  beret(b) {
+    b.set(1);
+    b.lathe(-0.01, 0.02, 0.125, 0.125, [[0.86, 1.7], [1.12, 1.75], [0.9, 1.8], [0.25, 1.815]]); // prettier-ignore
+  },
+  /** Patches of a uniform, over jacket and trousers. */
+  camo(b) {
+    const spots = [[1.3, 0.1], [1.12, -0.12], [1.36, -0.1], [1.02, 0.08], [1.2, 0.02]] as const; // prettier-ignore
+    spots.forEach(([y, z], k) => {
+      b.set(1, fixed(k % 2 ? 0x2e3a22 : 0x6a5836));
+      for (const s of [-1, 1])
+        b.box(s * 0.135 - 0.012, s * 0.135 + 0.012, y - 0.04, y + 0.045, z - 0.055, z + 0.05);
+    });
+  },
+  /** Field glasses before the eyes. */
+  glasses(b) {
+    b.set(1, DARK);
+    for (const s of [-1, 1]) b.beam([0.1, 1.635, s * 0.034], [0.27, 1.635, s * 0.042], 0.055);
+  },
+  /** Shoulders of a padded jacket, and its hem. */
+  padded(b) {
+    b.set(1);
+    for (const s of [-1, 1]) {
+      b.beam([0, 1.38, s * 0.17], [0, 1.33, s * 0.31], 0.17);
+      b.box(-0.15, 0.15, 1.02, 1.1, s * 0.12 - 0.1, s * 0.12 + 0.1);
+    }
+  },
+  knot(b) {
+    b.set(1);
+    b.lathe(-0.02, 0, 0.062, 0.062, [[0.6, 1.76], [1, 1.82], [0.8, 1.89], [0.2, 1.92]]); // prettier-ignore
+  },
+  /** A clear raincoat: what one sees of it are its wet edges. */
+  raincoat(b) {
+    b.set(1, fixed(0x8fa3ad));
+    for (const s of [-1, 1]) {
+      b.beam([0.16, 1.4, s * 0.09], [0.2, 0.55, s * 0.16], 0.014);
+      b.beam([-0.16, 1.4, s * 0.12], [-0.2, 0.55, s * 0.17], 0.014);
+      b.beam([0.2, 0.55, s * 0.16], [-0.2, 0.55, s * 0.17], 0.018);
+      b.beam([0.05, 1.42, s * 0.2], [0.03, 0.98, s * 0.33], 0.014);
+    }
+    b.beam([0.2, 0.55, -0.16], [0.2, 0.55, 0.16], 0.018);
+    b.beam([-0.2, 0.55, -0.17], [-0.2, 0.55, 0.17], 0.018);
+  },
   hood(b) {
     b.set(0.9);
     b.lathe(-0.06, 0, 0.14, 0.135, [

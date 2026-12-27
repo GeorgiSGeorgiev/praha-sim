@@ -6,6 +6,8 @@ import { Collection, collectionCount } from './Collection';
 import { DisastersPanel } from './DisastersPanel';
 import { activeCount, incidents } from './incidents/store';
 import { FairsPanel } from './FairsPanel';
+import { FilmsPanel } from './FilmsPanel';
+import { isShoot } from './film-shoots';
 import { FlyoverPanel } from './flyover';
 import { SoundPanel } from './SoundPanel';
 import { LensPanel } from './LensPanel';
@@ -56,6 +58,15 @@ registerTool({
   order: 25,
   panel: FairsPanel,
   available: (ctx) => ctx.app.fairs().length > 0,
+});
+registerTool({
+  id: 'films',
+  icon: 'film',
+  label: 'films.title',
+  hotkey: '9',
+  order: 26,
+  panel: FilmsPanel,
+  available: (ctx) => ctx.app.streetEvents().some(isShoot),
 });
 registerTool({
   id: 'projects',

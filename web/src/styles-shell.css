@@ -858,3 +858,22 @@ canvas.veil {
 .film .credits li .label {
   text-align: right;
 }
+
+/* film shoots drawer */
+.films li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line, rgb(128 128 128 / 0.3));
+}
+.films .shoot-status {
+  color: var(--muted);
+}
+.films .shoot-status.filming {
+  color: inherit;
+  font-weight: 600;
+}
+.films .shoot-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}

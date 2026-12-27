@@ -42,8 +42,9 @@ def _house(g, x: float, z: float, h: float) -> tuple[tuple[float, float, float],
     best = None
     for i in g.t_house.query(p.buffer(WALL_REACH_M), predicate="intersects"):
         for part in shapely.get_parts(g.houses[i]):
-            c = shapely.get_coordinates(shapely.orient_polygons(shapely.Polygon(part.exterior)))
-            for a, b in zip(c[:-1], c[1:], strict=True):
+            part = shapely.orient_polygons(part)
+            rings = [shapely.get_coordinates(r) for r in (part.exterior, *part.interiors)]  # (yards too)
+            for a, b in ((a, b) for c in rings for a, b in zip(c[:-1], c[1:], strict=True)):
                 v = b - a
                 n = float(np.hypot(*v))
                 if n < 1.5:

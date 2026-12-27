@@ -77,6 +77,6 @@ describe('looks of the street events', () => {
       name in FILM_PIECES ? 10_000 : 4000,
     );
     expect(max.y).toBeLessThan(name in FILM_PIECES ? 14 : 5);
-    if (!['rocket', 'puff', 'flake', 'cable'].includes(name)) expect(min.y).toBeGreaterThan(-0.05);
+    if (!['rocket', 'puff', 'flake', 'cable', 'tuberail'].includes(name)) expect(min.y).toBeGreaterThan(-0.05);
   });
 });

@@ -17,6 +17,7 @@ attribute vec3 aTint;
 varying vec2 vQ;
 varying vec4 vTint;
 varying float vKind;
+varying vec2 vLevel;
 #include <logdepthbuf_pars_vertex>
 void main() {
   vec3 p = aAt.xyz;
@@ -50,17 +51,23 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
   vTint.w *= exp(mvPosition.z / 2600.0);
+  vLevel = vec2(cameraPosition.y - p.y, -mvPosition.z);
 }`;
 
 const FRAG = /* glsl */ `
 varying vec2 vQ;
 varying vec4 vTint;
 varying float vKind;
+varying vec2 vLevel;
 #include <logdepthbuf_pars_fragment>
 void main() {
   #include <logdepthbuf_fragment>
   float a;
-  if (vKind > 0.5 && vKind < 1.5) a = smoothstep(1.0, 0.82, max(abs(vQ.x), abs(vQ.y)));
+  if (vKind > 0.5 && vKind < 1.5) {
+    // (a lamp from afar: rounded, no edge)
+    vec2 q = vQ * vQ;
+    a = smoothstep(1.0, 0.2, pow(dot(q, q), 0.25)) * 1.15;
+  }
   else if (vKind > 2.5 && vKind < 3.5) {
     float u = 0.5 - 0.5 * vQ.y;
     a = pow(max(1.0 - abs(vQ.x), 0.0), 1.5) * (1.0 - u) * smoothstep(0.0, 0.05, u) * 0.8;
@@ -69,6 +76,8 @@ void main() {
     a = (1.0 - d) * (1.0 - d) * (1.0 + 2.0 * d);
   }
   a *= vTint.w;
+  // (a bank of fog at the height of the eye would end in a hard line)
+  if (vKind > 3.5 && vKind < 4.5) a *= smoothstep(0.0, 0.035, abs(vLevel.x) / max(vLevel.y, 0.1));
   if (a < 0.003) discard;
   gl_FragColor = vKind > 4.5 && vKind < 5.5 ? vec4(0.0, 0.0, 0.0, a) : vec4(pow(vTint.rgb, vec3(1.0 / 2.2)) * a, vKind > 3.5 ? a : 0.0);
 }`;

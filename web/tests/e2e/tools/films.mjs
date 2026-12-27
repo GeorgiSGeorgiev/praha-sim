@@ -2,34 +2,41 @@
 // the scene (what the button of the film card shows) and from where one usually looks at the city. Needs a preview
 // server on BASE. EVENTS=<file of `pp.py gatherings --films --out`>: these sets, without packing the area.
 // LANDMARKS=<file of `pp.py landmarks --out`>: these landmark models.
-//   node tests/e2e/tools/films.mjs <outdir> <"part of an id …"> ["?query"] [share of the scene, 0–1]
+//   node tests/e2e/tools/films.mjs <outdir> <"part of an id …"> ["?query"] [shares of the scene, 0–1, with commas]
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { contactSheet } from './sheet.mjs';
 
-const [out, ids, query = '?weather=clear&t=21:30&season=summer&debug=1', share = '0.5'] = process.argv.slice(2); // prettier-ignore
+const [out, ids, query = '?weather=clear&t=21:30&season=summer&debug=1', shares = '0.5'] = process.argv.slice(2); // prettier-ignore
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, args: ['--enable-gpu', '--ignore-gpu-blocklist'] }); // prettier-ignore
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-if (process.env.EVENTS)
-  await page
-    .context()
-    .route('**/city_events.json*', (r) =>
-      r.fulfill({ json: { version: 3, events: JSON.parse(readFileSync(process.env.EVENTS, 'utf8')) } }),
-    );
-if (process.env.LANDMARKS)
-  await page
-    .context()
-    .route('**/landmarks.json*', (r) =>
-      r.fulfill({ json: JSON.parse(readFileSync(process.env.LANDMARKS, 'utf8')) }),
-    );
 let errors = 0;
-page.on('console', (m) => m.type() === 'error' && console.error('console', m.text().slice(0, 300)));
-page.on('pageerror', (e) => (errors++, console.error('pageerror', e.message)));
-await page.goto(new URL(query, process.env.BASE ?? 'http://localhost:4174/').href);
-await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180_000 });
-await page.waitForFunction(() => window.__praha.app.streetEvents().length > 0, null, { timeout: 60_000 });
-await page.addStyleTag({ content: '#ui { opacity: 0 !important }' });
+/** A page with the city ready: each set gets its own, or a neighbour's people and lorries would still be there. */
+async function open() {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  if (process.env.EVENTS)
+    await page
+      .context()
+      .route('**/city_events.json*', (r) =>
+        r.fulfill({ json: { version: 3, events: JSON.parse(readFileSync(process.env.EVENTS, 'utf8')) } }),
+      );
+  if (process.env.LANDMARKS)
+    await page
+      .context()
+      .route('**/landmarks.json*', (r) =>
+        r.fulfill({ json: JSON.parse(readFileSync(process.env.LANDMARKS, 'utf8')) }),
+      );
+  page.on('console', (m) => m.type() === 'error' && console.error('console', m.text().slice(0, 300)));
+  page.on('pageerror', (e) => (errors++, console.error('pageerror', e.message)));
+  await page.goto(new URL(query, process.env.BASE ?? 'http://localhost:4174/').href);
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, {
+    timeout: 180_000,
+  });
+  await page.waitForFunction(() => window.__praha.app.streetEvents().length > 0, null, { timeout: 60_000 });
+  await page.addStyleTag({ content: '#ui { opacity: 0 !important }' });
+  return page;
+}
+const page = await open();
 const parts = ids.split(' ');
 const defs = await page.evaluate(
   (parts) =>
@@ -39,30 +46,34 @@ const defs = await page.evaluate(
       .map((d) => ({ id: d.id, key: d.scene.key, at: d.scene.at, len: d.scene.len })),
   parts,
 );
-const start = (id) => page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id }), id);
-const state = (id) =>
+const start = (page, id) =>
+  page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id }), id);
+const state = (page, id) =>
   page.evaluate((id) => window.__praha.app.streetStats().find((e) => e.id === id && e.live) ?? null, id);
-for (const d of defs) await start(d.id);
 const shots = [];
-for (const d of defs) {
+async function shoot(d) {
+  const page = await open();
   const [x, z, h] = d.at;
+  await start(page, d.id);
   // near enough for the ground to be there, then the film camera's own view
   await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 60, false), [x, z]);
   await page.waitForTimeout(1500);
   await page.evaluate((id) => window.__praha.app.filmView(id), d.id);
   await page.waitForTimeout(2200);
   let s = null;
-  for (let k = 0; k < 400 && !(s?.phase === 2 && s.a > d.len * share); k++) {
-    if (k % 20 === 0 && !s) await start(d.id);
-    await page.waitForTimeout(250);
-    s = await state(d.id);
-  }
   const shot = async (tag) => {
     const file = `${out}/${d.key}-${tag}.png`;
     await page.screenshot({ path: file });
     shots.push(file);
   };
-  await shot('scene');
+  for (const share of shares.split(',').map(Number)) {
+    for (let k = 0; k < 400 && !(s?.phase === 2 && s.a > d.len * share); k++) {
+      if (k % 20 === 0 && !s) await start(page, d.id);
+      await page.waitForTimeout(250);
+      s = await state(page, d.id);
+    }
+    await shot(`scene${Math.round(share * 100)}`);
+  }
   // the usual view, from the front, where no roof is in the way
   await page.evaluate(
     ([x, z, h]) => {
@@ -90,8 +101,16 @@ for (const d of defs) {
   await page.waitForTimeout(700);
   await shot('far');
   console.log(d.key, JSON.stringify(s));
-  await page.evaluate((id) => window.__praha.app.agents.sim.post({ t: 'cityEvent', id, end: true }), d.id);
+  await page.context().close();
 }
+// three at a time
+const wait = [...defs];
+await Promise.all(
+  Array.from({ length: 3 }, async () => {
+    for (let d = wait.shift(); d; d = wait.shift()) await shoot(d);
+  }),
+);
+shots.sort();
 // the car and the boat: from over the river, every few seconds
 const run = await page.evaluate((parts) => {
   const d = window.__praha.app
@@ -109,7 +128,7 @@ const run = await page.evaluate((parts) => {
 }, parts);
 if (run) {
   await page.evaluate(([x, z]) => window.__praha.app.look(x, z, 60, 0, 50, false), [run.x, run.z]);
-  await start(run.id);
+  await start(page, run.id);
   const at = () =>
     page.evaluate(() => {
       const s = window.__praha.app.agents.sim;

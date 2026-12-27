@@ -146,8 +146,8 @@ export const KIND_LOOK: Record<number, KindLook> = {
   [KIND.classicBritish]: look(4.45, 1.66, 1.23, 0x173c2a),
   [KIND.classicItalian]: look(3.71, 1.74, 1.13, 0xd8cdb4),
   [KIND.roadster]: look(3.97, 1.7, 1.22, 0xa3161a),
-  [KIND.muscle]: look(5.2, 1.92, 1.35, 0x4b1f66),
-  [KIND.muscleOpen]: look(5.2, 1.92, 1.35, 0x4b1f66),
+  [KIND.muscle]: look(5.2, 1.92, 1.35, 0x2c1226),
+  [KIND.muscleOpen]: look(5.2, 1.92, 1.35, 0x2c1226),
   [KIND.mini]: look(3.05, 1.42, 1.35, 0xa3161a),
   [KIND.van]: look(5.5, 2.0, 2.45, 0xe8e8e4),
   [KIND.taxi]: look(4.7, 1.8, 1.45, 0xe9c84a), // drawn in car colours with a yellow roof sign

@@ -11,7 +11,7 @@ import {
 import { COAT, DRESS, GOWN, LONG_HAIR, SKIRT, TIED_HAIR, TIGHTS } from '../../agents/wardrobe';
 import { clad, type Dress, HOLD, hold, plain, wear } from '../looks';
 
-const C = { cream: 0, black: 1, gold: 2, brown: 3, red: 4, navy: 20, wine: 21, sand: 30, ochre: 22, slate: 23, dark: 18, darkred: 24, turquoise: 25, burgundy: 26, fur: 27, pale: 28, grey: 29, olive: 14, rose: 31, blue: 5, violet: 7, orange: 9, sky: 17, pink: 8, yellow: 16 } as const; // prettier-ignore
+const C = { cream: 0, black: 1, gold: 2, brown: 3, red: 4, navy: 20, wine: 21, sand: 30, ochre: 22, slate: 23, dark: 18, darkred: 24, turquoise: 25, burgundy: 26, fur: 27, pale: 28, grey: 29, olive: 14, rose: 31, blue: 5, violet: 7, orange: 9, sky: 17, pink: 8, yellow: 16, khaki: 11 } as const; // prettier-ignore
 
 const of = (i: number, top: number, legs: number, acc = 0): Dress => ({
   ...plain(i),
@@ -29,7 +29,14 @@ const any = (i: number, a: readonly number[]): number => a[(i * 7 + 3) % a.lengt
 
 const ROLES: Record<string, (i: number) => Dress> = {
   darkcoat: (i) => him(coat(i, C.dark)),
-  tuxblack: (i) => him(wear(of(i, C.black, C.black), ['shirtfront', C.cream, 0])),
+  tuxblack: (i) => him(wear(of(i, C.black, C.black), ['shirtfront', C.cream, 0], ['bowtie', C.black, 0])),
+  // (open shirt, no tie)
+  tuxopen: (i) => him(wear(of(i, C.black, C.black), ['shirtfront', C.cream, 0])),
+  greycoat: (i) => him(coat(i, C.khaki, C.dark)),
+  // rain, light and a coat one can see through
+  clearcoat: (i) =>
+    wear(of(i, any(i, [C.violet, C.dark, C.navy, C.wine]), C.black), ['raincoat', 0, 0], ['hood', C.pale, 0]),
+  sarah: (i) => ({ ...her(clad(of(i, C.black, C.black), C.black, GOWN)), hair: TIED_HAIR }),
   policeman: (i) => him(of(i, C.navy, C.navy, ACC_CAP)),
   suit: (i) => wear(of(i, C.grey, C.grey), ['shirtfront', C.cream, 0]),
   gown: (i) => her(clad(of(i, C.wine, C.wine), any(i, [C.wine, C.black, C.navy, C.olive]), GOWN)),
@@ -50,6 +57,8 @@ const ROLES: Record<string, (i: number) => Dress> = {
   redjacket: (i) => him(of(i, C.darkred, C.slate)),
   marie: (i) => her(of(i, C.black, C.dark, SKIRT | TIGHTS)),
   marine: (i) => him(of(i, C.olive, C.olive, ACC_HELMET)),
+  gibbons: (i) => him(wear(coat(i, C.black), ['shirtfront', C.pale, 0], ['glasses', 0, 0])),
+  soldier: (i) => him(wear(of(i, C.olive, C.olive), ['camo', 0, 0], ['beret', C.burgundy, 0])),
   fur: (i) => him(coat(i, C.fur, C.black)),
   yelena: (i) => her(coat(i, C.sand)),
   sniper: (i) => him(of(i, C.black, C.black, ACC_CAP)),
@@ -67,7 +76,7 @@ const ROLES: Record<string, (i: number) => Dress> = {
   cultist: (i) => of(i, C.dark, C.black, i % 2 ? ACC_CAP : 0),
   frank: (i) => him(of(i, C.olive, C.brown)),
   olwen: (i) => her(coat(i, C.turquoise)),
-  cora: (i) => her(coat(i, C.burgundy)),
+  cora: (i) => her(wear(of(i, C.burgundy, C.olive), ['padded', C.burgundy, 0], ['knot', C.brown, 0])),
   umbrella: (i) =>
     hold(
       coat(i, any(i, [C.dark, C.navy, C.brown, C.violet, C.olive])),

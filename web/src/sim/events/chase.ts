@@ -46,7 +46,7 @@ const LOST = [0.34, 0.6, 0.84] as const;
 /** Where the agent meets the film's traffic. */
 const MEET = [0.13, 0.21, 0.47, 0.72] as const;
 
-export const CUE = { rocket: 1, smoke: 2, blast: 3, slick: 4 } as const;
+export const CUE = { rocket: 1, smoke: 2, blast: 3, slick: 4, steam: 5 } as const;
 
 /** What the drawing needs: agent slots, time since the start (s, negative before) and the cues. */
 export interface ChaseView {
@@ -224,7 +224,14 @@ export class Script implements ActScript {
       const cue = [CUE.rocket, CUE.smoke, CUE.slick][k]!;
       this.cues.push(cue, from, l.t + (k ? 5 : 0), hero.x, hero.z, end.x, end.z);
       const rest = this.pose(2 + k, l.t + 6, end);
-      this.cues.push(CUE.blast, l.t + (k ? 1.7 : 0), l.t + WRECK_S, rest.x, rest.z, rest.x, rest.z);
+      // each ends in its own way: blown up at once; blind in the smoke against the kerb, steam from its bonnet; round and
+      // round on the slick, and after a moment it burns
+      const [end_, late] = [
+        [CUE.blast, 0],
+        [CUE.steam, 0.6],
+        [CUE.blast, 3.2],
+      ][k] as [number, number];
+      this.cues.push(end_, l.t + late, l.t + WRECK_S, rest.x, rest.z, rest.x, rest.z);
     });
   }
 
@@ -324,7 +331,7 @@ export class Script implements ActScript {
     return this.put(
       i,
       side + (kerb - side) * g,
-      drift * (1 - g) + loss.side * g * (k === 3 ? 2.6 : 3.4),
+      drift * (1 - g) + loss.side * g * [2.2, 0.7, 8.2][k - 2]!,
       out,
     );
   }

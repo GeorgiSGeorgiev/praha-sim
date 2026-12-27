@@ -1,7 +1,17 @@
 // A film shoot as it goes on (user 2026-12-27: "people walking around including the director giving directions and
 // starting shoots or stopping them"): core/film-take.ts says which take runs and how far it is; here everybody and
 // everything of it is drawn where that says. Nothing is remembered from picture to picture.
-import { BACK_MPS, inTake, shootAt, newTake, PHASE, type Spot, type Take } from '../../../core/film-take';
+import {
+  BACK_MPS,
+  inTake,
+  newTake,
+  PHASE,
+  type Phase,
+  shootAt,
+  type Spot,
+  spotAt,
+  type Take,
+} from '../../../core/film-take';
 import type { FilmScene, StreetEventDef } from '../../../core/street-events';
 import { POSE } from '../../fx/crowd-props';
 import { clamp01, hash, shownAt } from '../../fx/crowd-util';
@@ -109,7 +119,8 @@ export class FilmSet {
     const early = k.phase === PHASE.reset && k.u > k.len / 2;
     s.acts?.forEach((p, i) => {
       const q = this.spot;
-      if (p.gone && k.phase === PHASE.reset) {
+      if (p.gone && k.phase === PHASE.rehearse) spotAt(p.steps, 0, q);
+      else if (p.gone && k.phase === PHASE.reset) {
         if (early) inTake(p.steps, { ...k, phase: PHASE.talk }, BACK_MPS, q);
         else inTake(p.steps, { ...k, phase: PHASE.cut }, BACK_MPS, q);
       } else inTake(p.steps, k, BACK_MPS, q);
@@ -123,7 +134,10 @@ export class FilmSet {
     for (const m of s.movers ?? []) {
       const q = inTake(
         m.steps,
-        { ...k, phase: k.phase === PHASE.reset ? (early ? PHASE.talk : PHASE.cut) : k.phase },
+        {
+          ...k,
+          phase: k.phase === PHASE.reset ? (early ? PHASE.talk : PHASE.cut) : (Math.max(k.phase, 0) as Phase),
+        },
         BACK_MPS,
         this.spot,
       );
@@ -140,7 +154,7 @@ export class FilmSet {
         y0,
       );
     this.crew(S, k, t, over, shown, y0);
-    air(S, S.glow, this.mood, d.x, d.z, y0, t, shown, d.y === undefined ? null : this.s.at![2]);
+    air(S, S.glow, this.mood, d.x, d.z, y0, t, shown, d.y === undefined ? null : this.s.at![2] + Math.PI / 2);
     this.lights(S, y0, t, shown);
   }
 
@@ -343,16 +357,30 @@ export class FilmSet {
     const { mood: m, d } = this;
     // the street lamps are off here, and a wash of its colour lies under all of it
     // (on a bridge no wider than the bridge)
-    const [turn, across] = d.y === undefined ? [0, 1] : [this.s.at![2], DECK_M / 46];
-    G.put(GLOW.shade, d.x, y0 + 0.06, d.z, turn, 46 * across, 46, 0, hi * 0.72 * night);
-    G.put(GLOW.pool, d.x, y0 + 0.07, d.z, turn, 34 * across, 34, m.floor, hi * 0.34 * night);
+    const wash = m.floor;
+    const soft = this.s.lights?.length ? 0.16 : 0.34;
+    if (d.y !== undefined) {
+      const turn = this.s.at![2] + Math.PI / 2;
+      G.put(GLOW.shade, d.x, y0 + 0.06, d.z, turn, DECK_M, 46, 0, hi * 0.72 * night);
+      G.put(GLOW.pool, d.x, y0 + 0.07, d.z, turn, (DECK_M / 46) * 34, 34, wash, hi * soft * night);
+    } else
+      // in pieces that each lie on their own ground, or a slope would cut one large one with an edge
+      for (let q = 0; q < 19; q++) {
+        const r = q === 0 ? 0 : q < 7 ? 7.5 : 14.5;
+        const a = q < 7 ? q * (Math.PI / 3) : q * (Math.PI / 6);
+        const [px, pz] = [d.x + r * Math.cos(a), d.z + r * Math.sin(a)];
+        const y = S.ground(px, pz, d.y);
+        if (Number.isNaN(y)) continue;
+        G.put(GLOW.shade, px, y + 0.06, pz, a, 17, 17, 0, hi * (q < 7 ? 0.42 : 0.28) * night);
+        G.put(GLOW.pool, px, y + 0.07, pz, a, 15, 15, wash, hi * (q < 7 ? 0.62 : 0.3) * soft * night);
+      }
     // the lights the scene has of its own
     this.s.lights?.forEach(([kind, x, z, y, wide, high, hex, power, h, flicker], i) => {
       const f = flicker ? 0.75 + 0.25 * Math.sin(t * 11 + i) * Math.sin(t * 3.7 + 2 * i) : 1;
       G.put(
         kind!,
         x!,
-        y0 + y! + i * 0.003,
+        (kind === GLOW.pool ? S.ground(x!, z!, d.y) || y0 : y0) + y! + i * 0.003,
         z!,
         h!,
         wide!,

@@ -23,6 +23,8 @@ export function lamp(hex: number): Fixed {
 }
 
 type P = readonly [number, number, number];
+/** A ring of a loft: height, half depth (x), half width (z), and how far forward its middle is. */
+export type Ring = readonly [number, number, number, number?];
 
 export class GeoBuilder {
   private pos: number[] = [];
@@ -35,6 +37,8 @@ export class GeoBuilder {
   color: Fixed = null;
   group = 0;
   optional = 0;
+  /** The animation group of a vertex, when one part belongs to several (cloth between two legs). */
+  groupAt: ((x: number, y: number, z: number) => number) | null = null;
 
   set(shade: number, color: Fixed = null, optional = this.optional, group = this.group): this {
     this.shade = shade;
@@ -65,7 +69,7 @@ export class GeoBuilder {
       const f = this.color;
       if (f) this.fix.push(f[0], f[1], f[2], f.length > 3 ? f[3]! : 1);
       else this.fix.push(0, 0, 0, 0);
-      this.part.push(this.group);
+      this.part.push(this.groupAt ? this.groupAt(p[0], p[1], p[2]) : this.group);
       this.opt.push(this.optional);
     }
   }
@@ -195,6 +199,42 @@ export class GeoBuilder {
       for (let i = 1; i + 1 < sides; i++)
         this.tri(at(rings.length - 1, 0), at(rings.length - 1, i), at(rings.length - 1, i + 1), c);
     if (bot[0] > 0) for (let i = 1; i + 1 < sides; i++) this.tri(at(0, 0), at(0, i), at(0, i + 1), c);
+  }
+
+  /** An oval tube round (0, z) through `rings`, from angle a0 to a1 (0 the front, right-handed; degrees), open at the
+   *  ends; `inner`: the shade of its inside, for cloth one can look into. */
+  loft(rings: readonly Ring[], sides: number, z = 0, a0 = 0, a1 = 360, inner = 0): void {
+    const at = (r: Ring, i: number): P => {
+      const a = ((a0 + ((a1 - a0) * i) / sides) * Math.PI) / 180;
+      return [(r[3] ?? 0) + Math.cos(a) * r[1], r[0], z + Math.sin(a) * r[2]];
+    };
+    const own = this.shade;
+    for (let k = 0; k + 1 < rings.length; k++)
+      for (let i = 0; i < sides; i++) {
+        const [r, q] = [rings[k]!, rings[k + 1]!];
+        const [a, b, c, d] = [at(r, i), at(r, i + 1), at(q, i + 1), at(q, i)];
+        const m: P = [((r[3] ?? 0) + (q[3] ?? 0)) / 2, (r[0] + q[0]) / 2, z];
+        this.quad(a, b, c, d, m);
+        if (!inner) continue;
+        const o = [0, 1, 2].map((j) => (a[j]! + b[j]! + c[j]! + d[j]!) / 2 - m[j]!) as [
+          number,
+          number,
+          number,
+        ];
+        this.shade = inner;
+        this.quad(a, b, c, d, o);
+        this.shade = own;
+      }
+  }
+
+  /** The flat end of a loft: `up` seen from above, else from below. */
+  lid(r: Ring, sides: number, up: boolean, z = 0, turn = 0): void {
+    const at = (i: number): P => {
+      const a = (turn * Math.PI) / 180 + (i / sides) * Math.PI * 2;
+      return [(r[3] ?? 0) + Math.cos(a) * r[1], r[0], z + Math.sin(a) * r[2]];
+    };
+    const c: P = [r[3] ?? 0, r[0] + (up ? -1 : 1), z];
+    for (let i = 1; i + 1 < sides; i++) this.tri(at(0), at(i), at(i + 1), c);
   }
 
   /** A square beam of thickness t from p to q (poles, frames). */

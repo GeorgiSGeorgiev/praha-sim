@@ -18,8 +18,8 @@ import { clamp01, hash, shownAt } from '../fx/crowd-util';
 import { dress, type Dress, type Item, items, RAISE } from './looks';
 import { SEAT_M } from './parade-pieces';
 import type { Raise, Stage } from './stage';
+import { STRIDE } from '../agents/person-pose';
 
-const STRIDE = 5.6;
 /** The last metres of the way, over which they dissolve. */
 const OUT_M = 9;
 const LANE_M = 0.85;

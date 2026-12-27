@@ -3,8 +3,8 @@ import { ACT, type Spot } from '../../../core/film-take';
 import { clamp01 } from '../../fx/crowd-util';
 import { type Dress, HOLD } from '../looks';
 import type { Stage } from '../stage';
+import { STRIDE } from '../../agents/person-pose';
 
-const STRIDE = 5.6;
 const POSE = {
   walk: 0,
   sit: 2,
@@ -31,7 +31,6 @@ export function drawActor(S: Stage, d: Dress, p: Spot, y: number, seed: number, 
       return;
     case ACT.aim:
       kit.actor(d, x, y, z, h, seed, hi, POSE.aim, seed, 1, 0);
-      kit.put('pistol', x, y, z, h, 0, hi);
       return;
     case ACT.fight:
       kit.actor(d, x, y, z, h, seed, hi, POSE.fight, seed * 2.1, 6.5, 0);

@@ -3,7 +3,6 @@
 // wear lighter, brighter clothes and carry backpacks and cameras; shoppers carry bags; office workers
 // briefcases; police wear dark blue with a cap. Colours are linear RGB, 8 per palette.
 import * as THREE from 'three';
-import { lookMask } from './batch';
 import {
   ACC_BACKPACK,
   ACC_BAGS,
@@ -17,6 +16,7 @@ import {
   ACC_HELMET,
   ACC_PRAM,
 } from './person-shape';
+import { bodyOf, clothesOf } from './wardrobe';
 
 export function palette(hex: number[]): Float32Array {
   const out = new Float32Array(hex.length * 3);
@@ -87,7 +87,10 @@ export function pedLook() {
     },
     /** Accessory bits (person-shape.ts ACC_*) for archetype a and agent id, and the look of skin and hair. */
     mask(a: number, id: number): number {
-      return this.things(a, id) | lookMask(id, a === A_TOURIST, a === A_ELDERLY);
+      const uniform = a === A_POLICE || a === A_JOGGER || a === A_CYCLIST || a === A_MOTO;
+      return (
+        this.things(a, id) | bodyOf(id, a === A_TOURIST, a === A_ELDERLY) | (uniform ? 0 : clothesOf(id))
+      );
     },
     things(a: number, id: number): number {
       const r = Math.imul(id, 2654435761) >>> 24; // 0–255, stable per id

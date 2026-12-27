@@ -5,8 +5,8 @@ import { fixed, type GeoBuilder, lamp } from '../agents/geo-builder';
 type Draw = (b: GeoBuilder) => void;
 
 /** Where a raised hand and one before the chest are (x, y, z; m). */
-const HAND = [0, 2.02, 0.14] as const;
-const CHEST = [0.2, 1.1, 0.12] as const;
+const HAND = [0.08, 1.93, 0.18] as const;
+const CHEST = [0.26, 1.13, 0.15] as const;
 
 const GOLD = fixed(0xd9a92c);
 const DARK = fixed(0x1a1b1f);
@@ -36,8 +36,8 @@ export const CARRIED: Record<string, Draw> = {
   /** Held out with both arms (pose 12). */
   pistol(b) {
     b.set(1, DARK);
-    b.beam([0.5, 1.38, 0], [0.7, 1.39, 0], 0.045);
-    b.beam([0.52, 1.37, 0], [0.49, 1.27, 0], 0.04);
+    b.beam([0.56, 1.41, 0], [0.76, 1.41, 0], 0.04);
+    b.beam([0.58, 1.4, 0], [0.56, 1.31, 0], 0.035);
   },
   /** The board that says which take it is; its bar falls. */
   slate(b) {

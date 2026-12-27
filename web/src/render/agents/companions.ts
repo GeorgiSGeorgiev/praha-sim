@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { KIND, kindLook, type KindLook } from '../../sim/kinds';
 import { ModelBatch } from './batch';
+import { POSE_DOG } from './person-pose';
 import { Followers } from './followers';
 import { fixed, GeoBuilder } from './geo-builder';
 import { palette } from './ped-look';
 import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
 
-/** aPose.x of a dog, and aPose.z of a person with both hands on a pram (batch.ts POSE_VERTEX). */
-const POSE_DOG = 9;
+/** aPose.x of a dog, and aPose.z of a person with both hands on a pram (person-pose.ts). */
 export const HOLDS_PRAM = 3;
 const TROT = 11;
 

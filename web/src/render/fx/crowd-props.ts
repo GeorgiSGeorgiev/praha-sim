@@ -2,8 +2,9 @@
 // and what they hold, fences, flags, signs, each one draw. Small helpers to put one of them somewhere.
 import * as THREE from 'three';
 import { KIND, kindLook } from '../../sim/kinds';
-import { lookMask, ModelBatch } from '../agents/batch';
+import { ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
+import { bodyOf, personOf } from '../agents/wardrobe';
 import * as shapes from './crowd-shapes';
 import { barShape, boardMaterial, boardShape, railShape } from './race-shapes';
 
@@ -30,8 +31,8 @@ export const LEGS = new Float32Array(
 const FLAGS = [0x000000, 0x000000, 0x2f6fb2, 0x2fa55a, 0xf2c21c, 0xf2f2ee].map((h) => new THREE.Color(h));
 
 /** Where a raised right hand is (m): over the ground, to the right. */
-const HAND_Y = 2.02;
-const HAND_R = 0.14;
+const HAND_Y = 1.93;
+const HAND_R = 0.18;
 const PEOPLE = 1500;
 const RUNNERS = 900;
 /** Fences: rails as far as one sees them, bars and feet near the camera, boards by the start and finish. */
@@ -142,7 +143,8 @@ export class CrowdProps {
     colors = batch === this.runners ? SHIRTS : JACKETS,
   ): void {
     if (batch.n >= (batch === this.runners ? RUNNERS : PEOPLE) || hi <= 0) return;
-    batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi, lookMask(seed, false));
+    const mask = batch === this.runners ? bodyOf(seed, false) : personOf(seed);
+    batch.push(this.look, x, y, z, h, colors, seed % (colors.length / 3), 0, hi, mask);
     batch.setPose(pose, seed * 1.7, rate, LEGS, (seed * 7) % (LEGS.length / 3));
   }
 

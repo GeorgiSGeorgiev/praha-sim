@@ -1,9 +1,10 @@
-// A person, low-poly but readable: shoes, legs, hips, a tapered torso, arms with hands, neck, head
-// and hair, plus optional accessories (dog, pram, backpack, shopping bags, briefcase, camera, hat,
-// police cap). Animation groups (aPart, see batch.ts POSE_VERTEX): 0 body, 1–2 legs, 3–4 arms, 5 head,
-// 6 dog, 7 pram. Accessories hide unless the instance's mask (aPose.z) has their bit.
+// A person, low-poly but readable: shoes, legs with knees, hips, waist and chest, arms with elbows and hands, neck,
+// head and hair; skirts, dresses, long coats, long hair (wardrobe.ts) and optional accessories (dog, pram, backpack, shopping bags, briefcase, camera, hat,
+// police cap). Animation groups (aPart, see person-pose.ts): 0 body, 1–2 legs, 3–4 arms, 5 head,
+// 6 a tool in the right hand. Accessories hide unless the instance's mask (aPose.z) has their bit.
 import type * as THREE from 'three';
 import { fixed, GeoBuilder } from './geo-builder';
+import { COAT, DRESS, GOWN, LONG_HAIR, SKIRT, TIED_HAIR } from './wardrobe';
 
 export const ACC_DOG = 1;
 export const ACC_PRAM = 2;
@@ -35,13 +36,15 @@ const CAP = fixed(0x182338);
  * Built in metres for a 1.72 m person (the kind's look scales it to its own height). `companion`
  * builds only a busker's guitar, a separate small batch drawn for the few who have one,
  * so everyone else does not run their vertices. `crew` dresses people at work (fx/fire-crews.ts,
- * fx/works-layer.ts): a helmet and reflective bands, and a shovel for the works.
+ * fx/works-layer.ts): a helmet and reflective bands, and a shovel for the works. `robes`: with the gown to the
+ * ground, for those who dress up (street/kit.ts).
  */
 export function personShape(
   length: number,
   width: number,
   companion = false,
   crew: 'fire' | 'works' | null = null,
+  robes = false,
 ): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const H = 1.72;
@@ -49,36 +52,59 @@ export function personShape(
     guitar(b);
     return b.build(length, H, width);
   }
-  // legs (trousers: shade 0.6 of the instance colour, the batch re-tints them per instance)
-  for (const [side, grp] of [
-    [-1, 1],
-    [1, 2],
+  limbs(b);
+  trunk(b);
+  headOf(b);
+  skirt(b, SKIRT | DRESS);
+  longCoat(b, COAT);
+  if (robes) gown(b, GOWN);
+  if (crew) dressed(b, crew);
+  // accessories
+  carried(b);
+  b.optional = 0;
+  // plan in metres; heights as a share of 1.72 m, so each kind's height scales the whole person
+  return b.build(length, H, width);
+}
+
+/** The group of cloth over both legs: how far it belongs to the right one. From the hips up it is the body's. */
+export const clothGroup = (_x: number, y: number, z: number): number =>
+  y > 0.86 ? 0 : 1 + Math.min(1, Math.max(0, 0.5 + z / 0.2));
+
+/** Legs in trousers with a knee, shoes, arms with an elbow, hands. */
+function limbs(b: GeoBuilder): void {
+  for (const [s, leg, arm] of [
+    [-1, 1, 3],
+    [1, 2, 4],
   ] as const) {
-    const z = side * 0.1;
-    b.set(0.6, null, 0, grp);
-    b.taper(-0.08, 0.08, 0.08, 0.82, z - 0.075, z + 0.075, 1.25);
-    b.set(1, SHOE, 0, grp);
-    b.box(-0.08, 0.15, 0, 0.08, z - 0.06, z + 0.06);
+    // (shade 0.6 of the instance colour: the batch gives it that of the trousers)
+    b.set(0.6, null, 0, leg);
+    b.loft([[0.84, 0.095, 0.085], [0.46, 0.066, 0.06], [0.075, 0.055, 0.05]], 6, s * 0.1); // prettier-ignore
+    b.set(1, SHOE, 0, leg);
+    b.prism([[-0.075, 0], [0.17, 0], [0.175, 0.04], [0.05, 0.1], [-0.07, 0.1]], s * 0.1 - 0.05, s * 0.1 + 0.05); // prettier-ignore
+    b.set(0.92, null, 0, arm);
+    b.loft([[1.425, 0.038, 0.034], [1.36, 0.058, 0.047], [1.1, 0.05, 0.044], [0.83, 0.037, 0.035]], 5, s * 0.225); // prettier-ignore
+    b.lid([1.425, 0.038, 0.034], 5, true, s * 0.225);
+    b.set(SKIN_SHADE, SKIN, 0, arm);
+    b.loft([[0.84, 0.03, 0.026], [0.735, 0.036, 0.024]], 4, s * 0.225); // prettier-ignore
+    b.lid([0.735, 0.036, 0.024], 4, false, s * 0.225);
   }
-  // hips and torso (shirt / jacket in the instance colour)
+}
+
+/** Hips in the colour of the trousers, a waist, a chest and round shoulders. */
+function trunk(b: GeoBuilder): void {
   b.set(0.6, null, 0, 0);
-  b.box(-0.1, 0.1, 0.8, 0.92, -0.18, 0.18);
+  b.loft([[0.77, 0.1, 0.165], [0.96, 0.102, 0.158]], 8); // prettier-ignore
+  b.lid([0.77, 0.1, 0.165], 8, false);
   b.set(1, null, 0, 0);
-  b.taper(-0.11, 0.11, 0.9, 1.42, -0.17, 0.17, 1.05, 1.28);
-  // arms (sleeves) and hands
-  for (const [side, grp] of [
-    [-1, 3],
-    [1, 4],
-  ] as const) {
-    const z = side * 0.25;
-    b.set(0.92, null, 0, grp);
-    b.taper(-0.05, 0.05, 0.85, 1.4, z - 0.045, z + 0.045, 1.2);
-    b.set(SKIN_SHADE, SKIN, 0, grp);
-    b.box(-0.04, 0.04, 0.74, 0.85, z - 0.03, z + 0.03);
-  }
-  // neck, head, hair
+  b.loft([[0.93, 0.108, 0.168], [1.07, 0.1, 0.155], [1.27, 0.118, 0.185], [1.385, 0.092, 0.198], [1.43, 0.066, 0.14], [1.465, 0.048, 0.07]], 8); // prettier-ignore
+  b.lid([1.465, 0.048, 0.07], 8, true);
+  b.lid([0.93, 0.108, 0.168], 8, false);
+}
+
+/** Neck, head, short hair; long hair and a tail for those who have it. */
+function headOf(b: GeoBuilder): void {
   b.set(SKIN_SHADE, SKIN, 0, 5);
-  b.box(-0.04, 0.04, 1.4, 1.48, -0.045, 0.045);
+  b.loft([[1.42, 0.045, 0.045], [1.5, 0.042, 0.042]], 5); // prettier-ignore
   b.lathe(0.01, 0, 0.095, 0.085, [
     [0.75, 1.47],
     [1, 1.55],
@@ -86,17 +112,47 @@ export function personShape(
     [0.6, 1.7],
   ]);
   b.set(HAIR_SHADE, HAIR, 0, 5);
-  b.lathe(-0.01, 0, 0.1, 0.09, [
+  b.lathe(-0.012, 0, 0.1, 0.093, [
     [0.97, 1.6],
-    [0.92, 1.66],
-    [0.55, 1.72],
+    [0.93, 1.66],
+    [0.55, 1.725],
   ]);
-  if (crew) dressed(b, crew);
-  // accessories
-  carried(b);
-  b.optional = 0;
-  // plan in metres; heights as a share of 1.72 m, so each kind's height scales the whole person
-  return b.build(length, H, width);
+  b.set(HAIR_SHADE, HAIR, LONG_HAIR, 5);
+  b.loft([[1.68, 0.08, 0.082, -0.012], [1.58, 0.112, 0.112, -0.016], [1.38, 0.122, 0.125, -0.03]], 5, 0, 68, 292, HAIR_SHADE); // prettier-ignore
+  b.set(HAIR_SHADE, HAIR, TIED_HAIR, 5);
+  b.taper(-0.17, -0.1, 1.36, 1.6, -0.03, 0.03, 1.1, 1.5);
+}
+
+/** A skirt to the knee, round, from a waist. */
+function skirt(b: GeoBuilder, bits: number): void {
+  b.groupAt = clothGroup;
+  b.set(0.96, null, bits, 0);
+  b.loft([[1.04, 0.106, 0.152], [0.86, 0.142, 0.196], [0.52, 0.2, 0.245]], 8); // prettier-ignore
+  b.set(0.7);
+  b.lid([0.53, 0.198, 0.243], 8, false);
+  b.groupAt = null;
+}
+
+/** From a waist to the ground, in folds. */
+function gown(b: GeoBuilder, bits: number): void {
+  b.groupAt = clothGroup;
+  b.set(0.96, null, bits, 0);
+  b.loft([[1.06, 0.108, 0.158], [0.86, 0.146, 0.198], [0.46, 0.2, 0.25], [0.035, 0.27, 0.31]], 12); // prettier-ignore
+  b.set(0.6);
+  b.lid([0.05, 0.268, 0.308], 12, false);
+  b.groupAt = null;
+}
+
+/** A coat to below the knee, open in front, closed over the shoulders; the halves go with the legs. */
+export function longCoat(b: GeoBuilder, bits: number, hem = 0.36): void {
+  b.set(1, null, bits, 0);
+  b.loft([[1.482, 0.062, 0.084], [1.44, 0.086, 0.158], [1.39, 0.112, 0.212], [1.27, 0.148, 0.203], [1.05, 0.124, 0.18]], 7, 0, 24, 336); // prettier-ignore
+  b.groupAt = clothGroup;
+  b.loft([[1.05, 0.124, 0.18], [0.85, 0.152, 0.21], [0.52, 0.18, 0.232], [hem, 0.192, 0.244]], 7, 0, 22, 338, 0.7); // prettier-ignore
+  b.groupAt = null;
+  // the lapels
+  b.set(0.8);
+  for (const s of [-1, 1]) b.quad([0.15, 1.1, s * 0.055], [0.158, 1.12, s * 0.082], [0.105, 1.44, s * 0.095], [0.098, 1.46, s * 0.055], [-1, 1.3, 0]); // prettier-ignore
 }
 
 /** What a busker has: the guitar and its case (companions.ts). */
@@ -133,10 +189,11 @@ function dressed(b: GeoBuilder, crew: 'fire' | 'works'): void {
   b.box(-0.125, 0.125, 1.02, 1.07, -0.185, 0.185);
   b.box(-0.135, 0.135, 1.2, 1.25, -0.2, 0.2);
   if (crew === 'works') {
-    b.set(1, fixed(0x8a6a42), 0, 4);
-    b.box(-0.02, 0.02, 0.3, 1.15, 0.2, 0.24);
-    b.set(1, fixed(0x4a4d50), 0, 4);
-    b.box(-0.015, 0.03, 0.02, 0.32, 0.12, 0.32);
+    // (a shovel, both hands on it)
+    b.set(1, fixed(0x8a6a42), 0, 6);
+    b.beam([-0.05, 1.2, 0.2], [0.16, 0.25, 0.2], 0.04);
+    b.set(1, fixed(0x4a4d50), 0, 6);
+    b.beam([0.15, 0.27, 0.2], [0.21, 0.02, 0.2], 0.13);
   }
   b.optional = 0;
 }
@@ -153,11 +210,11 @@ function carried(b: GeoBuilder): void {
   for (const z of [-0.22, 0.22])
     b.quad([-0.52, 0.96, z], [-0.12, 0.96, z], [-0.12, 1.4, z], [-0.52, 1.4, z], c);
   b.set(1, BAG_A, ACC_BAGS, 3);
-  b.box(-0.08, 0.1, 0.42, 0.74, -0.33, -0.25);
+  b.box(-0.08, 0.1, 0.42, 0.74, -0.26, -0.19);
   b.set(1, BAG_B, ACC_BAGS, 4);
-  b.box(-0.07, 0.09, 0.46, 0.74, 0.25, 0.32);
+  b.box(-0.07, 0.09, 0.46, 0.74, 0.19, 0.26);
   b.set(1, LEATHER, ACC_BRIEFCASE, 4);
-  b.box(-0.17, 0.17, 0.5, 0.76, 0.27, 0.33);
+  b.box(-0.17, 0.17, 0.46, 0.73, 0.195, 0.255);
   b.set(1, fixed(0x111111), ACC_CAMERA, 0);
   b.box(0.11, 0.18, 1.12, 1.22, -0.07, 0.07);
   b.set(1, fixed(0xe7dcc0), ACC_HAT, 5); // sun hat

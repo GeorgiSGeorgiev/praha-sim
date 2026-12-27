@@ -3,16 +3,16 @@
 import type * as THREE from 'three';
 import type { Fair } from '../../core/fairs';
 import { KIND, kindLook } from '../../sim/kinds';
-import { lookMask, ModelBatch } from '../agents/batch';
+import { ModelBatch } from '../agents/batch';
 import { personShape } from '../agents/person-shape';
+import { personOf } from '../agents/wardrobe';
 import { JACKETS, LEGS, SHIRTS } from '../fx/crowd-props';
 import { PEOPLE_M } from '../fx/crowd-util';
 import { Doing, Folk } from './folk';
+import { STRIDE } from '../agents/person-pose';
 
 const CAP = 1400;
 const WALK = 0;
-/** Steps (rad/s) per m/s of walking. */
-const STRIDE = 5.6;
 
 export class Visitors {
   readonly batch: ModelBatch;
@@ -76,7 +76,7 @@ export class Visitors {
         (id * 7) % nTops,
         0,
         on,
-        lookMask(id, i % 2 === 0),
+        personOf(id, i % 2 === 0),
       );
       const walks = F.doing[i] === Doing.walk;
       b.setPose(walks ? WALK : F.pose[i]!, (id * 1.7) % 60, F.v[i]! * STRIDE, LEGS, (id * 5) % nLegs);

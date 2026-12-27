@@ -6,6 +6,7 @@
 // name, an age and the country they are from. Of children, officers and people without a home nothing is made up.
 import { ARCH } from '../peds/archetypes';
 import { ROLE } from '../peds/gather';
+import { womanOf } from '../../core/skin';
 import type { Census, HomesFile } from './model';
 import { originOf, type Country } from './origins';
 
@@ -169,7 +170,7 @@ export function visitorOf(f: HomesFile, id: number): Visitor | null {
   const roll = dice(id);
   const age = ageOf(ages, VISITORS[0], VISITORS[1], roll(), roll());
   return {
-    name: nameIn(f, from, YEAR - age, roll() < 0.5, roll()),
+    name: nameIn(f, from, YEAR - age, womanOf(id), roll()),
     age,
     code: from.code,
     country: from.name,
@@ -191,9 +192,8 @@ function profile(
   if (!census) return null;
   const age = ageOf(census.ages, range[0], range[1], roll(), roll());
   const born = YEAR - age;
-  const [woman, which] = [roll() < 0.5, roll()];
   const from = f.world ? originOf(f.world, id, false, evenOf(id)) : null;
-  const name = nameIn(f, from, born, woman, which);
+  const name = nameIn(f, from, born, womanOf(id), roll());
   const h = census.households;
   const pram = arch === ARCH.pram;
   const size = 1 + draw([pram ? 0 : h['1']!, h['2']!, h['3']!, h['4+']!], roll());

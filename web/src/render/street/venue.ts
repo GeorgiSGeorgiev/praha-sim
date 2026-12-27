@@ -8,13 +8,13 @@ import { clamp01, hash, shownAt } from '../fx/crowd-util';
 import { type Cast, FilmSet } from './film/set';
 import { crewman, dress, type Dress, officer, onlooker, RAISE } from './looks';
 import type { Raise, Stage } from './stage';
+import { STRIDE } from '../agents/person-pose';
 
 /** They come within this long (s), walking up over the last metres. */
 export const COME_S = 40;
 export const GO_S = 30;
 const WALK_M = 5;
 const WALK_MPS = 1.3;
-const STRIDE = 5.6;
 
 export class Venue {
   private readonly who: Dress[] = [];

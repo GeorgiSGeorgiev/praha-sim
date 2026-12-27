@@ -88,6 +88,7 @@ import { ACC_DOG, ACC_GUITAR, ACC_PRAM, personShape } from './person-shape';
 import { A_BUSKER, A_CYCLIST, A_DRUNK, A_MOTO, pedLook, A_JOGGER, A_POLICE } from './ped-look';
 import { Companions, HOLDS_PRAM } from './companions';
 import { HOLDS_UMBRELLA, Umbrellas } from './umbrellas';
+import { POSE_RUN } from './person-pose';
 import { POSE_PLAY, RIDER, Riders } from './riders';
 
 /** Common car paint colours (linear RGB): white, black, greys, silver, dark blue, red, beige. */
@@ -411,13 +412,23 @@ export class AgentLayer {
           const rate = a === A_JOGGER ? 11 : 6.5 + (id % 7) * 0.15;
           this.gait.at(s, id, x, z, pose === 0, rate, a === A_JOGGER ? 2.2 : 1, agentDt);
           const goes = pose < 2 && !plays;
+          const step = this.gait.step[s]!;
+          const runs = goes && a === A_JOGGER;
           this.peds.setPose(
-            plays ? POSE_PLAY : goes ? 1 - this.gait.step[s]! : pose,
+            plays ? POSE_PLAY : runs ? POSE_RUN : goes ? 1 - step : pose,
             goes ? this.gait.phase[s]! : own97,
-            goes ? own97 : rate,
+            runs ? 0 : goes ? own97 : rate,
             P.trousers(a),
             P.trousersIndex(a, id),
-            up > 0 ? HOLDS_UMBRELLA : pram && pose < 2 ? HOLDS_PRAM : a === A_DRUNK ? 1 : 0,
+            runs
+              ? 1 - 0.75 * step
+              : up > 0
+                ? HOLDS_UMBRELLA
+                : pram && pose < 2
+                  ? HOLDS_PRAM
+                  : a === A_DRUNK
+                    ? 1
+                    : 0,
           );
         }
         if (f - fm > 0.001) {

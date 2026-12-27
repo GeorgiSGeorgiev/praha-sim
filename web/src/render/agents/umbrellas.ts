@@ -13,17 +13,18 @@ const COLORS = palette([0x17181b, 0x1d2a44, 0x23262b, 0x7a1f28, 0x17181b, 0x2f5d
 const OPENING = 0.05;
 /** The share grows by this much a second at most: one opens in about half a second. */
 const GROWS = 0.1;
-/** aPose.z of a person holding one (batch.ts POSE_VERTEX). */
+/** aPose.z of a person holding one (person-pose.ts). */
 export const HOLDS_UMBRELLA = 2;
 
 function shape(length: number, width: number) {
   const b = new GeoBuilder();
   b.set(1, fixed(0x2a2c30));
-  b.beam([0.2, 1.05, 0.12], [0.08, 2.12, 0.06], 0.022);
+  // (upright from the hand, past the right side of the head)
+  b.beam([0.27, 1.0, 0.155], [0.16, 2.12, 0.14], 0.018);
   b.set(1, null);
   b.lathe(
-    0.08,
-    0.06,
+    0.16,
+    0.14,
     0.52,
     0.52,
     [

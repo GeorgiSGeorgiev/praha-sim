@@ -3,9 +3,11 @@
 import * as THREE from 'three';
 import { fairAt, type Fair, type FairState } from '../../core/fairs';
 import { KIND, kindLook } from '../../sim/kinds';
-import { lookMask, ModelBatch } from '../agents/batch';
+import { ModelBatch } from '../agents/batch';
 import { fixed, GeoBuilder } from '../agents/geo-builder';
 import { ACC_CAP, ACC_HAT, personShape } from '../agents/person-shape';
+import { bodyOf } from '../agents/wardrobe';
+import { POSE_PICK } from '../agents/person-pose';
 import { LEGS, SHIRTS } from '../fx/crowd-props';
 import { METRES } from './shapes';
 import { Pickers } from './pickers';
@@ -14,7 +16,6 @@ const LOOK_S = 1;
 const NEAR_M = 330;
 const FAR_M = 350;
 const POSE_WALK = 0;
-const POSE_PICK = 8;
 const WHITE = new Float32Array([1, 1, 1]);
 
 function grapes(b: GeoBuilder, x0: number, x1: number, y: number, w: number): void {
@@ -106,7 +107,7 @@ export class Harvest {
       const y = this.ground(x, z);
       if (y !== y) continue;
       const hat = i % 5 < 3 ? ACC_HAT : i % 5 === 3 ? ACC_CAP : 0;
-      B.people.push(man, x, y, z, h, SHIRTS, (i * 7) % tops, 0, on, hat | lookMask(i + 7, false));
+      B.people.push(man, x, y, z, h, SHIRTS, (i * 7) % tops, 0, on, hat | bodyOf(i + 7, false));
       const pose = C.walks[i] ? POSE_WALK : C.carries[i] ? 1 : POSE_PICK;
       B.people.setPose(pose, (i * 1.7) % 60, C.carries[i] ? 6 : 4, LEGS, (i * 5) % (LEGS.length / 3));
       if (C.carries[i]) B.hod.push(METRES, x, y, z, h, WHITE, 0, 0, on);

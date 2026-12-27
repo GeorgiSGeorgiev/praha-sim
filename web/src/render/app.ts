@@ -56,6 +56,7 @@ import { CrossingsLayer } from './roads/crossings';
 import { LaneArrows } from './roads/lane-arrows';
 import { ParkedBikes } from './props/parked-bikes';
 import { footprintOf, ViewPredictor } from './agents/footprint';
+import { DRESSED, warmthOf } from './agents/wardrobe';
 import { createInteraction } from './interaction';
 import { MarkerLayer } from './content/markers';
 import type { MarkerShape } from './content/marker-shapes';
@@ -519,6 +520,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     worksLayer.update(pace, agents.sim.events, agents.sim.eventsRev);
     river.hour = pragueParts(time).hours;
     river.month = month;
+    DRESSED.warm = warmthOf(month);
     river.rain = weather.now.rain + 2 * weather.now.snow;
     river.drops = weather.now.rain;
     if (agents.layer) {

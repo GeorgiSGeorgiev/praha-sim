@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { t3Shape, t6Shape, tram14Shape, tram52Shape } from '../../src/render/agents/tram-shapes';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import { dogShape, pramShape } from '../../src/render/agents/companions';
 import { KIND, kindLook } from '../../src/sim/kinds';
@@ -28,7 +29,9 @@ import {
 // Vertex budgets of the instanced agent models: every instance runs every vertex (hidden optional
 // parts collapse in the vertex shader), so people, drawn by the thousand, must stay small.
 const BUDGET: [string, () => { getAttribute(n: string): { count: number } }, number][] = [
-  ['person', () => personShape(0.5, 0.5), 1212],
+  // (with knees, elbows, skirts and coats; as batch.ts draws it: every corner of a panel once)
+  ['person', () => mergeVertices(personShape(0.5, 0.5)), 1950],
+  ['person who dresses up', () => mergeVertices(personShape(0.5, 0.5, false, null, true)), 2150],
   ['guitar', () => personShape(0.5, 0.5, true), 600],
   ['dog', () => dogShape(), 600],
   ['pram', () => pramShape(), 640],

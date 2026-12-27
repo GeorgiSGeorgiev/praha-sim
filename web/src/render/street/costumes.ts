@@ -5,7 +5,7 @@ import { fixed, type GeoBuilder, lamp } from '../agents/geo-builder';
 type Draw = (b: GeoBuilder) => void;
 
 /** Where a raised hand and one before the chest are (x, y, z; m). */
-const CHEST = [0.2, 1.1, 0.12] as const;
+const CHEST = [0.26, 1.13, 0.15] as const;
 
 const GOLD = fixed(0xd9a92c);
 const DARK = fixed(0x1a1b1f);
@@ -13,7 +13,7 @@ const WOOD = fixed(0x7a5634);
 const WHITE = fixed(0xf1efe8);
 
 export const COSTUMES: Record<string, Draw> = {
-  // ---- science fiction: plates and helmet, robe, hood, cape, a blade of light
+  // ---- science fiction: plates and helmet, hood, cape, a blade of light
   armour(b) {
     b.set(1);
     b.taper(-0.16, 0.16, 0.94, 1.44, -0.22, 0.22, 1, 1.1);
@@ -29,17 +29,11 @@ export const COSTUMES: Record<string, Draw> = {
     b.box(0.08, 0.165, 1.6, 1.66, -0.09, 0.09);
     b.box(0.1, 0.17, 1.48, 1.52, -0.05, 0.05);
   },
-  robe(b) {
-    b.set(1);
-    b.taper(-0.27, 0.27, 0.05, 1.0, -0.29, 0.29, 0.68, 0.76);
-    b.taper(-0.18, 0.18, 1.0, 1.44, -0.22, 0.22, 0.85, 1.08);
-    b.set(0.86);
-    b.box(-0.2, 0.2, 0.97, 1.03, -0.235, 0.235);
-  },
   /** What shows of a shirt under a jacket. */
   shirtfront(b) {
     b.set(1);
-    b.prism([[0.128, 1.02], [0.15, 1.02], [0.155, 1.4], [0.128, 1.4]], -0.055, 0.055); // prettier-ignore
+    b.quad([0.139, 1.02, -0.012], [0.139, 1.02, 0.012], [0.098, 1.42, 0.055], [0.098, 1.42, -0.055], [0, 1.2, 0]); // prettier-ignore
+    b.quad([0.139, 1.27, -0.036], [0.139, 1.27, 0.036], [0.098, 1.42, 0.055], [0.098, 1.42, -0.055], [0, 1.2, 0]); // prettier-ignore
   },
   hood(b) {
     b.set(0.9);
@@ -227,7 +221,7 @@ export const COSTUMES: Record<string, Draw> = {
     b.set(1, WOOD);
     b.beam([x - 0.3, y - 0.75, z], [x + 0.22, y + 0.6, z], 0.035);
     b.set(1, fixed(0xb08a45));
-    b.beam([x + 0.2, y + 0.55, z], [x + 0.4, y + 1.05, z], 0.14);
+    b.beam([x + 0.21, y + 0.57, z], [x + 0.4, y + 1.05, z], 0.1);
   },
   tricorn(b) {
     b.set(1, fixed(0xe9e4d8));

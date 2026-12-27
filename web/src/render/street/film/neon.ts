@@ -198,12 +198,15 @@ export const NEON: Record<string, Draw> = {
     for (const z of [-4.5, -2.9]) b.box(-2.1, -1.8, 0.35, 0.78, z - 0.05, z + 0.05);
     props(b, -2.75, 5.6, 3.7);
   },
-  /** An umbrella with a stick of light, in the raised hand. */
+  /** An umbrella, upright from the hand before the chest; mask 1: its stick glows, 2: a plain one. */
   lightbrella(b) {
-    b.set(1, CYAN);
-    b.beam([0.02, 1.5, 0.16], [0.02, 2.24, 0.16], 0.035);
-    b.set(1, fixed(0x1a2530));
-    b.lathe(0.02, 0.16, 0.56, 0.56, [[1, 2.2], [0.96, 2.23], [0.6, 2.38], [0.05, 2.46]], 9); // prettier-ignore
+    const stick = (r: number): void => b.beam([0.27, 1.0, 0.155], [0.16, 2.12, 0.14], r);
+    b.set(1, CYAN, 1);
+    stick(0.026);
+    b.set(1, fixed(0x23272c), 2);
+    stick(0.018);
+    b.set(1, fixed(0x1a2530), 0);
+    b.lathe(0.16, 0.14, 0.54, 0.54, [[1, 1.84], [0.88, 1.95], [0.52, 2.06], [0.05, 2.12]], 9); // prettier-ignore
   },
 };
 

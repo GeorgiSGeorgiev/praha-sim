@@ -12,8 +12,8 @@ import { drawActor } from './acts';
 import { filmDress } from './dress';
 import { air, sceneFx } from './fx';
 import { type Mood, MOODS } from './mood';
+import { STRIDE } from '../../agents/person-pose';
 
-const STRIDE = 5.6;
 const CARRY_MPS = 1.15;
 const REST_S = 7;
 const SWAP_S = 0.25;

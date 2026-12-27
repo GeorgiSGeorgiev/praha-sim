@@ -2,8 +2,6 @@
 // one pace whatever the speed, and stopped in mid-step whenever somebody stood for a moment. No three.js here, so
 // the tests can watch it.
 
-/** A person at this speed (m/s) takes full steps. */
-const FULL_V = 0.95;
 /** The usual pace the step rate is given for (m/s). */
 const USUAL_V = 1.3;
 /** Starting and stopping takes about this long (1/s). */
@@ -49,10 +47,11 @@ export class Gait {
       const v = Math.hypot(x - this.x[s]!, z - this.z[s]!) / dt;
       const k = Math.min(1, EASE * dt);
       if (v < JUMP_V) this.v[s] = this.v[s]! + (v - this.v[s]!) * k;
-      const to = Math.min(1, this.v[s]! / (FULL_V * usual));
-      this.step[s] = this.step[s]! + ((to < 0.12 ? 0 : to) - this.step[s]!) * k;
       // (small steps are quick for their speed)
       const pace = Math.min(1.4, Math.sqrt(this.v[s]! / (USUAL_V * usual)));
+      // (as big as the ground they cover, so the foot that stands does not slide)
+      const to = Math.min(1, this.v[s]! / (USUAL_V * usual) / Math.max(pace, 0.1));
+      this.step[s] = this.step[s]! + ((to < 0.2 ? 0 : to) - this.step[s]!) * k;
       this.phase[s] = (this.phase[s]! + rate * pace * Math.min(dt, 0.25)) % (Math.PI * 2);
     }
     this.x[s] = x;

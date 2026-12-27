@@ -72,7 +72,7 @@ describe('looks of the street events', () => {
     g.computeBoundingBox();
     const { min, max } = g.boundingBox!;
     // (what stands on a film set, once each, may be as high as a house front; what is carried may not)
-    expect(g.getAttribute('position').count).toBeGreaterThan(20);
+    expect(g.getAttribute('position').count).toBeGreaterThan(name === 'shirtfront' ? 8 : 20);
     expect(g.getAttribute('position').count, 'light enough').toBeLessThan(
       name in FILM_PIECES ? 10_000 : 4000,
     );

@@ -16,6 +16,9 @@ function even(id: number, salt: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** Whether the person with this id is a woman: the picture, the name on the card and the clothes use the same rule. */
+export const womanOf = (id: number): boolean => even(id, 0x3d07) < 0.5;
+
 /** The tone of the person with this id. */
 export function toneOf(id: number, visitor: boolean): number {
   const T = visitor ? VISITOR_TONES : CITY_TONES;

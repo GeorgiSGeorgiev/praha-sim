@@ -18,16 +18,14 @@ Done when (met, `m8-finish.test.ts`): finishing a project changes the network, h
 - Happiness `sim/mood/`, people `sim/mood/people.ts` + `ui/PersonCard.tsx`, map views `render/{home,area}-lens.ts`, city feed `sim/feed/` + `ui/feed/`.
 
 ## Polish round after M7 (38 points of the user), done 2026-12-24 (`docs/POLISH_REPORT.md`)
-
 ## M7 environment (done 2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
 Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
 - Weather `core/weather*.ts`, `render/weather-*.ts`; fairs and Christmas `core/fairs.ts`, `render/fairs/`; boats and birds `core/{boats,birds}.ts`.
-- Air and noise lenses; sound `web/src/audio/` (all synthesised); rides `ui/ride.ts`; aircraft `core/aviation.ts`.
+- Air and noise lenses; sound `web/src/audio/`; rides `ui/ride.ts`; aircraft `core/aviation.ts`.
 - Railway signals `core/rail-signals.ts` (`rail_signals.json`), school classes `sim/peds/school-groups.ts`, drink-driving `sim/traffic/violations.ts`.
 - Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
 
 ## Fix rounds 1-4 before M7 (done; `docs/FIX_ROUND*_REPORT.md`)
-
 ## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
 Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 

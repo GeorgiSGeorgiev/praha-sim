@@ -69,24 +69,25 @@ the Baba housing estate, Libeň Château, the National Technical Library, Straho
 
 ## Part 2: sounds
 
-**Every sound in the game is made by the computer; none is a recording, and nobody has judged them by ear.** Please listen with
-headphones and note: good, wrong, or missing.
+**Since the sound round (2026-12-27) many sounds are recordings, about half of them from Prague; the rest is made by the computer. Nobody has judged them by
+ear.** The easiest way: open `inbox/sounds-listen/index.html`, compare "Before" and "Now", and save your notes. Which sound is which: `docs/SOUND_ROUND_REPORT.md`.
+In the game, please listen with headphones and note: good, wrong, or missing.
 
 ### Check these first
 | Sound | Where to hear it | Why |
 |---|---|---|
-| Tram bells (three kinds: T3, 15T, 52T) | any tram line | made from how such bells work, no recording compared |
+| Tram bells (three kinds: T3, 15T, 52T) | any tram line | now a recording of a Prague tram; the three differ only a little |
 | Running tram, and trams in curves | Old Town, Malá Strana | the squeal in tight curves is new (M9): too much, too little, too shrill? Good places: Malostranské náměstí, Karlovo náměstí |
-| Brushes of a street sweeper | behind a sweeper in any street in the morning | new (M9): bristles on stone, one swish a turn |
-| Siren | start a fire | one tone pattern for police, fire engine and ambulance |
+| Brushes of a street sweeper | behind a sweeper in any street in the morning | new (M9): now a recording |
+| Siren | start a fire | now five patterns by service, measured on recordings |
 | Church bells, above all Zikmund and Týn | St Vitus, Týn Church at noon | most strike notes are estimates |
-| Astronomical Clock with its cock | Old Town Square, full hour | the cock is a simple tone |
-| Vyšehrad and Loreto carillons | full hour, by day | a melody of our own, not the real tunes |
-| Rain, wind, thunder, river, weir | weather control; weir at -733, 314 | changed after your last remarks, never confirmed |
-| Birds: gulls, ducks, pigeons, rooks, swifts | embankment, parks | imitated calls |
+| Astronomical Clock with its cock | Old Town Square, full hour | new cock, Death's bell, and the hours counted 1 to 24 |
+| Vyšehrad and Loreto carillons | full hour, by day | a melody of our own, not the real tunes; the Loreto strikes the hours with its real bells |
+| Rain, wind, thunder, river, weir | weather control; weir at -733, 314 | now recordings |
+| Birds: gulls, ducks, pigeons, rooks, swifts | embankment, parks | now recordings, except pigeons cooing; new song birds in spring |
 | Steamer: paddle and horn | river in summer | guessed |
 | Buskers and festival stage | Charles Bridge; festivals | simple tunes |
-| Cars, lorries, engine noise | main roads | may sound like plain noise |
+| Cars, lorries, engine noise | main roads | three kinds of cars, wet roads; still made by the computer |
 
 ### Missing, worth adding
 Ticking of pedestrian lights for blind people, tram and metro doors, metro in its stations, quiet talk in cafés and markets (the old crowd sound was removed because you disliked it).

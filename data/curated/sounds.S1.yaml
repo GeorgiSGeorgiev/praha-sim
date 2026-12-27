@@ -302,6 +302,49 @@
 
 # ---------------- Astronomical clock ----------------
 
+- id: sound-bells-st-adalbert
+  kind: bell_ringing
+  name: { cs: "Zvony kostela sv. Vojtěcha", en: "Bells of St Adalbert (New Town)" }
+  location: { lat: 50.07857, lon: 14.4152 }
+  district: "Praha 1"
+  belfry_m: 34
+  bells:
+    - { name: "Vojtěch (1540)", weight_kg: 1500, tone: "fis1" }
+    - { name: "Ludmila (1545)", weight_kg: 1150, tone: "gis1" }
+    - { name: "Kulhavý (1611)" }
+  schedule:
+    - { days: sunday, at: "09:30", what: "ringing before Mass", estimate: false, source: 0 }
+    - { days: sunday, at: "12:00", what: "the clock strikes twelve, then the bells join one after another, as in the recording of a Sunday noon", estimate: false, source: 2 }
+    - { days: weekdays, at: "18:30", what: "evening ringing", estimate: false, source: 0 }
+  summary:
+    en: "Three Renaissance bells hang in the separate belfry. The game plays a recording of a Sunday noon made there."
+    cs: "V samostatné zvonici visí tři renesanční zvony. Hra přehrává nahrávku nedělního poledne pořízenou na místě."
+  sources:
+    - { url: "https://cs.wikipedia.org/wiki/Kostel_svat%C3%A9ho_Vojt%C4%9Bcha_(Nov%C3%A9_M%C4%9Bsto)", title: "Kostel svatého Vojtěcha: place, bells, notes, times", accessed: 2026-12-27 }
+    - { url: "https://virtualni.praha.eu/towers/church-of-st-vojtech", title: "Prague of a hundred towers: the belfry", accessed: 2026-12-27 }
+    - { url: "https://freesound.org/people/felix.blume/sounds/462474/", title: "felix.blume: Church Bells at noon on Sunday (CC0)", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+  estimate: false
+
+- id: sound-bells-sacred-heart
+  kind: bell_ringing
+  name: { cs: "Zvony kostela Nejsvětějšího Srdce Páně", en: "Bells of the Church of the Most Sacred Heart" }
+  location: { lat: 50.07802, lon: 14.45072, osm: "way/28553161", wikidata: "Q1164329" }
+  district: "Praha 3"
+  schedule:
+    - { days: daily, at: "12:00", what: "noon ringing", estimate: true, reason: "A recording of the midday bells on a Wednesday exists; that they ring every day is assumed.", source: 0 }
+  summary:
+    en: "The church by Jože Plečnik on náměstí Jiřího z Poděbrad. The game plays a recording of its bells made on the square."
+    cs: "Kostel od Jožeho Plečnika na náměstí Jiřího z Poděbrad. Hra přehrává nahrávku jeho zvonů pořízenou na náměstí."
+  sources:
+    - { url: "https://freesound.org/people/DaveSeidel/sounds/191277/", title: "DaveSeidel: midday bells on the square (evidence of the time only)", accessed: 2026-12-27 }
+    - { url: "https://sonicity.cz/cs/bells-church-namesti-jiriho-z-podebrad", title: "Sounds of Prague: bells of the church (Public Domain Mark), the recording used", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: low
+  estimate: true
+  note: "Height of the bells (38 m) and their notes in the game are estimates."
+
 - id: sound-orloj
   kind: clock_show
   name: { cs: "Staroměstský orloj: průvod apoštolů", en: "Astronomical Clock: procession of the Apostles" }

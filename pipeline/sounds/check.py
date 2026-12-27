@@ -13,7 +13,7 @@ import yaml
 from cut import AUDIO, LIST, RECIPES, SR, band, decode, loudness
 
 #: Clips with people in them: what tells speech (loudness that swings 2–8 times a second) must be mostly gone.
-VOICES = ("market", "crowd", "traminside", "city")
+VOICES = ("market", "crowd", "beergarden", "traminside", "city")
 
 
 def swing(x: np.ndarray) -> float:

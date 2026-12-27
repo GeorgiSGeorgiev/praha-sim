@@ -923,3 +923,15 @@ Track whether that actually happens.
 - Helped: a check for each complaint of the user that looks for the same mistake everywhere (contacts of a set, words on signs, ways through walls, feet on the ground).
 - Hurt / missing: no rule to look at a new set from the street and from its film camera before showing it.
 - Setup change proposed, not applied: `perf-check` should compare with the last live build after every change of a model that is drawn by the hundred.
+
+### 2026-12-27 — sound round (parallel to M9 round 1) — recordings, mix, sirens, bells, nature
+- Outcome: partial — all parts built and measured on the branch; push, live check and judging by ear are open
+- Main session tokens / cost: n/a (one context compaction)
+- Subagents: web-fetch / research for the recordings' pages: n/a
+- Files read (approx.): n/a; large reads avoided via: small made-up scenes instead of the city's data
+- Rework:
+  - The city data was refused in the worktree, so nothing could be tried in the full city before the merge.
+  - The first levels were too quiet at the weir and at the bells; the rendered places showed it.
+- Helped: rendering the real soundscape offline (`sounds.mjs`), before and after, in about a minute; a live run in Edge found two faults in the subtitles.
+- Hurt / missing: nobody can hear in a session; a page to listen to is the only check of taste.
+- Setup change proposed: none

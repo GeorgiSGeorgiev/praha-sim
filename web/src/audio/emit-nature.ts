@@ -39,7 +39,7 @@ interface Singer {
 const dawnAndDusk = (s: number): number => Math.max(ramp(s, -0.1, -0.03) * ramp(s, 0.3, 0.12), ramp(s, 0.8, 0.92) * ramp(s, 1.07, 1.02)); // prettier-ignore
 const near = (lat: number, lon: number, r: number) => ({ ...wgs84ToLocal(lat, lon), r });
 export const SINGERS: readonly Singer[] = [
-  { sound: 'blackbird', month: [0, 0.2, 0.8, 1, 1, 1, 0.5, 0, 0, 0, 0, 0], when: (s) => 0.12 * +(s > 0 && s < 1) + dawnAndDusk(s), every: 9, trees: 13, gain: 0.3 }, // prettier-ignore
+  { sound: 'blackbird', month: [0, 0, 0.8, 1, 1, 1, 0.5, 0, 0, 0, 0, 0], when: (s) => 0.12 * +(s > 0 && s < 1) + dawnAndDusk(s), every: 9, trees: 13, gain: 0.3 }, // prettier-ignore
   { sound: 'tit', month: [0.3, 0.8, 1, 1, 0.8, 0.4, 0.1, 0.05, 0.15, 0.15, 0.1, 0.1], when: (s) => ramp(s, 0, 0.06) * ramp(s, 0.95, 0.7), every: 12, trees: 17, gain: 0.24 }, // prettier-ignore
   // three males sang in the Kinský garden in 2020; mostly heard at night, when the rest is quiet
   { sound: 'nightingale', month: [0, 0, 0, 0.4, 1, 0.5, 0, 0, 0, 0, 0, 0], when: (s) => (s < 0.1 || s > 0.97 ? 1 : 0.15), every: 7, trees: 29, gain: 0.32, at: near(50.078473, 14.3945757, 420) }, // prettier-ignore

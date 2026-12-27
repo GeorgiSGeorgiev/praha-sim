@@ -375,6 +375,38 @@
   confidence: medium
   estimate: false
 
+- id: bird-blue-tit
+  type: birds
+  name: { cs: "Sýkora modřinka", en: "Blue tit" }
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  song_months: [2, 3, 4, 5]
+  places:
+    - { name: "Letná", lat: 50.0965, lon: 14.4205, estimate_position: true }
+  est: { song_months: "as for the great tit", daily: "daylight, most in the morning" }
+  summary: { en: "A small tit of parks and gardens; recorded on Letná.", cs: "Malá sýkora parků a zahrad, nahraná na Letné." }
+  sources:
+    - { url: "https://sonicity.cz/cs/blue-tits", title: "Sounds of Prague: Blue tits (Letná)", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+  estimate: true
+  note: "Heard only (audio/emit-nature.ts), not drawn. Trees anywhere in the centre may hold one: an estimate."
+
+- id: bird-great-reed-warbler
+  type: birds
+  name: { cs: "Rákosník velký", en: "Great reed warbler" }
+  months: [5, 6, 7]
+  song_months: [5, 6, 7]
+  places:
+    - { name: "ponds in Stromovka", lat: 50.1068, lon: 14.4187, estimate_position: true }
+  est: { months: "summer visitor, May to July assumed", daily: "daylight and dusk" }
+  summary: { en: "A loud singer of the reeds; recorded in Stromovka.", cs: "Hlasitý zpěvák z rákosí, nahraný ve Stromovce." }
+  sources:
+    - { url: "https://sonicity.cz/cs/great-reed-warbler-stromovka-park", title: "Sounds of Prague: Great reed warbler, Stromovka park", accessed: 2026-12-27 }
+  verified: 2026-12-27
+  confidence: medium
+  estimate: true
+  note: "Heard only (audio/emit-nature.ts), not drawn. The page names the park, not the pond."
+
 - id: bird-sparrow
   type: birds
   name: { cs: "Vrabec domácí (a polní)", en: "House sparrow (and tree sparrow)" }

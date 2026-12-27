@@ -48,7 +48,16 @@ Seen in the code: one compressor for everything, no echo, no dulling with distan
 6. Small random differences in pitch and level, so ten cars are not one car ten times.
 
 ## Order
-A. Rights: look for the pages of the 21 + 4 files; list for the user what stays open. B. A script that cuts, filters, loops, levels (repeatable; kept in the repo without the raw files). C. The mix. D. Weather and water. E. Trams and traffic. F. Sirens and bells. G. Birds, insects, people, snow. H. Missing sounds. I. Check, report, listening page.
+- [x] A. Rights: 66 of 71 files usable (main session: `inbox/sound-sources.md`); one without a page left out.
+- [x] B. Cutting script `pipeline/sounds/cut.py`, recipes `data/curated/recordings.yaml`, check `check.py`.
+- [x] C. The mix: `web/src/audio/{mix,graph,player,buffers}.ts`.
+- [x] D. Weather and water: `emit-nature.ts`, `emitters.ts`.
+- [x] E. Trams and traffic: `emit-traffic.ts`, `vehicles-synth.ts`.
+- [x] F. Sirens and bells: `ringing.ts`, `metal.ts`, `core/bells.ts`; blue lights asked from the simulation.
+- [x] G. Birds, insects, people, snow: `emit-nature.ts`, `surroundings.ts`.
+- [x] H. Missing sounds: doors, brakes, building site, city hum, inside of the tram. [-] metro stations, door warning tone, hail, ticking lights (reasons in the report).
+- [x] I. Check, listening page, `docs/SOUND_ROUND_REPORT.md`.
+- [ ] After the go: rebase on the new `main`, all tests, push, green CI, live check, cost per look.
 
 Commit each part on the branch. Fix causes, look for exceptions, check that it worked; what fails goes on a to-do list in the report.
 

@@ -115,5 +115,5 @@ clips:
   crickets: { from: crickets, kind: loop, at: even, len: 22, cross: 4, hp: 2000, steep: 2, lp: 11000, ch: 2, kbps: 64, db: -26 }
   leaves: { from: leaves, kind: loop, at: even, len: 22, cross: 5, hp: 500, steep: 2, lp: 12000, ch: 2, kbps: 64, db: -28 }
   storm: { from: storm_wind, kind: loop, at: even, len: 26, cross: 5, hp: 55, steep: 2, lp: 2600, ch: 2, kbps: 64, db: -24 }
-  beergarden: { from: beer_garden, kind: loop, at: even, layers: 4, len: 20, cross: 5, hp: 170, steep: 2, lp: 2800, ch: 2, kbps: 64, db: -24 }
+  beergarden: { from: beer_garden, kind: loop, at: even, layers: 12, len: 16, cross: 4, hp: 170, steep: 2, lp: 2000, ch: 2, kbps: 64, db: -24 }
   rotor: { from: helicopters, kind: loop, at: even, len: 11, cross: 3, hp: 45, steep: 2, lp: 5000, ch: 1, kbps: 56, db: -20 }

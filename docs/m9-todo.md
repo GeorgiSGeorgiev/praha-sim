@@ -24,6 +24,33 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Cars and people on foot at (900, 500)**, twice the usual traffic, 17 h: 148 short contacts in 480 s, about a quarter of a second each, up to 1.2 m deep. The last eight long runs found no lock-up left open; longest
   stand 418 s at (-1060, 60).
 
+- **Vehicles that cut into walls, bridge parapets and the sides of ramps** (measured for the first time on 2026-12-28, older than that): 6,710 of 167,841 pieces of 0.7 m, in about 150 places
+  for cars (deeper than half a metre), 47 for buses and 31 for trams. Worst: (1228, -518), (1149, 101), (1154, -649), (-1635, 1691), (-2491, 1252), (-2279, -318), (1110, -505), (269, -435); buses
+  (669, 2316), (1067, -2686), (-89, -595), (1056, 265), (-868, 1341); trams (1151, -1325), (1133, -2564), (1113, 2160). Causes: decks drawn narrower than the lanes on them, and garden walls mapped
+  closer to small streets than our two lanes. `bodycheck.ts` lists all.
+
+## What stands beside the lanes (`web/tests/e2e/tools/bodycheck.ts`, `uv run pp.py furniture`)
+
+- **Trunks:** 11 of 58,856 still in the way of a body (316 before), worst (-1796, -742), (-1803, -734), (-1383, 2478), (-1668, 1494). Four mapped trees had no free place within 6 m and are left out: (1220, -479),
+  (1003, -2647), (1011, -2649), (1019, -2651). 10 crowns still hang low over a lane.
+- **Lamps:** 21 of 14,565, worst (357, 593), (193, 1552), (2862, 1323), (-919, 60), (1658, -2472). **Stop post:** (-512, 1228), 0.1 m, lorries only.
+- **No free place found:** 37 of 4,132 mapped benches, 116 of 1,391 bins, 251 of 2,390 lamps.
+- **Bollards** are not drawn at all.
+
+## Staircases (`uv run pp.py staircases --area pilot`)
+
+- 928 of 1,820 mapped staircases have real steps. Not built: 101 that would lie under the ground we draw (the longest: (392, 2721), (-2028, 3058), (2971, -431), (2237, -254)), 324 where our terrain is level (the height data does not show the drop, e.g. (1166, -319), (-795, 707), (1198, -321), (1332, -1353)), 202 in tunnels, 125 inside a
+  house, 59 escalators, 29 indoor, 25 on bridges, 11 too short, 16 too steep. At 18 built ones the slope covers a side by more than 0.6 m.
+- 541 footways steeper than 35 % have no steps in OSM, e.g. (-2401, -484), (-1903, -757), (-1896, -719), (858, 873). Without a source they stay slopes: a steep path is not proof of steps.
+- 673 step numbers and nearly all widths are our estimates (mapped: 255 numbers).
+
+## People
+
+- **Old Town Square right after the start** stutters for some seconds: slowest frames 73 ms against 45 before the fix-up round (three runs: 119, 105, 73); evenly fast afterwards.
+
+- **Crowds at a pinch:** at the Kampa end of Charles Bridge (-930, 60) and the crossing by the Old Town Bridge Tower (-490, 150) people still touch now and then (under 1 % of the time).
+- **Pieces of the walking network that touch no other** (gated courts, the edge of the area): 822, with 230 km. Nobody is sent from one to another any more; whoever is in one stays there. `islands.ts` lists them.
+
 ## Stops, shelters and metro entrances without room
 
 `uv run pp.py stops --area pilot` lists them with what is in the way.
@@ -42,7 +69,6 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Trams on 17. listopadu** (Bourne) go another way for the whole shoot (4 hours of the clock): the set stands on the rails. Hradčanská
   touches a siding (15 m). The road race and the chase close their rails for the whole shoot.
 - **Charles Bridge** is closed over its whole width while they film there (since 2026-12-28): who wants to cross waits or takes another bridge.
-- **Radnické schody** is a smooth slope in our terrain; the steps and the handrail stand only while the set does.
 - **Hradčanská:** the real set was on the platform, 43 m down. One sees only the crew.
 - **Not built:** Háje, St Gabriel, Koh-i-noor and the Žižkov tunnel (nothing published on what was filmed there, or under ground).
 - **Protests of 1,500 people** cost 27 ms a frame on the weak graphics chip (40 → 67).

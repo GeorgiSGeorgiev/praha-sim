@@ -936,3 +936,16 @@ Track whether that actually happens.
   - The user's ear found what the first measurements missed (sirens too sharp, beeps, a whine like an alarm): overtones and rhythm had been measured roughly. Following the tone through the recording and averaging what sits at its multiples showed it at once.
 - Hurt / missing: nobody can hear in a session; a page to listen to is the only check of taste.
 - Setup change proposed: none
+
+### 2026-12-28 — fix-up round for M9 round 1 — film sets, trees, benches, stairs, sky, crowds, lives
+- Outcome: done, misses in `docs/M9_FIXUP_REPORT.md` and `docs/m9-todo.md`
+- Main session tokens / cost: n/a (several context compactions)
+- Subagents: none in the last part; n/a before
+- Files read (approx.): n/a; large reads avoided via: `pp.py stats`, small tools run on the served data (`bodycheck.ts`, `pedwatch.ts`, `setcheck.ts`)
+- Rework:
+  - `pytest -m data` was run only at the very end and found 101 staircases inside the hill. It cost two more full packs (15 min each).
+  - Charles Bridge was full in the Node tool and empty in the browser three times: the tool did not jump with the camera as a user does.
+  - Picnics had passed their tests with one person on the grass; the picture showed it.
+- Helped: switching one part off at a time (block a file, build without people) named the cause of 3 ms in five minutes; the guesses, sky and lamps, were both wrong.
+- Hurt / missing: the `fixture` area no longer builds (stage 11 needs the Strahov tunnel, since M8), so its data tests run on an old build.
+- Setup change proposed, not applied: run `pytest -m data` after every pack, before looking at pictures.

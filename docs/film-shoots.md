@@ -66,6 +66,11 @@ This replaces section C2 of `docs/m9-plan.md`. The user is away: no questions, t
 - **What hangs on a wall** (`ON_WALL`) is put on the real house wall and turned along it by `film_layout.on_wall`; `out` is how far the drawn front stands before the outline. Without a wall behind it the piece is reported as a misfit. `film-support.test.ts` checks that each part of each piece is held by another one, and that every lettering lies on a panel.
 - **The film camera** (`render/follow/film-cam.ts`): a click opens the card of who is there, wheel and pinch crop the picture, a drag hands over to the free camera with a way back, Esc leaves. Check: `filmcam.mjs`.
 
+- **A stranger must understand it (user, 2026-12-28).** Every blow, shot and throw has a target that reacts, and nothing comes from nowhere or vanishes: who is struck plays a part
+  (`test_who_is_struck_plays` in `pipeline/tests/test_gatherings.py`). Doors people go through have a leaf that opens (`kit.leaf`), a step of a mover may go into the house (`into`), and somebody can change
+  what they wear or hold at a given second (`then`).
+- **Radnické schody (xXx)** uses the real staircase of the city (`staircases.json`): the tray slides down its handrail, no steps of the set's own.
+
 ## 8. How to work
 
 - Start with the Ballerina entrance at Náplavka (sets the quality level), then one film at a time, each film a separate commit.

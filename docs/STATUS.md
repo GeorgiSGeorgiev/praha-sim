@@ -2,6 +2,13 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
+## Fix-up round for M9 round 1: done 2026-12-28 (`docs/M9_FIXUP_REPORT.md`, left over `docs/m9-todo.md`)
+- Film sets shut all round (`setcheck.ts`), a camera that holds, things held in the fist; police stops only with police.
+- Trees, benches, bins, lamps, stairs: `pack/{vehicle_room,street_trees,furniture,staircases,solids}.py`, `render/props/`; checked on the real city by `bodycheck.ts` and `pedwatch.ts`.
+- People: who goes where by room and distance `sim/peds/{populate,share,spots,waiting}.ts`; seats and picnics `seats.ts`; lives `core/life.ts` + `ui/PersonLife.tsx`.
+- Sky `render/{gradient-sky,sky-noise,sky-look}.ts`, lightning `render/fx/bolt.ts`.
+- Miss: vehicles cut into walls and parapets in some 150 places (older than the round, found by `bodycheck.ts`).
+
 ## M9 round 1: done 2026-12-27 (`docs/M9_ROUND1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
 Everything of parts 1-14 and the film shoots, before the rings of the city are added.
 - Traffic: Czech rules per way, roundabouts, circles of waiting let out in turn; tools `longrun.ts`, `crowdfuzz.ts`.
@@ -9,7 +16,6 @@ Everything of parts 1-14 and the film shoots, before the rings of the city are a
 - Film shoots `pipeline/.../pack/scenes/`, `web/src/render/street/film/`; who plays is worked out ahead in `core/acting/`; check with `film-frames.mjs`.
 - People and things beside the roads no longer hang 25 cm in the air: ask `tiles.streetAt`, not `heightAt`, for what one stands on.
 - All words on signs go through `render/lettering.ts`, which measures them.
-- Miss: simulation step 8.5 ms in the widest view (limit 8).
 
 ## Sound round: done 2026-12-28 (`docs/SOUND_ROUND_REPORT.md`, plan `docs/sound-round-plan.md`)
 Recordings with credits (5.5 of 6 MB), a new mix, sirens by service, bells, birds by season; every sound judged good by the user. In the full city street traffic had been silent (height over the street read as height above the sea): fixed. An agent's height for the ear: `heightOf` in `audio/scene.ts`.
@@ -28,13 +34,11 @@ Finish test met: weather and season change what people and traffic do (`weather-
 - Railway signals `core/rail-signals.ts` (`rail_signals.json`), school classes `sim/peds/school-groups.ts`, drink-driving `sim/traffic/violations.ts`.
 - Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
 
-## Fix rounds 1-4 before M7 (done; `docs/FIX_ROUND*_REPORT.md`)
 ## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
-Eight rounds: signals per movement, crews and disasters, flood course and barriers, marathon, car park ramps, trapped cars. See "Open" in the report.
 
 ## Next, in order
-1. The user checks round 1 on the live site (places in `docs/M9_ROUND1_REPORT.md`, film report with pictures).
-2. More people on Charles Bridge: `pack/footfall.py` levels every count by the median (see "Not solved" in the sound report).
+1. The user checks the fix-up round on the live site (places in `docs/M9_FIXUP_REPORT.md`).
+2. Vehicles in walls: turns of long vehicles and lanes beside parapets (`docs/m9-todo.md`).
 3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M3-M6, done (`docs/M4_REPORT.md`, `M5_REPORT.md`, `M6_REPORT.md`)
@@ -47,10 +51,8 @@ Eight rounds: signals per movement, crews and disasters, flood course and barrie
 - Carried over:
   - Era accuracy is 67.4 % against the 85 % target (limit of the free data, see the report).
   - IPR gives two dates for the aerial photo (August 2026, June 2024); its licence is in ATTRIBUTION.md.
-  - ZSJ 342068 has no census row.
-  - Vítkov is recorded twice.
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-27, end of M9 round 1, UHD 630, Medium, 1080p, 25 views): mean 35.6 ms (33.3 before the round), Old Town Square 44.9, Národní 48.2, Pařížská 45.3; a protest of 1,500 people 67. Sim step 2.2–5.5 ms, 8.5 in the widest view (limit 8, a miss). Another build: `npm run perf -- --base <url>`.
+- Perf (2026-12-28, end of the fix-up round, UHD 630, Medium, 1080p, 25 views): mean 34.5 ms, the same as the live version before; Old Town Square 44.8, near 50.5, castle panorama 44.9. Sim step 2–5.2 ms, 8.1 in the widest view (limit 8). Another build: `npm run perf -- --base <url>`.
 - Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

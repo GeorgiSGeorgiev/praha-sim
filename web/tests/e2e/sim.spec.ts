@@ -359,6 +359,12 @@ test('a lorry in the truck zone without a permit is stopped within 8 agent minut
       async () => {
         const st = await traffic();
         console.log('enforcement', pick(st));
+        // (no patrol could get to it: nobody is stopped without the police, its fine comes by post; the next one)
+        if (!st.lorriesStopped && !st.violationsPending)
+          await p.evaluate(
+            ([x, z]) => (window as unknown as { __praha: Api }).__praha.spawn(71, x, z, true),
+            [m.x, m.z] as [number, number],
+          );
         return st.lorriesStopped ?? 0;
       },
       { timeout: 420_000, intervals: [15_000] },

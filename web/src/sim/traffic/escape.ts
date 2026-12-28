@@ -65,12 +65,11 @@ export class Escape {
     return true;
   }
 
-  /** One tick of ordinary vehicle i; `patient`: it waits for a unit. True while it is on its way out. */
+  /** One tick of ordinary vehicle i; `patient`: it waits right behind one that stands held. True while it is on its way out. */
   tick(w: SimWorld, V: Vehicles, i: number, patient: boolean): boolean {
     if (!V.esc[i]) {
       if (!patient || V.stopT[i]! < AFTER_S || (w.tick + i) % 5 !== 0) return false;
-      const s = V.whySlot[i]!;
-      if (s < 0 || !isUnitKind(w.agents.kind[s]!) || !this.ask(V, i)) return false;
+      if (!this.ask(V, i)) return false;
     }
     this.count++;
     this.busy = Math.max(this.busy, this.count);
@@ -78,7 +77,9 @@ export class Escape {
     this.driven[i] = this.driven[i]! + V.v[i]! * w.dt;
     this.stood[i] = V.v[i]! < 0.2 ? this.stood[i]! + w.dt : 0;
     this.ways.tick(w, V, i);
-    const past = this.driven[i]! > PAST_M && V.obs[i]! > PAST_M && Math.abs(V.shift[i]!) < NEAR_M;
+    // (back in its lane in fact, not only on its way there: beside what it passed it cut in)
+    const back = Math.abs(V.shift[i]!) < NEAR_M && Math.abs(this.ways.off(V, i)) < NEAR_M;
+    const past = this.driven[i]! > PAST_M && V.obs[i]! > PAST_M && back;
     if (past) this.out++;
     else if (this.stood[i]! < GIVE_UP_S && this.on[i]! < LONGEST_S) return true;
     this.end(V, i);

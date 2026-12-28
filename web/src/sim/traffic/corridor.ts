@@ -85,7 +85,7 @@ export class Corridor {
     this.escape.begin(t);
     for (let b = 0; b < V.n; b++) {
       if (!V.alive[b] || !V.blue[b]) {
-        if (V.alive[b] && (V.esc[b] || !V.over[b]) && this.escape.tick(w, V, b, patient?.[b] === 1)) continue;
+        if (V.alive[b] && (V.esc[b] || !V.over[b]) && this.escape.tick(w, V, b, patient?.[b] === 2)) continue;
         this.ways.forget(V, b);
         // a car held up behind a standing unit goes round it like a unit does (patient.ts), and so does a tow truck
         if (V.alive[b] && (V.over[b] || patient?.[b] || V.kind[b] === KIND.tow))

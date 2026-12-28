@@ -55,6 +55,9 @@ import { pullOut } from './pull-out';
 import { TrafficState } from './state';
 
 const SUBSTEP_S = 0.25;
+/** The police lead nobody this near a rail, or a stop (m). */
+const OFF_RAILS_M = 2.6;
+const STOP_CLEAR_M = 14;
 /** The longest IDM step (s) a far, unseen car takes (stepper.ts, place.ts: they step less often). */
 const FAR_STEP_MAX_S = 0.46;
 
@@ -355,6 +358,11 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     if (this.parking) this.parkingTick(w, dt);
     this.response ??= this.makeResponse(w);
     this.response.router.shut = this.window.dead;
+    const G = this.response.stops.ground;
+    G.parking = this.parking;
+    G.barred = this.noStanding;
+    G.zebra = this.exits ? this.zebraOn : null;
+    this.response.stops.hour = this.hour;
     this.response.violations.night = this.hour >= 22 || this.hour < 5;
     this.response.tick(w, V, this.window, this.owner, this.stepper!.t, dt);
     const R = this.response;
@@ -406,6 +414,19 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       slot,
     );
   };
+
+  /** Rails or a stop at (x, z): the police lead nobody there (stop-place.ts). */
+  private readonly noStanding = (x: number, z: number): boolean => {
+    if (this.signals?.nearTrack?.(x, z, OFF_RAILS_M)) return true;
+    const d = this.transitData();
+    if (!d) return false;
+    for (let k = 0; k < d.stopX.length; k++) {
+      const [dx, dz] = [d.stopX[k]! - x, d.stopZ[k]! - z];
+      if (dx * dx + dz * dz < STOP_CLEAR_M * STOP_CLEAR_M) return true;
+    }
+    return false;
+  };
+  private readonly zebraOn = (l: number, s0: number, s1: number): boolean => this.exits!.zebraIn(l, s0, s1);
 
   /** Removes one ordinary vehicle out of view (not on a call, not kept), for a unit; false if none. */
   protected readonly evictHidden = (w: SimWorld): boolean => {

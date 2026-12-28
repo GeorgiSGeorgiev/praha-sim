@@ -60,6 +60,7 @@ Coordinates are scene metres: x east, z south, origin at Old Town Square. A righ
 ## Traffic jams and collisions (M9 round 1)
 
 - **`?waits=1`** in the app (or its switch in the `?debug=1` panel) writes over every standing vehicle and waiting person what it waits for, for how long and the manoeuvre it is on, with a line to whom; rings are orange. The same rows: `simQuery('waits')` (columns `WR` in `src/sim/waits.ts`).
+- **`policestops.ts`** measures what stands in the way in the real city, without a browser: is the police there whenever a vehicle stands stopped (`MODE=stop`), how many cars wait behind a crash (`MODE=crash`) or a bin lorry (`MODE=bin`), and for how long. `TRACE=1` follows one. Usage in its first lines.
 - **`longrun.ts`** runs the real city for minutes in heavy traffic without a browser and reports overlaps (by the drawn outlines, `tests/lib/overlaps.ts`), rings, who stood longest and behind whom, long waits at green, vehicles on the pavement and removals. `WHO=<id>` follows one vehicle. Usage in its first lines.
 - Small scenes with the same check: `tests/unit/sim/jam-scenes.test.ts` (`town.ts`, `townsfolk.ts`, `crowd.ts`, `tram-yard.ts`).
 

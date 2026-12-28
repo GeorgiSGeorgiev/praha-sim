@@ -4,7 +4,7 @@ import type { SimWorld } from '../world';
 import { IDM } from './idm';
 import { LANE_W } from './links';
 import { carLane0 } from './lanes0';
-import { targetLane, turnLane } from './merge';
+import { heldInLane, targetLane, turnLane } from './merge';
 import { arrowOf } from './movements';
 import type { StepCtx } from './stepper';
 
@@ -28,7 +28,9 @@ export function toTurnLane(c: StepCtx, i: number, l: number, n: number, turn: nu
   if (want === V.lane[i]) return;
   // one lane at a time, towards the wanted one
   const step = want > V.lane[i]! ? V.lane[i]! + 1 : V.lane[i]! - 1;
-  if (c.win.roomAt(V, l, step, V.s[i]!, V.len[i]!, V.len[i]! + 2)) V.lane[i] = step;
+  if (!c.win.roomAt(V, l, step, V.s[i]!, V.len[i]!, V.len[i]! + 2)) return;
+  // (not in behind somebody who stands there for long: past that one first)
+  if (!heldInLane(c.L, V, l, step, V.s[i]!)) V.lane[i] = step;
 }
 
 /** Past the end of its link: onto the chosen next link, or out at a sink. */

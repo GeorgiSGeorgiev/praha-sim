@@ -6,6 +6,7 @@
 import { isUnitKind, KIND_LOOK } from '../kinds';
 import { overlap } from '../obb';
 import type { SimWorld } from '../world';
+import { standsLong } from './merge';
 import type { Vehicles } from './vehicles';
 
 /** Bodies keep this far apart (m). */
@@ -14,11 +15,11 @@ const CLEAR_M = 0.3;
 let list = new Int32Array(64);
 let n = 0;
 
-/** Collects the units of this tick (before placing). */
+/** Collects the units of this tick, and what stands held: crashed, checked by the police, unloading (before placing). */
 export function gatherUnits(V: Vehicles): void {
   n = 0;
   for (let i = 0; i < V.n; i++) {
-    if (!V.alive[i] || !isUnitKind(V.kind[i]!)) continue;
+    if (!V.alive[i] || !(isUnitKind(V.kind[i]!) || standsLong(V, i))) continue;
     if (n === list.length) {
       const more = new Int32Array(2 * n);
       more.set(list);

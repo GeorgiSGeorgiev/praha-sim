@@ -150,6 +150,6 @@ export class Accidents {
     );
     this.crashes++;
     if (V.rule[p.b]! & RULE_SPEEDER) this.speeding++;
-    scenes.open(w, V, win, SCENE_CRASH, [first, second], t);
+    scenes.crash(w, V, win, [first, second], t);
   }
 }

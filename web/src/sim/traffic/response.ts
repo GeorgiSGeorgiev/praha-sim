@@ -12,6 +12,7 @@ import type { Links } from './links';
 import { Router } from './routes';
 import { AMBULANCES, FIRE_ENGINES, LADDERS, SERVICE, VOLUNTEER_ENGINES } from '../emergency/dispatch';
 import { Scenes } from './scenes';
+import { PoliceStops } from './police-stops';
 import { answerCalls } from './call-scenes';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -21,6 +22,7 @@ export class Response {
   readonly scenes: Scenes;
   readonly accidents = new Accidents();
   readonly enforcement: Enforcement;
+  readonly stops: PoliceStops;
   readonly utility: Utility;
   readonly violations: Violations;
 
@@ -28,10 +30,12 @@ export class Response {
     private readonly net: NetworkData,
     private readonly L: Links,
     capacity: number,
+    inside: (l: number) => boolean = () => false,
   ) {
     this.router = new Router(net, L);
     this.scenes = new Scenes(net, L, this.router, capacity);
     this.enforcement = new Enforcement(net);
+    this.stops = new PoliceStops(this.scenes, inside);
     this.utility = new Utility(capacity);
     this.violations = new Violations(net, L);
   }
@@ -56,7 +60,8 @@ export class Response {
 
   tick(w: SimWorld, V: Vehicles, win: TrafficWindow, owner: number, t: number, dt: number): void {
     this.accidents.tick(w, V, this.L, win, this.scenes, t, dt);
-    this.enforcement.tick(w, V, win, this.scenes, t);
+    this.enforcement.tick(w, V, win, this.stops, owner, t);
+    this.stops.tick(w, V, win, owner, t);
     this.violations.tick(w, V, dt);
     this.utility.tick(w, V, this.L, t);
     w.calls.now = t;
@@ -82,6 +87,9 @@ export class Response {
       unitsArrived: S.unitsArrived,
       lastResponseS: Number.isNaN(S.lastResponse) ? -1 : Math.round(S.lastResponse),
       ...this.enforcement.stats(),
+      policeStops: this.stops.made,
+      policeLate: this.stops.late + this.stops.noPatrol,
+      policeNoPlace: this.stops.noPlace,
       binStops: this.utility.binStops,
       ...this.violations.stats(),
     };

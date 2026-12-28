@@ -7,6 +7,7 @@ import type { NetworkData } from '../data/network';
 import type { SimWorld } from '../world';
 import { LANE_W, linkPoint, type Links } from './links';
 import type { Parking } from './parking';
+import { STOP_LEADS } from './police-stops';
 import { SCENE_CALL, SCENE_CRASH, SCENE_STOP, type Scene } from './scene-types';
 import type { Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
@@ -33,6 +34,8 @@ export type VehicleDoing =
   | 'toCrash'
   | 'atCrash'
   | 'toCheck'
+  | 'leads'
+  | 'led'
   | 'atCheck'
   | 'returns'
   | 'towed';
@@ -140,12 +143,14 @@ function doingOf(c: ProfileCtx, w: SimWorld, i: number, slot: number, kind: numb
       if (u.vi !== i || u.slot !== slot || u.gone) continue;
       const there = u.arrived > 0;
       if (sc.type === SCENE_CALL) return there ? 'atCall' : 'toCall';
-      if (sc.type === SCENE_STOP) return there ? 'atCheck' : 'toCheck';
+      if (sc.type === SCENE_STOP) return there ? 'atCheck' : sc.stage === STOP_LEADS ? 'leads' : 'toCheck';
       return there ? 'atCrash' : 'toCrash';
     }
     if (sc.slots.includes(slot)) {
       if (sc.type === SCENE_CRASH) return 'crashed';
-      if (sc.type === SCENE_STOP) return 'checked';
+      // (nothing of it as long as the police are only on their way)
+      if (sc.type === SCENE_STOP && sc.stage === STOP_LEADS) return 'led';
+      if (sc.type === SCENE_STOP && sc.secured) return 'checked';
     }
   }
   if (kind === KIND.washer) return w.flood.muddy(V.link[i]! >> 1, w.time) ? 'washes' : 'drives';

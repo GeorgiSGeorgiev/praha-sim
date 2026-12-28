@@ -28,7 +28,7 @@ export function unitRows(list: readonly Scene[], V: Vehicles): (number | null)[]
   return out;
 }
 
-/** Rows for tools: [id, type, x, z, t0, secured, police arrived, tow arrived]. */
+/** Rows for tools: [id, type, x, z, t0, secured, police arrived, tow arrived, stage of a police stop]. */
 export function sceneRows(list: readonly Scene[]): number[][] {
   return list.map((s) => [
     s.id,
@@ -39,5 +39,6 @@ export function sceneRows(list: readonly Scene[]): number[][] {
     s.secured ? 1 : 0,
     s.units[0]?.arrived ?? NaN,
     s.units[1]?.arrived ?? NaN,
+    s.stage ?? -1,
   ]);
 }

@@ -73,6 +73,8 @@ export interface Scene extends Site {
   vis: number[];
   units: Unit[];
   secured: boolean;
+  /** A stop by the police: how far it has come (police-stops.ts STOP_*). */
+  stage?: number;
   done: number;
   /** A call scene: agent time it was over and its raised ladders started coming down (NaN before). */
   lowerAt?: number;

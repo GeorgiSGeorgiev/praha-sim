@@ -5,6 +5,7 @@
 // lane, left turns from the innermost car lane; lanes used to be kept from the link's entry whatever the
 // turn, and a left turner from the kerb lane cut across a right turner beside it.
 import type { NetworkData } from '../data/network';
+import { isUnitKind, KIND } from '../kinds';
 import { type Junctions, TURN_BACK, TURN_LEFT, TURN_RIGHT, TURN_STRAIGHT } from './junctions';
 import type { Links } from './links';
 import type { Vehicles } from './vehicles';
@@ -78,6 +79,28 @@ export function mainRoad(L: Links, l: number, n: number): boolean {
   return true;
 }
 
+/** Vehicle j stands and will for long, no queue: a unit, a crashed car, one the police check, a bin lorry at its bins. */
+export function standsLong(V: Vehicles, j: number): boolean {
+  if (V.hold[j] === Infinity || V.v[j]! > 0.3) return false;
+  const kind = V.kind[j]!;
+  return kind === KIND.garbage || V.crash[j]! > 0 || !Number.isNaN(V.standLat[j]!) || isUnitKind(kind);
+}
+
+/** Somebody held (a check by the police, a crash, bins being emptied) this far ahead in a lane keeps others out of it (m). */
+const HELD_AHEAD_M = 70;
+
+/** A held vehicle stands in `lane` of link l ahead of s: nobody changes into that lane behind it. */
+export function heldInLane(L: Links, V: Vehicles, l: number, lane: number, s: number): boolean {
+  const key = L.laneBase[l]! + lane;
+  for (let r = V.laneStart[key]!; r < V.laneEnd[key]!; r++) {
+    const j = V.order[r]!;
+    if (!V.alive[j] || V.link[j] !== l || !standsLong(V, j)) continue;
+    const d = V.s[j]! - s;
+    if (d > 0 && d < HELD_AHEAD_M) return true;
+  }
+  return false;
+}
+
 /** A leader slower than this share of the vehicle's own desired speed, this close (m), is passed. */
 const PASS_SLOW = 0.75;
 const PASS_GAP_M = 30;
@@ -112,7 +135,8 @@ export function freeLane(
     win.roomAt(V, l, lane - 1, s, len, len + 8)
   )
     return lane - 1;
-  if (lane < hi && win.roomAt(V, l, lane + 1, s, len, KEEP_RIGHT_M)) return lane + 1;
+  if (lane < hi && win.roomAt(V, l, lane + 1, s, len, KEEP_RIGHT_M) && !heldInLane(L, V, l, lane + 1, s))
+    return lane + 1;
   return lane;
 }
 

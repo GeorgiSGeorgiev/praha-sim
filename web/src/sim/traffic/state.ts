@@ -84,7 +84,7 @@ export abstract class TrafficState {
   /** Accidents, lorry stops and the units sent to them (made with the first tick on a network). */
   response: Response | null = null;
   protected makeResponse(w: SimWorld): Response {
-    const r = new Response(this.net!, this.links!, w.agents.capacity);
+    const r = new Response(this.net!, this.links!, w.agents.capacity, (l) => this.junctions!.internal(l));
     r.setData(this.logistics);
     r.scenes.makeRoom = this.evictHidden;
     r.scenes.drop = this.removeFn;

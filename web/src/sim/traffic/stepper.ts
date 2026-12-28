@@ -13,7 +13,7 @@ import { IDM, idmAccel, integrateInto } from './idm';
 import type { Jams } from './jams';
 import type { Junctions } from './junctions';
 import type { Links } from './links';
-import { freeLane } from './merge';
+import { freeLane, heldInLane } from './merge';
 import { NEXT_BACK_M, type ClosedLinks } from './closed';
 import type { Movements } from './movements';
 import { overallTurn } from './entry';
@@ -62,7 +62,7 @@ const LANE_CHANGE_MIN_V = 1.5;
 /** A vehicle standing this long (s) behind a held one steps round it. */
 const SIDESTEP_WAIT_S = 3;
 /** Held vehicles this far ahead in the lane (m) are stepped round. */
-const SIDESTEP_LOOK_M = 60;
+const SIDESTEP_LOOK_M = 80;
 
 /** A held vehicle (V.hold) stands within SIDESTEP_LOOK_M ahead of rank r in its lane. */
 function heldAhead(V: Vehicles, o: Int32Array, r: number, laneEnd: number, l: number): boolean {
@@ -85,7 +85,7 @@ function sidestep(c: StepCtx, i: number, l: number): void {
   for (let d = -1; d <= 1; d += 2) {
     const to = lane + d;
     if (to < lo || to >= c.L.lanes[l]!) continue;
-    if (!c.win.roomAt(V, l, to, V.s[i]!, len, len + 4)) continue;
+    if (!c.win.roomAt(V, l, to, V.s[i]!, len, len + 4) || heldInLane(c.L, V, l, to, V.s[i]!)) continue;
     V.lane[i] = to;
     V.sidestep[i] = 1;
     return;
@@ -173,7 +173,10 @@ export class Stepper {
         V.park[i]! < 0 &&
         v > LANE_CHANGE_MIN_V
       ) {
-        if (V.next[i]! >= 0) {
+        // somebody stands in this lane for long: into the next one while it still rolls (they drove up to it, stood
+        // there, and changed only then, one after the other; user 2026-12-28)
+        if (L.lanes[l]! > 1 && ((i + w.tick) & 3) === 0 && heldAhead(V, o, r, laneEnd, l)) sidestep(c, i, l);
+        else if (V.next[i]! >= 0) {
           if (c.L.lanes[l]! > 1) toTurnLane(c, i, l, V.next[i]!, overallTurn(c.entry, w, i, l));
         } else if (((i + w.tick) & 7) === 0 && !isSlowKind(V.kind[i]!) && L.round[l]! < 0)
           V.lane[i] = freeLane(c.net, L, V, c.win, i, l, r + 1 < laneEnd ? o[r + 1]! : -1);

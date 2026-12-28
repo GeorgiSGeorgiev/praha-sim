@@ -127,6 +127,11 @@ export class Ways {
     V.latNext[i] = NaN;
   }
 
+  /** How far vehicle i is from the middle of its lane (m). */
+  off(V: Vehicles, i: number): number {
+    return V.lat[i]! - this.L.offset0[V.link[i]!]! - V.lane[i]! * LANE_W;
+  }
+
   /** One tick of unit i: its sideways offset from its lane (V.shift), and what is ahead of it (V.obs). */
   tick(w: SimWorld, V: Vehicles, i: number): void {
     const L = this.L;
@@ -364,7 +369,9 @@ export class Ways {
     const P = w.agents.pos;
     this.met = -1;
     this.beyond = false;
-    for (let d = STEP_M; d <= range; d += STEP_M) {
+    // (a car that squeezes past something close, in finer steps: it clipped a corner between two of them)
+    const step = V.esc[i] ? STEP_M / 4 : STEP_M;
+    for (let d = step; d <= range; d += d < 4 * STEP_M ? step : STEP_M) {
       const s = mid + d;
       const dl = c - cur;
       const lat = cur + Math.max(-swing * d, Math.min(swing * d, dl));
@@ -400,29 +407,35 @@ export class Ways {
         const t = k ? this.touch1 : this.touch0;
         if (t < 0 || !O.touches(t, x, z, h, hl, hw + TIGHT_M)) continue;
         const o = slot * 4;
+        // (clear of it now: then clear of it all the way, also when it swings back in past it)
+        if (!O.touches(t, P[o]!, P[o + 2]!, P[o + 3]!, hl, hw + TIGHT_M)) {
+          j = t;
+          break;
+        }
         const was = Math.hypot(P[t * 4]! - P[o]!, P[t * 4 + 2]! - P[o + 2]!);
         if (Math.hypot(P[t * 4]! - x, P[t * 4 + 2]! - z) < was) j = t;
       }
       if (j >= 0) {
         this.met = j;
         this.beyond = s + hl > end;
-        return d - STEP_M;
+        return Math.max(0, d - STEP_M);
       }
       if (this.look && this.people === Infinity && d < LOOK_M + 2.5 * V.v[i]!) {
         const f = O.hits(x, z, h, hl, hw + PEOPLE_M, 4, slot, -1, -1, lvl);
         if (f >= 0) {
           this.person = f;
-          this.people = d - STEP_M;
+          this.people = Math.max(0, d - STEP_M);
         }
       }
       if (on !== l || s > end || this.tight[i]! > V.s[i]!) continue;
-      if (parkedAt(this.L, this.parking, l, s, lat, hl, hw)) return d - STEP_M;
+      if (parkedAt(this.L, this.parking, l, s, lat, hl, hw)) return Math.max(0, d - STEP_M);
       if (lat + hw > this.hi + 0.1 || lat - hw < this.lo - 0.1) {
         // on the walkway: nobody there, no house, not at a junction's corner
         const deep = lat + hw > this.hi + OVER_KERB_M || lat - hw < this.lo - OVER_KERB_M;
-        if (deep && Math.abs(c - cur) > 0.3 && (s < KERB_ENDS_M || s > end - KERB_ENDS_M)) return d - STEP_M;
-        if (deep && O.hits(x, z, h, hl, hw + 0.5, 4, slot, -1, -1, lvl) >= 0) return d - STEP_M;
-        if (houseAt(w, x, z, h, hl, hw)) return d - STEP_M;
+        if (deep && Math.abs(c - cur) > 0.3 && (s < KERB_ENDS_M || s > end - KERB_ENDS_M))
+          return Math.max(0, d - STEP_M);
+        if (deep && O.hits(x, z, h, hl, hw + 0.5, 4, slot, -1, -1, lvl) >= 0) return Math.max(0, d - STEP_M);
+        if (houseAt(w, x, z, h, hl, hw)) return Math.max(0, d - STEP_M);
       }
     }
     return range;

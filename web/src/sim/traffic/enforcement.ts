@@ -1,15 +1,16 @@
 // Enforcement (M5): a lorry without a permit on a link of a zone barred to it now (freight.ts) is
 // a violation. The police learn of it after a delay (patrols and reports; DETECT_MIN_S plus up to
-// DETECT_SPAN_S, an estimate: no free source gives detection times) and stop it wherever it is then:
-// it pulls over (a stop scene, scenes.ts) and a police car is sent; after the check it drives on and
-// a fine is logged. Until then the window keeps the lorry even outside the buffer (Vehicles.keep), so
-// a violation is never lost to the camera moving. The time from violation to standing is the measure
-// the M5 test holds to STOP_LIMIT_S.
+// DETECT_SPAN_S, an estimate: no free source gives detection times), and a police car goes after it
+// (police-stops.ts); after the check it drives on and a fine is logged. Until then the window keeps the
+// lorry even outside the buffer (Vehicles.keep), so a violation is never lost to the camera moving. Where
+// no police car gets to it in GIVE_UP_S, nobody stops it: the fine comes by post. The time from violation
+// to standing is the measure the M5 test holds to STOP_LIMIT_S.
 import { hashString, Rng } from '../../core/rng';
 import type { SimWorld } from '../world';
 import { BAN, type Freight } from './freight';
 import type { NetworkData } from '../data/network';
-import { SCENE_STOP, type Scene, type Scenes } from './scenes';
+import type { PoliceStops } from './police-stops';
+import type { Scene } from './scene-types';
 import { RULE_DRUNK, type Vehicles } from './vehicles';
 import type { TrafficWindow } from './window';
 
@@ -18,6 +19,9 @@ const DETECT_MIN_S = 60;
 const DETECT_SPAN_S = 240;
 /** The M5 promise: a violation is stopped within this many agent seconds. */
 export const STOP_LIMIT_S = 8 * 60;
+/** With no police car near it is looked for again after this long, and in all for so long (s). */
+const AGAIN_S = 2;
+const GIVE_UP_S = 150;
 /** Violations are looked for every this many ticks. */
 const SCAN_TICKS = 5;
 
@@ -27,6 +31,8 @@ interface Pending {
   vi: number;
   t0: number;
   at: number;
+  /** When the police began to look for a car to send (NaN: not yet). */
+  since: number;
   scene: Scene | null;
 }
 
@@ -38,6 +44,8 @@ export class Enforcement {
   stopped = 0;
   drunkStopped = 0;
   fines = 0;
+  /** Cases closed without a stop: no police car got there in time. */
+  byPost = 0;
   /** Violation to standing (s), the last few. */
   readonly delays: number[] = [];
   private readonly pending: Pending[] = [];
@@ -51,7 +59,7 @@ export class Enforcement {
     return false;
   }
 
-  tick(w: SimWorld, V: Vehicles, win: TrafficWindow, scenes: Scenes, t: number): void {
+  tick(w: SimWorld, V: Vehicles, win: TrafficWindow, stops: PoliceStops, owner: number, t: number): void {
     const F = win.freight;
     const acc = this.net.access;
     if (w.tick % SCAN_TICKS === 0) {
@@ -63,25 +71,18 @@ export class Enforcement {
       const i = p.vi;
       const alive = V.alive[i] && V.slot[i] === p.slot && w.agents.id[p.slot] === p.id;
       if (p.scene) {
-        // pulled over: the stop counts once it stands; the scene ends after the check
-        if (alive && V.v[i]! < 0.3 && p.at >= 0) {
+        // stopped once it stands with the police behind it
+        if (alive && p.scene.secured && p.at >= 0) {
           if (V.rule[i]! & RULE_DRUNK) this.drunkStopped++;
           else this.stopped++;
           this.delays.push(t - p.t0);
           if (this.delays.length > 20) this.delays.shift();
           p.at = -1;
         }
-        if (!scenes.list.includes(p.scene)) {
+        if (!Number.isNaN(p.scene.done)) {
           if (p.at < 0) this.fines++;
-          if (alive) {
-            V.keep[i] = 0;
-            if (V.rule[i]! & RULE_DRUNK) {
-              // the driver goes with the police; somebody sober takes the car on (simplified)
-              V.rule[i] = V.rule[i]! & ~RULE_DRUNK;
-              V.v0f[i] = 1;
-            }
-          }
-          this.pending.splice(k, 1);
+          else this.byPost++;
+          this.close(V, F, k, !!alive, p.at < 0);
         }
         continue;
       }
@@ -91,11 +92,38 @@ export class Enforcement {
         continue;
       }
       if (t < p.at) continue;
-      // pull over: stop where it comfortably can
-      const v = V.v[i]!;
-      p.scene = scenes.open(w, V, win, SCENE_STOP, [i], t);
-      V.hold[i] = Math.min(V.s[i]! + (v * v) / 4 + 2, win.linkLength(V.link[i]!) - 2);
+      // (one that parks, stands at an accident or drives out of a jam is left alone meanwhile)
+      if (V.hold[i] !== Infinity || V.park[i]! >= 0 || V.crash[i] || V.man[i]) continue;
+      if (Number.isNaN(p.since)) p.since = t;
+      p.scene = stops.start(w, V, win, owner, i, t);
+      if (p.scene) continue;
+      p.at = t + AGAIN_S;
+      if (t > p.since + GIVE_UP_S) {
+        this.byPost++;
+        this.close(V, F, k, true, false);
+      }
     }
+  }
+
+  /** Case k is over: its vehicle is an ordinary one again. */
+  private close(V: Vehicles, F: Freight | null, k: number, alive: boolean, checked: boolean): void {
+    const i = this.pending[k]!.vi;
+    this.pending.splice(k, 1);
+    if (!alive) return;
+    V.keep[i] = 0;
+    if (V.rule[i]! & RULE_DRUNK) {
+      // the driver goes with the police; somebody sober takes the car on (simplified). (Not found: they sober up,
+      // or the police would look for them again at once.)
+      V.rule[i] = V.rule[i]! & ~RULE_DRUNK;
+      if (checked) V.v0f[i] = 1;
+    } else if (F) F.permit[V.slot[i]!] = 1; // (not stopped twice for the same drive)
+  }
+
+  /** Vehicle i is wanted by the police from now on (tools and tests). */
+  order(w: SimWorld, V: Vehicles, i: number, t: number): void {
+    const slot = V.slot[i]!;
+    V.keep[i] = 1;
+    this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at: t, since: NaN, scene: null });
   }
 
   /** Drivers who have been drinking are noticed by their weaving, after the same delay as the lorries. */
@@ -105,7 +133,7 @@ export class Enforcement {
       const slot = V.slot[i]!;
       V.keep[i] = 1;
       const at = t + DETECT_MIN_S + this.rng.next() * DETECT_SPAN_S;
-      this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at, scene: null });
+      this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at, since: NaN, scene: null });
     }
   }
 
@@ -120,7 +148,7 @@ export class Enforcement {
       this.violations++;
       V.keep[i] = 1;
       const at = t + DETECT_MIN_S + this.rng.next() * DETECT_SPAN_S;
-      this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at, scene: null });
+      this.pending.push({ slot, id: w.agents.id[slot]!, vi: i, t0: t, at, since: NaN, scene: null });
     }
   }
 
@@ -134,6 +162,7 @@ export class Enforcement {
       lorriesStopped: this.stopped,
       fines: this.fines,
       drunkStopped: this.drunkStopped,
+      finesByPost: this.byPost,
       lastStopDelayS: d.length ? Math.round(d[d.length - 1]!) : -1,
       maxStopDelayS: d.length ? Math.round(Math.max(...d)) : -1,
     };

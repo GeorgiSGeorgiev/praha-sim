@@ -18,6 +18,7 @@ import { buildLinks } from '../../../src/sim/traffic/links';
 import { TOP_SPEED, TwoWheel, TwoWheelMix } from '../../../src/sim/traffic/two-wheel';
 import { createWorld } from '../../../src/sim/world';
 import { grid } from './grid';
+import { overlapObb } from './helpers-obb';
 
 /** Many more of them than in Prague, so a short run meets every case. */
 const busy = { ...DEFAULT_SHARES, motorcycle: 0.1, bicycle: 0.25, escooter: 0.2, pathPerM: 0.02 };
@@ -75,9 +76,15 @@ describe('two-wheelers in the traffic', () => {
     let inView = 0;
     let beside = 0;
     let worst = Infinity;
+    let [passed, clash] = [0, 0];
+    const body = (i: number): { x: number; z: number; h: number } => {
+      const [o, P] = [sys.veh!.slot[i]! * 4, w.agents.pos];
+      return { x: P[o]!, z: P[o + 2]!, h: P[o + 3]! };
+    };
     for (let t = 0; t < ticks; t++) {
       w.tick++;
       w.dt = 0.1;
+      w.obstacles.rebuild(); // (as core.ts does: cars go round what stands by it)
       sys.tick(w, 0.1);
       const A = w.agents;
       for (let s = 0; s < A.count; s++) {
@@ -104,12 +111,18 @@ describe('two-wheelers in the traffic', () => {
           const gap = V.s[j]! - V.len[j]! - V.s[i]!;
           if (gap > -0.5) continue;
           beside++;
+          // (one on its way round something that stands moves across and turned: its drawn body counts)
+          if (V.over[i] || V.over[j]) {
+            passed++;
+            if (overlapObb(body(i), kindLook(V.kind[i]!), body(j), kindLook(V.kind[j]!))) clash++;
+            continue;
+          }
           const half = (kindLook(V.kind[i]!).width + kindLook(V.kind[j]!).width) / 2;
           worst = Math.min(worst, Math.abs(V.lat[i]! - V.lat[j]!) - half);
         }
     }
     const pos = Array.from(w.agents.pos.subarray(0, 400));
-    return { sys, kinds: [...seen.values()], inView, beside, worst, pos };
+    return { sys, kinds: [...seen.values()], inView, beside, worst, passed, clash, pos };
   }
 
   it('ride within their own speed and streets, and cars pass only beside a cycle lane', () => {
@@ -119,6 +132,7 @@ describe('two-wheelers in the traffic', () => {
     expect(r.inView).toBe(0);
     expect(r.beside).toBeGreaterThan(0);
     expect(r.worst).toBeGreaterThan(0.2);
+    expect(r.clash).toBe(0);
   });
 
   it('is deterministic', () => {

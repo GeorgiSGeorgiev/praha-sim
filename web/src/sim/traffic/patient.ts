@@ -7,6 +7,7 @@
 // - only one nobody sees is taken away.
 import { isUnitKind } from '../kinds';
 import type { SimWorld } from '../world';
+import { standsLong } from './merge';
 import type { Vehicles } from './vehicles';
 import { WHY_CLOSED } from './vehicles';
 
@@ -15,7 +16,10 @@ const EVERY = 5;
 const UNSEEN_LEAVE_S = 45;
 
 export class Patient {
-  /** Per vehicle: it waits for a closure or a standing unit, itself or behind others that do. */
+  /**
+   * Per vehicle: it waits for a closure or a standing unit, itself or behind others that do; 2: right behind one that
+   * stands held (a crashed car, a unit, one the police check, a bin lorry), so it may look for a way past (escape.ts).
+   */
   readonly on: Uint8Array;
   /** Per vehicle: the police wave it through the closed stretch of this link (-1: none). */
   readonly thru: Int32Array;
@@ -30,11 +34,10 @@ export class Patient {
     this.thru = new Int32Array(capacity).fill(-1);
   }
 
-  /** Whether agent slot s is a unit that stands at a scene, or a crashed car. */
-  private unitStands(w: SimWorld, V: Vehicles, s: number): boolean {
+  /** Whether agent slot s is a vehicle held where it stands: a unit at a scene, a crashed car, one the police check, bins. */
+  private unitStands(V: Vehicles, s: number): boolean {
     const j = this.bySlot[s]!;
-    if (j < 0 || (!isUnitKind(w.agents.kind[s]!) && !V.crash[j])) return false;
-    return V.hold[j] !== Infinity;
+    return j >= 0 && standsLong(V, j);
   }
 
   /** Marks the waiting cars; their fail-safe timers rest, and unseen ones go. */
@@ -52,9 +55,9 @@ export class Patient {
       const s = V.whySlot[i]!;
       // (behind another waiting car: known from this pass or the last one)
       const j = s >= 0 ? by[s]! : -1;
-      if (!(V.why[i] === WHY_CLOSED || (s >= 0 && (this.unitStands(w, V, s) || (j >= 0 && this.on[j])))))
+      if (!(V.why[i] === WHY_CLOSED || (s >= 0 && (this.unitStands(V, s) || (j >= 0 && this.on[j])))))
         continue;
-      this.on[i] = 1;
+      this.on[i] = s >= 0 && this.unitStands(V, s) ? 2 : 1;
       this.waiting++;
       V.wait[i] = 0;
       if (!was || V.stopT[i]! < UNSEEN_LEAVE_S || V.keep[i]) continue;

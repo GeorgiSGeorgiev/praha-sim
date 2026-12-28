@@ -134,6 +134,12 @@ export class ExitRoom {
     }
   }
 
+  /** A zebra lies on link l between s0 and s1 (m along it). */
+  zebraIn(l: number, s0: number, s1: number): boolean {
+    if (this.has[l]) for (const [from, to] of this.zebras.get(l)!) if (from < s1 && to > s0) return true;
+    return false;
+  }
+
   private add(l: number, from: number, to: number): void {
     const z = this.zebras.get(l) ?? this.zebras.set(l, []).get(l)!;
     z.push([from, to]);

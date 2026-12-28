@@ -147,6 +147,28 @@ def cut_peds(net: Net, e, n, vs, take) -> bytes:
     return encode_container(out, KIND_PEDS)
 
 
+CROSSING = 7
+"""Class of a zebra crossing in peds.bin."""
+STUB_CM = 250
+"""A dead end this short at a crossing is still on the carriageway (web zebra-lines.ts STUB_M)."""
+
+
+def crossings(peds: bytes) -> bytes:
+    """The zebra crossings alone (and the stubs that lengthen them), in the format of peds.bin."""
+    net = Net(decode_container(peds)[1], 7)
+    zebra = net.s[2][2] == CROSSING
+    at = np.zeros(len(net.node), bool)
+    at[net.a[zebra]] = at[net.b[zebra]] = True
+    step = np.hypot(*np.diff(net.xz.astype(float), axis=0).T, dtype=float) if len(net.xz) > 1 else np.empty(0)
+    run = np.concatenate([[0.0], np.cumsum(step)])
+    short = run[net.vs[1:] - 1] - run[net.vs[:-1]] <= STUB_CM
+    dead = net.degree == 1
+    stub = ~zebra & short & ((dead[net.a] & at[net.b]) | (dead[net.b] & at[net.a]))
+    e = np.flatnonzero(zebra | stub)
+    n = np.unique(np.concatenate([net.a[e], net.b[e]]))
+    return gzip_bytes(cut_peds(net, e, n, *take_rows(net.vs, e)))
+
+
 def _bag(rows: list[list[int]]) -> list:
     """Rows of whole numbers of different length."""
     n = [len(r) for r in rows]
@@ -162,11 +184,14 @@ def _squares_of_rows(rows: list[list[int]], x: int, per_m: int) -> np.ndarray:
     return square_of(first[:, 0], first[:, 1])
 
 
-def build(network: bytes, macro: bytes, peds: bytes, solids: bytes, kerbs: bytes) -> dict[int, bytes]:
+def build(
+    network: bytes, macro: bytes, peds: bytes, solids: bytes, kerbs: bytes, flood: bytes | None = None
+) -> dict[int, bytes]:
     """The gzipped file of each square that holds anything, by its number."""
     streets = Net(decode_container(network)[1], 9)
     flows = decode_container(macro)[1]
     walks = Net(decode_container(peds)[1], 7)
+    water = decode_container(flood)[1] if flood else None
     lines = json.loads(solids)["lines"]
     kerb = json.loads(kerbs)
     trees = np.array(kerb["trees"], np.int32).reshape(-1, 2)
@@ -195,6 +220,8 @@ def build(network: bytes, macro: bytes, peds: bytes, solids: bytes, kerbs: bytes
             6: _bag([lines[i] for i in np.flatnonzero(line_q == q)]),
             7: [*beside, Arr(trees[tree_q == q].reshape(-1), delta=2)],
         }  # fmt: skip
+        if water is not None:  # the discharges that close the streets and footways
+            sections[8] = [*(a[r[0]] for a in water[3]), *(a[w[0]] for a in water[4])]
         out[q] = gzip_bytes(encode_container(sections, KIND_SQUARE))
     return out
 
@@ -204,7 +231,9 @@ def publish(web) -> dict:
     files = [
         web / f for f in ("network.bin.gz", "macro_flows.bin.gz", "peds.bin.gz", "solids.json", "kerbs.json")
     ]
-    made = build(*(f.read_bytes() for f in files))
+    flood = web / "flood.bin.gz"
+    made = build(*(f.read_bytes() for f in files), flood.read_bytes() if flood.exists() else None)
+    (web / "crossings.bin.gz").write_bytes(crossings(files[2].read_bytes()))
     (web / "squares").mkdir(exist_ok=True)
     for q, data in made.items():
         (web / "squares" / f"{q}.bin.gz").write_bytes(data)

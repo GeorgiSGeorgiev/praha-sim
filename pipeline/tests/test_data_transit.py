@@ -15,6 +15,7 @@ from prague_pipeline.areas import DATA_BUILD, DATA_RAW
 from prague_pipeline.boundaries import area_polygon
 from prague_pipeline.context import Context
 from prague_pipeline.io import read_layer, write_csv
+from prague_pipeline.pack import thin
 from prague_pipeline.pack import under as un
 from prague_pipeline.pack.binfmt import KIND_NETWORK, KIND_TRANSIT, decode_container
 from prague_pipeline.pack.frame import krovak_to_scene
@@ -346,3 +347,25 @@ def test_heights_are_plausible(area):
             bad.append((name, round(float(h[k]), 1), round(float(pos[k][0])), round(float(pos[k][1]))))
         bad.append((name, "count", int(((h < 120) | (h > 420)).sum())))
     assert all(b[1] != "count" or b[2] == 0 for b in bad), bad
+
+
+@pack_params
+def test_thinned_lines_are_the_same_lines(area):
+    """What is published (pack/thin.py) runs where the built lines run, to a few centimetres."""
+    out = _out(area)
+    blob = (out / "transit.bin.gz").read_bytes()
+    small = thin.thin(blob)
+    assert len(small) < 0.4 * len(blob) or area == "fixture"
+    _, a = decode_container(blob)
+    _, b = decode_container(small)
+    start, places, y, flags, fill, no = b[3]
+    assert (start == a[3][0]).all()
+    k = np.concatenate([[0], np.cumsum(fill[no].astype(np.int64) + 1)])
+    assert k[-1] == start[-1] == len(a[3][2])
+    i = np.arange(k[-1])
+    xz = a[3][1].reshape(-1, 2)
+    for axis in (0, 1):
+        assert np.abs(np.interp(i, k[:-1], places.reshape(-1, 2)[no, axis]) - xz[:, axis]).max() < 4
+    assert (np.repeat(flags[no], fill[no].astype(int) + 1) == a[3][3]).all()
+    solid = a[3][2] != 0xFFFF
+    assert np.abs(np.interp(i, k[:-1], y[no]) - a[3][2])[solid].max() < 4

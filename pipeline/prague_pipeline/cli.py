@@ -185,7 +185,7 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     import shutil
 
     from .areas import WEB_DATA
-    from .pack import squares
+    from .pack import squares, thin
 
     src = _ctx(args).paths.build("14_pack") / "out"
     if not (src / "index.json").exists():
@@ -209,6 +209,10 @@ def _cmd_publish(args: argparse.Namespace) -> int:
         print("[pp] 15_content is not built: the web runs without curated places")
     # what the simulation loads by district (pack/squares.py)
     idx["squares"] = squares.publish(WEB_DATA)
+    idx["globals"]["crossings"] = "crossings.bin.gz"
+    if "transit" in idx["globals"]:
+        was, now = thin.publish(WEB_DATA / idx["globals"]["transit"])
+        print(f"[pp] timetable: {was / 1e3:.0f} kB, its lines thinned: {now / 1e3:.0f} kB")
     text = json.dumps(idx, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
     idx_path.write_text(text, encoding="utf-8")
     size = sorted(idx["squares"]["bytes"].values())

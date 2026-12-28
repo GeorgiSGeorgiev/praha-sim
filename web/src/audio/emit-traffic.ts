@@ -4,7 +4,7 @@ import { isCarKind, isPedKind, KIND } from '../sim/kinds';
 import { FLAG_PARKED, FLAG_UNDERGROUND } from '../sim/protocol';
 import { HOURLY } from '../sim/traffic/demand';
 import { bedAt, doppler } from './mix';
-import { ramp, type Ear, type Found, type SoundWorld } from './scene';
+import { heightOf, ramp, type Ear, type Found, type SoundWorld } from './scene';
 import type { LoopName, OnceName } from './synth';
 import { WHINE_MS } from './vehicles-synth';
 
@@ -16,6 +16,9 @@ const CLOSE: Readonly<Record<number, OnceName>> = { [KIND.tramT3]: 'closet3', [K
 const CLOSE_S = 5.4;
 /** How clearly the motors of each type are heard: the 15T has no gears and hums softly (its recording shows no tone). */
 const MOTORS: Readonly<Record<number, number>> = { [KIND.tramHead]: 0.45, [KIND.tram52Head]: 0.7 };
+/** At a busy stop with ten trams one bell after another would be a fire alarm (s). */
+const BELL_REST_S = 20;
+const HISS_REST_S = 9;
 const REACH_M = 420;
 /** Vehicles this near make up the hum of the city (m); this many on the move are its full level. */
 const HUM_M = 900;
@@ -75,6 +78,10 @@ export class Traffic {
   private readonly rng = new Rng(4201);
   private t = 0;
   private hum = 0;
+  /** Before this second no other tram rings. */
+  private rung = 0;
+  /** … and no other air brake hisses. */
+  private hissed = 0;
 
   look(w: SoundWorld, ear: Ear, dt: number, out: Found): void {
     this.t += dt;
@@ -95,7 +102,7 @@ export class Traffic {
       const k = A.kind[s]!;
       if (!id || A.presence[s]! < 0.3 || A.flags[s]! & (FLAG_UNDERGROUND | FLAG_PARKED)) continue;
       if (isPedKind(k) || isSignal(k)) continue;
-      const [x, y, z, h] = [A.pos[4 * s]!, A.pos[4 * s + 1]!, A.pos[4 * s + 2]!, A.pos[4 * s + 3]!];
+      const [x, z, h] = [A.pos[4 * s]!, A.pos[4 * s + 2]!, A.pos[4 * s + 3]!];
       const d = Math.max(Math.abs(x - ear.x), Math.abs(z - ear.z));
       if (d > HUM_M) continue;
       const train = k === KIND.trainHead;
@@ -107,6 +114,7 @@ export class Traffic {
       const m = this.move(id, x, z, h, dt, w.rain);
       if (m.v > 1.5) moving++;
       if (d > REACH_M) continue;
+      const y = heightOf(w, s);
       const { v } = m;
       const go = Math.min(1, v / 9);
       const own = 0.94 + 0.12 * m.own;
@@ -115,7 +123,10 @@ export class Traffic {
           out.add(`v${id}`, train ? 'train' : 'tram', x, y + 1, z, (tram ? 0.03 + 0.4 * go : 0.05 + 0.65 * go ** 0.8) * (0.9 + 0.2 * m.own), 9, (0.8 + 0.35 * go) * own); // prettier-ignore
         if (tram) {
           // (someone walks before it now and then)
-          if (v > 2 && d < 160 && this.rng.next() < dt / 70) out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own); // prettier-ignore
+          if (v > 2 && d < 160 && this.t > this.rung && this.rng.next() < dt / 70) {
+            out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own);
+            this.rung = this.t + BELL_REST_S;
+          }
           if (v > 0.4) trams.push([Math.hypot(x - ear.x, z - ear.z), id, x, y, z, v, own * (0.985 + 0.03 * m.own), (MOTORS[k] ?? 1) * (0.4 + 0.6 * m.pull)]);
           // (each car body has a pitch of its own)
           if (m.q > 0.03) out.add(`q${id}`, 'squeal', x, y + 0.3, z, 0.24 * m.q, 9, 0.88 + 0.03 * (id % 9));
@@ -168,13 +179,20 @@ export class Traffic {
     if (m.stood > 0 && m.top > 4) {
       m.top = 0;
       m.fresh = true;
-      if (!isTram(k)) out.once('airbrake', x, y + 0.6, z, 0.2, 7, 0.92 + 0.16 * m.own);
+      // (in a queue they come to a stand again and again: not every one is to hiss)
+      if (!isTram(k) && this.t > this.hissed) {
+        out.once('airbrake', x, y + 0.6, z, 0.2, 7, 0.92 + 0.16 * m.own);
+        this.hissed = this.t + HISS_REST_S;
+      }
     }
     // (few trams have a wait in their timetable: most stand for a moment only)
     if (m.stood <= 0.25) {
       if (m.waits && m.v > 0.8) {
         m.waits = false;
-        if (isTram(k) && this.rng.next() < 0.4) out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own); // prettier-ignore
+        if (isTram(k) && this.t > this.rung && this.rng.next() < 0.4) {
+          out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own);
+          this.rung = this.t + BELL_REST_S;
+        }
       }
       return;
     }

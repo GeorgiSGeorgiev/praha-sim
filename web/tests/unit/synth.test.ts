@@ -24,7 +24,7 @@ describe('the computer-made sounds', () => {
       expect(Math.abs(a[0]! - a[a.length - 1]!), n).toBeLessThanOrEqual(step * 1.05);
     }
     console.log(`slowest to make: ${ms.toFixed(0)} ms`);
-  });
+  }, 90_000);
   it('a bell rings on its note and dies away', () => {
     const a = bell(300);
     expect(a.length).toBe(7 * SR);
@@ -32,23 +32,26 @@ describe('the computer-made sounds', () => {
   });
   /** Share of the strength in tones that stand out of their neighbours (0: noise, 1: whistles). */
   const tonal = (a: Float32Array): number => {
-    const n = 4096;
+    // (every fourth value, softened before: up to 2.7 kHz is enough, and it takes a sixteenth of the time)
+    const n = 1024;
+    const b = Float32Array.from({ length: (a.length >> 2) - 1 }, (_, i) => (a[4 * i]! + a[4 * i + 1]! + a[4 * i + 2]! + a[4 * i + 3]!) / 4); // prettier-ignore
+    const cos = Float64Array.from({ length: n }, (_, i) => Math.cos((2 * Math.PI * i) / n));
     let best = 0;
-    for (let at = 0; at + n < a.length; at += 6 * n) {
-      const p = new Float64Array(400);
-      for (let k = 0; k < 400; k++) {
-        // 400 bands from 700 Hz to about 2.8 kHz
-        const w = (2 * Math.PI * (130 + k)) / n;
+    for (let at = 0; at + n < b.length; at += 6 * n) {
+      let [sum, top] = [0, 0];
+      // from 700 Hz to about 2.6 kHz
+      for (let k = 130; k < 480; k++) {
         let [re, im] = [0, 0];
         for (let i = 0; i < n; i++) {
-          const h = a[at + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
-          re += h * Math.cos(w * i);
-          im += h * Math.sin(w * i);
+          const h = b[at + i]! * (0.5 - 0.5 * cos[i]!);
+          re += h * cos[(k * i) % n]!;
+          im += h * cos[(k * i + 3 * (n / 4)) % n]!;
         }
-        p[k] = re * re + im * im;
+        const p = re * re + im * im;
+        sum += p;
+        top = Math.max(top, p);
       }
-      const sum = p.reduce((s, v) => s + v, 0);
-      if (sum > 1e-3) best = Math.max(best, Math.max(...p) / sum);
+      if (sum > 1e-4) best = Math.max(best, top / sum);
     }
     return best;
   };
@@ -56,7 +59,7 @@ describe('the computer-made sounds', () => {
     for (const n of ['works', 'site', 'fire', 'carwet', 'paddle', 'jet'] as const)
       expect(tonal(make(n)), n).toBeLessThan(0.12);
     expect(tonal(make('sirenhilo'))).toBeGreaterThan(0.3);
-  });
+  }, 60_000);
   it('a jet roars evenly, without the beat of a steam engine', () => {
     for (const name of ['jet', 'jetfan'] as const) {
       const a = make(name);

@@ -6,7 +6,7 @@ import { POSE_MASK, POSE_SHIFT } from '../sim/protocol';
 import { Nature } from './emit-nature';
 import { Traffic } from './emit-traffic';
 import { doppler, lift } from './mix';
-import { Found, ramp, type Emitter, type Ear, type Shot, type SoundWorld } from './scene';
+import { Found, heightOf, ramp, type Emitter, type Ear, type Shot, type SoundWorld } from './scene';
 
 /** Most voices at once, and of each class (by the beginning of the name). */
 export const MAX_VOICES = 24;
@@ -95,7 +95,7 @@ export class Emitters {
       const k = A.kind[s]!;
       if (k !== KIND.ped + 12 || !A.id[s] || A.presence[s]! < 0.3) continue;
       if ((A.flags[s]! & POSE_MASK) >> POSE_SHIFT !== 1) continue;
-      const [x, y, z] = [A.pos[4 * s]!, A.pos[4 * s + 1]!, A.pos[4 * s + 2]!];
+      const [x, y, z] = [A.pos[4 * s]!, heightOf(w, s), A.pos[4 * s + 2]!];
       if (Math.abs(x - ear.x) < MUSIC_M && Math.abs(z - ear.z) < MUSIC_M)
         this.found.add(`busker-${A.id[s]!}`, 'guitar', x, y + 1, z, 0.36, 7);
     }

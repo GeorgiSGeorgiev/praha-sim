@@ -6,7 +6,7 @@ import { Rng } from '../core/rng';
 import { isPedKind } from '../sim/kinds';
 import { oneOf, type BirdName } from './bird-calls';
 import { snowOf } from './mix';
-import { ramp, type Ear, type Found, type SoundWorld } from './scene';
+import { heightOf, ramp, type Ear, type Found, type SoundWorld } from './scene';
 import type { RecordedName } from './recordings';
 
 const CALL: Partial<Record<Species, [BirdName, number, number]>> = {
@@ -51,9 +51,12 @@ export const SINGERS: readonly Singer[] = [
 const STEP_M = 0.72;
 const STEPS_M = 13;
 const WALKERS = 3;
-/** So many people close together murmur (within CROWD_M of the listener). */
-export const CROWD_N = 14;
+/** From so many people on they murmur (within CROWD_M of the listener). */
+export const CROWD_N = 8;
 const CROWD_M = 55;
+/** One hears those within this distance fully (m), and it is as loud as it gets with so many of them. */
+const TALK_M = 14;
+const CROWD_FULL = 38;
 const WALK_S = 5;
 
 /** What is sung or talked at a fair, by its kind. */
@@ -68,7 +71,7 @@ export class Nature {
   private readonly rng = new Rng(1911);
   private readonly walk = new Map<number, [x: number, z: number, gone: number, t: number]>();
   private readonly up = new Map<string, number>();
-  private readonly crowd = { x: NaN, z: 0, n: 0 };
+  private readonly crowd = { x: NaN, z: 0, n: 0, near: 0 };
   private t = 0;
 
   look(w: SoundWorld, ear: Ear, dt: number, out: Found): void {
@@ -160,7 +163,7 @@ export class Nature {
     const A = w.agents;
     const snowy = w.snow > 2;
     const steps: [d: number, slot: number][] = [];
-    let [n, sx, sz] = [0, 0, 0];
+    let [n, sx, sz, close] = [0, 0, 0, 0];
     if (ear.over < 90)
       for (let s = 0; s < A.n; s++) {
         if (!A.id[s] || !isPedKind(A.kind[s]!) || A.presence[s]! < 0.3) continue;
@@ -168,17 +171,27 @@ export class Nature {
         const d = Math.max(Math.abs(x - ear.x), Math.abs(z - ear.z));
         if (d > CROWD_M) continue;
         n++;
+        close += 1 / (1 + ((x - ear.x) ** 2 + (z - ear.z) ** 2 + ear.over ** 2) / TALK_M ** 2);
         sx += x;
         sz += z;
-        if (snowy && d < STEPS_M)
-          steps.push([Math.hypot(x - ear.x, A.pos[4 * s + 1]! - ear.y, z - ear.z), s]);
+        if (snowy && d < STEPS_M) steps.push([Math.hypot(x - ear.x, heightOf(w, s) - ear.y, z - ear.z), s]);
       }
     const C = this.crowd;
     const k = Math.min(1, dt / 2.5);
     if (n > 0) [C.x, C.z] = Number.isNaN(C.x) ? [sx / n, sz / n] : [C.x + (sx / n - C.x) * k, C.z + (sz / n - C.z) * k]; // prettier-ignore
     C.n += (n - C.n) * k;
-    if (w.murmur && C.n >= CROWD_N && fair > 60)
-      out.add('crowd', 'crowd', C.x, w.ground(C.x, C.z) + 1.7, C.z, 0.17 * ramp(C.n, CROWD_N - 5, 130), 14);
+    C.near += (close - C.near) * k;
+    if (w.murmur && C.n >= CROWD_N && fair > 60) {
+      // everyone adds to it by their own distance; it comes from the side where most of them are, but from all round
+      // when one stands among them
+      const g =
+        0.17 *
+        Math.sqrt(Math.min(1, C.near / CROWD_FULL)) *
+        ramp(C.n, CROWD_N - 2, 20) *
+        ramp(ear.over, 90, 45);
+      const pull = Math.min(1, 9 / Math.max(1, Math.hypot(C.x - ear.x, C.z - ear.z)));
+      out.add('crowd', 'crowd', ear.x + (C.x - ear.x) * pull, ear.y, ear.z + (C.z - ear.z) * pull, g, 14);
+    }
     if (steps.length) this.snow(w, steps, out);
     if (this.walk.size > 60)
       for (const [id, p] of this.walk) if (this.t - p[3] > WALK_S) this.walk.delete(id);
@@ -190,7 +203,7 @@ export class Nature {
     for (const [d, s] of steps.slice(0, WALKERS)) {
       if (d > STEPS_M) break;
       const id = A.id[s]!;
-      const [x, y, z] = [A.pos[4 * s]!, A.pos[4 * s + 1]!, A.pos[4 * s + 2]!];
+      const [x, y, z] = [A.pos[4 * s]!, heightOf(w, s), A.pos[4 * s + 2]!];
       const p = this.walk.get(id);
       if (!p || this.t - p[3] > 1) {
         this.walk.set(id, [x, z, this.rng.range(0, STEP_M), this.t]);

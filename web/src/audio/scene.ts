@@ -1,6 +1,7 @@
 // What the soundscape reads of the app, and the list a look writes into. Everything in scene metres. No Web Audio.
 import type { Boat } from '../core/boats';
 import type { Flock } from '../core/birds';
+import { FLAG_DRAPE } from '../sim/protocol';
 import type { RecordedName } from './recordings';
 import type { LoopName, SoundName } from './synth';
 
@@ -92,6 +93,17 @@ export interface Ear {
   z: number;
   /** Height of the ear over the ground (m). */
   over: number;
+}
+
+/**
+ * How high agent `s` stands. On a street the simulation gives the metres over it (FLAG_DRAPE), elsewhere the height
+ * itself. NaN while the ground there is not loaded: such a sound waits.
+ */
+export function heightOf(w: SoundWorld, s: number): number {
+  const A = w.agents;
+  const y = A.pos[4 * s + 1]!;
+  if (!(A.flags[s]! & FLAG_DRAPE)) return y;
+  return w.ground(A.pos[4 * s]!, A.pos[4 * s + 2]!) + (y < 10 ? y : 0);
 }
 
 /** Trees within this distance make the sound of a park (m). */

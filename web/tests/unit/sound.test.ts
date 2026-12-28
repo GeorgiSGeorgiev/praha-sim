@@ -7,7 +7,7 @@ import { make, SR } from '../../src/audio/synth';
 import { ringsBetween, RINGERS, type Ring } from '../../src/core/bells';
 import { announcement, human, phrases, spoken } from '../../src/ui/ride';
 import { KIND } from '../../src/sim/kinds';
-import { FLAG_PARKED, FLAG_UNDERGROUND } from '../../src/sim/protocol';
+import { FLAG_DRAPE, FLAG_PARKED, FLAG_UNDERGROUND } from '../../src/sim/protocol';
 
 type Agent = [kind: number, x: number, z: number, flags?: number];
 function world(list: Agent[]): SoundWorld {
@@ -53,6 +53,15 @@ describe('no sound without its source', () => {
     expect(hear(world([[KIND.tramHead, 20, 0, FLAG_UNDERGROUND]]))).toHaveLength(0);
     expect(hear(world([[KIND.car, 20, 0, FLAG_PARKED]]))).toHaveLength(0);
     expect(hear(world([[KIND.tramHead, 3000, 0]]))).toHaveLength(0);
+  });
+  it('what drives on a street 190 m above the sea is as loud as at sea level (its height is given over the street)', () => {
+    for (const kind of [KIND.tramT3, KIND.car, KIND.bus, KIND.police]) {
+      const low = hear(world([[kind, 20, 0]]));
+      const w = { ...world([[kind, 20, 0, FLAG_DRAPE]]), ground: () => 190 };
+      const high = hear(w, 8, { ...ear, y: 195 });
+      expect(high.map((e) => e.sound)).toEqual(low.map((e) => e.sound));
+      high.forEach((e, i) => expect(e.heard).toBeCloseTo(low[i]!.heard, 3));
+    }
   });
   it('traffic lights and dark heads make no sound', () => {
     expect(hear(world([[KIND.sigCarRed, 5, 0], [KIND.sigPedGreen, 5, 3], [KIND.sigLeftRed, 4, 0]]), 0)).toHaveLength(0); // prettier-ignore
@@ -120,6 +129,18 @@ describe('no sound without its source', () => {
     expect(at[30]!.rate).toBeGreaterThan(1.8 * at[8]!.rate);
     expect(at[70]!.gain).toBeGreaterThan(1.7 * at.at(-1)!.gain); // (then it rolls)
   });
+  it('ten trams at a busy stop do not ring one after another', () => {
+    const w = world(Array.from({ length: 10 }, (_, i): Agent => [KIND.tramT3, -100 + 20 * i, 6]));
+    const E = new Emitters();
+    let bells = 0;
+    for (let t = 0; t < 120; t += 0.1) {
+      for (let i = 0; i < 10; i++) w.agents.pos[4 * i]! += (t % 24 < 12 ? 6 : -6) * 0.1;
+      E.look(w, ear, 0.1);
+      bells += E.shots.filter((s) => s.sound.startsWith('trambell')).length;
+    }
+    expect(bells).toBeGreaterThan(1);
+    expect(bells).toBeLessThanOrEqual(6);
+  });
   it('from a bridge the river is a far rush, at the bank it gurgles', () => {
     const w = { ...world([]), river: new Float32Array([0, 0, 0]) };
     const names = (y: number) => hear(w, 0, { x: 5, y, z: 0, over: 1.7 }).map((e) => e.sound);
@@ -152,7 +173,7 @@ describe('no sound without its source', () => {
   });
   it('people murmur softly at a market and in a crowd, and not at all when it is turned off', () => {
     const crowd = world(Array.from({ length: 60 }, (_, i): Agent => [KIND.ped, i % 8, 3 + (i >> 3)]));
-    const few = world(Array.from({ length: 12 }, (_, i): Agent => [KIND.ped, 2 + i, 3]));
+    const few = world(Array.from({ length: 6 }, (_, i): Agent => [KIND.ped, 2 + i, 3]));
     const look = (w: SoundWorld) => {
       const E = new Emitters();
       for (let t = 0; t < 100; t++) E.look(w, ear, 0.1);
@@ -167,6 +188,17 @@ describe('no sound without its source', () => {
       expect(list[0]!.heard).toBeLessThanOrEqual(0.2);
       expect(look({ ...w, murmur: false })).toHaveLength(0);
     }
+  });
+  it('people spread over a whole square murmur too, more softly than close ones, and hardly from high above', () => {
+    const at = (gap: number, over = 1.7): number => {
+      const w = world(Array.from({ length: 80 }, (_, i): Agent => [KIND.ped, ((i % 9) - 4) * gap, ((i / 9) | 0) * gap - 4 * gap])); // prettier-ignore
+      const E = new Emitters();
+      for (let t = 0; t < 100; t++) E.look(w, { x: 0, y: over, z: 0, over }, 0.1);
+      return E.out.find((e) => e.sound === 'crowd')?.heard ?? 0;
+    };
+    expect(at(11)).toBeGreaterThan(0.07);
+    expect(at(11)).toBeLessThan(at(3));
+    expect(at(11, 80)).toBeLessThan(0.3 * at(11));
   });
   it('a sound over ground that is not loaded yet waits, and the others go on', () => {
     const w = {

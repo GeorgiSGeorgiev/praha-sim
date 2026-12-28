@@ -66,6 +66,8 @@ Coordinates are scene metres: x east, z south, origin at Old Town Square. A righ
 ## Sounds
 
 - **`sounds.mjs`** renders typical places (`soundsview/places.ts`: a square at noon, a main road, a rainy night, a flight …) through the real soundscape, offline and without the city's data, to WAV files; `--src` does the same with an older version. About a minute.
+- **`sounds-city.mjs`** stands at eye level in nine places of the real city and lists what is heard, how loud at the ear, and what a look costs. What the made-up places of `sounds.mjs` cannot show (heights, crowds, busy stops) shows here.
+- **`live-data.mjs`** serves a build with the city's data from the live site, for a working copy without data: `npx vite build`, then `node tests/e2e/tools/live-data.mjs dist 4199`.
 - `pipeline/sounds/places.py <dir> [<dir before>]` measures them: loudness, peaks, steps, tone, and how near a recording of such a place they come. `pipeline/sounds/check.py` checks the clips themselves (seams, loudness, words).
 
 ## Pipeline side (in `pipeline/`)

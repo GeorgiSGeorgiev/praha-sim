@@ -152,9 +152,13 @@ export const SOFT_SHADOW = { near: 1, far: 1.15, from: 14 } as const;
 /** Effects that cost frame time. The debug panel (?debug=1) and `?fx=-bloom,-soft` turn them off. */
 export const EFFECT_NAMES = ['bloom', 'soft', 'haze', 'glints', 'grade', 'steady'] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
-/** Effects off by default per graphics tier. */
+/**
+ * Effects off by default per graphics tier. `steady` (render/steady.ts) is off on all of them: it took the flicker from
+ * thin far lines, but left dotted trails beside towers and stripes in the sky when the light changed quickly, and the
+ * user would rather have the flicker (2026-12-28).
+ */
 export const EFFECTS_OFF: Record<'low' | 'medium' | 'high', readonly EffectName[]> = {
   low: ['bloom', 'soft', 'glints', 'steady'],
-  medium: [],
-  high: [],
+  medium: ['steady'],
+  high: ['steady'],
 };

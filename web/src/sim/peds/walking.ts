@@ -236,7 +236,7 @@ export function felt(P: Walkers, i: number, mx: number, mz: number, dt: number):
   P.feelT[i] = FEEL_S;
   if (m > 0.15 * P.v[i]! * dt) P.feelH[i] = Math.atan2(mz, mx);
   else P.feelH[i] = P.dispH[i]!;
-  P.spd[i] = Math.min(P.spd[i]!, m / dt);
+  if (dt > 0) P.spd[i] = Math.min(P.spd[i]!, m / dt);
 }
 
 /**

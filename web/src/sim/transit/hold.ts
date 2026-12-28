@@ -391,7 +391,7 @@ export abstract class TransitHold extends TransitState {
     if (s < last) s = last; // never backwards
     // diagnostics: a tram front passing a stop line that shows red (stats.redRuns)
     if (this.rail && s > last && this.rail.passedRed(shape, last, s)) this.redRuns++;
-    this.vel[key] = (s - last) / dt;
+    this.vel[key] = dt > 0 ? (s - last) / dt : 0;
     this.lag[key] = dist - s;
     return s;
   }

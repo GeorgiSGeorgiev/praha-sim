@@ -239,6 +239,7 @@ export class PedPlacing extends PedPopulate {
   /** How person i moved in dt: their speed for the others, and how far beside their place on the way they are. */
   private moved(i: number, x0: number, z0: number, pt: Float64Array, dt: number): void {
     const P = this.P!;
+    if (!(dt > 0)) return; // (the clock stands: nobody has moved, and 0 / 0 would lose them)
     const vx = (P.dispX[i]! - x0) / dt;
     const vz = (P.dispZ[i]! - z0) / dt;
     P.velX[i] = P.velX[i]! + (vx - P.velX[i]!) * 0.6;

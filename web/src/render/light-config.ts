@@ -150,11 +150,11 @@ export const NO_SHADOW_SUN = 0.38;
 export const SOFT_SHADOW = { near: 1, far: 1.15, from: 14 } as const;
 
 /** Effects that cost frame time. The debug panel (?debug=1) and `?fx=-bloom,-soft` turn them off. */
-export const EFFECT_NAMES = ['bloom', 'soft', 'haze', 'glints', 'grade'] as const;
+export const EFFECT_NAMES = ['bloom', 'soft', 'haze', 'glints', 'grade', 'steady'] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 /** Effects off by default per graphics tier. */
 export const EFFECTS_OFF: Record<'low' | 'medium' | 'high', readonly EffectName[]> = {
-  low: ['bloom', 'soft', 'glints'],
+  low: ['bloom', 'soft', 'glints', 'steady'],
   medium: [],
   high: [],
 };

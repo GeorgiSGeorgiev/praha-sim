@@ -65,6 +65,14 @@ export class WeatherView {
     this.now.choice = c;
   }
 
+  /** At once, behind a picture that melts away (the end of a flight through the year). */
+  jump(epochMs: number): void {
+    this.now.jump(epochMs);
+    this.surfaces();
+    this.leaves(epochMs, Infinity);
+    this.unsent = true;
+  }
+
   private surfaces(): void {
     shared.uSnow.value = setSurface(this.now, this.now.rain, this.now.cloud);
   }

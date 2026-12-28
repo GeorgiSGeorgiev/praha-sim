@@ -214,6 +214,7 @@ export class SimCore {
         if (!msg.drift) this.chosen = true;
         w.time = msg.time;
         w.speed = msg.speed;
+        w.look = msg.look ?? null;
         break;
       case 'weather':
         w.weather.set(msg.sky);

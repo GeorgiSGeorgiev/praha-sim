@@ -1,6 +1,6 @@
 // Renderer entry (dynamically imported, so Three.js loads as its own chunk after the UI shell).
 import * as THREE from 'three';
-import { installToneMapping } from './air';
+import { AIR, AIR_ROW, installToneMapping } from './air';
 import type { Catalog } from '../data/catalog';
 import { agentRate, GameClock, pragueParts } from '../core/clock';
 import { dayShare } from '../core/birds';
@@ -78,6 +78,7 @@ import { PathLens } from './path-lens';
 import { TrafficLens } from './traffic-lens';
 import { dataTexture, shared, detailLevel } from './materials';
 import { Bloom } from './bloom';
+import { AFTER_LAYER, Steady } from './steady';
 import { effectsFor, Environment } from './sky';
 import { GROUND_NATURAL, paletteBytes } from './style';
 import { MeshPool } from './tiles/mesh-pool';
@@ -257,7 +258,10 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const roofs = new RoofField(tiles);
   let sun = sunAt(clock.date);
   const weather = new WeatherView(scene, tier.name, env, url.weather, clock.time);
-  for (const o of weather.objects()) void renderer.compileAsync(o, rig.camera, scene);
+  const falling = weather.objects();
+  for (const o of falling) o.layers.set(AFTER_LAYER);
+  const steady = new Steady(renderer, () => falling.some((o) => o.visible));
+  for (const o of falling) void renderer.compileAsync(o, rig.camera, scene);
   const going = { ...CALM };
   weather.tell = (sky) => {
     agents.setWeather(sky);
@@ -394,6 +398,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const fireLayer = new FireLayer(scene, tiles);
   const ladderLayer = new LadderLayer(scene, tiles, agents.sim, (id) => agents.ladderLevel(id));
   const sprayLayer = new SprayLayer(scene, tiles, agents.sim, ladderLayer, fireLayer);
+  sprayLayer.mesh.layers.set(AFTER_LAYER);
+  falling.push(sprayLayer.mesh);
   const fireCrews = new FireCrews(scene, sprayLayer, ladderLayer);
   const scaffoldLayer = new ScaffoldLayer(scene, tiles);
   const puddleLayer = new PuddleLayer(scene, tiles);
@@ -461,8 +467,18 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     },
     soon: (p) => (tiles.soon = p),
     land: landAt(rig, agents, groundAt),
+    home: (time) => {
+      clock.time = time;
+      agents.look = null;
+      agents.sim.clock(time, clock.speed);
+      updateSun();
+      env.invalidateShadows();
+      weather.jump(clock.time);
+      fairsLayer.jump();
+      harvest.jump();
+    },
   });
-  /** What light, leaves and weather go by: the clock, or the moment a flyover shows. */
+  /** What the light, the leaves, the weather, the markets and the crowds go by: the clock, or the moment a flyover shows. */
   const lookTime = (): number => flyover.look ?? clock.time;
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
@@ -526,6 +542,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     rig.nearPlane(weather.now.rain + weather.now.snow > 0.01);
     updateLight(now);
     watchFlight(now);
+    agents.look = flyover.look;
     agents.update(now, clock.time, clock.speed, simView, rig.camera, canvas.height, groundAt, liftAt);
     follow.update(now, dt);
     filmCam.update(dt);
@@ -570,8 +587,8 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     animals.update(dt, pace, river, rig.camera);
     // (the local date: its midnight, rounded to a day)
     const today = Math.round((clock.time - clock.hours * 3_600_000) / 86_400_000);
-    aviation.update(pace, clock.hours, today, 1 - Math.min(1, 1.4 * weather.now.fog));
-    fairsLayer.update(dt, pace, clock.time, rig.camera, canvas.height);
+    aviation.update(pace, river.hour, today, 1 - Math.min(1, 1.4 * weather.now.fog));
+    fairsLayer.update(dt, pace, time, rig.camera, canvas.height, flyover.look !== null);
     soundWorld.hear(rig.camera, weather.now, river, dt, clock.time, clock.speed, soundscape);
     crowdLayer.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
     street.update(pace, agents.sim.events, agents.sim.eventsRev, rig.camera);
@@ -580,7 +597,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     landmarks?.update(rig.camera, canvas.height);
     greens.update(rig.camera, month === 12 || month < 3);
     uTreeEye.value.copy(rig.camera.position);
-    harvest.update(dt, pace, clock.time, fairsLayer.fairs, rig.camera.position);
+    harvest.update(dt, pace, time, fairsLayer.fairs, rig.camera.position, flyover.look !== null);
     laneArrows.update();
     parkedBikes.update(rig.camera, month, dt);
     tiles.update(rig.camera, rig.controls.target, now);
@@ -589,7 +606,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     cityProps.update(rig.camera.position);
     tiles.tick(now);
     env.follow(rig.controls.target);
-    trafficLens.update(interaction.lens() === 'traffic', pragueParts(clock.time).hours, now);
+    trafficLens.update(interaction.lens() === 'traffic', river.hour, now);
     river.fog = weather.now.fog;
     personWay.update(interaction.selected(), now, dt, rig.camera);
     areaLens.update(LENSES[interaction.lens()].area ?? null, dt);
@@ -602,7 +619,12 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     for (const b of street.bangs) soundscape.bang(b.what, b.x, b.y, b.z, b.loud);
     street.bangs.length = 0;
     const still = shaken(rig.camera, street.jolt, now);
-    renderer.render(scene, rig.camera);
+    if (env.effects.steady) steady.render(scene, rig.camera);
+    else {
+      AIR[AIR_ROW.range * 4 + 3] = 0;
+      rig.camera.layers.enable(AFTER_LAYER);
+      renderer.render(scene, rig.camera);
+    }
     still?.();
     if (env.bloom > 0.01) bloom.render(env.bloom);
     flyover.drawn();
@@ -794,6 +816,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
       pool.dispose();
       for (const v of tiles.views()) v.dispose();
       bloom.dispose();
+      steady.dispose();
       weather.dispose();
       trafficLens.dispose();
       pathLens.dispose();

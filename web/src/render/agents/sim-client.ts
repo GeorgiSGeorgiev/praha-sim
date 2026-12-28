@@ -125,9 +125,9 @@ export class SimClient {
   }
 
   /** Clock and window to the worker. */
-  send(now: number, time: number, speed: number, view: SimView): void {
+  send(now: number, time: number, speed: number, view: SimView, look?: number): void {
     this.lastSend = now;
-    this.post({ t: 'clock', time, speed, drift: true });
+    this.post({ t: 'clock', time, speed, drift: true, look });
     this.post({ t: 'window', view });
   }
 

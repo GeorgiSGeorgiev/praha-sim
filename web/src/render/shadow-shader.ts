@@ -28,12 +28,13 @@ patchShadowEdges();
 
 const NEAR_R = SOFT_SHADOW.near.toFixed(2);
 /** Five taps on three's Vogel disk, turned per pixel by one rotation (a, b) instead of five. */
-const DISK = Array.from({ length: 5 }, (_, i) => {
-  const r = Math.sqrt((i + 0.5) / 5);
-  const th = i * 2.399963229728653;
-  const [u, v] = [(r * Math.cos(th)).toFixed(4), (r * Math.sin(th)).toFixed(4)];
-  return `textureLod( map, vec3( c.xy + a * ${u} + b * ${v}, c.z ), 0.0 )`;
-}).join(' + ');
+const disk = (n: number): string =>
+  Array.from({ length: n }, (_, i) => {
+    const r = Math.sqrt((i + 0.5) / n);
+    const th = i * 2.399963229728653;
+    const [u, v] = [(r * Math.cos(th)).toFixed(4), (r * Math.sin(th)).toFixed(4)];
+    return `textureLod( map, vec3( c.xy + a * ${u} + b * ${v}, c.z ), 0.0 )`;
+  }).join(' + ');
 const FAR_R = SOFT_SHADOW.far.toFixed(2);
 /**
  * The sun's own map: five taps as three does it. At a low sun (uAir[1].w) a second look with a wider disk
@@ -53,10 +54,11 @@ float sunShadow( sampler2DShadow map, vec2 size, float bias, vec4 coord, float f
   c.z -= toSun * bias;
   if ( c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0 ) return 1.0;
   vec2 t = 1.0 / size;
-  float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+  float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2 + uAir[6].w;
   vec2 a = vec2( cos( phi ), sin( phi ) ) * t * ${NEAR_R};
   vec2 b = vec2( a.y, -a.x ) * size.yx * t; // the same a quarter turn on
-  float s = ( ${DISK} ) * 0.2;
+  // (where pictures are laid over each other, render/steady.ts, one of them, elsewhere in each picture, makes the same edge)
+  float s = uAir[6].w > 0.0 ? textureLod( map, vec3( c.xy + a * uAir[11].w, c.z ), 0.0 ) : ( ${disk(5)} ) * 0.2;
   float soft = uAir[1].w;
   if ( soft > 0.0 ) {
     vec3 e = vec3( t * ${FAR_R}, c.z + toSun * uAir[3].w );

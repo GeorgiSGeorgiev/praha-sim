@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOKS } from '../../core/skin';
 import { FADE_NOISE_GLSL } from '../fade';
+import { MOVES_GLSL } from '../moves';
 import { shared } from '../materials';
 import { PORTAL_A, PORTAL_B, PORTAL_DECL, PORTAL_N } from '../tiles/portal-mask';
 import type { KindLook } from '../../sim/kinds';
@@ -138,6 +139,8 @@ export interface BatchOptions {
   xray?: boolean;
   /** People: poses and the trousers colour. */
   poses?: boolean;
+  /** Never moves (stalls, signals): the picture is steadier so (render/moves.ts). */
+  still?: boolean;
 }
 
 /** Fill the vertex attributes a plain geometry lacks (the old box shapes). */
@@ -172,7 +175,7 @@ export class ModelBatch {
     shape: THREE.BufferGeometry,
     opts: BatchOptions = {},
   ) {
-    const { xray = false, poses = false } = opts;
+    const { xray = false, poses = false, still = false } = opts;
     ensureAttrs(shape);
     // (people are many, and their joints cost: the corners a flat panel shares are posed once)
     const geo = poses && !shape.index ? mergeVertices(shape) : shape;
@@ -284,7 +287,18 @@ ${xray ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.8, 1.0), 0.35);'
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vFixed.rgb * step(1.5, vFixed.w) * max(uNight, vDay) * vLit * 1.6 * (1.0 - blinkOn);\ntotalEmissiveRadiance += vec3(1.0, 0.45, 0.02) * blinkOn * (2.0 + uNight);\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.7, 0.4) * 0.3 * uNight;',
         );
     };
-    mat.customProgramCacheKey = () => `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : ''}`;
+    const compiled = mat.onBeforeCompile;
+    if (!xray && !still)
+      mat.onBeforeCompile = (s, r) => {
+        compiled(s, r);
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          // (a parked car stands still)
+          `#include <dithering_fragment>\n${poses ? '' : 'if (vLit > 0.5) '}${MOVES_GLSL}`,
+        );
+      };
+    mat.customProgramCacheKey = () =>
+      `agent-${poses ? 'person' : 'model'}${xray ? '-xray' : still ? '-still' : ''}`;
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);

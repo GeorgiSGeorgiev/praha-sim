@@ -41,6 +41,8 @@ export class Agents {
   readonly tunnels: TunnelLayer;
   /** Where the one is whom the camera follows (render/follow). */
   keep: [number, number] | null = null;
+  /** The date and hour shown instead of the clock's (the flight through the year). */
+  look: number | null = null;
   private readonly view: SimView = { poly: [], ahead: [], camX: 0, camZ: 0, camY: 0, draw: 0 };
   /** During a jump: the target view, sent instead of the current one. */
   private pinned: SimView | null = null;
@@ -172,7 +174,7 @@ export class Agents {
         : Math.min(1, (now - this.fadeInT) / 1000 / JUMP_IN_S);
     if (sim.due(now)) {
       this.view.keep = this.keep;
-      sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera));
+      sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera), this.look ?? undefined);
       if (!this.pinned && this.seeding && this.landT && !this.viewTick) this.viewTick = Math.max(1, sim.tick);
     }
     sim.update(now);

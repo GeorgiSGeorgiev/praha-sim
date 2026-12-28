@@ -107,7 +107,7 @@ interface Jet extends JetAim {
 
 export class SprayLayer {
   private readonly time = { value: 0 };
-  private readonly mesh: THREE.InstancedMesh;
+  readonly mesh: THREE.InstancedMesh;
   private readonly from = new Float32Array(CAP * 4);
   private readonly to = new Float32Array(CAP * 4);
   private readonly fromAttr: THREE.InstancedBufferAttribute;

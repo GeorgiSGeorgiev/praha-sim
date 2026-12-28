@@ -811,6 +811,7 @@
   "light.fx.soft": "Soft far shadows",
   "light.fx.haze": "Haze and mist",
   "light.fx.glints": "Sun glints",
+  "light.fx.steady": "Steady picture",
   "light.fx.grade": "Colour grade",
   "light.sun": "sun",
   "light.sky": "sky",

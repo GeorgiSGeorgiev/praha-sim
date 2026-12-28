@@ -264,8 +264,9 @@ export class TrafficSystem extends TrafficState implements SimSystem {
     const L = this.links;
     const V = this.veh;
     if (!net || !L || !V || !this.window) return;
-    if (w.tick - this.hourTick >= 50) {
-      const pp = pragueParts(w.time);
+    if (w.tick - this.hourTick >= 50 || this.looked !== (w.look !== null)) {
+      this.looked = w.look !== null;
+      const pp = pragueParts(w.look ?? w.time);
       this.hour = pp.hours;
       this.window.freight ??= new Freight(w.agents.capacity);
       this.window.freight.setTime(pp.year, pp.month, pp.day, pp.hours);

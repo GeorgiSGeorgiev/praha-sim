@@ -3,7 +3,7 @@
 // - near: detailed models (Prague cars, PID buses and trams, metro, trains; people with clothes,
 //   hair and accessories);
 // - far vehicles: simple boxes in their colours (cabin, window band), out to the draw distance;
-// - far people: point sprites.
+// - far people: points in the outline of a figure (far-people.ts).
 // Underground agents (metro, tunnels) are drawn only in the x-ray view, as see-through ghosts.
 import * as THREE from 'three';
 import { Brushes } from './brushes';
@@ -30,6 +30,7 @@ import { isCarKind, isPedKind, isRiderKind, isSignalKind, KIND, KIND_LOOK, kindL
 import { distancePresence, modelShare } from './blend';
 import { PeopleBatch } from './people-batch';
 import { AgentCull } from './cull';
+import { FarPeople } from './far-people';
 import type { SimClient } from './sim-client';
 import { LadderMotion } from './ladder';
 import {
@@ -46,7 +47,6 @@ import {
   LIGHTS_OFF,
   ModelBatch,
   MOUTH_CLIP_M,
-  RANGE_DECL,
 } from './batch';
 import { onRamp } from '../tiles/open-cuts';
 import { liftAt, MOUTHS } from '../tiles/portal-mask';
@@ -175,13 +175,8 @@ export class AgentLayer {
   readonly riders: Riders;
   /** Underground vehicles in the x-ray view, see-through, drawn through the ground. */
   readonly under: ModelBatch;
-  readonly points: THREE.Points;
-  private readonly pPos: THREE.BufferAttribute;
-  private readonly pCol: THREE.BufferAttribute;
-  private readonly pRange: THREE.BufferAttribute;
-  private readonly pSize: THREE.BufferAttribute;
-  private readonly pAttrs: THREE.BufferAttribute[];
-  private readonly uScale = { value: 1 };
+  /** People beyond the models. */
+  readonly farPeople: FarPeople;
   private readonly colors: Float32Array;
   private readonly ped = pedLook();
   /** Agent seconds for the walk cycle (stands still while the clock is paused). */
@@ -215,48 +210,7 @@ export class AgentLayer {
     this.kindMask = d.kindMask;
     this.detailList = Object.values(this.detail);
 
-    const pg = new THREE.BufferGeometry();
-    this.pPos = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.pCol = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.pRange = new THREE.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
-      THREE.DynamicDrawUsage,
-    );
-    this.pSize = new THREE.BufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);
-    pg.setAttribute('position', this.pPos);
-    pg.setAttribute('color', this.pCol);
-    pg.setAttribute('aRange', this.pRange);
-    pg.setAttribute('aSize', this.pSize);
-    this.pAttrs = [this.pPos, this.pCol, this.pRange, this.pSize];
-    pg.setDrawRange(0, 0);
-    const pm = new THREE.ShaderMaterial({
-      uniforms: { uScale: this.uScale },
-      vertexShader: /* glsl */ `
-        uniform float uScale;
-        attribute vec3 color;
-        attribute vec2 aRange;
-        attribute float aSize;
-        varying vec3 vColor;
-        varying vec2 vRange;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = max(aSize * uScale / -mv.z, 1.5);
-          vColor = color;
-          vRange = aRange;
-        }`,
-      fragmentShader: /* glsl */ `
-        varying vec3 vColor;
-        ${RANGE_DECL}
-        void main() {
-          vec2 c = gl_PointCoord - 0.5;
-          if (dot(c, c) > 0.25 || rangeDiscard()) discard;
-          gl_FragColor = vec4(vColor, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    });
-    this.points = new THREE.Points(pg, pm);
-    this.points.frustumCulled = false;
-    this.points.name = 'agent-sprites';
+    this.farPeople = new FarPeople(capacity);
 
     // linear colours per kind (instance colours are linear)
     this.colors = new Float32Array(256 * 3);
@@ -283,7 +237,7 @@ export class AgentLayer {
       this.riders.motos.mesh,
       this.under.mesh,
       ...this.detailList.map((b) => b.mesh),
-      this.points,
+      this.farPeople.points,
     ];
   }
 
@@ -305,7 +259,8 @@ export class AgentLayer {
     global = 1,
     agentDt = 0,
   ): void {
-    this.uScale.value = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    const scale = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    this.farPeople.begin(scale);
     this.models.n = 0;
     this.transit.n = 0;
     this.cars.n = 0;
@@ -321,12 +276,8 @@ export class AgentLayer {
     this.peds.uTime.value = this.walkT;
     this.companions.begin(this.walkT, agentDt);
     this.softTop.begin(agentDt);
-    this.brushes.begin(agentDt, this.uScale.value, 1 - shared.uNight.value);
+    this.brushes.begin(agentDt, scale, 1 - shared.uNight.value);
     BLINK_CLOCK.value = (performance.now() / 1000) % 3600;
-    const pp = this.pPos.array as Float32Array;
-    const pc = this.pCol.array as Float32Array;
-    const pr = this.pRange.array as Float32Array;
-    const ps = this.pSize.array as Float32Array;
     const cx = camera.position.x;
     const cy = camera.position.y;
     const cz = camera.position.z;
@@ -335,7 +286,6 @@ export class AgentLayer {
     const P = this.ped;
     const cull = this.cull;
     cull.set(camera);
-    let np = 0;
     this.ease.next();
     for (let s = 0; s < sim.n; s++) {
       if (!sim.id[s]) continue;
@@ -458,18 +408,17 @@ export class AgentLayer {
           );
         }
         if (f - fm > 0.001) {
-          pp[np * 3] = x;
-          pp[np * 3 + 1] = y + look.height * 0.6;
-          pp[np * 3 + 2] = z;
-          const col = P.top(a);
-          const ci = P.topIndex(a, id);
-          pc[np * 3] = col[ci * 3]!;
-          pc[np * 3 + 1] = col[ci * 3 + 1]!;
-          pc[np * 3 + 2] = col[ci * 3 + 2]!;
-          pr[np * 2] = fm;
-          pr[np * 2 + 1] = f >= 0.999 ? 1 : f;
-          ps[np] = look.sprite;
-          np++;
+          this.farPeople.push(
+            x,
+            y,
+            z,
+            P.top(a),
+            P.topIndex(a, id),
+            P.trousers(a),
+            P.trousersIndex(a, id),
+            fm,
+            f,
+          );
         }
         continue;
       }
@@ -519,15 +468,7 @@ export class AgentLayer {
       this.detailList[i]!.commit();
       nd += this.detailList[i]!.n;
     }
-    this.points.geometry.setDrawRange(0, np);
-    this.points.visible = np > 0;
-    if (np) {
-      for (let i = 0; i < this.pAttrs.length; i++) {
-        const a = this.pAttrs[i]!;
-        a.addUpdateRange(0, np * a.itemSize);
-        a.needsUpdate = true;
-      }
-    }
+    this.farPeople.commit();
     this.drawn =
       this.models.n +
       this.transit.n +
@@ -535,7 +476,7 @@ export class AgentLayer {
       this.under.n +
       this.peds.n +
       nd +
-      np +
+      this.farPeople.n +
       this.riders.bikes.n +
       this.riders.motos.n;
   }
@@ -566,7 +507,6 @@ export class AgentLayer {
     this.umbrellas.batch.dispose();
     this.riders.dispose();
     for (const b of this.detailList) b.dispose();
-    this.points.geometry.dispose();
-    (this.points.material as THREE.Material).dispose();
+    this.farPeople.dispose();
   }
 }

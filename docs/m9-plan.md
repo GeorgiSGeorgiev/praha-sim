@@ -617,6 +617,13 @@ Forecast (an estimate until part A is measured): about 460 of the 873 MB of raw 
 Marks as above. Every part is pushed on its own when its tests are green. The ring is 2.4 times today's area, too much for one safe push, so it goes live in three parts of neighbouring districts.
 
 - [x] **1. Rings, plan, list of sights** (`sights-by-district.md`: 284 entries, 49 crucial ones without a model, 34 of them in new districts) and the sounds the new districts need.
+- [ ] **1b. Six fixes the user asked for on 2026-12-28**, done before the city grows because a larger city would show each of them more often; live as a package of their own:
+  - [x] Flyover: a change of season leaves the Christmas market and trees of the old one standing; the whole world has to follow, and leaving the flyover brings back season, date and time of before.
+  - [x] People seen from far above are boxes; by day it does not matter, at night they shine in full colour.
+  - [x] Thin lines of far windows, ornaments and small details flicker while the camera moves (up close they do not): drawing, not the models. The picture must stay sharp in a flyover (user, the same day): `sharpness.mjs`, at least 0.9 of a perfect picture's edges.
+  - [x] People at the Christmas markets who turn fast on one spot when others stand around them; some determined people push through a crowd, and nobody pushed ends in a wall, bench, tree, stall or bicycle stand.
+  - [ ] People who walk in the air beside a bridge, behind its railing.
+  - [ ] Cars that cut the corner of a building in a turn.
 - [ ] **2. Make room**
   - [ ] Measure: step per view, start of the simulation, first visit, frame time on an idle PC.
   - [ ] Network, flows, footways, flood depths, walls, kerbs, furniture and entrances in squares ("sectors"), loaded round the camera; the timetable without its repetitions; the rest small or on demand.

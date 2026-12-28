@@ -77,25 +77,41 @@ export class Harvest {
     private readonly vines: () => readonly (readonly number[])[],
   ) {}
 
-  private look(fairs: readonly Fair[], epochMs: number): void {
+  /** The next picture shows what is there without a fade (render/fairs/layer.ts jump). */
+  jump(): void {
+    this.lookT = 0;
+    this.snap = true;
+  }
+  private snap = false;
+
+  private look(fairs: readonly Fair[], epochMs: number, fast: boolean): void {
     this.lookT = LOOK_S;
     const f = this.fair ?? fairs.find((q) => q.harvest);
     if (!f?.harvest) return;
     this.fair = f;
     if (!this.crew && this.vines().length) this.crew = new Pickers(this.vines(), f.x, f.z);
-    fairAt({ ...f, hours: f.harvest }, epochMs, this.st);
+    fairAt({ ...f, hours: f.harvest }, epochMs, this.st, fast);
   }
 
-  update(dt: number, pace: number, epochMs: number, fairs: readonly Fair[], eye: THREE.Vector3): void {
+  update(
+    dt: number,
+    pace: number,
+    epochMs: number,
+    fairs: readonly Fair[],
+    eye: THREE.Vector3,
+    fast = false,
+  ): void {
     this.lookT -= dt;
-    if (this.lookT <= 0) this.look(fairs, epochMs);
+    if (this.lookT <= 0) this.look(fairs, epochMs, fast);
     const C = this.crew;
     if (!C || (!this.st.open && !this.batches)) return;
     this.eye.copy(eye);
     const g = this.ground(eye.x, eye.z);
     this.high = Number.isFinite(g) ? eye.y - g : 0;
     C.step(dt, pace, this.st.open, this.see);
-    this.things = Math.max(0, Math.min(1, this.things + (this.st.open ? dt : -dt) / 2));
+    const by = this.snap ? 1 : dt / 2;
+    this.snap = false;
+    this.things = Math.max(0, Math.min(1, this.things + (this.st.open ? by : -by)));
     this.gait ??= new Gait(C.n);
     const B = (this.batches ??= this.make(C));
     for (const b of Object.values(B)) b.n = 0;

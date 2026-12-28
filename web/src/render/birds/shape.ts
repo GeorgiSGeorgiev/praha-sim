@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { SPECIES, type Species } from '../../core/birds';
 import { FADE_NOISE_GLSL } from '../fade';
+import { moves } from '../moves';
 
 /** What a corner belongs to: which colour, and the kinds that have the part. */
 const PART = { back: 0, belly: 1, wing: 2, tip: 3, head: 4, bill: 5 } as const;
@@ -150,5 +151,5 @@ transformed.yz = vec2(cb * (transformed.y - 0.15) - sb * transformed.z + 0.15, s
       );
   };
   m.customProgramCacheKey = () => 'birds';
-  return m;
+  return moves(m);
 }

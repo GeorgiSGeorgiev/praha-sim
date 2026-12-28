@@ -78,6 +78,16 @@ export class FairsLayer {
         .catch((e: unknown) => console.warn('fairs not loaded', e));
   }
 
+  private fast = false;
+  /** The next picture shows what is there without a fade. */
+  private snap = false;
+
+  /** Behind a picture that melts away (the end of a flight through the year) the city is as it was at once. */
+  jump(): void {
+    this.snap = true;
+    this.lookT = 0;
+  }
+
   /** For the panels. */
   fairs: readonly Fair[] = [];
   onData: (() => void) | null = null;
@@ -121,8 +131,19 @@ export class FairsLayer {
     this.outdoorsAim = Math.min(1, share);
   }
 
-  /** `dt`: seconds since the last frame; `pace`: agent seconds (0 while paused). */
-  update(dt: number, pace: number, epochMs: number, camera: THREE.PerspectiveCamera, height: number): void {
+  /** `dt`: seconds since the last frame; `pace`: agent seconds (0 while paused); `fast`: the days rush by (heldOn). */
+  update(
+    dt: number,
+    pace: number,
+    epochMs: number,
+    camera: THREE.PerspectiveCamera,
+    height: number,
+    fast = false,
+  ): void {
+    if (fast !== this.fast) this.lookT = 0;
+    this.fast = fast;
+    const fade = this.snap ? 1 : dt / FADE_S;
+    this.snap = false;
     if (!this.stands.length) return;
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     this.weather(dt);
@@ -135,12 +156,11 @@ export class FairsLayer {
       const to = s.near && s.st.stands ? 1 : 0;
       const lit = s.st.open ? 1 : 0;
       if (s.up === to && s.lit === lit) continue;
-      const step = dt / FADE_S;
-      const up = s.up + Math.sign(to - s.up) * Math.min(Math.abs(to - s.up), step);
+      const up = s.up + Math.sign(to - s.up) * Math.min(Math.abs(to - s.up), fade);
       if (up !== s.up) moving = true;
       const shut = s.lit <= 0.5;
       s.up = up;
-      s.lit += Math.sign(lit - s.lit) * Math.min(Math.abs(lit - s.lit), step);
+      s.lit += Math.sign(lit - s.lit) * Math.min(Math.abs(lit - s.lit), fade);
       if (shut !== s.lit <= 0.5 && s.up > 0) this.lay = true;
     }
     this.streets?.update(dt, this.gst.stands, this.gst.open, this.eye);
@@ -193,7 +213,7 @@ export class FairsLayer {
     for (const s of this.stands) {
       const f = s.f;
       const was = s.st.stands;
-      fairAt(f, epochMs, s.st);
+      fairAt(f, epochMs, s.st, this.fast);
       const d = Math.hypot(this.eye.x - f.x, this.eye.z - f.z);
       const near = d < (s.near ? FAR_M : NEAR_M);
       if (near !== s.near || was !== s.st.stands) s.near = near;
@@ -201,7 +221,7 @@ export class FairsLayer {
       if (s.near && Math.abs(busy - s.busy) > 0.04) this.lay = true;
       if (Math.abs(busy - s.busy) > 0.04 || busy === 0) s.busy = busy;
     }
-    if (this.garlands) fairAt(this.garlands, epochMs, this.gst);
+    if (this.garlands) fairAt(this.garlands, epochMs, this.gst, this.fast);
     // the light show of the big tree: 16:30, 17:30 … 21:30 (seasonal.C1.yaml); how long: an estimate
     this.showing = p.hours >= 16.5 && p.hours < 22 && p.hours % 1 >= 0.5 && p.hours % 1 < 0.67 ? 1 : 0;
   }
@@ -232,7 +252,7 @@ export class FairsLayer {
 
   private make(): NonNullable<FairsLayer['batches']> {
     const add = (n: number, name: string, g: THREE.BufferGeometry): ModelBatch => {
-      const b = new ModelBatch(n, `fair-${name}`, g);
+      const b = new ModelBatch(n, `fair-${name}`, g, { still: true });
       b.mesh.castShadow = true;
       b.mesh.receiveShadow = true;
       this.scene.add(b.mesh);

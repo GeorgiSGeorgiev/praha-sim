@@ -40,6 +40,8 @@ export interface FlyoverHost {
   setWeather: (c: WeatherChoice) => void;
   /** Without the markers of the interface in the scene. */
   bare: (on: boolean) => void;
+  /** The flight through the year is over: the whole city at once as it was at `time`. */
+  home: (time: number) => void;
   /** Loads the tiles as if the camera were here too (null: no more). */
   soon: (p: readonly [number, number, number] | null) => void;
   /** The people and vehicles are wanted at the new view at once. */
@@ -126,7 +128,10 @@ export class Flyover {
     this.tell({ mode: null, place: null });
     this.after = begun
       ? () => {
-          this.look = null;
+          if (this.look !== null) {
+            this.look = null;
+            h.home(this.begun);
+          }
           h.bare(false);
         }
       : null;

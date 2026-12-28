@@ -46,6 +46,8 @@ export abstract class PedState {
   protected owner = 0;
   protected hour = 8;
   protected hourTick = -1000;
+  /** Another date than the clock's was shown at the last look (world.ts look). */
+  protected looked = false;
   protected t = 0;
   protected seed = 0;
   spots: PedSpots | null = null;

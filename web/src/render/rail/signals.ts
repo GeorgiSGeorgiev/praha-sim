@@ -69,7 +69,7 @@ export class RailSignalsLayer {
     if (d.version !== 1 || !d.signals.length) return;
     this.logic = new RailSignals(d.signals);
     this.ground = new Float32Array(d.signals.length).fill(NaN);
-    this.batch = new ModelBatch(d.signals.length, 'rail-signals', signalShape());
+    this.batch = new ModelBatch(d.signals.length, 'rail-signals', signalShape(), { still: true });
     this.scene.add(this.batch.mesh);
   }
 

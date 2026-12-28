@@ -91,6 +91,8 @@ export abstract class TrafficState {
     return r;
   }
   protected hourTick = -1000;
+  /** Another date than the clock's was shown at the last look (world.ts look). */
+  protected looked = false;
   protected readonly pt = new Float64Array(NEAR_LEN);
   protected stepper: Stepper | null = null;
   /** Closed link stretches and cars turning round at them (closed.ts). */

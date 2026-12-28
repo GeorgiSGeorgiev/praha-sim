@@ -206,15 +206,18 @@ export class PedSystem extends PedPlacing implements SimSystem {
       this.xsigRev = w.netRev;
     }
     this.xsig?.refresh();
-    if (w.tick - this.hourTick >= 50) {
-      const pp = pragueParts(w.time);
+    if (w.tick - this.hourTick >= 50 || this.looked !== (w.look !== null)) {
+      this.looked = w.look !== null;
+      const day = w.look ?? w.time;
+      const fast = w.look !== null;
+      const pp = pragueParts(day);
       this.hour = Math.floor(pp.hours) % 24;
       this.hourTick = w.tick;
       if (!this.bikes && w.cycling && this.data) this.bikes = new Cyclists(this.data, this.links, w.cycling);
       if (!this.fairs && this.fairsFile && this.data) this.fairs = FairCrowds.of(this.data, this.fairsFile);
-      this.solids?.setTime(w.time);
+      this.solids?.setTime(day, fast);
       this.seats?.setTime(pp.month, pp.hours);
-      this.fairs?.setTime(w.time, Math.min(1, w.weather.tourists));
+      this.fairs?.setTime(day, Math.min(1, w.weather.tourists), fast);
       this.bikes?.setTime(pp.month, pp.hours, w.weather.cyclists);
       if (!this.life && w.streetLife && this.data)
         this.life = new StreetLife(this.data, this.links, w.streetLife);

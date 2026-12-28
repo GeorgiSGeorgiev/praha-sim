@@ -12,6 +12,8 @@ import {
   type FairState,
   type Schedule,
 } from '../../src/core/fairs';
+import { pragueParts } from '../../src/core/clock';
+import { YEAR_S, yearTime } from '../../src/core/flight-year';
 import { pragueDate } from '../../src/core/sun-moments';
 
 const st = (): FairState => ({ stands: false, open: false, since: 0, left: 0 });
@@ -43,6 +45,27 @@ describe('fair calendar', () => {
     expect(at(s, '2026-05-16', 18).stands).toBe(false);
     expect(at(s, '2026-05-15', 9).stands).toBe(false);
   });
+
+  it('no market blinks while the days rush by, and none stands out of its season', () => {
+    const saturdays: Schedule = { from: '02-01', to: '12-19', days: [6], hours: [8, 14] };
+    const festival: Schedule = { near: '06-19', days: [5, 6], hours: [14, 21] };
+    const eve: Schedule = { from: '12-31', to: '12-31', hours: [18, 25] };
+    const easter: Schedule = { easter: [-15, 8], hours: [10, 20] };
+    for (const start of [pragueDate('2026-12-26', 18)!, pragueDate('2026-06-17', 10)!])
+      for (const [s, most] of [[xmas, 3], [saturdays, 3], [easter, 2], [festival, 0], [eve, 0]] as const) {
+        let turns = 0;
+        let was: boolean | null = null;
+        for (let t = 0; t < YEAR_S; t += 0.2) {
+          const time = yearTime(start, t);
+          const up = fairAt(s, time, st(), true).stands;
+          if (was !== null && up !== was) turns++;
+          was = up;
+          const month = pragueParts(time).month;
+          if (s === xmas && month > 1 && month < 11) expect(up).toBe(false);
+        }
+        expect(turns).toBeLessThanOrEqual(most);
+      }
+  }); // prettier-ignore
 
   it('a yearly festival falls on its weekdays once a year', () => {
     const s: Schedule = { near: '06-19', days: [5, 6], hours: [14, 21] };

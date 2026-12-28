@@ -164,8 +164,8 @@ export class Solids {
   }
 
   /** Which fairs stand now. */
-  setTime(epochMs: number): void {
-    this.fairs.forEach((f, k) => (this.up[k + 1] = fairAt(f, epochMs, this.st).stands ? 1 : 0));
+  setTime(epochMs: number, fast = false): void {
+    this.fairs.forEach((f, k) => (this.up[k + 1] = fairAt(f, epochMs, this.st, fast).stands ? 1 : 0));
   }
 
   private qx = 0;

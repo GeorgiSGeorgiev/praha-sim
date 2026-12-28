@@ -20,11 +20,11 @@ export const AIR_ROW = {
   glow: 3, // ... and what is added to it under the sun; haze switch
   halo: 4, // light round the sun
   mist: 5, // colour of the low mist; its density
-  range: 6, // where the edge of the map dissolves (from, to); glint switch
+  range: 6, // where the edge of the map dissolves (from, to); glint switch; turn of the shadows' taps in this picture (0: steady.ts is off)
   grade: 7, // highlight tint − 1; saturation − 1
   shade: 8, // shadow tint − 1; contrast
   glint: 9, // the sun's light for reflections
-  side: 11, // towards the sun on the map (x, z), how much windows mirror their side of the sky
+  side: 11, // towards the sun on the map (x, z), how much windows mirror their side of the sky; reach of the shadows' tap in this picture
   // what lies on the city and the day of the year on the ground (weather-look.ts)
   wet: 12, // wetness, puddles, snow on the ground, on roofs
   street: 13, // snow on carriageways, ice, rainfall, cloud cover

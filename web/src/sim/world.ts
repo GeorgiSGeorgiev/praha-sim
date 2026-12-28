@@ -74,6 +74,8 @@ export interface SimWorld {
   tick: number;
   /** Game clock, epoch ms (follows the main thread's clock; transit is locked to it). */
   time: number;
+  /** The date and hour shown instead of the clock's (the flight through the year), else null. */
+  look: number | null;
   /** Clock speed (core/clock.ts SPEEDS). */
   speed: number;
   /** Agent seconds advanced this tick: 0.1 × agentRate(speed). */
@@ -126,6 +128,7 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     data,
     tick: 0,
     time: 0,
+    look: null,
     speed: 0,
     dt: 0,
     jumped: false,

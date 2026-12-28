@@ -76,6 +76,20 @@ describe('gatherings', () => {
     for (const e of w.events.list()) expect(e.kind).toBe(EVENT.demonstration);
   });
 
+  it('an event of the calendar goes while another season is shown, and is back on its day', () => {
+    const [w, g, run] = city([spot('saint', 0, { when: { from: '06-10', to: '06-10', hours: [9, 20] } })]);
+    run(6);
+    expect(g.running.map((r) => r.def.id)).toEqual(['saint']);
+    w.look = Date.UTC(2026, 11, 10, 12);
+    run(6);
+    expect(w.events.list()[0]?.stage).toBe(STAGE.over);
+    run(70);
+    expect(g.running.length).toBe(0);
+    w.look = null;
+    run(6);
+    expect(g.running.map((r) => r.def.id)).toEqual(['saint']);
+  });
+
   it('two film shoots never touch, even partly, however they are started', () => {
     const [w, g] = city([film('x@1', 0), film('y@1', 60), film('z@1', 900)]);
     g.onCommand(w, { t: 'cityEvent', id: 'x@1' });

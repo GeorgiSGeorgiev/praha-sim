@@ -84,10 +84,27 @@ const dayOf = (year: number, md: string): number =>
 /** 1 Monday … 7 Sunday of a day since 1970 (a Thursday). */
 export const weekday = (day: number): number => ((day + 3) % 7) + 1;
 
-/** Whether the fair is held on `day` (days since 1970) of `year`. */
-export function heldOn(s: Schedule, year: number, day: number): boolean {
-  if (s.over) for (const o of s.over) if (heldOn(o, year, day)) return false;
-  if (s.days && !s.days.includes(weekday(day))) return false;
+/** Shorter ones are not shown while the days rush by. */
+const FAST_DAYS = 6;
+
+/** First to last day of its season. */
+function spanDays(s: Schedule, year: number): number {
+  if (s.easter) return s.easter[1] - s.easter[0] + 1;
+  if (s.near) return 1;
+  if (!s.from || !s.to) return 366;
+  const n = dayOf(year, s.to) - dayOf(year, s.from) + 1;
+  return n > 0 ? n : n + 365;
+}
+
+/**
+ * Whether the fair is held on `day` (days since 1970) of `year`. `fast`: a day goes by in about a second (the flight
+ * through the year): what comes on some days of the week stands through its season, what is there for a few days does
+ * not come at all, or the stalls would blink.
+ */
+export function heldOn(s: Schedule, year: number, day: number, fast = false): boolean {
+  if (fast && spanDays(s, year) < FAST_DAYS) return false;
+  if (s.over) for (const o of s.over) if (heldOn(o, year, day, fast)) return false;
+  if (!fast && s.days && !s.days.includes(weekday(day))) return false;
   if (s.easter) {
     const e = easterDay(year);
     return day >= e + s.easter[0] && day <= e + s.easter[1];
@@ -161,15 +178,15 @@ export interface FairState {
 }
 
 /** The state of a schedule at a moment. Fairs held day after day stay up overnight. */
-export function fairAt(s: Schedule, epochMs: number, out: FairState): FairState {
+export function fairAt(s: Schedule, epochMs: number, out: FairState, fast = false): FairState {
   const p = pragueParts(epochMs);
   const today = Math.floor(Date.UTC(p.year, p.month - 1, p.day) / DAY_MS);
-  const stays = !s.days && !s.near;
+  const stays = fast || (!s.days && !s.near);
   out.stands = out.open = false;
   out.since = out.left = 0;
   for (const back of [0, 1]) {
     const day = today - back;
-    if (!heldOn(s, back && p.month === 1 && p.day === 1 ? p.year - 1 : p.year, day)) continue;
+    if (!heldOn(s, back && p.month === 1 && p.day === 1 ? p.year - 1 : p.year, day, fast)) continue;
     const md = `${String(new Date(day * DAY_MS).getUTCMonth() + 1).padStart(2, '0')}-${String(new Date(day * DAY_MS).getUTCDate()).padStart(2, '0')}`;
     const [a, b0] = s.special?.[md] ?? s.hours;
     const b = b0 <= a ? b0 + 24 : b0;

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FADE_NOISE_GLSL } from './fade';
 import { shared } from './materials';
+import { moves } from './moves';
 
 export function fixedMaterial(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
@@ -21,5 +22,5 @@ export function fixedMaterial(): THREE.MeshLambertMaterial {
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (vOn < 0.999 && ${FADE_NOISE_GLSL} >= vOn) discard;`); // prettier-ignore
   };
   m.customProgramCacheKey = () => 'fixed-colours';
-  return m;
+  return moves(m);
 }

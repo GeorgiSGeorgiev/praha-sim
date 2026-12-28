@@ -21,6 +21,7 @@ import {
 } from '../../core/street-events';
 import { pragueParts } from '../../core/clock';
 import { firstTalk, takeStart } from '../../core/film-take';
+import { seasonOfMonth } from '../../core/season';
 import type { Rng } from '../../core/rng';
 import { fetchJson } from '../../data/decode';
 import { isSignalKind, isUnitKind } from '../kinds';
@@ -180,7 +181,7 @@ export class GatheringSystem implements SimSystem {
 
   private now(w: SimWorld): CityNow {
     const c = this.city;
-    c.time = w.time;
+    c.time = w.look ?? w.time;
     c.fog = w.weather.fog;
     c.snowCm = w.weather.snowCm;
     c.umbrellas = w.weather.umbrella;
@@ -193,7 +194,7 @@ export class GatheringSystem implements SimSystem {
     if (missing(d.needs, this.now(w)).length) return false;
     for (const id of d.clash ?? []) {
       const f = this.fairs.find((q) => q.id === id);
-      if (f && fairAt(f, w.time, this.st).stands) return false;
+      if (f && fairAt(f, w.look ?? w.time, this.st, w.look !== null).stands) return false;
     }
     return !this.inTheWay(d).length;
   }
@@ -412,6 +413,10 @@ export class GatheringSystem implements SimSystem {
   /** Yearly events begin on their day, at their hour, once. */
   private calendar(w: SimWorld): void {
     if (!w.time) return;
+    if (w.look !== null) {
+      this.clock = w.time;
+      return this.otherSeason(w, w.look);
+    }
     // (the clock was set back: its day comes again)
     if (w.time < this.clock - 60_000) this.begun.clear();
     const next = this.auto.next(w.time - (this.clock || w.time), this.defs, this.rng!, (d) => this.may(w, d));
@@ -433,6 +438,23 @@ export class GatheringSystem implements SimSystem {
       }
       this.begun.add(key);
       this.begin(w, d, (d.when.hours[1] - p.hours) * 3600);
+    }
+  }
+
+  /**
+   * Another date is shown (the flight through the year): what belongs to a day of the calendar or to a season ends when
+   * that is over, and none begins; back on the clock's day it comes again.
+   */
+  private otherSeason(w: SimWorld, look: number): void {
+    const p = pragueParts(look);
+    const day = Math.floor(Date.UTC(p.year, p.month - 1, p.day) / DAY_MS);
+    for (const r of this.running) {
+      const { when, needs } = r.def;
+      if (r.manual || r.open !== Infinity) continue;
+      if (when && !heldOn(when, p.year, day)) {
+        for (const key of this.begun) if (key.startsWith(`${r.def.id}:`)) this.begun.delete(key);
+        this.finish(w, r);
+      } else if (needs?.season && needs.season !== seasonOfMonth(p.month)) this.finish(w, r);
     }
   }
 

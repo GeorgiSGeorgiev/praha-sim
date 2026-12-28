@@ -35,8 +35,8 @@ const FRAMES = palette([0x23262b, 0x2f4d6b, 0x7a1f22, 0xc9ccd0, 0x3f6b4a, 0x2326
 const SHARED = palette([0x5f8f86]);
 
 export class ParkedBikes {
-  private readonly bikes = new ModelBatch(CAP, 'parked-bikes', bikeShape(BIKE));
-  private readonly motos = new ModelBatch(CAP / 4, 'parked-motorcycles', motoShape(MOTO));
+  private readonly bikes = new ModelBatch(CAP, 'parked-bikes', bikeShape(BIKE), { still: true });
+  private readonly motos = new ModelBatch(CAP / 4, 'parked-motorcycles', motoShape(MOTO), { still: true });
   private readonly cells = new Map<number, StandRow[]>();
   private data: CyclingData | null = null;
   private readonly dist: number;

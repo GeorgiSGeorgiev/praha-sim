@@ -48,13 +48,13 @@ export class FairCrowds {
   }
 
   /** `tourists`: the weather's share still out. */
-  setTime(epochMs: number, tourists: number): void {
+  setTime(epochMs: number, tourists: number, fast = false): void {
     const h = pragueParts(epochMs).hours;
     this.more.fill(1);
     this.open = 0;
     for (let k = 0; k < this.fairs.length; k++) {
       const f = this.fairs[k]!;
-      const busy = busyAt(f, fairAt(f, epochMs, this.st), h) * tourists;
+      const busy = busyAt(f, fairAt(f, epochMs, this.st, fast), h) * tourists;
       if (busy <= 0) continue;
       this.open++;
       const size = Math.sqrt(Math.min(1, f.crowd / LARGE));

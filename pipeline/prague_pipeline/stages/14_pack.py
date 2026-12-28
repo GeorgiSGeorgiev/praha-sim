@@ -385,6 +385,8 @@ def run(ctx: Context) -> StageReport:
         slabs,
         lm_json["landmarks"],
         steps_built,
+        per_lod[0],
+        inp.doors.openings,
     )  # network + transit (pack/sim_pack.py)
 
     minx, minz, maxx, maxz = shapely.bounds(area_scene)

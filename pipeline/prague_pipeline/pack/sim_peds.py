@@ -19,6 +19,7 @@ from . import portals as pt
 from . import sim_heights as sh
 from .binfmt import KIND_PEDS, Arr, encode_container, gzip_bytes
 from .frame import krovak_to_scene, scene_to_krovak, to_scene
+from .peds_deck import STEP_M, Drawn, on_decks, settle_nodes, side_room
 from .peds_spots import collect, mall_points, snap
 from .sim_network import boundary_mask
 from .water import loose_ways
@@ -146,11 +147,12 @@ def build(
     seats: np.ndarray | None = None,
     widths: dict[str, float] | None = None,
     sights: np.ndarray | None = None,
+    drawn: Drawn | None = None,
 ) -> tuple[bytes, dict]:
     """`walls`: terrain step polylines (scene xz, pack/steps.py); `gates`: (n, 3) wall gate x, z, width;
     `stairs`: the ways down into the metro (pack/stops_load.py); `seats`: the benches;
     `widths`: how wide each staircase is drawn (m, by its OSM id);
-    `sights`: the statues people stop at on a bridge."""
+    `sights`: the statues people stop at on a bridge; `drawn`: the bridges as drawn (pack/peds_deck.py)."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     ways = read_layer(
         gpkg,
@@ -274,6 +276,11 @@ def build(
     narrow_tram = pr.narrow_tram(edges, krovak_to_scene)
     raised = pr.terraces(load_curated("building_splits"))
     dropped_water = dropped_wall = dropped_tram = dropped_terrace = 0
+    on_deck = {"moved": 0, "draped": 0, "nowhere": 0, "nodes": 0, "no_deck_x_z_len": []}
+    if drawn is not None:
+        own = [not (int(attr_type[s]) == SIDEWALK or s in down.gone or s in down.heights) for s, *_ in pieces]
+        bridged = [q for q, ok in zip(pieces, own, strict=True) if ok and attr_bridge[q[0]]]
+        node_m, on_deck["nodes"] = settle_nodes(drawn, hm, node_m, bridged, attr_width)
     off_deck = [0, 0]  # bridge walkway vertices off the road deck's width, of them interpolated
     for src, seg, a, b in pieces:
         if src in down.gone:
@@ -307,8 +314,10 @@ def build(
         if src in down.heights:
             y = down.heights[src]
         elif br or tu:
-            p = sh.densify_flagged(p, np.ones(len(p), dtype=bool))
+            p = sh.densify_flagged(p, np.ones(len(p), dtype=bool), STEP_M if br else sh.DENSIFY_M)
             y, f, off, filled = sh.walk_heights(hm, p, br)
+            if br and drawn is not None and t != SIDEWALK:
+                p, y = on_decks(drawn, p, y, attr_width[src], on_deck)
             off_deck[0] += off
             off_deck[1] += filled
             tu = tu or bool((f & sh.V_UNDER).any())
@@ -344,7 +353,10 @@ def build(
         foot if foot is not None else np.empty(0, dtype=object),
     )
     clip_p, clip_b = lim_p < width_a, lim_b < width_a
-    e_width = np.minimum(width_a, np.minimum(lim_p, lim_b)).tolist()
+    width_a = np.minimum(width_a, np.minimum(lim_p, lim_b))
+    if drawn is not None:
+        on_deck["narrowed"] = side_room(drawn, out_polys, ys, side_a, width_a, np.array(e_flags))
+    e_width, e_side = width_a.tolist(), side_a.tolist()
     nv = np.array([len(p) for p in out_polys])
     vert_start = np.concatenate([[0], np.cumsum(nv)]).astype(np.uint32)
     xz = np.vstack(out_polys)
@@ -395,6 +407,7 @@ def build(
         "km_by_type": {int(t): round(float(length_m[types == t].sum() / 1000), 1) for t in np.unique(types)},
         "bridge_edges": int((flag_a & F_BRIDGE).astype(bool).sum()),
         "bridge_vertices_off_deck_interpolated": off_deck,
+        "bridge_ways_on_drawn_decks": on_deck,
         "underpass_edges": int(((flag_a & F_TUNNEL) > 0).sum()),
         "edges_dropped_portal_headwall": dropped_portal,
         "edges_dropped_water": dropped_water,

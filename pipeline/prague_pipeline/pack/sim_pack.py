@@ -50,8 +50,15 @@ from . import (
 from . import lines as ln
 from . import sim_heights as sh
 from .frame import krovak_to_scene
+from .peds_deck import Drawn
 
 BUDGET_BYTES = 3 * 1024 * 1024  # network + transit, gzip, for the pilot
+
+
+def garden_walls(lines: pd.DataFrame) -> np.ndarray:
+    """The garden and city walls as drawn (areas of their thickness)."""
+    w = lines[lines["kind"] == ln.KIND_WALL]
+    return shapely.buffer(w["geometry"].to_numpy(), w["width_m"].to_numpy() / 2, cap_style="flat")
 
 
 def write(
@@ -72,6 +79,8 @@ def write(
     ramps_of_paths=(),
     monuments=(),
     steps=None,
+    tiles=None,
+    openings=None,
 ) -> dict[str, str]:
     """Write the three files into `out`, add counts and hashes to `rep`; returns the index globals."""
     hm = sh.HeightModel(lines, bh, th, dem)
@@ -83,7 +92,7 @@ def write(
     e, n = shapely.get_x(pts.geometry.to_numpy()), shapely.get_y(pts.geometry.to_numpy())
     entrances = np.column_stack(krovak_to_scene(e, n)) if len(pts) else np.empty((0, 2))
     net, ncount, edge_geoms, edge_bridge, edge_tunnel, ramps = sim_network.build(
-        ctx, hm, area_polygon(ctx), walls, foot, entrances, portals, ground
+        ctx, hm, area_polygon(ctx), walls, foot, entrances, portals, ground, openings, garden_walls(lines)
     )
     ncount["parking_entrances"] = len(entrances)
     gate = sh.road_bridge_gate(edge_geoms, edge_bridge, edge_tunnel)
@@ -130,6 +139,7 @@ def write(
         seats=seats,
         widths=steps.widths if up else None,
         sights=np.array(looked_at).reshape(-1, 2),
+        drawn=Drawn(tiles, lambda q: ground(q[:, 0], q[:, 1])) if tiles and ground is not None else None,
     )
     logistics, lcount = sim_logistics.build()
     fire, fcount = sim_fire.build(ctx, area_polygon(ctx))

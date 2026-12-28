@@ -19,6 +19,7 @@ SIDE_CLASSES = (10, 11, 12, 13)  # pedestrian, footway/sidewalk, cycleway, path
 SIDE_GAP_M = 4.0  # a sidewalk deck this close to a road or rail deck is part of that deck
 PARAPET_GAP_M = 3.0  # no parapet on a side where another deck runs this close
 PARALLEL_COS = 0.9
+COVER_M, BARE_M = 0.3, 6.0  # a merged pavement may stick out of its deck by this, for this long
 
 
 def bridge_neighbours(lines: pd.DataFrame) -> pd.DataFrame:
@@ -72,6 +73,14 @@ def bridge_neighbours(lines: pd.DataFrame) -> pd.DataFrame:
                 flags[i] |= FLAG_NO_PARAPET_LEFT if lat > 0 else FLAG_NO_PARAPET_RIGHT
     for i, e in extra.items():
         width[i] += 2 * e
+    # merged only where the wider deck really covers it: a pavement may run on it at its middle and leave it
+    # further on, and people walked there in the air (user 2026-12-28)
+    kept = [i for i in info if i not in drop]
+    pads = shapely.union_all(shapely.buffer(geoms[kept], width[kept] / 2 + COVER_M, cap_style="flat"))
+    for j in sorted(drop):
+        if shapely.length(shapely.difference(geoms[j], pads)) > BARE_M:
+            drop.discard(j)
+            flags[j] |= FLAG_NO_PARAPET_LEFT | FLAG_NO_PARAPET_RIGHT
     out["width_m"] = width
     out.loc[out.index[list(drop)], "deck_drop"] = True
     out["deck_flags"] = [flags.get(i, 0) for i in range(len(out))]

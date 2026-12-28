@@ -35,6 +35,7 @@ def doors(ctx: Context, rep: StageReport, dem, prep, ways, lines, lm_json) -> tu
     doc, rep.counts["entrances"] = extras.entrances(ctx, fp_all, ways, dem, openings)
     given = HouseDoors(doc["entrances"])
     given.off_models(lm_json["landmarks"])
+    given.openings = openings
     return pas, given
 
 

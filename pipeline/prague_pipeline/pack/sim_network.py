@@ -10,7 +10,7 @@ from ..boundaries import layer as boundary_layer
 from ..context import Context
 from ..era.build import load_curated
 from ..io import read_layer
-from . import garages, lane_level, signal_walls
+from . import garages, house_room, lane_level, signal_walls
 from . import sim_heights as sh
 from . import truck_zones as tz
 from . import under as un
@@ -67,11 +67,15 @@ def encode(
     access: np.ndarray | None = None,
     turns: tuple[np.ndarray, np.ndarray] | None = None,
     walls: list[np.ndarray] | None = None,
+    houses: tuple | None = None,
+    corners: tuple | None = None,
 ) -> bytes:
     """Pure encoder. attrs = (cls, lanesFwd, lanesBwd, speed km/h, flags), one u8 array each;
     `access`: the heavy-vehicle zone bits per edge (truck_zones.py, section 4, optional);
     `turns`: turn-lane arrows per edge along and against it (attrs.turn_mask, section 5, optional);
-    `walls`: retaining walls near signals (signal_walls.py, section 6, optional)."""
+    `walls`: retaining walls near signals (signal_walls.py, section 6, optional);
+    `houses`: the room between the houses (house_room.py, section 7, optional);
+    `corners`: the walls beside the turns (house_room.py, section 8, optional)."""
     n, e, v = len(node_cm), len(edge_ids), len(xz_cm)
     sections = {
         0: [np.array([1, n, e, v], np.int32)],
@@ -96,6 +100,10 @@ def encode(
         sections[5] = [t.astype(np.uint16) for t in turns]
     if walls is not None:
         sections[6] = signal_walls.section(walls)
+    if houses is not None:
+        sections[7] = list(houses)
+    if corners is not None:
+        sections[8] = list(corners)
     return gzip_bytes(encode_container(sections, KIND_NETWORK))
 
 
@@ -181,11 +189,15 @@ def build(
     entrances: np.ndarray | None = None,
     portals: list | None = None,
     ground=None,
+    openings: np.ndarray | None = None,
+    garden: np.ndarray | None = None,
 ) -> tuple[bytes, dict, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
     """Returns (file bytes gzip, counts, edge scene polylines object array, edge bridge flags, edge tunnel
     flags, car park ramps); `entrances`: mapped car park entrances (scene xz);
     `walls`: terrain step polylines (pack/steps.py), no kerb parking beside them; `foot`: building
-    footprints (scene xz), no kerb parking between fronts too close together."""
+    footprints (scene xz), no kerb parking between fronts too close together; `openings`: the passages through
+    them and what a landmark's own model replaces (scene polygons); `garden`: garden and city walls (scene
+    polygons): a lane that makes room for a house does not end in the wall opposite."""
     gpkg = ctx.paths.build("06_roads") / "roads.gpkg"
     edges = read_layer(gpkg, "edges")
     nodes = read_layer(gpkg, "nodes")
@@ -364,6 +376,13 @@ def build(
     by_signals = signal_walls.near(node_xz, lit, walls or [])
     if ground is not None:
         by_signals += signal_walls.steep(node_xz, lit, ground)
+    room = None
+    if foot is not None and len(foot):
+        every = foot if garden is None else np.r_[np.asarray(foot, dtype=object), garden]
+        room = house_room.Walls(every, openings if openings is not None else np.zeros(0))
+    lanes_in = (out_polys, tunnel | bridge, lanes_f, lanes_b)
+    houses = house_room.rows(*lanes_in, room)
+    corners = house_room.corners(*lanes_in, (frm, to), node_xz, room)
     blob = encode(
         np.rint(node_xz * 100).astype(np.int32),
         nflags,
@@ -379,6 +398,8 @@ def build(
         access,
         turns,
         by_signals,
+        houses,
+        corners,
     )
     n, e, v = len(nodes), len(edges), len(xz)
     counts = {
@@ -401,6 +422,8 @@ def build(
         "boundary_nodes": int(boundary.sum()),
         "signal_nodes": int(nodes["signals"].sum()),
         "walls_by_signals": len(by_signals),
+        "edges_between_houses": len(houses[0]),
+        "nodes_and_points_by_houses": [len(corners[0]), len(corners[2])],
         "lanes_over_an_edge": levelled,
         "bytes_network": len(blob),
     }

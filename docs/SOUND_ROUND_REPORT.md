@@ -115,6 +115,15 @@ Only the four rows marked * are a fair test. In the other rows the clip in the g
 - **The tram stop moved away from its recording on purpose:** that recording holds much street noise, which the user did not want.
 - **The crowded bridge is still 4 dB off** the recording of tourists there. The murmur stays soft and without words, so it will not come much closer.
 
+## Corrections of 2026-12-28 (points of the user)
+- **Tram motors no longer howl like the wind.** Measured on a recording the user named (listened to and measured only, nothing of it is in the game): the whine of a KT8D5 is one narrow line that climbs
+  and falls with the speed, 20 dB clear of the noise, its double 14 dB below it, swelling by about 3 dB. Ours was four equal motors beating against each other in two bands of noise. Now one motor
+  leads, and its pitch follows an evened speed, not the steps of the simulation.
+- **Sirens:** the blue lights are matched by the vehicle's number instead of by a place up to 1.5 s old, a siren holds 4 s after the last sign of them, and each vehicle keeps one tune (it changed every 15 to 23 s).
+- **Fire** is heard nearly twice as far; its snaps no longer press the rest down. **New:** the jet of water at a fire (`waterjet`, computed), from the nozzles that are drawn.
+- **Six more towers strike the hour,** one or two by turns, softly, 7 to 20 h but for 12 and 18 (`sound-tower-clocks`, an estimate). Žižkov and Smíchov also ring at noon.
+- **Crickets** from June to August only.
+
 ## Checks that now run by themselves
 - Unit tests: licence, credit, group and subtitle of every file; budget; loops close; at most 24 loops at once; no jumps on a flight or a change of weather; every
   sound has a source; sirens with blue lights only; doors at stops only; birds by month, hour and place; murmur soft and silent when switched off;

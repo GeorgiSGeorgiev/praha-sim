@@ -836,7 +836,7 @@ Track whether that actually happens.
 
 ### 2026-12-23 — fix round 2 before M7 — ground, trains, zebras, vines, gardens, landmarks, colours
 - Outcome: done, with misses listed in `docs/FIX_ROUND2_REPORT.md`
-- Main session tokens / cost: n/a (one context compaction)
+- Main session tokens / cost: n/a (context compactions)
 - Subagents: none after the compaction; n/a before
 - Files read (approx.): n/a; large reads avoided via: `pp.py stats`, `pp.py steps-near`, `pp.py ground`, `pp.py landmarks --out`
 - Rework:
@@ -926,7 +926,7 @@ Track whether that actually happens.
 
 ### 2026-12-27 — sound round (parallel to M9 round 1) — recordings, mix, sirens, bells, nature
 - Outcome: done; every sound judged by the user
-- Main session tokens / cost: n/a (one context compaction)
+- Main session tokens / cost: n/a (context compactions)
 - Subagents: web-fetch / research for the recordings' pages: n/a
 - Files read (approx.): n/a; large reads avoided via: small made-up scenes instead of the city's data
 - Rework:
@@ -949,3 +949,15 @@ Track whether that actually happens.
 - Helped: switching one part off at a time (block a file, build without people) named the cause of 3 ms in five minutes; the guesses, sky and lamps, were both wrong.
 - Hurt / missing: the `fixture` area no longer builds (stage 11 needs the Strahov tunnel, since M8), so its data tests run on an old build.
 - Setup change proposed, not applied: run `pytest -m data` after every pack, before looking at pictures.
+
+### 2026-12-28 — walls clear of vehicles, the fixture area, 13 points of the user (films, benches, sounds)
+- Outcome: done; what is left in `docs/m9-todo.md`
+- Main session tokens / cost: n/a (context compactions)
+- Subagents: none
+- Files read (approx.): n/a; large reads avoided via: `pp.py stats`, a probe that rebuilds lines and walls alone (3 min) and hands them to `bodycheck.ts`
+- Rework:
+  - The first full pack passed the wall check and failed three ground tests: walls beside tunnel mouths had stepped into the street next to them, which sagged. Two attempts at a cure went wrong before the heights were printed corner by corner. One more pack (20 min).
+  - The fixture area did not hang on one thing but on five in a row (a missing tunnel, two empty lists, a slow search, a missing park).
+- Helped: three variants side by side (walls not moved, as it was, new) with the same measures; a data test written after the picture already "looked right" found benches in the stalls of seven markets.
+- Hurt / missing: nothing tells after a pack which ground tests got worse, by how much and where.
+- Setup change proposed, not applied: build the fixture area in CI once a week, so that it cannot rot unseen.

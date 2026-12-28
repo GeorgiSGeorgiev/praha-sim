@@ -2,12 +2,18 @@
 
 _Read this first in every session. Keep it under 60 lines. Updated by the `session-close` skill._
 
+## Walls, fixture, 13 points of the user: done 2026-12-28
+- Vehicles and walls: `pack/clear_room.py` (walls step back from the vehicles' room, decks as wide as theirs, no parapet across a lane); check `web/tests/unit/walls-pilot.test.ts`, tool `bodycheck.ts` on `bodies.ts`; what is left in `docs/m9-todo.md`.
+- The `fixture` area builds again and its data tests run on it.
+- Film sets: women and men as Wikidata has them (`film_people.yaml`), a click on nobody lets go, a small camera panel.
+- Benches in rings and single rows (`pack/bench_rows.py`), markets clear of them; St Ignatius' portico on its church.
+- Sound: steadier tram whine, one siren per vehicle, louder fire, the hoses' water, crickets June to August, six more towers that count the hour (`docs/SOUND_ROUND_REPORT.md`, listen: `inbox/sounds-listen/round-3.html`, not judged by the user yet).
+
 ## Fix-up round for M9 round 1: done 2026-12-28 (`docs/M9_FIXUP_REPORT.md`, left over `docs/m9-todo.md`)
 - Film sets shut all round (`setcheck.ts`), a camera that holds, things held in the fist; police stops only with police.
 - Trees, benches, bins, lamps, stairs: `pack/{vehicle_room,street_trees,furniture,staircases,solids}.py`, `render/props/`; checked on the real city by `bodycheck.ts` and `pedwatch.ts`.
 - People: who goes where by room and distance `sim/peds/{populate,share,spots,waiting}.ts`; seats and picnics `seats.ts`; lives `core/life.ts` + `ui/PersonLife.tsx`.
 - Sky `render/{gradient-sky,sky-noise,sky-look}.ts`, lightning `render/fx/bolt.ts`.
-- Miss: vehicles cut into walls and parapets in some 150 places (older than the round, found by `bodycheck.ts`).
 
 ## M9 round 1: done 2026-12-27 (`docs/M9_ROUND1_REPORT.md`, plan `docs/m9-plan.md`, left over `docs/m9-todo.md`)
 Everything of parts 1-14 and the film shoots, before the rings of the city are added.
@@ -29,16 +35,11 @@ Done when (met, `m8-finish.test.ts`): finishing a project changes the network, h
 ## Polish round after M7 (38 points of the user), done 2026-12-24 (`docs/POLISH_REPORT.md`)
 ## M7 environment (done 2026-12-24; `docs/M7_REPORT.md` with a checklist of places, every point in `docs/m7-todo.md`)
 Finish test met: weather and season change what people and traffic do (`weather-effects.test.ts`); no sound without its source (`sound.test.ts`).
-- Weather `core/weather*.ts`, `render/weather-*.ts`; fairs and Christmas `core/fairs.ts`, `render/fairs/`; boats and birds `core/{boats,birds}.ts`.
-- Air and noise lenses; sound `web/src/audio/`; rides `ui/ride.ts`; aircraft `core/aviation.ts`.
-- Railway signals `core/rail-signals.ts` (`rail_signals.json`), school classes `sim/peds/school-groups.ts`, drink-driving `sim/traffic/violations.ts`.
 - Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
 
-## M6b — polish (done 2026-12-22; `docs/M6b_REPORT.md`, plan `docs/m6b-plan.md`)
-
 ## Next, in order
-1. The user checks the fix-up round on the live site (places in `docs/M9_FIXUP_REPORT.md`).
-2. Vehicles in walls: turns of long vehicles and lanes beside parapets (`docs/m9-todo.md`).
+1. The user listens to the new sounds (`inbox/sounds-listen/round-3.html`) and checks the live site.
+2. Roads drawn too low over others (`docs/m9-todo.md`, "wall under a road").
 3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
 
 ## M3-M6, done (`docs/M4_REPORT.md`, `M5_REPORT.md`, `M6_REPORT.md`)
@@ -54,5 +55,5 @@ Finish test met: weather and season change what people and traffic do (`weather-
   - `test_terrain` LZW round trip fails locally (Smart App Control); it passes in CI.
 
 ## Latest perf / benchmark
-- Perf (2026-12-28, end of the fix-up round, UHD 630, Medium, 1080p, 25 views): mean 34.5 ms, the same as the live version before; Old Town Square 44.8, near 50.5, castle panorama 44.9. Sim step 2–5.2 ms, 8.1 in the widest view (limit 8). Another build: `npm run perf -- --base <url>`.
+- Perf (2026-12-28, after the walls, UHD 630, Medium, 1080p, 25 views): mean 34.7 ms (34.5 before); Old Town Square 45.0, near 51.8, castle panorama 45.6. Sim step 2.2–5.5 ms (2–5.2 before); widest view 8.1 before, not measured again (limit 8). Another build: `npm run perf -- --base <url>`.
 - Visual benchmark: **2.83** (2026-12-25; 2.86 the day before, 3.13 on 2026-12-01).

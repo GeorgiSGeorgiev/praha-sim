@@ -24,10 +24,15 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Cars and people on foot at (900, 500)**, twice the usual traffic, 17 h: 148 short contacts in 480 s, about a quarter of a second each, up to 1.2 m deep. The last eight long runs found no lock-up left open; longest
   stand 418 s at (-1060, 60).
 
-- **Vehicles that cut into walls, bridge parapets and the sides of ramps** (measured for the first time on 2026-12-28, older than that): 6,710 of 167,841 pieces of 0.7 m, in about 150 places
-  for cars (deeper than half a metre), 47 for buses and 31 for trams. Worst: (1228, -518), (1149, 101), (1154, -649), (-1635, 1691), (-2491, 1252), (-2279, -318), (1110, -505), (269, -435); buses
-  (669, 2316), (1067, -2686), (-89, -595), (1056, 265), (-868, 1341); trams (1151, -1325), (1133, -2564), (1113, 2160). Causes: decks drawn narrower than the lanes on them, and garden walls mapped
-  closer to small streets than our two lanes. `bodycheck.ts` lists all.
+- **Vehicles that cut into walls, parapets and the sides of ramps:** 370 pieces of 0.7 m left of 4,640, in 66 places (166 before). (The 6,710 first written here also counted walls that are not drawn, at
+  tunnel mouths, and those in the edge beyond the area.) Deeper than half a metre: 210 (car, lorry, bus and tram counted apart). `walls-pilot.test.ts` fails when it gets more; `bodycheck.ts` lists all. By cause:
+  - **A road over another is drawn too low** ("wall under a road", 182 pieces): what passes below meets the head of the wall that carries the upper road. Trams (1257, 171), (-529, 1609), (-940, 692); cars and lorries
+    (1154, -647), (1099, -2116), (2666, -2063), (-536, 1324), (1134, -1159); buses (-2066, 2127), (2607, -1760). The heights of both roads would have to be settled together.
+  - **No room between two roads** (retaining walls, 82): a wall that would have to step back more than 2.6 m stays, 132 m in all. Buses (-75, -597), (117, -627), (223, -635); cars (-1643, 1621). At a deck's end and beside a
+    tunnel mouth's cutting the walls stay where they are too: moved, the street beside them sagged.
+  - **Parapets at tight bends of bridges** (85): buses (1094, 196), (1151, -1325), (1165, -1327), a tram (1096, -2654); lorries by 0.2 to 0.9 m at the ends of ten decks, e.g. (-1620, 1751), (1156, -1273), (1199, -38).
+  - **Garden walls** (21): mostly one lane, (-1453, -183), 0.2 m.
+- **Wall tops and bumps:** the walls that stepped back left the ground tests within their limits (`test_data_finish.py`, `test_data_ground.py`).
 
 ## What stands beside the lanes (`web/tests/e2e/tools/bodycheck.ts`, `uv run pp.py furniture`)
 

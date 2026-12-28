@@ -115,7 +115,7 @@ Only the four rows marked * are a fair test. In the other rows the clip in the g
 - **The tram stop moved away from its recording on purpose:** that recording holds much street noise, which the user did not want.
 - **The crowded bridge is still 4 dB off** the recording of tourists there. The murmur stays soft and without words, so it will not come much closer.
 
-## Corrections of 2026-12-28 (points of the user)
+## Corrections of 2026-12-28 (points of the user; judged good by the user the same day)
 - **Tram motors no longer howl like the wind.** Measured on a recording the user named (listened to and measured only, nothing of it is in the game): the whine of a KT8D5 is one narrow line that climbs
   and falls with the speed, 20 dB clear of the noise, its double 14 dB below it, swelling by about 3 dB. Ours was four equal motors beating against each other in two bands of noise. Now one motor
   leads, and its pitch follows an evened speed, not the steps of the simulation.

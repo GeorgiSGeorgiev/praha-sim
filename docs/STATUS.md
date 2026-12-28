@@ -7,7 +7,7 @@ _Read this first in every session. Keep it under 60 lines. Updated by the `sessi
 - The `fixture` area builds again and its data tests run on it.
 - Film sets: women and men as Wikidata has them (`film_people.yaml`), a click on nobody lets go, a small camera panel.
 - Benches in rings and single rows (`pack/bench_rows.py`), markets clear of them; St Ignatius' portico on its church.
-- Sound: steadier tram whine, one siren per vehicle, louder fire, the hoses' water, crickets June to August, six more towers that count the hour (`docs/SOUND_ROUND_REPORT.md`, listen: `inbox/sounds-listen/round-3.html`, not judged by the user yet).
+- Sound: steadier tram whine, one siren per vehicle, louder fire, the hoses' water, crickets June to August, six more towers that count the hour (`docs/SOUND_ROUND_REPORT.md`; judged good by the user).
 
 ## Fix-up round for M9 round 1: done 2026-12-28 (`docs/M9_FIXUP_REPORT.md`, left over `docs/m9-todo.md`)
 - Film sets shut all round (`setcheck.ts`), a camera that holds, things held in the fist; police stops only with police.
@@ -38,7 +38,7 @@ Finish test met: weather and season change what people and traffic do (`weather-
 - Landmark checks: loose parts, fronts behind walls, traffic lights. Misses: look 2.86 (4.0), 60 fps on the UHD 630, bus lanes, flood walls and pumping.
 
 ## Next, in order
-1. The user listens to the new sounds (`inbox/sounds-listen/round-3.html`) and checks the live site.
+1. The user checks the live site.
 2. Roads drawn too low over others (`docs/m9-todo.md`, "wall under a road").
 3. M9 round 2: the rings of the city (`docs/m9-plan.md`). Not started. Points marked `[-]` in `docs/m7-todo.md`.
 

@@ -59,7 +59,7 @@ export const captions = signal<readonly Caption[]>([]);
 const CAPTION: Partial<Record<AnySound, I18nKey>> = {
   tram: 'sound.tram', train: 'sound.train', car: 'sound.car', heavy: 'sound.heavy', siren: 'sound.siren',
   weir: 'sound.weir', river: 'sound.river', rain: 'sound.rain', drizzle: 'sound.rain',
-  wind: 'sound.wind', fire: 'sound.fire', works: 'sound.works', motor: 'sound.boat', paddle: 'sound.steamer',
+  wind: 'sound.wind', fire: 'sound.fire', waterjet: 'sound.waterjet', works: 'sound.works', motor: 'sound.boat', paddle: 'sound.steamer',
   rotor: 'sound.helicopter', jet: 'sound.jet', jetfan: 'sound.jet', guitar: 'sound.busker', musicbox: 'sound.market', jingle: 'sound.market', bigriver: 'sound.river', closet3: 'sound.closing', close15: 'sound.closing', closetrain: 'sound.closing', stage: 'sound.stage',
   trambell: 'sound.trambell', trambell15: 'sound.trambell', trambell52: 'sound.trambell', thunder: 'sound.thunder', shot: 'sound.shot', boom: 'sound.boom', crash: 'sound.crash', gull: 'sound.gull', duck: 'sound.duck',
   pigeon: 'sound.pigeon', rook: 'sound.rook', jackdaw: 'sound.jackdaw', swift: 'sound.swift', steamhorn: 'sound.steamer',

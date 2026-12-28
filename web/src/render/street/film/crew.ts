@@ -1,10 +1,11 @@
 // The crew of a film set round the scene: the director who explains, starts and stops it, the one with the slate, who
 // carries things, and who looks after those that fell.
 import { PHASE, type Take } from '../../../core/film-take';
-import type { FilmScene, StreetEventDef } from '../../../core/street-events';
+import type { Credit, FilmScene, StreetEventDef } from '../../../core/street-events';
 import { STRIDE } from '../../agents/person-pose';
 import { POSE } from '../../fx/crowd-props';
 import { clamp01, hash } from '../../fx/crowd-util';
+import { ACC_HAT } from '../../agents/person-shape';
 import { crewman, type Dress, wear } from '../looks';
 import { filmDress } from './dress';
 import type { Mood } from './mood';
@@ -30,10 +31,18 @@ export type PutOne = (
   part?: Part,
 ) => void;
 
+/** The figure of the one on that card: a woman or a man; where it is not known, a plain one under a hat. */
+export function asOf(d: Dress, card: Credit | undefined): Dress {
+  if (!card) return d;
+  if (card.woman === undefined)
+    return { ...d, woman: d.woman ?? false, hair: d.hair ?? 0, acc: d.acc | ACC_HAT };
+  return { ...d, woman: card.woman === 1 };
+}
+
 export class Crew {
   private readonly folk: Dress[];
   private readonly walkers: Dress[];
-  private readonly boss: Dress = { ...crewman(2, false), top: 18, acc: 128 };
+  private readonly boss: Dress;
   private readonly clapper: Dress = crewman(5, false);
   private readonly board: Dress = { ...wear(crewman(5, false), ['slate', 0, 0]), hold: 2 };
   private readonly medic: Dress = { ...crewman(8, false), top: 9 };
@@ -43,7 +52,9 @@ export class Crew {
     private readonly s: FilmScene,
     mood: Mood,
   ) {
-    this.folk = (d.folk ?? []).map((_, i) => crewman(i, i % 3 === 0));
+    const who = (card = -1): Credit | undefined => d.cards?.[card];
+    this.folk = (d.folk ?? []).map((p, i) => asOf(crewman(i, i % 3 === 0), who(p[3])));
+    this.boss = asOf({ ...crewman(2, false), top: 18, acc: 128 }, who(s.director?.card));
     this.walkers = (s.walks ?? []).map((_, i) => filmDress(i % 3 === 2 ? mood.extras : 'carrier', i));
   }
 

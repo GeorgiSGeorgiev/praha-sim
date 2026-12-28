@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LINE_KIND, QMARGIN, QSCALE, type TileLines } from '../../src/data/tile';
 import { Mesh } from '../../src/render/worker/ribbon-mesh';
 import { heightAt, terrainMesh, type TerrainGrid } from '../../src/render/worker/terrain-mesh';
-import { STEP_CLS_PORTAL, addStepCuts } from '../../src/render/worker/terrain-steps';
+import { STEP_CLS_PORTAL, STEP_CLS_TOP, addStepCuts } from '../../src/render/worker/terrain-steps';
 import { stepWalls } from '../../src/render/worker/terrain-step-walls';
 
 const UP = 8; // m above the tile base north of the wall (small z)
@@ -119,6 +119,41 @@ describe('terrain steps', () => {
     const m = new Mesh();
     stepWalls(g, m);
     expect(m.take()).toBeNull();
+  });
+
+  it('leaves the parapet off where a road or a deck lies over the top of the wall', () => {
+    const g = grid();
+    const wall = stepLine([
+      [-25, 24],
+      [75, 26],
+    ]);
+    const L: TileLines = {
+      ...wall,
+      count: 2,
+      kind: new Uint8Array([LINE_KIND.step, LINE_KIND.step]),
+      cls: new Uint8Array([0, STEP_CLS_TOP]),
+      flags: new Uint8Array(2),
+      width: new Uint8Array(2),
+      vertCount: new Uint16Array([2, 2]),
+      xz: new Uint16Array([
+        ...wall.xz,
+        ...stepLine([
+          [12, 24.74],
+          [18, 24.86],
+        ]).xz,
+      ]),
+    };
+    expect(addStepCuts(L, g)).toBeGreaterThan(5);
+    const m = new Mesh();
+    stepWalls(g, m);
+    const p = m.take()!.position;
+    const top = (x0: number, x1: number): number => {
+      let y = 0;
+      for (let v = 0; v < p.length; v += 3) if (p[v]! > x0 && p[v]! < x1) y = Math.max(y, p[v + 1]!);
+      return y;
+    };
+    expect(top(11, 19)).toBeLessThanOrEqual(UP + 0.01);
+    expect(top(31, 39)).toBeCloseTo(UP + 0.9, 3);
   });
 
   it('keeps one wall through a cell it wiggles out of and back into', () => {

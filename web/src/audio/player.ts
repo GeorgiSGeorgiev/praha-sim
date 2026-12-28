@@ -8,7 +8,7 @@ import type { Emitter } from './scene';
 
 const FADE_S = 0.35;
 /** A siren that changes its tune does so at once. */
-const QUICK_S = 0.05;
+const QUICK_S = 0.18;
 /** Most single sounds at once: bells and events may take the last places. */
 export const MAX_ONCE = 36;
 const MAX_SMALL = 20;

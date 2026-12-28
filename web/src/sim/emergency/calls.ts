@@ -54,6 +54,8 @@ export class Calls {
   now = 0;
   /** Vehicles driving with blue lights now (traffic/corridor.ts): x, z, heading each; people let them pass. */
   readonly blue = new Float32Array(3 * BLUE_MAX);
+  /** … and which agents they are (audio/world.ts asks). */
+  readonly blueId = new Uint32Array(BLUE_MAX);
   blueN = 0;
   private nextId = 1;
 

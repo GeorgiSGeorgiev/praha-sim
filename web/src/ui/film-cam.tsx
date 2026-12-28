@@ -6,7 +6,6 @@ import { type I18nKey as Key, lang, t } from '../i18n';
 import type { AppHandle } from '../render/app';
 import type { FilmCamState, Mark } from '../render/follow/film-cam';
 import { Icon } from './icons';
-import { fill } from './incidents/describe';
 
 const state = signal<FilmCamState>({ id: null, left: null });
 let watched: AppHandle | null = null;
@@ -84,9 +83,9 @@ export function FilmCamView({ app, chosen }: { app: AppHandle; chosen: string | 
       )}
       <div class="follow-say film-say" role="status">
         {id && (
-          <div class="panel follow-bar" data-testid="film-cam">
-            <Icon name="film" size={16} />
-            <span>{fill(t('film.cam.on'), { name })}</span>
+          <div class="panel follow-bar" data-testid="film-cam" title={`${name}. ${t('film.cam.hint')}`}>
+            <Icon name="film" size={14} />
+            <span>{t('film.cam.on')}</span>
             <button type="button" class="link" onClick={() => app.filmCam.stop(true)}>
               {t('film.cam.leave')} (Esc)
             </button>

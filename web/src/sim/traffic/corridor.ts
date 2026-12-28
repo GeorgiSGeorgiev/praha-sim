@@ -96,6 +96,7 @@ export class Corridor {
       this.blues++;
       if (3 * calls.blueN < calls.blue.length) {
         const p = V.slot[b]! * 4;
+        calls.blueId[calls.blueN] = w.agents.id[V.slot[b]!]!;
         calls.blue.set([w.agents.pos[p]!, w.agents.pos[p + 2]!, w.agents.pos[p + 3]!], 3 * calls.blueN++);
       }
       const L = this.L;

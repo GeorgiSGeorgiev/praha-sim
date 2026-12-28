@@ -10,7 +10,7 @@ import { Found, heightOf, ramp, type Emitter, type Ear, type Shot, type SoundWor
 
 /** Most voices at once, and of each class (by the beginning of the name). */
 export const MAX_VOICES = 24;
-const BUSY: readonly [RegExp, number][] = [[/^tram$/, 4], [/^car/, 7], [/^heavy$/, 3], [/^siren/, 2], [/^squeal$/, 2], [/^brush$/, 2], [/^site$/, 1], [/^(market|beergarden|crowd)$/, 2]]; // prettier-ignore
+const BUSY: readonly [RegExp, number][] = [[/^tram$/, 4], [/^car/, 7], [/^heavy$/, 3], [/^siren/, 2], [/^waterjet$/, 3], [/^squeal$/, 2], [/^brush$/, 2], [/^site$/, 1], [/^(market|beergarden|crowd)$/, 2]]; // prettier-ignore
 /** A weir is heard this far (it was heard over half the old town: a surf). */
 const WEIR_M = 280;
 const MUSIC_M = 700;
@@ -49,8 +49,31 @@ export class Emitters {
     this.nature.look(w, ear, dt, f);
     this.river(w, ear, dt);
     this.music(w, ear);
+    // (a house that burns is heard down the street: user 2026-12-28)
     for (const e of w.fires)
-      f.add(`fire-${e.id}`, 'fire', e.x, w.ground(e.x, e.z) + 8, e.z, 0.6 * e.heat, 14);
+      f.add(
+        `fire-${e.id}`,
+        'fire',
+        e.x,
+        w.ground(e.x, e.z) + 6,
+        e.z,
+        0.17 + 0.3 * Math.sqrt(Math.min(1, e.heat)),
+        26,
+      );
+    // the water roars at the nozzle and drums on the wall it hits
+    for (const e of w.jets) {
+      const y = w.ground(e.tx, e.tz) + 4;
+      f.add(
+        `jet-${e.id}`,
+        'waterjet',
+        0.35 * e.x + 0.65 * e.tx,
+        0.35 * e.y + 0.65 * y,
+        0.35 * e.z + 0.65 * e.tz,
+        0.42 * e.on,
+        15,
+        0.94 + 0.03 * (e.id % 5),
+      );
+    }
     for (const e of w.works) f.add(`works-${e.id}`, 'works', e.x, w.ground(e.x, e.z) + 1, e.z, 0.42, 10);
     for (const e of w.sites) f.add(`site-${e.id}`, 'site', e.x, w.ground(e.x, e.z) + 6, e.z, 0.3, 16);
     for (const e of w.air) {
@@ -153,7 +176,9 @@ export class Emitters {
       const h = heardAt(e, ear);
       e.heard = Number.isFinite(h) ? h : 0;
     }
-    const rank = (e: Emitter): number => e.heard * (this.kept.has(e.key) ? 1.25 : 1);
+    // (a siren that has begun does not give way to one just as loud)
+    const rank = (e: Emitter): number =>
+      e.heard * (!this.kept.has(e.key) ? 1 : e.sound.startsWith('siren') ? 3 : 1.25);
     all.sort((a, b) => rank(b) - rank(a));
     out.length = 0;
     const left = BUSY.map(([, n]) => n);

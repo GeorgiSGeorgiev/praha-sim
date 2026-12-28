@@ -25,15 +25,20 @@ const HUM_M = 900;
 const HUM_N = 45;
 /** What a quiet street hears of the city beyond, as a share of the hour's traffic. */
 const BEYOND = 0.2;
-/** A blue light the simulation told of belongs to a vehicle within this distance (m; it was told up to 1.5 s ago). */
-const BLUE_M = 40;
+/** A siren goes on this long after the blue lights were last told of (s): it does not break off and begin again. */
+const SIREN_S = 4;
+/** The pitch of motors and sirens follows the speed over this time (s): steps of the simulation are not to be heard. */
+const EVEN_S = 1.1;
 /** A stop is where a post stands no farther than this from the front of the vehicle (m). */
 const STOP_M = 16;
 
-/** The tunes each service changes between; the ambulance's are an estimate (no free recording was found). */
+/**
+ * The tunes of each service, the ambulance's an estimate (no free recording was found). A vehicle keeps to one: with
+ * the city running fast a change every quarter of a minute was a change every few seconds (user 2026-12-28).
+ */
 const TUNES = {
-  police: ['siren', 'sirenwail', 'siren', 'sirenhilo', 'siren', 'sirenphaser'],
-  fire: ['sirenfire', 'sirenwail'],
+  police: ['siren', 'sirenwail', 'siren', 'sirenwail', 'sirenhilo'],
+  fire: ['sirenfire'],
   ambulance: ['sirenwail', 'siren'],
 } satisfies Record<string, LoopName[]>;
 
@@ -61,6 +66,9 @@ interface Was {
   /** Its doors have closed; how hard it pulls or brakes (0–1). */
   shut: boolean;
   pull: number;
+  /** Its speed without the little steps (−1: not known yet); when its blue lights were last on. */
+  even: number;
+  blue: number;
   /** Its rolling and braking sounds, a little different on each. */
   own: number;
 }
@@ -127,7 +135,7 @@ export class Traffic {
             out.once(BELL[k]!, x, y + 1.5, z, 0.3, 9, 0.98 + 0.04 * m.own);
             this.rung = this.t + BELL_REST_S;
           }
-          if (v > 0.4) trams.push([Math.hypot(x - ear.x, z - ear.z), id, x, y, z, v, own * (0.985 + 0.03 * m.own), (MOTORS[k] ?? 1) * (0.4 + 0.6 * m.pull)]);
+          if (m.even > 0.4) trams.push([Math.hypot(x - ear.x, z - ear.z), id, x, y, z, m.even, own * (0.985 + 0.03 * m.own), (MOTORS[k] ?? 1) * (0.45 + 0.55 * m.pull)]);
           // (each car body has a pitch of its own)
           if (m.q > 0.03) out.add(`q${id}`, 'squeal', x, y + 0.3, z, 0.24 * m.q, 9, 0.88 + 0.03 * (id % 9));
         }
@@ -147,7 +155,7 @@ export class Traffic {
     // the motors sing only on the two nearest trams: more of them would be a choir
     trams.sort((a, b) => a[0] - b[0]);
     for (const [, id, x, y, z, v, own, loud] of trams.slice(0, 2))
-      out.add(`w${id}`, 'whine', x, y + 0.8, z, 0.22 * loud * ramp(v, 0.3, 4), 8, Math.max(0.1, v / WHINE_MS) * own); // prettier-ignore
+      out.add(`w${id}`, 'whine', x, y + 0.8, z, 0.15 * loud * ramp(v, 0.3, 4), 8, Math.max(0.1, v / WHINE_MS) * own); // prettier-ignore
     this.city(w, ear, dt, moving, out);
     this.ride(w, out);
     if (this.last.size > 2000) for (const [id, p] of this.last) if (this.t - p.t > 5) this.last.delete(id);
@@ -156,7 +164,7 @@ export class Traffic {
   private move(id: number, x: number, z: number, h: number, dt: number, rain: number): Was {
     let m = this.last.get(id);
     if (!m) {
-      m = { x, z, t: this.t, h, v: 0, q: 0, stood: 0, top: 0, fresh: false, waits: false, shut: false, pull: 0, own: ((id * 2654435761) >>> 0) / 4294967296 }; // prettier-ignore
+      m = { x, z, t: this.t, h, v: 0, q: 0, stood: 0, top: 0, fresh: false, waits: false, shut: false, pull: 0, even: -1, blue: -1e9, own: ((id * 2654435761) >>> 0) / 4294967296 }; // prettier-ignore
       this.last.set(id, m);
       return m;
     }
@@ -164,9 +172,10 @@ export class Traffic {
     const v = Math.min(25, Math.hypot(x - m.x, z - m.z) / dt);
     const bend = v > 1 ? Math.abs(wrap(h - m.h)) / dt / v : 0;
     m.q += (squeal(bend, v, rain) - m.q) * Math.min(1, dt * 2.5);
-    const was = m.v;
     m.v += (v - m.v) * Math.min(1, dt * 6 + 0.4);
-    m.pull += (Math.min(1, Math.abs(m.v - was) / dt / 0.7) - m.pull) * Math.min(1, dt * 2);
+    const was = m.even < 0 ? v : m.even;
+    m.even = was + (v - was) * Math.min(1, dt / EVEN_S);
+    m.pull += (Math.min(1, Math.abs(m.even - was) / dt / 0.6) - m.pull) * Math.min(1, dt / 1.2);
     m.stood = m.v < 0.25 ? m.stood + dt : 0;
     m.top = Math.max(m.top, m.v);
     [m.x, m.z, m.t, m.h] = [x, z, this.t, h];
@@ -235,15 +244,13 @@ export class Traffic {
     m: Was,
   ): void {
     // prettier-ignore
-    let on = false;
-    for (let i = 0; i + 1 < w.blue.length && !on; i += 3)
-      on = Math.abs(w.blue[i]! - x) < BLUE_M && Math.abs(w.blue[i + 1]! - z) < BLUE_M;
-    if (!on) return;
+    if (w.blue.includes(id)) m.blue = this.t;
+    if (this.t - m.blue > SIREN_S) return;
     const tunes = TUNES[who];
-    const tune = tunes[(id + Math.floor(this.t / (15 + (id % 9)))) % tunes.length]!;
+    const tune = tunes[id % tunes.length]!;
     const d = Math.hypot(x - ear.x, z - ear.z) || 1;
-    const nearer = (m.v * (Math.cos(h) * (ear.x - x) + Math.sin(h) * (ear.z - z))) / d;
-    out.add(`s${id}`, tune, x, y + 2.5, z, 0.5, 20, doppler(nearer) * (0.99 + 0.02 * m.own));
+    const nearer = (Math.max(0, m.even) * (Math.cos(h) * (ear.x - x) + Math.sin(h) * (ear.z - z))) / d;
+    out.add(`s${id}`, tune, x, y + 2.5, z, 0.45, 20, doppler(nearer) * (0.99 + 0.02 * m.own));
   }
 
   /** The hum of the streets farther off: as busy as they are; from high up as the hour has it. */

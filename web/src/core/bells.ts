@@ -10,6 +10,8 @@ interface Rule {
   /** Hour of the day, or every full hour of [from, to]. */
   at?: number;
   hourly?: readonly [number, number];
+  /** The clock of the tower strikes these hours, softly: so many strokes. */
+  strikes?: readonly number[];
   /** 1 Monday … 7 Sunday; a date 'MM-DD'; the first Wednesday of the month. */
   days?: readonly number[];
   date?: string;
@@ -39,6 +41,9 @@ const SUNDAY = [7] as const;
 const WEEKDAYS = [1, 2, 3, 4, 5] as const;
 const NOON = (s = 14): Rule => ({ at: 12, s });
 const EVENING: Rule = { at: 18, s: 12 };
+// Every tower strikes every hour in Prague; with a day of 24 minutes that would never end. So each hour one or two of
+// them strike, each time others (user 2026-12-28; hours and notes are estimates).
+const strikes = (...h: number[]): Rule => ({ strikes: h, s: 12 });
 
 function ringer(
   id: string,
@@ -103,6 +108,12 @@ export const RINGERS: readonly Ringer[] = [
   // two of its bells are named with their notes, fis1 and gis1; heard here as they were recorded
   ringer('st-adalbert', 'bell', 'Bells of St Adalbert', 'Zvony kostela sv. Vojtěcha', 50.07857, 14.4152, 34, 700, [370, 415], [{ at: 9.5, days: SUNDAY, clip: 'adalbertring', s: 34 }, { at: 12, days: SUNDAY, clip: 'adalbertnoon', s: 59 }, { at: 18.5, days: WEEKDAYS, clip: 'adalbertring', s: 34 }]), // prettier-ignore
   ringer('sacred-heart', 'bell', 'Bells of the Church of the Most Sacred Heart', 'Zvony kostela Nejsvětějšího Srdce Páně', 50.07802, 14.45072, 38, 700, [294, 349], [{ at: 12, clip: 'sacredheartring', s: 34 }]), // prettier-ignore
+  ringer('st-ignatius', 'bell', 'Bell of St Ignatius', 'Zvon kostela sv. Ignáce', 50.07549, 14.42149, 39, 480, [349], [strikes(9, 14, 19)]), // prettier-ignore
+  ringer('st-stephen', 'bell', 'Bell of St Stephen', 'Zvon kostela sv. Štěpána', 50.07636, 14.42486, 35, 480, [311], [strikes(7, 11, 16)]), // prettier-ignore
+  ringer('st-thomas', 'bell', 'Bell of St Thomas', 'Zvon kostela sv. Tomáše', 50.08872, 14.40563, 35, 480, [392], [strikes(8, 13, 17)]), // prettier-ignore
+  ringer('st-peter', 'bell', 'Bell of St Peter at Poříčí', 'Zvon kostela sv. Petra na Poříčí', 50.09122, 14.43428, 30, 480, [415], [strikes(10, 15, 20)]), // prettier-ignore
+  ringer('st-procopius', 'bell', 'Bells of St Procopius, Žižkov', 'Zvony kostela sv. Prokopa na Žižkově', 50.0841, 14.45058, 45, 600, [330, 392], [NOON(12), strikes(9, 14, 19)]), // prettier-ignore
+  ringer('st-wenceslas-smichov', 'bell', 'Bells of St Wenceslas, Smíchov', 'Zvony kostela sv. Václava na Smíchově', 50.07339, 14.40472, 45, 600, [294, 370], [NOON(12), strikes(8, 13, 17)]), // prettier-ignore
   ringer('vysehrad', 'carillon', 'Vyšehrad carillon', 'Vyšehradská zvonkohra', 50.06442, 14.41787, 40, 800, [659, 740, 880, 1109, 1319], [{ hourly: [11, 21], s: 16 }]), // prettier-ignore
   ringer('loreta', 'carillon', 'Loreto carillon', 'Loretánská zvonkohra', 50.0892509, 14.3915129, 25, 500, [784, 880, 988, 1175, 1319, 1568], [{ hourly: [10, 17], s: 16 }]), // prettier-ignore
   ringer('orloj', 'orloj', 'Astronomical Clock', 'Staroměstský orloj', 50.087046, 14.420668, 30, 450, [349], [{ hourly: [9, 23], s: 45 }]), // prettier-ignore
@@ -122,6 +133,8 @@ export interface Ring {
   bells: readonly number[];
   s: number;
   clip?: Rule['clip'];
+  /** The clock strikes the hour. */
+  strike: boolean;
   /** The hour struck (carillon, clock). */
   hour: number;
 }
@@ -136,7 +149,8 @@ export function ringsBetween(from: number, to: number, out: Ring[]): void {
   const h0 = a.day === b.day ? a.hours : -1e-9;
   for (const who of RINGERS)
     for (const r of who.rules) {
-      const at = r.hourly ? Math.floor(b.hours) : r.at!;
+      const at = r.hourly || r.strikes ? Math.floor(b.hours) : r.at!;
+      if (r.strikes && !r.strikes.includes(at)) continue;
       if (r.hourly && (at < r.hourly[0] || at > r.hourly[1])) continue;
       if (!(at > h0 && at <= b.hours) || !holds(r, day, b.month, b.day)) continue;
       out.push({
@@ -144,6 +158,7 @@ export function ringsBetween(from: number, to: number, out: Ring[]): void {
         bells: r.bells ?? who.hz.map((_, i) => i),
         s: r.s,
         clip: r.clip,
+        strike: !!r.strikes,
         hour: Math.floor(at),
       });
     }

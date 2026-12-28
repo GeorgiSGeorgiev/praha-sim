@@ -86,7 +86,7 @@ export class Nature {
     const chorus = 0.55 + 0.45 * ramp(w.sun, 0.3, 0.1);
     out.bed('spring', 0.17 * wood * SPRING[w.month - 1]! * sunny * chorus * dry * ramp(w.wind, 11, 6), 3);
     const night = w.sun < -0.03 || w.sun > 1.03;
-    const chirp = w.month >= 7 && w.month <= 9 && night && w.green ? ramp(w.temp, 11, 17) * dry : 0;
+    const chirp = w.month >= 6 && w.month <= 8 && night && w.green ? ramp(w.temp, 11, 17) * dry : 0;
     out.bed('crickets', 0.07 * chirp * low, 3);
     this.trees(w, ear, dt, dry, out);
     this.flocks(w, ear, dt, out);

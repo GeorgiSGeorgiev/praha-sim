@@ -12,7 +12,7 @@ const OF: Readonly<Record<Group, readonly string[]>> = {
   people: ['market', 'crowd', 'beergarden'],
   nature: ['spring', 'sparrows', 'crickets', 'blackbird', 'nightingale', 'reedwarbler', 'tit', 'gull', 'duck', 'pigeon', 'rook', 'jackdaw', 'swift', 'wings', 'snowstep', 'guitar', 'musicbox', 'jingle', 'stage'], // prettier-ignore
   bells: ['bell', 'strokea', 'loretahour', 'deathbell', 'hourbell', 'cock', 'chime', 'loretaquarter', 'adalbertnoon', 'adalbertring', 'sacredheartring'], // prettier-ignore
-  events: ['siren', 'sirenwail', 'sirenphaser', 'sirenhilo', 'sirenfire', 'sirentest', 'thunder', 'fire', 'shot', 'boom', 'crash'], // prettier-ignore
+  events: ['siren', 'sirenwail', 'sirenphaser', 'sirenhilo', 'sirenfire', 'sirentest', 'thunder', 'fire', 'waterjet', 'shot', 'boom', 'crash'], // prettier-ignore
 };
 const GROUP_OF = new Map<string, Group>(GROUPS.flatMap((g) => OF[g].map((n): [string, Group] => [n, g])));
 /** The group of a sound; an unknown one goes with the events. */

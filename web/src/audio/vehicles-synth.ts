@@ -29,31 +29,28 @@ export const ENGINES = {
     return mix([noise(r, 9, 190, 1100), 1], [noise(r, 9, 55, 300), 0.8], [spray, 0.62], [hum(9, [[55, 1], [110, 0.7], [165, 0.35]]), 0.16]); // prettier-ignore
   },
   /**
-   * The electric motors of a tram and their gears (here at WHINE_MS; the pitch follows the speed): each of the four
-   * a hair off the others and never quite steady, so that they beat and shimmer, with the growl of the gears below.
+   * The electric motors of a tram and their gears (here at WHINE_MS; the pitch follows the speed). It was heard as the
+   * wind howling (user 2026-12-28): the tones swam and swelled, with a band of noise round them. Measured on a KT8D5
+   * pulling away: one narrow line 20 dB clear of the noise, its double 14 dB below it, a steady line of the slower
+   * gears; it swells by hardly 3 dB. So one motor leads and the others, a hair off it, only make it shimmer.
    */
   whine: (r) => {
     const s = 11;
     const a = secs(s);
     const n = a.length;
-    const wander = Array.from({ length: 4 }, () => noise(r, s, 0.5, 9));
-    const own = [1, 1.0072, 0.9913, 1.0151];
-    for (let m = 0; m < 4; m++) {
-      const k = Math.round(WHINE_HZ * own[m]! * s);
-      const w = wander[m]!;
-      const w2 = wander[(m + 1) % 4]!;
-      for (let i = 0; i < n; i++) {
-        const p = (TAU * k * i) / n + 2.6 * w[i]!;
-        const g = 0.6 + 0.7 * w2[i]!;
-        a[i]! += g * (Math.sin(p) + 0.14 * Math.sin(2 * p + 1) + 0.05 * Math.sin(3 * p));
+    // [part of the tone, how loud]: the teeth of the motor's pinion, its double, the wheels of the slower gears
+    const lines = [[1, 1], [2, 0.2], [3, 0.08], [0.5, 0.3], [0.29, 0.34], [0.145, 0.22], [0.79, 0.1], [1.21, 0.09]] as const; // prettier-ignore
+    for (const [m, own] of [1, 1.0031, 0.9958, 1.0074].entries()) {
+      const shake = noise(r, s, 3, 30);
+      const loud = [1, 0.12, 0.09, 0.06][m]!;
+      for (const [part, g] of lines) {
+        const k = Math.round(WHINE_HZ * own * part * s);
+        const ph = r.range(0, TAU);
+        // (a little roughness, as teeth have it; no swell)
+        for (let i = 0; i < n; i++) a[i]! += loud * g * Math.sin((TAU * k * i) / n + ph + 0.2 * shake[i]!);
       }
-      // a quarter and a half of the tone: the slower wheels of the gear
-      const [q, h] = [Math.round(0.29 * k), Math.round(0.49 * k)];
-      for (let i = 0; i < n; i++)
-        a[i]! +=
-          0.2 * Math.sin((TAU * q * i) / n + 3 * w2[i]!) + 0.12 * Math.sin((TAU * h * i) / n + 2 * w[i]!);
     }
-    return mix([level(a), 1], [noise(r, s, 0.8 * WHINE_HZ, 1.25 * WHINE_HZ), 0.22], [noise(r, s, 0.15 * WHINE_HZ, 0.5 * WHINE_HZ), 0.2]); // prettier-ignore
+    return mix([level(a), 1], [noise(r, s, 0.12 * WHINE_HZ, 0.45 * WHINE_HZ), 0.1]);
   },
   /** A bus or a lorry lets the air out of its brakes. */
   airbrake: (r) => {

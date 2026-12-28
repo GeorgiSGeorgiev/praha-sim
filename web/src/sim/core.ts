@@ -116,9 +116,9 @@ export class SimCore {
       if (msg.what === 'closures') return [{ t: 'query', id: msg.id, result: w.closures.rows() }];
       if (msg.what === 'events') return [{ t: 'query', id: msg.id, result: w.events.list() }];
       if (msg.what === 'calls') return [{ t: 'query', id: msg.id, result: w.calls.list }];
-      // who drives with blue lights on (their sirens, audio/world.ts): x, z, heading each
+      // who drives with blue lights on (their sirens, audio/world.ts): agent ids
       if (msg.what === 'blue')
-        return [{ t: 'query', id: msg.id, result: Array.from(w.calls.blue.subarray(0, 3 * w.calls.blueN)) }];
+        return [{ t: 'query', id: msg.id, result: Array.from(w.calls.blueId.subarray(0, w.calls.blueN)) }];
       // which trams and trains close their doors in a moment (audio/world.ts)
       if (msg.what === 'doors') {
         const tr = this.systems.find((s) => s.name === 'transit') as

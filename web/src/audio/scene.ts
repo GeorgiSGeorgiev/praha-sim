@@ -49,8 +49,10 @@ export interface SoundWorld {
   sites: readonly { id: string; x: number; z: number }[];
   /** Aircraft: a jet, or the helicopter with its rotor 0–1. */
   air: readonly { id: string; sound: 'jet' | 'rotor'; x: number; y: number; z: number; power: number }[];
+  /** Jets of water at a fire: where each begins, where it lands, how strong (0–1). */
+  jets: readonly { id: number; x: number; y: number; z: number; tx: number; tz: number; on: number }[];
   ground: (x: number, z: number) => number;
-  /** Vehicles with blue lights on: x, z, heading each. */
+  /** Agent ids of the vehicles with blue lights on. */
   blue: readonly number[];
   /** Trams and trains that close their doors now: agent id, seconds until they leave. */
   leaving: readonly number[];
@@ -82,7 +84,7 @@ export interface SoundWorld {
 
 /** Nothing there, a mild June noon: what the app and the tests fill in. */
 export const nowhere = (agents: SoundWorld['agents']): SoundWorld => ({
-  agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], works: [], sites: [], air: [],
+  agents, boats: [], flocks: [], weirs: [], river: null, fairs: [], fires: [], jets: [], works: [], sites: [], air: [],
   ground: () => 0, blue: [], leaving: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
   rain: 0, wind: 0, temp: 18, snow: 0, wet: 0, day: true, sun: 0.5, month: 6, hour: 12,
 }); // prettier-ignore

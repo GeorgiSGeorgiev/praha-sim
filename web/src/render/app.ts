@@ -505,6 +505,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
 
   const soundscape = new Soundscape();
   const soundWorld = new SoundWorldView(agents.sim, boatsLayer, birdsLayer, fairsLayer, aviation, new Surroundings(tiles, roofs.at), groundAt); // prettier-ignore
+  soundWorld.water = (out) => sprayLayer.sounds(out);
   soundWorld.places = (out) => siteLayer?.places(out);
   void optional<StopsFile>('stops').then((f) => f && (soundWorld.stops = f.posts));
   const river = { hour: 12, month: 1, rain: 0, drops: 0, q: 0, day: 0.5, wind: 0, fog: 0 };

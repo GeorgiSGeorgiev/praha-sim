@@ -116,7 +116,7 @@ export class SprayLayer {
   private rev = -1;
   /**
    * Per drawn jet this frame, for the crews (fire-crews.ts): unit x, y, z, aim x, z, strength, kind,
-   * unit heading, the hose crew's x, z now, whether they still walk, 0; `crewN` of them.
+   * unit heading, the hose crew's x, z now, whether they still walk, how much water comes; `crewN` of them.
    */
   readonly crew = new Float32Array(MAX_JETS * CREW_STRIDE);
   crewN = 0;
@@ -292,6 +292,7 @@ export class SprayLayer {
     this.crew[c + 8] = this.at[0]!;
     this.crew[c + 9] = this.at[1]!;
     this.crew[c + 10] = this.at[2]!;
+    this.crew[c + 11] = Math.max(on, Number.isNaN(jet.hit[3]!) ? 0 : Math.min(jet.hose, jet.cur));
     for (let i = j * DROPS; i < (j + 1) * DROPS; i++) {
       this.from[i * 4] = nx;
       this.from[i * 4 + 1] = ny;
@@ -352,6 +353,15 @@ export class SprayLayer {
       this.to[i * 4 + 1] = jet.hit[4]!;
       this.to[i * 4 + 2] = az;
       this.to[i * 4 + 3] = Math.min(jet.hose, jet.cur);
+    }
+  }
+
+  /** The jets that are to be heard (audio/world.ts). */
+  sounds(out: { id: number; x: number; y: number; z: number; tx: number; tz: number; on: number }[]): void {
+    for (let j = 0; j < this.crewN; j++) {
+      const c = this.crew.subarray(j * CREW_STRIDE);
+      if (c[11]! > 0.05 && !Number.isNaN(c[3]!))
+        out.push({ id: j, x: c[0]!, y: c[1]! + NOZZLE_M, z: c[2]!, tx: c[3]!, tz: c[4]!, on: c[11]! });
     }
   }
 

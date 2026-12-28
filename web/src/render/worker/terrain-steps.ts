@@ -13,6 +13,10 @@ import type { TerrainGrid } from './terrain-mesh';
 const EPS = 1e-6;
 /** Step line class of the cut behind a tunnel portal's headwall: the terrain steps, no wall is drawn. */
 export const STEP_CLS_PORTAL = 1;
+/** … of a line that cuts nothing: the wall under it has no parapet, a road or a deck lies over its top. */
+export const STEP_CLS_TOP = 2;
+/** A chord this near such a line has none (m). */
+const TOP_M = 0.4;
 
 const q2m = (q: number) => q / QSCALE - QMARGIN;
 
@@ -30,7 +34,7 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
     const n = L.vertCount[li]!;
     const s0 = start;
     start += n;
-    if (L.kind[li] !== LINE_KIND.step || n < 2) continue;
+    if (L.kind[li] !== LINE_KIND.step || n < 2 || L.cls[li] === STEP_CLS_TOP) continue;
     if (!cut) cut = new Int32Array(cells).fill(-1);
     if (!cut2) cut2 = new Int32Array(cells).fill(-1);
     const noWall = L.cls[li] === STEP_CLS_PORTAL ? 1 : 0;
@@ -95,8 +99,40 @@ export function addStepCuts(L: TileLines, g: TerrainGrid): number {
   g.cut = cut;
   if (cut2!.some((k) => k >= 0)) g.cut2 = cut2!;
   g.chord = new Float32Array(chord);
+  leaveTops(L, g.chord, bare);
   g.bare = new Uint8Array(bare);
   return chord.length / 4;
+}
+
+/** Marks (2) the chords whose wall ends under a road. */
+function leaveTops(L: TileLines, chord: Float32Array, bare: number[]): void {
+  let start = 0;
+  for (let li = 0; li < L.count; li++) {
+    const s0 = start;
+    start += L.vertCount[li]!;
+    if (L.kind[li] !== LINE_KIND.step || L.cls[li] !== STEP_CLS_TOP) continue;
+    for (let v = s0; v + 1 < start; v++) {
+      const ax = q2m(L.xz[2 * v]!);
+      const az = q2m(L.xz[2 * v + 1]!);
+      const bx = q2m(L.xz[2 * v + 2]!);
+      const bz = q2m(L.xz[2 * v + 3]!);
+      for (let k = 0; k < bare.length; k++) {
+        if (bare[k]) continue;
+        const x0 = chord[4 * k]!;
+        const z0 = chord[4 * k + 1]!;
+        const dx = chord[4 * k + 2]! - x0;
+        const dz = chord[4 * k + 3]! - z0;
+        const l = Math.hypot(dx, dz) || 1;
+        // both ends beside the chord, and some of the way along it
+        const across = (x: number, z: number): number => Math.abs((x - x0) * dz - (z - z0) * dx) / l;
+        const along = (x: number, z: number): number => ((x - x0) * dx + (z - z0) * dz) / l;
+        const s = along(ax, az);
+        const t = along(bx, bz);
+        if (Math.max(s, t) < 0.1 || Math.min(s, t) > l - 0.1) continue;
+        if (Math.min(across(ax, az), across(bx, bz)) <= TOP_M) bare[k] = 2;
+      }
+    }
+  }
 }
 
 function record(

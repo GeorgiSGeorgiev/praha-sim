@@ -24,7 +24,7 @@ import { drawActor } from './acts';
 import { filmDress } from './dress';
 import { air, sceneFx } from './fx';
 import { type Mood, MOODS } from './mood';
-import { Crew, type Part, type PutOne } from './crew';
+import { asOf, Crew, type Part, type PutOne } from './crew';
 import { DENT_LEFT, DENT_RIGHT } from '../../agents/batch';
 import { Footing, type Gap } from './footing';
 import { aloft, heights, Players } from './players';
@@ -117,12 +117,17 @@ export class FilmSet {
   constructor(private readonly d: StreetEventDef) {
     const s = (this.s = d.scene!);
     this.mood = MOODS[s.key] ?? MOODS.door!;
-    this.dress = (s.acts ?? []).map((p, i) => filmDress(p.look, i));
+    const dress = (look: string, p: Player, i: number): Dress => {
+      const w = filmDress(look, i);
+      const c = d.cards?.[p.card];
+      return w.woman === undefined ? asOf(w, c) : c?.woman === undefined ? w : { ...w, woman: c.woman === 1 };
+    };
+    this.dress = (s.acts ?? []).map((p, i) => dress(p.look, p, i));
     this.footing = new Footing(d);
     this.players = new Players(
       s,
       this.dress,
-      (s.acts ?? []).map((p, i) => (p.then ? filmDress(p.then[1], i) : null)),
+      (s.acts ?? []).map((p, i) => (p.then ? dress(p.then[1], p, i) : null)),
     );
     this.people = new Crew(d, s, this.mood);
   }

@@ -150,6 +150,7 @@ describe('birds and insects by month, hour and place', () => {
     expect(sung(may)).not.toContain('nightingale');
     expect(sung({ ...may, month: 8 }, petrin)).not.toContain('nightingale');
     expect(sung({ ...may, month: 8, temp: 19 })).toContain('crickets');
+    for (const month of [5, 9, 10, 12]) expect(sung({ ...may, month, temp: 19 })).not.toContain('crickets');
     expect(sung({ ...may, month: 8, temp: 19, green: false })).not.toContain('crickets');
     expect(SINGERS.every((s) => s.month.length === 12)).toBe(true);
   });
@@ -165,7 +166,17 @@ describe('the towers', () => {
       missing: (name) => missing && !/bell|cock/.test(name),
     });
     const rule = who.rules[0]!;
-    R.begin({ who, bells: rule.bells ?? who.hz.map((_, i) => i), s: rule.s, clip: rule.clip, hour }, 30);
+    R.begin(
+      {
+        who,
+        bells: rule.bells ?? who.hz.map((_, i) => i),
+        s: rule.s,
+        clip: rule.clip,
+        strike: !!rule.strikes,
+        hour,
+      },
+      30,
+    );
     for (; t < 200; t += 0.1) R.update(0.1);
     return { heard, left: R.waiting };
   }

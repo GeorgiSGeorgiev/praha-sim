@@ -36,7 +36,7 @@ export interface Interaction {
   setAnimals(pick: Picker['animals']): void;
   setCast(pick: Picker['cast']): void;
   setFolk(pick: Picker['folk']): void;
-  /** While this says something else than undefined a press means only that (null: nothing happens). */
+  /** While this says something else than undefined a press means only that (null: nobody is there, what was chosen is let go). */
   setOnly(pick: (clientX: number, clientY: number) => Selection | null | undefined): void;
   dispose(): void;
 }
@@ -93,7 +93,7 @@ export function createInteraction(
   const press = (cx: number, cy: number): void => {
     const sel = only(cx, cy);
     if (sel === undefined) choose(picker.pick(...toNdc(cx, cy)));
-    else if (sel) choose(sel);
+    else choose(sel);
   };
   const onUp = (e: PointerEvent) => {
     if (!down || e.button !== down.b) return;

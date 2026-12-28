@@ -77,7 +77,7 @@ function chordWall(
   other: number,
   slot: number,
 ): void {
-  if (k < 0 || g.bare?.[k]) return; // a portal's headwall is the wall there
+  if (k < 0 || g.bare?.[k] === 1) return; // a portal's headwall is the wall there
   const c = g.chord!;
   const ax = c[4 * k]!;
   const az = c[4 * k + 1]!;
@@ -133,7 +133,7 @@ function chordWall(
     const c0 = Math.max(b0, t0 - COPING_M);
     const c1 = Math.max(b1, t1 - COPING_M);
     quad(m, x0, z0, b0 - FOOT_M, c0, x1, z1, b1 - FOOT_M, c1);
-    const tall = Math.min(t0 - b0, t1 - b1) >= PARAPET_MIN_M;
+    const tall = g.bare?.[k] !== 2 && Math.min(t0 - b0, t1 - b1) >= PARAPET_MIN_M;
     const p0 = tall ? t0 + PARAPET_H : t0;
     const p1 = tall ? t1 + PARAPET_H : t1;
     quad(m, x0, z0, c0, p0, x1, z1, c1, p1, COPING);

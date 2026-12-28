@@ -35,7 +35,7 @@ const DRAG_PX = 10;
 const DRAG_TOUCH_PX = 28;
 const MOST = 5;
 /** So near to somebody (px) a press still means them. */
-const NEAR_PX = 26;
+const NEAR_PX = 14;
 const MOVES = /^(Arrow(Up|Down|Left|Right)|[wasdqerf])$/i;
 /** The free camera has gone so far from the set (m): the way back is not offered any more. */
 export const BACK_M = 400;

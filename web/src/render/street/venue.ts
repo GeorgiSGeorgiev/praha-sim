@@ -6,6 +6,7 @@ import type { StreetEventDef } from '../../core/street-events';
 import { POSE } from '../fx/crowd-props';
 import { FENCE_M, stageShape } from '../fx/crowd-shapes';
 import { clamp01, hash, shownAt } from '../fx/crowd-util';
+import { asOf } from './film/crew';
 import { type Cast, FilmSet } from './film/set';
 import { crewman, dress, type Dress, officer, onlooker, RAISE } from './looks';
 import type { Raise, Stage } from './stage';
@@ -49,7 +50,7 @@ export class Venue {
       this.keepers.push(half > 3 ? officer(k) : crewman(k + 11, false));
       this.guards.push([x, z, h, at[0]!, at[1]!, Math.atan2(-nz * inside, -nx * inside)]);
     }
-    (d.folk ?? []).forEach((_, i) => this.folk.push(crewman(i, i % 2 === 0)));
+    (d.folk ?? []).forEach((p, i) => this.folk.push(asOf(crewman(i, i % 2 === 0), d.cards?.[p[3]])));
   }
 
   get moving(): boolean {

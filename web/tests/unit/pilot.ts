@@ -18,7 +18,8 @@ const DIR = process.env.DATA ?? fileURLToPath(new URL('../../public/data/', impo
 export const hasPilot = existsSync(`${DIR}/index.json`);
 const BASE = 'http://pilot/';
 
-function bytes(rel: string): ArrayBuffer {
+/** A file of the pilot data, unpacked. */
+export function pilotBytes(rel: string): ArrayBuffer {
   let b = readFileSync(`${DIR}/${rel}`);
   if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -37,7 +38,8 @@ export async function pilotSim(
   more: readonly ('fire' | 'flood' | 'cityEvents' | 'solids')[] = [],
 ): Promise<{ core: SimCore; w: SimWorld; sys: (name: string) => any }> {
   const real = globalThis.fetch;
-  globalThis.fetch = (async (u: string) => new Response(bytes(String(u).slice(BASE.length)))) as typeof fetch;
+  globalThis.fetch = (async (u: string) =>
+    new Response(pilotBytes(String(u).slice(BASE.length)))) as typeof fetch;
   const g = pilotIndex().globals as unknown as Record<string, string>;
   const url = (k: string) => (g[k] ? BASE + g[k] : undefined);
   const core = new SimCore(createSystems);
@@ -84,7 +86,7 @@ function at(x: number, z: number): Ground | null {
     else {
       const tile = parseTile(
         decodeContainer(
-          bytes(i.tilePath.replace('{tx}', `${tx}`).replace('{tz}', `${tz}`).replace('{lod}', '0')),
+          pilotBytes(i.tilePath.replace('{tx}', `${tx}`).replace('{tz}', `${tz}`).replace('{lod}', '0')),
         ),
       );
       const grid = terrainGrid(tile);
@@ -235,7 +237,7 @@ export function pilotRoofs(x: number, z: number): number[] {
 /** A JSON global of the pilot data, or null when the data has none. */
 export function pilotGlobal<T>(name: string): T | null {
   const file = (pilotIndex().globals as unknown as Record<string, string>)[name];
-  return file ? (JSON.parse(new TextDecoder().decode(bytes(file))) as T) : null;
+  return file ? (JSON.parse(new TextDecoder().decode(pilotBytes(file))) as T) : null;
 }
 
 /** A freshly parsed tile at LOD 0, or null outside the area. */
@@ -245,7 +247,7 @@ export function pilotTile(tx: number, tz: number): Tile | null {
   if (!t) return null;
   return parseTile(
     decodeContainer(
-      bytes(i.tilePath.replace('{tx}', `${tx}`).replace('{tz}', `${tz}`).replace('{lod}', '0')),
+      pilotBytes(i.tilePath.replace('{tx}', `${tx}`).replace('{tz}', `${tz}`).replace('{lod}', '0')),
     ),
   );
 }

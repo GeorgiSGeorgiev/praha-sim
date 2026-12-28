@@ -37,6 +37,17 @@ export class SoundWorldView {
   private readonly w: SoundWorld;
   private readonly fairs: { id: string; kind: string; x: number; z: number; busy: number }[] = [];
   private readonly fires: { id: number; x: number; z: number; heat: number }[] = [];
+  private readonly jets: {
+    id: number;
+    x: number;
+    y: number;
+    z: number;
+    tx: number;
+    tz: number;
+    on: number;
+  }[] = [];
+  /** The jets of water as drawn (render/fx/spray-layer.ts), asked at every look. */
+  water: ((out: SoundWorldView['jets']) => void) | null = null;
   private readonly works: { id: number; x: number; z: number }[] = [];
   private readonly air: {
     id: string;
@@ -65,8 +76,8 @@ export class SoundWorldView {
     private readonly around: Surroundings,
     ground: (x: number, z: number) => number,
   ) {
-    const { fairs, fires, works, air, sites } = this;
-    this.w = { ...nowhere(sim), flocks: birds.flocks, fairs, fires, works, air, sites, trees: around.trees, ground }; // prettier-ignore
+    const { fairs, fires, jets, works, air, sites } = this;
+    this.w = { ...nowhere(sim), flocks: birds.flocks, fairs, fires, jets, works, air, sites, trees: around.trees, ground }; // prettier-ignore
   }
 
   /** The posts of the stops, once they are loaded (x, z each). */
@@ -101,6 +112,8 @@ export class SoundWorldView {
     this.around.look(this.ear.x, this.ear.z, this.ear.over);
     [w.woods, w.green, w.walls] = [this.around.woods, this.around.green, this.around.walls];
     w.ride = ride.value;
+    this.jets.length = 0;
+    this.water?.(this.jets);
     this.places?.(this.sites);
     if (!this.working) this.sites.length = 0;
     const F = this.boats.fleets;

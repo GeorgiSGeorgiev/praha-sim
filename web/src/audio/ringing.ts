@@ -83,6 +83,11 @@ export class Ringing {
           bell(hz, t + (n % 2 ? 0.06 * every : 0) + this.rng.range(-0.02, 0.02) * every, 0.6 * swell);
         }
       });
+    if (r.strike) {
+      // the hour, counted by the deepest bell alone
+      for (let k = 0; k < ((r.hour + 11) % 12) + 1; k++) bell(Math.min(...who.hz), 1.7 * k, 0.32);
+      return;
+    }
     if (r.clip) return clip(r.clip, 0, 0.7, swing);
     if (who.kind === 'bell') return swing();
     if (who.kind === 'fanfare') {

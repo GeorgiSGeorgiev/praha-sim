@@ -779,8 +779,14 @@ button.follow.on {
 
 /* the view of a film camera: a frame round who one points at */
 .film-say {
-  top: calc(var(--bar-h) + 72px);
+  top: calc(var(--bar-h) + 8px);
   width: max-content;
+}
+.film-say .follow-bar {
+  gap: 6px;
+  padding: 2px 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .film-marks {
   position: fixed;

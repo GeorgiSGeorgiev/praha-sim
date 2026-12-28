@@ -94,10 +94,46 @@ describe('no sound without its source', () => {
         .map((e) => e.sound)
         .join();
     for (const kind of [KIND.fireEngine, KIND.ladder, KIND.ambulance, KIND.police]) {
-      expect(names(kind, [18, 0, 0])).toMatch(/siren/);
+      expect(names(kind, [1])).toMatch(/siren/);
       expect(names(kind, [])).not.toMatch(/siren/);
-      expect(names(kind, [300, 0, 0])).not.toMatch(/siren/); // another one, elsewhere
+      expect(names(kind, [7])).not.toMatch(/siren/); // another one
     }
+  });
+  it('a siren keeps its tune from beginning to end, though the lights are told of late or not at all for a moment', () => {
+    for (const kind of [KIND.fireEngine, KIND.ambulance, KIND.police]) {
+      const w = world([[kind, -150, 6]]);
+      const E = new Emitters();
+      const heard: string[] = [];
+      const pitch: number[] = [];
+      for (let k = 0; k < 600; k++) {
+        // (it moves by the steps of the simulation, and those do not fit the looks)
+        w.agents.pos[0]! += k % 3 === 0 ? 0 : 0.75;
+        const e = E.look({ ...w, blue: k % 40 < 35 ? [1] : [] }, ear, 0.1).find((x) => x.key === 's1');
+        heard.push(e?.sound ?? '');
+        if (e) pitch.push(e.rate);
+      }
+      expect(new Set(heard).size).toBe(1);
+      expect(heard[0]).toMatch(/^siren/);
+      for (let k = 1; k < pitch.length; k++)
+        expect(Math.abs(pitch[k]! / pitch[k - 1]! - 1)).toBeLessThan(0.03); // (Doppler as it passes)
+    }
+  });
+  it('the tone of a tram that rolls evenly stays where it is', () => {
+    const w = world([[KIND.tramT3, -40, 6]]);
+    const E = new Emitters();
+    const rate: number[] = [];
+    for (let k = 0; k < 120; k++) {
+      w.agents.pos[0]! += k % 3 === 0 ? 0 : 1.2;
+      const e = E.look(w, ear, 0.1).find((x) => x.sound === 'whine');
+      if (e && k > 40) rate.push(e.rate);
+    }
+    expect(Math.max(...rate) / Math.min(...rate)).toBeLessThan(1.12);
+  });
+  it('a burning house is heard down the street, and the water that puts it out', () => {
+    const w = { ...world([]), fires: [{ id: 1, x: 80, z: 0, heat: 0.4 }], jets: [{ id: 0, x: 60, y: 2, z: 6, tx: 80, tz: 0, on: 1 }] }; // prettier-ignore
+    const list = hear(w, 0);
+    expect(list.find((e) => e.sound === 'fire')!.heard).toBeGreaterThan(0.1);
+    expect(list.find((e) => e.sound === 'waterjet')!.heard).toBeGreaterThan(0.06);
   });
   it('a tram closes its doors once, with the warning of its type, shortly before it leaves', () => {
     const closes = (kind: number, secs: (t: number) => number): string[] => {
@@ -168,7 +204,7 @@ describe('no sound without its source', () => {
   });
   it('a siren is higher as it comes and lower as it goes', () => {
     const rate = (x: number): number =>
-      hear({ ...world([[KIND.police, x, 0]]), blue: [x, 0, 0] }, 20).find((e) => e.key === 's1')!.rate;
+      hear({ ...world([[KIND.police, x, 0]]), blue: [1] }, 20).find((e) => e.key === 's1')!.rate;
     expect(rate(-60) / rate(60)).toBeGreaterThan(1.06);
   });
   it('people murmur softly at a market and in a crowd, and not at all when it is turned off', () => {
@@ -202,7 +238,7 @@ describe('no sound without its source', () => {
   });
   it('a sound over ground that is not loaded yet waits, and the others go on', () => {
     const w = {
-      ...world([[KIND.tramHead, 20, 0]]),
+      ...world([[KIND.tramT3, 20, 0]]),
       fires: [{ id: 1, x: 5, z: 5, heat: 1 }],
       works: [{ id: 2, x: 5, z: 9 }],
       ground: () => NaN,
@@ -296,6 +332,15 @@ describe('bells by the clock of the city', () => {
     expect(rings('2027-01-06T11:59:00+01:00', '2027-01-06T12:01:00+01:00')).toContain('sirens');
     expect(rings('2027-01-13T11:59:00+01:00', '2027-01-13T12:01:00+01:00')).not.toContain('sirens');
     expect(rings('2026-12-22T08:00:00+01:00', '2026-12-22T12:00:00+01:00')).toEqual([]);
+  });
+  it('each hour of the day one or two of the towers strike, never all of them', () => {
+    for (let h = 7; h <= 20; h++) {
+      const out: Ring[] = [];
+      ringsBetween(Date.UTC(2027, 0, 12, h - 1, 0) - 60_000, Date.UTC(2027, 0, 12, h - 1, 0) + 60_000, out);
+      const n = out.filter((r) => r.strike).length;
+      if (h === 12 || h === 18) expect(n).toBe(0);
+      else expect(n === 1 || n === 2, `${h}: ${n}`).toBe(true);
+    }
   });
   it('St Nicholas in the Old Town has no bell in the data, so none rings', () => {
     expect(RINGERS.some((r) => Math.hypot(r.x + 93, r.z + 45) < 40)).toBe(false);

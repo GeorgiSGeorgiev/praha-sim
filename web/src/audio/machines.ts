@@ -88,6 +88,17 @@ export const MACHINES = {
     for (let i = 0; i < slap.length; i++) slap[i]! *= 0.5 + 0.5 * (0.5 + 0.5 * Math.cos((TAU * beats * i) / SR)) ** 2; // prettier-ignore
     return mix([puffs, 1], [slap, 0.3], [noise(r, s, 40, 260), 0.35]);
   },
+  /** Water under pressure from a fire hose: a dense hiss at the nozzle, and it drums and splashes on the wall. */
+  waterjet: (r) => {
+    const s = 9;
+    const a = mix([noise(r, s, 900, 6500), 1], [noise(r, s, 260, 1500), 0.85], [noise(r, s, 90, 380), 0.5]);
+    // (the stream sways a little on the wall; no swell as of the wind or a sea)
+    const sway = noise(r, s, 2, 9);
+    for (let i = 0; i < a.length; i++) a[i]! *= 1 + 0.16 * sway[i]!;
+    return level(
+      mix([a, 1], [knocks(r, s, 34, [500, 2600], [0.004, 0.016], 0.3), 0.55]).map((v) => Math.tanh(2.2 * v)),
+    );
+  },
   /** Fire: a low flapping roar, and crackling as fine as sand with a few loud snaps. */
   fire: (r) => {
     const s = 13;
@@ -107,7 +118,9 @@ export const MACHINES = {
         was = w;
       }
     }
-    return mix([roar, 1], [noise(r, s, 130, 700), 0.12], [noise(r, s, 900, 8000), 0.05], [crackle, 0.42]);
+    // (the loudest snaps are held back: they had pressed all the rest down to a whisper)
+    const a = mix([roar, 1], [noise(r, s, 130, 700), 0.3], [noise(r, s, 700, 5000), 0.08], [crackle, 0.6]);
+    return level(a.map((v) => Math.tanh(3 * v)));
   },
   /**
    * An airliner from behind: the smooth dark roar of its jets. Nothing in it beats (a beat makes a steam engine of it);

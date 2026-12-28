@@ -165,6 +165,14 @@ export const PLACES: Place[] = [
     world: { month: 6, hour: 14.4, sun: 0.6, wind: 2, walls: 0.7, blue: 'rescue' },
   },
   {
+    id: 'fire',
+    from: '2027-06-08T14:20:00+02:00',
+    s: 24,
+    ear: at(0, 0, 8),
+    movers: line(3, 70, 9, MIX, 90),
+    world: { month: 6, hour: 14.4, sun: 0.6, wind: 2, walls: 0.6, fires: [{ id: 1, x: 34, z: -14, heat: 0.6 }], water: 9 }, // prettier-ignore
+  },
+  {
     id: 'storm',
     from: '2027-07-08T19:10:00+02:00',
     s: 30,
@@ -265,7 +273,7 @@ export class Scene {
       return F;
     });
     this.world = {
-      agents: this.a, boats: [], flocks: this.flocks, weirs: [], river: null, fairs: [], fires: [], works: [], sites: [], air: [],
+      agents: this.a, boats: [], flocks: this.flocks, weirs: [], river: null, fairs: [], fires: [], jets: [], works: [], sites: [], air: [],
       ground: () => 0, blue: [], leaving: [], stops: null, trees: [], woods: 0, green: false, walls: 0, ride: 0, murmur: true,
       rain: 0, wind: 0, temp: 18, snow: 0, wet: 0, day: true, sun: 0.5, month: 6, hour: 12, ...p.world,
     }; // prettier-ignore
@@ -288,9 +296,12 @@ export class Scene {
     // (an airliner climbs over the listener, nearest after 13 s)
     if (this.p.world['flies'])
       this.world['air'] = [{ id: 'a', sound: 'jet', x: 78 * (t - 13), y: 420 + 6 * t, z: 160, power: 1 }];
+    // (the crew opens the nozzle after nine seconds)
+    if (this.p.world['water'])
+      this.world['jets'] = [{ id: 0, x: 22, y: 1.3, z: 2, tx: 33, tz: -10, on: Math.min(1, Math.max(0, (t - 9) / 1.5)) }]; // prettier-ignore
     if (this.p.world['blue'])
       this.world['blue'] = Array.from({ length: this.n }, (_, i) => i)
         .filter((i) => kind[i] === KIND.police || kind[i] === KIND.fireEngine)
-        .flatMap((i) => [pos[4 * i]!, pos[4 * i + 2]!, 0]);
+        .map((i) => id[i]!);
   }
 }

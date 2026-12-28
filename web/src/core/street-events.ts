@@ -38,6 +38,8 @@ export interface Credit {
   name: string;
   role?: string;
   job?: Text;
+  /** 1 a woman, 0 a man (data/curated/film_people.yaml); left out: not known. */
+  woman?: 0 | 1;
 }
 
 /** What is played on a film set (pipeline pack/film_scripts.py), in scene metres. */

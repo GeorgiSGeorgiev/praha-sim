@@ -231,13 +231,16 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const start = url.date ? pragueDate(url.date, clock.hours) : null;
   if (start !== null) clock.time = start;
   if (url.hours !== null) clock.setTimeOfDay(url.hours);
-  const agents = new Agents(catalog, tier, scene, clock.time, clock.speed, (o) => {
+  const compile = (o: THREE.Object3D): void => {
     // compileAsync collects the programs synchronously, so the object needs to be visible only now
     const v = o.visible;
     o.visible = true;
     void renderer.compileAsync(o, rig.camera, scene);
     o.visible = v;
-  });
+  };
+  const eye = rig.camera.position;
+  const whole = new URLSearchParams(location.search).get('region') === 'all';
+  const agents = new Agents(catalog, tier, scene, clock.time, clock.speed, compile, eye, whole);
   // road edits reach the car network in the sim worker (sim/data/edit-network.ts)
   const random = loadRandom();
   if (random.on) agents.sim.post(randomCommand(random));
@@ -483,7 +486,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
   const powerLayer = new PowerLayer();
   const greens = new Greens(scene, tiles, dataUrl(g.greens));
   const harvest = new Harvest(scene, groundAt, () => greens.vines);
-  const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.peds));
+  const crossings = new CrossingsLayer(scene, tiles, dataUrl(g.crossings ?? g.peds));
   const parkedBikes = new ParkedBikes(scene, streetAt, dataUrl(g.cycling), tier.agentModelDistance);
   const laneArrows = new LaneArrows(scene, tiles, () => agents.sim.query('lane-arrows'));
   const floodLayer = new FloodLayer(scene, tiles, g.flood ? dataUrl(g.flood) : undefined);

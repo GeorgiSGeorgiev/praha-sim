@@ -9,7 +9,8 @@ const LEFT = {
   house: 699,
   'garden wall': 10,
   'retaining wall': 47,
-  parapet: 38,
+  // (38 on the data of the dev PC, 43 on the newer map data of CI, 2026-12-28)
+  parapet: 45,
   'wall under a road': 105,
 } as const;
 

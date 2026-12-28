@@ -21,6 +21,8 @@ export interface Tier {
   agentModelDistance: number;
   /** Vehicles have their own shapes nearer than this, simple boxes beyond (m). */
   vehicleModelDistance: number;
+  /** The simulation takes in more of the city than it needs in quiet moments (render/agents/region.ts): needs memory. */
+  cityAhead: boolean;
   /** Micro-simulated vehicles and pedestrians (ARCHITECTURE §8). */
   agentBudget: { vehicles: number; peds: number; parked: number };
   antialias: boolean;
@@ -33,6 +35,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     agentDistance: 600,
     agentModelDistance: 200,
     vehicleModelDistance: 220,
+    cityAhead: false,
     agentBudget: { vehicles: 1500, peds: 1000, parked: 1500 },
     maxPixelRatio: 1,
     shadowMapSize: 0,
@@ -47,6 +50,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     agentDistance: 1000,
     agentModelDistance: 320,
     vehicleModelDistance: 400,
+    cityAhead: true,
     agentBudget: { vehicles: 4000, peds: 3000, parked: 4000 },
     maxPixelRatio: 1.5,
     shadowMapSize: 2048,
@@ -61,6 +65,7 @@ export const TIERS: Record<TierName, Omit<Tier, 'workers'>> = {
     agentDistance: 1600,
     agentModelDistance: 500,
     vehicleModelDistance: 800,
+    cityAhead: true,
     agentBudget: { vehicles: 12000, peds: 8000, parked: 8000 },
     maxPixelRatio: 2,
     shadowMapSize: 4096,

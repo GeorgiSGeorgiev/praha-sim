@@ -19,6 +19,7 @@ import {
   type SnapshotViews,
 } from '../../sim/protocol';
 import { AGENT_FADE_S, lerpAngle } from './blend';
+import { RegionKeeper } from './region';
 
 interface Frame {
   buf: ArrayBuffer;
@@ -63,7 +64,17 @@ export class SimClient {
   private fadeStart = new Float64Array(0);
   private leaveStart = new Float64Array(0);
 
-  constructor(seed: number, budget: SimBudget, data: SimDataUrls, time: number, speed: number) {
+  constructor(
+    seed: number,
+    budget: SimBudget,
+    data: SimDataUrls,
+    time: number,
+    speed: number,
+    /** Which squares of the city it holds; null: the whole area. */
+    region: ((post: SimClient['post']) => RegionKeeper) | null = null,
+  ) {
+    this.region = region?.((m, t) => this.toWorker(m, t)) ?? null;
+    if (this.region) data.region = this.region.held.map((b) => [...b]);
     this.worker = new Worker(new URL('../../sim/worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (ev: MessageEvent<SimToMain>) => this.receive(ev.data);
     this.worker.onerror = (ev) => {
@@ -73,7 +84,13 @@ export class SimClient {
     this.post({ t: 'init', v: PROTOCOL_VERSION, seed, budget, data, time, speed });
   }
 
+  readonly region: RegionKeeper | null;
+
   post(m: MainToSim, transfer: Transferable[] = []): void {
+    this.region?.hear(m);
+    this.toWorker(m, transfer);
+  }
+  private toWorker(m: MainToSim, transfer: Transferable[] = []): void {
     this.worker.postMessage(m, transfer);
   }
 
@@ -86,6 +103,8 @@ export class SimClient {
     } else if (m.t === 'query') {
       this.queries.get(m.id)?.(m.result);
       this.queries.delete(m.id);
+    } else if (m.t === 'grown') {
+      this.region?.done(m.ok);
     } else if (m.t === 'error') {
       this.error = m.message;
       console.error('sim:', m.message);

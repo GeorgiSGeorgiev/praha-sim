@@ -3,6 +3,7 @@
 // junctions, turn choice weighted by the macro flows. The LOD window (window.ts) decides where
 // vehicles may appear and disappear. Kerb parking (parking.ts) is a source and sink in view: cars pull
 // out of and into spaces keeping their agent id.
+import type { LineEdit } from '../../edits/lines';
 import { fetchJson } from '../../data/decode';
 import { pragueParts } from '../../core/clock';
 import { Freight } from './freight';
@@ -84,6 +85,20 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       // tracks drawn or cut leave the car network as it is
       if (this.base && JSON.stringify(roadOnly(cmd.lines)) !== prev) this.rebuild(w);
     }
+  }
+
+  /** The tracks' and crossings' room is worked out (the first ticks after a new network). */
+  laidOut(): boolean {
+    return !this.net || this.keptClear || !this.transitData();
+  }
+
+  regrow(w: SimWorld): () => void {
+    return () => this.gates?.again(w);
+  }
+
+  /** The streets the player has drawn or taken away. */
+  get drawn(): readonly LineEdit[] | null {
+    return roadOnly(this.roadEdits).length ? this.roadEdits : null;
   }
 
   /** The published streets with their macro flows, finished projects laid over them (sim/mood/). */
@@ -318,6 +333,7 @@ export class TrafficSystem extends TrafficState implements SimSystem {
       this.exits = new ExitRoom(net, L, this.junctions!, this.pedData());
       this.counters.zebraZones = this.exits.count;
       w.zebraSide = this.exits.side;
+      this.gates!.find(w);
     }
     if (this.waysMoved) {
       // (stop lines and lanes lie elsewhere now)

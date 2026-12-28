@@ -15,14 +15,14 @@ export interface GrowOrder {
   init: Init;
   /** What the city looks like now: finished projects, new houses, the weather, the clock. */
   said: readonly MainToSim[];
+  /** How many lasting commands (projects, new houses) there had been: the simulation must know no more by then. */
+  n: number;
   /** The squares to add. */
   add: readonly number[];
 }
 
 /** Ticks until everything that is worked out little by little must be there. */
 const SETTLE_TICKS = 3000;
-/** … and the least of them (what is looked at every 50th tick has been looked at). */
-const LEAST_TICKS = 55;
 const FAR_M = 1e6;
 
 const pause = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -41,7 +41,7 @@ export async function emptyCity(
     view: { poly: [a, a, b, a, b, b, a, b], camX: a, camY: 10, camZ: a, draw: 10 },
   });
   for (const m of said) await core.handle(m);
-  for (let n = 0; n < LEAST_TICKS || !core.settled(); n++) {
+  for (let n = 0; !core.settled(); n++) {
     if (n > SETTLE_TICKS) throw new Error('the larger region did not settle');
     core.step(0);
     if (n % 4 === 3) await pause(); // (what still loads comes in between)

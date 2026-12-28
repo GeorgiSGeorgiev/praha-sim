@@ -72,6 +72,11 @@ export class FloodState {
     return this.mudUntil !== null && this.mudUntil[e]! > time;
   }
 
+  /** There are more streets now: which section protects each is worked out again. */
+  unmap(): void {
+    this.roadSec = this.walkSec = null;
+  }
+
   mapRoads(net: EdgeLines): void {
     if (!this.roadSec && this.sections && this.roadQ && this.roadQBar)
       this.roadSec = edgeSections(this.sections, net, this.roadQ, this.roadQBar);

@@ -34,15 +34,28 @@ export class BarrierGates {
     private readonly L: Links,
   ) {}
 
+  /** There are more streets now: what is shut opens and is shut again, with the gates that came. */
+  again(w: SimWorld): void {
+    for (const g of this.gates ?? []) for (const id of g.ids) w.closures.remove(id);
+    this.gates = null;
+    this.rev = -1;
+    this.find(w);
+  }
+
+  /** Where they are (also while the clock stands). */
+  find(w: SimWorld): void {
+    if (w.flood.panels) this.gates ??= findGates(this.net, w.flood.panels);
+  }
+
   sync(w: SimWorld, t: number): void {
     const f = w.flood;
     if (!f.panels || f.panelRev === this.rev) return;
     this.rev = f.panelRev;
-    this.gates ??= findGates(this.net, f.panels);
+    this.find(w);
     const P = f.panels;
     const C = w.closures;
     this.shut = 0;
-    for (const g of this.gates) {
+    for (const g of this.gates!) {
       const stands = P.at[g.panel]! <= f.shares[P.sec[g.panel]!]!;
       if (stands) this.shut++;
       if (stands === g.ids.length > 0) continue;

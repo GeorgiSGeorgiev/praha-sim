@@ -9,6 +9,7 @@ import { JUMP_SEED_TICKS, type SimView } from '../../sim/protocol';
 import { AgentLayer } from './agent-layer';
 import type { SimFootprint } from './footprint';
 import { PopCounter } from './pop-counter';
+import { RegionKeeper } from './region';
 import { SimClient } from './sim-client';
 import { TunnelLayer } from './tunnels';
 import { XRAY } from '../materials';
@@ -73,9 +74,14 @@ export class Agents {
     speed: number,
     /** Compiles a new object's shaders off the main thread (KHR_parallel_shader_compile). */
     private readonly compile: (o: THREE.Object3D) => void = () => {},
+    /** Where the camera begins: the simulation starts with the streets around it. */
+    from: { x: number; z: number } = catalog.index.start,
+    /** The simulation holds the whole area from the start (?region=all, for comparisons). */
+    whole = false,
   ) {
     const g = catalog.index.globals as Record<string, string | undefined>;
     const abs = (f: string | undefined) => (f ? new URL(catalog.base + f, document.baseURI).href : undefined);
+    const squares = whole ? undefined : catalog.index.squares;
     this.sim = new SimClient(
       SIM_SEED,
       tier.agentBudget,
@@ -85,6 +91,7 @@ export class Agents {
         macro: abs(g.macro),
         projectFlows: abs(g.projectFlows),
         area: catalog.index.bounds,
+        squares: abs(squares?.path)?.replace('%7Bq%7D', '{q}'), // (an address may hold no braces)
         homes: abs(g.homes),
         peds: abs(g.peds),
         logistics: abs(g.logistics),
@@ -101,6 +108,9 @@ export class Agents {
       },
       time,
       speed,
+      squares
+        ? (post) => new RegionKeeper(squares, tier.agentDistance, tier.cityAhead, post, from.x, from.z)
+        : null,
     );
     this.tunnels = new TunnelLayer({ network: abs(g.network), transit: abs(g.transit) });
     scene.add(this.tunnels.mesh);
@@ -173,6 +183,9 @@ export class Agents {
       : this.seeding
         ? 0
         : Math.min(1, (now - this.fadeInT) / 1000 / JUMP_IN_S);
+    const eye = this.pinned;
+    if (eye) sim.region?.look(now, eye.camX, eye.camZ);
+    else sim.region?.look(now, camera.position.x, camera.position.z);
     if (sim.due(now)) {
       this.view.keep = this.keep;
       sim.send(now, time, speed, this.pinned ?? this.setView(footprint(now), camera), this.look ?? undefined);
@@ -207,6 +220,7 @@ export class Agents {
     this.seeding = true;
     this.landT = 0;
     this.viewTick = 0;
+    this.sim.region?.look(now, pos.x, pos.z, true);
     this.sim.jump(this.pinned);
   }
 

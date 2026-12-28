@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeMacro } from '../../../src/sim/data/macro';
 import { decodeNetwork, NODE_BOUNDARY } from '../../../src/sim/data/network';
 import { decodePeds } from '../../../src/sim/data/peds';
+import { zebraLines } from '../../../src/sim/peds/zebra-lines';
 import { regionOf } from '../../../src/sim/region/order';
 import { decodeSquare, squareCorner } from '../../../src/sim/region/squares';
 import type { SolidsFile } from '../../../src/sim/peds/solids';
@@ -54,5 +55,13 @@ describe.skipIf(!hasPilot)('a region of the city', () => {
     const ends = (f: Uint8Array, n: number): number => f.slice(0, n).filter((v) => v & NODE_BOUNDARY).length;
     const n = a.net.nodeFlags.length;
     expect(ends(a.net.nodeFlags, n)).toBeGreaterThan(ends(b.net.nodeFlags, n) + 50);
+  });
+
+  it('the file of the crossings alone paints the same zebras', () => {
+    const [few, all] = [decodePeds(whole('crossings')), decodePeds(whole('peds'))];
+    const paint = (d: typeof all): unknown[] =>
+      zebraLines(d.net).map((z) => [z.pieces, z.length, d.width[z.edges[0]!], d.walkFlags[z.edges[0]!]]);
+    expect(paint(few)).toEqual(paint(all));
+    expect(few.net.edgeFrom.length).toBeLessThan(all.net.edgeFrom.length / 4);
   });
 });

@@ -36,6 +36,15 @@ export interface Square {
   walks: Numbers;
   solids: SolidsFile;
   kerbs: KerbsFile;
+  water: Water | null;
+}
+
+/** The discharges that close the streets and footways, without and with the barriers (flood.bin). */
+export interface Water {
+  roadQ: Uint16Array;
+  roadQBar: Uint16Array;
+  walkQ: Uint16Array;
+  walkQBar: Uint16Array;
 }
 
 function numbers(s: TypedArray[]): Numbers {
@@ -57,6 +66,7 @@ export function decodeSquare(buf: ArrayBuffer): Square {
   const [version, no] = s(0)[0]!;
   if (version !== 1) throw new Error(`square: version ${version}`);
   const net = decodeNetwork(bytes(1));
+  const w = c.sections.get(8) as Uint16Array[] | undefined;
   return {
     no: no!,
     net,
@@ -66,6 +76,7 @@ export function decodeSquare(buf: ArrayBuffer): Square {
     walks: numbers(s(5)),
     solids: { version: 1, lines: bag(s(6)) },
     kerbs: { version: 1, walls: bag(s(7)), trees: Array.from(s(7)[2]!) },
+    water: w ? { roadQ: w[0]!, roadQBar: w[1]!, walkQ: w[2]!, walkQBar: w[3]! } : null,
   };
 }
 

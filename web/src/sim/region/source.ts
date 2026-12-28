@@ -2,7 +2,6 @@
 // loaded (squares.ts, order.ts), or the files of the whole area where a tool or a test names those.
 import { fetchBinary, fetchJson } from '../../data/decode';
 import type { CyclingData } from '../data/cycling';
-import type { FloodData } from '../data/flood';
 import { decodeMacro } from '../data/macro';
 import { decodeNetwork, type NetworkData } from '../data/network';
 import { decodePeds, type PedData } from '../data/peds';
@@ -11,8 +10,8 @@ import type { SimDataUrls } from '../protocol';
 import type { MacroFlows } from '../traffic/demand';
 import type { KerbsFile } from '../traffic/kerb-clear';
 import type { ProjectFlowsFile } from '../traffic/project-flows';
-import { pick, regionOf, whereabouts, type Region } from './order';
-import { decodeSquare, type Square } from './squares';
+import { regionOf, whereabouts, type Region } from './order';
+import { decodeSquare, type Square, type Water } from './squares';
 
 /** Squares read once stay (a growing region reads its first ones again). */
 const read = new Map<string, Promise<Square>>();
@@ -86,16 +85,9 @@ export class RegionSource {
     };
   }
 
-  async flood(d: FloodData): Promise<FloodData> {
-    const r = await this.region();
-    if (!r) return d;
-    return {
-      ...d,
-      roadQ: pick(d.roadQ, r.roadNo),
-      roadQBar: pick(d.roadQBar, r.roadNo),
-      walkQ: pick(d.walkQ, r.walkNo),
-      walkQBar: pick(d.walkQBar, r.walkNo),
-    };
+  /** What closes the streets held in a flood; null: with the flood's own file (the whole area). */
+  async water(): Promise<Water | null> {
+    return (await this.region())?.water ?? null;
   }
 
   async projectFlows(f: ProjectFlowsFile): Promise<ProjectFlowsFile> {

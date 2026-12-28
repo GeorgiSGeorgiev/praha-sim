@@ -62,10 +62,15 @@ export class FloodLayer {
   constructor(
     private readonly scene: THREE.Scene,
     private readonly tiles: TileManager,
-    url: string | undefined,
-  ) {
-    if (!url) return;
-    void fetchBinary(url)
+    private readonly url: string | undefined,
+  ) {}
+
+  private asked = false;
+  /** Reads the flood's file: once a flood begins, or the lens of the floods is chosen. */
+  private load(): void {
+    if (!this.url || this.asked) return;
+    this.asked = true;
+    void fetchBinary(this.url)
       .then((buf) => {
         if (!this.disposed) this.build(decodeFlood(buf));
       })
@@ -74,6 +79,7 @@ export class FloodLayer {
 
   /** The flood model, once loaded (area-lens.ts). */
   get data(): FloodData | null {
+    this.load();
     return this.d;
   }
 
@@ -120,6 +126,7 @@ export class FloodLayer {
     z: number,
     washers: Washers,
   ): void {
+    if (!this.asked && events.some((e) => e.kind === EVENT.flood)) this.load();
     if (!this.d || !this.water) return;
     if (rev !== this.rev) {
       this.rev = rev;

@@ -259,6 +259,8 @@ export type MainToSim =
   /** Search or teleport: seed the target view at equilibrium before the camera arrives. */
   | { t: 'jump'; view: SimView }
   | { t: 'recycle'; buf: ArrayBuffer }
+  /** The helper that works out what more squares change speaks through this (region/grow-worker.ts). */
+  | { t: 'grow-port'; port: MessagePort }
   /** Inspection for tests and tools: the system named `what` answers with plain data. */
   | { t: 'query'; id: number; what: string }
   /** Editor: put a vehicle of `kind` on the road nearest (x, z). */
@@ -331,6 +333,8 @@ export type SimToMain =
       events?: SimEvent[];
     }
   | { t: 'query'; id: number; result: unknown }
+  /** The region has grown, or not: a lasting command came in between. */
+  | { t: 'grown'; ok: boolean; lost: number; ms: number }
   | { t: 'error'; message: string };
 
 // --- snapshot buffer layout (capacity C slots) ---

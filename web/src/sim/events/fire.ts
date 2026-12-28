@@ -90,6 +90,22 @@ export class FireSystem implements SimSystem {
 
   async init(w: SimWorld): Promise<void> {
     this.w = w;
+    // (the whole area at once: with everything; a part of the city: when something happens)
+    if (!w.data.region) await this.load(w);
+  }
+
+  private loading: Promise<void> | null = null;
+  private load(w: SimWorld): Promise<void> {
+    return (this.loading ??= this.read(w));
+  }
+
+  before(w: SimWorld, cmd: MainToSim): Promise<void> | void {
+    // (disasters by chance choose among the homes, a flood empties some)
+    if (this.d) return;
+    if (cmd.t === 'fire' || cmd.t === 'flood' || (cmd.t === 'random' && cmd.perDay > 0)) return this.load(w);
+  }
+
+  private async read(w: SimWorld): Promise<void> {
     if (!w.data.fire) return;
     try {
       const d = decodeFire(await fetchBinary(w.data.fire));
@@ -175,6 +191,8 @@ export class FireSystem implements SimSystem {
   }
 
   tick(w: SimWorld, dt: number): void {
+    // (crews on their way: they stand clear of the houses)
+    if (!this.loading && w.calls.list.length) void this.load(w);
     const m = this.model;
     if (!m || this.fires.length === 0) return;
     this.t += dt;

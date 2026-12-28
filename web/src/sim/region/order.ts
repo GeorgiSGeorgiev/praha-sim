@@ -7,7 +7,7 @@ import type { PedData } from '../data/peds';
 import type { SolidsFile } from '../peds/solids';
 import type { MacroFlows } from '../traffic/demand';
 import type { KerbsFile } from '../traffic/kerb-clear';
-import { chain, chainMacro, chainNets, chainPeds, type Numbers, type Square } from './squares';
+import { chain, chainMacro, chainNets, chainPeds, type Numbers, type Square, type Water } from './squares';
 
 /** Which street of the parts (put end to end) comes where. */
 interface Order {
@@ -185,6 +185,7 @@ export interface Region {
   peds: PedData;
   solids: SolidsFile;
   kerbs: KerbsFile;
+  water: Water | null;
   /** Per street and walkway, its number in the whole city (what other files name them by). */
   roadNo: Uint32Array;
   walkNo: Uint32Array;
@@ -208,8 +209,21 @@ export function regionOf(batches: readonly (readonly Square[])[]): Region {
       walls: parts.flatMap((p) => p.kerbs.walls),
       trees: parts.flatMap((p) => p.kerbs.trees),
     },
+    water: waterOf(parts, roads.edges, walks.edges),
     roadNo: roads.edgeNo,
     walkNo: walks.edgeNo,
+  };
+}
+
+function waterOf(parts: readonly Square[], roads: Uint32Array, walks: Uint32Array): Water | null {
+  if (parts.some((p) => !p.water)) return null;
+  const of = (k: keyof Water, order: Uint32Array): Uint16Array =>
+    pick(chain(parts.map((p) => p.water![k])), order);
+  return {
+    roadQ: of('roadQ', roads),
+    roadQBar: of('roadQBar', roads),
+    walkQ: of('walkQ', walks),
+    walkQBar: of('walkQBar', walks),
   };
 }
 

@@ -19,7 +19,7 @@ const BUFFER_MIN = 150;
  * and none of them could be seen before the camera had moved 500 m.
  */
 const BUFFER_REACH = 0.25;
-const bufferRadius = (draw: number): number => draw + Math.max(250, draw * BUFFER_REACH);
+export const bufferRadius = (draw: number): number => draw + Math.max(250, draw * BUFFER_REACH);
 const MAX_CORNERS = 8;
 /** Guard band (m) around the view in which nothing is spawned or removed without a fade. */
 export const GUARD_M = 20;

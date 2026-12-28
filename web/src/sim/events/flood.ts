@@ -8,6 +8,7 @@
 // flood_protection.yaml, estimate), counted in game time. Each keeps its own streets dry once it stands;
 // one the water reaches first is given up until the water has gone. In a course the crews start with
 // the warning and take the sections down again, in reverse order, behind the falling water.
+import type { Water } from '../region/squares';
 import { fetchBinary } from '../../data/decode';
 import { decodeFlood, NEVER_Q, type FloodData } from '../data/flood';
 import { EVENT, STAGE, type MainToSim, type SimEvent } from '../protocol';
@@ -53,9 +54,37 @@ export class FloodSystem implements SimSystem {
   walksClosed = 0;
 
   async init(w: SimWorld): Promise<void> {
+    this.water = await w.source.water();
+    if (this.water) Object.assign(w.flood, this.water);
+    // (as with fires: a part of the city reads it when the water rises)
+    else await this.load(w);
+  }
+
+  /** What closes the streets held; the flood's own file has it for the whole area. */
+  private water: Water | null = null;
+  private loading: Promise<void> | null = null;
+  private load(w: SimWorld): Promise<void> {
+    return (this.loading ??= this.read(w));
+  }
+
+  before(w: SimWorld, cmd: MainToSim): Promise<void> | void {
+    if (this.d) return;
+    if (cmd.t === 'flood' || (cmd.t === 'random' && cmd.perDay > 0)) return this.load(w);
+  }
+
+  /** The streets that come lie behind barriers of their own. */
+  regrow(w: SimWorld): () => void {
+    return () => w.flood.unmap();
+  }
+
+  private async read(w: SimWorld): Promise<void> {
     if (!w.data.flood) return;
     try {
-      this.setData(w, await w.source.flood(decodeFlood(await fetchBinary(w.data.flood))));
+      const none = new Uint16Array(0);
+      const d = decodeFlood(await fetchBinary(w.data.flood));
+      // (the numbers of the streets in the whole area say nothing here)
+      if (this.water) d.roadQ = d.roadQBar = d.walkQ = d.walkQBar = none;
+      this.setData(w, d);
     } catch (err) {
       console.warn('flood data not loaded', err);
     }
@@ -64,10 +93,12 @@ export class FloodSystem implements SimSystem {
   setData(w: SimWorld, d: FloodData): void {
     this.d = d;
     const f = w.flood;
-    f.roadQ = d.roadQ;
-    f.roadQBar = d.roadQBar;
-    f.walkQ = d.walkQ;
-    f.walkQBar = d.walkQBar;
+    if (!this.water) {
+      f.roadQ = d.roadQ;
+      f.roadQBar = d.roadQBar;
+      f.walkQ = d.walkQ;
+      f.walkQBar = d.walkQBar;
+    }
     f.sections = this.sec = floodSections(d);
     f.panels = floodPanels(d, this.sec);
     f.shares = new Float32Array(this.sec.n);
@@ -302,7 +333,8 @@ export class FloodSystem implements SimSystem {
   query(w: SimWorld): unknown {
     const d = this.d;
     return {
-      loaded: !!d,
+      // (ready for a flood: a part of the city knows its own streets and reads the rest when the water rises)
+      loaded: !!(d || this.water),
       q: w.flood.q,
       barriers: w.flood.barriers,
       progress: this.progress,

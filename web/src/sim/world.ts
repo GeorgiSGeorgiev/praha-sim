@@ -96,6 +96,8 @@ export interface SimSystem {
   /** No allocations and no closures in loops. */
   tick(world: SimWorld, dt: number): void;
   onCommand?(world: SimWorld, cmd: MainToSim): void;
+  /** Loads what only this command needs (a fire, a flood); the command waits for it. */
+  before?(world: SimWorld, cmd: MainToSim): Promise<void> | void;
   /** Everything it works out once, little by little, is there (region/grow.ts). */
   laidOut?(world: SimWorld): boolean;
   /** The region is about to grow: called before its tables change; what it returns is called after. */

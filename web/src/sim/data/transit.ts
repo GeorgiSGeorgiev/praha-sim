@@ -79,15 +79,58 @@ export function xzToMetres(xz: Int32Array): [Float32Array, Float32Array] {
   return [x, z];
 }
 
+type Lines = [Uint32Array, Float32Array, Float32Array, Float32Array, Uint8Array];
+
+/**
+ * The shapes' vertices. `thin` (version 2, pack/thin.py): each different one is there once, the shapes name
+ * them, and even ones between two others were left out.
+ */
+function lines(sections: ArrayLike<unknown>, thin: boolean): Lines {
+  const [start, xz, y, flags, fill, no] = sections as unknown as [
+    Uint32Array,
+    Int32Array,
+    Uint16Array,
+    Uint8Array,
+    Uint8Array,
+    Int32Array,
+  ];
+  const [x, z] = xzToMetres(xz);
+  const h = heightsToMetres(y);
+  if (!thin) return [start, x, z, h, flags];
+  const n = start[start.length - 1]!;
+  const out: Lines = [
+    start,
+    new Float32Array(n),
+    new Float32Array(n),
+    new Float32Array(n),
+    new Uint8Array(n),
+  ];
+  const [, ox, oz, oh, of] = out;
+  for (let k = 0, i = 0; k < no.length; k++) {
+    const a = no[k]!;
+    const b = no[k + 1]!;
+    const m = fill[a]! + 1;
+    for (let j = 0; j < m; j++, i++) {
+      // (what lies between two draped ones is draped: NaN)
+      const t = j / m;
+      ox[i] = j ? x[a]! + (x[b]! - x[a]!) * t : x[a]!;
+      oz[i] = j ? z[a]! + (z[b]! - z[a]!) * t : z[a]!;
+      oh[i] = j ? h[a]! + (h[b]! - h[a]!) * t : h[a]!;
+      of[i] = flags[a]!;
+    }
+  }
+  return out;
+}
+
 export function decodeTransit(buf: ArrayBuffer, days: number[] = []): TransitData {
   const c = decodeContainer(buf);
   if (c.kind !== 3) throw new Error(`transit.bin: kind ${c.kind}`);
   const s = c.sections;
   const meta = sec(s, 0)[0] as Int32Array;
-  if (meta[0] !== 1) throw new Error(`transit.bin: version ${meta[0]}`);
+  if (meta[0] !== 1 && meta[0] !== 2) throw new Error(`transit.bin: version ${meta[0]}`);
   const [mode, color] = sec(s, 1) as [Uint8Array, Uint32Array];
   const [stopXz, stopFlags] = sec(s, 2) as [Int32Array, Uint8Array];
-  const [shapeStart, shapeXz, shapeY, svf] = sec(s, 3) as [Uint32Array, Int32Array, Uint16Array, Uint8Array];
+  const [shapeStart, sx, sz, sy, svf] = lines(sec(s, 3), meta[0] === 2);
   const [patShape, patStart, patStop, patDistCm] = sec(s, 4) as [
     Uint16Array,
     Uint32Array,
@@ -107,7 +150,6 @@ export function decodeTransit(buf: ArrayBuffer, days: number[] = []): TransitDat
     Uint8Array,
   ];
   const [stopX, stopZ] = xzToMetres(stopXz);
-  const [sx, sz] = xzToMetres(shapeXz);
   const sd = new Float32Array(sx.length);
   for (let k = 0; k + 1 < shapeStart.length; k++) {
     let d = 0;
@@ -131,7 +173,7 @@ export function decodeTransit(buf: ArrayBuffer, days: number[] = []): TransitDat
     shapeStart,
     sx,
     sz,
-    sy: heightsToMetres(shapeY),
+    sy,
     svf,
     sd,
     patShape,

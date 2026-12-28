@@ -70,6 +70,10 @@ Coordinates are scene metres: x east, z south, origin at Old Town Square. A righ
 - **`longrun.ts`** runs the real city for minutes in heavy traffic without a browser and reports overlaps (by the drawn outlines, `tests/lib/overlaps.ts`), rings, who stood longest and behind whom, long waits at green, vehicles on the pavement and removals. `WHO=<id>` follows one vehicle. Usage in its first lines.
 - Small scenes with the same check: `tests/unit/sim/jam-scenes.test.ts` (`town.ts`, `townsfolk.ts`, `crowd.ts`, `tram-yard.ts`).
 
+## First visit
+
+- **`visit.mjs [dist] [query] [seconds]`** counts what a first visit downloads, the workers' files too, until the city is usable and some seconds later. Limit 10 MB.
+
 ## Sounds
 
 - **`sounds.mjs`** renders typical places (`soundsview/places.ts`: a square at noon, a main road, a rainy night, a flight …) through the real soundscape, offline and without the city's data, to WAV files; `--src` does the same with an older version. About a minute.

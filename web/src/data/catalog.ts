@@ -41,6 +41,8 @@ export interface DataIndex {
     cycling?: string;
     streetLife?: string;
     greens?: string;
+    /** The zebra crossings alone, in the format of peds.bin (pack/squares.py). */
+    crossings?: string;
     projects?: string;
     overview?: string;
     homes?: string;

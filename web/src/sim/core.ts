@@ -30,6 +30,11 @@ const STATS_EVERY = 5; // ticks
 const EVENTS_EVERY = 5;
 const EVENTS_RESEND = 50;
 
+/** By then everything that is looked at every 50th tick has been looked at. */
+const SETTLED_TICKS = 55;
+/** At most so many ticks for the tables of a network without the player's streets. */
+const REDRAW_TICKS = 200;
+
 export class SimCore {
   world: SimWorld | null = null;
   /** A new time was chosen since the last tick. */
@@ -210,6 +215,11 @@ export class SimCore {
       const sys = this.systems.find((s) => s.name === msg.what);
       return [{ t: 'query', id: msg.id, result: sys?.query?.(w) ?? null }];
     }
+    for (const s of this.systems) {
+      const loads = s.before?.(w, msg);
+      if (loads) await loads; // (else the command counts at once)
+    }
+    if (msg.t === 'projects' || msg.t === 'built') this.lasting++;
     switch (msg.t) {
       case 'clock':
         // (a time chosen in the same tick stays chosen)
@@ -246,10 +256,13 @@ export class SimCore {
     return [];
   }
 
+  /** Lasting commands so far (projects, new houses): what the helper knew must be the same (region/grow.ts). */
+  lasting = 0;
+
   /** Every table is worked out: the region can grow. */
   settled(): boolean {
     const w = this.world;
-    return !!w && w.tick > 0 && this.systems.every((s) => s.laidOut?.(w) ?? true);
+    return !!w && w.tick >= SETTLED_TICKS && this.systems.every((s) => s.laidOut?.(w) ?? true);
   }
 
   /** The world and its systems, as region/diff.ts and region/graft.ts look at them. */
@@ -260,6 +273,13 @@ export class SimCore {
   /** Takes over a larger region between two ticks (region/grow.ts); returns the places it could not find. */
   grow(changes: readonly Change[]): string[] {
     const w = this.world!;
+    // streets the player has drawn are numbered after the published ones: they come off first and are laid again
+    const traffic = this.systems.find((s) => s.name === 'traffic') as TrafficSystem | undefined;
+    const drawn = traffic?.drawn ?? null;
+    if (drawn) {
+      traffic!.onCommand(w, { t: 'edits', lines: [] });
+      for (let n = 0; n < 10 || (!this.settled() && n < REDRAW_TICKS); n++) this.quiet();
+    }
     const after = this.systems.map((s) => s.regrow?.(w));
     const { lost } = graft(this.root(), changes);
     for (const f of after) f?.();
@@ -268,7 +288,18 @@ export class SimCore {
     w.flood.rev++;
     w.flood.panelRev++;
     w.built.rev++;
+    if (drawn) traffic!.onCommand(w, { t: 'edits', lines: [...drawn] });
     return lost;
+  }
+
+  /** A tick in which no time passes and nothing is sent. */
+  private quiet(): void {
+    const w = this.world!;
+    const speed = w.speed;
+    w.speed = 0;
+    const out = this.step(0);
+    w.speed = speed;
+    if (out?.t === 'snap') this.spare.push(out.buf);
   }
 
   /** One fixed tick. `elapsedMs` is real time since the last tick (only advances the clock). */

@@ -1,8 +1,9 @@
 // The simulation's region grows while it runs (sim/region/): the streets that come are those of a city built in one
 // go, and whoever is in the streets already drives and walks on. Skipped without the built data.
 import { describe, expect, it } from 'vitest';
+import type { LineEdit } from '../../../src/edits/lines';
 import type { SimCore } from '../../../src/sim/core';
-import { FLAG_LEAVING, PROTOCOL_VERSION, type MainToSim } from '../../../src/sim/protocol';
+import { FLAG_JUMP, FLAG_LEAVING, PROTOCOL_VERSION, type MainToSim } from '../../../src/sim/protocol';
 import { difference } from '../../../src/sim/region/diff';
 import { emptyCity, Grower, parcel } from '../../../src/sim/region/grow';
 import { squareAt, squareCorner } from '../../../src/sim/region/squares';
@@ -36,7 +37,7 @@ describe.skipIf(!hasPilot)('the region grows', () => {
     try {
       const said: MainToSim[] = [{ t: 'projects', done: ['dvorecky-most'] }];
       const grower = new Grower();
-      const changes = await grower.grow({ init: init([near]), said, add: more });
+      const changes = await grower.grow({ init: init([near]), said, n: 1, add: more });
       const sent = structuredClone(changes, { transfer: parcel(changes) as ArrayBuffer[] });
       // an empty city takes them over: it is the larger one, table for table
       const small = await emptyCity(init([near]), said, [near]);
@@ -48,6 +49,24 @@ describe.skipIf(!hasPilot)('the region grows', () => {
       expect(
         left.filter((p) => !/\.(rev|panelRev|railMs|prof|solid)$|^s\.mood\.|^w\.agents/.test(p)),
       ).toEqual([]);
+
+      // … also when the player has drawn a street meanwhile
+      const drawn = await emptyCity(init([near]), said, [near]);
+      const line: LineEdit = { op: 'add', kind: 'road', cls: 6, w: 6, pts: [-60, -40, 60, -40] };
+      await drawn.handle({ t: 'edits', lines: [line] });
+      for (let i = 0; i < 60; i++) drawn.step(0);
+      expect(drawn.grow(structuredClone(sent))).toEqual([]);
+      const net = (c: SimCore): number =>
+        (c.root() as { s: { traffic: { net: { edgeFrom: unknown[] } } } }).s.traffic.net.edgeFrom.length;
+      expect(net(drawn)).toBeGreaterThan(net(large));
+      for (let i = 0; i < 60; i++) drawn.step(0);
+      await drawn.handle({ t: 'edits', lines: [] });
+      for (let i = 0; i < 60; i++) drawn.step(0);
+      drawn.world!.tick = large.world!.tick;
+      const rest = difference(drawn.root(), large.root()).map((c) => c.p.join('.'));
+      // (its clocks have run on; the streets and all that is worked out about them must be the same)
+      const streets = /^s\.traffic\.(net|links|junctions|moves|path|tracks|gates|demand|base|parking\.[^t])/;
+      expect(rest.filter((p) => streets.test(p) && !p.endsWith('.rev'))).toEqual([]);
 
       // a running one: who is there goes on
       const live = await emptyCity(init([near]), said, [near]);
@@ -98,8 +117,10 @@ describe.skipIf(!hasPilot)('the region grows', () => {
         const out: string[] = [];
         for (const [id, q] of here()) {
           const p = from.get(id);
+          const s = A.id.indexOf(id);
+          // (who fades out here and in there is marked as such: that happens at any time)
+          if (A.flags[s]! & FLAG_JUMP) continue;
           if (p && Math.hypot(q[0] - p[0], q[1] - p[1]) > 5 && live.world!.window.zone(p[0], p[1]) === 0) {
-            const s = A.id.indexOf(id);
             out.push(`${id} kind ${A.kind[s]} at ${p.map(Math.round).join()} to ${q.map(Math.round).join()}`);
           }
         }

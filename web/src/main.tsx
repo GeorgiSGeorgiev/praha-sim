@@ -12,6 +12,7 @@ import { App, type AppState } from './ui/App';
 import { lang } from './i18n';
 import { Catalog } from './data/catalog';
 import { loadContent } from './data/content';
+import { gpuName, strongGpu } from './core/gpu';
 import { chooseTier } from './core/tier';
 import { parseUrlState } from './core/url-state';
 import type { Season } from './core/season';
@@ -34,6 +35,7 @@ const tier = chooseTier(
 // &kits=<far>,<mid>,<near> (LOD0 kit radii in metres; kits=0 turns them off)
 const dev = new URLSearchParams(window.location.search);
 if (dev.has('aa')) tier.antialias = dev.get('aa') === '1';
+else if (tier.name === 'medium') tier.antialias = strongGpu(gpuName());
 if (dev.has('shadow')) tier.shadowMapSize = Number(dev.get('shadow')) || 0;
 if (dev.has('facade')) facadeOverride(Number(dev.get('facade')));
 if (dev.has('kits')) {

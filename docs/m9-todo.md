@@ -78,3 +78,15 @@ What round 1 (`m9-plan.md`) could not fully solve, with its number and what is k
 - **Not built:** Háje, St Gabriel, Koh-i-noor and the Žižkov tunnel (nothing published on what was filmed there, or under ground).
 - **Protests of 1,500 people** cost 27 ms a frame on the weak graphics chip (40 → 67).
 - **People at the markets:** two thirds from abroad in the centre is an estimate from hotel guests (81 % foreign in 2025) and passers-by in Celetná; nobody has published a count for a market.
+
+## From the six fixes of 2026-12-28 (round 2)
+
+- **Thin far lines still flicker on the graphics inside a processor** (UHD 630 and the like). What was tried: joining pictures over time (calm, but trails beside towers and stripes in the sky
+  when the light changes: the user prefers the flicker), two looks per pixel (+6 to +9 ms a picture), fading small landmark pieces earlier (1 to 9 % calmer, not worth the lost detail). The
+  worst places are floodlit landmarks at 300 m and more (National Museum, St Nicholas) and bare trees in winter. `render/steady.ts` is still there, switched off (`?fx=%2Bsteady`); it can go.
+- **People beside bridges:** 219 of 40,596 places on 51 walkways still have nothing drawn under them (4,320 before), 52 of them in the middle of the way. Where: (2648, -1771), (-2010, -420), (938, 367),
+  (415, -861); no deck is drawn at all at (410, -859), (1043, -2772), (-2014, -419), (2402, -1229), (-337, -689), (-336, -691).
+- **Seven traffic lights stand in a house** (`lights-pilot.test.ts`): for cars (1568, 36), (-515, 1334); for trams (-485, 170); for people (-160, 1281), (-1178, -121), (-270, -1316), (-1200, 344).
+- **Streets whose own line runs through a house without an opening**, so cars drive through its wall: (1540, -1342), (-2765, 1732), (458, 349), (-1061, 288), (-1124, -44), (-1217, 457), (-324, 105),
+  (490, 1509), (712, 1460), (-2126, -231), (1620, -728), (517, -195), (-1356, 1513). Each needs a look at what is really there: a passage, or a line drawn beside its street.
+- **Buses and trams cut houses** at about 40 places, because their line comes from the timetable's own shape: the embankment (-455 to -205, 1300), (-1234, 2114), (1214, -1300), (-1450 to -1590, 20).

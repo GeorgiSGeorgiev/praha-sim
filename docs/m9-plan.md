@@ -620,7 +620,8 @@ Marks as above. Every part is pushed on its own when its tests are green. The ri
 - [ ] **1b. Six fixes the user asked for on 2026-12-28**, done before the city grows because a larger city would show each of them more often; live as a package of their own:
   - [x] Flyover: a change of season leaves the Christmas market and trees of the old one standing; the whole world has to follow, and leaving the flyover brings back season, date and time of before.
   - [x] People seen from far above are boxes; by day it does not matter, at night they shine in full colour.
-  - [x] Thin lines of far windows, ornaments and small details flicker while the camera moves (up close they do not): drawing, not the models. The picture must stay sharp in a flyover (user, the same day): `sharpness.mjs`, at least 0.9 of a perfect picture's edges.
+  - [x] Vehicles stay boxes far too long: trams and buses keep their models all the way, cars, vans and lorries have a simpler shape of their own from 400 m on (user, 2026-12-28).
+  - [x] Thin lines of far windows, ornaments and small details flicker while the camera moves (up close they do not): drawing, not the models. (First solved by joining each picture with those before it; that left trails and stripes, so the user had it taken out. Now four looks into every pixel, where a graphics card of its own draws: about half the unrest. The graphics inside a laptop's processor flicker as before: `m9-todo.md`.) The picture must stay sharp in a flyover (user, the same day): `sharpness.mjs`, at least 0.9 of a perfect picture's edges.
   - [x] People at the Christmas markets who turn fast on one spot when others stand around them; some determined people push through a crowd, and nobody pushed ends in a wall, bench, tree, stall or bicycle stand.
   - [ ] People who walk in the air beside a bridge, behind its railing.
   - [ ] Cars that cut the corner of a building in a turn.

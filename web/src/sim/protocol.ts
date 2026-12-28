@@ -246,7 +246,8 @@ export interface ProjectPlaces {
 
 export type MainToSim =
   | { t: 'init'; v: number; seed: number; budget: SimBudget; data: SimDataUrls; time: number; speed: number }
-  | { t: 'clock'; time: number; speed: number }
+  /** `drift`: no new time was chosen; the main thread's clock, a slow frame behind or ahead, sets the worker's right. */
+  | { t: 'clock'; time: number; speed: number; drift?: boolean }
   /** The weather of the moment, when it changed (render/weather-view.ts). */
   | { t: 'weather'; sky: Air & Stores }
   | { t: 'window'; view: SimView }

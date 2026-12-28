@@ -80,6 +80,8 @@ export interface SimWorld {
   dt: number;
   /** Set by a `jump`: systems seed the new window at equilibrium this tick. */
   jumped: boolean;
+  /** Nobody chose another time since the last tick: however far the clock went, it was a slow frame or a late tick. */
+  drifted: boolean;
 }
 
 export interface SimSystem {
@@ -127,5 +129,6 @@ export function createWorld(seed: number, budget: SimBudget, data: SimDataUrls, 
     speed: 0,
     dt: 0,
     jumped: false,
+    drifted: false,
   };
 }

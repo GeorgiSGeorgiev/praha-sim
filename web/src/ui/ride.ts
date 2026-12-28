@@ -39,6 +39,8 @@ const HEADS = new Set<number>([
 ]);
 /** The view was moved off the vehicle this far by hand: the ride ends (m). */
 const LET_GO_M = 60;
+/** The view eases on to the vehicle at this rate (1/s). */
+const EASE = 4;
 const NEAR_M = 1200;
 const TRY = 12;
 
@@ -115,6 +117,10 @@ let slot = -1;
 let anchorX = NaN;
 let anchorZ = NaN;
 let lost = 0;
+/** The last frame of the ride (ms), and where the vehicle was then. */
+let seenAt = 0;
+let rodeX = 0;
+let rodeZ = 0;
 let said = -1;
 let timer = 0;
 
@@ -189,6 +195,9 @@ async function look(id: number, N: TransitNames): Promise<void> {
   say(announcement(ride.value.next, ride.value.end));
 }
 
+/** What is left after `dt` seconds of the way between view and vehicle: the same on a slow PC as on a fast one. */
+export const stillOff = (dt: number): number => Math.exp(-Math.max(0, dt) * EASE);
+
 /** Every frame: the view goes with it, until the user moves the view away. */
 function frame(): void {
   const r = ride.value;
@@ -202,14 +211,17 @@ function frame(): void {
   const x = sim.pos[4 * slot]!;
   const z = sim.pos[4 * slot + 2]!;
   const t = app.target();
+  // (moved by hand since the last frame, not by the ride)
   if (!Number.isNaN(anchorX) && Math.hypot(t.x - anchorX, t.z - anchorZ) > LET_GO_M) {
     getOff();
     return;
   }
-  // eases on at first, then holds
-  const far = Math.hypot(x - t.x, z - t.z);
-  const k = Number.isNaN(anchorX) || far > 6 ? 0.08 : 1;
-  anchorX = t.x + (x - t.x) * k;
-  anchorZ = t.z + (z - t.z) * k;
+  const now = performance.now();
+  const left = Number.isNaN(anchorX) ? 1 : stillOff((now - seenAt) / 1000);
+  // how far the view was from the vehicle where that was a frame ago; the vehicle's own way is always gone in full
+  if (Number.isNaN(anchorX)) [rodeX, rodeZ] = [x, z];
+  anchorX = x + (t.x - rodeX) * left;
+  anchorZ = z + (t.z - rodeZ) * left;
+  [seenAt, rodeX, rodeZ] = [now, x, z];
   app.moveTarget(anchorX, anchorZ);
 }

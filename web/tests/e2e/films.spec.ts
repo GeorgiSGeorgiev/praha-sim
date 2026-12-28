@@ -98,6 +98,7 @@ test.describe('film shoots', () => {
 });
 
 test('nobody has rubber limbs, and what is carried is in the fist', async ({ page }) => {
+  test.setTimeout(180_000); // (the first build of the tool alone takes half a minute on CI)
   await page.addScriptTag({ content: await buildLimbs() });
   const limbs = await page.evaluate(() => (window as unknown as { limbs: () => Limb[] }).limbs());
   expect(limbs.filter((q) => q.off > (/held|hangs/.test(q.what) ? 0.002 : 0.03))).toEqual([]);

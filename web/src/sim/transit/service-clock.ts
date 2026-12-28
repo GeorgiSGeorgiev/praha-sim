@@ -36,7 +36,9 @@ export class ServiceClock {
     const game = Math.abs(w.time - this.last) / 1000;
     this.last = w.time;
     this.moved = 0;
-    this.jumped = Number.isNaN(game) || game > Math.max(30, 3 * 0.1 * 60 * w.speed);
+    // (a frame of half a second is half a minute of game time: every tram of the city was put down anew, and whoever
+    // rode along stood in the street, 2026-12-28)
+    this.jumped = Number.isNaN(game) || (!w.drifted && game > Math.max(30, 3 * 0.1 * 60 * w.speed));
     if (this.jumped) {
       this.t = w.time;
       this.step = game;

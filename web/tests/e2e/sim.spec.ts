@@ -482,7 +482,9 @@ test('a fire: units by travel time, a corridor, the fire out, damaged then repai
   expect(ev.length).toBeGreaterThan(0);
   // out, then repaired (the event leaves the board). Waits on the main thread's own event list: it
   // follows the worker by a snapshot, so reading it once after the worker's answer was a race
-  const events = () => p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events());
+  // (only the fire: a film shoot or a parade that begins meanwhile may stand before it in the list)
+  const events = () =>
+    p.evaluate(() => (window as unknown as { __praha: Api }).__praha.events().filter((e) => e.kind === 1));
   let damaged = await events();
   await expect
     .poll(

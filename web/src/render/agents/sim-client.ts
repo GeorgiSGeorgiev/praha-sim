@@ -127,13 +127,13 @@ export class SimClient {
   /** Clock and window to the worker. */
   send(now: number, time: number, speed: number, view: SimView): void {
     this.lastSend = now;
-    this.post({ t: 'clock', time, speed });
+    this.post({ t: 'clock', time, speed, drift: true });
     this.post({ t: 'window', view });
   }
 
-  /** Clock change (time slider, speed buttons): sent at once. */
-  clock(time: number, speed: number): void {
-    this.post({ t: 'clock', time, speed });
+  /** Clock change (time slider, speed buttons, where `drift`: the time itself was not changed): sent at once. */
+  clock(time: number, speed: number, drift = false): void {
+    this.post({ t: 'clock', time, speed, drift });
   }
 
   /** The weather changed. */

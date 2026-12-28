@@ -56,6 +56,9 @@ sokolovně 48. A step is 15.5 cm high in the middle (11.9 – 19.3). Where the n
 - **Crowds.** With more people, two faults came to light and are gone: whoever came after the 24th at a crossing stood inside the others (3,323 s of touching → 86), and people heard of a shop they could not reach and stood
   where the way ended, all on one point (1,425 s → 535 with half as many people again).
 - **Sky.** Smooth clouds without squares, a real horizon, branched lightning that lights the clouds and the ground, better rain, storm and fog.
+- **Trams and buses vanished after a slow frame** (found by the browser tests on CI, older than this round). A frame of half a second or more was taken for a move of the time slider: every tram of the city
+  was put down anew elsewhere, and whoever rode along was thrown off. Now only a time somebody chose counts as one (`slow-frames.test.ts`). The view of a rider also closed the gap by a share of each frame and fell behind on a
+  slow PC; it now goes by time (`ride.test.ts`). Measured with software rendering: a ride ended after 13 to 130 m before, and lasts the whole 50 s, 730 m, now.
 - **Picnics.** On dry warm days from May to September groups of two to five sit round a blanket on level grass in 26 big parks (371 places, all our own). Nobody picnics alone; they come and go together. Younger people sit at the side of stairs.
 - **Lives.** A personal card tells who somebody lives with, what they do, where they go and why, and what lifts or lowers their mood. All invented, and marked so.
 - **People on film sets** can be clicked without losing the picture.

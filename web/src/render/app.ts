@@ -653,7 +653,7 @@ export function createApp(canvas: HTMLCanvasElement, catalog: Catalog, tier: Tie
     sun: () => sun,
     setSpeed: (sp) => {
       clock.speed = sp;
-      agents.sim.clock(clock.time, sp);
+      agents.sim.clock(clock.time, sp, true);
     },
     setTimeOfDay: (h) => {
       clock.setTimeOfDay(h);

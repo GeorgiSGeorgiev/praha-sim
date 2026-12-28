@@ -30,6 +30,8 @@ const EVENTS_RESEND = 50;
 
 export class SimCore {
   world: SimWorld | null = null;
+  /** A new time was chosen since the last tick. */
+  private chosen = false;
   private systems: SimSystem[] = [];
   private readonly spare: ArrayBuffer[] = [];
   private capacity = 0;
@@ -208,6 +210,8 @@ export class SimCore {
     }
     switch (msg.t) {
       case 'clock':
+        // (a time chosen in the same tick stays chosen)
+        if (!msg.drift) this.chosen = true;
         w.time = msg.time;
         w.speed = msg.speed;
         break;
@@ -247,6 +251,8 @@ export class SimCore {
     w.tick++;
     // the main thread's clock messages correct the extrapolated time at 10 Hz
     w.time += elapsedMs * GAME_SECONDS_PER_REAL_SECOND * w.speed;
+    w.drifted = !this.chosen; // (a late tick is no choice either)
+    this.chosen = false;
     w.dt = (TICK_MS / 1000) * agentRate(w.speed);
     if (this.sysMs.length !== this.systems.length + 1) this.sysMs = new Float64Array(this.systems.length + 1);
     const sm = this.sysMs;
